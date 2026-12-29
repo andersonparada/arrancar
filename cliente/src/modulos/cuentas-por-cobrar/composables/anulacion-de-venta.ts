@@ -13,6 +13,8 @@ const DESTINOS: Record<DatosParaAnularVenta['pagos'][number]['destino'], string>
 
 /** Por qué este usuario no puede anularla ahora; `null` si puede. */
 export function razonParaNoAnularLaVenta(datos: DatosParaAnularVenta): string | null {
+  // Fuera de plazo, con notas o con devoluciones: lo dice el servidor.
+  if (datos.certificada?.razonParaNo) return datos.certificada.razonParaNo;
   if (datos.faltaPermiso) return 'Es de un día o turno ya cerrado: la anula quien tenga ese permiso especial.';
   if (!datos.necesitaTurno || datos.turnoId) return null;
   const abrir = datos.cajaEncendida ? 'Abra' : 'Encienda la función Caja y abra';

@@ -15,6 +15,8 @@ export interface SituacionEnLaBandeja {
   solicitadaPorId: string;
   esDePractica: boolean;
   conexionDetenida: boolean;
+  /** Hay una constancia que trajo una persona al confirmar la anulación. */
+  tieneConstancia?: boolean;
 }
 
 export interface QuienMira {
@@ -32,6 +34,9 @@ export interface LoQueSePuede {
   /** Desde cuándo se puede decir «no salió»; `null` si no corresponde. */
   reenviarDesde: Date | null;
   subirXml: boolean;
+  /** «Sí se anuló», con la constancia, lo que quedó sin respuesta. */
+  confirmarAnulacion: boolean;
+  verConstancia: boolean;
   /** Certificada que no se pudo registrar porque su mes ya se declaró. */
   registrarEnSuMes: boolean;
   /** `null` si no hay nada que resolver. */
@@ -62,6 +67,13 @@ export const CODIGO_DE_PERIODO_DECLARADO = 'periodo_declarado';
 const faltaPorElMes = ({ estado, codigoDeErrorDeEntrega }: SituacionEnLaBandeja) =>
   estado === 'certificada' && codigoDeErrorDeEntrega === CODIGO_DE_PERIODO_DECLARADO;
 
+/** Con qué se contesta lo que está en revisión y lo que queda de la respuesta. */
+const respuestasPosibles = ({ estado, operacion, tieneConstancia = false }: SituacionEnLaBandeja) => ({
+  subirXml: estado === 'en_revision' && operacion === 'emitir',
+  confirmarAnulacion: estado === 'en_revision' && operacion === 'anular',
+  verConstancia: tieneConstancia,
+});
+
 /** Lo que el servidor deja hacer con una fila: la pantalla no adivina las reglas. */
 export function loQueSePuede(fila: SituacionEnLaBandeja, quien: QuienMira): LoQueSePuede {
   const enRevision = fila.estado === 'en_revision';
@@ -70,7 +82,7 @@ export function loQueSePuede(fila: SituacionEnLaBandeja, quien: QuienMira): LoQu
     reintentar: esperaAlgo(fila) && !esperaReanudar(fila),
     esperaReanudar: esperaReanudar(fila),
     reenviarDesde: sinRespuesta ? puedeReenviarseDesde(fila.enviadaEn, quien.margenEnMinutos) : null,
-    subirXml: enRevision && fila.operacion === 'emitir',
+    ...respuestasPosibles(fila),
     registrarEnSuMes: faltaPorElMes(fila) && (!quien.esSuperacceso || fila.esDePractica),
     resolver: enRevision ? quienResuelve(fila, quien) : null,
   };

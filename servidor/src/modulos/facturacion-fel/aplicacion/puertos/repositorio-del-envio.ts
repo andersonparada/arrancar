@@ -42,6 +42,8 @@ export type CambiosDelEnvio = Partial<
     motivoDeLaSat: string;
     aceptacion: string;
     autoaprobada: boolean;
+    /** La constancia con que una persona confirmó una anulación. */
+    pdfArchivoId: string;
     /** Deja el turno. */
     soltar: true;
   }

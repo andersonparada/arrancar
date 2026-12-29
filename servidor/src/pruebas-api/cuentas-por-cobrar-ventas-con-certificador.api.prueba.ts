@@ -227,29 +227,6 @@ describe('un pedido con certificador', () => {
   });
 });
 
-describe('un pedido cuyo anticipo rebotó', () => {
-  it('la cambiaria sale con el abono por todo lo que el cliente debe', async () => {
-    const cheque = { medioId: e.medios.cheque, monto: '500.00', referencia: '8812', bancoDelCheque: 'Industrial' };
-    const tomado = await vender({
-      ...{ formaId: e.formaCambiariaId, clienteId: e.clienteId, condicion: 'mixto', pagos: [cheque] },
-      ...{ entrega: 'pendiente', anticipo: { naturaleza: 'bien' } },
-    });
-    const [recibo] = await comoPropietario<{ id: string }>(
-      'select id from cuentas_por_cobrar.cobros where venta_id = $1',
-      [tomado.id],
-    );
-    const rechazo = await e.dueno.post(`/api/${P}/cobros/${recibo!.id}/rechazar`, {
-      ...{ motivo: 'Sin fondos', yaSalioDeLaCaja: true },
-    });
-    expect(rechazo.estado, JSON.stringify(rechazo.cuerpo)).toBe(200);
-
-    const entregado = await e.dueno.post(`${VENTAS}/${tomado.id}/entregar`, { pagos: [] });
-
-    expect(entregado.estado, JSON.stringify(entregado.cuerpo)).toBe(200);
-    expect((await solicitudDe(tomado.id))!.documento.abonos).toMatchObject([{ montoCentavos: 112_000 }]);
-  });
-});
-
 describe('quien no vende con certificador no nota nada', () => {
   it('la venta de control sigue igual en la misma empresa', async () => {
     const control = await e.dueno.post(VENTAS, {

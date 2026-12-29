@@ -780,8 +780,8 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C6** (hecho) | Contabilidad: roles, puente y medios de pago (`contador-guatemala`) | C4 |
 | **C7** (hecho) | Contabilidad y Libro: ajuste de fin de mes y pendientes al declarar (`contador-guatemala`) | C6 |
 | **C8** (hecho) | Pantallas: mostrador, ficha, constancia de pago | C5 |
-| **C9** | `tramites_fel` y anulación, servidor (`seguridad`) | C4, C6 |
-| **C10** | Pantallas de anulación | C9 |
+| **C9** (hecho) | `tramites_fel` y anulación, servidor (`seguridad`) | C4, C6 |
+| **C10** (hecho) | Pantallas de anulación | C9 |
 | **C11** | Devolución con nota y los dos caminos de CF (`seguridad`, `contador-guatemala`) | C10 |
 | **C12** | `notas_de_venta`: débito y rebaja (`seguridad`, `contador-guatemala`) | C11 |
 | **C13** | Aceptación: cruce con la bandeja, lista de rechazadas y sustitución (`contador-guatemala`) | C9 |
@@ -835,7 +835,9 @@ con factura del portal y sus listas no cambian.
 - Variable `cuentas-por-cobrar.fel.nit_en_ventas_menores` (`sugerir` | `no_mostrar` | `obligar`; empresa e instalación).
   En el servidor solo `obligar` cambia algo; las otras dos son de la pantalla (C8).
 - Antes de vender se revisa todo lo que haría imposible la factura: concepto de ingreso en cada línea, establecimiento,
-  tope de consumidor final, identificación, cambiaria de contado y retención (`cobro_sobre_el_neto_de_retencion`).
+  tope de consumidor final, identificación, cambiaria de contado o cobrada por completo (`cambiaria_sin_saldo`) y
+  retención (`cobro_sobre_el_neto_de_retencion`). A quien retiene no se le toma un pedido de contado
+  (`pedido_de_contado_con_retencion`): se toma mixto o al crédito.
 - El pedido sin entregar se revisa igual pero no encola nada (`facturacion-fel.revisar_emision`); la solicitud nace al
   entregarlo, con la fecha de la entrega y el receptor guardado al tomar el pedido.
 - El crédito pendiente de certificar ocupa el límite (sale de `por_facturar_al`).
@@ -899,7 +901,8 @@ certificar (pendiente o rechazada, y también el pedido sin entregar) se anula p
 
 **Decisiones al programar**
 
-- Solo se corrige a nombre de quién sale (NIT, CUI o consumidor final, y el nombre). La ruta no admite cliente, líneas ni
+- Solo se corrige a nombre de quién sale (NIT, CUI o consumidor final, y el nombre); **una venta sin cliente solo se
+  corrige a consumidor final**, porque el Libro no anota sin ficha un NIT ni un CUI. La ruta no admite cliente, líneas ni
   montos; la base no deja cambiar el receptor de una venta con factura o anulada (migración `cuentas-por-cobrar` 0062).
 - La frase, el establecimiento y la afiliación se arreglan en su configuración y se llama a la misma ruta con `{}`.
 - La solicitud nueva guarda en `reemplaza_a_id` la que sustituye. La rechazada queda con `atendida_en` (migración
@@ -916,6 +919,11 @@ certificar (pendiente o rechazada, y también el pedido sin entregar) se anula p
 - Soporte no corrige (como no vende).
 
 **Pendientes**
+
+- El Libro de ventas no admite todavía NIT ni CUI sin ficha en una venta certificada: para corregir a NIT una venta sin
+  cliente hay que anularla y registrarla con el cliente.
+- Si un cliente empieza a retener después de tomado su pedido de contado, el pedido ya no se entrega
+  (`cobro_sobre_el_neto_de_retencion`): se anula y se toma de nuevo mixto o al crédito.
 
 - C8: botones de la ficha para corregir, emitir con la fecha de hoy y anular. La ventana de anulación no debe pedir causa
   ni ofrecer merma en una venta sin certificar (el servidor las rechaza).
@@ -1043,6 +1051,79 @@ portal queda cubierta por las pruebas de API.
   `blob:`, que la política de contenido bloquea; comprobado en Edge sin ventana con las cabeceras de la app.
 - Cobrar una venta a crédito pendiente como anticipo ligado a ella: sigue sin hacerse (no hay servidor desde C4).
 - Devoluciones, notas y anulación de una certificada: C9 a C13.
+
+#### FEL-C9 (FEL-9): hecho (29/12/2026), servidor
+
+Una venta certificada se anula por la misma puerta (`POST …/ventas/:id/anular`, permiso `ventas.anular`, autorización de
+segunda persona): no se mueve nada, queda un trámite en `tramites_fel` y se pide la anulación al certificador. Cuando la
+SAT confirma se ejecuta lo autorizado (libro, IVA, cargo, recibos, dinero, mercadería y los eventos que Contabilidad ya
+espera). Si la rechaza, no cambia nada y se puede volver a pedir. Migraciones `cuentas-por-cobrar` 0065 y 0066. Antes, en
+un commit aparte, se cubrió la venta con certificador de lo hecho al momento y lo pendiente de C3 a C5.
+
+**Decisiones al programar**
+
+- Al pedir se **ensaya** la anulación entera y se deshace (punto de guardado): lo que no se podría hacer al confirmar se
+  dice antes de pedirla.
+- La causa puede no enviarse o ser `fel_anulada_en_la_sat`; la autorización se pide con lo mismo que se envía al anular.
+  `error_de_captura` y la fecha escrita se rechazan, y la base no deja descartar una certificación del certificador.
+- Si al confirmar el turno, los pagos o la mercadería ya no son los autorizados, la factura queda anulada (libro, IVA y
+  cargo; lo cobrado, a favor del cliente) y el trámite `por_completar`: se termina con otra llamada a anular y otra
+  autorización.
+- Con un trámite vivo la base no deja insertar cobros, aplicaciones, retenciones aplicadas ni devoluciones de la venta
+  (error `anulacion_en_tramite`, 409). Una solicitud cancelada sin salir cierra el trámite al volver a pedir.
+- Sin respuesta del certificador, «Sí se anuló» es `POST /api/facturacion-fel/solicitudes/:id/confirmar-anulacion` con la
+  constancia (PDF o foto) y el permiso de resolver: otra persona, o la misma con motivo si no hay nadie más. Soporte, no.
+- Volver a pedir una anulación rechazada la saca de lo que la bandeja pide atender.
+- El libro y la venta toman como fecha de anulación el día en que se confirma.
+- Días para anular a consumidor final: `cuentas-por-cobrar.fel.dias_para_anular_consumidor_final`, solo instalación, 1
+  por omisión. Los demás, hasta el vencimiento de la declaración del IVA del mes.
+- Antes de declarar se avisan las anulaciones pedidas que no terminan (`anulaciones_en_tramite`), y declarar pide motivo.
+- Sin factura electrónica o con factura del portal nada cambia: sus pruebas pasan sin tocarlas.
+
+**Pendientes**
+
+- C10: el botón en la ficha (`acciones.anular` sigue en falso para la certificada), terminar lo `por_completar`, subir la
+  constancia desde la bandeja y una ruta para bajarla (se guarda como archivo de la solicitud de anulación).
+- Revisión de `seguridad` de este paso; el contador confirma los días a consumidor final y la fecha contable cuando la
+  SAT confirma otro día.
+- Sin prueba de API del plazo vencido (está en el dominio) ni de punta a punta con Contabilidad activa al anular una
+  certificada.
+- Anular un cobro aplicado al cargo mientras la anulación está pedida no se bloquea (solo las altas).
+- Con Factura electrónica apagada no se puede anular una certificada (C14).
+
+#### FEL-C10 (FEL-10): hecho (29/12/2026), pantallas
+
+La venta certificada se anula desde su ficha («Anular» → «Pedir la anulación»), la ficha dice en qué va (pedida, no se
+hizo, anulada en la SAT por terminar, anulada) y se termina lo que quedó. En «Facturas por certificar», la anulación sin
+respuesta se confirma con la constancia («Sí se anuló») o se vuelve a pedir, y la constancia se puede bajar. Sin
+migraciones.
+
+Servidor, lo justo para no adivinar reglas en la pantalla: `acciones.anular` vale también para la certificada vigente
+sin anulación en espera y para la `por_completar`; `GET …/ventas/:id/anulacion` suma `certificada` (`razonParaNo` y
+`avisos`: plazo, notas, devoluciones, mes declarado, retenciones); `puede.confirmarAnulacion` y `puede.verConstancia` en
+la bandeja; y `GET /api/facturacion-fel/solicitudes/:id/constancia`, con el permiso de resolver (puede traer cliente y
+monto, que la bandeja no enseña) y cerrada a soporte salvo en la práctica.
+
+**Decisiones de interfaz**
+
+- El botón dice «Pedir la anulación» y la ventana avisa que nada cambia hasta que la SAT confirme. Al pedirla se avisa
+  «Anulación pedida», no «Venta anulada».
+- No se pregunta la causa; el motivo admite 255 letras. Fuera de plazo la ventana dice por qué y no muestra campos.
+- Al terminar no se vuelve a escribir el motivo (queda el de la anulación pedida); sí la mercadería y la autorización.
+- Con la anulación pedida la ficha pregunta cada 3 segundos, 10 veces, y deja «Actualizar».
+- Sin factura electrónica o con factura del portal las ventanas y las fichas son las de antes.
+
+**Visto en el navegador** (simulador, 390 px, claro y oscuro): pedir y ver la confirmación llegar, terminar lo por
+completar, confirmar con constancia y bajarla, «Corregir y emitir con la fecha de hoy» de punta a punta, y una empresa
+sin factura electrónica (venta de control y factura transcrita, con sus ventanas de anular).
+
+**Pendientes**
+
+- Lo `por_completar` solo se ve al abrir la venta: ni la lista de ventas ni la bandeja lo juntan.
+- Una anulación cuya solicitud se canceló sin salir no vuelve a ofrecer el botón (el servidor sí la admitiría).
+- No se vieron en el navegador el plazo vencido ni la anulación que la SAT no acepta (tienen pruebas de lógica o de API).
+  Falta repasar a 360 px y en un teléfono real.
+- Revisión de `seguridad` de la ruta de la constancia y del paso C9.
 
 ### Después: lo que abre la operación real
 

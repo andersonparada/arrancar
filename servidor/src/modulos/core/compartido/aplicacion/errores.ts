@@ -40,6 +40,15 @@ export class CertificacionFelInmutable extends RecursoEnUso {
   }
 }
 
+/** La venta tiene una anulación pedida al certificador (disparador de Ventas y cobros, SQLSTATE `AR012`; HTTP 409). */
+export class VentaConAnulacionPedida extends RecursoEnUso {
+  override readonly codigo: string = 'anulacion_en_tramite';
+
+  constructor() {
+    super('Esta venta tiene una anulación pedida al certificador: no admite cobros, devoluciones ni notas.');
+  }
+}
+
 /** Otra operación tiene tomado lo que esta necesita (espera agotada o bloqueo en cruz): conviene reintentar (HTTP 409). */
 export class OperacionOcupada extends ErrorEsperado {
   readonly codigo: string = 'operacion_ocupada';

@@ -42,10 +42,19 @@ const TEXTOS_DE_REVISION = {
   ilegible: 'No se pudo leer el documento que devolvió el certificador.',
 } as const;
 
-export function textoDelEstado({ estado, codigoDeRechazo, puede }: Solicitud): string {
+/** Lo que se lee distinto cuando la solicitud es para anular. */
+const TEXTOS_DE_ANULACION: Partial<Record<Solicitud['estado'], string>> = {
+  pendiente: 'Pendiente de anular',
+  enviando: 'Pidiendo la anulación…',
+  recibida: 'Anulada: guardando la respuesta',
+  certificada: 'Anulada en la SAT',
+  rechazada: 'No se anuló',
+};
+
+export function textoDelEstado({ estado, operacion, codigoDeRechazo, puede }: Solicitud): string {
   if (puede.esperaReanudar) return 'En espera: no se está enviando';
   if (estado === 'incierta' && codigoDeRechazo) return 'El certificador la rechazó; lo estamos confirmando';
-  return TEXTOS_DE_ESTADO[estado];
+  return (operacion === 'anular' ? TEXTOS_DE_ANULACION[estado] : undefined) ?? TEXTOS_DE_ESTADO[estado];
 }
 
 /** Por qué está así, cuando hay algo que explicar. */
@@ -53,6 +62,9 @@ export function explicacionDe(una: Solicitud): string | null {
   if (una.puede.esperaReanudar) return 'La conexión está detenida: reanúdela en Mi certificador.';
   if (una.motivoDeLaSat) return una.motivoDeLaSat;
   if (una.errorDeEntrega) return `No se pudo registrar: ${una.errorDeEntrega}`;
+  if (una.motivoDeRevision === 'sin_respuesta' && una.operacion === 'anular') {
+    return 'No se sabe si se anuló: busque la factura en el portal de su certificador.';
+  }
   if (una.motivoDeRevision) return TEXTOS_DE_REVISION[una.motivoDeRevision];
   return una.motivoDeRechazo;
 }
@@ -94,10 +106,11 @@ export function botonDe(una: Solicitud, tienePermiso: (permiso: string) => boole
 }
 
 /** Por qué quien mira no puede resolverla, o qué se le pide si puede. */
-export function quienDebeResolver({ puede }: Solicitud, conPermiso: boolean): string | null {
+export function quienDebeResolver({ puede, operacion }: Solicitud, conPermiso: boolean): string | null {
+  const hizo = operacion === 'anular' ? 'Usted pidió la anulación' : 'Usted la facturó';
   if (!puede.resolver) return null;
   if (puede.resolver === 'no_es_soporte') return 'Soporte no resuelve facturas: lo hace alguien de la empresa.';
-  if (puede.resolver === 'otra_persona') return 'Usted la facturó: la tiene que revisar otra persona.';
+  if (puede.resolver === 'otra_persona') return `${hizo}: la tiene que revisar otra persona.`;
   if (!conPermiso) return 'La tiene que revisar quien tenga el permiso de resolver facturas.';
   return null;
 }

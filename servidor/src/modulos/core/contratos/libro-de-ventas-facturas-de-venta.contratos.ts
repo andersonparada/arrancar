@@ -105,6 +105,8 @@ export interface AnulacionDeFacturaDeUnaVenta {
   motivo: string;
   /** La fecha en que la SAT la anuló; obligatoria con esa causa y sin efecto con la otra. */
   fechaDeAnulacion: string | null;
+  /** La SAT anuló y el mes ya se declaró: con su motivo se anula en ese mes aunque el control lo bloquee. */
+  motivoDelMesDeclarado?: string | null | undefined;
 }
 
 declare module './mediador.contratos.js' {
@@ -122,6 +124,14 @@ declare module './mediador.contratos.js' {
     'libro-de-ventas.registrar_documento': { datos: FacturaDeUnaVenta; respuesta: FacturaDeUnaVentaRegistrada };
     /** Anota la nota de una devolución con destino en la cartera, que crea su abono y lo aplica. */
     'libro-de-ventas.registrar_nota_de_una_venta': { datos: NotaDeUnaVenta; respuesta: FacturaDeUnaVentaRegistrada };
+    /**
+     * Antes de pedir al certificador que anule la factura de una venta: debe poder anularse en el libro (sin notas
+     * vigentes ni mes declarado y bloqueado). Devuelve hasta cuándo admite la SAT anularla y lo que hay que avisar.
+     */
+    'libro-de-ventas.revisar_anulacion_de_factura': {
+      datos: { documentoId: string };
+      respuesta: { venceEl: string; avisos: string[] };
+    };
     /** Anula la factura que nació de una venta: el único camino, porque desde el libro se rechaza. */
     'libro-de-ventas.anular_documento': {
       datos: AnulacionDeFacturaDeUnaVenta;

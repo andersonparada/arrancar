@@ -54,7 +54,7 @@ export async function crearMaiz(e: EscenarioVcj8) {
   const productoId = await crearProducto(conBodega, {
     ...{ articuloId, descarga: 'existencia', precio: '112.00', conceptoDeIngresoId: concepto.cuerpo.id },
   });
-  return { bodegaId, articuloId, productoId };
+  return { referencias, bodegaId, articuloId, productoId };
 }
 
 export async function prepararConFactura(

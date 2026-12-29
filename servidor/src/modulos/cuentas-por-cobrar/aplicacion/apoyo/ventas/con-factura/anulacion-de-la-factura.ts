@@ -19,6 +19,7 @@ export interface FacturaPorAnular {
   venta: Pick<VentaParaAnular, 'certificacionId'>;
   motivo: string;
   factura: AnulacionDeFactura | null;
+  motivoDelMesDeclarado?: string | null | undefined;
 }
 
 /**
@@ -32,7 +33,8 @@ export class AnulacionDeLaFacturaDeVenta {
    * @returns los avisos del Libro de ventas (mes por rectificar, plazo de la SAT, retenciones).
    * @throws CertificacionFelInmutable y las del Libro de ventas al anular.
    */
-  async anular({ operador, venta, motivo, factura }: FacturaPorAnular): Promise<string[]> {
+  async anular(pedido: FacturaPorAnular): Promise<string[]> {
+    const { operador, venta, motivo, factura, motivoDelMesDeclarado } = pedido;
     if (!factura || !venta.certificacionId) return [];
     await this.piezas.moduloDeFacturas.exigirActivo(operador);
     const anterior = (await this.piezas.certificaciones.buscar(venta.certificacionId))!;
@@ -41,6 +43,7 @@ export class AnulacionDeLaFacturaDeVenta {
       causa: factura.causa,
       motivo,
       fechaDeAnulacion: factura.fecha,
+      motivoDelMesDeclarado,
     });
     // La fecha de la anulación en la SAT es una sola: la que quedó en el libro.
     await this.marcarLaCertificacion(anterior, { factura, motivo, fecha: fechaDeAnulacion });

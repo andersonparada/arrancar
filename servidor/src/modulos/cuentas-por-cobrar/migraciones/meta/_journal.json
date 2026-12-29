@@ -470,6 +470,20 @@
       "when": 1798550840198,
       "tag": "0066_vcj15_reserva_fija",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798556847179,
+      "tag": "0067_fel_c9_tramites",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1798556848179,
+      "tag": "0068_fel_c9_reglas",
+      "breakpoints": true
     }
   ]
 }

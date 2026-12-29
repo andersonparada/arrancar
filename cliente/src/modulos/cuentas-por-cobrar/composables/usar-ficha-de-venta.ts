@@ -76,6 +76,10 @@ export function usarFichaDeVenta(ventaId: string, abrirLaAnulacion = false) {
     'No se pudo abrir la venta.',
   );
   const acciones = usarAccionesDeLaFicha(datos, abrirLaAnulacion);
+  /** Sin el «Cargando»: para esperar la respuesta del certificador sin mover la pantalla. */
+  const refrescar = async () => {
+    datos.value = await apiVentas.obtener(ventaId).catch(() => datos.value);
+  };
   const descripcion = computed(() => (datos.value ? descripcionDeLaVenta(datos.value) : ''));
-  return { venta: datos, forma, cargando, fallo, cargar, descripcion, ...acciones };
+  return { venta: datos, forma, cargando, fallo, cargar, refrescar, descripcion, ...acciones };
 }

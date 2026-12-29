@@ -9263,3 +9263,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ingredientes; la ficha del lote dice lo que cuesta ahora; el estado de costo por bodega cuadra los traslados; el
   Mostrador explica lo apartado; no se ofrecen artículos inactivos. Pendientes en
   `docs/modulos/planes-2026-12-28/PRO-QA.md`; decisiones en `PRODUCCION.md`, §30. Falta verlo en el navegador.
+- **2026-12-29 (Factura electrónica C9):** la venta certificada se anula pidiendo la anulación al certificador y se
+  ejecuta cuando la SAT confirma (`tramites_fel`), o con la constancia si quedó sin respuesta; antes se cubrió lo hecho al
+  momento vendido con certificador. Solo servidor; las pantallas son C10. Detalle en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C9».
+- **2026-12-29 (Factura electrónica C10):** pantallas de anulación de la venta certificada: pedirla desde la ficha, ver en
+  qué va, terminar lo que quedó, confirmar con la constancia en «Facturas por certificar» y bajarla. Sin factura
+  electrónica o con la del portal nada cambia. Sin migraciones. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C10».

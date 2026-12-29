@@ -49,6 +49,8 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **09:10 (29-12), publicado:** `main` = `d6d94774` (suite s86 en verde: servidor 28,374, cliente 8,553, generador 55; demo de enero 61 de 61). Trae Producción completa (apagada) y los detalles 4A y 4B. **Unido después en `union-c`:** Factura electrónica C9 y C10 (Cuentas por cobrar `0067` y
+  `0068`; restos en `restos/FEL-C9-y-C10.md`). **En marcha, uno a la vez:** `fel-5.js` (C11 y C12; `t_fel11`, `t_fel12`).
 - **08:20 (29-12):** Producción completa unida en `union-c` (PRO-6 y correcciones del recorrido; pendientes en `planes-2026-12-28/PRO-QA.md`). **Suite s86 corriendo** con esto y los detalles 4A y 4B. Al salir en verde y publicarse, sigue Factura electrónica (C9 y C10 por unir, C11 en adelante).
 - **Desde el 29-12, a pedido del dueño («dale de uno en uno»): un solo trabajo y un solo agente a la vez.** Orden: Producción (hecha), Factura electrónica, detalles 5 y «Me llegó». `main` = `1b7c2c54`. `union-c` tiene además los detalles 4A y 4B, con sus pruebas en verde y sin suite completa (sería la s86). Para retomar:
   - **Factura electrónica:** C9 y C10 aprobados en `worktree-wf_728429d2-5ac-9` (sin unir; sus migraciones de Cuentas por cobrar se renumeran desde `0067`). C11 a medias en `worktree-wf_728429d2-5ac-13`. Faltan C12 a C16. Guion: `fel-4.js`.

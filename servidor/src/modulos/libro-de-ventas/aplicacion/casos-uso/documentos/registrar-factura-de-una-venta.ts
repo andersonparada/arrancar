@@ -53,7 +53,8 @@ function solicitudDe(factura: FacturaDeUnaVenta): SolicitudDeDocumentoDeVenta {
     documentoAfectadoId: null,
     facturaAnterior: null,
     destino: clienteId ? 'cuentas-por-cobrar' : 'ninguno',
-    ivaDelDte: ivaDelDteCentavos ? deCentavos(ivaDelDteCentavos) : null,
+    // Un IVA de cero en el XML es un dato, no la falta de él.
+    ivaDelDte: typeof ivaDelDteCentavos === 'number' ? deCentavos(ivaDelDteCentavos) : null,
     observaciones: null,
     moduloDeOrigen: 'cuentas-por-cobrar',
     lineas: lineas.map(lineaDelDocumento),

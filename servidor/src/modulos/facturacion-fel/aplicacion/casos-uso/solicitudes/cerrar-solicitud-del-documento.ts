@@ -28,10 +28,11 @@ export class CerrarSolicitudDelDocumento {
   ejecutar(operador: Operador, { recurso, documentoId }: DuenoDeSolicitud): Promise<{ reemplazaAId: string | null }> {
     const dueno = { recursoDueno: recurso, documentoDuenoId: documentoId, operacion: 'emitir' as const };
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const cancelada = await this.cancelarLaViva(dueno);
+      // Después de mirar la viva: si el certificador la rechazó entre una lectura y otra, aquí ya se ve.
       if (await this.dependencias.solicitudes.hayRechazoSinEntregar(dueno)) {
         throw new SolicitudEnCurso(RECHAZO_SIN_ANOTAR);
       }
-      const cancelada = await this.cancelarLaViva(dueno);
       const rechazada = await this.dependencias.solicitudes.atenderRechazadas(dueno);
       return { reemplazaAId: cancelada ?? rechazada };
     });

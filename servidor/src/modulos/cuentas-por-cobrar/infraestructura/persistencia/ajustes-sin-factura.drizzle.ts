@@ -39,6 +39,13 @@ export class AjustesSinFacturaDrizzle implements AjustesSinFactura {
     return fila!.cuantas;
   }
 
+  async anulacionesEnTramite({ inicio, fin }: { inicio: string; fin: string }): Promise<number> {
+    const { rows } = await transaccionEnCurso().execute<{ cuantas: number }>(
+      sql`select cuentas_por_cobrar.anulaciones_en_tramite(${inicio}, ${fin}) as cuantas`,
+    );
+    return Number(rows[0]!.cuantas);
+  }
+
   async bloquearVentas({ inicio, fin }: { inicio: string; fin: string }): Promise<void> {
     await transaccionEnCurso()
       .select({ id: ventas.id })

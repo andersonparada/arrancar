@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import { conectarSimulador, marcarDePractica } from './facturacion-fel.soporte.js';
+import type { ReferenciasDeArticulo } from './inventarios.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { EntornoApi } from './soporte/entorno-api.js';
 import { configurarEmpresa } from './soporte/escenario-de-documentos.js';
@@ -15,6 +16,7 @@ export const FORMAS_CON_CERTIFICADOR = `/api/${P}/formas-con-certificador`;
 const MODULOS = ['terceros', 'libro-de-compras', 'libro-de-ventas', 'inventarios', 'cuentas-por-cobrar'];
 
 export interface EscenarioConCertificador extends EscenarioVcj8 {
+  referencias: ReferenciasDeArticulo;
   bodegaId: string;
   articuloId: string;
   /** Maíz a Q112.00, con concepto de ingreso. */
@@ -40,18 +42,22 @@ async function crearForma(e: EscenarioVcj8, datos: Record<string, unknown>): Pro
   return creada.cuerpo.id;
 }
 
-export async function prepararConCertificador(entorno: EntornoApi, nombre: string): Promise<EscenarioConCertificador> {
-  const e = await prepararVcj8(entorno, nombre, ['facturacion-fel', ...MODULOS]);
+export async function prepararConCertificador(
+  entorno: EntornoApi,
+  nombre: string,
+  otros: string[] = [],
+): Promise<EscenarioConCertificador> {
+  const e = await prepararVcj8(entorno, nombre, ['facturacion-fel', ...MODULOS, ...otros]);
   await marcarDePractica(entorno, e.cuenta);
   await configurarEmpresa(e.cuenta, { regimenIsr: 'utilidades' });
   const conexionId = await conectarSimulador(e.cuenta);
-  const { productoId, bodegaId, articuloId } = await crearMaiz(e);
+  const { productoId, bodegaId, articuloId, referencias } = await crearMaiz(e);
   const localidadId = await crearLocalidad(e.cuenta.empresaId);
   await completarEstablecimiento(localidadId);
   const comun = { conexionId, localidadId };
   return {
     ...e,
-    ...{ conexionId, localidadId, bodegaId, articuloId, maizId: productoId },
+    ...{ conexionId, localidadId, bodegaId, articuloId, maizId: productoId, referencias },
     clienteId: (await registrarCliente(e.cuenta, 'Molino San Juan', { nit: NIT_DEL_CLIENTE })).clienteId,
     formaFacturaId: await crearForma(e, { ...comun, nombre: 'Factura', tipoDte: 'FACT' }),
     formaCambiariaId: await crearForma(e, { ...comun, nombre: 'Cambiaria', tipoDte: 'FCAM' }),

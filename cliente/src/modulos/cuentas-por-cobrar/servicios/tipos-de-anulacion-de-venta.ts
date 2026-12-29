@@ -30,6 +30,8 @@ export interface AnulacionPedida {
 
 export interface DatosParaAnularVenta {
   delPasado: boolean;
+  /** Solo si su factura la emitió el certificador: anularla se pide y se espera a la SAT. */
+  certificada?: { razonParaNo: string | null; avisos: string[] };
   faltaPermiso: boolean;
   necesitaTurno: boolean;
   cajaEncendida: boolean;

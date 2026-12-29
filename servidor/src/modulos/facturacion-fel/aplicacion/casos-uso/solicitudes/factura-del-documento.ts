@@ -27,10 +27,13 @@ const sinArchivos = ({ pdfArchivoId, xmlArchivoId, ...solicitud }: SolicitudConA
 export class FacturaDelDocumento {
   constructor(private readonly dependencias: Dependencias) {}
 
-  estado(operador: Operador, dueno: DuenoDeSolicitud): Promise<SolicitudDelDocumento | null> {
+  estado(
+    operador: Operador,
+    { operacion, ...dueno }: DuenoDeSolicitud & { operacion?: 'emitir' | 'anular' },
+  ): Promise<SolicitudDelDocumento | null> {
     const { unidadDeTrabajo, facturas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const solicitud = await facturas.ultima(dueno);
+      const solicitud = await facturas.ultima(dueno, operacion);
       return solicitud && sinArchivos(solicitud);
     });
   }

@@ -38,6 +38,8 @@ export class SolicitarAnulacion {
       const enTramite = await solicitudes.viva({ ...dueno, operacion: 'anular' });
       if (enTramite) return { solicitudId: enTramite.id };
       const original = await this.exigirAnulable(operador, pedido);
+      // La que se rechazó antes deja de pedir atención: se está volviendo a pedir.
+      await solicitudes.atenderRechazadas({ ...dueno, operacion: 'anular' });
       return { solicitudId: await this.encolar(original, pedido) };
     });
   }

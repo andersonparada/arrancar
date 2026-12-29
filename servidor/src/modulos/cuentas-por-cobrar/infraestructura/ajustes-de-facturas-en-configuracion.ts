@@ -13,6 +13,11 @@ export class AjustesDeFacturasEnConfiguracion implements AjustesDeFacturas {
     return Math.round(Number(tope) * 100);
   }
 
+  async diasParaConsumidorFinal({ cuentaId, empresaId }: Operador): Promise<number> {
+    const clave = 'cuentas-por-cobrar.fel.dias_para_anular_consumidor_final';
+    return (await configuracion.lector.obtener(clave, { cuentaId, empresaId })) as number;
+  }
+
   async nitEnVentasMenores({ cuentaId, empresaId }: Operador): Promise<NitEnVentasMenores> {
     const ajuste = await configuracion.lector.obtener('cuentas-por-cobrar.fel.nit_en_ventas_menores', {
       cuentaId,

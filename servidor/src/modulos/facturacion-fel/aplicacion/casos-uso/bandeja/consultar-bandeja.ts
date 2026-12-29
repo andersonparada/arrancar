@@ -20,7 +20,10 @@ interface Dependencias {
 /** El documento de la fila: con su nombre si quien mira lo ve; si no, solo que es de otra caja. */
 export type DocumentoDeLaFila = { visible: true; id: string; referencia: string } | { visible: false };
 
-export type FilaConAcciones = Omit<FilaDeLaBandeja, 'solicitadaPorId' | 'enviadaEn' | 'conexionDetenida'> & {
+export type FilaConAcciones = Omit<
+  FilaDeLaBandeja,
+  'solicitadaPorId' | 'enviadaEn' | 'conexionDetenida' | 'tieneConstancia'
+> & {
   puede: LoQueSePuede;
   /** `null` si no es de un documento (una prueba) o su módulo está apagado. */
   documento: DocumentoDeLaFila | null;
@@ -47,7 +50,13 @@ function documentoDe({ recursoDueno, documentoDuenoId }: FilaDeLaBandeja, descri
 }
 
 function conAcciones(fila: FilaDeLaBandeja, quien: QuienMira, descritos: Descritos): FilaConAcciones {
-  const { solicitadaPorId: _quien, enviadaEn: _enviada, conexionDetenida: _detenida, ...visible } = fila;
+  const {
+    solicitadaPorId: _quien,
+    enviadaEn: _enviada,
+    conexionDetenida: _detenida,
+    tieneConstancia: _constancia,
+    ...visible
+  } = fila;
   return { ...visible, puede: loQueSePuede(fila, quien), documento: documentoDe(fila, descritos) };
 }
 

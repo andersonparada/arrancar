@@ -14,6 +14,7 @@ import { AjustesDeFacturasEnConfiguracion } from '../infraestructura/ajustes-de-
 import { FacturasDeVentasEnMediador } from '../infraestructura/facturas-de-ventas-en-mediador.js';
 import { ModulosDeLaCertificacionEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { VentasConCertificadorLeidasDrizzle } from '../infraestructura/persistencia/ventas-con-certificador-leidas.drizzle.js';
+import { TramitesFelDrizzle } from '../infraestructura/persistencia/tramites-fel.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 export function lectorDeFacturaElectronica(): LectorDeFacturaElectronica {
@@ -23,6 +24,7 @@ export function lectorDeFacturaElectronica(): LectorDeFacturaElectronica {
     facturas: new FacturasDeVentasEnMediador(),
     ajustes: new AjustesDeFacturasEnConfiguracion(),
     reloj: dependenciasCompartidas().reloj,
+    tramites: new TramitesFelDrizzle(),
   });
 }
 

@@ -4,6 +4,7 @@ import {
   OperacionOcupada,
   RecursoEnUso,
   RecursoNoEncontrado,
+  VentaConAnulacionPedida,
 } from '../aplicacion/errores.js';
 import type { ErrorEsperado } from '../dominio/errores.js';
 import { CambioProtegido, MENSAJES_DE_LLAVE_DE_PLANILLA, PROTECCION_DE_PLANILLA } from './errores-de-protecciones.js';
@@ -29,6 +30,7 @@ const VIOLACION_DE_EXCLUSION = '23P01';
 const ESPERA_DE_BLOQUEO_AGOTADA = '55P03';
 const BLOQUEO_EN_CRUZ = '40P01';
 const CERTIFICACION_FEL_INMUTABLE = 'AR002';
+const ANULACION_PEDIDA = 'AR012';
 const PROFUNDIDAD_MAXIMA_DE_CAUSAS = 5;
 
 const PEDIR_ACCESO_A_LOCALIDADES = 'Si no la ve, pida acceso a quien administra las localidades.';
@@ -196,6 +198,7 @@ const INTERPRETES_POR_CODIGO: Readonly<Record<string, (error: DatabaseError) => 
   [ESPERA_DE_BLOQUEO_AGOTADA]: () => new OperacionOcupada(),
   [BLOQUEO_EN_CRUZ]: () => new OperacionOcupada(),
   [CERTIFICACION_FEL_INMUTABLE]: () => new CertificacionFelInmutable(),
+  [ANULACION_PEDIDA]: () => new VentaConAnulacionPedida(),
   [PROTECCION_DE_PLANILLA]: ({ message }) => new CambioProtegido(message),
   [PROTECCION_DEL_ORIGEN]: ({ message, detail }) => new OrigenProtegido(message, detail),
   [VIOLACION_DE_POLITICA_RLS]: ({ message }) =>

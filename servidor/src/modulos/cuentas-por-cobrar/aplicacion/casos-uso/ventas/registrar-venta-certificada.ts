@@ -48,7 +48,7 @@ export class RegistrarVentaCertificada extends CasoDeUsoConFuncion<SolicitudResu
   }
 
   protected async correr(operador: Operador, aviso: SolicitudResuelta): Promise<void> {
-    // La anulación de una factura certificada llega con su propio paso (C9).
+    // La respuesta de una anulación la atiende `ConfirmarAnulacionCertificada`.
     if (aviso.recurso !== RECURSO_DE_LA_SOLICITUD || aviso.operacion !== 'emitir') return;
     const venta = await this.dependencias.ventas.tomar(aviso.documentoId);
     // Sin acuse se vuelve a avisar.

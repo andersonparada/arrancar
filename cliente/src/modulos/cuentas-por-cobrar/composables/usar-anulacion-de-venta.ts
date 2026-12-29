@@ -15,6 +15,7 @@ import { aceptacionDeLaVenta } from './anulacion-de-venta';
 import type { Credenciales } from './usar-cobro';
 import { hashDeLaOperacion } from './hash-de-autorizacion';
 import { reclasificacionDe } from './mercaderia-de-anulacion';
+import { mensajeDeAnulacion } from './factura-electronica/anulacion-certificada';
 import { usarSoporteDeMerma } from './usar-soporte-de-merma';
 
 export interface DatosDeLaAnulacion extends Credenciales {
@@ -97,7 +98,7 @@ export function usarAnulacionDeVenta(venta: Ref<Venta | null>) {
     const anulada = await formulario.enviar(async () => {
       const resultado = await anularConAutorizacion(origen, previos.value!, datos);
       venta.value = resultado.venta;
-      avisos.exito(resultado.autoaprobada ? 'Venta anulada. Quedó autoaprobada por usted.' : 'Venta anulada.');
+      avisos.exito(mensajeDeAnulacion(resultado.venta, resultado.autoaprobada));
     });
     if (anulada) abierta.value = false;
   }

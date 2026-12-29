@@ -30,6 +30,8 @@ describe('lo que se puede hacer con una fila de la bandeja', () => {
       esperaReanudar: false,
       reenviarDesde: new Date('2026-12-28T14:05:00Z'),
       subirXml: true,
+      confirmarAnulacion: false,
+      verConstancia: false,
       registrarEnSuMes: false,
       resolver: 'usted',
     });
@@ -103,5 +105,13 @@ describe('lo que se puede hacer con una fila de la bandeja', () => {
 
     expect(loQueSePuede(fila(porElMes), soporte).registrarEnSuMes).toBe(false);
     expect(loQueSePuede(fila({ ...porElMes, esDePractica: true }), soporte).registrarEnSuMes).toBe(true);
+  });
+
+  it('la anulación sin respuesta se confirma con constancia, no con el XML, y después se puede ver', () => {
+    expect(loQueSePuede(fila({ operacion: 'anular' }), quien())).toMatchObject({
+      ...{ confirmarAnulacion: true, subirXml: false, verConstancia: false },
+    });
+    const confirmada = fila({ operacion: 'anular', estado: 'certificada', tieneConstancia: true });
+    expect(loQueSePuede(confirmada, quien())).toMatchObject({ confirmarAnulacion: false, verConstancia: true });
   });
 });

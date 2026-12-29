@@ -38,6 +38,7 @@ export class AnularFacturaDeUnaVenta {
       if (guardado && anuladaEnLaSat(guardado)) return this.completarLaYaAnulada(operador, guardado, anulacion);
       const { documento, avisos } = await this.dependencias.anular.ejecutar(operador, anulacion, {
         desdeLaVenta: true,
+        motivoDelMesDeclarado: anulacion.motivoDelMesDeclarado,
       });
       return { fechaDeAnulacion: documento.anulacion!.fecha, avisos };
     });

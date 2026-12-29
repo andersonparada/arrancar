@@ -134,3 +134,18 @@ describe('documentoDeLaTarjeta', () => {
     expect(documentoDeLaTarjeta(solicitud(), () => true)).toBeNull();
   });
 });
+
+describe('una anulación', () => {
+  const anulacion = {
+    operacion: 'anular',
+    estado: 'en_revision',
+    motivoDeRevision: 'sin_respuesta',
+    puede: { esperaReanudar: false, resolver: 'otra_persona' },
+  } as Solicitud;
+
+  it('no se lee como una factura', () => {
+    expect(explicacionDe(anulacion)).toContain('se anuló');
+    expect(quienDebeResolver(anulacion, true)).toContain('pidió la anulación');
+    expect(textoDelEstado({ ...anulacion, estado: 'certificada' })).toBe('Anulada en la SAT');
+  });
+});

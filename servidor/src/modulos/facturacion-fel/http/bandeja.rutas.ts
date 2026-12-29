@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { BandejaControlador } from './bandeja.controlador.js';
 import {
+  esquemaAnulacionConfirmada,
   esquemaConsultaDeBandeja,
   esquemaMesDeclarado,
   esquemaParamsSolicitud,
@@ -15,7 +16,7 @@ const UNA = `${RUTA}/:solicitudId`;
 const params = esquemaParamsSolicitud;
 const con = (accion: string) => proteger({ permiso: `facturacion-fel.solicitudes.${accion}` });
 
-/** Lo que solo hace quien resuelve lo que quedó «en revisión». */
+/** Lo que solo hace quien resuelve lo que quedó «en revisión», y ver lo que trajo para resolverlo. */
 const rutasDeResolver =
   (bandeja: BandejaControlador): FastifyPluginAsyncZod =>
   async (app) => {
@@ -37,6 +38,23 @@ const rutasDeResolver =
     });
   };
 
+/** «Sí se anuló» con su constancia, y volver a verla. */
+const rutasDeLaConstancia =
+  (bandeja: BandejaControlador): FastifyPluginAsyncZod =>
+  async (app) => {
+    app.get(`${UNA}/constancia`, {
+      schema: { tags, params },
+      preHandler: con('resolver'),
+      handler: bandeja.constancia,
+    });
+    app.post(`${UNA}/confirmar-anulacion`, {
+      bodyLimit: 8 * 1024 * 1024,
+      schema: { tags, params, body: esquemaAnulacionConfirmada },
+      preHandler: con('resolver'),
+      handler: bandeja.confirmarAnulacion,
+    });
+  };
+
 export function rutasDeLaBandeja(bandeja: BandejaControlador): FastifyPluginAsyncZod {
   return async (app) => {
     app.get(RUTA, {
@@ -52,5 +70,6 @@ export function rutasDeLaBandeja(bandeja: BandejaControlador): FastifyPluginAsyn
       handler: bandeja.reintentar,
     });
     await app.register(rutasDeResolver(bandeja));
+    await app.register(rutasDeLaConstancia(bandeja));
   };
 }

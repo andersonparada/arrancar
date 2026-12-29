@@ -35,6 +35,7 @@ export type FilaDeLaBandeja = Pick<
   solicitadaPor: string;
   conexion: string;
   conexionDetenida: boolean;
+  tieneConstancia: boolean;
 };
 
 export interface ListaDeLaBandeja {
@@ -54,6 +55,8 @@ export interface RepositorioDeBandeja {
   listar(estado?: string): Promise<ListaDeLaBandeja>;
   buscar(id: string): Promise<FilaDeLaBandeja | null>;
   intentosDe(id: string): Promise<Intento[]>;
+  /** El archivo que trajo quien confirmó una anulación; `null` si la solicitud no tiene. */
+  constanciaDe(id: string): Promise<{ archivoId: string; conexionId: string } | null>;
   /** Que se vuelva a mirar ya. `false` si no está esperando nada o alguien la tiene tomada. */
   apurar(id: string): Promise<boolean>;
   /** Deja el motivo y la apura. `false` si no le falta registrarse por un mes declarado o alguien la tiene. */
