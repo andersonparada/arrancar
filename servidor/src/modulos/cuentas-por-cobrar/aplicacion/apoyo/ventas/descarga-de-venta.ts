@@ -10,7 +10,7 @@ import type {
   ResultadoDeSalida,
 } from '../../puertos/puertos-de-descarga.js';
 import type { OrdenesDeProduccion } from '../../puertos/puertos-de-produccion.js';
-import { avisoDeLaCorta, RenglonesDeReceta } from './renglones-de-receta.js';
+import { avisoDeLaCorta, RenglonesDeReceta, type PorAnotar } from './renglones-de-receta.js';
 import type { AutorizacionesDeVenta } from './autorizaciones-de-venta.js';
 import { exigirLotePorRegistrar } from './revision-de-lote-por-registrar.js';
 import {
@@ -112,6 +112,11 @@ export class DescargaDeVenta {
   ) {
     this.lotes = new RevisionDeLotesVencidos(dependencias.inventarios, autorizaciones);
     this.recetas = new RenglonesDeReceta(dependencias.produccion);
+  }
+
+  /** Lo elegido de un pedido, que todavía no descarga nada. @throws RequiereProduccion y las de la elección. */
+  anotarElecciones(pedido: PorAnotar, lineas: readonly LineaPorDescargar[]): Promise<void> {
+    return this.recetas.anotar(pedido, lineas);
   }
 
   /**

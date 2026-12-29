@@ -12,6 +12,8 @@ export interface LineaCorta {
 export const avisoDeLaCorta = ({ descripcion, faltantes }: LineaCorta): string =>
   `«${descripcion}» queda por descargar: falta ${faltantes.join(', ')}.`;
 
+export type PorAnotar = Pick<PedidoDeDescarga, 'operador' | 'ventaId' | 'fecha'>;
+
 const esDeReceta = (linea: LineaPorDescargar): boolean => linea.descarga === 'receta';
 
 /** Los ingredientes de una línea salen con su orden y su línea: el costo de la línea es la suma de ellos. */
@@ -46,6 +48,17 @@ export class RenglonesDeReceta {
     return { renglones: [...directas, ...hechas], cortas };
   }
 
+  /** Un pedido guarda lo elegido al anotarlo, para entregarlo así. */
+  async anotar({ operador, ventaId, fecha }: PorAnotar, lineas: readonly LineaPorDescargar[]): Promise<void> {
+    const deReceta = lineas.filter(esDeReceta);
+    if (deReceta.length === 0) return;
+    const pedidas = deReceta.map((linea) => ({
+      ...{ lineaId: linea.lineaId!, articuloId: linea.articuloId!, nombre: linea.descripcion },
+      ...{ cantidad: linea.cantidad, elecciones: linea.elecciones ?? [] },
+    }));
+    await this.produccion.anotarElecciones(operador, { ventaId, fecha, lineas: pedidas }, deReceta[0]!.descripcion);
+  }
+
   private preparar(
     { operador, ventaId, fecha }: PedidoDeDescarga,
     bodegaId: string,
@@ -56,6 +69,7 @@ export class RenglonesDeReceta {
       articuloId: linea.articuloId!,
       nombre: linea.descripcion,
       cantidad: linea.cantidad,
+      elecciones: linea.elecciones,
     }));
     const yaTomado = directas.map((linea) => ({
       articuloId: linea.articuloId!,

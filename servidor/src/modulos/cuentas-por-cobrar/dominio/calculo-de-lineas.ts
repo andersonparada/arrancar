@@ -12,6 +12,7 @@ import { conElPrecioAlVender, rebajaDeLinea } from './precio-al-vender.js';
 import { descuentoDeLinea, sumas } from './totales-de-lineas.js';
 import { lotesDeLasFilas, type LotesDeFila, type LotesPedidos } from './lotes-de-linea.js';
 import { repartirCombo } from './reparto-de-combo.js';
+import { conSusOpciones, type ConOpciones } from './opciones-de-linea.js';
 import type { ClaseFiscalDeProducto, DescargaDeProducto, TipoDeProducto } from './producto.js';
 
 /** Un producto tal como se necesita para venderlo: con su precio en centavos y, si es combo, sus componentes. */
@@ -40,7 +41,7 @@ export interface ComponenteParaVender {
 /** El descuento que pide quien vende: un monto o un porcentaje de la línea. El servidor decide el resto (S-09). */
 export type DescuentoPedido = { tipo: 'monto' | 'porcentaje'; valor: string };
 
-export interface LineaPedida extends LotesPedidos {
+export interface LineaPedida extends LotesPedidos, ConOpciones {
   productoId: string;
   cantidad: string;
   descuento: DescuentoPedido | null;
@@ -58,7 +59,7 @@ export interface TopesDeDescuento {
   maximoEnCentesimas: number;
 }
 
-export interface LineaCalculada extends LotesDeFila {
+export interface LineaCalculada extends LotesDeFila, ConOpciones {
   orden: number;
   /** El orden de la línea del combo a la que pertenece, si es un componente. */
   ordenDelCombo: number | null;
@@ -164,6 +165,10 @@ function conSusLotes(pedida: LineaPedida, filas: DatosDeLinea[]): DatosDeLinea[]
   return filas.map((fila, i) => ({ ...fila, ...lotes[i]! }));
 }
 
+/** Los lotes y lo que se elige o quita, repartidos entre la línea y los componentes de su combo. */
+const conLoElegido = (pedida: LineaPedida, filas: DatosDeLinea[]) =>
+  conSusOpciones(pedida.opciones, conSusLotes(pedida, filas));
+
 /**
  * Arma las líneas de una venta con los precios del servidor: el cliente manda producto, cantidad y descuento; un precio solo
  * si quien vende puede escribirlo (S-09). Solo la línea padre de un combo suma a la venta; sus componentes reparten el total (§4.3).
@@ -223,7 +228,7 @@ export class CalculoDeLineas {
       rebajaSobreElTope: rebaja.sobreElTope,
     };
     const hijos = producto.tipo === 'combo' ? componentesDelCombo(producto, cantidad, total) : [];
-    return { bruto, descuento: enCentavos, sobreElTope, rebaja, filas: conSusLotes(pedida, [padre, ...hijos]) };
+    return { bruto, descuento: enCentavos, sobreElTope, rebaja, filas: conLoElegido(pedida, [padre, ...hijos]) };
   }
 
   /** Numera las filas en orden; las que siguen a la primera son componentes de ella. */
