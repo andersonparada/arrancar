@@ -67,6 +67,7 @@ La crítica corrige a los tres informes; la decisión manda sobre todo.
 |---|---|
 | PLANTILLA-FINCA-2 | **Hecho (2026-12-28).** Ver «PLANTILLA-FINCA-2: cómo quedó» |
 | ALTA-CERO (correcciones de QA-13) | **Hecho (2026-12-28).** Ver «ALTA-CERO: cómo quedó» |
+| ALTA-ROLES (correcciones de QA-16) | **Hecho (2026-12-28).** Ver «ALTA-ROLES: cómo quedó» |
 
 **PLANTILLA-FINCA-2: cómo quedó**
 - Los Excel de `docs/plantillas/` son la «Propuesta 2»: 136 cuentas (11 nuevas). No cambió ninguna cuenta ni código anterior y los enlaces son los mismos: ninguno de los nuevos cabe, porque su concepto lo crea cada empresa. La hoja de firma de cada Excel y la hoja de alta dicen cuáles se hacen a mano.
@@ -80,6 +81,15 @@ La crítica corrige a los tres informes; la decisión manda sobre todo.
 - Recorrido en el navegador (empresa nueva, pasos 1 a 14, inicio 1-dic-2026): tres ventas con factura (Q130, Q11,200 y Q4,500) dan en el Libro Q15,830.00 e IVA Q1,696.07; la renta cae en 4.2.08; anuladas, el Libro y las cuentas vuelven a cero, la bodega a 40 qq (Q4,800) y «Hechos sin partida» queda vacío. La carga cierra con la puente en Q0.00 y el motivo «No hay libros anteriores».
 - Decisiones: la prueba de salida usa una novilla real (al anular vuelve al hato) y anula con «Se escribió mal» para liberar el número; la partida de apertura del contador no repite banco, bodega, siembra ni efectivo.
 - Pendientes: opción «no llevaba libros» al cerrar la carga; selector para ligar la factura (hoy se escribe la autorización); grupos plegables en «Enlaces contables»; avisos de Planilla sin gente al cerrar; no se probaron los roles Oficina y Contador; 4.2.08 y el ISR de la renta los confirma el contador.
+
+**ALTA-ROLES: cómo quedó**
+Corrige `QA-16.md` según el dictamen del contador y esta respuesta.
+
+> **Respuesta del representante del usuario (2026-12-28), QA-16.** «Venta con factura» no recibe transferencia ni depósito: con Bancos ofrece solo efectivo y dice a tiempo que se registre al crédito y se cobre en «Cobrar»; hacerlo en un paso queda para después de la demo. El concepto de gasto nuevo obliga a elegir «Bien» o «Servicio», y la renta pagada es servicio. «Gasto por concepto» rechaza cuentas de ingresos y avisa en pasivo, capital y efectivo. Oficina suma tres permisos para crear insumos (106; con animales, 113), sin editarlos. No aplica abono: sin caporal lo hace la dueña, porque quien compra, recibe y paga no da la salida; se le puede dar si la dueña no entrará. La autorización sobre el tope no cambia (VU-P2 y COBRO-SOLO): Oficina puede autorizar a la dueña, y si nadie más puede cobrar, ella se autoriza sola y queda marcado; la hoja lo explica. «Depositar efectivo» empieza vacío, Cuadraturas dice «deudor» o «acreedor», y la hoja explica la «Venta de campo» y los cuatro pasos para pagar. Sin migración. El dueño puede revertirlo.
+
+- **Hecho:** D1 (también en el mostrador y al entregar un pedido, que reciben el mismo rechazo; «Cobrar ahora» abre «Cobrar» con el cliente y el documento marcado), D2, D3 (servidor, pantalla y Excel), C1 a C4 y la hoja de alta. Cada arreglo con su prueba. Sin migraciones ni permisos nuevos.
+- **Decisiones de programación:** volver a guardar o importar la misma cuenta de un enlace anterior a ingresos no se rechaza (cambiarla por otro ingreso, sí); el aviso de efectivo, pasivo y capital lo manda el servidor y sale en la fila y en el ensayo del Excel; en los enlaces, las filas dicen «Gasto: …» e «Ingreso: …».
+- **Pendientes:** marcar «por corregir» los enlaces ya guardados a ingresos; avisar al enlazar en el gasto una cuenta que lleva auxiliar; registrar venta y depósito en un paso (después de la demo); Cuadraturas no tiene Excel, así que no hay nota que agregarle; confirmar el artículo del Reglamento del IVA (5-2013) antes de citarlo en pantalla; recorrer en el navegador, a 390 px, la venta al crédito con «Cobrar ahora» y el depósito.
 
 ## 4. Preguntas para el papá
 1. ¿Me presta su RTU y sus últimas declaraciones? ¿Quién le lleva las cuentas ante la SAT?
