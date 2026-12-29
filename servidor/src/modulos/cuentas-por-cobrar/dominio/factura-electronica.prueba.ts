@@ -62,10 +62,18 @@ describe('en qué va la factura de una venta', () => {
     expect(de({}, { estado: 'rechazada' }).acciones.anular).toBe(false);
   });
 
-  it('pasado el plazo solo se emite con la fecha de hoy', () => {
+  it('rechazada y pasado el plazo: se corrige y se emite con la fecha de hoy', () => {
     const vieja = { fechaDeEntrega: '2026-12-01', estadoFiscal: 'rechazado' };
     expect(de(vieja, { estado: 'rechazada' }).acciones).toEqual({
       anular: true,
+      corregir: true,
+      emitirConFechaDeHoy: true,
+    });
+  });
+
+  it('sin rechazo y pasado el plazo no hay qué corregir: solo se emite con la fecha de hoy', () => {
+    const vieja = { fechaDeEntrega: '2026-12-01' };
+    expect(de(vieja, { conexionDetenida: true }).acciones).toMatchObject({
       corregir: false,
       emitirConFechaDeHoy: true,
     });

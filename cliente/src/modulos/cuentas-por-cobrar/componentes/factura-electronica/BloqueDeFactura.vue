@@ -66,7 +66,7 @@ const imprimir = () => window.print();
       :emitiendo="emitiendo"
       @actualizar="actualizar"
       @corregir="corrigiendo = true"
-      @emitir-hoy="emitirConFechaDeHoy"
+      @emitir-hoy="emitirConFechaDeHoy(factura)"
       @anular="$emit('anular')"
     />
     <div class="space-y-4 print:hidden">
@@ -77,6 +77,7 @@ const imprimir = () => window.print();
       :abierta="corrigiendo"
       :receptor="factura.receptor"
       :motivo="factura.explicacion"
+      :con-fecha-de-hoy="factura.acciones.emitirConFechaDeHoy"
       :sin-cliente="!venta.clienteId"
       :enviando="enviando"
       :errores="errores"

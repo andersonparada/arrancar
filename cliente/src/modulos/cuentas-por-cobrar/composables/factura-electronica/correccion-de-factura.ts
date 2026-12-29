@@ -1,6 +1,9 @@
 /** El formulario para corregir una factura rechazada o emitirla con la fecha de hoy. Sin Vue. */
 import type { ClaseDeReceptor, CorreccionDeFactura, ReceptorDeFactura } from '../../servicios/factura-electronica.api';
 
+export const AVISO_DE_OTRO_MES =
+  'Si hoy es de un mes distinto al de la venta, para el IVA queda en el mes de la factura.';
+
 export interface CamposDeCorreccion {
   clase: ClaseDeReceptor;
   identificacion: string;

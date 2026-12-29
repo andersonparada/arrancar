@@ -54,7 +54,7 @@ export class ApiFacturaElectronica {
   }
 
   corregir(ventaId: string, correccion: CorreccionDeFactura) {
-    return this.http.crear<unknown>(`${VENTAS}/${ventaId}/corregir-factura`, correccion);
+    return this.http.crear<Venta>(`${VENTAS}/${ventaId}/corregir-factura`, correccion);
   }
 }
 

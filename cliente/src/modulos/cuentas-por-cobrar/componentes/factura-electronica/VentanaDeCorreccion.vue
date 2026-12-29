@@ -5,6 +5,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import {
+  AVISO_DE_OTRO_MES,
   camposDelReceptor,
   correccionPedida,
   erroresDeLaCorreccion,
@@ -17,6 +18,8 @@ const props = defineProps<{
   receptor: ReceptorDeFactura;
   motivo: string | null;
   sinCliente: boolean;
+  /** Pasado el plazo, la factura corregida solo sale con la fecha de hoy. */
+  conFechaDeHoy: boolean;
   enviando: boolean;
   errores: Record<string, string>;
 }>();
@@ -42,7 +45,7 @@ const OPCIONES = [
 function corregir(): void {
   intentado.value = true;
   if (Object.keys(erroresDeLaCorreccion(campos.value)).length > 0) return;
-  emit('corregir', correccionPedida(campos.value, false));
+  emit('corregir', correccionPedida(campos.value, props.conFechaDeHoy));
 }
 </script>
 
@@ -51,6 +54,9 @@ function corregir(): void {
     <form id="formulario-de-correccion" class="space-y-4" novalidate @submit.prevent="corregir">
       <p v-if="motivo" class="rounded-lg bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-200">
         La SAT dijo: {{ motivo }}
+      </p>
+      <p v-if="conFechaDeHoy" class="text-sm">
+        Ya pasó el plazo: la factura saldrá con la fecha de hoy y la venta conserva la suya. {{ AVISO_DE_OTRO_MES }}
       </p>
       <p v-if="sinCliente" class="text-sm">
         La venta no tiene cliente: solo puede salir a consumidor final. Para ponerle NIT o CUI, anúlela y regístrela de
@@ -74,7 +80,7 @@ function corregir(): void {
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
       <BotonBase tipo="submit" form="formulario-de-correccion" :cargando="enviando">
-        Corregir y pedir la factura
+        {{ conFechaDeHoy ? 'Corregir y emitir con la fecha de hoy' : 'Corregir y pedir la factura' }}
       </BotonBase>
     </template>
   </VentanaModal>

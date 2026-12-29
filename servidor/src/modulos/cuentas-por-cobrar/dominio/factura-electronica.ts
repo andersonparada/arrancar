@@ -93,7 +93,8 @@ function accionesDe(
   const pasado = !!entregada && pasoElPlazo(entregada, hoy, plazo);
   return {
     anular: libre,
-    corregir: libre && !!entregada && !pasado && venta.estadoFiscal === 'rechazado',
+    // Pasado el plazo la corrección sigue: va junto con emitirla con la fecha de hoy.
+    corregir: libre && !!entregada && venta.estadoFiscal === 'rechazado',
     emitirConFechaDeHoy: libre && pasado,
   };
 }

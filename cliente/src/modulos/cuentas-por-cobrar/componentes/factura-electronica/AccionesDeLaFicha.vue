@@ -22,7 +22,7 @@ const SIN_TERMINAR = ['certificando', 'requiere_atencion'];
       Actualizar
     </BotonBase>
     <BotonBase
-      v-if="factura.acciones.corregir"
+      v-if="factura.acciones.corregir && !factura.acciones.emitirConFechaDeHoy"
       v-permiso="'cuentas-por-cobrar.ventas.corregir-factura'"
       :icono="Pencil"
       @click="$emit('corregir')"
@@ -36,7 +36,7 @@ const SIN_TERMINAR = ['certificando', 'requiere_atencion'];
       :cargando="emitiendo"
       @click="$emit('emitirHoy')"
     >
-      Emitir con la fecha de hoy
+      {{ factura.acciones.corregir ? 'Corregir y emitir con la fecha de hoy' : 'Emitir con la fecha de hoy' }}
     </BotonBase>
     <AccionesDeLaVenta :venta-id="ventaId" :por-entregar="porEntregar" :con-recibos="conRecibos" />
     <BotonBase
