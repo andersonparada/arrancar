@@ -255,6 +255,8 @@ export interface HallazgoDeOtroModuloEnElCierre {
   nivel: 'bloquea' | 'aviso';
   /** Texto final, ya armado por el módulo. */
   mensaje: string;
+  /** La pantalla de la app donde se resuelve; el cliente solo la ofrece a quien puede abrirla. */
+  enlace?: { texto: string; ruta: string };
 }
 
 export * from './inventarios-costos.contratos.js';

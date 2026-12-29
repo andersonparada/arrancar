@@ -28,6 +28,14 @@ export const AYUDA_PRODUCCION = {
       'Pulse «Guardar lote».',
     ],
   },
+  costos: {
+    para: 'Para actualizar el costo de lo que se hizo cuando cambia el precio de una compra ya usada.',
+    pasos: [
+      'Revise en la lista cuánto cambia el costo de cada lote.',
+      'Pulse «Poner al día» y confirme.',
+      'Si no debía hacerse, pulse «Deshacer» en la puesta al día y escriba por qué.',
+    ],
+  },
   // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
 

@@ -40,3 +40,25 @@ describe('columnas de Excel con un módulo apagado', () => {
     expect(tipo?.tipo === 'lista' && tipo.opciones).toEqual({ servicio: 'Servicio' });
   });
 });
+
+describe('el texto de una opción con un módulo activo', () => {
+  const tipo: Columna = {
+    ...{ clave: 'tipo', titulo: 'Tipo', requerido: true, tipo: 'lista' },
+    opciones: { platillo: 'Platillo', servicio: 'Servicio' },
+    textosPorModulo: { platillo: { modulo: 'produccion', texto: 'Se hace aquí (con receta)' } },
+  };
+  const de = (activos: string[]) => columnasActivas([tipo], new Set(activos))[0];
+
+  it('con el módulo cambia, y el de siempre se sigue aceptando al importar', () => {
+    expect(dependeDeModulos([tipo])).toBe(true);
+    expect(de(['produccion'])).toMatchObject({
+      opciones: { platillo: 'Se hace aquí (con receta)', servicio: 'Servicio' },
+      sinonimos: { Platillo: 'platillo' },
+    });
+  });
+
+  it('apagado no se nombra', () => {
+    expect(de([])).not.toHaveProperty('sinonimos');
+    expect(de([])).toMatchObject({ opciones: { platillo: 'Platillo' } });
+  });
+});

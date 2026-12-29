@@ -15,6 +15,7 @@ function hallazgoDeCostos(lotes: number, esDiciembre: boolean): HallazgoDeOtroMo
     mensaje:
       `Cambió el precio de compras ya usadas en ${cuantos}. Ponga al día los costos` +
       (esDiciembre ? ' antes de cerrar el año.' : '.'),
+    enlace: { texto: 'Ver los costos por poner al día', ruta: '/produccion/costos' },
   };
 }
 

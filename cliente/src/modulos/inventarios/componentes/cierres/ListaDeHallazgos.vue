@@ -2,6 +2,7 @@
 import { CircleAlert, TriangleAlert } from 'lucide-vue-next';
 import { hallazgosOrdenados, referenciasDelHallazgo } from '../../composables/cierres/logica-de-cierre';
 import type { Hallazgo } from '../../servicios/cierres.api';
+import EnlaceDeHallazgo from './EnlaceDeHallazgo.vue';
 
 /** Lo que se encontró al revisar el mes: lo que bloquea (rojo) y los avisos (ámbar), con lo afectado. */
 defineProps<{ hallazgos: Hallazgo[] }>();
@@ -32,6 +33,7 @@ defineProps<{ hallazgos: Hallazgo[] }>();
         <p v-if="referenciasDelHallazgo(hallazgo)" class="mt-1 text-xs wrap-break-word opacity-80">
           Afectado: {{ referenciasDelHallazgo(hallazgo) }}
         </p>
+        <EnlaceDeHallazgo v-if="hallazgo.enlace" v-bind="hallazgo.enlace" />
       </div>
     </li>
   </ul>

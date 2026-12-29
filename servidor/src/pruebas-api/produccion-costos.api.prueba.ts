@@ -53,7 +53,8 @@ describe('quién registra y quién pone al día', () => {
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
     expect(JSON.stringify(respuesta.cuerpo)).not.toContain('37.50');
     expect(await pendientesDe(ordenId)).toMatchObject([{ monto: '37.50' }]);
-    expect((await comprador.get(COSTOS)).cuerpo).toEqual({ pendientes: [], actualizaciones: [] });
+    const vacio = { pendientes: [], actualizaciones: [] };
+    expect((await comprador.get(COSTOS)).cuerpo).toEqual({ ...vacio, veTodasLasBodegas: false });
   });
 
   it('poner al día y deshacer exigen ver todas las bodegas y su permiso', async () => {
@@ -69,6 +70,8 @@ describe('quién registra y quién pone al día', () => {
 
     expect(poner.cuerpo.error.codigo).toBe('hace_falta_ver_todas_las_bodegas');
     expect(deshacer.cuerpo.error.codigo).toBe('hace_falta_ver_todas_las_bodegas');
+    // Nombra el permiso como está en el catálogo: asignar las bodegas una por una no basta.
+    expect(poner.cuerpo.error.mensaje).toContain('«Ver y usar todas las bodegas de la empresa»');
     expect((await soloVe.post(`${COSTOS}/poner-al-dia`)).estado).toBe(403);
     expect((await sinBodegas.get(COSTOS)).estado).toBe(403);
   });
@@ -86,7 +89,7 @@ describe('quién registra y quién pone al día', () => {
     expect(delLote).toMatchObject([{ monto: '37.50', estado: 'vigente' }]);
     expect(await pendientesDe(ordenId)).toEqual([]);
     const ajena = (await prepararLotes(entorno, 'ajenacostos')).e.cuenta.propietario;
-    expect((await ajena.get(COSTOS)).cuerpo).toEqual({ pendientes: [], actualizaciones: [] });
+    expect((await ajena.get(COSTOS)).cuerpo).toEqual({ pendientes: [], actualizaciones: [], veTodasLasBodegas: true });
     const ruta = `${COSTOS}/actualizaciones/${delLote[0].id}/deshacer`;
     expect((await ajena.post(ruta, { motivo: 'Ajena' })).estado).toBe(404);
   });

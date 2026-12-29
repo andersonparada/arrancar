@@ -73,5 +73,5 @@ export const tituloDelLote = ({ numero, recetaNombre }: LoteEnLista): string => 
 export const salieronDe = (lote: Pick<Lote, 'cantidadProducida' | 'cantidadDanada' | 'unidadNombre'>): string => {
   const buenos = `${formatearCantidad(sinCeros(lote.cantidadProducida))} ${lote.unidadNombre}`;
   if (aDiezmilesimas(lote.cantidadDanada) === 0) return buenos;
-  return `${buenos} (${formatearCantidad(sinCeros(lote.cantidadDanada))} dañados)`;
+  return `${buenos} (con daño: ${formatearCantidad(sinCeros(lote.cantidadDanada))})`;
 };

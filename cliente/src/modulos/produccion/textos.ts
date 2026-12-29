@@ -6,6 +6,10 @@ export const VENTANAS_PRODUCCION = {
   hiceUnLote: { titulo: 'Hice un lote', descripcion: 'Anote lo que preparó: salen los ingredientes y entra lo hecho.' },
   lotes: { titulo: 'Lotes', descripcion: 'Lo que se ha preparado y lo que salió de cada vez.' },
   lote: { titulo: 'Lote' },
+  costos: {
+    titulo: 'Costos por poner al día',
+    descripcion: 'Cuando cambia el precio de una compra ya usada, aquí se actualiza el costo de lo que se hizo.',
+  },
   recetas: {
     titulo: 'Recetas',
     descripcion: 'Qué lleva cada cosa que se hace aquí y cuándo se hace.',

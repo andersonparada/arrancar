@@ -1,5 +1,6 @@
 /** PRO-4a: Recetas y producción apagado no cambia Ventas (`PRODUCCION.md` §4). */
 import { describe, expect, it } from 'vitest';
+import { filasDeExcel } from './soporte/apertura-por-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
@@ -21,6 +22,12 @@ describe('con Recetas y producción apagado', () => {
     const activar = (activo: boolean) =>
       comoPropietario('update cuentas_por_cobrar.productos set activo = $2 where id = $1', [split.productoId, activo]);
 
+    const tiposEnExcel = async () => {
+      const excel = await e.cuenta.propietario.get('/api/cuentas-por-cobrar/productos/exportar');
+      return (await filasDeExcel(excel.cuerpo as Buffer)).map((fila) => fila[2]);
+    };
+
+    expect(await tiposEnExcel()).toContain('Se hace aquí (con receta)');
     const impedido = await entorno.soporte.delete(modulo);
     await activar(false);
     const apagado = await entorno.soporte.delete(modulo);
@@ -32,6 +39,8 @@ describe('con Recetas y producción apagado', () => {
     expect(impedido.cuerpo.error.mensaje).toContain('se hacen al venderlos');
     expect(apagado.estado, JSON.stringify(apagado.cuerpo)).toBe(200);
     expect(catalogo.cuerpo).not.toHaveProperty('opciones');
+    expect(await tiposEnExcel()).toContain('Platillo');
+    expect(await tiposEnExcel()).not.toContain('Se hace aquí (con receta)');
     expect(rechazada.cuerpo.error.codigo).toBe('requiere_produccion');
     expect(normal.estado, JSON.stringify(normal.cuerpo)).toBe(201);
     expect(normal.cuerpo.avisos).toEqual([]);

@@ -13,6 +13,9 @@ export class HaceFaltaVerTodasLasBodegas extends AccesoDenegado {
   override readonly codigo = 'hace_falta_ver_todas_las_bodegas';
 
   constructor() {
-    super('Para poner al día los costos hay que tener asignadas todas las bodegas.');
+    super(
+      'Para poner al día los costos, o deshacerlo, hace falta el permiso «Ver y usar todas las bodegas de la empresa». ' +
+        'Pídaselo a quien administra los usuarios.',
+    );
   }
 }

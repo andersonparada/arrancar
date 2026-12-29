@@ -8,9 +8,10 @@ import { lotesPorPonerAlDia } from './grupos-de-ajuste.js';
 export class ConsultarCostos {
   constructor(private readonly dependencias: DependenciasDeCostos) {}
 
-  ejecutar(operador: Operador): Promise<CostosDto> {
+  ejecutar(operador: Operador, { veTodasLasBodegas }: { veTodasLasBodegas: boolean }): Promise<CostosDto> {
     const { unidadDeTrabajo, costos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => ({
+      veTodasLasBodegas,
       pendientes: (await lotesPorPonerAlDia(this.dependencias, operador)).map(({ montoCentavos, ...lote }) => ({
         ...lote,
         monto: deCentavos(montoCentavos),

@@ -9237,3 +9237,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   solo lo que la receta deja elegir o quitar; «Por descargar» deja cambiar un ingrediente por otro permitido. Con
   Producción apagada no cambia nada. Falta su revisión estricta. Detalle en
   `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §26.
+- **2026-12-29 · PRO-5c (pantalla de costos por poner al día).** Lotes con el costo atrasado, «Poner al día» con su
+  resumen, deshacer con motivo, aviso en «Lotes» y enlace en el cierre del mes. Se corrigieron los detalles de pantalla
+  que quedaban de PRO-2d a PRO-4. Falta revisarlo y verlo en el navegador. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §26.
