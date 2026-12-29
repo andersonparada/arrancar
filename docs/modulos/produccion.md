@@ -16,3 +16,4 @@ se hace al vender. Depende de Inventarios y le pide todo lo que mueve existencia
 | `produccion.recetas.exportar` | Exportar recetas a Excel, sin costos |
 | `produccion.ordenes.ver` / `.crear` / `.anular` | Lotes; soporte no anota ni anula |
 | `produccion.costos.ver` | Sueldos, gas y costos; sin él el servidor no los manda |
+| `produccion.costos.actualizar` | Contestar una vez si los sueldos y el gas entran al costo; soporte no lo ejerce |

@@ -9165,3 +9165,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-29 · PRO-2d (la pregunta del rendimiento).** «¿Qué pasó?» ya no esconde lo dañado anotado ni ofrece una
   respuesta que lo contradiga: dice el total con sus partes y, si salieron de más, avisa del doble conteo. Detalle en
   `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §21.
+- **2026-12-29 · PRO-3 (Producción en Contabilidad).** El lote hace su partida (producto contra ingredientes, mano de obra
+  y gas) y anularlo la reversa; dos roles nuevos (migración `0045` de Contabilidad); y la pregunta de sueldos y gas en
+  «Lotes» y «Recetas». Con Contabilidad apagada no cambia nada. Faltan la revisión estricta y la de seguridad. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §22.

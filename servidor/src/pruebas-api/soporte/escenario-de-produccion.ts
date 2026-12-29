@@ -27,16 +27,21 @@ export async function prepararProduccion(
   });
   const referencias = await crearReferencias(cuenta.propietario);
   const bodegaId = await crearBodega(cuenta.propietario);
+  return conUnidades({ cuenta, referencias, bodegaId });
+}
+
+/** Suma a una cuenta con Producción y bodega las unidades del caso de la mermelada (la libra es la de sus artículos). */
+export async function conUnidades(
+  base: Pick<EscenarioDeProduccion, 'cuenta' | 'referencias' | 'bodegaId'>,
+): Promise<EscenarioDeProduccion> {
+  const { cuenta, referencias } = base;
   const lista = (await cuenta.propietario.get('/api/inventarios/unidades')).cuerpo as { id: string; nombre: string }[];
   const gramo = await cuenta.propietario.post('/api/inventarios/unidades', {
     ...{ nombre: 'Gramo', simbolo: 'g', magnitud: 'masa', factorALaReferencia: '0.00220462', activo: true },
   });
   expect(gramo.estado, JSON.stringify(gramo.cuerpo)).toBe(201);
   const unidad = lista.find((u) => u.nombre === 'Unidad')!.id;
-  return {
-    ...{ cuenta, referencias, bodegaId },
-    unidades: { libra: referencias.unidadBaseId, unidad, gramo: gramo.cuerpo.id },
-  };
+  return { ...base, unidades: { libra: referencias.unidadBaseId, unidad, gramo: gramo.cuerpo.id } };
 }
 
 export const articulo = (e: EscenarioDeProduccion, unidadBaseId: string, cambios: Record<string, unknown> = {}) =>

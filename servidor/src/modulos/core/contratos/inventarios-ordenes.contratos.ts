@@ -25,6 +25,8 @@ export interface CostoDeRenglonDeOrden {
   articuloId: string;
   movimientoId: string;
   costoCentavos: number;
+  /** El tipo de inventario del renglón, para quien contabiliza lo que ordenó. */
+  tipoDeInventario?: string;
 }
 
 /** El documento que dejó una orden: su costo (el cajero no lo ve, §14.1 de Ventas) y el de cada renglón. */

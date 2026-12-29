@@ -90,6 +90,8 @@ export class KardexEnMemoria
   async agregarMovimientos(nuevos: readonly NuevoMovimiento[]): Promise<MovimientoDelKardex[]> {
     const agregados = nuevos.map((n) => ({
       ...n,
+      // Como la base, que lo toma del artículo al insertar.
+      tipoDeInventario: this.articulosDelCatalogo.get(n.articuloId)?.tipoDeInventario,
       id: randomUUID(),
       secuencia: ++this.secuencia,
       saldoCantidad: 0n,

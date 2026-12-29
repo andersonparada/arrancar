@@ -3,11 +3,11 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { deCantidad, deCentavos } from '../../../dominio/decimales.js';
 import { ClaveDeCapturaRepetida } from '../../errores.js';
-import { OrdenTerminada } from '../../../dominio/eventos.js';
 import type { OrdenDto, PermisosDePerdidas, SolicitudDeOrden, VistaDeOrdenes } from '../../dto/orden.dto.js';
-import type { Orden, OrdenPorAgregar } from '../../puertos/repositorio-de-ordenes.js';
+import type { Orden } from '../../puertos/repositorio-de-ordenes.js';
 import { anotarPerdidas } from './anotar-perdidas.js';
 import { CORRELATIVO_DE_ORDENES, type DependenciasDeOrdenes } from './dependencias-de-ordenes.js';
+import { eventoDeOrdenTerminada } from './evento-de-orden-terminada.js';
 import { MovedorDeExistencias, type Entrada, type Movimientos, type Salida } from './mover-existencias.js';
 import { PreparadorDeLote, type LotePreparado, type PedidoDeLote } from './preparar-lote.js';
 import { ordenParaVer } from './recortar-orden.js';
@@ -57,22 +57,6 @@ function ordenDe({ movimientos, salida, entrada, huella }: Hecho): Orden {
   };
 }
 
-function eventoDe(operador: Operador, { orden, consumos }: OrdenPorAgregar, entrada: Entrada | null) {
-  const centavos = (monto: string) => Number(monto.replace('.', ''));
-  const consumidos = consumos
-    .filter((consumo) => consumo.movimientoId)
-    .map((c) => ({ movimientoId: c.movimientoId!, tipo: 'consumo' as const, costoCentavos: centavos(c.costo) }));
-  const metido = entrada
-    ? [{ movimientoId: entrada.movimientoId, tipo: 'entrada' as const, costoCentavos: centavos(orden.costoTotal) }]
-    : [];
-  return new OrdenTerminada({
-    ...{ empresaId: operador.empresaId, ordenId: orden.id, fecha: orden.fecha, numero: orden.numero },
-    movimientos: [...consumidos, ...metido],
-    manoDeObraCentavos: centavos(orden.manoDeObra),
-    gastosIndirectosCentavos: centavos(orden.gastosIndirectos),
-  });
-}
-
 export class RegistrarOrden {
   private readonly preparador: PreparadorDeLote;
   private readonly movedor: MovedorDeExistencias;
@@ -116,7 +100,7 @@ export class RegistrarOrden {
       ajusteIds: perdidas.map((perdida) => perdida.ajusteId),
     };
     await repositorio.agregar(nueva, operador.empresaId);
-    await publicadorDeEventos.publicar([eventoDe(operador, nueva, entrada)]);
+    await publicadorDeEventos.publicar([eventoDeOrdenTerminada(operador, nueva, { salida, entrada })]);
     // Los avisos de una pérdida hablan de IVA: quien no ve costos no los recibe.
     const dePerdidas = vista.verCostos ? perdidas.flatMap((perdida) => perdida.avisos) : [];
     const avisos = [...new Set([...lote.gastos.avisos, ...dePerdidas])];

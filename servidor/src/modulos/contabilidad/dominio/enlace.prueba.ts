@@ -196,6 +196,7 @@ describe('catálogo de roles', () => {
       'faltantes_de_inventario',
       'ingresos_por_ventas',
       'gastos_del_dinero_guardado',
+      'costos_pasados_a_produccion',
     ]);
   });
 

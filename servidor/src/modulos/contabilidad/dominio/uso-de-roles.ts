@@ -122,4 +122,6 @@ export const USO_DE_ROLES: Readonly<Record<RolDeCuenta, UsoDeRol>> = {
   cuentas_por_cobrar_a_socios: siLoUsa('es una sociedad y un socio se lleva dinero que debe devolver.'),
   cuentas_por_pagar_a_socios: siLoUsa('es una sociedad y un socio pone dinero que se le debe.'),
   aportes_del_propietario: siLoUsa('el dueño pone dinero en la empresa.'),
+  costos_pasados_a_produccion: siLoUsa('suma los sueldos o el gas al costo de lo que hace.'),
+  variacion_de_produccion: siLoUsa('cambia el costo de algo que ya se había usado para hacer un producto.'),
 };

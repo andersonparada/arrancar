@@ -38,7 +38,7 @@ otros_ingresos_de_subproductos;;4.2.04
 ingresos_por_produccion_en_formacion;;4.2.04
 `;
 
-/** Caja chica, Activos fijos y Multimoneda: se dejan solo las filas de los módulos que la empresa use. */
+/** Caja chica, Activos fijos, Multimoneda y Producción: se dejan solo las filas de los módulos que la empresa use. */
 export const ENLACES_DE_OTROS_MODULOS = `
 caja_chica;;1.1.20
 activo_fijo;;1.2.03
@@ -52,4 +52,7 @@ diferencial_realizado_ganancia;;4.2.06
 diferencial_realizado_perdida;;5.3.01
 diferencial_no_realizado_ganancia;;4.2.07
 diferencial_no_realizado_perdida;;5.3.02
+costos_pasados_a_produccion;Mano de obra;5.1.21
+costos_pasados_a_produccion;Gastos indirectos;5.1.22
+variacion_de_produccion;;5.1.23
 `;

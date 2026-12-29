@@ -205,6 +205,7 @@ Cada módulo toma el número que siga en su carpeta.
 |---|---|
 | `produccion` | `0000_pro1_recetas`, `0001_pro1_disparadores`, `0002_pro1_auditoria_permanente`, `0003_pro2_lotes` (hechas); `pro4_preparaciones`, `pro5_costos`, `pro5_funciones` |
 | `inventarios` | `0042_pro0_origen_y_existencia`, `0043_pro0_lleva_existencia` (hechas) |
+| `contabilidad` | `0045_pro3_roles_de_produccion` (hecha) |
 | `cuentas-por-cobrar` | `pro4_receta` (rehace `empresas_con_mercaderia_sin_salir`), `pro4_devolucion_de_receta` |
 
 El esquema nace vacío. Las filas existentes no cambian: `lleva_existencia` entra en `true` y `destino_de_receta` en nulo. Las migraciones de Inventarios y de Ventas no van en paralelo con otras del mismo módulo.
@@ -481,7 +482,7 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-2** (hecho, falta la revisión estricta) | Guardar y anular lotes, con pérdidas y «Se perdió todo» | backend | 0b, 1a | A1, A2, A3 y G; doble toque; sin una de las bodegas; sin ver costos |
 | **PRO-2c** (hecho) | «Hice un lote», «¿Qué pasó?» y lista | frontend | 2 | 98 de 100; menos de 10 % no pregunta; el enlace siempre está |
 | **PRO-2d** (hecho) | La pregunta del rendimiento con lo dañado anotado (§21) | frontend | 2c | 100 buenos y 20 dañados contra 100; 70 y 10; corregir lo dañado |
-| **PRO-3** | Contabilidad: roles, listas de §10.3, partida y anulación del lote, pregunta inicial | backend y pantalla pequeña | 2 | Partidas de A1 y A2; Ganadería conserva su cuenta; Cultivos no cambia |
+| **PRO-3** (hecho, falta la revisión estricta y la de seguridad) | Contabilidad: roles, listas de §10.3, partida y anulación del lote, pregunta inicial | backend y pantalla pequeña | 2 | Partidas de A1 y A2; Ganadería conserva su cuenta; Cultivos no cambia |
 | **PRO-4a** | Ventas: `preparar_venta`, descarga por receta, pedidos, combos, «Por descargar», cierre de mes | backend | 0a, 0c, 1a | C y D; falta vainilla; dos cajas a la vez; banano suelto y en el split; el mes no cierra |
 | **PRO-4b** | Ventas: anular, devolver con tres respuestas, causa por ingrediente, impedimento al apagar | backend | 4a | H con las tres respuestas; devolver en dos partes sin restos; causas distintas |
 | **PRO-4c** | Pantallas con receta fija; nombre nuevo en Productos; «Preparados y vendidos» | frontend | 4b | Sin respuesta marcada; el cajero no ve costos |
@@ -654,4 +655,35 @@ pantalla no calcula cantidades ni sabe el porcentaje que pide explicación: lo d
 
 **Pendiente**
 - En un ingrediente con pregunta del que se sacó **menos** de lo normal, «Algo se echó a perder» no muestra su casilla (no hay nada anotado que esconder).
+
+## 22. PRO-3: cómo quedó
+
+**Partidas.** `produccion.orden_terminada` lleva ahora el tipo de inventario de cada movimiento (Inventarios lo responde en
+`porLinea`). Debe el inventario del producto; Haber el de cada ingrediente y `costos_pasados_a_produccion` por sueldos y
+gas. «Se perdió todo» queda sin partida. Anular el lote la reversa con la fecha del lote y, para la apertura, cuenta como
+`inventarios.documento_anulado` (se olvida en todos los cortes). Las pérdidas las asienta Inventarios, como cualquier
+ajuste.
+
+**Roles.** `costos_pasados_a_produccion` (llaves fijas «Mano de obra» y «Gastos indirectos», que ofrece Producción) y
+`variacion_de_produccion`. Sugeridos: cuentas 5.1.21 a 5.1.23, en el archivo de enlaces de «otros módulos» (Propuesta 5).
+
+**Listas de §10.3.**
+- `produccion` entra en `MODULOS_QUE_ASIENTAN_SU_SALIDA` (vale para los ajustes de costo que Producción ordene) y en la
+  cuenta de lo que sacó. La variación de lo producido es una lista aparte, solo con Cultivos.
+- **Recálculos: decisión distinta, hasta PRO-5.** Producción todavía no publica `insumos_recalculados`; si Inventarios
+  también callara, el recálculo de un ingrediente no se asentaría. Por eso hay `MODULOS_QUE_ASIENTAN_SUS_RECALCULOS`
+  (solo Cultivos) e Inventarios asienta «variación contra inventario», que es el destino de §10.2.
+
+**Pregunta inicial.** `GET`/`POST /api/produccion/pregunta-de-costos`, permiso nuevo `produccion.costos.actualizar`
+(soporte no lo ejerce). Solo escribe `produccion.costos.incluir_mano_de_obra` a nivel empresa, una vez, con candado y el
+motivo «Respuesta inicial de la empresa»; sin Contabilidad o con valor de la empresa responde `pregunta_ya_contestada`. Un
+valor de la instalación no cuenta como respuesta. La pantalla es una tarjeta sobre «Lotes» y «Recetas» (no en «Hice un
+lote», que es de quien cocina); «Contestar después» la deja en una línea hasta recargar.
+
+**Pendiente**
+- Revisión estricta de Opus de PRO-3 y la de `seguridad` sobre la pregunta inicial (§5 la pedía antes de programar).
+- PRO-5: publicar `insumos_recalculados` y entonces sumar `produccion` a `MODULOS_QUE_ASIENTAN_SUS_RECALCULOS` (en el mismo
+  paso, o se asentaría dos veces o ninguna); avisos del cierre (diciembre sin mano de obra en el costo, se pasó de más).
+- El contador: confirmar las tres cuentas sugeridas, y el cotejo de §15 que tocaba antes de PRO-3.
+- La variación todavía no lleva el detalle por orden (§10.1): las líneas que hace Inventarios no conocen el lote; PRO-5.
 

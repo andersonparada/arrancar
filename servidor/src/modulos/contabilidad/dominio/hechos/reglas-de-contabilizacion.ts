@@ -13,7 +13,7 @@ import {
 import { ReglaDeMejoraAnulada, ReglaDeMejoraCapitalizada } from './reglas/activos-fijos-mejoras.js';
 import { ReglaDeDepreciacionCerrada, ReglaDeDepreciacionReabierta } from './reglas/activos-fijos-depreciacion.js';
 import { ReglaDeActivosFijosSinPartida } from './reglas/activos-fijos-sin-partida.js';
-import { reglasDeCultivos } from './reglas/cultivos-catalogo.js';
+import { reglasDeCultivosYProduccion } from './reglas/produccion.js';
 import { ReglaDeComprobanteAsignado, ReglaDeComprobanteQuitado } from './reglas/caja-chica-comprobantes.js';
 import {
   ReglaDeCajaChicaSinPartida,
@@ -110,7 +110,7 @@ export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
     ...reglasDeMultimoneda(),
     ...reglasDeBancos(),
     ...reglasDePlanilla(),
-    ...reglasDeCultivos(),
+    ...reglasDeCultivosYProduccion(),
     ...reglasDeInventarios(),
     ...reglasDeVentas(),
   ]);

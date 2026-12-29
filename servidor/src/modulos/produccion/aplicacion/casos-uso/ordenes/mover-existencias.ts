@@ -18,6 +18,8 @@ export interface Movimientos {
 export interface Salida {
   documentoId: string | null;
   consumos: ConsumoGuardado[];
+  /** El tipo de inventario de cada movimiento de la salida. */
+  tipos: ReadonlyMap<string, string>;
   /** En centavos. */
   costo: bigint;
 }
@@ -25,6 +27,7 @@ export interface Salida {
 export interface Entrada {
   documentoId: string;
   movimientoId: string;
+  tipoDeInventario: string;
   loteId: string | null;
   venceEl: string | null;
 }
@@ -51,7 +54,9 @@ export class MovedorDeExistencias {
       costo: deCentavos(BigInt(costos.get(consumo)?.costoCentavos ?? 0)),
       movimientoId: costos.get(consumo)?.movimientoId ?? null,
     }));
-    return { documentoId: respuesta?.documentoId ?? null, consumos, costo: BigInt(respuesta?.costoCentavos ?? 0) };
+    const { documentoId = null, costoCentavos = 0, porLinea = [] } = respuesta ?? {};
+    const tipos = new Map(porLinea.map((linea) => [linea.movimientoId, linea.tipoDeInventario ?? '']));
+    return { documentoId, consumos, tipos, costo: BigInt(costoCentavos) };
   }
 
   /** Mete a la bodega lo que salió, buenos y dañados, al costo total del lote; nada si se perdió todo. */
@@ -74,10 +79,10 @@ export class MovedorDeExistencias {
         },
       ],
     });
-    const movimientoId = respuesta.porLinea[0]!.movimientoId;
+    const { movimientoId, tipoDeInventario = '' } = respuesta.porLinea[0]!;
     const loteId = await this.dependencias.consultas.loteDelMovimiento(movimientoId);
     const venceEl = loteNuevo?.fechaDeVencimiento ?? null;
-    return { documentoId: respuesta.documentoId, movimientoId, loteId, venceEl };
+    return { documentoId: respuesta.documentoId, movimientoId, tipoDeInventario, loteId, venceEl };
   }
 
   private loteNuevo({ lote, numero, anio }: Movimientos) {
