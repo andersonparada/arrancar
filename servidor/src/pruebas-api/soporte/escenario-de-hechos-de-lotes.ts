@@ -47,14 +47,21 @@ async function prepararCuentasDeProduccion(base: Base): Promise<Record<Nombre, s
   return cuentas;
 }
 
-export async function armarHechosDeLotes(entorno: EntornoApi, nombre: string) {
-  const base = await prepararHechosDeInventarios(entorno, nombre, { modulosExtra: ['produccion'] });
+/** `aprobador` cambia cuando un archivo arma varias empresas: los nombres de usuario se agotan. */
+export async function armarHechosDeLotes(
+  entorno: EntornoApi,
+  nombre: string,
+  { otrosModulos = [] as string[], aprobador: nombreDeQuienAprueba = 'Berta' } = {},
+) {
+  const modulosExtra = ['produccion', ...otrosModulos];
+  const base = await prepararHechosDeInventarios(entorno, nombre, { modulosExtra });
   const { cuenta, referencias, bodegaId } = base.e;
   const e = await conUnidades({ cuenta, referencias, bodegaId });
   await fijarVariable(entorno, e, { clave: 'produccion.costos.incluir_mano_de_obra', valor: true });
   const cuentas = await prepararCuentasDeProduccion(base);
   const permisos = ['inventarios.ajustes.ver', 'inventarios.ajustes.aprobar'];
-  const aprobador = await usuarioConBodegas(entorno, e, { nombres: 'Berta', permisos, bodegaIds: [e.bodegaId] });
+  const quien = { nombres: nombreDeQuienAprueba, permisos, bodegaIds: [e.bodegaId] };
+  const aprobador = await usuarioConBodegas(entorno, e, quien);
 
   /** Lo que cambió cada cuenta, en centavos (Debe menos Haber), al hacer `trabajo`. */
   async function cambios(nombres: Nombre[], trabajo: () => Promise<unknown>) {

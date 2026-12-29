@@ -2,7 +2,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { aprobarAjuste } from './soporte/escenario-de-ajustes.js';
-import { enlazar } from './soporte/escenario-de-hechos-de-inventarios.js';
 import { salida } from './soporte/escenario-de-kardex.js';
 import { comprar as comprarConFactura } from './soporte/escenario-de-notas.js';
 import { armarHechosDeLotes } from './soporte/escenario-de-hechos-de-lotes.js';
@@ -200,93 +199,5 @@ describe('lo producido ya se usó (caso F)', () => {
     expect(resultado).toEqual({ actualizaciones: 2, lotesPendientes: 0 });
     expect([variacion, producto]).toEqual([-3_750, 2_625]);
     expect(await h.hechosSinContabilizar()).toEqual([]);
-  });
-});
-
-type Hechos = typeof h;
-interface Hallazgo {
-  codigo: string;
-  nivel: string;
-  mensaje: string;
-}
-
-async function revision(mes: number, de: Hechos = h): Promise<Hallazgo[]> {
-  const respuesta = await de.e.cuenta.propietario.post(`/api/contabilidad/periodos/2026/${mes}/revision`);
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBeLessThan(300);
-  return respuesta.cuerpo.hallazgos;
-}
-
-const hallazgo = async (codigo: string, de: Hechos, mes = 12) =>
-  (await revision(mes, de)).find((uno) => uno.codigo === codigo);
-
-async function cuentaNueva(de: Hechos, codigo: string) {
-  const respuesta = await de.e.cuenta.propietario.post('/api/contabilidad/cuentas', {
-    ...{ codigo, nombre: `Cuenta ${codigo}`, rubro: 'costo_de_produccion', esDeDetalle: true },
-    ...{ naturaleza: 'deudora', tipo: 'resultados', claseDeFlujo: 'operacion' },
-  });
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
-  return respuesta.cuerpo.id as string;
-}
-
-async function partidaManual(de: Hechos, cargo: string, abono: string) {
-  const respuesta = await de.e.cuenta.propietario.post('/api/contabilidad/partidas', {
-    ...{ tipo: 'diario', fecha: FECHA, glosa: 'Gasto de producción del mes' },
-    lineas: [
-      { cuentaId: cargo, debe: '3000.00', haber: '0' },
-      { cuentaId: abono, debe: '0', haber: '3000.00' },
-    ],
-  });
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
-  const ruta = `/api/contabilidad/partidas/${respuesta.cuerpo.id}/contabilizar`;
-  const hecha = await de.e.cuenta.propietario.post(ruta, {});
-  expect(hecha.estado, JSON.stringify(hecha.cuerpo)).toBeLessThan(300);
-}
-
-describe('el cierre contable', () => {
-  it('diciembre pide motivo si se pasó al costo de lo hecho más de lo gastado', async () => {
-    const m = await prepararMermelada(h.e);
-    await anotar(propietario(), lote(h.e, m));
-
-    // Nadie anotó sueldos ni gas en las cuentas de gasto: todo lo pasado sobra.
-    const pasado = await hallazgo('produccion_pasada_de_mas', h);
-
-    expect(pasado).toMatchObject({ nivel: 'pide_motivo' });
-    expect(pasado!.mensaje).toContain('Mano de obra y gastos indirectos');
-  });
-
-  it('los sueldos de una partida manual cuentan como mano de obra; el exceso real de indirectos sí avisa', async () => {
-    const otra = await armarHechosDeLotes(entorno, 'sueldosamano');
-    const raiz = { codigo: '7', nombre: 'Del mes', esDeDetalle: false, naturaleza: 'deudora', tipo: 'resultados' };
-    expect((await otra.e.cuenta.propietario.post('/api/contabilidad/cuentas', raiz)).estado).toBe(201);
-    const [sueldos, gastos] = [await cuentaNueva(otra, '7.1'), await cuentaNueva(otra, '7.3')];
-    // El abono va a un gasto de administración: no toca las cuentas de producción.
-    const abono = otra.base.cuentas.gasto;
-    const enlazado = await enlazar(otra.e.cuenta.propietario, 'mano_de_obra_de_produccion', { cuentaId: sueldos });
-    expect(enlazado.estado, JSON.stringify(enlazado.cuerpo)).toBe(200);
-    const m = await prepararMermelada(otra.e);
-    await anotar(otra.e.cuenta.propietario, lote(otra.e, m));
-    await partidaManual(otra, sueldos, abono);
-
-    const soloIndirectos = await hallazgo('produccion_pasada_de_mas', otra);
-    await partidaManual(otra, gastos, abono);
-
-    expect(soloIndirectos!.mensaje).toContain('Gastos indirectos');
-    expect(soloIndirectos!.mensaje).not.toContain('Mano de obra');
-    expect(await hallazgo('produccion_pasada_de_mas', otra)).toBeUndefined();
-  });
-
-  it('diciembre y el período 13 piden motivo con la variación sin poner al día', async () => {
-    const m = await prepararMermelada(h.e);
-    await anotar(propietario(), lote(h.e, m, { consumos: gasto(m, { fresaUsada: '80' }) }));
-    await encarecerLaFresa(m);
-    const codigos = ['variacion_de_produccion_con_saldo', 'costos_de_lotes_por_poner_al_dia'];
-
-    for (const mes of [12, 13]) {
-      for (const codigo of codigos)
-        expect(await hallazgo(codigo, h, mes), codigo).toMatchObject({ nivel: 'pide_motivo' });
-    }
-    expect((await hallazgo(codigos[0]!, h))!.mensaje).toContain('Q 40.00');
-    expect((await propietario().post(`${COSTOS}/poner-al-dia`)).estado).toBe(200);
-    for (const codigo of codigos) expect(await hallazgo(codigo, h), codigo).toBeUndefined();
   });
 });

@@ -779,8 +779,10 @@ costos pendientes; avisos del cierre; reglas de Contabilidad para `insumos_recal
 - El cierre contable de diciembre y del período 13 también **pide motivo** si hay lotes con costos por poner al día o si
   la variación de producción tiene saldo en el año (lo asentado por los módulos en ella y, si es una cuenta de costo de
   producción, las partidas manuales).
-- Tope del mes: la mano de obra gastada suma las líneas con su rol y las partidas manuales en las cuentas enlazadas a
-  `mano_de_obra_de_produccion`. Sin cuenta enlazada se compara junto con los indirectos. Lo pasado desde cuentas de
+- Tope del mes: la mano de obra gastada se mide por cuenta. Suma las líneas con su rol y todas las de las cuentas
+  enlazadas a `mano_de_obra_de_produccion`, las haya hecho quien las haya hecho (Bancos, Caja chica, Compras o una
+  partida manual), salvo lo pasado a los lotes y las variaciones; esas líneas no cuentan además como indirectos. Sin
+  cuenta enlazada se compara junto con los indirectos. Lo pasado desde cuentas de
   administración o ventas no se compara.
 
 **Pendiente.**

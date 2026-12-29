@@ -25,13 +25,21 @@ const pasado = (llave: string) =>
 const pasadoDeOtrosGastos = (llave: string) =>
   sql<boolean>`coalesce(bool_or(${cuentas.rubro} in ('gastos_de_administracion', 'gastos_de_venta')) filter (where ${l.rol} = ${PASADOS} and ${l.llave} = ${llave}), false)`;
 
-const manoDeObraGastada = sql<string>`coalesce(sum(${l.debe} - ${l.haber}) filter (where ${l.rol} = ${MANO_DE_OBRA}
-  or ${manualEnCuentaDe(MANO_DE_OBRA)}), 0)`;
+/** Lo que mueve una cuenta de producción sin ser gasto del mes: lo ya pasado a los lotes y las variaciones. */
+const noEsGasto = sql`coalesce(${l.rol}, '') in (${PASADOS}, ${VARIACION}, 'variacion_de_produccion_agricola')`;
+
+/**
+ * Se mide por cuenta, la haya movido quien la haya movido (Planilla, Bancos, Caja chica, Compras o una partida manual):
+ * las líneas con el rol propio y las demás de las cuentas enlazadas a él.
+ */
+const esManoDeObra = sql`(coalesce(${l.rol}, '') = ${MANO_DE_OBRA} or (not ${noEsGasto} and exists (select 1
+  from ${enlaces} where ${enlaces.rol} = ${MANO_DE_OBRA} and ${enlaces.cuentaId} = ${l.cuentaId})))`;
+
+const manoDeObraGastada = sql<string>`coalesce(sum(${l.debe} - ${l.haber}) filter (where ${esManoDeObra}), 0)`;
 
 /** Los indirectos gastados: las cuentas de costo de producción que no son mano de obra, variación ni lo ya pasado. */
 const indirectosGastados = sql<string>`coalesce(sum(${l.debe} - ${l.haber}) filter (where ${cuentas.rubro} = 'costo_de_produccion'
-  and coalesce(${l.rol}, '') not in (${MANO_DE_OBRA}, ${PASADOS}, ${VARIACION}, 'variacion_de_produccion_agricola')
-  and not ${manualEnCuentaDe(MANO_DE_OBRA)}), 0)`;
+  and not ${noEsGasto} and not ${esManoDeObra}), 0)`;
 
 const contabilizadasDel = ({ ejercicio }: ClaveDePeriodo) =>
   and(eq(partidas.ejercicio, ejercicio), eq(partidas.estado, 'contabilizada'));
