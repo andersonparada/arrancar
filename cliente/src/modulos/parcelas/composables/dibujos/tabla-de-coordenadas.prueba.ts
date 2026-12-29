@@ -38,6 +38,44 @@ describe('tabla de coordenadas escrita', () => {
     expect(entenderTabla(texto, true).filas[0]).toEqual({ nombre: '1', x: 1618268, y: 498567 });
   });
 
+  it('lee el CSV de la estación total, separado por comas sin espacios, con y sin nombre', () => {
+    const conNombre = entenderTabla('1,498567.47,1618268.72\nMojón 2,498600,1618268\n3,498600.5,1618300,');
+    const sinNombre = entenderTabla('498567.47,1618268.72\n498600,1618268\n498600.5,1618300');
+
+    expect(conNombre.problemas).toEqual([]);
+    expect(conNombre.filas[0]).toEqual({ nombre: '1', x: 498567.47, y: 1618268.72 });
+    expect(conNombre.filas[1]?.nombre).toBe('Mojón 2');
+    expect(sinNombre.filas[0]).toEqual({ nombre: '1', x: 498567.47, y: 1618268.72 });
+    expect(entenderTabla('1,100.5,200\n2,150,200\n3,150,260').filas[0]).toEqual({ nombre: '1', x: 100.5, y: 200 });
+  });
+
+  it('toma la X y la Y de un PNEZD, con o sin encabezado', () => {
+    const filas = 'P1,1618268.72,498567.47,812.3,esquina del río\nP2,1618268,498600,812,cerco\nP3,1618300,498600,815,';
+
+    for (const texto of [filas, `P,N,E,Z,D\n${filas}`]) {
+      const tabla = entenderTabla(texto);
+      expect(tabla.problemas).toEqual([]);
+      expect(tabla.filas[0]).toEqual({ nombre: 'P1', x: 498567.47, y: 1618268.72 });
+    }
+  });
+
+  it('toma la X y la Y del cuadro del plano pegado desde Excel', () => {
+    const filas = [1, 2, 3].map((n) => `${n}\t${n + 1}\t45°10'\t35.20\t498,56${n}.0\t1,618,268.0`).join('\n');
+
+    for (const texto of [filas, `Est.\tP.O.\tAzimut\tDistancia\tX\tY\n${filas}`]) {
+      const tabla = entenderTabla(texto);
+      expect(tabla.problemas).toEqual([]);
+      expect(tabla.filas[0]).toMatchObject({ x: 498561, y: 1618268 });
+    }
+    expect(entenderTabla(`Est.\tP.O.\tAzimut\tDistancia\tX\tY\n${filas}`).filas[0]?.nombre).toBe('2');
+  });
+
+  it('con columnas de más que no se distinguen, pide solo tres', () => {
+    for (const fila of ['1;2;100;200', '1\t498567\t498600\t812', '498567,4,1618268,7']) {
+      expect(entenderTabla(fila).problemas[0]).toMatch(/Traiga solo tres columnas: nombre, X, Y/);
+    }
+  });
+
   it('dice qué fila está mal, o que faltan o sobran puntos', () => {
     expect(entenderTabla('1 498567 1618268\n2 abc 1618268\n3 1 2').problemas).toEqual([
       expect.stringMatching('Fila 2'),

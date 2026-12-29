@@ -1,7 +1,9 @@
 /**
- * Entiende las coordenadas pegadas o escritas, una fila por punto: nombre (opcional), X, Y. La pantalla muestra cómo se
+ * Entiende las coordenadas pegadas o escritas, una fila por punto: nombre (opcional), X, Y, o la
+ * tabla completa del agrimensor. La pantalla muestra cómo se
  * entendió cada fila y al servidor solo van números. Sin Vue.
  */
+import { columnasDe, encabezadoDe, type Encabezado } from './columnas-de-tabla';
 import type { Punto } from './proyeccion';
 
 export const FILAS_DE_TABLA = { minimo: 3, maximo: 500 } as const;
@@ -25,20 +27,11 @@ export function cifraEscrita(texto: string): number | null {
   return /^-?\d+(\.\d+)?$/.test(texto) ? Number(texto) : null;
 }
 
-/** Con tabulador o punto y coma las columnas son claras; si no, se separa por espacios y X e Y son las dos últimas. */
-function columnasDe(linea: string): { nombre: string; x: string; y: string } {
-  if (/[\t;]/.test(linea)) {
-    const celdas = linea.split(/[\t;]/).map((celda) => celda.trim());
-    const [nombre = '', x = '', y = ''] = celdas.length === 2 ? ['', ...celdas] : celdas;
-    return { nombre, x, y };
-  }
-  const partes = linea.split(/,?\s+/);
-  const [x = '', y = ''] = partes.slice(-2);
-  return { nombre: partes.slice(0, -2).join(' '), x, y };
-}
-
-function filaDe(linea: string, numero: number): FilaEntendida | string {
-  const { nombre, x, y } = columnasDe(linea);
+function filaDe(linea: string, numero: number, encabezado: Encabezado | null): FilaEntendida | string {
+  const columnas = columnasDe(linea, encabezado, cifraEscrita);
+  if (!columnas)
+    return `Fila ${numero}: no se sabe cuáles columnas son la X y la Y. Traiga solo tres columnas: nombre, X, Y.`;
+  const { nombre, x, y } = columnas;
   const [este, norte] = [cifraEscrita(x), cifraEscrita(y)];
   if (este === null || norte === null)
     return `Fila ${numero}: escriba el nombre, la X y la Y («1, 498567.4, 1618268.7»).`;
@@ -59,9 +52,9 @@ export function entenderTabla(texto: string, volteadas = false): TablaEntendida 
     .split(/\r?\n/)
     .map((linea) => linea.trim())
     .filter(Boolean);
-  if (lineas[0] && !/\d/.test(lineas[0])) lineas.shift();
+  const encabezado = lineas[0] && !/\d/.test(lineas[0]) ? encabezadoDe(lineas.shift()!) : null;
   if (lineas.length === 0) return { filas: [], problemas: [] };
-  const leidas = lineas.map((linea, i) => filaDe(linea, i + 1));
+  const leidas = lineas.map((linea, i) => filaDe(linea, i + 1, encabezado));
   const filas = leidas
     .filter((fila): fila is FilaEntendida => typeof fila !== 'string')
     .map((fila) => (volteadas ? { ...fila, x: fila.y, y: fila.x } : fila));
