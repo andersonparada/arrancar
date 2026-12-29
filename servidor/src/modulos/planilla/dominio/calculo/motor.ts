@@ -21,6 +21,7 @@ import { calcularPrimerDia } from './primer-dia.js';
 import { conPeriodoDePrestacion } from './periodo-de-prestacion.js';
 import { lineasDePermisosConGoce } from './permisos-con-goce.js';
 import { calcularProvisiones } from './provisiones.js';
+import { conRecargosComoMonto } from './recargo-como-monto.js';
 import type { AvisoDeRecibo, BasesDelRecibo, LineaCalculada, ReciboCalculado, ResultadoDelCalculo } from './salida.js';
 import { calcularSeptimo } from './septimo.js';
 import { calcularSuspensionSinIgss } from './suspension.js';
@@ -59,7 +60,7 @@ function devengoDelPeriodo(contexto: ContextoDeCalculo, dias: readonly DiasDelTr
     contexto,
   );
   const complementos = calcularComplementos(contexto);
-  const devengado = { valuadas, complementos: complementos.porFecha };
+  const devengado = { valuadas, complementos: conRecargosComoMonto(complementos.porFecha, valuadas, contexto) };
   const septimo = calcularSeptimo(contexto, devengado);
   const asuetos = calcularAsuetos(contexto, devengado);
   const primerDia = calcularPrimerDia(contexto, devengado);

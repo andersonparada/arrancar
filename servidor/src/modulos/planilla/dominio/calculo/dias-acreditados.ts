@@ -8,19 +8,7 @@ import { diasPorFecha } from './dias-por-fecha.js';
 import { numeroDeTexto } from './dinero.js';
 import { CLASE_EN_DESCANSO } from '../datos-de-novedad.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
-import {
-  aEntero,
-  CERO,
-  entre,
-  esMenor,
-  fraccion,
-  menor,
-  por,
-  restar,
-  sumaDe,
-  sumar,
-  type Fraccion,
-} from './fraccion.js';
+import { aEntero, CERO, esMenor, fraccion, menor, por, restar, sumaDe, sumar, type Fraccion } from './fraccion.js';
 import { suspendeElAsueto } from './incapacidad.js';
 import { tarifaDelPermiso } from './permisos-con-goce.js';
 import { primerosDiasDeLaSemana } from './primer-dia.js';
@@ -49,9 +37,7 @@ export interface DetalleDeLaSemana {
 
 export interface AsuetoAcreditado {
   fecha: string;
-  /** Un día o medio. */
-  parte: Fraccion;
-  /** Lo de esa parte que no cubre ya lo trabajado. */
+  /** De su día o medio, lo que no cubre ya lo trabajado. */
   acreditado: Fraccion;
   /** Lo que vale el asueto entero (centavos). */
   monto: number;
@@ -78,7 +64,10 @@ const acreditaAsueto = (fecha: string, contexto: ContextoDeCalculo): boolean =>
 const acreditaPorConcesion = ({ concedido }: { concedido?: boolean }, acreditado: Fraccion): boolean =>
   concedido === true && acreditado.num > 0n;
 
-/** Lo que cada asueto de la semana acredita en su fecha y lo que suma a la base: nunca en el descanso ni sobre lo trabajado. */
+/**
+ * Lo que cada asueto de la semana acredita en su fecha y lo que suma a la base; nunca en el descanso. Los días no pasan de
+ * uno por fecha; el dinero entra entero también sobre un día trabajado, porque las dos cosas se pagan (QA-17).
+ */
 function asuetosDeLaSemana({ inicio, devengado, contexto }: PedidoDeSemana, trabajo: PorFecha) {
   const semana = { desde: inicio, hasta: finDeLaSemana(inicio) };
   const dias = new Map<string, Fraccion>();
@@ -94,8 +83,8 @@ function asuetosDeLaSemana({ inicio, devengado, contexto }: PedidoDeSemana, trab
     const acreditado = menor(parte, restar(UN_DIA, trabajo.get(fecha) ?? CERO));
     dias.set(fecha, acreditado);
     concedido ||= acreditaPorConcesion(asueto, acreditado);
-    pagados.push({ fecha, parte, acreditado, monto });
-    dinero += aEntero(por(fraccion(monto), entre(acreditado, parte)));
+    pagados.push({ fecha, acreditado, monto });
+    dinero += monto;
   }
   return { dias, dinero, concedido, pagados };
 }
