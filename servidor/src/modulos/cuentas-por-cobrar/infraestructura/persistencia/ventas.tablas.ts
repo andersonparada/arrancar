@@ -71,7 +71,7 @@ const restriccionesDelReceptor = (t: Record<'claseDeReceptor' | 'nombreDelRecept
   ),
   check(
     'ventas_nombre_del_receptor_largo',
-    sql`${t.nombreDelReceptor} is null or length(${t.nombreDelReceptor}) between 1 and 200`,
+    sql`${t.nombreDelReceptor} is null or length(${t.nombreDelReceptor}) between 1 and 255`,
   ),
 ];
 

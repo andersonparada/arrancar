@@ -1,3 +1,4 @@
+import { AJUSTES_DE_NIT_EN_VENTAS_MENORES } from './dominio/receptor-de-factura.js';
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { CONFIGURACION_DE_CARTERA } from './configuracion-de-cartera.js';
@@ -116,6 +117,26 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
     esquema: dinero,
     predeterminado: 2500,
     niveles: ['instalacion'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.fel.nit_en_ventas_menores',
+    descripcion:
+      'Con factura electrónica, si en las ventas menores se pide NIT o CUI: sugerirlo, no mostrarlo u obligarlo. Sobre el tope de consumidor final siempre se exige.',
+    esquema: z.enum(AJUSTES_DE_NIT_EN_VENTAS_MENORES),
+    predeterminado: 'sugerir',
+    publica: true,
+    niveles: ['instalacion', 'empresa'],
+    requiereModulo: 'facturacion-fel',
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.fel.constancia_de_pago',
+    descripcion:
+      'Si la factura no ha salido y el cliente pagó, si se le ofrece una constancia de pago (dice que no es factura).',
+    esquema: z.enum(['ofrecer', 'no_ofrecer']),
+    predeterminado: 'ofrecer',
+    publica: true,
+    niveles: ['instalacion', 'empresa'],
+    requiereModulo: 'facturacion-fel',
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.control.techo_pequeno_contribuyente',

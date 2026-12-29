@@ -22,6 +22,7 @@ import VentanaDeClienteNuevo from './venta-con-factura/VentanaDeClienteNuevo.vue
 import ClienteDeLaVenta from './ventas/ClienteDeLaVenta.vue';
 import CondicionDeLaVenta from './ventas/CondicionDeLaVenta.vue';
 import MotivoDeControl from './ventas/MotivoDeControl.vue';
+import ReceptorEnElCobro from './factura-electronica/ReceptorEnElCobro.vue';
 import PagosDeLaVenta from './ventas/PagosDeLaVenta.vue';
 
 /**
@@ -38,6 +39,8 @@ const props = defineProps<{
   permisos: PermisosDeVenta;
   problemaSinPedido: string | null;
   conLotes?: boolean;
+  /** La forma elegida pide factura electrónica. */
+  certificador?: boolean;
 }>();
 const esPedido = defineModel<boolean>('esPedido', { required: true });
 const emit = defineEmits<{ cobrar: [datos: DatosDelCobro]; cerrar: [] }>();
@@ -50,7 +53,9 @@ const formulario = usarFormularioDeCobro({
   esPedido,
   condicionInicial: () => condicionesDisponibles(props.permisos)[0]!,
   problemaSinPedido: () => props.problemaSinPedido,
+  certificador: () => !!props.certificador,
 });
+const { nombreEnFactura } = formulario;
 const { eleccion, anticipo, cliente, filas, motivo, motivoTexto, cuenta, pideAnticipo, problema } = formulario;
 // El comprador que falta se registra sin salir de la venta y queda elegido; lo escrito en el cobro no se toca.
 const nuevo = usarClienteNuevo(cliente.elegir);
@@ -90,6 +95,7 @@ const cobrar = () => !problema.value && emit('cobrar', formulario.datos());
         @elegir="cliente.elegir"
         @registrar="nuevo.abrir(cliente.busqueda.texto.value)"
       />
+      <ReceptorEnElCobro v-if="certificador && !cliente.cliente.value" v-model="nombreEnFactura" />
       <CondicionDeLaVenta v-model="eleccion" :permisos="permisos" :con-lotes="conLotes" />
       <PagosDeLaVenta
         v-if="llevaPagos(eleccion)"

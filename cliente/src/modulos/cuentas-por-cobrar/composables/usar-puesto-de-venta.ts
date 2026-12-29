@@ -37,14 +37,43 @@ function usarTurnoAbierto(cajaId: Ref<string | null>, esDirecta: Ref<boolean>) {
   return { turno, buscando, buscar };
 }
 
+const RECUERDO_DE_FORMA = 'arrancar.mostrador.forma';
+
+/**
+ * Solo donde hay formas con factura electrónica se recuerda la última usada: conviven con las de control y el cajero no
+ * debe elegirla en cada venta. Sin ellas, como siempre: la predeterminada de la caja.
+ */
+const conCertificador = (formas: FormaDelMostrador[]) => formas.some((forma) => forma.certificador);
+
+function formaInicial(formas: FormaDelMostrador[], cajaId: string): string | null {
+  const recordada = conCertificador(formas) ? localStorage.getItem(RECUERDO_DE_FORMA) : null;
+  return formas.find((forma) => forma.id === recordada)?.id ?? formaPredeterminada(formas, cajaId)?.id ?? null;
+}
+
+/** Solo se recuerda lo que eligió el cajero, no lo que la pantalla propone sola. */
+function recordarLaElegida(formaId: Ref<string | null>, formas: Ref<FormaDelMostrador[]>) {
+  let proponiendo = false;
+  watch(
+    formaId,
+    (id) => !proponiendo && id && conCertificador(formas.value) && localStorage.setItem(RECUERDO_DE_FORMA, id),
+    { flush: 'sync' },
+  );
+  return (id: string | null): void => {
+    proponiendo = true;
+    formaId.value = id;
+    proponiendo = false;
+  };
+}
+
 /** La forma elegida: si deja de ofrecerse (otra caja, otro usuario), pasa a la predeterminada de la caja. */
 function usarFormaElegida(cajaId: Ref<string | null>, formas: Ref<FormaDelMostrador[]>) {
   const formaId = ref<string | null>(null);
+  const proponer = recordarLaElegida(formaId, formas);
   watch(
     [cajaId, formas],
     () => {
       if (formas.value.some((candidata) => candidata.id === formaId.value)) return;
-      formaId.value = (cajaId.value && formaPredeterminada(formas.value, cajaId.value)?.id) || null;
+      proponer(cajaId.value ? formaInicial(formas.value, cajaId.value) : null);
     },
     { immediate: true },
   );

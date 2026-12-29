@@ -4,6 +4,8 @@
  * el libro rechaza algo no queda nada. No piden permiso: lo exige la ruta de la venta.
  */
 
+import type { CobradoEnLaVenta } from './cuentas-por-cobrar-certificacion.contratos.js';
+
 /** Las facturas que emite quien vende: ni notas, ni recibos, ni la factura especial que emite el comprador. */
 export type TipoDteDeUnaVenta = 'FACT' | 'FCAM' | 'FPEQ' | 'FCAP' | 'FARP' | 'FCRP' | 'FPEC' | 'FCPC';
 
@@ -24,11 +26,36 @@ export interface FacturaDeUnaVenta {
   autorizacionFel: string;
   /** `AAAA-MM-DD`; no puede ser futura ni anterior al inicio. */
   fechaEmision: string;
-  clienteId: string;
+  /** Nulo solo en la certificada de contado a consumidor final sin ficha: no va a la cartera. */
+  clienteId: string | null;
   localidadId: string | null;
   lineas: LineaDeFacturaDeUnaVenta[];
   /** Quien vende confirmó un tipo que no es el del régimen del mes. */
   tipoConfirmado?: boolean;
+  /** Lo que sigue solo lo manda la venta que se certifica: el receptor y el IVA que dice el DTE. */
+  receptor?: ReceptorDelDte;
+  /** Sin dato, el calculado. */
+  ivaDelDteCentavos?: number | null;
+  /** El dinero recibido sin ficha de cliente: no deja recibo y Contabilidad lo cuenta con la factura. */
+  cobradoEnLaVenta?: CobradoEnLaVenta[];
+  /** Registrarla en su mes aunque ya esté declarado, con este motivo. Nunca se cambia de mes (§8.2). */
+  motivoDelMesDeclarado?: string | null;
+}
+
+export interface ReceptorDelDte {
+  tipoDeIdentificacion: 'nit' | 'cui' | 'cf';
+  nit: string;
+  nombre: string;
+}
+
+/** La factura que se va a certificar desde una venta, todavía sin serie ni número. */
+export interface RevisionDeFacturaPorEmitir {
+  tipoDte: TipoDteDeUnaVenta;
+  /** `AAAA-MM-DD`. */
+  fechaEmision: string;
+  /** Nulo: consumidor final sin ficha, que no retiene. */
+  clienteId: string | null;
+  lineas: LineaDeFacturaDeUnaVenta[];
 }
 
 /** Lo que dice el libro sobre las facturas que caben en el régimen de la empresa en una fecha de emisión. */
@@ -83,6 +110,14 @@ export interface AnulacionDeFacturaDeUnaVenta {
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     'libro-de-ventas.tipos_de_factura': { datos: { fecha: string }; respuesta: TiposDeFacturaEnLaFecha };
+    /**
+     * Antes de vender con certificador: los conceptos deben servir y devuelve lo que se espera que el cliente retenga.
+     * No guarda nada.
+     */
+    'libro-de-ventas.revisar_factura_por_emitir': {
+      datos: RevisionDeFacturaPorEmitir;
+      respuesta: { retencionesCentavos: number };
+    };
     /** Anota la factura en el libro con destino en la cartera, que crea su único cargo. */
     'libro-de-ventas.registrar_documento': { datos: FacturaDeUnaVenta; respuesta: FacturaDeUnaVentaRegistrada };
     /** Anota la nota de una devolución con destino en la cartera, que crea su abono y lo aplica. */

@@ -68,10 +68,26 @@ describe('formas de venta con certificador', () => {
     expect(ajena.cuerpo.error.codigo).toBe('forma_invalida');
   });
 
+  it('no guarda un usuario de otra cuenta', async () => {
+    await darDeAltaCuenta(entorno, { nombre: 'Vecina', usuario: 'duenovecinaforma', modulos: MODULOS });
+    const [usuario] = await comoPropietario<{ id: string }>('select id from core.usuarios where usuario = $1', [
+      'duenovecinaforma',
+    ]);
+    const creada = await finca.propietario.post(
+      RUTA,
+      datos({ nombre: 'Con ajeno', aplicaATodosLosUsuarios: false, usuarios: [usuario!.id] }),
+    );
+
+    expect(creada.cuerpo.error?.codigo, JSON.stringify(creada.cuerpo)).toBe('forma_invalida');
+  });
+
   it('sin Factura electrónica no existe', async () => {
     const otra = await darDeAltaCuenta(entorno, { nombre: 'Portal', usuario: 'duenoportalforma', modulos: MODULOS });
 
     expect((await otra.propietario.get(RUTA)).estado).toBe(404);
+    const catalogo = await otra.propietario.get('/api/cuentas-por-cobrar/mostrador');
+    expect(catalogo.cuerpo.formas.filter((una: { certificador?: boolean }) => una.certificador)).toEqual([]);
+    expect((await otra.propietario.get(`${PRODUCTOS}/escenarios-de-exencion`)).cuerpo).toEqual([]);
   });
 
   it('el producto exento guarda la base legal y lo gravado no la admite', async () => {

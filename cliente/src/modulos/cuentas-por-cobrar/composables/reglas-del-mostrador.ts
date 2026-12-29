@@ -24,7 +24,7 @@ export function formasDeLaCaja(formas: readonly FormaDelMostrador[], cajaId: str
 /** La forma que la caja usa por omisión; si no hay, la primera por nombre. */
 export function formaPredeterminada(formas: readonly FormaDelMostrador[], cajaId: string): FormaDelMostrador | null {
   const propia = formas.find((forma) => forma.cajas.some((caja) => caja.cajaId === cajaId && caja.predeterminada));
-  return propia ?? formas[0] ?? null;
+  return propia ?? formas.find((forma) => !forma.soloAlCredito) ?? formas[0] ?? null;
 }
 
 export const CATEGORIA_SIN_CLASIFICAR = 'Otros';

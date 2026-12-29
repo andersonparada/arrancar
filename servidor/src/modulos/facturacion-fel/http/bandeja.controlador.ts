@@ -3,11 +3,13 @@ import type { z } from 'zod';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { ConsultarAviso } from '../aplicacion/casos-uso/bandeja/consultar-aviso.js';
 import type { ListarSolicitudes, ObtenerSolicitud } from '../aplicacion/casos-uso/bandeja/consultar-bandeja.js';
+import type { RegistrarEnSuMes } from '../aplicacion/casos-uso/bandeja/registrar-en-su-mes.js';
 import type { ReenviarSolicitud } from '../aplicacion/casos-uso/bandeja/reenviar-solicitud.js';
 import type { ReintentarSolicitud } from '../aplicacion/casos-uso/bandeja/reintentar-solicitud.js';
 import type { SubirXmlCertificado } from '../aplicacion/casos-uso/bandeja/subir-xml.js';
 import type {
   esquemaConsultaDeBandeja,
+  esquemaMesDeclarado,
   esquemaParamsSolicitud,
   esquemaReenvio,
   esquemaXmlSubido,
@@ -19,6 +21,7 @@ export interface CasosDeUsoDeLaBandeja {
   reintentar: ReintentarSolicitud;
   reenviar: ReenviarSolicitud;
   subirXml: SubirXmlCertificado;
+  registrarEnSuMes: RegistrarEnSuMes;
   aviso: ConsultarAviso;
 }
 
@@ -45,6 +48,14 @@ export class BandejaControlador {
     respuesta: FastifyReply,
   ) => {
     await this.casos.reenviar.ejecutar(operadorDe(solicitud), { ...solicitud.body, ...solicitud.params });
+    return respuesta.status(204).send();
+  };
+
+  registrarEnSuMes = async (
+    solicitud: FastifyRequest<{ Params: Parametros; Body: z.output<typeof esquemaMesDeclarado> }>,
+    respuesta: FastifyReply,
+  ) => {
+    await this.casos.registrarEnSuMes.ejecutar(operadorDe(solicitud), { ...solicitud.body, ...solicitud.params });
     return respuesta.status(204).send();
   };
 

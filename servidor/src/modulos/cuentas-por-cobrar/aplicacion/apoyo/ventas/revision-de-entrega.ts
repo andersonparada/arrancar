@@ -14,6 +14,7 @@ import type { PedidoPorEntregar, RepositorioDePedidos } from '../../puertos/puer
 import type { FuncionesDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
 import { exigirDesdeElInicio } from '../fecha-desde-el-inicio.js';
+import type { CertificacionDeLaVenta } from './certificador/certificacion-de-la-venta.js';
 import { cajaParaVender, PERMISO_VENDER_SIN_TURNO } from './caja-de-la-venta.js';
 import { PERMISO_DE_CREDITO } from './condiciones-de-la-venta.js';
 import type { CreditoDeVenta, CreditoRevisado } from './credito-de-venta.js';
@@ -48,7 +49,11 @@ export interface EntregaRevisada {
   avisos: string[];
 }
 
-export type DependenciasDeEntrega = DependenciasDeVentas & { pedidos: RepositorioDePedidos };
+export type DependenciasDeEntrega = DependenciasDeVentas & {
+  pedidos: RepositorioDePedidos;
+  /** Pide la factura de un pedido que se factura con certificador. */
+  certificacion: Pick<CertificacionDeLaVenta, 'pedir'>;
+};
 
 interface Cobro {
   pedido: PedidoPorEntregar;
@@ -105,7 +110,9 @@ export class RevisorDeEntrega {
     if (!pedido) throw new RecursoNoEncontrado('La venta');
     if (pedido.estado !== 'vigente') throw new PedidoNoEntregable('La venta está anulada.');
     if (pedido.entrega !== 'pendiente') throw new PedidoNoEntregable('Esta venta ya se entregó.');
-    if (pedido.clase !== 'control') throw new PedidoNoEntregable('Los pedidos formales todavía no se entregan aquí.');
+    if (pedido.clase !== 'control' && pedido.estadoFiscal !== 'por_certificar') {
+      throw new PedidoNoEntregable('Los pedidos formales todavía no se entregan aquí.');
+    }
     return pedido;
   }
 

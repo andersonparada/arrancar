@@ -3,6 +3,7 @@ import type { AccesoFel } from '../../../aplicacion/puertos/certificador-fel.js'
 import { TIPOS_DE_DTE_EMITIBLES } from '../../../dominio/catalogo-de-la-sat/tipos-de-dte.js';
 import { CertificadorBase, type Contenido, type OperacionFel, type Pedido } from '../certificador-base.js';
 import type { RespuestaLeida } from '../clasificacion.js';
+import { pdfDePractica } from './pdf-de-practica.js';
 import { TransporteSimulado, type RespuestaSimulada } from './transporte-simulado.js';
 
 /** `.invalid` está reservado: no existe en ninguna red (RFC 2606). */
@@ -29,7 +30,7 @@ export class CertificadorSimulado extends CertificadorBase {
     consultaPorReferencia: true,
     informaAceptacion: true,
     consultaReceptor: false,
-    pdf: false,
+    pdf: true,
     alRepetirReferencia: 'devuelve_el_original',
     separaAmbientes: 'por_direccion',
     tiposDte: TIPOS_DE_DTE_EMITIBLES,
@@ -44,6 +45,10 @@ export class CertificadorSimulado extends CertificadorBase {
   constructor(transporte: ClienteHttpSaliente = new TransporteSimulado()) {
     super(transporte);
     this.simulado = transporte as TransporteSimulado;
+  }
+
+  override descargarPdf(autorizacion: string): Promise<Uint8Array> {
+    return Promise.resolve(pdfDePractica(autorizacion));
   }
 
   /** Lo que pasará en la próxima emisión de ese emisor. */

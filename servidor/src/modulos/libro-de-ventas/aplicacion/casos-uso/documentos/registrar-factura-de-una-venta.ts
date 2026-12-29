@@ -20,28 +20,43 @@ interface Dependencias {
   filasDeLaBandeja: Pick<RepositorioDeDteEmitidos, 'buscarPorAutorizacion'>;
 }
 
-/** La factura de una venta siempre va a la cartera: también de contado hay cargo, que el recibo paga completo. */
-function solicitudDe({ lineas, ...factura }: FacturaDeUnaVenta): SolicitudDeDocumentoDeVenta {
+/** El receptor como va en el DTE; sin él, el del cliente. El libro admite hasta 200 caracteres de nombre. */
+const delReceptor = ({ receptor }: Pick<FacturaDeUnaVenta, 'receptor'>) => ({
+  tipoDeIdentificacion: receptor?.tipoDeIdentificacion ?? null,
+  nitReceptor: receptor?.nit ?? null,
+  nombreReceptor: receptor?.nombre.slice(0, 200) ?? null,
+});
+
+const lineaDelDocumento = (linea: FacturaDeUnaVenta['lineas'][number]) => ({
+  conceptoDeIngresoId: linea.conceptoDeIngresoId,
+  descripcion: linea.descripcion,
+  total: deCentavos(linea.totalCentavos),
+  claseFiscal: linea.claseFiscal ?? null,
+  tipo: null,
+  otrosImpuestos: null,
+});
+
+/** La factura de una venta con cliente va a la cartera: también de contado hay cargo, que el recibo paga completo. */
+function solicitudDe(factura: FacturaDeUnaVenta): SolicitudDeDocumentoDeVenta {
+  const { lineas, receptor, ivaDelDteCentavos, clienteId } = factura;
   return {
-    ...factura,
+    tipoDte: factura.tipoDte,
+    serie: factura.serie,
+    numero: factura.numero,
+    autorizacionFel: factura.autorizacionFel,
+    fechaEmision: factura.fechaEmision,
+    localidadId: factura.localidadId,
+    tipoConfirmado: factura.tipoConfirmado ?? false,
+    clienteId,
+    ...delReceptor({ receptor }),
     tipo: null,
-    tipoDeIdentificacion: null,
-    nitReceptor: null,
-    nombreReceptor: null,
     documentoAfectadoId: null,
     facturaAnterior: null,
-    destino: 'cuentas-por-cobrar',
-    ivaDelDte: null,
+    destino: clienteId ? 'cuentas-por-cobrar' : 'ninguno',
+    ivaDelDte: ivaDelDteCentavos ? deCentavos(ivaDelDteCentavos) : null,
     observaciones: null,
     moduloDeOrigen: 'cuentas-por-cobrar',
-    lineas: lineas.map((linea) => ({
-      conceptoDeIngresoId: linea.conceptoDeIngresoId,
-      descripcion: linea.descripcion,
-      total: deCentavos(linea.totalCentavos),
-      claseFiscal: linea.claseFiscal ?? null,
-      tipo: null,
-      otrosImpuestos: null,
-    })),
+    lineas: lineas.map(lineaDelDocumento),
   };
 }
 
@@ -69,7 +84,9 @@ export class RegistrarFacturaDeUnaVenta {
     exigirFacturaDeUnaVenta(factura, await this.dependencias.reloj.hoy(operador));
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       await this.exigirQueLaSatNoLaTengaAnulada(factura.autorizacionFel);
-      return respuestaDe(await this.dependencias.registrar.ejecutar(operador, solicitudDe(factura)));
+      const { cobradoEnLaVenta, motivoDelMesDeclarado } = factura;
+      const opciones = { cobradoEnLaVenta, motivoDelMesDeclarado };
+      return respuestaDe(await this.dependencias.registrar.ejecutar(operador, solicitudDe(factura), opciones));
     });
   }
 

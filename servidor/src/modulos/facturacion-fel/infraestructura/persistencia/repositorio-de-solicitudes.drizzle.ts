@@ -1,8 +1,9 @@
-import { and, count, eq, isNull, notInArray } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, notInArray } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   ContenidoDeSolicitud,
+  DuenoDeLaSolicitud,
   NuevaSolicitud,
   RepositorioDeSolicitudes,
 } from '../../aplicacion/puertos/repositorio-de-solicitudes.js';
@@ -10,6 +11,13 @@ import type { Solicitud } from '../../dominio/solicitud/solicitud.js';
 import { contenidosDeSolicitud } from './contenidos.tablas.js';
 import { aSolicitud } from './mapeador-de-solicitud.js';
 import { solicitudes } from './solicitudes.tablas.js';
+
+const delDueno = ({ recursoDueno, documentoDuenoId, operacion }: DuenoDeLaSolicitud) =>
+  and(
+    eq(solicitudes.recursoDueno, recursoDueno!),
+    eq(solicitudes.documentoDuenoId, documentoDuenoId!),
+    eq(solicitudes.operacion, operacion),
+  );
 
 export class RepositorioDeSolicitudesDrizzle implements RepositorioDeSolicitudes {
   async crear(nueva: NuevaSolicitud, contenido: ContenidoDeSolicitud): Promise<string> {
@@ -30,20 +38,40 @@ export class RepositorioDeSolicitudesDrizzle implements RepositorioDeSolicitudes
     return fila!.id;
   }
 
-  async viva({ recursoDueno, documentoDuenoId, operacion }: Parameters<RepositorioDeSolicitudes['viva']>[0]) {
+  async viva(dueno: DuenoDeLaSolicitud) {
     const [fila] = await transaccionEnCurso()
       .select()
       .from(solicitudes)
       .where(
         and(
-          eq(solicitudes.recursoDueno, recursoDueno!),
-          eq(solicitudes.documentoDuenoId, documentoDuenoId!),
-          eq(solicitudes.operacion, operacion),
+          delDueno(dueno),
           notInArray(solicitudes.estado, ['rechazada', 'cancelada']),
           isNull(solicitudes.sustituidaEn),
         ),
       );
     return fila ? aSolicitud(fila) : null;
+  }
+
+  async hayRechazoSinEntregar(dueno: DuenoDeLaSolicitud): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: solicitudes.id })
+      .from(solicitudes)
+      .where(and(delDueno(dueno), eq(solicitudes.estado, 'rechazada'), isNull(solicitudes.entregadaAlDuenoEn)));
+    return filas.length > 0;
+  }
+
+  async atenderRechazadas(dueno: DuenoDeLaSolicitud): Promise<string | null> {
+    const tx = transaccionEnCurso();
+    const sinAtender = and(delDueno(dueno), eq(solicitudes.estado, 'rechazada'), isNull(solicitudes.atendidaEn));
+    const [ultima] = await tx
+      .select({ id: solicitudes.id })
+      .from(solicitudes)
+      .where(sinAtender)
+      .orderBy(desc(solicitudes.creadoEn))
+      .limit(1);
+    if (!ultima) return null;
+    await tx.update(solicitudes).set({ atendidaEn: new Date() }).where(sinAtender);
+    return ultima.id;
   }
 
   async buscar(id: string): Promise<Solicitud | null> {

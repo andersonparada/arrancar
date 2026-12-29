@@ -8,6 +8,8 @@ const SIN_ANULACION_DIRECTA = {
 };
 
 export const SIN_CAJA_NI_FACTURAS = {
+  solicitudesDeFactura: { cerrar: async () => null },
+  facturaElectronica: { de: async () => null },
   devolucionesDeVenta: { vigentesDeLaVenta: async () => [] },
   anulacionDirecta: SIN_ANULACION_DIRECTA,
   dinero: { saldosAl: async () => ({ efectivoCentavos: 0, chequesCentavos: 0 }) },

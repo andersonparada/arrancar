@@ -6,8 +6,10 @@ import { configuracion } from '../../core/configuracion/contexto.js';
 import { ConsultarAviso } from '../aplicacion/casos-uso/bandeja/consultar-aviso.js';
 import { ListarSolicitudes, ObtenerSolicitud } from '../aplicacion/casos-uso/bandeja/consultar-bandeja.js';
 import { ReenviarSolicitud } from '../aplicacion/casos-uso/bandeja/reenviar-solicitud.js';
+import { RegistrarEnSuMes } from '../aplicacion/casos-uso/bandeja/registrar-en-su-mes.js';
 import { ReintentarSolicitud } from '../aplicacion/casos-uso/bandeja/reintentar-solicitud.js';
 import { SubirXmlCertificado } from '../aplicacion/casos-uso/bandeja/subir-xml.js';
+import { DescriptorDeDocumentosEnMediador } from '../infraestructura/descriptor-de-documentos-en-mediador.js';
 import { RepositorioDeBandejaDrizzle } from '../infraestructura/persistencia/repositorio-de-bandeja.drizzle.js';
 import { RepositorioDeConexionesDrizzle } from '../infraestructura/persistencia/repositorio-de-conexiones.drizzle.js';
 import { RepositorioDeSolicitudesDrizzle } from '../infraestructura/persistencia/repositorio-de-solicitudes.drizzle.js';
@@ -17,6 +19,8 @@ import { QuienesResuelvenEnIdentidad } from '../infraestructura/quienes-resuelve
 import { LectorDeXmlConXmldom } from '../infraestructura/xml/lector-de-xml.xmldom.js';
 import { despertadorDelEnvio as despertador } from './despertador.js';
 
+type DependenciasDeSubida = ConstructorParameters<typeof SubirXmlCertificado>[0];
+
 const consultorDelAviso = (comunes: { unidadDeTrabajo: UnidadDeTrabajo; bandeja: RepositorioDeBandeja }) =>
   new ConsultarAviso({
     ...comunes,
@@ -25,28 +29,31 @@ const consultorDelAviso = (comunes: { unidadDeTrabajo: UnidadDeTrabajo; bandeja:
       configuracion.lector.obtener<number>('facturacion-fel.avisos.minutos_pendiente', operador),
   });
 
+const subidorDeXml = (comunes: Omit<DependenciasDeSubida, 'envio' | 'conexiones' | 'archivos' | 'lector'>) =>
+  new SubirXmlCertificado({
+    ...comunes,
+    envio: new RepositorioDelEnvioDrizzle(),
+    conexiones: new RepositorioDeConexionesDrizzle(),
+    archivos: crearArchivosXml(),
+    lector: new LectorDeXmlConXmldom(),
+  });
+
 export function casosDeBandeja({ unidadDeTrabajo, auditoria }: DependenciasCompartidas) {
   const comunes = { unidadDeTrabajo, auditoria, despertador, bandeja: new RepositorioDeBandejaDrizzle() };
   const resuelven = new QuienesResuelvenEnIdentidad();
   const politica = new PoliticaDeEnvioEnConfiguracion(configuracion.lector);
-  const conReglas = { ...comunes, resuelven, politica };
+  const conReglas = { ...comunes, resuelven, politica, documentos: new DescriptorDeDocumentosEnMediador() };
   return {
     listar: new ListarSolicitudes(conReglas),
     obtener: new ObtenerSolicitud(conReglas),
     aviso: consultorDelAviso(comunes),
     reintentar: new ReintentarSolicitud(comunes),
+    registrarEnSuMes: new RegistrarEnSuMes(comunes),
     reenviar: new ReenviarSolicitud({
       ...conReglas,
       solicitudes: new RepositorioDeSolicitudesDrizzle(),
       conexiones: new RepositorioDeConexionesDrizzle(),
     }),
-    subirXml: new SubirXmlCertificado({
-      ...comunes,
-      envio: new RepositorioDelEnvioDrizzle(),
-      conexiones: new RepositorioDeConexionesDrizzle(),
-      resuelven,
-      archivos: crearArchivosXml(),
-      lector: new LectorDeXmlConXmldom(),
-    }),
+    subirXml: subidorDeXml({ ...comunes, resuelven }),
   };
 }

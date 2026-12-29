@@ -25,6 +25,8 @@ export interface EntradasDelCobro {
   condicionInicial: () => CondicionDeVenta;
   /** Lo que impide vender hoy lo del carrito si no es un pedido. */
   problemaSinPedido: () => string | null;
+  /** La forma elegida pide factura electrónica. */
+  certificador?: () => boolean;
 }
 
 const anticipoVacio = (): CamposDelAnticipo => ({
@@ -73,12 +75,19 @@ interface Partes {
   cliente: ReturnType<typeof usarClienteDeLaVenta>;
   filas: ReturnType<typeof usarPagosDeLaVenta>;
   anticipo: Ref<CamposDelAnticipo>;
+  nombreEnFactura: Ref<string>;
 }
 
 const conAnticipo = (eleccion: EleccionDeCondicion, pagado: number) => eleccion.esPedido && pagado > 0;
 
 /** Lo que se manda al registrar. */
-function datosDe(entradas: EntradasDelCobro, { eleccion, cliente, filas, anticipo }: Partes) {
+function facturaDe(entradas: EntradasDelCobro, { cliente, nombreEnFactura }: Partes) {
+  if (!entradas.certificador?.()) return {};
+  return { nombreEnFactura: cliente.clienteId.value ? '' : nombreEnFactura.value };
+}
+
+function datosDe(entradas: EntradasDelCobro, partes: Partes) {
+  const { eleccion, cliente, filas, anticipo } = partes;
   return (motivo: MotivoDeControl | null, motivoTexto: string): DatosDelCobro => {
     const elegida = eleccion.value;
     const conPagos = llevaPagos(elegida);
@@ -90,6 +99,7 @@ function datosDe(entradas: EntradasDelCobro, { eleccion, cliente, filas, anticip
       condicion: elegida.condicion,
       entrega: elegida.esPedido ? 'pendiente' : 'entregada',
       anticipo: conPagos && conAnticipo(elegida, filas.pagado.value) ? anticipoDe(anticipo.value) : undefined,
+      ...facturaDe(entradas, partes),
     };
   };
 }
@@ -99,7 +109,7 @@ type Eleccion = Ref<EleccionDeCondicion>;
 /** Al abrir, todo vuelve a lo de siempre: de contado, sin cliente y un pago en efectivo por el total. */
 function empezarAlAbrir(
   entradas: EntradasDelCobro,
-  { eleccion, cliente, filas, anticipo }: Partes,
+  { eleccion, cliente, filas, anticipo, nombreEnFactura }: Partes,
   motivo: ReturnType<typeof usarMotivo>,
 ): void {
   watch(entradas.abierta, (abierta) => {
@@ -110,6 +120,7 @@ function empezarAlAbrir(
       esPedido: entradas.esPedido.value,
     };
     anticipo.value = anticipoVacio();
+    nombreEnFactura.value = '';
     motivo.reiniciar(entradas.esPedido.value);
     cliente.elegir(null);
     filas.reiniciar(entradas.total());
@@ -163,7 +174,8 @@ export function usarFormularioDeCobro(entradas: EntradasDelCobro) {
   const cliente = usarClienteDeLaVenta(() => eleccion.value.condicion !== 'contado');
   const filas = usarPagosDeLaVenta(entradas.medios);
   const motivo = usarMotivo(entradas, () => eleccion.value);
-  const partes: Partes = { eleccion, cliente, filas, anticipo };
+  const nombreEnFactura = ref('');
+  const partes: Partes = { eleccion, cliente, filas, anticipo, nombreEnFactura };
   reiniciarAlCambiar(entradas, () => eleccion.value, filas.reiniciar);
   empezarAlAbrir(entradas, partes, motivo);
   watch(
@@ -173,7 +185,8 @@ export function usarFormularioDeCobro(entradas: EntradasDelCobro) {
   const armar = datosDe(entradas, partes);
 
   return {
-    ...{ eleccion, anticipo, cliente, filas, motivo: motivo.motivo, motivoTexto: motivo.motivoTexto },
+    ...{ eleccion, anticipo, cliente, filas, nombreEnFactura },
+    ...{ motivo: motivo.motivo, motivoTexto: motivo.motivoTexto },
     ...usarRevision(entradas, partes, motivo.problema),
     datos: () => armar(motivo.motivo.value, motivo.motivoTexto.value),
   };

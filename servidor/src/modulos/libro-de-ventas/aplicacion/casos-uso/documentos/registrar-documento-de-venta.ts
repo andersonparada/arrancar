@@ -29,6 +29,9 @@ import { paraElDestino, paraElEvento } from './documento-para-otros-modulos.js';
 import { claveDe, solicitudArmada } from './solicitud-armada.js';
 import { LiquidacionesDelDocumento, type DependenciasDeLiquidaciones } from './liquidaciones-del-documento.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
+import type { OpcionesDeRegistro } from './opciones-de-registro.js';
+
+export type { OpcionesDeRegistro };
 import { resolverLineas } from './resolutor-de-lineas.js';
 
 interface Dependencias extends DependenciasDelCargador, DependenciasDeLiquidaciones {
@@ -42,16 +45,6 @@ interface Dependencias extends DependenciasDelCargador, DependenciasDeLiquidacio
   auditoria: Auditoria;
   retencionesAlRegistrar: RetencionesAlRegistrar;
   retencionesDeLasBajas: RetencionesDeLasBajas;
-}
-
-/** Lo que el controlador sabe del usuario y el caso de uso no puede averiguar solo. */
-export interface OpcionesDeRegistro {
-  /** Tiene `libro-de-ventas.documentos.liquidar-sin-dinero`. */
-  puedeLiquidarSinDinero?: boolean;
-  /** Solo lo fija Ventas y cobros con un turno abierto; la ruta HTTP nunca lo pone. */
-  conTurno?: boolean;
-  /** El documento sale de la bandeja de la SAT: el tipo lo dio ella. Solo lo fija la bandeja. */
-  deLaSat?: boolean;
 }
 
 /**
@@ -89,7 +82,7 @@ export class RegistrarDocumentoDeVenta {
   }
 
   private async registrar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
-    const avisosDelPeriodo = await revisarElPeriodo(this.dependencias.control, primerDiaDelMes(solicitud.fechaEmision));
+    const avisosDelPeriodo = await this.revisarElMes(solicitud, opciones);
     const contexto = await this.armar(operador, solicitud, opciones.deLaSat ?? false);
     const { armado, regimen } = contexto;
     const { documento } = armado;
@@ -98,7 +91,7 @@ export class RegistrarDocumentoDeVenta {
     const retenciones = await this.dependencias.retencionesAlRegistrar.preparar(operador, documento, regimen);
     const liquidaciones = await this.armarLiquidaciones(operador, { documento, solicitud, retenciones, opciones });
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);
-    await this.guardar(documento, { ...contexto, retenciones, liquidaciones });
+    await this.guardar(documento, { ...contexto, ...opciones, retenciones, liquidaciones });
     const avisosDeLasNotas = await this.ajustarLaFacturaDeLaNota(documento, liquidaciones);
     const avisosDelDestino = await this.enviarAlDestino(operador, documento, contexto);
     const guardado = await this.dependencias.repositorio.buscar(documento.id, false);
@@ -110,8 +103,13 @@ export class RegistrarDocumentoDeVenta {
       ...avisosDeLasNotas,
       ...avisosDelDestino,
     ];
-    const evento = paraElEvento(documento, { ...contexto, ...retenciones, liquidaciones });
+    const evento = paraElEvento(documento, { ...contexto, ...retenciones, liquidaciones, opciones });
     return { evento, salida: { documento: guardado!.ficha, avisos } };
+  }
+
+  private revisarElMes({ fechaEmision }: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
+    const { control } = this.dependencias;
+    return revisarElPeriodo(control, primerDiaDelMes(fechaEmision), opciones.motivoDelMesDeclarado);
   }
 
   /** Lo que se registró contra una advertencia deja constancia de quién lo confirmó y por qué. */
@@ -154,6 +152,7 @@ export class RegistrarDocumentoDeVenta {
       liquidaciones: readonly LiquidacionDeDocumento[];
       confirmacion: string | null;
       tipoFueraDelRegimen: string | null;
+      motivoDelMesDeclarado?: string | null | undefined;
     },
   ): Promise<void> {
     await this.dependencias.repositorio.agregar(documento);
@@ -163,6 +162,8 @@ export class RegistrarDocumentoDeVenta {
     const { confirmacion, tipoFueraDelRegimen } = preparado;
     await this.auditarLaConfirmacion(documento.id, confirmacion && `fesp_a_persona_juridica: ${confirmacion}`);
     await this.auditarLaConfirmacion(documento.id, tipoFueraDelRegimen);
+    const { motivoDelMesDeclarado: mes } = preparado;
+    await this.auditarLaConfirmacion(documento.id, mes ? `mes_declarado: ${mes}` : null);
   }
 
   /** Un documento con FEL deja `registrado` la fila de la bandeja de la SAT con esa autorización, si la hay. */

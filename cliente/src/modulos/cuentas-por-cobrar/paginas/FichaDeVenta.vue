@@ -8,6 +8,7 @@ import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue'
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import AvisosDeLaVenta from '../componentes/AvisosDeLaVenta.vue';
 import AccionesDeLaVenta from '../componentes/ventas/AccionesDeLaVenta.vue';
+import BloqueDeFactura from '../componentes/factura-electronica/BloqueDeFactura.vue';
 import DevolucionesDeLaVenta from '../componentes/devoluciones-de-venta/DevolucionesDeLaVenta.vue';
 import PreciosEscritosDeLaVenta from '../componentes/ventas/PreciosEscritosDeLaVenta.vue';
 import EnlaceANuevaVenta from '../componentes/ventas/EnlaceANuevaVenta.vue';
@@ -41,6 +42,7 @@ const cobrar = computed(() => (ruta.query.cobrar === '1' && venta.value ? rutaDe
 const titulo = computed(() => {
   const factura = venta.value?.factura;
   if (factura) return `Factura ${factura.tipoDte} ${numeroDeFactura(factura)}`;
+  if (venta.value?.facturaElectronica) return `Venta No. ${venta.value.numero}`;
   return `${forma.value.tituloDelComprobante} No. ${venta.value?.numeroImpreso ?? venta.value?.numero}`;
 });
 </script>
@@ -52,7 +54,16 @@ const titulo = computed(() => {
     <AvisosDeLaVenta :venta="venta" />
     <DestinoDeLaVenta :venta="venta" />
     <PreciosEscritosDeLaVenta :venta="venta" />
-    <template v-if="venta.factura">
+    <BloqueDeFactura
+      v-if="venta.facturaElectronica"
+      :venta="venta"
+      :empresa="sesion.empresa?.nombre ?? ''"
+      :por-entregar="porEntregar"
+      :con-recibos="conRecibos"
+      :actualizar="ficha.cargar"
+      @anular="anulacion.abierta.value = true"
+    />
+    <template v-else-if="venta.factura">
       <FichaDeFactura :venta="venta" />
       <AccionesDeLaFactura
         :venta-id="venta.id"

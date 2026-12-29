@@ -23,7 +23,9 @@ type Columnas = Record<
   | 'aceptacion'
   | 'sustituidaEn'
   | 'solicitudAnuladaId'
-  | 'numeroDeAcceso',
+  | 'numeroDeAcceso'
+  | 'mesDeclaradoMotivo'
+  | 'mesDeclaradoPor',
   AnyPgColumn
 >;
 
@@ -46,6 +48,10 @@ function reglasDelEstado(t: Columnas) {
     ),
     check('solicitudes_motivo_de_revision', sql`${t.motivoDeRevision} in ('sin_respuesta', 'no_coincide', 'ilegible')`),
     check('solicitudes_revision_con_motivo', sql`(${t.estado} = 'en_revision') = (${t.motivoDeRevision} is not null)`),
+    check(
+      'solicitudes_mes_declarado_completo',
+      sql`(${t.mesDeclaradoMotivo} is null) = (${t.mesDeclaradoPor} is null) and char_length(${t.mesDeclaradoMotivo}) between 1 and 300`,
+    ),
     check('solicitudes_toma_completa', sql`(${t.tomaId} is null) = (${t.tomadaHasta} is null)`),
     check(
       'solicitudes_rechazo_corto',

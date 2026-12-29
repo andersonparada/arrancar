@@ -1,6 +1,9 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { ListarCajas } from '../aplicacion/casos-uso/cajas/listar-cajas.js';
 import { ListarFormas } from '../aplicacion/casos-uso/formas/listar-formas.js';
+import { ListarFormasParaCertificar } from '../aplicacion/casos-uso/formas-con-certificador/listar-formas-para-certificar.js';
+import { ModulosDeLaCertificacionEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
+import { FormasConCertificadorDrizzle } from '../infraestructura/persistencia/formas-con-certificador.drizzle.js';
 import { ListarMediosDePago } from '../aplicacion/casos-uso/medios-de-pago/listar-medios-de-pago.js';
 import { ListarProductos } from '../aplicacion/casos-uso/productos/listar-productos.js';
 import { ListarTurnos } from '../aplicacion/casos-uso/turnos/listar-turnos.js';
@@ -18,6 +21,13 @@ import { LocalidadesParaVenderDrizzle } from '../infraestructura/persistencia/lo
 import { MenusDrizzle } from '../infraestructura/persistencia/menus.drizzle.js';
 import { RepositorioMediosDePagoDrizzle } from '../infraestructura/persistencia/repositorio-medios-de-pago.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
+
+const formasParaCertificar = (guardia: ReturnType<typeof guardiaDeFunciones>) =>
+  new ListarFormasParaCertificar({
+    guardia,
+    repositorio: new FormasConCertificadorDrizzle(),
+    modulos: new ModulosDeLaCertificacionEnRegistro(),
+  });
 
 /** Raíz de composición de lo que el mostrador lee con solo `ventas.crear`. */
 export function rutasDelMostrador() {
@@ -40,6 +50,7 @@ export function rutasDelMostrador() {
         localidades: new LocalidadesParaVenderDrizzle(),
         reloj,
       }),
+      formasConCertificador: formasParaCertificar(guardia),
       menu: new ObtenerMenuDelMostrador({ guardia, consultas: new MenusDrizzle(), reloj }),
     }),
   );

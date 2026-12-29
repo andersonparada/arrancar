@@ -7,6 +7,10 @@ import type {
   CertificacionGuardada,
   CertificacionTranscrita,
 } from '../../aplicacion/puertos/puertos-de-certificaciones.js';
+import type {
+  CertificacionDelCertificador,
+  CertificacionesDelCertificador,
+} from '../../aplicacion/puertos/puertos-de-venta-certificada.js';
 import { certificacionesFel } from './certificaciones-fel.tablas.js';
 
 const COLUMNAS = {
@@ -30,7 +34,15 @@ function exigirUna(filas: readonly unknown[]): void {
   if (filas.length !== 1) throw new CertificacionFelInmutable();
 }
 
-export class CertificacionesDeVentasDrizzle implements CertificacionesDeVentas {
+export class CertificacionesDeVentasDrizzle implements CertificacionesDeVentas, CertificacionesDelCertificador {
+  async registrarDelCertificador(certificacion: CertificacionDelCertificador): Promise<string> {
+    const [fila] = await transaccionEnCurso()
+      .insert(certificacionesFel)
+      .values({ origen: 'venta_formal', medio: 'certificador', ...certificacion })
+      .returning({ id: certificacionesFel.id });
+    return fila!.id;
+  }
+
   async registrar(certificacion: CertificacionTranscrita): Promise<string> {
     const [fila] = await transaccionEnCurso()
       .insert(certificacionesFel)

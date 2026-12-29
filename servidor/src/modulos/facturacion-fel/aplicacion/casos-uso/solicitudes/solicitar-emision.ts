@@ -39,6 +39,15 @@ export class SolicitarEmision {
     });
   }
 
+  /** Lo mismo que se comprueba al pedirla, sin encolar nada. */
+  revisar(operador: Operador, pedido: PedidoDeEmision): Promise<void> {
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const conexion = await this.exigirConexionDeOperacion(pedido);
+      const { documento, topeDeConsumidorFinalCentavos } = pedido;
+      await this.dependencias.preparador.preparar({ documento, conexion, topeDeConsumidorFinalCentavos });
+    });
+  }
+
   private async yaPedida({ recurso, documentoId, documento }: PedidoDeEmision): Promise<string | null> {
     const dueno = { recursoDueno: recurso, documentoDuenoId: documentoId, operacion: 'emitir' as const };
     const viva = await this.dependencias.solicitudes.viva(dueno);
@@ -59,7 +68,7 @@ export class SolicitarEmision {
   }
 
   private encolar(
-    { recurso, documentoId, conexionId, documento }: PedidoDeEmision,
+    { recurso, documentoId, conexionId, documento, reemplazaAId }: PedidoDeEmision,
     { xml, frases, huella }: Awaited<ReturnType<PreparadorDeDocumento['preparar']>>,
   ): Promise<string> {
     const nueva = {
@@ -72,6 +81,7 @@ export class SolicitarEmision {
       huellaDelDocumento: huella,
       versionDelCatalogo: VERSION_DEL_CATALOGO,
       emitidoEn: new Date(documento.emitidoEn),
+      reemplazaAId: reemplazaAId ?? null,
     };
     this.dependencias.despertador.despertar();
     return this.dependencias.solicitudes.crear(nueva, { documento, xmlEnviado: xml, frases });

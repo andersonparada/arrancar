@@ -20,6 +20,8 @@ export interface ResolutoresDeVenta {
   fechas: ResolutorDeFecha;
   cobrosDirectos: ResolutorDeCobroDirecto;
   condiciones: ResolutorDeCondicion;
+  /** La venta con certificador no es de control: no declara motivo. */
+  sinMotivoDeControl?: boolean;
 }
 
 /** Revisa y calcula una venta de control: todo menos el número, que se toma al final (§25.4). */
@@ -78,6 +80,7 @@ export class PrepararVenta {
   private async motivoDe({ operador, solicitud }: EntradaDeVenta) {
     const inscrita = await this.dependencias.paraVender.estaInscrita(operador.empresaId);
     const pedido = { motivo: solicitud.motivoDeControl, texto: solicitud.motivoDeControlTexto };
+    if (this.resolutores.sinMotivoDeControl) return { inscrita, motivo: { motivo: null, texto: null } };
     return { inscrita, motivo: motivoDeControl(pedido, { inscrita, entrega: solicitud.entrega }) };
   }
 

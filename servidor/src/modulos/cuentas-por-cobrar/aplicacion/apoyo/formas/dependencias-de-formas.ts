@@ -20,6 +20,9 @@ export interface DependenciasDeFormas {
   auditoria: Auditoria;
 }
 
+/** Las cajas y los usuarios que pide una forma, de control o con certificador. */
+export type AlcanceDeForma = Pick<SolicitudDeForma, 'cajas' | 'usuarios'>;
+
 /** Quién pide el cambio y con qué permisos: en una empresa inscrita, configurar una forma de control exige uno propio. */
 export interface PermisosParaForma {
   puedeConfigurarControl: boolean;
@@ -53,9 +56,9 @@ export async function exigirPermisoDeControl(
  * @throws CajaNoEncontrada o FormaInvalida.
  */
 export async function verificarAlcanceDeForma(
-  referencias: ReferenciasDeForma,
+  referencias: Pick<ReferenciasDeForma, 'cajasExisten' | 'sonDeLaEmpresa'>,
   empresaId: string,
-  solicitud: SolicitudDeForma,
+  solicitud: AlcanceDeForma,
 ): Promise<void> {
   const cajas = solicitud.cajas.map((caja) => caja.cajaId);
   if (!(await referencias.cajasExisten(cajas))) throw new CajaNoEncontrada();
@@ -69,11 +72,11 @@ export async function verificarAlcanceDeForma(
  * y no se puede ponerlas, quitarlas ni cambiarles la predeterminada. Devuelve la solicitud con esas cajas ya puestas.
  * @throws CajaNoEncontrada si intenta cambiar una caja que no ve; FormaInvalida si algún usuario no es de la empresa.
  */
-export async function alcanceDeFormaAlCambiar(
-  referencias: ReferenciasDeForma,
+export async function alcanceDeFormaAlCambiar<S extends AlcanceDeForma>(
+  referencias: Pick<ReferenciasDeForma, 'cajasVisibles' | 'sonDeLaEmpresa'>,
   empresaId: string,
-  { cajasDeAntes, solicitud }: { cajasDeAntes: readonly FormaEnCaja[]; solicitud: SolicitudDeForma },
-): Promise<SolicitudDeForma> {
+  { cajasDeAntes, solicitud }: { cajasDeAntes: readonly FormaEnCaja[]; solicitud: S },
+): Promise<S> {
   const visibles = new Set(await referencias.cajasVisibles([...cajasDeAntes, ...solicitud.cajas].map((c) => c.cajaId)));
   const ocultasAntes = cajasDeAntes.filter((caja) => !visibles.has(caja.cajaId));
   const sinCambio = (caja: FormaEnCaja) =>
@@ -94,7 +97,10 @@ export async function alcanceDeFormaAlCambiar(
  */
 export function exigirVerTodasParaCambiarElAlcanceGeneral(
   operador: Operador,
-  { anterior, solicitud }: { anterior: { aplicaATodasLasCajas: boolean }; solicitud: SolicitudDeForma },
+  {
+    anterior,
+    solicitud,
+  }: { anterior: { aplicaATodasLasCajas: boolean }; solicitud: { aplicaATodasLasCajas: boolean } },
 ): void {
   if (anterior.aplicaATodasLasCajas === solicitud.aplicaATodasLasCajas) return;
   if (operador.recursosAlcanceTotal?.includes('cuentas-por-cobrar.cajas')) return;

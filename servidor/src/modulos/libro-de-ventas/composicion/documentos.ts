@@ -37,6 +37,7 @@ import { RepositorioDeDteEmitidosDrizzle } from '../infraestructura/persistencia
 import { RepositorioDeDocumentosDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos-de-venta.drizzle.js';
 import { RepositorioSinCarteraDrizzle } from '../infraestructura/persistencia/repositorio-sin-cartera.drizzle.js';
 import { DatosDeLaEmpresaEnMediador, DestinosDeVentaEnMediador } from '../infraestructura/vecinos-en-mediador.js';
+import { atenderRevisionPorEmitir } from './revision-por-emitir.js';
 import { dependenciasDeRetenciones, retencionesDeLosDocumentos } from './dependencias-de-retenciones.js';
 
 /** Todo lo que usan el registro y las bajas de documentos: las implementaciones concretas se eligen aquí. */
@@ -93,6 +94,12 @@ function atenderSinCartera(dependencias: ReturnType<typeof dependenciasDeDocumen
   );
 }
 
+/** Lo que Ventas y cobros pregunta al libro. */
+function atenderConsultasDeVentas(dependencias: ReturnType<typeof dependenciasDeDocumentos>): void {
+  atenderSinCartera(dependencias);
+  atenderRevisionPorEmitir(dependencias);
+}
+
 /** La venta con factura hecha en otro sistema registra y anula su documento por el mediador (VCJ-9). */
 function atenderFacturasDeVentas(
   registrar: RegistrarFacturaDeUnaVenta,
@@ -121,7 +128,7 @@ function atenderNotasDeVentas(nota: RegistrarNotaDeUnaVenta): void {
 export function rutasDeDocumentosComponidas() {
   const dependencias = dependenciasDeDocumentos();
   atenderMarcarProcesado(new MarcarDocumentoDeVentaProcesado(dependencias));
-  atenderSinCartera(dependencias);
+  atenderConsultasDeVentas(dependencias);
   const registrar = new RegistrarDocumentoDeVenta(dependencias);
   const anular = new AnularDocumentoDeVenta(dependencias);
   const tiposDeFactura = new ConsultarTiposDeFactura(dependencias);

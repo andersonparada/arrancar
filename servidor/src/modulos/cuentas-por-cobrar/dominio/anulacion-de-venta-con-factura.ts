@@ -1,3 +1,5 @@
+import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import { destinoCompleto, devuelveAlKardex, type MercaderiaDeAnulacion } from './descarga-de-venta.js';
 import { AnulacionSoloDesdeElOrigen, VentaInvalida, VentaYaAnulada } from './errores-de-ventas.js';
 
 /** Por qué se anula una venta con factura: la SAT la anuló (queda ocupada) o se escribió mal (queda libre). */
@@ -25,13 +27,36 @@ export interface PedidoDeAnulacion {
 export type AnulacionDeFactura =
   { causa: 'error_de_captura'; fecha: null } | { causa: 'fel_anulada_en_la_sat'; fecha: string };
 
+export class CancelacionSinLaMercaderia extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cancelacion_exige_la_mercaderia';
+
+  constructor() {
+    super('Para anular una venta sin certificar tiene que volver toda la mercadería: lo que no vuelva se factura.');
+  }
+}
+
+/** Se vende con el certificador de la empresa y todavía no tiene factura: se anula sin ella. */
+export const estaSinCertificar = ({ clase, estadoFiscal }: Pick<VentaPorRevisar, 'clase' | 'estadoFiscal'>) =>
+  clase === 'formal' && (estadoFiscal === 'por_certificar' || estadoFiscal === 'rechazado');
+
 /**
- * Una venta que no se puede anular desde aquí, según su estado: la formal solo si su factura se transcribió.
+ * Sin factura, lo que no volvió sigue siendo una venta: ni merma ni salida especial la cancelan (contador, C5). La
+ * respuesta que falta la pide la reversión del inventario.
+ * @throws CancelacionSinLaMercaderia
+ */
+export function exigirLaMercaderiaDeVuelta(mercaderia: MercaderiaDeAnulacion | null | undefined): void {
+  const destino = destinoCompleto(mercaderia ?? null);
+  if (destino && !devuelveAlKardex(destino)) throw new CancelacionSinLaMercaderia();
+}
+
+/**
+ * Una venta que no se puede anular desde aquí, según su estado: la formal solo si su factura se transcribió o si
+ * todavía no tiene.
  * @throws VentaYaAnulada o AnulacionSoloDesdeElOrigen
  */
 export function exigirAnulable(venta: VentaPorRevisar): void {
   if (venta.estado === 'anulada') throw new VentaYaAnulada('La venta ya está anulada.');
-  if (venta.clase === 'formal' && venta.estadoFiscal !== 'transcrito') {
+  if (venta.clase === 'formal' && venta.estadoFiscal !== 'transcrito' && !estaSinCertificar(venta)) {
     throw new AnulacionSoloDesdeElOrigen('Una venta formal se anula desde su documento, no desde aquí.');
   }
 }
@@ -46,13 +71,13 @@ export function motivoDeAnulacionDeVenta({ motivo, causa }: PedidoDeAnulacion): 
   return texto;
 }
 
-function sinFactura({ causa, fechaDeAnulacionSat }: Omit<PedidoDeAnulacion, 'motivo'>): null {
-  if (causa || fechaDeAnulacionSat) throw new VentaInvalida('Una venta de control no lleva causa de anulación.');
+function sinFactura({ causa, fechaDeAnulacionSat }: Omit<PedidoDeAnulacion, 'motivo'>, que: string): null {
+  if (causa || fechaDeAnulacionSat) throw new VentaInvalida(`${que} no lleva causa de anulación.`);
   return null;
 }
 
 /**
- * Qué se hará con la factura de la venta que se anula; nulo en una venta de control, que no la tiene.
+ * Qué se hará con la factura de la venta que se anula; nulo en una venta de control o sin certificar, que no la tienen.
  * @throws VentaInvalida si la causa o la fecha de la SAT faltan o sobran, o la fecha no es posible.
  */
 export function anulacionDeLaFactura(
@@ -60,7 +85,8 @@ export function anulacionDeLaFactura(
   { causa, fechaDeAnulacionSat }: PedidoDeAnulacion,
   hoy: string,
 ): AnulacionDeFactura | null {
-  if (venta.clase === 'control') return sinFactura({ causa, fechaDeAnulacionSat });
+  if (venta.clase === 'control') return sinFactura({ causa, fechaDeAnulacionSat }, 'Una venta de control');
+  if (estaSinCertificar(venta)) return sinFactura({ causa, fechaDeAnulacionSat }, 'Una venta sin factura todavía');
   if (!causa) throw new VentaInvalida('Diga si la SAT anuló la factura o si se escribió mal.');
   if (causa === 'error_de_captura') return { causa, fecha: null };
   if (!fechaDeAnulacionSat) throw new VentaInvalida('Escriba la fecha en que la SAT anuló la factura.');

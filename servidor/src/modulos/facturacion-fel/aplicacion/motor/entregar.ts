@@ -5,9 +5,10 @@ import type { Solicitud } from '../../dominio/solicitud/solicitud.js';
 import type { Tomada } from '../puertos/repositorio-del-envio.js';
 import { cambiarConMiToma, type DependenciasDelMotor } from './dependencias.js';
 import { NadieRegistroLaFactura, TomaPerdida } from './errores.js';
+import { leerDteCertificado } from './leer-dte-certificado.js';
 import { proximoIntento } from './plazos.js';
 
-function avisoDe(solicitud: Solicitud, acusarRecibo: () => void): SolicitudResuelta {
+function avisoDe(solicitud: Solicitud, extra: Pick<SolicitudResuelta, 'dte' | 'acusarRecibo'>): SolicitudResuelta {
   return {
     solicitudId: solicitud.id,
     recurso: solicitud.recursoDueno!,
@@ -24,7 +25,8 @@ function avisoDe(solicitud: Solicitud, acusarRecibo: () => void): SolicitudResue
     captura: solicitud.captura,
     codigoDeRechazo: solicitud.codigoDeRechazo,
     motivoDeRechazo: solicitud.motivoDeRechazo,
-    acusarRecibo,
+    motivoDelMesDeclarado: solicitud.mesDeclaradoMotivo,
+    ...extra,
   };
 }
 
@@ -55,12 +57,11 @@ export class Entregador {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const solicitud = (await envio.buscar(tomada.id))!;
       let recibida = false;
-      await dueno.avisar(
-        operador,
-        avisoDe(solicitud, () => (recibida = true)),
-      );
+      const dte = await leerDteCertificado(this.dependencias, solicitud);
+      await dueno.avisar(operador, avisoDe(solicitud, { dte, acusarRecibo: () => (recibida = true) }));
       if (!recibida) throw new NadieRegistroLaFactura();
-      await cambiarConMiToma(envio, tomada, { entregadaAlDuenoEn: new Date(), errorDeEntrega: null, soltar: true });
+      const entregada = { entregadaAlDuenoEn: new Date(), errorDeEntrega: null, codigoDeErrorDeEntrega: null };
+      await cambiarConMiToma(envio, tomada, { ...entregada, soltar: true });
     });
   }
 
@@ -71,6 +72,7 @@ export class Entregador {
     await unidadDeTrabajo.ejecutar(operador, async () =>
       cambiarConMiToma(envio, tomada, {
         errorDeEntrega: loQueSePuedeDecir(error, (await envio.buscar(tomada.id))!),
+        codigoDeErrorDeEntrega: error instanceof ErrorEsperado ? error.codigo : null,
         proximoIntentoEn: proximoIntento(new Date(), { minutos, intentos: minutos.length }),
         soltar: true,
       }),

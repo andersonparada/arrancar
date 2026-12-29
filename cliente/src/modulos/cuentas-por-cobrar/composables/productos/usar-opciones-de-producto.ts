@@ -21,8 +21,12 @@ export function usarOpcionesDeProducto() {
   const articulos = ref<ArticuloParaVender[] | null>([]);
   const conceptos = ref<ConceptoDeIngresoParaElegir[] | null>([]);
   const productos = ref<Producto[]>([]);
+  const exenciones = ref<{ numero: number; texto: string }[]>([]);
 
   onMounted(async () => {
+    if (usarSesion().moduloActivo('facturacion-fel')) {
+      exenciones.value = await apiOpcionesDeProducto.escenariosDeExencion().catch(() => []);
+    }
     [articulos.value, conceptos.value, productos.value] = await Promise.all([
       traerOpcional('inventarios.articulos.ver', () => apiOpcionesDeProducto.articulos()),
       traerOpcional('libro-de-ventas.conceptos-de-ingreso.ver', () => apiOpcionesDeProducto.conceptosDeIngreso()),
@@ -30,5 +34,5 @@ export function usarOpcionesDeProducto() {
     ]);
   });
 
-  return { articulos, conceptos, productos };
+  return { articulos, conceptos, productos, exenciones };
 }

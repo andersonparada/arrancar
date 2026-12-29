@@ -25,6 +25,10 @@ export const VENTANAS_CUENTAS_POR_COBRAR = {
     titulo: 'Venta con factura',
     descripcion: 'La factura que ya hizo en otro sistema: con ella en la mano, escríbala tal como está.',
   },
+  ventasSinFactura: {
+    titulo: 'Ventas sin factura',
+    descripcion: 'Lo entregado en un mes que terminó sin factura: confirme el ajuste para anotar su IVA.',
+  },
   mediosDePago: {
     titulo: 'Medios de pago',
     descripcion: 'Los medios de pago de la empresa.',

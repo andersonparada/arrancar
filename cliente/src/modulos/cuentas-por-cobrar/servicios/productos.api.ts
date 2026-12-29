@@ -25,6 +25,8 @@ export interface Producto {
   conceptoDeIngresoId: string | null;
   conceptoDeIngresoNombre: string | null;
   claseFiscal: 'gravada' | 'exenta';
+  /** La base legal de la exención; sin mandarlo se conserva la que había. */
+  escenarioDeExencion?: number | null;
   activo: boolean;
   componentes: ComponenteDeCombo[];
   /** El precio se pacta en cada venta: `precio` es el menor que se acepta sin autorización. */

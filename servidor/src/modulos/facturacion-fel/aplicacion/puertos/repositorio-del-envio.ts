@@ -37,6 +37,7 @@ export type CambiosDelEnvio = Partial<
     motivoDeRevision: Solicitud['motivoDeRevision'];
     entregadaAlDuenoEn: Date;
     errorDeEntrega: string | null;
+    codigoDeErrorDeEntrega: string | null;
     proximoIntentoEn: Date;
     motivoDeLaSat: string;
     aceptacion: string;

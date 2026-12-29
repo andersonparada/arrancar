@@ -24,6 +24,7 @@ defineEmits<{ bloquear: [] }>();
 
 const opcionesDeCajas = computed(() => props.cajas.map((caja) => ({ valor: caja.id, texto: caja.nombre })));
 const opcionesDeFormas = computed(() => props.formas.map((forma) => ({ valor: forma.id, texto: forma.nombre })));
+const certificador = computed(() => props.formas.find((forma) => forma.id === formaId.value)?.certificador);
 const detalleDelTurno = computed(() => {
   if (props.esDirecta) return 'Venta directa, sin turno';
   return props.turno ? `Turno ${props.turno.numero} de ${props.turno.responsable}` : 'Sin turno abierto';
@@ -37,7 +38,8 @@ const detalleDelTurno = computed(() => {
       <CampoSelector v-model="formaId" etiqueta="Forma de venta" :opciones="opcionesDeFormas" requerido />
     </div>
     <div class="flex items-center gap-2">
-      <InsigniaBase tono="trigo">Control</InsigniaBase>
+      <InsigniaBase v-if="certificador" tono="campo">Factura electrónica</InsigniaBase>
+      <InsigniaBase v-else tono="trigo">Control</InsigniaBase>
       <p class="min-w-0 flex-1 truncate text-sm text-tierra-600 dark:text-tierra-300" role="status">
         {{ detalleDelTurno }}
       </p>

@@ -23,6 +23,7 @@ const COLUMNAS = {
   estado: ventas.estado,
   entrega: ventas.entrega,
   clase: ventas.clase,
+  estadoFiscal: ventas.estadoFiscal,
   condicion: ventas.condicion,
   cajaId: ventas.cajaId,
   claseDeCaja: ventas.claseDeCaja,

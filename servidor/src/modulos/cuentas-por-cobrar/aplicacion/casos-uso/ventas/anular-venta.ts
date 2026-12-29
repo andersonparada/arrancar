@@ -35,6 +35,8 @@ import {
   type PedidoDeReversion,
   type ResultadoDeReversion,
 } from '../../apoyo/ventas/reversion-de-descarga.js';
+import { conSuFactura } from '../../apoyo/ventas/con-su-factura.js';
+import { soltarLaSolicitud } from '../../apoyo/ventas/certificador/soltar-la-solicitud.js';
 import { AnulacionDeLaFacturaDeVenta } from '../../apoyo/ventas/con-factura/anulacion-de-la-factura.js';
 import { RECURSO_DE_VENTAS, type DependenciasDeAnularVenta } from '../../apoyo/ventas/dependencias-de-ventas.js';
 import { bajandoElDinero, CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
@@ -79,11 +81,13 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
   }
 
   /**
-   * Anula una venta de control o una con factura transcrita (con su factura en el Libro de ventas): queda con su número y su motivo, y se anulan su cargo y sus recibos de la cartera. Los
+   * Anula una venta de control, una con factura transcrita (con su factura en el Libro de ventas) o una sin certificar
+   * (su solicitud se cancela si no ha salido): queda con su número y su motivo, y se anulan su cargo y sus recibos. Los
    * pagos de un turno abierto dejan de contar; los de un turno cerrado se devuelven desde el turno de hoy. Nadie la anula
    * solo: una segunda persona la autoriza (§4.8), salvo en un negocio de una sola persona. La mercadería no se revierte
    * por omisión: se dice si volvió (§11.2).
    * @throws RecursoNoEncontrado, VentaYaAnulada, AnulacionSoloDesdeElOrigen o VentaRegularizada.
+   * @throws SolicitudEnCurso o CancelacionSinLaMercaderia en una venta sin certificar.
    * @throws VentaConAbonos, RequiereCuentasPorCobrar, CobroConDevoluciones o CobroDepositado.
    * @throws AccesoDenegado si toca algo del pasado y falta el permiso.
    * @throws TurnoDeDevolucionRequerido, EfectivoInsuficienteParaDevolver o DatosDeDevolucionIncompletos.
@@ -113,7 +117,13 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     avisos.push(...(await this.facturas.anular(anulacion)));
     await this.devolucion.sacar({ ...anulacion, autorizadorId }, { ...anulacion, aceptacionId });
     await this.publicar({ ...anulacion, sinCaja });
-    return { ...(await this.dependencias.consultas.obtener(anulacion.venta.id)), avisos };
+    return this.responder(anulacion, avisos);
+  }
+
+  private async responder({ operador, venta }: Anulacion, avisos: string[]): Promise<VentaDto> {
+    const { consultas, facturaElectronica } = this.dependencias;
+    const anulada = await conSuFactura(facturaElectronica, operador, await consultas.obtener(venta.id));
+    return { ...anulada, avisos };
   }
 
   /** Los candados en el orden del módulo (venta, recibos, cargos, turno) antes de mirar nada. */
@@ -122,6 +132,7 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     const venta = await this.ventaAnulable(solicitud.ventaId);
     const hoy = await this.dependencias.reloj.hoy(operador);
     const factura = anulacionDeLaFactura(venta, solicitud, hoy);
+    await soltarLaSolicitud(this.dependencias, { operador, venta, solicitud });
     const recibos = await this.cartera.bloquear(venta);
     const dinero = await this.devolucion.preparar(venta);
     return { operador, solicitud, venta, recibos, dinero, motivo, hoy, factura };

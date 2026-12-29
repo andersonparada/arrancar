@@ -1,3 +1,4 @@
+import type { CobradoEnLaVenta } from '../../../../core/contratos/cuentas-por-cobrar-certificacion.contratos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type {
   DocumentoDeVentaParaDestino,
@@ -69,6 +70,8 @@ interface LoQueNacioConElDocumento {
   liquidaciones: readonly LiquidacionDeDocumento[];
   tieneVentaDeActivo: boolean;
   retenciones: ReadonlyArray<{ monto: number }>;
+  /** El dinero de la venta certificada sin ficha. */
+  opciones?: { cobradoEnLaVenta?: CobradoEnLaVenta[] | undefined };
 }
 
 /**
@@ -77,9 +80,10 @@ interface LoQueNacioConElDocumento {
  */
 export function paraElEvento(
   documento: DocumentoDeVenta,
-  { liquidaciones, tieneVentaDeActivo, retenciones }: LoQueNacioConElDocumento,
+  { liquidaciones, tieneVentaDeActivo, retenciones, opciones }: LoQueNacioConElDocumento,
 ): DatosDelDocumentoRegistrado {
   return {
+    ...(opciones?.cobradoEnLaVenta?.length ? { cobradoEnLaVenta: opciones.cobradoEnLaVenta } : {}),
     tieneVentaDeActivo,
     documentoId: documento.id,
     empresaId: documento.empresaId,

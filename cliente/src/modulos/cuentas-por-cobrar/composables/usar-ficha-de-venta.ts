@@ -11,7 +11,8 @@ const TITULO_POR_OMISION = 'Comprobante de venta';
 
 /** El título y el papel de la forma con que se vendió; si no se pueden leer, los de siempre. */
 async function formaDe(venta: Venta): Promise<Pick<FormaDelMostrador, 'tituloDelComprobante' | 'plantilla'>> {
-  const formas = venta.factura ? [] : await apiMostrador.formas().catch(() => [] as FormaDelMostrador[]);
+  const formas =
+    venta.factura || venta.facturaElectronica ? [] : await apiMostrador.formas().catch(() => [] as FormaDelMostrador[]);
   const forma = formas.find((candidata) => candidata.id === venta.formaId);
   return {
     tituloDelComprobante: forma?.tituloDelComprobante ?? TITULO_POR_OMISION,
@@ -24,24 +25,32 @@ function descripcionDeLaVenta(venta: Venta): string {
   if (venta.estado === 'anulada') return 'Venta anulada';
   const condicion = { contado: 'de contado', credito: 'al crédito', mixto: 'mixta' }[venta.condicion];
   const que = venta.entrega === 'pendiente' ? 'Pedido por entregar' : 'Venta';
+  if (venta.facturaElectronica) return `${que} ${condicion}, factura electrónica`;
   return `${que} ${condicion}, ${venta.factura ? 'factura transcrita' : 'comprobante de control'}`;
 }
+
+/** La venta con factura electrónica sigue lo que diga su bloque «Factura»; devolverla es de otro paso. */
+const vivaAqui = (venta: Venta | null) =>
+  venta?.estado === 'vigente' && !venta.facturaElectronica && (venta.clase === 'control' || !!venta.factura);
+
+/** Con mercadería devuelta se anulan primero las devoluciones. */
+const sePuedeAnular = (venta: Venta | null) =>
+  !!venta?.facturaElectronica?.acciones.anular || (vivaAqui(venta) && !Number(venta?.devuelto ?? 0));
+
+const faltaEntregarla = (venta: Venta | null) =>
+  venta?.estado === 'vigente' && venta.entrega === 'pendiente' && (sePuedeAnular(venta) || !!venta.facturaElectronica);
 
 /** Qué se puede hacer desde la ficha, según lo que dice la venta; el servidor confirma cada cosa. */
 function usarAccionesDeLaFicha(venta: Ref<Venta | null>, abrirLaAnulacion: boolean) {
   const anulacion = usarAnulacionDeVenta(venta);
-  const vivaAqui = computed(
-    () => venta.value?.estado === 'vigente' && (venta.value.clase === 'control' || !!venta.value.factura),
-  );
-  /** Con mercadería devuelta se anulan primero las devoluciones. */
-  const anulable = computed(() => vivaAqui.value && !Number(venta.value?.devuelto ?? 0));
+  const anulable = computed(() => sePuedeAnular(venta.value));
   /** Se ofrece devolver de lo entregado que todavía no ha vuelto entero; si se puede, lo dice el servidor. */
   const devolver = computed(() =>
-    vivaAqui.value && venta.value?.entrega === 'entregada' && hayQueDevolver(venta.value)
+    vivaAqui(venta.value) && venta.value?.entrega === 'entregada' && hayQueDevolver(venta.value)
       ? textoDeDevolver(venta.value.lineas)
       : null,
   );
-  const porEntregar = computed(() => anulable.value && venta.value?.entrega === 'pendiente');
+  const porEntregar = computed(() => faltaEntregarla(venta.value));
   /** Solo quien tiene cliente puede tener recibos de pago. */
   const conRecibos = computed(() => !!venta.value?.clienteId && venta.value.pagos.length > 0);
   const { devoluciones, fallo: falloDeDevoluciones } = usarDevolucionesDeLaVenta(venta);
@@ -56,7 +65,7 @@ export function usarFichaDeVenta(ventaId: string, abrirLaAnulacion = false) {
     tituloDelComprobante: TITULO_POR_OMISION,
     plantilla: 'ticket_80',
   });
-  const { datos, cargando, fallo } = usarCarga<Venta | null>(
+  const { datos, cargando, fallo, cargar } = usarCarga<Venta | null>(
     async () => {
       const venta = await apiVentas.obtener(ventaId);
       forma.value = await formaDe(venta);
@@ -68,5 +77,5 @@ export function usarFichaDeVenta(ventaId: string, abrirLaAnulacion = false) {
   );
   const acciones = usarAccionesDeLaFicha(datos, abrirLaAnulacion);
   const descripcion = computed(() => (datos.value ? descripcionDeLaVenta(datos.value) : ''));
-  return { venta: datos, forma, cargando, fallo, descripcion, ...acciones };
+  return { venta: datos, forma, cargando, fallo, cargar, descripcion, ...acciones };
 }

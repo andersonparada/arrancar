@@ -6,13 +6,14 @@ import type { Tomada } from '../puertos/repositorio-del-envio.js';
  * puede armar un operador así (lo revisa una prueba).
  */
 export function contextoDelTrabajador({ empresaId, cuentaId, solicitadaPor, operacion }: Tomada): Operador {
-  const cajas = 'cuentas-por-cobrar.cajas';
+  // La venta certificada anota en el libro la localidad donde se vendió, sea de quien sea.
+  const cajas = ['cuentas-por-cobrar.cajas', 'empresas.localidades'];
   return {
     empresaId,
     cuentaId,
     usuarioId: solicitadaPor,
     esSuperacceso: false,
-    recursosAlcanceTotal: operacion === 'anular' ? [cajas, 'inventarios.bodegas'] : [cajas],
+    recursosAlcanceTotal: operacion === 'anular' ? [...cajas, 'inventarios.bodegas'] : cajas,
     recursosParaAsignar: [],
     lecturasReservadas: [],
   };

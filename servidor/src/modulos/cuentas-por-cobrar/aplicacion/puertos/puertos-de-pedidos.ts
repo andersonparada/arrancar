@@ -20,6 +20,8 @@ export interface PedidoPorEntregar {
   estado: 'vigente' | 'anulada';
   entrega: 'entregada' | 'pendiente';
   clase: 'formal' | 'control';
+  /** `por_certificar`: un pedido que se factura con el certificador. */
+  estadoFiscal: string;
   condicion: CondicionDeVenta;
   cajaId: string;
   claseDeCaja: ClaseDeCaja;

@@ -1,0 +1,2 @@
+ALTER TABLE "cuentas_por_cobrar"."ventas" DROP CONSTRAINT "ventas_nombre_del_receptor_largo";--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."ventas" ADD CONSTRAINT "ventas_nombre_del_receptor_largo" CHECK ("cuentas_por_cobrar"."ventas"."nombre_del_receptor" is null or length("cuentas_por_cobrar"."ventas"."nombre_del_receptor") between 1 and 255);

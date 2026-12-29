@@ -59,6 +59,8 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'cuentas_por_cobrar.ventas_del_dinero_guardado(date,date)',
   'cuentas_por_cobrar.turnos_abiertos_antes_de(date)',
   'cuentas_por_cobrar.vendido_del_menu(uuid)',
+  // FEL-C4: si la venta (de cualquier caja) ya tiene cargo; solo responde sí o no.
+  'cuentas_por_cobrar.venta_con_cargo(uuid)',
   'empresas.nombres_de_departamentos(uuid[])',
   'empresas.nombres_de_localidades(uuid[])',
   'ganaderia.animales_del_corte(date)',

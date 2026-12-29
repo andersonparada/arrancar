@@ -29,3 +29,13 @@ export class CobroSobreElNetoDeRetencion extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+export class PedidoDeContadoConRetencion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'pedido_de_contado_con_retencion';
+
+  constructor() {
+    super(
+      'Este cliente le retiene y de contado habría que cobrarle el total al entregar: tome el pedido mixto o al crédito y cobre el resto desde «Cobrar», donde se anota la retención.',
+    );
+  }
+}

@@ -28,9 +28,11 @@ import type {
 } from '../../puertos/puertos-de-descarga.js';
 import type { OrdenesDeReclasificacion } from '../../puertos/puertos-de-reclasificacion.js';
 import type { DependenciasDeCarteraDeVenta } from './dependencias-de-cartera-de-venta.js';
+import type { SolicitudesDeLaVenta } from '../../puertos/puertos-de-certificacion-de-venta.js';
 import type { ConsultasDeTurnos } from '../../puertos/puertos-de-turnos.js';
 import type { DependenciasDeDevolucionDeCaja } from '../devoluciones-de-caja/salida-por-devolucion.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
+import type { FacturaElectronicaDeVentas } from '../../puertos/puertos-de-factura-electronica.js';
 
 /** El recurso con que se auditan y se publican las ventas. */
 export const RECURSO_DE_VENTAS = 'cuentas-por-cobrar.ventas';
@@ -43,6 +45,10 @@ export type DependenciasDeAnularVenta = DependenciasDeVentas &
     anulacionDirecta: AnulacionDirectaDeVenta;
     dinero: Pick<DineroGuardado, 'saldosAl'>;
     devolucionesDeVenta: LecturasDeDevolucionesDeVenta;
+    /** La solicitud de factura de una venta sin certificar, que se cancela al anularla. */
+    solicitudesDeFactura: SolicitudesDeLaVenta;
+    /** La ficha reemplaza su venta por la que responde la anulación: debe traer en qué quedó la factura. */
+    facturaElectronica: FacturaElectronicaDeVentas;
   };
 
 /** Lo que usan los casos de uso de las ventas. */

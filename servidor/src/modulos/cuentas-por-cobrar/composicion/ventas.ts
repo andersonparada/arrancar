@@ -17,6 +17,17 @@ import { CertificacionesDeVentasDrizzle } from '../infraestructura/persistencia/
 import { FormasDeFacturaDrizzle } from '../infraestructura/persistencia/formas-de-factura.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { SubirSoporteDeMerma } from '../aplicacion/casos-uso/ventas/subir-soporte-de-merma.js';
+import { RegistrarVentaConCertificador } from '../aplicacion/casos-uso/ventas/registrar-venta-con-certificador.js';
+import { mediador } from '../../core/mediador/contexto.js';
+import {
+  certificacionDeVentas,
+  dependenciasConCertificador,
+  dependenciasDeCorreccion,
+  registroDeVentasCertificadas,
+} from './certificacion-de-ventas.js';
+import { lectorDeFacturaElectronica } from './factura-electronica.js';
+import { CorregirFactura } from '../aplicacion/casos-uso/ventas/corregir-factura.js';
+import { OrdenesDeCertificacionEnMediador } from '../infraestructura/ordenes-de-certificacion-en-mediador.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
 import { rutasVentas } from '../http/ventas.rutas.js';
 import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
@@ -139,6 +150,8 @@ const dependenciasDeAnular = (dependencias: DependenciasDeVentas) => ({
   movimientos: new RepositorioDeMovimientosDrizzle(),
   catalogo: new CatalogoDeCajaDrizzle(),
   devolucionesDeVenta: new RepositorioDeDevolucionesDeVentaDrizzle(),
+  solicitudesDeFactura: new OrdenesDeCertificacionEnMediador(),
+  facturaElectronica: lectorDeFacturaElectronica(),
 });
 
 const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({
@@ -150,6 +163,13 @@ const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({
   documentosDeCartera: new RepositorioDeDocumentosDrizzle(),
 });
 
+function atenderLasCertificadas(dependencias: DependenciasDeVentas): void {
+  const registro = registroDeVentasCertificadas(dependencias);
+  mediador.escuchar('cuentas-por-cobrar', 'facturacion-fel.solicitud_resuelta', (aviso, operador) =>
+    registro.ejecutar(operador, aviso),
+  );
+}
+
 /** Raíz de composición de las ventas. */
 export function rutasDeVentas() {
   const dependencias = dependenciasDeVentas();
@@ -159,11 +179,13 @@ export function rutasDeVentas() {
     registrar: new RegistrarVenta(dependencias),
     registrarConFactura: new RegistrarVentaConFactura(dependenciasConFactura(dependencias)),
     tiposDeFactura: new ObtenerTiposDeFacturaDeLaVenta(dependenciasConFactura(dependencias)),
-    entregar: new EntregarVenta(conPedidos),
+    registrarConCertificador: new RegistrarVentaConCertificador(dependenciasConCertificador(dependencias)),
+    corregirFactura: new CorregirFactura(dependenciasDeCorreccion(dependencias)),
+    entregar: new EntregarVenta({ ...conPedidos, certificacion: certificacionDeVentas(dependencias) }),
     recibos: new ObtenerRecibosDeVenta(dependencias),
     anular: new AnularVenta(dependenciasDeAnular(dependencias)),
     paraAnular: new ObtenerDatosParaAnularVenta(dependenciasDeAnular(dependencias)),
-    obtener: new ObtenerVenta(dependencias),
+    obtener: new ObtenerVenta({ ...dependencias, facturaElectronica: lectorDeFacturaElectronica() }),
     listar: new ListarVentas({ guardia: dependencias.guardia, lista: new ConsultasDeVentasDrizzle() }),
     existencias: new ObtenerExistenciasDelMostrador({ ...dependencias, control: new ControlDeExistenciasDrizzle() }),
     subirSoporte: new SubirSoporteDeMerma({
@@ -171,5 +193,6 @@ export function rutasDeVentas() {
       documentos: dependenciasCompartidas().documentos,
     }),
   };
+  atenderLasCertificadas(dependencias);
   return rutasVentas(new VentasControlador(casos));
 }

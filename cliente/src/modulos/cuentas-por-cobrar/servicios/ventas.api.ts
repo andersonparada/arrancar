@@ -1,3 +1,4 @@
+import type { FacturaElectronica } from './factura-electronica.api';
 import type { MotivoDeVencido } from '../composables/lotes-vencidos';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { AnticipoSolicitado, ReciboDeCobro } from './tipos-de-cobros';
@@ -62,6 +63,8 @@ export interface VentaPedida {
   /** Solo un pedido con pago: qué se anticipa. */
   anticipo?: AnticipoSolicitado;
   autorizacionDeLimiteId?: string | null;
+  /** Solo con forma de certificador: la venta se manda a la ruta que pide la factura. */
+  nombreDelConsumidorFinal?: string | null;
 }
 
 /** Lo que se manda para entregar un pedido. */
@@ -176,6 +179,8 @@ export interface Venta {
   pagos: PagoDeVenta[];
   /** La factura de una venta formal; nulo en las de control. */
   factura?: FacturaDeVenta | null;
+  /** Solo en una venta con certificador: en qué va su factura y qué se puede hacer. */
+  facturaElectronica?: FacturaElectronica;
   /** Lo que quien registra, entrega o anula debe saber (mercadería, límite de crédito, anticipo). */
   avisos?: string[];
   /** Al registrar o entregar: los recibos de pago que nacieron de la venta. */

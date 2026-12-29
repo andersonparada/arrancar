@@ -27,6 +27,11 @@ export interface CobrosPorRegistrar {
   anticipo: DatosDeAnticipo | null;
   /** `cobro` si la venta lleva factura; sin decir nada, `pago_de_control`. */
   claseDeRecibo?: ClaseDeRecibo;
+  /**
+   * La venta certificada: el recibo lleva la fecha del dinero, pero se aplica y se asienta con la de la factura, y
+   * solo hasta lo que el cargo todavía debe; el resto queda a favor del cliente.
+   */
+  alCertificar?: { fecha: string; faltaCentavos: number };
 }
 
 /** El recibo que dejó un pago de la venta. */
@@ -40,6 +45,8 @@ export interface ReciboDeUnPagoDeVenta {
 interface CobroDeUnPago {
   pago: PagoParaGuardar;
   grupoDePagoId: string | null;
+  /** Lo que este pago abona al cargo. */
+  aplicadoCentavos: number;
 }
 
 /**
@@ -53,10 +60,14 @@ export class CobrosDeVenta {
     const grupoDePagoId = datos.pagos.length > 1 ? randomUUID() : null;
     const eventos: CobroRegistrado[] = [];
     const recibos: ReciboDeUnPagoDeVenta[] = [];
+    let falta = datos.alCertificar?.faltaCentavos ?? Infinity;
     for (const pago of datos.pagos) {
-      const { cobro, lineas } = await this.grabar(operador, datos, { pago, grupoDePagoId });
+      const aplicadoCentavos = Math.min(aCentavos(pago.monto), falta);
+      falta -= aplicadoCentavos;
+      const { cobro, lineas } = await this.grabar(operador, datos, { pago, grupoDePagoId, aplicadoCentavos });
       const destino = destinoDelDinero(cobro);
-      eventos.push(eventoDelCobro(operador, { cobro, lineas, destino }));
+      const fechaContable = datos.alCertificar?.fecha;
+      eventos.push(eventoDelCobro(operador, { cobro, lineas, destino, fechaContable }));
       recibos.push({
         ...{ pagoId: pago.id, cobroId: cobro.id },
         ...{ montoCentavos: cobro.montoCentavos, destinoDelDinero: destino },
@@ -68,9 +79,10 @@ export class CobrosDeVenta {
 
   private async grabar(operador: Operador, datos: CobrosPorRegistrar, uno: CobroDeUnPago) {
     const { cobros } = this.dependencias;
-    const montoCentavos = aCentavos(uno.pago.monto);
-    const { cargoId, fecha } = datos;
-    const lineas = cargoId ? [{ cargoId, montoCentavos, fecha }] : [];
+    const { cargoId } = datos;
+    const fecha = datos.alCertificar?.fecha ?? datos.fecha;
+    const montoCentavos = uno.aplicadoCentavos;
+    const lineas = cargoId && montoCentavos > 0 ? [{ cargoId, montoCentavos, fecha }] : [];
     const cobro = await this.armar(operador, datos, { ...uno, lineas });
     await cobros.agregar(cobro);
     await cobros.agregarAplicaciones(cobro, lineas);
@@ -81,7 +93,7 @@ export class CobrosDeVenta {
   private async armar(
     operador: Operador,
     datos: CobrosPorRegistrar,
-    { pago, grupoDePagoId, lineas }: CobroDeUnPago & { lineas: { montoCentavos: number }[] },
+    { pago, grupoDePagoId, lineas }: Omit<CobroDeUnPago, 'aplicadoCentavos'> & { lineas: { montoCentavos: number }[] },
   ): Promise<CobroNuevo> {
     const { numerador, deudas } = this.dependencias;
     const medio = await this.medioDe(pago);
@@ -111,16 +123,17 @@ export class CobrosDeVenta {
   }
 }
 
-function eventoDelCobro(
-  operador: Operador,
-  {
-    cobro,
-    lineas,
-    destino,
-  }: { cobro: CobroNuevo; lineas: AplicacionDeCobroRegistrada[]; destino: DestinoDelDineroDeUnCobro },
-): CobroRegistrado {
+interface CobroGrabado {
+  cobro: CobroNuevo;
+  lineas: AplicacionDeCobroRegistrada[];
+  destino: DestinoDelDineroDeUnCobro;
+  fechaContable: string | undefined;
+}
+
+function eventoDelCobro(operador: Operador, { cobro, lineas, destino, fechaContable }: CobroGrabado): CobroRegistrado {
   const { montoCentavos } = cobro;
   return new CobroRegistrado({
+    ...(fechaContable ? { fechaContable } : {}),
     ...{ cobroId: cobro.id, empresaId: operador.empresaId, clienteId: cobro.clienteId, fecha: cobro.fecha },
     ...{ forma: cobro.forma, medio: cobro.medio, montoCentavos, movimientoId: null, retenciones: [] },
     cuentaBancariaId: null,

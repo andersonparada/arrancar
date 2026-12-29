@@ -3,6 +3,7 @@ import type { DependenciasCompartidas } from '../../core/compartido/aplicacion/d
 import { ClienteHttpsSaliente } from '../../core/compartido/infraestructura/cliente-http-saliente.https.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
 import { CancelarSolicitud } from '../aplicacion/casos-uso/solicitudes/cancelar-solicitud.js';
+import { CerrarSolicitudDelDocumento } from '../aplicacion/casos-uso/solicitudes/cerrar-solicitud-del-documento.js';
 import { EnviarFacturaDePrueba } from '../aplicacion/casos-uso/solicitudes/enviar-factura-de-prueba.js';
 import { ObtenerEstadoDeSolicitud } from '../aplicacion/casos-uso/solicitudes/obtener-estado.js';
 import { SolicitarAnulacion } from '../aplicacion/casos-uso/solicitudes/solicitar-anulacion.js';
@@ -39,6 +40,7 @@ export function casosDeSolicitudes({ unidadDeTrabajo, auditoria }: DependenciasC
     emitir: new SolicitarEmision(comunes),
     anular: new SolicitarAnulacion({ ...comunes, archivos: crearArchivosXml(), lector }),
     cancelar: new CancelarSolicitud({ unidadDeTrabajo, solicitudes, auditoria }),
+    cerrarDelDocumento: new CerrarSolicitudDelDocumento({ unidadDeTrabajo, solicitudes, auditoria }),
     estado: new ObtenerEstadoDeSolicitud({ unidadDeTrabajo, solicitudes }),
     prueba: new EnviarFacturaDePrueba({
       ...comunes,

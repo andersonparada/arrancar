@@ -6,6 +6,7 @@ import type { FormaDelMostrador } from '../servicios/mostrador.api';
 import type { Venta } from '../servicios/ventas.api';
 import AvisosDeLaVenta from './AvisosDeLaVenta.vue';
 import ComprobanteDeVenta from './ComprobanteDeVenta.vue';
+import FacturaTerminada from './factura-electronica/FacturaTerminada.vue';
 
 /** La venta recién registrada en el mostrador: su comprobante y a dónde seguir. */
 defineProps<{ venta: Venta; empresa: string; forma: FormaDelMostrador }>();
@@ -14,7 +15,9 @@ defineEmits<{ nueva: [] }>();
 
 <template>
   <AvisosDeLaVenta :venta="venta" />
+  <FacturaTerminada v-if="forma.certificador" :venta="venta" :empresa="empresa" @nueva="$emit('nueva')" />
   <ComprobanteDeVenta
+    v-else
     :venta="venta"
     :empresa="empresa"
     :titulo="forma.tituloDelComprobante"

@@ -34,6 +34,8 @@ export const exigeMotivoAlEntregar = (
 ): boolean => inscrita && pideMotivoNuevo(pedido, inscrita);
 
 function motivoDe({ solicitud, pedido }: EntregaPorFechar, inscrita: boolean): MotivoDeControlPedido {
+  // Un pedido que se factura no es de control: no declara motivo.
+  if (pedido.clase === 'formal') return { motivo: null, texto: null };
   if (!pideMotivoNuevo(pedido, inscrita)) {
     return { motivo: pedido.motivoDeControl, texto: pedido.motivoDeControlTexto };
   }

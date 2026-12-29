@@ -774,12 +774,12 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 |---|---|---|
 | **C1** (hecho) | Ventas: `usaTablasDe`, llave de la forma, formas con certificador, escenario de exención en productos | B4 |
 | **C2** (hecho) | Migración de `certificaciones_fel` y `ventas` | C1 |
-| **C3** | Venta pendiente: vender, entregar pedido, límite de crédito, CF por tipo, bloqueo de lo no facturable | C2 |
-| **C4** | Registrar al certificar; IVA del XML en el Libro; «falta registrarla» con mes declarado | C3 |
-| **C5** | Corregir, emitir con fecha de hoy y cancelar | C4 |
+| **C3** (hecho) | Venta pendiente: vender, entregar pedido, límite de crédito, CF por tipo, bloqueo de lo no facturable | C2 |
+| **C4** (hecho) | Registrar al certificar; IVA del XML en el Libro; «falta registrarla» con mes declarado | C3 |
+| **C5** (hecho) | Corregir, emitir con fecha de hoy y cancelar | C4 |
 | **C6** (hecho) | Contabilidad: roles, puente y medios de pago (`contador-guatemala`) | C4 |
 | **C7** (hecho) | Contabilidad y Libro: ajuste de fin de mes y pendientes al declarar (`contador-guatemala`) | C6 |
-| **C8** (sin hacer: espera C3 a C5) | Pantallas: mostrador, ficha, constancia de pago | C5 |
+| **C8** (hecho) | Pantallas: mostrador, ficha, constancia de pago | C5 |
 | **C9** | `tramites_fel` y anulación, servidor (`seguridad`) | C4, C6 |
 | **C10** | Pantallas de anulación | C9 |
 | **C11** | Devolución con nota y los dos caminos de CF (`seguridad`, `contador-guatemala`) | C10 |
@@ -819,6 +819,109 @@ el estado `rechazado` ante la SAT (migraciones `cuentas-por-cobrar` 0053 y 0054)
 - El soporte sigue sin pasar la guardia de ruta en credenciales y bandeja, también en la empresa de práctica.
 - Las tolerancias del IVA para certificadores que traducen se definen con la primera clase real (R3).
 - Antes de unir la tanda C: lo que el representante puso dentro de ella (§14), con B7 antes de C8.
+
+#### FEL-C3: hecho (29/12/2026), servidor
+
+`POST /api/cuentas-por-cobrar/ventas/con-certificador` (permiso `ventas.crear`; 404 sin Factura electrónica o Libro de
+ventas) vende con una forma con certificador. La venta queda `formal` y `por_certificar`, con su salida de inventario, sus
+pagos y la solicitud de la factura en la misma transacción; **sin cargo ni recibo** (nacen al certificar, C4). Se publica
+`venta_registrada` (y `venta_entregada` al entregar un pedido) con `pendienteDeCertificar`. La venta de control, la venta
+con factura del portal y sus listas no cambian.
+
+**Decisiones al programar**
+
+- De contado a consumidor final va sin ficha; admite `nombreDelConsumidorFinal` (sin él, «Consumidor Final»). Con ficha, el
+  receptor es su NIT, si no su CUI, y la razón social o el nombre. El crédito exige cliente.
+- Variable `cuentas-por-cobrar.fel.nit_en_ventas_menores` (`sugerir` | `no_mostrar` | `obligar`; empresa e instalación).
+  En el servidor solo `obligar` cambia algo; las otras dos son de la pantalla (C8).
+- Antes de vender se revisa todo lo que haría imposible la factura: concepto de ingreso en cada línea, establecimiento,
+  tope de consumidor final, identificación, cambiaria de contado y retención (`cobro_sobre_el_neto_de_retencion`).
+- El pedido sin entregar se revisa igual pero no encola nada (`facturacion-fel.revisar_emision`); la solicitud nace al
+  entregarlo, con la fecha de la entrega y el receptor guardado al tomar el pedido.
+- El crédito pendiente de certificar ocupa el límite (sale de `por_facturar_al`).
+- En un combo se facturan sus componentes; la unidad de medida es siempre `UND`; la dirección del receptor no se manda.
+- `ventas.nombre_del_receptor` pasa a 255 (migración `cuentas-por-cobrar` 0058).
+- Las ventas no crean movimiento de Bancos: no hay `movimientoId` que publicar en sus pagos.
+
+**Pendientes**
+
+- **Una venta pendiente no se puede anular, ni tampoco un pedido con certificador sin entregar** (responde «se anula desde
+  su documento»): llega con C5. Mientras tanto su mercadería y su anticipo no se revierten. No usar en operación real
+  antes de C5.
+- C4: registrar al certificar (cargo, recibo y documento del Libro), con `for update` sobre la venta, `clienteId` opcional
+  en `FacturaDeUnaVenta` para contado a consumidor final, `acusarRecibo` y el IVA del XML.
+- Cobrar una venta a crédito pendiente como anticipo ligado a ella (C4 y C8): hoy no hay cargo que cobrar.
+- Límite de días en ventas con fecha pasada y «emitir con la fecha de hoy» (C5).
+- Avisos al declarar: la venta pendiente ya cuenta como entregada sin factura (C7), pero no se distinguen las inciertas ni
+  las que están en revisión; las certificadas sin registrar existen desde C4.
+- C8: pantallas (incluidos el nombre del consumidor final y la sugerencia de NIT) y el enlace de la bandeja a la venta.
+- Quien vende debe ver el establecimiento de la forma; si no, la venta responde que no existe.
+
+#### FEL-C4: hecho (29/12/2026), servidor
+
+Cuando Factura electrónica resuelve la solicitud de una venta, Cuentas por cobrar la toma `for update` y, en la misma
+transacción, registra: el documento del Libro (con el receptor de la venta y el IVA del XML), su cargo, la certificación
+ligada a la solicitud, el anticipo aplicado y los recibos; marca la venta `certificado` (o `rechazado`), publica
+`venta_certificada` y acusa recibo. Repetir el aviso no duplica nada.
+
+**Decisiones al programar**
+
+- El recibo lleva la fecha en que entró el dinero; su aplicación y `cobro_registrado.fechaContable`, la del DTE. Lo que
+  pase de lo que el cargo debe (total menos retenciones) queda a favor del cliente.
+- De contado sin ficha: documento sin cliente ni destino, con `cobradoEnLaVenta`, sin cargo ni recibo. Para eso se relajó
+  el `check` `documentos_modulo_de_origen_valido` (migración `libro-de-ventas` 0012) y «sin aclarar» no cuenta lo que nació
+  de una venta sin destino.
+- La certificación del certificador exige su solicitud certificada, de la misma empresa, con la misma autorización y
+  captura (columna `solicitud_id`, migraciones `cuentas-por-cobrar` 0059 y 0060). La capturada a mano nace
+  `sin_verificar`; si queda `con_diferencias`, otra persona puede volver a pasarla a `verificado`.
+- «Falta registrarla» con el mes declarado: la solicitud guarda el código del error y la bandeja ofrece `registrarEnSuMes`
+  (`POST /api/facturacion-fel/solicitudes/:id/registrar-en-su-mes`, `{ motivo }`, permiso `solicitudes.resolver`; soporte
+  solo en la empresa de práctica). Se registra en el mes de emisión, nunca en otro, con auditoría en la solicitud y en el
+  documento (migración `facturacion-fel` 0006). Sin pedirlo se sigue reintentando y entra sola si reabren el mes.
+- El operador del trabajador ve además todas las localidades, para anotar en el Libro la de la venta.
+
+**Pendientes**
+
+- Cobrar una venta a crédito pendiente como anticipo ligado a ella: no se hizo (C3 lo dejó como «C4 y C8»). Mientras tanto
+  el abono se recibe como anticipo suelto y se aplica a mano.
+- C8: botón «registrar en su mes» con su aviso de rectificar la declaración (el servidor responde 204).
+- Una rechazada solo queda `rechazado`; corregirla, cancelarla o anular una certificada es C5 y C9.
+- Falta una prueba de punta a punta con Contabilidad activa al certificar (C6 la cubre por unidad) y los demás casos de §11
+  como ventas certificadas.
+- Los avisos al declarar siguen sin distinguir las certificadas sin registrar.
+
+#### FEL-C5: hecho (29/12/2026), servidor
+
+`POST /api/cuentas-por-cobrar/ventas/:ventaId/corregir-factura` (`{ receptor?: { clase, identificacion?, nombre? },
+conFechaDeHoy? }`, permiso `ventas.corregir-factura`) vuelve a pedir la factura de una venta sin certificar. La venta sin
+certificar (pendiente o rechazada, y también el pedido sin entregar) se anula por `POST …/ventas/:ventaId/anular`, con
+`ventas.anular` y su segunda persona. Sin Factura electrónica nada cambia.
+
+**Decisiones al programar**
+
+- Solo se corrige a nombre de quién sale (NIT, CUI o consumidor final, y el nombre). La ruta no admite cliente, líneas ni
+  montos; la base no deja cambiar el receptor de una venta con factura o anulada (migración `cuentas-por-cobrar` 0062).
+- La frase, el establecimiento y la afiliación se arreglan en su configuración y se llama a la misma ruta con `{}`.
+- La solicitud nueva guarda en `reemplaza_a_id` la que sustituye. La rechazada queda con `atendida_en` (migración
+  `facturacion-fel` 0007) y sale de «Necesitan que usted haga algo» al corregirla o al anular su venta.
+- «Con la fecha de hoy» solo pasado `facturacion-fel.emision.dias_maximos` (5), y entonces es la única forma; vale para
+  la rechazada y para la que aún no salió. Si el régimen de IVA cambió entre la entrega y hoy, no se recalcula: responde
+  el error del régimen y lo decide el contador. Si cambia de mes, se avisa.
+- Con una fecha de hace más de esos días tampoco se vende ni se entrega con certificador
+  (`fuera_del_plazo_de_emision`); desde `dias_de_aviso` (3) la venta avisa.
+- Anular exige que vuelva toda la mercadería (`cancelacion_exige_la_mercaderia`), no admite causa de la SAT y publica
+  `venta_anulada` con `pendienteDeCertificar`. La solicitud que no ha salido se cancela en la misma transacción (orden
+  `facturacion-fel.cerrar_del_documento`). Si ya salió, pudo salir, está certificada sin registrar o su rechazo no se
+  ha anotado, responde `solicitud_en_curso`.
+- Soporte no corrige (como no vende).
+
+**Pendientes**
+
+- C8: botones de la ficha para corregir, emitir con la fecha de hoy y anular. La ventana de anulación no debe pedir causa
+  ni ofrecer merma en una venta sin certificar (el servidor las rechaza).
+- La dirección del receptor no se corrige porque no se manda (C3).
+- Con Factura electrónica apagada, una venta pendiente no se puede anular ni corregir hasta encenderla (C14 impedirá
+  apagarla).
 
 #### FEL-C6 y C7: hechos (29/12/2026), servidor
 
@@ -903,6 +1006,43 @@ conexión, la bandeja sale vacía y sin aviso.
 - El cajero sin `solicitudes.ver` no ve el aviso general: decidir en C8 si el mostrador se lo dice.
 - La factura de prueba pide el código de establecimiento (1 por omisión) y sigue con dirección de relleno.
 - Revisión de `seguridad` de B6 y B7.
+
+#### FEL-C8: hecho (29/12/2026), pantallas
+
+Mostrador («Certificando…», «Factura lista» con Ver, Imprimir y Compartir, qué decirle al cliente si no sale y
+constancia de pago), bloque «Factura» de la ficha con corregir, emitir con la fecha de hoy y anular, editar y eliminar
+formas con certificador con sus cajas y usuarios, «Ventas sin factura»
+(`/ventas-y-cobros/ventas-sin-factura`), motivo al declarar, enlace de la bandeja a la venta, «Registrar en su mes», base
+legal de la exención en productos, y PDF y nombre de archivo de práctica marcados. No hubo migraciones.
+
+**Decisiones al programar**
+
+- Vender no espera al certificador: la venta se registra y «Nueva venta» está disponible mientras se certifica. La
+  pantalla pregunta cada 2 segundos hasta 20 y después ofrece «Revisar otra vez».
+- El cajero sin `solicitudes.ver` no recibe el aviso general: lo de su venta se lo dice el mostrador.
+- La constancia solo se ofrece si hubo pago y no hay factura; dice «NO ES FACTURA» y «Ref. interna»
+  (`cuentas-por-cobrar.fel.constancia_de_pago`, `ofrecer` por omisión).
+- Se recuerda la forma que eligió el cajero, solo en empresas con formas con certificador. La cambiaria no se propone
+  sola, porque no sirve de contado.
+- El tipo de documento de una forma no se cambia; se elimina solo si no tiene ventas. Las formas con certificador no
+  tienen «primera» por caja ni piden motivo de control.
+- Una venta sin certificar se anula solo con la mercadería de vuelta (o que nunca salió): no se ofrece merma ni salida
+  especial. Una certificada no ofrece devolver ni anular todavía.
+- La lista de bases de exención la da `facturacion-fel` por el mediador, sin el escenario de exportación.
+
+**Visto en el navegador** (simulador, 390 px y computadora, claro y oscuro): mostrador, constancia, ficha pendiente y
+certificada, anular, formas, ventas sin factura con su confirmación, declarar con motivo, producto exento y la bandeja
+(también lo de B7). Una empresa sin Factura electrónica ve el mostrador, las formas y las ventas como antes; la del
+portal queda cubierta por las pruebas de API.
+
+**Pendientes**
+
+- No se vieron en el navegador (sí tienen pruebas de lógica o de API): la corrección de una rechazada, «Registrar en su
+  mes», y Compartir e Imprimir en un teléfono real. Falta repasar a 360 px (§14).
+- «Imprimir» la factura carga el PDF del mismo servidor (`…/factura-electronica/pdf?para=imprimir`, `inline`), no un
+  `blob:`, que la política de contenido bloquea; comprobado en Edge sin ventana con las cabeceras de la app.
+- Cobrar una venta a crédito pendiente como anticipo ligado a ella: sigue sin hacerse (no hay servidor desde C4).
+- Devoluciones, notas y anulación de una certificada: C9 a C13.
 
 ### Después: lo que abre la operación real
 

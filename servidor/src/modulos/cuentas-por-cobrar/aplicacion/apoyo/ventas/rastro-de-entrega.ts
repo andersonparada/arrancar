@@ -120,5 +120,6 @@ async function eventoDeEntrega({ paraVender }: DependenciasDeVentas, entrega: En
     ...{ totalCentavos: aCentavos(pedido.total), descuentoCentavos: aCentavos(pedido.descuento) },
     ...{ cargoId: cartera.cargoId, porCobrarCentavos: revisada.porCobrarEnCentavos },
     ...{ anticiposAplicados: cartera.anticipos, pagos, lineas: lineasDeLaEntrega(entrega) },
+    ...(pedido.clase === 'formal' ? { pendienteDeCertificar: true } : {}),
   });
 }

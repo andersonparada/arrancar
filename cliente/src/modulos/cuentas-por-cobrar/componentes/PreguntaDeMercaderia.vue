@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import {
-  CAUSAS,
+  causasOfrecidas,
   CAUSAS_CONCRETAS,
   conCausa,
   resumenDeMercaderia,
@@ -23,6 +23,8 @@ const props = defineProps<{
   subiendo: boolean;
   /** Lo que llevó lo hecho al momento, para la causa de cada cosa. */
   ingredientes?: IngredienteAlMomento[] | undefined;
+  /** Venta cuya factura no ha salido. */
+  sinCertificar?: boolean;
 }>();
 const emit = defineEmits<{ subir: [archivo: File]; quitar: [] }>();
 const respuesta = defineModel<RespuestaDeMercaderia>({ required: true });
@@ -32,6 +34,7 @@ const causas = computed(() =>
   todoEsAlMomento(props.venta) ? CAUSAS.filter((causa) => causa.valor !== 'error_de_registro') : CAUSAS,
 );
 const concretas = computed(() => (respuesta.value.causa ? CAUSAS_CONCRETAS[respuesta.value.causa] : []));
+const causas = computed(() => causasOfrecidas(!!props.sinCertificar));
 const resumen = computed(() => resumenDeMercaderia(props.venta, respuesta.value));
 const reclasifica = computed(() => seReclasifica(props.venta, respuesta.value));
 

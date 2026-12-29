@@ -10,6 +10,7 @@ import {
   RESPUESTA_VACIA,
   resumenDeMercaderia,
   seReclasifica,
+  causasOfrecidas,
 } from './mercaderia-de-anulacion';
 
 const venta = (...estados: string[]) =>
@@ -109,5 +110,12 @@ describe('lo que se hace al momento', () => {
 
     expect(pedida?.causasPorArticulo).toEqual([{ articuloId: 'b', causa: 'perecedero_o_vencimiento' }]);
     expect(reclasificacionDe(pedida)?.causasPorArticulo).toHaveLength(1);
+  });
+});
+
+describe('venta sin factura todavía', () => {
+  it('solo admite que no haya salido: ni merma ni salida especial', () => {
+    expect(causasOfrecidas(true).map((causa) => causa.valor)).toEqual(['error_de_registro']);
+    expect(causasOfrecidas(false)).toHaveLength(3);
   });
 });

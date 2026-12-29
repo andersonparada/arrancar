@@ -16,6 +16,8 @@ export interface PedidoDeEmision extends DuenoDeSolicitud {
   conexionId: string;
   documento: DocumentoNeutral;
   topeDeConsumidorFinalCentavos: number;
+  /** La solicitud rechazada o cancelada que esta sustituye. */
+  reemplazaAId?: string | null;
 }
 
 export interface PedidoDeAnulacion extends DuenoDeSolicitud {
@@ -37,6 +39,40 @@ export interface EstadoDeLaSolicitudFel {
   motivoDeRechazo: string | null;
 }
 
+/** La última solicitud de factura de un documento, como la lee su dueño para decir en qué va. */
+export interface SolicitudDelDocumento {
+  solicitudId: string;
+  estado: EstadoDeLaSolicitudFel['estado'];
+  motivoDeRevision: 'sin_respuesta' | 'no_coincide' | 'ilegible' | null;
+  motivoDeRechazo: string | null;
+  motivoDeLaSat: string | null;
+  /** Certificada que todavía no se ha podido registrar. */
+  errorDeEntrega: string | null;
+  serie: string | null;
+  numero: string | null;
+  autorizacion: string | null;
+  esDePractica: boolean;
+  /** No va a salir sola: la conexión está detenida. */
+  conexionDetenida: boolean;
+  tienePdf: boolean;
+  tieneXml: boolean;
+}
+
+export interface ArchivoDeFactura {
+  contenido: Buffer;
+  /** Con «PRACTICA-SIN-VALIDEZ-FISCAL» si la conexión es de práctica. */
+  nombre: string;
+  tipoMime: 'application/pdf' | 'application/xml';
+}
+
+export interface DteCertificado {
+  emitidoEn: Date;
+  codigoDeEstablecimiento: string;
+  nitDelEmisor: string;
+  /** El IVA total del XML, redondeado una sola vez a centavos. */
+  ivaCentavos: number;
+}
+
 /** Lo que se le entrega al dueño cuando su solicitud termina. */
 export interface SolicitudResuelta extends DuenoDeSolicitud {
   solicitudId: string;
@@ -52,6 +88,10 @@ export interface SolicitudResuelta extends DuenoDeSolicitud {
   captura: 'automatica' | 'manual';
   codigoDeRechazo: string | null;
   motivoDeRechazo: string | null;
+  /** Lo que dice el XML certificado de una emisión; nulo en un rechazo o una anulación. */
+  dte: DteCertificado | null;
+  /** Alguien pidió registrarla en su mes aunque ya esté declarado; su motivo. */
+  motivoDelMesDeclarado: string | null;
   /**
    * El dueño del `recurso` la llama cuando ya la registró. Sin esto no se da por entregada y se vuelve a avisar: por
    * eso registrar dos veces la misma `solicitudId` no debe duplicar nada.
@@ -66,13 +106,39 @@ declare module './mediador.contratos.js' {
      * (`null` = nada). Se pregunta a todos los instalados.
      */
     'facturacion-fel.actividad_de_practica': { datos: Record<string, never>; respuesta: string | null };
+    /**
+     * La bandeja pregunta de qué documentos puede hablar: cada módulo emisor responde los suyos que quien mira ve, con
+     * el nombre que les da (`null` = ese recurso no es suyo).
+     */
+    /** La base legal de cada exención del IVA, para elegirla al escribir un producto exento. */
+    'facturacion-fel.escenarios_de_exencion': {
+      datos: Record<string, never>;
+      respuesta: { numero: number; texto: string }[];
+    };
+    'facturacion-fel.describir_documentos': {
+      datos: { recurso: string; documentoIds: string[] };
+      respuesta: { documentoId: string; referencia: string }[] | null;
+    };
   }
   interface OrdenesEntreModulos {
+    /** Las mismas comprobaciones que `solicitar_emision`, sin encolar (un pedido que todavía no se entrega). */
+    'facturacion-fel.revisar_emision': { datos: PedidoDeEmision; respuesta: void };
     'facturacion-fel.solicitar_emision': { datos: PedidoDeEmision; respuesta: { solicitudId: string } };
     'facturacion-fel.solicitar_anulacion': { datos: PedidoDeAnulacion; respuesta: { solicitudId: string } };
     /** Solo si todavía no salió. */
     'facturacion-fel.cancelar': { datos: { solicitudId: string }; respuesta: void };
+    /**
+     * Antes de corregir o anular un documento sin factura: cancela su solicitud de emisión si todavía no salió y da por
+     * atendidas las rechazadas. Si ya salió, o el rechazo todavía no se le entregó al dueño, no deja.
+     */
+    'facturacion-fel.cerrar_del_documento': { datos: DuenoDeSolicitud; respuesta: { reemplazaAId: string | null } };
     'facturacion-fel.estado': { datos: { solicitudId: string }; respuesta: EstadoDeLaSolicitudFel };
+    /** La solicitud de emisión más nueva del documento; `null` si nunca se pidió. */
+    'facturacion-fel.estado_del_documento': { datos: DuenoDeSolicitud; respuesta: SolicitudDelDocumento | null };
+    'facturacion-fel.archivo_del_documento': {
+      datos: DuenoDeSolicitud & { tipo: 'pdf' | 'xml' };
+      respuesta: ArchivoDeFactura | null;
+    };
   }
   interface AvisosEntreModulos {
     'facturacion-fel.solicitud_resuelta': SolicitudResuelta;

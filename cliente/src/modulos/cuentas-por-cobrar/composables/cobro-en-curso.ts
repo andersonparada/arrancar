@@ -5,6 +5,7 @@ import {
   type AccionConMonto,
   type AutorizacionConcedida,
 } from '../servicios/autorizaciones.api';
+import { apiFacturaElectronica } from '../servicios/factura-electronica.api';
 import type { SalidaConVencidos } from '../servicios/lotes-vencidos.api';
 import type { AnticipoSolicitado } from '../servicios/tipos-de-cobros';
 import {
@@ -49,6 +50,8 @@ export interface DatosDelCobro {
   condicion?: CondicionDeVenta;
   entrega?: EntregaDeVenta;
   anticipo?: AnticipoSolicitado;
+  /** Solo con forma de certificador: el nombre escrito para la factura a consumidor final (puede ir vacío). */
+  nombreEnFactura?: string;
 }
 
 export interface Credenciales {
@@ -65,6 +68,9 @@ function condicionDe({ clienteId, condicion, entrega, anticipo }: DatosDelCobro)
     ...(anticipo ? { anticipo } : {}),
   };
 }
+
+const facturaDe = ({ nombreEnFactura }: DatosDelCobro) =>
+  nombreEnFactura === undefined ? {} : { nombreDelConsumidorFinal: nombreEnFactura.trim() || null };
 
 /** Un pedido escoge sus lotes al entregarse. */
 const lineasALlevar = (lineas: LineaDelCarrito[], { entrega }: DatosDelCobro): LineaDelCarrito[] =>
@@ -118,6 +124,7 @@ export class CobroEnCurso {
       motivoDeControl: motivo,
       motivoDeControlTexto: motivo === 'otro' ? datos.motivoTexto.trim() : null,
       ...condicionDe(datos),
+      ...facturaDe(datos),
     };
     const contenido = JSON.stringify(base) + (this.entorno.huellaExtra?.() ?? '');
     const venta = { ...base, ...autorizacionesDelIntento(this.intento.para(contenido)) };
@@ -201,6 +208,9 @@ export class CobroEnCurso {
   }
 
   private mandar(venta: VentaPedida): Promise<Venta> {
-    return this.entorno.enviar ? this.entorno.enviar(venta) : apiVentas.registrar(venta);
+    if (this.entorno.enviar) return this.entorno.enviar(venta);
+    // Por el cuerpo y no por lo que está en pantalla: así se comprueba bien una venta retomada tras recargar.
+    if ('nombreDelConsumidorFinal' in venta) return apiFacturaElectronica.registrar(venta);
+    return apiVentas.registrar(venta);
   }
 }

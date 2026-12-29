@@ -9208,3 +9208,24 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lo documentado; la boleta de solo comisión explica asueto y sexta parte; el balance señala los rubros en negativo y el
   flujo nombra las depreciaciones; una fila de coordenadas sin Y se dice como tal. Falta verlo en navegador. Detalle y
   pendientes en `docs/modulos/planes-2026-12-28/QA-21.md`.
+- **2026-12-29 · FEL-C3 (factura electrónica: venta pendiente de certificar), servidor.** Ya se puede vender y entregar un
+  pedido con una forma con certificador: queda pendiente, sin cargo ni recibo, con su solicitud; lo que no se puede
+  facturar no se vende y el crédito pendiente ocupa el límite. Todavía no se puede anular (C5) ni se registra al
+  certificar (C4). Sin Factura electrónica nada cambia. Detalle en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C3: hecho».
+- **2026-12-29 · FEL-C4 (factura electrónica: registrar al certificar), servidor.** Al certificar nacen el documento del
+  Libro (con el IVA del XML), el cargo, la certificación ligada a su solicitud y los recibos; si el mes ya se declaró, la
+  factura espera a que quien resuelve pida registrarla en ese mes, con motivo. El portal y las empresas sin Factura
+  electrónica no cambian. Detalle y pendientes en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`,
+  «FEL-C4: hecho».
+- **2026-12-29 · FEL-C5 (factura electrónica: corregir y anular sin certificar), servidor.** La factura rechazada se
+  corrige (a nombre de quién sale) y se vuelve a pedir; pasado el plazo sale con la fecha de hoy; la venta sin certificar
+  se anula con toda la mercadería de regreso y su solicitud que no salió se cancela. Con fecha fuera de plazo ya no se
+  vende con certificador. El portal y las empresas sin Factura electrónica no cambian. Faltan las pantallas (C8). Detalle
+  en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C5: hecho».
+- **2026-12-29 · FEL-C8 (factura electrónica: pantallas).** Mostrador con «Certificando…», «Factura lista», qué decirle al
+  cliente y constancia de pago; bloque «Factura» de la ficha; formas con certificador editables con sus cajas; «Ventas sin
+  factura»; motivo al declarar; la bandeja enlaza con la venta. Visto con el simulador a 390 px y en computadora. Sin
+  formas con certificador nada cambia. Falta ver en pantalla la corrección de una rechazada y «Registrar en su mes», y el
+  cobro de un crédito pendiente como anticipo ligado. Detalle en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C8: hecho».

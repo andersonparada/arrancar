@@ -25,21 +25,31 @@ interface Pedido {
   modulos?: string[];
 }
 
+export async function marcarDePractica(entorno: EntornoApi, cuenta: CuentaDePrueba): Promise<void> {
+  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
+  await entorno.soporte.put('/api/facturacion-fel/emisor/practica', { esDePractica: true });
+}
+
+/** La conexión al simulador ya activa; la empresa debe ser de práctica y tener su NIT. */
+export async function conectarSimulador(cuenta: CuentaDePrueba, uso: Pedido['uso'] = 'operacion'): Promise<string> {
+  const datos = { nombre: 'Simulada', certificador: 'simulador', uso };
+  const creada = await cuenta.propietario.post(CONEXIONES, datos);
+  expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
+  const conexionId: string = creada.cuerpo.id;
+  await cuenta.propietario.post(`${CONEXIONES}/${conexionId}/probar`, {});
+  expect((await cuenta.propietario.post(`${CONEXIONES}/${conexionId}/activar`, {})).estado).toBe(204);
+  return conexionId;
+}
+
 /** Una empresa de práctica con su conexión al simulador ya activa. */
 export async function fincaDePractica(
   entorno: EntornoApi,
   { usuario, nit, uso, modulos = [] }: Pedido,
 ): Promise<FincaDePractica> {
   const cuenta = await darDeAltaCuenta(entorno, { nombre: usuario, usuario, modulos: ['facturacion-fel', ...modulos] });
-  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
-  await entorno.soporte.put('/api/facturacion-fel/emisor/practica', { esDePractica: true });
+  await marcarDePractica(entorno, cuenta);
   await cuenta.propietario.put(`/api/empresas/${cuenta.empresaId}`, { nombre: `Finca ${usuario}`, nit });
-  const datos = { nombre: 'Simulada', certificador: 'simulador', uso: uso ?? 'operacion' };
-  const creada = await cuenta.propietario.post(CONEXIONES, datos);
-  expect(creada.estado).toBe(201);
-  const conexionId: string = creada.cuerpo.id;
-  await cuenta.propietario.post(`${CONEXIONES}/${conexionId}/probar`, {});
-  expect((await cuenta.propietario.post(`${CONEXIONES}/${conexionId}/activar`, {})).estado).toBe(204);
+  const conexionId = await conectarSimulador(cuenta, uso);
   const [fila] = await comoPropietario<{ id: string }>('select id from core.usuarios where usuario = $1', [usuario]);
   await comoPropietario(
     `insert into libro_de_compras.datos_fiscales_de_empresa (empresa_id, tipo_de_persona, regimen_iva, regimen_isr)

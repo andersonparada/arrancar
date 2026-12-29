@@ -1,0 +1,6 @@
+ALTER TABLE "facturacion_fel"."solicitudes" ADD COLUMN "codigo_de_error_de_entrega" text;--> statement-breakpoint
+ALTER TABLE "facturacion_fel"."solicitudes" ADD COLUMN "mes_declarado_motivo" text;--> statement-breakpoint
+ALTER TABLE "facturacion_fel"."solicitudes" ADD COLUMN "mes_declarado_por" uuid;--> statement-breakpoint
+ALTER TABLE "facturacion_fel"."solicitudes" ADD CONSTRAINT "solicitudes_mes_declarado_por_usuarios_id_fk" FOREIGN KEY ("mes_declarado_por") REFERENCES "core"."usuarios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "solicitudes_mes_declarado_por_idx" ON "facturacion_fel"."solicitudes" USING btree ("mes_declarado_por") WHERE "facturacion_fel"."solicitudes"."mes_declarado_por" is not null;--> statement-breakpoint
+ALTER TABLE "facturacion_fel"."solicitudes" ADD CONSTRAINT "solicitudes_mes_declarado_completo" CHECK (("facturacion_fel"."solicitudes"."mes_declarado_motivo" is null) = ("facturacion_fel"."solicitudes"."mes_declarado_por" is null) and char_length("facturacion_fel"."solicitudes"."mes_declarado_motivo") between 1 and 300);

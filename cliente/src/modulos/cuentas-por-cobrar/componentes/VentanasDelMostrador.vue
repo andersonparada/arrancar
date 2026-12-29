@@ -20,6 +20,7 @@ const props = defineProps<{
   medios: MedioParaCobrar[];
   soloEfectivo?: boolean;
   motivoPedido: boolean;
+  certificador?: boolean;
   cobrando: boolean;
   permisos: PermisosDeVenta;
   problemaSinPedido: string | null;
@@ -62,6 +63,7 @@ function descontar(descuento: DescuentoEnEdicion | null): void {
     :medios="medios"
     :solo-efectivo="soloEfectivo"
     :motivo-pedido="motivoPedido"
+    :certificador="certificador"
     :cobrando="cobrando"
     :permisos="permisos"
     :problema-sin-pedido="problemaSinPedido"

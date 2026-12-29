@@ -7,6 +7,7 @@ import { haySoloEfectivo, mediosDeLaVenta } from './solo-efectivo';
 import type { DetalleDeLinea } from './lotes-en-pantalla';
 import { avisosDeCupo, estadosConCupo } from './menu-del-mostrador';
 import { usarBloqueoDelMostrador } from './usar-bloqueo-del-mostrador';
+import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 import { duenoDe } from './dueno-de-la-venta';
 import { ventaPendienteDe } from './venta-pendiente';
 import { usarSalidaSinConfirmar } from './usar-salida-sin-confirmar';
@@ -162,6 +163,32 @@ function pantallaDe(
   };
 }
 
+/** El título de la pantalla; la explicación dice con qué se documenta la venta. */
+const encabezadoDe = (puesto: ReturnType<typeof usarPuestoDeVenta>) =>
+  computed(() => ({
+    ...VENTANAS_CUENTAS_POR_COBRAR.mostrador,
+    ...(puesto.forma.value?.certificador && { descripcion: 'Venta con factura electrónica.' }),
+  }));
+
+/** Lo que la ventana de cobro necesita saber de la forma elegida y de los medios. */
+function ajustesDelCobro(
+  catalogo: ReturnType<typeof usarCatalogoDelMostrador>,
+  puesto: ReturnType<typeof usarPuestoDeVenta>,
+  { cobro, ventanas }: { cobro: ReturnType<typeof usarCobro>; ventanas: ReturnType<typeof estadoDeVentanas> },
+) {
+  return computed(() => {
+    const certificador = !!puesto.forma.value?.certificador;
+    const pedido = catalogo.datos.value.pideMotivoDeControl || cobro.motivoPedido.value;
+    return {
+      medios: ventanas.medios.value,
+      soloEfectivo: ventanas.soloEfectivo.value,
+      certificador,
+      // Con factura electrónica la venta es formal: no hay motivo de control que pedir.
+      motivoPedido: !certificador && pedido,
+    };
+  });
+}
+
 /** Arma el mostrador: catálogo, puesto de venta (caja, turno, forma), carrito, cobro y bloqueo por inactividad. */
 export function usarMostrador() {
   const catalogo = usarCatalogoDelMostrador();
@@ -179,11 +206,15 @@ export function usarMostrador() {
     dia.recargar();
   };
 
+  const ventanas = estadoDeVentanas(catalogo, cobro, puesto.esDirecta);
+
   return {
     vaciar: vaciarSinPerderla(carrito, cobro),
     ...{ sesion: usarSesion(), catalogo, puesto, carrito, cobro, dia, nuevaVenta },
+    encabezado: encabezadoDe(puesto),
+    ajustesDelCobro: ajustesDelCobro(catalogo, puesto, { cobro, ventanas }),
     bloqueo: bloqueoDelPuesto(cobro, alCambiarDeUsuario),
-    ...estadoDeVentanas(catalogo, cobro, puesto.esDirecta),
+    ...ventanas,
     ...pantallaDe(puesto, catalogo, dia),
   };
 }
