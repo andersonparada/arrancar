@@ -28,6 +28,7 @@ const ETIQUETAS_DE_ORIGEN: Record<Ajuste['origen'], string> = {
   manual: 'Manual',
   conteo: 'Inventario físico',
   venta_anulada: 'Por venta anulada',
+  produccion: 'Pérdida de producción',
 };
 
 /** Quien lo aprobó; en una venta anulada es quien autorizó la anulación. */

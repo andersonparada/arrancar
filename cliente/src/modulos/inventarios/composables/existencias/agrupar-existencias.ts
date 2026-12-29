@@ -12,6 +12,8 @@ export interface ArticuloConExistencias {
   /** `null` si el usuario no ve costos. */
   valorTotal: string | null;
   costoUnitario: string | null;
+  /** Cuánto del total está apartado como pérdida por aprobar; `null` si nada. */
+  apartadoPorPerdida: string | null;
   /** Una fila por bodega (los lotes de una misma bodega ya vienen sumados). */
   bodegas: { bodegaId: string; bodegaNombre: string; cantidad: string }[];
   /** Todas las filas por bodega y lote, para la ficha. */
@@ -41,6 +43,11 @@ const sumaDeCantidades = (filas: Existencia[]) =>
     4,
   )!;
 
+function sumaDeLoApartado(filas: Existencia[]): string | null {
+  const apartadas = filas.flatMap((fila) => fila.apartadoPorPerdida ?? []);
+  return apartadas.length ? sumarDecimales(apartadas, 4) : null;
+}
+
 function armarArticulo(filas: Existencia[]): ArticuloConExistencias {
   const [primera] = filas as [Existencia, ...Existencia[]];
   return {
@@ -55,6 +62,7 @@ function armarArticulo(filas: Existencia[]): ArticuloConExistencias {
       2,
     ),
     costoUnitario: primera.costoUnitario,
+    apartadoPorPerdida: sumaDeLoApartado(filas),
     bodegas: resumirBodegas(filas),
     filas,
   };

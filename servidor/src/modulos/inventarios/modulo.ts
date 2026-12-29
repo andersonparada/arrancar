@@ -33,6 +33,7 @@ import { rutasDeReportesDeInventarios } from './composicion/reportes.js';
 import { ALCANCE_DE_BODEGAS } from './infraestructura/persistencia/accesos-a-bodegas.tablas.js';
 import { rutasDeAutorizacionesDelLibro } from './composicion/autorizaciones-del-libro.js';
 import { atenderOrdenesDeProduccion } from './composicion/produccion.js';
+import { atenderPerdidasDeProduccion } from './composicion/perdidas-de-produccion.js';
 import { atenderOrdenesParaOtrosModulos } from './composicion/otros-modulos.js';
 import { atenderOrdenesDeVenta } from './composicion/ventas.js';
 import { atenderPreguntasDeContabilidad } from './composicion/contabilidad.js';
@@ -179,6 +180,7 @@ export const moduloInventarios: DefinicionModulo = {
     atenderOrdenesDeVenta(),
     atenderOrdenesParaOtrosModulos(),
     atenderOrdenesDeProduccion(),
+    atenderPerdidasDeProduccion(),
     // generador: rutas
   ]),
 };

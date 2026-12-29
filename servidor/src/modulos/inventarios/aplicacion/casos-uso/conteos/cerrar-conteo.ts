@@ -10,6 +10,7 @@ import {
 } from '../../../dominio/conteo.js';
 import { ConteoConPendientes } from '../../../dominio/errores-de-conteo.js';
 import { MesCerrado } from '../../../dominio/errores-de-kardex.js';
+import { ConteoConPerdidasPorAprobar } from '../../../dominio/errores-de-perdida.js';
 import { periodoDe } from '../../kardex/registrador-de-documento.js';
 import type { ConteoDto, SolicitudDeCierreDeConteo } from '../../dto/conteo.dto.js';
 import type { LineaDeAjusteGuardada } from '../../puertos/repositorio-de-ajustes.js';
@@ -46,6 +47,7 @@ export class CerrarConteo {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const conteo = await buscarConteo(this.dependencias, solicitud.conteoId, 'exclusivo');
       exigirEnCurso(conteo.estado);
+      await this.exigirSinPerdidasPorAprobar(conteo.bodegaId);
       const lineas = await this.dependencias.conteos.lineas(conteo.id);
       if (pendientesDe(lineas) > 0 && !solicitud.confirmarNoContados) {
         throw new ConteoConPendientes(pendientesDe(lineas));
@@ -53,6 +55,13 @@ export class CerrarConteo {
       await this.cerrar(operador, { conteo, lineas, participantes: participantes ?? conteo.participantes });
       return consultasDeConteos.obtener(conteo.id);
     });
+  }
+
+  /** Con el candado de la bodega, para que no se anote una pérdida mientras se cierra. */
+  private async exigirSinPerdidasPorAprobar(bodegaId: string): Promise<void> {
+    const { conteos } = this.dependencias;
+    await conteos.bloquearLaBodega(bodegaId);
+    if (await conteos.hayPerdidasPorAprobar(bodegaId)) throw new ConteoConPerdidasPorAprobar();
   }
 
   private async cerrar(

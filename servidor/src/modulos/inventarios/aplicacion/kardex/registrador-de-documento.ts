@@ -145,9 +145,9 @@ export class RegistradorDeDocumento {
     const movimientosNuevos = new Set(nuevos.map((m) => m.id));
     const eventos: EventoDominio[] = [];
     for (const articuloId of [...new Set(nuevos.map((m) => m.articuloId))].sort()) {
-      const pedido = { articuloId, metodo, causa, documentoCausaId: documento.id, movimientosNuevos } as const;
+      const { id: documentoId, fecha, ajusteId: ajustePropio } = documento;
+      const pedido = { articuloId, metodo, causa, documentoCausaId: documentoId, movimientosNuevos, ajustePropio };
       const cambios = await this.recalculador.recalcular({ ...pedido, movimientosQuitados: quitados });
-      const { id: documentoId, fecha } = documento;
       const evento = await this.emisor.recalculo(operador, { causa, documentoId, fecha, cambios });
       if (evento) eventos.push(evento);
     }

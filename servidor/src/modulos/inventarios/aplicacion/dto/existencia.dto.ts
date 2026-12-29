@@ -16,6 +16,8 @@ export interface ExistenciaDto {
   costoUnitario: string | null;
   /** `cantidad × costoUnitario` de esta fila. */
   valor: string | null;
+  /** De esa cantidad, cuánto está apartado como pérdida por aprobar; solo si hay algo. */
+  apartadoPorPerdida?: string;
 }
 
 export interface FiltrosDeExistencias {

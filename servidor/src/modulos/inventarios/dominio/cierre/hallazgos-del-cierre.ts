@@ -25,8 +25,10 @@ export interface DatosParaHallazgos {
   conSaldosIniciales: boolean;
   recepcionesDeDocumentosAnulados: GrupoDeReferencias;
   lineasEnLaBandeja: number;
-  /** Ajustes de faltantes y sobrantes que esperan aprobación, con fecha de este mes o anterior. */
+  /** Ajustes de faltantes y sobrantes que esperan aprobación, con fecha de este mes o anterior (sin las pérdidas). */
   ajustesPorAprobar: number;
+  /** Pérdidas de producción por aprobar, con fecha de este mes o anterior. */
+  perdidasPorAprobar: GrupoDeReferencias;
   /** Inventarios físicos que siguen en curso, con fecha de este mes o anterior. */
   conteosEnCurso: number;
   /** Solo en diciembre: no hay ningún inventario físico cerrado con fecha de ese año (art. 42 num. 3). */
@@ -56,6 +58,16 @@ export function hallazgoDeMesPorLlegar(periodo: string): Hallazgo {
   return { nivel: 'bloquea', codigo: 'mes_por_llegar', mensaje, cantidad: 1, detalle: [mesDe(periodo)] };
 }
 
+/** Cerrar sin aprobarlas dejaría en el inventario algo que ya no existe: bloquea cualquier mes. */
+function bloqueoDePerdidas({ cantidad, referencias }: GrupoDeReferencias): Hallazgo[] {
+  if (cantidad === 0) return [];
+  const mensaje =
+    cantidad === 1
+      ? 'Hay 1 pérdida de producción por aprobar. Apruébela o rechácela. Si el acta está en trámite, puede aprobarla y completar el soporte después; mientras tanto queda «Requiere factura».'
+      : `Hay ${cantidad} pérdidas de producción por aprobar. Apruébelas o rechácelas. Si el acta está en trámite, puede aprobarlas y completar el soporte después; mientras tanto quedan «Requiere factura».`;
+  return [{ nivel: 'bloquea', codigo: 'perdidas_por_aprobar', mensaje, cantidad, detalle: referencias }];
+}
+
 function bloqueos(datos: DatosParaHallazgos): Hallazgo[] {
   const { cargaInicialAbierta, conSaldosIniciales, recepcionesDeDocumentosAnulados: anuladas } = datos;
   const hallazgos: Hallazgo[] = [];
@@ -74,7 +86,7 @@ function bloqueos(datos: DatosParaHallazgos): Hallazgo[] {
       detalle: anuladas.referencias,
     });
   }
-  return hallazgos;
+  return [...hallazgos, ...bloqueoDePerdidas(datos.perdidasPorAprobar)];
 }
 
 function aviso(codigo: string, cantidad: number, mensaje: string): Hallazgo[] {

@@ -52,6 +52,13 @@ export class ConteosEnMemoria implements RepositorioDeConteos, ConsultasDeConteo
     this.bodegasBloqueadas.push(bodegaId);
   }
 
+  /** Las bodegas con pérdidas de producción por aprobar. */
+  bodegasConPerdidas = new Set<string>();
+
+  async hayPerdidasPorAprobar(bodegaId: string): Promise<boolean> {
+    return this.bodegasConPerdidas.has(bodegaId);
+  }
+
   async hayConteoEnCurso(bodegaId: string): Promise<boolean> {
     return [...this.guardados.values()].some((c) => c.conteo.bodegaId === bodegaId && c.conteo.estado === 'en_curso');
   }
