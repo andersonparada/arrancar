@@ -17,6 +17,7 @@ import { moduloCuentasPorCobrar } from './cuentas-por-cobrar/modulo';
 import { moduloGanaderia } from './ganaderia/modulo';
 import { moduloCultivos } from './cultivos/modulo';
 import { moduloPlanilla } from './planilla/modulo';
+import { moduloPresupuestos } from './presupuestos/modulo';
 // generador: importaciones
 
 /** Módulos del frontend, en el orden del menú; el core va al final (Cuenta y Soporte). */
@@ -38,6 +39,7 @@ export const modulosCliente: readonly DefinicionModuloCliente[] = [
   moduloGanaderia,
   moduloCultivos,
   moduloPlanilla,
+  moduloPresupuestos,
   // generador: modulos
   moduloCore,
 ];

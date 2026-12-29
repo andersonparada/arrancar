@@ -1,0 +1,24 @@
+import { z } from 'zod';
+import {
+  enteroObligatorio,
+  opcionObligatoria,
+  textoObligatorio,
+  textoOpcional,
+} from '../../core/compartido/http/esquemas-comunes.js';
+import { LARGO_DEL_GRUPO, LARGO_DEL_NOMBRE, MEDIDAS } from '../dominio/rubro.js';
+
+/** Forma de lo que llega al registrar o cambiar un rubro; las reglas de negocio las revisa el dominio. */
+export const esquemaRubro = z.object({
+  nombre: textoObligatorio(LARGO_DEL_NOMBRE),
+  grupo: textoOpcional(LARGO_DEL_GRUPO),
+  orden: enteroObligatorio().min(0).max(999),
+  mide: opcionObligatoria(MEDIDAS),
+  mueveDinero: z.boolean().default(true),
+  pagaIva: z.boolean().default(true),
+  activo: z.boolean().default(true),
+});
+
+export const esquemaParamsRubro = z.object({ rubroId: z.uuid() });
+
+export type RubroSolicitado = z.infer<typeof esquemaRubro>;
+export type ParamsRubro = z.infer<typeof esquemaParamsRubro>;

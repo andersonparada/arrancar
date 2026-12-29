@@ -3,6 +3,7 @@ import { PROTECCIONES_DE_EMBARGOS } from './errores-de-embargos.js';
 import { LLAVES_DE_DIAS, PROTECCIONES_DE_DIAS } from './errores-de-dias.js';
 import { LLAVES_DE_LABORES, PROTECCIONES_DE_LABORES } from './errores-de-labores.js';
 import { LLAVES_DE_CUADRILLAS, PROTECCIONES_DE_CUADRILLAS } from './errores-de-cuadrillas.js';
+import { LLAVES_DE_PRESUPUESTOS } from './errores-de-presupuestos.js';
 
 /** SQLSTATE con el que los disparadores de protección de Planilla rechazan un cambio; el mensaje es el código del error. */
 export const PROTECCION_DE_PLANILLA = 'AR010';
@@ -82,6 +83,7 @@ export class CambioProtegido extends ReglaDeNegocioInfringida {
 /** Llaves foráneas de planillas, recibos y novedades: lo que ya se usó no se elimina. */
 export const MENSAJES_DE_LLAVE_DE_PLANILLA: Readonly<Record<string, string>> = {
   ...LLAVES_DE_CUADRILLAS,
+  ...LLAVES_DE_PRESUPUESTOS,
   ...LLAVES_DE_DIAS,
   ...LLAVES_DE_LABORES,
   recibos_trabajador_fk: 'El trabajador ya tiene recibos y no se puede eliminar: termine su relación laboral.',

@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798513832249,
+      "tag": "0000_pres_a1_rubros_y_origenes",
+      "breakpoints": true
+    }
+  ]
+}
