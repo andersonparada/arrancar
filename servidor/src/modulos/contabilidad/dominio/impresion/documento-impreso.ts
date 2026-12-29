@@ -15,6 +15,8 @@ export type EstiloDeFila = 'normal' | 'subtotal' | 'total' | 'anulada';
 export interface FilaImpresa {
   celdas: string[];
   estilo: EstiloDeFila;
+  /** No puede quedar al pie de una hoja: es el título de lo que sigue. */
+  conLaSiguiente?: boolean;
 }
 
 /** Una tabla del documento, con un título opcional (por ejemplo «Balance general»). */
@@ -22,6 +24,8 @@ export interface BloqueImpreso {
   titulo: string | null;
   columnas: ColumnaImpresa[];
   filas: FilaImpresa[];
+  /** No se parte entre hojas y, si no cabe, se lleva las últimas filas de lo anterior para no quedar solo. */
+  indivisible?: boolean;
 }
 
 /** Lo que se imprime en las hojas de un libro: tablas una tras otra, que fluyen de hoja en hoja. */
@@ -58,18 +62,59 @@ function hojaParaEmpezar(hojas: HojaImpresa[], necesita: number): HojaImpresa {
   return nueva;
 }
 
-function paginarBloque(hojas: HojaImpresa[], original: BloqueImpreso): void {
-  const bloque = bloqueAjustadoAlAncho(original);
+/** Las filas que se lleva consigo un bloque indivisible que pasa de hoja. */
+const FILAS_DE_ARRASTRE = 3;
+
+const puedeCerrarLaHoja = (linea: LineaDeHoja): boolean => linea.tipo === 'fila' && !linea.fila.conLaSiguiente;
+
+/** Dónde cortar la hoja para arrastrar sus últimas filas sin dejar en ella un título o encabezado suelto. */
+function corteDeArrastre(lineas: readonly LineaDeHoja[]): number {
+  let corte = lineas.length;
+  while (lineas.length - corte < FILAS_DE_ARRASTRE && lineas[corte - 1]?.tipo === 'fila') corte--;
+  while (corte > 0 && !puedeCerrarLaHoja(lineas[corte - 1]!)) corte--;
+  return corte;
+}
+
+/** La hoja nueva de un bloque indivisible: arriba, las últimas filas de la tabla anterior con su encabezado. */
+function hojaConArrastre(hojas: HojaImpresa[], anterior: BloqueImpreso): HojaImpresa {
+  const { lineas } = hojas[hojas.length - 1]!;
+  const corte = corteDeArrastre(lineas);
+  const movidas = corte > 0 ? lineas.splice(corte) : [];
+  const cabecera = movidas[0]?.tipo === 'fila' ? cabeceraDe(anterior, true) : [];
+  const nueva: HojaImpresa = { lineas: [...cabecera, ...movidas] };
+  hojas.push(nueva);
+  return nueva;
+}
+
+function paginarIndivisible(hojas: HojaImpresa[], bloque: BloqueImpreso, anterior?: BloqueImpreso): void {
+  const lineas: LineaDeHoja[] = [
+    ...cabeceraDe(bloque, false),
+    ...bloque.filas.map<LineaDeHoja>((fila) => ({ tipo: 'fila', columnas: bloque.columnas, fila })),
+  ];
+  const ultima = hojas[hojas.length - 1]!;
+  const cabe = LINEAS_POR_HOJA - ultima.lineas.length >= lineas.length;
+  const destino = cabe || !anterior ? hojaParaEmpezar(hojas, lineas.length) : hojaConArrastre(hojas, anterior);
+  destino.lineas.push(...lineas);
+}
+
+/** Cuántas líneas van juntas desde una fila: ella y, si es un título, lo que le sigue. */
+function lineasJuntas(filas: readonly FilaImpresa[], desde: number): number {
+  let hasta = desde;
+  while (filas[hasta]?.conLaSiguiente && hasta < filas.length - 1) hasta++;
+  return filas.length === 0 ? 0 : hasta - desde + 1;
+}
+
+function paginarBloque(hojas: HojaImpresa[], bloque: BloqueImpreso): void {
   const cabecera = cabeceraDe(bloque, false);
-  let actual = hojaParaEmpezar(hojas, cabecera.length + (bloque.filas.length > 0 ? 1 : 0));
+  let actual = hojaParaEmpezar(hojas, cabecera.length + lineasJuntas(bloque.filas, 0));
   actual.lineas.push(...cabecera);
-  for (const fila of bloque.filas) {
-    if (actual.lineas.length >= LINEAS_POR_HOJA) {
+  bloque.filas.forEach((fila, indice) => {
+    if (actual.lineas.length + lineasJuntas(bloque.filas, indice) > LINEAS_POR_HOJA) {
       actual = { lineas: cabeceraDe(bloque, true) };
       hojas.push(actual);
     }
     actual.lineas.push({ tipo: 'fila', columnas: bloque.columnas, fila });
-  }
+  });
 }
 
 /**
@@ -80,6 +125,10 @@ function paginarBloque(hojas: HojaImpresa[], original: BloqueImpreso): void {
  */
 export function paginarDocumento(documento: DocumentoImpreso): HojaImpresa[] {
   const hojas: HojaImpresa[] = [{ lineas: [] }];
-  documento.bloques.forEach((bloque) => paginarBloque(hojas, bloque));
+  const bloques = documento.bloques.map(bloqueAjustadoAlAncho);
+  bloques.forEach((bloque, i) => {
+    if (bloque.indivisible) paginarIndivisible(hojas, bloque, bloques[i - 1]);
+    else paginarBloque(hojas, bloque);
+  });
   return hojas;
 }

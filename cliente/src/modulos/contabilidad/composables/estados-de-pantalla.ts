@@ -1,5 +1,4 @@
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import type { FilaComparativa, ParDeImportes, SeccionComparativa } from '../servicios/estados.api';
 
 /** Lo que se pide para ver un estado: un corte, un rango de fechas o un ejercicio. */
 export type TipoDeFiltro = 'corte' | 'rango' | 'ejercicio';
@@ -96,61 +95,6 @@ export function lineasDeImpresion(tipo: TipoDeFiltro, filtros: FiltrosDeEstado, 
     ejercicio: `Ejercicio ${filtros.ejercicio}`,
   }[tipo];
   return rotulo ? [periodo, rotulo] : [periodo];
-}
-
-/** Una fila de una tabla comparativa: una sección (con su total), un rubro o un total aparte. */
-export interface FilaDeTabla {
-  clave: string;
-  nombre: string;
-  actual: string;
-  anterior: string;
-  nivel: 'seccion' | 'rubro' | 'total';
-}
-
-const dePar = (nivel: FilaDeTabla['nivel'], clave: string, fila: { nombre: string } & ParDeImportes): FilaDeTabla => ({
-  clave,
-  nombre: fila.nombre,
-  actual: fila.actual,
-  anterior: fila.anterior,
-  nivel,
-});
-
-/** Una sección con su total y debajo sus rubros. */
-export function filasDeSeccion(seccion: SeccionComparativa): FilaDeTabla[] {
-  return [
-    dePar('seccion', seccion.clave, seccion),
-    ...seccion.filas.map((fila) => dePar('rubro', `${seccion.clave}.${fila.clave}`, fila)),
-  ];
-}
-
-/** Un total que no es una sección (total del activo, utilidad neta, efectivo al final…). */
-export const filaDeTotal = (clave: string, nombre: string, par: ParDeImportes): FilaDeTabla =>
-  dePar('total', clave, { nombre, ...par });
-
-/** El orden en que se leen las secciones y las utilidades del estado de resultados. */
-const ORDEN_DE_RESULTADOS = [
-  'ingresos',
-  'costos',
-  'utilidad_bruta',
-  'gastos_de_operacion',
-  'utilidad_de_operacion',
-  'otros',
-  'utilidad_antes_del_isr',
-  'impuesto',
-  'utilidad_neta',
-];
-
-/** Secciones y utilidades en el orden en que se leen; lo que no se conoce va al final. */
-export function filasDeResultados(secciones: SeccionComparativa[], utilidades: FilaComparativa[]): FilaDeTabla[] {
-  const posicion = (clave: string): number => {
-    const lugar = ORDEN_DE_RESULTADOS.indexOf(clave);
-    return lugar === -1 ? ORDEN_DE_RESULTADOS.length : lugar;
-  };
-  const bloques = [
-    ...secciones.map((seccion) => ({ clave: seccion.clave, filas: filasDeSeccion(seccion) })),
-    ...utilidades.map((u) => ({ clave: u.clave, filas: [filaDeTotal(u.clave, u.nombre, u)] })),
-  ];
-  return bloques.sort((a, b) => posicion(a.clave) - posicion(b.clave)).flatMap((bloque) => bloque.filas);
 }
 
 /** Si el sistema no pudo cuadrar el estado, lo que debe decirle al operador (nunca se corrige en el cliente). */

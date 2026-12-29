@@ -21,6 +21,7 @@ import { VerMayor } from '../aplicacion/casos-uso/reportes/ver-mayor.js';
 import { ImpresionesControlador } from '../http/impresiones.controlador.js';
 import { rutasImpresiones } from '../http/impresiones.rutas.js';
 import { IdentidadDeLaEmpresaEnMediador } from '../infraestructura/identidad-de-la-empresa-en-mediador.js';
+import { ConfiguracionDeImpresionEnConfiguracion } from '../infraestructura/configuracion-de-impresion-en-configuracion.js';
 import { ConfiguracionDeMarcoEnConfiguracion } from '../infraestructura/configuracion-de-marco-en-configuracion.js';
 import { GeneradorPdfkitDeLibros } from '../infraestructura/pdf/generador-pdfkit-de-libros.js';
 import { ConsultasDeEstadosDrizzle } from '../infraestructura/persistencia/consultas-de-estados.drizzle.js';
@@ -52,6 +53,7 @@ function lectorDeLibros(unidadDeTrabajo: DependenciasDeEstados['unidadDeTrabajo'
     resultados: new VerEstadoDeResultados(estados),
     flujo: new VerFlujoDeEfectivo(estados),
     patrimonio: new VerCambiosEnElPatrimonio(estados),
+    preferencias: new ConfiguracionDeImpresionEnConfiguracion(),
   });
 }
 

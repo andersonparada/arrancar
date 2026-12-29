@@ -199,3 +199,45 @@ describe('exigirContinuidad', () => {
     expect(() => pedir({ ejercicio: 2027, mes: 1 }, [...impresos, hasta(2026, 13, 13)])).not.toThrow();
   });
 });
+
+describe('las firmas', () => {
+  const columnas = [{ titulo: 'Concepto', peso: 100, alinear: 'left' as const }];
+  const tabla = (titulo: string, filas: number) => ({
+    titulo,
+    columnas,
+    filas: Array.from({ length: filas }, (_, i) => ({ celdas: [`${titulo} ${i + 1}`], estilo: 'normal' as const })),
+  });
+  const firmas = { ...tabla('Firmas', 4), indivisible: true };
+  const textos = (hoja: { lineas: ReturnType<typeof paginarDocumento>[number]['lineas'] }) =>
+    hoja.lineas.map((l) => (l.tipo === 'titulo' ? l.texto : l.tipo === 'fila' ? l.fila.celdas[0] : '·'));
+  const paginar = (...bloques: ReturnType<typeof tabla>[]) => paginarDocumento({ subtitulos: [], bloques });
+
+  it('si no caben, pasan enteras a otra hoja con las últimas filas de lo anterior', () => {
+    const hojas = paginar(tabla('Flujo', 26), firmas);
+
+    expect(hojas).toHaveLength(2);
+    expect(textos(hojas[1]!).slice(0, 5)).toEqual(['Flujo (continúa)', '·', 'Flujo 24', 'Flujo 25', 'Flujo 26']);
+    expect(textos(hojas[1]!).slice(5)).toEqual(['Firmas', '·', 'Firmas 1', 'Firmas 2', 'Firmas 3', 'Firmas 4']);
+  });
+
+  it('una tabla corta se va entera con ellas, sin dejar su título al pie', () => {
+    const hojas = paginar(tabla('Balance', 23), tabla('Flujo', 2), firmas);
+
+    expect(textos(hojas[0]!).at(-1)).toBe('Balance 23');
+    expect(textos(hojas[1]!).slice(0, 4)).toEqual(['Flujo', '·', 'Flujo 1', 'Flujo 2']);
+  });
+
+  it('si caben, se quedan donde están', () => {
+    expect(paginar(tabla('Flujo', 24), firmas)).toHaveLength(1);
+  });
+
+  it('el título de una sección no queda al pie de la hoja', () => {
+    const bloque = tabla('Balance', 40);
+    const filas = bloque.filas.map((f, i) => (i === 29 ? { ...f, conLaSiguiente: true } : f));
+
+    const hojas = paginar({ ...bloque, filas });
+
+    expect(textos(hojas[0]!).at(-1)).toBe('Balance 29');
+    expect(textos(hojas[1]!)[2]).toBe('Balance 30');
+  });
+});

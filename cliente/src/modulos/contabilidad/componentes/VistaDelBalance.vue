@@ -1,20 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { avisoDelBalance, filasDelBalance } from '../composables/armado-de-estados';
+import { avisoDelBalance } from '../composables/armado-de-estados';
 import { etiquetaDePeriodo } from '../composables/estados-de-pantalla';
 import type { BalanceGeneral } from '../servicios/estados.api';
 import AvisoDeEstado from './AvisoDeEstado.vue';
 import TablaComparativa from './TablaComparativa.vue';
 
-const props = defineProps<{ estado: BalanceGeneral }>();
-const filas = computed(() => filasDelBalance(props.estado));
+defineProps<{ estado: BalanceGeneral }>();
 </script>
 
 <template>
   <AvisoDeEstado :texto="avisoDelBalance(estado)" />
   <TablaComparativa
     titulo="Balance general"
-    :filas="filas"
+    :filas="estado.renglones"
     :columna-actual="etiquetaDePeriodo(null, estado.corte)"
     :columna-anterior="etiquetaDePeriodo(null, estado.corteAnterior)"
   />

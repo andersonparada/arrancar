@@ -151,3 +151,8 @@ export interface GeneradorDePdfDeLibros {
 export interface IdentidadDeLaEmpresa {
   datos(operador: Operador): Promise<{ nombre: string; nit: string | null }>;
 }
+
+/** Cómo quiere la empresa que salga el Libro de Estados Financieros. */
+export interface ConfiguracionDeImpresionDeEstados {
+  omitirRubrosEnCero(operador: Operador): Promise<boolean>;
+}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CambiosEnElPatrimonio } from '../servicios/estados.api';
+import NotasDelEstado from './NotasDelEstado.vue';
 
 /** Cada rubro del patrimonio: lo que había al empezar el ejercicio, lo que se movió y lo que hay al terminarlo. */
 defineProps<{ estado: CambiosEnElPatrimonio }>();
@@ -43,4 +44,5 @@ defineProps<{ estado: CambiosEnElPatrimonio }>();
       </tfoot>
     </table>
   </div>
+  <NotasDelEstado :notas="estado.notas" />
 </template>

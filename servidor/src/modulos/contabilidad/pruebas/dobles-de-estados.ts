@@ -18,6 +18,8 @@ export class ConsultasDeEstadosFijas implements ConsultasDeEstados {
   readonly saldosPorCorte = new Map<string, Map<string, number>>();
   readonly movimientosPorRango = new Map<string, Map<string, number>>();
   apertura = new Map<string, number>();
+  /** Los movimientos de un rango sin las aperturas, cuando difieren de los que las incluyen. */
+  readonly movimientosSinApertura = new Map<string, Map<string, number>>();
   /** Si el rango se pidió con las partidas de cierre. */
   readonly rangosConCierre: string[] = [];
   /** Si el rango se pidió con las partidas de apertura. */
@@ -59,7 +61,8 @@ export class ConsultasDeEstadosFijas implements ConsultasDeEstados {
     const llave = `${rango.desde}|${rango.hasta}`;
     if (opciones.incluirCierre) this.rangosConCierre.push(llave);
     if (opciones.incluirApertura) this.rangosConApertura.push(llave);
-    return this.movimientosPorRango.get(llave) ?? new Map<string, number>();
+    const sinApertura = opciones.incluirApertura ? undefined : this.movimientosSinApertura.get(llave);
+    return sinApertura ?? this.movimientosPorRango.get(llave) ?? new Map<string, number>();
   }
 
   readonly aperturaPorDia = new Map<string, Map<string, number>>();

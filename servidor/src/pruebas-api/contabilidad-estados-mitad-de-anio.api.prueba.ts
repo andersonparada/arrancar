@@ -17,13 +17,7 @@ interface Fila {
   actual: string;
 }
 
-beforeAll(async () => {
-  const cuenta = await empresaConInicio(entorno, {
-    nombre: 'mitaddeanio',
-    usuario: 'mitaddeanio',
-    fechaDeInicio: '2026-07-01',
-    modulos: ['terceros', 'contabilidad'],
-  });
+const iniciarEnJulio = async (cuenta: EscenarioDeEstados['cuenta']) => {
   const inicio = await cuenta.propietario.put('/api/contabilidad/inicio', {
     fecha: '2026-07-01',
     caso: 'desde_la_carga',
@@ -33,6 +27,16 @@ beforeAll(async () => {
     registroDelContador: '1234',
   });
   expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
+};
+
+beforeAll(async () => {
+  const cuenta = await empresaConInicio(entorno, {
+    nombre: 'mitaddeanio',
+    usuario: 'mitaddeanio',
+    fechaDeInicio: '2026-07-01',
+    modulos: ['terceros', 'contabilidad'],
+  });
+  await iniciarEnJulio(cuenta);
   escenario = { cuenta, cuentas: await crearCuentas(cuenta) };
   // Lo vendido de enero a junio entra por la apertura: clientes contra ventas, Q50,000.
   await partida(escenario, { tipo: 'apertura', fecha: '2026-07-01', debe: '1.2', haber: '4.1', monto: '50000.00' });
@@ -46,6 +50,25 @@ describe('Apertura con cuentas de resultados a mitad de año', () => {
       .flatMap((s: { filas: Fila[] }) => s.filas)
       .find((f: Fila) => f.clave === 'ingresos_ordinarios');
     expect(ventas?.actual).toBe('50000.00');
+  });
+
+  it('el flujo parte del resultado del estado de resultados y resta lo de la apertura, con su nota', async () => {
+    const flujo = await pedir('flujo-de-efectivo', 'desde=2026-01-01&hasta=2026-12-31');
+    const estado = await pedir('estado-de-resultados', 'desde=2026-01-01&hasta=2026-12-31');
+
+    expect(flujo.operacion.filas.map((f: Fila) => [f.clave, f.actual])).toEqual([
+      ['resultado_neto', '50000.00'],
+      ['resultado_de_la_apertura', '-50000.00'],
+    ]);
+    expect(flujo.cuadra).toBe(true);
+    expect(flujo.notas[0]).toContain('La contabilidad empezó el 01/07/2026');
+    expect(estado.notas[0]).toContain('Q50,000.00 de resultado neto anterior al 01/07/2026');
+  });
+
+  it('un rango que no contiene la apertura no lleva nota', async () => {
+    const estado = await pedir('estado-de-resultados', 'desde=2026-08-01&hasta=2026-08-31');
+
+    expect(estado.notas).toEqual([]);
   });
 
   it('el balance pone esas ventas en el resultado del ejercicio y no en ejercicios anteriores', async () => {
@@ -94,6 +117,56 @@ describe('Apertura con cuentas de resultados a mitad de año', () => {
   });
 });
 
+describe.each([
+  { caso: 'ganancia', debe: '1.2', haber: '3.2', nota: 'No incluye Q30,000.00 de resultado', inicial: '30000.00' },
+  { caso: 'pérdida', debe: '3.2', haber: '1.2', nota: 'No incluye una pérdida de Q30,000.00', inicial: '-30000.00' },
+])('Apertura a mitad de año con la $caso en una sola cifra', ({ caso, debe, haber, nota, inicial }) => {
+  let enUnaCifra: EscenarioDeEstados;
+
+  beforeAll(async () => {
+    const nombre = caso === 'ganancia' ? 'unacifragana' : 'unacifrapierde';
+    const cuenta = await empresaConInicio(entorno, {
+      nombre,
+      usuario: nombre,
+      fechaDeInicio: '2026-07-01',
+      modulos: ['terceros', 'contabilidad'],
+    });
+    await iniciarEnJulio(cuenta);
+    const cuentas = await crearCuentas(cuenta);
+    const creada = await cuenta.propietario.post('/api/contabilidad/cuentas', {
+      codigo: '3.2',
+      nombre: 'Resultado del ejercicio',
+      tipo: 'balance',
+      naturaleza: 'acreedora',
+      rubro: 'resultado_del_ejercicio',
+      claseDeFlujo: 'financiamiento',
+      esDeDetalle: true,
+    });
+    expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
+    enUnaCifra = { cuenta, cuentas: { ...cuentas, '3.2': creada.cuerpo.id as string } };
+    await partida(enUnaCifra, { tipo: 'apertura', fecha: '2026-07-01', debe, haber, monto: '30000.00' });
+  });
+
+  const pedirAhi = async (ruta: string, consulta: string) => {
+    const respuesta = await enUnaCifra.cuenta.propietario.get(`${RUTA_DE_ESTADOS}/${ruta}?${consulta}`);
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    return respuesta.cuerpo;
+  };
+
+  it('los tres estados lo dicen en una nota y el flujo no lleva renglón', async () => {
+    const estado = await pedirAhi('estado-de-resultados', 'desde=2026-01-01&hasta=2026-12-31');
+    const flujo = await pedirAhi('flujo-de-efectivo', 'desde=2026-01-01&hasta=2026-12-31');
+    const cambios = await pedirAhi('cambios-en-el-patrimonio', 'ejercicio=2026');
+
+    expect(estado.notas).toEqual([expect.stringContaining(nota)]);
+    expect(flujo.operacion.filas.map((f: Fila) => f.clave)).toEqual(['resultado_neto']);
+    expect(flujo.notas).toEqual([expect.stringContaining('en una sola cifra')]);
+    expect(cambios.notas).toEqual([expect.stringContaining('Q30,000.00')]);
+    const fila = cambios.filas.find((f: { clave: string }) => f.clave === 'resultado_del_ejercicio');
+    expect(fila).toMatchObject({ inicial, variacion: '0.00', final: inicial });
+  });
+});
+
 describe('Apertura el 1 de enero con cuentas de resultados', () => {
   let alInicioDeAnio: EscenarioDeEstados;
 
@@ -134,6 +207,7 @@ describe('Apertura el 1 de enero con cuentas de resultados', () => {
     const filasDeResultados = resultados.secciones.flatMap((s: { filas: Fila[] }) => s.filas);
     const ventas = filasDeResultados.find((f: Fila) => f.clave === 'ingresos_ordinarios');
     expect(ventas?.actual ?? '0.00').toBe('0.00');
+    expect(resultados.notas).toEqual([]);
 
     const balance = await pedirAhi('balance-general', 'corte=2026-12-31');
     const filas = balance.secciones.flatMap((s: { filas: Fila[] }) => s.filas);

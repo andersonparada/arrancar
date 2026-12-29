@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ReporteDemasiadoGrande } from '../../../dominio/reportes/errores-de-reportes.js';
 import type { BalanceDeComprobacionDto } from '../../dto/reporte.dto.js';
-import type { BalanceGeneralDto, EstadoDeResultadosDto } from '../../dto/estados.dto.js';
-import { cuerpoDelEstadoDeResultados } from '../../exportacion/hojas-de-estados.js';
+import type { BalanceGeneralDto } from '../../dto/estados.dto.js';
 import { TOPE_DE_LINEAS_DEL_REPORTE } from '../reportes/dependencias-de-reportes.js';
 import type { ExportadorDeReportes, ReporteAExportar } from './exportador-de-reportes.js';
 import { ExportarBalanceDeComprobacion } from './exportar-balance-de-comprobacion.js';
@@ -25,7 +24,6 @@ function exportadorDePrueba() {
 }
 
 const par = { actual: '0.00', anterior: '0.00' };
-const seccion = (clave: string) => ({ clave, nombre: clave, ...par, filas: [] });
 
 describe('el Diario en Excel', () => {
   it('rechaza un rango demasiado grande contando las líneas, sin traerlas', async () => {
@@ -75,7 +73,7 @@ describe('un balance que no cuadra', () => {
         corte: '2026-12-31',
         corteAnterior: '2025-12-31',
         rotulo: 'Base fiscal',
-        secciones: [],
+        renglones: [],
         totalActivo: par,
         totalPasivo: par,
         totalPatrimonio: par,
@@ -90,36 +88,5 @@ describe('un balance que no cuadra', () => {
 
     expect(escritos[0]!.notas![0]).toContain('El activo no es igual al pasivo más el patrimonio.');
     expect(escritos[1]!.notas).toEqual(['Base fiscal']);
-  });
-});
-
-describe('el orden del estado de resultados', () => {
-  it('pone cada utilidad después de lo que la forma, como la pantalla', () => {
-    const estado = {
-      desde: '2026-01-01',
-      hasta: '2026-12-31',
-      desdeAnterior: '2025-01-01',
-      hastaAnterior: '2025-12-31',
-      secciones: ['ingresos', 'costos', 'gastos_de_operacion', 'otros', 'impuesto'].map(seccion),
-      utilidades: ['utilidad_bruta', 'utilidad_de_operacion', 'utilidad_antes_del_isr', 'utilidad_neta'].map(
-        (clave) => ({ clave, nombre: clave, ...par }),
-      ),
-    } as unknown as EstadoDeResultadosDto;
-
-    const nombres = cuerpoDelEstadoDeResultados(estado)
-      .filas.map(({ celdas }) => String(celdas[0]))
-      .filter((nombre) => !nombre.startsWith('Total ') && !nombre.startsWith(' '));
-
-    expect(nombres).toEqual([
-      'ingresos',
-      'costos',
-      'utilidad_bruta',
-      'gastos_de_operacion',
-      'utilidad_de_operacion',
-      'otros',
-      'utilidad_antes_del_isr',
-      'impuesto',
-      'utilidad_neta',
-    ]);
   });
 });

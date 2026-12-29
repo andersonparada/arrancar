@@ -13,6 +13,7 @@ function lectorConEspias() {
     balance: { ejecutar: async (_o: unknown, filtro: unknown) => (pedidos.balance!.push(filtro), {}) },
     resultados: { ejecutar: async () => ({}) },
     flujo: { ejecutar: async () => ({}) },
+    preferencias: { omitirRubrosEnCero: async () => true },
   } as unknown as CasosDeUsoDeLectura;
   return { lector: new LectorDeLibrosDeLaContabilidad(casos), pedidos };
 }
