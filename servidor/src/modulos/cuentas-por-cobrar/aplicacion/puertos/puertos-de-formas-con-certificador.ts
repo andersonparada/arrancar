@@ -2,6 +2,7 @@ import type { Auditoria } from '../../../core/compartido/aplicacion/auditoria.js
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { DatosDeFormaConCertificador } from '../../dominio/forma-con-certificador.js';
 import type { GuardiaDeFunciones } from '../guardia-de-funciones.js';
+import type { ReferenciasDeForma } from './puertos-de-formas.js';
 
 export interface FormaConCertificadorDto extends DatosDeFormaConCertificador {
   id: string;
@@ -37,5 +38,6 @@ export interface DependenciasDeFormasConCertificador {
   guardia: GuardiaDeFunciones;
   repositorio: RepositorioFormasConCertificador;
   modulos: ModulosDeLaCertificacion;
+  referencias: Pick<ReferenciasDeForma, 'cajasExisten' | 'cajasVisibles' | 'sonDeLaEmpresa'>;
   auditoria: Auditoria;
 }

@@ -7,6 +7,7 @@ import { ListarFormasConCertificador } from '../aplicacion/casos-uso/formas-con-
 import { rutasFormasConCertificador } from '../http/formas-con-certificador.rutas.js';
 import { ModulosDeLaCertificacionEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { FormasConCertificadorDrizzle } from '../infraestructura/persistencia/formas-con-certificador.drizzle.js';
+import { ReferenciasDeFormaDrizzle } from '../infraestructura/persistencia/referencias-de-forma.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 export function rutasDeFormasConCertificador() {
@@ -15,6 +16,7 @@ export function rutasDeFormasConCertificador() {
     auditoria: dependenciasCompartidas().auditoria,
     repositorio: new FormasConCertificadorDrizzle(),
     modulos: new ModulosDeLaCertificacionEnRegistro(),
+    referencias: new ReferenciasDeFormaDrizzle(),
   };
   return rutasFormasConCertificador({
     listar: new ListarFormasConCertificador(dependencias),
