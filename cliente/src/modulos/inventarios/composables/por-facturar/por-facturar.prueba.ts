@@ -1,0 +1,151 @@
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { EntradaPorFacturar } from '../../servicios/por-facturar.api';
+import { posterioresDe, lineasDeLaEntrada } from './detalle-de-la-entrada';
+import { erroresDeBaja, erroresDeDevolucion, renglonesPendientes } from './edicion-de-cierres';
+import { alternarCubrible, cubribles, datosDeLiga, disponibles, erroresDeLiga } from './edicion-de-liga';
+import { datosDeMeLlego, erroresDeMeLlego, meLlegoNuevo, resumenDeMeLlego } from './edicion-de-me-llego';
+import { erroresDelPrecio, preciosNuevos } from './edicion-de-precio';
+import { resumenDeLiga } from './resumen-de-liga';
+import { filtrarEntradas, senalesDe } from './senales';
+
+beforeEach(() => setActivePinia(createPinia()));
+
+const entrada = (cambios: Partial<EntradaPorFacturar> = {}): EntradaPorFacturar =>
+  ({
+    ...{ id: 'e1', numero: 7, fecha: '2026-12-20', anotadaEl: '2026-12-20', estado: 'vigente' },
+    ...{ proveedorNombre: 'Agro Sur', numeroDeVale: 'V-1', tieneFoto: true, fotoRepetida: false },
+    ...{ situacion: 'por_facturar', mismaPersona: false, sinPrecio: [], ligas: [], bajas: [], devoluciones: [] },
+    renglones: [{ movimientoId: 'm1', articuloNombre: 'Urea', cantidad: '40', unidadBaseNombre: 'qq' }],
+    porFacturar: [{ movimientoId: 'm1', articuloId: 'a1', porFacturar: '40.0000' }],
+    ...cambios,
+  }) as unknown as EntradaPorFacturar;
+
+describe('señales de una entrada', () => {
+  it('dice los días que lleva y lo que falta o llama la atención', () => {
+    const rara = entrada({ tieneFoto: false, numeroDeVale: null, fotoRepetida: true, anotadaEl: '2026-12-22' });
+
+    const textos = senalesDe(rara, '2026-12-29').map((s) => s.texto);
+
+    expect(textos).toEqual(['9 días sin factura', 'Sin foto', 'Sin vale', 'Foto repetida', 'Fecha atrasada']);
+  });
+
+  it('una cerrada ya no cuenta días', () => {
+    expect(senalesDe(entrada({ situacion: 'facturada' }), '2026-12-29')).toEqual([]);
+  });
+
+  it('busca por producto sin tildes y pone primero la pendiente más antigua', () => {
+    const lista = [entrada({ id: 'b', fecha: '2026-12-22' }), entrada({ id: 'a', fecha: '2026-12-01' })];
+
+    const filtradas = filtrarEntradas(lista, { texto: 'uréa', soloPendientes: true });
+
+    expect(filtradas.map((e) => e.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('me llegó', () => {
+  it('pide proveedor, bodega, producto y cantidad, y el precio es opcional', () => {
+    const nueva = meLlegoNuevo('2026-12-29', 'Ana');
+
+    expect(Object.keys(erroresDeMeLlego(nueva, () => false))).toEqual([
+      'proveedorId',
+      'bodegaId',
+      'renglones.0.articuloId',
+      'renglones.0.cantidad',
+    ]);
+  });
+
+  it('sin precio lo envía nulo y lo dice en el resumen', () => {
+    const edicion = { ...meLlegoNuevo('2026-12-29', ''), proveedorId: 'p', bodegaId: 'b' };
+    Object.assign(edicion.renglones[0]!, { articuloId: 'a', cantidad: ' 40 ' });
+
+    const datos = datosDeMeLlego(edicion, 'clave');
+    const resumen = resumenDeMeLlego(edicion, { proveedor: 'Agro', bodega: 'Central', articulos: () => 'Urea' });
+
+    expect(datos).toMatchObject({ recibidoPor: null, numeroDeVale: null, claveDeIdempotencia: 'clave' });
+    expect(datos.renglones[0]).toMatchObject({ cantidad: '40', precio: null });
+    expect(resumen).toContain('Agro: 40 de Urea.');
+    expect(resumen).toContain('Sin precio');
+  });
+
+  it('con combustible exige galones', () => {
+    const edicion = meLlegoNuevo('2026-12-29', '');
+    Object.assign(edicion.renglones[0]!, { monto: '100', combustibleId: 'c' });
+
+    expect(erroresDeMeLlego(edicion, () => false)['renglones.0.galones']).toBeDefined();
+  });
+});
+
+describe('devolver, dar de baja y completar el precio', () => {
+  const renglones = () => renglonesPendientes(entrada());
+
+  it('no deja pasar de lo pendiente ni enviar sin cantidades', () => {
+    const sinNada = { fecha: '', motivo: 'roto', seLaLlevo: 'piloto', renglones: renglones() };
+    const deMas = { ...sinNada, renglones: renglones().map((r) => ({ ...r, cantidad: '41' })) };
+
+    expect(erroresDeDevolucion(sinNada).renglones).toBeDefined();
+    expect(erroresDeDevolucion(deMas).m1).toBe('Solo quedan 40 sin factura.');
+  });
+
+  it('la baja pide clase, motivo y soporte', () => {
+    const baja = { fecha: '', claseDeBaja: null, motivo: '', soporte: '', renglones: renglones() };
+
+    expect(Object.keys(erroresDeBaja(baja))).toEqual(['renglones', 'claseDeBaja', 'motivo', 'soporte']);
+  });
+
+  it('propone el monto que ya se había escrito', () => {
+    const sinPrecio = [{ orden: 1, articuloNombre: 'Urea', cantidad: '3', unidadBaseNombre: 'qq', montoEscrito: null }];
+
+    const precios = preciosNuevos(entrada({ sinPrecio: sinPrecio as never }));
+
+    expect(precios[0]).toMatchObject({ orden: 1, nombre: 'Urea (3 qq)', monto: '' });
+    expect(erroresDelPrecio(precios)['1']).toBeDefined();
+  });
+});
+
+describe('ligar una factura', () => {
+  const todos = cubribles([entrada()]);
+  const linea = { lineaId: 'l1', descripcion: '', costo: '100', elegidas: [], cantidadFacturada: '' };
+
+  it('al marcar propone lo pendiente, y otra línea ya no lo ofrece', () => {
+    const marcada = alternarCubrible(todos, linea, 'm1');
+    const otra = { ...linea, lineaId: 'l2' };
+
+    expect(marcada.cantidadFacturada).toBe('40');
+    expect(disponibles(todos, [marcada, otra], otra)).toEqual([]);
+    expect(alternarCubrible(todos, marcada, 'm1')).toMatchObject({ elegidas: [], cantidadFacturada: '' });
+  });
+
+  it('solo envía las líneas con algo marcado', () => {
+    const lineas = [alternarCubrible(todos, linea, 'm1'), { ...linea, lineaId: 'l2' }];
+
+    const datos = datosDeLiga('doc', lineas, { clave: 'k', motivo: ' ' });
+
+    expect(datos.motivoDeLaDiferencia).toBeNull();
+    expect(datos.lineas).toEqual([{ lineaId: 'l1', cantidadFacturada: '40', entradas: [{ movimientoId: 'm1' }] }]);
+    expect(erroresDeLiga([linea]).lineas).toBeDefined();
+  });
+
+  it('el resumen dice la diferencia solo si la hay', () => {
+    const resultado = { ligaId: null, fecha: '', avisos: [], renglones: [{}] as never };
+
+    expect(resumenDeLiga({ ...resultado, ajuste: { enBodega: '0.00', yaSalido: '0.00' } })).toBe(
+      'La factura cubre una entrada.',
+    );
+    expect(resumenDeLiga({ ...resultado, ajuste: { enBodega: '5.00', yaSalido: '0.00' } })).toContain('bodega');
+  });
+});
+
+describe('ficha de la entrada', () => {
+  it('lista lo que está en bodega y lo que espera precio, y lo que se puede deshacer', () => {
+    const ligas = [
+      { ligaId: 'g', fecha: '2026-12-21' },
+      { ligaId: 'g', fecha: '2026-12-21' },
+    ];
+    const sinPrecio = [{ orden: 2, articuloNombre: 'Cal', cantidad: '1', unidadBaseNombre: 'qq' }];
+    const una = entrada({ ligas: ligas as never, sinPrecio: sinPrecio as never });
+
+    expect(lineasDeLaEntrada(una).map((l) => l.nombre)).toEqual(['Urea', 'Cal']);
+    expect(posterioresDe(una)).toHaveLength(1);
+  });
+});
