@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { AgregarNoPrevisto } from '../aplicacion/casos-uso/cambios/agregar-no-previsto.js';
 import type { ListarCambios } from '../aplicacion/casos-uso/cambios/listar-cambios.js';
 import type { RegistrarCambio } from '../aplicacion/casos-uso/cambios/registrar-cambio.js';
 import type { ActualizarRenglon } from '../aplicacion/casos-uso/renglones/actualizar-renglon.js';
@@ -9,6 +10,7 @@ import type { GuardarRenglonesEnLote } from '../aplicacion/casos-uso/renglones/g
 import type {
   CambioSolicitado,
   LoteSolicitado,
+  NoPrevistoSolicitado,
   ParamsPresupuesto,
   ParamsRenglon,
   RenglonSolicitado,
@@ -20,6 +22,7 @@ export interface CasosDeUsoDeRenglones {
   eliminar: EliminarRenglon;
   cambiar: RegistrarCambio;
   cambios: ListarCambios;
+  noPrevisto: AgregarNoPrevisto;
   lote: GuardarRenglonesEnLote;
 }
 
@@ -54,6 +57,12 @@ export class RenglonesControlador {
 
   cambios = (solicitud: FastifyRequest<{ Params: ParamsPresupuesto }>) =>
     this.casosDeUso.cambios.ejecutar(operadorDe(solicitud), solicitud.params.presupuestoId);
+
+  noPrevisto = (solicitud: FastifyRequest<{ Params: ParamsPresupuesto; Body: NoPrevistoSolicitado }>) =>
+    this.casosDeUso.noPrevisto.ejecutar(operadorDe(solicitud), {
+      presupuestoId: solicitud.params.presupuestoId,
+      solicitud: solicitud.body,
+    });
 
   cambiar = (solicitud: FastifyRequest<{ Params: ParamsPresupuesto; Body: CambioSolicitado }>) =>
     this.casosDeUso.cambiar.ejecutar(operadorDe(solicitud), {

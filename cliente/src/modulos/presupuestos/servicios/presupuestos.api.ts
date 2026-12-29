@@ -61,6 +61,19 @@ export interface SolicitudDeCambio {
   claveDeIdempotencia: string;
 }
 
+/** Algo que no estaba en un presupuesto en uso: entra como renglón nuevo, con original en cero. */
+export interface SolicitudDeNoPrevisto {
+  rubroId: string;
+  mes: string;
+  descripcion: string | null;
+  mesesParaPagar: number;
+  monto: string;
+  /** El renglón del que sale el dinero; `null` si es dinero adicional. */
+  renglonOrigenId: string | null;
+  motivo: string | null;
+  claveDeIdempotencia: string;
+}
+
 export interface CopiaDePresupuesto {
   presupuesto: PresupuestoConRenglones;
   omitidos: number;
@@ -123,6 +136,10 @@ export class ApiPresupuestos {
 
   cambiar(id: string, datos: SolicitudDeCambio) {
     return this.http.crear<PresupuestoConRenglones>(`${RUTA}/${id}/cambios`, datos);
+  }
+
+  agregarNoPrevisto(id: string, datos: SolicitudDeNoPrevisto) {
+    return this.http.crear<PresupuestoConRenglones>(`${RUTA}/${id}/renglones/no-previsto`, datos);
   }
 
   /** Excel de los renglones de un presupuesto. */

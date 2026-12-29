@@ -3,6 +3,7 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import {
   esquemaCambio,
   esquemaLote,
+  esquemaNoPrevisto,
   esquemaParamsPresupuesto,
   esquemaParamsRenglon,
   esquemaRenglon,
@@ -43,6 +44,22 @@ function rutasDeEscritura(app: Aplicacion, controlador: RenglonesControlador) {
   });
 }
 
+/** Lo que cambia un presupuesto aprobado. */
+function rutasDeCambios(app: Aplicacion, controlador: RenglonesControlador) {
+  const cambiar = protegerConLectura('presupuestos.presupuestos.aprobar', 'cambiar lo aprobado');
+
+  app.post(`${RUTA}/cambios`, {
+    schema: { ...delPresupuesto, body: esquemaCambio },
+    preHandler: cambiar,
+    handler: controlador.cambiar,
+  });
+  app.post(`${RUTA}/renglones/no-previsto`, {
+    schema: { ...delPresupuesto, body: esquemaNoPrevisto },
+    preHandler: cambiar,
+    handler: controlador.noPrevisto,
+  });
+}
+
 export function rutasRenglones(
   controlador: RenglonesControlador,
   intercambioDe: IntercambioDeRenglones,
@@ -53,11 +70,7 @@ export function rutasRenglones(
       preHandler: proteger({ permiso: 'presupuestos.presupuestos.ver' }),
       handler: controlador.cambios,
     });
-    app.post(`${RUTA}/cambios`, {
-      schema: { ...delPresupuesto, body: esquemaCambio },
-      preHandler: protegerConLectura('presupuestos.presupuestos.aprobar', 'cambiar lo aprobado'),
-      handler: controlador.cambiar,
-    });
+    rutasDeCambios(app, controlador);
     rutasDeEscritura(app, controlador);
     rutasDeExcelDeRenglones(app, intercambioDe);
   };

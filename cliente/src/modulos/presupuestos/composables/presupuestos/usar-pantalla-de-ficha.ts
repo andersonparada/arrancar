@@ -11,6 +11,7 @@ import { usarCaptura } from './usar-captura';
 import { usarCeldas } from './usar-celdas';
 import { usarCopia } from './usar-copia';
 import { usarFichaDePresupuesto } from './usar-ficha-de-presupuesto';
+import { usarNoPrevisto } from './usar-no-previsto';
 import { usarGuardados } from './usar-guardados';
 import { usarPrincipal } from './usar-principal';
 import type { Fila } from './filas';
@@ -67,6 +68,7 @@ export function usarPantallaDeFicha(presupuestoId: string) {
     ...usarLoAnotado(presupuestoId, ficha),
     ...{ intercambio, puedeEditar, cambiable, editarDatos, verComoVa },
     cambio: reactive(usarCambios(presupuestoId, ficha.recargar)),
+    noPrevisto: reactive(usarNoPrevisto({ presupuestoId, meses: ficha.meses, recargar: ficha.recargar })),
     principal: reactive(usarPrincipal(presupuestoId, ficha.recargar)),
     copia: reactive(usarCopia()),
   };

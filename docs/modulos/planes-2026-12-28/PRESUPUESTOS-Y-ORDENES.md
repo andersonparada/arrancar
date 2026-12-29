@@ -563,7 +563,7 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 | A3 | **Hecho (28-12-2026, `PRES-A3`).** Pantallas de rubros y presupuesto | A2 | Bajo |
 | A4 | **Hecho (28-12-2026, `PRES-A4`).** Servidor: presupuesto contra real, con período 13 y «Sin rubro» | A2 | Medio |
 | A5 | **Hecho (28-12-2026, `PRES-A5`).** Pantalla, impresión y Excel | A4 | Bajo |
-| A6 | **Hecho (28-12-2026, `PRES-A6`).** Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
+| A6 | **Hecho (28-12-2026, `PRES-A6`; cálculo rehecho el 29-12-2026, `PRES-A6R`).** Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
 | A7 | Pantalla de dinero por mes | A6 | Bajo |
 | | **B. Me llegó** (se publica junto) | | |
 | B1 | Diseño detallado: vales comunes con FIN, orden de candados, salida sin factura | Contador y seguridad | — |
@@ -791,14 +791,14 @@ compras. No se vio en el navegador con Contabilidad ni Cultivos encendidos, ni c
 - Consume lo previsto el **documento**, nunca el saldo de una cuenta: compra del libro (por concepto o por la cuenta
   enlazada a su concepto), venta (formal o de control: consume el total de ingresos previstos, por orden de rubro) y
   planilla ordinaria o complementaria aprobada (consume los rubros marcados «Es el de la planilla», que pueden ser
-  varios, por su orden). Primero el mismo mes, después lo arrastrado; nunca un mes futuro. Se compara sin IVA. La cuota
+  varios, por su orden). Primero el mismo mes, después lo arrastrado; nunca un mes futuro (salvo el anticipo, ver
+  PRES-A6R). Se compara sin IVA. La cuota
   patronal consume solo lo previsto de su mes: si no se presupuestó, no toca lo atrasado.
 - La nota de abono rebaja lo vendido y no la base del impuesto; la factura especial consume y no paga; el recibo solo
   cuenta si la empresa no está afiliada al IVA (como el libro y el ISR).
 - Las cuentas en otra moneda entran convertidas al último tipo publicado.
-- Cada marca dice **de qué mes sale** (`mes`, el que trae cada pendiente) y se descuenta solo de lo que ahí falta. Dentro
-  de un renglón, los hechos consumen el mes original antes que lo movido: lo ya gastado o recibido al mover no vuelve a
-  consumir lo movido.
+- Cada marca dice **de qué mes sale** (`mes`, el que trae cada pendiente) y se descuenta solo de lo que ahí falta. El
+  orden entre hechos y marcas es el de su registro (PRES-A6R).
 - El rubro de «solo dinero» dice si **entra o sale**; los ya registrados quedaron en «sale».
 - Lo atrasado de gasto se suma en el mes actual y queda en «por responder»; el ingreso atrasado queda «sin confirmar» y
   no suma. «Sí, todavía lo espero» es mover a este mes. Las marcas no se borran; «Ya se hizo», quitar y deshacer se
@@ -819,14 +819,53 @@ compras. No se vio en el navegador con Contabilidad ni Cultivos encendidos, ni c
   casilla «Es el de la planilla» y su ayuda (los jornales de siembra en «Solo dinero» también se marcan); el texto de
   los avisos.
 - Un impuesto cambiado a mano en un mes de pago que ya pasó sin declararse no se conserva: vuelve el calculado.
-- **Un gasto o ingreso pagado directo por Bancos o Caja chica, sin documento, no consume solo**: se marca «Ya se hizo».
-  Igual los rubros de «solo dinero». Falta decidir si el pago directo se reconoce solo (§10, regla 1).
-- Los anticipos de clientes sin aplicar no descuentan la venta prevista, y el efectivo de un turno de caja abierto no
-  entra en «Empieza».
+- Los rubros de «solo dinero» se marcan «Ya se hizo». El efectivo de un turno de caja abierto no entra en «Empieza».
 - Las tasas no tienen vigencias por fecha (se usa la actual).
 - Proponer «no mueve dinero» en una cuenta de costo de ventas (dictamen del agrónomo).
 - Órdenes y «recibido sin factura» (§10) entran con B y C.
-- «Agregar algo no previsto» sigue pendiente (venía antes de A6 y no era de este paso).
+
+### PRES-A6R: cómo quedó (29-12-2026)
+
+**El orden de consumo** (decisión del coordinador): se repasan hechos y marcas en el orden en que se registraron
+(desempate por identificador). Lo registrado antes de una marca consume primero; la marca se aplica sobre lo que en ese
+momento de verdad faltaba; luego siguen los hechos posteriores. Cada hecho consume lo de su mes y después lo atrasado,
+de lo más viejo a lo más nuevo. Ya no importa si una parte es original o movida.
+
+- El momento de un hecho es el de registro del documento (la planilla, al aprobarse). Corregirlo no lo cambia.
+- **Anular un hecho anterior a una marca:** el documento desaparece y la marca conserva su monto. Lo que ese hecho había
+  cubierto y la marca no toca vuelve a faltar en su mes de origen (el ingreso, «sin confirmar»).
+- Un documento del libro de ventas no se edita: anularlo y registrarlo de nuevo es un hecho nuevo, con momento nuevo.
+- Ampliar o reducir el presupuesto no es un suceso: cada renglón entra con su monto vigente.
+- La nota de crédito o de abono rebaja lo que consumió su documento; si ese no está, lo del mismo mes y destino; lo que
+  sobre se descarta.
+- El resto pequeño se da por terminado justo después del hecho que lo deja. Ya no recibe hechos de otros meses, y una
+  marca que deje poco no lo termina.
+
+**Lo pagado o cobrado sin documento** (§10, regla 1) consume solo:
+
+- **Caja chica:** los vales de gasto, por su concepto del libro. Los documentos ya van por el libro.
+- **Bancos:** cheques y notas sin módulo de origen, con concepto propio (no del sistema) y que no lleve factura. Un
+  pago necesita Contabilidad: la cuenta enlazada al concepto debe estar en el rubro. Un depósito es ingreso si su cuenta
+  es de ingresos; sin Contabilidad, solo si no hay Libro de ventas ni Ventas y cobros y el concepto es de «Cobros a
+  clientes».
+- **Anticipos de clientes:** lo que queda sin aplicar consume la venta prevista desde el mes pactado de entrega (o el
+  del recibo), también de meses siguientes. En régimen general se le quita el IVA si todos los rubros de ingreso lo
+  pagan. Si su factura ya está en el libro de ventas, cuenta solo la venta.
+
+**Algo no previsto** (respuesta del representante): `POST /presupuestos/presupuestos/:id/renglones/no-previsto`, permiso
+`aprobar`. Renglón con original en Q0 y su monto como ampliación o como traslado desde otro renglón que mida lo mismo,
+con motivo si la empresa lo exige y clave de idempotencia. La base solo deja entrar a un aprobado renglones en cero.
+
+**Las migraciones** 0004 a 0006 quedaron en `0004_pres_a6_dinero`; la de lo no previsto es la 0005.
+
+**Pendiente**
+
+- Si se marca «Ya se hizo» y **después** se registra el vale o el cheque de ese mismo gasto, el segundo consume otro
+  atraso del rubro. A7 debe decirlo o proponer deshacer la marca.
+- No se reconocen: el pago directo de Bancos sin Contabilidad, o a un rubro de compra o inversión (solo tienen
+  conceptos del libro), y los gastos sin documento de Cuentas por liquidar.
+- El contador no ha revisado qué movimientos de Bancos cuentan ni el IVA que se le quita al anticipo.
+- La ventana «Agregar algo no previsto» no se probó en el navegador.
 
 ## 16. Respuesta del representante
 

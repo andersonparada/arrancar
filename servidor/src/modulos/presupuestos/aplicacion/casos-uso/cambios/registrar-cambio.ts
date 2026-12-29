@@ -1,17 +1,19 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { lineasDeCambio, type RenglonVigente } from '../../../dominio/cambios.js';
-import { CambioDePresupuestoRechazado, PresupuestoInvalido } from '../../../dominio/errores-de-presupuestos.js';
-import { ClaveDeCambioReutilizada } from '../../errores-de-cambios.js';
+import { lineasDeCambio } from '../../../dominio/cambios.js';
 import type { PresupuestoConRenglonesDto, RenglonDto, SolicitudDeCambio } from '../../dto/presupuesto.dto.js';
-import { presupuestoExistente, type DependenciasDePresupuestos } from '../presupuestos/dependencias-de-presupuestos.js';
-import { renglonLeido, type DependenciasDeRenglones } from '../renglones/dependencias-de-renglones.js';
-
-export interface DependenciasDeCambios extends DependenciasDeRenglones, DependenciasDePresupuestos {
-  /** `presupuestos.cambios.exigir_motivo` de la empresa. */
-  exigirMotivo: (operador: Operador) => Promise<boolean>;
-}
+import { presupuestoExistente } from '../presupuestos/dependencias-de-presupuestos.js';
+import { renglonLeido } from '../renglones/dependencias-de-renglones.js';
+import {
+  auditarCambio,
+  exigirQueSeCambie,
+  huellaDe,
+  vigenteDe,
+  yaAnotado,
+  type DependenciasDeCambios,
+  type Idempotencia,
+} from './comun-de-cambios.js';
 
 interface Solicitud {
   presupuestoId: string;
@@ -24,17 +26,11 @@ interface Afectados {
   destino?: RenglonDto;
 }
 
-const vigenteDe = ({ id, mide, montoVigente }: RenglonDto): RenglonVigente => ({
-  id,
-  mide,
-  vigenteEnCentavos: aCentavos(montoVigente),
-});
-
 /** Lo que identifica a un cambio: con la misma clave debe llegar lo mismo. */
-function huellaDe({ presupuestoId, solicitud }: Solicitud): string {
-  const { clase, renglonId, renglonDestinoId, monto, motivo } = solicitud;
+function idempotenciaDe({ presupuestoId, solicitud }: Solicitud): Idempotencia | null {
+  const { clase, renglonId, renglonDestinoId, monto, motivo, claveDeIdempotencia: clave } = solicitud;
   const contenido = [presupuestoId, clase, renglonId, renglonDestinoId ?? null, aCentavos(monto), motivo];
-  return createHash('sha256').update(JSON.stringify(contenido)).digest('hex');
+  return clave ? { clave, huella: huellaDe(contenido) } : null;
 }
 
 export class RegistrarCambio {
@@ -51,36 +47,21 @@ export class RegistrarCambio {
     const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const presupuesto = await presupuestoExistente(repositorio, pedido.presupuestoId);
-      if (!(await this.yaAnotado(pedido))) {
-        if (presupuesto.instantanea().estado !== 'aprobado')
-          throw new CambioDePresupuestoRechazado('Solo un presupuesto aprobado se amplía, se reduce o se traslada.');
-        if (!pedido.solicitud.motivo && (await this.dependencias.exigirMotivo(operador)))
-          throw new PresupuestoInvalido('Escriba el motivo del cambio.');
+      if (!(await yaAnotado(this.dependencias, idempotenciaDe(pedido)))) {
+        const { motivo } = pedido.solicitud;
+        await exigirQueSeCambie(this.dependencias, operador, { presupuesto, motivo });
         await this.registrar(pedido);
       }
       return consultas.obtener(pedido.presupuestoId);
     });
   }
 
-  private async yaAnotado(pedido: Solicitud): Promise<boolean> {
-    const clave = pedido.solicitud.claveDeIdempotencia;
-    const huella = clave ? await this.dependencias.renglones.huellaDeClave(clave) : null;
-    if (huella === null) return false;
-    if (huella !== huellaDe(pedido)) throw new ClaveDeCambioReutilizada();
-    return true;
-  }
-
-  /** La auditoría guarda cómo estaban los renglones que se tocan, no el presupuesto entero. */
   private async registrar(pedido: Solicitud): Promise<void> {
     const afectados = await this.afectados(pedido);
     await this.anotar(pedido, afectados);
-    await this.dependencias.auditoria.registrar({
-      recurso: 'presupuestos.presupuestos',
-      registroId: pedido.presupuestoId,
-      accion: 'corregir',
-      anterior: { renglones: [afectados.origen, ...(afectados.destino ? [afectados.destino] : [])] },
-      motivo: pedido.solicitud.motivo,
-    });
+    const { presupuestoId, solicitud } = pedido;
+    const renglones = [afectados.origen, ...(afectados.destino ? [afectados.destino] : [])];
+    await auditarCambio(this.dependencias, { presupuestoId, renglones, motivo: solicitud.motivo });
   }
 
   private async afectados({ presupuestoId, solicitud }: Solicitud): Promise<Afectados> {
@@ -91,7 +72,7 @@ export class RegistrarCambio {
   }
 
   private async anotar(pedido: Solicitud, { origen, destino }: Afectados): Promise<void> {
-    const { clase, monto, motivo, claveDeIdempotencia: clave } = pedido.solicitud;
+    const { clase, monto, motivo } = pedido.solicitud;
     const lineas = lineasDeCambio({
       clase,
       monto,
@@ -99,7 +80,6 @@ export class RegistrarCambio {
       destino: destino && vigenteDe(destino),
       trasladoId: randomUUID(),
     });
-    const idempotencia = clave ? { clave, huella: huellaDe(pedido) } : null;
-    await this.dependencias.renglones.agregarCambios(lineas, { motivo, idempotencia });
+    await this.dependencias.renglones.agregarCambios(lineas, { motivo, idempotencia: idempotenciaDe(pedido) });
   }
 }

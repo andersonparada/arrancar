@@ -4,6 +4,7 @@ import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import { ListarCambios } from '../aplicacion/casos-uso/cambios/listar-cambios.js';
+import { AgregarNoPrevisto } from '../aplicacion/casos-uso/cambios/agregar-no-previsto.js';
 import { RegistrarCambio } from '../aplicacion/casos-uso/cambios/registrar-cambio.js';
 import { ActualizarRenglon } from '../aplicacion/casos-uso/renglones/actualizar-renglon.js';
 import { AgregarRenglon } from '../aplicacion/casos-uso/renglones/agregar-renglon.js';
@@ -49,6 +50,7 @@ export function rutasDeRenglones() {
     actualizar: new ActualizarRenglon(dependencias),
     eliminar: new EliminarRenglon(dependencias),
     cambiar: new RegistrarCambio({ ...dependencias, exigirMotivo }),
+    noPrevisto: new AgregarNoPrevisto({ ...dependencias, exigirMotivo }),
     cambios: new ListarCambios(dependencias),
     lote: new GuardarRenglonesEnLote(dependencias),
   };

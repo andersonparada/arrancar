@@ -28,8 +28,9 @@ export const AYUDA_PRESUPUESTOS = {
     pasos: [
       'Elija el rubro, diga si es «Cada mes» o «Una vez», escriba cuánto y pulse «Agregar».',
       'Para corregir un mes, escriba sobre la casilla: se guarda al salir de ella.',
-      'Pulse «Guardar y usar» cuando esté completo. Si espera algo que todavía no sabe cuánto es, anótelo en 0.',
+      'Pulse «Guardar y usar» cuando esté completo.',
       'En un presupuesto en uso, toque un monto para ampliarlo, reducirlo o trasladarlo.',
+      'Si en un presupuesto en uso surge algo que no estaba, pulse «Agregar algo no previsto».',
       'También puede llenar un borrador con «Importar», desde una plantilla de Excel.',
     ],
   },

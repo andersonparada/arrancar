@@ -9107,3 +9107,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Permisos en preparación hasta A7. Lo pagado directo sin documento aún se marca a mano. Sin unir a `main` antes del
   15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A6: cómo
   quedó».
+- **2026-12-29 · PRES-A6R (Presupuestos, cálculo).** El consumo de lo previsto se rehízo: hechos y marcas en el orden en
+  que se registraron, documento por documento; lo pagado o cobrado sin documento y los anticipos sin aplicar también
+  consumen; y «Agregar algo no previsto» en un presupuesto aprobado. En su rama: no va a `main` antes del 15-02-2027.
+  Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A6R: cómo quedó».

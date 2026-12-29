@@ -57,6 +57,14 @@ export const esquemaCambio = z.object({
   claveDeIdempotencia: idOpcional(),
 });
 
+export const esquemaNoPrevisto = z.object({
+  ...esquemaRenglon.pick({ rubroId: true, mes: true, descripcion: true, mesesParaPagar: true }).shape,
+  monto: decimalObligatorio(2),
+  renglonOrigenId: idOpcional(),
+  motivo: textoOpcional(LARGO_DEL_MOTIVO),
+  claveDeIdempotencia: idOpcional(),
+});
+
 export const esquemaCopia = z.object({
   nombre: textoObligatorio(LARGO_DEL_NOMBRE_DE_PRESUPUESTO),
   mesInicial: fechaObligatoria(),
@@ -71,6 +79,7 @@ export type LoteSolicitado = z.infer<typeof esquemaLote>;
 export type AprobacionSolicitada = z.infer<typeof esquemaAprobacion>;
 export type PrincipalSolicitado = z.infer<typeof esquemaPrincipal>;
 export type CambioSolicitado = z.infer<typeof esquemaCambio>;
+export type NoPrevistoSolicitado = z.infer<typeof esquemaNoPrevisto>;
 export type CopiaSolicitada = z.infer<typeof esquemaCopia>;
 export type ParamsPresupuesto = z.infer<typeof esquemaParamsPresupuesto>;
 export type ParamsRenglon = z.infer<typeof esquemaParamsRenglon>;

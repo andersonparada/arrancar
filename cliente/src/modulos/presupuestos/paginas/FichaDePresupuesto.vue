@@ -2,11 +2,11 @@
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/VentanaDeImportacion.vue';
 import AccionesDelPresupuesto from '../componentes/presupuestos/AccionesDelPresupuesto.vue';
+import CambiosDeLoAprobado from '../componentes/presupuestos/CambiosDeLoAprobado.vue';
 import CapturaDeRenglon from '../componentes/presupuestos/CapturaDeRenglon.vue';
 import HistorialDeCambios from '../componentes/presupuestos/HistorialDeCambios.vue';
 import PanelDeMeses from '../componentes/presupuestos/PanelDeMeses.vue';
 import ResumenPorMedida from '../componentes/presupuestos/ResumenPorMedida.vue';
-import VentanaDeCambio from '../componentes/presupuestos/VentanaDeCambio.vue';
 import VentanaDeCopia from '../componentes/presupuestos/VentanaDeCopia.vue';
 import VentanaDePrincipal from '../componentes/presupuestos/VentanaDePrincipal.vue';
 import VentanaDeRubro from '../componentes/rubros/VentanaDeRubro.vue';
@@ -82,14 +82,14 @@ const volver = {
       @cerrar="p.rubro.edicion.abierta = false"
       @guardar="p.rubro.guardar"
     />
-    <VentanaDeCambio
-      v-model="p.cambio.edicion"
+    <CambiosDeLoAprobado
+      :cambio="p.cambio"
+      :no-previsto="p.noPrevisto"
+      :cambiable="cambiable"
       :renglones="presupuesto.renglones"
-      :errores="p.cambio.errores"
-      :enviando="p.cambio.enviando"
-      :exige-motivo="p.cambio.exigeMotivo()"
-      @cerrar="p.cambio.cerrar"
-      @guardar="p.cambio.guardar"
+      :meses="meses"
+      :rubros="rubros"
+      :ve-rubros="p.veRubros"
     />
     <VentanaDeCopia
       v-model="p.copia.edicion"

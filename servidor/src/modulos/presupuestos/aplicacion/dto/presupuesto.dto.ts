@@ -62,6 +62,19 @@ export interface SolicitudDeCambio {
   claveDeIdempotencia?: string | null;
 }
 
+/** Algo que no estaba previsto en un aprobado: un renglón nuevo cuyo dinero entra como ampliación o traslado. */
+export interface SolicitudDeNoPrevisto {
+  rubroId: string;
+  mes: string;
+  descripcion: string | null;
+  mesesParaPagar: number;
+  monto: string;
+  /** Si el dinero sale de otro renglón, cuál; sin él, se amplía. */
+  renglonOrigenId?: string | null;
+  motivo: string | null;
+  claveDeIdempotencia?: string | null;
+}
+
 export interface SolicitudDeCopia {
   nombre: string;
   mesInicial: string;
