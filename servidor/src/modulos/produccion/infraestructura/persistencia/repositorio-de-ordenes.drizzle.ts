@@ -80,9 +80,10 @@ export class RepositorioDeOrdenesDrizzle implements RepositorioDeOrdenes {
     }
   }
 
+  /** `no key update`: anotar una diferencia toma `key share` sobre el lote y no debe cruzarse con anularlo. */
   async bloquear(id: string): Promise<OrdenPorAgregar | null> {
     const transaccion = transaccionEnCurso();
-    const [fila] = await transaccion.select().from(ordenes).where(eq(ordenes.id, id)).for('update');
+    const [fila] = await transaccion.select().from(ordenes).where(eq(ordenes.id, id)).for('no key update');
     if (!fila) return null;
     const consumos = await transaccion.select().from(consumosDeOrden).where(eq(consumosDeOrden.ordenId, id));
     const perdidas = await transaccion.select().from(perdidasDeOrden).where(eq(perdidasDeOrden.ordenId, id));

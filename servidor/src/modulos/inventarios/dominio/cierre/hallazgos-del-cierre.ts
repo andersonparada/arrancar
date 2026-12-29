@@ -10,6 +10,8 @@ export interface Hallazgo {
   detalle: string[];
   /** El módulo que lo dijo, si no fue Inventarios. */
   modulo?: string;
+  /** Dónde se resuelve, si el módulo que lo dijo lo sabe. */
+  enlace?: { texto: string; ruta: string };
 }
 
 /** Un grupo de cosas que cumple una condición: cuántas son y las primeras referencias. */

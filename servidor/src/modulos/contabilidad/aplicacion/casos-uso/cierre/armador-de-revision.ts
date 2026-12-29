@@ -26,6 +26,10 @@ import {
 import { hallazgoDeAperturaSinArmar } from './hallazgo-de-apertura-sin-armar.js';
 import { hallazgoDeLineasSinTercero } from './hallazgo-de-lineas-sin-tercero.js';
 import { hallazgoDeResultadosDeApertura } from './hallazgo-de-resultados-de-apertura.js';
+import {
+  hallazgoDeLaVariacionDeProduccion,
+  hallazgoDeLoPasadoDeMas,
+} from '../../../dominio/cierre/costos-de-produccion.js';
 import { huellaDeLaRevision } from './huella-de-la-revision.js';
 import { RevisorDeCuentas } from './revisor-de-cuentas.js';
 
@@ -82,6 +86,7 @@ export class ArmadorDeRevision {
       periodo: clave,
       hallazgos: [
         ...(await this.delMes(clave)),
+        ...(await this.deProduccion(operador, clave)),
         ...hallazgosDeAvisos(await this.dependencias.avisosDeModulos.delMes(operador, fechasDeLosAvisos(clave))),
         ...(await this.cuentas.revisar(operador, clave)),
         ...(await this.delCalendario(operador, { clave, inicio })),
@@ -90,6 +95,16 @@ export class ArmadorDeRevision {
       cifras: await this.cifras(clave),
     };
     return { revision, huella: huellaDeLaRevision(revision), exigeMotivo: exigeMotivo(revision.hallazgos), reproceso };
+  }
+
+  /** Con Producción apagada no se revisa ni se nombra. */
+  private async deProduccion(operador: Operador, clave: ClaveDePeriodo) {
+    const { modulosActivos, consultas } = this.dependencias;
+    if (!(await modulosActivos.de(operador)).has('produccion')) return [];
+    return [
+      ...hallazgoDeLoPasadoDeMas(await consultas.costosDeProduccion(clave), clave.mes),
+      ...hallazgoDeLaVariacionDeProduccion(await consultas.saldoDeLaVariacionDeProduccion(clave), clave.mes),
+    ];
   }
 
   private async deLaApertura(clave: ClaveDePeriodo, inicio: InicioContable) {

@@ -203,7 +203,7 @@ Cada módulo toma el número que siga en su carpeta.
 
 | Módulo | Migraciones |
 |---|---|
-| `produccion` | `0000_pro1_recetas`, `0001_pro1_disparadores`, `0002_pro1_auditoria_permanente`, `0003_pro2_lotes`, `0004_pro4_preparaciones` (hechas); `pro5_costos`, `pro5_funciones` |
+| `produccion` | `0000_pro1_recetas`, `0001_pro1_disparadores`, `0002_pro1_auditoria_permanente`, `0003_pro2_lotes`, `0004_pro4_preparaciones` (hechas); `0005_pro5_costos`, `0006_pro5_funciones` (hechas) |
 | `inventarios` | `0042_pro0_origen_y_existencia`, `0043_pro0_lleva_existencia` (hechas) |
 | `contabilidad` | `0047_pro3_roles_de_produccion` (hecha) |
 | `cuentas-por-cobrar` | `0058_pro4_receta` (rehace `empresas_con_mercaderia_sin_salir`), `0059_pro4_devolucion_de_receta` (hechas) |
@@ -487,8 +487,8 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-4b** (hecho, falta la revisión estricta) | Ventas: anular, devolver con tres respuestas, causa por ingrediente, impedimento al apagar | backend | 4a | H con las tres respuestas; devolver en dos partes sin restos; causas distintas |
 | **PRO-4c** (hecho) | Pantallas con receta fija; nombre nuevo en Productos; «Preparados y vendidos» | frontend | 4b | Sin respuesta marcada; el cajero no ve costos |
 | **PRO-4d** | Opciones, «sin…» y «Usar otro ingrediente», servidor y pantalla | backend y frontend | 4c | C con sus sabores; elección incompleta; un artículo que la receta no permite |
-| **PRO-5** | Diferencias, poner al día, deshacer y avisos del cierre | backend | 2, 3 | B en A1 y A2; F; flete tardío y su anulación en 0.00; diciembre no cierra; quien compra no ve la bodega |
-| **PRO-5c** | Pantalla de costos por poner al día | frontend | 5 | Textos y permiso |
+| **PRO-5** (hecho, falta la revisión estricta; §25) | Diferencias, poner al día, deshacer y avisos del cierre | backend | 2, 3 | B en A1 y A2; F; flete tardío y su anulación en 0.00; diciembre no cierra; quien compra no ve la bodega |
+| **PRO-5c** (hecho, falta revisarlo; §26) | Pantalla de costos por poner al día | frontend | 5 | Textos y permiso |
 | **PRO-6a** | Reportes: costo y margen; esperado contra real | backend y frontend | 4b, 5 | C en los dos regímenes; 66.00 de A1 |
 | **PRO-6b** | Reportes: estado de costo de producción y tope del mes | backend y frontend | 6a | I y J |
 | **PRO-QA** | Recorrido a 390 px con cada módulo apagado | pruebas-qa | Todo | A a J; cambiar la forma; faltante con otro ingrediente; hacer lotes sin ver costos |
@@ -751,3 +751,74 @@ costaron si la persona ve costos (`GET /produccion/recetas/:recetaId/preparados`
 - El Excel de Productos sigue diciendo «Platillo» en el tipo.
 - La tarjeta de la lista de Productos recorta «Se hace aquí (con receta)» a 390 px.
 - PRO-4d: opciones, «sin…» y «Usar otro ingrediente».
+
+## 25. PRO-5: cómo quedó (servidor, 2026-12-29)
+
+**Hecho.** Diferencias (`diferencias_de_costo`) anotadas en la transacción de quien cambia el costo, también al guardar
+un lote con fecha anterior; «Poner al día todo» (`POST /api/produccion/costos/poner-al-dia`, hasta 20 rondas); deshacer
+una puesta al día; anular un lote deshace primero las suyas; `GET /api/produccion/costos`; impedimento para apagar con
+costos pendientes; avisos del cierre; reglas de Contabilidad para `insumos_recalculados`, `costos_actualizados` y
+`actualizacion_anulada`; `ordenId` y `actualizacionId` en `LLAVES_DEL_DOCUMENTO`; `produccion` en
+`MODULOS_QUE_ASIENTAN_SUS_RECALCULOS` (se cierra lo que §22 dejó para este paso).
+
+**Decisiones.**
+- En vez de `produccion.ordenes_de_movimientos(uuid[])` (§17) hay una sola función con derechos del dueño,
+  `registrar_diferencias_de_costo`, que anota y devuelve lo anotado. Los montos solo van al evento de Contabilidad.
+- `diferencias_de_costo` lleva `fecha` y `evento_id` puede faltar (lote guardado con fecha anterior). Es único por
+  evento, salida y documento de costo. Lo pendiente es la suma sin poner al día; si da cero no se ofrece.
+- Lo pendiente se agrupa **por mes** del día en que se asentaría (el del hecho o, ya cerrado, el primer día abierto):
+  un evento `insumos_recalculados` y una puesta al día por lote y mes, con la fecha del último cambio de ese mes. Lo de
+  diciembre no se va a enero ni se compensa con lo de enero.
+- El oyente se apunta como de Inventarios, no de Producción: con Producción apagada después de usarse, lo que sus lotes
+  consumieron sigue teniendo partida (Inventarios ya no la hace por ella). Sin lotes no hace nada.
+- Un lote en que se perdió todo no tiene diferencias: lo que cambia va directo a su pérdida por Inventarios.
+- Al anular, el lote se marca anulado antes de mover nada: así no se anotan diferencias de su propia anulación.
+- «Se pasó a producción más de lo gastado» está en el cierre contable: aviso de enero a noviembre y en diciembre pide
+  motivo (el «aviso fuerte» del diseño). El cierre del inventario da los costos pendientes (en diciembre bloquea) y, en
+  diciembre con Contabilidad, «sin sueldos ni gas en el costo».
+- El cierre contable de diciembre y del período 13 también **pide motivo** si hay lotes con costos por poner al día o si
+  la variación de producción tiene saldo en el año (lo asentado por los módulos en ella y, si es una cuenta de costo de
+  producción, las partidas manuales).
+- Tope del mes: la mano de obra gastada se mide por cuenta. Suma las líneas con su rol y todas las de las cuentas
+  enlazadas a `mano_de_obra_de_produccion`, las haya hecho quien las haya hecho (Bancos, Caja chica, Compras o una
+  partida manual), salvo lo pasado a los lotes y las variaciones; esas líneas no cuentan además como indirectos. Sin
+  cuenta enlazada se compara junto con los indirectos. Lo pasado desde cuentas de
+  administración o ventas no se compara.
+
+**Pendiente.**
+- El impedimento para apagar Producción mira la suma de cada lote, no cada mes: con +40.00 y -40.00 de dos años sin
+  poner al día deja apagarla.
+- PRO-5c (pantalla de costos) y la revisión estricta de este paso.
+- La variación sigue sin detalle por orden en sus líneas (§10.1): las que hace Inventarios no conocen el lote. Las de
+  Producción se siguen por el origen de su partida.
+- Si una base de desarrollo ya tenía recálculos de lotes asentados antes de este paso, al volver a cambiar su costo se
+  contarían otra vez. No hay clientes y el módulo no se ha publicado.
+
+## 26. PRO-5c: cómo quedó (pantalla, 2026-12-29)
+
+**Hecho.** «Costos por poner al día» (`/produccion/costos`, operación, `produccion.costos.ver`): frase con los lotes,
+cuánto sube o baja cada uno, «Poner al día» y lo ya puesto con «Deshacer» y su motivo. Aviso sobre «Lotes» y enlace en
+la revisión del cierre del inventario.
+
+**Decisiones.**
+- Un solo botón para todo. Antes de hacerlo, una confirmación dice cuántos lotes cambian y, por separado, cuánto sube y
+  cuánto baja.
+- Los botones exigen `produccion.costos.actualizar` y que el servidor diga que la persona ve todas las bodegas
+  (`veTodasLasBodegas`, nuevo en `GET /produccion/costos`). Sin ellas se explica; sin lo pendiente a la vista, el vacío
+  dice «en sus bodegas».
+- El hallazgo del cierre puede llevar `enlace` (contrato de Inventarios, opcional); se muestra solo a quien puede abrir
+  la pantalla. El cierre contable del año no lo lleva: su lista es de Contabilidad.
+- Sin Excel: es una pantalla de operación.
+
+**Restos de PRO-2d a PRO-4 resueltos.**
+- Si lo bueno más lo dañado ya es lo preparado, la pregunta del rendimiento deja de pedir respuesta y no se manda como
+  confirmada. La casilla de lo dañado no se mueve mientras se escribe.
+- Al cambiar de receta se olvida lo contestado sobre el rendimiento.
+- «en buen estado», «con daño» y «lo dañado» en vez de «buenos» y «dañados» junto a una cifra: no dependen del número ni
+  del género de la unidad.
+- El Excel de Productos (exportar, plantilla e importar) dice «Se hace aquí (con receta)» con Producción encendida y
+  sigue aceptando «Platillo»; apagada no cambia. Para eso las columnas de lista admiten `textosPorModulo`.
+- En la tarjeta de la lista de Productos ese tipo ocupa todo el ancho.
+
+**Pendiente.**
+- Revisión de este paso y recorrido en el navegador a 390 px (PRO-QA): no se levantó la aplicación.

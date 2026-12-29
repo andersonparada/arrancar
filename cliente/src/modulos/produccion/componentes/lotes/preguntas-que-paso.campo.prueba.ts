@@ -63,7 +63,7 @@ describe('la pregunta del rendimiento con lo dañado anotado', () => {
   it('dice el total y sus partes, y deja ver lo dañado y su causa', () => {
     const { casilla, texto } = montar(salio('70', '10'), DE_RENDIMIENTO);
 
-    expect(texto()).toContain('salieron 80 lb: 70 buenos y 10 dañados');
+    expect(texto()).toContain('salieron 80 lb: 70 en buen estado y 10 con daño');
     expect(sigueEnPantalla(casilla)).toBe(true);
     expect(casilla.value).toBe('10');
     expect(texto()).toContain('Por qué se dañó el producto');
@@ -74,11 +74,11 @@ describe('la pregunta del rendimiento con lo dañado anotado', () => {
   it('si salieron de más, lo dañado no se ofrece como explicación y avisa del doble conteo', () => {
     const { casilla, texto } = montar(salio('100', '20'), DE_RENDIMIENTO);
 
-    expect(texto()).toContain('salieron 120 lb: 100 buenos y 20 dañados');
+    expect(texto()).toContain('salieron 120 lb: 100 en buen estado y 20 con daño');
     expect(sigueEnPantalla(casilla)).toBe(true);
     expect(texto()).not.toContain('echó a perder');
     expect(texto()).not.toContain('No se perdió nada');
-    expect(texto()).toContain('¿Contó los dañados entre los buenos?');
+    expect(texto()).toContain('¿Contó lo dañado junto con lo bueno?');
   });
 
   it('al corregir lo dañado se vuelve a contestar, salvo «se echó a perder» si aún lo explica', async () => {
@@ -104,6 +104,18 @@ describe('la pregunta del rendimiento con lo dañado anotado', () => {
 
     expect(sigueEnPantalla(casilla)).toBe(true);
     expect(texto()).toContain('salieron 70 lb');
+  });
+
+  it('cuando lo anotado ya cuadra no hay nada que contestar y la casilla no se mueve', async () => {
+    const { casilla, texto } = montar(salio('70', '10'), DE_RENDIMIENTO);
+
+    teclear(casilla, '30');
+    await nextTick();
+
+    expect(sigueEnPantalla(casilla)).toBe(true);
+    expect(texto()).toContain('Ya cuadra con lo que preparó');
+    expect(texto()).not.toContain('Así sale normalmente');
+    expect(texto()).not.toContain('Anoté mal');
   });
 
   it('con «Algo se echó a perder» hay dónde escribirlo aunque salieran de más', () => {

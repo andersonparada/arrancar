@@ -7,3 +7,11 @@ export class PreguntaYaContestada extends ReglaDeNegocioInfringida {
     super('Esta pregunta ya no está pendiente. Si hay que cambiar la respuesta, pídalo a soporte.');
   }
 }
+
+export class ActualizacionYaAnulada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'actualizacion_ya_anulada';
+
+  constructor() {
+    super('Esa puesta al día ya se había deshecho.');
+  }
+}

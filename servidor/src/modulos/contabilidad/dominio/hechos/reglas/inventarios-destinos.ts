@@ -7,11 +7,8 @@ import { gastoDelConcepto } from './inventarios-comunes.js';
 /** Los módulos que asientan por su cuenta lo que mandan sacar de bodega: Inventarios no repite la partida. */
 export const MODULOS_QUE_ASIENTAN_SU_SALIDA: readonly string[] = ['cultivos', 'produccion'];
 
-/**
- * Los que además publican lo que un recálculo cambia en lo que sacaron. Producción todavía no lo hace (PRO-5): mientras
- * tanto Inventarios asienta la diferencia contra su variación, que es su destino definitivo.
- */
-export const MODULOS_QUE_ASIENTAN_SUS_RECALCULOS: readonly string[] = ['cultivos'];
+/** Los que además publican lo que un recálculo cambia en lo que sacaron: Inventarios tampoco repite esa partida. */
+export const MODULOS_QUE_ASIENTAN_SUS_RECALCULOS: readonly string[] = ['cultivos', 'produccion'];
 
 /** A dónde fue una salida por consumo, tal como viaja en los eventos. */
 export interface DestinoDeLaSalida {

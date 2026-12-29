@@ -31,6 +31,8 @@ export type Columna =
       sinonimos?: Readonly<Record<string, string>>;
       /** Valor de la lista → módulo que necesita; la plantilla no ofrece los de un módulo apagado. */
       modulosDeOpciones?: Readonly<Record<string, string>>;
+      /** Valor de la lista → otro texto mientras ese módulo esté activo; el de siempre se sigue aceptando al importar. */
+      textosPorModulo?: Readonly<Record<string, { modulo: string; texto: string }>>;
     })
   | (ComunDeColumna & {
       tipo: 'referencia';

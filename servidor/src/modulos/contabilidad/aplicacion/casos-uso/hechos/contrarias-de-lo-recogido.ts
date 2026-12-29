@@ -46,6 +46,8 @@ const ALTAS_DE_CADA_ANULACION: Record<string, readonly string[]> = {
     'devolucion_de_obra',
   ].map((nombre) => `inventarios.${nombre}`),
   'inventarios.deterioro_anulado': ['inventarios.deterioro_registrado', 'inventarios.deterioro_revertido'],
+  'produccion.orden_anulada': ['produccion.orden_terminada', 'produccion.insumos_recalculados'],
+  'produccion.actualizacion_anulada': ['produccion.costos_actualizados'],
 };
 
 const ALTA_DE_LA_COMPRA = 'libro-de-compras.documento_registrado';

@@ -36,6 +36,20 @@
       "when": 1798531870794,
       "tag": "0004_pro4_preparaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798537569103,
+      "tag": "0005_pro5_costos",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798537575872,
+      "tag": "0006_pro5_funciones",
+      "breakpoints": true
     }
   ]
 }

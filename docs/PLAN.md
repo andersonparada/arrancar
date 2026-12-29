@@ -9208,3 +9208,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lo documentado; la boleta de solo comisión explica asueto y sexta parte; el balance señala los rubros en negativo y el
   flujo nombra las depreciaciones; una fila de coordenadas sin Y se dice como tal. Falta verlo en navegador. Detalle y
   pendientes en `docs/modulos/planes-2026-12-28/QA-21.md`.
+- **2026-12-29 · PRO-5 (costos que cambian después del lote, servidor).** Lo que sube o baja después de anotar un lote se
+  guarda como diferencia; «Poner al día todo» lo pasa a lo producido y sigue la cadena, se puede deshacer, el cierre del
+  mes lo avisa (en diciembre no deja cerrar) y Producción no se apaga con costos pendientes. Falta su pantalla (PRO-5c)
+  y la revisión estricta. Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §25.
+- **2026-12-29 · PRO-5c (pantalla de costos por poner al día).** Lotes con el costo atrasado, «Poner al día» con su
+  resumen, deshacer con motivo, aviso en «Lotes» y enlace en el cierre del mes. Se corrigieron los detalles de pantalla
+  que quedaban de PRO-2d a PRO-4. Falta revisarlo y verlo en el navegador. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §26.
