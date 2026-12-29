@@ -118,6 +118,24 @@ describe('reglas para registrar un goce', () => {
     expect(codigoDe({ pago: 'planilla', salarios: [porMes, anterior], fechas })).toBeNull();
   });
 
+  it.each(['aprobada', 'pagada'])(
+    'a solo comisión, la ordinaria %s que cubre los días ya los pagó: no se registra',
+    (estado) => {
+      const datosDelGoce = { tipoDePago: 'comision', ordinarias: [planilla({ estado })] };
+
+      expect(codigoDe({ pago: 'planilla', ...datosDelGoce })).toBe('goce_en_dias_pagados');
+      expect(codigoDe({ pago: 'ya_pagado', observaciones: 'En efectivo', ...datosDelGoce })).toBe(
+        'goce_en_dias_pagados',
+      );
+    },
+  );
+
+  it('a solo comisión, sin una ordinaria que cubra los días, el goce pasa', () => {
+    const ordinarias = [planilla({ cubre: false })];
+
+    expect(codigoDe({ pago: 'planilla', tipoDePago: 'comision', ordinarias })).toBeNull();
+  });
+
   it('el asueto de otra semana no estorba', () => {
     const ordinarias = [planilla({ semanasDeAsueto: ['2027-02-22'] })];
 

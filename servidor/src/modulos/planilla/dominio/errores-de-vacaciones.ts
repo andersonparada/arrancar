@@ -92,8 +92,8 @@ export class GoceEnDiasPagados extends ReglaDeNegocioInfringida {
 
   constructor(numero: number) {
     super(
-      `La planilla ${numero} ya pagó de esos días el séptimo, un asueto, el sueldo fijo o la bonificación voluntaria, y ` +
-        'se pagarían dos veces: cambie las fechas, o anule esa planilla (si está pagada, primero su pago), registre el ' +
+      `La planilla ${numero} ya pagó de esos días el séptimo, un asueto, el sueldo fijo, la bonificación voluntaria o el ` +
+        'complemento de las comisiones, y se pagarían dos veces: cambie las fechas, o anule esa planilla (si está pagada, primero su pago), registre el ' +
         'goce y vuelva a calcularla. Con sueldo fijo y todos los días ya pagados, regístrelo «con su sueldo».',
     );
   }
