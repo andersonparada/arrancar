@@ -11,6 +11,7 @@ import {
 } from '../servicios/impresiones.api';
 import { apiPeriodos, type Periodo } from '../servicios/periodos.api';
 import { resumenDeConfirmacion, type FormularioDeImpresion } from './edicion-de-impresion';
+import { imprimirConfirmando } from './impresion-con-confirmacion';
 import { marcarFalloDeCarga } from './marcar-fallo-de-carga';
 import { usarDescargasDeImpresion } from './usar-descargas-de-impresion';
 import { usarFormularioDeImpresion } from './usar-formulario-de-impresion';
@@ -56,9 +57,19 @@ const confirmarImpresion = (solicitud: FormularioDeImpresion, folios: FoliosDelL
 
 type Enviar = ReturnType<typeof usarFormulario>['enviar'];
 
+const confirmarAntesDelCierre = (mensaje: string) =>
+  usarAvisos().confirmar({
+    titulo: 'El año anterior no está cerrado',
+    mensaje,
+    textoConfirmar: 'Imprimir de todos modos',
+    peligroso: true,
+  });
+
 async function pedirImpresion(solicitud: FormularioDeImpresion, enviar: Enviar) {
   const guardado: { valor: ResultadoDeImpresion | null } = { valor: null };
-  await enviar(async () => (guardado.valor = await apiImpresiones.imprimir(solicitud)));
+  const pedir = (confirmaDiarioAntesDelCierre: boolean) =>
+    apiImpresiones.imprimir({ ...solicitud, confirmaDiarioAntesDelCierre });
+  await enviar(async () => (guardado.valor = await imprimirConfirmando(pedir, confirmarAntesDelCierre)));
   return guardado.valor;
 }
 

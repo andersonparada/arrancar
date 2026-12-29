@@ -13,6 +13,7 @@ import type {
 import type {
   AnulacionDeImpresionSolicitada,
   HabilitacionDeFoliosSolicitada,
+  ImpresionEnDefinitivoSolicitada,
   ParamsDeImpresion,
   ParamsDeLibro,
   SolicitudDeLibroHttp,
@@ -46,8 +47,13 @@ export class ImpresionesControlador {
     return enviarPdf(respuesta, copia.nombre, copia.contenido);
   };
 
-  imprimir = async (solicitud: FastifyRequest<{ Body: SolicitudDeLibroHttp }>, respuesta: FastifyReply) =>
-    respuesta.status(201).send(await this.casosDeUso.imprimir.ejecutar(operadorDe(solicitud), solicitud.body));
+  imprimir = async (solicitud: FastifyRequest<{ Body: ImpresionEnDefinitivoSolicitada }>, respuesta: FastifyReply) => {
+    const { confirmaDiarioAntesDelCierre, ...libro } = solicitud.body;
+    const resultado = await this.casosDeUso.imprimir.ejecutar(operadorDe(solicitud), libro, {
+      confirmaDiarioAntesDelCierre,
+    });
+    return respuesta.status(201).send(resultado);
+  };
 
   pdf = (solicitud: FastifyRequest<{ Params: ParamsDeImpresion }>, respuesta: FastifyReply) =>
     this.abrir(solicitud, respuesta, 'pdf');

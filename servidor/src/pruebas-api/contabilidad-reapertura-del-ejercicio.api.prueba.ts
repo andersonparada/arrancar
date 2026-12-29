@@ -123,4 +123,26 @@ describe('reabrir el año', () => {
     expect(reapertura.estado, JSON.stringify(reapertura.cuerpo)).toBe(200);
     expect((await reabrir()).estado).toBe(200);
   });
+
+  it('con 2026 sin cerrar, enero de 2027 no va al Mayor y el Diario pide la confirmación', async () => {
+    const revision = await propietario().post(`${RUTA_DE_PERIODOS}/2027/1/revision`);
+    await propietario().post(`${RUTA_DE_PERIODOS}/2027/1/cerrar`, {
+      huella: revision.cuerpo.huella,
+      motivo: 'Listo',
+    });
+    const imprimir = async (libro: string, hastaMes = 1, confirma = false) =>
+      (
+        await propietario().post('/api/contabilidad/impresiones', {
+          libro,
+          ejercicio: 2027,
+          desdeMes: 1,
+          hastaMes,
+          confirmaDiarioAntesDelCierre: confirma,
+        })
+      ).cuerpo.error?.codigo;
+
+    expect(await imprimir('mayor')).toBe('ejercicio_anterior_sin_cerrar_para_imprimir');
+    expect(await imprimir('diario')).toBe('confirme_diario_antes_del_cierre');
+    expect(await imprimir('estados_financieros', 12)).toBe('estados_del_anio_hasta_el_cierre');
+  });
 });
