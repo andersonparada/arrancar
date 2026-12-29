@@ -1,9 +1,10 @@
 /** Convierte lo previsto que falta en pagos, en actividad para los impuestos y en las preguntas pendientes. */
+import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../../core/compartido/dominio/fecha-local.js';
 import { desplazarMes } from '../meses.js';
 import type { DatosDelDinero } from './entrada.js';
 import { ventasSinDocumento, type VentaGravada } from './hechos.js';
 import { actividadEnCero, type Actividad } from './impuestos.js';
-import type { Pieza, RubroDelDinero } from './previsto.js';
+import type { Hecha, Pieza, Repaso, RubroDelDinero } from './previsto.js';
 import type { SentidoDelDinero } from '../../../core/contratos/presupuestos-dinero.contratos.js';
 
 export interface PrevistoEnDinero {
@@ -20,6 +21,8 @@ export interface PrevistoRepartido {
   pagos: Array<PrevistoEnDinero & { mesDePago: string }>;
   porResponder: PrevistoEnDinero[];
   sinConfirmar: PrevistoEnDinero[];
+  /** Las ventas marcadas «Ya se hizo» sin módulo que las registre: su impuesto, por el mes en que se hicieron. */
+  ventasMarcadas: VentaGravada[];
 }
 
 const sentidoDe = ({ mide, sentido }: RubroDelDinero): SentidoDelDinero => {
@@ -41,11 +44,31 @@ function enDinero(pieza: Pieza, rubro: RubroDelDinero, datos: DatosDelDinero): P
 
 const posterior = (a: string, b: string) => (a > b ? a : b);
 
+/** El de origen; si se marcó antes de llegar ese mes, el de la marca (hora de Guatemala). */
+function mesDeLoHecho({ mes, registradoEn }: Hecha): string {
+  const marcado = `${fechaLocalEn(new Date(registradoEn), ZONA_HORARIA_POR_OMISION).slice(0, 7)}-01`;
+  return mes < marcado ? mes : marcado;
+}
+
+/** Con módulo de ventas la venta paga por su documento. Sin él, la marca es su único rastro. No entra como dinero. */
+function ventasMarcadas(hechas: readonly Hecha[], datos: DatosDelDinero): VentaGravada[] {
+  if (datos.conVentas) return [];
+  const rubros = new Map(datos.rubros.map((rubro) => [rubro.id, rubro]));
+  return hechas.flatMap((hecha) => {
+    const rubro = rubros.get(hecha.rubroId);
+    if (rubro?.mide !== 'ingreso' || !rubro.mueveDinero) return [];
+    const { base, ivaCentavos } = enDinero(hecha, rubro, datos);
+    const venta = { mes: mesDeLoHecho(hecha), baseCentavos: base, ivaCentavos, totalCentavos: base + ivaCentavos };
+    return [{ ...venta, exportacionCentavos: 0 }];
+  });
+}
+
 /** Un gasto atrasado se supone; un cobro atrasado, no: queda sin confirmar y no suma. */
-export function repartirPrevisto(piezas: readonly Pieza[], datos: DatosDelDinero): PrevistoRepartido {
+export function repartirPrevisto({ piezas, hechas }: Repaso, datos: DatosDelDinero): PrevistoRepartido {
   const mesActual = `${datos.hoy.slice(0, 7)}-01`;
   const rubros = new Map(datos.rubros.map((rubro) => [rubro.id, rubro]));
-  const reparto: PrevistoRepartido = { pagos: [], porResponder: [], sinConfirmar: [] };
+  const marcadas = ventasMarcadas(hechas, datos);
+  const reparto: PrevistoRepartido = { pagos: [], porResponder: [], sinConfirmar: [], ventasMarcadas: marcadas };
   for (const pieza of piezas) {
     const rubro = rubros.get(pieza.rubroId);
     if (!rubro?.mueveDinero) continue;
@@ -82,8 +105,8 @@ function sumarVenta(actividad: Actividad, venta: VentaGravada): void {
 }
 
 /**
- * La actividad de cada mes: ventas y retenciones que ya ocurrieron, crédito de compras, lo cobrado sin documento y lo
- * previsto que falta.
+ * La actividad de cada mes: ventas y retenciones que ya ocurrieron, crédito de compras, lo cobrado sin documento, lo
+ * marcado como ya vendido y lo previsto que falta.
  */
 export function actividadPorMes(reparto: PrevistoRepartido, datos: DatosDelDinero): (mes: string) => Actividad {
   const mesActual = `${datos.hoy.slice(0, 7)}-01`;
@@ -91,7 +114,8 @@ export function actividadPorMes(reparto: PrevistoRepartido, datos: DatosDelDiner
   const de = (mes: string) => porMes.get(mes) ?? porMes.set(mes, actividadEnCero()).get(mes)!;
   for (const [mes, centavos] of datos.creditoPorMes) de(mes).ivaCredito += centavos;
   const vendido = datos.aportes.flatMap((a) => a.hechos ?? []).filter((h) => h.clase === 'venta');
-  for (const venta of [...vendido, ...ventasSinDocumento(datos)]) sumarVenta(de(venta.mes), venta);
+  const sinDocumento = [...ventasSinDocumento(datos), ...reparto.ventasMarcadas];
+  for (const venta of [...vendido, ...sinDocumento]) sumarVenta(de(venta.mes), venta);
   for (const retencion of datos.aportes.flatMap((a) => a.retencionesQueNosHacen ?? [])) {
     de(retencion.mes)[retencion.impuesto === 'iva' ? 'retencionIva' : 'retencionIsr'] += retencion.centavos;
   }

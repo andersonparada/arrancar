@@ -8,16 +8,18 @@ import type { DatosDelDinero } from './entrada.js';
 import { hechosDe } from './hechos.js';
 import { impuestosDelDinero, type ImpuestoConMes } from './impuestos-del-dinero.js';
 import { grupo, lineasDeLoPrevisto, loConocido, type Linea } from './lineas.js';
-import { loQueFalta, type Pieza } from './previsto.js';
+import { repasarPrevisto, type Pieza, type Repaso } from './previsto.js';
 import { repartirPrevisto, type PrevistoEnDinero, type PrevistoRepartido } from './previsto-en-dinero.js';
 import type { DineroPorMesDto, MesDeDineroDto, PendienteDeRespuestaDto } from './salida.js';
 import { loAparte } from './aparte.js';
 
-export function piezasPendientes(datos: DatosDelDinero): Pieza[] {
+function repasoDe(datos: DatosDelDinero): Repaso {
   const { rubros, renglones, seguimientos, parametros } = datos;
   const hechos = hechosDe(datos);
-  return loQueFalta({ rubros, renglones, seguimientos, hechos, restoQueSeIgnora: parametros.restoQueSeIgnora });
+  return repasarPrevisto({ rubros, renglones, seguimientos, hechos, restoQueSeIgnora: parametros.restoQueSeIgnora });
 }
+
+export const piezasPendientes = (datos: DatosDelDinero): Pieza[] => repasoDe(datos).piezas;
 
 const pendienteDto = ({ pieza, rubro, base, ivaCentavos }: PrevistoEnDinero): PendienteDeRespuestaDto => ({
   renglonId: pieza.renglonId,
@@ -103,7 +105,7 @@ const respuestas = ({ porResponder, sinConfirmar }: PrevistoRepartido) => ({
 });
 
 export function armarDineroPorMes(datos: DatosDelDinero): DineroPorMesDto {
-  const reparto = repartirPrevisto(piezasPendientes(datos), datos);
+  const reparto = repartirPrevisto(repasoDe(datos), datos);
   const conocido = loConocido(datos);
   const { impuestos, avisos } = impuestosDelDinero(reparto, datos);
   const { empieza, saldos } = saldosDe(datos);

@@ -20,14 +20,15 @@ export interface ReglasDeConsumo {
 
 export const faltaEn = ({ pendiente, terminada }: Pieza): number => (terminada ? 0 : pendiente);
 
-/** Los ingresos se consumen en conjunto; la planilla, en sus rubros; lo demás, por concepto o cuenta. */
+const esDeSuCuenta = ({ cuentaIds }: RubroDelDinero, { cuentaId }: HechoQueConsume): boolean =>
+  !!cuentaId && cuentaIds.includes(cuentaId);
+
+/** Las ventas consumen los ingresos en conjunto (lo que no es venta, solo su rubro sin IVA); la planilla, en sus rubros; lo demás, por concepto o cuenta. */
 function consume(rubro: RubroDelDinero, hecho: HechoQueConsume): boolean {
   if (hecho.medidas.includes('planilla')) return rubro.esDePlanilla;
   if (!hecho.medidas.includes(rubro.mide as MedidaQueConsume)) return false;
-  if (rubro.mide === 'ingreso') return true;
-  return (
-    rubro.conceptoIds.includes(hecho.conceptoId ?? '') || (!!hecho.cuentaId && rubro.cuentaIds.includes(hecho.cuentaId))
-  );
+  if (rubro.mide === 'ingreso') return !hecho.noEsVenta || (!rubro.pagaIva && esDeSuCuenta(rubro, hecho));
+  return rubro.conceptoIds.includes(hecho.conceptoId ?? '') || esDeSuCuenta(rubro, hecho);
 }
 
 /** Un resto terminado solo recibe lo de su propio mes: no le quita a otro mes lo que sí falta. */

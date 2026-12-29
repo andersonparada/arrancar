@@ -22,9 +22,13 @@ export const noPrevistoNuevo = (abierta = false, mes = ''): EdicionDeNoPrevisto 
   clave: crypto.randomUUID(),
 });
 
-/** El mes de hoy si el presupuesto lo cubre; si no, el primero. */
-export const mesPorOmision = (meses: readonly string[], hoy: string): string =>
-  meses.find((mes) => mes.slice(0, 7) === hoy.slice(0, 7)) ?? meses[0] ?? '';
+/** El mes de hoy, en la zona horaria de la empresa, si el presupuesto lo cubre; si no, el primero. */
+export function mesPorOmision(meses: readonly string[], zonaHoraria: string, ahora: Date = new Date()): string {
+  const mesDeHoy = new Intl.DateTimeFormat('en-CA', { timeZone: zonaHoraria, year: 'numeric', month: '2-digit' })
+    .format(ahora)
+    .slice(0, 7);
+  return meses.find((mes) => mes.slice(0, 7) === mesDeHoy) ?? meses[0] ?? '';
+}
 
 /** De dónde puede salir el dinero: un renglón que mida lo mismo que el rubro elegido y todavía tenga algo. */
 export function origenesDe(rubro: Rubro | undefined, renglones: readonly Renglon[]) {

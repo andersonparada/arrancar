@@ -427,6 +427,29 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 6. **Siembras:** se suman solo si el agrónomo valida cómo no repetir insumos en bodega y planilla. Si no, se muestran aparte sin sumar.
 7. Si la persona no ve algún fondo o cuenta, la pantalla dice «incompleto».
 
+### Impuesto de la venta prevista (`PRES-A6S`)
+
+Regla: una venta prevista que deja de estar pendiente paga su impuesto una vez, salvo que se quite. «Módulo de ventas» es
+Libro de ventas o Ventas y cobros.
+
+| Cómo deja de estar pendiente | Sin módulo de ventas | Con módulo de ventas |
+|---|---|---|
+| 1. Documento de venta | No hay | Paga lo que dice el documento; lo que consume ya no paga como previsto |
+| 2. Anticipo sin aplicar | No hay (es de Ventas y cobros) | Paga por el mes de entrega pactado, o el actual si ya pasó. No vuelve a entrar como dinero |
+| 3. Depósito con concepto de «Cobros a clientes» | Es la venta: paga por su mes. Con Contabilidad, solo si además va a una cuenta de ingresos | Sin Contabilidad no cuenta (la venta la dice su documento). Con Contabilidad, igual que sin módulo |
+| 4. Otro depósito (intereses, préstamo) | No es venta: no paga. Con Contabilidad, a una cuenta de ingresos, consume solo el rubro **sin IVA** que lleve esa cuenta | Igual |
+| 5. «Ya se hizo» | Paga por lo que la marca **de verdad sacó**, en el mes de origen (o el de la marca, si es anterior). No entra como dinero | No paga aparte: paga su documento |
+| 6. Mover | Sigue pendiente: paga como previsto en el mes nuevo | Igual |
+| 7. Quitar | La venta no ocurrió: no paga | Igual |
+
+| Régimen | Pendiente y «Ya se hizo» | Anticipo y depósito de venta (traen el IVA adentro) |
+|---|---|---|
+| General | IVA solo si el rubro paga IVA | Se separa siempre, salvo que haya rubros de ingreso y **ninguno** pague IVA; tengan o no renglones |
+| Pequeño contribuyente | 5 % del total, pague o no IVA el rubro | 5 % |
+| Primario o pecuario | ICT del total, cualquier rubro | ICT |
+| ISR opcional simplificado | Sobre el monto sin IVA | Sobre el monto sin IVA |
+| Sin Libro de compras (no hay régimen) o sin regla | No se calcula | No se calcula |
+
 **A mano (montos con IVA; Q12,000 de abono previsto en mayo y pagado en agosto):**
 
 | | Mayo | Junio | Julio | Agosto |
@@ -563,7 +586,7 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 | A3 | **Hecho (28-12-2026, `PRES-A3`).** Pantallas de rubros y presupuesto | A2 | Bajo |
 | A4 | **Hecho (28-12-2026, `PRES-A4`).** Servidor: presupuesto contra real, con período 13 y «Sin rubro» | A2 | Medio |
 | A5 | **Hecho (28-12-2026, `PRES-A5`).** Pantalla, impresión y Excel | A4 | Bajo |
-| A6 | **Hecho (28-12-2026, `PRES-A6`; cálculo rehecho el 29-12-2026, `PRES-A6R`).** Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
+| A6 | **Hecho (28-12-2026, `PRES-A6`; cálculo rehecho el 29-12-2026, `PRES-A6R`; impuestos de la venta prevista, `PRES-A6S`).** Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
 | A7 | Pantalla de dinero por mes | A6 | Bajo |
 | | **B. Me llegó** (se publica junto) | | |
 | B1 | Diseño detallado: vales comunes con FIN, orden de candados, salida sin factura | Contador y seguridad | — |
@@ -845,13 +868,11 @@ de lo más viejo a lo más nuevo. Ya no importa si una parte es original o movid
 
 - **Caja chica:** los vales de gasto, por su concepto del libro. Los documentos ya van por el libro.
 - **Bancos:** cheques y notas sin módulo de origen, con concepto propio (no del sistema) y que no lleve factura. Un
-  pago necesita Contabilidad: la cuenta enlazada al concepto debe estar en el rubro. Un depósito es ingreso si su cuenta
-  es de ingresos; sin Contabilidad, solo si no hay Libro de ventas ni Ventas y cobros y el concepto es de «Cobros a
-  clientes». Ese depósito sigue pagando los impuestos de su venta, por su propio mes (en régimen general se le
-  quita el IVA igual que al anticipo); no vuelve a entrar como dinero.
+  pago necesita Contabilidad: la cuenta enlazada al concepto debe estar en el rubro. Los depósitos y sus impuestos, en
+  la tabla de §10 (`PRES-A6S`).
 - **Anticipos de clientes:** lo que queda sin aplicar consume la venta prevista desde el mes pactado de entrega (o el
-  del recibo), también de meses siguientes. En régimen general se le quita el IVA si todos los rubros de ingreso lo
-  pagan. Si su factura ya está en el libro de ventas, cuenta solo la venta.
+  del recibo), también de meses siguientes. Su IVA, en la tabla de §10. Si su factura ya está en el libro de ventas,
+  cuenta solo la venta.
 
 **Algo no previsto** (respuesta del representante): `POST /presupuestos/presupuestos/:id/renglones/no-previsto`, permiso
 `aprobar`. Renglón con original en Q0 y su monto como ampliación o como traslado desde otro renglón que mida lo mismo,
@@ -866,8 +887,32 @@ con motivo si la empresa lo exige y clave de idempotencia. La base solo deja ent
 - No se reconocen: el pago directo de Bancos sin Contabilidad, o a un rubro de compra o inversión (solo tienen
   conceptos del libro), y los gastos sin documento de Cuentas por liquidar.
 - El contador no ha revisado qué movimientos de Bancos cuentan ni el IVA que se le quita al anticipo y al depósito.
-  Con módulo de ventas, un depósito suelto a una cuenta de ingresos (intereses, por ejemplo) también paga como venta.
 - La ventana «Agregar algo no previsto» no se probó en el navegador.
+
+### PRES-A6S: cómo quedó (29-12-2026)
+
+Los dos hallazgos de impuestos que quedaban de A6, con la regla escrita en §10 («Impuesto de la venta prevista») y una
+prueba por fila (`dominio/dinero/venta-hecha.prueba.ts`).
+
+**Decisiones**
+
+- «Ya se hizo» en un rubro de ingreso, sin módulo de ventas, suma la venta a lo que paga impuestos (base, IVA si el
+  rubro lo paga y total) por lo que la marca sacó de verdad, no por el monto escrito. Con módulo de ventas, no.
+- El IVA del anticipo y del depósito de venta ya no se pierde porque un rubro de ingreso no lo pague (antes bastaba uno,
+  aun sin renglones). Con ventas mezcladas puede salir de más; se cambia a mano en el mes.
+- Solo es venta el depósito de «Cobros a clientes», también con Contabilidad (regla del contador). Otro depósito a una
+  cuenta de ingresos consume únicamente el rubro sin IVA que tenga esa cuenta.
+- El mes que propone «Agregar algo no previsto» sale de la hora de la empresa (Guatemala) y no de UTC.
+
+**Pendiente**
+
+- A7: decir junto a «Ya se hizo» qué pasa con el impuesto, y que un rubro de intereses debe tener «Paga IVA» apagado
+  (nace encendido; encendido, los intereses no lo consumen y lo previsto suma IVA).
+- Si después de «Ya se hizo» se registra el depósito de **esa misma** venta, el impuesto se cuenta dos veces (de más):
+  hay que deshacer la marca. A7 debe avisarlo o proponerlo.
+- Para el contador: una venta de control (sin factura) paga el 5 % o el ICT, pero en régimen general no paga IVA y lo
+  previsto que consume deja de pagarlo. También si un rubro de ingreso sin IVA (intereses) debe pagar el 5 %, el ICT o
+  el ISR mientras está previsto: hoy los paga.
 
 ## 16. Respuesta del representante
 

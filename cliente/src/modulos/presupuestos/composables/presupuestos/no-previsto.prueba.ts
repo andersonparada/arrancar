@@ -18,8 +18,17 @@ describe('agregar algo no previsto', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
   it('propone el mes de hoy si el presupuesto lo cubre', () => {
-    expect(mesPorOmision(MESES, '2027-02-20')).toBe('2027-02-01');
-    expect(mesPorOmision(MESES, '2028-02-20')).toBe('2027-01-01');
+    const hoy = (instante: string) => mesPorOmision(MESES, 'America/Guatemala', new Date(instante));
+
+    expect(hoy('2027-02-20T12:00:00Z')).toBe('2027-02-01');
+    expect(hoy('2028-02-20T12:00:00Z')).toBe('2027-01-01');
+  });
+
+  it('el mes es el de la hora de Guatemala, no el de UTC', () => {
+    const hoy = (instante: string) => mesPorOmision(MESES, 'America/Guatemala', new Date(instante));
+
+    expect(hoy('2027-02-01T05:59:00Z')).toBe('2027-01-01');
+    expect(hoy('2027-02-01T06:00:00Z')).toBe('2027-02-01');
   });
 
   it('solo puede salir de un renglón que mida lo mismo y tenga algo', () => {

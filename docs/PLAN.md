@@ -9168,3 +9168,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   que se registraron, documento por documento; lo pagado o cobrado sin documento y los anticipos sin aplicar también
   consumen; y «Agregar algo no previsto» en un presupuesto aprobado. En su rama: no va a `main` antes del 15-02-2027.
   Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A6R: cómo quedó».
+- **2026-12-29 · PRES-A6S (Presupuestos, impuestos de la venta prevista).** «Ya se hizo» ya no borra el impuesto sin
+  módulo de ventas, un rubro de ingreso sin IVA no le quita el impuesto al anticipo ni al depósito, y solo es venta el
+  depósito de «Cobros a clientes». En su rama: no va a `main` antes del 15-02-2027. Regla, decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, §10 y «PRES-A6S: cómo quedó».

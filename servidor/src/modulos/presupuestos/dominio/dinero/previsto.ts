@@ -49,6 +49,8 @@ export interface HechoQueConsume {
   soloDelMes?: boolean;
   /** Dinero recibido antes de la entrega (un anticipo): consume también lo de meses siguientes. */
   adelantado?: boolean;
+  /** Ingreso que no es venta (intereses): consume solo el rubro sin IVA que lleve su cuenta. */
+  noEsVenta?: boolean;
   documentoId?: string | undefined;
   /** El documento que esta nota rebaja. */
   corrigeId?: string | null | undefined;
@@ -84,8 +86,20 @@ function piezasIniciales({ renglones }: EntradaDelPrevisto): Pieza[] {
     });
 }
 
-/** Saca del mes de origen lo marcado, hasta lo que ahí falte; lo movido pasa a ser una pieza de su mes nuevo. */
-function aplicar(piezas: Pieza[], { renglonId, accion, centavos, mesOrigen, mesNuevo }: Seguimiento): void {
+/** Lo que un «Ya se hizo» sacó de verdad de un renglón, en `pendiente`. */
+export type Hecha = Pieza & { registradoEn: string };
+
+export interface Repaso {
+  piezas: Pieza[];
+  hechas: Hecha[];
+}
+
+/**
+ * Saca del mes de origen lo marcado, hasta lo que ahí falte; lo movido pasa a ser una pieza de su mes nuevo y lo que
+ * «Ya se hizo» sacó queda anotado.
+ */
+function aplicar({ piezas, hechas }: Repaso, marca: Seguimiento): void {
+  const { renglonId, accion, centavos, mesOrigen, mesNuevo, registradoEn } = marca;
   const delOrigen = piezas.filter((pieza) => pieza.renglonId === renglonId && pieza.mes === mesOrigen);
   let sacado = 0;
   for (const pieza of delOrigen) {
@@ -94,17 +108,21 @@ function aplicar(piezas: Pieza[], { renglonId, accion, centavos, mesOrigen, mesN
     sacado += quitado;
   }
   const origen = delOrigen[0];
-  if (accion !== 'mover' || !origen || sacado === 0) return;
+  if (!origen || sacado === 0) return;
+  if (accion === 'ya_se_hizo') hechas.push({ ...origen, pendiente: sacado, registradoEn });
+  if (accion !== 'mover') return;
   piezas.push({ ...origen, mes: mesNuevo ?? origen.mes, pendiente: sacado, movida: true, terminada: false });
 }
 
-/** Lo que falta de cada renglón, en las piezas y meses en que ahora se espera. */
-export function loQueFalta(entrada: EntradaDelPrevisto): Pieza[] {
-  const piezas = piezasIniciales(entrada);
+/** Lo que falta de cada renglón, en las piezas y meses en que ahora se espera, y lo marcado como ya hecho. */
+export function repasarPrevisto(entrada: EntradaDelPrevisto): Repaso {
+  const repaso: Repaso = { piezas: piezasIniciales(entrada), hechas: [] };
   const reglas = { rubros: entrada.rubros, restoQueSeIgnora: entrada.restoQueSeIgnora };
   for (const suceso of sucesosDe(entrada)) {
-    if ('marca' in suceso) aplicar(piezas, suceso.marca);
-    else consumir(piezas, suceso.hecho, reglas);
+    if ('marca' in suceso) aplicar(repaso, suceso.marca);
+    else consumir(repaso.piezas, suceso.hecho, reglas);
   }
-  return piezas.filter((pieza) => faltaEn(pieza) > 0);
+  return { ...repaso, piezas: repaso.piezas.filter((pieza) => faltaEn(pieza) > 0) };
 }
+
+export const loQueFalta = (entrada: EntradaDelPrevisto): Pieza[] => repasarPrevisto(entrada).piezas;

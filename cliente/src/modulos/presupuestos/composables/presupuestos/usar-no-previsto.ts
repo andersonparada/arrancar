@@ -26,7 +26,8 @@ export function usarNoPrevisto({ presupuestoId, meses, recargar }: Contexto) {
 
   function abrir(): void {
     errores.value = {};
-    edicion.value = noPrevistoNuevo(true, mesPorOmision(meses.value, new Date().toISOString()));
+    const zonaHoraria = sesion.config('core.regional.zona_horaria', 'America/Guatemala');
+    edicion.value = noPrevistoNuevo(true, mesPorOmision(meses.value, zonaHoraria));
   }
   const cerrar = () => (edicion.value = noPrevistoNuevo());
 

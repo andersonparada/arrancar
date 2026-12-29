@@ -23,22 +23,32 @@ function deUnHecho(hecho: HechoDeDinero): HechoQueConsume[] {
   return [devengado, { ...devengado, id: `${id}:patronal`, centavos: patronalCentavos, soloDelMes: true }];
 }
 
-/** Lo previsto va sin IVA: si todo lo que se vende lo paga, a lo cobrado se le quita para comparar base con base. */
+/**
+ * Lo cobrado sin documento trae el IVA adentro y lo previsto va sin él. En régimen general se separa siempre, salvo que
+ * la empresa tenga rubros de ingreso y ninguno lo pague: basta uno que sí para no perder el impuesto.
+ */
 function sinIva(centavos: number, { impuestos, rubros }: DatosDelDinero): number {
   const ingresos = rubros.filter((rubro) => rubro.mide === 'ingreso' && rubro.mueveDinero);
-  const separaIva = impuestos?.regimen?.iva === 'general' && ingresos.length > 0 && ingresos.every((r) => r.pagaIva);
+  const todoExento = ingresos.length > 0 && ingresos.every((rubro) => !rubro.pagaIva);
+  const separaIva = impuestos?.regimen?.iva === 'general' && !todoExento;
   return separaIva ? Math.round((centavos * 100) / (100 + impuestos!.tasas.iva)) : centavos;
 }
 
+type Cobro = Extract<Bancario, { clase: 'cobro_bancario' }>;
+
+/** La cuenta de ingresos a la que Contabilidad lleva el depósito; sin ella, nulo. */
+function cuentaDeIngresoDe({ conceptoBancarioId }: Cobro, { contabilidad }: DatosDelDinero): string | null {
+  const cuentaId = contabilidad?.cuentaDeConceptoBancario.get(conceptoBancarioId);
+  return cuentaId && contabilidad!.cuentasDeIngreso.has(cuentaId) ? cuentaId : null;
+}
+
 /**
- * Sin documento, un depósito es ingreso si Contabilidad lo lleva a una cuenta de ingresos; sin Contabilidad, solo si no
- * hay módulo de ventas que lo cuente y el concepto es de cobros a clientes.
+ * Solo es venta el depósito cuyo concepto es de cobros a clientes (los intereses no lo son). Además, con Contabilidad va
+ * a una cuenta de ingresos; sin ella, no hay módulo de ventas que ya lo cuente.
  */
-function esIngreso(cobro: Extract<Bancario, { clase: 'cobro_bancario' }>, datos: DatosDelDinero): boolean {
-  const { contabilidad, conVentas } = datos;
-  if (!contabilidad) return !conVentas && cobro.esCobroDeClientes;
-  const cuentaId = contabilidad.cuentaDeConceptoBancario.get(cobro.conceptoBancarioId);
-  return !!cuentaId && contabilidad.cuentasDeIngreso.has(cuentaId);
+function esVenta(cobro: Cobro, datos: DatosDelDinero): boolean {
+  if (!cobro.esCobroDeClientes) return false;
+  return datos.contabilidad ? cuentaDeIngresoDe(cobro, datos) !== null : !datos.conVentas;
 }
 
 /**
@@ -46,14 +56,14 @@ function esIngreso(cobro: Extract<Bancario, { clase: 'cobro_bancario' }>, datos:
  * (o el actual, si ya pasó). Nulo si no es una venta.
  */
 function mesDeLaVenta(directo: DineroDirecto, datos: DatosDelDinero): string | null {
-  if (directo.clase === 'cobro_bancario') return esIngreso(directo, datos) ? directo.mes : null;
+  if (directo.clase === 'cobro_bancario') return esVenta(directo, datos) ? directo.mes : null;
   if (directo.clase !== 'anticipo') return null;
   const mesActual = `${datos.hoy.slice(0, 7)}-01`;
   return directo.mes > mesActual ? directo.mes : mesActual;
 }
 
 /**
- * Un anticipo sin aplicar o un depósito que es ingreso ya no están en lo previsto, pero su venta todavía paga impuestos.
+ * Un anticipo sin aplicar o un depósito que es venta ya no están en lo previsto, pero su venta todavía paga impuestos.
  * Cuentan solo para los impuestos; el dinero ya está en el saldo de hoy.
  */
 export function ventasSinDocumento(datos: DatosDelDinero): VentaGravada[] {
@@ -67,11 +77,16 @@ export function ventasSinDocumento(datos: DatosDelDinero): VentaGravada[] {
   });
 }
 
+/** La venta se compara sin IVA; el ingreso que no es venta solo alcanza el rubro de su cuenta. */
+function delDeposito(cobro: Cobro & HechoQueConsume, datos: DatosDelDinero): HechoQueConsume[] {
+  if (esVenta(cobro, datos)) return [{ ...cobro, centavos: sinIva(cobro.centavos, datos) }];
+  const cuentaId = cuentaDeIngresoDe(cobro, datos);
+  return cuentaId ? [{ ...cobro, cuentaId, noEsVenta: true }] : [];
+}
+
 /** Un pago del banco solo se reconoce por la cuenta contable de su concepto. */
 function delBanco(directo: Bancario & HechoQueConsume, datos: DatosDelDinero): HechoQueConsume[] {
-  if (directo.clase === 'cobro_bancario') {
-    return esIngreso(directo, datos) ? [{ ...directo, centavos: sinIva(directo.centavos, datos) }] : [];
-  }
+  if (directo.clase === 'cobro_bancario') return delDeposito(directo, datos);
   const cuentaId = datos.contabilidad?.cuentaDeConceptoBancario.get(directo.conceptoBancarioId);
   return cuentaId ? [{ ...directo, cuentaId }] : [];
 }
