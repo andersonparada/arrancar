@@ -49,11 +49,18 @@ const hechosDe = (grupo: SQL) => sql`m.articulo_id in (${POR_LOTE}) and ${grupo}
 const sinTraslados = ({ veTodasLasBodegas }: AlcanceDelEstadoDeCosto) =>
   veTodasLasBodegas ? sql`and m.tipo <> 'traslado'` : sql``;
 
-/** Sus movimientos vigentes de las bodegas que se ven, con su documento (que las lleva). */
+/**
+ * `movimientos` no lleva alcance por bodega, y el documento de la salida de un traslado también lo ve quien tiene el
+ * destino: un movimiento solo cuenta si se ve SU bodega. Los de valor se miden por la entrada que corrigen.
+ */
+const SE_VE_EL_MOVIMIENTO = sql`case when m.tipo = 'valor' then ${SE_VE_SU_ENTRADA}
+    else exists (select 1 from inventarios.bodegas b where b.id = m.bodega_id) end`;
+
+/** Sus movimientos vigentes de las bodegas que se ven, con su documento. */
 const movimientosDe = (grupo: SQL, alcance: AlcanceDelEstadoDeCosto) => sql`inventarios.movimientos m
     join inventarios.documentos d on d.id = m.documento_id
     join inventarios.articulos a on a.id = m.articulo_id
-   where m.vigente and ${hechosDe(grupo)} and (m.tipo <> 'valor' or ${SE_VE_SU_ENTRADA}) ${sinTraslados(alcance)}`;
+   where m.vigente and ${hechosDe(grupo)} and ${SE_VE_EL_MOVIMIENTO} ${sinTraslados(alcance)}`;
 
 type ConsultaDelEstado = PeriodoDeReporte & AlcanceDelEstadoDeCosto;
 

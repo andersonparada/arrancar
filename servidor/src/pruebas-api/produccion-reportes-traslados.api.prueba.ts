@@ -1,5 +1,8 @@
 /** PRO-6R: un traslado entre bodegas no es una salida de la empresa; el estado de costo cuadra con el kardex. */
+import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
+import '../modulos/core/contratos/inventarios.contratos.js';
+import { mediador } from '../modulos/core/mediador/contexto.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -7,7 +10,8 @@ import { armarHechosDeLotes } from './soporte/escenario-de-hechos-de-lotes.js';
 import { crearBodega } from './soporte/escenario-de-kardex.js';
 import { FECHA, anotar, lote, usuarioConBodegas } from './soporte/escenario-de-lotes.js';
 import { prepararMermelada, type Mermelada } from './soporte/escenario-de-mermelada.js';
-import { fijarTransito, trasladar } from './soporte/escenario-de-traslados.js';
+import { fijarTransito, recibir, trasladar } from './soporte/escenario-de-traslados.js';
+import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 
 const PERIODO = `desde=2026-01-01&hasta=${FECHA}`;
 const OTRAS = ['Menos: otras salidas, netas (pérdidas, donaciones, compras y ajustes)'];
@@ -45,13 +49,28 @@ async function valorEnElKardex(): Promise<string> {
   return fila!.valor;
 }
 
-/** Un lote de 100 frascos en 1,300.00 y la mitad enviada a la tienda ese mismo día. */
-async function loteConLaMitadEnviada(m: Mermelada) {
+/** Un lote de 100 frascos en 1,300.00 y la mitad enviada a otra bodega ese mismo día. */
+async function loteConLaMitadEnviada(m: Mermelada, destino = tienda) {
   const { orden } = await anotar(propietario(), lote(h.e, m, { cantidadProducida: '100' }));
   const renglones = [{ articuloId: m.producto, cantidad: '50', loteId: orden.loteId }];
-  const datos = { origen: h.e.bodegaId, destino: tienda, fecha: FECHA, renglones };
+  const datos = { origen: h.e.bodegaId, destino, fecha: FECHA, renglones };
   const enviado = await trasladar(propietario(), datos);
   expect(enviado.estado, JSON.stringify(enviado.cuerpo)).toBe(201);
+  return { documentoId: enviado.cuerpo.id as string, loteId: orden.loteId as string };
+}
+
+async function quienSoloVe(nombres: string, bodegaId: string) {
+  const permisos = ['produccion.reportes.ver', 'produccion.costos.ver'];
+  return usuarioConBodegas(entorno, h.e, { nombres, permisos, bodegaIds: [bodegaId] });
+}
+
+async function vender(bodegaId: string, renglon: { articuloId: string; cantidad: string; loteId: string }) {
+  const operador = await operadorDeLaCuenta(h.e.cuenta);
+  await mediador.enviar(operador, 'inventarios.registrar_salida_por_venta', {
+    origen: { modulo: 'cuentas-por-cobrar', documentoId: randomUUID() },
+    ...{ bodegaId, fecha: FECHA },
+    renglones: [renglon],
+  });
 }
 
 async function esperarCuadrado(valor: string) {
@@ -78,11 +97,31 @@ describe('el estado de costo con traslados', () => {
     await loteConLaMitadEnviada(await prepararMermelada(h.e));
 
     await esperarCuadrado('4100.00');
-    const permisos = ['produccion.reportes.ver', 'produccion.costos.ver'];
-    const quien = { nombres: 'Sara', permisos, bodegaIds: [h.e.bodegaId] };
-    const delOrigen = await estadoDeCosto(await usuarioConBodegas(entorno, h.e, quien));
+    const delOrigen = await estadoDeCosto(await quienSoloVe('Sara', h.e.bodegaId));
     // Para esa persona los dos envíos sí salieron: 700.00 y 650.00.
     expect(delOrigen[OTRAS[0]!]).toBe('1350.00');
     expect(delOrigen[AL_TERMINAR]).toBe('2750.00');
+  });
+
+  it('a quien solo ve el destino no le resta lo de la bodega de origen: en tránsito, recibido y vendido', async () => {
+    const sucursal = await crearBodega(propietario());
+    const m = await prepararMermelada(h.e);
+    const { documentoId, loteId } = await loteConLaMitadEnviada(m, sucursal);
+    const delDestino = await quienSoloVe('Delia', sucursal);
+
+    const enTransito = await estadoDeCosto(delDestino);
+    expect(enTransito[AL_TERMINAR]).toBe('0.00');
+    expect(enTransito[OTRAS[0]!]).toBeUndefined();
+
+    const recibido = await recibir(propietario(), documentoId, { fecha: FECHA });
+    expect(recibido.estado, JSON.stringify(recibido.cuerpo)).toBeLessThan(300);
+    expect((await estadoDeCosto(delDestino))[AL_TERMINAR]).toBe('650.00');
+
+    await vender(sucursal, { articuloId: m.producto, cantidad: '30', loteId });
+    const vendido = await estadoDeCosto(delDestino);
+    expect(vendido[AL_TERMINAR]).toBe('260.00');
+    // Para esa persona el traslado sí le entró, y la venta no es de las «otras salidas».
+    expect(vendido[OTRAS[0]!]).toBe('-650.00');
+    expect(vendido['Costo de lo vendido']).toBe('390.00');
   });
 });
