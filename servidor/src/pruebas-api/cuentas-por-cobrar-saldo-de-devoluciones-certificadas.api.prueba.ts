@@ -6,7 +6,7 @@ import type { MotorDePrueba } from './facturacion-fel-motor.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { registrarCliente } from './soporte/escenario-de-ventas.js';
-import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { CONTRASENA_DE_PRUEBA, crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { darPorEntregadas, trabajar } from './ventas-anular-certificada.soporte.js';
 import type { EscenarioConCertificador } from './ventas-con-certificador.soporte.js';
 import { anularDevolucion } from './ventas-con-devolucion.soporte.js';
@@ -92,6 +92,38 @@ describe('el saldo que deja una devolución certificada', () => {
     expect(aplicado.estado, JSON.stringify(aplicado.cuerpo)).toBeLessThan(300);
   });
 
+  it('con su permiso y la autorización de otra persona sí sale, y quien autoriza lee de dónde viene', async () => {
+    const { id, lineaId } = await deTres();
+    await vencer(id);
+    const aFavor = { destino: 'a_favor', clienteDelSaldoId: e.clienteId };
+    expect((await devolver(id, pedido(lineaId, '1', aFavor))).estado).toBe(200);
+    const [abono] = await comoPropietario<{ id: string }>(
+      `select d.id from cuentas_por_cobrar.documentos d
+         join cuentas_por_cobrar.devoluciones_de_venta v on v.id = d.devolucion_de_venta_id where v.venta_id = $1`,
+      [id],
+    );
+    const cuerpo = sacarSaldo(e.clienteId, abono!.id);
+    const caja = await e.dueno.get(`/api/${P}/autorizaciones/caja`);
+    const sinAutorizar = await e.dueno.post(DEVOLUCIONES_DE_SALDO, cuerpo);
+    const otra = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      nombres: 'Olga',
+      apellidos: 'Mendez',
+      permisos: ['cuentas-por-cobrar.devoluciones.crear'],
+    });
+    const autorizacion = await e.dueno.post(`/api/${P}/autorizaciones`, {
+      ...{ cajaId: caja.cuerpo.cajaId, accion: 'devolver_saldo_directo', devolucion: cuerpo },
+      ...{ usuario: (await otra.get('/api/sesion')).cuerpo.usuario.usuario, contrasena: CONTRASENA_DE_PRUEBA },
+    });
+
+    const salio = await e.dueno.post(DEVOLUCIONES_DE_SALDO, {
+      ...cuerpo,
+      autorizacionId: autorizacion.cuerpo.autorizacionId,
+    });
+
+    expect(sinAutorizar.cuerpo.error.detalles.resumen).toContain('la factura y el IVA no cambian');
+    expect(salio.estado, JSON.stringify([autorizacion.cuerpo, salio.cuerpo])).toBe(201);
+  });
+
   it('el de una nota sin terminar está reservado: ni se devuelve ni se aplica a otra compra', async () => {
     const { id, lineaId } = await aNit();
     expect((await devolver(id, pedido(lineaId, '3'))).estado).toBe(200);
@@ -156,5 +188,25 @@ describe('el saldo a favor nunca queda a nombre de una ficha genérica', () => {
     expect(abonos).toEqual([{ cliente_id: e.clienteId }]);
     const anulada = await anularDevolucion(e, conOtra.cuerpo.devolucion, { quien: e.dueno });
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
+  });
+});
+
+describe('lo que se avisa antes de pedir la nota', () => {
+  it('una factura de hace más de dos meses avisa del plazo al abrir la devolución', async () => {
+    const { id } = await aNit();
+    const avisos = async () => (await e.dueno.get(`${VENTAS}/${id}/devolucion`)).cuerpo.certificador.avisos;
+    expect(await avisos()).toEqual([]);
+
+    await comoPropietario(
+      `update libro_de_ventas.documentos d
+          set fecha_emision = (d.fecha_emision - interval '3 months')::date,
+              periodo = date_trunc('month', d.fecha_emision - interval '3 months')::date
+         from cuentas_por_cobrar.ventas v
+         join cuentas_por_cobrar.certificaciones_fel c on c.id = v.certificacion_id
+        where v.id = $1 and d.id = c.documento_de_libro_id`,
+      [id],
+    );
+
+    expect((await avisos()).join(' ')).toMatch(/mes/);
   });
 });

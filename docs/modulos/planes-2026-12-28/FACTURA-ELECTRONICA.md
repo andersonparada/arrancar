@@ -1167,10 +1167,23 @@ Devolver de una venta certificada tiene tres caminos, que decide el servidor:
 - Buscar la ficha para el saldo pide además `cuentas-por-cobrar.ventas.crear`.
 - Quien no tiene acceso a la bodega de la venta no puede devolver (igual que antes).
 - El saldo de una devolución por regularizar es de control: a una compra facturada solo se aplica con un cruce.
-- Decidir (representante) si la ficha del saldo debe tener además NIT o DPI.
 - Con `notas_a_consumidor_final` encendido, el saldo de una nota a una ficha genérica todavía queda en ella.
 - El contador no ha dado cuenta sugerida para «Devoluciones por regularizar».
 - Las pantallas no se han visto en el navegador ni en un teléfono; falta la revisión de `seguridad`.
+
+> **Respuesta del representante del usuario (2026-12-29): saldo de una devolución fuera de plazo.** El dueño puede cambiarla.
+>
+> 1. **Sacarlo en dinero:** lo autoriza otra persona, o el dueño solo, con las condiciones de CXC-DG §8 (nombrado por soporte, su contraseña otra vez, fecha de hoy, marca en el reporte) y además el permiso fuera de plazo y motivo. Un empleado, aunque sea el único usuario, necesita a otra persona. Si Bancos exige aprobación, rige la suya. Se apoya en la respuesta del dueño del 2026-12-23 («si es el dueño puede hacerlo sin problema») y aclara la respuesta 2 del 2026-12-28. El resumen para quien autoriza dice que el dinero viene de una devolución fuera de plazo.
+> 2. **Ficha del saldo a favor:** NIT o DPI no es obligatorio; se avisa si falta. Ajuste por empresa `cuentas-por-cobrar.devoluciones.identificacion_del_saldo`: `avisar` (predeterminado) o `exigir`. Una ficha genérica («CF», «C.F.», «Consumidor final…», «Clientes varios», «Cliente de mostrador») nunca guarda saldo, en ningún camino; con nota del certificador se revisa antes de pedirla.
+> 3. **Aplicarlo a otra compra y devolverla:** aplicar sigue libre. Al devolver, lo pagado con dinero real sigue las reglas comunes y se cuenta primero; lo pagado con ese saldo vuelve como saldo a favor con la misma marca, y solo sale en dinero con lo del punto 1. Igual al anular esa compra. No cambia lo ya registrado. Obligatorio antes de la primera empresa que certifique facturas; no frena la unión de C11 y C12.
+>
+> Sigue pendiente que `abogado` y contador confirmen la respuesta 2 del 2026-12-28.
+
+**Restos cerrados antes de C13 (29/12/2026):** el punto 1 (la excepción del dueño se queda; el mensaje y el resumen que
+lee quien autoriza ya lo dicen), más nombres de ficha genérica («C.F.», «Consumidores finales», «Cliente de mostrador»,
+«Clientes varios»), prueba de API del aviso de plazo y del camino completo con otra persona. **Siguen sin programar el
+ajuste del punto 2 y la herencia de la marca del punto 3** (este último, obligatorio antes de la primera empresa que
+certifique).
 
 #### FEL-C12 (FEL-12): hecho (29/12/2026), servidor y pantallas
 
@@ -1212,7 +1225,8 @@ abono) con los mismos eventos de C6. Rechazada, no cambia nada.
 - Una nota emitida no se anula en la SAT: la venta que la tiene no se puede anular.
 - Venta a NIT o CUI sin ficha de cliente: no admite notas.
 - Las notas en trámite no salen en los avisos de antes de declarar.
-- No hay prueba del asiento contable de estas notas con Contabilidad encendida.
+- Cerrados antes de C13: la rebaja no pasa de lo que queda de las líneas del tratamiento que corrige, la nota de débito
+  mayor que la factura se avisa al revisarla y la partida de las notas tiene prueba con Contabilidad encendida.
 - Las pantallas no se han visto en el navegador ni en un teléfono.
 
 ### Después: lo que abre la operación real

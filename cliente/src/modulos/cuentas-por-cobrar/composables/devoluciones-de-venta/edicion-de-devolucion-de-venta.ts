@@ -170,6 +170,12 @@ function queSeDevuelve({ lineas }: DatosParaDevolver): string {
 const aNombreDe = (datos: DatosParaDevolver, { clienteDelSaldo }: EdicionDeLaDevolucion) =>
   datos.certificador?.sinCliente && clienteDelSaldo ? `de ${clienteDelSaldo.nombre}` : 'del cliente';
 
+/** Quien autoriza sacar dinero de una factura que ya no se corrige tiene que leerlo. */
+const avisoDeFueraDePlazo = (datos: DatosParaDevolver, entregado: number) =>
+  datos.certificador?.camino === 'extemporanea' && entregado
+    ? ['Este dinero viene de una devolución fuera de plazo: la factura y el IVA no cambian.']
+    : [];
+
 /** Lo que va a pasar, en frases, para confirmar y para quien autoriza. */
 export function resumenDeLaDevolucion(datos: DatosParaDevolver, edicion: EdicionDeLaDevolucion): string {
   const { total, aLaDeuda, entregado, aFavor } = repartoDeLaEdicion(datos, edicion);
@@ -181,5 +187,6 @@ export function resumenDeLaDevolucion(datos: DatosParaDevolver, edicion: Edicion
     ...(entregado ? [`Se entregan ${dinero(entregado)} (${medio?.nombre}) a ${edicion.recibidoPor.trim()}.`] : []),
     ...chequeDeclarado(datos, edicion, entregado),
     ...(aFavor ? [`Quedan ${dinero(aFavor)} a favor ${aNombreDe(datos, edicion)}.`] : []),
+    ...avisoDeFueraDePlazo(datos, entregado),
   ].join(' ');
 }

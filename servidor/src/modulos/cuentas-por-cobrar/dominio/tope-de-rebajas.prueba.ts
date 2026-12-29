@@ -16,3 +16,11 @@ describe('tope de las rebajas', () => {
     expect(() => exigirQueLaRebajaQuepa({ ...factura, rebajasCentavos: 50_000 }, 1)).toThrow('por completo');
   });
 });
+
+describe('el tope de un tratamiento del IVA', () => {
+  it('nombra las líneas y no deja pasar de lo suyo, aunque la factura entera dé para más', () => {
+    const exentas = { facturaCentavos: 20000, debitosCentavos: 0, rebajasCentavos: 0 };
+    expect(() => exigirQueLaRebajaQuepa(exentas, 30000, 'exentas')).toThrow(/las líneas exentas .* Q200\.00/);
+    expect(() => exigirQueLaRebajaQuepa(exentas, 20000, 'exentas')).not.toThrow();
+  });
+});

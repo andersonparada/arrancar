@@ -13,6 +13,9 @@ const NOMBRES: Record<MedioDeDevolucion, string> = {
   nota_de_debito: 'nota de débito',
 };
 
+/** Quien autoriza tiene que saber que ese dinero no corrige la factura. */
+const AVISO_DE_FUERA_DE_PLAZO = 'Este dinero viene de una devolución fuera de plazo: la factura y el IVA no cambian.';
+
 const legible = (fecha: string): string => fecha.split('-').reverse().join('/');
 
 interface Datos {
@@ -60,6 +63,7 @@ export async function resumenDeLaDevolucion(
   return (
     `Se van a devolver Q${deCentavos(total)} con ${NOMBRES[revisada.medio]}${cuenta}${aNombre}, con fecha ` +
     `${legible(revisada.fecha)}. Cliente: ${revisada.clienteNombre}. Recibe: ${revisada.recibidoPor}. ` +
-    `Sale de: ${await origenesDe(dependencias, datos)}. Motivo: ${revisada.motivo}.`
+    `Sale de: ${await origenesDe(dependencias, datos)}. Motivo: ${revisada.motivo}.` +
+    (revisada.fueraDePlazo ? ` ${AVISO_DE_FUERA_DE_PLAZO}` : '')
   );
 }

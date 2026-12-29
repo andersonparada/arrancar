@@ -50,7 +50,8 @@ const notasPedidas = async (ventaId: string) => {
 
 // Va primero: la empresa deja el régimen general para las pruebas de pequeño contribuyente.
 describe('régimen general, factura con gravado y exento', () => {
-  it('la devolución que el Libro no admitiría por IVA no se pide al certificador', async () => {
+  /** Cinco de maíz (Q560.00, gravado) y un servicio exento de Q500.00. */
+  async function venderMixta() {
     const concepto = await e.cuenta.propietario.get('/api/libro-de-ventas/conceptos-de-ingreso');
     const exentoId = await crearProducto(e as never, {
       ...{ tipo: 'servicio', precio: '500.00', claseFiscal: 'exenta', escenarioDeExencion: 9 },
@@ -64,6 +65,31 @@ describe('régimen general, factura con gravado y exento', () => {
       ],
       pagos: [{ medioId: e.medios.efectivo, monto: '1060.00' }],
     });
+    const lineas = await comoPropietario<{ id: string }>(
+      'select id from cuentas_por_cobrar.lineas_de_venta where venta_id = $1 and producto_id = $2',
+      [venta.id, exentoId],
+    );
+    return { ...venta, lineaExentaId: lineas[0]!.id };
+  }
+
+  it('la rebaja no pasa de lo que queda de las líneas que corrige, aunque la factura dé para más', async () => {
+    const venta = await venderMixta();
+
+    const demas = await rebajar(venta.id, '500.01', venta.lineaExentaId);
+    expect(demas.cuerpo.error, JSON.stringify(demas.cuerpo)).toMatchObject({ codigo: 'rebaja_excede_la_factura' });
+    expect(demas.cuerpo.error.mensaje).toContain('exentas');
+
+    expect((await rebajar(venta.id, '400.00', venta.lineaExentaId)).estado).toBe(201);
+    await certificadas.trabajar();
+    expect((await rebajar(venta.id, '100.01', venta.lineaExentaId)).cuerpo.error.codigo).toBe(
+      'rebaja_excede_la_factura',
+    );
+    expect((await rebajar(venta.id, '100.00', venta.lineaExentaId)).estado).toBe(201);
+    expect(await notasPedidas(venta.id)).toBe(2);
+  });
+
+  it('la devolución que el Libro no admitiría por IVA no se pide al certificador', async () => {
+    const venta = await venderMixta();
     const rebajada = await rebajar(venta.id, '112.00', venta.lineaId);
     expect(rebajada.estado, JSON.stringify(rebajada.cuerpo)).toBe(201);
     await certificadas.trabajar();
