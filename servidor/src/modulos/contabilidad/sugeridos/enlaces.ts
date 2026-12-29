@@ -39,4 +39,7 @@ export const ROLES_SIN_ENLACE_SUGERIDO: Partial<Record<RolDeCuenta, string>> = {
   iva_no_acreditable: 'Sin enlace el IVA se suma al costo, que es lo correcto si no hay crédito fiscal.',
   recuperacion_de_provisiones_laborales: 'Sin enlace baja el mismo gasto, que es lo correcto.',
   costos_manuales_de_activos: 'La cuenta se elige por procedencia cuando se usa.',
+  ventas_por_certificar: 'Transitoria de la factura electrónica; el contador todavía no le asigna cuenta sugerida.',
+  clientes_por_facturar: 'De la factura electrónica; el contador todavía no le asigna cuenta sugerida.',
+  tarjeta_por_liquidar: 'De la factura electrónica; el contador todavía no le asigna cuenta sugerida.',
 };

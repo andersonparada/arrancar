@@ -9,7 +9,9 @@ import {
   type PlanDeHecho,
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
+import { lineaDeLaNota } from './cobros-lineas.js';
 import { glosaDe } from './glosas.js';
+import { rolDelDineroAlCertificar } from './ventas-dinero.js';
 import { planSinRegla, type Explicacion } from './ventas-sin-regla.js';
 
 export const RECURSO_DE_DOCUMENTOS_DE_VENTA = 'libro-de-ventas.documentos';
@@ -47,13 +49,37 @@ function porQueNoCuadraConElTotal({ liquidacion = [], totalCentavos, retenciones
   return liquidacion.length === 0 || liquidado === totalCentavos ? null : SIN_ASENTAR_SOLO.incompleto;
 }
 
+/** Lo cobrado en la venta sin ficha: el total, en cuentas que se conocen; con destino en la cartera no aplica. */
+function porQueNoEntroEnLaVenta({ cobradoEnLaVenta, totalCentavos }: Registrado): string | null {
+  if (!cobradoEnLaVenta) return null;
+  const sinCuenta = cobradoEnLaVenta.some(
+    ({ movimientoId, destinoDelDinero }) => !movimientoId && !rolDelDineroAlCertificar(destinoDelDinero),
+  );
+  if (sinCuenta) return SIN_ASENTAR_SOLO.forma;
+  const cobrado = cobradoEnLaVenta.reduce((total, { montoCentavos }) => total + montoCentavos, 0);
+  return cobrado === totalCentavos ? null : SIN_ASENTAR_SOLO.incompleto;
+}
+
+/** A Clientes por el total; la venta de contado sin ficha, a donde entró su dinero. */
+function cargoDelDocumento(datos: Registrado, lado: Lado): LineaPlanificada[] {
+  if (!datos.cobradoEnLaVenta) {
+    return [{ rol: 'clientes', clienteId: datos.clienteId, ...lado(datos.totalCentavos, true) }];
+  }
+  return datos.cobradoEnLaVenta.map(({ movimientoId, destinoDelDinero, montoCentavos }) => ({
+    ...(movimientoId
+      ? lineaDeLaNota(movimientoId, montoCentavos)
+      : { rol: rolDelDineroAlCertificar(destinoDelDinero)! }),
+    ...lado(montoCentavos, true),
+  }));
+}
+
 /**
  * Un documento sin destino se asienta contra Clientes si todo lo liquidado pasa por allí y suma su total. Sin nada
  * liquidado (nadie preguntó cómo se cobró: no hay cartera) va entero, salvo que lleve retención.
  */
 function porQueNoPasaPorClientes(datos: Registrado): string | null {
   const { destino, liquidacion = [], tipo } = datos;
-  if (destino === 'cuentas-por-cobrar') return null;
+  if (destino === 'cuentas-por-cobrar' || datos.cobradoEnLaVenta) return porQueNoEntroEnLaVenta(datos);
   if (tipo === 'recibo') return SIN_ASENTAR_SOLO.recibo;
   if (!liquidacion.every(({ clase }) => A_CLIENTES.includes(clase))) return SIN_ASENTAR_SOLO.forma;
   return porQueNoCuadraConElTotal(datos);
@@ -83,6 +109,8 @@ function sinReglaDe(datos: Registrado): Partial<Explicacion> | null {
   return datos.tieneVentaDeActivo ? DE_ACTIVO_FIJO : null;
 }
 
+type Lado = (monto: number, alDebe: boolean) => { debe: number; haber: number };
+
 /** Clientes por el total contra las ventas de cada concepto y el IVA débito (sin IVA, todo a las ventas). */
 function lineasDelDocumento(datos: Registrado): LineaPlanificada[] {
   const porConcepto = new Map<string, number>();
@@ -94,10 +122,9 @@ function lineasDelDocumento(datos: Registrado): LineaPlanificada[] {
     { rol: 'iva_debito_fiscal' as const, monto: suma(datos, 'ivaCentavos') },
   ];
   const invertido = REBAJAN.includes(datos.tipo);
-  const lado = (monto: number, alDebe: boolean) =>
-    alDebe !== invertido ? { debe: monto, haber: 0 } : { debe: 0, haber: monto };
+  const lado: Lado = (monto, alDebe) => (alDebe !== invertido ? { debe: monto, haber: 0 } : { debe: 0, haber: monto });
   return [
-    { rol: 'clientes', clienteId: datos.clienteId, ...lado(datos.totalCentavos, true) },
+    ...cargoDelDocumento(datos, lado),
     ...abonos.map(({ monto, ...linea }) => ({ ...linea, ...lado(monto, false) })),
   ];
 }

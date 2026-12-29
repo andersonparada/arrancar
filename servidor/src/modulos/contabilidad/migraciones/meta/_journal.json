@@ -316,6 +316,13 @@
       "when": 1798513953768,
       "tag": "0044_ca8_huecos_del_cierre",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798524942145,
+      "tag": "0045_fel_c6_roles_de_certificacion",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,7 @@ import { saldosDeClientes, type SaldoDeClienteParaContabilidad } from '../../../
 import type { DineroGuardado } from '../../puertos/puerto-del-dinero-guardado.js';
 import type { ConsultasDeReportesDeCartera } from '../../puertos/puertos-de-reportes-de-cartera.js';
 import type { TercerosDeClientes } from '../../puertos/puertos-de-saldos-para-contabilidad.js';
+import type { VentasSinFactura } from '../../puertos/puertos-de-ventas-sin-factura.js';
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 interface Pregunta {
@@ -21,6 +22,7 @@ interface Dependencias {
   cartera: Pick<ConsultasDeReportesDeCartera, 'carteraAl'>;
   terceros: TercerosDeClientes;
   dinero: Pick<DineroGuardado, 'saldosAl' | 'porConcepto'>;
+  sinFactura: VentasSinFactura;
 }
 
 /** Antes de cualquier fecha posible: para saber si alguna vez hubo dinero guardado. */
@@ -75,7 +77,12 @@ export class ResponderSaldosDeAuxiliaresDeVentas extends CasoDeUsoConFuncion<Pre
     const { efectivoCentavos, chequesCentavos } = await this.dependencias.dinero.saldosAl(fecha);
     const guardado = efectivoCentavos + chequesCentavos;
     if (proposito === 'apertura') return { nombreDelModulo, lineas, pendientes: avisoDelGuardado(guardado) };
-    const todas = [...lineas, ...enCeroLosQueFaltan(lineas), ...(await this.delDinero(fecha, guardado))];
+    const todas = [
+      ...lineas,
+      ...enCeroLosQueFaltan(lineas),
+      ...(await this.porFacturar(fecha)),
+      ...(await this.delDinero(fecha, guardado)),
+    ];
     return { nombreDelModulo, lineas: todas, pendientes: [] };
   }
 
@@ -83,6 +90,21 @@ export class ResponderSaldosDeAuxiliaresDeVentas extends CasoDeUsoConFuncion<Pre
     const { cartera, terceros } = this.dependencias;
     const saldos = saldosDeClientes(await cartera.carteraAl(fecha));
     return lineasDeClientes(saldos, await terceros.de(saldos.map(({ clienteId }) => clienteId)));
+  }
+
+  /** Solo en la cuadratura y solo si la empresa certifica desde la venta; sin saldos, cero. */
+  private async porFacturar(fecha: string): Promise<LineaDeSaldoDeAuxiliar[]> {
+    const { sinFactura, terceros } = this.dependencias;
+    const saldos = await sinFactura.porFacturarAl(fecha);
+    if (saldos === null) return [];
+    const etiqueta = 'Clientes por facturar';
+    if (saldos.length === 0) return [enCero('clientes_por_facturar', etiqueta)];
+    const deTercero = await terceros.de(saldos.map(({ clienteId }) => clienteId));
+    return saldos.map(({ clienteId, nombreDelCliente, montoCentavos }) => ({
+      ...{ rol: 'clientes_por_facturar' as const, llave: null, montoCentavos },
+      terceroId: deTercero.get(clienteId) ?? null,
+      etiqueta: `${etiqueta}: ${nombreDelCliente}`,
+    }));
   }
 
   /** Quien nunca guardó dinero (vende con caja) no informa la línea: su efectivo está en los turnos. */

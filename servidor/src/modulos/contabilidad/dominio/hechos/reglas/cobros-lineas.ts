@@ -6,7 +6,7 @@ import { HechoIncompleto } from '../errores-de-hechos.js';
 import type { LineaPlanificada } from '../plan-de-hecho.js';
 import { lineaDeBanco, parContable } from './ayudas-de-reglas.js';
 import { RECURSO_DE_MOVIMIENTOS_DE_BANCOS } from './bancos-movimientos.js';
-import { rolDelDinero } from './ventas-dinero.js';
+import { rolDelDinero, rolDelDineroAlCertificar } from './ventas-dinero.js';
 
 export type Cobrado = EventosDominio['cuentas-por-cobrar.cobro_registrado'];
 
@@ -14,6 +14,10 @@ export const ROL_DE_LA_RETENCION = {
   iva: 'iva_retenido_por_acreditar',
   isr: 'isr_retenido_por_acreditar',
 } as const satisfies Record<NonNullable<RetencionDeCobroRegistrada['impuesto']>, RolDeCuenta>;
+
+/** La cuenta del dinero; con `fechaContable` (el recibo de una certificación) también la de la tarjeta. */
+export const rolDeEsteCobro = ({ fechaContable, destinoDelDinero }: Cobrado) =>
+  fechaContable ? rolDelDineroAlCertificar(destinoDelDinero) : rolDelDinero(destinoDelDinero);
 
 /** La línea de Clientes o de Anticipos, con el cliente como tercero. */
 export const delCliente = (rol: 'clientes' | 'anticipos_de_clientes', clienteId: string) => ({ rol, clienteId });
@@ -23,7 +27,7 @@ export const aplicacionDelAnticipo = (clienteId: string, monto: number, invertid
   parContable(delCliente('anticipos_de_clientes', clienteId), delCliente('clientes', clienteId), { monto, invertido });
 
 /** La nota que Bancos ya tenía: el banco ya está cargado; se descarga la cuenta que abonó esa nota. */
-function lineaDeLaNota({ movimientoId }: Cobrado, monto: number): LineaPlanificada {
+export function lineaDeLaNota(movimientoId: string | null | undefined, monto: number): LineaPlanificada {
   if (!movimientoId) throw new HechoIncompleto('el evento', 'movimiento de Bancos');
   const cuentaAbonadaPor = { modulo: RECURSO_DE_MOVIMIENTOS_DE_BANCOS, documentoId: movimientoId };
   return { rol: 'banco_sin_modulo', cuentaAbonadaPor, debe: monto, haber: 0 };
@@ -33,9 +37,9 @@ function lineaDeLaNota({ movimientoId }: Cobrado, monto: number): LineaPlanifica
 export function lineaDelDinero(cobro: Cobrado): LineaPlanificada | null {
   const { forma, destinoDelDinero, cuentaBancariaId, montoCentavos } = cobro;
   if (montoCentavos <= 0) return null;
-  if (forma === 'nota_ligada') return lineaDeLaNota(cobro, montoCentavos);
+  if (forma === 'nota_ligada') return lineaDeLaNota(cobro.movimientoId, montoCentavos);
   if (destinoDelDinero === 'banco' && cuentaBancariaId) {
     return lineaDeBanco(cuentaBancariaId, { debe: montoCentavos });
   }
-  return { rol: rolDelDinero(destinoDelDinero)!, debe: montoCentavos, haber: 0 };
+  return { rol: rolDeEsteCobro(cobro)!, debe: montoCentavos, haber: 0 };
 }

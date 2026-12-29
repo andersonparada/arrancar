@@ -19,12 +19,14 @@ import {
 } from '../../../dominio/hechos/reglas/dinero-guardado.js';
 import { RECURSO_DE_DOCUMENTOS_DE_VENTA } from '../../../dominio/hechos/reglas/ventas-del-libro.js';
 import { RECURSO_DE_VENTAS } from '../../../dominio/hechos/reglas/ventas-dinero.js';
+import { RECURSO_DE_VENTAS_POR_CERTIFICAR } from '../../../dominio/hechos/reglas/ventas-por-certificar.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import type { Generado } from './generador-de-hecho.js';
 
 /** Los eventos que son el alta de cada origen de Ventas y cobros y del Libro de ventas. */
 const ALTAS: Record<string, readonly string[]> = {
   [RECURSO_DE_VENTAS]: ['cuentas-por-cobrar.venta_registrada', 'cuentas-por-cobrar.venta_entregada'],
+  [RECURSO_DE_VENTAS_POR_CERTIFICAR]: ['cuentas-por-cobrar.venta_registrada', 'cuentas-por-cobrar.venta_entregada'],
   [RECURSO_DE_COBROS]: ['cuentas-por-cobrar.cobro_registrado'],
   [RECURSO_DE_DOCUMENTOS_DE_VENTA]: ['libro-de-ventas.documento_registrado'],
   [RECURSO_DE_DEPOSITOS]: ['cuentas-por-cobrar.deposito_de_efectivo_registrado'],

@@ -135,6 +135,11 @@ declare module '../eventos/bus-eventos.js' {
       cuentaBancariaId: string | null;
       /** La venta de la que nace el recibo (§13.3); ausente o nulo en un cobro suelto. */
       ventaId?: string | null;
+      /**
+       * Solo en el recibo que nace al certificar una venta: la fecha de emisión de la factura, con la que se asienta todo.
+       * `fecha` sigue siendo la del dinero, que es la que imprime el recibo.
+       */
+      fechaContable?: string;
       destinoDelDinero: DestinoDelDineroDeUnCobro;
       aplicaciones: AplicacionDeCobroRegistrada[];
       retenciones: RetencionDeCobroRegistrada[];

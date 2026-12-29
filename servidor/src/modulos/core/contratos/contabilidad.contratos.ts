@@ -117,6 +117,10 @@ export const ROLES_DE_CUENTA = [
   'cuentas_por_cobrar_a_socios',
   'cuentas_por_pagar_a_socios',
   'aportes_del_propietario',
+  // Venta que se certifica desde la venta y aún no tiene factura, y la tarjeta que se le cobró (FEL C6).
+  'ventas_por_certificar',
+  'clientes_por_facturar',
+  'tarjeta_por_liquidar',
   // Cierre anual: a dónde va la ganancia de una empresa individual.
   'capital_del_propietario',
 ] as const;
