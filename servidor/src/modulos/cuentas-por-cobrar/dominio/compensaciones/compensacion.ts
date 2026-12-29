@@ -24,3 +24,13 @@ export interface RenglonDeCompensacion {
   /** Quien autorizó el pago del cargo; nulo en lo que se cobra. */
   autorizadoPor: string | null;
 }
+
+export const RECURSO_DE_COMPENSACIONES = 'cuentas-por-cobrar.compensaciones';
+
+export const CORRELATIVO_DE_COMPENSACIONES = 'cuentas-por-cobrar.compensaciones';
+
+export const MAXIMO_DE_DOCUMENTOS_POR_LADO = 100;
+
+/** El número como se lee y como queda de referencia en el cobro y en el pago: `7/2026`, o `7` sin reinicio anual. */
+export const numeroDeCompensacion = (numero: number, anio: number): string =>
+  anio > 0 ? `${numero}/${anio}` : String(numero);

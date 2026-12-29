@@ -1,0 +1,59 @@
+import { MAXIMO_DE_DOCUMENTOS_POR_LADO, type TipoDeRespaldo } from './compensacion.js';
+import {
+  DocumentosDeCompensacionInvalidos,
+  FechaDeCompensacionInvalida,
+  LadosQueNoCuadran,
+  MotivoDeLaFechaObligatorio,
+  RespaldoIncompleto,
+} from './errores.js';
+
+export interface LineaPorCompensar {
+  cargoId: string;
+  montoCentavos: number;
+}
+
+export const sumaDeLineas = (lineas: readonly LineaPorCompensar[]): number =>
+  lineas.reduce((total, { montoCentavos }) => total + montoCentavos, 0);
+
+/** @throws DocumentosDeCompensacionInvalidos, LadosQueNoCuadran */
+export function exigirLados(porCobrar: readonly LineaPorCompensar[], porPagar: readonly LineaPorCompensar[]): void {
+  const caben = (lineas: readonly LineaPorCompensar[]) =>
+    lineas.length > 0 && lineas.length <= MAXIMO_DE_DOCUMENTOS_POR_LADO;
+  if (!caben(porCobrar) || !caben(porPagar)) throw new DocumentosDeCompensacionInvalidos();
+  if (sumaDeLineas(porCobrar) !== sumaDeLineas(porPagar)) throw new LadosQueNoCuadran();
+}
+
+export interface FechaPedida {
+  fecha: string;
+  hoy: string;
+  motivoDeLaFecha?: string | undefined;
+}
+
+/** No futura y, si es de otro mes, con su motivo. @throws FechaDeCompensacionInvalida, MotivoDeLaFechaObligatorio */
+export function exigirFecha({ fecha, hoy, motivoDeLaFecha }: FechaPedida): void {
+  if (fecha > hoy) throw new FechaDeCompensacionInvalida(null);
+  if (fecha.slice(0, 7) !== hoy.slice(0, 7) && !motivoDeLaFecha?.trim()) throw new MotivoDeLaFechaObligatorio();
+}
+
+export interface RespaldoPedido {
+  tipoDeRespaldo: TipoDeRespaldo;
+  numeroDeRespaldo?: string | undefined;
+  fechaDeRespaldo?: string | undefined;
+}
+
+/** @throws RespaldoIncompleto */
+export function exigirRespaldo({ tipoDeRespaldo, numeroDeRespaldo, fechaDeRespaldo }: RespaldoPedido): void {
+  if (tipoDeRespaldo !== 'liquidacion_firmada' && !(numeroDeRespaldo?.trim() && fechaDeRespaldo)) {
+    throw new RespaldoIncompleto();
+  }
+}
+
+/** Reparte un total entre saldos, en el orden en que vienen (del documento más viejo al más nuevo). */
+export function repartir(totalCentavos: number, disponibles: readonly number[]): number[] {
+  let resto = totalCentavos;
+  return disponibles.map((disponible) => {
+    const parte = Math.min(resto, disponible);
+    resto -= parte;
+    return parte;
+  });
+}

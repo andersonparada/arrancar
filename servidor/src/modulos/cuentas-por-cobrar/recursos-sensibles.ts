@@ -2,6 +2,7 @@ import type { DefinicionRecursoSensible } from '../core/modulos-sistema/definici
 import { RECURSO_DE_DEPOSITOS } from './aplicacion/apoyo/depositos-de-efectivo/dependencias-de-depositos.js';
 import { PERMISO_DE_VER_SALDOS } from './aplicacion/apoyo/depositos-de-efectivo/recorte-de-saldos.js';
 import { RECURSO_DE_SALIDAS } from './aplicacion/apoyo/salidas-de-valores/dependencias-de-salidas.js';
+import { RECURSO_DE_COMPENSACIONES } from './dominio/compensaciones/compensacion.js';
 import { PERMISO_DE_VER_ESPERADO } from './dominio/reglas-de-arqueos.js';
 
 /**
@@ -15,5 +16,6 @@ export const RECURSOS_SENSIBLES_DE_VENTAS: readonly DefinicionRecursoSensible[] 
   { recurso: RECURSO_DE_DEPOSITOS, permisoParaVer: PERMISO_DE_VER_SALDOS },
   { recurso: 'cuentas-por-cobrar.conteos-de-valores', permisoParaVer: PERMISO_DE_VER_SALDOS },
   { recurso: 'cuentas-por-cobrar.ajustes-de-conteo', permisoParaVer: PERMISO_DE_VER_SALDOS },
+  { recurso: RECURSO_DE_COMPENSACIONES, permisoParaVer: 'cuentas-por-cobrar.compensaciones.ver' },
   { recurso: RECURSO_DE_SALIDAS, permisoParaVer: 'cuentas-por-cobrar.salidas-de-valores.ver' },
 ];
