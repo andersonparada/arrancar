@@ -22,4 +22,6 @@ export interface PlanoDeLocalidadDto {
   parcelas: ParcelaDelPlano[];
   sinDibujo: { parcelaId: string; codigo: string; nombre: string }[];
   avisos: AvisoDelPlano[];
+  /** El plano es tan grande o enredado que no se compararon todas las figuras. */
+  revisionIncompleta: boolean;
 }

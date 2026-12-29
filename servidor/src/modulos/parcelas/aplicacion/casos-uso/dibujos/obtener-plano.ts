@@ -21,8 +21,9 @@ const enElPlano = (parcela: ParcelaDto, { dibujo, usoVigente }: DibujoDelPlano):
   geometria: simplificarGeometria(dibujo.geometria),
 });
 
-/** Los avisos se calculan con la forma completa, no con la simplificada. */
-function avisosDe(dibujadas: { parcela: ParcelaDto; dibujo: DibujoDelPlano['dibujo'] }[]) {
+type Dibujada = { parcela: ParcelaDto } & DibujoDelPlano;
+
+function avisosDe(dibujadas: Dibujada[]) {
   return avisosDelPlano(
     dibujadas.map(({ parcela, dibujo }) => ({
       parcelaId: parcela.id,
@@ -38,22 +39,29 @@ function avisosDe(dibujadas: { parcela: ParcelaDto; dibujo: DibujoDelPlano['dibu
 export class ObtenerPlano {
   constructor(private readonly dependencias: DependenciasDeParcelas) {}
 
-  ejecutar(operador: Operador, localidadId: string): Promise<PlanoDeLocalidadDto> {
+  /** La geometría se simplifica y compara ya fuera de la transacción: no la deja abierta mientras calcula. */
+  async ejecutar(operador: Operador, localidadId: string): Promise<PlanoDeLocalidadDto> {
+    const { dibujadas, sinDibujo } = await this.leer(operador, localidadId);
+    return {
+      parcelas: dibujadas.map(({ parcela, ...hallado }) => enElPlano(parcela, hallado)),
+      sinDibujo,
+      ...avisosDe(dibujadas),
+    };
+  }
+
+  private leer(operador: Operador, localidadId: string) {
     const { unidadDeTrabajo, consultas, dibujos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const parcelas = await consultas.listar({ localidadId, soloActivas: true });
       const porParcela = new Map((await dibujos.delPlano(localidadId)).map((d) => [d.dibujo.parcelaId, d]));
-      const dibujadas = parcelas.flatMap((parcela) => {
+      const dibujadas: Dibujada[] = parcelas.flatMap((parcela) => {
         const hallado = porParcela.get(parcela.id);
         return hallado ? [{ parcela, ...hallado }] : [];
       });
-      return {
-        parcelas: dibujadas.map(({ parcela, ...hallado }) => enElPlano(parcela, hallado)),
-        sinDibujo: parcelas
-          .filter(({ id }) => !porParcela.has(id))
-          .map(({ id, codigo, nombre }) => ({ parcelaId: id, codigo, nombre })),
-        avisos: avisosDe(dibujadas),
-      };
+      const sinDibujo = parcelas
+        .filter(({ id }) => !porParcela.has(id))
+        .map(({ id, codigo, nombre }) => ({ parcelaId: id, codigo, nombre }));
+      return { dibujadas, sinDibujo };
     });
   }
 }

@@ -4,10 +4,15 @@
  */
 import { aPlano, dentroDe, distanciaAlSegmento, origenDe, siguiente, type AnilloPlano } from './plano.js';
 import type { MultiPoligono } from './geometria.js';
+import { indicesSimplificados } from './simplificacion.js';
 import type { Punto } from './proyeccion.js';
 
 /** Sin precisión (archivo o tabla) se tolera un metro. */
 const TOLERANCIA_SIN_PRECISION_M = 1;
+/** Para avisar basta una forma gruesa: el costo de comparar dos figuras crece con el producto de sus vértices. */
+const MAXIMO_DE_VERTICES_POR_FIGURA = 200;
+/** Comparaciones de punto contra lado en toda la finca (menos de un segundo). */
+export const PRESUPUESTO_DE_COMPARACIONES = 10_000_000;
 
 export interface FiguraDelPlano {
   parcelaId: string;
@@ -20,6 +25,17 @@ export interface FiguraDelPlano {
 export interface AvisoDelPlano {
   parcelaId: string;
   mensaje: string;
+}
+
+export interface RevisionDelPlano {
+  avisos: AvisoDelPlano[];
+  /** Se agotó el presupuesto: faltaron pares por comparar. */
+  revisionIncompleta: boolean;
+}
+
+interface Presupuesto {
+  resta: number;
+  agotado: boolean;
 }
 
 interface Preparada extends FiguraDelPlano {
@@ -41,8 +57,22 @@ function muestrasDe(anillo: AnilloPlano): Punto[] {
   return [...anillo, ...medios, ...(dentroDe(centro, anillo) ? [centro] : [])];
 }
 
+/** Quita detalle hasta caber en el tope; si aun así sobra, toma un vértice de cada tantos. */
+function acotar(anillo: AnilloPlano, tope: number): AnilloPlano {
+  let corto = anillo;
+  for (const tolerancia of [2, 8, 32]) {
+    if (corto.length <= tope) return corto;
+    const previo = corto;
+    corto = indicesSimplificados(previo, tolerancia).map((i) => previo[i] as Punto);
+  }
+  const cada = Math.ceil(corto.length / tope);
+  return corto.filter((_, i) => i % cada === 0);
+}
+
 function preparar(figura: FiguraDelPlano, origen: Punto): Preparada {
-  const contornos = figura.geometria.coordinates.map((parte) => aPlano((parte[0] ?? []).slice(0, -1), origen));
+  const partes = figura.geometria.coordinates;
+  const tope = Math.max(Math.floor(MAXIMO_DE_VERTICES_POR_FIGURA / partes.length), 8);
+  const contornos = partes.map((parte) => acotar(aPlano((parte[0] ?? []).slice(0, -1), origen), tope));
   const puntos = contornos.flat();
   const xs = puntos.map(({ x }) => x);
   const ys = puntos.map(({ y }) => y);
@@ -66,32 +96,49 @@ function pasaElBorde(una: Preparada, otra: Preparada, hacia: 'dentro' | 'fuera')
 const separadas = ({ caja: a }: Preparada, { caja: b }: Preparada): boolean =>
   a.minX > b.maxX || b.minX > a.maxX || a.minY > b.maxY || b.minY > a.maxY;
 
-const seEnciman = (una: Preparada, otra: Preparada): boolean =>
-  !separadas(una, otra) && (pasaElBorde(una, otra, 'dentro') || pasaElBorde(otra, una, 'dentro'));
+const vertices = ({ contornos }: Preparada): number => contornos.reduce((suma, anillo) => suma + anillo.length, 0);
+
+/** Descuenta lo que cuesta comparar las dos; `false` si ya no alcanza. */
+function alcanza(presupuesto: Presupuesto, una: Preparada, otra: Preparada): boolean {
+  const costo = una.muestras.length * vertices(otra) + otra.muestras.length * vertices(una);
+  if (costo > presupuesto.resta) {
+    presupuesto.agotado = true;
+    return false;
+  }
+  presupuesto.resta -= costo;
+  return true;
+}
+
+const seEnciman = (una: Preparada, otra: Preparada, presupuesto: Presupuesto): boolean =>
+  !separadas(una, otra) &&
+  alcanza(presupuesto, una, otra) &&
+  (pasaElBorde(una, otra, 'dentro') || pasaElBorde(otra, una, 'dentro'));
 
 /** Vecinas son las hijas de una misma madre (o las de primer nivel entre sí). */
-function avisosDeVecinas(figuras: Preparada[]): AvisoDelPlano[] {
+function avisosDeVecinas(figuras: Preparada[], presupuesto: Presupuesto): AvisoDelPlano[] {
   return figuras.flatMap((una, i) =>
     figuras
       .slice(i + 1)
-      .filter((otra) => otra.madreId === una.madreId && seEnciman(una, otra))
+      .filter((otra) => otra.madreId === una.madreId && seEnciman(una, otra, presupuesto))
       .map((otra) => ({ parcelaId: una.parcelaId, mensaje: `${una.codigo} se encima con ${otra.codigo}.` })),
   );
 }
 
-function avisosDeSalida(figuras: Preparada[]): AvisoDelPlano[] {
+function avisosDeSalida(figuras: Preparada[], presupuesto: Presupuesto): AvisoDelPlano[] {
   const porId = new Map(figuras.map((figura) => [figura.parcelaId, figura]));
   return figuras.flatMap((hija) => {
     const madre = hija.madreId ? porId.get(hija.madreId) : undefined;
-    if (!madre || !pasaElBorde(hija, madre, 'fuera')) return [];
+    if (!madre || !alcanza(presupuesto, hija, madre) || !pasaElBorde(hija, madre, 'fuera')) return [];
     return [{ parcelaId: hija.parcelaId, mensaje: `${hija.codigo} se sale de ${madre.codigo}.` }];
   });
 }
 
-export function avisosDelPlano(figuras: FiguraDelPlano[]): AvisoDelPlano[] {
+export function avisosDelPlano(figuras: FiguraDelPlano[], tope = PRESUPUESTO_DE_COMPARACIONES): RevisionDelPlano {
   const primero = figuras[0]?.geometria.coordinates[0]?.[0]?.[0];
-  if (!primero) return [];
+  if (!primero) return { avisos: [], revisionIncompleta: false };
   const origen = origenDe(primero);
   const preparadas = figuras.map((figura) => preparar(figura, origen));
-  return [...avisosDeSalida(preparadas), ...avisosDeVecinas(preparadas)];
+  const presupuesto = { resta: tope, agotado: false };
+  const avisos = [...avisosDeSalida(preparadas, presupuesto), ...avisosDeVecinas(preparadas, presupuesto)];
+  return { avisos, revisionIncompleta: presupuesto.agotado };
 }

@@ -16,6 +16,8 @@ export interface EsquinaDibujada {
 
 /** Una esquina con peor precisión suele ser ubicación por Wi-Fi. */
 export const PRECISION_MAXIMA_DE_ESQUINA_M = 30;
+/** Ninguna parcela llega a tanto: un contorno así es un error o un abuso, y calcularlo ocupa al servidor. */
+export const MAXIMO_DE_PERIMETRO_M = 200_000;
 const TOLERANCIA_DEL_RECORRIDO_M = 1;
 const MAXIMO_DE_GEOMETRIA_BYTES = 262_144;
 
@@ -38,18 +40,23 @@ function exigirCoherencia(datos: DatosDeDibujo): void {
 /** Las precisiones de una caminata: por esquina, o las que informó el recorrido. */
 function precisiones(datos: DatosDeDibujo): { tipica: number; peor: number } | null {
   if (!CAMINADOS.includes(datos.metodo)) return null;
-  if (datos.metodo === 'esquinas') {
-    const lista = (datos.esquinas ?? []).map(({ precisionM }) => precisionM).sort((a, b) => a - b);
-    if (lista.length === 0) throw new DibujoInvalido('Faltan los datos de las esquinas.');
-    const peor = lista.at(-1) as number;
-    if (peor > PRECISION_MAXIMA_DE_ESQUINA_M) {
-      throw new DibujoInvalido(`Hay una esquina con más de ${PRECISION_MAXIMA_DE_ESQUINA_M} m: márquela otra vez.`);
-    }
-    return { tipica: lista[Math.floor(lista.length / 2)] as number, peor };
-  }
+  if (datos.metodo === 'esquinas') return precisionesDeEsquinas(datos);
   const { precision } = datos;
   if (!precision || precision.peorM < precision.tipicaM) throw new DibujoInvalido('Falta la precisión del recorrido.');
+  if (precision.peorM > PRECISION_MAXIMA_DE_ESQUINA_M) {
+    throw new DibujoInvalido(`Hay puntos con más de ${PRECISION_MAXIMA_DE_ESQUINA_M} m: camine otra vez el terreno.`);
+  }
   return { tipica: precision.tipicaM, peor: precision.peorM };
+}
+
+function precisionesDeEsquinas(datos: DatosDeDibujo): { tipica: number; peor: number } {
+  const lista = (datos.esquinas ?? []).map(({ precisionM }) => precisionM).sort((a, b) => a - b);
+  if (lista.length === 0) throw new DibujoInvalido('Faltan los datos de las esquinas.');
+  const peor = lista.at(-1) as number;
+  if (peor > PRECISION_MAXIMA_DE_ESQUINA_M) {
+    throw new DibujoInvalido(`Hay una esquina con más de ${PRECISION_MAXIMA_DE_ESQUINA_M} m: márquela otra vez.`);
+  }
+  return { tipica: lista[Math.floor(lista.length / 2)] as number, peor };
 }
 
 /** Un recorrido trae miles de puntos casi en línea: se guardan los que cambian la forma más de 1 m. */
@@ -94,10 +101,18 @@ function margen(datos: DatosDeDibujo, figura: FiguraLimpia, esquinas: EsquinaGua
   return metros.toFixed(2);
 }
 
+/** Se revisa antes de simplificar, medir y comparar, que es lo que cuesta. */
+function exigirTamanoPosible(figura: FiguraLimpia): void {
+  if (medidas(figura).perimetroM <= MAXIMO_DE_PERIMETRO_M) return;
+  const kilometros = MAXIMO_DE_PERIMETRO_M / 1000;
+  throw new DibujoInvalido(`El contorno mide más de ${kilometros} km: revise los puntos o dibuje por partes.`);
+}
+
 export function medirDibujo(datos: DatosDeDibujo) {
   exigirCoherencia(datos);
   const precision = precisiones(datos);
   const limpia = limpiarFigura(datos.geometria);
+  exigirTamanoPosible(limpia);
   const figura = datos.metodo === 'recorrido' || datos.metodo === 'mixto' ? simplificada(limpia) : limpia;
   const geometria = aGeoJson(figura);
   if (JSON.stringify(geometria).length > MAXIMO_DE_GEOMETRIA_BYTES)

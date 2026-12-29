@@ -16,25 +16,30 @@ export function medidas({ partes }: FiguraLimpia): { areaM2: number; perimetroM:
   };
 }
 
-/** El punto del anillo que queda a `avance` metros del primer vértice. */
-function puntoA(anillo: AnilloPlano, avance: number): Punto {
-  let resto = avance;
-  for (let i = 0; i < anillo.length; i++) {
-    const a = anillo[i] as Punto;
-    const b = siguiente(anillo, i);
-    const largo = distancia(a, b);
-    if (resto <= largo && largo > 0) {
-      return { x: a.x + ((b.x - a.x) * resto) / largo, y: a.y + ((b.y - a.y) * resto) / largo };
-    }
-    resto -= largo;
-  }
-  return anillo[0] as Punto;
-}
+/** Con 2,000 puntos se recorren 240 km: de sobra para cualquier contorno que se admita. */
+export const MAXIMO_DE_PUNTOS_DEL_RECORRIDO = 2000;
 
+/** Puntos repartidos a distancias iguales, avanzando una sola vez por el anillo. */
 function remuestrear(anillo: AnilloPlano): AnilloPlano {
   const largo = perimetro(anillo);
-  const cantidad = Math.max(4, Math.round(largo / PASO_DEL_RECORRIDO_M));
-  return Array.from({ length: cantidad }, (_, i) => puntoA(anillo, (largo * i) / cantidad));
+  const cuantos = Math.round(largo / PASO_DEL_RECORRIDO_M);
+  const cantidad = Math.min(MAXIMO_DE_PUNTOS_DEL_RECORRIDO, Math.max(4, cuantos));
+  let lado = 0;
+  /** Metros recorridos hasta donde empieza el lado actual. */
+  let antes = 0;
+  return Array.from({ length: cantidad }, (_, i) => {
+    const avance = (largo * i) / cantidad;
+    let a = anillo[lado] as Punto;
+    let tramo = distancia(a, siguiente(anillo, lado));
+    while (lado < anillo.length - 1 && (avance - antes > tramo || tramo === 0)) {
+      antes += tramo;
+      a = anillo[++lado] as Punto;
+      tramo = distancia(a, siguiente(anillo, lado));
+    }
+    const b = siguiente(anillo, lado);
+    const parte = tramo === 0 ? 0 : (avance - antes) / tramo;
+    return { x: a.x + (b.x - a.x) * parte, y: a.y + (b.y - a.y) * parte };
+  });
 }
 
 /** Σ (sᵢ/2)² × |Pᵢ₊₁ − Pᵢ₋₁|² de un anillo. */

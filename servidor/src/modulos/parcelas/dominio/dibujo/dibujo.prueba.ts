@@ -4,6 +4,7 @@ import { avisosDelDibujo } from './avisos-de-dibujo.js';
 import { Dibujo, type DatosDeDibujo } from './dibujo.js';
 import { DibujoInvalido, DibujoYaAnulado } from './errores-de-dibujo.js';
 import { cuadrado } from './figuras-de-prueba.soporte.js';
+import type { Posicion } from './proyeccion.js';
 
 const contexto = {
   empresaId: Identificador.nuevo<'Empresa'>(),
@@ -50,6 +51,28 @@ describe('Dibujo', () => {
     expect(() => Dibujo.registrar(contexto, caminata({ esquinas: mala }))).toThrow(DibujoInvalido);
     expect(() => Dibujo.registrar(contexto, caminata({ esquinas: [esquina('a')] }))).toThrow(/corresponden/);
     expect(() => Dibujo.registrar(contexto, caminata({ metodo: 'archivo' }))).toThrow(/formato/);
+  });
+
+  it('rechaza enseguida un zigzag sin cruces que atraviesa el país', () => {
+    const zigzag: Posicion[] = Array.from({ length: 1000 }, (_, i) => [i % 2 === 0 ? -92 : -89, 14 + i * 0.002]);
+    const forma: Posicion[] = [...zigzag, [-93, 16.01], [-93, 13.9]];
+    const datos = caminata({
+      metodo: 'recorrido',
+      geometria: [[forma]],
+      esquinas: null,
+      precision: { tipicaM: 5, peorM: 8 },
+    });
+    const inicio = Date.now();
+
+    expect(() => Dibujo.registrar(contexto, datos)).toThrow(/más de 200 km/);
+    expect(Date.now() - inicio).toBeLessThan(3_000);
+  });
+
+  it('un recorrido o mixto tampoco admite más de 30 m de precisión', () => {
+    for (const metodo of ['recorrido', 'mixto'] as const) {
+      const datos = caminata({ metodo, esquinas: null, precision: { tipicaM: 5, peorM: 99_999 } });
+      expect(() => Dibujo.registrar(contexto, datos)).toThrow(/más de 30 m/);
+    }
   });
 
   it('un archivo no lleva margen ni precisiones', () => {

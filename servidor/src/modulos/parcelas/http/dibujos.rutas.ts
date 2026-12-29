@@ -15,16 +15,22 @@ const etiquetas = ['Parcelas'];
 /** 2,000 vértices con sus esquinas caben de sobra. */
 const LIMITE_DE_CUERPO = 640 * 1024;
 const GUARDADOS_POR_MINUTO = 20;
+/** El plano compara figuras: es la lectura que más calcula. */
+const PLANOS_POR_MINUTO = 30;
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
+/** Por usuario, para una operación que cuesta. */
+const porMinuto = (app: Aplicacion, max: number, nombre: string) =>
+  app.rateLimit({
+    max,
+    timeWindow: '1 minute',
+    keyGenerator: (solicitud: FastifyRequest) => `${nombre}:${contextoDe(solicitud).usuario.id}`,
+  });
+
 function rutasDeEscritura(app: Aplicacion, controlador: DibujosControlador) {
   const crear = proteger({ permiso: 'parcelas.dibujos.crear' });
-  const limite = app.rateLimit({
-    max: GUARDADOS_POR_MINUTO,
-    timeWindow: '1 minute',
-    keyGenerator: (solicitud: FastifyRequest) => `dibujar:${contextoDe(solicitud).usuario.id}`,
-  });
+  const limite = porMinuto(app, GUARDADOS_POR_MINUTO, 'dibujar');
   app.post('/parcelas/parcelas/:parcelaId/dibujos', {
     bodyLimit: LIMITE_DE_CUERPO,
     schema: { tags: etiquetas, params: esquemaParamsDeParcelaDibujo, body: esquemaDibujo },
@@ -53,7 +59,7 @@ export function rutasDibujos(controlador: DibujosControlador): FastifyPluginAsyn
     });
     app.get('/parcelas/plano', {
       schema: { tags: etiquetas, querystring: esquemaConsultaDePlano },
-      preHandler: proteger({ permiso: 'parcelas.parcelas.ver' }),
+      preHandler: [proteger({ permiso: 'parcelas.parcelas.ver' }), porMinuto(app, PLANOS_POR_MINUTO, 'plano')],
       handler: controlador.plano,
     });
     rutasDeEscritura(app, controlador);

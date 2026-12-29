@@ -267,4 +267,12 @@ describe('plano de la finca', () => {
     expect(delEncargado.cuerpo).toMatchObject({ parcelas: [], sinDibujo: [] });
     expect(deOtra.cuerpo).toMatchObject({ parcelas: [], sinDibujo: [] });
   });
+
+  it('el plano tiene tope de consultas por minuto y por usuario', async () => {
+    const estados: number[] = [];
+    for (let i = 0; i < 31; i++) estados.push((await planoDe(encargado, localidadId)).estado);
+
+    expect(estados.at(-1)).toBe(429);
+    expect((await planoDe(cuenta.propietario, localidadId)).estado).toBe(200);
+  });
 });

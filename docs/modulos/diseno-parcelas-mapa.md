@@ -96,6 +96,10 @@ Amplía `diseno-parcelas.md`: reemplaza la fila PA-6 de su §16 y amplía su §3
 
 No se calcula el área encimada: exige recorte de polígonos y no hace falta para avisar.
 
+**Topes contra el consumo de recursos (revisión de PA-6):** perímetro de hasta 200 km por dibujo (cifra provisional, por confirmar con el agrónomo); precisión de hasta 30 m también en recorrido y mixto; los avisos del plano comparan formas de hasta 200 vértices por parcela, con un presupuesto total de comparaciones (si se agota, el plano lo dice), fuera de la transacción; 30 consultas del plano por minuto y usuario.
+
+**En el teléfono:** no se graban puntos de orilla a menos de 5 m de las esquinas del lado, y al cerrar se revisan los cruces (misma regla del servidor) antes de guardar. «Ya estoy ahí» se confirma a más de 15 m del último punto.
+
 ## 4. Área y margen
 
 **Área.** Se proyecta a GTM, se resta un origen local y se aplica la fórmula del agrimensor (Gauss). Los huecos se restan.
