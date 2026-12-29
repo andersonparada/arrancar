@@ -161,6 +161,25 @@ describe('devolver de una factura a NIT: la nota la pide el sistema', () => {
     expect(await notasDelLibro(id)).toHaveLength(1);
   });
 
+  it('al crédito y por completar: la nota ya bajó la deuda y al terminar solo se entrega el sobrante', async () => {
+    const { id, lineaId } = await vender({
+      ...{ clienteId: e.clienteId, condicion: 'mixto' },
+      pagos: [{ medioId: e.medios.efectivo, monto: '500.00' }],
+    });
+    expect((await devolver(id, pedido(lineaId, '6'))).estado).toBe(200);
+    await cerrarTurno(e.turnoId);
+    await trabajar(motor);
+    expect(await tramiteDe(id)).toMatchObject({ estado: 'por_completar' });
+    e.turnoId = await abrirTurno(e, '1000.00');
+
+    const terminada = await devolver(id, pedido(lineaId, '6'));
+
+    expect(terminada.cuerpo, JSON.stringify(terminada.cuerpo)).toMatchObject({
+      estado: 'registrada',
+      devolucion: { total: '672.00', aLaDeuda: '620.00', entregado: '52.00' },
+    });
+  });
+
   it('la nota escrita a mano no se admite', async () => {
     const { id, lineaId } = await aNit();
 
