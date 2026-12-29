@@ -665,7 +665,8 @@ gas. «Se perdió todo» queda sin partida. Anular el lote la reversa con la fec
 ajuste.
 
 **Roles.** `costos_pasados_a_produccion` (llaves fijas «Mano de obra» y «Gastos indirectos», que ofrece Producción) y
-`variacion_de_produccion`. Sugeridos: cuentas 5.1.21 a 5.1.23, en el archivo de enlaces de «otros módulos» (Propuesta 5).
+`variacion_de_produccion`. Sugeridos: cuentas 5.1.21 a 5.1.23 y sus enlaces en un archivo aparte, `contabilidad-enlaces-finca-produccion.xlsx`
+(Propuesta 5): nombran llaves de Producción y, con el módulo apagado, harían fallar el archivo entero.
 
 **Listas de §10.3.**
 - `produccion` entra en `MODULOS_QUE_ASIENTAN_SU_SALIDA` (vale para los ajustes de costo que Producción ordene) y en la
