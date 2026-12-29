@@ -1,3 +1,5 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { BaseDeActivo } from '../../../core/contratos/contabilidad.contratos.js';
 import type { EscalonFiscal } from '../../dominio/cierre/foto-fiscal-del-ejercicio.js';
 import type { DestinoDelResultado } from '../../dominio/cierre/destino-del-resultado.js';
 
@@ -53,4 +55,9 @@ export interface ConsultasDelEjercicio {
   reversasEnAjustes(ejercicio: number, cuentaDeAjustes: string | null): Promise<PartidaDeOtroAnio[]>;
   /** El historial fiscal de la empresa; vacío sin datos fiscales. */
   escalonesFiscales(): Promise<EscalonFiscal[]>;
+}
+
+export interface BasesFiscalesDeLosModulos {
+  /** Las bases de cada bien en uso a la fecha; vacío si ningún módulo activo las lleva. */
+  aLaFecha(operador: Operador, fecha: string): Promise<BaseDeActivo[]>;
 }

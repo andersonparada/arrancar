@@ -13,6 +13,7 @@ import { exigeMotivo, sinLoSoloAlRevisar, type HallazgoDeCierre } from '../../..
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
 import { MES_DE_CIERRE } from '../../../dominio/periodo.js';
 import { ArmadorDeRevision } from '../cierre/armador-de-revision.js';
+import { avisosDeBasesFiscales } from './avisos-de-bases-fiscales.js';
 import { cifrasDelEjercicio } from './cifras-del-ejercicio.js';
 import type { DependenciasDeEjercicios } from './dependencias-de-ejercicios.js';
 import { LectorDelEjercicio, type EnlacesLeidos } from './lector-del-ejercicio.js';
@@ -79,6 +80,7 @@ export class ArmadorDelCierre {
     const hallazgos = [
       ...exigirMotivoPorLaApertura(revision.hallazgos),
       ...(calculo ? await this.delAnio(ejercicio, { calculo, foto, leidos }) : []),
+      ...(await avisosDeBasesFiscales(this.dependencias, operador, { ejercicio, foto })),
     ];
     const cifras = calculo ? cifrasDelEjercicio(calculo, leidos, await this.porAcreditar(ejercicio)) : [];
     return this.terminar({ ...leidos, faltantes, hallazgos, cifras, calculo, foto });

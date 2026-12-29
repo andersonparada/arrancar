@@ -5,6 +5,7 @@ import { ReabrirEjercicio } from '../aplicacion/casos-uso/ejercicios/reabrir-eje
 import { RevisarCierreDeEjercicio } from '../aplicacion/casos-uso/ejercicios/revisar-cierre-de-ejercicio.js';
 import { EjerciciosControlador } from '../http/ejercicios.controlador.js';
 import { rutasEjercicios } from '../http/ejercicios.rutas.js';
+import { BasesFiscalesEnMediador } from '../infraestructura/bases-fiscales-en-mediador.js';
 import { CalendarioContableDrizzle } from '../infraestructura/persistencia/calendario-contable.drizzle.js';
 import { ConstanciasDeCierreDrizzle } from '../infraestructura/persistencia/constancias-de-cierre.drizzle.js';
 import { ConsultasDeEstadosDrizzle } from '../infraestructura/persistencia/consultas-de-estados.drizzle.js';
@@ -21,6 +22,7 @@ function dependenciasDeEjercicios(): DependenciasDeEjercicios {
     delEjercicio: new ConsultasDelEjercicioDrizzle(),
     constancias: new ConstanciasDeCierreDrizzle(),
     calendario: new CalendarioContableDrizzle(),
+    bases: new BasesFiscalesEnMediador(),
     partidas: new RepositorioPartidasDrizzle(),
     consultasDePartidas: new ConsultasPartidasDrizzle(),
     periodosDePartidas: new RepositorioPeriodosDrizzle(),
