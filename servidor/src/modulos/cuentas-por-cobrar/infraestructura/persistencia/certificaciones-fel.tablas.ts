@@ -8,6 +8,7 @@ import {
   marcasDeTiempo,
   politicaPorEmpresa,
 } from '../../../core/base-datos/columnas.js';
+import { solicitudes } from '../../../facturacion-fel/infraestructura/persistencia/solicitudes.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { documentos as documentosDeVenta } from '../../../libro-de-ventas/infraestructura/persistencia/documentos.tablas.js';
@@ -50,12 +51,22 @@ const llavesDeArchivos = (t: T) => [
   }),
 ];
 
-const llaves = (t: T) => [
+/** De dónde salió: el lote que la importó o la solicitud que la certificó. */
+const llavesDelMedio = (t: T) => [
   foreignKey({
     name: 'certificaciones_fel_importacion_fk',
     columns: [t.importacionId, t.empresaId],
     foreignColumns: [importacionesDeVentas.id, importacionesDeVentas.empresaId],
   }),
+  foreignKey({
+    name: 'certificaciones_fel_solicitud_fk',
+    columns: [t.solicitudId, t.empresaId],
+    foreignColumns: [solicitudes.id, solicitudes.empresaId],
+  }),
+];
+
+const llaves = (t: T) => [
+  ...llavesDelMedio(t),
   foreignKey({
     name: 'certificaciones_fel_documento_de_libro_fk',
     columns: [t.documentoDeLibroId, t.empresaId],
@@ -89,6 +100,9 @@ const unicos = (t: T) => [
 ];
 
 const indices = (t: T) => [
+  uniqueIndex('certificaciones_fel_solicitud_unica')
+    .on(t.solicitudId)
+    .where(sql`${t.solicitudId} is not null`),
   index('certificaciones_fel_por_verificar_idx')
     .on(t.empresaId, t.verificacion)
     .where(sql`${t.verificacion} <> 'verificado'`),
@@ -123,6 +137,8 @@ export const certificacionesFel = esquemaCuentasPorCobrar.table(
     captura: text().$type<CapturaDeCertificacion>().notNull().default('automatica'),
     subtipoDeImportacion: text().$type<'xml' | 'excel'>(),
     importacionId: uuid(),
+    /** La solicitud que la certificó: obligatoria en las del certificador (la base comprueba que coincida). */
+    solicitudId: uuid(),
     autorizacion: uuid().notNull(),
     tipoDte: text().notNull(),
     serie: text().notNull(),

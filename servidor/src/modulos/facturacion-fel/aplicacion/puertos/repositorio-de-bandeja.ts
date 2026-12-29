@@ -30,6 +30,7 @@ export type FilaDeLaBandeja = Pick<
   emitidoEn: Date;
   creadoEn: Date;
   errorDeEntrega: string | null;
+  codigoDeErrorDeEntrega: string | null;
   motivoDeLaSat: string | null;
   solicitadaPor: string;
   conexion: string;
@@ -55,6 +56,8 @@ export interface RepositorioDeBandeja {
   intentosDe(id: string): Promise<Intento[]>;
   /** Que se vuelva a mirar ya. `false` si no está esperando nada o alguien la tiene tomada. */
   apurar(id: string): Promise<boolean>;
+  /** Deja el motivo y la apura. `false` si no le falta registrarse por un mes declarado o alguien la tiene. */
+  declararElMes(id: string, pedido: { usuarioId: string; motivo: string }): Promise<boolean>;
   /** `false` si ya no estaba sin respuesta y sin turno: otra persona la resolvió a la vez. */
   autorizarReenvio(id: string, pedido: { usuarioId: string; autoaprobada: boolean }): Promise<boolean>;
   /** Lo que lleva sin certificar: cuántos documentos y desde cuándo el más viejo. */

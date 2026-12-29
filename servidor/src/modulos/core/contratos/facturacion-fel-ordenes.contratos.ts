@@ -37,6 +37,14 @@ export interface EstadoDeLaSolicitudFel {
   motivoDeRechazo: string | null;
 }
 
+export interface DteCertificado {
+  emitidoEn: Date;
+  codigoDeEstablecimiento: string;
+  nitDelEmisor: string;
+  /** El IVA total del XML, redondeado una sola vez a centavos. */
+  ivaCentavos: number;
+}
+
 /** Lo que se le entrega al dueño cuando su solicitud termina. */
 export interface SolicitudResuelta extends DuenoDeSolicitud {
   solicitudId: string;
@@ -52,6 +60,10 @@ export interface SolicitudResuelta extends DuenoDeSolicitud {
   captura: 'automatica' | 'manual';
   codigoDeRechazo: string | null;
   motivoDeRechazo: string | null;
+  /** Lo que dice el XML certificado de una emisión; nulo en un rechazo o una anulación. */
+  dte: DteCertificado | null;
+  /** Alguien pidió registrarla en su mes aunque ya esté declarado; su motivo. */
+  motivoDelMesDeclarado: string | null;
   /**
    * El dueño del `recurso` la llama cuando ya la registró. Sin esto no se da por entregada y se vuelve a avisar: por
    * eso registrar dos veces la misma `solicitudId` no debe duplicar nada.

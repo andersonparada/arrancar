@@ -11,6 +11,7 @@ export interface SituacionEnLaBandeja {
   motivoDeRevision: MotivoDeRevision | null;
   enviadaEn: Date | null;
   errorDeEntrega: string | null;
+  codigoDeErrorDeEntrega: string | null;
   solicitadaPorId: string;
   esDePractica: boolean;
   conexionDetenida: boolean;
@@ -31,6 +32,8 @@ export interface LoQueSePuede {
   /** Desde cuándo se puede decir «no salió»; `null` si no corresponde. */
   reenviarDesde: Date | null;
   subirXml: boolean;
+  /** Certificada que no se pudo registrar porque su mes ya se declaró. */
+  registrarEnSuMes: boolean;
   /** `null` si no hay nada que resolver. */
   resolver: QuienPuedeResolver | null;
 }
@@ -53,6 +56,12 @@ const esperaAlgo = ({ estado, clase, errorDeEntrega }: SituacionEnLaBandeja) =>
   estado === 'recibida' ||
   (clase === 'documento' && errorDeEntrega !== null);
 
+/** El código con que el libro rechaza registrar en un mes declarado. */
+export const CODIGO_DE_PERIODO_DECLARADO = 'periodo_declarado';
+
+const faltaPorElMes = ({ estado, codigoDeErrorDeEntrega }: SituacionEnLaBandeja) =>
+  estado === 'certificada' && codigoDeErrorDeEntrega === CODIGO_DE_PERIODO_DECLARADO;
+
 /** Lo que el servidor deja hacer con una fila: la pantalla no adivina las reglas. */
 export function loQueSePuede(fila: SituacionEnLaBandeja, quien: QuienMira): LoQueSePuede {
   const enRevision = fila.estado === 'en_revision';
@@ -62,6 +71,7 @@ export function loQueSePuede(fila: SituacionEnLaBandeja, quien: QuienMira): LoQu
     esperaReanudar: esperaReanudar(fila),
     reenviarDesde: sinRespuesta ? puedeReenviarseDesde(fila.enviadaEn, quien.margenEnMinutos) : null,
     subirXml: enRevision && fila.operacion === 'emitir',
+    registrarEnSuMes: faltaPorElMes(fila) && (!quien.esSuperacceso || fila.esDePractica),
     resolver: enRevision ? quienResuelve(fila, quien) : null,
   };
 }

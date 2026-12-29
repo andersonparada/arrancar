@@ -41,6 +41,7 @@ export type ColumnasDeCertificacion = Cols<
   | 'captura'
   | 'subtipoDeImportacion'
   | 'importacionId'
+  | 'solicitudId'
   | 'autorizacion'
   | 'tipoDte'
   | 'serie'
@@ -81,6 +82,10 @@ const restriccionesDeNota = (t: T) => [
     end`,
   ),
   check('certificaciones_fel_captura_valida', sql`${t.captura} in (${lista(CAPTURAS_DE_CERTIFICACION)})`),
+  check(
+    'certificaciones_fel_solicitud_solo_del_certificador',
+    sql`${t.solicitudId} is null or ${t.medio} = 'certificador'`,
+  ),
   check('certificaciones_fel_manual_del_certificador', sql`${t.captura} <> 'manual' or ${t.medio} = 'certificador'`),
 ];
 

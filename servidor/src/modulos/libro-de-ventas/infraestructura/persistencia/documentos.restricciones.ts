@@ -97,7 +97,8 @@ export const restriccionesDeValores = (t: T) => [
   check('documentos_destino_con_cliente', sql`${t.destino} is null or ${t.clienteId} is not null`),
   check(
     'documentos_modulo_de_origen_valido',
-    sql`${t.moduloDeOrigen} is null or ${t.moduloDeOrigen} is not distinct from ${t.destino}`,
+    // Sin destino, la de una venta es la certificada a consumidor final sin ficha: se cobró al vender.
+    sql`${t.moduloDeOrigen} is null or ${t.moduloDeOrigen} is not distinct from ${t.destino} or (${t.destino} is null and ${t.clienteId} is null)`,
   ),
   check('documentos_procesado_con_destino', sql`${t.procesadoEnDestinoEn} is null or ${t.destino} is not null`),
 ];

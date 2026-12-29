@@ -85,6 +85,13 @@
       "when": 1798170448332,
       "tag": "0011_vcj9_factura_de_una_venta",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798533244552,
+      "tag": "0012_fel_c4_venta_sin_destino",
+      "breakpoints": true
     }
   ]
 }

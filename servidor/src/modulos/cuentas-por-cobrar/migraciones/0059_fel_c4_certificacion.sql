@@ -1,0 +1,4 @@
+ALTER TABLE "cuentas_por_cobrar"."certificaciones_fel" ADD COLUMN "solicitud_id" uuid;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."certificaciones_fel" ADD CONSTRAINT "certificaciones_fel_solicitud_fk" FOREIGN KEY ("solicitud_id","empresa_id") REFERENCES "facturacion_fel"."solicitudes"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "certificaciones_fel_solicitud_unica" ON "cuentas_por_cobrar"."certificaciones_fel" USING btree ("solicitud_id") WHERE "cuentas_por_cobrar"."certificaciones_fel"."solicitud_id" is not null;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."certificaciones_fel" ADD CONSTRAINT "certificaciones_fel_solicitud_solo_del_certificador" CHECK ("cuentas_por_cobrar"."certificaciones_fel"."solicitud_id" is null or "cuentas_por_cobrar"."certificaciones_fel"."medio" = 'certificador');

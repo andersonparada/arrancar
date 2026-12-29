@@ -62,6 +62,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'estado_fiscal',
       'certificacion_id',
       'cargo_id',
+      'fecha_de_emision',
       'documento_de_inventario_id',
       'costo_al_registrar',
       'fecha_de_anulacion',

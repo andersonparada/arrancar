@@ -3,6 +3,7 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import type { BandejaControlador } from './bandeja.controlador.js';
 import {
   esquemaConsultaDeBandeja,
+  esquemaMesDeclarado,
   esquemaParamsSolicitud,
   esquemaReenvio,
   esquemaXmlSubido,
@@ -22,6 +23,11 @@ const rutasDeResolver =
       schema: { tags, params, body: esquemaReenvio },
       preHandler: con('resolver'),
       handler: bandeja.reenviar,
+    });
+    app.post(`${UNA}/registrar-en-su-mes`, {
+      schema: { tags, params, body: esquemaMesDeclarado },
+      preHandler: con('resolver'),
+      handler: bandeja.registrarEnSuMes,
     });
     app.post(`${UNA}/xml`, {
       bodyLimit: 2 * 1024 * 1024,

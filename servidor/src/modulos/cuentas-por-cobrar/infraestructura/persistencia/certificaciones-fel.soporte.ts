@@ -30,6 +30,42 @@ export async function sembrarFormaFormal(escenario: Escenario): Promise<string> 
   return forma!.id;
 }
 
+async function conexionDelCertificador({ empresaId }: Escenario): Promise<string> {
+  await comoPropietario(
+    'insert into facturacion_fel.datos_del_emisor (empresa_id) values ($1) on conflict do nothing',
+    [empresaId],
+  );
+  const [conexion] = await comoPropietario<{ id: string }>(
+    `insert into facturacion_fel.conexiones (empresa_id, nombre, certificador, uso, es_de_practica, estado, nit_del_emisor)
+     values ($1, $2, 'infile', 'operacion', false, 'activa', '12345679') returning id`,
+    [empresaId, `Certificador ${randomUUID()}`],
+  );
+  return conexion!.id;
+}
+
+/** Una solicitud de emisión ya certificada con la autorización y la captura de la certificación. */
+async function solicitudCertificada(escenario: Escenario, fila: Certificacion): Promise<string> {
+  const id = randomUUID();
+  const [xml] = await comoPropietario<{ id: string }>(
+    `insert into core.archivos (empresa_id, ruta_original, clase, tipo_mime, tamano_bytes, recurso_dueno, subido_por)
+     values ($1, $2, 'documento', 'application/pdf', 10, 'cuentas-por-cobrar.ventas', $3) returning id`,
+    [escenario.empresaId, `ruta-${id}`, escenario.usuarioA],
+  );
+  await comoPropietario(
+    `insert into facturacion_fel.solicitudes
+       (id, empresa_id, cuenta_id, conexion_id, operacion, recurso_dueno, documento_dueno_id, tipo_dte,
+        version_del_catalogo, huella_del_documento, emitido_en, solicitada_por, estado, autorizacion, serie, numero,
+        certificado_en, nombre_del_certificador, xml_archivo_id, captura)
+     select $1, $2, cuenta_id, $3, 'emitir', 'cuentas-por-cobrar.ventas', $4, 'FACT', '1', 'x', now(), $5, 'certificada',
+        $6, 'ABCD1234', '1', now(), 'Certificador', $7, $8 from core.empresas where id = $2`,
+    [
+      ...[id, escenario.empresaId, await conexionDelCertificador(escenario), randomUUID(), escenario.usuarioA],
+      ...[fila.autorizacion, xml!.id, fila.captura ?? 'automatica'],
+    ],
+  );
+  return id;
+}
+
 /** Ayudas para registrar y cambiar certificaciones en el escenario de la prueba. */
 export function ayudasDeCertificaciones(escenario: () => Escenario) {
   let contador = 100;
@@ -49,10 +85,14 @@ export function ayudasDeCertificaciones(escenario: () => Escenario) {
     ...cambios,
   });
 
-  const registrar = (cambios: Partial<Certificacion> = {}, usuarioId = escenario().usuarioA) =>
-    enTransaccionSegura(contextoDe(escenario(), usuarioId), (tx) =>
-      tx.insert(certificacionesFel).values(certificacion(cambios)).returning(),
+  /** La del certificador sale de una solicitud certificada: se crea la suya, como la dejaría el motor. */
+  const registrar = async (cambios: Partial<Certificacion> = {}, usuarioId = escenario().usuarioA) => {
+    const fila = certificacion(cambios);
+    if (fila.medio === 'certificador') fila.solicitudId ??= await solicitudCertificada(escenario(), fila);
+    return enTransaccionSegura(contextoDe(escenario(), usuarioId), (tx) =>
+      tx.insert(certificacionesFel).values(fila).returning(),
     );
+  };
 
   const cambiar = (id: string, cambios: Partial<Certificacion>, usuarioId = escenario().usuarioA) =>
     enTransaccionSegura(contextoDe(escenario(), usuarioId), (tx) =>

@@ -33,10 +33,14 @@ const columnas = {
 export async function documentosPorRevisar(): Promise<DocumentoPorRevisar[]> {
   const cobradoDeContado = sql`exists (select 1 from libro_de_ventas.liquidaciones_de_documento l
     where l.documento_id = ${ID} and l.momento = 'registro' and l.clase in (${sql.raw(CONTADO)}))`;
+  // La de una venta sin destino (consumidor final sin ficha) ya se cobró al vender: no falta aclarar nada.
+  const noSeCobroAlVender = isNull(documentos.moduloDeOrigen);
   const filas = await transaccionEnCurso()
     .select(columnas)
     .from(documentos)
-    .where(or(and(isNull(documentos.destino), sql`${documentos.estado} = 'vigente'`), cobradoDeContado));
+    .where(
+      or(and(isNull(documentos.destino), sql`${documentos.estado} = 'vigente'`, noSeCobroAlVender), cobradoDeContado),
+    );
   return filas.map((fila) => ({
     tipo: fila.tipo,
     estado: fila.estado,

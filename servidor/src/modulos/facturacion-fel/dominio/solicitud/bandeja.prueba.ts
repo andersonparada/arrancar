@@ -8,6 +8,7 @@ const fila = (cambios: Partial<SituacionEnLaBandeja> = {}): SituacionEnLaBandeja
   motivoDeRevision: 'sin_respuesta',
   enviadaEn: new Date('2026-12-28T14:00:00Z'),
   errorDeEntrega: null,
+  codigoDeErrorDeEntrega: null,
   solicitadaPorId: 'vendedora',
   esDePractica: false,
   conexionDetenida: false,
@@ -29,6 +30,7 @@ describe('lo que se puede hacer con una fila de la bandeja', () => {
       esperaReanudar: false,
       reenviarDesde: new Date('2026-12-28T14:05:00Z'),
       subirXml: true,
+      registrarEnSuMes: false,
       resolver: 'usted',
     });
   });
@@ -83,5 +85,23 @@ describe('lo que se puede hacer con una fila de la bandeja', () => {
       [false, true],
     ]);
     expect(de('recibida')).toEqual([true, false]);
+  });
+
+  it('la certificada que no se registró porque su mes ya se declaró se puede registrar en ese mes', () => {
+    const certificada = { estado: 'certificada', errorDeEntrega: 'Ya se declaró.' } as const;
+    const porElMes = fila({ ...certificada, codigoDeErrorDeEntrega: 'periodo_declarado' });
+
+    expect(loQueSePuede(porElMes, quien())).toMatchObject({ registrarEnSuMes: true, reintentar: true });
+    expect(loQueSePuede(fila({ ...certificada, codigoDeErrorDeEntrega: 'otro' }), quien()).registrarEnSuMes).toBe(
+      false,
+    );
+  });
+
+  it('soporte no decide registrar en un mes declarado, salvo en la empresa de práctica', () => {
+    const porElMes = { estado: 'certificada', codigoDeErrorDeEntrega: 'periodo_declarado' } as const;
+    const soporte = quien({ esSuperacceso: true });
+
+    expect(loQueSePuede(fila(porElMes), soporte).registrarEnSuMes).toBe(false);
+    expect(loQueSePuede(fila({ ...porElMes, esDePractica: true }), soporte).registrarEnSuMes).toBe(true);
   });
 });

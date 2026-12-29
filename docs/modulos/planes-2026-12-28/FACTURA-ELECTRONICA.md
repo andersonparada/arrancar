@@ -775,7 +775,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C1** (hecho) | Ventas: `usaTablasDe`, llave de la forma, formas con certificador, escenario de exención en productos | B4 |
 | **C2** (hecho) | Migración de `certificaciones_fel` y `ventas` | C1 |
 | **C3** (hecho) | Venta pendiente: vender, entregar pedido, límite de crédito, CF por tipo, bloqueo de lo no facturable | C2 |
-| **C4** | Registrar al certificar; IVA del XML en el Libro; «falta registrarla» con mes declarado | C3 |
+| **C4** (hecho) | Registrar al certificar; IVA del XML en el Libro; «falta registrarla» con mes declarado | C3 |
 | **C5** | Corregir, emitir con fecha de hoy y cancelar | C4 |
 | **C6** (hecho) | Contabilidad: roles, puente y medios de pago (`contador-guatemala`) | C4 |
 | **C7** (hecho) | Contabilidad y Libro: ajuste de fin de mes y pendientes al declarar (`contador-guatemala`) | C6 |
@@ -856,6 +856,39 @@ con factura del portal y sus listas no cambian.
   las que están en revisión; las certificadas sin registrar existen desde C4.
 - C8: pantallas (incluidos el nombre del consumidor final y la sugerencia de NIT) y el enlace de la bandeja a la venta.
 - Quien vende debe ver el establecimiento de la forma; si no, la venta responde que no existe.
+
+#### FEL-C4: hecho (29/12/2026), servidor
+
+Cuando Factura electrónica resuelve la solicitud de una venta, Cuentas por cobrar la toma `for update` y, en la misma
+transacción, registra: el documento del Libro (con el receptor de la venta y el IVA del XML), su cargo, la certificación
+ligada a la solicitud, el anticipo aplicado y los recibos; marca la venta `certificado` (o `rechazado`), publica
+`venta_certificada` y acusa recibo. Repetir el aviso no duplica nada.
+
+**Decisiones al programar**
+
+- El recibo lleva la fecha en que entró el dinero; su aplicación y `cobro_registrado.fechaContable`, la del DTE. Lo que
+  pase de lo que el cargo debe (total menos retenciones) queda a favor del cliente.
+- De contado sin ficha: documento sin cliente ni destino, con `cobradoEnLaVenta`, sin cargo ni recibo. Para eso se relajó
+  el `check` `documentos_modulo_de_origen_valido` (migración `libro-de-ventas` 0012) y «sin aclarar» no cuenta lo que nació
+  de una venta sin destino.
+- La certificación del certificador exige su solicitud certificada, de la misma empresa, con la misma autorización y
+  captura (columna `solicitud_id`, migraciones `cuentas-por-cobrar` 0059 y 0060). La capturada a mano nace
+  `sin_verificar`; si queda `con_diferencias`, otra persona puede volver a pasarla a `verificado`.
+- «Falta registrarla» con el mes declarado: la solicitud guarda el código del error y la bandeja ofrece `registrarEnSuMes`
+  (`POST /api/facturacion-fel/solicitudes/:id/registrar-en-su-mes`, `{ motivo }`, permiso `solicitudes.resolver`; soporte
+  solo en la empresa de práctica). Se registra en el mes de emisión, nunca en otro, con auditoría en la solicitud y en el
+  documento (migración `facturacion-fel` 0006). Sin pedirlo se sigue reintentando y entra sola si reabren el mes.
+- El operador del trabajador ve además todas las localidades, para anotar en el Libro la de la venta.
+
+**Pendientes**
+
+- Cobrar una venta a crédito pendiente como anticipo ligado a ella: no se hizo (C3 lo dejó como «C4 y C8»). Mientras tanto
+  el abono se recibe como anticipo suelto y se aplica a mano.
+- C8: botón «registrar en su mes» con su aviso de rectificar la declaración (el servidor responde 204).
+- Una rechazada solo queda `rechazado`; corregirla, cancelarla o anular una certificada es C5 y C9.
+- Falta una prueba de punta a punta con Contabilidad activa al certificar (C6 la cubre por unidad) y los demás casos de §11
+  como ventas certificadas.
+- Los avisos al declarar siguen sin distinguir las certificadas sin registrar.
 
 #### FEL-C6 y C7: hechos (29/12/2026), servidor
 

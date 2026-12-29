@@ -6,6 +6,7 @@ import { configuracion } from '../../core/configuracion/contexto.js';
 import { ConsultarAviso } from '../aplicacion/casos-uso/bandeja/consultar-aviso.js';
 import { ListarSolicitudes, ObtenerSolicitud } from '../aplicacion/casos-uso/bandeja/consultar-bandeja.js';
 import { ReenviarSolicitud } from '../aplicacion/casos-uso/bandeja/reenviar-solicitud.js';
+import { RegistrarEnSuMes } from '../aplicacion/casos-uso/bandeja/registrar-en-su-mes.js';
 import { ReintentarSolicitud } from '../aplicacion/casos-uso/bandeja/reintentar-solicitud.js';
 import { SubirXmlCertificado } from '../aplicacion/casos-uso/bandeja/subir-xml.js';
 import { RepositorioDeBandejaDrizzle } from '../infraestructura/persistencia/repositorio-de-bandeja.drizzle.js';
@@ -17,12 +18,23 @@ import { QuienesResuelvenEnIdentidad } from '../infraestructura/quienes-resuelve
 import { LectorDeXmlConXmldom } from '../infraestructura/xml/lector-de-xml.xmldom.js';
 import { despertadorDelEnvio as despertador } from './despertador.js';
 
+type DependenciasDeSubida = ConstructorParameters<typeof SubirXmlCertificado>[0];
+
 const consultorDelAviso = (comunes: { unidadDeTrabajo: UnidadDeTrabajo; bandeja: RepositorioDeBandeja }) =>
   new ConsultarAviso({
     ...comunes,
     conexiones: new RepositorioDeConexionesDrizzle(),
     minutosPendiente: (operador) =>
       configuracion.lector.obtener<number>('facturacion-fel.avisos.minutos_pendiente', operador),
+  });
+
+const subidorDeXml = (comunes: Omit<DependenciasDeSubida, 'envio' | 'conexiones' | 'archivos' | 'lector'>) =>
+  new SubirXmlCertificado({
+    ...comunes,
+    envio: new RepositorioDelEnvioDrizzle(),
+    conexiones: new RepositorioDeConexionesDrizzle(),
+    archivos: crearArchivosXml(),
+    lector: new LectorDeXmlConXmldom(),
   });
 
 export function casosDeBandeja({ unidadDeTrabajo, auditoria }: DependenciasCompartidas) {
@@ -35,18 +47,12 @@ export function casosDeBandeja({ unidadDeTrabajo, auditoria }: DependenciasCompa
     obtener: new ObtenerSolicitud(conReglas),
     aviso: consultorDelAviso(comunes),
     reintentar: new ReintentarSolicitud(comunes),
+    registrarEnSuMes: new RegistrarEnSuMes(comunes),
     reenviar: new ReenviarSolicitud({
       ...conReglas,
       solicitudes: new RepositorioDeSolicitudesDrizzle(),
       conexiones: new RepositorioDeConexionesDrizzle(),
     }),
-    subirXml: new SubirXmlCertificado({
-      ...comunes,
-      envio: new RepositorioDelEnvioDrizzle(),
-      conexiones: new RepositorioDeConexionesDrizzle(),
-      resuelven,
-      archivos: crearArchivosXml(),
-      lector: new LectorDeXmlConXmldom(),
-    }),
+    subirXml: subidorDeXml({ ...comunes, resuelven }),
   };
 }

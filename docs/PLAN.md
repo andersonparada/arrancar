@@ -9176,3 +9176,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   facturar no se vende y el crédito pendiente ocupa el límite. Todavía no se puede anular (C5) ni se registra al
   certificar (C4). Sin Factura electrónica nada cambia. Detalle en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C3: hecho».
+- **2026-12-29 · FEL-C4 (factura electrónica: registrar al certificar), servidor.** Al certificar nacen el documento del
+  Libro (con el IVA del XML), el cargo, la certificación ligada a su solicitud y los recibos; si el mes ya se declaró, la
+  factura espera a que quien resuelve pida registrarla en ese mes, con motivo. El portal y las empresas sin Factura
+  electrónica no cambian. Detalle y pendientes en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`,
+  «FEL-C4: hecho».

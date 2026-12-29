@@ -8,6 +8,7 @@ import type {
   ListaDeLaBandeja,
   RepositorioDeBandeja,
 } from '../../aplicacion/puertos/repositorio-de-bandeja.js';
+import { CODIGO_DE_PERIODO_DECLARADO } from '../../dominio/solicitud/bandeja.js';
 import type { Intento, Tomada } from '../../aplicacion/puertos/repositorio-del-envio.js';
 import { conexiones } from './conexiones.tablas.js';
 import { intentos } from './contenidos.tablas.js';
@@ -39,6 +40,7 @@ const columnas = {
   emitidoEn: s.emitidoEn,
   creadoEn: s.creadoEn,
   errorDeEntrega: s.errorDeEntrega,
+  codigoDeErrorDeEntrega: s.codigoDeErrorDeEntrega,
   motivoDeLaSat: s.motivoDeLaSat,
   solicitadaPor: usuarios.usuario,
   conexion: conexiones.nombre,
@@ -128,6 +130,21 @@ export class RepositorioDeBandejaDrizzle implements RepositorioDeBandeja {
       .update(s)
       .set({ proximoIntentoEn: sql`now()` })
       .where(and(eq(s.id, id), esperando(), sinTurno()))
+      .returning({ id: s.id });
+    return hechas.length > 0;
+  }
+
+  async declararElMes(id: string, { usuarioId, motivo }: { usuarioId: string; motivo: string }): Promise<boolean> {
+    const faltaPorElMes = and(
+      eq(s.id, id),
+      eq(s.estado, 'certificada'),
+      isNull(s.entregadaAlDuenoEn),
+      eq(s.codigoDeErrorDeEntrega, CODIGO_DE_PERIODO_DECLARADO),
+    );
+    const hechas = await transaccionEnCurso()
+      .update(s)
+      .set({ mesDeclaradoMotivo: motivo, mesDeclaradoPor: usuarioId, proximoIntentoEn: sql`now()` })
+      .where(and(faltaPorElMes, sinTurno()))
       .returning({ id: s.id });
     return hechas.length > 0;
   }

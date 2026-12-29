@@ -4,6 +4,8 @@
  * el libro rechaza algo no queda nada. No piden permiso: lo exige la ruta de la venta.
  */
 
+import type { CobradoEnLaVenta } from './cuentas-por-cobrar-certificacion.contratos.js';
+
 /** Las facturas que emite quien vende: ni notas, ni recibos, ni la factura especial que emite el comprador. */
 export type TipoDteDeUnaVenta = 'FACT' | 'FCAM' | 'FPEQ' | 'FCAP' | 'FARP' | 'FCRP' | 'FPEC' | 'FCPC';
 
@@ -24,11 +26,26 @@ export interface FacturaDeUnaVenta {
   autorizacionFel: string;
   /** `AAAA-MM-DD`; no puede ser futura ni anterior al inicio. */
   fechaEmision: string;
-  clienteId: string;
+  /** Nulo solo en la certificada de contado a consumidor final sin ficha: no va a la cartera. */
+  clienteId: string | null;
   localidadId: string | null;
   lineas: LineaDeFacturaDeUnaVenta[];
   /** Quien vende confirmó un tipo que no es el del régimen del mes. */
   tipoConfirmado?: boolean;
+  /** Lo que sigue solo lo manda la venta que se certifica: el receptor y el IVA que dice el DTE. */
+  receptor?: ReceptorDelDte;
+  /** Sin dato, el calculado. */
+  ivaDelDteCentavos?: number | null;
+  /** El dinero recibido sin ficha de cliente: no deja recibo y Contabilidad lo cuenta con la factura. */
+  cobradoEnLaVenta?: CobradoEnLaVenta[];
+  /** Registrarla en su mes aunque ya esté declarado, con este motivo. Nunca se cambia de mes (§8.2). */
+  motivoDelMesDeclarado?: string | null;
+}
+
+export interface ReceptorDelDte {
+  tipoDeIdentificacion: 'nit' | 'cui' | 'cf';
+  nit: string;
+  nombre: string;
 }
 
 /** La factura que se va a certificar desde una venta, todavía sin serie ni número. */

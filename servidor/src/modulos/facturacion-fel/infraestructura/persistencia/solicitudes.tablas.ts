@@ -63,6 +63,11 @@ const columnasDelEnvio = {
   autoaprobada: boolean().notNull().default(false),
   entregadaAlDuenoEn: momento(),
   errorDeEntrega: text(),
+  /** El código del error con que falló registrarla: con él la bandeja ofrece la salida que corresponde. */
+  codigoDeErrorDeEntrega: text(),
+  /** Quién pidió registrarla en su mes aunque ya estuviera declarado, y por qué (§8.2). */
+  mesDeclaradoMotivo: text(),
+  mesDeclaradoPor: uuid().references(() => usuarios.id),
 };
 
 const columnasDeLoCertificado = {
@@ -117,7 +122,7 @@ function llaves(t: Llaves) {
 }
 
 type ColumnasConLlave = Record<
-  'pdfArchivoId' | 'solicitudAnuladaId' | 'reemplazaAId' | 'cuentaId' | 'solicitadaPor',
+  'pdfArchivoId' | 'solicitudAnuladaId' | 'reemplazaAId' | 'cuentaId' | 'solicitadaPor' | 'mesDeclaradoPor',
   AnyPgColumn
 >;
 
@@ -132,6 +137,9 @@ const indicesDeLlaves = (t: ColumnasConLlave) => [
   index('solicitudes_reemplaza_idx')
     .on(t.reemplazaAId)
     .where(sql`${t.reemplazaAId} is not null`),
+  index('solicitudes_mes_declarado_por_idx')
+    .on(t.mesDeclaradoPor)
+    .where(sql`${t.mesDeclaradoPor} is not null`),
   index('solicitudes_cuenta_idx').on(t.cuentaId),
   index('solicitudes_solicitada_por_idx').on(t.solicitadaPor),
 ];

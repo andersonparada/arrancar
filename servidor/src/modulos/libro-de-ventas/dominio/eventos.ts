@@ -1,3 +1,4 @@
+import type { CobradoEnLaVenta } from '../../core/contratos/cuentas-por-cobrar-certificacion.contratos.js';
 import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type {
   ClaseSinCartera,
@@ -23,6 +24,8 @@ export interface DatosDelDocumentoRegistrado {
   liquidacion: LiquidacionEnEvento[];
   /** Lo que suman las retenciones que nacieron con el documento. */
   retencionesCentavos: number;
+  /** El dinero de la venta certificada a consumidor final sin ficha, que no deja recibo. */
+  cobradoEnLaVenta?: CobradoEnLaVenta[];
 }
 
 /** Un documento quedó registrado en el libro de ventas (lo escucha Contabilidad, cuando exista). Se publica tras confirmar. */

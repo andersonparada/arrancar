@@ -18,7 +18,12 @@ import { FormasDeFacturaDrizzle } from '../infraestructura/persistencia/formas-d
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { SubirSoporteDeMerma } from '../aplicacion/casos-uso/ventas/subir-soporte-de-merma.js';
 import { RegistrarVentaConCertificador } from '../aplicacion/casos-uso/ventas/registrar-venta-con-certificador.js';
-import { certificacionDeVentas, dependenciasConCertificador } from './certificacion-de-ventas.js';
+import { mediador } from '../../core/mediador/contexto.js';
+import {
+  certificacionDeVentas,
+  dependenciasConCertificador,
+  registroDeVentasCertificadas,
+} from './certificacion-de-ventas.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
 import { rutasVentas } from '../http/ventas.rutas.js';
 import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
@@ -150,6 +155,13 @@ const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({
   documentosDeCartera: new RepositorioDeDocumentosDrizzle(),
 });
 
+function atenderLasCertificadas(dependencias: DependenciasDeVentas): void {
+  const registro = registroDeVentasCertificadas(dependencias);
+  mediador.escuchar('cuentas-por-cobrar', 'facturacion-fel.solicitud_resuelta', (aviso, operador) =>
+    registro.ejecutar(operador, aviso),
+  );
+}
+
 /** Raíz de composición de las ventas. */
 export function rutasDeVentas() {
   const dependencias = dependenciasDeVentas();
@@ -172,5 +184,6 @@ export function rutasDeVentas() {
       documentos: dependenciasCompartidas().documentos,
     }),
   };
+  atenderLasCertificadas(dependencias);
   return rutasVentas(new VentasControlador(casos));
 }

@@ -46,6 +46,29 @@ describe('la captura manual', () => {
     expect(verificada).toMatchObject({ verificacion: 'verificado', verificadoPor: e.usuarioB });
   });
 
+  it('la que salió distinta ante la SAT se vuelve a cotejar, y la firma quien no la escribió', async () => {
+    const [fila] = await manual();
+    await cambiar(fila!.id, { verificacion: 'con_diferencias', camposConDiferencias: ['total'] }, e.usuarioB);
+
+    const porQuienLaEscribio = await errorDePostgres(cambiar(fila!.id, { verificacion: 'verificado' }));
+    const [verificada] = await cambiar(
+      fila!.id,
+      { verificacion: 'verificado', camposConDiferencias: null },
+      e.usuarioB,
+    );
+
+    expect(porQuienLaEscribio).not.toBeNull();
+    expect(verificada).toMatchObject({ verificacion: 'verificado', verificadoPor: e.usuarioB });
+  });
+
+  it('la del certificador no se certifica sin su solicitud', async () => {
+    const error = await errorDePostgres(
+      registrar({ medio: 'certificador', captura: 'manual', solicitudId: randomUUID() }),
+    );
+
+    expect(error?.code).toBe(AR002);
+  });
+
   it('solo existe con el certificador', async () => {
     const error = await errorDePostgres(registrar({ captura: 'manual' }));
 

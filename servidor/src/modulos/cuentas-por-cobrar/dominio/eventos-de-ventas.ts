@@ -36,6 +36,17 @@ export class VentaEntregada extends EventoDominio<DatosDeVentaEntregada> {
   }
 }
 
+export type DatosDeVentaCertificada = EventosDominio['cuentas-por-cobrar.venta_certificada'];
+
+/** La venta pendiente ya tiene factura: Contabilidad deshace su partida de «por certificar». */
+export class VentaCertificada extends EventoDominio<DatosDeVentaCertificada> {
+  readonly nombre = 'cuentas-por-cobrar.venta_certificada';
+
+  constructor(datos: DatosDeVentaCertificada) {
+    super(datos);
+  }
+}
+
 export type DatosDeVentaSinFacturaAjustada = EventosDominio['cuentas-por-cobrar.venta_sin_factura_ajustada'];
 
 /** Se confirmó el ajuste de fin de mes de una venta que seguía sin factura. */

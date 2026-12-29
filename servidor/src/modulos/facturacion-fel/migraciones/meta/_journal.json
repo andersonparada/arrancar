@@ -43,6 +43,13 @@
       "when": 1798529168841,
       "tag": "0005_fel_b7_autoaprobada",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798533162658,
+      "tag": "0006_fel_c4_registro",
+      "breakpoints": true
     }
   ]
 }

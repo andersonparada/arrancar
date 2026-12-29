@@ -31,6 +31,8 @@ export interface Solicitud {
   entregadaAlDuenoEn: Date | null;
   solicitudAnuladaId: string | null;
   solicitadaPor: string;
+  /** Por qué se pidió registrarla en su mes ya declarado. */
+  mesDeclaradoMotivo: string | null;
 }
 
 /** Bajo qué recurso se archivan su XML y su PDF: solo el módulo dueño los sirve. */

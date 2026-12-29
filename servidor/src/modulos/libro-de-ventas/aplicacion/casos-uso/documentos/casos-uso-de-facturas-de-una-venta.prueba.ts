@@ -7,6 +7,7 @@ import {
   FechaDeFacturaFutura,
   TipoDeFacturaNoAdmitidoEnUnaVenta,
 } from '../../../dominio/errores-de-una-venta.js';
+import type { PublicadorEventosEnMemoria } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { DocumentoConNotasVigentes } from '../../../dominio/errores-de-baja.js';
 import {
   armarEscenarioDeVentas,
@@ -81,6 +82,40 @@ describe('registrar la factura de una venta', () => {
       FechaDeFacturaFutura,
     );
     expect(e.destinos.recibidos).toHaveLength(0);
+  });
+});
+
+describe('registrar la factura certificada de una venta', () => {
+  it('sin ficha no va a la cartera, anota el receptor y el IVA del DTE, y lleva el dinero en el evento', async () => {
+    const cobradoEnLaVenta = [{ montoCentavos: 1_120_000, destinoDelDinero: 'caja' as const }];
+
+    const respuesta = await registrar.ejecutar(
+      e.operador,
+      factura({
+        clienteId: null,
+        receptor: { tipoDeIdentificacion: 'cf', nit: 'CF', nombre: 'Doña Marta' },
+        ivaDelDteCentavos: 120_001,
+        cobradoEnLaVenta,
+      }),
+    );
+
+    expect(respuesta).toMatchObject({ ivaCentavos: 120_001, retencionesCentavos: 0 });
+    expect(await ficha(respuesta.documentoId)).toMatchObject({ destino: null, nombreReceptor: 'Doña Marta' });
+    expect(e.destinos.recibidos).toHaveLength(0);
+    expect((e.publicadorEventos as PublicadorEventosEnMemoria).publicados.at(-1)?.datos).toMatchObject({
+      cobradoEnLaVenta,
+    });
+  });
+
+  it('en un mes declarado solo se registra, en ese mes, con el motivo de quien lo pide', async () => {
+    e.control.declarados.add('2026-03-01');
+    e.control.bloquea = true;
+
+    await expect(registrada()).rejects.toThrow(PeriodoDeclarado);
+    const respuesta = await registrar.ejecutar(e.operador, factura({ motivoDelMesDeclarado: 'Llegó tarde' }));
+
+    expect(respuesta.avisos.join(' ')).toMatch(/rectifique/);
+    expect(e.auditoria.entradas.map((entrada) => entrada.motivo)).toContain('mes_declarado: Llegó tarde');
   });
 });
 
