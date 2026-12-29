@@ -7,12 +7,13 @@ import type { DineroPorMesDto, SeguimientoDto, SiembraDto } from './salida.js';
 function seguimientosDe({ seguimientos, renglones, rubros }: DatosDelDinero): SeguimientoDto[] {
   const nombres = new Map(rubros.map((rubro) => [rubro.id, rubro.nombre]));
   const rubroDe = new Map(renglones.map((r) => [r.id, nombres.get(r.rubroId) ?? '']));
-  return seguimientos.map(({ id, renglonId, accion, centavos, mesNuevo }) => ({
+  return seguimientos.map(({ id, renglonId, accion, centavos, mesOrigen, mesNuevo }) => ({
     id,
     renglonId,
     rubro: rubroDe.get(renglonId) ?? '',
     accion,
     monto: deCentavos(centavos),
+    mesOrigen,
     mesNuevo,
   }));
 }

@@ -11,11 +11,15 @@ export interface PedidoDeQuitar {
   permisos: ReadonlySet<string>;
 }
 
-function sinIvaPorRenglon(pendientes: readonly PendienteDeRespuestaDto[]): Map<string, number> {
-  const porRenglon = new Map<string, number>();
-  for (const { renglonId, sinIva } of pendientes)
-    porRenglon.set(renglonId, (porRenglon.get(renglonId) ?? 0) + aCentavos(sinIva));
-  return porRenglon;
+/** Lo de cada renglón y mes, sin IVA. */
+function porRenglonYMes(pendientes: readonly PendienteDeRespuestaDto[]) {
+  const sumas = new Map<string, { renglonId: string; mes: string; centavos: number }>();
+  for (const { renglonId, mes, sinIva } of pendientes) {
+    const clave = `${renglonId}|${mes}`;
+    const centavos = (sumas.get(clave)?.centavos ?? 0) + aCentavos(sinIva);
+    sumas.set(clave, { renglonId, mes, centavos });
+  }
+  return [...sumas.values()];
 }
 
 export class QuitarAtrasados {
@@ -29,11 +33,11 @@ export class QuitarAtrasados {
       const datos = await lector.leer(operador, { meses: 1, permisos });
       const dinero = armarDineroPorMes(datos);
       // Solo lo atrasado: lo que del mismo renglón ya se movió a un mes posterior se sigue esperando.
-      const atrasado = sinIvaPorRenglon(dinero[lista]);
-      for (const [renglonId, centavos] of atrasado) {
-        await marcar.enCurso({ renglonId, accion: 'quitar', monto: deCentavos(centavos) }, datos);
+      const atrasado = porRenglonYMes(dinero[lista]);
+      for (const { renglonId, mes, centavos } of atrasado) {
+        await marcar.enCurso({ renglonId, mes, accion: 'quitar', monto: deCentavos(centavos) }, datos);
       }
-      return { quitados: atrasado.size };
+      return { quitados: new Set(atrasado.map(({ renglonId }) => renglonId)).size };
     });
   }
 }

@@ -5,6 +5,7 @@ export interface SeguimientoNuevo {
   renglonId: string;
   accion: AccionDeSeguimiento;
   centavos: number;
+  mesOrigen: string;
   mesNuevo: string | null;
   claveDeIdempotencia: string | null;
 }

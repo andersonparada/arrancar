@@ -66,6 +66,7 @@ export const marca = (renglonId: string, accion: AccionDeSeguimiento, monto: num
   renglonId,
   accion,
   centavos: q(monto),
+  mesOrigen: `${renglonId.split(':')[1]}-01`,
   mesNuevo: null as string | null,
 });
 

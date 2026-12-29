@@ -20,7 +20,9 @@ export interface DependenciasDeMarcas {
 export interface SolicitudDeMarca {
   renglonId: string;
   accion: AccionDeSeguimiento;
-  /** Sin monto, todo lo que falta del renglón. */
+  /** El mes del que sale: el de cada pendiente de las listas. */
+  mes: string;
+  /** Sin monto, todo lo que falta del renglón en ese mes. */
   monto?: string | null | undefined;
   mesNuevo?: string | null | undefined;
   claveDeIdempotencia?: string | null | undefined;
@@ -34,9 +36,9 @@ export interface Marca {
 /** Cuántos meses bastan para hallar cualquier renglón principal. */
 const TODOS_LOS_MESES = 240;
 
-function faltaDe(datos: DatosDelDinero, renglonId: string): number {
+function faltaDe(datos: DatosDelDinero, { renglonId, mes }: SolicitudDeMarca): number {
   return piezasPendientes(datos)
-    .filter((pieza) => pieza.renglonId === renglonId)
+    .filter((pieza) => pieza.renglonId === renglonId && pieza.mes === mes)
     .reduce((total, pieza) => total + pieza.pendiente, 0);
 }
 
@@ -45,7 +47,7 @@ export class MarcarPrevisto {
 
   /**
    * «Ya se hizo», mover o quitar lo previsto. No cambia el presupuesto: solo cuándo se espera el dinero.
-   * @throws CambioDePresupuestoRechazado si de ese renglón ya no falta nada o falta menos de lo pedido.
+   * @throws CambioDePresupuestoRechazado si de ese renglón y mes ya no falta nada o falta menos de lo pedido.
    * @throws PresupuestoInvalido si el mes al que se mueve no sirve.
    */
   ejecutar(operador: Operador, { solicitud, permisos }: Marca): Promise<void> {
@@ -65,14 +67,15 @@ export class MarcarPrevisto {
   }
 
   private marcaValida(solicitud: SolicitudDeMarca, datos: DatosDelDinero): SeguimientoNuevo {
-    const { renglonId, accion, monto } = solicitud;
-    const falta = faltaDe(datos, renglonId);
-    if (falta === 0) throw new CambioDePresupuestoRechazado('De ese renglón ya no falta nada en el dinero por mes.');
+    const { renglonId, accion, monto, mes: mesOrigen } = solicitud;
+    const falta = faltaDe(datos, solicitud);
+    if (falta === 0) throw new CambioDePresupuestoRechazado('De ese renglón ya no falta nada en ese mes.');
     const centavos = monto ? aCentavos(monto) : falta;
     if (centavos <= 0 || centavos > falta)
       throw new CambioDePresupuestoRechazado(`El monto debe ser mayor que cero y hasta Q${deCentavos(falta)}.`);
     const mesNuevo = accion === 'mover' ? this.mesValido(solicitud.mesNuevo, datos.hoy) : null;
-    return { renglonId, accion, centavos, mesNuevo, claveDeIdempotencia: solicitud.claveDeIdempotencia ?? null };
+    const claveDeIdempotencia = solicitud.claveDeIdempotencia ?? null;
+    return { renglonId, accion, centavos, mesOrigen, mesNuevo, claveDeIdempotencia };
   }
 
   private mesValido(mes: string | null | undefined, hoy: string): string {

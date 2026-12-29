@@ -19,6 +19,8 @@ export const seguimientos = esquemaPresupuestos.table(
     renglonId: uuid().notNull(),
     accion: text().$type<AccionDeSeguimiento>().notNull(),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** El mes del renglón del que sale lo marcado. */
+    mesOrigen: date().notNull(),
     mesNuevo: date(),
     /** Falso al deshacerlo: no se borra. */
     vigente: boolean().default(true).notNull(),
@@ -39,6 +41,7 @@ export const seguimientos = esquemaPresupuestos.table(
       .where(sql`${t.claveDeIdempotencia} is not null`),
     check('seguimientos_accion_valida', sql`${t.accion} in (${enSql(ACCIONES_DE_SEGUIMIENTO)})`),
     check('seguimientos_monto_positivo', sql`${t.monto} > 0`),
+    check('seguimientos_mes_origen', sql`extract(day from ${t.mesOrigen}) = 1`),
     check(
       'seguimientos_mes_nuevo',
       sql`(${t.accion} = 'mover') = (${t.mesNuevo} is not null) and (${t.mesNuevo} is null or extract(day from ${t.mesNuevo}) = 1)`,

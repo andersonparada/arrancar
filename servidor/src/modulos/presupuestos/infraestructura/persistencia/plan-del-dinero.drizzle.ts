@@ -48,11 +48,12 @@ export class PlanDelDineroDrizzle implements LecturaDelPlanDeDinero {
       .from(seguimientos)
       .where(eq(seguimientos.vigente, true))
       .orderBy(asc(seguimientos.creadoEn), asc(seguimientos.id));
-    return filas.map(({ id, renglonId, accion, monto, mesNuevo }) => ({
+    return filas.map(({ id, renglonId, accion, monto, mesOrigen, mesNuevo }) => ({
       id,
       renglonId,
       accion,
       centavos: aCentavos(monto),
+      mesOrigen,
       mesNuevo,
     }));
   }

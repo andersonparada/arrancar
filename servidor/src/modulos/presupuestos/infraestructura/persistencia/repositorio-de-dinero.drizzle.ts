@@ -41,8 +41,8 @@ export class RepositorioDeDineroDrizzle implements RepositorioDeDinero {
       .from(seguimientos)
       .where(and(eq(seguimientos.id, id), eq(seguimientos.vigente, true)));
     if (!fila) return null;
-    const { renglonId, accion, monto, mesNuevo } = fila;
-    return { id, renglonId, accion, centavos: aCentavos(monto), mesNuevo };
+    const { renglonId, accion, monto, mesOrigen, mesNuevo } = fila;
+    return { id, renglonId, accion, centavos: aCentavos(monto), mesOrigen, mesNuevo };
   }
 
   async deshacerSeguimiento(id: string): Promise<void> {

@@ -104,7 +104,11 @@ describe('dinero por mes', () => {
   });
 
   it('se marca, se ve la marca y se deshace, con auditoría', async () => {
-    const marcado = await propietario().post(`${RUTA}/marcas`, { renglonId: renglonDeVentas, accion: 'quitar' });
+    const marcado = await propietario().post(`${RUTA}/marcas`, {
+      renglonId: renglonDeVentas,
+      mes: MES,
+      accion: 'quitar',
+    });
     expect(marcado.estado, JSON.stringify(marcado.cuerpo)).toBe(204);
     const { seguimientos, meses } = await dinero();
     expect(meses[0]!.entra).toBe('0.00');
@@ -118,6 +122,25 @@ describe('dinero por mes', () => {
       [escenario.cuenta.empresaId],
     );
     expect(auditoria.map(({ accion }) => accion)).toEqual(['anular', 'eliminar']);
+  });
+
+  it('mover una parte y después el resto del mes original guarda de qué mes sale cada una', async () => {
+    const mover = (monto: string, meses: number) =>
+      propietario().post(`${RUTA}/marcas`, {
+        renglonId: renglonDeVentas,
+        accion: 'mover',
+        mes: MES,
+        monto,
+        mesNuevo: primerDiaDelMes(meses),
+      });
+    expect((await mover('5000', 2)).estado).toBe(204);
+    expect((await mover('15000', 1)).estado).toBe(204);
+
+    const { seguimientos, meses } = await dinero();
+
+    expect(seguimientos).toMatchObject([{ mesOrigen: MES }, { mesOrigen: MES }]);
+    expect(meses.map((mes) => mes.entra)).toEqual(['0.00', '16800.00', '5600.00']);
+    for (const { id } of seguimientos) await propietario().delete(`${RUTA}/marcas/${id}`);
   });
 
   it('el impuesto se cambia y se vuelve al calculado', async () => {
@@ -149,7 +172,7 @@ describe('dinero por mes', () => {
   });
 
   it('otra empresa no ve ni deshace las marcas', async () => {
-    await propietario().post(`${RUTA}/marcas`, { renglonId: renglonDeVentas, accion: 'quitar', monto: '1' });
+    await propietario().post(`${RUTA}/marcas`, { renglonId: renglonDeVentas, mes: MES, accion: 'quitar', monto: '1' });
     const [marca] = (await dinero()).seguimientos;
     const ajeno = await prepararEscenario(entorno, 'dineroajeno', MODULOS);
 

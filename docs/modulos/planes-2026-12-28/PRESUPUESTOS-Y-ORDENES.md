@@ -163,7 +163,8 @@ Solo nivel empresa, `auditada` y con motivo. **La cambia Soporte**; la ayuda deb
 - **Vigente = original + Σ cambios**, y nunca baja de cero.
 
 **`seguimientos_de_lo_previsto`** (para «Dinero por mes»)
-- `renglon_id`; `accion` (`ya_se_hizo`, `mover`, `quitar`); `monto` > 0; `mes_nuevo` date nulo, solo en `mover`; `vigente` boolean.
+- `renglon_id`; `accion` (`ya_se_hizo`, `mover`, `quitar`); `monto` > 0; `mes_origen` date (el mes del renglón del que sale);
+  `mes_nuevo` date nulo, solo en `mover`; `vigente` boolean.
 - No cambia el presupuesto: solo dice cuándo se espera el dinero.
 
 ### 5.2 Esquema `compras`
@@ -795,7 +796,9 @@ compras. No se vio en el navegador con Contabilidad ni Cultivos encendidos, ni c
 - La nota de abono rebaja lo vendido y no la base del impuesto; la factura especial consume y no paga; el recibo solo
   cuenta si la empresa no está afiliada al IVA (como el libro y el ISR).
 - Las cuentas en otra moneda entran convertidas al último tipo publicado.
-- Al mover algo ya movido, sale primero de lo último que se movió.
+- Cada marca dice **de qué mes sale** (`mes`, el que trae cada pendiente) y se descuenta solo de lo que ahí falta. Dentro
+  de un renglón, los hechos consumen el mes original antes que lo movido: lo ya gastado o recibido al mover no vuelve a
+  consumir lo movido.
 - El rubro de «solo dinero» dice si **entra o sale**; los ya registrados quedaron en «sale».
 - Lo atrasado de gasto se suma en el mes actual y queda en «por responder»; el ingreso atrasado queda «sin confirmar» y
   no suma. «Sí, todavía lo espero» es mover a este mes. Las marcas no se borran; «Ya se hizo», quitar y deshacer se

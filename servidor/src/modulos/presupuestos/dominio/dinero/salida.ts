@@ -53,6 +53,7 @@ export interface SeguimientoDto {
   rubro: string;
   accion: AccionDeSeguimiento;
   monto: string;
+  mesOrigen: string;
   mesNuevo: string | null;
 }
 

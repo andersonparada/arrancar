@@ -46,6 +46,8 @@ export interface Pieza {
   mes: string;
   mesesParaPagar: number;
   pendiente: number;
+  /** Salió de «mover»: no es lo que el renglón tenía en ese mes. */
+  movida: boolean;
 }
 
 export interface EntradaDelPrevisto {
@@ -72,19 +74,21 @@ function descontar(piezas: readonly Pieza[], monto: number, alDescontar?: (pieza
 
 const porMes = (a: Pieza, b: Pieza) => a.mes.localeCompare(b.mes);
 
-/** Primero las del mismo mes; después, lo arrastrado de antes, de lo más viejo a lo más nuevo. */
+/** Primero las del mismo mes; después, lo arrastrado de antes, de lo más viejo a lo más nuevo, y lo movido al final. */
 const delMesPrimero = (mes: string) => (a: Pieza, b: Pieza) =>
-  Number(b.mes === mes) - Number(a.mes === mes) || porMes(a, b);
+  Number(b.mes === mes) - Number(a.mes === mes) || porMes(a, b) || Number(a.movida) - Number(b.movida);
 
-/** Las piezas de cada renglón, ya con lo que se movió a otro mes. */
+/** Las piezas de cada renglón, en el orden en que nacieron: lo original y cada cosa que se movió a otro mes. */
 function piezasDe(renglones: readonly RenglonPrevisto[], seguimientos: readonly Seguimiento[]): Pieza[] {
   return renglones.flatMap(({ id, rubroId, mes, mesesParaPagar, centavos }) => {
     const base = { renglonId: id, rubroId, mesesParaPagar };
-    const piezas: Pieza[] = [{ ...base, mes, pendiente: centavos }];
+    const piezas: Pieza[] = [{ ...base, mes, pendiente: centavos, movida: false }];
     for (const movido of seguimientos.filter((s) => s.renglonId === id && s.accion === 'mover')) {
-      // Primero de lo último que se movió: es lo que sigue esperándose; lo del mes original pudo ya gastarse.
-      const sinMover = descontar([...piezas].reverse(), movido.centavos);
-      piezas.push({ ...base, mes: movido.mesNuevo ?? mes, pendiente: movido.centavos - sinMover });
+      // De lo más nuevo de ese mes: lo anterior es lo que los hechos ya consumieron.
+      const delOrigen = piezas.filter((pieza) => pieza.mes === movido.mesOrigen).reverse();
+      const sinMover = descontar(delOrigen, movido.centavos);
+      const pendiente = movido.centavos - sinMover;
+      piezas.push({ ...base, mes: movido.mesNuevo ?? mes, pendiente, movida: true });
     }
     return piezas;
   });
@@ -106,6 +110,18 @@ const alcanza = ({ mes, soloDelMes }: HechoQueConsume, pieza: Pieza) =>
 
 const claveDe = ({ rubroId, mes }: Pieza) => `${rubroId}|${mes}`;
 
+/**
+ * Antes que lo movido se consume lo que queda del mes del que salió: un hecho ya contado al mover no vuelve a consumir
+ * lo que se movió. `nacidas` trae las piezas en el orden en que nacieron.
+ */
+function loAnteriorPrimero(candidatas: readonly Pieza[], nacidas: readonly Pieza[]): Pieza[] {
+  return candidatas.flatMap((pieza) =>
+    nacidas
+      .slice(0, nacidas.indexOf(pieza) + 1)
+      .filter((anterior) => anterior.renglonId === pieza.renglonId && candidatas.includes(anterior)),
+  );
+}
+
 function consumirHechos(piezas: readonly Pieza[], { rubros, hechos }: EntradaDelPrevisto): Set<string> {
   const conGasto = new Set<string>();
   const orden = new Map([...rubros].sort((a, b) => a.orden - b.orden).map((rubro, i) => [rubro.id, i]));
@@ -114,7 +130,7 @@ function consumirHechos(piezas: readonly Pieza[], { rubros, hechos }: EntradaDel
     const candidatas = piezas
       .filter((pieza) => suyos.has(pieza.rubroId) && alcanza(hecho, pieza))
       .sort((a, b) => delMesPrimero(hecho.mes)(a, b) || orden.get(a.rubroId)! - orden.get(b.rubroId)!);
-    descontar(candidatas, hecho.centavos, (pieza) => conGasto.add(claveDe(pieza)));
+    descontar(loAnteriorPrimero(candidatas, piezas), hecho.centavos, (pieza) => conGasto.add(claveDe(pieza)));
   }
   return conGasto;
 }
@@ -133,9 +149,9 @@ export function loQueFalta(entrada: EntradaDelPrevisto): Pieza[] {
   const piezas = piezasDe(entrada.renglones, entrada.seguimientos);
   const conGasto = consumirHechos(piezas, entrada);
   ignorarRestos(piezas, conGasto, entrada.restoQueSeIgnora);
-  for (const { renglonId, accion, centavos } of entrada.seguimientos) {
+  for (const { renglonId, accion, centavos, mesOrigen } of entrada.seguimientos) {
     if (accion === 'mover') continue;
-    const suyas = piezas.filter((pieza) => pieza.renglonId === renglonId).sort(porMes);
+    const suyas = piezas.filter((pieza) => pieza.renglonId === renglonId && pieza.mes === mesOrigen);
     descontar(suyas, centavos);
   }
   return piezas.filter((pieza) => pieza.pendiente > 0);

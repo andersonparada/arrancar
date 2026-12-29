@@ -43,6 +43,13 @@
       "when": 1798522916122,
       "tag": "0005_pres_a6_varios_de_planilla",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798523590934,
+      "tag": "0006_pres_a6_mes_de_origen",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,8 @@ export interface Seguimiento {
   renglonId: string;
   accion: AccionDeSeguimiento;
   centavos: number;
+  /** El mes del renglón del que sale lo marcado. */
+  mesOrigen: string;
   /** Solo al mover. */
   mesNuevo: string | null;
 }

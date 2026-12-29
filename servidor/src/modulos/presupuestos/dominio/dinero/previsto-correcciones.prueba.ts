@@ -17,8 +17,9 @@ const falta = (datos: ReturnType<typeof datosDeDinero>) =>
   piezasPendientes(datos).map(({ rubroId, mes, pendiente }) => [rubroId, mes.slice(0, 7), pendiente / 100]);
 
 describe('mover dos veces', () => {
-  const movido = (monto: number, mes: string) => ({
+  const movido = (monto: number, mes: string, desde = '2027-01') => ({
     ...marca('abono:2027-01', 'mover', monto),
+    mesOrigen: `${desde}-01`,
     mesNuevo: `${mes}-01`,
   });
   const datos = (...seguimientos: ReturnType<typeof movido>[]) =>
@@ -30,14 +31,97 @@ describe('mover dos veces', () => {
     });
 
   it('lo que ya se movió es lo que se vuelve a mover, sin duplicarse', () => {
-    expect(falta(datos(movido(400, '2027-02'), movido(400, '2027-03')))).toEqual([['abono', '2027-03', 400]]);
+    expect(falta(datos(movido(400, '2027-02'), movido(400, '2027-03', '2027-02')))).toEqual([
+      ['abono', '2027-03', 400],
+    ]);
   });
 
   it('mover solo una parte la segunda vez deja el resto donde estaba', () => {
-    expect(falta(datos(movido(400, '2027-02'), movido(150, '2027-03')))).toEqual([
+    expect(falta(datos(movido(400, '2027-02'), movido(150, '2027-03', '2027-02')))).toEqual([
       ['abono', '2027-02', 250],
       ['abono', '2027-03', 150],
     ]);
+  });
+});
+
+describe('un renglón repartido en dos meses', () => {
+  const INGRESO = rubroDeDinero('ventas', { mide: 'ingreso' });
+  const movido = (renglonId: string, monto: number, mes: string) => ({
+    ...marca(renglonId, 'mover', monto),
+    mesNuevo: `${mes}-01`,
+  });
+  const ingreso = (parte: number, resto: number, llegado: number[] = []) =>
+    datosDeDinero({
+      rubros: [INGRESO],
+      renglones: [renglonDe('ventas', '2027-01', 20000)],
+      aportes: [aporte({ hechos: llegado.map((monto) => venta('2027-02', monto)) })],
+      seguimientos: [movido('ventas:2027-01', parte, '2027-03'), movido('ventas:2027-01', resto, '2027-02')],
+    });
+
+  it('responder por lo que sigue en el mes original no toca lo movido (ingreso)', () => {
+    expect(falta(ingreso(5000, 15000))).toEqual([
+      ['ventas', '2027-03', 5000],
+      ['ventas', '2027-02', 15000],
+    ]);
+  });
+
+  it('responder por el resto no toca lo movido (gasto)', () => {
+    const datos = datosDeDinero({
+      rubros: [ABONO],
+      renglones: [renglonDe('abono', '2027-04', 3000)],
+      seguimientos: [movido('abono:2027-04', 1000, '2027-07'), movido('abono:2027-04', 2000, '2027-05')],
+    });
+
+    expect(falta(datos)).toEqual([
+      ['abono', '2027-07', 1000],
+      ['abono', '2027-05', 2000],
+    ]);
+  });
+
+  it('lo que ya había llegado al mover no consume lo movido a ese mismo mes', () => {
+    const datos = datosDeDinero({
+      rubros: [INGRESO],
+      renglones: [renglonDe('ventas', '2027-01', 20000)],
+      aportes: [aporte({ hechos: [venta('2027-02', 12000)] })],
+      seguimientos: [movido('ventas:2027-01', 8000, '2027-02')],
+    });
+
+    expect(falta(datos)).toEqual([['ventas', '2027-02', 8000]]);
+  });
+
+  it('tampoco cuando ese mes tiene además su propio renglón', () => {
+    const datos = datosDeDinero({
+      rubros: [INGRESO],
+      renglones: [renglonDe('ventas', '2027-01', 20000), renglonDe('ventas', '2027-02', 1000)],
+      aportes: [aporte({ hechos: [venta('2027-02', 13000)] })],
+      seguimientos: [movido('ventas:2027-01', 8000, '2027-02')],
+    });
+
+    expect(falta(datos)).toEqual([['ventas', '2027-02', 8000]]);
+  });
+
+  it('lo que llega después consume lo movido cuando del mes original ya no queda', () => {
+    const datos = datosDeDinero({
+      rubros: [ABONO],
+      renglones: [renglonDe('abono', '2027-06', 1000)],
+      compras: [compra('2027-05', 1000, 'abono')],
+      seguimientos: [movido('abono:2027-06', 1000, '2027-05')],
+    });
+
+    expect(falta(datos)).toEqual([]);
+  });
+
+  it('«Ya se hizo» saca lo del mes que se señala', () => {
+    const datos = datosDeDinero({
+      rubros: [ABONO],
+      renglones: [renglonDe('abono', '2027-04', 3000)],
+      seguimientos: [
+        movido('abono:2027-04', 1000, '2027-07'),
+        { ...marca('abono:2027-04', 'ya_se_hizo', 1000), mesOrigen: '2027-07-01' },
+      ],
+    });
+
+    expect(falta(datos)).toEqual([['abono', '2027-04', 2000]]);
   });
 });
 

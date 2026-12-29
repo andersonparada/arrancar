@@ -12,6 +12,7 @@ export const esquemaConsultaDeDinero = z.object({ meses: z.coerce.number().int()
 export const esquemaMarca = z.object({
   renglonId: z.uuid(),
   accion: opcionObligatoria(ACCIONES_DE_SEGUIMIENTO),
+  mes,
   monto: monto.nullish(),
   mesNuevo: mes.nullish(),
   claveDeIdempotencia: z.uuid().nullish(),

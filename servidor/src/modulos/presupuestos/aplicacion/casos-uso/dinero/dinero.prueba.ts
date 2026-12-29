@@ -48,33 +48,52 @@ describe('consultar el dinero', () => {
 
 describe('marcar lo previsto', () => {
   it('«Ya se hizo» sin monto saca todo lo que falta, con auditoría; deshacer lo devuelve', async () => {
-    await marcar({ renglonId: LUZ, accion: 'ya_se_hizo' });
+    await marcar({ renglonId: LUZ, mes: '2027-05-01', accion: 'ya_se_hizo' });
     expect(await sale()).toEqual(['3000.00', '0.00', '0.00']);
 
     await new DeshacerMarca(e.marcas).ejecutar(operador, 'marca-1');
 
     expect(await sale()).toEqual(['3500.00', '0.00', '0.00']);
     expect(e.auditoria.acciones()).toEqual(['presupuestos.dinero:anular', 'presupuestos.dinero:eliminar']);
-    expect(e.auditoria.entradas[0]).toMatchObject({ anterior: { renglonId: LUZ, monto: '500.00' } });
+    expect(e.auditoria.entradas[0]).toMatchObject({
+      anterior: { renglonId: LUZ, mesOrigen: '2027-05-01', monto: '500.00' },
+    });
   });
 
   it('mover cambia el mes y no deja rastro de anulación', async () => {
-    await marcar({ renglonId: ABONO, accion: 'mover', monto: '1000', mesNuevo: '2027-07-01' });
+    await marcar({ renglonId: ABONO, mes: '2027-04-01', accion: 'mover', monto: '1000', mesNuevo: '2027-07-01' });
 
     expect(await sale()).toEqual(['2500.00', '0.00', '1000.00']);
     expect(e.auditoria.entradas).toEqual([]);
   });
 
   it('no deja quitar más de lo que falta, ni mover al pasado, ni marcar lo que ya no falta', async () => {
-    await expect(marcar({ renglonId: LUZ, accion: 'quitar', monto: '500.01' })).rejects.toThrow('hasta Q500.00');
-    await expect(marcar({ renglonId: LUZ, accion: 'mover', mesNuevo: '2027-04-01' })).rejects.toThrow('posterior');
-    await marcar({ renglonId: LUZ, accion: 'quitar' });
-    await expect(marcar({ renglonId: LUZ, accion: 'quitar' })).rejects.toThrow('ya no falta');
+    await expect(marcar({ renglonId: LUZ, mes: '2027-05-01', accion: 'quitar', monto: '500.01' })).rejects.toThrow(
+      'hasta Q500.00',
+    );
+    await expect(
+      marcar({ renglonId: LUZ, mes: '2027-05-01', accion: 'mover', mesNuevo: '2027-04-01' }),
+    ).rejects.toThrow('posterior');
+    await marcar({ renglonId: LUZ, mes: '2027-05-01', accion: 'quitar' });
+    await expect(marcar({ renglonId: LUZ, mes: '2027-05-01', accion: 'quitar' })).rejects.toThrow('ya no falta');
+  });
+
+  it('se marca lo de un mes: lo movido y lo que quedó se responden por separado', async () => {
+    const abono = { renglonId: ABONO, accion: 'mover' as const };
+    await marcar({ ...abono, mes: '2027-04-01', monto: '1000', mesNuevo: '2027-07-01' });
+
+    const demas = { ...abono, mes: '2027-04-01', monto: '2000.01', mesNuevo: '2027-05-01' };
+    await expect(marcar(demas)).rejects.toThrow('hasta Q2000.00');
+    await marcar({ ...demas, monto: '2000' });
+
+    expect(await sale()).toEqual(['2500.00', '0.00', '1000.00']);
+    expect((await consultar()).porResponder).toEqual([]);
+    expect(e.repositorio.marcas.map(({ mesOrigen }) => mesOrigen)).toEqual(['2027-04-01', '2027-04-01']);
   });
 
   it('la misma clave no anota dos veces', async () => {
     const solicitud: SolicitudDeMarca = {
-      ...{ renglonId: ABONO, accion: 'quitar', monto: '100' },
+      ...{ renglonId: ABONO, mes: '2027-04-01', accion: 'quitar', monto: '100' },
       claveDeIdempotencia: 'una',
     };
     await marcar(solicitud);
@@ -88,7 +107,7 @@ describe('marcar lo previsto', () => {
   });
 
   it('«Quitar todos» quita solo lo atrasado y respeta lo ya movido', async () => {
-    await marcar({ renglonId: ABONO, accion: 'mover', monto: '1000', mesNuevo: '2027-07-01' });
+    await marcar({ renglonId: ABONO, mes: '2027-04-01', accion: 'mover', monto: '1000', mesNuevo: '2027-07-01' });
     const quitar = new QuitarAtrasados({ ...e.marcas, marcar: new MarcarPrevisto(e.marcas) });
 
     expect(await quitar.ejecutar(operador, { lista: 'porResponder', permisos })).toEqual({ quitados: 1 });
