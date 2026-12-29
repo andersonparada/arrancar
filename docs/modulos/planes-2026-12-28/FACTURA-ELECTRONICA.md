@@ -770,8 +770,8 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 
 | Paso | Qué | Depende de |
 |---|---|---|
-| **C1** | Ventas: `usaTablasDe`, llave de la forma, formas con certificador, escenario de exención en productos | B4 |
-| **C2** | Migración de `certificaciones_fel` y `ventas` | C1 |
+| **C1** (hecho) | Ventas: `usaTablasDe`, llave de la forma, formas con certificador, escenario de exención en productos | B4 |
+| **C2** (hecho) | Migración de `certificaciones_fel` y `ventas` | C1 |
 | **C3** | Venta pendiente: vender, entregar pedido, límite de crédito, CF por tipo, bloqueo de lo no facturable | C2 |
 | **C4** | Registrar al certificar; IVA del XML en el Libro; «falta registrarla» con mes declarado | C3 |
 | **C5** | Corregir, emitir con fecha de hoy y cancelar | C4 |
@@ -788,6 +788,35 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C16** | `pruebas-qa`: recorrido con el simulador, y la empresa del portal **sin ningún cambio** | C15 |
 
 Obligatorio en C: una venta certificada deja un ingreso, un IVA y una entrada de caja; las pruebas de «Venta con factura» pasan sin tocarlas; la autorización de un trámite no sirve en otra venta.
+
+#### FEL-C1 y FEL-C2: hechos (29/12/2026), servidor
+
+**C1.** Ventas declara `facturacion-fel` en `usaTablasDe`; la forma liga su conexión por una llave que exige el uso
+`operacion` y la base no admite `RECI` con certificador (migración `cuentas-por-cobrar` 0050). El producto y la línea
+llevan `escenario_de_exencion` (API y Excel; la columna solo aparece con Factura electrónica). Una empresa con ventas ya
+no puede marcarse de práctica: lo responde Ventas por el mediador.
+
+**C2.** `ventas` suma `clase_de_receptor`, `nombre_del_receptor` y `fecha_de_emision`; `certificaciones_fel`, el origen
+`nota_de_venta`, `NDEB`, las notas con certificador, `captura` (la manual nace sin verificar y la verifica otra persona) y
+el estado `rechazado` ante la SAT (migraciones `cuentas-por-cobrar` 0051 y 0052). Los índices que faltaban en
+`solicitudes` van en `facturacion-fel` 0004.
+
+**Decisiones al programar**
+
+- Las formas con certificador tienen su propia ruta, `/api/cuentas-por-cobrar/formas-con-certificador` (listar, crear,
+  activar o inactivar), con los permisos de las formas y 404 sin Factura electrónica o Libro de ventas. Las formas de
+  control, sus listas y el mostrador no cambian.
+- **Todavía no se puede vender con ellas** (la venta responde que la forma no existe) hasta C3.
+- Nacen para todas las cajas y usuarios, sin numeración propia; su nombre sí puede decir «factura».
+
+**Pendientes**
+
+- **C3, C4 y C5 sin programar.**
+- Editar y eliminar una forma con certificador, y sus cajas y usuarios (con la pantalla, C8).
+- Impedir apagar Factura electrónica con formas activas con conexión (C14).
+- El soporte sigue sin pasar la guardia de ruta en credenciales y bandeja, también en la empresa de práctica.
+- Las tolerancias del IVA para certificadores que traducen se definen con la primera clase real (R3).
+- Antes de unir la tanda C: lo que el representante puso dentro de ella (§14), con B7 antes de C8.
 
 ### Después: lo que abre la operación real
 
@@ -836,6 +865,31 @@ Obligatorio en C: una venta certificada deja un ingreso, un IVA y una entrada de
    - ¿las pruebas tienen otra dirección?
    - ¿cómo avisa que la SAT rechazó?
 3. ¿Quién paga al certificador? Recomiendo que cada cliente: el contrato es entre certificador y emisor (art. 21, según resúmenes).
+
+> **Respuesta del representante del usuario (2026-12-28).** El dueño puede cambiarla. Lo configurable es valor predeterminado.
+>
+> 1. Constancia de pago «No es factura», con la «Ref. interna» y sin numeración propia; por empresa, `ofrecer` (o `no_ofrecer`). Resuelve NC-P8.
+> 2. CF fuera de plazo: cambio o saldo a favor con ficha a nombre de la persona; dinero solo con permiso, motivo y otra persona. `abogado` y contador lo confirman antes de C11.
+> 3. Bajo el tope no se obliga NIT ni CUI; se sugiere. Por empresa: `sugerir`, `no_mostrar` u `obligar`.
+> 4. Cambia la recomendación: la venta de contado a CF va **sin** ficha de cliente, con nombre opcional; no se crea el cliente «Consumidor final». Todo crédito exige cliente real (cambiaria, además, NIT o CUI). C3 y C4 hacen opcional `clienteId` en `libro-de-ventas-facturas-de-venta.contratos.ts`, solo para contado a CF; C6 define su partida con el contador (sin pasar por Clientes). Quien ya use una ficha «CF» sigue igual.
+> 5. Servicio al crédito: lo elige la forma, `al_cobrar` por omisión; paso propio después de C16. Antes, aviso.
+> 6. Varias conexiones, una por forma; con una sola activa no se pregunta.
+> 7. Soporte no cambia credenciales, no resuelve ni anula certificadas. Es fijo, salvo la empresa de práctica con el simulador.
+> 8. Resuelve la misma persona, con motivo y marca «autoaprobada», cuando no hay otra persona activa con el permiso de resolver (VJ-P12). Nunca soporte.
+>
+> Antes de la tanda C se corrigen diez puntos: soporte en credenciales y bandeja; quién cuenta como otra persona; doble «No salió»; largo de los motivos; regímenes derogados; precio contra lo cobrado; escenario de exención inexistente; comparador del XML; recifrado; y datos de prueba. B7 va antes de C8.
+>
+> Dentro de la tanda C, antes de unirla: B7 (publicar `proximoIntentoEn`, dejar en el historial la consulta «no existe», decir «El certificador la rechazó; lo estamos confirmando», marcar lo autoaprobado y ofrecer el simulador solo a la empresa de práctica); «PRÁCTICA: SIN VALIDEZ FISCAL» en el PDF y en el nombre del archivo; quitar `enPreparacion`; pantallas a 360 px; y la prueba de «Reintentar» con el caso de uso real.
+
+> **Dictamen del contador (2026-12-28): correcto con ajustes obligatorios.**
+>
+> 1. (C6) Sin partida de cierre del puente: al certificarse se deshace entera la partida pendiente y corren las reglas normales del Libro y del recibo.
+> 2. (C4, C6) El recibo imprime la fecha del dinero; lo que nace al certificar se asienta con una sola fecha, la de emisión del DTE. `cobro_registrado` lleva `fechaContable` aparte.
+> 3. (C7) El reverso del ajuste lleva la fecha contable de la factura. 4. El ajuste de fin de mes incluye toda venta entregada en el mes sin DTE de ese mes, certificada o no.
+> 5. (C3, C4) `exigirCobroDentroDelNeto` se revisa **antes** de vender; en la transacción 2 no se rechaza: el exceso queda como saldo a favor.
+> 6. (C1) La base legal de la exención se admite en lo exento y en lo no afecto. 7. (C5) Con la venta entregada, cancelar es anular la venta y exige toda la mercadería; si volvió una parte, se factura lo que se llevó.
+>
+> Además: el contrato `FacturaDeUnaVenta` suma el receptor y el IVA del DTE (el Libro anota el NIT y el nombre del DTE aunque la deuda sea de otro); base = total − IVA del XML, redondeando una vez; «emitir con la fecha de hoy» solo se ofrece pasado el límite de días; si el régimen cambia entre la entrega y la emisión no se recalcula, decide el contador; el mes declarado registra en su mes con motivo y aviso de rectificar; cobrar una venta a crédito pendiente es un anticipo ligado a ella, que solo se aplica al certificar y ni se devuelve ni se usa en otra.
 
 ## 15. Fuentes y límites
 

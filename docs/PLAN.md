@@ -9111,3 +9111,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   trabajador que envía, consulta antes de repetir y entrega, factura de prueba, bandeja en la API y copia restaurada que
   no envía nada sin revisión, todo con el simulador. Falta la pantalla (B7) y no toca Ventas. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-B: hecho».
+- **2026-12-29 · FEL-C1 y C2 (factura electrónica: preparación de Ventas, servidor).** Restos de las tandas A y B
+  corregidos; formas con certificador (aún sin venta), base legal de la exención en productos y tablas listas para
+  certificar, con captura manual y rechazo de la SAT. Faltan C3 a C5 (venta pendiente, registro al certificar y
+  corrección). La empresa del portal o sin factura electrónica no cambia. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C1 y FEL-C2: hechos».
