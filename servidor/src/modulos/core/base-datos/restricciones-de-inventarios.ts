@@ -14,6 +14,18 @@ export const RESTRICCIONES_DE_INVENTARIOS: Readonly<Record<string, RestriccionDe
   'inventarios.capas': null,
   'inventarios.categorias': null,
   'inventarios.cierres': null,
+  // Las bajas y las ligas de «Me llegó» no se borran: solo cambian de vigencia al deshacerlas.
+  'inventarios.cierres_de_entradas_por_facturar': {
+    sin: ['delete'],
+    actualizarSolo: [
+      'vigente',
+      'deshecho_en',
+      'deshecho_por',
+      'motivo_de_deshacer',
+      'actualizado_en',
+      'actualizado_por',
+    ],
+  },
   'inventarios.consumos_de_capas': null,
   'inventarios.conteos': null,
   'inventarios.conversiones': null,
@@ -26,12 +38,20 @@ export const RESTRICCIONES_DE_INVENTARIOS: Readonly<Record<string, RestriccionDe
   'inventarios.documentos': null,
   'inventarios.existencias': null,
   'inventarios.existencias_al_cierre': null,
+  'inventarios.facturas_de_entradas': {
+    sin: ['delete'],
+    actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+  },
   'inventarios.lineas_de_ajuste': null,
   'inventarios.lineas_de_conteo': null,
   'inventarios.lotes': null,
   'inventarios.metodos_de_costeo': null,
   'inventarios.movimientos': null,
   'inventarios.recalculos': null,
+  'inventarios.renglones_de_facturas_de_entradas': {
+    sin: ['delete'],
+    actualizarSolo: ['vigente', 'actualizado_en', 'actualizado_por'],
+  },
   'inventarios.repartos_de_costo': null,
   'inventarios.repartos_por_salida': null,
   // Un resto descartado no se borra ni cambia: solo se devuelve (INV-5f).

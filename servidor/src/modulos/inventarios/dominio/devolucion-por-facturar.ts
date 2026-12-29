@@ -12,7 +12,7 @@ import {
   type RenglonDePlan,
 } from './plan-de-documento.js';
 
-/** Un movimiento de una entrada por facturar y lo que ya se le devolvió. */
+/** Un movimiento de una entrada por facturar y lo que ya se le devolvió, ligó a facturas o dio de baja. */
 export interface SaldoDeEntrada {
   movimientoId: string;
   articuloId: string;
@@ -20,17 +20,20 @@ export interface SaldoDeEntrada {
   /** Diezmilésimas de la unidad base. */
   cantidad: bigint;
   devuelta: bigint;
+  ligada: bigint;
+  deBaja: bigint;
   /** El costo estimado con que entró, en centavos: la deuda por facturar. */
   costoCentavos: bigint;
-  /** La deuda que ya se quitó con devoluciones vigentes. */
-  costoDevuelto: bigint;
+  /** La deuda que ya se quitó con devoluciones, ligas y bajas vigentes. */
+  costoQuitado: bigint;
 }
 
-export const porFacturarDe = (saldo: SaldoDeEntrada): bigint => saldo.cantidad - saldo.devuelta;
+export const porFacturarDe = (saldo: SaldoDeEntrada): bigint =>
+  saldo.cantidad - saldo.devuelta - saldo.ligada - saldo.deBaja;
 
-/** La deuda que quita devolver `cantidad`: por tramos, y el último toma los centavos que falten. */
+/** La deuda que quita devolver, ligar o dar de baja `cantidad`: por tramos, y el último toma los centavos que falten. */
 export function costoDelTramo(saldo: SaldoDeEntrada, cantidad: bigint): bigint {
-  const queda = saldo.costoCentavos - saldo.costoDevuelto;
+  const queda = saldo.costoCentavos - saldo.costoQuitado;
   if (cantidad === porFacturarDe(saldo)) return queda;
   const tramo = proporcion(saldo.costoCentavos, cantidad, saldo.cantidad);
   return tramo < queda ? tramo : queda;
@@ -59,7 +62,7 @@ function renglonesDevueltos(renglones: readonly RenglonPorDevolver[]): RenglonDe
     if (renglon.cantidad > porFacturar) throw new DevolucionMayorQueLoPorFacturar(deDiezmilesimas(porFacturar));
     const monto = costoDelTramo(saldo, renglon.cantidad);
     const devuelta = saldo.devuelta + renglon.cantidad;
-    saldos.set(saldo.movimientoId, { ...saldo, devuelta, costoDevuelto: saldo.costoDevuelto + monto });
+    saldos.set(saldo.movimientoId, { ...saldo, devuelta, costoQuitado: saldo.costoQuitado + monto });
     return { ...renglon, movimientoDeOrigenId: saldo.movimientoId, montoDeNota: monto };
   });
 }

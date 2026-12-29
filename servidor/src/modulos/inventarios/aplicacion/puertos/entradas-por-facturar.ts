@@ -67,7 +67,7 @@ export interface RepositorioDeEntradasPorFacturar {
 
 export interface ProveedoresDeInventarios {
   /** Nulo si no es de la cuenta. */
-  buscar(proveedorId: string): Promise<{ nombre: string; activo: boolean } | null>;
+  buscar(proveedorId: string): Promise<{ nombre: string; activo: boolean; esPersonaIndividual: boolean } | null>;
 }
 
 /** El costo neto por unidad base que se propone para un artículo, en millonésimas. */

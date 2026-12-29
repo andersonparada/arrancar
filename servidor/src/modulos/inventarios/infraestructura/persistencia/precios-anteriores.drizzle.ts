@@ -75,6 +75,7 @@ export class ProveedoresDeInventariosDrizzle implements ProveedoresDeInventarios
       .select({
         nombre: terceros.nombreMostrar,
         activo: sql<boolean>`${proveedores.activo} and ${terceros.activo}`,
+        esPersonaIndividual: sql<boolean>`${terceros.tipo} = 'individual'`,
       })
       .from(proveedores)
       .innerJoin(terceros, eq(terceros.id, proveedores.terceroId))

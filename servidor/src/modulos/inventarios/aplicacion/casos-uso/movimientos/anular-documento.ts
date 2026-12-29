@@ -8,6 +8,7 @@ import {
 } from '../../../dominio/anulacion-de-reclasificacion.js';
 import { TIPO_DE_MOVIMIENTO_POR_CLASE, type ClaseDeDocumento } from '../../../dominio/documento.js';
 import { DocumentoInvalido } from '../../../dominio/errores-de-kardex.js';
+import { AjusteDeUnaBaja } from '../../../dominio/errores-de-ligas.js';
 import { DocumentoDeOtroModulo } from '../../../dominio/errores-de-venta.js';
 import type { DocumentoDto, VistaDelKardex } from '../../dto/documento.dto.js';
 import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex.js';
@@ -68,6 +69,8 @@ function exigirDelOrigen(documento: DocumentoGuardado, moduloDelOrigen: string |
   const { moduloDeOrigen } = documento;
   if (!moduloDeOrigen || moduloDeOrigen === moduloDelOrigen) return;
   if (!moduloDelOrigen && quedoDeUnaVentaAnulada(documento)) return;
+  // La rebaja de una bonificación es de Inventarios mismo: se deshace con su baja.
+  if (moduloDeOrigen === 'inventarios') throw new AjusteDeUnaBaja();
   throw new DocumentoDeOtroModulo(moduloDeOrigen);
 }
 

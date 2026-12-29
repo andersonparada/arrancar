@@ -1,10 +1,18 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { EntradaConBajas, EntradaLigada } from '../../../dominio/errores-de-ligas.js';
 import { EntradaConDevoluciones } from '../../../dominio/errores-de-por-facturar.js';
+import { RecepcionConDocumentosPosteriores } from '../../../dominio/errores-de-recepcion.js';
+import type { DependenciasDeLigas } from '../ligas/dependencias.js';
+import type { DependenciasDeRecepciones } from '../recepciones/dependencias-de-recepciones.js';
 import type { DocumentoDto, VistaDelKardex } from '../../dto/documento.dto.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
 import { AnularDocumento, motivoValido } from '../movimientos/anular-documento.js';
 import type { DependenciasDeEntradasPorFacturar } from './dependencias.js';
+
+type DependenciasDeAnular = DependenciasDeEntradasPorFacturar &
+  Pick<DependenciasDeLigas, 'ligas' | 'bajas'> &
+  Pick<DependenciasDeRecepciones, 'recepciones'>;
 
 export interface AnulacionPorFacturar {
   documentoId: string;
@@ -19,13 +27,22 @@ export class AnularPorFacturar {
   private readonly anulador: AnularDocumento;
 
   constructor(
-    private readonly dependencias: DependenciasDeEntradasPorFacturar,
+    private readonly dependencias: DependenciasDeAnular,
     private readonly clase: 'entrada_por_facturar' | 'devolucion_por_facturar',
   ) {
     this.anulador = new AnularDocumento(dependencias, clase, async ({ id }) => {
-      if (clase === 'entrada_por_facturar' && (await dependencias.entradas.tieneDevoluciones(id)))
-        throw new EntradaConDevoluciones();
+      if (clase === 'entrada_por_facturar') await this.exigirSinNadaEncima(id);
     });
+  }
+
+  /** Ni devoluciones, ni factura ligada, ni bajas, ni un flete repartido sobre ella. */
+  private async exigirSinNadaEncima(entradaId: string): Promise<void> {
+    const { entradas, ligas, bajas, recepciones } = this.dependencias;
+    if (await entradas.tieneDevoluciones(entradaId)) throw new EntradaConDevoluciones();
+    if (await ligas.tieneLigas(entradaId)) throw new EntradaLigada();
+    if (await bajas.tieneBajas(entradaId)) throw new EntradaConBajas();
+    const numeros = await recepciones.documentosQueDependenDe(entradaId);
+    if (numeros.length > 0) throw new RecepcionConDocumentosPosteriores(numeros);
   }
 
   /** @throws EntradaConDevoluciones, RecursoNoEncontrado, DocumentoYaAnulado, MesCerrado, ExistenciaNegativa. */

@@ -113,9 +113,9 @@ Todas con `empresa_id`, marcas, autoría, llaves compuestas y `politicaPorEmpres
 
 | Tabla | Columnas |
 |---|---|
-| `facturas_de_entradas` | `id`, `documento_de_compra_id`, `fecha` (contable), `estado`, anulación completa |
+| `facturas_de_entradas` | `id`, `documento_de_compra_id`, `fecha` (contable), `estado`, `motivo_de_la_diferencia`, anulación completa |
 | `renglones_de_facturas_de_entradas` | `factura_de_entrada_id`, `movimiento_id`, `linea_de_documento_id`, `documento_de_compra_id`, `cantidad`, `costo_recibido`, `costo_facturado`, `documento_de_ajuste_id` nulo, `vigente`. `check`: `(costo_recibido = costo_facturado) = (documento_de_ajuste_id is null)` |
-| `cierres_de_entradas_por_facturar` | `movimiento_id`, `cantidad`, `monto`, `motivo` (1 a 300), `clase_de_baja`, `fecha`, `vigente` y datos de deshacer |
+| `cierres_de_entradas_por_facturar` | `movimiento_id`, `cantidad`, `monto`, `motivo` (1 a 300), `soporte`, `clase_de_baja`, `fecha`, `documento_de_ajuste_id` (solo la bonificación), `vigente` y datos de deshacer |
 
 Sin `delete`; solo se actualizan vigencia o estado, anulación y marcas.
 
@@ -290,10 +290,10 @@ Las pantallas de campo pasan por `agronomo-guatemala`. Con Libro de compras apag
 
 | # | Paso | Estado |
 |---|---|---|
-| B0 | Orden de candados en `bloquear` y en FAC-LLEGA, con prueba de dos conexiones | Pendiente (antes de B3) |
+| B0 | Orden de candados en `bloquear` y en FAC-LLEGA, con prueba de dos conexiones | **Hecho** (con B3) |
 | B1 (`MLL-B1`) | Este diseño | **Hecho** |
 | B2 (`MLL-B2`) | Servidor: tablas, permisos, estimación, anotar, completar precio, foto, devolver y anular | **Hecho** |
-| B3 | Servidor: lecturas de §7, ligar, desligar, capacidad de línea, ajuste y baja | Pendiente |
+| B3 (`MLL-B3`) | Servidor: lecturas de §7, ligar, desligar, capacidad de línea, ajuste y baja | **Hecho** |
 | B4 | Contabilidad: rol, reglas, cuadre y cierre | Pendiente |
 | B5 | Pantallas y reportes | Pendiente |
 
@@ -310,3 +310,36 @@ Las pantallas de campo pasan por `agronomo-guatemala`. Con Libro de compras apag
 **Pendiente.** B2 no tiene partidas: con Contabilidad no se usa hasta B4. La migración de permisos no tiene prueba
 propia. La devolución no guarda foto. Las pantallas son de B5.
 
+### 13.2 Lo decidido al programar B3 (29-12-2026)
+
+- Migraciones `inventarios` 0046 (tablas) y 0047 (permiso `ligar`, auditoría permanente de las bajas y función de
+  pendientes).
+
+| Acción | Ruta (bajo `/inventarios/entradas-por-facturar`) | Permiso |
+|---|---|---|
+| Ligar (con `?ensayo=true` no guarda) | `POST /ligas` | `.ligar` y `inventarios.costos.ver` |
+| Desligar | `POST /ligas/:ligaId/anular` | `.ligar` |
+| Dar de baja; deshacerla | `POST /:id/bajas`, `POST /bajas/:bajaId/anular` | `.dar-de-baja` (dar de baja pide además costos) |
+| «No me van a dar factura» | `GET /:id/sin-factura?total=` | `.crear` |
+
+- Cada línea dice su **cantidad facturada** y cubre entradas de un solo producto. Cada tramo con diferencia tiene su
+  propio costo adicional o rebaja, que solo se deshace desligando.
+- El motivo se pide si la diferencia de la línea pasa de Q1 y de lo menor entre 2 % y Q100, para arriba o para abajo.
+- Lo «ya salido» del ensayo incluye las salidas que se recalculan (las del mismo día o posteriores).
+- Desligar exige abierto el mes de la liga; lo impide Cuentas por pagar (autorizado o pagado) por el aviso
+  `inventarios.liga_por_deshacer`, la factura de un recibo ligado y una nota de crédito sobre lo ligado.
+- La bonificación baja el costo con una rebaja propia de Inventarios (no publica `costo_ajustado`). «Lo propio» sigue
+  las reglas de los ajustes: con aprobación exigida y sin `aprobar_lo_propio`, quien anotó no da de baja.
+- Variable nueva `inventarios.entradas_por_facturar.liga_otra_persona` (empresa, auditada, apagada).
+- «Recibir» con mercadería sin factura del mismo proveedor y artículo responde 409 `hay_entradas_sin_factura` hasta que
+  se manda `motivoDeOtraEntrega`, que queda en las observaciones. El aviso de la entrada manual solo aparece si la
+  empresa ya usa «Me llegó».
+- Eventos nuevos para B4: `inventarios.entrada_facturada`, `inventarios.entrada_desligada`,
+  `inventarios.baja_por_facturar` e `inventarios.baja_por_facturar_deshecha`.
+- B0: `bloquear` toma el documento del Libro (`for share`) antes que la línea; FAC-LLEGA rebaja y después publica.
+
+**Pendiente.** Sin partidas hasta B4. **B4 debe cuidar no contar dos veces:** la diferencia de la liga llega en
+`costo_ajustado` y la parte ya salida puede llegar en `costo_recalculado` (igual que un flete); la bonificación trae su
+desglose en `baja_por_facturar` y sus salidas también publican `costo_recalculado`. Las pantallas son de B5 (incluida la
+lista de recepciones de una factura, que todavía no enseña lo ligado). La migración del permiso `ligar` no combina
+permisos de rol con permisos directos y no tiene prueba propia.

@@ -6,7 +6,9 @@ import type { EscenarioDeRecepciones } from './escenario-de-recepciones.js';
 export const RUTA_POR_FACTURAR = '/api/inventarios/entradas-por-facturar';
 export const RUTA_DEVOLUCIONES_SIN_FACTURA = '/api/inventarios/devoluciones-por-facturar';
 
-export const PERMISOS_POR_FACTURAR = ['ver', 'crear', 'devolver'].map((a) => `inventarios.entradas-por-facturar.${a}`);
+export const PERMISOS_POR_FACTURAR = ['ver', 'crear', 'devolver', 'ligar', 'dar-de-baja'].map(
+  (a) => `inventarios.entradas-por-facturar.${a}`,
+);
 
 /** Lo que manda la pantalla: cada renglón con su precio (el total de la línea, con IVA) o sin él. */
 export function cuerpoDeEntrada(

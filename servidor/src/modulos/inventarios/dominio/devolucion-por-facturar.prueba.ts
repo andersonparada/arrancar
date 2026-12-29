@@ -11,8 +11,10 @@ const saldo = (cambios: Partial<SaldoDeEntrada> = {}): SaldoDeEntrada => ({
   loteId: null,
   cantidad: 30_000n,
   devuelta: 0n,
+  ligada: 0n,
+  deBaja: 0n,
   costoCentavos: 8_929n,
-  costoDevuelto: 0n,
+  costoQuitado: 0n,
   ...cambios,
 });
 
@@ -45,7 +47,7 @@ describe('devolver antes de la factura', () => {
   });
 
   it('el último tramo toma lo que falte de lo ya devuelto', () => {
-    expect(costoDelTramo(saldo({ devuelta: 20_000n, costoDevuelto: 5_952n }), 10_000n)).toBe(2_977n);
+    expect(costoDelTramo(saldo({ devuelta: 20_000n, costoQuitado: 5_952n }), 10_000n)).toBe(2_977n);
   });
 
   it('no devuelve más de lo que queda por facturar ni antes de la entrada', () => {

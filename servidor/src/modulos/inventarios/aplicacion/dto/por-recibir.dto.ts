@@ -86,6 +86,8 @@ export interface RenglonDeRecepcionSolicitado {
 export interface SolicitudDeRecepcion {
   fecha: string;
   bodegaId: string;
+  /** Confirma que no es la entrega que ya se anotó sin factura. */
+  motivoDeOtraEntrega?: string;
   observaciones: string | null;
   renglones: RenglonDeRecepcionSolicitado[];
 }

@@ -56,6 +56,17 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'inventarios.entradas_por_facturar.liga_otra_persona',
+    requiereModulo: 'libro-de-compras',
+    descripcion:
+      'Si la factura de lo que llegó antes la tiene que ligar una persona distinta de quien lo anotó (separación de funciones).',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: ['empresa'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'inventarios.conteos.bloquear_bodega',
     descripcion: 'Si una bodega no recibe ni entrega mercadería mientras se cuenta.',
     esquema: z.boolean(),

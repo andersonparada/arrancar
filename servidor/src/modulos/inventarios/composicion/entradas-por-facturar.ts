@@ -15,9 +15,12 @@ import {
   ProveedoresDeInventariosDrizzle,
 } from '../infraestructura/persistencia/precios-anteriores.drizzle.js';
 import { RepositorioDeEntradasPorFacturarDrizzle } from '../infraestructura/persistencia/repositorio-de-entradas-por-facturar.drizzle.js';
+import { BajasPorFacturarDrizzle } from '../infraestructura/persistencia/bajas-por-facturar.drizzle.js';
+import { ConsultasDeRecepcionesDrizzle } from '../infraestructura/persistencia/consultas-de-recepciones.drizzle.js';
+import { LigasPorFacturarDrizzle } from '../infraestructura/persistencia/ligas-por-facturar.drizzle.js';
 import { dependenciasDelKardex } from './movimientos.js';
 
-function dependencias(): DependenciasDeEntradasPorFacturar {
+export function dependenciasDeEntradasPorFacturar(): DependenciasDeEntradasPorFacturar {
   return {
     ...dependenciasDelKardex(),
     entradas: new RepositorioDeEntradasPorFacturarDrizzle(),
@@ -31,14 +34,20 @@ function dependencias(): DependenciasDeEntradasPorFacturar {
 
 /** Raíz de composición de «Me llegó». */
 export function rutasDeEntradasPorFacturar() {
-  const d = dependencias();
+  const d = dependenciasDeEntradasPorFacturar();
+  const paraAnular = {
+    ...d,
+    ligas: new LigasPorFacturarDrizzle(),
+    bajas: new BajasPorFacturarDrizzle(),
+    recepciones: new ConsultasDeRecepcionesDrizzle(),
+  };
   return rutasEntradasPorFacturar(
     new EntradasPorFacturarControlador({
       registrar: new RegistrarEntradaPorFacturar(d),
       completarPrecio: new CompletarPrecioDeLaEntrada(d),
       devolver: new DevolverAntesDeLaFactura(d),
-      anularEntrada: new AnularPorFacturar(d, 'entrada_por_facturar'),
-      anularDevolucion: new AnularPorFacturar(d, 'devolucion_por_facturar'),
+      anularEntrada: new AnularPorFacturar(paraAnular, 'entrada_por_facturar'),
+      anularDevolucion: new AnularPorFacturar(paraAnular, 'devolucion_por_facturar'),
       consultar: new ConsultarEntradasPorFacturar(d),
       subirFoto: new SubirFotoDelVale(d),
       abrirFoto: new AbrirFotoDelVale(d),

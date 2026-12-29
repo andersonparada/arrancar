@@ -19,6 +19,7 @@ import { situacionDe } from '../../dominio/entrada-por-facturar.js';
 import { articulos } from './articulos.tablas.js';
 import { ConsultasDeDocumentosDrizzle } from './consultas-de-documentos.drizzle.js';
 import { documentos } from './documentos.tablas.js';
+import { cierresDe } from './ligas-de-la-entrada.consulta.js';
 import { entradasPorFacturar, renglonesSinPrecio } from './por-facturar.tablas.js';
 import { RenglonesPorFacturarDrizzle } from './renglones-por-facturar.drizzle.js';
 import { unidades } from './unidades.tablas.js';
@@ -85,14 +86,21 @@ function pendientesDe(saldos: SaldoDeEntrada[], estimaciones: Estimacion[]): Pen
   }));
 }
 
-/** La foto de cómo va la entrada: lo pendiente por facturar, lo anotado sin precio y el IVA que vendrá. */
+/** La foto de cómo va la entrada: lo pendiente, lo ligado, lo dado de baja, lo anotado sin precio y el IVA que vendrá. */
 async function detalleDe(documento: DocumentoDto) {
   const saldos = await new RenglonesPorFacturarDrizzle().saldos(documento.id);
   const estimaciones = saldos.length > 0 ? await estimacionesDe(saldos.map((s) => s.movimientoId)) : [];
   const sinPrecio: RenglonSinPrecioDto[] = documento.renglones.length > 0 ? [] : await anotados(documento.id);
   const iva = estimaciones.reduce((suma, e) => suma + aCentavosEnteros(e.ivaEstimado), 0n);
+  const total = (campo: 'ligada' | 'deBaja') => saldos.reduce((suma, saldo) => suma + saldo[campo], 0n);
   return {
-    situacion: situacionDe({ estado: documento.estado, porFacturar: saldos.map(porFacturarDe) }),
+    situacion: situacionDe({
+      estado: documento.estado,
+      porFacturar: saldos.map(porFacturarDe),
+      ligada: total('ligada') > 0n,
+      deBaja: total('deBaja') > 0n,
+    }),
+    ...(await cierresDe(saldos.map((s) => s.movimientoId))),
     ivaEstimado: deCentavosEnteros(iva),
     porFacturar: pendientesDe(saldos, estimaciones),
     sinPrecio,

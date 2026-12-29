@@ -15,16 +15,22 @@ export const AVISO_DE_FALTA_EL_PRECIO =
 export const AVISO_DE_FOTO_REPETIDA = 'Esta foto ya se usó en otro vale.';
 
 /** Dónde va una entrada: se calcula de su estado, sus movimientos y lo devuelto. */
-export type SituacionDeLaEntrada = 'falta_el_precio' | 'por_facturar' | 'devuelta' | 'anulada';
+export type SituacionDeLaEntrada =
+  'falta_el_precio' | 'por_facturar' | 'facturada' | 'dada_de_baja' | 'devuelta' | 'anulada';
 
 export function situacionDe(entrada: {
   estado: 'vigente' | 'anulado';
   /** Lo pendiente de cada movimiento, en diezmilésimas; vacío si todavía no entró a la bodega. */
   porFacturar: readonly bigint[];
+  /** Si algo está ligado a una factura o dado de baja: dice cómo se terminó lo que ya no está pendiente. */
+  ligada?: boolean;
+  deBaja?: boolean;
 }): SituacionDeLaEntrada {
   if (entrada.estado === 'anulado') return 'anulada';
   if (entrada.porFacturar.length === 0) return 'falta_el_precio';
-  return entrada.porFacturar.some((pendiente) => pendiente > 0n) ? 'por_facturar' : 'devuelta';
+  if (entrada.porFacturar.some((pendiente) => pendiente > 0n)) return 'por_facturar';
+  if (entrada.ligada) return 'facturada';
+  return entrada.deBaja ? 'dada_de_baja' : 'devuelta';
 }
 
 /** El vale como se guarda y se compara: sin espacios sobrantes; las mayúsculas no lo hacen distinto. */

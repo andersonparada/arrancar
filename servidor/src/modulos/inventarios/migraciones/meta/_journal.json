@@ -323,6 +323,20 @@
       "when": 1798538693629,
       "tag": "0045_me_llego_permisos",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798540856909,
+      "tag": "0046_mll_b3_ligas_y_bajas",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798540858974,
+      "tag": "0047_mll_b3_permisos_y_funcion",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import type { ClaseDeBaja } from '../../dominio/baja-por-facturar.js';
 import type { OrigenDelCosto } from '../../dominio/estimacion-de-costo.js';
 import type { SituacionDeLaEntrada } from '../../dominio/entrada-por-facturar.js';
 import type { DocumentoDto, EstadoDeDocumentoFiltrado } from './documento.dto.js';
@@ -73,6 +74,30 @@ export interface RenglonSinPrecioDto {
   montoEscrito: string | null;
 }
 
+/** Un documento del libro ligado a la entrada; con él se desliga. */
+export interface LigaDeLaEntradaDto {
+  ligaId: string;
+  documentoDeCompraId: string;
+  fecha: string;
+  movimientoId: string;
+  cantidad: string;
+  /** Lo que cobra el documento; nulo sin `costos.ver`. */
+  costoFacturado: string | null;
+}
+
+/** Lo que nunca se facturará de la entrada; con `bajaId` se deshace. */
+export interface BajaDeLaEntradaDto {
+  bajaId: string;
+  movimientoId: string;
+  cantidad: string;
+  claseDeBaja: ClaseDeBaja;
+  motivo: string;
+  soporte: string;
+  fecha: string;
+  /** La deuda que se quitó; nula sin `costos.ver`. */
+  monto: string | null;
+}
+
 export interface EntradaPorFacturarDto extends DocumentoDto {
   proveedorId: string;
   proveedorNombre: string;
@@ -83,6 +108,8 @@ export interface EntradaPorFacturarDto extends DocumentoDto {
   ivaEstimado: string | null;
   porFacturar: PendientePorFacturarDto[];
   sinPrecio: RenglonSinPrecioDto[];
+  ligas: LigaDeLaEntradaDto[];
+  bajas: BajaDeLaEntradaDto[];
 }
 
 export interface OpcionesParaAnotar {

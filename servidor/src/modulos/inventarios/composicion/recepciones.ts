@@ -18,6 +18,7 @@ import { RegistrarRebajaDeCosto } from '../aplicacion/casos-uso/recepciones/regi
 import '../../core/contratos/libro-de-compras-inventario.contratos.js';
 import { QuitarRespaldo } from '../aplicacion/casos-uso/recepciones/quitar-respaldo.js';
 import { RespaldarRecibo } from '../aplicacion/casos-uso/recepciones/respaldar-recibo.js';
+import { AjusteDeUnaLiga } from '../dominio/errores-de-ligas.js';
 import { rebajaDeUnaFactura } from '../dominio/errores-de-respaldo.js';
 import { RecepcionConDocumentosPosteriores } from '../dominio/errores-de-recepcion.js';
 import { RecepcionesControlador } from '../http/recepciones.controlador.js';
@@ -32,6 +33,8 @@ import { PoliticaDelDescarteEnConfiguracion } from '../infraestructura/politica-
 import { ConsultasDeDescartadasDrizzle } from '../infraestructura/persistencia/consultas-de-descartadas.drizzle.js';
 import { ConsultasDeRecepcionesDrizzle } from '../infraestructura/persistencia/consultas-de-recepciones.drizzle.js';
 import { ConsultasPorRecibirDrizzle } from '../infraestructura/persistencia/consultas-por-recibir.drizzle.js';
+import { EntradasSinFacturaDrizzle } from '../infraestructura/persistencia/entradas-sin-factura.drizzle.js';
+import { LigasPorFacturarDrizzle } from '../infraestructura/persistencia/ligas-por-facturar.drizzle.js';
 import { LineasDeCompraDrizzle } from '../infraestructura/persistencia/lineas-de-compra.drizzle.js';
 import { RepositorioDeDescartesDrizzle } from '../infraestructura/persistencia/repositorio-de-descartes.drizzle.js';
 import { RepositorioDeRestosDrizzle } from '../infraestructura/persistencia/repositorio-de-restos.drizzle.js';
@@ -53,6 +56,8 @@ export function dependenciasDeRecepciones(): DependenciasDeRecepciones {
     politicaDelDescarte: new PoliticaDelDescarteEnConfiguracion(),
     notas: new NotasDeLaFacturaDrizzle(),
     saldosIniciales: new ConsultasDeSaldosInicialesDrizzle(),
+    ligas: new LigasPorFacturarDrizzle(),
+    sinFactura: new EntradasSinFacturaDrizzle(),
   };
 }
 
@@ -95,10 +100,11 @@ function atenderRespaldos(dependencias: DependenciasDeRecepciones): void {
   );
 }
 
-/** Una rebaja que hizo la factura de un recibo solo se deshace anulando esa factura. */
+/** Una rebaja que hizo la factura de un recibo solo se deshace anulando esa factura; la de una liga, desligando. */
 const sinSerDeUnRecibo =
-  ({ recepciones, lineas }: DependenciasDeRecepciones): GuardiaDeAnulacion =>
+  ({ recepciones, lineas, ligas }: DependenciasDeRecepciones): GuardiaDeAnulacion =>
   async (documento) => {
+    if (await ligas.esDocumentoDeAjuste(documento.id)) throw new AjusteDeUnaLiga();
     if (!documento.documentoDeCompraId) return;
     const deLaCompra = await lineas.buscar(await recepciones.lineasMarcadas(documento.documentoDeCompraId));
     if (deLaCompra.some((linea) => linea.tipoDeDocumento === 'recibo')) throw rebajaDeUnaFactura();

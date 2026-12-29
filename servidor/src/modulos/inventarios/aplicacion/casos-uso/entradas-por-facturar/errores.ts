@@ -18,6 +18,12 @@ export class PreciosSinPermiso extends AccesoDenegado {
   }
 }
 
+export class CostosSinPermiso extends AccesoDenegado {
+  constructor() {
+    super('Ligar la factura o dar de baja muestra y cambia costos: pide también el permiso de ver costos.');
+  }
+}
+
 export class FotoNoVisible extends AccesoDenegado {
   constructor() {
     super('Hay foto del vale, pero la ven quienes pueden ver costos y quien la subió.');

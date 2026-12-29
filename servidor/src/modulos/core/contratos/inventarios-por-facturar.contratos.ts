@@ -3,6 +3,48 @@
  * de la factura. Contabilidad pone sus reglas en el paso B4. El dinero va en centavos de quetzal.
  */
 import type { DatosComunes } from './inventarios.contratos.js';
+import './mediador.contratos.js';
+
+/** Lo que se liga o se desliga de una entrada a una línea de la factura. */
+export interface RenglonLigadoEnEvento {
+  entradaId: string;
+  movimientoId: string;
+  articuloId: string;
+  lineaDeCompraId: string;
+  /** La cantidad en la unidad base, como texto decimal. */
+  cantidad: string;
+  /** Lo que sale de «por facturar». */
+  costoRecibidoCentavos: number;
+  /** Lo que cobra la factura; la diferencia va en el ajuste, que publica `costo_ajustado`. */
+  costoFacturadoCentavos: number;
+}
+
+export interface DatosDeEntradaFacturada {
+  empresaId: string;
+  /** La liga. */
+  documentoId: string;
+  fecha: string;
+  documentoDeCompraId: string;
+  proveedorId: string;
+  renglones: RenglonLigadoEnEvento[];
+}
+
+export interface DatosDeBajaPorFacturar {
+  empresaId: string;
+  /** La baja. */
+  documentoId: string;
+  entradaId: string;
+  movimientoId: string;
+  articuloId: string;
+  proveedorId: string;
+  fecha: string;
+  claseDeBaja: 'bonificacion' | 'regalo' | 'deuda_perdonada';
+  /** La deuda que se quita. */
+  montoCentavos: number;
+  /** Solo en la bonificación: lo que bajó en bodega y en lo que ya había salido. */
+  enBodegaCentavos: number;
+  yaSalidoCentavos: number;
+}
 
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
@@ -13,6 +55,19 @@ declare module '../eventos/bus-eventos.js' {
      * `residuoCentavos`, la diferencia con lo que salió del inventario, que va a costo de ventas.
      */
     'inventarios.devolucion_por_facturar': DatosComunes & { proveedorId: string; entradaId: string };
+    /** Se ligó una factura, recibo o factura especial a entradas por facturar. */
+    'inventarios.entrada_facturada': DatosDeEntradaFacturada;
+    /** Se deshizo una liga: lo ligado vuelve a estar por facturar. */
+    'inventarios.entrada_desligada': DatosDeEntradaFacturada;
+    'inventarios.baja_por_facturar': DatosDeBajaPorFacturar;
+    'inventarios.baja_por_facturar_deshecha': DatosDeBajaPorFacturar;
+  }
+}
+
+declare module './mediador.contratos.js' {
+  interface AvisosEntreModulos {
+    /** Antes de desligar una factura: quien ya autorizó o pagó el documento lanza su error y no queda nada. */
+    'inventarios.liga_por_deshacer': { documentoDeCompraId: string };
   }
 }
 

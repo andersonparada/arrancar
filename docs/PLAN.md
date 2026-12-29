@@ -9249,4 +9249,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   se anota lo que llegó con el costo estimado según el régimen (sin precio queda sin moverse hasta que alguien que vea
   costos lo complete), foto del vale, devolución al costo de la entrada y anulación. Sin partidas hasta B4 y sin
   pantallas hasta B5. Detalle en `docs/modulos/planes-2026-12-28/ME-LLEGO.md`.
-
+- **2026-12-29 · MLL-B0 y MLL-B3 (Me llegó: ligar la factura y dar de baja, rama `presupuestos`).** Servidor: la
+  factura, recibo o factura especial se liga a lo que llegó (la diferencia de precio va a lo que sigue en bodega y a lo
+  ya salido), se desliga, lo que nunca se facturará se da de baja, «No me van a dar factura» dice qué registrar y
+  «Recibir» avisa antes de duplicar. Sin partidas hasta B4 y sin pantallas hasta B5. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/ME-LLEGO.md` §13.2.

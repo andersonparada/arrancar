@@ -16,6 +16,8 @@ export function entradaSegunLaVista(entrada: EntradaPorFacturarDto, vista: Vista
     ...documentoSegunLaVista(conTotal, vista),
     ivaEstimado: null,
     sinPrecio: entrada.sinPrecio.map((renglon) => ({ ...renglon, montoEscrito: null })),
+    ligas: entrada.ligas.map((liga) => ({ ...liga, costoFacturado: null })),
+    bajas: entrada.bajas.map((baja) => ({ ...baja, monto: null })),
   };
 }
 

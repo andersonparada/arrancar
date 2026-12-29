@@ -40,7 +40,10 @@ const columnas = {
 
 /** Lee las líneas del libro de la empresa activa (la seguridad por empresa limita lo que se ve). */
 export class LineasDeCompraDrizzle implements LineasDeCompra {
+  /** Primero el documento y después la línea: el mismo orden que sigue quien anula el documento en el libro. */
   async bloquear(lineaIds: readonly string[]): Promise<void> {
+    if (lineaIds.length === 0) return;
+    await this.bloquearDocumentos(lineaIds);
     for (const id of [...new Set(lineaIds)].sort()) {
       await transaccionEnCurso().execute(
         sql`select pg_advisory_xact_lock(hashtextextended(${`inventarios.linea:${id}`}, 0))`,

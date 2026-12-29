@@ -41,9 +41,14 @@ export class EscenarioDeRecepciones {
   saldos: RenglonDeSaldoParaNota[] = [];
   fletes: FleteRepartido[] = [];
   notasAplicadasAlSaldo: string[] = [];
+  /** Las entradas sin factura del mismo artículo que encontraría «Recibir», y los ajustes que son de una liga. */
+  entradasSinFactura: string[] = [];
+  ajustesDeLiga: string[] = [];
   readonly dependencias: DependenciasDeRecepciones = {
     ...this.base.dependencias,
     lineas: this.libro,
+    ligas: { esDocumentoDeAjuste: async (id) => this.ajustesDeLiga.includes(id) },
+    sinFactura: { delMismoArticulo: async () => this.entradasSinFactura },
     recepciones: this.libro,
     porRecibir: { listar: async () => [] },
     descartadas: { listar: async () => ({ filas: [], total: 0 }), proveedores: async () => [] },

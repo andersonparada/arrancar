@@ -13,10 +13,23 @@ export const permisosDeEntradasPorFacturar: DefinicionPermiso[] = [
     requiereModulo: 'libro-de-compras',
     descripcion: 'Devolver al proveedor mercadería que todavía no facturó',
   },
+  {
+    clave: 'inventarios.entradas-por-facturar.ligar',
+    requiereModulo: 'libro-de-compras',
+    descripcion: 'Ligar la factura a lo que llegó antes y desligarla (además pide ver costos)',
+  },
+  {
+    clave: 'inventarios.entradas-por-facturar.dar-de-baja',
+    requiereModulo: 'libro-de-compras',
+    descripcion:
+      'Dar de baja lo que nunca se facturará: bonificación, regalo o deuda perdonada (además pide ver costos)',
+  },
 ];
 
 /** La auditoría de estos documentos lleva costos: sin verlos, el registro anterior no se muestra. */
 export const recursosSensiblesPorFacturar: DefinicionRecursoSensible[] = [
   { recurso: 'inventarios.entradas-por-facturar', permisoParaVer: 'inventarios.costos.ver' },
   { recurso: 'inventarios.devoluciones-por-facturar', permisoParaVer: 'inventarios.costos.ver' },
+  { recurso: 'inventarios.facturas-de-entradas', permisoParaVer: 'inventarios.costos.ver' },
+  { recurso: 'inventarios.bajas-por-facturar', permisoParaVer: 'inventarios.costos.ver' },
 ];

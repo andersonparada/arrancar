@@ -39,6 +39,7 @@ import { atenderOrdenesDeVenta } from './composicion/ventas.js';
 import { atenderPreguntasDeContabilidad } from './composicion/contabilidad.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { rutasDeEntradasPorFacturar } from './composicion/entradas-por-facturar.js';
+import { rutasDeLigas } from './composicion/ligas.js';
 import { impedimentoPorFacturar } from './infraestructura/impedimentos-al-desactivar.js';
 import { permisosDeEntradasPorFacturar, recursosSensiblesPorFacturar } from './permisos-de-entradas-por-facturar.js';
 // generador: importaciones
@@ -171,6 +172,7 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeMovimientos(),
     rutasDeRecepciones(),
     rutasDeEntradasPorFacturar(),
+    rutasDeLigas(),
     rutasDeCostosAdicionales(),
     rutasDeTraslados(),
     rutasDeSaldosIniciales(),
