@@ -560,6 +560,8 @@ El dueño puede cambiar cualquiera de estas decisiones.
 
 ### Para el dueño
 
+> **Respondida por el dueño (2026-12-28):** «para mi si se podría pero deben ir abriendo mes a mes, hasta llegar al mes que deben corregir.» Se mantiene la regla de §7.1 y **CA-9b (§7.2) no se programa**.
+
 Usted decidió que solo se reabre el último mes cerrado. Para el cierre del año, eso obliga a reabrir antes, uno por uno, los meses del año nuevo ya cerrados. Si ya se imprimió en definitivo el Diario de enero, el año anterior ya no se podría reabrir.
 
 ¿Permitimos reabrir **solo el cierre del año** con meses posteriores ya cerrados?

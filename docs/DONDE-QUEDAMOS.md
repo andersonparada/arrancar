@@ -47,6 +47,8 @@ decisiones e investigación con Opus).
   Falta ver en el navegador, a 390 px, lo de ALTA-ROLES y ALTA-2 (QA-18).
 - **18:50:** COMP-1 hecho y revisado, en la rama local **`comp`** (no en `union-c`). En marcha COMP-2 y COMP-3 (`comp-2-3.js`, `t_comp2`, `t_comp3`), que parten de ella; al
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
+- **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
+  y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
 - **Pedido del dueño (2026-12-28, noche):** «creo que nos hace falta el modulo de presupuestos, ordenes de compra». Hoy solo hay presupuesto en Cultivos. Diseño en marcha (`compras-0.js`; guardar en
   `planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`); **no se programa hasta que el dueño apruebe el alcance.**
 - **20:25, en marcha:** INST-9 e INST-10 (`inst-9-10.js`), para clientes con servidor propio; la finca, que va en la nube, no los necesita.
