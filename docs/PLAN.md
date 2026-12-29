@@ -9067,3 +9067,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   leen bien un año cerrado, haya o no traslado; el balance de comprobación se ve antes o después del cierre, en pantalla
   y en Excel. Sin ninguna partida de cierre, los reportes dan lo mismo que antes. De paso, las pruebas que faltaban de
   CA-1. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-4 y CA-5: cómo quedó».
+- **2026-12-28 · CA-6 y CA-7 (cierre anual: la base y el cálculo).** Constancia de cada año cerrado, tipo `traslado`, rol
+  «Capital del propietario» y disparadores: nada nace ya hecho, el período 13 va cerrado si y solo si hay constancia, y la
+  constancia solo se anula. El cálculo de las partidas de cierre y de traslado queda en el dominio, con los casos del
+  diseño. Todavía no se puede cerrar un año: los permisos quedan en preparación hasta CA-8. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-6 y CA-7: cómo quedó».
