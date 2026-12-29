@@ -6,6 +6,7 @@ import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { descuentoDeLinea, lineaPorRevisar, totalDeLinea, type LineaDelCarrito } from '../composables/edicion-de-venta';
 import type { CambioDeLotes } from '../composables/lotes-de-la-linea';
+import { resumenDePreparados } from '../composables/opciones-de-venta';
 import { LOTES_AL_ENTREGAR, type DetalleDeLinea } from '../composables/lotes-en-pantalla';
 import { precioDistinto, seleccionarTodo } from '../composables/precio-escrito';
 import PrecioDeLaFila from './PrecioDeLaFila.vue';
@@ -53,7 +54,9 @@ const botonDeCantidad =
       >
         <Minus class="size-5" aria-hidden="true" />
       </button>
+      <p v-if="linea.preparados" class="w-12 text-center text-base tabular-nums">{{ linea.cantidad }}</p>
       <CasillaDeNumero
+        v-else
         :valor="linea.cantidad"
         :etiqueta="`Cantidad de ${linea.nombre}`"
         :revisar="errorDeCantidad"
@@ -83,6 +86,9 @@ const botonDeCantidad =
         <Trash2 class="size-5" aria-hidden="true" />
       </button>
     </div>
+    <ul v-if="linea.preparados" class="text-sm text-tierra-700 dark:text-tierra-200">
+      <li v-for="texto in resumenDePreparados(linea.preparados)" :key="texto" class="break-words">{{ texto }}</li>
+    </ul>
     <LotesDeLaParte
       v-for="parte in detalle?.partes"
       :key="parte.productoId"

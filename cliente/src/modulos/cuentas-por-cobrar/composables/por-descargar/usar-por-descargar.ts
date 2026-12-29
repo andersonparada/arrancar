@@ -4,6 +4,7 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { crearErrores, usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import {
   apiPorDescargar,
+  type CambioDeIngrediente,
   type EstadoPorDescargar,
   type LineaPorDescargar,
   type PedidoDeLinea,
@@ -108,9 +109,24 @@ function usarDescarga(lista: ReturnType<typeof usarLista>, eleccion: Eleccion) {
   return { enviando, errores, descargar, autorizacion };
 }
 
+/** Cambia lo que lleva una línea y vuelve a traer la bandeja con lo que hay del nuevo. */
+function usarCambioDeIngrediente(lista: ReturnType<typeof usarLista>) {
+  const avisos = usarAvisos();
+  const { enviando: cambiando, enviar } = usarFormulario();
+
+  async function cambiarIngrediente(lineaId: string, cambio: CambioDeIngrediente): Promise<void> {
+    const cambiado = await enviar(async () => void (await apiPorDescargar.cambiarIngrediente(lineaId, cambio)));
+    if (!cambiado) return;
+    avisos.exito('Ingrediente cambiado. Ya puede descargar la línea.');
+    await lista.cargar();
+  }
+
+  return { cambiando, cambiarIngrediente };
+}
+
 /** La pantalla «Por descargar». */
 export function usarPorDescargar() {
   const lista = usarLista();
   const eleccion = usarEleccion(lista);
-  return { ...lista, ...eleccion, ...usarDescarga(lista, eleccion) };
+  return { ...lista, ...eleccion, ...usarDescarga(lista, eleccion), ...usarCambioDeIngrediente(lista) };
 }

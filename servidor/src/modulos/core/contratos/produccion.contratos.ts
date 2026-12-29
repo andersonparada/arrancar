@@ -46,6 +46,52 @@ export interface LineaPorPreparar {
   /** El nombre con que se vende, para los mensajes. */
   nombre: string;
   cantidad: string;
+  /** Lo que se eligió o quitó al venderla; sin la lista (no hubo a quién preguntar) sale lo principal de la receta. */
+  elecciones?: EleccionDeRenglon[] | undefined;
+}
+
+/**
+ * Lo elegido de un ingrediente para toda la línea, en porciones de la receta (un banana split con 3 bolas y 2 vendidos
+ * son 6): cuántas de cada artículo, y en cuántas unidades no lo lleva.
+ */
+export interface EleccionDeRenglon {
+  renglonId: string;
+  articulos: { articuloId: string; veces: string }[];
+  sin: string;
+}
+
+/** Un artículo que la receta permite en un ingrediente. */
+export interface ArticuloPermitido {
+  articuloId: string;
+  nombre: string;
+}
+
+/** Lo que se pregunta al vender algo que se hace al momento; nunca cantidades ni costos. */
+export interface RenglonConOpciones {
+  renglonId: string;
+  nombre: string;
+  /** Porciones por cada unidad vendida. */
+  veces: number;
+  /** Se elige cuál de los artículos; si no, sale el principal. */
+  seElige: boolean;
+  sePuedeQuitar: boolean;
+  /** Por nombre. */
+  articulos: ArticuloPermitido[];
+}
+
+export interface OpcionesDeReceta {
+  articuloId: string;
+  renglones: RenglonConOpciones[];
+}
+
+/** Un ingrediente de lo ya preparado, en la unidad base. */
+export interface IngredientePreparado {
+  renglonId: string;
+  articuloId: string;
+  nombre: string;
+  cantidad: string;
+  /** Lo que la receta permite en ese ingrediente además de este; vacío si no hay con qué cambiarlo. */
+  alternativas: ArticuloPermitido[];
 }
 
 /** De qué artículo y lote sale cuánto, en la unidad base. */
@@ -87,15 +133,34 @@ declare module './mediador.contratos.js' {
     };
     /** La venta se anuló: sus preparaciones dejan de estar vigentes. */
     'produccion.cerrar_preparaciones': { datos: { ventaId: string }; respuesta: { cerradas: number } };
+    /**
+     * Al anotar un pedido: guarda lo elegido de las líneas cuya receta deja elegir o quitar, para entregarlo así.
+     * @throws EleccionIncompleta, EleccionNoPermitida.
+     */
+    'produccion.guardar_elecciones': {
+      datos: { ventaId: string; fecha: string; lineas: LineaPorPreparar[] };
+      respuesta: { guardadas: number };
+    };
+    /**
+     * «Usar otro ingrediente» en lo que está por descargar, entre los que la receta permite.
+     * @throws EleccionNoPermitida.
+     */
+    'produccion.cambiar_ingrediente': {
+      datos: { lineaDeVentaId: string; renglonId: string; de: string; a: string };
+      respuesta: { cambiada: true };
+    };
   }
 
   interface PreguntasEntreModulos {
+    /** De esos artículos, los que se hacen al vender y preguntan algo, según la receta que rige en la fecha. */
+    'produccion.opciones_para_vender': {
+      datos: { articuloIds: string[]; fecha: string };
+      respuesta: { recetas: OpcionesDeReceta[] };
+    };
     /** Lo que lleva cada línea ya preparada, en la unidad base. */
     'produccion.ingredientes_de_lineas': {
       datos: { lineaIds: string[] };
-      respuesta: {
-        lineas: Array<{ lineaId: string; ingredientes: { articuloId: string; nombre: string; cantidad: string }[] }>;
-      };
+      respuesta: { lineas: Array<{ lineaId: string; ingredientes: IngredientePreparado[] }> };
     };
   }
 }

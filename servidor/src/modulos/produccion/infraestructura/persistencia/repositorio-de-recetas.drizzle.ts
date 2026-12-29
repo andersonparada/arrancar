@@ -1,5 +1,6 @@
 import { and, eq, gt, inArray, ne, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
 import type { RepositorioDeRecetas } from '../../aplicacion/puertos/repositorio-de-recetas.js';
 import type { GrafoDeRecetas } from '../../dominio/circulo.js';
 import type { Receta, Version } from '../../dominio/receta.js';
@@ -40,6 +41,26 @@ export class RepositorioDeRecetasDrizzle implements RepositorioDeRecetas {
 
   versiones(recetaId: string): Promise<Version[]> {
     return versionesDe(recetaId);
+  }
+
+  async version(versionId: string): Promise<{ receta: Receta; version: Version } | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ recetaId: versiones.recetaId })
+      .from(versiones)
+      .where(eq(versiones.id, versionId));
+    if (!fila) return null;
+    const receta = await this.buscar(fila.recetaId);
+    const version = (await versionesDe(fila.recetaId)).find((v) => v.id === versionId);
+    return receta && version ? { receta, version } : null;
+  }
+
+  async nombresDeArticulos(articuloIds: readonly string[]): Promise<Map<string, string>> {
+    if (articuloIds.length === 0) return new Map();
+    const filas = await transaccionEnCurso()
+      .select({ id: articulos.id, nombre: articulos.nombre })
+      .from(articulos)
+      .where(inArray(articulos.id, [...articuloIds]));
+    return new Map(filas.map((fila) => [fila.id, fila.nombre]));
   }
 
   async recetasAlVender(articuloIds: readonly string[]): Promise<Receta[]> {

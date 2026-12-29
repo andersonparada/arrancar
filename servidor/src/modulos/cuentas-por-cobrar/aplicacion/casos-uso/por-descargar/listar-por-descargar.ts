@@ -10,7 +10,10 @@ import type {
 import type { ConfiguracionDeControles } from '../../puertos/puertos-de-controles.js';
 import type { LecturasDeInventarios } from '../../puertos/puertos-de-descarga.js';
 import type { IngredienteDeLinea, OrdenesDeProduccion } from '../../puertos/puertos-de-produccion.js';
-import { ingredientesConExistencia } from '../../apoyo/por-descargar/ingredientes-por-descargar.js';
+import {
+  articulosDeLosIngredientes,
+  ingredientesConExistencia,
+} from '../../apoyo/por-descargar/ingredientes-por-descargar.js';
 import type { PendientesDeDescarga } from '../../puertos/puertos-de-pendientes.js';
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
@@ -101,10 +104,7 @@ export class ListarPorDescargar extends CasoDeUsoConFuncion<EstadoPorDescargar, 
         bodegaId,
         lineas
           .filter((linea) => linea.bodegaId === bodegaId)
-          .flatMap((linea) => [
-            linea.articuloId,
-            ...(ingredientes.get(linea.lineaId) ?? []).map((ingrediente) => ingrediente.articuloId),
-          ]),
+          .flatMap((linea) => [linea.articuloId, ...articulosDeLosIngredientes(ingredientes.get(linea.lineaId) ?? [])]),
       );
       if (vista) vistas.set(bodegaId, vista);
     }

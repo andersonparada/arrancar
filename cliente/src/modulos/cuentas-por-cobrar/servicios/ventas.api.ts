@@ -18,12 +18,22 @@ export type CondicionDeVenta = 'contado' | 'credito' | 'mixto';
 export type EntregaDeVenta = 'entregada' | 'pendiente';
 
 /** Una línea de la venta: producto y cantidad; el precio lo pone el servidor, salvo quien puede escribirlo (S-09). */
+export interface OpcionPedida {
+  /** El componente de un combo. */
+  productoId?: string;
+  renglonId: string;
+  articulos: { articuloId: string; veces: string }[];
+  sin: string;
+}
+
 export interface LineaPedida {
   productoId: string;
   /** Solo de lo que lleva lotes: cuánto sale de cada uno; `productoId`, el componente de un combo. */
   lotes?: { productoId: string; loteId: string; cantidad: string }[];
   /** «El lote no está en la lista»: los productos cuyo lote se elegirá al descargar. */
   lotesPorRegistrar?: string[];
+  /** Lo elegido y quitado de lo que se hace al momento, para toda la línea. */
+  opciones?: OpcionPedida[];
   /** El menú del día con cuyo precio se vende; sin él se cobra el precio del producto. */
   menuId?: string;
   cantidad: string;

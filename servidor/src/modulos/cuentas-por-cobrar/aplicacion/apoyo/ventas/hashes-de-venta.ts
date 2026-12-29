@@ -14,6 +14,15 @@ function repartoCanonico({ lotes = [], lotesPorRegistrar = [] }: SolicitudDeVent
   return [{ lotes: tomas, porRegistrar: [...lotesPorRegistrar].sort() }];
 }
 
+/** Con la misma clave, otros sabores son otra venta; el orden en que se tocaron no. */
+function eleccionCanonica({ opciones = [] }: SolicitudDeVenta['lineas'][number]) {
+  if (opciones.length === 0) return [];
+  const elegido = opciones.map(({ productoId = '', renglonId, articulos, sin }) =>
+    [productoId, renglonId, sin, ...articulos.map((a) => `${a.articuloId}:${a.veces}`).sort()].join('|'),
+  );
+  return [{ opciones: elegido.sort() }];
+}
+
 const lineasCanonicas = ({ lineas }: SolicitudDeVenta) =>
   lineas.map((linea) => [
     linea.productoId,
@@ -21,6 +30,7 @@ const lineasCanonicas = ({ lineas }: SolicitudDeVenta) =>
     linea.descuento ? [linea.descuento.tipo, linea.descuento.valor.trim()] : null,
     ...(linea.loteId ? [linea.loteId] : []),
     ...repartoCanonico(linea),
+    ...eleccionCanonica(linea),
     ...(linea.menuId ? [{ menu: linea.menuId }] : []),
     ...(linea.precioAlVender ? [{ precio: linea.precioAlVender.trim() }] : []),
   ]);

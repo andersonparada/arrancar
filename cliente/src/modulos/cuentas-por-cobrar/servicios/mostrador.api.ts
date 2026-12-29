@@ -103,12 +103,30 @@ export interface MenuDelMostrador {
   renglones: { productoId: string; precio: string; cupo: number | null; queda: number | null }[];
 }
 
+export interface RenglonConOpciones {
+  renglonId: string;
+  nombre: string;
+  /** Porciones por cada unidad vendida. */
+  veces: number;
+  seElige: boolean;
+  sePuedeQuitar: boolean;
+  articulos: { articuloId: string; nombre: string }[];
+}
+
+/** Lo que se pregunta de un producto que se hace al momento. */
+export interface OpcionesDeProducto {
+  productoId: string;
+  renglones: RenglonConOpciones[];
+}
+
 /** Todo lo que el mostrador necesita para vender, con solo el permiso de registrar ventas. */
 export interface CatalogoServido {
   cajas: CajaDelMostrador[];
   turnosAbiertos: TurnoAbierto[];
   formas: FormaDelMostrador[];
   productos: ProductoDelMostrador[];
+  /** Solo si algo que se hace al momento deja elegir o quitar. */
+  opciones?: OpcionesDeProducto[];
   medios: MedioDelMostrador[];
   /** La empresa está inscrita: cada venta de control declara su motivo. */
   pideMotivoDeControl: boolean;

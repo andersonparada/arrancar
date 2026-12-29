@@ -203,7 +203,7 @@ Cada módulo toma el número que siga en su carpeta.
 
 | Módulo | Migraciones |
 |---|---|
-| `produccion` | `0000_pro1_recetas`, `0001_pro1_disparadores`, `0002_pro1_auditoria_permanente`, `0003_pro2_lotes`, `0004_pro4_preparaciones` (hechas); `0005_pro5_costos`, `0006_pro5_funciones` (hechas) |
+| `produccion` | `0000_pro1_recetas`, `0001_pro1_disparadores`, `0002_pro1_auditoria_permanente`, `0003_pro2_lotes`, `0004_pro4_preparaciones` (hechas); `0005_pro5_costos`, `0006_pro5_funciones`, `0007_pro4d_porciones` (hechas) |
 | `inventarios` | `0042_pro0_origen_y_existencia`, `0043_pro0_lleva_existencia` (hechas) |
 | `contabilidad` | `0047_pro3_roles_de_produccion` (hecha) |
 | `cuentas-por-cobrar` | `0058_pro4_receta` (rehace `empresas_con_mercaderia_sin_salir`), `0059_pro4_devolucion_de_receta` (hechas) |
@@ -486,7 +486,7 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-4a** (hecho, falta la revisión estricta) | Ventas: `preparar_venta`, descarga por receta, pedidos, combos, «Por descargar», cierre de mes | backend | 0a, 0c, 1a | C y D; falta vainilla; dos cajas a la vez; banano suelto y en el split; el mes no cierra |
 | **PRO-4b** (hecho, falta la revisión estricta) | Ventas: anular, devolver con tres respuestas, causa por ingrediente, impedimento al apagar | backend | 4a | H con las tres respuestas; devolver en dos partes sin restos; causas distintas |
 | **PRO-4c** (hecho) | Pantallas con receta fija; nombre nuevo en Productos; «Preparados y vendidos» | frontend | 4b | Sin respuesta marcada; el cajero no ve costos |
-| **PRO-4d** | Opciones, «sin…» y «Usar otro ingrediente», servidor y pantalla | backend y frontend | 4c | C con sus sabores; elección incompleta; un artículo que la receta no permite |
+| **PRO-4d** (hecho, falta la revisión estricta; §26) | Opciones, «sin…» y «Usar otro ingrediente», servidor y pantalla | backend y frontend | 4c | C con sus sabores; elección incompleta; un artículo que la receta no permite |
 | **PRO-5** (hecho, falta la revisión estricta; §25) | Diferencias, poner al día, deshacer y avisos del cierre | backend | 2, 3 | B en A1 y A2; F; flete tardío y su anulación en 0.00; diciembre no cierra; quien compra no ve la bodega |
 | **PRO-5c** (hecho, falta revisarlo; §26) | Pantalla de costos por poner al día | frontend | 5 | Textos y permiso |
 | **PRO-6a** | Reportes: costo y margen; esperado contra real | backend y frontend | 4b, 5 | C en los dos regímenes; 66.00 de A1 |
@@ -694,7 +694,7 @@ lote», que es de quien cocina); «Contestar después» la deja en una línea ha
 **Al vender.** Ventas pide a Producción qué lleva cada línea (`produccion.preparar_venta`) solo si hay líneas «al
 vender»; Producción guarda lo preparado y Ventas descarga los ingredientes. Si falta uno, esa línea queda completa por
 descargar, sale lo demás y «Por descargar» lista los ingredientes. Las cantidades se guardan en unidad base y el lote se
-propone de nuevo en cada intento. Elecciones y sustituciones se ignoran hasta PRO-4d. El reporte toma el costo del kardex
+propone de nuevo en cada intento. Las elecciones y sustituciones llegaron con PRO-4d (§26). El reporte toma el costo del kardex
 por línea de origen.
 
 **Cambiar la forma** (receta) cambia en el mismo paso la descarga del producto en Ventas, también si ya tiene ventas,
@@ -717,7 +717,6 @@ Inventarios): en Ajustes se lee «Por venta anulada» y la referencia dice «Dev
 - Revisión estricta de Opus de PRO-4a y PRO-4b.
 - PRO-4c: las pantallas. La actual no manda `destinoDeReceta`, así que con Producción encendida no puede devolver algo
   hecho al momento; tampoco muestra los ingredientes por descargar ni las causas por ingrediente.
-- PRO-4d: opciones, «sin…» y «Usar otro ingrediente».
 - El contador: cotejar que lo perdido en una devolución vaya a faltantes como la merma de una venta anulada.
 - Etiqueta propia para el ajuste de lo perdido en una devolución, si confunde «Por venta anulada».
 
@@ -750,7 +749,6 @@ costaron si la persona ve costos (`GET /produccion/recetas/:recetaId/preparados`
 - «Preparados y vendidos» cuenta lo que salió de las bodegas que la persona ve y no resta lo devuelto; el reporte es de PRO-6a.
 - El Excel de Productos sigue diciendo «Platillo» en el tipo.
 - La tarjeta de la lista de Productos recorta «Se hace aquí (con receta)» a 390 px.
-- PRO-4d: opciones, «sin…» y «Usar otro ingrediente».
 
 ## 25. PRO-5: cómo quedó (servidor, 2026-12-29)
 
@@ -822,3 +820,36 @@ la revisión del cierre del inventario.
 
 **Pendiente.**
 - Revisión de este paso y recorrido en el navegador a 390 px (PRO-QA): no se levantó la aplicación.
+
+## 27. PRO-4d: cómo quedó (servidor y pantallas, 2026-12-29)
+
+**Vender.** Al tocar algo que deja elegir o quitar sube una hoja: un botón grande por sabor (cada toque suma uno, con
+«−» para quitar) y «Sin …». Sin opciones no pregunta nada. Banana split: producto, tres sabores y «Agregar», cinco
+toques (seis sin cereza); la siguiente unidad llega con lo de la anterior (dos toques). La venta en curso dice lo elegido
+(«2 × Helado de fresa ×3»). En un combo se pregunta por cada producto que lleva. La venta con factura tiene el botón
+«Elegir lo que lleva» por renglón, para toda su cantidad.
+
+**Por descargar.** «Usar otro ingrediente» (permiso `cuentas-por-cobrar.ventas.descargar-pendientes`, ruta
+`POST …/por-descargar/:lineaId/ingrediente`) solo ofrece los que la receta permite, con lo que hay de cada uno. Cambia
+esa venta, queda auditado y después se descarga como siempre.
+
+**Decisiones.**
+- Lo elegido se cuenta en porciones por ingrediente para toda la línea, no unidad por unidad: en una venta de dos, dos
+  bolas de fresa y cuatro de vainilla dan lo mismo que repartirlas. «Sin …» dice en cuántas unidades no va.
+- El servidor es estricto en el mostrador y en la factura: falta algo (`eleccion_incompleta`) o sobra o no está en la
+  receta (`eleccion_no_permitida`) y no se vende. El catálogo dice qué preguntar, nunca cantidades ni costos.
+- Un pedido con entrega pendiente guarda lo elegido al registrarlo; al entregarlo sale eso.
+- Lo quitado se guarda en la preparación marcado y no sale. «Usar otro ingrediente» guarda otra preparación y deja la
+  anterior sin vigencia (los renglones no se modifican). Migración `0007_pro4d_porciones`: `veces` en los renglones.
+- Con sustitutos, el ingrediente se llama como el artículo («Helado de fresa»), no como el renglón.
+- La elección entra en la huella de la venta: con la misma clave, otro sabor no es un reintento.
+- Con todos los ingredientes en cero, la venta responde `preparacion_sin_ingredientes` en vez de un error 500.
+- Con Producción apagada el catálogo no lleva `opciones` y ninguna pantalla pregunta ni la nombra.
+
+**Pendiente.**
+- Revisión estricta de este paso.
+- Un pedido anotado antes de que su receta tuviera opciones sale con lo principal.
+- Una venta con fecha anterior usa la versión de esa fecha; si sus opciones no son las de hoy, se rechaza con
+  `eleccion_no_permitida` y el mensaje no explica que es por la fecha.
+- En la factura, «Sin …» vale para todas las unidades del renglón; para una sola, se escriben dos renglones.
+- Las cantidades en «Por descargar» salen en la unidad base (libras), no en la de la receta (onzas).

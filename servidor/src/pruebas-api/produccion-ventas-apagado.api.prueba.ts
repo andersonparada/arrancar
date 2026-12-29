@@ -32,6 +32,7 @@ describe('con Recetas y producción apagado', () => {
     await activar(false);
     const apagado = await entorno.soporte.delete(modulo);
     await activar(true);
+    const catalogo = await e.vendedor.get('/api/cuentas-por-cobrar/mostrador');
     const rechazada = await venderEnEfectivo(e, [{ productoId: split.productoId, precio: 35 }]);
     const normal = await venderEnEfectivo(e, [{ productoId: gaseosa.productoId, precio: 10 }]);
 
@@ -39,6 +40,7 @@ describe('con Recetas y producción apagado', () => {
     expect(apagado.estado, JSON.stringify(apagado.cuerpo)).toBe(200);
     expect(await tiposEnExcel()).toContain('Platillo');
     expect(await tiposEnExcel()).not.toContain('Se hace aquí (con receta)');
+    expect(catalogo.cuerpo).not.toHaveProperty('opciones');
     expect(rechazada.cuerpo.error.codigo).toBe('requiere_produccion');
     expect(normal.estado, JSON.stringify(normal.cuerpo)).toBe(201);
     expect(normal.cuerpo.avisos).toEqual([]);

@@ -34,10 +34,20 @@ export interface LineaPorDescargar {
 }
 
 export interface IngredientePorDescargar {
+  renglonId: string;
+  articuloId: string;
   nombre: string;
   cantidad: string;
   unidad: string | null;
   disponible: string | null;
+  /** Los otros que la receta permite en su lugar; vacío si no hay. */
+  alternativas: { articuloId: string; nombre: string; unidad: string | null; disponible: string | null }[];
+}
+
+export interface CambioDeIngrediente {
+  renglonId: string;
+  de: string;
+  a: string;
 }
 
 export interface PorDescargar {
@@ -70,6 +80,11 @@ export class ApiPorDescargar {
 
   listar(estado: EstadoPorDescargar) {
     return this.http.obtener<PorDescargar>(RUTA, { estado });
+  }
+
+  /** «Usar otro ingrediente», antes de descargar la línea. */
+  cambiarIngrediente(lineaId: string, cambio: CambioDeIngrediente) {
+    return this.http.crear<{ cambiada: true }>(`${RUTA}/${lineaId}/ingrediente`, cambio);
   }
 
   descargar(lineas: PedidoDeLinea[]) {

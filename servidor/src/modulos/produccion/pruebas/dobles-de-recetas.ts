@@ -33,6 +33,16 @@ export class RepositorioDeRecetasEnMemoria implements RepositorioDeRecetas {
     return [...this.escritas.values()].filter((v) => v.recetaId === recetaId).sort((a, b) => b.numero - a.numero);
   }
 
+  async version(versionId: string): Promise<{ receta: Receta; version: Version } | null> {
+    const version = this.escritas.get(versionId);
+    const receta = version && this.recetas.get(version.recetaId);
+    return receta ? { receta, version } : null;
+  }
+
+  async nombresDeArticulos(ids: readonly string[]): Promise<Map<string, string>> {
+    return new Map(ids.map((id) => [id, id]));
+  }
+
   async agregar(receta: Receta): Promise<void> {
     this.recetas.set(receta.id, receta);
   }
