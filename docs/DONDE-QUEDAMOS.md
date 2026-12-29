@@ -49,6 +49,9 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **23:20, en marcha:** suite **s81** (CA-8 a CA-12, CA-DET, QA-19, RECIBO-1 y Factura electrónica A y B, apagada de fábrica); `fel-2.js` (C1 a C8 y B7; `t_felc1` a `t_felc3`) y `produccion-1.js` (PRO-0 a PRO-2c;
+  `t_pro0` a `t_pro2`). Dependencia nueva `@xmldom/xmldom` 0.9.12: ya está en `node_modules` de la carpeta principal; al publicar en producción la instala el `Dockerfile`. Diseños: `planes-2026-12-28/FACTURA-ELECTRONICA.md` y `PRODUCCION.md`.
+  **Preguntas al dueño, sin frenar:** documentos de la SAT, manual del certificador, y si piensa vender a una carnicería o lechería (varios productos de uno solo). Por decidir con el contador: C6 y C8 de `QA-19.md`.
 - **22:25, publicado en `main` (`e3536b2c`):** DETALLES-18 y CA-4 a CA-7. Suite s80 en verde: servidor 27,326, cliente 8,226, generador 55; demo de enero 18/18.
 - **22:25, unido en `union-c`, sin publicar:** CA-8 a CA-12 (Contabilidad `0044`; servidor 3,842 y cliente 547 en verde). **En marcha:** `ca-detalles.js` (CA-DET, QA-19 y sus arreglos; `t_cadet`, `t_qa19`) y
   `modulos-100-1.js` (PL-COM, VCJ-15 y PA-6 v2, con dictámenes antes; `t_plcom`, `t_vcj15`, `t_pa6`). RECIBO-1 aprobado. La siguiente suite, s81, espera a varios de estos.
