@@ -38,6 +38,7 @@ const flujo = (cambios: Partial<FlujoDeEfectivo> = {}): FlujoDeEfectivo => ({
   inversion: seccion('inversion'),
   financiamiento: seccion('financiamiento'),
   sinClasificar: par(),
+  notas: [],
   variacionDelEfectivo: par('3.00'),
   efectivoAlInicio: par('1.00'),
   efectivoAlFinal: par('4.00'),

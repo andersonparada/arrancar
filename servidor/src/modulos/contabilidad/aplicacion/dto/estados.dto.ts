@@ -59,6 +59,8 @@ export interface EstadoDeResultadosDto extends EncabezadoDeEstadoDto {
   secciones: SeccionComparativaDto[];
   /** Utilidad bruta, de operación, antes del ISR y neta. */
   utilidades: FilaComparativaDto[];
+  /** Lo que hay que leer junto a las cifras (hoy, lo que trajo una apertura a mitad de año). */
+  notas: string[];
 }
 
 export interface FlujoDeEfectivoDto extends EncabezadoDeEstadoDto {
@@ -74,6 +76,7 @@ export interface FlujoDeEfectivoDto extends EncabezadoDeEstadoDto {
   variacionDelEfectivo: ParDeImportesDto;
   efectivoAlInicio: ParDeImportesDto;
   efectivoAlFinal: ParDeImportesDto;
+  notas: string[];
   /** La variación que arma el método es la que tuvieron las cuentas de efectivo, en el período y en el comparativo. */
   cuadra: boolean;
 }
@@ -91,6 +94,7 @@ export interface CambiosEnElPatrimonioDto extends EncabezadoDeEstadoDto {
   hasta: string;
   filas: FilaDeCambiosEnElPatrimonioDto[];
   total: Omit<FilaDeCambiosEnElPatrimonioDto, 'clave' | 'nombre'>;
+  notas: string[];
 }
 
 export interface LineaDeInventarioDto {

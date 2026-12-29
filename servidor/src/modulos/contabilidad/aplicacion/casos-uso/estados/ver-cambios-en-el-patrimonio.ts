@@ -4,8 +4,10 @@ import { armarCambiosEnElPatrimonio } from '../../../dominio/estados/cambios-en-
 import { primerDiaDelEjercicio, ultimoDiaDelEjercicio } from '../../../dominio/estados/fechas-de-estados.js';
 import type { SeccionDeEstado } from '../../../dominio/estados/estado.js';
 import type { CambiosEnElPatrimonioDto } from '../../dto/estados.dto.js';
+import { aperturaDelRango } from './apertura-del-rango.js';
 import { ArmadorDeEstados } from './armador-de-estados.js';
 import { encabezadoDeEstado, type DependenciasDeEstados } from './dependencias-de-estados.js';
+import { notasDelPatrimonio } from './notas-de-la-apertura.js';
 
 export interface FiltroDeCambiosEnElPatrimonio {
   ejercicio: number;
@@ -52,6 +54,7 @@ export class VerCambiosEnElPatrimonio {
         hasta,
         filas: cambios.filas.map((fila) => ({ clave: fila.clave, nombre: fila.nombre, ...formato(fila) })),
         total: formato(cambios),
+        notas: notasDelPatrimonio(await aperturaDelRango(this.dependencias, { desde, hasta }, cuentas)),
       };
     });
   }

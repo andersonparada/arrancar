@@ -9,7 +9,11 @@ import {
   separarResultadoSinTrasladar,
   type ResultadoSeparado,
 } from '../../../dominio/estados/resultado-sin-trasladar.js';
-import { armarFlujoDeEfectivo, type FlujoDeEfectivo } from '../../../dominio/estados/flujo-de-efectivo.js';
+import {
+  armarFlujoDeEfectivo,
+  type FlujoDeEfectivo,
+  type ResultadoDeLaApertura,
+} from '../../../dominio/estados/flujo-de-efectivo.js';
 import { diaAnterior, primerDiaDelEjercicio } from '../../../dominio/estados/fechas-de-estados.js';
 import type { ConsultasDeEstados } from '../../puertos/puertos-de-estados.js';
 import type { RangoDeFechas } from '../../puertos/puertos-de-reportes.js';
@@ -128,7 +132,11 @@ export class ArmadorDeEstados {
     return armarEstadoDeResultados(saldosPorRubro(deResultados(cuentas), movimientos));
   }
 
-  async flujoDelRango(rango: RangoDeFechas, cuentas: readonly CuentaDeEstado[]): Promise<FlujoConEfectivo> {
+  async flujoDelRango(
+    rango: RangoDeFechas,
+    cuentas: readonly CuentaDeEstado[],
+    apertura: ResultadoDeLaApertura | null = null,
+  ): Promise<FlujoConEfectivo> {
     const movimientos = await this.consultas.movimientosDelRango(rango, {
       incluirCierre: false,
       incluirApertura: false,
@@ -138,7 +146,7 @@ export class ArmadorDeEstados {
     const alInicio = await this.consultas.saldosAlInicio(rango);
     const alFinal = await this.consultas.saldosAFecha(rango.hasta);
     return {
-      flujo: armarFlujoDeEfectivo({ cuentas, movimientos }),
+      flujo: armarFlujoDeEfectivo({ cuentas, movimientos, apertura }),
       efectivoAlInicioCentavos: suma(deEfectivo, alInicio),
       efectivoAlFinalCentavos: suma(deEfectivo, alFinal),
     };

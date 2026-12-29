@@ -48,6 +48,25 @@ describe('Apertura con cuentas de resultados a mitad de año', () => {
     expect(ventas?.actual).toBe('50000.00');
   });
 
+  it('el flujo parte del resultado del estado de resultados y resta lo de la apertura, con su nota', async () => {
+    const flujo = await pedir('flujo-de-efectivo', 'desde=2026-01-01&hasta=2026-12-31');
+    const estado = await pedir('estado-de-resultados', 'desde=2026-01-01&hasta=2026-12-31');
+
+    expect(flujo.operacion.filas.map((f: Fila) => [f.clave, f.actual])).toEqual([
+      ['resultado_neto', '50000.00'],
+      ['resultado_de_la_apertura', '-50000.00'],
+    ]);
+    expect(flujo.cuadra).toBe(true);
+    expect(flujo.notas[0]).toContain('La contabilidad empezó el 01/07/2026');
+    expect(estado.notas[0]).toContain('Q50,000.00 de resultado neto anterior al 01/07/2026');
+  });
+
+  it('un rango que no contiene la apertura no lleva nota', async () => {
+    const estado = await pedir('estado-de-resultados', 'desde=2026-08-01&hasta=2026-08-31');
+
+    expect(estado.notas).toEqual([]);
+  });
+
   it('el balance pone esas ventas en el resultado del ejercicio y no en ejercicios anteriores', async () => {
     const balance = await pedir('balance-general', 'corte=2026-12-31');
 
@@ -134,6 +153,7 @@ describe('Apertura el 1 de enero con cuentas de resultados', () => {
     const filasDeResultados = resultados.secciones.flatMap((s: { filas: Fila[] }) => s.filas);
     const ventas = filasDeResultados.find((f: Fila) => f.clave === 'ingresos_ordinarios');
     expect(ventas?.actual ?? '0.00').toBe('0.00');
+    expect(resultados.notas).toEqual([]);
 
     const balance = await pedirAhi('balance-general', 'corte=2026-12-31');
     const filas = balance.secciones.flatMap((s: { filas: Fila[] }) => s.filas);

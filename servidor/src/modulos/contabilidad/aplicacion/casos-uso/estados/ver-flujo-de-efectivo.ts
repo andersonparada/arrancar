@@ -1,11 +1,18 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { unirSecciones } from '../../../dominio/estados/comparativo.js';
 import { ejercicioDe, mismaFechaDelAnioAnterior } from '../../../dominio/estados/fechas-de-estados.js';
+import { conLaAperturaTrasElNeto } from '../../../dominio/estados/flujo-de-efectivo.js';
+import type { CuentaDeEstado } from '../../../dominio/estados/estado.js';
 import { exigirRangoValido } from '../../../dominio/reportes/errores-de-reportes.js';
 import type { FlujoDeEfectivoDto } from '../../dto/estados.dto.js';
+import { aperturaDelRango, netoDeLaApertura, type AperturaConResultados } from './apertura-del-rango.js';
 import { ArmadorDeEstados, type FlujoConEfectivo } from './armador-de-estados.js';
 import { encabezadoDeEstado, type DependenciasDeEstados } from './dependencias-de-estados.js';
 import { parDeImportes, seccionComparativaADto } from './formato-de-estados.js';
+import { notasDelFlujo } from './notas-de-la-apertura.js';
+
+const resultadoDe = (apertura: AperturaConResultados | null) =>
+  apertura && { desdeCuando: apertura.desdeCuando, centavos: netoDeLaApertura(apertura) };
 
 export interface FiltroDelFlujoDeEfectivo {
   desde: string;
@@ -20,7 +27,10 @@ const seccionDe = (
   actual: FlujoConEfectivo,
   anterior: FlujoConEfectivo,
   clave: 'operacion' | 'inversion' | 'financiamiento',
-) => seccionComparativaADto(unirSecciones([actual.flujo[clave]], [anterior.flujo[clave]])[0]!);
+) => {
+  const seccion = unirSecciones([actual.flujo[clave]], [anterior.flujo[clave]])[0]!;
+  return seccionComparativaADto({ ...seccion, filas: conLaAperturaTrasElNeto(seccion.filas) });
+};
 
 interface PeriodosDelFlujo {
   filtro: FiltroDelFlujoDeEfectivo;
@@ -67,13 +77,19 @@ export class VerFlujoDeEfectivo {
     const previo = { desde: mismaFechaDelAnioAnterior(filtro.desde), hasta: mismaFechaDelAnioAnterior(filtro.hasta) };
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const cuentas = await this.dependencias.consultas.cuentas();
-      const actual = await this.armador.flujoDelRango(filtro, cuentas);
-      const anterior = await this.armador.flujoDelRango(previo, cuentas);
+      const actual = await this.periodo(filtro, cuentas);
+      const anterior = await this.periodo(previo, cuentas);
       const ejercicio = ejercicioDe(filtro.hasta);
       return {
         ...(await encabezadoDeEstado(this.dependencias, { operador, ejercicio })),
-        ...flujoADto({ filtro, previo, actual, anterior }),
+        ...flujoADto({ filtro, previo, actual: actual.flujo, anterior: anterior.flujo }),
+        notas: notasDelFlujo({ actual: actual.apertura, anterior: anterior.apertura }),
       };
     });
+  }
+
+  private async periodo(rango: FiltroDelFlujoDeEfectivo, cuentas: readonly CuentaDeEstado[]) {
+    const apertura = await aperturaDelRango(this.dependencias, rango, cuentas);
+    return { apertura, flujo: await this.armador.flujoDelRango(rango, cuentas, resultadoDe(apertura)) };
   }
 }

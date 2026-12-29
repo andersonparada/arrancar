@@ -17,7 +17,7 @@ export class ExportarEstadoDeResultados {
       reporte: 'Estado de resultados',
       periodo: `Del ${fechaCorta(estado.desde)} al ${fechaCorta(estado.hasta)}`,
       cuerpo: cuerpoDelEstadoDeResultados(estado),
-      notas: [estado.rotulo],
+      notas: [...estado.notas, estado.rotulo],
     });
   }
 }

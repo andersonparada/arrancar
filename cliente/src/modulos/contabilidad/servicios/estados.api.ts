@@ -57,6 +57,7 @@ export interface EstadoDeResultados extends EncabezadoDeEstado {
   hastaAnterior: string;
   secciones: SeccionComparativa[];
   utilidades: FilaComparativa[];
+  notas: string[];
 }
 
 export interface FlujoDeEfectivo extends EncabezadoDeEstado {
@@ -71,6 +72,7 @@ export interface FlujoDeEfectivo extends EncabezadoDeEstado {
   variacionDelEfectivo: ParDeImportes;
   efectivoAlInicio: ParDeImportes;
   efectivoAlFinal: ParDeImportes;
+  notas: string[];
   cuadra: boolean;
 }
 
@@ -87,6 +89,7 @@ export interface CambiosEnElPatrimonio extends EncabezadoDeEstado {
   hasta: string;
   filas: FilaDeCambiosEnElPatrimonio[];
   total: { inicial: string; variacion: string; final: string };
+  notas: string[];
 }
 
 export interface LineaDeInventario {

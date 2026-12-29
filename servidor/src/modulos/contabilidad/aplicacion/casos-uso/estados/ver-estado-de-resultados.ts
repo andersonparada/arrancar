@@ -1,11 +1,14 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { CuentaDeEstado } from '../../../dominio/estados/estado.js';
 import { unirFilas, unirSecciones } from '../../../dominio/estados/comparativo.js';
 import { ejercicioDe, mismaFechaDelAnioAnterior } from '../../../dominio/estados/fechas-de-estados.js';
 import { exigirRangoValido } from '../../../dominio/reportes/errores-de-reportes.js';
 import type { EstadoDeResultadosDto } from '../../dto/estados.dto.js';
+import { aperturaDelRango } from './apertura-del-rango.js';
 import { ArmadorDeEstados } from './armador-de-estados.js';
 import { encabezadoDeEstado, type DependenciasDeEstados } from './dependencias-de-estados.js';
 import { filaComparativaADto, seccionComparativaADto } from './formato-de-estados.js';
+import { notasDeResultados } from './notas-de-la-apertura.js';
 
 export interface FiltroDelEstadoDeResultados {
   desde: string;
@@ -42,7 +45,15 @@ export class VerEstadoDeResultados {
         hastaAnterior: anterior.hasta,
         secciones: unirSecciones(actualEstado.secciones, anteriorEstado.secciones, true).map(seccionComparativaADto),
         utilidades: unirFilas(actualEstado.utilidades, anteriorEstado.utilidades).map(filaComparativaADto),
+        notas: await this.notas([filtro, anterior], cuentas),
       };
+    });
+  }
+
+  private async notas([actual, anterior]: readonly FiltroDelEstadoDeResultados[], cuentas: readonly CuentaDeEstado[]) {
+    return notasDeResultados({
+      actual: await aperturaDelRango(this.dependencias, actual!, cuentas),
+      anterior: await aperturaDelRango(this.dependencias, anterior!, cuentas),
     });
   }
 }

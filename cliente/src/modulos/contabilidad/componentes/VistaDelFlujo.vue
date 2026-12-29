@@ -4,6 +4,7 @@ import { avisoDelFlujo, filasDelFlujo } from '../composables/armado-de-estados';
 import { etiquetaDePeriodo } from '../composables/estados-de-pantalla';
 import type { FlujoDeEfectivo } from '../servicios/estados.api';
 import AvisoDeEstado from './AvisoDeEstado.vue';
+import NotasDelEstado from './NotasDelEstado.vue';
 import TablaComparativa from './TablaComparativa.vue';
 
 const props = defineProps<{ estado: FlujoDeEfectivo }>();
@@ -18,4 +19,5 @@ const filas = computed(() => filasDelFlujo(props.estado));
     :columna-actual="etiquetaDePeriodo(estado.desde, estado.hasta)"
     :columna-anterior="etiquetaDePeriodo(estado.desdeAnterior, estado.hastaAnterior)"
   />
+  <NotasDelEstado :notas="estado.notas" />
 </template>

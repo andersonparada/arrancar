@@ -4,7 +4,7 @@ import { seccionDe, type CuentaDeEstado, type FilaDeEstado, type SeccionDeEstado
 
 /** El flujo de efectivo indirecto de un rango. */
 export interface FlujoDeEfectivo {
-  /** El resultado neto del período (sin la partida de cierre): lo primero de la operación. */
+  /** El resultado neto del período (sin la partida de cierre), igual al del estado de resultados: abre la operación. */
   resultadoNetoCentavos: number;
   operacion: SeccionDeEstado;
   inversion: SeccionDeEstado;
@@ -24,11 +24,21 @@ const ACTIVIDADES: ReadonlyArray<{ clase: ClaseDeActividad; nombre: string }> = 
 ];
 
 const SIN_RUBRO = 'sin_rubro';
+const FILA_DE_LA_APERTURA = 'resultado_de_la_apertura';
 
 interface DatosDelFlujo {
   cuentas: readonly CuentaDeEstado[];
   /** Debe − Haber de cada cuenta en el rango, sin la partida de cierre. */
   movimientos: ReadonlyMap<string, number>;
+  /** Lo ganado (o perdido) antes de empezar la contabilidad, que trajo una apertura a mitad de año del rango. */
+  apertura?: ResultadoDeLaApertura | null;
+}
+
+export interface ResultadoDeLaApertura {
+  /** `dd/mm/aaaa`. */
+  desdeCuando: string;
+  /** Positivo si fue ganancia. */
+  centavos: number;
 }
 
 /** Las cuentas de detalle de balance que se movieron, con su cambio con el signo al revés (lo que aporta al efectivo). */
@@ -61,16 +71,34 @@ const sinClasificar = (datos: DatosDelFlujo) =>
     .filter(({ cuenta }) => cuenta.claseDeFlujo === null || cuenta.claseDeFlujo === 'ninguna')
     .reduce((total, { aporteCentavos }) => total + aporteCentavos, 0);
 
-const resultadoNeto = ({ cuentas, movimientos }: DatosDelFlujo) =>
+const resultadoNeto = ({ cuentas, movimientos, apertura }: DatosDelFlujo) =>
   cuentas
     .filter((cuenta) => cuenta.tipo === 'resultados')
-    .reduce((total, cuenta) => total - (movimientos.get(cuenta.id) ?? 0), 0);
+    .reduce((total, cuenta) => total - (movimientos.get(cuenta.id) ?? 0), apertura?.centavos ?? 0);
+
+/** Ese resultado anterior ya está en el efectivo inicial: se resta (o la pérdida se suma) para no contarlo dos veces. */
+function filasDeLaApertura({ apertura }: DatosDelFlujo): FilaDeEstado[] {
+  if (!apertura?.centavos) return [];
+  const nombre =
+    apertura.centavos > 0
+      ? `Menos: resultado anterior al ${apertura.desdeCuando}, incluido en la apertura`
+      : `Más: pérdida anterior al ${apertura.desdeCuando}, incluida en la apertura`;
+  return [{ clave: FILA_DE_LA_APERTURA, nombre, importeCentavos: -apertura.centavos }];
+}
+
+/** En un comparativo, la fila de la apertura de un solo período va también justo después del resultado neto. */
+export function conLaAperturaTrasElNeto<F extends { clave: string }>(filas: readonly F[]): F[] {
+  const apertura = filas.filter((fila) => fila.clave === FILA_DE_LA_APERTURA);
+  const resto = filas.filter((fila) => fila.clave !== FILA_DE_LA_APERTURA);
+  return [...resto.slice(0, 1), ...apertura, ...resto.slice(1)];
+}
 
 function seccionDeActividad(actividad: (typeof ACTIVIDADES)[number], datos: DatosDelFlujo): SeccionDeEstado {
   const { clase, nombre } = actividad;
-  const filas = variacionesDe(clase, datos);
+  const variaciones = variacionesDe(clase, datos);
+  if (clase !== 'operacion') return seccionDe({ clave: clase, nombre, filas: variaciones });
   const neto = { clave: 'resultado_neto', nombre: 'Resultado neto del período', importeCentavos: resultadoNeto(datos) };
-  return seccionDe({ clave: clase, nombre, filas: clase === 'operacion' ? [neto, ...filas] : filas });
+  return seccionDe({ clave: clase, nombre, filas: [neto, ...filasDeLaApertura(datos), ...variaciones] });
 }
 
 /**

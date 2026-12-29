@@ -83,6 +83,16 @@ function bloqueDelPatrimonio(patrimonio: CambiosEnElPatrimonioDto): BloqueImpres
   return { titulo: 'Estado de cambios en el patrimonio', columnas, filas: [...lineas, total] };
 }
 
+/** Las notas de los estados, cada una con el estado del que habla; sin notas no hay tabla. */
+function bloquesDeNotas({ resultados, patrimonio, flujo }: EstadosParaImprimir): BloqueImpreso[] {
+  const filas = [
+    ...resultados.notas.map((nota) => fila([`Estado de resultados: ${nota}`])),
+    ...patrimonio.notas.map((nota) => fila([`Cambios en el patrimonio: ${nota}`])),
+    ...flujo.notas.map((nota) => fila([`Flujo de efectivo: ${nota}`])),
+  ];
+  return filas.length > 0 ? [{ titulo: 'Notas', columnas: [columna('Nota', 100)], filas }] : [];
+}
+
 /** Balance general, estado de resultados, flujo de efectivo y cambios en el patrimonio, con el rótulo del marco y las firmas. */
 export function documentoDeEstados(datos: {
   ejercicio: number;
@@ -98,6 +108,7 @@ export function documentoDeEstados(datos: {
       bloqueDeResultados(estados.resultados),
       bloqueDelFlujo(estados.flujo),
       bloqueDelPatrimonio(estados.patrimonio),
+      ...bloquesDeNotas(estados),
       bloqueDeFirmas(estados.balance.firmantes),
     ],
   };
