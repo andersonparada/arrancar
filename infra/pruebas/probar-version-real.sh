@@ -245,9 +245,12 @@ sed -i "s|image: arrancar\([:-]\)|image: $PRUEBA\1|" "$T/git/infra/docker-compos
 export ARRANCAR_RAIZ="$T/git/infra"
 cp "$ARRANCAR_RAIZ/.env.ejemplo" "$ARRANCAR_RAIZ/.env"
 completar_env
-for imagen in $PRUEBA $PRUEBA-respaldo; do docker tag "$imagen:$B" "$imagen:actual"; done
+# La de git corre la A (sin la migración de prueba); sus imágenes se sacan del archivo, porque ya se habían borrado.
+tar -xOf "$(archivo_de $A)" imagenes.tar.gz | docker load -q >/dev/null
+for imagen in $PRUEBA $PRUEBA-respaldo; do docker tag "$imagen:$A" "$imagen:actual"; done
 compose up -d --no-build
 sembrar_y_meter_datos
+[ "$(tabla_de_b)" = f ] || fallar 'la de git ya traía la migración'
 # Todavía no hay /opt/arrancar/version.sh: se usa el que viene en el archivo, ya comprobada su firma.
 ssh-keygen -Y verify -f "$ARRANCAR_FIRMANTES" -I arrancar -n arrancar-version -s "$(archivo_de $B).sig" <"$(archivo_de $B)"
 tar -xOf "$(archivo_de $B)" version.sh >"$T/entrada/version.sh"

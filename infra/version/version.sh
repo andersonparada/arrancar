@@ -157,7 +157,7 @@ poner_version() {
   else
     printf '\nVERSION=%s\n' "$1" >>"$RAIZ/.env"
   fi
-  sync
+  sync -f "$RAIZ"
 }
 
 colocar() {
@@ -226,11 +226,12 @@ abrir() {
 
 # ---------------------------------------------------------------- estado y servicios
 
+# `sync -f` y no `sync` a secas: un disco externo o una carpeta de red que no responde dejaría colgada la orden.
 anotar() {
   printf 'de=%s\na=%s\npaquete=%s\nestado=%s\n' "$DE" "$A" "$PAQUETE" "$1" >"$ESTADO.nuevo"
-  sync
+  sync -f "$RAIZ"
   mv "$ESTADO.nuevo" "$ESTADO"
-  sync
+  sync -f "$RAIZ"
 }
 
 cargar_estado() {
