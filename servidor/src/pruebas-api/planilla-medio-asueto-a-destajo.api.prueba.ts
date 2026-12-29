@@ -125,7 +125,7 @@ describe('el medio asueto que no se resuelve solo', () => {
     const rechazado = await resolver(id, fecha, 'volver_dia_comun');
 
     expect(rechazado.cuerpo.error?.mensaje).toContain('trabajó a destajo y el asueto quedó de medio día');
-    expect(rechazado.cuerpo.error?.mensaje).toContain('por la mitad de lo que valen las unidades de la tarde');
+    expect(rechazado.cuerpo.error?.mensaje).toContain('diga cuántas fueron de la tarde');
     await anularLoDelDia(id, fecha);
     const monto = { ...novedadDeDias(de, fecha), clase: 'monto', conceptoId: extraordinario, cantidad: null };
     await exito(id, 'novedades', { novedades: [unidades(fecha), { ...monto, monto: '65' }] });

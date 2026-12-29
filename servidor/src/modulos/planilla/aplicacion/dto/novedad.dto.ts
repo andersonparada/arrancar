@@ -54,6 +54,13 @@ export interface SolicitudDeNovedad {
   /** Con un monto de aguinaldo o Bono 14: el primer día del período que paga. */
   periodoDePrestacion?: string | null;
   comision?: DetalleDeComision | null;
+  /** En las horas con recargo de quien trabajó a destajo: lo que produjo en ellas (PL-MED). */
+  producido?: LoProducido | null;
+}
+
+export interface LoProducido {
+  conceptoId: string;
+  cantidad: string;
 }
 
 /** Tope de novedades por solicitud (la grilla y el celular mandan en lote). */

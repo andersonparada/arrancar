@@ -36,6 +36,8 @@ export interface LoCopiado {
   producido: { cantidad: string; unidad: string } | null;
   /** Lo que un recargo reemplaza; sin él, ninguno. */
   reemplaza?: Reemplazo;
+  /** En unas unidades de la mañana de un medio asueto, la parte del día que dicen. */
+  parteDelDia?: string;
 }
 
 const SIN_COPIA: LoCopiado = { precio: null, producido: null };
@@ -146,9 +148,18 @@ export class ArreglosDeDiaComun {
     }
   }
 
+  /** Cambia lo que dicen esas novedades, con su rastro en la auditoría. */
+  corregir(
+    anotado: DiaComunEnDescanso['anotado'],
+    contexto: ContextoDelArreglo,
+    cambio: (novedad: Novedad) => void,
+  ): Promise<void> {
+    return this.cambiar(anotado, 'corregir', { contexto, cambio });
+  }
+
   /** Con las mismas reglas que al escribirla en «Novedades»; quien la anota queda como interviniente de la planilla. */
   async anotar(solicitud: SolicitudDeNovedad, copiado: LoCopiado, contexto: ContextoDelArreglo): Promise<string> {
-    const { precio, producido, reemplaza } = copiado;
+    const { precio, producido, reemplaza, parteDelDia } = copiado;
     const { operador, planillaId, motivo } = contexto;
     const { novedades, intervinientes, auditoria, consultas, reloj } = this.dependencias;
     const novedad = await this.preparador.preparar(solicitud, {
@@ -161,6 +172,7 @@ export class ArreglosDeDiaComun {
     if (precio !== null) novedad.conPrecioDeLoPagado(precio);
     if (producido) novedad.deLoProducido(producido);
     if (reemplaza) novedad.enLugarDe(reemplaza);
+    if (parteDelDia) novedad.deLaManana(parteDelDia);
     await novedades.agregarVarias([novedad]);
     await intervinientes.anotar([intervencionDe(novedad, { planillaId, operador })]);
     const registroId = novedad.id.valor;

@@ -11,6 +11,7 @@ import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import type { CalculadorDeLaPlanilla } from '../../calculador-de-planilla.js';
 import type { ControlDeLoPagado } from '../../control-de-lo-pagado.js';
 import type { DiasComunesEnDescanso } from '../../dias-comunes-en-descanso.js';
+import type { PendientesDeDestajo } from '../../pendientes-de-destajo.js';
 import type { RecargosEnDiaComun } from '../../recargos-en-dia-comun.js';
 import type { PrestacionesDeMas } from '../../prestaciones-de-mas.js';
 import type { RepartidorDeCostos } from '../../repartidor-de-costos.js';
@@ -73,6 +74,7 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   /** Los días comunes anotados en asueto o descanso, que impiden aprobar (BONI-1). */
   diasComunes: Pick<DiasComunesEnDescanso, 'de'>;
   recargos: Pick<RecargosEnDiaComun, 'de'>;
+  destajo: Pick<PendientesDeDestajo, 'de'>;
   /** Los asuetos de la empresa que la planilla debe traer (ASU-EMP). */
   asuetos: Pick<AsuetosDeLaPlanilla, 'exigirAlDia' | 'sinPagar' | 'conceptoParaElRecargo'>;
   /** Los días sin anotar y las labores sin destino, que se avisan antes de aprobar. */

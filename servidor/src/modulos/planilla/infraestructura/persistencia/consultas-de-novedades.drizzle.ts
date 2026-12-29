@@ -5,6 +5,7 @@ import type { FiltroDeNovedades, NovedadDto } from '../../aplicacion/dto/novedad
 import type {
   CondicionDeLaFecha,
   ConsultasDeNovedades,
+  PrecioPorUnidad,
   RegistradoEnLaFecha,
 } from '../../aplicacion/puertos/puertos-de-novedades.js';
 import type { ConceptoDeNovedad } from '../../dominio/reglas-de-novedad.js';
@@ -82,6 +83,15 @@ export class ConsultasDeNovedadesDrizzle implements ConsultasDeNovedades {
       .from(conceptos)
       .where(eq(conceptos.id, conceptoId));
     return fila ?? null;
+  }
+
+  async precioPorUnidad(condicionId: string, conceptoId: string): Promise<PrecioPorUnidad | null> {
+    const { rows } = await transaccionEnCurso().execute<PrecioPorUnidad & Record<string, unknown>>(sql`
+      select coalesce(cc.valor, c.valor)::text as precio, c.unidad
+        from planilla.conceptos c
+        left join planilla.conceptos_de_condicion cc on cc.concepto_id = c.id and cc.condicion_id = ${condicionId}::uuid
+       where c.id = ${conceptoId}::uuid and c.activo and c.tipo = 'ingreso' and c.forma_de_calculo = 'por_unidad'`);
+    return rows[0] ?? null;
   }
 
   /**

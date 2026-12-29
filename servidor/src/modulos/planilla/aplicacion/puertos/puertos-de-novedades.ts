@@ -41,6 +41,13 @@ export interface ConsultasDeNovedades {
   condicionDeLaFecha(trabajadorId: string, fecha: string): Promise<CondicionDeLaFecha | null>;
   concepto(conceptoId: string): Promise<ConceptoDeNovedad | null>;
   registradoEn(trabajadorId: string, fecha: string): Promise<RegistradoEnLaFecha>;
+  /** El precio pactado en la condición (o el del concepto) de un concepto activo por unidad; nulo si no lo es. */
+  precioPorUnidad(condicionId: string, conceptoId: string): Promise<PrecioPorUnidad | null>;
+}
+
+export interface PrecioPorUnidad {
+  precio: string | null;
+  unidad: string | null;
 }
 
 /** Dónde está ya anotado el trabajo de una persona en un día de descanso o asueto. */

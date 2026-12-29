@@ -10,6 +10,16 @@ const AVISO_DE_SOLO_EL_MINIMO =
 /** El día corto de la finca, p. ej. el sábado de medio día (`diseno-dia-de-la-cuadrilla.md` §6.4). */
 export const configuracionDeDias: DefinicionConfiguracion[] = [
   definirConfiguracion({
+    clave: 'planilla.asueto.reparto_de_la_tarde',
+    descripcion:
+      'Medio asueto con unidades que nadie separó en mañana y tarde: proponer un reparto por horas, que la oficina confirma o corrige, o pedir siempre la cantidad. Responder y pagar la tarde con 50 % más no se configuran: los manda la ley (CT arts. 121 y 128).',
+    esquema: z.enum(['por_horas', 'sin_propuesta']),
+    predeterminado: 'por_horas',
+    niveles: ['cuenta', 'empresa'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.dias.dia_corto_por_hora',
     descripcion: `Qué se le paga a quien va por hora en un día corto que es su jornada normal: el día ordinario completo, o las horas con el mínimo garantizado. ${AVISO_DE_SOLO_EL_MINIMO} Si el complemento al salario mínimo está apagado, se paga el día completo.`,
     esquema: z.enum(['dia_completo', 'minimo_garantizado']),

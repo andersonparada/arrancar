@@ -33,6 +33,9 @@ export interface DiaAnotado {
   precio?: string | null;
   /** En las horas con recargo de un destajo, lo producido. */
   producido?: string | null;
+  observaciones?: string | null;
+  /** En un monto, si el concepto es de salario extraordinario. */
+  extraordinario?: boolean;
 }
 
 /** Lo que guardó un recargo de lo que reemplazó; `comunesAnuladas` nulo: se anotó antes de guardarlo. */
@@ -53,6 +56,8 @@ export interface ConsultasDeDiasComunes {
   anotados(planilla: PlanillaConDias): Promise<DiaAnotado[]>;
   /** Las horas con recargo vigentes de la planilla y las que ella pagaría. */
   recargos(planilla: PlanillaConDias): Promise<DiaAnotado[]>;
+  /** Los montos de salario extraordinario de la planilla: en un medio asueto a destajo son el recargo de la tarde. */
+  recargosComoMonto(planilla: PlanillaConDias): Promise<DiaAnotado[]>;
   reemplazos(recargoIds: string[]): Promise<ReemplazoDelRecargo[]>;
   /** Lo anulado, como estaba, para volver a anotarlo. */
   anulados(novedadIds: string[]): Promise<DiaComunAnulado[]>;
@@ -70,6 +75,8 @@ export interface DetalleDelDescanso {
   /** Centésimas de las horas de su jornada. */
   jornada: number;
   fechaAncla: string;
+  /** Ese día cobra a destajo. */
+  aDestajo: boolean;
   /** Cobra sueldo: la mañana de un medio asueto va dentro de él y no se puede anotar. */
   conSueldo: boolean;
 }

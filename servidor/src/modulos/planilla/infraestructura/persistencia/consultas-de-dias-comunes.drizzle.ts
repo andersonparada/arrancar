@@ -31,9 +31,11 @@ async function vigentesDe(planilla: PlanillaConDias, clases: string[]): Promise<
   const { id } = planilla;
   const { rows } = await transaccionEnCurso().execute<Fila>(sql`
     select n.id as "novedadId", n.trabajador_id as "trabajadorId", te.nombre_mostrar as nombre, n.fecha::text as fecha,
-           n.clase, n.cantidad::text as cantidad, n.precio::text as precio, n.producido::text as producido, n.parte_del_dia::text as "parteDelDia", n.origen,
+           n.clase, n.cantidad::text as cantidad, n.precio::text as precio, n.producido::text as producido, n.parte_del_dia::text as "parteDelDia", n.origen, n.observaciones,
            n.concepto_id as "conceptoId", n.descanso_movido_a::text as "descansoMovidoA",
            (select c.unidad from planilla.conceptos c where c.id = n.concepto_id) as unidad,
+           exists (select 1 from planilla.conceptos c
+                    where c.id = n.concepto_id and c.naturaleza = 'salario_extraordinario') as extraordinario,
            (select coalesce(sum(l.monto), 0)::text from planilla.lineas_de_recibo l
               join planilla.recibos r on r.id = l.recibo_id and r.planilla_id = ${id}::uuid
              where l.novedad_id = n.id) as pagado
@@ -53,6 +55,10 @@ export class ConsultasDeDiasComunesDrizzle implements ConsultasDeDiasComunes {
 
   recargos(planilla: PlanillaConDias): Promise<DiaAnotado[]> {
     return vigentesDe(planilla, [CLASE_EN_DESCANSO]);
+  }
+
+  async recargosComoMonto(planilla: PlanillaConDias): Promise<DiaAnotado[]> {
+    return (await vigentesDe(planilla, ['monto'])).filter(({ extraordinario }) => extraordinario);
   }
 
   async reemplazos(recargoIds: string[]): Promise<ReemplazoDelRecargo[]> {

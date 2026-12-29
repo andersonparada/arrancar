@@ -151,6 +151,8 @@ export interface PoliticaDeCalculo {
 
 /** Las reglas de la empresa para aprobar y anular una planilla. */
 export interface PoliticaDeAprobacionLeida extends PoliticaDeAprobacion {
+  /** Si se propone repartir por horas las unidades de un medio asueto que nadie separó (PL-MED). */
+  repartoDeLaTarde: 'por_horas' | 'sin_propuesta';
   /** Pedir un motivo cuando quedan días sin anotar. */
   exigirMotivoDiasSinAnotar: boolean;
   /** Pedir un motivo cuando van personas sin afiliar al IGSS. */

@@ -6,6 +6,7 @@ import type { FiltroDePlanillas, PlanillaDto } from '../aplicacion/dto/planilla.
 import type {
   CondicionDeLaFecha,
   ConsultasDeNovedades,
+  PrecioPorUnidad,
   RegistradoEnLaFecha,
   RepositorioDeNovedades,
 } from '../aplicacion/puertos/puertos-de-novedades.js';
@@ -124,6 +125,7 @@ export class NovedadesEnMemoria implements RepositorioDeNovedades, ConsultasDeNo
   readonly condiciones = new Map<string, CondicionDeLaFecha>();
   readonly conceptos = new Map<string, ConceptoDeNovedad>();
   readonly registrado = new Map<string, RegistradoEnLaFecha>();
+  readonly precios = new Map<string, PrecioPorUnidad>();
 
   async buscar(id: NovedadId): Promise<Novedad | null> {
     return this.registros.get(id.valor) ?? null;
@@ -160,6 +162,10 @@ export class NovedadesEnMemoria implements RepositorioDeNovedades, ConsultasDeNo
 
   async concepto(conceptoId: string): Promise<ConceptoDeNovedad | null> {
     return this.conceptos.get(conceptoId) ?? null;
+  }
+
+  async precioPorUnidad(_condicionId: string, conceptoId: string): Promise<PrecioPorUnidad | null> {
+    return this.precios.get(conceptoId) ?? null;
   }
 
   async registradoEn(trabajadorId: string, fecha: string): Promise<RegistradoEnLaFecha> {

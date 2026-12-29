@@ -4,6 +4,7 @@ import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import type { RevisionDeLaPlanillaDto } from '../../dto/revision-de-la-planilla.dto.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaExistente } from './dependencias-de-planillas.js';
+import { vistaDeDestajo } from './vista-de-destajo.js';
 import { datosIncompletosDe } from './revision-de-datos-incompletos.js';
 import { personasSinIgssDe } from './revision-sin-igss.js';
 import { planillaConDias, porFecha, recargosPorFecha } from './vista-de-dias-comunes.js';
@@ -25,6 +26,7 @@ export class VerRevisionDeLaPlanilla {
         exigeMotivoSinIgss: politica.exigirMotivoSinIgss,
         localidadesSinDepartamento: await aprobacion.localidadesSinDepartamento(planillaId),
         diasEnDescanso: await this.diasEnDescanso(operador, planilla, vista.verMontos),
+        ...(await this.destajo(planilla, { verMontos: vista.verMontos, reparto: politica.repartoDeLaTarde })),
         recargosEnDiaComun: await this.recargosEnDiaComun(planilla),
         asuetosSinPagar: await this.asuetosSinPagar(operador, planilla, vista.verMontos),
         conceptoParaElRecargo: await this.dependencias.asuetos.conceptoParaElRecargo(),
@@ -43,6 +45,18 @@ export class VerRevisionDeLaPlanilla {
     const dias = await this.dependencias.diasComunes.de(planilla);
     const hoy = await this.dependencias.reloj.hoy(operador);
     return porFecha(dias, { conDiferencia: planilla.aprobada && verMontos, hoy });
+  }
+
+  /** Lo trabajado a destajo que falta decir (PL-MED). */
+  private async destajo(
+    propiedades: Readonly<PropiedadesDePlanilla>,
+    { verMontos, reparto }: { verMontos: boolean; reparto: 'por_horas' | 'sin_propuesta' },
+  ) {
+    const planilla = planillaConDias(propiedades);
+    const pendiente = planilla ? await this.dependencias.destajo.de(planilla) : null;
+    const proponerReparto = reparto === 'por_horas';
+    const conDiferencia = verMontos && proponerReparto && planilla?.aprobada === true;
+    return { ...vistaDeDestajo(pendiente, { conDiferencia }), proponerReparto };
   }
 
   private async recargosEnDiaComun(propiedades: Readonly<PropiedadesDePlanilla>) {
