@@ -94,6 +94,7 @@ const { sinPermisoDeDirecta, sinTurno } = usarBloqueosDeLaFactura(puesto);
           :total="lineas.totales.value.total"
           :pagado="pago.pagado.value"
           :sin-salida="pago.sinSalida.value"
+          :aviso-de-efectivo="pago.avisoDeEfectivo.value"
           @agregar="pago.agregar"
         />
         <TarjetaBase>

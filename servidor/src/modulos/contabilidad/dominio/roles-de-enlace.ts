@@ -72,7 +72,12 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
     auxiliar: true,
     segunOperacion: true,
   }),
-  gasto_por_concepto: rol('Gasto por concepto del libro', [COMPRAS, INVENTARIOS], { llave: 'Concepto de gasto' }),
+  // Un gasto en ventas rebaja el ingreso y esconde el gasto; el activo, el pasivo y el capital sí se admiten (QA-16).
+  gasto_por_concepto: rol('Gasto por concepto del libro', [COMPRAS, INVENTARIOS], {
+    llave: 'Concepto de gasto',
+    sinIngresos: true,
+    ingresosPorRubro: true,
+  }),
   documentos_por_asignar: rol('Documentos por asignar', [COMPRAS, CAJA, LIQUIDAR], { auxiliar: true }),
   puente_compras_de_activos: rol('Puente de compras de activos', [COMPRAS, ACTIVOS], {
     soloRubros: ['propiedad_planta_y_equipo', 'otros_activos'],

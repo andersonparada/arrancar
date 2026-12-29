@@ -32,6 +32,7 @@ const props = defineProps<{
   abierta: boolean;
   totalEnCentavos: number;
   medios: MedioParaCobrar[];
+  soloEfectivo?: boolean;
   motivoPedido: boolean;
   cobrando: boolean;
   permisos: PermisosDeVenta;
@@ -94,6 +95,7 @@ const cobrar = () => !problema.value && emit('cobrar', formulario.datos());
         v-if="llevaPagos(eleccion)"
         v-model="filas.pagos.value"
         :medios="medios"
+        :solo-efectivo="soloEfectivo"
         :tope="totalEnCentavos"
         :pagado="filas.pagado.value"
         :exacto="exigeElTotal(eleccion)"

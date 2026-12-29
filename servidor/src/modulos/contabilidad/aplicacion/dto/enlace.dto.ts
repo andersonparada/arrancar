@@ -11,6 +11,8 @@ export interface EnlaceDto {
   cuentaId: string;
   cuentaCodigo: string;
   cuentaNombre: string;
+  /** Algo que revisar de la cuenta elegida, sin impedir el enlace (`dominio/aviso-de-enlace.ts`). */
+  aviso: string | null;
 }
 
 /** Un rol de sistema de los módulos activos, con lo que ya está enlazado. */
@@ -39,6 +41,8 @@ export interface RolDeEnlaceDto {
   soloIngresos: boolean;
   /** Nunca una cuenta de ingresos. */
   sinIngresos: boolean;
+  /** Con `sinIngresos`: la naturaleza acreedora solo cuenta si la cuenta no tiene rubro. */
+  ingresosPorRubro: boolean;
   llaveObligatoria: boolean;
   /** Las llaves con cuentas propias, para que la pantalla filtre las que ofrece. */
   cuentasPorLlave: Readonly<

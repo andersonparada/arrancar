@@ -3,6 +3,7 @@ import { CircleCheck, TriangleAlert } from 'lucide-vue-next';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { resumenDeLoConciliado } from '../../composables/reportes/conciliatorias-de-cuadraturas';
 import { rotular } from '../../composables/reportes/filtros-de-reporte';
+import { saldoConPalabra } from '../../composables/reportes/saldo-con-palabra';
 import DocumentosConciliatorios from './DocumentosConciliatorios.vue';
 import type { Cuadraturas } from '../../servicios/reportes.api';
 
@@ -61,8 +62,8 @@ const CAJA =
             <tr v-for="d in cuadraturas.comparadas" :key="d.cuentaId">
               <td class="min-w-48 px-3 py-2">{{ d.cuenta }}</td>
               <td class="min-w-40 px-3 py-2">{{ lista(d.modulos) }} · {{ lista(d.roles) }}</td>
-              <td :class="CELDA">{{ formatearMonto(d.auxiliares) }}</td>
-              <td :class="CELDA">{{ formatearMonto(d.mayor) }}</td>
+              <td :class="CELDA">{{ saldoConPalabra(d.auxiliares) }}</td>
+              <td :class="CELDA">{{ saldoConPalabra(d.mayor) }}</td>
               <td :class="CELDA">{{ formatearMonto(d.conciliatorias) }}</td>
               <td :class="[CELDA, Number(d.sinExplicar) ? 'font-semibold text-red-700 dark:text-red-300' : '']">
                 {{ formatearMonto(d.sinExplicar) }}
@@ -89,7 +90,7 @@ const CAJA =
           <span
             >{{ rotular(s.modulo) }} · {{ rotular(s.rol) }}<template v-if="s.llave"> ({{ s.llave }})</template></span
           >
-          <span class="tabular-nums">{{ formatearMonto(s.monto) }}</span>
+          <span class="tabular-nums">{{ saldoConPalabra(s.monto) }}</span>
         </li>
       </ul>
     </section>

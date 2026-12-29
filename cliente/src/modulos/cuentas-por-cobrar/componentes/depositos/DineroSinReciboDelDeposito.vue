@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { yaUsadoCentavos } from '../../composables/depositos/cuentas-del-deposito';
+import { ayudaDelDineroSinRecibo, montoDeDepositarTodo } from '../../composables/depositos/dinero-sin-recibo';
 import type { EdicionDeDeposito } from '../../composables/depositos/edicion-de-deposito';
 
 /** Lo que se deposita sin recibo y, si pasa de lo que hay, por qué. */
@@ -15,16 +17,14 @@ const props = defineProps<{
   excesoCentavos: number;
   /** Quedan recibos en efectivo sin marcar: el dinero que falta puede estar ahí. */
   hayRecibosSinMarcar: boolean;
+  alCorregir?: boolean;
 }>();
 const edicion = defineModel<EdicionDeDeposito>({ required: true });
 
 const enQuetzales = (centavos: number) => formatearMonto(centavosATexto(centavos));
 const yaUsado = computed(() => yaUsadoCentavos(props.topeCentavos));
-const ayuda = computed(() =>
-  props.topeCentavos === null || yaUsado.value > 0
-    ? 'Ventas de contado y restos de depósitos que todavía no llevó al banco.'
-    : `Hoy puede depositar hasta ${enQuetzales(props.topeCentavos)}. Puede bajarlo.`,
-);
+const ayuda = computed(() => ayudaDelDineroSinRecibo(yaUsado.value > 0 ? null : props.topeCentavos, props.alCorregir));
+const todo = computed(() => montoDeDepositarTodo(props.topeCentavos, props.alCorregir));
 const pideMotivo = computed(
   () =>
     props.sobreElTopeCentavos > 0 ||
@@ -55,6 +55,9 @@ const estaEnRecibos = computed(
       :ayuda="ayuda"
       :error="errores.montoSinRecibo"
     />
+    <BotonBase v-if="todo" variante="secundario" pequeno @click="edicion.montoSinRecibo = todo">
+      Depositar todo
+    </BotonBase>
     <p v-if="estaEnRecibos" class="text-sm font-semibold" role="alert">
       Ese dinero puede estar en recibos por depositar. Revise si le falta marcar alguno.
     </p>

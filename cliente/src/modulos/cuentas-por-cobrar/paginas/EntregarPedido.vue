@@ -40,6 +40,7 @@ const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.pedidos
         :venta="entrega.venta"
         :lotes="entrega.partes"
         :medios="entrega.carga.datos.medios"
+        :solo-efectivo="entrega.carga.datos.soloEfectivo"
         :se-cobra="entrega.seCobra"
         :aviso-de-cobro="entrega.cobro?.aviso ?? null"
         :falta="entrega.falta"

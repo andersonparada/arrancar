@@ -9048,3 +9048,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   llegaba a verse (lo tapaba «Elija una opción»): ahora va como ayuda del campo y al pie de la lista, con prueba de las dos
   pantallas. En la hoja de alta desde cero: cargar lo que le deben, lo que debe y los insumos antes de la apertura, y cómo
   cerrar una «Venta de campo» de contingencia (factura, anular y «Venta con factura»).
+- **2026-12-28 — ALTA-ROLES (correcciones de QA-16, la finca desde cero por rol).** La venta directa con Bancos ofrece solo
+  efectivo (venta con factura, mostrador y entrega) y dice cómo cobrar lo demás, con «Cobrar ahora»; el concepto de gasto
+  nuevo obliga a elegir bien o servicio; «Gasto por concepto» rechaza cuentas de ingresos y avisa en efectivo, pasivo y
+  capital; «Depositar efectivo» empieza vacío; Cuadraturas dice «deudor» o «acreedor»; hoja de alta corregida (Oficina, 106
+  permisos). Sin migraciones ni permisos nuevos. Detalle en `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`,
+  «ALTA-ROLES: cómo quedó».

@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import type { FacturaRegistrada } from '../../composables/venta-con-factura/despues-de-registrar';
 import AvisosDelCobro from '../cobros/AvisosDelCobro.vue';
+import CobrarAhora from './CobrarAhora.vue';
 
 /**
  * Lo que va antes del formulario: la venta recién registrada (para quien no puede abrir su ficha), la carga y lo que no
@@ -22,6 +23,7 @@ defineEmits<{ reintentarCatalogo: []; reintentarBodega: [] }>();
       Venta registrada con la factura {{ registrada.documento }}. Puede escribir la siguiente.
     </p>
     <AvisosDelCobro :avisos="registrada.avisos" />
+    <CobrarAhora v-if="registrada.cobrar" :ruta="registrada.cobrar" />
   </div>
   <p v-if="cargando" role="status" class="py-10 text-center">Cargando…</p>
   <EstadoVacio

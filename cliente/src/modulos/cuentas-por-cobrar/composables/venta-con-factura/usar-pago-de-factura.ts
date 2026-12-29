@@ -3,6 +3,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import type { MedioDelMostrador } from '../../servicios/mostrador.api';
 import { mediosParaCobrar, pagosPedidos } from '../edicion-de-cobro';
 import { usarPagosDeLaVenta } from '../ventas/usar-pagos-de-la-venta';
+import { avisoDeSoloEfectivo, haySoloEfectivo, mediosDeLaVenta } from '../solo-efectivo';
 import type { CondicionDeVenta } from '../../servicios/ventas.api';
 import { motivoSinCondicion } from './condiciones-de-factura';
 import { esCambiaria, montoQueSigueAlTotal, type FacturaEnEdicion } from './edicion-de-factura';
@@ -66,23 +67,40 @@ function problemaDelPago(condicion: CondicionDeVenta, total: number, filas: Fila
   return filas.problema();
 }
 
+/** Con Bancos, la venta directa solo recibe efectivo: se filtran los medios y se dice cómo cobrar lo demás. */
+function usarSoloEfectivo(factura: Ref<FacturaEnEdicion>, esDirecta: () => boolean) {
+  const sesion = usarSesion();
+  const soloEfectivo = computed(() => haySoloEfectivo(esDirecta(), sesion.moduloActivo('bancos')));
+  const avisoCon = (condiciones: { valor: CondicionDeVenta }[]) =>
+    soloEfectivo.value && factura.value.condicion !== 'credito'
+      ? avisoDeSoloEfectivo({
+          puedeElegirCredito: condiciones.some(({ valor }) => valor === 'credito'),
+          creditoEncendido: sesion.config('cuentas-por-cobrar.funciones.credito', false),
+        })
+      : null;
+  return { soloEfectivo, avisoCon };
+}
+
 /** Cómo se paga lo facturado: de contado, al crédito o una parte ahora. */
 export function usarPagoDeFactura(
   factura: Ref<FacturaEnEdicion>,
   total: () => number,
   { medios, esDirecta }: { medios: () => MedioDelMostrador[]; esDirecta: () => boolean },
 ) {
-  const paraCobrar = computed(() => mediosParaCobrar(medios()));
+  const { soloEfectivo, avisoCon } = usarSoloEfectivo(factura, esDirecta);
+  const paraCobrar = computed(() => mediosDeLaVenta(mediosParaCobrar(medios()), soloEfectivo.value));
   const filas = usarPagosDeLaVenta(() => paraCobrar.value);
   const sinPago = computed(() => factura.value.condicion === 'credito');
   watch([() => factura.value.condicion, paraCobrar], () =>
     filas.reiniciar(factura.value.condicion === 'contado' ? total() : 0),
   );
   seguirElTotal(factura, total, filas);
+  const condiciones = usarCondiciones(factura, esDirecta);
   return {
     ...filas,
     medios: paraCobrar,
-    ...usarCondiciones(factura, esDirecta),
+    ...condiciones,
+    avisoDeEfectivo: computed(() => avisoCon(condiciones.condiciones.value)),
     problema: () => problemaDelPago(factura.value.condicion, total(), filas),
     limpiar: () => filas.reiniciar(0),
     pedidos: () => (sinPago.value ? [] : pagosPedidos(filas.pagos.value, paraCobrar.value)),

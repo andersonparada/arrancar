@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { crearReferencias, datosDeArticulo, type ReferenciasDeArticulo } from './inventarios.soporte.js';
 
 const RUTA = '/api/inventarios/articulos';
@@ -23,6 +23,32 @@ beforeAll(async () => {
 });
 
 describe('artículos por API', () => {
+  it('con los permisos que la hoja le suma a Oficina se llena y guarda el formulario, sin editar', async () => {
+    const oficina = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Ofelia',
+      apellidos: 'Oficina',
+      permisos: [
+        'inventarios.articulos.ver',
+        'inventarios.articulos.crear',
+        'inventarios.categorias.ver',
+        'inventarios.unidades.ver',
+      ],
+    });
+    const delFormulario = ['categorias', 'unidades', 'articulos/codigo-propuesto', 'articulos/conceptos-de-gasto'];
+    const leidos = await Promise.all(delFormulario.map((ruta) => oficina.get(`/api/inventarios/${ruta}`)));
+
+    const creado = await oficina.post(RUTA, datos());
+    const editado = await oficina.put(`${RUTA}/${creado.cuerpo.id}`, datos());
+    const categoria = await oficina.post('/api/inventarios/categorias', {
+      nombre: 'Otra',
+      tipoDeInventarioPorOmision: 'mercaderia',
+      activo: true,
+    });
+
+    expect(leidos.map(({ estado }) => estado)).toEqual([200, 200, 200, 200]);
+    expect([creado.estado, editado.estado, categoria.estado]).toEqual([201, 403, 403]);
+  });
+
   it('se registran, se listan con los nombres de lo elegido y se cambian', async () => {
     const creado = await cuenta.propietario.post(RUTA, datos());
     const id = creado.cuerpo.id;

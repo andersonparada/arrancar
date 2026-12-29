@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { sesionDePrueba } from '@/modulos/core/composables/sesion-de-prueba.soporte';
 import { apiMostrador } from '../../servicios/mostrador.api';
 import { apiVentas, type Venta } from '../../servicios/ventas.api';
 
@@ -37,8 +38,18 @@ describe('abrir la entrega de un pedido de contado', () => {
     vi.spyOn(apiMostrador, 'catalogo').mockResolvedValue({
       medios: [medio('transferencia', false), medio('efectivo', true)],
       productos: [{ id: 'p1', descarga: 'existencia' }],
+      cajas: [{ id: 'c1', clase: 'directa' }],
     } as never);
     vi.spyOn(apiMostrador, 'existencias').mockResolvedValue({ controlaExistencias: false } as never);
+  });
+
+  it('en la caja directa, con Bancos, solo ofrece efectivo', async () => {
+    await sesionDePrueba({ modulosActivos: ['bancos'] });
+
+    const entrega = await abrir();
+
+    expect(entrega.carga.datos.value.medios.map(({ id }) => id)).toEqual(['efectivo']);
+    expect(entrega.carga.datos.value.soloEfectivo).toBe(true);
   });
 
   it('propone en efectivo lo que falta y deja confirmar', async () => {

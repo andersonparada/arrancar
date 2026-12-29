@@ -3,9 +3,8 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { TEXTOS_FISCALES } from '../../textos';
-import { OPCIONES_DE_TIPO_POR_OMISION } from '../../composables/conceptos-de-gasto/edicion-de-concepto-de-gasto';
+import { opcionesDeTipo } from '../../composables/conceptos-de-gasto/edicion-de-concepto-de-gasto';
 import { elegirDestinoDelCostoDelConcepto } from '../../composables/conceptos-de-gasto/reglas-de-concepto-de-gasto';
 import type { EdicionDeConceptoDeGasto } from '../../composables/conceptos-de-gasto/edicion-de-concepto-de-gasto';
 
@@ -22,13 +21,14 @@ const sesion = usarSesion();
       <CampoSelector
         v-model="edicion.tipoPorOmision"
         etiqueta="Tipo por omisión"
-        :opciones="opcionesDeLista(OPCIONES_DE_TIPO_POR_OMISION, false)"
+        :opciones="opcionesDeTipo(edicion.tipoPorOmision)"
         :deshabilitado="edicion.esInventario"
         requerido
         :error="errores.tipoPorOmision"
       />
       <p class="text-xs text-tierra-600 dark:text-tierra-300">
-        Es el tipo que se propone en cada línea de la compra; ahí se puede corregir.
+        Es el tipo que se propone en cada línea de la compra; ahí se puede corregir. Un alquiler, una renta de tierra o
+        un flete son servicios.
       </p>
     </div>
     <CampoInterruptor

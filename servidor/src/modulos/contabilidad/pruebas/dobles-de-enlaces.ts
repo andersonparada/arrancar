@@ -65,6 +65,7 @@ export class EnlacesEnMemoria implements RepositorioEnlaces, ConsultasEnlaces {
       cuentaId: cuentaId.valor,
       cuentaCodigo: cuenta.codigo,
       cuentaNombre: cuenta.nombre,
+      aviso: null,
     };
   }
 }

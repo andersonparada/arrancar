@@ -3,7 +3,8 @@ import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
-import { pagosPedidos, type MedioParaCobrar } from '../edicion-de-cobro';
+import { mediosParaCobrar, pagosPedidos, type MedioParaCobrar } from '../edicion-de-cobro';
+import { haySoloEfectivo, mediosDeLaVenta } from '../solo-efectivo';
 import { apiMostrador, type CreditoDelCliente, type ProductoDelMostrador } from '../../servicios/mostrador.api';
 import { apiVentas, type MotivoDeControl, type Venta } from '../../servicios/ventas.api';
 import {
@@ -28,6 +29,8 @@ import { usarPermisosDeEntrega } from './usar-permisos-de-venta';
 export interface DatosDeLaEntregaEnPantalla {
   venta: Venta | null;
   medios: MedioParaCobrar[];
+  /** Con Bancos y caja directa: solo se ofrece efectivo. */
+  soloEfectivo: boolean;
   lineas: LineaConLote[];
   reglas: ReglasDeLotes;
   /** Por qué no se pueden escoger los lotes, si no se leyeron las existencias. */
@@ -65,11 +68,21 @@ async function lotesDe(
   return { lineas: lineasConLote(venta, catalogo), reglas: reglasDeLaEntrega(catalogo), avisoDeLotes: null };
 }
 
-async function traer(ventaId: string, conCultivos: boolean): Promise<DatosDeLaEntregaEnPantalla> {
-  const [venta, { medios, productos }] = await Promise.all([apiVentas.obtener(ventaId), apiMostrador.catalogo()]);
+async function traer(
+  ventaId: string,
+  { conCultivos, conBancos }: { conCultivos: boolean; conBancos: boolean },
+): Promise<DatosDeLaEntregaEnPantalla> {
+  const [venta, { medios, productos, cajas }] = await Promise.all([
+    apiVentas.obtener(ventaId),
+    apiMostrador.catalogo(),
+  ]);
+  const esDirecta = cajas.some((caja) => caja.id === venta.cajaId && caja.clase === 'directa');
+  const soloEfectivo = haySoloEfectivo(esDirecta, conBancos);
+  const activos = mediosParaCobrar(medios.filter((medio) => medio.activo));
   return {
     venta,
-    medios: medios.filter((medio) => medio.activo).map((m) => ({ ...m, esCheque: m.claveDeSistema === 'cheque' })),
+    soloEfectivo,
+    medios: mediosDeLaVenta(activos, soloEfectivo),
     ...(await lotesDe(venta, productos, conCultivos)),
   };
 }
@@ -77,8 +90,12 @@ async function traer(ventaId: string, conCultivos: boolean): Promise<DatosDeLaEn
 function usarDatosDeLaEntrega(ventaId: string) {
   const sesion = usarSesion();
   return usarCarga<DatosDeLaEntregaEnPantalla>(
-    () => traer(ventaId, sesion.moduloActivo('cultivos')),
-    { venta: null, medios: [], ...SIN_LOTES },
+    () =>
+      traer(ventaId, {
+        conCultivos: sesion.moduloActivo('cultivos'),
+        conBancos: sesion.moduloActivo('bancos'),
+      }),
+    { venta: null, medios: [], soloEfectivo: false, ...SIN_LOTES },
     'No se pudo abrir el pedido.',
   );
 }

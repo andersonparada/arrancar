@@ -65,7 +65,6 @@ function usarVentanaConAvisos(datos: DatosDeLaVentana, alTerminar: () => unknown
   return { ventana, edicion: ventana.edicion, avisosDelServidor };
 }
 
-/** Al depositar, cambiar la fecha vuelve a proponer el tope entero. */
 const pedirTopeDelDia = (fecha?: string) => apiDepositosDeEfectivo.tope(fecha);
 
 /**
@@ -79,7 +78,7 @@ export function usarDepositoDeEfectivo(alTerminar: () => unknown) {
   const datos = usarPendientes();
   const tope = ref<number | null>(null);
   const { ventana, edicion, avisosDelServidor } = usarVentanaConAvisos({ recibos: datos.recibos, tope }, alTerminar);
-  const { proponer, ...sumas } = usarSumas(datos.recibos, ventana, { pedirTope: pedirTopeDelDia, tope });
+  const { leerTope, ...sumas } = usarSumas(datos.recibos, ventana, { pedirTope: pedirTopeDelDia, tope });
   return {
     ...ventana,
     ...datos,
@@ -93,7 +92,7 @@ export function usarDepositoDeEfectivo(alTerminar: () => unknown) {
     abrir: async (): Promise<void> => {
       avisosDelServidor.value = [];
       ventana.abrir();
-      await Promise.all([datos.cargar(), proponer()]);
+      await Promise.all([datos.cargar(), leerTope()]);
     },
   };
 }

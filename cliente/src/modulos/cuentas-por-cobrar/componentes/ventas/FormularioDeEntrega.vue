@@ -17,6 +17,7 @@ const props = defineProps<{
   venta: Venta;
   lotes: { lineaId: string; parte: ParteEnPantalla; aviso: string | null }[];
   medios: MedioParaCobrar[];
+  soloEfectivo?: boolean;
   seCobra: boolean;
   /** Por qué no se puede cobrar aquí, si es el caso. */
   avisoDeCobro: string | null;
@@ -69,6 +70,7 @@ const quedaDebiendo = computed(() =>
       <PagosDeLaVenta
         v-model="pagos"
         :medios="medios"
+        :solo-efectivo="soloEfectivo"
         :tope="falta"
         :pagado="cobrado"
         :exacto="venta.condicion === 'contado'"
