@@ -7,6 +7,7 @@ import { PERMISOS_DE_PRESUPUESTOS } from './permisos.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { rutasDeRubros } from './composicion/rubros.js';
 import { rutasDePresupuestos } from './composicion/presupuestos.js';
+import { rutasDeDinero } from './composicion/dinero.js';
 // generador: importaciones
 
 /** Presupuesto por rubro y mes. Ver `docs/modulos/presupuestos.md`. */
@@ -20,6 +21,7 @@ export const moduloPresupuestos: DefinicionModulo = {
   recursosSensibles: [
     { recurso: 'presupuestos.presupuestos', permisoParaVer: 'presupuestos.presupuestos.ver' },
     { recurso: 'presupuestos.renglones', permisoParaVer: 'presupuestos.presupuestos.ver' },
+    { recurso: 'presupuestos.dinero', permisoParaVer: 'presupuestos.dinero.ver' },
   ],
   permisos: [
     ...PERMISOS_DE_PRESUPUESTOS,
@@ -31,6 +33,7 @@ export const moduloPresupuestos: DefinicionModulo = {
     rutasDeRubros(),
     rutasDeRenglones(),
     rutasDePresupuestos(),
+    rutasDeDinero(),
     // generador: rutas
   ]),
 };

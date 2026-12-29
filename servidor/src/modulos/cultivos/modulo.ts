@@ -40,6 +40,7 @@ import { PERMISOS_DE_PLANTACIONES } from './permisos-de-plantaciones.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { PERMISO_DE_CARGA_INICIAL } from './permisos-de-carga-inicial.js';
 import { RECURSOS_SENSIBLES_DE_CULTIVOS } from './recursos-sensibles.js';
+import { respuestaDeDineroDeCultivos } from './composicion/dinero.js';
 // generador: importaciones
 
 /** Siembras, ciclos, labores, cosechas y costos por cultivo Ver `docs/modulos/cultivos.md`. */
@@ -191,5 +192,6 @@ export const moduloCultivos: DefinicionModulo = {
     atenderElDiaDeCuadrilla(),
     atenderElCostoDePlanilla(),
     // generador: rutas
+    respuestaDeDineroDeCultivos(),
   ]),
 };

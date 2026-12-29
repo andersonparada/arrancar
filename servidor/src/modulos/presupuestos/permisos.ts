@@ -16,4 +16,11 @@ export const PERMISOS_DE_PRESUPUESTOS: DefinicionPermiso[] = [
   },
   { clave: 'presupuestos.presupuestos.importar', descripcion: 'Importar renglones de presupuesto desde Excel' },
   { clave: 'presupuestos.presupuestos.exportar', descripcion: 'Exportar presupuestos a Excel', reservado: true },
+  // En preparación hasta que tenga pantalla (A7).
+  { clave: 'presupuestos.dinero.ver', descripcion: 'Ver el dinero por mes', reservado: true, enPreparacion: true },
+  {
+    clave: 'presupuestos.dinero.editar',
+    descripcion: 'Marcar lo previsto del dinero por mes y cambiar los impuestos calculados',
+    enPreparacion: true,
+  },
 ];

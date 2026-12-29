@@ -562,7 +562,7 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 | A3 | **Hecho (28-12-2026, `PRES-A3`).** Pantallas de rubros y presupuesto | A2 | Bajo |
 | A4 | **Hecho (28-12-2026, `PRES-A4`).** Servidor: presupuesto contra real, con período 13 y «Sin rubro» | A2 | Medio |
 | A5 | **Hecho (28-12-2026, `PRES-A5`).** Pantalla, impresión y Excel | A4 | Bajo |
-| A6 | Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
+| A6 | **Hecho (28-12-2026, `PRES-A6`).** Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
 | A7 | Pantalla de dinero por mes | A6 | Bajo |
 | | **B. Me llegó** (se publica junto) | | |
 | B1 | Diseño detallado: vales comunes con FIN, orden de candados, salida sin factura | Contador y seguridad | — |
@@ -773,6 +773,47 @@ compras. No se vio en el navegador con Contabilidad ni Cultivos encendidos, ni c
   de repetir.
 - El contador confirma los ajustes del período 13 de un presupuesto que no cubre el año.
 - La rama no va a `main` antes del 15-02-2027.
+
+### PRES-A6: cómo quedó (28-12-2026)
+
+**Rutas** (bajo `/api/presupuestos/dinero`; no se guarda el reporte, se calcula al consultar):
+`GET ?meses=` (1 a 24, 12 por omisión), `POST marcas` («Ya se hizo», mover o quitar), `POST marcas/quitar-atrasados`,
+`DELETE marcas/:id` (vuelve a esperarse) y `PUT` / `DELETE impuestos` (cambiar y «Volver al calculado»).
+
+**Decisiones**
+
+- Permisos `presupuestos.dinero.ver` (reservado) y `.editar` (exige además `ver`; soporte no lo usa). Siguen
+  **en preparación**, igual que sus dos variables de empresa, hasta que A7 ponga la pantalla. La exportación es de A7.
+- Cada módulo responde lo suyo por el mediador (`presupuestos.dinero`): Bancos, Caja chica, Cuentas por pagar, Ventas y
+  cobros, Libro de ventas, Planilla y Cultivos. Sin el permiso del módulo se ve el total y no el detalle; sin
+  `cultivos.costos.ver` no salen las siembras. Las compras se leen del Libro de compras, como en el reporte.
+- Consume lo previsto el **documento**, nunca el saldo de una cuenta: compra del libro (por concepto o por la cuenta
+  enlazada a su concepto), venta (formal o de control: consume el total de ingresos previstos, por orden de rubro) y
+  planilla ordinaria o complementaria aprobada (consume el rubro marcado «Es el de la planilla»). Primero el mismo mes,
+  después lo arrastrado; nunca un mes futuro. Se compara sin IVA.
+- El rubro de «solo dinero» dice si **entra o sale**; los ya registrados quedaron en «sale».
+- Lo atrasado de gasto se suma en el mes actual y queda en «por responder»; el ingreso atrasado queda «sin confirmar» y
+  no suma. «Sí, todavía lo espero» es mover a este mes. Las marcas no se borran; «Ya se hizo», quitar y deshacer se
+  auditan (`presupuestos.dinero`), igual que cambiar un impuesto.
+- Impuestos, pagados el mes siguiente: general (débito menos crédito, remanente y retenido), pequeño contribuyente
+  (5 %), primario o pecuario (ICT) e ISR opcional simplificado (5 % y 7 %, que el contador ya definió; antes se iba a
+  anotar a mano). ISR sobre utilidades, ISO e IUSI no se calculan. El IVA se suma a lo previsto solo en régimen general
+  y en rubro que paga IVA. Sin Libro de compras no hay régimen: no se calcula y se avisa. Las tasas son las variables de
+  instalación de los libros (nueva: `libro-de-compras.iva.tasa_de_pequeno_contribuyente`).
+- Las retenciones que nos hacen se restan de lo que falta cobrar y bajan el impuesto; las hechas a proveedores salen el
+  mes siguiente. IGSS e ISR de planilla, el 20 del mes siguiente.
+
+**Pendiente**
+
+- A7: pantalla, impresión y Excel; quitar `enPreparacion`; ofrecer «Ya se hizo» al aprobar aguinaldo o bono 14.
+- **Un gasto o ingreso pagado directo por Bancos o Caja chica, sin documento, no consume solo**: se marca «Ya se hizo».
+  Igual los rubros de «solo dinero». Falta decidir si el pago directo se reconoce solo (§10, regla 1).
+- Los anticipos de clientes sin aplicar no descuentan la venta prevista, y el efectivo de un turno de caja abierto no
+  entra en «Empieza».
+- Las tasas no tienen vigencias por fecha (se usa la actual).
+- Proponer «no mueve dinero» en una cuenta de costo de ventas (dictamen del agrónomo).
+- Órdenes y «recibido sin factura» (§10) entran con B y C.
+- «Agregar algo no previsto» sigue pendiente (venía antes de A6 y no era de este paso).
 
 ## 16. Respuesta del representante
 

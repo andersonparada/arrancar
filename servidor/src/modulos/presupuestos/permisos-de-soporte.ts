@@ -5,5 +5,6 @@ export const permisosDeSoporte: PermisosDeSoporte = {
   configura: { 'presupuestos.rubros': ['crear', 'editar', 'importar'] },
   soloEmpresa: {
     'presupuestos.presupuestos': ['crear', 'editar', 'eliminar', 'aprobar', 'importar'],
+    'presupuestos.dinero': ['editar'],
   },
 };

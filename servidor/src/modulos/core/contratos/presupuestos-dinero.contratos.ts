@@ -1,0 +1,83 @@
+/**
+ * Lo que cada módulo dice a Presupuestos para «Dinero por mes» (pregunta `presupuestos.dinero`): su dinero de hoy, lo que
+ * ya se debe o le deben y los hechos que consumen lo previsto. Los montos van en quetzales y en centavos.
+ */
+
+export type SentidoDelDinero = 'entra' | 'sale';
+
+export interface ConsultaDeDinero {
+  /** `AAAA-MM-DD`. */
+  hoy: string;
+  /** Desde cuándo interesan los hechos: el primer día del mes más antiguo con algo previsto. */
+  desde: string;
+  /** Los permisos de quien consulta: deciden qué módulo contesta lo que es reservado. */
+  permisos: ReadonlySet<string>;
+}
+
+export interface SaldoDeDinero {
+  nombre: string;
+  centavos: number;
+}
+
+export interface PagoPendiente {
+  sentido: SentidoDelDinero;
+  concepto: string;
+  /** Cuándo se paga o se cobra (`AAAA-MM-DD`). */
+  fecha: string;
+  centavos: number;
+  /** Solo lo que se cobra de una venta: a lo que se le restan las retenciones esperadas. */
+  documentoDeVentaId?: string;
+}
+
+/** Una venta o una planilla que ya ocurrió. */
+export interface HechoDeDinero {
+  clase: 'venta' | 'planilla';
+  /** Primer día del mes. */
+  mes: string;
+  /** Sin IVA. */
+  baseCentavos: number;
+  ivaCentavos: number;
+  totalCentavos: number;
+  /** De `totalCentavos`, lo exportado (tiene otra tasa en el régimen primario y pecuario). */
+  exportacionCentavos: number;
+}
+
+export interface RetencionQueNosHacen {
+  /** El mes en que se descuenta del impuesto (primer día). */
+  mes: string;
+  impuesto: 'iva' | 'isr';
+  centavos: number;
+  documentoDeVentaId: string | null;
+  /** Todavía no se descontó de un cobro: lo que se cobre será menor. */
+  pendienteDeCobro: boolean;
+}
+
+export interface SiembraConDinero {
+  nombre: string;
+  /** Nulo: la siembra no tiene presupuesto. */
+  presupuestadoCentavos: number | null;
+  gastadoCentavos: number;
+  /** Lo previsto de este mes en adelante, por el mes en que se usa. */
+  porMes: Array<{ mes: string; centavos: number }>;
+  fechaDeCosecha: string | null;
+  cantidadEsperada: string | null;
+}
+
+export interface AporteDeDinero {
+  /** El permiso del módulo para ver el detalle; sin él solo se entrega el total por `titulo`. */
+  permisoDeDetalle: string;
+  titulo: string;
+  saldos?: SaldoDeDinero[];
+  pagos?: PagoPendiente[];
+  hechos?: HechoDeDinero[];
+  retencionesQueNosHacen?: RetencionQueNosHacen[];
+  siembras?: SiembraConDinero[];
+  /** Quien consulta no ve todos los registros del módulo. */
+  incompleto?: boolean;
+}
+
+declare module './mediador.contratos.js' {
+  interface PreguntasEntreModulos {
+    'presupuestos.dinero': { datos: ConsultaDeDinero; respuesta: AporteDeDinero | null };
+  }
+}

@@ -11,6 +11,8 @@ import type { MovimientoDeCompra } from '../../dominio/contra-real/entrada.js';
 import { medidasDe, type MarcasDeLinea } from '../../dominio/contra-real/medidas-de-linea.js';
 import { costoDeLaLinea, signoDelDocumento } from './costo-de-compra.sql.js';
 
+export type LineaDeCompra = Omit<MovimientoDeCompra, 'medida'> & { medidas: ReturnType<typeof medidasDe> };
+
 type Fila = MarcasDeLinea & { conceptoId: string; concepto: string; mes: string; anterior: boolean; monto: string };
 
 const anuladoPorElEmisor = sql`(${documentos.estado} = 'anulado' and ${documentos.causaDeAnulacion} = 'fel_anulada_por_el_emisor')`;
@@ -33,7 +35,13 @@ const corrigeAlgoAnterior = (desde: string): SQL => sql`(${documentos.tipo} = 'n
     where ${facturasAnteriores.id} = ${documentos.facturaAnteriorId})) < ${desde}::date)`;
 
 export class RealDeComprasDrizzle implements LecturaDeCompras {
-  async movimientos({ desde, antesDe }: RangoDelReporte): Promise<MovimientoDeCompra[]> {
+  async movimientos(rango: RangoDelReporte): Promise<MovimientoDeCompra[]> {
+    const lineas = await this.lineas(rango);
+    return lineas.flatMap(({ medidas, ...linea }) => medidas.map((medida) => ({ ...linea, medida })));
+  }
+
+  /** Como `movimientos`, pero cada compra una sola vez, con todo lo que puede medir. */
+  async lineas({ desde, antesDe }: RangoDelReporte): Promise<LineaDeCompra[]> {
     const { rows } = await transaccionEnCurso().execute<Fila>(sql`
       select ${lineasDeDocumento.conceptoId} as "conceptoId", ${conceptosDeGasto.nombre} as concepto,
         to_char(m.fecha, 'YYYY-MM-01') as mes, ${lineasDeDocumento.esActivoFijo} as "esActivoFijo",
@@ -47,9 +55,13 @@ export class RealDeComprasDrizzle implements LecturaDeCompras {
       join ${conceptosDeGasto} on ${conceptosDeGasto.id} = ${lineasDeDocumento.conceptoId}
       where m.fecha >= ${desde}::date and m.fecha < ${antesDe}::date
       group by 1, 2, 3, 4, 5, 6, 7, 8`);
-    return rows.flatMap(({ monto, mes, conceptoId, concepto, anterior, ...marcas }) => {
-      const comun = { conceptoId, concepto, mes, anterior, centavos: aCentavos(monto) };
-      return medidasDe(marcas).map((medida) => ({ ...comun, medida }));
-    });
+    return rows.map(({ monto, mes, conceptoId, concepto, anterior, ...marcas }) => ({
+      conceptoId,
+      concepto,
+      mes,
+      anterior,
+      centavos: aCentavos(monto),
+      medidas: medidasDe(marcas),
+    }));
   }
 }

@@ -12,7 +12,10 @@ interface CambioDeRubro {
 
 /** Lo que se comparó contra lo aprobado y con lo que se calcula el dinero por mes. */
 const cambiaElDinero = (antes: RubroDto, despues: SolicitudDeCambioDeRubro) =>
-  antes.mueveDinero !== despues.mueveDinero || antes.pagaIva !== despues.pagaIva;
+  antes.mueveDinero !== despues.mueveDinero ||
+  antes.pagaIva !== despues.pagaIva ||
+  (despues.sentido ?? antes.sentido) !== antes.sentido ||
+  (despues.esDePlanilla ?? antes.esDePlanilla) !== antes.esDePlanilla;
 
 const sinCambios = (antes: RubroDto, despues: RubroDto) =>
   (Object.keys(antes) as (keyof RubroDto)[]).every((campo) => antes[campo] === despues[campo]);

@@ -8,6 +8,10 @@ export type RubroId = Identificador<'Rubro'>;
 export const MEDIDAS = ['ingreso', 'gasto', 'compra', 'inversion', 'solo_dinero'] as const;
 export type MedidaDeRubro = (typeof MEDIDAS)[number];
 
+/** Hacia dónde va el dinero de un rubro `solo_dinero`: un préstamo recibido entra; un retiro sale. */
+export const SENTIDOS = ['entra', 'sale'] as const;
+export type SentidoDeRubro = (typeof SENTIDOS)[number];
+
 export const LARGO_DEL_NOMBRE = 100;
 export const LARGO_DEL_GRUPO = 60;
 
@@ -20,10 +24,16 @@ export interface DatosDeRubro {
   mueveDinero: boolean;
   pagaIva: boolean;
   activo: boolean;
+  /** Solo en `solo_dinero`; sin decirlo, sale (lo conservador). Omitido al cambiar, se conserva. */
+  sentido?: SentidoDeRubro | null | undefined;
+  /** El rubro que consume la planilla aprobada: uno por empresa. Omitido al cambiar, se conserva. */
+  esDePlanilla?: boolean | undefined;
 }
 
 export interface PropiedadesDeRubro extends DatosDeRubro {
   id: RubroId;
+  sentido: SentidoDeRubro | null;
+  esDePlanilla: boolean;
   empresaId: Identificador<'Empresa'>;
 }
 
@@ -48,12 +58,18 @@ function textoRecortado(texto: string, campo: string, maximo: number): string {
   return limpio;
 }
 
+function datosDelDinero({ mide, sentido, esDePlanilla = false }: DatosDeRubro) {
+  if (esDePlanilla && mide !== 'gasto' && mide !== 'solo_dinero')
+    throw new RubroInvalido('La planilla solo puede ir en un rubro de gasto o de solo dinero.');
+  return { sentido: mide === 'solo_dinero' ? (sentido ?? 'sale') : null, esDePlanilla };
+}
+
 /** El nombre es obligatorio; el grupo en blanco es «sin grupo». */
-function datosValidos(datos: DatosDeRubro): DatosDeRubro {
+function datosValidos(datos: DatosDeRubro): DatosDeRubro & Pick<PropiedadesDeRubro, 'sentido' | 'esDePlanilla'> {
   const nombre = textoRecortado(datos.nombre, 'Nombre', LARGO_DEL_NOMBRE);
   if (!nombre) throw new RubroInvalido('Escriba "Nombre".');
   const grupo = textoRecortado(datos.grupo ?? '', 'Grupo', LARGO_DEL_GRUPO) || null;
-  return { ...datos, nombre, grupo };
+  return { ...datos, nombre, grupo, ...datosDelDinero(datos) };
 }
 
 /** Rubro de la empresa. Sus reglas van aquí, en el dominio. */
@@ -71,7 +87,13 @@ export class Rubro extends Entidad<RubroId> {
   }
 
   cambiarDatos(datos: DatosDeRubro): void {
-    this.propiedades = { ...this.propiedades, ...datosValidos(datos) };
+    const { sentido, esDePlanilla } = this.propiedades;
+    const completos = {
+      ...datos,
+      sentido: datos.sentido ?? sentido,
+      esDePlanilla: datos.esDePlanilla ?? esDePlanilla,
+    };
+    this.propiedades = { ...this.propiedades, ...datosValidos(completos) };
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarla. */

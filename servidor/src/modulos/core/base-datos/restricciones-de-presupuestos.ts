@@ -9,7 +9,18 @@ const MARCAS = ['actualizado_en', 'actualizado_por'];
 export const RESTRICCIONES_DE_PRESUPUESTOS: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
   'presupuestos.rubros': {
     sin: ['delete'],
-    actualizarSolo: ['nombre', 'grupo', 'orden', 'mide', 'mueve_dinero', 'paga_iva', 'activo', ...MARCAS],
+    actualizarSolo: [
+      'nombre',
+      'grupo',
+      'orden',
+      'mide',
+      'mueve_dinero',
+      'paga_iva',
+      'activo',
+      'sentido',
+      'es_de_planilla',
+      ...MARCAS,
+    ],
   },
   'presupuestos.origenes_de_rubros': { sin: ['update'] },
   'presupuestos.presupuestos': {
@@ -40,4 +51,6 @@ export const RESTRICCIONES_DE_PRESUPUESTOS: Readonly<Record<string, RestriccionD
     ],
   },
   'presupuestos.cambios': { sin: ['update', 'delete'] },
+  'presupuestos.seguimientos_de_lo_previsto': { sin: ['delete'], actualizarSolo: ['vigente', ...MARCAS] },
+  'presupuestos.ajustes_de_impuestos': { sin: [], actualizarSolo: ['monto', 'motivo', ...MARCAS] },
 };

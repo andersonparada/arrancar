@@ -9102,3 +9102,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   impresión y Excel; antes, restos de pantalla que podían duplicar o perder un monto. Sin unir a `main` antes del
   15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A5: cómo
   quedó».
+- **2026-12-28 · PRES-A6 (Presupuestos, dinero por mes, servidor).** Empieza, entra, sale y termina por mes con saldos,
+  deudas, cobros, planilla, impuestos según el régimen y lo previsto que falta; siembras aparte y marcas auditadas.
+  Permisos en preparación hasta A7. Lo pagado directo sin documento aún se marca a mano. Sin unir a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A6: cómo
+  quedó».
