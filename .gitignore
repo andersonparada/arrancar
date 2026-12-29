@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Archivos de versión firmados (`npm run version:armar`).
+/versiones/
 .env
 .env.*
 !.env.ejemplo

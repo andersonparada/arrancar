@@ -1,5 +1,6 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": { "sourceMap": false, "removeComments": true },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.prueba.ts", "src/pruebas-api", "src/demo"]
+  "exclude": ["src/**/*.prueba.ts", "src/**/*.soporte.ts", "src/**/pruebas", "src/pruebas-api", "src/demo"]
 }

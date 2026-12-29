@@ -21,7 +21,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY servidor/package.json servidor/
 COPY cliente/package.json cliente/
-RUN npm ci --omit=dev -w servidor && npm cache clean --force
+# La caché de compilación que deja npm en /tmp se borra en la misma capa: si no, viaja en la imagen.
+RUN npm ci --omit=dev -w servidor && npm cache clean --force && rm -rf /tmp/node-compile-cache
 COPY --from=construccion /app/servidor/dist servidor/dist
 # Fuentes (Noto Sans, licencia OFL) con que se dibuja el PDF del libro de compras.
 COPY --from=construccion /app/servidor/recursos servidor/recursos
