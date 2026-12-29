@@ -139,7 +139,7 @@ guardar_mensual() {
   # Se copia a un nombre aparte: un mensual cortado (disco lleno, apagón) pasaría por el del mes.
   parcial=$(mktemp "${CARPETA}/mensuales/.parcial.XXXXXX")
   cp -p "$1" "${parcial}" || { rm -f "${parcial}"; return 1; }
-  sync
+  sync -f "${CARPETA}"
   mv "${parcial}" "${CARPETA}/mensuales/$(basename "$1")"
   echo "Respaldo mensual ${mes} guardado"
 }
@@ -169,7 +169,8 @@ respaldar() {
   armar_paquete "${trabajo}" "${trabajo}/paquete.tar"
   etapa=guardar
   # Con el cambio de nombre al final, y lo escrito ya en el disco, nunca queda a la vista un respaldo a medias.
-  sync
+  # `sync -f` y no `sync` a secas: otro disco o una carpeta de red que no responda dejaría colgado el respaldo.
+  sync -f "${CARPETA}"
   mv "${trabajo}/paquete.tar" "${CARPETA}/${nombre}"
   # Se depura antes del mensual: con el disco justo, lo vencido le deja lugar.
   depurar "${CARPETA}"
