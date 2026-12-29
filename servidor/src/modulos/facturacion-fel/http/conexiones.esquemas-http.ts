@@ -23,3 +23,5 @@ export const esquemaParamsConexion = z.object({ conexionId: z.uuid() });
 export const esquemaFacturaDePrueba = z.object({
   codigoDeEstablecimiento: z.number().int().min(1).max(9999).default(1),
 });
+
+export const esquemaReanudacion = z.object({ motivo: z.string().trim().min(5, 'Explique un poco más.').max(300) });

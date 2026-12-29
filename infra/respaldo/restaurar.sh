@@ -45,6 +45,19 @@ restaurar_base() {
   BASE_CARGADA=si
 }
 
+# La copia no sabe qué facturas salieron después de hacerse: ninguna se envía hasta que alguien revise y reanude cada
+# conexión. Un respaldo anterior a la facturación electrónica no trae la función.
+detener_facturacion() {
+  psql ${CONEXION} -X -q -v ON_ERROR_STOP=1 <<'SQL'
+do $$
+begin
+  if to_regprocedure('facturacion_fel.detener_tras_restaurar()') is not null then
+    perform facturacion_fel.detener_tras_restaurar();
+  end if;
+end $$;
+SQL
+}
+
 comprobar_conteos() {
   psql ${CONEXION} -X -q -At -v ON_ERROR_STOP=1 -f /conteos.sql >"$1/conteos-restaurados.txt"
   if ! diff "$1/conteos.txt" "$1/conteos-restaurados.txt"; then
@@ -108,6 +121,7 @@ case "${ORIGEN}" in
 esac
 tar -xf "${ORIGEN}" -C "${trabajo}"
 restaurar_base "${trabajo}"
+detener_facturacion
 comprobar_conteos "${trabajo}"
 restaurar_archivos "${trabajo}"
 restaurar_configuracion "${trabajo}"

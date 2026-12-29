@@ -4,6 +4,7 @@ import { configuracion } from '../../core/configuracion/contexto.js';
 import { AvisosDeLaCuentaDrizzle } from '../../core/identidad/infraestructura/persistencia/avisos-de-la-cuenta.drizzle.js';
 import { RepositorioUsuariosDrizzle } from '../../core/identidad/infraestructura/persistencia/repositorio-usuarios.drizzle.js';
 import { cifradorDeSecretos as cifrador } from '../../core/secretos/contexto.js';
+import { despertadorDelEnvio as despertador } from './despertador.js';
 import { casosDeSolicitudes } from './solicitudes.js';
 import { AlmacenDeCredenciales } from '../aplicacion/almacen-de-credenciales.js';
 import { ActivarConexion } from '../aplicacion/casos-uso/conexiones/activar-conexion.js';
@@ -14,6 +15,7 @@ import { GuardarCredenciales } from '../aplicacion/casos-uso/conexiones/guardar-
 import { ListarCertificadores } from '../aplicacion/casos-uso/conexiones/listar-certificadores.js';
 import { ListarConexiones } from '../aplicacion/casos-uso/conexiones/listar-conexiones.js';
 import { ProbarConexion } from '../aplicacion/casos-uso/conexiones/probar-conexion.js';
+import { ReanudarConexion } from '../aplicacion/casos-uso/conexiones/reanudar-conexion.js';
 import { RetirarConexion } from '../aplicacion/casos-uso/conexiones/retirar-conexion.js';
 import { ConexionesControlador } from '../http/conexiones.controlador.js';
 import { AvisoDeCredencialPorCorreo } from '../infraestructura/aviso-de-credencial.js';
@@ -62,6 +64,7 @@ export function controladorDeConexiones(compartidas: DependenciasCompartidas): C
     probar: new ProbarConexion({ ...conCertificadores, cifrador }),
     activar: new ActivarConexion({ ...conCertificadores, reloj }),
     retirar: new RetirarConexion(comunes),
+    reanudar: new ReanudarConexion({ ...comunes, despertador }),
     cerrar: new CerrarConexion({ ...comunes, solicitudes: new RepositorioDeSolicitudesDrizzle() }),
   });
 }

@@ -7,6 +7,7 @@ import {
   esquemaEdicionDeConexion,
   esquemaFacturaDePrueba,
   esquemaParamsConexion,
+  esquemaReanudacion,
 } from './conexiones.esquemas-http.js';
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
@@ -47,6 +48,11 @@ function rutasDeEstado(app: Aplicacion, conexiones: ConexionesControlador): void
   });
   app.post(`${UNA}/activar`, { schema, preHandler: con('activar'), handler: conexiones.activar });
   app.post(`${UNA}/retirar`, { schema, preHandler: con('activar'), handler: conexiones.retirar });
+  app.post(`${UNA}/reanudar`, {
+    schema: { ...schema, body: esquemaReanudacion },
+    preHandler: con('activar'),
+    handler: conexiones.reanudar,
+  });
   app.post(`${UNA}/cerrar`, { schema, preHandler: con('activar'), handler: conexiones.cerrar });
 }
 

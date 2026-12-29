@@ -518,6 +518,12 @@ docker compose exec postgres psql -U postgres -d arrancar \
 
 Debe responder `UPDATE 1`. Si dice `UPDATE 0`, el nombre está mal escrito y ese usuario sigue activo.
 
+**Facturación electrónica.** `restaurar` deja detenidas todas las conexiones de facturación: ninguna factura sale sola.
+Antes de reanudar una, su administrador compara en el portal del certificador o de la SAT lo emitido **después de la fecha
+de la copia**: esas ventas ya no están en el sistema y, si se vuelven a registrar y facturar, saldrían dobles. Luego la
+reanuda (permiso «Activar y retirar conexiones», con el motivo). En un servidor que no deba facturar (un ensayo), deje
+`FEL_ENVIO_HABILITADO=false`.
+
 Pida también a quien administra cada empresa que revise sus usuarios: los que dio de baja y las contraseñas que cambió
 después de esa copia vuelven a como estaban.
 

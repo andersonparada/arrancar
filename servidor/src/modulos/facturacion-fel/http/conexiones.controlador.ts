@@ -10,12 +10,14 @@ import type { GuardarCredenciales } from '../aplicacion/casos-uso/conexiones/gua
 import type { ListarCertificadores } from '../aplicacion/casos-uso/conexiones/listar-certificadores.js';
 import type { ListarConexiones } from '../aplicacion/casos-uso/conexiones/listar-conexiones.js';
 import type { ProbarConexion } from '../aplicacion/casos-uso/conexiones/probar-conexion.js';
+import type { ReanudarConexion } from '../aplicacion/casos-uso/conexiones/reanudar-conexion.js';
 import type { RetirarConexion } from '../aplicacion/casos-uso/conexiones/retirar-conexion.js';
 import type {
   esquemaConexion,
   esquemaCredenciales,
   esquemaEdicionDeConexion,
   esquemaFacturaDePrueba,
+  esquemaReanudacion,
   esquemaParamsConexion,
 } from './conexiones.esquemas-http.js';
 
@@ -30,6 +32,7 @@ export interface CasosDeUsoDeConexiones {
   retirar: RetirarConexion;
   cerrar: CerrarConexion;
   prueba: EnviarFacturaDePrueba;
+  reanudar: ReanudarConexion;
 }
 
 type Parametros = z.output<typeof esquemaParamsConexion>;
@@ -80,6 +83,14 @@ export class ConexionesControlador {
 
   retirar = async (solicitud: DeUna, respuesta: FastifyReply) => {
     await this.casos.retirar.ejecutar(operadorDe(solicitud), solicitud.params);
+    return respuesta.status(204).send();
+  };
+
+  reanudar = async (
+    solicitud: FastifyRequest<{ Params: Parametros; Body: z.output<typeof esquemaReanudacion> }>,
+    respuesta: FastifyReply,
+  ) => {
+    await this.casos.reanudar.ejecutar(operadorDe(solicitud), { ...solicitud.body, ...solicitud.params });
     return respuesta.status(204).send();
   };
 
