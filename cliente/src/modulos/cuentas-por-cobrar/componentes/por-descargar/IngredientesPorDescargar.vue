@@ -32,16 +32,17 @@ function elegir(articuloId: string): void {
         :class="ingredienteQueFalta(ingrediente) ? 'font-medium text-amber-800 dark:text-amber-300' : ''"
       >
         {{ textoDelIngrediente(ingrediente) }}
-        <BotonBase
-          v-if="ingrediente.alternativas.length > 0"
-          v-permiso="'cuentas-por-cobrar.ventas.descargar-pendientes'"
-          variante="fantasma"
-          class="min-h-11 underline"
-          :aria-label="`Usar otro ingrediente en lugar de ${ingrediente.nombre}`"
-          @click="eligiendo = ingrediente"
-        >
-          Usar otro ingrediente
-        </BotonBase>
+        <!-- En su propio renglón: a 390 px junto al texto lo parte. -->
+        <div v-if="ingrediente.alternativas.length > 0" v-permiso="'cuentas-por-cobrar.ventas.descargar-pendientes'">
+          <BotonBase
+            variante="fantasma"
+            class="-ml-4 min-h-11 underline"
+            :aria-label="`Usar otro ingrediente en lugar de ${ingrediente.nombre}`"
+            @click="eligiendo = ingrediente"
+          >
+            Usar otro ingrediente
+          </BotonBase>
+        </div>
       </li>
     </ul>
     <VentanaDeOtroIngrediente :ingrediente="eligiendo" @elegir="elegir" @cerrar="eligiendo = null" />

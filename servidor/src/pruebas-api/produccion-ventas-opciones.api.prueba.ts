@@ -1,4 +1,5 @@
 /** PRO-4d: sabores que se eligen, «sin…» y «Usar otro ingrediente» (`PRODUCCION.md` §8.1 y §14.1, caso C). */
+import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { cuadreDelKardex } from './soporte/cuadre-del-kardex.js';
@@ -130,6 +131,20 @@ describe('vender eligiendo los sabores', () => {
     expect(sinPreguntar.cuerpo.error.codigo).toBe('eleccion_incompleta');
     expect(ajeno.cuerpo.error.codigo).toBe('eleccion_no_permitida');
     expect(await existencias([split.banano, split.fresa])).toEqual([10, 10]);
+  });
+
+  it('con la misma clave, repetir es la misma venta y cambiar de sabor no', async () => {
+    const split = await splitConSabores();
+    const clave = { claveDeIdempotencia: randomUUID() };
+    const deFresa = bolas(split, [[split.fresa, '3']], '0');
+
+    const primera = await vender(split, deFresa, clave);
+    const repetida = await vender(split, deFresa, clave);
+    const otra = await vender(split, bolas(split, [[split.chocolate, '3']], '0'), clave);
+
+    expect(repetida.cuerpo.id).toBe(primera.cuerpo.id);
+    expect(otra.estado, JSON.stringify(otra.cuerpo)).toBeGreaterThanOrEqual(400);
+    expect(await existencias([split.fresa, split.chocolate])).toEqual([9.375, 10]);
   });
 
   it('un pedido recuerda lo elegido y lo entrega así', async () => {
