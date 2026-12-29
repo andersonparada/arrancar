@@ -42,7 +42,7 @@ export interface DependenciasDeDevolverConCertificador extends DependenciasDeDev
   emisores: EmisoresDeFacturas;
   clientes: ClientesDeFacturas;
   ajustes: AjustesDeLaDevolucion;
-  anulaciones: Pick<AnulacionesDelCertificador, 'revisarEnElLibro'>;
+  anulaciones: Pick<AnulacionesDelCertificador, 'revisarEnElLibro' | 'avisosDeLaNota'>;
   solicitudes: SolicitudesDeNotas;
   certificacionesDelCertificador: CertificacionesDelCertificador;
 }

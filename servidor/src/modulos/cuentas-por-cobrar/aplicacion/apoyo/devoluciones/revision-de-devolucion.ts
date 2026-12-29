@@ -38,6 +38,8 @@ export interface DevolucionRevisada {
   bancosActivo: boolean;
   origenes: OrigenDeDevolucion[];
   cobros: CobroConSaldo[];
+  /** Parte sale de lo que dejó una devolución fuera de plazo (sin nota). */
+  fueraDePlazo: boolean;
 }
 
 const origenesPedidos = (pedido: PeticionDeDevolucion): OrigenDeDevolucion[] =>
@@ -79,7 +81,9 @@ export class RevisionDeLaDevolucion {
     exigirFechaDeSaldo(fecha, hoy, { hechos: fechas, documentos: notas });
     exigirDineroYaLibre(fecha, await this.dependencias.liberaciones.ultima(origenes));
     await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, favorInicial: hayInicial });
-    return { fecha, clienteNombre, motivo, recibidoPor, origenes, cobros, ...entrega };
+    const abonoIds = notas.map(({ id }) => id);
+    const fueraDePlazo = await this.dependencias.saldosDeDevoluciones.porRegularizar(abonoIds);
+    return { fecha, clienteNombre, motivo, recibidoPor, origenes, cobros, fueraDePlazo, ...entrega };
   }
 
   private async medio(operador: Operador, pedido: PeticionDeDevolucion, procedencia: Procedencia) {

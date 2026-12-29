@@ -50,6 +50,8 @@ export type CaminoDeDevolucion = 'nota_del_certificador' | 'anular_y_facturar' |
 export interface DevolverConCertificador {
   camino: CaminoDeDevolucion;
   tipoDeNota: 'NCRE' | 'NABN';
+  /** Lo que conviene saber antes de pedir la nota. */
+  avisos: string[];
   puedeEntregarDinero: boolean;
   /** Para dejar saldo a favor hay que escoger una ficha. */
   sinCliente: boolean;
@@ -57,7 +59,6 @@ export interface DevolverConCertificador {
   porCompletar: {
     porQueFalta: string | null;
     lineas: DevolucionPedidaDeVenta['lineas'];
-    yaBajoLaDeuda: string;
   } | null;
   /** La nota se pidió y el certificador no ha contestado. */
   esperando: boolean;

@@ -87,6 +87,11 @@ export interface AnulacionesDelCertificador {
    * @throws DocumentoConNotasVigentes o PeriodoDeclarado
    */
   revisarEnElLibro(operador: Operador, documentoDeLibroId: string): Promise<{ venceEl: string; avisos: string[] }>;
+  /** Lo que el Libro avisaría al anotar esa nota: para verlo antes de pedirla. No cambia nada. */
+  avisosDeLaNota(
+    operador: Operador,
+    nota: { documentoId: string; tipoDte: 'NCRE' | 'NABN'; fechaEmision: string },
+  ): Promise<{ avisos: string[] }>;
   /** @returns la solicitud de anulación; sale al confirmar la transacción. */
   pedir(operador: Operador, anulacion: { ventaId: string; motivo: string; anuladoEn: string }): Promise<string>;
   /** Si la solicitud se canceló sin salir: nadie va a contestar. */

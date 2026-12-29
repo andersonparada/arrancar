@@ -8,7 +8,7 @@ import { DineroDevuelto } from '../dinero-devuelto.js';
 import { EjecucionDeLaDevolucion, type DevolucionAutorizada } from '../ejecucion-de-la-devolucion.js';
 import { PreparadorDeLaDevolucion } from '../preparador.js';
 import { autorizarDevolucion } from '../segunda-persona.js';
-import { clienteDelSaldoDe } from './piezas-de-la-preparacion.js';
+import { prepararSinNota } from './piezas-de-la-preparacion.js';
 import { PERMISO_DE_DINERO_FUERA_DE_PLAZO, type DependenciasDeDevolverConCertificador } from './dependencias.js';
 import { tramiteDeLaVenta } from './pedir-la-nota.js';
 
@@ -44,9 +44,7 @@ export class DevolverSinNota {
 
   private async autorizar(pedido: PedidoSinNota): Promise<DevolucionAutorizada> {
     const { operador, solicitud, venta, asignaciones } = pedido;
-    const clienteDelSaldo = await clienteDelSaldoDe(this.dependencias, solicitud, venta);
-    const opciones = { delCertificador: true, porRegularizar: true, clienteDelSaldo };
-    const plan = await this.preparador.preparar(solicitud, operador, opciones);
+    const plan = await prepararSinNota(this.dependencias, this.preparador, { operador, solicitud, venta });
     const conDinero = plan.reparto.entregadoCentavos > 0;
     if (conDinero && !tienePermiso(asignaciones, PERMISO_DE_DINERO_FUERA_DE_PLAZO)) {
       throw new DineroFueraDePlazoSinPermiso();

@@ -66,6 +66,7 @@ export class EscenarioDeAutorizaciones {
         montoCentavos: 1000,
         exigencias: [['cuentas-por-cobrar.devoluciones.crear']],
         vetados: [],
+        fueraDePlazo: false,
       }),
     },
   });

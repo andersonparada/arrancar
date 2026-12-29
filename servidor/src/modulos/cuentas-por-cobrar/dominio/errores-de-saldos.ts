@@ -203,11 +203,11 @@ export class DevolucionDeReciboDepositado extends ReglaDeNegocioInfringida {
 export class DevolucionDirectaSinSegundaPersona extends ReglaDeNegocioInfringida {
   readonly codigo = 'devolucion_directa_sin_segunda_persona';
 
-  constructor(detalles?: DetallesParaAutorizar) {
-    super(
-      'Devolver dinero de un cobro directo necesita la autorización de una persona distinta de quien lo cobró.',
-      detalles,
-    );
+  constructor(
+    detalles?: DetallesParaAutorizar,
+    mensaje = 'Devolver dinero de un cobro directo necesita la autorización de una persona distinta de quien lo cobró.',
+  ) {
+    super(mensaje, detalles);
   }
 }
 

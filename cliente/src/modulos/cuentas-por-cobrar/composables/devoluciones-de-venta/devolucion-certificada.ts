@@ -1,5 +1,4 @@
 /** Devolver de una venta que facturó el certificador: qué se muestra y qué se dice según el camino. Sin Vue. */
-import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { DatosParaDevolver, DevolucionDeVenta } from '../../servicios/devoluciones-de-venta.api';
 import type { FacturaElectronica } from '../../servicios/factura-electronica.api';
 
@@ -9,23 +8,6 @@ export type PasoDeLaDevolucion = 'esperando' | 'anular' | 'formulario';
 export function pasoDeLaDevolucion({ certificador }: DatosParaDevolver): PasoDeLaDevolucion {
   if (certificador?.esperando) return 'esperando';
   return certificador?.camino === 'anular_y_facturar' ? 'anular' : 'formulario';
-}
-
-const sumar = (monto: string, otro: string) => centavosATexto((aCentavos(monto) ?? 0) + (aCentavos(otro) ?? 0));
-
-/**
- * Con la nota ya certificada la deuda ya bajó: para mostrar el mismo reparto que hará el servidor se cuenta como si
- * todavía se debiera.
- */
-export function conLoDeLaNota(datos: DatosParaDevolver): DatosParaDevolver {
-  const yaBajo = datos.certificador?.porCompletar?.yaBajoLaDeuda;
-  if (!yaBajo) return datos;
-  const { deudaDeLaVenta, maximoPorDevolver } = datos;
-  return {
-    ...datos,
-    deudaDeLaVenta: sumar(deudaDeLaVenta, yaBajo),
-    maximoPorDevolver: sumar(maximoPorDevolver, yaBajo),
-  };
 }
 
 type Pedida = NonNullable<NonNullable<DatosParaDevolver['certificador']>['porCompletar']>['lineas'][number];
@@ -68,6 +50,7 @@ export function avisosDelCamino({ certificador }: DatosParaDevolver): string[] {
     return [
       `El sistema pide la ${nota} al certificador; no hay que escribirla.`,
       'Nada se mueve (ni mercadería ni dinero) hasta que la SAT la certifique.',
+      ...certificador.avisos,
     ];
   }
   return [
@@ -82,7 +65,8 @@ export function avisosDelCamino({ certificador }: DatosParaDevolver): string[] {
 export function prologoDeLaConfirmacion({ certificador }: DatosParaDevolver): string {
   if (!certificador || certificador.porCompletar) return '';
   if (certificador.camino !== 'nota_del_certificador') return 'La factura no cambia: queda por regularizar. ';
-  return `Se pedirá la ${nombreDeLaNota(certificador.tipoDeNota)} y nada cambia hasta que la SAT la certifique. Después: `;
+  const avisos = certificador.avisos.map((aviso) => `${aviso} `).join('');
+  return `${avisos}Se pedirá la ${nombreDeLaNota(certificador.tipoDeNota)} y nada cambia hasta que la SAT la certifique. Después: `;
 }
 
 export function textoDelBotonDeDevolver({ certificador }: DatosParaDevolver): string {

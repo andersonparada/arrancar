@@ -1,4 +1,5 @@
 /** El pacto escrito de interés por mora con un cliente: sin él no se calcula nada. */
+import { esFichaSinNombre } from '../ficha-sin-nombre.js';
 import { ClienteEsTrabajador, PactoInvalido } from './errores-de-intereses.js';
 
 export const USOS_DEL_CLIENTE = ['reventa', 'produccion'] as const;
@@ -32,8 +33,6 @@ export interface ClienteDelPacto {
   esTrabajador: boolean;
 }
 
-const SIN_NOMBRE = /^\s*(consumidor final|c\/?f)\s*$/i;
-
 /**
  * @throws ClienteEsTrabajador a un trabajador nunca se le cobra interés.
  * @throws PactoInvalido si el cliente no está identificado, la fecha es futura o no se entregó la copia.
@@ -43,7 +42,7 @@ export function validarPacto(
   { cliente, hoy, anterior }: { cliente: ClienteDelPacto; hoy: string; anterior: Pacto | null },
 ): void {
   if (cliente.esTrabajador) throw new ClienteEsTrabajador('A un trabajador de la empresa no se le cobra interés.');
-  if (SIN_NOMBRE.test(cliente.nombre)) throw new PactoInvalido('El pacto necesita un cliente identificado.');
+  if (esFichaSinNombre(cliente.nombre)) throw new PactoInvalido('El pacto necesita un cliente identificado.');
   if (pacto.tasaAnual <= 0) throw new PactoInvalido('La tasa debe ser mayor que cero.');
   if (pacto.desde > hoy) throw new PactoInvalido('El pacto no puede empezar en una fecha futura.');
   if (!pacto.entregoCopia) throw new PactoInvalido('Entregue al cliente una copia firmada del pacto y márquelo.');

@@ -65,7 +65,7 @@ describe('el formulario de devolución', () => {
   it('con certificador no pide escribir la nota ni permiso de transcribir: ofrece pedirla', async () => {
     const certificador = {
       ...{ camino: 'nota_del_certificador' as const, tipoDeNota: 'NCRE' as const, puedeEntregarDinero: false },
-      ...{ sinCliente: false, porCompletar: null, esperando: false },
+      ...{ sinCliente: false, porCompletar: null, esperando: false, avisos: [] },
     };
 
     const html = await pintar('formal', { ...datos('formal'), certificador });

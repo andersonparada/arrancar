@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/bancos.contratos.js';
-import { duenosDeEmpresas } from '../../core/autorizacion/contexto.js';
+import { duenosDeEmpresas, permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AnularDevolucion } from '../aplicacion/casos-uso/devoluciones/anular-devolucion.js';
 import {
@@ -30,6 +30,7 @@ import { NumeradorDeDevolucionesDrizzle } from '../infraestructura/persistencia/
 import { PapelesDeDevolucionesDrizzle } from '../infraestructura/persistencia/papeles-de-devoluciones.drizzle.js';
 import { RepositorioDeDevolucionesDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
+import { SaldosDeDevolucionesDeVentaDrizzle } from '../infraestructura/persistencia/saldos-de-devoluciones-de-venta.drizzle.js';
 import { SaldosDeCobrosDrizzle } from '../infraestructura/persistencia/saldos-de-cobros.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
@@ -44,6 +45,11 @@ const documentosDeLaDevolucion = () => ({
   consultas: new ConsultasDeDocumentosDrizzle(),
 });
 
+const saldosDeLaDevolucion = () => ({
+  saldos: new SaldosDeCobrosDrizzle(),
+  saldosDeDevoluciones: new SaldosDeDevolucionesDeVentaDrizzle(),
+});
+
 export function dependenciasDeDevolver() {
   const { publicadorDeEventos, auditoria, reloj, correlativos } = dependenciasCompartidas();
   const nombres = new ConsultasDeCobrosDrizzle();
@@ -55,7 +61,8 @@ export function dependenciasDeDevolver() {
     devoluciones: new RepositorioDeDevolucionesDrizzle(),
     lecturas: new ConsultasDeDevolucionesDrizzle(),
     numerador: new NumeradorDeDevolucionesDrizzle(correlativos),
-    saldos: new SaldosDeCobrosDrizzle(),
+    ...saldosDeLaDevolucion(),
+    permisosDeUsuario,
     liberaciones: new LiberacionesDeSaldoDrizzle(),
     ...documentosDeLaDevolucion(),
     banco: new OrdenesDeDevolucionAlBancoEnMediador(),

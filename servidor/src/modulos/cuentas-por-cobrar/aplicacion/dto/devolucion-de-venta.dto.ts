@@ -134,6 +134,8 @@ export interface DatosParaDevolverDto {
 export interface DevolverConCertificadorDto {
   camino: CaminoDeDevolucion;
   tipoDeNota: 'NCRE' | 'NABN';
+  /** Lo que conviene saber antes de pedirla (plazo de la rebaja del IVA, nota de abono). */
+  avisos: string[];
   /** Fuera de plazo: si quien devuelve puede entregar dinero. */
   puedeEntregarDinero: boolean;
   /** La venta no tiene cliente: para dejar saldo a favor hay que escoger una ficha. */
@@ -142,8 +144,6 @@ export interface DevolverConCertificadorDto {
   porCompletar: {
     porQueFalta: string | null;
     lineas: LineaPedida[];
-    /** Lo que la nota ya rebajó de la deuda: `deudaDeLaVenta` ya no lo incluye. */
-    yaBajoLaDeuda: string;
   } | null;
   /** La nota se pidió y el certificador no ha contestado. */
   esperando: boolean;

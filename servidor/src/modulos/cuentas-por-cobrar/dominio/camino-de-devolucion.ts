@@ -65,7 +65,19 @@ export class ClienteDelSaldoRequerido extends DatoInvalido {
   readonly codigo = 'cliente_del_saldo_requerido';
 
   constructor() {
-    super('Para dejar saldo a favor escoja la ficha de la persona que devuelve.');
+    super(
+      'Para dejar saldo a favor escoja la ficha de la persona que devuelve, con su nombre: no sirve «Consumidor final».',
+    );
+  }
+}
+
+export class SaldoAOtroNombreConDeuda extends ReglaDeNegocioInfringida {
+  readonly codigo = 'saldo_a_otro_nombre_con_deuda';
+
+  constructor() {
+    super(
+      'La venta todavía se debe a nombre de una ficha sin nombre: cóbrela antes de dejar saldo a favor de otra persona.',
+    );
   }
 }
 

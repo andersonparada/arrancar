@@ -1141,7 +1141,13 @@ Devolver de una venta certificada tiene tres caminos, que decide el servidor:
   cliente, el saldo a favor pide escoger una ficha.
 - Ajuste `cuentas-por-cobrar.fel.notas_a_consumidor_final` (instalación, apagado).
 - Contabilidad: rol nuevo «Devoluciones por regularizar», sin cuenta sugerida.
-- Migraciones: `cuentas-por-cobrar` 0069 y 0070, `contabilidad` 0048. Sin funciones `security definer` nuevas.
+- Migraciones: `cuentas-por-cobrar` 0069, 0070 y 0071, `contabilidad` 0048.
+- Correcciones de la revisión (29/12/2026):
+  - El máximo por devolver de una devolución por completar lo calcula el servidor sin contar la nota ya anotada.
+  - El libro anota la nota con el receptor del DTE; el aviso del plazo y el de la nota de abono se ven antes de pedirla.
+  - El saldo de una devolución por regularizar solo sale como dinero con el permiso fuera de plazo y otra persona.
+  - El saldo de una nota por completar no se devuelve ni se aplica (`AR013`).
+  - El saldo fuera de plazo nunca queda a nombre de una ficha genérica («Consumidor final», «CF»).
 - La nota escrita a mano no se admite en la venta certificada. Venta de control y factura del portal: sin cambios.
 
 **Decisiones de interfaz**
@@ -1160,6 +1166,9 @@ Devolver de una venta certificada tiene tres caminos, que decide el servidor:
 - Al anular y facturar de nuevo, la venta nueva no viene llena con lo que el cliente se lleva.
 - Buscar la ficha para el saldo pide además `cuentas-por-cobrar.ventas.crear`.
 - Quien no tiene acceso a la bodega de la venta no puede devolver (igual que antes).
+- El saldo de una devolución por regularizar es de control: a una compra facturada solo se aplica con un cruce.
+- Decidir (representante) si la ficha del saldo debe tener además NIT o DPI.
+- Con `notas_a_consumidor_final` encendido, el saldo de una nota a una ficha genérica todavía queda en ella.
 - El contador no ha dado cuenta sugerida para «Devoluciones por regularizar».
 - Las pantallas no se han visto en el navegador ni en un teléfono; falta la revisión de `seguridad`.
 

@@ -13,7 +13,6 @@ import { fechaDeHoy } from '../reglas-de-acciones';
 import { usarSoporteDeMerma } from '../usar-soporte-de-merma';
 import { usarAutorizacion } from '../usar-autorizacion';
 import { todoLoPorDevolver, vuelveTodaLaVenta } from './cuentas-de-devolucion';
-import { conLoDeLaNota } from './devolucion-certificada';
 import { edicionInicial, repartoDeLaEdicion, type EdicionDeLaDevolucion } from './edicion-de-devolucion-de-venta';
 import { confirmarDevolucion, registrar } from './enviar-la-devolucion';
 import { erroresDeLaDevolucion } from './errores-de-la-devolucion';
@@ -31,11 +30,10 @@ function usarPreparacion(ventaId: string) {
   const carga = usarCarga<Preparada | null>(
     async () => {
       const venta = await apiVentas.obtener(ventaId);
-      const leidos = await apiDevolucionesDeVenta.datos(ventaId).catch((error: unknown) => {
+      const datos = await apiDevolucionesDeVenta.datos(ventaId).catch((error: unknown) => {
         motivoDelRechazo.value = error instanceof Error ? error.message : 'No se pudo revisar la venta.';
         throw error;
       });
-      const datos = conLoDeLaNota(leidos);
       edicion.value = edicionInicial(datos, { hoy: fechaDeHoy(), tipoDeLaFactura: venta.factura?.tipoDte });
       return { venta, datos };
     },

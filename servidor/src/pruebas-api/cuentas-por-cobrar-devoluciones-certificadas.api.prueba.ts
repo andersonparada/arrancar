@@ -3,72 +3,43 @@
  * hasta que sale; a consumidor final, anulando dentro del plazo y, vencido, sin nota y por regularizar.
  */
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { MotorDePrueba } from './facturacion-fel-motor.soporte.js';
+import type { MotorDePrueba } from './facturacion-fel-motor.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { NIT_DEL_CLIENTE } from './soporte/escenario-de-ventas.js';
+import type { EscenarioConCertificador } from './ventas-con-certificador.soporte.js';
+import { conCertificador, usarDevolucionesCertificadas } from './ventas-devolver-certificada.escenario.js';
 import {
-  prepararConCertificador,
-  venderCertificada,
-  type EscenarioConCertificador,
-} from './ventas-con-certificador.soporte.js';
-import { devolucionesDeLaBase, notasDelLibro, tramiteDe, vencer } from './ventas-devolver-certificada.soporte.js';
+  cambiarFicha,
+  devolucionesDeLaBase,
+  notasDelLibro,
+  receptorDeLaFactura,
+  receptorDeLaNota,
+  tramiteDe,
+  vencer,
+} from './ventas-devolver-certificada.soporte.js';
 import { darPorEntregadas, trabajar } from './ventas-anular-certificada.soporte.js';
 import { existenciaDe } from './ventas-con-descarga.soporte.js';
-import {
-  anularDevolucion,
-  autorizarDevolucion,
-  devolucionesDe,
-  pedidoDeDevolucion,
-} from './ventas-con-devolucion.soporte.js';
+import { anularDevolucion, devolucionesDe } from './ventas-con-devolucion.soporte.js';
 import { abrirTurno, cerrarTurno, darCaja, eventos, vender as venderDeControl } from './ventas-vcj8.soporte.js';
 import { VENTAS } from './ventas-y-cobros.soporte.js';
 
 const entorno = usarEntornoApi();
+const devoluciones = usarDevolucionesCertificadas(entorno);
 let e: EscenarioConCertificador;
 let motor: MotorDePrueba;
 
 beforeAll(async () => {
-  e = await prepararConCertificador(entorno, 'devolvercertificada');
-  for (const accion of ['devolver', 'anular-devolucion']) {
-    await comoPropietario(
-      'insert into core.usuario_permisos (cuenta_id, usuario_id, permiso) select $1, id, $3 from core.usuarios where usuario = $2',
-      [e.cuenta.cuentaId, e.usuarioDelEncargado, `cuentas-por-cobrar.ventas.${accion}`],
-    );
-  }
+  e = await devoluciones.preparar('devolvercertificada');
 });
 
 beforeEach(async () => {
   await darPorEntregadas();
-  motor = new MotorDePrueba();
+  motor = devoluciones.motorNuevo();
 });
 
-async function vender(cambios: Record<string, unknown> = {}) {
-  const respuesta = await venderCertificada(e, cambios);
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
-  await trabajar(motor);
-  const { id, lineas } = respuesta.cuerpo;
-  return { id: id as string, lineaId: lineas[0].id as string };
-}
-
-const aNit = () => vender({ clienteId: e.clienteId });
-const deTres = () =>
-  vender({
-    lineas: [{ productoId: e.maizId, cantidad: '3' }],
-    pagos: [{ medioId: e.medios.efectivo, monto: '336.00' }],
-  });
-
-const enEfectivo = () => ({ destino: 'entregar', medioId: e.medios.efectivo, recibidoPor: 'Juan Pérez' });
-
-const pedido = (lineaId: string, cantidad: string, cambios: Record<string, unknown> = enEfectivo()) =>
-  pedidoDeDevolucion([{ lineaId, cantidad }], cambios);
-
-const conCertificador = (ventaId: string) => `${VENTAS}/${ventaId}/devolucion-con-certificador`;
-
-async function devolver(ventaId: string, cuerpo: Record<string, unknown>) {
-  const autorizacionId = await autorizarDevolucion(e, ventaId, { pedido: cuerpo, quien: e.dueno });
-  return e.dueno.post(conCertificador(ventaId), { ...cuerpo, autorizacionId });
-}
+const { vender, aNit, deTres, pedido, devolver } = devoluciones;
 
 const maiz = async () => Number(await existenciaDe(e.articuloId));
 const ficha = async (ventaId: string) => (await e.dueno.get(`${VENTAS}/${ventaId}`)).cuerpo.facturaElectronica;
@@ -80,6 +51,9 @@ describe('devolver de una factura a NIT: la nota la pide el sistema', () => {
     const datos = (await e.dueno.get(`${VENTAS}/${id}/devolucion`)).cuerpo;
     expect(datos.certificador).toMatchObject({ camino: 'nota_del_certificador', tipoDeNota: 'NCRE' });
 
+    // La ficha cambió después de facturar: el libro debe decir lo que dice el DTE, no lo de la ficha.
+    const delDte = await receptorDeLaFactura(id);
+    await cambiarFicha(e.clienteId, '1234567-4');
     const cuerpo = pedido(lineaId, '3');
     const pedida = await devolver(id, cuerpo);
 
@@ -104,6 +78,8 @@ describe('devolver de una factura a NIT: la nota la pide el sistema', () => {
     ]);
     expect(await maiz()).toBe(antes + 3);
     expect(motor.fallos).toEqual([]);
+    expect(await receptorDeLaNota(id)).toEqual(delDte);
+    await cambiarFicha(e.clienteId, NIT_DEL_CLIENTE);
     const vista = await ficha(id);
     expect(vista.notas).toHaveLength(1);
     expect(vista.puedeDevolver).toBe(true);
@@ -172,13 +148,37 @@ describe('devolver de una factura a NIT: la nota la pide el sistema', () => {
     expect(await tramiteDe(id)).toMatchObject({ estado: 'por_completar' });
     e.turnoId = await abrirTurno(e, '1000.00');
     const datos = (await e.dueno.get(`${VENTAS}/${id}/devolucion`)).cuerpo;
-    expect(datos).toMatchObject({ certificador: { porCompletar: { yaBajoLaDeuda: '620.00' } } });
+    expect(datos).toMatchObject({ deudaDeLaVenta: '620.00', maximoPorDevolver: '1120.00' });
 
     const terminada = await devolver(id, pedido(lineaId, '6'));
 
     expect(terminada.cuerpo, JSON.stringify(terminada.cuerpo)).toMatchObject({
       estado: 'registrada',
       devolucion: { total: '672.00', aLaDeuda: '620.00', entregado: '52.00' },
+    });
+  });
+
+  it.each([
+    { venta: 'de contado', cantidad: '6', total: '672.00', pagos: {} },
+    { venta: 'de contado', cantidad: '10', total: '1120.00', pagos: {} },
+    { venta: 'mixta', cantidad: '10', total: '1120.00', pagos: { condicion: 'mixto', monto: '500.00' } },
+  ])('$venta y por completar: se ofrece devolver los Q$total de la nota', async ({ cantidad, total, pagos }) => {
+    const { condicion, monto } = pagos as { condicion?: string; monto?: string };
+    const mixta = condicion ? { condicion, pagos: [{ medioId: e.medios.efectivo, monto }] } : {};
+    const { id, lineaId } = await vender({ clienteId: e.clienteId, ...mixta });
+    expect((await devolver(id, pedido(lineaId, cantidad))).estado).toBe(200);
+    await cerrarTurno(e.turnoId);
+    await trabajar(motor);
+    expect(await tramiteDe(id)).toMatchObject({ estado: 'por_completar' });
+    e.turnoId = await abrirTurno(e, '2000.00');
+
+    const datos = (await e.dueno.get(`${VENTAS}/${id}/devolucion`)).cuerpo;
+    const terminada = await devolver(id, pedido(lineaId, cantidad));
+
+    expect(datos.maximoPorDevolver).toBe('1120.00');
+    expect(terminada.cuerpo, JSON.stringify(terminada.cuerpo)).toMatchObject({
+      estado: 'registrada',
+      devolucion: { total },
     });
   });
 

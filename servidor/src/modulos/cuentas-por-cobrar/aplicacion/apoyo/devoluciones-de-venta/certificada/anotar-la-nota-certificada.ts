@@ -4,6 +4,7 @@ import type {
   DteCertificado,
   SolicitudResuelta,
 } from '../../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
+import type { ReceptorDeLaVenta } from '../../../../dominio/receptor-de-factura.js';
 import type { CertificacionGuardada } from '../../../puertos/puertos-de-certificaciones.js';
 import type { DatosDeLaDevolucion } from '../../../puertos/puertos-de-tramites-fel.js';
 import type { NotaAnotada } from '../nota-de-la-devolucion.js';
@@ -14,17 +15,20 @@ export interface NotaCertificada {
   aviso: SolicitudResuelta & { dte: DteCertificado };
   datos: DatosDeLaDevolucion;
   clienteId: string;
+  /** El de la factura, como salió en el XML de la nota: no el de la ficha. */
+  receptor: ReceptorDeLaVenta;
   factura: CertificacionGuardada;
 }
 
 function anotarEnElLibro(
   { notas }: DependenciasDeDevolverConCertificador,
-  { operador, aviso, datos, clienteId, factura }: NotaCertificada,
+  { operador, aviso, datos, clienteId, receptor, factura }: NotaCertificada,
   fechaEmision: string,
 ) {
   return notas.registrarNota(operador, {
     ...{ tipoDte: datos.tipoDte, serie: aviso.serie!, numero: aviso.numero! },
     ...{ autorizacionFel: aviso.autorizacion!, fechaEmision, clienteId },
+    receptor: { tipoDeIdentificacion: receptor.clase, nit: receptor.identificacion, nombre: receptor.nombre },
     documentoDeLaFacturaId: factura.documentoDeLibroId!,
     ivaDelDteCentavos: aviso.dte.ivaCentavos,
     lineas: datos.lineasDeLaNota,

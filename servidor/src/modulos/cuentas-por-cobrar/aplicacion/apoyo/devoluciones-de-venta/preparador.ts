@@ -13,6 +13,7 @@ import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-
 import type { MedioDeCaja } from '../../puertos/puertos-de-movimientos.js';
 import { SalidaPorDevolucion } from '../devoluciones-de-caja/salida-por-devolucion.js';
 import type { DependenciasDeDevolverVenta } from './dependencias.js';
+import { deudaSinLaNota, type NotaRegistrada } from './deuda-sin-la-nota.js';
 import { loCobradoDeLaVenta } from './lo-cobrado.js';
 import { salidaPorBancos, type MedioDeBancosDeLaDevolucion } from './salida-por-bancos.js';
 import {
@@ -51,7 +52,7 @@ export interface OpcionesDePreparacion {
   /** A nombre de quién queda el saldo de una venta sin ficha. */
   clienteDelSaldo?: { id: string; nombre: string } | null;
   /** La nota ya certificada de una devolución que se termina: cuánto era y cuánto bajó de la deuda. */
-  notaRegistrada?: { totalCentavos: number; aplicadoCentavos: number };
+  notaRegistrada?: NotaRegistrada;
 }
 
 type FuncionesDelReparto = Pick<SituacionDelDinero, 'conCartera' | 'deTurno'>;
@@ -129,7 +130,8 @@ export class PreparadorDeLaDevolucion {
     const { delCertificador, clienteDelSaldo } = opciones;
     if (!delCertificador && venta.estadoFiscal === 'certificado') throw new NotaLaPideElSistema();
     exigirDevolvible(venta, await ventas.estaRegularizada(ventaId), delCertificador);
-    if (venta.clienteId || !clienteDelSaldo) return venta;
+    // Solo llega si la venta no tiene cliente o su ficha es genérica.
+    if (!clienteDelSaldo) return venta;
     return { ...venta, clienteId: clienteDelSaldo.id, nombreDelCliente: clienteDelSaldo.nombre };
   }
 
@@ -154,16 +156,14 @@ export class PreparadorDeLaDevolucion {
   }
 
   /** Con el cargo ya bloqueado: nadie lo castiga ni le perdona nada mientras se reparte. */
-  private async deudaDe(cargo: DocumentoPorCobrar | null, nota: OpcionesDePreparacion['notaRegistrada']) {
+  private async deudaDe(cargo: DocumentoPorCobrar | null, nota: NotaRegistrada | undefined) {
     if (!cargo) return { saldo: 0, deuda: null };
     const { consultasDeDocumentos, devolucionesDeVenta } = this.dependencias;
     const bajas = await devolucionesDeVenta.bajasDeLaDeuda(cargo.id);
     exigirDeudaSinPerdones(bajas);
-    // La nota de esta misma devolución todavía cuenta como rebaja ajena: es lo que se está devolviendo.
-    const sinDinero = Math.max(bajas.rebajadoSinDineroCentavos - (nota?.totalCentavos ?? 0), 0);
     const actual = (await consultasDeDocumentos.buscar(cargo.id))?.saldoCentavos ?? 0;
-    const saldo = actual + (nota?.aplicadoCentavos ?? 0);
-    return { saldo, deuda: { saldoCentavos: saldo, bajas: { ...bajas, rebajadoSinDineroCentavos: sinDinero } } };
+    const deuda = deudaSinLaNota(actual, bajas, nota);
+    return { saldo: deuda.saldoCentavos, deuda };
   }
 
   /** Con qué se entrega, si se entrega algo, y si eso mueve Bancos. */

@@ -1,4 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
+import { DineroFueraDePlazoSinPermiso } from '../../../dominio/camino-de-devolucion.js';
+import { tienePermiso } from '../../tiene-permiso.js';
+import { PERMISO_DE_DINERO_FUERA_DE_PLAZO } from '../devoluciones-de-venta/certificada/dependencias.js';
 import {
   exigenciaDeBancos,
   permisosParaAutorizar,
@@ -22,6 +26,8 @@ export interface ControlPreparado {
   hash: string;
   montoCentavos: number;
   exigencias: string[][];
+  /** El dinero viene de una devolución fuera de plazo: exige su permiso y siempre otra persona. */
+  fueraDePlazo: boolean;
   /** Quienes cobraron el dinero de un cobro directo: no pueden autorizar. */
   vetados: string[];
 }
@@ -30,9 +36,16 @@ export interface ControlPreparado {
 export const beneficiarioDe = (pedido: PeticionDeDevolucion, { clienteNombre }: DevolucionRevisada): string =>
   pedido.beneficiario ?? clienteNombre;
 
+/** @throws DineroFueraDePlazoSinPermiso */
+export function exigirPermisoFueraDePlazo({ fueraDePlazo }: ControlPreparado, permisos: AsignacionesDelUsuario): void {
+  if (fueraDePlazo && !tienePermiso(permisos, PERMISO_DE_DINERO_FUERA_DE_PLAZO)) {
+    throw new DineroFueraDePlazoSinPermiso();
+  }
+}
+
 /**
- * Decide si otra persona tiene que autorizar (cobro directo, VU-P2; o aprobación de Bancos) y calcula en el servidor la
- * huella y el monto de lo que se autoriza.
+ * Decide si otra persona tiene que autorizar (cobro directo, VU-P2; saldo de una devolución fuera de plazo; o
+ * aprobación de Bancos) y calcula en el servidor la huella y el monto de lo que se autoriza.
  */
 export class ControlDeLaDevolucion {
   constructor(private readonly dependencias: DependenciasDeDevolver) {}
@@ -44,17 +57,16 @@ export class ControlDeLaDevolucion {
   ): Promise<ControlPreparado> {
     const porBancos = await this.porBancos(operador, pedido, revisada);
     const directos = revisada.cobros.filter(({ forma }) => forma === 'directo');
-    const accion = porBancos
-      ? ACCION_DE_DEVOLVER_CON_APROBACION
-      : directos.length > 0
-        ? ACCION_DE_DEVOLVER_DIRECTO
-        : null;
+    const { fueraDePlazo } = revisada;
+    const pideOtra = directos.length > 0 || fueraDePlazo;
+    const accion = porBancos ? ACCION_DE_DEVOLVER_CON_APROBACION : pideOtra ? ACCION_DE_DEVOLVER_DIRECTO : null;
     const operacion = operacionDe(pedido, revisada, porBancos);
     return {
       accion,
       hash: hashDeDevolucion(operacion),
       montoCentavos: revisada.origenes.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0),
-      exigencias: permisosParaAutorizar(porBancos, directos.length > 0),
+      exigencias: permisosParaAutorizar(porBancos, pideOtra),
+      fueraDePlazo,
       vetados: directos.flatMap(({ creadoPor }) => (creadoPor ? [creadoPor] : [])),
     };
   }

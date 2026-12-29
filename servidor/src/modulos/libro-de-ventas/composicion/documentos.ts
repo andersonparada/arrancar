@@ -4,6 +4,7 @@ import '../../core/contratos/libro-de-ventas.contratos.js';
 import '../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
+import { AvisarDeNotaDeUnaVenta } from '../aplicacion/casos-uso/documentos/avisar-de-nota-de-una-venta.js';
 import { AnularFacturaDeUnaVenta } from '../aplicacion/casos-uso/documentos/anular-factura-de-una-venta.js';
 import { RegistrarNotaDeUnaVenta } from '../aplicacion/casos-uso/documentos/registrar-nota-de-una-venta.js';
 import { RegistrarFacturaDeUnaVenta } from '../aplicacion/casos-uso/documentos/registrar-factura-de-una-venta.js';
@@ -100,6 +101,15 @@ function atenderConsultasDeVentas(dependencias: ReturnType<typeof dependenciasDe
   atenderSinCartera(dependencias);
   atenderRevisionPorEmitir(dependencias);
   atenderRevisionDeAnulacion(dependencias);
+  atenderAvisosDeNotas(dependencias);
+}
+
+/** Lo que Ventas y cobros muestra antes de pedir la nota de una devolución (FEL-C11). */
+function atenderAvisosDeNotas(dependencias: ReturnType<typeof dependenciasDeDocumentos>): void {
+  const avisar = new AvisarDeNotaDeUnaVenta(dependencias);
+  mediador.atender('libro-de-ventas', 'libro-de-ventas.avisar_de_nota_de_una_venta', (datos, operador) =>
+    avisar.ejecutar(operador, datos),
+  );
 }
 
 /** Antes de pedir al certificador que anule la factura de una venta (FEL-C9). */

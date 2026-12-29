@@ -65,6 +65,14 @@ export interface MedioDeBancos {
   nombre: string;
 }
 
+/** Lo que hay que saber del saldo que dejó una devolución de venta antes de sacarlo como dinero. */
+export interface SaldosDeDevolucionesDeVenta {
+  /** La nota ya salió y la devolución falta terminar: ese saldo está reservado para ella. */
+  deNotaPorCompletar(abonoId: string): Promise<boolean>;
+  /** Alguno viene de una devolución fuera de plazo (sin nota): sacarlo pide su permiso y otra persona. */
+  porRegularizar(abonoIds: readonly string[]): Promise<boolean>;
+}
+
 export interface OrdenesDeDevolucionAlBanco extends AnulacionesEnBancos {
   /** @throws BancosNoDisponible */
   emitirCheque(

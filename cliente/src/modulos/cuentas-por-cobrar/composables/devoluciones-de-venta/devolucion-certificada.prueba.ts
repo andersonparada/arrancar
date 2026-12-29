@@ -4,7 +4,6 @@ import type { DatosParaDevolver, DevolverConCertificador } from '../../servicios
 import type { FacturaElectronica } from '../../servicios/factura-electronica.api';
 import {
   avisosDelCamino,
-  conLoDeLaNota,
   estadoDeLaNota,
   escritoDeLaNota,
   notasDeLaDevolucion,
@@ -19,7 +18,7 @@ import { erroresDeLaDevolucion } from './errores-de-la-devolucion';
 
 const CERTIFICADOR: DevolverConCertificador = {
   ...{ camino: 'nota_del_certificador', tipoDeNota: 'NCRE', puedeEntregarDinero: false },
-  ...{ sinCliente: false, porCompletar: null, esperando: false },
+  ...{ sinCliente: false, porCompletar: null, esperando: false, avisos: [] },
 };
 
 const datos = (certificador?: Partial<DevolverConCertificador>): DatosParaDevolver => ({
@@ -57,7 +56,6 @@ describe('devolver de una factura del certificador', () => {
     expect(avisosDelCamino(control)).toEqual([]);
     expect(prologoDeLaConfirmacion(control)).toBe('');
     expect(textoDelBotonDeDevolver(control)).toBe('Devolver');
-    expect(conLoDeLaNota(control)).toBe(control);
     expect(erroresDeLaDevolucion(control, { ...escrita(control), destino: 'entregar' })).toHaveProperty('nota.serie');
     expect(devolucionPedida(control, escrita(control), CLAVE).nota).not.toBeNull();
   });
@@ -70,6 +68,12 @@ describe('devolver de una factura del certificador', () => {
     expect(textoDelBotonDeDevolver(conNota)).toBe('Pedir la nota de crédito');
     expect(prologoDeLaConfirmacion(conNota)).toContain('nada cambia hasta que la SAT');
     expect(textoDelBotonDeDevolver(datos({ tipoDeNota: 'NABN' }))).toBe('Pedir la nota de abono');
+  });
+
+  it('lo que avisa el Libro se ve en la pantalla y al confirmar, antes de pedir la nota', () => {
+    const tarde = datos({ avisos: ['La SAT podría no aceptar la rebaja.'] });
+    expect(avisosDelCamino(tarde)).toContain('La SAT podría no aceptar la rebaja.');
+    expect(prologoDeLaConfirmacion(tarde)).toContain('La SAT podría no aceptar la rebaja. Se pedirá');
   });
 
   it('mientras se espera o si hay que anular no hay formulario', () => {
@@ -99,13 +103,12 @@ describe('devolver de una factura del certificador', () => {
     expect(resumenDeLaDevolucion(sinCliente, conFicha)).toContain('a favor de Ana.');
   });
 
-  it('por completar: viene escrito lo de la nota y la deuda que ya bajó se cuenta otra vez', () => {
+  it('por completar: viene escrito lo de la nota', () => {
     const porCompletar = {
-      ...{ porQueFalta: 'El turno ya no está abierto', yaBajoLaDeuda: '62.00' },
+      porQueFalta: 'El turno ya no está abierto',
       lineas: [{ lineaId: 'l1', cantidad: '1', lotes: [{ movimientoDeSalidaId: 's1', cantidad: '1' }] }],
     };
     const pendiente = datos({ porCompletar });
-    expect(conLoDeLaNota(pendiente)).toMatchObject({ deudaDeLaVenta: '62.00', maximoPorDevolver: '174.00' });
     expect(escritoDeLaNota(pendiente)).toEqual({ cantidades: { l1: '1' }, lotes: { s1: '1' }, destinos: {} });
     expect(edicionInicial(pendiente, { hoy: '2026-02-02' }).cantidades).toEqual({ l1: '1' });
     expect(textoDelBotonDeDevolver(pendiente)).toBe('Terminar la devolución');

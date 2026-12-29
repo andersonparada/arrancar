@@ -40,6 +40,10 @@ export class EscenarioDeSaldos {
   readonly autorizaciones = new AutorizacionesEnMemoria();
   readonly cargaInicial = new CargaInicialEnMemoria();
   bancosActivo = true;
+  readonly abonosDeNotaPorCompletar = new Set<string>();
+  readonly abonosPorRegularizar = new Set<string>();
+  /** Los permisos directos de quien devuelve. */
+  permisos: string[] = [];
   cajaEncendida = false;
   autorizacionDeOtraPersona = false;
   /** El usuario es dueño y la autorización que trae es la suya. */
@@ -82,18 +86,29 @@ export class EscenarioDeSaldos {
     evaluar: async () => ({ aprobadores: this.aprobaciones.aprobadores }),
   };
 
+  private delEntornoDeDevolver() {
+    return {
+      saldosDeDevoluciones: {
+        deNotaPorCompletar: async (abonoId: string) => this.abonosDeNotaPorCompletar.has(abonoId),
+        porRegularizar: async (ids: readonly string[]) => ids.some((id) => this.abonosPorRegularizar.has(id)),
+      },
+      permisosDeUsuario: { enCuenta: async () => ({ roles: [], directos: this.permisos }) } as never,
+      entorno: {
+        bancosActivo: async () => this.bancosActivo,
+        cajaEncendida: async () => this.cajaEncendida,
+      },
+    };
+  }
+
   deDevolver() {
     return {
       ...this.comunes(),
+      ...this.delEntornoDeDevolver(),
       devoluciones: this.devoluciones,
       lecturas: this.devoluciones,
       numerador: { siguiente: async () => ({ numero: 1, anio: 2026 }) },
       movimientos: this.movimientos,
       banco: this.banco,
-      entorno: {
-        bancosActivo: async () => this.bancosActivo,
-        cajaEncendida: async () => this.cajaEncendida,
-      },
       autorizaciones: {
         consumirDeOtraPersona: async () => this.autorizacionDeOtraPersona,
         consumirPropia: async () => this.esDueno,

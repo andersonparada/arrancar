@@ -48,11 +48,12 @@ export class ResolverLaNota {
     aviso: SolicitudResuelta,
     { ventaId, datos }: Tramite,
   ): Promise<NotaCertificada> {
-    const { devolucionesDeVenta, certificaciones } = this.dependencias;
+    const { devolucionesDeVenta, certificaciones, porCertificar } = this.dependencias;
     const venta = (await devolucionesDeVenta.leerVenta(ventaId))!;
     const factura = (await certificaciones.buscar(venta.certificacionId!))!;
     const certificado = aviso as SolicitudResuelta & { dte: DteCertificado };
-    return { operador, aviso: certificado, datos, clienteId: venta.clienteId!, factura };
+    const { receptor } = await porCertificar.leer(ventaId);
+    return { operador, aviso: certificado, datos, clienteId: venta.clienteId!, receptor, factura };
   }
 
   /** @returns `null` si se hizo todo; si no se pudo, por qué, sin haber cambiado nada. */

@@ -4,6 +4,7 @@ import {
   OperacionOcupada,
   RecursoEnUso,
   RecursoNoEncontrado,
+  SaldoDeNotaPorCompletar,
   VentaConAnulacionPedida,
 } from '../aplicacion/errores.js';
 import type { ErrorEsperado } from '../dominio/errores.js';
@@ -31,6 +32,7 @@ const ESPERA_DE_BLOQUEO_AGOTADA = '55P03';
 const BLOQUEO_EN_CRUZ = '40P01';
 const CERTIFICACION_FEL_INMUTABLE = 'AR002';
 const ANULACION_PEDIDA = 'AR012';
+const NOTA_POR_COMPLETAR = 'AR013';
 const PROFUNDIDAD_MAXIMA_DE_CAUSAS = 5;
 
 const PEDIR_ACCESO_A_LOCALIDADES = 'Si no la ve, pida acceso a quien administra las localidades.';
@@ -199,6 +201,7 @@ const INTERPRETES_POR_CODIGO: Readonly<Record<string, (error: DatabaseError) => 
   [BLOQUEO_EN_CRUZ]: () => new OperacionOcupada(),
   [CERTIFICACION_FEL_INMUTABLE]: () => new CertificacionFelInmutable(),
   [ANULACION_PEDIDA]: () => new VentaConAnulacionPedida(),
+  [NOTA_POR_COMPLETAR]: () => new SaldoDeNotaPorCompletar(),
   [PROTECCION_DE_PLANILLA]: ({ message }) => new CambioProtegido(message),
   [PROTECCION_DEL_ORIGEN]: ({ message, detail }) => new OrigenProtegido(message, detail),
   [VIOLACION_DE_POLITICA_RLS]: ({ message }) =>

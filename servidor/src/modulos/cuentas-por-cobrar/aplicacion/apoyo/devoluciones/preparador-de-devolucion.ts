@@ -2,7 +2,7 @@ import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.j
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import { tienePermiso } from '../../tiene-permiso.js';
-import { ControlDeLaDevolucion, type ControlPreparado } from './control-de-la-devolucion.js';
+import { ControlDeLaDevolucion, exigirPermisoFueraDePlazo, type ControlPreparado } from './control-de-la-devolucion.js';
 import type { DependenciasDeDevolver } from './dependencias-de-devoluciones.js';
 import { RevisionDeLaDevolucion, type PeticionDeDevolucion } from './revision-de-devolucion.js';
 
@@ -27,6 +27,8 @@ export class PreparadorDeDevolucion implements PreparadorDeDevoluciones {
   async preparar(operador: Operador, pedido: PeticionDeDevolucion): Promise<ControlPreparado> {
     const permisos = await this.permisosDeUsuario.enCuenta(operador.usuarioId, operador.cuentaId);
     if (!tienePermiso(permisos, 'cuentas-por-cobrar.devoluciones.crear')) throw new AccesoDenegado();
-    return this.control.preparar(operador, pedido, await this.revision.revisar(operador, pedido));
+    const preparado = await this.control.preparar(operador, pedido, await this.revision.revisar(operador, pedido));
+    exigirPermisoFueraDePlazo(preparado, permisos);
+    return preparado;
   }
 }

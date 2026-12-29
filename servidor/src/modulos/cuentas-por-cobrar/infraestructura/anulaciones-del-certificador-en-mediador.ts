@@ -11,6 +11,10 @@ export class AnulacionesDelCertificadorEnMediador implements AnulacionesDelCerti
     return mediador.enviar(operador, 'libro-de-ventas.revisar_anulacion_de_factura', { documentoId });
   }
 
+  avisosDeLaNota(operador: Operador, nota: { documentoId: string; tipoDte: 'NCRE' | 'NABN'; fechaEmision: string }) {
+    return mediador.enviar(operador, 'libro-de-ventas.avisar_de_nota_de_una_venta', nota);
+  }
+
   async pedir(operador: Operador, anulacion: { ventaId: string; motivo: string; anuladoEn: string }): Promise<string> {
     const { ventaId, motivo, anuladoEn } = anulacion;
     const dueno = { recurso: RECURSO_DE_LA_SOLICITUD, documentoId: ventaId };

@@ -38,3 +38,34 @@ export async function vencer(ventaId: string) {
   );
   await comoPropietario(`alter table ${tabla} enable trigger user`, []);
 }
+
+const RECEPTOR = 'n.nit_receptor as nit, n.nombre_receptor as nombre';
+
+export const receptorDeLaFactura = async (ventaId: string) => {
+  const [fila] = await comoPropietario<Record<string, string>>(
+    `select ${RECEPTOR} from cuentas_por_cobrar.ventas v
+       join cuentas_por_cobrar.certificaciones_fel c on c.id = v.certificacion_id
+       join libro_de_ventas.documentos n on n.id = c.documento_de_libro_id
+      where v.id = $1`,
+    [ventaId],
+  );
+  return fila!;
+};
+
+export const receptorDeLaNota = async (ventaId: string) => {
+  const [fila] = await comoPropietario<Record<string, string>>(
+    `select ${RECEPTOR} from cuentas_por_cobrar.tramites_fel t
+       join cuentas_por_cobrar.certificaciones_fel c on c.id = t.certificacion_id
+       join libro_de_ventas.documentos n on n.id = c.documento_de_libro_id
+      where t.venta_id = $1`,
+    [ventaId],
+  );
+  return fila!;
+};
+
+/** El NIT de la ficha cambia después de vender. */
+export const cambiarFicha = (clienteId: string, nit: string) =>
+  comoPropietario(
+    'update terceros.terceros set nit = $2 where id = (select tercero_id from terceros.clientes where id = $1)',
+    [clienteId, nit],
+  );
