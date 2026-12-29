@@ -1,7 +1,12 @@
-/** Lo que consume lo previsto: las compras del libro, las ventas y las planillas que ya ocurrieron. */
-import type { HechoDeDinero } from '../../../core/contratos/presupuestos-dinero.contratos.js';
+/**
+ * Lo que consume lo previsto: las compras del libro, las ventas y planillas, y el dinero que se movió sin documento
+ * (vales, cheques y notas sueltos, anticipos). Lo que ya se cuenta por su documento no llega por dos lados.
+ */
+import type { DineroDirecto, HechoDeDinero } from '../../../core/contratos/presupuestos-dinero.contratos.js';
 import type { DatosDelDinero } from './entrada.js';
 import type { HechoQueConsume } from './previsto.js';
+
+type Bancario = Extract<DineroDirecto, { conceptoBancarioId: string }>;
 
 /** Una venta consume ingresos; una planilla, lo devengado y aparte su cuota patronal. */
 function deUnHecho(hecho: HechoDeDinero): HechoQueConsume[] {
@@ -12,7 +17,50 @@ function deUnHecho(hecho: HechoDeDinero): HechoQueConsume[] {
   return [devengado, { ...devengado, id: `${id}:patronal`, centavos: patronalCentavos, soloDelMes: true }];
 }
 
+/** Lo previsto va sin IVA: si todo lo que se vende lo paga, al anticipo se le quita para comparar base con base. */
+function sinIva(centavos: number, { impuestos, rubros }: DatosDelDinero): number {
+  const ingresos = rubros.filter((rubro) => rubro.mide === 'ingreso' && rubro.mueveDinero);
+  const separaIva = impuestos?.regimen?.iva === 'general' && ingresos.length > 0 && ingresos.every((r) => r.pagaIva);
+  return separaIva ? Math.round((centavos * 100) / (100 + impuestos!.tasas.iva)) : centavos;
+}
+
+/**
+ * Sin documento, un depósito es ingreso si Contabilidad lo lleva a una cuenta de ingresos; sin Contabilidad, solo si no
+ * hay módulo de ventas que lo cuente y el concepto es de cobros a clientes.
+ */
+function esIngreso(cobro: Extract<Bancario, { clase: 'cobro_bancario' }>, datos: DatosDelDinero): boolean {
+  const { contabilidad, conVentas } = datos;
+  if (!contabilidad) return !conVentas && cobro.esCobroDeClientes;
+  const cuentaId = contabilidad.cuentaDeConceptoBancario.get(cobro.conceptoBancarioId);
+  return !!cuentaId && contabilidad.cuentasDeIngreso.has(cuentaId);
+}
+
+/** Un pago del banco solo se reconoce por la cuenta contable de su concepto. */
+function delBanco(directo: Bancario & HechoQueConsume, datos: DatosDelDinero): HechoQueConsume[] {
+  if (directo.clase === 'cobro_bancario') return esIngreso(directo, datos) ? [directo] : [];
+  const cuentaId = datos.contabilidad?.cuentaDeConceptoBancario.get(directo.conceptoBancarioId);
+  return cuentaId ? [{ ...directo, cuentaId }] : [];
+}
+
+function deDirecto(directo: DineroDirecto, datos: DatosDelDinero): HechoQueConsume[] {
+  const { id, registradoEn, mes, centavos } = directo;
+  const base = { id, registradoEn, mes, centavos };
+  if (directo.clase === 'anticipo')
+    return [{ ...base, centavos: sinIva(centavos, datos), medidas: ['ingreso'], adelantado: true }];
+  if (directo.clase === 'gasto') {
+    const cuentas = datos.contabilidad?.cuentaDeConceptoDeGasto;
+    const cuentaId = cuentas?.get(directo.conceptoDeGastoId) ?? cuentas?.get(null);
+    return [{ ...base, medidas: ['gasto', 'compra'], conceptoId: directo.conceptoDeGastoId, cuentaId }];
+  }
+  const medidas = [directo.clase === 'cobro_bancario' ? 'ingreso' : 'gasto'] as const;
+  return delBanco({ ...directo, medidas }, datos);
+}
+
 export function hechosDe(datos: DatosDelDinero): HechoQueConsume[] {
   const { compras, aportes } = datos;
-  return [...compras, ...aportes.flatMap((aporte) => aporte.hechos ?? []).flatMap(deUnHecho)];
+  return [
+    ...compras,
+    ...aportes.flatMap((aporte) => aporte.hechos ?? []).flatMap(deUnHecho),
+    ...aportes.flatMap((aporte) => aporte.directos ?? []).flatMap((directo) => deDirecto(directo, datos)),
+  ];
 }

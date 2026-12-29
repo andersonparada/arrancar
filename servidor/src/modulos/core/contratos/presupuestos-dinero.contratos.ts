@@ -59,6 +59,19 @@ export interface HechoDeDinero extends HechoRegistrado {
   exportacionCentavos: number;
 }
 
+/**
+ * Dinero que se movió sin documento, o antes de él: también consume lo previsto. Nunca lo que ya se dice como venta,
+ * planilla o compra del libro.
+ */
+export type DineroDirecto = HechoRegistrado & { mes: string; centavos: number } & (
+    | { clase: 'gasto'; conceptoDeGastoId: string }
+    | { clase: 'pago_bancario'; conceptoBancarioId: string }
+    /** `esCobroDeClientes`: el flujo de efectivo lo tiene como cobro a clientes. */
+    | { clase: 'cobro_bancario'; conceptoBancarioId: string; esCobroDeClientes: boolean }
+    /** Lo que un cliente adelantó y aún no se aplicó a una venta. */
+    | { clase: 'anticipo' }
+  );
+
 export interface RetencionQueNosHacen {
   /** El mes en que se descuenta del impuesto (primer día). */
   mes: string;
@@ -87,6 +100,7 @@ export interface AporteDeDinero {
   saldos?: SaldoDeDinero[];
   pagos?: PagoPendiente[];
   hechos?: HechoDeDinero[];
+  directos?: DineroDirecto[];
   retencionesQueNosHacen?: RetencionQueNosHacen[];
   siembras?: SiembraConDinero[];
   /** Quien consulta no ve todos los registros del módulo. */
