@@ -3,7 +3,12 @@ import { TriangleAlert } from 'lucide-vue-next';
 import { RouterLink, useRoute } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearFechaHora } from '@/modulos/core/utilidades/formato';
-import { fraseDelAviso, fraseDePendientes, seArreglaEnLaConexion } from '../composables/aviso-de-facturas';
+import {
+  fraseDelAviso,
+  fraseDePendientes,
+  fraseDeRevision,
+  seArreglaEnLaConexion,
+} from '../composables/aviso-de-facturas';
 import { usarAvisoDeFacturas } from '../composables/usar-aviso-de-facturas';
 
 const ruta = useRoute();
@@ -22,6 +27,7 @@ const enlace = 'inline-block font-medium text-red-900 underline underline-offset
     <div class="min-w-0">
       <p class="font-medium">{{ fraseDelAviso(aviso, formatearFechaHora(aviso.desde)) }}</p>
       <p v-if="fraseDePendientes(aviso)">{{ fraseDePendientes(aviso) }}</p>
+      <p v-if="fraseDeRevision(aviso)">{{ fraseDeRevision(aviso) }}</p>
       <p class="mt-1 flex flex-wrap gap-x-4">
         <RouterLink
           v-if="ruta.path !== '/facturacion-fel/por-certificar'"

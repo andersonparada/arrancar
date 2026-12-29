@@ -51,8 +51,15 @@ export type SolicitudConHistorial = Solicitud & { historial: Intento[] };
 
 export interface AvisoDeFacturas {
   desde: string;
-  causa: 'credencial' | 'restauracion' | 'nit' | 'a_mano' | 'demora';
+  causa: 'credencial' | 'restauracion' | 'nit' | 'a_mano' | 'demora' | 'revision';
   pendientes: number;
+  porRevisar: number;
+}
+
+export interface ListaDeSolicitudes {
+  solicitudes: Solicitud[];
+  /** Quedaron terminadas sin enseñar; lo pendiente llega siempre completo. */
+  hayMasTerminadas: boolean;
 }
 
 const RUTA = '/facturacion-fel/solicitudes';
@@ -61,7 +68,7 @@ export class ApiSolicitudes {
   constructor(private readonly http: ClienteHttp) {}
 
   listar() {
-    return this.http.obtener<Solicitud[]>(RUTA);
+    return this.http.obtener<ListaDeSolicitudes>(RUTA);
   }
 
   obtener(id: string) {

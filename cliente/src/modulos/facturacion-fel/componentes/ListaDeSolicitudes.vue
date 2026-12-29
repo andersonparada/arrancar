@@ -8,6 +8,7 @@ defineProps<{
   grupos: { clave: GrupoDeSolicitud; titulo: string; filas: Solicitud[] }[];
   puede: (permiso: string) => boolean;
   reintentando: string | null;
+  hayMasTerminadas: boolean;
 }>();
 const emit = defineEmits<{ accion: [solicitud: Solicitud, accion: BotonDeSolicitud['accion']] }>();
 </script>
@@ -27,6 +28,9 @@ const emit = defineEmits<{ accion: [solicitud: Solicitud, accion: BotonDeSolicit
         >
           {{ grupo.titulo }} ({{ grupo.filas.length }})
         </component>
+        <p v-if="grupo.clave === 'terminadas' && hayMasTerminadas" class="mb-3 text-sm text-tierra-500">
+          Aquí están solo las terminadas más recientes. Lo que falta por resolver se muestra completo.
+        </p>
         <ul class="grid grid-cols-1 gap-3 md:grid-cols-2">
           <li v-for="solicitud in grupo.filas" :key="solicitud.id" class="min-w-0">
             <TarjetaDeSolicitud

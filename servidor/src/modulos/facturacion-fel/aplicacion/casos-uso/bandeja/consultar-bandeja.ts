@@ -34,12 +34,13 @@ function conAcciones(fila: FilaDeLaBandeja, quien: QuienMira): FilaConAcciones {
 export class ListarSolicitudes {
   constructor(private readonly dependencias: Dependencias) {}
 
-  async ejecutar(operador: Operador, { estado }: { estado?: string }): Promise<FilaConAcciones[]> {
+  async ejecutar(operador: Operador, { estado }: { estado?: string }) {
     const { unidadDeTrabajo, bandeja } = this.dependencias;
     const quien = await quienMira(operador, this.dependencias);
-    return unidadDeTrabajo.ejecutar(operador, async () =>
-      (await bandeja.listar(estado)).map((fila) => conAcciones(fila, quien)),
-    );
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { filas, hayMasTerminadas } = await bandeja.listar(estado);
+      return { solicitudes: filas.map((fila) => conAcciones(fila, quien)), hayMasTerminadas };
+    });
   }
 }
 

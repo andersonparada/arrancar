@@ -4,7 +4,13 @@ import { dependenciasCompartidas } from '../modulos/core/compartido/infraestruct
 import { casosDeBandeja } from '../modulos/facturacion-fel/composicion/bandeja.js';
 import { certificarDeMentira } from '../modulos/facturacion-fel/infraestructura/certificadores/simulador/certificacion-simulada.js';
 import { filaDe, MotorDePrueba, pasaUnaHora, vaciarSolicitudes } from './facturacion-fel-motor.soporte.js';
-import { emitir, fincaDePractica, operadorDeLaFinca, type FincaDePractica } from './facturacion-fel.soporte.js';
+import {
+  emitir,
+  fincaDePractica,
+  operadorDeLaFinca,
+  solicitudAMano,
+  type FincaDePractica,
+} from './facturacion-fel.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
@@ -16,6 +22,8 @@ let revisora: Operador;
 let motor: MotorDePrueba;
 
 const bandeja = () => casosDeBandeja(dependenciasCompartidas());
+
+const filasDe = async (operador: Operador) => (await bandeja().listar.ejecutar(operador, {})).solicitudes;
 
 beforeAll(async () => {
   finca = await fincaDePractica(entorno, { usuario: 'felbandeja', nit: '1234567-9' });
@@ -77,7 +85,7 @@ describe('bandeja de facturas por certificar', () => {
   it('dice qué se puede hacer con cada una y cuándo se vuelve a intentar', async () => {
     await emitir(finca);
 
-    const [propia] = await bandeja().listar.ejecutar(operadorDeLaFinca(finca), {});
+    const [propia] = await filasDe(operadorDeLaFinca(finca));
 
     expect(propia).toMatchObject({
       autoaprobada: false,
@@ -104,15 +112,31 @@ describe('bandeja de facturas por certificar', () => {
   it('lista sin cliente ni monto y solo lo de la empresa', async () => {
     const { solicitudId } = await emitir(finca);
 
-    const lista = await bandeja().listar.ejecutar(revisora, {});
+    const lista = await filasDe(revisora);
 
     expect(lista.map((una) => una.id)).toEqual([solicitudId]);
     expect(lista[0]).toMatchObject({ estado: 'pendiente', solicitadaPor: 'felbandeja', conexion: 'Simulada' });
     expect(JSON.stringify(lista)).not.toContain('Cliente de Prueba');
-    expect(await bandeja().listar.ejecutar(operadorDeLaFinca(ajena), {})).toEqual([]);
+    expect(await filasDe(operadorDeLaFinca(ajena))).toEqual([]);
     await expect(bandeja().obtener.ejecutar(operadorDeLaFinca(ajena), { solicitudId })).rejects.toMatchObject({
       codigo: 'no_encontrado',
     });
+  });
+
+  it('lo que falta por resolver no lo desplazan 200 terminadas posteriores, y el aviso lo cuenta', async () => {
+    const solicitudId = await sinRespuesta();
+    const terminada = { estado: 'cancelada', clase: 'documento' };
+    for (let i = 0; i < 201; i += 1) {
+      const nueva = solicitudAMano(finca, terminada);
+      await comoPropietario(nueva.sql, nueva.parametros);
+    }
+
+    const { solicitudes, hayMasTerminadas } = await bandeja().listar.ejecutar(revisora, {});
+
+    expect(solicitudes).toHaveLength(201);
+    expect(solicitudes[0]).toMatchObject({ id: solicitudId, estado: 'en_revision' });
+    expect(hayMasTerminadas).toBe(true);
+    expect((await bandeja().aviso.ejecutar(revisora)).aviso).toMatchObject({ causa: 'revision', porRevisar: 1 });
   });
 
   it('reintentar quita la espera; lo ya terminado no se reintenta', async () => {

@@ -1,8 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, count, desc, eq, inArray, isNull, lte, min, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lte, min, or, sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
-import type { FilaDeLaBandeja, RepositorioDeBandeja } from '../../aplicacion/puertos/repositorio-de-bandeja.js';
+import type {
+  CuantasDesde,
+  FilaDeLaBandeja,
+  ListaDeLaBandeja,
+  RepositorioDeBandeja,
+} from '../../aplicacion/puertos/repositorio-de-bandeja.js';
 import type { Intento, Tomada } from '../../aplicacion/puertos/repositorio-del-envio.js';
 import { conexiones } from './conexiones.tablas.js';
 import { intentos } from './contenidos.tablas.js';
@@ -48,6 +53,25 @@ const esperando = () =>
     and(inArray(s.estado, ['certificada', 'rechazada']), isNull(s.entregadaAlDuenoEn), eq(s.clase, 'documento')),
   );
 
+/** Las terminadas que se enseñan; lo que falta por resolver se trae completo. */
+const TERMINADAS_A_LA_VISTA = 200;
+
+/** Lo que todavía no terminó: nunca se recorta, o nadie podría resolverlo. */
+const sinTerminar = () =>
+  or(
+    inArray(s.estado, ['pendiente', 'enviando', 'incierta', 'recibida', 'en_revision']),
+    eq(s.aceptacion, 'rechazada'),
+    isNotNull(s.motivoDeLaSat),
+    and(
+      eq(s.clase, 'documento'),
+      or(
+        eq(s.estado, 'rechazada'),
+        isNotNull(s.errorDeEntrega),
+        and(eq(s.estado, 'certificada'), isNull(s.entregadaAlDuenoEn)),
+      ),
+    ),
+  )!;
+
 const consulta = () =>
   transaccionEnCurso()
     .select(columnas)
@@ -55,13 +79,25 @@ const consulta = () =>
     .innerJoin(conexiones, eq(conexiones.id, s.conexionId))
     .innerJoin(usuarios, eq(usuarios.id, s.solicitadaPor));
 
+async function documentosEn(estados: string[]): Promise<CuantasDesde> {
+  const [fila] = await transaccionEnCurso()
+    .select({ cuantas: count(), desde: min(s.creadoEn) })
+    .from(s)
+    .where(and(eq(s.clase, 'documento'), inArray(s.estado, estados)));
+  return { cuantas: fila?.cuantas ?? 0, desde: fila?.desde ?? null };
+}
+
 export class RepositorioDeBandejaDrizzle implements RepositorioDeBandeja {
-  async listar(estado?: string): Promise<FilaDeLaBandeja[]> {
-    const filas = await consulta()
-      .where(estado ? eq(s.estado, estado) : undefined)
+  async listar(estado?: string): Promise<ListaDeLaBandeja> {
+    const delEstado: SQL | undefined = estado ? eq(s.estado, estado) : undefined;
+    const porAtender = await consulta().where(and(delEstado, sinTerminar())).orderBy(asc(s.creadoEn), asc(s.id));
+    // «is not true» y no «not»: con la aceptación vacía, «not» daría nulo y escondería la fila.
+    const terminadas = await consulta()
+      .where(and(delEstado, sql`(${sinTerminar()}) is not true`))
       .orderBy(desc(s.creadoEn), desc(s.id))
-      .limit(200);
-    return filas as FilaDeLaBandeja[];
+      .limit(TERMINADAS_A_LA_VISTA + 1);
+    const filas = [...porAtender, ...terminadas.slice(0, TERMINADAS_A_LA_VISTA)] as FilaDeLaBandeja[];
+    return { filas, hayMasTerminadas: terminadas.length > TERMINADAS_A_LA_VISTA };
   }
 
   async buscar(id: string): Promise<FilaDeLaBandeja | null> {
@@ -95,12 +131,12 @@ export class RepositorioDeBandejaDrizzle implements RepositorioDeBandeja {
     return hechas.length > 0;
   }
 
-  async sinCertificar(): Promise<{ cuantas: number; desde: Date | null }> {
-    const [fila] = await transaccionEnCurso()
-      .select({ cuantas: count(), desde: min(s.creadoEn) })
-      .from(s)
-      .where(and(eq(s.clase, 'documento'), inArray(s.estado, ['pendiente', 'enviando', 'incierta', 'recibida'])));
-    return { cuantas: fila?.cuantas ?? 0, desde: fila?.desde ?? null };
+  sinCertificar(): Promise<CuantasDesde> {
+    return documentosEn(['pendiente', 'enviando', 'incierta', 'recibida']);
+  }
+
+  enRevision(): Promise<CuantasDesde> {
+    return documentosEn(['en_revision']);
   }
 
   async autorizarReenvio(

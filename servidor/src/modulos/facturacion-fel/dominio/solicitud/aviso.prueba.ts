@@ -15,6 +15,7 @@ const conexion = (cambios: Partial<SituacionDelEnvioDeLaEmpresa['conexiones'][nu
 const situacion = (cambios: Partial<SituacionDelEnvioDeLaEmpresa> = {}): SituacionDelEnvioDeLaEmpresa => ({
   conexiones: [conexion()],
   sinCertificar: { cuantas: 0, desde: null },
+  enRevision: { cuantas: 0, desde: null },
   minutosPendiente: 30,
   ahora,
   ...cambios,
@@ -29,13 +30,34 @@ describe('aviso de facturas que no están saliendo', () => {
   it('avisa cuando lo más viejo cumple el tiempo', () => {
     const aviso = avisoDeFacturas(situacion({ sinCertificar: { cuantas: 2, desde: hace(30) } }));
 
-    expect(aviso).toEqual({ desde: hace(30), causa: 'demora', pendientes: 2 });
+    expect(aviso).toEqual({ desde: hace(30), causa: 'demora', pendientes: 2, porRevisar: 0 });
   });
 
   it('una conexión detenida avisa de una vez y dice por qué', () => {
     const conexiones = [conexion({ detenidaEn: hace(1), motivoDeDetencion: 'credencial' })];
 
-    expect(avisoDeFacturas(situacion({ conexiones }))).toEqual({ desde: hace(1), causa: 'credencial', pendientes: 0 });
+    expect(avisoDeFacturas(situacion({ conexiones }))).toEqual({
+      desde: hace(1),
+      causa: 'credencial',
+      pendientes: 0,
+      porRevisar: 0,
+    });
+  });
+
+  it('lo que está en revisión avisa de una vez, y se suma a otra causa sin taparla', () => {
+    const enRevision = { cuantas: 1, desde: hace(2) };
+    const tarde = { cuantas: 2, desde: hace(40) };
+
+    expect(avisoDeFacturas(situacion({ enRevision }))).toEqual({
+      desde: hace(2),
+      causa: 'revision',
+      pendientes: 0,
+      porRevisar: 1,
+    });
+    expect(avisoDeFacturas(situacion({ enRevision, sinCertificar: tarde }))).toMatchObject({
+      causa: 'demora',
+      porRevisar: 1,
+    });
   });
 
   it('la conexión de pruebas detenida, o una que ya no está activa, no avisa', () => {

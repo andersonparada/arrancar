@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { AvisoDeFacturas } from '../servicios/solicitudes.api';
 import type { Solicitud } from '../servicios/solicitudes.api';
-import { fraseDelAviso, fraseDePendientes, seArreglaEnLaConexion } from './aviso-de-facturas';
+import { fraseDelAviso, fraseDePendientes, fraseDeRevision, seArreglaEnLaConexion } from './aviso-de-facturas';
 import { resultadoDeLaPrueba } from './factura-de-prueba';
 
 const aviso = (cambios: Partial<AvisoDeFacturas> = {}): AvisoDeFacturas => ({
   desde: '2026-12-28T15:10:00Z',
   causa: 'credencial',
   pendientes: 0,
+  porRevisar: 0,
   ...cambios,
 });
 
@@ -25,6 +26,22 @@ describe('aviso general', () => {
     expect(fraseDePendientes(aviso())).toBeNull();
     expect(fraseDePendientes(aviso({ pendientes: 1 }))).toBe('Hay 1 sin certificar.');
     expect(fraseDePendientes(aviso({ pendientes: 3 }))).toBe('Hay 3 sin certificar.');
+  });
+});
+
+describe('aviso de lo que espera revisión', () => {
+  it('lleva su propio texto y no manda a la conexión', () => {
+    const revision = aviso({ causa: 'revision', porRevisar: 2, pendientes: 4 });
+
+    expect(fraseDelAviso(revision, '28/12/2026 09:10')).toBe(
+      'Hay 2 facturas que alguien tiene que revisar, desde el 28/12/2026 09:10. No se resuelven solas.',
+    );
+    expect([fraseDePendientes(revision), fraseDeRevision(revision)]).toEqual([null, null]);
+    expect(seArreglaEnLaConexion(revision)).toBe(false);
+  });
+
+  it('con otra causa al frente, lo agrega', () => {
+    expect(fraseDeRevision(aviso({ porRevisar: 1 }))).toBe('Además hay 1 factura que alguien tiene que revisar.');
   });
 });
 

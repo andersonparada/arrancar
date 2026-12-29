@@ -15,7 +15,8 @@ import { VENTANAS_FACTURACION_FEL } from '../textos';
 
 const ventana = VENTANAS_FACTURACION_FEL.porCertificar;
 const sesion = usarSesion();
-const { solicitudes, grupos, cargando, fallo, cargar, reintentar, reintentando } = usarBandeja();
+const bandeja = usarBandeja();
+const { solicitudes, hayMasTerminadas, grupos, cargando, fallo, cargar, reintentar, reintentando } = bandeja;
 const { abierta, edicion, errores, enviando, abrir, cerrar, elegir, subirXml, reenviar } = usarSolicitud(cargar);
 
 function hacer(solicitud: Solicitud, accion: BotonDeSolicitud['accion']): void {
@@ -36,7 +37,14 @@ function hacer(solicitud: Solicitud, accion: BotonDeSolicitud['accion']): void {
 
     <p v-if="cargando && !solicitudes.length" class="text-sm text-tierra-500">Cargando…</p>
     <EstadoVacio v-else-if="!solicitudes.length && !fallo" :icono="FileCheck2" v-bind="BANDEJA_VACIA" />
-    <ListaDeSolicitudes v-else :grupos="grupos" :puede="sesion.puede" :reintentando="reintentando" @accion="hacer" />
+    <ListaDeSolicitudes
+      v-else
+      :grupos="grupos"
+      :puede="sesion.puede"
+      :reintentando="reintentando"
+      :hay-mas-terminadas="hayMasTerminadas"
+      @accion="hacer"
+    />
 
     <VentanaDeSolicitud
       v-model="edicion"

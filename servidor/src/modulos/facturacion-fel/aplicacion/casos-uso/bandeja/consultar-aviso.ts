@@ -6,7 +6,7 @@ import type { RepositorioDeConexiones } from '../../puertos/repositorio-de-conex
 
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
-  bandeja: Pick<RepositorioDeBandeja, 'sinCertificar'>;
+  bandeja: Pick<RepositorioDeBandeja, 'sinCertificar' | 'enRevision'>;
   conexiones: Pick<RepositorioDeConexiones, 'listar'>;
   minutosPendiente: (operador: Operador) => Promise<number>;
 }
@@ -21,6 +21,7 @@ export class ConsultarAviso {
       aviso: avisoDeFacturas({
         conexiones: await conexiones.listar(),
         sinCertificar: await bandeja.sinCertificar(),
+        enRevision: await bandeja.enRevision(),
         minutosPendiente: minutos,
         ahora: new Date(),
       }),
