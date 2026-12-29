@@ -5,6 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { rutaParaAplicar } from '../composables/aplicaciones/edicion-de-aplicacion';
 import { VENTANAS_DE_APLICACIONES } from '../textos-de-aplicaciones';
+import BotonCompensar from './compensaciones/BotonCompensar.vue';
 
 /** Los accesos del estado de cuenta de un cliente: saldo a favor, imprimir, cuenta de apertura y aplicar notas. */
 const props = defineProps<{ clienteId: string; conApertura: boolean; conNotas: boolean }>();
@@ -23,6 +24,7 @@ const aApertura = () => router.push({ name: 'cuentas-por-cobrar.apertura', query
 </script>
 
 <template>
+  <BotonCompensar :cliente-id="props.clienteId" />
   <BotonBase
     v-if="puede('cuentas-por-cobrar.cobros.ver')"
     variante="secundario"

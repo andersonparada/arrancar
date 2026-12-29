@@ -4,6 +4,7 @@ import { CONFIGURACION_DE_VENTAS } from './configuracion-del-modulo';
 import { ENTRADAS_DEL_DINERO_GUARDADO, RUTAS_DEL_DINERO_GUARDADO } from './dinero-guardado-del-modulo';
 import { CON_CAJA } from './requisitos-de-la-caja';
 import { ENTRADAS_DE_BANDEJAS, RUTAS_DE_BANDEJAS } from './rutas-de-bandejas';
+import { rutasDeCompensaciones } from './compensaciones-del-modulo';
 import { entradasDeCastigos, rutasDeCastigos } from './castigos-del-modulo';
 import { entradasDeAplicaciones, rutasDeAplicaciones } from './aplicaciones-del-modulo';
 import { entradasDeCobros, rutasDeCobros } from './cobros-del-modulo';
@@ -42,6 +43,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
     ...rutasDeAplicaciones,
     ...rutasDeSaldos,
     ...rutasDeCastigos,
+    ...rutasDeCompensaciones,
     ...rutasDeReportesDeCartera,
     ...RUTAS_DE_REPORTES_DE_VENTAS,
     ...RUTAS_DE_SIN_CARTERA,

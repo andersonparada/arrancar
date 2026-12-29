@@ -5,6 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import BotonCompensar from '../componentes/compensaciones/BotonCompensar.vue';
 import CastigosDelDocumento from '../componentes/castigos/CastigosDelDocumento.vue';
 import NacioDelRechazo from '../componentes/NacioDelRechazo.vue';
 import AjustesDelDocumento from '../componentes/saldos/AjustesDelDocumento.vue';
@@ -53,6 +54,10 @@ const volver = {
       >
         Cambiar vencimiento
       </BotonBase>
+      <BotonCompensar
+        v-if="ficha.clase === 'cargo' && ficha.estado === 'vigente' && Number(ficha.saldo) > 0"
+        :cliente-id="ficha.clienteId"
+      />
       <BotonBase
         v-if="notaConSaldoLibre(ficha)"
         v-permiso="'cuentas-por-cobrar.cobros.aplicar'"
