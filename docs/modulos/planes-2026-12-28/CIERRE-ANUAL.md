@@ -490,11 +490,11 @@ Se adaptan `contabilidad-mayor-por-periodo.api.prueba.ts` (cierre con SQL direct
 
 | Paso | Contenido | Cuándo |
 |---|---|---|
-| **CA-1a** | `cierre` deja de ser manual, con su veto; no se cierra el 13 por la ruta mensual ni se imprime en definitivo; checks; rubros de cuatro roles; auditoría del alta de enlaces; `recursosSensibles`; orden de bloqueo en `AnularPartida` | **Ya** |
-| **CA-1b** | Límite y auditoría al cambiar el rubro de una cuenta | **Ya** |
-| **CA-1c** | La revisión mensual pasa de `GET` a `POST` | **Ya** |
-| **CA-2** | Avisos de apertura (§8.1) | **Ya** |
-| **CA-3a** | Cuenta 2.1.29 en la nomenclatura sugerida | **Ya** |
+| **CA-1a** | `cierre` deja de ser manual, con su veto; no se cierra el 13 por la ruta mensual ni se imprime en definitivo; checks; rubros de cuatro roles; auditoría del alta de enlaces; `recursosSensibles`; orden de bloqueo en `AnularPartida` | **Hecho** (2026-12-28) |
+| **CA-1b** | Límite y auditoría al cambiar el rubro de una cuenta | **Hecho** (2026-12-28) |
+| **CA-1c** | La revisión mensual pasa de `GET` a `POST` | **Hecho** (2026-12-28) |
+| **CA-2** | Avisos de apertura (§8.1) | **Hecho** (2026-12-28) |
+| **CA-3a** | Cuenta 2.1.29 en la nomenclatura sugerida | **Hecho** (2026-12-28) |
 | CA-3b | Cuentas sugeridas de sociedad y de utilidades | Antes de la primera sociedad o empresa sobre utilidades |
 | CA-4 | Lectura: balance, inventario, patrimonio, flujo, auxiliar y líneas sin tercero | 2027 |
 | CA-5 | Balance de comprobación antes y después, con Excel y selector | 2027 |
@@ -514,7 +514,27 @@ Se adaptan `contabilidad-mayor-por-periodo.api.prueba.ts` (cierre con SQL direct
 - **Tope:** septiembre de 2027, ensayado con una copia de datos reales. Las fincas con servidor propio deben recibir la versión antes de diciembre.
 - **CA-14:** pérdida = Acumulados más Resultado del año, si el neto es pérdida. Capital pagado = rubro Capital sin las cuentas enlazadas a aportes, retiros y puente de apertura. El porcentaje va con vigencia. Las reservas se muestran aparte.
 
-**Fuera de este diseño, arreglo pequeño aparte:** `regenerar-periodo.ts` y `cancelar-aperturas.ts` guardan la auditoría sin `partidaParaAuditoria`, y puede quedar el tercero de un embargo (P-14). Seguridad no encontró un lector que lo exponga hoy.
+**Fuera de este diseño, arreglo pequeño aparte (hecho el 2026-12-28):** `regenerar-periodo.ts` y `cancelar-aperturas.ts` guardaban la auditoría sin `partidaParaAuditoria`, y podía quedar el tercero de un embargo (P-14). Las entradas ya guardadas no se cambian.
+
+### CA-1 a CA-3a: cómo quedó (2026-12-28)
+
+Migraciones de Contabilidad `0039` (check de la partida de cierre en el 13), `0040` (un período solo queda definitivo desde cerrado) y `0041` (`contabilidad.cuentas` en la auditoría permanente).
+
+Decisiones al programar:
+
+- **Borrador de tipo `cierre`:** solo se elimina o se devuelve. El servidor rechaza editarlo, enviarlo, aprobarlo, contabilizarlo, anularlo y reversarlo.
+- **Impresión en definitivo:** hasta CA-8 se rechaza cualquier libro cuyo rango incluya el 13, también Inventarios. La copia sí se imprime.
+- **Rubro:** cualquier rol enlazado que restrinja rubros impide el cambio, aunque admita también el nuevo. «Mes cerrado» es tener partidas contabilizadas en un período que no está abierto.
+- **Avisos de apertura:** cuentan las partidas de apertura no anuladas, también en borrador; salen en los meses del año en que empieza la contabilidad. Quien empieza en enero después del día 1 recibe el de mitad de año.
+- **Cuentas sugeridas:** los Excel son la «Propuesta 3», con 137 cuentas.
+
+Pendiente:
+
+- El motivo que piden los dos primeros avisos en el cierre anual va con CA-7 y CA-8.
+- La pantalla de cuentas no adelanta que el rubro está fijo: lo dice el mensaje al guardar.
+- Si el contador reversa su partida de apertura y escribe otra, las dos cuentan para el aviso.
+- El contador de la finca todavía no firma la «Propuesta 3».
+
 
 ## 12. Respuesta del representante del usuario (2026-12-28)
 

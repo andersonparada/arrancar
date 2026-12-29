@@ -9058,3 +9058,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   en la auditoría); la venta del hato se liga eligiendo la factura de una lista, sin montos para quien no ve las ventas; y
   se arreglaron los restos de huevos y de DETALLES-10 que eran errores. Detalle y lo que queda, en
   `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`, «ALTA-2: cómo quedó».
+- **2026-12-28 · CA-1 (cierre anual, lo urgente: CA-1a a CA-1c, CA-2 y CA-3a).** La partida de cierre ya no se hace a
+  mano y el 13 no se cierra ni se imprime en definitivo hasta CA-8; el rubro de una cuenta no cambia con un enlace que lo
+  pide ni con meses cerrados; la revisión de un mes es `POST`; la apertura avisa de las ventas y gastos que faltan o
+  sobran; y la nomenclatura sugerida trae 2.1.29 Gastos acumulados por pagar. Detalle y lo que queda, en
+  `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-1 a CA-3a: cómo quedó».
