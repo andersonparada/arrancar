@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -12,6 +13,7 @@ import { VENTANAS_PRESUPUESTOS } from '../textos';
 const props = defineProps<{ presupuestoId?: string }>();
 
 const router = useRouter();
+const veMontos = usarSesion().puede('presupuestos.presupuestos.ver');
 const ventana = VENTANAS_PRESUPUESTOS.presupuestos;
 const { edicion, cargando, enviando, errores, guardar } = usarFormularioDePresupuesto(props.presupuestoId ?? null);
 const volver = props.presupuestoId
@@ -35,6 +37,9 @@ async function guardarYVerFicha(): Promise<void> {
       :ayuda="AYUDA_PRESUPUESTOS.formularioDePresupuesto"
     />
 
+    <p v-if="!veMontos" class="text-sm font-medium" role="alert">
+      Para registrar también necesita «Ver presupuestos». Pídalo a quien administra la cuenta.
+    </p>
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
     <TarjetaBase v-else>
       <CamposDePresupuesto v-model="edicion" :errores="errores" />
@@ -42,7 +47,9 @@ async function guardarYVerFicha(): Promise<void> {
 
     <div class="flex justify-end gap-2">
       <BotonBase variante="secundario" @click="router.push(volver.ruta)">Cancelar</BotonBase>
-      <BotonBase tipo="submit" :cargando="enviando">{{ presupuestoId ? 'Guardar' : 'Continuar' }}</BotonBase>
+      <BotonBase tipo="submit" :cargando="enviando" :deshabilitado="!veMontos">{{
+        presupuestoId ? 'Guardar' : 'Continuar'
+      }}</BotonBase>
     </div>
   </form>
 </template>

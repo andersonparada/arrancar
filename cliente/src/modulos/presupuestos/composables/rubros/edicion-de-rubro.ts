@@ -12,9 +12,14 @@ export interface EdicionDeRubro {
   mueveDinero: boolean;
   pagaIva: boolean;
   activo: boolean;
+  /** «Mueve dinero» y «paga IVA» como estaban; `null` si es nuevo. */
+  antes: { mueveDinero: boolean; pagaIva: boolean } | null;
+  motivo: string;
 }
 
 const RUBRO_NUEVO: Omit<EdicionDeRubro, 'abierta' | 'id'> = {
+  antes: null,
+  motivo: '',
   nombre: '',
   grupo: '',
   orden: '',
@@ -37,8 +42,14 @@ export function edicionDe(rubro?: Rubro): EdicionDeRubro {
     mueveDinero: rubro.mueveDinero,
     pagaIva: rubro.pagaIva,
     activo: rubro.activo,
+    antes: { mueveDinero: rubro.mueveDinero, pagaIva: rubro.pagaIva },
+    motivo: '',
   };
 }
+
+/** Cambiar cómo cuenta para el dinero puede pedir motivo (si el rubro ya está en un presupuesto en uso). */
+export const cambiaElDinero = ({ antes, mueveDinero, pagaIva }: EdicionDeRubro): boolean =>
+  !!antes && (antes.mueveDinero !== mueveDinero || antes.pagaIva !== pagaIva);
 
 /** Lo que se manda al servidor: lo vacío como `null` y los números como números. */
 export const datosDeRubro = (edicion: EdicionDeRubro): DatosRubro => ({
@@ -49,6 +60,7 @@ export const datosDeRubro = (edicion: EdicionDeRubro): DatosRubro => ({
   mueveDinero: edicion.mueveDinero,
   pagaIva: edicion.pagaIva,
   activo: edicion.activo,
+  ...(cambiaElDinero(edicion) ? { motivo: textoONulo(edicion.motivo) } : {}),
 });
 
 /** El siguiente número de orden, para que no haya que pensarlo. */

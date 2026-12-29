@@ -5,7 +5,7 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { EstadoDeOrigenes } from '../../composables/rubros/usar-origenes';
 import ListaDeOrigenes from './ListaDeOrigenes.vue';
 
-defineProps<{ enviando: boolean }>();
+defineProps<{ enviando: boolean; conSiembras: boolean }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const estado = defineModel<EstadoDeOrigenes>({ required: true });
 </script>
@@ -19,6 +19,10 @@ const estado = defineModel<EstadoDeOrigenes>({ required: true });
     <p v-if="estado.cargando" class="text-sm text-tierra-500">Cargando…</p>
     <form v-else id="form-origenes" class="space-y-4" @submit.prevent="emit('guardar')">
       <p class="text-sm">Lo que marque se comparará contra este rubro. Cada una solo puede estar en un rubro.</p>
+      <p v-if="conSiembras && estado.rubro?.mide === 'gasto' && estado.admite.cuentas" class="text-sm" role="note">
+        Los insumos y jornales de las siembras no llegan a estas cuentas: se ven aparte, en «Siembras». Presupueste esos
+        jornales en un rubro «Solo dinero».
+      </p>
       <ListaDeOrigenes
         v-if="estado.admite.cuentas"
         v-model="estado.marcadas.cuentas"

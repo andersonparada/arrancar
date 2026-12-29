@@ -1,5 +1,6 @@
 import { computed, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiPresupuestos, type Cambio, type PresupuestoConRenglones } from '../../servicios/presupuestos.api';
 import { apiRubros, type Rubro } from '../../servicios/rubros.api';
@@ -32,6 +33,13 @@ function usarLecturaAlDia(fallo: Ref<boolean>, cargar: () => Promise<void>) {
   };
 }
 
+/** Sin permiso de ver rubros no se piden: la ficha abre igual y explica por qué no se puede anotar. */
+function usarRubrosParaElegir() {
+  const veRubros = usarSesion().puede('presupuestos.rubros.ver');
+  const pedir = () => (veRubros ? apiRubros.listar() : Promise.resolve([]));
+  return { rubros: usarCarga(pedir, [] as Rubro[], 'No se pudieron cargar los rubros.'), veRubros };
+}
+
 /** La ficha: el presupuesto con sus renglones, su historial y los rubros que se pueden elegir. */
 export function usarFichaDePresupuesto(presupuestoId: string) {
   const { datos, cargando, fallo, cargar } = usarCarga(
@@ -39,7 +47,7 @@ export function usarFichaDePresupuesto(presupuestoId: string) {
     { presupuesto: null, cambios: [] } as Ficha,
     'No se pudo cargar el presupuesto.',
   );
-  const rubros = usarCarga(() => apiRubros.listar(), [] as Rubro[], 'No se pudieron cargar los rubros.');
+  const { rubros, veRubros } = usarRubrosParaElegir();
   const presupuesto = computed(() => datos.value.presupuesto);
   const meses = computed(() =>
     presupuesto.value ? mesesDe(presupuesto.value.mesInicial, presupuesto.value.meses) : [],
@@ -54,6 +62,7 @@ export function usarFichaDePresupuesto(presupuestoId: string) {
     ...{ presupuesto, meses, renglones, secciones, editable, esperando, fallo },
     cambios: computed(() => datos.value.cambios),
     rubros: rubros.datos,
+    veRubros,
     recargar: cargar,
     alDia: usarLecturaAlDia(fallo, cargar),
     recargarRubros: rubros.cargar,

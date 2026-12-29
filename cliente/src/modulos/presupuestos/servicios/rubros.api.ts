@@ -43,7 +43,8 @@ export interface Rubro {
   activo: boolean;
 }
 
-export type DatosRubro = Omit<Rubro, 'id'>;
+/** El motivo solo va al cambiar «mueve dinero» o «paga IVA»; el servidor dice cuándo es obligatorio. */
+export type DatosRubro = Omit<Rubro, 'id'> & { motivo?: string | null };
 
 const RUTA = '/presupuestos/rubros';
 

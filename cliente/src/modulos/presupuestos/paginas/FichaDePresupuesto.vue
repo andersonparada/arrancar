@@ -50,6 +50,7 @@ const volver = {
       v-if="puedeEditar"
       v-model="p.captura.captura"
       :rubros="rubros"
+      :ve-rubros="p.veRubros"
       :meses="meses"
       :errores="p.captura.errores"
       :enviando="p.captura.enviando"

@@ -78,6 +78,7 @@ const tituloOrigenes = computed(() =>
     <VentanaDeOrigenes
       :model-value="origenes.estado"
       :enviando="origenes.enviando.value"
+      :con-siembras="sesion.moduloActivo('cultivos')"
       @cerrar="origenes.cerrar"
       @guardar="origenes.guardar"
     />

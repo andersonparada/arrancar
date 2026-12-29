@@ -13,6 +13,7 @@ import CamposDeCuanto from './CamposDeCuanto.vue';
 
 const props = defineProps<{
   rubros: Rubro[];
+  veRubros: boolean;
   meses: string[];
   errores: Record<string, string>;
   enviando: boolean;
@@ -35,7 +36,10 @@ const PLAZOS = Array.from({ length: 13 }, (_, n) => ({
 
 <template>
   <TarjetaBase>
-    <form class="space-y-4" aria-label="Agregar al presupuesto" @submit.prevent="emit('guardar')">
+    <p v-if="!veRubros" class="text-sm">
+      Para anotar aquí necesita también el permiso «Ver rubros de presupuesto». Pídalo a quien administra la cuenta.
+    </p>
+    <form v-else class="space-y-4" aria-label="Agregar al presupuesto" @submit.prevent="emit('guardar')">
       <h2 class="font-semibold">{{ cambiando ? 'Cambiar lo anotado' : '¿Qué va a comprar, pagar o recibir?' }}</h2>
       <div class="flex flex-col gap-2 sm:flex-row sm:items-start">
         <CampoSelector

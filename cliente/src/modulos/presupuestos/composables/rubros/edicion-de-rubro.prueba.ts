@@ -32,4 +32,10 @@ describe('ventana de rubros', () => {
   it('lo que no se llena se manda como null', () => {
     expect(datosDeRubro(edicionDe())).toMatchObject({ grupo: null });
   });
+
+  it('al cambiar «mueve dinero» manda el motivo', () => {
+    const edicion = { ...edicionDe(rubro), mueveDinero: false, motivo: ' Se usa de bodega ' };
+
+    expect(datosDeRubro(edicion)).toMatchObject({ mueveDinero: false, motivo: 'Se usa de bodega' });
+  });
 });
