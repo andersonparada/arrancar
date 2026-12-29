@@ -148,6 +148,46 @@ describe('el anticipo sin aplicar sigue pagando el impuesto de su venta', () => 
   });
 });
 
+describe('el depósito que es ingreso sigue pagando el impuesto de su venta', () => {
+  const conRegimen = (iva: string, deposito: DineroDirecto) =>
+    datosDeDinero({
+      rubros: [rubroDeDinero('ventas', { mide: 'ingreso', pagaIva: iva === 'general' })],
+      renglones: [renglonDe('ventas', '2027-05', 100_000)],
+      aportes: [aporte({ directos: [deposito] })],
+      impuestos: impuestosDe(iva),
+    });
+  const impuestos = (entrada: DatosDelDinero) =>
+    armarDineroPorMes(entrada).meses.flatMap((m) => m.impuestos.map((i) => [m.mes.slice(5, 7), i.monto]));
+  const entra = (entrada: DatosDelDinero) => armarDineroPorMes(entrada).meses.map((m) => m.entra);
+
+  it('régimen general: consume sin IVA, paga el de la venta completa y no vuelve a entrar como dinero', () => {
+    const entrada = conRegimen('general', cobro('deposito', 56_000));
+
+    expect(falta(entrada)).toEqual({ 'ventas 05': 50_000 });
+    expect(impuestos(entrada)).toEqual([['06', '12000.00']]);
+    expect(entra(entrada)).toEqual(['56000.00', '0.00', '0.00', '0.00']);
+  });
+
+  it('pequeño contribuyente: el 5 % también sobre lo depositado', () => {
+    expect(impuestos(conRegimen('pequeno_contribuyente', cobro('deposito', 56_000)))).toEqual([['06', '5000.00']]);
+  });
+
+  it('el del mes anterior sin declarar paga por su propio mes', () => {
+    const deAbril: DineroDirecto = { ...cobro('deposito', 56_000), mes: '2027-04-01' };
+
+    expect(impuestos(conRegimen('pequeno_contribuyente', deAbril))).toEqual([
+      ['05', '2800.00'],
+      ['06', '5000.00'],
+    ]);
+  });
+
+  it('el que no es ingreso no paga impuesto', () => {
+    const prestamo = cobro('prestamo', 56_000, false);
+
+    expect(impuestos(conRegimen('pequeno_contribuyente', prestamo))).toEqual([['06', '5000.00']]);
+  });
+});
+
 describe('notas', () => {
   const RENGLONES = [renglonDe('luz', '2027-04', 500), renglonDe('luz', '2027-05', 500)];
   const factura = { ...compra('2027-04', 500, 'concepto-de-luz'), documentoId: 'factura' };

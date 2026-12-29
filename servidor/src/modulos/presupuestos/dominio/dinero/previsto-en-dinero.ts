@@ -1,7 +1,7 @@
 /** Convierte lo previsto que falta en pagos, en actividad para los impuestos y en las preguntas pendientes. */
 import { desplazarMes } from '../meses.js';
 import type { DatosDelDinero } from './entrada.js';
-import { ventasPorAnticipos, type VentaGravada } from './hechos.js';
+import { ventasSinDocumento, type VentaGravada } from './hechos.js';
 import { actividadEnCero, type Actividad } from './impuestos.js';
 import type { Pieza, RubroDelDinero } from './previsto.js';
 import type { SentidoDelDinero } from '../../../core/contratos/presupuestos-dinero.contratos.js';
@@ -82,7 +82,7 @@ function sumarVenta(actividad: Actividad, venta: VentaGravada): void {
 }
 
 /**
- * La actividad de cada mes: ventas y retenciones que ya ocurrieron, crédito de compras, anticipos sin aplicar y lo
+ * La actividad de cada mes: ventas y retenciones que ya ocurrieron, crédito de compras, lo cobrado sin documento y lo
  * previsto que falta.
  */
 export function actividadPorMes(reparto: PrevistoRepartido, datos: DatosDelDinero): (mes: string) => Actividad {
@@ -91,7 +91,7 @@ export function actividadPorMes(reparto: PrevistoRepartido, datos: DatosDelDiner
   const de = (mes: string) => porMes.get(mes) ?? porMes.set(mes, actividadEnCero()).get(mes)!;
   for (const [mes, centavos] of datos.creditoPorMes) de(mes).ivaCredito += centavos;
   const vendido = datos.aportes.flatMap((a) => a.hechos ?? []).filter((h) => h.clase === 'venta');
-  for (const venta of [...vendido, ...ventasPorAnticipos(datos)]) sumarVenta(de(venta.mes), venta);
+  for (const venta of [...vendido, ...ventasSinDocumento(datos)]) sumarVenta(de(venta.mes), venta);
   for (const retencion of datos.aportes.flatMap((a) => a.retencionesQueNosHacen ?? [])) {
     de(retencion.mes)[retencion.impuesto === 'iva' ? 'retencionIva' : 'retencionIsr'] += retencion.centavos;
   }

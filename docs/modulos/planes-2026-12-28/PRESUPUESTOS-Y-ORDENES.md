@@ -847,7 +847,8 @@ de lo más viejo a lo más nuevo. Ya no importa si una parte es original o movid
 - **Bancos:** cheques y notas sin módulo de origen, con concepto propio (no del sistema) y que no lleve factura. Un
   pago necesita Contabilidad: la cuenta enlazada al concepto debe estar en el rubro. Un depósito es ingreso si su cuenta
   es de ingresos; sin Contabilidad, solo si no hay Libro de ventas ni Ventas y cobros y el concepto es de «Cobros a
-  clientes».
+  clientes». Ese depósito sigue pagando los impuestos de su venta, por su propio mes (en régimen general se le
+  quita el IVA igual que al anticipo); no vuelve a entrar como dinero.
 - **Anticipos de clientes:** lo que queda sin aplicar consume la venta prevista desde el mes pactado de entrega (o el
   del recibo), también de meses siguientes. En régimen general se le quita el IVA si todos los rubros de ingreso lo
   pagan. Si su factura ya está en el libro de ventas, cuenta solo la venta.
@@ -864,7 +865,8 @@ con motivo si la empresa lo exige y clave de idempotencia. La base solo deja ent
   atraso del rubro. A7 debe decirlo o proponer deshacer la marca.
 - No se reconocen: el pago directo de Bancos sin Contabilidad, o a un rubro de compra o inversión (solo tienen
   conceptos del libro), y los gastos sin documento de Cuentas por liquidar.
-- El contador no ha revisado qué movimientos de Bancos cuentan ni el IVA que se le quita al anticipo.
+- El contador no ha revisado qué movimientos de Bancos cuentan ni el IVA que se le quita al anticipo y al depósito.
+  Con módulo de ventas, un depósito suelto a una cuenta de ingresos (intereses, por ejemplo) también paga como venta.
 - La ventana «Agregar algo no previsto» no se probó en el navegador.
 
 ## 16. Respuesta del representante

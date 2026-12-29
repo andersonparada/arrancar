@@ -23,28 +23,11 @@ function deUnHecho(hecho: HechoDeDinero): HechoQueConsume[] {
   return [devengado, { ...devengado, id: `${id}:patronal`, centavos: patronalCentavos, soloDelMes: true }];
 }
 
-/** Lo previsto va sin IVA: si todo lo que se vende lo paga, al anticipo se le quita para comparar base con base. */
+/** Lo previsto va sin IVA: si todo lo que se vende lo paga, a lo cobrado se le quita para comparar base con base. */
 function sinIva(centavos: number, { impuestos, rubros }: DatosDelDinero): number {
   const ingresos = rubros.filter((rubro) => rubro.mide === 'ingreso' && rubro.mueveDinero);
   const separaIva = impuestos?.regimen?.iva === 'general' && ingresos.length > 0 && ingresos.every((r) => r.pagaIva);
   return separaIva ? Math.round((centavos * 100) / (100 + impuestos!.tasas.iva)) : centavos;
-}
-
-/**
- * Un anticipo sin aplicar ya no está en lo previsto, pero su venta todavía paga impuestos: en el mes pactado de entrega
- * (o el actual, si ya pasó). Cuenta solo para los impuestos; el dinero ya está en el saldo de hoy.
- */
-export function ventasPorAnticipos(datos: DatosDelDinero): VentaGravada[] {
-  const mesActual = `${datos.hoy.slice(0, 7)}-01`;
-  const directos = datos.aportes.flatMap((aporte) => aporte.directos ?? []);
-  return directos
-    .filter((directo) => directo.clase === 'anticipo')
-    .map(({ mes, centavos }) => {
-      const baseCentavos = sinIva(centavos, datos);
-      const ivaCentavos = centavos - baseCentavos;
-      const enQueMes = mes > mesActual ? mes : mesActual;
-      return { mes: enQueMes, baseCentavos, ivaCentavos, totalCentavos: centavos, exportacionCentavos: 0 };
-    });
 }
 
 /**
@@ -58,9 +41,37 @@ function esIngreso(cobro: Extract<Bancario, { clase: 'cobro_bancario' }>, datos:
   return !!cuentaId && contabilidad.cuentasDeIngreso.has(cuentaId);
 }
 
+/**
+ * El mes en que paga impuestos lo cobrado sin documento: el depósito, en el suyo; el anticipo, en el pactado de entrega
+ * (o el actual, si ya pasó). Nulo si no es una venta.
+ */
+function mesDeLaVenta(directo: DineroDirecto, datos: DatosDelDinero): string | null {
+  if (directo.clase === 'cobro_bancario') return esIngreso(directo, datos) ? directo.mes : null;
+  if (directo.clase !== 'anticipo') return null;
+  const mesActual = `${datos.hoy.slice(0, 7)}-01`;
+  return directo.mes > mesActual ? directo.mes : mesActual;
+}
+
+/**
+ * Un anticipo sin aplicar o un depósito que es ingreso ya no están en lo previsto, pero su venta todavía paga impuestos.
+ * Cuentan solo para los impuestos; el dinero ya está en el saldo de hoy.
+ */
+export function ventasSinDocumento(datos: DatosDelDinero): VentaGravada[] {
+  const directos = datos.aportes.flatMap((aporte) => aporte.directos ?? []);
+  return directos.flatMap((directo) => {
+    const mes = mesDeLaVenta(directo, datos);
+    if (!mes) return [];
+    const baseCentavos = sinIva(directo.centavos, datos);
+    const ivaCentavos = directo.centavos - baseCentavos;
+    return [{ mes, baseCentavos, ivaCentavos, totalCentavos: directo.centavos, exportacionCentavos: 0 }];
+  });
+}
+
 /** Un pago del banco solo se reconoce por la cuenta contable de su concepto. */
 function delBanco(directo: Bancario & HechoQueConsume, datos: DatosDelDinero): HechoQueConsume[] {
-  if (directo.clase === 'cobro_bancario') return esIngreso(directo, datos) ? [directo] : [];
+  if (directo.clase === 'cobro_bancario') {
+    return esIngreso(directo, datos) ? [{ ...directo, centavos: sinIva(directo.centavos, datos) }] : [];
+  }
   const cuentaId = datos.contabilidad?.cuentaDeConceptoBancario.get(directo.conceptoBancarioId);
   return cuentaId ? [{ ...directo, cuentaId }] : [];
 }
