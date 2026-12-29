@@ -87,3 +87,12 @@ export function acuerdoDeAnulacion({ referenciaDeAnulacion, porErrorDeRegistro }
   if ((referencia === null) !== porErrorDeRegistro) throw new AnulacionSinAcuerdo();
   return referencia;
 }
+
+/** Anular hoy una compensación de un año ya terminado puede ser corrección de un error: que lo valore el contador. */
+export function avisoDeOtroAnio(fechaDeLaCompensacion: string, fechaDeAnulacion: string): string[] {
+  const anio = fechaDeLaCompensacion.slice(0, 4);
+  if (anio === fechaDeAnulacion.slice(0, 4)) return [];
+  return [
+    `La compensación es de ${anio} y la anulación queda con fecha de hoy. Avise a su contador para que valore si es una corrección de error (NIIF para las PYMES, sección 10).`,
+  ];
+}

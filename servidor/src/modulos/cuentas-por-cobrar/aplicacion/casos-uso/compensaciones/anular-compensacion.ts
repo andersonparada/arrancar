@@ -3,7 +3,7 @@ import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { CompensacionYaAnulada } from '../../../dominio/compensaciones/errores.js';
 import { CompensacionAnulada } from '../../../dominio/compensaciones/eventos.js';
 import { numeroDeCompensacion, RECURSO_DE_COMPENSACIONES } from '../../../dominio/compensaciones/compensacion.js';
-import { acuerdoDeAnulacion, type RazonDeAnulacion } from '../../../dominio/compensaciones/reglas.js';
+import { acuerdoDeAnulacion, type RazonDeAnulacion, avisoDeOtroAnio } from '../../../dominio/compensaciones/reglas.js';
 import { bloquearCargosDe } from '../../apoyo/cobros/candados-del-recibo.js';
 import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
 import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
@@ -27,6 +27,11 @@ interface Baja {
 }
 
 const AVISO_DE_ESCRITURA = 'Se hizo escritura pública: consulte con su notario cómo dejarla sin efecto.';
+
+const avisosDeLaBaja = ({ tipoDeRespaldo, fecha }: CompensacionLeida, hoy: string): string[] => [
+  ...(tipoDeRespaldo === 'escritura_publica' ? [AVISO_DE_ESCRITURA] : []),
+  ...avisoDeOtroAnio(fecha, hoy),
+];
 
 /**
  * Anula una compensación entera: en una sola transacción, Cuentas por pagar anula su pago (primero, por el orden de
@@ -60,7 +65,7 @@ export class AnularCompensacion extends CasoDeUsoConFuncion<
     await this.anularElCobro(operador, baja);
     await this.anular(operador, baja);
     await this.avisar(operador, baja.anterior);
-    const extra = baja.anterior.tipoDeRespaldo === 'escritura_publica' ? [AVISO_DE_ESCRITURA] : [];
+    const extra = avisosDeLaBaja(baja.anterior, fecha);
     return detalleDeCompensacion(this.dependencias, pedido.id, [...avisos, ...extra]);
   }
 
