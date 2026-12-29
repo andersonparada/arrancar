@@ -1,0 +1,85 @@
+/** La lógica de «Conectar mi certificador», sin Vue. */
+import type { Certificador, Conexion, EstadoDeConexion, UsoDeConexion } from '../servicios/conexiones.api';
+
+export interface EdicionDeConexion {
+  abierta: boolean;
+  paso: PasoDelAsistente;
+  /** `null` mientras no se ha creado. */
+  conexionId: string | null;
+  certificador: string;
+  nombre: string;
+  uso: UsoDeConexion;
+  contrasena: string;
+  credenciales: Record<string, string>;
+  /** Lo que respondió la última prueba. */
+  prueba: { correcta: boolean; mensaje: string } | null;
+}
+
+export type PasoDelAsistente = 'certificador' | 'datos' | 'probar';
+
+export const TITULOS_DE_PASO: Record<PasoDelAsistente, string> = {
+  certificador: '¿Cuál es su certificador?',
+  datos: 'Escriba los datos que le dieron',
+  probar: 'Probar la conexión',
+};
+
+export const nuevaEdicion = (certificadores: readonly Certificador[]): EdicionDeConexion => ({
+  abierta: true,
+  paso: 'certificador',
+  conexionId: null,
+  certificador: certificadores.length === 1 ? certificadores[0]!.clave : '',
+  nombre: certificadores.length === 1 ? certificadores[0]!.nombre : '',
+  uso: 'pruebas',
+  contrasena: '',
+  credenciales: {},
+  prueba: null,
+});
+
+/** Retoma una conexión a medias: en sus datos si le faltan, o directo a probarla. */
+export function edicionDe(conexion: Conexion): EdicionDeConexion {
+  const faltan = conexion.credenciales.some((una) => !una.guardada);
+  const { id: conexionId, certificador, nombre, uso } = conexion;
+  const base = { ...nuevaEdicion([]), conexionId, certificador, nombre, uso };
+  return { ...base, paso: faltan ? 'datos' : 'probar' };
+}
+
+/** Después de elegir: quien no pide datos pasa directo a probar. */
+export const pasoTrasElegir = (certificador: Certificador | undefined): PasoDelAsistente =>
+  certificador?.credenciales.length ? 'datos' : 'probar';
+
+/** Solo lo que se escribió: un campo vacío deja lo que ya estaba guardado. */
+export function credencialesEscritas(credenciales: Record<string, string>): Record<string, string> {
+  const escritas = Object.entries(credenciales).filter(([, valor]) => valor.trim() !== '');
+  return Object.fromEntries(escritas.map(([campo, valor]) => [campo, valor.trim()]));
+}
+
+export const TEXTOS_DE_ESTADO: Record<EstadoDeConexion, string> = {
+  borrador: 'Sin activar',
+  activa: 'Activa',
+  solo_consulta: 'Solo consulta',
+  cerrada: 'Cerrada',
+};
+
+export const TEXTOS_DE_USO: Record<UsoDeConexion, string> = {
+  pruebas: 'De pruebas',
+  operacion: 'Para facturar de verdad',
+};
+
+export type AccionDeConexion = 'configurar' | 'activar' | 'retirar' | 'cerrar';
+
+const ACCIONES: Record<EstadoDeConexion, readonly AccionDeConexion[]> = {
+  borrador: ['configurar', 'activar', 'cerrar'],
+  activa: ['configurar', 'retirar', 'cerrar'],
+  solo_consulta: ['configurar', 'activar', 'cerrar'],
+  cerrada: [],
+};
+
+/** Lo que se ofrece según el estado; activar, solo si ya se probó con éxito. */
+export function accionesDe({ estado, resultadoDeLaPrueba }: Conexion): AccionDeConexion[] {
+  return ACCIONES[estado].filter((accion) => accion !== 'activar' || resultadoDeLaPrueba === 'correcta');
+}
+
+export function textoDeLaPrueba({ probadaEn, resultadoDeLaPrueba }: Conexion): string {
+  if (!probadaEn) return 'Sin probar';
+  return resultadoDeLaPrueba === 'correcta' ? 'La conexión respondió' : (resultadoDeLaPrueba ?? 'Sin respuesta');
+}

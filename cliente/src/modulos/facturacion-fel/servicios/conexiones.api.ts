@@ -1,0 +1,76 @@
+import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+
+export interface CampoDeCredencial {
+  campo: string;
+  etiqueta: string;
+  ayuda: string;
+  secreto: boolean;
+}
+
+export interface Certificador {
+  clave: string;
+  nombre: string;
+  credenciales: CampoDeCredencial[];
+  aprobadoParaOperacion: boolean;
+}
+
+export type UsoDeConexion = 'operacion' | 'pruebas';
+export type EstadoDeConexion = 'borrador' | 'activa' | 'solo_consulta' | 'cerrada';
+
+export interface Conexion {
+  id: string;
+  nombre: string;
+  certificador: string;
+  certificadorNombre: string;
+  uso: UsoDeConexion;
+  esDePractica: boolean;
+  estado: EstadoDeConexion;
+  probadaEn: string | null;
+  resultadoDeLaPrueba: string | null;
+  fechaDelContrato: string | null;
+  /** El servidor nunca manda el valor. */
+  credenciales: { campo: string; guardada: boolean; cambiadaEn: string | null; cambiadaPor: string | null }[];
+}
+
+export interface DatosDeConexion {
+  nombre: string;
+  certificador: string;
+  uso: UsoDeConexion;
+}
+
+export interface DatosDeCredenciales {
+  contrasena: string;
+  credenciales: Record<string, string>;
+}
+
+const RUTA = '/facturacion-fel/conexiones';
+
+export class ApiConexiones {
+  constructor(private readonly http: ClienteHttp) {}
+
+  certificadores() {
+    return this.http.obtener<Certificador[]>('/facturacion-fel/certificadores');
+  }
+
+  listar() {
+    return this.http.obtener<Conexion[]>(RUTA);
+  }
+
+  crear(datos: DatosDeConexion) {
+    return this.http.crear<Conexion>(RUTA, datos);
+  }
+
+  guardarCredenciales(id: string, datos: DatosDeCredenciales) {
+    return this.http.reemplazar<void>(`${RUTA}/${id}/credenciales`, datos);
+  }
+
+  probar(id: string) {
+    return this.http.crear<{ correcta: boolean; mensaje: string }>(`${RUTA}/${id}/probar`, {});
+  }
+
+  cambiarEstado(id: string, accion: 'activar' | 'retirar' | 'cerrar') {
+    return this.http.crear<void>(`${RUTA}/${id}/${accion}`, {});
+  }
+}
+
+export const apiConexiones = new ApiConexiones(clienteHttp);

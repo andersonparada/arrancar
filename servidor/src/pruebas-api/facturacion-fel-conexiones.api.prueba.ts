@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
 const CONEXIONES = '/api/facturacion-fel/conexiones';
@@ -65,6 +65,19 @@ describe('conexiones por API', () => {
 
     expect(mala.cuerpo.error.codigo).toBe('credencial_incorrecta');
     expect(JSON.stringify(mala.cuerpo)).not.toContain('no-debe-salir');
+  });
+
+  it('quien solo ve no crea, no prueba ni cambia el emisor', async () => {
+    const mirona = await crearUsuarioConPermisos(entorno, practica, {
+      nombres: 'Solo',
+      apellidos: 'Mira',
+      permisos: ['facturacion-fel.conexiones.ver', 'facturacion-fel.datos-del-emisor.ver'],
+    });
+
+    expect((await mirona.get(CONEXIONES)).estado).toBe(200);
+    expect((await mirona.post(CONEXIONES, simulada({ nombre: 'Otra' }))).estado).toBe(403);
+    expect((await mirona.post(`${CONEXIONES}/${conexionId}/probar`, {})).estado).toBe(403);
+    expect((await mirona.put('/api/facturacion-fel/emisor', { correoDeCopia: '' })).estado).toBe(403);
   });
 
   it('con la conexión activa no se cambia el NIT; cerrada, sí', async () => {
