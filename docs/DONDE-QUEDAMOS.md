@@ -49,6 +49,8 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **21:30, en marcha:** `fel-1.js`: diseño definitivo de Factura electrónica y sus tandas A y B (`t_fela`, `t_felb`), diseño definitivo de Producción (guardar en `planes-2026-12-28/PRODUCCION.md`) y RECIBO-1
+  (`t_recibo`). Borradores en `planes-2026-12-28/borradores/`. **Del dueño para la factura real:** manual de un certificador y, del portal de la SAT, la resolución vigente, «Reglas y Validaciones» y los esquemas.
 - **21:10, publicado en `main` (`0b55ae9e`):** REC-1 y CA-1. Suite s79 en verde: servidor 27,257, cliente 8,216, generador 55. **«Volver día común» ya se puede mostrar en la demo.**
 - **21:15, en marcha:** CA-8 a CA-12 (`ca-8-12.js`, `t_ca8`, `t_ca11`) y Presupuestos A1 a A3 (`presupuestos-a.js`, `t_presa`, `t_presb`; rama aparte). Unidos en `union-c`, sin publicar: DETALLES-18 y CA-4
   a CA-7 (Contabilidad `0042` y `0043`), para la suite s80.

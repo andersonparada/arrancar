@@ -51,10 +51,12 @@ const anularPartida = (id: string) =>
 
 describe('lo que nace', () => {
   it('un período nace abierto y una partida en borrador', async () => {
-    const cerrado = ejecutar(
-      a.contexto,
-      `insert into contabilidad.periodos (empresa_id, ejercicio, mes, desde, hasta, estado, cerrado_en)
-       values ('${a.contexto.empresaId}', 2001, 13, '2001-12-31', '2001-12-31', 'cerrado', now())`,
+    const cerrado = await mensajeDe(
+      ejecutar(
+        a.contexto,
+        `insert into contabilidad.periodos (empresa_id, ejercicio, mes, desde, hasta, estado, cerrado_en)
+         values ('${a.contexto.empresaId}', 2001, 13, '2001-12-31', '2001-12-31', 'cerrado', now())`,
+      ),
     );
     await periodo(a);
     const contabilizada = ejecutar(
@@ -64,7 +66,7 @@ describe('lo que nace', () => {
        values ('${a.contexto.empresaId}', 'cierre', 'contabilizada', '2026-09-15', 2026, 9, 'Prueba', 0, 999, 2026)`,
     );
 
-    expect(await mensajeDe(cerrado)).toBe('Un período nace abierto');
+    expect(cerrado).toBe('Un período nace abierto');
     expect(await mensajeDe(contabilizada)).toBe('Una partida nace en borrador');
   });
 
@@ -103,11 +105,11 @@ describe('el período de cierre y la constancia', () => {
   it('el 13 no se cierra sin constancia, ni hay constancia con el 13 abierto', async () => {
     await periodo13(a, 2010);
 
-    const sinConstancia = juntas(a, cerrar13(2010));
-    const conEl13Abierto = juntas(a, insertarConstancia(a, { ejercicio: 2010 }));
+    const sinConstancia = await mensajeDe(juntas(a, cerrar13(2010)));
+    const conEl13Abierto = await mensajeDe(juntas(a, insertarConstancia(a, { ejercicio: 2010 })));
 
-    expect(await mensajeDe(sinConstancia)).toContain('si y solo si hay constancia vigente');
-    expect(await mensajeDe(conEl13Abierto)).toContain('si y solo si hay constancia vigente');
+    expect(sinConstancia).toContain('si y solo si hay constancia vigente');
+    expect(conEl13Abierto).toContain('si y solo si hay constancia vigente');
     await expect(juntas(a, cerrar13(2010), insertarConstancia(a, { ejercicio: 2010 }))).resolves.toBeUndefined();
     expect(await mensajeDe(juntas(a, abrir13(2010)))).toContain('si y solo si');
     await expect(juntas(a, anularConstancia(2010), abrir13(2010))).resolves.toBeUndefined();
