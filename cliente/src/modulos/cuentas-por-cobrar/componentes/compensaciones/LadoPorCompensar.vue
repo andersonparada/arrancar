@@ -49,7 +49,7 @@ const elegir = (renglon: RenglonPorElegir, evento: Event): void =>
                 <InsigniaBase v-if="renglon.sinFactura">Sin factura</InsigniaBase>
               </span>
               <span class="block text-xs text-tierra-600 dark:text-tierra-300">{{ renglon.detalle }}</span>
-              <span class="block text-sm">Queda por pagar {{ formatearMonto(renglon.saldo) }}</span>
+              <span class="block text-sm">Pendiente {{ formatearMonto(renglon.saldo) }}</span>
               <span v-if="renglon.apagado" class="block text-sm font-medium">{{ renglon.apagado }}</span>
             </span>
           </label>

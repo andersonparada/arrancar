@@ -41,9 +41,11 @@ describe('lo que no se deja compensar', () => {
   });
 
   it('a quien retiene o si la empresa retiene, pide confirmar', async () => {
-    expect(await rechazo(igual('1.00', { confirmoSinRetencionPorPagar: false }))).toBe(
-      'retencion_por_confirmar_al_pagar',
-    );
+    const sinConfirmar = await e.compensar(igual('1.00', { confirmoSinRetencionPorPagar: false }));
+    expect(sinConfirmar.cuerpo.error).toMatchObject({
+      codigo: 'retencion_por_confirmar_al_pagar',
+      detalles: { campo: 'confirmoSinRetencionPorPagar' },
+    });
     await hacerAgenteElCliente(e.cobros.escenario, { agenteDeRetencionIva: 'otro' });
     expect(await rechazo(igual('1.00'))).toBe('retencion_por_confirmar_al_cobrar');
     await hacerAgenteElCliente(e.cobros.escenario, { agenteDeRetencionIva: 'ninguno' });

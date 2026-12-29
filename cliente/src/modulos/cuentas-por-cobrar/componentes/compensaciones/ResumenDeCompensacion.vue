@@ -33,7 +33,7 @@ const dinero = (centavos: number): string => formatearMonto(centavosATexto(centa
         Igualar al menor
       </BotonBase>
       <BotonBase tipo="submit" :cargando="enviando">
-        Compensar<template v-if="resumen.compensado !== null"> {{ dinero(resumen.compensado) }}</template>
+        {{ resumen.compensado === null ? 'Compensar' : `Compensar ${dinero(resumen.compensado)}` }}
       </BotonBase>
     </div>
   </div>

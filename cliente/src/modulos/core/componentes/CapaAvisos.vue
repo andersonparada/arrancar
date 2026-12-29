@@ -30,7 +30,7 @@ const colores = {
 
 <template>
   <div
-    class="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-2 p-4 pt-[max(1rem,env(safe-area-inset-top))]"
+    class="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-2 p-4 pt-[max(1rem,env(safe-area-inset-top))] print:hidden"
     aria-live="polite"
   >
     <TransitionGroup

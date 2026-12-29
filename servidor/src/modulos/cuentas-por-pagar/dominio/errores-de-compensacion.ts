@@ -7,7 +7,7 @@ export class RetencionPorConfirmarAlPagar extends ReglaDeNegocioInfringida {
   constructor(documentos: readonly string[]) {
     super(
       `¿Le van a retener a ${documentos.join(', ')}? Si es así, registre primero la retención o deje ese saldo sin compensar; si no, confírmelo.`,
-      'confirmoSinRetencionPorPagar',
+      { campo: 'confirmoSinRetencionPorPagar' },
     );
   }
 }
