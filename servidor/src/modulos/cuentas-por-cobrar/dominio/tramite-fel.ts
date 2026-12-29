@@ -22,6 +22,9 @@ export const ESTADOS_DE_TRAMITE_VIVO: readonly EstadoDeTramite[] = [
 ];
 
 /** Con certificador la única causa: la factura se anula de verdad en la SAT. */
+/** Las clases de trámite que se siguen desde la anulación de una venta. */
+export const CLASE_DE_ANULACION: ClaseDeTramite = 'anular_venta';
+
 export const CAUSA_DEL_TRAMITE = 'fel_anulada_en_la_sat';
 
 export class ErrorDeCapturaConCertificador extends DatoInvalido {
