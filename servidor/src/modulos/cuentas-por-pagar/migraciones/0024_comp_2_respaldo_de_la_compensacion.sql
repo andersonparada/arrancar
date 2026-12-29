@@ -1,0 +1,1 @@
+ALTER TABLE "cuentas_por_pagar"."pagos" ADD COLUMN "con_escritura" boolean;

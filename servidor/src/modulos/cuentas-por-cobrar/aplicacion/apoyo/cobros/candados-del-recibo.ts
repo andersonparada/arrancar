@@ -6,7 +6,7 @@ import type { PiezasParaAnularUnRecibo } from './anular-un-recibo.js';
  * anulación mire qué cuelga de él. Orden del módulo: funciones, venta, recibos, cargos, turno, crédito del cliente.
  */
 export async function bloquearCargosDe(
-  piezas: PiezasParaAnularUnRecibo,
+  piezas: Pick<PiezasParaAnularUnRecibo, 'anulaciones' | 'documentos'>,
   cobroIds: readonly string[],
   otros: readonly string[] = [],
 ): Promise<void> {

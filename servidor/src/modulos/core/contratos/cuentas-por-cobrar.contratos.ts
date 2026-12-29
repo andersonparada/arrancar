@@ -253,6 +253,14 @@ declare module './mediador.contratos.js' {
      * (`docs/modulos/diseno-ventas-y-caja.md` §24.6-B).
      */
     'cuentas-por-cobrar.admite_documentos_nuevos': { datos: Record<string, never>; respuesta: { admite: boolean } };
+    /**
+     * Si compensar en la cartera reemplaza a la liquidación «compensación» de Libro de ventas (COMP §5.9). Solo se envía
+     * con el módulo activo.
+     */
+    'cuentas-por-cobrar.compensacion_reemplaza_a_la_liquidacion': {
+      datos: Record<string, never>;
+      respuesta: { reemplaza: boolean };
+    };
     'cuentas-por-cobrar.recibir_documento': { datos: DocumentoDeVentaParaDestino; respuesta: { avisos: string[] } };
   }
 }

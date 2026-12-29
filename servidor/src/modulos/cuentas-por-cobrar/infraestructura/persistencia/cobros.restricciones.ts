@@ -11,6 +11,7 @@ export const FORMAS_DE_COBRO = [
   'tarjeta',
   'caja',
   'directo',
+  'compensacion',
 ] as const;
 export const MEDIOS_DE_COBRO = ['efectivo', 'cheque', 'transferencia', 'tarjeta'] as const;
 export const CLASES_DE_RECIBO = ['cobro', 'pago_de_control'] as const;
@@ -117,7 +118,7 @@ export const restriccionesDeNumeracion = (t: T) => [
   check('cobros_numero_positivo', sql`${t.numero} > 0 and ${t.anioDeNumero} >= 0`),
   check(
     'cobros_numeracion_segun_forma',
-    sql`(${t.forma} in ('saldo_inicial', 'cuenta_de_apertura')) = (${t.numeracionId} is null)`,
+    sql`(${t.forma} in ('saldo_inicial', 'cuenta_de_apertura', 'compensacion')) = (${t.numeracionId} is null)`,
   ),
   check('cobros_numero_impreso_con_numeracion', sql`(${t.numeracionId} is null) = (${t.numeroImpreso} is null)`),
   check(

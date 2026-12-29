@@ -46,8 +46,7 @@ import {
   ReglaDeSaldoDevuelto,
 } from './reglas/ventas-devoluciones.js';
 import { ReglaDeVentasSinRegla } from './reglas/ventas-sin-regla.js';
-import { ReglaDeCobroAnulado, ReglaDeCobroRegistrado } from './reglas/cobros.js';
-import { ReglaDeRetencionDesaplicada, ReglaDeSaldoAplicado, ReglaDeSaldoDesaplicado } from './reglas/cobros-saldos.js';
+import { reglasDeCobros } from './reglas/cobros-catalogo.js';
 import { reglasDePlanilla } from './reglas-de-planilla.js';
 import { reglasDeInventarios } from './reglas/inventarios-catalogo.js';
 import { CatalogoDeReglas } from './catalogo-de-reglas.js';
@@ -144,14 +143,6 @@ const reglasDeVentaSinFactura = () => [
   new ReglaDeDevolucionDeVentaRegistrada(),
   new ReglaDeSaldoDevuelto(),
   new ReglaDeDevolucionDeVentasAnulada(),
-];
-
-const reglasDeCobros = () => [
-  new ReglaDeCobroRegistrado(),
-  new ReglaDeCobroAnulado(),
-  new ReglaDeSaldoAplicado(),
-  new ReglaDeSaldoDesaplicado(),
-  new ReglaDeRetencionDesaplicada(),
 ];
 
 const reglasDeMultimoneda = () => [new ReglaDeCierreCambiarioRegistrado(), new ReglaDeCierreCambiarioAnulado()];

@@ -28,6 +28,7 @@ const FORMAS_EN_EL_TEXTO: Record<FormaDePago, string> = {
   efectivo: 'efectivo',
   cheque_de_apertura: 'cheque de apertura',
   tarjeta: 'tarjeta de crédito',
+  compensacion: 'compensación',
 };
 
 export const textoDeLaForma = (forma: FormaDePago): string => FORMAS_EN_EL_TEXTO[forma];

@@ -29,6 +29,8 @@ export interface FiltroDeDocumentos {
   soloVencidos?: boolean;
   conSaldo?: boolean;
   sinContrasena?: boolean;
+  /** Del documento más viejo al más nuevo; por omisión, al revés. */
+  delMasViejo?: boolean;
 }
 
 export interface PaginacionDeDocumentos {

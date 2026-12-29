@@ -69,5 +69,6 @@ export const permisosDeSoporte: PermisosDeSoporte = {
     'cuentas-por-cobrar.ajustes-de-conteo': ['crear', 'anular'],
     'cuentas-por-cobrar.ajustes': ['crear', 'anular'],
     'cuentas-por-cobrar.castigos': ['crear', 'anular', 'recuperar'],
+    'cuentas-por-cobrar.compensaciones': ['crear', 'anular'],
   },
 };

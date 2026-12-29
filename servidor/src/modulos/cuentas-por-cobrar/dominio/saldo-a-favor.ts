@@ -36,6 +36,8 @@ export interface CobroConSaldo extends Pick<
   /** El recibo es parte de un pago de dos clases (se anula por grupo). */
   enGrupo: boolean;
   creadoPor: string | null;
+  /** En el recibo de una compensación, su número. */
+  referencia?: string | null;
   /** La venta de la que nació el recibo, si nació de una. */
   ventaId?: string | null;
   /** El número del pedido sin entregar que reserva este anticipo; nulo si está libre. */
@@ -49,13 +51,16 @@ export const esEfectivoPorDepositar = (cobro: CobroConSaldo): boolean =>
   cobro.estado === 'vigente' &&
   cobro.depositoDeEfectivoId === null;
 
+/** Sus recibos no dejan nada a favor: no entró dinero. */
+const FORMAS_SIN_DINERO_QUE_USAR: readonly string[] = ['cuenta_de_apertura', 'compensacion'];
+
 /**
- * El recibo tiene algo a favor que usar. @throws CobroSinSaldoAFavor si no está vigente, es de la cuenta de apertura (no
- * entró dinero) o no le queda nada libre.
+ * El recibo tiene algo a favor que usar. @throws CobroSinSaldoAFavor si no está vigente, es de la cuenta de apertura o de una
+ * compensación (no entró dinero) o no le queda nada libre.
  */
 export function exigirCobroConSaldo(cobro: CobroConSaldo): void {
   if (cobro.reservadoPara) throw new AnticipoReservado(cobro.reservadoPara);
-  const sinDinero = cobro.estado !== 'vigente' || cobro.forma === 'cuenta_de_apertura';
+  const sinDinero = cobro.estado !== 'vigente' || FORMAS_SIN_DINERO_QUE_USAR.includes(cobro.forma);
   if (sinDinero || cobro.libreCentavos <= 0) {
     throw new CobroSinSaldoAFavor(cobro.numeroImpreso);
   }

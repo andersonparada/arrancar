@@ -1,4 +1,5 @@
 import '../../../../core/contratos/cuentas-por-cobrar.contratos.js';
+import '../../../../core/contratos/cuentas-por-cobrar-compensaciones.contratos.js';
 import '../../../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
 import '../../../../core/contratos/cuentas-por-cobrar-dinero-guardado.contratos.js';
 import '../../../../core/contratos/libro-de-ventas.contratos.js';
@@ -44,6 +45,8 @@ const SIN_REGLA: Record<EventoDeVentas, true> = {
   'cuentas-por-cobrar.salida_de_valores_anulada': true,
   'cuentas-por-cobrar.ajuste_de_conteo_registrado': true,
   'cuentas-por-cobrar.ajuste_de_conteo_anulado': true,
+  'cuentas-por-cobrar.compensacion_registrada': true,
+  'cuentas-por-cobrar.compensacion_anulada': true,
   'libro-de-ventas.documento_registrado': true,
   'libro-de-ventas.documento_anulado': true,
   'libro-de-ventas.documento_eliminado': true,

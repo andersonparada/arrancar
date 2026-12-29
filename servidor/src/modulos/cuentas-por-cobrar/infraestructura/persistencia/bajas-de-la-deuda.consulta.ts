@@ -43,7 +43,7 @@ const rebajadoSinDinero = (cargoId: string) => sql`
       and n.documento_afectado_id is null and ${noEsDeDevolucion}), 0)
   + coalesce((select sum(a.monto) from cuentas_por_cobrar.aplicaciones_de_cobros a
     join cuentas_por_cobrar.cobros c on c.id = a.cobro_id
-    where a.cargo_id = ${cargoId} and a.vigente and c.estado = 'vigente' and c.forma = 'cuenta_de_apertura'), 0)`;
+    where a.cargo_id = ${cargoId} and a.vigente and c.estado = 'vigente' and c.forma in ('cuenta_de_apertura', 'compensacion')), 0)`;
 
 /** Lo que bajó la deuda de un cargo sin ser dinero firme: castigos, perdones, retenciones, notas y cheques. */
 export async function bajasDeLaDeudaDe(cargoId: string): Promise<BajasDeLaDeuda> {

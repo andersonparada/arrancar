@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { etiquetaDe, type DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import { alertaDeNotaConCarteraApagada, avisoDeDineroLiberado } from '../../../dominio/avisos.js';
 import { CargoConMovimientos, CargoIngresadoConMovimientos, CargoRegularizado } from '../../../dominio/errores.js';
+import { CobroDeCompensacion } from '../../../dominio/compensaciones/errores.js';
 import { datosDeDocumentoDto } from '../../dto/documento-por-cobrar.dto.js';
 import type {
   FuncionesDeLaCartera,
@@ -82,6 +83,7 @@ export class AnularPorAviso extends CasoDeUsoConFuncion<AvisoDeAnulacion, void> 
       throw new CargoRegularizado(etiquetaDe(documento));
     }
     const liberado = await this.soltarLoCobrado(operador, documento, motivo);
+    await this.exigirSinCompensacion(documento);
     if (await movimientos.tieneMovimientosVigentes(documento)) throw errorDeMovimientos(documento);
     if (documento.clase === 'abono') await movimientos.soltarAplicacionesDelAbono(documento.id);
     await auditoria.registrar({
@@ -93,6 +95,13 @@ export class AnularPorAviso extends CasoDeUsoConFuncion<AvisoDeAnulacion, void> 
     });
     await documentos.anular(documento.id, { anuladoPor: operador.usuarioId, motivo });
     return liberado;
+  }
+
+  /** Lo compensado se deshace desde Compensaciones, y el rechazo lo dice. */
+  private async exigirSinCompensacion({ id, clase }: DocumentoPorCobrar): Promise<void> {
+    if (clase !== 'cargo') return;
+    const numero = await this.dependencias.movimientos.compensacionDelCargo(id);
+    if (numero !== null) throw new CobroDeCompensacion(numero);
   }
 
   /** Lo que se ingresó desde «Clientes sin auxiliar» y ya se cobró queda como saldo a favor (§24.10-L6). */

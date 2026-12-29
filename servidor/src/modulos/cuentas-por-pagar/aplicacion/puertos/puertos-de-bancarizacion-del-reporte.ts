@@ -57,9 +57,22 @@ export interface DocumentoSobreElUmbral {
   pagos: PagoDeUnDocumento[];
 }
 
+/** Una compensación vigente sin escritura pública: pagó sin dinero ni banco. */
+export interface CompensacionSinEscritura {
+  pagoId: string;
+  /** El número de la compensación. */
+  referencia: string;
+  fecha: string;
+  proveedorId: string;
+  proveedorNombre: string;
+  montoCentavos: number;
+  cargos: CargoDeBancarizacion[];
+}
+
 /** Las lecturas de R9. Las sumas del mes salen de `ConsultasDePagos.pagosDelMes`, la misma fórmula de CP4. */
 export interface ConsultasDeBancarizacion {
   pagosEnEfectivo(filtro: FiltroDeBancarizacion): Promise<PagoEnEfectivoDelRango[]>;
+  compensacionesSinEscritura(filtro: FiltroDeBancarizacion): Promise<CompensacionSinEscritura[]>;
   documentosSobreElUmbral(
     filtro: FiltroDeBancarizacion & { umbralCentavos: number },
   ): Promise<DocumentoSobreElUmbral[]>;

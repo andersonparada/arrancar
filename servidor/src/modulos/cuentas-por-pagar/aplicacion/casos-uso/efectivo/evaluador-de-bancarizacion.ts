@@ -77,7 +77,7 @@ export class EvaluadorDeBancarizacion {
   }
 
   /** El umbral se mide antes de retenciones: lo retenido es parte del precio, pagada por cuenta del proveedor. */
-  private async antesDeRetenciones(lineas: readonly LineaRevisada[]): Promise<number> {
+  async antesDeRetenciones(lineas: readonly LineaRevisada[]): Promise<number> {
     const ids = lineas.map(({ fila }) => fila.documento.id);
     const ya = await this.dependencias.pagos.conRetencionYaDescontada(ids);
     return lineas.reduce(

@@ -37,6 +37,7 @@ const caso = () =>
       tieneMovimientosVigentes: async () => false,
       soltarAplicacionesDelAbono: async () => 0,
       movimientosDelCargo: async () => [],
+      compensacionDelCargo: async () => null,
     },
     libro: escenario.libro,
     ajustes,

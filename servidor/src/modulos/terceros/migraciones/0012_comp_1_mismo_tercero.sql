@@ -1,0 +1,2 @@
+ALTER TABLE "terceros"."clientes" ADD CONSTRAINT "clientes_id_cuenta_tercero_unico" UNIQUE("id","cuenta_id","tercero_id");--> statement-breakpoint
+ALTER TABLE "terceros"."proveedores" ADD CONSTRAINT "proveedores_id_cuenta_tercero_unico" UNIQUE("id","cuenta_id","tercero_id");

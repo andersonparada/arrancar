@@ -351,6 +351,20 @@
       "when": 1798426590250,
       "tag": "0049_precio_pactado_y_fuera_de_bodega",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798502693255,
+      "tag": "0050_comp_1_compensaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798502710616,
+      "tag": "0051_comp_1_reglas",
+      "breakpoints": true
     }
   ]
 }

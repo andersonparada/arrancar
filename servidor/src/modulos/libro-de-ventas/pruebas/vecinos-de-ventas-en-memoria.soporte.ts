@@ -122,6 +122,10 @@ export class DestinosEnMemoria implements DestinosDeVenta {
     return this.activosDeLaCuenta;
   }
 
+  async compensacionReemplazaALaLiquidacion() {
+    return false;
+  }
+
   async admitenNuevos() {
     return this.activosDeLaCuenta.length > 0 && this.admiteNuevos;
   }

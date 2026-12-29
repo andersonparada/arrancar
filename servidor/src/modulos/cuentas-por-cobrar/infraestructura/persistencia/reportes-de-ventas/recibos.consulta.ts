@@ -19,13 +19,15 @@ export async function cobrosAnulados({ desde, hasta }: Rango): Promise<CobroAnul
            ${nombreDeUsuario('cuentas_por_cobrar.autorizadora_de_operacion(c.autorizacion_de_anulacion_id)')}
              as "autorizadoPor"
       from cuentas_por_cobrar.cobros c
-     where c.fecha_de_anulacion between ${desde}::date and ${hasta}::date
+     where c.fecha_de_anulacion between ${desde}::date and ${hasta}::date and c.forma <> 'compensacion'
      order by c.fecha_de_anulacion, c.anio_de_numero, c.numero`);
   return filas.map(({ monto, ...fila }) => ({
     ...(fila as unknown as CobroAnuladoLeido),
     montoCentavos: centavos(monto),
   }));
 }
+
+/* Una compensación no es un recibo de dinero: no sale en ninguno de los dos reportes de recibos. */
 
 /** El documento más viejo del mismo cliente que el día del abono todavía se debía. */
 const MAS_VIEJO = sql`(select ${documentos.id} from ${documentos}
@@ -45,7 +47,7 @@ export async function abonosFueraDeOrden({ desde, hasta }: Rango): Promise<Abono
            v.fecha_emision::text as "emisionDelMasViejo", ap.monto::text as monto,
            ${nombreDeUsuario('ap.creado_por')} as "registradoPor"
       from cuentas_por_cobrar.aplicaciones_de_cobros ap
-      join cuentas_por_cobrar.cobros c on c.id = ap.cobro_id and c.estado = 'vigente'
+      join cuentas_por_cobrar.cobros c on c.id = ap.cobro_id and c.estado = 'vigente' and c.forma <> 'compensacion'
       join cuentas_por_cobrar.documentos o on o.id = ap.cargo_id
       join cuentas_por_cobrar.documentos v on v.id = ${MAS_VIEJO}
      where ap.vigente and ap.trasladada_de_id is null and ap.fecha between ${desde}::date and ${hasta}::date

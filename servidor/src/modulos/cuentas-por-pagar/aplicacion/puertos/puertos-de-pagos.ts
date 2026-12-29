@@ -198,6 +198,8 @@ export interface PagoNuevo {
   hashDelContenido?: string | null;
   recibidoPor?: string | null;
   motivoSinBancarizar?: string | null;
+  /** Solo en la compensación: si la respalda una escritura pública. */
+  conEscritura?: boolean | null;
   observaciones: string | null;
   lineas: LineaDePagoNueva[];
 }
@@ -225,7 +227,7 @@ export interface RepositorioDePagos {
 export interface PagoDelMes {
   numero: number;
   anioDeNumero: number;
-  forma: 'cheque' | 'nota_de_debito' | 'nota_ligada' | 'efectivo' | 'cheque_de_apertura' | 'tarjeta';
+  forma: 'cheque' | 'nota_de_debito' | 'nota_ligada' | 'efectivo' | 'cheque_de_apertura' | 'tarjeta' | 'compensacion';
   /** En quetzales y antes de retenciones (lo liquidado más lo retenido), para compararlo con el umbral. */
   montoCentavos: number;
   /** Los cargos que cubre (solo se llena en efectivo, para saber qué respalda). */

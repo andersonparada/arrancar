@@ -1,4 +1,4 @@
-import { and, asc, eq, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, notInArray, sql, type SQL } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import {
   contextoEnCurso,
@@ -61,7 +61,7 @@ export class SaldosDeCobrosDrizzle implements SaldosDeCobros {
     const donde = and(
       eq(cobros.clienteId, clienteId),
       eq(cobros.estado, 'vigente'),
-      ne(cobros.forma, 'cuenta_de_apertura'),
+      notInArray(cobros.forma, ['cuenta_de_apertura', 'compensacion']),
     );
     const filas = await this.leer(donde);
     return filas.filter(({ libreCentavos }) => libreCentavos > 0);
@@ -126,8 +126,7 @@ export class SaldosDeCobrosDrizzle implements SaldosDeCobros {
     return filas.map(({ cobro, libre: texto, reservadoPara: pedido }) => ({
       ventaId: cobro.ventaId,
       reservadoPara: pedido,
-      id: cobro.id,
-      clienteId: cobro.clienteId,
+      ...{ id: cobro.id, clienteId: cobro.clienteId },
       numeroImpreso: cobro.numeroImpreso,
       forma: cobro.forma,
       medio: cobro.medio,
@@ -139,6 +138,7 @@ export class SaldosDeCobrosDrizzle implements SaldosDeCobros {
       libreCentavos: aCentavos(texto),
       esDeControl: cobro.claseDeRecibo === 'pago_de_control',
       enGrupo: cobro.grupoDePagoId !== null,
+      referencia: cobro.referencia,
       creadoPor: cobro.creadoPor,
     }));
   }

@@ -77,3 +77,13 @@ export class FechaDeDiferenciaInvalida extends DatoInvalido {
     super(`La fecha no puede ser futura ni anterior al pago (${fechaLegible(minima)}).`, { campo: 'fecha' });
   }
 }
+
+/** El pago es la mitad de una compensación: ni se anula, ni se reaplica, ni se le salda una diferencia por su lado. */
+export class PagoDeCompensacion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'pago_de_compensacion';
+
+  constructor(numero: string | null) {
+    const cual = numero === null ? 'una compensación' : `la compensación ${numero}`;
+    super(`Es parte de ${cual}. Anúlela desde Compensaciones.`);
+  }
+}

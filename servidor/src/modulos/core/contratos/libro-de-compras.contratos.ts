@@ -91,6 +91,8 @@ export interface EfectoFiscalDeBancarizacion {
 export interface PagadoAlProveedorEnElMes {
   efectivoCentavos: number;
   bancarizadoCentavos: number;
+  /** Lo compensado con lo que el proveedor debía: no es efectivo ni banco, pero suma al mes. */
+  compensadoCentavos?: number;
   /** Etiquetas para leer de dónde sale: «Recibo N», «Caja chica F, vale N», «Anticipo N». */
   comprobantes: string[];
 }
@@ -108,6 +110,8 @@ export interface CargoPorBancarizar {
 export interface EvaluacionDeBancarizacion {
   resultado: 'libre' | 'avisar' | 'bloquear';
   mensaje: string | null;
+  /** Por qué el pago llega al umbral («lo pagado a X en 03/2027 llega a Q…»), pierda algo o no; `null` si no llega. */
+  motivo: string | null;
   efecto: EfectoFiscalDeBancarizacion | null;
   /** Lo pagado al proveedor en el mes por todos los módulos (efectivo y bancarizado), sin este pago. */
   pagadoEnElMesCentavos: number;

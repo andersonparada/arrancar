@@ -9,6 +9,6 @@ export class BancarizacionFalsa implements BancarizacionDelLibro {
   async evaluar(_operador: unknown, pedido: PedidoDeEvaluacion): Promise<EvaluacionDeBancarizacion> {
     this.pedidos.push(pedido);
     const mensaje = this.resultado === 'libre' ? null : 'Bancarización: pasa del umbral.';
-    return { resultado: this.resultado, mensaje, efecto: null, pagadoEnElMesCentavos: 0 };
+    return { resultado: this.resultado, mensaje, motivo: null, efecto: null, pagadoEnElMesCentavos: 0 };
   }
 }

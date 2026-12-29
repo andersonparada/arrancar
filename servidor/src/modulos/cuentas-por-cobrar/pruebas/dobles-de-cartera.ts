@@ -188,6 +188,10 @@ export class MovimientosEnMemoria implements MovimientosDeDocumentos {
   async movimientosDelCargo(): Promise<string[]> {
     return ['recibo RC-000002'];
   }
+
+  async compensacionDelCargo(): Promise<string | null> {
+    return null;
+  }
 }
 
 export class ConsultasEnMemoria implements ConsultasDeDocumentos {

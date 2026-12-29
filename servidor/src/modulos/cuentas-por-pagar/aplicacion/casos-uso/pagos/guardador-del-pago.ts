@@ -77,6 +77,11 @@ function datosDeEfectivo({ pedido, huellaDelGuardado }: PagoPorGuardar) {
   };
 }
 
+/** Solo la compensación anota si la respalda una escritura pública. */
+const datosDeCompensacion = ({ pedido }: PagoPorGuardar) => ({
+  conEscritura: pedido.forma === 'compensacion' ? pedido.conEscritura : null,
+});
+
 /** La referencia que se guarda aquí: en cheque y nota de débito va a Bancos, y el cheque de apertura ya tiene la suya. */
 const referenciaPropia = (pedido: PeticionGuardable): string | null =>
   pedido.forma === 'cheque' ||
@@ -140,7 +145,8 @@ export class GuardadorDelPago {
     const numero = numeroDelPago(asignado.numero, asignado.anio);
     const ajustes = await this.guardarDiferencias(operador, por, { numero, tipoDeCambio: moneda.tipoDeCambio });
     const guardado = pagoGuardado(operador, por, { asignado, lineas, avisos, moneda });
-    return { dto: dtoDelPago(guardado), eventos: [eventoDelPago(guardado), ...ajustes] };
+    const propios = guardado.forma === 'compensacion' ? [] : [eventoDelPago(guardado)];
+    return { dto: dtoDelPago(guardado), eventos: [...propios, ...ajustes] };
   }
 
   private insertar(
@@ -161,6 +167,7 @@ export class GuardadorDelPago {
       observaciones: pedido.observaciones ?? null,
       ...datosDeApertura(por),
       ...datosDeEfectivo(por),
+      ...datosDeCompensacion(por),
       ...por.huellaDelGuardado,
       lineas: lineas.map((linea) => lineaNueva(linea)),
     });

@@ -16,6 +16,7 @@ const TITULOS: Record<FormaDePago, string> = {
   efectivo: 'Recibo de pago en efectivo',
   cheque_de_apertura: 'Comprobante de pago con cheque de apertura',
   tarjeta: 'Comprobante de pago con tarjeta de crédito',
+  compensacion: 'Constancia de compensación',
 };
 
 /** El pago en efectivo no tiene cheque ni nota propios: el comprobante es el recibo que el proveedor firma. */

@@ -76,6 +76,8 @@ export interface MovimientosDeDocumentos {
   soltarAplicacionesDelAbono(abonoId: string): Promise<number>;
   /** Con qué se movió un cargo, para decir qué anular primero: recibos, notas, castigos y diferencias menores. */
   movimientosDelCargo(cargoId: string): Promise<string[]>;
+  /** El número de una compensación vigente que rebaja el cargo, o `null`. */
+  compensacionDelCargo(cargoId: string): Promise<string | null>;
 }
 
 /** Un ajuste de diferencia menor como estaba antes de pasar a la factura (§24.8-G); el dinero como texto. */

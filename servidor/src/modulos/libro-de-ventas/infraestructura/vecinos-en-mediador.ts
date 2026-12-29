@@ -49,6 +49,12 @@ export class DestinosDeVentaEnMediador implements DestinosDeVenta {
     return admite;
   }
 
+  async compensacionReemplazaALaLiquidacion(operador: Operador): Promise<boolean> {
+    if (!(await this.activos(operador)).includes(MODULO_DE_LA_CARTERA)) return false;
+    const orden = 'cuentas-por-cobrar.compensacion_reemplaza_a_la_liquidacion';
+    return (await mediador.enviar(operador, orden, {})).reemplaza;
+  }
+
   async recibir(
     operador: Operador,
     destino: DestinoDeDocumentoDeVenta,

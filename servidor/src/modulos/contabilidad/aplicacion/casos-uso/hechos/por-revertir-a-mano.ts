@@ -8,6 +8,7 @@ import {
   type OrigenDePartida,
 } from '../../../dominio/hechos/plan-de-hecho.js';
 import { RECURSO_DE_COBROS } from '../../../dominio/hechos/reglas/cobros.js';
+import { RECURSO_DE_COMPENSACIONES } from '../../../dominio/hechos/reglas/compensaciones.js';
 import {
   laAsientaElContador,
   RECURSO_DE_LIQUIDACIONES_DE_ANTICIPOS,
@@ -26,6 +27,7 @@ import type { Generado } from './generador-de-hecho.js';
 const ALTAS: Record<string, readonly string[]> = {
   [RECURSO_DE_VENTAS]: ['cuentas-por-cobrar.venta_registrada', 'cuentas-por-cobrar.venta_entregada'],
   [RECURSO_DE_COBROS]: ['cuentas-por-cobrar.cobro_registrado'],
+  [RECURSO_DE_COMPENSACIONES]: ['cuentas-por-cobrar.compensacion_registrada'],
   [RECURSO_DE_DOCUMENTOS_DE_VENTA]: ['libro-de-ventas.documento_registrado'],
   [RECURSO_DE_DEPOSITOS]: ['cuentas-por-cobrar.deposito_de_efectivo_registrado'],
   [RECURSO_DE_SALIDAS]: ['cuentas-por-cobrar.salida_de_valores_registrada'],

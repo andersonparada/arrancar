@@ -95,11 +95,13 @@ export class VentasEnCarteraDrizzle implements VentasEnCartera {
     const condiciones = [deOtros, aOtraDeuda].filter((condicion) => condicion !== undefined && condicion !== null);
     if (condiciones.length === 0) return [];
     const filas = await transaccionEnCurso()
-      .selectDistinct({ numero: cobros.numeroImpreso })
+      .selectDistinct({ numero: cobros.numeroImpreso, forma: cobros.forma, referencia: cobros.referencia })
       .from(aplicacionesDeCobros)
       .innerJoin(cobros, eq(cobros.id, aplicacionesDeCobros.cobroId))
       .where(and(eq(aplicacionesDeCobros.vigente, true), or(...condiciones)));
-    return filas.map((fila) => `recibo ${fila.numero}`);
+    return filas.map(({ numero, forma, referencia }) =>
+      forma === 'compensacion' ? `compensación ${referencia}` : `recibo ${numero}`,
+    );
   }
 
   private async otrosMovimientos(cargoId: string): Promise<string[]> {

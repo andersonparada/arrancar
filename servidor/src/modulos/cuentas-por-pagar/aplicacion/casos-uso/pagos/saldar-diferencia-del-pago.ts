@@ -3,6 +3,7 @@ import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { topeDeLaEmpresa } from '../tope-de-la-empresa.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirFechaDeDiferencia } from '../../../dominio/anulacion-de-pagos.js';
+import { noSerDeCompensacion } from '../../../dominio/reglas-de-anulacion-de-pagos.js';
 import { etiquetaDe, type DocumentoConAplicaciones } from '../../../dominio/documento-por-pagar.js';
 import { DiferenciaFueraDelPago } from '../../../dominio/errores-de-registro-de-pago.js';
 import type { PagoConLineas } from '../../../dominio/pago-con-lineas.js';
@@ -56,6 +57,7 @@ export class SaldarDiferenciaDelPago {
   private async saldar(operador: Operador, pedido: PeticionParaSaldarDiferencia) {
     const { pagos, reloj } = this.dependencias;
     const pago = await pagoVigenteBloqueado(this.dependencias, pedido.pagoId);
+    await noSerDeCompensacion({ pago, conciliado: false });
     if (!pago.lineas.some(({ cargoId }) => cargoId === pedido.cargoId)) throw new DiferenciaFueraDelPago(0);
     const cargo = await bloquear(this.dependencias.documentos, pedido.cargoId);
     const hoy = await reloj.hoy(operador);

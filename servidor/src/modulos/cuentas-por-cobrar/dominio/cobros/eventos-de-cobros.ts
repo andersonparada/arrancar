@@ -37,7 +37,7 @@ export class CobroRegistrado extends EventoDominio<DatosDelCobroRegistrado> {
 
 const SE_QUEDA_EN_CAJA: readonly (string | null)[] = ['efectivo', 'cheque'];
 /** Las formas en que no entra dinero nuevo. */
-const SIN_DINERO: readonly string[] = ['solo_retenciones', 'cuenta_de_apertura'];
+const SIN_DINERO: readonly string[] = ['solo_retenciones', 'cuenta_de_apertura', 'compensacion'];
 
 /**
  * Dónde queda el dinero: lo depositado o transferido va a Bancos; el efectivo y los cheques cobrados sin caja esperan

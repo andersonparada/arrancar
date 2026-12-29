@@ -51,6 +51,25 @@ const PERMISOS_DE_COBROS: DefinicionPermiso[] = [
   { clave: `${P}.castigos.recuperar`, descripcion: 'Registrar recuperaciones de saldos castigados' },
 ];
 
+/**
+ * Compensar lo que se debe con lo que nos deben (COMP). Lo ya registrado se sigue viendo y exportando con Cuentas por
+ * pagar apagado.
+ */
+const PERMISOS_DE_COMPENSACIONES: DefinicionPermiso[] = [
+  { clave: `${P}.compensaciones.ver`, descripcion: 'Ver las compensaciones' },
+  { clave: `${P}.compensaciones.exportar`, descripcion: 'Exportar las compensaciones de un período' },
+  {
+    clave: `${P}.compensaciones.crear`,
+    requiereModulo: 'cuentas-por-pagar',
+    descripcion: 'Compensar lo que un cliente debe con lo que se le debe como proveedor',
+  },
+  {
+    clave: `${P}.compensaciones.anular`,
+    requiereModulo: 'cuentas-por-pagar',
+    descripcion: 'Anular compensaciones',
+  },
+];
+
 /** El dinero cobrado sin caja: lo que sale, cuánto se contó y por qué no cuadró (CXC-DG-C). */
 const PERMISOS_DEL_DINERO_GUARDADO: DefinicionPermiso[] = [
   { clave: `${P}.salidas-de-valores.ver`, descripcion: 'Ver las salidas del dinero guardado' },
@@ -84,6 +103,7 @@ const PERMISOS_DE_SALDOS_INICIALES: DefinicionPermiso[] = [
 export const PERMISOS_DE_CARTERA: DefinicionPermiso[] = [
   ...PERMISOS_DE_DOCUMENTOS,
   ...PERMISOS_DE_COBROS,
+  ...PERMISOS_DE_COMPENSACIONES,
   ...PERMISOS_DEL_DINERO_GUARDADO,
   ...PERMISOS_DE_SALDOS_INICIALES,
 ];

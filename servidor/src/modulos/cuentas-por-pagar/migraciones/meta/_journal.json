@@ -162,6 +162,20 @@
       "when": 1798189363759,
       "tag": "0022_cxc_dg_g_columnas_fijas",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798502374878,
+      "tag": "0023_comp_1_forma_compensacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798507529567,
+      "tag": "0024_comp_2_respaldo_de_la_compensacion",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,7 @@ const ALTAS_DE_CADA_ANULACION: Record<string, readonly string[]> = {
     'bancos.transferencia_registrada',
   ],
   'bancos.transferencia_anulada': ['bancos.transferencia_registrada'],
+  'cuentas-por-cobrar.compensacion_anulada': ['cuentas-por-cobrar.compensacion_registrada'],
   'cuentas-por-pagar.pago_anulado': ['cuentas-por-pagar.pago_registrado'],
   'cuentas-por-pagar.reintegro_anulado': ['cuentas-por-pagar.reintegro_registrado'],
   'cuentas-por-pagar.ajuste_anulado': ['cuentas-por-pagar.ajuste_registrado'],

@@ -10,6 +10,7 @@ import type {
   ReporteDeBancarizacionDto,
 } from '../../dto/reportes-de-bancarizacion.dto.js';
 import type {
+  CompensacionSinEscritura,
   ConsultasDeBancarizacion,
   DocumentoSobreElUmbral,
   PagoEnEfectivoDelRango,
@@ -26,6 +27,7 @@ import {
   type CargoMarcado,
   type EfectosPorCargo,
 } from './armado-de-bancarizacion.js';
+import { armarCompensaciones, LEYENDA_DE_COMPENSACIONES } from './compensaciones-de-bancarizacion.js';
 import type { DependenciasDeReportesDeSaldos } from './base-del-corte.js';
 
 /** Lo que necesita R9: la base de los reportes, sus lecturas, la suma del mes de CP4, los datos fiscales y el umbral. */
@@ -111,20 +113,22 @@ export class ReporteDeBancarizacion {
     const ids = [...pagos.flatMap((pago) => pago.cargos), ...documentos.map(({ cargo }) => cargo)].map(
       ({ documentoId }) => documentoId,
     );
+    const compensaciones = await consultasDeBancarizacion.compensacionesSinEscritura(filtro);
+    ids.push(...compensaciones.flatMap(({ cargos }) => cargos).map(({ documentoId }) => documentoId));
     const { fechaDeInicio } = await cargaInicial.obtener(operador);
     const efectos = await fiscal.efectoDe([...new Set(ids)], fechaDeInicio);
-    return { pagos, documentos, efectos, sumas: await this.sumasDelMes(pagos, filtro.umbralCentavos) };
+    const sumas = await this.sumasDelMes([...pagos, ...compensaciones]);
+    return { pagos, documentos, compensaciones, efectos, sumas };
   }
 
-  /** La suma del mes de cada proveedor con efectivo, con la misma consulta de CP4; solo las que llegan al umbral. */
-  private async sumasDelMes(pagos: readonly PagoEnEfectivoDelRango[], umbralCentavos: number) {
+  /** La suma del mes de cada proveedor con efectivo o compensaciones, con la misma consulta de CP4. */
+  private async sumasDelMes(pagos: readonly { proveedorId: string; fecha: string }[]) {
     const sumas = new Map<string, number>();
     for (const { proveedorId, fecha } of pagos) {
       const clave = claveDeProveedorYMes(proveedorId, fecha);
       if (sumas.has(clave)) continue;
       const delMes = await this.dependencias.consultasDePagos.pagosDelMes(proveedorId, fecha);
-      const suma = sumaEfectivo(delMes);
-      if (suma >= umbralCentavos) sumas.set(clave, suma);
+      sumas.set(clave, sumaEfectivo(delMes));
     }
     return sumas;
   }
@@ -133,7 +137,11 @@ export class ReporteDeBancarizacion {
     { desdeMes, hastaMes, umbralCentavos, soloConEfecto }: OpcionesDeArmado,
     leido: Leido,
   ): ReporteDeBancarizacionDto {
-    const { meses, cargos } = armarMeses(marcarPagos(leido.pagos, leido.efectos, soloConEfecto), leido.sumas);
+    const sumas = new Map([...leido.sumas].filter(([, suma]) => suma >= umbralCentavos));
+    const { meses, cargos } = armarMeses(marcarPagos(leido.pagos, leido.efectos, soloConEfecto), sumas);
+    const { compensaciones: leidas, efectos } = leido;
+    const todas = { compensaciones: leidas, efectos, sumas: leido.sumas, umbralCentavos, soloConEfecto };
+    const compensaciones = armarCompensaciones({ ...todas, llegan: sumas });
     const documentos = leido.documentos
       .map((documento) => ({ documento, marcado: marcar(documento.cargo, leido.efectos) }))
       .filter(({ marcado }) => !soloConEfecto || marcado.marcas.marcas.length > 0);
@@ -143,8 +151,9 @@ export class ReporteDeBancarizacion {
       umbral: deCentavos(umbralCentavos),
       meses,
       documentosSobreElUmbral: documentos.map(({ documento, marcado }) => dtoDeDocumento(documento, marcado)),
+      compensaciones,
       totales: totalesDe({ meses, cargosDeMeses: cargos, documentos }),
-      leyendas: leyendasDe(umbralCentavos),
+      leyendas: [...leyendasDe(umbralCentavos), ...(compensaciones.length > 0 ? [LEYENDA_DE_COMPENSACIONES] : [])],
     };
   }
 }
@@ -159,6 +168,7 @@ interface OpcionesDeArmado {
 interface Leido {
   pagos: PagoEnEfectivoDelRango[];
   documentos: DocumentoSobreElUmbral[];
+  compensaciones: CompensacionSinEscritura[];
   efectos: EfectosPorCargo;
   sumas: Map<string, number>;
 }

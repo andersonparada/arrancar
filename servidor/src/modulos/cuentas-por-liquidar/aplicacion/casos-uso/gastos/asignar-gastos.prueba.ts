@@ -152,6 +152,7 @@ describe('bancarización', () => {
     e.bancarizacion.respuesta = {
       resultado: 'bloquear',
       mensaje: 'Bancarización: pierde el crédito fiscal.',
+      motivo: null,
       efecto: { iva: true, isr: true },
       pagadoEnElMesCentavos: 3_000_000,
     };
@@ -167,6 +168,7 @@ describe('bancarización', () => {
     e.bancarizacion.respuesta = {
       resultado: 'avisar',
       mensaje: 'Bancarización: llega al umbral.',
+      motivo: null,
       efecto: null,
       pagadoEnElMesCentavos: 0,
     };

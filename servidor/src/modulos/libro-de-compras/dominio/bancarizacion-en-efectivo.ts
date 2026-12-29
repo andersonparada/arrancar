@@ -54,7 +54,7 @@ export function efectoDelPagoEnEfectivo(
 }
 
 /** Por qué se dispara: el mes del proveedor llega al umbral o un cargo de ese monto se paga por partes. */
-function porQueSeDispara(entrada: EntradaDeBancarizacionEnEfectivo): string | null {
+export function porQueSeDispara(entrada: EntradaDeBancarizacionEnEfectivo): string | null {
   const suma = entrada.pagadoEnElMesCentavos + entrada.montoDelPagoCentavos;
   if (suma >= entrada.umbralCentavos) {
     return `lo pagado a ${entrada.proveedorNombre} en ${mesLegible(entrada.fecha)} llega a ${quetzales(suma)}`;

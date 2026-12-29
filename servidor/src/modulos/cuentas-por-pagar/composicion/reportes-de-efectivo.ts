@@ -1,4 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import type { OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import {
   ReporteDeBancarizacion,
@@ -11,7 +13,7 @@ import {
 } from '../aplicacion/casos-uso/reportes/reportes-de-efectivo.js';
 import {
   aFilasExportadasDeBancarizacion,
-  columnasDeBancarizacion,
+  columnasDe,
   type FilaExportadaDeBancarizacion,
 } from '../http/bancarizacion.columnas.js';
 import {
@@ -48,14 +50,30 @@ interface Reportes {
   notasSinAplicar: ReporteDeNotasSinAplicar;
 }
 
+/** El Excel de R9, cuyas columnas dependen de lo que traiga. */
+function intercambioDeBancarizacion(reporte: ReporteDeBancarizacion): OpcionesDeIntercambio['intercambio'] {
+  const noSeImporta = (): never => {
+    throw new Error('El reporte de bancarización no se importa.');
+  };
+  return {
+    plantilla: noSeImporta,
+    importar: noSeImporta,
+    async exportar(operador: Operador, filtro?: unknown) {
+      const solicitud = filtro as FiltroDeBancarizacionSolicitado;
+      const filas = aFilasExportadasDeBancarizacion(await reporte.ejecutar(operador, solicitud));
+      return intercambioDe<FilaExportadaDeBancarizacion, FiltroDeBancarizacionSolicitado>(
+        'Pagos en efectivo sobre el umbral',
+        columnasDe(filas),
+        () => Promise.resolve(filas),
+      ).exportar(operador, solicitud);
+    },
+  };
+}
+
 /** Excel de R9, R10 y R11 con el mismo filtro que la pantalla. */
 function intercambios({ bancarizacion, retirosPorLiquidar, notasSinAplicar }: Reportes) {
   return {
-    bancarizacion: intercambioDe<FilaExportadaDeBancarizacion, FiltroDeBancarizacionSolicitado>(
-      'Pagos en efectivo sobre el umbral',
-      columnasDeBancarizacion,
-      async (operador, filtro) => aFilasExportadasDeBancarizacion(await bancarizacion.ejecutar(operador, filtro)),
-    ),
+    bancarizacion: intercambioDeBancarizacion(bancarizacion),
     retirosPorLiquidar: intercambioDe<FilaExportadaDeRetiros, FiltroDeRetirosPorLiquidarSolicitado>(
       'Retiros de efectivo por liquidar',
       columnasDeRetirosPorLiquidar,

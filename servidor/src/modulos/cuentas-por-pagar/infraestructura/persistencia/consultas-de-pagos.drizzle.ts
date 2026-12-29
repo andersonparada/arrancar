@@ -19,6 +19,7 @@ const FORMAS_DEL_MES = [
   'efectivo',
   'cheque_de_apertura',
   'tarjeta',
+  'compensacion',
 ] as const;
 
 /** Primer día del mes de la fecha y primer día del siguiente (`AAAA-MM-DD`). */

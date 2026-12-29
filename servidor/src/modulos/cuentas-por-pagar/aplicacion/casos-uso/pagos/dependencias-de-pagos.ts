@@ -42,6 +42,8 @@ export interface DependenciasDeRegistrarPago {
   documentos: RepositorioDeDocumentos;
   consultas: ConsultasDeDocumentos;
   contrasenas: RepositorioDeContrasenas;
+  /** Todo pago que suma al mes del proveedor toma su turno antes de bloquear nada: el umbral no se salta a la vez. */
+  bloqueoDeBancarizacion: BloqueoDeBancarizacion;
   pagos: RepositorioDePagos;
   consultasDePagos: ConsultasDePagos;
   ajustes: RepositorioDeAjustes;

@@ -9058,3 +9058,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   en la auditoría); la venta del hato se liga eligiendo la factura de una lista, sin montos para quien no ve las ventas; y
   se arreglaron los restos de huevos y de DETALLES-10 que eran errores. Detalle y lo que queda, en
   `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`, «ALTA-2: cómo quedó».
+- **2026-12-28 · COMP-1 (compensar lo que se debe con lo que nos deben, solo servidor).** Compensación en Ventas y cobros
+  que paga en Cuentas por pagar sin dinero: registrar, proponer, ver y anular entera, con permisos de las dos mitades,
+  reintento seguro y rastro. No se ofrece todavía (permisos en preparación, sin menú) y su rama **no se une sin COMP-2**
+  (partida y aviso del umbral). Detalle en `docs/modulos/planes-2026-12-28/COMP.md` §15.
+- **2026-12-28 · COMP-2 (la compensación en la contabilidad, el aviso y sus reportes; solo servidor).** Partida Proveedores
+  contra Clientes, también al anular; aviso de bancarización con confirmación o bloqueo configurable; «Compensaciones por
+  período» con Excel y las compensaciones sin escritura en el reporte de bancarización. Los permisos salen de preparación y
+  faltan las pantallas (COMP-3): la rama no se une antes del 15 de febrero ni sin ellas. Detalle en
+  `docs/modulos/planes-2026-12-28/COMP.md` §16.

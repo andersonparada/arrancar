@@ -124,7 +124,8 @@ export class ArmadorDeAvisosDelPago {
    * (bloquea o avisa, `EvaluadorDeBancarizacionEnEfectivo`): aquí no se repite.
    */
   private async deLaBancarizacion(operador: Operador, pago: PagoParaAvisar): Promise<string[]> {
-    if (pago.forma === 'cuenta_de_apertura' || pago.forma === 'efectivo') return [];
+    // La compensación tiene su propio aviso del umbral (COMP-2).
+    if (['cuenta_de_apertura', 'efectivo', 'compensacion'].includes(pago.forma)) return [];
     const { consultasDePagos, umbral } = this.dependencias;
     const delMes = await consultasDePagos.pagosDelMes(pago.proveedorId, pago.fecha);
     const efectivo = delMes.filter(({ forma }) => forma === 'efectivo');

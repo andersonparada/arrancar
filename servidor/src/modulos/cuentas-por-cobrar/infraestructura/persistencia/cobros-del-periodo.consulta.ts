@@ -1,4 +1,4 @@
-import { and, asc, between, eq, gte, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, between, eq, gte, lte, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { cuentasBancarias } from '../../../bancos/infraestructura/persistencia/cuentas-bancarias.tablas.js';
 import { movimientos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
@@ -80,7 +80,7 @@ const columnas = (corte: SQL) => ({
 
 /** Con fecha en el período, o anulados o rechazados dentro de él; los saldos iniciales no son dinero cobrado. */
 const condiciones = ({ desde, hasta, clienteId }: FiltroDeCobrosRealizados) => [
-  ne(cobros.forma, 'saldo_inicial'),
+  notInArray(cobros.forma, ['saldo_inicial', 'compensacion']),
   lte(cobros.fecha, hasta),
   or(gte(cobros.fecha, desde), between(fechaDeBaja, desde, hasta)),
   clienteId ? eq(cobros.clienteId, clienteId) : undefined,

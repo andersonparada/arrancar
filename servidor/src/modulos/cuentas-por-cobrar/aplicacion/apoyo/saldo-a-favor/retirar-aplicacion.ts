@@ -1,6 +1,7 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
+import { exigirQueNoSeaDeCompensacion } from '../../../dominio/cobros/anulacion.js';
 import { SaldoAFavorDesaplicado } from '../../../dominio/eventos-de-saldo.js';
 import type { AplicacionDeSaldo } from '../../puertos/puertos-de-saldo-a-favor.js';
 import { anularElAjuste } from '../ajustes/anular-el-ajuste.js';
@@ -22,7 +23,10 @@ export interface Retiro {
  * diferencia menor que ese cobro perdonó en el mismo cargo, con rastro de todo. Lo que publica lleva el día en que se
  * quita: no cambia el período en que se había aplicado.
  *
+ * El recibo de una compensación no se suelta por aquí: ni a mano ni al anular su factura.
+ *
  * @returns los eventos que se publican.
+ * @throws CobroDeCompensacion
  */
 export async function retirarAplicacion(
   piezas: PiezasParaRetirar,
@@ -30,6 +34,8 @@ export async function retirarAplicacion(
   retiro: Retiro,
 ): Promise<EventoDominio[]> {
   const { aplicacion, motivo } = retiro;
+  const cobro = await piezas.saldos.bloquear(aplicacion.cobroId);
+  if (cobro) exigirQueNoSeaDeCompensacion(cobro);
   await piezas.auditoria.registrar({
     recurso: RECURSO_DE_APLICACIONES_DE_COBROS,
     registroId: aplicacion.id,

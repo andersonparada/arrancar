@@ -14,6 +14,8 @@ const NOMBRE_DE_LA_FORMA: Record<string, string> = {
   cheque_de_apertura: 'cheque de apertura',
   efectivo: 'efectivo',
   deposito: 'depósito',
+  tarjeta: 'tarjeta de crédito',
+  compensacion: 'compensación',
 };
 
 const etiquetaDelDocumento = ({ tipo, serie, numero }: DocumentoDelMovimiento): string =>
