@@ -147,6 +147,11 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
     soloRubros: ['resultados_acumulados'],
   }),
   reserva_legal: rol('Reserva legal', PROPIOS, { segunOperacion: true, soloRubros: ['reservas'] }),
+  capital_del_propietario: rol('Capital del propietario', PROPIOS, {
+    opcional: true,
+    siFalta: 'la ganancia o pérdida del año se queda en Resultados acumulados',
+    soloRubros: ['capital'],
+  }),
   ...ROLES_DE_CULTIVOS,
   ...ROLES_DE_PLANILLA,
   ...ROLES_DE_INVENTARIOS,

@@ -18,6 +18,7 @@ import {
   revisarLineasEscritas,
   type PermisosDeLineas,
 } from '../../../dominio/reglas-de-lineas.js';
+import { TIPOS_DEL_CIERRE_ANUAL } from '../../../dominio/tipos-de-partida.js';
 import { RECURSO_DE_PARTIDAS, type DependenciasDePartidas } from './dependencias-de-partidas.js';
 
 /** Lo que el contabilizador necesita: el inicio, las cuentas, los períodos, el correlativo y las partidas. */
@@ -26,9 +27,10 @@ export type DependenciasDelContabilizador = Pick<
   'inicios' | 'cuentas' | 'periodos' | 'correlativos' | 'partidas'
 >;
 
-/** La partida de cierre no se toca a mano. @throws PartidaDeCierreNoSeCambiaAMano */
+/** Las partidas de cierre y de traslado no se tocan a mano. @throws PartidaDeCierreNoSeCambiaAMano */
 export function exigirQueNoSeaDeCierre(partida: Partida): void {
-  if (partida.instantanea().tipo === 'cierre') throw new PartidaDeCierreNoSeCambiaAMano();
+  const { tipo } = partida.instantanea();
+  if ((TIPOS_DEL_CIERRE_ANUAL as readonly string[]).includes(tipo)) throw new PartidaDeCierreNoSeCambiaAMano();
 }
 
 /** Carga la partida bloqueándola contra cambios al mismo tiempo. @throws RecursoNoEncontrado */

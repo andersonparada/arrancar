@@ -117,6 +117,8 @@ export const ROLES_DE_CUENTA = [
   'cuentas_por_cobrar_a_socios',
   'cuentas_por_pagar_a_socios',
   'aportes_del_propietario',
+  // Cierre anual: a dónde va la ganancia de una empresa individual.
+  'capital_del_propietario',
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];

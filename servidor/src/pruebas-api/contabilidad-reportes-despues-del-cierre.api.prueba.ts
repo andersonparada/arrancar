@@ -186,4 +186,33 @@ describe('las líneas sin tercero del período de cierre', () => {
 
     expect(sinTercero).toEqual([]);
   });
+
+  it('tampoco las del traslado', async () => {
+    const { cuentaId, empresaId } = escenario.cuenta;
+    const id = await partidaDeLineas(escenario, {
+      fecha: '2027-03-01',
+      glosa: 'Traslado del resultado del ejercicio 2026',
+      lineas: [
+        ['3.2', '100.00', '0'],
+        ['3.3', '0', '100.00'],
+      ],
+    });
+    await consultar(`update contabilidad.cuentas set pide_tercero = true where id = '${escenario.cuentas['3.3']}'`);
+    const [usuario] = await consultar<{ id: string }>(
+      "select id from core.usuarios where usuario = 'despuesdelcierre'",
+    );
+    const operador = { usuarioId: usuario!.id, cuentaId, empresaId, esSuperacceso: false };
+    const deMarzo = () =>
+      dependenciasCompartidas().unidadDeTrabajo.ejecutar(operador, () =>
+        lineasSinTerceroDelMes({ ejercicio: 2027, mes: 3 }),
+      );
+    expect(await deMarzo()).toHaveLength(1);
+
+    await consultar(
+      `set session_replication_role = replica;
+       update contabilidad.partidas set tipo = 'traslado' where id = '${id}'`,
+    );
+
+    expect(await deMarzo()).toEqual([]);
+  });
 });

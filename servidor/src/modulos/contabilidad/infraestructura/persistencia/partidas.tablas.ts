@@ -100,6 +100,12 @@ const aperturaDeModuloUnica = (t: Columnas) =>
     .on(t.empresaId, t.origenModulo)
     .where(sql`${t.tipo} = 'apertura' and ${t.origenModulo} is not null and ${t.estado} <> 'anulada'`);
 
+/** Una sola partida de cierre contabilizada por ejercicio. */
+const cierreUnico = (t: Columnas) =>
+  uniqueIndex('partidas_cierre_unico')
+    .on(t.empresaId, t.ejercicio)
+    .where(sql`${t.tipo} = 'cierre' and ${t.estado} = 'contabilizada'`);
+
 /** Índices del Diario, de los borradores, de «la partida de un documento» y de las reversas. */
 const indices = (t: Columnas) => [
   uniqueIndex('partidas_numero_unico')
@@ -176,6 +182,7 @@ export const partidas = esquemaContabilidad.table('partidas', columnasDePartidas
   ...llaves(t),
   ...indices(t),
   aperturaDeModuloUnica(t),
+  cierreUnico(t),
   ...estadosYFechas(t),
   ...contenido(t),
   politicaPorEmpresa(),

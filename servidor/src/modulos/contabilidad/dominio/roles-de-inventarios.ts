@@ -3,6 +3,7 @@ import { rol, type CuentasDeLlave, type DefinicionDeRol } from './definicion-de-
 import { RUBROS_DE_RESULTADOS } from './rubros.js';
 
 const INVENTARIOS = ['inventarios'];
+const TAMBIEN_RETIRAN = ['cuentas-por-cobrar', 'contabilidad'];
 const DE_RESULTADOS = RUBROS_DE_RESULTADOS;
 
 const AL_PUENTE = 'se usa la cuenta del puente de compras de inventario';
@@ -57,7 +58,8 @@ export const ROLES_DE_INVENTARIOS = {
     soloRubros: DE_RESULTADOS,
     sinIngresos: true,
   }),
-  retiros_del_propietario: rol('Retiros del propietario o de los socios', [...INVENTARIOS, 'cuentas-por-cobrar'], {
+  // El cierre del ejercicio también salda esta cuenta: se ofrece aunque solo esté Contabilidad.
+  retiros_del_propietario: rol('Retiros del propietario o de los socios', [...INVENTARIOS, ...TAMBIEN_RETIRAN], {
     soloRubros: [
       'capital',
       'resultados_acumulados',

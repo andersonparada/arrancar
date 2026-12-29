@@ -6,6 +6,7 @@
 export const ENLACES_PRINCIPALES = `
 puente_de_apertura;;3.1.06
 resultado_del_ejercicio;;3.1.05
+capital_del_propietario;;3.1.01
 resultados_acumulados;;3.1.03
 ajustes_de_ejercicios_anteriores;;3.1.07
 isr_gasto_corriente;;6.1.01

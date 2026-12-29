@@ -44,6 +44,7 @@ const DE_UN_PASO_PENDIENTE: readonly RolDeCuenta[] = [
 
 /** Lo que ningún módulo informa en la apertura: su línea va a la transitoria. */
 const DE_NADIE: readonly RolDeCuenta[] = [
+  'capital_del_propietario',
   'iva_no_acreditable',
   'retencion_por_pagar',
   'gasto_por_concepto',

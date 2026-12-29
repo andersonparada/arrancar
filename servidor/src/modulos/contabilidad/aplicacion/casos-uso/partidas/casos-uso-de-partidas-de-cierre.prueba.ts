@@ -1,4 +1,4 @@
-/** La partida de cierre la escribe el sistema: no se cambia a mano, y anular respeta el orden de los candados. */
+/** Las partidas de cierre y de traslado las escribe el sistema: no se cambia a mano, y anular respeta el orden de los candados. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { Partida, type PartidaId } from '../../../dominio/partida.js';
@@ -16,17 +16,17 @@ beforeEach(async () => {
 
 const borrador = async () => (await e.crear.ejecutar(operador, pedido())).id;
 
-/** Cambia a `cierre` el tipo de una partida ya guardada, en el estado en que esté. */
-async function volverDeCierre(id: string): Promise<void> {
+/** Cambia el tipo de una partida ya guardada, en el estado en que esté. */
+async function volver(tipo: 'cierre' | 'traslado', id: string): Promise<void> {
   const guardada = (await e.partidas.buscar(Identificador.desde(id) as PartidaId))!;
-  await e.partidas.agregar(Partida.reconstruir({ ...guardada.instantanea(), tipo: 'cierre' }));
+  await e.partidas.agregar(Partida.reconstruir({ ...guardada.instantanea(), tipo }));
 }
 
-describe('la partida de cierre no se cambia a mano', () => {
+describe.each(['cierre', 'traslado'] as const)('la partida de %s no se cambia a mano', (tipo) => {
   /** Un borrador de cierre como los que se podían escribir antes de que el cierre lo hiciera el sistema. */
   async function borradorDeCierre(): Promise<string> {
     const id = await borrador();
-    await volverDeCierre(id);
+    await volver(tipo, id);
     return id;
   }
 
@@ -42,7 +42,7 @@ describe('la partida de cierre no se cambia a mano', () => {
     e.configuracion.aprobacion = true;
     const id = await borrador();
     await e.enviar.ejecutar(operador, id);
-    await volverDeCierre(id);
+    await volver(tipo, id);
 
     const aprobar = e.aprobar.ejecutar(otraPersona, id, { ...SIN_PERMISOS, aprobarPropias: false });
 
@@ -52,7 +52,7 @@ describe('la partida de cierre no se cambia a mano', () => {
   it('contabilizada no se anula ni se reversa', async () => {
     const id = await borrador();
     await e.contabilizar.ejecutar(operador, id, SIN_PERMISOS);
-    await volverDeCierre(id);
+    await volver(tipo, id);
 
     await expect(e.anular.ejecutar(operador, id, cambio)).rejects.toMatchObject(vetada);
     await expect(e.reversar.ejecutar(operador, id, cambio)).rejects.toMatchObject(vetada);

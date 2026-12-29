@@ -59,6 +59,7 @@ export const USO_DE_ROLES: Readonly<Record<RolDeCuenta, UsoDeRol>> = {
   resultados_acumulados: falta('la ganancia o pérdida pasa al año siguiente.'),
   ajustes_de_ejercicios_anteriores: siLoUsa('corrige un año ya cerrado.'),
   reserva_legal: siLoUsa('es una sociedad y aparta la reserva legal.'),
+  capital_del_propietario: siLoUsa('la empresa es de una persona y la ganancia del año pasa a su capital.'),
   cultivos_en_proceso: falta('registra costos de una siembra.'),
   plantaciones_en_formacion: siLoUsa('siembra algo que produce por varios años.'),
   jornales_por_pagar: siLoUsa('anota jornales del campo sin llevar planilla.'),
