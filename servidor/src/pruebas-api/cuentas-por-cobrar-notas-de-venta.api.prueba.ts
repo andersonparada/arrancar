@@ -12,6 +12,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { crearImagenPng } from './soporte/imagenes.js';
+import { conFactura, REGISTRAR_CON_FACTURA, type EscenarioConFactura } from './ventas-con-factura.soporte.js';
 import { darPorEntregadas, trabajar } from './ventas-anular-certificada.soporte.js';
 import { existenciaDe } from './ventas-con-descarga.soporte.js';
 import {
@@ -245,5 +246,15 @@ describe('sin factura del certificador no cambia nada', () => {
 
     expect((await dueno().get(notasDe(id))).estado).toBe(404);
     expect((await dueno().get(`${VENTAS}/${id}`)).cuerpo.facturaElectronica).toBeFalsy();
+  });
+
+  it('la venta facturada por el portal tampoco, aunque haya certificador', async () => {
+    const datos = { ...e, productoId: e.maizId } as unknown as EscenarioConFactura;
+    const venta = await e.dueno.post(REGISTRAR_CON_FACTURA, conFactura(datos, { serie: 'POR' }));
+    expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
+    const { id } = venta.cuerpo;
+
+    expect((await dueno().get(notasDe(id))).estado).toBe(404);
+    expect((await dueno().post(`${notasDe(id)}/revisar`, await nota((await venderANit()).id))).estado).toBe(404);
   });
 });
