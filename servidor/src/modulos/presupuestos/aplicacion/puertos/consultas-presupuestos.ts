@@ -6,5 +6,7 @@ export interface ConsultasPresupuestos {
   /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */
   obtener(presupuestoId: string): Promise<PresupuestoConRenglonesDto>;
   renglones(presupuestoId: string): Promise<RenglonDto[]>;
+  /** Uno solo, sin leer los demás; `null` si no es de ese presupuesto. */
+  renglon(presupuestoId: string, renglonId: string): Promise<RenglonDto | null>;
   cambios(presupuestoId: string): Promise<CambioDto[]>;
 }

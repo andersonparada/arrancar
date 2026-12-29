@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { exigirCupoDeRenglones } from '../../../dominio/presupuesto.js';
 import { Renglon } from '../../../dominio/renglon.js';
 import type { RenglonDto, SolicitudDeRenglon } from '../../dto/presupuesto.dto.js';
 import { presupuestoExistente } from '../presupuestos/dependencias-de-presupuestos.js';
@@ -23,6 +24,7 @@ export class AgregarRenglon {
       const renglon = Renglon.crear({ empresaId, presupuestoId }, solicitud);
       presupuesto.exigirMes(solicitud.mes);
       await exigirRubroActivo(rubros, solicitud.rubroId);
+      exigirCupoDeRenglones(await renglones.contar(presupuestoId));
       await renglones.agregar([renglon]);
       return renglonLeido(this.dependencias, presupuestoId, renglon.id.valor);
     });

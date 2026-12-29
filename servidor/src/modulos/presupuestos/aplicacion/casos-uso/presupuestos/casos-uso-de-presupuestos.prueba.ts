@@ -1,16 +1,18 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import {
   AuditoriaEnMemoria,
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { MAXIMO_DE_RENGLONES_POR_PRESUPUESTO } from '../../../dominio/presupuesto.js';
 import { Rubro, type MedidaDeRubro } from '../../../dominio/rubro.js';
 import { ModulosDeLaCuentaDePrueba } from '../../../pruebas/dobles-de-origenes.js';
 import { PresupuestosEnMemoria } from '../../../pruebas/dobles-de-presupuestos.js';
 import { RubrosEnMemoria } from '../../../pruebas/dobles-de-rubros.js';
 import type { SolicitudDeRenglon } from '../../dto/presupuesto.dto.js';
 import { RegistrarCambio } from '../cambios/registrar-cambio.js';
+import { ActualizarRenglon } from '../renglones/actualizar-renglon.js';
 import { AgregarRenglon } from '../renglones/agregar-renglon.js';
 import { EliminarRenglon } from '../renglones/eliminar-renglon.js';
 import { ActualizarPresupuesto } from './actualizar-presupuesto.js';
@@ -171,5 +173,34 @@ describe('presupuestos', () => {
     expect(copia.omitidos).toBe(0);
     expect(copia.presupuesto).toMatchObject({ estado: 'borrador', meses: 6 });
     expect(copia.presupuesto.renglones).toMatchObject([{ mes: '2027-06-01', monto: '600.00' }]);
+  });
+
+  it('agregar, cambiar y quitar un renglón no leen todos los demás', async () => {
+    const rubroId = await rubro();
+    const { id } = await crear();
+    const listas = [vi.spyOn(memoria, 'renglones'), vi.spyOn(memoria, 'dePresupuesto')];
+    const { id: renglonId } = await agregar(id, renglon(rubroId));
+    const ids = { presupuestoId: id, renglonId };
+    await new ActualizarRenglon(dependencias()).ejecutar(operador, { ...ids, solicitud: renglon(rubroId) });
+    await new EliminarRenglon(dependencias()).ejecutar(operador, ids);
+
+    for (const lista of listas) expect(lista).not.toHaveBeenCalled();
+  });
+
+  it('ni agregar ni copiar pasan del tope de renglones', async () => {
+    const rubroId = await rubro();
+    const { id } = await crear();
+    await agregar(id, renglon(rubroId));
+    vi.spyOn(memoria, 'contar').mockResolvedValue(MAXIMO_DE_RENGLONES_POR_PRESUPUESTO);
+    await expect(agregar(id, renglon(rubroId))).rejects.toThrow('hasta 5,000 renglones');
+
+    const [uno] = await memoria.dePresupuesto(id);
+    vi.spyOn(memoria, 'dePresupuesto').mockResolvedValue(Array(MAXIMO_DE_RENGLONES_POR_PRESUPUESTO + 1).fill(uno));
+    const solicitud = { nombre: 'Copia', mesInicial: '2027-05-01' };
+
+    await expect(
+      new CopiarPresupuesto(dependencias()).ejecutar(operador, { presupuestoId: id, solicitud }),
+    ).rejects.toThrow('hasta 5,000 renglones');
+    expect(await memoria.listar()).toHaveLength(1);
   });
 });

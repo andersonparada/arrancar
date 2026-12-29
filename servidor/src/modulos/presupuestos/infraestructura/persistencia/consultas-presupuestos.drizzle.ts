@@ -1,4 +1,4 @@
-import { asc, desc, eq, getTableColumns } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, type SQL } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -29,6 +29,15 @@ const columnasDeRenglon = {
   mesesParaPagar: renglones.mesesParaPagar,
 };
 
+function renglonesDonde(condicion: SQL | undefined): Promise<RenglonDto[]> {
+  return transaccionEnCurso()
+    .select(columnasDeRenglon)
+    .from(renglones)
+    .innerJoin(rubros, eq(rubros.id, renglones.rubroId))
+    .where(condicion)
+    .orderBy(asc(rubros.orden), asc(rubros.nombre), asc(renglones.mes), asc(renglones.creadoEn));
+}
+
 export class ConsultasPresupuestosDrizzle implements ConsultasPresupuestos {
   async listar(): Promise<PresupuestoDto[]> {
     const filas = await transaccionEnCurso()
@@ -45,12 +54,12 @@ export class ConsultasPresupuestosDrizzle implements ConsultasPresupuestos {
   }
 
   renglones(presupuestoId: string): Promise<RenglonDto[]> {
-    return transaccionEnCurso()
-      .select(columnasDeRenglon)
-      .from(renglones)
-      .innerJoin(rubros, eq(rubros.id, renglones.rubroId))
-      .where(eq(renglones.presupuestoId, presupuestoId))
-      .orderBy(asc(rubros.orden), asc(rubros.nombre), asc(renglones.mes), asc(renglones.creadoEn));
+    return renglonesDonde(eq(renglones.presupuestoId, presupuestoId));
+  }
+
+  async renglon(presupuestoId: string, renglonId: string): Promise<RenglonDto | null> {
+    const [leido] = await renglonesDonde(and(eq(renglones.id, renglonId), eq(renglones.presupuestoId, presupuestoId)));
+    return leido ?? null;
   }
 
   async cambios(presupuestoId: string): Promise<CambioDto[]> {

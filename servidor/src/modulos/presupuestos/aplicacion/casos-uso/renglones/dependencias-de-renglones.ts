@@ -22,8 +22,7 @@ export async function renglonDe(
   dependencias: DependenciasDeRenglones,
   { presupuestoId, renglonId }: { presupuestoId: string; renglonId: string },
 ): Promise<Renglon> {
-  const renglones = await dependencias.renglones.dePresupuesto(presupuestoId);
-  const encontrado = renglones.find(({ id }) => id === renglonId);
+  const encontrado = await dependencias.renglones.buscar(presupuestoId, renglonId);
   if (!encontrado) throw new RecursoNoEncontrado('El renglón');
   return encontrado.renglon;
 }
@@ -33,8 +32,7 @@ export async function renglonLeido(
   presupuestoId: string,
   renglonId: string,
 ): Promise<RenglonDto> {
-  const leidos = await dependencias.consultas.renglones(presupuestoId);
-  const leido = leidos.find(({ id }) => id === renglonId);
+  const leido = await dependencias.consultas.renglon(presupuestoId, renglonId);
   if (!leido) throw new RecursoNoEncontrado('El renglón');
   return leido;
 }

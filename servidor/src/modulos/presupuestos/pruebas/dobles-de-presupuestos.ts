@@ -62,14 +62,32 @@ export class PresupuestosEnMemoria implements RepositorioPresupuestos, Repositor
     return [...this.filas.values()].filter((r) => r.instantanea().presupuestoId === presupuestoId);
   }
 
+  private async conVigente(renglon: Renglon): Promise<RenglonConVigente> {
+    const rubro = await this.rubros.obtener(renglon.instantanea().rubroId);
+    const vigenteEnCentavos = this.vigente(renglon);
+    return { id: renglon.id.valor, mide: rubro.mide, rubroActivo: rubro.activo, vigenteEnCentavos, renglon };
+  }
+
   async dePresupuesto(presupuestoId: string): Promise<RenglonConVigente[]> {
-    return Promise.all(
-      this.de(presupuestoId).map(async (renglon) => {
-        const rubro = await this.rubros.obtener(renglon.instantanea().rubroId);
-        const vigenteEnCentavos = this.vigente(renglon);
-        return { id: renglon.id.valor, mide: rubro.mide, rubroActivo: rubro.activo, vigenteEnCentavos, renglon };
-      }),
-    );
+    return Promise.all(this.de(presupuestoId).map((renglon) => this.conVigente(renglon)));
+  }
+
+  private uno(presupuestoId: string, renglonId: string): Renglon | undefined {
+    return this.de(presupuestoId).find((renglon) => renglon.id.valor === renglonId);
+  }
+
+  async buscar(presupuestoId: string, renglonId: string) {
+    const renglon = this.uno(presupuestoId, renglonId);
+    return renglon ? this.conVigente(renglon) : null;
+  }
+
+  async contar(presupuestoId: string) {
+    return this.de(presupuestoId).length;
+  }
+
+  async renglon(presupuestoId: string, renglonId: string) {
+    const renglon = this.uno(presupuestoId, renglonId);
+    return renglon ? this.leido(renglon) : null;
   }
 
   async agregarCambios(lineas: readonly LineaDeCambio[], motivo: string | null) {
@@ -79,15 +97,15 @@ export class PresupuestosEnMemoria implements RepositorioPresupuestos, Repositor
     }
   }
 
+  private async leido(renglon: Renglon): Promise<RenglonDto> {
+    const { id, empresaId, presupuestoId, montoCentavos, ...datos } = renglon.instantanea();
+    const rubro = await this.rubros.obtener(datos.rubroId);
+    const montos = { monto: deCentavos(montoCentavos), montoVigente: deCentavos(this.vigente(renglon)) };
+    return { ...datos, ...montos, id: id.valor, rubroNombre: rubro.nombre, mide: rubro.mide };
+  }
+
   async renglones(presupuestoId: string): Promise<RenglonDto[]> {
-    return Promise.all(
-      this.de(presupuestoId).map(async (renglon) => {
-        const { id, empresaId, presupuestoId: _p, montoCentavos, ...datos } = renglon.instantanea();
-        const rubro = await this.rubros.obtener(datos.rubroId);
-        const montos = { monto: deCentavos(montoCentavos), montoVigente: deCentavos(this.vigente(renglon)) };
-        return { ...datos, ...montos, id: id.valor, rubroNombre: rubro.nombre, mide: rubro.mide };
-      }),
-    );
+    return Promise.all(this.de(presupuestoId).map((renglon) => this.leido(renglon)));
   }
 
   private aDto(presupuesto: Presupuesto): PresupuestoDto {

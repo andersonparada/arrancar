@@ -21,6 +21,11 @@ está programado.
 - Un solo presupuesto principal en cada mes (restricción de exclusión).
 - Una cuenta está en un solo rubro; un concepto, en uno por cada cosa que se mide.
 
+## Tope de renglones
+
+Un presupuesto lleva hasta 5,000 renglones (lo mismo que un archivo de Excel); se revisa al agregar, al importar y al
+copiar. Lo revisa la aplicación, con el presupuesto bloqueado; la base no tiene esta regla.
+
 ## Permisos y configuración
 
 `presupuestos.rubros.{ver,crear,editar,importar,exportar}` y

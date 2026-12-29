@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { desplazarMes, mesesEntre } from '../../../dominio/meses.js';
-import { Presupuesto } from '../../../dominio/presupuesto.js';
+import { exigirCupoDeRenglones, Presupuesto } from '../../../dominio/presupuesto.js';
 import { Renglon } from '../../../dominio/renglon.js';
 import type { CopiaDePresupuestoDto, SolicitudDeCopia } from '../../dto/presupuesto.dto.js';
 import type { RenglonConVigente } from '../../puertos/repositorio-renglones.js';
@@ -40,6 +40,7 @@ export class CopiarPresupuesto {
       });
       const todos = await renglones.dePresupuesto(presupuestoId);
       const elegidos = todos.filter(seCopia);
+      exigirCupoDeRenglones(0, elegidos.length);
       await repositorio.agregar(copia);
       await renglones.agregar(copiaDe(origen, copia, elegidos));
       return { presupuesto: await consultas.obtener(copia.id.valor), omitidos: todos.length - elegidos.length };

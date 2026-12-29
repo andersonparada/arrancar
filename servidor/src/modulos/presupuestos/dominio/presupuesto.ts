@@ -14,6 +14,16 @@ export type FuenteDelReal = (typeof FUENTES_DEL_REAL)[number];
 
 export const LARGO_DEL_NOMBRE_DE_PRESUPUESTO = 100;
 export const MAXIMO_DE_MESES = 24;
+/** Tope de renglones de un presupuesto: lo mismo que trae, como máximo, un archivo de Excel. */
+export const MAXIMO_DE_RENGLONES_POR_PRESUPUESTO = 5000;
+
+/** @throws PresupuestoInvalido si con los nuevos se pasa del tope de renglones. */
+export function exigirCupoDeRenglones(actuales: number, nuevos = 1): void {
+  if (actuales + nuevos > MAXIMO_DE_RENGLONES_POR_PRESUPUESTO) {
+    const tope = MAXIMO_DE_RENGLONES_POR_PRESUPUESTO.toLocaleString('en-US');
+    throw new PresupuestoInvalido(`Un presupuesto lleva hasta ${tope} renglones.`);
+  }
+}
 
 /** Lo que el usuario puede escribir de un presupuesto. */
 export interface DatosDePresupuesto {

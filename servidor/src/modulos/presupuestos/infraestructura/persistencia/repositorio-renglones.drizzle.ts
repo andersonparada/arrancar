@@ -1,5 +1,5 @@
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
-import { asc, eq, getTableColumns } from 'drizzle-orm';
+import { and, asc, count, eq, getTableColumns, type SQL } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RenglonConVigente, RepositorioRenglones } from '../../aplicacion/puertos/repositorio-renglones.js';
@@ -11,21 +11,38 @@ import { mapeadorDeRenglon } from './renglon.mapeador.js';
 import { renglones } from './renglones.tablas.js';
 import { rubros } from './rubros.tablas.js';
 
+async function conVigente(condicion: SQL | undefined): Promise<RenglonConVigente[]> {
+  const filas = await transaccionEnCurso()
+    .select({ ...getTableColumns(renglones), vigente: montoVigente, mide: rubros.mide, rubroActivo: rubros.activo })
+    .from(renglones)
+    .innerJoin(rubros, eq(rubros.id, renglones.rubroId))
+    .where(condicion)
+    .orderBy(asc(renglones.mes), asc(renglones.creadoEn), asc(renglones.id));
+  return filas.map(({ vigente, mide, rubroActivo, ...fila }) => ({
+    id: fila.id,
+    mide,
+    rubroActivo,
+    vigenteEnCentavos: aCentavos(vigente),
+    renglon: mapeadorDeRenglon.aEntidad(fila),
+  }));
+}
+
 export class RepositorioRenglonesDrizzle implements RepositorioRenglones {
-  async dePresupuesto(presupuestoId: string): Promise<RenglonConVigente[]> {
-    const filas = await transaccionEnCurso()
-      .select({ ...getTableColumns(renglones), vigente: montoVigente, mide: rubros.mide, rubroActivo: rubros.activo })
+  dePresupuesto(presupuestoId: string): Promise<RenglonConVigente[]> {
+    return conVigente(eq(renglones.presupuestoId, presupuestoId));
+  }
+
+  async buscar(presupuestoId: string, renglonId: string): Promise<RenglonConVigente | null> {
+    const [encontrado] = await conVigente(and(eq(renglones.id, renglonId), eq(renglones.presupuestoId, presupuestoId)));
+    return encontrado ?? null;
+  }
+
+  async contar(presupuestoId: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: count() })
       .from(renglones)
-      .innerJoin(rubros, eq(rubros.id, renglones.rubroId))
-      .where(eq(renglones.presupuestoId, presupuestoId))
-      .orderBy(asc(renglones.mes), asc(renglones.creadoEn), asc(renglones.id));
-    return filas.map(({ vigente, mide, rubroActivo, ...fila }) => ({
-      id: fila.id,
-      mide,
-      rubroActivo,
-      vigenteEnCentavos: aCentavos(vigente),
-      renglon: mapeadorDeRenglon.aEntidad(fila),
-    }));
+      .where(eq(renglones.presupuestoId, presupuestoId));
+    return fila?.total ?? 0;
   }
 
   async agregar(nuevos: readonly Renglon[]): Promise<void> {

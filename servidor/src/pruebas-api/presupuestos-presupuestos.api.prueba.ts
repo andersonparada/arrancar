@@ -70,6 +70,21 @@ describe('el presupuesto por API', () => {
     ]);
   });
 
+  it('cambia y quita un renglón, y no por medio de otro presupuesto', async () => {
+    const { id, mes } = await presupuesto();
+    const ajeno = await presupuesto();
+    const creado = await cuenta.propietario.post(`${RUTA}/${id}/renglones`, renglon(mes));
+    const ruta = `${RUTA}/${id}/renglones/${creado.cuerpo.id}`;
+    const porOtro = `${RUTA}/${ajeno.id}/renglones/${creado.cuerpo.id}`;
+
+    expect((await cuenta.propietario.put(porOtro, renglon(ajeno.mes))).estado).toBe(404);
+    expect((await cuenta.propietario.delete(porOtro)).estado).toBe(404);
+    const cambiado = await cuenta.propietario.put(ruta, renglon(mes, { monto: '75' }));
+    expect(cambiado.cuerpo).toMatchObject({ id: creado.cuerpo.id, monto: '75.00', montoVigente: '75.00' });
+    expect((await cuenta.propietario.delete(ruta)).estado).toBe(204);
+    expect((await cuenta.propietario.delete(ruta)).estado).toBe(404);
+  });
+
   it('amplía y traslada sin tocar el original, y deja el historial', async () => {
     const { id, mes } = await presupuesto();
     const renglones = `${RUTA}/${id}/renglones`;
