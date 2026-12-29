@@ -261,7 +261,8 @@ empresa quiere guardar la finca registral sobre la que está inscrito el arrenda
 Un punto por parcela: `latitud numeric(9,6)` y `longitud numeric(9,6)`, los dos o ninguno, WGS84. Check de rango global
 (±90, ±180); **aviso** (no bloqueo) si queda fuera del rectángulo de Guatemala (lat. 13.5–18.0, long. −92.3 a −88.2),
 porque el error más común es invertir el signo o el orden. La ficha abre el punto en el mapa del sistema (enlace
-`geo:` y a un mapa en línea) sin dependencia nueva. El diseño de polígonos queda en §16.
+`geo:` y a un mapa en línea) sin dependencia nueva. El diseño de polígonos (PA-6 v2, «Dibujo caminando») está en
+[`diseno-parcelas-mapa.md`](diseno-parcelas-mapa.md).
 
 ## 4. Cambios fuera del módulo
 
@@ -881,7 +882,7 @@ nulas se crean igual en su tabla).
 | **PA-5** | Reportes de §13 (consultas y exportar), «Inmuebles y valores» con las dos series y la categoría vigente | backend | PA-4, PA-0b | — |
 | PA-5c | Pantallas de reportes | frontend | PA-5 | — |
 | PA-QA | Punta a punta: inmueble con valores → parcelas en árbol con mediciones en cuerdas y caballerías → usos (aviso del INAB) → contrato recibido con calendario (aviso de inscripción) → marcar cuotas → cierre de la carga con el aviso; usuario con una sola localidad | pruebas-qa | todo lo anterior | — |
-| PA-6 (v2) | Polígonos: `geometria jsonb` (GeoJSON RFC 7946, WGS84, hasta 2,000 vértices y 256 KB, validado en el servidor), `area_calculada_m2` informativa, `sistema_de_origen` (`wgs84`, `gtm`); importación de KML y de coordenadas GTM convertidas en el servidor con fórmulas propias de la Transversa de Mercator (sin PostGIS, PA-19); mapa en el cliente con una dependencia nueva revisada por `seguridad` | backend y frontend | v1 completa | — |
+| PA-6 (v2) | «Dibujo caminando»: polígonos, caminata con el teléfono, plano de la finca, archivo y coordenadas. Diseño y pasos PA-6a a PA-6q en [`diseno-parcelas-mapa.md`](diseno-parcelas-mapa.md) (sin PostGIS ni biblioteca de mapas) | backend y frontend | v1 completa | — |
 
 **Primer paso programable: PA-0a** (no depende de nada ni espera respuestas). Después se pueden llevar en paralelo
 PA-0ac, PA-0b (cuando lleguen PA-20 y PA-21) y PA-1 (cuando llegue PA-23). AF-P23 tiene que entrar **antes que AF-5**
