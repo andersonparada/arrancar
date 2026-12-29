@@ -7,10 +7,11 @@ import { usarCuentasParaDepositar } from '../cobros/usar-datos-del-cobro';
 import { usarSegundaPersona, type SegundaPersona } from '../saldos/usar-segunda-persona';
 import { conAutorizacion } from '../usar-autorizacion';
 import { usarVentanaDeAccion } from '../usar-ventana-de-accion';
-import type { ContextoDelDeposito } from './cuentas-del-deposito';
+import type { ContextoDelDeposito, CuentasDelDeposito } from './cuentas-del-deposito';
 import { dejarAvisos } from './avisos-del-deposito';
 import { marcasDe } from './marcas-de-recibos';
 import {
+  avisoDeFaltanteQueSeQuita,
   edicionParaCorregir,
   erroresDeLaCorreccion,
   montoQueSigue,
@@ -106,6 +107,21 @@ function sePuedeCorregir(deposito: DepositoConRecibos | null): boolean {
   );
 }
 
+/** Si la corrección se ofrece y, ya abierta, el aviso de que quita el faltante anotado. */
+function loQueSeOfrece(
+  deposito: () => DepositoConRecibos | null,
+  bancosActivo: Readonly<Ref<boolean>>,
+  calculo: Readonly<Ref<CuentasDelDeposito>>,
+) {
+  return {
+    disponible: computed(() => bancosActivo.value && sePuedeCorregir(deposito())),
+    avisoDeFaltante: computed(() => {
+      const actual = deposito();
+      return actual && avisoDeFaltanteQueSeQuita(actual, calculo.value);
+    }),
+  };
+}
+
 /** «Corregir depósito»: revierte el anterior y registra el nuevo en una sola operación. */
 export function usarCorreccionDeDeposito(
   deposito: () => DepositoConRecibos | null,
@@ -125,7 +141,7 @@ export function usarCorreccionDeDeposito(
     recibos,
     cuentas,
     segunda,
-    disponible: computed(() => cuentas.bancosActivo.value && sePuedeCorregir(deposito())),
+    ...loQueSeOfrece(deposito, cuentas.bancosActivo, sumas.calculo),
     abrir: async (): Promise<void> => {
       ventana.abrir();
       await Promise.all([datos.cargar(), leerTope()]);

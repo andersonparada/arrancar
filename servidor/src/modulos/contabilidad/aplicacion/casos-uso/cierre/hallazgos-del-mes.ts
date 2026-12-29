@@ -1,5 +1,5 @@
 import type { AvisoDeCierreDeModulo } from '../../../../core/contratos/contabilidad.contratos.js';
-import { etiquetaDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
+import { mesesEnPalabras } from '../../../dominio/cierre/calendario-de-cierre.js';
 import type { HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
 import { type ClaveDePeriodo } from '../../../dominio/periodo.js';
 import { montoEnTexto, saldoLegible } from '../../../dominio/cierre/saldo-legible.js';
@@ -15,9 +15,9 @@ export function hallazgoDeHechos(datos: { sinResolver: number; sinHecho: number 
       codigo: 'hechos_sin_partida',
       nivel: 'pide_motivo',
       mensaje:
-        `Hasta el cierre de este mes hay ${plural(sinResolver, 'hecho con error o pendiente', 'hechos con error o pendientes')} ` +
-        `y ${plural(sinHecho, 'evento sin procesar', 'eventos sin procesar')} que no tienen partida. ` +
-        'Revise «Hechos sin partida»: sin partida, lo registrado en otros módulos no está en la contabilidad.',
+        `Hasta el fin de este mes, ${plural(sinResolver + sinHecho, 'registro', 'registros')} de otras pantallas no ` +
+        `${sinResolver + sinHecho === 1 ? 'tiene' : 'tienen'} partida (${sinResolver} con error o pendientes y ${sinHecho} ` +
+        'sin pasar a la contabilidad). Revíselos en «Hechos sin partida»: mientras sigan así, no cuentan en los libros.',
     },
   ];
 }
@@ -158,18 +158,21 @@ export function hallazgosDeAvisos(avisos: readonly AvisoDeCierreDeModulo[]): Hal
     });
 }
 
-/** C. Trib. art. 94 num. 4 (P-5): solo aviso; es responsabilidad de la empresa. */
+/**
+ * Los meses que siguen abiertos fuera de plazo (C. Trib. art. 94 num. 4, P-5): solo aviso. El texto no cita la ley ni la
+ * multa mientras no estén cotejadas.
+ */
 export function hallazgoDeMesesAtrasados(atrasados: readonly ClaveDePeriodo[]): HallazgoDeCierre[] {
   if (atrasados.length === 0) return [];
-  const lista = atrasados.map(etiquetaDeClave).join(', ');
+  const uno = atrasados.length === 1;
   return [
     {
       codigo: 'meses_abiertos_atrasados',
       nivel: 'aviso',
       mensaje:
-        `${plural(atrasados.length, 'mes abierto terminó', 'meses abiertos terminaron')} hace más de dos meses ` +
-        `calendario (${lista}). Las operaciones se asientan en libros habilitados dentro de los dos meses siguientes ` +
-        '(C. Trib. art. 94 num. 4: multa de Q5,000).',
+        `${uno ? 'Hay 1 mes' : `Hay ${atrasados.length} meses`} sin cerrar desde hace más de dos meses: ` +
+        `${mesesEnPalabras(atrasados)}. ${uno ? 'Ciérrelo' : 'Ciérrelos, del más antiguo al más reciente'}. ` +
+        'La contabilidad atrasada puede traer multa: consulte con su contador.',
     },
   ];
 }

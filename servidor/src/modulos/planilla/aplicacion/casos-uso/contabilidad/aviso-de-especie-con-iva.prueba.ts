@@ -15,7 +15,7 @@ describe('avisoDeEspecieConIva', () => {
   });
 
   it('según el régimen: el general avisa', async () => {
-    expect((await avisoDe('segun_regimen', 'general'))[0]).toContain('Ley del IVA, art. 3');
+    expect((await avisoDe('segun_regimen', 'general'))[0]).toContain('puede causar IVA');
   });
 
   it('según el régimen: el pequeño contribuyente no causa IVA y no avisa', async () => {

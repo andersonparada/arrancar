@@ -39,12 +39,15 @@ describe('el dinero sin recibo del depósito', () => {
     expect(ayudaDelDineroSinRecibo(300000, true, HOY)).toContain('Puede bajarlo.');
   });
 
-  it('con una fecha anterior habla de lo que había ese día, no de lo de hoy', () => {
+  it('con una fecha anterior dice cuánto se puede depositar con ella, sin afirmar el saldo de ese día', () => {
     const antes = { fecha: '2027-02-15', hoy: '2027-03-02' };
 
-    expect(ayudaDelDineroSinRecibo(0, false, antes)).toBe('El 15/02/2027 no había dinero guardado sin recibo.');
-    expect(ayudaDelDineroSinRecibo(0, true, antes)).toMatch(/^El 15\/02\/2027 podía depositar hasta/);
-    expect(avisoSobreElTope(100000, antes)).toContain('más de lo que había el 15/02/2027');
+    expect(ayudaDelDineroSinRecibo(0, false, antes)).toMatch(/^Con fecha 15\/02\/2027 no puede depositar/);
+    expect(ayudaDelDineroSinRecibo(20000, false, antes)).toMatch(
+      /^Con fecha 15\/02\/2027 puede depositar hasta .*200\.00/,
+    );
+    expect(ayudaDelDineroSinRecibo(0, true, antes)).toMatch(/^Con fecha 15\/02\/2027 puede depositar hasta/);
+    expect(avisoSobreElTope(100000, antes)).toContain('más de lo que puede depositar con fecha 15/02/2027');
     expect(avisoSobreElTope(100000, { ...antes, fecha: antes.hoy })).toContain('más de lo que hay hoy');
     expect(avisoSobreElTope(100000, HOY)).toBeNull();
     expect(avisoSobreElTope(0, antes)).toBeNull();

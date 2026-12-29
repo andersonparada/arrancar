@@ -113,7 +113,7 @@ function avisoDeOciosos({ cuotas }: CierreCalculado): Hallazgo[] {
     {
       nivel: 'aviso',
       codigo: 'ociosos_con_cuota_fiscal',
-      mensaje: `${concordar(ociosos.length, 'bien ocioso', 'bienes ociosos')} con cuota fiscal de Q${total} este mes (riesgo de no deducibilidad, art. 25).`,
+      mensaje: `${concordar(ociosos.length, 'bien ocioso', 'bienes ociosos')} con cuota fiscal de Q${total} este mes: pida a su contador que revise si ese gasto se puede deducir.`,
       cantidad: ociosos.length,
       detalle: ociosos.map((cuota) => cuota.codigo),
     },

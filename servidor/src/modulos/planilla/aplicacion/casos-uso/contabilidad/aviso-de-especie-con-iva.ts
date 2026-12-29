@@ -2,10 +2,10 @@ import type { ContextoEmpresa } from '../../../../core/compartido/aplicacion/con
 import type { PoliticaContable, RegimenDeIvaDeLaEmpresa } from '../../puertos/puertos-de-provisiones.js';
 
 const AVISO_DE_ESPECIE_CON_IVA =
-  'La especie entregada al personal puede causar IVA (Ley del IVA, art. 3, num. 6): el contador debe emitir la factura o la autofactura.';
+  'La especie entregada al personal puede causar IVA: el contador debe emitir la factura o la autofactura.';
 
 const AVISO_SIN_REGIMEN =
-  'La especie entregada al personal puede causar IVA (Ley del IVA, art. 3, num. 6) y no se pudo leer el régimen de IVA de la empresa: verifique su régimen de IVA.';
+  'La especie entregada al personal puede causar IVA y no se pudo leer el régimen de IVA de la empresa: verifique su régimen de IVA.';
 
 const PEQUENOS_CONTRIBUYENTES = ['pequeno_contribuyente', 'pequeno_contribuyente_electronico'];
 

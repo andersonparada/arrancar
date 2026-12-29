@@ -14,6 +14,25 @@ export const MESES_PARA_ASENTAR = 2;
 
 export const etiquetaDeClave = ({ ejercicio, mes }: ClaveDePeriodo): string => `${ejercicio}-${dosCifras(mes)}`;
 
+const NOMBRES_DE_MES = [
+  ...['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio'],
+  ...['julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+];
+
+const enumerar = (partes: string[]): string =>
+  partes.length < 2 ? partes.join('') : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
+
+/** Los meses como se dicen: «noviembre y diciembre de 2026; enero de 2027». El 13 cuenta como diciembre. */
+export function mesesEnPalabras(claves: readonly ClaveDePeriodo[]): string {
+  const anios = [...new Set(claves.map(({ ejercicio }) => ejercicio))];
+  return anios
+    .map((anio) => {
+      const meses = claves.filter(({ ejercicio }) => ejercicio === anio);
+      return `${enumerar(meses.map(({ mes }) => NOMBRES_DE_MES[mesDelCalendario(mes) - 1]!))} de ${anio}`;
+    })
+    .join('; ');
+}
+
 /** Desde y hasta (`AAAA-MM-DD`) del período; el 13 es el 31 de diciembre. */
 export function fechasDeClave({ ejercicio, mes }: ClaveDePeriodo): { desde: string; hasta: string } {
   const periodo =

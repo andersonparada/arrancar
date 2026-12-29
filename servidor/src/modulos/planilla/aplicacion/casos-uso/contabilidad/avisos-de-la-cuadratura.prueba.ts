@@ -36,7 +36,8 @@ describe('avisoDeVacacionesSinCargos', () => {
     expect(avisos).toHaveLength(1);
     expect(avisos[0]).toContain('2 trabajadores tienen');
     expect(avisos[0]).not.toMatch(/Q\s*\d/);
-    expect(avisos[0]).toContain('CT art. 130');
+    expect(avisos[0]).toContain('Anote las vacaciones que ya gozaron');
+    expect(avisos[0]).not.toContain('art.');
   });
 
   it('no avisa por quien ya tuvo cargos, lleva menos de un año o no es de vacaciones', () => {

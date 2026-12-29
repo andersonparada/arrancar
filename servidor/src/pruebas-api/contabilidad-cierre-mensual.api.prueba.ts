@@ -100,8 +100,8 @@ describe('cerrar: lo que se exige', () => {
     const revision = await revisar(propietario(), 2);
     const atraso = revision.hallazgos.find((h: { codigo: string }) => h.codigo === 'meses_abiertos_atrasados');
     expect(atraso).toMatchObject({ nivel: 'aviso' });
-    expect(atraso.mensaje).toContain('2026-03');
-    expect(atraso.mensaje).not.toContain('2026-02');
+    expect(atraso.mensaje).toContain('marzo');
+    expect(atraso.mensaje).not.toContain('febrero');
   });
 
   it('las partidas en borrador se avisan', async () => {

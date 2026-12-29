@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { DepositoConRecibos } from '../../servicios/tipos-de-depositos';
 import {
+  avisoDeFaltanteQueSeQuita,
   edicionParaCorregir,
   erroresDeLaCorreccion,
   montoQueSigue,
@@ -43,6 +45,33 @@ describe('corregir un depósito', () => {
   it('ofrece sus recibos y los pendientes, sin repetir', () => {
     const pendientes = [{ cobroId: 'a' }, { cobroId: 'b' }] as unknown as Parameters<typeof recibosParaCorregir>[1];
     expect(recibosParaCorregir(DEPOSITO, pendientes).map(({ cobroId }) => cobroId)).toEqual(['a', 'b']);
+  });
+});
+
+describe('el faltante anotado al corregir', () => {
+  // Recibos por Q100.00 y Q1,000.00 sin recibo; se depositaron Q900.00: faltaron Q200.00.
+  const deposito = { ...DEPOSITO, montoSinRecibo: '1000.00', montoDepositado: '900.00', diferencia: '-200.00' };
+  const aviso = (montoSinRecibo: string) => {
+    const base = edicionParaCorregir(deposito);
+    const propuesto = montoQueSigue(deposito, { ...base, montoSinRecibo }, base.montoDepositado)!;
+    const edicion = { ...base, montoSinRecibo, montoDepositado: propuesto };
+    const contexto = { marcadoCentavos: 10000, topeCentavos: 100000, sinMarcarCentavos: 0 };
+    return avisoDeFaltanteQueSeQuita(deposito, cuentasDelDeposito(edicion, contexto));
+  };
+
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('avisa cuando bajar lo sin recibo lo hace desaparecer', () => {
+    // Q900.00 + Q100.00 - Q1,000.00 = 0: no queda monto propuesto y se depositaría el total.
+    expect(aviso('100')).toMatch(/faltante de Q\s200\.00 y, como está ahora, ya no queda anotado/);
+  });
+
+  it('no avisa mientras el faltante siga igual, ni si no había', () => {
+    expect(aviso('1000.00')).toBeNull();
+    expect(aviso('500')).toBeNull();
+    const sinFaltante = { ...deposito, diferencia: '0.00' };
+    const calculo = cuentasDelDeposito(edicionParaCorregir(sinFaltante), CONTEXTO);
+    expect(avisoDeFaltanteQueSeQuita(sinFaltante, calculo)).toBeNull();
   });
 });
 

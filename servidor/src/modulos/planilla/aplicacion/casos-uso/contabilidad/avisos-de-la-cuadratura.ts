@@ -28,7 +28,7 @@ export function avisoDeVacacionesSinCargos(saldos: readonly SaldoDeProvision[], 
   if (sinCargos.length === 0) return [];
   const quienes = sinCargos.length === 1 ? '1 trabajador tiene' : `${sinCargos.length} trabajadores tienen`;
   return [
-    `Provisión de vacaciones sin cargos: ${quienes} más de un año de servicio sin goce registrado. Revise el goce (CT art. 130) o registre la novedad; el contador debe ajustarla al cierre.`,
+    `Provisión de vacaciones sin cargos: ${quienes} más de un año de servicio sin goce registrado. Anote las vacaciones que ya gozaron; el contador debe ajustar la provisión al cierre.`,
   ];
 }
 
