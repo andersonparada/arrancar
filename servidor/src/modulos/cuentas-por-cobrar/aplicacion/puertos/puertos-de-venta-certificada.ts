@@ -42,7 +42,7 @@ export interface VentasQueSeReemiten {
 /** La certificación que hizo el certificador de la empresa (o cuyo XML subió una persona). */
 export interface CertificacionDelCertificador {
   /** Sin decirlo, la factura de la venta; la nota de una devolución lo dice. */
-  origen?: 'devolucion';
+  origen?: 'devolucion' | 'nota_de_venta';
   empresaId: string;
   solicitudId: string;
   captura: 'automatica' | 'manual';

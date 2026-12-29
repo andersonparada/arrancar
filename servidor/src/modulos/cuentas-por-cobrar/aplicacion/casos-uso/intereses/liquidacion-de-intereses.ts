@@ -29,7 +29,13 @@ interface Pedido {
 
 /** El interés de cada cargo pedido a esa fecha, ya bloqueado: a lo sumo se cobra o perdona lo pendiente. */
 async function pendientesDe(dependencias: DependenciasDeIntereses, { clienteId, hasta, lineas }: Pedido) {
-  await dependencias.intereses.bloquear(lineas.map((l) => l.cargoId));
+  const cargos = lineas.map((l) => l.cargoId);
+  await dependencias.intereses.bloquear(cargos);
+  if ((await dependencias.notasEnTramite.cargosConInteresEnTramite(cargos)).length > 0) {
+    throw new InteresExcedeLoPendiente(
+      'El interés de esa venta ya se pidió en una nota de débito que espera al certificador.',
+    );
+  }
   const intereses = await interesDeLosCargos(dependencias, { clienteId, hasta });
   return lineas.map(({ cargoId, centavos }) => {
     const interes = intereses.find((i) => i.cargo.id === cargoId);

@@ -10,6 +10,8 @@ import type {
   RepositorioDeDocumentosDeVenta,
 } from '../../puertos/puertos-de-documentos.js';
 
+const TIPOS_DE_LA_NOTA = { NCRE: 'nota_de_credito', NABN: 'nota_de_abono', NDEB: 'nota_de_debito' } as const;
+
 interface Dependencias {
   unidadDeTrabajo: Pick<UnidadDeTrabajo, 'ejecutar'>;
   repositorio: Pick<RepositorioDeDocumentosDeVenta, 'buscar'>;
@@ -38,7 +40,7 @@ export class AvisarDeNotaDeUnaVenta {
       if (!factura) throw new RecursoNoEncontrado('El documento');
       const { mesesDeAvisoDeLaNota } = await configuracion.paraEmpresa(operador);
       const regimen = await historial.regimenEn(operador.empresaId, primerDiaDelMes(nota.fechaEmision), false);
-      const tipo = nota.tipoDte === 'NABN' ? 'nota_de_abono' : 'nota_de_credito';
+      const tipo = TIPOS_DE_LA_NOTA[nota.tipoDte];
       const avisos = avisosDeLaNota({ tipo, fechaEmision: nota.fechaEmision }, factura.ficha.fechaEmision, {
         mesesDeAviso: mesesDeAvisoDeLaNota,
         esPequenoContribuyente: regimen?.regimenIva.startsWith('pequeno_contribuyente') ?? false,

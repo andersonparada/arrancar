@@ -2,6 +2,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import '../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { LectorDeFacturaElectronica } from '../aplicacion/apoyo/ventas/certificador/lector-de-factura-electronica.js';
+import { RECURSO_DE_NOTAS_DE_VENTA } from '../aplicacion/apoyo/notas-de-venta/dependencias.js';
 import { RECURSO_DE_LA_NOTA } from '../aplicacion/apoyo/devoluciones-de-venta/certificada/dependencias.js';
 import { RECURSO_DE_LA_SOLICITUD } from '../aplicacion/apoyo/ventas/certificador/certificacion-de-la-venta.js';
 import {
@@ -19,6 +20,7 @@ import {
 } from '../infraestructura/facturas-de-ventas-en-mediador.js';
 import { ModulosDeLaCertificacionEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { VentasConCertificadorLeidasDrizzle } from '../infraestructura/persistencia/ventas-con-certificador-leidas.drizzle.js';
+import { NotasDeVentaDrizzle } from '../infraestructura/persistencia/notas-de-venta.drizzle.js';
 import { TramitesFelDrizzle } from '../infraestructura/persistencia/tramites-fel.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
@@ -31,6 +33,7 @@ export function lectorDeFacturaElectronica(): LectorDeFacturaElectronica {
     reloj: dependenciasCompartidas().reloj,
     tramites: new TramitesFelDrizzle(),
     notas: new SolicitudesDeNotasEnMediador(),
+    notasDeVenta: new NotasDeVentaDrizzle(),
   });
 }
 
@@ -42,6 +45,7 @@ export function responderDocumentosDeLaBandeja(): void {
     'facturacion-fel.describir_documentos',
     async ({ recurso, documentoIds }) => {
       if (recurso === RECURSO_DE_LA_NOTA) return ventas.referenciasDeNotas(documentoIds);
+      if (recurso === RECURSO_DE_NOTAS_DE_VENTA) return ventas.referenciasDeNotasDeVenta(documentoIds);
       return recurso === RECURSO_DE_LA_SOLICITUD ? ventas.referencias(documentoIds) : null;
     },
   );

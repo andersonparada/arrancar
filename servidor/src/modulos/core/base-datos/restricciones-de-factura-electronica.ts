@@ -18,6 +18,11 @@ export const RESTRICCIONES_DE_FACTURA_ELECTRONICA: Readonly<Record<string, Restr
       ...SELLO,
     ],
   },
+  // Lo pedido no se cambia: solo en qué va.
+  'cuentas_por_cobrar.notas_de_venta': {
+    sin: ['delete'],
+    actualizarSolo: ['estado', 'rechazo', 'certificacion_id', 'documento_id', ...SELLO],
+  },
   'cuentas_por_cobrar.certificaciones_fel': {
     sin: ['delete'],
     actualizarSolo: [

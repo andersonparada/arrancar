@@ -15,6 +15,7 @@ import type {
   VentasConCertificadorLeidas,
 } from '../../../puertos/puertos-de-factura-electronica.js';
 import { devolucionesDeLaFactura } from './notas-de-devoluciones.js';
+import type { NotasDeVenta } from '../../../puertos/puertos-de-notas-de-venta.js';
 import type { TramitesFel } from '../../../puertos/puertos-de-tramites-fel.js';
 
 const PUEDE = { puedeDevolver: true } as const;
@@ -37,6 +38,7 @@ export interface DependenciasDeLectura {
   reloj: { hoy(operador: Operador): Promise<string> };
   tramites: Pick<TramitesFel, 'ultimoDeLaVenta' | 'conNotaDeLaVenta'>;
   notas: NotasDeDevoluciones;
+  notasDeVenta: Pick<NotasDeVenta, 'deLaVenta'>;
 }
 
 /** Corre dentro de la unidad de trabajo de quien lee la venta. */
@@ -52,7 +54,16 @@ export class LectorDeFacturaElectronica implements FacturaElectronicaDeVentas {
     const momento = { hoy: await reloj.hoy(operador), plazo: await ajustes.plazoDeEmision(operador), anulacion };
     const factura = facturaElectronicaDe(venta, solicitud, momento);
     const devoluciones = await devolucionesDeLaFactura(this.dependencias, operador, ventaId);
+    if (await this.esperaUnaNota(ventaId)) {
+      return { ...factura, ...devoluciones, acciones: { ...factura.acciones, anular: false } };
+    }
     return { ...factura, ...devoluciones, ...(sePuedeDevolver(venta, anulacion, devoluciones) && PUEDE) };
+  }
+
+  /** Con una nota de débito o rebaja esperando a la SAT, la venta ni se anula ni se devuelve. */
+  private async esperaUnaNota(ventaId: string): Promise<boolean> {
+    const notas = await this.dependencias.notasDeVenta.deLaVenta(ventaId);
+    return notas.some((nota) => nota.estado === 'en_tramite');
   }
 
   private async anulacionPedida(operador: Operador, ventaId: string): Promise<AnulacionPedidaAlCertificador | null> {

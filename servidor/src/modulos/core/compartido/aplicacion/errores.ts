@@ -49,6 +49,15 @@ export class VentaConAnulacionPedida extends RecursoEnUso {
   }
 }
 
+/** Una nota de débito o rebaja de la venta espera al certificador (disparador, `AR014`; HTTP 409). */
+export class VentaConNotaPedida extends RecursoEnUso {
+  override readonly codigo: string = 'nota_en_tramite';
+
+  constructor() {
+    super('Hay una nota de esta venta esperando al certificador: espere su respuesta antes de seguir.');
+  }
+}
+
 /** El saldo es de una nota certificada cuya devolución falta terminar (disparador de Ventas y cobros, `AR013`; HTTP 409). */
 export class SaldoDeNotaPorCompletar extends RecursoEnUso {
   override readonly codigo: string = 'nota_por_completar';

@@ -18,6 +18,7 @@ export const permisosDeSoporte: PermisosDeSoporte = {
   },
   soloEmpresa: {
     'cuentas-por-cobrar.ventas-sin-factura': ['confirmar'],
+    'cuentas-por-cobrar.notas-de-venta': ['crear'],
     'cuentas-por-cobrar.ventas': [
       'crear',
       'crear-pedido',

@@ -505,6 +505,20 @@
       "when": 1798560202602,
       "tag": "0071_fel_c11_saldos",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798561482448,
+      "tag": "0072_fel_c12_notas",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798561484356,
+      "tag": "0073_fel_c12_reglas",
+      "breakpoints": true
     }
   ]
 }
