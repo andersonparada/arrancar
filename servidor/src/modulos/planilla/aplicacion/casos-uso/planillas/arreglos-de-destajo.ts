@@ -52,12 +52,14 @@ export class ArreglosDeDestajo {
 
   /**
    * Reparte las unidades de un medio asueto: lo de la tarde pasa a horas con recargo con lo producido y lo demás queda como
-   * unidades de la mañana. Sin nada de la tarde, solo se anota que son de la mañana.
+   * unidades de la mañana. Sin nada de la tarde, solo se anota que son de la mañana. Si el día ya tiene horas con recargo,
+   * lo de la tarde ya está en ellas: solo se quita de las unidades.
    * @throws DiaComunNoSeResuelveAsi
    */
   async repartirLaTarde(dia: PendienteDeDestajo, tarde: LoDeLaTarde, contexto: ContextoDelArreglo): Promise<void> {
     const deLaTarde = aCentavos(tarde.cantidad);
     if (deLaTarde === 0) return this.todoDeLaManana(dia, contexto);
+    if (dia.conRecargo.length > 0) return this.quitarLaTarde(dia, deLaTarde, contexto);
     const { total, conceptoId, unidad } = exigirReparto(dia, deLaTarde);
     const horas = aCentavos(tarde.horas ?? '0');
     if (horas <= 0) throw new DiaComunNoSeResuelveAsi(`Escriba las horas que ${dia.nombre} trabajó en la tarde.`);
@@ -76,6 +78,12 @@ export class ArreglosDeDestajo {
     const precio = precioDeLaHora(Math.round((pagado * deLaTarde) / total), horas);
     const producido = { cantidad: deCentavos(deLaTarde), unidad };
     await this.arreglos.anotar(solicitud, { precio, producido, reemplaza: { anuladas, mananaId } }, contexto);
+  }
+
+  private async quitarLaTarde(dia: PendienteDeDestajo, deLaTarde: number, contexto: ContextoDelArreglo) {
+    const { total, conceptoId } = exigirReparto(dia, deLaTarde);
+    await this.arreglos.anular(dia, dia.anotado, contexto);
+    await this.anotarLaManana(dia, { cantidad: total - deLaTarde, conceptoId }, contexto);
   }
 
   private async anotarLaManana(

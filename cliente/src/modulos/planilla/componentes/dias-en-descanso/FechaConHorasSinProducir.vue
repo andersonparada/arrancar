@@ -47,7 +47,13 @@ const PAGOS = [
     <div v-for="persona in fecha.personas" :key="persona.trabajadorId" class="flex flex-wrap items-end gap-2">
       <label class="flex min-h-10 flex-1 items-center gap-2">
         <input v-model="edicion.elegidas" type="checkbox" :value="persona.trabajadorId" class="size-4" />
-        {{ persona.nombre }} ({{ persona.horas }} h)
+        <span>
+          {{ persona.nombre }} ({{ persona.horas }} h)
+          <span v-if="persona.unidadesDelDia" class="block">
+            Ese día ya hay {{ persona.unidadesDelDia }}: anote aquí solo lo de estas horas y, abajo, confirme cuántas de
+            esas ya las incluyen.
+          </span>
+        </span>
       </label>
       <CampoTexto
         v-if="edicion.modo === 'producido'"

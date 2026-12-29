@@ -17,6 +17,10 @@ export interface PendienteDeDestajo extends DetalleDelDescanso {
   fecha: string;
   /** Las horas con recargo sin producción, o las unidades sin separar. */
   anotado: DiaAnotado[];
+  /** Las horas con recargo ya anotadas ese día. */
+  conRecargo: DiaAnotado[];
+  /** Las unidades de ese día que no dicen de qué parte son. */
+  sinParte: DiaAnotado[];
   /** Otras unidades de ese día ya dijeron que fueron de la mañana. */
   mananaDicha: boolean;
 }
@@ -59,11 +63,12 @@ function horasDe({ recargos, comunes }: Grupo, detalle: DetalleDelDescanso): Dia
 }
 
 /**
- * Las unidades de un medio asueto que no dicen de qué parte del día son. Ya está respondido con horas con recargo o con el
- * recargo como monto; con un día común de más de medio día, lo pregunta antes «Pagar con recargo».
+ * Las unidades de un medio asueto que no dicen de qué parte del día son. Con horas con recargo también se preguntan: las
+ * unidades pueden incluir las de la tarde y se pagarían dos veces. Ya está respondido con el recargo como monto; con un día
+ * común de más de medio día, lo pregunta antes «Pagar con recargo».
  */
-function unidadesDe({ recargos, montos, comunes }: Grupo, { descanso }: DetalleDelDescanso): DiaAnotado[] {
-  if (recargos.length > 0 || montos.length > 0) return [];
+function unidadesDe({ montos, comunes }: Grupo, { descanso }: DetalleDelDescanso): DiaAnotado[] {
+  if (montos.length > 0) return [];
   const dias = comunes.filter(({ clase }) => clase === 'dias');
   const parte = dias.reduce((suma, { cantidad }) => suma + aCentavos(cantidad ?? '0') * (DIA_ENTERO / 100), 0);
   return parte > MEDIO ? [] : unidadesSinSeparar(comunes, descanso);
@@ -91,6 +96,8 @@ export class PendientesDeDestajo {
         lista,
       );
     }
+    // En una aprobada se avisa lo que pudo pagarse de menos: con horas con recargo, la tarde sí se pagó.
+    if (planilla.aprobada) lista.unidadesSinSeparar = lista.unidadesSinSeparar.filter((d) => d.conRecargo.length === 0);
     return lista;
   }
 
@@ -102,7 +109,9 @@ export class PendientesDeDestajo {
       const detalle = detalles.get(grupo.trabajadorId);
       if (!detalle) continue;
       const mananaDicha = grupo.comunes.some((c) => c.clase === 'unidades' && Number(c.parteDelDia ?? 0) > 0);
-      const base = { ...detalle, trabajadorId: grupo.trabajadorId, fecha, nombre: nombreDe(grupo), mananaDicha };
+      const sinParte = grupo.comunes.filter((c) => c.clase === 'unidades' && c.parteDelDia === null);
+      const dia = { trabajadorId: grupo.trabajadorId, fecha, nombre: nombreDe(grupo), conRecargo: grupo.recargos };
+      const base = { ...detalle, ...dia, sinParte, mananaDicha };
       const horas = horasDe(grupo, detalle);
       const unidades = unidadesDe(grupo, detalle);
       if (horas.length > 0) lista.horasSinProducir.push({ ...base, anotado: horas });

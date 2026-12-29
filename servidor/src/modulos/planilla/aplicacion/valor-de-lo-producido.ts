@@ -1,5 +1,7 @@
 import { aCentavos, deCentavos } from '../../core/compartido/dominio/centavos.js';
 import { precioDeLaHora } from '../dominio/asueto-a-destajo.js';
+import { centavosDeTexto, numeroDeTexto } from '../dominio/calculo/dinero.js';
+import { por } from '../dominio/calculo/fraccion.js';
 import { ConceptoNoSirveParaLaNovedad, NovedadInvalida } from '../dominio/errores-de-novedad.js';
 import type { LoProducido } from './dto/novedad.dto.js';
 import type { ConsultasDeNovedades } from './puertos/puertos-de-novedades.js';
@@ -29,10 +31,13 @@ export async function horaDeLoProducido(
   if (!concepto.precio) {
     throw new ConceptoNoSirveParaLaNovedad('Ese concepto no tiene precio: escríbalo en el puesto o en «Conceptos».');
   }
-  const unidades = aCentavos(cantidad);
-  const valor = Math.round((aCentavos(concepto.precio) * unidades) / 100);
-  return {
-    precio: precioDeLaHora(valor, horas),
-    producido: { cantidad: deCentavos(unidades), unidad: concepto.unidad ?? 'unidad' },
-  };
+  // El precio admite cuatro decimales: se multiplica exacto, sin llevarlo antes a centavos.
+  const { num, den } = por(centavosDeTexto(concepto.precio), numeroDeTexto(cantidad.trim()));
+  const precio = precioDeLaHora(Number(num) / Number(den), horas);
+  if (Number(precio) <= 0) {
+    throw new NovedadInvalida(
+      'Lo producido vale muy poco para repartirlo en esas horas: revise la cantidad y el precio.',
+    );
+  }
+  return { precio, producido: { cantidad: deCentavos(aCentavos(cantidad)), unidad: concepto.unidad ?? 'unidad' } };
 }

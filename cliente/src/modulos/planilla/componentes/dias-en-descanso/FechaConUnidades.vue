@@ -2,7 +2,7 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { sePuedeRepartir } from '../../composables/dias-en-descanso/destajo';
+import { sePuedeRepartir, textoSinTarde } from '../../composables/dias-en-descanso/destajo';
 import { DONDE_SE_CORRIGE } from '../../composables/dias-en-descanso/dias-en-descanso';
 import { usarReparto } from '../../composables/dias-en-descanso/usar-destajo';
 import type { FechaConUnidadesSinSeparar } from '../../servicios/revision.api';
@@ -29,18 +29,26 @@ const { edicion, enviando, elegidas, marcadas, problemas, sePuede } = reparto;
           </span>
         </label>
         <p v-if="persona.seCorrigeEn">
-          {{ DONDE_SE_CORRIGE[persona.seCorrigeEn] }} Aquí solo «No trabajó en la tarde».
+          {{ DONDE_SE_CORRIGE[persona.seCorrigeEn] }} Aquí solo «{{ textoSinTarde(fecha) }}».
         </p>
         <p v-else-if="!persona.unidades">Son de varios conceptos: corríjalas en «Novedades».</p>
+        <p v-if="persona.yaConRecargo">
+          Ya tiene {{ persona.yaConRecargo.horas }} h con recargo ese día<template
+            v-if="persona.yaConRecargo.producido"
+          >
+            con {{ persona.yaConRecargo.producido }}</template
+          >. Si las unidades del día incluyen las de la tarde, escriba cuántas; si son solo de la mañana, 0.
+        </p>
         <div v-if="sePuedeRepartir(persona)" class="flex flex-wrap gap-2">
           <CampoTexto
             v-model="edicion.personas[persona.trabajadorId]!.cantidad"
-            :etiqueta="`De la tarde, ${persona.nombre}`"
+            :etiqueta="`${persona.yaConRecargo ? 'Ya contadas en la tarde' : 'De la tarde'}, ${persona.nombre}`"
             modo-de-entrada="decimal"
             :error="problemas[persona.trabajadorId] ?? undefined"
             class="w-44"
           />
           <CampoTexto
+            v-if="!persona.yaConRecargo"
             v-model="edicion.personas[persona.trabajadorId]!.horas"
             :etiqueta="`Horas en la tarde, ${persona.nombre}`"
             modo-de-entrada="decimal"
@@ -55,7 +63,7 @@ const { edicion, enviando, elegidas, marcadas, problemas, sePuede } = reparto;
         {{ elegidas.length === 1 ? 'Repartir a 1 persona' : `Repartir a las ${elegidas.length}` }}
       </BotonBase>
       <BotonBase variante="secundario" :deshabilitado="enviando || !marcadas" @click="reparto.noTrabajo">
-        No trabajó en la tarde
+        {{ textoSinTarde(fecha) }}
       </BotonBase>
     </div>
   </form>

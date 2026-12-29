@@ -17,11 +17,36 @@ function porFecha<T>(pendientes: readonly PendienteDeDestajo[], persona: (dia: P
   return [...fechas.values()];
 }
 
+const sumaDeHoras = (anotado: PendienteDeDestajo['anotado']): string =>
+  deCentavos(anotado.reduce((suma, { cantidad }) => suma + aCentavos(cantidad ?? '0'), 0));
+
+/** Las unidades sin parte de ese día: «40.00 caja». */
+function unidadesDelDia({ sinParte }: PendienteDeDestajo): string | null {
+  if (sinParte.length === 0) return null;
+  const total = loProducido(sinParte);
+  return total ? `${total.cantidad} ${total.unidad}` : 'unidades de varios conceptos';
+}
+
+/** Las horas con recargo que ya tiene el día y lo que dicen haber producido. */
+function yaConRecargo({ conRecargo }: PendienteDeDestajo) {
+  if (conRecargo.length === 0) return null;
+  const conProducido = conRecargo.filter(({ producido }) => producido);
+  const producido = loProducido(
+    conProducido.map((r) => ({ ...r, clase: 'unidades', cantidad: r.producido!, unidad: r.unidadProducida })),
+  );
+  return {
+    horas: sumaDeHoras(conRecargo),
+    producido: producido ? `${producido.cantidad} ${producido.unidad}` : null,
+  };
+}
+
 const horasSinProducirPorFecha = (pendientes: readonly PendienteDeDestajo[]): FechaConHorasSinProducirDto[] =>
-  porFecha(pendientes, ({ trabajadorId, nombre, anotado }) => {
-    const horas = anotado.reduce((suma, { cantidad }) => suma + aCentavos(cantidad ?? '0'), 0);
-    return { trabajadorId, nombre, horas: deCentavos(horas) };
-  });
+  porFecha(pendientes, (dia) => ({
+    trabajadorId: dia.trabajadorId,
+    nombre: dia.nombre,
+    horas: sumaDeHoras(dia.anotado),
+    unidadesDelDia: unidadesDelDia(dia),
+  }));
 
 /** La diferencia estimada solo se dice de una aprobada, a quien ve montos y si la empresa propone el reparto. */
 const unidadesSinSepararPorFecha = (
@@ -38,6 +63,7 @@ const unidadesSinSepararPorFecha = (
       unidad: producido ? producido.unidad : null,
       jornada: deCentavos(dia.jornada),
       seCorrigeEn: seCorrigeEn(dia),
+      yaConRecargo: yaConRecargo(dia),
       ...(conDiferencia && { diferencia: deCentavos(Math.round(pagado / RECARGO_DE_LA_TARDE_ENTRE)) }),
     };
   });

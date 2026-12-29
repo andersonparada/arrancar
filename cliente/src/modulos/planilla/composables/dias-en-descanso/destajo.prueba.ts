@@ -6,11 +6,13 @@ import {
   arregloSinTarde,
   edicionDeHoras,
   edicionDeReparto,
+  MOTIVO_DE_LA_TARDE,
   MOTIVO_DEL_REPARTO,
   problemaDeLasHoras,
   problemaDeLaTarde,
   propuestaDeLaTarde,
   resumenDelReparto,
+  textoSinTarde,
 } from './destajo';
 
 const persona = (trabajadorId: string, cambios: Partial<PersonaConUnidades> = {}): PersonaConUnidades => ({
@@ -74,6 +76,25 @@ describe('reparto de las unidades de un medio asueto', () => {
     expect(resumenDelReparto(fecha, edicionDeReparto(fecha, true))).toBe(
       'ana: 20 en la tarde (4 h) con 50 % más y 20 en la mañana.',
     );
+  });
+});
+
+describe('unidades de un día que ya tiene horas con recargo', () => {
+  const ana = persona('ana', { yaConRecargo: { horas: '4.00', producido: '20.00 caja' } });
+  const conRecargo: FechaConUnidadesSinSeparar = { fecha: '2026-12-24', personas: [ana] };
+
+  it('no propone nada, no pide horas y resume que se quitan de las unidades', () => {
+    const edicion = edicionDeReparto(conRecargo, true);
+    expect(edicion).toMatchObject({ motivo: MOTIVO_DE_LA_TARDE, personas: { ana: { cantidad: '' } } });
+    expect(problemaDeLaTarde(ana, edicion.personas.ana!)).toContain('0 si todas son de la mañana');
+    edicion.personas.ana!.cantidad = '20';
+    expect(problemaDeLaTarde(ana, edicion.personas.ana!)).toBeNull();
+    expect(arregloDeReparto({ fecha: conRecargo, edicion, proponer: true })).toMatchObject({
+      estimado: false,
+      personas: [{ trabajadorId: 'ana', horas: null, cantidad: '20' }],
+    });
+    expect(resumenDelReparto(conRecargo, edicion)).toContain('se quitan 20');
+    expect(textoSinTarde(conRecargo)).toBe('Todas fueron de la mañana');
   });
 });
 

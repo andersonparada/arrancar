@@ -104,7 +104,8 @@ export interface PersonaDelArreglo {
 /** Horas con recargo de quien trabajó a destajo, sin lo que produjo. */
 export interface FechaConHorasSinProducir {
   fecha: string;
-  personas: { trabajadorId: string; nombre: string; horas: string }[];
+  /** `unidadesDelDia`: las ya anotadas ese día sin decir la parte («40.00 caja»). */
+  personas: { trabajadorId: string; nombre: string; horas: string; unidadesDelDia?: string | null }[];
 }
 
 /** Las unidades de un medio asueto que no se separaron en mañana y tarde. */
@@ -122,6 +123,8 @@ export interface PersonaConUnidades {
   /** Las horas de su jornada de un día. */
   jornada: string;
   seCorrigeEn: 'jornada' | 'dia' | null;
+  /** Las horas con recargo ya anotadas ese día: las unidades pueden incluir las de la tarde. */
+  yaConRecargo?: { horas: string; producido: string | null } | null;
   /** En una aprobada, lo que faltó con el reparto por horas; solo a quien ve montos. */
   diferencia?: string;
 }

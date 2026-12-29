@@ -148,13 +148,24 @@ export class ArreglosDeDiaComun {
     }
   }
 
-  /** Cambia lo que dicen esas novedades, con su rastro en la auditoría. */
-  corregir(
+  /**
+   * Cambia lo que dicen esas novedades, con su rastro en la auditoría. Cambia lo que se paga: quien lo hace queda como
+   * interviniente de la planilla y no puede aprobarla si la empresa pide otra persona.
+   */
+  async corregir(
     anotado: DiaComunEnDescanso['anotado'],
     contexto: ContextoDelArreglo,
     cambio: (novedad: Novedad) => void,
   ): Promise<void> {
-    return this.cambiar(anotado, 'corregir', { contexto, cambio });
+    const corregidas: Novedad[] = [];
+    await this.cambiar(anotado, 'corregir', {
+      contexto,
+      cambio: (novedad) => {
+        cambio(novedad);
+        corregidas.push(novedad);
+      },
+    });
+    await this.dependencias.intervinientes.anotar(corregidas.map((novedad) => intervencionDe(novedad, contexto)));
   }
 
   /** Con las mismas reglas que al escribirla en «Novedades»; quien la anota queda como interviniente de la planilla. */

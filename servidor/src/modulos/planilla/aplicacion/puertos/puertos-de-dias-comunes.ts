@@ -33,6 +33,7 @@ export interface DiaAnotado {
   precio?: string | null;
   /** En las horas con recargo de un destajo, lo producido. */
   producido?: string | null;
+  unidadProducida?: string | null;
   observaciones?: string | null;
   /** En un monto, si el concepto es de salario extraordinario. */
   extraordinario?: boolean;

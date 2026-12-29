@@ -31,7 +31,13 @@ export interface FechaConRecargosDto {
 /** Horas con recargo de quien trabajó a destajo, sin lo que produjo (PL-MED). */
 export interface FechaConHorasSinProducirDto {
   fecha: string;
-  personas: { trabajadorId: string; nombre: string; horas: string }[];
+  personas: {
+    trabajadorId: string;
+    nombre: string;
+    horas: string;
+    /** Las unidades ya anotadas ese día sin decir la parte; nulo si no hay. */
+    unidadesDelDia: string | null;
+  }[];
 }
 
 /** Las unidades de un medio asueto que no se separaron en mañana y tarde (PL-MED). */
@@ -46,6 +52,8 @@ export interface FechaConUnidadesSinSepararDto {
     /** Las horas de su jornada de un día. */
     jornada: string;
     seCorrigeEn: 'jornada' | 'dia' | null;
+    /** Las horas con recargo ya anotadas ese día: las unidades pueden incluir las de la tarde. */
+    yaConRecargo: { horas: string; producido: string | null } | null;
     /** En una aprobada, lo que faltó con el reparto por horas; solo con `planilla.montos.ver`. */
     diferencia?: string;
   }[];

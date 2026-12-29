@@ -135,6 +135,25 @@ describe('lo trabajado a destajo en asueto', () => {
     await exito(id, 'aprobar', MOTIVOS);
   }, 180_000);
 
+  it('con las horas de la tarde ya anotadas también pregunta: las 20 de la tarde no se pagan dos veces', async () => {
+    const fecha = '2026-07-29';
+    await medioAsueto(fecha);
+    const tarde = await horas(fecha, '4', { producido: { conceptoId: cajas, cantidad: '20' } });
+    const { id } = await calculada(21, [unidades(fecha), tarde]);
+    expect((await revision(id)).unidadesEnMedioAsueto).toMatchObject([
+      { fecha, personas: [{ unidades: '40.00', yaConRecargo: { horas: '4.00' } }] },
+    ]);
+    expect(await rechazoAlAprobar(id)).toBe('unidades_de_medio_asueto_sin_separar');
+
+    const resuelto = await resolver(id, fecha, { accion: 'repartir_la_tarde', persona: { cantidad: '20' } });
+
+    expect(resuelto.cuerpo, JSON.stringify(resuelto.cuerpo)).toEqual({ resueltas: 1 });
+    await exito(id, 'calcular');
+    expect(await porLasCajas(id)).toBe('130.00');
+    expect(await pagado(id, 'trabajo_en_descanso_o_asueto')).toBe('195.00');
+    await exito(id, 'aprobar', MOTIVOS);
+  }, 180_000);
+
   it('«No trabajó en la tarde» deja las unidades en la mañana y sin recargo', async () => {
     const fecha = '2026-07-01';
     await medioAsueto(fecha);

@@ -31,7 +31,7 @@ async function vigentesDe(planilla: PlanillaConDias, clases: string[]): Promise<
   const { id } = planilla;
   const { rows } = await transaccionEnCurso().execute<Fila>(sql`
     select n.id as "novedadId", n.trabajador_id as "trabajadorId", te.nombre_mostrar as nombre, n.fecha::text as fecha,
-           n.clase, n.cantidad::text as cantidad, n.precio::text as precio, n.producido::text as producido, n.parte_del_dia::text as "parteDelDia", n.origen, n.observaciones,
+           n.clase, n.cantidad::text as cantidad, n.precio::text as precio, n.producido::text as producido, n.unidad_producida as "unidadProducida", n.parte_del_dia::text as "parteDelDia", n.origen, n.observaciones,
            n.concepto_id as "conceptoId", n.descanso_movido_a::text as "descansoMovidoA",
            (select c.unidad from planilla.conceptos c where c.id = n.concepto_id) as unidad,
            exists (select 1 from planilla.conceptos c

@@ -351,8 +351,11 @@ Decisiones al programar:
 
 - «A destajo» es quien ese día cobra a destajo o tiene unidades en esa fecha.
 - Lo de la mañana queda marcado en `parte_del_dia` (entre todas las novedades de unidades, medio día).
-- No se pregunta si esa fecha ya tiene horas con recargo o un monto de salario extraordinario (la vía de CA-DET-3), para no
-  pagar la tarde dos veces.
+- No se pregunta si esa fecha ya tiene un monto de salario extraordinario (la vía de CA-DET-3). Con horas con recargo sí se
+  pregunta (corregido en la revisión): se confirma cuántas unidades ya están en ellas y se quitan, o que todas son de la
+  mañana. En una aprobada con horas con recargo no se avisa.
+- Quien corrige lo anotado desde la planilla queda como interviniente.
+- Lo producido se multiplica por el precio con sus cuatro decimales.
 - El reparto propuesto es tarde / (media jornada + tarde); la oficina ve 4 h y la mitad, y puede cambiar ambas.
 - La tarifa de otra labor y el precio de lo producido se guardan como el precio de la hora; lo dice la auditoría con el motivo.
 - Lo de una jornada o de El día no se reparte desde la planilla (solo «No trabajó en la tarde»); para repartirlo se quita allí

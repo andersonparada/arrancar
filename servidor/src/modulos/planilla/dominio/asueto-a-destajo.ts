@@ -87,7 +87,7 @@ export class UnidadesDeMedioAsuetoSinSeparar extends ReglaDeNegocioInfringida {
 
   constructor(pendientes: readonly PersonaPendiente[]) {
     super(
-      `No se puede aprobar: hay unidades en un medio asueto sin decir cuántas fueron de la tarde, que se paga además con 50 % más (CT arts. 121 y 128): ${nombresDe(pendientes)}. Respóndalo en la planilla.`,
+      `No se puede aprobar: hay unidades en un medio asueto sin decir cuántas fueron de la tarde (0 si ninguna), que se paga además con 50 % más (CT arts. 121 y 128): ${nombresDe(pendientes)}. Respóndalo en la planilla.`,
     );
   }
 }
