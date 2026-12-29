@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, expect } from 'vitest';
-import { moduloContabilidad } from '../../modulos/contabilidad/modulo.js';
+import { expect } from 'vitest';
 import type { ClienteApi } from './cliente-api.js';
 import type { EntornoApi } from './entorno-api.js';
 import { consultar } from './escenario-de-documentos.js';
@@ -8,21 +7,6 @@ import { prepararEmpresaPorCerrar } from './escenario-despues-del-cierre.js';
 import { cerrarMes } from './escenario-de-cierre-mensual.js';
 
 export const RUTA_DE_EJERCICIOS = '/api/contabilidad/ejercicios';
-
-/**
- * Los permisos del año están en preparación hasta que existan sus pantallas (CA-11): mientras dura el archivo de pruebas
- * se publican, para ejercer las rutas como las verá la empresa.
- */
-export function publicarPermisosDelEjercicio(publicado = true): void {
-  for (const permiso of moduloContabilidad.permisos) {
-    if (permiso.clave.startsWith('contabilidad.ejercicios.')) permiso.enPreparacion = !publicado;
-  }
-}
-
-export function conPermisosDelEjercicio(): void {
-  beforeAll(() => publicarPermisosDelEjercicio());
-  afterAll(() => publicarPermisosDelEjercicio(false));
-}
 
 export const revisarAnio = async (cliente: ClienteApi, ejercicio: number) => {
   const respuesta = await cliente.post(`${RUTA_DE_EJERCICIOS}/${ejercicio}/cierre/revision`);

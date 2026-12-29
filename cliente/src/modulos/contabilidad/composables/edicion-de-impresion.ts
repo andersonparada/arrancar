@@ -47,6 +47,8 @@ export function ajustarAlLibro(formulario: FormularioDeImpresion): FormularioDeI
     ajustado.desdeMes = 1;
     ajustado.hastaMes = 13;
   }
+  // Los Estados Financieros de un año llegan hasta el cierre (período 13); quien quiera un mes lo cambia.
+  if (ajustado.libro === 'estados_financieros' && ajustado.hastaMes === 12) ajustado.hastaMes = 13;
   if (!admiteResumido(ajustado.libro)) ajustado.modo = 'detallado';
   return ajustado;
 }

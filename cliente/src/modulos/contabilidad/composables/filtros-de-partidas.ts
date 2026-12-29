@@ -13,6 +13,12 @@ export const LIMITE_DE_PARTIDAS = 50;
 
 export const filtrosVacios = (): FiltrosEnPantalla => ({ desde: '', hasta: '', tipo: '', estado: '', texto: '' });
 
+/** Los filtros con que abre la lista cuando la dirección trae un rango (`AAAA-MM-DD`). */
+export function filtrosDesdeLaDireccion(consulta: Record<string, unknown>): FiltrosEnPantalla {
+  const fecha = (valor: unknown) => (typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor : '');
+  return { ...filtrosVacios(), desde: fecha(consulta.desde), hasta: fecha(consulta.hasta) };
+}
+
 /** Lo que se pide al servidor: solo los filtros con valor, de la página pedida. */
 export function consultaDePartidas(filtros: FiltrosEnPantalla, pagina: number): FiltrosDePartidas {
   return {

@@ -1,6 +1,7 @@
 import { CorrelativosPostgres } from '../../core/compartido/infraestructura/correlativos-postgres.js';
 import { CerrarEjercicio } from '../aplicacion/casos-uso/ejercicios/cerrar-ejercicio.js';
 import type { DependenciasDeEjercicios } from '../aplicacion/casos-uso/ejercicios/dependencias-de-ejercicios.js';
+import { ConsultarCierreDeEjercicio } from '../aplicacion/casos-uso/ejercicios/consultar-cierre-de-ejercicio.js';
 import { ReabrirEjercicio } from '../aplicacion/casos-uso/ejercicios/reabrir-ejercicio.js';
 import { RevisarCierreDeEjercicio } from '../aplicacion/casos-uso/ejercicios/revisar-cierre-de-ejercicio.js';
 import { EjerciciosControlador } from '../http/ejercicios.controlador.js';
@@ -36,6 +37,7 @@ export function rutasDeEjercicios() {
   const dependencias = dependenciasDeEjercicios();
   return rutasEjercicios(
     new EjerciciosControlador({
+      consultar: new ConsultarCierreDeEjercicio(dependencias),
       revisar: new RevisarCierreDeEjercicio(dependencias),
       cerrar: new CerrarEjercicio(dependencias),
       reabrir: new ReabrirEjercicio(dependencias),

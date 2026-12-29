@@ -5,7 +5,6 @@ import {
   RUTA_DE_EJERCICIOS,
   cerrarAnio,
   cerrarLosMeses,
-  conPermisosDelEjercicio,
   enlazar,
   prepararAnioPorCerrar,
 } from './soporte/escenario-de-cierre-del-ejercicio.js';
@@ -18,7 +17,6 @@ vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-03-20T18:00:00Z') });
 afterAll(() => vi.useRealTimers());
 
 const entorno = usarEntornoApi();
-conPermisosDelEjercicio();
 let escenario: EscenarioDeEstados;
 
 const propietario = () => escenario.cuenta.propietario;

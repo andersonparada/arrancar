@@ -45,6 +45,13 @@ describe('acciones de una partida', () => {
 });
 
 describe('la partida de cierre', () => {
+  it('la de traslado tampoco se cambia a mano', () => {
+    const hecha = partida({ tipo: 'traslado', estado: 'contabilizada' });
+    const acciones = accionesDePartida(hecha, con('anular', 'reversar'));
+
+    expect([acciones.anular, acciones.reversar]).toEqual([false, false]);
+  });
+
   it('no se cambia a mano: del borrador solo se ofrece eliminarlo', () => {
     const acciones = accionesDePartida(partida({ tipo: 'cierre' }), con('crear', 'contabilizar'));
     expect(acciones).toMatchObject({ eliminar: true, editar: false, contabilizar: false, respaldo: false });

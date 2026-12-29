@@ -191,3 +191,12 @@ describe('habilitación con campos numéricos', () => {
     });
   });
 });
+
+describe('los Estados Financieros de un año', () => {
+  it('proponen llegar hasta el cierre, sin tocar un mes elegido antes de diciembre', () => {
+    const base = { ...formularioDeImpresionInicial(2027), libro: 'estados_financieros' as const };
+
+    expect(ajustarAlLibro(base).hastaMes).toBe(13);
+    expect(ajustarAlLibro({ ...base, hastaMes: 6 }).hastaMes).toBe(6);
+  });
+});

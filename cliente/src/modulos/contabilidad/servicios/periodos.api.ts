@@ -24,6 +24,10 @@ export interface EstadoDeLosPeriodos {
   siguienteMes: ClaveDePeriodo | null;
   /** El único que se puede reabrir. */
   ultimoCerrado: ClaveDePeriodo | null;
+  /** El año terminado más antiguo sin cerrar. */
+  ejercicioPorCerrar: number | null;
+  /** El año cuyo cierre se puede reabrir ahora. */
+  ejercicioReabrible: number | null;
   periodos: Periodo[];
 }
 

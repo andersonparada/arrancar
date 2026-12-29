@@ -9086,3 +9086,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   reabre el año (mes a mes; CA-9b no se programa), la base protege el año cerrado (migración `0044`) y los libros ya se
   imprimen con el período 13. Los permisos siguen en preparación hasta las pantallas (CA-11). Detalle en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`.
+- **2026-12-28 · CA-11 y CA-12 (cierre anual: pantallas y aviso de bases).** El año se revisa, se cierra y se reabre
+  (mes a mes) desde Cierre de mes, en palabras para quien no sabe contabilidad; los permisos quedan publicados. Bajo NIIF
+  para las PYMES y el régimen sobre utilidades se avisa si hay bienes con base contable distinta de la fiscal. Detalle en
+  `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-11 y CA-12: cómo quedó».

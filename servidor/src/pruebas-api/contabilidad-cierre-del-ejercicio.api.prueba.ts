@@ -5,7 +5,6 @@ import { consultar } from './soporte/escenario-de-documentos.js';
 import {
   RUTA_DE_EJERCICIOS,
   cerrarLosMeses,
-  conPermisosDelEjercicio,
   enlazar,
   prepararAnioPorCerrar,
   revisarAnio,
@@ -17,7 +16,6 @@ vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-03-20T18:00:00Z') });
 afterAll(() => vi.useRealTimers());
 
 const entorno = usarEntornoApi();
-conPermisosDelEjercicio();
 let escenario: EscenarioDeEstados;
 
 const propietario = () => escenario.cuenta.propietario;
@@ -74,6 +72,10 @@ describe('lo que falta antes de cerrar', () => {
     const revision = await revisarAnio(propietario(), 2026);
 
     expect(revision).toMatchObject({ faltantes: [], destino: 'capital', puedeCerrar: true, exigeMotivo: false });
+    expect(revision).toMatchObject({
+      tipoDePersona: 'individual',
+      enCapital: { retiros: '8000.00', cambio: '13000.00' },
+    });
     expect(codigos(revision.hallazgos)).toEqual(
       expect.arrayContaining(['impuesto_de_diciembre', 'corte_de_proveedores']),
     );
@@ -172,6 +174,23 @@ describe('cerrar el año', () => {
       [escenario.cuenta.empresaId],
     );
     expect(auditoria).toEqual([{ accion: 'cerrar' }]);
+  });
+
+  it('dice cómo quedó el cierre; sin ver reportes, sin el resultado', async () => {
+    const usuario = await crearUsuarioConPermisos(entorno, escenario.cuenta, {
+      nombres: 'Luis',
+      apellidos: 'Lopez',
+      permisos: ['contabilidad.periodos.ver'],
+    });
+
+    const todo = (await propietario().get(`${RUTA_DE_EJERCICIOS}/2026/cierre`)).cuerpo;
+    const sinCifras = (await usuario.get(`${RUTA_DE_EJERCICIOS}/2026/cierre`)).cuerpo;
+    const abierto = (await propietario().get(`${RUTA_DE_EJERCICIOS}/2027/cierre`)).cuerpo;
+
+    expect(todo).toMatchObject({ cerrado: true, definitivo: false, destino: 'capital', resultado: '21000.00' });
+    expect([todo.partidaDeCierreId, todo.partidaDeTrasladoId, todo.cerradoEn].every(Boolean)).toBe(true);
+    expect(sinCifras).toMatchObject({ cerrado: true, resultado: null });
+    expect(abierto).toMatchObject({ cerrado: false, partidaDeCierreId: null, resultado: null });
   });
 
   it('el 13 no se cierra ni se reabre como un mes, y sus partidas no se anulan a mano', async () => {

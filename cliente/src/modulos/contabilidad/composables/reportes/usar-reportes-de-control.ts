@@ -1,4 +1,4 @@
-import { reactive } from 'vue';
+import { onMounted, reactive } from 'vue';
 import {
   apiReportes,
   type HechoSinPartida,
@@ -6,6 +6,7 @@ import {
   type PartidaDeUnOrigen,
 } from '../../servicios/reportes.api';
 import { errorDeFecha, errorDeRango, esIdentificador, fechaIso, rangoDelMes, sinVacios } from './filtros-de-reporte';
+import { corteDesdeLaDireccion } from './momento-del-cierre';
 import { usarReporte } from './usar-reporte';
 
 const LIMITE = 50;
@@ -19,9 +20,18 @@ const unirPaginas = <T>(anterior: PaginaDeReporte<T>, nueva: PaginaDeReporte<T>)
 const errorDeRangoOpcional = (desde: string, hasta: string): Record<string, string> =>
   desde && hasta ? errorDeRango(desde, hasta) : {};
 
-/** El Balance de comprobación al corte; sin «desde» el servidor empieza el 1 de enero del año del corte. */
-export function usarReporteDelBalance() {
-  const filtros = reactive({ hasta: fechaIso(new Date()), desde: '', nivel: '', antesDelCierre: '' });
+/**
+ * El Balance de comprobación al corte; sin «desde» el servidor empieza el 1 de enero del año del corte. Si la
+ * dirección trae un corte, abre con él y ya generado.
+ */
+export function usarReporteDelBalance(consulta: Record<string, unknown> = {}) {
+  const pedido = corteDesdeLaDireccion(consulta);
+  const filtros = reactive({
+    hasta: pedido?.hasta ?? fechaIso(new Date()),
+    desde: '',
+    nivel: '',
+    antesDelCierre: pedido?.antesDelCierre ?? '',
+  });
   const base = usarReporte(filtros, {
     validar: (f) => {
       const sinCorte = errorDeFecha(f.hasta, 'de corte');
@@ -32,6 +42,7 @@ export function usarReporteDelBalance() {
     },
     traer: (f) => apiReportes.balance(sinVacios(f)),
   });
+  onMounted(() => pedido && base.generar());
   return { filtros, ...base };
 }
 

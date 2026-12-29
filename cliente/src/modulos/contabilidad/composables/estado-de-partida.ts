@@ -69,10 +69,10 @@ function accionesDeLaContabilizada({ puede }: ContextoDeAcciones, reversada: boo
  */
 export function accionesDePartida(partida: Partida, contexto: ContextoDeAcciones): AccionesDePartida {
   const acciones = accionesSegunElEstado(partida, contexto);
-  return partida.tipo === 'cierre' ? sinTocarElCierre(acciones) : acciones;
+  return partida.tipo === 'cierre' || partida.tipo === 'traslado' ? sinTocarElCierre(acciones) : acciones;
 }
 
-/** La partida de cierre no se cambia a mano: de un borrador solo se ofrece eliminarlo y devolver la enviada. */
+/** Las partidas del cierre del año (cierre y traslado) no se cambian a mano: de un borrador solo se ofrece eliminarlo y devolver la enviada. */
 const sinTocarElCierre = ({ eliminar, devolver }: AccionesDePartida): AccionesDePartida => ({
   ...sinAcciones,
   eliminar,

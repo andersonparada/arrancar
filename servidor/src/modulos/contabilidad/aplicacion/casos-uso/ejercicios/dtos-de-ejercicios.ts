@@ -27,12 +27,34 @@ function aVistaPrevia(partida: PartidaCalculada, cuentas: Map<string, CuentaDeEs
   };
 }
 
+function enCapitalDe({ calculo, enlaces }: CierreArmado): RevisionDelEjercicioDto['enCapital'] {
+  if (calculo?.traslado.destino !== 'capital') return null;
+  const linea = calculo.traslado.partida?.lineas.find(({ cuentaId }) => cuentaId === enlaces.capital?.id);
+  return {
+    retiros: deCentavos(calculo.traslado.retirosTrasladadosCentavos),
+    cambio: deCentavos(linea ? linea.haber - linea.debe : 0),
+  };
+}
+
 function hallazgosConSusMontos({ hallazgos }: CierreArmado) {
   return hallazgos.map(({ soloAlRevisar = '', mensaje, ...resto }) => ({
     ...resto,
     mensaje: `${mensaje}${soloAlRevisar}`,
   }));
 }
+
+/** Lo que se responde a quien no ve reportes. */
+const SIN_CIFRAS = {
+  hallazgos: [],
+  cifras: [],
+  partidas: [],
+  destino: null,
+  tipoDePersona: null,
+  enCapital: null,
+  huella: '',
+  exigeMotivo: false,
+  puedeCerrar: false,
+};
 
 /** Sin ver reportes solo salen los faltantes, que no llevan montos, y no se puede cerrar (§3.6). */
 export function aRevisionDelEjercicio(
@@ -41,10 +63,7 @@ export function aRevisionDelEjercicio(
   veCifras: boolean,
 ): RevisionDelEjercicioDto {
   const faltantes = armado.faltantes.map(aFaltante);
-  if (!veCifras) {
-    const nada = { hallazgos: [], cifras: [], partidas: [], destino: null, huella: '' };
-    return { ejercicio, faltantes, ...nada, exigeMotivo: false, puedeCerrar: false };
-  }
+  if (!veCifras) return { ejercicio, faltantes, ...SIN_CIFRAS };
   const cuentas = new Map(armado.cuentas.map((cuenta) => [cuenta.id, cuenta]));
   return {
     ejercicio,
@@ -53,6 +72,8 @@ export function aRevisionDelEjercicio(
     cifras: armado.cifras,
     partidas: (armado.calculo?.partidas ?? []).map((partida) => aVistaPrevia(partida, cuentas)),
     destino: armado.calculo?.traslado.destino ?? null,
+    tipoDePersona: armado.foto.tipoDePersona,
+    enCapital: enCapitalDe(armado),
     huella: armado.huella,
     exigeMotivo: armado.exigeMotivo,
     puedeCerrar: faltantes.length === 0,

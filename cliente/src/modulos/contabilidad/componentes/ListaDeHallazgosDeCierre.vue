@@ -6,6 +6,8 @@ import { hallazgosOrdenados } from '../composables/logica-de-cierre';
 
 /** Lo que encontró la revisión: lo que pide un motivo para cerrar (rojo) y los avisos (ámbar), con texto además del color. */
 defineProps<{ hallazgos: Hallazgo[] }>();
+/** `extra` suma bajo cada hallazgo lo que la pantalla tenga para arreglarlo. */
+defineSlots<{ extra?(props: { hallazgo: Hallazgo }): unknown }>();
 </script>
 
 <template>
@@ -25,7 +27,7 @@ defineProps<{ hallazgos: Hallazgo[] }>();
         class="mt-0.5 size-4 shrink-0"
         aria-hidden="true"
       />
-      <p class="min-w-0 font-medium wrap-break-word">
+      <div class="min-w-0 font-medium wrap-break-word">
         <span class="font-semibold">{{
           hallazgo.nivel === 'pide_motivo' ? 'Pide motivo para cerrar: ' : 'Aviso: '
         }}</span>
@@ -38,7 +40,8 @@ defineProps<{ hallazgos: Hallazgo[] }>();
         >
           Ir a «Hechos sin partida»
         </RouterLink>
-      </p>
+        <slot name="extra" :hallazgo="hallazgo" />
+      </div>
     </li>
   </ul>
 </template>

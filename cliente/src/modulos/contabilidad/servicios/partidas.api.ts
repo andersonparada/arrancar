@@ -1,7 +1,7 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 
 export type TipoDePartida =
-  'diario' | 'ajuste' | 'reclasificacion' | 'apertura' | 'cierre' | 'correccion' | 'automatica';
+  'diario' | 'ajuste' | 'reclasificacion' | 'apertura' | 'cierre' | 'traslado' | 'correccion' | 'automatica';
 export type EstadoDePartida = 'borrador' | 'por_aprobar' | 'contabilizada' | 'anulada';
 
 /** Una línea tal como la devuelve el servidor; el dinero viaja como texto. */

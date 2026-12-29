@@ -33,9 +33,27 @@ export interface RevisionDelEjercicioDto {
   cifras: CifraDeCierre[];
   partidas: PartidaDeVistaPreviaDto[];
   destino: DestinoDelResultado | null;
+  /** El tipo de persona al 31 de diciembre; nulo sin datos fiscales o sin ver reportes. */
+  tipoDePersona: 'individual' | 'juridica' | null;
+  /** Solo si el resultado va a Capital: lo retirado y cuánto sube (o baja, con signo) el capital. */
+  enCapital: { retiros: string; cambio: string } | null;
   huella: string;
   exigeMotivo: boolean;
   puedeCerrar: boolean;
+}
+
+/** Cómo está el cierre de un año. */
+export interface CierreDelEjercicioDto {
+  ejercicio: number;
+  cerrado: boolean;
+  /** Impreso o marcado definitivo: ya no se reabre. */
+  definitivo: boolean;
+  cerradoEn: string | null;
+  partidaDeCierreId: string | null;
+  partidaDeTrasladoId: string | null;
+  destino: DestinoDelResultado | null;
+  /** Nulo sin el permiso de ver reportes o sin constancia. */
+  resultado: string | null;
 }
 
 export interface EjercicioCerradoDto {

@@ -7,10 +7,14 @@ export const rutaDeLaPartidaDeApertura = (fecha: string) => ({
   query: { tipo: 'apertura', fecha },
 });
 
-/** La partida nueva; si la dirección pide la de apertura, con ese tipo y la fecha de inicio. */
+/**
+ * La partida nueva; si la dirección pide la de apertura, con ese tipo y la fecha de inicio; si pide el ajuste de un 31
+ * de diciembre (el impuesto del año), en el período de cierre del ejercicio.
+ */
 export function partidaDesdeLaDireccion(hoy: string, consulta: Record<string, unknown>): PartidaEnFormulario {
   const partida = partidaNueva(hoy);
-  if (consulta.tipo !== 'apertura') return partida;
+  const { tipo } = consulta;
+  if (tipo !== 'apertura' && tipo !== 'ajuste') return partida;
   const fecha = typeof consulta.fecha === 'string' && esFechaValida(consulta.fecha) ? consulta.fecha : partida.fecha;
-  return { ...partida, tipo: 'apertura', fecha };
+  return { ...partida, tipo, fecha, periodo13: tipo === 'ajuste' && fecha.endsWith('-12-31') };
 }

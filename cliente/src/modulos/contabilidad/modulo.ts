@@ -61,6 +61,13 @@ export const moduloContabilidad: DefinicionModuloCliente = {
       meta: { permiso: 'contabilidad.periodos.ver', titulo: VENTANAS_CONTABILIDAD.cierre.titulo },
     },
     {
+      path: '/contabilidad/cierre/:ejercicio(\\d{4})',
+      name: 'contabilidad.cierre.anio',
+      component: () => import('./paginas/CierreDelAnio.vue'),
+      props: true,
+      meta: { permiso: 'contabilidad.periodos.ver', titulo: VENTANAS_CONTABILIDAD.cierre.anio },
+    },
+    {
       path: '/contabilidad/impresion-de-libros',
       name: 'contabilidad.impresiones',
       component: () => import('./paginas/ImpresionDeLibros.vue'),

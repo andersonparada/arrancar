@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useRoute } from 'vue-router';
 import { CircleCheck, ListTree, TriangleAlert } from 'lucide-vue-next';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -13,7 +14,7 @@ import { usarReporteDelBalance } from '../../composables/reportes/usar-reportes-
 import { usarExportacionDeReporte } from '../../composables/usar-exportacion-de-reporte';
 import { REPORTES_DE_CONTABILIDAD } from '../../textos';
 
-const r = usarReporteDelBalance();
+const r = usarReporteDelBalance(useRoute().query);
 const lineas = computed(() => {
   const u = r.usados.value;
   if (!u) return [];

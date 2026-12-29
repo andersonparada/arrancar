@@ -26,6 +26,7 @@ export const VENTANAS_CONTABILIDAD = {
     titulo: 'Cierre de mes',
     descripcion:
       'Revise cada mes antes de cerrarlo, ciérrelo para fijar sus saldos y el número de Diario, o reábralo si hay que corregir.',
+    anio: 'Cierre del año',
   },
   impresiones: {
     titulo: 'Impresión de libros',
@@ -107,6 +108,7 @@ export const TIPOS_DE_PARTIDA = {
   reclasificacion: 'Reclasificación',
   apertura: 'Apertura',
   cierre: 'Cierre',
+  traslado: 'Traslado del resultado',
   correccion: 'Corrección',
   automatica: 'Automática',
 } as const;

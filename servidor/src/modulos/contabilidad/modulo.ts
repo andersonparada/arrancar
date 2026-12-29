@@ -112,16 +112,14 @@ export const moduloContabilidad: DefinicionModulo = {
       clave: 'contabilidad.periodos.reabrir',
       descripcion: 'Reabrir el último mes cerrado de la contabilidad, con su motivo',
     },
-    // Cierre anual (CA): en preparación hasta que existan las rutas y las pantallas de cerrar y reabrir el año.
+    // Cierre anual (CA): no se reparten solos a quien cierra o reabre meses, y soporte no los ejerce (§3.6).
     {
       clave: 'contabilidad.ejercicios.cerrar',
       descripcion: 'Revisar y cerrar el año de la contabilidad',
-      enPreparacion: true,
     },
     {
       clave: 'contabilidad.ejercicios.reabrir',
       descripcion: 'Reabrir el año cerrado de la contabilidad, con su motivo',
-      enPreparacion: true,
     },
     {
       clave: 'contabilidad.reportes.ver',
