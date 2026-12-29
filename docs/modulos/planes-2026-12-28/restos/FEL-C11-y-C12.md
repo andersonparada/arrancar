@@ -87,3 +87,46 @@
 - Pendiente: Las migraciones 0074 y 0075 y `_journal.json` pueden chocar al integrar si otra rama también numeró en `cuentas-por-cobrar`.
 - Pendiente: El worktree no tiene `.env`, así que las migraciones se generaron con `npx tsx scripts/generar-migracion.ts` en lugar de `npm run bd:generar`.
 - Pendiente: Las bases de prueba con prefijo `t_fel12` quedan para que las borre el coordinador.
+
+## Respuesta del representante del usuario (2026-12-29)
+
+**Los tres asuntos quedan decididos; ninguno se escala.** Me baso en lectura de documentos y código, sin correr pruebas.
+
+**1. ¿El dueño puede autorizarse solo? DECIDIDA: sí, con las condiciones que ya existen.**
+- **Condiciones** (CXC-DG §8):
+  - ser dueño vigente nombrado por soporte;
+  - tener el permiso `cuentas-por-cobrar.ventas.devolver-dinero-fuera-de-plazo`;
+  - escribir otra vez su contraseña;
+  - fecha de hoy y motivo;
+  - marca `la_hizo_el_dueno` en la ficha, la constancia y el reporte.
+- **Empleado:** aunque sea el único usuario, necesita a otra persona.
+- **Bancos:** si Bancos exige aprobación, rige la suya, sin excepción.
+- **Por qué:** el dueño respondió el 2026-12-23: «si es el dueño puede hacerlo sin problema». Lo dijo del dinero recibido sin caja ni banco; lo extiendo a este caso porque el riesgo es el mismo y así no se traba el negocio de una sola persona. Aclara mi respuesta 2 del 2026-12-28 («otra persona»).
+- **Código:** la excepción se queda como está. Hay que corregir el texto a «otra persona, o el dueño con su contraseña» y agregar al resumen que lee quien autoriza: «Este dinero viene de una devolución fuera de plazo: la factura y el IVA no cambian». A quien autoriza no se le pide el permiso especial, solo a quien registra.
+- **Sin ajuste nuevo:** cada empresa ya lo controla con el permiso y con el nombramiento del dueño.
+
+**2. ¿La ficha del saldo debe llevar NIT o DPI? DECIDIDA: no es obligatorio; se avisa, y cada empresa puede exigirlo.**
+- **Ajuste nuevo por empresa** (nombre propuesto): `cuentas-por-cobrar.devoluciones.identificacion_del_saldo`, con `avisar` (predeterminado) o `exigir`. Aviso: «Esta ficha no tiene NIT ni DPI. Anótelo para saber a quién se le debe este saldo».
+- **Fijo:** el saldo nunca queda en una ficha genérica. Se amplía `esFichaSinNombre` a «C.F.», «Consumidores finales», «Consumidor final…», «Cliente(s) de mostrador» y «Clientes varios».
+- **Alcance:** rige en todos los caminos que dejan saldo a favor. Con nota del certificador se revisa antes de pedirla, nunca después de certificada.
+- **Por qué:** en mostrador mucha gente no anda el documento ni quiere darlo, y para ventas a CF de menos de Q2,500 ya se decidió sugerirlo sin obligar. El riesgo es bajo, así que se avisa. La ficha genérica sí se bloquea porque no dice a quién se le debe.
+
+**3. El rodeo (aplicar el saldo a otra compra y devolverla). DECIDIDA: aplicar sigue libre; sacarlo en dinero pide el mismo permiso.**
+- **Al devolver la segunda compra:** lo pagado con dinero real sigue las reglas comunes. Lo pagado con el saldo por regularizar vuelve, por omisión, como saldo a favor. Para entregarlo en dinero rige lo del punto 1.
+- **Devolución parcial:** primero se cuenta lo pagado con dinero real, sumando las devoluciones anteriores de esa compra.
+- **La marca se hereda:** el saldo que vuelve sigue «por regularizar»; si no, el rodeo se repetiría con un paso más. También al anular la segunda compra.
+- **Por qué:** impedirlo quitaría el «cambio», que es lo que se le ofrece al cliente. Aceptarlo dejaría salir dinero sin el control especial, y donde se pierde dinero el control no se salta.
+- **Cuándo:** no frena la unión de C11 y C12, porque con el umbral en cero, que es el predeterminado, ya se piden motivo y autorización. Es obligatorio antes de la primera empresa que certifique facturas. No cambia devoluciones ya registradas.
+- **Pruebas de API:** compra pagada solo con saldo, compra mixta, dos devoluciones parciales, segunda vuelta del rodeo y anulación.
+
+**Sigue pendiente:** `abogado` y `contador-guatemala` no han confirmado la respuesta 2 del 2026-12-28 (consumidor final fuera de plazo). Si dicen que el cliente tiene derecho a su dinero, cambia cuándo se ofrece; el control de quién autoriza se mantiene.
+
+**Texto para pegar en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md` (sección FEL-C11; quitar de Pendientes «Decidir (representante) si la ficha del saldo debe tener además NIT o DPI»):**
+
+> **Respuesta del representante del usuario (2026-12-29): saldo de una devolución fuera de plazo.** El dueño puede cambiarla.
+>
+> 1. **Sacarlo en dinero:** lo autoriza otra persona, o el dueño solo, con las condiciones de CXC-DG §8 (nombrado por soporte, su contraseña otra vez, fecha de hoy, marca en el reporte) y además el permiso fuera de plazo y motivo. Un empleado, aunque sea el único usuario, necesita a otra persona. Si Bancos exige aprobación, rige la suya. Se apoya en la respuesta del dueño del 2026-12-23 («si es el dueño puede hacerlo sin problema») y aclara la respuesta 2 del 2026-12-28. El resumen para quien autoriza dice que el dinero viene de una devolución fuera de plazo.
+> 2. **Ficha del saldo a favor:** NIT o DPI no es obligatorio; se avisa si falta. Ajuste por empresa `cuentas-por-cobrar.devoluciones.identificacion_del_saldo`: `avisar` (predeterminado) o `exigir`. Una ficha genérica («CF», «C.F.», «Consumidor final…», «Clientes varios», «Cliente de mostrador») nunca guarda saldo, en ningún camino; con nota del certificador se revisa antes de pedirla.
+> 3. **Aplicarlo a otra compra y devolverla:** aplicar sigue libre. Al devolver, lo pagado con dinero real sigue las reglas comunes y se cuenta primero; lo pagado con ese saldo vuelve como saldo a favor con la misma marca, y solo sale en dinero con lo del punto 1. Igual al anular esa compra. No cambia lo ya registrado. Obligatorio antes de la primera empresa que certifique facturas; no frena la unión de C11 y C12.
+>
+> Sigue pendiente que `abogado` y contador confirmen la respuesta 2 del 2026-12-28.

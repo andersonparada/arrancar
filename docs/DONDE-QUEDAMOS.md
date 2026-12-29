@@ -49,6 +49,10 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **12:25 (29-12), en pausa a pedido del dueño hasta el jueves 31 de diciembre: no lanzar nada antes.** `main` = `d6d94774`, publicado. `union-c` tiene además Factura electrónica C9 a C12, con sus pruebas en verde y sin suite completa (sería la s87). Al volver, un trabajo y un agente a la vez:
+  1. `fel-6.js`: C13 y C14 (y los restos de C11 y C12) están escritos en `worktree-wf_6b4bfd1e-86a-2`, **sin terminar de entregar y sin revisar**; terminar, revisar y seguir con C15. La respuesta del representante está en `restos/FEL-C11-y-C12.md`.
+  2. Recorrido C16 (texto en `fel-4.js`), suite s87, demo de enero y publicar.
+  3. `detalles-5.js` y «Me llegó» B5 (`worktree-wf_f3bcdd48-c65-13`, a medias; va a la rama `presupuestos`).
 - **11:45 (29-12), unido en `union-c`:** Factura electrónica C11 y C12 (Cuentas por cobrar `0069` a `0075`, Contabilidad `0048`; restos en `restos/FEL-C11-y-C12.md`). **En marcha, uno a la vez:** `fel-6.js` (C13 a C15; `t_fel13`, `t_fel15`). Después: recorrido C16, suite s87 y publicar.
 - **09:10 (29-12), publicado:** `main` = `d6d94774` (suite s86 en verde: servidor 28,374, cliente 8,553, generador 55; demo de enero 61 de 61). Trae Producción completa (apagada) y los detalles 4A y 4B. **Unido después en `union-c`:** Factura electrónica C9 y C10 (Cuentas por cobrar `0067` y
   `0068`; restos en `restos/FEL-C9-y-C10.md`). **En marcha, uno a la vez:** `fel-5.js` (C11 y C12; `t_fel11`, `t_fel12`).
