@@ -62,6 +62,15 @@ export abstract class CertificadorBase implements CertificadorFel {
     return { correcta: false, mensaje };
   }
 
+  leerCertificado(respuesta: Buffer) {
+    try {
+      const leida = this.leerRespuesta(respuesta);
+      return leida && 'certificado' in leida ? leida.certificado : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** La clase que ofrezca PDF o consulta de receptor lo redefine. */
   descargarPdf(_autorizacion: string, _acceso: AccesoFel): Promise<Uint8Array | null> {
     return Promise.resolve(null);

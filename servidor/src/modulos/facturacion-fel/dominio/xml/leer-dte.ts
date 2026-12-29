@@ -17,6 +17,7 @@ export interface CertificacionLeida {
   serie: string;
   numero: string;
   nitDelCertificador: string;
+  nombreDelCertificador: string;
   certificadoEn: string;
 }
 
@@ -64,6 +65,7 @@ function certificacion(dte: NodoXml | undefined): CertificacionLeida | null {
     serie: numero.atributos.Serie!,
     numero: numero.atributos.Numero!,
     nitDelCertificador: textoDe(nodo, 'NITCertificador'),
+    nombreDelCertificador: textoDe(nodo, 'NombreCertificador'),
     certificadoEn: textoDe(nodo, 'FechaHoraCertificacion'),
   };
 }

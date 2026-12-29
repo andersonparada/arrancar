@@ -36,7 +36,10 @@ export class GuardarCredenciales {
       exigirEstado(conexion, ['borrador', 'activa', 'solo_consulta'], 'cambiar');
       const campos = this.camposValidos(conexion, cambio.credenciales);
       for (const campo of campos) await this.guardar(operador, conexion, [campo, cambio.credenciales[campo]!]);
-      await repositorio.cambiar(conexion.id, { probadaEn: null, resultadoDeLaPrueba: null });
+      // La que se detuvo por la credencial vuelve a enviar con la nueva.
+      const destrabar =
+        conexion.motivoDeDetencion === 'credencial' ? { detenidaEn: null, motivoDeDetencion: null } : {};
+      await repositorio.cambiar(conexion.id, { probadaEn: null, resultadoDeLaPrueba: null, ...destrabar });
       await auditoria.registrar({
         recurso: RECURSO_DE_CONEXIONES,
         registroId: conexion.id,

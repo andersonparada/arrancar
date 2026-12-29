@@ -92,6 +92,8 @@ export interface CertificadorFel {
   emitir(envio: EnvioFel, acceso: AccesoFel): Promise<ResultadoDelEnvio>;
   consultar(referencia: string, acceso: AccesoFel): Promise<ResultadoDeLaConsulta>;
   anular(envio: EnvioFel, acceso: AccesoFel): Promise<ResultadoDelEnvio>;
+  /** Vuelve a leer una respuesta guardada; `null` si no dice que certificó. */
+  leerCertificado(respuesta: Buffer): Partial<Omit<Certificado, 'resultado' | 'respuesta'>> | null;
   descargarPdf(autorizacion: string, acceso: AccesoFel): Promise<Uint8Array | null>;
   consultarReceptor(identificacion: string, acceso: AccesoFel): Promise<ReceptorConsultado | null>;
   probarConexion(acceso: AccesoFel): Promise<ResultadoDeLaPrueba>;

@@ -26,4 +26,6 @@ export interface RepositorioDeSolicitudes {
   buscar(id: string): Promise<Solicitud | null>;
   /** En una sola sentencia: `false` si ya no estaba pendiente. */
   cancelarSiPendiente(id: string): Promise<boolean>;
+  /** Cuántas de esa conexión siguen sin terminar. */
+  contarSinResolver(conexionId: string): Promise<number>;
 }

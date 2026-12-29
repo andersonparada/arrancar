@@ -125,7 +125,10 @@ describe('conexiones', () => {
     ['cambiar la credencial', () => guardar({ llave: 'nueva' }), 'cambiaron mientras se probaba'],
     [
       'cerrar la conexión',
-      () => new CerrarConexion(comunes()).ejecutar(operador, { conexionId: 'c1' }),
+      () =>
+        new CerrarConexion({ ...comunes(), solicitudes: { contarSinResolver: async () => 0 } }).ejecutar(operador, {
+          conexionId: 'c1',
+        }),
       'no se puede probar',
     ],
   ])('%s durante la llamada descarta el resultado', async (_, mientras, mensaje) => {
@@ -151,7 +154,9 @@ describe('conexiones', () => {
   it('cerrar borra las credenciales, deja rastro y ya no admite cambios', async () => {
     await guardar();
 
-    await new CerrarConexion(comunes()).ejecutar(operador, { conexionId: 'c1' });
+    await new CerrarConexion({ ...comunes(), solicitudes: { contarSinResolver: async () => 0 } }).ejecutar(operador, {
+      conexionId: 'c1',
+    });
 
     expect(repositorio.guardadas).toEqual([]);
     expect(auditoria.entradas.at(-1)).toMatchObject({

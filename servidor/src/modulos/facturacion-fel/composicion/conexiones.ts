@@ -19,6 +19,7 @@ import { AvisoDeCredencialPorCorreo } from '../infraestructura/aviso-de-credenci
 import { CertificadoresDeLaInstalacion } from '../infraestructura/certificadores/certificadores-de-la-instalacion.js';
 import { crearCertificadores } from '../infraestructura/certificadores/indice.js';
 import { RepositorioDeConexionesDrizzle } from '../infraestructura/persistencia/repositorio-de-conexiones.drizzle.js';
+import { RepositorioDeSolicitudesDrizzle } from '../infraestructura/persistencia/repositorio-de-solicitudes.drizzle.js';
 import { RepositorioDelEmisorDrizzle } from '../infraestructura/persistencia/repositorio-del-emisor.drizzle.js';
 import {
   ConfirmacionDeContrasenaPropia,
@@ -59,6 +60,6 @@ export function controladorDeConexiones(compartidas: DependenciasCompartidas): C
     probar: new ProbarConexion({ ...conCertificadores, cifrador }),
     activar: new ActivarConexion({ ...conCertificadores, reloj }),
     retirar: new RetirarConexion(comunes),
-    cerrar: new CerrarConexion(comunes),
+    cerrar: new CerrarConexion({ ...comunes, solicitudes: new RepositorioDeSolicitudesDrizzle() }),
   });
 }

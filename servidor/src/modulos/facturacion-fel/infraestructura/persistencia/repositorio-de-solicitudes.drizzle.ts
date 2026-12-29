@@ -1,4 +1,4 @@
-import { and, eq, isNull, notInArray } from 'drizzle-orm';
+import { and, count, eq, isNull, notInArray } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -58,5 +58,14 @@ export class RepositorioDeSolicitudesDrizzle implements RepositorioDeSolicitudes
       .where(and(eq(solicitudes.id, id), eq(solicitudes.estado, 'pendiente')))
       .returning({ id: solicitudes.id });
     return canceladas.length > 0;
+  }
+
+  async contarSinResolver(conexionId: string): Promise<number> {
+    const terminadas = ['certificada', 'rechazada', 'cancelada'];
+    const [fila] = await transaccionEnCurso()
+      .select({ total: count() })
+      .from(solicitudes)
+      .where(and(eq(solicitudes.conexionId, conexionId), notInArray(solicitudes.estado, terminadas)));
+    return fila!.total;
   }
 }

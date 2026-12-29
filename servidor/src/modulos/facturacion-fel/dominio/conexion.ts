@@ -32,6 +32,14 @@ export class CredencialesNoValidas extends DatoInvalido {
   readonly codigo = 'credenciales_no_validas';
 }
 
+export class ConexionConSolicitudesSinResolver extends ReglaDeNegocioInfringida {
+  readonly codigo = 'conexion_con_solicitudes_sin_resolver';
+
+  constructor() {
+    super('Hay facturas sin terminar de certificar con esta conexión: resuélvalas antes de cerrarla.');
+  }
+}
+
 export function exigirEstado({ estado }: Conexion, admitidos: readonly EstadoDeConexion[], accion: string): void {
   if (!admitidos.includes(estado)) {
     throw new ConexionNoDisponible(`Una conexión en estado «${estado.replace('_', ' ')}» no se puede ${accion}.`);
