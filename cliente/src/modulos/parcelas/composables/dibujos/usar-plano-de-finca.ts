@@ -14,7 +14,7 @@ import {
 } from './plano-de-finca';
 import { mensajeDeUbicacion, motivoSinUbicacion } from './usar-ubicacion';
 
-const PLANO_VACIO: PlanoDeLocalidad = { parcelas: [], sinDibujo: [], avisos: [] };
+const PLANO_VACIO: PlanoDeLocalidad = { parcelas: [], sinDibujo: [], avisos: [], revisionIncompleta: false };
 
 /** «Usted está aquí», solo al pedirlo; la posición no sale del teléfono. */
 function usarAqui() {

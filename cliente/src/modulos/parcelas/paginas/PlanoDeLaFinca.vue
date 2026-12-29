@@ -51,7 +51,13 @@ const abrir = (parcelaId: string) =>
         titulo="Ninguna parcela de esta finca está dibujada"
         descripcion="Abra una parcela, entre a la pestaña «Dibujo» y toque «Caminar el terreno»."
       />
-      <ListaDelPlano :parcelas="visibles" :sin-dibujo="plano.sinDibujo" :avisos="plano.avisos" :ajustes="ajustes" />
+      <ListaDelPlano
+        :parcelas="visibles"
+        :sin-dibujo="plano.sinDibujo"
+        :avisos="plano.avisos"
+        :revision-incompleta="plano.revisionIncompleta"
+        :ajustes="ajustes"
+      />
     </template>
   </div>
 </template>

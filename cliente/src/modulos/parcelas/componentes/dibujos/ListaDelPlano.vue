@@ -10,6 +10,7 @@ defineProps<{
   parcelas: ParcelaDelPlano[];
   sinDibujo: PlanoDeLocalidad['sinDibujo'];
   avisos: PlanoDeLocalidad['avisos'];
+  revisionIncompleta: boolean;
   ajustes: AjustesDeSuperficie;
 }>();
 
@@ -25,6 +26,9 @@ const enlace = 'font-medium text-campo-800 underline dark:text-campo-300';
 
 <template>
   <div class="space-y-4 text-sm">
+    <p v-if="revisionIncompleta" role="status" class="text-amber-800 dark:text-amber-300">
+      No se revisaron todas las parcelas encimadas: el plano tiene demasiados puntos. Revise a la vista.
+    </p>
     <section v-if="avisos.length" aria-labelledby="revisar-en-el-plano">
       <h2 id="revisar-en-el-plano" class="text-base font-semibold">Para revisar</h2>
       <ul class="list-disc pl-5 text-amber-800 dark:text-amber-300">

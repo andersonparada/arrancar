@@ -1,4 +1,4 @@
-import { onScopeDispose, ref } from 'vue';
+import { onScopeDispose, ref, watch, type Ref } from 'vue';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiDibujos, type NuevoDibujo } from '../../servicios/dibujos.api';
 
@@ -28,30 +28,63 @@ function crearReintento() {
   };
 }
 
-/** Envía el dibujo; sin señal lo deja pendiente y lo reintenta con la misma clave. */
-export function usarEnvioDeDibujo(parcelaId: string, alGuardar: () => void) {
+export interface AvisosDelEnvio {
+  alGuardar: () => void;
+  /** Llegó una versión que ya no es la de la pantalla: no se borra lo que hay en ella. */
+  alGuardarAnterior: () => void;
+}
+
+/** Lo que se ve del envío y su reintento. `version` distingue la caminata de ahora de la que se mandó. */
+function crearEstado() {
   const enviando = ref(false);
   const problema = ref<string | null>(null);
   const reintento = crearReintento();
+  const estado = { enviando, problema, reintento, version: 0, dejar };
+
+  /** La caminata cambió o se guardó: lo que estaba por enviarse ya no vale. */
+  function dejar(): void {
+    estado.version += 1;
+    reintento.dejar();
+    enviando.value = false;
+    problema.value = null;
+  }
+
+  return estado;
+}
+
+function alFallar(estado: ReturnType<typeof crearEstado>, error: unknown, repetir: () => Promise<void>): void {
+  const sinSenal = esFaltaDeSenal(error);
+  estado.problema.value = sinSenal ? SIN_ENVIAR : (error as Error).message;
+  if (!sinSenal) return estado.reintento.dejar();
+  const propia = estado.version;
+  estado.reintento.programar(() => (propia === estado.version ? repetir() : Promise.resolve()));
+}
+
+/**
+ * Envía el dibujo; sin señal lo deja pendiente y lo reintenta con la misma clave. Cualquier cambio en `caminata`
+ * detiene el reintento, y la respuesta de un envío anterior al cambio no borra nada.
+ */
+export function usarEnvioDeDibujo(parcelaId: string, caminata: Readonly<Ref<unknown>>, avisos: AvisosDelEnvio) {
+  const estado = crearEstado();
+  const { enviando, problema, dejar } = estado;
 
   async function enviar(dibujo: NuevoDibujo): Promise<void> {
     if (enviando.value) return;
+    const propia = estado.version;
     enviando.value = true;
     try {
       await apiDibujos.registrar(parcelaId, dibujo);
-      reintento.dejar();
-      problema.value = null;
-      alGuardar();
+      if (propia !== estado.version) return avisos.alGuardarAnterior();
+      dejar();
+      avisos.alGuardar();
     } catch (error) {
-      const sinSenal = esFaltaDeSenal(error);
-      problema.value = sinSenal ? SIN_ENVIAR : (error as Error).message;
-      if (sinSenal) reintento.programar(() => enviar(dibujo));
-      else reintento.dejar();
+      if (propia === estado.version) alFallar(estado, error, () => enviar(dibujo));
     } finally {
-      enviando.value = false;
+      if (propia === estado.version) enviando.value = false;
     }
   }
 
-  onScopeDispose(reintento.dejar);
-  return { enviando, problema, enviar };
+  watch(caminata, dejar, { flush: 'sync' });
+  onScopeDispose(dejar);
+  return { enviando, problema, enviar, dejar };
 }

@@ -1,7 +1,7 @@
 /** La caminata en el teléfono: las esquinas marcadas y lo que se manda al servidor. Sin Vue. */
 import type { EsquinaDeDibujo, NuevoDibujo, Posicion } from '../../servicios/dibujos.api';
 import type { EsquinaLeida } from './captura';
-import type { Curva, Tramo } from './curva';
+import { hastaLaEsquina, type Curva, type Tramo } from './curva';
 import { distanciaEntre } from './figura';
 
 export interface Esquina extends EsquinaLeida {
@@ -22,8 +22,12 @@ export interface Caminata {
 
 export const caminataNueva = (): Caminata => ({ esquinas: [], cerrada: false, errorDeCierreM: null });
 
-const tramoDe = ({ curva }: Caminata): Tramo | undefined =>
-  curva && curva.puntos.length > 0 ? { puntos: curva.puntos, precisiones: curva.precisiones } : undefined;
+/** La orilla que se caminó hasta `llegada`; sin puntos, el lado es recto. */
+function tramoDe({ curva }: Caminata, llegada?: Posicion): Tramo | undefined {
+  if (!curva) return undefined;
+  const { puntos, precisiones } = llegada ? hastaLaEsquina(curva, llegada) : curva;
+  return puntos.length > 0 ? { puntos, precisiones } : undefined;
+}
 
 export const posicionesDe = ({ esquinas }: Caminata): Posicion[] => esquinas.map(({ posicion }) => posicion);
 
@@ -45,7 +49,7 @@ export function puedeCerrar(caminata: Caminata): boolean {
 }
 
 export const marcar = (caminata: Caminata, leida: EsquinaLeida): Caminata => {
-  const tramo = tramoDe(caminata);
+  const tramo = tramoDe(caminata, leida.posicion);
   const esquina: Esquina = { ...leida, nombre: '', ...(tramo && { tramo }) };
   return { ...caminata, esquinas: [...caminata.esquinas, esquina], curva: null };
 };
@@ -55,7 +59,13 @@ export function cerrar(caminata: Caminata, leida: EsquinaLeida): Caminata {
   const primera = caminata.esquinas[0];
   if (!primera || !puedeCerrar(caminata)) return caminata;
   const error = Math.round(distanciaEntre(primera.posicion, leida.posicion) * 10) / 10;
-  return { ...caminata, cerrada: true, errorDeCierreM: error, cierre: tramoDe(caminata) ?? null, curva: null };
+  return {
+    ...caminata,
+    cerrada: true,
+    errorDeCierreM: error,
+    cierre: tramoDe(caminata, primera.posicion) ?? null,
+    curva: null,
+  };
 }
 
 /** Deshacer vuelve a abrir la figura; si estaba abierta, quita la última esquina. */

@@ -44,7 +44,7 @@ describe('plano de la finca', () => {
   });
 
   it('dibuja la madre primero y en contorno', () => {
-    const lienzo = lienzoDelPlano({ parcelas: [hija, madre], sinDibujo: [], avisos: [] })!;
+    const lienzo = lienzoDelPlano({ parcelas: [hija, madre], sinDibujo: [], avisos: [], revisionIncompleta: false })!;
     const figuras = figurasDelPlano([hija, madre], lienzo);
 
     expect(figuras.map((f) => [f.parcela.codigo, f.esMadre])).toEqual([

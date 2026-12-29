@@ -14,13 +14,19 @@ import { usarEnvioDeDibujo } from './usar-envio-de-dibujo';
 import { usarEsquinas } from './usar-esquinas';
 
 /** Al guardar se olvida el pendiente y se vuelve a la ficha, en la pestaña del dibujo. */
-function usarEnvioDeLaCaminata(parcelaId: string, olvidar: () => void) {
+function usarEnvioDeLaCaminata(parcelaId: string, { caminata, olvidar }: ReturnType<typeof usarEsquinas>) {
   const router = useRouter();
   const avisos = usarAvisos();
-  return usarEnvioDeDibujo(parcelaId, () => {
-    olvidar();
-    avisos.exito('Dibujo guardado. La superficie de la parcela no cambió.');
-    void router.push({ name: 'parcelas.parcelas.ficha', params: { parcelaId }, query: { pestana: 'dibujo' } });
+  return usarEnvioDeDibujo(parcelaId, caminata, {
+    alGuardar: () => {
+      olvidar();
+      avisos.exito('Dibujo guardado. La superficie de la parcela no cambió.');
+      void router.push({ name: 'parcelas.parcelas.ficha', params: { parcelaId }, query: { pestana: 'dibujo' } });
+    },
+    alGuardarAnterior: () =>
+      avisos.info(
+        'Se alcanzó a guardar la versión anterior del dibujo. Guarde esta y revise en la ficha cuál queda en el plano.',
+      ),
   });
 }
 
@@ -48,7 +54,7 @@ function usarPiezasDeCaminata(parcelaId: string, codigo: () => string): PiezasDe
   const captura = usarCaptura((leida) => {
     if (anotarEsquina({ esquinas, fase, cerrando }, leida)) captura.apagar();
   }, curva.leer);
-  const envio = usarEnvioDeLaCaminata(parcelaId, esquinas.olvidar);
+  const envio = usarEnvioDeLaCaminata(parcelaId, esquinas);
   return { esquinas, fase, cerrando, curva, captura, envio };
 }
 

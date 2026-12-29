@@ -21,7 +21,7 @@ defineProps<{ curva: Curva | null; hayEsquinas: boolean; acciones: ReturnType<ty
       <p role="status">
         Regrese al último punto grabado (está a unos {{ acciones.distanciaAlUltimo() ?? '—' }} m) y siga desde ahí.
       </p>
-      <BotonBase class="w-full" @click="acciones.unirConRecta">Ya estoy ahí</BotonBase>
+      <BotonBase class="w-full" @click="acciones.yaEstoyAhi">Ya estoy ahí</BotonBase>
     </template>
     <p v-else role="status">
       Grabando la orilla ({{ curva.puntos.length }} puntos). Camine pegado al borde y marque la esquina donde termina.

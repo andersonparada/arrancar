@@ -23,12 +23,28 @@ export const SEPARACION_M = 5;
 const a7 = (grados: number): number => Math.round(grados * 1e7) / 1e7;
 export const posicionDe = ({ longitud, latitud }: Lectura): Posicion => [a7(longitud), a7(latitud)];
 
-/** `segundos` es el tiempo desde la lectura anterior; `null` si se acaba de volver (pausa o recarga). */
-export function leerEnCurva(curva: Curva, lectura: Lectura, segundos: number | null): Curva {
+/** Más cerca de una esquina, los saltos del GPS hacen que la orilla se cruce con el lado vecino. */
+const pegadoA = (punto: Posicion, esquina: Posicion): boolean => distanciaEntre(esquina, punto) < SEPARACION_M;
+
+/** La orilla sin los puntos del final que quedaron pegados a la esquina donde termina. */
+export function hastaLaEsquina({ puntos, precisiones }: Tramo, llegada: Posicion): Tramo {
+  let cuantos = puntos.length;
+  while (cuantos > 0 && pegadoA(puntos[cuantos - 1] as Posicion, llegada)) cuantos -= 1;
+  return { puntos: puntos.slice(0, cuantos), precisiones: precisiones.slice(0, cuantos) };
+}
+
+export interface PasoDeLectura {
+  /** Desde la lectura utilizable anterior; `null` si se acaba de volver (pausa o recarga). */
+  segundos: number | null;
+  /** La esquina de donde sale el lado. */
+  salida?: Posicion | undefined;
+}
+
+export function leerEnCurva(curva: Curva, lectura: Lectura, { segundos, salida }: PasoDeLectura): Curva {
   if (curva.estado !== 'grabando' || lectura.precisionM > PRECISION_MAXIMA_M) return curva;
   if (segundos === null || segundos > SEGUNDOS_PARA_CORTE) return { ...curva, estado: 'cortada' };
   const posicion = posicionDe(lectura);
-  const ultimo = curva.puntos.at(-1);
-  if (ultimo && distanciaEntre(ultimo, posicion) < SEPARACION_M) return curva;
+  const vecinos = [salida, curva.puntos.at(-1)];
+  if (vecinos.some((vecino) => vecino && pegadoA(posicion, vecino))) return curva;
   return { ...curva, puntos: [...curva.puntos, posicion], precisiones: [...curva.precisiones, lectura.precisionM] };
 }

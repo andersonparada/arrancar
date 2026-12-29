@@ -99,6 +99,8 @@ export interface PlanoDeLocalidad {
   parcelas: ParcelaDelPlano[];
   sinDibujo: { parcelaId: string; codigo: string; nombre: string }[];
   avisos: { parcelaId: string; mensaje: string }[];
+  /** El plano es tan grande o enredado que no se compararon todas las figuras. */
+  revisionIncompleta: boolean;
 }
 
 export class ApiPlano {
