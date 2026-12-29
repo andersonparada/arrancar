@@ -11,7 +11,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { deMes, cerrarMes, revisar } from './soporte/escenario-de-cierre-mensual.js';
 import { revisarMes } from './soporte/escenario-de-cierres.js';
 import { EscenarioDeContabilidadPorFacturar } from './soporte/escenario-de-contabilidad-por-facturar.js';
-import { consultar, HOY } from './soporte/escenario-de-documentos.js';
+import { consultar, haceDias, HOY } from './soporte/escenario-de-documentos.js';
 import type { EscenarioDeHechosDeInventarios, NombreDeCuenta } from './soporte/escenario-de-hechos-de-inventarios.js';
 import { crearArticulo } from './soporte/escenario-de-kardex.js';
 import { bien, RUTA_LIGAS } from './soporte/escenario-de-ligas.js';
@@ -99,7 +99,7 @@ describe('anotar y ligar', () => {
 describe('devolver y dar de baja', () => {
   it('lo devuelto sale al costo de su entrada y baja lo por facturar (caso 14)', async () => {
     const { articuloId } = await c.llego('2688.00', '10');
-    const { entrada, movimientoId } = await c.llego('11200.00', '40', articuloId);
+    const { entrada, movimientoId } = await c.llego('11200.00', '40', { articulo: articuloId });
 
     const alDevolver = await c.cambios(['inventario', 'costo'], () =>
       bien(
@@ -108,6 +108,22 @@ describe('devolver y dar de baja', () => {
     );
 
     expect(alDevolver).toEqual([-125_000, 0, 125_000]);
+  });
+
+  it('una entrada atrasada cambia el costo de lo ya devuelto y el recálculo se asienta', async () => {
+    const primera = await c.llego('2800.00', '10', { fecha: haceDias(10) });
+    await c.llego('2688.00', '10', { articulo: primera.articuloId, fecha: haceDias(9) });
+    await c.sacar(primera.articuloId, '10', haceDias(8));
+    const ruta = `${RUTA_POR_FACTURAR}/${primera.entrada.id}/devoluciones`;
+    await bien(h.propietario.post(ruta, cuerpoDeDevolucion(primera.movimientoId, '10')));
+
+    const alAtrasar = await c.cambios(['inventario', 'gasto', 'costo'], () =>
+      c.llego('1344.00', '5', { articulo: primera.articuloId, fecha: haceDias(10) }),
+    );
+
+    // La salida baja de 2,450 a 2,440 y lo devuelto sube de 2,450 a sus 2,500, sin residuo.
+    expect(alAtrasar).toEqual([116_000, -1_000, 5_000, -120_000]);
+    expect(await h.hechosConError()).toEqual([]);
   });
 
   const darDeBaja = (entradaId: string, movimientoId: string, claseDeBaja: string) =>

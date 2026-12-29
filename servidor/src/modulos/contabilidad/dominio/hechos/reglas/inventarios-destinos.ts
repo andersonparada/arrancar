@@ -129,8 +129,12 @@ function cuentaPropia(salida: DestinoDeSalidaEnEvento, evento: EventoParaRegla):
   return cuentaDe(salida, evento);
 }
 
-const sinSalidaPropia = (salida: DestinoDeSalidaEnEvento): boolean =>
-  salida.clase === 'salida_por_venta' || salida.clase === 'devolucion_a_proveedor';
+/** La venta y lo devuelto al proveedor, con factura o antes de ella: no tienen destino ni concepto. */
+const CLASES_SIN_SALIDA_PROPIA: readonly string[] = [
+  'salida_por_venta',
+  'devolucion_a_proveedor',
+  'devolucion_por_facturar',
+];
 
 /**
  * La cuenta donde queda lo que cambia del costo de una salida ya registrada (§CT-INV-b.6), con su centro de costo. El
@@ -143,6 +147,7 @@ export function cuentaDelDestino(salida: DestinoDeSalidaEnEvento, opciones: Opci
   const fija = cuentaFija(salida, opciones);
   const { localidadId, departamentoId } = salida;
   if (fija) return { ...fija, localidadId, departamentoId };
-  if (sinSalidaPropia(salida) || ajuste === 'costo_de_ventas') return { rol: 'costo_de_ventas', llave: tipo };
+  if (CLASES_SIN_SALIDA_PROPIA.includes(salida.clase) || ajuste === 'costo_de_ventas')
+    return { rol: 'costo_de_ventas', llave: tipo };
   return { ...cuentaPropia(salida, evento), localidadId, departamentoId };
 }

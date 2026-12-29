@@ -15,6 +15,8 @@ import { lineaDeInventario, registrarDocumento, type EscenarioDeRecepciones } fr
 import { crearUsuarioConPermisos } from './escenarios.js';
 
 type Partes = Pick<EscenarioDeContabilidadPorFacturar, 'h' | 'e' | 'nit' | 'otraPersona'>;
+/** De un artículo ya usado, o con otra fecha que la de hoy. */
+type Llegada = { articulo?: string; fecha?: string };
 type Documento = Awaited<ReturnType<typeof registrarDocumento>>;
 
 export class EscenarioDeContabilidadPorFacturar {
@@ -85,15 +87,15 @@ export class EscenarioDeContabilidadPorFacturar {
   }
 
   /** Una entrada sin factura; por omisión, 40 unidades de un artículo nuevo a Q11,200.00 con IVA (Q10,000.00). */
-  async llego(monto = '11200.00', cantidad = '40', articulo?: string) {
+  async llego(monto = '11200.00', cantidad = '40', { articulo, fecha = HOY }: Llegada = {}) {
     const articuloId = articulo ?? (await crearArticulo(this.h.propietario, this.e.referencias));
-    const entrada = await anotar(this.e, [{ articuloId, cantidad, monto }]);
+    const entrada = await anotar(this.e, [{ articuloId, cantidad, monto }], { fecha });
     return { articuloId, entrada, movimientoId: entrada.porFacturar[0].movimientoId as string };
   }
 
-  sacar(articuloId: string, cantidad: string) {
+  sacar(articuloId: string, cantidad: string, fecha = HOY) {
     const renglones = [{ articuloId, cantidad }];
-    return bien(salida(this.h.propietario, this.e, { bodegaId: this.e.bodegaId, fecha: HOY, renglones }));
+    return bien(salida(this.h.propietario, this.e, { bodegaId: this.e.bodegaId, fecha, renglones }));
   }
 
   /** Registra la factura de 40 unidades y la liga a la entrada. */
