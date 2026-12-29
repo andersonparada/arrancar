@@ -7,7 +7,9 @@ import {
   facturaDelLibro,
   pendiente,
   recibo,
+  type CuentaDeCertificacion,
 } from '../../../pruebas/escenario-de-certificacion.soporte.js';
+import { eventoRegistrado } from '../../../pruebas/escenario-de-hechos.soporte.js';
 
 let e: Awaited<ReturnType<typeof armarEscenarioDeCertificacion>>;
 
@@ -53,5 +55,47 @@ describe('lo entregado sin factura al terminar el mes', () => {
     await e.avisar(certificada(), facturaDelLibro(), recibo());
 
     expect(e.saldos()).toEqual({ caja_de_ventas: 112_000, ingresos_por_ventas: -100_000, iva_debito_fiscal: -12_000 });
+  });
+});
+
+const anulada = () =>
+  eventoRegistrado('cuentas-por-cobrar.venta_anulada', {
+    ...{ ventaId: 'venta', clase: 'formal', pendienteDeCertificar: true, entregada: true, fecha: JUNIO },
+  });
+
+/** Falta el enlace de una cuenta al llegar los eventos; se enlaza después y se reprocesa. */
+async function reprocesarTrasEnlazar(rol: CuentaDeCertificacion, ...lotes: ReturnType<typeof pendiente>[][]) {
+  e.enlaces.quitar(rol);
+  for (const lote of lotes) await e.avisar(...lote);
+  e.enlaces.enlazar(rol, e.cuentas[rol]);
+  await e.reprocesar();
+}
+
+const ANULADO_EN_JUNIO = {
+  caja_de_ventas: -112_000,
+  ingresos_por_ventas: 100_000,
+  iva_pendiente_de_documentar: 12_000,
+};
+
+// La venta pendiente y su ajuste son dos altas del mismo origen: `RequisitosDeCancelacion` hace esperar a la baja.
+describe('una de las dos altas quedó con error: la baja la espera y nada se contabiliza dos veces', () => {
+  it.each([
+    ['el ajuste', 'iva_pendiente_de_documentar' as const],
+    ['la venta pendiente', 'caja_de_ventas' as const],
+  ])('al certificar, faltando %s', async (_cual, rol) => {
+    await reprocesarTrasEnlazar(rol, [pendiente(), ajustada()], facturadaEnJunio());
+
+    expect(e.saldos('2026-05')).toEqual(MAYO_AJUSTADO);
+    expect(e.saldos('2026-06')).toEqual(JUNIO_DOCUMENTADO);
+  });
+
+  it.each([
+    ['el ajuste', 'iva_pendiente_de_documentar' as const],
+    ['la venta pendiente', 'caja_de_ventas' as const],
+  ])('al anular, faltando %s', async (_cual, rol) => {
+    await reprocesarTrasEnlazar(rol, [pendiente(), ajustada()], [anulada()]);
+
+    expect(e.saldos('2026-05')).toEqual(MAYO_AJUSTADO);
+    expect(e.saldos('2026-06')).toEqual(ANULADO_EN_JUNIO);
   });
 });
