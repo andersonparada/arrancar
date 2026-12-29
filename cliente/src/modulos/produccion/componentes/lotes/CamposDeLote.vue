@@ -19,6 +19,7 @@ const props = defineProps<{
   errores: Record<string, string>;
 }>();
 const edicion = defineModel<EdicionDeLote>({ required: true });
+const emit = defineEmits<{ anoteMal: [renglonId: string | null] }>();
 const algoSePerdio = ref(false);
 const recetas = computed(() => props.opciones.recetas.map((r) => ({ valor: r.id as string | null, texto: r.nombre })));
 /** Con la pregunta del rendimiento a la vista, lo dañado se escribe allí. */
@@ -63,6 +64,7 @@ const cambiar = (datos: Partial<EdicionDeLote>): void => void (edicion.value = {
         :por="preguntas"
         :unidad="propuesta.unidadNombre"
         :errores="errores"
+        @anote-mal="emit('anoteMal', $event)"
       />
       <ProductoDanado v-if="muestraDanado" v-model="edicion" :unidad="propuesta.unidadNombre" :errores="errores" />
       <IngredientesDelLote

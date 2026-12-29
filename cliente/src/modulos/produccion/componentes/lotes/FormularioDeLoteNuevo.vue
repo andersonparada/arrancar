@@ -10,8 +10,11 @@ import CamposDeLote from './CamposDeLote.vue';
 const props = defineProps<{ lote: HiceUnLote }>();
 const edicion = defineModel<EdicionDeLote>({ required: true });
 const propuesta = computed(() => props.lote.propuesta.value);
-const errores = computed(() => props.lote.errores.value);
-const error = computed(() => errores.value.general ?? props.lote.errorDePropuesta.value);
+const deFecha = computed(() => props.lote.errorDeFecha.value);
+const errores = computed((): Record<string, string> =>
+  deFecha.value ? { ...props.lote.errores.value, fecha: deFecha.value } : props.lote.errores.value,
+);
+const error = computed(() => props.lote.errorDePropuesta.value ?? errores.value.general);
 const resumen = computed(() =>
   propuesta.value ? resumenDeLote(edicion.value, propuesta.value, props.lote.opciones.value) : null,
 );
@@ -25,6 +28,7 @@ const resumen = computed(() =>
       :propuesta="propuesta"
       :preguntas="lote.preguntas.value"
       :errores="errores"
+      @anote-mal="lote.quitarPregunta"
     />
     <div
       class="sticky bottom-0 -mx-4 space-y-2 border-t border-tierra-100 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:p-0 dark:border-tierra-800 dark:bg-tierra-900/95"

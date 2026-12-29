@@ -2,7 +2,13 @@
 import type { Contestacion } from '../../composables/lotes/que-paso';
 
 /** «¿Qué pasó?» con una diferencia: ninguna respuesta viene marcada. */
-defineProps<{ titulo: string; elegida: string | null; puedeHaberPerdida: boolean }>();
+defineProps<{
+  titulo: string;
+  elegida: string | null;
+  puedeHaberPerdida: boolean;
+  /** Ya escribió cuánto se perdió: se deja a la vista para verlo y corregirlo. */
+  perdidaAnotada?: boolean;
+}>();
 const emit = defineEmits<{ contestar: [contestacion: Contestacion] }>();
 const BOTON =
   'rounded-lg px-3 py-2.5 text-left text-sm ring-1 focus-visible:outline-2 focus-visible:outline-campo-500 aria-pressed:bg-campo-700 aria-pressed:text-white aria-pressed:ring-campo-700';
@@ -20,7 +26,11 @@ const SUELTO = 'bg-white ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700
       @click="emit('contestar', 'normal')"
     >
       <span class="font-medium">Así sale normalmente</span>
-      <span class="text-xs opacity-80">No se perdió nada: se usó más o menos, o rindió distinto.</span>
+      <span class="text-xs opacity-80">{{
+        perdidaAnotada
+          ? 'Además de lo que se perdió, así se usa.'
+          : 'No se perdió nada: se usó más o menos, o rindió distinto.'
+      }}</span>
     </button>
     <button
       v-if="puedeHaberPerdida"
@@ -30,9 +40,9 @@ const SUELTO = 'bg-white ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700
       :aria-pressed="elegida === 'perdio'"
       @click="emit('contestar', 'perdio')"
     >
-      Se echó a perder o se dañó
+      {{ perdidaAnotada ? 'Es por lo que se echó a perder' : 'Se echó a perder o se dañó' }}
     </button>
-    <slot v-if="elegida === 'perdio'" />
+    <slot v-if="perdidaAnotada || elegida === 'perdio'" />
     <button
       type="button"
       class="block w-full font-medium"

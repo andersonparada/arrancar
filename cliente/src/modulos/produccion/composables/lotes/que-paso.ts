@@ -1,5 +1,12 @@
-import { esMayor, sinCeros } from '../cantidades';
-import { conCantidad, propuestaDe, type EdicionDeLote, type FilaDeLote, type Respuesta } from './edicion-de-lote';
+import { esMayor, esPositiva, sinCeros } from '../cantidades';
+import {
+  conCantidad,
+  propuestaDe,
+  usadaDe,
+  type EdicionDeLote,
+  type FilaDeLote,
+  type Respuesta,
+} from './edicion-de-lote';
 
 /** Lo que el servidor dice que se aparta de la receta y falta explicar. */
 export interface DiferenciasPorExplicar {
@@ -27,6 +34,43 @@ export function contestarIngrediente(fila: FilaDeLote, contestacion: Contestacio
   return { ...fila, respuesta: contestacion as Respuesta };
 }
 
+/** Sin la pregunta de un ingrediente (o, con `null`, la del rendimiento); `null` si ya no queda ninguna. */
+export function sinPregunta(por: DiferenciasPorExplicar, renglonId: string | null): DiferenciasPorExplicar | null {
+  const ingredientes = por.ingredientes.filter((i) => i.renglonId !== renglonId);
+  const rendimiento = por.rendimiento && renglonId !== null;
+  return ingredientes.length || rendimiento ? { ingredientes, rendimiento } : null;
+}
+
+const seCorrigio = (antes: FilaDeLote | undefined, ahora: FilaDeLote | undefined): boolean =>
+  !ahora || ahora.cantidad !== antes?.cantidad || ahora.articuloId !== antes.articuloId;
+
+/** Lo que se corrigió ya no se pregunta: al guardar, el servidor vuelve a decidir. */
+export function preguntasVigentes(
+  por: DiferenciasPorExplicar,
+  antes: EdicionDeLote,
+  ahora: EdicionDeLote,
+): DiferenciasPorExplicar | null {
+  const fila = (edicion: EdicionDeLote, id: string) => edicion.filas.find((f) => f.renglonId === id);
+  const corregidos: (string | null)[] = por.ingredientes
+    .map((i) => i.renglonId)
+    .filter((id) => seCorrigio(fila(antes, id), fila(ahora, id)));
+  if (antes.producida !== ahora.producida || antes.preparada !== ahora.preparada) corregidos.push(null);
+  return corregidos.reduce<DiferenciasPorExplicar | null>((quedan, id) => quedan && sinPregunta(quedan, id), por);
+}
+
+/** Si el servidor pregunta algo que no estaba a la vista. */
+export const hayPreguntaNueva = (nuevas: DiferenciasPorExplicar, antes: DiferenciasPorExplicar): boolean =>
+  (nuevas.rendimiento && !antes.rendimiento) ||
+  nuevas.ingredientes.some((n) => antes.ingredientes.every((a) => a.renglonId !== n.renglonId));
+
+/** Con algo echado a perder, lo que se compara es lo que fue al producto, no lo sacado. */
+export function tituloDeIngrediente(fila: FilaDeLote): string {
+  const normal = propuestaDe(fila);
+  if (!esPositiva(fila.perdida || '0')) return `${fila.nombre}: sacó ${fila.cantidad || '0'} y lo normal son ${normal}`;
+  const usada = usadaDe(fila, false);
+  return `${fila.nombre}: al producto fueron ${usada} y lo normal son ${normal}; se echaron a perder ${fila.perdida}`;
+}
+
 /** Con «Anoté mal» lo que salió queda vacío, para escribirlo de nuevo. */
 export function contestarRendimiento(edicion: EdicionDeLote, contestacion: Contestacion): EdicionDeLote {
   if (contestacion === 'anote_mal') return { ...edicion, producida: '', respuestaDelRendimiento: null };
@@ -35,6 +79,7 @@ export function contestarRendimiento(edicion: EdicionDeLote, contestacion: Conte
 
 /** Quedan preguntas sin contestar, o contestadas «se perdió» sin decir cuánto. */
 export function preguntasPendientes(edicion: EdicionDeLote, por: DiferenciasPorExplicar): boolean {
+  if (edicion.sePerdioTodo) return false;
   const deFilas = por.ingredientes.some(({ renglonId }) => {
     const fila = edicion.filas.find((f) => f.renglonId === renglonId);
     if (!fila) return false;

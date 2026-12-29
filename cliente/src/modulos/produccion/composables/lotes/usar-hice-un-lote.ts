@@ -17,8 +17,8 @@ export function usarHiceUnLote() {
     cargar,
   } = usarCarga(() => apiLotes.paraAnotar(), SIN_OPCIONES, 'No se pudieron traer las recetas.');
   const edicion = ref<EdicionDeLote>(loteNuevo(crypto.randomUUID(), ''));
-  const { propuesta, errorDePropuesta, actualizar, olvidar } = usarPropuesta(edicion);
-  const guardado = usarGuardadoDeLote({ edicion, propuesta, actualizar });
+  const { propuesta, errorDePropuesta, errorDeFecha, actualizar, olvidar, alDia } = usarPropuesta(edicion);
+  const guardado = usarGuardadoDeLote({ edicion, propuesta, actualizar, alDia });
   watch(opciones, (traidas) => (edicion.value = loteInicial(traidas, edicion.value.claveDeCaptura)));
   watch(
     () => edicion.value.recetaId,
@@ -33,7 +33,8 @@ export function usarHiceUnLote() {
     await cargar();
   }
 
-  return { opciones, cargando, fallo, edicion, propuesta, errorDePropuesta, otro, ...guardado };
+  const traida = { propuesta, errorDePropuesta, errorDeFecha };
+  return { opciones, cargando, fallo, edicion, ...traida, otro, ...guardado };
 }
 
 export type HiceUnLote = ReturnType<typeof usarHiceUnLote>;

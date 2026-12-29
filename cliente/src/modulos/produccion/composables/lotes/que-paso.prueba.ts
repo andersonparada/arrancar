@@ -1,7 +1,17 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loteNuevo, type FilaDeLote } from './edicion-de-lote';
-import { contestarIngrediente, contestarRendimiento, diferenciasDe, preguntasPendientes, sacoMas } from './que-paso';
+import {
+  contestarIngrediente,
+  contestarRendimiento,
+  diferenciasDe,
+  hayPreguntaNueva,
+  preguntasPendientes,
+  preguntasVigentes,
+  sacoMas,
+  sinPregunta,
+  tituloDeIngrediente,
+} from './que-paso';
 import { diferenciaDe, usosDe } from './textos-de-lote';
 
 const FILA: FilaDeLote = {
@@ -44,6 +54,42 @@ describe('«¿Qué pasó?»', () => {
     expect(preguntasPendientes(contestada, POR)).toBe(false);
     expect(preguntasPendientes(sinCuanto, POR)).toBe(true);
     expect(preguntasPendientes({ ...sinCuanto, filas: [{ ...sinCuanto.filas[0]!, perdida: '5' }] }, POR)).toBe(false);
+  });
+});
+
+describe('las preguntas al corregir', () => {
+  const edicion = { ...loteNuevo('c', '2026-01-01'), producida: '80', preparada: '100', filas: [FILA] };
+
+  it('quita la del ingrediente o la del rendimiento que se corrigió', () => {
+    const conOtraCantidad = { ...edicion, filas: [{ ...FILA, cantidad: '75' }] };
+
+    expect(preguntasVigentes(POR, edicion, conOtraCantidad)).toEqual({ ingredientes: [], rendimiento: true });
+    expect(preguntasVigentes(POR, edicion, { ...edicion, producida: '' })).toEqual({ ...POR, rendimiento: false });
+    expect(preguntasVigentes(POR, edicion, { ...conOtraCantidad, producida: '98' })).toBeNull();
+  });
+
+  it('escribir lo perdido o lo dañado no la quita', () => {
+    const conPerdida = { ...edicion, danada: '2', filas: [{ ...FILA, perdida: '5' }] };
+
+    expect(preguntasVigentes(POR, edicion, conPerdida)).toEqual(POR);
+  });
+
+  it('solo una pregunta que no estaba a la vista vuelve a llamar la atención', () => {
+    const quedan = sinPregunta(POR, 'f')!;
+
+    expect(hayPreguntaNueva(quedan, POR)).toBe(false);
+    expect(hayPreguntaNueva(POR, quedan)).toBe(true);
+  });
+
+  it('con «Se perdió todo» no queda nada por contestar', () => {
+    expect(preguntasPendientes({ ...edicion, sePerdioTodo: true }, POR)).toBe(false);
+  });
+
+  it('con algo ya perdido habla de lo que fue al producto', () => {
+    expect(tituloDeIngrediente(FILA)).toBe('Fresa: sacó 90 y lo normal son 75');
+    expect(tituloDeIngrediente({ ...FILA, cantidad: '75', perdida: '10' })).toBe(
+      'Fresa: al producto fueron 65 y lo normal son 75; se echaron a perder 10',
+    );
   });
 });
 

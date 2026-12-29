@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { propuestaDe, type EdicionDeLote, type FilaDeLote } from '../../composables/lotes/edicion-de-lote';
+import { esPositiva } from '../../composables/cantidades';
+import { type EdicionDeLote, type FilaDeLote } from '../../composables/lotes/edicion-de-lote';
 import {
   contestarIngrediente,
   contestarRendimiento,
+  hayPreguntaNueva,
   sacoMas,
   salieronMenos,
   textoDeLaTanda,
+  tituloDeIngrediente,
   type Contestacion,
   type DiferenciasPorExplicar,
 } from '../../composables/lotes/que-paso';
@@ -17,6 +20,8 @@ import ProductoDanado from './ProductoDanado.vue';
 /** Lo que no coincide con la receta, para que quien anota diga qué pasó, una diferencia a la vez. */
 const props = defineProps<{ por: DiferenciasPorExplicar; unidad: string; errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDeLote>({ required: true });
+/** «Anoté mal»: el renglón, o `null` si es la del rendimiento. */
+const emit = defineEmits<{ anoteMal: [renglonId: string | null] }>();
 const panel = ref<HTMLElement | null>(null);
 
 const filas = computed(() =>
@@ -28,6 +33,12 @@ function contestar(renglonId: string, contestacion: Contestacion): void {
     ...edicion.value,
     filas: edicion.value.filas.map((f) => (f.renglonId === renglonId ? contestarIngrediente(f, contestacion) : f)),
   };
+  if (contestacion === 'anote_mal') emit('anoteMal', renglonId);
+}
+
+function contestarSalida(contestacion: Contestacion): void {
+  edicion.value = contestarRendimiento(edicion.value, contestacion);
+  if (contestacion === 'anote_mal') emit('anoteMal', null);
 }
 
 const poner = (nueva: FilaDeLote): void => {
@@ -42,7 +53,12 @@ const acercar = (): void => {
   panel.value?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 };
 onMounted(acercar);
-watch(() => props.por, acercar);
+watch(
+  () => props.por,
+  (nuevas, antes) => {
+    if (hayPreguntaNueva(nuevas, antes)) acercar();
+  },
+);
 </script>
 
 <template>
@@ -56,9 +72,10 @@ watch(() => props.por, acercar);
     <PreguntaQuePaso
       v-for="fila in filas"
       :key="fila.renglonId"
-      :titulo="`${fila.nombre}: sacó ${fila.cantidad || '0'} y lo normal son ${propuestaDe(fila)}`"
+      :titulo="tituloDeIngrediente(fila)"
       :elegida="fila.respuesta"
-      :puede-haber-perdida="sacoMas(fila)"
+      :puede-haber-perdida="sacoMas(fila) || esPositiva(fila.perdida)"
+      :perdida-anotada="esPositiva(fila.perdida)"
       @contestar="contestar(fila.renglonId, $event)"
     >
       <PerdidaDeIngrediente :model-value="fila" @update:model-value="poner($event!)" />
@@ -68,7 +85,7 @@ watch(() => props.por, acercar);
       :titulo="`Preparó para ${textoDeLaTanda(edicion.preparada, unidad)} y salieron ${textoDeLaTanda(edicion.producida, unidad)}`"
       :elegida="edicion.respuestaDelRendimiento"
       :puede-haber-perdida="salieronMenos(edicion)"
-      @contestar="edicion = contestarRendimiento(edicion, $event)"
+      @contestar="contestarSalida"
     >
       <ProductoDanado v-model="edicion" :unidad="unidad" :errores="errores" />
     </PreguntaQuePaso>

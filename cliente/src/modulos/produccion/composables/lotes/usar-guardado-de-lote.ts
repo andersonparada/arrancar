@@ -1,16 +1,23 @@
-import { ref, type Ref } from 'vue';
+import { ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
-import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { sinAviso, usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiLotes, type Lote, type PropuestaDeLote } from '../../servicios/lotes.api';
 import { datosDeLote, type EdicionDeLote } from './edicion-de-lote';
 import { faltaParaGuardar } from './falta-para-guardar';
-import { diferenciasDe, preguntasPendientes, type DiferenciasPorExplicar } from './que-paso';
+import {
+  diferenciasDe,
+  preguntasPendientes,
+  preguntasVigentes,
+  sinPregunta,
+  type DiferenciasPorExplicar,
+} from './que-paso';
 
 interface Contexto {
   edicion: Ref<EdicionDeLote>;
   propuesta: Ref<PropuestaDeLote | null>;
   actualizar: () => Promise<void>;
+  alDia: () => boolean;
 }
 
 const CONFIRMAR_TODO_PERDIDO = {
@@ -37,10 +44,26 @@ async function mandar(
   }
 }
 
-/** Guardar el lote: revisa lo que falta, pregunta qué pasó si el servidor lo pide y deja a la vista lo guardado. */
-export function usarGuardadoDeLote({ edicion, propuesta, actualizar }: Contexto) {
-  const { enviando, errores, enviar } = usarFormulario();
+/** Las preguntas a la vista; la que se corrige se quita sola. */
+function usarPreguntas(edicion: Ref<EdicionDeLote>, errores: Ref<Record<string, string>>) {
   const preguntas = ref<DiferenciasPorExplicar | null>(null);
+  watch(edicion, (ahora, antes) => {
+    if (preguntas.value) preguntas.value = preguntasVigentes(preguntas.value, antes, ahora);
+  });
+  watch(preguntas, () => {
+    if (errores.value.preguntas) errores.value = sinAviso({});
+  });
+  /** «Anoté mal»: aunque la cantidad no cambie, esa pregunta ya no vale. */
+  const quitarPregunta = (renglonId: string | null): void => {
+    if (preguntas.value) preguntas.value = sinPregunta(preguntas.value, renglonId);
+  };
+  return { preguntas, quitarPregunta };
+}
+
+/** Guardar el lote: revisa lo que falta, pregunta qué pasó si el servidor lo pide y deja a la vista lo guardado. */
+export function usarGuardadoDeLote({ edicion, propuesta, actualizar, alDia }: Contexto) {
+  const { enviando, errores, enviar } = usarFormulario();
+  const { preguntas, quitarPregunta } = usarPreguntas(edicion, errores);
   const guardado = ref<{ orden: Lote; avisos: string[] } | null>(null);
   const avisos = usarAvisos();
 
@@ -54,12 +77,13 @@ export function usarGuardadoDeLote({ edicion, propuesta, actualizar }: Contexto)
 
   async function guardar(): Promise<void> {
     await actualizar();
-    if (enviando.value || frenar()) return;
+    // Sin la propuesta de lo pedido no se guarda; el porqué ya está junto al botón.
+    if (enviando.value || !alDia() || frenar()) return;
     if (edicion.value.sePerdioTodo && !(await avisos.confirmar(CONFIRMAR_TODO_PERDIDO))) return;
     await enviar(async () => {
       guardado.value = await mandar(edicion.value, propuesta.value!, preguntas);
     });
   }
 
-  return { enviando, errores, preguntas, guardado, guardar };
+  return { enviando, errores, preguntas, quitarPregunta, guardado, guardar };
 }
