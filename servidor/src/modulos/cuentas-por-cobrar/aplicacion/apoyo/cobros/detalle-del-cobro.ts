@@ -1,4 +1,5 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { CompensacionSinRecibo } from '../../../dominio/compensaciones/errores.js';
 import { ajusteDto } from '../../dto/ajuste.dto.js';
 import {
   cobroDto,
@@ -36,9 +37,10 @@ export async function detalleDelCobro(
   };
 }
 
-/** El recibo del cobro para imprimirlo o reimprimirlo, como se entregó. @throws RecursoNoEncontrado */
+/** El recibo del cobro para imprimirlo o reimprimirlo, como se entregó. @throws RecursoNoEncontrado, CompensacionSinRecibo */
 export async function reciboDelCobro(consultas: ConsultasDeCobros, id: string): Promise<ReciboDeCobroDto> {
   const fila = await filaDelCobro(consultas, id);
+  if (fila.cobro.forma === 'compensacion') throw new CompensacionSinRecibo(fila.cobro.referencia);
   const aplicaciones = await consultas.aplicacionesDe(id);
   const retenciones = await consultas.retencionesDe(id);
   const diferencias = await consultas.diferenciasDe(id);

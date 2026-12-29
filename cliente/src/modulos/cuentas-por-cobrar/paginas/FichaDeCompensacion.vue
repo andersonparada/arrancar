@@ -10,7 +10,7 @@ import LiquidacionImpresa from '../componentes/compensaciones/LiquidacionImpresa
 import RenglonesDeCompensacion from '../componentes/compensaciones/RenglonesDeCompensacion.vue';
 import VentanaDeAnularCompensacion from '../componentes/compensaciones/VentanaDeAnularCompensacion.vue';
 import {
-  AVISO_GUARDADO_DEL_UMBRAL,
+  avisoDeRespaldo,
   detallesDeLaFicha,
   resumenDeAnular,
   tituloDeCompensacion,
@@ -45,8 +45,8 @@ const volver = { texto: TEXTOS.titulo, ruta: { name: 'cuentas-por-cobrar.compens
       </BotonBase>
     </EncabezadoPagina>
     <div class="space-y-6 print:hidden">
-      <p v-if="compensacion.avisoDelUmbral" class="rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/20">
-        {{ AVISO_GUARDADO_DEL_UMBRAL }}
+      <p v-if="avisoDeRespaldo(compensacion)" class="rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/20">
+        {{ avisoDeRespaldo(compensacion) }}
       </p>
       <DatosDelRegistro :detalles="detallesDeLaFicha(compensacion)" />
       <div class="grid gap-4 lg:grid-cols-2">

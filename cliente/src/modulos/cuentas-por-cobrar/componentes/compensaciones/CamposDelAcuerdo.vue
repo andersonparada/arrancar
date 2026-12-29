@@ -8,12 +8,14 @@ import {
   type EdicionDeCompensacion,
 } from '../../composables/compensaciones/edicion-de-compensacion';
 import { esDeOtroMes } from '../../composables/compensaciones/errores-de-compensacion';
+import { notaDeRespaldo } from '../../composables/compensaciones/nota-de-respaldo';
 import { fechaDeHoy } from '../../composables/reglas-de-acciones';
 
 /** El papel que firman las dos partes y la fecha. */
 defineProps<{ errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDeCompensacion>({ required: true });
 const conPapel = computed(() => edicion.value.tipoDeRespaldo !== 'liquidacion_firmada');
+const nota = computed(() => notaDeRespaldo(edicion.value.tipoDeRespaldo));
 const otroMes = computed(() => esDeOtroMes(edicion.value.fecha, fechaDeHoy()));
 </script>
 
@@ -34,6 +36,9 @@ const otroMes = computed(() => esDeOtroMes(edicion.value.fecha, fechaDeHoy()));
       :opciones="opcionesDeRespaldo()"
       :error="errores.tipoDeRespaldo"
     />
+    <p v-if="nota" class="rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/20" aria-live="polite">
+      {{ nota }}
+    </p>
     <div v-if="conPapel" class="grid gap-4 sm:grid-cols-2">
       <CampoTexto
         v-model="edicion.numeroDeRespaldo"

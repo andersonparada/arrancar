@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CobroResumen } from '../../servicios/tipos-de-cobros';
+import { detallesDeLaFicha } from './ficha-de-cobro';
 import {
   cantidadDeFiltrosDeCobros,
   consultaDeCobros,
@@ -9,6 +10,7 @@ import {
   marcaDelCobro,
   paginasDeCobros,
   textoDelMedioConReferencia,
+  tieneRecibo,
   tituloDelCobro,
 } from './lista-de-cobros';
 
@@ -73,6 +75,16 @@ describe('lista de cobros', () => {
   it('titula con el número del recibo o, si falta, el correlativo', () => {
     expect(tituloDelCobro(cobro())).toBe('Recibo R-0007');
     expect(tituloDelCobro(cobro({ numeroImpreso: null }))).toBe('Recibo 7');
+  });
+
+  it('la mitad de una compensación no tiene recibo y lleva su número', () => {
+    const compensado = cobro({ forma: 'compensacion', medio: null, numeroImpreso: null, referencia: '3/2027' });
+    expect(tieneRecibo(compensado)).toBe(false);
+    expect(tituloDelCobro(compensado)).toBe('Compensación 3/2027');
+    expect(tieneRecibo(cobro())).toBe(true);
+    const ficha = detallesDeLaFicha(compensado, true);
+    expect(ficha).toContainEqual({ etiqueta: 'Compensación', valor: '3/2027' });
+    expect(ficha.map(({ etiqueta }) => etiqueta)).not.toContain('Monto recibido');
   });
 
   it('dice el medio con su referencia y «Sin dinero» si no hay', () => {

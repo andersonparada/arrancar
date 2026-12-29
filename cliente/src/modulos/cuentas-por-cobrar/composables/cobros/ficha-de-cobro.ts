@@ -23,10 +23,11 @@ function detallesDelAnticipo({ anticipo }: Pick<CobroResumen, 'anticipo'>): Deta
   return detalles;
 }
 
-/** La cuenta de apertura no recibió dinero: su monto se da por cobrado. */
-function detallesDelMonto({ forma, monto, aplicado }: CobroResumen): DetalleDeRegistro[] {
-  if (forma === 'cuenta_de_apertura') {
-    return [{ etiqueta: 'Monto dado por cobrado (sin dinero)', valor: formatearMonto(monto) }];
+/** La cuenta de apertura y la compensación no recibieron dinero: su monto se da por cobrado. */
+function detallesDelMonto({ forma, monto, aplicado, referencia }: CobroResumen): DetalleDeRegistro[] {
+  if (forma === 'cuenta_de_apertura' || forma === 'compensacion') {
+    const numero = forma === 'compensacion' && referencia ? [{ etiqueta: 'Compensación', valor: referencia }] : [];
+    return [...numero, { etiqueta: 'Monto dado por cobrado (sin dinero)', valor: formatearMonto(monto) }];
   }
   return [
     { etiqueta: 'Monto recibido', valor: formatearMonto(monto) },

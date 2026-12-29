@@ -91,6 +91,8 @@ describe('compensar', () => {
       `/api/cuentas-por-cobrar/aplicaciones-de-cobros/${fila!.aplicacion}/quitar`,
       motivo,
     );
+    const recibo = await e.propietario.get(`/api/cuentas-por-cobrar/cobros/${fila!.cobro_id}/recibo`);
+    expect(recibo.cuerpo.error?.codigo, JSON.stringify(recibo.cuerpo)).toBe('compensacion_sin_recibo');
     expect(delCobro.cuerpo.error.codigo).toBe('cobro_de_compensacion');
     expect(delPago.cuerpo.error.codigo).toBe('pago_de_compensacion');
     expect(aplicacion.cuerpo.error?.codigo, JSON.stringify(aplicacion.cuerpo)).toBe('cobro_de_compensacion');

@@ -17,7 +17,7 @@ import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 const consulta = useRoute().query.clienteId;
 const clienteId = typeof consulta === 'string' ? consulta : '';
 const pantalla = usarNuevaCompensacion(() => clienteId);
-const { propuesta, edicion, errores, enviando, resumen, cargando } = pantalla;
+const { propuesta, edicion, errores, preguntas, enviando, resumen, cargando } = pantalla;
 const volver = {
   texto: 'Estado de cuenta',
   ruta: { name: 'cuentas-por-cobrar.estado-de-cuenta', params: { clienteId } },
@@ -48,7 +48,7 @@ const titulo = computed(() => (propuesta.value ? `${TEXTOS.nueva}: ${propuesta.v
         />
       </div>
       <CamposDelAcuerdo v-model="edicion" :errores="errores" />
-      <ConfirmacionesDeCompensacion v-model="edicion" :errores="errores" />
+      <ConfirmacionesDeCompensacion v-model="edicion" :preguntas="preguntas" />
       <ResumenDeCompensacion
         :resumen="resumen"
         :nombre="propuesta.nombre"

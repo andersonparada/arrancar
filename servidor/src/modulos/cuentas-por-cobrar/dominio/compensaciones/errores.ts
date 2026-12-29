@@ -1,6 +1,17 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 
+/** En una compensación no entra dinero: no hay recibo que entregar. */
+export class CompensacionSinRecibo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'compensacion_sin_recibo';
+
+  constructor(numero: string | null) {
+    super(
+      `No entró dinero: no hay recibo. Imprima la liquidación de la compensación ${numero ?? ''} en Compensaciones.`,
+    );
+  }
+}
+
 /** El cobro es la mitad de una compensación: solo se deshace desde ella, junto con el pago. */
 export class CobroDeCompensacion extends ReglaDeNegocioInfringida {
   readonly codigo = 'cobro_de_compensacion';

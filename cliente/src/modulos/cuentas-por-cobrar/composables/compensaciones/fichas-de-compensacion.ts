@@ -8,6 +8,7 @@ import type {
   SolicitudDeAnulacion,
 } from '../../servicios/tipos-de-compensaciones';
 import { NOMBRES_DE_RESPALDO } from '../../textos-de-compensaciones';
+import { notaDeRespaldo } from './nota-de-respaldo';
 
 export const COMPENSACIONES_POR_PAGINA = 50;
 
@@ -75,8 +76,14 @@ export function detallesDeLaFicha(compensacion: Compensacion): DetalleDeRegistro
   ];
 }
 
-export const AVISO_GUARDADO_DEL_UMBRAL =
+const AVISO_GUARDADO_DEL_UMBRAL =
   'Se registró con aviso de bancarización: sin escritura pública, la SAT podría rechazar el gasto o el crédito del IVA. Consulte a su contador.';
+
+/** Lo que la ficha deja a la vista: el aviso con que se registró o, sin escritura, la nota de respaldo. */
+export function avisoDeRespaldo({ avisoDelUmbral, tipoDeRespaldo, estado }: Compensacion): string | null {
+  if (avisoDelUmbral) return AVISO_GUARDADO_DEL_UMBRAL;
+  return estado === 'anulado' ? null : notaDeRespaldo(tipoDeRespaldo);
+}
 
 export interface EdicionDeAnulacion {
   motivo: string;

@@ -88,7 +88,7 @@ describe('nueva compensación', () => {
       { cargoId: 'v1', monto: '100.00' },
       { cargoId: 'v2', monto: '50.00' },
     ]);
-    const texto = resumenParaConfirmar('Don Luis', 15000, resumenDeLados(propuesta, llena()));
+    const texto = resumenParaConfirmar('Don Luis', resumenDeLados(propuesta, llena()), 'liquidacion_firmada');
     expect(texto).toContain('No entra ni sale dinero');
   });
 });

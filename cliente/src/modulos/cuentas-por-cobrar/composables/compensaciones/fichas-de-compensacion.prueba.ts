@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { CompensacionConDetalle } from '../../servicios/tipos-de-compensaciones';
 import {
   anulacionNueva,
+  avisoDeRespaldo,
   consultaDeCompensaciones,
   detallesDeLaFicha,
   erroresDeAnulacion,
@@ -29,6 +30,12 @@ describe('ficha y anulación de una compensación', () => {
     expect(valorDe('Respaldo')).toMatch(/^Escritura pública 25 del /);
     expect(valorDe('Registrada')).toContain('por Ana');
     expect(valorDe('Anulada')).toBeUndefined();
+  });
+
+  it('sin escritura pública deja la nota de respaldo a la vista', () => {
+    expect(avisoDeRespaldo(compensacion)).toBeNull();
+    expect(avisoDeRespaldo({ ...compensacion, tipoDeRespaldo: 'liquidacion_firmada' })).toContain('contador');
+    expect(avisoDeRespaldo({ ...compensacion, avisoDelUmbral: 'avisar' })).toContain('Se registró con aviso');
   });
 
   it('muestra por qué se anuló', () => {

@@ -67,18 +67,26 @@ export const OPCIONES_DE_ESTADO_EN_LISTA = [
   ...(Object.keys(NOMBRES_DE_ESTADO) as EstadoDeCobro[]).map((valor) => ({ valor, texto: NOMBRES_DE_ESTADO[valor] })),
 ];
 
-/** Los cobros de la carga inicial no se entregan a nadie: no tienen recibo. */
+/** Lo de la carga inicial no se entrega a nadie y en una compensación no entra dinero: no tienen recibo. */
 const TITULOS_SIN_RECIBO: Partial<Record<FormaDeCobroGuardado, string>> = {
   saldo_inicial: 'Saldo a favor inicial',
   cuenta_de_apertura: 'Cuenta de apertura',
+  compensacion: 'Compensación',
 };
 
 export const tieneRecibo = ({ forma }: Pick<CobroResumen, 'forma'>): boolean => !(forma in TITULOS_SIN_RECIBO);
 
-/** El título de la tarjeta de un cobro: su número de recibo, o el correlativo si aún no lo tiene. */
+/**
+ * El título de la tarjeta de un cobro: su número de recibo, o el correlativo si aún no lo tiene. El de una compensación
+ * lleva el número de la compensación, que es su referencia.
+ */
 export const tituloDelCobro = (
-  cobro: Pick<CobroResumen, 'numero' | 'numeroImpreso'> & { forma?: FormaDeCobroGuardado },
-): string => `${(cobro.forma && TITULOS_SIN_RECIBO[cobro.forma]) || 'Recibo'} ${cobro.numeroImpreso ?? cobro.numero}`;
+  cobro: Pick<CobroResumen, 'numero' | 'numeroImpreso'> & { forma?: FormaDeCobroGuardado; referencia?: string | null },
+): string => {
+  const propio = cobro.forma === 'compensacion' ? cobro.referencia : null;
+  const titulo = (cobro.forma && TITULOS_SIN_RECIBO[cobro.forma]) || 'Recibo';
+  return `${titulo} ${propio ?? cobro.numeroImpreso ?? cobro.numero}`;
+};
 
 /** El medio con su referencia, p. ej. «Cheque 4521». */
 export function textoDelMedioConReferencia(cobro: Pick<CobroResumen, 'medio' | 'referencia'>): string {

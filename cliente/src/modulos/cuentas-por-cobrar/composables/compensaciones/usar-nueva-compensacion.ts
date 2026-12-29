@@ -18,6 +18,7 @@ import {
   type EdicionDeCompensacion,
 } from './edicion-de-compensacion';
 import { erroresDeCompensacion } from './errores-de-compensacion';
+import { usarConfirmacionesVigentes } from './usar-confirmaciones-vigentes';
 
 interface Formulario {
   propuesta: Ref<PropuestaDeCompensacion | null>;
@@ -26,7 +27,7 @@ interface Formulario {
 
 function confirmarCompensacion(propuesta: PropuestaDeCompensacion, edicion: EdicionDeCompensacion) {
   const resumen = resumenDeLados(propuesta, edicion);
-  const mensaje = resumenParaConfirmar(propuesta.nombre, resumen.compensado ?? 0, resumen);
+  const mensaje = resumenParaConfirmar(propuesta.nombre, resumen, edicion.tipoDeRespaldo);
   return usarAvisos().confirmar({ titulo: 'Compensar', mensaje, textoConfirmar: 'Compensar' });
 }
 
@@ -73,8 +74,9 @@ export function usarNuevaCompensacion(clienteId: () => string) {
   const guardado = usarGuardado({ propuesta, edicion }, ({ id }) =>
     router.push({ name: 'cuentas-por-cobrar.compensaciones.ficha', params: { id } }),
   );
+  const preguntas = usarConfirmacionesVigentes(edicion, guardado.errores);
   const emparejar = (): void => {
     if (propuesta.value) edicion.value = igualar(propuesta.value, edicion.value);
   };
-  return { ...carga, ...guardado, propuesta, edicion, resumen, emparejar };
+  return { ...carga, ...guardado, propuesta, edicion, resumen, preguntas, emparejar };
 }

@@ -8,6 +8,7 @@ import type {
   TipoDeRespaldo,
 } from '../../servicios/tipos-de-compensaciones';
 import { NOMBRES_DE_RESPALDO } from '../../textos-de-compensaciones';
+import { notaDeRespaldo } from './nota-de-respaldo';
 
 export type Lado = 'porCobrar' | 'porPagar';
 
@@ -176,7 +177,13 @@ export const solicitudDeCompensacion = (
   };
 };
 
-export const resumenParaConfirmar = (nombre: string, monto: number, resumen: ResumenDeLados): string =>
-  `Se compensan ${formatearMonto(centavosATexto(monto))} con ${nombre}. No entra ni sale dinero. ` +
-  `Después ${nombre} le seguirá debiendo ${formatearMonto(centavosATexto(resumen.quedaPorCobrar))} ` +
-  `y usted le seguirá debiendo ${formatearMonto(centavosATexto(resumen.quedaPorPagar))}.`;
+export function resumenParaConfirmar(nombre: string, resumen: ResumenDeLados, respaldo: TipoDeRespaldo): string {
+  const dinero = (cantidad: number): string => formatearMonto(centavosATexto(cantidad));
+  const nota = notaDeRespaldo(respaldo);
+  return (
+    `Se compensan ${dinero(resumen.compensado ?? 0)} con ${nombre}. No entra ni sale dinero. ` +
+    `Después ${nombre} le seguirá debiendo ${dinero(resumen.quedaPorCobrar)} ` +
+    `y usted le seguirá debiendo ${dinero(resumen.quedaPorPagar)}.` +
+    (nota ? ` ${nota}` : '')
+  );
+}
