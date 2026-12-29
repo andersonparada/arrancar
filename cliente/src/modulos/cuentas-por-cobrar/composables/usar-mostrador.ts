@@ -213,8 +213,7 @@ export function usarMostrador() {
   return {
     vaciar: vaciarSinPerderla(carrito, cobro),
     ...{ sesion: usarSesion(), catalogo, puesto, carrito, cobro, dia, nuevaVenta, opciones },
-    encabezado: encabezadoDe(puesto),
-    ajustesDelCobro: ajustesDelCobro(catalogo, puesto, { cobro, ventanas }),
+    ...{ encabezado: encabezadoDe(puesto), ajustesDelCobro: ajustesDelCobro(catalogo, puesto, { cobro, ventanas }) },
     bloqueo: bloqueoDelPuesto(cobro, alCambiarDeUsuario),
     ...ventanas,
     ...pantallaDe(puesto, catalogo, dia),

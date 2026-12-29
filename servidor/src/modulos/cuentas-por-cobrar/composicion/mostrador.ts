@@ -31,6 +31,13 @@ const formasParaCertificar = (guardia: ReturnType<typeof guardiaDeFunciones>) =>
     modulos: new ModulosDeLaCertificacionEnRegistro(),
   });
 
+const mediosDePago = (guardia: ReturnType<typeof guardiaDeFunciones>) =>
+  new ListarMediosDePago({
+    guardia,
+    consultas: new ConsultasMediosDePagoDrizzle(),
+    repositorio: new RepositorioMediosDePagoDrizzle(),
+  });
+
 /** Raíz de composición de lo que el mostrador lee con solo `ventas.crear`. */
 export function rutasDelMostrador() {
   const guardia = guardiaDeFunciones();
@@ -41,11 +48,7 @@ export function rutasDelMostrador() {
       turnos: new ListarTurnos({ guardia, consultas: new ConsultasDeTurnosDrizzle() }),
       formas: new ListarFormas({ guardia, consultas: new ConsultasFormasDrizzle() }),
       productos: new ListarProductos({ guardia, consultas: new ConsultasProductosDrizzle() }),
-      medios: new ListarMediosDePago({
-        guardia,
-        consultas: new ConsultasMediosDePagoDrizzle(),
-        repositorio: new RepositorioMediosDePagoDrizzle(),
-      }),
+      medios: mediosDePago(guardia),
       datos: new ObtenerDatosDelMostrador({
         guardia,
         paraVender: new ConsultasParaVenderDrizzle(),
