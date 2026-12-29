@@ -14,6 +14,7 @@ está programado.
 | Renglones, con Excel y en lote | `…/:id/renglones` (y `/lote`) | Solo en borrador, con auditoría |
 | Ampliaciones, reducciones y traslados | `…/:id/cambios` | No se borran |
 | Presupuesto contra real, con Excel | `…/:id/contra-real` (y `/exportar`) | No guarda nada |
+| Dinero por mes, con Excel | `/api/presupuestos/dinero` (y `/exportar`, `/marcas`, `/impuestos`) | Las marcas se deshacen |
 
 ## Reglas que también garantiza la base
 
@@ -40,7 +41,9 @@ Las reglas y decisiones están en el diseño, «PRES-A4: cómo quedó».
 ## Permisos y configuración
 
 `presupuestos.rubros.{ver,crear,editar,importar,exportar}` y
-`presupuestos.presupuestos.{ver,crear,editar,eliminar,aprobar,importar,exportar}`.
+`presupuestos.presupuestos.{ver,crear,editar,eliminar,aprobar,importar,exportar}` y
+`presupuestos.dinero.{ver,editar,exportar}`.
+`presupuestos.dinero.resto_que_se_ignora` y `presupuestos.dinero.calcular_iva` (empresa, auditadas).
 `presupuestos.cambios.exigir_motivo` (empresa, auditada, apagada de fábrica).
 
 Las acciones cuya respuesta trae el presupuesto o sus renglones exigen además `presupuestos.presupuestos.ver`.
@@ -50,7 +53,7 @@ Soporte no crea ni aprueba presupuestos (`permisos-de-soporte.ts`).
 ## Pantallas
 
 **Presupuestos** (lista, nombre y meses, ficha) y **Rubros**, ambas en «Administración», y **Presupuestado y gastado**
-en «Reportes» (imprime y exporta). Las decisiones de interfaz están en el diseño, «PRES-A3» y «PRES-A5: cómo quedó».
+y **Dinero por mes**, en «Reportes» (imprimen y exportan). Las decisiones de interfaz están en el diseño, «PRES-A3», «PRES-A5» y «PRES-A7: cómo quedó».
 
 ## Con módulos apagados
 

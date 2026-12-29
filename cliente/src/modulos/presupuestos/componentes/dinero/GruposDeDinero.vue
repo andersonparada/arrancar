@@ -9,7 +9,7 @@ defineProps<{ titulo: string; explicacion: string; grupos: GrupoDeDinero[] }>();
 <template>
   <details
     v-if="grupos.length"
-    class="rounded-2xl bg-white p-4 text-sm ring-1 ring-tierra-200/70 dark:bg-tierra-800/60 dark:ring-tierra-700"
+    class="rounded-2xl bg-white p-4 text-sm ring-1 ring-tierra-200/70 print:hidden dark:bg-tierra-800/60 dark:ring-tierra-700"
   >
     <summary class="cursor-pointer text-base font-semibold">{{ titulo }}</summary>
     <p class="mt-1">{{ explicacion }}</p>

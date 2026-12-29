@@ -19,7 +19,9 @@ const emit = defineEmits<{ marcar: [previsto: Previsto]; impuesto: [mes: string,
     :class="tarjeta.falta ? 'ring-2 ring-red-600' : 'ring-tierra-200/70 dark:ring-tierra-700'"
   >
     <summary class="cursor-pointer rounded-2xl p-4">
-      <span class="inline-flex w-[calc(100%-1.5rem)] flex-wrap items-baseline justify-between gap-x-3 align-top">
+      <span
+        class="inline-flex w-[calc(100%-1.5rem)] flex-col items-start align-top sm:flex-row sm:flex-wrap sm:justify-between"
+      >
         <span class="font-semibold first-letter:uppercase">{{ formatearMes(tarjeta.mes) }}</span>
         <span
           class="flex items-center gap-1 font-semibold tabular-nums"

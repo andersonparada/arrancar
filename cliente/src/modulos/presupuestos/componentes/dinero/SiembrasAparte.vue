@@ -8,7 +8,7 @@ defineProps<{ siembras: NonNullable<DineroPorMes['siembras']> }>();
 
 <template>
   <details
-    class="rounded-2xl bg-white p-4 text-sm ring-1 ring-tierra-200/70 dark:bg-tierra-800/60 dark:ring-tierra-700"
+    class="rounded-2xl bg-white p-4 text-sm ring-1 ring-tierra-200/70 print:hidden dark:bg-tierra-800/60 dark:ring-tierra-700"
   >
     <summary class="cursor-pointer text-base font-semibold">Sus siembras (aparte, no se suman)</summary>
     <p class="mt-1">

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { formatearMes, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { TarjetaDeMes } from '../../composables/dinero/meses-de-dinero';
+import type { DineroPorMes } from '../../servicios/dinero.api';
 import { NOMBRES_DE_IMPUESTO } from '../../composables/dinero/textos-de-dinero';
 
-/** Solo en papel: los meses en una tabla y, debajo, de dónde sale cada cifra. */
-defineProps<{ tarjetas: TarjetaDeMes[] }>();
+/** Solo en papel, con todo abierto: los meses en una tabla, de dónde sale cada cifra y lo que va aparte. */
+defineProps<{ tarjetas: TarjetaDeMes[]; dinero: DineroPorMes }>();
 </script>
 
 <template>
@@ -45,6 +46,25 @@ defineProps<{ tarjetas: TarjetaDeMes[] }>();
           Sale: {{ NOMBRES_DE_IMPUESTO[impuesto.clase] }} {{ formatearMonto(impuesto.monto) }}
         </li>
       </ul>
+    </section>
+    <section v-if="dinero.saldos.length" class="break-inside-avoid">
+      <h2 class="font-semibold">Lo que tiene hoy</h2>
+      <p v-for="grupo in dinero.saldos" :key="grupo.titulo">{{ grupo.titulo }} {{ formatearMonto(grupo.total) }}</p>
+    </section>
+    <section v-if="dinero.leDebenVencido.length" class="break-inside-avoid">
+      <h2 class="font-semibold">Le deben y ya venció (no se suma)</h2>
+      <p v-for="grupo in dinero.leDebenVencido" :key="grupo.titulo">
+        {{ grupo.titulo }} {{ formatearMonto(grupo.total) }}
+      </p>
+    </section>
+    <section v-if="dinero.siembras" class="break-inside-avoid">
+      <h2 class="font-semibold">Sus siembras (no se suman)</h2>
+      <p v-for="siembra in dinero.siembras.siembras" :key="siembra.nombre">
+        {{ siembra.nombre }}: gastado {{ formatearMonto(siembra.gastado) }}
+        <template v-for="m in siembra.porMes" :key="m.mes">
+          · {{ formatearMes(m.mes) }} {{ formatearMonto(m.monto) }}
+        </template>
+      </p>
     </section>
   </div>
 </template>

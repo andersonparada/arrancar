@@ -55,7 +55,7 @@ const atrasado = (p: PendienteDeDinero, esIngreso: boolean, accion: AccionDeMarc
         @impuesto="(mes, impuesto) => emit('impuesto', mes, impuesto)"
       />
     </div>
-    <TablaImpresaDeDinero :tarjetas="pantalla.tarjetas" />
+    <TablaImpresaDeDinero :tarjetas="pantalla.tarjetas" :dinero="pantalla.dinero" />
     <GruposDeDinero
       titulo="Lo que tiene hoy"
       explicacion="Con este dinero empieza el primer mes."

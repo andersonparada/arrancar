@@ -591,7 +591,7 @@ que paga IVA; otro régimen: cualquiera) y el concepto no pide datos de interese
 | A4 | **Hecho (28-12-2026, `PRES-A4`).** Servidor: presupuesto contra real, con período 13 y «Sin rubro» | A2 | Medio |
 | A5 | **Hecho (28-12-2026, `PRES-A5`).** Pantalla, impresión y Excel | A4 | Bajo |
 | A6 | **Hecho (28-12-2026, `PRES-A6`; cálculo rehecho el 29-12-2026, `PRES-A6R`; impuestos de la venta prevista, `PRES-A6S`).** Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
-| A7 | Pantalla de dinero por mes | A6 | Bajo |
+| A7 | **Hecho (29-12-2026, `PRES-A7`).** Pantalla, impresión y Excel de dinero por mes | A6 | Bajo |
 | | **B. Me llegó** (se publica junto) | | |
 | B1 | Diseño detallado: vales comunes con FIN, orden de candados, salida sin factura | Contador y seguridad | — |
 | B2 | Servidor: entrada, estimación según régimen y devolución antes de la factura | B1 | Alto |
@@ -922,6 +922,48 @@ prueba por fila (`dominio/dinero/venta-hecha.prueba.ts`).
 - Para el contador: una venta de control (sin factura) paga el 5 % o el ICT, pero en régimen general no paga IVA y lo
   previsto que consume deja de pagarlo. También si un rubro de ingreso sin IVA (intereses) debe pagar el 5 %, el ICT o
   el ISR mientras está previsto: hoy los paga.
+
+### PRES-A7: cómo quedó (29-12-2026)
+
+**La pantalla «Dinero por mes»** (`/presupuestos/dinero`, en «Reportes»).
+
+- Arriba, la respuesta: «Le falta dinero en …» (y cuánto) o «Le alcanza hasta …» (y el mes más bajo), lo que tiene hoy
+  y las salvedades. Sin presupuesto principal o con cifras incompletas no se pinta como buena.
+- Después, «¿Todavía lo va a gastar?» y «¿Todavía lo espera?»: «Sí, este mes» de un toque, «Ya lo pagué» o «No», y
+  «Quitar todos» con resumen.
+- Una tarjeta por mes, cerrada salvo el primero en que falta. Abierta: lo previsto con «Marcar», lo que ya se debe o le
+  deben y los impuestos con «Cambiar». Aparte: lo que tiene hoy, lo vencido por cobrar, las siembras, lo marcado (con
+  «Deshacer») y los avisos.
+- La ventana de marcar dice antes de guardar qué va a pasar, con el monto; en un gasto advierte que anotar después el
+  documento descuenta otra vez, y en un ingreso, qué pasa con el impuesto.
+- Se ven 6, 12 o 24 meses. Imprimir saca la respuesta, la tabla de meses y todo el detalle, aunque esté cerrado.
+
+**Servidor**
+
+- La respuesta trae `previsto` (renglón, mes, mes de pago y monto) y `conVentas`: sin eso no se podía marcar lo de este
+  mes ni lo futuro.
+- `GET /presupuestos/dinero/exportar`, con el permiso nuevo `presupuestos.dinero.exportar` (reservado; además pide
+  `ver`), y el mismo detalle reservado que la pantalla.
+- Los permisos y las dos variables del dinero salieron de «en preparación».
+
+**Fuera de la pantalla**
+
+- Rubros: «¿El dinero entra o sale?» en «solo dinero», «Es el de la planilla» (solo con ese módulo encendido) y la nota
+  de «Paga IVA» para intereses.
+- Al aprobar un aguinaldo o un Bono 14, su ficha ofrece ir a marcarlo (sección aportada `prestacion-aprobada`, solo con
+  `presupuestos.dinero.editar`).
+
+**Visto** en el navegador a 390 px (claro y oscuro) y a 1280 px, e impresión, con Bancos, Libro de compras,
+Contabilidad (sin iniciar) y Cultivos encendidos (sin siembras).
+
+**Pendiente**
+
+- No se vio en el navegador: las siembras, los impuestos cambiados a mano, la ficha del aguinaldo, el archivo de Excel
+  ni un usuario con permisos parciales. Falta la pasada de QA con alguien que nunca hizo un presupuesto.
+- El ofrecimiento del aguinaldo lleva a la pantalla: no propone el renglón ni el monto.
+- Siguen los de A6: lo pagado directo sin documento que no se reconoce, anticipos, tasas sin vigencias y «no mueve
+  dinero» en el costo de ventas. Órdenes y «recibido sin factura» entran con B y C.
+- La rama no va a `main` antes del 15-02-2027.
 
 ## 16. Respuesta del representante
 
