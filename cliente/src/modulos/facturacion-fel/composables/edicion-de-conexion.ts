@@ -1,5 +1,11 @@
 /** La lógica de «Conectar mi certificador», sin Vue. */
-import type { Certificador, Conexion, EstadoDeConexion, UsoDeConexion } from '../servicios/conexiones.api';
+import type {
+  CausaDeDetencion,
+  Certificador,
+  Conexion,
+  EstadoDeConexion,
+  UsoDeConexion,
+} from '../servicios/conexiones.api';
 
 export interface EdicionDeConexion {
   abierta: boolean;
@@ -65,7 +71,8 @@ export const TEXTOS_DE_USO: Record<UsoDeConexion, string> = {
   operacion: 'Para facturar de verdad',
 };
 
-export type AccionDeConexion = 'configurar' | 'activar' | 'retirar' | 'cerrar';
+export type CambioDeEstado = 'activar' | 'retirar' | 'cerrar';
+export type AccionDeConexion = CambioDeEstado | 'configurar' | 'reanudar' | 'factura_de_prueba';
 
 const ACCIONES: Record<EstadoDeConexion, readonly AccionDeConexion[]> = {
   borrador: ['configurar', 'activar', 'cerrar'],
@@ -75,9 +82,21 @@ const ACCIONES: Record<EstadoDeConexion, readonly AccionDeConexion[]> = {
 };
 
 /** Lo que se ofrece según el estado; activar, solo si ya se probó con éxito. */
-export function accionesDe({ estado, resultadoDeLaPrueba }: Conexion): AccionDeConexion[] {
-  return ACCIONES[estado].filter((accion) => accion !== 'activar' || resultadoDeLaPrueba === 'correcta');
+export function accionesDe(conexion: Conexion): AccionDeConexion[] {
+  const { estado, resultadoDeLaPrueba, detenidaEn, admiteFacturaDePrueba } = conexion;
+  const delEstado = ACCIONES[estado].filter((accion) => accion !== 'activar' || resultadoDeLaPrueba === 'correcta');
+  const reanudar: AccionDeConexion[] = detenidaEn && estado !== 'cerrada' ? ['reanudar'] : [];
+  const prueba: AccionDeConexion[] = admiteFacturaDePrueba ? ['factura_de_prueba'] : [];
+  return [...reanudar, ...delEstado, ...prueba];
 }
+
+/** Por qué está detenida una conexión, en palabras del operador. */
+export const TEXTOS_DE_DETENCION: Record<CausaDeDetencion, string> = {
+  credencial: 'El certificador no aceptó la clave. Cámbiela en «Configurar y probar».',
+  nit: 'El NIT de la empresa ya no es el de esta conexión.',
+  restauracion: 'Se restauró una copia de la base: cruce con la SAT lo emitido antes de reanudar.',
+  a_mano: 'Se detuvo a mano.',
+};
 
 export function textoDeLaPrueba({ probadaEn, resultadoDeLaPrueba }: Conexion): string {
   if (!probadaEn) return 'Sin probar';

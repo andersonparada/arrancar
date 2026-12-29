@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import type { Solicitud } from '../servicios/solicitudes.api';
+import {
+  botonDe,
+  explicacionDe,
+  grupoDe,
+  quienDebeResolver,
+  textoDelEstado,
+  textoDelIntento,
+  tituloDe,
+} from './estado-de-solicitud';
+
+const solicitud = (cambios: Partial<Solicitud> = {}): Solicitud => ({
+  id: '1',
+  operacion: 'emitir',
+  clase: 'documento',
+  tipoDte: 'FACT',
+  estado: 'pendiente',
+  motivoDeRevision: null,
+  camposConDiferencias: null,
+  autorizacion: null,
+  serie: null,
+  numero: null,
+  codigoDeRechazo: null,
+  motivoDeRechazo: null,
+  captura: 'automatica',
+  aceptacion: null,
+  autoaprobada: false,
+  esDePractica: false,
+  emitidoEn: '2026-12-28T14:00:00Z',
+  creadoEn: '2026-12-28T14:00:00Z',
+  proximoIntentoEn: '2026-12-28T14:01:00Z',
+  errorDeEntrega: null,
+  motivoDeLaSat: null,
+  solicitadaPor: 'caja',
+  conexion: 'Simulada',
+  puede: { reintentar: true, reenviarDesde: null, subirXml: false, resolver: null },
+  ...cambios,
+});
+
+const todo = () => true;
+const nada = () => false;
+
+describe('grupos de la bandeja', () => {
+  it.each([
+    [{ estado: 'pendiente' }, 'solas'],
+    [{ estado: 'incierta' }, 'solas'],
+    [{ estado: 'en_revision' }, 'usted'],
+    [{ estado: 'rechazada' }, 'usted'],
+    [{ estado: 'certificada', errorDeEntrega: 'Mes cerrado' }, 'usted'],
+    [{ estado: 'en_revision', motivoDeLaSat: 'La SAT la rechazó' }, 'sat'],
+    [{ estado: 'certificada', aceptacion: 'rechazada' }, 'sat'],
+    [{ estado: 'certificada' }, 'terminadas'],
+    [{ estado: 'rechazada', clase: 'prueba' }, 'terminadas'],
+    [{ estado: 'cancelada' }, 'terminadas'],
+  ] as const)('%o va en «%s»', (cambios, grupo) => {
+    expect(grupoDe(solicitud(cambios))).toBe(grupo);
+  });
+});
+
+describe('textos por estado', () => {
+  it('cada estado se lee en palabras del operador', () => {
+    expect(textoDelEstado(solicitud({ estado: 'incierta' }))).toBe('Se cortó la conexión: estamos revisando');
+    expect(textoDelEstado(solicitud({ estado: 'incierta', codigoDeRechazo: 'X1' }))).toBe(
+      'El certificador la rechazó; lo estamos confirmando',
+    );
+  });
+
+  it('explica por qué, y no inventa cuando no hay nada', () => {
+    expect(explicacionDe(solicitud({ motivoDeRevision: 'sin_respuesta' }))).toContain('No se sabe si salió');
+    expect(explicacionDe(solicitud())).toBeNull();
+  });
+
+  it('nombra el documento y el intento', () => {
+    expect(tituloDe(solicitud({ tipoDte: 'FCAM' }))).toBe('Factura cambiaria');
+    expect(tituloDe(solicitud({ operacion: 'anular' }))).toBe('Anulación: factura');
+    const intento = { numero: 2, accion: 'consultar', empezoEn: '', resultado: 'no_existe' } as const;
+    expect(textoDelIntento(intento)).toBe('Se preguntó al certificador: el certificador no la tiene');
+  });
+});
+
+describe('el botón de cada fila', () => {
+  const enRevision = solicitud({
+    estado: 'en_revision',
+    puede: { reintentar: false, reenviarDesde: null, subirXml: true, resolver: 'usted' },
+  });
+
+  it('resolver, volver a intentar o solo ver, según lo que dice el servidor y el permiso', () => {
+    expect(botonDe(enRevision, todo).accion).toBe('resolver');
+    expect(botonDe(solicitud(), todo).accion).toBe('reintentar');
+    expect(botonDe(enRevision, nada).accion).toBe('detalle');
+    expect(botonDe(solicitud(), nada).accion).toBe('detalle');
+  });
+
+  it('dice quién debe resolverla cuando no le toca', () => {
+    const propia = { ...enRevision, puede: { ...enRevision.puede, resolver: 'otra_persona' as const } };
+
+    expect(quienDebeResolver(propia, true)).toContain('otra persona');
+    expect(quienDebeResolver(enRevision, false)).toContain('permiso');
+    expect(quienDebeResolver(enRevision, true)).toBeNull();
+    expect(quienDebeResolver(solicitud(), true)).toBeNull();
+  });
+});

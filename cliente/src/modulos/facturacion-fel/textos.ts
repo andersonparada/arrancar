@@ -3,6 +3,10 @@
 export const NOMBRE_FACTURACION_FEL = 'Facturación electrónica';
 
 export const VENTANAS_FACTURACION_FEL = {
+  porCertificar: {
+    titulo: 'Facturas por certificar',
+    descripcion: 'Lo que está saliendo hacia su certificador y lo que necesita su revisión.',
+  },
   conexiones: {
     titulo: 'Mi certificador',
     descripcion: 'Conecte y pruebe su certificador. Todavía no se emiten facturas desde la aplicación.',

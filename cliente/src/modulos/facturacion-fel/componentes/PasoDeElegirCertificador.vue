@@ -13,7 +13,10 @@ const usos = Object.entries(TEXTOS_DE_USO).map(([valor, texto]) => ({ valor: val
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <p v-if="!certificadores.length" class="text-sm">
+    Todavía no hay ningún certificador disponible para su empresa en este sistema. Pídalo a soporte.
+  </p>
+  <div v-else class="flex flex-col gap-4">
     <CampoSelector
       v-model="edicion.certificador"
       etiqueta="Certificador"

@@ -1,4 +1,4 @@
-import { Plug, ReceiptText } from 'lucide-vue-next';
+import { FileCheck2, Plug, ReceiptText } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_FACTURACION_FEL, VENTANAS_FACTURACION_FEL } from './textos';
 // generador: importaciones
@@ -6,7 +6,16 @@ import { NOMBRE_FACTURACION_FEL, VENTANAS_FACTURACION_FEL } from './textos';
 /** Rutas y menú del módulo Facturación electrónica. Un grupo sin opciones no se muestra. */
 export const moduloFacturacionFel: DefinicionModuloCliente = {
   clave: 'facturacion-fel',
+  avisosGenerales: [
+    { permiso: 'facturacion-fel.solicitudes.ver', componente: () => import('./componentes/AvisoDeFacturas.vue') },
+  ],
   rutas: [
+    {
+      path: '/facturacion-fel/por-certificar',
+      name: 'facturacion-fel.por-certificar',
+      component: () => import('./paginas/FacturasPorCertificar.vue'),
+      meta: { permiso: 'facturacion-fel.solicitudes.ver', titulo: VENTANAS_FACTURACION_FEL.porCertificar.titulo },
+    },
     {
       path: '/facturacion-fel/certificador',
       name: 'facturacion-fel.conexiones',
@@ -27,6 +36,13 @@ export const moduloFacturacionFel: DefinicionModuloCliente = {
       titulo: NOMBRE_FACTURACION_FEL,
       icono: ReceiptText,
       entradas: [
+        {
+          titulo: VENTANAS_FACTURACION_FEL.porCertificar.titulo,
+          ruta: '/facturacion-fel/por-certificar',
+          icono: FileCheck2,
+          seccion: 'operacion',
+          permiso: 'facturacion-fel.solicitudes.ver',
+        },
         {
           titulo: VENTANAS_FACTURACION_FEL.conexiones.titulo,
           ruta: '/facturacion-fel/certificador',

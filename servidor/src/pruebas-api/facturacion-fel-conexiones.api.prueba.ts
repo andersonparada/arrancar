@@ -38,6 +38,7 @@ describe('conexiones por API', () => {
     const desconocido = await normal.propietario.post(CONEXIONES, simulada({ certificador: 'infile' }));
 
     expect(certificadores.map((uno: { clave: string }) => uno.clave)).toEqual(['simulador']);
+    expect((await normal.propietario.get('/api/facturacion-fel/certificadores')).cuerpo).toEqual([]);
     expect(ajena.cuerpo.error.codigo).toBe('conexion_no_disponible');
     expect(desconocido.cuerpo.error.codigo).toBe('conexion_no_disponible');
   });
