@@ -9102,3 +9102,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   partidas; nada se cuenta dos veces y no hubo que corregir el circuito. El aviso de factura especial ya no afirma una
   obligación («Pida la factura… pregunte a su contador») y el recuadro de la hoja usa los nombres de la pantalla.
   Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, paso RECIBO-1.
+- **2026-12-28 · VCJ-15 (intereses por mora).** Servidor y pantallas, apagado de fábrica: se enciende con motivo, aviso
+  aceptado y tasa de referencia; solo alcanza a clientes con pacto firmado; interés simple, sin consumidores, con aviso sobre
+  el promedio bancario y bloqueo sobre el doble; no se cobra solo (se liga a un documento) y el recibo lo reserva. Migraciones
+  CxC 0050 y 0051. Falta la revisión legal antes de que un cliente real lo encienda. Detalle en
+  `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-15: intereses por mora».
