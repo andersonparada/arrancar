@@ -27,6 +27,7 @@ const ENLACES: EnlacesContables = {
   cuentaDeConceptoBancario: new Map([
     ['cobro', 'cuenta-de-ventas'],
     ['intereses', 'cuenta-de-intereses'],
+    ['venta-de-leche', 'cuenta-de-ventas'],
   ]),
   cuentaDeConceptoDeGasto: new Map(),
   cuentasDeIngreso: new Set(['cuenta-de-ventas', 'cuenta-de-intereses']),
@@ -41,6 +42,7 @@ const deposito = (monto: number, concepto = 'cobro'): DineroDirecto => ({
   clase: 'cobro_bancario',
   conceptoBancarioId: concepto,
   esCobroDeClientes: concepto === 'cobro',
+  esInteresOCargo: concepto === 'intereses',
 });
 const anticipo = (monto: number): DineroDirecto => ({ ...recibido('anticipo', monto), clase: 'anticipo' });
 const yaSeHizo = (monto: number, renglon = PREVISTA) => marca(renglon.id, 'ya_se_hizo', monto);
@@ -138,6 +140,30 @@ describe('fila 3: depósito de cobros a clientes', () => {
   });
 });
 
+describe('fila 3: un concepto propio fuera de «Cobros a clientes»', () => {
+  const leche = { contabilidad: ENLACES, directos: [deposito(112_000, 'venta-de-leche')] };
+
+  it('a la cuenta de un rubro que tributa es venta en cada régimen', () => {
+    expect(enCadaRegimen(leche)).toEqual([[['06', '12000.00']], [['06', '5600.00']], [['06', '1680.00']]]);
+    expect(falta(leche)).toEqual({});
+  });
+
+  it('paga aunque no haya nada previsto', () => {
+    expect(impuestos({ ...leche, renglones: [] })).toEqual([['06', '12000.00']]);
+  });
+
+  it('en régimen general, a un rubro sin IVA no es venta, pero sí en pequeño contribuyente', () => {
+    const exento = { ...leche, rubros: [{ ...VENTAS, pagaIva: false }] };
+
+    expect(impuestos(exento)).toEqual([]);
+    expect(impuestos({ ...exento, regimen: 'pequeno_contribuyente' })).toEqual([['06', '5600.00']]);
+  });
+
+  it('sin Contabilidad no se sabe que es venta', () => {
+    expect(falta({ ...leche, contabilidad: null })).toEqual({ ventas: 100_000 });
+  });
+});
+
 describe('fila 4: otro depósito (intereses, préstamo)', () => {
   const conIntereses = {
     contabilidad: ENLACES,
@@ -151,6 +177,13 @@ describe('fila 4: otro depósito (intereses, préstamo)', () => {
 
     expect(falta(caso)).toEqual({ ventas: 100_000, intereses: 400 });
     expect(impuestos(caso)).toEqual([['06', '12000.00']]);
+  });
+
+  it('aunque su rubro pague IVA, los intereses no son venta', () => {
+    const gravado = { ...conIntereses, rubros: [VENTAS, { ...INTERESES, pagaIva: true }], renglones: [PREVISTA] };
+
+    expect(impuestos(gravado)).toEqual([['06', '12000.00']]);
+    expect(falta(gravado)).toEqual({ ventas: 100_000 });
   });
 
   it('no consumen un rubro que paga IVA, y sin Contabilidad no consumen nada', () => {

@@ -42,13 +42,21 @@ function cuentaDeIngresoDe({ conceptoBancarioId }: Cobro, { contabilidad }: Dato
   return cuentaId && contabilidad!.cuentasDeIngreso.has(cuentaId) ? cuentaId : null;
 }
 
+/** En régimen general, el rubro de ingreso de la cuenta paga IVA; en otro régimen, todo ingreso tributa. */
+function enRubroQueTributa(cuentaId: string, { rubros, impuestos }: DatosDelDinero): boolean {
+  const otroRegimen = !!impuestos?.regimen && impuestos.regimen.iva !== 'general';
+  return rubros.some((r) => r.mide === 'ingreso' && (r.pagaIva || otroRegimen) && r.cuentaIds.includes(cuentaId));
+}
+
 /**
- * Solo es venta el depósito cuyo concepto es de cobros a clientes (los intereses no lo son). Además, con Contabilidad va
- * a una cuenta de ingresos; sin ella, no hay módulo de ventas que ya lo cuente.
+ * Sin Contabilidad es venta el depósito de cobros a clientes, si no hay módulo de ventas que ya lo cuente. Con ella debe
+ * ir a una cuenta de ingresos, y ser cobro a clientes o caer en un rubro que tributa sin ser interés ni cargo del banco.
  */
 function esVenta(cobro: Cobro, datos: DatosDelDinero): boolean {
-  if (!cobro.esCobroDeClientes) return false;
-  return datos.contabilidad ? cuentaDeIngresoDe(cobro, datos) !== null : !datos.conVentas;
+  if (!datos.contabilidad) return cobro.esCobroDeClientes && !datos.conVentas;
+  const cuentaId = cuentaDeIngresoDe(cobro, datos);
+  if (!cuentaId) return false;
+  return cobro.esCobroDeClientes || (!cobro.esInteresOCargo && enRubroQueTributa(cuentaId, datos));
 }
 
 /**

@@ -66,8 +66,11 @@ export interface HechoDeDinero extends HechoRegistrado {
 export type DineroDirecto = HechoRegistrado & { mes: string; centavos: number } & (
     | { clase: 'gasto'; conceptoDeGastoId: string }
     | { clase: 'pago_bancario'; conceptoBancarioId: string }
-    /** `esCobroDeClientes`: el flujo de efectivo lo tiene como cobro a clientes. */
-    | { clase: 'cobro_bancario'; conceptoBancarioId: string; esCobroDeClientes: boolean }
+    /**
+     * `esCobroDeClientes`: el flujo de efectivo lo tiene como cobro a clientes. `esInteresOCargo`: el concepto pide
+     * datos de intereses o es cargo del banco, así que no es una venta.
+     */
+    | { clase: 'cobro_bancario'; conceptoBancarioId: string; esCobroDeClientes: boolean; esInteresOCargo: boolean }
     /** Lo que un cliente adelantó y aún no se aplicó a una venta. */
     | { clase: 'anticipo' }
   );

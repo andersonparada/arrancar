@@ -43,6 +43,7 @@ const cobro = (concepto: string, monto: number, esCobroDeClientes = true): Diner
   clase: 'cobro_bancario',
   conceptoBancarioId: concepto,
   esCobroDeClientes,
+  esInteresOCargo: false,
 });
 const anticipo = (monto: number, mes = '2027-05'): DineroDirecto => ({
   ...base('anticipo', monto, mes),

@@ -12,6 +12,7 @@ type Fila = {
   conceptoId: string;
   entra: boolean;
   cobro: boolean;
+  interes: boolean;
 };
 
 /** Suelto y vigente: ni de otro módulo, ni de una transferencia o la apertura, ni anulado, revertido o inverso. */
@@ -28,13 +29,17 @@ export async function movimientosSueltos(desde: string): Promise<DineroDirecto[]
     select m.id::text || ':' || c.id::text as id, ${momento} as "registradoEn",
            to_char(m.fecha, 'YYYY-MM-01') as mes, coalesce(d.monto_en_quetzales, m.monto_en_quetzales)::text as monto,
            c.id::text as "conceptoId", m.tipo = 'credito' as entra,
-           c.actividad_de_flujo = 'operacion' and c.grupo_de_flujo = 'Cobros a clientes' as cobro
+           c.actividad_de_flujo = 'operacion' and c.grupo_de_flujo is not distinct from 'Cobros a clientes' as cobro,
+           c.pide_datos_de_intereses or c.es_cargo_bancario as interes
       from bancos.movimientos m
       left join bancos.desglose_de_movimientos d on d.movimiento_id = m.id
       join bancos.conceptos c on c.id = coalesce(d.concepto_id, m.concepto_id)
      where ${SUELTO} and c.clave_de_sistema is null and not c.admite_factura and m.fecha >= ${desde}::date`);
-  return rows.map(({ id, registradoEn, mes, monto, conceptoId, entra, cobro }) => {
-    const base = { id, registradoEn, mes, centavos: aCentavos(monto), conceptoBancarioId: conceptoId };
-    return entra ? { ...base, clase: 'cobro_bancario', esCobroDeClientes: cobro } : { ...base, clase: 'pago_bancario' };
-  });
+  return rows.map(aDirecto);
+}
+
+function aDirecto({ id, registradoEn, mes, monto, conceptoId, entra, cobro, interes }: Fila): DineroDirecto {
+  const base = { id, registradoEn, mes, centavos: aCentavos(monto), conceptoBancarioId: conceptoId };
+  if (!entra) return { ...base, clase: 'pago_bancario' };
+  return { ...base, clase: 'cobro_bancario', esCobroDeClientes: cobro, esInteresOCargo: interes };
 }

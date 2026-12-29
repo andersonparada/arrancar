@@ -57,6 +57,32 @@ describe('bancos y anticipos', () => {
     );
   });
 
+  it('dice si un depósito es cobro a clientes y si es interés o cargo del banco', async () => {
+    const depositar = async (nombre: string, grupoDeFlujo: string | null, esCargoBancario: boolean) => {
+      const concepto = await cobros.propietario.post('/api/bancos/conceptos', {
+        ...{ nombre, aplicaA: 'credito', actividadDeFlujo: 'operacion', grupoDeFlujo, esCargoBancario },
+      });
+      expect(concepto.estado, JSON.stringify(concepto.cuerpo)).toBe(201);
+      const nota = await cobros.propietario.post('/api/bancos/notas', {
+        ...{ cuentaBancariaId: cobros.cuentaBancariaId, tipo: 'credito', fecha: HOY, monto: '1.00' },
+        ...{ conceptoId: concepto.cuerpo.id, referencia: null, beneficiario: null, observaciones: null },
+      });
+      expect(nota.estado, JSON.stringify(nota.cuerpo)).toBe(201);
+      return concepto.cuerpo.id as string;
+    };
+    const leche = await depositar('Venta de leche', 'Cobros a clientes', false);
+    const abono = await depositar('Abono del banco', null, true);
+
+    const directos = await directosDe(cobros.escenario.cuenta, 'Bancos');
+
+    expect(directos).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ conceptoBancarioId: leche, esCobroDeClientes: true, esInteresOCargo: false }),
+        expect.objectContaining({ conceptoBancarioId: abono, esCobroDeClientes: false, esInteresOCargo: true }),
+      ]),
+    );
+  });
+
   it('el anticipo sin aplicar sale por lo que le queda', async () => {
     const respuesta = await cobros.cobrar({
       ...{

@@ -436,11 +436,15 @@ Libro de ventas o Ventas y cobros.
 |---|---|---|
 | 1. Documento de venta | No hay | Paga lo que dice el documento; lo que consume ya no paga como previsto |
 | 2. Anticipo sin aplicar | No hay (es de Ventas y cobros) | Paga por el mes de entrega pactado, o el actual si ya pasó. No vuelve a entrar como dinero |
-| 3. Depósito con concepto de «Cobros a clientes» | Es la venta: paga por su mes. Con Contabilidad, solo si además va a una cuenta de ingresos | Sin Contabilidad no cuenta (la venta la dice su documento). Con Contabilidad, igual que sin módulo |
+| 3. Depósito de venta (ver abajo) | Es la venta: paga por su mes | Sin Contabilidad no cuenta (la venta la dice su documento). Con Contabilidad, igual que sin módulo |
 | 4. Otro depósito (intereses, préstamo) | No es venta: no paga. Con Contabilidad, a una cuenta de ingresos, consume solo el rubro **sin IVA** que lleve esa cuenta | Igual |
 | 5. «Ya se hizo» | Paga por lo que la marca **de verdad sacó**, en el mes de origen (o el de la marca, si es anterior). No entra como dinero | No paga aparte: paga su documento |
 | 6. Mover | Sigue pendiente: paga como previsto en el mes nuevo | Igual |
 | 7. Quitar | La venta no ocurrió: no paga | Igual |
+
+**Depósito de venta.** Sin Contabilidad, el de un concepto de «Cobros a clientes». Con Contabilidad, el que va a una
+cuenta de ingresos y además es de «Cobros a clientes», o su cuenta está en un rubro de ingreso que tributa (general: el
+que paga IVA; otro régimen: cualquiera) y el concepto no pide datos de intereses ni es cargo del banco.
 
 | Régimen | Pendiente y «Ya se hizo» | Anticipo y depósito de venta (traen el IVA adentro) |
 |---|---|---|
@@ -900,8 +904,10 @@ prueba por fila (`dominio/dinero/venta-hecha.prueba.ts`).
   rubro lo paga y total) por lo que la marca sacó de verdad, no por el monto escrito. Con módulo de ventas, no.
 - El IVA del anticipo y del depósito de venta ya no se pierde porque un rubro de ingreso no lo pague (antes bastaba uno,
   aun sin renglones). Con ventas mezcladas puede salir de más; se cambia a mano en el mes.
-- Solo es venta el depósito de «Cobros a clientes», también con Contabilidad (regla del contador). Otro depósito a una
-  cuenta de ingresos consume únicamente el rubro sin IVA que tenga esa cuenta.
+- El contador pidió que solo fuera venta el depósito de «Cobros a clientes». Con Contabilidad se amplió, porque el grupo
+  del concepto es texto libre y opcional y una venta real dejaba de pagar: también lo es el que cae en un rubro que
+  tributa, salvo intereses y cargos del banco. Falta que el contador lo confirme. Lo que no es venta y va a una cuenta de
+  ingresos consume únicamente el rubro sin IVA que tenga esa cuenta.
 - El mes que propone «Agregar algo no previsto» sale de la hora de la empresa (Guatemala) y no de UTC.
 
 **Pendiente**
