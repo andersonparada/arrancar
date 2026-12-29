@@ -49,8 +49,8 @@ export class RepositorioVentasDrizzle implements RepositorioVentas {
 
   async guardar(venta: Venta): Promise<void> {
     const { id, estado, anuladoEn, anuladoPor, motivoDeAnulacion, ...documento } = venta.instantanea();
-    const { moduloDelDocumento, documentoDeVentaId, ligadaEn, ligadaPor, documentoAnulado, documentoAnuladoEn } =
-      documento;
+    const { moduloDelDocumento, documentoDeVentaId, facturaDelDocumentoId, ...marcas } = documento;
+    const { ligadaEn, ligadaPor, documentoAnulado, documentoAnuladoEn } = marcas;
     await transaccionEnCurso()
       .update(ventas)
       .set({
@@ -60,6 +60,7 @@ export class RepositorioVentasDrizzle implements RepositorioVentas {
         motivoDeAnulacion,
         moduloDelDocumento,
         documentoDeVentaId,
+        facturaDelDocumentoId,
         ligadaEn,
         ligadaPor,
         documentoAnulado,
@@ -80,6 +81,30 @@ export class RepositorioVentasDrizzle implements RepositorioVentas {
         ),
       );
     return fila ? mapeadorDeVenta.aEntidad(fila) : null;
+  }
+
+  async buscarPorFactura(facturaId: string): Promise<Venta | null> {
+    const [fila] = await transaccionEnCurso()
+      .select()
+      .from(ventas)
+      .where(and(eq(ventas.facturaDelDocumentoId, facturaId), eq(ventas.estado, 'vigente')));
+    return fila ? mapeadorDeVenta.aEntidad(fila) : null;
+  }
+
+  async facturasLigadas(): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .select({ id: ventas.facturaDelDocumentoId })
+      .from(ventas)
+      .where(eq(ventas.estado, 'vigente'));
+    return filas.flatMap(({ id }) => id ?? []);
+  }
+
+  async documentosLigados(modulo: ModuloDeDocumentoDeVenta): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .select({ id: ventas.documentoDeVentaId })
+      .from(ventas)
+      .where(and(eq(ventas.moduloDelDocumento, modulo), eq(ventas.estado, 'vigente')));
+    return filas.flatMap(({ id }) => id ?? []);
   }
 }
 

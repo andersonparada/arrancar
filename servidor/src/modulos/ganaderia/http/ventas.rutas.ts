@@ -5,7 +5,13 @@ import type { DocumentosDeRespaldoControlador } from './documentos-de-respaldo.c
 import { rutasDeDocumentosDe } from './documentos-de-respaldo.rutas.js';
 import { limitarSeries } from './limite-de-series.js';
 import type { VentasControlador } from './ventas.controlador.js';
-import { esquemaFiltroDeVentas, esquemaLigaDeVenta, esquemaParamsVenta, esquemaVenta } from './ventas.esquemas-http.js';
+import {
+  esquemaDocumentosParaLigar,
+  esquemaFiltroDeVentas,
+  esquemaLigaDeVenta,
+  esquemaParamsVenta,
+  esquemaVenta,
+} from './ventas.esquemas-http.js';
 
 const etiquetas = ['Ganadería'];
 const RUTA = '/ganaderia/ventas';
@@ -30,6 +36,11 @@ function rutasDeLecturaYAlta(app: App, controlador: VentasControlador): void {
 
 function rutasDeCambios(app: App, controlador: VentasControlador): void {
   const ligar = proteger({ permiso: 'ganaderia.ventas.ligar' });
+  app.get(`${RUTA}/:ventaId/documentos-para-ligar`, {
+    schema: { ...conId, querystring: esquemaDocumentosParaLigar },
+    preHandler: ligar,
+    handler: controlador.paraLigar,
+  });
   app.post(`${RUTA}/:ventaId/documento`, {
     schema: { ...conId, body: esquemaLigaDeVenta },
     preHandler: ligar,

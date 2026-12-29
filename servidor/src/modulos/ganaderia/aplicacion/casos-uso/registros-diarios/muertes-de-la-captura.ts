@@ -15,6 +15,10 @@ export function muertesDeLaCaptura(filas: readonly MovimientoDeLote[]): { muerte
 /** `libro` es el del lote: de él salen las muertes que se anotaron con la misma captura. */
 export function aDtoDeRegistro(registro: RegistroDiario, libro: readonly MovimientoDeLote[]): RegistroDiarioDto {
   const { id, empresaId, claveDeCaptura, anuladoEn, anuladoPor, ...datos } = registro.instantanea();
-  const filas = libro.filter((m) => m.instantanea().claveDeCaptura === claveDeCaptura);
+  // Las ya anuladas en el libro no cuentan.
+  const filas = libro.filter((m) => {
+    const { claveDeCaptura: clave, estado } = m.instantanea();
+    return clave === claveDeCaptura && estado === 'vigente';
+  });
   return { ...datos, id: id.valor, ...muertesDeLaCaptura(filas), anuladoEn: anuladoEn?.toISOString() ?? null };
 }

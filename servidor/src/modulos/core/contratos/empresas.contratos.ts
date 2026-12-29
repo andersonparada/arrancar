@@ -30,6 +30,14 @@ export interface CifraDelCuadre {
   registro: { id: string; nombre: string } | null;
 }
 
+/** Lo que se le dice a cada módulo al preguntarle qué encontró en la carga inicial. */
+export interface DatosDeLaRevisionDeCierre {
+  empresaId: string;
+  fechaDeInicio: string;
+  /** Quien cierra declara que la empresa no llevaba libros: nada se compara contra un balance anterior. */
+  sinLibrosAnteriores?: boolean;
+}
+
 /** Máximo de cifras que un módulo puede dar en su revisión: son el resumen numérico, no el detalle. */
 export const MAXIMO_DE_CIFRAS_POR_MODULO = 200;
 
@@ -51,7 +59,7 @@ declare module './mediador.contratos.js' {
      * (`null` = no tiene nada que decir). El operador lleva `empresaId` = la empresa de la carga.
      */
     'empresas.revisar_cierre_de_carga': {
-      datos: { empresaId: string; fechaDeInicio: string };
+      datos: DatosDeLaRevisionDeCierre;
       respuesta: RevisionDeCierreDeModulo | null;
     };
   }

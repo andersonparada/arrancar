@@ -94,6 +94,7 @@ export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePr
       ...COLUMNAS_DE_ANULACION,
       'modulo_del_documento',
       'documento_de_venta_id',
+      'factura_del_documento_id',
       'ligada_en',
       'ligada_por',
       'documento_anulado',

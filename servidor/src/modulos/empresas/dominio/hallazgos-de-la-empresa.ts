@@ -10,6 +10,8 @@ interface DatosDeLaRevisionPropia {
   /** `aaaa-mm-dd`. */
   fechaDeInicio: string;
   tieneBalanceDeApertura: boolean;
+  /** Quien cierra declaró que la empresa no llevaba libros. */
+  sinLibrosAnteriores?: boolean;
 }
 
 function noEsDiaUno(fechaDeInicio: string): HallazgoDeCierre | null {
@@ -36,12 +38,26 @@ function sinBalance(tieneBalanceDeApertura: boolean): HallazgoDeCierre | null {
   };
 }
 
+/** Deja a la vista, en la revisión y en el cierre guardado, que no se comparó contra un balance anterior. */
+function declaracionSinLibros(sinLibrosAnteriores: boolean): HallazgoDeCierre | null {
+  if (!sinLibrosAnteriores) return null;
+  return {
+    codigo: 'sin_libros_anteriores',
+    nivel: 'aviso',
+    mensaje: 'Se declaró que la empresa no llevaba libros: no se compara contra un balance anterior.',
+    registro: null,
+  };
+}
+
 /** Lo que Empresas encuentra por sí sola al revisar la carga: la fecha de inicio y el balance de apertura. Solo avisan. */
 export function hallazgosDeLaEmpresa({
   fechaDeInicio,
   tieneBalanceDeApertura,
+  sinLibrosAnteriores = false,
 }: DatosDeLaRevisionPropia): HallazgoDeCierre[] {
-  return [noEsDiaUno(fechaDeInicio), sinBalance(tieneBalanceDeApertura)].filter(
-    (hallazgo): hallazgo is HallazgoDeCierre => hallazgo !== null,
-  );
+  return [
+    noEsDiaUno(fechaDeInicio),
+    sinBalance(tieneBalanceDeApertura),
+    declaracionSinLibros(sinLibrosAnteriores),
+  ].filter((hallazgo): hallazgo is HallazgoDeCierre => hallazgo !== null);
 }

@@ -3,6 +3,7 @@ import { apiVentas, type FichaDeVenta } from '../../servicios/ventas.api';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import { tituloDeVenta } from './detalles-de-salidas';
+import { avisoDeAnulada } from './textos-de-salidas';
 import { usarAnulacion } from './usar-anulacion';
 import { usarDocumentosDeRespaldo } from './usar-documentos-de-respaldo';
 import { usarLigaDeVenta } from './usar-liga-de-venta';
@@ -26,7 +27,7 @@ export function usarFichaDeVenta(ventaId: string) {
     peso: usarUnidadDePeso().deLaEmpresa,
     anulacion: usarAnulacion<FichaDeVenta>({
       anular: (venta, motivo) => apiVentas.anular(venta.id, motivo),
-      exito: (venta) => `${tituloDeVenta(venta)} anulada: los animales volvieron al hato.`,
+      exito: (venta) => avisoDeAnulada(tituloDeVenta(venta), 'venta', venta.porLotes),
       despues: cargar,
     }),
     documentos: usarDocumentosDeRespaldo('venta', () => ventaId, cargar),

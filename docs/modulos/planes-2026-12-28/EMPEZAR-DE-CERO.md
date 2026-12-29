@@ -68,6 +68,7 @@ La crítica corrige a los tres informes; la decisión manda sobre todo.
 | PLANTILLA-FINCA-2 | **Hecho (2026-12-28).** Ver «PLANTILLA-FINCA-2: cómo quedó» |
 | ALTA-CERO (correcciones de QA-13) | **Hecho (2026-12-28).** Ver «ALTA-CERO: cómo quedó» |
 | ALTA-ROLES (correcciones de QA-16) | **Hecho (2026-12-28).** Ver «ALTA-ROLES: cómo quedó» |
+| ALTA-2 (pendientes de ALTA-CERO) | **Hecho (2026-12-28).** Ver «ALTA-2: cómo quedó» |
 
 **PLANTILLA-FINCA-2: cómo quedó**
 - Los Excel de `docs/plantillas/` son la «Propuesta 2»: 136 cuentas (11 nuevas). No cambió ninguna cuenta ni código anterior y los enlaces son los mismos: ninguno de los nuevos cabe, porque su concepto lo crea cada empresa. La hoja de firma de cada Excel y la hoja de alta dicen cuáles se hacen a mano.
@@ -90,6 +91,15 @@ Corrige `QA-16.md` según el dictamen del contador y esta respuesta.
 - **Hecho:** D1 (también en el mostrador y al entregar un pedido, que reciben el mismo rechazo; «Cobrar ahora» abre «Cobrar» con el cliente y el documento marcado), D2, D3 (servidor, pantalla y Excel), C1 a C4 y la hoja de alta. Cada arreglo con su prueba. Sin migraciones ni permisos nuevos.
 - **Decisiones de programación:** volver a guardar o importar la misma cuenta de un enlace anterior a ingresos no se rechaza (cambiarla por otro ingreso, sí); el aviso de efectivo, pasivo y capital lo manda el servidor y sale en la fila y en el ensayo del Excel; en los enlaces, las filas dicen «Gasto: …» e «Ingreso: …».
 - **Pendientes:** marcar «por corregir» los enlaces ya guardados a ingresos; avisar al enlazar en el gasto una cuenta que lleva auxiliar; registrar venta y depósito en un paso (después de la demo); Cuadraturas no tiene Excel, así que no hay nota que agregarle; confirmar el artículo del Reglamento del IVA (5-2013) antes de citarlo en pantalla; recorrer en el navegador, a 390 px, la venta al crédito con «Cobrar ahora» y el depósito.
+
+**ALTA-2: cómo quedó**
+- Cerrar la carga inicial: el interruptor «Esta empresa no llevaba libros antes» sale cuando falta el saldo de los libros anteriores de una cuenta de banco (con Bancos apagado no sale). Quita solo ese faltante. Queda en la revisión guardada como aviso, y en la auditoría (`revision.sinLibrosAnteriores`). Mismo permiso de cerrar.
+- Decisión: si en una cuenta sí se escribió un saldo de libros anteriores y no cuadra, la diferencia se sigue pidiendo explicar, aunque se declare que no llevaba libros.
+- Ligar una venta del hato: se elige de una lista (las del comprador primero y las de otros desde 60 días antes de la venta, hasta 30), sin anuladas ni ligadas a otra venta. Escribirla sigue sirviendo. Los montos solo llegan a quien tiene el «ver» de ese módulo (`libro-de-ventas.documentos.ver` o `cuentas-por-cobrar.ventas.ver`); número, fecha y comprador se ven con `ganaderia.ventas.ligar`. En Ventas y cobros la lista respeta las cajas de cada quien.
+- Restos arreglados: corregir el registro del día conserva la finca; el reintento compara la categoría; las muertes ya anuladas no se muestran en el registro; «En retiro» por carne o leche ya no trae lotes con retiro solo de huevos; el Excel de lotes ofrece «postura» a quien maneja aves; no se anula la entrada ni la compra de aves que tienen huevos anotados; el resumen de la aplicación suma los días de huevos y el error de número ya no dice «o déjelo vacío»; el aviso al anular compra o venta de lotes habla de cabezas; en el Excel de animales, una fila que falla ya no hace fallar las siguientes con «La raza no existe».
+- Restos que se dejan: corregir una aplicación con retiro de huevos solo con `sanidad.eliminar` (es reparto de permisos, va en H6); el reintento no compara la causa (está en las bajas y no en el libro: compararla pide leerlas; hoy no hay pantalla que use el registro del día); el aviso «más huevos que ponedoras» (es función nueva); las pruebas de mes cerrado, traslado completo y huevos en retiro (no son errores); la base de la mortalidad y las muertes de un día pasado contra cabezas exactas (piden diseño); las dos `CATEGORIAS_DE_CRIA` (no causan error); anular un traslado de aves con huevos anotados en la finca de destino no los revisa.
+- Corregido en la revisión: una «Venta con factura» también está en el Libro de ventas, y se podía ligar a dos ventas del hato, una por cada lado. Ahora la venta guarda la factura que respalda su documento (`factura_del_documento_id`), única entre las vigentes: las listas no la ofrecen, ligarla por el otro lado se rechaza y dos ligas a la vez no entran. Las ligadas antes desde Ventas y cobros no traen la factura (no hay empresas en producción): se vuelven a ligar.
+- Para la hoja «empieza de cero» (la edita otra rama): en el paso de cerrar la carga, «Active *Esta empresa no llevaba libros antes*; no escriba saldo de libros anteriores ni un motivo para eso». Y al ligar la venta del animal: «En la venta de ganado, *Ligar el documento*, elija la factura en la lista».
 
 ## 4. Preguntas para el papá
 1. ¿Me presta su RTU y sus últimas declaraciones? ¿Quién le lleva las cuentas ante la SAT?
@@ -395,4 +405,5 @@ PREGUNTAS PARA EL DUEÑO
 
 Restos leves de ALTA-ROLES: en el mostrador y al entregar, el aviso de «solo efectivo» sale igual a quien no puede vender al crédito; «La factura y el IVA no cambian» se
 muestra también a quien no cobra IVA; faltan pruebas de que el mostrador y «Venta con factura» filtren los medios con Bancos; una cuenta acreedora de «Cambio en el valor
-razonable» o «Diferencial cambiario» se enlaza a un gasto sin aviso.
+razonable» o «Diferencial cambiario» se enlaza a un gasto sin aviso. De ALTA-2: la lista de documentos para ligar pasa a la consulta todos los ya ligados de la historia (acotarla cuando haya miles de
+ventas); si la factura respalda una venta de una finca que el operador no ve, la lista la ofrece y se rechaza al ligar.

@@ -14,7 +14,7 @@ import { exigirCategoria, lotesBloqueados, vigentes } from '../movimientos-de-lo
 import { exigirQueSePuedanAnular } from '../movimientos-de-lote/revision-de-anulacion.js';
 import type { DependenciasDeCompras } from './dependencias-de-compras.js';
 
-type Libro = Pick<DependenciasDeCompras, 'lotes' | 'movimientos'>;
+type Libro = Pick<DependenciasDeCompras, 'lotes' | 'movimientos' | 'registros'>;
 
 /** La compra solo mete cabezas a lotes propios, abiertos, de su finca y desde que empezaron. */
 function exigirLoteQueReciba(lote: Lote, compra: Compra): void {

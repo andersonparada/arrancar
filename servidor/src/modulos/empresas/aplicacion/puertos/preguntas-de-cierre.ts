@@ -1,5 +1,8 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import type { RevisionDeCierreDeModulo } from '../../../core/contratos/empresas.contratos.js';
+import type {
+  DatosDeLaRevisionDeCierre,
+  RevisionDeCierreDeModulo,
+} from '../../../core/contratos/empresas.contratos.js';
 
 /**
  * Puerto para preguntar a todos los módulos activos qué encontraron en la carga inicial antes de cerrarla, dentro de
@@ -7,5 +10,5 @@ import type { RevisionDeCierreDeModulo } from '../../../core/contratos/empresas.
  * `empresaId` = la empresa de la carga.
  */
 export interface PreguntasDeCierre {
-  revisar(operador: Operador, datos: { empresaId: string; fechaDeInicio: string }): Promise<RevisionDeCierreDeModulo[]>;
+  revisar(operador: Operador, datos: DatosDeLaRevisionDeCierre): Promise<RevisionDeCierreDeModulo[]>;
 }

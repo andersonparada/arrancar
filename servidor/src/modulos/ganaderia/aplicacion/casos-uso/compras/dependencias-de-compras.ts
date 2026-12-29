@@ -1,3 +1,4 @@
+import type { RepositorioRegistrosDiarios } from '../../puertos/repositorio-registros-diarios.js';
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
@@ -39,6 +40,8 @@ export interface DependenciasDeCompras {
   /** Los pesajes de los animales de la compra, que se borran con ellos y se auditan uno por uno. */
   pesajes: Pick<ConsultasPesajes, 'delAnimal'>;
   altas: Pick<DarDeAltaAnimal, 'registrar'>;
+  /** Los huevos anotados: no dejan anular la compra de las aves que los pusieron. */
+  registros?: Pick<RepositorioRegistrosDiarios, 'delLote'>;
 }
 
 /** @throws RecursoNoEncontrado si no existe o es de una finca que el operador no ve. */

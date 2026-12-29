@@ -16,6 +16,7 @@ import type { SolicitudDeRegistroDiario } from '../../dto/registro-diario.dto.js
 import type { SalidasDeLote } from '../bajas/salidas-de-lote.js';
 import { RevisorDelCierre } from '../cierre/revisor-del-cierre.js';
 import { RegistrarEntradaDeCabezas } from '../movimientos-de-lote/registrar-entrada.js';
+import { AnularMovimientoDeLote } from '../movimientos-de-lote/anular-movimiento.js';
 import { AnularRegistroDiario } from './anular-registro-diario.js';
 import type { DependenciasDeRegistrosDiarios } from './dependencias-de-registros-diarios.js';
 import { RegistrarRegistroDiario } from './registrar-registro-diario.js';
@@ -65,7 +66,7 @@ async function escenario({ categoria = 'gallina', sinPermiso = '' } = {}) {
   });
   const registrar = (cambios: Partial<SolicitudDeRegistroDiario> = {}) =>
     new RegistrarRegistroDiario(dependencias).ejecutar(operador, { loteId, solicitud: { ...captura, ...cambios } });
-  return { dependencias, loteId, registrar, auditoria, movimientos };
+  return { dependencias, lote, loteId, registrar, auditoria, movimientos };
 }
 
 const captura: SolicitudDeRegistroDiario = {
@@ -157,5 +158,54 @@ describe('anular el registro del día', () => {
     expect(auditoria.entradas.at(-1)).toMatchObject({ anterior: { estado: 'vigente', muertes: 1 } });
     expect((await movimientos.porClave('primera'))[0]!.movimiento.instantanea().estado).toBe('vigente');
     await expect(anular.ejecutar(operador, pedido)).rejects.toMatchObject({ codigo: 'cambio_sin_efecto' });
+  });
+});
+
+describe('restos del registro del día', () => {
+  it('corregir el mismo día conserva la finca aunque el lote ya esté en otra', async () => {
+    const { registrar, lote } = await escenario();
+    const primero = (await registrar({ muertes: 0 })).registro;
+    lote.cambiarDeFinca('otra-finca');
+
+    const corregido = await registrar({ muertes: 0, claveDeCaptura: 'segunda', corrigeA: primero.id });
+
+    expect(corregido.registro.localidadId).toBe('finca');
+  });
+
+  it('el reintento con otra categoría se rechaza', async () => {
+    const { registrar } = await escenario();
+    await registrar({ categoria: 'gallina' });
+
+    await expect(registrar({ categoria: 'gallo' })).rejects.toMatchObject({ codigo: 'clave_de_captura_reutilizada' });
+  });
+
+  it('las muertes ya anuladas en el libro no se muestran en el registro', async () => {
+    const { registrar, movimientos, dependencias, loteId } = await escenario();
+    const { registro } = await registrar();
+    const [muerte] = await movimientos.porClave('primera');
+    await new AnularMovimientoDeLote(dependencias).ejecutar(operador, {
+      movimientoId: muerte!.movimiento.id.valor,
+      solicitud: { motivo: 'No murió ninguna' },
+    });
+
+    const anulado = await new AnularRegistroDiario(dependencias).ejecutar(operador, {
+      registroId: registro.id,
+      solicitud: { motivo: 'Era otro gallinero' },
+    });
+    expect((await movimientos.delLote(loteId)).some((m) => m.instantanea().estado === 'anulado')).toBe(true);
+    expect(anulado).toMatchObject({ muertes: 0 });
+  });
+
+  it('no se anula la entrada de las gallinas que tienen huevos anotados', async () => {
+    const { registrar, movimientos, dependencias } = await escenario();
+    await registrar({ muertes: 0 });
+    const [entrada] = await movimientos.porClave('entrada');
+
+    const anular = new AnularMovimientoDeLote(dependencias).ejecutar(operador, {
+      movimientoId: entrada!.movimiento.id.valor,
+      solicitud: { motivo: 'Me equivoqué' },
+    });
+
+    await expect(anular).rejects.toMatchObject({ codigo: 'lote_sin_ponedoras' });
   });
 });

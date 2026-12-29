@@ -9,8 +9,6 @@ import { AnularBaja } from '../aplicacion/casos-uso/bajas/anular-baja.js';
 import { ListarBajas, ObtenerBaja } from '../aplicacion/casos-uso/bajas/consultar-bajas.js';
 import type { DependenciasDeBajas } from '../aplicacion/casos-uso/bajas/dependencias-de-bajas.js';
 import { RegistrarBaja } from '../aplicacion/casos-uso/bajas/registrar-baja.js';
-import { SalidaPedidaDeLote } from '../aplicacion/casos-uso/bajas/salida-pedida-de-lote.js';
-import { SalidasDelHato } from '../aplicacion/casos-uso/bajas/salidas-del-hato.js';
 import { AnularCompra } from '../aplicacion/casos-uso/compras/anular-compra.js';
 import {
   ListarCompras,
@@ -30,25 +28,11 @@ import {
   AbrirArchivoDeDocumento,
   SubirArchivoDeDocumento,
 } from '../aplicacion/casos-uso/documentos/archivo-del-documento.js';
-import { AnularVenta } from '../aplicacion/casos-uso/ventas/anular-venta.js';
-import { ListarVentas, ObtenerVenta } from '../aplicacion/casos-uso/ventas/consultar-ventas.js';
-import type { DependenciasDeVentas } from '../aplicacion/casos-uso/ventas/dependencias-de-ventas.js';
-import {
-  DesligarDocumentoDeVenta,
-  LigarDocumentoDeVenta,
-} from '../aplicacion/casos-uso/ventas/ligar-documento-de-venta.js';
-import { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
 import { BajasControlador } from '../http/bajas.controlador.js';
 import { rutasBajas } from '../http/bajas.rutas.js';
 import { ComprasControlador } from '../http/compras.controlador.js';
 import { rutasCompras } from '../http/compras.rutas.js';
 import { DocumentosDeRespaldoControlador } from '../http/documentos-de-respaldo.controlador.js';
-import { VentasControlador } from '../http/ventas.controlador.js';
-import { rutasVentas } from '../http/ventas.rutas.js';
-import {
-  ConfiguracionDeVentasEnConfiguracion,
-  DocumentosDeVentaEnMediador,
-} from '../infraestructura/documentos-de-venta-en-mediador.js';
 import { PermisosDelOperadorEnAutorizacion } from '../infraestructura/permisos-del-operador-en-autorizacion.js';
 import { ConsultasAplicacionesDrizzle } from '../infraestructura/persistencia/consultas-aplicaciones.drizzle.js';
 import { ConsultasBajasDrizzle } from '../infraestructura/persistencia/consultas-de-bajas.drizzle.js';
@@ -57,15 +41,14 @@ import { ConsultasPesajesDrizzle } from '../infraestructura/persistencia/consult
 import { ConsultasVentasDrizzle } from '../infraestructura/persistencia/consultas-de-ventas.drizzle.js';
 import { DocumentosDeRespaldoDrizzle } from '../infraestructura/persistencia/documentos-de-respaldo.drizzle.js';
 import { LineasDeComprasDrizzle } from '../infraestructura/persistencia/lineas-de-compras.drizzle.js';
-import { LocalidadesVisiblesDrizzle } from '../infraestructura/persistencia/referencias-de-establecimientos.drizzle.js';
 import { RetirosDeLotesDrizzle } from '../infraestructura/persistencia/lotes-en-retiro.drizzle.js';
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
+import { RepositorioRegistrosDiariosDrizzle } from '../infraestructura/persistencia/repositorio-registros-diarios.drizzle.js';
 import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
 import { RepositorioMovimientosDeLoteDrizzle } from '../infraestructura/persistencia/repositorio-movimientos-de-lote.drizzle.js';
 import {
   RepositorioBajasDrizzle,
   RepositorioComprasDrizzle,
-  RepositorioVentasDrizzle,
 } from '../infraestructura/persistencia/repositorios-de-salidas.drizzle.js';
 import { VidaEnElHatoDrizzle } from '../infraestructura/persistencia/vida-en-el-hato.drizzle.js';
 import { RegimenDeLaEmpresaEnMediador } from '../infraestructura/referencias-de-leche-en-el-sistema.js';
@@ -95,39 +78,6 @@ export const dependenciasDeBajas = (): DependenciasDeBajas => {
   };
 };
 
-/** Cómo salen del hato los animales y las cabezas de lotes de una venta. */
-const salidasDe = (bajas: DependenciasDeBajas) => ({
-  salidas: new SalidasDelHato(bajas),
-  cabezas: new SalidaPedidaDeLote(bajas),
-  lotes: bajas.lotes,
-  movimientos: bajas.movimientos,
-});
-
-const dependenciasDeVentas = (): DependenciasDeVentas => {
-  const bajas = dependenciasDeBajas();
-  const hato = dependenciasDeAnimales();
-  return {
-    unidadDeTrabajo: bajas.unidadDeTrabajo,
-    auditoria: bajas.auditoria,
-    reloj: bajas.reloj,
-    publicadorDeEventos: bajas.publicadorDeEventos,
-    cierre: bajas.cierre,
-    repositorio: new RepositorioVentasDrizzle(),
-    consultas: bajas.ventas,
-    bajas: bajas.consultas,
-    repositorioDeBajas: bajas.repositorio,
-    ...salidasDe(bajas),
-    animales: bajas.animales,
-    localidades: new LocalidadesVisiblesDrizzle(),
-    terceros: hato.terceros,
-    documentos: bajas.documentos,
-    documentosDeVenta: new DocumentosDeVentaEnMediador(),
-    configuracion: new ConfiguracionDeVentasEnConfiguracion(),
-    permisos: bajas.permisos,
-    correlativos: dependenciasCompartidas().correlativos,
-  };
-};
-
 const dependenciasDeCompras = (): DependenciasDeCompras => {
   const hato = dependenciasDeAnimales();
   return {
@@ -144,6 +94,7 @@ const dependenciasDeCompras = (): DependenciasDeCompras => {
     altas: new DarDeAltaAnimal(hato),
     lotes: new RepositorioLotesDrizzle(),
     movimientos: new RepositorioMovimientosDeLoteDrizzle(),
+    registros: new RepositorioRegistrosDiariosDrizzle(),
   };
 };
 
@@ -198,18 +149,4 @@ export function rutasDeCompras() {
   };
   responderLaRevisionDelMes(casos.listar);
   return rutasCompras(new ComprasControlador(casos), controladorDeDocumentos());
-}
-
-/** Raíz de composición de las ventas de ganado. */
-export function rutasDeVentas() {
-  const dependencias = dependenciasDeVentas();
-  const casos = {
-    listar: new ListarVentas(dependencias),
-    obtener: new ObtenerVenta(dependencias),
-    registrar: new RegistrarVenta(dependencias),
-    ligar: new LigarDocumentoDeVenta(dependencias),
-    desligar: new DesligarDocumentoDeVenta(dependencias),
-    anular: new AnularVenta(dependencias),
-  };
-  return rutasVentas(new VentasControlador(casos), controladorDeDocumentos());
 }

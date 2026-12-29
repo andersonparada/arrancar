@@ -1,9 +1,16 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type {
+  DocumentoDeVentaParaLigar,
+  FiltroDeDocumentosParaLigar,
+} from '../../../core/contratos/documentos-para-ligar.contratos.js';
+import type { ModuloDeDocumentoDeVenta } from '../../dominio/tipos-de-salida.js';
 import type { SolicitudDeLigaDeVenta } from '../dto/venta.dto.js';
 
 /** El documento de venta que otro módulo encontró, listo para ligarlo. */
 export interface DocumentoDeVentaHallado {
   documentoId: string;
+  /** Su factura en el Libro de ventas; `null` si no tiene (una venta de control sin factura). */
+  facturaId: string | null;
   fecha: string;
   cliente: string;
   totalCentavos: number;
@@ -16,4 +23,10 @@ export interface DocumentoDeVentaHallado {
  */
 export interface DocumentosDeVenta {
   buscar(operador: Operador, solicitud: SolicitudDeLigaDeVenta): Promise<DocumentoDeVentaHallado | null>;
+  /** Los documentos del módulo que se ofrecen para ligar. */
+  paraLigar(
+    operador: Operador,
+    modulo: ModuloDeDocumentoDeVenta,
+    filtro: FiltroDeDocumentosParaLigar,
+  ): Promise<DocumentoDeVentaParaLigar[]>;
 }

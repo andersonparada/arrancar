@@ -17,15 +17,18 @@ interface CierreSolicitado {
   motivo?: string | null;
   /** La huella de la revisión que vio quien cierra: si ya cambió, se rechaza. */
   huella?: string | null;
+  /** La empresa no llevaba libros: no se compara contra un balance anterior; queda en la auditoría. */
+  sinLibrosAnteriores?: boolean | null;
 }
 
 /** Cómo era la carga y qué se revisó al cerrarla: lo que queda en la auditoría (versionado para leerlo después). */
-function descripcionDelCierre({ carga, modulos, diferencias, avisos, huella }: RevisionDeCierreDto) {
+function descripcionDelCierre(revision: RevisionDeCierreDto, sinLibrosAnteriores: boolean) {
+  const { carga, modulos, diferencias, avisos, huella } = revision;
   const { balanceDeApertura } = carga;
   return {
     version: 1,
     carga: { empresaId: carga.empresaId, fechaDeInicio: carga.fechaDeInicio },
-    revision: { modulos, diferencias, avisos, huella },
+    revision: { modulos, diferencias, avisos, huella, ...(sinLibrosAnteriores && { sinLibrosAnteriores }) },
     balanceDeApertura: balanceDeApertura && {
       sha256: balanceDeApertura.sha256,
       nombreOriginal: balanceDeApertura.nombreOriginal,
@@ -73,7 +76,7 @@ export class CerrarCargaInicial {
         recurso: 'empresas.cargas-iniciales',
         registroId: empresaId,
         accion: 'cerrar',
-        anterior: descripcionDelCierre(revision),
+        anterior: descripcionDelCierre(revision, cierre.sinLibrosAnteriores === true),
         motivo,
       });
       return consultas.cargaInicial(empresaId);
@@ -81,10 +84,11 @@ export class CerrarCargaInicial {
   }
 
   /** Vuelve a revisar y comprueba el motivo y la huella; devuelve lo que se va a guardar. */
-  private async revisarParaCerrar(operador: Operador, { empresaId, motivo, huella }: CierreSolicitado) {
+  private async revisarParaCerrar(operador: Operador, cierre: CierreSolicitado) {
+    const { empresaId, motivo, huella, sinLibrosAnteriores } = cierre;
     const motivoLimpio = CargaInicial.motivoDeCierre(motivo);
     const carga = exigirAbierta(await this.dependencias.consultas.cargaInicial(empresaId));
-    const revision = await this.armador.armar(operador, carga);
+    const revision = await this.armador.armar(operador, carga, sinLibrosAnteriores === true);
     if (huella && huella !== revision.huella) throw new RevisionDeCierreDesactualizada(revision);
     if (revision.pideMotivo && !motivoLimpio) throw new MotivoDeCierreRequerido(revision);
     return { revision, motivo: motivoLimpio };

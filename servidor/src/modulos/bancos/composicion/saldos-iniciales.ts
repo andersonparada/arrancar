@@ -129,7 +129,9 @@ export function rutasDeSaldosIniciales() {
     modulosDeOrigen,
     unidadDeTrabajo,
   });
-  mediador.responder('bancos', 'empresas.revisar_cierre_de_carga', (_datos, operador) => revision.ejecutar(operador));
+  mediador.responder('bancos', 'empresas.revisar_cierre_de_carga', (datos, operador) =>
+    revision.ejecutar(operador, datos),
+  );
   const heredado = new SaldosGlobalesControlador(saldosGlobalesHeredados());
   return rutasSaldosIniciales(new SaldosInicialesControlador(casos), heredado, {
     saldos: intercambioDeSaldosIniciales(casos),

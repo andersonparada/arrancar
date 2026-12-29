@@ -60,6 +60,10 @@ export const esquemaLigaDeVenta = z
   })
   .strict();
 
+export const esquemaDocumentosParaLigar = z.object({
+  modulo: z.enum(MODULOS_DE_DOCUMENTO_DE_VENTA),
+});
+
 export const esquemaParamsVenta = z.object({ ventaId: z.uuid() });
 
 export const esquemaFiltroDeVentas = z.object({
@@ -75,5 +79,6 @@ export const esquemaFiltroDeVentas = z.object({
 
 export type VentaSolicitada = z.infer<typeof esquemaVenta>;
 export type LigaDeVentaSolicitada = z.infer<typeof esquemaLigaDeVenta>;
+export type DocumentosParaLigarSolicitados = z.infer<typeof esquemaDocumentosParaLigar>;
 export type ParamsVenta = z.infer<typeof esquemaParamsVenta>;
 export type FiltroDeVentasSolicitado = z.infer<typeof esquemaFiltroDeVentas>;

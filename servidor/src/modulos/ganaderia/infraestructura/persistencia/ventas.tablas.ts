@@ -49,6 +49,8 @@ export const ventas = esquemaGanaderia.table(
     fechaDeLaGuia: date(),
     moduloDelDocumento: text().$type<ModuloDeDocumentoDeVenta>(),
     documentoDeVentaId: uuid(),
+    /** La factura del Libro de ventas de ese documento, sin llave (el módulo puede estar apagado). */
+    facturaDelDocumentoId: uuid(),
     ligadaEn: timestamp({ withTimezone: true }),
     ligadaPor: uuid(),
     documentoAnulado: boolean().default(false).notNull(),
@@ -69,6 +71,10 @@ export const ventas = esquemaGanaderia.table(
     uniqueIndex('ventas_documento_unico')
       .on(t.empresaId, t.moduloDelDocumento, t.documentoDeVentaId)
       .where(sql`${t.estado} = 'vigente' and ${t.documentoDeVentaId} is not null`),
+    // Una factura no respalda dos ventas, se haya ligado desde el libro o desde Ventas y cobros.
+    uniqueIndex('ventas_factura_unica')
+      .on(t.empresaId, t.facturaDelDocumentoId)
+      .where(sql`${t.estado} = 'vigente' and ${t.facturaDelDocumentoId} is not null`),
     index('ventas_fecha_idx').on(t.empresaId, t.fecha.desc()),
     index('ventas_sin_documento_idx')
       .on(t.empresaId, t.fecha)

@@ -9054,3 +9054,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   capital; «Depositar efectivo» empieza vacío; Cuadraturas dice «deudor» o «acreedor»; hoja de alta corregida (Oficina, 106
   permisos). Sin migraciones ni permisos nuevos. Detalle en `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`,
   «ALTA-ROLES: cómo quedó».
+- **2026-12-28 · ALTA-2 (pendientes de ALTA-CERO).** Al cerrar la carga, una empresa sin libros anteriores lo declara (queda
+  en la auditoría); la venta del hato se liga eligiendo la factura de una lista, sin montos para quien no ve las ventas; y
+  se arreglaron los restos de huevos y de DETALLES-10 que eran errores. Detalle y lo que queda, en
+  `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`, «ALTA-2: cómo quedó».

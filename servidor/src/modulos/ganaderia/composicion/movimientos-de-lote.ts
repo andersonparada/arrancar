@@ -10,6 +10,7 @@ import { MovimientosDeLoteControlador } from '../http/movimientos-de-lote.contro
 import { rutasMovimientosDeLote } from '../http/movimientos-de-lote.rutas.js';
 import { ConfiguracionDeGanaderiaEnConfiguracion } from '../infraestructura/configuracion-de-ganaderia-en-configuracion.js';
 import { RetirosDeLotesDrizzle } from '../infraestructura/persistencia/lotes-en-retiro.drizzle.js';
+import { RepositorioRegistrosDiariosDrizzle } from '../infraestructura/persistencia/repositorio-registros-diarios.drizzle.js';
 import { dependenciasDeBajas } from './salidas.js';
 
 export function dependenciasDeMovimientos(): DependenciasDeMovimientos {
@@ -24,6 +25,7 @@ export function dependenciasDeMovimientos(): DependenciasDeMovimientos {
     configuracion: new ConfiguracionDeGanaderiaEnConfiguracion(),
     salidas: new SalidasDeLote(bajas),
     retiros: new RetirosDeLotesDrizzle(),
+    registros: new RepositorioRegistrosDiariosDrizzle(),
   };
 }
 

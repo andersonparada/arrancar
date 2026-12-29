@@ -19,6 +19,12 @@ export interface RepositorioVentas {
   guardar(venta: Venta): Promise<void>;
   /** La venta vigente ligada a ese documento, entre las que el operador ve. */
   buscarPorDocumento(modulo: ModuloDeDocumentoDeVenta, documentoId: string): Promise<Venta | null>;
+  /** Como `buscarPorDocumento`, por la factura que respalda el documento, se haya ligado desde cualquier módulo. */
+  buscarPorFactura(facturaId: string): Promise<Venta | null>;
+  /** Los documentos del módulo que ya respaldan una venta vigente. */
+  documentosLigados(modulo: ModuloDeDocumentoDeVenta): Promise<string[]>;
+  /** Las facturas del Libro de ventas que ya respaldan una venta vigente. */
+  facturasLigadas(): Promise<string[]>;
 }
 
 /** Guarda y recupera las bajas. La seguridad por empresa y por la finca del animal (RLS) limita lo que se ve. */

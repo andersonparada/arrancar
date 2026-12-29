@@ -35,12 +35,16 @@ export class ApiDatosDeEmpresa {
     return this.http.reemplazar<CargaInicial>(`/empresas/${empresaId}/carga-inicial`, { fechaDeInicio });
   }
 
-  revisionDeCierre(empresaId: string) {
-    return this.http.obtener<RevisionDeCierre>(`${rutaDeCarga(empresaId)}/revision-de-cierre`);
+  revisionDeCierre(empresaId: string, sinLibrosAnteriores = false) {
+    const consulta = sinLibrosAnteriores ? { sinLibrosAnteriores } : undefined;
+    return this.http.obtener<RevisionDeCierre>(`${rutaDeCarga(empresaId)}/revision-de-cierre`, consulta);
   }
 
   /** Con el motivo (si se pidió) y la huella de la revisión que vio quien cierra. */
-  cerrarCargaInicial(empresaId: string, cuerpo: { motivo?: string; huella?: string } = {}) {
+  cerrarCargaInicial(
+    empresaId: string,
+    cuerpo: { motivo?: string; huella?: string; sinLibrosAnteriores?: boolean } = {},
+  ) {
     return this.http.crear<CargaInicial>(`${rutaDeCarga(empresaId)}/cerrar`, cuerpo);
   }
 

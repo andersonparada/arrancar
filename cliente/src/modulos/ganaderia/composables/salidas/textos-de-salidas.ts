@@ -101,3 +101,12 @@ export function ayudaContableDeLaVenta(conVentas: boolean): string {
   const donde = conVentas ? 'la factura o la venta en Ventas y cobros' : 'la factura';
   return `Anotarla aquí tampoco registra el ingreso ni el cobro: eso lo hace ${donde}. Si ya la hizo, líguela; no la haga otra vez.`;
 }
+
+/** El aviso tras anular una compra o una venta: habla de cabezas o de animales, según lo que fue. */
+export const avisoDeAnulada = (titulo: string, de: 'compra' | 'venta', porLotes: boolean): string => {
+  const paso = {
+    compra: porLotes ? 'sus cabezas salieron de los lotes' : 'sus animales se eliminaron del hato',
+    venta: porLotes ? 'las cabezas volvieron a sus lotes' : 'los animales volvieron al hato',
+  }[de];
+  return `${titulo} anulada: ${paso}.`;
+};

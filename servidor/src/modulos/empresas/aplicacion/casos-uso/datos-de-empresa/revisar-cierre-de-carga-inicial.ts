@@ -13,16 +13,17 @@ export class RevisarCierreDeCargaInicial {
 
   /**
    * Lo que se ve antes de cerrar: lo propio de la empresa y lo que encontró cada módulo activo, con una huella para
-   * saber si algo cambió entre revisar y cerrar.
+   * saber si algo cambió entre revisar y cerrar. Con `sinLibrosAnteriores` (la empresa no llevaba libros) los módulos
+   * no comparan contra un balance anterior; las demás revisiones son las mismas.
    * @throws FechaDeInicioRequerida si aún no se registró la fecha de inicio.
    * @throws CargaInicialCerrada si ya estaba cerrada.
    * @throws RecursoNoEncontrado si la empresa no es de la cuenta o el operador no tiene acceso a ella.
    */
-  ejecutar(operador: Operador, empresaId: string): Promise<RevisionDeCierreDto> {
+  ejecutar(operador: Operador, empresaId: string, sinLibrosAnteriores = false): Promise<RevisionDeCierreDto> {
     const { ejecutorEnEmpresa, consultas } = this.dependencias;
     return ejecutorEnEmpresa.ejecutar(operador, empresaId, async () => {
       const carga = await consultas.cargaInicial(empresaId);
-      return this.armador.armar(operador, exigirAbierta(carga));
+      return this.armador.armar(operador, exigirAbierta(carga), sinLibrosAnteriores);
     });
   }
 }

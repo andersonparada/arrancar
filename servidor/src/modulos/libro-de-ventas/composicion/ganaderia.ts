@@ -1,10 +1,11 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { FiltroDeDocumentosParaLigar } from '../../core/contratos/documentos-para-ligar.contratos.js';
 import '../../core/contratos/libro-de-ventas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { documentos } from '../infraestructura/persistencia/documentos.tablas.js';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, notInArray, or, sql } from 'drizzle-orm';
 import type { TipoDeDocumento } from '../dominio/tipos-de-documento.js';
 
 /** Las familias que respaldan la entrega del ganado: facturas de venta (no notas, ni factura especial recibida, ni recibo). */
@@ -40,6 +41,47 @@ async function buscarFacturaVigente(autorizacion: string) {
   return fila;
 }
 
+const COLUMNAS_PARA_LIGAR = {
+  documentoId: documentos.id,
+  referencia: sql<string>`${documentos.autorizacionFel}::text`,
+  numero: sql<string>`concat_ws('-', ${documentos.serie}, ${documentos.numero})`,
+  fechaEmision: documentos.fechaEmision,
+  cliente: documentos.nombreReceptor,
+  clienteId: documentos.clienteId,
+  total: documentos.total,
+  moneda: documentos.moneda,
+};
+
+/** Las facturas vigentes con FEL del cliente y las recientes, sin las ya ligadas; las del cliente primero. */
+function consultaParaLigar({ clienteId, desde, excluir, excluirFacturas, limite }: FiltroDeDocumentosParaLigar) {
+  const ligados = [...excluir, ...excluirFacturas];
+  const delCliente = clienteId ? eq(documentos.clienteId, clienteId) : undefined;
+  const orden = delCliente ? [desc(sql`coalesce(${delCliente}, false)`)] : [];
+  return transaccionEnCurso()
+    .select(COLUMNAS_PARA_LIGAR)
+    .from(documentos)
+    .where(
+      and(
+        isNotNull(documentos.autorizacionFel),
+        eq(documentos.estado, 'vigente'),
+        inArray(documentos.tipo, FAMILIAS_DE_FACTURA_DE_VENTA),
+        or(delCliente, gte(documentos.fechaEmision, desde)),
+        ligados.length > 0 ? notInArray(documentos.id, ligados) : undefined,
+      ),
+    )
+    .orderBy(...orden, desc(documentos.fechaEmision), desc(documentos.id))
+    .limit(limite);
+}
+
+async function facturasParaLigar(filtro: FiltroDeDocumentosParaLigar) {
+  const filas = await consultaParaLigar(filtro);
+  return filas.map(({ total, clienteId, ...fila }) => ({
+    ...fila,
+    totalCentavos: aCentavos(total),
+    delCliente: filtro.clienteId !== null && clienteId === filtro.clienteId,
+  }));
+}
+
 /**
  * Atiende por el mediador la orden de Ganadería: buscar un documento de venta vigente por su número de autorización
  * FEL para ligarlo a una venta de ganado. Solo lee; no tiene ruta HTTP ni pide permiso propio (lo exige la ruta de la
@@ -58,5 +100,6 @@ export function atenderOrdenesDeGanaderia(): FastifyPluginAsync {
       moneda: fila.moneda,
     };
   });
+  mediador.atender('libro-de-ventas', 'libro-de-ventas.listar_facturas_para_ligar', facturasParaLigar);
   return async () => {};
 }

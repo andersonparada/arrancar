@@ -67,9 +67,10 @@ export class RetirosDeLotesDrizzle implements RetirosDeLotes {
   }
 }
 
-const porClase = (clase: FiltroDeEnRetiro['clase']) => {
-  if (clase === 'leche') return sql`and r.leche is not null`;
-  if (clase === 'carne') return sql`and r.carne is not null`;
+/** Solo los retiros de esa clase que aún no vencen: uno de huevos vigente no trae el lote a «carne». */
+const porClase = (clase: FiltroDeEnRetiro['clase'], hoy: string) => {
+  if (clase === 'leche') return sql`and r.leche >= ${hoy}::date`;
+  if (clase === 'carne') return sql`and r.carne >= ${hoy}::date`;
   return sql``;
 };
 
@@ -89,7 +90,7 @@ export async function lotesEnRetiro(
                 from ganaderia.movimientos_de_lote m where m.lote_id = l.id and m.estado = 'vigente') as cabezas
         from ${retirosVigentes(hoy)} r
         join ganaderia.lotes l on l.id = r.lote_id
-       where (r.leche >= ${hoy}::date or r.carne >= ${hoy}::date or r.huevos >= ${hoy}::date) ${porClase(clase)}
+       where (r.leche >= ${hoy}::date or r.carne >= ${hoy}::date or r.huevos >= ${hoy}::date) ${porClase(clase, hoy)}
          ${localidadId ? sql`and l.localidad_id = ${localidadId}` : sql``}
          ${especie ? sql`and l.especie = ${especie}` : sql``}
        group by l.id

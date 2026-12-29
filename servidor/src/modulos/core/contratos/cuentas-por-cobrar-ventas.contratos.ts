@@ -111,6 +111,8 @@ declare module '../eventos/bus-eventos.js' {
 /** Una venta de control o formal, tal como la ve Ganadería al ligarla a una venta de ganado. */
 export interface VentaDeCarteraEncontrada {
   ventaId: string;
+  /** Su factura en el Libro de ventas, si tiene. */
+  facturaId: string | null;
   /** `AAAA-MM-DD`. */
   fecha: string;
   cliente: string;
@@ -121,7 +123,7 @@ export interface VentaDeCarteraEncontrada {
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
-     * Busca una venta vigente por su número (el impreso o el correlativo) y su fecha, para ligarla a una venta de
+     * Busca una venta vigente por su número (el impreso, el correlativo o el id de la venta) y su fecha, para ligarla a una venta de
      * ganado de Ganadería. Responde `null` si no hay ninguna; no la marca ni la cambia.
      */
     'cuentas-por-cobrar.obtener_venta': {

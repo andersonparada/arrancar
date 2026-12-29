@@ -54,32 +54,39 @@ export class RegistrarRegistroDiario {
 
   private async anotar(operador: Operador, lote: Lote, solicitud: SolicitudDeRegistroDiario): Promise<RegistroDiario> {
     const loteId = lote.id.valor;
-    if (solicitud.corrigeA) await this.anularElAnterior(operador, loteId, solicitud.corrigeA);
+    const corregido = solicitud.corrigeA ? await this.anularElAnterior(operador, loteId, solicitud.corrigeA) : null;
     await exigirFechaDelLote(operador, this.dependencias, { lote, fecha: solicitud.fecha });
     if (anotaHuevos(solicitud)) {
       const libro = vigentes(await this.dependencias.movimientos.delLote(loteId));
       exigirPonedoras({ especie: lote.instantanea().especie, libro }, solicitud.fecha);
     }
-    const registro = this.nuevo(operador, lote, solicitud);
+    // Corregir sin cambiar el día conserva la finca: el lote pudo viajar a otra ese mismo día.
+    const localidadId = corregido?.fecha === solicitud.fecha ? corregido.localidadId : lote.instantanea().localidadId;
+    const registro = this.nuevo(operador, { loteId, localidadId }, solicitud);
     if (!(await this.dependencias.registros.agregar(registro))) throw new ClaveDeCapturaReutilizada();
     if (solicitud.muertes + solicitud.descartes > 0)
       await new RegistrarMuertes(this.dependencias).ejecutar(operador, { loteId, solicitud });
     return registro;
   }
 
-  private nuevo(operador: Operador, lote: Lote, solicitud: SolicitudDeRegistroDiario): RegistroDiario {
+  private nuevo(
+    operador: Operador,
+    lugar: { loteId: string; localidadId: string },
+    solicitud: SolicitudDeRegistroDiario,
+  ): RegistroDiario {
     const { fecha, huevosBuenos, huevosSucios, huevosRotos, alimentoKg, observaciones, claveDeCaptura } = solicitud;
     return RegistroDiario.registrar(Identificador.desde(operador.empresaId), {
       ...{ fecha, huevosBuenos, huevosSucios, huevosRotos, alimentoKg, observaciones, claveDeCaptura },
-      loteId: lote.id.valor,
-      localidadId: lote.instantanea().localidadId,
+      ...lugar,
     });
   }
 
-  private async anularElAnterior(operador: Operador, loteId: string, registroId: string): Promise<void> {
+  /** @returns lo que se anotó en el que se corrige. */
+  private async anularElAnterior(operador: Operador, loteId: string, registroId: string) {
     const registro = await registroExistente(this.dependencias.registros, registroId);
     // Solo se corrige uno del mismo lote, que es el que está bloqueado.
     if (registro.instantanea().loteId !== loteId) throw new RecursoNoEncontrado('La anotación');
     await anularRegistro(this.dependencias, operador, { registro, motivo: MOTIVO_DE_LA_CORRECCION });
+    return registro.instantanea();
   }
 }

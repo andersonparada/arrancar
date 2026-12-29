@@ -6,6 +6,7 @@ import {
   esquemaDatosFiscales,
   esquemaFechaDeInicio,
   esquemaReaperturaDeCarga,
+  esquemaRevisionDeCierre,
 } from './datos-de-empresa.esquemas-http.js';
 import { esquemaParamsEmpresa as params } from './empresas.esquemas-http.js';
 
@@ -41,7 +42,7 @@ function rutasDeLaCargaInicial(app: Aplicacion, controlador: DatosDeEmpresaContr
 
 function rutasDelCierreDeLaCarga(app: Aplicacion, controlador: DatosDeEmpresaControlador) {
   app.get('/empresas/:empresaId/carga-inicial/revision-de-cierre', {
-    schema: { tags, params },
+    schema: { tags, params, querystring: esquemaRevisionDeCierre },
     preHandler: proteger({ permiso: 'empresas.carga-inicial.cerrar' }),
     handler: controlador.revisarCierreDeCargaInicial,
   });

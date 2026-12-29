@@ -1,11 +1,15 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import '../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
-import '../../core/contratos/libro-de-ventas.contratos.js';
+import type {
+  DocumentoDeVentaParaLigar,
+  FiltroDeDocumentosParaLigar,
+} from '../../core/contratos/documentos-para-ligar.contratos.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import type { SolicitudDeLigaDeVenta } from '../aplicacion/dto/venta.dto.js';
 import type { ConfiguracionDeVentas } from '../aplicacion/puertos/configuracion-de-ventas.js';
 import type { DocumentoDeVentaHallado, DocumentosDeVenta } from '../aplicacion/puertos/documentos-de-venta.js';
+import type { ModuloDeDocumentoDeVenta } from '../dominio/tipos-de-salida.js';
 
 /**
  * Le pide el documento de venta al módulo dueño por el mediador, dentro de la transacción de quien pregunta: el Libro de
@@ -18,7 +22,7 @@ export class DocumentosDeVentaEnMediador implements DocumentosDeVenta {
       const documento = await mediador.enviar(operador, 'libro-de-ventas.buscar_autorizacion', {
         autorizacion: solicitud.referencia,
       });
-      return documento ? { ...documento, fecha: documento.fechaEmision } : null;
+      return documento ? { ...documento, facturaId: documento.documentoId, fecha: documento.fechaEmision } : null;
     }
     if (solicitud.fecha === null) return null;
     const venta = await mediador.enviar(operador, 'cuentas-por-cobrar.obtener_venta', {
@@ -26,6 +30,18 @@ export class DocumentosDeVentaEnMediador implements DocumentosDeVenta {
       fecha: solicitud.fecha,
     });
     return venta ? { ...venta, documentoId: venta.ventaId } : null;
+  }
+
+  paraLigar(
+    operador: Operador,
+    modulo: ModuloDeDocumentoDeVenta,
+    filtro: FiltroDeDocumentosParaLigar,
+  ): Promise<DocumentoDeVentaParaLigar[]> {
+    const orden =
+      modulo === 'libro-de-ventas'
+        ? 'libro-de-ventas.listar_facturas_para_ligar'
+        : 'cuentas-por-cobrar.listar_ventas_para_ligar';
+    return mediador.enviar(operador, orden, filtro);
   }
 }
 

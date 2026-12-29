@@ -129,6 +129,33 @@ describe('venta de ganado ligada a una venta de Ventas y cobros', () => {
   });
 });
 
+describe('elegir la venta de una lista', () => {
+  const ofrecidas = async (ganado: string) => {
+    const lista = await e.cuenta.propietario.get(`${VENTAS}/${ganado}/documentos-para-ligar?modulo=cuentas-por-cobrar`);
+    expect(lista.estado, JSON.stringify(lista.cuerpo)).toBe(200);
+    return lista.cuerpo.documentos as { referencia: string; fecha: string; total: string | null }[];
+  };
+
+  it('ofrece las vigentes sin ligar y la elegida se liga con lo que trae la lista, aunque el número se repita', async () => {
+    const [ganado, otra] = [await ventaDeGanado(), await ventaDeGanado()];
+    const [libre, anulada] = [await ventaDeControl(), await ventaDeControl()];
+    await anularControl(anulada.id);
+    const antes = await ofrecidas(ganado);
+    const elegida = antes.find((documento) => documento.referencia === libre.id)!;
+
+    const ligada = await e.cuenta.propietario.post(`${VENTAS}/${ganado}/documento`, {
+      modulo: 'cuentas-por-cobrar',
+      referencia: elegida.referencia,
+      fecha: elegida.fecha,
+    });
+
+    expect(elegida.total).toMatch(/^\d+\.\d{2}$/);
+    expect(antes.map((d) => d.referencia)).not.toContain(anulada.id);
+    expect(ligada.cuerpo).toMatchObject({ documentoDeVentaId: libre.id });
+    expect((await ofrecidas(otra)).map((d) => d.referencia)).not.toContain(libre.id);
+  });
+});
+
 describe('reglas de la liga de la venta de ganado', () => {
   it('una venta de ganado anulada no se liga a un documento', async () => {
     const ganado = await ventaDeGanado();

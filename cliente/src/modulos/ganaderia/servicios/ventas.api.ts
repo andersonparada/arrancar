@@ -76,6 +76,17 @@ export interface DatosDeLigaDeVenta {
   fecha: string | null;
 }
 
+/** Un documento que se puede elegir para ligar; sin permiso de ver las ventas, `total` y `moneda` llegan nulos. */
+export interface DocumentoParaLigar {
+  referencia: string;
+  numero: string;
+  fecha: string;
+  cliente: string;
+  delCliente: boolean;
+  total: string | null;
+  moneda: string | null;
+}
+
 export interface FiltrosDeVentas {
   localidadId?: string;
   estado?: EstadoDeRegistro;
@@ -99,6 +110,10 @@ export class ApiVentas {
 
   registrar(datos: DatosDeVenta) {
     return this.http.crear<{ venta: FichaDeVenta; avisos: AvisoDeSalida[] }>(RUTA, datos);
+  }
+
+  documentosParaLigar(id: string, modulo: ModuloDeDocumentoDeVenta) {
+    return this.http.obtener<{ documentos: DocumentoParaLigar[] }>(`${RUTA}/${id}/documentos-para-ligar`, { modulo });
   }
 
   ligar(id: string, datos: DatosDeLigaDeVenta) {

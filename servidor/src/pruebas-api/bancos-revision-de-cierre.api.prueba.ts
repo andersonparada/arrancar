@@ -141,6 +141,33 @@ describe('revisión de Bancos al cerrar la carga inicial', () => {
     expect(guardado.cifras).toContainEqual(expect.objectContaining({ clave: 'total_bancos', valor: '75.00' }));
   });
 
+  it('quien declara que no llevaba libros cierra sin motivo, y queda en la auditoría', async () => {
+    const aparte = await empresaConInicio(entorno, { nombre: 'Sin libros', usuario: 'propietariosinlibros' });
+    const yo = aparte.propietario;
+    const [sinDato, descuadrada] = [await crearCuentaSinSaldo(yo), await crearCuentaSinSaldo(yo)];
+    await guardarSaldo(yo, sinDato, '75.00');
+    await guardarSaldo(yo, descuadrada, { saldoSegunEstadoDeCuenta: '100.00', saldoSegunLibrosAnteriores: '90.00' });
+    const base = `/api/empresas/${aparte.empresaId}/carga-inicial`;
+
+    const sinComparar = (await yo.get(`${base}/revision-de-cierre?sinLibrosAnteriores=true`)).cuerpo;
+    const codigos = (sinComparar.modulos as RevisionDeModulo[]).flatMap((m) => m.hallazgos.map((h) => h.codigo));
+    const cerrada = await yo.post(`${base}/cerrar`, {
+      sinLibrosAnteriores: true,
+      huella: sinComparar.huella,
+      motivo: 'La diferencia es de un cheque',
+    });
+    const [entrada] = await comoPropietario<{ anterior: { revision: { sinLibrosAnteriores?: boolean } } }>(
+      `select anterior from core.auditoria where accion = 'cerrar' and empresa_id = $1`,
+      [aparte.empresaId],
+    );
+
+    expect(codigos).not.toContain('sin_dato_de_libros');
+    expect(codigos).toEqual(expect.arrayContaining(['no_cuadra', 'sin_evidencia', 'sin_libros_anteriores']));
+    expect(sinComparar.diferencias).toBe(1);
+    expect(cerrada.cuerpo.cerrada, JSON.stringify(cerrada.cuerpo)).toBe(true);
+    expect(entrada!.anterior.revision.sinLibrosAnteriores).toBe(true);
+  });
+
   it('con Bancos apagado no responde', async () => {
     const sinBancos = await darDeAltaCuenta(entorno, {
       nombre: 'Sin bancos',

@@ -6,9 +6,11 @@ import type {
   DesligarDocumentoDeVenta,
   LigarDocumentoDeVenta,
 } from '../aplicacion/casos-uso/ventas/ligar-documento-de-venta.js';
+import type { ListarDocumentosParaLigar } from '../aplicacion/casos-uso/ventas/listar-documentos-para-ligar.js';
 import type { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
 import type { AnulacionSolicitada } from './compras.esquemas-http.js';
 import type {
+  DocumentosParaLigarSolicitados,
   FiltroDeVentasSolicitado,
   LigaDeVentaSolicitada,
   ParamsVenta,
@@ -22,6 +24,7 @@ export interface CasosDeUsoDeVentas {
   ligar: LigarDocumentoDeVenta;
   desligar: DesligarDocumentoDeVenta;
   anular: AnularVenta;
+  paraLigar: ListarDocumentosParaLigar;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -43,6 +46,12 @@ export class VentasControlador {
     this.casosDeUso.ligar.ejecutar(operadorDe(solicitud), {
       ventaId: solicitud.params.ventaId,
       solicitud: solicitud.body,
+    });
+
+  paraLigar = (solicitud: FastifyRequest<{ Params: ParamsVenta; Querystring: DocumentosParaLigarSolicitados }>) =>
+    this.casosDeUso.paraLigar.ejecutar(operadorDe(solicitud), {
+      ventaId: solicitud.params.ventaId,
+      modulo: solicitud.query.modulo,
     });
 
   desligar = (solicitud: FastifyRequest<{ Params: ParamsVenta }>) =>

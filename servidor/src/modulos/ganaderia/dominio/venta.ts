@@ -28,6 +28,11 @@ export interface DatosDeVenta {
 export interface DocumentoLigado {
   moduloDelDocumento: ModuloDeDocumentoDeVenta | null;
   documentoDeVentaId: string | null;
+  /**
+   * La factura del Libro de ventas que respalda el documento: ella misma, o la de la venta de Ventas y cobros. Es la
+   * llave común de los dos módulos: una factura no respalda dos ventas de ganado.
+   */
+  facturaDelDocumentoId: string | null;
   ligadaEn: Date | null;
   ligadaPor: string | null;
   documentoAnulado: boolean;
@@ -41,9 +46,19 @@ export interface PropiedadesDeVenta extends DatosDeVenta, DocumentoLigado, Marca
   anioDeNumero: number;
 }
 
+/** Lo que se sabe del documento al ligarlo: quién es, qué factura lo respalda, quién liga y cuándo. */
+export interface DocumentoPorLigar {
+  modulo: ModuloDeDocumentoDeVenta;
+  documentoId: string;
+  facturaId: string | null;
+  por: string;
+  en: Date;
+}
+
 const SIN_DOCUMENTO: DocumentoLigado = {
   moduloDelDocumento: null,
   documentoDeVentaId: null,
+  facturaDelDocumentoId: null,
   ligadaEn: null,
   ligadaPor: null,
   documentoAnulado: false,
@@ -77,12 +92,13 @@ export class Venta extends Entidad<VentaId> {
    * Deja la venta ligada al documento (que el otro módulo ya validó). La unicidad la garantiza la base.
    * @throws CambioSinEfecto si la venta está anulada.
    */
-  ligar(documento: { modulo: ModuloDeDocumentoDeVenta; documentoId: string; por: string; en: Date }): void {
+  ligar(documento: DocumentoPorLigar): void {
     this.exigirVigente();
     this.propiedades = {
       ...this.propiedades,
       moduloDelDocumento: documento.modulo,
       documentoDeVentaId: documento.documentoId,
+      facturaDelDocumentoId: documento.facturaId,
       ligadaEn: documento.en,
       ligadaPor: documento.por,
       documentoAnulado: false,
