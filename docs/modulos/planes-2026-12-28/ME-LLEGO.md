@@ -342,6 +342,8 @@ propia. La devolución no guarda foto. Las pantallas son de B5.
 
 - Lo devuelto antes de la factura no se compra: no absorbe ningún reparto posterior de su entrada (liga, bonificación,
   rebaja del IVA ni flete), con promedio o PEPS.
+  El reparto ya la descuenta si es del mismo día o estaba anotada antes que la liga. Con promedio sale primero de lo
+  que queda de su propia entrada, sin tocar a las demás; solo el faltante se toma del resto, en proporción.
 - Devolver con nota de crédito algo ligado sale de la bodega a lo que cobró la factura, y eso es lo que aplica de la nota.
 - Una rebaja con nota une las dos líneas que ligan una misma entrada.
 - Ligar revisa, ya con los candados, que el documento no esté anulado.

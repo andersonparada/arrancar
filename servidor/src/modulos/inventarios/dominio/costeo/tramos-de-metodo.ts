@@ -1,7 +1,9 @@
 import { CostosDeSalidas } from './costos-de-salidas.js';
+import { factorDeCapa } from './devolucion-peps.js';
+import { entradasPorSeguir } from './entradas-por-seguir.js';
 import { multiplicarFactores } from './factores.js';
 import { ordenarKardex } from './orden.js';
-import { factorDeCapa, recalcularPeps, saldoDeCapas } from './peps.js';
+import { recalcularPeps, saldoDeCapas } from './peps.js';
 import { recalcularPromedio } from './promedio.js';
 import { Trayectorias } from './trayectorias.js';
 import type {
@@ -64,14 +66,14 @@ class RecorredorPorTramos {
   private readonly aperturaDe = new Map<string, string>();
   /** Factor que cada entrada anterior a una apertura ya traía del promedio, para no perderlo al absorber un reparto. */
   private readonly factorPrevioDe = new Map<string, Factor>();
-  private entradasConReparto: readonly string[] = [];
+  private entradasSeguidas: readonly string[] = [];
   private readonly costos = new CostosDeSalidas();
   private readonly trayectorias = new Trayectorias();
   /** Lo que cada entrada anterior a una apertura llevaba ya de salidas. */
   private readonly trayectoriaPreviaDe = new Map<string, readonly PuntoDeTrayectoria[]>();
 
   recorrer(tramos: readonly TramoDeMetodo[], movimientos: readonly MovimientoDeCosto[]): RecorridoPorTramos {
-    this.entradasConReparto = [...new Set(movimientos.flatMap((m) => (m.reparto ? [m.reparto.entradaId] : [])))];
+    this.entradasSeguidas = entradasPorSeguir(movimientos);
     const grupos = tramos.map(() => [] as MovimientoDeCosto[]);
     for (const m of ordenarKardex(movimientos)) grupos[tramoDe(tramos, m.fecha)]!.push(m);
     tramos.forEach((tramo, i) => this.correrTramo(tramo.metodo, grupos[i]!, i > 0));
@@ -191,7 +193,7 @@ class RecorredorPorTramos {
 
   private correrPromedio(movimientos: readonly MovimientoDeCosto[]): void {
     const { resultados, estado } = recalcularPromedio(movimientos, this.promedio, {
-      entradasSeguidas: this.entradasConReparto,
+      entradasSeguidas: this.entradasSeguidas,
       costos: this.costos,
       trayectorias: this.trayectorias,
     });

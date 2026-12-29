@@ -6,6 +6,12 @@ import type { Factor, PorSalidaDelReparto, PuntoDeTrayectoria, RepartoDeCosto } 
 export class Trayectorias {
   private readonly puntos = new Map<string, PuntoDeTrayectoria[]>();
 
+  copia(): Trayectorias {
+    const copia = new Trayectorias();
+    for (const [id, puntos] of this.puntos) copia.puntos.set(id, [...puntos]);
+    return copia;
+  }
+
   anotar(entradaId: string, punto: PuntoDeTrayectoria): void {
     const lista = this.puntos.get(entradaId);
     if (lista) lista.push(punto);
