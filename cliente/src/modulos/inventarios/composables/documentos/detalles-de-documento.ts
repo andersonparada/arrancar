@@ -27,6 +27,8 @@ export const PERMISO_DE_ANULACION: Record<Exclude<Documento['clase'], ClaseSinAn
   salida_especial: 'inventarios.salidas-especiales.anular',
   costo_adicional: 'inventarios.costos-adicionales.anular',
   devolucion_de_obra: 'inventarios.devoluciones-de-obra.anular',
+  entrada_por_facturar: 'inventarios.recepciones.anular',
+  devolucion_por_facturar: 'inventarios.recepciones.anular',
 };
 
 /** La salida especial que ordenó otro módulo solo puede venir de una venta anulada. */

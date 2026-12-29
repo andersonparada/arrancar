@@ -1,7 +1,29 @@
 import { CapaNoDisponible, ExistenciaNegativa } from './errores.js';
 import { valorDe } from './escalas.js';
 import { compararCapas } from './orden.js';
-import type { Capa, ConsumoDeCapa, MovimientoDeCosto } from './tipos.js';
+import type { Trayectorias } from './trayectorias.js';
+import type { Capa, ConsumoDeCapa, Factor, MovimientoDeCosto } from './tipos.js';
+
+/** La fracción de una capa que sigue en existencia, sin contar lo devuelto antes de su factura. */
+export function factorDeCapa({ cantidadRestante, cantidadInicial, devueltaSinFactura = 0n }: Capa): Factor {
+  const compradas = cantidadInicial - devueltaSinFactura;
+  if (compradas <= 0n) return { numerador: 0n, denominador: 1n };
+  return { numerador: cantidadRestante, denominador: compradas };
+}
+
+/** Anota lo que queda de cada capa de la que salió algo. */
+export function anotarSalida(
+  paso: { readonly capas: readonly Capa[]; readonly consumos: readonly ConsumoDeCapa[] },
+  m: MovimientoDeCosto,
+  trayectorias: Trayectorias,
+): void {
+  const { devolucion } = m;
+  if (devolucion?.sinFactura) trayectorias.excluir(devolucion.entradaId, m.cantidad, devolucion.sinFactura.quedaban);
+  for (const { capaId } of paso.consumos) {
+    const capa = paso.capas.find((c) => c.id === capaId)!;
+    trayectorias.anotar(capaId, { salidaId: m.id, factor: factorDeCapa(capa) });
+  }
+}
 
 export interface SalidaPorDevolucion {
   readonly capas: Capa[];
@@ -23,6 +45,13 @@ function tomar(capa: Capa, pedido: bigint, costoUnitario: bigint) {
     valorRestante: agota ? 0n : capa.valorRestante - valor,
   };
   return { nueva, consumo: { capaId: capa.id, cantidad, valor }, residuo };
+}
+
+/** Lo devuelto antes de la factura deja de contar en lo que de su capa se compra. */
+function anotarLoDevuelto(cambios: Map<string, Capa>, propia: Capa, m: MovimientoDeCosto): void {
+  if (!m.devolucion?.sinFactura) return;
+  const capa = cambios.get(propia.id) ?? propia;
+  cambios.set(capa.id, { ...capa, devueltaSinFactura: (capa.devueltaSinFactura ?? 0n) + m.cantidad });
 }
 
 /**
@@ -49,5 +78,26 @@ export function consumirParaDevolucion(capas: readonly Capa[], m: MovimientoDeCo
   }
   if (pendiente > 0n) throw new ExistenciaNegativa(m.fecha, pendiente, { movimientoId: m.id });
   const costo = consumos.reduce((suma, c) => suma + c.valor, 0n);
+  anotarLoDevuelto(cambios, propia, m);
   return { capas: capas.map((c) => cambios.get(c.id) ?? c), consumos, costo, aResultados: residuos };
+}
+
+/**
+ * Las capas como si esas devoluciones ya hubieran salido (las de entradas que todavía no entran no cuentan). Anota en
+ * `trayectorias`, que debe ser una copia.
+ */
+export function capasSinLoPorDevolver(
+  capas: readonly Capa[],
+  porDevolver: readonly MovimientoDeCosto[],
+  trayectorias: Trayectorias,
+): readonly Capa[] {
+  let quedan = capas;
+  for (const d of porDevolver) {
+    if (!quedan.some((c) => c.id === d.devolucion!.entradaId)) continue;
+    const existencia = quedan.reduce((suma, c) => suma + c.cantidadRestante, 0n);
+    const paso = consumirParaDevolucion(quedan, { ...d, cantidad: d.cantidad < existencia ? d.cantidad : existencia });
+    anotarSalida(paso, d, trayectorias);
+    quedan = paso.capas;
+  }
+  return quedan;
 }

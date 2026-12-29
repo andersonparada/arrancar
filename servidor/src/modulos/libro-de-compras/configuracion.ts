@@ -32,6 +32,12 @@ function deInstalacion([clave, descripcion, esquema, predeterminado]: Fila): Def
 const filas: Fila[] = [
   ['libro-de-compras.iva.tasa', 'Tasa del IVA, en porcentaje.', porcentaje, 12],
   [
+    'libro-de-compras.iva.tasa_de_pequeno_contribuyente',
+    'Impuesto del pequeño contribuyente sobre sus ingresos, en porcentaje.',
+    porcentaje,
+    5,
+  ],
+  [
     'libro-de-compras.retenciones_iva.exportador_agropecuario',
     'Porcentaje del IVA que retiene el exportador a un proveedor agropecuario.',
     porcentaje,

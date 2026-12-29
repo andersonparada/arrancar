@@ -37,6 +37,8 @@ export const esquemaRecepcion = z.object({
   fecha: fechaObligatoria(),
   bodegaId: idObligatorio(),
   observaciones: textoOpcional(500),
+  /** «Es otra entrega»: por qué se recibe aunque haya una entrada sin factura del mismo artículo. */
+  motivoDeOtraEntrega: z.string().trim().max(150).optional(),
   renglones: z.array(renglonDeRecepcion).min(1, 'Agregue al menos un renglón.').max(200),
 });
 

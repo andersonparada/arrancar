@@ -145,7 +145,7 @@ export class RegistrarFacturaDeRecibo {
     return this.preparador.preparar(operador, solicitudDeLaFactura(recibo, factura, true), opciones);
   }
 
-  /** Saca el IVA acreditable del costo: avisa a quien ya lo costeó, rebaja la bodega y anota el hecho contable. */
+  /** Saca el IVA acreditable del costo: avisa a quien ya lo costeó, rebaja la bodega y, al final, anota el hecho contable. */
   private async rebajar(
     operador: Operador,
     recibo: DocumentoDeCompra,
@@ -159,7 +159,6 @@ export class RegistrarFacturaDeRecibo {
       reciboId: recibo.id,
       lineaIds: conRebaja.map(({ lineaId }) => lineaId),
     });
-    await this.publicar(recibo, factura, conRebaja);
     const reparto = await vecinos.rebajarInventario(operador, {
       reciboId: recibo.id,
       facturaId: factura.id,
@@ -167,6 +166,8 @@ export class RegistrarFacturaDeRecibo {
       lineas: conRebaja,
     });
     await respaldos.fijarRebajas(conRebaja);
+    // Contabilidad publica al final: sus candados van después de los de la línea, el artículo y la bodega.
+    await this.publicar(recibo, factura, conRebaja);
     return resumenDe(rebajas, reparto);
   }
 

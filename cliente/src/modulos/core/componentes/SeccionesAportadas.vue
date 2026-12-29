@@ -22,11 +22,13 @@ const valores = defineModel<Record<string, unknown>>({ required: true });
 const sesion = usarSesion();
 
 const secciones = computed(() =>
-  seccionesDe(modulosCliente, props.en, sesion.moduloActivo).map(({ modulo, seccion }) => ({
-    modulo,
-    titulo: seccion.titulo,
-    componente: defineAsyncComponent(seccion.formulario),
-  })),
+  seccionesDe(modulosCliente, props.en, sesion.moduloActivo)
+    .filter(({ seccion }) => seccion.formulario)
+    .map(({ modulo, seccion }) => ({
+      modulo,
+      titulo: seccion.titulo,
+      componente: defineAsyncComponent(seccion.formulario!),
+    })),
 );
 
 const cambiar = (modulo: string, valor: unknown): void => {

@@ -20,13 +20,16 @@ type FilaEnTransito = {
   costo: string;
 };
 
-/** Lo aplicado de la línea con fecha hasta el corte: entradas vigentes más lo repartido como costo adicional. */
+/** Lo aplicado de la línea con fecha hasta el corte: entradas vigentes, lo repartido y lo ligado a entradas por facturar. */
 const aplicadoAlCorte = (fin: string): SQL => sql`(
   (select coalesce(sum(m.costo_total), 0) from inventarios.movimientos m
     where m.linea_de_documento_de_compra_id = l.id and m.vigente and m.tipo = 'entrada' and m.fecha <= ${fin}::date)
   + (select coalesce(sum(r.monto), 0) from inventarios.repartos_de_costo r
     join inventarios.movimientos m on m.documento_id = r.documento_id and m.movimiento_de_origen_id = r.movimiento_de_entrada_id
-    where m.linea_de_documento_de_compra_id = l.id and m.vigente and m.tipo = 'valor' and m.fecha <= ${fin}::date))`;
+    where m.linea_de_documento_de_compra_id = l.id and m.vigente and m.tipo = 'valor' and m.fecha <= ${fin}::date)
+  + (select coalesce(sum(g.costo_recibido), 0) from inventarios.renglones_de_facturas_de_entradas g
+    join inventarios.facturas_de_entradas f on f.id = g.factura_de_entrada_id
+    where g.linea_de_documento_id = l.id and g.vigente and f.fecha <= ${fin}::date))`;
 
 /** Lo descartado como resto que nunca llegó, a la fecha del corte (INV-5f). */
 const restoAlCorte = (fin: string): SQL => restoSql(sql.raw('l.id'), fin);

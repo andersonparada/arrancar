@@ -25,8 +25,13 @@ export interface EscenarioDeRecepciones extends EscenarioDeDocumentos {
   articuloId: string;
 }
 
-export async function prepararRecepciones(entorno: EntornoApi, usuario: string): Promise<EscenarioDeRecepciones> {
-  const escenario = await prepararEscenario(entorno, usuario, ['terceros', 'libro-de-compras', 'inventarios']);
+export async function prepararRecepciones(
+  entorno: EntornoApi,
+  usuario: string,
+  otrosModulos: string[] = [],
+): Promise<EscenarioDeRecepciones> {
+  const modulos = ['terceros', 'libro-de-compras', 'inventarios', ...otrosModulos];
+  const escenario = await prepararEscenario(entorno, usuario, modulos);
   await configurarEmpresa(escenario.cuenta, {
     regimenIva: 'general',
     regimenIsr: 'utilidades',

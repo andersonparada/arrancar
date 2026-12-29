@@ -6,6 +6,7 @@ import { documentos } from './documentos.tablas.js';
 import { existencias } from './existencias.tablas.js';
 import { lineasDeConteo } from './lineas-de-conteo.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
+import { renglonesSinPrecio } from './por-facturar.tablas.js';
 import { saldosDeArticulos } from './saldos-de-articulos.tablas.js';
 
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta filtra por empresa. */
@@ -20,7 +21,15 @@ export class ConsultasDeUsoDelKardexDrizzle implements ConsultasDeUsoDelKardex {
       .from(movimientos)
       .where(eq(movimientos.articuloId, articuloId))
       .limit(1);
-    return filas.length > 0;
+    if (filas.length > 0) return true;
+    // Lo anotado sin precio ya fijó su cantidad en la unidad base y su lote. No se une con `documentos`: su seguridad
+    // por bodega escondería los de bodegas que quien cambia el artículo no ve.
+    const anotados = await transaccion
+      .select({ documentoId: renglonesSinPrecio.documentoId })
+      .from(renglonesSinPrecio)
+      .where(eq(renglonesSinPrecio.articuloId, articuloId))
+      .limit(1);
+    return anotados.length > 0;
   }
 
   async articuloConExistencias(articuloId: string): Promise<boolean> {

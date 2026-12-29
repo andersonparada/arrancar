@@ -8,12 +8,18 @@ import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js
 import { ResolutorDeRenglones } from '../../kardex/resolutor-de-renglones.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
 
+/** Solo a quien ya usa «Me llegó» y tiene el Libro de compras: a los demás no se les nombra. */
+export const AVISO_DE_ME_LLEGO = 'Si es de un proveedor y falta la factura, use «Me llegó».';
+
 export class RegistrarEntradaManual {
   private readonly registrador: RegistradorDeDocumento;
   private readonly resolutor: ResolutorDeRenglones;
   private readonly umbral: AvisadorDelUmbral;
 
-  constructor(private readonly dependencias: DependenciasDelKardex) {
+  constructor(
+    private readonly dependencias: DependenciasDelKardex,
+    private readonly meLlego: { seUsa(): Promise<boolean> } = { seUsa: async () => false },
+  ) {
     this.registrador = new RegistradorDeDocumento(dependencias);
     this.resolutor = new ResolutorDeRenglones(dependencias.catalogos);
     this.umbral = new AvisadorDelUmbral(dependencias.activosFijos);
@@ -51,6 +57,7 @@ export class RegistrarEntradaManual {
     const plan = planDeEntradaManual({ ...solicitud, renglones: resueltos.renglones }, conLibro);
     const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
     const avisos = [...plan.avisos, ...(await this.umbral.avisos(operador, resueltos))];
+    if (conLibro && (await this.meLlego.seUsa())) avisos.push(AVISO_DE_ME_LLEGO);
     const dto = { ...(await consultas.documento(registro.documento.id)), avisos };
     return { registro, articulos: resueltos.articulos, dto };
   }

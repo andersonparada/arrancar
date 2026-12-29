@@ -259,5 +259,6 @@ export interface HallazgoDeOtroModuloEnElCierre {
 
 export * from './inventarios-costos.contratos.js';
 export * from './inventarios-ordenes.contratos.js';
+export * from './inventarios-por-facturar.contratos.js';
 
 export {};

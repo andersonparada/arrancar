@@ -51,15 +51,16 @@ export class RegistrarDevolucionAProveedor {
   private async planear(solicitud: SolicitudDeDevolucion) {
     const { lineas, almacen } = this.dependencias;
     await lineas.bloquear([solicitud.lineaId]);
+    const nota = await this.nota(solicitud.lineaId);
     const ids = [...new Set(solicitud.renglones.map((renglon) => renglon.movimientoDeEntradaId))];
-    await almacen.bloquear((await this.entradas(ids)).map((entrada) => entrada.articuloId));
-    const entradas = new Map((await this.entradas(ids)).map((entrada) => [entrada.movimientoId, entrada]));
+    const leer = () => this.entradas(ids, nota.documentoAfectadoId);
+    await almacen.bloquear((await leer()).map((entrada) => entrada.articuloId));
+    const entradas = new Map((await leer()).map((entrada) => [entrada.movimientoId, entrada]));
     const resueltos = await this.resolutor.resolver(this.solicitados(solicitud, entradas));
     const devueltos: RenglonDevuelto[] = resueltos.renglones.map((renglon, indice) => ({
       entrada: entradas.get(solicitud.renglones[indice]!.movimientoDeEntradaId)!,
       renglon,
     }));
-    const nota = await this.nota(solicitud.lineaId);
     const { montoDeLaNota } = solicitud;
     const montoDeLaNotaCentavos = montoDeLaNota ? aCentavosEnteros(montoDeLaNota) : null;
     const plan = planDeDevolucion({ ...solicitud, nota, renglones: devueltos, montoDeLaNotaCentavos });
@@ -77,8 +78,8 @@ export class RegistrarDevolucionAProveedor {
     return avisosDeNotaSinMarca(this.dependencias, operador, { nota, lineaIds });
   }
 
-  private async entradas(ids: readonly string[]): Promise<EntradaDevolvible[]> {
-    const entradas = await this.dependencias.recepciones.entradasDevolvibles(ids);
+  private async entradas(ids: readonly string[], facturaId: string | null): Promise<EntradaDevolvible[]> {
+    const entradas = await this.dependencias.recepciones.entradasDevolvibles(ids, facturaId);
     if (entradas.length !== ids.length) throw new RecursoNoEncontrado('La entrada');
     return entradas;
   }

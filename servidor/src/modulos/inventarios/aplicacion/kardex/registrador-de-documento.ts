@@ -99,6 +99,16 @@ export class RegistradorDeDocumento {
     return { documento, movimientos, nuevos, eventosDeRecalculo: eventos };
   }
 
+  /**
+   * Un documento que todavía no mueve el kardex (un «Me llegó» al que le falta el precio): revisa la bodega y la fecha
+   * igual que `registrar`, lo numera y lo guarda sin movimientos.
+   */
+  async anotar(operador: Operador, plan: PlanDeDocumento): Promise<DocumentoGuardado> {
+    if (plan.bodegaId) await this.revisarBodega(plan.bodegaId);
+    await this.revisarFecha(operador, plan);
+    return this.guardarDocumento(plan);
+  }
+
   private async revisarBodega(bodegaId: string): Promise<void> {
     const bodega = await this.dependencias.catalogos.bodega(bodegaId);
     if (!bodega) throw new RecursoNoEncontrado('La bodega');

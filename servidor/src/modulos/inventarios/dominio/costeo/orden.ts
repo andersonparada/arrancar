@@ -1,4 +1,4 @@
-import type { Capa, PosicionEnKardex, TipoDeMovimiento } from './tipos.js';
+import type { Capa, MovimientoDeCosto, PosicionEnKardex, TipoDeMovimiento } from './tipos.js';
 
 const PESO_DEL_TIPO: Record<TipoDeMovimiento, number> = {
   entrada: 0,
@@ -33,4 +33,20 @@ export function compararCapas(a: Capa, b: Capa): number {
     { fecha: a.fecha, secuencia: a.secuencia, tipo: 'entrada' },
     { fecha: b.fecha, secuencia: b.secuencia, tipo: 'entrada' },
   );
+}
+
+/**
+ * Las devoluciones antes de la factura que un reparto ya debe descontar aunque en el kardex vayan después de él: las
+ * de su mismo día (los valores van antes que las salidas) y las que ya estaban anotadas cuando se registró. Lo
+ * devuelto no se compra, así que no absorbe el reparto sea cual sea la fecha de la liga.
+ */
+export function devolucionesPorDescontar(
+  ordenados: readonly MovimientoDeCosto[],
+  posicion: number,
+): MovimientoDeCosto[] {
+  const reparto = ordenados[posicion]!;
+  if (!reparto.reparto) return [];
+  return ordenados
+    .slice(posicion + 1)
+    .filter((d) => d.devolucion?.sinFactura && (d.fecha === reparto.fecha || d.secuencia < reparto.secuencia));
 }
