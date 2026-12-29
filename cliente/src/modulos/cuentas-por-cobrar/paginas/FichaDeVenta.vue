@@ -18,6 +18,7 @@ import VentanaDeAnulacion from '../componentes/VentanaDeAnulacion.vue';
 import FichaDeFactura from '../componentes/venta-con-factura/FichaDeFactura.vue';
 import AccionesDeLaFactura from '../componentes/venta-con-factura/AccionesDeLaFactura.vue';
 import { usarFichaDeVenta } from '../composables/usar-ficha-de-venta';
+import { rutaDeCobrarAhora } from '../composables/venta-con-factura/cobrar-ahora';
 import { numeroDeFactura } from '../composables/venta-con-factura/detalles-de-factura';
 import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
@@ -36,6 +37,7 @@ const volver = computed(() => {
   const name = conFactura ? 'cuentas-por-cobrar.venta-con-factura' : 'cuentas-por-cobrar.mostrador';
   return { texto: `Volver a ${destino.titulo}`, ruta: { name } };
 });
+const cobrar = computed(() => (ruta.query.cobrar === '1' && venta.value ? rutaDeCobrarAhora(venta.value) : null));
 const titulo = computed(() => {
   const factura = venta.value?.factura;
   if (factura) return `Factura ${factura.tipoDte} ${numeroDeFactura(factura)}`;
@@ -57,6 +59,7 @@ const titulo = computed(() => {
         :con-recibos="conRecibos"
         :anulable="anulable"
         :devolver="devolver"
+        :cobrar="cobrar"
         @anular="anulacion.abierta.value = true"
       />
     </template>

@@ -124,9 +124,10 @@ function salidasDe(formulario: Formulario, cobro: Cobro) {
   const vuelta = ref(0);
   const salidas: Salidas = {
     puedeVerLaVenta: () => sesion.puede('cuentas-por-cobrar.ventas.ver'),
-    abrirLaFicha: (ventaId, avisos) => {
+    abrirLaFicha: (ventaId, avisos, porCobrar) => {
       dejarAvisosDeLaVenta(ventaId, avisos);
-      return router.push({ name: 'cuentas-por-cobrar.venta', params: { ventaId } });
+      const query = porCobrar ? { cobrar: '1' } : {};
+      return router.push({ name: 'cuentas-por-cobrar.venta', params: { ventaId }, query });
     },
     seguirAqui: (hecha) => {
       registrada.value = hecha;

@@ -7,7 +7,14 @@ import { cuentas } from './cuentas.tablas.js';
 import { mapeadorDeEnlace } from './enlace.mapeador.js';
 import { enlaces } from './enlaces.tablas.js';
 
-const columnas = { ...getTableColumns(enlaces), cuentaCodigo: cuentas.codigo, cuentaNombre: cuentas.nombre };
+const columnas = {
+  ...getTableColumns(enlaces),
+  cuentaCodigo: cuentas.codigo,
+  cuentaNombre: cuentas.nombre,
+  rubro: cuentas.rubro,
+  tipo: cuentas.tipo,
+  naturaleza: cuentas.naturaleza,
+};
 
 export class ConsultasEnlacesDrizzle implements ConsultasEnlaces {
   /** Por rol y, dentro de cada rol, por nombre de la llave (la del rol sin llave primero). */

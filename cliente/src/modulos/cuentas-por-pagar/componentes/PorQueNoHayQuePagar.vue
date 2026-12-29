@@ -9,7 +9,7 @@ const { puedeVer, motivos, nadaDetenido } = usarPorQueNoHayQuePagar();
 
 <template>
   <div class="space-y-1 text-sm text-tierra-600 dark:text-tierra-300">
-    <p>Ningún proveedor tiene documentos autorizados por pagar.</p>
+    <p>Todavía no hay documentos listos para pagar.</p>
     <p v-if="!puedeVer">Autorícelos en Documentos por pagar y entréguelos en una contraseña.</p>
     <p v-if="nadaDetenido">{{ NADA_DETENIDO }}</p>
     <p v-for="motivo in motivos" :key="motivo.texto">

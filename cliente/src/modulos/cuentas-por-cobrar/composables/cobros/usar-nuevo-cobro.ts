@@ -29,6 +29,7 @@ import {
 import { usarMontosDelCobro } from './usar-montos-del-cobro';
 import { cargosPropuestos } from './retenciones-iniciales';
 import { usarRegistroDeCobro } from './usar-registro-de-cobro';
+import { aplicadoDelDocumento, type DocumentoPorCobrar } from '../venta-con-factura/cobrar-ahora';
 
 /** Lo que cambia solo al cambiar de cliente o de forma: lo de un cliente no sirve para otro, y cada forma tiene sus medios. */
 function usarReinicios(edicion: EdicionDeCobro): void {
@@ -85,6 +86,19 @@ function usarEdicionDelCobro(clienteInicial: string | null) {
   return { edicion, entorno, clientes, cuentas, cuenta, resumen };
 }
 
+/** Quien viene de «Cobrar ahora» encuentra marcado su documento, una sola vez, al cargar lo que debe el cliente. */
+function conElDocumentoMarcado(datos: DatosDelCobro, documento: DocumentoPorCobrar | null): DatosDelCobro {
+  if (!documento) return datos;
+  const { edicion, cuenta } = datos;
+  const dejar = watch(cuenta.cargos, (cargos) => {
+    if (cargos.length === 0) return;
+    edicion.aplicado = aplicadoDelDocumento(cargos, documento);
+    edicion.automaticos = Object.keys(edicion.aplicado);
+    dejar();
+  });
+  return datos;
+}
+
 /** El pequeño faltante que se puede perdonar en cada factura (con permiso de ajustar) y lo que ya se marcó. */
 function usarDiferencias({ edicion, cuenta }: DatosDelCobro) {
   const permisos = usarPermisosDeSaldos();
@@ -137,8 +151,8 @@ const usarRetencionesNuevas = (edicion: EdicionDeCobro) => ({
 });
 
 /** La pantalla «Cobrar»: lo escrito, lo que se puede elegir y el envío con su resumen de confirmación. */
-export function usarNuevoCobro(clienteInicial: string | null) {
-  const datos = usarEdicionDelCobro(clienteInicial);
+export function usarNuevoCobro(clienteInicial: string | null, documento: DocumentoPorCobrar | null = null) {
+  const datos = conElDocumentoMarcado(usarEdicionDelCobro(clienteInicial), documento);
   const { edicion, cuenta, resumen } = datos;
   const { faltantes, diferencias } = usarDiferencias(datos);
   const registro = usarRegistroDeCobro(edicion, {

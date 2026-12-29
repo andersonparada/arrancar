@@ -54,6 +54,11 @@ function intercambioDeEnlaces(casos: ReturnType<typeof casosDeUso>, dependencias
     columnas: columnasDeEnlaces(new ConsultasCuentasDrizzle()),
     validar: validadorDeZod(esquemaEnlaceDeExcel),
     revisarLote: revisarEnlacesRepetidos,
+    // El mismo aviso que en la pantalla: se ve en el ensayo, antes de importar.
+    avisarDeFila: (_solicitud, creado) => {
+      const { aviso } = creado as EnlaceDto;
+      return aviso ? { campo: 'cuentaId', mensaje: aviso } : null;
+    },
     listar: (operador) => exportar.ejecutar(operador),
     crear: (operador, solicitud) => importar.ejecutar(operador, solicitud),
   });

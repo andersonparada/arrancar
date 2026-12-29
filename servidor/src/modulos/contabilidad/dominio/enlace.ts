@@ -44,9 +44,12 @@ export class Enlace extends Entidad<EnlaceId> {
     return new Enlace(propiedades);
   }
 
-  /** Cambia la cuenta del enlace (y el nombre de la llave); el rol y la llave no cambian. */
+  /**
+   * Cambia la cuenta del enlace (y el nombre de la llave); el rol y la llave no cambian. Volver a guardar la misma
+   * cuenta no revisa las reglas de `ingresosPorRubro`: un enlace anterior a la regla se sigue importando.
+   */
   cambiarCuenta(datos: DatosDeEnlace): void {
-    Enlace.exigirCoherente(datos);
+    Enlace.exigirCoherente(datos, this.propiedades.cuentaId.valor === datos.cuenta.id.valor);
     const { llaveNombre, cuentaId } = Enlace.propiedadesDe(datos);
     this.propiedades = { ...this.propiedades, llaveNombre, cuentaId };
   }
@@ -67,13 +70,14 @@ export class Enlace extends Entidad<EnlaceId> {
     return { rol, llave: llave?.id ?? null, llaveNombre: llave?.nombre ?? null, cuentaId: cuenta.id };
   }
 
-  private static exigirCoherente({ rol, llave, cuenta }: DatosDeEnlace): void {
+  private static exigirCoherente({ rol, llave, cuenta }: DatosDeEnlace, yaEnlazada = false): void {
     const definicion = DEFINICIONES_DE_ROLES[rol];
     Enlace.exigirLlaveCoherente(definicion, llave);
     if (!cuenta.esDeDetalle) throw new CuentaNoEsDeDetalle('Solo una cuenta de detalle se enlaza a un rol.');
     if (!cuenta.activo)
       throw new CuentaInactiva({ codigo: cuenta.codigo, nombre: cuenta.instantanea().nombre }, 'escrita');
     Enlace.exigirIngresoSiAplica(definicion, { llave, cuenta });
+    if (yaEnlazada && definicion.ingresosPorRubro) return;
     Enlace.exigirRubroSiAplica(definicion, { llave, cuenta });
   }
 
@@ -94,7 +98,7 @@ export class Enlace extends Entidad<EnlaceId> {
   /** Las de la llave, si las tiene propias; si no, las del rol. */
   private static exigirRubroSiAplica(definicion: DefinicionDeRol, datos: Omit<DatosDeEnlace, 'rol'>): void {
     const { nombre, soloRubros, sinIngresos } = Enlace.cuentasDe(definicion, datos.llave);
-    if (sinIngresos && Enlace.esCuentaDeIngresos(datos.cuenta))
+    if (sinIngresos && Enlace.esCuentaDeIngresos(datos.cuenta, definicion.ingresosPorRubro))
       throw new EnlaceInvalido(`El rol ${nombre} no admite una cuenta de ingresos.`);
     const { rubro } = datos.cuenta;
     if (!soloRubros || (rubro && soloRubros.includes(rubro))) return;
@@ -111,7 +115,8 @@ export class Enlace extends Entidad<EnlaceId> {
     return { soloIngresos, ...propias, nombre: `${nombre} para «${llave!.nombre}»` };
   }
 
-  private static esCuentaDeIngresos({ esDeIngreso, rubro }: Cuenta): boolean {
-    return esDeIngreso || (!!rubro && RUBROS_DE_INGRESOS.includes(rubro));
+  private static esCuentaDeIngresos({ esDeIngreso, rubro }: Cuenta, porRubro: boolean): boolean {
+    if (rubro && RUBROS_DE_INGRESOS.includes(rubro)) return true;
+    return porRubro && rubro ? false : esDeIngreso;
   }
 }

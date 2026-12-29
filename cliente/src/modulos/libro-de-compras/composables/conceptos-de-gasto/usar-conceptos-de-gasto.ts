@@ -6,7 +6,12 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiConceptosDeGasto, type ConceptoDeGasto } from '../../servicios/conceptos-de-gasto.api';
 import { ordenarPorNombre } from '../comunes/cambio-de-estado';
 import { usarCambioDeEstado } from '../comunes/usar-cambio-de-estado';
-import { datosDeConceptoDeGasto, edicionDe, type EdicionDeConceptoDeGasto } from './edicion-de-concepto-de-gasto';
+import {
+  datosDeConceptoDeGasto,
+  edicionDe,
+  erroresDeConceptoDeGasto,
+  type EdicionDeConceptoDeGasto,
+} from './edicion-de-concepto-de-gasto';
 import { NOMBRE_DE_CONCEPTO_DE_GASTO, datosParaCambiarEstado } from './reglas-de-concepto-de-gasto';
 
 const SIN_REGISTROS: ConceptoDeGasto[] = [];
@@ -28,6 +33,8 @@ function usarVentanaDeConceptosDeGasto(cargar: () => Promise<void>) {
   }
 
   async function guardar(): Promise<void> {
+    errores.value = erroresDeConceptoDeGasto(edicion.value);
+    if (Object.keys(errores.value).length > 0) return;
     const esNuevo = edicion.value.id === null;
     if (!(await enviar(() => guardarConceptoDeGasto(edicion.value)))) return;
     avisos.exito(esNuevo ? 'Concepto de gasto registrado.' : 'Concepto de gasto actualizado.');

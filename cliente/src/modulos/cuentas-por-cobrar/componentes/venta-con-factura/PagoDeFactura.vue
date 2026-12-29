@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { CondicionDeVenta } from '../../servicios/ventas.api';
 import type { MedioParaCobrar, PagoEnEdicion } from '../../composables/edicion-de-cobro';
@@ -12,6 +13,8 @@ defineProps<{
   pagado: number;
   /** Por qué no hay ninguna condición que ofrecer y qué hacer. */
   sinSalida: string | null;
+  /** Con Bancos y venta directa: que aquí solo se anota efectivo y cómo cobrar lo demás. */
+  avisoDeEfectivo?: { texto: string; pasarACredito: boolean } | null;
 }>();
 const condicion = defineModel<CondicionDeVenta>('condicion', { required: true });
 const pagos = defineModel<PagoEnEdicion[]>('pagos', { required: true });
@@ -34,6 +37,16 @@ defineEmits<{ agregar: [monto: number] }>();
         </label>
       </div>
     </fieldset>
+    <div
+      v-if="avisoDeEfectivo"
+      role="note"
+      class="space-y-2 rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10"
+    >
+      <p>{{ avisoDeEfectivo.texto }}</p>
+      <BotonBase v-if="avisoDeEfectivo.pasarACredito" variante="secundario" pequeno @click="condicion = 'credito'">
+        Pasar a "Al crédito"
+      </BotonBase>
+    </div>
     <p v-if="sinSalida" role="status" class="text-sm text-amber-800 dark:text-amber-300">{{ sinSalida }}</p>
     <p v-else-if="condicion === 'credito'" class="text-sm text-tierra-600 dark:text-tierra-300">
       Queda todo debiendo; cóbrelo después desde «Cobrar».

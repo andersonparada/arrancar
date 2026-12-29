@@ -15,8 +15,20 @@ describe('después de registrar la venta con factura', () => {
 
     despuesDeRegistrar(venta, factura, destino);
 
-    expect(destino.abrirLaFicha).toHaveBeenCalledWith('v1', venta.avisos);
+    expect(destino.abrirLaFicha).toHaveBeenCalledWith('v1', venta.avisos, false);
     expect(destino.seguirAqui).not.toHaveBeenCalled();
+  });
+
+  it('al crédito se ofrece cobrar: en la ficha o donde se quedó', () => {
+    const alCredito = { ...venta, condicion: 'credito', clienteId: 'c1', factura };
+    const conFicha = salidas(true);
+    const sinFicha = salidas(false);
+
+    despuesDeRegistrar(alCredito, factura, conFicha);
+    despuesDeRegistrar(alCredito, factura, sinFicha);
+
+    expect(conFicha.abrirLaFicha).toHaveBeenCalledWith('v1', venta.avisos, true);
+    expect(vi.mocked(sinFicha.seguirAqui).mock.calls[0]![0].cobrar).toMatchObject({ query: { clienteId: 'c1' } });
   });
 
   it('quien no puede se queda, con la factura y los avisos a la vista', () => {
@@ -25,6 +37,6 @@ describe('después de registrar la venta con factura', () => {
     despuesDeRegistrar(venta, factura, destino);
 
     expect(destino.abrirLaFicha).not.toHaveBeenCalled();
-    expect(destino.seguirAqui).toHaveBeenCalledWith({ documento: 'FACT A-12', avisos: venta.avisos });
+    expect(destino.seguirAqui).toHaveBeenCalledWith({ documento: 'FACT A-12', avisos: venta.avisos, cobrar: null });
   });
 });

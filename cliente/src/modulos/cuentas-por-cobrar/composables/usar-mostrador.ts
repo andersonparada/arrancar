@@ -1,8 +1,9 @@
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { conUnidades } from './unidades-de-la-venta';
 import { mediosParaCobrar } from './edicion-de-cobro';
+import { haySoloEfectivo, mediosDeLaVenta } from './solo-efectivo';
 import type { DetalleDeLinea } from './lotes-en-pantalla';
 import { avisosDeCupo, estadosConCupo } from './menu-del-mostrador';
 import { usarBloqueoDelMostrador } from './usar-bloqueo-del-mostrador';
@@ -57,11 +58,18 @@ const nuevaVentaDe = (cobro: ReturnType<typeof usarCobro>, carrito: ReturnType<t
 };
 
 /** Lo que las ventanas del mostrador necesitan saber: si el cobro está abierto, qué línea se descuenta y los medios. */
-function estadoDeVentanas(catalogo: ReturnType<typeof usarCatalogoDelMostrador>, cobro: ReturnType<typeof usarCobro>) {
+function estadoDeVentanas(
+  catalogo: ReturnType<typeof usarCatalogoDelMostrador>,
+  cobro: ReturnType<typeof usarCobro>,
+  esDirecta: Ref<boolean>,
+) {
+  const sesion = usarSesion();
+  const soloEfectivo = computed(() => haySoloEfectivo(esDirecta.value, sesion.moduloActivo('bancos')));
   return {
+    soloEfectivo,
     cobroAbierto: usarVentanaDeCobro(cobro.venta, cobro.yaGuardada, cobro.sinConfirmar),
     productoConDescuento: ref<string | null>(null),
-    medios: computed(() => mediosParaCobrar(catalogo.datos.value.medios)),
+    medios: computed(() => mediosDeLaVenta(mediosParaCobrar(catalogo.datos.value.medios), soloEfectivo.value)),
   };
 }
 
@@ -174,7 +182,7 @@ export function usarMostrador() {
     vaciar: vaciarSinPerderla(carrito, cobro),
     ...{ sesion: usarSesion(), catalogo, puesto, carrito, cobro, dia, nuevaVenta },
     bloqueo: bloqueoDelPuesto(cobro, alCambiarDeUsuario),
-    ...estadoDeVentanas(catalogo, cobro),
+    ...estadoDeVentanas(catalogo, cobro, puesto.esDirecta),
     ...pantallaDe(puesto, catalogo, dia),
   };
 }

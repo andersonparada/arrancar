@@ -62,11 +62,10 @@ function usarVentanaDeCorreccion(
   return { ventana, segunda };
 }
 
-/** Al cambiar la fecha solo se vuelve a pedir el tope: lo que el depósito llevaba sin recibo no se toca. */
+/** El tope al corregir cuenta lo que el propio depósito ya llevaba. */
 const topeAlCorregir = (deposito: () => DepositoConRecibos | null, tope: Ref<number | null>): OpcionesDeTope => ({
   tope,
   pedirTope: (fecha) => apiDepositosDeEfectivo.topeDeCorreccion(deposito()!.id, fecha),
-  rellenaAlCambiarFecha: false,
 });
 
 /** Vigente y con los dos permisos: anular un depósito y depositar. */
@@ -89,7 +88,7 @@ export function usarCorreccionDeDeposito(
   const recibos = computed(() => (deposito() ? recibosParaCorregir(deposito()!, datos.recibos.value) : []));
   const tope = ref<number | null>(null);
   const { ventana, segunda } = usarVentanaDeCorreccion(deposito, { recibos, tope }, alTerminar);
-  const { proponer, ...sumas } = usarSumas(recibos, ventana, topeAlCorregir(deposito, tope));
+  const { leerTope, ...sumas } = usarSumas(recibos, ventana, topeAlCorregir(deposito, tope));
   return {
     ...ventana,
     ...sumas,
@@ -101,7 +100,7 @@ export function usarCorreccionDeDeposito(
     disponible: computed(() => cuentas.bancosActivo.value && sePuedeCorregir(deposito())),
     abrir: async (): Promise<void> => {
       ventana.abrir();
-      await Promise.all([datos.cargar(), proponer(false)]);
+      await Promise.all([datos.cargar(), leerTope()]);
     },
   };
 }

@@ -11,12 +11,10 @@ interface VentanaConEdicion {
   abierta: Ref<boolean>;
 }
 
-/** `rellenaAlCambiarFecha` es falso al corregir: la ventana conserva lo que el depósito llevaba sin recibo. */
 export interface OpcionesDeTope {
   pedirTope: PedirTope;
   /** Donde queda el tope; lo crea quien abre la ventana porque también lo usa al enviar. */
   tope: Ref<number | null>;
-  rellenaAlCambiarFecha?: boolean;
 }
 
 /** El tope llega como texto y puede ser negativo. */
@@ -25,32 +23,32 @@ const centavosDelTope = (texto: string): number | null => {
   return centavos !== null && texto.startsWith('-') ? -centavos : centavos;
 };
 
-/** El tope de lo que se deposita sin recibo con la fecha escrita; al cambiarla se vuelve a pedir. */
-function usarTope({ edicion, abierta }: VentanaConEdicion, opciones: OpcionesDeTope) {
-  const { pedirTope, tope, rellenaAlCambiarFecha = true } = opciones;
-  async function proponer(rellenar = true): Promise<void> {
+/**
+ * El tope de lo que se deposita sin recibo con la fecha escrita; al cambiarla se vuelve a pedir. Nunca se escribe en el
+ * campo: lo que se depositó lo dice la boleta, y un monto propuesto hacía anotar dinero que no salió.
+ */
+function usarTope({ edicion, abierta }: VentanaConEdicion, { pedirTope, tope }: OpcionesDeTope) {
+  async function leerTope(): Promise<void> {
     const texto = await pedirTope(edicion.value.fecha || undefined).then(
       ({ montoSinRecibo }) => montoSinRecibo,
       () => '',
     );
     tope.value = texto === '' ? null : centavosDelTope(texto);
-    // Un tope negativo no se escribe en el campo: se explica aparte.
-    if (rellenar) edicion.value.montoSinRecibo = tope.value !== null && tope.value > 0 ? texto : '';
   }
   watch(
     () => edicion.value.fecha,
-    () => void (abierta.value && proponer(rellenaAlCambiarFecha)),
+    () => void (abierta.value && leerTope()),
   );
-  return { proponer };
+  return { leerTope };
 }
 
 /** Lo que suma la ventana: los recibos marcados y las cuentas de lo que se deposita. */
 export function usarSumas(recibos: { value: ReciboPendiente[] }, ventana: VentanaConEdicion, opciones: OpcionesDeTope) {
   const { edicion } = ventana;
   const { tope } = opciones;
-  const { proponer } = usarTope(ventana, opciones);
+  const { leerTope } = usarTope(ventana, opciones);
   const calculo = computed(() =>
     cuentasDelDeposito(edicion.value, contextoDelDeposito(recibos.value, edicion.value.cobroIds, tope.value)),
   );
-  return { tope, proponer, calculo };
+  return { tope, leerTope, calculo };
 }

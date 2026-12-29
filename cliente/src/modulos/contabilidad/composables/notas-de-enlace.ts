@@ -7,6 +7,7 @@ import type { FilaDeEnlace } from './edicion-de-enlaces';
 export function notasDeLaFila(rol: RolDeEnlace, fila: FilaDeEnlace): string[] {
   const admitidas = textoDeCuentasAdmitidas(rol, fila.llave);
   const notas = [
+    fila.enlace?.aviso ? `Aviso: ${fila.enlace.aviso}` : null,
     admitidas === textoDeCuentasAdmitidas(rol, null) ? null : admitidas,
     !fila.enlace && fila.siFalta ? `Sin cuenta propia, ${fila.siFalta}.` : null,
     AYUDA_DE_LLAVE[`${rol.rol}|${fila.llave}`] ?? null,

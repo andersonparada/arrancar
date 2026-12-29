@@ -18,6 +18,7 @@ const props = defineProps<{
   lineas: LineaDelCarrito[];
   totalEnCentavos: number;
   medios: MedioParaCobrar[];
+  soloEfectivo?: boolean;
   motivoPedido: boolean;
   cobrando: boolean;
   permisos: PermisosDeVenta;
@@ -59,6 +60,7 @@ function descontar(descuento: DescuentoEnEdicion | null): void {
     :abierta="cobroAbierto"
     :total-en-centavos="totalEnCentavos"
     :medios="medios"
+    :solo-efectivo="soloEfectivo"
     :motivo-pedido="motivoPedido"
     :cobrando="cobrando"
     :permisos="permisos"

@@ -63,6 +63,7 @@ const sugerido = computed(() => (sinTotal.value ? '' : centavosATexto(props.calc
           :sobre-el-tope-centavos="calculo.sobreElTopeCentavos"
           :exceso-centavos="calculo.excesoCentavos"
           :hay-recibos-sin-marcar="recibos.length > edicion.cobroIds.length"
+          :al-corregir="alCorregir ?? false"
         />
         <p class="text-sm font-semibold" role="status">Total del depósito: {{ enQuetzales(calculo.totalCentavos) }}</p>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">

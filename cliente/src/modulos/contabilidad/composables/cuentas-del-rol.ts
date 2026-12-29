@@ -11,8 +11,11 @@ export function cuentasDeLaLlave(rol: RolDeEnlace, llave: string | null): Cuenta
   return propia ? { soloIngresos: rol.soloIngresos, ...propia } : delRol;
 }
 
-const esDeIngresos = ({ tipo, naturaleza, rubro }: Cuenta): boolean =>
-  (tipo === 'resultados' && naturaleza === 'acreedora') || (rubro !== null && RUBROS_DE_INGRESOS.includes(rubro));
+/** Por rubro de ingresos o, si no es un rol que decide por rubro (o la cuenta no lo tiene), por su naturaleza. */
+function esDeIngresos({ tipo, naturaleza, rubro }: Cuenta, porRubro = false): boolean {
+  if (rubro !== null && RUBROS_DE_INGRESOS.includes(rubro)) return true;
+  return !(porRubro && rubro !== null) && tipo === 'resultados' && naturaleza === 'acreedora';
+}
 
 /** Las cuentas que se ofrecen en la fila, para no dejar elegir una que el servidor va a rechazar. */
 export function cuentasDeLaFila(rol: RolDeEnlace, llave: string | null, cuentas: Cuenta[]): Cuenta[] {
@@ -21,7 +24,7 @@ export function cuentasDeLaFila(rol: RolDeEnlace, llave: string | null, cuentas:
     (cuenta) =>
       (!soloIngresos || (cuenta.tipo === 'resultados' && cuenta.naturaleza === 'acreedora')) &&
       (!soloRubros || (cuenta.rubro !== null && soloRubros.includes(cuenta.rubro))) &&
-      !(sinIngresos && esDeIngresos(cuenta)),
+      !(sinIngresos && esDeIngresos(cuenta, rol.ingresosPorRubro)),
   );
 }
 

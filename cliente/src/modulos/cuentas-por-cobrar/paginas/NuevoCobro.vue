@@ -15,13 +15,14 @@ import DineroDelCobro from '../componentes/cobros/DineroDelCobro.vue';
 import ResultadoDelCobro from '../componentes/cobros/ResultadoDelCobro.vue';
 import RetencionesDelCobro from '../componentes/cobros/RetencionesDelCobro.vue';
 import { usarNuevoCobro } from '../composables/cobros/usar-nuevo-cobro';
+import { documentoDeLaRuta } from '../composables/venta-con-factura/cobrar-ahora';
 import { VENTANAS_DE_COBROS } from '../textos-de-cobros';
 
 /** Cobrar: cliente, forma, facturas que cubre, retenciones y cómo se recibió el dinero; al guardar, el recibo. */
 const route = useRoute();
 const router = useRouter();
 const desdeLaRuta = typeof route.query.clienteId === 'string' ? route.query.clienteId : null;
-const cobro = usarNuevoCobro(desdeLaRuta);
+const cobro = usarNuevoCobro(desdeLaRuta, documentoDeLaRuta(route.query));
 const { edicion, cuenta, resumen, errores } = cobro;
 const sinDinero = computed(() => edicion.forma === 'solo_retenciones');
 // Las retenciones se guardan en Libro de ventas: sin él no se ofrecen.

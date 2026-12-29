@@ -1,5 +1,6 @@
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import type { EnlaceDto } from '../../aplicacion/dto/enlace.dto.js';
+import { avisoDeEnlace, type CuentaDelAviso } from '../../dominio/aviso-de-enlace.js';
 import type { CuentaId } from '../../dominio/cuenta.js';
 import { Enlace } from '../../dominio/enlace.js';
 import type { enlaces } from './enlaces.tablas.js';
@@ -28,8 +29,11 @@ export const mapeadorDeEnlace = {
     actualizadoEn,
     creadoPor,
     actualizadoPor,
+    rubro,
+    tipo,
+    naturaleza,
     ...dto
-  }: Fila & Pick<EnlaceDto, 'cuentaCodigo' | 'cuentaNombre'>): EnlaceDto {
-    return dto;
+  }: Fila & Pick<EnlaceDto, 'cuentaCodigo' | 'cuentaNombre'> & CuentaDelAviso): EnlaceDto {
+    return { ...dto, aviso: avisoDeEnlace(dto.rol, { rubro, tipo, naturaleza }) };
   },
 };

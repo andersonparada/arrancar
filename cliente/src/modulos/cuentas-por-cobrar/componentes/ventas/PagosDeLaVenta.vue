@@ -11,7 +11,14 @@ import FilaDePago from '../FilaDePago.vue';
  * Las filas de pago, con «otro medio» para repartir. `tope` es lo más que se puede pagar; `exacto` obliga a cubrirlo y
  * avisa lo que falta.
  */
-const props = defineProps<{ medios: MedioParaCobrar[]; tope: number; pagado: number; exacto: boolean }>();
+const props = defineProps<{
+  medios: MedioParaCobrar[];
+  tope: number;
+  pagado: number;
+  exacto: boolean;
+  /** Con Bancos y venta directa: se dice por qué solo sale efectivo. */
+  soloEfectivo?: boolean;
+}>();
 const pagos = defineModel<PagoEnEdicion[]>({ required: true });
 const emit = defineEmits<{ agregar: [monto: number] }>();
 const restante = computed(() => props.tope - props.pagado);
@@ -21,6 +28,9 @@ const enMonto = (centavos: number) => formatearMonto(centavosATexto(Math.abs(cen
 
 <template>
   <div class="space-y-3">
+    <p v-if="soloEfectivo" role="note" class="text-sm text-tierra-600 dark:text-tierra-300">
+      Aquí solo se anota efectivo. Lo pagado por transferencia o depósito se vende al crédito y se cobra en «Cobrar».
+    </p>
     <FilaDePago
       v-for="(pago, indice) in pagos"
       :key="pago.clave"

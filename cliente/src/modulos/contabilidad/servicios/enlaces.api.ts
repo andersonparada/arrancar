@@ -10,6 +10,8 @@ export interface Enlace {
   cuentaId: string;
   cuentaCodigo: string;
   cuentaNombre: string;
+  /** Algo que revisar de la cuenta elegida; lo dice el servidor. */
+  aviso?: string | null;
 }
 
 /** Las cuentas que admite una llave de un rol, cuando no son las mismas para todas. */
@@ -49,6 +51,8 @@ export interface RolDeEnlace {
   soloRubros: string[] | null;
   soloIngresos: boolean;
   sinIngresos: boolean;
+  /** Con `sinIngresos`: la naturaleza acreedora solo cuenta si la cuenta no tiene rubro. */
+  ingresosPorRubro?: boolean;
   /** No admite cuenta general: cada enlace lleva su llave. */
   llaveObligatoria: boolean;
   cuentasPorLlave: Record<string, CuentasDeLlave> | null;

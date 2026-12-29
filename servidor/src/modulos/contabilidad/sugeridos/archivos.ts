@@ -28,9 +28,9 @@ const PUNTOS_POR_REVISAR = [
 
 /** Lo que estos archivos no enlazan, porque su concepto lo crea cada empresa (`rol: concepto a cuenta`). */
 const ENLACES_A_MANO = [
-  'Ingresos por ventas: «Renta de tierra» a 4.2.08 y «Venta de ganado» a 4.1.02. Sin ese enlace van a 4.1.01.',
+  'Ingresos por ventas: «Renta de tierra cobrada» a 4.2.08 y «Venta de ganado» a 4.1.02. Sin ese enlace van a 4.1.01.',
   'Gasto por concepto del libro y Gastos pagados con el dinero guardado: «Compra de ganado para engorde» a 1.1.29, «Compra de ganado reproductor» a 1.2.11, y «Alimento de animales» y «Medicina de animales» a 5.4.02.',
-  'En los mismos dos roles: «Renta de tierra sin factura» a 5.2.06 (con factura va al costo de la siembra o, sin sembrar, a 5.2.04).',
+  'En los mismos dos roles: «Renta de tierra sin factura» a 5.2.06. Con factura es «Renta de tierra pagada», que va al costo de la siembra, o «Renta de tierra pagada sin sembrar», que va a 5.2.04.',
   'Las cuentas 5.4.01 y 5.4.03 a 5.4.05 no se enlazan: el contador las usa en su partida mensual del ganado.',
 ];
 

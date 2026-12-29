@@ -1,4 +1,5 @@
 import { avisoDeLaCuentaAnterior } from './ayudas-de-enlaces';
+import { nombreDeFila } from './nombre-de-fila';
 import type { Cuenta } from '../servicios/cuentas.api';
 import type { Enlace, LlaveDeEnlace, RolDeEnlace } from '../servicios/enlaces.api';
 
@@ -88,7 +89,7 @@ function filasDeLlaves(rol: RolDeEnlace, llaves: LlavesDelRol): FilaDeEnlace[] {
       const siFalta = siFaltaDe(rol, llave.llave);
       return {
         llave: llave.llave,
-        nombre: llave.nombre,
+        nombre: nombreDeFila(rol, llave.nombre),
         enlace,
         huerfana: false,
         falta: !enlace && !general && siFalta === undefined && exigeCadaLlave(rol),
@@ -103,7 +104,7 @@ const filasHuerfanas = (rol: RolDeEnlace, llaves: LlavesDelRol): FilaDeEnlace[] 
     .filter((enlace) => llaves !== null && enlace.llave !== null && !llaves.some((l) => l.llave === enlace.llave))
     .map((enlace) => ({
       llave: enlace.llave,
-      nombre: enlace.llaveNombre ?? 'Registro desconocido',
+      nombre: nombreDeFila(rol, enlace.llaveNombre ?? 'Registro desconocido'),
       enlace,
       huerfana: true,
       falta: false,

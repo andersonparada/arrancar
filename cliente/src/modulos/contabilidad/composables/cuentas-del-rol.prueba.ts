@@ -61,3 +61,16 @@ describe('cuentas que admite cada fila', () => {
     expect(textoDeCuentasAdmitidas(entradas, 'existencia_inicial')).toBe('No admite cuentas de ingresos.');
   });
 });
+
+describe('el gasto por concepto decide por rubro', () => {
+  const rol = rolDePrueba('gasto_por_concepto', { sinIngresos: true, ingresosPorRubro: true });
+  const conDescuentos = [
+    cuentaDePrueba('4.1', { rubro: 'otros_ingresos', tipo: 'resultados', naturaleza: 'acreedora' }),
+    cuentaDePrueba('4.9', { rubro: null, tipo: 'resultados', naturaleza: 'acreedora' }),
+    cuentaDePrueba('5.9', { rubro: 'costo_de_ventas', tipo: 'resultados', naturaleza: 'acreedora' }),
+  ];
+
+  it('no ofrece ingresos y sí una acreedora de costo', () => {
+    expect(cuentasDeLaFila(rol, null, conDescuentos).map(({ codigo }) => codigo)).toEqual(['5.9']);
+  });
+});
