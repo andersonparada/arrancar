@@ -783,7 +783,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C9** (hecho) | `tramites_fel` y anulación, servidor (`seguridad`) | C4, C6 |
 | **C10** (hecho) | Pantallas de anulación | C9 |
 | **C11** (hecho) | Devolución con nota y los dos caminos de CF (`seguridad`, `contador-guatemala`) | C10 |
-| **C12** | `notas_de_venta`: débito y rebaja (`seguridad`, `contador-guatemala`) | C11 |
+| **C12** (hecho) | `notas_de_venta`: débito y rebaja (`seguridad`, `contador-guatemala`) | C11 |
 | **C13** | Aceptación: cruce con la bandeja, lista de rechazadas y sustitución (`contador-guatemala`) | C9 |
 | **C14** | Cambio de certificador, volver al portal, impedimentos al apagar | C9 |
 | **C15** | Reportes: certificaciones y anulaciones por usuario, caja y tiempo desde la venta; aviso al dueño | C9 |
@@ -1171,6 +1171,43 @@ Devolver de una venta certificada tiene tres caminos, que decide el servidor:
 - Con `notas_a_consumidor_final` encendido, el saldo de una nota a una ficha genérica todavía queda en ella.
 - El contador no ha dado cuenta sugerida para «Devoluciones por regularizar».
 - Las pantallas no se han visto en el navegador ni en un teléfono; falta la revisión de `seguridad`.
+
+#### FEL-C12 (FEL-12): hecho (29/12/2026), servidor y pantallas
+
+En la ficha de la venta certificada se pide una **nota de débito** (cobrar de más) o una **rebaja sin devolver** (nota de
+crédito, o de abono si la factura es de pequeño contribuyente), con concepto de ingreso, monto con IVA y motivo. No toca
+inventario y **nada se mueve hasta que se certifica**; entonces se anota en el Libro de ventas y la cartera (cargo o
+abono) con los mismos eventos de C6. Rechazada, no cambia nada.
+
+- Tabla `cuentas_por_cobrar.notas_de_venta` (en lugar de `cargo_id` lleva `documento_id`, que sirve para cargo y abono).
+  Migraciones: `cuentas-por-cobrar` 0072 y 0073.
+- Permiso `cuentas-por-cobrar.notas-de-venta.crear` (requiere Factura electrónica); se ve con `ventas.ver`. No hay `.ver`
+  propio porque un permiso de ver no puede depender de un módulo. Ningún rol lo recibe por migración.
+- Solo ventas certificadas, entregadas y vigentes, con ficha de cliente y factura a NIT o CUI (a CF solo si la
+  instalación admite notas a CF). Antes de pedirla se ensaya en el Libro (tope, concepto, período).
+- Una nota en trámite por venta. Mientras tanto no se anula ni se devuelve (`AR014`) ni se documenta o condona ese
+  interés; con una anulación o devolución en trámite no se piden notas.
+- Clase fiscal: la de las líneas si todas coinciden; si no, gravada.
+- **Interés por mora:** solo en nota de débito, dentro de los dos meses de la factura, régimen que la admita, hasta lo
+  pendiente y con `intereses.documentar`. Al certificarse queda ligado (`documentado`) con el cálculo de cuando se pidió.
+- Venta de control y factura del portal: sin cambios (la ruta responde 404 y la ficha no muestra nada).
+
+**Decisiones de interfaz**
+
+- Una tarjeta «Notas de débito y rebajas» en la ficha, con estado, PDF y XML; pregunta sola un rato mientras espera.
+- Una sola ventana: qué necesita, monto, concepto (el de la venta ya elegido) y motivo. «Revisar la nota» muestra
+  el total, el IVA, el efecto y los avisos antes de pedirla.
+- El interés es un interruptor que solo sale si hay pendiente cobrable y llena monto y motivo.
+
+**Pendientes**
+
+- Falta la revisión de `seguridad` y del contador. Preguntas: la rebaja no pide segunda persona (el diseño solo exige
+  motivo y permiso); clase fiscal del interés sobre una venta exenta; cuenta de «Intereses por mora» (VCJ-12).
+- Una nota emitida no se anula en la SAT: la venta que la tiene no se puede anular.
+- Venta a NIT o CUI sin ficha de cliente: no admite notas.
+- Las notas en trámite no salen en los avisos de antes de declarar.
+- No hay prueba del asiento contable de estas notas con Contabilidad encendida.
+- Las pantallas no se han visto en el navegador ni en un teléfono.
 
 ### Después: lo que abre la operación real
 
