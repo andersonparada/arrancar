@@ -1,0 +1,1 @@
+CREATE INDEX "movimientos_linea_de_origen_idx" ON "inventarios"."movimientos" USING btree ("linea_de_origen_id") WHERE "inventarios"."movimientos"."linea_de_origen_id" is not null;

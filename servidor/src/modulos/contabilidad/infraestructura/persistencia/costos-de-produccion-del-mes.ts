@@ -37,6 +37,10 @@ const esManoDeObra = sql`(coalesce(${l.rol}, '') = ${MANO_DE_OBRA} or (not ${noE
 
 const manoDeObraGastada = sql<string>`coalesce(sum(${l.debe} - ${l.haber}) filter (where ${esManoDeObra}), 0)`;
 
+/** Lo de planilla que se separó por no deducible y lo asentado en una cuenta marcada así (LAT art. 23). */
+const manoDeObraNoDeducible = sql<string>`coalesce(sum(${l.debe} - ${l.haber}) filter (where ${esManoDeObra}
+  and (coalesce(${l.llave}, '') = 'no_deducible' or ${cuentas.tratamientoFiscal} = 'no_deducible')), 0)`;
+
 /** Los indirectos gastados: las cuentas de costo de producción que no son mano de obra, variación ni lo ya pasado. */
 const indirectosGastados = sql<string>`coalesce(sum(${l.debe} - ${l.haber}) filter (where ${cuentas.rubro} = 'costo_de_produccion'
   and not ${noEsGasto} and not ${esManoDeObra}), 0)`;
@@ -47,7 +51,7 @@ const contabilizadasDel = ({ ejercicio }: ClaveDePeriodo) =>
 export async function costosDeProduccionDelMes(clave: ClaveDePeriodo): Promise<CostosDeProduccionDelMes> {
   const [fila] = await transaccionEnCurso()
     .select({
-      ...{ manoDeObraPasada: pasado('mano_de_obra'), manoDeObraGastada },
+      ...{ manoDeObraPasada: pasado('mano_de_obra'), manoDeObraGastada, manoDeObraNoDeducible },
       ...{ indirectosPasados: pasado('gastos_indirectos'), indirectosGastados },
       manoDeObraEnOtros: pasadoDeOtrosGastos('mano_de_obra'),
       indirectosEnOtros: pasadoDeOtrosGastos('gastos_indirectos'),
@@ -64,6 +68,7 @@ export async function costosDeProduccionDelMes(clave: ClaveDePeriodo): Promise<C
     manoDeObra: clase(fila!.manoDeObraPasada, fila!.manoDeObraGastada, fila!.manoDeObraEnOtros),
     gastosIndirectos: clase(fila!.indirectosPasados, fila!.indirectosGastados, fila!.indirectosEnOtros),
     manoDeObraSinCuenta: fila!.sinCuentaDeManoDeObra,
+    manoDeObraNoDeducible: aCentavos(fila!.manoDeObraNoDeducible),
   };
 }
 

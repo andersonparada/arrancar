@@ -59,7 +59,7 @@ export class RepositorioDeRecetasDrizzle implements RepositorioDeRecetas {
     const filas = await transaccionEnCurso()
       .select({ id: articulos.id, nombre: articulos.nombre })
       .from(articulos)
-      .where(inArray(articulos.id, [...articuloIds]));
+      .where(and(inArray(articulos.id, [...articuloIds]), eq(articulos.activo, true)));
     return new Map(filas.map((fila) => [fila.id, fila.nombre]));
   }
 
@@ -120,6 +120,15 @@ export class RepositorioDeRecetasDrizzle implements RepositorioDeRecetas {
       .where(
         and(eq(recetas.activa, true), eq(recetas.seHace, 'al_vender'), inArray(recetas.articuloId, [...articuloIds])),
       );
+    return filas.map((fila) => fila.articuloId);
+  }
+
+  async articulosAlVender(): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ articuloId: recetas.articuloId })
+      .from(recetas)
+      .innerJoin(versiones, eq(versiones.recetaId, recetas.id))
+      .where(and(eq(recetas.activa, true), eq(recetas.seHace, 'al_vender'), eq(versiones.estado, 'publicada')));
     return filas.map((fila) => fila.articuloId);
   }
 

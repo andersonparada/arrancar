@@ -15,6 +15,7 @@ import { ListarProductos } from '../aplicacion/casos-uso/productos/listar-produc
 import { ObtenerProducto } from '../aplicacion/casos-uso/productos/obtener-producto.js';
 import { VenderSinControlDeExistencia } from '../aplicacion/casos-uso/productos/vender-sin-control.js';
 import { VincularArticulo } from '../aplicacion/casos-uso/productos/vincular-articulo.js';
+import { RecetasAlMomentoEnMediador } from '../infraestructura/produccion-en-mediador.js';
 import { ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { ControlDeExistenciasDrizzle } from '../infraestructura/persistencia/control-de-existencias.drizzle.js';
 import { ProductosControlador } from '../http/productos.controlador.js';
@@ -36,6 +37,7 @@ const dependenciasDeProductos = () => ({
   referencias: new ReferenciasDeProductoDrizzle(),
   modulos: new ModulosDeLaVentaEnRegistro(),
   permisosDeUsuario,
+  recetasAlMomento: new RecetasAlMomentoEnMediador(),
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeProductos>;
@@ -77,5 +79,6 @@ export function rutasDeProductos() {
   const dependencias = dependenciasDeProductos();
   const casos = casosDeUso(dependencias);
   atenderCambiosDeReceta(dependencias);
-  return rutasProductos(new ProductosControlador(casos), intercambioDeProductos(casos, dependencias));
+  const controlador = new ProductosControlador(casos, dependencias.recetasAlMomento);
+  return rutasProductos(controlador, intercambioDeProductos(casos, dependencias));
 }

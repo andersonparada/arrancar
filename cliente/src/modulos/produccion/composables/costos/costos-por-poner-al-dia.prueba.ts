@@ -14,8 +14,12 @@ describe('costos por poner al día', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
   it('dice cuántos lotes, en singular y en plural', () => {
-    expect(fraseDePendientes(1)).toBe('Cambió el precio de compras ya usadas en 1 lote.');
-    expect(fraseDePendientes(3)).toBe('Cambió el precio de compras ya usadas en 3 lotes.');
+    expect(fraseDePendientes(1)).toBe(
+      'Cambió el costo de lo ya usado en 1 lote (una compra anotada después, un flete o una rebaja).',
+    );
+    expect(fraseDePendientes(3)).toBe(
+      'Cambió el costo de lo ya usado en 3 lotes (una compra anotada después, un flete o una rebaja).',
+    );
   });
 
   it('dice si el costo sube o baja', () => {

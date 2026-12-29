@@ -7,6 +7,9 @@ import type { ConsumoGuardado } from '../../puertos/repositorio-de-ordenes.js';
 import type { DependenciasDeOrdenes } from './dependencias-de-ordenes.js';
 import type { LotePreparado } from './preparar-lote.js';
 
+/** Sin reinicio anual el año es 0: el número solo ya no se repite. */
+const codigoDe = (anio: number, numero: number): string => (anio ? `L-${anio}-${numero}` : `L-${numero}`);
+
 export interface Movimientos {
   operador: Operador;
   lote: LotePreparado;
@@ -88,7 +91,7 @@ export class MovedorDeExistencias {
   private loteNuevo({ lote, numero, anio }: Movimientos) {
     const { solicitud, version, producto } = lote;
     if (!producto.manejaLotes) return null;
-    const codigo = solicitud.codigoDeLote ?? (lote.codigoAutomatico ? `L-${anio}-${numero}` : null);
+    const codigo = solicitud.codigoDeLote ?? (lote.codigoAutomatico ? codigoDe(anio, numero) : null);
     if (!codigo) throw new LoteMalEscrito('Escriba el código del lote.');
     const porReceta = version.diasDeVida ? sumarDias(solicitud.fecha, version.diasDeVida) : null;
     const fechaDeVencimiento = producto.manejaVencimiento ? (solicitud.venceEl ?? porReceta) : null;

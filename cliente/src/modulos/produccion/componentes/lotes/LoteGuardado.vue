@@ -2,7 +2,7 @@
 import { CircleCheck, TriangleAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { salieronDe } from '../../composables/lotes/textos-de-lote';
+import { salieronDe, textoDeLoPerdido } from '../../composables/lotes/textos-de-lote';
 import type { Lote } from '../../servicios/lotes.api';
 
 /** Lo que acaba de quedar anotado, con sus avisos. */
@@ -17,7 +17,7 @@ const emit = defineEmits<{ otro: []; ver: [] }>();
       <div>
         <h2 class="font-semibold">Lote n.º {{ lote.numero }} guardado</h2>
         <p class="text-sm">{{ lote.recetaNombre }}: salieron {{ salieronDe(lote) }}.</p>
-        <p v-if="lote.perdidas.length" class="text-sm">Lo perdido quedó anotado.</p>
+        <p v-if="lote.perdidas.length" class="text-sm">{{ textoDeLoPerdido(lote) }}</p>
       </div>
     </div>
     <p v-for="aviso in avisos" :key="aviso" class="flex items-start gap-2 text-sm">

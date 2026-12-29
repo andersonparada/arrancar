@@ -163,6 +163,9 @@ describe('costo esperado, exportar y cambiar la forma (PRO-1b)', () => {
     await fijarVariable(entorno, e, { clave: 'produccion.costos.incluir_mano_de_obra', valor: true });
 
     const con = (await propietario().get(`${RECETAS}/${m.recetaId}`)).cuerpo;
+    // La pantalla de la receta lo lee de la sesión para saber si pide sueldos y gas.
+    const sesion = (await propietario().get('/api/sesion')).cuerpo;
+    expect(sesion.configuracion['produccion.costos.incluir_mano_de_obra']).toBe(true);
     await fijarVariable(entorno, e, { clave: 'produccion.costos.incluir_mano_de_obra', valor: null });
     const sin = (await propietario().get(`${RECETAS}/${m.recetaId}`)).cuerpo;
 

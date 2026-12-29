@@ -10,7 +10,8 @@ export const configuracionDeProduccion: DefinicionConfiguracion[] = [
     esquema: z.boolean(),
     predeterminado: false,
     niveles: ['empresa', 'instalacion'],
-    publica: false,
+    // La receta necesita saberlo: sin esto no se piden sueldos ni gas que después se ignorarían.
+    publica: true,
     auditada: true,
   }),
   definirConfiguracion({

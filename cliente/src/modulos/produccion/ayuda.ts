@@ -36,6 +36,14 @@ export const AYUDA_PRODUCCION = {
       'Si no debía hacerse, pulse «Deshacer» en la puesta al día y escriba por qué.',
     ],
   },
+  reportes: {
+    para: 'Para ver cuánto costó hacer las cosas y si se gastó de más.',
+    pasos: [
+      'Toque el reporte que quiere ver.',
+      'Elija el período con los botones o escriba las dos fechas.',
+      'Pulse «Exportar» para llevarlo a Excel, o «Imprimir».',
+    ],
+  },
   // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
 

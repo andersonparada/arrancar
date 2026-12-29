@@ -9240,7 +9240,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-29 · PRO-5c (pantalla de costos por poner al día).** Lotes con el costo atrasado, «Poner al día» con su
   resumen, deshacer con motivo, aviso en «Lotes» y enlace en el cierre del mes. Se corrigieron los detalles de pantalla
   que quedaban de PRO-2d a PRO-4. Falta revisarlo y verlo en el navegador. Detalle en
-  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §26.
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §27.
+- **2026-12-29 · PRO-6 (reportes de producción).** Costo y margen, esperado contra real, estado de costo de producción
+  y tope del mes, con período, imprimir y Excel. Lo de dinero pide ver costos; las ventas solo se nombran con Ventas y
+  cobros encendido y el tope solo con Contabilidad. Falta revisarlo y verlo en el navegador. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §28.
+- **2026-12-29 · PRO-6R (estado de costo con traslados).** El estado de costo de producción ya cuadra con la
+  contabilidad cuando hay traslados entre bodegas, también en tránsito: quien ve todas las bodegas no los cuenta como
+  entradas ni salidas. El tope del mes ya no se marca «PARCIAL». Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §29.
 - **2026-12-29 · Contabilidad y compras.** Aporte y retiro de socios vienen enlazados de fábrica (3.1.02 y 3.1.04; a una
   empresa ya configurada se le proponen en Enlaces contables); una factura puede respaldar varios recibos, acepta hasta
   Q1.00 de redondeo y la revisión del mes avisa de los recibos sin factura; «Con factura» en Cuentas por pagar; las notas
@@ -9251,3 +9259,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   impide (`planilla.aprobacion.asueto_por_venir`); la reserva de intereses queda fija en el recibo; los errores ya no se
   apilan en ninguna ventana; y las pruebas que faltaban de QA-21. Migraciones Planilla `0233` y `0234` y CxC `0065` y `0066`.
   Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
+- **2026-12-29 · PRO-QA-R (lo que halló el recorrido de Producción).** Lo hecho al momento ya no se vende sin sacar
+  ingredientes; la ficha del lote dice lo que cuesta ahora; el estado de costo por bodega cuadra los traslados; el
+  Mostrador explica lo apartado; no se ofrecen artículos inactivos. Pendientes en
+  `docs/modulos/planes-2026-12-28/PRO-QA.md`; decisiones en `PRODUCCION.md`, §30. Falta verlo en el navegador.

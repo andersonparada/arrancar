@@ -104,3 +104,22 @@ Corrección: para quien ve todas las bodegas, dejar fuera los movimientos `trasl
 - Pendiente: Al integrar, la suite completa la corre el coordinador; las bases con prefijo t_pro10 quedan por borrar.
 - Pendiente: El coordinador debe borrar las bases del prefijo t_pro10.
 - Pendiente: Límite conocido: en los ingredientes comprados de lo hecho al vender, la parte de un flete o rebaja que no queda asignada a ninguna salida no se puede atribuir a una preparación y no se suma al reporte, aunque Contabilidad la lleve a costo de ventas.
+
+## PRO-QA-R
+
+- Revisión hecha solo leyendo el código: no se corrieron pruebas. Los dos hallazgos de esta ronda quedaron resueltos. (1) La prueba de API ahora vende el producto antes del PUT, y `dominio/producto.prueba.ts` cubre `hechoAlMomento` en verdadero y en falso con `conVentas: true`. (2) Lo apartado tiene prueba de API (disponible 98.0000, apartado 2.0000, también en su lote) y caso del cliente. `produccion.costos.incluir_mano_de_obra` se prueba en la sesión y `GastosDeReceta.vue`, encendido y apagado.
+- Cifras rehechas a mano: ficha de mermelada 1,340.00/98 = 13.67 y 1,380.00/98 = 14.08. Traslado con cambio de costo posterior: (1,300.00 + 1,500.00)/200 = 14.00, por 50 = 700.00 en las dos puntas (sin el arreglo, la entrada quedaría en 650.00). La recepción siempre es por el total enviado, así que tomar el valor de la salida es correcto.
+- Reactivar una receta «al momento de venderlo» no revisa ni cambia sus productos (`cambiar-estado-de-receta.ts`). Un producto creado con «Antes, y sale de bodega» mientras la receta estaba inactiva queda mal puesto y sin aviso. Se corrige editándolo, aunque tenga ventas.
+- Un producto del tipo «artículo» ya guardado no cambia ni se avisa al publicar su receta «al momento», y con ventas no se puede corregir. Ya está anotado en `docs/modulos/planes-2026-12-28/PRO-QA.md`.
+- Publicar una receta «al momento» con vigencia futura cambia de inmediato la descarga de sus productos, igual que ya pasaba con la marca de existencia. No comprobé si hasta esa fecha la venta se rechaza por no haber receta vigente.
+- En `produccion-productos-al-momento.api.prueba.ts`, la prueba «el que ya se guardó mal y tiene ventas se puede corregir» no comprueba el estado de `publicarReceta`. Si publicar fallara, el error saldría más abajo, en el PUT, y sería menos claro.
+- En el Mostrador, la nota de un combo que todavía alcanza dice «Alcanza para N» sin mencionar lo apartado, aunque ya está restado (`existencias-del-mostrador.ts` del cliente).
+- Pendiente: No se vio en el navegador (390 px ni modo oscuro) nada de lo corregido: el encargo no permite levantar la aplicación.
+- Pendiente: Falta la revisión estricta de este paso: toca ventas, existencias y costos.
+- Pendiente: Decisión de producto para el representante: en un negocio de una sola persona nadie puede aprobar su propia pérdida y, mientras siga pendiente, bloquea el cierre.
+- Pendiente: Un producto del tipo «artículo» que ya existía no cambia ni se avisa al publicar su receta «al momento»; solo cambian los platillos.
+- Pendiente: La ficha del lote y el reporte esperado contra real dan un «esperado» distinto (1,300.00 y 1,274.00).
+- Pendiente: «Alcanza para» sigue vacío al empezar (ahora con ayuda) y la API responde un mensaje poco claro con sueldos negativos.
+- Pendiente: Quedan sin recorrer los casos de «Sin probar» del informe, y los bajos de revisiones anteriores; todo está anotado en docs/modulos/planes-2026-12-28/PRO-QA.md.
+- Pendiente: El coordinador debe borrar las bases del prefijo t_pro12 y correr la suite completa al integrar.
+- Pendiente: El coordinador borra las bases del prefijo t_pro12 y corre la suite completa al integrar.

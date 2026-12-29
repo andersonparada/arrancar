@@ -70,6 +70,7 @@ export class RecetasControlador {
       recetaId: solicitud.params.recetaId,
       vigenteDesde: solicitud.body.vigenteDesde,
       vista: vistaDe(solicitud),
+      puedeEditarProductos: contextoDe(solicitud).permisos.has('cuentas-por-cobrar.productos.editar'),
     });
 
   cambiarForma = (solicitud: ConId) =>

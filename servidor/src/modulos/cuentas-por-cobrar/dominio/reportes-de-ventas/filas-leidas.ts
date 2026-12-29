@@ -67,6 +67,9 @@ export interface LineaLeida {
   /** El del kardex; nulo si no ha salido de Inventarios o quien pide no ve su bodega. */
   costoCentavos: number | null;
   vendedor: string | null;
+  /** El artículo de inventario y el régimen de IVA con que se vendió; los leen los reportes de otros módulos. */
+  articuloId?: string | null;
+  regimenIva?: string | null;
 }
 
 /** Un lote vencido que salió con autorización, como quedó en la auditoría de la venta. */

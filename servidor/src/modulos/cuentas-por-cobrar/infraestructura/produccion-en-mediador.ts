@@ -10,6 +10,7 @@ import type {
   PedidoDeElecciones,
   PedidoDeOpciones,
   PedidoDePreparacion,
+  RecetasAlMomento,
 } from '../aplicacion/puertos/puertos-de-produccion.js';
 import { RequiereProduccion } from '../dominio/errores-de-descarga.js';
 
@@ -58,5 +59,12 @@ export class ProduccionEnMediador implements OrdenesDeProduccion {
     } catch (error) {
       if (!(error instanceof ModuloNoDisponible)) throw error;
     }
+  }
+}
+
+export class RecetasAlMomentoEnMediador implements RecetasAlMomento {
+  async articulos(operador: Operador): Promise<string[]> {
+    const respuestas = await mediador.preguntarATodos(operador, 'produccion.articulos_al_vender', {});
+    return respuestas.flatMap(({ respuesta }) => respuesta.articuloIds);
   }
 }

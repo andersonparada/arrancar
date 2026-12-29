@@ -1,6 +1,7 @@
 import { auditarCambioDeEstado } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
+import { exigirDescargaDeLaReceta } from '../../apoyo/productos/al-momento.js';
 import { exigirPoderSacarDeBodega, permisosParaLaCasilla } from '../../apoyo/productos/fuera-de-bodega.js';
 import { datosDeProducto } from '../../datos-de-producto.js';
 import type { ProductoDto, SolicitudDeProducto } from '../../dto/producto.dto.js';
@@ -55,8 +56,10 @@ export class ActualizarProducto extends CasoDeUsoConFuncion<
     const producto = await productoExistente(repositorio, productoId);
     const anterior = await consultas.obtener(productoId);
     await this.verificar(operador, { solicitud, anterior, asignaciones });
+    const revision = { operador, solicitud, anterior };
+    const hechoAlMomento = await exigirDescargaDeLaReceta(this.dependencias.recetasAlMomento, revision);
     const conVentas = await repositorio.tieneVentas(producto.id);
-    producto.cambiarDatos(datosDeProducto(solicitud), { conVentas });
+    producto.cambiarDatos(datosDeProducto(solicitud), { conVentas, hechoAlMomento });
     await repositorio.guardar(producto);
     const actual = await consultas.obtener(productoId);
     await this.auditar(anterior, actual);

@@ -106,18 +106,29 @@ interface Contexto {
   esPedido: boolean;
 }
 
+/** «(apartado como pérdida por aprobar: 2 u)»: por qué hay menos de lo que se ve en la bodega. */
+function porLoApartado({ requisitos, existencias }: Contexto): string {
+  const partes = requisitos.flatMap(({ articuloId }) => {
+    const { apartado, unidad } = articuloDe(existencias, articuloId) ?? {};
+    return Number(apartado ?? 0) > 0 ? [formatearCantidadDeInventario(Number(apartado), unidad)] : [];
+  });
+  return partes.length === 0 ? '' : ` (apartado como pérdida por aprobar: ${partes.join(' y ')})`;
+}
+
 /** «12 lb disponibles», o para un combo cuántos combos alcanzan. */
-function estadoPorExistencia({ producto, requisitos, existencias, esPedido }: Contexto): EstadoDeProducto {
+function estadoPorExistencia(contexto: Contexto): EstadoDeProducto {
+  const { producto, requisitos, existencias, esPedido } = contexto;
+  const apartado = porLoApartado(contexto);
   const razon = Math.min(...requisitos.map((r) => hayDe(existencias, r.articuloId) / r.porUnidad));
   // Cuatro decimales, como el inventario: de 0.3 alcanzan 3 de 0.1, no 2.
   const alcanza = Math.round(razon * 10_000) / 10_000;
   if (alcanza <= 0 || (producto.tipo === 'combo' && alcanza < 1)) {
-    if (existencias.sinExistencia === 'bloquear') return faltaExistencia('Sin existencia.', esPedido);
-    return { ...LIBRE, nota: 'Sin existencia: quedará por descargar', alerta: true };
+    if (existencias.sinExistencia === 'bloquear') return faltaExistencia(`Sin existencia${apartado}.`, esPedido);
+    return { ...LIBRE, nota: `Sin existencia${apartado}: quedará por descargar`, alerta: true };
   }
   if (producto.tipo === 'combo') return { ...LIBRE, nota: `Alcanza para ${Math.floor(alcanza)}` };
   const unidad = articuloDe(existencias, requisitos[0]!.articuloId)?.unidad;
-  return { ...LIBRE, nota: `Hay ${formatearCantidadDeInventario(alcanza, unidad)}` };
+  return { ...LIBRE, nota: `Hay ${formatearCantidadDeInventario(alcanza, unidad)}${apartado}` };
 }
 
 /** Lo que impide venderlo antes de mirar cuánto hay; nulo si hay que mirar la existencia. */

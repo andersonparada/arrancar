@@ -36,7 +36,11 @@ export async function existenciasPorBodega(cliente: ClienteApi, articuloId: stri
 }
 
 /** Activa o desactiva el tránsito en los traslados de la empresa del escenario (solo lo hace el soporte). */
-export async function fijarTransito(entorno: EntornoApi, e: EscenarioDeKardex, activo: boolean): Promise<void> {
+export async function fijarTransito(
+  entorno: EntornoApi,
+  e: Pick<EscenarioDeKardex, 'cuenta'>,
+  activo: boolean,
+): Promise<void> {
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
   const ruta = `/api/configuracion/${VARIABLE_DE_TRANSITO}`;
   if (activo) expect((await entorno.soporte.put(ruta, { nivel: 'empresa', valor: true })).estado).toBe(204);

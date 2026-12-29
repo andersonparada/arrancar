@@ -4,6 +4,7 @@ import {
   ProductosEnMemoria,
   ReferenciasDeProductoEnMemoria,
   ModulosDeProductosFijos,
+  RecetasAlMomentoFijas,
 } from '../../../pruebas/dobles-de-productos.js';
 import { PermisosEnMemoria } from '../../../pruebas/dobles-de-autorizaciones.js';
 import type { SolicitudDeProducto } from '../../dto/producto.dto.js';
@@ -42,6 +43,7 @@ beforeEach(() => {
     auditoria: new AuditoriaEnMemoria(),
     modulos,
     permisosDeUsuario: new PermisosEnMemoria(),
+    recetasAlMomento: new RecetasAlMomentoFijas(),
   };
   crear = new CrearProducto(dependencias);
   actualizar = new ActualizarProducto(dependencias);

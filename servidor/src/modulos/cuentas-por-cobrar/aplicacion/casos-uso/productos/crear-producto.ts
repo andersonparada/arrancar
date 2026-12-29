@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
+import { exigirDescargaDeLaReceta } from '../../apoyo/productos/al-momento.js';
 import { exigirPoderSacarDeBodega, permisosParaLaCasilla } from '../../apoyo/productos/fuera-de-bodega.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { Producto } from '../../../dominio/producto.js';
@@ -40,6 +41,7 @@ export class CrearProducto extends CasoDeUsoConFuncion<
     await exigirModuloDelArticulo(modulos, operador, { articuloId: solicitud.articuloId, anterior: null });
     const producto = Producto.crear(Identificador.desde(operador.empresaId), datosDeProducto(solicitud));
     await verificarReferencias(referencias, solicitud, null);
+    await exigirDescargaDeLaReceta(this.dependencias.recetasAlMomento, { operador, solicitud, anterior: null });
     await exigirPoderSacarDeBodega(this.dependencias, { operador, solicitud, anterior: null, asignaciones });
     await repositorio.agregar(producto);
     const creado = await consultas.obtener(producto.id.valor);

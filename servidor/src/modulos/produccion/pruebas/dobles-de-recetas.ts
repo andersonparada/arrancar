@@ -24,6 +24,10 @@ export class RepositorioDeRecetasEnMemoria implements RepositorioDeRecetas {
     return this.recetas.get(id) ?? null;
   }
 
+  async articulosAlVender(): Promise<string[]> {
+    return [];
+  }
+
   async recetasAlVender(articuloIds: readonly string[]): Promise<Receta[]> {
     const ids = await this.hechosAlVender(articuloIds);
     return [...this.recetas.values()].filter((receta) => receta.activa && ids.includes(receta.articuloId));

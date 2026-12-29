@@ -204,7 +204,7 @@ Cada módulo toma el número que siga en su carpeta.
 | Módulo | Migraciones |
 |---|---|
 | `produccion` | `0000_pro1_recetas`, `0001_pro1_disparadores`, `0002_pro1_auditoria_permanente`, `0003_pro2_lotes`, `0004_pro4_preparaciones` (hechas); `0005_pro5_costos`, `0006_pro5_funciones`, `0007_pro4d_porciones` (hechas) |
-| `inventarios` | `0042_pro0_origen_y_existencia`, `0043_pro0_lleva_existencia` (hechas) |
+| `inventarios` | `0042_pro0_origen_y_existencia`, `0043_pro0_lleva_existencia`, `0044_pro6_indice_por_linea_de_origen` (hechas) |
 | `contabilidad` | `0047_pro3_roles_de_produccion` (hecha) |
 | `cuentas-por-cobrar` | `0058_pro4_receta` (rehace `empresas_con_mercaderia_sin_salir`), `0059_pro4_devolucion_de_receta` (hechas) |
 
@@ -432,6 +432,9 @@ Quedan 98 en 1,274.00, a 13.00. Se venden 30: 390.00; quedan 68 en 884.00. IVA e
 | En bodega | 27.76 | 25.50 |
 | Variación al final | 0.00 | 0.00 |
 
+En el sistema A1 reparte 12.25 y 27.75: la puesta al día va antes de la venta en el orden del día
+(1,380.00 × 30 ÷ 98 = 422.45). El centavo de diferencia no es un error.
+
 **C. Banana split a 35.00: 2 bolas de fresa, 1 de vainilla, sin cereza**
 
 - Banano 1.00. Fresa: 2 × 3 oz ÷ 0.90 = 6.6667 oz = 0.4167 lb × 32.00 = 13.33. Vainilla: 0.2083 lb × 30.00 = 6.25. Crema: 0.0625 lb × 20.00 = 1.25. **Costo: 21.83.**
@@ -488,10 +491,12 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-4c** (hecho) | Pantallas con receta fija; nombre nuevo en Productos; «Preparados y vendidos» | frontend | 4b | Sin respuesta marcada; el cajero no ve costos |
 | **PRO-4d** (hecho, falta la revisión estricta; §26) | Opciones, «sin…» y «Usar otro ingrediente», servidor y pantalla | backend y frontend | 4c | C con sus sabores; elección incompleta; un artículo que la receta no permite |
 | **PRO-5** (hecho, falta la revisión estricta; §25) | Diferencias, poner al día, deshacer y avisos del cierre | backend | 2, 3 | B en A1 y A2; F; flete tardío y su anulación en 0.00; diciembre no cierra; quien compra no ve la bodega |
-| **PRO-5c** (hecho, falta revisarlo; §26) | Pantalla de costos por poner al día | frontend | 5 | Textos y permiso |
-| **PRO-6a** | Reportes: costo y margen; esperado contra real | backend y frontend | 4b, 5 | C en los dos regímenes; 66.00 de A1 |
-| **PRO-6b** | Reportes: estado de costo de producción y tope del mes | backend y frontend | 6a | I y J |
+| **PRO-5c** (hecho, falta revisarlo; §27) | Pantalla de costos por poner al día | frontend | 5 | Textos y permiso |
+| **PRO-6a** (hecho, falta revisarlo; §28) | Reportes: costo y margen; esperado contra real | backend y frontend | 4b, 5 | C en los dos regímenes; 66.00 de A1 |
+| **PRO-6b** (hecho, falta revisarlo; §28) | Reportes: estado de costo de producción y tope del mes | backend y frontend | 6a | I y J |
+| **PRO-6R** (hecho; §29) | El estado de costo cuadra con la contabilidad cuando hay traslados | backend | 6b | Traslado y segundo lote más caro el mismo día; traslado en tránsito al corte |
 | **PRO-QA** | Recorrido a 390 px con cada módulo apagado | pruebas-qa | Todo | A a J; cambiar la forma; faltante con otro ingrediente; hacer lotes sin ver costos |
+| **PRO-QA-R** (hecho; §30) | Corregir lo que halló el recorrido | frontend y backend | QA | Producto al momento; ficha del lote puesta al día; traslado con cambio de costo posterior |
 | **PRO-1d** | Importar recetas | backend y frontend | QA | Todo o nada; círculo entre filas |
 | **PRO-7** | Lotes planeados, receta al vender dentro de otra, uso contra conteo, preparar sin vender | por diseñar | Un cliente que lo pida | — |
 
@@ -853,3 +858,75 @@ la revisión del cierre del inventario.
 
 **Pendiente.**
 - Revisión de este paso y recorrido en el navegador a 390 px (PRO-QA): no se levantó la aplicación.
+
+## 28. PRO-6: cómo quedó (servidor y pantallas, 2026-12-29)
+
+**Hecho.** «Reportes de producción» (`/produccion/reportes`, sección Reportes, `produccion.reportes.ver`): costo y
+margen, esperado contra real, estado de costo de producción y tope del mes. Cada uno con período, imprimir y Excel
+(`produccion.reportes.exportar`, queda auditado). Inventarios suma el índice `0044_pro6_indice_por_linea_de_origen`.
+
+**Decisiones.**
+- Lo que lleva dinero pide además `produccion.costos.ver`. «Esperado contra real» se ve sin él, solo con cantidades.
+- El tope del mes solo existe con Contabilidad; compara mes por mes los del período. Con el gasto registrado en
+  administración o ventas dice que no se puede comparar, y muestra aparte la mano de obra no deducible.
+- Las columnas de venta y margen piden Ventas y cobros encendido y `cuentas-por-cobrar.reportes-de-ventas.ver`. Sin el
+  módulo no se nombran las ventas en ningún reporte ni en la lista.
+- Producción no lee tablas de otros módulos: pregunta `produccion.ventas_de_articulos` y `produccion.gasto_del_mes`.
+- La venta es neta de devoluciones. Los combos y lo que aún no tiene costo quedan fuera de la venta y del margen.
+- El 5 % del pequeño contribuyente se estima con la tasa de retención configurada.
+- El estado de costo cubre lo que se hace por lote; «en proceso» son los artículos de tipo producto en proceso.
+- El período va del 1 de enero a hoy si no se dice otro, con un máximo de 366 días.
+- No se citan casillas del formulario de la SAT.
+
+**Pendiente.**
+- Revisión de este paso y recorrido en el navegador a 390 px (PRO-QA): no se levantó la aplicación.
+- Casillas del formulario SAT-1411: no se han podido ver; las valida el contador.
+- Lo devuelto de los componentes de un combo no se resta de las cantidades vendidas en combos.
+
+## 29. PRO-6R: cómo quedó (servidor, 2026-12-29)
+
+**Hecho.** Con traslados entre bodegas el estado de costo ya cuadra con el `saldo_valor` del kardex. El costo de las dos
+mitades de un traslado es informativo y no siempre se anula; antes se sumaba como inventario y lo que sobraba o faltaba
+salía en «otras salidas».
+
+**Decisiones.**
+- Quien ve todas las bodegas no cuenta los movimientos `traslado` en los inventarios ni en las otras salidas. Quien ve
+  solo algunas los cuenta, porque para esa persona la mercadería sí entra y sale.
+- Los demás reportes y sumas de Producción ya estaban bien: solo leen entradas de lotes, salidas, ajustes y movimientos
+  de valor, nunca traslados.
+- A quien no ve todas las bodegas, el estado de costo le dice además que solo cuadra viéndolas todas.
+- El tope del mes es de toda la empresa (sale de la contabilidad) y ya no se marca como «PARCIAL».
+- Sin migraciones.
+
+**Pendiente.**
+- «Todas las bodegas» es el permiso de verlas todas: a quien se le asignaron una por una se le trata como vista parcial y
+  los traslados entre ellas pueden no anularse (su reporte sale marcado «PARCIAL»).
+- En vista parcial: una orden exige ver sus dos bodegas, así que quien ve solo la del producto recibe la entrada sin su
+  costo de producción; y un cambio de costo de lo hecho por lote se atribuye a la bodega de la entrada, no a la de la
+  salida.
+- Un flete o rebaja sobre ingredientes de lo hecho al vender que no quede asignado a ninguna salida no entra en el
+  reporte, aunque Contabilidad lo lleve a costo de ventas.
+- Siguen pendientes los del §28.
+
+## 30. PRO-QA-R: cómo quedó (lo que halló el recorrido, 2026-12-29)
+
+El informe es `PRO-QA-INFORME.md`; lo que no se corrigió está en `PRO-QA.md`.
+
+**Decisiones.**
+- Lo que tiene una receta «al momento de venderlo», activa y en uso, solo se guarda como producto «Se hace aquí (con
+  receta)» que se hace al momento, y no se vincula como artículo de bodega. Al publicar la receta, el producto que ya
+  existía cambia solo (si quien publica puede editar productos; si no, se le avisa). Uno ya guardado mal se corrige
+  aunque tenga ventas. La pregunta a Producción es `produccion.articulos_al_vender`; apagado, no responde nada.
+- La ficha del lote muestra lo que costó al guardar, lo puesto al día, lo que cuesta ahora, y avisa lo pendiente.
+- En el estado de costo, la entrada de un traslado vale lo que vale su salida, y a quien no ve todas las bodegas los
+  traslados se le dicen en su propio renglón.
+- Sin Contabilidad los sueldos y el gas no se piden en la receta y se explica por qué
+  (`produccion.costos.incluir_mano_de_obra` llega ahora en la sesión).
+- El Mostrador resta lo apartado como pérdida por aprobar y lo dice.
+- Los avisos hablan de que cambió el costo (compra anotada después, flete o rebaja), no el precio.
+- Un artículo inactivo no se ofrece como sabor ni como otro ingrediente; lo quitado con «sin…» no impide vender.
+- En «Venta con factura», si cambia la cantidad de un renglón con «sin…», se vuelve a preguntar.
+- Sin migraciones ni permisos nuevos.
+
+**Pendiente.** Ver en el navegador, a 390 px y en modo oscuro, lo corregido; y la revisión estricta de este paso.
+

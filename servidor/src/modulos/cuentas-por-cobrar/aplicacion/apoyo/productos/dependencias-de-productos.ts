@@ -9,6 +9,7 @@ import type { ConsultasProductos } from '../../puertos/consultas-productos.js';
 import type { ModulosDeLaVenta } from '../../puertos/puertos-de-descarga.js';
 import type { ReferenciasDeProducto } from '../../puertos/referencias-de-producto.js';
 import type { RepositorioProductos } from '../../puertos/repositorio-productos.js';
+import type { RecetasAlMomento } from '../../puertos/puertos-de-produccion.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** Lo que usan los casos de uso de los productos. */
@@ -20,6 +21,7 @@ export interface DependenciasDeProductos {
   auditoria: Auditoria;
   modulos: ModulosDeLaVenta;
   permisosDeUsuario: PermisosDeUsuario;
+  recetasAlMomento: RecetasAlMomento;
 }
 
 /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */

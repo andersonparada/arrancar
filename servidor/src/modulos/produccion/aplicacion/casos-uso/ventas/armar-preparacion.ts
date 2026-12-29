@@ -55,11 +55,27 @@ export class ArmadorDePreparacion {
     return medido!.cantidadBase;
   }
 
+  /** Lo quitado no sale de la bodega: no importa que su artículo esté inactivo. */
   async enUnidadBase(operador: Operador, escritos: RenglonDePreparacion[]): Promise<RenglonDePreparacion[]> {
+    const salen = await this.medidos(
+      operador,
+      escritos.filter((r) => !r.quitado),
+      false,
+    );
+    const quitados = await this.medidos(
+      operador,
+      escritos.filter((r) => r.quitado),
+      true,
+    );
+    return [...salen, ...quitados];
+  }
+
+  private async medidos(operador: Operador, escritos: RenglonDePreparacion[], aceptarInactivos: boolean) {
     if (escritos.length === 0) return [];
     const medidos = await this.dependencias.inventario.medir(
       operador,
       escritos.map(({ articuloId, cantidad, unidadId }) => ({ articuloId, cantidad, unidadId })),
+      aceptarInactivos,
     );
     return escritos.flatMap((escrito, indice) => {
       const { cantidadBase, unidadBaseId } = medidos[indice]!;

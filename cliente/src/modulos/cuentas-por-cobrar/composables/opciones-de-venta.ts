@@ -185,7 +185,8 @@ export function faltaEnElRenglon(pasos: readonly PasoDeOpciones[], preparados: r
     );
     const sin = Number(suya?.sin ?? 0);
     const puestas = (suya?.articulos ?? []).reduce((suma, a) => suma + Number(a.veces), 0);
-    if (sin > paso.unidades) return true;
+    // «Sin …» vale para todas las unidades del renglón: si la cantidad cambió, se vuelve a preguntar.
+    if (sin > 0 && sin !== paso.unidades) return true;
     return paso.renglon.seElige && redondear(puestas + sin * paso.renglon.veces) !== paso.requerido;
   });
 }

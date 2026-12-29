@@ -23,6 +23,7 @@ const quitar = (clave: number): void =>
       <CampoTexto
         :model-value="edicion.rendimiento"
         etiqueta="Alcanza para"
+        ayuda="Cuántos salen con estas cantidades; por ejemplo, 1."
         modo-de-entrada="decimal"
         @update:model-value="cambiar({ rendimiento: $event ?? '' })"
       />

@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { costoDe, ingredienteDe, rendimientoDe, vigenciaDe } from '../../composables/recetas/detalles-de-receta';
+import {
+  costoDe,
+  extrasDe,
+  ingredienteDe,
+  rendimientoDe,
+  vigenciaDe,
+} from '../../composables/recetas/detalles-de-receta';
 import type { Version } from '../../servicios/recetas.api';
 
 /** Una versión de la receta: desde cuándo rige, para cuántos alcanza y qué lleva. */
@@ -20,6 +26,7 @@ defineProps<{ version: Version }>();
         {{ ingredienteDe(renglon) }}
       </li>
     </ul>
+    <p v-if="extrasDe(version)" class="text-sm">{{ extrasDe(version) }}</p>
     <p v-if="costoDe(version)" class="text-sm font-medium">{{ costoDe(version) }}</p>
     <p v-if="version.preparacion" class="text-sm whitespace-pre-line">{{ version.preparacion }}</p>
   </TarjetaBase>
