@@ -3,7 +3,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { configuracion } from '../configuracion.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
-import { publicarModulo } from './soporte/publicar-permisos.js';
 
 const RUTA = '/api/presupuestos/presupuestos';
 const RUBROS = '/api/presupuestos/rubros';
@@ -15,7 +14,6 @@ let rubroId = '';
 let anio = 2030;
 
 beforeAll(async () => {
-  publicarModulo('presupuestos');
   const modulos = ['presupuestos'];
   cuenta = await darDeAltaCuenta(entorno, { nombre: 'Planes', usuario: 'duenoplanes', modulos });
   otra = await darDeAltaCuenta(entorno, { nombre: 'Vecinos', usuario: 'duenovecino', modulos });

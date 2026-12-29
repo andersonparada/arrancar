@@ -5,8 +5,10 @@ import type { RegistrarCambio } from '../aplicacion/casos-uso/cambios/registrar-
 import type { ActualizarRenglon } from '../aplicacion/casos-uso/renglones/actualizar-renglon.js';
 import type { AgregarRenglon } from '../aplicacion/casos-uso/renglones/agregar-renglon.js';
 import type { EliminarRenglon } from '../aplicacion/casos-uso/renglones/eliminar-renglon.js';
+import type { GuardarRenglonesEnLote } from '../aplicacion/casos-uso/renglones/guardar-renglones-en-lote.js';
 import type {
   CambioSolicitado,
+  LoteSolicitado,
   ParamsPresupuesto,
   ParamsRenglon,
   RenglonSolicitado,
@@ -18,6 +20,7 @@ export interface CasosDeUsoDeRenglones {
   eliminar: EliminarRenglon;
   cambiar: RegistrarCambio;
   cambios: ListarCambios;
+  lote: GuardarRenglonesEnLote;
 }
 
 /** Los renglones de un presupuesto y sus cambios. */
@@ -42,6 +45,12 @@ export class RenglonesControlador {
     await this.casosDeUso.eliminar.ejecutar(operadorDe(solicitud), solicitud.params);
     return respuesta.status(204).send();
   };
+
+  lote = (solicitud: FastifyRequest<{ Params: ParamsPresupuesto; Body: LoteSolicitado }>) =>
+    this.casosDeUso.lote.ejecutar(operadorDe(solicitud), {
+      presupuestoId: solicitud.params.presupuestoId,
+      solicitud: solicitud.body,
+    });
 
   cambios = (solicitud: FastifyRequest<{ Params: ParamsPresupuesto }>) =>
     this.casosDeUso.cambios.ejecutar(operadorDe(solicitud), solicitud.params.presupuestoId);

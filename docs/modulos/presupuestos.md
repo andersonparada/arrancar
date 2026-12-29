@@ -4,14 +4,14 @@ Presupuesto por rubro y mes. Apagado de fábrica. El diseño aprobado, con sus r
 [planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md](planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md); aquí solo va lo que ya
 está programado.
 
-## Programado (servidor; todavía sin pantallas)
+## Programado (servidor y pantallas de rubros y presupuesto)
 
 | Recurso | API | Baja |
 |---|---|---|
 | Rubros, con Excel | `/api/presupuestos/rubros` | Se inactivan |
 | Cuentas y conceptos de un rubro | `/api/presupuestos/rubros/:id/origenes` | Se quitan, con auditoría |
 | Presupuestos | `/api/presupuestos/presupuestos` (más `aprobar`, `principal` y `copiar`) | Solo un borrador |
-| Renglones, con Excel | `…/:id/renglones` | Solo en borrador, con auditoría |
+| Renglones, con Excel y en lote | `…/:id/renglones` (y `/lote`) | Solo en borrador, con auditoría |
 | Ampliaciones, reducciones y traslados | `…/:id/cambios` | No se borran |
 
 ## Reglas que también garantiza la base
@@ -32,7 +32,12 @@ copiar. Lo revisa la aplicación, con el presupuesto bloqueado; la base no tiene
 `presupuestos.presupuestos.{ver,crear,editar,eliminar,aprobar,importar,exportar}`.
 `presupuestos.cambios.exigir_motivo` (empresa, auditada, apagada de fábrica).
 
-Todo queda **en preparación** hasta que existan las pantallas (paso A3): no se ofrece a ningún rol.
+Soporte no crea ni aprueba presupuestos (`permisos-de-soporte.ts`).
+
+## Pantallas
+
+**Presupuestos** (lista, nombre y meses, ficha) y **Rubros**, ambas en «Administración». Las decisiones de interfaz
+están en el diseño, «PRES-A3: cómo quedó».
 
 ## Con módulos apagados
 

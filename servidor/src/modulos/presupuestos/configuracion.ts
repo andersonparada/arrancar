@@ -3,7 +3,7 @@ import { definirConfiguracion } from '../core/modulos-sistema/definicion-modulo.
 
 export const EXIGIR_MOTIVO = 'presupuestos.cambios.exigir_motivo';
 
-/** Solo por empresa y con motivo: la cambia soporte. En preparación hasta que existan las pantallas. */
+/** Solo por empresa y con motivo: la cambia soporte. Llega al cliente para marcar el motivo como obligatorio. */
 export const configuracionDePresupuestos = [
   definirConfiguracion({
     clave: EXIGIR_MOTIVO,
@@ -12,6 +12,6 @@ export const configuracionDePresupuestos = [
     predeterminado: false,
     niveles: ['empresa'],
     auditada: true,
-    enPreparacion: true,
+    publica: true,
   }),
 ];

@@ -1,7 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
-import { publicarModulo } from './soporte/publicar-permisos.js';
 
 const RUTA = '/api/presupuestos/rubros';
 const entorno = usarEntornoApi();
@@ -20,7 +19,6 @@ const datos = (cambios: Record<string, unknown> = {}) => ({
 });
 
 beforeAll(async () => {
-  publicarModulo('presupuestos');
   const modulos = ['presupuestos'];
   cuenta = await darDeAltaCuenta(entorno, { nombre: 'Generada', usuario: 'propietariogenerado', modulos });
   otraCuenta = await darDeAltaCuenta(entorno, { nombre: 'Ajena', usuario: 'propietarioajeno', modulos });

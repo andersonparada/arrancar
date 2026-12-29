@@ -35,6 +35,14 @@ export const esquemaRenglon = z.object({
     .transform((meses) => meses ?? 0),
 });
 
+/** Lo más que entra de una vez: veinticuatro meses caben de sobra. */
+const MAXIMO_POR_LOTE = 500;
+
+export const esquemaLote = z.object({
+  agregar: z.array(esquemaRenglon).max(MAXIMO_POR_LOTE).default([]),
+  quitar: z.array(z.uuid().toLowerCase()).max(MAXIMO_POR_LOTE).default([]),
+});
+
 export const esquemaAprobacion = z.object({ esPrincipal: z.boolean().optional() });
 
 export const esquemaPrincipal = z.object({ esPrincipal: z.boolean(), motivo: textoOpcional(LARGO_DEL_MOTIVO) });
@@ -57,6 +65,7 @@ export const esquemaParamsRenglon = z.object({ presupuestoId: z.uuid(), renglonI
 
 export type PresupuestoSolicitado = z.infer<typeof esquemaPresupuesto>;
 export type RenglonSolicitado = z.infer<typeof esquemaRenglon>;
+export type LoteSolicitado = z.infer<typeof esquemaLote>;
 export type AprobacionSolicitada = z.infer<typeof esquemaAprobacion>;
 export type PrincipalSolicitado = z.infer<typeof esquemaPrincipal>;
 export type CambioSolicitado = z.infer<typeof esquemaCambio>;

@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { empresaConInicio } from './soporte/apertura-por-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
-import { publicarModulo } from './soporte/publicar-permisos.js';
 
 const RUBROS = '/api/presupuestos/rubros';
 const CUENTAS = '/api/contabilidad/cuentas';
@@ -38,7 +37,6 @@ async function nomenclatura(): Promise<void> {
 }
 
 beforeAll(async () => {
-  publicarModulo('presupuestos');
   const modulos = ['presupuestos', 'terceros', 'contabilidad', 'libro-de-compras'];
   cuenta = await empresaConInicio(entorno, { nombre: 'Origenes', usuario: 'duenoorigenes', modulos });
   otra = await darDeAltaCuenta(entorno, { nombre: 'Sin libros', usuario: 'sinlibros', modulos: ['presupuestos'] });

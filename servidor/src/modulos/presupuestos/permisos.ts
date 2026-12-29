@@ -1,6 +1,5 @@
 import type { DefinicionPermiso } from '../core/modulos-sistema/definicion-modulo.js';
 
-/** En preparación hasta que existan las pantallas (PRES-A3): no se ofrecen a ningún rol. */
 export const PERMISOS_DE_PRESUPUESTOS: DefinicionPermiso[] = [
   { clave: 'presupuestos.rubros.ver', descripcion: 'Ver rubros de presupuesto' },
   { clave: 'presupuestos.rubros.crear', descripcion: 'Registrar rubros de presupuesto' },
@@ -17,4 +16,4 @@ export const PERMISOS_DE_PRESUPUESTOS: DefinicionPermiso[] = [
   },
   { clave: 'presupuestos.presupuestos.importar', descripcion: 'Importar renglones de presupuesto desde Excel' },
   { clave: 'presupuestos.presupuestos.exportar', descripcion: 'Exportar presupuestos a Excel', reservado: true },
-].map((permiso) => ({ ...permiso, enPreparacion: true }));
+];

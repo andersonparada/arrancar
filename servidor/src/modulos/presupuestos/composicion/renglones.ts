@@ -8,6 +8,7 @@ import { RegistrarCambio } from '../aplicacion/casos-uso/cambios/registrar-cambi
 import { ActualizarRenglon } from '../aplicacion/casos-uso/renglones/actualizar-renglon.js';
 import { AgregarRenglon } from '../aplicacion/casos-uso/renglones/agregar-renglon.js';
 import { EliminarRenglon } from '../aplicacion/casos-uso/renglones/eliminar-renglon.js';
+import { GuardarRenglonesEnLote } from '../aplicacion/casos-uso/renglones/guardar-renglones-en-lote.js';
 import { ListarRenglones } from '../aplicacion/casos-uso/renglones/listar-renglones.js';
 import type { RenglonDto } from '../aplicacion/dto/presupuesto.dto.js';
 import { EXIGIR_MOTIVO } from '../configuracion.js';
@@ -49,6 +50,7 @@ export function rutasDeRenglones() {
     eliminar: new EliminarRenglon(dependencias),
     cambiar: new RegistrarCambio({ ...dependencias, exigirMotivo }),
     cambios: new ListarCambios(dependencias),
+    lote: new GuardarRenglonesEnLote(dependencias),
   };
   const excel = intercambioDeRenglones(casos.agregar, new ListarRenglones(dependencias));
   return rutasRenglones(new RenglonesControlador(casos), excel);

@@ -559,7 +559,7 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 | | **A. Presupuestos** | Aprobación del dueño | |
 | A1 | **Hecho (28-12-2026, `PRES-A1`).** Servidor: tablas, RLS, permisos, rubros y orígenes con cuentas de resultados | — | Bajo |
 | A2 | **Hecho (28-12-2026, `PRES-A2`).** Servidor: presupuesto, renglones, aprobar, cambios, copiar, Excel y disparador | A1 | Bajo |
-| A3 | Pantallas de rubros y presupuesto | A2 | Bajo |
+| A3 | **Hecho (28-12-2026, `PRES-A3`).** Pantallas de rubros y presupuesto | A2 | Bajo |
 | A4 | Servidor: presupuesto contra real, con período 13 y «Sin rubro» | A2 | Medio |
 | A5 | Pantalla, impresión y Excel | A4 | Bajo |
 | A6 | Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
@@ -644,6 +644,40 @@ No va a `main` antes del 15-02-2027.
 - **Dato nuevo del dueño: «hay agroservicios que no dan factura electrónica como tal».** A1 y A2 no cambian. Para A4:
   sin Contabilidad, el real sale del Libro de compras, así que una compra sin documento registrado no se vería. Para B3
   («No me van a dar factura»): preguntarle qué papel entregan y que el contador diga cómo se registra.
+
+### PRES-A3: cómo quedó (28-12-2026)
+
+Pantallas de **Rubros** y **Presupuestos** (lista, nombre y meses, ficha). Sus permisos y su configuración ya no están
+en preparación. El módulo sigue apagado de fábrica y no va a `main` antes del 15-02-2027.
+
+**Decisiones de pantalla** (se pueden cambiar)
+
+- Para quien empieza: un presupuesto nuevo viene llenado (empieza el mes que viene, 12 meses); se escribe una vez
+  «cada mes» o «una vez» y antes de guardar se dice cuánto se anotará; «Nuevo rubro» se abre dentro del presupuesto y
+  solo pide nombre y «¿Qué es?».
+- Celular: un rubro a la vez, se toca para ver sus meses. Computadora (desde 768 px): cuadrícula de 12 meses. En
+  borrador cada casilla se guarda sola; en uso, tocarla abre ampliar, reducir o trasladar.
+- Las secciones (gastos, compras, inversiones, ingresos, solo dinero) tienen cada una su total y nunca se suman.
+- «Cambiar» una línea la carga en el formulario si sus meses son seguidos e iguales; si no, se corrige por casilla.
+- «Guardar y usar» aprueba, con el resumen de los totales por sección.
+- En el menú, las dos opciones van en «Administración», que es donde se importa y exporta por Excel.
+- El botón de cuentas y conceptos de un rubro nombra solo lo que la cuenta tiene.
+
+**Lo que se agregó en el servidor**
+
+- `POST …/:id/renglones/lote` (quitar y agregar en una transacción, hasta 500 de cada uno): lo de «cada mes» entra
+  entero o no entra.
+- `GET …/rubros/:id/origenes` dice qué admite el rubro (`admite`), para no repetir la regla en el cliente.
+- `presupuestos.cambios.exigir_motivo` llega en la sesión, para marcar el motivo como obligatorio.
+
+**Pendiente**
+
+- Sigue sin preguntarse al representante el **gasto no previsto en un aprobado**: la pantalla no agrega renglones y la
+  ayuda dice de anotar en 0 lo que aún no se sabe.
+- El Excel lleva una fila por mes (no tiene «cada mes»).
+- No se probó subir un Excel desde el navegador (lo cubren las pruebas de la API) ni con un usuario de permisos
+  parciales. Falta que alguien que nunca hizo un presupuesto lo intente.
+- Quien tiene presupuestos pero no `presupuestos.rubros.ver` ve un aviso al abrir la ficha y no puede elegir rubro.
 
 ## 16. Respuesta del representante
 

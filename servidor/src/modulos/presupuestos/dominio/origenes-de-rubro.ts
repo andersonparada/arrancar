@@ -23,6 +23,9 @@ const NOMBRE_DE_CLASE: Readonly<Record<ClaseDeOrigen, string>> = {
   concepto: 'conceptos de gasto',
 };
 
+/** Las clases de origen que se le pueden ligar a un rubro que mide eso. */
+export const clasesAdmitidas = (mide: MedidaDeRubro): readonly ClaseDeOrigen[] => ADMITIDOS[mide];
+
 /** @throws OrigenDeRubroInvalido si un rubro con esa medida no admite esa clase de origen. */
 export function exigirClaseAdmitida(mide: MedidaDeRubro, clase: ClaseDeOrigen): void {
   if (!ADMITIDOS[mide].includes(clase))

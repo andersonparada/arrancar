@@ -47,6 +47,12 @@ export interface CambioDto {
 export type SolicitudDePresupuesto = DatosDePresupuesto;
 export type SolicitudDeRenglon = DatosDeRenglon;
 
+/** Lo que se quita y se agrega de una sola vez en un borrador. */
+export interface SolicitudDeLote {
+  agregar: SolicitudDeRenglon[];
+  quitar: string[];
+}
+
 export interface SolicitudDeCambio {
   clase: ClaseDeCambio;
   renglonId: string;

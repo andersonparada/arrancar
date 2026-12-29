@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import type { DatosRubro, Rubro } from '../../servicios/rubros.api';
+import { datosDeRubro, edicionDe, siguienteOrden } from './edicion-de-rubro';
+
+const datos: DatosRubro = {
+  nombre: 'Registro de prueba',
+  grupo: 'Registro de prueba',
+  orden: 7,
+  mide: 'ingreso',
+  mueveDinero: true,
+  pagaIva: true,
+  activo: true,
+};
+const rubro: Rubro = { id: 'registro-1', ...datos };
+
+describe('ventana de rubros', () => {
+  it('lo que se abre para editar se manda igual si no se cambia nada', () => {
+    expect(datosDeRubro(edicionDe(rubro))).toEqual(datos);
+    expect(edicionDe(rubro).id).toBe(rubro.id);
+  });
+
+  it('un registro nuevo empieza sin id', () => {
+    expect(edicionDe()).toMatchObject({ abierta: true, id: null });
+  });
+
+  it('el orden de uno nuevo sigue al mayor, sin pasar de 999', () => {
+    expect(siguienteOrden([])).toBe(1);
+    expect(siguienteOrden([rubro])).toBe(8);
+    expect(siguienteOrden([{ ...rubro, orden: 999 }])).toBe(999);
+  });
+
+  it('lo que no se llena se manda como null', () => {
+    expect(datosDeRubro(edicionDe())).toMatchObject({ grupo: null });
+  });
+});

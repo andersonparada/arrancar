@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import {
   esquemaCambio,
+  esquemaLote,
   esquemaParamsPresupuesto,
   esquemaParamsRenglon,
   esquemaRenglon,
@@ -23,6 +24,11 @@ function rutasDeEscritura(app: Aplicacion, controlador: RenglonesControlador) {
     schema: { ...delPresupuesto, body: esquemaRenglon },
     preHandler: editar,
     handler: controlador.agregar,
+  });
+  app.post(`${RUTA}/renglones/lote`, {
+    schema: { ...delPresupuesto, body: esquemaLote },
+    preHandler: editar,
+    handler: controlador.lote,
   });
   app.put(`${RUTA}/renglones/:renglonId`, {
     schema: { ...delRenglon, body: esquemaRenglon },

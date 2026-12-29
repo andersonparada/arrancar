@@ -9087,3 +9087,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   reducciones, traslados, copia y Excel; lo aprobado lo protege la base. En su propia rama: no va a `main` antes del
   15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A1 y
   PRES-A2: cómo quedó».
+- **2026-12-28 · PRES-A3 (Presupuestos, pantallas).** Rubros y presupuestos en el celular (390 px, un rubro a la vez) y
+  en la computadora (cuadrícula de 12 meses): se escribe «cada mes» o «una vez», «Guardar y usar» aprueba y en uso se
+  amplía, reduce o traslada; Excel por presupuesto. En el servidor, renglones en lote y los permisos fuera de
+  preparación. En su propia rama: no va a `main` antes del 15-02-2027. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A3: cómo quedó».
