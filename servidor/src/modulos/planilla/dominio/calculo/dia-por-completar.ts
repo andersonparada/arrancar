@@ -1,3 +1,4 @@
+import { cobraPorCalendario } from '../datos-de-puesto.js';
 import type { DiaPorCompletar } from './complementos-de-la-fecha.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { diasPorFecha, type DiaDeLaFecha } from './dias-por-fecha.js';
@@ -76,7 +77,7 @@ function conLaCondicion(
 function diaDe({ propias, dia, pagadaPorLaCondicion }: Propias, contexto: ContextoDeCalculo): DiaPorCompletar | null {
   const fecha = propias[0]?.fecha ?? '';
   const tramo = tramoDeLaFecha(contexto.entrada.tramos, fecha);
-  if (tramo === undefined || tramo.condicion.tipoDePago === 'sueldo') return null;
+  if (tramo === undefined || cobraPorCalendario(tramo.condicion.tipoDePago)) return null;
   const ordinario = trabajoOrdinario(propias, contexto);
   if (ordinario.length === 0) return null;
   const suma = (lista: NovedadValuada[]) => lista.reduce((total, { monto }) => total + monto, 0);

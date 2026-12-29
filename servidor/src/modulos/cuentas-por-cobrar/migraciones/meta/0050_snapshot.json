@@ -1,5 +1,5 @@
 {
-  "id": "d236960e-cf79-43e2-9d90-dd8893cf2ffa",
+  "id": "4e384d3c-ec1e-4395-99a6-cf1b88bbb49a",
   "prevId": "d6489edc-7c9b-4546-a861-6321476b9719",
   "version": "7",
   "dialect": "postgresql",
@@ -9065,16 +9065,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "uso_de_conexion": {
-          "name": "uso_de_conexion",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "generated": {
-            "as": "case when conexion_fel_id is null then null else 'operacion' end",
-            "type": "stored"
-          }
-        },
         "tipo_dte": {
           "name": "tipo_dte",
           "type": "text",
@@ -9151,22 +9141,6 @@
         }
       },
       "indexes": {
-        "formas_de_venta_conexion_idx": {
-          "name": "formas_de_venta_conexion_idx",
-          "columns": [
-            {
-              "expression": "conexion_fel_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"cuentas_por_cobrar\".\"formas_de_venta\".\"conexion_fel_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "formas_de_venta_nombre_unico": {
           "name": "formas_de_venta_nombre_unico",
           "columns": [
@@ -9256,24 +9230,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "formas_de_venta_conexion_fk": {
-          "name": "formas_de_venta_conexion_fk",
-          "tableFrom": "formas_de_venta",
-          "tableTo": "conexiones",
-          "schemaTo": "facturacion_fel",
-          "columnsFrom": [
-            "conexion_fel_id",
-            "empresa_id",
-            "uso_de_conexion"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "uso"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9312,10 +9268,6 @@
         "formas_de_venta_nombre_largo": {
           "name": "formas_de_venta_nombre_largo",
           "value": "char_length(btrim(\"cuentas_por_cobrar\".\"formas_de_venta\".\"nombre\")) between 1 and 80"
-        },
-        "formas_de_venta_recibo_sin_certificador": {
-          "name": "formas_de_venta_recibo_sin_certificador",
-          "value": "\"cuentas_por_cobrar\".\"formas_de_venta\".\"modo_fel\" is distinct from 'certificador' or \"cuentas_por_cobrar\".\"formas_de_venta\".\"tipo_dte\" is distinct from 'RECI'"
         },
         "formas_de_venta_modo_fel_valido": {
           "name": "formas_de_venta_modo_fel_valido",
@@ -10264,6 +10216,593 @@
       },
       "isRLSEnabled": false
     },
+    "cuentas_por_cobrar.activaciones_de_intereses": {
+      "name": "activaciones_de_intereses",
+      "schema": "cuentas_por_cobrar",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "encendido": {
+          "name": "encendido",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_del_aviso": {
+          "name": "version_del_aviso",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "activaciones_de_intereses_empresa_idx": {
+          "name": "activaciones_de_intereses_empresa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "creado_en",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "activaciones_de_intereses_empresa_id_empresas_id_fk": {
+          "name": "activaciones_de_intereses_empresa_id_empresas_id_fk",
+          "tableFrom": "activaciones_de_intereses",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "activaciones_de_intereses_con_aviso": {
+          "name": "activaciones_de_intereses_con_aviso",
+          "value": "not \"cuentas_por_cobrar\".\"activaciones_de_intereses\".\"encendido\" or \"cuentas_por_cobrar\".\"activaciones_de_intereses\".\"version_del_aviso\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "cuentas_por_cobrar.intereses_liquidados": {
+      "name": "intereses_liquidados",
+      "schema": "cuentas_por_cobrar",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "documento_de_interes_id": {
+          "name": "documento_de_interes_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "importe": {
+          "name": "importe",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "desde": {
+          "name": "desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hasta": {
+          "name": "hasta",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "capital": {
+          "name": "capital",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dias": {
+          "name": "dias",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tasa_anual": {
+          "name": "tasa_anual",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "intereses_liquidados_cargo_idx": {
+          "name": "intereses_liquidados_cargo_idx",
+          "columns": [
+            {
+              "expression": "cargo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "intereses_liquidados_empresa_id_empresas_id_fk": {
+          "name": "intereses_liquidados_empresa_id_empresas_id_fk",
+          "tableFrom": "intereses_liquidados",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "intereses_liquidados_cargo_fk": {
+          "name": "intereses_liquidados_cargo_fk",
+          "tableFrom": "intereses_liquidados",
+          "tableTo": "documentos",
+          "schemaTo": "cuentas_por_cobrar",
+          "columnsFrom": [
+            "cargo_id",
+            "empresa_id",
+            "cliente_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id",
+            "cliente_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "intereses_liquidados_documento_fk": {
+          "name": "intereses_liquidados_documento_fk",
+          "tableFrom": "intereses_liquidados",
+          "tableTo": "documentos",
+          "schemaTo": "cuentas_por_cobrar",
+          "columnsFrom": [
+            "documento_de_interes_id",
+            "empresa_id",
+            "cliente_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id",
+            "cliente_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "intereses_liquidados_documento_cargo_unico": {
+          "name": "intereses_liquidados_documento_cargo_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "documento_de_interes_id",
+            "cargo_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "intereses_liquidados_importe_positivo": {
+          "name": "intereses_liquidados_importe_positivo",
+          "value": "\"cuentas_por_cobrar\".\"intereses_liquidados\".\"importe\" > 0"
+        },
+        "intereses_liquidados_tipo": {
+          "name": "intereses_liquidados_tipo",
+          "value": "(\"cuentas_por_cobrar\".\"intereses_liquidados\".\"tipo\" = 'documentado' and \"cuentas_por_cobrar\".\"intereses_liquidados\".\"documento_de_interes_id\" is not null)\n        or (\"cuentas_por_cobrar\".\"intereses_liquidados\".\"tipo\" = 'condonado' and \"cuentas_por_cobrar\".\"intereses_liquidados\".\"documento_de_interes_id\" is null and \"cuentas_por_cobrar\".\"intereses_liquidados\".\"motivo\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "cuentas_por_cobrar.pactos_de_interes": {
+      "name": "pactos_de_interes",
+      "schema": "cuentas_por_cobrar",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cuenta_id": {
+          "name": "cuenta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.cuenta_id', true), '')::uuid"
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tasa_anual": {
+          "name": "tasa_anual",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dias_de_gracia": {
+          "name": "dias_de_gracia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "desde": {
+          "name": "desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hasta": {
+          "name": "hasta",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "uso_del_cliente": {
+          "name": "uso_del_cliente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "justificacion_del_uso": {
+          "name": "justificacion_del_uso",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motivo_de_la_tasa": {
+          "name": "motivo_de_la_tasa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archivo_id": {
+          "name": "archivo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "promedio_de_referencia": {
+          "name": "promedio_de_referencia",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fuente_de_referencia": {
+          "name": "fuente_de_referencia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_de_referencia": {
+          "name": "fecha_de_referencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "pactos_de_interes_en_pie_unico": {
+          "name": "pactos_de_interes_en_pie_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cuentas_por_cobrar\".\"pactos_de_interes\".\"hasta\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pactos_de_interes_cliente_idx": {
+          "name": "pactos_de_interes_cliente_idx",
+          "columns": [
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pactos_de_interes_empresa_id_empresas_id_fk": {
+          "name": "pactos_de_interes_empresa_id_empresas_id_fk",
+          "tableFrom": "pactos_de_interes",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "pactos_de_interes_cliente_fk": {
+          "name": "pactos_de_interes_cliente_fk",
+          "tableFrom": "pactos_de_interes",
+          "tableTo": "clientes",
+          "schemaTo": "terceros",
+          "columnsFrom": [
+            "cliente_id",
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id",
+            "cuenta_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pactos_de_interes_archivo_fk": {
+          "name": "pactos_de_interes_archivo_fk",
+          "tableFrom": "pactos_de_interes",
+          "tableTo": "archivos",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "archivo_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "pactos_de_interes_tasa_positiva": {
+          "name": "pactos_de_interes_tasa_positiva",
+          "value": "\"cuentas_por_cobrar\".\"pactos_de_interes\".\"tasa_anual\" > 0"
+        },
+        "pactos_de_interes_gracia": {
+          "name": "pactos_de_interes_gracia",
+          "value": "\"cuentas_por_cobrar\".\"pactos_de_interes\".\"dias_de_gracia\" >= 0"
+        },
+        "pactos_de_interes_fechas": {
+          "name": "pactos_de_interes_fechas",
+          "value": "\"cuentas_por_cobrar\".\"pactos_de_interes\".\"hasta\" is null or \"cuentas_por_cobrar\".\"pactos_de_interes\".\"hasta\" >= \"cuentas_por_cobrar\".\"pactos_de_interes\".\"desde\""
+        },
+        "pactos_de_interes_uso": {
+          "name": "pactos_de_interes_uso",
+          "value": "\"cuentas_por_cobrar\".\"pactos_de_interes\".\"uso_del_cliente\" in ('reventa', 'produccion')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "cuentas_por_cobrar.lineas_de_venta": {
       "name": "lineas_de_venta",
       "schema": "cuentas_por_cobrar",
@@ -10402,12 +10941,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "escenario_de_exencion": {
-          "name": "escenario_de_exencion",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
         },
         "concepto_de_ingreso_id": {
           "name": "concepto_de_ingreso_id",
@@ -12579,12 +13112,6 @@
           "notNull": true,
           "default": "'gravada'"
         },
-        "escenario_de_exencion": {
-          "name": "escenario_de_exencion",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
         "foto_archivo_id": {
           "name": "foto_archivo_id",
           "type": "uuid",
@@ -12880,10 +13407,6 @@
         "productos_clase_fiscal_valida": {
           "name": "productos_clase_fiscal_valida",
           "value": "\"cuentas_por_cobrar\".\"productos\".\"clase_fiscal\" in ('gravada', 'exenta')"
-        },
-        "productos_escenario_de_exencion_valido": {
-          "name": "productos_escenario_de_exencion_valido",
-          "value": "\"cuentas_por_cobrar\".\"productos\".\"escenario_de_exencion\" is null or (\"cuentas_por_cobrar\".\"productos\".\"clase_fiscal\" <> 'gravada' and \"cuentas_por_cobrar\".\"productos\".\"escenario_de_exencion\" between 1 and 99)"
         }
       },
       "isRLSEnabled": false

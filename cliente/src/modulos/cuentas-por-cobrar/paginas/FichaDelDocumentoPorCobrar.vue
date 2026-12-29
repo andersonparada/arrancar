@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CalendarClock, FileMinus2, ScrollText } from 'lucide-vue-next';
+import { computed } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
@@ -9,6 +10,8 @@ import CastigosDelDocumento from '../componentes/castigos/CastigosDelDocumento.v
 import NacioDelRechazo from '../componentes/NacioDelRechazo.vue';
 import AjustesDelDocumento from '../componentes/saldos/AjustesDelDocumento.vue';
 import VentanaDeVencimiento from '../componentes/VentanaDeVencimiento.vue';
+import ResumenDeIntereses from '../componentes/intereses/ResumenDeIntereses.vue';
+import { usarResumenDeIntereses } from '../composables/intereses/usar-resumen-de-intereses';
 import { usarCastigosDelDocumento } from '../composables/castigos/usar-castigos-del-documento';
 import { usarAjustesDelDocumento } from '../composables/saldos/usar-ajustes-del-documento';
 import { notaConSaldoLibre, rutaParaAplicar } from '../composables/aplicaciones/edicion-de-aplicacion';
@@ -28,6 +31,7 @@ import { VENTANAS_DE_APLICACIONES } from '../textos-de-aplicaciones';
 const props = defineProps<{ documentoId: string }>();
 const router = useRouter();
 const { datos: ficha, cargando, fallo, cargar } = usarFichaDelDocumento(() => props.documentoId);
+const { intereses } = usarResumenDeIntereses(computed(() => ficha.value?.clienteId ?? null));
 const vencimiento = usarCambioDeVencimiento(() => ficha.value, cargar);
 const diferencias = usarAjustesDelDocumento(() => ficha.value, cargar);
 const castigos = usarCastigosDelDocumento(() => ficha.value, cargar);
@@ -65,6 +69,7 @@ const volver = {
 
     <DatosDelRegistro :detalles="detallesDeFicha(ficha)" />
     <NacioDelRechazo :documento="ficha" />
+    <ResumenDeIntereses :intereses="intereses" :cliente-id="ficha.clienteId" :cargo-id="ficha.id" />
     <section aria-labelledby="montos">
       <h2 id="montos" class="mb-2 text-sm font-semibold">Montos</h2>
       <DatosDelRegistro :detalles="detallesDeMontos(ficha)" />

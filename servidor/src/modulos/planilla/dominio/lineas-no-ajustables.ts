@@ -1,3 +1,4 @@
+import { CLAVES_DE_COMISION } from './calculo/comision.js';
 import type { Naturaleza } from './naturalezas.js';
 
 /** Son reflejo de un documento o de un cálculo: a mano pagarían dos veces, cobrarían lo perdonado o descuadrarían el IGSS. */
@@ -10,5 +11,11 @@ const POR_QUE_NO_SE_AJUSTA: Partial<Record<Naturaleza, string>> = {
   igss_laboral_asumida: 'Se calcula sola con la cuota del IGSS',
 };
 
-/** Qué decir al rechazar el ajuste a mano de una línea de esa naturaleza; `undefined` si sí se ajusta. */
-export const porQueNoSeAjusta = (naturaleza: Naturaleza): string | undefined => POR_QUE_NO_SE_AJUSTA[naturaleza];
+const SIGUE_A_LA_COMISION = 'Sale de la comisión: ajuste la línea de la comisión y se vuelve a calcular';
+
+/** Qué decir al rechazar el ajuste a mano de una línea; `undefined` si sí se ajusta. */
+export const porQueNoSeAjusta = (linea: {
+  naturaleza: Naturaleza;
+  claveDeSistema: string | null;
+}): string | undefined =>
+  CLAVES_DE_COMISION.has(linea.claveDeSistema ?? '') ? SIGUE_A_LA_COMISION : POR_QUE_NO_SE_AJUSTA[linea.naturaleza];

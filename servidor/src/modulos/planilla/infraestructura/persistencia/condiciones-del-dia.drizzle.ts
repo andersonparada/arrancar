@@ -1,3 +1,4 @@
+import type { TipoDePago } from '../../dominio/datos-de-puesto.js';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -41,6 +42,13 @@ const paraElEstimado = {
 const fechaAncla = sql<string>`(
   select g.fecha_ancla::text from ${gruposDePago} g where g.id = ${condiciones}.grupo_de_pago_id)`;
 
+/** Quien cobra solo comisión se ve en el día como quien tiene sueldo (PL-COM). */
+function comoSeVeEnElDia<T extends { trabajadorId: string; tipoDePago: TipoDePago }>(fila: T) {
+  const { trabajadorId, tipoDePago, ...condicion } = fila;
+  const visto = tipoDePago === 'comision' ? ('sueldo' as const) : tipoDePago;
+  return [trabajadorId, { ...condicion, tipoDePago: visto }] as const;
+}
+
 /** Lo que rige a cada persona ese día, en una sola consulta. */
 export async function condicionesDelDia(trabajadorIds: string[], fecha: string): Promise<Map<string, CondicionDelDia>> {
   if (trabajadorIds.length === 0) return new Map();
@@ -62,5 +70,5 @@ export async function condicionesDelDia(trabajadorIds: string[], fecha: string):
     .innerJoin(relacionesLaborales, conSuRelacion)
     .innerJoin(trabajadores, eq(trabajadores.id, relacionesLaborales.trabajadorId))
     .where(and(inArray(relacionesLaborales.trabajadorId, trabajadorIds), vigenteEnLaFecha(fecha)));
-  return new Map(filas.map(({ trabajadorId, ...condicion }) => [trabajadorId, condicion]));
+  return new Map(filas.map(comoSeVeEnElDia));
 }

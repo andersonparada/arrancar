@@ -1,0 +1,4 @@
+# Llave PÚBLICA con la que se firman las versiones de Arrancar. Falta ponerla: la genera quien firma, una sola vez
+# (docs/modulos/planes-2026-12-28/INSTALACION-LOCAL-Y-NUBE.md, «La llave de firma»). La privada no entra al repositorio.
+# Forma de la línea:
+# arrancar namespaces="arrancar-version" ssh-ed25519 AAAA...

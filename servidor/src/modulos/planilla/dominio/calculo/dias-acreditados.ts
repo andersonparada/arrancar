@@ -1,3 +1,4 @@
+import { cobraPorCalendario } from '../datos-de-puesto.js';
 import { sumarDias } from '../periodos-de-planilla.js';
 import { estaEnElRango, finDeLaSemana } from './calendario-de-calculo.js';
 import { condicionDeLaFecha, cuentaParaLaSemana, esDescanso, pagaAparteElAsueto } from './condicion-de-la-fecha.js';
@@ -138,7 +139,7 @@ function permisosDeLaSemana(pedido: PedidoDeSemana, ocupado: (fecha: string) => 
   const diasConPago: Fraccion[] = [];
   for (const [fecha, permiso] of permisosPorFecha(pedido)) {
     const tramo = tramoDeLaFecha(contexto.entrada.tramos, fecha);
-    if (tramo === undefined || condicionDeLaFecha(fecha, contexto)?.tipoDePago === 'sueldo') continue;
+    if (tramo === undefined || cobraPorCalendario(condicionDeLaFecha(fecha, contexto)!.tipoDePago)) continue;
     const acreditado = menor(permiso, restar(UN_DIA, menor(UN_DIA, ocupado(fecha))));
     dias.push(acreditado);
     if (tarifaDelPermiso(tramo, contexto.convencion) !== null) diasConPago.push(acreditado);

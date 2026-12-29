@@ -12,14 +12,16 @@ import {
 const suma = (naturalezas: string[], extra = 'true'): string =>
   `coalesce(sum(l.monto) filter (where l.naturaleza in (${naturalezas.map((n) => `'${n}'`).join(', ')}) and ${extra}), 0)`;
 
-const SEPTIMO_Y_ASUETO = `co.clave_de_sistema in ('septimo_dia', 'asueto_pagado')`;
-const ES_ORDINARIO = `coalesce(co.clave_de_sistema, '') not in ('septimo_dia', 'asueto_pagado')`;
+/** Los séptimos y asuetos, también los de la comisión (PL-COM): nunca van sumados dentro de la comisión. */
+const DE_DESCANSO = `'septimo_dia', 'asueto_pagado', 'septimo_de_comision', 'asueto_de_comision'`;
+const SEPTIMO_Y_ASUETO = `co.clave_de_sistema in (${DE_DESCANSO})`;
+const ES_ORDINARIO = `coalesce(co.clave_de_sistema, '') not in (${DE_DESCANSO})`;
 
 /** Cada columna de dinero del libro: ingresos y descuentos separados, tal como los pide el formato del MINTRAB. */
 const COLUMNAS_DE_DINERO = sql.raw(`
       ${suma(['salario_ordinario'], ES_ORDINARIO)} as ordinario,
       ${suma(['salario_extraordinario'])} as extraordinario,
-      ${suma(['salario_ordinario'], SEPTIMO_Y_ASUETO)} as septimos_y_asuetos,
+      ${suma(['salario_ordinario', 'comision'], SEPTIMO_Y_ASUETO)} as septimos_y_asuetos,
       ${suma(['vacaciones_gozadas', 'vacaciones_compensadas'])} as vacaciones,
       ${suma(['bonificacion_incentivo'])} as bonificacion_incentivo,
       ${suma(['aguinaldo'])} as aguinaldo, ${suma(['bono_14'])} as bono_14, ${suma(['indemnizacion'])} as indemnizacion,

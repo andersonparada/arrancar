@@ -1,6 +1,6 @@
 import type { ActividadDeSalarioMinimo } from './salario-minimo.js';
 
-export const TIPOS_DE_PAGO = ['sueldo', 'jornal', 'destajo', 'mixto'] as const;
+export const TIPOS_DE_PAGO = ['sueldo', 'jornal', 'destajo', 'mixto', 'comision'] as const;
 export const PERIODICIDADES = ['mensual', 'quincenal', 'catorcenal', 'semanal'] as const;
 export const UNIDADES_DEL_SALARIO = ['mes', 'quincena', 'semana', 'dia', 'hora'] as const;
 export const JORNADAS = ['diurna', 'mixta', 'nocturna', 'parcial'] as const;
@@ -18,6 +18,17 @@ export type DestinoDelCosto = (typeof DESTINOS_DEL_COSTO)[number];
 export type ClaseDeTrabajo = (typeof CLASES_DE_TRABAJO)[number];
 export type TipoDeContrato = (typeof TIPOS_DE_CONTRATO)[number];
 export type NaturalezaDeLaLabor = (typeof NATURALEZAS_DE_LA_LABOR)[number];
+
+/**
+ * Sus días se pagan por el calendario y no por lo que trabaja: el sueldo y «solo comisión» (PL-COM). A ninguno de los
+ * dos se le paga el séptimo semanal ni se le anotan días.
+ */
+export const cobraPorCalendario = (tipoDePago: TipoDePago): boolean =>
+  tipoDePago === 'sueldo' || tipoDePago === 'comision';
+
+/** Ni el destajo ni «solo comisión» llevan salario base. */
+export const sinSalarioBase = (tipoDePago: TipoDePago): boolean =>
+  tipoDePago === 'destajo' || tipoDePago === 'comision';
 
 /** Un concepto que el puesto propone con su valor; nulos, se usa el del concepto. */
 export interface ConceptoDePuesto {

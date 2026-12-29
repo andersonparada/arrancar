@@ -13,6 +13,7 @@ import {
   opcionesEnSuOrden,
   opcionesPorNombre,
   unidadesDelTipoDePago,
+  sinSalarioBase,
 } from '../../composables/puestos/opciones-de-puesto';
 import type { Concepto } from '../../servicios/conceptos.api';
 import type { ConceptoDeSistemaDelPuesto, TipoDePago } from '../../servicios/puestos.api';
@@ -33,7 +34,7 @@ defineEmits<{ cambiarTipo: [tipo: TipoDePago] }>();
 const unidades = computed(() =>
   unidadesDelTipoDePago(condicion.value.tipoDePago).map((valor) => ({ valor, texto: OPCIONES_DE_UNIDAD[valor] })),
 );
-const conSalario = computed(() => condicion.value.tipoDePago !== 'destajo');
+const conSalario = computed(() => !sinSalarioBase(condicion.value.tipoDePago));
 </script>
 
 <template>
@@ -71,7 +72,11 @@ const conSalario = computed(() => condicion.value.tipoDePago !== 'destajo');
       />
     </div>
     <p v-else class="text-xs text-tierra-600 dark:text-tierra-300">
-      El destajo no lleva salario: se paga por unidad con el concepto de destajo.
+      {{
+        condicion.tipoDePago === 'destajo'
+          ? 'El destajo no lleva salario: se paga por unidad con el concepto de destajo.'
+          : 'Solo comisión: no lleva sueldo ni jornal; la comisión se anota en las novedades.'
+      }}
     </p>
     <CampoTexto
       v-if="condicion.jornada === 'parcial'"

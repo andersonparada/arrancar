@@ -15,6 +15,8 @@ export const CLAVES_DE_OFICIO: Readonly<Record<TipoDePago, readonly string[]>> =
   jornal: ['jornal'],
   destajo: ['destajo'],
   mixto: ['jornal', 'destajo'],
+  // La comisión se anota cada vez: un monto igual cada mes sería sueldo (PL-COM).
+  comision: [],
 };
 
 /** Lo que el puesto necesita saber de un concepto del catálogo para admitirlo. */

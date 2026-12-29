@@ -2,6 +2,7 @@ import type { Recibo } from '../../servicios/planillas.api';
 import type { AvisoDeRecibo, LineaDeRecibo } from '../../servicios/planillas.tipos';
 import { notaDelSeptimo, TEXTOS_DEL_SEPTIMO, textoDelSeptimo } from '../faltas/septimo-con-falta';
 import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-saldo-ajustado';
+import { TEXTOS_DE_AVISOS_DE_COMISION } from './avisos-de-comision';
 import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
 import { textoDeLaCuota, textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
 import { textoDeLoQueFalta } from './avisos-de-datos-incompletos';
@@ -15,6 +16,7 @@ import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiqui
 const TEXTOS: Record<string, TextoDeAviso> = {
   ...TEXTOS_DE_AVISOS_DE_EMBARGOS,
   ...TEXTOS_DE_AVISOS_DEL_DESCANSO,
+  ...TEXTOS_DE_AVISOS_DE_COMISION,
   ...TEXTOS_DE_VACACIONES,
   ...TEXTOS_DEL_SEPTIMO,
   ...TEXTOS_DE_PRESTACION,

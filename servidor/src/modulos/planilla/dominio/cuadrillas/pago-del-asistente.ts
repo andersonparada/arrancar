@@ -19,6 +19,8 @@ const REGLAS: Record<TipoDePago, Regla> = {
   mixto: ({ conUnidades, elegida, mixtoPorOmision }) => (conUnidades ? (elegida ?? mixtoPorOmision) : 'dia'),
   sueldo: ({ conUnidades, cobraElConcepto }) => (conUnidades && cobraElConcepto ? 'tarea' : 'sueldo'),
   jornal: ({ conUnidades, cobraElConcepto }) => (conUnidades && cobraElConcepto ? 'dia_y_tarea' : 'dia'),
+  // Quien cobra solo comisión va de control: la jornada no le paga (PL-COM).
+  comision: () => 'sueldo',
 };
 
 /** `null`: cobra por tarea y no tiene ninguna, así que no habría qué pagarle. */

@@ -1,3 +1,4 @@
+import { cobraPorCalendario } from '../datos-de-puesto.js';
 import { sumarDias } from '../periodos-de-planilla.js';
 import { quedaSinExplicar } from './cobertura-del-dia.js';
 import { descansoDelDia, type SemanaDeLaPersona } from './descanso-o-asueto.js';
@@ -100,7 +101,7 @@ function fechasEsperadas(de: LoDeLaPersona, anotado: LoAnotado, p: PeriodoPorRev
   const opciones = { anotado, semanas: p.semanasDeFinDeSemana };
   return fechasEntre(p.desde, p.hasta).flatMap((fecha) => {
     const tramo = de.tramos.find((t) => rige(t, fecha));
-    if (!tramo || tramo.tipoDePago === 'sueldo') return [];
+    if (!tramo || cobraPorCalendario(tramo.tipoDePago)) return [];
     const cuadrillaId = de.cuadrillaEl(fecha);
     if (cuadrillaId === null && !seEsperaSinCuadrilla(tramo, fecha, anotado)) return [];
     const seEspera = seTrabaja(cuadrillaId, fecha, opciones) && !descansa(tramo, fecha, { suyas: de.suyas, p });

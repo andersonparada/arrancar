@@ -52,6 +52,8 @@ export const permisosDeSoporte: PermisosDeSoporte = {
     'cuentas-por-cobrar.pagos': ['recibir', 'anular', 'anular-turno-cerrado', 'registrar-retencion'],
     'cuentas-por-cobrar.documentos': ['editar', 'ingresar-sin-auxiliar'],
     'cuentas-por-cobrar.condiciones-de-credito': ['editar'],
+    'cuentas-por-cobrar.intereses': ['activar', 'documentar', 'condonar'],
+    'cuentas-por-cobrar.pactos-de-interes': ['crear', 'editar'],
     'cuentas-por-cobrar.cobros': [
       'crear',
       'anular',

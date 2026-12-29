@@ -606,11 +606,12 @@ aplicación trasladada se lee en el cargo que estaba vivo en el corte.
 - **Prescripción** (dictamen §4, CV-13): se cuenta **por cargo**, desde su vencimiento o la fecha del último recibo con dinero del cliente, lo que sea posterior (no reinician el plazo la cuenta de apertura, las notas, los ajustes, los cruces ni la regularización). Aviso a los **2 años**
   (configurable): «Esta deuda podría estar prescrita si el cliente lo alega». **Regularizar no es reconocimiento del deudor y no reinicia
   el plazo.** **Nunca cancela el saldo.** El castigo ya aprobado tiene la causa `prescripcion`.
-- **Reconocimiento de deuda**: documento imprimible opcional con el saldo, para firma (y legalización, dictamen §4). Paso VCJ-15.
+- **Reconocimiento de deuda**: documento imprimible opcional con el saldo, para firma (y legalización, dictamen §4). Paso VCJ-15b.
 
 ### 6.6 Intereses y trabajadores
 
-- **Interés** (VJ-P5): por omisión no hay. Si se aprueba, simple, pactado por cliente, **nunca compuesto**, y nunca a trabajadores.
+- **Interés** (VJ-P5): por omisión no hay. Programado en VCJ-15: simple, pactado por cliente, **nunca compuesto**, y nunca a trabajadores
+  (ver «VCJ-15: intereses por mora»).
 - **Trabajadores** (VJ-P6): `condiciones_de_cliente.es_trabajador` y la autorización escrita (archivo). V1 solo la registra y registra
   los pagos. **Arrancar no descuenta del salario**: Planilla no existe. Cuando exista, aplicará `descuento ≤ menor(35 % del salario,
   salario − salario mínimo)`; quien gana el mínimo, Q0.
@@ -1982,7 +1983,8 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
 | VCJ-14 | **Hecho (2026-12-27): servidor y pantallas** (decisiones y pendientes en «VCJ-14: cómo quedó el servidor» y «VCJ-14: cómo quedaron las pantallas»). Devolución parcial (migraciones CxC `0045` a `0047`) | backend + frontend | VCJ-9, VCJ-6b | VCJ-13 | — |
 | VCJ-14b | **Hecho (2026-12-27):** restos de dinero de VCJ-14 y las pruebas que faltaban (decisiones y pendientes en «VCJ-14b: los restos que tocaban dinero»). Sin migraciones ni permisos | backend + frontend | VCJ-14 | — | — |
-| VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
+| VCJ-15 | **Hecho (2026-12-28): intereses por mora, servidor y pantallas, apagado de fábrica** (decisiones y pendientes en «VCJ-15: intereses por mora»). Migraciones CxC `0050` y `0051` | backend + frontend | VCJ-8 | VCJ-13 | — |
+| VCJ-15b | (Después) Reconocimiento de deuda imprimible, con capital e interés separados; solo el capital sigue generando (A6). Pide revisión del texto por abogado | backend + frontend | VCJ-15 | — | Abogado |
 | VCJ-16 | (Después) Destino en Libro de compras para gastos de caja. **El valor del destino será `cuentas-por-cobrar`** | backend + frontend | VCJ-5 | — | — |
 | VCJ-17 | (Después) Forma con `certificador` | backend + frontend | Módulo FEL | — | VC-P4 |
 | CXC-9 | (Después) Estimación de incobrables; **de la revisión de CXC-8:** exigir el archivo del castigo, por empresa, apagado por omisión | backend + frontend | CXC-8 | — | — |
@@ -10759,3 +10761,74 @@ Lo esencial de la **respuesta del representante del usuario (2026-12-27)**, con 
 - El selector de productos de un menú todavía ofrece los de precio pactado; al guardar se rechaza.
 
 > **Respuesta del representante del usuario (2026-12-28): recorrido 9.** Lo pagado de más de aguinaldo o Bono 14 nunca se descuenta solo, pero el finiquito lo muestra con su cifra a quien ve montos y pide motivo, con el ajuste que ya existe. Un pago de un período anterior al ingreso corresponde a Q0.00 y pide motivo desde el primero; cambia lo programado en PL-20b. No se sugiere registrar un anticipo por la diferencia, porque sacaría el dinero dos veces: abogado y contador dirán cómo cobrarla. Ganadería no sugiere cerrar antes del inicio de la empresa. Los recibos se imprimen desde la planilla aprobada o pagada. El castigo de peso va en el precio, no en un ajuste. El motivo de control sigue obligatorio y sin preseleccionar (VJ-P1, S-27), ahora con un toque. Principios: avisar con la cifra donde hay dinero y ahorrar toques sin perder el control. El dueño puede revertirlo.
+
+## VCJ-15: intereses por mora (2026-12-28)
+
+### Dictamen del contador, resumido (manda en lo fiscal)
+
+- Cobro recomendado: nada automático. El interés se muestra calculado y solo se vuelve cargo cuando una persona lo confirma con
+  su documento; se documenta lo que se cobra. Interés simple = capital × tasa × días / 365, redondeado por tramo.
+- Nota de débito solo dentro de los dos meses de la factura; después, o si un cobro cubre varias facturas, factura nueva que cite
+  la original. Régimen general: IVA incluido (total − total/1.12); pequeño contribuyente: factura sin desglose.
+- En venta de control, cobrar interés sin factura no libera de IVA ni ISR.
+- El recibo de un abono reserva los intereses: «Este pago no incluye los intereses por mora pendientes de Q x, que se reservan».
+- Al repartir se propone lo vencido con mayor tasa y luego lo más viejo; lo que declara el cliente manda.
+- El interés es un cargo de otra clase, fuera de toda base de cálculo. Cuenta propia «Intereses por mora de clientes».
+- La condonación lleva permiso, motivo y auditoría, puede ser parcial y, si el interés estaba documentado, va por nota de crédito.
+- Tasa: aviso sobre el promedio de la tasa activa y bloqueo sobre el doble (26.10 % anual hoy), como control del sistema, no
+  límite de ley. Sin pacto escrito no hay interés (no se aplica el legal).
+
+### Dictamen del abogado, resumido (manda en los límites)
+
+- Apagado de fábrica; encender pide permiso propio, motivo, aceptación del aviso (usuario, fecha y versión) y la tasa de
+  referencia con fuente y fecha. Encender no cobra nada.
+- Por cliente: identificado, no trabajador, pacto firmado adjunto y entregado, clase justificada. Recomendó no admitir
+  consumidores en la primera versión.
+- Sobre el promedio, aviso y motivo; sobre el doble, bloqueado. Lo acumulado no pasa del capital. Sin cargos fijos por mora y
+  sin interés sobre interés. Solo ventas desde el pacto. Apagar detiene cálculos nuevos sin borrar lo cobrado.
+
+### Decisiones al programar
+
+1. **La tasa no se copia en la venta:** se deduce del historial inmutable de pactos por la fecha de emisión. Equivale a A4 sin tocar
+   ningún flujo de venta, así que con la función apagada nada cambia (probado en la API y en el cliente).
+2. **Sin clase de cargo nueva:** el documento del interés se registra como hoy (libro de ventas, venta o comprobante) y se liga
+   («cobrar con documento»). Lo ligado sale del capital y nunca vuelve a generar. Las notas de débito nunca generan interés.
+   Arrancar no emite factura electrónica: el documento se transcribe o se emite fuera.
+3. Solo clientes que revenden o producen, con justificación (recomendación del abogado, pendiente del representante).
+4. La referencia y el factor de tope son de instalación (`cuentas-por-cobrar.intereses.*`); el factor solo puede endurecer (1 a 2).
+   Los días de gracia son de empresa (0 a 30, auditados). La tasa es anual, con IVA incluido; la propuesta es promedio − 2.
+5. No generan interés: factura cambiaria, saldos iniciales, sin auxiliar, cheques devueltos ni trabajadores. El castigo detiene el
+   cálculo desde su fecha. Notas, devoluciones y retenciones recalculan hacia atrás; lo que sobra se muestra como «cobrado de más».
+6. El orden propuesto al cobrar pone primero los documentos de interés ya ligados y luego la mayor tasa (Código Civil, arts. 1404 a
+   1407). El usuario puede cambiarlo; no hay permiso aparte para admitir capital primero.
+7. El menú, las direcciones, el botón del estado de cuenta, el resumen en la ficha y al cobrar y la reserva del recibo solo existen
+   con la función encendida. La tarjeta para encender está en «Funciones de ventas» y pide `intereses.ver`.
+
+Permisos: `intereses.ver`, `.activar`, `.documentar`, `.condonar`, `.exportar` y `pactos-de-interes.crear`, `.editar`; soporte no
+actúa en ellos. Auditoría permanente: `intereses`, `pactos-de-interes` e `intereses-liquidados`. Migraciones CxC `0050_vcj_15_intereses`
+y `0051_vcj_15_auditoria`.
+
+### Correcciones de la revisión (2026-12-28)
+
+- Una factura que regulariza comprobantes genera interés **por cada comprobante**, con su vencimiento, su fecha (la que decide el
+  pacto) y lo que ya se le había abonado. Lo que junta de comprobantes con que se cobró interés no genera más.
+- Lo que se paga a esa factura cubre primero el interés que trae y después el comprobante que venció primero (Código Civil,
+  art. 1407); la reserva del recibo cuenta del interés documentado solo lo que falta. Las notas de crédito y las retenciones
+  rebajan la venta.
+- Las consultas a una fecha (reporte, Excel y cliente) no restan lo cobrado o condonado con fecha posterior. Al cobrar o condonar
+  se cuenta todo.
+
+### Pendientes
+
+- **Antes de que un cliente real lo encienda:** abogado mercantil y penal revisa el modelo de pacto, el tope y los avisos; registro
+  del contrato ante la DIACO si aplica; cotejar el texto del art. 276 reformado (Decreto 11-2025), el estado de la iniciativa 6614,
+  el criterio de SAT sobre el IVA del interés, la nota de débito pasados dos meses, la del pequeño contribuyente, el interés de
+  ventas exentas y el art. 9 del Código de Comercio.
+- Para el representante del usuario (se programó lo recomendado): bloquear sobre el doble, sin consumidores, sin cargos fijos y el
+  reconocimiento de deuda como paso aparte (VCJ-15b).
+- Cuenta contable y rol `intereses_por_mora_de_clientes` (A8): con VCJ-12; hoy el documento ligado asienta como cualquier venta.
+- El reporte imprimible de estado de cuenta todavía no separa capital e interés ni lleva la frase del pacto; hoy se ve en pantalla.
+- Una condonación o un «cobrar con documento» equivocados no se deshacen (lo segundo, solo anulando el documento).
+- Terminar un pacto lo cierra con la fecha de hoy. Fuera de alcance: préstamos de dinero, financiamiento de siembra, títulos de
+  crédito, ventas en moneda extranjera y cobro judicial.
+- Recorrido en navegador y celular: solo hay pruebas de la lógica y de la API.

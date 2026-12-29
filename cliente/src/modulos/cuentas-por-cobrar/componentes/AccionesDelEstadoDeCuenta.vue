@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { FileMinus2, PiggyBank, ScrollText, Wallet } from 'lucide-vue-next';
+import { FileMinus2, Percent, PiggyBank, ScrollText, Wallet } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { usarVerIntereses } from '../composables/intereses/usar-resumen-de-intereses';
 import { rutaParaAplicar } from '../composables/aplicaciones/edicion-de-aplicacion';
 import { VENTANAS_DE_APLICACIONES } from '../textos-de-aplicaciones';
 
@@ -10,6 +11,9 @@ import { VENTANAS_DE_APLICACIONES } from '../textos-de-aplicaciones';
 const props = defineProps<{ clienteId: string; conApertura: boolean; conNotas: boolean }>();
 const router = useRouter();
 const { puede } = usarSesion();
+const verIntereses = usarVerIntereses();
+const aIntereses = () =>
+  router.push({ name: 'cuentas-por-cobrar.intereses.cliente', params: { clienteId: props.clienteId } });
 
 const aSaldoAFavor = () =>
   router.push({ name: 'cuentas-por-cobrar.saldos-a-favor', query: { clienteId: props.clienteId } });
@@ -38,6 +42,9 @@ const aApertura = () => router.push({ name: 'cuentas-por-cobrar.apertura', query
     @click="aImprimir"
   >
     Imprimir o exportar
+  </BotonBase>
+  <BotonBase v-if="verIntereses" variante="secundario" :icono="Percent" @click="aIntereses">
+    Intereses por mora
   </BotonBase>
   <BotonBase v-if="conApertura" variante="secundario" :icono="Wallet" @click="aApertura">Cuenta de apertura</BotonBase>
   <BotonBase

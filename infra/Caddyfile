@@ -1,4 +1,7 @@
 {$DOMINIO} {
+	# Cómo se obtiene el certificado: tls/publico.caddy o tls/dns.caddy, según MODO_TLS en .env.
+	import tls/{$MODO_TLS:publico}.caddy
+
 	encode zstd gzip
 
 	# Tope de 20 MB por solicitud para toda la instalación (un PDF de documento pesa hasta 10 MB y una

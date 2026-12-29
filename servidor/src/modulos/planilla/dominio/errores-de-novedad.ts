@@ -21,6 +21,17 @@ export class DiasNoSePagaAUnAsalariado extends DatoInvalido {
   }
 }
 
+/** «Solo comisión» no lleva días ni unidades: quien además trabaja por jornal o tarea cobra mixto (PL-COM). */
+export class SoloComisionSinDias extends DatoInvalido {
+  readonly codigo = 'dias_no_aplican_a_solo_comision';
+
+  constructor() {
+    super(
+      'A quien cobra solo comisión no se le anotan días ni unidades. Si además trabaja por jornal o por tarea, cambie su forma de pago a «Mixto».',
+    );
+  }
+}
+
 /** La persona no tiene relación laboral ni condición vigente en la fecha de la novedad. */
 export class TrabajadorSinCondicionEnLaFecha extends ReglaDeNegocioInfringida {
   readonly codigo = 'trabajador_sin_condicion_en_la_fecha';

@@ -7,6 +7,9 @@ import type { DestinoDelCosto } from '../datos-de-puesto.js';
 /** La clave de lo que no es de ninguna tarjeta: va al destino de la persona. */
 export const DE_LA_PERSONA = '';
 
+/** La clave de las comisiones: siempre a ventas, en la localidad y el área de la persona. */
+export const DE_VENTAS = '#ventas';
+
 /** Centavos de una línea (o pesos para repartirla) por tarjeta; `DE_LA_PERSONA` es la clave de lo que no es de ninguna. */
 export type Bolsa = Map<string, number>;
 

@@ -3,7 +3,7 @@ import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 import type { FormaDeCalculo } from './conceptos.api';
 import type { ActividadDeSalarioMinimo } from './datos-patronales.api';
 
-export type TipoDePago = 'sueldo' | 'jornal' | 'destajo' | 'mixto';
+export type TipoDePago = 'sueldo' | 'jornal' | 'destajo' | 'mixto' | 'comision';
 export type Periodicidad = 'mensual' | 'quincenal' | 'catorcenal' | 'semanal';
 export type UnidadDelSalario = 'mes' | 'quincena' | 'semana' | 'dia' | 'hora';
 export type Jornada = 'diurna' | 'mixta' | 'nocturna' | 'parcial';

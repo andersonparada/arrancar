@@ -26,6 +26,9 @@ export const TEXTOS_DE_CONTINGENCIA: Record<AvisoDeContingencia, string> = {
     'El efectivo retirado del banco para pagar sueldos sigue en custodia pasado el plazo: no es salario pagado hasta que la persona lo recibe con su firma o huella (CT arts. 88, 92 y 102).',
   reintegro_sin_pagar:
     'La empresa le debe un reintegro a una persona con la relación terminada: ninguna planilla ordinaria se lo pagará.',
+  comision_sin_descanso:
+    'Comisiones pagadas sin la sexta parte del día de descanso. El monto es esa sexta parte, sin prestaciones ni IGSS.',
+  comision_sin_asueto: 'Comisión en un período con asueto, sin calcularle la parte del asueto.',
   condonacion_sin_tomar:
     'Se condonó un saldo y ninguna planilla lo tomó como ingreso afecto. No se le debe dinero; revíselo con su contador.',
   dias_pagados_sin_dpi: 'Días pagados a una persona sin DPI en el año.',

@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RecibirDocumento } from '../modulos/cuentas-por-cobrar/aplicacion/casos-uso/recibir-documento.js';
+import { sumarDias } from '../modulos/cuentas-por-cobrar/dominio/intereses/fechas.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
@@ -15,7 +16,8 @@ import {
   RUTA_DOCUMENTOS_DE_VENTA as RUTA_LIBRO,
   type EscenarioDeVentas,
 } from './soporte/escenario-de-ventas.js';
-import { CAJAS, P, TURNOS, VENTAS } from './ventas-y-cobros.soporte.js';
+import { armarMostrador, sembrarComprobante } from './soporte/escenario-de-comprobantes.js';
+import { P } from './ventas-y-cobros.soporte.js';
 
 const entorno = usarEntornoApi();
 const PAGOS = `/api/${P}/pagos`;
@@ -26,78 +28,6 @@ let recibos: unknown;
 let cobroId: string;
 
 const propietario = () => e.cuenta.propietario;
-
-interface Mostrador {
-  cajaId: string;
-  turnoId: string;
-  efectivo: string;
-  formaId: string;
-  productoId: string;
-}
-
-async function armarMostrador(): Promise<Mostrador> {
-  const caja = await propietario().post(CAJAS, { nombre: 'Caja', localidadId: null, bodegaId: null, activa: true });
-  const cajaId = caja.cuerpo.id as string;
-  const turno = await propietario().post(TURNOS, { cajaId, fondoInicial: '0.00' });
-  const medios = (await propietario().get(`/api/${P}/medios-de-pago`)).cuerpo as {
-    id: string;
-    claveDeSistema: string | null;
-  }[];
-  const forma = await propietario().post(`/api/${P}/formas`, {
-    nombre: 'Mostrador',
-    activa: true,
-    tituloDelComprobante: 'Comprobante de venta',
-    plantilla: 'ticket_80',
-    admiteCredito: false,
-    aplicaATodasLasCajas: true,
-    aplicaATodosLosUsuarios: true,
-    cajas: [],
-    usuarios: [],
-    prefijo: 'CV',
-  });
-  const producto = await propietario().post(`/api/${P}/productos`, {
-    nombre: 'Flete',
-    codigo: null,
-    tipo: 'servicio',
-    articuloId: null,
-    descarga: null,
-    precio: '50.00',
-    categoriaDeVenta: null,
-    conceptoDeIngresoId: null,
-    claseFiscal: 'gravada',
-    activo: true,
-    componentes: [],
-  });
-  return {
-    cajaId,
-    turnoId: turno.cuerpo.id,
-    efectivo: medios.find(({ claveDeSistema }) => claveDeSistema === 'efectivo')!.id,
-    formaId: forma.cuerpo.id,
-    productoId: producto.cuerpo.id,
-  };
-}
-
-/** La venta de control al crédito llega con VCJ-8: el cargo se siembra sobre una venta de contado. */
-async function sembrarComprobante(mostrador: Mostrador, total: string, numero: string): Promise<string> {
-  const venta = await propietario().post(VENTAS, {
-    cajaId: mostrador.cajaId,
-    formaId: mostrador.formaId,
-    clienteId: e.clienteId,
-    claveDeIdempotencia: randomUUID(),
-    motivoDeControl: 'contingencia',
-    lineas: [{ productoId: mostrador.productoId, cantidad: '1' }],
-    pagos: [{ medioId: mostrador.efectivo, monto: '50.00' }],
-  });
-  expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
-  const [fila] = await comoPropietario<{ id: string }>(
-    `insert into cuentas_por_cobrar.documentos
-       (empresa_id, cuenta_id, origen, clase, tipo, cliente_id, venta_id, numero, fecha_emision, vencimiento, total)
-     values ($1, $2, 'venta_de_control', 'cargo', 'comprobante_interno', $3, $4, $5, current_date - 10,
-       current_date - 5, $6) returning id`,
-    [e.cuenta.empresaId, e.cuenta.cuentaId, e.clienteId, venta.cuerpo.id, numero, total],
-  );
-  return fila!.id;
-}
 
 beforeAll(async () => {
   e = await prepararEscenarioDeVentas(entorno, 'trasladodedeuda', [
@@ -110,10 +40,11 @@ beforeAll(async () => {
     'update cuentas_por_cobrar.funciones_de_empresa set caja = true, cartera = true where empresa_id = $1',
     [e.cuenta.empresaId],
   );
-  const mostrador = await armarMostrador();
+  const mostrador = await armarMostrador(e);
+  const fechas = { emision: sumarDias(HOY, -10), vencimiento: sumarDias(HOY, -5) };
   comprobantes = [
-    await sembrarComprobante(mostrador, '100.00', 'CV-901'),
-    await sembrarComprobante(mostrador, '50.00', 'CV-902'),
+    await sembrarComprobante(e, mostrador, { total: '100.00', numero: 'CV-901', ...fechas }),
+    await sembrarComprobante(e, mostrador, { total: '50.00', numero: 'CV-902', ...fechas }),
   ];
   const pago = await propietario().post(PAGOS, {
     turnoId: mostrador.turnoId,

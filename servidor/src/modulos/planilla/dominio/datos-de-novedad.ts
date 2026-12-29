@@ -74,4 +74,7 @@ export interface DatosDeNovedad {
    * concepto de esa naturaleza: el finiquito descuenta lo ya pagado de cada período (§23.4.3).
    */
   periodoDePrestacion?: string | null;
+  /** Con un monto de comisión: lo que lo sustenta (PL-COM). */
+  comision?: DetalleDeComision | null;
 }
+import type { DetalleDeComision } from './comision-de-novedad.js';

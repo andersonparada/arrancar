@@ -1,3 +1,4 @@
+import { lineasDeLasComisiones } from './comisiones.js';
 import { calcularAsuetos } from './asuetos.js';
 import { avisosDelRecibo } from './avisos.js';
 import { basesDe } from './bases.js';
@@ -127,7 +128,8 @@ export function lineasConDependientes(
 ): LineaCalculada[] {
   const { dias, fijas, omitir } = datos;
   const nuevas = (lineas: LineaCalculada[]) => lineas.filter((linea) => !omitir.has(linea.conceptoId));
-  const conDependientes = [...fijas, ...nuevas(lineasDependientes(contexto, dias, fijas))];
+  const calculadas = [...fijas, ...nuevas(lineasDependientes(contexto, dias, fijas))];
+  const conDependientes = [...calculadas, ...nuevas(lineasDeLasComisiones(contexto, { dias, lineas: calculadas }))];
   const conCargas = [...conDependientes, ...nuevas(lineasDeCargas(contexto, conDependientes))];
   const conDescuentos = asumirLaCuotaLaboral(aplicarDescuentos(conCargas, contexto, dias), contexto);
   return conPeriodoDePrestacion(conDescuentos, contexto.entrada.periodo.hasta);

@@ -792,13 +792,13 @@ Obligatorio en C: una venta certificada deja un ingreso, un IVA y una entrada de
 #### FEL-C1 y FEL-C2: hechos (29/12/2026), servidor
 
 **C1.** Ventas declara `facturacion-fel` en `usaTablasDe`; la forma liga su conexión por una llave que exige el uso
-`operacion` y la base no admite `RECI` con certificador (migración `cuentas-por-cobrar` 0050). El producto y la línea
+`operacion` y la base no admite `RECI` con certificador (migración `cuentas-por-cobrar` 0052). El producto y la línea
 llevan `escenario_de_exencion` (API y Excel; la columna solo aparece con Factura electrónica). Una empresa con ventas ya
 no puede marcarse de práctica: lo responde Ventas por el mediador.
 
 **C2.** `ventas` suma `clase_de_receptor`, `nombre_del_receptor` y `fecha_de_emision`; `certificaciones_fel`, el origen
 `nota_de_venta`, `NDEB`, las notas con certificador, `captura` (la manual nace sin verificar y la verifica otra persona) y
-el estado `rechazado` ante la SAT (migraciones `cuentas-por-cobrar` 0051 y 0052). Los índices que faltaban en
+el estado `rechazado` ante la SAT (migraciones `cuentas-por-cobrar` 0053 y 0054). Los índices que faltaban en
 `solicitudes` van en `facturacion-fel` 0004.
 
 **Decisiones al programar**

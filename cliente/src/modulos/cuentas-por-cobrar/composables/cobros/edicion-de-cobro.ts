@@ -13,6 +13,8 @@ import type {
 } from '../../servicios/tipos-de-cobros';
 import type { ClaseDeRecibo } from '../../servicios/tipos-de-pagos-en-caja';
 
+export { aplicarAlMasViejo, type SaldoDeCargo } from './aplicar-al-mas-viejo';
+
 /** Una retención que el cliente practicó y que se informa al cobrar; los montos se escriben como texto. */
 export interface RetencionNuevaEditada {
   cargoId: string | null;
@@ -147,30 +149,6 @@ export function resumenDelCobro(edicion: EdicionDeCobro, disponibles: RetencionP
     aplicaDeMas: aplicadoCentavos > recibidoCentavos,
     malEscrito: hayMontoMalo(edicion),
   };
-}
-
-/** Un cargo con lo que todavía debe, para repartir. */
-export interface SaldoDeCargo {
-  id: string;
-  fechaEmision: string;
-  saldo: string;
-}
-
-/**
- * Reparte `centavos` entre los cargos empezando por el más viejo, sin pasar el saldo de ninguno. Solo ayuda a llenar
- * los montos: el servidor valida el reparto.
- */
-export function aplicarAlMasViejo(cargos: SaldoDeCargo[], centavos: number): Record<string, string> {
-  const ordenados = [...cargos].sort((a, b) => a.fechaEmision.localeCompare(b.fechaEmision));
-  const reparto: Record<string, string> = {};
-  let restante = centavos;
-  for (const cargo of ordenados) {
-    if (restante <= 0) break;
-    const parte = Math.min(restante, centavosDe(cargo.saldo));
-    if (parte > 0) reparto[cargo.id] = centavosATexto(parte);
-    restante -= parte;
-  }
-  return reparto;
 }
 
 export function anticipoDe(edicion: CamposDelAnticipo): AnticipoSolicitado | undefined {

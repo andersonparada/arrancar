@@ -5,6 +5,7 @@ import { ENTRADAS_DEL_DINERO_GUARDADO, RUTAS_DEL_DINERO_GUARDADO } from './diner
 import { CON_CAJA } from './requisitos-de-la-caja';
 import { ENTRADAS_DE_BANDEJAS, RUTAS_DE_BANDEJAS } from './rutas-de-bandejas';
 import { entradasDeCastigos, rutasDeCastigos } from './castigos-del-modulo';
+import { entradasDeIntereses, rutasDeIntereses } from './intereses-del-modulo';
 import { entradasDeAplicaciones, rutasDeAplicaciones } from './aplicaciones-del-modulo';
 import { entradasDeCobros, rutasDeCobros } from './cobros-del-modulo';
 import { ENTRADAS_DE_PAGOS_EN_CAJA, RUTAS_DE_PAGOS_EN_CAJA } from './pagos-en-caja-del-modulo';
@@ -42,6 +43,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
     ...rutasDeAplicaciones,
     ...rutasDeSaldos,
     ...rutasDeCastigos,
+    ...rutasDeIntereses,
     ...rutasDeReportesDeCartera,
     ...RUTAS_DE_REPORTES_DE_VENTAS,
     ...RUTAS_DE_SIN_CARTERA,
@@ -105,6 +107,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
         ...entradasDeAplicaciones,
         ...entradasDeSaldos,
         ...entradasDeCastigos,
+        ...entradasDeIntereses,
         ...entradasDeSaldosIniciales,
         {
           titulo: VENTANAS_CUENTAS_POR_COBRAR.documentos.titulo,

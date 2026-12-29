@@ -95,10 +95,13 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
     return resultado;
   }
 
-  /** Los recibos de la persona en la planilla con el destino de la persona: su fila de costo sin tarjeta. */
+  /**
+   * Los recibos de la persona en la planilla con el destino de la persona: su fila de costo sin tarjeta. Si además tiene
+   * la de ventas de su comisión, manda la otra.
+   */
   private recibosDeLaPersona(planillaId: string, trabajadorId: string) {
     return transaccionEnCurso()
-      .select({
+      .selectDistinctOn([recibos.periodoHasta, recibos.relacionId, recibos.id], {
         reciboId: recibos.id,
         trabajadorId: recibos.trabajadorId,
         relacionId: recibos.relacionId,
@@ -114,7 +117,12 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
       .from(recibos)
       .innerJoin(costosDeRecibo, and(eq(costosDeRecibo.reciboId, recibos.id), isNull(costosDeRecibo.tarjetaId)))
       .where(and(eq(recibos.planillaId, planillaId), eq(recibos.trabajadorId, trabajadorId)))
-      .orderBy(asc(recibos.periodoHasta), asc(recibos.relacionId));
+      .orderBy(
+        asc(recibos.periodoHasta),
+        asc(recibos.relacionId),
+        asc(recibos.id),
+        asc(sql`${costosDeRecibo.destino} = 'ventas'`),
+      );
   }
 
   private async lineasDe(reciboId: string) {

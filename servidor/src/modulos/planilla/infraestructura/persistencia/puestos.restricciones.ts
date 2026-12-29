@@ -85,6 +85,9 @@ function reglasDelSalario(t: Columnas) {
       'puestos_unidad_por_tipo_de_pago',
       sql`${t.unidadDelSalario} is null or (${t.tipoDePago} = 'mixto') or (${t.tipoDePago} = 'sueldo' and ${t.unidadDelSalario} in ('mes', 'quincena', 'semana')) or (${t.tipoDePago} = 'jornal' and ${t.unidadDelSalario} in ('dia', 'hora'))`,
     ),
-    check('puestos_destajo_sin_salario', sql`${t.tipoDePago} <> 'destajo' or ${t.salarioBase} is null`),
+    check(
+      'puestos_destajo_sin_salario',
+      sql`${t.tipoDePago} not in ('destajo', 'comision') or ${t.salarioBase} is null`,
+    ),
   ];
 }

@@ -33,17 +33,21 @@ interface PartesDelRecibo {
   jornales: ReadonlyMap<string, number>;
 }
 
-/** Las filas del resumen, por tarjeta, que se van creando a medida que llegan sus partes. */
+/**
+ * Las filas del resumen, por tarjeta y destino, que se van creando a medida que llegan sus partes. Lo de la persona puede
+ * tener dos: la suya y la de ventas, donde va su comisión (PL-COM).
+ */
 class Resumen {
-  private readonly filas = new Map<string | null, CostoDeRecibo>();
+  private readonly filas = new Map<string, CostoDeRecibo>();
 
   constructor(private readonly jornales: ReadonlyMap<string, number>) {}
 
   filaDe({ monto: _, ...destino }: ParteDeLinea): CostoDeRecibo {
     const { tarjetaId } = destino;
     const jornales = tarjetaId === null ? null : (this.jornales.get(tarjetaId) ?? null);
-    const fila = this.filas.get(tarjetaId) ?? { ...destino, jornales, salarial: 0, cargas: 0 };
-    this.filas.set(tarjetaId, fila);
+    const clave = `${tarjetaId}|${destino.destino}`;
+    const fila = this.filas.get(clave) ?? { ...destino, jornales, salarial: 0, cargas: 0 };
+    this.filas.set(clave, fila);
     return fila;
   }
 

@@ -19,12 +19,14 @@
     "dev:cliente": "npm run dev -w cliente",
     "construir": "npm run construir -w cliente && npm run construir -w servidor",
     "verificar": "npm run verificar -w servidor && npm run verificar -w cliente && npm run verificar -w generador",
-    "probar": "npm run probar -w servidor && npm run probar -w cliente && npm run probar -w generador",
+    "probar": "npm run probar -w servidor && npm run probar -w cliente && npm run probar -w generador && npm run probar:version",
+    "probar:version": "bash infra/pruebas/probar-version.sh",
     "lint": "eslint .",
     "formatear": "prettier --write . && eslint . --fix",
     "revisar": "prettier --check . && bash herramientas/con-memoria.sh eslint . && bash herramientas/con-memoria.sh npm run verificar",
     "revisar:rapido": "bash herramientas/seguir-solo.sh \"revisar$PWD\" bash herramientas/revisar-rapido.sh",
-    "generar": "npm run generar -w generador --"
+    "generar": "npm run generar -w generador --",
+    "version:armar": "bash herramientas/version/armar.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

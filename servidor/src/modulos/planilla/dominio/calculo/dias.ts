@@ -1,3 +1,4 @@
+import { cobraPorCalendario } from '../datos-de-puesto.js';
 import { diasDelRango, estaEnElRango } from './calendario-de-calculo.js';
 import { diasSinGoce } from './dias-de-goce.js';
 import type { ContextoDeCalculo } from './contexto.js';
@@ -50,7 +51,7 @@ function bajasDe(ausencias: readonly NovedadDeCalculo[], contexto: ContextoDeCal
 export function diasDelTramo(tramo: TramoDeCalculo, contexto: ContextoDeCalculo): DiasDelTramo {
   const novedades = delTramo(contexto.entrada.novedades, tramo);
   const ausencias = novedades.filter((novedad) => novedad.clase === 'ausencia');
-  const esJornalero = tramo.condicion.tipoDePago !== 'sueldo';
+  const esJornalero = !cobraPorCalendario(tramo.condicion.tipoDePago);
   const enLaRelacion = diasDelRango(tramo, contexto.convencion);
   const bajas = bajasDe(ausencias, contexto);
   const conGoce = sumaDe(

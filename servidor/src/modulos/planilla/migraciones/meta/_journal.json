@@ -1611,6 +1611,27 @@
       "when": 1798504224340,
       "tag": "0229_rec1_reemplazo_del_recargo",
       "breakpoints": true
+    },
+    {
+      "idx": 230,
+      "version": "7",
+      "when": 1798519107630,
+      "tag": "0230_plcom_solo_comision",
+      "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1798519119220,
+      "tag": "0231_plcom_conceptos_de_comision",
+      "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1798520189451,
+      "tag": "0232_plcom_reparto_por_destino",
+      "breakpoints": true
     }
   ]
 }

@@ -10,10 +10,12 @@ interface DatosDeMontos {
   edicion: EdicionDeCobro;
   cuenta: { cargos: { value: CargoParaCobrar[] }; retenciones: { value: RetencionPorDescontar[] } };
   resumen: { value: ResumenDelCobro };
+  /** Solo con el interés por mora encendido: en qué orden repartir. */
+  prioridades?: { value: Record<string, number> };
 }
 
 /** Lo que las retenciones bajan de cada factura, los montos que puso el sistema y «Repartir desde la más vieja». */
-export function usarMontosDelCobro({ edicion, cuenta, resumen }: DatosDeMontos) {
+export function usarMontosDelCobro({ edicion, cuenta, resumen, prioridades }: DatosDeMontos) {
   const avisos = usarAvisos();
   const retenidos = computed(() => retenidoPorCargo(edicion, cuenta.retenciones.value, cuenta.cargos.value));
 
@@ -35,7 +37,7 @@ export function usarMontosDelCobro({ edicion, cuenta, resumen }: DatosDeMontos) 
       ...cargo,
       saldo: centavosATexto(netoDelCargo(cargo, retenidos.value[cargo.id])),
     }));
-    edicion.aplicado = aplicarAlMasViejo(netos, resumen.value.recibidoCentavos);
+    edicion.aplicado = aplicarAlMasViejo(netos, resumen.value.recibidoCentavos, prioridades?.value);
     edicion.automaticos = netos.filter(({ id, saldo }) => edicion.aplicado[id] === saldo).map(({ id }) => id);
   }
 

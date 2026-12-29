@@ -80,10 +80,22 @@ const PERMISOS_DE_SALDOS_INICIALES: DefinicionPermiso[] = [
   { clave: `${P}.reportes-de-cartera.exportar`, descripcion: 'Exportar los reportes de cartera' },
 ];
 
+/** El interés por mora (VCJ-15): encenderlo, pactar, cobrar con documento y perdonar, cada uno aparte. */
+const PERMISOS_DE_INTERESES: DefinicionPermiso[] = [
+  { clave: `${P}.intereses.ver`, descripcion: 'Ver los intereses por mora y los pactos' },
+  { clave: `${P}.intereses.activar`, descripcion: 'Encender o apagar el interés por mora en la empresa' },
+  { clave: `${P}.intereses.documentar`, descripcion: 'Cobrar intereses por mora con su documento' },
+  { clave: `${P}.intereses.condonar`, descripcion: 'Perdonar intereses por mora' },
+  { clave: `${P}.intereses.exportar`, descripcion: 'Exportar los intereses por mora sin documentar' },
+  { clave: `${P}.pactos-de-interes.crear`, descripcion: 'Registrar pactos de interés por mora con clientes' },
+  { clave: `${P}.pactos-de-interes.editar`, descripcion: 'Terminar pactos de interés por mora' },
+];
+
 /** Permisos de la cartera de clientes, declarados con sus tablas (VYC-E2, §11.1 de cartera y §24). */
 export const PERMISOS_DE_CARTERA: DefinicionPermiso[] = [
   ...PERMISOS_DE_DOCUMENTOS,
   ...PERMISOS_DE_COBROS,
   ...PERMISOS_DEL_DINERO_GUARDADO,
   ...PERMISOS_DE_SALDOS_INICIALES,
+  ...PERMISOS_DE_INTERESES,
 ];

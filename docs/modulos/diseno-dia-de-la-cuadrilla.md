@@ -2985,8 +2985,8 @@ El dueño puede revisarla y cambiarla. Sale de los dictámenes de `abogado-labor
 | PL-DESC-a | Séptimo con asueto y permiso; asueto nunca bajo el mínimo de su fecha (viene de PL-DIA-14); dos avisos temporales. **Hecho (2026-12-23), ver §25** | **Demo** |
 | PL-DESC-b | Montos fijos, comida, embargo y comida en labor no agrícola | Primer cliente con Planilla |
 | PL-DESC-c | Mínimo del lugar y departamento de cada tramo | Primer cliente con Planilla |
-| PL-COM-a | «Solo comisión» con su sexta parte | Primer cliente que pague comisiones |
-| PL-COM-b | Sexta parte de la comisión con sueldo mensual | Primer cliente que pague sueldo con comisión |
+| PL-COM-a | «Solo comisión» con su sexta parte | **Hecho (2026-12-28)**, ver «PL-COM: cómo quedó» |
+| PL-COM-b | Sexta parte de la comisión con sueldo mensual | **Hecho (2026-12-28)**, ver «PL-COM: cómo quedó» |
 
 Solo PL-DESC-a entra a la lista cerrada: da cifras malas a todo jornalero en cada asueto. Lo demás pide activar la comida, agregar «Sueldo ordinario» a mano a un mixto, pagar comisiones o trabajar en dos departamentos. **El guion de la demo evita esos cuatro casos.** Si el dueño quiere enseñar la comida, PL-DESC-b entra antes.
 
@@ -3092,7 +3092,7 @@ comida y otros   = valor × (días en la relación − laborables sin acreditar
 |---|---|---|---|
 | `planilla.septimo.permiso_con_goce_acredita` | `true` | `false` | PL-DESC-a |
 | `planilla.minimo.dia_en_otro_lugar` | `el_mayor` | `el_de_su_centro`, con aviso | PL-DESC-c |
-| `planilla.septimo.comision_con_sueldo` | `true`, si el dueño lo confirma | `false`, con motivo, aviso y contingencia | PL-COM-b |
+| `planilla.septimo.comision_con_sueldo` (empresa e instalación) | `true` | `false`, con motivo, aviso y contingencia | PL-COM-b, hecho |
 
 Quedan fijos: que el asueto no baje el séptimo, que el sueldo por quincena o mes incluya el descanso, la sexta parte de quien cobra solo comisión y la protección del mínimo ante embargos. Son de ley. También queda fija la regla de la comida en labor no agrícola: es opinión prudente, y apagarla solo serviría para pagar menos.
 
@@ -3130,7 +3130,7 @@ Los montos salen solo con `planilla.montos.ver`; sin ese permiso, el texto va si
 
 - **Contador y abogado, antes de PL-DESC-b:** semana con vacaciones gozadas, y si el sueldo **por semana** ya incluye el asueto (hoy el motor lo suma aparte).
 - **Abogado, antes de PL-ASU:** el asueto trabajado dentro de la base del séptimo y el descanso cuando rota.
-- **Contador y abogado, antes de PL-COM:** dictamen conjunto de comisiones.
+- Comisiones: los dictámenes ya llegaron y PL-COM está hecho; lo que sigue abierto está en «PL-COM: cómo quedó».
 - **Cotejar con el texto oficial:** CT arts. 126 (tercer párrafo), 127 y 129, y el art. 8 del Acuerdo 244-2026.
 
 **Reglas y cifras, punto por punto**
@@ -3210,6 +3210,45 @@ Por qué: no contarla nunca paga de menos. Es opinión del abogado con certeza m
 **6. Lo que falta definir con especialistas** (Consulta previa a PL-DESC-b y a PL-ASU)
 
 Antes de PL-DESC-b, contador y abogado definen: (a) el séptimo y los montos fijos en semana con vacaciones gozadas; (b) si el sueldo por semana ya incluye el asueto, porque hoy el motor lo suma aparte y el fijo del mixto quedaría distinto. Antes de PL-ASU, el abogado define cómo entra el asueto trabajado en la base del séptimo y cuál es el descanso cuando rota. Mientras tanto, esos casos siguen como hoy. Los artículos y el Acuerdo 244-2026 se cotejan con el texto oficial y no se citan en pantalla hasta entonces.
+
+### PL-COM: cómo quedó (2026-12-28)
+
+**Dictamen del abogado (manda en lo laboral)**
+
+- La sexta parte es comisión entre 6, redondeada, una línea por comisión, sin tope, sin días de bonificación y sin rebaja por faltas. Sale por la naturaleza del concepto (novedad o condición). La comisión de una complementaria paga ahí su sexta parte.
+- Fija para solo comisión, jornal, destajo, mixto sin sueldo por mes o quincena y sueldo por semana. Con sueldo por mes o quincena (incluido el mixto que lo tenga) la decide `planilla.septimo.comision_con_sueldo`, encendida; apagarla pide motivo y la descripción advierte que puede ordenarse el pago y que, si ya se pagaba, puede tomarse como rebaja de salario.
+- Solo comisión: el asueto es la comisión del período entre los días trabajados (la mitad en medio día), más su sexta parte salvo que caiga en descanso. El mínimo mensual, por los días en la relación menos ausencias, se completa con un complemento en cada pago, sin compensarlo después; es salario y no lo apaga `planilla.minimo.complemento`.
+- La comisión cuenta para el mínimo y para el embargo. Si el sueldo solo no llega pero con la comisión sí, se recomienda revisarlo y no suma a la contingencia.
+
+**Dictamen del contador (manda en lo contable)**
+
+- Comisión, sexta parte, asueto, complemento y sus cargas son gasto de ventas. El pago por caja o tarea es destajo, no comisión.
+- La sexta parte es un concepto de sistema propio, no cuenta para el mínimo y en el libro de salarios va en «séptimos y asuetos».
+- Se guarda lo ganado, lo devuelto y lo neto. Las devoluciones solo se restan si el contrato paga sobre ventas netas; nunca del sueldo ni del mínimo.
+- Se avisa que la comisión cambia la renta del año para revisar la retención de ISR.
+
+**Donde difieren:** el contador plantea el mínimo por mes y el abogado por pago. Rige el del abogado (más favorable al trabajador).
+
+**Decisiones al programar**
+
+- Forma de pago nueva `comision` («Solo comisión»): sin salario, sin días ni unidades. En el día de cuadrilla se ve como sueldo (se le paga por calendario). Quien además trabaja por día o tarea es mixto.
+- La comisión se anota en la planilla con «Anotar comisión»; el monto lo calcula el servidor (lo ganado menos lo devuelto). La marca «el contrato paga sobre ventas netas» se pide en cada anotación, no en la condición.
+- El mínimo y el embargo cuentan la comisión de cualquiera. El aviso nuevo es `sueldo_bajo_el_minimo_sin_comision`, en lugar de `salario_bajo_el_minimo` (no pide motivo al aprobar).
+- Contingencia laboral: `comision_sin_descanso` (obligación, con la sexta parte como monto) y `comision_sin_asueto` (posible).
+- Reparto: lo de la persona puede tener dos destinos (el suyo y ventas), así que el índice único de `repartos_de_linea` incluye el destino (migración 0232). Migraciones 0230 (forma de pago y detalle de la comisión) y 0231 (tres conceptos de sistema).
+- Sin comisiones, la planilla sale igual (probado).
+
+**Pendiente**
+
+- Asueto de la comisión con sueldo o jornal: solo se avisa. Con sueldo mensual no se programa sin preguntar (P1 del abogado, escalada al dueño).
+- Usar el promedio de la semana anterior cuando sea mayor y la empresa anote ventas semanales (P3).
+- Vacaciones gozadas de quien tiene sueldo y comisión no promedian las comisiones: hacerlo antes de que un vendedor las tome.
+- Devoluciones mayores que la comisión: se restan a mano de la siguiente. Suma fija del art. 92 del CT o anticipo de comisiones: sin modelar.
+- El finiquito no calcula la sexta parte (solo avisa) y su comparación con el mínimo para descuentos no cuenta la comisión.
+- Recargo del asueto trabajado y horas extra de solo comisión: a mano.
+- Las funciones de la base que filtran `tipo_de_pago <> 'sueldo'` tratan a solo comisión como jornalero en las listas de asuetos y días comunes.
+- El texto reforzado al apagar la variable si ya se había pagado va en la descripción; no hay una confirmación aparte.
+- No citar artículos en pantalla hasta cotejarlos.
 
 ## 25. PL-DESC-a, hecho (2026-12-23)
 

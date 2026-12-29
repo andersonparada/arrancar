@@ -49,6 +49,15 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **00:05 (29-12), unido en `union-c` para la suite s82:** INST-9/10, PL-COM (Planilla `0230` a `0232`) y VCJ-15 (Cuentas por cobrar `0050`, `0051`; al unir `comp` y Factura electrónica C hay que renumerar). Restos en
+  `restos/PL-COM-VCJ-15-PA-6.md`. **En marcha:** `pa-6b.js` (plano con costo acotado, KML y tabla de coordenadas; `t_pa6r`, `t_pa6i`). PA-6 v2 no se une hasta que cierre ese hallazgo.
+  **Preguntas al dueño, sin frenar:** ¿a quien gana sueldo más comisión se le paga también el asueto de la comisión? (hoy solo se avisa). **Antes de encender intereses con un cliente real:** abogado mercantil revisa el pacto y el tope.
+- **00:05 (29-12), en marcha:** `presupuestos-c.js` (A6 con el consumo rehecho por orden de sucesos, lo no previsto, A7 y QA-20; `t_presg`, `t_presh`, `t_qa20`). La rama `presupuestos` tiene A1 a A5 aprobados y **A6 con un
+  error abierto en el reparto de lo movido** (`restos/PRES-A4-a-A7.md`).
+- **23:35, unido en `union-c`, después de s81:** INST-9 e INST-10 (archivo de versión firmado; HTTPS en la red del cliente), y `sync -f` en `infra/respaldo/respaldo.sh`. Restos en `restos/INST-9-y-10.md`. **Del dueño, antes del
+  primer cliente con servidor propio:** crear la llave de firma con su frase, dominio y máquina pequeña para acme-dns. Falta INST-14 (piloto) e INST-15 (`instalar`).
+- **Restos en esta PC:** `sync` global quedó colgado en WSL (3 procesos) y dos contenedores de prueba de INST-9 no se dejan borrar (`arrancar-inst9v-respaldo-1`, `arrancar-inst9-respaldo-run-9f8b68e4d69a`). No estorban; se
+  quitan al reiniciar WSL, **solo con permiso del dueño**. Órdenes en `restos/INST-9-y-10.md`.
 - **23:25, en marcha:** `ca-detalles-2.js` (CA-DET-2, estados e impreso; CA-DET-3, detalles antes de febrero; `t_cadet2`, `t_cadet3`), según `planes-2026-12-28/DICTAMEN-ESTADOS-E-IMPRESION.md`. **No imprimir Estados
   Financieros en definitivo antes de CA-DET-2.**
 - **23:20, en marcha:** suite **s81** (CA-8 a CA-12, CA-DET, QA-19, RECIBO-1 y Factura electrónica A y B, apagada de fábrica); `fel-2.js` (C1 a C8 y B7; `t_felc1` a `t_felc3`) y `produccion-1.js` (PRO-0 a PRO-2c;
