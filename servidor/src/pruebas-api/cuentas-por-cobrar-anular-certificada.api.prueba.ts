@@ -2,8 +2,6 @@
  * FEL-C9: anular la venta que certificó el certificador se pide y se espera a la SAT; nada se mueve hasta que confirma.
  */
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { dependenciasCompartidas } from '../modulos/core/compartido/infraestructura/dependencias-compartidas.js';
-import { dependenciasDelMotor } from '../modulos/facturacion-fel/composicion/motor.js';
 import { MotorDePrueba, pasaUnaHora } from './facturacion-fel-motor.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -14,6 +12,13 @@ import {
   venderCertificada,
   type EscenarioConCertificador,
 } from './ventas-con-certificador.soporte.js';
+import {
+  anulaciones,
+  comoQueda,
+  darPorEntregadas,
+  SOLICITUDES,
+  trabajar,
+} from './ventas-anular-certificada.soporte.js';
 import { existenciaDe } from './ventas-con-descarga.soporte.js';
 import { abrirTurno, anular, auditoria, cerrarTurno, deCien, eventos, vender } from './ventas-vcj8.soporte.js';
 import { autorizarVenta, VENTAS } from './ventas-y-cobros.soporte.js';
@@ -22,58 +27,24 @@ const entorno = usarEntornoApi();
 let e: EscenarioConCertificador;
 let motor: MotorDePrueba;
 
-const SOLICITUDES = '/api/facturacion-fel/solicitudes';
-
 beforeAll(async () => {
   e = await prepararConCertificador(entorno, 'anulacertificada');
 });
 
 beforeEach(async () => {
-  // Lo que dejó una prueba no lo vuelve a tomar el motor en la siguiente.
-  await comoPropietario(
-    'update facturacion_fel.solicitudes set entregada_al_dueno_en = now() where entregada_al_dueno_en is null',
-    [],
-  );
+  await darPorEntregadas();
   motor = new MotorDePrueba();
 });
-
-/** El motor con el aviso de verdad al dueño de la solicitud. */
-async function trabajar(): Promise<void> {
-  const { dueno } = dependenciasDelMotor(dependenciasCompartidas(), () => undefined);
-  await motor.vuelta({ dueno });
-  await motor.vuelta({ dueno });
-}
 
 async function venderCertificado(cambios: Record<string, unknown> = {}) {
   const respuesta = await venderCertificada(e, cambios);
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
-  await trabajar();
+  await trabajar(motor);
   return respuesta.cuerpo as { id: string; total: string };
 }
 
 const pedirAnular = (venta: { id: string; total: string }, cambios: Record<string, unknown> = {}) =>
   anular(e, venta, { solicita: e.dueno, cambios: { mercaderia: { volvio: true }, ...cambios } });
-
-async function comoQueda(ventaId: string) {
-  const [fila] = await comoPropietario<Record<string, string | null>>(
-    `select v.estado, v.cargo_id, c.estado_sat, c.medio_de_anulacion, d.estado as documento,
-            (select t.estado from cuentas_por_cobrar.tramites_fel t where t.venta_id = v.id
-              order by t.creado_en desc limit 1) as tramite
-       from cuentas_por_cobrar.ventas v
-       join cuentas_por_cobrar.certificaciones_fel c on c.id = v.certificacion_id
-       join libro_de_ventas.documentos d on d.id = c.documento_de_libro_id
-      where v.id = $1`,
-    [ventaId],
-  );
-  return fila!;
-}
-
-const anulaciones = (ventaId: string) =>
-  comoPropietario<{ id: string; estado: string }>(
-    `select id, estado from facturacion_fel.solicitudes
-      where documento_dueno_id = $1 and operacion = 'anular' order by creado_en`,
-    [ventaId],
-  );
 
 const maiz = () => existenciaDe(e.articuloId);
 
@@ -95,7 +66,7 @@ describe('pedir la anulación de una venta certificada', () => {
     expect(await eventos('venta_anulada', 'ventaId', venta.id)).toEqual([]);
     expect((await pedirAnular(venta)).cuerpo.error.codigo).toBe('anulacion_en_tramite');
 
-    await trabajar();
+    await trabajar(motor);
 
     expect(await comoQueda(venta.id)).toMatchObject({
       ...{ estado: 'anulada', estado_sat: 'anulado', medio_de_anulacion: 'certificador' },
@@ -161,7 +132,7 @@ describe('pedir la anulación de una venta certificada', () => {
         [cargoId],
       ),
     ).rejects.toThrow('anulacion_en_tramite');
-    await trabajar();
+    await trabajar(motor);
     expect(await comoQueda(venta.id)).toMatchObject({ estado: 'anulada', documento: 'anulado' });
   });
 
@@ -173,7 +144,7 @@ describe('pedir la anulación de una venta certificada', () => {
       ...{ codigo: 'SIM-RECHAZO', mensaje: 'La SAT no la admite.', respuesta: Buffer.from('{}') },
     });
 
-    await trabajar();
+    await trabajar(motor);
 
     expect(await comoQueda(venta.id)).toMatchObject({ estado: 'vigente', estado_sat: 'vigente', tramite: 'rechazado' });
     const vista = (await e.dueno.get(`${VENTAS}/${venta.id}`)).cuerpo;
@@ -196,9 +167,9 @@ describe('la anulación que quedó sin respuesta', () => {
       ...{ resultado: 'incierto' as const, motivo: 'conexion_cortada' },
       ...{ respuesta: null, reintentarEnSegundos: null },
     });
-    await trabajar();
+    await trabajar(motor);
     await pasaUnaHora();
-    await trabajar();
+    await trabajar(motor);
     const [solicitud] = await anulaciones(venta.id);
     expect(solicitud!.estado).toBe('en_revision');
     expect(await comoQueda(venta.id)).toMatchObject({ estado: 'vigente', tramite: 'en_tramite' });
@@ -214,7 +185,7 @@ describe('la anulación que quedó sin respuesta', () => {
 
     expect(propia.cuerpo.error.codigo).toBe('no_resuelve_lo_propio');
     expect(confirmada.estado, JSON.stringify(confirmada.cuerpo)).toBe(204);
-    await trabajar();
+    await trabajar(motor);
     expect(await comoQueda(venta.id)).toMatchObject({ estado: 'anulada', estado_sat: 'anulado', tramite: 'hecho' });
   });
 });
@@ -242,7 +213,7 @@ describe('lo autorizado ya no se puede cumplir', () => {
     await pedirAnular(venta);
     await cerrarTurno(e.turnoId);
 
-    await trabajar();
+    await trabajar(motor);
 
     expect(await comoQueda(venta.id)).toMatchObject({
       ...{ estado: 'vigente', estado_sat: 'anulado', documento: 'anulado', tramite: 'por_completar' },

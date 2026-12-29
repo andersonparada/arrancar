@@ -39,6 +39,8 @@ export interface PedidoDeEjecucion {
   hoy: string;
   /** Lo que se hace con su factura; nulo en una venta que no la tiene o que ya se anuló en la SAT y en el libro. */
   factura: AnulacionDeFactura | null;
+  /** El de quien, desde la bandeja, mandó registrar en un mes ya declarado lo que la SAT anuló. */
+  motivoDelMesDeclarado?: string | null;
 }
 
 export interface Anulacion extends PedidoDeEjecucion {

@@ -105,6 +105,8 @@ export interface AnulacionDeFacturaDeUnaVenta {
   motivo: string;
   /** La fecha en que la SAT la anuló; obligatoria con esa causa y sin efecto con la otra. */
   fechaDeAnulacion: string | null;
+  /** La SAT anuló y el mes ya se declaró: con su motivo se anula en ese mes aunque el control lo bloquee. */
+  motivoDelMesDeclarado?: string | null | undefined;
 }
 
 declare module './mediador.contratos.js' {

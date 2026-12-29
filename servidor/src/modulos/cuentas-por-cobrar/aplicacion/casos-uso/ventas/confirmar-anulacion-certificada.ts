@@ -47,15 +47,19 @@ export class ConfirmarAnulacionCertificada extends CasoDeUsoConFuncion<Solicitud
 
   private async resolver(operador: Operador, aviso: SolicitudResuelta, tramite: TramiteFel): Promise<void> {
     if (aviso.resultado === 'rechazada') return this.rechazar(tramite, aviso.motivoDeRechazo);
-    const pedido = await prepararLaCertificada(this.dependencias, operador, tramite.datos.solicitud);
-    const porQueFalta = await this.ejecutarLoAutorizado({ ...pedido, motivo: tramite.motivo }, tramite);
+    const pedido: PedidoDeEjecucion = {
+      ...(await prepararLaCertificada(this.dependencias, operador, tramite.datos.solicitud)),
+      motivo: tramite.motivo,
+      motivoDelMesDeclarado: aviso.motivoDelMesDeclarado,
+    };
+    const porQueFalta = await this.ejecutarLoAutorizado(pedido, tramite);
     const { tramites, ahora } = this.dependencias;
     const fiscalHechoEn = ahora();
     if (porQueFalta === null) {
       const hechos = { dineroHechoEn: fiscalHechoEn, mercaderiaHechaEn: fiscalHechoEn };
       return tramites.anotar(tramite.id, { estado: 'hecho', fiscalHechoEn, ...hechos });
     }
-    await this.anularSoloLaFactura({ ...pedido, motivo: tramite.motivo });
+    await this.anularSoloLaFactura(pedido);
     await tramites.anotar(tramite.id, { estado: 'por_completar', porQueFalta, fiscalHechoEn });
   }
 
@@ -80,13 +84,14 @@ export class ConfirmarAnulacionCertificada extends CasoDeUsoConFuncion<Solicitud
   }
 
   /** Lo fiscal primero: lo cobrado queda a favor del cliente, y el libro, el IVA y el cargo se anulan. */
-  private async anularSoloLaFactura({ operador, venta, motivo, factura }: PedidoDeEjecucion): Promise<void> {
+  private async anularSoloLaFactura(pedido: PedidoDeEjecucion): Promise<void> {
+    const { operador, venta, motivo } = pedido;
     const { documentosDeCartera, liberador, certificaciones } = this.dependencias;
     const certificacion = (await certificaciones.buscar(venta.certificacionId!))!;
     await liberador.bloquearCobros(certificacion.documentoDeLibroId!);
     const cargo = venta.cargoId ? await documentosDeCartera.buscarPorId(venta.cargoId, true) : null;
     if (cargo) await liberador.liberar(operador, { cargo, motivo });
-    await this.facturas.anular({ operador, venta, motivo, factura });
+    await this.facturas.anular(pedido);
   }
 
   private async rechazar({ id, motivo }: TramiteFel, rechazo: string | null): Promise<void> {

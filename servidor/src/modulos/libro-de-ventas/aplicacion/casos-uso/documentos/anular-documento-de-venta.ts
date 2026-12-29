@@ -42,6 +42,7 @@ interface BajaPedida {
   fecha: string | null;
   liquidacion: PeticionDeAnulacionDeVenta['liquidacion'];
   desdeLaVenta: boolean;
+  motivoDelMesDeclarado: string | null | undefined;
 }
 
 interface Dependencias extends DependenciasDeLiquidaciones {
@@ -61,7 +62,7 @@ interface Dependencias extends DependenciasDeLiquidaciones {
  * Anula un documento vigente con su causa y su motivo (`docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md` §7.2): avisa
  * a la cartera (`documento_por_anular`) antes de cambiar nada, lo deja `anulado` con su fecha y usuario, lo audita con
  * la ficha anterior y, en la misma transacción, publica `documento_anulado`. Con el control de períodos encendido, un mes declarado
- * no se toca; apagado, avisa que hay que rectificar. Si la causa es un error de captura y ya pasó el plazo de la SAT para
+ * no se toca (salvo, con su motivo, la factura que la SAT ya anuló); apagado, avisa que hay que rectificar. Si la causa es un error de captura y ya pasó el plazo de la SAT para
  * anular el DTE, avisa que solo cabe una nota de crédito. El número y la autorización FEL los ocupan lo vigente y lo anulado en la SAT; lo anulado por
  * error de captura o por no ser de la empresa es un registro interno equivocado, no ocupa el número y el DTE correcto se
  * vuelve a registrar, y su fila de la bandeja de la SAT vuelve a `pendiente`; anulado en la SAT, la fila sigue registrada.
@@ -82,7 +83,10 @@ export class AnularDocumentoDeVenta {
   async ejecutar(
     operador: Operador,
     peticion: PeticionDeAnulacionDeVenta,
-    { desdeLaVenta = false }: { desdeLaVenta?: boolean } = {},
+    {
+      desdeLaVenta = false,
+      motivoDelMesDeclarado,
+    }: { desdeLaVenta?: boolean; motivoDelMesDeclarado?: string | null | undefined } = {},
   ): Promise<AnulacionDeDocumentoDeVentaDto> {
     const causa = causaDeAnulacionValida(peticion.causa);
     const motivo = motivoDeAnulacionValido(peticion.motivo);
@@ -95,6 +99,7 @@ export class AnularDocumentoDeVenta {
         fecha: peticion.fechaDeAnulacion ?? null,
         liquidacion: peticion.liquidacion ?? null,
         desdeLaVenta,
+        motivoDelMesDeclarado,
       });
       await this.publicar(operador, resultado);
       return resultado.salida;
@@ -124,7 +129,7 @@ export class AnularDocumentoDeVenta {
     const { ficha } = guardado;
     const hoy = await reloj.hoy(operador);
     const fecha = fechaDeAnulacionValida(peticion, { emision: ficha.fechaEmision, hoy });
-    const avisosDelPeriodo = await revisarElPeriodo(control, ficha.periodo);
+    const avisosDelPeriodo = await revisarElPeriodo(control, ficha.periodo, peticion.motivoDelMesDeclarado);
     await exigirQueLasNotasSigaCabiendo(repositorio, guardado);
     const { causa, motivo } = peticion;
     const delDestino = await avisarAnulacion(destinos, operador, {
@@ -134,7 +139,7 @@ export class AnularDocumentoDeVenta {
     });
     await repositorio.anular(ficha.id, { anuladoPor: operador.usuarioId, motivo, causa, fecha });
     if (causa !== 'fel_anulada_en_la_sat') await this.dependencias.bandeja.soltar(ficha.id);
-    await this.auditar(ficha, `${causa}: ${motivo}`);
+    await this.auditar(ficha, peticion);
     const contrapartida = await this.liquidar(operador, ficha, peticion);
     const avisosDeRetenciones = await this.dependencias.retencionesDeLasBajas.alAnular(operador, ficha, motivo);
     const avisosDelPlazo = await this.avisosDelPlazo(ficha, { causa, hoy });
@@ -155,14 +160,13 @@ export class AnularDocumentoDeVenta {
     return contrapartida;
   }
 
-  private auditar(ficha: DocumentoDeVentaFichaDto, motivo: string): Promise<void> {
-    return this.dependencias.auditoria.registrar({
-      recurso: 'libro-de-ventas.documentos',
-      registroId: ficha.id,
-      accion: 'anular',
-      anterior: ficha,
-      motivo,
-    });
+  /** Lo anulado en un mes declarado deja además constancia de por qué, como lo registrado en él. */
+  private async auditar(ficha: DocumentoDeVentaFichaDto, baja: BajaPedida): Promise<void> {
+    const { causa, motivo, motivoDelMesDeclarado: mes } = baja;
+    const rastro = { recurso: 'libro-de-ventas.documentos', registroId: ficha.id, anterior: ficha };
+    const { auditoria } = this.dependencias;
+    await auditoria.registrar({ ...rastro, accion: 'anular', motivo: `${causa}: ${motivo}` });
+    if (mes) await auditoria.registrar({ ...rastro, accion: 'confirmar', motivo: `mes_declarado: ${mes}` });
   }
 
   /** Solo un DTE con FEL tiene plazo de anulación en la SAT; sin la bandeja aún no se sabe si ya está anulado allá. */
