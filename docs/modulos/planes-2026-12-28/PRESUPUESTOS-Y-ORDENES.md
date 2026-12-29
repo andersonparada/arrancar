@@ -592,6 +592,7 @@ que paga IVA; otro régimen: cualquiera) y el concepto no pide datos de interese
 | A5 | **Hecho (28-12-2026, `PRES-A5`).** Pantalla, impresión y Excel | A4 | Bajo |
 | A6 | **Hecho (28-12-2026, `PRES-A6`; cálculo rehecho el 29-12-2026, `PRES-A6R`; impuestos de la venta prevista, `PRES-A6S`).** Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
 | A7 | **Hecho (29-12-2026, `PRES-A7`).** Pantalla, impresión y Excel de dinero por mes | A6 | Bajo |
+| QA-20-R | **Hecho (29-12-2026).** Arreglos de la pasada de QA de Presupuestos ([QA-20.md](QA-20.md)) | A7 | Bajo |
 | | **B. Me llegó** (se publica junto) | | |
 | B1 | Diseño detallado: vales comunes con FIN, orden de candados, salida sin factura | Contador y seguridad | — |
 | B2 | Servidor: entrada, estimación según régimen y devolución antes de la factura | B1 | Alto |
@@ -964,6 +965,30 @@ Contabilidad (sin iniciar) y Cultivos encendidos (sin siembras).
 - El ofrecimiento del aguinaldo lleva a la pantalla: no propone el renglón ni el monto.
 - Siguen los de A6: lo pagado directo sin documento que no se reconoce, anticipos, tasas sin vigencias y «no mueve
   dinero» en el costo de ventas. Órdenes y «recibido sin factura» entran con B y C.
+- La rama no va a `main` antes del 15-02-2027.
+
+### QA-20-R: cómo quedó (29-12-2026)
+
+Los fallos altos y medios y los bajos cortos de [QA-20.md](QA-20.md), con lo que quedó de cada uno.
+
+**Decisiones** (se pueden cambiar)
+
+- Sin Inventarios, lo que dice que una compra es «para guardar» es el rubro de compra que lleva su concepto: la línea sin
+  marca de activo, de bodega ni de intereses cuenta ahí. Si además lo lleva un rubro de gasto, sale en las dos secciones
+  (que no se suman); si no, no sale «Sin rubro» en gastos. Con Inventarios manda la marca de la línea, como antes.
+- Las facturas de la bandeja de Caja chica son dinero que falta pagar en el mes en curso (neto de retención y de notas de
+  crédito), aunque todavía no bajen ningún fondo.
+- «Agregar» en lote lleva clave de idempotencia, guardada en los renglones (`0006_qa20_envio_de_renglones`). La pantalla
+  repite la clave mientras repita el mismo envío sin saber que entró.
+- El principal ocupado se revisa en la aplicación para nombrarlo; la base sigue impidiéndolo.
+
+**Pendiente**
+
+- Decir qué rubro tiene ya una cuenta o un concepto (C4) y el mes en el error de una casilla (C8).
+- Nombres repetidos de presupuesto (C5): sin regla.
+- Los documentos con destino Cuentas por liquidar que nadie ha recogido no salen en «Dinero por mes»; no se probó ni se
+  decidió si ese dinero ya salió con el anticipo.
+- Ver los arreglos en el navegador y lo que QA-20 no alcanzó a probar.
 - La rama no va a `main` antes del 15-02-2027.
 
 ## 16. Respuesta del representante

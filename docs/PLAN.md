@@ -9176,3 +9176,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   falta, deja responder lo atrasado y marcar lo previsto, imprime y exporta; rubros con «entra o sale» y «Es el de la
   planilla». En su rama: no va a `main` antes del 15-02-2027. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A7: cómo quedó».
+- **2026-12-29 · QA-20-R (Presupuestos, arreglos de QA).** Sin Inventarios las compras para bodega ya cuentan; Dinero por
+  mes suma como por pagar las facturas de la bandeja de Caja chica; no se pierde ni se duplica lo anotado con conexión
+  mala; la importación advierte que agrega. En su rama: no va a `main` antes del 15-02-2027. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «QA-20-R: cómo quedó», e informe en `QA-20.md`.

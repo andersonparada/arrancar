@@ -35,6 +35,7 @@ sin ella, el gasto del Libro de compras; `compra` e `inversion`, siempre del Lib
 facturado sin contabilizar. Los ajustes del período 13 van aparte y suman solo si el presupuesto cubre el año entero; lo
 traído por la apertura, solo si incluye enero de ese año. El detalle por cuenta o concepto de «Sin rubro» y del costo de
 lo vendido exige además `contabilidad.reportes.ver` o `libro-de-compras.documentos.ver`, según de dónde salga.
+Sin Inventarios, una línea sin marca cuyo concepto lleva un rubro de `compra` cuenta como compra.
 Lo que no tiene rubro sale en «Sin rubro»; el costo de lo vendido, en su grupo; lo de las siembras, informado aparte.
 Las reglas y decisiones están en el diseño, «PRES-A4: cómo quedó».
 
