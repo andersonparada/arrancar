@@ -6,6 +6,7 @@ import type { RangoDeFechas } from '../../aplicacion/puertos/puertos-de-reportes
 import type { CuentaDeEstado } from '../../dominio/estados/estado.js';
 import { compararCodigos } from '../../dominio/reportes/seleccion-de-cuentas.js';
 import { esDeApertura } from './condicion-de-apertura.js';
+import { hayCierreHasta, soloMuevePatrimonio } from './condicion-de-cierre.js';
 import { cuentas } from './cuentas.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
@@ -61,7 +62,7 @@ export class ConsultasDeEstadosDrizzle implements ConsultasDeEstados {
 
   movimientosDelRango(
     rango: RangoDeFechas,
-    opciones: { incluirCierre: boolean; incluirApertura: boolean },
+    opciones: { incluirCierre: boolean; incluirApertura: boolean; omitirSoloPatrimonio?: boolean },
   ): Promise<Map<string, number>> {
     return saldosDe(
       and(
@@ -69,6 +70,27 @@ export class ConsultasDeEstadosDrizzle implements ConsultasDeEstados {
         sql`${partidas.fecha} >= ${rango.desde}::date`,
         opciones.incluirApertura ? aperturaDentroDelEjercicio() : not(esDeApertura()),
         opciones.incluirCierre ? undefined : ne(partidas.tipo, 'cierre'),
+        opciones.omitirSoloPatrimonio ? not(and(hayCierreHasta(rango.hasta), soloMuevePatrimonio())!) : undefined,
+      ),
+    );
+  }
+
+  async hayCierreHasta(corte: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ hay: sql<boolean>`true` })
+      .from(partidas)
+      .where(and(eq(partidas.tipo, 'cierre'), contabilizadasHasta(corte)))
+      .limit(1);
+    return fila !== undefined;
+  }
+
+  saldosLlevadosAlResultado(rango: RangoDeFechas, { conCierre }: { conCierre: boolean }): Promise<Map<string, number>> {
+    const apertura = and(esDeApertura(), aperturaDentroDelEjercicio());
+    return saldosDe(
+      and(
+        contabilizadasHasta(rango.hasta),
+        sql`${partidas.fecha} >= ${rango.desde}::date`,
+        conCierre ? or(eq(partidas.tipo, 'cierre'), apertura) : apertura,
       ),
     );
   }

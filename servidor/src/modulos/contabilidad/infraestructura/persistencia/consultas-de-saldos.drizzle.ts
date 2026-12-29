@@ -1,6 +1,6 @@
 import type { Conciliatoria, CorteDeConciliatorias } from '../../dominio/cierre/conciliatorias.js';
 import { conciliatoriasAlCorte } from './conciliatorias.js';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, not, or, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeSaldos, LineaDeLibro, RangoDeFechas } from '../../aplicacion/puertos/puertos-de-reportes.js';
@@ -23,6 +23,19 @@ import {
   ordenDelDiario,
 } from './sumas-de-reportes.js';
 
+type PedidoDeMovimientos = Parameters<ConsultasDeSaldos['movimientos']>[0];
+
+/** Qué líneas suman los movimientos pedidos; la consulta las junta con su partida y su cuenta. */
+function deLosMovimientos({ rango, cuentaIds, sinCierreEnResultados }: PedidoDeMovimientos) {
+  return and(
+    contabilizadasHastaElFinDe(rango),
+    cuentaIds && inArray(lineasDePartida.cuentaId, [...cuentaIds]),
+    sinCierreEnResultados
+      ? or(ne(cuentas.tipo, 'resultados'), ne(partidas.tipo, 'cierre'), not(desdeDelRango(rango)))
+      : undefined,
+  );
+}
+
 /** Las tablas tienen seguridad por empresa (RLS): solo se cuenta lo de la empresa activa. */
 export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
   conciliatorias(corte: CorteDeConciliatorias): Promise<Conciliatoria[]> {
@@ -43,7 +56,7 @@ export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
     return filas.sort((a, b) => compararCodigos(a.codigo, b.codigo));
   }
 
-  async movimientos(datos: { rango: RangoDeFechas; cuentaIds?: readonly string[] }): Promise<MovimientoDeCuenta[]> {
+  async movimientos(datos: PedidoDeMovimientos): Promise<MovimientoDeCuenta[]> {
     const { rango, cuentaIds } = datos;
     if (cuentaIds?.length === 0) return [];
     const filas = await transaccionEnCurso()
@@ -56,7 +69,7 @@ export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
       .from(lineasDePartida)
       .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
       .innerJoin(cuentas, eq(cuentas.id, lineasDePartida.cuentaId))
-      .where(and(contabilizadasHastaElFinDe(rango), cuentaIds && inArray(lineasDePartida.cuentaId, [...cuentaIds])))
+      .where(deLosMovimientos(datos))
       .groupBy(lineasDePartida.cuentaId);
     return filas.map(({ cuentaId, inicial, debe, haber }) => ({
       cuentaId,

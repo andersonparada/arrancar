@@ -1,4 +1,4 @@
-import { and, asc, count, eq, sql, sum } from 'drizzle-orm';
+import { and, asc, count, eq, ne, sql, sum } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { LineasSinTerceroDeCuenta } from '../../aplicacion/puertos/puertos-de-cierre.js';
@@ -19,6 +19,8 @@ const sinTerceroDelPeriodo = ({ ejercicio, mes }: ClaveDePeriodo) =>
     eq(partidas.ejercicio, ejercicio),
     eq(partidas.mes, mes),
     eq(partidas.estado, 'contabilizada'),
+    // La partida de cierre salda las cuentas sin tercero a propósito.
+    ne(partidas.tipo, 'cierre'),
     eq(cuentas.pideTercero, true),
     sinTerceroRegistrado,
     sinCompensarEnSuDocumento(hastaElPeriodo({ ejercicio, mes })),

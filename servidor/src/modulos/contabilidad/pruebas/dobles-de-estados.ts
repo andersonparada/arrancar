@@ -42,6 +42,19 @@ export class ConsultasDeEstadosFijas implements ConsultasDeEstados {
     return this.saldosAFecha(dia.toISOString().slice(0, 10));
   }
 
+  /** Desde qué fecha la empresa tiene un cierre (nulo: nunca ha cerrado) y lo que es del año en el resultado. */
+  cierreDesde: string | null = null;
+  readonly llevadoPorRango = new Map<string, Map<string, number>>();
+
+  async hayCierreHasta(corte: string) {
+    return this.cierreDesde !== null && this.cierreDesde <= corte;
+  }
+
+  async saldosLlevadosAlResultado(rango: RangoDeFechas, { conCierre }: { conCierre: boolean }) {
+    const llave = `${rango.desde}|${rango.hasta}|${conCierre ? 'cierre' : 'apertura'}`;
+    return new Map(this.llevadoPorRango.get(llave));
+  }
+
   async movimientosDelRango(rango: RangoDeFechas, opciones: { incluirCierre: boolean; incluirApertura: boolean }) {
     const llave = `${rango.desde}|${rango.hasta}`;
     if (opciones.incluirCierre) this.rangosConCierre.push(llave);
