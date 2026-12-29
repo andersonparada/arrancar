@@ -40,6 +40,15 @@ export interface SeccionComparativa extends ParDeImportes {
   filas: FilaComparativa[];
 }
 
+/** Un renglón de un estado, ya en el orden del servidor. Los títulos no llevan importes. */
+export interface RenglonDeEstado {
+  clave: string;
+  nombre: string;
+  tipo: 'titulo' | 'rubro' | 'total';
+  actual: string | null;
+  anterior: string | null;
+}
+
 export interface BalanceGeneral extends EncabezadoDeEstado {
   corte: string;
   corteAnterior: string;
@@ -48,6 +57,7 @@ export interface BalanceGeneral extends EncabezadoDeEstado {
   totalPasivo: ParDeImportes;
   totalPatrimonio: ParDeImportes;
   cuadra: boolean;
+  renglones: RenglonDeEstado[];
 }
 
 export interface EstadoDeResultados extends EncabezadoDeEstado {
@@ -58,6 +68,7 @@ export interface EstadoDeResultados extends EncabezadoDeEstado {
   secciones: SeccionComparativa[];
   utilidades: FilaComparativa[];
   notas: string[];
+  renglones: RenglonDeEstado[];
 }
 
 export interface FlujoDeEfectivo extends EncabezadoDeEstado {
@@ -74,6 +85,7 @@ export interface FlujoDeEfectivo extends EncabezadoDeEstado {
   efectivoAlFinal: ParDeImportes;
   notas: string[];
   cuadra: boolean;
+  renglones: RenglonDeEstado[];
 }
 
 export interface FilaDeCambiosEnElPatrimonio {

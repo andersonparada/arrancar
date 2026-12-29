@@ -1,26 +1,13 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { FilaComparativa, SeccionComparativa } from '../servicios/estados.api';
 import {
   avisoDeDescuadre,
   ejerciciosParaElegir,
   errorDeLosFiltros,
   fechaLocal,
-  filaDeTotal,
-  filasDeResultados,
-  filasDeSeccion,
   filtrosIniciales,
   lineasDeImpresion,
 } from './estados-de-pantalla';
-
-const par = { actual: '10.00', anterior: '5.00' };
-const seccion = (clave: string, filas: string[] = []): SeccionComparativa => ({
-  clave,
-  nombre: clave,
-  ...par,
-  filas: filas.map((f) => ({ clave: f, nombre: f, ...par })),
-});
-const utilidad = (clave: string): FilaComparativa => ({ clave, nombre: clave, ...par });
 
 describe('filtros de los estados', () => {
   beforeEach(() => setActivePinia(createPinia()));
@@ -62,48 +49,6 @@ describe('filtros de los estados', () => {
     ]);
     expect(lineasDeImpresion('corte', filtros, null)).toHaveLength(1);
     expect(lineasDeImpresion('rango', filtros, null)[0]).toMatch(/^Del .* al /);
-  });
-});
-
-describe('filas de las tablas', () => {
-  it('una sección va con su total y sus rubros debajo', () => {
-    const filas = filasDeSeccion(seccion('activo_corriente', ['caja', 'bancos']));
-    expect(filas.map((f) => [f.clave, f.nivel])).toEqual([
-      ['activo_corriente', 'seccion'],
-      ['activo_corriente.caja', 'rubro'],
-      ['activo_corriente.bancos', 'rubro'],
-    ]);
-  });
-
-  it('un total aparte lleva los dos importes', () => {
-    expect(filaDeTotal('t', 'Total', par)).toEqual({
-      clave: 't',
-      nombre: 'Total',
-      actual: '10.00',
-      anterior: '5.00',
-      nivel: 'total',
-    });
-  });
-
-  it('el estado de resultados intercala cada utilidad después de su sección, aunque lleguen separadas', () => {
-    const filas = filasDeResultados(
-      [seccion('impuesto'), seccion('ingresos'), seccion('costos'), seccion('gastos_de_operacion')],
-      [utilidad('utilidad_neta'), utilidad('utilidad_de_operacion'), utilidad('utilidad_bruta')],
-    );
-    expect(filas.map((f) => f.clave)).toEqual([
-      'ingresos',
-      'costos',
-      'utilidad_bruta',
-      'gastos_de_operacion',
-      'utilidad_de_operacion',
-      'impuesto',
-      'utilidad_neta',
-    ]);
-  });
-
-  it('lo que no se conoce va al final', () => {
-    const filas = filasDeResultados([seccion('raro'), seccion('ingresos')], []);
-    expect(filas.map((f) => f.clave)).toEqual(['ingresos', 'raro']);
   });
 });
 

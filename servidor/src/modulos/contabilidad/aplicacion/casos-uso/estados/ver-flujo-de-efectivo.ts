@@ -10,6 +10,7 @@ import { ArmadorDeEstados, type FlujoConEfectivo } from './armador-de-estados.js
 import { encabezadoDeEstado, type DependenciasDeEstados } from './dependencias-de-estados.js';
 import { parDeImportes, seccionComparativaADto } from './formato-de-estados.js';
 import { notasDelFlujo } from './notas-de-la-apertura.js';
+import { renglonesDelFlujo } from './renglones-de-estado.js';
 
 const resultadoDe = (apertura: AperturaConResultados | null) =>
   apertura && { desdeCuando: apertura.desdeCuando, centavos: netoDeLaApertura(apertura) };
@@ -80,9 +81,11 @@ export class VerFlujoDeEfectivo {
       const actual = await this.periodo(filtro, cuentas);
       const anterior = await this.periodo(previo, cuentas);
       const ejercicio = ejercicioDe(filtro.hasta);
+      const flujo = flujoADto({ filtro, previo, actual: actual.flujo, anterior: anterior.flujo });
       return {
         ...(await encabezadoDeEstado(this.dependencias, { operador, ejercicio })),
-        ...flujoADto({ filtro, previo, actual: actual.flujo, anterior: anterior.flujo }),
+        ...flujo,
+        renglones: renglonesDelFlujo(flujo),
         notas: notasDelFlujo({ actual: actual.apertura, anterior: anterior.apertura }),
       };
     });

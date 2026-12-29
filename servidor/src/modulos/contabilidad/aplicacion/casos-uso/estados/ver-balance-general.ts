@@ -5,6 +5,7 @@ import type { BalanceGeneralDto } from '../../dto/estados.dto.js';
 import { ArmadorDeEstados } from './armador-de-estados.js';
 import { encabezadoDeEstado, type DependenciasDeEstados } from './dependencias-de-estados.js';
 import { parDeImportes, seccionComparativaADto } from './formato-de-estados.js';
+import { renglonesDelBalance } from './renglones-de-estado.js';
 
 export interface FiltroDelBalanceGeneral {
   /** La fecha de corte; el comparativo es la misma fecha del año anterior. */
@@ -31,14 +32,18 @@ export class VerBalanceGeneral {
       const actual = await this.armador.balanceAl(corte, cuentas);
       const anterior = await this.armador.balanceAl(corteAnterior, cuentas);
       const encabezado = await encabezadoDeEstado(this.dependencias, { operador, ejercicio: ejercicioDe(corte) });
-      return {
-        ...encabezado,
-        corte,
-        corteAnterior,
+      const partes = {
         secciones: unirSecciones(actual.secciones, anterior.secciones, true).map(seccionComparativaADto),
         totalActivo: parDeImportes(actual.totalActivoCentavos, anterior.totalActivoCentavos),
         totalPasivo: parDeImportes(actual.totalPasivoCentavos, anterior.totalPasivoCentavos),
         totalPatrimonio: parDeImportes(actual.totalPatrimonioCentavos, anterior.totalPatrimonioCentavos),
+      };
+      return {
+        ...encabezado,
+        corte,
+        corteAnterior,
+        ...partes,
+        renglones: renglonesDelBalance(partes),
         cuadra: actual.cuadra && anterior.cuadra,
       };
     });

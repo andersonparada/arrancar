@@ -62,6 +62,7 @@ export function partirFila(fila: FilaImpresa, columnas: readonly ColumnaImpresa[
   const alto = Math.max(1, ...partes.map((p) => p.length));
   const estiloDeContinuacion = fila.estilo === 'total' ? 'subtotal' : fila.estilo;
   return Array.from({ length: alto }, (_, n) => ({
+    ...fila,
     celdas: partes.map((p) => p[n] ?? ''),
     estilo: n === 0 ? fila.estilo : estiloDeContinuacion,
   }));

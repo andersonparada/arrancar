@@ -10,6 +10,7 @@ export function bloqueDeFirmas(firmantes: FirmantesDto): BloqueImpreso {
   const linea = '______________________________';
   return {
     titulo: 'Firmas',
+    indivisible: true,
     columnas: [columna('Representante legal', 50), columna('Contador', 50)],
     filas: [fila(['', '']), fila(['', '']), fila([linea, linea]), fila([firmantes.representante ?? '', contador])],
   };

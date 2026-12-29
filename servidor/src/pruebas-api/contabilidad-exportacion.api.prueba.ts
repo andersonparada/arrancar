@@ -83,10 +83,10 @@ describe('el Excel de los reportes', () => {
     const resultados = await pedir(`estado-de-resultados?${RANGO}`);
     const filas = await excel(`estado-de-resultados/exportar?${RANGO}`);
 
-    expect(filaCon(general, 'Total activo').slice(1)).toEqual([144000, 0]);
-    for (const utilidad of resultados.utilidades) {
-      expect(filaCon(filas, utilidad.nombre)[1]).toBe(Number(utilidad.actual));
-    }
+    expect(filaCon(general, 'TOTAL ACTIVO').slice(1)).toEqual([144000, 0]);
+    const utilidades = resultados.renglones.filter((r: { nombre: string }) => r.nombre.startsWith('UTILIDAD'));
+    expect(utilidades).toHaveLength(4);
+    for (const utilidad of utilidades) expect(filaCon(filas, utilidad.nombre)[1]).toBe(Number(utilidad.actual));
   });
 });
 

@@ -9090,6 +9090,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (mes a mes) desde Cierre de mes, en palabras para quien no sabe contabilidad; los permisos quedan publicados. Bajo NIIF
   para las PYMES y el régimen sobre utilidades se avisa si hay bienes con base contable distinta de la fiscal. Detalle en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-11 y CA-12: cómo quedó».
+- **2026-12-28 · CA-DET-2 (estados financieros y libro impreso).** El flujo de efectivo con apertura a mitad de año parte
+  del mismo resultado que el estado de resultados y resta lo anterior, con notas en pantalla, Excel e impreso. Pantalla,
+  Excel y libro usan un solo orden; el libro suma «Cuentas sin clase de flujo» y «Total pasivo y patrimonio», puede omitir
+  rubros en cero (por empresa) y sus firmas ya no quedan solas. Falta verlo en el navegador. Detalle en
+  `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-DET-2: cómo quedó».
 - **2026-12-28 · CA-DET (cierre anual: detalles).** Cierre de mes vuelve a ofrecer el diciembre que quedó abierto,
   imprimir enero con el período 13 sin imprimir pide confirmación y la revisión del año dice mejor qué falta, a dónde va
   lo de años anteriores y dónde se arregla cada aviso. Con las pruebas por la ruta real que faltaban. Detalle en

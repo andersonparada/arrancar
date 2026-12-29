@@ -40,6 +40,15 @@ export interface SeccionComparativaDto extends ParDeImportesDto {
   filas: FilaComparativaDto[];
 }
 
+/** Un renglón de un estado, ya en el orden en que se lee. Los títulos no llevan importes. */
+export interface RenglonDeEstadoDto {
+  clave: string;
+  nombre: string;
+  tipo: 'titulo' | 'rubro' | 'total';
+  actual: string | null;
+  anterior: string | null;
+}
+
 export interface BalanceGeneralDto extends EncabezadoDeEstadoDto {
   corte: string;
   corteAnterior: string;
@@ -49,6 +58,7 @@ export interface BalanceGeneralDto extends EncabezadoDeEstadoDto {
   totalPatrimonio: ParDeImportesDto;
   /** El activo iguala al pasivo más el patrimonio en el corte y en el comparativo. */
   cuadra: boolean;
+  renglones: RenglonDeEstadoDto[];
 }
 
 export interface EstadoDeResultadosDto extends EncabezadoDeEstadoDto {
@@ -61,6 +71,7 @@ export interface EstadoDeResultadosDto extends EncabezadoDeEstadoDto {
   utilidades: FilaComparativaDto[];
   /** Lo que hay que leer junto a las cifras (hoy, lo que trajo una apertura a mitad de año). */
   notas: string[];
+  renglones: RenglonDeEstadoDto[];
 }
 
 export interface FlujoDeEfectivoDto extends EncabezadoDeEstadoDto {
@@ -79,6 +90,7 @@ export interface FlujoDeEfectivoDto extends EncabezadoDeEstadoDto {
   notas: string[];
   /** La variación que arma el método es la que tuvieron las cuentas de efectivo, en el período y en el comparativo. */
   cuadra: boolean;
+  renglones: RenglonDeEstadoDto[];
 }
 
 export interface FilaDeCambiosEnElPatrimonioDto {

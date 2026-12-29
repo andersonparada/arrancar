@@ -4,7 +4,11 @@ import { fechasDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
 import { ReporteDemasiadoGrande } from '../../../dominio/reportes/errores-de-reportes.js';
 import type { LibroDeInventariosDto } from '../../dto/estados.dto.js';
 import type { MayorDeCuentaDto, PartidaDelDiarioDto } from '../../dto/reporte.dto.js';
-import type { ConsultasDelDiarioPorMeses, LectorDeLibros } from '../../puertos/puertos-de-impresion.js';
+import type {
+  ConfiguracionDeImpresionDeEstados,
+  ConsultasDelDiarioPorMeses,
+  LectorDeLibros,
+} from '../../puertos/puertos-de-impresion.js';
 import type { VerBalanceGeneral } from '../estados/ver-balance-general.js';
 import type { VerCambiosEnElPatrimonio } from '../estados/ver-cambios-en-el-patrimonio.js';
 import type { VerEstadoDeResultados } from '../estados/ver-estado-de-resultados.js';
@@ -27,6 +31,7 @@ export interface CasosDeUsoDeLectura {
   resultados: VerEstadoDeResultados;
   flujo: VerFlujoDeEfectivo;
   patrimonio: VerCambiosEnElPatrimonio;
+  preferencias: ConfiguracionDeImpresionDeEstados;
 }
 
 interface RangoDeMeses {
@@ -80,6 +85,7 @@ export class LectorDeLibrosDeLaContabilidad implements LectorDeLibros {
       resultados: await this.casos.resultados.ejecutar(operador, rango),
       flujo: await this.casos.flujo.ejecutar(operador, rango),
       patrimonio: await this.casos.patrimonio.ejecutar(operador, { ejercicio: datos.ejercicio, hasta: rango.hasta }),
+      omitirRubrosEnCero: await this.casos.preferencias.omitirRubrosEnCero(operador),
     };
   }
 }

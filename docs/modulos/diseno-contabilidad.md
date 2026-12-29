@@ -1546,7 +1546,8 @@ solo con ella, RLS por empresa) y `0011_ct9_auditoria_permanente_de_marcos` (cat
 - **Resultados de la apertura** (dictamen del contador, 2026-11-30): si la contabilidad empieza a mitad de año, los resultados que
   trae la apertura son del ejercicio: entran al estado de resultados y a «Resultado del ejercicio», y el inventario inicial dice
   «Resultado del ejercicio AAAA (1-ene al d-mes)». Si empieza el 1 de enero, son de ejercicios anteriores en todos los estados,
-  igual que en el Libro de Inventarios.
+  igual que en el Libro de Inventarios. Desde CA-DET-2 (2026-12-28) el estado de resultados lo dice en una nota y el flujo
+  de efectivo lo resta del resultado en su propio renglón (`planes-2026-12-28/CIERRE-ANUAL.md`, «CA-DET-2: cómo quedó»).
 - **Fuera de este paso**: exportar a Excel, encabezado con NIT, nombre y razón social, notas a los estados, estados mensuales
   guardados al cerrar (hoy se calculan al vuelo desde las partidas), pantallas (CT-9c) e impresión con folios (CT-10; ahí se aplica
   P-4, la puente de apertura distinta de cero impide imprimir en definitivo).

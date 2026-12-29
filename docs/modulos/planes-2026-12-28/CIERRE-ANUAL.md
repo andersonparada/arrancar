@@ -507,6 +507,7 @@ Se adaptan `contabilidad-mayor-por-periodo.api.prueba.ts` (cierre con SQL direct
 | **CA-11** | Pantallas, y QA en el navegador, también a 390 px | **Hecho** (2026-12-28) |
 | **CA-12** | Aviso de bases contables y fiscales distintas | **Hecho** (2026-12-28) |
 | **CA-DET** | Detalles de CA-8 a CA-12 y las pruebas que faltaban | **Hecho** (2026-12-28) |
+| **CA-DET-2** | Puntos 1 y 2 del dictamen de estados e impreso: flujo con apertura a mitad de año, notas y plantilla del libro impreso | **Hecho** (2026-12-28) |
 | **QA-19-R** | Arreglos de la prueba de punta a punta del cierre anual (`QA-19.md`) | **Hecho** (2026-12-28) |
 | CA-13 | Marcar el año definitivo sin imprimir (`cierre_de_ejercicio`), con permiso propio | Antes de la primera declaración anual de 2028 |
 | CA-14 | Aviso de pérdida mayor del 60 % del capital pagado | Antes del primer cierre de una sociedad |
@@ -694,6 +695,41 @@ Informe y estado de cada fallo en `QA-19.md`. Decisiones:
 - El año cerrado vuelve a decir a dónde fue la ganancia o pérdida.
 
 Pendiente: el monto que subió el capital en el año ya cerrado, el flujo de efectivo con apertura a mitad de año (C6, para el contador), el orden del libro impreso de Estados Financieros (C8) y ver C2 en un navegador a 390 px.
+
+### CA-DET-2: cómo quedó (2026-12-28)
+
+Sale del dictamen `DICTAMEN-ESTADOS-E-IMPRESION.md` (puntos 1 y 2). Sin migración.
+
+> **Respuesta del representante del usuario (2026-12-28)**
+> 1. **Rubros en cero.** El impreso del Libro de Estados Financieros (definitivo y copia) omite los rubros en cero en ambos
+>    períodos; los totales, subtotales y utilidades salen siempre. Se configura por empresa y viene encendido. No cambia la
+>    pantalla, el Excel, el Libro de Inventarios ni lo ya impreso. Motivo: recomendación del contador, ahorra folios y no
+>    altera las sumas.
+> 2. **Resultados de una apertura a mitad de año.** El estado de resultados los conserva en todo rango que contenga la
+>    apertura, con una nota del monto y la fecha en pantalla, Excel e impreso. No es configurable: sigue el dictamen del
+>    2026-11-30 y mantiene el cuadre con el balance. La apertura del 1 de enero no cambia.
+
+El dueño puede revisar y cambiar ambas; la 2 requeriría otro dictamen del contador.
+
+Decisiones al programar:
+
+- El flujo parte del resultado neto del estado de resultados y resta (o suma, si fue pérdida) lo de la apertura en su
+  propio renglón. La variación del efectivo no cambia.
+- Las notas del estado de resultados, del patrimonio y del flujo salen solo si la apertura a mitad de año trae resultados.
+  En el comparativo dicen «En la columna comparada». En el impreso van juntas en la tabla «Notas», antes de las firmas, con
+  el nombre del estado delante.
+- El servidor arma los renglones en orden (`renglones` de balance, resultados y flujo) y la pantalla, el Excel y el impreso
+  los pintan tal cual. Por eso la pantalla y el Excel muestran también «TOTAL PASIVO Y PATRIMONIO», los totales de cada
+  sección debajo de sus rubros y «PÉRDIDA …» cuando es negativo.
+- `contabilidad.impresion.omitir_rubros_en_cero` (empresa, encendida). El balance y el estado de resultados ya omitían los
+  rubros en cero en los dos períodos, en pantalla e impreso; la variable agrega el estado de cambios en el patrimonio y el
+  renglón del impuesto sobre la renta. Apagada, esos dos salen completos.
+- Las firmas no se parten: si no caben, pasan a la hoja siguiente con las últimas tres filas de lo anterior (vale también
+  para el Libro de Inventarios). Un título de sección no queda al pie de una hoja y la variación y el efectivo del flujo van
+  juntos. Lo ya impreso en definitivo no cambia: su PDF está guardado.
+
+Pendiente: ver las tres pantallas en el navegador (también a 390 px); solo se revisaron el PDF y las pruebas. El punto 4 del
+dictamen (restos) no es de este paso.
 
 ## 12. Respuesta del representante del usuario (2026-12-28)
 

@@ -61,6 +61,14 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'contabilidad.impresion.omitir_rubros_en_cero',
+    descripcion:
+      'El Libro de Estados Financieros impreso (en definitivo y en copia) no lleva los rubros en cero en los dos períodos. Los totales y las utilidades salen siempre.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
     clave: 'contabilidad.cierre.avisar_variacion_en_espera',
     descripcion:
       'Avisar al revisar diciembre y el cierre del año cuánto le falta asentar a la variación de la producción agrícola por hechos que todavía no tienen partida. Es un aviso: no impide cerrar.',
