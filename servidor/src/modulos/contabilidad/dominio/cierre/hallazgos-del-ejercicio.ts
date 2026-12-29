@@ -95,10 +95,18 @@ export function hallazgosDelEjercicio(datos: DatosDeHallazgosDelEjercicio): Hall
   return [...delImpuesto(datos), ...delRegimen(datos), ...deLosRetiros(datos), ...registradosDespues(datos)];
 }
 
-/** En el cierre del año, una apertura incompleta ya no es solo un aviso (§8.1). */
-export const exigirMotivoPorLaApertura = (hallazgos: readonly HallazgoDeCierre[]): HallazgoDeCierre[] =>
-  hallazgos.map((h) =>
-    h.codigo === 'apertura_sin_resultados' || h.codigo === 'apertura_resultado_en_una_cifra'
-      ? { ...h, nivel: 'pide_motivo' }
-      : h,
-  );
+/**
+ * Lo de la revisión del mes que pasa a la del año: una apertura incompleta ya no es solo un aviso (§8.1), y la apertura
+ * sin armar no se repite si ya sale como faltante.
+ */
+export const hallazgosDelMesParaElAnio = (
+  hallazgos: readonly HallazgoDeCierre[],
+  faltaLaApertura: boolean,
+): HallazgoDeCierre[] =>
+  hallazgos
+    .filter((h) => !faltaLaApertura || h.codigo !== 'apertura_sin_armar')
+    .map((h) =>
+      h.codigo === 'apertura_sin_resultados' || h.codigo === 'apertura_resultado_en_una_cifra'
+        ? { ...h, nivel: 'pide_motivo' }
+        : h,
+    );

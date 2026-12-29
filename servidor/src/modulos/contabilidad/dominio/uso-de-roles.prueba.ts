@@ -3,9 +3,12 @@ import { ROLES_DE_CUENTA } from '../../core/contratos/contabilidad.contratos.js'
 import { DEFINICIONES_DE_ROLES } from './roles-de-enlace.js';
 import { USO_DE_ROLES } from './uso-de-roles.js';
 
-/** Los 31 «Hace falta» del dictamen de `contador-guatemala` del 2026-12-25. */
+/**
+ * Los 31 «Hace falta» del dictamen de `contador-guatemala` del 2026-12-25 y «Ajustes de ejercicios anteriores», que
+ * desde el cierre anual se exige para cerrar el año (QA-19).
+ */
 const HACEN_FALTA = `
-  puente_de_apertura resultado_del_ejercicio resultados_acumulados proveedores gasto_por_concepto
+  puente_de_apertura resultado_del_ejercicio resultados_acumulados ajustes_de_ejercicios_anteriores proveedores gasto_por_concepto
   perdidas_no_deducibles otros_ingresos cuenta_bancaria concepto_bancario caja_chica anticipos_por_liquidar
   clientes ingresos_por_ventas valores_por_depositar planilla_administracion sueldos_por_pagar
   cuotas_de_seguridad_social_por_pagar provision_aguinaldo provision_bono_14 provision_vacaciones activo_fijo

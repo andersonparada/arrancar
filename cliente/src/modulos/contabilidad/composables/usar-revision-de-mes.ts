@@ -66,6 +66,9 @@ async function cerrarConHuella(c: ContextoDeCierre, actual: RevisionDelCierre): 
   await c.alCerrar();
 }
 
+const listaParaCerrar = (revision: RevisionDelCierre | null, motivo: string): boolean =>
+  !!revision && revision.faltantes.length === 0 && motivoCompleto(revision.exigeMotivo, motivo);
+
 /** El período en revisión, lo revisado, el motivo escrito y si ya se puede cerrar. */
 function usarEstadoDeLaRevision() {
   const periodo = ref<ClaveDePeriodo | null>(null);
@@ -76,9 +79,7 @@ function usarEstadoDeLaRevision() {
     if (actual && !motivo.value) motivo.value = motivoPropuesto(actual.hallazgos);
   });
   const titulo = computed(() => (periodo.value ? `Cerrar ${nombreDelPeriodo(periodo.value)}` : ''));
-  const puedeCerrar = computed(
-    () => !!revision.value && !revisando.value && motivoCompleto(revision.value.exigeMotivo, motivo.value),
-  );
+  const puedeCerrar = computed(() => !revisando.value && listaParaCerrar(revision.value, motivo.value));
   return { periodo, motivo, revision, revisando, revisar, titulo, puedeCerrar };
 }
 

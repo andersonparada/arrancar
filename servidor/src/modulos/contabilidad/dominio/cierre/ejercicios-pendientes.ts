@@ -29,19 +29,27 @@ export function ejercicioReabrible(
   return el13De(periodos, ultimo.ejercicio)?.estado === 'cerrado' ? ultimo.ejercicio : null;
 }
 
-/**
- * Diciembre se cierra con el año anterior ya cerrado: así el traslado de un año siempre cae dentro del siguiente.
- * @throws EjercicioAnteriorSinCerrar
- */
-export function exigirElAnioAnteriorParaDiciembre(datos: {
+interface MesPorCerrar {
   clave: ClaveDePeriodo;
   periodos: readonly PeriodoConEstado[];
   fechaDeInicio: string;
-}): void {
+}
+
+/**
+ * Diciembre se cierra con el año anterior ya cerrado: así el traslado de un año siempre cae dentro del siguiente.
+ * La revisión del mes lo dice como faltante; `null` si nada lo impide.
+ */
+export function faltaElAnioAnteriorParaDiciembre(datos: MesPorCerrar): EjercicioAnteriorSinCerrar | null {
   const { clave, periodos, fechaDeInicio } = datos;
-  if (clave.mes !== 12) return;
+  if (clave.mes !== 12) return null;
   const anterior = ejercicioPorCerrar({ periodos, fechaDeInicio, hoy: `${clave.ejercicio}-01-01` });
-  if (anterior !== null) throw new EjercicioAnteriorSinCerrar(anterior);
+  return anterior === null ? null : new EjercicioAnteriorSinCerrar(anterior);
+}
+
+/** @throws EjercicioAnteriorSinCerrar */
+export function exigirElAnioAnteriorParaDiciembre(datos: MesPorCerrar): void {
+  const faltante = faltaElAnioAnteriorParaDiciembre(datos);
+  if (faltante) throw faltante;
 }
 
 /** Enero se puede cerrar con diciembre anterior abierto, con aviso: el corte de proveedores se hace en esas semanas. */

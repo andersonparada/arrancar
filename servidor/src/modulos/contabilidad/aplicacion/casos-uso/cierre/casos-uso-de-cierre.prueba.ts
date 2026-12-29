@@ -122,10 +122,12 @@ describe('revisar el cierre', () => {
     );
   });
 
-  it('en diciembre y en el período 13 recuerda el corte de proveedores', async () => {
+  it('solo al cerrar diciembre recuerda el corte de proveedores, no al cerrar el año', async () => {
     escenario.reloj.fecha = '2027-01-10';
     const diciembre = await escenario.revisar.ejecutar(operador, { ejercicio: 2026, mes: 12 });
     expect(codigos(diciembre)).toContain('corte_de_proveedores');
+    const delAnio = await escenario.revisar.ejecutar(operador, { ejercicio: 2026, mes: 13 });
+    expect(codigos(delAnio)).not.toContain('corte_de_proveedores');
     expect(codigos(await escenario.revisar.ejecutar(operador, enero))).not.toContain('corte_de_proveedores');
   });
 });

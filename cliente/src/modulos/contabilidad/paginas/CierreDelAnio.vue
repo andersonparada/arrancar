@@ -20,7 +20,9 @@ const volver = {
   ruta: { name: 'contabilidad.cierre' },
 };
 const explicacion = computed(() =>
-  p.reabrible.value ? '' : comoReabrir(pasosParaReabrir(p.periodos.value, anio.value), anio.value),
+  p.reabrible.value
+    ? ''
+    : comoReabrir(pasosParaReabrir(p.periodos.value, anio.value), anio.value, p.puedeReabrir.value),
 );
 </script>
 

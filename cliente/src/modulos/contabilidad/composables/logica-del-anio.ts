@@ -1,5 +1,5 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { RevisionDelAnio } from '../servicios/ejercicios.api';
+import type { CierreDelAnio, RevisionDelAnio } from '../servicios/ejercicios.api';
 import type { ClaveDePeriodo, Periodo } from '../servicios/periodos.api';
 import { enLista } from './arreglos-del-anio';
 import { MES_DE_CIERRE, nombreDelPeriodo } from './logica-de-cierre';
@@ -52,6 +52,15 @@ export function fraseDelDestino(revision: RevisionDelAnio): string {
   return `${va} Si la quiere en su capital, elija la cuenta en Enlaces contables.`;
 }
 
+/** En un año ya cerrado: a dónde fue la ganancia o pérdida; vacío si no dejó ninguna o no se sabe. */
+export function adondeFue({ destino, resultado }: Pick<CierreDelAnio, 'destino' | 'resultado'>): string {
+  if (destino === null || (resultado !== null && Number(resultado) === 0)) return '';
+  const perdida = Number(resultado) < 0;
+  const que = resultado === null ? 'El resultado' : perdida ? 'La pérdida' : 'La ganancia';
+  if (destino === 'resultados_acumulados') return `${que} pasó a Resultados acumulados.`;
+  return perdida ? 'La pérdida se descontó de su capital.' : `${que} pasó a su capital.`;
+}
+
 export const textoDeConfirmacionDelAnio = (revision: RevisionDelAnio): string => {
   const { ejercicio } = revision;
   const resultado = revision.cifras.find(({ clave }) => clave === 'resultado');
@@ -90,8 +99,11 @@ export function pasosParaReabrir(periodos: readonly Periodo[], ejercicio: number
   return { antes: despues, definitivo: despues.find((p) => p.estado === 'definitivo') ?? null };
 }
 
-/** Lo que se dice de un año cerrado que todavía no se puede reabrir; vacío si no hay nada antes. */
-export function comoReabrir(pasos: PasosParaReabrir, ejercicio: number): string {
+/**
+ * Lo que se dice de un año cerrado que todavía no se puede reabrir; vacío si no hay nada antes. Que ya es definitivo se
+ * dice a cualquiera; los pasos para reabrirlo, solo a quien puede.
+ */
+export function comoReabrir(pasos: PasosParaReabrir, ejercicio: number, puedeReabrir: boolean): string {
   if (pasos.definitivo?.ejercicio === ejercicio)
     return (
       `${ejercicio} ya se imprimió en definitivo y no se reabre: lo que falte se corrige en el año abierto, ` +
@@ -99,7 +111,7 @@ export function comoReabrir(pasos: PasosParaReabrir, ejercicio: number): string 
     );
   if (pasos.definitivo)
     return `No se puede reabrir ${ejercicio}: ${nombreDelPeriodo(pasos.definitivo).toLowerCase()} ya se imprimió en definitivo.`;
-  if (pasos.antes.length === 0) return '';
+  if (!puedeReabrir || pasos.antes.length === 0) return '';
   const lista = enLista(pasos.antes.map((p) => nombreDelPeriodo(p).toLowerCase()));
   return (
     `Para reabrir ${ejercicio} reabra antes, uno por uno y en este orden, lo que cerró después: ${lista}. ` +

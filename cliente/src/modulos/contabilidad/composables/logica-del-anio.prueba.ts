@@ -4,6 +4,7 @@ import type { RevisionDelAnio } from '../servicios/ejercicios.api';
 import type { Periodo } from '../servicios/periodos.api';
 import { enlacesDeHallazgo, mesesEnTexto, vistaDeFaltante } from './arreglos-del-anio';
 import {
+  adondeFue,
   comoReabrir,
   fraseDelDestino,
   pasosParaReabrir,
@@ -113,21 +114,21 @@ describe('reabrir mes a mes', () => {
   const periodos = [periodo(2027, 13, 'cerrado'), periodo(2028, 1, 'cerrado'), periodo(2028, 2, 'cerrado')];
 
   it('dice qué abrir antes, del más reciente al más antiguo', () => {
-    const texto = comoReabrir(pasosParaReabrir(periodos, 2027), 2027);
+    const texto = comoReabrir(pasosParaReabrir(periodos, 2027), 2027, true);
     expect(texto).toMatch(/febrero 2028 y enero 2028/);
-    expect(comoReabrir(pasosParaReabrir([periodos[0]!], 2027), 2027)).toBe('');
+    expect(comoReabrir(pasosParaReabrir([periodos[0]!], 2027), 2027, true)).toBe('');
   });
 
   it('con un mes ya impreso no se puede', () => {
     const impreso = [...periodos, periodo(2028, 3, 'definitivo')];
-    expect(comoReabrir(pasosParaReabrir(impreso, 2027), 2027)).toMatch(/No se puede reabrir 2027: marzo 2028/);
+    expect(comoReabrir(pasosParaReabrir(impreso, 2027), 2027, true)).toMatch(/No se puede reabrir 2027: marzo 2028/);
   });
 
   it('con el propio año ya impreso no manda a reabrir meses', () => {
     const impreso = [periodo(2027, 13, 'definitivo'), ...periodos.slice(1)];
     const pasos = pasosParaReabrir(impreso, 2027);
     expect(pasos.antes).toEqual([]);
-    const texto = comoReabrir(pasos, 2027);
+    const texto = comoReabrir(pasos, 2027, true);
     expect(texto).toMatch(/^2027 ya se imprimió en definitivo y no se reabre.*Ajustes de ejercicios anteriores/);
     expect(texto).not.toMatch(/2028/);
   });
@@ -136,5 +137,24 @@ describe('reabrir mes a mes', () => {
     expect(recordatorioDeLibros(2027, '2028-01-31')).toBe('');
     expect(recordatorioDeLibros(2027, '2028-02-01')).toMatch(/antes del 31 de marzo/);
     expect(recordatorioDeLibros(2027, '2028-04-01')).toMatch(/atrasados/);
+  });
+});
+
+describe('un año ya cerrado', () => {
+  it('a quien no puede reabrirlo no se le explica cómo, pero sí que ya es definitivo', () => {
+    const cerrados = [periodo(2027, 13, 'cerrado'), periodo(2028, 1, 'cerrado')];
+    expect(comoReabrir(pasosParaReabrir(cerrados, 2027), 2027, false)).toBe('');
+    const impreso = [periodo(2027, 13, 'definitivo')];
+    expect(comoReabrir(pasosParaReabrir(impreso, 2027), 2027, false)).toContain('no se reabre');
+  });
+
+  it('dice a dónde fue la ganancia o la pérdida', () => {
+    expect(adondeFue({ destino: 'capital', resultado: '100.00' })).toBe('La ganancia pasó a su capital.');
+    expect(adondeFue({ destino: 'capital', resultado: '-100.00' })).toBe('La pérdida se descontó de su capital.');
+    expect(adondeFue({ destino: 'resultados_acumulados', resultado: null })).toBe(
+      'El resultado pasó a Resultados acumulados.',
+    );
+    expect(adondeFue({ destino: 'capital', resultado: '0.00' })).toBe('');
+    expect(adondeFue({ destino: null, resultado: null })).toBe('');
   });
 });

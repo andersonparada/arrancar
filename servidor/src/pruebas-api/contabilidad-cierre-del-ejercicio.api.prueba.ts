@@ -76,9 +76,8 @@ describe('lo que falta antes de cerrar', () => {
       tipoDePersona: 'individual',
       enCapital: { retiros: '8000.00', cambio: '13000.00' },
     });
-    expect(codigos(revision.hallazgos)).toEqual(
-      expect.arrayContaining(['impuesto_de_diciembre', 'corte_de_proveedores']),
-    );
+    expect(codigos(revision.hallazgos)).toContain('impuesto_de_diciembre');
+    expect(codigos(revision.hallazgos)).not.toContain('corte_de_proveedores');
     expect(revision.cifras).toContainEqual({ clave: 'resultado', etiqueta: 'Ganancia del año', valor: '21000.00' });
     expect(
       revision.partidas.map((p: { tipo: string; fecha: string; total: string }) => [p.tipo, p.fecha, p.total]),

@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { mesesHasta } from '../../../dominio/cierre/calendario-de-cierre.js';
+import { faltaElAnioAnteriorParaDiciembre } from '../../../dominio/cierre/ejercicios-pendientes.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
 import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
 import type { RevisionDelCierreDto } from '../../dto/cierre.dto.js';
@@ -26,7 +27,14 @@ export class RevisarCierre {
       const inicio = await inicios.obtener('compartido');
       if (!inicio) throw new ContabilidadSinIniciar();
       mesesHasta(clave, inicio.fecha);
-      return aRevisionDto(await this.armador.armar(operador, clave));
+      const armada = await this.armador.armar(operador, clave);
+      return aRevisionDto(armada, await this.faltantes(clave, inicio.fecha));
     });
+  }
+
+  private async faltantes(clave: ClaveDePeriodo, fechaDeInicio: string) {
+    const periodos = await this.dependencias.periodos.listar();
+    const faltante = faltaElAnioAnteriorParaDiciembre({ clave, periodos, fechaDeInicio });
+    return faltante ? [faltante] : [];
   }
 }

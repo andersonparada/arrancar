@@ -5,7 +5,7 @@ import type { CuentaDeEstado } from '../../../dominio/estados/estado.js';
 import type { PartidaDeVistaPreviaDto, RevisionDelEjercicioDto } from '../../dto/ejercicio.dto.js';
 import type { CierreArmado } from './armador-del-cierre.js';
 
-const aFaltante = ({ codigo, message, detalles }: ErrorEsperado) => ({
+export const aFaltante = ({ codigo, message, detalles }: ErrorEsperado) => ({
   codigo,
   mensaje: message,
   ...(detalles !== undefined && { detalles }),

@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { Faltante } from './ejercicios.api';
 
 export type EstadoDePeriodo = 'abierto' | 'cerrado' | 'definitivo';
 
@@ -59,6 +60,8 @@ export interface ResultadoDeReproceso {
 }
 
 export interface RevisionDelCierre extends ClaveDePeriodo {
+  /** Lo que impide cerrar aunque se escriba un motivo. */
+  faltantes: Faltante[];
   hallazgos: Hallazgo[];
   cifras: CifraDeCierre[];
   exigeMotivo: boolean;

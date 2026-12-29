@@ -5,6 +5,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { resumenDeCierre, resumenDelReproceso, valorDeCifra } from '../composables/logica-de-cierre';
 import type { RevisionDelCierre } from '../servicios/periodos.api';
+import ListaDeFaltantes from './anio/ListaDeFaltantes.vue';
 import ListaDeHallazgosDeCierre from './ListaDeHallazgosDeCierre.vue';
 
 /**
@@ -44,12 +45,25 @@ const emit = defineEmits<{ cerrar: []; confirmar: [] }>();
         </div>
       </dl>
 
+      <ListaDeFaltantes
+        v-if="revision.faltantes.length"
+        :faltantes="revision.faltantes"
+        :ejercicio="revision.ejercicio"
+      />
       <ListaDeHallazgosDeCierre v-if="revision.hallazgos.length" :hallazgos="revision.hallazgos" />
-      <p v-else class="flex items-center gap-2 text-sm text-campo-800 dark:text-campo-300">
+      <p
+        v-else-if="!revision.faltantes.length"
+        class="flex items-center gap-2 text-sm text-campo-800 dark:text-campo-300"
+      >
         <CircleCheck class="size-4" aria-hidden="true" /> Sin hallazgos: el mes está listo para cerrar.
       </p>
 
-      <form v-if="revision.exigeMotivo" id="form-cierre" novalidate @submit.prevent="emit('confirmar')">
+      <form
+        v-if="revision.exigeMotivo && !revision.faltantes.length"
+        id="form-cierre"
+        novalidate
+        @submit.prevent="emit('confirmar')"
+      >
         <CampoTexto
           v-model="motivo"
           etiqueta="Motivo para cerrar con estos hallazgos"
@@ -61,7 +75,7 @@ const emit = defineEmits<{ cerrar: []; confirmar: [] }>();
           :error="errores.motivo"
         />
       </form>
-      <p class="rounded-lg bg-tierra-100 p-3 text-sm dark:bg-tierra-800">
+      <p v-if="!revision.faltantes.length" class="rounded-lg bg-tierra-100 p-3 text-sm dark:bg-tierra-800">
         {{ resumenDeCierre(revision, revision.hallazgos) }}
       </p>
     </div>

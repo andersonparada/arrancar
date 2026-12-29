@@ -121,5 +121,7 @@ export function usarCierreDelAnio(ejercicio: Ref<number>) {
     return datos.cargar();
   });
 
-  return { ...datos, motivo, enviando, errores, puedeCerrar, cerrar, reapertura };
+  const puedeReabrir = computed(() => usarSesion().puede('contabilidad.ejercicios.reabrir'));
+
+  return { ...datos, motivo, enviando, errores, puedeCerrar, puedeReabrir, cerrar, reapertura };
 }

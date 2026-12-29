@@ -1,7 +1,7 @@
 import type { AvisoDeCierreDeModulo } from '../../../../core/contratos/contabilidad.contratos.js';
 import { etiquetaDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
 import type { HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
-import { MES_DE_CIERRE, type ClaveDePeriodo } from '../../../dominio/periodo.js';
+import { type ClaveDePeriodo } from '../../../dominio/periodo.js';
 import { montoEnTexto, saldoLegible } from '../../../dominio/cierre/saldo-legible.js';
 
 const plural = (cantidad: number, uno: string, varios: string) => `${cantidad} ${cantidad === 1 ? uno : varios}`;
@@ -176,7 +176,7 @@ export function hallazgoDeMesesAtrasados(atrasados: readonly ClaveDePeriodo[]): 
 
 /** Una factura de diciembre que llega con diciembre cerrado cae en enero: se recuerda dejarlo abierto hasta el corte. */
 export function hallazgoDelCorteDeProveedores({ mes }: ClaveDePeriodo): HallazgoDeCierre[] {
-  if (mes !== 12 && mes !== MES_DE_CIERRE) return [];
+  if (mes !== 12) return [];
   return [
     {
       codigo: 'corte_de_proveedores',

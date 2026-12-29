@@ -9094,3 +9094,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   imprimir enero con el período 13 sin imprimir pide confirmación y la revisión del año dice mejor qué falta, a dónde va
   lo de años anteriores y dónde se arregla cada aviso. Con las pruebas por la ruta real que faltaban. Detalle en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-DET: cómo quedó».
+- **2026-12-28 · QA-19-R (cierre anual: lo que confundía).** La revisión de diciembre avisa antes que falta cerrar el año
+  anterior, «Nueva partida» ya no debería salirse a 390 px (sin ver en navegador), «Ajustes de ejercicios anteriores»
+  figura como necesaria y se quitan avisos repetidos o que no tocaban. Detalle en `docs/modulos/planes-2026-12-28/QA-19.md`.

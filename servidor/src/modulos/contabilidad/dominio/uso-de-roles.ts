@@ -57,7 +57,7 @@ export const USO_DE_ROLES: Readonly<Record<RolDeCuenta, UsoDeRol>> = {
   isr_diferido_pasivo: siLoUsa('su marco contable pide impuesto diferido.'),
   resultado_del_ejercicio: falta('se cierra el año.'),
   resultados_acumulados: falta('la ganancia o pérdida pasa al año siguiente.'),
-  ajustes_de_ejercicios_anteriores: siLoUsa('corrige un año ya cerrado.'),
+  ajustes_de_ejercicios_anteriores: falta('se cierra el año o se corrige uno ya cerrado.'),
   reserva_legal: siLoUsa('es una sociedad y aparta la reserva legal.'),
   capital_del_propietario: siLoUsa('la empresa es de una persona y la ganancia del año pasa a su capital.'),
   cultivos_en_proceso: falta('registra costos de una siembra.'),

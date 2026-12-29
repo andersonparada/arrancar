@@ -3,12 +3,16 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import { calcularCierre, type CalculoDelCierre } from '../../../dominio/cierre/calculo-del-cierre.js';
-import { EjercicioYaCerrado, FaltanEnlacesDelCierre } from '../../../dominio/cierre/errores-de-ejercicio.js';
+import {
+  AperturaSinArmarParaCerrar,
+  EjercicioYaCerrado,
+  FaltanEnlacesDelCierre,
+} from '../../../dominio/cierre/errores-de-ejercicio.js';
 import {
   fotoFiscalDelEjercicio,
   type FotoFiscalDelEjercicio,
 } from '../../../dominio/cierre/foto-fiscal-del-ejercicio.js';
-import { exigirMotivoPorLaApertura, hallazgosDelEjercicio } from '../../../dominio/cierre/hallazgos-del-ejercicio.js';
+import { hallazgosDelEjercicio, hallazgosDelMesParaElAnio } from '../../../dominio/cierre/hallazgos-del-ejercicio.js';
 import { exigeMotivo, sinLoSoloAlRevisar, type HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
 import { MES_DE_CIERRE } from '../../../dominio/periodo.js';
@@ -36,6 +40,8 @@ const SIN_FOTO: FotoFiscalDelEjercicio = {
   regimenIsr: null,
   huboUtilidades: false,
 };
+
+const esLaAperturaSinArmar = (faltante: ErrorEsperado) => faltante instanceof AperturaSinArmarParaCerrar;
 
 /** sha256 de todo lo que vio quien revisa y que cambiaría lo que se escribe (§4.1). */
 function huellaDe(armado: Omit<CierreArmado, 'huella' | 'exigeMotivo'>): string {
@@ -78,7 +84,7 @@ export class ArmadorDelCierre {
     const sinEnlaces = faltantes.some((faltante) => faltante instanceof FaltanEnlacesDelCierre);
     const calculo = sinEnlaces ? null : await this.calcular(ejercicio, { ...leidos, foto });
     const hallazgos = [
-      ...exigirMotivoPorLaApertura(revision.hallazgos),
+      ...hallazgosDelMesParaElAnio(revision.hallazgos, faltantes.some(esLaAperturaSinArmar)),
       ...(calculo ? await this.delAnio(ejercicio, { calculo, foto, leidos }) : []),
       ...(await avisosDeBasesFiscales(this.dependencias, operador, { ejercicio, foto })),
     ];

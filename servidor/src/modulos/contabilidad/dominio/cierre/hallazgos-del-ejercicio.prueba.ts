@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { problemasDeLosEnlaces, type CuentaEnlazada } from './enlaces-del-cierre.js';
 import { fotoFiscalDelEjercicio, type EscalonFiscal } from './foto-fiscal-del-ejercicio.js';
 import {
-  exigirMotivoPorLaApertura,
+  hallazgosDelMesParaElAnio,
   hallazgosDelEjercicio,
   type DatosDeHallazgosDelEjercicio,
 } from './hallazgos-del-ejercicio.js';
@@ -80,7 +80,14 @@ describe('los hallazgos del cierre del año', () => {
   it('en el cierre del año una apertura incompleta pide motivo', () => {
     const aviso = { codigo: 'apertura_sin_resultados', nivel: 'aviso' as const, mensaje: 'x' };
 
-    expect(exigirMotivoPorLaApertura([aviso])[0]?.nivel).toBe('pide_motivo');
+    expect(hallazgosDelMesParaElAnio([aviso], false)[0]?.nivel).toBe('pide_motivo');
+  });
+
+  it('la apertura sin armar no se repite como aviso si ya sale como faltante', () => {
+    const aviso = { codigo: 'apertura_sin_armar', nivel: 'aviso' as const, mensaje: 'x' };
+
+    expect(hallazgosDelMesParaElAnio([aviso], true)).toEqual([]);
+    expect(hallazgosDelMesParaElAnio([aviso], false)).toEqual([aviso]);
   });
 });
 

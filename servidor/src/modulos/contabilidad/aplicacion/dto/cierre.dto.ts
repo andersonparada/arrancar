@@ -1,5 +1,6 @@
 import type { CifraDeCierre, HallazgoDeCierre } from '../../dominio/cierre/revision-de-cierre.js';
 import type { ClaveDePeriodo, EstadoDePeriodo, MotivoDePeriodoDefinitivo } from '../../dominio/periodo.js';
+import type { FaltanteDto } from './ejercicio.dto.js';
 import type { ResultadoDeReproceso } from './hecho.dto.js';
 
 /** El reproceso previo a revisar un mes: `conError` cuenta solo lo que afecta a ese mes (su fecha o antes). */
@@ -12,6 +13,8 @@ export interface ReprocesoDelCierre extends ResultadoDeReproceso {
 export interface RevisionDelCierreDto {
   ejercicio: number;
   mes: number;
+  /** Lo que impide cerrar el mes aunque se escriba un motivo (diciembre con el año anterior abierto). */
+  faltantes: FaltanteDto[];
   hallazgos: HallazgoDeCierre[];
   cifras: CifraDeCierre[];
   /** Verdadero si algún hallazgo pide motivo para cerrar. */

@@ -13,7 +13,14 @@ describe('el orden entre años', () => {
     }
 
     const diciembre = { ejercicio: 2027, mes: 12 };
-    const { huella } = await escenario.revisar.ejecutar(operador, diciembre);
+    const { huella, faltantes } = await escenario.revisar.ejecutar(operador, diciembre);
+
+    // La revisión ya lo dice, antes de que se intente cerrar.
+    expect(faltantes).toEqual([
+      expect.objectContaining({ codigo: 'ejercicio_anterior_sin_cerrar', detalles: { ejercicio: 2026 } }),
+    ]);
+    const noviembre = await escenario.revisar.ejecutar(operador, { ejercicio: 2027, mes: 11 });
+    expect(noviembre.faltantes).toEqual([]);
 
     await expect(escenario.cerrar.ejecutar(operador, diciembre, { huella })).rejects.toMatchObject({
       codigo: 'ejercicio_anterior_sin_cerrar',

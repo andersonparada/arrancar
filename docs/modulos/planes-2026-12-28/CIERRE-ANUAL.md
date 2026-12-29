@@ -507,6 +507,7 @@ Se adaptan `contabilidad-mayor-por-periodo.api.prueba.ts` (cierre con SQL direct
 | **CA-11** | Pantallas, y QA en el navegador, también a 390 px | **Hecho** (2026-12-28) |
 | **CA-12** | Aviso de bases contables y fiscales distintas | **Hecho** (2026-12-28) |
 | **CA-DET** | Detalles de CA-8 a CA-12 y las pruebas que faltaban | **Hecho** (2026-12-28) |
+| **QA-19-R** | Arreglos de la prueba de punta a punta del cierre anual (`QA-19.md`) | **Hecho** (2026-12-28) |
 | CA-13 | Marcar el año definitivo sin imprimir (`cierre_de_ejercicio`), con permiso propio | Antes de la primera declaración anual de 2028 |
 | CA-14 | Aviso de pérdida mayor del 60 % del capital pagado | Antes del primer cierre de una sociedad |
 | CA-9b | Excepción de §7.2 | **No se programa:** el dueño decidió reabrir mes a mes |
@@ -681,6 +682,18 @@ Pendiente:
 - La lista de reversas de la reapertura (`reversasEnAjustes`) sigue mostrando las dos de una pareja que se anula.
 - Las pantallas tocadas no se probaron en el navegador.
 - Siguen CA-13 y CA-14, y los demás restos de `restos/CA-8-a-12.md` que no son de este paso.
+
+### QA-19-R: cómo quedó (2026-12-28)
+
+Informe y estado de cada fallo en `QA-19.md`. Decisiones:
+
+- La revisión de un mes trae `faltantes`: diciembre con el año anterior abierto lo dice con su enlace, sin botón de cerrar ni motivo.
+- «Ajustes de ejercicios anteriores» pasa a **Hace falta**, porque §4.2 la exige para cerrar el año.
+- El aviso del corte de proveedores solo sale al cerrar diciembre, no en la revisión del año.
+- Los pasos para reabrir un año solo se le explican a quien puede reabrirlo.
+- El año cerrado vuelve a decir a dónde fue la ganancia o pérdida.
+
+Pendiente: el monto que subió el capital en el año ya cerrado, el flujo de efectivo con apertura a mitad de año (C6, para el contador), el orden del libro impreso de Estados Financieros (C8) y ver C2 en un navegador a 390 px.
 
 ## 12. Respuesta del representante del usuario (2026-12-28)
 

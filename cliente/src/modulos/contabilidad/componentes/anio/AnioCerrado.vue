@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { adondeFue } from '../../composables/logica-del-anio';
 import type { CierreDelAnio } from '../../servicios/ejercicios.api';
 
 /** Un año cerrado: cómo terminó, sus partidas, el balance antes del cierre y reabrirlo si se puede. */
@@ -34,6 +35,7 @@ const titulo = computed(() => {
       </span>
     </p>
     <p v-if="titulo" class="text-2xl font-semibold tabular-nums">{{ titulo }}</p>
+    <p v-if="adondeFue(cierre)" class="text-sm">{{ adondeFue(cierre) }}</p>
     <ul class="space-y-1 text-sm">
       <li v-for="partida in partidas" :key="partida.texto" v-permiso="'contabilidad.partidas.ver'">
         <RouterLink
