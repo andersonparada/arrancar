@@ -9175,3 +9175,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la bandeja publicados y el simulador solo para la empresa de práctica. **C8 (mostrador, ficha y constancia de pago) no
   se hizo: espera C3 a C5**, que siguen sin programar. Ventas no cambia. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-B7: hecho».
+
+- **2026-12-29 (FAC-LLEGA):** «Ya me dieron la factura»: la factura que llega después de un recibo se anota como su
+  respaldo (una por recibo, mismo total), sin otra deuda ni otra entrada a bodega; si da crédito, el IVA sale del costo
+  con fecha de la factura y anularla lo devuelve. Permiso `libro-de-compras.documentos.respaldar` y filtro «Recibos sin
+  factura». Migraciones `0048` y `0049` del Libro de compras. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-QUE-LLEGA-DESPUES.md`.

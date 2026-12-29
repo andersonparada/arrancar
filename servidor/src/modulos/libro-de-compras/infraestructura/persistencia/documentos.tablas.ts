@@ -20,6 +20,7 @@ import {
   restriccionesDeTipo,
   restriccionesDeValores,
 } from './documentos.restricciones.js';
+import { restriccionesDeRespaldo } from './documentos.restricciones-de-respaldo.js';
 import { restriccionesDeFamilia, restriccionesDeNotas } from './documentos.restricciones-de-familia.js';
 import { restriccionesDeMotivo, restriccionesDeRegimen } from './documentos.restricciones-de-regimen.js';
 import type { ClaseDeCargo } from '../../dominio/reglas-de-notas-de-debito.js';
@@ -63,6 +64,8 @@ export const documentos = esquemaLibroDeCompras.table(
     /** Régimen de IVA de la empresa en el período del documento, copiado al registrar (no cambia después). */
     regimenIvaDeLaEmpresa: text().$type<RegimenDeIva>().notNull(),
     documentoAfectadoId: uuid(),
+    /** En una factura que llegó después: el recibo que respalda (FAC-LLEGA). No crea deuda ni inventario. */
+    respaldaDocumentoId: uuid(),
     /** La factura del sistema anterior que corrige una nota (esta o `documentoAfectadoId`, nunca las dos). */
     facturaAnteriorId: uuid(),
     /** Solo en la nota de débito: qué cobra (precio, intereses u otros). Los intereses no cuentan como compra. */
@@ -106,6 +109,7 @@ export const documentos = esquemaLibroDeCompras.table(
     ...restriccionesDeMotivo(t),
     ...restriccionesDeRegimen(t),
     ...llavesDeDocumento(t),
+    ...restriccionesDeRespaldo(t),
     ...indicesDeDocumento(t),
     politicaPorEmpresa(),
   ],

@@ -55,3 +55,21 @@ declare module '../eventos/bus-eventos.js' {
     'libro-de-compras.marca_de_inventario_cambiada': DatosDeCambioDeMarca;
   }
 }
+
+declare module './mediador.contratos.js' {
+  interface OrdenesEntreModulos {
+    /**
+     * Inventarios rebaja el costo de lo recibido de un recibo porque llegó su factura (FAC-LLEGA); lo no recibido
+     * entrará ya sin ese IVA. `fecha` es la de recepción de la factura. Rechaza una línea recibida a medias o apartada.
+     */
+    'inventarios.respaldar_recibo': {
+      datos: {
+        reciboId: string;
+        facturaId: string;
+        fecha: string;
+        lineas: { lineaId: string; montoCentavos: number }[];
+      };
+      respuesta: { enBodegaCentavos: number; yaUsadoCentavos: number; sinRecibirCentavos: number };
+    };
+  }
+}

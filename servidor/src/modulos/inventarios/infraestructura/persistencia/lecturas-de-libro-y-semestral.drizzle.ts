@@ -8,6 +8,7 @@ import type {
 } from '../../aplicacion/reportes/puertos-de-reportes.js';
 import { aCentavosEnteros, aDiezmilesimas } from '../../dominio/decimales.js';
 import type { TipoDeInventario } from '../../dominio/tipos-de-inventario.js';
+import { costoAlCorteSql } from './sql-de-lineas-de-compra.js';
 import { restoSql } from './sql-de-restos.js';
 
 type FilaEnTransito = {
@@ -30,13 +31,26 @@ const aplicadoAlCorte = (fin: string): SQL => sql`(
 /** Lo descartado como resto que nunca llegó, a la fecha del corte (INV-5f). */
 const restoAlCorte = (fin: string): SQL => restoSql(sql.raw('l.id'), fin);
 
+/** El costo al corte: sin el IVA que la factura de un recibo ya había sacado para esa fecha. */
+const costoAlFin = (fin: string): SQL =>
+  costoAlCorteSql(
+    {
+      total: sql.raw('l.total'),
+      iva: sql.raw('l.iva'),
+      ivaNoAcreditable: sql.raw('l.iva_no_acreditable'),
+      documentoId: sql.raw('d.id'),
+      numero: sql.raw('l.numero'),
+    },
+    { alCorte: fin, fechaDeInicio: null },
+  );
+
 const consultaDeTransito = (fin: string): SQL => sql`
       select d.serie, d.numero, d.fecha_emision::text, d.nombre_emisor, l.descripcion,
-        ((l.total - l.iva + l.iva_no_acreditable) - ${aplicadoAlCorte(fin)} - ${restoAlCorte(fin)}) as costo
+        (${costoAlFin(fin)} - ${aplicadoAlCorte(fin)} - ${restoAlCorte(fin)}) as costo
       from libro_de_compras.lineas_de_documento l
       join libro_de_compras.documentos d on d.id = l.documento_id
       where l.es_inventario and d.estado = 'vigente' and d.tipo <> 'nota_de_credito' and d.fecha_emision <= ${fin}::date
-        and (l.total - l.iva + l.iva_no_acreditable) > ${aplicadoAlCorte(fin)} + ${restoAlCorte(fin)}
+        and ${costoAlFin(fin)} > ${aplicadoAlCorte(fin)} + ${restoAlCorte(fin)}
         and not exists (
           select 1 from inventarios.descartes_de_lineas x where x.linea_de_documento_id = l.id and x.vigente)
       order by d.fecha_emision, d.numero, l.numero`;

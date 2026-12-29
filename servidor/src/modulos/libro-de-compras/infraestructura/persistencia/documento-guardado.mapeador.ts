@@ -1,5 +1,9 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
-import type { DocumentoGuardado, NotaDeFactura } from '../../aplicacion/puertos/puertos-de-baja-de-documentos.js';
+import type {
+  DocumentoGuardado,
+  NotaDeFactura,
+  RespaldoDelDocumento,
+} from '../../aplicacion/puertos/puertos-de-baja-de-documentos.js';
 import type { DocumentoDeCompra, LineaDeDocumento, RetencionDeDocumento } from '../../dominio/documento-de-compra.js';
 import type { FacturaAnterior } from '../../dominio/factura-anterior.js';
 import type { ReglaDeRetencion } from '../../dominio/retencion-propuesta.js';
@@ -24,6 +28,7 @@ export interface FilasLeidasDeDocumento {
   facturaAnterior: FacturaAnterior | null;
   /** La factura del libro que corrige la nota, si es el caso (la del sistema anterior va en `facturaAnterior`). */
   facturaDelLibro: FacturaDelLibroDeLaNota | null;
+  respaldo: RespaldoDelDocumento;
 }
 
 /** Lo que se lee de la factura del libro que corrige una nota. */
@@ -183,6 +188,7 @@ export const mapeadorDeDocumentoGuardado = {
       notas: notas.map(notaDeFactura),
       motivoDeLaFactura: filas.facturaDelLibro?.motivoSinCredito ?? filas.facturaAnterior?.motivoSinCredito ?? null,
       documentoQueModifica: documentoQueModifica(filas),
+      respaldo: filas.respaldo,
     };
   },
 };

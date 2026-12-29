@@ -25,6 +25,8 @@ import type { GuardiaContableDeLaBaja } from './guardia-contable-de-la-baja.js';
 import { dtoDeFicha, hechosDe } from './dto-de-ficha.js';
 import { exigirQueLaBajaRespeteElTope, type DependenciasDelTopeDeLaBaja } from './tope-de-la-baja.js';
 
+import { exigirSinRespaldoParaEliminar } from './respaldo-en-la-baja.js';
+
 interface Dependencias extends DependenciasDeRetencionesDeLaBaja, DependenciasDelTopeDeLaBaja {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioDeDocumentosGuardados;
@@ -100,6 +102,7 @@ export class EliminarDocumento {
   private async exigirQueSePuedaEliminar(operador: Operador, guardado: DocumentoGuardado) {
     const { control, datosFiscalesDeEmpresa, guardiaContable } = this.dependencias;
     const { id, periodo, fechaEmision } = guardado.documento;
+    exigirSinRespaldoParaEliminar(guardado);
     exigirEliminable(hechosDe(guardado));
     await exigirQueLaBajaRespeteElTope(this.dependencias, guardado);
     await exigirPeriodoAbierto(control, periodo);

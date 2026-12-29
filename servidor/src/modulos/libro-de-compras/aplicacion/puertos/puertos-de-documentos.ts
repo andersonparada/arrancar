@@ -61,6 +61,8 @@ export interface CatalogosParaDocumentos {
  * centavos.
  */
 export interface FacturaParaNota {
+  /** La factura llegó después de un recibo: sus notas todavía no se anotan (FAC-LLEGA). */
+  respaldaUnRecibo?: boolean;
   id: string;
   tipo: TipoDeDocumento;
   estado: 'vigente' | 'anulado';

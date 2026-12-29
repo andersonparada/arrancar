@@ -15,6 +15,7 @@ export class DocumentosGuardadosEnMemoria implements RepositorioDeDocumentosGuar
   /** Guarda el documento como vigente y pendiente en el destino; `cambios` lo ajusta (procesado, notas…). */
   sembrar(documento: DocumentoDeCompra, cambios: Partial<DocumentoGuardado> = {}): DocumentoGuardado {
     const guardado: DocumentoGuardado = {
+      respaldo: { factura: null, recibo: null, tuvoFacturas: false },
       documento,
       estado: 'vigente',
       creadoEn: new Date(),

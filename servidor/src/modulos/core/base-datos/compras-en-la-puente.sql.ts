@@ -14,11 +14,11 @@ export interface CorteConAnuladas {
 
 /** Las columnas de `libro_de_compras.documentos` que hacen falta (la tabla la pone quien consulta). */
 export interface ColumnasDeCompra {
-  id: AnyColumn;
-  estado: AnyColumn;
-  fechaEmision: AnyColumn;
-  creadoEn: AnyColumn;
-  anuladoEn: AnyColumn;
+  id: AnyColumn | SQL;
+  estado: AnyColumn | SQL;
+  fechaEmision: AnyColumn | SQL;
+  creadoEn: AnyColumn | SQL;
+  anuladoEn: AnyColumn | SQL;
 }
 
 /**

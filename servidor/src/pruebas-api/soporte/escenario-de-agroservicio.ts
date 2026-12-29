@@ -26,8 +26,14 @@ import { crearLocalidadDePrueba, tipoDeParcelaDePrueba } from './escenario-de-pa
 import { lineaDeInventario, recibir, type EscenarioDeRecepciones } from './escenario-de-recepciones.js';
 
 const DIA_DE_LA_COMPRA = '2026-12-10';
+const NOMBRES: Record<string, string> = {
+  '10': 'Agroservicio El Surco',
+  '11': 'Agroservicio La Cosecha',
+  '12': 'Zapata y Hermanos',
+};
 
-type Nombre = 'guardado' | 'paraPagos' | 'proveedores' | 'puente' | 'inventario' | 'enProceso' | 'gasto' | 'iva';
+type Nombre =
+  'guardado' | 'paraPagos' | 'proveedores' | 'puente' | 'inventario' | 'enProceso' | 'gasto' | 'iva' | 'variacion';
 type Saldos = Record<Nombre, number>;
 
 export interface CompraSinFel {
@@ -81,16 +87,20 @@ async function prepararBodega(e: EscenarioDePagoConLoGuardado): Promise<Escenari
 }
 
 /** El recibo como lo manda la pantalla: tipo «Recibo (sin FEL)», Inventario encendido y a Cuentas por pagar. */
-async function anotarRecibo(recepciones: EscenarioDeRecepciones, numero: string): Promise<CompraSinFel> {
+async function anotarRecibo(
+  recepciones: EscenarioDeRecepciones,
+  numero: string,
+  monto = '500.00',
+): Promise<CompraSinFel> {
   const { proveedorId, nitEmisor } = await proveedorConCredito(recepciones, {
-    ...{ nombre: `Agroservicio ${numero.slice(-2) === '10' ? 'El Surco' : 'La Cosecha'}`, diasDeCredito: 30 },
+    ...{ nombre: NOMBRES[numero.slice(-2)]!, diasDeCredito: 30 },
     nit: `77000${numero.slice(-2)}`,
   });
   const cuerpo = documentoDePrueba(recepciones, {
     ...{ proveedorId, nitEmisor, tipo: 'recibo', serie: null, numero, autorizacionFel: null },
     ...{ motivoFueraDelLibro: 'sin_fel', datosFiscalesDelProveedor: null },
     ...{ fechaEmision: hoy(), fechaRecepcion: hoy() },
-    lineas: [lineaDeInventario(recepciones, '500.00')],
+    lineas: [lineaDeInventario(recepciones, monto)],
   });
   const respuesta = await bien(recepciones.cuenta.propietario.post(RUTA_DOCUMENTOS, cuerpo));
   return { proveedorId, libroId: respuesta.documento.id as string };
@@ -121,6 +131,17 @@ const hoy = () => new Date().toLocaleDateString('sv', { timeZone: 'America/Guate
 
 async function consultar(finca: Finca, ruta: string): Promise<any> {
   return bien(finca.e.cuenta.propietario.get(ruta));
+}
+
+async function recibirCompra(finca: Finca, monto: string, aplicadas: string): Promise<void> {
+  const { recepciones, cicloId, rubroId } = finca;
+  const { bodegaId, articuloId } = recepciones;
+  const { lineas } = await consultar(finca, '/api/inventarios/por-recibir');
+  const lineaId = lineas[0].lineaId as string;
+  await bien(recibir(recepciones, [{ lineaId, articuloId, cantidad: '10', monto }]));
+  if (aplicadas === '0') return;
+  const pedido = { cicloId, rubroId, bodegaId, fecha: hoy(), renglones: [{ articuloId, cantidad: aplicadas }] };
+  await bien(recepciones.cuenta.propietario.post('/api/cultivos/aplicaciones', pedido));
 }
 
 /** «Recíbalo en la bodega. Cuando lo use, anótelo en Cultivos, Aplicaciones». */
@@ -175,6 +196,11 @@ async function iniciarContabilidad(e: EscenarioDePagoConLoGuardado) {
     enProceso: await deBalance('cultivos_en_proceso', '3.3'),
     iva: await deBalance('iva_credito_fiscal', '3.4'),
     gasto: await enlazada('gasto_por_concepto', gasto),
+    // El recálculo de una salida a una siembra pasa por aquí antes de volver a «en proceso».
+    variacion: await enlazada(
+      'variacion_de_produccion_agricola',
+      await crearCuentaDeDetalle(propietario, { codigo: '6.2', nombre: 'Variación', resultados: true }),
+    ),
   };
 }
 
@@ -206,7 +232,11 @@ export async function prepararAgroservicio(entorno: EntornoApi) {
   const finca: Finca = { e, recepciones, ...siembra };
   return {
     cicloId: siembra.cicloId,
-    anotarRecibo: (numero: string) => anotarRecibo(recepciones, numero),
+    anotarRecibo: (numero: string, monto?: string) => anotarRecibo(recepciones, numero, monto),
+    /** Recibe las 10 unidades del recibo por `monto` y aplica a la siembra las que se digan. */
+    recibirCompra: (monto: string, aplicadas: string) => recibirCompra(finca, monto, aplicadas),
+    dueno: e.dueno,
+    propietario: e.cuenta.propietario,
     recibirYAplicar: () => recibirYAplicar(finca),
     pagarConLoGuardado: (compra: CompraSinFel) => pagarConLoGuardado(e.dueno, compra),
     documento: cargoDe,
@@ -219,7 +249,7 @@ export async function prepararAgroservicio(entorno: EntornoApi) {
     saldoDe: (nombre: Nombre) => saldoDeLaCuenta(cuentas[nombre]),
     hechosConError: () =>
       comoPropietario(
-        `select nombre, error_codigo from contabilidad.hechos where empresa_id = $1 and estado = 'con_error' and nombre <> 'cuentas-por-cobrar.venta_registrada'`,
+        `select nombre, error_codigo, error_detalle from contabilidad.hechos where empresa_id = $1 and estado = 'con_error' and nombre <> 'cuentas-por-cobrar.venta_registrada'`,
         [e.cuenta.empresaId],
       ),
     viajar: (fecha: string) => viajarA(fecha, [e.dueno]),

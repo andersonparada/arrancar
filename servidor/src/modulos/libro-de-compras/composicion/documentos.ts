@@ -24,6 +24,8 @@ import { RetencionesDeUnDocumentoDrizzle } from '../infraestructura/persistencia
 import { DteAnterioresParaSugerirDrizzle } from '../infraestructura/persistencia/dte-anteriores-para-sugerir.drizzle.js';
 import { RepositorioDeFacturasAnterioresDrizzle } from '../infraestructura/persistencia/repositorio-de-facturas-anteriores.drizzle.js';
 import { MarcasDeInventarioDrizzle } from '../infraestructura/persistencia/marcas-de-inventario.drizzle.js';
+import { RespaldoDeRecibosDrizzle } from '../infraestructura/persistencia/respaldo-de-recibos.drizzle.js';
+import { VecinosDelRespaldoEnMediador } from '../infraestructura/vecinos-del-respaldo-en-mediador.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { RepositorioDeDocumentosGuardadosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos-guardados.drizzle.js';
 import { RepositorioDeDatosFiscalesDeEmpresaDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-fiscales-de-empresa.drizzle.js';
@@ -43,6 +45,7 @@ import { atenderOrdenesDeDocumentos } from './ordenes-de-documentos.js';
 
 /** Las retenciones y los enteros que miran la baja y los avisos del documento, y la bandeja de DTE que enlaza o suelta su fila. */
 const vecinosDelDocumento = () => ({
+  ...piezasDelRespaldo(),
   facturasAnteriores: new RepositorioDeFacturasAnterioresDrizzle(),
   enteros: new ConsultasDeEnterosDrizzle(),
   retenciones: new RetencionesDeUnDocumentoDrizzle(),
@@ -57,6 +60,12 @@ const destinosSegunLosModulos = () => {
   const modulosActivos = new ModulosActivosDeLaCuentaEnRegistro();
   return { modulosActivos, destinos: new DestinosDeDocumentosEnMediador(modulosActivos) };
 };
+
+/** El recibo y su factura: sus líneas y lo que hacen Inventarios, Cultivos y Ganadería con su costo. */
+const piezasDelRespaldo = () => ({
+  respaldos: new RespaldoDeRecibosDrizzle(),
+  vecinosDelRespaldo: new VecinosDelRespaldoEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
+});
 
 /** Lo que usan el registro y las bajas de documentos; también lo usa la bandeja de DTE para confirmar con el mismo registro. */
 export function dependenciasDeDocumentos() {

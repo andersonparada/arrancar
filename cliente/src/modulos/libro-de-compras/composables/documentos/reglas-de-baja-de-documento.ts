@@ -6,6 +6,7 @@ import type {
   TipoDeDocumento,
 } from '../../servicios/documentos.api';
 import { CAUSAS_DE_ANULACION, textoDeCausa } from '../../textos-de-documentos';
+import { AVISO_AL_ANULAR_LA_FACTURA } from '../../textos-de-respaldo';
 import { tituloDeDocumento } from './detalles-de-documento';
 import { nombreDeLasNotas } from './notas-de-la-factura';
 
@@ -47,7 +48,23 @@ export function datosDeAnulacion({ causa, motivo }: EdicionDeAnulacion): DatosDe
 export function resumenDeAnulacion(ficha: FichaDeDocumento): string {
   const documento = `${tituloDeDocumento(ficha)} de ${ficha.nombreEmisor} por ${formatearMonto(ficha.totales.total)}`;
   const retenido = ficha.retenciones.length > 0 ? ' Sus retenciones quedan guardadas en el registro anulado.' : '';
-  return `Se anulará el registro de ${documento}. Quedará como rastro en el libro y no se podrá deshacer.${retenido}`;
+  const delRecibo = ficha.reciboRespaldado ? ` ${AVISO_AL_ANULAR_LA_FACTURA}` : '';
+  const rastro = 'Quedará como rastro en el libro y no se podrá deshacer.';
+  return `Se anulará el registro de ${documento}. ${rastro}${retenido}${delRecibo}`;
+}
+
+/** El primer motivo que explica por qué no se puede eliminar (o anular, si es un recibo con factura). */
+function porQueNoSeElimina(ficha: FichaDeDocumento): string | null {
+  if (ficha.facturaDelRecibo)
+    return `Para anular este recibo, primero anule su factura ${ficha.facturaDelRecibo.etiqueta}.`;
+  if (ficha.reciboRespaldado) return 'Esta factura no se elimina: si está mal anotada, anule el registro.';
+  if (ficha.puedeEliminar) return null;
+  if (ficha.procesadoEnDestinoEn) {
+    const cuando = formatearFecha(ficha.procesadoEnDestinoEn);
+    return `No se puede eliminar: el destino ya la procesó el ${cuando}. Si hace falta, anule el registro.`;
+  }
+  if (ficha.notas.length === 0) return null;
+  return `No se puede eliminar porque tiene ${nombreDeLasNotas(ficha.notas)}, aunque estén anuladas.`;
 }
 
 /**
@@ -61,14 +78,8 @@ export function explicacionesDeAcciones(ficha: FichaDeDocumento): string[] {
   if (!ficha.puedeAnular && vigentes.length > 0) {
     explicaciones.push(`Para anular esta factura, primero anule sus ${nombreDeLasNotas(vigentes)} vigentes.`);
   }
-  if (!ficha.puedeEliminar && ficha.procesadoEnDestinoEn) {
-    const cuando = formatearFecha(ficha.procesadoEnDestinoEn);
-    explicaciones.push(
-      `No se puede eliminar: el destino ya la procesó el ${cuando}. Si hace falta, anule el registro.`,
-    );
-  } else if (!ficha.puedeEliminar && ficha.notas.length > 0) {
-    explicaciones.push(`No se puede eliminar porque tiene ${nombreDeLasNotas(ficha.notas)}, aunque estén anuladas.`);
-  }
+  const deEliminar = porQueNoSeElimina(ficha);
+  if (deEliminar) explicaciones.push(deEliminar);
   return explicaciones;
 }
 

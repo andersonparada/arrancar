@@ -1,3 +1,4 @@
+import { respaldosEnMemoria } from './dobles-de-respaldo.js';
 import type { ModulosActivosDeLaCuenta } from '../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import {
   AuditoriaEnMemoria,
@@ -135,7 +136,8 @@ export function crearEscenario() {
     publicadorEventos: PublicadorEventosEnMemoria;
     retenciones: RetencionesDeUnDocumento;
     modulosActivos: ModulosActivosDeLaCuenta;
-  } = {
+  } & ReturnType<typeof respaldosEnMemoria> = {
+    ...respaldosEnMemoria(),
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     reloj: new RelojFijo('2026-10-04'),
     empresa,

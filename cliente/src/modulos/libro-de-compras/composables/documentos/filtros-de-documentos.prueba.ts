@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alPedirSinFactura,
   cantidadDeFiltros,
   consultaDeDocumentos,
   etiquetaDePeriodo,
@@ -24,6 +25,7 @@ describe('filtros iniciales', () => {
       estado: 'vigente',
       destino: '',
       tipo: '',
+      sinFactura: false,
     });
   });
 
@@ -60,6 +62,7 @@ describe('consultaDeDocumentos', () => {
       estado: 'todos' as const,
       destino: 'caja-chica' as const,
       tipo: 'recibo' as const,
+      sinFactura: false,
     };
     expect(consultaDeDocumentos(filtros, 2)).toMatchObject({
       proveedorId: 'p-1',
@@ -133,5 +136,19 @@ describe('paginación', () => {
     expect(rangoMostrado(1, 50, 120)).toBe('1 a 50 de 120');
     expect(rangoMostrado(3, 50, 120)).toBe('101 a 120 de 120');
     expect(rangoMostrado(1, 50, 0)).toBe('0 de 0');
+  });
+});
+
+describe('recibos sin factura', () => {
+  it('busca en todos los meses y conserva el proveedor escogido', () => {
+    const filtros = alPedirSinFactura({ ...filtrosIniciales(hoy), proveedorId: 'p1' }, true);
+    expect(consultaDeDocumentos(filtros, 1)).toMatchObject({ sinFactura: 'true', proveedorId: 'p1' });
+    expect(consultaDeDocumentos(filtros, 1).periodo).toBeUndefined();
+    expect(cantidadDeFiltros(filtros)).toBe(2);
+  });
+
+  it('al apagarlo no toca lo demás', () => {
+    const filtros = alPedirSinFactura(alPedirSinFactura(filtrosIniciales(hoy), true), false);
+    expect(consultaDeDocumentos(filtros, 1).sinFactura).toBeUndefined();
   });
 });

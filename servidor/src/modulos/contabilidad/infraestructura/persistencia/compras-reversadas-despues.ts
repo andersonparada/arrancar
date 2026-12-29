@@ -1,4 +1,4 @@
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from '../../dominio/hechos/reglas/libro-de-compras-registrado.js';
@@ -16,7 +16,8 @@ export async function comprasReversadasDespues(corte: string): Promise<string[]>
     .where(
       and(
         eq(partidas.origenModulo, RECURSO_DE_DOCUMENTOS_DE_COMPRA),
-        eq(hechos.nombre, 'libro-de-compras.documento_registrado'),
+        // La factura de un recibo (FAC-LLEGA) saca su IVA del puente con su propia partida.
+        inArray(hechos.nombre, ['libro-de-compras.documento_registrado', 'libro-de-compras.recibo_respaldado']),
         eq(reversas.estado, 'contabilizada'),
         gt(reversas.fecha, corte),
       ),

@@ -1,5 +1,6 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { accionesDeDocumento, type HechosDeUnDocumento } from '../../../dominio/baja-de-documento.js';
+import { problemaParaRecibirFactura } from '../../../dominio/respaldo-de-recibo.js';
 import { FAMILIAS_QUE_ADMITEN_NOTA_DE_DEBITO } from '../../../dominio/tipos-de-documento.js';
 import type { DocumentoFichaDto, NotaDeFacturaDto } from '../../dto/documento-ficha.dto.js';
 import type { DocumentoGuardado, NotaDeFactura } from '../../puertos/puertos-de-baja-de-documentos.js';
@@ -37,6 +38,19 @@ function totalAjustadoDe(guardado: DocumentoGuardado): string | null {
   return deCentavos(ajustado);
 }
 
+/** Con factura de por medio, el recibo no se anula y ninguno de los dos se elimina. */
+function accionesDeLaFicha(guardado: DocumentoGuardado) {
+  const { puedeAnular, puedeEliminar } = accionesDeDocumento(hechosDe(guardado));
+  const { factura, recibo, tuvoFacturas } = guardado.respaldo;
+  return {
+    puedeAnular: puedeAnular && factura === null,
+    puedeEliminar: puedeEliminar && recibo === null && !tuvoFacturas,
+  };
+}
+
+const admiteSuFactura = ({ documento, estado, respaldo }: DocumentoGuardado): boolean =>
+  problemaParaRecibirFactura({ documento, estado, facturaQueLoRespalda: respaldo.factura?.etiqueta ?? null }) === null;
+
 /** La ficha de un documento guardado; también es el «antes» que queda en la auditoría de anular y eliminar. */
 export function dtoDeFicha(guardado: DocumentoGuardado): DocumentoFichaDto {
   const documento = dtoDeDocumento(guardado.documento, true);
@@ -50,10 +64,13 @@ export function dtoDeFicha(guardado: DocumentoGuardado): DocumentoFichaDto {
     motivoDeAnulacion: guardado.motivoDeAnulacion,
     causaDeAnulacion: guardado.causaDeAnulacion,
     procesadoEnDestinoEn: guardado.procesadoEnDestinoEn?.toISOString() ?? null,
-    ...accionesDeDocumento(hechosDe(guardado)),
+    ...accionesDeLaFicha(guardado),
     motivoDeLaFactura: guardado.motivoDeLaFactura,
     documentoQueModifica: guardado.documentoQueModifica,
     notas: guardado.notas.map(dtoDeNota),
     totalAjustado: totalAjustadoDe(guardado),
+    facturaDelRecibo: guardado.respaldo.factura,
+    reciboRespaldado: guardado.respaldo.recibo,
+    puedeAnotarFactura: admiteSuFactura(guardado),
   };
 }

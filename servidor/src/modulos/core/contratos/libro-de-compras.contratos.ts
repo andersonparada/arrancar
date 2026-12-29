@@ -5,6 +5,7 @@
  * de después de confirmar van al bus; el dinero siempre viaja en centavos enteros.
  */
 
+import type { DatosDeReciboRespaldado } from './libro-de-compras-respaldo.contratos.js';
 import type { InventarioDeLineaRegistrada, OrdenDeCambioDeMarca } from './libro-de-compras-inventario.contratos.js';
 import type { DatosDeDisputaAbierta, DatosDeDisputaCerrada } from './libro-de-compras-disputas.contratos.js';
 import type {
@@ -113,6 +114,7 @@ export interface EvaluacionDeBancarizacion {
   pagadoEnElMesCentavos: number;
 }
 
+export type { DatosDeReciboRespaldado };
 export type { AvisoParaLaDeclaracion, CifraDeDeclaracion, CifrasParaLaDeclaracion };
 
 declare module './mediador.contratos.js' {

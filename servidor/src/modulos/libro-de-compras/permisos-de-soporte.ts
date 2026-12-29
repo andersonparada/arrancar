@@ -8,7 +8,7 @@ export const permisosDeSoporte: PermisosDeSoporte = {
     'libro-de-compras.vigencias-de-combustible': ['crear', 'editar', 'eliminar', 'importar'],
   },
   soloEmpresa: {
-    'libro-de-compras.documentos': ['crear', 'anular', 'disputar', 'eliminar', 'importar'],
+    'libro-de-compras.documentos': ['crear', 'anular', 'disputar', 'eliminar', 'importar', 'respaldar'],
     'libro-de-compras.dte-recibidos': ['descartar'],
     'libro-de-compras.retenciones': ['ajustar', 'constancias', 'enterar'],
     'libro-de-compras.libro': ['emitir'],

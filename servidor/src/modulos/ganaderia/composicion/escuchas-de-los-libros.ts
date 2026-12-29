@@ -28,6 +28,10 @@ function escucharAlLibroDeCompras(unidadDeTrabajo: UnidadDeTrabajo): void {
   mediador.escuchar('ganaderia', 'libro-de-compras.documento_por_eliminar', (aviso, operador) =>
     rechazar.ejecutar(operador, { documentoId: aviso.documentoId }),
   );
+  // El costo de un animal comprado con recibo no cambia solo al llegar su factura: se desliga antes (FAC-LLEGA).
+  mediador.escuchar('ganaderia', 'libro-de-compras.recibo_por_respaldar', (aviso, operador) =>
+    rechazar.ejecutar(operador, { documentoId: aviso.reciboId }),
+  );
 }
 
 function escucharALosModulosDeVentas(unidadDeTrabajo: UnidadDeTrabajo): void {

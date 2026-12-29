@@ -67,6 +67,17 @@ export class DocumentoConAsignaciones extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Se quiere anotar la factura de un recibo cuya línea ya está en el costo de una siembra (FAC-LLEGA). */
+export class LineaAsignadaAntesDeLaFactura extends ReglaDeNegocioInfringida {
+  readonly codigo = 'linea_asignada_antes_de_la_factura';
+
+  constructor() {
+    super(
+      'Una línea del recibo ya está cargada a una siembra con el IVA dentro. Quite la asignación, anote la factura y vuelva a asignarla.',
+    );
+  }
+}
+
 /** La línea ya tiene costos asignados en Cultivos: meterla al inventario contaría el costo dos veces. */
 export class LineaConAsignaciones extends ReglaDeNegocioInfringida {
   readonly codigo = 'linea_con_asignaciones';
