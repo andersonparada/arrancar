@@ -25,16 +25,16 @@ export const restriccionesDePago = (t: T) => [
   check('pagos_numero_positivo', sql`${t.numero} > 0`),
   check(
     'pagos_forma_valida',
-    sql`${t.forma} in ('cheque', 'nota_de_debito', 'nota_ligada', 'cuenta_de_apertura', 'efectivo', 'cheque_de_apertura', 'tarjeta')`,
+    sql`${t.forma} in ('cheque', 'nota_de_debito', 'nota_ligada', 'cuenta_de_apertura', 'efectivo', 'cheque_de_apertura', 'tarjeta', 'compensacion')`,
   ),
   check('pagos_monto_positivo', sql`${t.monto} > 0`),
   check(
     'pagos_movimiento_de_su_forma',
-    sql`(${t.forma} in ('cuenta_de_apertura', 'efectivo')) = (${t.movimientoId} is null)`,
+    sql`(${t.forma} in ('cuenta_de_apertura', 'efectivo', 'compensacion')) = (${t.movimientoId} is null)`,
   ),
   check(
     'pagos_referencia_de_su_forma',
-    sql`${t.referencia} is null or ${t.forma} in ('nota_ligada', 'cuenta_de_apertura', 'efectivo')`,
+    sql`${t.referencia} is null or ${t.forma} in ('nota_ligada', 'cuenta_de_apertura', 'efectivo', 'compensacion')`,
   ),
   check(
     'pagos_referencia_valida',

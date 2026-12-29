@@ -36,5 +36,9 @@ export const restriccionesDeMonedaDelPago = (t: T) => [
     'pagos_efectivo_en_quetzales',
     sql`${t.forma} <> 'efectivo' or (${t.moneda} = 'GTQ' and ${t.monedaDeLosCargos} = 'GTQ')`,
   ),
+  check(
+    'pagos_compensacion_en_quetzales',
+    sql`${t.forma} <> 'compensacion' or (${t.moneda} = 'GTQ' and ${t.monedaDeLosCargos} = 'GTQ')`,
+  ),
   unique('pagos_id_moneda_de_cargos_unico').on(t.id, t.empresaId, t.proveedorId, t.monedaDeLosCargos),
 ];

@@ -32,7 +32,8 @@ export function fechaDeAnulacionDelPago(pago: Pick<PagoConLineas, 'fecha'>, dato
 
 /** Qué cuenta usa Contabilidad según la forma del pago (§2.3). */
 export function efectoDelPago(pago: Pick<PagoConLineas, 'forma' | 'conCargaCerrada'>): EfectoDePago {
-  const porForma: Record<Exclude<FormaDePago, 'cuenta_de_apertura'>, EfectoDePago> = {
+  if (pago.forma === 'compensacion') throw new Error('El pago de una compensación no publica eventos de pago.');
+  const porForma: Record<Exclude<FormaDePago, 'cuenta_de_apertura' | 'compensacion'>, EfectoDePago> = {
     cheque: 'banco',
     nota_de_debito: 'banco',
     nota_ligada: 'transitoria_por_aplicar',

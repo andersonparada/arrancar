@@ -1,4 +1,4 @@
-import { PagoCobrado } from './errores-de-anulacion-de-pagos.js';
+import { PagoCobrado, PagoDeCompensacion } from './errores-de-anulacion-de-pagos.js';
 import type { PagoConLineas } from './pago-con-lineas.js';
 import { numeroDelPago } from './pagos.js';
 import { RetiroLiquidado } from './errores-de-retiros.js';
@@ -32,11 +32,18 @@ export const retiroAbierto: ReglaDePago = ({ retiro }) => {
   if (retiro?.estado === 'liquidado') throw new RetiroLiquidado(numeroDelRetiro(retiro.numero, retiro.anioDeNumero));
 };
 
-/** Las reglas de anular un pago, desde aquí o por aviso de Bancos. */
-export const REGLAS_PARA_ANULAR_PAGO: readonly ReglaDePago[] = [noEstarCobrado, retiroAbierto];
+/**
+ * El pago de una compensación no se toca por su lado: quedaría rebajada una deuda sin la otra. Se anula la compensación.
+ */
+export const noSerDeCompensacion: ReglaDePago = ({ pago }) => {
+  if (pago.forma === 'compensacion') throw new PagoDeCompensacion(pago.referencia ?? null);
+};
 
-/** Las reglas de reaplicar un pago: ninguna hasta que Contabilidad sume la del mes cerrado. */
-export const REGLAS_PARA_REAPLICAR_PAGO: readonly ReglaDePago[] = [];
+/** Las reglas de anular un pago, desde aquí o por aviso de Bancos. */
+export const REGLAS_PARA_ANULAR_PAGO: readonly ReglaDePago[] = [noSerDeCompensacion, noEstarCobrado, retiroAbierto];
+
+/** Las reglas de reaplicar un pago; Contabilidad sumará la del mes cerrado. */
+export const REGLAS_PARA_REAPLICAR_PAGO: readonly ReglaDePago[] = [noSerDeCompensacion];
 
 /** Corre las reglas en orden; la primera que se infringe lanza su error. */
 export async function revisarReglasDePago(reglas: readonly ReglaDePago[], revision: PagoPorRevisar): Promise<void> {

@@ -76,6 +76,8 @@ export class AnuladorDelPago {
       anterior,
       motivo: datos.motivo,
     });
+    // La mitad de una compensación no publica eventos de pago: su partida es la de la compensación.
+    if (pago.forma === 'compensacion') return ajustes;
     return [this.evento(operador, pago, { enBancos: datos.enBancos, fecha }), ...ajustes];
   }
 

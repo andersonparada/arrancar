@@ -140,7 +140,8 @@ export class GuardadorDelPago {
     const numero = numeroDelPago(asignado.numero, asignado.anio);
     const ajustes = await this.guardarDiferencias(operador, por, { numero, tipoDeCambio: moneda.tipoDeCambio });
     const guardado = pagoGuardado(operador, por, { asignado, lineas, avisos, moneda });
-    return { dto: dtoDelPago(guardado), eventos: [eventoDelPago(guardado), ...ajustes] };
+    const propios = guardado.forma === 'compensacion' ? [] : [eventoDelPago(guardado)];
+    return { dto: dtoDelPago(guardado), eventos: [...propios, ...ajustes] };
   }
 
   private insertar(

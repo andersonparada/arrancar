@@ -23,6 +23,8 @@ export interface PagoConLineas {
   numero: number;
   anioDeNumero: number;
   forma: FormaDePago;
+  /** En una compensación, su número. */
+  referencia?: string | null;
   /** `AAAA-MM-DD`. */
   fecha: string;
   /** En la moneda de los cargos (la deuda que paga). */

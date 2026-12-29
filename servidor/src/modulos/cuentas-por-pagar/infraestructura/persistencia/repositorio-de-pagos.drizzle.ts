@@ -52,6 +52,7 @@ const aPago = (
   numero: fila.numero,
   anioDeNumero: fila.anioDeNumero,
   forma: fila.forma,
+  referencia: fila.referencia,
   fecha: fila.fecha,
   montoCentavos: aCentavos(fila.monto),
   conversion: aConversion(fila),

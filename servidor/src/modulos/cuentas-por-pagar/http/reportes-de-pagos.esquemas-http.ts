@@ -21,6 +21,7 @@ export const esquemaFiltroDePagosRealizados = z.object({
       'efectivo',
       'cheque_de_apertura',
       'tarjeta',
+      'compensacion',
     ])
     .optional(),
   cuentaBancariaId: z.uuid().optional(),

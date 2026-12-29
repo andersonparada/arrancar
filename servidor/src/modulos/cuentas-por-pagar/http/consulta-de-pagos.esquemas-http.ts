@@ -20,6 +20,7 @@ export const esquemaListaDePagos = z.object({
       'efectivo',
       'cheque_de_apertura',
       'tarjeta',
+      'compensacion',
     ])
     .optional(),
   estado: z.enum(['vigente', 'anulado', 'todos']).default('vigente'),

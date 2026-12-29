@@ -1,0 +1,7 @@
+ALTER TABLE "cuentas_por_pagar"."pagos" DROP CONSTRAINT "pagos_forma_valida";--> statement-breakpoint
+ALTER TABLE "cuentas_por_pagar"."pagos" DROP CONSTRAINT "pagos_movimiento_de_su_forma";--> statement-breakpoint
+ALTER TABLE "cuentas_por_pagar"."pagos" DROP CONSTRAINT "pagos_referencia_de_su_forma";--> statement-breakpoint
+ALTER TABLE "cuentas_por_pagar"."pagos" ADD CONSTRAINT "pagos_compensacion_en_quetzales" CHECK ("cuentas_por_pagar"."pagos"."forma" <> 'compensacion' or ("cuentas_por_pagar"."pagos"."moneda" = 'GTQ' and "cuentas_por_pagar"."pagos"."moneda_de_los_cargos" = 'GTQ'));--> statement-breakpoint
+ALTER TABLE "cuentas_por_pagar"."pagos" ADD CONSTRAINT "pagos_forma_valida" CHECK ("cuentas_por_pagar"."pagos"."forma" in ('cheque', 'nota_de_debito', 'nota_ligada', 'cuenta_de_apertura', 'efectivo', 'cheque_de_apertura', 'tarjeta', 'compensacion'));--> statement-breakpoint
+ALTER TABLE "cuentas_por_pagar"."pagos" ADD CONSTRAINT "pagos_movimiento_de_su_forma" CHECK (("cuentas_por_pagar"."pagos"."forma" in ('cuenta_de_apertura', 'efectivo', 'compensacion')) = ("cuentas_por_pagar"."pagos"."movimiento_id" is null));--> statement-breakpoint
+ALTER TABLE "cuentas_por_pagar"."pagos" ADD CONSTRAINT "pagos_referencia_de_su_forma" CHECK ("cuentas_por_pagar"."pagos"."referencia" is null or "cuentas_por_pagar"."pagos"."forma" in ('nota_ligada', 'cuenta_de_apertura', 'efectivo', 'compensacion'));

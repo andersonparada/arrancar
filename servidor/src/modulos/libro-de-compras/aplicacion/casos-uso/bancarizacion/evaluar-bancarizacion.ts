@@ -66,7 +66,10 @@ export class EvaluarBancarizacion {
   /** Lo que todos los módulos dicen haber pagado al proveedor en el mes del pago (efectivo y bancarizado). */
   private async pagadoEnElMes(operador: Operador, { proveedorId, fecha }: PedidoDeBancarizacion): Promise<number> {
     const respuestas = await this.dependencias.pagado.delMes(operador, proveedorId, `${fecha.slice(0, 7)}-01`);
-    return respuestas.reduce((suma, r) => suma + r.efectivoCentavos + r.bancarizadoCentavos, 0);
+    return respuestas.reduce(
+      (suma, r) => suma + r.efectivoCentavos + r.bancarizadoCentavos + (r.compensadoCentavos ?? 0),
+      0,
+    );
   }
 
   /** Cada cargo con lo que perdería: el del documento del libro o, en un saldo inicial, lo que trae quien llama. */
