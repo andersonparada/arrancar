@@ -56,8 +56,74 @@ El dueño: «la mayoría de fincas utilizan sus propios servers en una intranet,
 
 | Paso | Estado | Decisiones | Pendiente |
 |---|---|---|---|
+| INST-9 | **Hecho (2026-12-28)**, infra y guía | Archivo `arrancar-AAAA.MM.DD-amd64.tar` y su firma `.sig` (`ssh-keygen -Y`, Ed25519, espacio `arrancar-version`), armado desde un commit limpio (`npm run version:armar`); revisión de cada capa de cada imagen; `version.sh` con `abrir`, `actualizar` y `volver` (se adelantó de INST-15, que queda con `instalar` y la orden global); guía «Con el archivo de versión»; `npm run probar:version` (sin Docker) y `infra/pruebas/probar-version-real.sh` (con Docker). Respecto del diseño: estado `restaurada` para que repetir `volver` no borre datos ya restaurados; la imagen de Caddy se construye sobre `caddy:2-alpine` mientras no haya `infra/caddy/Dockerfile`; las versiones viejas se borran con sus imágenes; la imagen ya no lleva la caché de compilación de npm; `ARRANCAR_IMAGEN` y `ARRANCAR_ESPERA` existen solo para probar | **Antes de la primera entrega:** generar la llave de firma y poner la pública en `infra/version/firmantes` (hoy no hay ninguna: sin ella no se arma). Probar en Ubuntu 24.04, en el equipo real y como `root` de verdad (la prueba sustituye esa comprobación); armar con `--pull --no-cache` (la prueba usa lo ya descargado); medir el espacio (tampoco se mide el disco de Docker); revisión de `seguridad` |
 | INST-11 | Hecho (2026-12-28), servidor y pantallas | Contexto `core/vigilancia`, aparte del respaldo, con la misma forma del aviso: soporte sin empresa y, en la empresa, el permiso `respaldos.ver` (sin permisos ni migraciones nuevas). La empresa solo sabe que soporte tiene que revisar el servidor (sin cifras, fecha ni versión), más el aviso de la hora de su aparato; el detalle es de soporte. Solo se vigila en producción. Disco del volumen de archivos (80 % aviso, 90 % urgente). Certificado: el que presenta `caddy:443` (14 días); si no se puede leer, solo lo ve soporte. Reloj: se compara con la hora del aparato que consulta (5 minutos), sin depender de internet. Versión: `VERSION` de `.env`, en el inicio de soporte; `actual` no se muestra. Los cuatro umbrales son de instalación (`core.servidor.*`); «a quién llamar» es `core.ayuda.contacto_de_soporte` | No se mide un disco de respaldos aparte; no avisa con el servidor caído ni por correo; un reloj malo solo se nota cuando alguien entra; una instalación de prueba con `localhost` siempre avisa del certificado (el de Caddy dura horas); el permiso conserva su nombre de respaldos; revisión de `seguridad`; verlo en el servidor real |
 | INST-12n (INST-12 en su forma de nube) | **Hecho (2026-12-28)** | Servicio `nube` aparte, con la imagen de la aplicación y sin dependencias nuevas (firma S3 propia). Sube lo que `respaldo` ya cifra; solo necesita `s3:PutObject`. Por partes de 16 MiB, se retoma, y comprueba con MD5 y la etiqueta devuelta, sin leer. Sin carpeta externa propia, la local es solo la espera y se vacía al subir. La retención la pone el bucket (ciclo de vida, versiones y bloqueo). El aviso mira la fecha de la copia más nueva comprobada en la nube; plazo por instalación en `.env` (`RESPALDO_NUBE_HORAS`, 26 a 744). Basta la nube o la carpeta externa; si están las dos, se vigilan las dos. Recuperación con `descargar` y una credencial de lectura que no se guarda. | Contratar el almacenamiento (dueño) y probar con ese proveedor la credencial que solo agrega, el bloqueo y el ciclo de vida; ensayar la recuperación en el servidor real. La prueba usa `versity/versitygw` (las imágenes de MinIO ya no se pudieron bajar). |
+
+## Diseño de INST-9 e INST-10 (resumen, 28-12-2026)
+
+### Decisiones
+
+| Tema | Decisión | Por qué |
+|---|---|---|
+| Forma | `arrancar-AAAA.MM.DD[.N]-amd64.tar` y, al lado, `.tar.sig` | La firma cubre el archivo entero: no se abre nada sin comprobarla |
+| Firma | `ssh-keygen -Y sign/verify` (Ed25519), espacio `arrancar-version` | Viene con OpenSSH y funciona sin internet |
+| Construcción | Desde `git archive` de un commit limpio | Un `.env` o un archivo sin confirmar no puede entrar |
+| Carpeta del cliente | `/opt/arrancar`, con la forma de `infra/`; cada versión en `versiones/<v>/` | Siguen sirviendo las órdenes de la guía |
+| Volver atrás | Migraciones iguales (`MIGRACIONES`): solo imágenes y guiones. Distintas: se restaura el respaldo previo | La regla de siempre, sin depender de git |
+
+### Amenazas y correcciones
+
+Archivo alterado en la USB (firma antes de extraer; nunca se corre un guion sin comprobar) · robo de la llave de firma
+(con frase, fuera del repositorio y de todo servidor) · llave pública que viaja junto al archivo falso (se instala una vez
+en `/etc/arrancar/firmantes` y se compara su huella por otro medio) · cambio del archivo entre comprobarlo y abrirlo (se
+copia a una carpeta de root y se abre la copia) · versión vieja auténtica (se rechaza toda igual o menor) · migración a
+medias o apagón (respaldo verificado, `actualizacion.estado` y `app` detenida) · código o mapas en la imagen (sin
+`sourceMap` ni comentarios, sin `*.soporte.ts` ni `pruebas/`, y revisión de capas) · imagen que falta y se busca fuera
+(`pull_policy: never` en todo). **Límites:** el JavaScript de la imagen se lee; quien es `root` puede saltarse todo; la
+firma no avisa de que hay una versión más nueva.
+
+### Contenido del archivo (lista cerrada)
+
+`MANIFIESTO` (formato, producto, versión, arquitectura, commit y huellas de las bases; se lee como texto, nunca con
+`source`), `SUMAS`, `MIGRACIONES`, `imagenes.tar.gz` (aplicación, respaldo, Caddy y PostgreSQL con la etiqueta de la
+versión), `docker-compose.yml` (el del repositorio, transformado: sin `build` y con `pull_policy: never`), `Caddyfile`,
+`caddy/tls/` cuando exista, `postgres/init/01-roles.sh`, `respaldo/`, `config/instalacion.ejemplo.json`, `.env.ejemplo`,
+`version.sh` e `INSTALACION.md`. El detalle de `version.sh` y sus mensajes está en el propio guion y en la guía.
+
+### La llave de firma
+
+- Se crea una vez: `ssh-keygen -t ed25519 -C arrancar-version -f <ruta>`, con frase larga.
+- Vive en una memoria aparte que se conecta solo para firmar, con permisos solo suyos (`ssh-keygen` rechaza una llave que
+  otros puedan leer); segunda copia en otro lugar y la frase en el gestor.
+- Firma una persona: la frase nunca va en una variable, en `ssh-agent` ni al alcance de los agentes.
+- La pública va en `infra/version/firmantes` (una línea:
+  `arrancar namespaces="arrancar-version" ssh-ed25519 AAAA...`) y en cada servidor, en `/etc/arrancar/firmantes` (de
+  root, carpeta 755 y archivo 644). Huella para la hoja de entrega: `cut -d' ' -f3- firmantes | ssh-keygen -lf -`.
+- Cambio de llave: se agrega la nueva a mano en cada servidor y se quita la vieja; si la robaron, de inmediato.
+- Armar y firmar: `LLAVE_DE_FIRMA=<ruta> npm run version:armar -- 2027.01.15`; queda en `versiones/`.
+
+### INST-10 (por programar)
+
+- `infra/caddy/Dockerfile`: `caddy:2.11.9-builder` con `xcaddy build --with github.com/caddy-dns/acmedns@v0.7.0`, sobre
+  `caddy:2.11.9-alpine` (compilarlas juntas, por probar). El armado de la versión ya lo usa si existe; quien instala con
+  git sigue con `caddy:2-alpine`.
+- `Caddyfile`, primera línea del sitio: `import tls/{$MODO_TLS:publico}.caddy`. `tls/publico.caddy` es solo un
+  comentario; `tls/dns.caddy` usa `dns acmedns` (`username`, `subdomain` y `server_url` con `{$...}`; `password` con
+  `{env.ACMEDNS_CLAVE}` para que no quede en la configuración) y `resolvers {$DNS_PUBLICOS:1.1.1.1 8.8.8.8}`.
+- Compose: montar `./caddy/tls` y pasar `MODO_TLS` (por omisión `publico`), `ACMEDNS_*` y `DNS_PUBLICOS`.
+- `version.sh`, antes de detener nada: `MODO_TLS` es `publico` o `dns`; con `dns`, están las cuatro `ACMEDNS_*` y la URL
+  es `https://` (sin mostrar valores).
+- Alta: una cuenta de `acme-dns` por cliente (registro cerrado salvo para el alta; nunca la llave del DNS del dominio en
+  la finca), `A` a la IP privada, `CNAME _acme-challenge` al `fulldomain` y el nombre en el DNS de la finca.
+- La primera emisión necesita internet; nunca `down --volumes` (borra el certificado).
+- Pruebas: `caddy adapt` en los dos modos; en red sin salida, Caddy en `dns` sirve un certificado vigente y lo conserva
+  al reiniciar; la emisión real solo se prueba en INST-14.
+
+### Para el dueño
+
+1. Quién firma las versiones y dónde guarda las dos copias de la llave. Se recomienda que firme él.
+2. Sigue pendiente el dominio y la máquina pequeña para `acme-dns` (no frena programar).
 
 ## Escalar al dueño
 1. **¿La finca de su papá usará servidor propio o la nube?** Recomiendo **nube** si en la oficina hay internet aceptable: usted y el contador entran desde cualquier lugar y se arranca antes. Servidor propio si el internet falla seguido, casi todos trabajan en el casco y hay quien cuide el equipo.

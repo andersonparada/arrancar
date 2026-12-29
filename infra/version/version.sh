@@ -144,10 +144,10 @@ comprobar_abierta() {
 copiar_archivo() {
   local origen=$1 destino=$2 modo=644
   [ ! -x "$origen" ] || modo=755
-  mkdir -p "$(dirname "$destino")"
-  [ "$(dirname "$destino")" = "$RAIZ" ] || chmod 755 "$(dirname "$destino")"
-  cp --remove-destination "$origen" "$destino"
-  chmod "$modo" "$destino"
+  # Se usa también dentro de cadenas `&&`, donde `set -e` no detiene: cada paso responde por sí mismo.
+  mkdir -p "$(dirname "$destino")" || return 1
+  [ "$(dirname "$destino")" = "$RAIZ" ] || chmod 755 "$(dirname "$destino")" || return 1
+  cp --remove-destination "$origen" "$destino" && chmod "$modo" "$destino"
 }
 
 # .env no se toca salvo VERSION, y va al final: es lo que dice qué versión quedó.
@@ -163,9 +163,9 @@ poner_version() {
 colocar() {
   local carpeta=$VERSIONES/$1 archivo
   for archivo in "${ARCHIVOS[@]}" $(cd "$carpeta" && ls caddy/tls/*.caddy 2>/dev/null || true); do
-    copiar_archivo "$carpeta/$archivo" "$RAIZ/$archivo"
+    copiar_archivo "$carpeta/$archivo" "$RAIZ/$archivo" || return 1
   done
-  [ -f "$RAIZ/.env" ] || install -m 600 "$carpeta/.env.ejemplo" "$RAIZ/.env"
+  [ -f "$RAIZ/.env" ] || install -m 600 "$carpeta/.env.ejemplo" "$RAIZ/.env" || return 1
   poner_version "$1"
 }
 

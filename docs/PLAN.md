@@ -9068,3 +9068,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pide ni con meses cerrados; la revisión de un mes es `POST`; la apertura avisa de las ventas y gastos que faltan o
   sobran; y la nomenclatura sugerida trae 2.1.29 Gastos acumulados por pagar. Detalle y lo que queda, en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-1 a CA-3a: cómo quedó».
+- **2026-12-28 — INST-9 (archivo de versión firmado).** El servidor de un cliente se instala, actualiza y vuelve atrás con
+  un archivo firmado, sin código ni internet (`version.sh abrir | actualizar | volver`); se arma con
+  `npm run version:armar` desde un commit limpio. Falta la llave de firma (su pública va en `infra/version/firmantes`).
+  Guía en `docs/INSTALACION.md` («Con el archivo de versión»); diseño y pendientes en
+  `docs/modulos/planes-2026-12-28/INSTALACION-LOCAL-Y-NUBE.md`.
