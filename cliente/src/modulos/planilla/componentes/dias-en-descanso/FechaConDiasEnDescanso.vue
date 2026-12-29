@@ -8,6 +8,7 @@ import {
   DONDE_SE_CORRIGE,
   etiquetaDeHoras,
   personasDe,
+  SE_PAGA_CUANDO_PASE,
 } from '../../composables/dias-en-descanso/dias-en-descanso';
 import { usarArregloEnDescanso } from '../../composables/dias-en-descanso/usar-arreglo-en-descanso';
 import type { FechaEnDescanso } from '../../servicios/revision.api';
@@ -42,8 +43,14 @@ const aPagar = computed(() => personasDe(props.fecha, edicion.value, 'pagar_con_
       />
     </div>
     <CampoTexto v-model="edicion.motivo" etiqueta="Motivo" :longitud-maxima="300" />
+    <p v-if="fecha.todaviaNoLlega">{{ SE_PAGA_CUANDO_PASE }}</p>
     <div class="flex flex-wrap gap-2">
-      <BotonBase :cargando="enviando" :deshabilitado="!aPagar" @click="resolver('pagar_con_recargo')">
+      <BotonBase
+        v-if="!fecha.todaviaNoLlega"
+        :cargando="enviando"
+        :deshabilitado="!aPagar"
+        @click="resolver('pagar_con_recargo')"
+      >
         {{ botonDeRecargo(aPagar) }}
       </BotonBase>
       <BotonBase variante="secundario" :deshabilitado="enviando || !aPagar" @click="resolver('no_trabajo')">

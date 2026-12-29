@@ -24,7 +24,7 @@ export class VerRevisionDeLaPlanilla {
         personasSinIgss: await personasSinIgssDe(this.dependencias, planilla),
         exigeMotivoSinIgss: politica.exigirMotivoSinIgss,
         localidadesSinDepartamento: await aprobacion.localidadesSinDepartamento(planillaId),
-        diasEnDescanso: await this.diasEnDescanso(planilla, vista.verMontos),
+        diasEnDescanso: await this.diasEnDescanso(operador, planilla, vista.verMontos),
         recargosEnDiaComun: await this.recargosEnDiaComun(planilla),
         asuetosSinPagar: await this.asuetosSinPagar(operador, planilla, vista.verMontos),
         conceptoParaElRecargo: await this.dependencias.asuetos.conceptoParaElRecargo(),
@@ -37,11 +37,12 @@ export class VerRevisionDeLaPlanilla {
   }
 
   /** Los días comunes en asueto o descanso: por resolver o, en una aprobada, lo que se pagó sin recargo. */
-  private async diasEnDescanso(propiedades: Readonly<PropiedadesDePlanilla>, verMontos: boolean) {
+  private async diasEnDescanso(operador: Operador, propiedades: Readonly<PropiedadesDePlanilla>, verMontos: boolean) {
     const planilla = planillaConDias(propiedades);
     if (!planilla) return [];
     const dias = await this.dependencias.diasComunes.de(planilla);
-    return porFecha(dias, { conDiferencia: planilla.aprobada && verMontos });
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    return porFecha(dias, { conDiferencia: planilla.aprobada && verMontos, hoy });
   }
 
   private async recargosEnDiaComun(propiedades: Readonly<PropiedadesDePlanilla>) {

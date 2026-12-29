@@ -27,7 +27,7 @@ const OPCIONES: ConstanciaDeEntrega[] = ['firma', 'huella'];
         class="space-y-2 border-t border-tierra-200 pt-3 first:border-0 first:pt-0 dark:border-tierra-700"
       >
         <p class="flex items-baseline justify-between gap-3">
-          <span class="min-w-0 truncate text-base font-medium">{{ recibo.nombreDelTrabajador }}</span>
+          <span class="min-w-0 break-words text-base font-medium">{{ recibo.nombreDelTrabajador }}</span>
           <span v-if="recibo.monto !== null" class="shrink-0 text-base tabular-nums">{{
             formatearMonto(recibo.monto)
           }}</span>

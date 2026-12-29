@@ -18,12 +18,16 @@ const sinSaldoConocido = ({ clase, montoTotal }: FilaDeLinea): boolean =>
   clase !== null && CLASES_DE_UN_TERCERO.has(clase) && montoTotal === null;
 
 /** La semana, la fecha y el período que la línea cubre. */
-const cubreDe = ({ semanaDesde, fecha, tiempoPerdido, periodoDePrestacion }: FilaDeLinea['linea']) => ({
-  semanaDesde,
-  fecha,
-  tiempoPerdido,
-  periodoDePrestacion,
-});
+const cubreDe = (linea: FilaDeLinea['linea']) => {
+  const { semanaDesde, fechaDelAsueto, fecha, tiempoPerdido, periodoDePrestacion } = linea;
+  return {
+    semanaDesde,
+    fechaDelAsueto,
+    fecha,
+    tiempoPerdido,
+    periodoDePrestacion,
+  };
+};
 
 /** La línea guardada como la informa el recibo. */
 export function lineaDto(fila: FilaDeLinea): LineaDeReciboDto {

@@ -31,6 +31,7 @@ describe('lo pagado de menos en una aprobada', () => {
       comoSePaga(panelDeAsuetos({ diasEnDescanso: fechas, conceptoParaElRecargo: 'Recargo de asueto' })!).at(-1),
     ).toContain('«Recargo de asueto»');
     expect(comoSePaga(panelDeAsuetos({ diasEnDescanso: fechas })!).at(-1)).toContain('créelo en Conceptos');
+    expect(comoSePaga(panelDeAsuetos({ diasEnDescanso: fechas })!).at(-1)).toContain('con la fecha de ese día');
     expect(comoSePaga(panelDeAsuetos({ asuetosSinPagar: sinPagar })!)).toHaveLength(2);
   });
 

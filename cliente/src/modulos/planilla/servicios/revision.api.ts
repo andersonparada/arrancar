@@ -70,6 +70,7 @@ export interface AsuetoSinPagar {
 export interface FechaEnDescanso {
   fecha: string;
   esAsueto: boolean;
+  todaviaNoLlega?: boolean;
   personas: PersonaEnDescanso[];
 }
 
@@ -79,6 +80,12 @@ export interface ArregloDeDiasEnDescanso {
   motivo: string;
   personas: { trabajadorId: string; horas: string | null }[];
   otroDia?: string;
+}
+
+export interface ResultadoDelArreglo {
+  resueltas: number;
+  /** Quienes quedaron como estaban y por qué. */
+  sinResolver?: { trabajadorId: string; nombre: string; motivo: string }[];
 }
 
 /** Trabajo con recargo en una fecha que ya no es de asueto ni de descanso. */
@@ -126,7 +133,7 @@ export class ApiRevisionDePlanilla {
   /** Resuelve el día común de varias personas; la planilla vuelve a borrador. */
   resolverDiasEnDescanso(planillaId: string, arreglo: ArregloDeDiasEnDescanso) {
     const ruta = `/planilla/planillas/${planillaId}/dias-en-descanso`;
-    return this.http.crear<{ resueltas: number }>(ruta, arreglo);
+    return this.http.crear<ResultadoDelArreglo>(ruta, arreglo);
   }
 }
 

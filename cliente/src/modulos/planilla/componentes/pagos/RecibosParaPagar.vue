@@ -61,7 +61,7 @@ function paraTodos(constancia: ConstanciaDeEntrega): void {
             :checked="elegidos.includes(recibo.id)"
             @change="emit('alternar', recibo.id)"
           />
-          <span class="min-w-0 flex-1 truncate font-medium">{{ recibo.nombreDelTrabajador }}</span>
+          <span class="min-w-0 flex-1 break-words font-medium">{{ recibo.nombreDelTrabajador }}</span>
           <span class="shrink-0 tabular-nums">{{ recibo.neto === null ? '' : formatearMonto(recibo.neto) }}</span>
         </label>
         <div

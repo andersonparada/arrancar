@@ -43,11 +43,12 @@ function producidoEnPalabras({ anotado }: DiaComunEnDescanso): string | null {
 /** Agrupados por fecha; la diferencia, solo de una aprobada y a quien ve montos. */
 export function porFecha(
   dias: readonly DiaComunEnDescanso[],
-  { conDiferencia }: { conDiferencia: boolean },
+  { conDiferencia, hoy }: { conDiferencia: boolean; hoy: string },
 ): FechaConDiasComunesDto[] {
   const fechas = new Map<string, FechaConDiasComunesDto>();
   for (const dia of dias) {
-    const fila = fechas.get(dia.fecha) ?? { fecha: dia.fecha, esAsueto: false, personas: [] };
+    const nueva = { fecha: dia.fecha, esAsueto: false, todaviaNoLlega: dia.fecha > hoy, personas: [] };
+    const fila: FechaConDiasComunesDto = fechas.get(dia.fecha) ?? nueva;
     fila.esAsueto ||= dia.esAsueto;
     fila.personas.push(personaDe(dia, conDiferencia));
     fechas.set(dia.fecha, fila);

@@ -2,7 +2,14 @@ import { ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { apiRevisionDePlanilla, type FechaConRecargos, type FechaEnDescanso } from '../../servicios/revision.api';
-import { arregloDe, arregloDeDiaComun, edicionDe, personasDe, type AccionEnDescanso } from './dias-en-descanso';
+import {
+  arregloDe,
+  arregloDeDiaComun,
+  avisoDelArreglo,
+  edicionDe,
+  personasDe,
+  type AccionEnDescanso,
+} from './dias-en-descanso';
 
 const PREGUNTA_DE_NO_TRABAJO = {
   titulo: 'No trabajó',
@@ -28,8 +35,11 @@ export function usarArregloEnDescanso(planillaId: string, fecha: () => FechaEnDe
     if (accion === 'no_trabajo' && !(await avisos.confirmar(PREGUNTA_DE_NO_TRABAJO))) return;
     enviando.value = true;
     try {
-      await apiRevisionDePlanilla.resolverDiasEnDescanso(planillaId, arregloDe(fecha(), edicion.value, accion));
-      avisos.exito('Listo. Calcule de nuevo la planilla.');
+      const arreglo = arregloDe(fecha(), edicion.value, accion);
+      const { tipo, mensaje } = avisoDelArreglo(
+        await apiRevisionDePlanilla.resolverDiasEnDescanso(planillaId, arreglo),
+      );
+      avisos[tipo](mensaje);
       alTerminar();
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudo resolver.');
@@ -56,8 +66,11 @@ export function usarVueltaADiaComun(planillaId: string, fecha: () => FechaConRec
     if (enviando.value || !(await avisos.confirmar(PREGUNTA_DE_DIA_COMUN))) return;
     enviando.value = true;
     try {
-      await apiRevisionDePlanilla.resolverDiasEnDescanso(planillaId, arregloDeDiaComun(fecha()));
-      avisos.exito('Listo. Calcule de nuevo la planilla.');
+      const arreglo = arregloDeDiaComun(fecha());
+      const { tipo, mensaje } = avisoDelArreglo(
+        await apiRevisionDePlanilla.resolverDiasEnDescanso(planillaId, arreglo),
+      );
+      avisos[tipo](mensaje);
       alTerminar();
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudo resolver.');

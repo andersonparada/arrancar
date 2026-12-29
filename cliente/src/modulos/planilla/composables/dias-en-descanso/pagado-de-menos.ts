@@ -85,7 +85,8 @@ export function comoSePaga({ sinPagar, fechas, concepto }: PanelDeAsuetos): stri
     const con = concepto
       ? `con el concepto «${concepto}»`
       : 'con un concepto de monto fijo de salario extraordinario (si no lo tiene, créelo en Conceptos)';
-    pasos.push(`El recargo anótelo en ella como un monto ${con}. No incluye lo que el recargo suba el séptimo.`);
+    const septimo = 'Si es de un asueto, ella suma además al séptimo lo que ese recargo lo suba.';
+    pasos.push(`El recargo anótelo en ella como un monto ${con}, con la fecha de ese día. ${septimo}`);
   }
   return pasos;
 }
