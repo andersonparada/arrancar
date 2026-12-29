@@ -13,6 +13,7 @@ está programado.
 | Presupuestos | `/api/presupuestos/presupuestos` (más `aprobar`, `principal` y `copiar`) | Solo un borrador |
 | Renglones, con Excel y en lote | `…/:id/renglones` (y `/lote`) | Solo en borrador, con auditoría |
 | Ampliaciones, reducciones y traslados | `…/:id/cambios` | No se borran |
+| Presupuesto contra real (solo servidor) | `…/:id/contra-real` | No guarda nada |
 
 ## Reglas que también garantiza la base
 
@@ -26,11 +27,21 @@ está programado.
 Un presupuesto lleva hasta 5,000 renglones (lo mismo que un archivo de Excel); se revisa al agregar, al importar y al
 copiar. Lo revisa la aplicación, con el presupuesto bloqueado; la base no tiene esta regla.
 
+## Presupuesto contra real
+
+`gasto` e `ingreso` salen de Contabilidad (partidas contabilizadas, sin la de cierre ni la apertura del 1 de enero) o,
+sin ella, el gasto del Libro de compras; `compra` e `inversion`, siempre del Libro. Disponible = vigente − real −
+facturado sin contabilizar. Los ajustes del período 13 van aparte y suman solo si el presupuesto cubre el año entero.
+Lo que no tiene rubro sale en «Sin rubro»; el costo de lo vendido, en su grupo; lo de las siembras, informado aparte.
+Las reglas y decisiones están en el diseño, «PRES-A4: cómo quedó».
+
 ## Permisos y configuración
 
 `presupuestos.rubros.{ver,crear,editar,importar,exportar}` y
 `presupuestos.presupuestos.{ver,crear,editar,eliminar,aprobar,importar,exportar}`.
 `presupuestos.cambios.exigir_motivo` (empresa, auditada, apagada de fábrica).
+
+Las acciones cuya respuesta trae el presupuesto o sus renglones exigen además `presupuestos.presupuestos.ver`.
 
 Soporte no crea ni aprueba presupuestos (`permisos-de-soporte.ts`).
 

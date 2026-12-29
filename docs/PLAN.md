@@ -9092,3 +9092,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   amplía, reduce o traslada; Excel por presupuesto. En el servidor, renglones en lote y los permisos fuera de
   preparación. En su propia rama: no va a `main` antes del 15-02-2027. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A3: cómo quedó».
+- **2026-12-28 · PRES-A4 (Presupuestos, servidor).** Presupuesto contra real por rubro y mes, con ajustes del período 13,
+  «Sin rubro», costo de lo vendido, facturado sin contabilizar y siembras aparte. Antes, los restos de A1 a A3: `ver`
+  para todo lo que devuelve montos, clave de idempotencia en los cambios, rubro bloqueado y auditado y auditoría
+  permanente. Falta su pantalla (A5) y «Agregar algo no previsto». En su propia rama: no va a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A4: cómo
+  quedó».

@@ -66,6 +66,11 @@ export function rutasPresupuestos(controlador: PresupuestosControlador): Fastify
 
     app.get(RUTA, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.listar });
     app.get(`${RUTA}/:presupuestoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
+    app.get(`${RUTA}/:presupuestoId/contra-real`, {
+      schema: conId,
+      preHandler: ver,
+      handler: controlador.contraReal,
+    });
     rutasDeEscritura(app, controlador);
     rutasDeAprobacion(app, controlador);
   };

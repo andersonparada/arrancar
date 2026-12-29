@@ -7,6 +7,7 @@ import type { ListarPresupuestos } from '../aplicacion/casos-uso/presupuestos/li
 import type { ObtenerPresupuesto } from '../aplicacion/casos-uso/presupuestos/obtener-presupuesto.js';
 import type { AprobarPresupuesto } from '../aplicacion/casos-uso/presupuestos/aprobar-presupuesto.js';
 import type { CambiarPrincipal } from '../aplicacion/casos-uso/presupuestos/cambiar-principal.js';
+import type { ConsultarContraReal } from '../aplicacion/casos-uso/presupuestos/consultar-contra-real.js';
 import type { CopiarPresupuesto } from '../aplicacion/casos-uso/presupuestos/copiar-presupuesto.js';
 import type {
   AprobacionSolicitada,
@@ -25,6 +26,7 @@ export interface CasosDeUsoDePresupuestos {
   aprobar: AprobarPresupuesto;
   principal: CambiarPrincipal;
   copiar: CopiarPresupuesto;
+  contraReal: ConsultarContraReal;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -35,6 +37,9 @@ export class PresupuestosControlador {
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsPresupuesto }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.presupuestoId);
+
+  contraReal = (solicitud: FastifyRequest<{ Params: ParamsPresupuesto }>) =>
+    this.casosDeUso.contraReal.ejecutar(operadorDe(solicitud), solicitud.params.presupuestoId);
 
   crear = async (solicitud: FastifyRequest<{ Body: PresupuestoSolicitado }>, respuesta: FastifyReply) => {
     const presupuesto = await this.casosDeUso.crear.ejecutar(operadorDe(solicitud), solicitud.body);
