@@ -17,6 +17,7 @@ import { moduloCuentasPorCobrar } from './cuentas-por-cobrar/modulo.js';
 import { moduloGanaderia } from './ganaderia/modulo.js';
 import { moduloCultivos } from './cultivos/modulo.js';
 import { moduloPlanilla } from './planilla/modulo.js';
+import { moduloFacturacionFel } from './facturacion-fel/modulo.js';
 // generador: importaciones
 
 /** Módulos instalados. `npm run generar -- modulo <clave>` suma uno nuevo en la marca. */
@@ -35,6 +36,7 @@ export const definicionesModulos: readonly DefinicionModulo[] = [
   moduloParcelas,
   moduloLibroDeVentas,
   moduloContabilidad,
+  moduloFacturacionFel,
   moduloCuentasPorCobrar,
   moduloGanaderia,
   moduloCultivos,

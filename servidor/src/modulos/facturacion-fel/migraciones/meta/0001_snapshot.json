@@ -1,0 +1,664 @@
+{
+  "id": "19de68de-ee9b-4d1e-9cb2-cb5bec8adf49",
+  "prevId": "756a364b-b0b0-4bd7-93f4-061b243dcbdf",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "facturacion_fel.conexiones": {
+      "name": "conexiones",
+      "schema": "facturacion_fel",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "certificador": {
+          "name": "certificador",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "uso": {
+          "name": "uso",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "es_de_practica": {
+          "name": "es_de_practica",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'borrador'"
+        },
+        "nit_del_emisor": {
+          "name": "nit_del_emisor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detenida_en": {
+          "name": "detenida_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_detencion": {
+          "name": "motivo_de_detencion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "probada_en": {
+          "name": "probada_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resultado_de_la_prueba": {
+          "name": "resultado_de_la_prueba",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_del_contrato": {
+          "name": "fecha_del_contrato",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "conexiones_nombre_unico": {
+          "name": "conexiones_nombre_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "core.nombre_normalizado(\"nombre\")",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "conexiones_estado_idx": {
+          "name": "conexiones_estado_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "conexiones_empresa_id_empresas_id_fk": {
+          "name": "conexiones_empresa_id_empresas_id_fk",
+          "tableFrom": "conexiones",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "conexiones_emisor_fk": {
+          "name": "conexiones_emisor_fk",
+          "tableFrom": "conexiones",
+          "columnsFrom": [
+            "empresa_id",
+            "es_de_practica"
+          ],
+          "tableTo": "datos_del_emisor",
+          "schemaTo": "facturacion_fel",
+          "columnsTo": [
+            "empresa_id",
+            "es_de_practica"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "conexiones_id_empresa_unico": {
+          "name": "conexiones_id_empresa_unico",
+          "columns": [
+            "id",
+            "empresa_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "conexiones_id_empresa_uso_unico": {
+          "name": "conexiones_id_empresa_uso_unico",
+          "columns": [
+            "id",
+            "empresa_id",
+            "uso"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "conexiones_nombre": {
+          "name": "conexiones_nombre",
+          "value": "char_length(\"facturacion_fel\".\"conexiones\".\"nombre\") between 1 and 80"
+        },
+        "conexiones_certificador": {
+          "name": "conexiones_certificador",
+          "value": "\"facturacion_fel\".\"conexiones\".\"certificador\" ~ '^[a-z][a-z0-9-]{1,30}$'"
+        },
+        "conexiones_uso": {
+          "name": "conexiones_uso",
+          "value": "\"facturacion_fel\".\"conexiones\".\"uso\" in ('operacion', 'pruebas')"
+        },
+        "conexiones_estado": {
+          "name": "conexiones_estado",
+          "value": "\"facturacion_fel\".\"conexiones\".\"estado\" in ('borrador', 'activa', 'solo_consulta', 'cerrada')"
+        },
+        "conexiones_nit": {
+          "name": "conexiones_nit",
+          "value": "char_length(\"facturacion_fel\".\"conexiones\".\"nit_del_emisor\") between 1 and 20"
+        },
+        "conexiones_nit_al_activar": {
+          "name": "conexiones_nit_al_activar",
+          "value": "\"facturacion_fel\".\"conexiones\".\"estado\" not in ('activa', 'solo_consulta') or \"facturacion_fel\".\"conexiones\".\"nit_del_emisor\" is not null"
+        },
+        "conexiones_simulador_en_practica": {
+          "name": "conexiones_simulador_en_practica",
+          "value": "(\"facturacion_fel\".\"conexiones\".\"certificador\" = 'simulador') = \"facturacion_fel\".\"conexiones\".\"es_de_practica\""
+        },
+        "conexiones_motivo_de_detencion": {
+          "name": "conexiones_motivo_de_detencion",
+          "value": "\"facturacion_fel\".\"conexiones\".\"motivo_de_detencion\" in ('credencial', 'restauracion', 'nit', 'a_mano')"
+        },
+        "conexiones_detencion_completa": {
+          "name": "conexiones_detencion_completa",
+          "value": "(\"facturacion_fel\".\"conexiones\".\"detenida_en\" is null) = (\"facturacion_fel\".\"conexiones\".\"motivo_de_detencion\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "facturacion_fel.credenciales": {
+      "name": "credenciales",
+      "schema": "facturacion_fel",
+      "columns": {
+        "conexion_id": {
+          "name": "conexion_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "campo": {
+          "name": "campo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cifrado": {
+          "name": "cifrado",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iv": {
+          "name": "iv",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_de_clave": {
+          "name": "version_de_clave",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "credenciales_empresa_idx": {
+          "name": "credenciales_empresa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "credenciales_empresa_id_empresas_id_fk": {
+          "name": "credenciales_empresa_id_empresas_id_fk",
+          "tableFrom": "credenciales",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "credenciales_conexion_fk": {
+          "name": "credenciales_conexion_fk",
+          "tableFrom": "credenciales",
+          "columnsFrom": [
+            "conexion_id",
+            "empresa_id"
+          ],
+          "tableTo": "conexiones",
+          "schemaTo": "facturacion_fel",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "credenciales_pk": {
+          "name": "credenciales_pk",
+          "columns": [
+            "conexion_id",
+            "campo"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "facturacion_fel.datos_del_emisor": {
+      "name": "datos_del_emisor",
+      "schema": "facturacion_fel",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "es_de_practica": {
+          "name": "es_de_practica",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "correo_de_copia": {
+          "name": "correo_de_copia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "datos_del_emisor_empresa_id_empresas_id_fk": {
+          "name": "datos_del_emisor_empresa_id_empresas_id_fk",
+          "tableFrom": "datos_del_emisor",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "datos_del_emisor_practica_unico": {
+          "name": "datos_del_emisor_practica_unico",
+          "columns": [
+            "empresa_id",
+            "es_de_practica"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "datos_del_emisor_correo": {
+          "name": "datos_del_emisor_correo",
+          "value": "char_length(\"facturacion_fel\".\"datos_del_emisor\".\"correo_de_copia\") between 1 and 254"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "facturacion_fel.resoluciones_fiscales": {
+      "name": "resoluciones_fiscales",
+      "schema": "facturacion_fel",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clase": {
+          "name": "clase",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vigente_desde": {
+          "name": "vigente_desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vigente_hasta": {
+          "name": "vigente_hasta",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "resoluciones_fiscales_empresa_idx": {
+          "name": "resoluciones_fiscales_empresa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "resoluciones_fiscales_empresa_id_empresas_id_fk": {
+          "name": "resoluciones_fiscales_empresa_id_empresas_id_fk",
+          "tableFrom": "resoluciones_fiscales",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "resoluciones_fiscales_clase": {
+          "name": "resoluciones_fiscales_clase",
+          "value": "\"facturacion_fel\".\"resoluciones_fiscales\".\"clase\" in ('pago_directo_isr', 'exencion_de_isr')"
+        },
+        "resoluciones_fiscales_numero": {
+          "name": "resoluciones_fiscales_numero",
+          "value": "char_length(\"facturacion_fel\".\"resoluciones_fiscales\".\"numero\") between 4 and 50"
+        },
+        "resoluciones_fiscales_vigencia": {
+          "name": "resoluciones_fiscales_vigencia",
+          "value": "\"facturacion_fel\".\"resoluciones_fiscales\".\"vigente_hasta\" >= \"facturacion_fel\".\"resoluciones_fiscales\".\"vigente_desde\""
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "facturacion_fel": "facturacion_fel"
+  },
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
