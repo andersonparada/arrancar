@@ -41,10 +41,10 @@ function totalAjustadoDe(guardado: DocumentoGuardado): string | null {
 /** Con factura de por medio, el recibo no se anula y ninguno de los dos se elimina. */
 function accionesDeLaFicha(guardado: DocumentoGuardado) {
   const { puedeAnular, puedeEliminar } = accionesDeDocumento(hechosDe(guardado));
-  const { factura, recibo, tuvoFacturas } = guardado.respaldo;
+  const { factura, recibos, tuvoFacturas } = guardado.respaldo;
   return {
     puedeAnular: puedeAnular && factura === null,
-    puedeEliminar: puedeEliminar && recibo === null && !tuvoFacturas,
+    puedeEliminar: puedeEliminar && recibos.length === 0 && !tuvoFacturas,
   };
 }
 
@@ -70,7 +70,7 @@ export function dtoDeFicha(guardado: DocumentoGuardado): DocumentoFichaDto {
     notas: guardado.notas.map(dtoDeNota),
     totalAjustado: totalAjustadoDe(guardado),
     facturaDelRecibo: guardado.respaldo.factura,
-    reciboRespaldado: guardado.respaldo.recibo,
+    recibosRespaldados: guardado.respaldo.recibos,
     puedeAnotarFactura: admiteSuFactura(guardado),
   };
 }

@@ -25,28 +25,37 @@ export function exigirQueSePuedaAnular(guardado: DocumentoGuardado): void {
 
 /** @throws DocumentoConFacturaDeRecibo si es la factura de un recibo o un recibo al que alguna vez se le anotó una. */
 export function exigirSinRespaldoParaEliminar({ respaldo }: DocumentoGuardado): void {
-  if (respaldo.recibo)
+  if (respaldo.recibos.length > 0) {
+    const cuales = respaldo.recibos.map(({ etiqueta }) => etiqueta).join(', ');
     throw new DocumentoConFacturaDeRecibo(
-      `Esta factura respalda el recibo ${respaldo.recibo.etiqueta}: no se elimina, anúlela.`,
+      `Esta factura respalda ${respaldo.recibos.length > 1 ? 'los recibos' : 'el recibo'} ${cuales}: no se elimina, anúlela.`,
     );
+  }
   if (respaldo.tuvoFacturas)
     throw new DocumentoConFacturaDeRecibo('A este recibo se le anotó una factura: no se elimina, anúlelo.');
 }
 
 /**
- * Al anular la factura de un recibo, el costo vuelve a como estaba: Inventarios anula sus rebajas y las líneas del
- * recibo recuperan su costo. La partida de la factura la revierte Contabilidad con `documento_anulado`.
+ * Al anular la factura de sus recibos, el costo vuelve a como estaba: Inventarios anula sus rebajas, las líneas de cada
+ * recibo recuperan su costo y los recibos quedan libres para otra factura. La partida de la factura la revierte
+ * Contabilidad con `documento_anulado`.
  */
 export async function quitarElRespaldo(
   { respaldos, vecinosDelRespaldo }: DependenciasDelRespaldo,
   operador: Operador,
   { guardado, motivo }: { guardado: DocumentoGuardado; motivo: string },
 ): Promise<void> {
-  const { recibo } = guardado.respaldo;
-  if (!recibo) return;
-  const rebajadas = (await respaldos.lineas(recibo.id)).filter((linea) => linea.costoRebajadoCentavos > 0);
-  if (rebajadas.length === 0) return;
-  const lineaIds = rebajadas.map(({ lineaId }) => lineaId);
-  await vecinosDelRespaldo.deshacerRebajas(operador, { facturaId: guardado.documento.id, motivo, lineaIds });
-  await respaldos.fijarRebajas(rebajadas.map(({ lineaId }) => ({ lineaId, montoCentavos: 0 })));
+  const { recibos } = guardado.respaldo;
+  if (recibos.length === 0) return;
+  const facturaId = guardado.documento.id;
+  const rebajadas: string[] = [];
+  for (const recibo of recibos) {
+    const lineas = await respaldos.lineas(recibo.id);
+    rebajadas.push(...lineas.filter((linea) => linea.costoRebajadoCentavos > 0).map(({ lineaId }) => lineaId));
+  }
+  if (rebajadas.length > 0) {
+    await vecinosDelRespaldo.deshacerRebajas(operador, { facturaId, motivo, lineaIds: rebajadas });
+    await respaldos.fijarRebajas(rebajadas.map((lineaId) => ({ lineaId, montoCentavos: 0 })));
+  }
+  await respaldos.liberar(facturaId);
 }

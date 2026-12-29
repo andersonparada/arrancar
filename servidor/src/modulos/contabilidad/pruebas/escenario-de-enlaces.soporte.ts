@@ -81,6 +81,8 @@ export async function armarEscenarioDeEnlaces() {
     guardar,
     llaves,
     listar: new ListarEnlaces(dependencias),
+    dependencias,
+    guardarCon: (otras: LlavesFijas) => new GuardarEnlace({ ...dependencias, llaves: otras }),
     quitar: new QuitarEnlace(dependencias),
     paraExcel: new ListarEnlacesParaExcel(dependencias),
     desdeExcel: new GuardarEnlaceDeExcel(guardar, llaves),

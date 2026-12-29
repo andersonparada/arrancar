@@ -4,6 +4,7 @@
 export interface DatosDeReciboRespaldado {
   empresaId: string;
   documentoId: string;
+  /** El recibo más antiguo de la factura (una factura puede respaldar varios). */
   reciboId: string;
   /** `AAAA-MM-DD`, la emisión del recibo: dice si el ejercicio de su gasto ya cerró. */
   fechaDelRecibo: string;
@@ -12,7 +13,8 @@ export interface DatosDeReciboRespaldado {
   serie: string | null;
   numero: string;
   /** Las líneas que rebajan: su concepto, si su costo está en el puente de compras de inventario y el IVA. */
-  lineas: { conceptoId: string; enPuente: boolean; ivaCentavos: number }[];
+  /** `fechaDelRecibo` es la de su recibo; sin ella (hechos anteriores), la de arriba. */
+  lineas: { conceptoId: string; enPuente: boolean; ivaCentavos: number; fechaDelRecibo?: string }[];
 }
 
 declare module '../eventos/bus-eventos.js' {

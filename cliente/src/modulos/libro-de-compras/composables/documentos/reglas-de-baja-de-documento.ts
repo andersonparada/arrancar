@@ -6,11 +6,17 @@ import type {
   TipoDeDocumento,
 } from '../../servicios/documentos.api';
 import { CAUSAS_DE_ANULACION, textoDeCausa } from '../../textos-de-documentos';
-import { AVISO_AL_ANULAR_LA_FACTURA } from '../../textos-de-respaldo';
+import { AVISO_AL_ANULAR_LA_FACTURA, AVISO_AL_ANULAR_LA_FACTURA_DE_VARIOS } from '../../textos-de-respaldo';
 import { tituloDeDocumento } from './detalles-de-documento';
 import { nombreDeLasNotas } from './notas-de-la-factura';
 
 export const MAXIMO_DEL_MOTIVO = 300;
+
+/** Lo que le pasa a sus recibos al anular la factura que los respalda. */
+const avisoDeSusRecibos = (recibos: number): string => {
+  if (recibos === 0) return '';
+  return ` ${recibos === 1 ? AVISO_AL_ANULAR_LA_FACTURA : AVISO_AL_ANULAR_LA_FACTURA_DE_VARIOS}`;
+};
 
 /** Lo que se escribe en la ventana de anular; la causa vacía es «todavía no escogió». */
 export interface EdicionDeAnulacion {
@@ -48,7 +54,7 @@ export function datosDeAnulacion({ causa, motivo }: EdicionDeAnulacion): DatosDe
 export function resumenDeAnulacion(ficha: FichaDeDocumento): string {
   const documento = `${tituloDeDocumento(ficha)} de ${ficha.nombreEmisor} por ${formatearMonto(ficha.totales.total)}`;
   const retenido = ficha.retenciones.length > 0 ? ' Sus retenciones quedan guardadas en el registro anulado.' : '';
-  const delRecibo = ficha.reciboRespaldado ? ` ${AVISO_AL_ANULAR_LA_FACTURA}` : '';
+  const delRecibo = avisoDeSusRecibos(ficha.recibosRespaldados?.length ?? 0);
   const rastro = 'Quedará como rastro en el libro y no se podrá deshacer.';
   return `Se anulará el registro de ${documento}. ${rastro}${retenido}${delRecibo}`;
 }
@@ -57,7 +63,7 @@ export function resumenDeAnulacion(ficha: FichaDeDocumento): string {
 function porQueNoSeElimina(ficha: FichaDeDocumento): string | null {
   if (ficha.facturaDelRecibo)
     return `Para anular este recibo, primero anule su factura ${ficha.facturaDelRecibo.etiqueta}.`;
-  if (ficha.reciboRespaldado) return 'Esta factura no se elimina: si está mal anotada, anule el registro.';
+  if (ficha.recibosRespaldados?.length) return 'Esta factura no se elimina: si está mal anotada, anule el registro.';
   if (ficha.puedeEliminar) return null;
   if (ficha.procesadoEnDestinoEn) {
     const cuando = formatearFecha(ficha.procesadoEnDestinoEn);

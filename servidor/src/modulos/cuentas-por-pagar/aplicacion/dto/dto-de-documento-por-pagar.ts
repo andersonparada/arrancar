@@ -61,6 +61,7 @@ const origenDe = ({ libro, documento }: FilaDeDocumento) => ({
   fechaEmision: documento.fechaEmision,
   fechaRecepcion: libro.fechaRecepcion,
   periodo: libro.periodo,
+  facturaDelRecibo: libro.facturaDelRecibo ?? null,
 });
 
 /** Lo pagado y lo comprometido (pagos con fecha futura) de un cargo, y cómo va su pago; las notas y lo anulado no se pagan. */

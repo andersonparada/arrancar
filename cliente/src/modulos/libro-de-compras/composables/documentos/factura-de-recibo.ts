@@ -1,6 +1,6 @@
 import { formatearFecha, formatearMes, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DteRecibido } from '../../servicios/dte-recibidos.api';
-import type { FichaDeDocumento } from '../../servicios/documentos.api';
+import type { DocumentoEnLista, FichaDeDocumento } from '../../servicios/documentos.api';
 import type {
   FacturaDeReciboAnotada,
   FacturaDeReciboSolicitada,
@@ -23,7 +23,14 @@ export interface EdicionDeFactura {
   fechaRecepcion: string;
   /** `AAAA-MM`; vacío: el que propone el libro. */
   periodo: string;
+  /** Los demás recibos del proveedor que cubre esta misma factura. */
+  otrosRecibos: string[];
 }
+
+/** Lo más que se aparta el total de la factura de la suma de sus recibos (el servidor manda). */
+const REDONDEO_EN_CENTAVOS = 100;
+
+const enCentavos = (monto: string): number => Math.round(Number(monto) * 100);
 
 export const edicionVacia = (recibo: Pick<FichaDeDocumento, 'nitEmisor' | 'totales'>): EdicionDeFactura => ({
   tipoDte: 'FACT',
@@ -35,6 +42,7 @@ export const edicionVacia = (recibo: Pick<FichaDeDocumento, 'nitEmisor' | 'total
   fechaEmision: '',
   fechaRecepcion: '',
   periodo: '',
+  otrosRecibos: [],
 });
 
 /** Las facturas vigentes (ni notas ni recibos), por nombre. */
@@ -47,13 +55,37 @@ export const OPCIONES_DE_TIPO_DE_FACTURA = TIPOS_SAT.filter(
 
 const soloNit = (nit: string) => nit.replace(/[\s-]/g, '').toUpperCase();
 
-/** De la bandeja de la SAT, las pendientes que pueden ser la factura: mismo total y, si se sabe, mismo emisor. */
+/** Los recibos sin factura del proveedor que pueden ir junto con este: vigentes y en quetzales, sin contarlo. */
+export function otrosRecibosDelProveedor(recibos: DocumentoEnLista[], reciboId: string): DocumentoEnLista[] {
+  return recibos.filter((otro) => otro.id !== reciboId && otro.estado === 'vigente' && otro.moneda === 'GTQ');
+}
+
+/** Lo que suman el recibo de la ficha y los escogidos. */
+export function sumaDeRecibos(total: string, otros: DocumentoEnLista[], escogidos: string[]): string {
+  const delResto = otros.filter(({ id }) => escogidos.includes(id)).map((otro) => otro.total);
+  return (delResto.reduce((suma, monto) => suma + enCentavos(monto), enCentavos(total)) / 100).toFixed(2);
+}
+
+/** La suma a la vista contra el total escrito; `bien` dice si la diferencia es de redondeo. */
+export function compararConLaFactura(suma: string, totalDeLaFactura: string): { texto: string; bien: boolean } {
+  const diferencia = enCentavos(totalDeLaFactura) - enCentavos(suma);
+  const recibos = `Los recibos suman ${formatearMonto(suma)}`;
+  if (diferencia === 0) return { texto: `${recibos}, igual que la factura.`, bien: true };
+  const cuanto = formatearMonto((Math.abs(diferencia) / 100).toFixed(2));
+  const sentido = diferencia > 0 ? 'más' : 'menos';
+  return {
+    texto: `${recibos}; la factura dice ${cuanto} ${sentido}.`,
+    bien: Math.abs(diferencia) <= REDONDEO_EN_CENTAVOS,
+  };
+}
+
+/** De la bandeja de la SAT, las pendientes que pueden ser la factura: ese total (con redondeo) y, si se sabe, emisor. */
 export function dtesQueCalzan(recibo: Pick<FichaDeDocumento, 'nitEmisor' | 'totales'>, dtes: DteRecibido[]) {
   const nit = recibo.nitEmisor ? soloNit(recibo.nitEmisor) : null;
   return dtes.filter(
     (dte) =>
       dte.estadoSat === 'vigente' &&
-      dte.total === recibo.totales.total &&
+      Math.abs(enCentavos(dte.total) - enCentavos(recibo.totales.total)) <= REDONDEO_EN_CENTAVOS &&
       (!nit || soloNit(dte.nitEmisor) === nit) &&
       OPCIONES_DE_TIPO_DE_FACTURA.some(({ valor }) => valor === dte.tipoDte),
   );
@@ -73,7 +105,7 @@ export const edicionDesdeDte = (actual: EdicionDeFactura, dte: DteRecibido): Edi
   fechaEmision: dte.fechaEmision,
 });
 
-const OBLIGATORIOS: [keyof EdicionDeFactura, string][] = [
+const OBLIGATORIOS: [Exclude<keyof EdicionDeFactura, 'otrosRecibos'>, string][] = [
   ['numero', 'Escriba el número de la factura.'],
   ['autorizacionFel', 'Escriba la autorización: la trae impresa la factura.'],
   ['nitEmisor', 'Escriba el NIT de quien emitió la factura.'],
@@ -105,6 +137,7 @@ export function solicitudDeFactura(
     fechaRecepcion: edicion.fechaRecepcion || null,
     periodo: edicion.periodo ? `${edicion.periodo}-01` : null,
     total: edicion.total.trim(),
+    otrosRecibos: edicion.otrosRecibos,
     datosFiscalesDelProveedor: datosFiscalesContestados(respuestas),
     confirmarCambioDeRegimen,
   };
@@ -126,8 +159,9 @@ function fraseDelCosto(rebaja: RebajaDeCosto): string {
 }
 
 /** Lo que va a pasar al confirmar, una línea por cosa; no menciona lo que no cambia de la cuenta. */
-export function resumenDeLaFactura({ documento, rebaja }: FacturaDeReciboAnotada): string[] {
-  const { deudaIgual, sinCredito } = FACTURA_DE_RECIBO;
+export function resumenDeLaFactura({ documento, rebaja }: FacturaDeReciboAnotada, recibos = 1): string[] {
+  const { sinCredito } = FACTURA_DE_RECIBO;
+  const deudaIgual = recibos > 1 ? FACTURA_DE_RECIBO.deudaIgualDeVarios : FACTURA_DE_RECIBO.deudaIgual;
   if (Number(rebaja.total) === 0) return [sinCredito, deudaIgual];
   return [
     `El crédito de IVA de ${formatearMonto(rebaja.total)} entra en el libro de ${formatearMes(documento.periodo)}.`,

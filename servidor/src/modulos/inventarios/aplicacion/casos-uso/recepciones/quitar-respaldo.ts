@@ -21,6 +21,8 @@ export class QuitarRespaldo {
   ejecutar(operador: Operador, { lineaIds, motivo }: Datos): Promise<void> {
     const { unidadDeTrabajo, lineas, consultas, publicadorEventos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      // Antes de leer: que nadie reciba ni aparte una línea mientras se devuelve su IVA.
+      await lineas.bloquear(lineaIds);
       const leidas = await lineas.buscar(lineaIds);
       // Apartada, su costo neto ya pasó del puente al gasto: devolver el IVA al puente lo dejaría ahí para siempre.
       const apartada = leidas.find((linea) => linea.descartada);

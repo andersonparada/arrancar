@@ -25,7 +25,7 @@ function abonoDe(linea: DatosDeReciboRespaldado['lineas'][number], cerrado: bool
 }
 
 /**
- * La factura de un recibo (FAC-LLEGA): Debe IVA crédito fiscal / Haber donde estaba ese IVA como costo. La deuda no
+ * La factura de uno o varios recibos (FAC-LLEGA): Debe IVA crédito fiscal / Haber donde estaba ese IVA como costo. La deuda no
  * cambia. Su anulación la revierte como la de cualquier documento (`documento_anulado`).
  */
 export class ReglaDeReciboRespaldado implements ReglaDeHecho {
@@ -33,7 +33,8 @@ export class ReglaDeReciboRespaldado implements ReglaDeHecho {
 
   planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
     const datos = datosDelEvento<DatosDeReciboRespaldado>(evento);
-    const cerrado = esDeEjercicioCerrado({ documentoId: datos.reciboId, fechaEmision: datos.fechaDelRecibo }, contexto);
+    const cerrado = (fechaEmision: string): boolean =>
+      esDeEjercicioCerrado({ documentoId: datos.reciboId, fechaEmision }, contexto);
     const iva = datos.lineas.reduce((suma, linea) => suma + linea.ivaCentavos, 0);
     return {
       tipo: 'partida',
@@ -43,7 +44,7 @@ export class ReglaDeReciboRespaldado implements ReglaDeHecho {
         origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId: datos.documentoId },
         lineas: [
           { rol: 'iva_credito_fiscal', debe: iva, haber: 0 },
-          ...datos.lineas.map((linea) => abonoDe(linea, cerrado)),
+          ...datos.lineas.map((linea) => abonoDe(linea, cerrado(linea.fechaDelRecibo ?? datos.fechaDelRecibo))),
         ],
       },
     };

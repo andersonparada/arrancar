@@ -59,6 +59,16 @@ export interface RolDeEnlace {
   enlaces: Enlace[];
 }
 
+/** Un enlace de fábrica que la empresa todavía no tiene. */
+export interface PropuestaDeEnlace {
+  rol: string;
+  llave: string;
+  llaveNombre: string;
+  cuentaId: string;
+  cuentaCodigo: string;
+  cuentaNombre: string;
+}
+
 /** Un registro de otro módulo con el que se puede enlazar un rol. */
 export interface LlaveDeEnlace {
   llave: string;
@@ -76,6 +86,10 @@ export class ApiEnlaces {
 
   listar() {
     return this.http.obtener<RolDeEnlace[]>('/contabilidad/enlaces');
+  }
+
+  propuestas() {
+    return this.http.obtener<PropuestaDeEnlace[]>('/contabilidad/enlaces/propuestas');
   }
 
   llaves(rol: string) {

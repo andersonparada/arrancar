@@ -245,7 +245,7 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 
 **Tarea sin código nueva, antes del primer día: Excel de cuentas y enlaces** (reemplaza CT-1p). Lo propone `contador-guatemala` y lo firma el contador de la finca.
 
-**Los Excel ya están (CIERRE-MARCAS, 2026-12-25).** Son la «Propuesta 3» (PLANTILLA-FINCA-2 y CA-3a, 2026-12-28) de `contador-guatemala`: nada está firmado.
+**Los Excel ya están (CIERRE-MARCAS, 2026-12-25).** Son la «Propuesta 6» (2026-12-29) de `contador-guatemala`: nada está firmado.
 
 | Archivo de `docs/plantillas/` | Qué trae | Cuándo se importa |
 |---|---|---|
@@ -258,7 +258,8 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 **Cómo se usan**
 1. El contador de la finca revisa los archivos y hace sus cambios **antes** de importar.
 2. Con la empresa, sus módulos y el inicio de la contabilidad puestos, se importa la nomenclatura («Revisar» y luego confirmar) y después los enlaces. La importación es todo o nada: una fila con un registro de un módulo apagado detiene el archivo entero. Las filas de Planilla, Bancos o Inventarios que no correspondan se borran.
-3. Después, a mano: la cuenta de cada concepto de Bancos (comisiones 5.1.15, intereses ganados 4.2.02, préstamos 2.1.20 o 2.2.01 con su interés en 5.1.16, aporte de socios 3.1.02, retiro 3.1.04, anticipo a proveedores 1.1.19, un concepto por impuesto a 2.1.15, 2.1.16 o 2.1.17); cada tarjeta de crédito a 2.1.02 (si no, cae en Bancos) y cada clase de activo a su cuenta, 1.2.01 a 1.2.06 (si no, todas caen en 1.2.03); y, solo de lo que use, los conceptos de ganado y de renta de tierra (tabla «Enlaces que se hacen a mano», en la hoja de alta).
+3. Después, a mano: la cuenta de cada concepto de Bancos (comisiones 5.1.15, intereses ganados 4.2.02, préstamos 2.1.20 o 2.2.01 con su interés en 5.1.16, anticipo a proveedores 1.1.19, un concepto por impuesto a 2.1.15, 2.1.16 o 2.1.17); cada tarjeta de crédito a 2.1.02 (si no, cae en Bancos) y cada clase de activo a su cuenta, 1.2.01 a 1.2.06 (si no, todas caen en 1.2.03); y, solo de lo que use, los conceptos de ganado y de renta de tierra (tabla «Enlaces que se hacen a mano», en la hoja de alta).
+   «Aporte de socios» (3.1.02) y «Retiro de socios» (3.1.04) ya van en los dos archivos principales de enlaces. **Si es sociedad, no los importe sin cambiarlos** (2.1.28 y 1.1.30); si renombró o borró esos conceptos, o no usa Bancos, quite su fila antes de importar. Una empresa ya configurada no cambia sola: en Enlaces contables le sale «Enlaces propuestos» y ella los acepta. Lo que ya cayó en 1.1.24 se corrige con una partida manual: aporte, Debe 1.1.24 / Haber 3.1.02; retiro, Debe 3.1.04 / Haber 1.1.24.
 4. En Enlaces no debe quedar nada bajo «Hacen falta» (lo comprueba la prueba `contabilidad-sugeridos.api.prueba.ts`, que además cierra la carga y arma la apertura).
 5. La categoría de cada artículo de bodega decide su cuenta: abono y veneno, materia prima o suministros; la cosecha, producto terminado.
 

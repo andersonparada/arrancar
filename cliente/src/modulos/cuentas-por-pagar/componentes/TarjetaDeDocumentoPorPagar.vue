@@ -71,6 +71,7 @@ const destino = computed(() => ({
           {{ etiquetaDeContrasena(documento.contrasena) }}
         </InsigniaBase>
         <InsigniaBase v-if="documento.clase === 'abono'" tono="campo">A favor</InsigniaBase>
+        <InsigniaBase v-if="documento.facturaDelRecibo" tono="campo">Con factura</InsigniaBase>
       </span>
       <dl class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
         <div v-for="detalle in detallesDeLista(documento)" :key="detalle.etiqueta" class="min-w-0">

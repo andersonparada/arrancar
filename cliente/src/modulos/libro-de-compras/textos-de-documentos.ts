@@ -103,7 +103,7 @@ export const MOTIVOS_FUERA_DEL_LIBRO: Record<MotivoFueraDelLibro, string> = {
 
 /** Un recibo que ya tiene factura: sus cifras son las de antes y lo fiscal se lee en ella. */
 export const textoDelReciboConFactura = (factura: string): string =>
-  `Las cifras de aquí son las del recibo. A la SAT se reporta su factura ${factura}: el crédito fiscal y el costo salen de ella.`;
+  `Las cifras de aquí son las del recibo. Al libro de compras va su factura ${factura}: ábrala para ver si da crédito fiscal y cuánto queda como costo.`;
 
 const ADVERTENCIA_DE_ISR = ' Puede no ser deducible del ISR.';
 

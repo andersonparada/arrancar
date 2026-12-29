@@ -3,15 +3,23 @@ import type { DocumentoDeCompra } from './documento-de-compra.js';
 import {
   AVISO_DE_FACTURA_TARDIA,
   avisoDeFacturaTardia,
-  exigirMismaDeuda,
+  avisoDeRedondeo,
+  diferenciaDeRedondeo,
   exigirRecibible,
+  exigirSinRetenciones,
+  lineasConElRedondeo,
   rebajaDeLinea,
+  recibosEnOrden,
 } from './respaldo-de-recibo.js';
 
 const linea = { combustible: null, idp: 0, esActivoFijo: false, iva: 0, ivaNoAcreditable: 0 };
 const documento = (cambios: Record<string, unknown> = {}) =>
   ({
     tipo: 'recibo',
+    numero: '7',
+    proveedorId: 'p1',
+    fechaEmision: '2026-11-01',
+    regimenIvaDeLaEmpresa: 'general',
     moneda: 'GTQ',
     lineas: [linea],
     retenciones: [],
@@ -30,7 +38,7 @@ describe('respaldo de un recibo', () => {
   });
 
   it('rechaza lo que todavía no se enlaza y dice a quién avisar', () => {
-    expect(recibir({ tipo: 'factura' })).toThrow(/Solo se le anota.*avise a su contador/);
+    expect(recibir({ tipo: 'factura' })).toThrow(/solo se le anota.*avise a su contador/i);
     expect(recibir({ moneda: 'USD' })).toThrow(/otra moneda/);
     expect(recibir({ lineas: [{ ...linea, esActivoFijo: true }] })).toThrow(/activos fijos/);
     expect(recibir({ lineas: [{ ...linea, idp: 1 }] })).toThrow(/combustible/);
@@ -38,11 +46,39 @@ describe('respaldo de un recibo', () => {
     expect(recibir({}, 'A-123')).toThrow(/ya tiene la factura A-123/);
   });
 
-  it('exige el mismo total y que no haya que retener', () => {
-    const recibo = documento();
-    expect(() => exigirMismaDeuda(recibo, documento())).not.toThrow();
-    expect(() => exigirMismaDeuda(recibo, documento({ totales: { total: 112_001 } }))).toThrow(/Q1120.00/);
-    expect(() => exigirMismaDeuda(recibo, documento({ retenciones: [{ monto: 1 }] }))).toThrow(/retener/);
+  it('admite hasta un quetzal de redondeo, de más o de menos, y dice las dos cifras si pasa', () => {
+    expect(diferenciaDeRedondeo([56_000, 33_600, 22_400], 112_005)).toBe(5);
+    expect(diferenciaDeRedondeo([112_000], 111_900)).toBe(-100);
+    expect(() => diferenciaDeRedondeo([56_000, 56_000], 112_101)).toThrow(
+      /Q1121.01.*2 recibos \(Q1120.00\).*diferencia de Q1.01/,
+    );
+    expect(avisoDeRedondeo(0)).toEqual([]);
+    expect(avisoDeRedondeo(5)[0]).toContain('Q0.05 más que los recibos');
+    expect(avisoDeRedondeo(-5)[0]).toContain('Q0.05 menos');
+  });
+
+  it('suma la diferencia a la línea gravada mayor, o a la exenta si no hay gravadas', () => {
+    const montos = (total: number, exento = 0) => ({ total, exento, otrosImpuestos: 0 });
+    expect(lineasConElRedondeo([montos(33_600), montos(56_000), montos(90_000, 90_000)], 5)).toEqual([
+      montos(33_600),
+      montos(56_005),
+      montos(90_000, 90_000),
+    ]);
+    expect(lineasConElRedondeo([montos(500, 500)], -5)).toEqual([montos(495, 495)]);
+  });
+
+  it('no deja la factura si hay que retener', () => {
+    expect(() => exigirSinRetenciones(documento())).not.toThrow();
+    expect(() => exigirSinRetenciones(documento({ retenciones: [{ monto: 1 }] }))).toThrow(/retener/);
+  });
+
+  it('ordena los recibos del más antiguo al más nuevo y rechaza los que no pueden ir juntos', () => {
+    const viejo = documento({ numero: '1', fechaEmision: '2026-10-05' });
+    expect(recibosEnOrden([documento(), viejo], 200).map((r) => r.numero)).toEqual(['1', '7']);
+    expect(() => recibosEnOrden([documento(), documento({ proveedorId: 'p2' })], 200)).toThrow(/otro proveedor/);
+    const sinCredito = documento({ regimenIvaDeLaEmpresa: 'pequeno_contribuyente' });
+    expect(() => recibosEnOrden([documento(), sinCredito], 200)).toThrow(/regímenes distintos/);
+    expect(() => recibosEnOrden([documento(), documento()], 1)).toThrow(/más de 1 líneas/);
   });
 
   it('rebaja solo el IVA acreditable y avisa de la factura emitida después del plazo', () => {

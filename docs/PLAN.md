@@ -9208,3 +9208,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lo documentado; la boleta de solo comisión explica asueto y sexta parte; el balance señala los rubros en negativo y el
   flujo nombra las depreciaciones; una fila de coordenadas sin Y se dice como tal. Falta verlo en navegador. Detalle y
   pendientes en `docs/modulos/planes-2026-12-28/QA-21.md`.
+- **2026-12-29 · Contabilidad y compras.** Aporte y retiro de socios vienen enlazados de fábrica (3.1.02 y 3.1.04; a una
+  empresa ya configurada se le proponen en Enlaces contables); una factura puede respaldar varios recibos, acepta hasta
+  Q1.00 de redondeo y la revisión del mes avisa de los recibos sin factura; «Con factura» en Cuentas por pagar; las notas
+  del balance salen en el PDF y el Excel. Migración `libro-de-compras/0050`. Falta verlo en navegador. Detalle en
+  `docs/modulos/planes-2026-12-28/FACTURA-QUE-LLEGA-DESPUES.md`.

@@ -48,6 +48,13 @@ beforeEach(async () => {
 });
 
 describe('el Libro de Estados Financieros', () => {
+  it('lleva las notas del balance junto a las de los demás estados', () => {
+    const balance = { ...estados.balance, notas: ['Revise «Otros activos»: sale en negativo.'] };
+    const notas = imprimir({ ...estados, balance }).bloques.find((bloque) => bloque.titulo === 'Notas')!;
+
+    expect(conceptos(notas.filas)).toContain('Balance general: Revise «Otros activos»: sale en negativo.');
+  });
+
   it('va balance, resultados, patrimonio, flujo y firmas', () => {
     expect(imprimir(estados).bloques.map((b) => b.titulo)).toEqual([
       'Balance general (estado de situación financiera)',

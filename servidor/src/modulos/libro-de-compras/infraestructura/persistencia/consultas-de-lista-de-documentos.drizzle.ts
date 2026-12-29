@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, sql, sum, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, sql, sum, type SQL } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -10,7 +10,9 @@ import type {
 import type { ConsultasDeListaDeDocumentos } from '../../aplicacion/puertos/puertos-de-baja-de-documentos.js';
 import { accionesDeDocumento } from '../../dominio/baja-de-documento.js';
 import { documentos } from './documentos.tablas.js';
+import { recibosDeFactura } from './recibos-de-factura.tablas.js';
 import { retenciones } from './retenciones.tablas.js';
+import { recibosSinFacturaSql } from './sql-de-recibos-sin-factura.js';
 
 type FilaDeDocumento = typeof documentos.$inferSelect;
 
@@ -22,10 +24,6 @@ interface NotasDeUnaFactura {
 /** El mes del libro de cualquier fecha: su primer día. */
 const primerDiaDelMes = (fecha: string): string => `${fecha.slice(0, 7)}-01`;
 
-const recibosSinFactura = sql`(${documentos.tipo} = 'recibo' and ${documentos.estado} = 'vigente' and not exists
-  (select 1 from ${documentos} as su_factura
-   where su_factura.respalda_documento_id = ${documentos.id} and su_factura.estado = 'vigente'))`;
-
 function condiciones(filtro: FiltroDeDocumentos): SQL | undefined {
   return and(
     filtro.periodo ? eq(documentos.periodo, primerDiaDelMes(filtro.periodo)) : undefined,
@@ -33,9 +31,15 @@ function condiciones(filtro: FiltroDeDocumentos): SQL | undefined {
     filtro.estado && filtro.estado !== 'todos' ? eq(documentos.estado, filtro.estado) : undefined,
     filtro.destino ? eq(documentos.destino, filtro.destino) : undefined,
     filtro.tipo ? eq(documentos.tipo, filtro.tipo) : undefined,
-    filtro.sinFactura ? recibosSinFactura : undefined,
+    filtro.sinFactura ? recibosSinFacturaSql : undefined,
   );
 }
+
+/** Los recibos sin factura se piden por proveedor, del más antiguo al más nuevo; lo demás, lo más reciente primero. */
+const ordenDe = ({ sinFactura }: FiltroDeDocumentos): SQL[] =>
+  sinFactura
+    ? [asc(documentos.nombreEmisor), asc(documentos.fechaEmision), asc(documentos.creadoEn)]
+    : [desc(documentos.periodo), desc(documentos.fechaEmision), desc(documentos.creadoEn)];
 
 const accionesDeLaFila = (fila: FilaDeDocumento, notas: NotasDeUnaFactura) =>
   accionesDeDocumento({
@@ -46,11 +50,14 @@ const accionesDeLaFila = (fila: FilaDeDocumento, notas: NotasDeUnaFactura) =>
   });
 
 /** Con factura de por medio no se elimina ninguno de los dos, y el recibo no se anula. */
-function respaldoDeLaFila(fila: FilaDeDocumento, factura: string | null) {
-  const respaldaUnRecibo = fila.respaldaDocumentoId !== null && fila.estado === 'vigente';
+function respaldoDeLaFila(
+  fila: FilaDeDocumento,
+  { factura, esDeRecibos }: Pick<DatosDeLaFila, 'factura' | 'esDeRecibos'>,
+) {
+  const respaldaUnRecibo = esDeRecibos && fila.estado === 'vigente';
   const bloqueos = {
     ...(factura ? { puedeAnular: false, puedeEliminar: false } : {}),
-    ...(fila.respaldaDocumentoId ? { puedeEliminar: false } : {}),
+    ...(esDeRecibos ? { puedeEliminar: false } : {}),
   };
   return { factura, respaldaUnRecibo, ...bloqueos };
 }
@@ -68,9 +75,11 @@ interface DatosDeLaFila {
   notas: NotasDeUnaFactura;
   retenido: number;
   factura: string | null;
+  /** Es la factura de uno o varios recibos, vigente o anulada. */
+  esDeRecibos: boolean;
 }
 
-function filaDeLista(fila: FilaDeDocumento, { notas, retenido, factura }: DatosDeLaFila): DocumentoListadoDto {
+function filaDeLista(fila: FilaDeDocumento, { notas, retenido, ...respaldo }: DatosDeLaFila): DocumentoListadoDto {
   const total = aCentavos(fila.total);
   return {
     id: fila.id,
@@ -91,7 +100,7 @@ function filaDeLista(fila: FilaDeDocumento, { notas, retenido, factura }: DatosD
     netoAPagar: deCentavos(total - retenido),
     procesado: fila.procesadoEnDestinoEn !== null,
     ...accionesDeLaFila(fila, notas),
-    ...respaldoDeLaFila(fila, factura),
+    ...respaldoDeLaFila(fila, respaldo),
   };
 }
 
@@ -99,10 +108,21 @@ function filaDeLista(fila: FilaDeDocumento, { notas, retenido, factura }: DatosD
 async function facturasDe(ids: string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
   const filas = await transaccionEnCurso()
-    .select({ reciboId: documentos.respaldaDocumentoId, serie: documentos.serie, numero: documentos.numero })
-    .from(documentos)
-    .where(and(inArray(documentos.respaldaDocumentoId, ids), eq(documentos.estado, 'vigente')));
-  return new Map(filas.map(({ reciboId, serie, numero }) => [reciboId!, serie ? `${serie}-${numero}` : numero]));
+    .select({ reciboId: recibosDeFactura.reciboId, serie: documentos.serie, numero: documentos.numero })
+    .from(recibosDeFactura)
+    .innerJoin(documentos, eq(documentos.id, recibosDeFactura.facturaId))
+    .where(and(inArray(recibosDeFactura.reciboId, ids), sql`${recibosDeFactura.vigente}`));
+  return new Map(filas.map(({ reciboId, serie, numero }) => [reciboId, serie ? `${serie}-${numero}` : numero]));
+}
+
+/** Cuáles de la página son la factura de algún recibo. */
+async function facturasDeRecibos(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const filas = await transaccionEnCurso()
+    .selectDistinct({ facturaId: recibosDeFactura.facturaId })
+    .from(recibosDeFactura)
+    .where(inArray(recibosDeFactura.facturaId, ids));
+  return new Set(filas.map(({ facturaId }) => facturaId));
 }
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
@@ -114,18 +134,20 @@ export class ConsultasDeListaDeDocumentosDrizzle implements ConsultasDeListaDeDo
       .select()
       .from(documentos)
       .where(donde)
-      .orderBy(desc(documentos.periodo), desc(documentos.fechaEmision), desc(documentos.creadoEn))
+      .orderBy(...ordenDe(filtro))
       .limit(limite)
       .offset((pagina - 1) * limite);
     const ids = filas.map((fila) => fila.id);
     const notas = await this.notasDeLasFacturas(ids);
     const retenidos = await this.retenidoPorDocumento(ids);
     const facturas = await facturasDe(ids);
+    const deRecibos = await facturasDeRecibos(ids);
     const elementos = filas.map((fila) =>
       filaDeLista(fila, {
         notas: notas.get(fila.id) ?? { vigentes: 0, enTotal: 0 },
         retenido: retenidos.get(fila.id) ?? 0,
         factura: facturas.get(fila.id) ?? null,
+        esDeRecibos: deRecibos.has(fila.id),
       }),
     );
     return { elementos, total: cuenta?.total ?? 0, pagina, limite };

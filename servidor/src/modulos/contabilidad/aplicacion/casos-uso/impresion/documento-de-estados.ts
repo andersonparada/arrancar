@@ -82,8 +82,9 @@ function bloqueDelPatrimonio(patrimonio: CambiosEnElPatrimonioDto, omitirCeros: 
 }
 
 /** Las notas de los estados, cada una con el estado del que habla; sin notas no hay tabla. */
-function bloquesDeNotas({ resultados, patrimonio, flujo }: EstadosParaImprimir): BloqueImpreso[] {
+function bloquesDeNotas({ balance, resultados, patrimonio, flujo }: EstadosParaImprimir): BloqueImpreso[] {
   const filas = [
+    ...balance.notas.map((nota) => fila([`Balance general: ${nota}`])),
     ...resultados.notas.map((nota) => fila([`Estado de resultados: ${nota}`])),
     ...patrimonio.notas.map((nota) => fila([`Cambios en el patrimonio: ${nota}`])),
     ...flujo.notas.map((nota) => fila([`Flujo de efectivo: ${nota}`])),

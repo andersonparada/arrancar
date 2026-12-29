@@ -351,6 +351,13 @@
       "when": 1798530194566,
       "tag": "0049_fac_llega_permiso",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798543167227,
+      "tag": "0050_fac_varios_recibos",
+      "breakpoints": true
     }
   ]
 }

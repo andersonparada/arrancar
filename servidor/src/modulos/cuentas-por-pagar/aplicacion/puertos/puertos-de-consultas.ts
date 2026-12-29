@@ -39,6 +39,8 @@ export interface DatosDelLibro {
   /** Nulos en un saldo inicial. */
   fechaRecepcion: string | null;
   periodo: string | null;
+  /** La factura de un recibo que la tiene (`A-123`). */
+  facturaDelRecibo?: string | null;
   /** Cómo se anuló en Libro de compras; todo nulo si el documento no está anulado. */
   anulacion: AnulacionEnElLibro;
 }

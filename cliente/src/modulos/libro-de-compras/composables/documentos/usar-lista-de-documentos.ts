@@ -1,11 +1,12 @@
 import { computed, onMounted, reactive, ref, watch, type Ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { alDejarDeEscribir } from '@/modulos/core/composables/al-dejar-de-escribir';
 import { apiDocumentos, type DocumentoEnLista, type ProveedorParaFiltro } from '../../servicios/documentos.api';
 import {
   consultaDeDocumentos,
   DOCUMENTOS_POR_PAGINA,
-  filtrosIniciales,
+  filtrosDeLaRuta,
   filtrosVacios,
   paginasEnTotal,
   type FiltrosDeDocumentos,
@@ -51,7 +52,7 @@ function usarPeticionDeDocumentos(filtros: FiltrosDeDocumentos, pagina: Ref<numb
 
 /** La lista de documentos: filtros, página y recarga cuando cambian. */
 export function usarListaDeDocumentos() {
-  const filtros = reactive(filtrosIniciales(new Date()));
+  const filtros = reactive(filtrosDeLaRuta(useRoute().query, new Date()));
   const pagina = ref(1);
   const { documentos, total, cargando, cargar } = usarPeticionDeDocumentos(filtros, pagina);
 

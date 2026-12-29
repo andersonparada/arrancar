@@ -13,10 +13,10 @@ import VentanaDeFacturaDeRecibo from './VentanaDeFacturaDeRecibo.vue';
 const props = defineProps<{ ficha: FichaDeDocumento }>();
 const emit = defineEmits<{ anotada: [ficha: FichaDeDocumento] }>();
 const factura = usarFacturaDeRecibo(toRef(props, 'ficha'), (ficha) => emit('anotada', ficha));
-const { abierta, edicion, respuestas, preguntas, revision, problema, dtes, enviando, errores } = factura;
+const { abierta, edicion, respuestas, preguntas, revision, problema, dtes, otros, suma, enviando, errores } = factura;
 const enlaces = computed(() => [
   ...(props.ficha.facturaDelRecibo ? [{ texto: 'Con factura', ...props.ficha.facturaDelRecibo }] : []),
-  ...(props.ficha.reciboRespaldado ? [{ texto: 'Respalda el recibo', ...props.ficha.reciboRespaldado }] : []),
+  ...(props.ficha.recibosRespaldados ?? []).map((recibo) => ({ texto: 'Respalda el recibo', ...recibo })),
 ]);
 const descripcion = computed(
   () => `Recibo de ${props.ficha.nombreEmisor} por ${formatearMonto(props.ficha.totales.total)}`,
@@ -42,6 +42,8 @@ const descripcion = computed(
     :abierta="abierta"
     :descripcion="descripcion"
     :dtes="dtes"
+    :otros="otros"
+    :suma="suma"
     :preguntas="preguntas"
     :revision="revision"
     :problema="problema"

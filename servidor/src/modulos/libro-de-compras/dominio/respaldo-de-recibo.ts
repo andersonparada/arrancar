@@ -2,6 +2,7 @@ import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import {
   FacturaObligaARetener,
   ReciboNoRespaldable,
+  RecibosNoJuntables,
   ReciboYaTieneFactura,
   TotalDistintoDelRecibo,
 } from './errores-de-respaldo.js';
@@ -37,17 +38,91 @@ export function problemaParaRecibirFactura(recibo: ReciboPorRespaldar): string |
 
 /** @throws ReciboYaTieneFactura, ReciboNoRespaldable si el recibo no admite su factura. */
 export function exigirRecibible(recibo: ReciboPorRespaldar): void {
-  if (recibo.facturaQueLoRespalda) throw new ReciboYaTieneFactura(recibo.facturaQueLoRespalda);
+  const nombre = etiquetaDe(recibo.documento);
+  if (recibo.facturaQueLoRespalda) throw new ReciboYaTieneFactura(nombre, recibo.facturaQueLoRespalda);
   const problema = problemaDe(recibo);
-  if (problema) throw new ReciboNoRespaldable(problema);
+  if (problema)
+    throw new ReciboNoRespaldable(`Recibo ${nombre}: ${problema.charAt(0).toLowerCase()}${problema.slice(1)}`);
 }
 
-/** @throws TotalDistintoDelRecibo, FacturaObligaARetener si la factura cambiaría lo que se paga. */
-export function exigirMismaDeuda(recibo: DocumentoDeCompra, factura: DocumentoDeCompra): void {
-  const { total } = factura.totales;
-  if (total !== recibo.totales.total)
-    throw new TotalDistintoDelRecibo(deCentavos(recibo.totales.total), deCentavos(total));
+/** Lo más que puede apartarse el total de la factura de la suma de sus recibos: redondeo (contador, 2026-12-29). */
+export const TOLERANCIA_DE_REDONDEO_CENTAVOS = 100;
+
+/**
+ * La diferencia entre el total de la factura y la suma de sus recibos (positiva si la factura dice más), si es de
+ * redondeo.
+ * @throws TotalDistintoDelRecibo si pasa de la tolerancia.
+ */
+export function diferenciaDeRedondeo(totalesDeRecibos: readonly number[], totalDeLaFactura: number): number {
+  const suma = totalesDeRecibos.reduce((acumulado, total) => acumulado + total, 0);
+  const diferencia = totalDeLaFactura - suma;
+  if (Math.abs(diferencia) <= TOLERANCIA_DE_REDONDEO_CENTAVOS) return diferencia;
+  throw new TotalDistintoDelRecibo({
+    recibos: deCentavos(suma),
+    factura: deCentavos(totalDeLaFactura),
+    diferencia: deCentavos(Math.abs(diferencia)),
+    cuantos: totalesDeRecibos.length,
+  });
+}
+
+/** Lo que se le dice a quien revisa antes de confirmar; sin diferencia, nada. */
+export function avisoDeRedondeo(diferenciaCentavos: number): string[] {
+  if (diferenciaCentavos === 0) return [];
+  const sentido = diferenciaCentavos > 0 ? 'más' : 'menos';
+  return [
+    `La factura dice Q${deCentavos(Math.abs(diferenciaCentavos))} ${sentido} que los recibos. Se acepta como redondeo; lo que debe no cambia.`,
+  ];
+}
+
+interface MontosDeLinea {
+  total: number;
+  exento: number;
+  otrosImpuestos: number;
+}
+
+const gravadoDe = ({ total, exento, otrosImpuestos }: MontosDeLinea) => total - exento - otrosImpuestos;
+
+const laMayor = <T extends MontosDeLinea>(lineas: readonly T[]) =>
+  lineas.reduce((mayor, linea) => (linea.total > mayor.total ? linea : mayor));
+
+/**
+ * Las líneas de los recibos con la diferencia de redondeo sumada a la línea gravada mayor, para que la factura cuadre
+ * con su total. Si ninguna gravada la admite, va a la mayor y a su parte exenta.
+ */
+export function lineasConElRedondeo<T extends MontosDeLinea>(lineas: readonly T[], diferenciaCentavos: number): T[] {
+  if (diferenciaCentavos === 0) return [...lineas];
+  const gravadas = lineas.filter((linea) => gravadoDe(linea) > Math.max(0, -diferenciaCentavos));
+  const elegida = laMayor(gravadas.length > 0 ? gravadas : lineas);
+  const exento = gravadas.length > 0 ? 0 : diferenciaCentavos;
+  return lineas.map((linea) =>
+    linea === elegida ? { ...linea, total: linea.total + diferenciaCentavos, exento: linea.exento + exento } : linea,
+  );
+}
+
+/** @throws FacturaObligaARetener si la factura cambiaría lo que se paga. */
+export function exigirSinRetenciones(factura: DocumentoDeCompra): void {
   if (factura.retenciones.some((retencion) => retencion.monto > 0)) throw new FacturaObligaARetener();
+}
+
+const etiquetaDe = ({ serie, numero }: DocumentoDeCompra) => (serie ? `${serie}-${numero}` : numero);
+
+/**
+ * Los recibos que van en una sola factura, del más antiguo al más nuevo: del mismo proveedor, del mismo tratamiento del
+ * IVA y que quepan en un documento.
+ * @throws RecibosNoJuntables si no pueden ir juntos.
+ */
+export function recibosEnOrden(recibos: readonly DocumentoDeCompra[], maximoDeLineas: number): DocumentoDeCompra[] {
+  const [primero] = recibos;
+  const otro = recibos.find((recibo) => recibo.proveedorId !== primero!.proveedorId);
+  if (otro) throw new RecibosNoJuntables(`El recibo ${etiquetaDe(otro)} es de otro proveedor.`);
+  if (new Set(recibos.map((recibo) => recibo.regimenIvaDeLaEmpresa === 'general')).size > 1)
+    throw new RecibosNoJuntables('Estos recibos son de regímenes distintos. Avise a su contador.');
+  const lineas = recibos.reduce((suma, recibo) => suma + recibo.lineas.length, 0);
+  if (lineas > maximoDeLineas)
+    throw new RecibosNoJuntables(`Juntos suman más de ${maximoDeLineas} líneas. Pida facturas por menos recibos.`);
+  return [...recibos].sort(
+    (a, b) => a.fechaEmision.localeCompare(b.fechaEmision) || etiquetaDe(a).localeCompare(etiquetaDe(b)),
+  );
 }
 
 /** El IVA que se acredita de una línea: lo que deja de ser costo. */

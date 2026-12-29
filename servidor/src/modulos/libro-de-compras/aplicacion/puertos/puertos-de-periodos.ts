@@ -1,3 +1,4 @@
+import type { ReciboSinFactura } from '../../dominio/periodos/recibos-sin-factura.js';
 import type { DeclaracionCitada } from '../../dominio/periodos/avisos-de-periodos.js';
 import type { FotoDelPeriodo } from '../../dominio/periodos/foto-del-periodo.js';
 import type { EventoDeDeclaracion, FormularioDeDeclaracion } from '../../dominio/periodos/reglas-de-declaracion.js';
@@ -103,4 +104,6 @@ export interface ConsultasDelPeriodo {
    * anteriores; si los tiene, cuántos DTE siguen pendientes en esas fechas.
    */
   dtePendientesQuePuedenIrEn(periodo: string): Promise<number | null>;
+  /** Los recibos vigentes sin factura emitidos en el período o en los dos meses anteriores. */
+  recibosSinFacturaHasta(periodo: string): Promise<ReciboSinFactura[]>;
 }

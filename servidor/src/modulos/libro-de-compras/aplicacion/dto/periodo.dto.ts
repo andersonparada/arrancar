@@ -1,3 +1,4 @@
+import type { AvisoDeRecibos } from '../../dominio/periodos/recibos-sin-factura.js';
 import type { AvisoParaLaDeclaracion } from '../../../core/contratos/libro-de-compras.contratos.js';
 import type { FotoDelPeriodo } from '../../dominio/periodos/foto-del-periodo.js';
 import type { EventoDeDeclaracion, FormularioDeDeclaracion } from '../../dominio/periodos/reglas-de-declaracion.js';
@@ -48,7 +49,7 @@ export interface ControlDto {
 }
 
 export interface AvisoDeRevisionDto {
-  codigo: 'bandeja_pendiente' | 'anulacion_de_dte' | AvisoParaLaDeclaracion['codigo'];
+  codigo: 'bandeja_pendiente' | 'anulacion_de_dte' | AvisoDeRecibos['codigo'] | AvisoParaLaDeclaracion['codigo'];
   mensaje: string;
   cantidad?: number;
 }

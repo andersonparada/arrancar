@@ -19,6 +19,7 @@ import {
 import { combustibles } from './combustibles.tablas.js';
 import { conceptosDeGasto as conceptos } from './conceptos-de-gasto.tablas.js';
 import { documentos } from './documentos.tablas.js';
+import { recibosDeFactura } from './recibos-de-factura.tablas.js';
 import { lineasDeDocumento as lineas } from './lineas-de-documento.tablas.js';
 import { retenciones } from './retenciones.tablas.js';
 import { vigenciasDeCombustible as vigencias } from './vigencias-de-combustible.tablas.js';
@@ -37,8 +38,8 @@ const nitSql = sql<string | null>`case when ${documentos.tipo} = 'factura_especi
 const noEsDeIntereses = sql`${documentos.claseDeCargo} is distinct from 'intereses'`;
 
 /** Fuera del libro también se ven los recibos; el que ya tiene factura no se suma otra vez: cuenta la factura. */
-const sinReciboYaFacturado = sql`not exists (select 1 from ${documentos} as su_factura
-  where su_factura.respalda_documento_id = ${documentos.id} and su_factura.estado = 'vigente')`;
+const sinReciboYaFacturado = sql`not exists (select 1 from ${recibosDeFactura}
+  where ${recibosDeFactura.reciboId} = ${documentos.id} and ${recibosDeFactura.vigente})`;
 
 /**
  * Los documentos vigentes de la empresa dentro del rango, sin los intereses de las notas de débito; salvo que se pida

@@ -55,6 +55,10 @@ export const filtrosIniciales = (hoy: Date): FiltrosDeDocumentos => ({
   sinFactura: false,
 });
 
+/** Con `?sinFactura=true` (desde la revisión del mes) se abre la lista de los recibos que la esperan. */
+export const filtrosDeLaRuta = (consulta: Record<string, unknown>, hoy: Date): FiltrosDeDocumentos =>
+  consulta.sinFactura === 'true' ? { ...filtrosVacios(), sinFactura: true } : filtrosIniciales(hoy);
+
 /** Los recibos que esperan su factura son de cualquier mes: se ven todos. */
 export const alPedirSinFactura = (filtros: FiltrosDeDocumentos, sinFactura: boolean): FiltrosDeDocumentos =>
   sinFactura ? { ...filtrosVacios(), proveedorId: filtros.proveedorId, sinFactura } : { ...filtros, sinFactura };

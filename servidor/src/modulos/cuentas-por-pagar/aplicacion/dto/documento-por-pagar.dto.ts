@@ -27,6 +27,8 @@ export interface DocumentoPorPagarDto extends AccionesDelDocumento {
   serie: string | null;
   numero: string;
   fechaEmision: string;
+  /** La serie y el número de la factura que llegó después de este recibo (`A-123`); nulo si no la tiene. */
+  facturaDelRecibo: string | null;
   /** Nula en un saldo inicial, que no pasó por Libro de compras. */
   fechaRecepcion: string | null;
   /** Primer día del mes del libro en que quedó el documento; nulo en un saldo inicial. */

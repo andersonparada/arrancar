@@ -124,7 +124,7 @@ export class AnularDocumento {
   /** La factura de un recibo nunca se mandó a su destino (allá está el recibo): a él no se le avisa. */
   private avisarAlDestino(operador: Operador, guardado: DocumentoGuardado, peticion: PeticionDeAnulacion) {
     const { destino } = guardado.documento;
-    const origen = guardado.respaldo.recibo ? destino : peticion.origen;
+    const origen = guardado.respaldo.recibos.length > 0 ? destino : peticion.origen;
     return avisarAnulacion(this.dependencias.destinos, operador, { ...peticion, destino, origen });
   }
 

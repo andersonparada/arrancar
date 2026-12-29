@@ -104,6 +104,7 @@ export function detallesDeFicha(ficha: FichaDelDocumento): DetalleDeRegistro[] {
     detalles.push({ etiqueta: 'Fecha de recepción', valor: formatearTexto(fechaONulo(ficha.fechaRecepcion)) });
   }
   if (ficha.clase === 'cargo') detalles.push({ etiqueta: 'Vence', valor: formatearTexto(vencimientoEnLaFicha(ficha)) });
+  if (ficha.facturaDelRecibo) detalles.push({ etiqueta: 'Con factura', valor: ficha.facturaDelRecibo });
   detalles.push({ etiqueta: 'Estado', valor: textoDeEstado(ficha.estado) });
   if (ficha.estadoDePago)
     detalles.push({ etiqueta: 'Estado de pago', valor: nombreDelEstadoDePago(ficha.estadoDePago) });

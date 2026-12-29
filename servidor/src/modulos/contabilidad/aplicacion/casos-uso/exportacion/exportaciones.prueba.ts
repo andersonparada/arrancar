@@ -67,7 +67,7 @@ describe('un balance que no cuadra', () => {
     expect(escritos[0]!.notas).toEqual([expect.stringContaining('El balance no cuadra')]);
   });
 
-  it('lo dice al pie del balance general, y uno que cuadra no lleva el aviso', async () => {
+  it('lo dice al pie del balance general, y uno que cuadra lleva solo sus notas y el marco', async () => {
     const balance = (cuadra: boolean) =>
       ({
         corte: '2026-12-31',
@@ -78,6 +78,7 @@ describe('un balance que no cuadra', () => {
         totalPasivo: par,
         totalPatrimonio: par,
         cuadra,
+        notas: cuadra ? ['Revise «Otros activos»: sale en negativo.'] : [],
       }) as unknown as BalanceGeneralDto;
     const { escritos, exportador } = exportadorDePrueba();
 
@@ -87,6 +88,6 @@ describe('un balance que no cuadra', () => {
     }
 
     expect(escritos[0]!.notas![0]).toContain('El activo no es igual al pasivo más el patrimonio.');
-    expect(escritos[1]!.notas).toEqual(['Base fiscal']);
+    expect(escritos[1]!.notas).toEqual(['Revise «Otros activos»: sale en negativo.', 'Base fiscal']);
   });
 });

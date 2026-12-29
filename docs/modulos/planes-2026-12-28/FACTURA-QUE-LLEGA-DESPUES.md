@@ -13,8 +13,24 @@ cantidades, pagos, salidas ni aplicaciones anteriores.
 
 ## Alcance de esta entrega
 
-Una factura por un recibo, con el **mismo total**, mes abierto o cerrado. Lo demás se rechaza con un mensaje que dice
-cómo seguir (tabla «Lo que se impide»).
+Una factura por uno o varios recibos del mismo proveedor, con su misma suma o hasta Q1.00 de diferencia, mes abierto o
+cerrado. Lo demás se rechaza con un mensaje que dice cómo seguir (tabla «Lo que se impide»).
+
+### Varios recibos, centavos y aviso del mes (2026-12-29)
+
+- **Varios recibos.** Desde un recibo, «Agregar otros recibos de este proveedor», con la suma a la vista. Cada recibo
+  entra completo en una sola factura; todos de la misma empresa, proveedor, moneda (GTQ) y vigentes. La factura entra una
+  vez al libro con las líneas de todos (hasta 200), sin deuda ni entrada nueva. Todo o nada: el mensaje dice cuál recibo
+  falla. Recibos de regímenes con y sin crédito no se juntan. La retención se revisa sobre el total de la factura y el
+  aviso de factura atrasada sale del recibo más antiguo. Anularla libera todos.
+- **Centavos.** Hasta Q1.00 de más o de menos (fijo). El libro lleva el total y el IVA exactos de la factura; la
+  diferencia va a la línea mayor; lo que se debe no cambia y no hay partida de redondeo.
+- **Aviso en la revisión del mes** (nunca impide declarar): recibos sin factura del mes revisado y los dos anteriores,
+  con cuántos, de cuántos proveedores, cuánto y los días del más antiguo; aparte, los recibidos sin NIT del proveedor.
+  La frase del crédito fiscal solo sale en régimen con crédito.
+- **«Con factura»** se ve en la tarjeta y la ficha de Cuentas por pagar.
+- Los enlaces viven en `libro_de_compras.recibos_de_factura` (migración `0050_fac_varios_recibos`, que copia los que ya
+  había), en vez de la columna `respalda_documento_id`.
 
 ## Cómo se hace
 
@@ -52,7 +68,8 @@ Inventarios (Debe puente / Haber inventario, cultivo en proceso, costo de ventas
 
 | Caso | Mensaje |
 |---|---|
-| Total distinto (también centavos o «IVA aparte») | Pida la factura por el mismo total, o no la enlace |
+| Total que se aparta más de Q1.00 (o «IVA aparte») | Pida la factura por lo que suman los recibos, o no la enlace |
+| Recibos de distinto proveedor o de regímenes con y sin crédito | Cada factura, sus recibos; avisar al contador |
 | El recibo ya tiene factura | Anule primero la factura anterior |
 | Recibo en otra moneda, con combustible, activo fijo o retenciones | No se enlaza todavía |
 | La factura obliga a retener | No se enlaza todavía |
@@ -95,12 +112,9 @@ La bodega baja Q48.00, la siembra Q48.00 y el costo de ventas Q24.00. La deuda y
 
 ## Pendientes
 
-- Varios recibos en una factura y un recibo con varias facturas; precio distinto, «me cobró el IVA aparte», centavos
-  (hasta Q1.00), descuentos y facturas parciales.
+- Un recibo con varias facturas; precio distinto, «me cobró el IVA aparte», descuentos y facturas parciales.
 - Cambiar a «con crédito» (con motivo) un recibo de un régimen sin crédito; retenciones; notas sobre la factura enlazada.
-- Aviso en la revisión del mes («Pida estas facturas») y «Con factura» en Cuentas por pagar.
 - Lo que se le pregunta al contador de la finca: ¿acepta el crédito si la factura se emitió más de dos meses después de
   la entrega? Hoy se avisa y no se bloquea.
 
 - Aviso de bancarización propio al enlazar (hoy vale la revisión que ya se hace).
-- Días transcurridos desde la entrega en la lista de recibos sin factura.

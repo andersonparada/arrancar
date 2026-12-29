@@ -17,6 +17,7 @@ function datosDelLibroDe(fila: FilaSeleccionada): DatosDelLibro {
     proveedorNit: fila.proveedorNit,
     fechaRecepcion: fila.fechaRecepcion,
     periodo: fila.periodo,
+    facturaDelRecibo: fila.facturaDelRecibo,
     anulacion: {
       causa: fila.causaDeAnulacion,
       motivo: fila.motivoDeAnulacion,

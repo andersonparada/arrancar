@@ -53,9 +53,9 @@ export interface DocumentoFichaDto extends DocumentoDto {
    * se guarda); `null` en los demás.
    */
   totalAjustado: string | null;
-  /** En un recibo, su factura vigente; en una factura, el recibo que respalda (FAC-LLEGA). */
+  /** En un recibo, su factura vigente; en una factura va `recibosRespaldados` (FAC-LLEGA). */
   facturaDelRecibo: { id: string; etiqueta: string } | null;
-  reciboRespaldado: { id: string; etiqueta: string } | null;
+  recibosRespaldados: { id: string; etiqueta: string }[];
   /** Lo calcula el servidor: es un recibo al que se le puede anotar su factura. */
   puedeAnotarFactura: boolean;
 }

@@ -5,17 +5,22 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { resumenDeLaFactura, textoDelDte, type EdicionDeFactura } from '../../composables/documentos/factura-de-recibo';
 import type { PreguntaFiscal, RespuestasFiscales } from '../../composables/documentos/preguntas-fiscales';
+import type { DocumentoEnLista } from '../../servicios/documentos.api';
 import type { DteRecibido } from '../../servicios/dte-recibidos.api';
 import type { FacturaDeReciboAnotada } from '../../servicios/respaldo-de-recibos.api';
 import { FACTURA_DE_RECIBO as TEXTOS } from '../../textos-de-respaldo';
 import PreguntasDeDatosFiscales from '../registro/PreguntasDeDatosFiscales.vue';
 import CamposDeFacturaDeRecibo from './CamposDeFacturaDeRecibo.vue';
+import OtrosRecibosDeLaFactura from './OtrosRecibosDeLaFactura.vue';
 
 const props = defineProps<{
   abierta: boolean;
   /** Lo que el recibo dice: proveedor y total, para compararlo con el papel. */
   descripcion: string;
   dtes: DteRecibido[];
+  /** Los demás recibos sin factura del proveedor y lo que suman los escogidos con este. */
+  otros: DocumentoEnLista[];
+  suma: string;
   preguntas: PreguntaFiscal[];
   revision: FacturaDeReciboAnotada | null;
   problema: string | null;
@@ -45,6 +50,13 @@ const enviar = () => (props.revision ? emit('confirmar') : emit('revisar'));
     <form id="form-factura-de-recibo" class="space-y-4" novalidate @submit.prevent="enviar">
       <p class="text-sm font-medium">{{ descripcion }}</p>
       <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ TEXTOS.explicacion }}</p>
+      <OtrosRecibosDeLaFactura
+        v-if="otros.length > 0"
+        v-model="edicion.otrosRecibos"
+        :recibos="otros"
+        :suma="suma"
+        :total="edicion.total"
+      />
       <CampoSelector
         v-if="dtes.length > 0"
         :model-value="escogido"
@@ -65,7 +77,9 @@ const enviar = () => (props.revision ? emit('confirmar') : emit('revisar'));
       <div v-if="revision" role="status" class="rounded-lg bg-campo-100 p-3 text-sm dark:bg-campo-900">
         <p class="font-medium">Al confirmar:</p>
         <ul class="mt-1 list-disc space-y-1 pl-5">
-          <li v-for="linea in resumenDeLaFactura(revision)" :key="linea">{{ linea }}</li>
+          <li v-for="linea in resumenDeLaFactura(revision, 1 + edicion.otrosRecibos.length)" :key="linea">
+            {{ linea }}
+          </li>
           <li v-for="aviso in revision.avisos" :key="aviso" class="font-medium">{{ aviso }}</li>
         </ul>
       </div>

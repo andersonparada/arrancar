@@ -11,7 +11,7 @@ import { cuerpoDeContrasena, RUTA_DE_CONTRASENAS } from './cuentas-por-pagar-con
 import { proveedorConCredito } from './cuentas-por-pagar.js';
 import type { EntornoApi } from './entorno-api.js';
 import { RUTA_DE_CICLOS, crearParcelaSembrable, cuerpoDeCiclo } from './escenario-de-ciclos.js';
-import { documentoDePrueba, RUTA_DOCUMENTOS } from './escenario-de-documentos.js';
+import { documentoDePrueba, nitValido, RUTA_DOCUMENTOS } from './escenario-de-documentos.js';
 import { crearArticulo, crearBodega, kardexDe } from './escenario-de-kardex.js';
 import { viajarA } from './escenario-de-dinero-guardado.js';
 import {
@@ -96,6 +96,15 @@ async function anotarRecibo(
     ...{ nombre: NOMBRES[numero.slice(-2)]!, diasDeCredito: 30 },
     nit: `77000${numero.slice(-2)}`,
   });
+  return reciboDe(recepciones, { proveedorId, nitEmisor }, { numero, monto });
+}
+
+/** Otro recibo de un proveedor que ya existe. */
+async function reciboDe(
+  recepciones: EscenarioDeRecepciones,
+  { proveedorId, nitEmisor }: { proveedorId: string; nitEmisor: string },
+  { numero, monto }: { numero: string; monto: string },
+): Promise<CompraSinFel> {
   const cuerpo = documentoDePrueba(recepciones, {
     ...{ proveedorId, nitEmisor, tipo: 'recibo', serie: null, numero, autorizacionFel: null },
     ...{ motivoFueraDelLibro: 'sin_fel', datosFiscalesDelProveedor: null },
@@ -233,6 +242,13 @@ export async function prepararAgroservicio(entorno: EntornoApi) {
   return {
     cicloId: siembra.cicloId,
     anotarRecibo: (numero: string, monto?: string) => anotarRecibo(recepciones, numero, monto),
+    /** Otro recibo del mismo proveedor que `compra`; `numero` termina en los mismos dos dígitos (de ellos sale el NIT). */
+    otroRecibo: (compra: CompraSinFel, numero: string, monto: string) =>
+      reciboDe(
+        recepciones,
+        { proveedorId: compra.proveedorId, nitEmisor: nitValido(`77000${numero.slice(-2)}`) },
+        { numero, monto },
+      ),
     /** Recibe las 10 unidades del recibo por `monto` y aplica a la siembra las que se digan. */
     recibirCompra: (monto: string, aplicadas: string) => recibirCompra(finca, monto, aplicadas),
     dueno: e.dueno,

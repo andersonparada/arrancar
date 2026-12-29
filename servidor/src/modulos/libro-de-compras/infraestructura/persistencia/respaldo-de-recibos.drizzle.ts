@@ -1,9 +1,14 @@
 import { asc, eq, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { LineaDelRecibo, RepositorioDeRespaldos } from '../../aplicacion/puertos/puertos-de-respaldo.js';
+import type {
+  LineaDelRecibo,
+  ReciboEnLaFactura,
+  RepositorioDeRespaldos,
+} from '../../aplicacion/puertos/puertos-de-respaldo.js';
 import { documentos } from './documentos.tablas.js';
 import { lineasDeDocumento } from './lineas-de-documento.tablas.js';
+import { recibosDeFactura } from './recibos-de-factura.tablas.js';
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class RespaldoDeRecibosDrizzle implements RepositorioDeRespaldos {
@@ -21,11 +26,22 @@ export class RespaldoDeRecibosDrizzle implements RepositorioDeRespaldos {
     return filas.map(({ costoRebajado, ...fila }) => ({ ...fila, costoRebajadoCentavos: aCentavos(costoRebajado) }));
   }
 
-  async enlazar(facturaId: string, reciboId: string): Promise<void> {
-    await transaccionEnCurso()
+  async enlazar(facturaId: string, recibos: readonly ReciboEnLaFactura[]): Promise<void> {
+    const [factura] = await transaccionEnCurso()
       .update(documentos)
-      .set({ respaldaDocumentoId: reciboId, procesadoEnDestinoEn: sql`now()` })
-      .where(eq(documentos.id, facturaId));
+      .set({ procesadoEnDestinoEn: sql`now()` })
+      .where(eq(documentos.id, facturaId))
+      .returning({ empresaId: documentos.empresaId });
+    await transaccionEnCurso()
+      .insert(recibosDeFactura)
+      .values(recibos.map((recibo) => ({ ...recibo, facturaId, empresaId: factura!.empresaId })));
+  }
+
+  async liberar(facturaId: string): Promise<void> {
+    await transaccionEnCurso()
+      .update(recibosDeFactura)
+      .set({ vigente: false })
+      .where(eq(recibosDeFactura.facturaId, facturaId));
   }
 
   async fijarRebajas(rebajas: readonly { lineaId: string; montoCentavos: number }[]): Promise<void> {

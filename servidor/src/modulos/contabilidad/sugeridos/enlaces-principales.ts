@@ -28,6 +28,8 @@ perdidas_no_deducibles;;5.1.05
 otros_ingresos;;4.2.01
 cuenta_bancaria;;1.1.02
 concepto_bancario;;1.1.24
+concepto_bancario;Aporte de socios;3.1.02
+concepto_bancario;Retiro de socios;3.1.04
 isr_sobre_intereses;;6.1.02
 fondos_en_transito;;1.1.21
 clientes;;1.1.03

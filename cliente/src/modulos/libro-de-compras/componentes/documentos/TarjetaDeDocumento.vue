@@ -5,12 +5,14 @@ import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue'
 import {
   detallesDeTarjeta,
   textoDeEstado,
+  textoSinFactura,
   tituloDeDocumento,
   tonoDeEstado,
 } from '../../composables/documentos/detalles-de-documento';
 import type { DocumentoEnLista } from '../../servicios/documentos.api';
 
 const props = defineProps<{ documento: DocumentoEnLista }>();
+const sinFactura = computed(() => textoSinFactura(props.documento));
 const destino = computed(() => ({
   name: 'libro-de-compras.documentos.ficha',
   params: { documentoId: props.documento.id },
@@ -31,7 +33,8 @@ const destino = computed(() => ({
         <InsigniaBase :tono="tonoDeEstado(documento.estado)">{{ textoDeEstado(documento.estado) }}</InsigniaBase>
         <InsigniaBase v-if="!documento.muestraEnReportesSat" tono="trigo">Fuera de reportes SAT</InsigniaBase>
         <InsigniaBase v-if="documento.factura" tono="campo">Con factura {{ documento.factura }}</InsigniaBase>
-        <InsigniaBase v-if="documento.respaldaUnRecibo" tono="campo">Factura de un recibo</InsigniaBase>
+        <InsigniaBase v-if="documento.respaldaUnRecibo" tono="campo">Factura de recibo</InsigniaBase>
+        <InsigniaBase v-if="sinFactura" tono="tierra">{{ sinFactura }}</InsigniaBase>
       </div>
     </template>
   </TarjetaDeRegistro>
