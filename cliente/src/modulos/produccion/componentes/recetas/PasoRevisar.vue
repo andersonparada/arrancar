@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { TriangleAlert } from 'lucide-vue-next';
+import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import type { EdicionDeReceta } from '../../composables/recetas/edicion-de-receta';
+import { avisosDeReceta } from '../../composables/recetas/opciones-de-receta';
+import { resumenDeEdicion } from '../../composables/recetas/resumen-de-receta';
+import type { CatalogosDeReceta } from '../../composables/recetas/usar-catalogos-de-receta';
+import { SE_HACE } from '../../textos';
+
+const props = defineProps<{ edicion: EdicionDeReceta; catalogos: CatalogosDeReceta }>();
+const resumen = computed(() => resumenDeEdicion(props.edicion, props.catalogos));
+const avisos = computed(() => avisosDeReceta(props.edicion, props.catalogos.datos.value.articulos));
+</script>
+
+<template>
+  <div class="space-y-3">
+    <TarjetaBase class="space-y-2">
+      <h2 class="font-semibold break-words">{{ resumen.titulo }}</h2>
+      <p class="text-sm">{{ SE_HACE[edicion.seHace].corto }} · alcanza para {{ resumen.alcanza }}</p>
+      <ul class="list-inside list-disc text-sm">
+        <li v-for="linea in resumen.ingredientes" :key="linea">{{ linea }}</li>
+      </ul>
+    </TarjetaBase>
+    <p v-for="aviso in avisos" :key="aviso" class="flex items-start gap-2 text-sm">
+      <TriangleAlert class="size-4 shrink-0 text-trigo-500" aria-hidden="true" />
+      {{ aviso }}
+    </p>
+  </div>
+</template>

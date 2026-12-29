@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { CifradorDeSecretos } from '../../../../core/secretos/aplicacion/puertos/cifrador-de-secretos.js';
 import { CredencialesNoValidas, exigirEstado, type Conexion } from '../../../dominio/conexion.js';
+import { exigirQueNoSeaSoporte } from '../../../dominio/solicitud/resolver.js';
 import { contextoDeCredencial, exigirConexion } from '../../acceso-de-la-conexion.js';
 import type {
   AvisoDeCredencial,
@@ -33,6 +34,7 @@ export class GuardarCredenciales {
     await confirmacion.confirmar(operador, cambio.contrasena);
     await unidadDeTrabajo.ejecutar(operador, async () => {
       const conexion = await exigirConexion(repositorio, cambio.conexionId);
+      exigirQueNoSeaSoporte(operador, conexion);
       exigirEstado(conexion, ['borrador', 'activa', 'solo_consulta'], 'cambiar');
       const campos = this.camposValidos(conexion, cambio.credenciales);
       for (const campo of campos) await this.guardar(operador, conexion, [campo, cambio.credenciales[campo]!]);

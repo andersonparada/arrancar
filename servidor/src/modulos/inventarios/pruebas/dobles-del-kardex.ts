@@ -57,6 +57,9 @@ export class KardexEnMemoria
     this.bloqueos.push([...new Set(articuloIds)].sort());
   }
 
+  /** Sin pérdidas por aprobar. */
+  cantidadesApartadas = async (): Promise<[]> => [];
+
   async movimientosVigentes(articuloId: string): Promise<MovimientoDelKardex[]> {
     return this.movimientos.filter((m) => m.vigente && m.articuloId === articuloId).map((m) => ({ ...m }));
   }
@@ -87,6 +90,8 @@ export class KardexEnMemoria
   async agregarMovimientos(nuevos: readonly NuevoMovimiento[]): Promise<MovimientoDelKardex[]> {
     const agregados = nuevos.map((n) => ({
       ...n,
+      // Como la base, que lo toma del artículo al insertar.
+      tipoDeInventario: this.articulosDelCatalogo.get(n.articuloId)?.tipoDeInventario,
       id: randomUUID(),
       secuencia: ++this.secuencia,
       saldoCantidad: 0n,

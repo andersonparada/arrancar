@@ -46,9 +46,21 @@ export function exigirEstado({ estado }: Conexion, admitidos: readonly EstadoDeC
   }
 }
 
+export const esDeLaEmpresa = (certificador: string, esDePractica: boolean): boolean =>
+  (certificador === CLAVE_DEL_SIMULADOR) === esDePractica;
+
+/**
+ * La factura de prueba solo sale por una conexión de pruebas sin cerrar de un certificador con dirección de pruebas
+ * aparte: sin eso, una «prueba» podría certificarse de verdad.
+ */
+export const admiteFacturaDePrueba = (
+  { estado, uso }: Pick<Conexion, 'estado' | 'uso'>,
+  separaAmbientes: string | undefined,
+): boolean => estado !== 'cerrada' && uso === 'pruebas' && separaAmbientes === 'por_direccion';
+
 /** El simulador es de las empresas de práctica, y estas no usan otro. */
 export function exigirCertificadorDeLaEmpresa(certificador: string, esDePractica: boolean): void {
-  if ((certificador === CLAVE_DEL_SIMULADOR) === esDePractica) return;
+  if (esDeLaEmpresa(certificador, esDePractica)) return;
   throw new ConexionNoDisponible(
     esDePractica
       ? 'Una empresa de práctica solo usa el certificador simulado.'

@@ -17,6 +17,13 @@ const enviar = (finca: FincaDePractica) =>
   finca.propietario.post(`${CONEXIONES}/${finca.conexionId}/factura-de-prueba`, {});
 
 describe('factura de prueba', () => {
+  it('la lista de conexiones dice cuál la admite', async () => {
+    const admite = async (finca: FincaDePractica) =>
+      (await finca.propietario.get(CONEXIONES)).cuerpo[0].admiteFacturaDePrueba;
+
+    expect([await admite(dePruebas), await admite(deOperacion)]).toEqual([true, false]);
+  });
+
   it('no sale por una conexión de operación', async () => {
     const respuesta = await enviar(deOperacion);
 

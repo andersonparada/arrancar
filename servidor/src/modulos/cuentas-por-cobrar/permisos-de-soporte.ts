@@ -17,6 +17,7 @@ export const permisosDeSoporte: PermisosDeSoporte = {
     'cuentas-por-cobrar.saldos-iniciales': ['crear', 'editar', 'eliminar', 'importar'],
   },
   soloEmpresa: {
+    'cuentas-por-cobrar.ventas-sin-factura': ['confirmar'],
     'cuentas-por-cobrar.ventas': [
       'crear',
       'crear-pedido',

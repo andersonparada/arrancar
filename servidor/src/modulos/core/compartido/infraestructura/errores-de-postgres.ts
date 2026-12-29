@@ -87,6 +87,8 @@ const MENSAJES_POR_RESTRICCION: Readonly<Record<string, string>> = {
 
 /** Llaves foráneas que se rechazan con un mensaje que guía, en vez del genérico «está relacionado con otros datos». */
 const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
+  ordenes_version_fk: 'La receta ya tiene lotes y no se puede eliminar: inactívela.',
+  consumos_renglon_fk: 'La receta ya tiene lotes y no se puede eliminar: inactívela.',
   costos_linea_fk:
     'El documento tiene costos capitalizados en Activos fijos, aunque estén anulados, y no se puede eliminar: anúlelo en su lugar.',
   movimientos_linea_de_compra_fk: MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS,

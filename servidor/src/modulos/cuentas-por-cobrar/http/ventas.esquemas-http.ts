@@ -13,7 +13,7 @@ import { esquemaDeLinea } from './lineas.esquemas-http.js';
 import { camposDeLoteVencido, camposDeLotesDeEntrega } from './lotes-vencidos.esquemas-http.js';
 import { esquemaAnticipo } from './cobros.esquemas-http.js';
 import { CAUSAS_DE_ANULACION_DE_FACTURA } from '../dominio/anulacion-de-venta-con-factura.js';
-import { CAUSAS_CONCRETAS, CAUSAS_SIN_DEVOLUCION } from '../dominio/descarga-de-venta.js';
+import { CAUSAS_CONCRETAS, CAUSAS_DE_MERMA, CAUSAS_SIN_DEVOLUCION } from '../dominio/descarga-de-venta.js';
 import { MEDIOS_DE_REGRESO } from '../dominio/devolucion-de-venta-directa.js';
 import { MOTIVOS_ADMITIDOS } from '../dominio/motivo-y-fecha-de-venta.js';
 
@@ -99,6 +99,11 @@ export const esquemaAnularVenta = z.object({
         .enum(CAUSAS_CONCRETAS)
         .nullish()
         .transform((causa) => causa ?? null),
+      /** En una merma de lo preparado al vender, los ingredientes que se perdieron por otra causa. */
+      causasPorArticulo: z
+        .array(z.object({ articuloId: z.uuid(), causa: z.enum(CAUSAS_DE_MERMA) }))
+        .max(100)
+        .optional(),
       /** El número y el archivo del acta o la denuncia de una merma. */
       soporteNumero: textoOpcional(60),
       soporteArchivoId: idOpcional(),

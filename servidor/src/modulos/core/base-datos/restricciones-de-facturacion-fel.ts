@@ -45,6 +45,7 @@ export const RESTRICCIONES_DE_FACTURACION_FEL: Readonly<Record<string, Restricci
       'tomada_hasta',
       'enviada_en',
       'reenvio_autorizado_por',
+      'autoaprobada',
       'entregada_al_dueno_en',
       'error_de_entrega',
       'codigo_de_rechazo',

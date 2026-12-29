@@ -2,6 +2,8 @@ import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.j
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Intervencion } from '../../puertos/puertos-de-planillas.js';
 import { DatoInvalido } from '../../../../core/compartido/dominio/errores.js';
+import { faltaLoProducido } from '../../../dominio/asueto-a-destajo.js';
+import { CLASE_EN_DESCANSO } from '../../../dominio/datos-de-novedad.js';
 import { NovedadNoAdmitidaEnFiniquito } from '../../../dominio/errores-de-finiquito.js';
 import type { Novedad } from '../../../dominio/novedad.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
@@ -81,7 +83,8 @@ export class RegistrarNovedades {
     const guardadas = await unoPorUno(creadas, async (n) =>
       proyectarMontosDeNovedad(await consultas.obtener(n.id.valor), vista),
     );
-    return avisarDiasEnDescanso(descansos, guardadas);
+    const sinProducir = new Set(creadas.filter(quedoSinProducir).map(({ id }) => id.valor));
+    return avisarDiasEnDescanso({ descansos, consultas, sinProducir }, guardadas);
   }
 
   private async planillaBorrador(planillaId: string | null): Promise<Readonly<PropiedadesDePlanilla> | null> {
@@ -123,6 +126,12 @@ export class RegistrarNovedades {
     }
   }
 }
+
+/** Horas con recargo sin precio ni producción: a destajo se pagarían con la hora mínima. */
+const quedoSinProducir = (novedad: Novedad): boolean => {
+  const { clase, ...escrito } = novedad.instantanea();
+  return clase === CLASE_EN_DESCANSO && faltaLoProducido(escrito, { aDestajo: true });
+};
 
 export function intervencionDe(
   novedad: Novedad,

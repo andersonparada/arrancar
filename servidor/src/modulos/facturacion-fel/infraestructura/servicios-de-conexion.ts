@@ -33,11 +33,13 @@ export async function nombreDeLaEmpresaEnCurso(): Promise<string> {
 }
 
 export class NitDeLaEmpresaDrizzle implements NitDeLaEmpresa {
+  /** Con la fila compartida hasta el final de la transacción: el NIT no cambia mientras se activa la conexión. */
   async obtener(): Promise<string | null> {
     const [fila] = await transaccionEnCurso()
       .select({ nit: empresas.nit })
       .from(empresas)
-      .where(eq(empresas.id, sql`${deLaTransaccion.empresa()}`));
+      .where(eq(empresas.id, sql`${deLaTransaccion.empresa()}`))
+      .for('share');
     return fila?.nit ?? null;
   }
 }

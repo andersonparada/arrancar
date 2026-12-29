@@ -36,6 +36,10 @@ const nitSql = sql<string | null>`case when ${documentos.tipo} = 'factura_especi
 /** Los intereses de una nota de débito son gasto financiero (U15): no se suman como compra. */
 const noEsDeIntereses = sql`${documentos.claseDeCargo} is distinct from 'intereses'`;
 
+/** Fuera del libro también se ven los recibos; el que ya tiene factura no se suma otra vez: cuenta la factura. */
+const sinReciboYaFacturado = sql`not exists (select 1 from ${documentos} as su_factura
+  where su_factura.respalda_documento_id = ${documentos.id} and su_factura.estado = 'vigente')`;
+
 /**
  * Los documentos vigentes de la empresa dentro del rango, sin los intereses de las notas de débito; salvo que se pida
  * lo contrario, solo los del libro.
@@ -47,7 +51,7 @@ function documentosDelRango(empresaId: string, rango: RangoDePeriodos, soloDelLi
     noEsDeIntereses,
     gte(documentos.periodo, rango.desde),
     lte(documentos.periodo, rango.hasta),
-    soloDelLibro ? eq(documentos.muestraEnReportesSat, true) : undefined,
+    soloDelLibro ? eq(documentos.muestraEnReportesSat, true) : sinReciboYaFacturado,
   );
 }
 

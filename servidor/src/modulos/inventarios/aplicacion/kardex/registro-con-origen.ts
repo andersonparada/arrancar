@@ -117,7 +117,7 @@ export abstract class RegistroConOrigen<Datos extends DatosDeOrdenConOrigen> {
       articulos: resueltos.articulos,
     });
     return {
-      respuesta: respuestaDeOrden(documento, movimientos),
+      respuesta: respuestaDeOrden(documento, movimientos, resueltos.articulos),
       eventos: [...propios, ...registro.eventosDeRecalculo],
     };
   }

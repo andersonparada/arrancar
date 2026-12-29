@@ -18,6 +18,10 @@ export const esquemaFiltroDeDocumentos = z.object({
   estado: z.enum(['vigente', 'anulado', 'todos']).default('vigente'),
   destino: z.enum(DESTINOS_DE_DOCUMENTO).optional(),
   tipo: z.enum(TIPOS_DE_DOCUMENTO).optional(),
+  sinFactura: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((valor) => (valor === 'true' ? true : undefined)),
   pagina: z.coerce.number().int().min(1).default(1),
   limite: z.coerce.number().int().min(1).max(LIMITE_MAXIMO).default(LIMITE_POR_OMISION),
 });

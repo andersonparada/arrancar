@@ -3,9 +3,19 @@ import { check } from 'drizzle-orm/pg-core';
 import { largo, largoOpcional, lista, type Cols } from './compartido.js';
 import { TIPOS_DE_DTE_DE_FORMA } from './formas-de-venta.tablas.js';
 
-export const ORIGENES_DE_CERTIFICACION = ['venta_formal', 'venta_de_control', 'regularizacion', 'devolucion'] as const;
-/** Los DTE que no emite la venta: la nota de crédito y la de abono de una devolución. */
-export const TIPOS_DE_DTE_DE_NOTA = ['NCRE', 'NABN'] as const;
+export const ORIGENES_DE_CERTIFICACION = [
+  'venta_formal',
+  'venta_de_control',
+  'regularizacion',
+  'devolucion',
+  'nota_de_venta',
+] as const;
+/** Los DTE que no emite la venta: de una devolución o de una nota de venta. */
+export const TIPOS_DE_DTE_DE_NOTA = ['NCRE', 'NABN', 'NDEB'] as const;
+const TIPOS_DE_DEVOLUCION = ['NCRE', 'NABN'] as const;
+const TIPOS_DE_NOTA_DE_VENTA = ['NCRE', 'NDEB'] as const;
+export const CAPTURAS_DE_CERTIFICACION = ['automatica', 'manual'] as const;
+export type CapturaDeCertificacion = (typeof CAPTURAS_DE_CERTIFICACION)[number];
 export const MEDIOS_DE_CERTIFICACION = ['certificador', 'transcripcion', 'importacion'] as const;
 export const VERIFICACIONES = ['sin_verificar', 'verificado', 'con_diferencias', 'no_encontrado'] as const;
 export const CAMPOS_VERIFICABLES = [
@@ -28,6 +38,7 @@ export type ColumnasDeCertificacion = Cols<
   | 'empresaId'
   | 'origen'
   | 'medio'
+  | 'captura'
   | 'subtipoDeImportacion'
   | 'importacionId'
   | 'autorizacion'
@@ -60,16 +71,17 @@ export type ColumnasDeCertificacion = Cols<
 >;
 type T = ColumnasDeCertificacion;
 
-/** La nota de una devolución es la única que lleva NCRE o NABN, y solo transcrita (VCJ-14). */
 const restriccionesDeNota = (t: T) => [
   check(
-    'certificaciones_fel_devolucion_solo_transcrita',
-    sql`${t.origen} <> 'devolucion' or ${t.medio} = 'transcripcion'`,
+    'certificaciones_fel_nota_segun_origen',
+    sql`case ${t.origen}
+      when 'devolucion' then ${t.tipoDte} in (${lista(TIPOS_DE_DEVOLUCION)})
+      when 'nota_de_venta' then ${t.tipoDte} in (${lista(TIPOS_DE_NOTA_DE_VENTA)})
+      else ${t.tipoDte} not in (${lista(TIPOS_DE_DTE_DE_NOTA)})
+    end`,
   ),
-  check(
-    'certificaciones_fel_nota_solo_en_devolucion',
-    sql`(${t.origen} = 'devolucion') = (${t.tipoDte} in (${lista(TIPOS_DE_DTE_DE_NOTA)}))`,
-  ),
+  check('certificaciones_fel_captura_valida', sql`${t.captura} in (${lista(CAPTURAS_DE_CERTIFICACION)})`),
+  check('certificaciones_fel_manual_del_certificador', sql`${t.captura} <> 'manual' or ${t.medio} = 'certificador'`),
 ];
 
 /** Qué es la certificación y cómo llegó: transcripción, certificador o importación (§25.17.3 y §25.20). */
@@ -158,7 +170,8 @@ export const restriccionesDeVerificacion = (t: T) => [
   ),
   check(
     'certificaciones_fel_nacen_sin_verificar',
-    sql`${t.verificacion} <> 'sin_verificar' or ${t.medio} = 'transcripcion' or ${t.subtipoDeImportacion} = 'excel'`,
+    sql`${t.verificacion} <> 'sin_verificar' or ${t.medio} = 'transcripcion' or ${t.subtipoDeImportacion} = 'excel'
+      or ${t.captura} = 'manual'`,
   ),
   check(
     'certificaciones_fel_verificada_por_persona',
@@ -179,31 +192,5 @@ export const restriccionesDeDiferencias = (t: T) => [
   check(
     'certificaciones_fel_diferencias_coherentes',
     sql`(${t.verificacion} = 'con_diferencias') = (${t.camposConDiferencias} is not null and cardinality(${t.camposConDiferencias}) > 0)`,
-  ),
-];
-
-/** La anulación ante la SAT se anota en la misma fila: nunca se borra el DTE (contador F6). */
-export const restriccionesDeAnulacionSat = (t: T) => [
-  check('certificaciones_fel_estado_sat_valido', sql`${t.estadoSat} in ('vigente', 'anulado')`),
-  check(
-    'certificaciones_fel_anulacion_completa',
-    sql`(${t.estadoSat} = 'anulado') = (num_nonnulls(${t.anuladoEnLaSatEn}, ${t.motivoDeAnulacionSat}, ${t.medioDeAnulacion}, ${t.anulacionRegistradaPor}, ${t.anulacionRegistradaEn}) = 5)`,
-  ),
-  check(
-    'certificaciones_fel_constancia_con_anulacion',
-    sql`${t.anulacionArchivoId} is null or ${t.estadoSat} = 'anulado'`,
-  ),
-  check(
-    'certificaciones_fel_medio_de_anulacion_valido',
-    sql`${t.medioDeAnulacion} is null or ${t.medioDeAnulacion} in ('certificador', 'transcripcion')`,
-  ),
-  largoOpcional('certificaciones_fel_motivo_de_anulacion_largo', t.motivoDeAnulacionSat, 255),
-];
-
-/** Solo se descarta una transcripción de una venta formal que la SAT no tiene anulada (VCJ-9). */
-export const restriccionesDeDescarte = (t: T) => [
-  check(
-    'certificaciones_fel_descartada_solo_transcrita',
-    sql`${t.descartadaEn} is null or (${t.medio} = 'transcripcion' and ${t.origen} in ('venta_formal', 'devolucion') and ${t.estadoSat} = 'vigente')`,
   ),
 ];

@@ -16,6 +16,7 @@ import { politicaPorAlcanceOSi } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { documentos as documentosDeInventario } from '../../../inventarios/infraestructura/persistencia/documentos.tablas.js';
+import type { DestinoDeLoHecho } from '../../dominio/insumos-de-devolucion.js';
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import type { ClaseDeCaja } from './cajas.tablas.js';
 import { columnasDeAnulacion } from './compartido.js';
@@ -97,6 +98,8 @@ const columnasDeLineas = {
   movimientoDeSalidaId: uuid(),
   documentoDeInventarioId: uuid(),
   costoAlRegistrar: numeric({ precision: 14, scale: 2 }),
+  /** Solo en lo hecho al momento de venderlo (PRO-4b); sus insumos van en `insumos_devueltos`. */
+  destinoDeReceta: text().$type<DestinoDeLoHecho>(),
   ...marcasDeTiempo,
   ...autoria,
 };
@@ -130,6 +133,7 @@ const indicesDeLinea = (t: TLinea) => [
   unique('lineas_de_devolucion_fila_unica')
     .on(t.devolucionId, t.lineaDeVentaId, t.movimientoDeSalidaId)
     .nullsNotDistinct(),
+  unique('lineas_de_devolucion_id_empresa_unico').on(t.id, t.empresaId),
   index('lineas_de_devolucion_linea_idx').on(t.lineaDeVentaId),
   index('lineas_de_devolucion_venta_idx').on(t.ventaId),
   index('lineas_de_devolucion_movimiento_idx')
@@ -141,6 +145,10 @@ const indicesDeLinea = (t: TLinea) => [
 ];
 
 const checksDeLinea = (t: TLinea) => [
+  check(
+    'lineas_de_devolucion_destino_de_receta',
+    sql`${t.destinoDeReceta} in ('no_preparado', 'perdido', 'consumido')`,
+  ),
   check('lineas_de_devolucion_cantidad_positiva', sql`${t.cantidad} > 0`),
   check('lineas_de_devolucion_monto_no_negativo', sql`${t.monto} >= 0`),
   check(

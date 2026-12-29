@@ -9,6 +9,7 @@ import {
   esquemaParamsConexion,
   esquemaReanudacion,
 } from './conexiones.esquemas-http.js';
+import { limitarPruebas } from './limite-de-pruebas.js';
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
@@ -40,10 +41,11 @@ function rutasDeDatos(app: Aplicacion, conexiones: ConexionesControlador): void 
 
 function rutasDeEstado(app: Aplicacion, conexiones: ConexionesControlador): void {
   const schema = { tags, params };
-  app.post(`${UNA}/probar`, { schema, preHandler: con('probar'), handler: conexiones.probar });
+  const probar = [con('probar'), ...limitarPruebas(app)];
+  app.post(`${UNA}/probar`, { schema, preHandler: probar, handler: conexiones.probar });
   app.post(`${UNA}/factura-de-prueba`, {
     schema: { ...schema, body: esquemaFacturaDePrueba },
-    preHandler: con('probar'),
+    preHandler: probar,
     handler: conexiones.facturaDePrueba,
   });
   app.post(`${UNA}/activar`, { schema, preHandler: con('activar'), handler: conexiones.activar });

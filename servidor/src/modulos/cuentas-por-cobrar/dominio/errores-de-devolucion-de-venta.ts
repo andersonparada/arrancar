@@ -64,3 +64,7 @@ export class SaldoDeLaDevolucionUsado extends ReglaDeNegocioInfringida {
     super('Lo que quedó a favor del cliente ya se usó: anule primero lo que se hizo con ese saldo.');
   }
 }
+
+export class FaltaElDestinoDeLoHecho extends DatoInvalido {
+  readonly codigo = 'falta_destino_de_receta';
+}

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ilike, inArray, lte, notExists, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, lte, notExists, sql, isNull } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
@@ -114,6 +114,8 @@ function condicionDeDisponibles({ terceroId, texto, desde, hasta }: FiltroDeLine
     .where(eq(lineasDeCompras.lineaDeDocumentoId, lineasDeDocumento.id));
   return and(
     eq(documentos.estado, 'vigente'),
+    // La factura de un recibo no es otra compra: se liga la línea del recibo.
+    isNull(documentos.respaldaDocumentoId),
     notExists(sinCompra),
     terceroId ? delTercero(terceroId) : undefined,
     texto ? delNombre(texto) : undefined,

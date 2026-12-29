@@ -48,6 +48,12 @@ export const ALTAS_QUE_SE_ANULAN: readonly AltaQueSeAnula[] = [
     anulacion: 'libro-de-compras.documento_anulado',
     llave: 'documentoId',
   },
+  // La factura de un recibo (FAC-LLEGA) se anula como cualquier documento.
+  {
+    alta: 'libro-de-compras.recibo_respaldado',
+    anulacion: 'libro-de-compras.documento_anulado',
+    llave: 'documentoId',
+  },
   {
     alta: 'caja-chica.comprobante_asignado',
     anulacion: 'caja-chica.comprobante_quitado',

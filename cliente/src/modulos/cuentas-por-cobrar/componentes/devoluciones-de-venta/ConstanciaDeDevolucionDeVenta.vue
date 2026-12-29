@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DESTINOS_DE_LO_HECHO } from '../../composables/devoluciones-de-venta/lo-hecho-al-momento';
 import { numeroDeDevolucionDeVenta } from '../../composables/saldos/lista-de-devoluciones';
 import { formatearCantidadDeInventario, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DevolucionDeVenta } from '../../servicios/devoluciones-de-venta.api';
@@ -6,6 +7,7 @@ import type { Venta } from '../../servicios/ventas.api';
 
 /** La hoja que firma quien recibe. Siempre blanca con letra negra, para imprimir. */
 defineProps<{ devolucion: DevolucionDeVenta; venta: Venta; empresa: string }>();
+const queLePaso = (destino: string) => DESTINOS_DE_LO_HECHO.find((d) => d.valor === destino)?.texto;
 </script>
 
 <template>
@@ -30,6 +32,7 @@ defineProps<{ devolucion: DevolucionDeVenta; venta: Venta; empresa: string }>();
       <li v-for="linea in devolucion.lineas" :key="linea.lineaDeVentaId" class="flex justify-between gap-3 py-1">
         <span class="min-w-0 break-words">
           {{ formatearCantidadDeInventario(linea.cantidad) }} x {{ linea.descripcion }}
+          <span v-if="linea.destinoDeReceta" class="block text-xs">{{ queLePaso(linea.destinoDeReceta) }}</span>
         </span>
         <span class="shrink-0 tabular-nums">{{ formatearMonto(linea.monto) }}</span>
       </li>

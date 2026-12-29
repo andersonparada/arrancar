@@ -104,6 +104,7 @@ export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
       motivoSinCredito: factura.motivoSinCredito as MotivoSinCredito | null,
       regimenIvaDeLaEmpresa: factura.regimenIvaDeLaEmpresa,
       fechaEmision: factura.fechaEmision,
+      ...(factura.respaldaDocumentoId ? { respaldaUnRecibo: true } : {}),
       muestraEnReportesSat: factura.muestraEnReportesSat,
       moneda: factura.moneda,
       total: aCentavos(factura.total),

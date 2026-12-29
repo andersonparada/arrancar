@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { ConsultarAviso } from '../aplicacion/casos-uso/bandeja/consultar-aviso.js';
 import type { ListarSolicitudes, ObtenerSolicitud } from '../aplicacion/casos-uso/bandeja/consultar-bandeja.js';
 import type { ReenviarSolicitud } from '../aplicacion/casos-uso/bandeja/reenviar-solicitud.js';
 import type { ReintentarSolicitud } from '../aplicacion/casos-uso/bandeja/reintentar-solicitud.js';
@@ -18,6 +19,7 @@ export interface CasosDeUsoDeLaBandeja {
   reintentar: ReintentarSolicitud;
   reenviar: ReenviarSolicitud;
   subirXml: SubirXmlCertificado;
+  aviso: ConsultarAviso;
 }
 
 type Parametros = z.output<typeof esquemaParamsSolicitud>;
@@ -28,6 +30,8 @@ export class BandejaControlador {
 
   listar = (solicitud: FastifyRequest<{ Querystring: z.output<typeof esquemaConsultaDeBandeja> }>) =>
     this.casos.listar.ejecutar(operadorDe(solicitud), solicitud.query);
+
+  aviso = (solicitud: FastifyRequest) => this.casos.aviso.ejecutar(operadorDe(solicitud));
 
   obtener = (solicitud: DeUna) => this.casos.obtener.ejecutar(operadorDe(solicitud), solicitud.params);
 

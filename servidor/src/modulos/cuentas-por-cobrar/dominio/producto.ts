@@ -36,6 +36,8 @@ export interface DatosDeProducto {
   categoriaDeVenta: string | null;
   conceptoDeIngresoId: string | null;
   claseFiscal: ClaseFiscalDeProducto;
+  /** La base legal de la exención (1 a 99); sin escribirla se conserva la que había. */
+  escenarioDeExencion?: number | null;
   activo: boolean;
   componentes: ComponenteDeCombo[];
   /** El precio se pacta en cada venta: `precio` es el menor que se acepta sin autorización. */
@@ -57,6 +59,22 @@ export class ProductoConVentas extends ReglaDeNegocioInfringida {
   readonly codigo = 'producto_con_ventas';
 }
 
+/** @throws ProductoInvalido si se pone base legal a lo gravado, o un número que no puede ser de la SAT. */
+function exigirEscenarioDeExencion({ claseFiscal, escenarioDeExencion = null }: DatosDeProducto): void {
+  if (escenarioDeExencion === null) return;
+  const valido = Number.isInteger(escenarioDeExencion) && escenarioDeExencion >= 1 && escenarioDeExencion <= 99;
+  if (claseFiscal === 'gravada' || !valido) {
+    throw new ProductoInvalido('La base legal de la exención (1 a 99) va solo en lo que no lleva IVA.');
+  }
+}
+
+/** Lo gravado no lo lleva; sin escribirlo se conserva el que había. */
+function escenarioQueQueda(antes: DatosDeProducto, nuevos: DatosDeProducto): number | null {
+  if (nuevos.claseFiscal === 'gravada') return null;
+  const escrito = nuevos.escenarioDeExencion;
+  return escrito === undefined ? (antes.escenarioDeExencion ?? null) : escrito;
+}
+
 /** Revisa y normaliza lo que se escribió; el tipo manda sobre el artículo, la descarga y los componentes. */
 function datosValidos(datos: DatosDeProducto): Omit<PropiedadesDeProducto, 'id' | 'empresaId'> {
   exigirArticuloSegunTipo(datos.tipo, datos.articuloId);
@@ -64,6 +82,7 @@ function datosValidos(datos: DatosDeProducto): Omit<PropiedadesDeProducto, 'id' 
   exigirCasillasSegunTipo(datos.tipo, { precioAlVender, fueraDeBodega });
   const precio = exigirPrecio(datos.precio, { puedeSerCero: precioAlVender });
   exigirComponentesSegunTipo(datos.tipo, datos.componentes, precio);
+  exigirEscenarioDeExencion(datos);
   return {
     ...datos,
     precioAlVender,
@@ -91,6 +110,16 @@ export class Producto extends Entidad<ProductoId> {
   }
 
   /**
+   * La receta de un platillo cambió de forma. Vale aunque tenga ventas: cada línea guardó la suya.
+   * @returns `false` si ya descargaba así o no es un platillo.
+   */
+  cambiarFormaDeHacer(descarga: 'existencia' | 'receta'): boolean {
+    if (this.propiedades.tipo !== 'platillo' || this.propiedades.descarga === descarga) return false;
+    this.propiedades = { ...this.propiedades, descarga };
+    return true;
+  }
+
+  /**
    * @throws ProductoConVentas si ya tiene ventas y se cambia su tipo, su artículo o su descarga.
    */
   cambiarDatos(datos: DatosDeProducto, { conVentas }: { conVentas: boolean }): void {
@@ -99,7 +128,8 @@ export class Producto extends Entidad<ProductoId> {
     if (conVentas && (nuevos.tipo !== tipo || nuevos.articuloId !== articuloId || nuevos.descarga !== descarga)) {
       throw new ProductoConVentas('El producto ya tiene ventas: su tipo, su artículo y su descarga no se cambian.');
     }
-    this.propiedades = { ...this.propiedades, ...nuevos };
+    const escenarioDeExencion = escenarioQueQueda(this.propiedades, nuevos);
+    this.propiedades = { ...this.propiedades, ...nuevos, escenarioDeExencion };
   }
 
   /**

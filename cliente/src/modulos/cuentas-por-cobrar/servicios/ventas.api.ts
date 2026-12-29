@@ -110,6 +110,8 @@ export interface LineaDeVenta {
   total: string;
   /** `pendiente`: se vendió sin existencia y está por descargar. */
   estadoDeDescarga: 'no_aplica' | 'pendiente' | 'hecha' | 'revertida';
+  /** `receta`: se hace al momento de venderlo. */
+  descarga?: 'existencia' | 'receta' | 'ninguna';
 }
 
 export interface PagoDeVenta {

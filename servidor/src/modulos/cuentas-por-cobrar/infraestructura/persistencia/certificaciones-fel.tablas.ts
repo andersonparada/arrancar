@@ -13,13 +13,17 @@ import { usuarios } from '../../../core/identidad/infraestructura/persistencia/u
 import { documentos as documentosDeVenta } from '../../../libro-de-ventas/infraestructura/persistencia/documentos.tablas.js';
 import {
   restriccionesDeAnulacionSat,
-  restriccionesDeArchivosDistintos,
   restriccionesDeDescarte,
+  type EstadoEnLaSat,
+} from './certificaciones-fel-sat.restricciones.js';
+import {
+  restriccionesDeArchivosDistintos,
   restriccionesDeDiferencias,
   restriccionesDeIdentidad,
   restriccionesDeLaPruebaDelCertificador,
   restriccionesDeOrigen,
   restriccionesDeVerificacion,
+  type CapturaDeCertificacion,
   type ColumnasDeCertificacion as T,
   type MedioDeCertificacion,
   type OrigenDeCertificacion,
@@ -116,6 +120,7 @@ export const certificacionesFel = esquemaCuentasPorCobrar.table(
       .references(() => empresas.id, { onDelete: 'cascade' }),
     origen: text().$type<OrigenDeCertificacion>().notNull(),
     medio: text().$type<MedioDeCertificacion>().notNull(),
+    captura: text().$type<CapturaDeCertificacion>().notNull().default('automatica'),
     subtipoDeImportacion: text().$type<'xml' | 'excel'>(),
     importacionId: uuid(),
     autorizacion: uuid().notNull(),
@@ -140,7 +145,7 @@ export const certificacionesFel = esquemaCuentasPorCobrar.table(
       .notNull()
       .default(deLaTransaccion.usuario())
       .references(() => usuarios.id),
-    estadoSat: text().$type<'vigente' | 'anulado'>().notNull().default('vigente'),
+    estadoSat: text().$type<EstadoEnLaSat>().notNull().default('vigente'),
     anuladoEnLaSatEn: timestamp({ withTimezone: true }),
     fechaDeAnulacionSat: date().generatedAlwaysAs(sql`((anulado_en_la_sat_en at time zone 'America/Guatemala')::date)`),
     motivoDeAnulacionSat: text(),

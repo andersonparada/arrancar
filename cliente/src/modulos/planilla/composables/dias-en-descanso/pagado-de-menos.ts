@@ -1,6 +1,8 @@
 import type {
   AsuetoSinPagar,
+  FechaConHorasSinProducir,
   FechaConRecargos,
+  FechaConUnidadesSinSeparar,
   FechaEnDescanso,
   RevisionDeLaPlanilla,
 } from '../../servicios/revision.api';
@@ -21,13 +23,24 @@ export interface PanelDeAsuetos {
   concepto: string | null;
   /** Recargos que quedaron en una fecha común: impiden aprobar. */
   recargos: FechaConRecargos[];
+  /** A destajo, horas con recargo sin lo producido. */
+  horasSinProducir: FechaConHorasSinProducir[];
+  /** Unidades de un medio asueto sin separar. */
+  unidadesSinSeparar: FechaConUnidadesSinSeparar[];
+  proponerReparto: boolean;
 }
 
 const centavos = (monto: string | undefined): number => Math.round(Number(monto ?? 0) * 100);
 
 type DeLaRevision = Pick<
   RevisionDeLaPlanilla,
-  'diasEnDescanso' | 'recargosEnDiaComun' | 'asuetosSinPagar' | 'conceptoParaElRecargo'
+  | 'diasEnDescanso'
+  | 'recargosEnDiaComun'
+  | 'asuetosSinPagar'
+  | 'conceptoParaElRecargo'
+  | 'horasSinProducir'
+  | 'unidadesEnMedioAsueto'
+  | 'proponerReparto'
 >;
 
 const SIN_REVISION = {
@@ -35,14 +48,20 @@ const SIN_REVISION = {
   asuetosSinPagar: [],
   recargosEnDiaComun: [],
   conceptoParaElRecargo: null,
+  horasSinProducir: [],
+  unidadesEnMedioAsueto: [],
+  proponerReparto: false,
 };
 
 /** Nulo si no hay nada que mostrar. */
 export function panelDeAsuetos(revision: Partial<DeLaRevision> | null = null): PanelDeAsuetos | null {
   const datos = { ...SIN_REVISION, ...revision };
   const { diasEnDescanso: fechas, asuetosSinPagar: sinPagar, recargosEnDiaComun: recargos } = datos;
-  if (!fechas.length && !sinPagar.length && !recargos.length) return null;
-  return { fechas, sinPagar, recargos, concepto: datos.conceptoParaElRecargo };
+  const { horasSinProducir, unidadesEnMedioAsueto: unidadesSinSeparar, proponerReparto } = datos;
+  const listas = [fechas, sinPagar, recargos, horasSinProducir, unidadesSinSeparar];
+  if (listas.every((lista) => lista.length === 0)) return null;
+  const destajo = { horasSinProducir, unidadesSinSeparar, proponerReparto };
+  return { fechas, sinPagar, recargos, concepto: datos.conceptoParaElRecargo, ...destajo };
 }
 
 /** Una fila por persona: el asueto y el séptimo que faltan y el recargo de sus días comunes. */

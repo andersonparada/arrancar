@@ -7,7 +7,10 @@ import type { ArchivosDeSoporte } from '../../../puertos/soporte-y-factura.js';
 import type { DependenciasDeAjustes } from '../../ajustes/dependencias-de-ajustes.js';
 import type { DependenciasDeVentas } from '../dependencias-de-ventas.js';
 
-export type DatosDeReclasificacion = OrdenesEntreModulos['inventarios.reclasificar_salida_por_venta']['datos'];
+export type DatosDeReclasificacion = OrdenesEntreModulos['inventarios.reclasificar_salida_por_venta']['datos'] & {
+  /** Lo que dicen los ajustes; sin ella, que la venta se anuló. */
+  observaciones?: string;
+};
 
 /** La orden junta el kardex, los ajustes y las salidas de venta, y comprueba permisos del módulo. */
 export interface DependenciasDeReclasificacion extends DependenciasDeAjustes, DependenciasDeVentas {
@@ -24,6 +27,11 @@ export interface SalidaPorReemplazar {
   renglones: (SalidaDevolvible & { porDevolver: bigint })[];
   movimientos: readonly MovimientoDelKardex[];
 }
+
+/** Lo que un ajuste de faltante necesita de una salida: de qué documento viene y qué se declara perdido. */
+export type SalidaPorAjustar = Pick<SalidaPorReemplazar, 'origenId' | 'documento'> & {
+  renglones: Pick<SalidaPorReemplazar['renglones'][number], 'articuloId' | 'loteId' | 'porDevolver'>[];
+};
 
 /** Lo que se acaba de registrar para reemplazar una salida. */
 export interface Reemplazo {

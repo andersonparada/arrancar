@@ -18,6 +18,7 @@ export function descargarLoEntregado(
   return descargas.descargar({
     operador,
     origenId: ventaId,
+    ventaId,
     caja: preparada.caja,
     fecha: preparada.fecha.fecha,
     lineas: entregadas.flatMap((linea) => renglonesDeLinea(linea, idsDeLineas.get(linea.orden))),

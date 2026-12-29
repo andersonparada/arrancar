@@ -42,6 +42,9 @@ export const CUENTAS_DE_COSTOS_Y_GASTOS = `
 5.1.18;Producción propia trasladada a bodega;Sí;Deudora;Resultados;Costo de producción;No;;No;Deducible
 5.1.19;Productos entregados al personal (contrapartida);Sí;Acreedora;Resultados;Gastos de administración;No;;No;Deducible
 5.1.20;Ajustes del neto de planilla;Sí;Deudora;Resultados;Gastos de administración;No;;No;No deducible
+5.1.21;Mano de obra pasada a producción;Sí;Acreedora;Resultados;Costo de producción;No;;No;Deducible
+5.1.22;Gastos indirectos pasados a producción;Sí;Acreedora;Resultados;Costo de producción;No;;No;Deducible
+5.1.23;Variación de producción;Sí;Deudora;Resultados;Costo de producción;No;;No;Deducible
 5.2;Costos y pérdidas de cultivos;No;Deudora;Resultados;;No;;No;No aplica
 5.2.01;Pérdidas agrícolas con acta;Sí;Deudora;Resultados;Otros gastos;No;;No;Deducible
 5.2.02;Pérdidas agrícolas sin acta;Sí;Deudora;Resultados;Otros gastos;No;;No;No deducible

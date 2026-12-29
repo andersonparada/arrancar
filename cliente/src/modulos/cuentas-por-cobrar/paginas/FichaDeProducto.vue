@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link, Pencil, Trash2 } from 'lucide-vue-next';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -14,6 +15,7 @@ import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 const props = defineProps<{ productoId: string }>();
 
+const conReceta = usarSesion().moduloActivo('produccion');
 const ventana = VENTANAS_CUENTAS_POR_COBRAR.productos;
 const { registro, cargando, fallo, cargar, editar, eliminar } = usarFichaDeProducto(props.productoId);
 const vinculo = usarVincularArticulo(registro);
@@ -50,7 +52,7 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'cuentas-por
       </BotonBase>
     </EncabezadoPagina>
 
-    <DatosDelRegistro :detalles="detallesCompletosDeProducto(registro)" />
+    <DatosDelRegistro :detalles="detallesCompletosDeProducto(registro, conReceta)" />
     <VentanaDeVincularArticulo
       :abierta="vinculo.abierta.value"
       :producto="registro.nombre"

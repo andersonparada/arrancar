@@ -34,6 +34,7 @@ export class CatalogosDelKardexDrizzle implements CatalogosDelKardex {
         manejaVencimiento: articulos.manejaVencimiento,
         conceptoDeGastoId: articulos.conceptoDeGastoId,
         activo: articulos.activo,
+        llevaExistencia: articulos.llevaExistencia,
       })
       .from(articulos)
       .where(inArray(articulos.id, [...ids]));

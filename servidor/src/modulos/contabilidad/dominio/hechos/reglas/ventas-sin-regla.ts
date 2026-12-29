@@ -1,5 +1,6 @@
 import '../../../../core/contratos/cuentas-por-cobrar.contratos.js';
 import '../../../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
+import '../../../../core/contratos/cuentas-por-cobrar-certificacion.contratos.js';
 import '../../../../core/contratos/cuentas-por-cobrar-dinero-guardado.contratos.js';
 import '../../../../core/contratos/libro-de-ventas.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
@@ -21,6 +22,8 @@ const SIN_REGLA: Record<EventoDeVentas, true> = {
   'cuentas-por-cobrar.venta_registrada': true,
   'cuentas-por-cobrar.venta_entregada': true,
   'cuentas-por-cobrar.venta_anulada': true,
+  'cuentas-por-cobrar.venta_certificada': true,
+  'cuentas-por-cobrar.venta_sin_factura_ajustada': true,
   'cuentas-por-cobrar.devolucion_de_venta_registrada': true,
   'cuentas-por-cobrar.devolucion_de_venta_anulada': true,
   'cuentas-por-cobrar.cobro_registrado': true,

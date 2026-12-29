@@ -3,6 +3,7 @@ import type {
   DatosDeBajaDeDocumentoDeCompra,
   DatosDeDocumentoAnulado,
   DatosDeDocumentoRegistrado,
+  DatosDeReciboRespaldado,
 } from '../../core/contratos/libro-de-compras.contratos.js';
 import type { DatosDeCambioDeMarca } from '../../core/contratos/libro-de-compras-inventario.contratos.js';
 
@@ -14,6 +15,15 @@ export class DocumentoRegistrado extends EventoDominio<DatosDeDocumentoRegistrad
   override readonly version = 3;
 
   constructor(datos: DatosDeDocumentoRegistrado) {
+    super(datos);
+  }
+}
+
+/** La factura de un recibo sacó el IVA de su costo (Contabilidad lo asienta en la misma transacción). */
+export class ReciboRespaldado extends EventoDominio<DatosDeReciboRespaldado> {
+  readonly nombre = 'libro-de-compras.recibo_respaldado';
+
+  constructor(datos: DatosDeReciboRespaldado) {
     super(datos);
   }
 }

@@ -57,3 +57,11 @@ export class MotivoDelPeriodoInvalido extends DatoInvalido {
     super('Escriba el motivo (hasta 500 caracteres).', { campo: 'motivo' });
   }
 }
+
+export class DeclaracionConFacturasPendientes extends ReglaDeNegocioInfringida {
+  readonly codigo = 'declaracion_con_facturas_pendientes';
+
+  constructor(pendientes: readonly string[]) {
+    super(`${pendientes.join(' ')} Para declarar así, escriba el motivo.`, { campo: 'motivo' });
+  }
+}

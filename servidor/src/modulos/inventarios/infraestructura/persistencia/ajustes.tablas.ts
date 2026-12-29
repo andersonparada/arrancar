@@ -58,6 +58,9 @@ export const ajustes = esquemaInventarios.table(
     unique('ajustes_id_empresa_unico').on(t.id, t.empresaId),
     index('ajustes_bodega_fecha_idx').on(t.bodegaId, t.fecha),
     index('ajustes_estado_idx').on(t.empresaId, t.estado, t.fecha),
+    index('ajustes_perdidas_por_aprobar_idx')
+      .on(t.empresaId, t.bodegaId)
+      .where(sql`${t.origen} = 'produccion' and ${t.estado} = 'por_aprobar'`),
     ...reglasDeAjuste(t),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_BODEGAS, 'bodega_id'),

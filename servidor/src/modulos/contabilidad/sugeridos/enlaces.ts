@@ -1,5 +1,10 @@
 import type { RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
-import { ENLACES_DE_CULTIVOS, ENLACES_DE_INVENTARIOS, ENLACES_DE_OTROS_MODULOS } from './enlaces-por-modulo.js';
+import {
+  ENLACES_DE_CULTIVOS,
+  ENLACES_DE_INVENTARIOS,
+  ENLACES_DE_OTROS_MODULOS,
+  ENLACES_DE_PRODUCCION,
+} from './enlaces-por-modulo.js';
 import { ENLACES_PRINCIPALES } from './enlaces-principales.js';
 import { lineasDe } from './lineas.js';
 
@@ -19,13 +24,14 @@ const enlacesDe = (...bloques: string[]): EnlaceSugerido[] =>
   }));
 
 /**
- * Un archivo que se importa entero falla entero si una fila nombra la llave de un módulo apagado; por eso lo de Cultivos
- * y lo de los otros módulos va aparte.
+ * Un archivo que se importa entero falla entero si una fila nombra la llave de un módulo apagado; por eso lo de Cultivos,
+ * lo de Producción y lo de los otros módulos va aparte.
  */
 export const ENLACES_SUGERIDOS = {
   principales: enlacesDe(ENLACES_PRINCIPALES, ENLACES_DE_INVENTARIOS),
   cultivos: enlacesDe(ENLACES_DE_CULTIVOS),
   otros: enlacesDe(ENLACES_DE_OTROS_MODULOS),
+  produccion: enlacesDe(ENLACES_DE_PRODUCCION),
 };
 
 /** Los roles que se dejan sin enlace a propósito, y por qué. */
@@ -39,4 +45,8 @@ export const ROLES_SIN_ENLACE_SUGERIDO: Partial<Record<RolDeCuenta, string>> = {
   iva_no_acreditable: 'Sin enlace el IVA se suma al costo, que es lo correcto si no hay crédito fiscal.',
   recuperacion_de_provisiones_laborales: 'Sin enlace baja el mismo gasto, que es lo correcto.',
   costos_manuales_de_activos: 'La cuenta se elige por procedencia cuando se usa.',
+  ventas_por_certificar: 'Transitoria de la factura electrónica; el contador todavía no le asigna cuenta sugerida.',
+  clientes_por_facturar: 'De la factura electrónica; el contador todavía no le asigna cuenta sugerida.',
+  tarjeta_por_liquidar: 'De la factura electrónica; el contador todavía no le asigna cuenta sugerida.',
+  iva_pendiente_de_documentar: 'De la factura electrónica; el contador todavía no le asigna cuenta sugerida.',
 };

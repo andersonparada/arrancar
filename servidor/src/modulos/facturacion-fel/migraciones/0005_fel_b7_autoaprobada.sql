@@ -1,0 +1,1 @@
+ALTER TABLE "facturacion_fel"."solicitudes" ADD COLUMN "autoaprobada" boolean DEFAULT false NOT NULL;

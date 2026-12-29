@@ -8,6 +8,7 @@ const sinNada: DatosParaHallazgos = {
   recepcionesDeDocumentosAnulados: { cantidad: 0, referencias: [] },
   lineasEnLaBandeja: 0,
   ajustesPorAprobar: 0,
+  perdidasPorAprobar: { cantidad: 0, referencias: [] },
   conteosEnCurso: 0,
   sinConteoDelAno: false,
   trasladosEnTransito: 0,
@@ -95,5 +96,19 @@ describe('meses', () => {
   it('sumar meses cruza el año hacia los dos lados', () => {
     expect(sumarMeses('2026-12-01', 1)).toBe('2027-01-01');
     expect(sumarMeses('2026-01-01', -1)).toBe('2025-12-01');
+  });
+});
+
+describe('pérdidas de producción por aprobar', () => {
+  it('bloquean el cierre, a diferencia de los demás ajustes', () => {
+    const perdidasPorAprobar = { cantidad: 1, referencias: ['Ajuste 3'] };
+
+    const hallazgos = hallazgosDelCierre({ ...sinNada, ajustesPorAprobar: 1, perdidasPorAprobar });
+
+    expect(hallazgos.map((h) => [h.codigo, h.nivel])).toEqual([
+      ['perdidas_por_aprobar', 'bloquea'],
+      ['ajustes_por_aprobar', 'aviso'],
+    ]);
+    expect(hallazgos[0]!.mensaje).toContain('Apruébela o rechácela');
   });
 });

@@ -4,6 +4,7 @@ import { exigirEnCurso, revisarConteoDeUnaLinea } from '../../../dominio/conteo.
 import { ConteoInvalido } from '../../../dominio/errores-de-conteo.js';
 import type { ResultadoDeConteoDeArticulo, SolicitudDeConteoDeArticulo } from '../../dto/conteo.dto.js';
 import { ResolutorDeRenglones } from '../../kardex/resolutor-de-renglones.js';
+import { exigirSinSobra } from './exigir-sin-sobra.js';
 import type { ConteoGuardado } from '../../puertos/repositorio-de-conteos.js';
 import { buscarConteo, type DependenciasDeConteos } from './dependencias-de-conteos.js';
 
@@ -44,7 +45,10 @@ export class ContarArticulo {
     datos: { conteoId: string; articuloId: string; solicitud: SolicitudDeConteoDeArticulo },
   ) {
     const { articuloId, solicitud } = datos;
-    const { loteId, contado, observacion } = await this.resolver(solicitud, articuloId);
+    const { loteId, contado, observacion, articulo } = await this.resolver(solicitud, articuloId);
+    if (articulo.llevaExistencia === false) {
+      await exigirSinSobra(this.dependencias, { conteoId: datos.conteoId, loteId, contado, articulo });
+    }
     await this.dependencias.conteos.contar(datos.conteoId, {
       articuloId,
       loteId,
@@ -75,7 +79,7 @@ export class ContarArticulo {
 
   /** Lo contado, en la unidad base del artículo y ya revisado. */
   private async resolver(solicitud: SolicitudDeConteoDeArticulo, articuloId: string) {
-    const { renglones } = await this.resolutor.resolver([
+    const { renglones, articulos } = await this.resolutor.resolver([
       {
         articuloId,
         loteId: solicitud.loteId,
@@ -86,6 +90,6 @@ export class ContarArticulo {
     ]);
     const renglon = renglones[0]!;
     const revisado = revisarConteoDeUnaLinea({ contado: renglon.cantidad, observacion: solicitud.observacion });
-    return { loteId: renglon.loteId, ...revisado };
+    return { loteId: renglon.loteId, articulo: articulos.get(articuloId)!, ...revisado };
   }
 }

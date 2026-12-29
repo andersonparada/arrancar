@@ -14,9 +14,6 @@
 </dte:DireccionEmisor>
 </dte:Emisor>
 <dte:Receptor IDReceptor="76543218" NombreReceptor="Cliente de Prueba"/>
-<dte:Frases>
-<dte:Frase TipoFrase="1" CodigoEscenario="1"/>
-</dte:Frases>
 <dte:Items>
 <dte:Item BienOServicio="B" NumeroLinea="1">
 <dte:Cantidad>10</dte:Cantidad>
@@ -44,7 +41,7 @@
 </dte:Totales>
 <dte:Complementos>
 <dte:Complemento NombreComplemento="ReferenciasNota" URIComplemento="http://www.sat.gob.gt/face2/ComplementoReferenciaNota/0.1.0">
-<cno:ReferenciasNota xmlns:cno="http://www.sat.gob.gt/face2/ComplementoReferenciaNota/0.1.0" Version="0.1" NumeroAutorizacionDocumentoOrigen="9F8A6B5C-1D2E-4F3A-9B8C-7D6E5F4A3B2C" SerieDocumentoOrigen="9F8A6B5C" NumeroDocumentoOrigen="488525626" FechaEmisionDocumentoOrigen="2027-01-04" MotivoAjuste="Devolución"/>
+<cno:ReferenciasNota xmlns:cno="http://www.sat.gob.gt/face2/ComplementoReferenciaNota/0.1.0" Version="0.1" NumeroAutorizacionDocumentoOrigen="9F8A6B5C-1D2E-4F3A-9B8C-7D6E5F4A3B2C" SerieDocumentoOrigen="9F8A6B5C" NumeroDocumentoOrigen="489574202" FechaEmisionDocumentoOrigen="2027-01-04" MotivoAjuste="Devolución"/>
 </dte:Complemento>
 </dte:Complementos>
 </dte:DatosEmision>

@@ -73,6 +73,8 @@ export interface RepositorioDeConteos {
   bloquearLaBodega(bodegaId: string): Promise<void>;
   /** Si la bodega tiene un conteo en curso que el usuario ve. */
   hayConteoEnCurso(bodegaId: string): Promise<boolean>;
+  /** Si la bodega tiene pérdidas de producción por aprobar (PRO-0b). */
+  hayPerdidasPorAprobar(bodegaId: string): Promise<boolean>;
   /** Las existencias con cantidad mayor que cero de la bodega, solo de la categoría si se pide una. */
   existenciasDeLaBodega(bodegaId: string, categoriaId: string | null): Promise<ExistenciaDeLaBodega[]>;
   /** Si la bodega tiene movimientos vigentes con fecha posterior a la dada. */

@@ -51,6 +51,7 @@ async function devolver(): Promise<void> {
       :toda-la-venta="pantalla.todaLaVenta.value"
       :errores="errores"
       :enviando="pantalla.enviando.value"
+      :soporte="pantalla.soporte"
       @todo="pantalla.devolverTodo"
       @devolver="devolver"
     />

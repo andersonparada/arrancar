@@ -16,6 +16,7 @@ export interface Medicion {
   unidadOriginal: UnidadOriginal;
   varasPorLadoDeCuerda: number | null;
   documento: string | null;
+  dibujoId: string | null;
   /** El plano (PDF o foto); se sube con su propia acción. */
   archivoId: string | null;
   estado: 'vigente' | 'anulada';

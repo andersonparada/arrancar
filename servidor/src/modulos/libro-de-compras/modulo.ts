@@ -5,6 +5,7 @@ import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeDatosFiscalesComponidas } from './composicion/datos-fiscales.js';
 import { rutasDeDisputasComponidas } from './composicion/disputas.js';
 import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
+import { rutasDeRespaldoComponidas } from './composicion/respaldo.js';
 import { rutasDeDteRecibidosComponidas } from './composicion/dte-recibidos.js';
 import { rutasDeConceptosDeGasto } from './composicion/conceptos-de-gasto.js';
 import { rutasDeCombustibles } from './composicion/combustibles.js';
@@ -32,6 +33,7 @@ function componerRutas() {
     rutasDeCombustibles(),
     rutasDeVigenciasDeCombustible(),
     rutasDeDocumentosComponidas(),
+    rutasDeRespaldoComponidas(),
     rutasDeDisputasComponidas(),
     rutasDeDteRecibidosComponidas(),
     rutasDeLibro(),
@@ -85,6 +87,10 @@ export const moduloLibroDeCompras: DefinicionModulo = {
     {
       clave: 'libro-de-compras.documentos.crear',
       descripcion: 'Registrar documentos de compra (facturas, notas de crédito y recibos)',
+    },
+    {
+      clave: 'libro-de-compras.documentos.respaldar',
+      descripcion: 'Anotar la factura que llega después de un recibo («Ya me dieron la factura»)',
     },
     {
       clave: 'libro-de-compras.documentos.anular',

@@ -39,6 +39,5 @@ export const CONFIGURACION_DE_FACTURACION_FEL: readonly DefinicionConfiguracion[
     esquema: z.number().int().min(1).max(1440),
     predeterminado: 30,
     niveles: ['instalacion', 'empresa'],
-    enPreparacion: true,
   }),
 ];

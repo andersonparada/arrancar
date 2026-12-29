@@ -1,4 +1,5 @@
 import type { LineaVendida } from '../../dominio/devolucion-de-venta.js';
+import type { DestinoDeLoHecho } from '../../dominio/insumos-de-devolucion.js';
 import type { BajasDeLaDeuda } from '../../dominio/venta-por-devolver.js';
 import type { DevolucionDeVentaDto } from '../dto/devolucion-de-venta.dto.js';
 
@@ -62,6 +63,21 @@ export interface LineaDeDevolucionNueva {
   movimientoDeSalidaId: string | null;
   documentoDeInventarioId: string | null;
   costoAlRegistrar: string | null;
+  destinoDeReceta: DestinoDeLoHecho | null;
+}
+
+/** Un ingrediente que regresó al devolver algo hecho al momento. Su id es el origen de su documento. */
+export interface InsumoDevueltoNuevo {
+  id: string;
+  empresaId: string;
+  lineaDeDevolucionId: string;
+  ventaId: string;
+  cajaId: string;
+  claseDeCaja: VentaPorDevolver['claseDeCaja'];
+  movimientoDeSalidaId: string;
+  cantidadBase: string;
+  documentoDeInventarioId: string;
+  costoAlRegistrar: string;
 }
 
 /** Una devolución vigente, lo que basta para nombrarla y sumar lo devuelto. */
@@ -86,6 +102,7 @@ export interface RepositorioDeDevolucionesDeVenta extends LecturasDeDevoluciones
   porClave(claveDeIdempotencia: string): Promise<{ id: string; hashDelContenido: string } | null>;
   agregar(devolucion: DevolucionDeVentaNueva): Promise<void>;
   agregarLineas(lineas: LineaDeDevolucionNueva[]): Promise<void>;
+  agregarInsumos(insumos: InsumoDevueltoNuevo[]): Promise<void>;
   buscar(id: string): Promise<DevolucionDeVentaDto | null>;
   deLaVenta(ventaId: string): Promise<DevolucionDeVentaDto[]>;
 }

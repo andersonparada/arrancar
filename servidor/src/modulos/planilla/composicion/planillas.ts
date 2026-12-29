@@ -62,7 +62,7 @@ import { PoliticasDeDescuentosDelFiniquitoEnConfiguracion } from '../infraestruc
 import { SinAutorizacionDeAnticipos } from '../infraestructura/sin-autorizacion-de-anticipos.js';
 import { rutasDeLasLaboresSinPlanilla } from './labores-sin-planilla.js';
 import { controladorDeNovedades } from './novedades.js';
-import { diasComunesEnDescanso, recargosEnDiaComun, resolverDiasEnDescanso } from './dias-en-descanso.js';
+import { loAnotadoEnDescanso, resolverDiasEnDescanso } from './dias-en-descanso.js';
 import { rutasDeDiasEnDescanso } from '../http/dias-en-descanso.rutas.js';
 import { rutasDeNovedadesEnExcelComponidas } from './novedades-excel.js';
 import { controlDePrestaciones, rutasDeAvisosDelPago } from './prestaciones.js';
@@ -174,8 +174,7 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
     consultas: new ConsultasDePlanillasDrizzle(),
     ...calculoYReparto(grupos, politicas),
     politicas,
-    diasComunes: diasComunesEnDescanso(),
-    recargos: recargosEnDiaComun(),
+    ...loAnotadoEnDescanso(),
     ...{ recibos: new RepositorioDeRecibosDrizzle(), consultasDeRecibos: new ConsultasDeRecibosDrizzle() },
     ...{ aprobacion: new ConsultasDeAprobacionDrizzle(), cambios: new ConsultasDeCambiosDrizzle() },
     intervinientes: new RegistroDeIntervinientesDrizzle(),

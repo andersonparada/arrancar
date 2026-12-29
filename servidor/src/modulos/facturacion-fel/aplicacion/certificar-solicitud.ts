@@ -12,6 +12,8 @@ export interface PorArchivar {
   certificacion: CertificacionLeida;
   xml: Buffer;
   esDePractica: boolean;
+  /** Lo que no detiene la certificación, pero conviene que quede escrito. */
+  avisos?: readonly string[];
 }
 
 interface Dependencias {
@@ -59,7 +61,11 @@ export async function archivarCertificacion(
     recurso: RECURSO_DE_SOLICITUDES,
     registroId: solicitud.id,
     accion: 'crear',
-    anterior: { certificada: certificacion.autorizacion, por: 'el sistema, a petición de quien la pidió' },
+    anterior: {
+      certificada: certificacion.autorizacion,
+      por: 'el sistema, a petición de quien la pidió',
+      ...(datos.avisos?.length ? { avisos: datos.avisos } : {}),
+    },
   });
   return cambiosDeLaCertificada(certificacion, guardado.id);
 }

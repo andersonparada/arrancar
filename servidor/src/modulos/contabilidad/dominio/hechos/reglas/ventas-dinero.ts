@@ -13,3 +13,7 @@ const ROL_DEL_DESTINO: Partial<Record<DestinoDelDineroDeUnCobro, RolDeCuenta>> =
 
 export const rolDelDinero = (destino: DestinoDelDineroDeUnCobro): RolDeCuenta | null =>
   ROL_DEL_DESTINO[destino] ?? null;
+
+/** Lo cobrado en una venta que se certifica desde la venta: la tarjeta sí queda, por liquidar (contador, C6). */
+export const rolDelDineroAlCertificar = (destino: DestinoDelDineroDeUnCobro): RolDeCuenta | null =>
+  destino === 'tarjeta_por_liquidar' ? 'tarjeta_por_liquidar' : rolDelDinero(destino);

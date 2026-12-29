@@ -1,6 +1,6 @@
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
-import { LineaSinPrecio, ProductoNoVendible, ProductoPorVincular, VentaInvalida } from './errores-de-ventas.js';
-import { RequiereInventarios, RequiereProduccion } from './errores-de-descarga.js';
+import { LineaSinPrecio, ProductoNoVendible, VentaInvalida } from './errores-de-ventas.js';
+import { exigirVendible } from './producto-vendible.js';
 import {
   cantidadComoTexto,
   cantidadEnDiezmilesimas,
@@ -23,6 +23,7 @@ export interface ProductoParaVender {
   articuloId: string | null;
   precioEnCentavos: number;
   claseFiscal: ClaseFiscalDeProducto;
+  escenarioDeExencion?: number | null;
   conceptoDeIngresoId: string | null;
   activo: boolean;
   componentes: ComponenteParaVender[];
@@ -82,6 +83,7 @@ export interface LineaCalculada extends LotesDeFila {
   rebajaEnCentavos: number;
   rebajaSobreElTope: boolean;
   claseFiscal: ClaseFiscalDeProducto;
+  escenarioDeExencion?: number | null;
   conceptoDeIngresoId: string | null;
 }
 
@@ -104,26 +106,12 @@ export interface OpcionesDeCalculo {
    * vincularse a un artículo antes de venderse. Sin control, lo que descarga no se ofrece (§24.2).
    */
   controlaExistencias: boolean;
+  /** Recetas y producción está encendido: lo que se hace al momento se puede vender. */
+  hayProduccion?: boolean;
   /** Los menús activos del día de la venta que se nombran en las líneas. */
   menus?: MenusDelDia;
   /** Las líneas traen su precio porque copian una factura ya emitida (VCJ-9). */
   precioEscrito?: boolean;
-}
-
-/** Revisa que el producto (y los componentes de un combo) se pueda vender según lo que la empresa usa. */
-export function exigirVendible(
-  producto: ProductoParaVender,
-  { controlaExistencias }: { controlaExistencias: boolean },
-) {
-  if (!producto.activo) throw new ProductoNoVendible(`El producto «${producto.nombre}» está inactivo.`);
-  if (producto.descarga !== 'ninguna' && !controlaExistencias) throw new RequiereInventarios(producto.nombre);
-  if (producto.descarga === 'receta') throw new RequiereProduccion(producto.nombre);
-  if (producto.tipo === 'bien_sin_existencia' && !producto.fueraDeBodega && controlaExistencias) {
-    throw new ProductoPorVincular(
-      `«${producto.nombre}»: falta decir de dónde sale. Vincúlelo a un artículo de bodega o márquelo «No pasa por bodega» en Productos.`,
-    );
-  }
-  producto.componentes.forEach(({ producto: componente }) => exigirVendible(componente, { controlaExistencias }));
 }
 
 type DatosDeLinea = Omit<LineaCalculada, 'orden' | 'ordenDelCombo' | 'descuentoSobreElTope' | 'descuento'> & {
@@ -152,6 +140,7 @@ function lineaDe(producto: ProductoParaVender, cantidad: number, totalEnCentavos
     precioUnitario: deCentavos(producto.precioEnCentavos),
     total: deCentavos(totalEnCentavos),
     claseFiscal: producto.claseFiscal,
+    escenarioDeExencion: producto.escenarioDeExencion ?? null,
     conceptoDeIngresoId: producto.conceptoDeIngresoId,
   };
 }
@@ -183,7 +172,7 @@ export class CalculoDeLineas {
   constructor(private readonly opciones: OpcionesDeCalculo) {}
 
   /**
-   * @throws ProductoNoVendible, ProductoPorVincular, RequiereInventarios o RequiereProduccion si algo no se puede vender.
+   * @throws RequiereInventarios o RequiereProduccion si algo no se puede vender.
    * @throws LineaSinPrecio si el producto no tiene precio mayor que cero.
    * @throws DescuentoSobreElMaximo si un descuento pasa del máximo o deja la línea sin total.
    * @throws VentaInvalida si una cantidad o un descuento no tienen el formato pedido.

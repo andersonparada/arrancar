@@ -12,6 +12,7 @@ import type { ConsultasDeAccesosACajas } from '../../puertos/puertos-de-cajas.js
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type { ConfiguracionDeControles } from '../../puertos/puertos-de-controles.js';
 import type { ModulosDeLaVenta, OrdenesDeInventarios } from '../../puertos/puertos-de-descarga.js';
+import type { OrdenesDePerdidas } from '../../puertos/puertos-de-perdidas.js';
 import type { NumeradorDeDevoluciones, RepositorioDeDevoluciones } from '../../puertos/puertos-de-devoluciones.js';
 import type { RepositorioDeDevolucionesDeVenta } from '../../puertos/puertos-de-devoluciones-de-venta.js';
 import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
@@ -43,6 +44,8 @@ export interface DependenciasDeDevolverVenta extends DependenciasDeDevolucionDeC
   aplicador: AplicadorDeAbonoRecibido;
   ordenes: Pick<OrdenesDeInventarios, 'devolverSalida' | 'anularDevolucion'>;
   modulos: ModulosDeLaVenta;
+  /** Lo devuelto de algo hecho al momento que se perdió. */
+  perdidas: OrdenesDePerdidas;
   devoluciones: Pick<RepositorioDeDevoluciones, 'agregar'>;
   certificaciones: CertificacionesDeVentas;
   notas: OrdenesDeNotas;

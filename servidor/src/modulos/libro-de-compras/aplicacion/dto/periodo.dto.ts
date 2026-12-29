@@ -1,3 +1,4 @@
+import type { AvisoParaLaDeclaracion } from '../../../core/contratos/libro-de-compras.contratos.js';
 import type { FotoDelPeriodo } from '../../dominio/periodos/foto-del-periodo.js';
 import type { EventoDeDeclaracion, FormularioDeDeclaracion } from '../../dominio/periodos/reglas-de-declaracion.js';
 import type {
@@ -47,7 +48,7 @@ export interface ControlDto {
 }
 
 export interface AvisoDeRevisionDto {
-  codigo: 'bandeja_pendiente' | 'anulacion_de_dte' | 'constancias_por_pedir';
+  codigo: 'bandeja_pendiente' | 'anulacion_de_dte' | AvisoParaLaDeclaracion['codigo'];
   mensaje: string;
   cantidad?: number;
 }

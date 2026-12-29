@@ -1,3 +1,4 @@
+import type { IngredienteAlMomento } from './tipos-de-mercaderia';
 import type { CausaDeAnulacionDeFactura } from './tipos-de-venta-con-factura';
 import type { MercaderiaDeAnulacion } from './tipos-de-mercaderia';
 
@@ -35,6 +36,8 @@ export interface DatosParaAnularVenta {
   turnoId: string | null;
   responsable: { id: string; nombre: string } | null;
   esDirecta: boolean;
+  /** Lo que llevó lo hecho al momento que ya salió. */
+  ingredientesAlMomento?: IngredienteAlMomento[];
   pideReferencia: boolean;
   devuelveCheque: boolean;
   conBancos: boolean;

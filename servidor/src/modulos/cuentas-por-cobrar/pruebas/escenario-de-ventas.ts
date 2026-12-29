@@ -1,3 +1,4 @@
+import { ProduccionEnMemoria } from './dobles-de-produccion.js';
 import { SIN_CAJA_NI_FACTURAS } from './piezas-sin-uso.js';
 import { AjustesVigentesEnMemoria } from './dobles-de-conteos.js';
 import { TurnosEnMemoria } from './dobles-de-cajas.js';
@@ -63,6 +64,7 @@ export class EscenarioDeVentasEnMemoria {
     avisarPorAnular: async (_operador: Operador, ventaId: string) => void this.avisados.push(ventaId),
   };
   readonly inventarios = new InventariosEnMemoria();
+  readonly produccion = new ProduccionEnMemoria();
   readonly reclasificacion = new ReclasificacionEnMemoria();
   readonly carteraDeVentas = new VentasEnCarteraEnMemoria();
   readonly turnos = new TurnosEnMemoria();
@@ -85,6 +87,7 @@ export class EscenarioDeVentasEnMemoria {
     ordenes: this.inventarios,
     inventarios: this.inventarios,
     modulos: { exigirActivos: async () => undefined },
+    produccion: this.produccion,
   };
   readonly controles = new ControlesEnMemoria();
   readonly reinicio = new ReinicioAnualEnMemoria();

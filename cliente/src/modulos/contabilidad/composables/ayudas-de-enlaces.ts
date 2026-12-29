@@ -13,6 +13,8 @@ export const AYUDA_DE_ROL: Partial<Record<string, string | AyudaEnLista>> = {
     'Empresa individual: la cuenta de capital o de retiros del propietario. Sociedad: la cuenta por cobrar al socio. Confírmelo con su contador.',
   faltantes_de_inventario:
     '«Con soporte» es el faltante con el número del acta o de la denuncia y su archivo. Qué es deducible lo confirma su contador.',
+  costos_pasados_a_produccion:
+    'La cuenta que resta del gasto de sueldos y gas lo que ya entró al costo de los productos. Confírmelo con su contador.',
   costos_manuales_de_activos:
     'La cuenta de donde sale cada costo escrito a mano: es la misma contra la que después se registra su pago. No use ' +
     'una cuenta que ya cuadra otro módulo, como la de proveedores.',

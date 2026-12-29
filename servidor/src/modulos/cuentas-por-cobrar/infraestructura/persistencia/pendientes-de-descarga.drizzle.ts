@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { EstadoPorDescargar, LineaPorDescargar } from '../../aplicacion/dto/por-descargar.dto.js';
 import type { PendientesDeDescarga } from '../../aplicacion/puertos/puertos-de-pendientes.js';
@@ -22,6 +22,7 @@ const columnas = {
   productoId: lineasDeVenta.productoId,
   descripcion: lineasDeVenta.descripcion,
   articuloId: sql<string>`${lineasDeVenta.articuloId}`,
+  descarga: sql<'existencia' | 'receta'>`${lineasDeVenta.descarga}`,
   cantidad: lineasDeVenta.cantidad,
   total: lineasDeVenta.total,
   clienteId: ventas.clienteId,
@@ -29,13 +30,13 @@ const columnas = {
   vendidaPor: ventas.vendidaPor,
 };
 
-/** Una línea anulada estuvo pendiente si se entregó, descargaba existencia y quedó en `no_aplica`. */
+/** Una línea anulada estuvo pendiente si se entregó, descargaba y quedó en `no_aplica`. */
 const delEstado = {
   pendiente: and(eq(ventas.estado, 'vigente'), eq(lineasDeVenta.estadoDeDescarga, 'pendiente')),
   sin_descargar: and(
     eq(ventas.estado, 'anulada'),
     isNotNull(ventas.fechaDeEntrega),
-    eq(lineasDeVenta.descarga, 'existencia'),
+    ne(lineasDeVenta.descarga, 'ninguna'),
     eq(lineasDeVenta.estadoDeDescarga, 'no_aplica'),
   ),
 } as const;

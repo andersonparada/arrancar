@@ -8,8 +8,11 @@ import { movimientos as movimientosDeInventario } from '../../../inventarios/inf
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 
-/** Lo que costó la línea: `total − iva + iva no acreditable` (el IVA que no se acredita va al costo). */
-export const costoDeLineaSql = sql<string>`(${lineasDeDocumento.total} - ${lineasDeDocumento.iva} + ${lineasDeDocumento.ivaNoAcreditable})`;
+/**
+ * Lo que costó la línea: `total − iva + iva no acreditable` (el IVA que no se acredita va al costo), menos lo que la
+ * factura posterior de un recibo sacó del costo.
+ */
+export const costoDeLineaSql = sql<string>`(${lineasDeDocumento.total} - ${lineasDeDocumento.iva} + ${lineasDeDocumento.ivaNoAcreditable} - ${lineasDeDocumento.costoRebajado})`;
 
 /** Lo asignado en vigente a la línea, sin la RLS de localidades (`cultivos.asignado_vigente`, migración 0011). */
 export const asignadoDeLineaSql = sql<string>`cultivos.asignado_vigente('linea_de_compra', ${lineasDeDocumento.id})`;
@@ -31,14 +34,16 @@ export const enSaldosInicialesSql = sql<boolean>`exists (select 1 from ${descart
     and ${descartesDeLineas.causa} = 'saldos_iniciales')`;
 
 /**
- * Línea de un documento vigente que no es nota de crédito, que no fue a Inventarios ni a Activos fijos y que no está ya
+ * Línea de un documento vigente que no es nota de crédito ni la factura de un recibo (cuenta el recibo), que no fue a Inventarios ni a Activos fijos y que no está ya
  * en los saldos iniciales.
  */
 export const lineaAsignableSql = sql<boolean>`(${documentos.estado} = 'vigente' and ${documentos.tipo} <> 'nota_de_credito'
+  and ${documentos.respaldaDocumentoId} is null
   and not ${enInventarioSql} and not ${enActivosSql} and not ${enSaldosInicialesSql})`;
 
-/** El documento no es una factura: un recibo no da derecho a deducir el costo sin Factura Especial. */
-export const sinFacturaSql = sql<boolean>`(${documentos.tipo} = 'recibo')`;
+/** El documento es un recibo sin factura: no da derecho a deducir el costo sin ella. */
+export const sinFacturaSql = sql<boolean>`(${documentos.tipo} = 'recibo' and not exists (select 1 from ${documentos} as su_factura
+  where su_factura.respalda_documento_id = ${documentos.id} and su_factura.estado = 'vigente'))`;
 
 /**
  * Egreso de Bancos sin factura: un débito o cheque vigente que no es una transferencia, un saldo inicial, el inverso

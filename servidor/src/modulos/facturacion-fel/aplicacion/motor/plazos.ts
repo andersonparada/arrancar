@@ -16,7 +16,4 @@ export function proximoIntento(ahora: Date, espera: Espera): Date {
   return new Date(ahora.getTime() + Math.max(base * (1 + azar * 0.2), pedido));
 }
 
-/** Desde cuándo se puede reenviar algo que no se sabe si llegó. */
-export function puedeReenviarseDesde(enviadaEn: Date | null, margenEnMinutos: number): Date {
-  return new Date((enviadaEn?.getTime() ?? 0) + margenEnMinutos * MINUTO);
-}
+export { puedeReenviarseDesde } from '../../dominio/solicitud/plazos.js';

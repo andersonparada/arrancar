@@ -316,6 +316,27 @@
       "when": 1798513953768,
       "tag": "0044_ca8_huecos_del_cierre",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798524942145,
+      "tag": "0045_fel_c6_roles_de_certificacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798525738123,
+      "tag": "0046_fel_c7_iva_pendiente_de_documentar",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798536398433,
+      "tag": "0047_pro3_roles_de_produccion",
+      "breakpoints": true
     }
   ]
 }

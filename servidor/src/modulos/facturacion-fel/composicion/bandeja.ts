@@ -1,6 +1,9 @@
 import { crearArchivosXml } from '../../core/archivos/infraestructura/documentos-protegidos.js';
+import type { UnidadDeTrabajo } from '../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { RepositorioDeBandeja } from '../aplicacion/puertos/repositorio-de-bandeja.js';
 import type { DependenciasCompartidas } from '../../core/compartido/aplicacion/dependencias-compartidas.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
+import { ConsultarAviso } from '../aplicacion/casos-uso/bandeja/consultar-aviso.js';
 import { ListarSolicitudes, ObtenerSolicitud } from '../aplicacion/casos-uso/bandeja/consultar-bandeja.js';
 import { ReenviarSolicitud } from '../aplicacion/casos-uso/bandeja/reenviar-solicitud.js';
 import { ReintentarSolicitud } from '../aplicacion/casos-uso/bandeja/reintentar-solicitud.js';
@@ -10,24 +13,38 @@ import { RepositorioDeConexionesDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeSolicitudesDrizzle } from '../infraestructura/persistencia/repositorio-de-solicitudes.drizzle.js';
 import { RepositorioDelEnvioDrizzle } from '../infraestructura/persistencia/repositorio-del-envio.drizzle.js';
 import { PoliticaDeEnvioEnConfiguracion } from '../infraestructura/servicios-del-envio.js';
+import { QuienesResuelvenEnIdentidad } from '../infraestructura/quienes-resuelven-en-identidad.js';
 import { LectorDeXmlConXmldom } from '../infraestructura/xml/lector-de-xml.xmldom.js';
 import { despertadorDelEnvio as despertador } from './despertador.js';
 
+const consultorDelAviso = (comunes: { unidadDeTrabajo: UnidadDeTrabajo; bandeja: RepositorioDeBandeja }) =>
+  new ConsultarAviso({
+    ...comunes,
+    conexiones: new RepositorioDeConexionesDrizzle(),
+    minutosPendiente: (operador) =>
+      configuracion.lector.obtener<number>('facturacion-fel.avisos.minutos_pendiente', operador),
+  });
+
 export function casosDeBandeja({ unidadDeTrabajo, auditoria }: DependenciasCompartidas) {
   const comunes = { unidadDeTrabajo, auditoria, despertador, bandeja: new RepositorioDeBandejaDrizzle() };
+  const resuelven = new QuienesResuelvenEnIdentidad();
+  const politica = new PoliticaDeEnvioEnConfiguracion(configuracion.lector);
+  const conReglas = { ...comunes, resuelven, politica };
   return {
-    listar: new ListarSolicitudes(comunes),
-    obtener: new ObtenerSolicitud(comunes),
+    listar: new ListarSolicitudes(conReglas),
+    obtener: new ObtenerSolicitud(conReglas),
+    aviso: consultorDelAviso(comunes),
     reintentar: new ReintentarSolicitud(comunes),
     reenviar: new ReenviarSolicitud({
-      ...comunes,
+      ...conReglas,
       solicitudes: new RepositorioDeSolicitudesDrizzle(),
-      politica: new PoliticaDeEnvioEnConfiguracion(configuracion.lector),
+      conexiones: new RepositorioDeConexionesDrizzle(),
     }),
     subirXml: new SubirXmlCertificado({
       ...comunes,
       envio: new RepositorioDelEnvioDrizzle(),
       conexiones: new RepositorioDeConexionesDrizzle(),
+      resuelven,
       archivos: crearArchivosXml(),
       lector: new LectorDeXmlConXmldom(),
     }),

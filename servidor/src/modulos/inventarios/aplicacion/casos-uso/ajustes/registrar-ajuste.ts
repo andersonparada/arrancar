@@ -1,9 +1,7 @@
-import { randomUUID } from 'node:crypto';
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { esSobrante, pideSoporte, type LineaDeAjusteEscrita } from '../../../dominio/ajuste.js';
+import { esSobrante, pideSoporte } from '../../../dominio/ajuste.js';
 import { DocumentoInvalido, ElementoInactivo, FechaAnteriorAlInicio } from '../../../dominio/errores-de-kardex.js';
-import { textoOpcional } from '../../../dominio/plan-de-documento.js';
 import { revisarFechaDeSoporte } from '../../../dominio/soporte-de-faltante.js';
 import { avisosAlRegistrar } from '../../../dominio/regla-de-iva.js';
 import {
@@ -12,8 +10,9 @@ import {
   type SolicitudDeAjuste,
   type VistaDelAjuste,
 } from '../../dto/ajuste.dto.js';
-import type { AjusteGuardado, LineaDeAjusteGuardada } from '../../puertos/repositorio-de-ajustes.js';
+import type { AjusteGuardado } from '../../puertos/repositorio-de-ajustes.js';
 import { avisosDeLoYaFacturado } from '../soporte-y-factura/avisos-al-corregir-facturado.js';
+import { ajusteNuevo } from './ajuste-nuevo.js';
 import { AprobadorDeAjuste } from './aprobador-de-ajuste.js';
 import { CORRELATIVO_DE_AJUSTES, type DependenciasDeAjustes } from './dependencias-de-ajustes.js';
 import { ReferenciaDeCosto } from './referencia-de-costo.js';
@@ -21,39 +20,6 @@ import { ResolutorDeLineasDeAjuste } from './resolutor-de-lineas-de-ajuste.js';
 
 const SIN_PERMISO_DE_APROBAR =
   'La empresa no pide aprobación: para registrar un ajuste necesita también el permiso de aprobar.';
-
-/** El ajuste manual tal como se guarda: por aprobar, con las líneas ya en la unidad base y numeradas desde 1. */
-function ajusteNuevo(datos: {
-  numero: number;
-  solicitud: SolicitudDeAjuste;
-  lineas: readonly LineaDeAjusteEscrita[];
-  creadoPor: string;
-}): AjusteGuardado {
-  const { numero, solicitud, lineas, creadoPor } = datos;
-  return {
-    id: randomUUID(),
-    numero,
-    fecha: solicitud.fecha,
-    bodegaId: solicitud.bodegaId,
-    origen: 'manual',
-    conteoId: null,
-    estado: 'por_aprobar',
-    creadoPor,
-    observaciones: textoOpcional(solicitud.observaciones, 'Observaciones', 500),
-    lineas: lineas.map(lineaNueva),
-  };
-}
-
-/** Una línea escrita como se guarda: aún sin archivo de soporte, y con el costo escrito de un sobrante si lo hay. */
-const lineaNueva = ({ costoManual, ...linea }: LineaDeAjusteEscrita, indice: number): LineaDeAjusteGuardada => ({
-  ...linea,
-  id: randomUUID(),
-  orden: indice + 1,
-  soporteArchivoId: null,
-  soporteFecha: linea.soporteFecha ?? null,
-  costoTotal: costoManual,
-  requiereFactura: false,
-});
 
 export class RegistrarAjuste {
   private readonly resolutor: ResolutorDeLineasDeAjuste;
@@ -107,7 +73,8 @@ export class RegistrarAjuste {
     }
     const { numero } = await correlativos.siguiente(CORRELATIVO_DE_AJUSTES, solicitud.fecha);
     const sinSobras = await this.referencia.sinElCostoQueSeIgnora(operador, { lineas, fecha: solicitud.fecha });
-    const ajuste = ajusteNuevo({ numero, solicitud, lineas: sinSobras, creadoPor: operador.usuarioId });
+    const datos = { numero, solicitud, lineas: sinSobras, creadoPor: operador.usuarioId };
+    const ajuste = ajusteNuevo({ ...datos, origen: 'manual' });
     await ajustes.agregar(ajuste);
     const causas = lineas.filter((linea) => !esSobrante(linea)).map((linea) => linea.causa);
     return { ajuste, avisos: avisosAlRegistrar(await fiscal.regimenDeIvaEn(solicitud.fecha), causas) };

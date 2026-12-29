@@ -81,6 +81,8 @@ const DE_NADIE: readonly RolDeCuenta[] = [
   'jornales_por_pagar',
   'perdidas_agricolas',
   'variacion_de_produccion_agricola',
+  'costos_pasados_a_produccion',
+  'variacion_de_produccion',
   'costos_agricolas_no_absorbidos',
   'prestaciones_por_pagar',
   'cuotas_patronales_por_pagar',
@@ -128,6 +130,11 @@ const DE_NADIE: readonly RolDeCuenta[] = [
   'cuentas_por_cobrar_a_socios',
   'cuentas_por_pagar_a_socios',
   'aportes_del_propietario',
+  // Lo de la venta sin factura se deshace al certificarla: ningún saldo suyo entra en la apertura.
+  'ventas_por_certificar',
+  'clientes_por_facturar',
+  'tarjeta_por_liquidar',
+  'iva_pendiente_de_documentar',
 ];
 
 /** Un rol nuevo debe decir quién lo informa antes de poder corregir algo recogido por la apertura. */

@@ -143,6 +143,12 @@ export class ParaVenderEnMemoria implements ConsultasParaVender {
     return this.funcionesDeLaEmpresa;
   }
 
+  conProduccion = false;
+
+  async produccionContratada(): Promise<boolean> {
+    return this.conProduccion;
+  }
+
   async inventariosContratados(): Promise<boolean> {
     return this.inventarios;
   }

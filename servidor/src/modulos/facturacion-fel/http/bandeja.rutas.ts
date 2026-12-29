@@ -38,6 +38,7 @@ export function rutasDeLaBandeja(bandeja: BandejaControlador): FastifyPluginAsyn
       preHandler: con('ver'),
       handler: bandeja.listar,
     });
+    app.get('/facturacion-fel/aviso', { schema: { tags }, preHandler: con('ver'), handler: bandeja.aviso });
     app.get(UNA, { schema: { tags, params }, preHandler: con('ver'), handler: bandeja.obtener });
     app.post(`${UNA}/reintentar`, {
       schema: { tags, params },

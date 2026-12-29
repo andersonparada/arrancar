@@ -4,16 +4,19 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type {
   DevolucionDeVentaNueva,
   DevolucionVigente,
+  InsumoDevueltoNuevo,
   LineaDeDevolucionNueva,
   RepositorioDeDevolucionesDeVenta,
   VentaPorDevolver,
 } from '../../aplicacion/puertos/puertos-de-devoluciones-de-venta.js';
 import type { DevolucionDeVentaDto } from '../../aplicacion/dto/devolucion-de-venta.dto.js';
 import type { LineaVendida } from '../../dominio/devolucion-de-venta.js';
+import type { DestinoDeLoHecho } from '../../dominio/insumos-de-devolucion.js';
 import type { BajasDeLaDeuda } from '../../dominio/venta-por-devolver.js';
 import { bajasDeLaDeudaDe } from './bajas-de-la-deuda.consulta.js';
 import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { devolucionesDeVenta, lineasDeDevolucion } from './devoluciones-de-venta.tablas.js';
+import { insumosDevueltos } from './insumos-devueltos.tablas.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { lineasVendidasDe } from './lineas-vendidas.consulta.js';
 import { ventas } from './ventas.tablas.js';
@@ -73,12 +76,13 @@ const comoDto = (
   lineas,
 });
 
-async function lineasPorDevolucion(ids: string[]) {
-  const filas = await transaccionEnCurso()
+const lineasDevueltasDe = (ids: string[]) =>
+  transaccionEnCurso()
     .select({
       devolucionId: lineasDeDevolucion.devolucionId,
       lineaDeVentaId: lineasDeDevolucion.lineaDeVentaId,
       descripcion: lineasDeVenta.descripcion,
+      destinoDeReceta: sql<DestinoDeLoHecho | null>`max(${lineasDeDevolucion.destinoDeReceta})`,
       cantidad: sql<string>`sum(${lineasDeDevolucion.cantidad})`,
       monto: sql<string>`sum(${lineasDeDevolucion.monto})`,
     })
@@ -92,6 +96,9 @@ async function lineasPorDevolucion(ids: string[]) {
       lineasDeVenta.orden,
     )
     .orderBy(asc(lineasDeVenta.orden));
+
+async function lineasPorDevolucion(ids: string[]) {
+  const filas = await lineasDevueltasDe(ids);
   const porDevolucion = new Map<string, DevolucionDeVentaDto['lineas']>();
   for (const { devolucionId, ...linea } of filas) {
     porDevolucion.set(devolucionId, [...(porDevolucion.get(devolucionId) ?? []), linea]);
@@ -154,6 +161,10 @@ export class RepositorioDeDevolucionesDeVentaDrizzle implements RepositorioDeDev
 
   async agregarLineas(lineas: LineaDeDevolucionNueva[]): Promise<void> {
     await transaccionEnCurso().insert(lineasDeDevolucion).values(lineas);
+  }
+
+  async agregarInsumos(insumos: InsumoDevueltoNuevo[]): Promise<void> {
+    if (insumos.length) await transaccionEnCurso().insert(insumosDevueltos).values(insumos);
   }
 
   async vigentesDeLaVenta(ventaId: string): Promise<DevolucionVigente[]> {

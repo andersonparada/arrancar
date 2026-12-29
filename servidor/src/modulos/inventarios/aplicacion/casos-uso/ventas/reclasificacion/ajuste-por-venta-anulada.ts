@@ -11,19 +11,23 @@ import type {
   DatosDeReclasificacion,
   DependenciasDeReclasificacion,
   Reemplazo,
-  SalidaPorReemplazar,
+  SalidaPorAjustar,
 } from './dependencias.js';
 
 type Merma = Extract<HechoQueReclasifica, { tipo: 'merma' }>;
 
+/** La causa con que se declara lo perdido de un artículo. */
+export const causaDelArticulo = ({ causa, causasPorArticulo = [] }: Merma, articuloId: string) =>
+  causasPorArticulo.find((propia) => propia.articuloId === articuloId)?.causa ?? causa;
+
 /** Una línea por cada movimiento de la salida, sin juntar: artículo, lote y cantidad que se acaba de quitar. */
-function lineasDe(salida: SalidaPorReemplazar, hecho: Merma): LineaDeAjusteGuardada[] {
+function lineasDe(salida: SalidaPorAjustar, hecho: Merma): LineaDeAjusteGuardada[] {
   const escritas = revisarLineasDeAjuste(
     salida.renglones.map((renglon) => ({
       articuloId: renglon.articuloId,
       loteId: renglon.loteId,
       cantidad: -renglon.porDevolver,
-      causa: hecho.causa,
+      causa: causaDelArticulo(hecho, renglon.articuloId),
       movimientoDeOrigenId: null,
       soporteNumero: hecho.soporteNumero,
       costoManual: null,
@@ -45,7 +49,7 @@ function lineasDe(salida: SalidaPorReemplazar, hecho: Merma): LineaDeAjusteGuard
 
 export interface PedidoDeAjuste {
   datos: DatosDeReclasificacion;
-  salida: SalidaPorReemplazar;
+  salida: SalidaPorAjustar;
   numero: number;
 }
 
@@ -94,7 +98,7 @@ export class AjustePorVentaAnulada {
   }
 
   private ajusteNuevo(operador: Operador, { datos, salida, numero }: PedidoDeAjuste, hecho: Merma): AjusteGuardado {
-    const observaciones = `${datos.referencia} anulada: ${datos.motivo}`;
+    const observaciones = datos.observaciones ?? `${datos.referencia} anulada: ${datos.motivo}`;
     return {
       id: randomUUID(),
       numero,

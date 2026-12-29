@@ -124,6 +124,7 @@ describe('catálogo de roles', () => {
         'costos_agricolas_por_distribuir',
         'clientes',
         'anticipos_de_clientes',
+        'clientes_por_facturar',
         'provision_aguinaldo',
         'provision_bono_14',
         'provision_vacaciones',
@@ -196,6 +197,7 @@ describe('catálogo de roles', () => {
       'faltantes_de_inventario',
       'ingresos_por_ventas',
       'gastos_del_dinero_guardado',
+      'costos_pasados_a_produccion',
     ]);
   });
 

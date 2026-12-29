@@ -134,13 +134,14 @@ describe('una empresa sin Cultivos ni los otros módulos', () => {
   });
 });
 
-describe('una empresa sin Planilla ni Cultivos', () => {
+describe('una empresa sin Planilla ni Cultivos, que hace productos con recetas', () => {
   it('importa enteros sus archivos y no queda ninguna cuenta en «Hacen falta»', async () => {
     const sinPlanilla = BASICOS.filter((modulo) => modulo !== 'planilla');
-    const { propietario } = await empresaNueva('sugeridossinplanilla', [...sinPlanilla, ...OTROS]);
+    const { propietario } = await empresaNueva('sugeridossinplanilla', [...sinPlanilla, ...OTROS, 'produccion']);
 
     await importar(propietario, 'enlaces', 'contabilidad-enlaces-finca-sin-cultivos.xlsx');
     await importar(propietario, 'enlaces', 'contabilidad-enlaces-finca-otros-modulos.xlsx');
+    await importar(propietario, 'enlaces', 'contabilidad-enlaces-finca-produccion.xlsx');
 
     expect(await hacenFalta(propietario)).toEqual([]);
   });

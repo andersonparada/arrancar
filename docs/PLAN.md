@@ -9180,3 +9180,68 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   mes suma como por pagar las facturas de la bandeja de Caja chica; no se pierde ni se duplica lo anotado con conexión
   mala; la importación advierte que agrega. En su rama: no va a `main` antes del 15-02-2027. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «QA-20-R: cómo quedó», e informe en `QA-20.md`.
+- **2026-12-28 · PA-6 v2 («Dibujo caminando», en parte).** Cada parcela se puede dibujar caminando con el teléfono (por
+  esquinas y con lados curvos), usar esa área como una medición nueva y verse en el «Plano de la finca». Sin biblioteca de
+  mapas ni servicios de fuera. Faltan el archivo KML y la tabla GTM/UTM (esperan la revisión de `seguridad`) y la prueba
+  en campo. Caminar exige HTTPS. Detalle en `docs/modulos/diseno-parcelas-mapa.md`, §12.
+- **2026-12-29 · PA-6R (plano de la finca acotado).** La forma del plano se guarda al registrar el dibujo (`parcelas`
+  0010) y la consulta solo la lee, con tope de vértices por figura y por respuesta y hasta 2,000 parcelas por finca; el
+  costo ya no depende de cuántos huecos o partes tenga una figura. Pendientes en
+  `docs/modulos/diseno-parcelas-mapa.md`, §12.
+- **2026-12-29 · PA-6i y PA-6j (dibujo desde un KML o una tabla de coordenadas).** El dibujo de una parcela también sale
+  de un archivo KML o de coordenadas GTM, UTM 15 o UTM 16 escritas o pegadas. Antes de guardar se ven la forma, el área,
+  la distancia al punto de la parcela y la diferencia con el área del plano en papel; con «No sé» se muestran las tres
+  lecturas y decide el usuario. Sin migración. Dependencia `@xmldom/xmldom`. Falta KMZ, GPX y DXF (PA-6l) y la prueba en
+  campo. Detalle en `docs/modulos/diseno-parcelas-mapa.md`, §8 y §12.
+- **2026-12-28 · PRO-0 (Producción: lo que Inventarios necesitaba).** Vencimiento en la entrada de producción y
+  propuesta de lotes; pérdida de producción que aparta la cantidad hasta aprobarse, frena el cierre y el conteo
+  (migración `0042`); y artículos que no llevan existencia (migración `0043`). Sin Producción nada cambia. Decisiones,
+  respuestas y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §17 y §18.
+- **2026-12-29 · PL-MED (destajo trabajado en asueto).** Lo producido a destajo en asueto, medio asueto o descanso se paga
+  con 50 % más y nunca menos que la hora mínima con 50 % más. No se aprueba con horas a destajo sin lo producido ni con
+  unidades de un medio asueto sin separar en mañana y tarde; el reparto por horas se propone y es configurable. Sin
+  migración. Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
+
+- **2026-12-29 · FEL-C1 y C2 (factura electrónica: preparación de Ventas, servidor).** Restos de las tandas A y B
+  corregidos; formas con certificador (aún sin venta), base legal de la exención en productos y tablas listas para
+  certificar, con captura manual y rechazo de la SAT. Faltan C3 a C5 (venta pendiente, registro al certificar y
+  corrección). La empresa del portal o sin factura electrónica no cambia. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C1 y FEL-C2: hechos».
+- **2026-12-29 · FEL-C6 y C7 (factura electrónica: Contabilidad y declaración, servidor).** Partida de la venta pendiente
+  de certificar y su deshecho al certificar o anular, tarjeta por liquidar, ajuste de fin de mes que confirma el contador
+  y avisos con motivo al declarar. Se hicieron antes que C3 a C5, contra contratos de eventos: Ventas todavía no los
+  publica. La empresa del portal o sin factura electrónica no cambia. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C6 y C7: hechos».
+- **2026-12-29 · FEL-B7 (factura electrónica: «Facturas por certificar»).** Pantalla de la bandeja con lo que se puede
+  hacer según el servidor, aviso general de facturas que no salen, factura de prueba y reanudar la conexión; permisos de
+  la bandeja publicados y el simulador solo para la empresa de práctica. **C8 (mostrador, ficha y constancia de pago) no
+  se hizo: espera C3 a C5**, que siguen sin programar. Ventas no cambia. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-B7: hecho».
+
+- **2026-12-29 (FAC-LLEGA):** «Ya me dieron la factura»: la factura que llega después de un recibo se anota como su
+  respaldo (una por recibo, mismo total), sin otra deuda ni otra entrada a bodega; si da crédito, el IVA sale del costo
+  con fecha de la factura y anularla lo devuelve. Permiso `libro-de-compras.documentos.respaldar` y filtro «Recibos sin
+  factura». Migraciones `0048` y `0049` del Libro de compras. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-QUE-LLEGA-DESPUES.md`.
+- **2026-12-29** — PRO-1 y PRO-2 (servidor): módulo nuevo **Recetas y producción** (`produccion`, apagado de fábrica) con
+  recetas por versiones, costo esperado, cambiar la forma, exportar, y «Hice un lote» con pérdidas, «Se perdió todo» y
+  anulación. Faltan las pantallas, la contabilidad (PRO-3, sin la cual no llega a `main`) y la revisión estricta de PRO-2.
+  Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §19.
+- **2026-12-29** — PRO-1c y PRO-2c (pantallas): Recetas (lista, cuatro pasos y ficha), «Hice un lote» con «¿Qué pasó?», y la
+  lista y la ficha de los lotes con anulación; dos consultas nuevas para anotar sin ver las recetas. Falta PRO-3 antes de
+  llegar a `main`. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §20.
+- **2026-12-29 · PRO-2d (la pregunta del rendimiento).** «¿Qué pasó?» ya no esconde lo dañado anotado ni ofrece una
+  respuesta que lo contradiga: dice el total con sus partes y, si salieron de más, avisa del doble conteo. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §21.
+- **2026-12-29 · PRO-3 (Producción en Contabilidad).** El lote hace su partida (producto contra ingredientes, mano de obra
+  y gas) y anularlo la reversa; dos roles nuevos (migración `0045` de Contabilidad); y la pregunta de sueldos y gas en
+  «Lotes» y «Recetas». Con Contabilidad apagada no cambia nada. Faltan la revisión estricta y la de seguridad. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §22.
+- **2026-12-29 · PRO-4a y PRO-4b (vender según la receta).** Lo que se hace al momento descarga sus ingredientes al
+  venderlo; se anula con causa por ingrediente y se devuelve diciendo si no se preparó, se perdió o se consumió
+  (migraciones `0004` de Producción y `0052` y `0053` de Ventas). Con Producción apagada Ventas no cambia. Faltan las
+  pantallas (PRO-4c) y la revisión estricta. Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §23.
+- **2026-12-29 · PRO-4c (pantallas de vender según la receta).** El cajero vende igual que antes; anular y devolver
+  preguntan si se había preparado y qué se perdió, «Por descargar» lista los ingredientes y la ficha de la receta muestra
+  «Preparados y vendidos». Con Producción apagada no se nombra. Falta su revisión. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §24.

@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { avisoAlAnularUnaReclasificacion } from '../../../dominio/anulacion-de-reclasificacion.js';
 import { exigirOtroAnulador, exigirPorAprobar } from '../../../dominio/ajuste.js';
+import { AVISO_AL_RECHAZAR_UNA_PERDIDA } from '../../../dominio/apartado-por-perdida.js';
 import { AjusteNoAprobado } from '../../../dominio/errores-de-ajuste.js';
 import { textoObligatorio } from '../../../dominio/plan-de-documento.js';
 import { ajusteSegunLaVista, type AjusteDto, type SolicitudDeRechazo } from '../../dto/ajuste.dto.js';
@@ -38,7 +39,9 @@ export class RechazarAjuste {
         anterior,
         motivo,
       });
-      return ajusteSegunLaVista(await consultasDeAjustes.obtener(ajuste.id), vista);
+      const dto = ajusteSegunLaVista(await consultasDeAjustes.obtener(ajuste.id), vista);
+      if (ajuste.origen !== 'produccion') return dto;
+      return { ...dto, avisos: [...dto.avisos, AVISO_AL_RECHAZAR_UNA_PERDIDA] };
     });
   }
 }

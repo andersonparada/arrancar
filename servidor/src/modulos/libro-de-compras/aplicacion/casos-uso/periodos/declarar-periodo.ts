@@ -21,6 +21,7 @@ import type { RepositorioDeDatosFiscalesDeEmpresa } from '../../puertos/reposito
 import { periodoDelLibro } from '../libro/consultar-libro.js';
 import { fotoDelPeriodoDeHoy, type DependenciasDePeriodos } from './dependencias-de-periodos.js';
 import { remanenteAnteriorDelPeriodo, type SaldosEscritos } from './remanentes-del-periodo.js';
+import { motivoDeLosPendientes } from './motivo-de-los-pendientes.js';
 import { revisionDelPeriodo } from './revision-del-periodo.js';
 
 interface Dependencias extends DependenciasDePeriodos {
@@ -42,6 +43,8 @@ export interface PeticionDeDeclaracion {
   remanenteDeRetencionesAnterior?: string | undefined;
   /** El remanente del crédito fiscal del mes anterior, en quetzales; vale en las mismas condiciones que el de retenciones (no cuenta en el SAT-2046). */
   remanenteDeCreditoAnterior?: string | undefined;
+  /** Por qué se declara con facturas electrónicas pendientes; sin pendientes no se guarda. */
+  motivo?: string | undefined;
 }
 
 /** Lo que el usuario escribió como saldos con que empieza el período; sin nada escrito, `undefined`. */
@@ -59,6 +62,7 @@ interface EntradaDeGuardado {
   datos: Omit<Awaited<ReturnType<DeclararPeriodo['datosDeLaDeclaracion']>>, 'sinCalculo'>;
   escrito: SaldosEscritos | undefined;
   sinCalculo: boolean;
+  motivo: string | null;
 }
 
 /**
@@ -98,10 +102,12 @@ export class DeclararPeriodo {
     const fila = await periodos.bloquear(operador.empresaId, periodo);
     if (fila.estado === 'declarado' && (await ajuste.encendido())) throw new PeriodoYaDeclarado(periodo);
     const { sinCalculo, ...datos } = await this.datosDeLaDeclaracion(operador, { ...peticion, periodo }, hoy);
-    const guardada = await this.guardar(operador, { periodo, datos, escrito: saldosEscritos(peticion), sinCalculo });
+    const { revision, motivo } = await this.revisar(operador, periodo, peticion.motivo);
+    const entrada = { periodo, datos, escrito: saldosEscritos(peticion), sinCalculo, motivo };
+    const guardada = await this.guardar(operador, entrada);
     await periodos.marcarDeclarado(operador.empresaId, periodo, operador.usuarioId);
     const declarado = await periodos.buscar(periodo);
-    const avisos = (await revisionDelPeriodo(this.dependencias, operador, periodo)).map((aviso) => aviso.mensaje);
+    const avisos = revision.map((aviso) => aviso.mensaje);
     const sinSaldo = guardada.foto?.saldosIniciales?.aviso;
     if (sinSaldo) avisos.push(sinSaldo);
     return {
@@ -109,6 +115,12 @@ export class DeclararPeriodo {
       declaracion: dtoDeDeclaracion(guardada, true),
       avisos,
     };
+  }
+
+  /** Lo que hay que mirar antes de declarar y, si hay facturas pendientes, el motivo que las acompaña. */
+  private async revisar(operador: Operador, periodo: string, escrito: string | undefined) {
+    const revision = await revisionDelPeriodo(this.dependencias, operador, periodo);
+    return { revision, motivo: motivoDeLosPendientes(revision, escrito) };
   }
 
   /** El formulario, el número y la fecha ya validados. */
@@ -129,7 +141,7 @@ export class DeclararPeriodo {
   /** Arma la foto con el código del libro, la compara con la declaración anterior y agrega la fila del historial. */
   private async guardar(
     operador: Operador,
-    { periodo, datos, escrito, sinCalculo }: EntradaDeGuardado,
+    { periodo, datos, escrito, sinCalculo, motivo }: EntradaDeGuardado,
   ): Promise<DeclaracionGuardada> {
     const { periodos } = this.dependencias;
     const foto = await fotoDelPeriodoDeHoy(this.dependencias, operador, {
@@ -146,7 +158,7 @@ export class DeclararPeriodo {
       tipoDeLibro: foto.tipoDeLibro,
       foto,
       diferencia,
-      motivo: null,
+      motivo,
     });
   }
 

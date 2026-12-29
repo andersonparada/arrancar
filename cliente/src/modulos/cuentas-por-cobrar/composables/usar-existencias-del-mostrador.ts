@@ -90,6 +90,21 @@ function problemaSinPedido(
   });
 }
 
+/** Cómo se ofrece cada producto con lo que hay hoy. */
+function usarEstados(
+  productos: Ref<ProductoDelMostrador[]>,
+  catalogo: Ref<Catalogo>,
+  { existencias, esPedido }: { existencias: Ref<ExistenciasDelMostrador | null>; esPedido: Ref<boolean> },
+) {
+  const sesion = usarSesion();
+  const estadoDe = (producto: ProductoDelMostrador) =>
+    estadoDeProducto(producto, catalogo.value, {
+      ...{ existencias: existencias.value, esPedido: esPedido.value },
+      conRecetas: sesion.moduloActivo('produccion'),
+    });
+  return computed(() => new Map(productos.value.map((p) => [p.id, estadoDe(p)])));
+}
+
 /**
  * La existencia en el mostrador: qué productos se ofrecen y cómo, los lotes y avisos de cada línea, y sumar un producto
  * solo si se puede.
@@ -101,9 +116,7 @@ export function usarExistenciasDelMostrador(
 ) {
   const { existencias, fallo, recargar } = usarLecturaDeExistencias(cajaId);
   const catalogo = computed(() => catalogoDe(productos.value));
-  const estados = computed(() => new Map(productos.value.map((p) => [p.id, estadoDe(p)])));
-  const estadoDe = (producto: ProductoDelMostrador) =>
-    estadoDeProducto(producto, catalogo.value, { existencias: existencias.value, esPedido: esPedido.value });
+  const estados = usarEstados(productos, catalogo, { existencias, esPedido });
 
   const elegir = elegirSiSePuede({ estados, carrito, esPedido, puedePedir });
 

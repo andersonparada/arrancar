@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { DocumentoNeutral } from '../../../../core/contratos/facturacion-fel.contratos.js';
 import { VERSION_DEL_CATALOGO } from '../../../dominio/catalogo-de-la-sat/catalogo.js';
-import { ConexionNoDisponible, exigirEstado, type Conexion } from '../../../dominio/conexion.js';
+import { admiteFacturaDePrueba, ConexionNoDisponible, exigirEstado, type Conexion } from '../../../dominio/conexion.js';
 import { facturaDePrueba } from '../../../dominio/solicitud/factura-de-prueba.js';
 import { exigirConexion } from '../../acceso-de-la-conexion.js';
 import type { PreparadorDeDocumento } from '../../preparar-documento.js';
@@ -76,8 +76,8 @@ export class EnviarFacturaDePrueba {
     const { conexiones, certificadores } = this.dependencias;
     const conexion = await exigirConexion(conexiones, conexionId);
     exigirEstado(conexion, ['borrador', 'activa', 'solo_consulta'], 'probar');
-    const separa = certificadores.de(conexion.certificador)?.capacidades.separaAmbientes === 'por_direccion';
-    if (conexion.uso !== 'pruebas' || !separa) {
+    const separa = certificadores.de(conexion.certificador)?.capacidades.separaAmbientes;
+    if (!admiteFacturaDePrueba(conexion, separa)) {
       throw new ConexionNoDisponible(
         'La factura de prueba solo sale por una conexión de pruebas de un certificador con dirección de pruebas aparte.',
       );

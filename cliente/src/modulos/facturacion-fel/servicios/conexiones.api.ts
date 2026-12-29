@@ -17,6 +17,8 @@ export interface Certificador {
 export type UsoDeConexion = 'operacion' | 'pruebas';
 export type EstadoDeConexion = 'borrador' | 'activa' | 'solo_consulta' | 'cerrada';
 
+export type CausaDeDetencion = 'credencial' | 'restauracion' | 'nit' | 'a_mano';
+
 export interface Conexion {
   id: string;
   nombre: string;
@@ -28,6 +30,10 @@ export interface Conexion {
   probadaEn: string | null;
   resultadoDeLaPrueba: string | null;
   fechaDelContrato: string | null;
+  detenidaEn: string | null;
+  motivoDeDetencion: CausaDeDetencion | null;
+  /** El servidor dice si esta conexión admite la factura de prueba. */
+  admiteFacturaDePrueba: boolean;
   /** El servidor nunca manda el valor. */
   credenciales: { campo: string; guardada: boolean; cambiadaEn: string | null; cambiadaPor: string | null }[];
 }
@@ -66,6 +72,14 @@ export class ApiConexiones {
 
   probar(id: string) {
     return this.http.crear<{ correcta: boolean; mensaje: string }>(`${RUTA}/${id}/probar`, {});
+  }
+
+  enviarFacturaDePrueba(id: string, codigoDeEstablecimiento: number) {
+    return this.http.crear<{ solicitudId: string }>(`${RUTA}/${id}/factura-de-prueba`, { codigoDeEstablecimiento });
+  }
+
+  reanudar(id: string, motivo: string) {
+    return this.http.crear<void>(`${RUTA}/${id}/reanudar`, { motivo });
   }
 
   cambiarEstado(id: string, accion: 'activar' | 'retirar' | 'cerrar') {

@@ -135,6 +135,11 @@ declare module '../eventos/bus-eventos.js' {
       cuentaBancariaId: string | null;
       /** La venta de la que nace el recibo (§13.3); ausente o nulo en un cobro suelto. */
       ventaId?: string | null;
+      /**
+       * Solo en el recibo que nace al certificar una venta: la fecha de emisión de la factura, con la que se asienta todo.
+       * `fecha` sigue siendo la del dinero, que es la que imprime el recibo.
+       */
+      fechaContable?: string;
       destinoDelDinero: DestinoDelDineroDeUnCobro;
       aplicaciones: AplicacionDeCobroRegistrada[];
       retenciones: RetencionDeCobroRegistrada[];
@@ -258,3 +263,18 @@ declare module './mediador.contratos.js' {
 }
 
 export {};
+
+declare module './mediador.contratos.js' {
+  interface OrdenesEntreModulos {
+    /**
+     * Cambia la forma de descargar de los platillos de un artículo cuando su receta cambia de forma (`PRODUCCION.md`
+     * §7.5). Lo ya vendido no cambia: cada línea guardó la suya. Con `aplicar: false` (quien lo pide no puede editar
+     * productos) solo responde cuáles faltan.
+     */
+    'cuentas-por-cobrar.cambiar_descarga_de_producto': {
+      datos: { articuloId: string; descarga: 'existencia' | 'receta'; aplicar: boolean };
+      /** Los nombres de los que cambiaron o faltan por cambiar. */
+      respuesta: { productos: string[] };
+    };
+  }
+}

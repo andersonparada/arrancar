@@ -1,0 +1,7 @@
+ALTER TABLE "libro_de_compras"."documentos" ADD COLUMN "respalda_documento_id" uuid;--> statement-breakpoint
+ALTER TABLE "libro_de_compras"."lineas_de_documento" ADD COLUMN "costo_rebajado" numeric(14, 2) DEFAULT '0' NOT NULL;--> statement-breakpoint
+ALTER TABLE "libro_de_compras"."documentos" ADD CONSTRAINT "documentos_respalda_fk" FOREIGN KEY ("respalda_documento_id","empresa_id") REFERENCES "libro_de_compras"."documentos"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "documentos_un_respaldo_vigente" ON "libro_de_compras"."documentos" USING btree ("respalda_documento_id") WHERE "libro_de_compras"."documentos"."estado" = 'vigente' and "libro_de_compras"."documentos"."respalda_documento_id" is not null;--> statement-breakpoint
+CREATE INDEX "documentos_respalda_idx" ON "libro_de_compras"."documentos" USING btree ("respalda_documento_id") WHERE "libro_de_compras"."documentos"."respalda_documento_id" is not null;--> statement-breakpoint
+ALTER TABLE "libro_de_compras"."documentos" ADD CONSTRAINT "documentos_respaldo_es_factura" CHECK ("libro_de_compras"."documentos"."respalda_documento_id" is null or "libro_de_compras"."documentos"."tipo" not in ('recibo', 'nota_de_credito', 'nota_de_debito'));--> statement-breakpoint
+ALTER TABLE "libro_de_compras"."lineas_de_documento" ADD CONSTRAINT "lineas_de_documento_costo_rebajado_rango" CHECK ("libro_de_compras"."lineas_de_documento"."costo_rebajado" between 0 and "libro_de_compras"."lineas_de_documento"."total");

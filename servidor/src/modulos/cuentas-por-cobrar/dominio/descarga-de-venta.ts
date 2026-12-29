@@ -24,10 +24,13 @@ export function renglonesDeLinea(
   return renglonesPorLote(linea.cantidad, lotes).map((renglon) => ({ ...datos, ...renglon }));
 }
 
-/** Las líneas que sacan existencia al vender: artículos y platillos por existencia; el combo, por sus componentes. */
+/**
+ * Las líneas que sacan existencia al vender: artículos y platillos, por existencia o por su receta; el combo, por sus
+ * componentes. La de receta saca sus ingredientes, no su artículo.
+ */
 export const lineasConDescarga = <Linea extends Pick<LineaCalculada, 'descarga' | 'articuloId'>>(
   lineas: readonly Linea[],
-): Linea[] => lineas.filter((linea) => linea.descarga === 'existencia' && linea.articuloId !== null);
+): Linea[] => lineas.filter((linea) => linea.descarga !== 'ninguna' && linea.articuloId !== null);
 
 /** Por qué no volvió la mercadería de una venta que se anula (§11.2). */
 export const CAUSAS_SIN_DEVOLUCION = ['error_de_registro', 'merma', 'salida_especial'] as const;
@@ -54,6 +57,13 @@ export interface DestinoDeLaMercaderia {
   volvio: boolean;
   causa: CausaSinDevolucion | null;
   causaConcreta?: CausaConcreta | null;
+  /** En una merma, la de los ingredientes que no llevan la de arriba (lo preparado al vender, PRO-4). */
+  causasPorArticulo?: CausaDeUnArticulo[];
+}
+
+export interface CausaDeUnArticulo {
+  articuloId: string;
+  causa: (typeof CAUSAS_DE_MERMA)[number];
 }
 
 /** La respuesta como llega al anular, con el soporte de la merma o de la salida especial (VCJ-4j). */
@@ -70,13 +80,18 @@ export interface MercaderiaDeAnulacion extends DestinoDeLaMercaderia {
 export interface Reclasificacion {
   causa: 'merma' | 'salida_especial';
   causaConcreta: CausaConcreta;
+  causasPorArticulo?: CausaDeUnArticulo[];
 }
 
 /** Nula si la respuesta está incompleta, si volvió o si nunca salió. */
 export function reclasificacionDe(pedido: DestinoDeLaMercaderia | null): Reclasificacion | null {
   const destino = destinoCompleto(pedido);
   if (!destino || destino.causa === null || destino.causa === 'error_de_registro') return null;
-  return { causa: destino.causa, causaConcreta: destino.causaConcreta! };
+  const porArticulo = destino.causa === 'merma' ? (pedido?.causasPorArticulo ?? []) : [];
+  return {
+    ...{ causa: destino.causa, causaConcreta: destino.causaConcreta! },
+    ...(porArticulo.length > 0 && { causasPorArticulo: porArticulo }),
+  };
 }
 
 /** Las dos columnas de la venta; nulas sin mercadería. */

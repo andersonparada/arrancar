@@ -12,6 +12,7 @@ import {
 import { apiVentas, type Venta } from '../../servicios/ventas.api';
 import { solicitarAceptacion } from '../aceptacion-de-devolucion';
 import { fechaDeHoy } from '../reglas-de-acciones';
+import { usarSoporteDeMerma } from '../usar-soporte-de-merma';
 import { conAutorizacion, usarAutorizacion, type Autorizacion } from '../usar-autorizacion';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { dejarAvisosDeLaDevolucion } from './avisos-de-la-devolucion';
@@ -86,35 +87,43 @@ async function registrar(autorizacion: Autorizacion, envio: Envio, usuarioId: st
   return creada;
 }
 
+/** Muestra lo que va a pasar; nulo si la persona se arrepiente. */
+async function confirmarDevolucion(
+  avisos: ReturnType<typeof usarAvisos>,
+  preparada: Preparada,
+  { edicion, claves }: { edicion: EdicionDeLaDevolucion; claves: Parameters<typeof devolucionPedida>[2] },
+): Promise<Envio | null> {
+  const resumen = resumenDeLaDevolucion(preparada.datos, edicion);
+  const pedido = devolucionPedida(preparada.datos, edicion, claves);
+  const opciones = { titulo: 'Confirmar la devolución', mensaje: resumen, textoConfirmar: 'Devolver' };
+  return (await avisos.confirmar(opciones)) ? { ...preparada, edicion, pedido, resumen } : null;
+}
+
 /** Revisa, confirma y registra; los errores del servidor vuelven a su campo. */
 function usarEnvio(preparacion: ReturnType<typeof usarPreparacion>) {
   const avisos = usarAvisos();
   const sesion = usarSesion();
   const autorizacion = usarAutorizacion();
+  const soporte = usarSoporteDeMerma();
   const { enviando, errores, enviar } = usarFormulario();
   /** Una sola clave por pantalla: reintentar lo mismo no devuelve dos veces. */
   const clave = crypto.randomUUID();
-
-  async function confirmar(preparada: Preparada, edicion: EdicionDeLaDevolucion): Promise<Envio | null> {
-    const resumen = resumenDeLaDevolucion(preparada.datos, edicion);
-    const pedido = devolucionPedida(preparada.datos, edicion, clave);
-    const opciones = { titulo: 'Confirmar la devolución', mensaje: resumen, textoConfirmar: 'Devolver' };
-    return (await avisos.confirmar(opciones)) ? { ...preparada, edicion, pedido, resumen } : null;
-  }
 
   async function devolver(): Promise<DevolucionDeVenta | null> {
     const { datos: preparada, edicion } = preparacion;
     if (!preparada.value || !edicion.value) return null;
     errores.value = erroresDeLaDevolucion(preparada.value.datos, edicion.value);
     if (Object.keys(errores.value).length > 0) return null;
-    const envio = await confirmar(preparada.value, edicion.value);
+    const soporteArchivoId = soporte.archivo.value?.archivoId ?? null;
+    const claves = { claveDeIdempotencia: clave, soporteArchivoId };
+    const envio = await confirmarDevolucion(avisos, preparada.value, { edicion: edicion.value, claves });
     if (!envio) return null;
     let creada: DevolucionDeVenta | null = null;
     await enviar(async () => (creada = await registrar(autorizacion, envio, sesion.usuario?.id)));
     return creada;
   }
 
-  return { autorizacion, enviando, errores, devolver };
+  return { autorizacion, soporte, enviando, errores, devolver };
 }
 
 /** La pantalla de devolver: lo escrito, lo que se calcula de ello y el envío. */

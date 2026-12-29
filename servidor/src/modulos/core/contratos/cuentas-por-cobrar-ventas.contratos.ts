@@ -13,6 +13,8 @@ export interface PagoDeVentaEnEvento {
    * `cobro_registrado`, no otra vez en `venta_registrada` ni en `venta_entregada`.
    */
   cobroId: string | null;
+  /** La nota que Bancos ya tenía de esta transferencia: su banco ya está cargado. */
+  movimientoId?: string | null;
 }
 
 export interface LineaDeVentaEnEvento {
@@ -34,6 +36,8 @@ declare module '../eventos/bus-eventos.js' {
       formaId: string;
       condicion: 'contado' | 'credito' | 'mixto';
       entrega: 'entregada' | 'pendiente';
+      /** Se certifica desde la venta y aún no tiene factura (C6); ausente en todo lo demás. */
+      pendienteDeCertificar?: boolean;
       clienteId: string | null;
       /** El cargo que dejó en la cartera; nulo de contado y en un pedido. */
       cargoId: string | null;
@@ -52,6 +56,8 @@ declare module '../eventos/bus-eventos.js' {
       fecha: string;
       fechaDelPedido: string;
       ventaId: string;
+      /** Como en `venta_registrada`. */
+      pendienteDeCertificar?: boolean;
       clase: 'formal' | 'control';
       formaId: string;
       condicion: 'contado' | 'credito' | 'mixto';
@@ -86,6 +92,8 @@ declare module '../eventos/bus-eventos.js' {
       clienteId: string | null;
       cargoId: string | null;
       totalCentavos: number;
+      /** Se anula sin haberse certificado; ausente en todo lo demás. */
+      pendienteDeCertificar?: boolean;
       /** Si ya se había entregado, con el régimen con que quedó. */
       entregada: boolean;
       regimenIva: string | null;

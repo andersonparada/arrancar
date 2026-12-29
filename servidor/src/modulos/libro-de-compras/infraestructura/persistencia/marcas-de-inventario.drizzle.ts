@@ -44,7 +44,11 @@ function comoLineaParaMarcar(
     enPuenteDeInventario: linea.enPuenteDeInventario,
     esNotaDeCredito: documento.tipo === 'nota_de_credito',
     documentoAfectadoId: documento.tipo === 'nota_de_credito' ? documento.documentoAfectadoId : null,
-    costoCentavos: aCentavos(linea.total) - aCentavos(linea.iva) + aCentavos(linea.ivaNoAcreditable),
+    costoCentavos:
+      aCentavos(linea.total) -
+      aCentavos(linea.iva) +
+      aCentavos(linea.ivaNoAcreditable) -
+      aCentavos(linea.costoRebajado),
     ivaNoAcreditableCentavos: aCentavos(linea.ivaNoAcreditable),
   };
 }

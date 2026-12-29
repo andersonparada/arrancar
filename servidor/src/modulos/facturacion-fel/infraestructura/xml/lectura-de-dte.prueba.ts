@@ -13,7 +13,8 @@ const leer = (xml: string) => leerDte(lector.leer(Buffer.from(xml)));
 const documento = documentoDePrueba({
   lineas: [lineaDePrueba({ descripcion: 'Maíz <b> & "fino"\n\tsegunda ]]>' })],
 });
-const xml = generarXmlDeDocumento(documento, [{ tipo: 1, escenario: 1 }]);
+const FRASES = [{ tipo: 1, escenario: 1 }];
+const xml = generarXmlDeDocumento(documento, FRASES);
 const cambiar = (de: string, a: string) => leer(xml.replace(de, a));
 
 const AUTORIZACION = ORIGEN_DE_PRUEBA.autorizacion;
@@ -33,7 +34,7 @@ const certificado = xml
 
 describe('lectura y comparación del DTE', () => {
   it('ida y vuelta: lo escrito se lee y coincide con el documento', () => {
-    expect(compararDte(dteEsperado(documento), leer(xml))).toEqual([]);
+    expect(compararDte(dteEsperado(documento, FRASES), leer(xml))).toEqual([]);
     expect(leer(xml).certificacion).toBeNull();
   });
 
@@ -41,7 +42,7 @@ describe('lectura y comparación del DTE', () => {
     const nota = documentoDePrueba({ tipoDte: 'NCRE', notaSobre: ORIGEN_DE_PRUEBA });
     const leido = leer(generarXmlDeDocumento(nota, []));
 
-    expect(compararDte(dteEsperado(nota), leido)).toEqual([]);
+    expect(compararDte(dteEsperado(nota, []), leido)).toEqual([]);
     expect(leido.autorizacionDeOrigen).toBe(AUTORIZACION);
   });
 
@@ -49,7 +50,7 @@ describe('lectura y comparación del DTE', () => {
     const nota = documentoDePrueba({ tipoDte: 'NCRE', notaSobre: ORIGEN_DE_PRUEBA });
     const minusculas = generarXmlDeDocumento(nota, []).replace(AUTORIZACION, AUTORIZACION.toLowerCase());
 
-    expect(compararDte(dteEsperado(nota), leer(minusculas))).toEqual([]);
+    expect(compararDte(dteEsperado(nota, []), leer(minusculas))).toEqual([]);
   });
 
   it.each([
@@ -98,7 +99,7 @@ describe('lectura y comparación del DTE', () => {
   it('lee el certificado, sin mirar la firma ni la adenda, y coincide', () => {
     const leido = leer(certificado);
 
-    expect(compararDte(dteEsperado(documento), leido)).toEqual([]);
+    expect(compararDte(dteEsperado(documento, FRASES), leido)).toEqual([]);
     expect(leido.certificacion).toMatchObject({ autorizacion: AUTORIZACION, serie: '9F8A6B5C' });
     expect(avisosDeCertificacion(leido.certificacion!)).toEqual([]);
     expect(avisosDeCertificacion({ ...leido.certificacion!, serie: 'X', numero: '1' })).toHaveLength(2);
@@ -108,14 +109,28 @@ describe('lectura y comparación del DTE', () => {
     const ajeno = cambiar('NITEmisor="12345679"', 'NITEmisor="76543218"');
     const iva = cambiar('TotalMontoImpuesto="120.000000"', 'TotalMontoImpuesto="120.000001"');
 
-    expect(compararDte(dteEsperado(documento), ajeno)).toEqual(['nitDelEmisor']);
-    expect(compararDte(dteEsperado(documento), iva)).toEqual(['totalDeIva']);
+    expect(compararDte(dteEsperado(documento, FRASES), ajeno)).toEqual(['nitDelEmisor']);
+    expect(compararDte(dteEsperado(documento, FRASES), iva)).toEqual(['totalDeIva']);
+  });
+
+  it('señala una frase, una base gravable o un abono distintos', () => {
+    const cambiaria = documentoDePrueba({
+      tipoDte: 'FCAM',
+      abonos: [{ numero: 1, venceEl: '2027-02-04', montoCentavos: 72_000 }],
+    });
+    const abonos = generarXmlDeDocumento(cambiaria, []).replace('>720.00<', '>700.00<');
+    const frase = cambiar('CodigoEscenario="1"', 'CodigoEscenario="2"');
+    const gravable = cambiar('>1000.000000</dte:MontoGravable>', '>999.000000</dte:MontoGravable>');
+
+    expect(compararDte(dteEsperado(documento, FRASES), frase)).toEqual(['frases']);
+    expect(compararDte(dteEsperado(documento, FRASES), gravable)).toEqual(['lineas.0.montoGravable']);
+    expect(compararDte(dteEsperado(cambiaria, []), leer(abonos))).toEqual(['abonos']);
   });
 
   it('el mismo valor escrito de otra forma no es diferencia', () => {
     const corto = cambiar('<dte:GranTotal>1120.00<', '<dte:GranTotal>1120<');
 
-    expect(compararDte(dteEsperado(documento), corto)).toEqual([]);
+    expect(compararDte(dteEsperado(documento, FRASES), corto)).toEqual([]);
   });
 
   it.each([

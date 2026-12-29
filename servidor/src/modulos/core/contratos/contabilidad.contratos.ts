@@ -1,3 +1,6 @@
+import { ROLES_DE_CERTIFICACION } from './cuentas-por-cobrar-certificacion.contratos.js';
+import { ROLES_DE_PRODUCCION } from './produccion-contabilidad.contratos.js';
+import { ROLES_DE_SOCIOS } from './socios-contabilidad.contratos.js';
 /**
  * Contrato de Contabilidad con los demás módulos (ver `mediador.contratos.ts`; diseño en
  * `docs/modulos/diseno-contabilidad.md` §3.9 y §8). Contabilidad hace las preguntas y responde cada módulo activo
@@ -100,7 +103,6 @@ export const ROLES_DE_CUENTA = [
   'faltantes_de_inventario',
   'deterioro_de_inventarios',
   'estimacion_de_deterioro_de_inventarios',
-  // Ventas y cobros (VCJ-12, `docs/modulos/diseno-ventas-y-caja.md`)
   'clientes',
   'anticipos_de_clientes',
   'ingresos_por_ventas',
@@ -114,11 +116,10 @@ export const ROLES_DE_CUENTA = [
   'efectivo_en_transito_a_caja',
   'salidas_por_clasificar',
   'gastos_del_dinero_guardado',
-  'cuentas_por_cobrar_a_socios',
-  'cuentas_por_pagar_a_socios',
-  'aportes_del_propietario',
-  // Cierre anual: a dónde va la ganancia de una empresa individual.
-  'capital_del_propietario',
+  ...ROLES_DE_SOCIOS,
+  ...ROLES_DE_CERTIFICACION,
+  'capital_del_propietario', // Cierre anual: a dónde va la ganancia de una empresa individual.
+  ...ROLES_DE_PRODUCCION,
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];

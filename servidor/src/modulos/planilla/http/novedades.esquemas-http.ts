@@ -31,6 +31,7 @@ const esquemaNovedad = z.object({
       por: z.enum(COMISION_POR).default('venta'),
     })
     .nullish(),
+  producido: z.object({ conceptoId: z.uuid(), cantidad: z.string().trim().max(12) }).nullish(),
   // El precio lo copia solo El día de la cuadrilla: quien lo mande aquí recibe un rechazo, no un silencio.
   precio: z.never({ error: 'El precio no se escribe en «Novedades».' }).optional(),
 });

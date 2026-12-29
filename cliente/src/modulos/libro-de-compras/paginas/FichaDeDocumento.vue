@@ -9,6 +9,7 @@ import EnlaceAPartida from '@/modulos/core/componentes/EnlaceAPartida.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import AvisoDePeriodoBloqueado from '../componentes/documentos/AvisoDePeriodoBloqueado.vue';
 import AvisosDelRegistro from '../componentes/documentos/AvisosDelRegistro.vue';
+import FacturaDeRecibo from '../componentes/documentos/FacturaDeRecibo.vue';
 import DocumentoQueModificaLaNota from '../componentes/documentos/DocumentoQueModificaLaNota.vue';
 import LineasDelDocumento from '../componentes/documentos/LineasDelDocumento.vue';
 import MotivosDelDocumento from '../componentes/documentos/MotivosDelDocumento.vue';
@@ -82,6 +83,7 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-co
     <SeccionDeFicha v-if="ficha.estado === 'anulado'" titulo="Registro anulado">
       <DatosDelRegistro :detalles="detallesDeAnulacion(ficha)" />
     </SeccionDeFicha>
+    <FacturaDeRecibo :key="ficha.id" :ficha="ficha" @anotada="reemplazar" />
     <MotivosDelDocumento :ficha="ficha" />
     <DocumentoQueModificaLaNota :ficha="ficha" />
 

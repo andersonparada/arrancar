@@ -37,7 +37,8 @@ export function descansosDeLasPersonas(): DescansosDeLasPersonas {
         [...condiciones].map(([id, { jornada, horasSemanales, fechaAncla, tipoDePago }]) => {
           const { descanso, esAsueto } = descansos.get(id)!;
           const horas = horasOrdinariasDelDia(jornada, horasSemanales);
-          return [id, { descanso, esAsueto, jornada: horas, fechaAncla, conSueldo: tipoDePago === 'sueldo' }];
+          const forma = { aDestajo: tipoDePago === 'destajo', conSueldo: tipoDePago === 'sueldo' };
+          return [id, { descanso, esAsueto, jornada: horas, fechaAncla, ...forma }];
         }),
       );
     },

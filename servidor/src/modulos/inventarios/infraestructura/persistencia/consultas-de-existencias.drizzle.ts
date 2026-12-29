@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, or, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -25,7 +25,9 @@ const unidadBase = alias(unidades, 'unidad_base');
 
 function filtrosDe(filtros: FiltrosDeExistencias): SQL[] {
   const condiciones: SQL[] = [];
-  if (!filtros.incluirEnCero) condiciones.push(gt(existencias.cantidad, '0'));
+  const conCantidad = gt(existencias.cantidad, '0');
+  // Lo que se hace al vender no se muestra en cero: solo mientras quede algo.
+  condiciones.push(filtros.incluirEnCero ? or(eq(articulos.llevaExistencia, true), conCantidad)! : conCantidad);
   if (filtros.bodegaId) condiciones.push(eq(existencias.bodegaId, filtros.bodegaId));
   if (filtros.articuloId) condiciones.push(eq(existencias.articuloId, filtros.articuloId));
   if (filtros.categoriaId) condiciones.push(eq(articulos.categoriaId, filtros.categoriaId));

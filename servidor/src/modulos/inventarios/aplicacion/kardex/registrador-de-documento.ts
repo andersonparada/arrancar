@@ -11,6 +11,7 @@ import {
   FechaAnteriorAlInicio,
   MesCerrado,
 } from '../../dominio/errores-de-kardex.js';
+import { exigirQueAdmitaEntradas } from '../../dominio/lleva-existencia.js';
 import type { PlanDeDocumento } from '../../dominio/plan-de-documento.js';
 import type { ArticuloParaMovimiento } from '../puertos/catalogos-del-kardex.js';
 import type { DocumentoGuardado } from '../puertos/repositorio-de-documentos.js';
@@ -84,6 +85,8 @@ export class RegistradorDeDocumento {
     const { plan, documento: existente, causa } = pedido;
     const { almacen } = this.dependencias;
     await almacen.bloquear(plan.renglones.map((renglon) => renglon.articuloId));
+    // Corregir un saldo inicial vuelve a escribir lo que ya había entrado.
+    if (!pedido.quitados) exigirQueAdmitaEntradas(plan.clase, plan.renglones, pedido.articulos);
     if (plan.bodegaId) await this.revisarBodega(plan.bodegaId);
     await this.revisarFecha(operador, plan);
     const metodo = await this.metodo.usarParaMover(operador, plan.fecha);
@@ -145,9 +148,9 @@ export class RegistradorDeDocumento {
     const movimientosNuevos = new Set(nuevos.map((m) => m.id));
     const eventos: EventoDominio[] = [];
     for (const articuloId of [...new Set(nuevos.map((m) => m.articuloId))].sort()) {
-      const pedido = { articuloId, metodo, causa, documentoCausaId: documento.id, movimientosNuevos } as const;
+      const { id: documentoId, fecha, ajusteId: ajustePropio } = documento;
+      const pedido = { articuloId, metodo, causa, documentoCausaId: documentoId, movimientosNuevos, ajustePropio };
       const cambios = await this.recalculador.recalcular({ ...pedido, movimientosQuitados: quitados });
-      const { id: documentoId, fecha } = documento;
       const evento = await this.emisor.recalculo(operador, { causa, documentoId, fecha, cambios });
       if (evento) eventos.push(evento);
     }

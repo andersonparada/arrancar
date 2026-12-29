@@ -18,6 +18,31 @@ export interface DatosDeMedicion {
   varasPorLadoDeCuerda: number | null;
   cantidadUtil: string | null;
   documento: string | null;
+  /** El dibujo del que salió la cifra, si salió de uno. */
+  dibujoId?: string | null;
+  /** El usuario confirmó que reemplaza a una medición de escritura o de plano por una menos exacta. */
+  confirmaReemplazo?: boolean;
+}
+
+const FUENTES_EXACTAS: readonly FuenteDeMedicion[] = ['escritura', 'plano_topografico'];
+
+/** La medición que rige: la vigente con la fecha más reciente. */
+export function medicionQueRige<T extends { estado: string; vigenteDesde: string }>(mediciones: T[]): T | null {
+  return mediciones
+    .filter(({ estado }) => estado === 'vigente')
+    .reduce<T | null>((rige, una) => (rige && rige.vigenteDesde >= una.vigenteDesde ? rige : una), null);
+}
+
+/**
+ * ¿Una medición menos exacta, con fecha igual o posterior, le ganaría a la de escritura o plano que rige? Eso solo se
+ * hace con confirmación.
+ */
+export function pideConfirmarElReemplazo(
+  rige: { fuente: FuenteDeMedicion; vigenteDesde: string } | null,
+  nueva: DatosDeMedicion,
+): boolean {
+  if (!rige || nueva.confirmaReemplazo || !FUENTES_EXACTAS.includes(rige.fuente)) return false;
+  return !FUENTES_EXACTAS.includes(nueva.fuente) && nueva.vigenteDesde >= rige.vigenteDesde;
 }
 
 export interface PropiedadesDeMedicion {
@@ -32,6 +57,7 @@ export interface PropiedadesDeMedicion {
   unidadOriginal: UnidadDeSuperficie;
   varasPorLadoDeCuerda: number | null;
   documento: string | null;
+  dibujoId: string | null;
   archivoId: string | null;
   estado: 'vigente' | 'anulada';
   anuladaEn: Date | null;
@@ -87,6 +113,7 @@ export class Medicion extends Entidad<MedicionId> {
       unidadOriginal: datos.unidadOriginal,
       varasPorLadoDeCuerda,
       documento: textoOpcional(datos.documento, 'Documento', 150),
+      dibujoId: datos.dibujoId ?? null,
       archivoId: null,
       estado: 'vigente',
       anuladaEn: null,

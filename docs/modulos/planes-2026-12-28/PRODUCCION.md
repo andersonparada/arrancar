@@ -44,7 +44,7 @@
 | `registrar_salida_a_produccion`, `registrar_entrada_de_produccion`, `ajustar_costo_de_origen` y `anular_documento_de_origen` ya existen | Producción usa el kardex sin tablas nuevas de existencia |
 | La entrada de producción manda `fechaDeVencimiento: null`, y `lote.ts` lo rechaza si el artículo vence | PRO-0a |
 | Un documento de Inventarios con `moduloDeOrigen` queda sin partida: la hace el módulo | Producción publica sus propios eventos |
-| `ajustes` nacen por aprobar y no mueven nada. Un faltante exceptuado sin soporte al aprobar queda «Requiere factura», y completarlo después no quita la marca | La pérdida **no** se aprueba sola: se perdería el derecho a presentar el acta (§6.2) |
+| `ajustes` nacen por aprobar y no mueven nada. Un faltante exceptuado sin soporte al aprobar queda «Requiere factura», y completarlo después no quita la marca | La pérdida **no** se aprueba sola: quedaría «Requiere factura» y habría que resolverla a mano (§6.2) [K] |
 | El recálculo de una salida cuyo módulo asienta lo suyo se omite en Contabilidad | El ajuste de una pérdida **no lleva** `modulo_de_origen`; si lo llevara, su recálculo no se asentaría |
 | `CUENTA_POR_MODULO` decide dos cosas: la cuenta de lo que un módulo sacó y la de lo que un módulo produjo (`cuentaDeQuienProdujo`) | Sumar `produccion` ahí, sin más, mandaría a variación lo que consumió Ganadería, y la variación no llegaría a cero. Hay que separar las dos listas (§10.3) |
 | `lineas_de_devolucion` exige cantidad mayor que cero y un solo movimiento por fila | Devolver una receta pide una tabla hija (§6.4) |
@@ -93,7 +93,7 @@ Niveles empresa e instalación, declaradas en `modulo.ts`.
 | `produccion.lotes.diferencia_que_pide_explicacion` | `10` (%) | `0` = siempre; vacío = nunca |
 | `produccion.lotes.codigo_automatico` | `true` | Propone el código del lote |
 
-- **Pregunta inicial.** Con Contabilidad activa y sin valor guardado para la empresa, la primera pantalla de Producción pregunta: «¿Quiere sumar los sueldos y el gas al costo de lo que hace? **Sí (recomendado)** / No». La respuesta se guarda en la empresa. Si dice No, hay un aviso en el cierre de diciembre [K].
+- **Pregunta inicial.** Con Contabilidad activa y sin valor guardado para la empresa, se pregunta «¿Quiere sumar los sueldos y el gas al costo de lo que hace?»: «Sí (recomendado)», «No» o «Contestar después», ninguna marcada; ayuda: «Así sabe cuánto le cuesta de verdad cada producto. Vale para los lotes nuevos; los ya hechos no cambian. Si tiene contador, pregúntele». No frena; sin respuesta vale «No»; el aviso discreto sale solo a quien puede contestar; sin Contabilidad no se pregunta (se pregunta al activarla). La primera respuesta la da quien tiene `produccion.costos.actualizar`, con un caso de uso propio de Producción que escribe solo esa variable con el motivo «Respuesta inicial de la empresa» (`configuracion.gestionar` es solo de soporte); los cambios posteriores, soporte con motivo. **Seguridad revisa ese caso de uso antes de PRO-3.** Si dice No, hay un aviso en el cierre de diciembre [K].
 - Al vender sin existencia rige la variable actual, `cuentas-por-cobrar.inventario.sin_existencia`.
 - **No existe** umbral de materialidad: P-3 queda sin efecto [K].
 
@@ -170,11 +170,11 @@ Check de `terminada`:
 
 **`produccion.perdidas_de_orden`:** `orden_id`, `ajuste_id` (a `inventarios.ajustes`, único). Uno por bodega: máximo dos por lote. La causa y el soporte viven en cada línea del ajuste.
 
-**La pérdida que espera aprobación.** El contador pidió que lo perdido no siga contando como existente. No se aprueba sola, para no perder el derecho a presentar el acta. Queda así [M]:
+**La pérdida que espera aprobación.** El contador pidió que lo perdido no siga contando como existente. No se aprueba sola: quedaría «Requiere factura» y habría que resolverla a mano [K]. Queda así [M]:
 - Se crea un ajuste normal con `origen = 'produccion'` y sin `modulo_de_origen`. Se aprueba con las reglas y permisos de hoy.
 - Mientras espera, esa cantidad queda **apartada**: ninguna salida puede tomarla (`cantidad_apartada_por_perdida`) y las existencias muestran «5 lb por aprobar como pérdida». Se revisa en un solo punto, donde Inventarios mueve la existencia, con el candado del artículo ya tomado. El propio ajuste se excluye al aprobarse.
-- Sin aprobar, **el mes no cierra**: después ya no se podría registrar en su fecha.
-- Si quien aprueba lo rechaza, lo apartado vuelve a estar disponible. Si la pérdida estaba mal anotada, se anula el lote y se anota bien.
+- Sin aprobar, **ningún mes cierra** [K] (solo las de `origen = 'produccion'`; los demás ajustes por aprobar siguen como aviso): «Hay 1 pérdida de producción por aprobar. Apruébela o rechácela. Si el acta está en trámite, puede aprobarla y completar el soporte después; mientras tanto queda "Requiere factura"».
+- Si quien aprueba lo rechaza, lo apartado vuelve a estar disponible. Al rechazar se avisa: «Esta cantidad vuelve a contar como existente. Si de verdad se perdió, anule el lote y anótelo de nuevo». El lote muestra «Pérdida rechazada» y es un aviso del cierre mientras siga vigente (se deduce del estado del ajuste, sin columna nueva; PRO-2).
 
 ### 6.3 Cambios en Inventarios
 
@@ -203,9 +203,10 @@ Cada módulo toma el número que siga en su carpeta.
 
 | Módulo | Migraciones |
 |---|---|
-| `produccion` | `pro1_recetas`, `pro1_auditoria_permanente`, `pro2_lotes`, `pro4_preparaciones`, `pro5_costos`, `pro5_funciones` |
-| `inventarios` | `pro0_origen_y_existencia` |
-| `cuentas-por-cobrar` | `pro4_receta` (rehace `empresas_con_mercaderia_sin_salir`), `pro4_devolucion_de_receta` |
+| `produccion` | `0000_pro1_recetas`, `0001_pro1_disparadores`, `0002_pro1_auditoria_permanente`, `0003_pro2_lotes`, `0004_pro4_preparaciones` (hechas); `pro5_costos`, `pro5_funciones` |
+| `inventarios` | `0042_pro0_origen_y_existencia`, `0043_pro0_lleva_existencia` (hechas) |
+| `contabilidad` | `0047_pro3_roles_de_produccion` (hecha) |
+| `cuentas-por-cobrar` | `0058_pro4_receta` (rehace `empresas_con_mercaderia_sin_salir`), `0059_pro4_devolucion_de_receta` (hechas) |
 
 El esquema nace vacío. Las filas existentes no cambian: `lleva_existencia` entra en `true` y `destino_de_receta` en nulo. Las migraciones de Inventarios y de Ventas no van en paralelo con otras del mismo módulo.
 
@@ -220,7 +221,7 @@ El esquema nace vacío. Las filas existentes no cambian: `lleva_existencia` entr
 5. `registrar_perdida_de_produccion` por lo perdido y lo dañado.
 6. Guardar y publicar `produccion.orden_terminada`.
 
-La mano de obra propuesta es la de la receta × lo preparado ÷ el rendimiento. Si se escribe más, avisa que con poca producción el gasto fijo no debe cargarse completo a pocos frascos [K].
+La mano de obra propuesta es la de la receta × lo **preparado** ÷ el rendimiento [K]. Si se escribe más, avisa que con poca producción el gasto fijo no debe cargarse completo a pocos frascos [K].
 
 ### 7.2 «¿Qué pasó?»
 
@@ -231,6 +232,8 @@ Sale cuando un ingrediente o lo que salió se aparta del porcentaje configurado.
 | **Así sale normalmente** | Se queda en el costo |
 | **Se echó a perder o se dañó** | Pide cuánto y la causa de ese ingrediente; sale por ajuste |
 | **Anoté mal** | Vuelve a la cantidad |
+
+**Con la respuesta del representante** (reemplaza la tabla en los textos): ninguno viene marcado; la ayuda de «Así sale normalmente» es «No se perdió nada: se usó más o menos, o rindió distinto»; «Se echó a perder o se dañó» sale solo si se usó más o salió menos; se responde por cada diferencia y la nota es opcional. La causa se pide por ingrediente y también por el producto dañado, sin ninguna marcada; la ayuda de caso fortuito dice «Un descuido en la cocina no es caso fortuito» [K]. Quien cocina no ve costos, IVA ni la palabra «ajuste».
 
 El enlace «Algo se echó a perder» está **siempre visible**: 5 libras de 75 son 6.7 % y no llegarían a la pregunta.
 
@@ -270,6 +273,8 @@ Si falta un ingrediente, esa línea completa queda por descargar, el resto sale 
 | **No se había preparado** | Vuelven los ingredientes de esa cantidad, en proporción a cada salida | Sale de costo de ventas |
 | **Se preparó y se perdió** | Vuelven y salen por ajuste el mismo día | De costo de ventas a faltantes |
 | **El cliente lo consumió** | Nada | Se queda en costo de ventas |
+
+Textos (representante): solo para lo que se hace al vender, por línea y sin marcar, «¿Qué pasó con lo que devuelve?»: «No se había preparado» (ayuda: vuelven los ingredientes), «Se preparó y se perdió» (mismo permiso y autorización que hoy; la pantalla dice quién puede autorizar) y «El cliente se lo comió o se lo quedó» (clave `consumido`). Reemplaza «solo vuelve el dinero».
 
 La última devolución de una línea cierra las cantidades, sin restos por redondeo. «Se perdió» pide el mismo permiso y la misma autorización que hoy exige la merma de una venta anulada.
 
@@ -338,7 +343,7 @@ Producción escucha `costo_recalculado`, `costo_ajustado` y `documento_anulado` 
 | Pendiente | Enero a noviembre | Diciembre |
 |---|---|---|
 | Venta por receta sin descargar | Bloquea | Bloquea |
-| Pérdida de producción por aprobar | Bloquea [M] | Bloquea |
+| Pérdida de producción por aprobar | Bloquea [K] | Bloquea |
 | Costos por poner al día | Aviso, con botón | **Bloquea** |
 | Se pasó a producción más de lo gastado | Aviso | Aviso fuerte |
 | Contabilidad activa y sin mano de obra en el costo | — | Aviso |
@@ -351,9 +356,12 @@ Producción escucha `costo_recalculado`, `costo_ajustado` y `documento_anulado` 
 |---|---|
 | Convertir insumos en producto | No genera IVA |
 | Merma normal | Consumo, no faltante |
-| Pérdida, preparado y perdido, frascos rotos | Faltante: genera IVA salvo perecedero, caso fortuito o delito con soporte. Causa por ingrediente; base, su costo |
+| Pérdida, preparado y perdido | Faltante: genera IVA salvo perecedero, caso fortuito o delito con soporte. Causa por ingrediente; base, su costo |
+| Frascos llenos rotos | Generan IVA aun con papel, salvo caso fortuito o delito |
 | Comida del dueño, su familia o empleados | Retiro; base no menor al costo. No es merma |
 | Régimen sin débito | No marca factura |
+
+Base legal [K]: Ley del IVA, arts. 3 num. 7, 4 num. 6 y 13 num. 4; reglamento, art. 5. Los párrafos 13.8, 13.10 y 13.11 de NIIF para las PYMES quedan **por cotejar con la edición 2025** y no se citan en pantalla.
 
 ## 12. Permisos, auditoría y Excel
 
@@ -361,7 +369,7 @@ Producción escucha `costo_recalculado`, `costo_ajustado` y `documento_anulado` 
 |---|---|
 | Recetas | `produccion.recetas.ver`, `.crear`, `.editar`, `.eliminar` (sin usos), `.publicar`, `.exportar`; `.importar` con PRO-1d |
 | Lotes | `produccion.ordenes.ver`, `.crear`, `.anular` |
-| Costos | `produccion.costos.ver`, `.actualizar` |
+| Costos | `produccion.costos.ver`, `.actualizar` (también contesta la pregunta inicial de mano de obra, §5) |
 | Reportes | `produccion.reportes.ver`, `.exportar` |
 
 - Quien cocina guarda lotes **sin ver costos**: el servidor no se los manda.
@@ -385,7 +393,7 @@ Producción escucha `costo_recalculado`, `costo_ajustado` y `documento_anulado` 
 
 ### 14.1 Casos
 
-Todos suponen que no había existencia anterior del producto; si la hay, el método de costeo la mezcla.
+Todos suponen que no había existencia anterior del producto; si la hay, el método de costeo la mezcla. Los montos son **sin IVA** (régimen general).
 
 **A. Mermelada, receta para 100 frascos**
 
@@ -408,9 +416,9 @@ Todos suponen que no había existencia anterior del producto; si la hay, el mét
 | 5 lb de fresa | Faltantes 40.00 | Materia prima 40.00 |
 | 2 frascos | Faltantes 26.00 | Producto terminado 26.00 |
 
-Quedan 98 en 1,274.00, a 13.00. Se venden 30: 390.00; quedan 68 en 884.00. En régimen general y sin soporte, el IVA de los faltantes es 4.80 y 3.12.
+Quedan 98 en 1,274.00, a 13.00. Se venden 30: 390.00; quedan 68 en 884.00. IVA en régimen general: la fresa es perecedera (con acta no paga; sin ella, 4.80) y los 2 frascos llenos rotos pagan 3.12 aun con papel, salvo caso fortuito o delito.
 
-*A3. Se quemó todo.* Ajuste por 640.00 + 180.00 + 60.00 = 880.00; los frascos vacíos no se usaron. Sin entrada; los 210.00 siguen en el gasto.
+*A3. Se quemó todo.* Ajuste por 640.00 + 180.00 + 60.00 = 880.00; los frascos vacíos no se usaron. Sin entrada; los 210.00 siguen en el gasto. IVA: sin soporte, 105.60 (sobre 880.00); con acta de la fresa, su base de 240.00 no paga 28.80; en un régimen sin débito, 0.00 y sin marca.
 
 **B. La fresa sube de 8.00 a 8.50**
 
@@ -465,18 +473,19 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 
 | Paso | Qué | Quién | Espera a | Pruebas principales |
 |---|---|---|---|---|
-| **PRO-0a** | Inventarios: vencimiento en la entrada, `proponer_lotes`, filtro de movimientos con Producción | backend | — | Vence el 26-jun-2027; mismo código con otra fecha; no propone vencidos ni repite lote en una venta |
-| **PRO-0b** | Inventarios: pérdida de producción, cantidad apartada, bloqueo del cierre | backend | 0a | Apartar 5 lb y no poder venderlas; aprobar; rechazar; dos salidas a la vez |
-| **PRO-0c** | Inventarios: `lleva_existencia`, también en existencias y conteos | backend | 0a | El split no sale en el conteo; con saldo, sí |
-| **PRO-1a** | Módulo, recetas, publicar, círculos, vigencia, permisos y auditoría | backend | — | Círculo directo e indirecto; versión por fecha; otra empresa no la ve |
-| **PRO-1b** | Costo esperado, cambiar la forma, exportar | backend | 0c, 1a | 1,300.00 y 13.00 |
-| **PRO-1c** | Pantallas de recetas | frontend | 1b | Edición pura; aviso de tipo de artículo |
-| **PRO-2** | Guardar y anular lotes, con pérdidas y «Se perdió todo» | backend | 0b, 1a | A1, A2, A3 y G; doble toque; sin una de las bodegas; sin ver costos |
-| **PRO-2c** | «Hice un lote», «¿Qué pasó?» y lista | frontend | 2 | 98 de 100; menos de 10 % no pregunta; el enlace siempre está |
-| **PRO-3** | Contabilidad: roles, listas de §10.3, partida y anulación del lote, pregunta inicial | backend y pantalla pequeña | 2 | Partidas de A1 y A2; Ganadería conserva su cuenta; Cultivos no cambia |
-| **PRO-4a** | Ventas: `preparar_venta`, descarga por receta, pedidos, combos, «Por descargar», cierre de mes | backend | 0a, 0c, 1a | C y D; falta vainilla; dos cajas a la vez; banano suelto y en el split; el mes no cierra |
-| **PRO-4b** | Ventas: anular, devolver con tres respuestas, causa por ingrediente, impedimento al apagar | backend | 4a | H con las tres respuestas; devolver en dos partes sin restos; causas distintas |
-| **PRO-4c** | Pantallas con receta fija; nombre nuevo en Productos; «Preparados y vendidos» | frontend | 4b | Sin respuesta marcada; el cajero no ve costos |
+| **PRO-0a** (hecho) | Inventarios: vencimiento en la entrada, `proponer_lotes`, filtro de movimientos con Producción | backend | — | Vence el 26-jun-2027; mismo código con otra fecha; no propone vencidos ni repite lote en una venta |
+| **PRO-0b** (hecho) | Inventarios: pérdida de producción, cantidad apartada, bloqueo del cierre | backend | 0a | Apartar 5 lb y no poder venderlas; aprobar; rechazar; dos salidas a la vez; aprobar sin acta, completar el soporte y dejar «No se factura»; el mes no cierra con la pérdida por aprobar y sí después; otro ajuste pendiente solo avisa |
+| **PRO-0c** (hecho) | Inventarios: `lleva_existencia`, también en existencias y conteos | backend | 0a | El split no sale en el conteo; con saldo, sí |
+| **PRO-1a** (hecho) | Módulo, recetas, publicar, círculos, vigencia, permisos y auditoría | backend | — | Círculo directo e indirecto; versión por fecha; otra empresa no la ve |
+| **PRO-1b** (hecho) | Costo esperado, cambiar la forma, exportar | backend | 0c, 1a | 1,300.00 y 13.00 |
+| **PRO-1c** (hecho) | Pantallas de recetas | frontend | 1b | Edición pura; aviso de tipo de artículo |
+| **PRO-2** (hecho, falta la revisión estricta) | Guardar y anular lotes, con pérdidas y «Se perdió todo» | backend | 0b, 1a | A1, A2, A3 y G; doble toque; sin una de las bodegas; sin ver costos |
+| **PRO-2c** (hecho) | «Hice un lote», «¿Qué pasó?» y lista | frontend | 2 | 98 de 100; menos de 10 % no pregunta; el enlace siempre está |
+| **PRO-2d** (hecho) | La pregunta del rendimiento con lo dañado anotado (§21) | frontend | 2c | 100 buenos y 20 dañados contra 100; 70 y 10; corregir lo dañado |
+| **PRO-3** (hecho, falta la revisión estricta y la de seguridad) | Contabilidad: roles, listas de §10.3, partida y anulación del lote, pregunta inicial | backend y pantalla pequeña | 2 | Partidas de A1 y A2; Ganadería conserva su cuenta; Cultivos no cambia |
+| **PRO-4a** (hecho, falta la revisión estricta) | Ventas: `preparar_venta`, descarga por receta, pedidos, combos, «Por descargar», cierre de mes | backend | 0a, 0c, 1a | C y D; falta vainilla; dos cajas a la vez; banano suelto y en el split; el mes no cierra |
+| **PRO-4b** (hecho, falta la revisión estricta) | Ventas: anular, devolver con tres respuestas, causa por ingrediente, impedimento al apagar | backend | 4a | H con las tres respuestas; devolver en dos partes sin restos; causas distintas |
+| **PRO-4c** (hecho) | Pantallas con receta fija; nombre nuevo en Productos; «Preparados y vendidos» | frontend | 4b | Sin respuesta marcada; el cajero no ve costos |
 | **PRO-4d** | Opciones, «sin…» y «Usar otro ingrediente», servidor y pantalla | backend y frontend | 4c | C con sus sabores; elección incompleta; un artículo que la receta no permite |
 | **PRO-5** | Diferencias, poner al día, deshacer y avisos del cierre | backend | 2, 3 | B en A1 y A2; F; flete tardío y su anulación en 0.00; diciembre no cierra; quien compra no ve la bodega |
 | **PRO-5c** | Pantalla de costos por poner al día | frontend | 5 | Textos y permiso |
@@ -488,7 +497,7 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 
 - **PRO-4a y PRO-4b se unen juntos** [U]: no se puede vender por receta sin poder anular.
 - La rama no llega a `main` antes de PRO-3: así ninguna empresa con Contabilidad tiene lotes sin partida.
-- **Revisión de Opus más estricta** en PRO-0b, PRO-3, PRO-4a, PRO-4b y PRO-5: tocan existencias o dinero.
+- **Revisión de Opus más estricta** en PRO-0b, PRO-2, PRO-3, PRO-4a, PRO-4b y PRO-5: tocan existencias o dinero.
 
 ## 15. Preguntas y validaciones
 
@@ -509,10 +518,10 @@ Si no contesta, se sigue con «No por ahora».
 
 | Quién | Qué | Antes de |
 |---|---|---|
-| Contador | La pérdida por aprobar **bloquea** el cierre de cualquier mes (§6.2) | PRO-0b |
-| Contador | La mano de obra propuesta se calcula por lo **preparado**; su texto decía «por lo producido», pero sus cifras de A1 usan lo preparado | PRO-2 |
+| Contador | ~~La pérdida por aprobar bloquea el cierre~~ Respondido: sí (§17) | — |
+| Contador | ~~Mano de obra por lo preparado~~ Respondido: sí (§17) | — |
 | Contador | Cotejar NIIF para las PYMES 13.8 a 13.13, LAT arts. 21, 41 y 53, y la base del IVA en faltantes: hoy vienen de fuentes secundarias | PRO-3 |
-| Contador | Formulario vigente del anexo del ISR | PRO-6b |
+| Contador | Formulario SAT-1411 vigente del anexo del ISR (pide inventario inicial, compras e inventario final). **PRO-6b espera**; PRO-3 no | PRO-6b |
 | Seguridad | Cantidad apartada, función `security definer`, alcance por dos bodegas y permiso de la pérdida | PRO-0b, PRO-2 y PRO-5 |
 | Representante | Los tres botones de «¿Qué pasó?», las tres respuestas al devolver y la pregunta de mano de obra: cambian textos que él había decidido | PRO-2c, PRO-3 y PRO-4c |
 
@@ -541,3 +550,204 @@ Si no contesta, se sigue con «No por ahora».
 > 14. Un insumo que da varios productos queda para después, salvo que el dueño diga lo contrario.
 >
 > **Corregido por el contador el mismo día:** la diferencia se responde con tres botones que separan costo y gasto (3); con Contabilidad activa se pregunta por la mano de obra y se recomienda «Sí» (8); en diciembre los costos por poner al día bloquean el cierre (9); la devolución parcial también pregunta qué pasó, y los ingredientes sin preparar vuelven a bodega (10).
+15. «¿Qué pasó?» tiene tres botones sin ninguno marcado: «Así sale normalmente» (ayuda: «No se perdió nada: se usó más o menos, o rindió distinto»), «Se echó a perder o se dañó» (solo si se usó más o salió menos) y «Anoté mal». Se responde por cada diferencia; la nota es opcional; reemplaza los cuatro motivos anteriores. Quien cocina no ve costos, IVA ni «ajuste»; el 10 % es configurable.
+16. En la devolución parcial de lo hecho al vender, por línea y sin marcar, «¿Qué pasó con lo que devuelve?»: «No se había preparado», «Se preparó y se perdió» y «El cliente se lo comió o se lo quedó» (`consumido`). Reemplaza «solo vuelve el dinero».
+17. Con Contabilidad activa se pregunta por sueldos y gas con «Sí (recomendado)», «No» y «Contestar después» (§5).
+18. Un insumo que da varios productos queda abierto para el dueño y no frena; mientras, «No por ahora».
+
+Los puntos 15 a 17 cambian §5, §7.2, §8.3 y §12, y las pruebas de PRO-2c, PRO-3 y PRO-4c. El aviso al dueño sobre el banana split va tal como está.
+
+## 17. Respuestas posteriores al diseño (2026-12-28; mandan sobre él)
+
+**Contador** (aplicado arriba donde dice [K]).
+
+**Seguridad** (13 correcciones; H-1 a H-6 antes de programar):
+
+| N.º | Regla | Paso |
+|---|---|---|
+| H-1 | Lo apartado es una salida virtual en su fecha, al final del día, al revisar la existencia; al aprobar se excluye solo el propio ajuste | 0b (hecho) |
+| H-2 | `inventarios.cantidades_apartadas(uuid[])`; si la bodega que falla no se ve, el mensaje no dice cuál ni cuánto | 0b (hecho) |
+| H-3 | RLS por dos bodegas: pieza nueva en `core/base-datos/alcance.ts`, una sola política restrictiva con las dos condiciones unidas con `and` en `using` y `with check`; consumos y pérdidas, `politicaPorPadreConAlcance` | 2 |
+| H-4 | Al anular el lote, la pérdida por aprobar se rechaza con «Se anuló el lote n.º …»; la aprobada exige `ajustes.anular`, otro anulador y sin correcciones, y conserva el aviso de factura; si falta algo no se anula nada; las ya rechazadas o anuladas se omiten | 0b (orden hecha), 2 |
+| H-5 | La pérdida toma primero el candado del artículo y luego revisa mes abierto, bodega libre y que la cantidad se pueda apartar | 0b (hecho) |
+| H-6 | No se abre ni se cierra un conteo con pérdidas por aprobar en esa bodega (`conteo_con_perdidas_por_aprobar`), con el candado de la bodega tomado | 0b (hecho) |
+| H-7 | Orden de candados: guardar toma todos los artículos (insumos y producto) en una sola llamada; anular: orden, ajustes por id y luego todos los artículos en una llamada | 2 |
+| H-8 | Candado por empresa y clave de captura antes de buscar; mismo contenido devuelve el lote; otro contenido o no visto, 409 `clave_de_captura_repetida` | 2 |
+| H-9 | Las recetas no muestran costos sin permiso | 1a, 1b |
+| H-10 | Disparador en las tres tablas de la receta (la publicada no se cambia ni vuelve a borrador); las llaves de lotes y preparaciones no borran en cascada | 1a |
+| H-11 | Un consumo que no está en la receta ni es sustituto permitido pide nota siempre y queda marcado | 2 |
+| H-12 | Poner al día y deshacer exigen además ver todas las bodegas | 5 |
+| H-13 | Máximo 200 consumos por lote | 2 |
+
+- Funciones: `cantidades_apartadas` devuelve ajuste, bodega, artículo, lote, fecha y cantidad (solo producción por aprobar); `produccion.ordenes_de_movimientos(uuid[])` (PRO-5), solo movimiento, orden y estado. `language sql stable`, empresa de `app.empresa_id` en cada unión, nombres calificados, `search_path` terminado en `pg_temp`, `revoke` a `public` y `grant` a `arrancar_app` en la misma migración, declaradas en `ejecucion-de-funciones*.ts` y probadas con otra empresa.
+- Aprobar en el acto usa un indicador que el controlador saca de los permisos de la sesión, nunca del cuerpo; sin `ajustes.aprobar` queda pendiente; respeta `aprobar_lo_propio`; las observaciones dicen «Lote de producción n.º …»; la pérdida se puede rechazar o anular desde Ajustes y la ficha del lote lee el estado actual.
+- La bodega se busca con el RLS del usuario; el cambio de `lleva_existencia` al publicar o inactivar una receta audita en `inventarios.articulos` (inactivar la devuelve a `true`); las preparaciones con RLS solo de empresa son aceptables si ninguna ruta de Producción devuelve `venta_id` ni `linea_de_venta_id`.
+- Privilegios: recetas admiten `delete` (con el disparador); órdenes sin `delete`, `update` solo de estado, anulación y `actualizado_*`; consumos, pérdidas y renglones de preparación sin `update` ni `delete`; preparaciones sin `delete`, `update` solo de `vigente`; diferencias de costo sin `delete`, `update` solo de `actualizacion_id`; actualizaciones sin `delete`, `update` solo de estado y anulación. «Usar otro ingrediente» crea otra preparación.
+- `produccion.recetas` es recurso sensible con `costos.ver`; sin él el servidor omite costos, mano de obra e indirectos en todo y los rechaza en «Hice un lote» (403); la exportación sale sin costos. Soporte: `configura` en recetas y `soloEmpresa` en crear y anular lotes y en actualizar costos.
+- Pruebas obligatorias de PRO-2 y PRO-5: acceso por dos bodegas, otra empresa, concurrencia, misma clave con otro contenido, anular una pérdida aprobada sin `ajustes.anular`, respuestas sin costos; quien compra no ve la bodega y la diferencia se anota igual; poner al día sin ver todas las bodegas se rechaza.
+
+**Representante:** §16, puntos 15 a 18.
+
+## 18. PRO-0: cómo quedó
+
+- **0a.** `inventarios.proponer_lotes` es una orden (no una pregunta); toma el candado de los artículos pedidos, así que quien la use pide en una sola llamada todos los de su operación. La entrada de producción acepta fechas de vencimiento y fabricación y rechaza el mismo código con otra fecha.
+- **0b.** Órdenes `inventarios.registrar_perdida_de_produccion` y `anular_perdida_de_produccion` (`core/contratos/inventarios-perdidas.contratos.ts`); origen `produccion`; lo apartado se revisa en el recálculo del kardex. La orden de pérdida **no es idempotente**: PRO-2 la protege con su clave de captura. En Ventas, lo apartado deja la venta «por descargar», como la falta de existencia (una línea). Sobre un renglón de la pérdida, quien aprueba no cambia la causa.
+- **0c.** `articulos.lleva_existencia` (de fábrica `true`) y la orden `inventarios.marcar_si_lleva_existencia`, que audita como inactivar o reactivar. No admite saldo inicial, entrada manual, recepción, entrada de producción ni sobrante; sí devoluciones, traslados, anulaciones, correcciones y sacar lo que quede. En el conteo solo aparece si queda algo y no se puede contar más de lo que hay. Inventarios no tiene aún un reporte de «mínimos»; cuando exista, debe excluirlos.
+- **Sin Producción** nada cambia: no hay pérdidas apartadas ni artículos marcados, porque solo sus órdenes los crean.
+- **Pendiente.** PRO-2: tomar todos los candados en una llamada (H-7), «Pérdida rechazada» en el lote y su aviso del cierre. Las pantallas no muestran todavía la marca de existencia; si un cliente pregunta por qué no puede comprar un producto, el mensaje del error lo dice.
+
+## 19. PRO-1 y PRO-2: cómo quedó (servidor)
+
+El módulo es `produccion` y se muestra como **Recetas y producción** (la palabra «Producción» suelta ya la usan otros
+módulos). Depende solo de Inventarios y le pide todo por el mediador.
+
+**Recetas (PRO-1a y 1b)**
+- Con una versión publicada ya no cambian el producto ni la forma de hacerlo (más estricto que «si tiene usos»): para eso está «Cambiar la forma» (`POST …/:id/cambiar-forma`, permiso `editar`).
+- «Al vender» solo se ofrece con Cuentas por cobrar activo (`al_vender_no_disponible`, sin nombrarlo), y lo que se hace al vender no entra como ingrediente de otra receta, en ninguno de los dos sentidos.
+- Acción de auditoría nueva: `publicar`. El costo esperado va por versión, solo con `produccion.costos.ver`, al promedio de hoy y con el ingrediente principal.
+- Excel (`produccion.recetas.exportar`): una fila por ingrediente de la versión que rige, **sin ningún costo**.
+
+**Lotes (PRO-2)**
+- El cliente manda la receta y la fecha; el servidor toma la versión que rige. Las cantidades consumidas se guardan en la unidad base del artículo.
+- Con sustitutos, la diferencia se mide por la parte del ingrediente que cubre cada artículo. Con «Se perdió todo» no se pregunta nada.
+- `huella_de_captura` distingue el doble toque de otro contenido con la misma clave. `nota` en cada consumo guarda el porqué de lo agregado (H-11).
+- Sin `produccion.costos.ver` la ficha no lleva montos ni los avisos de IVA de la pérdida, y escribir sueldos o gas responde 403.
+- Anular una pérdida aprobada exige `inventarios.ajustes.anular` **y ser otra persona** que quien la anotó (regla de Inventarios): quien anotó el lote recibe 422 y no se anula nada.
+- Pieza nueva `politicaPorAlcanceEnLasDos` (H-3). Variables nuevas: `produccion.lotes.diferencia_que_pide_explicacion` (10) y `produccion.lotes.codigo_automatico` (sí).
+
+**Pendiente**
+- Revisión estricta de Opus de PRO-2.
+- PRO-3: partidas de `produccion.orden_terminada` y `orden_anulada`, y la pregunta inicial. La rama no llega a `main` antes.
+- PRO-4: que «Cambiar la forma» cambie la descarga del producto en Ventas.
+- PRO-1d: importar recetas.
+
+## 20. PRO-1c y PRO-2c: cómo quedó (pantallas)
+
+**Servidor (lo que faltaba para la pantalla).** `GET /produccion/ordenes/para-anotar` (recetas por lote en uso, bodegas y
+lo último que se usó) y `GET /produccion/ordenes/propuesta` (lo que debería salir para lo preparado, sueldos y gas si se
+pueden ver, y qué pide el producto). Los dos con `produccion.ordenes.crear`: quien cocina no necesita ver las recetas. La
+pantalla no calcula cantidades ni sabe el porcentaje que pide explicación: lo dice el servidor.
+
+**Pantallas**
+- Menú: «Hice un lote» y «Lotes» (operación), «Recetas» (administración). La ficha del lote permite anular.
+- «Hice un lote»: receta, para cuántos y bodegas vienen llenos; lo normal es escribir solo cuántos salieron y guardar. Fecha y bodegas van plegadas en una línea. Sobre «Guardar lote» se dice qué sale y qué entra; no hay ventana de confirmación salvo en «Se perdió todo».
+- La cantidad de cada ingrediente es **lo que se sacó**; lo echado a perder se resta («Al producto van 75 Libra»).
+- «¿Qué pasó?» sale dentro de la misma pantalla, y el cuánto y la causa se escriben bajo la respuesta. «La misma causa para todos» en «Se perdió todo».
+- Receta nueva en cuatro pasos. Con algo ya en uso, editar solo guarda; la fecha desde la que rige se elige en la ficha.
+- «Al momento de venderlo» solo se ofrece con Cuentas por cobrar activo.
+
+**Pendiente**
+- **El código de lote sale «L-0-5»**: el correlativo no reinicia por año y su año es 0 (`mover-existencias.ts`, de PRO-2). Arreglarlo en la revisión de PRO-2.
+- Agregar en «Hice un lote» un ingrediente que no está en la receta (el servidor ya lo admite, con nota).
+- Foto en las tarjetas de recetas: los artículos no tienen foto.
+- Pregunta inicial de sueldos y gas: PRO-3.
+
+## 21. PRO-2d: cómo quedó (la pregunta del rendimiento con lo dañado)
+
+**Causa.** El servidor compara `buenos + dañados` con lo preparado; la pantalla armaba la pregunta solo con los buenos.
+
+**Decisiones**
+- Con algo dañado, el título dice el total y sus partes: «Preparó para 100 frascos y salieron 120 frascos: 100 buenos y 20 dañados».
+- La casilla de lo dañado y su causa siguen a la vista dentro de la pregunta. «Algo se echó a perder» también la muestra ahí aunque no haya nada anotado todavía.
+- «Es por lo que se echó a perder» solo se ofrece si el total no pasa de lo preparado; si salieron de más, lo dañado no explica la diferencia.
+- La ayuda de «Así sale normalmente» ya no dice «No se perdió nada»: dice cuántos entran a la bodega y que los dañados van aparte. Si además salieron de más, «Anoté mal» pregunta si contó los dañados entre los buenos.
+- Cambiar lo dañado anula lo contestado sobre el rendimiento, salvo «se echó a perder» mientras todavía pueda explicarlo.
+
+**Pendiente**
+- En un ingrediente con pregunta del que se sacó **menos** de lo normal, «Algo se echó a perder» no muestra su casilla (no hay nada anotado que esconder).
+
+## 22. PRO-3: cómo quedó
+
+**Partidas.** `produccion.orden_terminada` lleva ahora el tipo de inventario de cada movimiento (Inventarios lo responde en
+`porLinea`). Debe el inventario del producto; Haber el de cada ingrediente y `costos_pasados_a_produccion` por sueldos y
+gas. «Se perdió todo» queda sin partida. Anular el lote la reversa con la fecha del lote y, para la apertura, cuenta como
+`inventarios.documento_anulado` (se olvida en todos los cortes). Las pérdidas las asienta Inventarios, como cualquier
+ajuste.
+
+**Roles.** `costos_pasados_a_produccion` (llaves fijas «Mano de obra» y «Gastos indirectos», que ofrece Producción) y
+`variacion_de_produccion`. Sugeridos: cuentas 5.1.21 a 5.1.23 y sus enlaces en un archivo aparte, `contabilidad-enlaces-finca-produccion.xlsx`
+(Propuesta 5): nombran llaves de Producción y, con el módulo apagado, harían fallar el archivo entero.
+
+**Listas de §10.3.**
+- `produccion` entra en `MODULOS_QUE_ASIENTAN_SU_SALIDA` (vale para los ajustes de costo que Producción ordene) y en la
+  cuenta de lo que sacó. La variación de lo producido es una lista aparte, solo con Cultivos.
+- **Recálculos: decisión distinta, hasta PRO-5.** Producción todavía no publica `insumos_recalculados`; si Inventarios
+  también callara, el recálculo de un ingrediente no se asentaría. Por eso hay `MODULOS_QUE_ASIENTAN_SUS_RECALCULOS`
+  (solo Cultivos) e Inventarios asienta «variación contra inventario», que es el destino de §10.2.
+
+**Pregunta inicial.** `GET`/`POST /api/produccion/pregunta-de-costos`, permiso nuevo `produccion.costos.actualizar`
+(soporte no lo ejerce). Solo escribe `produccion.costos.incluir_mano_de_obra` a nivel empresa, una vez, con candado y el
+motivo «Respuesta inicial de la empresa»; sin Contabilidad o con valor de la empresa responde `pregunta_ya_contestada`. Un
+valor de la instalación no cuenta como respuesta. La pantalla es una tarjeta sobre «Lotes» y «Recetas» (no en «Hice un
+lote», que es de quien cocina); «Contestar después» la deja en una línea hasta recargar.
+
+**Pendiente**
+- Revisión estricta de Opus de PRO-3 y la de `seguridad` sobre la pregunta inicial (§5 la pedía antes de programar).
+- PRO-5: publicar `insumos_recalculados` y entonces sumar `produccion` a `MODULOS_QUE_ASIENTAN_SUS_RECALCULOS` (en el mismo
+  paso, o se asentaría dos veces o ninguna); avisos del cierre (diciembre sin mano de obra en el costo, se pasó de más).
+- El contador: confirmar las tres cuentas sugeridas, y el cotejo de §15 que tocaba antes de PRO-3.
+- La variación todavía no lleva el detalle por orden (§10.1): las líneas que hace Inventarios no conocen el lote; PRO-5.
+
+
+## 23. PRO-4a y PRO-4b: cómo quedó (servidor)
+
+**Al vender.** Ventas pide a Producción qué lleva cada línea (`produccion.preparar_venta`) solo si hay líneas «al
+vender»; Producción guarda lo preparado y Ventas descarga los ingredientes. Si falta uno, esa línea queda completa por
+descargar, sale lo demás y «Por descargar» lista los ingredientes. Las cantidades se guardan en unidad base y el lote se
+propone de nuevo en cada intento. Elecciones y sustituciones se ignoran hasta PRO-4d. El reporte toma el costo del kardex
+por línea de origen.
+
+**Cambiar la forma** (receta) cambia en el mismo paso la descarga del producto en Ventas, también si ya tiene ventas,
+cuando la persona tiene `cuentas-por-cobrar.productos.editar`; si no, lo avisa. **Apagar Producción** se impide con
+productos activos que se hacen al vender o ventas suyas por descargar.
+
+**Anular.** Si no volvió por merma, cada ingrediente puede llevar su causa (`mercaderia.causasPorArticulo`); la salida
+especial sigue siendo un solo documento con una causa. Las preparaciones quedan sin vigencia.
+
+**Devolver.** Cada línea hecha al momento pide `destinoDeReceta` (`no_preparado`, `perdido` o `consumido`), sin
+predeterminado y sin elegir lotes; en un combo lo lleva cada componente. Los insumos regresan en proporción
+(`insumos_devueltos`) y la última parte cierra sin residuos; lo consumido no cuenta. Lo perdido sale el mismo día por un
+ajuste aprobado por quien autorizó (pide otra persona y `inventarios.ajustes.aprobar`), con la causa de
+`perdida.causa`, o ninguna de las exceptuadas. Anular la devolución anula ese ajuste.
+
+**Decidido al programar.** El ajuste de lo perdido usa el origen `venta_anulada` (mismas reglas, sin migrar
+Inventarios): en Ajustes se lee «Por venta anulada» y la referencia dice «Devolución de la venta N».
+
+**Pendiente**
+- Revisión estricta de Opus de PRO-4a y PRO-4b.
+- PRO-4c: las pantallas. La actual no manda `destinoDeReceta`, así que con Producción encendida no puede devolver algo
+  hecho al momento; tampoco muestra los ingredientes por descargar ni las causas por ingrediente.
+- PRO-4d: opciones, «sin…» y «Usar otro ingrediente».
+- El contador: cotejar que lo perdido en una devolución vaya a faltantes como la merma de una venta anulada.
+- Etiqueta propia para el ajuste de lo perdido en una devolución, si confunde «Por venta anulada».
+
+## 24. PRO-4c: cómo quedó (pantallas)
+
+**Productos.** Con Producción encendida, `platillo` se lee «Se hace aquí (con receta)» y la pregunta de descarga,
+«¿Cuándo lo hace?» (antes y sale de bodega, o al momento de venderlo). Con ella apagada no cambia ni se nombra.
+
+**Vender.** Ni un toque más: el mostrador dice «Se prepara al momento» donde antes decía que no se podía vender por receta.
+
+**Anular.** Si todo se hace al momento, la pregunta es «¿Ya se había preparado?» (sin «error de registro» entre las
+causas); una venta mezclada conserva «¿Volvió la mercadería?». La merma parte de una causa para todo y deja, plegada,
+otra por ingrediente.
+
+**Devolver.** Por cada línea hecha al momento, tres botones sin respuesta marcada. Si algo se perdió aparece «Lo que se
+perdió» (causa, causas por ingrediente, número de acta o denuncia y archivo). Adjuntar el archivo pide
+`cuentas-por-cobrar.ventas.anular`, que es lo que exige hoy la ruta de carga; sin él queda el número. La constancia dice
+qué pasó con cada cosa.
+
+**Por descargar.** Las líneas hechas al momento listan sus ingredientes, con lo que falta resaltado, y no piden lotes.
+
+**Preparados y vendidos.** En la ficha de la receta «al vender»: cantidad de este mes y desde el principio, y lo que
+costaron si la persona ve costos (`GET /produccion/recetas/:recetaId/preparados`).
+
+**Servidor.** Solo datos de lectura que faltaban a las pantallas: esa ruta, `ingredientesAlMomento` al anular e
+`ingredientes` al devolver. Sin migraciones ni permisos nuevos.
+
+**Pendiente**
+- Revisión de PRO-4c.
+- «Preparados y vendidos» cuenta lo que salió de las bodegas que la persona ve y no resta lo devuelto; el reporte es de PRO-6a.
+- El Excel de Productos sigue diciendo «Platillo» en el tipo.
+- La tarjeta de la lista de Productos recorta «Se hace aquí (con receta)» a 390 px.
+- PRO-4d: opciones, «sin…» y «Usar otro ingrediente».

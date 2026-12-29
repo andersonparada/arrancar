@@ -15,6 +15,8 @@ import type {
 } from '../../aplicacion/puertos/almacen-del-kardex.js';
 import { CLAVE_DEL_CANDADO_DEL_CIERRE } from './repositorio-de-cierres.drizzle.js';
 import { enTandas } from './en-tandas.js';
+import { cantidadesApartadas } from './cantidades-apartadas.consulta.js';
+import type { CantidadApartada } from '../../dominio/apartado-por-perdida.js';
 import { reemplazarCapasDelArticulo } from './capas-del-kardex.js';
 import { aMovimientoDelKardex, columnasConReparto } from './movimiento-del-kardex.mapeador.js';
 import { agregarRepartosDe, sincronizarRepartosDe } from './repartos-del-kardex.js';
@@ -76,6 +78,10 @@ export class AlmacenDelKardexDrizzle implements AlmacenDelKardex {
         sql`select pg_advisory_xact_lock(hashtextextended(${`inventarios.articulo:${id}`}, 0))`,
       );
     }
+  }
+
+  cantidadesApartadas(articuloIds: readonly string[]): Promise<CantidadApartada[]> {
+    return cantidadesApartadas(articuloIds);
   }
 
   async movimientosVigentes(articuloId: string): Promise<MovimientoDelKardex[]> {

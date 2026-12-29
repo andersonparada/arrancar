@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
-import type { MercaderiaDeAnulacion } from '../../../dominio/descarga-de-venta.js';
+import { reclasificacionDe, type MercaderiaDeAnulacion } from '../../../dominio/descarga-de-venta.js';
 import type { DevolucionRevisada } from '../../../dominio/devolucion-de-venta-directa.js';
 import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
+import { causasPorArticuloEnOrden } from './hashes-de-venta.js';
 
 export interface LoQueSeHuella {
   accion: string;
@@ -14,8 +15,11 @@ export interface LoQueSeHuella {
   causa?: string | null | undefined;
 }
 
-const mercaderiaCanonica = (m: MercaderiaDeAnulacion | null) =>
-  m && [
+/** Las causas por ingrediente solo entran si las hay: sin ellas la huella es la de siempre. */
+function mercaderiaCanonica(m: MercaderiaDeAnulacion | null) {
+  if (!m) return m;
+  const causas = causasPorArticuloEnOrden(reclasificacionDe(m)?.causasPorArticulo);
+  return [
     m.volvio,
     m.causa,
     m.causaConcreta,
@@ -23,7 +27,9 @@ const mercaderiaCanonica = (m: MercaderiaDeAnulacion | null) =>
     m.soporteArchivoId ?? null,
     m.soporte ?? null,
     m.entregadoA ?? null,
+    ...(causas.length > 0 ? [causas] : []),
   ];
+}
 
 /** La huella que liga la autorización a la anulación de una venta sin caja: la calcula solo el servidor. */
 export function huellaDeAnulacionDirecta(datos: LoQueSeHuella): string {

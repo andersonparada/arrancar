@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import {
   contextoEnCurso,
   transaccionEnCurso,
@@ -22,6 +22,15 @@ export class RepositorioProductosDrizzle implements RepositorioProductos {
       .where(eq(componentesDeCombo.comboId, id.valor))
       .orderBy(asc(componentesDeCombo.productoId));
     return mapeadorDeProducto.aEntidad(fila, componentes);
+  }
+
+  async platillosDe(articuloId: string): Promise<Producto[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(productos)
+      .where(and(eq(productos.articuloId, articuloId), eq(productos.tipo, 'platillo')))
+      .orderBy(asc(productos.nombre));
+    return filas.map((fila) => mapeadorDeProducto.aEntidad(fila, []));
   }
 
   async agregar(producto: Producto): Promise<void> {

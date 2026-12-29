@@ -4,6 +4,7 @@
  * cobrar) desde sus pantallas; los avisos son de Libro de ventas y corren dentro de la transacción de quien avisa. Los
  * eventos de después de confirmar van al bus; el dinero siempre viaja en centavos enteros.
  */
+import type { CobradoEnLaVenta } from './cuentas-por-cobrar-certificacion.contratos.js';
 
 /** Los módulos a donde puede ir un documento del libro de ventas; sin destino, el documento no es cartera. */
 export type DestinoDeDocumentoDeVenta = 'cuentas-por-cobrar';
@@ -271,6 +272,11 @@ declare module '../eventos/bus-eventos.js' {
       liquidacion: LiquidacionEnEvento[];
       /** Lo que suman las retenciones que nacieron con el documento; los eventos viejos no lo dicen. */
       retencionesCentavos?: number;
+      /**
+       * Solo en la factura certificada de una venta de contado sin ficha de cliente: el dinero entró con la venta y no
+       * pasa por Clientes (suma el total).
+       */
+      cobradoEnLaVenta?: CobradoEnLaVenta[];
     };
     'libro-de-ventas.documento_anulado': {
       documentoId: string;
@@ -289,5 +295,3 @@ declare module '../eventos/bus-eventos.js' {
     };
   }
 }
-
-export {};

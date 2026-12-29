@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { CambioDeMovimiento } from '../../../../core/contratos/bancos.contratos.js';
 import {
   DocumentoConAsignaciones,
+  LineaAsignadaAntesDeLaFactura,
   LineaConAsignaciones,
   MovimientoConAsignaciones,
 } from '../../../dominio/errores-de-asignaciones.js';
@@ -28,6 +29,13 @@ export class RechazarConAsignaciones {
   linea(operador: Operador, { lineaId }: { lineaId: string }): Promise<void> {
     return this.piezas.unidadDeTrabajo.ejecutar(operador, async () => {
       if ((await this.piezas.contador.deLinea(lineaId)) > 0) throw new LineaConAsignaciones();
+    });
+  }
+
+  /** @throws LineaAsignadaAntesDeLaFactura si la línea del recibo tiene asignaciones vigentes. */
+  lineaRespaldada(operador: Operador, { lineaId }: { lineaId: string }): Promise<void> {
+    return this.piezas.unidadDeTrabajo.ejecutar(operador, async () => {
+      if ((await this.piezas.contador.deLinea(lineaId)) > 0) throw new LineaAsignadaAntesDeLaFactura();
     });
   }
 

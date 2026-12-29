@@ -23,7 +23,7 @@ export class MarcarEmpresaDePractica {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const anterior = (await repositorio.obtener()) ?? SIN_DATOS_DEL_EMISOR;
       if (anterior.esDePractica === esDePractica) return anterior;
-      await this.exigirQueSePueda(esDePractica);
+      await this.exigirQueSePueda(operador, esDePractica);
       const datos = { ...anterior, esDePractica };
       await repositorio.guardar(datos);
       await auditoria.registrar({
@@ -36,12 +36,12 @@ export class MarcarEmpresaDePractica {
     });
   }
 
-  private async exigirQueSePueda(esDePractica: boolean): Promise<void> {
+  private async exigirQueSePueda(operador: Operador, esDePractica: boolean): Promise<void> {
     const { repositorio, actividad } = this.dependencias;
     if ((await repositorio.contarConexiones()) > 0) {
       throw new EmpresaDePracticaNoMarcable('La empresa ya tiene conexiones: la marca de práctica no se cambia.');
     }
-    const hay = esDePractica ? await actividad.describir() : [];
+    const hay = esDePractica ? await actividad.describir(operador) : [];
     if (hay.length > 0) {
       throw new EmpresaDePracticaNoMarcable(
         `Solo una empresa sin movimientos puede ser de práctica. Ya tiene ${hay.join(', ')}.`,

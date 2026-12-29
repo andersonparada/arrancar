@@ -4,6 +4,7 @@ import { ROLES_DE_INVENTARIOS } from './roles-de-inventarios.js';
 import { LLAVE_DE_RECUPERACION } from './hechos/reglas/recuperacion-de-costos.js';
 import { ROLES_DE_COSTOS_DE_ACTIVOS } from './roles-de-activos.js';
 import { ROLES_DE_PLANILLA } from './roles-de-planilla.js';
+import { ROLES_DE_PRODUCCION } from './roles-de-produccion.js';
 import { ROLES_DE_VENTAS } from './roles-de-ventas.js';
 
 export type { DefinicionDeRol } from './definicion-de-rol.js';
@@ -157,6 +158,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   ...ROLES_DE_INVENTARIOS,
   ...ROLES_DE_COSTOS_DE_ACTIVOS,
   ...ROLES_DE_VENTAS,
+  ...ROLES_DE_PRODUCCION,
 };
 
 /** El módulo activo bajo el que se muestra el rol; `null` si con estos módulos no hace falta. */

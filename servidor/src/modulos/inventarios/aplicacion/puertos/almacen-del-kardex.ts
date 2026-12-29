@@ -1,3 +1,4 @@
+import type { CantidadApartada } from '../../dominio/apartado-por-perdida.js';
 import type {
   CambioDeMovimiento,
   CapaDelRecorrido,
@@ -75,6 +76,11 @@ export interface AlmacenDelKardex {
    * la transacción (cada uno toma ese candado compartido en `bloquear`). Se toma antes que los de los artículos.
    */
   bloquearTodoElKardex(): Promise<void>;
+  /**
+   * Lo que apartan las pérdidas de producción por aprobar de esos artículos, **de todas las bodegas** (función de la
+   * base): no depende de lo que ve quien mueve el inventario.
+   */
+  cantidadesApartadas(articuloIds: readonly string[]): Promise<CantidadApartada[]>;
   /** Los vigentes del artículo con sus saldos, en cualquier orden (el motor los ordena). */
   movimientosVigentes(articuloId: string): Promise<MovimientoDelKardex[]>;
   /**

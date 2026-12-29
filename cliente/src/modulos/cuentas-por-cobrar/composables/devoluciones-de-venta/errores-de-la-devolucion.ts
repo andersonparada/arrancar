@@ -14,6 +14,7 @@ import {
   pideLotes,
   sumaDeLotes,
 } from './cuentas-de-devolucion';
+import { erroresDeLoHecho } from './lo-hecho-al-momento';
 import { faltaElTurno, medioElegido, porBancos, type Reparto } from './dinero-de-la-devolucion';
 import { repartoDeLaEdicion, type EdicionDeLaDevolucion } from './edicion-de-devolucion-de-venta';
 
@@ -127,6 +128,7 @@ export function erroresDeLaDevolucion(datos: DatosParaDevolver, edicion: Edicion
   const reparto = repartoDeLaEdicion(datos, edicion);
   return {
     ...lineas,
+    ...erroresDeLoHecho(datos, edicion),
     ...errorDeLoCobrado(datos, reparto.total),
     ...(reparto.total > 0 ? erroresDelDinero(datos, edicion, reparto) : {}),
     ...(datos.clase === 'formal' && reparto.total > 0 ? erroresDeLaNota(edicion, reparto.total) : {}),

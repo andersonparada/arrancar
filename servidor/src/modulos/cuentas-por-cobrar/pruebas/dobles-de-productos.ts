@@ -14,6 +14,7 @@ function aDto(producto: Producto, productos: ReadonlyMap<string, Producto>): Pro
   const { id, empresaId, componentes, ...datos } = producto.instantanea();
   return {
     ...datos,
+    escenarioDeExencion: datos.escenarioDeExencion ?? null,
     id: id.valor,
     articuloNombre: null,
     conceptoDeIngresoNombre: null,
@@ -32,6 +33,13 @@ export class ProductosEnMemoria implements RepositorioProductos, ConsultasProduc
 
   async buscar(id: ProductoId): Promise<Producto | null> {
     return this.registros.get(id.valor) ?? null;
+  }
+
+  async platillosDe(articuloId: string): Promise<Producto[]> {
+    return [...this.registros.values()].filter((producto) => {
+      const { tipo, articuloId: suyo } = producto.instantanea();
+      return tipo === 'platillo' && suyo === articuloId;
+    });
   }
 
   async agregar(producto: Producto): Promise<void> {

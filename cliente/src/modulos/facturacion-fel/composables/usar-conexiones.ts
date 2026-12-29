@@ -2,7 +2,9 @@ import { computed } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiConexiones, type Certificador, type Conexion } from '../servicios/conexiones.api';
+import type { CambioDeEstado } from './edicion-de-conexion';
 import { usarAsistente } from './usar-asistente';
+import { usarReanudacion } from './usar-reanudacion';
 
 const CONFIRMACIONES = {
   activar: { mensaje: 'La conexión quedará activa, con el NIT actual de la empresa.', peligroso: false },
@@ -24,7 +26,7 @@ export function usarConexiones() {
   const certificadores = computed(() => datos.value.certificadores);
   const asistente = usarAsistente({ certificadores: () => certificadores.value, alCambiar: cargar });
 
-  async function cambiarEstado(conexion: Conexion, accion: keyof typeof CONFIRMACIONES): Promise<void> {
+  async function cambiarEstado(conexion: Conexion, accion: CambioDeEstado): Promise<void> {
     if (!(await avisos.confirmar(CONFIRMACIONES[accion]))) return;
     try {
       await apiConexiones.cambiarEstado(conexion.id, accion);
@@ -35,5 +37,6 @@ export function usarConexiones() {
     }
   }
 
-  return { conexiones, certificadores, cargando, cambiarEstado, asistente };
+  const reanudacion = usarReanudacion(cargar);
+  return { conexiones, certificadores, cargando, cambiarEstado, asistente, reanudacion };
 }

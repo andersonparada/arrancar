@@ -206,6 +206,11 @@ export class Novedad extends Entidad<NovedadId> {
     this.propiedades = { ...this.propiedades, producido: cantidad, unidadProducida: unidad };
   }
 
+  /** Unidades de un medio asueto que se trabajaron en la mañana: `parte` es la parte del día que dicen. */
+  deLaManana(parte: string): void {
+    this.propiedades = { ...this.propiedades, parteDelDia: parte };
+  }
+
   /** Las horas con recargo que puso un botón: guardan lo que anularon. */
   enLugarDe({ anuladas, mananaId }: Reemplazo): void {
     this.propiedades = { ...this.propiedades, comunesAnuladas: anuladas, mananaAgregadaId: mananaId };

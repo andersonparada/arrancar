@@ -15,6 +15,10 @@ import { RechazarDocumentoConRecepciones } from '../aplicacion/casos-uso/recepci
 import { RecibirLineas } from '../aplicacion/casos-uso/recepciones/recibir-lineas.js';
 import { RegistrarDevolucionAProveedor } from '../aplicacion/casos-uso/recepciones/registrar-devolucion.js';
 import { RegistrarRebajaDeCosto } from '../aplicacion/casos-uso/recepciones/registrar-rebaja.js';
+import '../../core/contratos/libro-de-compras-inventario.contratos.js';
+import { QuitarRespaldo } from '../aplicacion/casos-uso/recepciones/quitar-respaldo.js';
+import { RespaldarRecibo } from '../aplicacion/casos-uso/recepciones/respaldar-recibo.js';
+import { rebajaDeUnaFactura } from '../dominio/errores-de-respaldo.js';
 import { RecepcionConDocumentosPosteriores } from '../dominio/errores-de-recepcion.js';
 import { RecepcionesControlador } from '../http/recepciones.controlador.js';
 import { rutasRecepciones } from '../http/recepciones.rutas.js';
@@ -79,6 +83,27 @@ function escucharAlLibro(dependencias: DependenciasDeRecepciones): void {
   );
 }
 
+/** La factura que llega después de un recibo (FAC-LLEGA): rebaja el costo y, al anularla, lo devuelve. */
+function atenderRespaldos(dependencias: DependenciasDeRecepciones): void {
+  const respaldar = new RespaldarRecibo(dependencias);
+  const quitar = new QuitarRespaldo(dependencias);
+  mediador.atender('inventarios', 'inventarios.respaldar_recibo', (datos, operador) =>
+    respaldar.ejecutar(operador, datos),
+  );
+  mediador.escuchar('inventarios', 'libro-de-compras.respaldo_por_quitar', (aviso, operador) =>
+    quitar.ejecutar(operador, aviso),
+  );
+}
+
+/** Una rebaja que hizo la factura de un recibo solo se deshace anulando esa factura. */
+const sinSerDeUnRecibo =
+  ({ recepciones, lineas }: DependenciasDeRecepciones): GuardiaDeAnulacion =>
+  async (documento) => {
+    if (!documento.documentoDeCompraId) return;
+    const deLaCompra = await lineas.buscar(await recepciones.lineasMarcadas(documento.documentoDeCompraId));
+    if (deLaCompra.some((linea) => linea.tipoDeDocumento === 'recibo')) throw rebajaDeUnaFactura();
+  };
+
 /**
  * Raíz de composición de la bandeja «Por recibir», las recepciones, devoluciones y rebajas: sus rutas y los avisos del
  * libro. Inventarios escucha `documento_por_anular` y `documento_por_eliminar` (llegan a todos los módulos, no solo al
@@ -88,6 +113,7 @@ function escucharAlLibro(dependencias: DependenciasDeRecepciones): void {
 export function rutasDeRecepciones() {
   const dependencias = dependenciasDeRecepciones();
   escucharAlLibro(dependencias);
+  atenderRespaldos(dependencias);
   return rutasRecepciones(
     new RecepcionesControlador({
       listar: new ListarPorRecibir(dependencias),
@@ -101,7 +127,7 @@ export function rutasDeRecepciones() {
       ...casosDeRestos(dependencias),
       anularRecepcion: new AnularDocumento(dependencias, 'recepcion_de_compra', sinDocumentosPosteriores(dependencias)),
       anularDevolucion: new AnularDocumento(dependencias, 'devolucion_a_proveedor'),
-      anularRebaja: new AnularDocumento(dependencias, 'rebaja_de_costo'),
+      anularRebaja: new AnularDocumento(dependencias, 'rebaja_de_costo', sinSerDeUnRecibo(dependencias)),
     }),
   );
 }

@@ -38,7 +38,9 @@ const elegido = computed(() => props.certificadores.find((uno) => uno.clave === 
       <BotonBase variante="secundario" @click="emit('cerrar')">
         {{ edicion.prueba?.correcta ? 'Listo' : 'Cancelar' }}
       </BotonBase>
-      <BotonBase :cargando="enviando" @click="emit('continuar')">{{ BOTON[edicion.paso] }}</BotonBase>
+      <BotonBase v-if="certificadores.length" :cargando="enviando" @click="emit('continuar')">
+        {{ BOTON[edicion.paso] }}
+      </BotonBase>
     </template>
   </VentanaModal>
 </template>

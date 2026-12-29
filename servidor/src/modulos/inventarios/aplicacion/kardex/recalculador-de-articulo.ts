@@ -1,4 +1,4 @@
-import { verificarCantidadesPorClave } from '../../dominio/costeo/cantidades-por-clave.js';
+import { exigirExistencia } from '../../dominio/apartado-por-perdida.js';
 import {
   capasDelRecorrido,
   cambiosDelRecorrido,
@@ -46,6 +46,8 @@ export interface PedidoDeRecalculo {
   movimientosNuevos: ReadonlySet<string>;
   /** Los que la operación acaba de quitar del artículo (una anulación o un saldo inicial corregido). */
   movimientosQuitados?: readonly MovimientoDelKardex[];
+  /** El ajuste que se está aprobando: lo que apartaba ya es su salida. */
+  ajustePropio?: string | null;
 }
 
 /** Lo que el recálculo cambió de lo ya registrado: el costo de salidas y lo absorbido de los repartos. */
@@ -89,6 +91,7 @@ export class RecalculadorDeArticulo {
     const guardados = await this.almacen.movimientosVigentes(articuloId);
     const historia = this.metodos ? await this.metodos.listar() : [];
     const tramos = tramosDelMetodo(historia, pedido.metodo);
+    await this.revisarExistencia(pedido, guardados);
     const { resultados, capas } = this.calcular({ guardados, tramos, articuloId });
     const diferencias = diferenciasDeSalidas(guardados, resultados, pedido.movimientosNuevos);
     await this.rechazarSiTocaUnaSalidaDeObra(diferencias);
@@ -133,6 +136,17 @@ export class RecalculadorDeArticulo {
     return { anteriores, actuales: nuevos };
   }
 
+  /** Ninguna bodega ni lote queda en negativo, tampoco contando con lo apartado por pérdidas por aprobar. */
+  private async revisarExistencia(pedido: PedidoDeRecalculo, guardados: readonly MovimientoDelKardex[]): Promise<void> {
+    const { articuloId, ajustePropio } = pedido;
+    const apartadas = await this.almacen.cantidadesApartadas([articuloId]);
+    exigirExistencia({
+      articuloId,
+      movimientos: guardados.map(aMovimientoDeCantidad),
+      apartadas: apartadas.filter((apartada) => apartada.ajusteId !== ajustePropio),
+    });
+  }
+
   private calcular(datos: {
     guardados: readonly MovimientoDelKardex[];
     tramos: readonly TramoDeMetodo[];
@@ -140,7 +154,6 @@ export class RecalculadorDeArticulo {
   }): Calculado {
     const { guardados, tramos, articuloId } = datos;
     try {
-      verificarCantidadesPorClave(guardados.map(aMovimientoDeCantidad));
       return recalcularPorTramos(aMovimientosDeCosto(guardados), tramos);
     } catch (error) {
       throw error instanceof ExistenciaNegativa ? error.paraElArticulo(articuloId) : error;

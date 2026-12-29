@@ -47,6 +47,10 @@ export class PoliticasDeLaPlanillaEnConfiguracion implements PoliticasDeLaPlanil
       exigirMotivoSinIgss: await leer('exigir_motivo_sin_igss'),
       exigirMotivoPrestacionDeMas: await leer('exigir_motivo_prestacion_de_mas'),
       exigirMotivoDatosIncompletos: await leer('exigir_motivo_datos_incompletos'),
+      repartoDeLaTarde: await configuracion.lector.obtener<'por_horas' | 'sin_propuesta'>(
+        'planilla.asueto.reparto_de_la_tarde',
+        destino,
+      ),
       semanasDeFinDeSemana: await configuracion.lector.obtener<number>(
         'planilla.dias.semanas_para_avisar_fin_de_semana',
         destino,

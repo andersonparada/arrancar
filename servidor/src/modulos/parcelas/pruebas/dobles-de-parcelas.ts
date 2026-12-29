@@ -56,6 +56,10 @@ export class ParcelasEnMemoria implements RepositorioParcelas, ConsultasParcelas
     return this.aDto(parcela);
   }
 
+  async contarActivasDe(): Promise<number> {
+    return this.registros.size;
+  }
+
   async contarHijasActivas(parcelaId: string): Promise<number> {
     return this.hijasDe(parcelaId).filter((hija) => hija.instantanea().activo).length;
   }

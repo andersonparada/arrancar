@@ -29,6 +29,9 @@ defineProps<{ existencias: Existencia[]; cargando: boolean }>();
           {{ formatearCantidadDeInventario(fila.cantidad, fila.unidadBaseNombre) }}
           <span v-if="fila.valor !== null" class="font-normal text-tierra-500">· {{ formatearMonto(fila.valor) }}</span>
         </span>
+        <p v-if="fila.apartadoPorPerdida" class="w-full text-xs text-tierra-500">
+          {{ formatearCantidadDeInventario(fila.apartadoPorPerdida, fila.unidadBaseNombre) }} por aprobar como pérdida
+        </p>
       </li>
     </ul>
   </TarjetaBase>

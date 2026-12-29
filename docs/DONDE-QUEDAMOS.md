@@ -49,6 +49,17 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **03:45 (29-12), unido en `union-c` para s84 (después de s83):** Producción PRO-1 a PRO-4c con su contabilidad (Contabilidad `0047`; Cuentas por cobrar `0058` y `0059`; módulo `produccion`, apagado). Restos en `restos/PRO-2d-a-PRO-4.md`.
+  **No ofrecer Producción a una empresa con Contabilidad antes de PRO-5.** **En marcha:** `produccion-3.js` (PRO-5, 5c, 4d, 6 y PRO-QA; `t_pro7` a `t_pro11`). Al unir `fel-3.js`, sus migraciones de Ventas van desde `0060`.
+- **02:45 (29-12):** unidos PL-MED (medio asueto a destajo por lo producido) y FAC-LLEGA («Ya me dieron la factura»; Libro de compras `0048` y `0049`). Restos en `restos/PL-MED-y-FAC-LLEGA.md`. **Suite s83 corriendo** en `integracion` y
+  **QA-21** (`qa-21.js`, solo lectura en `integracion-b`; corrige con `t_qa21`) sobre comisiones, intereses, mapa, medio asueto, factura que llega después y estados financieros.
+- **02:15 (29-12), unido en `union-c` para s83:** Factura electrónica B7, C1, C2, C6 y C7 (facturacion-fel `0004` y `0005`, Cuentas por cobrar `0052` a `0057`, Contabilidad `0045` y `0046`; restos en `restos/FEL-C1-a-C8.md`).
+  Vender con certificador aún no se puede: falta C3 a C5. **En marcha:** `fel-3.js` (C3, C4, C5 y C8, uno por ciclo; `t_fel3`, `t_fel4`, `t_fel5`, `t_fel8`). Luego C9 a C16.
+- **01:35 (29-12), publicado:** `main` = `fd667569` (suite s82 en verde: servidor 27,718, cliente 8,267, generador 55; demo de enero 61 de 61). Trae cierre anual CA-8 a CA-12, CA-DET-2 y 3, compra con recibo, Factura electrónica A y B,
+  comisiones, intereses por mora, INST-9 y 10.
+  **Unido en `union-c` para s83:** mapa de parcelas completo (PA-6 a PA-6k; Parcelas `0008` a `0010`) y PRO-0 (Inventarios `0042` y `0043`).
+  **En marcha:** `fel-2.js` (C3 en adelante, `t_felc*`), `presupuestos-d.js` (`t_presi`, `t_presh`, `t_qa20`), `produccion-2.js` (PRO-2d, PRO-3, PRO-4; `t_pro3` a `t_pro6`; rama `produccion`, no va a `main` sin PRO-3) y
+  `dinero-3.js` (medio asueto a destajo y «Ya me dieron la factura»; `t_plmed`, `t_facll`).
 - **00:30 (29-12):** la suite s81 pasó de su hora límite por exceso de carga y halló un nombre movido en la hoja de la demo (corregido). La reemplaza **s82**, con todo `union-c`, hasta CA-DET-2 y CA-DET-3 (`LIMITE_DE_CORRIDA=6600`).
   Pendiente de Planilla, antes del primer cliente con destajo: el arreglo de fondo del medio asueto (`restos/CA-DET-2-y-3.md`).
 - **00:05 (29-12), unido en `union-c` para la suite s82:** INST-9/10, PL-COM (Planilla `0230` a `0232`) y VCJ-15 (Cuentas por cobrar `0050`, `0051`; al unir `comp` y Factura electrónica C hay que renumerar). Restos en

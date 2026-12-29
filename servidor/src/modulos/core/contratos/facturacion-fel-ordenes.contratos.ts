@@ -60,6 +60,13 @@ export interface SolicitudResuelta extends DuenoDeSolicitud {
 }
 
 declare module './mediador.contratos.js' {
+  interface PreguntasEntreModulos {
+    /**
+     * Antes de marcar una empresa como de práctica: cada módulo emisor dice qué tiene ya registrado con efecto real
+     * (`null` = nada). Se pregunta a todos los instalados.
+     */
+    'facturacion-fel.actividad_de_practica': { datos: Record<string, never>; respuesta: string | null };
+  }
   interface OrdenesEntreModulos {
     'facturacion-fel.solicitar_emision': { datos: PedidoDeEmision; respuesta: { solicitudId: string } };
     'facturacion-fel.solicitar_anulacion': { datos: PedidoDeAnulacion; respuesta: { solicitudId: string } };
