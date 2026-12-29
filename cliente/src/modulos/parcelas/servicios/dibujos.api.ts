@@ -22,6 +22,29 @@ export interface NuevoDibujo {
   esquinas: EsquinaDeDibujo[] | null;
   precision: { tipicaM: number; peorM: number } | null;
   errorDeCierreM: number | null;
+  /** Solo en los de archivo: cuál era, según lo indicó quien lo subió. */
+  formatoDeArchivo?: 'kml';
+  nombreDeArchivo?: string;
+  huellaDeArchivo?: string;
+}
+
+/** Un terreno leído, todavía sin guardar: con sus medidas o con lo que tiene de malo. */
+export interface FiguraLeida {
+  nombre: string | null;
+  seCerro: boolean;
+  problema: string | null;
+  geometria: Posicion[][][] | null;
+  areaCalculadaM2: string | null;
+  perimetroM: string | null;
+  vertices: number;
+  /** Del punto de la parcela al centro del terreno; nulo si la parcela no tiene punto. */
+  distanciaM: number | null;
+}
+
+export interface KmlLeido {
+  nombreDeArchivo: string;
+  huellaDeArchivo: string;
+  figuras: FiguraLeida[];
 }
 
 export interface Dibujo {
@@ -31,6 +54,7 @@ export interface Dibujo {
   sistemaDeOrigen: NuevoDibujo['sistemaDeOrigen'];
   hechoEl: string;
   realizadoPor: string | null;
+  nombreDeArchivo: string | null;
   /** Con pocos vértices; la lista no trae la figura completa ni las esquinas. */
   geometriaDelPlano: { type: 'MultiPolygon'; coordinates: Posicion[][][] };
   vertices: number;
@@ -58,6 +82,11 @@ export class ApiDibujos {
   /** Repetir el envío con la misma clave no duplica. */
   registrar(parcelaId: string, dibujo: NuevoDibujo) {
     return this.http.crear<DibujosDeParcela>(`/parcelas/parcelas/${parcelaId}/dibujos`, dibujo);
+  }
+
+  /** Muestra lo que trae el archivo; no guarda nada. */
+  leerKml(parcelaId: string, archivo: File) {
+    return this.http.subir<KmlLeido>(`/parcelas/parcelas/${parcelaId}/dibujos/leer`, archivo);
   }
 
   mostrarEnElPlano(dibujoId: string) {

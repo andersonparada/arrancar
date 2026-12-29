@@ -24,16 +24,29 @@ const MAXIMO_DE_GEOMETRIA_BYTES = 262_144;
 
 const CAMINADOS: readonly MetodoDeDibujo[] = ['esquinas', 'recorrido', 'mixto'];
 
+/** Los dibujos que salen de un archivo dicen cuál; hasta PA-6l solo se lee KML. */
+function exigirArchivo({ metodo, formatoDeArchivo, nombreDeArchivo, huellaDeArchivo }: DatosDeDibujo): void {
+  const deArchivo = metodo === 'archivo';
+  if (deArchivo ? formatoDeArchivo !== 'kml' : formatoDeArchivo !== null) {
+    throw new DibujoInvalido('El formato de archivo solo va en un dibujo que salió de un archivo, y debe ser KML.');
+  }
+  if ([nombreDeArchivo, huellaDeArchivo].some((dato) => (dato !== null) !== deArchivo)) {
+    throw new DibujoInvalido('El nombre y la huella del archivo van juntos, y solo en un dibujo de archivo.');
+  }
+}
+
+/** Solo una tabla viene en metros; lo caminado y el KML son de longitud y latitud. */
+function exigirSistema({ metodo, sistemaDeOrigen }: DatosDeDibujo): void {
+  if ((metodo === 'tabla') === (sistemaDeOrigen === 'wgs84')) {
+    throw new DibujoInvalido('El sistema de coordenadas no corresponde a la forma en que se hizo el dibujo.');
+  }
+}
+
 function exigirCoherencia(datos: DatosDeDibujo): void {
-  const caminado = CAMINADOS.includes(datos.metodo);
-  if ((datos.metodo === 'archivo') !== (datos.formatoDeArchivo !== null)) {
-    throw new DibujoInvalido('El formato de archivo solo va en un dibujo que salió de un archivo.');
-  }
-  if ((datos.nombreDeArchivo === null) !== (datos.huellaDeArchivo === null)) {
-    throw new DibujoInvalido('El nombre y la huella del archivo van juntos.');
-  }
+  exigirArchivo(datos);
+  exigirSistema(datos);
   const [parte, ...otras] = datos.geometria;
-  if (caminado && (otras.length > 0 || parte?.length !== 1)) {
+  if (CAMINADOS.includes(datos.metodo) && (otras.length > 0 || parte?.length !== 1)) {
     throw new DibujoInvalido('Una caminata es un solo contorno.');
   }
 }
@@ -103,7 +116,7 @@ function margen(datos: DatosDeDibujo, figura: FiguraLimpia, esquinas: EsquinaGua
 }
 
 /** Se revisa antes de simplificar, medir y comparar, que es lo que cuesta. */
-function exigirTamanoPosible(figura: FiguraLimpia): void {
+export function exigirTamanoPosible(figura: FiguraLimpia): void {
   if (medidas(figura).perimetroM <= MAXIMO_DE_PERIMETRO_M) return;
   const kilometros = MAXIMO_DE_PERIMETRO_M / 1000;
   throw new DibujoInvalido(`El contorno mide más de ${kilometros} km: revise los puntos o dibuje por partes.`);

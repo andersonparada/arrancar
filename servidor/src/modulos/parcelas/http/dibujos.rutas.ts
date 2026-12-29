@@ -1,6 +1,4 @@
-import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { DibujosControlador } from './dibujos.controlador.js';
 import {
@@ -10,6 +8,7 @@ import {
   esquemaParamsDeParcelaDibujo,
   esquemaParamsDibujo,
 } from './dibujos.esquemas-http.js';
+import { porMinuto } from './limite-por-usuario.js';
 
 const etiquetas = ['Parcelas'];
 /** 2,000 vértices con sus esquinas caben de sobra. */
@@ -23,14 +22,6 @@ const LISTAS_POR_MINUTO = 60;
 const CAMBIOS_POR_MINUTO = 20;
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
-
-/** Por usuario, para una operación que cuesta. */
-const porMinuto = (app: Aplicacion, max: number, nombre: string) =>
-  app.rateLimit({
-    max,
-    timeWindow: '1 minute',
-    keyGenerator: (solicitud: FastifyRequest) => `${nombre}:${contextoDe(solicitud).usuario.id}`,
-  });
 
 function rutasDeRegistro(app: Aplicacion, controlador: DibujosControlador) {
   app.post('/parcelas/parcelas/:parcelaId/dibujos', {

@@ -75,10 +75,28 @@ describe('Dibujo', () => {
     }
   });
 
-  it('un archivo no lleva margen ni precisiones', () => {
+  it('el archivo exige KML, nombre y huella; la tabla, un sistema plano; lo demás, ningún archivo', () => {
+    const archivo = { metodo: 'archivo', formatoDeArchivo: 'kml', nombreDeArchivo: 'a.kml' } as const;
+    const malos: Partial<DatosDeDibujo>[] = [
+      { ...archivo, formatoDeArchivo: 'kmz', huellaDeArchivo: 'h' },
+      { ...archivo, formatoDeArchivo: 'dxf', huellaDeArchivo: 'h' },
+      { ...archivo, nombreDeArchivo: null, huellaDeArchivo: null },
+      { ...archivo, huellaDeArchivo: 'h', sistemaDeOrigen: 'gtm' },
+      { metodo: 'tabla', sistemaDeOrigen: 'wgs84' },
+      { sistemaDeOrigen: 'utm15' },
+      { nombreDeArchivo: 'caminata.kml', huellaDeArchivo: 'h' },
+    ];
+    for (const cambios of malos) {
+      expect(() => Dibujo.registrar(contexto, caminata(cambios))).toThrow(DibujoInvalido);
+    }
+    const bueno = caminata({ ...archivo, huellaDeArchivo: 'h', esquinas: null, errorDeCierreM: null });
+    expect(Dibujo.registrar(contexto, bueno).instantanea().nombreDeArchivo).toBe('a.kml');
+  });
+
+  it('un dibujo de tabla no lleva margen ni precisiones', () => {
     const datos = Dibujo.registrar(
       contexto,
-      caminata({ metodo: 'tabla', esquinas: null, errorDeCierreM: null }),
+      caminata({ metodo: 'tabla', sistemaDeOrigen: 'gtm', esquinas: null, errorDeCierreM: null }),
     ).instantanea();
     expect(datos).toMatchObject({ margenM2: null, precisionTipicaM: null, esquinas: null });
   });

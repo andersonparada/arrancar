@@ -26,8 +26,8 @@ const guardar = (partes: Posicion[][][]) =>
     esquinas: null,
     precision: null,
     errorDeCierreM: null,
-    nombreDeArchivo: null,
-    huellaDeArchivo: null,
+    nombreDeArchivo: 'finca.kml',
+    huellaDeArchivo: 'a'.repeat(64),
   });
 
 const contorno = rectangulo({ x: -10, y: -10, ancho: 1020, alto: 500 });

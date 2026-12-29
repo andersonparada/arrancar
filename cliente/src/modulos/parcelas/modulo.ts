@@ -49,6 +49,13 @@ export const moduloParcelas: DefinicionModuloCliente = {
       meta: { permiso: 'parcelas.dibujos.crear', titulo: 'Caminar el terreno' },
     },
     {
+      path: '/parcelas/parcelas/:parcelaId/dibujo-desde-kml',
+      name: 'parcelas.parcelas.kml',
+      component: () => import('./paginas/DibujoDesdeKml.vue'),
+      props: true,
+      meta: { permiso: 'parcelas.dibujos.crear', titulo: 'Dibujo desde un archivo KML' },
+    },
+    {
       path: '/parcelas/plano',
       name: 'parcelas.plano',
       component: () => import('./paginas/PlanoDeLaFinca.vue'),

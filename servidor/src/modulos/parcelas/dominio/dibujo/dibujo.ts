@@ -6,6 +6,7 @@ import { DibujoYaAnulado } from './errores-de-dibujo.js';
 import { medirDibujo, type EsquinaDibujada } from './forma-de-dibujo.js';
 import type { MultiPoligono } from './geometria.js';
 import type { Posicion } from './proyeccion.js';
+import { textoPlano } from './texto-plano.js';
 
 export type DibujoId = Identificador<'Dibujo'>;
 
@@ -101,7 +102,7 @@ export class Dibujo extends Entidad<DibujoId> {
       sistemaDeOrigen: datos.sistemaDeOrigen,
       hechoEl: datos.hechoEl,
       realizadoPor: textoOpcional(datos.realizadoPor, 'Quién lo midió', 120),
-      nombreDeArchivo: datos.nombreDeArchivo?.trim().slice(0, 150) || null,
+      nombreDeArchivo: textoPlano(datos.nombreDeArchivo, 150),
       huellaDeArchivo: datos.huellaDeArchivo,
       estado: 'vigente',
       anuladoEn: null,

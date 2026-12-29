@@ -17,6 +17,8 @@ export const cuerpoDeDibujo = (cambios: Record<string, unknown> = {}, lado = 100
 export const cuerpoConHuecos = {
   metodo: 'archivo',
   formatoDeArchivo: 'kml',
+  nombreDeArchivo: 'huecos.kml',
+  huellaDeArchivo: 'a'.repeat(64),
   geometria: [
     [
       rectangulo({ x: -10, y: -10, ancho: 1020, alto: 500 }),

@@ -10,10 +10,13 @@ const props = defineProps<{
   etiqueta: string;
   /** La orilla, si tiene lados curvos; sin ella se unen las posiciones. */
   orilla?: Posicion[];
+  /** Un terreno en varias partes o con huecos: todos sus contornos; reemplaza a la orilla. */
+  anillos?: Posicion[][];
 }>();
 
 const linea = computed(() => props.orilla ?? props.posiciones);
-const lienzo = computed(() => lienzoDe(linea.value, 0.12));
+const contornos = computed(() => props.anillos ?? [linea.value]);
+const lienzo = computed(() => lienzoDe(contornos.value.flat(), 0.12));
 const puntos = computed(() => (lienzo.value ? enLienzo(props.posiciones, lienzo.value) : []));
 const radio = computed(() => Math.max(lienzo.value?.ancho ?? 0, lienzo.value?.alto ?? 0) / 40);
 </script>
@@ -27,7 +30,8 @@ const radio = computed(() => Math.max(lienzo.value?.ancho ?? 0, lienzo.value?.al
       :aria-label="etiqueta"
     >
       <path
-        :d="trazo(linea, lienzo, cerrada)"
+        :d="contornos.map((contorno) => trazo(contorno, lienzo!, cerrada)).join(' ')"
+        fill-rule="evenodd"
         :fill="cerrada ? 'currentColor' : 'none'"
         fill-opacity="0.15"
         stroke="currentColor"

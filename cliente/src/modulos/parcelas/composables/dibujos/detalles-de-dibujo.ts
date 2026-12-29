@@ -24,6 +24,9 @@ export function detallesDeDibujo(dibujo: Dibujo, ajustes: AjustesDeSuperficie): 
     { etiqueta: dibujo.metodo === 'esquinas' ? 'Esquinas' : 'Puntos', valor: String(dibujo.vertices) },
     { etiqueta: 'Perímetro', valor: `${Math.round(Number(dibujo.perimetroM))} m` },
   ];
+  if (dibujo.nombreDeArchivo) {
+    detalles.push({ etiqueta: 'Archivo indicado por quien lo subió', valor: dibujo.nombreDeArchivo, largo: true });
+  }
   if (dibujo.avisos.length > 0 && dibujo.estado === 'vigente') {
     detalles.push({ etiqueta: 'Revise', valor: dibujo.avisos.join(' '), largo: true });
   }
