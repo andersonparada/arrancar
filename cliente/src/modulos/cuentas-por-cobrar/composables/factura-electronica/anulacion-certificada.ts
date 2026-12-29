@@ -48,8 +48,14 @@ export function insigniaDeLaFicha({
   if (facturaElectronica.estado !== 'certificada') return INSIGNIAS_DE_FACTURA[facturaElectronica.estado];
   if (estado === 'anulada') return { texto: 'Factura anulada', tono: 'rojo' };
   if (tramite === 'por_completar') return { texto: 'Anulada en la SAT', tono: 'rojo' };
-  if (seEsperaALaSat(facturaElectronica)) return { texto: 'Anulación pedida', tono: 'trigo' };
+  if (seEsperaALaSat(facturaElectronica)) return insigniaEnEspera(facturaElectronica);
   return INSIGNIAS_DE_FACTURA.certificada;
+}
+
+function insigniaEnEspera({ anulacion }: FacturaElectronica): { texto: string; tono: TonoDeFactura } {
+  const atasco = anulacion?.atasco;
+  if (!atasco) return { texto: 'Anulación pedida', tono: 'trigo' };
+  return { texto: atasco.anuladaEnLaSat ? 'Anulada en la SAT' : 'Anulación detenida', tono: 'rojo' };
 }
 
 export const seEsperaALaSat = ({ anulacion }: FacturaElectronica): boolean =>
@@ -67,9 +73,11 @@ export function estadoDeLaAnulacion({ estado, facturaElectronica }: VentaPorAnul
   if (anulacion.estado === 'rechazado') {
     return `La anulación que se pidió no se hizo y la venta sigue igual.${terminada(anulacion.porQueFalta)}`;
   }
-  if (anulacion.estado === 'hecho') return null;
-  return 'La anulación se pidió al certificador. Nada cambia hasta que la SAT confirme.';
+  return anulacion.estado === 'hecho' ? null : enEspera(anulacion.atasco);
 }
+
+const enEspera = (atasco: { explicacion: string } | undefined) =>
+  atasco?.explicacion ?? 'La anulación se pidió al certificador. Nada cambia hasta que la SAT confirme.';
 
 /** Lo que se dice al responder el servidor. */
 export function mensajeDeAnulacion(venta: VentaPorAnular, autoaprobada: boolean): string {

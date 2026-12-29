@@ -133,8 +133,11 @@ declare module './mediador.contratos.js' {
      */
     'facturacion-fel.cerrar_del_documento': { datos: DuenoDeSolicitud; respuesta: { reemplazaAId: string | null } };
     'facturacion-fel.estado': { datos: { solicitudId: string }; respuesta: EstadoDeLaSolicitudFel };
-    /** La solicitud de emisión más nueva del documento; `null` si nunca se pidió. */
-    'facturacion-fel.estado_del_documento': { datos: DuenoDeSolicitud; respuesta: SolicitudDelDocumento | null };
+    /** La solicitud más nueva del documento (de emisión, si no se dice otra); `null` si nunca se pidió. */
+    'facturacion-fel.estado_del_documento': {
+      datos: DuenoDeSolicitud & { operacion?: 'emitir' | 'anular' };
+      respuesta: SolicitudDelDocumento | null;
+    };
     'facturacion-fel.archivo_del_documento': {
       datos: DuenoDeSolicitud & { tipo: 'pdf' | 'xml' };
       respuesta: ArchivoDeFactura | null;

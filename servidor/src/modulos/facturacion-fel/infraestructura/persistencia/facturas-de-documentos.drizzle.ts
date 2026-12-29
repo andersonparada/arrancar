@@ -5,27 +5,32 @@ import type { FacturasDeDocumentos, SolicitudConArchivos } from '../../aplicacio
 import { conexiones } from './conexiones.tablas.js';
 import { solicitudes as s } from './solicitudes.tablas.js';
 
+const COLUMNAS = {
+  solicitudId: s.id,
+  estado: s.estado,
+  motivoDeRevision: s.motivoDeRevision,
+  motivoDeRechazo: s.motivoDeRechazo,
+  motivoDeLaSat: s.motivoDeLaSat,
+  errorDeEntrega: s.errorDeEntrega,
+  serie: s.serie,
+  numero: s.numero,
+  autorizacion: s.autorizacion,
+  esDePractica: conexiones.esDePractica,
+  conexionDetenida: sql<boolean>`${conexiones.detenidaEn} is not null`,
+  pdfArchivoId: s.pdfArchivoId,
+  xmlArchivoId: s.xmlArchivoId,
+};
+
 export class FacturasDeDocumentosDrizzle implements FacturasDeDocumentos {
-  async ultima({ recurso, documentoId }: DuenoDeSolicitud): Promise<SolicitudConArchivos | null> {
+  async ultima(
+    { recurso, documentoId }: DuenoDeSolicitud,
+    operacion: 'emitir' | 'anular' = 'emitir',
+  ): Promise<SolicitudConArchivos | null> {
     const [fila] = await transaccionEnCurso()
-      .select({
-        solicitudId: s.id,
-        estado: s.estado,
-        motivoDeRevision: s.motivoDeRevision,
-        motivoDeRechazo: s.motivoDeRechazo,
-        motivoDeLaSat: s.motivoDeLaSat,
-        errorDeEntrega: s.errorDeEntrega,
-        serie: s.serie,
-        numero: s.numero,
-        autorizacion: s.autorizacion,
-        esDePractica: conexiones.esDePractica,
-        conexionDetenida: sql<boolean>`${conexiones.detenidaEn} is not null`,
-        pdfArchivoId: s.pdfArchivoId,
-        xmlArchivoId: s.xmlArchivoId,
-      })
+      .select(COLUMNAS)
       .from(s)
       .innerJoin(conexiones, eq(conexiones.id, s.conexionId))
-      .where(and(eq(s.recursoDueno, recurso), eq(s.documentoDuenoId, documentoId), eq(s.operacion, 'emitir')))
+      .where(and(eq(s.recursoDueno, recurso), eq(s.documentoDuenoId, documentoId), eq(s.operacion, operacion)))
       .orderBy(desc(s.creadoEn), desc(s.id))
       .limit(1);
     return (fila as SolicitudConArchivos | undefined) ?? null;

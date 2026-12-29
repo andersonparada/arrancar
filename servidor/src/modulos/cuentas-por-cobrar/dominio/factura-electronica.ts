@@ -1,5 +1,6 @@
 /** En qué va la factura de una venta con certificador y qué se puede hacer con ella (FEL-C8). Sin base ni red. */
 import type { SolicitudDelDocumento } from '../../core/contratos/facturacion-fel-ordenes.contratos.js';
+import type { AtascoDeLaAnulacion } from './atasco-de-la-anulacion.js';
 import { pasoElPlazo, type PlazoDeEmision } from './plazo-de-emision.js';
 import type { EstadoDeTramite } from './tramite-fel.js';
 import type { ReceptorDeLaVenta } from './receptor-de-factura.js';
@@ -40,6 +41,8 @@ export interface FacturaElectronicaDto {
 export interface AnulacionPedidaAlCertificador {
   estado: EstadoDeTramite;
   porQueFalta: string | null;
+  /** Mientras se espera a la SAT: por qué no va a avanzar sola. */
+  atasco?: AtascoDeLaAnulacion;
 }
 
 export interface MomentoDeLaFactura {
@@ -94,12 +97,15 @@ function explicacionDe(estado: EstadoDeLaFacturaElectronica, solicitud: Solicitu
 }
 
 /** Mientras se espera a la SAT no se vuelve a pedir; rechazada o por completar, sí. */
-const EN_ESPERA: readonly EstadoDeTramite[] = ['en_tramite', 'esperando_confirmacion'];
+export const TRAMITE_EN_ESPERA: readonly EstadoDeTramite[] = ['en_tramite', 'esperando_confirmacion'];
 
 const sePuedePedirLaAnulacion = (
   { estado, estadoFiscal }: VentaConCertificadorLeida,
   anulacion: AnulacionPedidaAlCertificador | null | undefined,
-) => estado === 'vigente' && estadoFiscal === 'certificado' && !EN_ESPERA.includes(anulacion?.estado ?? 'rechazado');
+) =>
+  estado === 'vigente' &&
+  estadoFiscal === 'certificado' &&
+  !TRAMITE_EN_ESPERA.includes(anulacion?.estado ?? 'rechazado');
 
 function accionesDe(
   venta: VentaConCertificadorLeida,

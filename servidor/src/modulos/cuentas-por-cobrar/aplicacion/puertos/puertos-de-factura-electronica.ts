@@ -13,6 +13,8 @@ export interface VentasConCertificadorLeidas {
 /** Lo que Factura electrónica sabe de la factura de una venta. */
 export interface FacturasDeVentas {
   solicitud(operador: Operador, ventaId: string): Promise<SolicitudDelDocumento | null>;
+  /** La última anulación pedida de su factura. */
+  solicitudDeAnulacion(operador: Operador, ventaId: string): Promise<SolicitudDelDocumento | null>;
   archivo(operador: Operador, ventaId: string, tipo: 'pdf' | 'xml'): Promise<ArchivoDeFactura | null>;
 }
 

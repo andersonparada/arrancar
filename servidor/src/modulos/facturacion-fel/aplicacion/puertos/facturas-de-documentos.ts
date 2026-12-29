@@ -9,6 +9,6 @@ export type SolicitudConArchivos = Omit<SolicitudDelDocumento, 'tienePdf' | 'tie
 };
 
 export interface FacturasDeDocumentos {
-  /** La solicitud de emisión más nueva del documento. */
-  ultima(dueno: DuenoDeSolicitud): Promise<SolicitudConArchivos | null>;
+  /** La solicitud más nueva del documento; de emisión, si no se dice otra. */
+  ultima(dueno: DuenoDeSolicitud, operacion?: 'emitir' | 'anular'): Promise<SolicitudConArchivos | null>;
 }

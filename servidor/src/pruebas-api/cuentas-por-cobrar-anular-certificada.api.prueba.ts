@@ -176,6 +176,8 @@ describe('la anulación que quedó sin respuesta', () => {
     await trabajar(motor);
     const [solicitud] = await anulaciones(venta.id);
     expect(solicitud!.estado).toBe('en_revision');
+    const atascada = (await e.dueno.get(`${VENTAS}/${venta.id}`)).cuerpo.facturaElectronica.anulacion;
+    expect(atascada).toMatchObject({ estado: 'en_tramite', atasco: { anuladaEnLaSat: false } });
     expect(await comoQueda(venta.id)).toMatchObject({ estado: 'vigente', tramite: 'en_tramite' });
 
     const otra = await crearUsuarioConPermisos(entorno, e.cuenta, {

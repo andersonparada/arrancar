@@ -54,7 +54,8 @@ export class TramiteDeAnulacion {
     const pedido = await prepararLaCertificada(this.dependencias, operador, solicitud);
     const anulacion = await this.ejecucion.preparar({ ...pedido, motivo: tramite.motivo, factura: null });
     const delPasado = exigirPermisoDelMomento(anulacion, asignaciones);
-    const revision = await this.ejecucion.revisar(anulacion);
+    // Sin caja, la huella de la autorización lleva el motivo con que se pidió ahora; el que queda es el del trámite.
+    const revision = await this.ejecucion.revisar({ ...anulacion, motivo: solicitud.motivo });
     const autorizada = await this.ejecucion.autorizar(anulacion, { delPasado, sinCaja: revision.sinCaja });
     const avisos = await this.ejecucion.ejecutar(anulacion, revision, autorizada);
     await this.cerrar(tramite, autorizada.autorizadorId);

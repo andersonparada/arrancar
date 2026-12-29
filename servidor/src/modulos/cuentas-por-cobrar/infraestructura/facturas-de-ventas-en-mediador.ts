@@ -11,6 +11,11 @@ export class FacturasDeVentasEnMediador implements FacturasDeVentas {
     return mediador.enviar(operador, 'facturacion-fel.estado_del_documento', dueno(ventaId));
   }
 
+  solicitudDeAnulacion(operador: Operador, ventaId: string) {
+    const pedido = { ...dueno(ventaId), operacion: 'anular' as const };
+    return mediador.enviar(operador, 'facturacion-fel.estado_del_documento', pedido);
+  }
+
   archivo(operador: Operador, ventaId: string, tipo: 'pdf' | 'xml') {
     return mediador.enviar(operador, 'facturacion-fel.archivo_del_documento', { ...dueno(ventaId), tipo });
   }

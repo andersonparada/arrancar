@@ -50,6 +50,17 @@ describe('lo que dice la ficha', () => {
     expect(insigniaDeLaFicha(venta('rechazado')).texto).toBe('Factura lista');
   });
 
+  it('atascada, dice por qué y no promete que avanza sola', () => {
+    const atascada = (anuladaEnLaSat: boolean) => {
+      const base = venta('en_tramite');
+      base.facturaElectronica.anulacion!.atasco = { explicacion: 'Falta registrarla.', anuladaEnLaSat };
+      return base;
+    };
+    expect(estadoDeLaAnulacion(atascada(true))).toBe('Falta registrarla.');
+    expect(insigniaDeLaFicha(atascada(true)).texto).toBe('Anulada en la SAT');
+    expect(insigniaDeLaFicha(atascada(false)).texto).toBe('Anulación detenida');
+  });
+
   it('al pedirla no dice que ya se anuló', () => {
     expect(mensajeDeAnulacion(venta('en_tramite'), false)).toBe('Anulación pedida al certificador.');
     expect(mensajeDeAnulacion({ estado: 'anulada' }, true)).toBe('Venta anulada. Quedó autoaprobada por usted.');

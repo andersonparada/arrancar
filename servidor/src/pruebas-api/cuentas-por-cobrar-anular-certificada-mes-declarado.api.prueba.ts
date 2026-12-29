@@ -18,6 +18,7 @@ import {
   venderCertificada,
   type EscenarioConCertificador,
 } from './ventas-con-certificador.soporte.js';
+import { VENTAS } from './ventas-y-cobros.soporte.js';
 import { anular, auditoria, cerrarTurno } from './ventas-vcj8.soporte.js';
 
 const entorno = usarEntornoApi();
@@ -67,6 +68,8 @@ async function anularConElMesDeclarado(antesDeConfirmar: () => Promise<unknown> 
   await trabajar(motor);
   expect(await comoQueda(venta.id)).toMatchObject({ estado: 'vigente', documento: 'vigente', tramite: 'en_tramite' });
   const [solicitud] = await anulaciones(venta.id);
+  const atascada = (await e.dueno.get(`${VENTAS}/${venta.id}`)).cuerpo.facturaElectronica.anulacion;
+  expect(atascada).toMatchObject({ estado: 'en_tramite', atasco: { anuladaEnLaSat: true } });
   const pedido = await e.cuenta.propietario.post(`${SOLICITUDES}/${solicitud!.id}/registrar-en-su-mes`, {
     motivo: 'La SAT respondió después de declarar',
   });

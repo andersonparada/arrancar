@@ -23,7 +23,12 @@ export interface FacturaElectronica {
   receptor: ReceptorDeFactura;
   acciones: { corregir: boolean; emitirConFechaDeHoy: boolean; anular: boolean };
   /** La anulación pedida al certificador, si se pidió alguna; `porQueFalta` dice el rechazo o lo que queda pendiente. */
-  anulacion?: { estado: EstadoDeLaAnulacion; porQueFalta: string | null } | null;
+  anulacion?: {
+    estado: EstadoDeLaAnulacion;
+    porQueFalta: string | null;
+    /** Por qué no va a avanzar sola mientras se espera a la SAT. */
+    atasco?: { explicacion: string; anuladaEnLaSat: boolean };
+  } | null;
 }
 
 export type EstadoDeLaAnulacion = 'en_tramite' | 'esperando_confirmacion' | 'por_completar' | 'hecho' | 'rechazado';
