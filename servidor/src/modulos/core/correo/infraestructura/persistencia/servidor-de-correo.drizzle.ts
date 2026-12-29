@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { BaseDatos } from '../../../base-datos/conexion.js';
 import { bitacoraSuperacceso } from '../../../bitacora/infraestructura/persistencia/bitacora.tablas.js';
-import type { SecretoCifrado } from '../../aplicacion/puertos/cifrador-de-secretos.js';
+import type { SecretoCifrado } from '../../../secretos/aplicacion/puertos/cifrador-de-secretos.js';
 import type {
   CambioDelServidor,
   EntradaDeSoporte,

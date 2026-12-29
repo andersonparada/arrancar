@@ -1,5 +1,5 @@
 import { CONTEXTO_DE_LA_CONTRASENA } from '../contexto-de-la-contrasena.js';
-import type { CifradorDeSecretos } from '../puertos/cifrador-de-secretos.js';
+import type { CifradorDeSecretos } from '../../../secretos/aplicacion/puertos/cifrador-de-secretos.js';
 import type { ServidorDeCorreoRepositorio } from '../puertos/servidor-de-correo-repositorio.js';
 
 /** Qué debe decir el arranque sobre el envío de correo. */

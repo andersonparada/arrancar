@@ -8,6 +8,7 @@ import { depurarAuditoria } from './modulos/core/bitacora/contexto.js';
 import { crearProcesadorDeBandeja, depurarCorreos, diagnosticarLlaveDeCorreo } from './modulos/core/correo/bandeja.js';
 import { limpiarSesionesVencidas } from './modulos/core/identidad/contexto.js';
 import { cargaAutomaticaEncendida, cargaDeTiposDeCambio } from './modulos/core/monedas/contexto.js';
+import { cifradorDeSecretos, registroDeSecretos } from './modulos/core/secretos/contexto.js';
 
 const UNA_HORA = 60 * 60 * 1000;
 const UN_DIA = 24 * UNA_HORA;
@@ -32,6 +33,8 @@ const depuracionDeCorreos = setInterval(depurarElCorreo, UN_DIA);
 void depurarElCorreo();
 
 const bandejaDeCorreo = iniciarBandejaDeCorreo();
+
+void recifrarSecretos();
 
 const depuracionDeArchivos = programarDepuracionDeArchivos();
 
@@ -83,6 +86,15 @@ async function avisarQueFaltaLaLlave(): Promise<void> {
   } catch (error) {
     app.log.warn(error, 'El envío de correo está APAGADO: falta CLAVE_SECRETOS.');
   }
+}
+
+/** Al rotar la llave: recifra todo lo guardado y dice cuánto falta para poder quitar `CLAVE_SECRETOS_ANTERIOR`. */
+async function recifrarSecretos(): Promise<void> {
+  if (!cifradorDeSecretos.disponible) return;
+  const { recifrados, faltan, almacenesConFalla } = await registroDeSecretos.recifrarTodo(cifradorDeSecretos);
+  if (recifrados > 0) app.log.info(`Secretos recifrados con la llave actual: ${recifrados}`);
+  if (faltan > 0) app.log.error(`Faltan ${faltan} secretos por recifrar: no quite CLAVE_SECRETOS_ANTERIOR.`);
+  if (almacenesConFalla.length > 0) app.log.error({ almacenesConFalla }, 'No se pudo revisar el recifrado.');
 }
 
 /** Con `DEPURAR_HUERFANOS=false` o con una carpeta de archivos insegura no se programa y queda dicho en el registro. */

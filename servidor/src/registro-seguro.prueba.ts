@@ -51,6 +51,16 @@ describe('redacción de los registros', () => {
     for (const secreto of ['din-1', 'din-2']) expect(salida).not.toContain(secreto);
   });
 
+  it('oculta las credenciales de las llamadas salientes y los secretos cifrados', () => {
+    const salida = registrar({
+      llave: 'sec-1',
+      acceso: { credenciales: { usuario: 'sec-2' }, cabeceras: { 'X-Api': 'sec-3' } },
+      fila: { cifrado: 'sec-4', valor: 'sec-5' },
+      peticion: { headers: { authorization: 'sec-6' } },
+    });
+    for (const numero of [1, 2, 3, 4, 5, 6]) expect(salida).not.toContain(`sec-${numero}`);
+  });
+
   it('no toca el resto de los datos', () => {
     expect(registrar({ servidor: 'smtp.proveedor.com' })).toContain('smtp.proveedor.com');
   });

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { LlaveDeSecretosNoDisponible } from '../dominio/errores-del-servidor-de-correo.js';
+import { LlaveDeSecretosNoDisponible } from '../dominio/errores.js';
 import { CifradorAesGcm } from './cifrador-aes-gcm.js';
 
 const llave = () => randomBytes(32).toString('base64');
@@ -75,5 +75,12 @@ describe('CifradorAesGcm', () => {
     const corta = Buffer.alloc(16).toString('base64');
 
     expect(new CifradorAesGcm({ actual: corta }).disponible).toBe(false);
+  });
+
+  it('copiado a otra fila no abre: el contexto lleva la fila', () => {
+    const cifrador = new CifradorAesGcm({ actual: llave() });
+    const secreto = cifrador.cifrar('x', 'modulo.credenciales|empresa|conexion-1|usuario');
+
+    expect(() => cifrador.descifrar(secreto, 'modulo.credenciales|empresa|conexion-2|usuario')).toThrow();
   });
 });

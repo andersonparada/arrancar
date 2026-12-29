@@ -14,7 +14,7 @@ import { EncolarCorreo } from '../aplicacion/casos-uso/encolar-correo.js';
 import { EnviarLoteDeCorreos } from '../aplicacion/casos-uso/enviar-lote-de-correos.js';
 import { ProveedorDeTransporte } from '../aplicacion/proveedor-de-transporte.js';
 import type { MensajePorEncolar } from '../aplicacion/bandeja-de-salida.js';
-import { CifradorAesGcm } from '../infraestructura/cifrador-aes-gcm.js';
+import { CifradorAesGcm } from '../../secretos/infraestructura/cifrador-aes-gcm.js';
 import { ColaDeEnvioDrizzle } from '../infraestructura/persistencia/cola-de-envio.drizzle.js';
 import { RepositorioDeCorreosDrizzle } from '../infraestructura/persistencia/repositorio-de-correos.drizzle.js';
 import { ServidorDeCorreoDrizzle } from '../infraestructura/persistencia/servidor-de-correo.drizzle.js';

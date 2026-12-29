@@ -1,11 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  LlaveDeSecretosNoDisponible,
   ServidorDeCorreoInvalido,
   ServidorDeCorreoNoConfigurado,
 } from '../../dominio/errores-del-servidor-de-correo.js';
-import { CifradorAesGcm } from '../../infraestructura/cifrador-aes-gcm.js';
+import { LlaveDeSecretosNoDisponible } from '../../../secretos/dominio/errores.js';
+import { CifradorAesGcm } from '../../../secretos/infraestructura/cifrador-aes-gcm.js';
 import { TransporteEnMemoria } from '../../infraestructura/transporte-en-memoria.js';
 import { ServidorDeCorreoEnMemoria } from '../../pruebas/dobles-del-servidor-de-correo.js';
 import { CONTEXTO_DE_LA_CONTRASENA } from '../contexto-de-la-contrasena.js';

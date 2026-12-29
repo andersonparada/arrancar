@@ -2,7 +2,7 @@ import { DireccionDeEnvio } from '../dominio/direccion-de-envio.js';
 import { ServidorDeCorreoNoConfigurado } from '../dominio/errores-del-servidor-de-correo.js';
 import { recifrarSiHaceFalta } from './recifrar-secreto.js';
 import { CONTEXTO_DE_LA_CONTRASENA } from './contexto-de-la-contrasena.js';
-import type { CifradorDeSecretos } from './puertos/cifrador-de-secretos.js';
+import type { CifradorDeSecretos } from '../../secretos/aplicacion/puertos/cifrador-de-secretos.js';
 import type { FabricaDeTransporte } from './puertos/fabrica-de-transporte.js';
 import type { ServidorDeCorreoRepositorio, ServidorGuardado } from './puertos/servidor-de-correo-repositorio.js';
 import type { PersonaDeCorreo, TransporteDeCorreo } from './transporte-de-correo.js';

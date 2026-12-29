@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CifradorDeSecretos } from '../puertos/cifrador-de-secretos.js';
+import type { CifradorDeSecretos } from '../../../secretos/aplicacion/puertos/cifrador-de-secretos.js';
 import type { ServidorDeCorreoRepositorio } from '../puertos/servidor-de-correo-repositorio.js';
 import { DiagnosticarLlaveDeCorreo } from './diagnosticar-llave-de-correo.js';
 

@@ -5,7 +5,7 @@ import { ServidorDeCorreoNoConfigurado } from '../../dominio/errores-del-servido
 import { recifrarSiHaceFalta } from '../recifrar-secreto.js';
 import { CONTEXTO_DE_LA_CONTRASENA } from '../contexto-de-la-contrasena.js';
 import type { ResultadoDePruebaDto } from '../dto/servidor-de-correo.dto.js';
-import type { CifradorDeSecretos, SecretoCifrado } from '../puertos/cifrador-de-secretos.js';
+import type { CifradorDeSecretos, SecretoCifrado } from '../../../secretos/aplicacion/puertos/cifrador-de-secretos.js';
 import type { ConexionAlServidor, FabricaDeTransporte } from '../puertos/fabrica-de-transporte.js';
 import type { ServidorDeCorreoRepositorio, ServidorGuardado } from '../puertos/servidor-de-correo-repositorio.js';
 import type { Solicitante } from '../solicitante.js';
