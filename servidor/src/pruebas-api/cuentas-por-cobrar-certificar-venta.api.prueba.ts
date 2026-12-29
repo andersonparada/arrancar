@@ -13,10 +13,11 @@ import { registrarCliente } from './soporte/escenario-de-ventas.js';
 import { hacerAgenteElCliente } from './soporte/escenario-de-retenciones-de-venta.js';
 import {
   prepararConCertificador,
+  rastroDe,
   venderCertificada,
   type EscenarioConCertificador,
 } from './ventas-con-certificador.soporte.js';
-import { auditoria, eventos } from './ventas-vcj8.soporte.js';
+import { auditoria, crearPersona, eventos } from './ventas-vcj8.soporte.js';
 import { VENTAS } from './ventas-y-cobros.soporte.js';
 
 const entorno = usarEntornoApi();
@@ -58,28 +59,6 @@ async function solicitudDeLaVenta(ventaId: string) {
     [ventaId],
   )) as [{ id: string }];
   return filaDe(id).then((fila) => ({ ...fila, id }));
-}
-
-/** Todo lo que quedó escrito de la venta. */
-async function rastroDe(ventaId: string) {
-  const [venta] = await comoPropietario<Record<string, unknown>>(
-    `select v.estado_fiscal, v.fecha_de_emision::text as fecha_de_emision, v.cargo_id,
-            c.medio, c.captura, c.verificacion, c.solicitud_id, c.xml_archivo_id, d.total::text as total,
-            d.iva::text as iva, d.cliente_id as cliente_del_libro, d.destino, d.id as documento_id
-       from cuentas_por_cobrar.ventas v
-       left join cuentas_por_cobrar.certificaciones_fel c on c.id = v.certificacion_id
-       left join libro_de_ventas.documentos d on d.id = c.documento_de_libro_id
-      where v.id = $1`,
-    [ventaId],
-  );
-  const recibos = await comoPropietario<{ monto: string; fecha: string; aplicado: string }>(
-    `select c.monto::text as monto, c.fecha::text as fecha,
-            coalesce((select sum(a.monto) from cuentas_por_cobrar.aplicaciones_de_cobros a
-                       where a.cobro_id = c.id), 0)::text as aplicado
-       from cuentas_por_cobrar.cobros c where c.venta_id = $1 order by c.monto`,
-    [ventaId],
-  );
-  return { ...venta!, recibos } as Record<string, any>;
 }
 
 const saldoDelCargo = async (cargoId: string) =>
@@ -173,6 +152,35 @@ describe('certificar la venta', () => {
     expect(await eventos('saldo_a_favor_aplicado', 'cargoId', rastro.cargo_id)).toMatchObject([
       { montoCentavos: 50_000, fecha: HOY },
     ]);
+  });
+
+  it('certificada, su anticipo queda libre: se quita y lo vuelve a aplicar quien no tiene la caja', async () => {
+    const pedido = await vender({
+      ...{ clienteId: e.clienteId, entrega: 'pendiente', anticipo: { naturaleza: 'bien' }, condicion: 'mixto' },
+      pagos: [{ medioId: e.medios.efectivo, monto: '500.00' }],
+    });
+    await e.dueno.post(`${VENTAS}/${pedido.id}/entregar`, { pagos: [] });
+    await trabajar();
+    const { cargo_id: cargoId } = await rastroDe(pedido.id);
+    const [aplicacion] = await comoPropietario<{ id: string; cobro_id: string }>(
+      `select id, cobro_id from cuentas_por_cobrar.aplicaciones_de_cobros where cargo_id = $1 and vigente`,
+      [cargoId],
+    );
+    const { cliente } = await crearPersona(entorno, e, {
+      nombres: 'Ajena',
+      permisos: ['cobros.ver', 'cobros.aplicar'],
+    });
+    const quitada = await cliente.post(`/api/cuentas-por-cobrar/aplicaciones-de-cobros/${aplicacion!.id}/quitar`, {
+      motivo: 'Iba a otra factura',
+    });
+    expect(quitada.estado, JSON.stringify(quitada.cuerpo)).toBe(204);
+
+    const repuesta = await cliente.post(`/api/cuentas-por-cobrar/cobros/${aplicacion!.cobro_id}/aplicar`, {
+      aplicaciones: [{ cargoId, monto: '500.00' }],
+    });
+
+    expect(repuesta.estado, JSON.stringify(repuesta.cuerpo)).toBe(200);
+    expect(await saldoDelCargo(cargoId)).toBe('620.00');
   });
 
   it('a quien retiene y paga el neto el cargo le queda debiendo solo la retención', async () => {

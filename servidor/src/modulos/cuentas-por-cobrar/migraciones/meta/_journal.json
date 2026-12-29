@@ -428,6 +428,13 @@
       "when": 1798533168643,
       "tag": "0060_fel_c4_reglas",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798535375436,
+      "tag": "0061_fel_c4_anticipo_libre",
+      "breakpoints": true
     }
   ]
 }

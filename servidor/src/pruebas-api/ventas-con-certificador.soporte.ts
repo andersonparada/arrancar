@@ -82,6 +82,28 @@ export async function solicitudDe(ventaId: string) {
   return fila ?? null;
 }
 
+/** Todo lo que quedó escrito de la venta. */
+export async function rastroDe(ventaId: string) {
+  const [venta] = await comoPropietario<Record<string, unknown>>(
+    `select v.estado_fiscal, v.fecha_de_emision::text as fecha_de_emision, v.cargo_id,
+            c.medio, c.captura, c.verificacion, c.solicitud_id, c.xml_archivo_id, d.total::text as total,
+            d.iva::text as iva, d.cliente_id as cliente_del_libro, d.destino, d.id as documento_id
+       from cuentas_por_cobrar.ventas v
+       left join cuentas_por_cobrar.certificaciones_fel c on c.id = v.certificacion_id
+       left join libro_de_ventas.documentos d on d.id = c.documento_de_libro_id
+      where v.id = $1`,
+    [ventaId],
+  );
+  const recibos = await comoPropietario<{ monto: string; fecha: string; aplicado: string }>(
+    `select c.monto::text as monto, c.fecha::text as fecha,
+            coalesce((select sum(a.monto) from cuentas_por_cobrar.aplicaciones_de_cobros a
+                       where a.cobro_id = c.id), 0)::text as aplicado
+       from cuentas_por_cobrar.cobros c where c.venta_id = $1 order by c.monto`,
+    [ventaId],
+  );
+  return { ...venta!, recibos } as Record<string, any>;
+}
+
 export interface DocumentoGuardado {
   emitidoEn: string;
   totalCentavos: number;

@@ -25,12 +25,14 @@ export const devueltoDelCobro = sql`coalesce((select sum(v.monto) from ${devoluc
 const libre = sql<string>`(case when ${cobros.estado} = 'vigente' then ${cobros.monto} - ${aplicadoDelCobro} - ${devueltoDelCobro} else 0 end)::text`;
 
 /**
- * El anticipo de un pedido sin entregar: nació de una venta que todavía no tiene cargo. Se sabe sin mirar la caja (el
- * número del pedido puede no verse desde otra).
+ * El anticipo de un pedido sin entregar: nació de una venta que todavía no tiene cargo. El de control lleva el `venta_id`;
+ * el de la factura certificada nace del Libro y solo la venta lo apunta. Se sabe sin mirar la caja (el número del pedido
+ * puede no verse desde otra).
  */
 const reservadoPara = sql<string | null>`case when ${cobros.estado} = 'vigente' and ${cobros.ventaId} is not null
   and ${cobros.naturalezaDeAnticipo} is not null
   and not exists (select 1 from ${documentosDeCartera} d where d.venta_id = cuentas_por_cobrar.cobros.venta_id)
+  and not cuentas_por_cobrar.venta_con_cargo(cuentas_por_cobrar.cobros.venta_id)
   then coalesce((select v.numero_impreso from ${ventas} v where v.id = cuentas_por_cobrar.cobros.venta_id), 'sin entregar')
   end`;
 
