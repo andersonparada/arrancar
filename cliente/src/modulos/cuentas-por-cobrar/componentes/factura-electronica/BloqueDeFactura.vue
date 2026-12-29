@@ -22,6 +22,7 @@ import {
 import { usarFacturaDeLaFicha } from '../../composables/factura-electronica/usar-factura-de-la-ficha';
 import type { Venta } from '../../servicios/ventas.api';
 import RenglonesDeLaVenta from '../compartido/RenglonesDeLaVenta.vue';
+import NotasDeLaVenta from '../notas-de-venta/NotasDeLaVenta.vue';
 import AccionesDeLaFicha from './AccionesDeLaFicha.vue';
 import BotonesDeFactura from './BotonesDeFactura.vue';
 import ConstanciaDePago from './ConstanciaDePago.vue';
@@ -96,6 +97,7 @@ const imprimir = () => window.print();
       <ConstanciaDePago :venta="venta" :empresa="empresa" />
       <p class="text-center print:hidden"><BotonBase @click="imprimir">Imprimir la constancia</BotonBase></p>
     </template>
+    <NotasDeLaVenta v-if="factura.estado === 'certificada'" :venta-id="venta.id" :al-cambiar="refrescar" />
     <AccionesDeLaFicha
       :venta-id="venta.id"
       :factura="factura"
