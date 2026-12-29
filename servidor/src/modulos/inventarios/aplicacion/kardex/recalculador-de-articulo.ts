@@ -99,13 +99,16 @@ export class RecalculadorDeArticulo {
     const diferencias = diferenciasDeSalidas(guardados, resultados, pedido.movimientosNuevos);
     await this.rechazarSiTocaUnaSalidaDeObra(diferencias);
     const cambiados = cambiosDelRecorrido(guardados, resultados);
-    await pedido.revisarCambios?.(fechasQueCambian(guardados, cambiados, pedido.movimientosNuevos));
-    const desglose = await this.guardarPorSalida(articuloId, guardados, resultados);
+    const desglose = await this.desgloseDe(articuloId, guardados, resultados);
+    const nuevos = pedido.movimientosNuevos;
+    const repartos = diferenciasDeRepartos(guardados, resultados, { nuevos, desglose });
+    // Un reparto puede cambiar de salidas sin cambiar su total: su fecha también cuenta.
+    const fechasDeRepartos = repartos.map((r) => r.fecha);
+    await pedido.revisarCambios?.([...fechasQueCambian(guardados, cambiados, nuevos), ...fechasDeRepartos]);
+    await this.guardarPorSalida(guardados, desglose);
     await this.almacen.actualizarMovimientos(cambiados);
     if (capas) await this.almacen.reemplazarCapas(articuloId, capasDelRecorrido(guardados, resultados, capas));
     await this.almacen.guardarSaldo(articuloId, saldoDelRecorrido(resultados));
-    const nuevos = pedido.movimientosNuevos;
-    const repartos = diferenciasDeRepartos(guardados, resultados, { nuevos, desglose });
     const quitados = (pedido.movimientosQuitados ?? []).filter((m) => m.articuloId === articuloId);
     const arrastres = arrastresDelRecorrido({ guardados, resultados, nuevos, quitados });
     const hayCambios = diferencias.length > 0 || repartos.length > 0 || arrastres.length > 0;
@@ -127,18 +130,25 @@ export class RecalculadorDeArticulo {
     throw new RecalculoCambiaSalidaDeObra(visibles, visibles.length < deObra.length);
   }
 
-  /** Qué parte de cada reparto se llevó cada salida: se compara y se escribe solo lo que cambió. */
-  private async guardarPorSalida(
+  /** Qué parte de cada reparto se llevó cada salida, antes y después del recorrido. */
+  private async desgloseDe(
     articuloId: string,
     guardados: readonly MovimientoDelKardex[],
     resultados: readonly ResultadoDeMovimiento[],
   ): Promise<DesglosePorSalida> {
-    const vigentes = repartosVigentes(guardados);
-    if (vigentes.size === 0) return { anteriores: [], actuales: [] };
+    if (repartosVigentes(guardados).size === 0) return { anteriores: [], actuales: [] };
     const anteriores = await this.almacen.repartosPorSalida(articuloId);
-    const nuevos = repartosPorSalidaDelRecorrido(guardados, resultados);
-    await this.almacen.guardarRepartosPorSalida(cambiosPorSalida(anteriores, nuevos, vigentes));
-    return { anteriores, actuales: nuevos };
+    return { anteriores, actuales: repartosPorSalidaDelRecorrido(guardados, resultados) };
+  }
+
+  /** Se escribe solo lo que cambió. */
+  private async guardarPorSalida(
+    guardados: readonly MovimientoDelKardex[],
+    { anteriores, actuales }: DesglosePorSalida,
+  ): Promise<void> {
+    const vigentes = repartosVigentes(guardados);
+    if (vigentes.size === 0) return;
+    await this.almacen.guardarRepartosPorSalida(cambiosPorSalida(anteriores, actuales, vigentes));
   }
 
   /** Ninguna bodega ni lote queda en negativo, tampoco contando con lo apartado por pérdidas por aprobar. */

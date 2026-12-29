@@ -10,7 +10,9 @@ import { deMes, revisar } from './soporte/escenario-de-cierre-mensual.js';
 import { cerrarMes, reabrirMes } from './soporte/escenario-de-cierres.js';
 import {
   anularDevolucion,
+  desgloseDelMes,
   dia,
+  historiaConLaEntradaAgotada,
   historiaDelHallazgo,
   kardexDelMes,
   loCerrado,
@@ -54,6 +56,25 @@ describe.each([
     await bien(reabrirMes(l.propietario, MES));
     await bien(anularDevolucion(l, devolucionId));
     expect((await kardexDelMes(l, articuloId)).at(-1)).toMatchObject({ saldoValor: '2537.50' });
+  });
+});
+
+describe('anular una devolución que solo cambiaría a qué salidas fue un reparto de un mes cerrado (PEPS)', () => {
+  it('se rechaza y el desglose no cambia; reabierto, sí se anula', async () => {
+    const peps = await EscenarioDeLigas.preparar(entorno, 'cierresfactagotada');
+    await bien(peps.propietario.post('/api/inventarios/metodo-de-costeo', { metodo: 'peps' }));
+    await fijarVariable(entorno, peps.base, { clave: 'inventarios.ajustes.aprobar_lo_propio', valor: true });
+    const { articuloId, devolucionId } = await historiaConLaEntradaAgotada(peps);
+    await bien(cerrarMes(peps.propietario, MES));
+    const antes = await loCerrado(peps, articuloId);
+    expect(antes.desglose.map((f) => f.monto).sort()).toEqual(['-450.00', '-600.00']);
+
+    await mal(anularDevolucion(peps, devolucionId), 'mes_cerrado');
+
+    expect(await loCerrado(peps, articuloId)).toEqual(antes);
+    await bien(reabrirMes(peps.propietario, MES));
+    await bien(anularDevolucion(peps, devolucionId));
+    expect((await desgloseDelMes(articuloId)).map((f) => f.monto)).toEqual(['-525.00', '-525.00']);
   });
 });
 

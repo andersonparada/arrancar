@@ -371,6 +371,9 @@ estuviera cerrado. Decisión del coordinador: rechazar y decir qué hacer (no ca
   Si algo es de un mes cerrado en Inventarios o en Contabilidad, responde 422 `mes_cerrado` y no queda nada.
 - El mensaje nombra el mes, dónde está cerrado y pide reabrirlo (en definitivo, consultar al contador). Al anular una
   devolución agrega que, si la mercadería regresó, se anote como entrada nueva en un mes abierto.
+- Cuenta también un reparto que solo cambia a qué salidas fue, aunque su total quede igual.
+- El cambio de método de costeo no lleva la guardia: cada reparto descuenta lo devuelto en tramos posteriores, así que
+  lo anterior al cambio queda igual que sin él.
 - Las demás órdenes del inventario no llevan la guardia y hacen lo mismo que antes. Sin migración ni permisos nuevos.
 
 **Pendiente.** B5 debe mostrar el mensaje tal como llega. Con el mes cerrado en definitivo, la devolución que su reparto
