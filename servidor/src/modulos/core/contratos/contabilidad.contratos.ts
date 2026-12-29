@@ -1,6 +1,8 @@
 import { ROLES_DE_CERTIFICACION } from './cuentas-por-cobrar-certificacion.contratos.js';
 import { ROLES_DE_PRODUCCION } from './produccion-contabilidad.contratos.js';
 import { ROLES_DE_SOCIOS } from './socios-contabilidad.contratos.js';
+import type { AvisoDeCierreDeModulo } from './aviso-de-cierre.contratos.js';
+export type { AvisoDeCierreDeModulo };
 /**
  * Contrato de Contabilidad con los demás módulos (ver `mediador.contratos.ts`; diseño en
  * `docs/modulos/diseno-contabilidad.md` §3.9 y §8). Contabilidad hace las preguntas y responde cada módulo activo
@@ -197,16 +199,6 @@ export interface BaseDeActivo {
   baseFiscalCentavos: number;
 }
 
-/** Algo pendiente en otro módulo que conviene ver antes de cerrar el mes. */
-export interface AvisoDeCierreDeModulo {
-  codigo: string;
-  /** Lo que se cuenta, en palabras: el texto del hallazgo es «etiqueta: cantidad». */
-  etiqueta: string;
-  cantidad: number;
-  /** `null` si quien pregunta no debe ver el monto. */
-  montoCentavos: number | null;
-}
-
 declare module './mediador.contratos.js' {
   interface PreguntasEntreModulos {
     /**
@@ -273,7 +265,7 @@ declare module './mediador.contratos.js' {
     };
     /**
      * Lo que cada módulo quiere que vea quien revisa o cierra un mes (hoy, Planilla: las condonaciones sin planilla
-     * aprobada). Solo avisa: no pide motivo.
+     * aprobada). Avisa; con `pideMotivo`, además exige motivo para cerrar.
      */
     'contabilidad.revisar_cierre': {
       datos: { desde: string; hasta: string };

@@ -24,16 +24,23 @@ interface Escenario {
   rondas?: LotePorActualizar[][];
   registradas?: DiferenciaRegistrada[];
   abre?: string | null;
+  /** El primer día abierto de cada fecha, cuando no todas van al mismo. */
+  abreDe?: (fecha: string) => string | null;
 }
 
-function dobles({ rondas = [], registradas = [], abre = null }: Escenario = {}) {
+function dobles({ rondas = [], registradas = [], abre = null, abreDe = () => abre }: Escenario = {}) {
   const pedidos: unknown[] = [];
   const ajustes: Array<{ fecha: string; montoCentavos: number }> = [];
   let ronda = 0;
   let actual: LotePorActualizar[] = [];
   const costos = {
     registrar: async (pedido: unknown) => (pedidos.push(pedido), registradas),
-    pendientes: async () => (actual = rondas[ronda++] ?? []),
+    sinPonerAlDia: async () => {
+      actual = rondas[ronda++] ?? [];
+      return actual.flatMap(({ ordenId, fecha: fechaDelLote, diferencias }) =>
+        diferencias.map((una) => ({ ...una, ordenId, fechaDelLote, anio: 2026, numero: 1, recetaNombre: 'x' })),
+      );
+    },
     bloquear: async (ordenId: string) => actual.find((l) => l.ordenId === ordenId) ?? null,
     agregar: async () => {},
   };
@@ -47,7 +54,7 @@ function dobles({ rondas = [], registradas = [], abre = null }: Escenario = {}) 
   const publicadorDeEventos = new PublicadorEventosEnMemoria();
   const dependencias = {
     ...{ unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), auditoria, publicadorDeEventos, costos, inventario },
-    fechas: { primerDiaAbierto: async () => abre },
+    fechas: { primerDiaAbierto: async (_o: unknown, fecha: string) => abreDe(fecha) },
   } as unknown as DependenciasDeCostos;
   return { dependencias, pedidos, ajustes, auditoria, publicadorDeEventos };
 }
@@ -124,5 +131,56 @@ describe('poner al día todo', () => {
     const resultado = await new PonerAlDiaLosCostos(doble.dependencias).ejecutar(operador, todas);
 
     expect(resultado).toEqual({ actualizaciones: 20, lotesPendientes: 1 });
+  });
+});
+
+describe('lo pendiente de dos años', () => {
+  const deDosAnios = (enero: number): LotePorActualizar => ({
+    ...lote('mermelada', []),
+    fecha: '2026-12-28',
+    diferencias: [
+      { id: 'dic', fecha: '2026-12-28', montoCentavos: 4_000 },
+      { id: 'ene', fecha: '2027-01-10', montoCentavos: enero },
+    ],
+  });
+  const ponerAlDia = async (doble: ReturnType<typeof dobles>) =>
+    new PonerAlDiaLosCostos(doble.dependencias).ejecutar(operador, todas);
+
+  it('+40.00 de diciembre y +8.00 de enero son dos ajustes, cada uno en su mes', async () => {
+    const doble = dobles({ rondas: [[deDosAnios(800)]] });
+
+    expect(await ponerAlDia(doble)).toEqual({ actualizaciones: 2, lotesPendientes: 0 });
+    expect(doble.ajustes).toEqual([
+      { fecha: '2026-12-28', montoCentavos: 4_000 },
+      { fecha: '2027-01-10', montoCentavos: 800 },
+    ]);
+  });
+
+  it('+40.00 y -40.00 de meses distintos no se anulan: se ponen al día los dos', async () => {
+    const doble = dobles({ rondas: [[deDosAnios(-4_000)]] });
+
+    expect(await ponerAlDia(doble)).toEqual({ actualizaciones: 2, lotesPendientes: 0 });
+    expect(doble.ajustes.map(({ montoCentavos }) => montoCentavos)).toEqual([4_000, -4_000]);
+  });
+
+  it('con diciembre ya cerrado los dos caen en enero y, si se anulan, no falta nada', async () => {
+    const abreDe = (fecha: string) => (fecha < '2027' ? '2027-01-01' : null);
+    const doble = dobles({ rondas: [[deDosAnios(-4_000)]], abreDe });
+
+    expect(await ponerAlDia(doble)).toEqual({ actualizaciones: 0, lotesPendientes: 0 });
+  });
+
+  it('un mismo cambio con costo de diciembre y de enero anuncia un evento por mes', async () => {
+    const enEnero = { ...registrada('o1'), diferenciaId: 'y', fecha: '2027-01-10' };
+    const doble = dobles({ registradas: [{ ...registrada('o1'), fecha: '2026-12-28' }, enEnero] });
+
+    await new RegistrarDiferenciasDeCosto(doble.dependencias).ejecutar(operador, {
+      ...{ movimientos: ['m'], documentos: [], eventoId: 'ev' },
+    });
+
+    expect(doble.publicadorDeEventos.publicados).toMatchObject([
+      { datos: { ordenId: 'o1', fecha: '2026-12-28', renglones: [{ diferenciaId: 'x' }] } },
+      { datos: { ordenId: 'o1', fecha: '2027-01-10', renglones: [{ diferenciaId: 'y' }] } },
+    ]);
   });
 });

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { movimientos } from '../../../inventarios/infraestructura/persistencia/movimientos.tablas.js';
@@ -65,26 +65,17 @@ export class RepositorioDeCostosDrizzle implements RepositorioDeCostos {
     return rows.map(aRegistrada);
   }
 
-  async pendientes(hasta?: string) {
-    const total = sql<string>`sum(${diferenciasDeCosto.monto})`;
+  async sinPonerAlDia() {
     const filas = await transaccionEnCurso()
       .select({
         ...{ ordenId: ordenes.id, anio: ordenes.anio, numero: ordenes.numero, recetaNombre: recetas.nombre },
-        monto: total,
+        ...{ fechaDelLote: ordenes.fecha, fecha: diferenciasDeCosto.fecha, monto: diferenciasDeCosto.monto },
       })
       .from(diferenciasDeCosto)
       .innerJoin(ordenes, eq(ordenes.id, diferenciasDeCosto.ordenId))
       .innerJoin(versiones, eq(versiones.id, ordenes.versionId))
       .innerJoin(recetas, eq(recetas.id, versiones.recetaId))
-      .where(
-        and(
-          isNull(diferenciasDeCosto.actualizacionId),
-          eq(ordenes.estado, 'terminada'),
-          hasta ? lte(diferenciasDeCosto.fecha, hasta) : undefined,
-        ),
-      )
-      .groupBy(ordenes.id, recetas.nombre)
-      .having(ne(total, sql`0`))
+      .where(and(isNull(diferenciasDeCosto.actualizacionId), eq(ordenes.estado, 'terminada')))
       .orderBy(asc(ordenes.anio), asc(ordenes.numero));
     return filas.map(conCentavos);
   }
@@ -102,11 +93,11 @@ export class RepositorioDeCostosDrizzle implements RepositorioDeCostos {
       ...{ ordenId, numero: orden.numero, fecha: orden.fecha },
       documentoDeEntradaId: orden.documentoDeEntradaId,
       movimientoDeEntradaId: entrada!.id,
-      diferencias: await this.sinPonerAlDia(ordenId),
+      diferencias: await this.delLote(ordenId),
     };
   }
 
-  private async sinPonerAlDia(ordenId: string) {
+  private async delLote(ordenId: string) {
     const filas = await transaccionEnCurso()
       .select({ id: diferenciasDeCosto.id, fecha: diferenciasDeCosto.fecha, monto: diferenciasDeCosto.monto })
       .from(diferenciasDeCosto)

@@ -766,7 +766,9 @@ costos pendientes; avisos del cierre; reglas de Contabilidad para `insumos_recal
   `registrar_diferencias_de_costo`, que anota y devuelve lo anotado. Los montos solo van al evento de Contabilidad.
 - `diferencias_de_costo` lleva `fecha` y `evento_id` puede faltar (lote guardado con fecha anterior). Es único por
   evento, salida y documento de costo. Lo pendiente es la suma sin poner al día; si da cero no se ofrece.
-- Un evento `insumos_recalculados` por lote, con la fecha de su último cambio (o el primer día abierto).
+- Lo pendiente se agrupa **por mes** del día en que se asentaría (el del hecho o, ya cerrado, el primer día abierto):
+  un evento `insumos_recalculados` y una puesta al día por lote y mes, con la fecha del último cambio de ese mes. Lo de
+  diciembre no se va a enero ni se compensa con lo de enero.
 - El oyente se apunta como de Inventarios, no de Producción: con Producción apagada después de usarse, lo que sus lotes
   consumieron sigue teniendo partida (Inventarios ya no la hace por ella). Sin lotes no hace nada.
 - Un lote en que se perdió todo no tiene diferencias: lo que cambia va directo a su pérdida por Inventarios.
@@ -774,8 +776,16 @@ costos pendientes; avisos del cierre; reglas de Contabilidad para `insumos_recal
 - «Se pasó a producción más de lo gastado» está en el cierre contable: aviso de enero a noviembre y en diciembre pide
   motivo (el «aviso fuerte» del diseño). El cierre del inventario da los costos pendientes (en diciembre bloquea) y, en
   diciembre con Contabilidad, «sin sueldos ni gas en el costo».
+- El cierre contable de diciembre y del período 13 también **pide motivo** si hay lotes con costos por poner al día o si
+  la variación de producción tiene saldo en el año (lo asentado por los módulos en ella y, si es una cuenta de costo de
+  producción, las partidas manuales).
+- Tope del mes: la mano de obra gastada suma las líneas con su rol y las partidas manuales en las cuentas enlazadas a
+  `mano_de_obra_de_produccion`. Sin cuenta enlazada se compara junto con los indirectos. Lo pasado desde cuentas de
+  administración o ventas no se compara.
 
 **Pendiente.**
+- El impedimento para apagar Producción mira la suma de cada lote, no cada mes: con +40.00 y -40.00 de dos años sin
+  poner al día deja apagarla.
 - PRO-5c (pantalla de costos) y la revisión estricta de este paso.
 - La variación sigue sin detalle por orden en sus líneas (§10.1): las que hace Inventarios no conocen el lote. Las de
   Producción se siguen por el origen de su partida.

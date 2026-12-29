@@ -145,6 +145,8 @@ export interface ConsultasDelCierre {
   lineasSinTercero(clave: ClaveDePeriodo): Promise<LineasSinTerceroDeCuenta[]>;
   /** Lo que el mes pasó al costo de lo hecho contra lo que sus cuentas de gasto tienen. */
   costosDeProduccion(clave: ClaveDePeriodo): Promise<CostosDeProduccionDelMes>;
+  /** Debe menos haber de la variación de producción en el ejercicio hasta el período, en centavos. */
+  saldoDeLaVariacionDeProduccion(clave: ClaveDePeriodo): Promise<number>;
   /** Lo que traen de ventas, gastos y resultado las partidas de apertura. */
   resultadosDeLaApertura(): Promise<ResultadosDeLaApertura>;
   /** Las correcciones de lo recogido por la apertura con fecha posterior al corte (CT-ORI-h). */

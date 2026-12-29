@@ -5,6 +5,7 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { DeshacedorDeActualizaciones } from '../costos/deshacer-actualizacion.js';
 import type { RegistrarDiferenciasDeCosto } from '../costos/registrar-diferencias.js';
+import type { FechasAbiertas } from '../../puertos/fechas-abiertas.js';
 import type { PreguntaDeCostos } from '../../puertos/pregunta-de-costos.js';
 import type { RepositorioDeCostos } from '../../puertos/repositorio-de-costos.js';
 import type { ConsultasDeOrdenes } from '../../puertos/consultas-de-ordenes.js';
@@ -28,6 +29,7 @@ export interface DependenciasDeOrdenes {
   inventario: InventarioParaOrdenes;
   politica: LectorDePoliticaDeProduccion;
   costos: RepositorioDeCostos;
+  fechas: FechasAbiertas;
   diferencias: RegistrarDiferenciasDeCosto;
   deshacedor: DeshacedorDeActualizaciones;
   pregunta: Pick<PreguntaDeCostos, 'llevaContabilidad'>;

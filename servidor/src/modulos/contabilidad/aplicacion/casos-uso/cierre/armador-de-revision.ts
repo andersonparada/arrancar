@@ -26,7 +26,10 @@ import {
 import { hallazgoDeAperturaSinArmar } from './hallazgo-de-apertura-sin-armar.js';
 import { hallazgoDeLineasSinTercero } from './hallazgo-de-lineas-sin-tercero.js';
 import { hallazgoDeResultadosDeApertura } from './hallazgo-de-resultados-de-apertura.js';
-import { hallazgoDeLoPasadoDeMas } from '../../../dominio/cierre/costos-de-produccion.js';
+import {
+  hallazgoDeLaVariacionDeProduccion,
+  hallazgoDeLoPasadoDeMas,
+} from '../../../dominio/cierre/costos-de-produccion.js';
 import { huellaDeLaRevision } from './huella-de-la-revision.js';
 import { RevisorDeCuentas } from './revisor-de-cuentas.js';
 
@@ -98,7 +101,10 @@ export class ArmadorDeRevision {
   private async deProduccion(operador: Operador, clave: ClaveDePeriodo) {
     const { modulosActivos, consultas } = this.dependencias;
     if (!(await modulosActivos.de(operador)).has('produccion')) return [];
-    return hallazgoDeLoPasadoDeMas(await consultas.costosDeProduccion(clave), clave.mes);
+    return [
+      ...hallazgoDeLoPasadoDeMas(await consultas.costosDeProduccion(clave), clave.mes),
+      ...hallazgoDeLaVariacionDeProduccion(await consultas.saldoDeLaVariacionDeProduccion(clave), clave.mes),
+    ];
   }
 
   private async deLaApertura(clave: ClaveDePeriodo, inicio: InicioContable) {

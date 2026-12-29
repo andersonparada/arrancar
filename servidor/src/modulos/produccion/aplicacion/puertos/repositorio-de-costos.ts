@@ -30,6 +30,15 @@ export interface LoteConCostosPendientes {
   montoCentavos: number;
 }
 
+/** Una diferencia sin poner al día, con los datos de su lote. */
+export interface DiferenciaPorLote extends MontoConFecha {
+  ordenId: string;
+  anio: number;
+  numero: number;
+  recetaNombre: string;
+  fechaDelLote: string;
+}
+
 export interface LotePorActualizar {
   ordenId: string;
   numero: number;
@@ -68,8 +77,8 @@ export interface DatosDeAnulacionDeActualizacion {
 export interface RepositorioDeCostos {
   /** Anota lo que falta registrar de esos movimientos y documentos; repetirlo no anota nada. */
   registrar(pedido: PedidoDeDiferencias): Promise<DiferenciaRegistrada[]>;
-  /** Los lotes terminados con diferencias sin poner al día hasta esa fecha, que no se anulen entre sí; por número. */
-  pendientes(hasta?: string): Promise<LoteConCostosPendientes[]>;
+  /** Las diferencias sin poner al día de los lotes terminados que se ven, por número de lote. */
+  sinPonerAlDia(): Promise<DiferenciaPorLote[]>;
   /** El lote con su fila bloqueada y sus diferencias sin poner al día; `null` si no se ve o ya no está terminado. */
   bloquear(ordenId: string): Promise<LotePorActualizar | null>;
   agregar(actualizacion: ActualizacionNueva, diferenciaIds: readonly string[]): Promise<void>;

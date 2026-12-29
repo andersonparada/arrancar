@@ -39,7 +39,11 @@ function dobles({
   const auditoria = new AuditoriaEnMemoria();
   const costos = {
     vigentesDe: async () => puestasAlDia,
-    pendientes: async () => Array.from({ length: lotesPendientes }, () => ({})),
+    sinPonerAlDia: async () =>
+      Array.from({ length: lotesPendientes }, (_, i) => ({
+        ...{ ordenId: `o${i}`, anio: 2026, numero: i, recetaNombre: 'x' },
+        ...{ fechaDelLote: '2026-03-01', fecha: '2026-03-02', montoCentavos: 100 },
+      })),
     hayLotesEn: async () => true,
   };
   const deshacedor = {
@@ -50,6 +54,7 @@ function dobles({
   const dependencias = {
     ...{ unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), reloj: new RelojFijo('2026-03-28') },
     ...{ auditoria, publicadorDeEventos, inventario, costos, deshacedor },
+    fechas: { primerDiaAbierto: async () => null },
     pregunta: { llevaContabilidad: async () => contabilidad },
     politica: { paraEmpresa: async () => ({ incluirManoDeObra: false }) },
     repositorio: {
