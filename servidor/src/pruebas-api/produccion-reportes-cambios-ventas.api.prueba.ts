@@ -2,7 +2,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY, diasDelEjercicio, haceDias } from './soporte/escenario-de-documentos.js';
-import { anotar, lote } from './soporte/escenario-de-lotes.js';
+import { crearBodega } from './soporte/escenario-de-kardex.js';
+import { anotar, lote, usuarioConBodegas } from './soporte/escenario-de-lotes.js';
 import type { Mermelada } from './soporte/escenario-de-mermelada.js';
 import { comprar as comprarConFactura, costoAdicional } from './soporte/escenario-de-notas.js';
 import {
@@ -29,10 +30,8 @@ beforeAll(async () => {
   ({ e, produccion, m } = await prepararReporteConVentas(entorno, 'Cambios', ['bancos', 'cuentas-por-pagar']));
 });
 
-async function cifras() {
-  const respuesta = await e.cuenta.propietario.get(
-    `/api/produccion/reportes/estado-de-costo?desde=2026-01-01&hasta=${HOY}`,
-  );
+async function cifras(cliente = e.cuenta.propietario) {
+  const respuesta = await cliente.get(`/api/produccion/reportes/estado-de-costo?desde=2026-01-01&hasta=${HOY}`);
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
   const filas = [...respuesta.cuerpo.filas, ...respuesta.cuerpo.secciones[0].filas] as Record<string, string>[];
   return Object.fromEntries(filas.map((f) => [f.concepto, f.monto])) as Record<string, string>;
@@ -120,5 +119,15 @@ describe('cambios de costo después de vender', () => {
     expect(cambio('Más: ingredientes de lo hecho al vender')).toBe('10.00');
     expect(cambio('Cambios de costo puestos al día')).toBe('50.00');
     expect(cambio('Costo de lo vendido')).toBe('13.00');
+  });
+
+  it('quien solo ve otra bodega no recibe ningún monto de los cambios ya puestos al día', async () => {
+    const permisos = ['produccion.reportes.ver', 'produccion.costos.ver'];
+    const bodegaIds = [await crearBodega(e.cuenta.propietario)];
+    const deOtra = await usuarioConBodegas(entorno, produccion, { nombres: 'Sara', permisos, bodegaIds });
+
+    const suyas = await cifras(deOtra);
+
+    expect(Object.entries(suyas).filter(([, monto]) => monto !== '0.00')).toEqual([]);
   });
 });

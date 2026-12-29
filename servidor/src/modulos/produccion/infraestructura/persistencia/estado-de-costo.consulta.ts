@@ -2,7 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { PeriodoDeReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import type { DatosDelEstadoDeCosto } from '../../dominio/reportes/estado-de-costo.js';
-import { ajustesAlVender, ajustesDeLoHecho } from './ajustes-de-lo-salido.consulta.js';
+import { ajustesAlVender, ajustesDeLoHecho, SE_VE_SU_ENTRADA } from './ajustes-de-lo-salido.consulta.js';
 import { filasDe, terminadosEn } from './reportes-de-lotes.consulta.js';
 
 /** Lo que se hace aquí por lote: su inventario es el «en proceso» y el «terminado» del estado de costo. */
@@ -41,11 +41,11 @@ const TERMINADO = sql`a.tipo_de_inventario <> 'producto_en_proceso'`;
 /** Los artículos `m.articulo_id` que se hacen por lote, de un grupo. */
 const hechosDe = (grupo: SQL) => sql`m.articulo_id in (${POR_LOTE}) and ${grupo}`;
 
-/** Sus movimientos vigentes, con su documento (que lleva las bodegas). */
+/** Sus movimientos vigentes de las bodegas que se ven, con su documento (que las lleva). */
 const movimientosDe = (grupo: SQL) => sql`inventarios.movimientos m
     join inventarios.documentos d on d.id = m.documento_id
     join inventarios.articulos a on a.id = m.articulo_id
-   where m.vigente and ${hechosDe(grupo)}`;
+   where m.vigente and ${hechosDe(grupo)} and (m.tipo <> 'valor' or ${SE_VE_SU_ENTRADA})`;
 
 /** Saldo al empezar y al terminar, lo vendido (menos lo devuelto) y lo demás que salió del período. */
 const inventarioDe = ({ desde, hasta }: PeriodoDeReporte, grupo: SQL) => sql`select
