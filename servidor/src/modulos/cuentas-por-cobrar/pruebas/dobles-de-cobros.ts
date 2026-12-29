@@ -50,6 +50,8 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
       this.retenciones.push({ ...retencion, id: crypto.randomUUID(), cobroId: cobro.id });
   }
 
+  async fijarReserva(_cobroId: string): Promise<void> {}
+
   async notaLigada(movimientoId: string): Promise<boolean> {
     return this.cobros.some((cobro) => cobro.forma === 'nota_ligada' && cobro.movimientoId === movimientoId);
   }

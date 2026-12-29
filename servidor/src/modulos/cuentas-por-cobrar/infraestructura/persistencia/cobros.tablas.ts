@@ -101,6 +101,12 @@ export const cobros = esquemaCuentasPorCobrar.table(
     /** Como se entregó el recibo: la base los copia al registrarlo, para que la reimpresión no cambie. */
     nombreDelCliente: text(),
     recibidoPor: text(),
+    /**
+     * La reserva de intereses por mora con la que salió el recibo (0: sin reserva) y su frase. Nulos en los anteriores a
+     * guardarla. Solo se fijan al registrar el cobro (disparador).
+     */
+    reservaDeIntereses: numeric({ precision: 14, scale: 2 }),
+    textoDeReserva: text(),
     naturalezaDeAnticipo: text().$type<NaturalezaDeAnticipo>(),
     referenciaDeContrato: text(),
     fechaPactadaDePrestacion: date(),
@@ -132,6 +138,7 @@ export const cobros = esquemaCuentasPorCobrar.table(
     ),
     ...restriccionesDeCaja(t),
     ...restriccionesDeAnticipo(t),
+    check('cobros_reserva_de_intereses', sql`${t.textoDeReserva} is null or coalesce(${t.reservaDeIntereses}, 0) > 0`),
     politicaPorEmpresa(),
   ],
 );

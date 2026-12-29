@@ -53,6 +53,8 @@ export class GrabadorDelPago {
       cobroIds.push(cobro.id);
       eventos.push(this.evento(operador, cobro, recibo.parte));
     }
+    // Con todos los recibos aplicados: uno puede pagar el interés que el otro reservaría.
+    for (const cobroId of cobroIds) await this.dependencias.cobros.fijarReserva(cobroId);
     await this.dependencias.publicadorEventos.publicar(eventos);
     return cobroIds;
   }

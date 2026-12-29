@@ -4,6 +4,7 @@ import {
   type DatosDeAsuetoDeEmpresa,
 } from '../../../dominio/asueto-de-empresa.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { sumarDias } from '../../../../core/calendario/dominio/fecha-iso.js';
 import { auditarEdicion } from '../../auditar-edicion.js';
 import { datosDeAsuetoDeEmpresa } from '../../datos-de-asueto-de-empresa.js';
 import type { AsuetoDeEmpresaActualizadoDto, SolicitudDeAsuetoDeEmpresa } from '../../dto/asueto-de-empresa.dto.js';
@@ -53,13 +54,20 @@ export class ActualizarAsuetoDeEmpresa {
 
   /** Lo ya usado no cambia de fecha, lugar ni medio día; inactivarlo lo apaga de hoy en adelante. */
   private async cambiar(operador: Operador, asueto: AsuetoDeEmpresa, datos: DatosDeAsuetoDeEmpresa): Promise<void> {
-    const { consultas, reloj } = this.dependencias;
-    const usado = await consultas.usadoEnPlanilla(asueto.id.valor);
+    const usado = await this.dependencias.consultas.usadoEnPlanilla(asueto.id.valor);
     if (usado && asueto.cambiaCuandoODonde(datos)) throw new AsuetoDeEmpresaUsado();
     const { activo, inactivoDesde } = asueto.instantanea();
     asueto.cambiarDatos(datos);
     if (datos.activo) asueto.dejarDeValerDesde(null);
-    else if (activo) asueto.dejarDeValerDesde(usado ? await reloj.hoy(operador) : null);
+    else if (activo) asueto.dejarDeValerDesde(usado ? await this.desdeCuandoSeApaga(operador, asueto) : null);
     else asueto.dejarDeValerDesde(inactivoDesde);
+  }
+
+  /** Hoy, salvo que una planilla aprobada ya pague un día que todavía no llega: entonces, desde el día siguiente. */
+  private async desdeCuandoSeApaga(operador: Operador, asueto: AsuetoDeEmpresa): Promise<string> {
+    const { consultas, reloj } = this.dependencias;
+    const hoy = await reloj.hoy(operador);
+    const pagado = await consultas.ultimoDiaPagado(asueto.id.valor);
+    return pagado !== null && pagado >= hoy ? sumarDias(pagado, 1) : hoy;
   }
 }

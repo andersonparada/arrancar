@@ -11,6 +11,7 @@ import {
   repartirElDocumento,
   textoDeLaTasa,
   textoDeLoLiquidado,
+  hayInteresPrimero,
 } from './edicion-de-intereses';
 
 const referencia = {
@@ -72,6 +73,13 @@ describe('edición de los intereses por mora', () => {
     const prioridades = prioridadesDelPago([cargo('b', '1.00')], ['i']);
     expect(aplicarAlMasViejo(saldos, 108_000, prioridades)).toEqual({ i: '80.00', b: '1000.00' });
     expect(aplicarAlMasViejo(saldos, 108_000)).toEqual({ a: '1000.00', b: '80.00' });
+  });
+});
+
+describe('botón de repartir (QA-21)', () => {
+  it('solo con interés por mora hay algo que pagar antes que lo más viejo', () => {
+    expect(hayInteresPrimero({ a: 18 })).toBe(true);
+    expect(hayInteresPrimero({})).toBe(false);
   });
 });
 

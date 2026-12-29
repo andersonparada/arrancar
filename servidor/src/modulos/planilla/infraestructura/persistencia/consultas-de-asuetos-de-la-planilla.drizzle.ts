@@ -1,8 +1,12 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, sql } from 'drizzle-orm';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeAsuetosDeLaPlanilla } from '../../aplicacion/puertos/puertos-de-asuetos-de-la-planilla.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import { conceptos } from './conceptos.tablas.js';
+import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
+import { recibos } from './recibos.tablas.js';
+import { trabajadores } from './trabajadores.tablas.js';
 import { conAsuetoPorCompletar } from './por-complementar.js';
 
 export class ConsultasDeAsuetosDeLaPlanillaDrizzle implements ConsultasDeAsuetosDeLaPlanilla {
@@ -15,6 +19,20 @@ export class ConsultasDeAsuetosDeLaPlanillaDrizzle implements ConsultasDeAsuetos
 
   porCompletar(planilla: PlanillaParaLeer): Promise<string[]> {
     return conAsuetoPorCompletar(planilla);
+  }
+
+  pagadosPorVenir(planillaId: string, hoy: string): Promise<{ fecha: string; persona: string }[]> {
+    return transaccionEnCurso()
+      .selectDistinct({
+        fecha: sql<string>`${lineasDeRecibo.fechaDelAsueto}::text`,
+        persona: terceros.nombreMostrar,
+      })
+      .from(lineasDeRecibo)
+      .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
+      .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
+      .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
+      .where(and(eq(recibos.planillaId, planillaId), gt(lineasDeRecibo.fechaDelAsueto, hoy)))
+      .orderBy(sql`1`, asc(terceros.nombreMostrar));
   }
 
   async conceptoParaElRecargo(): Promise<string | null> {

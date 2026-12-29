@@ -17,6 +17,7 @@ import type { PoliticaDeAprobacionLeida } from '../../puertos/puertos-de-calculo
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 import { datosIncompletosDe } from './revision-de-datos-incompletos.js';
+import { exigirAsuetoPorVenir } from './asueto-por-venir-al-aprobar.js';
 import { personasSinIgssDe } from './revision-sin-igss.js';
 
 /** El salario mínimo es de ley: sin saber cuál toca, no se aprueba. @throws LocalidadSinDepartamentoAlAprobar */
@@ -139,17 +140,20 @@ async function exigirMotivoDeDatosIncompletos(
   });
 }
 
+/** Lo que la revisión necesita para aprobar. */
+type DependenciasDeLaRevision = Pick<
+  DependenciasDeCalculo,
+  'aprobacion' | 'revision' | 'auditoria' | 'prestacionesDeMas' | 'consultasDeRecibos' | 'asuetos' | 'reloj'
+>;
+
 /**
  * Lo que la revisión detiene al aprobar: un lugar sin departamento, días sin anotar o personas sin IGSS o una prestación de más sin su
  * motivo.
- * @throws LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido, MotivoSinIgssRequerido o
+ * @throws AsuetoPorVenirEnLaPlanilla, MotivoDeAsuetoPorVenirRequerido, LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido, MotivoSinIgssRequerido o
  * MotivoDePrestacionDeMasRequerido.
  */
 export async function exigirLaRevision(
-  dependencias: Pick<
-    DependenciasDeCalculo,
-    'aprobacion' | 'revision' | 'auditoria' | 'prestacionesDeMas' | 'consultasDeRecibos'
-  >,
+  dependencias: DependenciasDeLaRevision,
   operador: Operador,
   datos: RevisionPorAprobar,
 ): Promise<void> {
@@ -158,4 +162,5 @@ export async function exigirLaRevision(
   await exigirMotivoSinIgss(dependencias, datos);
   await exigirMotivoDePrestacionDeMas(dependencias, operador, datos);
   await exigirMotivoDeDatosIncompletos(dependencias, datos);
+  await exigirAsuetoPorVenir(dependencias, operador, datos);
 }

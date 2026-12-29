@@ -131,3 +131,20 @@ export function textoDeLoTolerado({ prestacionesDeMas = [] }: RevisionDeLaPlanil
   const aQuienes = personas === 1 ? 'a 1 persona se le paga' : `a ${personas} personas se les paga`;
   return `Aguinaldo y Bono 14: ${aQuienes} un poco más de lo calculado${totalDeMas(toleradas)}. No necesita motivo.`;
 }
+
+const CORREGIR_EL_ASUETO =
+  'Si alguien lo trabaja o deja la empresa antes, corríjalo después: lo que falte va en una complementaria.';
+const NO_SE_APRUEBA_AUN =
+  'La empresa no deja aprobarla así: hágalo cuando llegue la fecha o cambie ese ajuste en la configuración.';
+
+/** Un renglón por cada asueto que la planilla ya paga y todavía no llega. */
+export const textosDeAsuetosPorVenir = ({ asuetosPorVenir = [], reglaDeAsuetoPorVenir }: RevisionDeLaPlanilla) =>
+  asuetosPorVenir.map(({ fecha, personas }) => {
+    const aQuienes = personas === 1 ? '1 persona' : `${personas} personas`;
+    const queHacer = reglaDeAsuetoPorVenir === 'impedir' ? NO_SE_APRUEBA_AUN : CORREGIR_EL_ASUETO;
+    const texto = `Esta planilla ya paga el asueto del ${formatearFecha(fecha)}, que todavía no llega, a ${aQuienes}. ${queHacer}`;
+    return { clave: fecha, texto };
+  });
+
+export const impideElAsuetoPorVenir = (revision: RevisionDeLaPlanilla | null): boolean =>
+  revision?.reglaDeAsuetoPorVenir === 'impedir' && Boolean(revision.asuetosPorVenir?.length);

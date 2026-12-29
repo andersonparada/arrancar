@@ -28,6 +28,7 @@ import {
 } from './usar-datos-del-cobro';
 import { usarMontosDelCobro } from './usar-montos-del-cobro';
 import { usarInteresesAlCobrar } from '../intereses/usar-resumen-de-intereses';
+import { hayInteresPrimero } from '../intereses/edicion-de-intereses';
 import { cargosPropuestos } from './retenciones-iniciales';
 import { usarRegistroDeCobro } from './usar-registro-de-cobro';
 import { aplicadoDelDocumento, type DocumentoPorCobrar } from '../venta-con-factura/cobrar-ahora';
@@ -154,7 +155,7 @@ const usarRetencionesNuevas = (edicion: EdicionDeCobro) => ({
 /** Los montos del cobro; con interés por mora encendido, el reparto propone otro orden y se ve lo corrido. */
 function usarMontosConInteres(datos: DatosDelCobro) {
   const intereses = usarInteresesAlCobrar(computed(() => datos.edicion.clienteId));
-  const interesPrimero = computed(() => Object.keys(intereses.prioridades.value).length > 0);
+  const interesPrimero = computed(() => hayInteresPrimero(intereses.prioridades.value));
   return { intereses, interesPrimero, ...usarMontosDelCobro({ ...datos, prioridades: intereses.prioridades }) };
 }
 

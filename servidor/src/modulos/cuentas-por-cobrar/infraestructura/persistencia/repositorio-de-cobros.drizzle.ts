@@ -66,7 +66,8 @@ export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
     const { empresaId } = contextoEnCurso();
     await transaccionEnCurso()
       .insert(cobros)
-      .values({ ...columnasDelCobro(cobro), empresaId });
+      // Todo cobro nace «sin reserva»; la mora, si está encendida, la fija al aplicarlo.
+      .values({ ...columnasDelCobro(cobro), reservaDeIntereses: '0.00', empresaId });
   }
 
   async agregarAplicaciones(
@@ -88,6 +89,9 @@ export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
         })),
       );
   }
+
+  /** Este repositorio no entrega recibos: los que sí, usan `RepositorioDeCobrosConReserva`. */
+  async fijarReserva(_cobroId: string): Promise<void> {}
 
   async agregarRetenciones(
     cobro: Pick<Cobro, 'id' | 'clienteId'>,

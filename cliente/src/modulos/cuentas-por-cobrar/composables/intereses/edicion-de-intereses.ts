@@ -129,3 +129,6 @@ export function prioridadesDelPago(cargos: InteresDeCargo[], documentosDeInteres
   const primero = documentosDeInteres.map((id) => [id, Number.MAX_SAFE_INTEGER] as const);
   return Object.fromEntries([...porTasa, ...primero]);
 }
+
+/** Con algo que pagar antes que lo más viejo (interés por mora), el reparto no es «desde la más vieja». */
+export const hayInteresPrimero = (prioridades: Record<string, number>): boolean => Object.keys(prioridades).length > 0;

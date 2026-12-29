@@ -60,6 +60,7 @@ import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeRechazosDrizzle } from '../infraestructura/persistencia/repositorio-de-rechazos.drizzle.js';
 import { RepositorioDeAjustesDeConteoDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes-de-conteo.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
+import { cobrosConReserva } from './intereses.js';
 import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 import type { GuardiaDeFunciones } from '../aplicacion/guardia-de-funciones.js';
 
@@ -83,7 +84,7 @@ function dependenciasDeCobrar(lecturas: ConsultasDeCobrosDrizzle) {
     reloj,
     documentos: new RepositorioDeDocumentosDrizzle(),
     consultas: new ConsultasDeDocumentosDrizzle(),
-    cobros: new RepositorioDeCobrosDrizzle(),
+    cobros: cobrosConReserva(),
     lecturas,
     numerador: new NumeradorDeRecibosDrizzle(correlativos),
     deudas: new DeudaPorClaseDrizzle(),

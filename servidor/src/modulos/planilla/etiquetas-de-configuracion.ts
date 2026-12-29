@@ -11,6 +11,11 @@ export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
     destajo_y_horas: 'Solo a los días de tareas u horas',
     apagado: 'No pagarlo',
   },
+  'planilla.aprobacion.asueto_por_venir': {
+    avisar: 'Avisar y dejar seguir',
+    pedir_motivo: 'Pedir un motivo',
+    impedir: 'No dejar aprobar',
+  },
   'planilla.asueto.reparto_de_la_tarde': { por_horas: 'Proponer por horas', sin_propuesta: 'Sin propuesta' },
   'planilla.dias.dia_corto_por_hora': {
     dia_completo: 'El día ordinario completo',

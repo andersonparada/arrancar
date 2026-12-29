@@ -4,6 +4,7 @@ import {
   arregloDeHoras,
   arregloDeReparto,
   arregloSinTarde,
+  avisoSinTarde,
   edicionDeHoras,
   edicionDeReparto,
   MOTIVO_DE_LA_TARDE,
@@ -80,7 +81,7 @@ describe('reparto de las unidades de un medio asueto', () => {
 });
 
 describe('unidades de un día que ya tiene horas con recargo', () => {
-  const ana = persona('ana', { yaConRecargo: { horas: '4.00', producido: '20.00 caja' } });
+  const ana = persona('ana', { yaConRecargo: { horas: '4.00', producido: '20 cajas', contadas: '20.00' } });
   const conRecargo: FechaConUnidadesSinSeparar = { fecha: '2026-12-24', personas: [ana] };
 
   it('no propone nada, no pide horas y resume que se quitan de las unidades', () => {
@@ -95,6 +96,18 @@ describe('unidades de un día que ya tiene horas con recargo', () => {
     });
     expect(resumenDelReparto(conRecargo, edicion)).toContain('se quitan 20');
     expect(textoSinTarde(conRecargo)).toBe('Todas fueron de la mañana');
+  });
+
+  it('no deja quitar más de las que dicen las horas, y quitar menos se avisa y se confirma', () => {
+    const edicion = edicionDeReparto(conRecargo, true);
+    expect(problemaDeLaTarde(ana, { elegida: true, horas: '', cantidad: '21' })).toContain('no puede quitar más');
+
+    edicion.personas.ana!.cantidad = '5';
+
+    expect(resumenDelReparto(conRecargo, edicion)).toContain('pagarse dos veces');
+    expect(arregloDeReparto({ fecha: conRecargo, edicion, proponer: true }).personas[0]!.confirmaDeMenos).toBe(true);
+    expect(avisoSinTarde(conRecargo, edicion)).toContain('dicen 20');
+    expect(arregloSinTarde(conRecargo, edicion).personas[0]!.confirmaDeMenos).toBe(true);
   });
 });
 

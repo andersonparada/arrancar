@@ -88,6 +88,16 @@ export const configuracionDeAprobacion: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.aprobacion.asueto_por_venir',
+    descripcion:
+      'Qué pasa al aprobar una planilla que ya paga un asueto que todavía no llega: avisar, pedir un motivo o no dejar aprobarla. Las fechas y las personas quedan en la auditoría.',
+    esquema: z.enum(['avisar', 'pedir_motivo', 'impedir']),
+    predeterminado: 'avisar',
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.aprobacion.exigir_periodo_abierto',
     requiereModulo: 'contabilidad',
     descripcion:

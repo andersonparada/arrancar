@@ -132,40 +132,36 @@ export class ArreglosDeDiaComun {
     }
   }
 
+  /**
+   * Cambia esas novedades, con su rastro en la auditoría. Cambia lo que se paga, aunque solo se quite: quien lo hace queda
+   * como interviniente de la planilla y no puede aprobarla si la empresa pide otra persona (S1).
+   */
   private async cambiar(
     anotado: DiaComunEnDescanso['anotado'],
     accion: 'anular' | 'corregir',
     { contexto, cambio }: { contexto: ContextoDelArreglo; cambio: (novedad: Novedad) => void },
   ): Promise<void> {
-    const { novedades, consultas, auditoria } = this.dependencias;
+    const { novedades, consultas, auditoria, intervinientes } = this.dependencias;
+    const cambiadas: Novedad[] = [];
     for (const { novedadId } of anotado) {
       const anterior = await consultas.obtener(novedadId);
       const novedad = await novedadExistente(novedades, novedadId);
       cambio(novedad);
       await novedades.guardar(novedad);
+      cambiadas.push(novedad);
       const entrada = { recurso: RECURSO_DE_NOVEDADES, registroId: novedadId, accion, anterior };
       await auditoria.registrar({ ...entrada, motivo: contexto.motivo });
     }
+    await intervinientes.anotar(cambiadas.map((novedad) => intervencionDe(novedad, contexto)));
   }
 
-  /**
-   * Cambia lo que dicen esas novedades, con su rastro en la auditoría. Cambia lo que se paga: quien lo hace queda como
-   * interviniente de la planilla y no puede aprobarla si la empresa pide otra persona.
-   */
-  async corregir(
+  /** Cambia lo que dicen esas novedades. */
+  corregir(
     anotado: DiaComunEnDescanso['anotado'],
     contexto: ContextoDelArreglo,
     cambio: (novedad: Novedad) => void,
   ): Promise<void> {
-    const corregidas: Novedad[] = [];
-    await this.cambiar(anotado, 'corregir', {
-      contexto,
-      cambio: (novedad) => {
-        cambio(novedad);
-        corregidas.push(novedad);
-      },
-    });
-    await this.dependencias.intervinientes.anotar(corregidas.map((novedad) => intervencionDe(novedad, contexto)));
+    return this.cambiar(anotado, 'corregir', { contexto, cambio });
   }
 
   /** Con las mismas reglas que al escribirla en «Novedades»; quien la anota queda como interviniente de la planilla. */

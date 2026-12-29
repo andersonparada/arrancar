@@ -37,6 +37,7 @@ export const esquemaAprobacion = z.object({
   motivoDiasSinAnotar: textoOpcional(300),
   motivoSinIgss: textoOpcional(300),
   motivoPrestacionDeMas: textoOpcional(300),
+  motivoAsuetoPorVenir: textoOpcional(300),
   motivoDatosIncompletos: textoOpcional(300),
 });
 

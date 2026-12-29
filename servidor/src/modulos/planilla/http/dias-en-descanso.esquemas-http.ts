@@ -32,7 +32,15 @@ const salidasDeDestajo = [
       por: z.enum(['hora', 'dia']),
     }),
   }),
-  z.object({ accion: z.literal('repartir_la_tarde'), estimado: z.boolean().default(false), ...deVarias({ cantidad }) }),
+  z.object({
+    accion: z.literal('repartir_la_tarde'),
+    estimado: z.boolean().default(false),
+    ...deVarias({ cantidad, confirmaDeMenos: z.boolean().default(false) }),
+  }),
+  z.object({
+    accion: z.literal('responder_el_monto'),
+    ...deVarias({ esElRecargo: z.boolean(), cantidad: cantidad.optional() }),
+  }),
 ] as const;
 
 /** Las salidas de un día común en asueto o descanso, y la de un recargo que quedó en día común; no hay «aprobar de todos modos». */

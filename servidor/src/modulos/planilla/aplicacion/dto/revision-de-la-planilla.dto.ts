@@ -33,6 +33,9 @@ export interface RevisionDeLaPlanillaDto {
   /** Quienes están calculados con los datos disponibles y qué les falta (solo en la de una prestación anual). */
   datosIncompletos: PersonaConDatosIncompletos[];
   exigeMotivoDatosIncompletos: boolean;
+  /** Asuetos pagados que todavía no llegan, con a cuántas personas. */
+  asuetosPorVenir: { fecha: string; personas: number }[];
+  reglaDeAsuetoPorVenir: 'avisar' | 'pedir_motivo' | 'impedir';
   /** Días comunes anotados en asueto o descanso: impiden aprobar; en una aprobada, lo que se pagó de menos. */
   diasEnDescanso: FechaConDiasComunesDto[];
   /** Horas con recargo a destajo sin lo producido: impiden aprobar (PL-MED). */

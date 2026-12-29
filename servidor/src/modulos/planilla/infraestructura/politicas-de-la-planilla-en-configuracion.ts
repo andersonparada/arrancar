@@ -37,24 +37,19 @@ export class PoliticasDeLaPlanillaEnConfiguracion implements PoliticasDeLaPlanil
 
   async paraAprobar({ cuentaId, empresaId }: ContextoEmpresa): Promise<PoliticaDeAprobacionLeida> {
     const destino = { cuentaId, empresaId };
-    const leer = (clave: string) => configuracion.lector.obtener<boolean>(`planilla.aprobacion.${clave}`, destino);
+    const leer = <T = boolean>(clave: string) => configuracion.lector.obtener<T>(`planilla.${clave}`, destino);
     return {
-      mismaPersona: await leer('misma_persona'),
-      exigirMotivoBajoMinimo: await leer('exigir_motivo_bajo_minimo'),
-      exigirMotivoSinDocumento: await leer('exigir_motivo_sin_documento'),
-      exigirPeriodoAbierto: await leer('exigir_periodo_abierto'),
-      exigirMotivoDiasSinAnotar: await leer('exigir_motivo_dias_sin_anotar'),
-      exigirMotivoSinIgss: await leer('exigir_motivo_sin_igss'),
-      exigirMotivoPrestacionDeMas: await leer('exigir_motivo_prestacion_de_mas'),
-      exigirMotivoDatosIncompletos: await leer('exigir_motivo_datos_incompletos'),
-      repartoDeLaTarde: await configuracion.lector.obtener<'por_horas' | 'sin_propuesta'>(
-        'planilla.asueto.reparto_de_la_tarde',
-        destino,
-      ),
-      semanasDeFinDeSemana: await configuracion.lector.obtener<number>(
-        'planilla.dias.semanas_para_avisar_fin_de_semana',
-        destino,
-      ),
+      mismaPersona: await leer('aprobacion.misma_persona'),
+      exigirMotivoBajoMinimo: await leer('aprobacion.exigir_motivo_bajo_minimo'),
+      exigirMotivoSinDocumento: await leer('aprobacion.exigir_motivo_sin_documento'),
+      exigirPeriodoAbierto: await leer('aprobacion.exigir_periodo_abierto'),
+      exigirMotivoDiasSinAnotar: await leer('aprobacion.exigir_motivo_dias_sin_anotar'),
+      exigirMotivoSinIgss: await leer('aprobacion.exigir_motivo_sin_igss'),
+      exigirMotivoPrestacionDeMas: await leer('aprobacion.exigir_motivo_prestacion_de_mas'),
+      exigirMotivoDatosIncompletos: await leer('aprobacion.exigir_motivo_datos_incompletos'),
+      asuetoPorVenir: await leer<PoliticaDeAprobacionLeida['asuetoPorVenir']>('aprobacion.asueto_por_venir'),
+      repartoDeLaTarde: await leer<'por_horas' | 'sin_propuesta'>('asueto.reparto_de_la_tarde'),
+      semanasDeFinDeSemana: await leer<number>('dias.semanas_para_avisar_fin_de_semana'),
     };
   }
 }

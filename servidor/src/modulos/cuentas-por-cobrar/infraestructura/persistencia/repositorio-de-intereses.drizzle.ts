@@ -1,4 +1,4 @@
-import { inArray, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -9,9 +9,11 @@ import type {
   Liquidacion,
   LiquidacionPorGuardar,
   RepositorioDeIntereses,
+  ReservaGuardada,
 } from '../../aplicacion/puertos/puertos-de-intereses.js';
 import { cargosEnMora, filas, interesSinPagar, lista } from './cargos-en-mora.consulta.js';
 import { documentosParaLigarSql, liquidacionesSql } from './cargos-en-mora.sql.js';
+import { cobros } from './cobros.tablas.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 import { interesesLiquidados } from './intereses.tablas.js';
 
@@ -73,6 +75,22 @@ export class RepositorioDeInteresesDrizzle implements RepositorioDeIntereses {
       from cuentas_por_cobrar.cobros c where c.id = ${cobroId} and c.estado = 'vigente'`);
     if (!fila) return null;
     return { ...fila, registradoEn: new Date(fila.registradoEn), cargoIds: fila.cargoIds ?? [] };
+  }
+
+  async reservaGuardada(cobroId: string): Promise<ReservaGuardada | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ monto: cobros.reservaDeIntereses, texto: cobros.textoDeReserva })
+      .from(cobros)
+      .where(eq(cobros.id, cobroId));
+    if (!fila || fila.monto === null) return null;
+    return { monto: aCentavos(fila.monto) > 0 ? fila.monto : null, texto: fila.texto };
+  }
+
+  async guardarReserva(cobroId: string, { monto, texto }: ReservaGuardada): Promise<void> {
+    await transaccionEnCurso()
+      .update(cobros)
+      .set({ reservaDeIntereses: monto ?? '0.00', textoDeReserva: texto })
+      .where(eq(cobros.id, cobroId));
   }
 
   async saldoDeDocumentos(ids: readonly string[], fecha: string): Promise<number> {

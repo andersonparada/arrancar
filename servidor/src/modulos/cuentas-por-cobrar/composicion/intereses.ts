@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { FijarReservaDelRecibo } from '../aplicacion/apoyo/intereses/reserva-al-recibo.js';
 import type { DependenciasDeIntereses } from '../aplicacion/apoyo/intereses/dependencias-de-intereses.js';
 import {
   CalcularInteresesDelCliente,
@@ -26,10 +27,14 @@ import { InteresesControlador } from '../http/intereses.controlador.js';
 import { rutasDeIntereses } from '../http/intereses.rutas.js';
 import { InteresesEnConfiguracion } from '../infraestructura/intereses-en-configuracion.js';
 import { RepositorioDeActivacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-activaciones-de-intereses.drizzle.js';
+import { RepositorioDeCobrosConReserva } from '../infraestructura/persistencia/repositorio-de-cobros-con-reserva.drizzle.js';
 import { RepositorioDeInteresesDrizzle } from '../infraestructura/persistencia/repositorio-de-intereses.drizzle.js';
 import { RepositorioDePactosDeInteresDrizzle } from '../infraestructura/persistencia/repositorio-de-pactos-de-interes.drizzle.js';
 import { RegimenDeInteresesEnLaEmpresa } from '../infraestructura/regimen-de-intereses.js';
 import { guardiaDeFunciones } from './funciones.js';
+
+/** Los cobros que dejan en el recibo su reserva de intereses al registrarse. */
+export const cobrosConReserva = () => new RepositorioDeCobrosConReserva(new FijarReservaDelRecibo(dependencias()));
 
 function dependencias(): DependenciasDeIntereses {
   const { auditoria, reloj, documentos } = dependenciasCompartidas();

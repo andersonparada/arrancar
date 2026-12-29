@@ -120,6 +120,9 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'fecha_de_anulacion',
       'devuelto_con',
       'deposito_de_efectivo_id',
+      // Solo al registrar el cobro: el disparador conserva lo guardado después.
+      'reserva_de_intereses',
+      'texto_de_reserva',
       'autorizacion_de_anulacion_id',
       ...CIERRE,
     ],

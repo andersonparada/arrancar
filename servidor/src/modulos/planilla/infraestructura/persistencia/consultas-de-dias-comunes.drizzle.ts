@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   ConsultasDeDiasComunes,
@@ -6,10 +7,14 @@ import type {
   DiaComunAnulado,
   PlanillaConDias,
   ReemplazoDelRecargo,
+  ReferenciaDelMinimo,
 } from '../../aplicacion/puertos/puertos-de-dias-comunes.js';
 import { CLASE_EN_DESCANSO } from '../../dominio/datos-de-novedad.js';
 import { CONCEPTO_EN_DESCANSO } from '../../dominio/reglas-de-novedad.js';
+import { conSuRelacion, vigenteEnLaFecha } from './condiciones-de-la-fecha.sql.js';
+import { condiciones } from './condiciones.tablas.js';
 import { novedades } from './novedades.tablas.js';
+import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 
 type Fila = DiaAnotado & Record<string, unknown>;
 
@@ -33,6 +38,7 @@ async function vigentesDe(planilla: PlanillaConDias, clases: string[]): Promise<
     select n.id as "novedadId", n.trabajador_id as "trabajadorId", te.nombre_mostrar as nombre, n.fecha::text as fecha,
            n.clase, n.cantidad::text as cantidad, n.precio::text as precio, n.producido::text as producido, n.unidad_producida as "unidadProducida", n.parte_del_dia::text as "parteDelDia", n.origen, n.observaciones,
            n.concepto_id as "conceptoId", n.descanso_movido_a::text as "descansoMovidoA",
+           n.monto::text as monto, n.es_recargo_de_la_tarde as "esRecargoDeLaTarde",
            (select c.unidad from planilla.conceptos c where c.id = n.concepto_id) as unidad,
            exists (select 1 from planilla.conceptos c
                     where c.id = n.concepto_id and c.naturaleza = 'salario_extraordinario') as extraordinario,
@@ -79,6 +85,20 @@ export class ConsultasDeDiasComunesDrizzle implements ConsultasDeDiasComunes {
       .from(novedades)
       .where(and(inArray(novedades.id, novedadIds), eq(novedades.estado, 'anulada')))
       .orderBy(asc(novedades.creadoEn), asc(novedades.id));
+  }
+
+  async referenciaDelMinimo(trabajadorId: string, fecha: string): Promise<ReferenciaDelMinimo | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        actividad: condiciones.actividad,
+        jornada: condiciones.jornada,
+        departamento: localidades.departamentoCodigo,
+      })
+      .from(condiciones)
+      .innerJoin(relacionesLaborales, conSuRelacion)
+      .innerJoin(localidades, eq(localidades.id, condiciones.localidadId))
+      .where(and(eq(relacionesLaborales.trabajadorId, trabajadorId), vigenteEnLaFecha(fecha)));
+    return fila ?? null;
   }
 
   async conceptoDeJornal(): Promise<string> {

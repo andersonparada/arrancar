@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
+import { usarAvisos } from '../almacenes/avisos';
 import { debeAtraparTab, destinoDeTab, SELECTOR_ENFOCABLE, soloEnfocables } from '../utilidades/foco';
 import { pilaDeVentanas } from '../utilidades/pila-de-ventanas';
 import { marcarSaliendo } from '../utilidades/ventana-saliente';
@@ -33,6 +34,14 @@ function atraparTab(evento: KeyboardEvent): void {
   if (destino === null) return;
   evento.preventDefault();
   enfocables[destino]?.focus();
+}
+
+/**
+ * Cada botón de una ventana es un intento nuevo: los errores del anterior ya no valen y, apilados, la tapan. Vale para todas
+ * las ventanas, usen o no `usarFormulario`; corre antes que lo que haga el botón, así su error sí se ve.
+ */
+function alPulsarEnLaVentana(evento: MouseEvent): void {
+  if ((evento.target as Element).closest('button')) usarAvisos().cerrarErrores();
 }
 
 function alPresionarTecla(evento: KeyboardEvent): void {
@@ -97,6 +106,7 @@ onBeforeUnmount(() => {
           :aria-label="titulo"
           class="flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl dark:bg-tierra-900 dark:ring-1 dark:ring-tierra-700"
           :class="ancha ? 'sm:max-w-3xl' : 'sm:max-w-lg'"
+          @click.capture="alPulsarEnLaVentana"
         >
           <header class="flex items-center justify-between border-b border-tierra-100 px-5 py-4 dark:border-tierra-800">
             <h2 ref="encabezado" tabindex="-1" class="text-lg font-semibold outline-none">{{ titulo }}</h2>

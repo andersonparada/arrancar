@@ -9246,3 +9246,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Q1.00 de redondeo y la revisión del mes avisa de los recibos sin factura; «Con factura» en Cuentas por pagar; las notas
   del balance salen en el PDF y el Excel. Migración `libro-de-compras/0050`. Falta verlo en navegador. Detalle en
   `docs/modulos/planes-2026-12-28/FACTURA-QUE-LLEGA-DESPUES.md`.
+- **2026-12-29 · DET-4B (lo que decidió el representante en Planilla y cobros).** El panel de destajo pregunta si un monto es
+  el recargo, no quita de más y anota a quien resuelve; aprobar una planilla con un asueto que no llega avisa, pide motivo o
+  impide (`planilla.aprobacion.asueto_por_venir`); la reserva de intereses queda fija en el recibo; los errores ya no se
+  apilan en ninguna ventana; y las pruebas que faltaban de QA-21. Migraciones Planilla `0233` y `0234` y CxC `0065` y `0066`.
+  Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.

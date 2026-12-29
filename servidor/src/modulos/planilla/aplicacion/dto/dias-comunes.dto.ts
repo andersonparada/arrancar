@@ -52,8 +52,13 @@ export interface FechaConUnidadesSinSepararDto {
     /** Las horas de su jornada de un día. */
     jornada: string;
     seCorrigeEn: 'jornada' | 'dia' | null;
-    /** Las horas con recargo ya anotadas ese día: las unidades pueden incluir las de la tarde. */
-    yaConRecargo: { horas: string; producido: string | null } | null;
+    /**
+     * Las horas con recargo ya anotadas ese día: las unidades pueden incluir las de la tarde. `contadas` es cuántas dicen
+     * haber producido: no se pueden quitar más.
+     */
+    yaConRecargo: { horas: string; producido: string | null; contadas: string } | null;
+    /** Un monto de salario extraordinario de la fecha sin responder; su cifra, solo con `planilla.montos.ver`. */
+    montoPorResponder: { monto: string | null } | null;
     /** En una aprobada, lo que faltó con el reparto por horas; solo con `planilla.montos.ver`. */
     diferencia?: string;
   }[];

@@ -29,7 +29,8 @@ export class RepositorioDeNovedadesDrizzle implements RepositorioDeNovedades {
    * de unas horas con recargo y la parte del día de unas unidades. Lo demás de una novedad no se reescribe.
    */
   async guardar(novedad: Novedad): Promise<void> {
-    const { estado, descansoMovidoA, precio, producido, unidadProducida, parteDelDia } = novedad.instantanea();
+    const { estado, descansoMovidoA, precio, producido, unidadProducida, parteDelDia, esRecargoDeLaTarde } =
+      novedad.instantanea();
     await transaccionEnCurso()
       .update(novedades)
       .set({
@@ -39,6 +40,7 @@ export class RepositorioDeNovedadesDrizzle implements RepositorioDeNovedades {
         producido: producido ?? null,
         unidadProducida: unidadProducida ?? null,
         parteDelDia,
+        esRecargoDeLaTarde: esRecargoDeLaTarde ?? null,
       })
       .where(eq(novedades.id, novedad.id.valor));
   }

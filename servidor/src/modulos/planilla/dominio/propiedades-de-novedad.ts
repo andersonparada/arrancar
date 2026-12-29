@@ -35,6 +35,8 @@ export interface PropiedadesDeNovedad extends DatosDeNovedad, UbicacionDeNovedad
   /** En las horas con recargo: los días comunes anulados al anotarlas; nulo si no se guardó. */
   comunesAnuladas?: string[] | null;
   mananaAgregadaId?: string | null;
+  /** Solo en un monto: la respuesta a «¿es el recargo de la tarde?»; nula sin responder. */
+  esRecargoDeLaTarde?: boolean | null;
 }
 
 /** Lo que un recargo reemplazó, para restituirlo tal cual. */

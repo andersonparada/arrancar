@@ -154,6 +154,11 @@ export interface RepositorioDeCobros {
     cobro: Pick<Cobro, 'id' | 'clienteId'>,
     retenciones: readonly RetencionPorAplicar[],
   ): Promise<void>;
+  /**
+   * Fija en el recibo su reserva de intereses. Se llama al final del registro, con las aplicaciones, las retenciones y las
+   * diferencias ya guardadas, y en la misma transacción: todas cambian lo que queda pendiente.
+   */
+  fijarReserva(cobroId: string): Promise<void>;
   /** Las retenciones cuya última aplicación (vigente o no) fue en este cargo. */
   retencionesDelCargo(cargoId: string): Promise<string[]>;
   /** El saldo inicial de la última aplicación de cada retención del cliente. */

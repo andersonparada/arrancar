@@ -1,4 +1,5 @@
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { contadasEnElRecargo } from '../../../dominio/asueto-a-destajo.js';
 import { loProducido } from '../../../dominio/dias-comunes-en-descanso.js';
 import { seCorrigeEn } from '../../dias-comunes-en-descanso.js';
 import type { FechaConHorasSinProducirDto, FechaConUnidadesSinSepararDto } from '../../dto/dias-comunes.dto.js';
@@ -29,7 +30,8 @@ function unidadesDelDia({ sinParte }: PendienteDeDestajo): string | null {
 }
 
 /** Las horas con recargo que ya tiene el día y lo que dicen haber producido. */
-function yaConRecargo({ conRecargo }: PendienteDeDestajo) {
+function yaConRecargo(dia: PendienteDeDestajo) {
+  const { conRecargo } = dia;
   if (conRecargo.length === 0) return null;
   const conProducido = conRecargo.filter(({ producido }) => producido);
   const producido = loProducido(
@@ -38,7 +40,14 @@ function yaConRecargo({ conRecargo }: PendienteDeDestajo) {
   return {
     horas: sumaDeHoras(conRecargo),
     producido: producido ? conSuUnidad(producido.cantidad, producido.unidad) : null,
+    contadas: deCentavos(contadasEnElRecargo(dia)),
   };
+}
+
+function montoPorResponder({ montosSinResponder }: PendienteDeDestajo, conMontos: boolean) {
+  if (montosSinResponder.length === 0) return null;
+  const total = montosSinResponder.reduce((suma, { monto }) => suma + aCentavos(monto ?? '0'), 0);
+  return { monto: conMontos ? deCentavos(total) : null };
 }
 
 const horasSinProducirPorFecha = (pendientes: readonly PendienteDeDestajo[]): FechaConHorasSinProducirDto[] =>
@@ -49,10 +58,14 @@ const horasSinProducirPorFecha = (pendientes: readonly PendienteDeDestajo[]): Fe
     unidadesDelDia: unidadesDelDia(dia),
   }));
 
-/** La diferencia estimada solo se dice de una aprobada, a quien ve montos y si la empresa propone el reparto. */
+interface LoQueSeVe {
+  /** La diferencia estimada solo se dice de una aprobada, a quien ve montos y si la empresa propone el reparto. */
+  conDiferencia: boolean;
+  conMontos: boolean;
+}
 const unidadesSinSepararPorFecha = (
   pendientes: readonly PendienteDeDestajo[],
-  { conDiferencia }: { conDiferencia: boolean },
+  { conDiferencia, conMontos }: LoQueSeVe,
 ): FechaConUnidadesSinSepararDto[] =>
   porFecha(pendientes, (dia) => {
     const producido = new Set(dia.anotado.map(({ conceptoId }) => conceptoId)).size === 1 && loProducido(dia.anotado);
@@ -65,12 +78,13 @@ const unidadesSinSepararPorFecha = (
       jornada: deCentavos(dia.jornada),
       seCorrigeEn: seCorrigeEn(dia),
       yaConRecargo: yaConRecargo(dia),
+      montoPorResponder: montoPorResponder(dia, conMontos),
       ...(conDiferencia && { diferencia: deCentavos(Math.round(pagado / RECARGO_DE_LA_TARDE_ENTRE)) }),
     };
   });
 
 /** Lo que la pantalla pregunta; sin planilla que mirar, nada. */
-export const vistaDeDestajo = (pendiente: LoPendienteDeDestajo | null, vista: { conDiferencia: boolean }) => ({
+export const vistaDeDestajo = (pendiente: LoPendienteDeDestajo | null, vista: LoQueSeVe) => ({
   horasSinProducir: horasSinProducirPorFecha(pendiente?.horasSinProducir ?? []),
   unidadesEnMedioAsueto: unidadesSinSepararPorFecha(pendiente?.unidadesSinSeparar ?? [], vista),
 });

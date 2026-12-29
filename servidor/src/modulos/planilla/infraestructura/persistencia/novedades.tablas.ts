@@ -1,5 +1,5 @@
 import type { DetalleDeComision } from '../../dominio/comision-de-novedad.js';
-import { date, jsonb, numeric, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, date, jsonb, numeric, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
@@ -74,6 +74,11 @@ export const novedades = esquemaPlanilla.table(
     comunesAnuladas: uuid().array(),
     /** La mañana que «Pagar con recargo» volvió a anotar como común en un medio asueto. */
     mananaAgregadaId: uuid(),
+    /**
+     * En un monto de salario extraordinario de un medio asueto: lo que se respondió a «¿es el recargo de la tarde?». Nulo
+     * mientras nadie lo diga; va con ese monto, así que otro monto vuelve a preguntar.
+     */
+    esRecargoDeLaTarde: boolean(),
     /** La planilla que la tomó al calcular; nula mientras nadie la usa. */
     planillaId: uuid(),
     estado: text().$type<EstadoDeNovedad>().notNull().default('vigente'),

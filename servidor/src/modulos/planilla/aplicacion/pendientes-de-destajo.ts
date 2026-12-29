@@ -21,8 +21,10 @@ export interface PendienteDeDestajo extends DetalleDelDescanso {
   conRecargo: DiaAnotado[];
   /** Las unidades de ese día que no dicen de qué parte son. */
   sinParte: DiaAnotado[];
-  /** Otras unidades de ese día ya dijeron que fueron de la mañana. */
+  /** La mañana de ese día ya está dicha: por otras unidades o por lo anotado como días. */
   mananaDicha: boolean;
+  /** Los montos de salario extraordinario de la fecha que no dicen si son el recargo de la tarde. */
+  montosSinResponder: DiaAnotado[];
 }
 
 export interface LoPendienteDeDestajo {
@@ -64,11 +66,11 @@ function horasDe({ recargos, comunes }: Grupo, detalle: DetalleDelDescanso): Dia
 
 /**
  * Las unidades de un medio asueto que no dicen de qué parte del día son. Con horas con recargo también se preguntan: las
- * unidades pueden incluir las de la tarde y se pagarían dos veces. Ya está respondido con el recargo como monto; con un día
- * común de más de medio día, lo pregunta antes «Pagar con recargo».
+ * unidades pueden incluir las de la tarde y se pagarían dos veces. Con un monto de salario extraordinario se pregunta si es
+ * ese recargo: con «sí» queda respondido. Con un día común de más de medio día, lo pregunta antes «Pagar con recargo».
  */
 function unidadesDe({ montos, comunes }: Grupo, { descanso }: DetalleDelDescanso): DiaAnotado[] {
-  if (montos.length > 0) return [];
+  if (montos.some(({ esRecargoDeLaTarde }) => esRecargoDeLaTarde === true)) return [];
   const dias = comunes.filter(({ clase }) => clase === 'dias');
   const parte = dias.reduce((suma, { cantidad }) => suma + aCentavos(cantidad ?? '0') * (DIA_ENTERO / 100), 0);
   return parte > MEDIO ? [] : unidadesSinSeparar(comunes, descanso);
@@ -96,8 +98,8 @@ export class PendientesDeDestajo {
         lista,
       );
     }
-    // En una aprobada se avisa lo que pudo pagarse de menos: con horas con recargo, la tarde sí se pagó.
-    if (planilla.aprobada) lista.unidadesSinSeparar = lista.unidadesSinSeparar.filter((d) => d.conRecargo.length === 0);
+    // En una aprobada se avisa lo que pudo pagarse de menos: con horas con recargo o un monto, la tarde sí se pagó.
+    if (planilla.aprobada) lista.unidadesSinSeparar = lista.unidadesSinSeparar.filter(sinNadaPorLaTarde);
     return lista;
   }
 
@@ -108,10 +110,11 @@ export class PendientesDeDestajo {
     for (const grupo of grupos.sort((a, b) => nombreDe(a).localeCompare(nombreDe(b), 'es'))) {
       const detalle = detalles.get(grupo.trabajadorId);
       if (!detalle) continue;
-      const mananaDicha = grupo.comunes.some((c) => c.clase === 'unidades' && Number(c.parteDelDia ?? 0) > 0);
+      const mananaDicha = mananaDichaEn(grupo.comunes);
+      const montosSinResponder = grupo.montos.filter((m) => (m.esRecargoDeLaTarde ?? null) === null);
       const sinParte = grupo.comunes.filter((c) => c.clase === 'unidades' && c.parteDelDia === null);
       const dia = { trabajadorId: grupo.trabajadorId, fecha, nombre: nombreDe(grupo), conRecargo: grupo.recargos };
-      const base = { ...detalle, ...dia, sinParte, mananaDicha };
+      const base = { ...detalle, ...dia, sinParte, mananaDicha, montosSinResponder };
       const horas = horasDe(grupo, detalle);
       const unidades = unidadesDe(grupo, detalle);
       if (horas.length > 0) lista.horasSinProducir.push({ ...base, anotado: horas });
@@ -119,5 +122,14 @@ export class PendientesDeDestajo {
     }
   }
 }
+
+const sinNadaPorLaTarde = ({ conRecargo, montosSinResponder }: PendienteDeDestajo): boolean =>
+  conRecargo.length === 0 && montosSinResponder.length === 0;
+
+/** El medio día a jornal es la mañana, igual que las unidades que ya dicen su parte. */
+const mananaDichaEn = (comunes: readonly DiaAnotado[]): boolean =>
+  comunes.some(({ clase, cantidad, parteDelDia }) =>
+    clase === 'dias' ? Number(cantidad ?? 0) > 0 : Number(parteDelDia ?? 0) > 0,
+  );
 
 const nombreDe = ({ comunes, recargos }: Grupo): string => (recargos[0] ?? comunes[0])!.nombre;

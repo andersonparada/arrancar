@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { KmlNoValido } from '../../dominio/dibujo/errores-de-archivo.js';
 import { LectorDeKmlConXmldom } from './lector-de-kml.xmldom.js';
 
 const lector = new LectorDeKmlConXmldom();
@@ -56,6 +57,10 @@ describe('lector de KML', () => {
     ['un KML sin espacio de nombres', '<kml><Document/></kml>', /KML bien formado/],
   ])('rechaza %s', (_, texto, mensaje) => {
     expect(() => leer(texto)).toThrow(mensaje);
+  });
+
+  it('un archivo que ni empieza como XML se dice como KML, no como «archivo XML»', () => {
+    expect(() => leer('punto;x;y\n1;500000;1600000')).toThrow(KmlNoValido);
   });
 
   it('rechaza UTF-16', () => {

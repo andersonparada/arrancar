@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import type { RevisionDeLaPlanillaDto } from '../../dto/revision-de-la-planilla.dto.js';
+import type { PoliticaDeAprobacionLeida } from '../../puertos/puertos-de-calculo.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaExistente } from './dependencias-de-planillas.js';
 import { vistaDeDestajo } from './vista-de-destajo.js';
@@ -34,8 +35,21 @@ export class VerRevisionDeLaPlanilla {
         exigeMotivoPrestacionDeMas: politica.exigirMotivoPrestacionDeMas,
         datosIncompletos: await datosIncompletosDe(this.dependencias, planilla),
         exigeMotivoDatosIncompletos: politica.exigirMotivoDatosIncompletos,
+        ...(await this.asuetosPorVenir(operador, planilla, politica.asuetoPorVenir)),
       };
     });
+  }
+
+  /** Solo de una planilla por aprobar: a cuántas personas les paga cada asueto que no ha llegado. */
+  private async asuetosPorVenir(
+    operador: Operador,
+    { id, estado }: Readonly<PropiedadesDePlanilla>,
+    reglaDeAsuetoPorVenir: PoliticaDeAprobacionLeida['asuetoPorVenir'],
+  ) {
+    const { asuetos, reloj } = this.dependencias;
+    const porVenir = estado === 'calculada' ? await asuetos.porVenir(id.valor, await reloj.hoy(operador)) : [];
+    const asuetosPorVenir = porVenir.map(({ fecha, personas }) => ({ fecha, personas: personas.length }));
+    return { asuetosPorVenir, reglaDeAsuetoPorVenir };
   }
 
   /** Los días comunes en asueto o descanso: por resolver o, en una aprobada, lo que se pagó sin recargo. */
@@ -56,7 +70,7 @@ export class VerRevisionDeLaPlanilla {
     const pendiente = planilla ? await this.dependencias.destajo.de(planilla) : null;
     const proponerReparto = reparto === 'por_horas';
     const conDiferencia = verMontos && proponerReparto && planilla?.aprobada === true;
-    return { ...vistaDeDestajo(pendiente, { conDiferencia }), proponerReparto };
+    return { ...vistaDeDestajo(pendiente, { conDiferencia, conMontos: verMontos }), proponerReparto };
   }
 
   private async recargosEnDiaComun(propiedades: Readonly<PropiedadesDePlanilla>) {

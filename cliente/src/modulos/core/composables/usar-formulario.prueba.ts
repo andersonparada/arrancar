@@ -30,6 +30,15 @@ describe('usarFormulario', () => {
     expect(usarAvisos().avisos.map((a) => a.mensaje)).toEqual(['Hay documentos en octubre.']);
   });
 
+  it('cada intento retira los errores del anterior: no se apilan', async () => {
+    const { enviar } = usarFormulario();
+    await enviar(() => Promise.reject(new Error('La fecha ya pasó.')));
+    await enviar(() => Promise.reject(new Error('Falta el monto.')));
+    expect(usarAvisos().avisos.map((a) => a.mensaje)).toEqual(['Falta el monto.']);
+    await enviar(() => Promise.resolve());
+    expect(usarAvisos().avisos).toHaveLength(0);
+  });
+
   it('un error sin campo solo avisa', async () => {
     const { enviar, errores } = usarFormulario();
     await enviar(() => Promise.reject(new Error('Sin conexión')));

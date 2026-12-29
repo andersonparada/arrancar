@@ -11,7 +11,9 @@ const pruebaDeChequera = vi.fn();
 const pruebaDeFormato = vi.fn();
 const pruebaDePlantilla = vi.fn();
 let traer: () => Promise<unknown> = () => Promise.resolve(null);
-vi.mock('@/modulos/core/almacenes/avisos', () => ({ usarAvisos: () => ({ exito: vi.fn(), error }) }));
+vi.mock('@/modulos/core/almacenes/avisos', () => ({
+  usarAvisos: () => ({ exito: vi.fn(), error, cerrarErrores: vi.fn() }),
+}));
 vi.mock('@/modulos/core/composables/usar-papel-impreso', () => ({ usarPapelImpreso: vi.fn() }));
 vi.mock('@/modulos/core/composables/usar-carga', () => ({
   usarCarga: (cargador: () => Promise<unknown>) => ({

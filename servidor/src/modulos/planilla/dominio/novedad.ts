@@ -211,6 +211,11 @@ export class Novedad extends Entidad<NovedadId> {
     this.propiedades = { ...this.propiedades, parteDelDia: parte };
   }
 
+  /** En un monto de un medio asueto: si es el recargo de la tarde que se trabajó a destajo. */
+  responderSiEsElRecargoDeLaTarde(esElRecargo: boolean): void {
+    this.propiedades = { ...this.propiedades, esRecargoDeLaTarde: esElRecargo };
+  }
+
   /** Las horas con recargo que puso un botón: guardan lo que anularon. */
   enLugarDe({ anuladas, mananaId }: Reemplazo): void {
     this.propiedades = { ...this.propiedades, comunesAnuladas: anuladas, mananaAgregadaId: mananaId };

@@ -9,6 +9,7 @@ import {
   mover,
   opcionesDelPlano,
   SIN_FILTROS_DE_PLANO,
+  textoSinParcelas,
 } from './plano-de-finca';
 import { desproyectar, proyectar } from './proyeccion';
 
@@ -68,5 +69,13 @@ describe('plano de la finca', () => {
       'Ana',
       'Zapote',
     ]);
+  });
+});
+
+describe('plano sin parcelas', () => {
+  it('a quien puede crearlas le pide registrarlas; a quien no, que se las asignen', () => {
+    expect(textoSinParcelas(true).descripcion).toContain('Registre las parcelas');
+    expect(textoSinParcelas(false).descripcion).toContain('Pida que le asignen');
+    expect(textoSinParcelas(false).descripcion).not.toContain('Registre');
   });
 });

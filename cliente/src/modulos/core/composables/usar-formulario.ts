@@ -85,6 +85,8 @@ function anunciarNumeroMalEscrito(error: unknown): void {
   if (error instanceof ErrorApi && error.codigo === 'numero_mal_escrito') anunciarErrores({ numero: error.message });
 }
 
+const mensajeDe = (error: unknown): string => (error instanceof Error ? error.message : 'Ocurrió un error inesperado.');
+
 /**
  * Maneja el envío de un formulario: estado de carga, errores por campo que
  * devuelve la API y aviso de error general.
@@ -101,6 +103,7 @@ export function usarFormulario() {
   async function enviar(accion: () => Promise<unknown>): Promise<boolean> {
     enviando.value = true;
     errores.value = {};
+    avisos.cerrarErrores();
     try {
       await accion();
       return true;
@@ -110,9 +113,7 @@ export function usarFormulario() {
       anunciarNumeroMalEscrito(error);
       const esDeValidacion = error instanceof ErrorApi && error.erroresCampos.length > 0;
       // Un conflicto que señala un campo (p. ej. una vigencia en uso) marca el campo y además avisa.
-      if (!esDeValidacion) {
-        avisos.error(error instanceof Error ? error.message : 'Ocurrió un error inesperado.');
-      }
+      if (!esDeValidacion) avisos.error(mensajeDe(error));
       return false;
     } finally {
       enviando.value = false;
