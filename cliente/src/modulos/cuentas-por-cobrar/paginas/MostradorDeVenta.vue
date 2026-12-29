@@ -9,7 +9,6 @@ import VentaEnCurso from '../componentes/VentaEnCurso.vue';
 import VentanasDelMostrador from '../componentes/VentanasDelMostrador.vue';
 import VentaTerminada from '../componentes/VentaTerminada.vue';
 import { usarMostrador } from '../composables/usar-mostrador';
-import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 const mostrador = usarMostrador();
 const { sesion, catalogo, puesto, carrito, cobro, bloqueo, dia, cajas, listo } = mostrador;
@@ -19,7 +18,7 @@ const { cobroAbierto, productoConDescuento, nuevaVenta, esPedido } = mostrador;
 
 <template>
   <div :inert="bloqueo.bloqueado.value || undefined" class="space-y-4 pb-24 lg:pb-0">
-    <EncabezadoPagina class="print:hidden" v-bind="VENTANAS_CUENTAS_POR_COBRAR.mostrador" />
+    <EncabezadoPagina class="print:hidden" v-bind="mostrador.encabezado.value" />
     <VentaTerminada
       v-if="cobro.venta.value && puesto.forma.value"
       :venta="cobro.venta.value"

@@ -58,6 +58,9 @@ describe('formas que se ofrecen', () => {
     expect(formaPredeterminada(ofrecidas, 'c1')?.id).toBe('a');
     expect(formaPredeterminada(formasDeLaCaja(formas, 'c2', 'yo'), 'c2')?.id).toBe('z');
     expect(formaPredeterminada([], 'c1')).toBeNull();
+    const [primera, segunda] = formasDeLaCaja(formas, 'c2', 'yo');
+    const conCambiaria = [{ ...primera!, soloAlCredito: true }, segunda ?? primera!];
+    expect(formaPredeterminada(conCambiaria, 'c9')).toBe(conCambiaria[1]);
   });
 });
 

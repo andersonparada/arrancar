@@ -12,6 +12,9 @@ import { VentaInvalida } from './errores-de-ventas.js';
 const LARGO_DE_LA_DESCRIPCION = 300;
 
 /** Las cambiarias de cada régimen son título de crédito: no existen de contado. */
+/** Las facturas cambiarias dejan saldo por cobrar. */
+export const esCambiaria = (tipoDte: TipoDteDeUnaVenta): boolean => CAMBIARIAS.includes(tipoDte);
+
 const CAMBIARIAS: readonly TipoDteDeUnaVenta[] = ['FCAM', 'FCAP', 'FCRP', 'FCPC'];
 
 export interface ReglasDeLaFactura {

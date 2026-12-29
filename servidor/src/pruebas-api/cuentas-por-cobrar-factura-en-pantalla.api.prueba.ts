@@ -46,6 +46,8 @@ describe('lo que leen el mostrador, la ficha y la bandeja', () => {
     const forma = cuerpo.formas.find((una: { id: string }) => una.id === e.formaFacturaId);
 
     expect(forma, JSON.stringify(cuerpo.formas)).toMatchObject({ clase: 'formal', certificador: true });
+    const cambiaria = cuerpo.formas.find((una: { id: string }) => una.id === e.formaCambiariaId);
+    expect(cambiaria.soloAlCredito).toBe(true);
   });
 
   it('pasa de certificando a certificada, con PDF y XML que dicen que son de práctica', async () => {

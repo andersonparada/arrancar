@@ -25,6 +25,8 @@ export interface FormaDelMostrador {
   clase: 'control' | 'formal';
   /** La venta con ella pide factura electrónica. */
   certificador?: boolean;
+  /** Factura cambiaria: no sirve para cobrar de contado. */
+  soloAlCredito?: boolean;
   admiteCredito: boolean;
   tituloDelComprobante: string;
   plantilla: 'ticket_58' | 'ticket_80' | 'media_carta';

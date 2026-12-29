@@ -7,6 +7,7 @@ import { haySoloEfectivo, mediosDeLaVenta } from './solo-efectivo';
 import type { DetalleDeLinea } from './lotes-en-pantalla';
 import { avisosDeCupo, estadosConCupo } from './menu-del-mostrador';
 import { usarBloqueoDelMostrador } from './usar-bloqueo-del-mostrador';
+import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 import { duenoDe } from './dueno-de-la-venta';
 import { ventaPendienteDe } from './venta-pendiente';
 import { usarSalidaSinConfirmar } from './usar-salida-sin-confirmar';
@@ -162,6 +163,13 @@ function pantallaDe(
   };
 }
 
+/** El título de la pantalla; la explicación dice con qué se documenta la venta. */
+const encabezadoDe = (puesto: ReturnType<typeof usarPuestoDeVenta>) =>
+  computed(() => ({
+    ...VENTANAS_CUENTAS_POR_COBRAR.mostrador,
+    ...(puesto.forma.value?.certificador && { descripcion: 'Venta con factura electrónica.' }),
+  }));
+
 /** Lo que la ventana de cobro necesita saber de la forma elegida y de los medios. */
 function ajustesDelCobro(
   catalogo: ReturnType<typeof usarCatalogoDelMostrador>,
@@ -203,6 +211,7 @@ export function usarMostrador() {
   return {
     vaciar: vaciarSinPerderla(carrito, cobro),
     ...{ sesion: usarSesion(), catalogo, puesto, carrito, cobro, dia, nuevaVenta },
+    encabezado: encabezadoDe(puesto),
     ajustesDelCobro: ajustesDelCobro(catalogo, puesto, { cobro, ventanas }),
     bloqueo: bloqueoDelPuesto(cobro, alCambiarDeUsuario),
     ...ventanas,

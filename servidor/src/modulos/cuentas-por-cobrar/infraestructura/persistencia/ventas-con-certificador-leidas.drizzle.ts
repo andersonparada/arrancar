@@ -30,6 +30,10 @@ export class VentasConCertificadorLeidasDrizzle implements VentasConCertificador
       .select({ id: ventas.id, numero: ventas.numero, anio: ventas.anioDeNumero })
       .from(ventas)
       .where(inArray(ventas.id, ventaIds));
-    return filas.map(({ id, numero, anio }) => ({ documentoId: id, referencia: `Venta ${numero}/${anio}` }));
+    // El año 0 es la numeración corrida: no se nombra.
+    return filas.map(({ id, numero, anio }) => ({
+      documentoId: id,
+      referencia: `Venta ${numero}${anio ? `/${anio}` : ''}`,
+    }));
   }
 }

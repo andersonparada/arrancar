@@ -4,6 +4,7 @@ import type {
   ModulosQueSeConsultan,
   RepositorioFormasConCertificador,
 } from '../../puertos/puertos-de-formas-con-certificador.js';
+import { esCambiaria } from '../../../dominio/venta-con-factura.js';
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 interface Dependencias {
@@ -20,6 +21,8 @@ const paraElMostrador = (forma: FormaConCertificadorDto) => ({
   clase: 'formal' as const,
   certificador: true,
   admiteCredito: forma.admiteCredito,
+  // No sirve para cobrar de contado: el mostrador no la propone.
+  soloAlCredito: esCambiaria(forma.tipoDte),
   tituloDelComprobante: 'Comprobante de venta',
   plantilla: 'ticket_80' as const,
   aplicaATodasLasCajas: forma.aplicaATodasLasCajas,

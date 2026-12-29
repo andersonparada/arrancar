@@ -50,18 +50,33 @@ function formaInicial(formas: FormaDelMostrador[], cajaId: string): string | nul
   return formas.find((forma) => forma.id === recordada)?.id ?? formaPredeterminada(formas, cajaId)?.id ?? null;
 }
 
+/** Solo se recuerda lo que eligió el cajero, no lo que la pantalla propone sola. */
+function recordarLaElegida(formaId: Ref<string | null>, formas: Ref<FormaDelMostrador[]>) {
+  let proponiendo = false;
+  watch(
+    formaId,
+    (id) => !proponiendo && id && conCertificador(formas.value) && localStorage.setItem(RECUERDO_DE_FORMA, id),
+    { flush: 'sync' },
+  );
+  return (id: string | null): void => {
+    proponiendo = true;
+    formaId.value = id;
+    proponiendo = false;
+  };
+}
+
 /** La forma elegida: si deja de ofrecerse (otra caja, otro usuario), pasa a la predeterminada de la caja. */
 function usarFormaElegida(cajaId: Ref<string | null>, formas: Ref<FormaDelMostrador[]>) {
   const formaId = ref<string | null>(null);
+  const proponer = recordarLaElegida(formaId, formas);
   watch(
     [cajaId, formas],
     () => {
       if (formas.value.some((candidata) => candidata.id === formaId.value)) return;
-      formaId.value = cajaId.value ? formaInicial(formas.value, cajaId.value) : null;
+      proponer(cajaId.value ? formaInicial(formas.value, cajaId.value) : null);
     },
     { immediate: true },
   );
-  watch(formaId, (id) => id && conCertificador(formas.value) && localStorage.setItem(RECUERDO_DE_FORMA, id));
   return formaId;
 }
 
