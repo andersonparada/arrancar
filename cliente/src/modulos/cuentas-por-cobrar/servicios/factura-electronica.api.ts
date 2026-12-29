@@ -49,6 +49,11 @@ export class ApiFacturaElectronica {
     return this.http.obtener<FacturaElectronica>(rutaDe(ventaId, 'mostrador'));
   }
 
+  /** El PDF para mostrarlo en un marco de la app e imprimirlo. */
+  direccionParaImprimir(ventaId: string, desde: DesdeDonde): string {
+    return `/api${rutaDe(ventaId, desde)}/pdf?para=imprimir`;
+  }
+
   descargar(ventaId: string, tipo: TipoDeArchivo, desde: DesdeDonde) {
     return this.http.descargar(`${rutaDe(ventaId, desde)}/${tipo}`);
   }

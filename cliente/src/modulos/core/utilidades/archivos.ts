@@ -27,25 +27,30 @@ export function abrirArchivo(archivo: ArchivoDescargado): void {
   guardarArchivo(archivo);
 }
 
-/** Manda el PDF a la impresora sin salir de la pantalla; donde el navegador no lo permite, lo abre. */
-export function imprimirArchivo(archivo: ArchivoDescargado): void {
-  const direccion = URL.createObjectURL(archivo.contenido);
+/** El servidor no mandó el PDF sino su mensaje de error. */
+const esUnError = (marco: HTMLIFrameElement): boolean => marco.contentDocument?.contentType === 'application/json';
+
+/**
+ * Manda a la impresora el PDF de una dirección de la propia app (con `Content-Disposition: inline`) sin salir de la
+ * pantalla; donde el navegador no lo permite, lo abre en otra pestaña. No sirve una dirección `blob:`: la política de
+ * contenido de la app no la deja cargar en un marco.
+ */
+export function imprimirDesde(direccion: string, alFallar: () => void): void {
   const marco = document.createElement('iframe');
-  marco.hidden = true;
-  marco.title = archivo.nombre;
+  // Fuera de la vista pero no `display: none`: así el visor de PDF sí lo carga.
+  marco.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden';
+  marco.title = 'Impresión';
   marco.onload = () => {
+    if (esUnError(marco)) return alFallar();
     try {
       marco.contentWindow!.print();
     } catch {
-      abrirArchivo(archivo);
+      window.open(direccion, '_blank');
     }
   };
   marco.src = direccion;
   document.body.append(marco);
-  setTimeout(() => {
-    marco.remove();
-    URL.revokeObjectURL(direccion);
-  }, SEGUNDOS_ANTES_DE_SOLTAR_EL_ARCHIVO * 1000);
+  setTimeout(() => marco.remove(), SEGUNDOS_ANTES_DE_SOLTAR_EL_ARCHIVO * 1000);
 }
 
 /** Abre el menú de compartir del teléfono con el archivo; donde no existe, lo guarda para mandarlo desde ahí. */

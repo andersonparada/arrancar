@@ -20,6 +20,16 @@ const DE_LA_VENTA = '/cuentas-por-cobrar/ventas/:ventaId/factura-electronica';
 const DEL_MOSTRADOR = '/cuentas-por-cobrar/mostrador/ventas/:ventaId/factura-electronica';
 const conVenta = z.object({ ventaId: z.uuid() });
 const conArchivo = conVenta.extend({ tipo: z.enum(['pdf', 'xml']) });
+const comoSeAbre = z.object({ para: z.literal('imprimir').optional() });
+
+/**
+ * Para imprimir, el PDF se muestra dentro de un marco de la propia app (la política de contenido no admite `blob:`);
+ * en los demás casos se descarga. El XML siempre se descarga.
+ */
+const disposicionDe = (solicitud: FastifyRequest, tipoMime: string): 'inline' | 'attachment' => {
+  const { para } = solicitud.query as z.output<typeof comoSeAbre>;
+  return para === 'imprimir' && tipoMime === 'application/pdf' ? 'inline' : 'attachment';
+};
 
 const descargar =
   (casos: CasosDeUsoDeFacturaElectronica, soloPropia: boolean) =>
@@ -31,7 +41,7 @@ const descargar =
     });
     return respuesta
       .header('Content-Type', tipoMime)
-      .header('Content-Disposition', `attachment; filename="${nombre}"`)
+      .header('Content-Disposition', `${disposicionDe(solicitud, tipoMime)}; filename="${nombre}"`)
       .header('Cache-Control', 'no-store')
       .header('X-Content-Type-Options', 'nosniff')
       .send(contenido);
@@ -53,7 +63,7 @@ export function rutasFacturaElectronica(casos: CasosDeUsoDeFacturaElectronica): 
     const vender = proteger({ permiso: 'cuentas-por-cobrar.ventas.crear' });
     exenciones(app, casos);
     app.get(`${DE_LA_VENTA}/:tipo`, {
-      schema: { tags: etiquetas, params: conArchivo },
+      schema: { tags: etiquetas, params: conArchivo, querystring: comoSeAbre },
       preHandler: ver,
       handler: descargar(casos, false),
     });
@@ -64,7 +74,7 @@ export function rutasFacturaElectronica(casos: CasosDeUsoDeFacturaElectronica): 
         casos.consultar.ejecutar(operadorDe(solicitud), { ...solicitud.params, soloPropia: true }),
     });
     app.get(`${DEL_MOSTRADOR}/:tipo`, {
-      schema: { tags: etiquetas, params: conArchivo },
+      schema: { tags: etiquetas, params: conArchivo, querystring: comoSeAbre },
       preHandler: vender,
       handler: descargar(casos, true),
     });

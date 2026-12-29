@@ -1039,6 +1039,8 @@ portal queda cubierta por las pruebas de API.
 
 - No se vieron en el navegador (sí tienen pruebas de lógica o de API): la corrección de una rechazada, «Registrar en su
   mes», y Compartir e Imprimir en un teléfono real. Falta repasar a 360 px (§14).
+- «Imprimir» la factura carga el PDF del mismo servidor (`…/factura-electronica/pdf?para=imprimir`, `inline`), no un
+  `blob:`, que la política de contenido bloquea; comprobado en Edge sin ventana con las cabeceras de la app.
 - Cobrar una venta a crédito pendiente como anticipo ligado a ella: sigue sin hacerse (no hay servidor desde C4).
 - Devoluciones, notas y anulación de una certificada: C9 a C13.
 

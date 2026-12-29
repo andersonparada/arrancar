@@ -72,6 +72,20 @@ describe('lo que leen el mostrador, la ficha y la bandeja', () => {
     expect(ficha.cuerpo.facturaElectronica.documento).toEqual(despues.cuerpo.documento);
   });
 
+  it('solo para imprimir el PDF se muestra dentro de un marco de la app; si no, se descarga', async () => {
+    const venta = await vender();
+    await trabajar();
+    const pdf = `${facturaDe(venta.id)}/pdf`;
+    const normal = await e.dueno.get(pdf);
+    const impresion = await e.dueno.get(`${pdf}?para=imprimir`);
+    const xml = await e.dueno.get(`${facturaDe(venta.id)}/xml?para=imprimir`);
+
+    expect(normal.cabeceras['content-disposition']).toContain('attachment');
+    expect(impresion.cabeceras['content-disposition']).toContain('inline');
+    expect(impresion.cabeceras['content-security-policy']).toContain("frame-ancestors 'self'");
+    expect(xml.cabeceras['content-disposition']).toContain('attachment');
+  });
+
   it('el cajero sin «ver ventas» no lee la factura de la venta de otro', async () => {
     const venta = await vender();
     const cajera = await crearPersona(entorno, e, { nombres: 'Petrona', permisos: ['ventas.crear'] });
