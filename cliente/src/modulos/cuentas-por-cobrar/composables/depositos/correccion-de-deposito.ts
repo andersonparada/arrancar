@@ -65,8 +65,8 @@ export function avisoDeFaltanteQueSeQuita(deposito: DepositoConRecibos, calculo:
   const como = queda === 0 ? 'ya no queda anotado' : `queda en ${enQuetzales(queda)}`;
   return (
     `Este depósito tenía anotado un faltante de ${enQuetzales(anotado)} y, como está ahora, ${como}. ` +
-    'Si ese dinero sí faltó, no baje el dinero sin recibo: escriba en «Monto depositado» lo que dice la boleta y ' +
-    'elija «Falta dinero».'
+    'Si ese dinero sí faltó, deje el dinero sin recibo como estaba, escriba en «Monto depositado» lo que dice la ' +
+    'boleta y elija «Falta dinero».'
   );
 }
 

@@ -9111,3 +9111,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   trabajador que envía, consulta antes de repetir y entrega, factura de prueba, bandeja en la API y copia restaurada que
   no envía nada sin revisión, todo con el simulador. Falta la pantalla (B7) y no toca Ventas. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-B: hecho».
+- **2026-12-28 · CA-DET-3 (detalles antes de febrero).** Avisos del cierre de mes sin citar ley, aviso al quitar el
+  faltante de un depósito, texto del depósito de otra fecha y mensajes de día común y medio asueto según el dictamen
+  laboral (sin cambiar cálculos). Decisiones y pendientes en `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`,
+  «CA-DET-3: cómo quedó».

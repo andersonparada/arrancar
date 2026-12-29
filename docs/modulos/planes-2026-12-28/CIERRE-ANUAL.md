@@ -508,6 +508,7 @@ Se adaptan `contabilidad-mayor-por-periodo.api.prueba.ts` (cierre con SQL direct
 | **CA-12** | Aviso de bases contables y fiscales distintas | **Hecho** (2026-12-28) |
 | **CA-DET** | Detalles de CA-8 a CA-12 y las pruebas que faltaban | **Hecho** (2026-12-28) |
 | **QA-19-R** | Arreglos de la prueba de punta a punta del cierre anual (`QA-19.md`) | **Hecho** (2026-12-28) |
+| **CA-DET-3** | «Antes de febrero de 2027» del dictamen de estados e impreso: avisos del mes, depósitos, mensajes de día común y de medio asueto, y 390 px (sin C6, C8 ni la firma del contador) | **Hecho** (2026-12-28) |
 | CA-13 | Marcar el año definitivo sin imprimir (`cierre_de_ejercicio`), con permiso propio | Antes de la primera declaración anual de 2028 |
 | CA-14 | Aviso de pérdida mayor del 60 % del capital pagado | Antes del primer cierre de una sociedad |
 | CA-9b | Excepción de §7.2 | **No se programa:** el dueño decidió reabrir mes a mes |
@@ -694,6 +695,38 @@ Informe y estado de cada fallo en `QA-19.md`. Decisiones:
 - El año cerrado vuelve a decir a dónde fue la ganancia o pérdida.
 
 Pendiente: el monto que subió el capital en el año ya cerrado, el flujo de efectivo con apertura a mitad de año (C6, para el contador), el orden del libro impreso de Estados Financieros (C8) y ver C2 en un navegador a 390 px.
+
+### CA-DET-3: cómo quedó (2026-12-28)
+
+Sin migraciones, permisos, rutas ni cambios de cálculo.
+
+Decisiones al programar:
+
+- **Avisos del mes en palabras sencillas:** los meses atrasados salen con su nombre («enero y febrero de 2026»), sin artículo
+  ni monto de multa («puede traer multa: consulte con su contador»). También sin cita: bienes ociosos, vacaciones sin
+  cargos, IVA de la especie y «hechos sin partida».
+- **Faltante de un depósito:** al corregir, si el faltante anotado desaparece o baja, se avisa y se dice cómo conservarlo.
+  Solo avisa: corregir un faltante mal anotado es válido.
+- **Depósito de otra fecha:** se dice «con fecha … puede depositar hasta …», no cuánto había ese día.
+- **Medio asueto (dictamen laboral del 28-12-2026):** la hora de «Novedades» paga a un destajo la mínima, no lo producido.
+  Los mensajes de «Volver día común» y del recargo ya anotado dicen cómo anotarlo; con las cifras del dictamen salen
+  Q455.00 (`planilla-medio-asueto-a-destajo.api.prueba.ts`). La ventana «Trabajo en descanso o asueto» lo advierte.
+- **Primero a borrador:** una planilla calculada tiene tomadas las novedades y «Novedades» no deja anularlas, así que esos
+  mensajes empiezan por «Volver a borrador».
+- **Día común de una jornada o de El día:** se manda a quitarlo allí, no en «Novedades».
+
+Visto a 390 px sin desplazamiento de lado: depósito (también con fecha anterior y el aviso del faltante), mostrador (sin
+productos), revisión de diciembre con el año anterior sin cerrar y «Nueva partida» con un nombre de cuenta largo.
+
+Pendiente:
+
+- **Arreglo de fondo del medio asueto** (dictamen, «Después»): pedir lo producido en la ventana de horas, impedir aprobar
+  horas a mano de un destajo sin producción y avisar las unidades en un medio asueto, que hoy se aprueban sin el 50 %.
+  Antes, `representante-del-usuario` decide si se avisa o se impide y cómo repartir unidades que nadie separó.
+- Cotejar los artículos del dictamen y el mínimo de 2026; consultar a la Inspección el destajo en asueto.
+- El aviso de libros atrasados al imprimir y el de desactivar Contabilidad todavía citan el art. 94 num. 4.
+- A 390 px, el selector de cuentas corta con «…» los nombres largos (dos parecidos no se distinguen) y la tarjeta de un mes
+  cerrado corta la hora de cierre.
 
 ## 12. Respuesta del representante del usuario (2026-12-28)
 
