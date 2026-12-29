@@ -46,6 +46,12 @@ export class RepositorioArchivosDrizzle implements RepositorioArchivos {
     );
   }
 
+  async buscarXml(archivoId: string, recursoDueno: string): Promise<ArchivoGuardado | null> {
+    return this.buscar(
+      and(eq(archivos.id, archivoId), eq(archivos.clase, 'xml'), eq(archivos.recursoDueno, recursoDueno)),
+    );
+  }
+
   async eliminar(archivoId: string): Promise<void> {
     await transaccionEnCurso().delete(archivos).where(eq(archivos.id, archivoId));
   }

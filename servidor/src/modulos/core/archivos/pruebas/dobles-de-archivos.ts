@@ -56,6 +56,11 @@ export class RepositorioArchivosEnMemoria implements RepositorioArchivos {
     return archivo?.clase === 'documento' && archivo.recursoDueno === recursoDueno ? archivo : null;
   }
 
+  async buscarXml(archivoId: string, recursoDueno: string): Promise<ArchivoGuardado | null> {
+    const archivo = this.porId.get(archivoId);
+    return archivo?.clase === 'xml' && archivo.recursoDueno === recursoDueno ? archivo : null;
+  }
+
   async eliminar(archivoId: string): Promise<void> {
     this.porId.delete(archivoId);
   }

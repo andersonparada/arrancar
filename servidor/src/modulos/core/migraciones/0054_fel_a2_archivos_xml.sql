@@ -1,0 +1,3 @@
+ALTER TABLE "core"."archivos" DROP CONSTRAINT "archivos_clase_valida";--> statement-breakpoint
+ALTER TABLE "core"."archivos" ADD CONSTRAINT "archivos_xml_con_dueno" CHECK ("core"."archivos"."clase" <> 'xml' or "core"."archivos"."recurso_dueno" is not null);--> statement-breakpoint
+ALTER TABLE "core"."archivos" ADD CONSTRAINT "archivos_clase_valida" CHECK ("core"."archivos"."clase" in ('imagen', 'documento', 'xml'));

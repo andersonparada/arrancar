@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { disposicionDeNombre } from './enviar-documento.js';
+import { Readable } from 'node:stream';
+import type { FastifyReply } from 'fastify';
+import { disposicionDeNombre, enviarDocumento } from './enviar-documento.js';
 
 describe('disposicionDeNombre', () => {
   it('manda tal cual un nombre seguro', () => {
@@ -14,5 +16,32 @@ describe('disposicionDeNombre', () => {
 
   it('codifica también el apóstrofo y los paréntesis', () => {
     expect(disposicionDeNombre("a'(b)*.pdf")).toContain("filename*=UTF-8''a%27%28b%29%2A.pdf");
+  });
+});
+
+describe('enviarDocumento', () => {
+  const cabecerasAl = (tipoMime: string) => {
+    const cabeceras: Record<string, string> = {};
+    const respuesta = {
+      header(nombre: string, valor: string) {
+        cabeceras[nombre] = valor;
+        return this;
+      },
+      getHeader: () => undefined,
+      send: () => cabeceras,
+    } as unknown as FastifyReply;
+    enviarDocumento(respuesta, { nombre: 'factura.x', tipoMime, tamanoBytes: 1, contenido: Readable.from([]) });
+    return cabeceras;
+  };
+
+  it('un XML solo se baja como adjunto y aislado', () => {
+    const cabeceras = cabecerasAl('application/xml');
+
+    expect(cabeceras['Content-Disposition']).toContain('attachment');
+    expect(cabeceras['Content-Security-Policy']).toContain('sandbox');
+  });
+
+  it('un PDF se sigue mostrando en el navegador', () => {
+    expect(cabecerasAl('application/pdf')['Content-Disposition']).toContain('inline');
   });
 });

@@ -34,5 +34,5 @@ export class RutasDeArchivo {
 }
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-/** Las extensiones que se guardan hoy: `.webp` (fotos y miniaturas) y `.pdf` (documentos). */
-const PATRON_DE_RUTA_GENERADA = new RegExp(`^${UUID}/\\d{4}/\\d{2}/${UUID}(_min)?\\.(webp|pdf)$`);
+/** Las extensiones que se guardan hoy: `.webp` (fotos y miniaturas), `.pdf` (documentos) y `.xml`. */
+const PATRON_DE_RUTA_GENERADA = new RegExp(`^${UUID}/\\d{4}/\\d{2}/${UUID}(_min)?\\.(webp|pdf|xml)$`);

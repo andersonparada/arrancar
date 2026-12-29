@@ -115,6 +115,15 @@ describe('depuración de archivos huérfanos (disco y base reales)', () => {
     expect(existsSync(join(raiz, `${empresaA}/2026/10`))).toBe(true);
   });
 
+  it('borra también un XML huérfano', async () => {
+    const huerfano = `${empresaA}/2026/10/${nuevoNombre('xml')}`;
+    await crearArchivo(huerfano);
+
+    await depurador().ejecutar();
+
+    expect(existsSync(join(raiz, huerfano))).toBe(false);
+  });
+
   it('no toca lo que no tiene la forma de las rutas de la aplicación (el logo de la instalación)', async () => {
     await crearArchivo('instalacion/logo.png');
     await crearArchivo(`${empresaA}/2026/10/notas.txt`);

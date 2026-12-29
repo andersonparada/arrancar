@@ -6,7 +6,7 @@ import { empresas } from '../../../cuentas/infraestructura/persistencia/empresas
 import { usuarios } from '../../../identidad/infraestructura/persistencia/usuarios.tablas.js';
 
 /**
- * Archivo subido por una empresa: una imagen (foto, en dos tamaños) o un documento (PDF).
+ * Archivo subido por una empresa: una imagen (foto, en dos tamaños) un documento (PDF) o un XML.
  * Si `recurso_dueno` no es nulo (p. ej. `bancos.conciliaciones`), solo se sirve desde la
  * ruta del módulo dueño, nunca desde `/archivos/:id`.
  */
@@ -41,7 +41,9 @@ export const archivos = esquemaCore.table(
     /** Para la depuración de archivos huérfanos (`core.rutas_de_archivos_registradas`). */
     index('archivos_ruta_original_idx').on(t.rutaOriginal),
     index('archivos_ruta_miniatura_idx').on(t.rutaMiniatura),
-    check('archivos_clase_valida', sql`${t.clase} in ('imagen', 'documento')`),
+    check('archivos_clase_valida', sql`${t.clase} in ('imagen', 'documento', 'xml')`),
+    /** Un XML solo se sirve desde la ruta de su módulo dueño. */
+    check('archivos_xml_con_dueno', sql`${t.clase} <> 'xml' or ${t.recursoDueno} is not null`),
     check(
       'archivos_imagen_completa',
       sql`${t.clase} <> 'imagen' or (${t.rutaMiniatura} is not null and ${t.ancho} is not null and ${t.alto} is not null)`,

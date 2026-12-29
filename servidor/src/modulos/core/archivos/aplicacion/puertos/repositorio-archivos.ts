@@ -1,4 +1,4 @@
-export type ClaseDeArchivo = 'imagen' | 'documento';
+export type ClaseDeArchivo = 'imagen' | 'documento' | 'xml';
 
 export interface ArchivoGuardado {
   id: string;
@@ -33,5 +33,7 @@ export interface RepositorioArchivos {
   buscarImagenLibre(archivoId: string): Promise<ArchivoGuardado | null>;
   /** Solo documentos del dueño indicado. */
   buscarDocumento(archivoId: string, recursoDueno: string): Promise<ArchivoGuardado | null>;
+  /** Solo XML del dueño indicado. */
+  buscarXml(archivoId: string, recursoDueno: string): Promise<ArchivoGuardado | null>;
   eliminar(archivoId: string): Promise<void>;
 }
