@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import { formatearMes, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { notaDePlazo } from '../../composables/dinero/marca';
 import { sumar } from '../../composables/dinero/respuesta';
@@ -21,9 +22,9 @@ const total = () => sumar(props.pendientes.map((p) => p.monto));
 </script>
 
 <template>
-  <details
+  <DetallePlegable
     v-if="pendientes.length"
-    :open="pendientes.length <= 3"
+    :abrir="pendientes.length <= 3"
     class="rounded-2xl bg-white p-4 ring-1 ring-trigo-500 print:hidden dark:bg-tierra-800/60"
   >
     <summary class="cursor-pointer font-semibold">
@@ -66,5 +67,5 @@ const total = () => sumar(props.pendientes.map((p) => p.monto));
     >
       Quitar todos
     </BotonBase>
-  </details>
+  </DetallePlegable>
 </template>

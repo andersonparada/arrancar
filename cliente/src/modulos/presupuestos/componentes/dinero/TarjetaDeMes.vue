@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CircleAlert } from 'lucide-vue-next';
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import { formatearMes, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { idDelMes } from '../../composables/dinero/ir-al-mes';
 import type { Previsto, TarjetaDeMes } from '../../composables/dinero/meses-de-dinero';
@@ -12,9 +13,9 @@ const emit = defineEmits<{ marcar: [previsto: Previsto]; impuesto: [mes: string,
 </script>
 
 <template>
-  <details
+  <DetallePlegable
     :id="idDelMes(tarjeta.mes)"
-    :open="abierta"
+    :abrir="abierta"
     class="scroll-mt-20 rounded-2xl bg-white ring-1 dark:bg-tierra-800/60"
     :class="tarjeta.falta ? 'ring-2 ring-red-600' : 'ring-tierra-200/70 dark:ring-tierra-700'"
   >
@@ -50,5 +51,5 @@ const emit = defineEmits<{ marcar: [previsto: Previsto]; impuesto: [mes: string,
         Termina con {{ formatearMonto(tarjeta.termina) }}
       </p>
     </div>
-  </details>
+  </DetallePlegable>
 </template>
