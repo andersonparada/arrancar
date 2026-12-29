@@ -6,6 +6,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import {
   PIE_DE_LOS_DIAS,
   avisosDeDias,
+  textosDeAsuetosPorVenir,
   textoDeLabores,
   textoDeLoTolerado,
   textoDeLocalidad,
@@ -23,6 +24,7 @@ const completa = puede('empresas.localidades.editar');
 const abreDias = puede('planilla.dias-de-cuadrilla.crear');
 const registra = puede('planilla.planillas.calcular');
 const decide = puede('planilla.labores.editar');
+const porVenir = computed(() => textosDeAsuetosPorVenir(props.revision));
 const dias = computed(() => avisosDeDias(props.revision));
 const labores = computed(() => textoDeLabores(props.revision.laboresSinDestino));
 const deMas = computed(() => textosDePrestacionesDeMas(props.revision));
@@ -50,6 +52,9 @@ const enlace = 'font-medium text-campo-700 underline dark:text-campo-300';
         <p v-else>Pídalo a quien administra la empresa.</p>
       </template>
     </div>
+    <ul v-if="porVenir.length" class="space-y-1 rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10" role="status">
+      <li v-for="aviso in porVenir" :key="aviso.clave">{{ aviso.texto }}</li>
+    </ul>
     <DatosIncompletosAlAprobar :personas="revision.datosIncompletos ?? []" />
     <PersonasSinIgss :personas="revision.personasSinIgss" />
     <section v-if="deMas.length" class="space-y-2 rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">

@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const avisos = { error: vi.fn(), exito: vi.fn(), info: vi.fn(), confirmar: vi.fn(async () => true) };
+const avisos = {
+  error: vi.fn(),
+  exito: vi.fn(),
+  info: vi.fn(),
+  cerrarErrores: vi.fn(),
+  confirmar: vi.fn(async () => true),
+};
 const api = { listar: vi.fn(), ingresar: vi.fn(), porAclarar: vi.fn() };
 
 vi.mock('vue', async (original) => ({ ...(await original<object>()), onMounted: vi.fn() }));

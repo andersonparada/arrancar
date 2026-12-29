@@ -68,6 +68,8 @@ describe('cuerpo de completar', () => {
 describe('resumen de completar', () => {
   it('habla en singular con uno y en plural con varios', () => {
     expect(resumenDeCompletar([documento({})])).toContain('el documento escogido');
+    // El verbo concuerda: en singular no dice «Se completarán» ni «Quedan».
+    expect(resumenDeCompletar([documento({})])).toMatch(/^Se completará el documento .* Queda por autorizar/);
     expect(resumenDeCompletar([documento({}), documento({ id: 'b' })])).toContain('los 2 documentos escogidos');
   });
 });

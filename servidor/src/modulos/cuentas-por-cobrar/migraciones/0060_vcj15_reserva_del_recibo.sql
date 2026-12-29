@@ -1,0 +1,3 @@
+ALTER TABLE "cuentas_por_cobrar"."cobros" ADD COLUMN "reserva_de_intereses" numeric(14, 2);--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."cobros" ADD COLUMN "texto_de_reserva" text;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."cobros" ADD CONSTRAINT "cobros_reserva_de_intereses" CHECK ("cuentas_por_cobrar"."cobros"."texto_de_reserva" is null or coalesce("cuentas_por_cobrar"."cobros"."reserva_de_intereses", 0) > 0);

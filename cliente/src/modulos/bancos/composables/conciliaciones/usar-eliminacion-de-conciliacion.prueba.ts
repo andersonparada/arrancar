@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const exito = vi.fn();
-vi.mock('@/modulos/core/almacenes/avisos', () => ({ usarAvisos: () => ({ exito }) }));
+vi.mock('@/modulos/core/almacenes/avisos', () => ({ usarAvisos: () => ({ exito, cerrarErrores: vi.fn() }) }));
 vi.mock('../../servicios/conciliaciones.api', () => ({
   apiConciliaciones: { eliminar: vi.fn().mockResolvedValue(undefined) },
 }));

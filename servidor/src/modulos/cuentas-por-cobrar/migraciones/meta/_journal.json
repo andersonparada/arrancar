@@ -421,6 +421,20 @@
       "when": 1798536399330,
       "tag": "0059_pro4_devolucion_de_receta",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798544055726,
+      "tag": "0060_vcj15_reserva_del_recibo",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798544058506,
+      "tag": "0061_vcj15_reserva_fija",
+      "breakpoints": true
     }
   ]
 }

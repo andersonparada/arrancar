@@ -76,7 +76,7 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   recargos: Pick<RecargosEnDiaComun, 'de'>;
   destajo: Pick<PendientesDeDestajo, 'de'>;
   /** Los asuetos de la empresa que la planilla debe traer (ASU-EMP). */
-  asuetos: Pick<AsuetosDeLaPlanilla, 'exigirAlDia' | 'sinPagar' | 'conceptoParaElRecargo'>;
+  asuetos: Pick<AsuetosDeLaPlanilla, 'exigirAlDia' | 'sinPagar' | 'conceptoParaElRecargo' | 'porVenir'>;
   /** Los días sin anotar y las labores sin destino, que se avisan antes de aprobar. */
   revision: RevisionDeLaPlanilla;
   /** La mano de obra de las siembras, que Cultivos recibe al aprobar y suelta al anular (PL-11b). */

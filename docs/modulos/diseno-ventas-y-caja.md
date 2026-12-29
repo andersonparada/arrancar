@@ -10808,6 +10808,17 @@ Permisos: `intereses.ver`, `.activar`, `.documentar`, `.condonar`, `.exportar` y
 actúa en ellos. Auditoría permanente: `intereses`, `pactos-de-interes` e `intereses-liquidados`. Migraciones CxC `0050_vcj_15_intereses`
 y `0051_vcj_15_auditoria`.
 
+> **Respuesta del representante del usuario (2026-12-29): reserva de intereses en el recibo.** La reserva (monto y frase, o
+> «sin reserva») se guarda al registrar el cobro, en la misma transacción, y la impresión y la reimpresión leen lo guardado
+> aunque después se apague la mora, cambie la tasa o se condone. Un cobro hecho con la mora apagada queda «sin reserva». Los
+> cobros anteriores, sin el dato, siguen como hoy. No es configurable: el recibo entregado no se reescribe (CXC-3b). Va
+> antes de que un cliente real encienda la mora. El dueño puede revertirlo.
+
+**Hecho en DET-4B** (migraciones CxC `0060_vcj15_reserva_del_recibo` y `0061_vcj15_reserva_fija`): el cobro nace con
+«sin reserva» y, con la mora encendida, se le fija al aplicarlo a los cargos, por la oficina, la caja o el mostrador
+(`RepositorioDeCobrosConReserva`). El disparador `copiar_el_recibo` no deja cambiarla fuera de esa transacción. La
+pantalla la pide siempre, también con la mora ya apagada.
+
 ### Correcciones de la revisión (2026-12-28)
 
 - Una factura que regulariza comprobantes genera interés **por cada comprobante**, con su vencimiento, su fecha (la que decide el

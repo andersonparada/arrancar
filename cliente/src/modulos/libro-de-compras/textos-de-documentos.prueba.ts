@@ -9,6 +9,7 @@ import {
   TIPOS_DE_DOCUMENTO,
   mesDeFecha,
   textoDelEnlaceALaFactura,
+  textoDelReciboConFactura,
   textoFueraDelLibro,
 } from './textos-de-documentos';
 import type { TipoDeDocumento } from './servicios/documentos.api';
@@ -138,5 +139,14 @@ describe('causa de anulación de la factura especial', () => {
     expect(textoDeCausa('fel_anulada_por_el_emisor', 'factura_especial')).toBe('FESP anulada por la empresa');
     expect(textoDeCausa('fel_anulada_por_el_emisor', 'factura')).toBe('El emisor anuló la FEL en la SAT');
     expect(textoDeCausa('error_de_captura', 'factura_especial')).toBe('Error de captura');
+  });
+});
+
+describe('recibo que ya tiene factura', () => {
+  it('dice que las cifras son las del recibo y manda a la factura, sin decir que no da crédito', () => {
+    const texto = textoDelReciboConFactura('A-123');
+    expect(texto).toContain('Las cifras de aquí son las del recibo');
+    expect(texto).toContain('factura A-123');
+    expect(texto).not.toMatch(/no da crédito/i);
   });
 });

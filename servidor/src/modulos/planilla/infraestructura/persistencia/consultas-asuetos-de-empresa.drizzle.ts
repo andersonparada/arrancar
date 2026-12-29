@@ -51,6 +51,13 @@ export class ConsultasAsuetosDeEmpresaDrizzle implements ConsultasAsuetosDeEmpre
     return rows[0]?.usado === true;
   }
 
+  async ultimoDiaPagado(asuetoDeEmpresaId: string): Promise<string | null> {
+    const { rows } = await transaccionEnCurso().execute<{ dia: string | null }>(
+      sql`select planilla.ultimo_dia_pagado_del_asueto(${asuetoDeEmpresaId}::uuid)::text as dia`,
+    );
+    return rows[0]?.dia ?? null;
+  }
+
   async anclasDeQuienGanaPorDia(localidadId: string | null): Promise<string[]> {
     const filas = await transaccionEnCurso()
       .selectDistinct({ fechaAncla: gruposDePago.fechaAncla })

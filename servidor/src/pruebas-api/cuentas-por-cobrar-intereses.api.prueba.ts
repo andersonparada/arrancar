@@ -48,6 +48,11 @@ const pacto = (archivoId: string, cambios: Record<string, unknown> = {}) => ({
 const encender = () =>
   e.propietario.post(`${RUTA}/encender`, { motivo: 'Lo pide el dueño', versionDelAviso: VERSION_DEL_AVISO });
 
+const reservaDe = async (cobroId: string) => (await e.propietario.get(`${RUTA}/recibos/${cobroId}`)).cuerpo;
+/** Los recibos que se vuelven a imprimir más adelante: sin mora y con la reserva de su momento. */
+let sinMora: string;
+let conReserva: { id: string; reserva: { monto: string; texto: string } };
+
 describe('apagado de fábrica', () => {
   it('no calcula, no reserva, no admite pactos ni se anuncia en la sesión', async () => {
     expect((await e.propietario.get(RUTA)).cuerpo).toMatchObject({ encendido: false, referencia: null });
@@ -61,10 +66,8 @@ describe('apagado de fábrica', () => {
       aplicaciones: [{ cargoId: vieja.id, monto: '1000.00' }],
     });
     expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
-    expect((await e.propietario.get(`${RUTA}/recibos/${cobro.cuerpo.id}`)).cuerpo).toEqual({
-      monto: null,
-      texto: null,
-    });
+    sinMora = cobro.cuerpo.id;
+    expect(await reservaDe(sinMora)).toEqual({ monto: null, texto: null });
   });
 
   it('no se enciende sin la tasa de referencia ni sin aceptar el aviso vigente', async () => {
@@ -109,6 +112,9 @@ describe('encendido', () => {
     const reserva = (await e.propietario.get(`${RUTA}/recibos/${cobro.cuerpo.id}`)).cuerpo;
     expect(reserva.texto).toContain('no incluye los intereses por mora pendientes de Q');
     expect(reserva.monto).toBe((await calculo()).cargos[0].pendiente);
+    conReserva = { id: cobro.cuerpo.id, reserva };
+    // Cobrado con la mora apagada: encenderla después no le agrega la reserva.
+    expect(await reservaDe(sinMora)).toEqual({ monto: null, texto: null });
   });
 
   it('cobra el interés con un documento que no genera interés y condona lo demás', async () => {
@@ -121,6 +127,11 @@ describe('encendido', () => {
     });
     const demas = await e.propietario.post(`${RUTA}/documentar`, lineas('999999.00'));
     expect(demas.cuerpo.error.codigo).toBe('interes_excede_lo_pendiente');
+    const enCero = await e.propietario.post(`${RUTA}/documentar`, lineas('0.00'));
+    expect(enCero.cuerpo.error.codigo).toBe('importe_de_interes_invalido');
+    const condonarCero = { clienteId: e.clienteId, cargoId: vieja.id, importe: '0.00', motivo: 'Sin importe' };
+    const condonado = await e.propietario.post(`${RUTA}/condonar`, condonarCero);
+    expect(JSON.stringify(condonado.cuerpo.error)).toContain('mayor que cero');
     expect((await e.propietario.post(`${RUTA}/documentar`, lineas(mitad))).estado).toBe(204);
     const despues = await calculo();
     expect(despues.cargos).toHaveLength(1);
@@ -134,6 +145,7 @@ describe('encendido', () => {
     const condonar = { clienteId: e.clienteId, cargoId: vieja.id, importe: resto, motivo: 'Buen cliente' };
     expect((await e.propietario.post(`${RUTA}/condonar`, condonar)).estado).toBe(204);
     expect((await calculo()).pendiente).toBe('0.00');
+    expect(await reservaDe(conReserva.id)).toEqual(conReserva.reserva);
     const rastros = await comoPropietario<{ accion: string }>(
       "select accion from core.auditoria where recurso = 'cuentas-por-cobrar.intereses-liquidados' order by accion",
       [],
@@ -170,5 +182,10 @@ describe('encendido', () => {
     const apagado = await e.propietario.post(`${RUTA}/apagar`, { motivo: 'Ya no se cobrará' });
     expect(apagado.cuerpo).toMatchObject({ encendido: false });
     expect(await calculo()).toMatchObject({ encendido: false, cargos: [] });
+    // El recibo entregado no se reescribe: ni al apagar la mora ni escribiendo encima desde otra transacción.
+    await comoPropietario('update cuentas_por_cobrar.cobros set texto_de_reserva = null where id = $1', [
+      conReserva.id,
+    ]);
+    expect(await reservaDe(conReserva.id)).toEqual(conReserva.reserva);
   });
 });

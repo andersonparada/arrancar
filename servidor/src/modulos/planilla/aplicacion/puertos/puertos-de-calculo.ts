@@ -160,6 +160,8 @@ export interface PoliticaDeAprobacionLeida extends PoliticaDeAprobacion {
   /** Pedir un motivo cuando lo pagado de aguinaldo o Bono 14 pasa de lo que corresponde. */
   exigirMotivoPrestacionDeMas: boolean;
   exigirMotivoDatosIncompletos: boolean;
+  /** Qué hacer con un asueto pagado que todavía no llega. */
+  asuetoPorVenir: 'avisar' | 'pedir_motivo' | 'impedir';
   /** Cuántas semanas atrás se mira para saber si un fin de semana se trabaja. */
   semanasDeFinDeSemana: number;
   /** Aprobar o anular exige el período contable abierto. */

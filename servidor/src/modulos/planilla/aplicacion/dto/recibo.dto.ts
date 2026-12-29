@@ -158,6 +158,7 @@ export interface SolicitudDeAprobacionDto {
   motivoSinIgss?: string | null;
   /** Obligatorio si lo pagado de aguinaldo o Bono 14 pasa de lo que corresponde. */
   motivoPrestacionDeMas?: string | null;
+  motivoAsuetoPorVenir?: string | null;
   /** Con personas calculadas con datos incompletos en la planilla de una prestación anual. */
   motivoDatosIncompletos?: string | null;
 }

@@ -25,7 +25,6 @@ import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/co
 import { ConsultasDePagosEnCajaDrizzle } from '../infraestructura/persistencia/consultas-de-pagos-en-caja.drizzle.js';
 import { DeudaPorClaseDrizzle } from '../infraestructura/persistencia/deuda-por-clase.drizzle.js';
 import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numerador-de-recibos.drizzle.js';
-import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { RepositorioDeMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-de-movimientos.drizzle.js';
 import { ConsultasDeTurnosDrizzle } from '../infraestructura/persistencia/consultas-de-turnos.drizzle.js';
@@ -45,6 +44,7 @@ import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeCajasDrizzle } from '../infraestructura/persistencia/repositorio-de-cajas.drizzle.js';
 import { piezasParaDeshacerCobros } from './deshacer-cobro.js';
 import { guardiaDeFunciones } from './funciones.js';
+import { cobrosConReserva } from './intereses.js';
 
 function dependenciasDeRegistrar(lecturas: ConsultasDeCobrosDrizzle, pagos: ConsultasDePagosEnCajaDrizzle) {
   const { publicadorDeEventos, reloj, correlativos } = dependenciasCompartidas();
@@ -60,7 +60,7 @@ function dependenciasDeRegistrar(lecturas: ConsultasDeCobrosDrizzle, pagos: Cons
     catalogo: new CatalogoDeCajaDrizzle(),
     documentos: new RepositorioDeDocumentosDrizzle(),
     consultas: new ConsultasDeDocumentosDrizzle(),
-    cobros: new RepositorioDeCobrosDrizzle(),
+    cobros: cobrosConReserva(),
     numerador: new NumeradorDeRecibosDrizzle(correlativos),
     deudas: new DeudaPorClaseDrizzle(),
     libro: new LibroDeVentasEnMediador(),

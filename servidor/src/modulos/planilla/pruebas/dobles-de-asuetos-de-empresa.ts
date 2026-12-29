@@ -54,6 +54,13 @@ export class AsuetosDeEmpresaEnMemoria implements RepositorioAsuetosDeEmpresa, C
     return this.usados.has(asuetoDeEmpresaId);
   }
 
+  /** El último día ya pagado de cada asueto. */
+  readonly ultimosPagados = new Map<string, string>();
+
+  async ultimoDiaPagado(asuetoDeEmpresaId: string): Promise<string | null> {
+    return this.ultimosPagados.get(asuetoDeEmpresaId) ?? null;
+  }
+
   /** Las fiestas locales, por fecha. */
   readonly fiestas = new Map<string, string>();
 

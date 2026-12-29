@@ -8,4 +8,6 @@ export interface ConsultasDeAsuetosDeLaPlanilla {
   porCompletar(planilla: PlanillaParaLeer): Promise<string[]>;
   /** El nombre de un concepto activo con que anotar un recargo como monto (salario extraordinario de monto fijo). */
   conceptoParaElRecargo(): Promise<string | null>;
+  /** Las líneas de asueto pagado de la planilla cuya fecha es posterior a `hoy`, por fecha y persona. */
+  pagadosPorVenir(planillaId: string, hoy: string): Promise<{ fecha: string; persona: string }[]>;
 }

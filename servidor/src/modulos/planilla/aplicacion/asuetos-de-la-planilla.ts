@@ -14,6 +14,12 @@ export interface AsuetoSinPagar {
   septimo: number;
 }
 
+/** Un asueto pagado en la planilla cuya fecha no ha llegado. */
+export interface AsuetoPorVenir {
+  fecha: string;
+  personas: string[];
+}
+
 const PAGADA = new Set(['aprobada', 'pagada']);
 
 const sumaDe = (lineas: Calculados['recibos'][number]['recibo']['lineas'], clave: string): number =>
@@ -28,6 +34,15 @@ export class AsuetosDeLaPlanilla {
   /** @throws AsuetosCambiadosDesdeElCalculo */
   async exigirAlDia({ id }: Readonly<PropiedadesDePlanilla>): Promise<void> {
     if (await this.consultas.cambiaronDespuesDelCalculo(id.valor)) throw new AsuetosCambiadosDesdeElCalculo();
+  }
+
+  /** Los asuetos que la planilla paga y todavía no llegan, cada fecha con a quiénes. */
+  async porVenir(planillaId: string, hoy: string): Promise<AsuetoPorVenir[]> {
+    const porFecha = new Map<string, string[]>();
+    for (const { fecha, persona } of await this.consultas.pagadosPorVenir(planillaId, hoy)) {
+      porFecha.set(fecha, [...(porFecha.get(fecha) ?? []), persona]);
+    }
+    return [...porFecha].map(([fecha, personas]) => ({ fecha, personas }));
   }
 
   conceptoParaElRecargo(): Promise<string | null> {

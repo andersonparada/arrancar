@@ -151,6 +151,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.ordinarias_antes_del_goce(uuid,date,date,timestamp with time zone)',
   'planilla.con_septimo_por_completar(uuid,date,date,uuid)',
   'planilla.asueto_de_empresa_usado(uuid)',
+  'planilla.ultimo_dia_pagado_del_asueto(uuid)',
   'planilla.con_asueto_por_completar(uuid,date,date,uuid)',
   'planilla.asuetos_despues_del_calculo(uuid)',
   'planilla.septimo_cambiado_desde_el_calculo(uuid)',

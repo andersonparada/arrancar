@@ -19,7 +19,7 @@ vi.mock('@/modulos/core/almacenes/sesion', () => ({
   }),
 }));
 vi.mock('@/modulos/core/almacenes/avisos', () => ({
-  usarAvisos: () => ({ confirmar: vi.fn().mockResolvedValue(true), error: vi.fn() }),
+  usarAvisos: () => ({ confirmar: vi.fn().mockResolvedValue(true), error: vi.fn(), cerrarErrores: vi.fn() }),
 }));
 
 const { usarEnvioDelReparto } = await import('./usar-envio-del-reparto');

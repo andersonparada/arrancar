@@ -15,6 +15,8 @@ export interface ConsultasAsuetosDeEmpresa {
   localidadEstaActiva(localidadId: string): Promise<boolean>;
   /** ¿Una planilla aprobada o pagada ya lo pagó o debió pagarlo? */
   usadoEnPlanilla(asuetoDeEmpresaId: string): Promise<boolean>;
+  /** El último día suyo que cae en una planilla aprobada o pagada, haya llegado o no; nulo si ninguno. */
+  ultimoDiaPagado(asuetoDeEmpresaId: string): Promise<string | null>;
   /** Las fechas ancla de los grupos con personas que ganan por día en la localidad (o en cualquiera). */
   anclasDeQuienGanaPorDia(localidadId: string | null): Promise<string[]>;
   /** El nombre de la fiesta de la localidad (o de alguna, sin localidad) que cae en la fecha; nulo si ninguna. */

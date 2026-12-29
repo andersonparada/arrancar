@@ -18,6 +18,8 @@ export interface MotivosPedidos {
   prestacionDeMas?: boolean;
   /** Ausente si no se pide: un solo motivo para todas las personas con datos incompletos. */
   datosIncompletos?: boolean;
+  /** Ausente si no se pide: un solo motivo para los asuetos que todavía no llegan. */
+  asuetoPorVenir?: boolean;
 }
 
 const pide = (hallazgos: number | undefined, exige: boolean | undefined): boolean =>
@@ -39,6 +41,9 @@ const pidePrestacion = (revision: RevisionDeLaPlanilla | null): true | undefined
 const pideDatos = (revision: RevisionDeLaPlanilla | null): true | undefined =>
   (revision?.exigeMotivoDatosIncompletos && (revision.datosIncompletos?.length ?? 0) > 0) || undefined;
 
+const pideAsueto = (revision: RevisionDeLaPlanilla | null): true | undefined =>
+  (revision?.reglaDeAsuetoPorVenir === 'pedir_motivo' && Boolean(revision.asuetosPorVenir?.length)) || undefined;
+
 export const motivosPedidos = (
   ficha: FichaDeAprobacion | null,
   jornadas: JornadasDeLaPlanilla | null = null,
@@ -48,6 +53,7 @@ export const motivosPedidos = (
   sinIgss: pideSinIgss(revision),
   prestacionDeMas: pidePrestacion(revision),
   datosIncompletos: pideDatos(revision),
+  asuetoPorVenir: pideAsueto(revision),
   jornadasSinRepartir: pideJornadas(jornadas),
   bajoMinimo: pide(ficha?.recibosBajoElMinimo, ficha?.exigeMotivoBajoMinimo),
   sinDocumento: pide(ficha?.recibosSinDocumentoExcedido, ficha?.exigeMotivoSinDocumento),
@@ -69,6 +75,7 @@ export interface EdicionDeAprobacion {
   motivoSinIgss: string;
   motivoPrestacionDeMas: string;
   motivoDatosIncompletos: string;
+  motivoAsuetoPorVenir: string;
 }
 
 export const aprobacionCerrada = (): EdicionDeAprobacion => ({
@@ -80,6 +87,7 @@ export const aprobacionCerrada = (): EdicionDeAprobacion => ({
   motivoSinIgss: '',
   motivoPrestacionDeMas: '',
   motivoDatosIncompletos: '',
+  motivoAsuetoPorVenir: '',
 });
 
 const CAMPOS = [
@@ -90,6 +98,7 @@ const CAMPOS = [
   ['sinIgss', 'motivoSinIgss'],
   ['prestacionDeMas', 'motivoPrestacionDeMas'],
   ['datosIncompletos', 'motivoDatosIncompletos'],
+  ['asuetoPorVenir', 'motivoAsuetoPorVenir'],
 ] as const;
 
 /** Los motivos que faltan o son muy cortos, solo de los que la planilla pide. */
@@ -107,6 +116,7 @@ const OPCIONALES = [
   ['sinIgss', 'motivoSinIgss'],
   ['prestacionDeMas', 'motivoPrestacionDeMas'],
   ['datosIncompletos', 'motivoDatosIncompletos'],
+  ['asuetoPorVenir', 'motivoAsuetoPorVenir'],
 ] as const;
 
 /** Manda solo los motivos que la planilla pide. */

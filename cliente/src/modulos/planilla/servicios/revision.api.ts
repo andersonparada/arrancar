@@ -160,6 +160,9 @@ export interface RevisionDeLaPlanilla {
   /** Personas de una de Bono 14 calculadas con datos incompletos, con los códigos de lo que les falta. */
   datosIncompletos?: { trabajadorId: string; nombre: string; avisos: string[] }[];
   exigeMotivoDatosIncompletos?: boolean;
+  /** Asuetos que ya se pagan y todavía no llegan, con a cuántas personas. */
+  asuetosPorVenir?: { fecha: string; personas: number }[];
+  reglaDeAsuetoPorVenir?: 'avisar' | 'pedir_motivo' | 'impedir';
   localidadesSinDepartamento: { id: string; nombre: string; personas: number }[];
   /** Impiden aprobar; en una aprobada, lo que se pagó sin recargo. */
   diasEnDescanso?: FechaEnDescanso[];
@@ -181,6 +184,7 @@ export type DatosDeAprobacionConDias = DatosDeAprobacion & {
   motivoSinIgss?: string | null;
   motivoPrestacionDeMas?: string | null;
   motivoDatosIncompletos?: string | null;
+  motivoAsuetoPorVenir?: string | null;
 };
 
 export class ApiRevisionDePlanilla {

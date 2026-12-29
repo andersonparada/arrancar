@@ -66,7 +66,8 @@ export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
     const { empresaId } = contextoEnCurso();
     await transaccionEnCurso()
       .insert(cobros)
-      .values({ ...columnasDelCobro(cobro), empresaId });
+      // Todo cobro nace «sin reserva»; la mora, si está encendida, la fija al aplicarlo.
+      .values({ ...columnasDelCobro(cobro), reservaDeIntereses: '0.00', empresaId });
   }
 
   async agregarAplicaciones(

@@ -6,7 +6,7 @@ vi.mock('../../servicios/contratos.api', () => ({ apiContratos: api }));
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }) }));
 vi.mock('./usar-referencias-de-contrato', () => ({ usarReferenciasDeContrato: () => ({}) }));
 vi.mock('@/modulos/core/almacenes/avisos', () => ({
-  usarAvisos: () => ({ exito: vi.fn(), error: vi.fn(), confirmar: vi.fn() }),
+  usarAvisos: () => ({ exito: vi.fn(), error: vi.fn(), confirmar: vi.fn(), cerrarErrores: vi.fn() }),
 }));
 vi.mock('vue', async (importar) => {
   const vue: Record<string, unknown> = await importar();

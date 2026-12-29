@@ -11,6 +11,16 @@ const edicion = defineModel<EdicionDeAprobacion>({ required: true });
 <template>
   <div class="space-y-4">
     <CampoTexto
+      v-if="pedidos.asuetoPorVenir"
+      v-model="edicion.motivoAsuetoPorVenir"
+      etiqueta="Por qué paga un asueto que todavía no llega"
+      multilinea
+      requerido
+      :longitud-maxima="300"
+      :error="errores.motivoAsuetoPorVenir"
+      ayuda="Mínimo 10 letras. Queda anotado a su nombre con las fechas y las personas."
+    />
+    <CampoTexto
       v-if="pedidos.datosIncompletos"
       v-model="edicion.motivoDatosIncompletos"
       etiqueta="Por qué aprueba con datos incompletos"

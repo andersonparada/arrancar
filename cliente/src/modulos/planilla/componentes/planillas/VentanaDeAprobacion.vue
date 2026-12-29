@@ -10,6 +10,7 @@ import {
 } from '../../composables/planillas/edicion-de-planilla';
 import type { FichaDeAprobacion, JornadasDeLaPlanilla, Planilla } from '../../servicios/planillas.api';
 import type { AvisoAgrupado } from '../../composables/planillas/avisos-de-recibo';
+import { impideElAsuetoPorVenir } from '../../composables/planillas/avisos-de-la-revision';
 import { periodoQuePaga } from '../../composables/planillas/detalles-de-planilla';
 import { detieneLaAprobacion } from '../../composables/planillas/jornadas-de-la-planilla';
 import AdvertenciasDeLaPlanilla from './AdvertenciasDeLaPlanilla.vue';
@@ -49,6 +50,7 @@ const bloqueada = computed(
   () =>
     hayEmbargoSobreElTope.value ||
     detieneLaAprobacion(props.jornadas) ||
+    impideElAsuetoPorVenir(props.revision) ||
     Boolean(props.revision?.localidadesSinDepartamento.length),
 );
 </script>

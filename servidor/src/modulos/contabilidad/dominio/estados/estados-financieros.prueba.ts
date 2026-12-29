@@ -124,6 +124,30 @@ describe('armarFlujoDeEfectivo', () => {
   });
 });
 
+describe('flujo de efectivo: lo que mueve la depreciación acumulada', () => {
+  const acumulada = {
+    id: 'acumulada',
+    codigo: '1.2.99',
+    nombre: 'Depreciación acumulada',
+    naturaleza: 'acreedora' as const,
+    tipo: 'balance' as const,
+    rubro: 'propiedad_planta_y_equipo' as const,
+    corriente: false,
+    claseDeFlujo: 'operacion' as const,
+    esDeDetalle: true,
+  };
+
+  it('en operación se llama depreciación; en inversión, variación del rubro', () => {
+    const movimientos = new Map([['acumulada', -50_000]]);
+    const enOperacion = armarFlujoDeEfectivo({ cuentas: [acumulada], movimientos });
+    const inversion = { ...acumulada, claseDeFlujo: 'inversion' as const };
+    const enInversion = armarFlujoDeEfectivo({ cuentas: [inversion], movimientos });
+
+    expect(enOperacion.operacion.filas.map((f) => f.nombre)).toContain('Depreciaciones de Propiedad, planta y equipo');
+    expect(enInversion.inversion.filas.map((f) => f.nombre)).toEqual(['Variación en Propiedad, planta y equipo']);
+  });
+});
+
 describe('armarInventario', () => {
   const inventario = armarInventario({
     cuentas,

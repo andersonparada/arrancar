@@ -85,6 +85,12 @@ export interface CobroConInteres {
   cargoIds: string[];
 }
 
+/** La reserva de intereses de un recibo; `texto` nulo: no hay nada que reservar. */
+export interface ReservaGuardada {
+  monto: string | null;
+  texto: string | null;
+}
+
 export interface RepositorioDeActivaciones {
   ultima(): Promise<Activacion | null>;
   registrar(activacion: Omit<Activacion, 'registradaEn'>): Promise<void>;
@@ -111,6 +117,10 @@ export interface RepositorioDeIntereses {
   bloquear(cargoIds: readonly string[]): Promise<void>;
   registrar(liquidaciones: readonly LiquidacionPorGuardar[]): Promise<void>;
   cobro(cobroId: string): Promise<CobroConInteres | null>;
+  /** Lo que se guardó al registrar el cobro; `null` en los anteriores a guardarlo. */
+  reservaGuardada(cobroId: string): Promise<ReservaGuardada | null>;
+  /** Solo sobre un cobro de la transacción en curso: la base no deja cambiarla después. */
+  guardarReserva(cobroId: string, reserva: ReservaGuardada): Promise<void>;
   /** Lo que en esa fecha faltaba pagar de esos documentos de interés, en centavos. */
   saldoDeDocumentos(ids: readonly string[], fecha: string): Promise<number>;
 }

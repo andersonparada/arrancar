@@ -1639,6 +1639,13 @@
       "when": 1798543229389,
       "tag": "0233_plmed_respuesta_del_monto",
       "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1798547991111,
+      "tag": "0234_asp_ultimo_dia_pagado",
+      "breakpoints": true
     }
   ]
 }

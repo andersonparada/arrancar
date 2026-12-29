@@ -48,7 +48,6 @@ import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consul
 import { ConsultasDePagosEnCajaDrizzle } from '../infraestructura/persistencia/consultas-de-pagos-en-caja.drizzle.js';
 import { DeudaPorClaseDrizzle } from '../infraestructura/persistencia/deuda-por-clase.drizzle.js';
 import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numerador-de-recibos.drizzle.js';
-import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
 import { RepositorioDePedidosDrizzle } from '../infraestructura/persistencia/repositorio-de-pedidos.drizzle.js';
 import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 import { VentasEnCarteraDrizzle } from '../infraestructura/persistencia/ventas-en-cartera.drizzle.js';
@@ -63,6 +62,7 @@ import { piezasParaDeshacerCobros } from './deshacer-cobro.js';
 import { RepositorioDeAjustesDeConteoDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes-de-conteo.drizzle.js';
 import { RepositorioDeDevolucionesDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones-de-venta.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
+import { cobrosConReserva } from './intereses.js';
 
 /** La cartera de clientes de las ventas al fiado, mixtas y de pedidos. */
 function carteraDeVenta(correlativos: ReturnType<typeof dependenciasCompartidas>['correlativos']) {
@@ -73,7 +73,7 @@ function carteraDeVenta(correlativos: ReturnType<typeof dependenciasCompartidas>
     saldos: new SaldosAlCorteDrizzle(),
     plazo: new PlazoPorOmisionEnConfiguracion(),
     numerador: new NumeradorDeRecibosDrizzle(correlativos),
-    cobros: new RepositorioDeCobrosDrizzle(),
+    cobros: cobrosConReserva(),
     deudas: new DeudaPorClaseDrizzle(),
     medios: new ConsultasDePagosEnCajaDrizzle(),
     lecturas: new ConsultasDeCobrosDrizzle(),
