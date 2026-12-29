@@ -8,6 +8,7 @@ import {
   type AnyPgColumn,
   type ExtraConfigColumn,
 } from 'drizzle-orm/pg-core';
+import { dibujos } from './dibujos.tablas.js';
 import { parcelas } from './parcelas.tablas.js';
 
 type Columnas = Record<
@@ -22,12 +23,27 @@ type Columnas = Record<
   | 'varasPorLadoDeCuerda'
   | 'documento'
   | 'archivoId'
+  | 'dibujoId'
   | 'estado'
   | 'anuladaEn'
   | 'anuladaPor'
   | 'motivoDeAnulacion',
   AnyPgColumn
 > & { vigenteDesde: ExtraConfigColumn };
+
+/** Con la parcela en la llave: una medición no apunta al dibujo de otra. */
+function ligaConElDibujo(t: Columnas) {
+  return [
+    foreignKey({
+      name: 'mediciones_dibujo_fk',
+      columns: [t.dibujoId, t.empresaId, t.parcelaId],
+      foreignColumns: [dibujos.id, dibujos.empresaId, dibujos.parcelaId],
+    }),
+    index('mediciones_dibujo_idx')
+      .on(t.dibujoId)
+      .where(sql`${t.dibujoId} is not null`),
+  ];
+}
 
 /** La llave compuesta con la empresa, los únicos y los índices: una medición vigente por fecha y un archivo por medición. */
 export function llavesEIndicesDeMedicion(t: Columnas) {
@@ -38,6 +54,7 @@ export function llavesEIndicesDeMedicion(t: Columnas) {
       columns: [t.parcelaId, t.empresaId],
       foreignColumns: [parcelas.id, parcelas.empresaId],
     }),
+    ...ligaConElDibujo(t),
     uniqueIndex('mediciones_fecha_unica')
       .on(t.parcelaId, t.vigenteDesde)
       .where(sql`${t.estado} = 'vigente'`),

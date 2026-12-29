@@ -55,13 +55,3 @@ export class DibujoConFechaFutura extends DatoInvalido {
     super('La fecha del dibujo no puede ser futura.');
   }
 }
-
-export class MedicionReemplazaPlano extends ReglaDeNegocioInfringida {
-  readonly codigo = 'medicion_reemplaza_plano';
-
-  constructor() {
-    super(
-      'La medición que rige es de escritura o de plano de agrimensor: confirme que quiere reemplazarla por una menos exacta.',
-    );
-  }
-}

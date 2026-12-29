@@ -64,6 +64,13 @@
       "when": 1798519363420,
       "tag": "0008_pa6_dibujos",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798519624698,
+      "tag": "0009_pa6_medicion_con_dibujo",
+      "breakpoints": true
     }
   ]
 }

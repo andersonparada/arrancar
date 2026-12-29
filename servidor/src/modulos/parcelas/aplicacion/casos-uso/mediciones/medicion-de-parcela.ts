@@ -1,15 +1,18 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { DibujoYaAnulado } from '../../../dominio/dibujo/errores-de-dibujo.js';
 import { MedicionConFechaFutura } from '../../../dominio/errores-de-parcela.js';
-import { Medicion } from '../../../dominio/medicion.js';
+import { Medicion, medicionQueRige, pideConfirmarElReemplazo } from '../../../dominio/medicion.js';
 import type { Parcela } from '../../../dominio/parcela.js';
 import type { SolicitudDeMedicion } from '../../dto/medicion.dto.js';
 import { textoACentesimas } from '../../../dominio/superficie.js';
 import type { DependenciasDeParcelas } from '../parcelas/dependencias-de-parcelas.js';
+import { MedicionReemplazaPlano } from './medicion-reemplaza-plano.js';
 
 type Dependencias = Pick<
   DependenciasDeParcelas,
-  'repositorio' | 'mediciones' | 'consultasDeMediciones' | 'configuracion' | 'reloj' | 'avisos'
+  'repositorio' | 'mediciones' | 'consultasDeMediciones' | 'dibujos' | 'configuracion' | 'reloj' | 'avisos'
 >;
 
 /**
@@ -46,6 +49,18 @@ export async function recalcularYPreguntar(
   });
 }
 
+/** El dibujo del que sale la cifra debe ser de esta parcela y seguir vigente. */
+async function exigirDibujoDeLaParcela(
+  { dibujos }: Pick<Dependencias, 'dibujos'>,
+  parcelaId: string,
+  dibujoId: string | null,
+): Promise<void> {
+  if (dibujoId === null) return;
+  const dibujo = await dibujos.obtener(dibujoId);
+  if (dibujo.parcelaId !== parcelaId) throw new RecursoNoEncontrado('El dibujo');
+  if (dibujo.estado !== 'vigente') throw new DibujoYaAnulado();
+}
+
 /**
  * Convierte la cifra escrita con los factores de la configuración, guarda la medición y actualiza la superficie de la
  * parcela. La parcela ya debe estar guardada.
@@ -57,6 +72,9 @@ export async function registrarMedicionDeParcela(
   { parcela, datos }: { parcela: Parcela; datos: SolicitudDeMedicion },
 ): Promise<void> {
   if (datos.vigenteDesde > (await dependencias.reloj.hoy(operador))) throw new MedicionConFechaFutura();
+  await exigirDibujoDeLaParcela(dependencias, parcela.id.valor, datos.dibujoId ?? null);
+  const anteriores = await dependencias.consultasDeMediciones.listar(parcela.id.valor);
+  if (pideConfirmarElReemplazo(medicionQueRige(anteriores), datos)) throw new MedicionReemplazaPlano();
   const factores = await dependencias.configuracion.factores(operador);
   const medicion = Medicion.registrar(
     { empresaId: Identificador.desde(operador.empresaId), parcelaId: parcela.id.valor, factores },

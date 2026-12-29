@@ -1,12 +1,16 @@
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configuracion } from '../configuracion.js';
+import { ReglaDeNegocioInfringida } from '../modulos/core/compartido/dominio/errores.js';
+import '../modulos/core/contratos/parcelas.contratos.js';
+import { mediador } from '../modulos/core/mediador/contexto.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { cuerpoDeDibujo } from './soporte/escenario-de-dibujos.js';
 import {
   RUTA_DE_PARCELAS as RUTA,
   crearLocalidadDePrueba,
+  cuerpoDeMedicion,
   cuerpoDeParcela,
   tipoDeParcelaDePrueba,
 } from './soporte/escenario-de-parcelas.js';
@@ -20,6 +24,11 @@ let propietario: pg.Client;
 let localidadId: string;
 let tipoId: string;
 let contador = 0;
+const vetados = new Set<string>();
+
+class CicloAbierto extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ciclo_abierto';
+}
 
 const crearParcela = async () => {
   contador += 1;
@@ -53,6 +62,9 @@ beforeAll(async () => {
   });
   propietario = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
   await propietario.connect();
+  mediador.escuchar('parcelas', 'parcelas.superficie_por_cambiar', async ({ parcelaId }) => {
+    if (vetados.has(parcelaId)) throw new CicloAbierto('La parcela tiene un ciclo abierto.');
+  });
 });
 
 afterAll(async () => {
@@ -168,5 +180,58 @@ describe('alcance, empresa y permisos de los dibujos', () => {
               has_column_privilege('arrancar_app', 'parcelas.dibujos', 'en_el_plano', 'update') as plano`,
     );
     expect(rows[0]).toEqual({ privilegio: false, plano: true });
+  });
+});
+
+describe('de dibujo a medición', () => {
+  const gps = (dibujoId: string | null, cambios: Record<string, unknown> = {}) =>
+    cuerpoDeMedicion({
+      vigenteDesde: '2026-03-01',
+      fuente: 'gps',
+      cantidadOriginal: '10000',
+      unidadOriginal: 'm2',
+      dibujoId,
+      ...cambios,
+    });
+  const plano = cuerpoDeMedicion({ fuente: 'plano_topografico' });
+
+  it('el GPS no reemplaza al plano sin confirmar; confirmado, queda ligado al dibujo', async () => {
+    const id = await crearParcela();
+    await cuenta.propietario.post(`${RUTA}/${id}/mediciones`, plano);
+    const [dibujo] = (await dibujar(id)).cuerpo.dibujos;
+
+    const sin = await cuenta.propietario.post(`${RUTA}/${id}/mediciones`, gps(dibujo.id));
+    const con = await cuenta.propietario.post(`${RUTA}/${id}/mediciones`, gps(dibujo.id, { confirmaReemplazo: true }));
+    const anular = await cuenta.propietario.post(`/api/parcelas/dibujos/${dibujo.id}/anular`, { motivo: 'x' });
+
+    expect(sin.estado).toBe(409);
+    expect(sin.cuerpo.error.codigo).toBe('medicion_reemplaza_plano');
+    expect(con.cuerpo.mediciones[0]).toMatchObject({ fuente: 'gps', dibujoId: dibujo.id });
+    expect(con.cuerpo.superficieTotalM2).toBe('10000.00');
+    expect(anular.cuerpo.error.codigo).toBe('dibujo_usado_en_medicion');
+  });
+
+  it('el dibujo de otra parcela no sirve', async () => {
+    const [una, otra] = [await crearParcela(), await crearParcela()];
+    const [dibujo] = (await dibujar(una)).cuerpo.dibujos;
+
+    const respuesta = await cuenta.propietario.post(`${RUTA}/${otra}/mediciones`, gps(dibujo.id));
+
+    expect(respuesta.estado).toBe(404);
+  });
+
+  it('si un módulo de rubro rechaza la baja de la útil, el dibujo queda y la medición no', async () => {
+    const id = await crearParcela();
+    await cuenta.propietario.post(`${RUTA}/${id}/mediciones`, cuerpoDeMedicion({ fuente: 'gps' }));
+    const [dibujo] = (await dibujar(id)).cuerpo.dibujos;
+    vetados.add(id);
+
+    const respuesta = await cuenta.propietario.post(`${RUTA}/${id}/mediciones`, gps(dibujo.id));
+    const ficha = await cuenta.propietario.get(`${RUTA}/${id}`);
+    const dibujos = await cuenta.propietario.get(dibujosDe(id));
+
+    expect(respuesta.estado).toBe(422);
+    expect(ficha.cuerpo.mediciones).toHaveLength(1);
+    expect(dibujos.cuerpo.dibujos).toHaveLength(1);
   });
 });

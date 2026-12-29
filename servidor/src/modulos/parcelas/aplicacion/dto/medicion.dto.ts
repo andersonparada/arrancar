@@ -13,6 +13,8 @@ export interface MedicionDto {
   unidadOriginal: UnidadDeSuperficie;
   varasPorLadoDeCuerda: number | null;
   documento: string | null;
+  /** El dibujo del que salió la cifra. */
+  dibujoId: string | null;
   /** El plano escaneado, si ya se subió: solo se abre por la ruta de la medición. */
   archivoId: string | null;
   estado: 'vigente' | 'anulada';

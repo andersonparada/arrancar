@@ -29,6 +29,7 @@ export const mediciones = esquemaParcelas.table(
     varasPorLadoDeCuerda: smallint(),
     documento: text(),
     archivoId: uuid().references(() => archivos.id),
+    dibujoId: uuid(),
     estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
     anuladaEn: timestamp({ withTimezone: true }),
     anuladaPor: uuid(),
