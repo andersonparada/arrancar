@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { Identificador } from '../../../core/compartido/dominio/identificador.js';
+import { avisosDelDibujo } from './avisos-de-dibujo.js';
+import { Dibujo, type DatosDeDibujo } from './dibujo.js';
+import { DibujoInvalido, DibujoYaAnulado } from './errores-de-dibujo.js';
+import { cuadrado } from './figuras-de-prueba.soporte.js';
+
+const contexto = {
+  empresaId: Identificador.nuevo<'Empresa'>(),
+  parcelaId: 'p',
+  localidadId: 'l',
+  claveDeIdempotencia: 'c',
+  hashDelContenido: 'h',
+  enElPlano: true,
+};
+
+const esquina = (nombre: string, precisionM = 5) => ({ nombre, precisionM, lecturas: 20, corte: false });
+
+const caminata = (cambios: Partial<DatosDeDibujo> = {}): DatosDeDibujo => ({
+  metodo: 'esquinas',
+  formatoDeArchivo: null,
+  sistemaDeOrigen: 'wgs84',
+  hechoEl: '2026-12-01',
+  realizadoPor: null,
+  geometria: [[cuadrado(100)]],
+  esquinas: ['a', 'b', 'c', 'd'].map((n) => esquina(n)),
+  precision: null,
+  errorDeCierreM: 3,
+  nombreDeArchivo: null,
+  huellaDeArchivo: null,
+  ...cambios,
+});
+
+describe('Dibujo', () => {
+  it('calcula en el servidor área, perímetro, margen y precisiones', () => {
+    const datos = Dibujo.registrar(contexto, caminata()).instantanea();
+    expect(Number(datos.areaCalculadaM2)).toBeCloseTo(10_000, -1);
+    expect(Number(datos.margenM2)).toBeGreaterThan(800);
+    expect(datos).toMatchObject({ precisionTipicaM: '5.0', precisionPeorM: '5.0', vertices: 4, enElPlano: true });
+  });
+
+  it('si el contorno llega en sentido horario, las esquinas siguen a su vértice', () => {
+    const [a, b, c, d] = cuadrado(100);
+    const datos = Dibujo.registrar(contexto, caminata({ geometria: [[[a!, d!, c!, b!]]] })).instantanea();
+    expect(datos.esquinas!.map(({ nombre }) => nombre)).toEqual(['a', 'd', 'c', 'b']);
+  });
+
+  it('rechaza una esquina con más de 30 m, esquinas que no cuadran y un archivo sin formato', () => {
+    const mala = ['a', 'b', 'c', 'd'].map((n) => esquina(n, n === 'c' ? 45 : 5));
+    expect(() => Dibujo.registrar(contexto, caminata({ esquinas: mala }))).toThrow(DibujoInvalido);
+    expect(() => Dibujo.registrar(contexto, caminata({ esquinas: [esquina('a')] }))).toThrow(/corresponden/);
+    expect(() => Dibujo.registrar(contexto, caminata({ metodo: 'archivo' }))).toThrow(/formato/);
+  });
+
+  it('un archivo no lleva margen ni precisiones', () => {
+    const datos = Dibujo.registrar(
+      contexto,
+      caminata({ metodo: 'tabla', esquinas: null, errorDeCierreM: null }),
+    ).instantanea();
+    expect(datos).toMatchObject({ margenM2: null, precisionTipicaM: null, esquinas: null });
+  });
+
+  it('anulado deja el plano y no se anula dos veces', () => {
+    const dibujo = Dibujo.registrar(contexto, caminata());
+    const anulacion = { motivo: 'error', usuarioId: 'u', cuando: new Date() };
+    dibujo.anular(anulacion);
+    expect(dibujo.instantanea()).toMatchObject({ estado: 'anulado', enElPlano: false });
+    expect(() => dibujo.anular(anulacion)).toThrow(DibujoYaAnulado);
+    expect(() => dibujo.ponerEnElPlano()).toThrow(DibujoYaAnulado);
+  });
+
+  it('avisa sin bloquear: título, menos de media manzana, cierre y lejanía', () => {
+    const datos = Dibujo.registrar(contexto, caminata({ errorDeCierreM: 12 })).instantanea();
+    const avisos = avisosDelDibujo(datos, {
+      latitud: '15.5',
+      longitud: '-90.5',
+      tituloM2: '20000.00',
+      manzanaM2: 30_000,
+    });
+    expect(avisos).toHaveLength(4);
+    expect(avisosDelDibujo(datos, { latitud: null, longitud: null, tituloM2: '10100', manzanaM2: 6987 })).toHaveLength(
+      1,
+    );
+  });
+});

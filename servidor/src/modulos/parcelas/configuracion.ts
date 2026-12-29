@@ -60,6 +60,25 @@ const unidadesDeLaEmpresa: DefinicionConfiguracion[] = [
   }),
 ];
 
+const dibujos: DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'parcelas.dibujos.segundos_por_esquina',
+    descripcion: 'Segundos que hay que estar quieto para marcar una esquina al caminar.',
+    esquema: z.number().int().min(5).max(120),
+    predeterminado: 20,
+    niveles: ['empresa', 'instalacion'],
+    publica: true,
+  }),
+  definirConfiguracion({
+    clave: 'parcelas.dibujos.precision_para_avisar',
+    descripcion: 'Metros de precisión del teléfono a partir de los cuales se avisa que la señal es mala.',
+    esquema: z.number().int().min(3).max(30),
+    predeterminado: 10,
+    niveles: ['empresa', 'instalacion'],
+    publica: true,
+  }),
+];
+
 const contratos: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'parcelas.contratos.meses_para_inscribir',
@@ -104,6 +123,7 @@ const especieDeLosContratos: DefinicionConfiguracion[] = [
 export const configuracionDeParcelas: DefinicionConfiguracion[] = [
   ...unidadesDeInstalacion,
   ...unidadesDeLaEmpresa,
+  ...dibujos,
   ...contratos,
   ...especieDeLosContratos,
 ];

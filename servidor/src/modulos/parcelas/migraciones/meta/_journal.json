@@ -57,6 +57,13 @@
       "when": 1798002070731,
       "tag": "0007_cu5de_articulo_y_unidad",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798519363420,
+      "tag": "0008_pa6_dibujos",
+      "breakpoints": true
     }
   ]
 }

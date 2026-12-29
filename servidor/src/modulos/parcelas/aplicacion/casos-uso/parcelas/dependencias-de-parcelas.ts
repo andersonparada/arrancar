@@ -17,6 +17,7 @@ import type { FichaDeParcelaDto } from '../../dto/parcela.dto.js';
 import type { ConsultasParcelas } from '../../puertos/consultas-parcelas.js';
 import type { ConfiguracionDeParcelas, AvisosDeParcela } from '../../puertos/configuracion-y-avisos.js';
 import type { ConsultasMediciones, RepositorioMediciones } from '../../puertos/mediciones.js';
+import type { RepositorioDibujos } from '../../puertos/dibujos.js';
 import type { ConsultasUsos, RepositorioUsos } from '../../puertos/usos.js';
 import type { LigasDeInmuebles, RepositorioParcelas } from '../../puertos/repositorio-parcelas.js';
 import type { LecturaDelArbolDeSuperficie } from '../../puertos/superficie-cultivable.js';
@@ -30,6 +31,7 @@ export interface DependenciasDeParcelas {
   ligas: LigasDeInmuebles;
   mediciones: RepositorioMediciones;
   consultasDeMediciones: ConsultasMediciones;
+  dibujos: RepositorioDibujos;
   usos: RepositorioUsos;
   consultasDeUsos: ConsultasUsos;
   arbolDeSuperficie: LecturaDelArbolDeSuperficie;
