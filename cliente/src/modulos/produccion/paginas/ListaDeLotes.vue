@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import { AYUDA_PRODUCCION } from '../ayuda';
+import AvisoDeCostosPendientes from '../componentes/costos/AvisoDeCostosPendientes.vue';
 import PreguntaDeCostos from '../componentes/costos/PreguntaDeCostos.vue';
 import TarjetasDeLotes from '../componentes/lotes/TarjetasDeLotes.vue';
 import { usarListaDeLotes } from '../composables/lotes/usar-lista-de-lotes';
@@ -27,6 +28,7 @@ const PESTANAS = [
       </BotonBase>
     </EncabezadoPagina>
     <PreguntaDeCostos />
+    <AvisoDeCostosPendientes />
     <div class="mb-4 flex gap-2" role="group" aria-label="Cuáles lotes ver">
       <BotonBase
         v-for="pestana in PESTANAS"

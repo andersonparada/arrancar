@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { esPositiva } from '../../composables/cantidades';
-import { type EdicionDeLote, type FilaDeLote } from '../../composables/lotes/edicion-de-lote';
+import { cuadraElRendimiento, type EdicionDeLote, type FilaDeLote } from '../../composables/lotes/edicion-de-lote';
 import {
   contestarIngrediente,
   ayudasDeRendimiento,
@@ -97,6 +97,7 @@ watch(
       :perdida-anotada="esPositiva(edicion.danada)"
       :pidio-anotar="algoSePerdio"
       :no-explica="salieronDeMas(edicion)"
+      :cuadra="cuadraElRendimiento(edicion)"
       @contestar="contestarSalida"
     >
       <ProductoDanado v-model="edicion" :unidad="unidad" :errores="errores" />

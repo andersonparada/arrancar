@@ -488,7 +488,7 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-4c** (hecho) | Pantallas con receta fija; nombre nuevo en Productos; «Preparados y vendidos» | frontend | 4b | Sin respuesta marcada; el cajero no ve costos |
 | **PRO-4d** | Opciones, «sin…» y «Usar otro ingrediente», servidor y pantalla | backend y frontend | 4c | C con sus sabores; elección incompleta; un artículo que la receta no permite |
 | **PRO-5** (hecho, falta la revisión estricta; §25) | Diferencias, poner al día, deshacer y avisos del cierre | backend | 2, 3 | B en A1 y A2; F; flete tardío y su anulación en 0.00; diciembre no cierra; quien compra no ve la bodega |
-| **PRO-5c** | Pantalla de costos por poner al día | frontend | 5 | Textos y permiso |
+| **PRO-5c** (hecho, falta revisarlo; §26) | Pantalla de costos por poner al día | frontend | 5 | Textos y permiso |
 | **PRO-6a** | Reportes: costo y margen; esperado contra real | backend y frontend | 4b, 5 | C en los dos regímenes; 66.00 de A1 |
 | **PRO-6b** | Reportes: estado de costo de producción y tope del mes | backend y frontend | 6a | I y J |
 | **PRO-QA** | Recorrido a 390 px con cada módulo apagado | pruebas-qa | Todo | A a J; cambiar la forma; faltante con otro ingrediente; hacer lotes sin ver costos |
@@ -793,3 +793,32 @@ costos pendientes; avisos del cierre; reglas de Contabilidad para `insumos_recal
   Producción se siguen por el origen de su partida.
 - Si una base de desarrollo ya tenía recálculos de lotes asentados antes de este paso, al volver a cambiar su costo se
   contarían otra vez. No hay clientes y el módulo no se ha publicado.
+
+## 26. PRO-5c: cómo quedó (pantalla, 2026-12-29)
+
+**Hecho.** «Costos por poner al día» (`/produccion/costos`, operación, `produccion.costos.ver`): frase con los lotes,
+cuánto sube o baja cada uno, «Poner al día» y lo ya puesto con «Deshacer» y su motivo. Aviso sobre «Lotes» y enlace en
+la revisión del cierre del inventario.
+
+**Decisiones.**
+- Un solo botón para todo. Antes de hacerlo, una confirmación dice cuántos lotes cambian y, por separado, cuánto sube y
+  cuánto baja.
+- Los botones exigen `produccion.costos.actualizar` y que el servidor diga que la persona ve todas las bodegas
+  (`veTodasLasBodegas`, nuevo en `GET /produccion/costos`). Sin ellas se explica; sin lo pendiente a la vista, el vacío
+  dice «en sus bodegas».
+- El hallazgo del cierre puede llevar `enlace` (contrato de Inventarios, opcional); se muestra solo a quien puede abrir
+  la pantalla. El cierre contable del año no lo lleva: su lista es de Contabilidad.
+- Sin Excel: es una pantalla de operación.
+
+**Restos de PRO-2d a PRO-4 resueltos.**
+- Si lo bueno más lo dañado ya es lo preparado, la pregunta del rendimiento deja de pedir respuesta y no se manda como
+  confirmada. La casilla de lo dañado no se mueve mientras se escribe.
+- Al cambiar de receta se olvida lo contestado sobre el rendimiento.
+- «en buen estado», «con daño» y «lo dañado» en vez de «buenos» y «dañados» junto a una cifra: no dependen del número ni
+  del género de la unidad.
+- El Excel de Productos (exportar, plantilla e importar) dice «Se hace aquí (con receta)» con Producción encendida y
+  sigue aceptando «Platillo»; apagada no cambia. Para eso las columnas de lista admiten `textosPorModulo`.
+- En la tarjeta de la lista de Productos ese tipo ocupa todo el ancho.
+
+**Pendiente.**
+- Revisión de este paso y recorrido en el navegador a 390 px (PRO-QA): no se levantó la aplicación.

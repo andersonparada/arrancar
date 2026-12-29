@@ -30,7 +30,8 @@ function rutasDeConsultaYPuesta(app: Aplicacion, { consultar, ponerAlDia }: Caso
   app.get(RUTA, {
     schema: { tags: etiquetas },
     preHandler: proteger({ permiso: 'produccion.costos.ver' }),
-    handler: (solicitud) => consultar.ejecutar(operadorDe(solicitud)),
+    handler: (solicitud) =>
+      consultar.ejecutar(operadorDe(solicitud), { veTodasLasBodegas: veTodasLasBodegas(solicitud) }),
   });
   app.post(`${RUTA}/poner-al-dia`, {
     schema: { tags: etiquetas },

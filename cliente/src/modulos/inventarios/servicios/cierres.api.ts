@@ -13,6 +13,8 @@ export interface Hallazgo {
   detalle: string[];
   /** El módulo que lo dijo, si no fue Inventarios. */
   modulo?: string;
+  /** La pantalla donde se resuelve, si el módulo que lo dijo la conoce. */
+  enlace?: { texto: string; ruta: string };
 }
 
 export interface ValorPorTipo {

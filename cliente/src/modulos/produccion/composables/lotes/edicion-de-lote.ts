@@ -1,5 +1,5 @@
 import type { CausaDePerdida, ConsumoAnotado, DatosDeLote, PropuestaDeLote } from '../../servicios/lotes.api';
-import { esMayor, restar, sinCeros } from '../cantidades';
+import { esMayor, restar, sinCeros, sumar } from '../cantidades';
 
 /** Lo que respondió quien anota a «¿Qué pasó?». */
 export type Respuesta = 'normal' | 'perdio' | null;
@@ -41,6 +41,12 @@ export function loteNuevo(claveDeCaptura: string, fecha: string): EdicionDeLote 
     ...{ preparada: '', producida: '', danada: '', causaDelDanado: null, respuestaDelRendimiento: null },
     ...{ sePerdioTodo: false, filas: [], manoDeObra: '', gastosIndirectos: '', codigoDeLote: '', venceEl: '' },
   };
+}
+
+/** Lo bueno más lo dañado es justo lo preparado: no hay diferencia de rendimiento que explicar. */
+export function cuadraElRendimiento({ preparada, producida, danada }: EdicionDeLote): boolean {
+  const salio = sumar(producida, danada);
+  return !esMayor(salio, preparada || '0') && !esMayor(preparada || '0', salio);
 }
 
 export const opcionDe = (fila: FilaDeLote) =>
@@ -100,6 +106,8 @@ export function conPropuesta(
   return {
     ...edicion,
     preparada: misma ? edicion.preparada : sinCeros(propuesta.preparada),
+    // Lo contestado sobre el rendimiento era de la otra receta.
+    respuestaDelRendimiento: misma ? edicion.respuestaDelRendimiento : null,
     filas: propuesta.ingredientes.map((i) => filaDe(i, previas.get(i.renglonId), misma)),
     ...datosPropuestos(propuesta, misma ? edicion.venceEl : ''),
   };
@@ -144,7 +152,7 @@ function salidaDe(edicion: EdicionDeLote) {
     cantidadProducida: todo ? '0' : edicion.producida,
     cantidadDanada: danada,
     causaDelDanado: esMayor(danada, '0') ? edicion.causaDelDanado : null,
-    diferenciaConfirmada: edicion.respuestaDelRendimiento !== null,
+    diferenciaConfirmada: edicion.respuestaDelRendimiento !== null && !cuadraElRendimiento(edicion),
   };
 }
 

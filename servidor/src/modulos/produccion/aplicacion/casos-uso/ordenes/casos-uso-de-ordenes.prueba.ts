@@ -131,6 +131,15 @@ describe('el cierre del mes', () => {
     expect(await codigos('2026-12-01', { lotesPendientes: 3 })).toContain('costos_de_lotes_por_poner_al_dia:bloquea');
   });
 
+  it('el de los costos lleva a la pantalla donde se ponen al día', async () => {
+    const caso = new RevisarCierreDeProduccion(dobles({ lotesPendientes: 1 }).dependencias);
+    const respuesta = await caso.ejecutar(operador, '2026-12-01');
+
+    expect(respuesta!.hallazgos).toContainEqual(
+      expect.objectContaining({ enlace: { texto: 'Ver los costos por poner al día', ruta: '/produccion/costos' } }),
+    );
+  });
+
   it('en diciembre, con Contabilidad y sin sueldos en el costo, avisa; en otro mes o sin ella, no', async () => {
     expect(await codigos('2026-12-01', { contabilidad: true })).toContain('lotes_sin_sueldos_ni_gas:aviso');
     expect(await codigos('2026-12-01', {})).not.toContain('lotes_sin_sueldos_ni_gas:aviso');
