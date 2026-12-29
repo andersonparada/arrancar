@@ -15,6 +15,20 @@
       "when": 1798515627002,
       "tag": "0001_fel_a4_reglas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798518932467,
+      "tag": "0002_fel_b1_solicitudes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798518933331,
+      "tag": "0003_fel_b1_reglas",
+      "breakpoints": true
     }
   ]
 }

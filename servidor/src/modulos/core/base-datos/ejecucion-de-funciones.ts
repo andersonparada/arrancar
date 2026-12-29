@@ -10,6 +10,7 @@
  * con su motivo junto a la firma.
  */
 import { DE_LA_APLICACION_DE_CULTIVOS, INTERNAS_DE_CULTIVOS } from './ejecucion-de-funciones-de-cultivos.js';
+import { DE_LA_APLICACION_DE_FACTURACION_FEL } from './ejecucion-de-funciones-de-facturacion-fel.js';
 import { DE_LA_APLICACION_DE_PLANILLA, INTERNAS_DE_PLANILLA } from './ejecucion-de-funciones-de-planilla.js';
 
 const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
@@ -87,6 +88,7 @@ export const FUNCIONES_DE_LA_APLICACION: readonly string[] = [
   ...DE_LA_APLICACION_DEL_RESTO,
   ...DE_LA_APLICACION_DE_CULTIVOS,
   ...DE_LA_APLICACION_DE_PLANILLA,
+  ...DE_LA_APLICACION_DE_FACTURACION_FEL,
 ];
 
 /** Las que solo llaman otras funciones: `arrancar_app` no las ejecuta. */
