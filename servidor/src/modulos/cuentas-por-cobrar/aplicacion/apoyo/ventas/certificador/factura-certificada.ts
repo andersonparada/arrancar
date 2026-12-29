@@ -6,6 +6,8 @@ import type {
   DteCertificado,
   SolicitudResuelta,
 } from '../../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
+import { lineasFacturables } from '../../../../dominio/documento-por-certificar.js';
+import { TotalDeFacturaNoCuadra } from '../../../../dominio/errores-de-facturas.js';
 import { lineasParaElLibro } from '../../../../dominio/venta-con-factura.js';
 import type { OrdenesDeFactura } from '../../../puertos/puertos-de-facturas.js';
 import type { VentaPorCertificar } from '../../../puertos/puertos-de-certificacion-de-venta.js';
@@ -40,6 +42,13 @@ export interface FacturaEscrita {
   numeroDeFactura: string;
 }
 
+/** Lo anotado en el Libro dice lo mismo que la venta. @throws TotalDeFacturaNoCuadra */
+function exigirElTotalDeLaVenta(venta: VentaPorCertificar, anotadoCentavos: number): void {
+  if (anotadoCentavos !== venta.totalCentavos) {
+    throw new TotalDeFacturaNoCuadra(anotadoCentavos, venta.totalCentavos);
+  }
+}
+
 /** El documento del Libro (que crea el cargo en la cartera) y, ligada a él y a su solicitud, la certificación. */
 export class FacturaCertificada {
   constructor(private readonly dependencias: DependenciasDeLaFactura) {}
@@ -47,6 +56,7 @@ export class FacturaCertificada {
   async registrar(operador: Operador, datos: Certificada): Promise<FacturaEscrita> {
     const fechaDeEmision = fechaLocalEn(datos.aviso.dte.emitidoEn, ZONA_HORARIA_POR_OMISION);
     const registrada = await this.anotarEnElLibro(operador, datos, fechaDeEmision);
+    exigirElTotalDeLaVenta(datos.factura, registrada.totalCentavos);
     const { serie, numero, documentoId, totalCentavos, retencionesCentavos } = registrada;
     const cargoId = datos.factura.clienteId ? await this.cargoDe(documentoId) : null;
     const certificacionId = await this.certificar(operador, datos, { serie, numero, documentoId, fechaDeEmision });
@@ -65,6 +75,8 @@ export class FacturaCertificada {
   private async anotarEnElLibro(operador: Operador, datos: Certificada, fechaEmision: string) {
     const { aviso, factura } = datos;
     const { clase, identificacion, nombre } = factura.receptor;
+    // Como en el XML: el combo no va, que sus componentes ya reparten su total.
+    const lineas = lineasFacturables(factura.lineas);
     return this.dependencias.facturas.registrar(operador, {
       ...{ tipoDte: factura.tipoDte, serie: aviso.serie!, numero: aviso.numero! },
       ...{ autorizacionFel: aviso.autorizacion!, fechaEmision, tipoConfirmado: true },
@@ -72,8 +84,8 @@ export class FacturaCertificada {
       receptor: { tipoDeIdentificacion: clase, nit: identificacion, nombre },
       ivaDelDteCentavos: aviso.dte.ivaCentavos,
       lineas: lineasParaElLibro(
-        factura.lineas,
-        factura.lineas.map((linea) => linea.totalCentavos),
+        lineas,
+        lineas.map((linea) => linea.totalCentavos),
       ),
       ...(factura.clienteId ? {} : { cobradoEnLaVenta: await this.cobrado(datos) }),
       motivoDelMesDeclarado: aviso.motivoDelMesDeclarado,
