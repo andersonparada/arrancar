@@ -59,8 +59,8 @@ declare module './mediador.contratos.js' {
       respuesta: RespuestaDeOrdenDeInventarios;
     };
     /**
-     * De qué lote sacar cada renglón (primero el que vence antes) y cuánto falta, sin mover nada. Nunca propone vencidos
-     * ni lo que ya se tomó. Toma los candados de los artículos: se piden todos los de la operación en una sola llamada.
+     * De qué lote sacar cada renglón (primero el que vence antes) y cuánto falta, sin mover nada. Nunca propone vencidos,
+     * lo que ya se tomó ni lo apartado por pérdidas que esperan aprobación. Toma los candados de los artículos: se piden todos los de la operación en una sola llamada.
      */
     'inventarios.proponer_lotes': {
       datos: {

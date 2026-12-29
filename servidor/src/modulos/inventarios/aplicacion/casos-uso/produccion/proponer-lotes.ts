@@ -2,6 +2,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { OrdenesEntreModulos } from '../../../../core/contratos/mediador.contratos.js';
+import { salidaVirtual } from '../../../dominio/apartado-por-perdida.js';
 import { aMovimientoDeCantidad } from '../../../dominio/costeo/movimientos-del-kardex.js';
 import { aDiezmilesimas, deDiezmilesimas } from '../../../dominio/decimales.js';
 import {
@@ -51,13 +52,12 @@ export class ProponerLotes {
     });
   }
 
-  /** Lo que se puede sacar de cada lote vigente de la bodega, ya sin lo que la misma operación tomó antes. */
+  /** Lo que se puede sacar de cada lote vigente de la bodega, sin lo apartado ni lo que la operación ya tomó. */
   private async disponibles(articulo: ArticuloParaMovimiento, pedido: Pedido): Promise<LoteDisponible[]> {
     const { almacen, lotes } = this.dependencias;
-    const movimientos = (await almacen.movimientosVigentes(articulo.id))
-      .filter((movimiento) => movimiento.bodegaId === pedido.bodegaId)
-      .map(aMovimientoDeCantidad);
-    const disponibles = disponibleDesde(movimientos, pedido.fecha);
+    const movimientos = (await almacen.movimientosVigentes(articulo.id)).map(aMovimientoDeCantidad);
+    const apartadas = (await almacen.cantidadesApartadas([articulo.id])).map(salidaVirtual);
+    const disponibles = disponibleDesde([...movimientos, ...apartadas], pedido.fecha);
     const candidatos = articulo.manejaLotes
       ? (await lotes.listar(articulo.id)).map((l) => ({ loteId: l.id, fechaDeVencimiento: l.fechaDeVencimiento }))
       : [{ loteId: null, fechaDeVencimiento: null }];

@@ -18,7 +18,7 @@ export interface CantidadApartada {
 }
 
 /** Como una salida al final de su día: nadie puede usar esa cantidad desde esa fecha. */
-const salidaVirtual = (apartada: CantidadApartada): MovimientoDeCantidad => ({
+export const salidaVirtual = (apartada: CantidadApartada): MovimientoDeCantidad => ({
   id: `apartado:${apartada.ajusteId}`,
   fecha: apartada.fecha,
   secuencia: Number.MAX_SAFE_INTEGER,

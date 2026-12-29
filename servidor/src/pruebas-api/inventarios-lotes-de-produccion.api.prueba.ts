@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Operador } from '../modulos/core/compartido/aplicacion/operador.js';
+import '../modulos/core/contratos/inventarios-perdidas.contratos.js';
 import '../modulos/core/contratos/inventarios-produccion.contratos.js';
 import { mediador } from '../modulos/core/mediador/contexto.js';
 import { cuadreDelKardex } from './soporte/cuadre-del-kardex.js';
@@ -48,6 +49,23 @@ const lotesDe = async (articuloId: string) =>
 const proponer = (fecha: string, renglones: Array<{ articuloId: string; cantidad: string }>) =>
   mediador.enviar(operador, 'inventarios.proponer_lotes', { bodegaId: e.bodegaId, fecha, renglones });
 
+const producirSinLote = (articuloId: string, cantidad: string) =>
+  mediador.enviar(operador, 'inventarios.registrar_entrada_de_produccion', {
+    origen: { modulo: 'produccion', documentoId: crypto.randomUUID() },
+    bodegaId: e.bodegaId,
+    fecha: '2026-03-05',
+    renglones: [{ articuloId, cantidad, costoCentavos: 1_000 }],
+  });
+
+const apartar = (articuloId: string, cantidad: string, loteId: string | null = null) =>
+  mediador.enviar(operador, 'inventarios.registrar_perdida_de_produccion', {
+    bodegaId: e.bodegaId,
+    fecha: '2026-03-08',
+    observaciones: 'Lote de producción n.º 1',
+    lineas: [{ articuloId, loteId, cantidad, causa: 'sin_causa_exceptuada' }],
+    puedeAprobar: false,
+  });
+
 describe('el lote de una entrada de producción', () => {
   it('nace con su vencimiento, y el mismo código con otra fecha se rechaza', async () => {
     const articulo = await conLotes();
@@ -90,12 +108,7 @@ describe('inventarios.proponer_lotes', () => {
 
   it('en un artículo sin lotes no cuenta con lo que una salida posterior ya usó', async () => {
     const articulo = await crearArticulo(e.cuenta.propietario, e.referencias);
-    await mediador.enviar(operador, 'inventarios.registrar_entrada_de_produccion', {
-      origen: { modulo: 'produccion', documentoId: crypto.randomUUID() },
-      bodegaId: e.bodegaId,
-      fecha: '2026-03-05',
-      renglones: [{ articuloId: articulo, cantidad: '10', costoCentavos: 1_000 }],
-    });
+    await producirSinLote(articulo, '10');
     const gasto = { bodegaId: e.bodegaId, fecha: '2026-03-20', renglones: [{ articuloId: articulo, cantidad: '7' }] };
     expect((await salida(e.cuenta.propietario, e, gasto)).estado).toBe(201);
 
@@ -104,5 +117,33 @@ describe('inventarios.proponer_lotes', () => {
     expect(respuesta.renglones).toEqual([
       { articuloId: articulo, lotes: [{ loteId: null, cantidad: '3.0000' }], faltante: '2.0000' },
     ]);
+  });
+
+  it('se salta el lote apartado entero por una pérdida por aprobar y propone el siguiente', async () => {
+    const articulo = await conLotes();
+    await producir(articulo, 'APARTADO', { vence: '2027-01-01' });
+    await producir(articulo, 'LIBRE', { vence: '2027-06-26' });
+    const ids = new Map((await lotesDe(articulo)).map((lote) => [lote.codigo, lote.id]));
+    expect((await apartar(articulo, '5', ids.get('APARTADO'))).estado).toBe('por_aprobar');
+
+    const respuesta = await proponer('2026-03-11', [{ articuloId: articulo, cantidad: '5' }]);
+
+    expect(respuesta.renglones).toEqual([
+      { articuloId: articulo, lotes: [{ loteId: ids.get('LIBRE'), cantidad: '5.0000' }], faltante: '0.0000' },
+    ]);
+  });
+
+  it('en un artículo sin lotes apartado en parte dice cuánto falta, aun con fecha anterior a lo apartado', async () => {
+    const articulo = await crearArticulo(e.cuenta.propietario, e.referencias);
+    await producirSinLote(articulo, '10');
+    await apartar(articulo, '4');
+
+    for (const fecha of ['2026-03-06', '2026-03-11']) {
+      const respuesta = await proponer(fecha, [{ articuloId: articulo, cantidad: '8' }]);
+
+      expect(respuesta.renglones).toEqual([
+        { articuloId: articulo, lotes: [{ loteId: null, cantidad: '6.0000' }], faltante: '2.0000' },
+      ]);
+    }
   });
 });
