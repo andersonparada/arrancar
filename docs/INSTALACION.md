@@ -1,7 +1,20 @@
 # Instalar, cuidar y recuperar Arrancar
 
-Guía para un servidor con Linux (probada con Ubuntu 22.04), Docker y el plugin Compose. Todas las órdenes se corren en
-`infra/`. Antes de confiar en un servidor o después de cambiar algo de `infra/` o del `Dockerfile`, corra la comprobación
+Guía para un servidor con Linux (probada con Ubuntu 22.04), Docker y el plugin Compose.
+
+Hay dos formas de instalar, y cada servidor usa una sola:
+
+| Forma | Para quién | Dónde se corren las órdenes |
+|---|---|---|
+| **Con el archivo de versión** | El servidor de un cliente. No lleva el código ni descarga nada | `/opt/arrancar`, como `root` (`sudo -i`) |
+| **Con git** | El servidor de Arrancar y los equipos de desarrollo | `infra/` |
+
+Con el archivo de versión siga «Con el archivo de versión» para instalar, actualizar y volver atrás. Lo demás de la guía
+(usuario de soporte, contraseñas, avisos, respaldos, restaurar) sirve igual: donde diga `infra/` es `/opt/arrancar`, y
+quite `--build` de las órdenes y salte `docker compose build`, porque no hay nada que construir. No use las secciones «Instalar», «Actualizar», «Cada
+mes» ni «Volver atrás», que son de git.
+
+Antes de confiar en un servidor o después de cambiar algo de `infra/` o del `Dockerfile`, corra la comprobación
 de punta a punta en un equipo de desarrollo: `bash infra/pruebas/probar-instalacion.sh` (instala, entra, sube un PDF,
 respalda cifrado, restaura en vacío y borra todo lo que creó). Las fallas del respaldo y de la restauración, provocadas
 una por una: `bash infra/pruebas/probar-fallas-del-respaldo.sh`. La copia en la nube, contra un almacenamiento S3 local
@@ -40,7 +53,179 @@ conecta como dueño de la base.
 5. Quien esté en el grupo `docker` manda en todo el servidor: que sea solo usted.
 6. La hora del servidor sincronizada (`timedatectl` debe decir `synchronized: yes`).
 
-## Instalar
+## Con el archivo de versión
+
+Cada versión son **dos archivos** que van juntos: `arrancar-AAAA.MM.DD-amd64.tar` y su firma,
+`arrancar-AAAA.MM.DD-amd64.tar.sig`. La firma demuestra que los hizo Arrancar y que nadie los cambió. Si un archivo está
+alterado, sin firma, firmado por otro o es más viejo que el instalado, se rechaza sin tocar nada. No hace falta internet
+para instalar ni para actualizar.
+
+El equipo necesita un procesador de 64 bits (`amd64`) con SSE4.2, Docker con el plugin Compose ya instalado y «Preparar
+el servidor» (arriba) hecho.
+
+### La llave con que se comprueban (una sola vez, la pone Arrancar)
+
+El archivo `/etc/arrancar/firmantes` tiene la llave **pública** de Arrancar. Se pone en la primera instalación, desde una
+copia que lleva Arrancar aparte (nunca la que venga junto al archivo de versión):
+
+```bash
+sudo install -d -m 755 /etc/arrancar &&
+sudo install -m 644 -o root -g root /media/usb-de-arrancar/firmantes /etc/arrancar/firmantes &&
+cut -d' ' -f3- /etc/arrancar/firmantes | ssh-keygen -lf -
+```
+
+La última orden muestra la huella (`SHA256:...`). **Compárela con la de la hoja de entrega impresa.** Si no es igual, no
+siga y llame a soporte.
+
+### Instalar por primera vez
+
+Conecte la memoria USB. Cambie la primera línea por el nombre del archivo:
+
+```bash
+archivo=/media/usb/arrancar-2027.01.15-amd64.tar
+sudo install -d -m 700 /opt/arrancar /root/entrada &&
+sudo cp "$archivo" "$archivo.sig" /root/entrada/ &&
+sudo -i
+```
+
+La última orden abre una terminal de `root`. En ella:
+
+```bash
+cd /root/entrada && archivo=$(ls arrancar-*.tar) &&
+ssh-keygen -Y verify -f /etc/arrancar/firmantes -I arrancar -n arrancar-version -s "$archivo.sig" < "$archivo" &&
+tar -xOf "$archivo" version.sh > version.sh &&
+bash version.sh abrir "$archivo" &&
+cd /opt/arrancar
+```
+
+Debe decir `Good "arrancar-version" signature` y «lista para la primera instalación». Si la comprobación falla, la
+segunda orden no sigue: no ejecute nada de ese archivo. Si ya había otro `.tar` en `/root/entrada`, bórrelo antes.
+
+Luego complete `.env` (ver «Qué poner en `.env`» abajo) y levante:
+
+```bash
+nano .env
+```
+
+```bash
+docker compose up -d
+docker compose ps          # postgres, app y respaldo «healthy»; migrar «Exited (0)»
+docker compose run --rm sembrar
+```
+
+**Qué poner en `.env`:** `DOMINIO`; las tres contraseñas (`openssl rand -hex 24`, una distinta para cada una);
+`SUPERACCESO_USUARIO` y `SUPERACCESO_CONTRASENA` (ver «Usuario de soporte»); `CLAVE_SECRETOS`
+(`openssl rand -base64 32`) y `RESPALDO_CLAVE_FIRMA` (`openssl rand -hex 32`). **No cambie `VERSION`.** Guarde una copia de
+todo el `.env` en un gestor de contraseñas: no va en los respaldos. Después de sembrar, borre el valor de
+`SUPERACCESO_CONTRASENA` y configure las copias («Copia externa» o «Copia en la nube»).
+
+Si `app` no arranca: `docker compose logs migrar app`.
+
+### Actualizar
+
+Elija una hora en que nadie esté trabajando: la aplicación se detiene unos minutos. Antes, mire los intentos de entrar
+(«Intentos de entrar»), porque ese registro se pierde. Copie los dos archivos de la memoria a cualquier carpeta.
+
+```bash
+sudo -i
+```
+
+```bash
+/opt/arrancar/version.sh abrir /media/usb/arrancar-2027.02.15-amd64.tar
+```
+
+`abrir` comprueba la firma y prepara la versión **sin tocar lo que está funcionando**; puede hacerlo de día. Luego:
+
+```bash
+/opt/arrancar/version.sh actualizar 2027.02.15
+```
+
+`actualizar` detiene la aplicación, hace un respaldo y comprueba que se puede leer, instala la nueva y espera a que
+responda. Debe terminar con «Versión 2027.02.15 instalada». Entre y abra un documento subido antes. No hay forma de
+saltarse el respaldo.
+
+Use siempre el `/opt/arrancar/version.sh` instalado, **nunca** un guion que venga en la memoria USB.
+
+Se guardan solo la versión actual y la anterior; las más viejas se borran solas.
+
+### Volver atrás
+
+Solo se puede volver **a la versión anterior**:
+
+```bash
+sudo -i
+```
+
+```bash
+/opt/arrancar/version.sh volver
+```
+
+- Si la versión nueva no cambió la base de datos, vuelve enseguida y **no se pierde nada**.
+- Si la cambió, avisa la fecha del respaldo que se hizo antes de actualizar y que **se pierde todo lo registrado después**.
+  Para seguir hay que escribir `PERDER`; con cualquier otra cosa no hace nada. Antes de borrar guarda un respaldo de
+  rescate y comprueba que el anterior se puede leer. Al terminar, revise los usuarios de soporte («Después de
+  restaurar»).
+- El respaldo anterior se conserva como los demás (`DIAS_RETENCION`, y al menos los 14 más nuevos): no deje para semanas
+  después la decisión de volver.
+
+### Si algo falla
+
+El mensaje empieza por `ERROR:` y dice qué pasó.
+
+| Lo que dice | Qué hacer |
+|---|---|
+| La firma no es válida / Falta la firma | Vuelva a copiar **los dos** archivos. Si se repite, no use esa memoria y llame a soporte |
+| Falta /etc/arrancar/firmantes, o alguien más que root puede cambiarlo | Póngalo como en «La llave con que se comprueban» |
+| No es más nueva que la instalada | Ese archivo es viejo. Para regresar a la anterior es `volver` |
+| Es para «amd64» y este servidor es «arm64» / procesador demasiado antiguo | Ese equipo no sirve para Arrancar |
+| No coinciden las sumas / No se pudieron cargar las imágenes | El disco o la copia fallaron: repita `abrir`; revise el disco |
+| No hay espacio | Libere disco (respaldos viejos en otro equipo, no los borre sin copia) y repita |
+| La base de datos no está sana | `docker compose ps` y `docker compose logs postgres`, en `/opt/arrancar` |
+| El respaldo previo falló | No cambió nada. `docker compose logs --tail 50 respaldo` |
+| La versión X no arrancó | La aplicación queda cerrada a propósito. Vea `docker compose logs migrar app caddy` y corra `volver` |
+| Hay una actualización a X sin terminar | Repita `actualizar X` o corra `volver`. Pasa si se fue la luz |
+| Hay una vuelta atrás sin terminar | Repita `volver` |
+| El respaldo previo no está o no se puede leer | No se borró nada. Llame a soporte |
+
+Si la versión que no arrancó ya no tiene remedio, `volver` deja el servidor como antes de actualizar.
+
+### Pasar de git a los archivos de versión
+
+Para un servidor que ya se instaló con git. Primero ponga la llave (arriba). Desde la carpeta del repositorio:
+
+```bash
+archivo=/media/usb/arrancar-2027.01.15-amd64.tar
+cd infra && docker compose stop app respaldo nube &&
+sudo install -d -m 700 /opt/arrancar /root/entrada &&
+sudo cp -a ./. /opt/arrancar/ &&
+sudo chown root:root /opt/arrancar /opt/arrancar/.env &&
+sudo chmod 700 /opt/arrancar &&
+sudo cp "$archivo" "$archivo.sig" /root/entrada/ &&
+sudo -i
+```
+
+```bash
+cd /root/entrada && archivo=$(ls arrancar-*.tar) &&
+ssh-keygen -Y verify -f /etc/arrancar/firmantes -I arrancar -n arrancar-version -s "$archivo.sig" < "$archivo" &&
+tar -xOf "$archivo" version.sh > version.sh &&
+bash version.sh abrir "$archivo"
+```
+
+```bash
+bash /root/entrada/version.sh actualizar 2027.01.15     # la versión del archivo
+```
+
+El proyecto se sigue llamando `arrancar`, así que usa la misma base y los mismos archivos. Los respaldos de antes quedan
+copiados en `/opt/arrancar/respaldos`. Si en `.env` las carpetas de respaldo tienen rutas relativas propias, revíselas.
+**Esa primera vez `volver` no sirve**, porque no hay una versión anterior guardada: si algo sale mal se vuelve con «Volver
+atrás» de git, desde la carpeta del repositorio. No borre esa carpeta hasta haber usado la nueva unos días.
+
+### Restaurar en un servidor nuevo
+
+Instale la misma versión del respaldo o una más nueva («Instalar por primera vez», hasta llenar `.env` con la copia que
+guardó, **sin** `up -d` ni sembrar) y siga «Restaurar». Un cambio de versión mayor de PostgreSQL no se hace por esta vía.
+
+## Instalar con git
 
 ```bash
 git clone <repositorio> arrancar && cd arrancar/infra
@@ -314,7 +499,7 @@ ocupa disco dos veces. Si la nube falla, lo pendiente se acumula ahí, como máx
 **Si algo falla:** `docker compose logs --tail 50 nube`. El aviso de la aplicación dice el motivo (red, credencial, reloj
 desajustado…). Si cambia de bucket, de dirección o de prefijo, todo lo que haya en el servidor vuelve a subirse.
 
-## Actualizar
+## Actualizar (con git)
 
 La aplicación se detiene antes del respaldo: así no se anota nada que después se pueda perder. Anote primero la versión de
 hoy (`git log --oneline -1` y `grep VERSION .env`).
@@ -374,7 +559,7 @@ funciona, vuelva como en el primer caso de «Volver atrás» (sin el `git checko
 servidor. Cuando todo ande, libere disco: `docker builder prune -f` y `docker image rm` de las etiquetas `arrancar` y
 `arrancar-respaldo` más viejas que la anterior.
 
-## Volver atrás
+## Volver atrás (con git)
 
 **Si la actualización no aplicó ninguna migración** (`git diff --name-only <versión anterior> main | grep /migraciones/`
 no muestra nada):
@@ -417,7 +602,7 @@ Si llegó a restaurar, revise además los usuarios de soporte («Después de res
 ## Restaurar
 
 Solo en una instalación **vacía** (servidor nuevo, o volúmenes borrados como arriba). En un servidor nuevo: siga
-«Instalar» hasta llenar `.env` **con la copia que guardó** (`CLAVE_SECRETOS`, `RESPALDO_CLAVE_FIRMA`, las llaves y
+la instalación (con git o con el archivo de versión) hasta llenar `.env` **con la copia que guardó** (`CLAVE_SECRETOS`, `RESPALDO_CLAVE_FIRMA`, las llaves y
 destinos; las contraseñas de la base pueden ser nuevas) y, **sin** `up -d` completo ni sembrar:
 
 **Desde un paquete del servidor** (póngalo en `respaldos/`):
@@ -466,7 +651,7 @@ sembrar. Al terminar, entre y abra un documento.
 
 ### Recuperar desde la nube
 
-En un servidor nuevo: siga «Instalar» hasta llenar `.env` **con la copia que guardó** (aquí importan `RESPALDO_CLAVE_FIRMA`,
+En un servidor nuevo: siga la instalación hasta llenar `.env` **con la copia que guardó** (aquí importan `RESPALDO_CLAVE_FIRMA`,
 `CLAVE_SECRETOS` y las variables `RESPALDO_NUBE_*`), sin `up -d` ni sembrar. La credencial **que recupera** se escribe en
 la terminal, no en `.env` (`read -rs` no la muestra ni la deja en el historial):
 

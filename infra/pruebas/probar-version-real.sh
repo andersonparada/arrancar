@@ -248,8 +248,11 @@ completar_env
 for imagen in $PRUEBA $PRUEBA-respaldo; do docker tag "$imagen:$B" "$imagen:actual"; done
 compose up -d --no-build
 sembrar_y_meter_datos
-con_guion "$T/git/infra/version/version.sh" abrir "$(archivo_de $B)" || fallar 'no abrió sobre la de git'
-bien actualizar $B
+# Todavía no hay /opt/arrancar/version.sh: se usa el que viene en el archivo, ya comprobada su firma.
+ssh-keygen -Y verify -f "$ARRANCAR_FIRMANTES" -I arrancar -n arrancar-version -s "$(archivo_de $B).sig" <"$(archivo_de $B)"
+tar -xOf "$(archivo_de $B)" version.sh >"$T/entrada/version.sh"
+con_guion "$T/entrada/version.sh" abrir "$(archivo_de $B)" || fallar 'no abrió sobre la de git'
+con_guion "$T/entrada/version.sh" actualizar $B || fallar 'no actualizó desde la de git'
 comprobar_datos
 [ "$(tabla_de_b)" = t ] || fallar 'no migró desde la de git'
 mal 'No hay una versión anterior guardada' volver
