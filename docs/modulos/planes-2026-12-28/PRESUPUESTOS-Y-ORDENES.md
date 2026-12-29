@@ -594,7 +594,7 @@ que paga IVA; otro régimen: cualquiera) y el concepto no pide datos de interese
 | A7 | **Hecho (29-12-2026, `PRES-A7`).** Pantalla, impresión y Excel de dinero por mes | A6 | Bajo |
 | QA-20-R | **Hecho (29-12-2026).** Arreglos de la pasada de QA de Presupuestos ([QA-20.md](QA-20.md)) | A7 | Bajo |
 | | **B. Me llegó** (se publica junto) | | |
-| B1 | Diseño detallado: vales comunes con FIN, orden de candados, salida sin factura | Contador y seguridad | — |
+| B1 | **Hecho (29-12-2026, `MLL-B1`).** Diseño detallado: [ME-LLEGO.md](ME-LLEGO.md) | Contador y seguridad | — |
 | B2 | Servidor: entrada, estimación según régimen y devolución antes de la factura | B1 | Alto |
 | B3 | Servidor: ligar, desligar, capacidad de línea, ajuste en ambos sentidos y baja | B2 | Alto |
 | B4 | Contabilidad: rol, reglas y revisión del cierre | B3 | Alto |
