@@ -18,12 +18,15 @@ export interface DatosDelEstadoDeCosto {
   manoDeObraCentavos: number;
   indirectosCentavos: number;
   cambiosDeCostoCentavos: number;
-  enProceso: InventarioDeLoHecho & { otrasSalidasCentavos: number };
+  /** `otrasSalidasCentavos` no incluye lo vendido: eso sigue en el costo de producción y en el de lo vendido. */
+  enProceso: InventarioDeLoHecho & { otrasSalidasCentavos: number; vendidoCentavos: number };
   terminado: InventarioDeLoHecho & { vendidoCentavos: number };
   /** Los ingredientes de lo que se hace al vender. */
   alVenderCentavos: number;
   /** Falso: la empresa no vende (ni vendió), así que las ventas no se nombran. */
   conVentas: boolean;
+  /** Cambios de costo de lo que salió sin venderse y la empresa carga al costo de ventas; cero si no lo hace así. */
+  sinVenderAlCostoCentavos: number;
   /** Lo que cambió de costo y todavía no se pone al día. */
   pendienteCentavos: number;
 }
@@ -63,13 +66,14 @@ function produccion(d: DatosDelEstadoDeCosto): { renglones: Renglon[]; total: nu
 
 /** Lo que del total no está en la bodega ni se vendió: se donó, se perdió o entró por otro lado. */
 function seccionDeSalidas(d: DatosDelEstadoDeCosto, total: number): SeccionDeReporte {
-  const { terminado, alVenderCentavos, conVentas } = d;
-  const vendido = terminado.vendidoCentavos + alVenderCentavos;
+  const { terminado, enProceso, alVenderCentavos, sinVenderAlCostoCentavos, conVentas } = d;
+  const vendido = terminado.vendidoCentavos + enProceso.vendidoCentavos + alVenderCentavos + sinVenderAlCostoCentavos;
   const salidas = total + terminado.inicialCentavos - terminado.finalCentavos;
   const fin: Renglon[] = conVentas
     ? [
         ...siHay('Menos: otras salidas, netas (pérdidas, donaciones, compras y ajustes)', salidas - vendido),
         ['Costo de lo vendido', vendido],
+        ...siHay('De ello, cambios de costo de lo que salió sin venderse', sinVenderAlCostoCentavos),
       ]
     : [['Salidas de producto terminado, netas (pérdidas, donaciones y ajustes)', salidas]];
   const renglones: Renglon[] = [

@@ -9,5 +9,7 @@ import type { PeriodoDeReporte } from './consultas-de-reportes.js';
 export interface DatosAjenosDeReportes {
   ventas(operador: Operador, periodo: PeriodoDeReporte, articuloIds: string[]): Promise<VentasDeUnArticulo[] | null>;
   gastoDelMes(operador: Operador, mes: { anio: number; mes: number }): Promise<GastoDeProduccionDelMes | null>;
+  /** La opción de Contabilidad sobre lo ya salido; nulo sin Contabilidad. */
+  ajusteDeLoSalido(operador: Operador): Promise<'segun_destino' | 'costo_de_ventas' | null>;
   empresa(operador: Operador): Promise<{ nombre: string; nit: string | null }>;
 }

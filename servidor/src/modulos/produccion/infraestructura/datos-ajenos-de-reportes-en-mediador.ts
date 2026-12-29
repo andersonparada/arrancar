@@ -1,4 +1,5 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import '../../core/contratos/contabilidad.contratos.js';
 import '../../core/contratos/empresas.contratos.js';
 import '../../core/contratos/produccion-reportes.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
@@ -15,6 +16,11 @@ export class DatosAjenosDeReportesEnMediador implements DatosAjenosDeReportes {
   async gastoDelMes(operador: Operador, mes: { anio: number; mes: number }) {
     const [respuesta] = await mediador.preguntarATodos(operador, 'produccion.gasto_del_mes', mes);
     return respuesta?.respuesta ?? null;
+  }
+
+  async ajusteDeLoSalido(operador: Operador) {
+    const [respuesta] = await mediador.preguntarATodos(operador, 'contabilidad.politica_de_inventarios', {});
+    return respuesta?.respuesta.ajusteDeLoSalido ?? null;
   }
 
   async empresa(operador: Operador) {

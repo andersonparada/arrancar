@@ -2,6 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { PeriodoDeReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import type { DatosDelEstadoDeCosto } from '../../dominio/reportes/estado-de-costo.js';
+import { ajustesAlVender, ajustesDeLoHecho } from './ajustes-de-lo-salido.consulta.js';
 import { filasDe, terminadosEn } from './reportes-de-lotes.consulta.js';
 
 /** Lo que se hace aquí por lote: su inventario es el «en proceso» y el «terminado» del estado de costo. */
@@ -10,6 +11,19 @@ const POR_LOTE = sql`select articulo_id from produccion.recetas where se_hace = 
 const delLote = ({ desde, hasta }: PeriodoDeReporte, columna: string) =>
   sql`${sql.raw(columna)} between ${desde}::date and ${hasta}::date`;
 
+/** Lo puesto al día, sin lo de consumos hechos por lote: ese cambio ya entró en el lote que los hizo. */
+const cambiosPuestosAlDia = (periodo: PeriodoDeReporte) => sql`select coalesce(sum(x.monto), 0)
+    from produccion.diferencias_de_costo x
+    join produccion.actualizaciones_de_costo a on a.id = x.actualizacion_id and a.estado = 'vigente'
+    join inventarios.movimientos m on m.id = x.movimiento_id
+   where ${delLote(periodo, 'a.fecha')} and m.articulo_id not in (${POR_LOTE})`;
+
+/** Lo que falta poner al día: solo de lotes que se ven (la orden lleva la bodega) y siguen terminados. */
+const porPonerAlDia = sql`select coalesce(sum(x.monto), 0)
+    from produccion.diferencias_de_costo x
+    join produccion.ordenes o on o.id = x.orden_id and o.estado = 'terminada'
+   where x.actualizacion_id is null`;
+
 /** Lo que entró a los lotes del período. Lo que se hace aquí y usa otro lote no cuenta: ya está en su costo. */
 const deLosLotes = (periodo: PeriodoDeReporte) => sql`select
     (select coalesce(sum(c.costo), 0) from produccion.consumos_de_orden c
@@ -17,20 +31,21 @@ const deLosLotes = (periodo: PeriodoDeReporte) => sql`select
       where ${terminadosEn(periodo)} and c.articulo_id not in (${POR_LOTE}))::text as insumos,
     coalesce(sum(o.mano_de_obra), 0)::text as "manoDeObra",
     coalesce(sum(o.gastos_indirectos), 0)::text as indirectos,
-    (select coalesce(sum(a.monto), 0) from produccion.actualizaciones_de_costo a
-      where a.estado = 'vigente' and ${delLote(periodo, 'a.fecha')})::text as cambios,
-    (select coalesce(sum(d.monto), 0) from produccion.diferencias_de_costo d
-      where d.actualizacion_id is null)::text as pendiente
+    (${cambiosPuestosAlDia(periodo)})::text as cambios,
+    (${porPonerAlDia})::text as pendiente
   from produccion.ordenes o where ${terminadosEn(periodo)}`;
 
 const EN_PROCESO = sql`a.tipo_de_inventario = 'producto_en_proceso'`;
 const TERMINADO = sql`a.tipo_de_inventario <> 'producto_en_proceso'`;
 
-/** Los movimientos vigentes de lo que se hace por lote, de un grupo, con su documento (que lleva las bodegas). */
+/** Los artículos `m.articulo_id` que se hacen por lote, de un grupo. */
+const hechosDe = (grupo: SQL) => sql`m.articulo_id in (${POR_LOTE}) and ${grupo}`;
+
+/** Sus movimientos vigentes, con su documento (que lleva las bodegas). */
 const movimientosDe = (grupo: SQL) => sql`inventarios.movimientos m
     join inventarios.documentos d on d.id = m.documento_id
     join inventarios.articulos a on a.id = m.articulo_id
-   where m.vigente and m.articulo_id in (${POR_LOTE}) and ${grupo}`;
+   where m.vigente and ${hechosDe(grupo)}`;
 
 /** Saldo al empezar y al terminar, lo vendido (menos lo devuelto) y lo demás que salió del período. */
 const inventarioDe = ({ desde, hasta }: PeriodoDeReporte, grupo: SQL) => sql`select
@@ -66,19 +81,34 @@ const saldos = (fila: Cifras) => ({
   finalCentavos: centavos(fila, 'final'),
 });
 
+const una = async (consulta: SQL) => (await filasDe<Cifras>(consulta))[0]!;
+
+/** El inventario de un grupo: lo vendido lleva sus cambios de costo y las otras salidas no incluyen las ventas. */
+async function grupoDe(periodo: PeriodoDeReporte, grupo: SQL) {
+  const fila = await una(inventarioDe(periodo, grupo));
+  const ajustes = await una(ajustesDeLoHecho(periodo, hechosDe(grupo)));
+  return {
+    ...saldos(fila),
+    vendidoCentavos: centavos(fila, 'vendido') + centavos(ajustes, 'vendido'),
+    otrasSalidasCentavos: centavos(fila, 'otras') - centavos(fila, 'vendido'),
+    sinVenderCentavos: centavos(ajustes, 'sinVender'),
+  };
+}
+
 export async function estadoDeCosto(periodo: PeriodoDeReporte): Promise<Omit<DatosDelEstadoDeCosto, 'conVentas'>> {
-  const una = async (consulta: SQL) => (await filasDe<Cifras>(consulta))[0]!;
   const lotes = await una(deLosLotes(periodo));
-  const enProceso = await una(inventarioDe(periodo, EN_PROCESO));
-  const terminado = await una(inventarioDe(periodo, TERMINADO));
+  const { sinVenderCentavos: deEnProceso, ...enProceso } = await grupoDe(periodo, EN_PROCESO);
+  const { sinVenderCentavos: deTerminado, otrasSalidasCentavos: _, ...terminado } = await grupoDe(periodo, TERMINADO);
+  const ingredientes = centavos(await una(alVender(periodo)), 'costo');
   return {
     insumosCentavos: centavos(lotes, 'insumos'),
     manoDeObraCentavos: centavos(lotes, 'manoDeObra'),
     indirectosCentavos: centavos(lotes, 'indirectos'),
     cambiosDeCostoCentavos: centavos(lotes, 'cambios'),
     pendienteCentavos: centavos(lotes, 'pendiente'),
-    enProceso: { ...saldos(enProceso), otrasSalidasCentavos: centavos(enProceso, 'otras') },
-    terminado: { ...saldos(terminado), vendidoCentavos: centavos(terminado, 'vendido') },
-    alVenderCentavos: centavos(await una(alVender(periodo)), 'costo'),
+    enProceso,
+    terminado,
+    alVenderCentavos: ingredientes + centavos(await una(ajustesAlVender(periodo, POR_LOTE)), 'costo'),
+    sinVenderAlCostoCentavos: deEnProceso + deTerminado,
   };
 }

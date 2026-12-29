@@ -17,8 +17,12 @@ export interface EscenarioConReceta extends EscenarioConDescarga {
   unidades: { libra: string; unidad: string; onza: string };
 }
 
-export async function prepararVentaConReceta(entorno: EntornoApi, nombre: string): Promise<EscenarioConReceta> {
-  const e = await prepararDescarga(entorno, nombre, ['produccion']);
+export async function prepararVentaConReceta(
+  entorno: EntornoApi,
+  nombre: string,
+  modulos: string[] = [],
+): Promise<EscenarioConReceta> {
+  const e = await prepararDescarga(entorno, nombre, ['produccion', ...modulos]);
   const lista = (await e.cuenta.propietario.get('/api/inventarios/unidades')).cuerpo as {
     id: string;
     nombre: string;

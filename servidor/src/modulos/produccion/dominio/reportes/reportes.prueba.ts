@@ -81,7 +81,8 @@ describe('estado de costo de producción (caso I)', () => {
   const datos = {
     ...{ insumosCentavos: 113_000, manoDeObraCentavos: 15_000, indirectosCentavos: 6_000 },
     ...{ cambiosDeCostoCentavos: 0, pendienteCentavos: 0, alVenderCentavos: 2_183, conVentas: true },
-    enProceso: { inicialCentavos: 0, finalCentavos: 0, otrasSalidasCentavos: 0 },
+    sinVenderAlCostoCentavos: 0,
+    enProceso: { inicialCentavos: 0, finalCentavos: 0, otrasSalidasCentavos: 0, vendidoCentavos: 0 },
     terminado: { inicialCentavos: 0, finalCentavos: 92_980, vendidoCentavos: 41_020 },
   };
 
@@ -93,6 +94,30 @@ describe('estado de costo de producción (caso I)', () => {
     expect(reporte.secciones[0]!.filas.map((f) => f.concepto)).not.toContain(
       'Menos: otras salidas, netas (pérdidas, donaciones, compras y ajustes)',
     );
+  });
+
+  it('lo vendido de lo que estaba en proceso queda en la producción y en el costo de lo vendido', () => {
+    const enProceso = { ...datos.enProceso, vendidoCentavos: 600 };
+
+    const reporte = armarEstadoDeCosto({
+      ...datos,
+      enProceso,
+      terminado: { ...datos.terminado, finalCentavos: 92_380 },
+    });
+
+    expect(reporte.filas.at(-1)).toMatchObject({ monto: '1361.83' });
+    expect(reporte.secciones[0]!.filas.at(-1)).toEqual({ concepto: 'Costo de lo vendido', monto: '438.03' });
+  });
+
+  it('lo salido sin venderse que va al costo de ventas sale en su renglón', () => {
+    const terminado = { ...datos.terminado, finalCentavos: 91_855 };
+
+    const reporte = armarEstadoDeCosto({ ...datos, terminado, sinVenderAlCostoCentavos: 1_125 });
+
+    expect(reporte.secciones[0]!.filas.slice(-2)).toEqual([
+      { concepto: 'Costo de lo vendido', monto: '443.28' },
+      { concepto: 'De ello, cambios de costo de lo que salió sin venderse', monto: '11.25' },
+    ]);
   });
 
   it('sin ventas en la empresa no las nombra', () => {

@@ -65,10 +65,13 @@ const estadoDeCosto: DefinicionDeReporte = {
   clave: 'estado-de-costo',
   titulo: 'Estado de costo de producción',
   conMontos: true,
-  async leer({ consultas }, { periodo, vista }) {
+  async leer({ consultas, ajenos }, { operador, periodo, vista }) {
     const datos = await consultas.estadoDeCosto(periodo);
-    const huboVentas = datos.alVenderCentavos !== 0 || datos.terminado.vendidoCentavos !== 0;
-    return armarEstadoDeCosto({ ...datos, conVentas: huboVentas || vista.ventas !== 'modulo_apagado' });
+    const vendidos = [datos.alVenderCentavos, datos.terminado.vendidoCentavos, datos.enProceso.vendidoCentavos];
+    const conVentas = vendidos.some((centavos) => centavos !== 0) || vista.ventas !== 'modulo_apagado';
+    const todoAlCosto = (await ajenos.ajusteDeLoSalido(operador)) === 'costo_de_ventas';
+    const sinVenderAlCostoCentavos = todoAlCosto ? datos.sinVenderAlCostoCentavos : 0;
+    return armarEstadoDeCosto({ ...datos, sinVenderAlCostoCentavos, conVentas });
   },
 };
 

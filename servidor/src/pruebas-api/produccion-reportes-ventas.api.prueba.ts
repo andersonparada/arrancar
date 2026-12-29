@@ -2,19 +2,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
-import { fijarVariable } from './soporte/escenario-de-ajustes.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
-import { anotar, gasto, lote } from './soporte/escenario-de-lotes.js';
-import { prepararMermelada } from './soporte/escenario-de-mermelada.js';
-import { conUnidades } from './soporte/escenario-de-produccion.js';
-import {
-  bananaSplit,
-  prepararVentaConReceta,
-  venderEnEfectivo,
-  type EscenarioConReceta,
-} from './soporte/escenario-de-venta-con-receta.js';
-import { crearProducto } from './ventas-con-descarga.soporte.js';
-import { VENTAS, ventaDe } from './ventas-y-cobros.soporte.js';
+import { prepararReporteConVentas } from './soporte/escenario-de-reporte-con-ventas.js';
+import type { EscenarioConReceta } from './soporte/escenario-de-venta-con-receta.js';
 
 const PERIODO = `desde=2026-01-01&hasta=${HOY}`;
 
@@ -22,27 +12,7 @@ const entorno = usarEntornoApi();
 let e: EscenarioConReceta;
 
 beforeAll(async () => {
-  e = await prepararVentaConReceta(entorno, 'Reportes');
-  await fijarVariable(entorno, e, { clave: 'produccion.costos.incluir_mano_de_obra', valor: true });
-  const produccion = await conUnidades(e);
-  const m = await prepararMermelada(produccion);
-  await anotar(e.cuenta.propietario, lote(produccion, m, { consumos: gasto(m, { fresaUsada: '80' }) }));
-  const frasco = await crearProducto(e, {
-    ...{ tipo: 'articulo', articuloId: m.producto, descarga: 'existencia', precio: '30.00' },
-  });
-  const [{ id: loteId }] = (await comoPropietario<{ id: string }>(
-    `select lote_id as id from produccion.ordenes where empresa_id = $1`,
-    [e.cuenta.empresaId],
-  )) as [{ id: string }];
-  const split = await bananaSplit(e);
-  const frascos = ventaDe(e, {
-    lineas: [{ productoId: frasco, cantidad: '30', loteId }],
-    pagos: [{ medioId: e.medios.efectivo, monto: '900.00' }],
-  });
-  const vendidos = await e.vendedor.post(VENTAS, frascos);
-  expect(vendidos.estado, JSON.stringify(vendidos.cuerpo)).toBe(201);
-  const helado = await venderEnEfectivo(e, [{ productoId: split.productoId, precio: 35 }]);
-  expect(helado.estado, JSON.stringify(helado.cuerpo)).toBe(201);
+  ({ e } = await prepararReporteConVentas(entorno, 'Reportes'));
 });
 
 async function ver(clave: string) {
