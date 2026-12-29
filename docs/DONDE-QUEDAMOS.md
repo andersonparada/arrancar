@@ -49,6 +49,7 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **11:45 (29-12), unido en `union-c`:** Factura electrónica C11 y C12 (Cuentas por cobrar `0069` a `0075`, Contabilidad `0048`; restos en `restos/FEL-C11-y-C12.md`). **En marcha, uno a la vez:** `fel-6.js` (C13 a C15; `t_fel13`, `t_fel15`). Después: recorrido C16, suite s87 y publicar.
 - **09:10 (29-12), publicado:** `main` = `d6d94774` (suite s86 en verde: servidor 28,374, cliente 8,553, generador 55; demo de enero 61 de 61). Trae Producción completa (apagada) y los detalles 4A y 4B. **Unido después en `union-c`:** Factura electrónica C9 y C10 (Cuentas por cobrar `0067` y
   `0068`; restos en `restos/FEL-C9-y-C10.md`). **En marcha, uno a la vez:** `fel-5.js` (C11 y C12; `t_fel11`, `t_fel12`).
 - **08:20 (29-12):** Producción completa unida en `union-c` (PRO-6 y correcciones del recorrido; pendientes en `planes-2026-12-28/PRO-QA.md`). **Suite s86 corriendo** con esto y los detalles 4A y 4B. Al salir en verde y publicarse, sigue Factura electrónica (C9 y C10 por unir, C11 en adelante).
