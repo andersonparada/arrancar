@@ -13,6 +13,7 @@ import { rutasDeCondicionesComponidas } from './composicion/condiciones.js';
 import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
 import { configuracionDeCuentasPorCobrar } from './configuracion.js';
 import { rutasDeFuncionesComponidas, valoresDeSesionDeFunciones } from './composicion/funciones.js';
+import { rutasDeInteresesComponidas, valoresDeSesionDeIntereses } from './composicion/intereses.js';
 import { rutasSinCarteraComponidas } from './composicion/sin-cartera.js';
 import { rutasDeSaldosComponidas } from './composicion/saldos.js';
 import { rutasDeSaldosInicialesComponidas } from './composicion/saldos-iniciales.js';
@@ -77,7 +78,10 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
   ],
   recursosSensibles: RECURSOS_SENSIBLES_DE_VENTAS,
   configuracion: conEtiquetas(configuracionDeCuentasPorCobrar, ETIQUETAS_DE_CUENTAS_POR_COBRAR),
-  valoresDeSesion: valoresDeSesionDeFunciones,
+  valoresDeSesion: async (contexto) => ({
+    ...(await valoresDeSesionDeFunciones(contexto)),
+    ...(await valoresDeSesionDeIntereses()),
+  }),
   rutas: rutasDelModulo([
     rutasDeFuncionesComponidas(),
     ...rutasDeCatalogosDeVenta(),
@@ -108,6 +112,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeCastigosComponidas(),
     rutasDeReportesDeCarteraComponidas(),
     rutasDeSaldosInicialesComponidas(),
+    rutasDeInteresesComponidas(),
     rutasDeReportesDeVentasComponidas(),
     respuestaDeSaldosDeVentasComponida(),
     // generador: rutas
