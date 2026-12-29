@@ -16,6 +16,7 @@ const sinComponentes = (fila: Fila): ProductoParaVender => ({
   articuloId: fila.articuloId,
   precioEnCentavos: aCentavos(fila.precio),
   claseFiscal: fila.claseFiscal,
+  escenarioDeExencion: fila.escenarioDeExencion,
   conceptoDeIngresoId: fila.conceptoDeIngresoId,
   activo: fila.activo,
   componentes: [],

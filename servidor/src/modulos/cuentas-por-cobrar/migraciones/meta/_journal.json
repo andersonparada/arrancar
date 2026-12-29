@@ -351,6 +351,13 @@
       "when": 1798426590250,
       "tag": "0049_precio_pactado_y_fuera_de_bodega",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798522782222,
+      "tag": "0050_fel_c1_certificador",
+      "breakpoints": true
     }
   ]
 }

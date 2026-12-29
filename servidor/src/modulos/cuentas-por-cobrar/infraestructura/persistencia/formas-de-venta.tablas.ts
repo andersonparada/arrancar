@@ -4,6 +4,7 @@ import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../.
 import { nombreNormalizado } from '../../../core/base-datos/nombre-normalizado.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
+import { conexiones } from '../../../facturacion-fel/infraestructura/persistencia/conexiones.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { cajas } from './cajas.tablas.js';
 import { largo, lista, type Cols } from './compartido.js';
@@ -24,6 +25,11 @@ export type ClaseDeForma = 'formal' | 'control';
 const restriccionesDeFel = (
   t: Cols<'modoFel' | 'conexionFelId' | 'tipoDte' | 'localidadId' | 'tituloDelComprobante' | 'plantilla'>,
 ) => [
+  // El recibo no es factura: no tiene libro ni partida (C7), así que no se certifica desde aquí.
+  check(
+    'formas_de_venta_recibo_sin_certificador',
+    sql`${t.modoFel} is distinct from 'certificador' or ${t.tipoDte} is distinct from 'RECI'`,
+  ),
   check('formas_de_venta_modo_fel_valido', sql`${t.modoFel} is null or ${t.modoFel} in (${lista(MODOS_FEL)})`),
   check(
     'formas_de_venta_conexion_con_certificador',
@@ -42,8 +48,8 @@ const restriccionesDeFel = (
 /**
  * Cómo vende la empresa (§3): con configuración FEL la venta es formal; sin ella, de control. La clase se calcula y
  * una llave compuesta con ella impide cambiarla si la forma ya tiene ventas. La numeración de las formas de control
- * vive en `numeraciones_de_control` (§25), no aquí. La conexión con el certificador va sin llave hasta que exista
- * el módulo `facturacion-fel`. Con «aplica a todas» apagado y sin filas en `formas_por_caja` o `formas_por_usuario`,
+ * vive en `numeraciones_de_control` (§25), no aquí. La conexión con el certificador es de `facturacion-fel` y es
+ * siempre de operación. Con «aplica a todas» apagado y sin filas en `formas_por_caja` o `formas_por_usuario`,
  * la forma no es de nadie (§3.3).
  */
 export const formasDeVenta = esquemaCuentasPorCobrar.table(
@@ -61,6 +67,8 @@ export const formasDeVenta = esquemaCuentasPorCobrar.table(
       .notNull()
       .generatedAlwaysAs(sql`case when modo_fel is null then 'control' else 'formal' end`),
     conexionFelId: uuid(),
+    /** Con conexión, siempre `operacion`: la llave compuesta impide vender de verdad con una de pruebas. */
+    usoDeConexion: text().generatedAlwaysAs(sql`case when conexion_fel_id is null then null else 'operacion' end`),
     tipoDte: text(),
     localidadId: uuid(),
     tituloDelComprobante: text().notNull().default('Comprobante de venta'),
@@ -77,6 +85,14 @@ export const formasDeVenta = esquemaCuentasPorCobrar.table(
       columns: [t.localidadId, t.empresaId],
       foreignColumns: [localidades.id, localidades.empresaId],
     }),
+    foreignKey({
+      name: 'formas_de_venta_conexion_fk',
+      columns: [t.conexionFelId, t.empresaId, t.usoDeConexion],
+      foreignColumns: [conexiones.id, conexiones.empresaId, conexiones.uso],
+    }),
+    index('formas_de_venta_conexion_idx')
+      .on(t.conexionFelId)
+      .where(sql`${t.conexionFelId} is not null`),
     unique('formas_de_venta_id_empresa_unico').on(t.id, t.empresaId),
     unique('formas_de_venta_id_empresa_clase_unico').on(t.id, t.empresaId, t.clase),
     uniqueIndex('formas_de_venta_nombre_unico').on(t.empresaId, nombreNormalizado(t.nombre)),

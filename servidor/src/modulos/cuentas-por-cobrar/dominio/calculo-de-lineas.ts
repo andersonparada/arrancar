@@ -23,6 +23,7 @@ export interface ProductoParaVender {
   articuloId: string | null;
   precioEnCentavos: number;
   claseFiscal: ClaseFiscalDeProducto;
+  escenarioDeExencion?: number | null;
   conceptoDeIngresoId: string | null;
   activo: boolean;
   componentes: ComponenteParaVender[];
@@ -82,6 +83,7 @@ export interface LineaCalculada extends LotesDeFila {
   rebajaEnCentavos: number;
   rebajaSobreElTope: boolean;
   claseFiscal: ClaseFiscalDeProducto;
+  escenarioDeExencion?: number | null;
   conceptoDeIngresoId: string | null;
 }
 
@@ -152,6 +154,7 @@ function lineaDe(producto: ProductoParaVender, cantidad: number, totalEnCentavos
     precioUnitario: deCentavos(producto.precioEnCentavos),
     total: deCentavos(totalEnCentavos),
     claseFiscal: producto.claseFiscal,
+    escenarioDeExencion: producto.escenarioDeExencion ?? null,
     conceptoDeIngresoId: producto.conceptoDeIngresoId,
   };
 }

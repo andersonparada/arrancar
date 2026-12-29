@@ -154,6 +154,7 @@ export const lineasDeVenta = esquemaCuentasPorCobrar.table(
     precioPactado: boolean().notNull().default(false),
     rebajaAutorizadaPor: uuid().references(() => usuarios.id),
     claseFiscal: text().$type<ClaseFiscal>().notNull(),
+    escenarioDeExencion: smallint(),
     conceptoDeIngresoId: uuid(),
     costoAlRegistrar: numeric({ precision: 14, scale: 2 }),
     estadoDeDescarga: text().$type<EstadoDeDescarga>().notNull(),

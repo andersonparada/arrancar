@@ -14,6 +14,7 @@ function aDto(producto: Producto, productos: ReadonlyMap<string, Producto>): Pro
   const { id, empresaId, componentes, ...datos } = producto.instantanea();
   return {
     ...datos,
+    escenarioDeExencion: datos.escenarioDeExencion ?? null,
     id: id.valor,
     articuloNombre: null,
     conceptoDeIngresoNombre: null,
