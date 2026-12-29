@@ -485,7 +485,7 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-3** (hecho, falta la revisión estricta y la de seguridad) | Contabilidad: roles, listas de §10.3, partida y anulación del lote, pregunta inicial | backend y pantalla pequeña | 2 | Partidas de A1 y A2; Ganadería conserva su cuenta; Cultivos no cambia |
 | **PRO-4a** (hecho, falta la revisión estricta) | Ventas: `preparar_venta`, descarga por receta, pedidos, combos, «Por descargar», cierre de mes | backend | 0a, 0c, 1a | C y D; falta vainilla; dos cajas a la vez; banano suelto y en el split; el mes no cierra |
 | **PRO-4b** (hecho, falta la revisión estricta) | Ventas: anular, devolver con tres respuestas, causa por ingrediente, impedimento al apagar | backend | 4a | H con las tres respuestas; devolver en dos partes sin restos; causas distintas |
-| **PRO-4c** | Pantallas con receta fija; nombre nuevo en Productos; «Preparados y vendidos» | frontend | 4b | Sin respuesta marcada; el cajero no ve costos |
+| **PRO-4c** (hecho) | Pantallas con receta fija; nombre nuevo en Productos; «Preparados y vendidos» | frontend | 4b | Sin respuesta marcada; el cajero no ve costos |
 | **PRO-4d** | Opciones, «sin…» y «Usar otro ingrediente», servidor y pantalla | backend y frontend | 4c | C con sus sabores; elección incompleta; un artículo que la receta no permite |
 | **PRO-5** | Diferencias, poner al día, deshacer y avisos del cierre | backend | 2, 3 | B en A1 y A2; F; flete tardío y su anulación en 0.00; diciembre no cierra; quien compra no ve la bodega |
 | **PRO-5c** | Pantalla de costos por poner al día | frontend | 5 | Textos y permiso |
@@ -720,3 +720,34 @@ Inventarios): en Ajustes se lee «Por venta anulada» y la referencia dice «Dev
 - PRO-4d: opciones, «sin…» y «Usar otro ingrediente».
 - El contador: cotejar que lo perdido en una devolución vaya a faltantes como la merma de una venta anulada.
 - Etiqueta propia para el ajuste de lo perdido en una devolución, si confunde «Por venta anulada».
+
+## 24. PRO-4c: cómo quedó (pantallas)
+
+**Productos.** Con Producción encendida, `platillo` se lee «Se hace aquí (con receta)» y la pregunta de descarga,
+«¿Cuándo lo hace?» (antes y sale de bodega, o al momento de venderlo). Con ella apagada no cambia ni se nombra.
+
+**Vender.** Ni un toque más: el mostrador dice «Se prepara al momento» donde antes decía que no se podía vender por receta.
+
+**Anular.** Si todo se hace al momento, la pregunta es «¿Ya se había preparado?» (sin «error de registro» entre las
+causas); una venta mezclada conserva «¿Volvió la mercadería?». La merma parte de una causa para todo y deja, plegada,
+otra por ingrediente.
+
+**Devolver.** Por cada línea hecha al momento, tres botones sin respuesta marcada. Si algo se perdió aparece «Lo que se
+perdió» (causa, causas por ingrediente, número de acta o denuncia y archivo). Adjuntar el archivo pide
+`cuentas-por-cobrar.ventas.anular`, que es lo que exige hoy la ruta de carga; sin él queda el número. La constancia dice
+qué pasó con cada cosa.
+
+**Por descargar.** Las líneas hechas al momento listan sus ingredientes, con lo que falta resaltado, y no piden lotes.
+
+**Preparados y vendidos.** En la ficha de la receta «al vender»: cantidad de este mes y desde el principio, y lo que
+costaron si la persona ve costos (`GET /produccion/recetas/:recetaId/preparados`).
+
+**Servidor.** Solo datos de lectura que faltaban a las pantallas: esa ruta, `ingredientesAlMomento` al anular e
+`ingredientes` al devolver. Sin migraciones ni permisos nuevos.
+
+**Pendiente**
+- Revisión de PRO-4c.
+- «Preparados y vendidos» cuenta lo que salió de las bodegas que la persona ve y no resta lo devuelto; el reporte es de PRO-6a.
+- El Excel de Productos sigue diciendo «Platillo» en el tipo.
+- La tarjeta de la lista de Productos recorta «Se hace aquí (con receta)» a 390 px.
+- PRO-4d: opciones, «sin…» y «Usar otro ingrediente».

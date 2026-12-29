@@ -9173,3 +9173,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   venderlo; se anula con causa por ingrediente y se devuelve diciendo si no se preparó, se perdió o se consumió
   (migraciones `0004` de Producción y `0052` y `0053` de Ventas). Con Producción apagada Ventas no cambia. Faltan las
   pantallas (PRO-4c) y la revisión estricta. Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §23.
+- **2026-12-29 · PRO-4c (pantallas de vender según la receta).** El cajero vende igual que antes; anular y devolver
+  preguntan si se había preparado y qué se perdió, «Por descargar» lista los ingredientes y la ficha de la receta muestra
+  «Preparados y vendidos». Con Producción apagada no se nombra. Falta su revisión. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §24.
