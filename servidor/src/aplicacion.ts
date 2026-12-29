@@ -89,6 +89,13 @@ const POLITICA_DE_CONTENIDO = {
   },
 };
 
+/**
+ * La ubicación, la pantalla encendida y la cámara solo para la propia app (caminar un terreno y leer códigos); lo demás,
+ * apagado. Es lo que el navegador ya hace por omisión, escrito para que ningún intermediario lo cambie sin verse.
+ */
+export const POLITICA_DE_PERMISOS =
+  'geolocation=(self), screen-wake-lock=(self), camera=(self), microphone=(), payment=(), usb=()';
+
 /** Validación y respuesta con Zod, errores en un solo formato y el contexto de cada petición. */
 function prepararPeticiones(app: FastifyInstance): void {
   app.setValidatorCompiler(validatorCompiler);
@@ -109,6 +116,9 @@ function cargarModulos(): void {
 /** Cabeceras de seguridad, límite de peticiones, cookies, subida de imágenes y defensa CSRF. */
 async function registrarSeguridad(app: FastifyInstance): Promise<void> {
   await app.register(helmet, { contentSecurityPolicy: POLITICA_DE_CONTENIDO });
+  app.addHook('onRequest', async (_solicitud, respuesta) => {
+    void respuesta.header('Permissions-Policy', POLITICA_DE_PERMISOS);
+  });
   await app.register(rateLimit, { global: false, errorResponseBuilder: respuestaDeLimiteExcedido });
   await app.register(cookie);
   await app.register(multipart, { limits: { fileSize: TAMANO_MAXIMO_IMAGEN, files: 1 } });

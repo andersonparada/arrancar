@@ -1,3 +1,4 @@
+import { DibujosEnMemoria } from './dobles-de-dibujos.js';
 import { DocumentosEnMemoria } from '../../core/compartido/pruebas/documentos-en-memoria.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import { PublicadorEventosEnMemoria } from '../../core/compartido/pruebas/dobles-compartidos.js';
@@ -71,12 +72,13 @@ export class ArbolDeSuperficieFijo implements LecturaDelArbolDeSuperficie {
   }
 }
 
-/** Lo que los casos de uso de las parcelas necesitan de los usos, los eventos y los documentos, en memoria. */
+/** Lo que los casos de uso de las parcelas necesitan de los usos, los eventos, los documentos y los dibujos. */
 export function usosYEventosEnMemoria() {
   const usos = new UsosEnMemoria();
   return {
     usos,
     consultasDeUsos: usos,
+    dibujos: new DibujosEnMemoria(),
     publicadorDeEventos: new PublicadorEventosEnMemoria(),
     documentos: new DocumentosEnMemoria(),
     arbolDeSuperficie: new ArbolDeSuperficieFijo(),

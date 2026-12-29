@@ -81,6 +81,10 @@ export interface DatosDeMedicion {
   varasPorLadoDeCuerda: number | null;
   cantidadUtil: string | null;
   documento: string | null;
+  /** El dibujo del que salió la cifra. */
+  dibujoId?: string;
+  /** Se confirmó que reemplaza a la medición de escritura o de plano. */
+  confirmaReemplazo?: boolean;
 }
 
 export interface DatosDeParcela extends CambioDeParcela {

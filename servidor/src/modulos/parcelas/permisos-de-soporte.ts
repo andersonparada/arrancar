@@ -6,6 +6,7 @@ export const permisosDeSoporte: PermisosDeSoporte = {
     'parcelas.tipos-de-parcela': ['crear', 'editar', 'eliminar', 'importar'],
     'parcelas.parcelas': ['crear', 'editar', 'eliminar', 'importar'],
     'parcelas.mediciones': ['crear', 'anular'],
+    'parcelas.dibujos': ['crear', 'anular'],
     'parcelas.usos': ['crear', 'eliminar', 'importar'],
   },
   soloEmpresa: {

@@ -1,4 +1,4 @@
-import { CalendarClock, FileSignature, LandPlot, MapPinned, Shapes } from 'lucide-vue-next';
+import { CalendarClock, FileSignature, LandPlot, Map as IconoDePlano, MapPinned, Shapes } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PARCELAS } from './textos';
 import { VENTANAS_PARCELAS } from './textos';
@@ -40,6 +40,33 @@ export const moduloParcelas: DefinicionModuloCliente = {
       component: () => import('./paginas/FormularioDeParcela.vue'),
       props: true,
       meta: { permiso: 'parcelas.parcelas.editar', titulo: VENTANAS_PARCELAS.parcelas.editar },
+    },
+    {
+      path: '/parcelas/parcelas/:parcelaId/caminar',
+      name: 'parcelas.parcelas.caminar',
+      component: () => import('./paginas/CaminarParcela.vue'),
+      props: true,
+      meta: { permiso: 'parcelas.dibujos.crear', titulo: 'Caminar el terreno' },
+    },
+    {
+      path: '/parcelas/parcelas/:parcelaId/dibujo-desde-kml',
+      name: 'parcelas.parcelas.kml',
+      component: () => import('./paginas/DibujoDesdeKml.vue'),
+      props: true,
+      meta: { permiso: 'parcelas.dibujos.crear', titulo: 'Dibujo desde un archivo KML' },
+    },
+    {
+      path: '/parcelas/parcelas/:parcelaId/dibujo-desde-coordenadas',
+      name: 'parcelas.parcelas.coordenadas',
+      component: () => import('./paginas/DibujoDesdeCoordenadas.vue'),
+      props: true,
+      meta: { permiso: 'parcelas.dibujos.crear', titulo: 'Dibujo desde coordenadas' },
+    },
+    {
+      path: '/parcelas/plano',
+      name: 'parcelas.plano',
+      component: () => import('./paginas/PlanoDeLaFinca.vue'),
+      meta: { permiso: 'parcelas.parcelas.ver', titulo: VENTANAS_PARCELAS.plano.titulo },
     },
     {
       path: '/parcelas/contratos',
@@ -87,6 +114,13 @@ export const moduloParcelas: DefinicionModuloCliente = {
           ruta: '/parcelas/parcelas',
           destacada: 1,
           icono: MapPinned,
+          seccion: 'administracion',
+          permiso: 'parcelas.parcelas.ver',
+        },
+        {
+          titulo: VENTANAS_PARCELAS.plano.titulo,
+          ruta: '/parcelas/plano',
+          icono: IconoDePlano,
           seccion: 'administracion',
           permiso: 'parcelas.parcelas.ver',
         },

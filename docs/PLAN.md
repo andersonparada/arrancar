@@ -9138,3 +9138,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   faltante de un depósito, texto del depósito de otra fecha y mensajes de día común y medio asueto según el dictamen
   laboral (sin cambiar cálculos). Decisiones y pendientes en `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`,
   «CA-DET-3: cómo quedó».
+- **2026-12-28 · PA-6 v2 («Dibujo caminando», en parte).** Cada parcela se puede dibujar caminando con el teléfono (por
+  esquinas y con lados curvos), usar esa área como una medición nueva y verse en el «Plano de la finca». Sin biblioteca de
+  mapas ni servicios de fuera. Faltan el archivo KML y la tabla GTM/UTM (esperan la revisión de `seguridad`) y la prueba
+  en campo. Caminar exige HTTPS. Detalle en `docs/modulos/diseno-parcelas-mapa.md`, §12.
+- **2026-12-29 · PA-6R (plano de la finca acotado).** La forma del plano se guarda al registrar el dibujo (`parcelas`
+  0010) y la consulta solo la lee, con tope de vértices por figura y por respuesta y hasta 2,000 parcelas por finca; el
+  costo ya no depende de cuántos huecos o partes tenga una figura. Pendientes en
+  `docs/modulos/diseno-parcelas-mapa.md`, §12.
+- **2026-12-29 · PA-6i y PA-6j (dibujo desde un KML o una tabla de coordenadas).** El dibujo de una parcela también sale
+  de un archivo KML o de coordenadas GTM, UTM 15 o UTM 16 escritas o pegadas. Antes de guardar se ven la forma, el área,
+  la distancia al punto de la parcela y la diferencia con el área del plano en papel; con «No sé» se muestran las tres
+  lecturas y decide el usuario. Sin migración. Dependencia `@xmldom/xmldom`. Falta KMZ, GPX y DXF (PA-6l) y la prueba en
+  campo. Detalle en `docs/modulos/diseno-parcelas-mapa.md`, §8 y §12.

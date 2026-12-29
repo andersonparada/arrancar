@@ -3,6 +3,7 @@ import { RESTRICCIONES_DE_FACTURACION_FEL } from './restricciones-de-facturacion
 import { RESTRICCIONES_DE_GANADERIA } from './restricciones-de-ganaderia.js';
 import { RESTRICCIONES_DE_INVENTARIOS } from './restricciones-de-inventarios.js';
 import { RESTRICCIONES_DE_CULTIVOS } from './restricciones-de-cultivos.js';
+import { RESTRICCIONES_DE_PARCELAS } from './restricciones-de-parcelas.js';
 import { RESTRICCIONES_DE_PLANILLA } from './restricciones-de-planilla.js';
 import { RESTRICCIONES_DE_VENTAS_Y_COBROS } from './restricciones-de-ventas-y-cobros.js';
 import { RESTRICCIONES_DE_INTERESES } from './restricciones-de-intereses.js';
@@ -98,6 +99,7 @@ export const RESTRICCIONES_DE_PRIVILEGIOS: Readonly<Record<string, RestriccionDe
   ...RESTRICCIONES_DE_INTERESES,
   ...RESTRICCIONES_DE_GANADERIA,
   ...RESTRICCIONES_DE_CULTIVOS,
+  ...RESTRICCIONES_DE_PARCELAS,
   ...RESTRICCIONES_DE_PLANILLA,
   ...RESTRICCIONES_DE_INVENTARIOS,
   ...RESTRICCIONES_DE_FACTURACION_FEL,

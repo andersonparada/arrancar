@@ -5,6 +5,7 @@ import { usarSubidaDeDocumento } from '@/modulos/core/composables/usar-subida-de
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { apiMediciones, type Medicion } from '../../servicios/mediciones.api';
 import { usarAjustesDeSuperficie } from '../superficie/usar-ajustes-de-superficie';
+import { registrarConfirmando } from './registrar-con-confirmacion';
 import { datosDeMedicion, erroresDeMedicion, medicionNueva, type EdicionDeMedicion } from './edicion-de-medicion';
 
 /** Lo que se le pide al operador para anular una medición: cuál y por qué. */
@@ -29,7 +30,14 @@ function usarRegistroDeMedicion(parcelaId: string, recargar: () => Promise<void>
   }
 
   async function guardar(): Promise<void> {
-    if (!(await enviar(() => apiMediciones.registrar(parcelaId, datosDeMedicion(edicion.value))))) return;
+    let registrada = false;
+    const sinErrores = await enviar(async () => {
+      registrada = await registrarConfirmando(datosDeMedicion(edicion.value), {
+        registrar: (datos) => apiMediciones.registrar(parcelaId, datos),
+        confirmar: avisos.confirmar,
+      });
+    });
+    if (!sinErrores || !registrada) return;
     avisos.exito('Medición registrada.');
     edicion.value.abierta = false;
     await recargar();
