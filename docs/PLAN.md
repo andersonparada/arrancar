@@ -9169,3 +9169,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y gas) y anularlo la reversa; dos roles nuevos (migración `0045` de Contabilidad); y la pregunta de sueldos y gas en
   «Lotes» y «Recetas». Con Contabilidad apagada no cambia nada. Faltan la revisión estricta y la de seguridad. Detalle en
   `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §22.
+- **2026-12-29 · PRO-4a y PRO-4b (vender según la receta).** Lo que se hace al momento descarga sus ingredientes al
+  venderlo; se anula con causa por ingrediente y se devuelve diciendo si no se preparó, se perdió o se consumió
+  (migraciones `0004` de Producción y `0052` y `0053` de Ventas). Con Producción apagada Ventas no cambia. Faltan las
+  pantallas (PRO-4c) y la revisión estricta. Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §23.
