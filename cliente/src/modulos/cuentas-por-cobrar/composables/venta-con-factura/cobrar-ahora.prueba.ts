@@ -11,9 +11,10 @@ describe('«Cobrar ahora»', () => {
     });
   });
 
-  it('no se ofrece en una venta pagada ni sin cliente', () => {
+  it('no se ofrece en una venta pagada, anulada ni sin cliente', () => {
     expect(rutaDeCobrarAhora({ condicion: 'contado', clienteId: 'c1', factura })).toBeNull();
     expect(rutaDeCobrarAhora({ condicion: 'credito', clienteId: null, factura })).toBeNull();
+    expect(rutaDeCobrarAhora({ condicion: 'credito', estado: 'anulada', clienteId: 'c1', factura })).toBeNull();
   });
 
   it('marca el saldo del documento pedido y deja los demás', () => {

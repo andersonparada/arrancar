@@ -1,6 +1,7 @@
 /** Lógica pura: «Cobrar ahora» tras registrar una factura que quedó debiendo, y el documento que «Cobrar» trae marcado. */
 export interface VentaPorCobrar {
   condicion?: string;
+  estado?: string;
   clienteId?: string | null;
   factura?: { serie: string; numero: string } | null;
 }
@@ -10,8 +11,9 @@ export interface DocumentoPorCobrar {
   numero: string;
 }
 
-/** A dónde lleva «Cobrar ahora»; `null` si la venta quedó pagada o no tiene cliente. */
-export function rutaDeCobrarAhora({ condicion, clienteId, factura }: VentaPorCobrar) {
+/** A dónde lleva «Cobrar ahora»; `null` si la venta quedó pagada, se anuló o no tiene cliente. */
+export function rutaDeCobrarAhora({ condicion, estado, clienteId, factura }: VentaPorCobrar) {
+  if (estado === 'anulada') return null;
   if (!condicion || condicion === 'contado' || !clienteId || !factura) return null;
   const { serie, numero } = factura;
   return { name: 'cuentas-por-cobrar.cobros.nuevo', query: { clienteId, serie, numero } };

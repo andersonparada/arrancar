@@ -393,3 +393,6 @@ PREGUNTAS PARA EL DUEÑO
 5. ¿Las cerdas y novillas tienen arete? ¿Tiene verraco o toro propio?
 6. ¿Tiene deudas, cuentas de banco o dinero por cobrar al empezar?
 
+Restos leves de ALTA-ROLES: en el mostrador y al entregar, el aviso de «solo efectivo» sale igual a quien no puede vender al crédito; «La factura y el IVA no cambian» se
+muestra también a quien no cobra IVA; faltan pruebas de que el mostrador y «Venta con factura» filtren los medios con Bancos; una cuenta acreedora de «Cambio en el valor
+razonable» o «Diferencial cambiario» se enlaza a un gasto sin aviso.
