@@ -9052,3 +9052,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   que paga en Cuentas por pagar sin dinero: registrar, proponer, ver y anular entera, con permisos de las dos mitades,
   reintento seguro y rastro. No se ofrece todavía (permisos en preparación, sin menú) y su rama **no se une sin COMP-2**
   (partida y aviso del umbral). Detalle en `docs/modulos/planes-2026-12-28/COMP.md` §15.
+- **2026-12-28 · COMP-2 (la compensación en la contabilidad, el aviso y sus reportes; solo servidor).** Partida Proveedores
+  contra Clientes, también al anular; aviso de bancarización con confirmación o bloqueo configurable; «Compensaciones por
+  período» con Excel y las compensaciones sin escritura en el reporte de bancarización. Los permisos salen de preparación y
+  faltan las pantallas (COMP-3): la rama no se une antes del 15 de febrero ni sin ellas. Detalle en
+  `docs/modulos/planes-2026-12-28/COMP.md` §16.

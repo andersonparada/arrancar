@@ -211,7 +211,7 @@ COMP-1 no se une sin COMP-2: habría compensaciones sin partida.
 | Paso | Estado |
 |---|---|
 | COMP-1, servidor | Hecho |
-| COMP-2, contabilidad y aviso | Pendiente |
+| COMP-2, contabilidad y aviso | Hecho (ver §16) |
 | COMP-3, pantallas | Pendiente |
 
 **Decisiones**
@@ -235,3 +235,42 @@ COMP-1 no se une sin COMP-2: habría compensaciones sin partida.
   clase vieja en el formulario de ventas.
 - La pregunta de retención por cobrar solo mira retenciones descontadas en el cargo; las informadas sin descontar rebajan
   el tope.
+
+## 16. COMP-2: cómo quedó (28-12-2026)
+
+**Hecho** el servidor, letras (a) a (c), y los restos de COMP-1 que eran error, texto equivocado o prueba faltante. El paso
+está en la tabla de §15. La rama sigue sin unirse a `main` antes del 15 de febrero.
+
+**Decisiones**
+- Partida: Debe Proveedores / Haber Clientes en un solo hecho; con fecha posterior al cargo pasa por Anticipos como un
+  cobro; al anular se reversa con la fecha de la anulación.
+- El umbral lo mide Cuentas por pagar antes de guardar el pago; qué hacer lo decide Ventas y cobros. Con escritura pública,
+  o si el régimen no pierde nada, no hay aviso. Bajo el umbral va solo la nota de respaldo. Al llegar hay que confirmar
+  (`confirmoElUmbral`) o, si la empresa puso `bloquear`, se rechaza. Sin datos fiscales avisa y nunca bloquea. Con contrato
+  de cuenta corriente se trata como sin escritura.
+- El pago con cheque, tarjeta, nota ligada y cheque de apertura toma el turno del proveedor antes de bloquear nada
+  (seguridad 8).
+- R9: las compensaciones sin escritura salen en una sección y una columna aparte («Compensado sin escritura»), cuando el
+  mes o un documento llegan al umbral. No suman al IVA ni al costo en riesgo: es un riesgo, no una certeza. La columna y la
+  leyenda solo aparecen si hay alguna. El pago guarda `con_escritura` (CxP 0024); las anteriores cuentan como sin escritura.
+- «Compensaciones por período»: `GET …/compensaciones/reporte` y `/reporte/exportar`, período como los reportes de cartera,
+  vigentes y anuladas; el total suma solo las vigentes.
+- Los permisos salen de preparación y se agrega `compensaciones.exportar`. Con eso se enciende el rechazo de la clase vieja
+  de Libro de ventas (con cartera y Cuentas por pagar).
+- Anular una compensación de un año anterior avisa que la valore el contador.
+
+**De los restos de COMP-1 se deja**
+- La pregunta de retención por cobrar mira si el cargo tiene alguna retención aplicada, no cada impuesto: es una ayuda.
+- Con Cuentas por pagar apagado, anular responde 403 (el permiso lo requiere) en vez de pedir encenderlo.
+- Dos cruces poco probables entre el liberador y quien registra los corta PostgreSQL como interbloqueo; el rechazo es correcto.
+- Consultas por cargo en la propuesta (tope de 100 por lado) y el correlativo que pone en fila las compensaciones.
+- Sin prueba de API de anular una factura sin auxiliar ni del traslado de recibo de control a factura.
+- El tope por retenciones de saldos iniciales es conservador y solo tiene prueba unitaria.
+
+**Pendiente**
+- COMP-3: pantallas (incluidas la confirmación del umbral, el reporte imprimible con su exportación, la columna nueva de R9
+  y la etiqueta de la configuración en su lugar); hasta entonces los permisos se ofrecen sin pantalla y con cartera y Cuentas
+  por pagar la clase vieja ya se rechaza. No unir sin COMP-3.
+- Antes de unir: probar una compensación con fecha en un mes contable cerrado (§8, seguridad 9).
+- El turno de los pagos no tiene una prueba de concurrencia propia.
+
