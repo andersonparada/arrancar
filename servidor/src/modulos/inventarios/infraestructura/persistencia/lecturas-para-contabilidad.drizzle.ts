@@ -10,7 +10,7 @@ import type {
   LecturasParaContabilidad,
 } from '../../aplicacion/puertos/lecturas-para-contabilidad.js';
 import { aCentavosEnteros } from '../../dominio/decimales.js';
-import { aplicadoAlCorteSql, costoDeLineaSql, restoDeLineaAlCorteSql } from './sql-de-lineas-de-compra.js';
+import { aplicadoAlCorteSql, costoDeLineaAlCorteSql, restoDeLineaAlCorteSql } from './sql-de-lineas-de-compra.js';
 
 const deLaConsulta = async <Fila extends Record<string, unknown>>(consulta: ReturnType<typeof sql>) =>
   (await transaccionEnCurso().execute<Fila>(consulta)).rows as Fila[];
@@ -33,7 +33,7 @@ const estabaEnElPuenteSql = (corte: string) => sql`coalesce((
 /** Las líneas en el puente al corte de los documentos que cuentan y cumplen `filtro`, con lo que les falta. */
 const lineasDelPuente = (corte: CorteDelPuente, filtro: SQL) => sql`
   select ${documentos.id} as documento_id, ${documentos.tipo} as tipo, ${documentos.fechaEmision} as fecha,
-         ${costoDeLineaSql} - ${aplicadoAlCorteSql(corte.alCorte)} - ${restoDeLineaAlCorteSql(corte.alCorte)} as pendiente
+         ${costoDeLineaAlCorteSql(corte)} - ${aplicadoAlCorteSql(corte.alCorte)} - ${restoDeLineaAlCorteSql(corte.alCorte)} as pendiente
     from ${lineasDeDocumento}
     join ${documentos} on ${documentos.id} = ${lineasDeDocumento.documentoId}
    where ${estabaEnElPuenteSql(corte.alCorte)} and ${compraQueCuentaEnLaPuente(documentos, corte)}

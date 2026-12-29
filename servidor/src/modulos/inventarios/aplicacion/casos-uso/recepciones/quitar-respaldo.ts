@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { AvisosEntreModulos } from '../../../../core/contratos/mediador.contratos.js';
-import { recibidaDespuesDeLaFactura } from '../../../dominio/errores-de-respaldo.js';
+import { apartadaDespuesDeLaFactura, recibidaDespuesDeLaFactura } from '../../../dominio/errores-de-respaldo.js';
 import { AnularDocumento } from '../movimientos/anular-documento.js';
 import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js';
 
@@ -17,11 +17,14 @@ export class QuitarRespaldo {
     this.anulador = new AnularDocumento(dependencias, 'rebaja_de_costo');
   }
 
-  /** @throws CostoDelReciboOcupado si hubo recepciones con el costo ya neto; MesCerrado si no se puede anular. */
+  /** @throws CostoDelReciboOcupado si se apartó una línea o hubo recepciones con el costo ya neto; MesCerrado si no se puede anular. */
   ejecutar(operador: Operador, { lineaIds, motivo }: Datos): Promise<void> {
     const { unidadDeTrabajo, lineas, consultas, publicadorEventos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const leidas = await lineas.buscar(lineaIds);
+      // Apartada, su costo neto ya pasó del puente al gasto: devolver el IVA al puente lo dejaría ahí para siempre.
+      const apartada = leidas.find((linea) => linea.descartada);
+      if (apartada) throw apartadaDespuesDeLaFactura(apartada.documento);
       const recibos = [...new Set(leidas.map((linea) => linea.documentoId))];
       for (const reciboId of recibos) {
         const rebajas = await consultas.documentos({

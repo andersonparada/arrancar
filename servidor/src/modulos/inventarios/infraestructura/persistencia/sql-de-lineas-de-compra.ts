@@ -1,4 +1,9 @@
 import { sql, type SQL } from 'drizzle-orm';
+import {
+  compraQueCuentaEnLaPuente,
+  type ColumnasDeCompra,
+  type CorteConAnuladas,
+} from '../../../core/base-datos/compras-en-la-puente.sql.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import { descartesDeLineas } from './descartes.tablas.js';
@@ -33,6 +38,36 @@ const DE_LA_FACTURA: ColumnasDeLinea = {
   costoRebajado: sql.raw('de_la_factura.costo_rebajado'),
 };
 
+/** La factura de un recibo, como compra: su partida lleva la fecha de recepción, no la de emisión. */
+const FACTURA_DEL_RECIBO: ColumnasDeCompra = {
+  id: sql.raw('factura.id'),
+  estado: sql.raw('factura.estado'),
+  fechaEmision: sql.raw('factura.fecha_recepcion'),
+  creadoEn: sql.raw('factura.creado_en'),
+  anuladoEn: sql.raw('factura.anulado_en'),
+};
+
+/**
+ * El IVA que la factura de un recibo ya había sacado del costo de su línea al final del día del corte: la factura con
+ * efecto hasta entonces y que ese día seguía en el mayor (vigente, o anulada después).
+ */
+const rebajaAlCorteSql = ({ documentoId, numero }: { documentoId: SQL; numero: SQL }, corte: CorteConAnuladas) =>
+  sql`(select coalesce(sum(de_factura.iva - de_factura.iva_no_acreditable), 0)
+    from ${documentos} as factura
+    join ${lineasDeDocumento} as de_factura on de_factura.documento_id = factura.id
+   where factura.respalda_documento_id = ${documentoId} and de_factura.numero = ${numero}
+     and greatest(factura.fecha_recepcion, ${corte.fechaDeInicio}::date) <= ${corte.alCorte}::date
+     and ${compraQueCuentaEnLaPuente(FACTURA_DEL_RECIBO, corte)})`;
+
+/**
+ * Como `costoDeLineaSql`, al final del día del corte: el IVA solo sale del costo desde la fecha de la factura. Recibe las
+ * columnas de la línea porque cada consulta les pone su alias.
+ */
+export const costoAlCorteSql = (
+  linea: { total: SQL; iva: SQL; ivaNoAcreditable: SQL; documentoId: SQL; numero: SQL },
+  corte: CorteConAnuladas,
+) => sql`(${linea.total} - ${linea.iva} + ${linea.ivaNoAcreditable} - ${rebajaAlCorteSql(linea, corte)})`;
+
 const costoDe = ({ total, iva, ivaNoAcreditable, costoRebajado }: ColumnasDeLinea) =>
   sql<string>`(${total} - ${iva} + ${ivaNoAcreditable} - ${costoRebajado})`;
 
@@ -41,6 +76,19 @@ const costoDe = ({ total, iva, ivaNoAcreditable, costoRebajado }: ColumnasDeLine
  * costo), menos el IVA que la factura posterior de un recibo sacó del costo.
  */
 export const costoDeLineaSql = costoDe(DE_LA_TABLA);
+
+/** `costoDeLineaSql` al corte, para las lecturas con fecha pasada. */
+export const costoDeLineaAlCorteSql = (corte: CorteConAnuladas) =>
+  costoAlCorteSql(
+    {
+      total: DE_LA_TABLA.total,
+      iva: DE_LA_TABLA.iva,
+      ivaNoAcreditable: DE_LA_TABLA.ivaNoAcreditable,
+      documentoId: sql`${documentos.id}`,
+      numero: sql`${lineasDeDocumento.numero}`,
+    },
+    corte,
+  );
 
 /** Solo los movimientos con fecha hasta el corte; sin corte, todos. */
 const hasta = (corte?: string) => (corte ? sql`and ${movimientos.fecha} <= ${corte}::date` : sql``);

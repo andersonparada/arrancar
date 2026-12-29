@@ -100,14 +100,13 @@ export class AnularDocumento {
     operador: Operador,
     { documentoId, causa, motivo, origen }: PeticionDeAnulacion,
   ): Promise<AnulacionDeDocumentoDto & { declarado: boolean }> {
-    const { repositorio, destinos, control } = this.dependencias;
+    const { repositorio, control } = this.dependencias;
     const guardado = await repositorio.buscar(documentoId, true);
     if (!guardado) throw new RecursoNoEncontrado('El documento');
     exigirQueSePuedaAnular(guardado);
     await exigirQueLaBajaRespeteElTope(this.dependencias, guardado);
     await exigirPeriodoAbierto(control, guardado.documento.periodo, comoSeguirSegunLaCausa(causa));
-    const { destino } = guardado.documento;
-    await avisarAnulacion(destinos, operador, { documentoId, destino, motivo, causa, origen });
+    await this.avisarAlDestino(operador, guardado, { documentoId, causa, motivo, origen });
     await repositorio.anular(documentoId, { anuladoPor: operador.usuarioId, motivo, causa });
     await this.dependencias.bandeja.soltar(documentoId);
     await this.auditar(guardado, `${causa}: ${motivo}`);
@@ -120,6 +119,13 @@ export class AnularDocumento {
       avisos: [...avisos, ...avisosDeRetenciones],
       declarado: declaracion !== null,
     };
+  }
+
+  /** La factura de un recibo nunca se mandó a su destino (allá está el recibo): a él no se le avisa. */
+  private avisarAlDestino(operador: Operador, guardado: DocumentoGuardado, peticion: PeticionDeAnulacion) {
+    const { destino } = guardado.documento;
+    const origen = guardado.respaldo.recibo ? destino : peticion.origen;
+    return avisarAnulacion(this.dependencias.destinos, operador, { ...peticion, destino, origen });
   }
 
   /** La declaración en la que iba el documento y lo que hay que avisar por su período. */

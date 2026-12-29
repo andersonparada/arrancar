@@ -62,6 +62,7 @@ Inventarios (Debe puente / Haber inventario, cultivo en proceso, costo de ventas
 | Anular el recibo con factura, o eliminar la factura | Anule la factura |
 | Quitar la factura cuando la mercadería se recibió después de enlazarla | Anule la recepción, anule la factura y reciba otra vez |
 | Quitar la factura con el mes de la rebaja cerrado en Inventarios | Reabra el mes |
+| Quitar la factura con una línea apartada de «Por recibir» después de enlazarla | Devuélvala a la bandeja y anule |
 
 ## Ejemplos
 
@@ -84,6 +85,10 @@ La bodega baja Q48.00, la siembra Q48.00 y el costo de ventas Q24.00. La deuda y
 - La partida de la factura es del Libro de compras (`recibo_respaldado`) y se anula como la de cualquier documento.
 - Cultivos con la línea ya asignada y Ganadería con la compra ya ligada impiden enlazar.
 - La factura de un recibo no se elimina: se anula. El recibo que ya tuvo factura tampoco se elimina.
+- Toma el destino del recibo pero no se le manda: al anularla no se le avisa a Caja chica, Cuentas por pagar ni
+  Cuentas por liquidar.
+- A una fecha pasada (cuadratura, apertura, compras sin recibir y mercadería en tránsito) el IVA sale del costo solo
+  desde la fecha de la factura; una anulada cuenta mientras su partida seguía en el mayor.
 - En pantalla: se revisa (ensayo) antes de confirmar; cambiar cualquier dato obliga a revisar otra vez. La bandeja de la
   SAT ofrece solo las del mismo total y emisor. «Recibos sin factura» busca en todos los meses.
 - Soporte no puede usar el permiso nuevo (es de la empresa). Entre los roles, lo recibe quien ya registraba documentos.
