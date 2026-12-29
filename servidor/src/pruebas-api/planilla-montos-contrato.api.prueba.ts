@@ -24,6 +24,7 @@ let ids: Record<string, string>;
 async function rutasDeLectura(): Promise<string[]> {
   const app = Fastify();
   app.decorate('rateLimit', () => async () => undefined);
+  app.decorate('createRateLimit', () => async () => ({ isAllowed: true }) as never);
   const urls: string[] = [];
   app.addHook('onRoute', (ruta) => {
     if ([ruta.method].flat().includes('GET')) urls.push(ruta.url);

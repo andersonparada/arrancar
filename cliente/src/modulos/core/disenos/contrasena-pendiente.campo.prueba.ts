@@ -10,19 +10,37 @@ import { apiAvisosDeLaCuenta } from '../servicios/avisos-de-la-cuenta.api';
 import { apiSesion, type ResumenSesion } from '../servicios/sesion.api';
 import DisenoPrincipal from './DisenoPrincipal.vue';
 
-/** Un renderizador sin DOM: basta para montar y desmontar las páginas como en la app. */
-const { createApp } = createRenderer<object, object>({
+interface Nodo {
+  padre: Nodo | null;
+  hijos: Nodo[];
+}
+const nodo = (): Nodo => ({ padre: null, hijos: [] });
+function quitar(hijo: Nodo): void {
+  if (hijo.padre) hijo.padre.hijos = hijo.padre.hijos.filter((otro) => otro !== hijo);
+  hijo.padre = null;
+}
+
+/**
+ * Un renderizador sin DOM: basta para montar y desmontar las páginas como en la app. Guarda quién sigue a quién porque
+ * Vue quita un componente de varias raíces avanzando de hermano en hermano: sin eso no termina nunca.
+ */
+const { createApp } = createRenderer<Nodo, Nodo>({
   patchProp: () => undefined,
-  insert: () => undefined,
-  remove: () => undefined,
-  createElement: () => ({}),
-  createText: () => ({}),
-  createComment: () => ({}),
+  insert: (hijo, padre, antes) => {
+    quitar(hijo);
+    const lugar = antes ? padre.hijos.indexOf(antes) : padre.hijos.length;
+    padre.hijos.splice(lugar, 0, hijo);
+    hijo.padre = padre;
+  },
+  remove: quitar,
+  createElement: nodo,
+  createText: nodo,
+  createComment: nodo,
   setText: () => undefined,
   setElementText: () => undefined,
-  parentNode: () => null,
-  nextSibling: () => null,
-  querySelector: () => ({}),
+  parentNode: (hijo) => hijo.padre,
+  nextSibling: (hijo) => hijo.padre?.hijos[hijo.padre.hijos.indexOf(hijo) + 1] ?? null,
+  querySelector: nodo,
 });
 
 const CLAVE_DE_BLOQUEO = 'arrancar.mostrador.bloqueado';
@@ -90,7 +108,7 @@ async function enElMostrador() {
   await router.push('/mostrador');
   const aplicacion = createApp({ render: () => h(RouterView) });
   aplicacion.config.warnHandler = () => undefined;
-  aplicacion.use(pinia).use(router).mount({});
+  aplicacion.use(pinia).use(router).mount(nodo());
   return { mostrador, router, obtener };
 }
 

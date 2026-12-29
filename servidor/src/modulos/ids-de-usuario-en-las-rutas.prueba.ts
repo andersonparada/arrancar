@@ -38,6 +38,7 @@ beforeAll(async () => {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.decorate('rateLimit', () => async () => undefined);
+  app.decorate('createRateLimit', () => async () => ({ isAllowed: true }) as never);
   const registradas: RouteOptions[] = [];
   app.addHook('onRoute', (ruta) => void registradas.push(ruta));
   await registrarRutas(app);
