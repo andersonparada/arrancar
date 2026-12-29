@@ -67,7 +67,7 @@ export const AVISO_NO_DEDUCIBLE_SIN_ISR = 'Sin un documento válido, este gasto 
 export const AVISO_DE_DONACION =
   'Donación: deducible solo en el ISR sobre utilidades, a entidades autorizadas y con límite anual; no es una compra.';
 export const AVISO_FACTURA_ESPECIAL =
-  'La ley obliga a emitir factura especial (Ley del IVA art. 52); sin ella el gasto no es deducible del ISR.';
+  'Pida la factura. Si es una persona individual y no la da, pregunte a su contador por la factura especial.';
 
 /** Desde este total (Q2,500.00, en centavos) una FEL a consumidor final merece un aviso. */
 export const UMBRAL_DE_CONSUMIDOR_FINAL = 250000;
@@ -99,7 +99,10 @@ function evaluarReciboFel(datos: DatosDeFueraDelLibro): ResultadoFueraDelLibro {
   return { muestraEnReportesSat: false, avisos: datos.tipoDte === 'RDON' ? [AVISO_DE_DONACION] : [] };
 }
 
-/** Una persona individual sin NIT no está inscrita: la ley obliga a emitirle factura especial. */
+/**
+ * Una persona individual sin NIT en su ficha puede no estar inscrita o ser un comercio al que solo le falta el dato: se
+ * sugiere preguntar, sin afirmar que corresponde la factura especial.
+ */
 const seSugiereFacturaEspecial = (proveedor: ProveedorParaFueraDelLibro): boolean =>
   proveedor.tipoDePersona === 'individual' && proveedor.nit === null;
 

@@ -9097,3 +9097,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-28 · QA-19-R (cierre anual: lo que confundía).** La revisión de diciembre avisa antes que falta cerrar el año
   anterior, «Nueva partida» ya no debería salirse a 390 px (sin ver en navegador), «Ajustes de ejercicios anteriores»
   figura como necesaria y se quitan avisos repetidos o que no tocaban. Detalle en `docs/modulos/planes-2026-12-28/QA-19.md`.
+- **2026-12-28 · RECIBO-1 (agroservicio sin factura electrónica).** Probado por la API de punta a punta, al contado y
+  fiado: recibo sin FEL con Inventario, deuda, recepción, aplicación a la siembra, pago con el dinero guardado y
+  partidas; nada se cuenta dos veces y no hubo que corregir el circuito. El aviso de factura especial ya no afirma una
+  obligación («Pida la factura… pregunte a su contador») y el recuadro de la hoja usa los nombres de la pantalla.
+  Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, paso RECIBO-1.
