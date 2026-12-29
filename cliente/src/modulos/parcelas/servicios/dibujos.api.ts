@@ -47,6 +47,16 @@ export interface KmlLeido {
   figuras: FiguraLeida[];
 }
 
+export type SistemaPlano = 'gtm' | 'utm15' | 'utm16';
+
+/** Cómo quedaría una tabla de coordenadas leída con un sistema. */
+export interface LecturaDeSistema {
+  sistema: SistemaPlano;
+  figura: FiguraLeida;
+  fueraDelPais: boolean;
+  parecenInvertidas: boolean;
+}
+
 export interface Dibujo {
   id: string;
   parcelaId: string;
@@ -87,6 +97,13 @@ export class ApiDibujos {
   /** Muestra lo que trae el archivo; no guarda nada. */
   leerKml(parcelaId: string, archivo: File) {
     return this.http.subir<KmlLeido>(`/parcelas/parcelas/${parcelaId}/dibujos/leer`, archivo);
+  }
+
+  /** Las tres lecturas de una tabla de coordenadas; no guarda nada. */
+  convertirTabla(parcelaId: string, filas: { x: number; y: number }[]) {
+    return this.http.crear<{ lecturas: LecturaDeSistema[] }>(`/parcelas/parcelas/${parcelaId}/dibujos/convertir`, {
+      filas,
+    });
   }
 
   mostrarEnElPlano(dibujoId: string) {

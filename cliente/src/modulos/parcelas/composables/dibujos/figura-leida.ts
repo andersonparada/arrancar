@@ -1,6 +1,6 @@
 /** Lo que se ve de un terreno leído de un archivo o de una tabla, y lo que se manda al guardarlo. Sin Vue. */
 import { formatearCantidad } from '@/modulos/core/utilidades/formato';
-import type { FiguraLeida, KmlLeido, NuevoDibujo, Posicion } from '../../servicios/dibujos.api';
+import type { FiguraLeida, KmlLeido, NuevoDibujo, Posicion, SistemaPlano } from '../../servicios/dibujos.api';
 import {
   SuperficieNoConvertible,
   aCentesimasDeM2,
@@ -96,6 +96,12 @@ export const dibujoDeArchivo = (
   formatoDeArchivo: 'kml',
   nombreDeArchivo,
   huellaDeArchivo,
+});
+
+export const dibujoDeTabla = (comunes: Comunes, sistemaDeOrigen: SistemaPlano): NuevoDibujo => ({
+  ...sinCaminata(comunes),
+  metodo: 'tabla',
+  sistemaDeOrigen,
 });
 
 export const anillosDe = (geometria: Posicion[][][]): Posicion[][] => geometria.flat().map((a) => a.slice(0, -1));

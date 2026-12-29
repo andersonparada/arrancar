@@ -121,6 +121,45 @@ describe('leer un KML por API', () => {
     expect(enorme.estado).toBe(413);
   });
 
+  it('convierte una tabla con los tres sistemas sin guardar, y el dibujo elegido se registra como tabla', async () => {
+    const filas = [
+      { x: 500_000, y: 1_614_400 },
+      { x: 500_100, y: 1_614_400 },
+      { x: 500_100, y: 1_614_500 },
+      { x: 500_000, y: 1_614_500 },
+    ];
+    const convertido = await cuenta.propietario.post(`${RUTA}/${parcelaId}/dibujos/convertir`, { filas });
+    const [gtm] = convertido.cuerpo.lecturas;
+    const guardado = await cuenta.propietario.post(
+      `${RUTA}/${parcelaId}/dibujos`,
+      cuerpoDeDibujo({
+        metodo: 'tabla',
+        sistemaDeOrigen: 'gtm',
+        geometria: gtm.figura.geometria,
+        esquinas: null,
+        errorDeCierreM: null,
+      }),
+    );
+
+    expect(convertido.cuerpo.lecturas.map((l: { sistema: string }) => l.sistema)).toEqual(['gtm', 'utm15', 'utm16']);
+    // Las posiciones se guardan con 7 decimales (alrededor de 1 cm).
+    expect(Number(gtm.figura.areaCalculadaM2)).toBeCloseTo(10_000, -1);
+    expect(guardado.estado).toBe(201);
+  });
+
+  it('la tabla exige de 3 a 500 filas con cifras posibles, y ver la parcela', async () => {
+    const convertir = (cliente: ClienteApi, filas: unknown) =>
+      cliente.post(`${RUTA}/${parcelaId}/dibujos/convertir`, { filas });
+    const fila = { x: 500_000, y: 1_614_400 };
+
+    expect((await convertir(cuenta.propietario, [fila, fila])).estado).toBe(400);
+    expect((await convertir(cuenta.propietario, Array(501).fill(fila))).estado).toBe(400);
+    expect((await convertir(cuenta.propietario, [fila, fila, { x: 1e300, y: 0 }])).estado).toBe(400);
+    expect((await convertir(soloVe, [fila, fila, fila])).estado).toBe(403);
+    expect((await convertir(otraCuenta.propietario, [fila, fila, fila])).estado).toBe(404);
+    expect((await convertir(deOtraLocalidad, [fila, fila, fila])).estado).toBe(404);
+  });
+
   it('admite 10 archivos por minuto y usuario', async () => {
     let ultima = await subir(cuenta.propietario, kml());
     for (let i = 0; i < 10 && ultima.estado !== 429; i += 1) ultima = await subir(cuenta.propietario, kml());

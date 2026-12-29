@@ -1,5 +1,6 @@
 import { rutasDelModulo } from '../../core/modulos-sistema/rutas-del-modulo.js';
 import { AnularDibujo, MostrarDibujoEnElPlano } from '../aplicacion/casos-uso/dibujos/cambiar-dibujo.js';
+import { ConvertirTablaDeCoordenadas } from '../aplicacion/casos-uso/dibujos/convertir-tabla.js';
 import { LeerArchivoDeKml } from '../aplicacion/casos-uso/dibujos/leer-archivo-de-kml.js';
 import { ListarDibujos } from '../aplicacion/casos-uso/dibujos/listar-dibujos.js';
 import { ObtenerPlano } from '../aplicacion/casos-uso/dibujos/obtener-plano.js';
@@ -13,7 +14,10 @@ import { LectorDeKmlConXmldom } from '../infraestructura/xml/lector-de-kml.xmldo
 
 function rutasDeLasFiguras(dependencias: DependenciasDeParcelas) {
   return rutasFiguras(
-    new FigurasControlador({ leerKml: new LeerArchivoDeKml(dependencias, new LectorDeKmlConXmldom()) }),
+    new FigurasControlador({
+      leerKml: new LeerArchivoDeKml(dependencias, new LectorDeKmlConXmldom()),
+      convertirTabla: new ConvertirTablaDeCoordenadas(dependencias),
+    }),
   );
 }
 

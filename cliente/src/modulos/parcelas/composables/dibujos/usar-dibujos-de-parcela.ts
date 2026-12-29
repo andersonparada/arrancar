@@ -94,6 +94,7 @@ export function usarDibujosDeParcela(parcelaId: string, ficha: Ficha, recargar: 
     cargando: lista.cargando,
     caminar: () => router.push({ name: 'parcelas.parcelas.caminar', params: { parcelaId } }),
     subirKml: () => router.push({ name: 'parcelas.parcelas.kml', params: { parcelaId } }),
+    escribirCoordenadas: () => router.push({ name: 'parcelas.parcelas.coordenadas', params: { parcelaId } }),
     area: usarAreaDeDibujo(parcelaId, ficha, recargar),
     cambios: usarCambiosDeDibujo((dibujos) => (lista.datos.value = dibujos)),
   };

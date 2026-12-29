@@ -56,6 +56,13 @@ export const moduloParcelas: DefinicionModuloCliente = {
       meta: { permiso: 'parcelas.dibujos.crear', titulo: 'Dibujo desde un archivo KML' },
     },
     {
+      path: '/parcelas/parcelas/:parcelaId/dibujo-desde-coordenadas',
+      name: 'parcelas.parcelas.coordenadas',
+      component: () => import('./paginas/DibujoDesdeCoordenadas.vue'),
+      props: true,
+      meta: { permiso: 'parcelas.dibujos.crear', titulo: 'Dibujo desde coordenadas' },
+    },
+    {
       path: '/parcelas/plano',
       name: 'parcelas.plano',
       component: () => import('./paginas/PlanoDeLaFinca.vue'),

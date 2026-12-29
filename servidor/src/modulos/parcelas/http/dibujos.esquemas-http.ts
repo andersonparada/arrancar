@@ -6,6 +6,7 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { FORMATOS_DE_ARCHIVO, METODOS_DE_DIBUJO, SISTEMAS_DE_ORIGEN } from '../dominio/dibujo/dibujo.js';
+import { CIFRAS_DE_TABLA, FILAS_DE_TABLA } from '../dominio/dibujo/tabla-de-coordenadas.js';
 
 const posicion = z.tuple([z.number(), z.number()]);
 const metros = z.number().min(0).max(99_999);
@@ -39,6 +40,16 @@ export const esquemaDibujo = z.object({
     .regex(/^[0-9a-f]{64}$/)
     .nullable()
     .default(null),
+});
+
+const cifra = z.number().min(CIFRAS_DE_TABLA.minima).max(CIFRAS_DE_TABLA.maxima);
+
+/** Solo números: los nombres de los puntos y cómo venían escritos se quedan en el navegador. */
+export const esquemaTabla = z.object({
+  filas: z
+    .array(z.object({ x: cifra, y: cifra }))
+    .min(FILAS_DE_TABLA.minimo)
+    .max(FILAS_DE_TABLA.maximo),
 });
 
 export const esquemaAnulacionDeDibujo = z.object({ motivo: textoObligatorio(300) });

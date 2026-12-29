@@ -25,7 +25,7 @@ Amplía `diseno-parcelas.md`: reemplaza la fila PA-6 de su §16 y amplía su §3
 | `helmet` se registra sin `Permissions-Policy`; `infra/Caddyfile` tampoco la agrega | Rige el valor del navegador, `self` |
 | La venta sin confirmar se guarda en `sessionStorage`, por usuario y empresa (`venta-pendiente.ts`) | Hay precedente para un pendiente en la pestaña |
 | `LectorDeZip` ya limita entradas y tamaño inflado | Sirve para KMZ; hoy sus errores hablan de Excel |
-| `saxes` 5.0.1 (licencia ISC) figura en `package-lock.json` como dependencia indirecta | Se puede declarar directa sin sumar un paquete nuevo |
+| `saxes` 5.0.1 figuraba como dependencia indirecta, pero está archivado | PA-6i usa `@xmldom/xmldom` |
 | La última migración de Parcelas era `0007` | Las nuevas son `0008` y `0009` |
 
 ## 2. Tabla `parcelas.dibujos` (migración `0008_pa6_dibujos`)
@@ -36,7 +36,7 @@ Amplía `diseno-parcelas.md`: reemplaza la fila PA-6 de su §16 y amplía su §3
 | `empresa_id` | uuid | no | FK `core.empresas`, on delete cascade |
 | `parcela_id`, `localidad_id` | uuid | no | FK compuesta `(parcela_id, empresa_id, localidad_id)` → `parcelas_id_empresa_localidad_unico`. La localidad de una parcela no cambia (PA-12) |
 | `metodo` | text | no | `esquinas`, `recorrido`, `mixto`, `archivo`, `tabla` |
-| `formato_de_archivo` | text | sí | `kml`, `kmz`, `gpx`, `dxf`. Obligatorio si y solo si `metodo = 'archivo'` |
+| `formato_de_archivo` | text | sí | `kml`, `kmz`, `gpx`, `dxf`. Obligatorio si y solo si `metodo = 'archivo'`. Hasta PA-6l el servidor solo acepta `kml` |
 | `sistema_de_origen` | text | no | `wgs84`, `gtm`, `utm15`, `utm16` |
 | `hecho_el` | date | no | No futura (lo revisa el caso de uso) |
 | `realizado_por` | text | sí | 1 a 120: el agrimensor. Quién caminó sale de `creado_por` |
@@ -218,33 +218,36 @@ En ningún caso interviene el service worker.
 
 ## 8. Archivos y coordenadas
 
+Reescrito el 2026-12-29 con la revisión de `seguridad` (PA-6i y PA-6j).
+
 **Dos pasos, y el primero no guarda nada:**
-1. `POST /parcelas/dibujos/leer` (archivo) o `…/convertir` (tabla) devuelve las figuras con nombre, área y vista previa.
-2. El usuario elige una, y va por la misma ruta que la caminata, con las mismas validaciones.
+1. `POST /parcelas/parcelas/:parcelaId/dibujos/leer` (archivo) o `…/convertir` (tabla) devuelve las figuras con su área, perímetro y distancia al punto de la parcela. Piden `parcelas.dibujos.crear` y leen la parcela con RLS en una transacción corta (si no la ve, 404); el archivo se analiza fuera de ella.
+2. El usuario elige una y va por la misma ruta que la caminata, con las mismas validaciones: el servidor vuelve a calcular todo.
+
+Antes de guardar se ve el dibujo, su área y una casilla para el **área del plano en papel**: muestra la diferencia y pide revisar si pasa de 1 %. Esa cifra no se guarda.
 
 **KML**
 
 | Riesgo | Defensa |
 |---|---|
-| Entidades externas o que se multiplican | Se rechaza todo archivo con `<!DOCTYPE` o `<!ENTITY`, antes de analizarlo |
-| Evadir ese filtro con otra codificación | Solo UTF-8 estricto; se rechazan UTF-16 y bytes nulos |
-| Archivo enorme o muy anidado | 2 MB, 64 niveles, 200 figuras y 2,000 vértices por figura |
-| Enlaces a otros sitios | Se ignoran `NetworkLink`, `href`, íconos, estilos y descripciones. **El servidor nunca sale a internet** |
-| Texto malicioso en nombres | Texto plano, recortado; Vue lo escapa y no se usa `v-html` |
-| Abuso | `limitarSubidas`, un archivo por solicitud |
+| Entidades, otras codificaciones, tamaño y anidamiento | `filtrarXml` del core: sin DOCTYPE ni ENTITY, solo UTF-8, 1 MB, 30 niveles, 20,000 elementos |
+| Analizador | `@xmldom/xmldom` 0.9.12 o posterior, detrás del puerto `LectorDeKml`; su error (que copia texto del archivo) se cambia por uno fijo |
+| Enlaces a otros sitios | Lista de permitidos: `Document`, `Folder`, `Placemark`, `name`, `MultiGeometry`, `Polygon`, `LineString`, sus límites y `coordinates`; solo espacios de nombres de KML. **El servidor nunca sale a internet** |
+| Coordenadas raras | Decimal simple (ni `1e5` ni `0x10`); la altitud se descarta |
+| Demasiadas figuras | 200 figuras, 2,000 puntos por figura y 10,000 en total, contados antes de validar; pasar un tope rechaza el archivo. Una figura mala lleva su propio aviso y no tumba las demás |
+| Texto malicioso en nombres | Texto plano sin caracteres de control ni de dirección; 80 (figura) y 150 (archivo) |
+| Abuso | 10 archivos por minuto y usuario, además del límite común de subidas |
 
-- Analizador: `saxes` como dependencia directa, por eventos. Sin expresiones regulares: la geometría viene anidada.
-- Solo se leen `Polygon` y `LineString` cerrado, dentro de `MultiGeometry` si viene. Una línea abierta se ofrece cerrar.
-- KML pone longitud primero y exige repetir la primera coordenada al final ([referencia](https://developers.google.com/kml/documentation/kmlreference)) [F].
-- **KMZ** en el paso siguiente: `LectorDeZip`, 20 entradas, 5 MB inflados, solo el primer `.kml`, y errores propios.
+Un KMZ se rechaza con «ábralo en Google Earth y guárdelo como KML». Una línea abierta se ofrece cerrada, con aviso. El nombre y la huella del archivo los indica quien sube: la ficha dice «Archivo indicado por quien lo subió», nunca «verificado».
 
 **Tabla de coordenadas**
-- Se pega o escribe: nombre, X, Y. Hasta 500 filas en pantalla.
-- Sistemas: GTM, UTM 15 y UTM 16 con la misma función y otros parámetros (serie de Krüger, directa e inversa).
-- **Nada se adivina.** Se pregunta el sistema, con «No sé» como opción. Entonces se prueban los tres contra el punto de la parcela y se muestra la distancia de cada uno; el usuario decide.
-- Aviso de ejemplo: «Queda a 268 km de su finca: quizá es UTM, no GTM». Un UTM 15 leído como GTM se corre unos 268 km [K].
+- Se pega o escribe: nombre, X, Y; de 3 a 500 filas, también en el servidor. La pantalla muestra cómo entendió cada cifra y al servidor solo van números, entre −1,000,000 y 3,000,000 (20 solicitudes por minuto, 64 KB).
+- Sistemas: GTM, UTM 15 y UTM 16 (serie de Krüger). El servidor devuelve las tres lecturas con su distancia a la parcela.
+- **Nada se adivina.** Se pregunta el sistema, con «No sé cuál es»; con ella se muestran las tres y el usuario decide. Si la elegida queda lejos y otra queda junto a la parcela, se sugiere («Quizá es UTM zona 15, no GTM»).
 - Si X e Y parecen invertidas, se ofrece voltearlas.
-- Coordenadas locales y NAD27: se rechazan con «Escriba el área del plano como medición y adjunte el PDF».
+- Coordenadas locales: ningún sistema cae en Guatemala y se dice «escriba el área del plano como medición y adjunte el PDF». NAD27 no se puede distinguir (se corre unos cientos de metros): la pantalla avisa en ese mismo texto, pero solo cuando nada cae en el país.
+
+**Registros:** `filas`, `figuras` y `coordenadas` se ocultan, junto con `geometria`, `esquinas`, `latitud` y `longitud`.
 
 ## 9. Toda la finca en un solo plano
 
@@ -311,18 +314,18 @@ W3C recomienda pedir la posición solo cuando haga falta y no conservarla sin pe
 | **PA-6R** | Costo total acotado del plano: forma guardada al registrar (`0010`) y topes por figura, por respuesta y de parcelas | backend | 4 huecos de 497 vértices; anillo de 500 en 40, 300 y 2,000 parcelas; 2,001 parcelas; se mide en vértices, no en tiempo |
 | **PA-6q** | Prueba en campo | QA y agrónomo | Terreno con plano, dos teléfonos baratos, tres vueltas; Android y iPhone |
 
-**Estado al 2026-12-28: PA-6 hecho en parte.**
+**Estado al 2026-12-29: PA-6 hecho en parte.**
 
 | Paso | Estado |
 |---|---|
 | PA-6a a PA-6h y PA-6k | **Hechos** (migraciones `parcelas` 0008 y 0009) |
 | PA-6R (plano acotado) | **Hecho** el 2026-12-29 (migración `parcelas` 0010) |
-| PA-6i y PA-6j (KML y tabla de coordenadas) | **Pendientes:** esperan la revisión de `seguridad` que pide este apartado. Sin ellos falta parte de lo que pidió el dueño |
+| PA-6i y PA-6j (KML y tabla de coordenadas) | **Hechos** el 2026-12-29, con la revisión de `seguridad` (§8). Sin migración |
 | PA-6l, PA-6m, PA-6n | **Pendientes:** `seguridad`, P1 y P5 |
 | PA-6q | **Pendiente:** prueba en campo, antes de anunciarlo |
 
 Decisiones al programar:
-- Los puntos de referencia de la proyección no salen de PROJ (no había): se generaron con una Mercator transversa exacta aparte. Falta compararlos con PROJ.
+- Los puntos de referencia de la proyección no salen de PROJ (no había): se generaron con una Mercator transversa exacta aparte. Comparados con PROJ en PA-6j.
 - P2, P3, P4 y P6 se hicieron según la recomendación de §13; **no se ha consultado al representante del usuario**.
 - «Usar esta área» muestra antes y después, y en lo caminado la cifra con su margen; nunca propone la fecha de la caminata.
 - Lado curvo: un punto cada 5 m o más (más juntos, la orilla se cruza sola con el temblor del GPS). Con una orilla, el dibujo es `mixto` o `recorrido` y **no guarda nombres ni datos de cada esquina**.
@@ -334,12 +337,25 @@ Decisiones de PA-6R (corrige el último hallazgo de seguridad: huecos que multip
 - El tope de 2,000 cuenta las parcelas activas de la finca, con o sin dibujo, porque la lista de «sin dibujo» también cuesta.
 - La migración `0010` rellena los dibujos ya guardados con puntos repartidos, sin Douglas-Peucker.
 
+Decisiones de PA-6i y PA-6j:
+- PA-6i quedó como «el KML» y PA-6j como «la tabla», cada uno con servidor y pantalla.
+- El filtro de XML del core se trajo igual al de la rama de Factura electrónica, para que al unir no haya dos.
+- El límite del complemento solo cuenta el primero de cada solicitud: el de 10 archivos por minuto se cuenta aparte (`limite-por-usuario.ts`).
+- Guardar acepta menos que antes: `archivo` exige KML, nombre, huella y `wgs84`; `tabla` exige `gtm`, `utm15` o `utm16`; lo caminado, `wgs84` y ningún archivo.
+- En «1,234.56» y «1.234,56» se entiende lo mismo; una coma sola con tres cifras («498,567») se lee como miles. La pantalla siempre muestra lo entendido.
+- La proyección coincide con PROJ 9.5.1 en los 27 puntos de referencia, y con la torre CN publicada y el cuadrante de meridiano de WGS84.
+
+Pendientes de PA-6i y PA-6j:
+- Probar con un KML real del agrimensor y con uno guardado por Google Earth en un teléfono.
+- El área del plano en papel no se guarda: «Usar esta área» la vuelve a pedir.
+- Confirmar con un plano real en GTM (PA-6q) antes de anunciarlo.
+
 Pendientes de PA-6R:
 - Tope de consultas del plano **por empresa** (30 por minuto): el limitador solo admite uno por solicitud.
 - Ceder el hilo cada 50 ms al comparar.
 - Abrir el plano por ramas si una finca pasa de 2,000 parcelas (pregunta para el representante; hoy solo se avisa).
 - El representante confirma el tope de 50 dibujos por parcela. Como cuentan los anulados, una parcela que llegue a 50 ya no admite otro.
-- Ninguna pantalla pide hoy la figura completa de un dibujo; si PA-6i la necesita, va en una consulta de un solo dibujo, con su límite.
+- Ninguna pantalla pide hoy la figura completa de un dibujo (PA-6i y PA-6j tampoco); si alguna la necesita, va en una consulta de un solo dibujo, con su límite.
 
 Por probar en campo (PA-6q), además del margen:
 - Con el teléfono quieto, algunos pueden no repetir lecturas: la esquina pediría marcar otra vez y el lado curvo marcaría un corte.
@@ -365,12 +381,11 @@ Por probar en campo (PA-6q), además del margen:
 
 **Confirmado:** parámetros de GTM; `self` como política por omisión; ausencia de `Permissions-Policy` propia; pérdida de posiciones y de pantalla encendida al ocultar la página; reglas de anillos de RFC 7946; comportamiento de las mediciones.
 
-**Calculado, sin probar en campo:** margen, vértice cada 120 m y umbrales de 8, 10 y 30 m. El cálculo de GTM se compara con PROJ en PA-6a.
+**Calculado, sin probar en campo:** margen, vértice cada 120 m y umbrales de 8, 10 y 30 m. La proyección se comparó con PROJ 9.5.1 (PA-6j).
 
 **No se pudo confirmar**
 - Que `sessionStorage` sobreviva cuando Android cierra una app instalada. Se supone que no.
 - El estado actual de la pantalla encendida en iPhone al volver de otra app.
-- Cómo se comporta `saxes` 5.0.1 ante entidades raras: por eso el rechazo va antes del analizador.
 - El texto oficial del Decreto 41-2005. **No se citan artículos en pantalla** hasta que un abogado los confirme.
 
 **Requisito externo:** el certificado HTTPS de la intranet sigue pendiente (`planes-2026-12-28/INSTALACION-LOCAL-Y-NUBE.md`).

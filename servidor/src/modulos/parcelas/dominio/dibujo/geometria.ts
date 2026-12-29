@@ -34,9 +34,13 @@ export interface FiguraLimpia {
 
 const redondear = (grados: number): number => Math.round(grados * 1e7) / 1e7;
 
-function exigirEnGuatemala([longitud, latitud]: Posicion): void {
-  const valida = Number.isFinite(longitud) && Number.isFinite(latitud);
-  if (!valida || latitud < 12 || latitud > 19 || longitud < -94 || longitud > -87) throw new DibujoFueraDeGuatemala();
+export function estaEnGuatemala([longitud, latitud]: Posicion): boolean {
+  const finita = Number.isFinite(longitud) && Number.isFinite(latitud);
+  return finita && latitud >= 12 && latitud <= 19 && longitud >= -94 && longitud <= -87;
+}
+
+function exigirEnGuatemala(posicion: Posicion): void {
+  if (!estaEnGuatemala(posicion)) throw new DibujoFueraDeGuatemala();
 }
 
 /** Índices de los vértices que se conservan: se saltan los repetidos o a menos de 1 cm del anterior. */

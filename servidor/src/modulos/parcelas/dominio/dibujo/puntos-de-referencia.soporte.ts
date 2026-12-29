@@ -1,6 +1,7 @@
 /**
  * Puntos calculados con la Transversa de Mercator exacta (continuación analítica del arco de meridiano, con números
- * complejos y cuadratura), un método independiente de las series de Krüger que se prueban.
+ * complejos y cuadratura), un método independiente de las series de Krüger que se prueban. El 2026-12-29 se compararon
+ * con PROJ 9.5.1 (pyproj): los 27 coinciden hasta la décima de milímetro.
  */
 import type { Posicion, SistemaPlano } from './proyeccion.js';
 
