@@ -12,12 +12,18 @@ import VentanaDeAutorizacion from './VentanaDeAutorizacion.vue';
 import VentanaDeLoteVencido from './VentanaDeLoteVencido.vue';
 import VentanaDeCobro from './VentanaDeCobro.vue';
 import VentanaDeDescuento from './VentanaDeDescuento.vue';
+import VentanaDeOpciones from './VentanaDeOpciones.vue';
+import type { usarPreguntaDeOpciones } from '../composables/usar-pregunta-de-opciones';
 
-/** Las tres ventanas del mostrador: cobrar, el descuento de una línea y la autorización de un encargado. */
+/**
+ * Las ventanas del mostrador: cobrar, el descuento de una línea, la autorización de un encargado y lo que se elige de lo
+ * que se hace al momento.
+ */
 const props = defineProps<{
   lineas: LineaDelCarrito[];
   totalEnCentavos: number;
   medios: MedioParaCobrar[];
+  opciones: ReturnType<typeof usarPreguntaDeOpciones>;
   soloEfectivo?: boolean;
   motivoPedido: boolean;
   certificador?: boolean;
@@ -70,6 +76,7 @@ function descontar(descuento: DescuentoEnEdicion | null): void {
     @cobrar="emit('cobrar', $event)"
     @cerrar="cobroAbierto = false"
   />
+  <VentanaDeOpciones :pregunta="opciones.pregunta.value" @confirmar="opciones.confirmar" @cerrar="opciones.cancelar" />
   <VentanaDeDescuento :linea="lineaConDescuento" @guardar="descontar" @cerrar="productoConDescuento = null" />
   <VentanaDeAutorizacion
     :accion="autorizacion === 'vender_lote_vencido' ? null : autorizacion"

@@ -4,10 +4,14 @@
  * (S-09) y es quien decide si la venta cumple las reglas.
  */
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
+import { cantidadEnDiezmilesimas } from './unidades-del-carrito';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { TipoDeDescuento } from '../servicios/ventas.api';
 import { precioDistinto, precioPorRevisar, precioQueRige, type PrecioDeLaLinea } from './precio-escrito';
 import { cambiarEleccion, type CambioDeLotes, type EleccionDeLotes } from './lotes-de-la-linea';
+import type { Preparado } from './opciones-de-venta';
+
+export { agregarAlCarrito, cantidadComoTexto, cantidadEnDiezmilesimas, sumarCantidad } from './unidades-del-carrito';
 
 export interface DescuentoEnEdicion {
   tipo: TipoDeDescuento;
@@ -22,6 +26,8 @@ export interface LineaDelCarrito extends PrecioDeLaLinea {
   descuento: DescuentoEnEdicion | null;
   /** De qué lotes sale, si lleva: una elección por producto (el de la línea o los de su combo). */
   lotes?: EleccionDeLotes[];
+  /** Lo elegido de cada unidad que se hace al momento. */
+  preparados?: Preparado[];
 }
 
 export interface ProductoParaAgregar {
@@ -31,28 +37,11 @@ export interface ProductoParaAgregar {
   menuId?: string;
   esCombo?: true;
   pactado?: true;
+  /** Lo elegido de la unidad que se agrega. */
+  preparado?: Preparado;
 }
 
-const FORMATO_DE_CANTIDAD = /^\d{1,10}(\.\d{1,4})?$/;
 const FORMATO_DE_PORCENTAJE = /^\d{1,3}(\.\d{1,2})?$/;
-
-/** La cantidad escrita en diezmilésimas, o `null` si no es un número positivo con hasta 4 decimales. */
-export function cantidadEnDiezmilesimas(texto: string): number | null {
-  const limpio = sinMiles(texto).trim();
-  if (!FORMATO_DE_CANTIDAD.test(limpio)) return null;
-  const [enteros = '0', decimales = ''] = limpio.split('.');
-  const valor = Number(enteros) * 10_000 + Number(decimales.padEnd(4, '0'));
-  return valor > 0 ? valor : null;
-}
-
-/** Diezmilésimas como texto con los decimales que hagan falta (`15000` es `"1.5"`). */
-export function cantidadComoTexto(diezmilesimas: number): string {
-  const enteros = Math.trunc(diezmilesimas / 10_000);
-  const decimales = String(diezmilesimas % 10_000)
-    .padStart(4, '0')
-    .replace(/0+$/, '');
-  return decimales ? `${enteros}.${decimales}` : String(enteros);
-}
 
 /** `precio × cantidad` en centavos, con el medio centavo hacia arriba y sin punto flotante. */
 export function importeBruto(precioEnCentavos: number, cantidadEnDiez: number): number {
@@ -120,39 +109,6 @@ export function totalesDelCarrito(lineas: readonly LineaDelCarrito[]): TotalesDe
   const totales: TotalesDelCarrito = { subtotal, descuento, total: subtotal - descuento };
   if (rebaja > 0) totales.rebaja = rebaja;
   return lineas.some(lineaPorRevisar) ? { ...totales, porRevisar: true } : totales;
-}
-
-/** Suma uno a la cantidad del producto, o lo agrega con cantidad 1. */
-export function agregarAlCarrito(lineas: readonly LineaDelCarrito[], producto: ProductoParaAgregar): LineaDelCarrito[] {
-  if (lineas.some((linea) => linea.productoId === producto.id)) return sumarCantidad(lineas, producto.id, 1);
-  const nueva = {
-    productoId: producto.id,
-    nombre: producto.nombre,
-    precioEnCentavos: producto.precioEnCentavos,
-    cantidad: '1',
-    descuento: null,
-    ...(producto.menuId ? { menuId: producto.menuId } : {}),
-    ...(producto.esCombo ? { esCombo: producto.esCombo } : {}),
-    ...(producto.pactado ? { pactado: producto.pactado } : {}),
-  };
-  return [...lineas, nueva];
-}
-
-/** Cambia la cantidad en `delta` unidades; al llegar a cero o menos, la línea sale del carrito. */
-export function sumarCantidad(
-  lineas: readonly LineaDelCarrito[],
-  productoId: string,
-  delta: number,
-): LineaDelCarrito[] {
-  return lineas.flatMap((linea) => {
-    if (linea.productoId !== productoId) return [linea];
-    const leida = cantidadEnDiezmilesimas(linea.cantidad);
-    // Lo mal escrito no se reemplaza (ni se quita el renglón) con un toque: se corrige en su casilla.
-    if (leida === null && linea.cantidad.trim() !== '' && Number(sinMiles(linea.cantidad)) !== 0) return [linea];
-    const actual = leida ?? 0;
-    const nueva = actual + delta * 10_000;
-    return nueva > 0 ? [{ ...linea, cantidad: cantidadComoTexto(nueva) }] : [];
-  });
 }
 
 export function ponerCantidad(

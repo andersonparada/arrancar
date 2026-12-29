@@ -1,99 +1,43 @@
 /** PRO-3: las partidas de los lotes, sus pérdidas, su anulación y la variación; y la pregunta de sueldos y gas. */
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
-import { saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { aprobarAjuste, fijarVariable } from './soporte/escenario-de-ajustes.js';
-import { enlazar, prepararHechosDeInventarios } from './soporte/escenario-de-hechos-de-inventarios.js';
-import { anotar, anular, gasto, lote, loteA2, usuarioConBodegas } from './soporte/escenario-de-lotes.js';
+import { aprobarAjuste } from './soporte/escenario-de-ajustes.js';
+import { armarHechosDeLotes } from './soporte/escenario-de-hechos-de-lotes.js';
+import { anotar, anular, gasto, lote, loteA2 } from './soporte/escenario-de-lotes.js';
 import { prepararMermelada } from './soporte/escenario-de-mermelada.js';
-import { comprar, conUnidades, type EscenarioDeProduccion } from './soporte/escenario-de-produccion.js';
+import { comprar } from './soporte/escenario-de-produccion.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta } from './soporte/escenarios.js';
 
 const PREGUNTA = '/api/produccion/pregunta-de-costos';
 
 const entorno = usarEntornoApi();
-let base: Awaited<ReturnType<typeof prepararHechosDeInventarios>>;
-let e: EscenarioDeProduccion;
-let aprobador: ClienteApi;
-let cuentas: Record<'materia' | 'producto' | 'manoDeObra' | 'indirectos' | 'variacion' | 'perdidas', string>;
-
-async function crearCuenta(codigo: string, nombre: string, datos: { rubro: string; naturaleza?: string }) {
-  const enResultados = datos.rubro !== 'inventarios';
-  const respuesta = await base.propietario.post('/api/contabilidad/cuentas', {
-    ...{ codigo, nombre, rubro: datos.rubro, esDeDetalle: true, claseDeFlujo: 'operacion' },
-    naturaleza: datos.naturaleza ?? 'deudora',
-    tipo: enResultados ? 'resultados' : 'balance',
-  });
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
-  return respuesta.cuerpo.id as string;
-}
-
-async function enlazarRol(rol: string, cuentaId: string, llave: string | null = null) {
-  const respuesta = await enlazar(base.propietario, rol, { cuentaId, llave });
-  expect(respuesta.estado, `${rol}: ${JSON.stringify(respuesta.cuerpo)}`).toBe(200);
-}
-
-async function prepararCuentasDeProduccion() {
-  const costo = { rubro: 'costo_de_produccion', naturaleza: 'acreedora' };
-  cuentas = {
-    materia: base.cuentas.inventario,
-    producto: await crearCuenta('1.8', 'Producto terminado', { rubro: 'inventarios' }),
-    manoDeObra: await crearCuenta('6.7', 'Mano de obra pasada', costo),
-    indirectos: await crearCuenta('6.8', 'Indirectos pasados', costo),
-    variacion: await crearCuenta('6.9', 'Variación de producción', { rubro: 'costo_de_produccion' }),
-    perdidas: base.cuentas.noDeducible,
-  };
-  await enlazarRol('inventario', cuentas.producto, 'producto_terminado');
-  await enlazarRol('costos_pasados_a_produccion', cuentas.manoDeObra, 'mano_de_obra');
-  await enlazarRol('costos_pasados_a_produccion', cuentas.indirectos, 'gastos_indirectos');
-  await enlazarRol('variacion_de_produccion', cuentas.variacion);
-  // Los ingredientes de las pruebas entran como entradas manuales.
-  const propia = await crearCuenta('1.9', 'Producción propia', { rubro: 'inventarios' });
-  await enlazarRol('entradas_sin_compra', propia, 'produccion_propia');
-}
+let escenario: Awaited<ReturnType<typeof armarHechosDeLotes>>;
+let base: typeof escenario.base;
+let e: typeof escenario.e;
+let aprobador: typeof escenario.aprobador;
+let cambios: typeof escenario.cambios;
+let hechosSinContabilizar: typeof escenario.hechosSinContabilizar;
 
 beforeAll(async () => {
-  base = await prepararHechosDeInventarios(entorno, 'hechoslotes', { modulosExtra: ['produccion'] });
-  const { cuenta, referencias, bodegaId } = base.e;
-  e = await conUnidades({ cuenta, referencias, bodegaId });
-  await fijarVariable(entorno, e, { clave: 'produccion.costos.incluir_mano_de_obra', valor: true });
-  await prepararCuentasDeProduccion();
-  const permisos = ['inventarios.ajustes.ver', 'inventarios.ajustes.aprobar'];
-  aprobador = await usuarioConBodegas(entorno, e, { nombres: 'Berta', permisos, bodegaIds: [e.bodegaId] });
+  escenario = await armarHechosDeLotes(entorno, 'hechoslotes');
+  ({ base, e, aprobador, cambios, hechosSinContabilizar } = escenario);
 });
 
-type Nombre = keyof typeof cuentas;
-
-/** Lo que cambió cada cuenta, en centavos (Debe menos Haber), al hacer `trabajo`. */
-async function cambios(nombres: Nombre[], trabajo: () => Promise<unknown>) {
-  const saldos = () => Promise.all(nombres.map((nombre) => saldoDeLaCuenta(cuentas[nombre])));
-  const antes = await saldos();
-  await trabajo();
-  return (await saldos()).map((saldo, indice) => saldo - antes[indice]!);
-}
-
-const TODAS: Nombre[] = ['producto', 'materia', 'manoDeObra', 'indirectos'];
-
-const hechosSinContabilizar = () =>
-  comoPropietario(
-    `select nombre, error_codigo, error_detalle from contabilidad.hechos where empresa_id = $1 and estado = 'con_error'`,
-    [e.cuenta.empresaId],
-  );
+const TODAS = ['producto', 'materia', 'manoDeObra', 'indirectos'] as const;
 
 describe('la partida de un lote', () => {
   it('A1: el producto a 1,340.00 contra sus ingredientes, la mano de obra y el gas; anularlo la deshace', async () => {
     const m = await prepararMermelada(e);
     let ordenId = '';
 
-    const hecho = await cambios(TODAS, async () => {
+    const hecho = await cambios([...TODAS], async () => {
       const datos = lote(e, m, { consumos: gasto(m, { fresaUsada: '80' }) });
       ordenId = (await anotar(e.cuenta.propietario, datos)).orden.id;
     });
     expect(hecho).toEqual([134_000, -113_000, -15_000, -6_000]);
 
-    const deshecho = await cambios(TODAS, async () => {
+    const deshecho = await cambios([...TODAS], async () => {
       expect((await anular(e.cuenta.propietario, ordenId)).estado).toBe(200);
     });
     expect(deshecho).toEqual([-134_000, 113_000, 15_000, 6_000]);

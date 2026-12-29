@@ -6,7 +6,7 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearCantidadDeInventario, formatearFecha } from '@/modulos/core/utilidades/formato';
 import { alcanzaHoy, impedimento, textoDeExistencia } from '../../composables/por-descargar/logica-por-descargar';
 import { vencidosDe, type Reparto } from '../../composables/por-descargar/reparto-de-lotes';
-import type { LineaPorDescargar } from '../../servicios/por-descargar.api';
+import type { CambioDeIngrediente, LineaPorDescargar } from '../../servicios/por-descargar.api';
 import IngredientesPorDescargar from './IngredientesPorDescargar.vue';
 import RepartoDeLotes from './RepartoDeLotes.vue';
 
@@ -17,6 +17,7 @@ const props = defineProps<{
   seleccionable: boolean;
   error?: string;
 }>();
+defineEmits<{ cambiar: [lineaId: string, cambio: CambioDeIngrediente] }>();
 const reparto = defineModel<Reparto>('reparto', { default: () => ({}) });
 const marcadas = defineModel<string[]>('marcadas', { default: () => [] });
 
@@ -59,6 +60,7 @@ const cantidad = computed(() => formatearCantidadDeInventario(props.linea.cantid
         v-if="linea.ingredientes?.length"
         :ingredientes="linea.ingredientes"
         :bodega="linea.bodega?.nombre"
+        @cambiar="$emit('cambiar', linea.lineaId, $event)"
       />
       <p v-else class="text-sm" :class="alcanzaHoy(linea) ? '' : 'text-amber-800 dark:text-amber-300'">
         {{ textoDeExistencia(linea) }}{{ linea.bodega ? ` en ${linea.bodega.nombre}` : '' }}

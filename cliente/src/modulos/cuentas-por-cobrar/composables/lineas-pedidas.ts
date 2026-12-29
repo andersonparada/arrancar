@@ -2,6 +2,7 @@
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { LineaPedida } from '../servicios/ventas.api';
 import type { LineaDelCarrito } from './edicion-de-venta';
+import { opcionesPedidas } from './opciones-de-venta';
 import { tomasDe } from './por-descargar/reparto-de-lotes';
 import { precioDistinto } from './precio-escrito';
 
@@ -13,6 +14,9 @@ function lotesPedidosDe({ lotes = [] }: LineaDelCarrito): Pick<LineaPedida, 'lot
   const fuera = lotes.filter((eleccion) => eleccion.fueraDeLista).map((eleccion) => eleccion.productoId);
   return { ...(tomas.length > 0 ? { lotes: tomas } : {}), ...(fuera.length > 0 ? { lotesPorRegistrar: fuera } : {}) };
 }
+
+const opcionesPedidasDe = ({ preparados }: LineaDelCarrito): Pick<LineaPedida, 'opciones'> =>
+  preparados?.length ? { opciones: opcionesPedidas(preparados) } : {};
 
 /** El precio se manda solo si se escribió uno distinto del normal. */
 function precioPedidoDe(linea: LineaDelCarrito): Pick<LineaPedida, 'precioAlVender'> {
@@ -27,6 +31,7 @@ export function lineasPedidas(lineas: readonly LineaDelCarrito[]): LineaPedida[]
     return {
       productoId,
       ...lotesPedidosDe(linea),
+      ...opcionesPedidasDe(linea),
       ...(menuId ? { menuId } : {}),
       ...precioPedidoDe(linea),
       cantidad: cantidad.trim(),

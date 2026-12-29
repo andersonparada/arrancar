@@ -46,8 +46,19 @@ export interface LineaPorDescargarDto extends LineaPorDescargar {
 }
 
 export interface IngredientePorDescargarDto {
+  renglonId: string;
+  articuloId: string;
   nombre: string;
   cantidad: string;
+  unidad: string | null;
+  disponible: string | null;
+  /** Lo que la receta permite usar en su lugar, con lo que hay de cada cosa. */
+  alternativas: AlternativaPorDescargarDto[];
+}
+
+export interface AlternativaPorDescargarDto {
+  articuloId: string;
+  nombre: string;
   unidad: string | null;
   disponible: string | null;
 }

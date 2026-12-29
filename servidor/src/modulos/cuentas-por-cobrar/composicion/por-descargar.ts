@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import '../../core/contratos/inventarios-ordenes.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
+import { UsarOtroIngrediente } from '../aplicacion/casos-uso/por-descargar/cambiar-ingrediente.js';
 import { DescargarPendientes } from '../aplicacion/casos-uso/por-descargar/descargar-pendientes.js';
 import { ListarPorDescargar } from '../aplicacion/casos-uso/por-descargar/listar-por-descargar.js';
 import { ResponderRevisionDelCierre } from '../aplicacion/manejadores/responder-revision-del-cierre.js';
@@ -42,6 +43,7 @@ export function rutasDeLoPorDescargar() {
     new PorDescargarControlador({
       listar: new ListarPorDescargar(dependencias),
       descargar: new DescargarPendientes(dependencias),
+      otroIngrediente: new UsarOtroIngrediente(dependencias),
     }),
   );
 }

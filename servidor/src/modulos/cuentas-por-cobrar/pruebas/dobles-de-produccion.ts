@@ -1,8 +1,11 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import type { LineaPreparada } from '../../core/contratos/produccion.contratos.js';
+import type { LineaPreparada, OpcionesDeReceta } from '../../core/contratos/produccion.contratos.js';
 import type {
+  CambioDeIngrediente,
   IngredienteDeLinea,
   OrdenesDeProduccion,
+  PedidoDeElecciones,
+  PedidoDeOpciones,
   PedidoDePreparacion,
 } from '../aplicacion/puertos/puertos-de-produccion.js';
 
@@ -20,6 +23,22 @@ export class ProduccionEnMemoria implements OrdenesDeProduccion {
       lineaId,
       ...(this.recetas.get(articuloId) ?? { ingredientes: [], faltantes: [] }),
     }));
+  }
+
+  readonly anotadas: PedidoDeElecciones[] = [];
+  readonly cambios: CambioDeIngrediente[] = [];
+  opciones: OpcionesDeReceta[] = [];
+
+  async anotarElecciones(_operador: Operador, pedido: PedidoDeElecciones): Promise<void> {
+    this.anotadas.push(pedido);
+  }
+
+  async cambiarIngrediente(_operador: Operador, cambio: CambioDeIngrediente): Promise<void> {
+    this.cambios.push(cambio);
+  }
+
+  async opcionesParaVender(_operador: Operador, { articuloIds }: PedidoDeOpciones): Promise<OpcionesDeReceta[]> {
+    return this.opciones.filter((receta) => articuloIds.includes(receta.articuloId));
   }
 
   async ingredientesDe(_operador: Operador, lineaIds: string[]): Promise<Map<string, IngredienteDeLinea[]>> {

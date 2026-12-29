@@ -1,4 +1,6 @@
+import type { EleccionDeRenglon } from '../../core/contratos/produccion.contratos.js';
 import type { LineaCalculada } from './calculo-de-lineas.js';
+import { comoElecciones } from './opciones-de-linea.js';
 import { renglonesPorLote } from './lotes-vencidos.js';
 
 export type EstadoDeDescarga = 'no_aplica' | 'pendiente' | 'hecha' | 'revertida';
@@ -12,15 +14,21 @@ export interface LineaPorDescargar extends DatosDeDescarga {
   lineaId?: string;
   /** «El lote no está en la lista»: queda por descargar y el lote se elige después. */
   lotePorRegistrar?: boolean;
+  /** Lo elegido de lo que se hace al momento; sin la lista nadie pudo preguntar (un pedido que se entrega). */
+  elecciones?: EleccionDeRenglon[] | undefined;
 }
 
 /** Los renglones con que sale una línea ya calculada: uno por lote elegido. */
 export function renglonesDeLinea(
-  linea: DatosDeDescarga & Pick<LineaCalculada, 'lotes' | 'lotePorRegistrar'>,
+  linea: DatosDeDescarga & Pick<LineaCalculada, 'lotes' | 'lotePorRegistrar' | 'opciones'>,
   lineaId?: string,
 ): LineaPorDescargar[] {
   const { orden, descarga, articuloId, descripcion, total, lotes, lotePorRegistrar } = linea;
-  const datos = { orden, descarga, articuloId, descripcion, total, lotePorRegistrar, ...(lineaId ? { lineaId } : {}) };
+  const datos = {
+    ...{ orden, descarga, articuloId, descripcion, total, lotePorRegistrar },
+    ...(lineaId ? { lineaId } : {}),
+    ...(linea.opciones ? { elecciones: comoElecciones(linea.opciones) } : {}),
+  };
   return renglonesPorLote(linea.cantidad, lotes).map((renglon) => ({ ...datos, ...renglon }));
 }
 

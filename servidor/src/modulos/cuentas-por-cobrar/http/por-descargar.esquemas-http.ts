@@ -24,5 +24,14 @@ export const esquemaDescargarPendientes = z.object({
     .max(MAXIMO_DE_LINEAS_POR_PETICION),
 });
 
+export const esquemaParamsLinea = z.object({ lineaId: z.uuid() });
+export const esquemaOtroIngrediente = z.object({
+  renglonId: idObligatorio(),
+  de: idObligatorio(),
+  a: idObligatorio(),
+});
+
+export type ParamsLinea = z.infer<typeof esquemaParamsLinea>;
+export type OtroIngredienteSolicitado = z.infer<typeof esquemaOtroIngrediente>;
 export type ConsultaPorDescargar = z.infer<typeof esquemaConsultaPorDescargar>;
 export type DescargarPendientesSolicitado = z.infer<typeof esquemaDescargarPendientes>;

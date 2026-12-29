@@ -26,7 +26,7 @@ export class AnularOrden {
   constructor(private readonly dependencias: DependenciasDeOrdenes) {}
 
   /**
-   * Deshace las pérdidas, la entrada y la salida, en ese orden; si algo no se puede, no se anula nada.
+   * Deshace las puestas al día, las pérdidas, la entrada y la salida, en ese orden; si algo no se puede, no se anula nada.
    * @throws RecursoNoEncontrado, LoteYaAnulado, ProductoYaUsado, MesCerrado, AccesoDenegado.
    */
   ejecutar(operador: Operador, pedido: PedidoDeAnulacion): Promise<OrdenAnuladaConAvisos> {
@@ -37,9 +37,11 @@ export class AnularOrden {
       const anterior = guardada && (await consultas.obtener(ordenId));
       if (!guardada || !anterior) throw new RecursoNoEncontrado('El lote');
       if (guardada.orden.estado === 'anulada') throw new LoteYaAnulado();
-      const avisos = await this.deshacer(operador, guardada, { ...pedido, productoId: anterior.articuloId });
+      await this.deshacerCostos(operador, ordenId, guardada.orden.numero);
+      // Anulado antes de mover nada: lo que cambie de aquí en adelante ya no es una diferencia de este lote.
       const hoy = await this.dependencias.reloj.hoy(operador);
       await repositorio.anular(ordenId, { usuarioId: operador.usuarioId, motivo, fecha: hoy });
+      const avisos = await this.deshacer(operador, guardada, { ...pedido, productoId: anterior.articuloId });
       await auditoria.registrar({
         ...{ recurso: RECURSO_DE_ORDENES, registroId: ordenId, accion: 'anular' as const },
         ...{ anterior, motivo },
@@ -48,6 +50,14 @@ export class AnularOrden {
       await publicadorDeEventos.publicar([new OrdenAnulada({ empresaId: operador.empresaId, ordenId, fecha })]);
       return { orden: ordenParaVer((await consultas.obtener(ordenId))!, vista), avisos };
     });
+  }
+
+  /** Primero las puestas al día, de la última a la primera (§7.4). */
+  private async deshacerCostos(operador: Operador, ordenId: string, numero: number): Promise<void> {
+    const motivo = `Se anuló el lote n.º ${numero}`;
+    for (const actualizacionId of await this.dependencias.costos.vigentesDe(ordenId)) {
+      await this.dependencias.deshacedor.deshacer(operador, { actualizacionId, motivo });
+    }
   }
 
   private async deshacer(

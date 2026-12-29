@@ -21,6 +21,8 @@ import { LocalidadesParaVenderDrizzle } from '../infraestructura/persistencia/lo
 import { MenusDrizzle } from '../infraestructura/persistencia/menus.drizzle.js';
 import { RepositorioMediosDePagoDrizzle } from '../infraestructura/persistencia/repositorio-medios-de-pago.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
+import { ObtenerOpcionesDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-opciones-del-mostrador.js';
+import { ProduccionEnMediador } from '../infraestructura/produccion-en-mediador.js';
 
 const formasParaCertificar = (guardia: ReturnType<typeof guardiaDeFunciones>) =>
   new ListarFormasParaCertificar({
@@ -51,6 +53,7 @@ export function rutasDelMostrador() {
         reloj,
       }),
       formasConCertificador: formasParaCertificar(guardia),
+      opciones: new ObtenerOpcionesDelMostrador({ guardia, produccion: new ProduccionEnMediador(), reloj }),
       menu: new ObtenerMenuDelMostrador({ guardia, consultas: new MenusDrizzle(), reloj }),
     }),
   );

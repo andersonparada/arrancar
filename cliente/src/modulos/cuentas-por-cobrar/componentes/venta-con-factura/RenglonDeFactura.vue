@@ -6,6 +6,8 @@ import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { LineaEnFactura } from '../../composables/venta-con-factura/edicion-de-factura';
+import type { OpcionesDelRenglon } from '../../composables/venta-con-factura/opciones-de-factura';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import type { CambioDeLotes } from '../../composables/lotes-de-la-linea';
 import type { DetalleDeLinea } from '../../composables/lotes-en-pantalla';
 import LotesDeLaParte from '../lotes/LotesDeLaParte.vue';
@@ -15,6 +17,8 @@ defineProps<{
   numero: number;
   productos: { valor: string; texto: string }[];
   detalle: DetalleDeLinea | undefined;
+  /** Lo que se elige de algo que se hace al momento; nulo si no pregunta nada. */
+  eleccion?: OpcionesDelRenglon | null | undefined;
   totalEnCentavos: number;
   sePuedeQuitar: boolean;
   errores?: Record<string, string>;
@@ -23,6 +27,7 @@ const linea = defineModel<LineaEnFactura>({ required: true });
 const emit = defineEmits<{
   producto: [productoId: string | null];
   quitar: [];
+  elegir: [];
   lotes: [productoId: string, cambio: CambioDeLotes];
 }>();
 const cambiar = (cambio: Partial<LineaEnFactura>) => (linea.value = { ...linea.value, ...cambio });
@@ -83,6 +88,14 @@ const cambiar = (cambio: Partial<LineaEnFactura>) => (linea.value = { ...linea.v
           <Trash2 class="size-5" aria-hidden="true" />
         </button>
       </div>
+    </div>
+    <div v-if="eleccion" class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+      <BotonBase variante="secundario" :deshabilitado="eleccion.sinCantidad" @click="emit('elegir')">
+        Elegir lo que lleva
+      </BotonBase>
+      <span v-if="eleccion.sinCantidad">Escriba primero la cantidad.</span>
+      <span v-else-if="eleccion.falta" role="status" class="text-amber-800 dark:text-amber-300">Falta elegir.</span>
+      <span v-for="texto in eleccion.resumen" :key="texto" class="min-w-0 break-words">{{ texto }}</span>
     </div>
     <LotesDeLaParte
       v-for="parte in detalle?.partes"
