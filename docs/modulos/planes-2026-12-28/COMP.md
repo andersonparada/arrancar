@@ -212,7 +212,7 @@ COMP-1 no se une sin COMP-2: habría compensaciones sin partida.
 |---|---|
 | COMP-1, servidor | Hecho |
 | COMP-2, contabilidad y aviso | Hecho (ver §16) |
-| COMP-3, pantallas | Pendiente |
+| COMP-3, pantallas | Hecho (ver §17) |
 
 **Decisiones**
 - Los permisos `compensaciones.ver`, `.crear` y `.anular` van **en preparación**: no salen en los roles ni hay menú. Quien
@@ -274,3 +274,33 @@ está en la tabla de §15. La rama sigue sin unirse a `main` antes del 15 de feb
 - Antes de unir: probar una compensación con fecha en un mes contable cerrado (§8, seguridad 9).
 - El turno de los pagos no tiene una prueba de concurrencia propia.
 
+## 17. COMP-3: cómo quedó (28-12-2026)
+
+**Hecho** las pantallas, letras (a) a (d). La rama sigue sin unirse a `main` antes del 15 de febrero de 2027.
+
+**Decisiones**
+- «Compensar con lo que le debo» sale en el estado de cuenta y en la ficha del documento solo si la propuesta del servidor
+  trae saldo de los dos lados y hay módulo, cartera y permisos de las dos mitades.
+- La pantalla propone los montos del servidor, con casilla y monto por documento, «Igualar al menor», y un resumen fijo
+  abajo con lo que queda debiendo cada quien. Se confirma con ese resumen. Las confirmaciones (retención, umbral) aparecen
+  como casillas cuando el servidor las pide.
+- El acuerdo firmado se sube desde la ficha, una sola vez (PDF o foto, `…/compensaciones/:id/archivo`), con el permiso
+  `.crear` y confirmación previa porque no se reemplaza. Verlo pide `.ver`.
+- «Imprimir la liquidación» saca un papel propio: las dos partes con su NIT, los documentos de cada lado, lo que queda,
+  las firmas y «Cada parte debe confirmar con su contador el respaldo fiscal.» Los avisos emergentes ya no se imprimen
+  en ninguna pantalla.
+- El menú (operación y reportes) pide `.ver` y cartera. Con Cuentas por pagar apagado lo anotado se sigue viendo, sin
+  compensar ni anular.
+- La lista de pagos no ofrece filtrar por «Compensación»; el pago sí muestra ese nombre.
+- Ningún formulario de Libro de ventas ofrecía la clase vieja `compensacion`: no hubo nada que ocultar.
+- Los permisos ya habían salido de «en preparación» en COMP-2.
+
+**Prueba en el navegador** (390 px, oscuro; API 3197 y web 5197 con base propia, ya borrada): estado de cuenta, nueva con
+confirmación de retención, ficha, subir el acuerdo, impresión, lista, reporte con Excel, anular y estado de cuenta después,
+sin desplazamiento horizontal. Encontró que la casilla para confirmar la retención no salía (el servidor mandaba el campo
+suelto y no `{ campo }`); corregido y con prueba.
+
+**Pendiente**
+- Antes de unir: probar una compensación con fecha en un mes contable cerrado (sigue de COMP-2).
+- Sin probar en el navegador: el enlace a la partida (Contabilidad apagada en la prueba), el aviso del umbral, la columna
+  de R9, el modo claro y un usuario con permisos parciales o sin Cuentas por pagar.

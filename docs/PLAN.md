@@ -9067,3 +9067,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   período» con Excel y las compensaciones sin escritura en el reporte de bancarización. Los permisos salen de preparación y
   faltan las pantallas (COMP-3): la rama no se une antes del 15 de febrero ni sin ellas. Detalle en
   `docs/modulos/planes-2026-12-28/COMP.md` §16.
+- **2026-12-28 · COMP-3 (pantallas de compensación).** Compensar desde el estado de cuenta o el documento, lista, ficha,
+  anulación, reporte con Excel, acuerdo firmado e impresión de la liquidación; probado en 390 px y modo oscuro. Sigue en su
+  rama: no va a `main` antes del 15 de febrero de 2027 y falta probar un mes contable cerrado. Detalle en
+  `docs/modulos/planes-2026-12-28/COMP.md` §17.
