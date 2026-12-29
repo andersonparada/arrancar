@@ -19,4 +19,12 @@ describe('clases de movimiento por las que se puede filtrar', () => {
     expect(conCompras).toHaveProperty('recepcion_de_compra');
     expect(conCompras).not.toHaveProperty('salida_por_venta');
   });
+
+  it('las de producción se ofrecen con cualquiera de los módulos que producen', () => {
+    for (const modulo of ['cultivos', 'produccion']) {
+      const ofrecidas = clasesOfrecidas((clave) => clave === modulo);
+      expect(ofrecidas).toHaveProperty('salida_a_produccion');
+      expect(ofrecidas).toHaveProperty('entrada_de_produccion');
+    }
+  });
 });

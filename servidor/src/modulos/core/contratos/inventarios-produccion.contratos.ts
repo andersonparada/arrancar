@@ -9,8 +9,11 @@ import type { PoliticaDelCostoEnEvento } from './inventarios-costos.contratos.js
 /** Un renglón de lo que entra de una producción: lleva el costo fijo que calculó el origen, en centavos enteros. */
 export interface RenglonDeEntradaDeProduccion extends RenglonDeOrdenDeInventarios {
   costoCentavos: number;
-  /** El lote por su código: si el artículo no lo tiene, Inventarios lo crea (el cultivo y el ciclo, p. ej.). No va con `loteId`. */
-  lote?: { codigo: string } | null;
+  /**
+   * El lote por su código: si el artículo no lo tiene, Inventarios lo crea (el cultivo y el ciclo, p. ej.). No va con
+   * `loteId`. Si el código ya existe con otra fecha de las que se digan, se rechaza (`lote_invalido`).
+   */
+  lote?: { codigo: string; fechaDeVencimiento?: string | null; fechaDeFabricacion?: string | null } | null;
 }
 
 /** Cuánto de un ajuste de costo absorbió la entrada y cuánto fue a resultados (lo ya vendido o consumido), con signo. */
@@ -54,6 +57,35 @@ declare module './mediador.contratos.js' {
         renglones: RenglonDeEntradaDeProduccion[];
       };
       respuesta: RespuestaDeOrdenDeInventarios;
+    };
+    /**
+     * De qué lote sacar cada renglón (primero el que vence antes) y cuánto falta, sin mover nada. Nunca propone vencidos,
+     * lo que ya se tomó ni lo apartado por pérdidas que esperan aprobación. Toma los candados de los artículos: se piden todos los de la operación en una sola llamada.
+     */
+    'inventarios.proponer_lotes': {
+      datos: {
+        bodegaId: string;
+        fecha: string;
+        renglones: Array<{ articuloId: string; cantidad: string; unidadId?: string | null }>;
+        /** Lo que la misma operación ya tomó en otra llamada, en la unidad base. */
+        yaTomado?: Array<{ articuloId: string; loteId: string | null; cantidad: string }>;
+      };
+      /** Un renglón por cada uno pedido, con las cantidades en la unidad base. */
+      respuesta: {
+        renglones: Array<{
+          articuloId: string;
+          lotes: Array<{ loteId: string | null; cantidad: string }>;
+          faltante: string;
+        }>;
+      };
+    };
+    /**
+     * Con `false`, el artículo (lo que se hace al vender) no admite entradas nuevas, no se cuenta ni se muestra en cero;
+     * lo que quede se puede sacar. Deja auditoría en `inventarios.articulos` si cambia.
+     */
+    'inventarios.marcar_si_lleva_existencia': {
+      datos: { articuloId: string; llevaExistencia: boolean };
+      respuesta: { cambio: boolean };
     };
     /**
      * Ajusta el costo de entradas de producción ya hechas (el cierre de un ciclo reparte la diferencia): un costo adicional

@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { participantesValidos } from '../../../dominio/conteo.js';
 import { ConteoConMovimientosPosteriores, ConteoEnCursoEnLaBodega } from '../../../dominio/errores-de-conteo.js';
+import { ConteoConPerdidasPorAprobar } from '../../../dominio/errores-de-perdida.js';
 import {
   DocumentoInvalido,
   ElementoInactivo,
@@ -72,6 +73,7 @@ export class AbrirConteo {
     const { conteos, correlativos } = this.dependencias;
     await conteos.bloquearLaBodega(datos.bodegaId);
     if (await conteos.hayConteoEnCurso(datos.bodegaId)) throw new ConteoEnCursoEnLaBodega();
+    if (await conteos.hayPerdidasPorAprobar(datos.bodegaId)) throw new ConteoConPerdidasPorAprobar();
     const existencias = await conteos.existenciasDeLaBodega(datos.bodegaId, datos.categoriaId);
     const { numero } = await correlativos.siguiente(CORRELATIVO_DE_CONTEOS, datos.fecha);
     const conteo = await this.nuevoConteo(operador, { ...datos, numero });

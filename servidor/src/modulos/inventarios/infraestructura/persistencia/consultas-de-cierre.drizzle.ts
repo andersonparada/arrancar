@@ -10,6 +10,7 @@ import { documentos } from './documentos.tablas.js';
 import { existenciasAlCorte } from './existencias-al-corte.drizzle.js';
 import { faltantesPorFacturar } from './faltantes-por-facturar.consulta.js';
 import { movimientos } from './movimientos.tablas.js';
+import { perdidasPorAprobar } from './perdidas-por-aprobar.consulta.js';
 
 const REFERENCIAS_QUE_SE_MUESTRAN = 10;
 
@@ -37,6 +38,7 @@ export class ConsultasDeCierreDrizzle implements ConsultasDeCierre {
       trasladosEnTransito: await this.trasladosEnTransito(fin),
       lotesVencidos: await this.lotesVencidos(fin),
       ajustesPorAprobar: await this.ajustesPorAprobar(fin),
+      perdidasPorAprobar: await perdidasPorAprobar(fin, REFERENCIAS_QUE_SE_MUESTRAN),
       conteosEnCurso: await this.conteosEnCurso(fin),
       sinConteoDelAno: await this.sinConteoDelAno(periodo),
       faltantesPorFacturar: await faltantesPorFacturar(fin, REFERENCIAS_QUE_SE_MUESTRAN),
@@ -95,12 +97,15 @@ export class ConsultasDeCierreDrizzle implements ConsultasDeCierre {
     return Number(rows[0]!.traslados);
   }
 
-  /** Ajustes que siguen por aprobar con fecha hasta el día `fin`: no han movido el inventario y el mes se cierra sin ellos. */
+  /**
+   * Ajustes que siguen por aprobar con fecha hasta el día `fin`: no han movido el inventario y el mes se cierra sin ellos.
+   * Las pérdidas de producción van aparte, porque bloquean.
+   */
   private async ajustesPorAprobar(fin: string): Promise<number> {
     const { rows } = await transaccionEnCurso().execute<{ ajustes: string }>(sql`
       select count(*)::text as ajustes
         from inventarios.ajustes a
-       where a.estado = 'por_aprobar' and a.fecha <= ${fin}::date`);
+       where a.estado = 'por_aprobar' and a.origen <> 'produccion' and a.fecha <= ${fin}::date`);
     return Number(rows[0]!.ajustes);
   }
 

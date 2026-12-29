@@ -53,4 +53,5 @@ export const ETIQUETA_DE_ORIGEN_DE_AJUSTE: Record<OrigenDeAjuste, string> = {
   manual: 'Manual',
   conteo: 'Inventario físico',
   venta_anulada: 'Por venta anulada',
+  produccion: 'Pérdida de producción',
 };

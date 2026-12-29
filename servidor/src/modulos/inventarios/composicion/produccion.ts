@@ -7,6 +7,9 @@ import { DesglosarPorSalida } from '../aplicacion/casos-uso/produccion/desglosar
 import type { DependenciasDeProduccion } from '../aplicacion/casos-uso/produccion/dependencias-de-produccion.js';
 import { RegistrarEntradaDeProduccion } from '../aplicacion/casos-uso/produccion/registrar-entrada-de-produccion.js';
 import { RegistrarSalidaAProduccion } from '../aplicacion/casos-uso/produccion/registrar-salida-a-produccion.js';
+import { ProponerLotes } from '../aplicacion/casos-uso/produccion/proponer-lotes.js';
+import { MarcarSiLlevaExistencia } from '../aplicacion/casos-uso/articulos/marcar-si-lleva-existencia.js';
+import { ExistenciaDeArticulosDrizzle } from '../infraestructura/persistencia/existencia-de-articulos.drizzle.js';
 import { AlmacenDeLotesDrizzle } from '../infraestructura/persistencia/almacen-de-lotes.drizzle.js';
 import { ConsultasDeProduccionDrizzle } from '../infraestructura/persistencia/consultas-de-produccion.drizzle.js';
 import { dependenciasDelKardex } from './movimientos.js';
@@ -21,9 +24,19 @@ function dependenciasDeProduccion(): DependenciasDeProduccion {
   };
 }
 
+/** Lo que no mueve inventario: proponer de qué lote sacar y marcar lo que no lleva existencia. */
+function atenderPedidosSobreArticulos(dependencias: DependenciasDeProduccion): void {
+  const propuesta = new ProponerLotes(dependencias);
+  mediador.atender(MODULO, 'inventarios.proponer_lotes', (datos, operador) => propuesta.ejecutar(operador, datos));
+  const marca = new MarcarSiLlevaExistencia({ ...dependencias, articulos: new ExistenciaDeArticulosDrizzle() });
+  mediador.atender(MODULO, 'inventarios.marcar_si_lleva_existencia', (datos, operador) =>
+    marca.ejecutar(operador, datos),
+  );
+}
+
 /**
  * Atiende por el mediador las órdenes que Cultivos y Producción le piden a Inventarios (`docs/modulos/diseno-ventas-y-caja.md`
- * §7.1): la salida de insumos, la entrada de lo producido (con su lote), el ajuste de costo de origen y su desglose por salida. No tienen ruta HTTP ni piden permiso propio: lo exige la
+ * §7.1): la salida de insumos, la entrada de lo producido (con su lote), la propuesta de lotes, el ajuste de costo de origen y su desglose por salida. No tienen ruta HTTP ni piden permiso propio: lo exige la
  * ruta de quien las ordena. Se anulan con `inventarios.anular_documento_de_origen`. Devuelve un plugin vacío para
  * encajar en la lista de rutas del módulo.
  */
@@ -41,6 +54,7 @@ export function atenderOrdenesDeProduccion(): FastifyPluginAsync {
   mediador.atender(MODULO, 'inventarios.ajustar_costo_de_origen', (datos, operador) =>
     ajuste.ejecutar(operador, datos),
   );
+  atenderPedidosSobreArticulos(dependencias);
   const desglose = new DesglosarPorSalida(dependencias);
   mediador.atender(MODULO, 'inventarios.desglosar_por_salida', (datos, operador) => desglose.ejecutar(operador, datos));
   const repartos = new RepartosDeDocumentos(dependencias);

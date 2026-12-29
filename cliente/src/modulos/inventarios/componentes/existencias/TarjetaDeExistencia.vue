@@ -32,6 +32,10 @@ defineProps<{ articulo: ArticuloConExistencias }>();
       <p class="text-2xl font-semibold">
         {{ formatearCantidadDeInventario(articulo.cantidadTotal, articulo.unidadBaseNombre) }}
       </p>
+      <p v-if="articulo.apartadoPorPerdida" class="text-sm text-tierra-500">
+        {{ formatearCantidadDeInventario(articulo.apartadoPorPerdida, articulo.unidadBaseNombre) }} por aprobar como
+        pérdida
+      </p>
       <p v-if="articulo.valorTotal !== null" class="text-sm text-tierra-600 dark:text-tierra-300">
         {{ formatearMonto(articulo.valorTotal) }}
         <span v-if="articulo.costoUnitario !== null">

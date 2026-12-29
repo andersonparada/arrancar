@@ -18,6 +18,8 @@ export interface Existencia {
   unidadBaseNombre: string;
   costoUnitario: string | null;
   valor: string | null;
+  /** Cuánto de la cantidad está apartado como pérdida por aprobar; solo si hay algo. */
+  apartadoPorPerdida?: string;
 }
 
 export interface FiltrosDeExistencias {

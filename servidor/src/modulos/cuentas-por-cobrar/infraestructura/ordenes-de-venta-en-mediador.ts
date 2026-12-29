@@ -15,6 +15,9 @@ import { RequiereInventarios } from '../dominio/errores-de-descarga.js';
 
 const MODULO = 'cuentas-por-cobrar';
 
+/** Lo apartado como pérdida por aprobar tampoco alcanza para vender. */
+const SIN_EXISTENCIA = ['existencia_negativa', 'cantidad_apartada_por_perdida'];
+
 const tieneCodigo = (error: unknown, codigo: string): error is ErrorEsperado =>
   error instanceof ErrorEsperado && error.codigo === codigo;
 
@@ -41,8 +44,8 @@ export class OrdenesDeVentaEnMediador implements OrdenesDeInventarios {
         costosPorRenglon: respuesta.porLinea.map((linea) => linea.costoCentavos),
       };
     } catch (error) {
-      if (!tieneCodigo(error, 'existencia_negativa')) throw error;
-      const { articuloId = null } = (error.detalles ?? {}) as { articuloId?: string };
+      if (!SIN_EXISTENCIA.some((codigo) => tieneCodigo(error, codigo))) throw error;
+      const { articuloId = null } = ((error as ErrorEsperado).detalles ?? {}) as { articuloId?: string };
       return { tipo: 'sin_existencia', articuloId };
     }
   }

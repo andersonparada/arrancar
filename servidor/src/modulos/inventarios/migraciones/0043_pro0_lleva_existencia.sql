@@ -1,0 +1,1 @@
+ALTER TABLE "inventarios"."articulos" ADD COLUMN "lleva_existencia" boolean DEFAULT true NOT NULL;
