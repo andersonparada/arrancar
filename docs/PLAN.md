@@ -9082,3 +9082,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   constancia solo se anula. El cálculo de las partidas de cierre y de traslado queda en el dominio, con los casos del
   diseño. Todavía no se puede cerrar un año: los permisos quedan en preparación hasta CA-8. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-6 y CA-7: cómo quedó».
+- **2026-12-28 · FEL-A (factura electrónica: lo común, sin tocar Ventas).** Módulo `facturacion-fel`, apagado de
+  fábrica y visible como «Facturación electrónica»: secretos comunes, XML en los archivos, cliente HTTPS saliente, código
+  postal de la localidad, catálogo de la SAT (todo por confirmar), documento neutral, XML, simulador, conexiones con
+  credenciales cifradas y sus pantallas. No certifica de verdad ni se emite todavía desde Ventas. Decisiones y pendientes
+  en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-A: hecho».

@@ -681,6 +681,35 @@ Los agentes corren `revisar:rapido` y `probar:cola` solo de lo tocado. Los permi
 
 A1, A2, A3, A5 y A6 no dependen entre sí. Orden de lo demás: A1 → A4 → A11 → A12; A6 → A7 → A8 → A9 → A10; A11 espera también a A10.
 
+#### FEL-A: hecho (28/12/2026)
+
+A1 a A12 están programados en el servidor y en el cliente. Nada certifica de verdad: solo existe el simulador y todo
+dato de la SAT sigue [PC].
+
+**Decisiones al programar**
+
+- El módulo se muestra como «Facturación electrónica»: «Factura electrónica (FEL)» ya es un encabezado del Libro, que
+  esta tanda no toca, y la prueba de nombres de módulos lo impide.
+- La marca de práctica lee las tablas del Libro de compras, del Libro de ventas y de Contabilidad (`usaTablasDe`), en
+  vez de preguntar por el mediador. Ventas se suma en C1.
+- El NIT se pregunta a todos los módulos instalados, también a los apagados: la conexión guardada sigue mandando.
+- Activar una conexión de operación exige confirmados el núcleo y todos los tipos que emite el certificador. Las frases
+  de cada empresa se revisan al encolar (tanda B).
+- Cambiar una credencial borra el resultado de la prueba. El aviso es un correo a quienes tienen acceso total.
+- Las resoluciones no se editan ni se borran: se cierran.
+- El XML se escribe con un escritor propio; se lee con `@xmldom/xmldom` 0.9.12. El simulador pasa por la misma base y la
+  misma clasificación que un certificador real, con un transporte en memoria.
+
+**Pendientes**
+
+- Revisiones de `seguridad` (A1 a A4, A9 a A11) y de `contador-guatemala` (A6 y A7).
+- Probar las pantallas en el navegador a 360 px.
+- Correr `npm install` al integrar (dependencia nueva).
+- Mostrar «PRÁCTICA: SIN VALIDEZ FISCAL» en el PDF y en el nombre del archivo (tanda B).
+- Impedir apagar el módulo con formas activas o solicitudes sin resolver (tandas B y C).
+- Quitar `enPreparacion` de la configuración cuando tenga pantalla.
+- Con la nota tardía, confirmar si la de débito lleva también la frase (hoy solo la de crédito).
+
 ### Tanda B: motor de envío
 
 | Paso | Qué | Pruebas clave | Revisa |
