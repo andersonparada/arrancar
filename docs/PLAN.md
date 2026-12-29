@@ -9171,3 +9171,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la bandeja publicados y el simulador solo para la empresa de práctica. **C8 (mostrador, ficha y constancia de pago) no
   se hizo: espera C3 a C5**, que siguen sin programar. Ventas no cambia. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-B7: hecho».
+- **2026-12-29 · FEL-C3 (factura electrónica: venta pendiente de certificar), servidor.** Ya se puede vender y entregar un
+  pedido con una forma con certificador: queda pendiente, sin cargo ni recibo, con su solicitud; lo que no se puede
+  facturar no se vende y el crédito pendiente ocupa el límite. Todavía no se puede anular (C5) ni se registra al
+  certificar (C4). Sin Factura electrónica nada cambia. Detalle en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C3: hecho».

@@ -45,7 +45,11 @@ export interface VentaParaGuardar {
   claseDeCaja: ClaseDeCaja;
   formaId: string;
   clase: 'formal' | 'control';
-  estadoFiscal: 'no_aplica' | 'transcrito';
+  estadoFiscal: 'no_aplica' | 'transcrito' | 'por_certificar';
+  /** A nombre de quién saldrá la factura; solo en lo que se certifica desde la venta. */
+  claseDeReceptor?: 'nit' | 'cui' | 'cf';
+  nitReceptor?: string;
+  nombreDelReceptor?: string;
   /** La factura transcrita de una venta formal. */
   certificacionId: string | null;
   /** El cargo que ya existe (lo creó el Libro de ventas); nulo si se crea después o no hay. */

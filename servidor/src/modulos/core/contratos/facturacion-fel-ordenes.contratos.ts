@@ -68,6 +68,8 @@ declare module './mediador.contratos.js' {
     'facturacion-fel.actividad_de_practica': { datos: Record<string, never>; respuesta: string | null };
   }
   interface OrdenesEntreModulos {
+    /** Las mismas comprobaciones que `solicitar_emision`, sin encolar (un pedido que todavía no se entrega). */
+    'facturacion-fel.revisar_emision': { datos: PedidoDeEmision; respuesta: void };
     'facturacion-fel.solicitar_emision': { datos: PedidoDeEmision; respuesta: { solicitudId: string } };
     'facturacion-fel.solicitar_anulacion': { datos: PedidoDeAnulacion; respuesta: { solicitudId: string } };
     /** Solo si todavía no salió. */

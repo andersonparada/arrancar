@@ -26,7 +26,7 @@ export interface EscenarioConFactura extends EscenarioVcj8 {
   sinTranscribir: ClienteApi;
 }
 
-async function crearLocalidad(empresaId: string): Promise<string> {
+export async function crearLocalidad(empresaId: string): Promise<string> {
   const [tipo] = await comoPropietario<{ id: string }>(
     `insert into empresas.tipos_de_localidad (empresa_id, nombre) values ($1, 'Finca') returning id`,
     [empresaId],
@@ -39,7 +39,7 @@ async function crearLocalidad(empresaId: string): Promise<string> {
 }
 
 /** Un producto de maíz con existencia de sobra, con su concepto de ingreso. */
-async function crearMaiz(e: EscenarioVcj8) {
+export async function crearMaiz(e: EscenarioVcj8) {
   const { propietario } = e.cuenta;
   const referencias = await crearReferencias(propietario);
   const bodegaId = await crearBodega(propietario);

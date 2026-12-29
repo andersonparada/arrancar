@@ -1,0 +1,22 @@
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import { configuracion } from '../../core/configuracion/contexto.js';
+import type { AjustesDeFacturas } from '../aplicacion/puertos/puertos-de-certificacion-de-venta.js';
+import type { NitEnVentasMenores } from '../dominio/receptor-de-factura.js';
+
+export class AjustesDeFacturasEnConfiguracion implements AjustesDeFacturas {
+  async topeDeConsumidorFinalCentavos({ cuentaId, empresaId }: Operador): Promise<number> {
+    const tope = await configuracion.lector.obtener('cuentas-por-cobrar.fel.tope_consumidor_final', {
+      cuentaId,
+      empresaId,
+    });
+    return Math.round(Number(tope) * 100);
+  }
+
+  async nitEnVentasMenores({ cuentaId, empresaId }: Operador): Promise<NitEnVentasMenores> {
+    const ajuste = await configuracion.lector.obtener('cuentas-por-cobrar.fel.nit_en_ventas_menores', {
+      cuentaId,
+      empresaId,
+    });
+    return ajuste as NitEnVentasMenores;
+  }
+}

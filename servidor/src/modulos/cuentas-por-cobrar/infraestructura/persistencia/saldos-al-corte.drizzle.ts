@@ -26,7 +26,10 @@ export class SaldosAlCorteDrizzle implements SaldosAlCorte, SaldosDeClientes {
     }));
   }
 
-  /** Lo que el cliente debe hoy: sus cargos menos el saldo libre de sus abonos. */
+  /**
+   * Lo que el cliente debe hoy: sus cargos menos el saldo libre de sus abonos, más lo entregado con certificador que
+   * todavía no tiene factura ni cargo (§8.2), que también ocupa su límite.
+   */
   async saldoCentavos(clienteId: string): Promise<number> {
     const [fila] = await transaccionEnCurso()
       .select({
@@ -34,6 +37,14 @@ export class SaldosAlCorteDrizzle implements SaldosAlCorte, SaldosDeClientes {
       })
       .from(documentos)
       .where(and(eq(documentos.clienteId, clienteId), documentoCuentaAlCorte(null)));
-    return aCentavos(fila?.neto ?? '0');
+    return aCentavos(fila?.neto ?? '0') + (await this.porFacturarCentavos(clienteId));
+  }
+
+  /** La función ve las ventas de todas las cajas de la empresa: el límite no depende de la caja de quien vende. */
+  private async porFacturarCentavos(clienteId: string): Promise<number> {
+    const { rows } = await transaccionEnCurso().execute<{ total: string }>(sql`
+      select coalesce(sum(monto_centavos), 0)::text as total
+      from cuentas_por_cobrar.por_facturar_al('9999-12-31') where cliente_id = ${clienteId}`);
+    return Number(rows[0]?.total ?? 0);
   }
 }

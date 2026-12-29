@@ -37,7 +37,9 @@ export class CarteraAlEntregar {
 
   async registrar(operador: Operador, entrega: EntregaPorFiar): Promise<EntregaEnCartera> {
     const { pedido, fecha, pagos } = entrega;
-    if (!pedido.clienteId || (pedido.condicion === 'contado' && pedido.pagadoEnCentavos === 0)) {
+    // Con certificador el cargo y el recibo nacen al certificar (§8.2).
+    const sinCargo = pedido.clase === 'formal' || (pedido.condicion === 'contado' && pedido.pagadoEnCentavos === 0);
+    if (!pedido.clienteId || sinCargo) {
       return { ...SIN_CARTERA, anticipos: [] };
     }
     const cargoId = await crearCargoDeVenta(this.dependencias.cartera, operador, {

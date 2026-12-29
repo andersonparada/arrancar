@@ -774,7 +774,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 |---|---|---|
 | **C1** (hecho) | Ventas: `usaTablasDe`, llave de la forma, formas con certificador, escenario de exención en productos | B4 |
 | **C2** (hecho) | Migración de `certificaciones_fel` y `ventas` | C1 |
-| **C3** | Venta pendiente: vender, entregar pedido, límite de crédito, CF por tipo, bloqueo de lo no facturable | C2 |
+| **C3** (hecho) | Venta pendiente: vender, entregar pedido, límite de crédito, CF por tipo, bloqueo de lo no facturable | C2 |
 | **C4** | Registrar al certificar; IVA del XML en el Libro; «falta registrarla» con mes declarado | C3 |
 | **C5** | Corregir, emitir con fecha de hoy y cancelar | C4 |
 | **C6** (hecho) | Contabilidad: roles, puente y medios de pago (`contador-guatemala`) | C4 |
@@ -819,6 +819,43 @@ el estado `rechazado` ante la SAT (migraciones `cuentas-por-cobrar` 0053 y 0054)
 - El soporte sigue sin pasar la guardia de ruta en credenciales y bandeja, también en la empresa de práctica.
 - Las tolerancias del IVA para certificadores que traducen se definen con la primera clase real (R3).
 - Antes de unir la tanda C: lo que el representante puso dentro de ella (§14), con B7 antes de C8.
+
+#### FEL-C3: hecho (29/12/2026), servidor
+
+`POST /api/cuentas-por-cobrar/ventas/con-certificador` (permiso `ventas.crear`; 404 sin Factura electrónica o Libro de
+ventas) vende con una forma con certificador. La venta queda `formal` y `por_certificar`, con su salida de inventario, sus
+pagos y la solicitud de la factura en la misma transacción; **sin cargo ni recibo** (nacen al certificar, C4). Se publica
+`venta_registrada` (y `venta_entregada` al entregar un pedido) con `pendienteDeCertificar`. La venta de control, la venta
+con factura del portal y sus listas no cambian.
+
+**Decisiones al programar**
+
+- De contado a consumidor final va sin ficha; admite `nombreDelConsumidorFinal` (sin él, «Consumidor Final»). Con ficha, el
+  receptor es su NIT, si no su CUI, y la razón social o el nombre. El crédito exige cliente.
+- Variable `cuentas-por-cobrar.fel.nit_en_ventas_menores` (`sugerir` | `no_mostrar` | `obligar`; empresa e instalación).
+  En el servidor solo `obligar` cambia algo; las otras dos son de la pantalla (C8).
+- Antes de vender se revisa todo lo que haría imposible la factura: concepto de ingreso en cada línea, establecimiento,
+  tope de consumidor final, identificación, cambiaria de contado y retención (`cobro_sobre_el_neto_de_retencion`).
+- El pedido sin entregar se revisa igual pero no encola nada (`facturacion-fel.revisar_emision`); la solicitud nace al
+  entregarlo, con la fecha de la entrega y el receptor guardado al tomar el pedido.
+- El crédito pendiente de certificar ocupa el límite (sale de `por_facturar_al`).
+- En un combo se facturan sus componentes; la unidad de medida es siempre `UND`; la dirección del receptor no se manda.
+- `ventas.nombre_del_receptor` pasa a 255 (migración `cuentas-por-cobrar` 0058).
+- Las ventas no crean movimiento de Bancos: no hay `movimientoId` que publicar en sus pagos.
+
+**Pendientes**
+
+- **Una venta pendiente no se puede anular, ni tampoco un pedido con certificador sin entregar** (responde «se anula desde
+  su documento»): llega con C5. Mientras tanto su mercadería y su anticipo no se revierten. No usar en operación real
+  antes de C5.
+- C4: registrar al certificar (cargo, recibo y documento del Libro), con `for update` sobre la venta, `clienteId` opcional
+  en `FacturaDeUnaVenta` para contado a consumidor final, `acusarRecibo` y el IVA del XML.
+- Cobrar una venta a crédito pendiente como anticipo ligado a ella (C4 y C8): hoy no hay cargo que cobrar.
+- Límite de días en ventas con fecha pasada y «emitir con la fecha de hoy» (C5).
+- Avisos al declarar: la venta pendiente ya cuenta como entregada sin factura (C7), pero no se distinguen las inciertas ni
+  las que están en revisión; las certificadas sin registrar existen desde C4.
+- C8: pantallas (incluidos el nombre del consumidor final y la sugerencia de NIT) y el enlace de la bandeja a la venta.
+- Quien vende debe ver el establecimiento de la forma; si no, la venta responde que no existe.
 
 #### FEL-C6 y C7: hechos (29/12/2026), servidor
 

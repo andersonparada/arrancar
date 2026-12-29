@@ -12,6 +12,8 @@ import type { ObtenerRecibosDeVenta } from '../aplicacion/casos-uso/ventas/obten
 import type { ListarPedidosPendientes } from '../aplicacion/casos-uso/ventas/listar-pedidos-pendientes.js';
 import type { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
 import type { RegistrarVentaConFactura } from '../aplicacion/casos-uso/ventas/registrar-venta-con-factura.js';
+import type { RegistrarVentaConCertificador } from '../aplicacion/casos-uso/ventas/registrar-venta-con-certificador.js';
+import type { RegistrarVentaConCertificadorSolicitada } from './ventas-con-certificador.esquemas-http.js';
 import type { RegistrarVentaConFacturaSolicitada } from './ventas-con-factura.esquemas-http.js';
 import type { SubirSoporteDeMerma } from '../aplicacion/casos-uso/ventas/subir-soporte-de-merma.js';
 import type {
@@ -26,6 +28,7 @@ import type {
 export interface CasosDeUsoDeVentas {
   registrar: RegistrarVenta;
   registrarConFactura: RegistrarVentaConFactura;
+  registrarConCertificador: RegistrarVentaConCertificador;
   tiposDeFactura: ObtenerTiposDeFacturaDeLaVenta;
   pedidos: ListarPedidosPendientes;
   entregar: EntregarVenta;
@@ -55,6 +58,14 @@ export class VentasControlador {
     respuesta: FastifyReply,
   ) => {
     const venta = await this.casosDeUso.registrarConFactura.ejecutar(operadorDe(solicitud), solicitud.body);
+    return respuesta.status(201).send(venta);
+  };
+
+  registrarConCertificador = async (
+    solicitud: FastifyRequest<{ Body: RegistrarVentaConCertificadorSolicitada }>,
+    respuesta: FastifyReply,
+  ) => {
+    const venta = await this.casosDeUso.registrarConCertificador.ejecutar(operadorDe(solicitud), solicitud.body);
     return respuesta.status(201).send(venta);
   };
 

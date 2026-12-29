@@ -81,6 +81,9 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
       ...{ pedido: revisada.pedido, fecha, pagos },
       esDirecta: revisada.caja.esDirecta,
     });
+    if (revisada.pedido.clase === 'formal') {
+      await this.dependencias.certificacion.pedir(operador, revisada.pedido.id);
+    }
     await dejarRastroDeLaEntrega(this.dependencias, { operador, revisada, fecha, pagos, descarga, cartera });
   }
 

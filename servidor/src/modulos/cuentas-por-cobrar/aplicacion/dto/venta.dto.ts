@@ -200,6 +200,8 @@ export interface VentaDto {
   pagos: PagoDeVentaDto[];
   /** La factura de una venta formal; nulo en las de control. */
   factura?: FacturaDeVentaDto | null;
+  /** Solo mientras su factura con certificador no ha salido. */
+  pendienteDeCertificar?: true;
   /** Lo que quien registra, entrega o anula debe saber (mercadería, límite de crédito, anticipo). */
   avisos?: string[];
   /** Al registrar, entregar o pedirlos: los recibos de pago que nacieron de la venta. */

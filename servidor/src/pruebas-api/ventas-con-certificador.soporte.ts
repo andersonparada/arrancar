@@ -1,0 +1,92 @@
+/** El escenario de FEL-C3: una empresa de práctica con su forma con certificador, caja, bodega y cartera. */
+import { randomUUID } from 'node:crypto';
+import { expect } from 'vitest';
+import { conectarSimulador, marcarDePractica } from './facturacion-fel.soporte.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import type { EntornoApi } from './soporte/entorno-api.js';
+import { configurarEmpresa } from './soporte/escenario-de-documentos.js';
+import { NIT_DEL_CLIENTE, registrarCliente } from './soporte/escenario-de-ventas.js';
+import { crearLocalidad, crearMaiz } from './ventas-con-factura.soporte.js';
+import { prepararVcj8, type EscenarioVcj8 } from './ventas-vcj8.soporte.js';
+import { P, VENTAS } from './ventas-y-cobros.soporte.js';
+
+export const VENDER_CON_CERTIFICADOR = `${VENTAS}/con-certificador`;
+export const FORMAS_CON_CERTIFICADOR = `/api/${P}/formas-con-certificador`;
+const MODULOS = ['terceros', 'libro-de-compras', 'libro-de-ventas', 'inventarios', 'cuentas-por-cobrar'];
+
+export interface EscenarioConCertificador extends EscenarioVcj8 {
+  bodegaId: string;
+  articuloId: string;
+  /** Maíz a Q112.00, con concepto de ingreso. */
+  maizId: string;
+  clienteId: string;
+  localidadId: string;
+  conexionId: string;
+  formaFacturaId: string;
+  formaCambiariaId: string;
+}
+
+/** Lo que el establecimiento necesita para emitir. */
+const completarEstablecimiento = (localidadId: string) =>
+  comoPropietario(
+    `update empresas.localidades set codigo_establecimiento_sat = 1, direccion = 'Km 10 a la finca',
+       departamento_codigo = '01', municipio_codigo = '01', codigo_postal = '01001' where id = $1`,
+    [localidadId],
+  );
+
+async function crearForma(e: EscenarioVcj8, datos: Record<string, unknown>): Promise<string> {
+  const creada = await e.cuenta.propietario.post(FORMAS_CON_CERTIFICADOR, { admiteCredito: true, ...datos });
+  expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
+  return creada.cuerpo.id;
+}
+
+export async function prepararConCertificador(entorno: EntornoApi, nombre: string): Promise<EscenarioConCertificador> {
+  const e = await prepararVcj8(entorno, nombre, ['facturacion-fel', ...MODULOS]);
+  await marcarDePractica(entorno, e.cuenta);
+  await configurarEmpresa(e.cuenta, { regimenIsr: 'utilidades' });
+  const conexionId = await conectarSimulador(e.cuenta);
+  const { productoId, bodegaId, articuloId } = await crearMaiz(e);
+  const localidadId = await crearLocalidad(e.cuenta.empresaId);
+  await completarEstablecimiento(localidadId);
+  const comun = { conexionId, localidadId };
+  return {
+    ...e,
+    ...{ conexionId, localidadId, bodegaId, articuloId, maizId: productoId },
+    clienteId: (await registrarCliente(e.cuenta, 'Molino San Juan', { nit: NIT_DEL_CLIENTE })).clienteId,
+    formaFacturaId: await crearForma(e, { ...comun, nombre: 'Factura', tipoDte: 'FACT' }),
+    formaCambiariaId: await crearForma(e, { ...comun, nombre: 'Cambiaria', tipoDte: 'FCAM' }),
+  };
+}
+
+/** Diez de maíz (Q1,120.00) de contado a consumidor final; cada prueba cambia solo lo suyo. */
+export function ventaCertificada(e: EscenarioConCertificador, cambios: Record<string, unknown> = {}) {
+  return {
+    ...{ cajaId: e.cajaId, formaId: e.formaFacturaId, claveDeIdempotencia: randomUUID() },
+    lineas: [{ productoId: e.maizId, cantidad: '10' }],
+    pagos: [{ medioId: e.medios.efectivo, monto: '1120.00' }],
+    ...cambios,
+  };
+}
+
+export const venderCertificada = (e: EscenarioConCertificador, cambios: Record<string, unknown> = {}) =>
+  e.dueno.post(VENDER_CON_CERTIFICADOR, ventaCertificada(e, cambios));
+
+/** La solicitud de factura de una venta, con su documento. */
+export async function solicitudDe(ventaId: string) {
+  const [fila] = await comoPropietario<{ estado: string; tipo_dte: string; documento: DocumentoGuardado }>(
+    `select s.estado, s.tipo_dte, d.documento from facturacion_fel.solicitudes s
+       join facturacion_fel.contenidos_de_solicitud d on d.solicitud_id = s.id
+      where s.recurso_dueno = 'cuentas-por-cobrar.ventas' and s.documento_dueno_id = $1`,
+    [ventaId],
+  );
+  return fila ?? null;
+}
+
+export interface DocumentoGuardado {
+  emitidoEn: string;
+  totalCentavos: number;
+  emisor: { codigoDeEstablecimiento: number; regimenIva: string };
+  receptor: { clase: string; identificacion: string; nombre: string };
+  lineas: { cantidad: string; precioUnitario: string; totalCentavos: number; escenarioDeExencion: number | null }[];
+  abonos: { montoCentavos: number; venceEl: string }[];
+}

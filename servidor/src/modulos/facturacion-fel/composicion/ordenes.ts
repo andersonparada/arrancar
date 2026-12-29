@@ -7,6 +7,7 @@ import { casosDeSolicitudes } from './solicitudes.js';
 export function atenderOrdenes(compartidas: DependenciasCompartidas): void {
   const { emitir, anular, cancelar, estado } = casosDeSolicitudes(compartidas);
   const modulo = 'facturacion-fel';
+  mediador.atender(modulo, 'facturacion-fel.revisar_emision', (datos, operador) => emitir.revisar(operador, datos));
   mediador.atender(modulo, 'facturacion-fel.solicitar_emision', (datos, operador) => emitir.ejecutar(operador, datos));
   mediador.atender(modulo, 'facturacion-fel.solicitar_anulacion', (datos, operador) =>
     anular.ejecutar(operador, datos),

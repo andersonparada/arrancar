@@ -17,6 +17,8 @@ import { CertificacionesDeVentasDrizzle } from '../infraestructura/persistencia/
 import { FormasDeFacturaDrizzle } from '../infraestructura/persistencia/formas-de-factura.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { SubirSoporteDeMerma } from '../aplicacion/casos-uso/ventas/subir-soporte-de-merma.js';
+import { RegistrarVentaConCertificador } from '../aplicacion/casos-uso/ventas/registrar-venta-con-certificador.js';
+import { certificacionDeVentas, dependenciasConCertificador } from './certificacion-de-ventas.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
 import { rutasVentas } from '../http/ventas.rutas.js';
 import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
@@ -157,7 +159,8 @@ export function rutasDeVentas() {
     registrar: new RegistrarVenta(dependencias),
     registrarConFactura: new RegistrarVentaConFactura(dependenciasConFactura(dependencias)),
     tiposDeFactura: new ObtenerTiposDeFacturaDeLaVenta(dependenciasConFactura(dependencias)),
-    entregar: new EntregarVenta(conPedidos),
+    registrarConCertificador: new RegistrarVentaConCertificador(dependenciasConCertificador(dependencias)),
+    entregar: new EntregarVenta({ ...conPedidos, certificacion: certificacionDeVentas(dependencias) }),
     recibos: new ObtenerRecibosDeVenta(dependencias),
     anular: new AnularVenta(dependenciasDeAnular(dependencias)),
     paraAnular: new ObtenerDatosParaAnularVenta(dependenciasDeAnular(dependencias)),

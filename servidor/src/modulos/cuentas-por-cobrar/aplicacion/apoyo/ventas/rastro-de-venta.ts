@@ -115,12 +115,13 @@ interface LoGuardado {
   fiscal: { regimenIva: string | null; regimenIsr: string | null };
   cargoId: string | null;
   pagos: PagoDeVentaEnEvento[];
+  pendienteDeCertificar?: true;
 }
 
 /** El evento que Contabilidad y los demás escuchan: dinero en centavos. */
 export function eventoDeVentaRegistrada(
   { ventaId, empresaId, preparada }: VentaGuardada,
-  { clase, fiscal, cargoId, pagos }: LoGuardado,
+  { clase, fiscal, cargoId, pagos, pendienteDeCertificar }: LoGuardado,
 ): VentaRegistrada {
   const { calculo, forma, cliente, motivo, condicion, entrega, inscrita } = preparada;
   return new VentaRegistrada({
@@ -133,5 +134,6 @@ export function eventoDeVentaRegistrada(
     ...fiscal,
     lineas: lineasDelEvento(preparada),
     pagos,
+    ...(pendienteDeCertificar ? { pendienteDeCertificar } : {}),
   });
 }

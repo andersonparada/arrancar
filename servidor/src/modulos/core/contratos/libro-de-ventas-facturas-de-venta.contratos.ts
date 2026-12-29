@@ -31,6 +31,16 @@ export interface FacturaDeUnaVenta {
   tipoConfirmado?: boolean;
 }
 
+/** La factura que se va a certificar desde una venta, todavía sin serie ni número. */
+export interface RevisionDeFacturaPorEmitir {
+  tipoDte: TipoDteDeUnaVenta;
+  /** `AAAA-MM-DD`. */
+  fechaEmision: string;
+  /** Nulo: consumidor final sin ficha, que no retiene. */
+  clienteId: string | null;
+  lineas: LineaDeFacturaDeUnaVenta[];
+}
+
 /** Lo que dice el libro sobre las facturas que caben en el régimen de la empresa en una fecha de emisión. */
 export interface TiposDeFacturaEnLaFecha {
   regimenIva: string | null;
@@ -83,6 +93,14 @@ export interface AnulacionDeFacturaDeUnaVenta {
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     'libro-de-ventas.tipos_de_factura': { datos: { fecha: string }; respuesta: TiposDeFacturaEnLaFecha };
+    /**
+     * Antes de vender con certificador: los conceptos deben servir y devuelve lo que se espera que el cliente retenga.
+     * No guarda nada.
+     */
+    'libro-de-ventas.revisar_factura_por_emitir': {
+      datos: RevisionDeFacturaPorEmitir;
+      respuesta: { retencionesCentavos: number };
+    };
     /** Anota la factura en el libro con destino en la cartera, que crea su único cargo. */
     'libro-de-ventas.registrar_documento': { datos: FacturaDeUnaVenta; respuesta: FacturaDeUnaVentaRegistrada };
     /** Anota la nota de una devolución con destino en la cartera, que crea su abono y lo aplica. */
