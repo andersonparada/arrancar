@@ -1,5 +1,6 @@
 import { mediador } from '../../core/mediador/contexto.js';
 import '../../core/contratos/inventarios-por-facturar.contratos.js';
+import { ConsultarEntradasParaLigar } from '../aplicacion/casos-uso/ligas/consultar-entradas-para-ligar.js';
 import { ConsultarSalidaSinFactura } from '../aplicacion/casos-uso/ligas/consultar-salida-sin-factura.js';
 import { DarDeBaja } from '../aplicacion/casos-uso/ligas/dar-de-baja.js';
 import type { DependenciasDeLigas } from '../aplicacion/casos-uso/ligas/dependencias.js';
@@ -40,6 +41,7 @@ export function rutasDeLigas() {
       darDeBaja: new DarDeBaja(d),
       deshacerBaja: new DeshacerBaja(d),
       sinFactura: new ConsultarSalidaSinFactura(d),
+      paraLigar: new ConsultarEntradasParaLigar(d),
     }),
   );
 }

@@ -98,11 +98,27 @@ export interface BajaDeLaEntradaDto {
   monto: string | null;
 }
 
+/** Una devolución vigente de la entrada, hecha antes de su factura; con su id se anula. */
+export interface DevolucionDeLaEntradaDto {
+  documentoId: string;
+  numero: number;
+  fecha: string;
+  motivo: string | null;
+  seLaLlevo: string | null;
+}
+
 export interface EntradaPorFacturarDto extends DocumentoDto {
   proveedorId: string;
   proveedorNombre: string;
   numeroDeVale: string | null;
   tieneFoto: boolean;
+  /** La misma foto está en otro vale de la empresa (no dice cuál). */
+  fotoRepetida: boolean;
+  /** El día en que se anotó, para señalar lo anotado con fecha atrasada. */
+  anotadaEl: string;
+  /** Quien la anotó también le ligó la factura o la dio de baja. */
+  mismaPersona: boolean;
+  devoluciones: DevolucionDeLaEntradaDto[];
   situacion: SituacionDeLaEntrada;
   /** El IVA que vendrá con la factura; no está en ningún libro. Nulo sin `costos.ver`. */
   ivaEstimado: string | null;
@@ -110,6 +126,13 @@ export interface EntradaPorFacturarDto extends DocumentoDto {
   sinPrecio: RenglonSinPrecioDto[];
   ligas: LigaDeLaEntradaDto[];
   bajas: BajaDeLaEntradaDto[];
+}
+
+/** «¿De qué entrada es?»: las entradas sin factura del proveedor de un documento del libro. */
+export interface EntradasParaLigar {
+  documentoDeCompraId: string;
+  proveedorId: string;
+  entradas: EntradaPorFacturarDto[];
 }
 
 export interface OpcionesParaAnotar {

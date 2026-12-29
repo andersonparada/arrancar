@@ -31,6 +31,7 @@ import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacio
 import { rutasDeCargaInicial } from './composicion/carga-inicial.js';
 import { rutasDeLosReportesDeCultivos } from './composicion/reportes.js';
 import { atenderElDiaDeCuadrilla } from './composicion/dia-de-cuadrilla.js';
+import { atenderLosConsumosEnProceso } from './composicion/consumos-en-proceso.js';
 import { atenderElCostoDePlanilla } from './composicion/costo-de-planilla.js';
 import { configuracionDeCultivos } from './configuracion.js';
 import { valoresDeSesionDeJornales } from './composicion/valores-de-sesion.js';
@@ -191,6 +192,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeLosReportesDeCultivos(),
     atenderElDiaDeCuadrilla(),
     atenderElCostoDePlanilla(),
+    atenderLosConsumosEnProceso(),
     // generador: rutas
     respuestaDeDineroDeCultivos(),
   ]),

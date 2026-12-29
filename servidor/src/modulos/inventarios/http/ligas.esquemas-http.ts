@@ -45,6 +45,7 @@ export const esquemaBaja = z.object({
     .max(200),
 });
 
+export const esquemaParaLigar = z.object({ documentoDeCompraId: z.uuid() });
 export const esquemaSinFactura = z.object({ total: decimalObligatorio(2).optional() });
 
 export const esquemaParamsLiga = z.object({ ligaId: z.uuid() });
@@ -53,6 +54,7 @@ export const esquemaParamsBaja = z.object({ bajaId: z.uuid() });
 export type LigaSolicitada = z.infer<typeof esquemaLiga>;
 export type EnsayoSolicitado = z.infer<typeof esquemaEnsayo>;
 export type BajaSolicitada = z.infer<typeof esquemaBaja>;
+export type ParaLigarSolicitado = z.infer<typeof esquemaParaLigar>;
 export type SinFacturaSolicitada = z.infer<typeof esquemaSinFactura>;
 export type ParamsLiga = z.infer<typeof esquemaParamsLiga>;
 export type ParamsBaja = z.infer<typeof esquemaParamsBaja>;

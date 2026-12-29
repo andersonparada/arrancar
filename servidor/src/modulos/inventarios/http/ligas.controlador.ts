@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { ConsultarEntradasParaLigar } from '../aplicacion/casos-uso/ligas/consultar-entradas-para-ligar.js';
 import type { ConsultarSalidaSinFactura } from '../aplicacion/casos-uso/ligas/consultar-salida-sin-factura.js';
 import type { DarDeBaja } from '../aplicacion/casos-uso/ligas/dar-de-baja.js';
 import type { DesligarFactura } from '../aplicacion/casos-uso/ligas/desligar-factura.js';
@@ -15,6 +16,7 @@ export interface CasosDeUsoDeLigas {
   darDeBaja: DarDeBaja;
   deshacerBaja: DeshacerBaja;
   sinFactura: ConsultarSalidaSinFactura;
+  paraLigar: ConsultarEntradasParaLigar;
 }
 
 /** Traduce las peticiones HTTP de ligar y dar de baja a casos de uso; no contiene reglas de negocio. */
@@ -58,6 +60,9 @@ export class LigasControlador {
     await this.casosDeUso.deshacerBaja.ejecutar(operadorDe(solicitud), pedido);
     return respuesta.code(204).send();
   };
+
+  paraLigar = (solicitud: FastifyRequest<{ Querystring: Solicitado.ParaLigarSolicitado }>) =>
+    this.casosDeUso.paraLigar.ejecutar(operadorDe(solicitud), solicitud.query.documentoDeCompraId, vistaDe(solicitud));
 
   sinFactura = (
     solicitud: FastifyRequest<{ Params: ParamsDocumento; Querystring: Solicitado.SinFacturaSolicitada }>,

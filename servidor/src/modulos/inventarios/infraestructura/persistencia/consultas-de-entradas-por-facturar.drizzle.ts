@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { combustibles } from '../../../libro-de-compras/infraestructura/persistencia/combustibles.tablas.js';
+import { ZONA_HORARIA_POR_OMISION } from '../../../core/compartido/dominio/fecha-local.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { DocumentoDto } from '../../aplicacion/dto/documento.dto.js';
@@ -20,6 +21,8 @@ import { articulos } from './articulos.tablas.js';
 import { ConsultasDeDocumentosDrizzle } from './consultas-de-documentos.drizzle.js';
 import { documentos } from './documentos.tablas.js';
 import { cierresDe } from './ligas-de-la-entrada.consulta.js';
+import { FotosDeValesDrizzle } from './fotos-de-vales.drizzle.js';
+import { senalesDe } from './senales-de-la-entrada.consulta.js';
 import { entradasPorFacturar, renglonesSinPrecio } from './por-facturar.tablas.js';
 import { RenglonesPorFacturarDrizzle } from './renglones-por-facturar.drizzle.js';
 import { unidades } from './unidades.tablas.js';
@@ -29,6 +32,8 @@ interface Propios {
   numeroDeVale: string | null;
   tieneFoto: boolean;
   proveedorId: string;
+  archivoDelValeId: string | null;
+  anotadaEl: string;
 }
 
 async function propiosDe(ids: string[]): Promise<Map<string, Propios>> {
@@ -39,6 +44,8 @@ async function propiosDe(ids: string[]): Promise<Map<string, Propios>> {
       proveedorNombre: terceros.nombreMostrar,
       numeroDeVale: documentos.numeroDeVale,
       tieneFoto: sql<boolean>`${documentos.archivoDelValeId} is not null`,
+      archivoDelValeId: documentos.archivoDelValeId,
+      anotadaEl: sql<string>`(${documentos.creadoEn} at time zone ${ZONA_HORARIA_POR_OMISION})::date::text`,
     })
     .from(documentos)
     .innerJoin(proveedores, eq(proveedores.id, documentos.proveedorId))
@@ -107,13 +114,18 @@ async function detalleDe(documento: DocumentoDto) {
   };
 }
 
+const fotos = new FotosDeValesDrizzle();
+
 async function armar(filas: DocumentoDto[]): Promise<EntradaPorFacturarDto[]> {
   if (filas.length === 0) return [];
   const propios = await propiosDe(filas.map((d) => d.id));
   const armadas: EntradaPorFacturarDto[] = [];
   // En serie: todas van sobre la misma conexión de la transacción.
   for (const documento of filas) {
-    armadas.push({ ...documento, ...propios.get(documento.id)!, ...(await detalleDe(documento)) });
+    const { archivoDelValeId, ...suyos } = propios.get(documento.id)!;
+    const fotoRepetida = archivoDelValeId ? await fotos.repetida(archivoDelValeId) : false;
+    const senales = await senalesDe(documento.id);
+    armadas.push({ ...documento, ...suyos, ...senales, fotoRepetida, ...(await detalleDe(documento)) });
   }
   return armadas;
 }

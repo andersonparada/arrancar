@@ -71,6 +71,16 @@ declare module '../eventos/bus-eventos.js' {
 }
 
 declare module './mediador.contratos.js' {
+  interface PreguntasEntreModulos {
+    /**
+     * De los documentos de un módulo que ordenaron salidas de bodega, los que a `fecha` seguían en proceso (una siembra
+     * sin cerrar, un lote sin terminar): su costo todavía no era gasto.
+     */
+    'inventarios.consumos_en_proceso': {
+      datos: { documentosDeOrigen: string[]; fecha: string };
+      respuesta: { documentosDeOrigen: string[] };
+    };
+  }
   interface AvisosEntreModulos {
     /** Antes de desligar una factura: quien ya autorizó o pagó el documento lanza su error y no queda nada. */
     'inventarios.liga_por_deshacer': { documentoDeCompraId: string };
