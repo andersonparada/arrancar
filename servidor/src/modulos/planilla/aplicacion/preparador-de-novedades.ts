@@ -1,3 +1,4 @@
+import { conMontoDeLaComision, exigirConceptoDeComision } from '../dominio/comision-de-novedad.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
@@ -5,6 +6,7 @@ import { CLASE_EN_DESCANSO, type DatosDeNovedad } from '../dominio/datos-de-nove
 import { MontosSinPermiso } from '../dominio/errores-de-puesto.js';
 import {
   DiasNoSePagaAUnAsalariado,
+  SoloComisionSinDias,
   NovedadDeOtroGrupo,
   NovedadFueraDelPeriodo,
   PagoDeUnaPlanillaCerrada,
@@ -59,7 +61,7 @@ export class PreparadorDeNovedades {
   async preparar(solicitud: SolicitudDeNovedad, contexto: ContextoDeNovedad): Promise<Novedad> {
     if (solicitud.clase === 'monto' && !contexto.vista.verMontos) throw new MontosSinPermiso();
     const condicion = await this.condicion(solicitud, contexto);
-    const datos = datosDe(solicitud);
+    const datos = conMontoDeLaComision(datosDe(solicitud));
     await this.revisarConcepto(datos, { condicion, contexto });
     if (datos.clase === CLASE_EN_DESCANSO) {
       const enElLote = (contexto.acumulado.get(llaveDelLote(datos))?.enDescanso ?? 0) > 0;
@@ -97,6 +99,7 @@ export class PreparadorDeNovedades {
     exigirConceptoDeLaClase(datos.clase, concepto);
     exigirQueNoSeanVacaciones(concepto.naturaleza, { condicion, planilla: contexto.planilla });
     exigirPeriodoDeLaPrestacion(datos, concepto);
+    exigirConceptoDeComision(datos, concepto.naturaleza);
   }
 
   /** Los topes de ese día: el período, la jornada total máxima de la ley y lo ya registrado (en la base y en el lote). */
@@ -142,9 +145,15 @@ function exigirQueNoSeanVacaciones(
   if (vendeGozadas || compensaFuera) throw new MontoDeVacaciones();
 }
 
-/** Los días laborados son de quien cobra por día: a quien tiene sueldo ya se le pagan por el período. */
+/**
+ * Los días laborados son de quien cobra por día: a quien tiene sueldo ya se le pagan por el período. Quien cobra solo
+ * comisión no lleva días ni unidades: si además trabaja por jornal o tarea, su pago es mixto (PL-COM).
+ */
 function exigirQueSePaguenLosDias(clase: DatosDeNovedad['clase'], condicion: CondicionDeLaFecha): void {
   if (clase === 'dias' && condicion.tipoDePago === 'sueldo') throw new DiasNoSePagaAUnAsalariado();
+  if ((clase === 'dias' || clase === 'unidades') && condicion.tipoDePago === 'comision') {
+    throw new SoloComisionSinDias();
+  }
 }
 
 const llaveDelLote = ({ trabajadorId, fecha }: Pick<DatosDeNovedad, 'trabajadorId' | 'fecha'>) =>
@@ -162,6 +171,7 @@ function datosDe(solicitud: SolicitudDeNovedad): DatosDeNovedad {
     monto: solicitud.monto ?? null,
     observaciones: solicitud.observaciones ?? null,
     periodoDePrestacion: solicitud.periodoDePrestacion ?? null,
+    ...(solicitud.comision ? { comision: solicitud.comision } : {}),
   };
 }
 

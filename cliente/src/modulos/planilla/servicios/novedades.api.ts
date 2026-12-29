@@ -60,7 +60,18 @@ export interface DatosDeNovedad {
   monto?: string | null;
   /** Obligatorio en el monto de un concepto de aguinaldo o Bono 14: el 1 de diciembre o el 1 de julio del período. */
   periodoDePrestacion?: string | null;
+  /** Lo que sustenta una comisión; el monto lo calcula el servidor. */
+  comision?: DetalleDeComision | null;
   observaciones?: string | null;
+}
+
+/** Lo ganado antes de devoluciones, lo devuelto, el mes en que se ganó y si se gana al vender o al cobrar. */
+export interface DetalleDeComision {
+  bruta: string;
+  devoluciones: string;
+  netaPorContrato: boolean;
+  ganadaEn: string | null;
+  por: 'venta' | 'cobro';
 }
 
 /** Lo más que el servidor acepta por solicitud. */

@@ -15,6 +15,7 @@ export const OPCIONES_DE_TIPO_DE_PAGO: Record<TipoDePago, string> = {
   jornal: 'Jornal (por día o por hora)',
   destajo: 'Destajo (por unidad producida)',
   mixto: 'Mixto (jornal y destajo)',
+  comision: 'Solo comisión (sin sueldo ni jornal)',
 };
 
 export const NOMBRES_CORTOS_DE_TIPO_DE_PAGO: Record<TipoDePago, string> = {
@@ -22,6 +23,7 @@ export const NOMBRES_CORTOS_DE_TIPO_DE_PAGO: Record<TipoDePago, string> = {
   jornal: 'Jornal',
   destajo: 'Destajo',
   mixto: 'Mixto',
+  comision: 'Comisión',
 };
 
 export const OPCIONES_DE_PERIODICIDAD: Record<Periodicidad, string> = {
@@ -68,6 +70,9 @@ export const OPCIONES_DE_ACTIVIDAD: Record<ActividadDeSalarioMinimo, string> = {
   no_agricola: 'No agrícola',
   exportadora_maquila: 'Exportadora o de maquila',
 };
+
+/** Quien cobra por destajo o solo comisión no tiene salario ni unidad. */
+export const sinSalarioBase = (tipo: TipoDePago): boolean => tipo === 'destajo' || tipo === 'comision';
 
 /**
  * Las unidades que ofrece el selector según cómo se paga. Es solo una ayuda para no ofrecer lo que el servidor

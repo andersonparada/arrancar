@@ -10,10 +10,6 @@ const sinElPagoDelDescanso = (concepto: string): string =>
 /** Los avisos del día de descanso y del asueto; los generales, sin nombrar fecha ni concepto. */
 export const TEXTOS_DE_AVISOS_DEL_DESCANSO: Record<string, TextoDeAviso> = {
   sueldo_de_mixto_sin_descanso: { texto: sinElPagoDelDescanso('Un monto fijo'), gravedad: 'revisar' },
-  comision_sin_descanso: {
-    texto: 'Esta comisión no trae aparte el pago del día de descanso. Consúltelo con su contador antes de aprobar.',
-    gravedad: 'revisar',
-  },
   septimo_de_grupo_con_otra_semana: {
     texto:
       'Otro grupo de pago, con semanas que empiezan otro día, cubrió días de este período: esta complementaria no los cuenta para el día de descanso. Revise a mano el séptimo de esos días antes de aprobar.',

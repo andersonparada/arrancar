@@ -10,6 +10,7 @@ import {
   OPCIONES_DE_UNIDAD,
   opcionesEnSuOrden,
   opcionesPorNombre,
+  sinSalarioBase,
   unidadesDelTipoDePago,
 } from '../../composables/puestos/opciones-de-puesto';
 import type { TipoDePago } from '../../servicios/puestos.api';
@@ -25,7 +26,7 @@ const unidades = computed(() =>
     texto: OPCIONES_DE_UNIDAD[unidad],
   })),
 );
-const conSalario = computed(() => props.verMontos && edicion.value.tipoDePago !== 'destajo');
+const conSalario = computed(() => props.verMontos && !sinSalarioBase(edicion.value.tipoDePago));
 </script>
 
 <template>
@@ -70,6 +71,10 @@ const conSalario = computed(() => props.verMontos && edicion.value.tipoDePago !=
     </p>
     <p v-else-if="edicion.tipoDePago === 'destajo'" class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">
       El destajo no lleva salario: se paga por unidad con el concepto de destajo.
+    </p>
+    <p v-else-if="edicion.tipoDePago === 'comision'" class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">
+      Sin sueldo ni jornal: la comisión se anota en las novedades de cada planilla. El sistema le agrega el pago del día
+      de descanso y, si no llega, lo que falte para el salario mínimo.
     </p>
     <p v-else-if="!verMontos" class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">
       No tiene permiso para ver montos: el salario y los valores del puesto se conservan como están.

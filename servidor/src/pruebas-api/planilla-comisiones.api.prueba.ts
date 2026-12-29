@@ -1,0 +1,94 @@
+/**
+ * PL-COM: quien cobra solo comisión no lleva salario ni días; su comisión se anota con lo ganado y lo devuelto, y la
+ * planilla le paga aparte la sexta parte del descanso y le completa el salario mínimo.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  prepararPlanilla,
+  RUTA_DE_NOVEDADES,
+  RUTA_DE_PLANILLAS,
+  semana,
+  type EscenarioDePlanilla,
+} from './planilla-planillas.soporte.js';
+import { datosDePuesto } from './planilla-trabajadores.soporte.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { usarEntornoApi } from './soporte/entorno-api.js';
+import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+
+const entorno = usarEntornoApi();
+let cuenta: CuentaDePrueba;
+let vendedor: EscenarioDePlanilla;
+let comisionId: string;
+
+const SIN_SALARIO = { tipoDePago: 'comision', salarioBase: null, unidadDelSalario: null };
+
+beforeAll(async () => {
+  cuenta = await darDeAltaCuenta(entorno, {
+    nombre: 'Comisiones',
+    usuario: 'duenocomisiones',
+    modulos: ['terceros', 'planilla'],
+  });
+  const puesto = await cuenta.propietario.post('/api/planilla/puestos', datosDePuesto(1, SIN_SALARIO));
+  expect(puesto.estado, JSON.stringify(puesto.cuerpo)).toBe(201);
+  vendedor = await prepararPlanilla(cuenta, { condicion: { puestoId: puesto.cuerpo.id } });
+  const conceptos = (await cuenta.propietario.get('/api/planilla/conceptos')).cuerpo as Array<{
+    id: string;
+    codigo: string;
+  }>;
+  comisionId = conceptos.find(({ codigo }) => codigo === 'COMISION')!.id;
+});
+
+const anotar = (novedad: object) =>
+  cuenta.propietario.post(`${RUTA_DE_NOVEDADES}/campo`, {
+    novedades: [{ trabajadorId: vendedor.trabajadorId, fecha: '2026-03-06', ...novedad }],
+  });
+
+const comision = (devoluciones: string, netaPorContrato = true) => ({
+  clase: 'monto',
+  conceptoId: comisionId,
+  comision: { bruta: '1000', devoluciones, netaPorContrato, ganadaEn: '2026-03', por: 'venta' },
+});
+
+describe('quien cobra solo comisión (PL-COM-a)', () => {
+  it('no lleva salario base en el puesto ni días en las novedades', async () => {
+    const conSalario = await cuenta.propietario.post(
+      '/api/planilla/puestos',
+      datosDePuesto(2, { ...SIN_SALARIO, salarioBase: '100', unidadDelSalario: 'dia' }),
+    );
+    const dia = await anotar({ clase: 'dias', conceptoId: vendedor.conceptos.jornal, cantidad: '1' });
+
+    expect(conSalario.estado).toBe(400);
+    expect(dia.cuerpo.error?.codigo).toBe('dias_no_aplican_a_solo_comision');
+  });
+
+  it('no resta devoluciones sin la marca del contrato', async () => {
+    const respuesta = await anotar(comision('100', false));
+
+    expect(respuesta.estado).toBe(400);
+    expect(respuesta.cuerpo.error?.codigo).toBe('novedad_invalida');
+  });
+
+  it('paga la comisión neta, su sexta parte en línea propia y el complemento al mínimo', async () => {
+    const anotada = await anotar(comision('400'));
+    expect(anotada.estado, JSON.stringify(anotada.cuerpo)).toBeLessThan(300);
+    const planilla = await cuenta.propietario.post(RUTA_DE_PLANILLAS, {
+      grupoDePagoId: vendedor.grupoDePagoId,
+      ...semana(0),
+    });
+    const calculo = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.cuerpo.id}/calcular`, {});
+    expect(calculo.estado, JSON.stringify(calculo.cuerpo)).toBe(200);
+
+    const lineas = await comoPropietario<{ clave: string; monto: number }>(
+      `select c.clave_de_sistema as clave, round(l.monto * 100)::int as monto
+         from planilla.lineas_de_recibo l join planilla.recibos r on r.id = l.recibo_id
+         join planilla.conceptos c on c.id = l.concepto_id where r.planilla_id = $1`,
+      [planilla.cuerpo.id],
+    );
+    const de = (clave: string) => lineas.find((linea) => linea.clave === clave)?.monto ?? 0;
+
+    expect(de('comision')).toBe(60_000);
+    expect(de('septimo_de_comision')).toBe(10_000);
+    expect(de('septimo_dia')).toBe(0);
+    expect(de('complemento_de_comision')).toBeGreaterThan(0);
+  });
+});

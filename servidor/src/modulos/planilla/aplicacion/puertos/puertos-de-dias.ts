@@ -123,7 +123,8 @@ export interface DiaAnotado {
 export interface CondicionDelDia {
   localidadId: string;
   grupoDePagoId: string;
-  tipoDePago: TipoDePago;
+  /** Quien cobra solo comisión se ve en el día como quien tiene sueldo: estar en la cuadrilla no le paga el día. */
+  tipoDePago: Exclude<TipoDePago, 'comision'>;
   jornada: Jornada;
   horasSemanales: string | null;
   /** El único concepto por día de su condición, o nulo: entonces el jornal de ley. */

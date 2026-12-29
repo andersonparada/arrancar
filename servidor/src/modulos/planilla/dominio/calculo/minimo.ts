@@ -1,3 +1,5 @@
+import { COMPLEMENTO_DE_COMISION } from './comision.js';
+import { minimoDeUnDiaDeComision } from './minimo-de-comision.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
 import { deCentavosEnteros } from './dinero.js';
@@ -19,6 +21,17 @@ const paraElMinimo = (linea: LineaCalculada, contexto: ContextoDeCalculo): Linea
     (linea.afectaciones.cuentaParaMinimo ||
       (contexto.entrada.diasDelGocePagado !== undefined && linea.naturaleza === 'vacaciones_gozadas')),
 });
+
+/**
+ * A quien cobra solo comisión se le compara con el mínimo mensual, que ya trae los descansos: cuentan la comisión, su
+ * sexta parte, su asueto y su complemento (PL-COM).
+ */
+function conLaComision(linea: LineaCalculada, contexto: ContextoDeCalculo): LineaParaElMinimo {
+  const soloComision = contexto.entrada.tramos.some(({ condicion }) => condicion.tipoDePago === 'comision');
+  const deComision = linea.naturaleza === 'comision' || linea.claveDeSistema === COMPLEMENTO_DE_COMISION;
+  if (!soloComision || !deComision) return paraElMinimo(linea, contexto);
+  return { ...linea, origen: 'condicion', cuentaParaMinimo: true };
+}
 
 /** Los días de calendario de los tramos que traen el concepto y, de esos, los que ya estaban consentidos. */
 function diasConsentidos(conceptoId: string, tramos: readonly TramoDeCalculo[]) {
@@ -49,7 +62,7 @@ function partesDelRecibo(contexto: ContextoDeCalculo, lineas: readonly LineaCalc
       ? { ...linea, monto: aEnteroHaciaAbajo(por(fraccion(linea.monto), parteConsentida(linea.conceptoId, contexto))) }
       : linea,
   );
-  return salarioYEspecie(consentidas.map((linea) => paraElMinimo(linea, contexto)));
+  return salarioYEspecie(consentidas.map((linea) => conLaComision(linea, contexto)));
 }
 
 const esAgricola = (dias: readonly DiasDelTramo[]): boolean =>
@@ -81,7 +94,8 @@ function minimoPorDia(dias: readonly DiasDelTramo[], contexto: ContextoDeCalculo
 
 /** El mínimo por día, proporcional a las horas de la jornada parcial del último tramo. */
 function minimoDeLaJornada(dias: readonly DiasDelTramo[], contexto: ContextoDeCalculo): Fraccion | null {
-  const completo = minimoPorDia(dias, contexto);
+  const soloComision = dias[dias.length - 1]?.tramo.condicion.tipoDePago === 'comision';
+  const completo = soloComision ? minimoDeUnDiaDeComision(contexto) : minimoPorDia(dias, contexto);
   return completo === null ? null : por(completo, proporcionDeLaJornada(dias[dias.length - 1]?.tramo.condicion));
 }
 

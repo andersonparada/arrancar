@@ -1,3 +1,4 @@
+import type { DetalleDeComision } from '../../dominio/comision-de-novedad.js';
 import { date, jsonb, numeric, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
@@ -47,6 +48,8 @@ export const novedades = esquemaPlanilla.table(
     monto: numeric({ precision: 14, scale: 2 }),
     /** Del aguinaldo o Bono 14 que paga una novedad de monto (primer día del período): lo pagado a mano cuenta en el finiquito. */
     periodoDePrestacion: date({ mode: 'string' }),
+    /** Con un monto de comisión: bruta, devoluciones, mes ganado y si es por venta o cobro (PL-COM). */
+    comision: jsonb().$type<DetalleDeComision>(),
     origen: text().$type<OrigenDeNovedad>().notNull().default('manual'),
     moduloDeOrigen: text(),
     documentoDeOrigenId: uuid(),

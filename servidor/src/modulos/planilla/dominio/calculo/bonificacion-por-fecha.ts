@@ -3,6 +3,7 @@
  * en el descanso, o lo común anotado encima de un asueto o descanso, no dan dos; quien solo trabajó su asueto o descanso
  * con recargo y no cobra ese día por otro lado recibe una.
  */
+import { cobraPorCalendario } from '../datos-de-puesto.js';
 import { CLASE_EN_DESCANSO } from '../datos-de-novedad.js';
 import { finDeLaSemana, inicioDeLaSemana } from './calendario-de-calculo.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
@@ -30,7 +31,7 @@ function recargoPorFecha(
   const porFecha = new Map<string, Fraccion>();
   for (const novedad of novedades.filter(({ clase }) => clase === CLASE_EN_DESCANSO)) {
     const tramo = tramoDeLaFecha(entrada.tramos, novedad.fecha);
-    if (tramo === undefined || tramo.condicion.tipoDePago === 'sueldo') continue;
+    if (tramo === undefined || cobraPorCalendario(tramo.condicion.tipoDePago)) continue;
     const parte = entre(numeroDeTexto(novedad.cantidad ?? '0'), horasDeLaJornada(tramo.condicion));
     porFecha.set(novedad.fecha, menor(UN_DIA, sumar(porFecha.get(novedad.fecha) ?? CERO, parte)));
   }
@@ -96,7 +97,7 @@ export function unaBonificacionPorFecha(
   const otorgadas = otorgados.flatMap((o) => [...o.diasPorFecha.keys()]);
   for (const fecha of new Set([...propias.map((novedad) => novedad.fecha), ...otorgadas])) {
     const tramo = tramoDeLaFecha(tramos, fecha);
-    if (tramo === undefined || tramo.condicion.tipoDePago === 'sueldo') continue;
+    if (tramo === undefined || cobraPorCalendario(tramo.condicion.tipoDePago)) continue;
     const aqui = sumaDe(otorgados.map((o) => o.diasPorFecha.get(fecha) ?? CERO));
     const correccion = correccionDeLaFecha(fecha, { antes, todo, aqui }, contexto);
     diasPagados.set(tramo, sumar(diasPagados.get(tramo) ?? CERO, correccion));

@@ -185,7 +185,7 @@ function lineaAjustada(
   const { ajuste, motivo } = datos;
   const actual = lineas.find((linea) => linea.id === ajuste.lineaId);
   if (actual === undefined) throw new LineaNoEncontrada();
-  const porQueNo = porQueNoSeAjusta(actual.naturaleza);
+  const porQueNo = porQueNoSeAjusta(actual);
   if (porQueNo !== undefined) throw new LineaNoAjustable(porQueNo);
   if (actual.monto === ajuste.monto) throw new AjusteDeLineaInvalido('El monto es el mismo que ya tiene la línea.');
   return {

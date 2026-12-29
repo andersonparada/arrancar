@@ -10,6 +10,7 @@ const PROPUESTA_POR_TIPO: Record<TipoDePago, Pick<PropuestaDePuesto, 'claseDeTra
   jornal: { claseDeTrabajo: 'manual' },
   destajo: { claseDeTrabajo: 'manual' },
   mixto: { claseDeTrabajo: 'manual' },
+  comision: { claseDeTrabajo: null },
 };
 
 export class ProponerPuesto {

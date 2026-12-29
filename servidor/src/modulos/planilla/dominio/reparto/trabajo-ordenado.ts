@@ -1,4 +1,4 @@
-import { DE_LA_PERSONA, type Bolsa, type RenglonParaRepartir, type TrabajoDeLaPersona } from './tipos.js';
+import { DE_LA_PERSONA, DE_VENTAS, type Bolsa, type RenglonParaRepartir, type TrabajoDeLaPersona } from './tipos.js';
 
 /** El trabajo de la persona en el orden en que se reparten los centavos (fecha y orden de tarjeta), con sus índices. */
 export class TrabajoOrdenado {
@@ -35,7 +35,7 @@ export class TrabajoOrdenado {
 
   /** La bolsa con sus tarjetas en el orden del trabajo y lo de la persona al final: así se desempatan los centavos. */
   ordenar(bolsa: ReadonlyMap<string, number>): Bolsa {
-    const orden = [...this.renglones.map(({ tarjeta }) => tarjeta.tarjetaId), DE_LA_PERSONA];
+    const orden = [...this.renglones.map(({ tarjeta }) => tarjeta.tarjetaId), DE_LA_PERSONA, DE_VENTAS];
     return new Map(orden.flatMap((clave) => (bolsa.has(clave) ? [[clave, bolsa.get(clave)!] as const] : [])));
   }
 }

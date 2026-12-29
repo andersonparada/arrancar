@@ -30,6 +30,7 @@ import {
   SIN_GOCE_EN_EL_RECIBO,
 } from './vacaciones-en-el-recibo';
 import { usarFechaDePago } from './usar-fecha-de-pago';
+import { usarComision } from '../novedades/usar-comision';
 import { usarPagoDePrestacion } from '../novedades/usar-pago-de-prestacion';
 import { usarTrabajoEnDescanso } from '../novedades/usar-trabajo-en-descanso';
 import { seImprimenRecibosEnLaFicha } from '../reporte-de-planilla/edicion-de-reporte-de-planilla';
@@ -154,6 +155,7 @@ function usarVentanasDeLaFicha(datos: Datos, acciones: { planillaId: string; rec
     anulacionDeNovedad: usarAnulacionDeNovedad(nombres.nombreDeLaPersona, recargar),
     justificacion: usarJustificacion(recargar),
     pagoDePrestacion: usarPagoDePrestacion(datos.planilla, nombres.listas, recargar),
+    comision: usarComision(datos.planilla, nombres.listas, recargar),
     trabajoEnDescanso: usarTrabajoEnDescanso(datos.planilla, nombres.listas, recargar),
     excelDeNovedades: usarIntercambio(apiNovedades.intercambioDeLaPlanilla(planillaId), recargar),
   };

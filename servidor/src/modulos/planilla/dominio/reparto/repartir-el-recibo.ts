@@ -1,7 +1,13 @@
 import { resumirCostos, type CostoDeRecibo } from '../reparto-de-costo.js';
 import { destinoDeLaPersona, destinoDeLaTarjeta } from './destinos.js';
 import { repartirLasLineas } from './repartir-las-lineas.js';
-import { DE_LA_PERSONA, type ParteDeLinea, type ReciboPorRepartir, type TrabajoDeLaPersona } from './tipos.js';
+import {
+  DE_LA_PERSONA,
+  DE_VENTAS,
+  type ParteDeLinea,
+  type ReciboPorRepartir,
+  type TrabajoDeLaPersona,
+} from './tipos.js';
 import { TrabajoOrdenado } from './trabajo-ordenado.js';
 
 export interface RepartoDelRecibo {
@@ -21,7 +27,8 @@ function partesDeLasLineas(
   const donde = { persona: recibo.persona, conCultivos };
   const parteDe = ([clave, monto]: [string, number]): ParteDeLinea => {
     const tarjeta = tarjetas.get(clave);
-    return { ...(tarjeta ? destinoDeLaTarjeta(tarjeta, donde) : destinoDeLaPersona(recibo.persona)), monto };
+    const persona = clave === DE_VENTAS ? { ...recibo.persona, destino: 'ventas' as const } : recibo.persona;
+    return { ...(tarjeta ? destinoDeLaTarjeta(tarjeta, donde) : destinoDeLaPersona(persona)), monto };
   };
   return recibo.lineas.map((linea) => {
     const conAlgo = [...bolsas.get(linea)!].filter(([, monto]) => monto > 0);

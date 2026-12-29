@@ -1,3 +1,4 @@
+import { avisosDeComision } from './avisos-de-comision.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
 import { novedadesFueraDeLaRelacion } from './dias.js';
@@ -98,7 +99,7 @@ export function avisosDelRecibo(
   const { dias, lineas, diasPagados } = datos;
   const avisos = [...avisosDelIgss(contexto), ...avisosDeLaPrestacionMensualizada(lineas)];
   avisos.push(...avisosDelMinimo(contexto, { dias, lineas }));
-  avisos.push(...avisosDelDescansoPendiente(contexto, lineas));
+  avisos.push(...avisosDelDescansoPendiente(contexto, lineas), ...avisosDeComision(contexto, lineas));
   if (hayPermisoSinTarifa(dias)) avisos.push(aviso('permiso_con_goce_sin_tarifa'));
   if (haySeptimoEntrePeriodos(contexto, dias)) avisos.push(aviso('septimo_entre_periodos'));
   if (hayDiasDeOtraSemana(contexto) && dias.some((tramo) => tramo.esJornalero)) {

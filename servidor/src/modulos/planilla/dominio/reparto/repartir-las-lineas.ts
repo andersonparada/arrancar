@@ -1,3 +1,4 @@
+import { CLAVES_DE_COMISION } from '../calculo/comision.js';
 import type { LineaCalculada } from '../calculo/salida.js';
 import { sumarDias } from '../periodos-de-planilla.js';
 import { pesosDeLaBonificacion, type RepartoDeLosDias } from './bonificacion.js';
@@ -6,7 +7,7 @@ import { repartirComplemento } from './complementos.js';
 import { esIngreso, esSalario, Ganado } from './ganado.js';
 import { pesosDeLaNovedad } from './lineas-directas.js';
 import { acumular, repartirPorPesos, totalDe } from './por-pesos.js';
-import { DE_LA_PERSONA, type Bolsa, type ReciboPorRepartir } from './tipos.js';
+import { DE_LA_PERSONA, DE_VENTAS, type Bolsa, type ReciboPorRepartir } from './tipos.js';
 import { porParte, type TrabajoOrdenado } from './trabajo-ordenado.js';
 
 const DIEZMILESIMAS = 10_000;
@@ -17,6 +18,9 @@ const esDescanso = ({ claveDeSistema }: LineaCalculada): boolean =>
 /** La fecha la llevan los complementos; también el asueto y el primer día pagados dentro de una suspensión. */
 const esComplemento = ({ fecha, claveDeSistema }: LineaCalculada): boolean =>
   Boolean(fecha) && claveDeSistema !== 'asueto_pagado' && claveDeSistema !== 'primer_dia_de_incapacidad';
+
+const esDeComision = (linea: LineaCalculada): boolean =>
+  esIngreso(linea) && (linea.naturaleza === 'comision' || CLAVES_DE_COMISION.has(linea.claveDeSistema ?? ''));
 
 const esSueldo = ({ claveDeSistema, origen, naturaleza }: LineaCalculada): boolean =>
   claveDeSistema === 'sueldo_ordinario' || (origen === 'condicion' && naturaleza === 'salario_ordinario');
@@ -47,7 +51,8 @@ class Reparto {
 
   /** Jornal, hora, destajo, extra y lo pagado aparte: directo a su labor. */
   directas(): void {
-    for (const linea of this.lineas((l) => l.origen !== 'sistema' && l.novedadId !== null && esIngreso(l))) {
+    for (const linea of this.lineas((l) => !this.bolsas.has(l) && l.origen !== 'sistema' && l.novedadId !== null)) {
+      if (!esIngreso(linea)) continue;
       const bolsa = this.poner(linea, pesosDeLaNovedad(linea, this.trabajo));
       const fecha = this.trabajo.novedad(linea.novedadId!)?.fecha;
       if (fecha && esSalario(linea)) this.ganado.sumar(fecha, bolsa);
@@ -107,6 +112,11 @@ class Reparto {
     }
   }
 
+  /** La comisión, con su sexta parte, su asueto y su complemento, es siempre gasto de ventas (PL-COM). */
+  comisiones(): void {
+    for (const linea of this.lineas(esDeComision)) this.poner(linea, new Map([[DE_VENTAS, 1]]));
+  }
+
   /** Cuota patronal y provisiones, sobre lo ya repartido; y todo lo que quedó, a la persona. */
   cargasYResto(): void {
     const ingresos = this.lineas(esIngreso).map((linea) => ({
@@ -125,6 +135,7 @@ class Reparto {
  */
 export function repartirLasLineas(recibo: ReciboPorRepartir, trabajo: TrabajoOrdenado): Map<LineaCalculada, Bolsa> {
   const reparto = new Reparto(recibo, trabajo);
+  reparto.comisiones();
   reparto.directas();
   reparto.complementos();
   const diasDelSueldo = reparto.sueldo();

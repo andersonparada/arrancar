@@ -1,3 +1,4 @@
+import { cobraPorCalendario } from './datos-de-puesto.js';
 import type { TipoDePago } from './datos-de-puesto.js';
 import { sumarDias } from './periodos-de-planilla.js';
 
@@ -10,7 +11,7 @@ export function relacionSinActividad(
   relacion: { tipoDePago: TipoDePago; fechaDeInicio: string; ultimaNovedad: string | null },
   contexto: { hoy: string; diasSinActividad: number },
 ): boolean {
-  if (relacion.tipoDePago === 'sueldo') return false;
+  if (cobraPorCalendario(relacion.tipoDePago)) return false;
   const desde =
     relacion.ultimaNovedad !== null && relacion.ultimaNovedad > relacion.fechaDeInicio
       ? relacion.ultimaNovedad

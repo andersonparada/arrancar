@@ -1,3 +1,4 @@
+import { CLAVES_DE_COMISION } from './comision.js';
 import { avisosDeEmbargos } from './avisos-de-embargos.js';
 import { basesDe } from './bases.js';
 import { crearContexto, type ContextoDeCalculo } from './contexto.js';
@@ -41,11 +42,17 @@ export interface RecalculoDelRecibo {
   cuotaRecortadaA?: number;
 }
 
+/**
+ * Las cargas y lo que sigue a la comisión (su sexta parte, su asueto y su complemento, PL-COM): se rehacen siempre.
+ */
+const seRehaceSiempre = ({ claveDeSistema }: LineaCalculada): boolean =>
+  CLAVES_DE_CARGAS.has(claveDeSistema ?? '') || CLAVES_DE_COMISION.has(claveDeSistema ?? '');
+
 /** ¿La línea sale de otras líneas? Las cuotas, los aportes y las provisiones, y los porcentajes y fórmulas de la condición. */
 function dependeDeOtras(linea: LineaCalculada, contexto: ContextoDeCalculo): boolean {
   if (linea.origen === 'ajuste_manual') return false;
   if (linea.origen === 'descuento_programado') return true;
-  if (linea.claveDeSistema !== null && CLAVES_DE_CARGAS.has(linea.claveDeSistema)) return true;
+  if (seRehaceSiempre(linea)) return true;
   const forma = contexto.conceptoPorId.get(linea.conceptoId)?.formaDeCalculo;
   return linea.origen === 'condicion' && (forma === 'porcentaje' || forma === 'formula');
 }

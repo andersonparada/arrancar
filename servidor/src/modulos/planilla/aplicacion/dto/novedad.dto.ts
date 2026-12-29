@@ -1,3 +1,4 @@
+import type { DetalleDeComision } from '../../dominio/comision-de-novedad.js';
 import type { PagoDeVacaciones } from '../../dominio/datos-de-novedad.js';
 import type {
   ClaseDeNovedad,
@@ -29,6 +30,8 @@ export interface NovedadDto {
   estado: EstadoDeNovedad;
   observaciones: string | null;
   periodoDePrestacion: string | null;
+  /** Lo que sustenta una comisión; nulo en lo demás y para quien no ve montos. */
+  comision?: DetalleDeComision | null;
   /** La jornada de la que salió, si es de una cuadrilla: se corrige desde ella. */
   jornadaDeCuadrillaId: string | null;
   /** Solo al registrarla: algo que conviene revisar y no impidió guardarla. */
@@ -50,6 +53,7 @@ export interface SolicitudDeNovedad {
   observaciones?: string | null;
   /** Con un monto de aguinaldo o Bono 14: el primer día del período que paga. */
   periodoDePrestacion?: string | null;
+  comision?: DetalleDeComision | null;
 }
 
 /** Tope de novedades por solicitud (la grilla y el celular mandan en lote). */
@@ -69,5 +73,5 @@ export interface FiltroDeNovedades {
 
 /** El único lugar donde se decide qué monto y qué precio de una novedad ve cada quien (S6). */
 export function proyectarMontosDeNovedad<T extends NovedadDto>(novedad: T, vista: VistaDeMontos): T {
-  return vista.verMontos ? novedad : { ...novedad, monto: null, precio: null };
+  return vista.verMontos ? novedad : { ...novedad, monto: null, precio: null, comision: null };
 }

@@ -1,6 +1,6 @@
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ConceptoEnEdicion } from '../puestos/edicion-de-puesto';
-import { unidadSegunElTipo } from '../puestos/opciones-de-puesto';
+import { sinSalarioBase, unidadSegunElTipo } from '../puestos/opciones-de-puesto';
 import { conceptosAEnviar, decimalONulo, mismoNumero } from './numeros-de-condicion';
 import { grupoSugerido } from './referencias-de-trabajadores';
 import type { ActividadDeSalarioMinimo } from '../../servicios/datos-patronales.api';
@@ -180,7 +180,7 @@ export function diferenciasConElPuesto(
 
 /** Con el destajo no hay salario ni unidad; la unidad que no sirve al tipo se cambia por la usual. */
 function dineroDe(edicion: EdicionDeCondicion): Pick<AjustesDeCondicion, 'salarioBase' | 'unidadDelSalario'> {
-  if (edicion.tipoDePago === 'destajo') return { salarioBase: null, unidadDelSalario: null };
+  if (sinSalarioBase(edicion.tipoDePago)) return { salarioBase: null, unidadDelSalario: null };
   const salarioBase = decimalONulo(edicion.salarioBase);
   const unidad = unidadSegunElTipo(edicion.unidadDelSalario, edicion.tipoDePago);
   return { salarioBase, unidadDelSalario: salarioBase === null ? null : unidad };

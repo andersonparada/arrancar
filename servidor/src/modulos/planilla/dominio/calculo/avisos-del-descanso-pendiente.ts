@@ -18,15 +18,8 @@ function sueldoDeMixto({ entrada }: ContextoDeCalculo, lineas: readonly LineaCal
   return [...nombres].map((detalle) => ({ codigo: 'sueldo_de_mixto_sin_descanso', detalle }));
 }
 
-/** La comisión de quien tiene sueldo mensual no trae aparte la sexta parte del descanso: se avisa hasta PL-COM. */
-function comisionConSueldo({ entrada }: ContextoDeCalculo, lineas: readonly LineaCalculada[]): AvisoDeRecibo[] {
-  const conSueldoMensual = entrada.tramos.some(({ condicion }) => condicion.unidadDelSalario === 'mes');
-  const comision = lineas.some(({ naturaleza, monto }) => naturaleza === 'comision' && monto > 0);
-  return conSueldoMensual && comision ? [{ codigo: 'comision_sin_descanso', detalle: null }] : [];
-}
-
-/** Los dos avisos temporales de PL-DESC-a sobre pagos que todavía no traen el día de descanso. */
+/** El aviso temporal de PL-DESC-a sobre un monto fijo que todavía no trae el día de descanso. */
 export const avisosDelDescansoPendiente = (
   contexto: ContextoDeCalculo,
   lineas: readonly LineaCalculada[],
-): AvisoDeRecibo[] => [...sueldoDeMixto(contexto, lineas), ...comisionConSueldo(contexto, lineas)];
+): AvisoDeRecibo[] => sueldoDeMixto(contexto, lineas);

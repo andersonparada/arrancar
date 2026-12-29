@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue';
-import { unidadSegunElTipo } from '../puestos/opciones-de-puesto';
+import { sinSalarioBase, unidadSegunElTipo } from '../puestos/opciones-de-puesto';
 import type { GrupoDePago } from '../../servicios/grupos-de-pago.api';
 import type { Puesto, TipoDePago } from '../../servicios/puestos.api';
 import {
@@ -34,7 +34,7 @@ export function usarCondicionEnEdicion(
   function cambiarTipoDePago(tipo: TipoDePago): void {
     edicion.value.tipoDePago = tipo;
     edicion.value.unidadDelSalario = unidadSegunElTipo(edicion.value.unidadDelSalario, tipo);
-    if (tipo === 'destajo') edicion.value.salarioBase = '';
+    if (sinSalarioBase(tipo)) edicion.value.salarioBase = '';
   }
 
   return { puesto, diferencias, elegirPuesto, volverAlPuesto, cambiarTipoDePago };
