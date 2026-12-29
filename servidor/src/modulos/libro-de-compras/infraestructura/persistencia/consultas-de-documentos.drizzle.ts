@@ -13,6 +13,7 @@ import type { ReglaDeRetencion } from '../../dominio/retencion-propuesta.js';
 import type { MotivoSinCredito } from '../../dominio/tipos-de-documento.js';
 import { lineasDeDocumento } from './lineas-de-documento.tablas.js';
 import { documentos } from './documentos.tablas.js';
+import { recibosDeFactura } from './recibos-de-factura.tablas.js';
 import { retenciones } from './retenciones.tablas.js';
 
 /** La misma autorización FEL, o el mismo NIT del emisor, tipo, serie y número; sin ninguna de las dos claves, nada. */
@@ -81,6 +82,15 @@ function columnasDeLaSuma() {
   };
 }
 
+async function respaldaRecibos(facturaId: string): Promise<boolean> {
+  const enlaces = await transaccionEnCurso()
+    .select({ id: recibosDeFactura.id })
+    .from(recibosDeFactura)
+    .where(eq(recibosDeFactura.facturaId, facturaId))
+    .limit(1);
+  return enlaces.length > 0;
+}
+
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
   async marcasDeLaFactura(id: string): Promise<MarcaDeLineaDeFactura[]> {
@@ -104,7 +114,7 @@ export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
       motivoSinCredito: factura.motivoSinCredito as MotivoSinCredito | null,
       regimenIvaDeLaEmpresa: factura.regimenIvaDeLaEmpresa,
       fechaEmision: factura.fechaEmision,
-      ...(factura.respaldaDocumentoId ? { respaldaUnRecibo: true } : {}),
+      ...((await respaldaRecibos(id)) ? { respaldaUnRecibo: true } : {}),
       muestraEnReportesSat: factura.muestraEnReportesSat,
       moneda: factura.moneda,
       total: aCentavos(factura.total),

@@ -6,6 +6,7 @@ import { movimientos as movimientosBancarios } from '../../../bancos/infraestruc
 import { descartesDeLineas } from '../../../inventarios/infraestructura/persistencia/descartes.tablas.js';
 import { movimientos as movimientosDeInventario } from '../../../inventarios/infraestructura/persistencia/movimientos.tablas.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
+import { recibosDeFactura } from '../../../libro-de-compras/infraestructura/persistencia/recibos-de-factura.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 
 /**
@@ -38,12 +39,12 @@ export const enSaldosInicialesSql = sql<boolean>`exists (select 1 from ${descart
  * en los saldos iniciales.
  */
 export const lineaAsignableSql = sql<boolean>`(${documentos.estado} = 'vigente' and ${documentos.tipo} <> 'nota_de_credito'
-  and ${documentos.respaldaDocumentoId} is null
+  and not exists (select 1 from ${recibosDeFactura} where ${recibosDeFactura.facturaId} = ${documentos.id})
   and not ${enInventarioSql} and not ${enActivosSql} and not ${enSaldosInicialesSql})`;
 
 /** El documento es un recibo sin factura: no da derecho a deducir el costo sin ella. */
-export const sinFacturaSql = sql<boolean>`(${documentos.tipo} = 'recibo' and not exists (select 1 from ${documentos} as su_factura
-  where su_factura.respalda_documento_id = ${documentos.id} and su_factura.estado = 'vigente'))`;
+export const sinFacturaSql = sql<boolean>`(${documentos.tipo} = 'recibo' and not exists (select 1 from ${recibosDeFactura}
+  where ${recibosDeFactura.reciboId} = ${documentos.id} and ${recibosDeFactura.vigente}))`;
 
 /**
  * Egreso de Bancos sin factura: un débito o cheque vigente que no es una transferencia, un saldo inicial, el inverso

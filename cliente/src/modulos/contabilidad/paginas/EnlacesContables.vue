@@ -7,14 +7,17 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/AccionesDeIntercambio.vue';
 import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/VentanaDeImportacion.vue';
+import PropuestasDeEnlace from '../componentes/PropuestasDeEnlace.vue';
 import ResumenDeEnlaces from '../componentes/ResumenDeEnlaces.vue';
 import TarjetaDeRol from '../componentes/TarjetaDeRol.vue';
 import { usarEnlaces } from '../composables/usar-enlaces';
+import { usarPropuestasDeEnlace } from '../composables/usar-propuestas-de-enlace';
 import { VENTANAS_CONTABILIDAD } from '../textos';
 
 const sesion = usarSesion();
 const puedeVerCuentas = sesion.puede('contabilidad.cuentas.ver');
 const e = usarEnlaces(puedeVerCuentas);
+const { propuestas, enviando, aceptar } = usarPropuestasDeEnlace(() => e.datos.value.roles, e.cargar);
 const permisosDeExcel = { importar: 'contabilidad.enlaces.importar', exportar: 'contabilidad.enlaces.exportar' };
 </script>
 
@@ -44,6 +47,7 @@ const permisosDeExcel = { importar: 'contabilidad.enlaces.importar', exportar: '
       <p v-if="!puedeVerCuentas" class="mb-4 text-sm text-tierra-600 dark:text-tierra-300">
         Para elegir cuentas necesita el permiso de ver la nomenclatura.
       </p>
+      <PropuestasDeEnlace :propuestas="propuestas" :enviando="enviando" @aceptar="aceptar" />
       <CampoInterruptor v-model="e.soloFaltantes.value" etiqueta="Mostrar solo lo que falta" class="mb-4 max-w-sm" />
 
       <EstadoVacio

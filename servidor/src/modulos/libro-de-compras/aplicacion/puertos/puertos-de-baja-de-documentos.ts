@@ -30,8 +30,8 @@ export interface DocumentoDelRespaldo {
 export interface RespaldoDelDocumento {
   /** En un recibo, su factura vigente. */
   factura: DocumentoDelRespaldo | null;
-  /** En una factura vigente, el recibo que respalda. */
-  recibo: DocumentoDelRespaldo | null;
+  /** En una factura vigente, los recibos que respalda. */
+  recibos: DocumentoDelRespaldo[];
   /** Alguna factura, vigente o anulada, apunta a este documento: no se elimina. */
   tuvoFacturas: boolean;
 }

@@ -9,6 +9,7 @@ import {
 import { GuardarEnlace } from '../aplicacion/casos-uso/enlaces/guardar-enlace.js';
 import { ListarEnlaces } from '../aplicacion/casos-uso/enlaces/listar-enlaces.js';
 import { ListarLlavesDeEnlace } from '../aplicacion/casos-uso/enlaces/listar-llaves-de-enlace.js';
+import { ProponerEnlaces } from '../aplicacion/casos-uso/enlaces/proponer-enlaces.js';
 import { QuitarEnlace } from '../aplicacion/casos-uso/enlaces/quitar-enlace.js';
 import type { EnlaceDto, SolicitudDeEnlaceDeExcel } from '../aplicacion/dto/enlace.dto.js';
 import { columnasDeEnlaces } from '../http/enlaces.columnas.js';
@@ -43,6 +44,7 @@ const casosDeUso = (dependencias: Dependencias) => ({
   llaves: new ListarLlavesDeEnlace(dependencias),
   guardar: new GuardarEnlace(dependencias),
   quitar: new QuitarEnlace(dependencias),
+  proponer: new ProponerEnlaces(dependencias),
 });
 
 /** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que la pantalla. */

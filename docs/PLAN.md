@@ -9241,3 +9241,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   resumen, deshacer con motivo, aviso en «Lotes» y enlace en el cierre del mes. Se corrigieron los detalles de pantalla
   que quedaban de PRO-2d a PRO-4. Falta revisarlo y verlo en el navegador. Detalle en
   `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §26.
+- **2026-12-29 · Contabilidad y compras.** Aporte y retiro de socios vienen enlazados de fábrica (3.1.02 y 3.1.04; a una
+  empresa ya configurada se le proponen en Enlaces contables); una factura puede respaldar varios recibos, acepta hasta
+  Q1.00 de redondeo y la revisión del mes avisa de los recibos sin factura; «Con factura» en Cuentas por pagar; las notas
+  del balance salen en el PDF y el Excel. Migración `libro-de-compras/0050`. Falta verlo en navegador. Detalle en
+  `docs/modulos/planes-2026-12-28/FACTURA-QUE-LLEGA-DESPUES.md`.

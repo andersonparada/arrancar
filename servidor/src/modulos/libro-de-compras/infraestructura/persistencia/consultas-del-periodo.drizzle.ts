@@ -1,10 +1,13 @@
 import { and, asc, count, eq, gt, gte, lt, or } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDelPeriodo, DocumentoCambiado } from '../../aplicacion/puertos/puertos-de-periodos.js';
 import { sumarMeses } from '../../dominio/periodo-del-libro.js';
+import type { ReciboSinFactura } from '../../dominio/periodos/recibos-sin-factura.js';
 import { documentos } from './documentos.tablas.js';
 import { dteRecibidos } from './dte-recibidos.tablas.js';
 import { lotesDeDte } from './lotes-de-dte.tablas.js';
+import { recibosSinFacturaSql } from './sql-de-recibos-sin-factura.js';
 
 /** Meses anteriores al período cuyas facturas todavía pueden ir en él (art. 20 de la Ley del IVA). */
 const MESES_ATRAS = 2;
@@ -51,6 +54,25 @@ export class ConsultasDelPeriodoDrizzle implements ConsultasDelPeriodo {
         ),
       );
     return pendientes?.cantidad ?? 0;
+  }
+
+  async recibosSinFacturaHasta(periodo: string): Promise<ReciboSinFactura[]> {
+    const filas = await transaccionEnCurso()
+      .select({
+        proveedorId: documentos.proveedorId,
+        nit: documentos.nitEmisor,
+        total: documentos.total,
+        fechaEmision: documentos.fechaEmision,
+      })
+      .from(documentos)
+      .where(
+        and(
+          recibosSinFacturaSql,
+          gte(documentos.fechaEmision, sumarMeses(periodo, -MESES_ATRAS)),
+          lt(documentos.fechaEmision, sumarMeses(periodo, 1)),
+        ),
+      );
+    return filas.map(({ total, ...fila }) => ({ ...fila, totalCentavos: aCentavos(total) }));
   }
 
   /** Hay algún lote de la bandeja cuyas fechas de emisión caen entre `desde` (incluida) y `hasta` (excluida). */

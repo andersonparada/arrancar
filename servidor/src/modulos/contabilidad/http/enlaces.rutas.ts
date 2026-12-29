@@ -38,6 +38,7 @@ export function rutasEnlaces(
     const ver = proteger({ permiso: 'contabilidad.enlaces.ver' });
 
     app.get(RUTA, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.listar });
+    app.get(`${RUTA}/propuestas`, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.propuestas });
     app.get(`${RUTA}/llaves/:rol`, {
       schema: { tags: etiquetas, params: esquemaParamsRol },
       preHandler: ver,

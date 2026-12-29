@@ -80,6 +80,8 @@ export interface DocumentoPorPagar extends AccionesDelDocumento {
   serie: string | null;
   numero: string;
   fechaEmision: string;
+  /** La factura que llegó después de este recibo (`A-123`); nulo si no la tiene. */
+  facturaDelRecibo?: string | null;
   /** `null` en un saldo inicial (no pasó por el libro de compras). */
   fechaRecepcion: string | null;
   periodo: string | null;

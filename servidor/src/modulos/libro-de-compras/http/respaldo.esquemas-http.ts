@@ -19,7 +19,7 @@ export const esquemaFacturaDeRecibo = esquemaDocumento
     datosFiscalesDelProveedor: true,
     confirmarCambioDeRegimen: true,
   })
-  .extend({ total: decimalObligatorio(2) });
+  .extend({ total: decimalObligatorio(2), otrosRecibos: z.array(z.uuid()).max(50).default([]) });
 
 export const esquemaEnsayoDeFactura = z.object({
   ensayo: z.enum(['true', 'false']).default('false'),

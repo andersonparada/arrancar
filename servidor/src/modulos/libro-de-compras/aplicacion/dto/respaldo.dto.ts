@@ -15,8 +15,10 @@ export interface FacturaDeReciboSolicitada {
   fechaRecepcion: string | null;
   /** `null`: el que propone el libro. */
   periodo: string | null;
-  /** El total que dice la factura; hoy debe ser el del recibo. */
+  /** El total que dice la factura: la suma de sus recibos, con hasta un quetzal de redondeo. */
   total: string;
+  /** Los demás recibos del mismo proveedor que cubre esta factura, además del de la ruta. */
+  otrosRecibos: string[];
   ivaDeLaFel: string | null;
   observaciones: string | null;
   datosFiscalesDelProveedor: DatosFiscalesPedidos | null;

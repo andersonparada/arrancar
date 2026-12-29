@@ -14,19 +14,32 @@ export class ReciboNoRespaldable extends ReglaDeNegocioInfringida {
 export class ReciboYaTieneFactura extends ReglaDeNegocioInfringida {
   readonly codigo = 'recibo_ya_tiene_factura';
 
-  constructor(factura: string) {
-    super(`Este recibo ya tiene la factura ${factura}. Si está mal, anúlela primero desde su ficha.`);
+  constructor(recibo: string, factura: string) {
+    super(`El recibo ${recibo} ya tiene la factura ${factura}. Si está mal, anúlela primero desde su ficha.`);
   }
 }
 
 export class TotalDistintoDelRecibo extends ReglaDeNegocioInfringida {
   readonly codigo = 'total_distinto_del_recibo';
 
-  constructor(recibo: string, factura: string) {
+  constructor({ recibos, factura, diferencia, cuantos }: CifrasDelTotal) {
+    const deQue = cuantos > 1 ? `la suma de los ${cuantos} recibos` : 'el recibo';
     super(
-      `La factura (Q${factura}) no es por el mismo total que el recibo (Q${recibo}). Pida al proveedor una factura por Q${recibo}; si el precio cambió o cobró el IVA aparte, todavía no se puede enlazar. ${AVISE_AL_CONTADOR}`,
+      `La factura (Q${factura}) no es por el mismo total que ${deQue} (Q${recibos}): hay una diferencia de Q${diferencia}. Pida que la corrijan o avise a su contador.`,
     );
   }
+}
+
+interface CifrasDelTotal {
+  recibos: string;
+  factura: string;
+  diferencia: string;
+  cuantos: number;
+}
+
+/** Los recibos elegidos no pueden ir en la misma factura. */
+export class RecibosNoJuntables extends ReglaDeNegocioInfringida {
+  readonly codigo = 'recibos_no_juntables';
 }
 
 export class FacturaObligaARetener extends ReglaDeNegocioInfringida {

@@ -1,14 +1,18 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { DocumentoEnLista } from '../../servicios/documentos.api';
 import type { DteRecibido } from '../../servicios/dte-recibidos.api';
 import {
+  compararConLaFactura,
   dtesQueCalzan,
   edicionDesdeDte,
   edicionVacia,
   erroresDeLaFactura,
   OPCIONES_DE_TIPO_DE_FACTURA,
+  otrosRecibosDelProveedor,
   resumenDeLaFactura,
   solicitudDeFactura,
+  sumaDeRecibos,
 } from './factura-de-recibo';
 
 const recibo = { nitEmisor: '7700010-2', totales: { total: '560.00' } } as Parameters<typeof edicionVacia>[0];
@@ -23,9 +27,10 @@ const dte = (cambios: Partial<DteRecibido> = {}) =>
 beforeEach(() => setActivePinia(createPinia()));
 
 describe('facturas de la SAT que pueden ser la del recibo', () => {
-  it('pide el mismo total y emisor, vigente y que sea factura', () => {
+  it('pide ese total (con hasta Q1.00) y ese emisor, vigente y que sea factura', () => {
+    expect(dtesQueCalzan(recibo, [dte({ total: '561.00' }), dte({ total: '559.00' })])).toHaveLength(2);
     const otras = [
-      dte({ total: '560.01' }),
+      dte({ total: '561.01' }),
       dte({ nitEmisor: '1' }),
       dte({ estadoSat: 'anulado' }),
       dte({ tipoDte: 'NCRE' }),
@@ -69,6 +74,26 @@ describe('lo que se escribe de la factura', () => {
     expect(codigos).not.toContain('NCRE');
     expect(codigos).not.toContain('FAPE');
     expect(codigos).not.toContain('FESP');
+  });
+});
+
+describe('varios recibos en una factura', () => {
+  const otro = (id: string, total: string, cambios: Partial<DocumentoEnLista> = {}) =>
+    ({ id, total, estado: 'vigente', moneda: 'GTQ', ...cambios }) as DocumentoEnLista;
+  const otros = [otro('b', '336.00'), otro('c', '224.00')];
+
+  it('ofrece los demás recibos vigentes en quetzales', () => {
+    const lista = [otro('a', '560.00'), ...otros, otro('d', '1.00', { moneda: 'USD' })];
+    expect(otrosRecibosDelProveedor(lista, 'a')).toEqual(otros);
+  });
+
+  it('suma los escogidos y compara con el total de la factura', () => {
+    const suma = sumaDeRecibos('560.00', otros, ['b', 'c']);
+    expect(suma).toBe('1120.00');
+    expect(compararConLaFactura(suma, '1120.00').bien).toBe(true);
+    expect(compararConLaFactura(suma, '1120.05')).toMatchObject({ bien: true });
+    expect(compararConLaFactura(suma, '1121.01')).toMatchObject({ bien: false });
+    expect(compararConLaFactura(suma, '1119.95').texto).toContain('menos');
   });
 });
 

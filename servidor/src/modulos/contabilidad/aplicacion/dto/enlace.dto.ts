@@ -15,6 +15,16 @@ export interface EnlaceDto {
   aviso: string | null;
 }
 
+/** Un enlace de fábrica que la empresa todavía no tiene; se le ofrece y ella decide. */
+export interface PropuestaDeEnlaceDto {
+  rol: RolDeCuenta;
+  llave: string;
+  llaveNombre: string;
+  cuentaId: string;
+  cuentaCodigo: string;
+  cuentaNombre: string;
+}
+
 /** Un rol de sistema de los módulos activos, con lo que ya está enlazado. */
 export interface RolDeEnlaceDto {
   rol: RolDeCuenta;

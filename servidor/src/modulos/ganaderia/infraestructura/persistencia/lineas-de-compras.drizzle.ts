@@ -1,8 +1,9 @@
-import { and, desc, eq, gte, ilike, inArray, lte, notExists, sql, isNull } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, lte, notExists, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
+import { recibosDeFactura } from '../../../libro-de-compras/infraestructura/persistencia/recibos-de-factura.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import type {
   FiltroDeLineasDelLibro,
@@ -115,7 +116,7 @@ function condicionDeDisponibles({ terceroId, texto, desde, hasta }: FiltroDeLine
   return and(
     eq(documentos.estado, 'vigente'),
     // La factura de un recibo no es otra compra: se liga la línea del recibo.
-    isNull(documentos.respaldaDocumentoId),
+    sql`not exists (select 1 from ${recibosDeFactura} where ${recibosDeFactura.facturaId} = ${documentos.id})`,
     notExists(sinCompra),
     terceroId ? delTercero(terceroId) : undefined,
     texto ? delNombre(texto) : undefined,

@@ -35,6 +35,18 @@ export const textoDeEstado = (estado: EstadoDeDocumento): string => (estado === 
 
 export const tonoDeEstado = (estado: EstadoDeDocumento): 'campo' | 'rojo' => (estado === 'vigente' ? 'campo' : 'rojo');
 
+const DIA = 86_400_000;
+
+/** «Sin factura hace 38 días» en un recibo vigente que la espera; nulo en lo demás. */
+export function textoSinFactura(documento: DocumentoEnLista, hoy: Date = new Date()): string | null {
+  if (documento.tipo !== 'recibo' || documento.estado !== 'vigente' || documento.factura) return null;
+  const [anio, mes, dia] = documento.fechaEmision.split('-').map(Number);
+  const hoySinHora = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const dias = Math.max(0, Math.round((hoySinHora - Date.UTC(anio!, mes! - 1, dia)) / DIA));
+  if (dias === 0) return 'Sin factura desde hoy';
+  return `Sin factura hace ${dias} ${dias === 1 ? 'día' : 'días'}`;
+}
+
 /** Los datos de una tarjeta de la lista, con formato. */
 export function detallesDeTarjeta(documento: DocumentoEnLista): DetalleDeRegistro[] {
   const enOtraMoneda = esMonedaExtranjera(documento.moneda)

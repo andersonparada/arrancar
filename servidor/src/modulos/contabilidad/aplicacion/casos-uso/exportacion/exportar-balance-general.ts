@@ -17,7 +17,7 @@ export class ExportarBalanceGeneral {
       reporte: 'Balance general',
       periodo: `Al ${fechaCorta(balance.corte)}`,
       cuerpo: cuerpoDelBalanceGeneral(balance),
-      notas: [...(balance.cuadra ? [] : [AVISO_DE_BALANCE_SIN_CUADRAR]), balance.rotulo],
+      notas: [...(balance.cuadra ? [] : [AVISO_DE_BALANCE_SIN_CUADRAR]), ...balance.notas, balance.rotulo],
     });
   }
 }

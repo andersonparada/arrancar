@@ -8,10 +8,18 @@ export interface LineaDelRecibo {
   costoRebajadoCentavos: number;
 }
 
+/** Un recibo dentro de su factura: la línea `n` del recibo es la `primeraLinea + n - 1` de la factura. */
+export interface ReciboEnLaFactura {
+  reciboId: string;
+  primeraLinea: number;
+}
+
 export interface RepositorioDeRespaldos {
   lineas(reciboId: string): Promise<LineaDelRecibo[]>;
-  /** Marca la factura como respaldo del recibo (no tiene destino que procesarla). */
-  enlazar(facturaId: string, reciboId: string): Promise<void>;
+  /** Marca la factura como respaldo de sus recibos (no tiene destino que procesarla). */
+  enlazar(facturaId: string, recibos: readonly ReciboEnLaFactura[]): Promise<void>;
+  /** La factura se anuló: sus recibos quedan libres para otra. */
+  liberar(facturaId: string): Promise<void>;
   /** Saca del costo de cada línea lo que dice; con cero, la devuelve a su costo. */
   fijarRebajas(rebajas: readonly { lineaId: string; montoCentavos: number }[]): Promise<void>;
 }

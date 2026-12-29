@@ -5,7 +5,7 @@ export const respaldosEnMemoria = (): {
   respaldos: RepositorioDeRespaldos;
   vecinosDelRespaldo: VecinosDelRespaldo;
 } => ({
-  respaldos: { lineas: async () => [], enlazar: async () => {}, fijarRebajas: async () => {} },
+  respaldos: { lineas: async () => [], enlazar: async () => {}, liberar: async () => {}, fijarRebajas: async () => {} },
   vecinosDelRespaldo: {
     exigirCostoLibre: async () => {},
     rebajarInventario: async () => null,

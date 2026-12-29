@@ -2,6 +2,7 @@ import { eq, isNotNull, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { documentos as documentosDeCompra } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
+import { recibosDeFactura } from '../../../libro-de-compras/infraestructura/persistencia/recibos-de-factura.tablas.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { contrasenaDocumentos } from './contrasena-documentos.tablas.js';
@@ -88,6 +89,10 @@ export class ConsultaBaseDeDocumentos {
       anuladoEnElLibro: documentosDeCompra.anuladoEn,
       anuladoPorNombres: usuarios.nombres,
       anuladoPorApellidos: usuarios.apellidos,
+      // La factura que llegó después, si el documento es un recibo que la tiene.
+      facturaDelRecibo: sql<string | null>`(select coalesce(su_factura.serie || '-', '') || su_factura.numero
+        from ${recibosDeFactura} as enlace join ${documentosDeCompra} as su_factura on su_factura.id = enlace.factura_id
+        where enlace.recibo_id = ${documentosDeCompra.id} and enlace.vigente)`.as('factura_del_recibo'),
     })
     .from(documentosDeCompra)
     .leftJoin(usuarios, eq(usuarios.id, documentosDeCompra.anuladoPor))
@@ -129,6 +134,7 @@ export class ConsultaBaseDeDocumentos {
       anuladoEnElLibro: libro.anuladoEnElLibro,
       anuladoPorNombres: libro.anuladoPorNombres,
       anuladoPorApellidos: libro.anuladoPorApellidos,
+      facturaDelRecibo: libro.facturaDelRecibo,
     };
   }
 

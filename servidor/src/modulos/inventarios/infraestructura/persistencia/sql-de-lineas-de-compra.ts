@@ -6,6 +6,7 @@ import {
 } from '../../../core/base-datos/compras-en-la-puente.sql.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
+import { recibosDeFactura } from '../../../libro-de-compras/infraestructura/persistencia/recibos-de-factura.tablas.js';
 import { descartesDeLineas } from './descartes.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 import { repartosDeCosto } from './repartos-de-costo.tablas.js';
@@ -53,9 +54,11 @@ const FACTURA_DEL_RECIBO: ColumnasDeCompra = {
  */
 const rebajaAlCorteSql = ({ documentoId, numero }: { documentoId: SQL; numero: SQL }, corte: CorteConAnuladas) =>
   sql`(select coalesce(sum(de_factura.iva - de_factura.iva_no_acreditable), 0)
-    from ${documentos} as factura
-    join ${lineasDeDocumento} as de_factura on de_factura.documento_id = factura.id
-   where factura.respalda_documento_id = ${documentoId} and de_factura.numero = ${numero}
+    from ${recibosDeFactura} as enlace
+    join ${documentos} as factura on factura.id = enlace.factura_id
+    join ${lineasDeDocumento} as de_factura
+      on de_factura.documento_id = factura.id and de_factura.numero = enlace.primera_linea + ${numero} - 1
+   where enlace.recibo_id = ${documentoId}
      and greatest(factura.fecha_recepcion, ${corte.fechaDeInicio}::date) <= ${corte.alCorte}::date
      and ${compraQueCuentaEnLaPuente(FACTURA_DEL_RECIBO, corte)})`;
 

@@ -2,7 +2,7 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 import type { TipoDeDocumento } from './documentos.api';
 import type { DatosFiscalesContestados } from './registro-de-documentos.api';
 
-/** Otro documento al que apunta la ficha: la factura de un recibo o el recibo de una factura. */
+/** Otro documento al que apunta la ficha: la factura de un recibo o un recibo de una factura. */
 export interface DocumentoEnlazado {
   id: string;
   etiqueta: string;
@@ -18,7 +18,8 @@ export interface RespaldoEnLista {
 
 export interface RespaldoEnFicha {
   facturaDelRecibo?: DocumentoEnlazado | null;
-  reciboRespaldado?: DocumentoEnlazado | null;
+  /** En una factura, los recibos que respalda. */
+  recibosRespaldados?: DocumentoEnlazado[];
   /** Lo dice el servidor: es un recibo al que se le puede anotar su factura. */
   puedeAnotarFactura?: boolean;
 }
@@ -37,6 +38,8 @@ export interface FacturaDeReciboSolicitada {
   /** `null`: el que propone el libro. */
   periodo: string | null;
   total: string;
+  /** Los demás recibos del mismo proveedor que cubre la factura. */
+  otrosRecibos: string[];
   datosFiscalesDelProveedor: DatosFiscalesContestados | null;
   confirmarCambioDeRegimen: boolean;
 }

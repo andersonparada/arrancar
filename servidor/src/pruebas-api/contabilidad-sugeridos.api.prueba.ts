@@ -128,9 +128,16 @@ describe('una empresa sin Cultivos ni los otros módulos', () => {
   it('con su archivo de enlaces tampoco queda ninguna cuenta en «Hacen falta»', async () => {
     const { propietario } = await empresaNueva('sugeridossincultivos', BASICOS);
 
+    const propuestas = async () => (await propietario.get('/api/contabilidad/enlaces/propuestas')).cuerpo;
+    expect(await propuestas()).toEqual([
+      expect.objectContaining({ llaveNombre: 'Aporte de socios', cuentaCodigo: '3.1.02' }),
+      expect.objectContaining({ llaveNombre: 'Retiro de socios', cuentaCodigo: '3.1.04' }),
+    ]);
+
     await importar(propietario, 'enlaces', 'contabilidad-enlaces-finca-sin-cultivos.xlsx');
 
     expect(await hacenFalta(propietario)).toEqual([]);
+    expect(await propuestas()).toEqual([]);
   });
 });
 
