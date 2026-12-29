@@ -728,6 +728,10 @@ Decisiones al programar:
   para el Libro de Inventarios). Un título de sección no queda al pie de una hoja y la variación y el efectivo del flujo van
   juntos. Lo ya impreso en definitivo no cambia: su PDF está guardado.
 
+Corrección de la revisión: si la apertura trae la ganancia o pérdida en una sola cifra (en «Resultado del ejercicio», sin
+ventas ni gastos), no se suma al resultado ni lleva renglón en el flujo, y los tres estados lo dicen en una nota. Si trae
+el detalle y además una cifra, cada cosa lleva su nota.
+
 Pendiente: ver las tres pantallas en el navegador (también a 390 px); solo se revisaron el PDF y las pruebas. El punto 4 del
 dictamen (restos) no es de este paso.
 

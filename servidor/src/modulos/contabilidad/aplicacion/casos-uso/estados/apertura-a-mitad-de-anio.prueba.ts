@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { cuentaDeEstado } from '../../../dominio/estados/cuentas-de-estado.soporte.js';
 import { InicioContable } from '../../../dominio/inicio.js';
 import { armarDependenciasDeEstados } from '../../../pruebas/dobles-de-estados.js';
 import { VerCambiosEnElPatrimonio } from './ver-cambios-en-el-patrimonio.js';
@@ -30,6 +31,9 @@ let escenario: Awaited<ReturnType<typeof armarDependenciasDeEstados>>;
 beforeEach(async () => {
   escenario = await armarDependenciasDeEstados();
   const { consultas, inicios } = escenario;
+  consultas.cuentasDeLaEmpresa.push(
+    cuentaDeEstado('delEjercicio', { rubro: 'resultado_del_ejercicio', claseDeFlujo: 'financiamiento' }),
+  );
   inicios.vaciar();
   await inicios.agregar(
     InicioContable.crear(Identificador.desde(crypto.randomUUID()), {
@@ -104,6 +108,54 @@ describe('los estados con una apertura a mitad de año', () => {
     const cambios = await new VerCambiosEnElPatrimonio(escenario.dependencias).ejecutar(operador, { ejercicio: 2027 });
 
     expect(cambios.notas).toEqual(['El saldo inicial es el de la apertura sin el resultado anterior al 01/02/2027.']);
+  });
+
+  it.each([
+    {
+      caso: 'ganancia',
+      cifra: -3_000_000,
+      resultados: 'No incluye Q30,000.00 de resultado anterior al 01/02/2027,',
+      flujo: 'El resultado neto no incluye los Q30,000.00 de resultado anterior a esa fecha',
+      patrimonio: 'El saldo inicial incluye Q30,000.00 de resultado anterior al 01/02/2027,',
+    },
+    {
+      caso: 'pérdida',
+      cifra: 3_000_000,
+      resultados: 'No incluye una pérdida de Q30,000.00 anterior al 01/02/2027,',
+      flujo: 'El resultado neto no incluye la pérdida de Q30,000.00 anterior a esa fecha',
+      patrimonio: 'El saldo inicial ya descuenta una pérdida de Q30,000.00 anterior al 01/02/2027,',
+    },
+  ])('una $caso en una sola cifra no lleva renglón, pero sí nota en los tres estados', async (esperado) => {
+    const { consultas, dependencias } = escenario;
+    consultas.llevadoPorRango.set(`${LLAVE}|apertura`, new Map([['delEjercicio', esperado.cifra]]));
+    consultas.movimientosPorRango.set(LLAVE, DESPUES);
+
+    const estado = await new VerEstadoDeResultados(dependencias).ejecutar(operador, RANGO);
+    const flujo = await new VerFlujoDeEfectivo(dependencias).ejecutar(operador, RANGO);
+    const cambios = await new VerCambiosEnElPatrimonio(dependencias).ejecutar(operador, { ejercicio: 2027 });
+
+    expect(estado.utilidades.at(-1)!.actual).toBe('106000.00');
+    expect(flujo.operacion.filas.map((f) => f.clave)).not.toContain('resultado_de_la_apertura');
+    expect(estado.notas).toEqual([expect.stringContaining(esperado.resultados)]);
+    expect(flujo.notas).toEqual([expect.stringContaining(esperado.flujo)]);
+    expect(cambios.notas).toEqual([expect.stringContaining(esperado.patrimonio)]);
+  });
+
+  it('con el detalle y además una cifra, cada cosa lleva su nota', async () => {
+    const conLaCifra = new Map([...DE_LA_APERTURA, ['delEjercicio', -1_000_000]]);
+    escenario.consultas.llevadoPorRango.set(`${LLAVE}|apertura`, conLaCifra);
+
+    const estado = await new VerEstadoDeResultados(escenario.dependencias).ejecutar(operador, RANGO);
+    const cambios = await new VerCambiosEnElPatrimonio(escenario.dependencias).ejecutar(operador, { ejercicio: 2027 });
+
+    expect(estado.notas).toEqual([
+      expect.stringContaining('Incluye Q30,000.00 de resultado neto'),
+      expect.stringContaining('No incluye Q10,000.00'),
+    ]);
+    expect(cambios.notas).toEqual([
+      expect.stringContaining('detallado en ventas y gastos.'),
+      expect.stringContaining('El saldo inicial incluye Q10,000.00'),
+    ]);
   });
 
   it('un rango sin apertura no lleva notas', async () => {
