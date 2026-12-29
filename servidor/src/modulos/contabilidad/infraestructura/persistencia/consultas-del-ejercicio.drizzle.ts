@@ -1,0 +1,116 @@
+import { and, asc, between, count, eq, exists, gt, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import {
+  contextoEnCurso,
+  transaccionEnCurso,
+} from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { datosFiscalesDeEmpresa } from '../../../libro-de-compras/infraestructura/persistencia/datos-fiscales.tablas.js';
+import type { ConsultasDelEjercicio, PartidaDeOtroAnio } from '../../aplicacion/puertos/puertos-de-ejercicios.js';
+import type { EscalonFiscal } from '../../dominio/cierre/foto-fiscal-del-ejercicio.js';
+import { MES_DE_CIERRE } from '../../dominio/periodo.js';
+import { cierreDelEjercicio } from './condicion-de-cierre.js';
+import { lineasDePartida } from './lineas-de-partida.tablas.js';
+import { partidas } from './partidas.tablas.js';
+
+const contabilizada = eq(partidas.estado, 'contabilizada');
+
+async function saldosDe(condicion: SQL | undefined): Promise<Map<string, number>> {
+  const filas = await transaccionEnCurso()
+    .select({
+      cuentaId: lineasDePartida.cuentaId,
+      saldo: sql<string>`coalesce(sum(${lineasDePartida.debe} - ${lineasDePartida.haber}), 0)`,
+    })
+    .from(lineasDePartida)
+    .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
+    .where(and(contabilizada, condicion))
+    .groupBy(lineasDePartida.cuentaId);
+  return new Map(filas.map((fila) => [fila.cuentaId, aCentavos(fila.saldo)]));
+}
+
+/** Registradas en un año posterior: hechos de ese año o reversas de sus partidas. */
+function delEjercicioPeroDespues(ejercicio: number): SQL {
+  const deSusPartidas = sql`${partidas.reversaDeId} in (select o.id from ${partidas} o where o.ejercicio = ${ejercicio})`;
+  const deSusHechos = and(
+    eq(partidas.tipo, 'automatica'),
+    between(partidas.fechaDelHecho, `${ejercicio}-01-01`, `${ejercicio}-12-31`),
+  );
+  return and(contabilizada, gt(partidas.ejercicio, ejercicio), or(deSusHechos, deSusPartidas))!;
+}
+
+async function partidasDe(condicion: SQL): Promise<PartidaDeOtroAnio[]> {
+  const filas = await transaccionEnCurso()
+    .select({
+      id: partidas.id,
+      numero: partidas.numero,
+      fecha: partidas.fecha,
+      glosa: partidas.glosa,
+      total: partidas.total,
+    })
+    .from(partidas)
+    .where(condicion)
+    .orderBy(asc(partidas.fecha), asc(partidas.numero));
+  return filas.map(({ total, ...fila }) => ({ ...fila, totalCentavos: aCentavos(total) }));
+}
+
+/** Las tablas tienen seguridad por empresa (RLS): solo se lee lo de la empresa activa. */
+export class ConsultasDelEjercicioDrizzle implements ConsultasDelEjercicio {
+  trasladosPosterioresA(fecha: string): Promise<Map<string, number>> {
+    return saldosDe(and(eq(partidas.tipo, 'traslado'), gt(partidas.fecha, fecha)));
+  }
+
+  async cierresContabilizados(ejercicio: number): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .select({ id: partidas.id })
+      .from(partidas)
+      .where(and(contabilizada, cierreDelEjercicio(ejercicio)));
+    return filas.map(({ id }) => id);
+  }
+
+  saldosDeLosCierres(ejercicio: number): Promise<Map<string, number>> {
+    return saldosDe(cierreDelEjercicio(ejercicio));
+  }
+
+  async partidasDelCierreSinContabilizar(ejercicio: number): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: count() })
+      .from(partidas)
+      .where(
+        and(
+          inArray(partidas.estado, ['borrador', 'por_aprobar']),
+          eq(partidas.ejercicio, ejercicio),
+          eq(partidas.mes, MES_DE_CIERRE),
+        ),
+      );
+    return fila?.total ?? 0;
+  }
+
+  registradasDespues(ejercicio: number): Promise<PartidaDeOtroAnio[]> {
+    return partidasDe(delEjercicioPeroDespues(ejercicio));
+  }
+
+  reversasEnAjustes(ejercicio: number, cuentaDeAjustes: string | null): Promise<PartidaDeOtroAnio[]> {
+    const porRol = eq(lineasDePartida.rol, 'ajustes_de_ejercicios_anteriores');
+    const laLinea = cuentaDeAjustes === null ? porRol : or(porRol, eq(lineasDePartida.cuentaId, cuentaDeAjustes));
+    const conLinea = exists(
+      transaccionEnCurso()
+        .select({ uno: sql`1` })
+        .from(lineasDePartida)
+        .where(and(eq(lineasDePartida.partidaId, partidas.id), laLinea)),
+    );
+    return partidasDe(and(delEjercicioPeroDespues(ejercicio), conLinea)!);
+  }
+
+  /** Las tablas de Libro de compras se leen aunque esté apagado (`usaTablasDe`). */
+  async escalonesFiscales(): Promise<EscalonFiscal[]> {
+    const filas = await transaccionEnCurso()
+      .select({
+        vigenteDesde: datosFiscalesDeEmpresa.vigenteDesde,
+        tipoDePersona: datosFiscalesDeEmpresa.tipoDePersona,
+        regimenIva: datosFiscalesDeEmpresa.regimenIva,
+        regimenIsr: datosFiscalesDeEmpresa.regimenIsr,
+      })
+      .from(datosFiscalesDeEmpresa)
+      .where(eq(datosFiscalesDeEmpresa.empresaId, contextoEnCurso().empresaId));
+    return filas as EscalonFiscal[];
+  }
+}

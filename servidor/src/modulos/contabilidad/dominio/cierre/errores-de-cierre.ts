@@ -96,9 +96,6 @@ export class UseCerrarEjercicio extends ReglaDeNegocioInfringida {
   readonly codigo = 'use_cerrar_ejercicio';
 
   constructor() {
-    super(
-      'El período de cierre del ejercicio no se cierra como un mes: se cerrará con el cierre del año, que todavía no ' +
-        'está disponible.',
-    );
+    super('El período de cierre del ejercicio no se cierra como un mes: lo cierra el cierre del año.');
   }
 }

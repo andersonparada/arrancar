@@ -24,8 +24,7 @@ function textoDeCerrados(cerrados: readonly PeriodoListado[]): string {
 }
 
 const textoDeDefinitivo = (periodo: PeriodoListado): string =>
-  `${ENCABEZADO}${nombreDe(periodo)} ya es definitivo porque se imprimió en un libro, y no se puede reabrir. ` +
-  'Hable con su contador.';
+  `${ENCABEZADO}${nombreDe(periodo)} ya es definitivo y no se puede reabrir. ` + 'Hable con su contador.';
 
 /** El error con el mes que se nombra: el definitivo más antiguo o, si todos se pueden reabrir, el último cerrado. */
 function errorDe(noAbiertos: readonly PeriodoListado[]): MesesCerradosDesdeLaApertura {

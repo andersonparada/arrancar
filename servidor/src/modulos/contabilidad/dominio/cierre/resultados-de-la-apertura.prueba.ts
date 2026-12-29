@@ -34,6 +34,11 @@ describe('el aviso de resultados de la apertura', () => {
       codigo: 'apertura_con_resultados_del_anio_anterior',
     });
     expect(avisoDeResultados('2026-01-01', nada)).toBeNull();
-    expect(avisoDeResultados('2026-01-01', enUnaCifra)).toBeNull();
+  });
+
+  it('el 1 de enero con la ganancia del año anterior sin acumular pide pasarla a Resultados acumulados', () => {
+    expect(avisoDeResultados('2026-01-01', enUnaCifra)).toMatchObject({
+      codigo: 'apertura_con_ganancia_del_anio_anterior',
+    });
   });
 });

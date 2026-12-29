@@ -1,12 +1,15 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import {
   AperturaSinArmar,
-  CierreAnualNoDisponible,
   MesesYaImpresos,
   PuenteDeAperturaSinCuadrar,
 } from '../../../dominio/impresion/errores-de-impresion.js';
 import { exigirContinuidad } from '../../../dominio/impresion/continuidad-de-impresion.js';
-import { MES_DE_CIERRE, type ClaveDePeriodo } from '../../../dominio/periodo.js';
+import {
+  exigirElAnioAnteriorCerrado,
+  exigirEstadosHastaElCierre,
+} from '../../../dominio/impresion/impresion-y-cierre.js';
+import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
 import {
   LIBROS_ACUMULADOS,
   LIBROS_CON_PUENTE_EN_CERO,
@@ -19,6 +22,13 @@ import { monto } from './formato-de-impresion.js';
 
 type Dependencias = Pick<DependenciasDeImpresion, 'inicios' | 'periodos' | 'impresiones' | 'puente'>;
 
+export interface PedidoEnDefinitivo {
+  solicitud: SolicitudDeLibro;
+  fechaDeInicio: string;
+  /** Quien imprime aceptó que el cierre del año anterior quede en folios posteriores del Diario. */
+  confirmaDiarioAntesDelCierre?: boolean;
+}
+
 /**
  * Lo que debe cumplirse para imprimir en definitivo: la apertura armada (CT-ORI-i), los meses cerrados, que esos meses no estén ya impresos con folios
  * vigentes en el mismo libro, que sigan el orden cronológico del libro (sin saltar meses sin imprimir) y, en Inventarios y Estados Financieros, la puente de apertura en cero (P-4 = sí).
@@ -26,13 +36,20 @@ type Dependencias = Pick<DependenciasDeImpresion, 'inicios' | 'periodos' | 'impr
 export class ReglasDeImpresionDefinitiva {
   constructor(private readonly dependencias: Dependencias) {}
 
-  /** @throws AperturaSinArmar, CierreAnualNoDisponible, PeriodoSinCerrarParaImprimir, MesesYaImpresos, PuenteDeAperturaSinCuadrar */
-  async exigir(datos: { solicitud: SolicitudDeLibro; fechaDeInicio: string }): Promise<void> {
+  /**
+   * El período 13 solo está cerrado si el año se cerró (lo garantiza la base), así que basta pedirlo cerrado.
+   * @throws AperturaSinArmar, EstadosDelAnioHastaElCierre, EjercicioAnteriorSinCerrarParaImprimir,
+   * ConfirmeElDiarioAntesDelCierre, PeriodoSinCerrarParaImprimir, MesesYaImpresos, PuenteDeAperturaSinCuadrar
+   */
+  async exigir(datos: PedidoEnDefinitivo): Promise<void> {
     const { solicitud, fechaDeInicio } = datos;
     if (await this.aperturaSinArmar()) throw new AperturaSinArmar();
+    exigirEstadosHastaElCierre(solicitud);
+    const periodos = await this.dependencias.periodos.listar();
     const meses = mesesDeLaSolicitud(solicitud, fechaDeInicio);
-    if (meses.some(({ mes }) => mes === MES_DE_CIERRE)) throw new CierreAnualNoDisponible();
-    exigirMesesCerrados(meses, await this.dependencias.periodos.listar());
+    exigirMesesCerrados(meses, periodos);
+    // Después de los meses: no se pide confirmar una impresión que de todos modos no saldría.
+    exigirElAnioAnteriorCerrado({ ...datos, periodos });
     await this.exigirSinCruce(solicitud);
     await this.exigirContinuidad({ solicitud, primeroPedido: meses[0]!, fechaDeInicio });
     await this.exigirPuenteEnCero(solicitud);

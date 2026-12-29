@@ -7,7 +7,11 @@ export interface ResultadosDeLaApertura {
 }
 
 export interface AvisoDeResultados {
-  codigo: 'apertura_sin_resultados' | 'apertura_resultado_en_una_cifra' | 'apertura_con_resultados_del_anio_anterior';
+  codigo:
+    | 'apertura_sin_resultados'
+    | 'apertura_resultado_en_una_cifra'
+    | 'apertura_con_resultados_del_anio_anterior'
+    | 'apertura_con_ganancia_del_anio_anterior';
   mensaje: string;
 }
 
@@ -60,11 +64,27 @@ function alEmpezarEnElAnio(mes: number, dia: number, hay: ResultadosDeLaApertura
 export function avisoDeResultados(fechaDeInicio: string, hay: ResultadosDeLaApertura): AvisoDeResultados | null {
   const [, mes, dia] = fechaDeInicio.split('-').map(Number) as [number, number, number];
   if (mes > 1 || dia > 1) return alEmpezarEnElAnio(mes, dia, hay);
-  if (!hay.hayVentasOGastos) return null;
+  return alEmpezarEl1DeEnero(hay);
+}
+
+/** El 1 de enero todo resultado es de años anteriores. */
+function alEmpezarEl1DeEnero(hay: ResultadosDeLaApertura): AvisoDeResultados | null {
+  if (!hay.hayVentasOGastos) return gananciaSinAcumular(hay);
   return {
     codigo: 'apertura_con_resultados_del_anio_anterior',
     mensaje:
       'Esas ventas y gastos son del año anterior. Lo normal es cargarlos ya sumados a Capital o a Resultados ' +
       'acumulados.',
+  };
+}
+
+/** Hasta el primer cierre, el balance la mostraría como del año (CA-4). */
+function gananciaSinAcumular(hay: ResultadosDeLaApertura): AvisoDeResultados | null {
+  if (!hay.hayResultadoDelEjercicio) return null;
+  return {
+    codigo: 'apertura_con_ganancia_del_anio_anterior',
+    mensaje:
+      'La apertura trae una cifra en «Resultado del ejercicio». El 1 de enero esa ganancia es del año anterior: ' +
+      'cárguela en Resultados acumulados o en Capital.',
   };
 }

@@ -3,6 +3,7 @@ import { ETIQUETAS_DE_CONTABILIDAD } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeCuentas } from './composicion/cuentas.js';
+import { rutasDeEjercicios } from './composicion/ejercicios.js';
 import { rutasDeEnlaces } from './composicion/enlaces.js';
 import { respuestaDeEstadoDeLaFecha } from './composicion/estado-de-la-fecha.js';
 import { respuestaDeFechaDeInicio } from './composicion/fecha-de-inicio.js';
@@ -111,16 +112,14 @@ export const moduloContabilidad: DefinicionModulo = {
       clave: 'contabilidad.periodos.reabrir',
       descripcion: 'Reabrir el último mes cerrado de la contabilidad, con su motivo',
     },
-    // Cierre anual (CA): en preparación hasta que existan las rutas y las pantallas de cerrar y reabrir el año.
+    // Cierre anual (CA): no se reparten solos a quien cierra o reabre meses, y soporte no los ejerce (§3.6).
     {
       clave: 'contabilidad.ejercicios.cerrar',
       descripcion: 'Revisar y cerrar el año de la contabilidad',
-      enPreparacion: true,
     },
     {
       clave: 'contabilidad.ejercicios.reabrir',
       descripcion: 'Reabrir el año cerrado de la contabilidad, con su motivo',
-      enPreparacion: true,
     },
     {
       clave: 'contabilidad.reportes.ver',
@@ -157,6 +156,7 @@ export const moduloContabilidad: DefinicionModulo = {
     rutasDePartidas(),
     rutasDeHechos(),
     rutasDePeriodos(),
+    rutasDeEjercicios(),
     rutasDeReportes(),
     rutasDeEstados(),
     rutasDeExportacion(),

@@ -183,9 +183,11 @@ describe('borrar una empresa', () => {
 
     await comoPropietario(`delete from core.empresas where id = '${a.contexto.empresaId}'`);
 
-    const restos = await comoPropietario(
-      `select 1 from contabilidad.periodos where empresa_id = '${a.contexto.empresaId}'`,
-    );
-    expect(restos).toEqual([]);
+    for (const tabla of ['periodos', 'partidas', 'cierres_de_ejercicio']) {
+      const restos = await comoPropietario(
+        `select 1 from contabilidad.${tabla} where empresa_id = '${a.contexto.empresaId}'`,
+      );
+      expect(restos, tabla).toEqual([]);
+    }
   });
 });

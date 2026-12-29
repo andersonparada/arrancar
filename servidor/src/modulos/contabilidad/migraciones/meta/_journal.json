@@ -309,6 +309,13 @@
       "when": 1798512157902,
       "tag": "0043_ca6b_disparadores_del_cierre",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798513953768,
+      "tag": "0044_ca8_huecos_del_cierre",
+      "breakpoints": true
     }
   ]
 }

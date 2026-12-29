@@ -79,7 +79,7 @@ export class ApiImpresiones {
   }
 
   /** Imprime en definitivo: gasta folios y deja los meses definitivos. */
-  imprimir(solicitud: SolicitudDeLibro) {
+  imprimir(solicitud: SolicitudDeLibro & { confirmaDiarioAntesDelCierre?: boolean }) {
     return this.http.crear<ResultadoDeImpresion>(RAIZ, solicitud);
   }
 

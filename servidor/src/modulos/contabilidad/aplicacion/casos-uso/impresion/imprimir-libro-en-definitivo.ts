@@ -37,12 +37,16 @@ export class ImprimirLibroEnDefinitivo {
    * @throws ContabilidadSinIniciar, SolicitudDeImpresionInvalida, PeriodoSinCerrarParaImprimir, MesesYaImpresos,
    * PuenteDeAperturaSinCuadrar (P-4), FoliosHabilitadosInsuficientes (P-7).
    */
-  ejecutar(operador: Operador, solicitud: SolicitudDeLibro): Promise<ResultadoDeImpresionDto> {
+  ejecutar(
+    operador: Operador,
+    solicitud: SolicitudDeLibro,
+    opciones: { confirmaDiarioAntesDelCierre?: boolean } = {},
+  ): Promise<ResultadoDeImpresionDto> {
     const { unidadDeTrabajo, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await inicios.bloquearContabilizacion();
       const fechaDeInicio = await this.preparador.validar(solicitud);
-      await this.reglas.exigir({ solicitud, fechaDeInicio });
+      await this.reglas.exigir({ solicitud, fechaDeInicio, ...opciones });
       const libro = await this.preparador.armar(operador, solicitud);
       const asignados = await this.asignarFolios(operador, libro);
       return this.imprimir({ operador, libro, asignados, fechaDeInicio });

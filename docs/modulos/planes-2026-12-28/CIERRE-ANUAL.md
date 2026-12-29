@@ -501,14 +501,14 @@ Se adaptan `contabilidad-mayor-por-periodo.api.prueba.ts` (cierre con SQL direct
 | **CA-6a** | Migración: constancia, tipo `traslado`, rol nuevo, único, permisos; marco contable | **Hecho** (2026-12-28) |
 | **CA-6b** | Disparadores de §3.3 | **Hecho** (2026-12-28) |
 | **CA-7** | Dominio puro: armar las dos partidas, con los casos de §5.3 | **Hecho** (2026-12-28) |
-| CA-8 | Revisar y cerrar el ejercicio; diciembre exige el año anterior cerrado; se levanta el bloqueo de impresión de CA-1a | 2027 |
-| CA-9a | Reabrir con la regla vigente. **Se publica junto con CA-8** | 2027 |
-| CA-10 | Reglas de impresión y textos | 2027, publicado con CA-8 |
-| CA-11 | Pantallas, y QA en el navegador, también a 390 px | 2027 |
-| CA-12 | Aviso de bases contables y fiscales distintas | Antes del primer cierre |
+| **CA-8** | Revisar y cerrar el ejercicio; diciembre exige el año anterior cerrado; se levanta el bloqueo de impresión de CA-1a | **Hecho** (2026-12-28) |
+| **CA-9a** | Reabrir con la regla vigente. **Se publica junto con CA-8** | **Hecho** (2026-12-28) |
+| **CA-10** | Reglas de impresión y textos | **Hecho** (2026-12-28) |
+| **CA-11** | Pantallas, y QA en el navegador, también a 390 px | **Hecho** (2026-12-28) |
+| **CA-12** | Aviso de bases contables y fiscales distintas | **Hecho** (2026-12-28) |
 | CA-13 | Marcar el año definitivo sin imprimir (`cierre_de_ejercicio`), con permiso propio | Antes de la primera declaración anual de 2028 |
 | CA-14 | Aviso de pérdida mayor del 60 % del capital pagado | Antes del primer cierre de una sociedad |
-| CA-9b | Excepción de §7.2 | Solo si el dueño dice que sí |
+| CA-9b | Excepción de §7.2 | **No se programa:** el dueño decidió reabrir mes a mes |
 
 - **Dependencias:** CA-6b después de CA-6a; CA-7 después de CA-6a; CA-8 después de CA-4, CA-6b y CA-7; CA-9a a CA-12 después de CA-8. Los demás pasos hasta CA-5 son independientes entre sí.
 - **Tope:** septiembre de 2027, ensayado con una copia de datos reales. Las fincas con servidor propio deben recibir la versión antes de diciembre.
@@ -584,6 +584,72 @@ Pendiente:
   diferida salen al confirmar la transacción: deben quedar como rechazo entendible.
 - CA-11: el cliente todavía no tiene el nombre del tipo `traslado` en partidas y reportes, ni ayuda del rol nuevo.
 - El contador de la finca firma la «Propuesta 4», no la 3.
+
+### CA-8, CA-9a y CA-10: cómo quedó (2026-12-28)
+
+Migración de Contabilidad `0044` (huecos de la base). Rutas: `POST /contabilidad/ejercicios/:ejercicio/cierre/revision`,
+`/cerrar` y `/reabrir`. Los permisos `ejercicios.cerrar` y `.reabrir` **siguen en preparación** hasta CA-11, así que nadie
+llega a las rutas todavía.
+
+Decisiones al programar:
+
+- **Huecos de la base:** no se reabre ni se crea un mes de un año con el 13 no abierto; la llave de un período no cambia;
+  la constancia nace vigente, cita la partida de cierre si la hay (sin ella, nada de años anteriores) y no repite el
+  traslado de otra; un traslado contabilizado solo se anula si lo cita una constancia anulada. El servidor traduce esos
+  rechazos a `cierre_anual_protegido`.
+- **Partida de cierre sin constancia** (no existe ninguna hoy): no se cuenta al calcular y el cierre la anula, con
+  auditoría, antes de asentar la suya. El hallazgo que lo avisaría en la revisión no se hizo.
+- **Sin `reportes.ver`** la revisión solo trae los faltantes, sin huella. La reapertura lista las reversas sin montos.
+- **Avisos del 13:** los módulos responden los de diciembre. Se agregó el aviso de apertura del 1 de enero con solo la
+  ganancia del año anterior en «Resultado del ejercicio».
+- **Impresión:** que el 13 esté cerrado basta para saber que hay constancia (lo garantiza la base). La confirmación del
+  Diario se pide después de comprobar los meses cerrados. La pantalla pregunta con el mensaje del servidor y reintenta con
+  `confirmaDiarioAntesDelCierre`.
+- **Lista de períodos:** trae `ejercicioPorCerrar` y `ejercicioReabrible` para las pantallas.
+- **Orden entre años:** cerrar diciembre exige el año anterior cerrado; cerrar enero con diciembre anterior abierto avisa
+  (`diciembre_anterior_abierto`).
+
+Pendiente:
+
+- CA-11: pantallas de revisar, cerrar y reabrir; nombre del tipo `traslado`; publicar los permisos; el recordatorio desde
+  febrero de §6.4; ofrecer el enlace de ISR como gasto corriente; que Estados Financieros proponga «hasta el 13».
+- Las cifras de pagos trimestrales de ISR e ISO por acreditar no salen: no tienen rol de enlace.
+- La base no obliga a que `resultado` de una constancia sin partida de cierre sea cero (caso de §5.1 en que se compensa).
+- No hay prueba de tiempo del cierre con 250 cuentas.
+- Cambiar `app.empresa_id` dentro de una transacción sigue como en `restos/CA-4-a-7.md`.
+
+### CA-11 y CA-12: cómo quedó (2026-12-28)
+
+Sin migraciones. Ruta nueva `GET /contabilidad/ejercicios/:ejercicio/cierre` (`periodos.ver`): cómo quedó el año, con
+sus partidas; el resultado solo con `reportes.ver`. La revisión responde además `tipoDePersona` y `enCapital` para decir
+el destino. Los permisos `ejercicios.cerrar` y `.reabrir` quedan publicados.
+
+Decisiones al programar:
+
+- **Pantallas:** tarjeta «Cerrar el año» en Cierre de mes (solo con el permiso de cerrar) y página «Cierre del año»
+  (`/contabilidad/cierre/:ejercicio`). El período 13 de la lista ya no se reabre ni regenera como un mes: lleva a esa
+  página.
+- **Reabrir, mes a mes** (decisión del dueño): con meses posteriores cerrados no se ofrece el botón; se listan los que
+  hay que reabrir antes, del más reciente al más antiguo, o se dice que ya no se puede porque alguno se imprimió. La
+  confirmación de cerrar lo explica y el texto de reabrir un mes también.
+- **Impuesto sin registrar:** ofrece la partida de ajuste del 31 de diciembre (abre en el período 13) y Enlaces
+  contables, con la pregunta «¿No tiene cuenta para el impuesto?»; no se comprueba si ya está enlazada.
+- **Plazo de los libros:** desde febrero recuerda el 31 de marzo; después, dice que ya van atrasados.
+- **Estados Financieros** proponen «hasta el período 13» si estaba puesto diciembre.
+- **Bases distintas (CA-12):** pregunta solo si algún mes del año estuvo en el régimen sobre utilidades y el marco del
+  año es NIIF para las PYMES; es aviso, dice cuántos bienes difieren, sin montos, y no nombra módulos.
+
+Probado en un navegador sin ventana a 390 px en modo oscuro (tarjeta, faltantes, revisión, confirmación, año cerrado,
+balance antes del cierre, reapertura, enlaces a partidas), sin desplazamiento de lado ni errores de consola, y la
+revisión a 1280 px en modo claro. El aviso de CA-12 no se probó en el navegador: lo cubren pruebas unitarias.
+
+Pendiente:
+
+- La ayuda de §5.4 es un ejemplo en palabras; «Ver las partidas» lleva a todas las del año siguiente, no solo a las que
+  cuenta el aviso.
+- Las reversas que muestra la reapertura se ven hasta salir de la página (quedan en la auditoría).
+- Los avisos de la revisión mensual que se repiten en el año siguen con su redacción técnica (fechas `2026-01`, artículo
+  del Código Tributario).
 
 ## 12. Respuesta del representante del usuario (2026-12-28)
 

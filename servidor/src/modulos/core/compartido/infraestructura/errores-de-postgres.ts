@@ -2,12 +2,10 @@ import { DatabaseError } from 'pg';
 import {
   CertificacionFelInmutable,
   OperacionOcupada,
-  RecursoDuplicado,
   RecursoEnUso,
   RecursoNoEncontrado,
 } from '../aplicacion/errores.js';
-import { ReglaDeNegocioInfringida, type ErrorEsperado } from '../dominio/errores.js';
-
+import type { ErrorEsperado } from '../dominio/errores.js';
 import {
   CambioProtegido,
   MENSAJES_DE_EXCLUSION_DE_PLANILLA,
@@ -19,14 +17,17 @@ import {
   OrigenProtegido,
   PROTECCION_DEL_ORIGEN,
 } from './errores-de-origen-protegido.js';
+import { cierreAnualProtegido } from './errores-de-cierre-anual.js';
 import { UNICOS_DE_DIAS } from './errores-de-dias.js';
 import { UNICOS_DE_LABORES } from './errores-de-labores.js';
 import { UNICOS_DE_PAGOS } from './errores-de-pagos.js';
+import { RangoTraslapado, ValorUnicoRepetido } from './errores-de-valores-de-la-base.js';
 import { UNICOS_DE_VENTAS } from './errores-de-ventas.js';
 import { CAMPOS_DE_UNICOS_DE_CATALOGOS, MENSAJES_DE_UNICOS_DE_CATALOGOS } from './unicos-de-catalogos.js';
 
 const VIOLACION_DE_UNICIDAD = '23505';
 const VIOLACION_DE_LLAVE_FORANEA = '23503';
+const VIOLACION_DE_CHECK = '23514';
 const VIOLACION_DE_POLITICA_RLS = '42501';
 const VIOLACION_DE_EXCLUSION = '23P01';
 const ESPERA_DE_BLOQUEO_AGOTADA = '55P03';
@@ -38,12 +39,9 @@ const PEDIR_ACCESO_A_LOCALIDADES = 'Si no la ve, pida acceso a quien administra 
 const PEDIR_ACCESO_AL_INMUEBLE = 'Si no lo ve, pida acceso a su localidad a quien administra las localidades.';
 const MENSAJE_DOCUMENTO_DE_LA_CUENTA =
   'Ese documento ya está registrado en esta empresa o en otra empresa de su cuenta.';
-
 const MENSAJE_FACTURA_ANTERIOR_REPETIDA = 'Otra persona acaba de registrar esa factura anterior; vuelva a intentar.';
-
 const MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS =
   'El documento tiene movimientos en Inventarios, aunque estén anulados, y no se puede eliminar: anúlelo en su lugar.';
-
 const MENSAJE_DE_MONEDA_CON_MOVIMIENTOS =
   'La cuenta tiene movimientos o transferencias, aunque estén anulados, y no se puede cambiar su moneda.';
 const MENSAJE_DE_CONTRASENA_Y_DOCUMENTO =
@@ -162,16 +160,6 @@ const MENSAJES_DE_EXCLUSION: Readonly<Record<string, string>> = {
   animales_en_lotes_sin_traslape: 'Ese animal ya está en otro lote en esas fechas.',
 };
 
-/** La base de datos rechazó un registro cuyo rango se traslapa con el de otro. */
-class RangoTraslapado extends ReglaDeNegocioInfringida {
-  readonly codigo = 'traslape';
-}
-
-/** La base de datos rechazó un valor repetido en una columna única. */
-class ValorUnicoRepetido extends RecursoDuplicado {
-  override readonly codigo = 'duplicado';
-}
-
 /** Drizzle envuelve los errores de PostgreSQL; se buscan en la cadena de causas. */
 function buscarErrorDePostgres(error: unknown): DatabaseError | null {
   let actual = error;
@@ -218,6 +206,7 @@ const INTERPRETES_POR_CODIGO: Readonly<Record<string, (error: DatabaseError) => 
       restriccion in CAMPOS_POR_RESTRICCION ? { campo: CAMPOS_POR_RESTRICCION[restriccion] } : undefined,
     ),
   [VIOLACION_DE_LLAVE_FORANEA]: ({ constraint: restriccion = '' }) => new RecursoEnUso(MENSAJES_DE_LLAVE[restriccion]),
+  [VIOLACION_DE_CHECK]: ({ constraint }) => cierreAnualProtegido(constraint),
   [VIOLACION_DE_EXCLUSION]: ({ constraint: restriccion = '' }) =>
     new RangoTraslapado(MENSAJES_DE_EXCLUSION[restriccion] ?? 'El registro se traslapa con otro.'),
   [ESPERA_DE_BLOQUEO_AGOTADA]: () => new OperacionOcupada(),

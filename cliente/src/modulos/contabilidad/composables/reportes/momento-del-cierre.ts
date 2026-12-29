@@ -26,3 +26,10 @@ export function explicacionDelMomento({ hasta, antesDelCierre }: ReporteConMomen
     '«Antes del cierre» en Momento y pulse «Ver reporte».'
   );
 }
+
+/** Con qué abre el balance cuando otra pantalla lo pide con un corte (`AAAA-MM-DD`) y, si quiere, antes del cierre. */
+export function corteDesdeLaDireccion(consulta: Record<string, unknown>) {
+  const { hasta, antesDelCierre } = consulta;
+  if (typeof hasta !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(hasta)) return null;
+  return { hasta, antesDelCierre: antesDelCierre === 'true' ? 'true' : '' };
+}

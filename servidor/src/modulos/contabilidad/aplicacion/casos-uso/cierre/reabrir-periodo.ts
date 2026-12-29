@@ -2,7 +2,8 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { etiquetaDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
 import { MotivoDeReaperturaRequerido, SoloSeReabreElUltimo } from '../../../dominio/cierre/errores-de-cierre.js';
-import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
+import { UseReabrirEjercicio } from '../../../dominio/cierre/errores-de-ejercicio.js';
+import { MES_DE_CIERRE, type ClaveDePeriodo } from '../../../dominio/periodo.js';
 import type { PeriodoDto } from '../../dto/cierre.dto.js';
 import type { ConstanciaDeCierre } from '../../puertos/puertos-de-cierre.js';
 import { saldosParaAuditoria } from './cerrar-periodo.js';
@@ -12,7 +13,7 @@ import { aPeriodoDto } from './dtos-de-cierre.js';
 const MAXIMO_DEL_MOTIVO = 500;
 
 /** Lo que queda en la auditoría de lo que se reabre: la revisión con que se cerró y lo que tenía guardado. */
-const delCierre = (constancia: ConstanciaDeCierre | null) => {
+export const delCierre = (constancia: ConstanciaDeCierre | null) => {
   if (!constancia) return { cerradoEn: null, cerradoPor: null, motivoDeCierre: null, revision: null };
   return {
     cerradoEn: constancia.cerradoEn.toISOString(),
@@ -31,10 +32,11 @@ export class ReabrirPeriodo {
   constructor(private readonly dependencias: DependenciasDeCierre) {}
 
   /**
-   * @throws MotivoDeReaperturaRequerido, RecursoNoEncontrado, PeriodoNoEstaCerrado, PeriodoDefinitivo,
+   * @throws UseReabrirEjercicio con el período 13; MotivoDeReaperturaRequerido, RecursoNoEncontrado, PeriodoNoEstaCerrado, PeriodoDefinitivo,
    * SoloSeReabreElUltimo si hay otro período cerrado después.
    */
   async ejecutar(operador: Operador, clave: ClaveDePeriodo, datos: { motivo: string }): Promise<PeriodoDto> {
+    if (clave.mes === MES_DE_CIERRE) throw new UseReabrirEjercicio();
     const { unidadDeTrabajo, inicios } = this.dependencias;
     const motivo = datos.motivo?.trim() ?? '';
     if (!motivo || motivo.length > MAXIMO_DEL_MOTIVO) throw new MotivoDeReaperturaRequerido();

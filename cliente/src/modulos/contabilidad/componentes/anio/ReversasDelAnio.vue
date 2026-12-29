@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { TriangleAlert } from 'lucide-vue-next';
+import { RouterLink } from 'vue-router';
+import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { ReversaDelAnio } from '../../servicios/ejercicios.api';
+
+/** Después de reabrir: las reversas que quedaron en el año siguiente y contarían dos veces si se corrige (M4). */
+defineProps<{ ejercicio: number; reversas: ReversaDelAnio[] }>();
+</script>
+
+<template>
+  <TarjetaBase class="space-y-2" role="status">
+    <p class="flex gap-2 text-sm font-medium">
+      <TriangleAlert class="mt-0.5 size-4 shrink-0 text-trigo-500" aria-hidden="true" />
+      Mientras {{ ejercicio }} estuvo cerrado, estas anulaciones de cosas de {{ ejercicio }} se anotaron en el año
+      siguiente. Si corrige {{ ejercicio }} sin quitarlas, contarán dos veces. Muéstreselas a su contador.
+    </p>
+    <ul class="space-y-1 text-sm">
+      <li v-for="reversa in reversas" :key="reversa.partidaId" class="wrap-break-word">
+        <RouterLink
+          :to="{ name: 'contabilidad.partidas.ficha', params: { partidaId: reversa.partidaId } }"
+          class="underline underline-offset-2"
+        >
+          {{ formatearFecha(reversa.fecha) }} · {{ reversa.glosa }}
+        </RouterLink>
+        <span v-if="reversa.total !== null" class="tabular-nums"> · {{ formatearMonto(reversa.total) }}</span>
+      </li>
+    </ul>
+  </TarjetaBase>
+</template>

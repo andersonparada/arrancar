@@ -13,6 +13,11 @@ export const esquemaSolicitudDeLibro = z.object({
   modo: z.enum(MODOS_DE_IMPRESION).default('detallado'),
 });
 
+/** Imprimir en definitivo: además, la confirmación expresa del Diario sin el año anterior cerrado. */
+export const esquemaImpresionEnDefinitivo = esquemaSolicitudDeLibro.extend({
+  confirmaDiarioAntesDelCierre: z.boolean().default(false),
+});
+
 export const esquemaParamsDeImpresion = z.object({ impresionId: z.uuid() });
 export const esquemaParamsDeLibro = z.object({ libro: z.enum(LIBROS) });
 
@@ -27,6 +32,7 @@ export const esquemaHabilitacionDeFolios = z.object({
 });
 
 export type SolicitudDeLibroHttp = z.output<typeof esquemaSolicitudDeLibro>;
+export type ImpresionEnDefinitivoSolicitada = z.output<typeof esquemaImpresionEnDefinitivo>;
 export type ParamsDeImpresion = z.output<typeof esquemaParamsDeImpresion>;
 export type ParamsDeLibro = z.output<typeof esquemaParamsDeLibro>;
 export type AnulacionDeImpresionSolicitada = z.output<typeof esquemaAnulacionDeImpresion>;

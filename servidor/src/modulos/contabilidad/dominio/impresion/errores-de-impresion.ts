@@ -102,14 +102,38 @@ export class SolicitudConHuecoEnElLibro extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Sin el cierre del ejercicio, un libro con el período 13 quedaría definitivo sin la partida de cierre. */
-export class CierreAnualNoDisponible extends ReglaDeNegocioInfringida {
-  readonly codigo = 'cierre_anual_no_disponible';
+/** El Libro de Estados Financieros que llega a diciembre incluye el cierre del año. */
+export class EstadosDelAnioHastaElCierre extends ReglaDeNegocioInfringida {
+  readonly codigo = 'estados_del_anio_hasta_el_cierre';
 
   constructor() {
     super(
-      'Todavía no se puede imprimir en definitivo el período 13 (cierre del ejercicio): falta el cierre del año. ' +
-        'Imprima hasta diciembre o saque la copia, que sí lo incluye.',
+      'Los Estados Financieros que llegan a diciembre se piden hasta el período 13 (cierre del ejercicio), con el ' +
+        'año ya cerrado. El período 13 no se pide solo.',
+    );
+  }
+}
+
+/** El Mayor y los Estados Financieros arrastran los saldos del año anterior: se cierra primero. */
+export class EjercicioAnteriorSinCerrarParaImprimir extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ejercicio_anterior_sin_cerrar_para_imprimir';
+
+  constructor(anterior: number) {
+    super(
+      `Cierre primero el año ${anterior}: este libro arrastra sus saldos y no se imprime en definitivo sin cerrarlo.`,
+      { anterior },
+    );
+  }
+}
+
+/** El Diario sí se puede imprimir antes de cerrar el año anterior, pero solo si quien imprime lo confirma. */
+export class ConfirmeElDiarioAntesDelCierre extends ReglaDeNegocioInfringida {
+  readonly codigo = 'confirme_diario_antes_del_cierre';
+
+  constructor(anterior: number) {
+    super(
+      `El cierre de ${anterior} quedará en folios posteriores. Lo correcto es cerrar ${anterior} y luego imprimir enero.`,
+      { anterior },
     );
   }
 }

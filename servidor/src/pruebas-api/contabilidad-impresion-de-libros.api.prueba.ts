@@ -208,19 +208,19 @@ describe.skipIf(!hayQpdf)('imprimir con folios', () => {
     expect((await propietario().get(`${RUTA}/${impresion.id}/constancia`)).estado).toBe(404);
   });
 
-  it('con el período 13 nada se imprime en definitivo mientras no haya cierre del año, pero la copia sí', async () => {
+  it('con el año sin cerrar, el período 13 no se imprime en definitivo, pero la copia sí', async () => {
     const intento = await imprimir(cuerpoDe('inventarios', [1, 13]));
     const copia = await propietario().get(`${RUTA}/copia?${query(cuerpoDe('inventarios', [1, 13]))}`);
 
     expect(intento.estado).toBe(422);
-    expect(intento.cuerpo.error).toMatchObject({ codigo: 'cierre_anual_no_disponible' });
+    expect(intento.cuerpo.error).toMatchObject({ codigo: 'periodo_sin_cerrar_para_imprimir' });
     expect(esPdf(copia.cuerpo)).toBe(true);
     expect((await folios('inventarios')).ultimoFolio).toBe(0);
   });
 
   it('el Libro Mayor y el de Estados Financieros se imprimen; el segundo guarda los firmantes', async () => {
     const mayor = await imprimir(cuerpoDe('mayor', [1, 12]));
-    const estados = await imprimir(cuerpoDe('estados_financieros', [1, 12]));
+    const estados = await imprimir(cuerpoDe('estados_financieros', [1, 11]));
 
     for (const respuesta of [mayor, estados]) {
       expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);

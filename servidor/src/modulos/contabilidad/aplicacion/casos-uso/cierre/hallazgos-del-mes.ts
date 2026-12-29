@@ -41,7 +41,7 @@ export function hallazgoDeRegistrosTardios(cantidad: number): HallazgoDeCierre[]
       nivel: 'aviso',
       mensaje:
         `${plural(cantidad, 'partida automática', 'partidas automáticas')} del mes corresponden a hechos de un ` +
-        'ejercicio anterior (llegaron con ese ejercicio ya cerrado): el contador decide si las reclasifica.',
+        'ejercicio anterior (llegaron cuando su mes o su año ya estaba cerrado): el contador decide si las reclasifica.',
     },
   ];
 }

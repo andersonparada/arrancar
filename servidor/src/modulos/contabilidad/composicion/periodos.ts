@@ -25,7 +25,7 @@ import { ResolutorDeEnlacesDrizzle } from '../infraestructura/persistencia/resol
 import { SaldosDePeriodoDrizzle } from '../infraestructura/persistencia/saldos-de-periodo.drizzle.js';
 import { dependenciasDeHechos } from './hechos.js';
 
-function dependenciasDeCierre() {
+export function dependenciasDeCierre() {
   const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
   const hechos = dependenciasDeHechos();
   const cierre: DependenciasDeCierre = {

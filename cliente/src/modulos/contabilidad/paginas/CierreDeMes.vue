@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import TarjetaDelAnio from '../componentes/anio/TarjetaDelAnio.vue';
 import TarjetaDePeriodo from '../componentes/TarjetaDePeriodo.vue';
 import VentanaDeReapertura from '../componentes/VentanaDeReapertura.vue';
 import VentanaDeRevisionDeMes from '../componentes/VentanaDeRevisionDeMes.vue';
@@ -32,6 +33,9 @@ const { estado, ejercicios, cargando, fallo, cargar, reabrible, revision, reaper
       <BotonBase variante="secundario" @click="cargar">Reintentar</BotonBase>
     </EstadoVacio>
     <template v-else>
+      <div v-if="estado.ejercicioPorCerrar" v-permiso="'contabilidad.ejercicios.cerrar'">
+        <TarjetaDelAnio :ejercicio="estado.ejercicioPorCerrar" :hoy="hoy" />
+      </div>
       <TarjetaBase v-if="estado.siguienteMes" class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p class="text-xs text-tierra-500">Siguiente mes por cerrar</p>

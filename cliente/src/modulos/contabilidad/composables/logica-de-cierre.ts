@@ -138,7 +138,7 @@ export function resumenDeCierre(clave: ClaveDePeriodo, hallazgos: readonly Halla
 }
 
 export const textoDeReapertura = (clave: ClaveDePeriodo): string =>
-  `${nombreDelPeriodo(clave)} vuelve a quedar abierto: se borran sus saldos y los números de Diario que recibió, y se numeran de nuevo al cerrarlo otra vez. Solo se puede reabrir el último mes cerrado.`;
+  `${nombreDelPeriodo(clave)} vuelve a quedar abierto: se borran sus saldos y los números de Diario que recibió, y se numeran de nuevo al cerrarlo otra vez. Solo se puede reabrir el último mes cerrado: para corregir uno más antiguo, reabra mes a mes, del más reciente hacia atrás, hasta llegar a él.`;
 
 export const textoDeRegeneracion = (clave: ClaveDePeriodo): string =>
   `Se anulan las partidas automáticas contabilizadas de ${nombreDelPeriodo(clave)}, sus hechos vuelven a pendientes y se contabilizan de nuevo con los enlaces de hoy. Las aperturas y las partidas escritas a mano no se tocan.`;

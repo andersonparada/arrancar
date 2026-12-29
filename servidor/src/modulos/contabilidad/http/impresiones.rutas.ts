@@ -4,6 +4,7 @@ import type { ImpresionesControlador } from './impresiones.controlador.js';
 import {
   esquemaAnulacionDeImpresion,
   esquemaHabilitacionDeFolios,
+  esquemaImpresionEnDefinitivo,
   esquemaParamsDeImpresion,
   esquemaParamsDeLibro,
   esquemaSolicitudDeLibro,
@@ -38,7 +39,7 @@ function rutasDeConsulta(app: Aplicacion, controlador: ImpresionesControlador) {
 /** Imprimir con folios y anular (`impresiones.imprimir` e `impresiones.anular`). */
 function rutasDeImpresion(app: Aplicacion, controlador: ImpresionesControlador) {
   app.post(RUTA, {
-    schema: { tags, body: esquemaSolicitudDeLibro },
+    schema: { tags, body: esquemaImpresionEnDefinitivo },
     preHandler: [
       proteger({ permiso: 'contabilidad.impresiones.imprimir' }),
       limitarPdfs(app, { clave: 'impresion', maximo: 10 }),
