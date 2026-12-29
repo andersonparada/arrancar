@@ -4,6 +4,7 @@ import { estaEnElRango } from './calendario-de-calculo.js';
 import { ASUETO_DE_COMISION, esComision, sextaParte, SEPTIMO_DE_COMISION } from './comision.js';
 import { esDescanso } from './condicion-de-la-fecha.js';
 import type { ContextoDeCalculo } from './contexto.js';
+import { estaDeGoce } from './dias-de-goce.js';
 import { numeroDeTexto } from './dinero.js';
 import type { NovedadDeCalculo } from './entrada.js';
 import { aEntero, aTexto, CERO, entre, fraccion, menor, por, restar, sumar, type Fraccion } from './fraccion.js';
@@ -41,10 +42,10 @@ function fechasDeSoloComision({ entrada }: ContextoDeCalculo): string[] {
 
 /** Los días que trabajó en el período: los laborables en la relación, menos asuetos, ausencias y vacaciones. */
 function diasTrabajados(contexto: ContextoDeCalculo): Fraccion {
-  const { asuetos, novedades, goces } = contexto.entrada;
+  const { asuetos, novedades } = contexto.entrada;
   const faltas = ausentes(novedades);
   return fechasDeSoloComision(contexto)
-    .filter((fecha) => !esDescanso(fecha, contexto) && !goces?.has(fecha))
+    .filter((fecha) => !esDescanso(fecha, contexto) && !estaDeGoce(contexto, fecha))
     .reduce((total, fecha) => {
       const asueto = asuetos.find((otro) => otro.fecha === fecha);
       const libre = sumar(asueto ? parteDelAsueto(asueto) : CERO, faltas.get(fecha) ?? CERO);
@@ -52,11 +53,14 @@ function diasTrabajados(contexto: ContextoDeCalculo): Fraccion {
     }, CERO);
 }
 
-/** Los asuetos de los días de solo comisión que no caen en una suspensión sin pago. */
+/** Los asuetos de los días de solo comisión fuera de un goce (lo paga su planilla) y de una suspensión sin pago. */
 function asuetosPorPagar(contexto: ContextoDeCalculo): AsuetoDePlanilla[] {
   const fechas = new Set(fechasDeSoloComision(contexto));
   return contexto.entrada.asuetos.filter(
-    ({ fecha }) => fechas.has(fecha) && ['fuera', 'se_paga'].includes(asuetoEnSuspension(fecha, contexto)),
+    ({ fecha }) =>
+      fechas.has(fecha) &&
+      !estaDeGoce(contexto, fecha) &&
+      ['fuera', 'se_paga'].includes(asuetoEnSuspension(fecha, contexto)),
   );
 }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sumarDias } from '../periodos-de-planilla.js';
 import { CLAVES_DE_COMISION } from './comision.js';
 import { asuetoDe, comisionDe, entradaDeSoloComision, JULIO, JUNIO, SOLO_COMISION } from './comisiones.soporte.js';
 import {
@@ -17,6 +18,7 @@ import {
   tramoDe,
 } from './entrada-de-ejemplo.soporte.js';
 import type { EntradaDeCalculo, NovedadDeCalculo } from './entrada.js';
+import { fraccion } from './fraccion.js';
 import { recalcularDependientes } from './recalculo.js';
 
 const cifras = (entrada: EntradaDeCalculo) => {
@@ -115,6 +117,31 @@ describe('asueto de solo comisión', () => {
     const entrada = { ...enJunio('900.00'), tramos: [tramo] };
 
     expect(cifras(entrada)).toMatchObject({ septimo: 16_250, asueto: 7_500, complemento: 102_373, total: 216_123 });
+  });
+});
+
+describe('asueto de solo comisión dentro de unas vacaciones', () => {
+  const goces = new Map(Array.from({ length: 12 }, (_, i) => [sumarDias('2027-12-20', i), fraccion(14_211)]));
+  const diciembre = (fechas: string[]) =>
+    entradaDeSoloComision({
+      periodo: { desde: '2027-12-01', hasta: '2027-12-31' },
+      asuetos: fechas.map(asuetoDe),
+      novedades: [comisionDe('2027-12-31', '3000.00')],
+      goces,
+    });
+
+  it('el que cae en el goce lo paga la planilla de vacaciones: ni el asueto ni su sexta parte', () => {
+    expect(cifras(diciembre(['2027-12-24', '2027-12-25', '2027-12-31']))).toMatchObject({
+      asueto: 0,
+      septimo: 50_000,
+    });
+  });
+
+  it('el de fuera del goce sí se paga, entre los días trabajados', () => {
+    const conLosDos = cifras(diciembre(['2027-12-08', '2027-12-25']));
+
+    expect(conLosDos).toEqual(cifras(diciembre(['2027-12-08'])));
+    expect(conLosDos.asueto).toBeGreaterThan(0);
   });
 });
 
