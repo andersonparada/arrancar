@@ -96,6 +96,9 @@ function soloHayVencidos(requisitos: Requisito[], existencias: ExistenciasDelMos
   });
 }
 
+/** Lo que se hace al momento no tiene existencia propia: sus ingredientes los revisa el servidor al cobrar. */
+const SE_PREPARA: EstadoDeProducto = { ...LIBRE, nota: 'Se prepara al momento' };
+
 interface Contexto {
   producto: ProductoDelMostrador;
   requisitos: Requisito[];
@@ -117,18 +120,28 @@ function estadoPorExistencia({ producto, requisitos, existencias, esPedido }: Co
   return { ...LIBRE, nota: `Hay ${formatearCantidadDeInventario(alcanza, unidad)}` };
 }
 
-function estadoConControl(contexto: Omit<Contexto, 'requisitos'> & { catalogo: Catalogo }): EstadoDeProducto {
-  const { producto, catalogo, existencias, esPedido } = contexto;
-  const partes = partesDe(producto, catalogo).map((parte) => parte.producto);
+/** Lo que impide venderlo antes de mirar cuánto hay; nulo si hay que mirar la existencia. */
+function estadoPorClase(partes: ProductoDelMostrador[], conRecetas: boolean): EstadoDeProducto | null {
   if (partes.some((parte) => parte.tipo === 'bien_sin_existencia' && !parte.fueraDeBodega)) {
     return bloqueado(
       'Falta decir de dónde sale: vincúlelo a un artículo de bodega o márquelo “No pasa por bodega” en Productos.',
     );
   }
-  if (partes.some((parte) => parte.descarga === 'receta')) return bloqueado('Todavía no se puede vender por receta.');
+  return !conRecetas && partes.some((parte) => parte.descarga === 'receta') ? { ...LIBRE, oculto: true } : null;
+}
+
+function estadoConControl(
+  contexto: Omit<Contexto, 'requisitos'> & { catalogo: Catalogo; conRecetas: boolean },
+): EstadoDeProducto {
+  const { producto, catalogo, existencias, esPedido, conRecetas } = contexto;
+  const partes = partesDe(producto, catalogo).map((parte) => parte.producto);
+  const porClase = estadoPorClase(partes, conRecetas);
+  if (porClase) return porClase;
   const requisitos = requisitosDe(producto, catalogo);
-  if (requisitos.length === 0) return LIBRE;
+  const seHace = partes.some((parte) => parte.descarga === 'receta');
+  if (requisitos.length === 0 && !seHace) return LIBRE;
   if (existencias.problema) return faltaExistencia(PROBLEMAS[existencias.problema], esPedido);
+  if (requisitos.length === 0) return SE_PREPARA;
   const porLotes = bloqueoPorLotes(requisitos, existencias);
   if (porLotes) return faltaExistencia(porLotes, esPedido);
   if (soloHayVencidos(requisitos, existencias)) {
@@ -141,11 +154,13 @@ function estadoConControl(contexto: Omit<Contexto, 'requisitos'> & { catalogo: C
 export function estadoDeProducto(
   producto: ProductoDelMostrador,
   catalogo: Catalogo,
-  puesto: { existencias: ExistenciasDelMostrador | null; esPedido?: boolean },
+  puesto: { existencias: ExistenciasDelMostrador | null; esPedido?: boolean; conRecetas?: boolean },
 ): EstadoDeProducto {
-  const { existencias, esPedido = false } = puesto;
+  const { existencias, esPedido = false, conRecetas = false } = puesto;
   if (!existencias) return LIBRE;
-  if (existencias.controlaExistencias) return estadoConControl({ producto, catalogo, existencias, esPedido });
+  if (existencias.controlaExistencias) {
+    return estadoConControl({ producto, catalogo, existencias, esPedido, conRecetas });
+  }
   const descarga = partesDe(producto, catalogo).some((parte) => parte.producto.descarga !== 'ninguna');
   return descarga ? { ...LIBRE, oculto: true } : LIBRE;
 }

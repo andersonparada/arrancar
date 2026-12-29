@@ -29,6 +29,15 @@ export interface LineaPorDescargar {
   vendidaPor: string;
   /** El lote que se eligió al vender o entregar; vacío si no se eligió. */
   lotesVendidos: { loteId: string; cantidad: string }[];
+  /** Lo que lleva lo que se hace al momento, con lo que hay hoy; nulo en lo demás. */
+  ingredientes?: IngredientePorDescargar[] | null;
+}
+
+export interface IngredientePorDescargar {
+  nombre: string;
+  cantidad: string;
+  unidad: string | null;
+  disponible: string | null;
 }
 
 export interface PorDescargar {

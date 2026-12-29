@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { ProduccionEnMediador } from '../infraestructura/produccion-en-mediador.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AplicarAbonoRecibido } from '../aplicacion/apoyo/aplicaciones/aplicar-abono-recibido.js';
@@ -102,6 +103,7 @@ export function rutasDeDevolucionesDeVentaComponidas(): FastifyPluginAsync {
     new DevolucionesDeVentaControlador({
       datos: new ObtenerDatosParaDevolver({
         ...dependencias,
+        produccion: new ProduccionEnMediador(),
         consultasDeTurnos: new ConsultasDeTurnosDrizzle(),
         consultasDeMedios: new ConsultasMediosDePagoDrizzle(),
       }),

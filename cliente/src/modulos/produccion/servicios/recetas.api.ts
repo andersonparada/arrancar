@@ -81,6 +81,19 @@ export interface RecetaEnLista {
   tieneBorrador: boolean;
 }
 
+export interface CifrasDePreparados {
+  cantidad: string;
+  /** Faltan sin permiso de ver costos. */
+  costo?: string;
+  costoPorUnidad?: string;
+}
+
+export interface Preparados {
+  unidad: string;
+  esteMes: CifrasDePreparados;
+  total: CifrasDePreparados;
+}
+
 const RUTA = '/produccion/recetas';
 
 export class ApiRecetas {
@@ -97,6 +110,11 @@ export class ApiRecetas {
 
   obtener(id: string) {
     return this.http.obtener<Receta>(`${RUTA}/${id}`);
+  }
+
+  /** Lo vendido de una receta que se hace al momento. */
+  preparados(id: string) {
+    return this.http.obtener<Preparados>(`${RUTA}/${id}/preparados`);
   }
 
   crear(datos: DatosDeReceta) {

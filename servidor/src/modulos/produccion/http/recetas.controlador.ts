@@ -4,6 +4,7 @@ import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.
 import type { CambiarFormaDeReceta } from '../aplicacion/casos-uso/recetas/cambiar-forma-de-receta.js';
 import type { CambiarEstadoDeReceta } from '../aplicacion/casos-uso/recetas/cambiar-estado-de-receta.js';
 import type { ListarRecetas, ObtenerReceta } from '../aplicacion/casos-uso/recetas/consultar-recetas.js';
+import type { ConsultarPreparados } from '../aplicacion/casos-uso/recetas/consultar-preparados.js';
 import type { CrearReceta } from '../aplicacion/casos-uso/recetas/crear-receta.js';
 import type { EliminarReceta } from '../aplicacion/casos-uso/recetas/eliminar-receta.js';
 import type { GuardarBorrador } from '../aplicacion/casos-uso/recetas/guardar-borrador.js';
@@ -19,6 +20,7 @@ import { vistaDe } from './vista-de-costos.js';
 export interface CasosDeUsoDeRecetas {
   listar: ListarRecetas;
   obtener: ObtenerReceta;
+  preparados: ConsultarPreparados;
   crear: CrearReceta;
   guardarBorrador: GuardarBorrador;
   publicar: PublicarVersion;
@@ -38,6 +40,12 @@ export class RecetasControlador {
 
   obtener = (solicitud: ConId) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), {
+      recetaId: solicitud.params.recetaId,
+      vista: vistaDe(solicitud),
+    });
+
+  preparados = (solicitud: ConId) =>
+    this.casosDeUso.preparados.ejecutar(operadorDe(solicitud), {
       recetaId: solicitud.params.recetaId,
       vista: vistaDe(solicitud),
     });

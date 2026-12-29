@@ -1,7 +1,15 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { LineaPorDescargar } from '../../servicios/por-descargar.api';
-import { errorDeCada, impedimento, lineasPorEnvio, pedidoDe, resumenDeResultados } from './logica-por-descargar';
+import {
+  alcanzaHoy,
+  errorDeCada,
+  impedimento,
+  lineasPorEnvio,
+  pedidoDe,
+  resumenDeResultados,
+  textoDelIngrediente,
+} from './logica-por-descargar';
 
 const linea = (cambios: Partial<LineaPorDescargar> = {}): LineaPorDescargar => ({
   lineaId: 'l1',
@@ -56,5 +64,18 @@ describe('bandeja «Por descargar»', () => {
     ];
     expect(resumenDeResultados(resultados)).toMatchObject({ conFallas: true });
     expect(errorDeCada(resultados)).toEqual({ b: 'No alcanza.' });
+  });
+});
+
+describe('lo que se hace al momento', () => {
+  const vainilla = { nombre: 'Vainilla', cantidad: '3.0000', unidad: 'oz', disponible: '0.0000' };
+  const banano = { nombre: 'Banano', cantidad: '1.0000', unidad: null, disponible: '4.0000' };
+  const split = { manejaLotes: true, lotes: [], problema: null, ingredientes: [banano, vainilla] };
+
+  it('alcanza solo si alcanza cada ingrediente y no pide lotes', () => {
+    expect(alcanzaHoy(split as unknown as LineaPorDescargar)).toBe(false);
+    expect(impedimento(split as unknown as LineaPorDescargar, {})).toBeNull();
+    expect(textoDelIngrediente(vainilla)).toMatch(/^Falta Vainilla/);
+    expect(textoDelIngrediente(banano)).toMatch(/^Banano: lleva 1/);
   });
 });

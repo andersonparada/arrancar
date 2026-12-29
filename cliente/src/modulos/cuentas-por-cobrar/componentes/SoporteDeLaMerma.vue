@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="R extends Pick<RespuestaDeMercaderia, 'causa' | 'causaConcreta' | 'soporteNumero'>">
 import { computed, ref } from 'vue';
 import { FileUp, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -8,8 +8,11 @@ import { avisoDeSoporte, type RespuestaDeMercaderia } from '../composables/merca
 import type { ArchivoSubido } from '../composables/usar-soporte-de-merma';
 
 /** El número y el archivo del acta o la denuncia. No son obligatorios, pero el archivo no vale sin su número. */
-const props = defineProps<{ archivo: ArchivoSubido | null; subiendo: boolean }>();
-const respuesta = defineModel<RespuestaDeMercaderia>({ required: true });
+const props = withDefaults(
+  defineProps<{ archivo: ArchivoSubido | null; subiendo: boolean; puedeAdjuntar?: boolean }>(),
+  { puedeAdjuntar: true },
+);
+const respuesta = defineModel<R>({ required: true });
 const emit = defineEmits<{ subir: [archivo: File]; quitar: [] }>();
 const selector = ref<HTMLInputElement | null>(null);
 const aviso = computed(() => avisoDeSoporte(respuesta.value, props.archivo !== null));
@@ -31,7 +34,7 @@ function alElegir(): void {
       :requerido="archivo !== null"
       ayuda="Si ya la tiene, adjúntela ahora. También puede completarla después, en el ajuste. En el régimen general del IVA, el faltante queda marcado «Requiere factura» aunque la complete después."
     />
-    <div class="flex flex-wrap items-center gap-2">
+    <div v-if="puedeAdjuntar" class="flex flex-wrap items-center gap-2">
       <BotonBase variante="secundario" :icono="FileUp" :cargando="subiendo" @click="selector?.click()">
         {{ archivo ? 'Cambiar el archivo' : 'Adjuntar el archivo' }}
       </BotonBase>

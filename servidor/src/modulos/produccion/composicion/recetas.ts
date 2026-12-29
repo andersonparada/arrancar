@@ -8,6 +8,8 @@ import { PoliticaDeProduccionEnConfiguracion } from '../infraestructura/politica
 import { z } from 'zod';
 import { CambiarEstadoDeReceta } from '../aplicacion/casos-uso/recetas/cambiar-estado-de-receta.js';
 import { ListarRecetas, ObtenerReceta } from '../aplicacion/casos-uso/recetas/consultar-recetas.js';
+import { ConsultarPreparados } from '../aplicacion/casos-uso/recetas/consultar-preparados.js';
+import { ConsultasDePreparadosDrizzle } from '../infraestructura/persistencia/consultas-de-preparados.drizzle.js';
 import { CrearReceta } from '../aplicacion/casos-uso/recetas/crear-receta.js';
 import type { DependenciasDeRecetas } from '../aplicacion/casos-uso/recetas/dependencias-de-recetas.js';
 import { EliminarReceta } from '../aplicacion/casos-uso/recetas/eliminar-receta.js';
@@ -51,6 +53,7 @@ export function rutasDeRecetas() {
     new RecetasControlador({
       listar: new ListarRecetas(dependencias),
       obtener: new ObtenerReceta({ ...dependencias, politica: new PoliticaDeProduccionEnConfiguracion() }),
+      preparados: new ConsultarPreparados({ ...dependencias, preparados: new ConsultasDePreparadosDrizzle() }),
       crear: new CrearReceta(dependencias),
       guardarBorrador: new GuardarBorrador(dependencias),
       publicar: new PublicarVersion(dependencias),

@@ -179,4 +179,13 @@ describe('anular la venta de algo hecho al momento', () => {
       { articuloId: banano, causa: 'sin_causa_exceptuada' },
     ]);
   });
+
+  it('al devolver dice qué llevó lo hecho al momento', async () => {
+    const { ventaId } = await venderDosLicuados();
+
+    const { cuerpo } = await e.vendedor.get(`${VENTAS}/${ventaId}/devolucion`);
+
+    expect(cuerpo.lineas[0].seHaceAlVender).toBe(true);
+    expect((cuerpo.lineas[0].ingredientes as { nombre: string }[]).map((i) => i.nombre)).toEqual(['Banano', 'Leche']);
+  });
 });

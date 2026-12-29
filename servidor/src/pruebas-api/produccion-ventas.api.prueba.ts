@@ -148,4 +148,21 @@ describe('vender lo que se hace al momento', () => {
     );
     expect(producto!.descarga).toBe('existencia');
   });
+
+  it('cuenta lo preparado y vendido con su costo, y lo anuncia a quien anula', async () => {
+    const split = await bananaSplit(e);
+    const venta = await venderEnEfectivo(e, [{ productoId: split.productoId, cantidad: '2', precio: 35 }]);
+    expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
+
+    const preparados = await e.cuenta.propietario.get(`/api/produccion/recetas/${split.recetaId}/preparados`);
+    const paraAnular = await e.cuenta.propietario.get(`/api/cuentas-por-cobrar/ventas/${venta.cuerpo.id}/anulacion`);
+
+    expect(preparados.cuerpo, JSON.stringify(preparados.cuerpo)).toEqual({
+      unidad: 'Unidad',
+      esteMes: { cantidad: '2.0000', costo: '43.67', costoPorUnidad: '21.84' },
+      total: { cantidad: '2.0000', costo: '43.67', costoPorUnidad: '21.84' },
+    });
+    const nombres = (paraAnular.cuerpo.ingredientesAlMomento as { nombre: string }[]).map((i) => i.nombre);
+    expect(nombres).toEqual(['Banano', 'Crema', 'Helado de fresa', 'Helado de vainilla']);
+  });
 });

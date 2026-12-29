@@ -12,6 +12,7 @@ import ExistenciaEnProductos from '../componentes/productos/ExistenciaEnProducto
 import FiltroDeProductos from '../componentes/productos/FiltroDeProductos.vue';
 import { controlaExistencias } from '../composables/control-de-existencias';
 import { detallesDeProducto } from '../composables/productos/detalles-de-producto';
+import { conNombresDeReceta } from '../composables/productos/nombres-de-producto';
 import { ayudaSinProductos, tiposParaFiltrar } from '../composables/productos/opciones-de-producto';
 import { usarListaDeProductos } from '../composables/productos/usar-lista-de-productos';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
@@ -23,6 +24,7 @@ const PERMISOS_DE_INTERCAMBIO = {
 };
 const router = useRouter();
 const sesion = usarSesion();
+const conReceta = sesion.moduloActivo('produccion');
 const { registros, visibles, cargando, cargar, filtro, hayFiltro, limpiarFiltro, verPorVincular, intercambio } =
   usarListaDeProductos();
 </script>
@@ -64,9 +66,12 @@ const { registros, visibles, cargando, cargar, filtro, hayFiltro, limpiarFiltro,
       <FiltroDeProductos
         v-model="filtro"
         :tipos="
-          tiposParaFiltrar(
-            controlaExistencias(sesion),
-            registros.map((r) => r.tipo),
+          conNombresDeReceta(
+            tiposParaFiltrar(
+              controlaExistencias(sesion),
+              registros.map((r) => r.tipo),
+            ),
+            conReceta,
           )
         "
       />
@@ -82,7 +87,7 @@ const { registros, visibles, cargando, cargar, filtro, hayFiltro, limpiarFiltro,
         <li v-for="registro in visibles" :key="registro.id">
           <TarjetaDeRegistro
             :titulo="String(registro.nombre)"
-            :detalles="detallesDeProducto(registro)"
+            :detalles="detallesDeProducto(registro, conReceta)"
             permiso="cuentas-por-cobrar.productos.editar"
             :inactivo="!registro.activo"
             :destino="{ name: 'cuentas-por-cobrar.productos.ficha', params: { productoId: registro.id } }"

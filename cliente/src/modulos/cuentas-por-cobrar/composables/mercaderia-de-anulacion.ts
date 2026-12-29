@@ -1,5 +1,8 @@
 /** «¿Volvió la mercadería?» al anular una venta que descargó (o debe descargar) del inventario. */
 import type { DestinoDeLaMercaderia, MercaderiaDeAnulacion, Venta } from '../servicios/ventas.api';
+import type { CausaDeUnArticulo } from '../servicios/tipos-de-mercaderia';
+import { CAUSAS_DE_MERMA, causasPropias, type CausasPorIngrediente } from './causas-por-ingrediente';
+import { todoEsAlMomento } from './mercaderia-al-momento';
 
 export type CausaSinDevolucion = NonNullable<DestinoDeLaMercaderia['causa']>;
 
@@ -12,6 +15,8 @@ export interface RespuestaDeMercaderia {
   soporteNumero: string;
   soporte: string;
   entregadoA: string;
+  /** Solo con lo hecho al momento: las causas que no son la general. */
+  porIngrediente?: CausasPorIngrediente;
 }
 
 export const RESPUESTA_VACIA: RespuestaDeMercaderia = {
@@ -29,24 +34,26 @@ export type CausaQueReclasifica = 'merma' | 'salida_especial';
 export interface Reclasificacion {
   causa: CausaQueReclasifica;
   causaConcreta: CausaConcreta;
+  causasPorArticulo?: CausaDeUnArticulo[];
+}
+
+/** Solo una merma lleva causas por ingrediente. */
+function causasDeLosIngredientes({ causa, causasPorArticulo }: MercaderiaDeAnulacion) {
+  return causa === 'merma' && causasPorArticulo?.length ? { causasPorArticulo } : {};
 }
 
 /** `null` si volvió, si nunca salió o si no hay respuesta. */
 export function reclasificacionDe(destino: DestinoDeLaMercaderia | null): Reclasificacion | null {
   if (!destino || destino.volvio || !destino.causaConcreta) return null;
   if (destino.causa !== 'merma' && destino.causa !== 'salida_especial') return null;
-  return { causa: destino.causa, causaConcreta: destino.causaConcreta };
+  const base = { causa: destino.causa, causaConcreta: destino.causaConcreta };
+  return { ...base, ...causasDeLosIngredientes(destino) };
 }
 
 /** Las causas concretas entre las que elegir según la causa. */
 export const CAUSAS_CONCRETAS: Record<CausaSinDevolucion, { valor: CausaConcreta; texto: string }[]> = {
   error_de_registro: [],
-  merma: [
-    { valor: 'sin_causa_exceptuada', texto: 'Otra causa o no se sabe' },
-    { valor: 'perecedero_o_vencimiento', texto: 'Se venció o se echó a perder' },
-    { valor: 'caso_fortuito', texto: 'Caso fortuito (incendio, inundación…)' },
-    { valor: 'robo_o_hurto', texto: 'Robo o hurto' },
-  ],
+  merma: CAUSAS_DE_MERMA,
   salida_especial: [
     { valor: 'retiro_del_dueno', texto: 'Se lo llevó el dueño' },
     { valor: 'donacion', texto: 'Se regaló o fue cortesía' },
@@ -99,7 +106,11 @@ export function destinoPedido(venta: Venta, respuesta: RespuestaDeMercaderia): D
 const limpio = (texto: string): string | null => texto.trim() || null;
 
 function soporteDe(respuesta: RespuestaDeMercaderia, causa: CausaQueReclasifica, archivoId: string | null) {
-  if (causa === 'merma') return { soporteNumero: limpio(respuesta.soporteNumero), soporteArchivoId: archivoId };
+  if (causa === 'merma') {
+    const propias = causasPropias(respuesta.porIngrediente, respuesta.causaConcreta!);
+    const soporte = { soporteNumero: limpio(respuesta.soporteNumero), soporteArchivoId: archivoId };
+    return { ...soporte, ...(propias.length > 0 && { causasPorArticulo: propias }) };
+  }
   return { soporte: limpio(respuesta.soporte), entregadoA: limpio(respuesta.entregadoA) };
 }
 
@@ -119,11 +130,16 @@ const EFECTO_DE_LA_RECLASIFICACION: Record<CausaQueReclasifica, string> = {
   salida_especial: 'La salida por venta se cambia por una salida especial con fecha de hoy.',
 };
 
+const loQueVuelve = (venta: Venta): string =>
+  todoEsAlMomento(venta)
+    ? 'Los ingredientes vuelven a la bodega.'
+    : 'La mercadería vuelve a la existencia (con el mes ya cerrado, como devolución con fecha de hoy).';
+
 function efectoEnElInventario(venta: Venta, { volvio, causa }: DestinoDeLaMercaderia): string {
   const salioAlgo = conEstado(venta, 'hecha').length > 0;
   if (!salioAlgo && (volvio || causa === 'error_de_registro'))
     return 'Nada ha salido todavía del inventario: la respuesta solo queda anotada.';
-  if (volvio) return 'La mercadería vuelve a la existencia (con el mes ya cerrado, como devolución con fecha de hoy).';
+  if (volvio) return loQueVuelve(venta);
   if (causa === 'error_de_registro') return 'La salida se quita del inventario: la mercadería nunca salió.';
   if (!causa || !salioAlgo)
     return 'La causa queda anotada; no se mueve la bodega porque la mercadería todavía no había salido.';
@@ -138,7 +154,10 @@ export const AVISOS_DE_AUTORIZACION: Record<CausaQueReclasifica, string> = {
 };
 
 /** Un faltante de causa exceptuada solo queda exento con número y archivo; `null` si no hay que advertir nada. */
-export function avisoDeSoporte(respuesta: RespuestaDeMercaderia, hayArchivo: boolean): string | null {
+export function avisoDeSoporte(
+  respuesta: Pick<RespuestaDeMercaderia, 'causa' | 'causaConcreta' | 'soporteNumero'>,
+  hayArchivo: boolean,
+): string | null {
   const exceptuada = respuesta.causa === 'merma' && respuesta.causaConcreta !== 'sin_causa_exceptuada';
   if (!exceptuada || (hayArchivo && respuesta.soporteNumero.trim())) return null;
   return 'En el régimen general del IVA, sin el número y el archivo del acta o de la certificación de la denuncia ratificada, el faltante quedará marcado «Requiere factura».';

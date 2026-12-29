@@ -56,6 +56,7 @@ export function rutasRecetas(
       handler: controlador.listar,
     });
     app.get(`${RUTA}/:recetaId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
+    app.get(`${RUTA}/:recetaId/preparados`, { schema: conId, preHandler: ver, handler: controlador.preparados });
     rutasDeEscritura(app, controlador);
     rutasDeIntercambio(app, { ...EN_EXCEL, intercambio });
   };

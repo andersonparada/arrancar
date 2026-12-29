@@ -1,5 +1,17 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { CausaDeMerma, CausaDeUnArticulo, IngredienteAlMomento } from './tipos-de-mercaderia';
 import type { CausaDeAnulacionDeFactura } from './tipos-de-venta-con-factura';
+
+/** Qué pasó con lo que se hace al momento y se devuelve. */
+export type DestinoDeLoHecho = 'no_preparado' | 'perdido' | 'consumido';
+
+/** Cómo se declara lo que «se preparó y se perdió». */
+export interface PerdidaDeLoDevuelto {
+  causa: CausaDeMerma;
+  causasPorArticulo?: CausaDeUnArticulo[];
+  soporteNumero: string | null;
+  soporteArchivoId: string | null;
+}
 
 export type DestinoDelSobrante = 'entregar' | 'a_favor';
 
@@ -14,6 +26,9 @@ export interface LineaParaDevolver {
   total: string;
   devuelto: string;
   porDescargar: boolean;
+  /** Se hace al momento: hay que decir qué pasó y no se elige lote. */
+  seHaceAlVender?: boolean;
+  ingredientes?: IngredienteAlMomento[];
   salidas: { movimientoDeSalidaId: string; lote: string | null; porDevolver: string }[];
 }
 
@@ -65,7 +80,13 @@ export interface NotaPedida {
 
 export interface DevolucionPedidaDeVenta {
   claveDeIdempotencia: string;
-  lineas: { lineaId: string; cantidad: string; lotes?: { movimientoDeSalidaId: string; cantidad: string }[] }[];
+  lineas: {
+    lineaId: string;
+    cantidad: string;
+    lotes?: { movimientoDeSalidaId: string; cantidad: string }[];
+    destinoDeReceta?: DestinoDeLoHecho;
+  }[];
+  perdida?: PerdidaDeLoDevuelto;
   motivo: string;
   destino: DestinoDelSobrante | null;
   medioId: string | null;
@@ -98,7 +119,13 @@ export interface DevolucionDeVenta {
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
   fechaDeLaNota: string | null;
-  lineas: { lineaDeVentaId: string; descripcion: string; cantidad: string; monto: string }[];
+  lineas: {
+    lineaDeVentaId: string;
+    descripcion: string;
+    cantidad: string;
+    monto: string;
+    destinoDeReceta?: DestinoDeLoHecho | null;
+  }[];
   avisos?: string[];
 }
 

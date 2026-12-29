@@ -15,7 +15,9 @@ import {
 } from '../../composables/devoluciones-de-venta/cuentas-de-devolucion';
 import type { EdicionDeLaDevolucion } from '../../composables/devoluciones-de-venta/edicion-de-devolucion-de-venta';
 import type { DatosParaDevolver, LineaParaDevolver } from '../../servicios/devoluciones-de-venta.api';
+import { preguntasDeLaLinea } from '../../composables/devoluciones-de-venta/lo-hecho-al-momento';
 import LotesQueVuelven from './LotesQueVuelven.vue';
+import PreguntaDeLoHecho from './PreguntaDeLoHecho.vue';
 
 const props = defineProps<{ datos: DatosParaDevolver; linea: LineaParaDevolver; errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDeLaDevolucion>({ required: true });
@@ -25,6 +27,7 @@ const bloqueada = computed(() => agotada.value || props.linea.porDescargar);
 const porLotes = computed(() =>
   componentesDe(props.datos, props.linea).filter((componente) => pideLotes(componente) && cantidad.value > 0),
 );
+const preguntas = computed(() => preguntasDeLaLinea(props.datos, props.linea, edicion.value));
 const escribir = (valor: string | null | undefined) => {
   edicion.value.cantidades = { ...edicion.value.cantidades, [props.linea.lineaId]: valor ?? '' };
 };
@@ -74,6 +77,13 @@ const escribir = (valor: string | null | undefined) => {
     >
       {{ errores[`linea:${linea.lineaId}`] }}
     </p>
+    <PreguntaDeLoHecho
+      v-for="pregunta in preguntas"
+      :key="pregunta.lineaId"
+      v-model="edicion.destinos"
+      :linea="pregunta"
+      :error="errores[`destino:${pregunta.lineaId}`]"
+    />
     <div v-for="componente in porLotes" :key="componente.lineaId" class="space-y-1 pl-3">
       <p class="text-sm">
         {{ componente.descripcion }}: vuelven

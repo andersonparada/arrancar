@@ -1,5 +1,5 @@
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
-import { apiRecetas, type Receta } from '../../servicios/recetas.api';
+import { apiRecetas, type Preparados, type Receta } from '../../servicios/recetas.api';
 import { usarAccionesDeReceta } from './usar-acciones-de-receta';
 import { usarPublicacion } from './usar-publicacion';
 
@@ -9,5 +9,16 @@ export function usarFichaDeReceta(recetaId: string) {
     null,
     'No se pudo traer la receta.',
   );
-  return { registro, cargando, acciones: usarAccionesDeReceta(registro), publicacion: usarPublicacion(registro) };
+  const { datos: preparados } = usarCarga<Preparados | null>(
+    () => apiRecetas.preparados(recetaId),
+    null,
+    'No se pudo traer lo preparado y vendido.',
+  );
+  return {
+    registro,
+    cargando,
+    preparados,
+    acciones: usarAccionesDeReceta(registro),
+    publicacion: usarPublicacion(registro),
+  };
 }

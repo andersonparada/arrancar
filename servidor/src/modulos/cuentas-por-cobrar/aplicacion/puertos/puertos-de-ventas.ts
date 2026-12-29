@@ -120,6 +120,8 @@ export interface VentaParaAnular {
   salidasPosteriores: { lineaId: string; documentoId: string }[];
   /** Cuántas líneas salieron del kardex y cuántas están por descargar. */
   descargas: { hechas: number; pendientes: number };
+  /** Las líneas hechas al momento cuyos ingredientes ya salieron. */
+  hechasAlMomento?: string[];
   /** El estado del turno de la venta; nulo en la caja directa. */
   estadoDelTurno: 'abierto' | 'cerrado' | null;
   /** Se tomó como pedido (sigue pendiente o se entregó después). */

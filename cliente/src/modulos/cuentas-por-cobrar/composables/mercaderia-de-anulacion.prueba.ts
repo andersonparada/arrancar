@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Venta } from '../servicios/ventas.api';
+import { preguntaDeAnulacion } from './mercaderia-al-momento';
 import {
   avisoDeSoporte,
   conCausa,
   llevaMercaderia,
   mercaderiaPedida,
+  reclasificacionDe,
   RESPUESTA_VACIA,
   resumenDeMercaderia,
   seReclasifica,
@@ -73,5 +75,39 @@ describe('mercadería al anular', () => {
       'ya no se descargará',
     );
     expect(resumenDeMercaderia(venta('hecha'), RESPUESTA_VACIA)).toBeNull();
+  });
+});
+
+describe('lo que se hace al momento', () => {
+  const alMomento = {
+    lineas: [{ estadoDeDescarga: 'hecha', descarga: 'receta' }],
+  } as unknown as Venta;
+  const mezcla = {
+    lineas: [
+      { estadoDeDescarga: 'hecha', descarga: 'receta' },
+      { estadoDeDescarga: 'hecha', descarga: 'existencia' },
+    ],
+  } as unknown as Venta;
+
+  it('pregunta si ya se había preparado; en una venta mezclada, si volvió', () => {
+    expect(preguntaDeAnulacion(alMomento).titulo).toBe('¿Ya se había preparado?');
+    expect(preguntaDeAnulacion(alMomento).opciones.map((o) => o.volvio)).toEqual([true, false]);
+    expect(preguntaDeAnulacion(mezcla).titulo).toBe('¿Volvió la mercadería?');
+    expect(preguntaDeAnulacion(mezcla).ayuda).toContain('al momento');
+  });
+
+  it('manda solo las causas distintas de la general, y quien autoriza las firma', () => {
+    const respuesta = {
+      ...RESPUESTA_VACIA,
+      volvio: false,
+      causa: 'merma' as const,
+      causaConcreta: 'sin_causa_exceptuada' as const,
+      porIngrediente: { b: 'perecedero_o_vencimiento', a: 'sin_causa_exceptuada', c: null } as const,
+    };
+
+    const pedida = mercaderiaPedida(alMomento, respuesta);
+
+    expect(pedida?.causasPorArticulo).toEqual([{ articuloId: 'b', causa: 'perecedero_o_vencimiento' }]);
+    expect(reclasificacionDe(pedida)?.causasPorArticulo).toHaveLength(1);
   });
 });

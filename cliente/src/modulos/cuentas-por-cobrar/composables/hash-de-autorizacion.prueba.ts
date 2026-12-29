@@ -17,4 +17,15 @@ describe('hash de la autorización', () => {
       await sha256('anular_venta|caja|venta|1250|error_de_captura'),
     );
   });
+
+  it('las causas por ingrediente van en orden fijo', async () => {
+    const causasPorArticulo = [
+      { articuloId: 'b', causa: 'caso_fortuito' },
+      { articuloId: 'a', causa: 'robo_o_hurto' },
+    ];
+    const reclasificacion = { causa: 'merma', causaConcreta: 'sin_causa_exceptuada', causasPorArticulo };
+    expect(await hashDeLaOperacion({ ...operacion, reclasificacion })).toBe(
+      await sha256('anular_venta|caja|venta|1250|merma|sin_causa_exceptuada|a:robo_o_hurto|b:caso_fortuito'),
+    );
+  });
 });

@@ -3,7 +3,12 @@
  * resume el resultado. El servidor revisa todo de nuevo, línea por línea.
  */
 import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
-import type { LineaPorDescargar, PedidoDeLinea, ResultadoDeLinea } from '../../servicios/por-descargar.api';
+import type {
+  IngredientePorDescargar,
+  LineaPorDescargar,
+  PedidoDeLinea,
+  ResultadoDeLinea,
+} from '../../servicios/por-descargar.api';
 import { problemaDelReparto, tomasDe, type Reparto } from './reparto-de-lotes';
 
 /** El máximo de líneas que el servidor admite por envío. */
@@ -17,13 +22,31 @@ const PROBLEMAS = {
 /** Por qué la línea no se puede mandar; `null` si se puede. */
 export function impedimento(linea: LineaPorDescargar, reparto: Reparto): string | null {
   if (linea.problema) return PROBLEMAS[linea.problema];
-  if (!linea.manejaLotes) return null;
+  // De lo hecho al momento salen ingredientes: sus lotes los propone el servidor.
+  if (!linea.manejaLotes || linea.ingredientes) return null;
   return linea.lotes.length === 0 ? 'No hay lotes con existencia.' : problemaDelReparto(linea, reparto);
 }
 
 /** Si hoy alcanza para sacarla; es solo una señal: una compra posterior a la venta no la cubre. */
 export const alcanzaHoy = (linea: LineaPorDescargar): boolean =>
-  linea.disponible !== null && Number(linea.disponible) >= Number(linea.cantidad);
+  linea.ingredientes ? linea.ingredientes.every(alcanza) : alcanza(linea);
+
+const alcanza = ({ disponible, cantidad }: { disponible: string | null; cantidad: string }): boolean =>
+  disponible !== null && Number(disponible) >= Number(cantidad);
+
+/** «Falta Helado de vainilla: lleva 3.33 oz y hay 0 oz». */
+export function textoDelIngrediente(ingrediente: IngredientePorDescargar): string {
+  const unidad = ingrediente.unidad ?? undefined;
+  const lleva = formatearCantidadDeInventario(ingrediente.cantidad, unidad);
+  if (ingrediente.disponible === null) return `${ingrediente.nombre}: lleva ${lleva}`;
+  const hay = `hay ${formatearCantidadDeInventario(ingrediente.disponible, unidad)}`;
+  return alcanza(ingrediente)
+    ? `${ingrediente.nombre}: lleva ${lleva}, ${hay}`
+    : `Falta ${ingrediente.nombre}: lleva ${lleva} y ${hay}`;
+}
+
+export const ingredienteQueFalta = (ingrediente: IngredientePorDescargar): boolean =>
+  ingrediente.disponible !== null && !alcanza(ingrediente);
 
 export const textoDeExistencia = (linea: LineaPorDescargar): string =>
   linea.disponible === null

@@ -142,6 +142,7 @@ function anular(): void {
         :venta="venta"
         :archivo="archivo"
         :subiendo="subiendo"
+        :ingredientes="previos?.ingredientesAlMomento"
         @subir="emit('subir', $event)"
         @quitar="emit('quitar')"
       />

@@ -107,6 +107,8 @@ export interface DatosParaDevolverDto {
     porDevolver: string;
     /** Se hace al momento: hay que decir qué pasó, y no se elige lote. */
     seHaceAlVender: boolean;
+    /** Lo que llevó, para decir la causa de cada cosa si se perdió. */
+    ingredientes?: { articuloId: string; nombre: string }[] | undefined;
     total: string;
     devuelto: string;
     /** Se vendió sin existencia y está por descargar: no vuelve hasta descargarla. */

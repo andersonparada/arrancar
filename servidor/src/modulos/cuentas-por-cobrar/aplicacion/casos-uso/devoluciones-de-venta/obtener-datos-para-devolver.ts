@@ -8,6 +8,8 @@ import { loCobradoDeLaVenta } from '../../apoyo/devoluciones-de-venta/lo-cobrado
 import { comoSeEntrega, type DependenciasDeLaEntrega } from '../../apoyo/devoluciones-de-venta/como-se-entrega.js';
 import { destinosPosibles, pagadaConCheque } from '../../apoyo/devoluciones-de-venta/reparto-del-dinero.js';
 import type { DatosParaDevolverDto } from '../../dto/devolucion-de-venta.dto.js';
+import { ingredientesSinRepetir } from '../../apoyo/por-descargar/ingredientes-sin-repetir.js';
+import type { OrdenesDeProduccion } from '../../puertos/puertos-de-produccion.js';
 import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-venta.js';
 import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
@@ -42,10 +44,12 @@ const listaDe = ({ entregar, aFavor }: PosiblesDestinos): DatosParaDevolverDto['
   ...(aFavor ? (['a_favor'] as const) : []),
 ];
 
+type Dependencias = DependenciasDeLaEntrega & { produccion: Pick<OrdenesDeProduccion, 'ingredientesDe'> };
+
 export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<string, DatosParaDevolverDto> {
   readonly requisito = exento('Solo lee lo que la pantalla de devolución necesita');
 
-  constructor(private readonly dependencias: DependenciasDeLaEntrega) {
+  constructor(private readonly dependencias: Dependencias) {
     super(dependencias.guardia);
   }
 
@@ -66,12 +70,22 @@ export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<string, DatosP
       nombreDelCliente: venta.nombreDelCliente,
       total: deCentavos(venta.totalCentavos),
       ...dinero.limites,
-      lineas: lineas.map(lineaDto),
+      lineas: await this.conIngredientes(operador, lineas.map(lineaDto)),
       destinosPosibles: listaDe(posibles),
       pagadaConCheque: conCheque,
       ...(await this.limitesDe(operador, venta)),
       entrega: await comoSeEntrega(this.dependencias, { operador, venta, pagos }),
     };
+  }
+
+  private async conIngredientes(operador: Operador, lineas: DatosParaDevolverDto['lineas']) {
+    const alMomento = lineas.filter((linea) => linea.seHaceAlVender).map((linea) => linea.lineaId);
+    const porLinea = await this.dependencias.produccion.ingredientesDe(operador, alMomento);
+    return lineas.map((linea) =>
+      linea.seHaceAlVender
+        ? { ...linea, ingredientes: ingredientesSinRepetir(porLinea.get(linea.lineaId) ?? []) }
+        : linea,
+    );
   }
 
   /** A dónde puede ir el dinero y cuánto se puede devolver. @throws VentaNoSeDevuelve */
