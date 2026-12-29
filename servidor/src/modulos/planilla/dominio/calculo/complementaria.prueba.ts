@@ -73,14 +73,15 @@ describe('motor: planilla complementaria (§3.7, solo lo que faltó)', () => {
       }),
     );
 
-    expect(montoDe(ordinaria, 'SEPTIMO')).toBe(9_167);
+    // Cinco días y además el asueto trabajado en el miércoles: (5 × Q110.00 + Q110.00) / 6 (QA-17).
+    expect(montoDe(ordinaria, 'SEPTIMO')).toBe(11_000);
     expect(montoDe(complementaria, 'JORNAL')).toBe(11_000);
     expect(montoDe(complementaria, 'SEPTIMO')).toBe(1_833);
     expect(complementaria.lineas.some((linea) => linea.claveDeSistema === 'asueto_pagado')).toBe(false);
     expect(complementaria.diasPagados).toBe('1.17');
     expect(montoDe(complementaria, 'BONIF_INCENTIVO')).toBe(972);
     const total = (codigo: string) => montoDe(ordinaria, codigo) + montoDe(complementaria, codigo);
-    expect(total('JORNAL') + total('SEPTIMO')).toBe(66_000 + 11_000);
+    expect(total('JORNAL') + total('SEPTIMO')).toBe(66_000 + 12_833);
     // 7 fechas a Q8.33 (6 de jornal y la del séptimo): el asueto trabajado en el miércoles no da otra (BONI-1).
     expect(total('BONIF_INCENTIVO')).toBe(5_833);
   });

@@ -39,10 +39,10 @@ describe('séptimo en semana con asueto o permiso con goce (§24)', () => {
     expect(septimoDe({ novedades: marzo(2, 3, 5, 6), asuetos: miercoles })).toBe(10_530);
   });
 
-  it('5 días, uno de ellos el asueto trabajado, y una falta: Q105.30', () => {
+  it('5 días, uno de ellos el asueto trabajado, y una falta: el día y el asueto entran en la base, Q126.36 (QA-17)', () => {
     const recibo = reciboDe(semanaDeMarzo({ novedades: marzo(2, 3, 4, 5, 6), asuetos: miercoles }));
 
-    expect(montoDe(recibo, 'SEPTIMO')).toBe(10_530);
+    expect(montoDe(recibo, 'SEPTIMO')).toBe(12_636);
     // Quien trabaja el asueto lo cobra aparte, como hasta ahora.
     expect(montoDe(recibo, 'ASUETO')).toBe(12_636);
   });

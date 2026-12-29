@@ -9058,3 +9058,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   en la auditoría); la venta del hato se liga eligiendo la factura de una lista, sin montos para quien no ve las ventas; y
   se arreglaron los restos de huevos y de DETALLES-10 que eran errores. Detalle y lo que queda, en
   `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`, «ALTA-2: cómo quedó».
+- **2026-12-28 — REC-1 (QA-17).** «Volver día común» restituye solo lo que el recargo guardó al anular (migración `0229` de
+  Planilla; uno anterior se rechaza con persona y fecha), quien no se puede resolver no traba a las demás, el asueto creado
+  tarde da el mismo séptimo que calcular todo junto (el asueto entra en la base aunque el día se anotara como común; lo
+  confirma el contador) y cuatro leves. Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
+

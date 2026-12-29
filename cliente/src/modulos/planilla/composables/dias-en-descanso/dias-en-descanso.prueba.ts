@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { FechaEnDescanso } from '../../servicios/revision.api';
-import { arregloDe, arregloDeDiaComun, botonDeRecargo, edicionDe, personasDe } from './dias-en-descanso';
+import {
+  arregloDe,
+  arregloDeDiaComun,
+  botonDeRecargo,
+  edicionDe,
+  personasDe,
+  avisoDelArreglo,
+} from './dias-en-descanso';
 
 const persona = (trabajadorId: string, seCorrigeEn: 'jornada' | null = null) => ({
   trabajadorId,
@@ -67,6 +74,22 @@ describe('recargos que quedaron en un día común', () => {
       accion: 'volver_dia_comun',
       fecha: '2026-12-09',
       personas: [{ trabajadorId: 'ana', horas: null }],
+    });
+  });
+});
+
+describe('lo que se dice al terminar de resolver (QA-17)', () => {
+  it('sin nadie pendiente, es un éxito', () => {
+    expect(avisoDelArreglo({ resueltas: 2 }).tipo).toBe('exito');
+  });
+
+  it('con alguien que no se pudo, dice cuántas sí, quién falta y por qué', () => {
+    const sinResolver = [{ trabajadorId: '1', nombre: 'Dino Paz', motivo: 'Anule sus horas en «Novedades».' }];
+
+    expect(avisoDelArreglo({ resueltas: 2, sinResolver })).toEqual({
+      tipo: 'error',
+      mensaje:
+        'Se resolvieron 2 personas; calcule de nuevo la planilla. Falta: Dino Paz: Anule sus horas en «Novedades».',
     });
   });
 });

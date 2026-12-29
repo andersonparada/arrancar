@@ -10,7 +10,7 @@ import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { baseDeLaSemana, devengadoDeLaSemana, pagaSeptimo, type Devengado } from './devengado.js';
 import { acreditadosDeLaSemana, type DetalleDeLaSemana } from './dias-acreditados.js';
 import { segunLaFalta } from './falta-injustificada.js';
-import { aEntero, CERO, entre, fraccion, menor, por, restar, sumaDe, sumar, type Fraccion } from './fraccion.js';
+import { CERO, entre, fraccion, menor, restar, sumaDe, sumar, type Fraccion } from './fraccion.js';
 import { septimoDeLaSemana } from './septimo.js';
 import { devengadoDeSusSemanas } from './semanas-de-otro-grupo.js';
 
@@ -35,11 +35,10 @@ function loQueVale(pagado: number | undefined, calculado: number, anterior: bool
  * del divisor.
  */
 function asuetosQueValen({ asuetos }: DetalleDeLaSemana, { entrada }: ContextoDeCalculo) {
-  return asuetos.flatMap(({ fecha, parte, acreditado, monto }) => {
+  return asuetos.flatMap(({ fecha, acreditado, monto }) => {
     const pagado = entrada.yaPagado.asuetoPorFecha.get(fecha);
     const entero = loQueVale(pagado, monto, fecha < entrada.periodo.desde);
-    const dinero = aEntero(por(fraccion(entero), entre(acreditado, parte)));
-    return dinero > 0 ? [{ fecha, dinero, dias: acreditado }] : [];
+    return entero > 0 ? [{ fecha, dinero: entero, dias: acreditado }] : [];
   });
 }
 

@@ -17,6 +17,8 @@ export interface FechaConDiasComunesDto {
   fecha: string;
   /** En un asueto no vale «descansó otro día». */
   esAsueto: boolean;
+  /** Con lo anotado por adelantado: el recargo no se anota hasta que pase el día. */
+  todaviaNoLlega: boolean;
   personas: PersonaConDiaComunDto[];
 }
 

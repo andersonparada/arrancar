@@ -48,6 +48,8 @@ export interface LineaDeReciboDto {
   /** Préstamo de tercero u otro voluntario sin monto total: la ventana de ajuste pide confirmar el saldo con el acreedor. */
   sinSaldoConocido?: boolean;
   semanaDesde: string | null;
+  /** De un asueto, el día que paga; nulo en lo guardado sin él y en las demás líneas. */
+  fechaDelAsueto?: string | null;
   /** La fecha trabajada que completa; solo la llevan los dos complementos. */
   fecha: string | null;
   /** De un complemento, lo que se paga porque la empresa cortó el día; `null` sin permiso de montos. */

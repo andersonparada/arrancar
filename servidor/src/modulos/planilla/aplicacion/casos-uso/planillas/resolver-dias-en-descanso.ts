@@ -4,6 +4,7 @@ import type { Planilla } from '../../../dominio/planilla.js';
 import type { DiaComunEnDescanso } from '../../dias-comunes-en-descanso.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { ArreglosDeDiaComun, ContextoDelArreglo } from './arreglos-de-dia-comun.js';
+import { cadaUna, type ResultadoDelArreglo } from './cada-una.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaParaModificar } from './dependencias-de-planillas.js';
 import { devolverABorrador } from './devolver-a-borrador.js';
@@ -37,11 +38,11 @@ export class ResolverDiasEnDescanso {
   ) {}
 
   /**
-   * Resuelve de una vez el día común de varias personas en una fecha, todo o nada: la planilla calculada vuelve a
-   * borrador y hay que calcularla de nuevo.
-   * @throws PlanillaNoCalculada, PlanillaFueraDeAlcance, DiaComunNoPendiente o DiaComunNoSeResuelveAsi.
+   * Resuelve de una vez el día común de varias personas en una fecha: la planilla calculada vuelve a borrador y hay que
+   * calcularla de nuevo. La persona que no se puede resolver no traba a las demás: queda como estaba y se dice por qué.
+   * @throws PlanillaNoCalculada, PlanillaFueraDeAlcance o DiaComunNoPendiente; si no se resolvió ninguna, por qué.
    */
-  ejecutar(operador: Operador, datos: PeticionDeArreglo): Promise<{ resueltas: number }> {
+  ejecutar(operador: Operador, datos: PeticionDeArreglo): Promise<ResultadoDelArreglo> {
     const { planillaId, solicitud, vista } = datos;
     exigirMontos(vista);
     const { unidadDeTrabajo, planillas, aprobacion } = this.dependencias;
@@ -54,8 +55,7 @@ export class ResolverDiasEnDescanso {
       // Antes de soltar los recibos: de sus líneas sale lo producido.
       const dias = await this.pendientesDe(planilla, solicitud);
       await devolverABorrador(this.dependencias, planilla, solicitud.motivo);
-      for (const [persona, dia] of dias) await this.arreglar(dia, { persona, solicitud, contexto });
-      return { resueltas: dias.length };
+      return cadaUna(unidadDeTrabajo, dias, (persona, dia) => this.arreglar(dia, { persona, solicitud, contexto }));
     });
   }
 
@@ -63,8 +63,9 @@ export class ResolverDiasEnDescanso {
     const conDias = planillaConDias(planilla.instantanea());
     const recargos = elegidos(conDias ? await this.dependencias.recargos.de(conDias) : [], solicitud);
     await devolverABorrador(this.dependencias, planilla, solicitud.motivo);
-    for (const [, recargo] of recargos) await this.volverADiaComun.ejecutar(recargo, contexto);
-    return { resueltas: recargos.length };
+    return cadaUna(this.dependencias.unidadDeTrabajo, recargos, (_, recargo) =>
+      this.volverADiaComun.ejecutar(recargo, contexto),
+    );
   }
 
   private async pendientesDe(planilla: Planilla, solicitud: SolicitudDeArreglo) {

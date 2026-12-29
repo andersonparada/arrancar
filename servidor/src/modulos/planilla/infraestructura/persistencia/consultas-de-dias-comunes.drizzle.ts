@@ -1,13 +1,15 @@
-import { sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   ConsultasDeDiasComunes,
   DiaAnotado,
   DiaComunAnulado,
   PlanillaConDias,
+  ReemplazoDelRecargo,
 } from '../../aplicacion/puertos/puertos-de-dias-comunes.js';
 import { CLASE_EN_DESCANSO } from '../../dominio/datos-de-novedad.js';
 import { CONCEPTO_EN_DESCANSO } from '../../dominio/reglas-de-novedad.js';
+import { novedades } from './novedades.tablas.js';
 
 type Fila = DiaAnotado & Record<string, unknown>;
 
@@ -53,18 +55,24 @@ export class ConsultasDeDiasComunesDrizzle implements ConsultasDeDiasComunes {
     return vigentesDe(planilla, [CLASE_EN_DESCANSO]);
   }
 
-  /** La anulación y el recargo son de la misma operación: la hora de una y otra casi coinciden. */
-  async anuladosPorElRecargo(trabajadorId: string, fecha: string): Promise<DiaComunAnulado[]> {
-    const { rows } = await transaccionEnCurso().execute<DiaComunAnulado & Record<string, unknown>>(sql`
-      select n.clase, n.concepto_id as "conceptoId", n.cantidad::text as cantidad, n.precio::text as precio
-        from planilla.novedades n
-       where n.trabajador_id = ${trabajadorId}::uuid and n.fecha = ${fecha}::date and n.estado = 'anulada'
-         and n.origen = 'manual' and n.clase in ('dias', 'unidades')
-         and exists (select 1 from planilla.novedades r
-                      where r.trabajador_id = n.trabajador_id and r.fecha = n.fecha and r.estado = 'vigente'
-                        and r.clase = ${CLASE_EN_DESCANSO}
-                        and n.actualizado_en between r.creado_en - interval '5 minutes' and r.creado_en + interval '1 minute')`);
-    return rows;
+  async reemplazos(recargoIds: string[]): Promise<ReemplazoDelRecargo[]> {
+    return transaccionEnCurso()
+      .select({ comunesAnuladas: novedades.comunesAnuladas, mananaAgregadaId: novedades.mananaAgregadaId })
+      .from(novedades)
+      .where(inArray(novedades.id, recargoIds));
+  }
+
+  async anulados(novedadIds: string[]): Promise<DiaComunAnulado[]> {
+    return transaccionEnCurso()
+      .select({
+        clase: novedades.clase,
+        conceptoId: sql<string>`${novedades.conceptoId}`,
+        cantidad: sql<string>`${novedades.cantidad}::text`,
+        observaciones: novedades.observaciones,
+      })
+      .from(novedades)
+      .where(and(inArray(novedades.id, novedadIds), eq(novedades.estado, 'anulada')))
+      .orderBy(asc(novedades.creadoEn), asc(novedades.id));
   }
 
   async conceptoDeJornal(): Promise<string> {

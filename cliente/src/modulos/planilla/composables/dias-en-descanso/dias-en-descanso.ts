@@ -4,6 +4,7 @@ import type {
   FechaConRecargos,
   FechaEnDescanso,
   PersonaEnDescanso,
+  ResultadoDelArreglo,
 } from '../../servicios/revision.api';
 
 export type AccionEnDescanso = ArregloDeDiasEnDescanso['accion'];
@@ -78,3 +79,16 @@ export const DONDE_SE_CORRIGE = {
   jornada: 'Se anotó en una jornada de cuadrilla: corríjalo allí.',
   dia: 'Se anotó en El día de la cuadrilla: corríjalo allí.',
 } as const;
+
+export const SE_PAGA_CUANDO_PASE = 'Ese día todavía no llega: el recargo se anota cuando pase.';
+
+/** Lo que se dice al terminar; si alguien quedó como estaba, quién y por qué. */
+export function avisoDelArreglo({ resueltas, sinResolver = [] }: ResultadoDelArreglo): {
+  tipo: 'exito' | 'error';
+  mensaje: string;
+} {
+  if (sinResolver.length === 0) return { tipo: 'exito', mensaje: 'Listo. Calcule de nuevo la planilla.' };
+  const faltan = sinResolver.map(({ nombre, motivo }) => `${nombre}: ${motivo}`).join(' ');
+  const hechas = resueltas === 1 ? 'Se resolvió 1 persona' : `Se resolvieron ${resueltas} personas`;
+  return { tipo: 'error', mensaje: `${hechas}; calcule de nuevo la planilla. Falta: ${faltan}` };
+}

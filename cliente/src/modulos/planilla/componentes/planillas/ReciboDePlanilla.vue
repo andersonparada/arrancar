@@ -53,7 +53,7 @@ const porRevisar = computed(
       @click="abierto = !abierto"
     >
       <span class="min-w-0 flex-1">
-        <span class="block truncate font-medium">{{ recibo.nombreDelTrabajador }}</span>
+        <span class="block break-words font-medium">{{ recibo.nombreDelTrabajador }}</span>
         <span class="block text-xs text-tierra-500">
           Recibo {{ recibo.numero
           }}{{ sinDias ? '' : ` · ${formatearCantidad(recibo.diasPagados, 'días', 2)} pagados` }}
@@ -111,8 +111,11 @@ const porRevisar = computed(
               <span v-if="linea.periodoDePrestacion" class="block text-xs text-tierra-500 dark:text-tierra-300">
                 Período desde el {{ formatearFecha(linea.periodoDePrestacion) }}
               </span>
+              <span v-if="linea.fechaDelAsueto" class="block text-xs text-tierra-500 dark:text-tierra-300">
+                Asueto del {{ formatearFecha(linea.fechaDelAsueto) }}
+              </span>
               <span
-                v-if="linea.fecha && linea.naturaleza !== 'bonificacion_incentivo'"
+                v-else-if="linea.fecha && linea.naturaleza !== 'bonificacion_incentivo'"
                 class="block text-xs text-tierra-500 dark:text-tierra-300"
               >
                 Del día {{ formatearFecha(linea.fecha) }}

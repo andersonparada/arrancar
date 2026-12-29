@@ -23,7 +23,7 @@ const emit = defineEmits<{ deshacer: [recibo: ReciboDelPago] }>();
         :key="recibo.reciboId"
         class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2"
       >
-        <span class="min-w-0 truncate font-medium" :class="recibo.vigente ? '' : 'text-tierra-500 line-through'">
+        <span class="min-w-0 break-words font-medium" :class="recibo.vigente ? '' : 'text-tierra-500 line-through'">
           {{ recibo.nombreDelTrabajador }}
         </span>
         <span class="flex items-center gap-3 text-sm">

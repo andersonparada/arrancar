@@ -52,15 +52,22 @@ export function delSeptimo(linea: LineaConCantidad): Explicacion {
 }
 
 /**
- * El asueto: su parte del día por lo que vale el día. El día se guarda redondeado al centavo, así que la mitad puede
- * quedar un centavo lejos de lo pagado sin que haya ninguna diferencia.
+ * El asueto: su parte del día por lo que vale el día, con la fecha que paga. El día se guarda redondeado al centavo, así
+ * que la mitad puede quedar un centavo lejos de lo pagado sin que haya ninguna diferencia.
  */
 export function delAsueto(linea: LineaConCantidad): Explicacion {
+  const fecha = linea.fechaDelAsueto ? ddmmaaaaConBarras(linea.fechaDelAsueto) : null;
   const centavosDelDia = aCentavos(linea.base!);
   const diario = (centavosDelDia / 100).toFixed(2);
   const cuenta = centavosDeLaCuenta(linea.cantidad, diario)!;
-  if (cuenta === montoDe(linea)) return { detalle: porPrecio(linea.cantidad, 'día', diario) };
+  if (cuenta === montoDe(linea)) {
+    return { detalle: porPrecio(linea.cantidad, 'día', diario), ...(fecha && { nota: `Asueto del ${fecha}` }) };
+  }
   const esMedioDia = Number(linea.cantidad) < 1 && Math.abs(cuenta - montoDe(linea)) === 1;
-  if (!esMedioDia) return { detalle: '', nota: completa('asueto', linea) };
-  return { detalle: conSuUnidad(linea.cantidad, 'día'), nota: `Medio día de ${quetzales(centavosDelDia)}` };
+  if (!esMedioDia) return { detalle: '', nota: completaElAsueto(linea, fecha) };
+  const medio = `Medio día de ${quetzales(centavosDelDia)}`;
+  return { detalle: conSuUnidad(linea.cantidad, 'día'), nota: fecha ? `Asueto del ${fecha}: ${medio}` : medio };
 }
+
+const completaElAsueto = (linea: LineaConCantidad, fecha: string | null): string =>
+  fecha ? `Completa el asueto del ${fecha}; una parte ya se pagó en otra planilla` : completa('asueto', linea);
