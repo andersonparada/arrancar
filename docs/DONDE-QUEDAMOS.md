@@ -47,6 +47,8 @@ decisiones e investigación con Opus).
   Falta ver en el navegador, a 390 px, lo de ALTA-ROLES y ALTA-2 (QA-18).
 - **18:50:** COMP-1 hecho y revisado, en la rama local **`comp`** (no en `union-c`). En marcha COMP-2 y COMP-3 (`comp-2-3.js`, `t_comp2`, `t_comp3`), que parten de ella; al
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
+- **Pedido del dueño (2026-12-28, noche):** «creo que nos hace falta el modulo de presupuestos, ordenes de compra». Hoy solo hay presupuesto en Cultivos. Diseño en marcha (`compras-0.js`; guardar en
+  `planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`); **no se programa hasta que el dueño apruebe el alcance.**
 - **20:25, en marcha:** INST-9 e INST-10 (`inst-9-10.js`), para clientes con servidor propio; la finca, que va en la nube, no los necesita.
 - **20:20:** CA-1 unido en `union-c` (Contabilidad `0039` a `0041`). **Suite s79 en marcha** con REC-1 y CA-1; al salir en verde, publicar. En marcha `qa18-y-ca2.js`: DETALLES-18 (`t_det18`,
   lo de `QA-18.md`) y CA-4 a CA-7 (`t_ca4`, `t_ca6`). **COMP-2 y COMP-3 hechos y revisados en la rama `comp`** (también en el repositorio remoto); falta un paso corto con `restos/COMP-2-3.md` y la
