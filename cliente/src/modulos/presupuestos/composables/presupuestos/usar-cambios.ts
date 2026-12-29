@@ -22,7 +22,9 @@ export function usarCambios(presupuestoId: string, recargar: () => Promise<void>
 
   async function guardar(): Promise<void> {
     const solicitud = solicitudDeCambio(edicion.value);
-    if (!(await enviar(() => apiPresupuestos.cambiar(presupuestoId, solicitud)))) return;
+    const bien = await enviar(() => apiPresupuestos.cambiar(presupuestoId, solicitud));
+    // Si falló pudo haber entrado y perderse la respuesta: se relee para que se vea.
+    if (!bien) return recargar();
     avisos.exito(HECHO[solicitud.clase]);
     cerrar();
     await recargar();

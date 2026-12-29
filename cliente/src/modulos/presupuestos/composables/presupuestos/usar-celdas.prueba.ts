@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, ref } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import {
   apiPresupuestos,
   type DatosRenglon,
@@ -31,16 +32,25 @@ function montar(iniciales: Renglon[] = []) {
     return renglon(renglonId, datos.monto!);
   });
   const renglones = ref<Renglon[]>([...iniciales]);
-  const { escribir } = effectScope().run(() =>
+  /** `lee`: si las recargas llegan; `fallo`: la última no llegó. */
+  const conexion = { lee: true, fallo: false };
+  const { escribir, quitar } = effectScope().run(() =>
     usarCeldas({
       presupuestoId: 'p1',
       renglones,
       guardados: usarGuardados(),
-      recargar: async () => void (renglones.value = [...servidor]),
+      recargar: async () => {
+        if (conexion.lee) renglones.value = [...servidor];
+        conexion.fallo = !conexion.lee;
+      },
+      alDia: async () => {
+        if (conexion.fallo && conexion.lee) renglones.value = [...servidor];
+        return conexion.lee || !conexion.fallo;
+      },
     }),
   )!;
   const montos = () => servidor.map((r) => `${r.id}=${r.montoVigente}`);
-  return { escribir, lote, cambiar, montos, filas: () => filasDe(renglones.value) };
+  return { escribir, quitar, conexion, lote, cambiar, montos, filas: () => filasDe(renglones.value) };
 }
 
 /** Una línea con la casilla de enero vacía: su único renglón es de febrero. */
@@ -96,5 +106,45 @@ describe('usarCeldas: corregir una casilla con su guardado pendiente', () => {
     await Promise.all([escribir(primera!, ENERO, ''), escribir(segunda!, ENERO, '950')]);
 
     expect(montos()).toEqual(['r2=950.00']);
+  });
+});
+
+describe('usarCeldas: guardado que sale bien con la recarga fallida', () => {
+  it('no vuelve a crear: espera a releer y entonces cambia el renglón', async () => {
+    const { escribir, conexion, lote, montos, filas } = montar([FEBRERO]);
+    const fila = filas()[0]!;
+    conexion.lee = false;
+    await escribir(fila, ENERO, '50');
+
+    await escribir(fila, ENERO, '500');
+    expect(montos()).toEqual(['feb=500.00', 'n1=50.00']);
+
+    conexion.lee = true;
+    await escribir(fila, ENERO, '500');
+    expect(montos()).toEqual(['feb=500.00', 'n1=500.00']);
+    expect(lote).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('usarCeldas: «Quitar» con una casilla guardándose', () => {
+  it('se lleva también el mes que se estaba creando, y lo dice en la confirmación', async () => {
+    const confirmar = vi.spyOn(usarAvisos(), 'confirmar').mockResolvedValue(true);
+    const { escribir, quitar, montos, filas } = montar([FEBRERO]);
+    const fila = filas()[0]!;
+
+    await Promise.all([escribir(fila, ENERO, '50'), quitar(fila)]);
+
+    expect(confirmar.mock.calls[0]![0].mensaje).toContain('2 meses');
+    expect(montos()).toEqual([]);
+  });
+
+  it('con dos líneas iguales no se lleva la otra', async () => {
+    vi.spyOn(usarAvisos(), 'confirmar').mockResolvedValue(true);
+    const { escribir, quitar, montos, filas } = montar([renglon('r1', '500.00'), renglon('r2', '900.00')]);
+    const primera = filas()[0]!;
+
+    await Promise.all([escribir(primera, ENERO, ''), quitar(primera)]);
+
+    expect(montos()).toEqual(['r2=900.00']);
   });
 });

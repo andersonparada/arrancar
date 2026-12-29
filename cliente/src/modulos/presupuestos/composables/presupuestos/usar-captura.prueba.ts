@@ -22,6 +22,7 @@ function montar() {
       renglones: computed(() => datos.value.renglones),
       guardados,
       recargar: async () => {},
+      alDia: async () => true,
     }),
   )!;
   const recargar = async (renglones = datos.value.renglones) => {

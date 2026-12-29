@@ -46,3 +46,15 @@ export function filaAlGuardar(
   const renglon = seguido ?? (esDeOtra ? undefined : enLaLinea);
   return { ...vista, celdas: { ...vista.celdas, [mes]: renglon } };
 }
+
+/**
+ * Los renglones que hoy son de la línea, para quitarla entera: los que se veían al pedirlo y los que un guardado que
+ * todavía iba en camino le haya creado.
+ */
+export function renglonesPorQuitar(
+  vista: Fila,
+  { antes, ahora }: { antes: readonly Renglon[]; ahora: readonly Renglon[] },
+): Renglon[] {
+  const meses = new Set([...Object.keys(vista.celdas), ...ahora.map((r) => r.mes)]);
+  return [...meses].sort().flatMap((mes) => filaAlGuardar(vista, mes, { antes, ahora }).celdas[mes] ?? []);
+}

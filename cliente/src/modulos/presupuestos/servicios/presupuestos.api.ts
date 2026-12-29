@@ -58,6 +58,7 @@ export interface SolicitudDeCambio {
   renglonDestinoId: string | null;
   monto: string;
   motivo: string | null;
+  claveDeIdempotencia: string;
 }
 
 export interface CopiaDePresupuesto {

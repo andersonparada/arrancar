@@ -13,6 +13,8 @@ interface Contexto {
   renglones: Ref<Renglon[]>;
   guardados: Guardados;
   recargar: () => Promise<void>;
+  /** `false` si lo de la pantalla puede estar viejo y no se pudo volver a leer. */
+  alDia: () => Promise<boolean>;
 }
 
 const hecho = (cuantos: number, cambio: boolean) =>
@@ -43,21 +45,30 @@ function usarLineaEnCambio(captura: Ref<Captura>, { meses, renglones }: Contexto
   return cambiar;
 }
 
+/** Avisa lo anotado y deja el formulario listo para lo siguiente. */
+function usarGuardadoHecho(limpiar: () => void) {
+  const avisos = usarAvisos();
+  return (mensaje: string) => {
+    avisos.exito(mensaje);
+    limpiar();
+  };
+}
+
 /** Manda lo del formulario; espera su turno tras los guardados pendientes. */
 function usarAnotacion(captura: Ref<Captura>, contexto: Contexto, limpiar: () => void) {
-  const { presupuestoId, meses, guardados, recargar } = contexto;
-  const avisos = usarAvisos();
+  const { presupuestoId, meses, guardados, recargar, alDia } = contexto;
   const { errores, enviar } = usarFormulario();
   const enviando = ref(false);
+  const alGuardar = usarGuardadoHecho(limpiar);
 
   async function anotar(): Promise<boolean> {
     const agregar = renglonesDeCaptura(captura.value, meses.value);
     const quitar = captura.value.reemplaza;
-    if (!(await enviar(() => apiPresupuestos.lote(presupuestoId, { agregar, quitar })))) return false;
-    avisos.exito(hecho(agregar.length, quitar.length > 0));
-    limpiar();
+    const bien = await enviar(() => apiPresupuestos.lote(presupuestoId, { agregar, quitar }));
+    if (bien) alGuardar(hecho(agregar.length, quitar.length > 0));
+    // Aun si falló: pudo haber entrado y perderse la respuesta, y así se ve antes de repetirlo.
     await recargar();
-    return true;
+    return bien;
   }
 
   async function guardar(): Promise<void> {
@@ -67,7 +78,7 @@ function usarAnotacion(captura: Ref<Captura>, contexto: Contexto, limpiar: () =>
     const pedida = captura.value.reemplaza;
     enviando.value = true;
     // Si mientras esperaba cambió la línea, lo pedido ya no vale.
-    await guardados.encolar(async () => captura.value.reemplaza === pedida && anotar());
+    await guardados.encolar(async () => (await alDia()) && captura.value.reemplaza === pedida && anotar());
     enviando.value = false;
   }
 

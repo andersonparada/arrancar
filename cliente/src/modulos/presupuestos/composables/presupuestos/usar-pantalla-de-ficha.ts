@@ -27,10 +27,10 @@ function usarRubroAlVuelo(ficha: Ficha, elegir: (id: string) => void) {
 
 /** Lo que se puede hacer con lo anotado, según el estado y los permisos. */
 function usarLoAnotado(id: string, ficha: Ficha) {
-  const { meses, renglones, recargar } = ficha;
+  const { meses, renglones, recargar, alDia } = ficha;
   const guardados = usarGuardados();
-  const captura = usarCaptura({ presupuestoId: id, meses, renglones, guardados, recargar });
-  const celdas = usarCeldas({ presupuestoId: id, renglones, recargar, guardados });
+  const captura = usarCaptura({ presupuestoId: id, meses, renglones, guardados, recargar, alDia });
+  const celdas = usarCeldas({ presupuestoId: id, renglones, recargar, alDia, guardados });
   const acciones = usarAccionesDePresupuesto({
     ...ficha,
     esperarGuardados: guardados.esperar,

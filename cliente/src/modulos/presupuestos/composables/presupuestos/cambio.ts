@@ -15,10 +15,13 @@ export interface EdicionDeCambio {
   renglonDestinoId: string | null;
   monto: string;
   motivo: string;
+  /** Una por ventana abierta: repetir el envío no vuelve a sumar. */
+  clave: string;
 }
 
 export const cambioNuevo = (renglon: Renglon | null = null): EdicionDeCambio => ({
   ...{ renglon, clase: 'ampliacion', renglonDestinoId: null, monto: '', motivo: '' },
+  clave: crypto.randomUUID(),
 });
 
 export const nombreDeRenglon = (r: Renglon): string =>
@@ -44,4 +47,5 @@ export const solicitudDeCambio = (edicion: EdicionDeCambio): SolicitudDeCambio =
   renglonDestinoId: edicion.clase === 'traslado' ? edicion.renglonDestinoId : null,
   monto: edicion.monto.trim(),
   motivo: textoONulo(edicion.motivo),
+  claveDeIdempotencia: edicion.clave,
 });

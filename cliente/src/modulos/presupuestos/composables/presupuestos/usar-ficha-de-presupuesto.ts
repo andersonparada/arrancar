@@ -1,4 +1,5 @@
-import { computed } from 'vue';
+import { computed, type Ref } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiPresupuestos, type Cambio, type PresupuestoConRenglones } from '../../servicios/presupuestos.api';
 import { apiRubros, type Rubro } from '../../servicios/rubros.api';
@@ -14,6 +15,21 @@ async function traer(id: string): Promise<Ficha> {
   const presupuesto = await apiPresupuestos.obtener(id);
   const cambios = presupuesto.estado === 'borrador' ? [] : await apiPresupuestos.cambios(id);
   return { presupuesto, cambios };
+}
+
+const SIN_RELEER = 'No se guardó: no se pudo volver a leer el presupuesto. Revise su conexión e intente otra vez.';
+
+/**
+ * Antes de escribir: si la última lectura falló, en pantalla puede faltar lo recién guardado y decidir con eso
+ * duplicaría o perdería un monto. Se vuelve a leer y, si tampoco se puede, no se escribe.
+ */
+function usarLecturaAlDia(fallo: Ref<boolean>, cargar: () => Promise<void>) {
+  const avisos = usarAvisos();
+  return async (): Promise<boolean> => {
+    if (fallo.value) await cargar();
+    if (fallo.value) avisos.error(SIN_RELEER);
+    return !fallo.value;
+  };
 }
 
 /** La ficha: el presupuesto con sus renglones, su historial y los rubros que se pueden elegir. */
@@ -39,6 +55,7 @@ export function usarFichaDePresupuesto(presupuestoId: string) {
     cambios: computed(() => datos.value.cambios),
     rubros: rubros.datos,
     recargar: cargar,
+    alDia: usarLecturaAlDia(fallo, cargar),
     recargarRubros: rubros.cargar,
   };
 }
