@@ -58,6 +58,11 @@ function usarApertura(recetaId: string | undefined, edicion: Ref<EdicionDeReceta
   return { publicada, cargando };
 }
 
+const mensajeDeGuardado = (yPublicar: boolean, publicada: boolean): string => {
+  if (yPublicar) return 'Receta guardada y en uso.';
+  return publicada ? 'Cambios guardados. Pulse «Poner en uso» para que rijan.' : 'Receta guardada sin publicar.';
+};
+
 /** La receta que se edita (o una nueva), sus artículos y cómo se guarda. */
 export function usarFormularioDeReceta(recetaId: string | undefined) {
   const edicion = ref<EdicionDeReceta>(recetaNueva());
@@ -65,6 +70,7 @@ export function usarFormularioDeReceta(recetaId: string | undefined) {
   const { enviando, errores, enviar } = usarFormulario();
   const pasos = usarPasos(edicion);
   const escribir = usarEscritura(recetaId);
+  const apertura = usarApertura(recetaId, edicion);
   const avisos = usarAvisos();
   const router = useRouter();
 
@@ -77,11 +83,11 @@ export function usarFormularioDeReceta(recetaId: string | undefined) {
     ) {
       return;
     }
-    avisos.exito(yPublicar ? 'Receta guardada y en uso.' : 'Receta guardada sin publicar.');
+    avisos.exito(mensajeDeGuardado(yPublicar, apertura.publicada.value));
     await router.push({ name: 'produccion.recetas.ficha', params: { recetaId: id } });
   }
 
-  return { edicion, catalogos, pasos, ...usarApertura(recetaId, edicion), enviando, errores, guardar };
+  return { edicion, catalogos, pasos, ...apertura, enviando, errores, guardar };
 }
 
 export type FormularioDeReceta = ReturnType<typeof usarFormularioDeReceta>;

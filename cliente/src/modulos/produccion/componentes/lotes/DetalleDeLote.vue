@@ -14,7 +14,7 @@ const usos = computed(() => usosDe(props.lote.consumos));
 
 <template>
   <div class="space-y-4">
-    <p v-if="lote.perdidaRechazada" class="flex gap-2 text-sm" role="alert">
+    <p v-if="lote.perdidaRechazada && lote.estado !== 'anulada'" class="flex gap-2 text-sm" role="alert">
       <TriangleAlert class="size-4 shrink-0 text-trigo-500" aria-hidden="true" />
       Pérdida rechazada: lo perdido volvió a contar como existente. Si de verdad se perdió, anule el lote y anótelo de
       nuevo.

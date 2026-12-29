@@ -32,6 +32,7 @@ const SUELTO = 'bg-white ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700
     >
       Se echó a perder o se dañó
     </button>
+    <slot v-if="elegida === 'perdio'" />
     <button
       type="button"
       class="block w-full font-medium"

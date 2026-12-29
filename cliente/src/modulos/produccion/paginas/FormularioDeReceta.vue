@@ -29,7 +29,7 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'produccion.
         @ir="ir"
       />
       <p v-if="falta" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ falta }}</p>
-      <BotonesDelFormulario :paso="paso" :enviando="enviando" @ir="ir" @guardar="guardar" />
+      <BotonesDelFormulario :paso="paso" :enviando="enviando" :publicada="publicada" @ir="ir" @guardar="guardar" />
     </form>
   </div>
 </template>

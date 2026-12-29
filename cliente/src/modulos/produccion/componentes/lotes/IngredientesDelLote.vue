@@ -7,7 +7,7 @@ import FilaDeIngrediente from './FilaDeIngrediente.vue';
 import SelectorDeCausa from './SelectorDeCausa.vue';
 
 /** Los ingredientes ya llenos, «Algo se echó a perder» siempre a la vista y «Se perdió todo» aparte. */
-defineProps<{ errores: Record<string, string> }>();
+defineProps<{ errores: Record<string, string>; preguntados: string[] }>();
 const edicion = defineModel<EdicionDeLote>({ required: true });
 const conPerdida = defineModel<boolean>('conPerdida', { required: true });
 
@@ -49,6 +49,7 @@ const cambiarTodo = (sePerdioTodo: boolean): void => void (edicion.value = { ...
         :model-value="fila"
         :con-perdida="conPerdida"
         :se-perdio-todo="edicion.sePerdioTodo"
+        :preguntado="preguntados.includes(fila.renglonId)"
         :error="errores[`fila-${fila.renglonId}`]"
         @update:model-value="poner(posicion, $event!)"
       />

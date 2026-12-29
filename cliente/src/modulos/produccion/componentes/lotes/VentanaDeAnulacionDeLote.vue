@@ -13,7 +13,7 @@ const motivo = defineModel<string>({ required: true });
 <template>
   <VentanaModal :abierta="abierta" :titulo="`Anular el lote n.º ${lote.numero}`" @cerrar="emit('cerrar')">
     <p class="mb-4 text-sm">
-      Salen de la bodega «{{ lote.bodegaDeProductoNombre }}» los {{ salieronDe(lote) }} que entraron, y vuelven los
+      Sale de la bodega «{{ lote.bodegaDeProductoNombre }}» lo que entró ({{ salieronDe(lote) }}) y vuelven los
       ingredientes a «{{ lote.bodegaDeInsumosNombre }}». Si ya se usó o se vendió algo, no se anula.
     </p>
     <CampoTexto

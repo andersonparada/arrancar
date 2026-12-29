@@ -477,9 +477,9 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-0c** (hecho) | Inventarios: `lleva_existencia`, también en existencias y conteos | backend | 0a | El split no sale en el conteo; con saldo, sí |
 | **PRO-1a** (hecho) | Módulo, recetas, publicar, círculos, vigencia, permisos y auditoría | backend | — | Círculo directo e indirecto; versión por fecha; otra empresa no la ve |
 | **PRO-1b** (hecho) | Costo esperado, cambiar la forma, exportar | backend | 0c, 1a | 1,300.00 y 13.00 |
-| **PRO-1c** | Pantallas de recetas | frontend | 1b | Edición pura; aviso de tipo de artículo |
+| **PRO-1c** (hecho) | Pantallas de recetas | frontend | 1b | Edición pura; aviso de tipo de artículo |
 | **PRO-2** (hecho, falta la revisión estricta) | Guardar y anular lotes, con pérdidas y «Se perdió todo» | backend | 0b, 1a | A1, A2, A3 y G; doble toque; sin una de las bodegas; sin ver costos |
-| **PRO-2c** | «Hice un lote», «¿Qué pasó?» y lista | frontend | 2 | 98 de 100; menos de 10 % no pregunta; el enlace siempre está |
+| **PRO-2c** (hecho) | «Hice un lote», «¿Qué pasó?» y lista | frontend | 2 | 98 de 100; menos de 10 % no pregunta; el enlace siempre está |
 | **PRO-3** | Contabilidad: roles, listas de §10.3, partida y anulación del lote, pregunta inicial | backend y pantalla pequeña | 2 | Partidas de A1 y A2; Ganadería conserva su cuenta; Cultivos no cambia |
 | **PRO-4a** | Ventas: `preparar_venta`, descarga por receta, pedidos, combos, «Por descargar», cierre de mes | backend | 0a, 0c, 1a | C y D; falta vainilla; dos cajas a la vez; banano suelto y en el split; el mes no cierra |
 | **PRO-4b** | Ventas: anular, devolver con tres respuestas, causa por ingrediente, impedimento al apagar | backend | 4a | H con las tres respuestas; devolver en dos partes sin restos; causas distintas |
@@ -615,7 +615,28 @@ módulos). Depende solo de Inventarios y le pide todo por el mediador.
 
 **Pendiente**
 - Revisión estricta de Opus de PRO-2.
-- PRO-2c: no hay todavía un `GET` que proponga las cantidades de un lote; la pantalla las calcula con la ficha de la receta o se agrega ese extremo.
 - PRO-3: partidas de `produccion.orden_terminada` y `orden_anulada`, y la pregunta inicial. La rama no llega a `main` antes.
 - PRO-4: que «Cambiar la forma» cambie la descarga del producto en Ventas.
 - PRO-1d: importar recetas.
+
+## 20. PRO-1c y PRO-2c: cómo quedó (pantallas)
+
+**Servidor (lo que faltaba para la pantalla).** `GET /produccion/ordenes/para-anotar` (recetas por lote en uso, bodegas y
+lo último que se usó) y `GET /produccion/ordenes/propuesta` (lo que debería salir para lo preparado, sueldos y gas si se
+pueden ver, y qué pide el producto). Los dos con `produccion.ordenes.crear`: quien cocina no necesita ver las recetas. La
+pantalla no calcula cantidades ni sabe el porcentaje que pide explicación: lo dice el servidor.
+
+**Pantallas**
+- Menú: «Hice un lote» y «Lotes» (operación), «Recetas» (administración). La ficha del lote permite anular.
+- «Hice un lote»: receta, para cuántos y bodegas vienen llenos; lo normal es escribir solo cuántos salieron y guardar. Fecha y bodegas van plegadas en una línea. Sobre «Guardar lote» se dice qué sale y qué entra; no hay ventana de confirmación salvo en «Se perdió todo».
+- La cantidad de cada ingrediente es **lo que se sacó**; lo echado a perder se resta («Al producto van 75 Libra»).
+- «¿Qué pasó?» sale dentro de la misma pantalla, y el cuánto y la causa se escriben bajo la respuesta. «La misma causa para todos» en «Se perdió todo».
+- Receta nueva en cuatro pasos. Con algo ya en uso, editar solo guarda; la fecha desde la que rige se elige en la ficha.
+- «Al momento de venderlo» solo se ofrece con Cuentas por cobrar activo.
+
+**Pendiente**
+- **El código de lote sale «L-0-5»**: el correlativo no reinicia por año y su año es 0 (`mover-existencias.ts`, de PRO-2). Arreglarlo en la revisión de PRO-2.
+- Agregar en «Hice un lote» un ingrediente que no está en la receta (el servidor ya lo admite, con nota).
+- Foto en las tarjetas de recetas: los artículos no tienen foto.
+- Pregunta inicial de sueldos y gas: PRO-3.
+

@@ -21,7 +21,14 @@ const props = defineProps<{
 const edicion = defineModel<EdicionDeLote>({ required: true });
 const algoSePerdio = ref(false);
 const recetas = computed(() => props.opciones.recetas.map((r) => ({ valor: r.id as string | null, texto: r.nombre })));
-const conPerdida = computed(() => algoSePerdio.value || edicion.value.respuestaDelRendimiento === 'perdio');
+/** Con la pregunta del rendimiento a la vista, lo dañado se escribe allí. */
+const muestraDanado = computed(
+  () =>
+    !edicion.value.sePerdioTodo &&
+    !props.preguntas?.rendimiento &&
+    (algoSePerdio.value || esPositiva(edicion.value.danada)),
+);
+const preguntados = computed(() => props.preguntas?.ingredientes.map((i) => i.renglonId) ?? []);
 const cambiar = (datos: Partial<EdicionDeLote>): void => void (edicion.value = { ...edicion.value, ...datos });
 </script>
 
@@ -50,14 +57,20 @@ const cambiar = (datos: Partial<EdicionDeLote>): void => void (edicion.value = {
         :error="errores.producida"
         @update:model-value="cambiar({ producida: $event ?? '', respuestaDelRendimiento: null })"
       />
-      <PreguntasQuePaso v-if="preguntas" v-model="edicion" :por="preguntas" :unidad="propuesta.unidadNombre" />
-      <ProductoDanado
-        v-if="!edicion.sePerdioTodo && (conPerdida || esPositiva(edicion.danada))"
+      <PreguntasQuePaso
+        v-if="preguntas && !edicion.sePerdioTodo"
         v-model="edicion"
+        :por="preguntas"
         :unidad="propuesta.unidadNombre"
         :errores="errores"
       />
-      <IngredientesDelLote v-model="edicion" v-model:con-perdida="algoSePerdio" :errores="errores" />
+      <ProductoDanado v-if="muestraDanado" v-model="edicion" :unidad="propuesta.unidadNombre" :errores="errores" />
+      <IngredientesDelLote
+        v-model="edicion"
+        v-model:con-perdida="algoSePerdio"
+        :errores="errores"
+        :preguntados="preguntados"
+      />
       <DatosDelLoteNuevo v-model="edicion" :opciones="opciones" :propuesta="propuesta" :errores="errores" />
       <details v-if="propuesta.preparacion" class="text-sm">
         <summary class="cursor-pointer font-medium">Cómo se prepara</summary>

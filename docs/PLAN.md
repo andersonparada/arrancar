@@ -9119,3 +9119,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   recetas por versiones, costo esperado, cambiar la forma, exportar, y «Hice un lote» con pérdidas, «Se perdió todo» y
   anulación. Faltan las pantallas, la contabilidad (PRO-3, sin la cual no llega a `main`) y la revisión estricta de PRO-2.
   Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §19.
+- **2026-12-29** — PRO-1c y PRO-2c (pantallas): Recetas (lista, cuatro pasos y ficha), «Hice un lote» con «¿Qué pasó?», y la
+  lista y la ficha de los lotes con anulación; dos consultas nuevas para anotar sin ver las recetas. Falta PRO-3 antes de
+  llegar a `main`. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §20.
+

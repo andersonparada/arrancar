@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { propuestaDe, type EdicionDeLote } from '../../composables/lotes/edicion-de-lote';
+import { propuestaDe, type EdicionDeLote, type FilaDeLote } from '../../composables/lotes/edicion-de-lote';
 import {
   contestarIngrediente,
   contestarRendimiento,
@@ -10,10 +10,12 @@ import {
   type Contestacion,
   type DiferenciasPorExplicar,
 } from '../../composables/lotes/que-paso';
+import PerdidaDeIngrediente from './PerdidaDeIngrediente.vue';
 import PreguntaQuePaso from './PreguntaQuePaso.vue';
+import ProductoDanado from './ProductoDanado.vue';
 
 /** Lo que no coincide con la receta, para que quien anota diga qué pasó, una diferencia a la vez. */
-const props = defineProps<{ por: DiferenciasPorExplicar; unidad: string }>();
+const props = defineProps<{ por: DiferenciasPorExplicar; unidad: string; errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDeLote>({ required: true });
 const panel = ref<HTMLElement | null>(null);
 
@@ -27,6 +29,13 @@ function contestar(renglonId: string, contestacion: Contestacion): void {
     filas: edicion.value.filas.map((f) => (f.renglonId === renglonId ? contestarIngrediente(f, contestacion) : f)),
   };
 }
+
+const poner = (nueva: FilaDeLote): void => {
+  edicion.value = {
+    ...edicion.value,
+    filas: edicion.value.filas.map((f) => (f.renglonId === nueva.renglonId ? nueva : f)),
+  };
+};
 
 const acercar = (): void => {
   panel.value?.focus({ preventScroll: true });
@@ -51,14 +60,17 @@ watch(() => props.por, acercar);
       :elegida="fila.respuesta"
       :puede-haber-perdida="sacoMas(fila)"
       @contestar="contestar(fila.renglonId, $event)"
-    />
+    >
+      <PerdidaDeIngrediente :model-value="fila" @update:model-value="poner($event!)" />
+    </PreguntaQuePaso>
     <PreguntaQuePaso
       v-if="por.rendimiento"
       :titulo="`Preparó para ${textoDeLaTanda(edicion.preparada, unidad)} y salieron ${textoDeLaTanda(edicion.producida, unidad)}`"
       :elegida="edicion.respuestaDelRendimiento"
       :puede-haber-perdida="salieronMenos(edicion)"
       @contestar="edicion = contestarRendimiento(edicion, $event)"
-    />
-    <p class="text-xs">Si algo se echó a perder, escriba abajo cuánto y por qué.</p>
+    >
+      <ProductoDanado v-model="edicion" :unidad="unidad" :errores="errores" />
+    </PreguntaQuePaso>
   </section>
 </template>
