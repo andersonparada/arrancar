@@ -203,7 +203,7 @@ Cada módulo toma el número que siga en su carpeta.
 
 | Módulo | Migraciones |
 |---|---|
-| `produccion` | `pro1_recetas`, `pro1_auditoria_permanente`, `pro2_lotes`, `pro4_preparaciones`, `pro5_costos`, `pro5_funciones` |
+| `produccion` | `0000_pro1_recetas`, `0001_pro1_disparadores`, `0002_pro1_auditoria_permanente`, `0003_pro2_lotes` (hechas); `pro4_preparaciones`, `pro5_costos`, `pro5_funciones` |
 | `inventarios` | `0042_pro0_origen_y_existencia`, `0043_pro0_lleva_existencia` (hechas) |
 | `cuentas-por-cobrar` | `pro4_receta` (rehace `empresas_con_mercaderia_sin_salir`), `pro4_devolucion_de_receta` |
 
@@ -475,10 +475,10 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-0a** (hecho) | Inventarios: vencimiento en la entrada, `proponer_lotes`, filtro de movimientos con Producción | backend | — | Vence el 26-jun-2027; mismo código con otra fecha; no propone vencidos ni repite lote en una venta |
 | **PRO-0b** (hecho) | Inventarios: pérdida de producción, cantidad apartada, bloqueo del cierre | backend | 0a | Apartar 5 lb y no poder venderlas; aprobar; rechazar; dos salidas a la vez; aprobar sin acta, completar el soporte y dejar «No se factura»; el mes no cierra con la pérdida por aprobar y sí después; otro ajuste pendiente solo avisa |
 | **PRO-0c** (hecho) | Inventarios: `lleva_existencia`, también en existencias y conteos | backend | 0a | El split no sale en el conteo; con saldo, sí |
-| **PRO-1a** | Módulo, recetas, publicar, círculos, vigencia, permisos y auditoría | backend | — | Círculo directo e indirecto; versión por fecha; otra empresa no la ve |
-| **PRO-1b** | Costo esperado, cambiar la forma, exportar | backend | 0c, 1a | 1,300.00 y 13.00 |
+| **PRO-1a** (hecho) | Módulo, recetas, publicar, círculos, vigencia, permisos y auditoría | backend | — | Círculo directo e indirecto; versión por fecha; otra empresa no la ve |
+| **PRO-1b** (hecho) | Costo esperado, cambiar la forma, exportar | backend | 0c, 1a | 1,300.00 y 13.00 |
 | **PRO-1c** | Pantallas de recetas | frontend | 1b | Edición pura; aviso de tipo de artículo |
-| **PRO-2** (revisión estricta) | Guardar y anular lotes, con pérdidas y «Se perdió todo» | backend | 0b, 1a | A1, A2, A3 y G; doble toque; sin una de las bodegas; sin ver costos |
+| **PRO-2** (hecho, falta la revisión estricta) | Guardar y anular lotes, con pérdidas y «Se perdió todo» | backend | 0b, 1a | A1, A2, A3 y G; doble toque; sin una de las bodegas; sin ver costos |
 | **PRO-2c** | «Hice un lote», «¿Qué pasó?» y lista | frontend | 2 | 98 de 100; menos de 10 % no pregunta; el enlace siempre está |
 | **PRO-3** | Contabilidad: roles, listas de §10.3, partida y anulación del lote, pregunta inicial | backend y pantalla pequeña | 2 | Partidas de A1 y A2; Ganadería conserva su cuenta; Cultivos no cambia |
 | **PRO-4a** | Ventas: `preparar_venta`, descarga por receta, pedidos, combos, «Por descargar», cierre de mes | backend | 0a, 0c, 1a | C y D; falta vainilla; dos cajas a la vez; banano suelto y en el split; el mes no cierra |
@@ -594,3 +594,28 @@ Los puntos 15 a 17 cambian §5, §7.2, §8.3 y §12, y las pruebas de PRO-2c, PR
 - **Sin Producción** nada cambia: no hay pérdidas apartadas ni artículos marcados, porque solo sus órdenes los crean.
 - **Pendiente.** PRO-2: tomar todos los candados en una llamada (H-7), «Pérdida rechazada» en el lote y su aviso del cierre. Las pantallas no muestran todavía la marca de existencia; si un cliente pregunta por qué no puede comprar un producto, el mensaje del error lo dice.
 
+## 19. PRO-1 y PRO-2: cómo quedó (servidor)
+
+El módulo es `produccion` y se muestra como **Recetas y producción** (la palabra «Producción» suelta ya la usan otros
+módulos). Depende solo de Inventarios y le pide todo por el mediador.
+
+**Recetas (PRO-1a y 1b)**
+- Con una versión publicada ya no cambian el producto ni la forma de hacerlo (más estricto que «si tiene usos»): para eso está «Cambiar la forma» (`POST …/:id/cambiar-forma`, permiso `editar`).
+- «Al vender» solo se ofrece con Cuentas por cobrar activo (`al_vender_no_disponible`, sin nombrarlo), y lo que se hace al vender no entra como ingrediente de otra receta, en ninguno de los dos sentidos.
+- Acción de auditoría nueva: `publicar`. El costo esperado va por versión, solo con `produccion.costos.ver`, al promedio de hoy y con el ingrediente principal.
+- Excel (`produccion.recetas.exportar`): una fila por ingrediente de la versión que rige, **sin ningún costo**.
+
+**Lotes (PRO-2)**
+- El cliente manda la receta y la fecha; el servidor toma la versión que rige. Las cantidades consumidas se guardan en la unidad base del artículo.
+- Con sustitutos, la diferencia se mide por la parte del ingrediente que cubre cada artículo. Con «Se perdió todo» no se pregunta nada.
+- `huella_de_captura` distingue el doble toque de otro contenido con la misma clave. `nota` en cada consumo guarda el porqué de lo agregado (H-11).
+- Sin `produccion.costos.ver` la ficha no lleva montos ni los avisos de IVA de la pérdida, y escribir sueldos o gas responde 403.
+- Anular una pérdida aprobada exige `inventarios.ajustes.anular` **y ser otra persona** que quien la anotó (regla de Inventarios): quien anotó el lote recibe 422 y no se anula nada.
+- Pieza nueva `politicaPorAlcanceEnLasDos` (H-3). Variables nuevas: `produccion.lotes.diferencia_que_pide_explicacion` (10) y `produccion.lotes.codigo_automatico` (sí).
+
+**Pendiente**
+- Revisión estricta de Opus de PRO-2.
+- PRO-2c: no hay todavía un `GET` que proponga las cantidades de un lote; la pantalla las calcula con la ficha de la receta o se agrega ese extremo.
+- PRO-3: partidas de `produccion.orden_terminada` y `orden_anulada`, y la pregunta inicial. La rama no llega a `main` antes.
+- PRO-4: que «Cambiar la forma» cambie la descarga del producto en Ventas.
+- PRO-1d: importar recetas.

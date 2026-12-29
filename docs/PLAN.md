@@ -9115,4 +9115,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   propuesta de lotes; pérdida de producción que aparta la cantidad hasta aprobarse, frena el cierre y el conteo
   (migración `0042`); y artículos que no llevan existencia (migración `0043`). Sin Producción nada cambia. Decisiones,
   respuestas y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §17 y §18.
-
+- **2026-12-29** — PRO-1 y PRO-2 (servidor): módulo nuevo **Recetas y producción** (`produccion`, apagado de fábrica) con
+  recetas por versiones, costo esperado, cambiar la forma, exportar, y «Hice un lote» con pérdidas, «Se perdió todo» y
+  anulación. Faltan las pantallas, la contabilidad (PRO-3, sin la cual no llega a `main`) y la revisión estricta de PRO-2.
+  Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §19.

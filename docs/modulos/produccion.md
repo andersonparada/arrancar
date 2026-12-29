@@ -13,4 +13,6 @@ se hace al vender. Depende de Inventarios y le pide todo lo que mueve existencia
 |---|---|
 | `produccion.recetas.ver` / `.crear` / `.editar` / `.eliminar` | Recetas; eliminar solo las que nunca se usaron |
 | `produccion.recetas.publicar` | Poner en uso una receta desde una fecha |
+| `produccion.recetas.exportar` | Exportar recetas a Excel, sin costos |
+| `produccion.ordenes.ver` / `.crear` / `.anular` | Lotes; soporte no anota ni anula |
 | `produccion.costos.ver` | Sueldos, gas y costos; sin él el servidor no los manda |

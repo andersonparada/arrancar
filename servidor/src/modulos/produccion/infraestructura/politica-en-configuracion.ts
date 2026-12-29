@@ -9,6 +9,13 @@ export class PoliticaDeProduccionEnConfiguracion implements LectorDePoliticaDePr
   async paraEmpresa({ cuentaId, empresaId }: Operador): Promise<PoliticaDeProduccion> {
     const { lector } = configuracion;
     const destino = { cuentaId, empresaId };
-    return { incluirManoDeObra: await lector.obtener<boolean>('produccion.costos.incluir_mano_de_obra', destino) };
+    return {
+      incluirManoDeObra: await lector.obtener<boolean>('produccion.costos.incluir_mano_de_obra', destino),
+      diferenciaQuePideExplicacion: await lector.obtener<number | null>(
+        'produccion.lotes.diferencia_que_pide_explicacion',
+        destino,
+      ),
+      codigoAutomatico: await lector.obtener<boolean>('produccion.lotes.codigo_automatico', destino),
+    };
   }
 }

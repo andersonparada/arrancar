@@ -1,5 +1,6 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
+import { rutasDeOrdenes } from './composicion/ordenes.js';
 import { rutasDeRecetas } from './composicion/recetas.js';
 import { configuracionDeProduccion } from './configuracion.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
@@ -21,12 +22,16 @@ export const moduloProduccion: DefinicionModulo = {
     { clave: 'produccion.recetas.publicar', descripcion: 'Poner en uso una receta desde una fecha' },
     { clave: 'produccion.recetas.eliminar', descripcion: 'Eliminar recetas que nunca se usaron' },
     { clave: 'produccion.recetas.exportar', descripcion: 'Exportar recetas a Excel' },
+    { clave: 'produccion.ordenes.ver', descripcion: 'Ver los lotes hechos' },
+    { clave: 'produccion.ordenes.crear', descripcion: 'Anotar lotes hechos' },
+    { clave: 'produccion.ordenes.anular', descripcion: 'Anular lotes' },
     { clave: 'produccion.costos.ver', descripcion: 'Ver los sueldos, el gas y los costos de lo que se hace aquí' },
     // generador: permisos
   ],
   configuracion: configuracionDeProduccion,
   rutas: rutasDelModulo([
     rutasDeRecetas(),
+    rutasDeOrdenes(),
     // generador: rutas
   ]),
 };

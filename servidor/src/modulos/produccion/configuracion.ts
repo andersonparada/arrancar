@@ -13,4 +13,21 @@ export const configuracionDeProduccion: DefinicionConfiguracion[] = [
     publica: false,
     auditada: true,
   }),
+  definirConfiguracion({
+    clave: 'produccion.lotes.diferencia_que_pide_explicacion',
+    descripcion:
+      'Desde qué porcentaje de diferencia con la receta se pregunta qué pasó. Con 0 se pregunta siempre; vacío, nunca.',
+    esquema: z.number().min(0).max(100).nullable(),
+    predeterminado: 10,
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+  }),
+  definirConfiguracion({
+    clave: 'produccion.lotes.codigo_automatico',
+    descripcion: 'Con sí, el código de cada lote se pone solo; con no, se escribe al anotarlo.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+  }),
 ];

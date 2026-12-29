@@ -5,5 +5,6 @@ export const permisosDeSoporte: PermisosDeSoporte = {
   configura: {
     'produccion.recetas': ['crear', 'editar', 'publicar', 'eliminar'],
   },
-  soloEmpresa: {},
+  // Anotar o anular un lote mueve existencias: lo hace la empresa.
+  soloEmpresa: { 'produccion.ordenes': ['crear', 'anular'] },
 };
