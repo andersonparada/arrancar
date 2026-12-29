@@ -1,6 +1,7 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { planDeDevolucionPorFacturar, type SaldoDeEntrada } from '../../../dominio/devolucion-por-facturar.js';
+import { DocumentoYaAnulado } from '../../../dominio/errores-de-kardex.js';
 import { FaltaElPrecio } from '../../../dominio/errores-de-por-facturar.js';
 import { DevolucionPorFacturarRegistrada } from '../../../dominio/eventos-por-facturar.js';
 import type { DocumentoDto, VistaDelKardex } from '../../dto/documento.dto.js';
@@ -11,7 +12,6 @@ import { ResolutorDeRenglones } from '../../kardex/resolutor-de-renglones.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
 import type { ArticuloParaMovimiento } from '../../puertos/catalogos-del-kardex.js';
 import type { DocumentoGuardado } from '../../puertos/repositorio-de-documentos.js';
-import { exigirVigenteYAbierto } from '../movimientos/exigir-vigente-y-abierto.js';
 import { huellaDe, tomarEntrada, yaGuardado } from './apoyo.js';
 import { RECURSO_DE_ENTRADAS_POR_FACTURAR, type DependenciasDeEntradasPorFacturar } from './dependencias.js';
 
@@ -71,7 +71,8 @@ export class DevolverAntesDeLaFactura {
 
   private async devolver(operador: Operador, pedido: PedidoDeDevolucionPorFacturar, huella: string): Promise<string> {
     const entrada = await tomarEntrada(this.dependencias, pedido.documentoId);
-    await exigirVigenteYAbierto(this.dependencias, operador, entrada);
+    // La devolución es un documento con fecha propia: el mes que debe estar abierto es el suyo (lo revisa el registrador).
+    if (entrada.estado === 'anulado') throw new DocumentoYaAnulado();
     const anterior = await this.dependencias.consultasPorFacturar.obtener(entrada.id);
     const { plan, articulos } = await this.planear(operador, entrada, { ...pedido.solicitud, huella });
     const registro = await new RegistradorDeDocumento(this.dependencias).registrar(operador, { plan, articulos });

@@ -147,6 +147,10 @@ Rutas bajo `/inventarios/entradas-por-facturar`.
 | Subir o reemplazar la foto; verla | `POST /:id/foto` (el motivo del reemplazo va en `?motivo=`), `GET /:id/foto` | `.crear`; `.ver` con costos, o quien la subió |
 | Anular | `POST /:id/anular`, `POST /inventarios/devoluciones-por-facturar/:id/anular` | `inventarios.recepciones.anular` |
 
+Con el mes de la entrada ya cerrado todavía se puede devolver: la devolución tiene su propia fecha y solo ese mes debe
+estar abierto. Completar el precio y anular sí exigen abierto el mes de la entrada. Un artículo con renglones anotados
+sin precio no deja cambiar su unidad base ni si maneja lotes, igual que si tuviera movimientos.
+
 | Caso | Mensaje |
 |---|---|
 | Siempre al anotar | «Pida la factura de esta entrega.» |

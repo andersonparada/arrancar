@@ -5,9 +5,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import '../modulos/core/contratos/inventarios.contratos.js';
 import { busEventos } from '../modulos/core/eventos/bus-eventos.js';
+import { datosDeArticulo } from './inventarios.soporte.js';
 import { cuadreDelKardex } from './soporte/cuadre-del-kardex.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { consultar, registrarProveedor } from './soporte/escenario-de-documentos.js';
+import { cerrarMes } from './soporte/escenario-de-cierres.js';
+import { consultar, HOY, registrarProveedor } from './soporte/escenario-de-documentos.js';
 import { crearArticulo, kardexDe } from './soporte/escenario-de-kardex.js';
 import {
   anotar,
@@ -188,6 +190,50 @@ describe('devolver antes de la factura y anular', () => {
     const anulada = await propietario().post(`${RUTA_POR_FACTURAR}/${sinPrecio.id}/anular`, { motivo: 'No llegó' });
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
     expect((await detalle(sinPrecio.id)).situacion).toBe('anulada');
+  });
+});
+
+describe('cambiar el artículo con una entrada sin precio pendiente', () => {
+  it.each(['la unidad base', 'si maneja lotes'])('no deja cambiar %s', async (cambio) => {
+    const articulo = await nuevoArticulo();
+    await anotar(e, [{ articuloId: articulo, cantidad: '40' }]);
+    const cambios =
+      cambio === 'la unidad base' ? { unidadBaseId: e.referencias.unidadDeCajaId } : { manejaLotes: true };
+
+    const respuesta = await propietario().put(
+      `/api/inventarios/articulos/${articulo}`,
+      datosDeArticulo(e.referencias, { codigo: `PEND-${articulo.slice(0, 8)}`, ...cambios }),
+    );
+
+    expect(respuesta.cuerpo.error?.codigo).toBe('unidad_base_fija');
+  });
+});
+
+describe('cuando ya se cerró el mes de la entrada', () => {
+  const inicioDeMes = (atras: number) => {
+    const [anio, mes] = HOY.split('-').map(Number);
+    return new Date(Date.UTC(anio!, mes! - 1 - atras, 1)).toISOString().slice(0, 10);
+  };
+
+  it('se devuelve con fecha de un mes abierto, pero no se anula ni se devuelve con fecha del cerrado', async () => {
+    const articulo = await nuevoArticulo();
+    const fecha = inicioDeMes(1);
+    const entrada = await anotar(e, [{ articuloId: articulo, cantidad: '40', monto: '11200.00' }], { fecha });
+    const movimiento = entrada.porFacturar[0].movimientoId;
+    const cierre = await cerrarMes(propietario(), fecha);
+    expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
+
+    const enElCerrado = await propietario().post(`${RUTA_POR_FACTURAR}/${entrada.id}/devoluciones`, {
+      ...cuerpoDeDevolucion(movimiento, '5'),
+      fecha,
+    });
+    const anular = await propietario().post(`${RUTA_POR_FACTURAR}/${entrada.id}/anular`, { motivo: 'x' });
+    const devolucion = await devolver(entrada.id, movimiento, '5');
+
+    expect(enElCerrado.cuerpo.error.codigo).toBe('mes_cerrado');
+    expect(anular.cuerpo.error.codigo).toBe('mes_cerrado');
+    expect(devolucion.estado, JSON.stringify(devolucion.cuerpo)).toBe(201);
+    expect((await detalle(entrada.id)).porFacturar[0].porFacturar).toBe('35.0000');
   });
 });
 

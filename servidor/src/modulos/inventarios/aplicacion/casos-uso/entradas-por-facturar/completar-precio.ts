@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { deCentavosEnteros } from '../../../dominio/decimales.js';
 import { planDeEntradaPorFacturar } from '../../../dominio/entrada-por-facturar.js';
 import { EntradaConPrecio, FaltaElPrecio } from '../../../dominio/errores-de-por-facturar.js';
+import { exigirLotesComoSeAnotaron } from '../../../dominio/renglones-anotados.js';
 import { PreciosSinPermiso } from './errores.js';
 import type { RenglonDePlan } from '../../../dominio/plan-de-documento.js';
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
@@ -65,7 +66,7 @@ export class CompletarPrecioDeLaEntrada {
   }
 
   private async cargar(operador: Operador, documento: DocumentoGuardado, solicitud: SolicitudDePrecio) {
-    const { entradas, catalogos, almacen } = this.dependencias;
+    const { entradas, almacen } = this.dependencias;
     const anotados = await entradas.renglonesSinPrecio(documento.id);
     if ((await almacen.movimientosDelDocumento(documento.id)).length > 0) throw new EntradaConPrecio();
     const porEstimar = lineasPorEstimar(anotados, solicitud);
@@ -77,7 +78,7 @@ export class CompletarPrecioDeLaEntrada {
     });
     const faltan = anotados.filter((_, i) => !lineas[i]!.estimacion).map((a) => a.orden);
     if (faltan.length > 0) throw new FaltaElPrecio(`Falta el precio del renglón ${faltan.join(', ')}.`);
-    const articulos = await catalogos.articulos([...new Set(anotados.map((a) => a.articuloId))]);
+    const articulos = await this.articulosDe(anotados);
     const plan = planDeEntradaPorFacturar({
       fecha: documento.fecha,
       bodegaId: documento.bodegaId!,
@@ -86,7 +87,13 @@ export class CompletarPrecioDeLaEntrada {
       observaciones: documento.observaciones,
       renglones: lineas.map((linea) => linea.renglon),
     });
+    await cargarALaBodega(this.dependencias, operador, { plan, articulos, lineas, documento });
+  }
+
+  private async articulosDe(anotados: readonly RenglonSinPrecio[]) {
+    const articulos = await this.dependencias.catalogos.articulos([...new Set(anotados.map((a) => a.articuloId))]);
     const porId = new Map(articulos.map((a) => [a.id, a]));
-    await cargarALaBodega(this.dependencias, operador, { plan, articulos: porId, lineas, documento });
+    exigirLotesComoSeAnotaron(anotados, porId);
+    return porId;
   }
 }
