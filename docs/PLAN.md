@@ -9271,3 +9271,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   qué va, terminar lo que quedó, confirmar con la constancia en «Facturas por certificar» y bajarla. Sin factura
   electrónica o con la del portal nada cambia. Sin migraciones. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C10».
+- **2026-12-29 (Factura electrónica C11):** devolver de una venta certificada: nota de crédito pedida al certificador,
+  o a consumidor final anular y facturar de nuevo en plazo y «por regularizar» fuera de él, con servidor y pantallas.
+  Sin factura electrónica o con la del portal nada cambia. Migraciones `cuentas-por-cobrar` 0069 y 0070 y
+  `contabilidad` 0048. Detalle y pendientes en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C11».

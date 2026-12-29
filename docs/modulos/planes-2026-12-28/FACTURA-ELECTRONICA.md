@@ -782,7 +782,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C8** (hecho) | Pantallas: mostrador, ficha, constancia de pago | C5 |
 | **C9** (hecho) | `tramites_fel` y anulación, servidor (`seguridad`) | C4, C6 |
 | **C10** (hecho) | Pantallas de anulación | C9 |
-| **C11** | Devolución con nota y los dos caminos de CF (`seguridad`, `contador-guatemala`) | C10 |
+| **C11** (hecho) | Devolución con nota y los dos caminos de CF (`seguridad`, `contador-guatemala`) | C10 |
 | **C12** | `notas_de_venta`: débito y rebaja (`seguridad`, `contador-guatemala`) | C11 |
 | **C13** | Aceptación: cruce con la bandeja, lista de rechazadas y sustitución (`contador-guatemala`) | C9 |
 | **C14** | Cambio de certificador, volver al portal, impedimentos al apagar | C9 |
@@ -1124,6 +1124,44 @@ sin factura electrónica (venta de control y factura transcrita, con sus ventana
 - No se vieron en el navegador el plazo vencido ni la anulación que la SAT no acepta (tienen pruebas de lógica o de API).
   Falta repasar a 360 px y en un teléfono real.
 - Revisión de `seguridad` de la ruta de la constancia y del paso C9.
+
+#### FEL-C11 (FEL-11): hecho (29/12/2026), servidor y pantallas
+
+Devolver de una venta certificada tiene tres caminos, que decide el servidor:
+
+| Camino | Cuándo | Qué pasa |
+|---|---|---|
+| Nota del certificador (`NCRE`, o `NABN` si la factura es de pequeño contribuyente) | La venta tiene ficha de cliente y la factura es a NIT o CUI (o la instalación admite notas a CF) | Se pide la nota y **nada se mueve** hasta que se certifica; entonces se hace exactamente lo autorizado |
+| Anular y facturar de nuevo | Sin nota posible y la factura todavía se puede anular | La pantalla lo explica y lleva a «Anular la venta» |
+| Anulación extemporánea | Sin nota posible y vencido el plazo | Vuelve la mercadería y se arregla el dinero; libro e IVA no cambian (`por_regularizar`) |
+
+- Si al certificarse la nota lo autorizado ya no se puede hacer igual (turno cerrado, por ejemplo), la nota queda en el
+  libro y la devolución `por_completar`: se termina con las mismas líneas y otra persona. Rechazada, no cambia nada.
+- Fuera de plazo el dinero exige `cuentas-por-cobrar.ventas.devolver-dinero-fuera-de-plazo`, motivo y otra persona; sin
+  cliente, el saldo a favor pide escoger una ficha.
+- Ajuste `cuentas-por-cobrar.fel.notas_a_consumidor_final` (instalación, apagado).
+- Contabilidad: rol nuevo «Devoluciones por regularizar», sin cuenta sugerida.
+- Migraciones: `cuentas-por-cobrar` 0069 y 0070, `contabilidad` 0048. Sin funciones `security definer` nuevas.
+- La nota escrita a mano no se admite en la venta certificada. Venta de control y factura del portal: sin cambios.
+
+**Decisiones de interfaz**
+
+- La misma pantalla de devolver: arriba dice qué va a pasar; con nota no se pide ningún dato del documento y el botón
+  dice «Pedir la nota de crédito». Lo que no tiene formulario (nota pedida, hay que anular) se explica con su enlace.
+- Por completar, las líneas vienen escritas y bloqueadas y el botón dice «Terminar la devolución».
+- La ficha de la venta dice en qué va la nota, pregunta sola un rato, y lista las notas emitidas con PDF y XML.
+- Una devolución con nota del certificador no ofrece «Anular»; la por regularizar va marcada en la lista.
+
+**Pendientes**
+
+- `abogado` y contador no han confirmado la respuesta 2 del representante (CF fuera de plazo).
+- La venta a NIT o CUI **sin ficha de cliente** se trata como CF: el Libro de ventas no anota una nota sin cliente.
+- Anular en la SAT una nota ya emitida no está: esa devolución, y por tanto su venta, no se pueden anular.
+- Al anular y facturar de nuevo, la venta nueva no viene llena con lo que el cliente se lleva.
+- Buscar la ficha para el saldo pide además `cuentas-por-cobrar.ventas.crear`.
+- Quien no tiene acceso a la bodega de la venta no puede devolver (igual que antes).
+- El contador no ha dado cuenta sugerida para «Devoluciones por regularizar».
+- Las pantallas no se han visto en el navegador ni en un teléfono; falta la revisión de `seguridad`.
 
 ### Después: lo que abre la operación real
 
