@@ -179,9 +179,11 @@ export interface PasosParaReabrir {
   definitivo: ClaveDePeriodo | null;
 }
 
-/** Se reabre mes a mes: qué hay cerrado después del cierre de ese año. */
+/** Se reabre mes a mes: qué hay cerrado después del cierre de ese año. Si el propio cierre ya es definitivo, nada. */
 export function pasosParaReabrir(periodos: readonly Periodo[], ejercicio: number): PasosParaReabrir {
   const limite = orden({ ejercicio, mes: MES_DE_CIERRE });
+  const elCierre = periodos.find((p) => orden(p) === limite);
+  if (elCierre?.estado === 'definitivo') return { antes: [], definitivo: elCierre };
   const despues = periodos
     .filter((p) => orden(p) > limite && p.estado !== 'abierto')
     .sort((a, b) => orden(b) - orden(a));
@@ -190,6 +192,11 @@ export function pasosParaReabrir(periodos: readonly Periodo[], ejercicio: number
 
 /** Lo que se dice de un año cerrado que todavía no se puede reabrir; vacío si no hay nada antes. */
 export function comoReabrir(pasos: PasosParaReabrir, ejercicio: number): string {
+  if (pasos.definitivo?.ejercicio === ejercicio)
+    return (
+      `${ejercicio} ya se imprimió en definitivo y no se reabre: lo que falte se corrige en el año abierto, ` +
+      'contra Ajustes de ejercicios anteriores.'
+    );
   if (pasos.definitivo)
     return `No se puede reabrir ${ejercicio}: ${nombreDelPeriodo(pasos.definitivo).toLowerCase()} ya se imprimió en definitivo.`;
   if (pasos.antes.length === 0) return '';
