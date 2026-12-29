@@ -19,6 +19,10 @@ const { filtros, anulacion } = props.aplicaciones;
       :hay-filtros="aplicaciones.hayFiltros.value"
       @limpiar="aplicaciones.limpiar"
     />
+    <p v-if="aplicaciones.registros.value.length" class="mb-3 text-sm text-tierra-600 dark:text-tierra-300">
+      Cada monto es el del día en que se aplicó. Si después cambió el costo de la compra (por ejemplo, al llegar la
+      factura), la diferencia se ve en los costos de la siembra.
+    </p>
     <TarjetasDeAplicaciones
       :aplicaciones="aplicaciones.registros.value"
       :cargando="aplicaciones.cargando.value"

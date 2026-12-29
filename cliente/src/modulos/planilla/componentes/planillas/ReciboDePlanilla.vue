@@ -47,7 +47,7 @@ const porRevisar = computed(
   <article class="rounded-2xl bg-white ring-1 ring-tierra-200/70 dark:bg-tierra-800/60 dark:ring-tierra-700">
     <button
       type="button"
-      class="flex w-full items-center gap-3 rounded-2xl p-4 text-left"
+      class="flex w-full items-center gap-2 rounded-2xl p-4 text-left sm:gap-3"
       :aria-expanded="abierto"
       :aria-controls="idDelDetalle"
       @click="abierto = !abierto"
@@ -61,9 +61,9 @@ const porRevisar = computed(
         <span v-if="vacaciones" class="block text-xs text-tierra-500">
           Vacaciones del {{ formatearFecha(vacaciones.desde) }} al {{ formatearFecha(vacaciones.hasta) }}
         </span>
+        <InsigniaBase v-if="recibo.sinDocumento" tono="trigo">Sin DPI</InsigniaBase>
       </span>
       <TriangleAlert v-if="porRevisar" class="size-5 shrink-0 text-amber-600" aria-label="Tiene avisos por revisar" />
-      <InsigniaBase v-if="recibo.sinDocumento" tono="trigo">Sin DPI</InsigniaBase>
       <span class="shrink-0 text-right">
         <span class="block text-xs text-tierra-500">Neto</span>
         <span class="block font-semibold tabular-nums">{{ formatearMonto(recibo.neto) }}</span>
@@ -112,7 +112,11 @@ const porRevisar = computed(
                 Período desde el {{ formatearFecha(linea.periodoDePrestacion) }}
               </span>
               <span v-if="linea.fechaDelAsueto" class="block text-xs text-tierra-500 dark:text-tierra-300">
-                Asueto del {{ formatearFecha(linea.fechaDelAsueto) }}
+                {{
+                  linea.codigo === 'SEPTIMO_COMIS'
+                    ? 'Sexta parte de lo pagado por asueto'
+                    : `Asueto del ${formatearFecha(linea.fechaDelAsueto)}`
+                }}
               </span>
               <span
                 v-else-if="linea.fecha && linea.naturaleza !== 'bonificacion_incentivo'"

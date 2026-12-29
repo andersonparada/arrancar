@@ -38,6 +38,7 @@ function usarRegistroDePacto(clienteId: () => string, alGuardar: () => Promise<v
   }
 
   async function guardar(referencia: EstadoDeIntereses['referencia']): Promise<void> {
+    avisos.cerrarErrores();
     const problema = problemaDelPacto(edicion, referencia);
     if (problema) return void avisos.error(problema);
     if (!(await formulario.enviar(() => apiIntereses.registrarPacto(solicitudDelPacto(clienteId(), edicion))))) return;

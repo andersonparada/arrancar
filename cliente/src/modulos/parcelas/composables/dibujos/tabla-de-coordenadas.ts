@@ -33,6 +33,7 @@ function filaDe(linea: string, numero: number, tabla: Tabla): FilaEntendida | st
     return `Fila ${numero}: no se sabe cuáles columnas son la X y la Y. Traiga solo tres columnas: nombre, X, Y, con punto decimal.`;
   const { nombre, x, y } = columnas;
   const [este, norte] = [cifraEscrita(x), cifraEscrita(y)];
+  if (este !== null && !y) return `Fila ${numero}: falta la Y.`;
   if (este === null || norte === null)
     return `Fila ${numero}: escriba el nombre, la X y la Y («1, 498567.4, 1618268.7»).`;
   const posible = [este, norte].every((cifra) => cifra >= CIFRAS.minima && cifra <= CIFRAS.maxima);

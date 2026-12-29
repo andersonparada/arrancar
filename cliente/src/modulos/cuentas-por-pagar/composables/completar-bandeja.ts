@@ -48,5 +48,6 @@ export function resumenDeCompletar(escogidos: readonly DocumentoPorPagar[]): str
   const cantidad = escogidos.length;
   const cuales = cantidad === 1 ? 'el documento escogido' : `los ${cantidad} documentos escogidos`;
   const quedan = cantidad === 1 ? 'Queda' : 'Quedan';
-  return `Se completarán ${cuales} con los vencimientos que ve en pantalla. ${quedan} por autorizar en Documentos por pagar.`;
+  const completar = cantidad === 1 ? 'Se completará' : 'Se completarán';
+  return `${completar} ${cuales} con los vencimientos que ve en pantalla. ${quedan} por autorizar en Documentos por pagar.`;
 }

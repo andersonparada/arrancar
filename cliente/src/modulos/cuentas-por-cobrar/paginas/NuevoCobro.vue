@@ -65,7 +65,7 @@ const mensajesDeError = computed(() => Object.values(errores.value));
               :cargando="cuenta.cargando.value"
               :fallo="cuenta.fallo.value"
               :errores="errores"
-              :puede-repartir="cuenta.cargos.value.length > 0"
+              :interes-primero="cobro.interesPrimero.value"
               @repartir="cobro.repartir"
               @reintentar="cuenta.reintentar"
             />

@@ -31,6 +31,8 @@ export interface Novedad {
   planillaId: string | null;
   estado: EstadoDeNovedad;
   observaciones: string | null;
+  /** En las horas con recargo de un destajo, lo que se produjo en ellas. */
+  loProducido?: { cantidad: string; unidad: string };
   /** La jornada de cuadrilla de la que salió: se corrige desde ella. */
   jornadaDeCuadrillaId?: string | null;
   /** Solo en el goce de vacaciones. */

@@ -127,6 +127,9 @@ function raizDe(texto: string): Element {
 export class LectorDeKmlConXmldom implements LectorDeKml {
   leer(contenido: Buffer): FiguraCruda[] {
     if (contenido.subarray(0, 2).toString('latin1') === 'PK') throw new EsUnKmz();
+    // Lo que ni siquiera empieza como XML se dice como KML, que es lo que la persona creyó subir.
+    // Con bytes en cero es otra codificación: eso lo dice el filtro.
+    if (!contenido.includes(0) && !contenido.toString('utf8').trimStart().startsWith('<')) throw new KmlNoValido();
     return figurasDe(raizDe(filtrarXml(contenido)));
   }
 }

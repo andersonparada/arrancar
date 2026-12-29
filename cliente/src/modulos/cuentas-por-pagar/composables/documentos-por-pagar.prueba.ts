@@ -259,7 +259,7 @@ describe('autorización', () => {
   });
 
   it('con un solo documento dice «el documento marcado», no «marcados»', () => {
-    expect(resumenDeAutorizacion([documento({ saldo: '10.00' })])).toContain('Se autorizarán el documento marcado.');
+    expect(resumenDeAutorizacion([documento({ saldo: '10.00' })])).toContain('Se autorizará el documento marcado.');
   });
 
   it('con solo notas de crédito no habla de montos a pagar', () => {

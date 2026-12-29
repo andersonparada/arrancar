@@ -2,10 +2,14 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { AVISO_SIN_FACTURA, textoDelSugerido } from '../../composables/intereses/edicion-de-intereses';
+import {
+  AVISO_SIN_FACTURA,
+  textoDeLoLiquidado,
+  textoDelSugerido,
+} from '../../composables/intereses/edicion-de-intereses';
 import type { InteresDeCargo } from '../../servicios/tipos-de-intereses';
 
-/** Cada documento vencido con su interés estimado: tasa, días, base y lo que ya se cobró o perdonó. */
+/** Cada documento vencido con su interés estimado: tasa, días, base y lo ya documentado o perdonado. */
 defineProps<{ cargos: InteresDeCargo[]; puedeCondonar: boolean; conSugerencia: boolean }>();
 const emit = defineEmits<{ condonar: [cargo: InteresDeCargo] }>();
 </script>
@@ -23,8 +27,7 @@ const emit = defineEmits<{ condonar: [cargo: InteresDeCargo] }>();
           sobre {{ formatearMonto(cargo.capitalPendiente) }} de capital (de {{ formatearMonto(cargo.capital) }}).
         </p>
         <p>
-          Interés calculado {{ formatearMonto(cargo.interes) }} (IVA incluido {{ formatearMonto(cargo.iva) }}), cobrado
-          {{ formatearMonto(cargo.documentado) }}, condonado {{ formatearMonto(cargo.condonado) }}.
+          {{ textoDeLoLiquidado(cargo) }}
         </p>
         <p v-if="cargo.topado" class="text-trigo-700 dark:text-trigo-300">Llegó al tope: no pasa del capital.</p>
         <p v-if="cargo.deMas !== '0.00'" class="font-medium text-red-700 dark:text-red-400">

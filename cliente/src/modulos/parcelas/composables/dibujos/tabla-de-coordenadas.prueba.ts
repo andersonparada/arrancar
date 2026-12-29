@@ -167,3 +167,12 @@ describe('consejo sobre el sistema', () => {
     expect(consejoDe([lectura('gtm', null, fuera), lectura('utm15', null, fuera)], 'gtm')?.texto).toMatch(/NAD27/);
   });
 });
+
+describe('una fila sin Y (QA-21)', () => {
+  it('dice que falta la Y y no toma el número del punto como X', () => {
+    for (const fila of ['3\t500200', '3 500200']) {
+      const { problemas } = entenderTabla(`1\t500000\t1618000\n2\t500100\t1618000\n${fila}`);
+      expect(problemas).toEqual(['Fila 3: falta la Y.']);
+    }
+  });
+});

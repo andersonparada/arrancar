@@ -6,6 +6,7 @@ import type {
   FacturaDeReciboSolicitada,
   RebajaDeCosto,
 } from '../../servicios/respaldo-de-recibos.api';
+import { fechaEnTexto } from './edicion-de-documento';
 import { familiaDelCodigo, TIPOS_SAT } from './tipos-de-documento-sat';
 import { datosFiscalesContestados, type RespuestasFiscales } from './preguntas-fiscales';
 import { FACTURA_DE_RECIBO } from '../../textos-de-respaldo';
@@ -80,9 +81,11 @@ const OBLIGATORIOS: [keyof EdicionDeFactura, string][] = [
   ['fechaEmision', 'Escriba la fecha de la factura.'],
 ];
 
-/** Lo que falta, por campo; vacío si se puede revisar. */
-export function erroresDeLaFactura(edicion: EdicionDeFactura): Record<string, string> {
-  return Object.fromEntries(OBLIGATORIOS.filter(([campo]) => !edicion[campo].trim()));
+/** Lo que falta o no puede ser, por campo; vacío si se puede revisar. `hoy` en `AAAA-MM-DD`. */
+export function erroresDeLaFactura(edicion: EdicionDeFactura, hoy = fechaEnTexto(new Date())): Record<string, string> {
+  const errores = Object.fromEntries(OBLIGATORIOS.filter(([campo]) => !edicion[campo].trim()));
+  if (edicion.fechaEmision > hoy) errores.fechaEmision = 'La fecha de la factura no puede ser futura.';
+  return errores;
 }
 
 /** El cuerpo que espera el servidor. */

@@ -1,4 +1,5 @@
 import type { Novedad } from '../../servicios/novedades.api';
+import { enPlural } from '../dia/textos-del-dia';
 import { MOTIVOS_DE_AUSENCIA } from './novedades-de-captura';
 
 const NOMBRES_DE_CLASE = {
@@ -18,8 +19,13 @@ export function textoDeNovedad(novedad: Novedad, formatearNumero: (valor: string
   if (novedad.clase === 'ausencia')
     return `${clase} · ${MOTIVOS_DE_AUSENCIA[novedad.motivoDeAusencia ?? 'injustificada']}`;
   const cifra = novedad.clase === 'monto' ? novedad.monto : novedad.cantidad;
-  return cifra === null ? clase : `${clase} · ${formatearNumero(cifra)}`;
+  const texto = cifra === null ? clase : `${clase} · ${formatearNumero(cifra)}`;
+  return novedad.loProducido ? `${texto} · produjo ${escrito(novedad.loProducido)}` : texto;
 }
+
+/** «20 cajas» de «20.00» y «caja». */
+const escrito = ({ cantidad, unidad }: NonNullable<Novedad['loProducido']>): string =>
+  `${Number(cantidad)} ${enPlural(unidad, Number(cantidad))}`;
 
 /** Las novedades vigentes, por fecha y luego por nombre de la persona. */
 export function novedadesVigentes(novedades: Novedad[], nombreDe: (trabajadorId: string) => string): Novedad[] {

@@ -13,7 +13,8 @@ defineProps<{
   cargando: boolean;
   fallo: string | null;
   errores: Record<string, string>;
-  puedeRepartir: boolean;
+  /** Con interés por mora: «Repartir» no empieza por la más vieja y la pantalla lo dice. */
+  interesPrimero?: boolean;
   /** Por factura, lo que le quedaría debiendo y se puede perdonar (en centavos; cero si no). */
   faltantes?: Record<string, number>;
   /** Por factura, lo que le bajan las retenciones de este cobro (en centavos). */
@@ -44,10 +45,14 @@ const cubrirEntero = (id: string, monto: string): void => {
   <div class="space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="font-semibold">Facturas que cubre</h2>
-      <BotonBase v-if="puedeRepartir" variante="secundario" pequeno :icono="ListChecks" @click="$emit('repartir')">
-        Repartir desde la más vieja
+      <BotonBase v-if="cargos.length" variante="secundario" pequeno :icono="ListChecks" @click="$emit('repartir')">
+        {{ interesPrimero ? 'Repartir: primero el interés' : 'Repartir desde la más vieja' }}
       </BotonBase>
     </div>
+    <p v-if="cargos.length && interesPrimero" class="text-sm text-tierra-600 dark:text-tierra-300">
+      «Repartir» paga primero los documentos de interés, después las facturas con mayor tasa de mora y al final las
+      demás, desde la más vieja.
+    </p>
     <p v-if="cargando" class="text-sm text-tierra-500" role="status">Buscando lo que debe el cliente…</p>
     <div
       v-else-if="fallo"

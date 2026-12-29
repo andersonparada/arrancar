@@ -45,7 +45,7 @@ export function usarDocumentacionDeIntereses(datos: Datos, alGuardar: () => Prom
     if (reparto.problema.value) return void avisos.error(reparto.problema.value);
     if (!(await formulario.enviar(() => apiIntereses.documentar(reparto.solicitud())))) return;
     cerrar();
-    avisos.exito('El interés quedó cobrado con ese documento.');
+    avisos.exito('El interés quedó cargado en ese documento. Registre el cobro cuando se lo paguen.');
     await alGuardar();
   }
 

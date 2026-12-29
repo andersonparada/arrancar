@@ -24,6 +24,13 @@ describe('textoDeSinPermiso', () => {
     expect(textoDeSinPermiso('modulo', 12).descripcion).toContain('quien le vendió el servicio');
   });
 
+  it('función apagada: no culpa al permiso', () => {
+    expect(motivoDeSinPermiso('funcion')).toBe('funcion');
+    const texto = textoDeSinPermiso('funcion', 'x');
+    expect(texto.titulo).toBe('Esta función está apagada');
+    expect(texto.descripcion).not.toContain('permiso');
+  });
+
   it('permiso: texto genérico, sin contacto', () => {
     expect(textoDeSinPermiso('permiso', 'x').descripcion).toContain('dueño de la cuenta');
   });

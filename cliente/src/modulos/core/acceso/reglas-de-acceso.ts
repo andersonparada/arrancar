@@ -66,7 +66,7 @@ const exigeModulo: Regla = ({ meta }, sesion, modulos) => {
 
 const exigeFuncion: Regla = ({ meta }, sesion) =>
   meta.requiereFuncion && sesion.funcionEncendida?.(meta.requiereFuncion) !== true
-    ? { name: 'sin-permiso' }
+    ? { name: 'sin-permiso', query: { motivo: 'funcion' } }
     : undefined;
 
 /** En este orden: la primera regla que decide gana. */

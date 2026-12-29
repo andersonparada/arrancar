@@ -57,6 +57,8 @@ export interface BalanceGeneral extends EncabezadoDeEstado {
   totalPasivo: ParDeImportes;
   totalPatrimonio: ParDeImportes;
   cuadra: boolean;
+  /** Lo que hay que revisar junto a las cifras. */
+  notas: string[];
   renglones: RenglonDeEstado[];
 }
 

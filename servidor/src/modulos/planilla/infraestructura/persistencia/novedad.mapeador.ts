@@ -38,6 +38,10 @@ export const mapeadorDeNovedad = {
     mananaAgregadaId,
     ...dto
   }: Fila): NovedadDto {
-    return { ...dto, jornadaDeCuadrillaId: dto.origen === 'cuadrilla' ? documentoDeOrigenId : null };
+    return {
+      ...dto,
+      ...(producido && unidadProducida && { loProducido: { cantidad: producido, unidad: unidadProducida } }),
+      jornadaDeCuadrillaId: dto.origen === 'cuadrilla' ? documentoDeOrigenId : null,
+    };
   },
 };

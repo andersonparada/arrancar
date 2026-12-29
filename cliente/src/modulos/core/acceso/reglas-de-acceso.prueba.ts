@@ -96,9 +96,10 @@ describe('reglas de acceso', () => {
 
   it('una pantalla de una función apagada muestra "sin permiso"', () => {
     const meta = { requiereFuncion: 'cuentas-por-cobrar.funciones.caja' };
+    const apagada = { name: 'sin-permiso', query: { motivo: 'funcion' } };
     const encendida = sesion({ funcionEncendida: (clave) => clave === 'cuentas-por-cobrar.funciones.caja' });
-    expect(resolverAcceso(ir(meta), sesion({ funcionEncendida: () => false }))).toEqual({ name: 'sin-permiso' });
-    expect(resolverAcceso(ir(meta), sesion())).toEqual({ name: 'sin-permiso' });
+    expect(resolverAcceso(ir(meta), sesion({ funcionEncendida: () => false }))).toEqual(apagada);
+    expect(resolverAcceso(ir(meta), sesion())).toEqual(apagada);
     expect(resolverAcceso(ir(meta), encendida)).toBe(true);
   });
 

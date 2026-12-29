@@ -39,6 +39,11 @@ describe('facturas de la SAT que pueden ser la del recibo', () => {
 });
 
 describe('lo que se escribe de la factura', () => {
+  it('una fecha de factura futura se dice en su campo (QA-21)', () => {
+    const edicion = { ...edicionVacia(recibo), fechaEmision: '2027-01-15' };
+    expect(erroresDeLaFactura(edicion, '2026-12-29').fechaEmision).toBe('La fecha de la factura no puede ser futura.');
+  });
+
   it('dice qué falta', () => {
     expect(Object.keys(erroresDeLaFactura(edicionVacia(recibo)))).toEqual([
       'numero',

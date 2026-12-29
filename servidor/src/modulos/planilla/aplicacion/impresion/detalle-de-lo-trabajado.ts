@@ -15,6 +15,7 @@ import {
 } from './explicacion-de-la-linea.js';
 import type { FilaDeBoleta } from './fila-de-boleta.js';
 import { ddmmaaaaConBarras } from './marcas-del-impreso.js';
+import { notasDelRecargo } from './notas-del-recargo.js';
 
 /** Una fila del detalle de lo trabajado: una novedad pagada (CT art. 27). */
 export interface FilaTrabajada {
@@ -203,8 +204,6 @@ function filaTrabajada(par: LineaConDetalle): FilaTrabajada {
   return { ...comun, ...comoSeDice(par), cantidad, precio };
 }
 
-const CON_RECARGO = 'El precio de la hora extra ya incluye su recargo.';
-
 const CORTES = { lluvia: 'por lluvia', empresa: 'porque la empresa cortó el día' } as const;
 
 function notaDelCorte(fecha: string, causa: keyof typeof CORTES | 'horario_normal', parte: number): string {
@@ -255,7 +254,7 @@ export function loTrabajado(lineas: LineaImprimible[], detalle: DetalleDeNovedad
   const pares = conDetalle(lineas, detalle).sort((a, b) => a.detalle.fecha.localeCompare(b.detalle.fecha));
   if (pares.length === 0) return undefined;
   const notas = [
-    ...(pares.some((par) => esHoraExtra(par) && !ajustada(par.linea)) ? [CON_RECARGO] : []),
+    ...notasDelRecargo(pares.filter((par) => esHoraExtra(par) && !ajustada(par.linea)).map((par) => par.detalle)),
     ...notasDeLosAjustes(pares),
     ...notasDeLosCortes(pares.map((par) => par.detalle)),
   ];

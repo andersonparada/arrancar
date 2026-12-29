@@ -26,6 +26,7 @@ const balance = (cuadra = true): BalanceGeneral => ({
   totalPasivo: par('1.00'),
   totalPatrimonio: par('1.00'),
   renglones: [],
+  notas: [],
   cuadra,
 });
 

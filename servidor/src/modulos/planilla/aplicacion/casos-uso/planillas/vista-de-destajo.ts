@@ -3,6 +3,7 @@ import { loProducido } from '../../../dominio/dias-comunes-en-descanso.js';
 import { seCorrigeEn } from '../../dias-comunes-en-descanso.js';
 import type { FechaConHorasSinProducirDto, FechaConUnidadesSinSepararDto } from '../../dto/dias-comunes.dto.js';
 import type { LoPendienteDeDestajo, PendienteDeDestajo } from '../../pendientes-de-destajo.js';
+import { conSuUnidad } from '../../impresion/escritura-de-la-cuenta.js';
 
 /** La tarde de un medio asueto es la mitad de la jornada, y su recargo, la mitad de lo que vale. */
 const RECARGO_DE_LA_TARDE_ENTRE = 4;
@@ -20,11 +21,11 @@ function porFecha<T>(pendientes: readonly PendienteDeDestajo[], persona: (dia: P
 const sumaDeHoras = (anotado: PendienteDeDestajo['anotado']): string =>
   deCentavos(anotado.reduce((suma, { cantidad }) => suma + aCentavos(cantidad ?? '0'), 0));
 
-/** Las unidades sin parte de ese día: «40.00 caja». */
+/** Las unidades sin parte de ese día: «40 cajas». */
 function unidadesDelDia({ sinParte }: PendienteDeDestajo): string | null {
   if (sinParte.length === 0) return null;
   const total = loProducido(sinParte);
-  return total ? `${total.cantidad} ${total.unidad}` : 'unidades de varios conceptos';
+  return total ? conSuUnidad(total.cantidad, total.unidad) : 'unidades de varios conceptos';
 }
 
 /** Las horas con recargo que ya tiene el día y lo que dicen haber producido. */
@@ -36,7 +37,7 @@ function yaConRecargo({ conRecargo }: PendienteDeDestajo) {
   );
   return {
     horas: sumaDeHoras(conRecargo),
-    producido: producido ? `${producido.cantidad} ${producido.unidad}` : null,
+    producido: producido ? conSuUnidad(producido.cantidad, producido.unidad) : null,
   };
 }
 

@@ -2,6 +2,7 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { enPlural } from '../../composables/dia/textos-del-dia';
 import { sePuedeRepartir, textoSinTarde } from '../../composables/dias-en-descanso/destajo';
 import { DONDE_SE_CORRIGE } from '../../composables/dias-en-descanso/dias-en-descanso';
 import { usarReparto } from '../../composables/dias-en-descanso/usar-destajo';
@@ -25,7 +26,10 @@ const { edicion, enviando, elegidas, marcadas, problemas, sePuede } = reparto;
           <input v-model="edicion.personas[persona.trabajadorId]!.elegida" type="checkbox" class="size-4" />
           <span>
             {{ persona.nombre }}
-            <template v-if="persona.unidades">: {{ persona.unidades }} {{ persona.unidad }} en el día</template>
+            <template v-if="persona.unidades">
+              : {{ Number(persona.unidades) }} {{ enPlural(persona.unidad ?? 'unidad', Number(persona.unidades)) }} en
+              el día
+            </template>
           </span>
         </label>
         <p v-if="persona.seCorrigeEn">

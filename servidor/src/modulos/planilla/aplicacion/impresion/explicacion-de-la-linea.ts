@@ -12,6 +12,7 @@ import {
   type Explicacion,
   type LineaConCantidad,
 } from './escritura-de-la-cuenta.js';
+import { explicacionDeLaComision } from './explicacion-de-la-comision.js';
 import { delAsueto, delSeptimo } from './explicacion-de-la-semana.js';
 import { deLaBonificacion, delPermisoConGoce, delSalario } from './explicacion-por-dias.js';
 
@@ -80,7 +81,7 @@ function delGoce(linea: LineaConCantidad, goce: GoceDeLaLinea): Explicacion {
 /** Qué se escribe junto al importe de una línea que no se agrupa. */
 export function explicarLinea(linea: LineaImprimible, horasSemanales: string | null): Explicacion {
   if (linea.motivoDeAjuste !== null) return { detalle: '', nota: AJUSTADO };
-  if (linea.cantidad === null) return { detalle: '' };
+  if (linea.cantidad === null) return explicacionDeLaComision(linea) ?? { detalle: '' };
   if (linea.goce) return delGoce(linea as LineaConCantidad, linea.goce);
   return segunSuClase(linea as LineaConCantidad, horasSemanales);
 }

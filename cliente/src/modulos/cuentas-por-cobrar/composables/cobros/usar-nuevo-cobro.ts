@@ -154,7 +154,8 @@ const usarRetencionesNuevas = (edicion: EdicionDeCobro) => ({
 /** Los montos del cobro; con interés por mora encendido, el reparto propone otro orden y se ve lo corrido. */
 function usarMontosConInteres(datos: DatosDelCobro) {
   const intereses = usarInteresesAlCobrar(computed(() => datos.edicion.clienteId));
-  return { intereses, ...usarMontosDelCobro({ ...datos, prioridades: intereses.prioridades }) };
+  const interesPrimero = computed(() => Object.keys(intereses.prioridades.value).length > 0);
+  return { intereses, interesPrimero, ...usarMontosDelCobro({ ...datos, prioridades: intereses.prioridades }) };
 }
 
 /** La pantalla «Cobrar»: lo escrito, lo que se puede elegir y el envío con su resumen de confirmación. */

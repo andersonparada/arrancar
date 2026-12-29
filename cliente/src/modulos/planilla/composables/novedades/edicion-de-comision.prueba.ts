@@ -26,6 +26,12 @@ describe('anotar una comisión', () => {
     expect(comisionPorPagar(comision({ devoluciones: '100', netaPorContrato: true }))).toBe(90_000);
   });
 
+  it('una comisión de cero se dice en su campo, no en las devoluciones', () => {
+    const cero = problemasDeLaComision(comision({ bruta: '0' }));
+    expect(cero.bruta).toBe('La comisión debe ser mayor que cero.');
+    expect(cero.devoluciones).toBeUndefined();
+  });
+
   it('no deja que las devoluciones se lleven toda la comisión', () => {
     const todo = comision({ devoluciones: '1000', netaPorContrato: true });
 
