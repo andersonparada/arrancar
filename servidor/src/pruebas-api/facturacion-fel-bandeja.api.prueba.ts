@@ -61,9 +61,9 @@ const xmlCertificadoDe = async (solicitudId: string, { alterado = false } = {}) 
 };
 
 describe('bandeja de facturas por certificar', () => {
-  it('sin pantalla todavía no se ofrece al asignar permisos, y sin el permiso no se entra', async () => {
+  it('sus permisos se ofrecen al armar roles, y sin el permiso no se entra', async () => {
     const asignables = await finca.propietario.get('/api/permisos');
-    expect(JSON.stringify(asignables.cuerpo)).not.toContain('facturacion-fel.solicitudes');
+    expect(JSON.stringify(asignables.cuerpo)).toContain('facturacion-fel.solicitudes.resolver');
 
     const cajera = await crearUsuarioConPermisos(entorno, finca, {
       nombres: 'Carla',
@@ -71,6 +71,34 @@ describe('bandeja de facturas por certificar', () => {
       permisos: [],
     });
     expect((await cajera.get('/api/facturacion-fel/solicitudes')).estado).toBe(403);
+    expect((await cajera.get('/api/facturacion-fel/aviso')).estado).toBe(403);
+  });
+
+  it('dice qué se puede hacer con cada una y cuándo se vuelve a intentar', async () => {
+    await emitir(finca);
+
+    const [propia] = await bandeja().listar.ejecutar(operadorDeLaFinca(finca), {});
+
+    expect(propia).toMatchObject({
+      autoaprobada: false,
+      puede: { reintentar: true, resolver: null, subirXml: false, reenviarDesde: null },
+    });
+    expect(propia!.proximoIntentoEn).toBeInstanceOf(Date);
+  });
+
+  it('el aviso general aparece cuando algo lleva demasiado sin certificar o la conexión está detenida', async () => {
+    const aviso = () => bandeja().aviso.ejecutar(revisora);
+    await emitir(finca);
+    expect((await aviso()).aviso).toBeNull();
+
+    await comoPropietario(`update facturacion_fel.solicitudes set creado_en = now() - interval '31 minutes'`, []);
+    expect((await aviso()).aviso).toMatchObject({ causa: 'demora', pendientes: 1 });
+
+    const detener = `update facturacion_fel.conexiones set detenida_en = $1, motivo_de_detencion = $2 where empresa_id = $3`;
+    await comoPropietario(detener, [new Date(), 'credencial', finca.empresaId]);
+    expect((await aviso()).aviso).toMatchObject({ causa: 'credencial' });
+    expect((await bandeja().aviso.ejecutar(operadorDeLaFinca(ajena))).aviso).toBeNull();
+    await comoPropietario(detener, [null, null, finca.empresaId]);
   });
 
   it('lista sin cliente ni monto y solo lo de la empresa', async () => {
@@ -183,6 +211,7 @@ describe('bandeja de facturas por certificar', () => {
       [solicitudId],
     );
     expect(rastro!.anterior.autoaprobada).toBe(true);
+    expect((await bandeja().obtener.ejecutar(propio, { solicitudId })).autoaprobada).toBe(true);
     await darPermisoDeResolver(revisora.usuarioId);
   });
 });

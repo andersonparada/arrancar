@@ -71,7 +71,7 @@ export class SubirXmlCertificado {
     const revision = await this.revisar(tomada, { xml, autorizacion: solicitud.autorizacion });
     const datos = { operador, solicitud, ...revision, xml, esDePractica: conexion.esDePractica };
     const cambios = await archivarCertificacion(this.dependencias, datos);
-    await cambiarConMiToma(envio, tomada, { ...cambios, captura: 'manual' });
+    await cambiarConMiToma(envio, tomada, { ...cambios, captura: 'manual', autoaprobada });
     await envio.liberarRespuestas(tomada);
     await cambiarConMiToma(envio, tomada, { soltar: true });
     await this.auditar({ ...solicitud, autoaprobada }, motivo);

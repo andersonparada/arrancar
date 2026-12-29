@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, lte, min, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type { FilaDeLaBandeja, RepositorioDeBandeja } from '../../aplicacion/puertos/repositorio-de-bandeja.js';
@@ -25,6 +25,12 @@ const columnas = {
   codigoDeRechazo: s.codigoDeRechazo,
   motivoDeRechazo: s.motivoDeRechazo,
   captura: s.captura,
+  aceptacion: s.aceptacion,
+  autoaprobada: s.autoaprobada,
+  proximoIntentoEn: s.proximoIntentoEn,
+  enviadaEn: s.enviadaEn,
+  solicitadaPorId: s.solicitadaPor,
+  esDePractica: conexiones.esDePractica,
   emitidoEn: s.emitidoEn,
   creadoEn: s.creadoEn,
   errorDeEntrega: s.errorDeEntrega,
@@ -89,7 +95,18 @@ export class RepositorioDeBandejaDrizzle implements RepositorioDeBandeja {
     return hechas.length > 0;
   }
 
-  async autorizarReenvio(id: string, usuarioId: string): Promise<boolean> {
+  async sinCertificar(): Promise<{ cuantas: number; desde: Date | null }> {
+    const [fila] = await transaccionEnCurso()
+      .select({ cuantas: count(), desde: min(s.creadoEn) })
+      .from(s)
+      .where(and(eq(s.clase, 'documento'), inArray(s.estado, ['pendiente', 'enviando', 'incierta', 'recibida'])));
+    return { cuantas: fila?.cuantas ?? 0, desde: fila?.desde ?? null };
+  }
+
+  async autorizarReenvio(
+    id: string,
+    { usuarioId, autoaprobada }: { usuarioId: string; autoaprobada: boolean },
+  ): Promise<boolean> {
     const tx = transaccionEnCurso();
     // Dos pasos porque «en revisión» no va directo a «incierta»: pasa por «enviando». El primero decide quién gana.
     const sinRespuesta = and(eq(s.id, id), eq(s.estado, 'en_revision'), eq(s.motivoDeRevision, 'sin_respuesta'));
@@ -101,7 +118,7 @@ export class RepositorioDeBandejaDrizzle implements RepositorioDeBandeja {
     if (ganadas.length === 0) return false;
     await tx
       .update(s)
-      .set({ estado: 'incierta', reenvioAutorizadoPor: usuarioId, proximoIntentoEn: sql`now()` })
+      .set({ estado: 'incierta', reenvioAutorizadoPor: usuarioId, autoaprobada, proximoIntentoEn: sql`now()` })
       .where(eq(s.id, id));
     return true;
   }

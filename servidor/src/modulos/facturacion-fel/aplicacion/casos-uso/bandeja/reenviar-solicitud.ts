@@ -61,7 +61,8 @@ export class ReenviarSolicitud {
     { anterior, motivo }: { anterior: Solicitud & { autoaprobada: boolean }; motivo: string | null },
   ): Promise<void> {
     const { bandeja, auditoria } = this.dependencias;
-    if (!(await bandeja.autorizarReenvio(anterior.id, usuarioId))) throw new SolicitudYaResuelta();
+    const pedido = { usuarioId, autoaprobada: anterior.autoaprobada };
+    if (!(await bandeja.autorizarReenvio(anterior.id, pedido))) throw new SolicitudYaResuelta();
     await auditoria.registrar({
       recurso: RECURSO_DE_SOLICITUDES,
       registroId: anterior.id,

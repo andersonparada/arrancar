@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   foreignKey,
   index,
   integer,
@@ -58,6 +59,8 @@ const columnasDelEnvio = {
   enviadaEn: momento(),
   /** Una persona dijo «no salió»: solo importa con un certificador que ni consulta ni devuelve el original. */
   reenvioAutorizadoPor: uuid(),
+  /** La resolvió quien la facturó, porque nadie más podía (§7.3). */
+  autoaprobada: boolean().notNull().default(false),
   entregadaAlDuenoEn: momento(),
   errorDeEntrega: text(),
 };

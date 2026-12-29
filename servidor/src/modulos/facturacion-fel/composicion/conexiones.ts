@@ -53,11 +53,12 @@ export function controladorDeConexiones(compartidas: DependenciasCompartidas): C
   const certificadores = new CertificadoresDeLaInstalacion(programados, configuracion.lector);
   const conCertificadores = { ...comunes, certificadores, nit: new NitDeLaEmpresaDrizzle() };
   const confirmacion = new ConfirmacionDeContrasenaPropia();
+  const emisor = new RepositorioDelEmisorDrizzle();
   const aviso = avisoDeCredencial(compartidas);
   return new ConexionesControlador({
-    certificadores: new ListarCertificadores(certificadores),
+    certificadores: new ListarCertificadores({ unidadDeTrabajo, certificadores, emisor }),
     listar: new ListarConexiones(conCertificadores),
-    crear: new CrearConexion({ ...conCertificadores, emisor: new RepositorioDelEmisorDrizzle() }),
+    crear: new CrearConexion({ ...conCertificadores, emisor }),
     editar: new EditarConexion(comunes),
     credenciales: new GuardarCredenciales({ ...conCertificadores, confirmacion, aviso, cifrador }),
     prueba: casosDeSolicitudes(compartidas).prueba,

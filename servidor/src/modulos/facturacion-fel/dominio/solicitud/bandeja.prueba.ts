@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { loQueSePuede, type QuienMira, type SituacionEnLaBandeja } from './bandeja.js';
+
+const fila = (cambios: Partial<SituacionEnLaBandeja> = {}): SituacionEnLaBandeja => ({
+  clase: 'documento',
+  operacion: 'emitir',
+  estado: 'en_revision',
+  motivoDeRevision: 'sin_respuesta',
+  enviadaEn: new Date('2026-12-28T14:00:00Z'),
+  errorDeEntrega: null,
+  solicitadaPorId: 'vendedora',
+  esDePractica: false,
+  ...cambios,
+});
+
+const quien = (cambios: Partial<QuienMira> = {}): QuienMira => ({
+  usuarioId: 'revisora',
+  esSuperacceso: false,
+  conPermisoDeResolver: ['revisora'],
+  margenEnMinutos: 5,
+  ...cambios,
+});
+
+describe('lo que se puede hacer con una fila de la bandeja', () => {
+  it('sin respuesta: otra persona resuelve, y «no salió» espera el margen', () => {
+    expect(loQueSePuede(fila(), quien())).toEqual({
+      reintentar: false,
+      reenviarDesde: new Date('2026-12-28T14:05:00Z'),
+      subirXml: true,
+      resolver: 'usted',
+    });
+  });
+
+  it('quien facturó no resuelve si hay otra persona; sola, con motivo', () => {
+    const propia = { usuarioId: 'vendedora' };
+
+    expect(loQueSePuede(fila(), quien(propia)).resolver).toBe('otra_persona');
+    expect(loQueSePuede(fila(), quien({ ...propia, conPermisoDeResolver: ['vendedora'] })).resolver).toBe(
+      'usted_con_motivo',
+    );
+  });
+
+  it('soporte no resuelve, salvo en la empresa de práctica', () => {
+    const soporte = quien({ esSuperacceso: true });
+
+    expect(loQueSePuede(fila(), soporte).resolver).toBe('no_es_soporte');
+    expect(loQueSePuede(fila({ esDePractica: true }), soporte).resolver).toBe('usted');
+  });
+
+  it('lo que no coincide solo admite el XML', () => {
+    const puede = loQueSePuede(fila({ motivoDeRevision: 'no_coincide' }), quien());
+
+    expect(puede).toMatchObject({ reenviarDesde: null, subirXml: true });
+  });
+
+  it('se reintenta lo que espera algo; lo que se está enviando o ya terminó, no', () => {
+    const de = (cambios: Partial<SituacionEnLaBandeja>) =>
+      loQueSePuede(fila({ motivoDeRevision: null, ...cambios }), quien()).reintentar;
+
+    expect([de({ estado: 'pendiente' }), de({ estado: 'incierta' }), de({ estado: 'recibida' })]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect([de({ estado: 'enviando' }), de({ estado: 'certificada' }), de({ estado: 'rechazada' })]).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(de({ estado: 'certificada', errorDeEntrega: 'El mes está cerrado.' })).toBe(true);
+  });
+});

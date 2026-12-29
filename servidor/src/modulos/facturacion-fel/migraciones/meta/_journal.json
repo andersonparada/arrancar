@@ -36,6 +36,13 @@
       "when": 1798523515833,
       "tag": "0004_fel_c2_indices",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798529168841,
+      "tag": "0005_fel_b7_autoaprobada",
+      "breakpoints": true
     }
   ]
 }
