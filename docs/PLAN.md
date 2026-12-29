@@ -9124,3 +9124,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   del descanso (con sueldo mensual, encendida por `planilla.septimo.comision_con_sueldo`), asueto y mínimo de solo
   comisión, gasto de ventas y contingencia de lo que no se paga aparte. Detalle y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md`, «PL-COM: cómo quedó».
+- **2026-12-28 · VCJ-15 (intereses por mora).** Servidor y pantallas, apagado de fábrica: se enciende con motivo, aviso
+  aceptado y tasa de referencia; solo alcanza a clientes con pacto firmado; interés simple, sin consumidores, con aviso sobre
+  el promedio bancario y bloqueo sobre el doble; no se cobra solo (se liga a un documento) y el recibo lo reserva. Migraciones
+  CxC 0050 y 0051. Falta la revisión legal antes de que un cliente real lo encienda. Detalle en
+  `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-15: intereses por mora».

@@ -10,6 +10,7 @@ import ClaseDelSobrante from '../componentes/compartido/ClaseDelSobrante.vue';
 import BarraDelCobro from '../componentes/cobros/BarraDelCobro.vue';
 import ClienteYFormaDelCobro from '../componentes/cobros/ClienteYFormaDelCobro.vue';
 import VentanaDeSegundaPersona from '../componentes/VentanaDeSegundaPersona.vue';
+import ResumenDeIntereses from '../componentes/intereses/ResumenDeIntereses.vue';
 import CargosDelCobro from '../componentes/cobros/CargosDelCobro.vue';
 import DineroDelCobro from '../componentes/cobros/DineroDelCobro.vue';
 import ResultadoDelCobro from '../componentes/cobros/ResultadoDelCobro.vue';
@@ -69,6 +70,7 @@ const mensajesDeError = computed(() => Object.values(errores.value));
               @reintentar="cuenta.reintentar"
             />
           </TarjetaBase>
+          <ResumenDeIntereses :intereses="cobro.intereses.datos.value" :cliente-id="edicion.clienteId" />
           <TarjetaBase v-if="conRetenciones">
             <RetencionesDelCobro
               v-model="cobro.edicion"

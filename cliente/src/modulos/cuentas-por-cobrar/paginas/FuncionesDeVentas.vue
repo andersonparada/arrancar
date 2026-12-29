@@ -6,6 +6,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import DatosDelCambioDeFunciones from '../componentes/funciones/DatosDelCambioDeFunciones.vue';
 import InterruptoresDeFunciones from '../componentes/funciones/InterruptoresDeFunciones.vue';
+import TarjetaDeInteresPorMora from '../componentes/intereses/TarjetaDeInteresPorMora.vue';
 import { resumenDeCambios } from '../composables/funciones/edicion-de-funciones';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFunciones } from '../composables/funciones/usar-funciones';
@@ -54,5 +55,10 @@ const resumen = computed(() => resumenDeCambios(pantalla.cambios.value));
         </div>
       </section>
     </form>
+    <TarjetaDeInteresPorMora
+      v-if="
+        sesion.puede('cuentas-por-cobrar.intereses.ver') && sesion.config('cuentas-por-cobrar.funciones.cartera', false)
+      "
+    />
   </div>
 </template>
