@@ -27,6 +27,8 @@ function cambiosDeLaCertificada(certificacion: CertificacionLeida, xmlArchivoId:
   return {
     estado: 'certificada',
     motivoDeRevision: null,
+    codigoDeRechazo: null,
+    motivoDeRechazo: null,
     autorizacion,
     serie,
     numero,

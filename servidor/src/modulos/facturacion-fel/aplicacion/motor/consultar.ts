@@ -24,16 +24,21 @@ export class Consultor {
     if (!certificador.capacidades.consultaPorReferencia) return this.sinConsulta(tomada, llamada);
     const empezoEn = new Date();
     const resultado = await certificador.consultar(solicitud.id, acceso);
-    if (resultado.resultado === 'no_existe') return this.reenviar(tomada, llamada);
+    // Con un rechazo por confirmar, «no existe» lo confirma: no se vuelve a enviar.
+    if (resultado.resultado === 'no_existe' && !solicitud.codigoDeRechazo) return this.reenviar(tomada, llamada);
     await this.anotar(tomada, llamada, { resultado, empezoEn });
     return resultado.resultado === 'certificado';
   }
 
-  /** Sin poder preguntar, solo se repite si devuelve el original o si una persona lo decidió. */
+  /**
+   * Sin poder preguntar, solo se repite si devuelve el original o si una persona lo decidió. Un rechazo tras un envío
+   * que pudo haber llegado lo revisa una persona.
+   */
   private async sinConsulta(tomada: Tomada, llamada: Llamada): Promise<boolean> {
     const { certificador, solicitud, operador } = llamada;
     const devuelveElOriginal = certificador.capacidades.alRepetirReferencia === 'devuelve_el_original';
-    if (devuelveElOriginal || solicitud.reenvioAutorizadoPor) return this.reenviar(tomada, llamada);
+    const sePuedeRepetir = devuelveElOriginal && !solicitud.codigoDeRechazo;
+    if (sePuedeRepetir || solicitud.reenvioAutorizadoPor) return this.reenviar(tomada, llamada);
     const { unidadDeTrabajo, envio } = this.dependencias;
     await unidadDeTrabajo.ejecutar(operador, () =>
       cambiarConMiToma(envio, tomada, { estado: 'en_revision', motivoDeRevision: 'sin_respuesta', soltar: true }),
@@ -58,11 +63,11 @@ export class Consultor {
     llamada: Llamada,
     { resultado, empezoEn }: { resultado: ResultadoDeLaConsulta; empezoEn: Date },
   ): Promise<void> {
-    const numero = llamada.solicitud.intentos + 1;
-    const intento = { numero, accion: 'consultar' as const, empezoEn };
+    const intentos = llamada.solicitud.intentos + 1;
+    const intento = { accion: 'consultar' as const, empezoEn };
     return this.dependencias.unidadDeTrabajo.ejecutar(llamada.operador, async () => {
-      await cambiarConMiToma(this.dependencias.envio, tomada, { intentos: numero });
-      await this.piezas.anotador.anotar({ tomada, llamada, resultado, intento, siNoSalio: 'incierta' });
+      await cambiarConMiToma(this.dependencias.envio, tomada, { intentos });
+      await this.piezas.anotador.anotar({ tomada, llamada, resultado, intento, intentos, siNoSalio: 'incierta' });
     });
   }
 }

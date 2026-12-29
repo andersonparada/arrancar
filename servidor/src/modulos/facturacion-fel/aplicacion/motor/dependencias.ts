@@ -22,6 +22,8 @@ export interface DependenciasDelMotor {
   auditoria: Auditoria;
   dueno: AvisoAlDueno;
   pdf: PdfDeFactura;
+  /** Al registro seguro del servidor: lo que el motor resuelve solo, pero alguien tiene que poder ver. */
+  alFallar: (error: unknown) => void;
 }
 
 /** Escribe dentro de la unidad de trabajo en curso; si el turno se perdió, deshace todo lo de esa unidad. */

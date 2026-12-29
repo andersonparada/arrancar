@@ -19,7 +19,7 @@ async function segundosDeTurno(): Promise<number> {
 
 /** Arranca el envío de facturas; lo llama solo el proceso del servidor. */
 export function iniciarTrabajadorFel(alFallar: (error: unknown) => void): TrabajadorFel {
-  const motor = dependenciasDelMotor(dependenciasCompartidas());
+  const motor = dependenciasDelMotor(dependenciasCompartidas(), alFallar);
   const claves = crearCertificadores({ enviar: () => Promise.reject(new Error('No envía')) }).keys();
   const bloqueados = certificadoresBloqueados(claves, { esProduccion, habilitado: entorno.FEL_ENVIO_HABILITADO });
   const trabajador = new TrabajadorFel({

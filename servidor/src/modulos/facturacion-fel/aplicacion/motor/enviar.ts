@@ -31,8 +31,8 @@ export class Emisor {
     const llamar = accion === 'anular' ? certificador.anular : certificador.emitir;
     const resultado = await llamar.call(certificador, llamada.envio, acceso);
     const siNoSalio = tomada.accion === 'enviar' ? 'pendiente' : 'incierta';
-    const intento = { numero, accion, empezoEn } as const;
-    await this.anotador.anotar({ tomada, llamada, resultado, intento, siNoSalio });
+    const intento = { accion, empezoEn } as const;
+    await this.anotador.anotar({ tomada, llamada, resultado, intento, intentos: numero, siNoSalio });
     return resultado.resultado === 'certificado';
   }
 }

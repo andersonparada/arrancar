@@ -1,5 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import type { Tomada } from '../puertos/repositorio-del-envio.js';
+import type { CambiosDelEnvio, Tomada } from '../puertos/repositorio-del-envio.js';
 import { adjuntarPdf } from './adjuntar-pdf.js';
 import { AnotadorDeResultados } from './anotar-resultado.js';
 import { Consultor } from './consultar.js';
@@ -45,6 +45,9 @@ export class ProcesarSolicitud {
       return await this.conElCertificador(operador, tomada);
     } catch (error) {
       if (error instanceof TomaPerdida) return { certificador: null, fallo: false };
+      // Sin moverla volvería a tomarse primero y ocuparía siempre el cupo de su empresa. Si estaba «enviando», queda
+      // incierta al soltarla.
+      await this.aplazar(operador, tomada).catch(this.dependencias.alFallar);
       throw error;
     }
   }
@@ -52,7 +55,8 @@ export class ProcesarSolicitud {
   private async conElCertificador(operador: Operador, tomada: Tomada): Promise<Atendida> {
     const llamada = await this.preparador.preparar(operador, tomada);
     if (!llamada) {
-      await this.aplazar(operador, tomada);
+      // No se llegó a llamar.
+      await this.aplazar(operador, tomada, tomada.accion === 'enviar' ? { estado: 'pendiente' } : {});
       return { certificador: null, fallo: false };
     }
     if (await this.avanzar(tomada, llamada)) await this.terminar(tomada, llamada);
@@ -76,16 +80,17 @@ export class ProcesarSolicitud {
   private async quedoIncierta(operador: Operador, tomada: Tomada): Promise<boolean> {
     const { unidadDeTrabajo, envio } = this.dependencias;
     const solicitud = await unidadDeTrabajo.ejecutar(operador, () => envio.buscar(tomada.id));
+    // Un rechazo por confirmar es una respuesta, no un fallo del certificador.
+    if (solicitud?.codigoDeRechazo) return false;
     return solicitud?.estado === 'incierta' || solicitud?.estado === 'pendiente';
   }
 
-  private async aplazar(operador: Operador, tomada: Tomada): Promise<void> {
+  private async aplazar(operador: Operador, tomada: Tomada, cambios: CambiosDelEnvio = {}): Promise<void> {
     const { unidadDeTrabajo, envio, politica } = this.dependencias;
     const minutos = await politica.minutosEntreIntentos(operador);
     const proximoIntentoEn = proximoIntento(new Date(), { minutos, intentos: minutos.length });
-    const estado = tomada.accion === 'enviar' ? ({ estado: 'pendiente' } as const) : {};
     await unidadDeTrabajo.ejecutar(operador, () =>
-      envio.cambiar(tomada, { ...estado, proximoIntentoEn, soltar: true }),
+      envio.cambiar(tomada, { ...cambios, proximoIntentoEn, soltar: true }),
     );
   }
 }

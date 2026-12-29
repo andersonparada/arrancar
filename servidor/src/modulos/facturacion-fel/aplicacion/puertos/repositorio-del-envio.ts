@@ -63,7 +63,10 @@ export interface RepositorioDelEnvio {
   respuesta(tomada: Tomada): Promise<Buffer | null>;
   guardarRespuesta(tomada: Tomada, bytes: Buffer): Promise<void>;
   liberarRespuestas(tomada: Tomada): Promise<void>;
-  registrarIntento(solicitudId: string, intento: Intento): Promise<void>;
+  /**
+   * Le pone el número que sigue en la solicitud. Si falla, no daña la unidad de trabajo en curso.
+   */
+  registrarIntento(solicitudId: string, intento: Omit<Intento, 'numero'>): Promise<void>;
   /** `false` si el turno ya no es de quien escribe. */
   cambiar(tomada: Tomada, cambios: CambiosDelEnvio): Promise<boolean>;
   marcarAnulada(solicitudId: string, anuladoEn: Date): Promise<void>;

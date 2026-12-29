@@ -1,9 +1,10 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import { ErrorEsperado } from '../../../core/compartido/dominio/errores.js';
 import type { SolicitudResuelta } from '../../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import type { Solicitud } from '../../dominio/solicitud/solicitud.js';
 import type { Tomada } from '../puertos/repositorio-del-envio.js';
 import { cambiarConMiToma, type DependenciasDelMotor } from './dependencias.js';
-import { TomaPerdida } from './errores.js';
+import { NadieRegistroLaFactura, TomaPerdida } from './errores.js';
 import { proximoIntento } from './plazos.js';
 
 function avisoDe(solicitud: Solicitud, acusarRecibo: () => void): SolicitudResuelta {
@@ -25,6 +26,14 @@ function avisoDe(solicitud: Solicitud, acusarRecibo: () => void): SolicitudResue
     motivoDeRechazo: solicitud.motivoDeRechazo,
     acusarRecibo,
   };
+}
+
+/** Lo que ve la bandeja: el mensaje de un fallo inesperado puede traer SQL, clientes y montos (M1, M7). */
+function loQueSePuedeDecir(error: unknown, { operacion, estado }: Solicitud): string {
+  if (error instanceof ErrorEsperado) return error.message.slice(0, 500);
+  if (estado === 'rechazada') return 'El rechazo todavía no se pudo registrar; se volverá a intentar solo.';
+  const que = operacion === 'anular' ? 'La anulación' : 'La factura';
+  return `${que} ya está certificada, pero falta registrarla; se volverá a intentar sola.`;
 }
 
 /** El dueño registra en su transacción y ahí mismo queda entregada: las dos cosas o ninguna. */
@@ -50,18 +59,18 @@ export class Entregador {
         operador,
         avisoDe(solicitud, () => (recibida = true)),
       );
-      if (!recibida) throw new Error('Ningún módulo activo registró la factura.');
+      if (!recibida) throw new NadieRegistroLaFactura();
       await cambiarConMiToma(envio, tomada, { entregadaAlDuenoEn: new Date(), errorDeEntrega: null, soltar: true });
     });
   }
 
   private async dejarParaDespues(operador: Operador, tomada: Tomada, error: unknown): Promise<void> {
-    const { unidadDeTrabajo, envio, politica } = this.dependencias;
+    const { unidadDeTrabajo, envio, politica, alFallar } = this.dependencias;
+    if (!(error instanceof ErrorEsperado)) alFallar(error);
     const minutos = await politica.minutosEntreIntentos(operador);
-    const errorDeEntrega = (error instanceof Error ? error.message : 'Falló al registrarla.').slice(0, 500);
-    await unidadDeTrabajo.ejecutar(operador, () =>
+    await unidadDeTrabajo.ejecutar(operador, async () =>
       cambiarConMiToma(envio, tomada, {
-        errorDeEntrega,
+        errorDeEntrega: loQueSePuedeDecir(error, (await envio.buscar(tomada.id))!),
         proximoIntentoEn: proximoIntento(new Date(), { minutos, intentos: minutos.length }),
         soltar: true,
       }),

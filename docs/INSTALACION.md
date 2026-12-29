@@ -531,6 +531,18 @@ Si tiene que restaurar a mano con `pg_restore`: nunca con `--no-privileges` ni `
 aplicación sin permisos), siempre como `arrancar_dueno` con `--no-owner`, y corra `migrar` antes de abrir la aplicación.
 Restaurar **solo los datos** sobre una base ya migrada necesita `--disable-triggers` y el superusuario `postgres`.
 
+Con `pg_restore` nadie detiene la facturación por usted. **Antes de abrir la aplicación** deje
+`FEL_ENVIO_HABILITADO=false` en el `.env` (la copia del `.env` puede traerlo en `true`) y, después de `migrar`, detenga
+las conexiones y marque lo pendiente como dudoso:
+
+```bash
+docker compose exec postgres psql -U arrancar_dueno -d arrancar -v ON_ERROR_STOP=1 \
+  -c "select facturacion_fel.detener_tras_restaurar()"
+```
+
+Sin ese paso se volvería a mandar sin consultar lo que ya había salido después de la copia, y podría salir doble. Ponga
+`FEL_ENVIO_HABILITADO=true` solo cuando haya terminado de comparar con el portal del certificador o de la SAT.
+
 Ensaye una restauración desde la copia externa cada tres meses, en otro equipo.
 
 ## Límites conocidos

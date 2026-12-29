@@ -47,10 +47,13 @@ export class RepositorioDelEnvioDrizzle implements RepositorioDelEnvio {
     await transaccionEnCurso().execute(sql`select facturacion_fel.liberar_respuestas(${id}, ${tomaId})`);
   }
 
-  async registrarIntento(solicitudId: string, { mensaje, ...intento }: Intento): Promise<void> {
-    await transaccionEnCurso()
-      .insert(intentos)
-      .values({ ...intento, mensaje: mensaje?.slice(0, 1000), solicitudId, empresaId: deLaTransaccion.empresa() });
+  /** En un punto de guardado; el número sale de la tabla y no del contador de las esperas, que puede bajar. */
+  async registrarIntento(solicitudId: string, { mensaje, ...intento }: Omit<Intento, 'numero'>): Promise<void> {
+    const numero = sql<number>`(select coalesce(max(${intentos.numero}), 0) + 1 from ${intentos} where ${intentos.solicitudId} = ${solicitudId})`;
+    const fila = { ...intento, numero, mensaje: mensaje?.slice(0, 1000), solicitudId };
+    await transaccionEnCurso().transaction(async (punto) => {
+      await punto.insert(intentos).values({ ...fila, empresaId: deLaTransaccion.empresa() });
+    });
   }
 
   async cambiar({ id, tomaId }: Tomada, { soltar, ...cambios }: CambiosDelEnvio): Promise<boolean> {

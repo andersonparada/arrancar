@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { filaDe, MotorDePrueba } from './facturacion-fel-motor.soporte.js';
 import { CONEXIONES, emitir, fincaDePractica, type FincaDePractica } from './facturacion-fel.soporte.js';
@@ -47,5 +48,14 @@ describe('copia restaurada', () => {
     expect((await filaDe(solicitudId)).estado).toBe('certificada');
     expect(motor.certificador.emisiones).toEqual([solicitudId]);
     expect((await reanudar('Otra vez')).cuerpo.error.codigo).toBe('conexion_no_disponible');
+  });
+
+  it('la restauración a mano de la guía también detiene la facturación antes de abrir la aplicación', () => {
+    const guia = readFileSync(new URL('../../../docs/INSTALACION.md', import.meta.url), 'utf8');
+    const aMano = guia.slice(guia.indexOf('Si tiene que restaurar a mano'), guia.indexOf('## Límites conocidos'));
+
+    expect(aMano).toContain('-U arrancar_dueno');
+    expect(aMano).toContain('select facturacion_fel.detener_tras_restaurar()');
+    expect(aMano).toContain('FEL_ENVIO_HABILITADO=false');
   });
 });

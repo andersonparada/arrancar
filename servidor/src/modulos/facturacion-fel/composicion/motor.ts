@@ -18,13 +18,17 @@ import {
 import { LectorDeXmlConXmldom } from '../infraestructura/xml/lector-de-xml.xmldom.js';
 
 /** Las piezas reales del motor; las pruebas cambian una por el constructor. */
-export function dependenciasDelMotor(compartidas: DependenciasCompartidas): DependenciasDelMotor {
+export function dependenciasDelMotor(
+  compartidas: DependenciasCompartidas,
+  alFallar: DependenciasDelMotor['alFallar'],
+): DependenciasDelMotor {
   const { unidadDeTrabajo, auditoria, documentos } = compartidas;
   const programados = crearCertificadores(new ClienteHttpsSaliente());
   return {
     unidadDeTrabajo,
     auditoria,
     cifrador,
+    alFallar,
     envio: new RepositorioDelEnvioDrizzle(),
     conexiones: new RepositorioDeConexionesDrizzle(),
     certificadores: new CertificadoresDeLaInstalacion(programados, configuracion.lector),

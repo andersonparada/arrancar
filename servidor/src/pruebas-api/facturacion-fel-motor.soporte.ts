@@ -45,11 +45,13 @@ export class CertificadorEspia extends CertificadorSimulado {
 export class MotorDePrueba {
   readonly certificador = new CertificadorEspia();
   readonly recibidas: SolicitudResuelta[] = [];
+  /** Lo que iría al registro del servidor. */
+  readonly fallos: unknown[] = [];
   private readonly cola = new ColaDeSolicitudesPostgres();
 
   dependencias(cambios: Partial<DependenciasDelMotor> = {}): DependenciasDelMotor {
     return {
-      ...dependenciasDelMotor(dependenciasCompartidas()),
+      ...dependenciasDelMotor(dependenciasCompartidas(), (error) => this.fallos.push(error)),
       certificadores: { de: () => this.certificador },
       dueno: {
         avisar: async (_operador, resuelta) => {
@@ -96,6 +98,7 @@ export interface FilaDeSolicitud {
   motivo_de_revision: string | null;
   campos_con_diferencias: string[] | null;
   intentos: number;
+  codigo_de_rechazo: string | null;
   autorizacion: string | null;
   xml_archivo_id: string | null;
   anulado_en: Date | null;

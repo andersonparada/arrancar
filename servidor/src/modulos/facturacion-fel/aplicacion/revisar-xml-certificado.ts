@@ -21,10 +21,19 @@ function leer(lector: LectorDeXml, xml: Buffer): DteLeido | null {
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FECHA_Y_HORA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})?$/;
+
+/** Lo que dio el certificador se puede guardar: con un dato mal formado la solicitud no avanzaría nunca (§7.1). */
+function seEntiende({ autorizacion, serie, numero, certificadoEn }: CertificacionLeida): boolean {
+  const conFecha = FECHA_Y_HORA.test(certificadoEn) && !Number.isNaN(Date.parse(certificadoEn));
+  return UUID.test(autorizacion) && Boolean(serie) && Boolean(numero) && conFecha;
+}
+
 /** El XML certificado tiene que decir exactamente lo que se pidió (M3). */
 export function revisarXmlCertificado(lector: LectorDeXml, { xml, documento, autorizacion }: PorRevisar): Revision {
   const leido = leer(lector, xml);
-  if (!leido?.certificacion) return { motivo: 'ilegible' };
+  if (!leido?.certificacion || !seEntiende(leido.certificacion)) return { motivo: 'ilegible' };
   const campos = compararDte(dteEsperado(documento), leido);
   const otra = autorizacion && autorizacion.toUpperCase() !== leido.certificacion.autorizacion.toUpperCase();
   if (otra) campos.push('autorizacion');
