@@ -1,8 +1,10 @@
 import { and, asc, eq, gte, lt, ne } from 'drizzle-orm';
+import { momentoDeRegistro } from '../../../core/base-datos/momento-de-registro.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { LecturaDelPlanDeDinero } from '../../aplicacion/puertos/lecturas-del-dinero.js';
-import type { AjusteDeImpuesto, SeguimientoGuardado } from '../../dominio/dinero/entrada.js';
+import type { AjusteDeImpuesto } from '../../dominio/dinero/entrada.js';
+import type { Seguimiento } from '../../dominio/dinero/seguimiento.js';
 import type { RenglonPrevisto, RubroDelDinero } from '../../dominio/dinero/previsto.js';
 import { ajustesDeImpuestos } from './ajustes-de-impuestos.tablas.js';
 import { montoVigente } from './montos-de-renglones.sql.js';
@@ -42,20 +44,20 @@ export class PlanDelDineroDrizzle implements LecturaDelPlanDeDinero {
     return filas.map(({ monto, ...renglon }) => ({ ...renglon, centavos: aCentavos(monto) }));
   }
 
-  async seguimientos(): Promise<SeguimientoGuardado[]> {
+  async seguimientos(): Promise<Seguimiento[]> {
     const filas = await transaccionEnCurso()
-      .select()
+      .select({
+        id: seguimientos.id,
+        registradoEn: momentoDeRegistro(seguimientos.creadoEn),
+        renglonId: seguimientos.renglonId,
+        accion: seguimientos.accion,
+        monto: seguimientos.monto,
+        mesOrigen: seguimientos.mesOrigen,
+        mesNuevo: seguimientos.mesNuevo,
+      })
       .from(seguimientos)
-      .where(eq(seguimientos.vigente, true))
-      .orderBy(asc(seguimientos.creadoEn), asc(seguimientos.id));
-    return filas.map(({ id, renglonId, accion, monto, mesOrigen, mesNuevo }) => ({
-      id,
-      renglonId,
-      accion,
-      centavos: aCentavos(monto),
-      mesOrigen,
-      mesNuevo,
-    }));
+      .where(eq(seguimientos.vigente, true));
+    return filas.map(({ monto, ...marca }) => ({ ...marca, centavos: aCentavos(monto) }));
   }
 
   async ajustes(desdeElMes: string): Promise<AjusteDeImpuesto[]> {

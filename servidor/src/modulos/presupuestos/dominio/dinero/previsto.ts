@@ -1,9 +1,14 @@
 import type { MedidaDeRubro, SentidoDeRubro } from '../rubro.js';
+import { consumir, faltaEn, type Pieza } from './consumo.js';
+import { descontarNotas } from './notas.js';
 import type { Seguimiento } from './seguimiento.js';
 
+export type { Pieza } from './consumo.js';
+
 /**
- * Lo previsto que todavía falta. El primer hecho real consume lo previsto de su rubro; lo que la persona diga (mover,
- * «Ya se hizo», quitar) manda sobre lo que queda. Todo en centavos y sin IVA.
+ * Lo previsto que todavía falta. Los sucesos (los hechos reales y lo que dice la persona: mover, «Ya se hizo», quitar)
+ * se repasan en el orden en que se registraron: cada marca se aplica sobre lo que de verdad faltaba en ese momento.
+ * Todo en centavos y sin IVA.
  */
 
 export interface RubroDelDinero {
@@ -30,7 +35,11 @@ export interface RenglonPrevisto {
 export type MedidaQueConsume = 'gasto' | 'compra' | 'inversion' | 'ingreso' | 'planilla';
 
 export interface HechoQueConsume {
+  id: string;
+  /** Cuándo se registró (ISO en UTC); un documento corregido conserva el de su registro. */
+  registradoEn: string;
   mes: string;
+  /** Negativo en una nota que rebaja otro documento. */
   centavos: number;
   /** Lo que puede medir: una compra de inventario sin control de bodega es gasto y compra, y consume una sola vez. */
   medidas: readonly MedidaQueConsume[];
@@ -38,16 +47,11 @@ export interface HechoQueConsume {
   cuentaId?: string | null | undefined;
   /** No consume lo arrastrado de meses anteriores (la cuota patronal, que puede no estar presupuestada). */
   soloDelMes?: boolean;
-}
-
-export interface Pieza {
-  renglonId: string;
-  rubroId: string;
-  mes: string;
-  mesesParaPagar: number;
-  pendiente: number;
-  /** Salió de «mover»: no es lo que el renglón tenía en ese mes. */
-  movida: boolean;
+  /** Dinero recibido antes de la entrega (un anticipo): consume también lo de meses siguientes. */
+  adelantado?: boolean;
+  documentoId?: string | undefined;
+  /** El documento que esta nota rebaja. */
+  corrigeId?: string | null | undefined;
 }
 
 export interface EntradaDelPrevisto {
@@ -59,100 +63,48 @@ export interface EntradaDelPrevisto {
   restoQueSeIgnora: number;
 }
 
-/** Quita hasta `monto` de las piezas, en su orden; devuelve lo que no alcanzó a quitar. */
-function descontar(piezas: readonly Pieza[], monto: number, alDescontar?: (pieza: Pieza) => void): number {
-  let falta = monto;
-  for (const pieza of piezas) {
-    const quitado = Math.min(pieza.pendiente, falta);
-    if (quitado <= 0) continue;
+type Suceso = { registradoEn: string; id: string } & ({ hecho: HechoQueConsume } | { marca: Seguimiento });
+
+const comparar = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** En el orden en que se registraron; el identificador desempata. */
+function sucesosDe({ hechos, seguimientos }: EntradaDelPrevisto): Suceso[] {
+  const sucesos: Suceso[] = [
+    ...descontarNotas(hechos).map((hecho) => ({ registradoEn: hecho.registradoEn, id: hecho.id, hecho })),
+    ...seguimientos.map((marca) => ({ registradoEn: marca.registradoEn, id: marca.id, marca })),
+  ];
+  return sucesos.sort((a, b) => comparar(a.registradoEn, b.registradoEn) || comparar(a.id, b.id));
+}
+
+function piezasIniciales({ renglones }: EntradaDelPrevisto): Pieza[] {
+  return [...renglones]
+    .sort((a, b) => comparar(a.mes, b.mes) || comparar(a.id, b.id))
+    .map(({ id, rubroId, mes, mesesParaPagar, centavos }) => {
+      return { renglonId: id, rubroId, mes, mesesParaPagar, pendiente: centavos, movida: false, terminada: false };
+    });
+}
+
+/** Saca del mes de origen lo marcado, hasta lo que ahí falte; lo movido pasa a ser una pieza de su mes nuevo. */
+function aplicar(piezas: Pieza[], { renglonId, accion, centavos, mesOrigen, mesNuevo }: Seguimiento): void {
+  const delOrigen = piezas.filter((pieza) => pieza.renglonId === renglonId && pieza.mes === mesOrigen);
+  let sacado = 0;
+  for (const pieza of delOrigen) {
+    const quitado = Math.min(faltaEn(pieza), centavos - sacado);
     pieza.pendiente -= quitado;
-    falta -= quitado;
-    alDescontar?.(pieza);
+    sacado += quitado;
   }
-  return falta;
-}
-
-const porMes = (a: Pieza, b: Pieza) => a.mes.localeCompare(b.mes);
-
-/** Primero las del mismo mes; después, lo arrastrado de antes, de lo más viejo a lo más nuevo, y lo movido al final. */
-const delMesPrimero = (mes: string) => (a: Pieza, b: Pieza) =>
-  Number(b.mes === mes) - Number(a.mes === mes) || porMes(a, b) || Number(a.movida) - Number(b.movida);
-
-/** Las piezas de cada renglón, en el orden en que nacieron: lo original y cada cosa que se movió a otro mes. */
-function piezasDe(renglones: readonly RenglonPrevisto[], seguimientos: readonly Seguimiento[]): Pieza[] {
-  return renglones.flatMap(({ id, rubroId, mes, mesesParaPagar, centavos }) => {
-    const base = { renglonId: id, rubroId, mesesParaPagar };
-    const piezas: Pieza[] = [{ ...base, mes, pendiente: centavos, movida: false }];
-    for (const movido of seguimientos.filter((s) => s.renglonId === id && s.accion === 'mover')) {
-      // De lo más nuevo de ese mes: lo anterior es lo que los hechos ya consumieron.
-      const delOrigen = piezas.filter((pieza) => pieza.mes === movido.mesOrigen).reverse();
-      const sinMover = descontar(delOrigen, movido.centavos);
-      const pendiente = movido.centavos - sinMover;
-      piezas.push({ ...base, mes: movido.mesNuevo ?? mes, pendiente, movida: true });
-    }
-    return piezas;
-  });
-}
-
-/** Los ingresos se consumen en conjunto; la planilla, en sus rubros; lo demás, por concepto o cuenta. */
-function consume(rubro: RubroDelDinero, hecho: HechoQueConsume): boolean {
-  if (hecho.medidas.includes('planilla')) return rubro.esDePlanilla;
-  if (!hecho.medidas.includes(rubro.mide as MedidaQueConsume)) return false;
-  if (rubro.mide === 'ingreso') return true;
-  return (
-    rubro.conceptoIds.includes(hecho.conceptoId ?? '') || (!!hecho.cuentaId && rubro.cuentaIds.includes(hecho.cuentaId))
-  );
-}
-
-/** Un hecho consume lo de su mes y lo arrastrado de antes. */
-const alcanza = ({ mes, soloDelMes }: HechoQueConsume, pieza: Pieza) =>
-  soloDelMes ? pieza.mes === mes : pieza.mes <= mes;
-
-const claveDe = ({ rubroId, mes }: Pieza) => `${rubroId}|${mes}`;
-
-/**
- * Antes que lo movido se consume lo que queda del mes del que salió: un hecho ya contado al mover no vuelve a consumir
- * lo que se movió. `nacidas` trae las piezas en el orden en que nacieron.
- */
-function loAnteriorPrimero(candidatas: readonly Pieza[], nacidas: readonly Pieza[]): Pieza[] {
-  return candidatas.flatMap((pieza) =>
-    nacidas
-      .slice(0, nacidas.indexOf(pieza) + 1)
-      .filter((anterior) => anterior.renglonId === pieza.renglonId && candidatas.includes(anterior)),
-  );
-}
-
-function consumirHechos(piezas: readonly Pieza[], { rubros, hechos }: EntradaDelPrevisto): Set<string> {
-  const conGasto = new Set<string>();
-  const orden = new Map([...rubros].sort((a, b) => a.orden - b.orden).map((rubro, i) => [rubro.id, i]));
-  for (const hecho of [...hechos].sort((a, b) => a.mes.localeCompare(b.mes))) {
-    const suyos = new Set(rubros.filter((rubro) => consume(rubro, hecho)).map(({ id }) => id));
-    const candidatas = piezas
-      .filter((pieza) => suyos.has(pieza.rubroId) && alcanza(hecho, pieza))
-      .sort((a, b) => delMesPrimero(hecho.mes)(a, b) || orden.get(a.rubroId)! - orden.get(b.rubroId)!);
-    descontar(loAnteriorPrimero(candidatas, piezas), hecho.centavos, (pieza) => conGasto.add(claveDe(pieza)));
-  }
-  return conGasto;
-}
-
-/** Un resto pequeño de un rubro y mes que ya tuvo gasto se da por terminado. */
-function ignorarRestos(piezas: readonly Pieza[], conGasto: ReadonlySet<string>, limite: number): void {
-  for (const clave of conGasto) {
-    const suyas = piezas.filter((pieza) => claveDe(pieza) === clave);
-    if (suyas.reduce((total, pieza) => total + pieza.pendiente, 0) > limite) continue;
-    for (const pieza of suyas) pieza.pendiente = 0;
-  }
+  const origen = delOrigen[0];
+  if (accion !== 'mover' || !origen || sacado === 0) return;
+  piezas.push({ ...origen, mes: mesNuevo ?? origen.mes, pendiente: sacado, movida: true, terminada: false });
 }
 
 /** Lo que falta de cada renglón, en las piezas y meses en que ahora se espera. */
 export function loQueFalta(entrada: EntradaDelPrevisto): Pieza[] {
-  const piezas = piezasDe(entrada.renglones, entrada.seguimientos);
-  const conGasto = consumirHechos(piezas, entrada);
-  ignorarRestos(piezas, conGasto, entrada.restoQueSeIgnora);
-  for (const { renglonId, accion, centavos, mesOrigen } of entrada.seguimientos) {
-    if (accion === 'mover') continue;
-    const suyas = piezas.filter((pieza) => pieza.renglonId === renglonId && pieza.mes === mesOrigen);
-    descontar(suyas, centavos);
+  const piezas = piezasIniciales(entrada);
+  const reglas = { rubros: entrada.rubros, restoQueSeIgnora: entrada.restoQueSeIgnora };
+  for (const suceso of sucesosDe(entrada)) {
+    if ('marca' in suceso) aplicar(piezas, suceso.marca);
+    else consumir(piezas, suceso.hecho, reglas);
   }
-  return piezas.filter((pieza) => pieza.pendiente > 0);
+  return piezas.filter((pieza) => faltaEn(pieza) > 0);
 }

@@ -11,7 +11,7 @@ import type { MovimientoDeCompra } from '../../dominio/contra-real/entrada.js';
 import { medidasDe, type MarcasDeLinea } from '../../dominio/contra-real/medidas-de-linea.js';
 import { costoDeLaLinea, signoDelDocumento } from './costo-de-compra.sql.js';
 
-export type LineaDeCompra = Omit<MovimientoDeCompra, 'medida'> & { medidas: ReturnType<typeof medidasDe> };
+type LineaDeCompra = Omit<MovimientoDeCompra, 'medida'> & { medidas: ReturnType<typeof medidasDe> };
 
 type Fila = MarcasDeLinea & { conceptoId: string; concepto: string; mes: string; anterior: boolean; monto: string };
 
@@ -41,7 +41,7 @@ export class RealDeComprasDrizzle implements LecturaDeCompras {
   }
 
   /** Como `movimientos`, pero cada compra una sola vez, con todo lo que puede medir. */
-  async lineas({ desde, antesDe }: RangoDelReporte): Promise<LineaDeCompra[]> {
+  private async lineas({ desde, antesDe }: RangoDelReporte): Promise<LineaDeCompra[]> {
     const { rows } = await transaccionEnCurso().execute<Fila>(sql`
       select ${lineasDeDocumento.conceptoId} as "conceptoId", ${conceptosDeGasto.nombre} as concepto,
         to_char(m.fecha, 'YYYY-MM-01') as mes, ${lineasDeDocumento.esActivoFijo} as "esActivoFijo",

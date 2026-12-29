@@ -29,9 +29,19 @@ export interface PagoPendiente {
   documentoDeVentaId?: string;
 }
 
+/** Lo que identifica un hecho y dice cuándo se registró: Presupuestos repasa todo en ese orden. */
+export interface HechoRegistrado {
+  /** El del documento. */
+  id: string;
+  /** Cuándo se registró (`momentoDeRegistro`); un documento corregido conserva el primero. */
+  registradoEn: string;
+}
+
 /** Una venta o una planilla que ya ocurrió. */
-export interface HechoDeDinero {
+export interface HechoDeDinero extends HechoRegistrado {
   clase: 'venta' | 'planilla';
+  /** Solo en una nota: el documento que rebaja. */
+  corrigeId?: string | null;
   /** Primer día del mes. */
   mes: string;
   /** Sin IVA. */

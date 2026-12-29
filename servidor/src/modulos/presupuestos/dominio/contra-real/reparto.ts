@@ -15,7 +15,7 @@ const EGRESOS = [
 /** Dónde cae lo que no tiene rubro: su medida, o el grupo propio del costo de lo vendido. */
 export type GrupoSinRubro = 'ingreso' | 'gasto' | 'compra' | 'inversion' | 'costo_de_lo_vendido';
 
-function grupoDeCuenta({ rubroContable, naturaleza }: CuentaDeResultados): GrupoSinRubro {
+export function grupoDeCuenta({ rubroContable, naturaleza }: CuentaDeResultados): GrupoSinRubro {
   if (rubroContable === 'costo_de_ventas') return 'costo_de_lo_vendido';
   if (INGRESOS.includes(rubroContable ?? '')) return 'ingreso';
   if (EGRESOS.includes(rubroContable ?? '')) return 'gasto';

@@ -72,10 +72,19 @@ describe('libro de ventas', () => {
 
     const { hechos } = await respuestaDe(cobros.escenario.cuenta, 'Libro de ventas');
 
-    // 10,000 de la factura y 2,000 de la especial, menos los 1,120 de la nota de abono, que no lleva IVA.
-    expect(hechos).toMatchObject([
-      { baseCentavos: 1_000_000, ivaCentavos: 120_000, totalCentavos: 1_120_000, consumeCentavos: 1_088_000 },
+    // 10,000 de la factura y 2,000 de la especial, menos los 1,120 de la nota de abono, que no lleva IVA y rebaja la
+    // factura. Cada documento llega por separado, con cuándo se registró.
+    const suma = (campo: 'baseCentavos' | 'ivaCentavos' | 'totalCentavos' | 'consumeCentavos') =>
+      hechos!.reduce((total, hecho) => total + hecho[campo], 0);
+    expect(
+      [suma('baseCentavos'), suma('ivaCentavos'), suma('totalCentavos'), suma('consumeCentavos')],
+      JSON.stringify(hechos),
+    ).toEqual([1_000_000, 120_000, 1_120_000, 1_088_000]);
+    expect(hechos).toHaveLength(3);
+    expect(hechos!.filter(({ corrigeId }) => corrigeId === factura.libro)).toMatchObject([
+      { consumeCentavos: -112_000 },
     ]);
+    expect(hechos!.every(({ registradoEn }) => /^\d{4}-\d\d-\d\dT[\d:]{8}\.\d{6}Z$/.test(registradoEn))).toBe(true);
   });
 
   it('la retención sin cobrar llega aunque su mes sea anterior a lo que se consulta', async () => {

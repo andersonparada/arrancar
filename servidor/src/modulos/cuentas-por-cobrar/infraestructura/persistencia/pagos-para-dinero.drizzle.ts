@@ -1,4 +1,5 @@
 import { and, eq, gte, inArray } from 'drizzle-orm';
+import { momentoDeRegistro } from '../../../core/base-datos/momento-de-registro.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { HechoDeDinero, PagoPendiente } from '../../../core/contratos/presupuestos-dinero.contratos.js';
@@ -35,23 +36,34 @@ export async function cobrosPendientes(documentos: readonly DocumentoAlCorte[]):
   });
 }
 
+type VentaDeControl = { id: string; registradoEn: string; fecha: string; total: string; tipoDeCambio: string };
+
+function aHecho({ id, registradoEn, fecha, total, tipoDeCambio }: VentaDeControl): HechoDeDinero {
+  const centavos = Math.round(aCentavos(total) * Number(tipoDeCambio));
+  return {
+    id,
+    registradoEn,
+    clase: 'venta',
+    mes: `${fecha.slice(0, 7)}-01`,
+    baseCentavos: centavos,
+    ivaCentavos: 0,
+    totalCentavos: centavos,
+    consumeCentavos: centavos,
+    exportacionCentavos: 0,
+  };
+}
+
 /** Las ventas de control (sin factura electrónica): las formales las cuenta el libro de ventas. */
 export async function ventasDeControl(desde: string): Promise<HechoDeDinero[]> {
   const filas = await transaccionEnCurso()
-    .select({ fecha: ventas.fecha, total: ventas.total, tipoDeCambio: ventas.tipoDeCambio })
+    .select({
+      id: ventas.id,
+      registradoEn: momentoDeRegistro(ventas.creadoEn),
+      fecha: ventas.fecha,
+      total: ventas.total,
+      tipoDeCambio: ventas.tipoDeCambio,
+    })
     .from(ventas)
     .where(and(eq(ventas.clase, 'control'), eq(ventas.estado, 'vigente'), gte(ventas.fecha, desde)));
-  return filas.map(({ fecha, total, tipoDeCambio }) => {
-    const centavos = Math.round(aCentavos(total) * Number(tipoDeCambio));
-    const mes = `${fecha.slice(0, 7)}-01`;
-    return {
-      clase: 'venta',
-      mes,
-      baseCentavos: centavos,
-      ivaCentavos: 0,
-      totalCentavos: centavos,
-      consumeCentavos: centavos,
-      exportacionCentavos: 0,
-    };
-  });
+  return filas.map(aHecho);
 }

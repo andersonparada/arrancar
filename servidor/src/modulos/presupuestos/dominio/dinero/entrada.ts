@@ -10,10 +10,6 @@ export interface AjusteDeImpuesto {
   motivo: string | null;
 }
 
-export interface SeguimientoGuardado extends Seguimiento {
-  id: string;
-}
-
 export interface Parametros {
   restoQueSeIgnora: number;
   calcularImpuestos: boolean;
@@ -27,6 +23,14 @@ export interface ImpuestosDeLaEmpresa {
   primerMesSinDeclarar: string | null;
 }
 
+/** Las cuentas contables con que se reconoce el dinero que se movió sin documento. */
+export interface EnlacesContables {
+  cuentaDeConceptoBancario: ReadonlyMap<string, string>;
+  /** La llave nula es la de «todos los conceptos». */
+  cuentaDeConceptoDeGasto: ReadonlyMap<string | null, string>;
+  cuentasDeIngreso: ReadonlySet<string>;
+}
+
 /** Todo lo que «Dinero por mes» necesita, ya leído. */
 export interface DatosDelDinero {
   hoy: string;
@@ -34,8 +38,12 @@ export interface DatosDelDinero {
   meses: number;
   rubros: readonly RubroDelDinero[];
   renglones: readonly RenglonPrevisto[];
-  seguimientos: readonly SeguimientoGuardado[];
+  seguimientos: readonly Seguimiento[];
   compras: readonly HechoQueConsume[];
+  /** Nulo sin Contabilidad. */
+  contabilidad: EnlacesContables | null;
+  /** Si algún módulo registra las ventas (Libro de ventas o Ventas y cobros). */
+  conVentas: boolean;
   /** El IVA que da crédito, por mes de la factura. */
   creditoPorMes: ReadonlyMap<string, number>;
   /** Lo propio de las compras: las retenciones que la empresa practicó y falta enterar. */

@@ -104,7 +104,7 @@ describe('un renglón repartido en dos meses', () => {
     const datos = datosDeDinero({
       rubros: [ABONO],
       renglones: [renglonDe('abono', '2027-06', 1000)],
-      compras: [compra('2027-05', 1000, 'abono')],
+      compras: [{ ...compra('2027-05', 1000, 'abono'), registradoEn: '2027-05-20T00:00:00.000000Z' }],
       seguimientos: [movido('abono:2027-06', 1000, '2027-05')],
     });
 

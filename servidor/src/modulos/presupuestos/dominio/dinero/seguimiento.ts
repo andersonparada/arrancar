@@ -2,6 +2,9 @@ export const ACCIONES_DE_SEGUIMIENTO = ['ya_se_hizo', 'mover', 'quitar'] as cons
 export type AccionDeSeguimiento = (typeof ACCIONES_DE_SEGUIMIENTO)[number];
 
 export interface Seguimiento {
+  id: string;
+  /** Cuándo se anotó (ISO en UTC). */
+  registradoEn: string;
   renglonId: string;
   accion: AccionDeSeguimiento;
   centavos: number;

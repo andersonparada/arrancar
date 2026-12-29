@@ -12,13 +12,13 @@ import type {
   RepositorioDeDinero,
   SeguimientoNuevo,
 } from '../aplicacion/puertos/repositorio-de-dinero.js';
-import type { SeguimientoGuardado } from '../dominio/dinero/entrada.js';
 import type { RenglonPrevisto, RubroDelDinero } from '../dominio/dinero/previsto.js';
+import type { Seguimiento } from '../dominio/dinero/seguimiento.js';
 import { ModulosDeLaCuentaDePrueba } from './dobles-de-origenes.js';
 import { q, TASAS } from './dinero.js';
 
 export class DineroEnMemoria implements RepositorioDeDinero {
-  readonly marcas: Array<SeguimientoNuevo & { id: string; vigente: boolean }> = [];
+  readonly marcas: Array<SeguimientoNuevo & Seguimiento & { vigente: boolean }> = [];
   impuestos: ImpuestoAnotado[] = [];
 
   tomarTurno = async () => {};
@@ -29,14 +29,15 @@ export class DineroEnMemoria implements RepositorioDeDinero {
 
   async agregarSeguimiento(nuevo: SeguimientoNuevo) {
     const id = `marca-${this.marcas.length + 1}`;
-    this.marcas.push({ ...nuevo, id, vigente: true });
+    const registradoEn = `2027-05-10T12:00:00.${String(this.marcas.length).padStart(6, '0')}Z`;
+    this.marcas.push({ ...nuevo, id, registradoEn, vigente: true });
     return id;
   }
 
   async seguimientoVigente(id: string) {
     const marca = this.marcas.find((m) => m.id === id && m.vigente);
     if (!marca) return null;
-    const { vigente: _, claveDeIdempotencia: __, ...registrada } = marca;
+    const { vigente: _, claveDeIdempotencia: __, registradoEn: ___, ...registrada } = marca;
     return registrada;
   }
 
@@ -44,7 +45,7 @@ export class DineroEnMemoria implements RepositorioDeDinero {
     this.marcas.find((marca) => marca.id === id)!.vigente = false;
   }
 
-  vigentes(): SeguimientoGuardado[] {
+  vigentes(): Seguimiento[] {
     return this.marcas.filter((marca) => marca.vigente);
   }
 
@@ -82,6 +83,7 @@ function dependenciasDe(empresa: EmpresaDePrueba, repositorio: DineroEnMemoria, 
       ajustes: async () => repositorio.impuestos,
     },
     compras: SIN_COMPRAS,
+    contabilidad: SIN_ENLACES,
     vecinos: {
       aportes: async (_, consulta) => {
         consultas.push(consulta);
@@ -89,13 +91,23 @@ function dependenciasDe(empresa: EmpresaDePrueba, repositorio: DineroEnMemoria, 
       },
       regimenEn: async () => ({ iva: 'general', isr: null }),
     },
-    configuracion: {
-      parametros: async () => ({ restoQueSeIgnora: q(100), calcularImpuestos: true }),
-      tasas: async () => TASAS,
-    },
+    configuracion: CONFIGURACION,
   };
   return dependencias;
 }
+
+const SIN_ENLACES: DependenciasDeLectura['contabilidad'] = {
+  enlaces: async () => ({
+    cuentaDeConceptoBancario: new Map(),
+    cuentaDeConceptoDeGasto: new Map(),
+    cuentasDeIngreso: new Set(),
+  }),
+};
+
+const CONFIGURACION: DependenciasDeLectura['configuracion'] = {
+  parametros: async () => ({ restoQueSeIgnora: q(100), calcularImpuestos: true }),
+  tasas: async () => TASAS,
+};
 
 const SIN_COMPRAS: DependenciasDeLectura['compras'] = {
   hechos: async () => [],

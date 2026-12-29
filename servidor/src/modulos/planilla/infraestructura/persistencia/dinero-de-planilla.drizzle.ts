@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { momentoDeRegistro } from '../../../core/base-datos/momento-de-registro.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { HechoDeDinero, PagoPendiente } from '../../../core/contratos/presupuestos-dinero.contratos.js';
@@ -59,19 +60,22 @@ export async function pagosDePlanilla(): Promise<PagoPendiente[]> {
 }
 
 /**
- * Lo devengado y la cuota patronal de las planillas aprobadas: consumen lo previsto de los rubros de la planilla. Las
- * prestaciones no.
+ * Lo devengado y la cuota patronal de cada planilla aprobada: consumen lo previsto de los rubros de la planilla. Las
+ * prestaciones no. Se registra al aprobarla.
  */
 export async function planillasAprobadas(desde: string): Promise<HechoDeDinero[]> {
+  const momento = momentoDeRegistro(sql`coalesce(aprobada_en, creado_en)`);
   const filas = await filasDe(sql`
-    select to_char(fecha_de_devengo, 'YYYY-MM-01') as mes, sum(total_devengado)::text as monto,
-           coalesce(sum(total_aportes), 0)::text as patronal
+    select id::text as id, ${momento} as "registradoEn", to_char(fecha_de_devengo, 'YYYY-MM-01') as mes,
+           total_devengado::text as monto, coalesce(total_aportes, 0)::text as patronal
       from planilla.planillas
-     where estado in ('aprobada', 'pagada') and tipo in ('ordinaria', 'complementaria') and fecha_de_devengo >= ${desde}::date
-     group by 1`);
-  return filas.map(({ mes, monto, patronal }) => {
+     where estado in ('aprobada', 'pagada') and tipo in ('ordinaria', 'complementaria')
+       and fecha_de_devengo >= ${desde}::date`);
+  return filas.map(({ id, registradoEn, mes, monto, patronal }) => {
     const centavos = aCentavos(monto!);
     return {
+      id: id!,
+      registradoEn: registradoEn!,
       clase: 'planilla',
       mes: mes!,
       baseCentavos: centavos,

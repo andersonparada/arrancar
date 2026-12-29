@@ -9,6 +9,7 @@ import { QuitarAtrasados } from '../aplicacion/casos-uso/dinero/quitar-atrasados
 import { rutasDelDinero } from '../http/dinero.rutas.js';
 import { ConfiguracionDelDineroEnConfiguracion } from '../infraestructura/configuracion-del-dinero.js';
 import { ComprasParaDineroDrizzle } from '../infraestructura/persistencia/compras-para-dinero.drizzle.js';
+import { EnlacesContablesDrizzle } from '../infraestructura/persistencia/enlaces-contables.drizzle.js';
 import { PlanDelDineroDrizzle } from '../infraestructura/persistencia/plan-del-dinero.drizzle.js';
 import { RepositorioDeDineroDrizzle } from '../infraestructura/persistencia/repositorio-de-dinero.drizzle.js';
 import { VecinosDelDineroEnMediador } from '../infraestructura/vecinos-del-dinero.js';
@@ -21,6 +22,7 @@ export function rutasDeDinero() {
     modulosActivos: new ModulosActivosDeLaCuentaEnRegistro(),
     plan: new PlanDelDineroDrizzle(),
     compras: new ComprasParaDineroDrizzle(),
+    contabilidad: new EnlacesContablesDrizzle(),
     vecinos: new VecinosDelDineroEnMediador(),
     configuracion: new ConfiguracionDelDineroEnConfiguracion(),
   });

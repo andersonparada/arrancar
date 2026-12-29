@@ -1,5 +1,5 @@
 import { desc, eq, sql } from 'drizzle-orm';
-import { enlaces } from '../../../contabilidad/infraestructura/persistencia/enlaces.tablas.js';
+import { momentoDeRegistro } from '../../../core/base-datos/momento-de-registro.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PagoPendiente } from '../../../core/contratos/presupuestos-dinero.contratos.js';
@@ -13,29 +13,43 @@ import {
 import { retenciones } from '../../../libro-de-compras/infraestructura/persistencia/retenciones.tablas.js';
 import type { ComprasParaDinero } from '../../aplicacion/puertos/lecturas-del-dinero.js';
 import { desplazarMes } from '../../dominio/meses.js';
+import type { EnlacesContables } from '../../dominio/dinero/entrada.js';
 import type { HechoQueConsume } from '../../dominio/dinero/previsto.js';
-import { signoDelDocumento } from './costo-de-compra.sql.js';
-import { RealDeComprasDrizzle } from './real-de-compras.drizzle.js';
+import { medidasDe, type MarcasDeLinea } from '../../dominio/contra-real/medidas-de-linea.js';
+import { costoDeLaLinea, signoDelDocumento } from './costo-de-compra.sql.js';
 
-const SIN_FIN = '9999-01-01';
+type FilaDeCompra = MarcasDeLinea & {
+  documentoId: string;
+  corrigeId: string | null;
+  registradoEn: string;
+  conceptoId: string;
+  mes: string;
+  monto: string;
+};
 
-/** La cuenta de cada concepto según los enlaces de Contabilidad; la de «todos los conceptos» si no tiene la suya. */
-async function cuentasPorConcepto(): Promise<(conceptoId: string) => string | null> {
-  const filas = await transaccionEnCurso().select().from(enlaces).where(eq(enlaces.rol, 'gasto_por_concepto'));
-  const porLlave = new Map(filas.map((fila) => [fila.llave, fila.cuentaId]));
-  return (conceptoId) => porLlave.get(conceptoId) ?? porLlave.get(null) ?? null;
-}
+const aHecho = ({ monto, documentoId, corrigeId, registradoEn, conceptoId, mes, ...marcas }: FilaDeCompra) => {
+  const medidas = medidasDe(marcas);
+  const id = `${documentoId}:${conceptoId}:${medidas.join()}`;
+  return { id, documentoId, corrigeId, registradoEn, conceptoId, mes, medidas, centavos: aCentavos(monto) };
+};
 
 export class ComprasParaDineroDrizzle implements ComprasParaDinero {
-  async hechos(desde: string, conContabilidad: boolean): Promise<HechoQueConsume[]> {
-    const lineas = await new RealDeComprasDrizzle().lineas({ desde, antesDe: SIN_FIN });
-    const cuentaDe = conContabilidad ? await cuentasPorConcepto() : () => null;
-    return lineas.map(({ conceptoId, mes, centavos, medidas }) => ({
-      conceptoId,
-      cuentaId: cuentaDe(conceptoId),
-      mes,
-      centavos,
-      medidas,
+  /** Documento por documento y solo lo vigente: un anulado no consume. */
+  async hechos(desde: string, enlaces: EnlacesContables | null): Promise<HechoQueConsume[]> {
+    const { rows } = await transaccionEnCurso().execute<FilaDeCompra>(sql`
+      select ${documentos.id} as "documentoId", ${documentos.documentoAfectadoId} as "corrigeId",
+        ${momentoDeRegistro(documentos.creadoEn)} as "registradoEn", ${lineasDeDocumento.conceptoId} as "conceptoId",
+        to_char(${documentos.fechaEmision}, 'YYYY-MM-01') as mes, ${lineasDeDocumento.esActivoFijo} as "esActivoFijo",
+        ${lineasDeDocumento.esInventario} as "esInventario", ${lineasDeDocumento.enPuenteDeInventario} as "enPuente",
+        coalesce(${documentos.claseDeCargo} = 'intereses', false) as intereses,
+        sum(${signoDelDocumento} * ${costoDeLaLinea}) as monto
+      from ${lineasDeDocumento} join ${documentos} on ${documentos.id} = ${lineasDeDocumento.documentoId}
+      where ${documentos.estado} = 'vigente' and ${documentos.fechaEmision} >= ${desde}::date
+      group by 1, 2, 3, 4, 5, 6, 7, 8, 9`);
+    const cuentas = enlaces?.cuentaDeConceptoDeGasto;
+    return rows.map(aHecho).map((hecho) => ({
+      ...hecho,
+      cuentaId: cuentas?.get(hecho.conceptoId) ?? cuentas?.get(null) ?? null,
     }));
   }
 
