@@ -209,7 +209,7 @@ describe('las novedades sin tomar de quien ya se fue', () => {
 describe('la revisión del cierre', () => {
   it('dice cuántos reintegros siguen por pagar, sin montos ni personas', async () => {
     const hoy = new Date();
-    const revision = await cuenta.propietario.get(
+    const revision = await cuenta.propietario.post(
       `/api/contabilidad/periodos/${hoy.getUTCFullYear()}/${hoy.getUTCMonth() + 1}/revision`,
     );
     ok(revision);

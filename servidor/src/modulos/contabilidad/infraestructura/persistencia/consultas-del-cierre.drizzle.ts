@@ -23,6 +23,8 @@ import type {
   LineasSinTerceroDeCuenta,
   ResumenDelMes,
 } from '../../aplicacion/puertos/puertos-de-cierre.js';
+import { resultadosDeLaApertura } from './resultados-de-la-apertura.js';
+import type { ResultadosDeLaApertura } from '../../dominio/cierre/resultados-de-la-apertura.js';
 import { lineasSinTerceroDelMes } from './lineas-sin-tercero.js';
 import type { ClaveDePeriodo } from '../../dominio/periodo.js';
 import { enlaces } from './enlaces.tablas.js';
@@ -56,6 +58,10 @@ async function contar(consulta: PromiseLike<Array<{ total: number }>>): Promise<
 export class ConsultasDelCierreDrizzle implements ConsultasDelCierre {
   lineasSinTercero(clave: ClaveDePeriodo): Promise<LineasSinTerceroDeCuenta[]> {
     return lineasSinTerceroDelMes(clave);
+  }
+
+  resultadosDeLaApertura(): Promise<ResultadosDeLaApertura> {
+    return resultadosDeLaApertura();
   }
 
   corregidoDespuesDe(corte: string): Promise<CorregidoDespues[]> {

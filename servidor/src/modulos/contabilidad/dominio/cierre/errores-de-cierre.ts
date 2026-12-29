@@ -90,3 +90,15 @@ export class ReversaEnOtroPeriodo extends ReglaDeNegocioInfringida {
     super(mensajeDeReversaAjena(nombreDelMes(`${periodo}-01`), ajenas), { periodo });
   }
 }
+
+/** El período 13 no es un mes: lo cierra el cierre del ejercicio, con sus partidas. */
+export class UseCerrarEjercicio extends ReglaDeNegocioInfringida {
+  readonly codigo = 'use_cerrar_ejercicio';
+
+  constructor() {
+    super(
+      'El período de cierre del ejercicio no se cierra como un mes: se cerrará con el cierre del año, que todavía no ' +
+        'está disponible.',
+    );
+  }
+}

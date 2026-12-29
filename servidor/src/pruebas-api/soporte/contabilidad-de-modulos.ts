@@ -14,7 +14,7 @@ export async function crearCuentaDeDetalle(
     resultados?: boolean;
     naturaleza?: 'deudora' | 'acreedora';
     /** Para los roles que solo admiten ciertos rubros; sin él, el de efectivo o el de gastos. */
-    rubro?: 'otros_activos' | 'capital';
+    rubro?: 'otros_activos' | 'capital' | 'resultados_acumulados';
   },
 ): Promise<string> {
   const resultados = por.resultados ?? false;
@@ -55,7 +55,7 @@ export async function partidasDelOrigen(modulo: string, documentoId: string): Pr
 
 /** Los hallazgos de la revisión del mes de hoy cuyo texto menciona la cuenta (su código y nombre, p. ej. «1.5 Caja chica»). */
 export async function hallazgosDeLaCuenta(cliente: ClienteApi, cuenta: string): Promise<string[]> {
-  const respuesta = await cliente.get(`${deMes(Number(HOY.slice(5, 7)), Number(HOY.slice(0, 4)))}/revision`);
+  const respuesta = await cliente.post(`${deMes(Number(HOY.slice(5, 7)), Number(HOY.slice(0, 4)))}/revision`);
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
   return (respuesta.cuerpo.hallazgos as { codigo: string; mensaje: string }[])
     .filter(({ codigo, mensaje }) => codigo === 'cuadratura_con_diferencia' && mensaje.includes(cuenta))

@@ -68,6 +68,7 @@ export function avisosDeLaVistaPrevia(vista: VistaPreviaDeAperturas, nombres: Re
     avisos.push({ tono: 'alerta', texto: `Falta enlazar una cuenta para: ${roles}. Hágalo en Enlaces contables.` });
   }
   avisos.push(...avisosDeModulos(vista));
+  if (vista.avisoDeResultados) avisos.push({ tono: 'alerta', texto: vista.avisoDeResultados });
   if (!vista.puente.hayPartidaDelContador && hayQueCuadrar(vista)) {
     const texto = 'El contador todavía no ha escrito su partida de apertura.';
     avisos.push({ tono: 'info', texto, escribirApertura: true });

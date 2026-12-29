@@ -105,7 +105,7 @@ describe('un año anterior', () => {
     expect(cambios).toEqual([0, 0]);
     expect(avisos).toContainEqual(expect.stringContaining('año anterior'));
     const mes = deMes(Number(HOY.slice(5, 7)), Number(HOY.slice(0, 4)));
-    const { cuerpo } = await h.propietario.get(`${mes}/revision`);
+    const { cuerpo } = await h.propietario.post(`${mes}/revision`);
     expect(cuerpo.hallazgos).toContainEqual(
       expect.objectContaining({ codigo: 'soportes_retirados_de_ejercicio_anterior', nivel: 'aviso' }),
     );

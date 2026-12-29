@@ -46,7 +46,7 @@ export const HOJA_DE_FIRMA = [
   'NIT:',
   'Fecha:',
   'Firma:',
-  'Versión: Propuesta 2, 2026-12-28',
+  'Versión: Propuesta 3, 2026-12-28',
 ];
 
 const cuentas = (): string[][] => {

@@ -254,7 +254,8 @@ describe('la nota quedó en la contabilidad del año anterior', () => {
 
     await rebajar(h, lineaId, { monto: '100.00', sobre: sobreSaldos(saldoId) });
     const pendientes = await h.hechosConError();
-    const ajustes = await crearCuentaDeDetalle(h.propietario, { codigo: '6.9', nombre: 'Ajustes', resultados: true });
+    const datos = { codigo: '8', nombre: 'Ajustes', rubro: 'resultados_acumulados' as const };
+    const ajustes = await crearCuentaDeDetalle(h.propietario, datos);
     const enlace = await enlazar(h.propietario, 'ajustes_de_ejercicios_anteriores', { cuentaId: ajustes });
     expect(enlace.estado, JSON.stringify(enlace.cuerpo)).toBe(200);
     const reproceso = await h.propietario.post(`${RUTA_DE_HECHOS}/reprocesar`, {});

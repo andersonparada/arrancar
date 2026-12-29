@@ -180,7 +180,7 @@ export function conMonto(
 /** La fecha en que puede ir al período 13 de cierre: solo el 31 de diciembre. */
 export const esFinDeAnio = (fecha: string): boolean => fecha.slice(5) === '12-31';
 
-const TIPOS_DEL_PERIODO_13: TipoDePartida[] = ['ajuste', 'cierre', 'correccion'];
+const TIPOS_DEL_PERIODO_13: TipoDePartida[] = ['ajuste', 'correccion'];
 
 /** El período 13 solo se ofrece el 31 de diciembre y para los tipos que el servidor acepta ahí. */
 export const admitePeriodo13 = (tipo: TipoDePartida, fecha: string): boolean =>

@@ -9063,3 +9063,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   tarde da el mismo séptimo que calcular todo junto (el asueto entra en la base aunque el día se anotara como común; lo
   confirma el contador) y cuatro leves. Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
 
+- **2026-12-28 · CA-1 (cierre anual, lo urgente: CA-1a a CA-1c, CA-2 y CA-3a).** La partida de cierre ya no se hace a
+  mano y el 13 no se cierra ni se imprime en definitivo hasta CA-8; el rubro de una cuenta no cambia con un enlace que lo
+  pide ni con meses cerrados; la revisión de un mes es `POST`; la apertura avisa de las ventas y gastos que faltan o
+  sobran; y la nomenclatura sugerida trae 2.1.29 Gastos acumulados por pagar. Detalle y lo que queda, en
+  `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-1 a CA-3a: cómo quedó».

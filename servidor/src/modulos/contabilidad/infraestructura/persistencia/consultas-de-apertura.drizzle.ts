@@ -29,6 +29,8 @@ import {
   tardiasAnuladas,
 } from './registradas-tarde.sql.js';
 import type { RepositorioPartidasDrizzle } from './repositorio-partidas.drizzle.js';
+import type { ResultadosDeLaApertura } from '../../dominio/cierre/resultados-de-la-apertura.js';
+import { resultadosDeLaApertura } from './resultados-de-la-apertura.js';
 
 /** Las que escribe el contador: tipo apertura sin módulo de origen y todavía vigentes (no anuladas). */
 const delContador = and(eq(partidas.tipo, 'apertura'), isNull(partidas.origenModulo), ne(partidas.estado, 'anulada'));
@@ -36,6 +38,10 @@ const delContador = and(eq(partidas.tipo, 'apertura'), isNull(partidas.origenMod
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
   constructor(private readonly repositorio: Pick<RepositorioPartidasDrizzle, 'buscarParaCambiar'>) {}
+
+  resultadosDeLaApertura(): Promise<ResultadosDeLaApertura> {
+    return resultadosDeLaApertura();
+  }
 
   async partidaDelContador(cuentaDeLaPuenteId: string | null): Promise<PartidaDelContador> {
     const [partida] = await transaccionEnCurso().select({ id: partidas.id }).from(partidas).where(delContador).limit(1);

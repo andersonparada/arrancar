@@ -23,6 +23,7 @@ import {
 } from './hallazgos-del-mes.js';
 import { hallazgoDeAperturaSinArmar } from './hallazgo-de-apertura-sin-armar.js';
 import { hallazgoDeLineasSinTercero } from './hallazgo-de-lineas-sin-tercero.js';
+import { hallazgoDeResultadosDeApertura } from './hallazgo-de-resultados-de-apertura.js';
 import { huellaDeLaRevision } from './huella-de-la-revision.js';
 import { RevisorDeCuentas } from './revisor-de-cuentas.js';
 
@@ -78,11 +79,16 @@ export class ArmadorDeRevision {
         ...hallazgosDeAvisos(await this.dependencias.avisosDeModulos.delMes(operador, fechasDeClave(clave))),
         ...(await this.cuentas.revisar(operador, clave)),
         ...(await this.delCalendario(operador, { clave, inicio })),
-        ...hallazgoDeAperturaSinArmar(inicio),
+        ...(await this.deLaApertura(clave, inicio)),
       ],
       cifras: await this.cifras(clave),
     };
     return { revision, huella: huellaDeLaRevision(revision), exigeMotivo: exigeMotivo(revision.hallazgos), reproceso };
+  }
+
+  private async deLaApertura(clave: ClaveDePeriodo, inicio: InicioContable) {
+    const resultados = await this.dependencias.consultas.resultadosDeLaApertura();
+    return [...hallazgoDeAperturaSinArmar(inicio), ...hallazgoDeResultadosDeApertura({ clave, inicio, resultados })];
   }
 
   private async reprocesar(operador: Operador): Promise<ResultadoDeReproceso> {

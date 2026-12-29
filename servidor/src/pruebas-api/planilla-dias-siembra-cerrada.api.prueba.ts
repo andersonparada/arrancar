@@ -136,7 +136,7 @@ afterAll(async () => {
 describe('el aviso de las labores sin planilla aprobada', () => {
   it('cuenta lo de meses anteriores con su estimado, también en la revisión del mes', async () => {
     const aviso = await sinPlanilla();
-    const revision = await e.cuenta.propietario.get('/api/contabilidad/periodos/2026/5/revision');
+    const revision = await e.cuenta.propietario.post('/api/contabilidad/periodos/2026/5/revision');
 
     expect(aviso).toMatchObject({ labores: 1, incompletas: 0 });
     expect(centavos(aviso.estimado)).toBeGreaterThan(26_000);

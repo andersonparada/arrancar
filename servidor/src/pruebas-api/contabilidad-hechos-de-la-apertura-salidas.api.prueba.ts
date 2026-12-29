@@ -107,7 +107,7 @@ describe('una puesta en uso registrada tarde y quitada con su mes ya cerrado', (
     const uso = { fechaDeInicioDeUso: '2026-04-15', porcentajeFiscal: '20.00', vidaUtilContableMeses: 12 };
     exigir(await propietario.post(`/api/activos-fijos/activos/${obra}/poner-en-uso`, uso));
     const junio = '/api/contabilidad/periodos/2026/6';
-    const revision = await propietario.get(`${junio}/revision`);
+    const revision = await propietario.post(`${junio}/revision`);
     exigir(
       await propietario.post(`${junio}/cerrar`, { huella: revision.cuerpo.huella, motivo: 'Sin revisar lo demás' }),
     );

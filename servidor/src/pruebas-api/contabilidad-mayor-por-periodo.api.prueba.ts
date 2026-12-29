@@ -47,7 +47,7 @@ async function cerrarMeses(desde: number, hasta: number) {
  */
 async function partidaDelPeriodo13() {
   await partida(escenario, { tipo: 'diario', fecha: '2026-08-15', debe: '4.1', haber: '3.1', monto: '1000.00' });
-  await cerrarMeses(1, 13);
+  await cerrarMeses(1, 12);
   await consultar(
     `set session_replication_role = replica;
      update contabilidad.partidas set fecha = '2026-12-31', mes = 13, tipo = 'cierre'

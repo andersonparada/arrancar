@@ -42,6 +42,8 @@ export const moduloContabilidad: DefinicionModulo = {
     'cerrado y sin conciliar mientras está apagada, ese mes quedará distinto entre Bancos y Contabilidad: concilie ' +
     'en Bancos los meses cerrados antes de apagarla.',
   permisosDeSoporte,
+  // La auditoría del cierre de los meses guarda saldos por cuenta: solo la ve quien ve los reportes.
+  recursosSensibles: [{ recurso: 'contabilidad.periodos', permisoParaVer: 'contabilidad.reportes.ver' }],
   permisos: [
     { clave: 'contabilidad.inicio.ver', descripcion: 'Ver el inicio de la contabilidad (fecha, máscara y firmantes)' },
     {
@@ -103,7 +105,7 @@ export const moduloContabilidad: DefinicionModulo = {
     },
     {
       clave: 'contabilidad.periodos.cerrar',
-      descripcion: 'Revisar y cerrar los meses de la contabilidad (también el período de cierre del ejercicio)',
+      descripcion: 'Revisar y cerrar los meses de la contabilidad',
     },
     {
       clave: 'contabilidad.periodos.reabrir',

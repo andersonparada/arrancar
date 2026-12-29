@@ -87,12 +87,12 @@ export class PartidaYaReversada extends ReglaDeNegocioInfringida {
   }
 }
 
-/** El período 13 solo recibe ajustes, cierres y correcciones. */
+/** A mano, el período 13 solo recibe ajustes y correcciones. */
 export class TipoNoPermitidoEnElPeriodo13 extends ReglaDeNegocioInfringida {
   readonly codigo = 'tipo_no_permitido_en_el_periodo_13';
 
   constructor() {
-    super('El período 13 solo recibe partidas de ajuste, de cierre y de corrección, con fecha 31 de diciembre.');
+    super('El período 13 solo recibe partidas de ajuste y de corrección, con fecha 31 de diciembre.');
   }
 }
 
@@ -130,6 +130,18 @@ export class AperturaDeModuloNoSeCambiaAMano extends ReglaDeNegocioInfringida {
   constructor() {
     super(
       'La apertura de un módulo sale de sus saldos iniciales: se cancela al reabrir la carga inicial, no se anula ni se reversa a mano.',
+    );
+  }
+}
+
+/** La partida de cierre la calcula el sistema: a mano solo se elimina un borrador que haya quedado. */
+export class PartidaDeCierreNoSeCambiaAMano extends ReglaDeNegocioInfringida {
+  readonly codigo = 'partida_de_cierre_no_se_cambia_a_mano';
+
+  constructor() {
+    super(
+      'La partida de cierre la escribe el cierre del ejercicio: no se edita, envía, aprueba, contabiliza, anula ni ' +
+        'reversa a mano. Si quedó un borrador, elimínelo.',
     );
   }
 }

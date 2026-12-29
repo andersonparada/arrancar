@@ -102,7 +102,7 @@ describe('una nota bancaria que la apertura traía', () => {
     exigir(await propietario.put(`/api/bancos/notas/${notaId}`, nota('debito', '150.00')));
 
     expect(await saldos()).toEqual({ banco: 185_000, transitoria: 5_000 });
-    const febrero = await propietario.get(`${deMes(2, 2026)}/revision`);
+    const febrero = await propietario.post(`${deMes(2, 2026)}/revision`);
     const mensajes = (febrero.cuerpo.hallazgos as { mensaje: string }[]).map(({ mensaje }) => mensaje).join(' ');
     expect(mensajes).toContain('La explica lo anterior al inicio que se corrigió después');
     expect(mensajes).not.toContain('Falta explicar');

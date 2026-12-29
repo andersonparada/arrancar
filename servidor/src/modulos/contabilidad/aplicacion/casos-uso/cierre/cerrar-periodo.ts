@@ -7,10 +7,11 @@ import {
   MesSinTerminar,
   MotivoDeCierreRequerido,
   RevisionCambio,
+  UseCerrarEjercicio,
 } from '../../../dominio/cierre/errores-de-cierre.js';
 import { sinLoSoloAlRevisar } from '../../../dominio/cierre/revision-de-cierre.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
-import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
+import { MES_DE_CIERRE, type ClaveDePeriodo } from '../../../dominio/periodo.js';
 import type { CierreDto } from '../../dto/cierre.dto.js';
 import type { SaldoDeCuentaEnElPeriodo } from '../../puertos/puertos-de-cierre.js';
 import { ArmadorDeRevision, type RevisionArmada } from './armador-de-revision.js';
@@ -45,10 +46,11 @@ export class CerrarPeriodo {
   }
 
   /**
-   * @throws ContabilidadSinIniciar, PeriodoAnteriorAlInicio, PeriodoYaCerrado, PeriodoDefinitivo,
+   * @throws UseCerrarEjercicio con el período 13; ContabilidadSinIniciar, PeriodoAnteriorAlInicio, PeriodoYaCerrado, PeriodoDefinitivo,
    * MesAnteriorAbierto, MesSinTerminar (hoy no es posterior al último día del mes), RevisionCambio si la huella ya no coincide, MotivoDeCierreRequerido.
    */
-  ejecutar(operador: Operador, clave: ClaveDePeriodo, pedido: PedidoDeCierre): Promise<CierreDto> {
+  async ejecutar(operador: Operador, clave: ClaveDePeriodo, pedido: PedidoDeCierre): Promise<CierreDto> {
+    if (clave.mes === MES_DE_CIERRE) throw new UseCerrarEjercicio();
     const { unidadDeTrabajo, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await inicios.bloquearContabilizacion();

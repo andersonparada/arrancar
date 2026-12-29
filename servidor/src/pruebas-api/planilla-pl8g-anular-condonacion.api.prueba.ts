@@ -189,7 +189,7 @@ describe('cuando no se puede anular una condonación', () => {
 describe('el cierre del mes con condonaciones sin planilla (A4)', () => {
   const avisoDelMes = async () => {
     const hoy = new Date();
-    const revision = await cuenta.propietario.get(
+    const revision = await cuenta.propietario.post(
       `/api/contabilidad/periodos/${hoy.getUTCFullYear()}/${hoy.getUTCMonth() + 1}/revision`,
     );
     expect(revision.estado, JSON.stringify(revision.cuerpo)).toBe(200);

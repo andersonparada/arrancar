@@ -13,7 +13,7 @@ export interface DatosDePartida {
   tipo: TipoDePartida;
   /** `AAAA-MM-DD`. */
   fecha: string;
-  /** Con fecha 31 de diciembre, la partida va al período 13 de cierre (solo ajuste, cierre y corrección). */
+  /** Con fecha 31 de diciembre, la partida va al período 13 de cierre (solo ajuste y corrección). */
   periodo13: boolean;
   glosa: string;
   referenciaDeRespaldo: string | null;

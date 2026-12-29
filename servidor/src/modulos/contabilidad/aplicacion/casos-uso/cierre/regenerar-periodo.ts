@@ -6,6 +6,7 @@ import { etiquetaDeClave } from '../../../dominio/cierre/calendario-de-cierre.js
 import type { Partida } from '../../../dominio/partida.js';
 import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
 import type { RegeneracionDto } from '../../dto/cierre.dto.js';
+import { partidaParaAuditoria } from '../../dto/partida-para-auditoria.js';
 import type { PartidasAutomaticasDelPeriodo } from '../../puertos/puertos-de-cierre.js';
 import type { RepositorioDeHechos } from '../../puertos/puertos-de-hechos.js';
 import type { ConsultasPartidas, RepositorioPartidas } from '../../puertos/puertos-de-partidas.js';
@@ -65,7 +66,7 @@ export class RegenerarPeriodo {
     const { partidas, consultasDePartidas, auditoria } = this.dependencias;
     const { partida, clave } = datos;
     const motivo = `Regeneración del período ${etiquetaDeClave(clave)}`;
-    const anterior = await consultasDePartidas.obtener(partida.id.valor);
+    const anterior = partidaParaAuditoria(await consultasDePartidas.obtener(partida.id.valor));
     partida.anular({ usuarioId: operador.usuarioId, motivo, ahora: new Date() });
     await partidas.guardar(partida);
     await auditoria.registrar({

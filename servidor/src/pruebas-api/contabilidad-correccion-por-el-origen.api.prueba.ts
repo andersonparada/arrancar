@@ -69,11 +69,12 @@ beforeAll(async () => {
   }
 });
 
+type NuevaCuenta = { resultados: boolean; llave: string; rubro: 'resultados_acumulados' };
+
 /** Una cuenta nueva enlazada al rol; devuelve su id. */
-async function enlazarNueva(rol: string, codigo: string, por: { resultados?: boolean; llave?: string } = {}) {
-  const { resultados = false, llave = null } = por;
-  const nombre = `Cuenta ${codigo}`;
-  const cuentaId = await crearCuentaDeDetalle(h.propietario, { codigo, nombre, resultados });
+async function enlazarNueva(rol: string, codigo: string, por: Partial<NuevaCuenta> = {}) {
+  const { llave = null, ...resto } = por;
+  const cuentaId = await crearCuentaDeDetalle(h.propietario, { codigo, nombre: `Cuenta ${codigo}`, ...resto });
   ok(await enlazar(h.propietario, rol, { cuentaId, llave }));
   return cuentaId;
 }
@@ -249,7 +250,7 @@ describe('H10: reclasificar un movimiento bancario', () => {
     banco.cuentaX = await enlazarNueva('concepto_bancario', '6.7.03', { resultados: true, llave: banco.x });
     banco.cuentaY = await enlazarNueva('concepto_bancario', '6.7.04', { resultados: true, llave: banco.y });
     banco.cuentaZ = await enlazarNueva('concepto_bancario', '1.8.04', { llave: banco.z });
-    banco.ajustes = await enlazarNueva('ajustes_de_ejercicios_anteriores', '6.7.05', { resultados: true });
+    banco.ajustes = await enlazarNueva('ajustes_de_ejercicios_anteriores', '8', { rubro: 'resultados_acumulados' });
   });
 
   it('en el mismo año sale de la cuenta que se usó, aunque el enlace del concepto haya cambiado', async () => {
@@ -279,7 +280,7 @@ describe('H10: reclasificar un movimiento bancario', () => {
     );
     expect(hecho).toMatchObject({ estado: 'sin_partida', error_detalle: expect.stringContaining('rectificar') });
     const mes = deMes(Number(HOY.slice(5, 7)), Number(HOY.slice(0, 4)));
-    const { cuerpo } = await h.propietario.get(`${mes}/revision`);
+    const { cuerpo } = await h.propietario.post(`${mes}/revision`);
     expect(cuerpo.hallazgos).toContainEqual(
       expect.objectContaining({ codigo: 'reclasificaciones_de_ejercicio_anterior', nivel: 'aviso' }),
     );

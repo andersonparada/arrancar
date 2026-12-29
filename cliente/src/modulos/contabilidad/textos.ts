@@ -117,7 +117,6 @@ export const TIPOS_MANUALES_DE_PARTIDA = {
   ajuste: TIPOS_DE_PARTIDA.ajuste,
   reclasificacion: TIPOS_DE_PARTIDA.reclasificacion,
   apertura: TIPOS_DE_PARTIDA.apertura,
-  cierre: TIPOS_DE_PARTIDA.cierre,
   correccion: TIPOS_DE_PARTIDA.correccion,
 } as const;
 

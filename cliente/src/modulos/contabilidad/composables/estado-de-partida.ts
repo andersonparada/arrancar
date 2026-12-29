@@ -68,6 +68,18 @@ function accionesDeLaContabilizada({ puede }: ContextoDeAcciones, reversada: boo
  * reversada, quién puede aprobar la propia) la decide el servidor y su mensaje le dice al usuario cómo corregir.
  */
 export function accionesDePartida(partida: Partida, contexto: ContextoDeAcciones): AccionesDePartida {
+  const acciones = accionesSegunElEstado(partida, contexto);
+  return partida.tipo === 'cierre' ? sinTocarElCierre(acciones) : acciones;
+}
+
+/** La partida de cierre no se cambia a mano: de un borrador solo se ofrece eliminarlo y devolver la enviada. */
+const sinTocarElCierre = ({ eliminar, devolver }: AccionesDePartida): AccionesDePartida => ({
+  ...sinAcciones,
+  eliminar,
+  devolver,
+});
+
+function accionesSegunElEstado(partida: Partida, contexto: ContextoDeAcciones): AccionesDePartida {
   if (partida.estado === 'borrador') return accionesDelBorrador(contexto);
   if (partida.estado === 'contabilizada') return accionesDeLaContabilizada(contexto, partida.reversadaPorId !== null);
   const aprueba = partida.estado === 'por_aprobar' && contexto.puede(`${PERMISO}aprobar`);

@@ -23,7 +23,7 @@ beforeAll(async () => {
 });
 
 async function diferenciasDeLaPuente(mes: number): Promise<string[]> {
-  const respuesta = await p.e.cuenta.propietario.get(`${deMes(mes, 2026)}/revision`);
+  const respuesta = await p.e.cuenta.propietario.post(`${deMes(mes, 2026)}/revision`);
   exigir(respuesta);
   return (respuesta.cuerpo.hallazgos as { codigo: string; mensaje: string }[])
     .filter(({ mensaje }) => mensaje.includes('1.1 Puente de compras de activos'))

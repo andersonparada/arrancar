@@ -1,4 +1,11 @@
+import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import type { Cuenta, CuentaId } from '../../dominio/cuenta.js';
+
+/** Un rol enlazado a la cuenta, con su llave. */
+export interface RolEnlazado {
+  rol: RolDeCuenta;
+  llave: string | null;
+}
 
 /** Guarda y recupera las cuentas para modificarlas. La seguridad por empresa (RLS) limita lo que se ve. */
 export interface RepositorioCuentas {
@@ -15,6 +22,10 @@ export interface RepositorioCuentas {
   tieneHijas(id: CuentaId): Promise<boolean>;
   /** Si algún rol de sistema está enlazado a la cuenta. */
   tieneEnlaces(id: CuentaId): Promise<boolean>;
+  /** Los roles enlazados a la cuenta. */
+  rolesEnlazados(id: CuentaId): Promise<RolEnlazado[]>;
+  /** Si tiene líneas contabilizadas en un período que no está abierto. */
+  tieneLineasEnPeriodoNoAbierto(id: CuentaId): Promise<boolean>;
   /** Si alguna línea de partida (no anulada) usa la cuenta. */
   tieneLineas(id: CuentaId): Promise<boolean>;
   /** Si el saldo de la cuenta en partidas contabilizadas es distinto de cero. */

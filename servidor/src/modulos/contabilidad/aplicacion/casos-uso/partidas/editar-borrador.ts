@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PartidaDto } from '../../dto/partida.dto.js';
-import { cargarPartidaParaCambiar } from './contabilizador-de-partida.js';
+import { cargarPartidaParaCambiar, exigirQueNoSeaDeCierre } from './contabilizador-de-partida.js';
 import type { PedidoDePartida } from './crear-partida.js';
 import type { DependenciasDePartidas } from './dependencias-de-partidas.js';
 import { PreparadorDePartida } from './preparador-de-partida.js';
@@ -20,6 +20,7 @@ export class EditarBorrador {
     const { unidadDeTrabajo, partidas, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const partida = await cargarPartidaParaCambiar(this.dependencias, partidaId);
+      exigirQueNoSeaDeCierre(partida);
       partida.exigirBorrador('editar');
       const { datos, contexto } = await this.preparador.preparar(operador, solicitud, permisos);
       partida.editarBorrador(datos, contexto);

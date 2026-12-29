@@ -104,7 +104,7 @@ describe('con el enlace cambiado después de contabilizar', () => {
     ok(await enlazar(h.propietario, 'inventario', { cuentaId: creada.cuerpo.id }));
 
     const mes = deMes(Number(HOY.slice(5, 7)), Number(HOY.slice(0, 4)));
-    const { cuerpo } = await h.propietario.get(`${mes}/revision`);
+    const { cuerpo } = await h.propietario.post(`${mes}/revision`);
 
     expect(cuerpo.hallazgos).toContainEqual(expect.objectContaining({ codigo: 'cuenta_sin_enlace_con_saldo' }));
   });

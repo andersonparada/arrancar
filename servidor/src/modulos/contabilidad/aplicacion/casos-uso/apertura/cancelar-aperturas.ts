@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { InicioContable } from '../../../dominio/inicio.js';
 import type { Partida } from '../../../dominio/partida.js';
 import { periodoDeFecha } from '../../../dominio/periodo.js';
+import { partidaParaAuditoria } from '../../dto/partida-para-auditoria.js';
 import { RECURSO_DE_PARTIDAS } from '../partidas/dependencias-de-partidas.js';
 import { SE_VUELVEN_A_ASENTAR } from '../../../dominio/hechos/altas-que-se-anulan.js';
 import type { AnuladaSinPartida, RegistradaTarde } from '../../puertos/puertos-de-apertura.js';
@@ -130,7 +131,7 @@ export class CancelarAperturas {
     const { partida, motivo } = datos;
     const periodo = await periodos.bloquearParaEscribir(periodoDeFecha(partida.fecha, partida.mes === 13));
     periodo.exigirAbierto();
-    const anterior = await consultas.obtener(partida.id.valor);
+    const anterior = partidaParaAuditoria(await consultas.obtener(partida.id.valor));
     partida.anular({ usuarioId: operador.usuarioId, motivo, ahora: new Date() });
     await partidas.guardar(partida);
     await auditoria.registrar({

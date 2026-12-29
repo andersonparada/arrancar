@@ -1,12 +1,20 @@
 /** Los que una persona puede escribir. */
-export const TIPOS_MANUALES = ['diario', 'ajuste', 'reclasificacion', 'apertura', 'cierre', 'correccion'] as const;
+export const TIPOS_MANUALES = ['diario', 'ajuste', 'reclasificacion', 'apertura', 'correccion'] as const;
 
-/** La automática solo nace de un hecho de otro módulo. */
-export const TIPOS_DE_PARTIDA = [...TIPOS_MANUALES, 'automatica'] as const;
+/** La de cierre la escribe el cierre del ejercicio, y la automática solo nace de un hecho de otro módulo. */
+export const TIPOS_DE_PARTIDA = [
+  'diario',
+  'ajuste',
+  'reclasificacion',
+  'apertura',
+  'cierre',
+  'correccion',
+  'automatica',
+] as const;
 export type TipoDePartida = (typeof TIPOS_DE_PARTIDA)[number];
 
 /** Lo único que acepta el período 13 de cierre (CT-P10). */
-export const TIPOS_DEL_PERIODO_13: readonly TipoDePartida[] = ['ajuste', 'cierre', 'correccion'];
+export const TIPOS_DEL_PERIODO_13: readonly TipoDePartida[] = ['ajuste', 'correccion'];
 
 export const ESTADOS_DE_PARTIDA = ['borrador', 'por_aprobar', 'contabilizada', 'anulada'] as const;
 export type EstadoDePartida = (typeof ESTADOS_DE_PARTIDA)[number];

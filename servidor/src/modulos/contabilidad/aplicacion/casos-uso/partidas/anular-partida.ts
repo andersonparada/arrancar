@@ -5,7 +5,11 @@ import { PartidaYaReversada } from '../../../dominio/errores-de-partida.js';
 import type { PartidaId } from '../../../dominio/partida.js';
 import { periodoDeFecha } from '../../../dominio/periodo.js';
 import type { PartidaDto, PermisosDePartida } from '../../dto/partida.dto.js';
-import { ContabilizadorDePartida, cargarPartidaParaCambiar } from './contabilizador-de-partida.js';
+import {
+  ContabilizadorDePartida,
+  cargarPartidaParaCambiar,
+  exigirQueNoSeaDeCierre,
+} from './contabilizador-de-partida.js';
 import { RECURSO_DE_PARTIDAS, type DependenciasDePartidas } from './dependencias-de-partidas.js';
 
 /** Lo que se pide para anular: por qué y con qué permisos de cuentas de control. */
@@ -33,7 +37,10 @@ export class AnularPartida {
   ejecutar(operador: Operador, partidaId: string, pedido: PedidoDeAnulacion): Promise<PartidaDto> {
     const { unidadDeTrabajo, partidas, consultas, auditoria, periodos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      // El candado va antes que la fila de la partida: es el orden de quien contabiliza.
+      await this.contabilizador.bloquear();
       const partida = await cargarPartidaParaCambiar(this.dependencias, partidaId);
+      exigirQueNoSeaDeCierre(partida);
       await this.contabilizador.exigirPermisoParaCambiar(partida, pedido.permisos);
       if (await partidas.tieneReversa(Identificador.desde(partidaId) as PartidaId)) throw new PartidaYaReversada();
       const anterior = partidaParaAuditoria(await consultas.obtener(partidaId));

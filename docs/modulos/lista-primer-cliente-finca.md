@@ -245,11 +245,11 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 
 **Tarea sin código nueva, antes del primer día: Excel de cuentas y enlaces** (reemplaza CT-1p). Lo propone `contador-guatemala` y lo firma el contador de la finca.
 
-**Los Excel ya están (CIERRE-MARCAS, 2026-12-25).** Son la «Propuesta 2» (PLANTILLA-FINCA-2, 2026-12-28) de `contador-guatemala`: nada está firmado.
+**Los Excel ya están (CIERRE-MARCAS, 2026-12-25).** Son la «Propuesta 3» (PLANTILLA-FINCA-2 y CA-3a, 2026-12-28) de `contador-guatemala`: nada está firmado.
 
 | Archivo de `docs/plantillas/` | Qué trae | Cuándo se importa |
 |---|---|---|
-| `contabilidad-nomenclatura-finca.xlsx` | 136 cuentas (con las de ganado y de renta de tierra), para las máscaras `9.9.99.99` y `9.9.99.99.999` | Primero, en Nomenclatura |
+| `contabilidad-nomenclatura-finca.xlsx` | 137 cuentas (con las de ganado, las de renta de tierra y 2.1.29 Gastos acumulados por pagar), para las máscaras `9.9.99.99` y `9.9.99.99.999` | Primero, en Nomenclatura |
 | `contabilidad-enlaces-finca.xlsx` | Enlaces con Cultivos | Después, en Enlaces contables |
 | `contabilidad-enlaces-finca-sin-cultivos.xlsx` | Lo mismo sin Cultivos | En lugar del anterior |
 | `contabilidad-enlaces-finca-otros-modulos.xlsx` | Caja chica, Activos fijos y Multimoneda | Solo si usa alguno: borrar antes las filas de los que no |

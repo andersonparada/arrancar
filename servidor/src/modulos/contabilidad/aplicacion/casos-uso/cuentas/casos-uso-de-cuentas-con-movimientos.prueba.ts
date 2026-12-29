@@ -5,7 +5,7 @@ import {
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { CuentaConMovimientos } from '../../../dominio/errores.js';
+import { CuentaConMovimientos, CuentaConRubroFijo } from '../../../dominio/errores.js';
 import { InicioContable } from '../../../dominio/inicio.js';
 import { CuentasEnMemoria } from '../../../pruebas/dobles-de-cuentas.js';
 import { IniciosEnMemoria } from '../../../pruebas/dobles-de-inicio.js';
@@ -36,9 +36,11 @@ const caja = (cambios: Partial<SolicitudDeCuenta> = {}): SolicitudDeCuenta => ({
 let registros: CuentasEnMemoria;
 let crear: CrearCuenta;
 let actualizar: ActualizarCuenta;
+let auditoria: AuditoriaEnMemoria;
 
 beforeEach(async () => {
   registros = new CuentasEnMemoria();
+  auditoria = new AuditoriaEnMemoria();
   const inicios = new IniciosEnMemoria();
   await inicios.agregar(
     InicioContable.crear(Identificador.desde(operador.empresaId), {
@@ -56,7 +58,7 @@ beforeEach(async () => {
     repositorio: registros,
     consultas: registros,
     inicios,
-    auditoria: new AuditoriaEnMemoria(),
+    auditoria,
   };
   crear = new CrearCuenta(dependencias);
   actualizar = new ActualizarCuenta(dependencias);
@@ -100,5 +102,33 @@ describe('cuentas con líneas o saldo', () => {
     registros.conSaldo.delete(creada.id);
 
     expect((await inactivar()).activo).toBe(false);
+  });
+});
+
+describe('el rubro de una cuenta', () => {
+  const aOtrosActivos = (id: string) =>
+    actualizar.ejecutar(operador, { cuentaId: id, solicitud: caja({ rubro: 'otros_activos' }) });
+
+  it('no cambia si un rol enlazado pide su rubro', async () => {
+    const creada = await crear.ejecutar(operador, caja());
+    registros.roles.set(creada.id, [{ rol: 'reserva_legal', llave: null }]);
+
+    await expect(aOtrosActivos(creada.id)).rejects.toThrow(CuentaConRubroFijo);
+  });
+
+  it('no cambia con partidas en un mes cerrado', async () => {
+    const creada = await crear.ejecutar(operador, caja());
+    registros.conLineasCerradas.add(creada.id);
+
+    await expect(aOtrosActivos(creada.id)).rejects.toThrow(CuentaConRubroFijo);
+  });
+
+  it('en los demás casos cambia y queda en la auditoría como estaba', async () => {
+    const creada = await crear.ejecutar(operador, caja());
+    registros.conLineas.add(creada.id);
+    registros.roles.set(creada.id, [{ rol: 'isr_por_pagar', llave: null }]);
+
+    expect((await aOtrosActivos(creada.id)).rubro).toBe('otros_activos');
+    expect(auditoria.entradas).toMatchObject([{ accion: 'corregir', anterior: { rubro: 'efectivo' } }]);
   });
 });

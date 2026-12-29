@@ -50,7 +50,7 @@ type Mes = { anio: number; mes: number };
 async function cerrarHasta({ anio, mes }: Mes): Promise<void> {
   for (let total = 2025 * 12 + 10; total <= anio * 12 + mes - 1; total += 1) {
     const ruta = deMes((total % 12) + 1, Math.floor(total / 12));
-    const revision = await propietario().get(`${ruta}/revision`);
+    const revision = await propietario().post(`${ruta}/revision`);
     const cierre = await propietario().post(`${ruta}/cerrar`, { huella: revision.cuerpo.huella, motivo: 'Prueba' });
     expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
   }

@@ -27,6 +27,7 @@ const modulo = (cambios: Partial<AperturaDeModulo> = {}): AperturaDeModulo => ({
 const vacia = (): VistaPreviaDeAperturas => ({
   fechaDeInicio: '2026-02-01',
   fechaDeCorte: '2026-01-31',
+  avisoDeResultados: null,
   modulos: [modulo()],
   puente: {
     ...{ deLosModulos: '0.00', efectivoContado: '0.00', delContador: '0.00', diferencia: '0.00' },
@@ -70,6 +71,11 @@ describe('aperturas del inicio', () => {
     expect(textos[2]).toContain('contador todavía no');
     v.puente = { ...v.puente, diferencia: '10.00', hayPartidaDelContador: true };
     expect(avisosDeLaVistaPrevia(v, {}).at(-1)?.texto).toContain('no quedaría en cero');
+  });
+
+  it('muestra lo que el servidor avisa de las ventas y gastos', () => {
+    const vista = { ...vacia(), avisoDeResultados: 'La apertura no trae ventas' };
+    expect(avisosDeLaVistaPrevia(vista, {})).toEqual([{ tono: 'alerta', texto: 'La apertura no trae ventas' }]);
   });
 
   it('solo ofrece armar con inicio guardado, sin armar y con permiso', () => {

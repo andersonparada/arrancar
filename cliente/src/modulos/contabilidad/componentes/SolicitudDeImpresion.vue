@@ -1,12 +1,17 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { FileText, Printer } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { admiteResumido, opcionesDeLibros, type FormularioDeImpresion } from '../composables/edicion-de-impresion';
+import { MES_DE_CIERRE } from '../composables/logica-de-cierre';
 import { MODOS_DE_IMPRESION } from '../textos';
 
-/** Qué libro, de qué ejercicio y meses; sacar una copia de prueba o imprimir en definitivo. */
+/**
+ * Qué libro, de qué ejercicio y meses; sacar una copia de prueba o imprimir en definitivo. Con el período 13 solo hay
+ * copia: falta el cierre del año.
+ */
 defineProps<{
   ejercicios: number[];
   meses: { valor: number; texto: string }[];
@@ -18,6 +23,7 @@ defineProps<{
 }>();
 const emit = defineEmits<{ copia: []; imprimir: [] }>();
 const formulario = defineModel<FormularioDeImpresion>({ required: true });
+const conElCierre = computed(() => formulario.value.hastaMes === MES_DE_CIERRE);
 const libros = opcionesDeLibros();
 const modos = Object.entries(MODOS_DE_IMPRESION).map(([valor, texto]) => ({ valor, texto }));
 </script>
@@ -59,6 +65,9 @@ const modos = Object.entries(MODOS_DE_IMPRESION).map(([valor, texto]) => ({ valo
       <p v-if="rangoFijo" class="text-sm text-tierra-600 dark:text-tierra-300">
         El Libro de Inventarios se imprime por ejercicio completo, con el período 13.
       </p>
+      <p v-if="conElCierre" class="text-sm text-tierra-600 dark:text-tierra-300">
+        Con el período 13 todavía no se imprime en definitivo, porque falta el cierre del año. La copia sí se imprime.
+      </p>
       <p v-if="problema" role="alert" class="text-sm text-red-700 dark:text-red-400">{{ problema }}</p>
       <div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
         <BotonBase
@@ -74,7 +83,7 @@ const modos = Object.entries(MODOS_DE_IMPRESION).map(([valor, texto]) => ({ valo
           <BotonBase
             :icono="Printer"
             :cargando="enviando"
-            :deshabilitado="!!problema || descargando"
+            :deshabilitado="!!problema || descargando || conElCierre"
             @click="emit('imprimir')"
           >
             Imprimir en definitivo

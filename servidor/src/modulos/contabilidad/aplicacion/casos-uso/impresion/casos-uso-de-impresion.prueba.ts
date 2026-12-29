@@ -87,22 +87,34 @@ describe('ImprimirLibroEnDefinitivo', () => {
     expect(aviso).toContain('Quedan 8 folios');
   });
 
-  it('P-4: Inventarios no se imprime en definitivo con la puente de apertura con saldo, pero la copia sí, con leyenda', async () => {
+  it('P-4: con la puente de apertura con saldo no se imprime en definitivo, pero la copia sí, con leyenda', async () => {
     await cerrarMeses(escenario, 12, true);
     escenario.puente.saldo = 250_000;
-    const inventarios = solicitudDelDiario({ libro: 'inventarios', desdeMes: 1, hastaMes: 13 });
+    const estados = solicitudDelDiario({ libro: 'estados_financieros', desdeMes: 1, hastaMes: 12 });
 
-    await expect(escenario.imprimir.ejecutar(operador, inventarios)).rejects.toBeInstanceOf(PuenteDeAperturaSinCuadrar);
-    await escenario.copia.ejecutar(operador, inventarios);
+    await expect(escenario.imprimir.ejecutar(operador, estados)).rejects.toBeInstanceOf(PuenteDeAperturaSinCuadrar);
+    await escenario.copia.ejecutar(operador, solicitudDelDiario({ libro: 'inventarios', desdeMes: 1, hastaMes: 13 }));
 
     expect(escenario.generador.pedidos[0]).toMatchObject({
       sello: { tipo: 'copia' },
       leyenda: expect.stringContaining('2,500.00'),
     });
-    escenario.puente.saldo = 0;
-    const { impresion } = await escenario.imprimir.ejecutar(operador, inventarios);
-    expect(impresion.libro).toBe('inventarios');
-    expect(escenario.impresiones.filas[0]!.firmantes).toMatchObject({ contador: 'Luis Gómez' });
+  });
+
+  it.each([
+    solicitudDelDiario({ desdeMes: 1, hastaMes: 13 }),
+    solicitudDelDiario({ libro: 'mayor', desdeMes: 1, hastaMes: 13 }),
+    solicitudDelDiario({ libro: 'estados_financieros', desdeMes: 1, hastaMes: 13 }),
+    solicitudDelDiario({ libro: 'inventarios', desdeMes: 1, hastaMes: 13 }),
+  ])('sin el cierre del año, $libro no se imprime en definitivo con el 13', async (libro) => {
+    await cerrarMeses(escenario, 12, true);
+
+    await expect(escenario.imprimir.ejecutar(operador, libro)).rejects.toMatchObject({
+      codigo: 'cierre_anual_no_disponible',
+    });
+
+    expect(escenario.impresiones.filas).toHaveLength(0);
+    expect([...escenario.periodos.filas.values()].some((p) => p.estado === 'definitivo')).toBe(false);
   });
 
   it('el Libro Diario no se ve afectado por la puente', async () => {
@@ -186,7 +198,7 @@ describe('Estados Financieros acumulados', () => {
       } as Parameters<typeof escenario.impresiones.agregar>[1]);
     }
 
-    await expect(exigir('estados_financieros', 1, 13)).resolves.toBeUndefined();
+    await expect(exigir('estados_financieros', 1, 12)).resolves.toBeUndefined();
     await expect(exigir('estados_financieros', 3, 3)).resolves.toBeUndefined();
     await expect(exigir('diario', 1, 12)).rejects.toBeInstanceOf(MesesYaImpresos);
   });

@@ -34,7 +34,7 @@ const enlazar = async (rol: string, llave: string | null, cuentaId: string) => {
 
 const diferenciasDelMes = async (mes: string): Promise<string[]> => {
   const [anio, numero] = mes.split('-').map(Number);
-  const respuesta = await e.cuenta.propietario.get(`${deMes(numero!, anio)}/revision`);
+  const respuesta = await e.cuenta.propietario.post(`${deMes(numero!, anio)}/revision`);
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
   return (respuesta.cuerpo.hallazgos as { codigo: string; mensaje: string }[])
     .filter(({ codigo }) => codigo === 'cuadratura_con_diferencia')

@@ -15,6 +15,12 @@ export class ConsultasDelCierreFijas implements ConsultasDelCierre {
   reversas = 0;
   manuales = 0;
 
+  resultados = { hayVentasOGastos: false, hayResultadoDelEjercicio: false };
+
+  async resultadosDeLaApertura() {
+    return this.resultados;
+  }
+
   async resumenDelMes(): Promise<ResumenDelMes> {
     return this.resumen;
   }
