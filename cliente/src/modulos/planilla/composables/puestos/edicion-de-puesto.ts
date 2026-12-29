@@ -1,6 +1,6 @@
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
-import { unidadSegunElTipo } from './opciones-de-puesto';
+import { sinSalarioBase, unidadSegunElTipo } from './opciones-de-puesto';
 import type { Concepto } from '../../servicios/conceptos.api';
 import type { ActividadDeSalarioMinimo } from '../../servicios/datos-patronales.api';
 import type {
@@ -99,7 +99,7 @@ const decimalONulo = (texto: string): string | null => textoONulo(sinMiles(texto
  * la jornada parcial. Quien no ve montos no los escribe: el servidor conserva los que ya tiene el puesto.
  */
 export function datosDePuesto(edicion: EdicionDePuesto, verMontos: boolean): DatosDePuesto {
-  const conSalario = verMontos && edicion.tipoDePago !== 'destajo' && decimalONulo(edicion.salarioBase) !== null;
+  const conSalario = verMontos && !sinSalarioBase(edicion.tipoDePago) && decimalONulo(edicion.salarioBase) !== null;
   return {
     nombre: edicion.nombre.trim(),
     descripcion: textoONulo(edicion.descripcion),

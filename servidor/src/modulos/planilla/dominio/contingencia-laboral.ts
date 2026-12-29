@@ -25,6 +25,8 @@ export const NATURALEZA_SUGERIDA = {
   prestacion_post_mortem_fuera_del_sistema: 'obligacion',
   salario_retirado_sin_entregar: 'obligacion',
   reintegro_sin_pagar: 'obligacion',
+  comision_sin_descanso: 'obligacion',
+  comision_sin_asueto: 'posible',
   condonacion_sin_tomar: 'posible',
   dias_pagados_sin_dpi: 'posible',
   altas_sin_documento: 'posible',

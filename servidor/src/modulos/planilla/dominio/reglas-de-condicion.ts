@@ -5,10 +5,10 @@ import {
   type ConceptoDeCondicion,
   type DatosDeCondicion,
 } from './datos-de-condicion.js';
-import { CLASES_DE_TRABAJO, DESTINOS_DEL_COSTO, JORNADAS, TIPOS_DE_PAGO } from './datos-de-puesto.js';
+import { CLASES_DE_TRABAJO, DESTINOS_DEL_COSTO, JORNADAS, TIPOS_DE_PAGO, sinSalarioBase } from './datos-de-puesto.js';
 import { TrabajadorInvalido } from './errores-de-trabajador.js';
 import { esFechaIso } from './fecha-iso.js';
-import { UNIDADES_POR_TIPO, conDecimales, textoAcotado } from './reglas-de-puesto.js';
+import { SIN_SALARIO, UNIDADES_POR_TIPO, conDecimales, textoAcotado } from './reglas-de-puesto.js';
 import { ACTIVIDADES_DE_SALARIO_MINIMO } from './salario-minimo.js';
 
 const SALARIO = /^\d{1,12}(\.\d{1,2})?$/;
@@ -21,8 +21,8 @@ function exigirOpcion(valor: string, validas: readonly string[], campo: string):
 
 /** El salario con dos decimales (cero o más), o `null` si no lleva. */
 function salarioValido({ tipoDePago, salarioBase, unidadDelSalario }: DatosDeCondicion): string | null {
-  if (tipoDePago === 'destajo') {
-    if (salarioBase !== null) throw new TrabajadorInvalido('El destajo no lleva salario base: se paga por unidad.');
+  if (sinSalarioBase(tipoDePago)) {
+    if (salarioBase !== null) throw new TrabajadorInvalido(SIN_SALARIO[tipoDePago]!);
     return null;
   }
   if (salarioBase === null || unidadDelSalario === null) {
@@ -86,7 +86,7 @@ export function validarDatosDeCondicion(datos: DatosDeCondicion): DatosDeCondici
     ...datos,
     nombreDelPuesto: nombre,
     salarioBase: salarioValido(datos),
-    unidadDelSalario: datos.tipoDePago === 'destajo' ? null : datos.unidadDelSalario,
+    unidadDelSalario: sinSalarioBase(datos.tipoDePago) ? null : datos.unidadDelSalario,
     horasSemanales: horasValidas(datos),
     conceptos: normalizarConceptosDeCondicion(datos.conceptos),
   };

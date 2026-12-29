@@ -27,6 +27,7 @@ describe('conceptos de ley que faltan (PL-DIA §4.3)', () => {
       ['HORA_ORD', 25],
       ['COMPL_MINIMO', 35],
       ['COMPL_JORNAL', 36],
+      ['COMPL_COMISION', 63],
     ]);
   });
 

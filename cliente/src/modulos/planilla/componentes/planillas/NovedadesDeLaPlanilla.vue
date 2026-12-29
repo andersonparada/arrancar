@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CalendarX, Gift, Grid3x3, Sun, X } from 'lucide-vue-next';
+import { CalendarX, Gift, Grid3x3, Percent, Sun, X } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -25,6 +25,7 @@ const props = defineProps<{
   puedeAnular: boolean;
   puedePagarPrestaciones: boolean;
   puedeAnotarDescanso: boolean;
+  puedeAnotarComision: boolean;
   excel: Intercambio;
   veMontos: boolean;
 }>();
@@ -33,6 +34,7 @@ const emit = defineEmits<{
   justificar: [falta: Novedad];
   pagarPrestacion: [];
   anotarDescanso: [];
+  anotarComision: [];
 }>();
 const porJustificar = computed(() => new Set(faltasPorJustificar(props.novedades).map((falta) => falta.id)));
 
@@ -55,6 +57,9 @@ const cifra = (valor: string | null): string => (valor === null ? '' : formatear
     </BotonBase>
     <BotonBase v-if="puedeAnotarDescanso" variante="secundario" :icono="Sun" @click="emit('anotarDescanso')">
       Trabajo en descanso o asueto
+    </BotonBase>
+    <BotonBase v-if="puedeAnotarComision" variante="secundario" :icono="Percent" @click="emit('anotarComision')">
+      Anotar comisión
     </BotonBase>
     <ExcelDeNovedades :excel="excel" :puede-importar="puedeCapturar && veMontos" :puede-exportar="veMontos" />
     <EstadoVacio

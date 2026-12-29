@@ -43,12 +43,14 @@ const { planilla, acciones } = props.ficha;
       :puede-anular="ficha.puedeAnularNovedades.value"
       :puede-pagar-prestaciones="ficha.puedeAnularNovedades.value && ficha.pagoDePrestacion.puede.value"
       :puede-anotar-descanso="acciones.capturarNovedades && ficha.trabajoEnDescanso.puede.value"
+      :puede-anotar-comision="acciones.capturarNovedades && ficha.comision.puede.value"
       :excel="ficha.excelDeNovedades"
       :ve-montos="ficha.veMontos"
       @anular="ficha.anulacionDeNovedad.anular"
       @justificar="(falta) => ficha.justificacion.abrir(falta, ficha.nombreDeLaPersona(falta.trabajadorId))"
       @pagar-prestacion="ficha.pagoDePrestacion.abrir"
       @anotar-descanso="ficha.trabajoEnDescanso.abrir"
+      @anotar-comision="ficha.comision.abrir"
     />
     <AvisosDeLaPlanilla
       v-else-if="pestana === 'avisos'"

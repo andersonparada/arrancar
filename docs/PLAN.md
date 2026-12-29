@@ -9120,3 +9120,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   certificado por DNS con una cuenta de `acme-dns` por cliente, sin abrir puertos; solo con el archivo de versión. Probado
   sin internet con servidores de prueba (`infra/pruebas/probar-https-local.sh`); la emisión real queda para el piloto.
   Guía en `docs/INSTALACION.md` («HTTPS en la red local»).
+- **2026-12-28 · PL-COM (comisiones).** Forma de pago «Solo comisión», comisión anotada con sus devoluciones, sexta parte
+  del descanso (con sueldo mensual, encendida por `planilla.septimo.comision_con_sueldo`), asueto y mínimo de solo
+  comisión, gasto de ventas y contingencia de lo que no se paga aparte. Detalle y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md`, «PL-COM: cómo quedó».

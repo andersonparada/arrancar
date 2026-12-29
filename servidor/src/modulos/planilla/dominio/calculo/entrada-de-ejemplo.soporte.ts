@@ -146,6 +146,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
       diasPorMes: 30,
       septimoDiasDeLaSemana: 6,
       septimoConFalta: 'proporcional',
+      comisionConSueldo: true,
       asuetoEnSuspensionHastaElDia: 1,
       permisoConGoceAcredita: true,
       bonificacionJornadaParcial: 'completa',

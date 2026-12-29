@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import VentanaDeJustificacion from '../faltas/VentanaDeJustificacion.vue';
+import VentanaDeComision from '../novedades/VentanaDeComision.vue';
 import VentanaDePagoDePrestacion from '../novedades/VentanaDePagoDePrestacion.vue';
 import VentanaDeTrabajoEnDescanso from '../novedades/VentanaDeTrabajoEnDescanso.vue';
 import { numeroDePlanilla } from '../../composables/planillas/edicion-de-planilla';
@@ -13,6 +14,7 @@ const props = defineProps<{ ficha: ReturnType<typeof usarFichaDePlanilla> }>();
 const { planilla, recibos, cambios, jornadas, revision, aprobacion, anulacion, ajuste, avisosDeEmbargos } = props.ficha;
 const pago = props.ficha.pagoDePrestacion;
 const descanso = props.ficha.trabajoEnDescanso;
+const comision = props.ficha.comision;
 </script>
 
 <template>
@@ -57,6 +59,16 @@ const descanso = props.ficha.trabajoEnDescanso;
       :avisos="pago.avisos.value"
       @cerrar="pago.cerrar"
       @guardar="pago.guardar"
+    />
+    <VentanaDeComision
+      v-model="comision.edicion.value"
+      :errores="comision.errores.value"
+      :enviando="comision.enviando.value"
+      :personas="comision.personas.value"
+      :conceptos="comision.conceptos.value"
+      :por-pagar="comision.porPagar.value"
+      @cerrar="comision.cerrar"
+      @guardar="comision.guardar"
     />
     <VentanaDeTrabajoEnDescanso
       v-model="descanso.edicion.value"

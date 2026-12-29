@@ -1,3 +1,5 @@
+import { COMPLEMENTO_DE_COMISION } from './comision.js';
+import { minimoDeUnDiaDeComision } from './minimo-de-comision.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
 import { deCentavosEnteros } from './dinero.js';
@@ -19,6 +21,16 @@ const paraElMinimo = (linea: LineaCalculada, contexto: ContextoDeCalculo): Linea
     (linea.afectaciones.cuentaParaMinimo ||
       (contexto.entrada.diasDelGocePagado !== undefined && linea.naturaleza === 'vacaciones_gozadas')),
 });
+
+/**
+ * La comisión es salario: cuentan para el mínimo ella, su sexta parte, su asueto y su complemento (PL-COM). A quien cobra
+ * solo comisión, siempre; el mínimo mensual ya trae los descansos.
+ */
+function conLaComision(linea: LineaCalculada, contexto: ContextoDeCalculo): LineaParaElMinimo {
+  const deComision = linea.naturaleza === 'comision' || linea.claveDeSistema === COMPLEMENTO_DE_COMISION;
+  if (!deComision) return paraElMinimo(linea, contexto);
+  return { ...linea, origen: 'condicion', cuentaParaMinimo: true };
+}
 
 /** Los días de calendario de los tramos que traen el concepto y, de esos, los que ya estaban consentidos. */
 function diasConsentidos(conceptoId: string, tramos: readonly TramoDeCalculo[]) {
@@ -43,13 +55,17 @@ function parteConsentida(conceptoId: string, { entrada }: ContextoDeCalculo): Fr
 }
 
 /** El dinero y la especie del recibo que se comparan con el mínimo; la especie, solo desde que se consintió. */
-function partesDelRecibo(contexto: ContextoDeCalculo, lineas: readonly LineaCalculada[]) {
+function partesDelRecibo(
+  contexto: ContextoDeCalculo,
+  lineas: readonly LineaCalculada[],
+  medir: typeof paraElMinimo = conLaComision,
+) {
   const consentidas = lineas.map((linea) =>
     linea.naturaleza === 'especie_alimentos_campo'
       ? { ...linea, monto: aEnteroHaciaAbajo(por(fraccion(linea.monto), parteConsentida(linea.conceptoId, contexto))) }
       : linea,
   );
-  return salarioYEspecie(consentidas.map((linea) => paraElMinimo(linea, contexto)));
+  return salarioYEspecie(consentidas.map((linea) => medir(linea, contexto)));
 }
 
 const esAgricola = (dias: readonly DiasDelTramo[]): boolean =>
@@ -81,7 +97,8 @@ function minimoPorDia(dias: readonly DiasDelTramo[], contexto: ContextoDeCalculo
 
 /** El mínimo por día, proporcional a las horas de la jornada parcial del último tramo. */
 function minimoDeLaJornada(dias: readonly DiasDelTramo[], contexto: ContextoDeCalculo): Fraccion | null {
-  const completo = minimoPorDia(dias, contexto);
+  const soloComision = dias[dias.length - 1]?.tramo.condicion.tipoDePago === 'comision';
+  const completo = soloComision ? minimoDeUnDiaDeComision(contexto) : minimoPorDia(dias, contexto);
   return completo === null ? null : por(completo, proporcionDeLaJornada(dias[dias.length - 1]?.tramo.condicion));
 }
 
@@ -115,18 +132,23 @@ function exigidoDe(contexto: ContextoDeCalculo, dias: readonly DiasDelTramo[]): 
   return minimo === null ? null : aEntero(por(minimo, trabajados));
 }
 
+interface ComparacionConElMinimo {
+  dias: readonly DiasDelTramo[];
+  lineas: readonly LineaCalculada[];
+  medir?: typeof paraElMinimo;
+}
+
 /**
  * Compara el salario ordinario de los días laborados con el mínimo que les toca; `null` si no se puede (sin mínimo o sin
  * días). El mínimo del período se redondea al centavo como las líneas: quien gana justo el mínimo no queda bajo.
  */
 function contraElMinimo(
   contexto: ContextoDeCalculo,
-  dias: readonly DiasDelTramo[],
-  lineas: readonly LineaCalculada[],
+  { dias, lineas, medir }: ComparacionConElMinimo,
 ): 'menor' | 'igual' | 'mayor' | null {
   const exigido = exigidoDe(contexto, dias);
   if (exigido === null) return null;
-  const total = totalParaElMinimo(partesDelRecibo(contexto, lineas), esAgricola(dias));
+  const total = totalParaElMinimo(partesDelRecibo(contexto, lineas, medir), esAgricola(dias));
   if (total < exigido) return 'menor';
   return total > exigido ? 'mayor' : 'igual';
 }
@@ -141,11 +163,26 @@ export const estaBajoElMinimo = (
   contexto: ContextoDeCalculo,
   dias: readonly DiasDelTramo[],
   lineas: readonly LineaCalculada[],
-): boolean => contraElMinimo(contexto, dias, lineas) === 'menor';
+): boolean => contraElMinimo(contexto, { dias, lineas }) === 'menor';
+
+/**
+ * ¿El sueldo o jornal queda bajo el mínimo y solo la comisión lo alcanza? No es incumplimiento, pero en un período sin
+ * comisión habrá que completarlo (PL-COM).
+ */
+export function fijoBajoElMinimo(
+  contexto: ContextoDeCalculo,
+  dias: readonly DiasDelTramo[],
+  lineas: readonly LineaCalculada[],
+): boolean {
+  const hayFijo = contexto.entrada.tramos.every(({ condicion }) => condicion.tipoDePago !== 'comision');
+  if (!hayFijo || !lineas.some(({ naturaleza }) => naturaleza === 'comision')) return false;
+  if (estaBajoElMinimo(contexto, dias, lineas)) return false;
+  return contraElMinimo(contexto, { dias, lineas, medir: paraElMinimo }) === 'menor';
+}
 
 /** ¿El salario ordinario no supera el mínimo («gana el mínimo o menos», CT art. 96 a)? Sin mínimo conocido, no. */
 export const noSuperaElMinimo = (
   contexto: ContextoDeCalculo,
   dias: readonly DiasDelTramo[],
   lineas: readonly LineaCalculada[],
-): boolean => ['menor', 'igual'].includes(contraElMinimo(contexto, dias, lineas) ?? 'mayor');
+): boolean => ['menor', 'igual'].includes(contraElMinimo(contexto, { dias, lineas }) ?? 'mayor');

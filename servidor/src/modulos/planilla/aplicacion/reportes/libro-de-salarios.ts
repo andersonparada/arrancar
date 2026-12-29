@@ -78,7 +78,7 @@ const enDias = (fila: FilaDeReporte, clave: string): number => Number(fila[clave
  */
 function diasTrabajados(fila: FilaDeReporte): number {
   const delRecibo = enDias(fila, 'diasLaborados');
-  if (fila['tipoDePago'] === 'sueldo') return delRecibo;
+  if (fila['tipoDePago'] === 'sueldo' || fila['tipoDePago'] === 'comision') return delRecibo;
   const resto = delRecibo - enDias(fila, 'diasContados');
   return Math.max(0, (Math.abs(resto) < 0.01 ? 0 : resto) + enDias(fila, 'diasDeLasPartes'));
 }

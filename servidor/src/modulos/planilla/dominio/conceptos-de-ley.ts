@@ -105,6 +105,16 @@ const DEFINICIONES: Record<string, Definicion> = {
     'sistema',
     { ordenEnRecibo: 36 },
   ],
+  // PL-COM: lo que acompaña a la comisión; lo calcula el motor, cada uno en su línea.
+  asueto_de_comision: ['ASUETO_COMIS', 'Asueto de la comisión', 'comision', 'sistema', { ordenEnRecibo: 61 }],
+  septimo_de_comision: ['SEPTIMO_COMIS', 'Séptimo día de la comisión', 'comision', 'sistema', { ordenEnRecibo: 62 }],
+  complemento_de_comision: [
+    'COMPL_COMISION',
+    'Complemento al mínimo de la comisión',
+    'salario_ordinario',
+    'sistema',
+    { ordenEnRecibo: 63 },
+  ],
 };
 
 function datosDe([codigo, nombre, naturaleza, forma, extra]: Definicion, indice: number): DatosDeConcepto {

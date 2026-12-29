@@ -1,0 +1,2 @@
+DROP INDEX "planilla"."repartos_de_linea_por_tarjeta_unico";--> statement-breakpoint
+CREATE UNIQUE INDEX "repartos_de_linea_por_tarjeta_unico" ON "planilla"."repartos_de_linea" USING btree ("linea_id",coalesce("tarjeta_id", '00000000-0000-0000-0000-000000000000'::uuid),"destino");

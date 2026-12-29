@@ -31,6 +31,8 @@ export const AVISOS: Record<string, string> = {
   trabajador_sin_igss: 'Trabajador sin IGSS',
   provision_de_cuotas_omitidas: 'Provisión de cuotas omitidas',
   salario_bajo_el_minimo: 'Salario bajo el mínimo',
+  comision_sin_descanso: 'Comisión sin pago del descanso',
+  comision_sin_asueto: 'Comisión sin pago del asueto',
   complemento_no_pagado: 'Complemento al salario mínimo sin pagar',
   jornal_no_completado: 'Jornal pactado sin completar',
   relacion_terminada_sin_finiquito: 'Relación terminada sin finiquito',

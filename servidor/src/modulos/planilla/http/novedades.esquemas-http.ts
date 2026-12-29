@@ -1,3 +1,4 @@
+import { COMISION_POR } from '../dominio/comision-de-novedad.js';
 import { z } from 'zod';
 import {
   decimalOpcional,
@@ -21,6 +22,15 @@ const esquemaNovedad = z.object({
   monto: decimalOpcional(2),
   observaciones: textoOpcional(300),
   periodoDePrestacion: fechaOpcional(),
+  comision: z
+    .object({
+      bruta: z.string().trim().max(15),
+      devoluciones: z.string().trim().max(15).default('0'),
+      netaPorContrato: z.boolean().default(false),
+      ganadaEn: z.string().trim().max(7).nullable().default(null),
+      por: z.enum(COMISION_POR).default('venta'),
+    })
+    .nullish(),
   // El precio lo copia solo El día de la cuadrilla: quien lo mande aquí recibe un rechazo, no un silencio.
   precio: z.never({ error: 'El precio no se escribe en «Novedades».' }).optional(),
 });

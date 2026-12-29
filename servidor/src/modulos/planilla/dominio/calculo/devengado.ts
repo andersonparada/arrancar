@@ -1,10 +1,14 @@
+import { cobraPorCalendario } from '../datos-de-puesto.js';
 import { estaEnElRango, finDeLaSemana } from './calendario-de-calculo.js';
 import type { CondicionDeCalculo } from './entrada.js';
 import type { NovedadValuada } from './valuacion.js';
 
-/** El séptimo día es del jornalero (jornal, destajo y mixto); el sueldo, sea cual sea su unidad, ya incluye el descanso (CT art. 129; D22-4). */
+/**
+ * El séptimo día semanal es del jornalero (jornal, destajo y mixto); el sueldo, sea cual sea su unidad, ya incluye el
+ * descanso (CT art. 129; D22-4). «Solo comisión» tiene su sexta parte aparte, por comisión (PL-COM).
+ */
 export const pagaSeptimo = (condicion: Pick<CondicionDeCalculo, 'tipoDePago'>): boolean =>
-  condicion.tipoDePago !== 'sueldo';
+  !cobraPorCalendario(condicion.tipoDePago);
 
 /** El asueto se agrega al jornalero y al sueldo semanal; el de mes o quincena ya lo incluye (§3.9; D22-4, D22-6). */
 export const pagaAsueto = (condicion: Pick<CondicionDeCalculo, 'tipoDePago' | 'unidadDelSalario'>): boolean =>

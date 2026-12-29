@@ -1,3 +1,4 @@
+import { cobraPorCalendario } from '../datos-de-puesto.js';
 import { estaEnElRango, finDeLaSemana } from './calendario-de-calculo.js';
 import { cuentaParaLaSemana, esDescanso } from './condicion-de-la-fecha.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
@@ -65,7 +66,8 @@ interface Pedido {
 function primerDiaDe({ novedad, devengado, contexto }: Pedido): PrimerDia | null {
   const { fecha, minimoDiario } = novedad;
   const tramo = tramoDeLaFecha(contexto.entrada.tramos, fecha);
-  if (tramo === undefined || tramo.condicion.tipoDePago === 'sueldo' || yaTienePago(fecha, contexto)) return null;
+  if (tramo === undefined || cobraPorCalendario(tramo.condicion.tipoDePago) || yaTienePago(fecha, contexto))
+    return null;
   const medios = parteSinAsueto(fecha, tramo, contexto);
   if (medios === 0 || esDescanso(fecha, contexto)) return null;
   const asueto = { fecha, medioDia: medios === 1, minimoDiario };
@@ -76,7 +78,8 @@ function primerDiaDe({ novedad, devengado, contexto }: Pedido): PrimerDia | null
 function avisoSinLinea({ novedad, devengado, contexto }: Pedido): AvisoDeRecibo | null {
   const { fecha } = novedad;
   const tramo = tramoDeLaFecha(contexto.entrada.tramos, fecha);
-  if (tramo === undefined || tramo.condicion.tipoDePago === 'sueldo' || yaTienePago(fecha, contexto)) return null;
+  if (tramo === undefined || cobraPorCalendario(tramo.condicion.tipoDePago) || yaTienePago(fecha, contexto))
+    return null;
   const asueto = contexto.entrada.asuetos.find((candidato) => candidato.fecha === fecha);
   if (asueto === undefined || !pagaAsueto(tramo.condicion)) {
     return esDescanso(fecha, contexto) ? { codigo: 'primer_dia_en_descanso', detalle: fecha } : null;

@@ -57,7 +57,20 @@ function reglasDeSalario(t: Columnas) {
       'condiciones_unidad_por_tipo_de_pago',
       sql`${t.unidadDelSalario} is null or (${t.tipoDePago} = 'mixto') or (${t.tipoDePago} = 'sueldo' and ${t.unidadDelSalario} in ('mes', 'quincena', 'semana')) or (${t.tipoDePago} = 'jornal' and ${t.unidadDelSalario} in ('dia', 'hora'))`,
     ),
-    check('condiciones_destajo_sin_salario', sql`${t.tipoDePago} <> 'destajo' or ${t.salarioBase} is null`),
-    check('condiciones_salario_obligatorio', sql`${t.tipoDePago} = 'destajo' or ${t.salarioBase} is not null`),
+    ...reglasDeQuienNoLlevaSalario(t),
+  ];
+}
+
+/** El destajo y «solo comisión» no llevan salario base; los demás, sí. */
+function reglasDeQuienNoLlevaSalario(t: Columnas) {
+  return [
+    check(
+      'condiciones_destajo_sin_salario',
+      sql`${t.tipoDePago} not in ('destajo', 'comision') or ${t.salarioBase} is null`,
+    ),
+    check(
+      'condiciones_salario_obligatorio',
+      sql`${t.tipoDePago} in ('destajo', 'comision') or ${t.salarioBase} is not null`,
+    ),
   ];
 }

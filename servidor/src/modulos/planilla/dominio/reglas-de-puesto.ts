@@ -8,6 +8,7 @@ import {
   TIPOS_DE_PAGO,
   UNIDADES_DEL_SALARIO,
   type DatosDePuesto,
+  sinSalarioBase,
   type TipoDePago,
   type UnidadDelSalario,
 } from './datos-de-puesto.js';
@@ -18,11 +19,18 @@ const SALARIO = /^\d{1,12}(\.\d{1,2})?$/;
 const HORAS = /^\d{1,2}(\.\d)?$/;
 const HORAS_MAXIMAS = 48;
 
+/** Qué decir al escribirle salario a quien no lo lleva. */
+export const SIN_SALARIO: Partial<Record<TipoDePago, string>> = {
+  destajo: 'El destajo no lleva salario base: se paga por unidad.',
+  comision: 'Quien cobra solo comisión no lleva salario base: se paga lo que anote como comisión.',
+};
+
 /** Qué unidades admite el salario de cada tipo de pago (§21.3); el destajo no lleva salario. */
 export const UNIDADES_POR_TIPO: Record<TipoDePago, readonly UnidadDelSalario[]> = {
   sueldo: ['mes', 'quincena', 'semana'],
   jornal: ['dia', 'hora'],
   destajo: [],
+  comision: [],
   mixto: UNIDADES_DEL_SALARIO,
 };
 
@@ -69,7 +77,7 @@ function exigirUnidadDelSalario({ tipoDePago, salarioBase, unidadDelSalario }: D
     throw new PuestoInvalido('El salario y su unidad van juntos: escriba los dos o ninguno.');
   }
   if (salarioBase === null || unidadDelSalario === null) return;
-  if (tipoDePago === 'destajo') throw new PuestoInvalido('El destajo no lleva salario base: se paga por unidad.');
+  if (sinSalarioBase(tipoDePago)) throw new PuestoInvalido(SIN_SALARIO[tipoDePago]!);
   exigirOpcion(unidadDelSalario, UNIDADES_POR_TIPO[tipoDePago], 'Unidad del salario de este tipo de pago');
 }
 

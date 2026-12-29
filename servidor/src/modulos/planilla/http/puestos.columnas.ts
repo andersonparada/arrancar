@@ -1,7 +1,13 @@
 import type { Columna, OpcionDeReferencia } from '../../core/intercambio/aplicacion/columnas.js';
 
 const ACTIVIDADES = { agricola: 'Agrícola', no_agricola: 'No agrícola', exportadora_maquila: 'Exportadora o maquila' };
-const TIPOS_DE_PAGO = { sueldo: 'Sueldo', jornal: 'Jornal', destajo: 'Destajo', mixto: 'Jornal y destajo' };
+const TIPOS_DE_PAGO = {
+  sueldo: 'Sueldo',
+  jornal: 'Jornal',
+  destajo: 'Destajo',
+  mixto: 'Jornal y destajo',
+  comision: 'Solo comisión',
+};
 const PERIODICIDADES = { mensual: 'Mensual', quincenal: 'Quincenal', catorcenal: 'Catorcenal', semanal: 'Semanal' };
 const UNIDADES = { mes: 'Mes', quincena: 'Quincena', semana: 'Semana', dia: 'Día', hora: 'Hora' };
 const JORNADAS = { diurna: 'Diurna', mixta: 'Mixta', nocturna: 'Nocturna', parcial: 'Parcial' };

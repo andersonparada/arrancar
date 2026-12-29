@@ -154,6 +154,12 @@ export function entradaDeLaRelacion(
   return propios.pisoDeVacaciones ? { ...entrada, pisoDeVacaciones: propios.pisoDeVacaciones } : entrada;
 }
 
+/** El finiquito paga la comisión como se anota: no le agrega la sexta parte del descanso (PL-COM). */
+const avisosDeComisionEnElFiniquito = (lineas: readonly LineaCalculada[]) =>
+  lineas.some(({ naturaleza }) => naturaleza === 'comision')
+    ? [{ codigo: 'comision_en_finiquito', detalle: null }]
+    : [];
+
 /**
  * El recibo de finiquito de una relación (§23.4.3): una línea por cada cómputo con monto, las novedades de monto que la
  * empresa agregó, las cuotas de lo que cotiza y los avisos. Sin bonificación ni provisiones: la relación terminó.
@@ -178,6 +184,7 @@ export function liquidarLaRelacion(
       ...avisosDeLaRelacion(relacion, contexto.politica),
       ...avisosDelIsrDelFiniquito(relacion, computos),
       ...avisosDeLaPrestacionPorCondicion(relacion, computos),
+      ...avisosDeComisionEnElFiniquito(novedades),
     ],
   });
   const periodo = { desde: relacion.fechaDeFin, hasta: relacion.fechaDeFin };

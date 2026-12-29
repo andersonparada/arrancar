@@ -120,6 +120,23 @@ function avisosDeRecibos(filtro: FiltroDeReporte): SQL {
 }
 
 /**
+ * Las comisiones que los recibos marcaron sin descanso (con su sexta parte como monto) o sin asueto (sin monto). El
+ * monto sale de las líneas del recibo.
+ */
+function comisionesSinPagarAparte(filtro: FiltroDeReporte): SQL {
+  return sql`select a.codigo, t.id, te.nombre_mostrar, min(r.periodo_desde)::text,
+      case a.codigo when 'comision_sin_descanso' then ${texto('comision_sin_descanso')}
+        else ${texto('comision_sin_asueto')} end,
+      sum(case when a.codigo = 'comision_sin_descanso' then (select round(sum(l.monto) / 6, 2)
+        from planilla.lineas_de_recibo l where l.recibo_id = r.id and l.naturaleza = 'comision'
+          and l.origen <> 'sistema') end)
+    from ${RECIBOS_Y_PLANILLAS} ${TRABAJADOR_Y_TERCERO}
+    cross join lateral jsonb_to_recordset(r.avisos) as a(codigo text)
+    where a.codigo in ('comision_sin_descanso', 'comision_sin_asueto') and ${recibosVigentesEn('r.periodo_hasta', filtro)}
+    group by a.codigo, t.id, te.nombre_mostrar`;
+}
+
+/**
  * ¿Otra planilla aprobada después calculó esa fecha? La calculan la ordinaria y la complementaria que toman alguna novedad
  * de la persona en ella, así que manda la suya aunque ya no deje aviso (subió lo ganado o pagó el complemento). El finiquito
  * también toma novedades de monto, pero no calcula días: la deuda sigue.
@@ -212,6 +229,7 @@ export function contingenciaDePlanilla(
     altasSinDocumento(),
     productividad(filtro),
     avisosDeRecibos(filtro),
+    comisionesSinPagarAparte(filtro),
     diasSinCompletar(filtro),
     trabajoPorRevisar(filtro),
     trabajoPagadoBajoLoDeLey(filtro),

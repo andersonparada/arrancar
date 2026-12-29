@@ -1,3 +1,4 @@
+import { cobraPorCalendario } from '../datos-de-puesto.js';
 import { sumarDias } from '../periodos-de-planilla.js';
 import { condicionDeLaFecha, esDescanso } from './condicion-de-la-fecha.js';
 import type { ContextoDeCalculo } from './contexto.js';
@@ -69,7 +70,8 @@ export function asuetoEnSuspension(fecha: string, contexto: ContextoDeCalculo): 
   if (!suspendido && !racha.cubre(fecha)) return 'fuera';
   const hasta = contexto.entrada.configuracion.asuetoEnSuspensionHastaElDia;
   if (!enLosPrimerosDias(fecha, racha, hasta)) return 'no_se_paga';
-  const conSueldo = condicionDeLaFecha(fecha, contexto)?.tipoDePago === 'sueldo';
+  const tipo = condicionDeLaFecha(fecha, contexto)?.tipoDePago;
+  const conSueldo = tipo !== undefined && cobraPorCalendario(tipo);
   return conSueldo && racha.empieza(fecha) ? 'en_el_sueldo' : 'se_paga';
 }
 

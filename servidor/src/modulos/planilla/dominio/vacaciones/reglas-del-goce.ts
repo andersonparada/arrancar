@@ -101,7 +101,8 @@ function pagoDiasDelGoce(planilla: PlanillaDelGoce, { fechas, asuetos }: DatosPa
 
 /**
  * La ordinaria salta por sí sola los días de un goce que se paga aparte: lo que ya calculó sin saberlo se pagaría dos
- * veces. Calculada, vuelve a borrador; aprobada, a sueldo fijo solo cabe «con su sueldo».
+ * veces. Calculada, vuelve a borrador; aprobada, a sueldo fijo solo cabe «con su sueldo» y a quien cobra solo comisión,
+ * anularla: ya pagó esos días con el complemento al mínimo y el asueto, y no admite «con su sueldo».
  * @throws GoceSinRebaja, GoceEnOrdinariaCalculada, GoceEnSueldoPagado o GoceEnDiasPagados
  */
 function exigirSinPagarDosVeces(datos: DatosParaRegistrarElGoce): void {
@@ -113,6 +114,7 @@ function exigirSinPagarDosVeces(datos: DatosParaRegistrarElGoce): void {
   if (calculada) throw new GoceEnOrdinariaCalculada(calculada.numero);
   const [pagada] = delPeriodo;
   if (pagada && tipoDePago === 'sueldo') throw new GoceEnSueldoPagado(pagada.numero);
+  if (pagada && tipoDePago === 'comision') throw new GoceEnDiasPagados(pagada.numero);
   const repetida = ordinarias.find((planilla) => pagoDiasDelGoce(planilla, datos));
   if (repetida) throw new GoceEnDiasPagados(repetida.numero);
 }
