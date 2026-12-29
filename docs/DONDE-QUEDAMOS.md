@@ -49,6 +49,8 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **23:25, en marcha:** `ca-detalles-2.js` (CA-DET-2, estados e impreso; CA-DET-3, detalles antes de febrero; `t_cadet2`, `t_cadet3`), según `planes-2026-12-28/DICTAMEN-ESTADOS-E-IMPRESION.md`. **No imprimir Estados
+  Financieros en definitivo antes de CA-DET-2.**
 - **23:20, en marcha:** suite **s81** (CA-8 a CA-12, CA-DET, QA-19, RECIBO-1 y Factura electrónica A y B, apagada de fábrica); `fel-2.js` (C1 a C8 y B7; `t_felc1` a `t_felc3`) y `produccion-1.js` (PRO-0 a PRO-2c;
   `t_pro0` a `t_pro2`). Dependencia nueva `@xmldom/xmldom` 0.9.12: ya está en `node_modules` de la carpeta principal; al publicar en producción la instala el `Dockerfile`. Diseños: `planes-2026-12-28/FACTURA-ELECTRONICA.md` y `PRODUCCION.md`.
   **Preguntas al dueño, sin frenar:** documentos de la SAT, manual del certificador, y si piensa vender a una carnicería o lechería (varios productos de uno solo). Por decidir con el contador: C6 y C8 de `QA-19.md`.
