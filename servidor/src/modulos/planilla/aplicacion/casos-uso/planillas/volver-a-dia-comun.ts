@@ -7,6 +7,7 @@ import type { ConsultasDeDiasComunes, DiaComunAnulado } from '../../puertos/puer
 import type { ConsultasDeNovedades } from '../../puertos/puertos-de-novedades.js';
 import type { RecargoEnDiaComun } from '../../recargos-en-dia-comun.js';
 import { exigirEscritoAMano, type ArreglosDeDiaComun, type ContextoDelArreglo } from './arreglos-de-dia-comun.js';
+import { A_BORRADOR, comoAnotarElMedioAsuetoADestajo } from './mensajes-de-dia-comun.js';
 import { loReemplazado, type LoReemplazado } from './reemplazo-del-recargo.js';
 
 /** Medio día en diezmilésimas de la parte que representan unas horas. */
@@ -28,9 +29,10 @@ export class VolverADiaComun {
   async ejecutar(recargo: RecargoEnDiaComun, contexto: ContextoDelArreglo): Promise<void> {
     // Lo de una jornada o de El día se corrige allí, no aquí.
     exigirEscritoAMano(recargo);
-    const reemplazado = await loReemplazado(this.diasComunes, recargo);
     const condicion = await this.consultas.condicionDeLaFecha(recargo.trabajadorId, recargo.fecha);
     const tipoDePago = condicion?.tipoDePago;
+    const medioAsuetoADestajo = recargo.descanso === 'mas_de_medio_dia' && esPorProduccion(recargo, tipoDePago);
+    const reemplazado = await loReemplazado(this.diasComunes, { ...recargo, medioAsuetoADestajo });
     exigirQueSeSepa(recargo, { anulados: reemplazado.comunes, tipoDePago });
     await this.arreglos.anular(recargo, recargo.anotado, contexto);
     if (recargo.descanso === 'mas_de_medio_dia') return this.partirElMedioAsueto(recargo, reemplazado, contexto);
@@ -109,13 +111,20 @@ interface LoQueHabia {
  * @throws DiaComunNoSeResuelveAsi
  */
 function exigirQueSeSepa(recargo: RecargoEnDiaComun, { anulados, tipoDePago }: LoQueHabia): void {
-  const porProduccion = tipoDePago === 'destajo' || recargo.anotado.some(({ producido }) => producido);
+  const porProduccion = esPorProduccion(recargo, tipoDePago);
   const sinRespuesta =
     recargo.descanso === 'mas_de_medio_dia'
       ? porProduccion || !sePuedePartir(recargo, anulados)
       : porProduccion && anulados.length === 0;
-  if (sinRespuesta) throw sinComoSaberlo(recargo.nombre);
+  if (!sinRespuesta) return;
+  if (recargo.descanso === 'mas_de_medio_dia' && porProduccion) {
+    throw new DiaComunNoSeResuelveAsi(comoAnotarElMedioAsuetoADestajo(recargo.nombre));
+  }
+  throw sinComoSaberlo(recargo.nombre);
 }
+
+const esPorProduccion = (recargo: RecargoEnDiaComun, tipoDePago: TipoDePago | undefined): boolean =>
+  tipoDePago === 'destajo' || recargo.anotado.some(({ producido }) => producido);
 
 /**
  * Las unidades no se reparten entre la mañana y la tarde, y a quien cobra sueldo no le puede quedar una tarde de jornada
@@ -128,5 +137,6 @@ function sePuedePartir(recargo: RecargoEnDiaComun, anulados: DiaComunAnulado[]):
 
 const sinComoSaberlo = (nombre: string) =>
   new DiaComunNoSeResuelveAsi(
-    `No se sabe qué día común le toca a ${nombre}: anule sus horas en «Novedades» y anote lo que trabajó.`,
+    `No se sabe qué día común le toca a ${nombre}. ${A_BORRADOR} En «Novedades» anule sus horas y anote lo que ` +
+      'trabajó.',
   );
