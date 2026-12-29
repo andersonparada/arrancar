@@ -150,4 +150,21 @@ describe('contra Contabilidad', () => {
     expect(resultado.costoDeLoVendido.real).toBe('2400.00');
     expect(utilidad).toBe(centavos(neta.actual));
   });
+
+  // Va al final: con un presupuesto aprobado, ligar cuentas a un rubro pide motivo.
+  it('aprobado contra el Libro, con Contabilidad encendida el ingreso se sigue comparando', async () => {
+    const ventas = await cuentaDeResultados('2.6', 'ingresos_ordinarios', 'acreedora');
+    const rubroId = await rubro({ mide: 'ingreso', cuentaIds: [ventas] });
+    const presupuestoId = await enElAnio(rubroId, '1000');
+    await propietario().post(`/api/presupuestos/presupuestos/${presupuestoId}/aprobar`, {});
+    await sinDisparador('presupuestos.presupuestos', 'user', () =>
+      comoPropietario(`update presupuestos.presupuestos set fuente_del_real = 'libro_de_compras' where id = $1`, [
+        presupuestoId,
+      ]),
+    );
+    await partida({ fecha: EMISION, debe: escenario.cuentas.proveedores, haber: ventas, monto: '400' });
+
+    expect(await fila(presupuestoId, rubroId)).toMatchObject({ motivoSinComparar: null, real: '400.00' });
+    expect((await reporte(presupuestoId)).avisos).toContain('gasto_del_libro_por_aprobacion');
+  });
 });

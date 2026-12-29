@@ -4,13 +4,17 @@ import type { MedidaDeRubro } from '../rubro.js';
 export type MotivoSinComparar = 'solo_dinero' | 'sin_contabilidad' | 'sin_cuenta' | 'sin_concepto' | 'sin_fuente';
 
 export type AvisoDelReporte =
-  'sin_contabilidad' | 'compras_sin_documento' | 'incluye_compras_de_siembras' | 'jornales_de_siembra_aparte';
+  | 'sin_contabilidad'
+  | 'gasto_del_libro_por_aprobacion'
+  | 'compras_sin_documento'
+  | 'incluye_compras_de_siembras'
+  | 'jornales_de_siembra_aparte';
 
-/** Lo del período 13 de un ejercicio, en su columna aparte. */
-export interface AjusteDeCierre {
+/** Lo que va fuera de los meses de un ejercicio, en su columna aparte. */
+export interface MontoDeUnAnio {
   anio: number;
   monto: string;
-  /** Solo si el presupuesto cubre ese año entero; si no, se muestra y no resta disponible. */
+  /** Si el presupuesto incluye esos meses; si no, se muestra y no resta disponible. */
   sumaEnElTotal: boolean;
 }
 
@@ -23,9 +27,10 @@ export interface MesDeFila {
 
 export interface RealDeFila {
   porMes: MesDeFila[];
-  ajustes: AjusteDeCierre[];
-  /** Lo que trajo la apertura contable hecha a media anualidad; está dentro del total. */
-  traidoAlIniciar: string;
+  /** Lo del período 13: suma solo si el presupuesto cubre ese año entero. */
+  ajustes: MontoDeUnAnio[];
+  /** Lo que trajo la apertura contable hecha a media anualidad: suma solo si el presupuesto incluye enero. */
+  traidoAlIniciar: MontoDeUnAnio[];
   real: string | null;
 }
 
@@ -45,6 +50,8 @@ export interface FilaDelReporte extends RealDeFila {
 export interface RealSinRubro extends RealDeFila {
   facturadoSinContabilizar: string;
   detalle: { id: string; nombre: string; monto: string }[];
+  /** El detalle va vacío porque falta el permiso de ver el módulo de donde sale. */
+  detalleOculto: boolean;
 }
 
 export interface SeccionDelReporte {

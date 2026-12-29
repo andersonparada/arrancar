@@ -712,6 +712,16 @@ Solo servidor, en dos commits: primero los restos de A1 a A3 y después el repor
   separado en insumos, mano de obra y otros. No va por rubro.
 - El reporte no trae totales por sección: los arma la pantalla (A5).
 
+**Corregido en la revisión de A4**
+
+- Lo traído por la apertura resta solo si el presupuesto incluye enero de ese año; `traidoAlIniciar` va por año, con
+  `sumaEnElTotal`.
+- «Siembras» tampoco descuenta el paso de una plantación a producción.
+- El detalle de «Sin rubro» y del costo de lo vendido exige el permiso del módulo de donde sale (`detalleOculto`). Los
+  totales se entregan con solo `ver`.
+- Lo fijado al aprobar es la fuente del gasto: el ingreso sale de Contabilidad siempre que esté encendida (aviso
+  `gasto_del_libro_por_aprobacion`).
+
 **Pendiente**
 
 - **«Agregar algo no previsto»** (renglón en Q0 en un aprobado, con su migración) no entró en A4: falta su paso, antes

@@ -4,6 +4,7 @@ import type { MedidaDeRubro } from '../rubro.js';
 /** De dónde sale lo real de cada medida; `null` si no hay con qué compararla. */
 export interface Fuentes {
   gasto: 'contabilidad' | 'libro' | null;
+  ingreso: 'contabilidad' | null;
   compra: 'libro' | null;
   inversion: 'libro' | null;
 }

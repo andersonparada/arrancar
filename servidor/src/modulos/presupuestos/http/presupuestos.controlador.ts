@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { ActualizarPresupuesto } from '../aplicacion/casos-uso/presupuestos/actualizar-presupuesto.js';
 import type { CrearPresupuesto } from '../aplicacion/casos-uso/presupuestos/crear-presupuesto.js';
@@ -39,7 +40,10 @@ export class PresupuestosControlador {
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.presupuestoId);
 
   contraReal = (solicitud: FastifyRequest<{ Params: ParamsPresupuesto }>) =>
-    this.casosDeUso.contraReal.ejecutar(operadorDe(solicitud), solicitud.params.presupuestoId);
+    this.casosDeUso.contraReal.ejecutar(operadorDe(solicitud), {
+      presupuestoId: solicitud.params.presupuestoId,
+      permisos: contextoDe(solicitud).permisos,
+    });
 
   crear = async (solicitud: FastifyRequest<{ Body: PresupuestoSolicitado }>, respuesta: FastifyReply) => {
     const presupuesto = await this.casosDeUso.crear.ejecutar(operadorDe(solicitud), solicitud.body);

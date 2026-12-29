@@ -113,6 +113,21 @@ describe('contra el Libro de compras', () => {
     });
   });
 
+  it('con solo «ver presupuestos» no se entrega el detalle de lo que no tiene rubro', async () => {
+    const plan = await rubroConPlan();
+    await documento({ lineas: [{ conceptoId: await concepto(), total: '560' }] });
+    const soloVer = await crearUsuarioConPermisos(entorno, escenario.cuenta, {
+      ...{ nombres: 'Solo', apellidos: 'Presupuesto' },
+      permisos: ['presupuestos.presupuestos.ver'],
+    });
+
+    const { cuerpo } = await soloVer.get(`${RUTA_DE_PRESUPUESTOS}/${plan.presupuestoId}/contra-real`);
+    const gastos = cuerpo.secciones.find((s: { mide: string }) => s.mide === 'gasto');
+
+    expect(gastos.sinRubro).toMatchObject({ detalle: [], detalleOculto: true });
+    expect(Number(gastos.sinRubro.real)).toBeGreaterThan(0);
+  });
+
   it('pide «ver» y otra cuenta no lo encuentra', async () => {
     const plan = await rubroConPlan();
     const ruta = `${RUTA_DE_PRESUPUESTOS}/${plan.presupuestoId}/contra-real`;

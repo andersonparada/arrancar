@@ -55,5 +55,6 @@ export function filaSinRubro(bolsa: BolsaSinRubro | undefined, meses: Meses): Re
       .filter(([, parte]) => !parte.acumulado.vacio)
       .map(([id, { nombre, acumulado }]) => ({ id, nombre, monto: deCentavos(acumulado.total(meses)) }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre)),
+    detalleOculto: false,
   };
 }

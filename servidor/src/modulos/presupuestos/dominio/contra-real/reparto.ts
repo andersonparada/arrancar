@@ -66,20 +66,25 @@ export class Reparto {
     return this.datos.rubros.find((rubro) => rubro.mide === mide && rubro.conceptoIds.includes(conceptoId));
   }
 
-  /** Los ingresos se leen Haber menos Debe; lo demás, al revés. */
+  /** Lo de cada cuenta de resultados; sin ingreso de Contabilidad no hay nada que leer. */
   contable(): this {
-    if (this.datos.fuentes.gasto !== 'contabilidad') return this;
+    if (!this.datos.fuentes.ingreso) return this;
     const cuentas = new Map(this.datos.cuentas.map((cuenta) => [cuenta.id, cuenta]));
     for (const movimiento of this.datos.contable) {
       const cuenta = cuentas.get(movimiento.cuentaId);
-      if (!cuenta) continue;
-      const rubro = this.rubroDeCuenta(cuenta.id);
-      const grupo = rubro?.mide ?? grupoDeCuenta(cuenta);
-      const centavos = grupo === 'ingreso' ? -movimiento.centavos : movimiento.centavos;
-      if (rubro) this.de(rubro.id).agregar({ ...movimiento, centavos });
-      else this.bolsa(grupo as GrupoSinRubro).agregar(cuenta, { ...movimiento, centavos });
+      if (cuenta) this.asentar(cuenta, movimiento);
     }
     return this;
+  }
+
+  /** Los ingresos se leen Haber menos Debe; lo demás, al revés, y solo si el gasto se compara con Contabilidad. */
+  private asentar(cuenta: CuentaDeResultados, movimiento: Movimiento): void {
+    const rubro = this.rubroDeCuenta(cuenta.id);
+    const grupo = rubro?.mide ?? grupoDeCuenta(cuenta);
+    if (grupo !== 'ingreso' && this.datos.fuentes.gasto !== 'contabilidad') return;
+    const centavos = grupo === 'ingreso' ? -movimiento.centavos : movimiento.centavos;
+    if (rubro) this.de(rubro.id).agregar({ ...movimiento, centavos });
+    else this.bolsa(grupo as GrupoSinRubro).agregar(cuenta, { ...movimiento, centavos });
   }
 
   compras(meses: Meses): this {

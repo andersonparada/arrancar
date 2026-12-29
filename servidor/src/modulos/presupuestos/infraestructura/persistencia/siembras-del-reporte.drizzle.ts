@@ -7,8 +7,8 @@ import type { RangoDelReporte } from '../../aplicacion/puertos/lecturas-del-repo
 import type { ClaseDeSiembra, MovimientoDeSiembra } from '../../dominio/contra-real/entrada.js';
 
 /**
- * Lo que Cultivos llevó a «en proceso», «en formación» o la bolsa de la finca. No cuentan la cosecha ni el cierre, que
- * lo sacan de ahí; una reversa toma el origen de la partida que deshace.
+ * Lo que Cultivos llevó a «en proceso», «en formación» o la bolsa de la finca. No cuentan la cosecha, el cierre ni el
+ * paso de una plantación a producción, que lo sacan de ahí; una reversa toma el origen de la partida que deshace.
  */
 export async function siembrasDelRango({ desde, antesDe }: RangoDelReporte): Promise<MovimientoDeSiembra[]> {
   const { rows } = await transaccionEnCurso().execute<{ mes: string; clase: ClaseDeSiembra; monto: string }>(sql`
@@ -26,7 +26,8 @@ export async function siembrasDelRango({ desde, antesDe }: RangoDelReporte): Pro
     where ${partidas.estado} = 'contabilizada'
       and ${lineasDePartida.rol} in ('cultivos_en_proceso', 'plantaciones_en_formacion', 'costos_agricolas_por_distribuir')
       and coalesce(${partidas.origenModulo}, original.origen_modulo) like 'cultivos.%'
-      and coalesce(${partidas.origenModulo}, original.origen_modulo) not in ('cultivos.cosechas', 'cultivos.cierres')
+      and coalesce(${partidas.origenModulo}, original.origen_modulo) not in
+        ('cultivos.cosechas', 'cultivos.cierres', 'cultivos.plantaciones')
       and ${partidas.fecha} >= ${desde}::date and ${partidas.fecha} < ${antesDe}::date
     group by 1, 2`);
   return rows.map(({ monto, ...fila }) => ({ ...fila, centavos: aCentavos(monto) }));

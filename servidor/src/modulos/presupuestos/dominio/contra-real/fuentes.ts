@@ -5,13 +5,14 @@ import type { MotivoSinComparar } from './salida.js';
 
 /**
  * Lo que se fijó al aprobar manda mientras su módulo siga encendido; si no (o en un borrador), lo que la cuenta tenga
- * hoy. Las compras y las inversiones salen siempre del Libro de compras.
+ * hoy. Lo fijado es del gasto: el ingreso sale de Contabilidad siempre que esté encendida, y las compras y las
+ * inversiones, del Libro de compras.
  */
 export function fuentesSegun(fijada: FuenteDelReal | null, activos: ReadonlySet<string>): Fuentes {
-  const contabilidad = activos.has('contabilidad');
+  const contabilidad = activos.has('contabilidad') ? 'contabilidad' : null;
   const libro = activos.has('libro-de-compras') ? 'libro' : null;
-  const delGasto = fijada === 'libro_de_compras' && libro ? libro : contabilidad ? 'contabilidad' : libro;
-  return { gasto: delGasto, compra: libro, inversion: libro };
+  const delGasto = fijada === 'libro_de_compras' && libro ? libro : (contabilidad ?? libro);
+  return { gasto: delGasto, ingreso: contabilidad, compra: libro, inversion: libro };
 }
 
 type Motivo = (rubro: RubroDelReporte, fuentes: Fuentes) => MotivoSinComparar | null;
@@ -26,7 +27,7 @@ const delLibro =
 
 const POR_MEDIDA: Record<MedidaDeRubro, Motivo> = {
   solo_dinero: () => 'solo_dinero',
-  ingreso: (rubro, fuentes) => (fuentes.gasto === 'contabilidad' ? porCuenta(rubro, fuentes) : 'sin_contabilidad'),
+  ingreso: (rubro, fuentes) => (fuentes.ingreso ? porCuenta(rubro, fuentes) : 'sin_contabilidad'),
   gasto: (rubro, fuentes) => {
     if (!fuentes.gasto) return 'sin_fuente';
     return fuentes.gasto === 'contabilidad' ? porCuenta(rubro, fuentes) : porConcepto(rubro, fuentes);

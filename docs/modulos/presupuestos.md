@@ -31,7 +31,9 @@ copiar. Lo revisa la aplicación, con el presupuesto bloqueado; la base no tiene
 
 `gasto` e `ingreso` salen de Contabilidad (partidas contabilizadas, sin la de cierre ni la apertura del 1 de enero) o,
 sin ella, el gasto del Libro de compras; `compra` e `inversion`, siempre del Libro. Disponible = vigente − real −
-facturado sin contabilizar. Los ajustes del período 13 van aparte y suman solo si el presupuesto cubre el año entero.
+facturado sin contabilizar. Los ajustes del período 13 van aparte y suman solo si el presupuesto cubre el año entero; lo
+traído por la apertura, solo si incluye enero de ese año. El detalle por cuenta o concepto de «Sin rubro» y del costo de
+lo vendido exige además `contabilidad.reportes.ver` o `libro-de-compras.documentos.ver`, según de dónde salga.
 Lo que no tiene rubro sale en «Sin rubro»; el costo de lo vendido, en su grupo; lo de las siembras, informado aparte.
 Las reglas y decisiones están en el diseño, «PRES-A4: cómo quedó».
 

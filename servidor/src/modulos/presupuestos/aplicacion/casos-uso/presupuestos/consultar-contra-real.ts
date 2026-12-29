@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import { armarContraReal } from '../../../dominio/contra-real/armar-reporte.js';
+import { ocultarDetalles } from '../../../dominio/contra-real/detalle-reservado.js';
 import type { DatosDelReporte, Fuentes } from '../../../dominio/contra-real/entrada.js';
 import { fuentesSegun } from '../../../dominio/contra-real/fuentes.js';
 import type { ContraRealDto } from '../../../dominio/contra-real/salida.js';
@@ -25,6 +26,12 @@ export interface DependenciasDeContraReal {
   compras: LecturaDeCompras;
 }
 
+export interface SolicitudDeContraReal {
+  presupuestoId: string;
+  /** Los del usuario: deciden qué detalle se le entrega. */
+  permisos: ReadonlySet<string>;
+}
+
 interface Consulta {
   presupuesto: Presupuesto;
   activos: ReadonlySet<string>;
@@ -39,12 +46,13 @@ export class ConsultarContraReal {
    * Lo presupuestado contra lo gastado, mes por mes. No guarda nada: se calcula al consultar.
    * @throws RecursoNoEncontrado si el presupuesto no existe o no es de la empresa.
    */
-  ejecutar(operador: Operador, presupuestoId: string): Promise<ContraRealDto> {
+  ejecutar(operador: Operador, { presupuestoId, permisos }: SolicitudDeContraReal): Promise<ContraRealDto> {
     const { unidadDeTrabajo, repositorio, modulosActivos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const presupuesto = await presupuestoLeido(repositorio, presupuestoId);
       const activos = await modulosActivos.activosPara(operador.cuentaId);
-      return armarContraReal(await this.datos({ presupuesto, activos }));
+      const datos = await this.datos({ presupuesto, activos });
+      return ocultarDetalles(armarContraReal(datos), { fuentes: datos.fuentes, permisos });
     });
   }
 
@@ -70,11 +78,11 @@ export class ConsultarContraReal {
     { fuentes, conCultivos }: { fuentes: Fuentes; conCultivos: boolean },
   ): Promise<LoReal> {
     const { contable, compras } = this.dependencias;
-    const conContabilidad = fuentes.gasto === 'contabilidad';
+    const conContabilidad = fuentes.ingreso === 'contabilidad';
     return {
       cuentas: conContabilidad ? await contable.cuentas() : [],
       contable: conContabilidad ? await contable.movimientos(rango) : [],
-      sinContabilizar: conContabilidad ? await contable.sinContabilizar(rango) : [],
+      sinContabilizar: fuentes.gasto === 'contabilidad' ? await contable.sinContabilizar(rango) : [],
       siembras: conContabilidad && conCultivos ? await contable.siembras(rango) : null,
       compras: fuentes.compra ? await compras.movimientos(rango) : [],
     };

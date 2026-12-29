@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { armarContraReal } from './armar-reporte.js';
+import { ocultarDetalles } from './detalle-reservado.js';
 import type { DatosDelReporte, Fuentes, RubroDelReporte } from './entrada.js';
 import { fuentesSegun } from './fuentes.js';
 import { medidasDe } from './medidas-de-linea.js';
@@ -20,7 +21,7 @@ const cuenta = (id: string, rubroContable = 'gastos_de_administracion') => ({
   naturaleza: 'deudora' as const,
 });
 
-const CONTABLE: Fuentes = { gasto: 'contabilidad', compra: 'libro', inversion: 'libro' };
+const CONTABLE: Fuentes = { gasto: 'contabilidad', ingreso: 'contabilidad', compra: 'libro', inversion: 'libro' };
 
 const datos = (cambios: Partial<DatosDelReporte> = {}): DatosDelReporte => ({
   periodo: { mesInicial: '2027-01-01', meses: 12 },
@@ -53,7 +54,8 @@ describe('presupuesto contra real', () => {
   it('el ajuste de cierre suma en el año sin tocar diciembre, y lo traído al iniciar va aparte', () => {
     const fila = filaDe(datos({ contable }));
 
-    expect(fila).toMatchObject({ real: '58500.00', disponible: '1500.00', traidoAlIniciar: '500.00' });
+    expect(fila).toMatchObject({ real: '58500.00', disponible: '1500.00' });
+    expect(fila.traidoAlIniciar).toEqual([{ anio: 2027, monto: '500.00', sumaEnElTotal: true }]);
     expect(fila.ajustes).toEqual([{ anio: 2027, monto: '3000.00', sumaEnElTotal: true }]);
     expect(fila.porMes.at(-1)).toMatchObject({ mes: '2027-12-01', presupuesto: '60000.00', real: '0.00' });
   });
@@ -64,6 +66,48 @@ describe('presupuesto contra real', () => {
 
     expect(fila.ajustes).toEqual([{ anio: 2027, monto: '3000.00', sumaEnElTotal: false }]);
     expect(fila).toMatchObject({ real: '55000.00', disponible: '5000.00' });
+  });
+
+  it('lo que trajo la apertura de un enero que no está presupuestado se muestra y no resta', () => {
+    const periodo = { mesInicial: '2027-02-01', meses: 12 };
+    const renglones = [renglon('gasto', '2027-02-01', 120000)];
+    const cuentas = [cuenta('cuenta-gasto'), cuenta('intereses', 'gastos_financieros')];
+    const apertura = movimiento(8000, '2027-02-01', 'apertura');
+    const contable = [apertura, movimiento(10000, '2027-02-01'), { ...apertura, cuentaId: 'intereses' }];
+    const reporte = armarContraReal(datos({ periodo, renglones, cuentas, contable }));
+    const aparte = [{ anio: 2027, monto: '8000.00', sumaEnElTotal: false }];
+
+    expect(reporte.secciones[0]!.rubros[0]).toMatchObject({ real: '10000.00', disponible: '110000.00' });
+    expect(reporte.secciones[0]!.rubros[0]!.traidoAlIniciar).toEqual(aparte);
+    expect(reporte.secciones[0]!.sinRubro).toMatchObject({
+      ...{ real: '0.00', traidoAlIniciar: aparte },
+      detalle: [{ id: 'intereses', monto: '0.00' }],
+    });
+  });
+
+  it('el detalle de lo que no tiene rubro pide el permiso de su módulo; los totales no', () => {
+    const cuentas = [cuenta('intereses', 'gastos_financieros'), cuenta('costo', 'costo_de_ventas')];
+    const contable = cuentas.map(({ id }) => ({ ...movimiento(100, '2027-02-01'), cuentaId: id }));
+    const reporte = armarContraReal(datos({ cuentas, contable }));
+    const leer = (...permisos: string[]) =>
+      ocultarDetalles(reporte, { fuentes: CONTABLE, permisos: new Set(permisos) });
+
+    const sin = leer('libro-de-compras.documentos.ver');
+    expect(sin.secciones[0]!.sinRubro).toMatchObject({ real: '100.00', detalle: [], detalleOculto: true });
+    expect(sin.costoDeLoVendido).toMatchObject({ real: '100.00', detalle: [], detalleOculto: true });
+    expect(leer('contabilidad.reportes.ver')).toEqual(reporte);
+  });
+
+  it('con el gasto fijado en el Libro y Contabilidad encendida, el ingreso se compara y el aviso lo dice', () => {
+    const fuentes = fuentesSegun('libro_de_compras', new Set(['contabilidad', 'libro-de-compras']));
+    const cuentas = [cuenta('cuenta-venta', 'ingresos_ordinarios'), cuenta('cuenta-gasto')];
+    const contable = [{ ...movimiento(-900, '2027-02-01'), cuentaId: 'cuenta-venta' }, movimiento(700, '2027-02-01')];
+    const rubros = [rubro('venta', { mide: 'ingreso' })];
+    const reporte = armarContraReal(datos({ fuentes, rubros, cuentas, contable, renglones: [] }));
+
+    expect(reporte.secciones).toHaveLength(1);
+    expect(reporte.secciones[0]!.rubros[0]).toMatchObject({ motivoSinComparar: null, real: '900.00' });
+    expect(reporte.avisos).toEqual(['gasto_del_libro_por_aprobacion', 'compras_sin_documento']);
   });
 
   it('lo facturado sin contabilizar va a la cuenta de su enlace y baja el disponible', () => {
@@ -112,7 +156,8 @@ describe('de dónde sale lo real', () => {
     expect(fuentesSegun('libro_de_compras', todos).gasto).toBe('libro');
     expect(fuentesSegun('contabilidad', activos('libro-de-compras')).gasto).toBe('libro');
     expect(fuentesSegun(null, todos).gasto).toBe('contabilidad');
-    expect(fuentesSegun('ninguna', activos())).toEqual({ gasto: null, compra: null, inversion: null });
+    const nada = { gasto: null, ingreso: null, compra: null, inversion: null };
+    expect(fuentesSegun('ninguna', activos())).toEqual(nada);
   });
 
   it('el inventario en el puente es compra y no gasto; sin puente es las dos, sin sumarse', () => {

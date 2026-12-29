@@ -11,7 +11,7 @@ const ORDEN: readonly MedidaDeRubro[] = ['gasto', 'compra', 'inversion', 'ingres
 
 function avisosDe({ fuentes, conCultivos }: DatosDelReporte): AvisoDelReporte[] {
   const avisos: AvisoDelReporte[] = [];
-  if (fuentes.gasto === 'libro') avisos.push('sin_contabilidad');
+  if (fuentes.gasto === 'libro') avisos.push(fuentes.ingreso ? 'gasto_del_libro_por_aprobacion' : 'sin_contabilidad');
   if (fuentes.compra === 'libro') avisos.push('compras_sin_documento');
   if (conCultivos && fuentes.gasto === 'libro') avisos.push('incluye_compras_de_siembras');
   if (conCultivos && fuentes.gasto === 'contabilidad') avisos.push('jornales_de_siembra_aparte');
