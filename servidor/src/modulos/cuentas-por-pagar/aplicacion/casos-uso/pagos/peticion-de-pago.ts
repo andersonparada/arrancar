@@ -87,6 +87,7 @@ export interface PeticionDeEfectivo extends PeticionBase {
 /** La mitad por pagar de una compensación: no mueve dinero; `referencia` es el número de la compensación. */
 export interface PeticionDeCompensacion extends PeticionBase {
   forma: 'compensacion';
+  conEscritura: boolean;
 }
 
 /** Lo que el guardador sabe guardar: las formas que emiten en Bancos, la nota ligada, la apertura, el efectivo y la compensación. */

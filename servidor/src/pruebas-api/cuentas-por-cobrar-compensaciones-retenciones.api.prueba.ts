@@ -1,22 +1,15 @@
 /** COMP-1, restos de la revisión: compensar con retenciones, por pagar y por cobrar. */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { configurarEmpresa } from './soporte/escenario-de-documentos.js';
-import {
-  EscenarioDeCompensaciones,
-  exito,
-  publicarPermisosDeCompensar,
-} from './soporte/escenario-de-compensaciones.js';
+import { EscenarioDeCompensaciones, exito } from './soporte/escenario-de-compensaciones.js';
 import { hacerAgenteElCliente, RUTA_RETENCIONES } from './soporte/escenario-de-retenciones-de-venta.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeCompensaciones;
 
-afterAll(() => publicarPermisosDeCompensar(false));
-
 beforeAll(async () => {
-  publicarPermisosDeCompensar();
   e = await EscenarioDeCompensaciones.preparar(entorno, 'compensarretenciones');
 });
 

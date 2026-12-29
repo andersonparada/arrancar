@@ -9,6 +9,7 @@ import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 import { CargaInicialEnMemoria } from '../../../pruebas/dobles-de-saldos-iniciales.js';
 import type {
   CargoDeBancarizacion,
+  CompensacionSinEscritura,
   DocumentoSobreElUmbral,
   PagoEnEfectivoDelRango,
 } from '../../puertos/puertos-de-bancarizacion-del-reporte.js';
@@ -45,9 +46,11 @@ interface Datos {
   /** Lo pagado en el mes por proveedor y mes `p1|2026-02`. */
   sumas?: Record<string, number>;
   efectos?: Record<string, EfectoFiscal>;
+  compensaciones?: CompensacionSinEscritura[];
 }
 
-function reporteCon({ pagos = [], documentos = [], sumas = {}, efectos = {} }: Datos): ReporteDeBancarizacion {
+function reporteCon(datos: Datos): ReporteDeBancarizacion {
+  const { pagos = [], documentos = [], compensaciones = [], sumas = {}, efectos = {} } = datos;
   const dependencias: DependenciasDeBancarizacion = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     reloj: new RelojFijo('2026-03-15'),
@@ -57,6 +60,7 @@ function reporteCon({ pagos = [], documentos = [], sumas = {}, efectos = {} }: D
     consultasDeBancarizacion: {
       pagosEnEfectivo: async () => pagos,
       documentosSobreElUmbral: async () => documentos,
+      compensacionesSinEscritura: async () => compensaciones,
     },
     consultasDePagos: {
       pagosDelMes: async (proveedorId, fecha) => [

@@ -1,24 +1,18 @@
 /** COMP-2: el aviso del umbral de bancarización al compensar. */
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { archivoDeInstalacion } from '../modulos/core/configuracion/infraestructura/archivo-de-instalacion.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
-import {
-  EscenarioDeCompensaciones,
-  exito,
-  publicarPermisosDeCompensar,
-} from './soporte/escenario-de-compensaciones.js';
+import { EscenarioDeCompensaciones, exito } from './soporte/escenario-de-compensaciones.js';
 
 const POLITICA = 'cuentas-por-cobrar.compensaciones.al_llegar_al_umbral';
 const entorno = usarEntornoApi();
 let e: EscenarioDeCompensaciones;
 
 afterEach(() => vi.restoreAllMocks());
-afterAll(() => publicarPermisosDeCompensar(false));
 
 beforeAll(async () => {
-  publicarPermisosDeCompensar();
   e = await EscenarioDeCompensaciones.preparar(entorno, 'compensarumbral');
 });
 

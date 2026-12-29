@@ -24,6 +24,8 @@ export interface PagoDeCompensacion {
   /** El número de la compensación: queda como referencia del pago. */
   numero: string;
   lineas: Array<{ cargoId: string; montoCentavos: number }>;
+  /** La respalda una escritura pública: queda anotado para el reporte de bancarización. */
+  conEscritura: boolean;
   /** La persona confirmó que a las facturas sin retención no se les va a retener. */
   confirmoSinRetencion: boolean;
 }

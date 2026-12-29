@@ -62,6 +62,20 @@ export interface DocumentoSobreElUmbralDto extends CargoDeBancarizacionDto {
   pagos: PagoDeUnDocumentoDto[];
 }
 
+/** Una compensación sin escritura pública que llega al umbral: no es pago por banco. */
+export interface CompensacionDeBancarizacionDto {
+  pagoId: string;
+  /** El número de la compensación. */
+  referencia: string;
+  fecha: string;
+  proveedorId: string;
+  proveedorNombre: string;
+  documentos: string[];
+  compensado: string;
+  /** Lo pagado al proveedor en ese mes, con la compensación incluida. */
+  sumaDelMes: string;
+}
+
 export interface CifrasDeBancarizacionDto {
   cantidad: number;
   efectivo: string;
@@ -76,6 +90,8 @@ export interface ReporteDeBancarizacionDto {
   umbral: string;
   meses: MesDeBancarizacionDto[];
   documentosSobreElUmbral: DocumentoSobreElUmbralDto[];
+  /** En su propia columna, aparte del efectivo; no suman al IVA ni al costo en riesgo. */
+  compensaciones: CompensacionDeBancarizacionDto[];
   totales: {
     meses: CifrasDeBancarizacionDto;
     documentos: CifrasDeBancarizacionDto;

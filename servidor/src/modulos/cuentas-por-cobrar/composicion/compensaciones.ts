@@ -1,4 +1,13 @@
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
+import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import { ReporteDeCompensaciones } from '../aplicacion/casos-uso/compensaciones/reporte-de-compensaciones.js';
+import {
+  esquemaReporteDeCompensaciones,
+  type ReporteDeCompensacionesSolicitado,
+} from '../http/compensaciones.esquemas-http.js';
+import { excelDeReporte } from '../http/excel-de-reporte-de-cartera.js';
+import { hojaDeCompensaciones } from '../http/hoja-de-compensaciones.js';
+import type { ReporteDeCartera } from '../http/reportes-de-cartera.rutas.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import type { DependenciasDeCompensaciones } from '../aplicacion/apoyo/compensaciones/dependencias-de-compensaciones.js';
 import { AnularCompensacion } from '../aplicacion/casos-uso/compensaciones/anular-compensacion.js';
@@ -52,6 +61,20 @@ function dependencias(): DependenciasDeCompensaciones {
   };
 }
 
+function reporteDeCompensaciones(piezas: DependenciasDeCompensaciones): ReporteDeCartera {
+  const caso = new ReporteDeCompensaciones(piezas);
+  return {
+    ruta: 'reporte',
+    fecha: 'hasta',
+    filtro: esquemaReporteDeCompensaciones,
+    consultar: (solicitud: FastifyRequest) =>
+      caso.ejecutar(operadorDe(solicitud), solicitud.query as ReporteDeCompensacionesSolicitado),
+    excel: excelDeReporte<ReporteDeCompensacionesSolicitado>('Compensaciones por período', async (operador, filtro) =>
+      hojaDeCompensaciones(await caso.ejecutar(operador, filtro)),
+    ),
+  };
+}
+
 /** Raíz de composición de las compensaciones. */
 export function rutasDeCompensacionesComponidas(): FastifyPluginAsync {
   const piezas = dependencias();
@@ -68,5 +91,6 @@ export function rutasDeCompensacionesComponidas(): FastifyPluginAsync {
         movimientos: new MovimientosDeDocumentosDrizzle(),
       }),
     }),
+    reporteDeCompensaciones(piezas),
   );
 }

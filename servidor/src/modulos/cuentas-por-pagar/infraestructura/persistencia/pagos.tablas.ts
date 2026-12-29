@@ -81,6 +81,8 @@ export const pagos = esquemaCuentasPorPagar.table(
     /** Solo en la cuenta de apertura: si la carga inicial estaba cerrada al registrarlo. */
     conCargaCerrada: boolean(),
     observaciones: text(),
+    /** Solo en la compensación: si la respalda una escritura pública (reporte de bancarización). */
+    conEscritura: boolean(),
     /** Solo en efectivo sin retiro: el efectivo salió del dinero guardado de las ventas (CXC-DG-G). */
     delDineroGuardado: boolean().notNull().default(false),
     /** Con qué se reenvía el mismo pago sin duplicarlo, y la huella de su contenido. */

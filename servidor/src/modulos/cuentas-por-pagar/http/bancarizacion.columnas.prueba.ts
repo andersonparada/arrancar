@@ -11,6 +11,7 @@ describe('Excel de pagos en efectivo sobre el umbral', () => {
       hasta: '2026-11',
       umbral: '30000.00',
       meses: [],
+      compensaciones: [],
       documentosSobreElUmbral: [
         {
           documentoId: 'd',

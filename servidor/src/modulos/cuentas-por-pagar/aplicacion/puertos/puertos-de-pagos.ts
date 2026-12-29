@@ -198,6 +198,8 @@ export interface PagoNuevo {
   hashDelContenido?: string | null;
   recibidoPor?: string | null;
   motivoSinBancarizar?: string | null;
+  /** Solo en la compensación: si la respalda una escritura pública. */
+  conEscritura?: boolean | null;
   observaciones: string | null;
   lineas: LineaDePagoNueva[];
 }

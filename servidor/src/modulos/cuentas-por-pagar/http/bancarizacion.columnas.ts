@@ -1,6 +1,7 @@
 import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
 import type {
   CifrasDeBancarizacionDto,
+  CompensacionDeBancarizacionDto,
   DocumentoSobreElUmbralDto,
   MesDeBancarizacionDto,
   PagoEnEfectivoDto,
@@ -26,6 +27,7 @@ export interface FilaExportadaDeBancarizacion {
   marcas: string | null;
   ivaEnRiesgo: string | null;
   costoNoDeducible: string | null;
+  compensado: string | null;
 }
 
 const VACIA: FilaExportadaDeBancarizacion = {
@@ -44,6 +46,7 @@ const VACIA: FilaExportadaDeBancarizacion = {
   marcas: null,
   ivaEnRiesgo: null,
   costoNoDeducible: null,
+  compensado: null,
 };
 
 const nota = (mensaje: string): FilaExportadaDeBancarizacion => ({ ...VACIA, seccion: 'Nota', proveedor: mensaje });
@@ -108,6 +111,18 @@ const filasDelDocumento = (documento: DocumentoSobreElUmbralDto): FilaExportadaD
   })),
 ];
 
+const filaDeLaCompensacion = (compensacion: CompensacionDeBancarizacionDto): FilaExportadaDeBancarizacion => ({
+  ...VACIA,
+  seccion: 'Compensación sin escritura',
+  mes: compensacion.fecha.slice(0, 7),
+  proveedor: compensacion.proveedorNombre,
+  documento: compensacion.documentos.join(', '),
+  pago: compensacion.referencia,
+  fecha: compensacion.fecha,
+  sumaDelMes: compensacion.sumaDelMes,
+  compensado: compensacion.compensado,
+});
+
 function filasDeTotales({ totales }: ReporteDeBancarizacionDto): FilaExportadaDeBancarizacion[] {
   const total = (
     seccionDelTotal: string,
@@ -131,6 +146,7 @@ export function aFilasExportadasDeBancarizacion(reporte: ReporteDeBancarizacionD
   return [
     ...reporte.meses.flatMap(filasDelMes),
     ...reporte.documentosSobreElUmbral.flatMap(filasDelDocumento),
+    ...reporte.compensaciones.map(filaDeLaCompensacion),
     ...filasDeTotales(reporte),
     nota(`Pagos en efectivo sobre el umbral de bancarización de ${reporte.desde} a ${reporte.hasta}.`),
     ...reporte.leyendas.map(nota),
@@ -155,3 +171,9 @@ export const columnasDeBancarizacion: Columna[] = [
   dinero('ivaEnRiesgo', 'IVA en riesgo'),
   dinero('costoNoDeducible', 'Costo no deducible'),
 ];
+
+/** La columna de lo compensado va aparte del efectivo, y solo si el reporte trae compensaciones. */
+export const columnasDe = (filas: readonly FilaExportadaDeBancarizacion[]): Columna[] =>
+  filas.some(({ compensado }) => compensado !== null)
+    ? [...columnasDeBancarizacion, dinero('compensado', 'Compensado sin escritura')]
+    : columnasDeBancarizacion;

@@ -109,9 +109,9 @@ export class PagarConCompensacion {
     const { pedido, previas, beneficiario, fechaDeInicio } = por;
     const bloqueado = await this.revisor.bloquearYRevisar(pedido.proveedorId, pedido.lineas, previas);
     const pagoId = crypto.randomUUID();
-    const { fecha, proveedorId, numero } = pedido;
+    const { fecha, proveedorId, numero, conEscritura } = pedido;
     const { dto } = await this.guardador.guardar(operador, {
-      pedido: { forma: 'compensacion', proveedorId, referencia: numero, aplicaciones: [] },
+      pedido: { forma: 'compensacion', proveedorId, referencia: numero, aplicaciones: [], conEscritura },
       ...{ pagoId, fecha, hoy: await this.dependencias.reloj.hoy(operador), beneficiario, fechaDeInicio },
       ...{ movimiento: null, bloqueado, diferencias: [] },
     });

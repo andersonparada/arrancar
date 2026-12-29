@@ -52,20 +52,19 @@ const PERMISOS_DE_COBROS: DefinicionPermiso[] = [
 ];
 
 /**
- * Compensar lo que se debe con lo que nos deben (COMP). En preparación hasta que exista su partida contable (COMP-2): no
- * se ofrecen en los roles. Lo ya registrado se sigue viendo con Cuentas por pagar apagado.
+ * Compensar lo que se debe con lo que nos deben (COMP). Lo ya registrado se sigue viendo y exportando con Cuentas por
+ * pagar apagado.
  */
 const PERMISOS_DE_COMPENSACIONES: DefinicionPermiso[] = [
-  { clave: `${P}.compensaciones.ver`, enPreparacion: true, descripcion: 'Ver las compensaciones' },
+  { clave: `${P}.compensaciones.ver`, descripcion: 'Ver las compensaciones' },
+  { clave: `${P}.compensaciones.exportar`, descripcion: 'Exportar las compensaciones de un período' },
   {
     clave: `${P}.compensaciones.crear`,
-    enPreparacion: true,
     requiereModulo: 'cuentas-por-pagar',
     descripcion: 'Compensar lo que un cliente debe con lo que se le debe como proveedor',
   },
   {
     clave: `${P}.compensaciones.anular`,
-    enPreparacion: true,
     requiereModulo: 'cuentas-por-pagar',
     descripcion: 'Anular compensaciones',
   },

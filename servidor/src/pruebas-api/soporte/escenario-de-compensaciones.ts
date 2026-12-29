@@ -1,5 +1,4 @@
 import { expect } from 'vitest';
-import { obtenerRegistroModulos } from '../../modulos/core/modulos-sistema/registro-global.js';
 import { DocumentosPorPagarDePrueba } from './cuentas-por-pagar.js';
 import type { EntornoApi } from './entorno-api.js';
 import { HOY, type EscenarioDeDocumentos } from './escenario-de-documentos.js';
@@ -9,16 +8,6 @@ import { NIT_DEL_CLIENTE } from './escenario-de-ventas.js';
 
 export const RUTA_DE_COMPENSACIONES = `${RUTA_DE_CARTERA}/compensaciones`;
 const DOCUMENTOS_POR_PAGAR = '/api/cuentas-por-pagar/documentos';
-
-/**
- * Compensar puede estar en preparación: las pruebas publican sus permisos en el registro, que comparten los
- * archivos de un mismo proceso; quien lo cambia lo deja como estaba.
- */
-export function publicarPermisosDeCompensar(publicados = true): void {
-  for (const modulo of obtenerRegistroModulos().listar())
-    for (const permiso of modulo.permisos)
-      if (permiso.clave.startsWith('cuentas-por-cobrar.compensaciones.')) permiso.enPreparacion = !publicados;
-}
 
 export const exito = <T extends { estado: number; cuerpo: any }>(respuesta: T, estado = 200) => {
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(estado);

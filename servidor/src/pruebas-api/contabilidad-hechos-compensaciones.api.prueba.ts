@@ -3,28 +3,21 @@
  * a quien retiene Q1,170.00, compra de Q11,830.00 y cobro de Q3,800.00) las dos cuentas quedan en cero y cuadran con sus
  * auxiliares después de compensar y después de anular.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { crearCuentaDeDetalle, partidasDelOrigen, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { iniciarContabilidadDeVentas } from './soporte/contabilidad-de-ventas.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { enlazar } from './soporte/escenario-de-hechos-de-inventarios.js';
 import { RUTA_DE_CARTERA } from './soporte/escenario-de-cobros.js';
-import {
-  EscenarioDeCompensaciones,
-  exito,
-  publicarPermisosDeCompensar,
-} from './soporte/escenario-de-compensaciones.js';
+import { EscenarioDeCompensaciones, exito } from './soporte/escenario-de-compensaciones.js';
 import { hacerAgenteElCliente, RUTA_RETENCIONES } from './soporte/escenario-de-retenciones-de-venta.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeCompensaciones;
 let ids: Record<'clientes' | 'proveedores', string>;
 
-afterAll(() => publicarPermisosDeCompensar(false));
-
 beforeAll(async () => {
-  publicarPermisosDeCompensar();
   e = await EscenarioDeCompensaciones.preparar(entorno, 'compensarcontable', ['contabilidad']);
   const { cuenta } = e.cobros.escenario;
   ids = await iniciarContabilidadDeVentas(cuenta, [

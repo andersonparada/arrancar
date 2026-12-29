@@ -36,6 +36,12 @@ export const esquemaListarCompensaciones = z.object({
   limite: z.coerce.number().int().min(1).max(200).default(50),
 });
 
+export const esquemaReporteDeCompensaciones = z.object({
+  desde: fechaObligatoria().optional(),
+  hasta: fechaObligatoria().optional(),
+  clienteId: z.uuid().optional(),
+});
+
 export const esquemaPropuestaDeCompensacion = z.object({ clienteId: z.uuid() });
 export const esquemaParamsDeCompensacion = z.object({ id: z.uuid() });
 
@@ -48,5 +54,6 @@ export const esquemaAnularCompensacion = z.object({
 export type AnularCompensacionSolicitada = z.output<typeof esquemaAnularCompensacion>;
 export type RegistrarCompensacionSolicitada = z.output<typeof esquemaRegistrarCompensacion>;
 export type ListarCompensacionesSolicitado = z.output<typeof esquemaListarCompensaciones>;
+export type ReporteDeCompensacionesSolicitado = z.output<typeof esquemaReporteDeCompensaciones>;
 export type PropuestaDeCompensacionSolicitada = z.output<typeof esquemaPropuestaDeCompensacion>;
 export type ParamsDeCompensacion = z.infer<typeof esquemaParamsDeCompensacion>;

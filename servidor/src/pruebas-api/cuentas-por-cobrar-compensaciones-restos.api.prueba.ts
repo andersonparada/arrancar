@@ -1,6 +1,6 @@
 /** COMP-1, restos de la revisión: saldos, concurrencia, permisos y lo que la base no permite. */
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { configuracion } from '../configuracion.js';
 import { NIVELES_DE_PRUEBA, SIN_APROBACIONES, fijarAprobaciones } from './soporte/aprobaciones-de-bancos.js';
 import { comoPropietario, sinDisparador } from './soporte/consultas-de-propietario.js';
@@ -10,7 +10,6 @@ import { HOY } from './soporte/escenario-de-documentos.js';
 import {
   EscenarioDeCompensaciones,
   exito,
-  publicarPermisosDeCompensar,
   RUTA_DE_COMPENSACIONES as RUTA,
 } from './soporte/escenario-de-compensaciones.js';
 import { sinModulo } from './soporte/sin-modulo.js';
@@ -18,10 +17,7 @@ import { sinModulo } from './soporte/sin-modulo.js';
 const entorno = usarEntornoApi();
 let e: EscenarioDeCompensaciones;
 
-afterAll(() => publicarPermisosDeCompensar(false));
-
 beforeAll(async () => {
-  publicarPermisosDeCompensar();
   e = await EscenarioDeCompensaciones.preparar(entorno, 'compensarrestos');
 });
 

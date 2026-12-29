@@ -4,6 +4,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   CargoDeBancarizacion,
+  CompensacionSinEscritura,
   ConsultasDeBancarizacion,
   DocumentoSobreElUmbral,
   FiltroDeBancarizacion,
@@ -14,8 +15,9 @@ import type { FormaDePago } from '../../dominio/pagos.js';
 import { numeroDelPago } from '../../dominio/pagos.js';
 import { ORIGEN_DEL_DINERO_GUARDADO } from '../../dominio/comprobante-de-pago.js';
 import { numeroDelRetiro } from '../../dominio/retiros.js';
+import { aCompensacion, compensacionesDelRango } from './compensaciones-sin-escritura.consulta.js';
 
-type Fila = Record<string, string | number | boolean | null>;
+export type Fila = Record<string, string | number | boolean | null>;
 
 const textoONulo = (valor: unknown): string | null => (valor === null || valor === undefined ? null : String(valor));
 const centavosONulo = (valor: unknown): number | null => (valor === null ? null : aCentavos(String(valor)));
@@ -41,7 +43,7 @@ function aCargo(fila: Fila): CargoDeBancarizacion {
   };
 }
 
-const delProveedor = (proveedorId: string | undefined): SQL =>
+export const delProveedor = (proveedorId: string | undefined): SQL =>
   proveedorId ? sql`and p.proveedor_id = ${proveedorId}::uuid` : sql``;
 
 /** Los pagos en efectivo vigentes con fecha en los meses pedidos, con el retiro de donde salió el efectivo. */
@@ -60,15 +62,15 @@ async function pagosDeEfectivo(transaccion: Transaccion, f: FiltroDeBancarizacio
   return rows as Fila[];
 }
 
-/** Los cargos que cubre cada uno de esos pagos, por id del pago. */
-async function cargosDeEfectivo(transaccion: Transaccion, f: FiltroDeBancarizacion) {
+/** Los cargos que cubre cada pago vigente de esa forma, por id del pago. */
+async function cargosPorPago(transaccion: Transaccion, f: FiltroDeBancarizacion, forma: FormaDePago) {
   const { rows } = await transaccion.execute(sql`
     select ap.pago_id::text as pago_id, ${COLUMNAS_DEL_CARGO}
       from cuentas_por_pagar.aplicaciones_de_pagos ap
       join cuentas_por_pagar.pagos p on p.id = ap.pago_id
       ${UNIONES_DEL_CARGO}
      where ap.empresa_id = ${f.empresaId}::uuid and ap.vigente and p.empresa_id = ${f.empresaId}::uuid
-       and p.forma = 'efectivo' and p.estado = 'vigente'
+       and p.forma = ${forma} and p.estado = 'vigente'
        and p.fecha between ${f.desde}::date and ${f.hasta}::date ${delProveedor(f.proveedorId)}
      order by d.fecha_emision, d.id`);
   const porPago = new Map<string, CargoDeBancarizacion[]>();
@@ -134,8 +136,15 @@ export class BancarizacionDelReporteDrizzle implements ConsultasDeBancarizacion 
   async pagosEnEfectivo(filtro: FiltroDeBancarizacion): Promise<PagoEnEfectivoDelRango[]> {
     const transaccion = transaccionEnCurso();
     const pagos = await pagosDeEfectivo(transaccion, filtro);
-    const cargos = await cargosDeEfectivo(transaccion, filtro);
+    const cargos = await cargosPorPago(transaccion, filtro, 'efectivo');
     return pagos.map((fila) => aPagoEnEfectivo(fila, cargos.get(String(fila.pago_id)) ?? []));
+  }
+
+  async compensacionesSinEscritura(filtro: FiltroDeBancarizacion): Promise<CompensacionSinEscritura[]> {
+    const transaccion = transaccionEnCurso();
+    const filas = await compensacionesDelRango(transaccion, filtro);
+    const cargos = await cargosPorPago(transaccion, filtro, 'compensacion');
+    return filas.map((fila) => aCompensacion(fila, cargos.get(String(fila.pago_id)) ?? []));
   }
 
   async documentosSobreElUmbral(

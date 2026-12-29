@@ -1,5 +1,5 @@
 /** COMP-1: compensar lo que se debe con lo que nos deben, verlo y anularlo entero. */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { auditoriaDe } from './soporte/cuentas-por-cobrar-funciones.js';
@@ -7,17 +7,13 @@ import { documentoDeVentaDePrueba, RUTA_DOCUMENTOS_DE_VENTA } from './soporte/es
 import {
   EscenarioDeCompensaciones,
   exito,
-  publicarPermisosDeCompensar,
   RUTA_DE_COMPENSACIONES as RUTA,
 } from './soporte/escenario-de-compensaciones.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeCompensaciones;
 
-afterAll(() => publicarPermisosDeCompensar(false));
-
 beforeAll(async () => {
-  publicarPermisosDeCompensar(false);
   e = await EscenarioDeCompensaciones.preparar(entorno, 'compensar');
 });
 
@@ -32,17 +28,14 @@ const liquidarComoCompensacion = (numero: string) =>
     }),
   );
 
-describe('mientras Compensar está en preparación', () => {
-  it('no se ofrece en los roles y la liquidación de Libro de ventas sigue como antes', async () => {
+describe('los permisos de compensar', () => {
+  it('se ofrecen en los roles', async () => {
     const grupos = exito(await e.propietario.get('/api/permisos'));
-    expect(JSON.stringify(grupos)).not.toContain('compensaciones');
-    exito(await liquidarComoCompensacion('antes'), 201);
+    expect(JSON.stringify(grupos)).toContain('cuentas-por-cobrar.compensaciones.exportar');
   });
 });
 
 describe('compensar', () => {
-  beforeAll(() => publicarPermisosDeCompensar());
-
   it('propone el menor de los dos totales, del documento más viejo al más nuevo', async () => {
     const porCobrar = await e.porCobrar('1680.00');
     const porPagar = await e.porPagar('1120.00');

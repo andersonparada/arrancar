@@ -2,6 +2,9 @@ import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { AccesoDenegado } from '../../core/compartido/aplicacion/errores.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
+import { rutasDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
+import { limitesDeReportes } from './limite-de-reportes-de-cartera.js';
+import type { ReporteDeCartera } from './reportes-de-cartera.rutas.js';
 import type { CompensacionesControlador } from './compensaciones.controlador.js';
 import {
   esquemaAnularCompensacion,
@@ -27,10 +30,14 @@ const PARA_ANULAR = tambien('cuentas-por-pagar.pagos.anular', 'cuentas-por-cobra
 const PARA_PROPONER = tambien('cuentas-por-pagar.pagos.ver', 'cuentas-por-cobrar.documentos.ver');
 
 /** Compensar lo que se le debe a una persona o empresa con lo que ella debe. */
-export function rutasDeCompensaciones(controlador: CompensacionesControlador): FastifyPluginAsyncZod {
+export function rutasDeCompensaciones(
+  controlador: CompensacionesControlador,
+  reporte: ReporteDeCartera,
+): FastifyPluginAsyncZod {
   return async (app) => {
     await app.register(lecturas(controlador));
     await app.register(escrituras(controlador));
+    await app.register(reporteDelPeriodo(reporte));
   };
 }
 
@@ -65,6 +72,25 @@ function escrituras(controlador: CompensacionesControlador): FastifyPluginAsyncZ
       schema: { tags, params: esquemaParamsDeCompensacion, body: esquemaAnularCompensacion },
       preHandler: [permiso('anular'), PARA_ANULAR],
       handler: controlador.anular,
+    });
+  };
+}
+
+/** «Compensaciones por período»: la pantalla (que se imprime) y su Excel, con límite de solicitudes por usuario. */
+function reporteDelPeriodo({ filtro, consultar, excel }: ReporteDeCartera): FastifyPluginAsyncZod {
+  return async (app) => {
+    const limites = limitesDeReportes(app, 'de-compensaciones');
+    const ruta = `${RUTA}/reporte`;
+    app.get(ruta, {
+      schema: { tags, querystring: filtro },
+      preHandler: [permiso('ver'), limites.consultas],
+      handler: consultar as never,
+    });
+    rutasDeIntercambio(app, {
+      ...{ ruta, archivo: 'compensaciones-por-periodo', intercambio: excel, filtro },
+      permisos: { exportar: 'cuentas-por-cobrar.compensaciones.exportar' },
+      guardiasDeExportar: [limites.exportaciones],
+      fechaDelNombre: ({ hasta }) => (typeof hasta === 'string' ? hasta : undefined),
     });
   };
 }

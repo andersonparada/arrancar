@@ -134,6 +134,7 @@ export class RegistrarCompensacion extends CasoDeUsoConFuncion<PeticionDeCompens
     return this.dependencias.pagos.pagar(operador, {
       ...{ proveedorId, fecha, numero, lineas: porPagar },
       confirmoSinRetencion: confirmoSinRetencionPorPagar,
+      conEscritura: pedido.tipoDeRespaldo === 'escritura_publica',
     });
   }
 }

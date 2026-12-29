@@ -1,12 +1,11 @@
 /** COMP-1: lo que no se deja compensar, los permisos de las dos mitades y lo que la base no permite. */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { HOY, haceDias } from './soporte/escenario-de-documentos.js';
 import {
   EscenarioDeCompensaciones,
   exito,
-  publicarPermisosDeCompensar,
   RUTA_DE_COMPENSACIONES as RUTA,
 } from './soporte/escenario-de-compensaciones.js';
 import { hacerAgenteElCliente } from './soporte/escenario-de-retenciones-de-venta.js';
@@ -17,10 +16,7 @@ let e: EscenarioDeCompensaciones;
 let cobrar: string;
 let pagar: string;
 
-afterAll(() => publicarPermisosDeCompensar(false));
-
 beforeAll(async () => {
-  publicarPermisosDeCompensar();
   e = await EscenarioDeCompensaciones.preparar(entorno, 'compensarreglas');
   cobrar = await e.porCobrar();
   pagar = await e.porPagar();
