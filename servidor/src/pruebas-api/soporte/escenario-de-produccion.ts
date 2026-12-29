@@ -72,7 +72,7 @@ export interface RecetaDePrueba {
   articuloId: string;
   nombre: string;
   unidadId: string;
-  renglones: ReturnType<typeof renglon>[];
+  renglones: (ReturnType<typeof renglon> & { veces?: number; seEligeAlVender?: boolean; sePuedeQuitar?: boolean })[];
   seHace?: 'por_lote' | 'al_vender';
   rendimiento?: string;
   manoDeObra?: string;
