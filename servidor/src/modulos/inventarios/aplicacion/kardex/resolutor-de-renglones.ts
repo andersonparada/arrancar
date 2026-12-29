@@ -17,6 +17,19 @@ export interface RenglonesResueltos {
   articulos: ReadonlyMap<string, ArticuloParaMovimiento>;
 }
 
+/** Una cantidad escrita de un artículo; sin unidad es la base. */
+export interface PedidoEnUnidad {
+  articuloId: string;
+  cantidad: string;
+  unidadId?: string | null;
+}
+
+export interface CantidadEnBase {
+  articulo: ArticuloParaMovimiento;
+  /** Diezmilésimas de la unidad base. */
+  cantidad: bigint;
+}
+
 interface Catalogos {
   articulos: Map<string, ArticuloParaMovimiento>;
   unidades: Map<string, UnidadParaConvertir>;
@@ -42,6 +55,16 @@ export class ResolutorDeRenglones {
     return { renglones, articulos: catalogos.articulos };
   }
 
+  /**
+   * Solo el artículo y la cantidad en su unidad base, sin pedir lote.
+   * @throws RecursoNoEncontrado, ElementoInactivo, UnidadSinConversion.
+   */
+  async enUnidadBase(pedidos: readonly PedidoEnUnidad[]): Promise<CantidadEnBase[]> {
+    const solicitados = pedidos.map((p) => ({ ...p, unidadId: p.unidadId ?? null, loteId: null, costoTotal: null }));
+    const catalogos = await this.cargar(solicitados);
+    return solicitados.map((s) => this.convertir(s, catalogos));
+  }
+
   private async cargar(solicitados: readonly RenglonSolicitado[]): Promise<Catalogos> {
     const articuloIds = [...new Set(solicitados.map((s) => s.articuloId))];
     const articulos = porId(await this.catalogos.articulos(articuloIds));
@@ -57,20 +80,26 @@ export class ResolutorDeRenglones {
     };
   }
 
-  private resolverUno(solicitado: RenglonSolicitado, catalogos: Catalogos): RenglonDePlan {
+  private convertir(solicitado: RenglonSolicitado, catalogos: Catalogos) {
     const articulo = catalogos.articulos.get(solicitado.articuloId)!;
     if (!articulo.activo) throw new ElementoInactivo(`El artículo ${articulo.codigo}`);
     const unidadId = solicitado.unidadId ?? articulo.unidadBaseId;
     const cantidadEscrita = aDiezmilesimas(solicitado.cantidad);
+    const cantidad = convertirABase({
+      cantidad: cantidadEscrita,
+      unidad: this.unidad(unidadId, catalogos),
+      base: this.unidad(articulo.unidadBaseId, catalogos),
+      conversiones: catalogos.conversiones.get(articulo.id) ?? [],
+    });
+    return { articulo, cantidad, cantidadEscrita, unidadId };
+  }
+
+  private resolverUno(solicitado: RenglonSolicitado, catalogos: Catalogos): RenglonDePlan {
+    const { articulo, cantidad, cantidadEscrita, unidadId } = this.convertir(solicitado, catalogos);
     return {
       articuloId: articulo.id,
       loteId: this.loteDe(solicitado, articulo, catalogos),
-      cantidad: convertirABase({
-        cantidad: cantidadEscrita,
-        unidad: this.unidad(unidadId, catalogos),
-        base: this.unidad(articulo.unidadBaseId, catalogos),
-        conversiones: catalogos.conversiones.get(articulo.id) ?? [],
-      }),
+      cantidad,
       cantidadEscrita,
       unidadEscritaId: unidadId,
       costoTotal: aCentavosEnteros(solicitado.costoTotal ?? '0'),
