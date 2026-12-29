@@ -124,10 +124,19 @@ const raiz = (nombre: string, contenedor: Elemento): Elemento => ({
   hijos: [uno({ nombre: 'dte:SAT', atributos: ['ClaseDocumento'], hijos: [uno(contenedor)] })],
 });
 
+/** Lo agrega el certificador; el que escribimos no lo lleva. */
+const certificacion = grupo(
+  'dte:Certificacion',
+  uno(texto('dte:NITCertificador')),
+  uno(texto('dte:NombreCertificador')),
+  uno({ nombre: 'dte:NumeroAutorizacion', atributos: ['Numero', 'Serie'], texto: true }),
+  uno(texto('dte:FechaHoraCertificacion')),
+);
+
 export const DOCUMENTO = raiz('dte:GTDocumento', {
   nombre: 'dte:DTE',
   atributos: ['ID'],
-  hijos: [uno(datosDeEmision)],
+  hijos: [uno(datosDeEmision), opcional(certificacion)],
 });
 
 export const ANULACION = raiz('dte:GTAnulacionDocumento', {
