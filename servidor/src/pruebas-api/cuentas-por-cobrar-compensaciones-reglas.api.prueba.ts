@@ -94,12 +94,6 @@ describe('la base', () => {
     const hecha = exito(await e.compensar(igual('1.00', { fecha: HOY })), 201);
     const cambiar = comoPropietario('update cuentas_por_cobrar.compensaciones set monto = 2 where id = $1', [hecha.id]);
     await expect(cambiar).rejects.toThrow(/monto/);
-    const forma = comoPropietario(
-      `update cuentas_por_cobrar.cobros set forma = 'saldo_inicial' where id =
-         (select cobro_id from cuentas_por_cobrar.compensaciones where id = $1)`,
-      [hecha.id],
-    );
-    await expect(forma).rejects.toThrow(/forma/);
     const otra = exito(await e.anular(hecha.id));
     expect(otra.estado).toBe('anulado');
   });

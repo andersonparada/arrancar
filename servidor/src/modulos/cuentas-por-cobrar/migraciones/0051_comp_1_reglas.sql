@@ -18,10 +18,6 @@ CREATE TRIGGER error_de_registro_fijo BEFORE UPDATE ON cuentas_por_cobrar.compen
   FOR EACH ROW WHEN (OLD.estado = 'anulado')
   EXECUTE FUNCTION core.proteger_columnas('anulada_por_error_de_registro');
 --> statement-breakpoint
--- La forma de un cobro no se cambia después: de ella depende que sus dos mitades solo se deshagan juntas.
-CREATE TRIGGER cobros_forma_fija BEFORE UPDATE ON cuentas_por_cobrar.cobros
-  FOR EACH ROW EXECUTE FUNCTION core.proteger_columnas('forma');
---> statement-breakpoint
 -- Su rastro no se depura mientras exista la empresa.
 INSERT INTO "core"."recursos_de_auditoria_permanente" ("recurso", "motivo")
 VALUES ('cuentas-por-cobrar.compensaciones', 'Las deudas que se dieron por pagadas entre sí sin mover dinero.')

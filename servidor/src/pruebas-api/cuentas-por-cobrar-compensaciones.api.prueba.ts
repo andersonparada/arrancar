@@ -103,6 +103,18 @@ describe('compensar', () => {
     expect(aplicacion.cuerpo.error?.codigo, JSON.stringify(aplicacion.cuerpo)).toBe('cobro_de_compensacion');
   });
 
+  it('su factura tampoco se anula desde Libro de ventas mientras esté compensada', async () => {
+    const factura = await e.cobros.facturar('224.00');
+    const porPagar = await e.porPagar('224.00');
+    exito(await e.compensar(e.cuerpo([[factura.id, '224.00']], [[porPagar, '224.00']])), 201);
+    const anulada = await e.propietario.post(`${RUTA_DOCUMENTOS_DE_VENTA}/${factura.libro}/anular`, {
+      causa: 'error_de_captura',
+      motivo: 'por un lado',
+    });
+    expect(anulada.cuerpo.error?.codigo, JSON.stringify(anulada.cuerpo)).toBe('cargo_con_movimientos');
+    expect(await e.saldoPorCobrar(factura.id)).toBe('0.00');
+  });
+
   it('un reintento devuelve la misma y la misma clave con otro contenido o ya anulada se rechaza', async () => {
     const porCobrar = await e.porCobrar();
     const porPagar = await e.porPagar();

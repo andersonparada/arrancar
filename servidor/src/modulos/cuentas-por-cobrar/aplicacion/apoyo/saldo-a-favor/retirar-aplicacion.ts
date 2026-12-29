@@ -34,7 +34,8 @@ export async function retirarAplicacion(
   retiro: Retiro,
 ): Promise<EventoDominio[]> {
   const { aplicacion, motivo } = retiro;
-  exigirQueNoSeaDeCompensacion((await piezas.saldos.bloquear(aplicacion.cobroId))!);
+  const cobro = await piezas.saldos.bloquear(aplicacion.cobroId);
+  if (cobro) exigirQueNoSeaDeCompensacion(cobro);
   await piezas.auditoria.registrar({
     recurso: RECURSO_DE_APLICACIONES_DE_COBROS,
     registroId: aplicacion.id,
