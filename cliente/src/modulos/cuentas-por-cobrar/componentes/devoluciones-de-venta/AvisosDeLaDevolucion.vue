@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { avisosDelCamino } from '../../composables/devoluciones-de-venta/devolucion-certificada';
 import type { DatosParaDevolver } from '../../servicios/devoluciones-de-venta.api';
 
 /** Lo que conviene saber antes de escribir: cuánto debe, quién tendrá que autorizar y qué falta. */
@@ -12,6 +13,7 @@ const avisos = computed(() => {
       ? `Si lo devuelto de esta venta pasa de ${formatearMonto(montoSinAutorizacion)}, otra persona debe autorizarlo.`
       : 'Otra persona con permiso debe autorizar la devolución.';
   return [
+    ...avisosDelCamino(props.datos),
     ...(Number(deudaDeLaVenta) > 0
       ? [`De esta venta todavía se deben ${formatearMonto(deudaDeLaVenta)}: la devolución baja eso primero.`]
       : []),

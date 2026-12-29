@@ -1,5 +1,6 @@
 /** A dónde va el dinero de una devolución, sin Vue: primero baja la deuda de la venta y solo el sobrante se entrega. */
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
+import { puedeSalirDinero } from './devolucion-certificada';
 import type {
   DatosParaDevolver,
   DestinoDelSobrante,
@@ -26,7 +27,8 @@ export interface Reparto {
 
 /** Con cheque sin confirmar no se entrega nada; al confirmarlo, sí. */
 export function destinosDe(datos: DatosParaDevolver, chequeConfirmado: boolean): DestinoDelSobrante[] {
-  const entregar = datos.destinosPosibles.includes('entregar') || (datos.pagadaConCheque && chequeConfirmado);
+  const conDinero = datos.destinosPosibles.includes('entregar') || (datos.pagadaConCheque && chequeConfirmado);
+  const entregar = conDinero && puedeSalirDinero(datos);
   return [
     ...(entregar ? (['entregar'] as const) : []),
     ...(datos.destinosPosibles.includes('a_favor') ? (['a_favor'] as const) : []),

@@ -43,6 +43,8 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'core.tomar_correos_pendientes(integer,integer)',
   'core.transaccion_de_superacceso()',
   'cuentas_por_cobrar.autorizadora_de_operacion(uuid)',
+  // FEL-C12: ven las notas en trámite de cualquier caja; solo devuelven el cargo cuyo interés ya se pidió.
+  'cuentas_por_cobrar.cargos_con_interes_en_nota(uuid[])',
   'cuentas_por_cobrar.continuidad_de_numeracion(uuid,integer)',
   'cuentas_por_cobrar.depositos_de_caja_con_nota(uuid)',
   // VCJ-6: ven las ventas de todas las cajas y devuelven un número o un sí o no. Las dos «empresas_con_…» cuentan entre
@@ -64,6 +66,9 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'cuentas_por_cobrar.venta_con_cargo(uuid)',
   // FEL-C9: cuántas anulaciones pedidas siguen sin terminar en el mes, para avisar antes de declarar; solo un número.
   'cuentas_por_cobrar.anulaciones_en_tramite(date,date)',
+  // FEL-C11: si un saldo viene de una devolución fuera de plazo o de una nota sin terminar; solo responden sí o no.
+  'cuentas_por_cobrar.abonos_por_regularizar(uuid[])',
+  'cuentas_por_cobrar.abono_de_nota_por_completar(uuid)',
   'empresas.nombres_de_departamentos(uuid[])',
   'empresas.nombres_de_localidades(uuid[])',
   'ganaderia.animales_del_corte(date)',

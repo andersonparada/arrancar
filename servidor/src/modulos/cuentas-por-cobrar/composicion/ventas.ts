@@ -66,6 +66,10 @@ import { piezasParaDeshacerCobros } from './deshacer-cobro.js';
 import { RepositorioDeAjustesDeConteoDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes-de-conteo.drizzle.js';
 import { dependenciasDeAnular } from './anulacion-de-ventas.js';
 import { guardiaDeFunciones } from './funciones.js';
+import { RECURSO_DE_NOTAS_DE_VENTA } from '../aplicacion/apoyo/notas-de-venta/dependencias.js';
+import { confirmacionDeNotasDeVenta } from './notas-de-venta.js';
+import { RECURSO_DE_LA_NOTA } from '../aplicacion/apoyo/devoluciones-de-venta/certificada/dependencias.js';
+import { confirmacionDeNotas } from './devoluciones-de-venta.js';
 import { cobrosConReserva } from './intereses.js';
 
 /** La cartera de clientes de las ventas al fiado, mixtas y de pedidos. */
@@ -141,9 +145,13 @@ const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({
 function atenderLasCertificadas(dependencias: DependenciasDeVentas): void {
   const registro = registroDeVentasCertificadas(dependencias);
   const anulacion = new ConfirmarAnulacionCertificada(dependenciasDeAnular(dependencias));
-  mediador.escuchar('cuentas-por-cobrar', 'facturacion-fel.solicitud_resuelta', (aviso, operador) =>
-    aviso.operacion === 'anular' ? anulacion.ejecutar(operador, aviso) : registro.ejecutar(operador, aviso),
-  );
+  const nota = confirmacionDeNotas();
+  const notaDeVenta = confirmacionDeNotasDeVenta();
+  mediador.escuchar('cuentas-por-cobrar', 'facturacion-fel.solicitud_resuelta', (aviso, operador) => {
+    if (aviso.recurso === RECURSO_DE_LA_NOTA) return nota.ejecutar(operador, aviso);
+    if (aviso.recurso === RECURSO_DE_NOTAS_DE_VENTA) return notaDeVenta.ejecutar(operador, aviso);
+    return aviso.operacion === 'anular' ? anulacion.ejecutar(operador, aviso) : registro.ejecutar(operador, aviso);
+  });
 }
 
 /** Raíz de composición de las ventas. */

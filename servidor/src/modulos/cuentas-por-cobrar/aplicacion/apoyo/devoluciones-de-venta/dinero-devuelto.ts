@@ -50,6 +50,12 @@ export class DineroDevuelto {
     });
   }
 
+  /** Al pedir la nota: que el turno ya tenga el efectivo que se va a entregar. @throws EfectivoInsuficienteParaDevolver */
+  async exigirEfectivo(entrega: Pick<EntregaDeDinero, 'solicitud' | 'plan'>): Promise<void> {
+    const { medio, turno } = entrega.plan;
+    if (medio && turno) await this.salida.exigirEfectivo(turno, salidasDe(entrega));
+  }
+
   /** @throws EfectivoInsuficienteParaDevolver, BancosNoDisponible */
   async entregar(entrega: EntregaDeDinero): Promise<void> {
     if (!entrega.plan.medio) return;

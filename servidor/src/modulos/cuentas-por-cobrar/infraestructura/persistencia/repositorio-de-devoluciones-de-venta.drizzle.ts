@@ -14,6 +14,7 @@ import type { LineaVendida } from '../../dominio/devolucion-de-venta.js';
 import type { DestinoDeLoHecho } from '../../dominio/insumos-de-devolucion.js';
 import type { BajasDeLaDeuda } from '../../dominio/venta-por-devolver.js';
 import { bajasDeLaDeudaDe } from './bajas-de-la-deuda.consulta.js';
+import { aplicacionesDeAbonos } from './aplicaciones.tablas.js';
 import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { devolucionesDeVenta, lineasDeDevolucion } from './devoluciones-de-venta.tablas.js';
 import { insumosDevueltos } from './insumos-devueltos.tablas.js';
@@ -52,10 +53,9 @@ function aVenta(filas: Awaited<ReturnType<typeof consultaDeVenta>>): VentaPorDev
 
 type FilaDeDevolucion = typeof devolucionesDeVenta.$inferSelect;
 
-const comoDto = (
-  fila: FilaDeDevolucion,
-  { lineas, fechaDeLaNota }: Pick<DevolucionDeVentaDto, 'lineas' | 'fechaDeLaNota'>,
-): DevolucionDeVentaDto => ({
+type Extras = Pick<DevolucionDeVentaDto, 'lineas' | 'fechaDeLaNota'> & { delCertificador: boolean };
+
+const comoDto = (fila: FilaDeDevolucion, { lineas, fechaDeLaNota, delCertificador }: Extras): DevolucionDeVentaDto => ({
   id: fila.id,
   ventaId: fila.ventaId,
   numero: fila.numero,
@@ -74,6 +74,8 @@ const comoDto = (
   motivoDeAnulacion: fila.motivoDeAnulacion,
   fechaDeLaNota,
   lineas,
+  ...(fila.porRegularizar && { porRegularizar: true as const }),
+  ...(delCertificador && { notaDelCertificador: true as const }),
 });
 
 const lineasDevueltasDe = (ids: string[]) =>
@@ -106,31 +108,47 @@ async function lineasPorDevolucion(ids: string[]) {
   return porDevolucion;
 }
 
-/** La fecha de emisión de cada nota, por su certificación. */
-async function fechasDeLasNotas(filas: readonly FilaDeDevolucion[]) {
+/** La fecha de emisión de cada nota y por dónde se certificó. */
+async function notasDe(filas: readonly FilaDeDevolucion[]) {
   const ids = filas.flatMap((fila) => (fila.certificacionId ? [fila.certificacionId] : []));
-  if (ids.length === 0) return new Map<string, string>();
+  if (ids.length === 0) return new Map<string, { fecha: string; medio: string }>();
   const notas = await transaccionEnCurso()
-    .select({ id: certificacionesFel.id, fecha: certificacionesFel.fechaDeEmision })
+    .select({ id: certificacionesFel.id, fecha: certificacionesFel.fechaDeEmision, medio: certificacionesFel.medio })
     .from(certificacionesFel)
     .where(inArray(certificacionesFel.id, ids));
-  return new Map(notas.map((nota) => [nota.id, nota.fecha]));
+  return new Map(notas.map(({ id, ...nota }) => [id, nota]));
 }
 
 async function conSusLineas(filas: FilaDeDevolucion[]): Promise<DevolucionDeVentaDto[]> {
   if (filas.length === 0) return [];
   const lineas = await lineasPorDevolucion(filas.map((fila) => fila.id));
-  const fechas = await fechasDeLasNotas(filas);
-  return filas.map((fila) =>
-    comoDto(fila, {
+  const notas = await notasDe(filas);
+  return filas.map((fila) => {
+    const nota = fila.certificacionId ? notas.get(fila.certificacionId) : undefined;
+    return comoDto(fila, {
       lineas: lineas.get(fila.id) ?? [],
-      fechaDeLaNota: (fila.certificacionId && fechas.get(fila.certificacionId)) || null,
-    }),
-  );
+      fechaDeLaNota: nota?.fecha ?? null,
+      delCertificador: nota?.medio === 'certificador',
+    });
+  });
 }
 
 /** Las devoluciones de ventas; la seguridad por empresa y por caja (RLS) limita las filas. */
 export class RepositorioDeDevolucionesDeVentaDrizzle implements RepositorioDeDevolucionesDeVenta {
+  async aplicadoAlCargo(abonoId: string, cargoId: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: sql<string>`coalesce(sum(${aplicacionesDeAbonos.monto}), 0)::text` })
+      .from(aplicacionesDeAbonos)
+      .where(
+        and(
+          eq(aplicacionesDeAbonos.abonoId, abonoId),
+          eq(aplicacionesDeAbonos.cargoId, cargoId),
+          eq(aplicacionesDeAbonos.vigente, true),
+        ),
+      );
+    return aCentavos(fila!.total);
+  }
+
   async bloquearVenta(ventaId: string): Promise<VentaPorDevolver | null> {
     return aVenta(await consultaDeVenta(ventaId).for('update'));
   }

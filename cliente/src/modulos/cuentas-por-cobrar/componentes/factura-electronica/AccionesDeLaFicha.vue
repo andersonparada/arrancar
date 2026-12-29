@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Ban, CalendarClock, Pencil, RefreshCw } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { seEsperaLaNota } from '../../composables/devoluciones-de-venta/devolucion-certificada';
 import { seEsperaALaSat } from '../../composables/factura-electronica/anulacion-certificada';
 import type { FacturaElectronica } from '../../servicios/factura-electronica.api';
 import AccionesDeLaVenta from '../ventas/AccionesDeLaVenta.vue';
@@ -12,11 +13,12 @@ defineProps<{
   porEntregar: boolean;
   conRecibos: boolean;
   emitiendo: boolean;
+  devolver: string | null;
 }>();
 defineEmits<{ actualizar: []; corregir: []; emitirHoy: []; anular: [] }>();
 const SIN_TERMINAR = ['certificando', 'requiere_atencion'];
 const esperandoRespuesta = (factura: FacturaElectronica) =>
-  SIN_TERMINAR.includes(factura.estado) || seEsperaALaSat(factura);
+  SIN_TERMINAR.includes(factura.estado) || seEsperaALaSat(factura) || seEsperaLaNota(factura);
 </script>
 
 <template>
@@ -41,7 +43,7 @@ const esperandoRespuesta = (factura: FacturaElectronica) =>
     >
       {{ factura.acciones.corregir ? 'Corregir y emitir con la fecha de hoy' : 'Emitir con la fecha de hoy' }}
     </BotonBase>
-    <AccionesDeLaVenta :venta-id="ventaId" :por-entregar="porEntregar" :con-recibos="conRecibos" />
+    <AccionesDeLaVenta :venta-id="ventaId" :por-entregar="porEntregar" :con-recibos="conRecibos" :devolver="devolver" />
     <BotonBase
       v-if="factura.acciones.anular"
       v-permiso="'cuentas-por-cobrar.ventas.anular'"

@@ -12,6 +12,8 @@ export interface SegundaPersonaPorRevisar {
   solicitud: SolicitudDeDevolucionDeVenta;
   plan: PlanDeDevolucion;
   hoy: string;
+  /** Terminar una devolución o entregar dinero fuera de plazo siempre la pide. */
+  siempre?: boolean;
 }
 
 /**
@@ -45,7 +47,7 @@ export async function autorizarDevolucion(
   dependencias: DependenciasDeDevolverVenta,
   revision: SegundaPersonaPorRevisar,
 ): Promise<string | null> {
-  if (!(await exigeSegundaPersona(dependencias, revision))) return null;
+  if (!revision.siempre && !(await exigeSegundaPersona(dependencias, revision))) return null;
   const { operador, solicitud, plan } = revision;
   const { venta, totalCentavos, reparto, medio } = plan;
   return autorizarAnulacion(dependencias, {

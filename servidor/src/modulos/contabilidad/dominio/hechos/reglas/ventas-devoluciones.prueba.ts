@@ -99,3 +99,25 @@ it.each([
     cancelacion: { fechaDelHecho: '2026-07-09', origen: { modulo, documentoId: 'x' } },
   });
 });
+
+describe('la devolución de una factura que no se pudo anular ni rebajar', () => {
+  const porRegularizar = (cambios: object = {}) =>
+    devolucion({ clase: 'formal', porRegularizar: true, inscrita: true, regimenIva: 'general', ...cambios });
+
+  it('no toca las ventas ni el IVA: queda por regularizar contra Clientes', () => {
+    const plan = porRegularizar({ totalCentavos: 11200 });
+
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'devoluciones_por_regularizar', debe: 11200, haber: 0 },
+      { rol: 'clientes', clienteId: 'cliente', haber: 11200 },
+    ]);
+    expect(descuadre(plan)).toBe(0);
+  });
+
+  it('con el dinero entregado sale de la caja', () => {
+    expect(lineasDe(porRegularizar(enEfectivo(33600)))).toMatchObject([
+      { rol: 'devoluciones_por_regularizar', debe: 33600 },
+      { rol: 'caja_de_ventas', haber: 33600 },
+    ]);
+  });
+});

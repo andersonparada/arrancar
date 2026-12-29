@@ -138,6 +138,15 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
     requiereModulo: 'facturacion-fel',
   }),
   definirConfiguracion({
+    clave: 'cuentas-por-cobrar.fel.notas_a_consumidor_final',
+    descripcion:
+      'Si se emiten notas de crédito a consumidor final. Sin esto, en plazo se anula y se factura de nuevo, y vencido el plazo queda por regularizar. Lo confirma el contador de la instalación.',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: ['instalacion'],
+    requiereModulo: 'facturacion-fel',
+  }),
+  definirConfiguracion({
     clave: 'cuentas-por-cobrar.fel.constancia_de_pago',
     descripcion:
       'Si la factura no ha salido y el cliente pagó, si se le ofrece una constancia de pago (dice que no es factura).',

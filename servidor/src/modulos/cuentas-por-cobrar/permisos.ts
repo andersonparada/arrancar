@@ -37,6 +37,16 @@ const PERMISOS_DE_VENTA: DefinicionPermiso[] = [
     descripcion: 'Corregir una factura rechazada o emitirla con la fecha de hoy',
   },
   {
+    clave: `${P}.ventas.devolver-dinero-fuera-de-plazo`,
+    requiereModulo: 'facturacion-fel',
+    descripcion: 'Entregar dinero al devolver de una factura a consumidor final que ya no se puede anular',
+  },
+  {
+    clave: `${P}.notas-de-venta.crear`,
+    requiereModulo: 'facturacion-fel',
+    descripcion: 'Pedir notas de débito y rebajas de una venta con factura certificada',
+  },
+  {
     clave: `${P}.ventas-sin-factura.confirmar`,
     requiereModulo: 'facturacion-fel',
     descripcion: 'Revisar y confirmar el ajuste de fin de mes de lo entregado sin factura',

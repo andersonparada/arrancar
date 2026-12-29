@@ -40,6 +40,7 @@ import { rutasDeReportesDeCarteraComponidas } from './composicion/reportes-de-ca
 import { rutasDeCatalogosDeVenta } from './composicion/catalogos-de-venta.js';
 import { rutasDeReportesDeVentasComponidas } from './composicion/reportes-de-ventas.js';
 import { rutasDelMostrador } from './composicion/mostrador.js';
+import { rutasDeNotasDeVentaComponidas } from './composicion/notas-de-venta.js';
 import { responderDocumentosDeLaBandeja, rutasDeFacturaElectronica } from './composicion/factura-electronica.js';
 import { rutasDeLotesVencidos } from './composicion/lotes-vencidos.js';
 import { responderElCierreDeInventarios, rutasDeLoPorDescargar } from './composicion/por-descargar.js';
@@ -112,6 +113,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeDevolucionesDeVentaComponidas(),
     rutasDelMostrador(),
     rutasDeFacturaElectronica(),
+    rutasDeNotasDeVentaComponidas(),
     rutasDeLoPorDescargar(),
     rutasDeLotesVencidos(),
     responderElCierreDeInventarios(),

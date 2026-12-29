@@ -4,8 +4,10 @@ import { computed } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
+import DevolucionSinFormulario from '../componentes/devoluciones-de-venta/DevolucionSinFormulario.vue';
 import FormularioDeDevolucion from '../componentes/devoluciones-de-venta/FormularioDeDevolucion.vue';
 import VentanaDeSegundaPersona from '../componentes/VentanaDeSegundaPersona.vue';
+import { pasoDeLaDevolucion } from '../composables/devoluciones-de-venta/devolucion-certificada';
 import { textoDeDevolver } from '../composables/devoluciones-de-venta/hay-que-devolver';
 import { usarDevolverVenta } from '../composables/devoluciones-de-venta/usar-devolver-venta';
 
@@ -20,9 +22,12 @@ const descripcion = computed(() => {
   return venta ? `Venta ${venta.numeroImpreso ?? venta.numero} de ${venta.nombreDelCliente}.` : '';
 });
 
+const paso = computed(() => (preparada.value ? pasoDeLaDevolucion(preparada.value.datos) : null));
+
 async function devolver(): Promise<void> {
   const creada = await pantalla.devolver();
-  if (creada)
+  if (creada === 'pedida') await router.replace(laVenta);
+  else if (creada)
     await router.replace({ name: 'cuentas-por-cobrar.devolucion-de-venta', params: { devolucionId: creada.id } });
 }
 </script>
@@ -43,6 +48,7 @@ async function devolver(): Promise<void> {
     >
       <RouterLink class="font-medium underline" :to="laVenta">Volver a la venta</RouterLink>
     </EstadoVacio>
+    <DevolucionSinFormulario v-else-if="paso !== 'formulario'" :paso="paso!" :venta-id="ventaId" />
     <FormularioDeDevolucion
       v-else
       v-model="edicion"
@@ -52,6 +58,7 @@ async function devolver(): Promise<void> {
       :errores="errores"
       :enviando="pantalla.enviando.value"
       :soporte="pantalla.soporte"
+      :busqueda="pantalla.busqueda"
       @todo="pantalla.devolverTodo"
       @devolver="devolver"
     />

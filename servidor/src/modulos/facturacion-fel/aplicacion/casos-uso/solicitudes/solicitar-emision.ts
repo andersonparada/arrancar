@@ -29,12 +29,7 @@ export class SolicitarEmision {
       const anterior = await this.yaPedida(pedido);
       if (anterior) return { solicitudId: anterior };
       const conexion = await this.exigirConexionDeOperacion(pedido);
-      const { documento, topeDeConsumidorFinalCentavos } = pedido;
-      const preparado = await this.dependencias.preparador.preparar({
-        documento,
-        conexion,
-        topeDeConsumidorFinalCentavos,
-      });
+      const preparado = await this.preparar(pedido, conexion);
       return { solicitudId: await this.encolar(pedido, preparado) };
     });
   }
@@ -42,10 +37,14 @@ export class SolicitarEmision {
   /** Lo mismo que se comprueba al pedirla, sin encolar nada. */
   revisar(operador: Operador, pedido: PedidoDeEmision): Promise<void> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const conexion = await this.exigirConexionDeOperacion(pedido);
-      const { documento, topeDeConsumidorFinalCentavos } = pedido;
-      await this.dependencias.preparador.preparar({ documento, conexion, topeDeConsumidorFinalCentavos });
+      await this.preparar(pedido, await this.exigirConexionDeOperacion(pedido));
     });
+  }
+
+  private preparar(pedido: PedidoDeEmision, conexion: Conexion) {
+    const { documento, topeDeConsumidorFinalCentavos, notaAConsumidorFinal } = pedido;
+    const porPreparar = { documento, conexion, topeDeConsumidorFinalCentavos, notaAConsumidorFinal };
+    return this.dependencias.preparador.preparar(porPreparar);
   }
 
   private async yaPedida({ recurso, documentoId, documento }: PedidoDeEmision): Promise<string | null> {

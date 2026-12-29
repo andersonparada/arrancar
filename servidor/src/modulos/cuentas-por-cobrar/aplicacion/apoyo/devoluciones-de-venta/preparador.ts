@@ -4,6 +4,7 @@ import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centa
 import type { PagoPorAnular } from '../../../dominio/anulacion-de-venta.js';
 import { planearDevolucion, type FilaPorDevolver, type LineaVendida } from '../../../dominio/devolucion-de-venta.js';
 import { DevolucionDeVentaInvalida } from '../../../dominio/errores-de-devolucion-de-venta.js';
+import { NotaLaPideElSistema } from '../../../dominio/camino-de-devolucion.js';
 import type { DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import type { Turno } from '../../../dominio/turno.js';
 import { exigirDeudaSinPerdones, exigirDevolvible } from '../../../dominio/venta-por-devolver.js';
@@ -12,6 +13,7 @@ import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-
 import type { MedioDeCaja } from '../../puertos/puertos-de-movimientos.js';
 import { SalidaPorDevolucion } from '../devoluciones-de-caja/salida-por-devolucion.js';
 import type { DependenciasDeDevolverVenta } from './dependencias.js';
+import { deudaSinLaNota, type NotaRegistrada } from './deuda-sin-la-nota.js';
 import { loCobradoDeLaVenta } from './lo-cobrado.js';
 import { salidaPorBancos, type MedioDeBancosDeLaDevolucion } from './salida-por-bancos.js';
 import {
@@ -38,6 +40,19 @@ export interface PlanDeDevolucion {
   medio: MedioDeCaja | null;
   /** Si sale por Bancos, cómo. */
   porBancos: MedioDeBancosDeLaDevolucion | null;
+  /** Sin nota: ni el libro ni el IVA bajan. */
+  porRegularizar: boolean;
+}
+
+export interface OpcionesDePreparacion {
+  /** La venta la facturó el certificador: la nota no se escribe. */
+  delCertificador?: boolean;
+  /** Vencido el plazo a consumidor final: sin nota, el libro no baja. */
+  porRegularizar?: boolean;
+  /** A nombre de quién queda el saldo de una venta sin ficha. */
+  clienteDelSaldo?: { id: string; nombre: string } | null;
+  /** La nota ya certificada de una devolución que se termina: cuánto era y cuánto bajó de la deuda. */
+  notaRegistrada?: NotaRegistrada;
 }
 
 type FuncionesDelReparto = Pick<SituacionDelDinero, 'conCartera' | 'deTurno'>;
@@ -72,9 +87,13 @@ export class PreparadorDeLaDevolucion {
    * FaltaElRepartoPorLote, FaltaElegirElDestinoDelSobrante, ElChequeAunNoSeConfirma, RequiereCuentasPorCobrar o
    * TurnoDeDevolucionRequerido.
    */
-  async preparar(solicitud: SolicitudDeDevolucionDeVenta, operador: Operador): Promise<PlanDeDevolucion> {
-    const venta = await this.ventaDevolvible(solicitud.ventaId);
-    exigirNotaSegunLaClase(venta, solicitud);
+  async preparar(
+    solicitud: SolicitudDeDevolucionDeVenta,
+    operador: Operador,
+    opciones: OpcionesDePreparacion = {},
+  ): Promise<PlanDeDevolucion> {
+    const venta = await this.ventaDevolvible(solicitud.ventaId, opciones);
+    if (!opciones.delCertificador) exigirNotaSegunLaClase(venta, solicitud);
     const cargo = await this.cargoDe(venta);
     const funciones = await this.funcionesPara(venta);
     const turno = funciones.deTurno ? await this.salida.turnoDeLaCaja(venta.cajaId) : null;
@@ -84,13 +103,15 @@ export class PreparadorDeLaDevolucion {
     if (totalCentavos <= 0) throw new DevolucionDeVentaInvalida('Lo que vuelve no llega a un centavo.');
     exigirTotalDeLaNota(solicitud, totalCentavos);
     const pagos = await this.dependencias.ventas.pagosPorAnular(venta.id);
-    const dinero = await this.repartir(solicitud, { venta, cargo, totalCentavos, pagos, ...funciones });
+    const dinero = await this.repartir(solicitud, { venta, cargo, totalCentavos, pagos, ...funciones }, opciones);
     const { reparto, retenidoCentavos } = dinero;
     const entrega = { solicitud, operador, venta, reparto, ...funciones };
     const { medio, porBancos } = await this.entregaDe(entrega);
     // Con la caja encendida, lo de una venta de turno sale de esa caja, con un turno abierto hoy.
     if (medio && funciones.deTurno) this.salida.exigirTurno(turno);
-    return { venta, vendidas, filas, totalCentavos, cargo, turno, pagos, reparto, retenidoCentavos, medio, porBancos };
+    const porRegularizar = opciones.porRegularizar ?? false;
+    const plan = { venta, vendidas, filas, totalCentavos, cargo, turno, pagos };
+    return { ...plan, reparto, retenidoCentavos, medio, porBancos, porRegularizar };
   }
 
   /** Con la caja apagada no hay turno que abrir: lo de una venta de turno sale del dinero guardado. */
@@ -102,12 +123,16 @@ export class PreparadorDeLaDevolucion {
     };
   }
 
-  private async ventaDevolvible(ventaId: string): Promise<VentaPorDevolver> {
+  private async ventaDevolvible(ventaId: string, opciones: OpcionesDePreparacion): Promise<VentaPorDevolver> {
     const { devolucionesDeVenta, ventas } = this.dependencias;
     const venta = await devolucionesDeVenta.bloquearVenta(ventaId);
     if (!venta) throw new RecursoNoEncontrado('La venta');
-    exigirDevolvible(venta, await ventas.estaRegularizada(ventaId));
-    return venta;
+    const { delCertificador, clienteDelSaldo } = opciones;
+    if (!delCertificador && venta.estadoFiscal === 'certificado') throw new NotaLaPideElSistema();
+    exigirDevolvible(venta, await ventas.estaRegularizada(ventaId), delCertificador);
+    // Solo llega si la venta no tiene cliente o su ficha es genérica.
+    if (!clienteDelSaldo) return venta;
+    return { ...venta, clienteId: clienteDelSaldo.id, nombreDelCliente: clienteDelSaldo.nombre };
   }
 
   private async cargoDe({ cargoId }: VentaPorDevolver): Promise<DocumentoPorCobrar | null> {
@@ -119,18 +144,26 @@ export class PreparadorDeLaDevolucion {
   private async repartir(
     solicitud: SolicitudDeDevolucionDeVenta,
     de: Pick<PlanDeDevolucion, 'venta' | 'cargo' | 'totalCentavos' | 'pagos'> & FuncionesDelReparto,
+    { porRegularizar, notaRegistrada }: OpcionesDePreparacion,
   ): Promise<{ reparto: RepartoDelDinero; retenidoCentavos: number }> {
-    const { consultasDeDocumentos, devolucionesDeVenta } = this.dependencias;
     const { venta, cargo, totalCentavos, pagos, conCartera, deTurno } = de;
-    // Con el cargo ya bloqueado: nadie lo castiga ni le perdona nada mientras se reparte.
-    const bajas = cargo ? await devolucionesDeVenta.bajasDeLaDeuda(cargo.id) : null;
-    if (bajas) exigirDeudaSinPerdones(bajas);
-    const saldo = cargo ? ((await consultasDeDocumentos.buscar(cargo.id))?.saldoCentavos ?? 0) : 0;
-    const deuda = bajas && { saldoCentavos: saldo, bajas };
-    const cobrado = await loCobradoDeLaVenta(devolucionesDeVenta, { venta, deuda, pagos });
-    const conCheque = pagadaConCheque(pagos, bajas);
+    const { saldo, deuda } = await this.deudaDe(cargo, notaRegistrada);
+    const cobrado = await loCobradoDeLaVenta(this.dependencias.devolucionesDeVenta, { venta, deuda, pagos });
+    const conCheque = pagadaConCheque(pagos, deuda?.bajas ?? null);
     const situacion = { venta, totalCentavos, conCheque, conCartera, deTurno, deudaCentavos: saldo, cobrado };
-    return { reparto: repartirElDinero(situacion, solicitud), retenidoCentavos: cobrado.retenidoCentavos };
+    const reparto = repartirElDinero({ ...situacion, porRegularizar }, solicitud);
+    return { reparto, retenidoCentavos: cobrado.retenidoCentavos };
+  }
+
+  /** Con el cargo ya bloqueado: nadie lo castiga ni le perdona nada mientras se reparte. */
+  private async deudaDe(cargo: DocumentoPorCobrar | null, nota: NotaRegistrada | undefined) {
+    if (!cargo) return { saldo: 0, deuda: null };
+    const { consultasDeDocumentos, devolucionesDeVenta } = this.dependencias;
+    const bajas = await devolucionesDeVenta.bajasDeLaDeuda(cargo.id);
+    exigirDeudaSinPerdones(bajas);
+    const actual = (await consultasDeDocumentos.buscar(cargo.id))?.saldoCentavos ?? 0;
+    const deuda = deudaSinLaNota(actual, bajas, nota);
+    return { saldo: deuda.saldoCentavos, deuda };
   }
 
   /** Con qué se entrega, si se entrega algo, y si eso mueve Bancos. */

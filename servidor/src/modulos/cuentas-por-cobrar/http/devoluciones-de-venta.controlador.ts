@@ -6,6 +6,7 @@ import type {
 } from '../aplicacion/casos-uso/devoluciones-de-venta/leer-devoluciones-de-venta.js';
 import type { ObtenerDatosParaDevolver } from '../aplicacion/casos-uso/devoluciones-de-venta/obtener-datos-para-devolver.js';
 import type { RegistrarDevolucionDeVenta } from '../aplicacion/casos-uso/devoluciones-de-venta/registrar-devolucion-de-venta.js';
+import type { DevolverConCertificador } from '../aplicacion/casos-uso/devoluciones-de-venta/devolver-con-certificador.js';
 import type { AnularDevolucionDeVenta } from '../aplicacion/casos-uso/devoluciones-de-venta/anular-devolucion-de-venta.js';
 import type {
   AnulacionDeDevolucionSolicitada,
@@ -16,6 +17,7 @@ import type { ParamsVenta } from './ventas.esquemas-http.js';
 export interface CasosDeUsoDeDevolucionesDeVenta {
   datos: ObtenerDatosParaDevolver;
   registrar: RegistrarDevolucionDeVenta;
+  conCertificador: DevolverConCertificador;
   listar: ListarDevolucionesDeVenta;
   obtener: ObtenerDevolucionDeVenta;
   anular: AnularDevolucionDeVenta;
@@ -35,6 +37,12 @@ export class DevolucionesDeVentaControlador {
     const devolucion = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), pedido);
     return respuesta.status(201).send(devolucion);
   };
+
+  conCertificador = (solicitud: FastifyRequest<{ Params: ParamsVenta; Body: DevolucionDeVentaSolicitada }>) =>
+    this.casosDeUso.conCertificador.ejecutar(operadorDe(solicitud), {
+      ...solicitud.body,
+      ventaId: solicitud.params.ventaId,
+    });
 
   listar = (solicitud: FastifyRequest<{ Params: ParamsVenta }>) =>
     this.casosDeUso.listar.ejecutar(operadorDe(solicitud), solicitud.params.ventaId);

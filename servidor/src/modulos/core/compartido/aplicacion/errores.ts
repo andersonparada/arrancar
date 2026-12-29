@@ -40,12 +40,32 @@ export class CertificacionFelInmutable extends RecursoEnUso {
   }
 }
 
-/** La venta tiene una anulación pedida al certificador (disparador de Ventas y cobros, SQLSTATE `AR012`; HTTP 409). */
+/** La venta espera al certificador por una anulación o una nota (disparador de Ventas y cobros, SQLSTATE `AR012`; HTTP 409). */
 export class VentaConAnulacionPedida extends RecursoEnUso {
   override readonly codigo: string = 'anulacion_en_tramite';
 
   constructor() {
-    super('Esta venta tiene una anulación pedida al certificador: no admite cobros, devoluciones ni notas.');
+    super('Esta venta tiene pendiente una anulación o una devolución con el certificador: termínela antes.');
+  }
+}
+
+/** Una nota de débito o rebaja de la venta espera al certificador (disparador, `AR014`; HTTP 409). */
+export class VentaConNotaPedida extends RecursoEnUso {
+  override readonly codigo: string = 'nota_en_tramite';
+
+  constructor() {
+    super('Hay una nota de esta venta esperando al certificador: espere su respuesta antes de seguir.');
+  }
+}
+
+/** El saldo es de una nota certificada cuya devolución falta terminar (disparador de Ventas y cobros, `AR013`; HTTP 409). */
+export class SaldoDeNotaPorCompletar extends RecursoEnUso {
+  override readonly codigo: string = 'nota_por_completar';
+
+  constructor() {
+    super(
+      'Ese saldo es de una nota de crédito cuya devolución falta terminar: en la venta, use «Terminar la devolución».',
+    );
   }
 }
 

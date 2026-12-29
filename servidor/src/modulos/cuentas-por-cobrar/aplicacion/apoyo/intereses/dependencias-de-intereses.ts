@@ -26,6 +26,8 @@ export interface DependenciasDeIntereses {
   intereses: RepositorioDeIntereses;
   configuracion: ConfiguracionDeIntereses;
   regimen: RegimenDeIntereses;
+  /** Los cargos con su interés pedido en una nota de débito que todavía no se certifica. */
+  notasEnTramite: { cargosConInteresEnTramite(cargoIds: readonly string[]): Promise<string[]> };
 }
 
 export async function estanEncendidos(activaciones: RepositorioDeActivaciones): Promise<boolean> {

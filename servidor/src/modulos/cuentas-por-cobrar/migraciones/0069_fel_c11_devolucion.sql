@@ -1,0 +1,8 @@
+ALTER TABLE "cuentas_por_cobrar"."devoluciones_de_venta" DROP CONSTRAINT "devoluciones_de_venta_formal_con_nota";--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."tramites_fel" ALTER COLUMN "autorizacion_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."tramites_fel" ALTER COLUMN "solicitud_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones_de_venta" ADD COLUMN "por_regularizar" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."tramites_fel" ADD COLUMN "certificacion_id" uuid;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."tramites_fel" ADD CONSTRAINT "tramites_fel_certificacion_fk" FOREIGN KEY ("certificacion_id","empresa_id") REFERENCES "cuentas_por_cobrar"."certificaciones_fel"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones_de_venta" ADD CONSTRAINT "devoluciones_de_venta_por_regularizar_solo_formal" CHECK (not "cuentas_por_cobrar"."devoluciones_de_venta"."por_regularizar" or "cuentas_por_cobrar"."devoluciones_de_venta"."clase" = 'formal');--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones_de_venta" ADD CONSTRAINT "devoluciones_de_venta_formal_con_nota" CHECK (("cuentas_por_cobrar"."devoluciones_de_venta"."clase" = 'formal' and not "cuentas_por_cobrar"."devoluciones_de_venta"."por_regularizar") = ("cuentas_por_cobrar"."devoluciones_de_venta"."certificacion_id" is not null));

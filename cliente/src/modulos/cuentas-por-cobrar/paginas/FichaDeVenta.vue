@@ -57,6 +57,7 @@ const titulo = computed(() => (venta.value ? tituloDeVenta(venta.value, forma.va
       :empresa="sesion.empresa?.nombre ?? ''"
       :por-entregar="porEntregar"
       :con-recibos="conRecibos"
+      :devolver="devolver"
       :actualizar="ficha.cargar"
       :refrescar="ficha.refrescar"
       @anular="anulacion.abierta.value = true"

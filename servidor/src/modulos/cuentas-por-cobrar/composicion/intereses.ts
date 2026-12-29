@@ -28,15 +28,17 @@ import { rutasDeIntereses } from '../http/intereses.rutas.js';
 import { InteresesEnConfiguracion } from '../infraestructura/intereses-en-configuracion.js';
 import { RepositorioDeActivacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-activaciones-de-intereses.drizzle.js';
 import { RepositorioDeCobrosConReserva } from '../infraestructura/persistencia/repositorio-de-cobros-con-reserva.drizzle.js';
+import { NotasDeVentaDrizzle } from '../infraestructura/persistencia/notas-de-venta.drizzle.js';
 import { RepositorioDeInteresesDrizzle } from '../infraestructura/persistencia/repositorio-de-intereses.drizzle.js';
 import { RepositorioDePactosDeInteresDrizzle } from '../infraestructura/persistencia/repositorio-de-pactos-de-interes.drizzle.js';
 import { RegimenDeInteresesEnLaEmpresa } from '../infraestructura/regimen-de-intereses.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 /** Los cobros que dejan en el recibo su reserva de intereses al registrarse. */
-export const cobrosConReserva = () => new RepositorioDeCobrosConReserva(new FijarReservaDelRecibo(dependencias()));
+export const cobrosConReserva = () =>
+  new RepositorioDeCobrosConReserva(new FijarReservaDelRecibo(dependenciasDeIntereses()));
 
-function dependencias(): DependenciasDeIntereses {
+export function dependenciasDeIntereses(): DependenciasDeIntereses {
   const { auditoria, reloj, documentos } = dependenciasCompartidas();
   return {
     guardia: guardiaDeFunciones(),
@@ -47,13 +49,14 @@ function dependencias(): DependenciasDeIntereses {
     pactos: new RepositorioDePactosDeInteresDrizzle(),
     intereses: new RepositorioDeInteresesDrizzle(),
     configuracion: new InteresesEnConfiguracion(),
+    notasEnTramite: new NotasDeVentaDrizzle(),
     regimen: new RegimenDeInteresesEnLaEmpresa(),
   };
 }
 
 /** Raíz de composición del interés por mora (VCJ-15). */
 export function rutasDeInteresesComponidas(): FastifyPluginAsync {
-  const todo = dependencias();
+  const todo = dependenciasDeIntereses();
   const corridos = new ReporteDeInteresesCorridos(todo);
   const controlador = new InteresesControlador({
     estado: new ObtenerEstadoDeIntereses(todo),

@@ -111,6 +111,27 @@ describe('devolver un saldo a favor', () => {
     });
   });
 
+  it('el saldo de una devolución fuera de plazo pide su permiso y otra persona', async () => {
+    const nota = e.documentos.sembrar({ clienteId: e.cliente, clase: 'abono', totalCentavos: 3000 });
+    e.abonosPorRegularizar.add(nota.id);
+    const origenes = [{ abonoId: nota.id, monto: '30.00' }];
+    await expect(devolver({ origenes })).rejects.toMatchObject({ codigo: 'dinero_fuera_de_plazo_sin_permiso' });
+    e.permisos = ['cuentas-por-cobrar.ventas.devolver-dinero-fuera-de-plazo'];
+    await expect(devolver({ origenes })).rejects.toMatchObject({ codigo: 'devolucion_directa_sin_segunda_persona' });
+    e.autorizacionDeOtraPersona = true;
+    await expect(devolver({ origenes, autorizacionId: crypto.randomUUID() })).resolves.toMatchObject({
+      estado: 'vigente',
+    });
+  });
+
+  it('el saldo de una nota con la devolución sin terminar no sale', async () => {
+    const nota = e.documentos.sembrar({ clienteId: e.cliente, clase: 'abono', totalCentavos: 3000 });
+    e.abonosDeNotaPorCompletar.add(nota.id);
+    await expect(devolver({ origenes: [{ abonoId: nota.id, monto: '30.00' }] })).rejects.toMatchObject({
+      codigo: 'nota_por_completar',
+    });
+  });
+
   it('lo de un cobro directo pide la autorización de otra persona', async () => {
     const origenes = [{ cobroId: e.recibo({ forma: 'directo', medio: 'efectivo' }).id, monto: '5.00' }];
     await expect(devolver({ origenes, autorizacionId: crypto.randomUUID() })).rejects.toMatchObject({

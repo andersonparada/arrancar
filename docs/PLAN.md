@@ -9271,3 +9271,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   qué va, terminar lo que quedó, confirmar con la constancia en «Facturas por certificar» y bajarla. Sin factura
   electrónica o con la del portal nada cambia. Sin migraciones. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C10».
+- **2026-12-29 (Factura electrónica C11):** devolver de una venta certificada: nota de crédito pedida al certificador,
+  o a consumidor final anular y facturar de nuevo en plazo y «por regularizar» fuera de él, con servidor y pantallas.
+  Sin factura electrónica o con la del portal nada cambia. Migraciones `cuentas-por-cobrar` 0069 y 0070 y
+  `contabilidad` 0048. Detalle y pendientes en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C11».
+- **2026-12-29 (Factura electrónica C12):** nota de débito y rebaja sin devolver desde la ficha de la venta certificada,
+  con servidor y pantallas; el interés por mora cobrado así queda ligado a su nota. Sin factura electrónica o con la del
+  portal nada cambia. Migraciones `cuentas-por-cobrar` 0072 a 0075 (tope de la rebaja, línea que corrige cuando hay
+  distinto IVA, interés en trámite visible sin la caja y envío idempotente). Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C12».

@@ -82,9 +82,12 @@ export interface FacturaDeUnaVentaRegistrada {
   avisos: string[];
 }
 
-/** La nota que rebaja la factura de una venta cuyo producto se devolvió, hecha en otro sistema. */
+/**
+ * La nota sobre la factura de una venta: la que rebaja (devolución o rebaja), hecha aquí o en otro sistema, o la de
+ * débito que pide el certificador.
+ */
 export interface NotaDeUnaVenta {
-  tipoDte: 'NCRE' | 'NABN';
+  tipoDte: 'NCRE' | 'NABN' | 'NDEB';
   serie: string;
   numero: string;
   autorizacionFel: string;
@@ -96,6 +99,10 @@ export interface NotaDeUnaVenta {
   /** El IVA que dice el DTE; sin dato, el calculado. */
   ivaDelDteCentavos: number | null;
   lineas: LineaDeFacturaDeUnaVenta[];
+  /** Solo la certificada: el receptor que dice el DTE de la nota. Sin dato, el de la ficha. */
+  receptor?: ReceptorDelDte;
+  /** Como en la factura: registrarla en su mes aunque ya esté declarado (§8.2). */
+  motivoDelMesDeclarado?: string | null | undefined;
 }
 
 export interface AnulacionDeFacturaDeUnaVenta {
@@ -122,8 +129,13 @@ declare module './mediador.contratos.js' {
     };
     /** Anota la factura en el libro con destino en la cartera, que crea su único cargo. */
     'libro-de-ventas.registrar_documento': { datos: FacturaDeUnaVenta; respuesta: FacturaDeUnaVentaRegistrada };
-    /** Anota la nota de una devolución con destino en la cartera, que crea su abono y lo aplica. */
+    /** Anota la nota de una venta con destino en la cartera, que crea su abono (y lo aplica) o su cargo. */
     'libro-de-ventas.registrar_nota_de_una_venta': { datos: NotaDeUnaVenta; respuesta: FacturaDeUnaVentaRegistrada };
+    /** Antes de pedir la nota de una devolución: lo que hay que avisar de ella. No guarda nada. */
+    'libro-de-ventas.avisar_de_nota_de_una_venta': {
+      datos: { documentoId: string; tipoDte: NotaDeUnaVenta['tipoDte']; fechaEmision: string };
+      respuesta: { avisos: string[] };
+    };
     /**
      * Antes de pedir al certificador que anule la factura de una venta: debe poder anularse en el libro (sin notas
      * vigentes ni mes declarado y bloqueado). Devuelve hasta cuándo admite la SAT anularla y lo que hay que avisar.

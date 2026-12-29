@@ -27,6 +27,7 @@ export type ColumnasDeDevolucionDeVenta = Cols<
   | 'recibidoPor'
   | 'motivo'
   | 'certificacionId'
+  | 'porRegularizar'
   | 'origenDeCertificacion'
   | 'autorizacionId'
   | 'autorizacionDeAnulacionId'
@@ -109,7 +110,12 @@ const checksDeImportes = (t: T) => [
     'devoluciones_de_venta_reparto',
     sql`${t.aLaDeuda} >= 0 and ${t.entregado} >= 0 and ${t.aFavor} >= 0 and ${t.total} = ${t.aLaDeuda} + ${t.entregado} + ${t.aFavor}`,
   ),
-  check('devoluciones_de_venta_formal_con_nota', sql`(${t.clase} = 'formal') = (${t.certificacionId} is not null)`),
+  /** Sin nota solo queda la que espera la anulación extemporánea: el libro y el IVA no bajan (§8.5). */
+  check(
+    'devoluciones_de_venta_formal_con_nota',
+    sql`(${t.clase} = 'formal' and not ${t.porRegularizar}) = (${t.certificacionId} is not null)`,
+  ),
+  check('devoluciones_de_venta_por_regularizar_solo_formal', sql`not ${t.porRegularizar} or ${t.clase} = 'formal'`),
   check(
     'devoluciones_de_venta_entrega_con_datos',
     sql`${t.entregado} = 0 or (${t.medioId} is not null and ${t.recibidoPor} is not null)`,

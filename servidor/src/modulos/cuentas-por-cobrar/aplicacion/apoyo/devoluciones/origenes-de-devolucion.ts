@@ -1,3 +1,4 @@
+import { SaldoDeNotaPorCompletar } from '../../../../core/compartido/aplicacion/errores.js';
 import { OrigenDeDevolucionInvalido, SaldoAFavorInsuficiente } from '../../../dominio/errores-de-saldos.js';
 import { etiquetaDe, type DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import type { OrigenDeDevolucion } from '../../../dominio/devolucion.js';
@@ -57,6 +58,9 @@ export class OrigenesDeDevolucion {
     const { documentos, consultas } = this.dependencias;
     const documento = await documentos.buscarPorId(origen.abonoId!, true);
     if (!documento || !esNotaDelCliente(documento, clienteId)) throw new OrigenDeDevolucionInvalido(origen.indice);
+    if (await this.dependencias.saldosDeDevoluciones.deNotaPorCompletar(documento.id)) {
+      throw new SaldoDeNotaPorCompletar();
+    }
     const libre = (await consultas.buscar(documento.id))?.saldoCentavos ?? 0;
     if (origen.montoCentavos > libre) throw new SaldoAFavorInsuficiente(etiquetaDe(documento), libre);
     return documento;

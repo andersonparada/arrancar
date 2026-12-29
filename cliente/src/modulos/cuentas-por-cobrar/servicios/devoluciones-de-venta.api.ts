@@ -44,6 +44,26 @@ export interface CuentaDeBancos {
   nombre: string;
 }
 
+/** Por dónde se devuelve de una venta que certificó el certificador; lo decide el servidor. */
+export type CaminoDeDevolucion = 'nota_del_certificador' | 'anular_y_facturar' | 'extemporanea';
+
+export interface DevolverConCertificador {
+  camino: CaminoDeDevolucion;
+  tipoDeNota: 'NCRE' | 'NABN';
+  /** Lo que conviene saber antes de pedir la nota. */
+  avisos: string[];
+  puedeEntregarDinero: boolean;
+  /** Para dejar saldo a favor hay que escoger una ficha. */
+  sinCliente: boolean;
+  /** La nota ya salió: se devuelve exactamente esto. */
+  porCompletar: {
+    porQueFalta: string | null;
+    lineas: DevolucionPedidaDeVenta['lineas'];
+  } | null;
+  /** La nota se pidió y el certificador no ha contestado. */
+  esperando: boolean;
+}
+
 export interface DatosParaDevolver {
   ventaId: string;
   clase: 'formal' | 'control';
@@ -59,6 +79,7 @@ export interface DatosParaDevolver {
   pagadaConCheque: boolean;
   plazoVencido: boolean;
   montoSinAutorizacion: string;
+  certificador?: DevolverConCertificador;
   entrega: {
     deTurno: boolean;
     turno: { id: string; responsableId: string; responsable: string } | null;
@@ -97,6 +118,8 @@ export interface DevolucionPedidaDeVenta {
   cuentaBancariaId?: string;
   noNegociable?: boolean;
   nota: NotaPedida | null;
+  /** A nombre de quién queda el saldo de una venta con certificador y sin cliente. */
+  clienteDelSaldoId?: string;
   autorizacionId?: string | null;
   autorizacionDeAceptacionId?: string | null;
 }
@@ -127,6 +150,16 @@ export interface DevolucionDeVenta {
     destinoDeReceta?: DestinoDeLoHecho | null;
   }[];
   avisos?: string[];
+  /** La factura no se pudo anular ni rebajar: el libro y el IVA no bajaron. */
+  porRegularizar?: boolean;
+  /** Su nota de crédito existe en la SAT: no se puede anular aquí. */
+  notaDelCertificador?: boolean;
+}
+
+export interface ResultadoConCertificador {
+  estado: 'pedida' | 'registrada' | 'por_regularizar';
+  devolucion: DevolucionDeVenta | null;
+  avisos: string[];
 }
 
 export interface AnulacionDeDevolucionPedida {
@@ -148,6 +181,12 @@ export class ApiDevolucionesDeVenta {
 
   registrar(ventaId: string, devolucion: DevolucionPedidaDeVenta) {
     return this.http.crear<DevolucionDeVenta>(`${RUTA}/ventas/${ventaId}/devoluciones`, devolucion);
+  }
+
+  /** Con certificador la nota la pide el sistema; también termina la que quedó por completar. */
+  registrarConCertificador(ventaId: string, { nota: _nota, ...devolucion }: DevolucionPedidaDeVenta) {
+    const ruta = `${RUTA}/ventas/${ventaId}/devolucion-con-certificador`;
+    return this.http.crear<ResultadoConCertificador>(ruta, devolucion);
   }
 
   deLaVenta(ventaId: string) {

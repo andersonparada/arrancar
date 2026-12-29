@@ -29,13 +29,25 @@ function descripcionDeLaVenta(venta: Venta): string {
   return `${que} ${condicion}, ${venta.factura ? 'factura transcrita' : 'comprobante de control'}`;
 }
 
-/** La venta con factura electrónica sigue lo que diga su bloque «Factura»; devolverla es de otro paso. */
+/** La venta con factura electrónica sigue lo que diga su bloque «Factura». */
 const vivaAqui = (venta: Venta | null) =>
   venta?.estado === 'vigente' && !venta.facturaElectronica && (venta.clase === 'control' || !!venta.factura);
 
 /** Con mercadería devuelta se anulan primero las devoluciones. */
 const sePuedeAnular = (venta: Venta | null) =>
   !!venta?.facturaElectronica?.acciones.anular || (vivaAqui(venta) && !Number(venta?.devuelto ?? 0));
+
+const seOfreceDevolver = (venta: Venta): boolean =>
+  venta.facturaElectronica
+    ? !!venta.facturaElectronica.puedeDevolver
+    : vivaAqui(venta) && venta.entrega === 'entregada';
+
+/** De la certificada lo dice el servidor; con la nota emitida, lo que falta es terminarla. */
+function textoDeLaDevolucion(venta: Venta | null): string | null {
+  if (!venta || !seOfreceDevolver(venta) || !hayQueDevolver(venta)) return null;
+  const porCompletar = venta.facturaElectronica?.devolucion?.estado === 'por_completar';
+  return porCompletar ? 'Terminar la devolución' : textoDeDevolver(venta.lineas);
+}
 
 const faltaEntregarla = (venta: Venta | null) =>
   venta?.estado === 'vigente' && venta.entrega === 'pendiente' && (sePuedeAnular(venta) || !!venta.facturaElectronica);
@@ -45,11 +57,7 @@ function usarAccionesDeLaFicha(venta: Ref<Venta | null>, abrirLaAnulacion: boole
   const anulacion = usarAnulacionDeVenta(venta);
   const anulable = computed(() => sePuedeAnular(venta.value));
   /** Se ofrece devolver de lo entregado que todavía no ha vuelto entero; si se puede, lo dice el servidor. */
-  const devolver = computed(() =>
-    vivaAqui(venta.value) && venta.value?.entrega === 'entregada' && hayQueDevolver(venta.value)
-      ? textoDeDevolver(venta.value.lineas)
-      : null,
-  );
+  const devolver = computed(() => textoDeLaDevolucion(venta.value));
   const porEntregar = computed(() => faltaEntregarla(venta.value));
   /** Solo quien tiene cliente puede tener recibos de pago. */
   const conRecibos = computed(() => !!venta.value?.clienteId && venta.value.pagos.length > 0);

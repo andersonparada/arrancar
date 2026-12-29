@@ -29,6 +29,23 @@ export interface FacturaElectronica {
     /** Por qué no va a avanzar sola mientras se espera a la SAT. */
     atasco?: { explicacion: string; anuladaEnLaSat: boolean };
   } | null;
+  /** Se puede devolver de ella (el permiso se revisa aparte). */
+  puedeDevolver?: boolean;
+  /** La nota de crédito pedida que no terminó. */
+  devolucion?: {
+    estado: 'en_tramite' | 'por_completar' | 'rechazado';
+    porQueFalta: string | null;
+    atasco?: { explicacion: string; anuladaEnLaSat: boolean };
+  } | null;
+  /** Las notas de crédito ya certificadas. */
+  notas?: NotaCertificada[];
+}
+
+export interface NotaCertificada {
+  tramiteId: string;
+  documento: string;
+  tienePdf: boolean;
+  tieneXml: boolean;
 }
 
 export type EstadoDeLaAnulacion = 'en_tramite' | 'esperando_confirmacion' | 'por_completar' | 'hecho' | 'rechazado';
@@ -65,6 +82,10 @@ export class ApiFacturaElectronica {
 
   descargar(ventaId: string, tipo: TipoDeArchivo, desde: DesdeDonde) {
     return this.http.descargar(`${rutaDe(ventaId, desde)}/${tipo}`);
+  }
+
+  descargarNota(ventaId: string, tramiteId: string, tipo: TipoDeArchivo) {
+    return this.http.descargar(`${VENTAS}/${ventaId}/notas-de-devolucion/${tramiteId}/${tipo}`);
   }
 
   corregir(ventaId: string, correccion: CorreccionDeFactura) {

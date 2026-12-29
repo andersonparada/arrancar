@@ -1,13 +1,21 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { aTexto, type LineaVendida } from '../../../dominio/devolucion-de-venta.js';
 import { plazoVencido, type PosiblesDestinos } from '../../../dominio/dinero-de-una-devolucion.js';
 import { exigirDeudaSinPerdones, exigirDevolvible } from '../../../dominio/venta-por-devolver.js';
+import { ventaConCertificador } from '../../apoyo/devoluciones-de-venta/certificada/camino.js';
+import {
+  devolverConCertificadorDe,
+  notaPorCompletarDe,
+} from '../../apoyo/devoluciones-de-venta/certificada/datos-del-certificador.js';
+import type { DependenciasDeDevolverConCertificador } from '../../apoyo/devoluciones-de-venta/certificada/dependencias.js';
+import { deudaSinLaNota, type NotaRegistrada } from '../../apoyo/devoluciones-de-venta/deuda-sin-la-nota.js';
 import { loCobradoDeLaVenta } from '../../apoyo/devoluciones-de-venta/lo-cobrado.js';
 import { comoSeEntrega, type DependenciasDeLaEntrega } from '../../apoyo/devoluciones-de-venta/como-se-entrega.js';
 import { destinosPosibles, pagadaConCheque } from '../../apoyo/devoluciones-de-venta/reparto-del-dinero.js';
-import type { DatosParaDevolverDto } from '../../dto/devolucion-de-venta.dto.js';
+import type { DatosParaDevolverDto, DevolverConCertificadorDto } from '../../dto/devolucion-de-venta.dto.js';
 import { ingredientesSinRepetir } from '../../apoyo/por-descargar/ingredientes-sin-repetir.js';
 import type { OrdenesDeProduccion } from '../../puertos/puertos-de-produccion.js';
 import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-venta.js';
@@ -44,32 +52,73 @@ const listaDe = ({ entregar, aFavor }: PosiblesDestinos): DatosParaDevolverDto['
   ...(aFavor ? (['a_favor'] as const) : []),
 ];
 
-type Dependencias = DependenciasDeLaEntrega & { produccion: Pick<OrdenesDeProduccion, 'ingredientesDe'> };
+const encabezadoDe = (venta: VentaPorDevolver) => ({
+  ventaId: venta.id,
+  clase: venta.clase,
+  numeroImpreso: venta.numeroImpreso,
+  fecha: venta.fecha,
+  nombreDelCliente: venta.nombreDelCliente,
+  total: deCentavos(venta.totalCentavos),
+});
 
-export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<string, DatosParaDevolverDto> {
+type Dependencias = DependenciasDeLaEntrega &
+  DependenciasDeDevolverConCertificador & { produccion: Pick<OrdenesDeProduccion, 'ingredientesDe'> };
+
+export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<
+  string,
+  DatosParaDevolverDto,
+  AsignacionesDelUsuario
+> {
   readonly requisito = exento('Solo lee lo que la pantalla de devolución necesita');
 
   constructor(private readonly dependencias: Dependencias) {
     super(dependencias.guardia);
   }
 
+  protected override antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
+    return this.dependencias.permisosDeUsuario.enCuenta(operador.usuarioId, operador.cuentaId);
+  }
+
   /** @throws RecursoNoEncontrado, VentaNoSeDevuelve o DevolucionDeVentaInvalida. */
-  protected async correr(operador: Operador, ventaId: string): Promise<DatosParaDevolverDto> {
+  protected async correr(
+    operador: Operador,
+    ventaId: string,
+    asignaciones: AsignacionesDelUsuario,
+  ): Promise<DatosParaDevolverDto> {
     const { devolucionesDeVenta, ventas } = this.dependencias;
     const venta = await devolucionesDeVenta.leerVenta(ventaId);
     if (!venta) throw new RecursoNoEncontrado('La venta');
-    exigirDevolvible(venta, await ventas.estaRegularizada(ventaId));
-    const lineas = await devolucionesDeVenta.lineasVendidas(ventaId);
-    const dinero = await this.dineroDe(venta);
-    const { conCheque, posibles, pagos } = dinero;
+    const certificada = await ventaConCertificador(this.dependencias, operador, ventaId);
+    exigirDevolvible(venta, await ventas.estaRegularizada(ventaId), certificada !== null);
+    const nota = certificada ? await notaPorCompletarDe(this.dependencias, venta.id) : null;
+    const datos = await this.datosDe(operador, venta, nota);
+    if (!certificada) return datos;
+    const conNota = { operador, venta, certificada, asignaciones };
+    return this.conElCertificador(datos, await devolverConCertificadorDe(this.dependencias, conNota));
+  }
+
+  /** Sin cliente y sin nota se puede escoger una ficha para el saldo: dejarlo a favor es posible. */
+  private async conElCertificador(
+    datos: DatosParaDevolverDto,
+    certificador: DevolverConCertificadorDto,
+  ): Promise<DatosParaDevolverDto> {
+    const { camino, sinCliente } = certificador;
+    const aOtroNombre = camino === 'extemporanea' && sinCliente;
+    if (!aOtroNombre || !(await this.dependencias.paraVender.funciones())?.cartera) return { ...datos, certificador };
+    const destinosPosibles = [...new Set([...datos.destinosPosibles, 'a_favor' as const])];
+    return { ...datos, certificador, destinosPosibles };
+  }
+
+  private async datosDe(
+    operador: Operador,
+    venta: VentaPorDevolver,
+    nota: NotaRegistrada | null,
+  ): Promise<DatosParaDevolverDto> {
+    const lineas = await this.dependencias.devolucionesDeVenta.lineasVendidas(venta.id);
+    const { conCheque, posibles, pagos, limites } = await this.dineroDe(venta, nota);
     return {
-      ventaId,
-      clase: venta.clase,
-      numeroImpreso: venta.numeroImpreso,
-      fecha: venta.fecha,
-      nombreDelCliente: venta.nombreDelCliente,
-      total: deCentavos(venta.totalCentavos),
-      ...dinero.limites,
+      ...encabezadoDe(venta),
+      ...limites,
       lineas: await this.conIngredientes(operador, lineas.map(lineaDto)),
       destinosPosibles: listaDe(posibles),
       pagadaConCheque: conCheque,
@@ -89,14 +138,15 @@ export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<string, DatosP
   }
 
   /** A dónde puede ir el dinero y cuánto se puede devolver. @throws VentaNoSeDevuelve */
-  private async dineroDe(venta: VentaPorDevolver) {
+  private async dineroDe(venta: VentaPorDevolver, nota: NotaRegistrada | null) {
     const { devolucionesDeVenta, ventas, paraVender } = this.dependencias;
     const pagos = await ventas.pagosPorAnular(venta.id);
     const conCartera = (await paraVender.funciones())?.cartera ?? false;
     const bajas = venta.cargoId ? await devolucionesDeVenta.bajasDeLaDeuda(venta.cargoId) : null;
     if (bajas) exigirDeudaSinPerdones(bajas);
-    const saldoCentavos = await this.deudaDe(venta);
-    const deuda = bajas && { saldoCentavos, bajas };
+    const actual = await this.deudaDe(venta);
+    const deuda = bajas && deudaSinLaNota(actual, bajas, nota);
+    const saldoCentavos = deuda?.saldoCentavos ?? actual;
     const cobrado = await loCobradoDeLaVenta(devolucionesDeVenta, { venta, deuda, pagos });
     const conCheque = pagadaConCheque(pagos, bajas);
     const limites = {

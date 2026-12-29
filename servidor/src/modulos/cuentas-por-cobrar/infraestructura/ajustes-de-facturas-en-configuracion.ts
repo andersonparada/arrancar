@@ -18,6 +18,11 @@ export class AjustesDeFacturasEnConfiguracion implements AjustesDeFacturas {
     return (await configuracion.lector.obtener(clave, { cuentaId, empresaId })) as number;
   }
 
+  async notasAConsumidorFinal({ cuentaId, empresaId }: Operador): Promise<boolean> {
+    const clave = 'cuentas-por-cobrar.fel.notas_a_consumidor_final';
+    return (await configuracion.lector.obtener(clave, { cuentaId, empresaId })) as boolean;
+  }
+
   async nitEnVentasMenores({ cuentaId, empresaId }: Operador): Promise<NitEnVentasMenores> {
     const ajuste = await configuracion.lector.obtener('cuentas-por-cobrar.fel.nit_en_ventas_menores', {
       cuentaId,

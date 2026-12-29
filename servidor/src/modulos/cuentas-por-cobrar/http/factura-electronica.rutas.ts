@@ -7,11 +7,14 @@ import type {
   ConsultarFacturaElectronica,
   DescargarFacturaElectronica,
 } from '../aplicacion/casos-uso/factura-electronica/consultar-factura-electronica.js';
+import type { DescargarNotaDeDevolucion } from '../aplicacion/casos-uso/factura-electronica/descargar-nota-de-devolucion.js';
+import type { ArchivoDeFactura } from '../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import type { ListarEscenariosDeExencion } from '../aplicacion/casos-uso/factura-electronica/listar-escenarios-de-exencion.js';
 
 export interface CasosDeUsoDeFacturaElectronica {
   consultar: ConsultarFacturaElectronica;
   descargar: DescargarFacturaElectronica;
+  descargarNota: DescargarNotaDeDevolucion;
   exenciones: ListarEscenariosDeExencion;
 }
 
@@ -20,6 +23,7 @@ const DE_LA_VENTA = '/cuentas-por-cobrar/ventas/:ventaId/factura-electronica';
 const DEL_MOSTRADOR = '/cuentas-por-cobrar/mostrador/ventas/:ventaId/factura-electronica';
 const conVenta = z.object({ ventaId: z.uuid() });
 const conArchivo = conVenta.extend({ tipo: z.enum(['pdf', 'xml']) });
+const conNota = conArchivo.extend({ tramiteId: z.uuid() });
 const comoSeAbre = z.object({ para: z.literal('imprimir').optional() });
 
 /**
@@ -31,21 +35,33 @@ const disposicionDe = (solicitud: FastifyRequest, tipoMime: string): 'inline' | 
   return para === 'imprimir' && tipoMime === 'application/pdf' ? 'inline' : 'attachment';
 };
 
+const entregar = (solicitud: FastifyRequest, respuesta: FastifyReply, archivo: ArchivoDeFactura) =>
+  respuesta
+    .header('Content-Type', archivo.tipoMime)
+    .header('Content-Disposition', `${disposicionDe(solicitud, archivo.tipoMime)}; filename="${archivo.nombre}"`)
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(archivo.contenido);
+
 const descargar =
   (casos: CasosDeUsoDeFacturaElectronica, soloPropia: boolean) =>
   async (solicitud: FastifyRequest, respuesta: FastifyReply) => {
     const params = solicitud.params as z.output<typeof conArchivo>;
-    const { contenido, nombre, tipoMime } = await casos.descargar.ejecutar(operadorDe(solicitud), {
-      ...params,
-      soloPropia,
-    });
-    return respuesta
-      .header('Content-Type', tipoMime)
-      .header('Content-Disposition', `${disposicionDe(solicitud, tipoMime)}; filename="${nombre}"`)
-      .header('Cache-Control', 'no-store')
-      .header('X-Content-Type-Options', 'nosniff')
-      .send(contenido);
+    const archivo = await casos.descargar.ejecutar(operadorDe(solicitud), { ...params, soloPropia });
+    return entregar(solicitud, respuesta, archivo);
   };
+
+/** El PDF o el XML de la nota de una devolución. */
+function notas(app: Parameters<FastifyPluginAsyncZod>[0], casos: CasosDeUsoDeFacturaElectronica): void {
+  app.get('/cuentas-por-cobrar/ventas/:ventaId/notas-de-devolucion/:tramiteId/:tipo', {
+    schema: { tags: etiquetas, params: conNota, querystring: comoSeAbre },
+    preHandler: proteger({ permiso: 'cuentas-por-cobrar.ventas.ver' }),
+    handler: async (solicitud, respuesta) => {
+      const archivo = await casos.descargarNota.ejecutar(operadorDe(solicitud), solicitud.params);
+      return entregar(solicitud, respuesta, archivo);
+    },
+  });
+}
 
 /** La base legal de cada exención, para el formulario de productos. */
 function exenciones(app: Parameters<FastifyPluginAsyncZod>[0], casos: CasosDeUsoDeFacturaElectronica): void {
@@ -62,6 +78,7 @@ export function rutasFacturaElectronica(casos: CasosDeUsoDeFacturaElectronica): 
     const ver = proteger({ permiso: 'cuentas-por-cobrar.ventas.ver' });
     const vender = proteger({ permiso: 'cuentas-por-cobrar.ventas.crear' });
     exenciones(app, casos);
+    notas(app, casos);
     app.get(`${DE_LA_VENTA}/:tipo`, {
       schema: { tags: etiquetas, params: conArchivo, querystring: comoSeAbre },
       preHandler: ver,

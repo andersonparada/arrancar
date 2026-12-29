@@ -26,7 +26,8 @@ export async function rebajarLaVenta(
     clienteId: plan.venta.clienteId!,
     serie: null,
     numero: numeroDeDevolucionDeVenta(devolucion),
-    documentoAfectadoId: plan.cargo?.id ?? null,
+    // El saldo de una ficha genérica pasa a otra persona: su abono no toca la cuenta de la genérica, que ya no debe.
+    documentoAfectadoId: plan.cargo?.clienteId === plan.venta.clienteId ? plan.cargo.id : null,
     fechaEmision: devolucion.fecha,
     vencimiento: null,
     totalCentavos: plan.totalCentavos,

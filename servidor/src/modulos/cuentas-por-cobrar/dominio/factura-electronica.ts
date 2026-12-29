@@ -36,6 +36,22 @@ export interface FacturaElectronicaDto {
   acciones: { corregir: boolean; emitirConFechaDeHoy: boolean; anular: boolean };
   /** La anulación pedida al certificador, si se pidió alguna; `porQueFalta` dice el rechazo o lo que queda pendiente. */
   anulacion?: AnulacionPedidaAlCertificador | null;
+  /** Se puede entrar a devolver: está certificada, entregada y sin otra cosa esperando a la SAT. */
+  puedeDevolver?: true;
+  /** La nota pedida para una devolución y que no terminó: se espera, falta algo o la rechazó. */
+  devolucion?: DevolucionPedidaAlCertificador;
+  /** Las notas que el certificador ya emitió por devoluciones de esta venta. */
+  notas?: NotaDeDevolucion[];
+}
+
+export type DevolucionPedidaAlCertificador = AnulacionPedidaAlCertificador;
+
+export interface NotaDeDevolucion {
+  tramiteId: string;
+  /** «serie-número». */
+  documento: string;
+  tienePdf: boolean;
+  tieneXml: boolean;
 }
 
 export interface AnulacionPedidaAlCertificador {

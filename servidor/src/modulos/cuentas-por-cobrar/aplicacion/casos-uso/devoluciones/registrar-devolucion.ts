@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import type { DevolucionNueva } from '../../../dominio/devolucion.js';
 import {
   DevolucionDirectaSinSegundaPersona,
@@ -6,7 +7,11 @@ import {
 } from '../../../dominio/errores-de-saldos.js';
 import { DevolucionRegistrada } from '../../../dominio/eventos-de-saldo.js';
 import type { DependenciasDeDevolver } from '../../apoyo/devoluciones/dependencias-de-devoluciones.js';
-import { ControlDeLaDevolucion, type ControlPreparado } from '../../apoyo/devoluciones/control-de-la-devolucion.js';
+import {
+  ControlDeLaDevolucion,
+  exigirPermisoFueraDePlazo,
+  type ControlPreparado,
+} from '../../apoyo/devoluciones/control-de-la-devolucion.js';
 import { ExcepcionDelDueno } from '../../apoyo/devoluciones/excepcion-del-dueno.js';
 import { destinoDeUnSaldoDevuelto } from '../../../dominio/dinero-de-una-devolucion.js';
 import { PagoDeLaDevolucion } from '../../apoyo/devoluciones/pago-de-la-devolucion.js';
@@ -20,13 +25,20 @@ import { bajandoElDinero, CasoDeUsoConFuncion, requiere } from '../../guardia-de
 
 export type { PeticionDeDevolucion };
 
+const FUERA_DE_PLAZO =
+  'Este saldo viene de una devolución fuera de plazo: para entregar el dinero, otra persona tiene que autorizarlo.';
+
 /**
  * Devuelve un saldo a favor al cliente (§8.6 de cartera): de recibos con sobrante y de notas sin aplicar. Cada una dice
  * su medio y quién recibió el dinero; con Bancos, el cheque o la nota de débito salen con el concepto «Devoluciones a
  * clientes», y lo demás queda registrado sin movimiento. Lo que nació de un cobro directo (§24.8-E) o lo que Bancos manda
  * aprobar exige otra persona. Todo o nada, en una transacción.
  */
-export class RegistrarDevolucion extends CasoDeUsoConFuncion<PeticionDeDevolucion, DevolucionDto> {
+export class RegistrarDevolucion extends CasoDeUsoConFuncion<
+  PeticionDeDevolucion,
+  DevolucionDto,
+  AsignacionesDelUsuario
+> {
   readonly requisito = bajandoElDinero(requiere('cartera'));
 
   private readonly revision: RevisionDeLaDevolucion;
@@ -42,29 +54,38 @@ export class RegistrarDevolucion extends CasoDeUsoConFuncion<PeticionDeDevolucio
     this.dueno = new ExcepcionDelDueno(dependencias);
   }
 
+  protected override antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
+    return this.dependencias.permisosDeUsuario.enCuenta(operador.usuarioId, operador.cuentaId);
+  }
+
   /**
    * @throws RecursoNoEncontrado, MotivoInvalido, DevolucionSinOrigenes, OrigenDeDevolucionInvalido,
    * MedioDeDevolucionInvalido, DevolucionEnEfectivoRequiereTurno, QuienRecibeObligatorio, CobroSinSaldoAFavor, SaldoAFavorInsuficiente, FechaDeAplicacionInvalida,
-   * DevolucionDirectaSinSegundaPersona, DevolucionRequiereOtraPersona, BancosNoDisponible
+   * DevolucionDirectaSinSegundaPersona, DevolucionRequiereOtraPersona, DineroFueraDePlazoSinPermiso, BancosNoDisponible
    */
-  protected async correr(operador: Operador, pedido: PeticionDeDevolucion): Promise<DevolucionDto> {
+  protected async correr(
+    operador: Operador,
+    pedido: PeticionDeDevolucion,
+    permisos: AsignacionesDelUsuario,
+  ): Promise<DevolucionDto> {
     const revisada = await this.revision.revisar(operador, pedido);
-    const autorizada = await this.exigirSegundaPersona(operador, pedido, revisada);
+    const autorizada = await this.exigirSegundaPersona({ operador, pedido, revisada }, permisos);
     const { devolucion, cuentaBancariaId } = await this.guardar(operador, { pedido, revisada, autorizada });
     await this.dependencias.publicadorEventos.publicar([evento(operador, devolucion, cuentaBancariaId)]);
     return devolucionDto((await this.dependencias.lecturas.buscar(devolucion.id))!);
   }
 
   private async exigirSegundaPersona(
-    operador: Operador,
-    pedido: PeticionDeDevolucion,
-    revisada: DevolucionRevisada,
+    { operador, pedido, revisada }: PorAutorizar,
+    permisos: AsignacionesDelUsuario,
   ): Promise<QuienAutorizo> {
     const preparado = await this.control.preparar(operador, pedido, revisada);
+    exigirPermisoFueraDePlazo(preparado, permisos);
     if (preparado.accion === null) return { autorizacionId: null, laHizoElDueno: false };
     const usada = await this.consumir(operador, pedido, { ...preparado, fecha: revisada.fecha });
     if (usada) return usada;
-    throw await this.falta(operador, { pedido, revisada, accion: preparado.accion });
+    const { accion, fueraDePlazo } = preparado;
+    throw await this.falta(operador, { pedido, revisada, accion, fueraDePlazo });
   }
 
   /** @returns nulo si no trae autorización o no le sirve. */
@@ -83,13 +104,12 @@ export class RegistrarDevolucion extends CasoDeUsoConFuncion<PeticionDeDevolucio
   }
 
   private async falta(operador: Operador, faltante: Faltante): Promise<Error> {
-    const { pedido, revisada, accion } = faltante;
+    const { pedido, revisada, accion, fueraDePlazo } = faltante;
     const resumen = await this.control.resumen(operador, pedido, revisada);
     const delDueno = await this.dueno.detalles(operador, { accion, fecha: revisada.fecha });
     const detalles = { accion, resumen, ...delDueno };
-    return accion === 'devolver_saldo_directo'
-      ? new DevolucionDirectaSinSegundaPersona(detalles)
-      : new DevolucionRequiereOtraPersona(detalles);
+    if (accion !== 'devolver_saldo_directo') return new DevolucionRequiereOtraPersona(detalles);
+    return new DevolucionDirectaSinSegundaPersona(detalles, fueraDePlazo ? FUERA_DE_PLAZO : undefined);
   }
 
   private async guardar(operador: Operador, datos: DatosPorGuardar): Promise<Guardada> {
@@ -113,6 +133,12 @@ export class RegistrarDevolucion extends CasoDeUsoConFuncion<PeticionDeDevolucio
   }
 }
 
+interface PorAutorizar {
+  operador: Operador;
+  pedido: PeticionDeDevolucion;
+  revisada: DevolucionRevisada;
+}
+
 interface DatosPorGuardar {
   pedido: PeticionDeDevolucion;
   revisada: DevolucionRevisada;
@@ -128,6 +154,7 @@ interface Faltante {
   pedido: PeticionDeDevolucion;
   revisada: DevolucionRevisada;
   accion: NonNullable<ControlPreparado['accion']>;
+  fueraDePlazo: boolean;
 }
 
 interface Guardada {

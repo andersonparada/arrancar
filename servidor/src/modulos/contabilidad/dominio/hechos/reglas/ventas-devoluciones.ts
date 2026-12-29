@@ -54,6 +54,27 @@ function contrapartida({ clienteId, totalCentavos, directo }: Devuelta): LineaPl
   ];
 }
 
+const planDeLaDevolucion = (datos: Devuelta, glosa: string, rebajas: LineaPlanificada[]): PlanDeHecho => ({
+  tipo: 'partida',
+  partida: {
+    fechaDelHecho: datos.fecha,
+    glosa: glosaDe(glosa),
+    origen: { modulo: RECURSO_DE_DEVOLUCIONES_DE_VENTA, documentoId: datos.devolucionId },
+    lineas: [...rebajas, ...contrapartida(datos)],
+  },
+});
+
+/**
+ * Sin nota de crédito el libro no bajó: lo devuelto se anota aparte, por su valor, hasta que el contador lo regularice.
+ */
+function planPorRegularizar(evento: EventoParaRegla, datos: Devuelta): PlanDeHecho {
+  if (datos.directo && !rolDelDinero(datos.directo.destinoDelDinero)) {
+    return planSinRegla(evento, { porQue: 'El dinero salió con tarjeta, que todavía no se registra solo.' });
+  }
+  const porRegularizar = { rol: 'devoluciones_por_regularizar' as const, debe: datos.totalCentavos, haber: 0 };
+  return planDeLaDevolucion(datos, 'Devolución sin nota de crédito, por regularizar', [porRegularizar]);
+}
+
 /**
  * La devolución sin factura rebaja las ventas contra la deuda del cliente o contra el dinero que salió. Con factura no
  * lleva partida propia: la hace su nota.
@@ -63,18 +84,11 @@ export class ReglaDeDevolucionDeVentaRegistrada implements ReglaDeHecho {
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<Devuelta>(evento);
+    if (datos.porRegularizar) return planPorRegularizar(evento, datos);
     if (datos.clase === 'formal') return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     const porQue = porQueSinRegla(datos);
     if (porQue) return planSinRegla(evento, { porQue });
-    return {
-      tipo: 'partida',
-      partida: {
-        fechaDelHecho: datos.fecha,
-        glosa: glosaDe('Devolución de venta sin factura'),
-        origen: { modulo: RECURSO_DE_DEVOLUCIONES_DE_VENTA, documentoId: datos.devolucionId },
-        lineas: [...ingresos(datos), ...contrapartida(datos)],
-      },
-    };
+    return planDeLaDevolucion(datos, 'Devolución de venta sin factura', ingresos(datos));
   }
 }
 

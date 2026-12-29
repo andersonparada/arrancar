@@ -1,4 +1,5 @@
 import type { DuenosDeEmpresas } from '../../../../core/autorizacion/aplicacion/puertos/duenos-de-empresas.js';
+import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
@@ -12,6 +13,7 @@ import type {
   NumeradorDeDevoluciones,
   OrdenesDeDevolucionAlBanco,
   RepositorioDeDevoluciones,
+  SaldosDeDevolucionesDeVenta,
 } from '../../puertos/puertos-de-devoluciones.js';
 import type { SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
@@ -27,6 +29,8 @@ export interface DependenciasDeDevolver {
   lecturas: ConsultasDeDevoluciones;
   numerador: NumeradorDeDevoluciones;
   saldos: SaldosDeCobros;
+  saldosDeDevoluciones: SaldosDeDevolucionesDeVenta;
+  permisosDeUsuario: PermisosDeUsuario;
   liberaciones: LiberacionesDeSaldo;
   documentos: RepositorioDeDocumentos;
   movimientos: MovimientosDeDocumentos;

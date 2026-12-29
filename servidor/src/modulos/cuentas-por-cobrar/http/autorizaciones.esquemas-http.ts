@@ -27,7 +27,7 @@ export const esquemaSolicitarAutorizacion = z.object({
   cobroDirecto: esquemaCobroDirectoPorAutorizar.optional(),
   devolucionDeVenta: cuerpoDeLaDevolucionDeVenta
     .omit({ autorizacionId: true, autorizacionDeAceptacionId: true })
-    .extend({ ventaId: z.uuid() })
+    .extend({ ventaId: z.uuid(), clienteDelSaldoId: z.uuid().nullish() })
     .optional(),
   correccionDeDeposito: esquemaCorregirDeposito
     .omit({ autorizacionId: true })

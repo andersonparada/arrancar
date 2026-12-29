@@ -8,7 +8,20 @@ export const RESTRICCIONES_DE_FACTURA_ELECTRONICA: Readonly<Record<string, Restr
   // Lo autorizado no se cambia: solo en qué va.
   'cuentas_por_cobrar.tramites_fel': {
     sin: ['delete'],
-    actualizarSolo: ['estado', 'por_que_falta', 'fiscal_hecho_en', 'dinero_hecho_en', 'mercaderia_hecha_en', ...SELLO],
+    actualizarSolo: [
+      'estado',
+      'por_que_falta',
+      'certificacion_id',
+      'fiscal_hecho_en',
+      'dinero_hecho_en',
+      'mercaderia_hecha_en',
+      ...SELLO,
+    ],
+  },
+  // Lo pedido no se cambia: solo en qué va.
+  'cuentas_por_cobrar.notas_de_venta': {
+    sin: ['delete'],
+    actualizarSolo: ['estado', 'rechazo', 'certificacion_id', 'documento_id', ...SELLO],
   },
   'cuentas_por_cobrar.certificaciones_fel': {
     sin: ['delete'],

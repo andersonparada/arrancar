@@ -7,7 +7,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { SolicitudDeDocumentoDeVenta } from '../../dto/solicitud-de-documento.js';
 import type { RegistrarDocumentoDeVenta } from './registrar-documento-de-venta.js';
-import { respuestaDe } from './registrar-factura-de-una-venta.js';
+import { delReceptor, respuestaDe } from './registrar-factura-de-una-venta.js';
 
 interface Dependencias {
   unidadDeTrabajo: Pick<UnidadDeTrabajo, 'ejecutar'>;
@@ -16,14 +16,12 @@ interface Dependencias {
 
 /** La nota corrige la factura de la venta y va a la cartera, como ella. */
 function solicitudDe(nota: NotaDeUnaVenta): SolicitudDeDocumentoDeVenta {
-  const { lineas, documentoDeLaFacturaId, ivaDelDteCentavos, ...datos } = nota;
+  const { lineas, documentoDeLaFacturaId, ivaDelDteCentavos, motivoDelMesDeclarado, receptor, ...datos } = nota;
   return {
     ...datos,
     tipo: null,
     localidadId: null,
-    tipoDeIdentificacion: null,
-    nitReceptor: null,
-    nombreReceptor: null,
+    ...delReceptor({ receptor }),
     documentoAfectadoId: documentoDeLaFacturaId,
     facturaAnterior: null,
     destino: 'cuentas-por-cobrar',
@@ -47,8 +45,9 @@ export class RegistrarNotaDeUnaVenta {
 
   /** @throws Las de `RegistrarDocumentoDeVenta`: tope de las notas, cliente, fechas y número repetido. */
   ejecutar(operador: Operador, nota: NotaDeUnaVenta): Promise<FacturaDeUnaVentaRegistrada> {
+    const opciones = { motivoDelMesDeclarado: nota.motivoDelMesDeclarado };
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () =>
-      respuestaDe(await this.dependencias.registrar.ejecutar(operador, solicitudDe(nota))),
+      respuestaDe(await this.dependencias.registrar.ejecutar(operador, solicitudDe(nota), opciones)),
     );
   }
 }

@@ -57,6 +57,11 @@ export const cuerpoDeLaDevolucionDeVenta = z.object({
   autorizacionDeAceptacionId: z.uuid().nullish(),
 });
 
+/** Con certificador no se escribe la nota: la pide el sistema. */
+export const cuerpoDeLaDevolucionCertificada = cuerpoDeLaDevolucionDeVenta.omit({ nota: true }).extend({
+  clienteDelSaldoId: z.uuid().nullish(),
+});
+
 export const esquemaParamsDevolucionDeVenta = z.object({ id: z.uuid() });
 
 export type DevolucionDeVentaSolicitada = z.infer<typeof cuerpoDeLaDevolucionDeVenta>;

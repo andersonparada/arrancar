@@ -1,3 +1,4 @@
+import type { CaminoDeDevolucion } from '../../dominio/camino-de-devolucion.js';
 import type { CausaDeAnulacionDeFactura } from '../../dominio/anulacion-de-venta-con-factura.js';
 import type { DestinoDelSobrante } from '../../dominio/dinero-de-una-devolucion.js';
 import type { CausaDeUnArticulo, CAUSAS_DE_MERMA } from '../../dominio/descarga-de-venta.js';
@@ -47,6 +48,8 @@ export interface SolicitudDeDevolucionDeVenta {
   /** Obligatoria si la venta tiene factura. */
   nota?: NotaDeLaDevolucion | null | undefined;
   autorizacionId?: string | null | undefined;
+  /** Con certificador y vencido el plazo: la ficha de quien devuelve, para dejarle el saldo de una venta sin cliente. */
+  clienteDelSaldoId?: string | null | undefined;
   /** Solo si algo hecho al momento «se preparó y se perdió»: cómo se declara esa pérdida. */
   perdida?: PerdidaDeLoDevuelto | null | undefined;
   /** La aceptación del responsable del turno, si el turno es de otra persona. */
@@ -81,6 +84,10 @@ export interface DevolucionDeVentaDto {
     destinoDeReceta: DestinoDeLoHecho | null;
   }>;
   avisos?: string[];
+  /** Sin nota de crédito: la factura sigue igual en el libro. */
+  porRegularizar?: true;
+  /** Su nota la emitió el certificador: la devolución no se anula. */
+  notaDelCertificador?: true;
 }
 
 /** Lo que la pantalla necesita para armar la devolución de una venta. */
@@ -120,6 +127,32 @@ export interface DatosParaDevolverDto {
   plazoVencido: boolean;
   montoSinAutorizacion: string;
   entrega: ComoSeEntregaDto;
+  /** Solo si la venta la facturó el certificador. */
+  certificador?: DevolverConCertificadorDto;
+}
+
+export interface DevolverConCertificadorDto {
+  camino: CaminoDeDevolucion;
+  tipoDeNota: 'NCRE' | 'NABN';
+  /** Lo que conviene saber antes de pedirla (plazo de la rebaja del IVA, nota de abono). */
+  avisos: string[];
+  /** Fuera de plazo: si quien devuelve puede entregar dinero. */
+  puedeEntregarDinero: boolean;
+  /** La venta no tiene cliente: para dejar saldo a favor hay que escoger una ficha. */
+  sinCliente: boolean;
+  /** La nota ya salió y falta el dinero o la mercadería: se devuelve exactamente esto. */
+  porCompletar: {
+    porQueFalta: string | null;
+    lineas: LineaPedida[];
+  } | null;
+  /** La nota se pidió y el certificador no ha contestado. */
+  esperando: boolean;
+}
+
+export interface DevolucionCertificadaDto {
+  estado: 'pedida' | 'registrada' | 'por_regularizar';
+  devolucion: DevolucionDeVentaDto | null;
+  avisos: string[];
 }
 
 /** Con qué y de dónde sale el dinero que se entregue. */

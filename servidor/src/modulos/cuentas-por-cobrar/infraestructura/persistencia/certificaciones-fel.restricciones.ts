@@ -13,7 +13,7 @@ export const ORIGENES_DE_CERTIFICACION = [
 /** Los DTE que no emite la venta: de una devolución o de una nota de venta. */
 export const TIPOS_DE_DTE_DE_NOTA = ['NCRE', 'NABN', 'NDEB'] as const;
 const TIPOS_DE_DEVOLUCION = ['NCRE', 'NABN'] as const;
-const TIPOS_DE_NOTA_DE_VENTA = ['NCRE', 'NDEB'] as const;
+const TIPOS_DE_NOTA_DE_VENTA = ['NCRE', 'NABN', 'NDEB'] as const;
 export const CAPTURAS_DE_CERTIFICACION = ['automatica', 'manual'] as const;
 export type CapturaDeCertificacion = (typeof CAPTURAS_DE_CERTIFICACION)[number];
 export const MEDIOS_DE_CERTIFICACION = ['certificador', 'transcripcion', 'importacion'] as const;

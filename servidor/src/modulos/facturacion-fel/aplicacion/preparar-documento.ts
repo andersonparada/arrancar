@@ -29,6 +29,7 @@ interface PorPreparar {
   documento: DocumentoNeutral;
   conexion: Pick<Conexion, 'uso' | 'esDePractica'>;
   topeDeConsumidorFinalCentavos: number;
+  notaAConsumidorFinal?: boolean | undefined;
 }
 
 interface PorReleer {
@@ -43,8 +44,9 @@ export class PreparadorDeDocumento {
   constructor(private readonly dependencias: DependenciasDePreparacion) {}
 
   /** @throws DocumentoNoFacturable o CatalogoPorConfirmar. Corre dentro de la unidad de trabajo del dueño. */
-  async preparar({ documento, conexion, topeDeConsumidorFinalCentavos }: PorPreparar): Promise<DocumentoPreparado> {
-    validarDocumento(documento, { topeDeConsumidorFinalCentavos });
+  async preparar(pedido: PorPreparar): Promise<DocumentoPreparado> {
+    const { documento, conexion, topeDeConsumidorFinalCentavos, notaAConsumidorFinal } = pedido;
+    validarDocumento(documento, { topeDeConsumidorFinalCentavos, notaAConsumidorFinal });
     const frases = await this.frasesDe(documento);
     if (conexion.uso === 'operacion' && !conexion.esDePractica) exigirCatalogoConfirmado(documento, frases);
     const xml = generarXmlDeDocumento(documento, frases);

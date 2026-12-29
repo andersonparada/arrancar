@@ -14,6 +14,7 @@ import {
   pideLotes,
   sumaDeLotes,
 } from './cuentas-de-devolucion';
+import { pideClienteDelSaldo } from './devolucion-certificada';
 import { erroresDeLoHecho } from './lo-hecho-al-momento';
 import { faltaElTurno, medioElegido, porBancos, type Reparto } from './dinero-de-la-devolucion';
 import { repartoDeLaEdicion, type EdicionDeLaDevolucion } from './edicion-de-devolucion-de-venta';
@@ -90,7 +91,9 @@ function erroresDeLaEntrega(datos: DatosParaDevolver, edicion: EdicionDeLaDevolu
 function erroresDelDinero(datos: DatosParaDevolver, edicion: EdicionDeLaDevolucion, reparto: Reparto): Errores {
   const sinElegir = reparto.sobrante > 0 && !reparto.destino;
   const sinSalida = 'No hay cómo devolver el dinero: confirme el cheque o identifique al cliente de la venta.';
+  const sinFicha = pideClienteDelSaldo(datos, reparto.aFavor) && !edicion.clienteDelSaldo;
   return {
+    ...si(sinFicha, 'clienteDelSaldo', 'Busque y elija a quién queda el saldo.'),
     ...si(sinElegir, 'destino', reparto.posibles.length ? 'Diga qué hacer con el dinero que sobra.' : sinSalida),
     ...si(faltaElTurno(datos, reparto), 'turno', 'Abra un turno en la caja de la venta para entregar el dinero.'),
     ...(reparto.entregado > 0 ? erroresDeLaEntrega(datos, edicion) : {}),
@@ -131,7 +134,9 @@ export function erroresDeLaDevolucion(datos: DatosParaDevolver, edicion: Edicion
     ...erroresDeLoHecho(datos, edicion),
     ...errorDeLoCobrado(datos, reparto.total),
     ...(reparto.total > 0 ? erroresDelDinero(datos, edicion, reparto) : {}),
-    ...(datos.clase === 'formal' && reparto.total > 0 ? erroresDeLaNota(edicion, reparto.total) : {}),
+    ...(datos.clase === 'formal' && !datos.certificador && reparto.total > 0
+      ? erroresDeLaNota(edicion, reparto.total)
+      : {}),
     ...si(!edicion.motivo.trim(), 'motivo', 'Escriba por qué se devuelve.'),
   };
 }

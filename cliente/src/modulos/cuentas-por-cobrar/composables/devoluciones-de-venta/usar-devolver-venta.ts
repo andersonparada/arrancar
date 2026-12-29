@@ -7,25 +7,16 @@ import {
   apiDevolucionesDeVenta,
   type DatosParaDevolver,
   type DevolucionDeVenta,
-  type DevolucionPedidaDeVenta,
 } from '../../servicios/devoluciones-de-venta.api';
 import { apiVentas, type Venta } from '../../servicios/ventas.api';
-import { solicitarAceptacion } from '../aceptacion-de-devolucion';
 import { fechaDeHoy } from '../reglas-de-acciones';
 import { usarSoporteDeMerma } from '../usar-soporte-de-merma';
-import { conAutorizacion, usarAutorizacion, type Autorizacion } from '../usar-autorizacion';
-import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { dejarAvisosDeLaDevolucion } from './avisos-de-la-devolucion';
+import { usarAutorizacion } from '../usar-autorizacion';
 import { todoLoPorDevolver, vuelveTodaLaVenta } from './cuentas-de-devolucion';
-import { responsableQueAcepta } from './dinero-de-la-devolucion';
-import {
-  devolucionPedida,
-  edicionInicial,
-  repartoDeLaEdicion,
-  resumenDeLaDevolucion,
-  type EdicionDeLaDevolucion,
-} from './edicion-de-devolucion-de-venta';
+import { edicionInicial, repartoDeLaEdicion, type EdicionDeLaDevolucion } from './edicion-de-devolucion-de-venta';
+import { confirmarDevolucion, registrar } from './enviar-la-devolucion';
 import { erroresDeLaDevolucion } from './errores-de-la-devolucion';
+import { usarClienteDelSaldo } from './usar-cliente-del-saldo';
 
 export interface Preparada {
   datos: DatosParaDevolver;
@@ -52,51 +43,19 @@ function usarPreparacion(ventaId: string) {
   return { ...carga, edicion, motivoDelRechazo };
 }
 
-interface Envio extends Preparada {
-  edicion: EdicionDeLaDevolucion;
-  pedido: DevolucionPedidaDeVenta;
-  resumen: string;
-}
+type Avisos = ReturnType<typeof usarAvisos>;
 
-/** La aceptación de quien responde por el turno, si el dinero sale del turno de otra persona. */
-function aceptacionDe({ datos, venta, edicion, pedido }: Envio, usuarioId: string | undefined) {
-  const reparto = repartoDeLaEdicion(datos, edicion);
-  const turno = responsableQueAcepta(datos, reparto, usuarioId);
-  if (!turno || !pedido.medioId) return Promise.resolve(null);
-  const salidas = [{ medioId: pedido.medioId, monto: centavosATexto(reparto.entregado) }];
-  return solicitarAceptacion(
-    { cajaId: venta.cajaId, turnoId: turno.id, documentoId: venta.id, salidas },
-    { usuario: edicion.usuarioDelTurno, contrasena: edicion.contrasenaDelTurno },
-  );
-}
-
-/** Registra; si el servidor pide otra persona, la solicita y repite con su autorización. */
-async function registrar(autorizacion: Autorizacion, envio: Envio, usuarioId: string | undefined) {
-  const { venta, pedido, resumen } = envio;
-  const autorizacionDeAceptacionId = await aceptacionDe(envio, usuarioId);
-  const creada = await conAutorizacion(
-    (autorizacionId) =>
-      apiDevolucionesDeVenta.registrar(venta.id, { ...pedido, autorizacionId, autorizacionDeAceptacionId }),
-    () =>
-      autorizacion.pedir({
-        ...{ cajaId: venta.cajaId, accion: 'devolver_venta', monto: null, resumen: 'registrar esta devolución' },
-        ...{ detalle: resumen, devolucionDeVenta: { ...pedido, ventaId: venta.id } },
-      }),
-  );
-  dejarAvisosDeLaDevolucion(creada.id, creada.avisos);
-  return creada;
-}
-
-/** Muestra lo que va a pasar; nulo si la persona se arrepiente. */
-async function confirmarDevolucion(
-  avisos: ReturnType<typeof usarAvisos>,
-  preparada: Preparada,
-  { edicion, claves }: { edicion: EdicionDeLaDevolucion; claves: Parameters<typeof devolucionPedida>[2] },
-): Promise<Envio | null> {
-  const resumen = resumenDeLaDevolucion(preparada.datos, edicion);
-  const pedido = devolucionPedida(preparada.datos, edicion, claves);
-  const opciones = { titulo: 'Confirmar la devolución', mensaje: resumen, textoConfirmar: 'Devolver' };
-  return (await avisos.confirmar(opciones)) ? { ...preparada, edicion, pedido, resumen } : null;
+/** Registra; si solo se pidió la nota, lo dice aquí porque no hay constancia a la que ir. */
+async function registrarYAvisar(
+  { autorizacion, avisos }: { autorizacion: ReturnType<typeof usarAutorizacion>; avisos: Avisos },
+  envio: Parameters<typeof registrar>[1],
+  usuarioId: string | undefined,
+): Promise<DevolucionDeVenta | 'pedida'> {
+  const { devolucion, avisos: deLaRespuesta } = await registrar(autorizacion, envio, usuarioId);
+  if (devolucion) return devolucion;
+  deLaRespuesta.forEach((aviso) => avisos.info(aviso));
+  avisos.exito('Se pidió la nota de crédito. La venta cambia cuando la SAT la certifique.');
+  return 'pedida';
 }
 
 /** Revisa, confirma y registra; los errores del servidor vuelven a su campo. */
@@ -105,11 +64,13 @@ function usarEnvio(preparacion: ReturnType<typeof usarPreparacion>) {
   const sesion = usarSesion();
   const autorizacion = usarAutorizacion();
   const soporte = usarSoporteDeMerma();
+  const busqueda = usarClienteDelSaldo();
   const { enviando, errores, enviar } = usarFormulario();
   /** Una sola clave por pantalla: reintentar lo mismo no devuelve dos veces. */
   const clave = crypto.randomUUID();
 
-  async function devolver(): Promise<DevolucionDeVenta | null> {
+  /** La devolución hecha, `pedida` si solo se pidió la nota, o nulo si no pasó nada. */
+  async function devolver(): Promise<DevolucionDeVenta | 'pedida' | null> {
     const { datos: preparada, edicion } = preparacion;
     if (!preparada.value || !edicion.value) return null;
     errores.value = erroresDeLaDevolucion(preparada.value.datos, edicion.value);
@@ -118,12 +79,13 @@ function usarEnvio(preparacion: ReturnType<typeof usarPreparacion>) {
     const claves = { claveDeIdempotencia: clave, soporteArchivoId };
     const envio = await confirmarDevolucion(avisos, preparada.value, { edicion: edicion.value, claves });
     if (!envio) return null;
-    let creada: DevolucionDeVenta | null = null;
-    await enviar(async () => (creada = await registrar(autorizacion, envio, sesion.usuario?.id)));
+    let creada: DevolucionDeVenta | 'pedida' | null = null;
+    const usuarioId = sesion.usuario?.id;
+    await enviar(async () => (creada = await registrarYAvisar({ autorizacion, avisos }, envio, usuarioId)));
     return creada;
   }
 
-  return { autorizacion, soporte, enviando, errores, devolver };
+  return { autorizacion, soporte, busqueda, enviando, errores, devolver };
 }
 
 /** La pantalla de devolver: lo escrito, lo que se calcula de ello y el envío. */

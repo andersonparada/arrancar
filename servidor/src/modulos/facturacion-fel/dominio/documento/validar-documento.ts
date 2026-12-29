@@ -6,6 +6,8 @@ import { entre, problemasDeLaLinea, problemasDelEmisor, problemasDelReceptor, re
 export interface LimitesDelDocumento {
   /** Desde este total, al consumidor final hay que pedirle NIT o CUI. */
   topeDeConsumidorFinalCentavos: number;
+  /** La nota a consumidor final solo cabe si quien la pide lo dice (ajuste de la instalación). */
+  notaAConsumidorFinal?: boolean | undefined;
 }
 
 const EMITIDO_EN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}-06:00$/;
@@ -30,6 +32,7 @@ function problemasDeConsumidorFinal(
   { forma, limites }: { forma: TipoDeDte; limites: LimitesDelDocumento },
 ): ProblemaDeDocumento[] {
   if (documento.receptor.clase !== 'cf') return [];
+  if (forma.referencia && limites.notaAConsumidorFinal) return [];
   const admite = forma.consumidorFinal === 'bajo_el_tope';
   const bajoElTope = documento.totalCentavos < limites.topeDeConsumidorFinalCentavos;
   const mensaje = admite

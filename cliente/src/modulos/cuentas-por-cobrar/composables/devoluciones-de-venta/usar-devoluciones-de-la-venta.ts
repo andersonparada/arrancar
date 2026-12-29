@@ -7,8 +7,9 @@ export function usarDevolucionesDeLaVenta(venta: Ref<Venta | null>) {
   const devoluciones = ref<DevolucionDeVenta[]>([]);
   const fallo = ref('');
   watch(
-    () => venta.value?.id,
-    async (ventaId) => {
+    // También lo devuelto: la nota certificada registra la devolución con la ficha abierta.
+    [() => venta.value?.id, () => venta.value?.devuelto],
+    async ([ventaId]) => {
       devoluciones.value = [];
       fallo.value = '';
       if (!ventaId) return;

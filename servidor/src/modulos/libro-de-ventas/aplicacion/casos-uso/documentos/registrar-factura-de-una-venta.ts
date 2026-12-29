@@ -21,7 +21,7 @@ interface Dependencias {
 }
 
 /** El receptor como va en el DTE; sin él, el del cliente. El libro admite hasta 200 caracteres de nombre. */
-const delReceptor = ({ receptor }: Pick<FacturaDeUnaVenta, 'receptor'>) => ({
+export const delReceptor = ({ receptor }: Pick<FacturaDeUnaVenta, 'receptor'>) => ({
   tipoDeIdentificacion: receptor?.tipoDeIdentificacion ?? null,
   nitReceptor: receptor?.nit ?? null,
   nombreReceptor: receptor?.nombre.slice(0, 200) ?? null,

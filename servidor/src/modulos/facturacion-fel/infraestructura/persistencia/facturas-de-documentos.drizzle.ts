@@ -7,6 +7,7 @@ import { solicitudes as s } from './solicitudes.tablas.js';
 
 const COLUMNAS = {
   solicitudId: s.id,
+  conexionId: s.conexionId,
   estado: s.estado,
   motivoDeRevision: s.motivoDeRevision,
   motivoDeRechazo: s.motivoDeRechazo,

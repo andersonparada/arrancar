@@ -6,6 +6,7 @@ import {
   motivoDeAnulacionDeVenta,
   type AnulacionDeFactura,
 } from '../../../dominio/anulacion-de-venta-con-factura.js';
+import { NotaDelCertificadorNoSeAnula } from '../../../dominio/camino-de-devolucion.js';
 import { DevolucionDeVentaYaAnulada } from '../../../dominio/errores-de-devolucion-de-venta.js';
 import { DevolucionDeVentaAnulada } from '../../../dominio/eventos-de-devolucion-de-venta.js';
 import { autorizarAnulacion } from '../../apoyo/autorizaciones/autorizar-anulacion.js';
@@ -63,6 +64,7 @@ export class AnularDevolucionDeVenta extends CasoDeUsoConFuncion<
     const { anulaciones, devolucionesDeVenta, reloj } = this.dependencias;
     const anterior = await devolucionesDeVenta.buscar(solicitud.devolucionId);
     if (!anterior) throw new RecursoNoEncontrado('La devolución');
+    if (anterior.notaDelCertificador) throw new NotaDelCertificadorNoSeAnula();
     // La venta antes que la devolución, en el orden en que se registran.
     const venta = (await devolucionesDeVenta.bloquearVenta(anterior.ventaId))!;
     const devolucion = (await anulaciones.bloquear(anterior.id))!;
@@ -70,7 +72,8 @@ export class AnularDevolucionDeVenta extends CasoDeUsoConFuncion<
     const motivo = motivoDeAnulacionDeVenta(solicitud);
     const hoy = await reloj.hoy(operador);
     const comoVenta = {
-      clase: venta.clase,
+      // Sin nota se deshace como una venta sin factura: solo la rebaja de la cartera.
+      clase: anterior.porRegularizar ? ('control' as const) : venta.clase,
       estado: 'vigente' as const,
       estadoFiscal: 'transcrito',
       fecha: venta.fecha,
