@@ -25,3 +25,10 @@ export async function presupuestoExistente(repositorio: RepositorioPresupuestos,
   if (!presupuesto) throw new RecursoNoEncontrado('El presupuesto');
   return presupuesto;
 }
+
+/** Igual, sin candado: para leer. @throws RecursoNoEncontrado si no existe o no es de la empresa. */
+export async function presupuestoLeido(repositorio: RepositorioPresupuestos, id: string): Promise<Presupuesto> {
+  const presupuesto = await repositorio.buscarPresupuesto(Identificador.desde(id));
+  if (!presupuesto) throw new RecursoNoEncontrado('El presupuesto');
+  return presupuesto;
+}

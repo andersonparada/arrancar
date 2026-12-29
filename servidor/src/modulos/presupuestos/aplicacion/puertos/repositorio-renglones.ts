@@ -3,6 +3,12 @@ import type { Renglon } from '../../dominio/renglon.js';
 
 export type RenglonConVigente = RenglonVigente & { renglon: Renglon; rubroActivo: boolean };
 
+/** Lo que acompaña a las líneas de un cambio; la clave y su huella van juntas. */
+export interface DatosDelCambio {
+  motivo: string | null;
+  idempotencia: { clave: string; huella: string } | null;
+}
+
 export interface RepositorioRenglones {
   dePresupuesto(presupuestoId: string): Promise<RenglonConVigente[]>;
   /** Uno solo, o `null` si no es de ese presupuesto. */
@@ -12,5 +18,7 @@ export interface RepositorioRenglones {
   guardar(renglon: Renglon): Promise<void>;
   eliminar(renglon: Renglon): Promise<void>;
   /** El historial de cambios solo se agrega. */
-  agregarCambios(lineas: readonly LineaDeCambio[], motivo: string | null): Promise<void>;
+  agregarCambios(lineas: readonly LineaDeCambio[], datos: DatosDelCambio): Promise<void>;
+  /** La huella de lo que ya se envió con esa clave, o `null` si nunca llegó. */
+  huellaDeClave(clave: string): Promise<string | null>;
 }

@@ -69,9 +69,11 @@ export class ConsultasPresupuestosDrizzle implements ConsultasPresupuestos {
       .innerJoin(renglones, eq(renglones.id, cambios.renglonId))
       .where(eq(renglones.presupuestoId, presupuestoId))
       .orderBy(asc(cambios.creadoEn), asc(cambios.monto));
-    return filas.map(({ empresaId, actualizadoEn, actualizadoPor, creadoEn, ...fila }) => ({
-      ...fila,
-      creadoEn: creadoEn.toISOString(),
-    }));
+    return filas.map(
+      ({ empresaId, actualizadoEn, actualizadoPor, creadoEn, claveDeIdempotencia, hashDelContenido, ...fila }) => ({
+        ...fila,
+        creadoEn: creadoEn.toISOString(),
+      }),
+    );
   }
 }

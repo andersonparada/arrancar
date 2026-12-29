@@ -20,3 +20,10 @@ export async function rubroExistente(repositorio: RepositorioRubros, id: string)
   if (!rubro) throw new RecursoNoEncontrado('El rubro');
   return rubro;
 }
+
+/** Igual, con candado, para quien lo va a cambiar. @throws RecursoNoEncontrado. */
+export async function rubroBloqueado(repositorio: RepositorioRubros, id: string): Promise<Rubro> {
+  const rubro = await repositorio.bloquear(Identificador.desde(id));
+  if (!rubro) throw new RecursoNoEncontrado('El rubro');
+  return rubro;
+}

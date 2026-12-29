@@ -53,6 +53,8 @@ export const esquemaCambio = z.object({
   renglonDestinoId: idOpcional(),
   monto: decimalObligatorio(2),
   motivo: textoOpcional(LARGO_DEL_MOTIVO),
+  /** La genera quien envía, una por cambio: un reintento con la misma no lo repite. */
+  claveDeIdempotencia: idOpcional(),
 });
 
 export const esquemaCopia = z.object({

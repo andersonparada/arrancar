@@ -17,7 +17,10 @@ export const moduloPresupuestos: DefinicionModulo = {
   dependeDe: [],
   usaTablasDe: ['contabilidad', 'libro-de-compras'],
   permisosDeSoporte,
-  recursosSensibles: [{ recurso: 'presupuestos.presupuestos', permisoParaVer: 'presupuestos.presupuestos.ver' }],
+  recursosSensibles: [
+    { recurso: 'presupuestos.presupuestos', permisoParaVer: 'presupuestos.presupuestos.ver' },
+    { recurso: 'presupuestos.renglones', permisoParaVer: 'presupuestos.presupuestos.ver' },
+  ],
   permisos: [
     ...PERMISOS_DE_PRESUPUESTOS,
     // generador: permisos

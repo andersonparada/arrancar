@@ -26,6 +26,15 @@ export class RubrosEnMemoria implements RepositorioRubros, ConsultasRubros {
   }
 
   usados = new Set<string>();
+  aprobados = new Set<string>();
+
+  async bloquear(id: RubroId): Promise<Rubro | null> {
+    return this.buscar(id);
+  }
+
+  async estaEnUnAprobado(id: RubroId): Promise<boolean> {
+    return this.aprobados.has(id.valor);
+  }
 
   async tieneRenglones(id: RubroId): Promise<boolean> {
     return this.usados.has(id.valor);

@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { PresupuestosControlador } from './presupuestos.controlador.js';
+import { protegerConLectura } from './proteger-con-lectura.js';
 import {
   esquemaAprobacion,
   esquemaCopia,
@@ -18,8 +19,8 @@ const conId = { tags: etiquetas, params: esquemaParamsPresupuesto };
 
 /** Cada acción de escritura exige su propio permiso. */
 function rutasDeEscritura(app: Aplicacion, controlador: PresupuestosControlador) {
-  const crear = proteger({ permiso: 'presupuestos.presupuestos.crear' });
-  const editar = proteger({ permiso: 'presupuestos.presupuestos.editar' });
+  const crear = protegerConLectura('presupuestos.presupuestos.crear', 'registrar');
+  const editar = protegerConLectura('presupuestos.presupuestos.editar', 'editar');
 
   app.post(RUTA, {
     schema: { tags: etiquetas, body: esquemaPresupuesto },
@@ -40,7 +41,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: PresupuestosControlador)
 
 /** Aprobar y lo que cambia un presupuesto aprobado piden `aprobar`; copiar crea uno nuevo. */
 function rutasDeAprobacion(app: Aplicacion, controlador: PresupuestosControlador) {
-  const aprobar = proteger({ permiso: 'presupuestos.presupuestos.aprobar' });
+  const aprobar = protegerConLectura('presupuestos.presupuestos.aprobar', 'aprobar');
 
   app.post(`${RUTA}/:presupuestoId/aprobar`, {
     schema: { ...conId, body: esquemaAprobacion },
@@ -54,7 +55,7 @@ function rutasDeAprobacion(app: Aplicacion, controlador: PresupuestosControlador
   });
   app.post(`${RUTA}/:presupuestoId/copiar`, {
     schema: { ...conId, body: esquemaCopia },
-    preHandler: proteger({ permiso: 'presupuestos.presupuestos.crear' }),
+    preHandler: protegerConLectura('presupuestos.presupuestos.crear', 'copiar'),
     handler: controlador.copiar,
   });
 }

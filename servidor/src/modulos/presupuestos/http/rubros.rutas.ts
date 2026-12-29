@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import type { RubrosControlador } from './rubros.controlador.js';
-import { esquemaRubro, esquemaParamsRubro } from './rubros.esquemas-http.js';
+import { esquemaCambioDeRubro, esquemaRubro, esquemaParamsRubro } from './rubros.esquemas-http.js';
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
@@ -27,7 +27,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: RubrosControlador) {
     handler: controlador.crear,
   });
   app.put(`${RUTA}/:rubroId`, {
-    schema: { ...conId, body: esquemaRubro },
+    schema: { ...conId, body: esquemaCambioDeRubro },
     preHandler: editar,
     handler: controlador.actualizar,
   });

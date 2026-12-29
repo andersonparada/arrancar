@@ -14,3 +14,6 @@ export interface RubroDto {
 
 /** Lo que se recibe para registrar o cambiar un rubro, ya validado en su forma. */
 export type SolicitudDeRubro = Omit<RubroDto, 'id'>;
+
+/** Al cambiarlo se puede decir por qué; se exige si el cambio toca lo que ya se aprobó. */
+export type SolicitudDeCambioDeRubro = SolicitudDeRubro & { motivo?: string | null };

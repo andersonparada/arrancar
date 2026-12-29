@@ -2,7 +2,11 @@ import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { and, asc, count, eq, getTableColumns, type SQL } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { RenglonConVigente, RepositorioRenglones } from '../../aplicacion/puertos/repositorio-renglones.js';
+import type {
+  DatosDelCambio,
+  RenglonConVigente,
+  RepositorioRenglones,
+} from '../../aplicacion/puertos/repositorio-renglones.js';
 import type { LineaDeCambio } from '../../dominio/cambios.js';
 import type { Renglon } from '../../dominio/renglon.js';
 import { cambios } from './cambios.tablas.js';
@@ -60,11 +64,22 @@ export class RepositorioRenglonesDrizzle implements RepositorioRenglones {
     await transaccionEnCurso().delete(renglones).where(eq(renglones.id, renglon.id.valor));
   }
 
-  async agregarCambios(lineas: readonly LineaDeCambio[], motivo: string | null): Promise<void> {
-    const filas = lineas.map(({ montoCentavos, ...linea }) => ({
+  async huellaDeClave(clave: string): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ huella: cambios.hashDelContenido })
+      .from(cambios)
+      .where(eq(cambios.claveDeIdempotencia, clave));
+    return fila?.huella ?? null;
+  }
+
+  async agregarCambios(lineas: readonly LineaDeCambio[], { motivo, idempotencia }: DatosDelCambio): Promise<void> {
+    const filas = lineas.map(({ montoCentavos, ...linea }, posicion) => ({
       ...linea,
       monto: deCentavos(montoCentavos),
       motivo,
+      // La clave va en una sola línea: en un traslado son dos.
+      claveDeIdempotencia: posicion === 0 ? idempotencia?.clave : null,
+      hashDelContenido: posicion === 0 ? idempotencia?.huella : null,
       empresaId: deLaTransaccion.empresa(),
     }));
     await transaccionEnCurso().insert(cambios).values(filas);

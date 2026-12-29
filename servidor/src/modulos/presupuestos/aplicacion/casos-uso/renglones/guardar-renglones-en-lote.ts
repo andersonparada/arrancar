@@ -3,6 +3,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { exigirCupoDeRenglones, type Presupuesto } from '../../../dominio/presupuesto.js';
 import { Renglon } from '../../../dominio/renglon.js';
 import type { PresupuestoConRenglonesDto, SolicitudDeLote, SolicitudDeRenglon } from '../../dto/presupuesto.dto.js';
+import { auditarRenglonQuitado } from './auditar-renglon-quitado.js';
 import { presupuestoExistente } from '../presupuestos/dependencias-de-presupuestos.js';
 import {
   exigirRubroActivo,
@@ -40,12 +41,7 @@ export class GuardarRenglonesEnLote {
     const renglon = await renglonDe(this.dependencias, { presupuestoId, renglonId });
     const anterior = await renglonLeido(this.dependencias, presupuestoId, renglonId);
     await renglones.eliminar(renglon);
-    await auditoria.registrar({
-      recurso: 'presupuestos.presupuestos',
-      registroId: presupuestoId,
-      accion: 'eliminar',
-      anterior,
-    });
+    await auditarRenglonQuitado(auditoria, presupuestoId, anterior);
   }
 
   private async agregar(operador: Operador, presupuesto: Presupuesto, datos: SolicitudDeRenglon[]): Promise<void> {

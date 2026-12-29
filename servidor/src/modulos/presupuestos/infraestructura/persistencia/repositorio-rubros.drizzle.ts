@@ -1,7 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioRubros } from '../../aplicacion/puertos/repositorio-rubros.js';
 import type { Rubro, RubroId } from '../../dominio/rubro.js';
+import { presupuestos } from './presupuestos.tablas.js';
 import { renglones } from './renglones.tablas.js';
 import { mapeadorDeRubro } from './rubro.mapeador.js';
 import { rubros } from './rubros.tablas.js';
@@ -11,6 +12,21 @@ export class RepositorioRubrosDrizzle implements RepositorioRubros {
   async buscar(id: RubroId): Promise<Rubro | null> {
     const [fila] = await transaccionEnCurso().select().from(rubros).where(eq(rubros.id, id.valor));
     return fila ? mapeadorDeRubro.aEntidad(fila) : null;
+  }
+
+  async bloquear(id: RubroId): Promise<Rubro | null> {
+    const [fila] = await transaccionEnCurso().select().from(rubros).where(eq(rubros.id, id.valor)).for('update');
+    return fila ? mapeadorDeRubro.aEntidad(fila) : null;
+  }
+
+  async estaEnUnAprobado(id: RubroId): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: renglones.id })
+      .from(renglones)
+      .innerJoin(presupuestos, eq(presupuestos.id, renglones.presupuestoId))
+      .where(and(eq(renglones.rubroId, id.valor), ne(presupuestos.estado, 'borrador')))
+      .limit(1);
+    return fila !== undefined;
   }
 
   async agregar(rubro: Rubro): Promise<void> {

@@ -16,6 +16,11 @@ export class RepositorioPresupuestosDrizzle implements RepositorioPresupuestos {
     return fila ? mapeadorDePresupuesto.aEntidad(fila) : null;
   }
 
+  async buscarPresupuesto(id: PresupuestoId): Promise<Presupuesto | null> {
+    const [fila] = await transaccionEnCurso().select().from(presupuestos).where(eq(presupuestos.id, id.valor));
+    return fila ? mapeadorDePresupuesto.aEntidad(fila) : null;
+  }
+
   async agregar(presupuesto: Presupuesto): Promise<void> {
     await transaccionEnCurso().insert(presupuestos).values(mapeadorDePresupuesto.aFila(presupuesto));
   }

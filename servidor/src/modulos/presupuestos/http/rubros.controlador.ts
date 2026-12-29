@@ -4,7 +4,7 @@ import type { ActualizarRubro } from '../aplicacion/casos-uso/rubros/actualizar-
 import type { CrearRubro } from '../aplicacion/casos-uso/rubros/crear-rubro.js';
 import type { ListarRubros } from '../aplicacion/casos-uso/rubros/listar-rubros.js';
 import type { ObtenerRubro } from '../aplicacion/casos-uso/rubros/obtener-rubro.js';
-import type { RubroSolicitado, ParamsRubro } from './rubros.esquemas-http.js';
+import type { CambioDeRubroSolicitado, RubroSolicitado, ParamsRubro } from './rubros.esquemas-http.js';
 
 export interface CasosDeUsoDeRubros {
   listar: ListarRubros;
@@ -27,7 +27,7 @@ export class RubrosControlador {
     return respuesta.status(201).send(rubro);
   };
 
-  actualizar = (solicitud: FastifyRequest<{ Params: ParamsRubro; Body: RubroSolicitado }>) =>
+  actualizar = (solicitud: FastifyRequest<{ Params: ParamsRubro; Body: CambioDeRubroSolicitado }>) =>
     this.casosDeUso.actualizar.ejecutar(operadorDe(solicitud), {
       rubroId: solicitud.params.rubroId,
       solicitud: solicitud.body,

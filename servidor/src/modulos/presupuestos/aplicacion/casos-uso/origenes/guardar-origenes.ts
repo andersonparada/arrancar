@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { OrigenDeRubroInvalido } from '../../../dominio/origenes-de-rubro.js';
 import type { OrigenesDto, SolicitudDeOrigenes } from '../../dto/origenes.dto.js';
 import type { OrigenesLigados } from '../../puertos/repositorio-origenes.js';
-import { rubroExistente } from '../rubros/dependencias-de-rubros.js';
+import { rubroBloqueado } from '../rubros/dependencias-de-rubros.js';
 import { describirOrigenes, origenesVisibles, type DependenciasDeOrigenes } from './dependencias-de-origenes.js';
 import { origenesValidados } from './validar-origenes.js';
 
@@ -26,7 +26,7 @@ export class GuardarOrigenes {
   ejecutar(operador: Operador, { rubroId, solicitud }: CambioDeOrigenes): Promise<OrigenesDto> {
     const { unidadDeTrabajo, rubros, origenes, catalogo, modulosActivos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const rubro = await rubroExistente(rubros, rubroId);
+      const rubro = await rubroBloqueado(rubros, rubroId);
       const visibles = await origenesVisibles(modulosActivos, operador);
       const actuales = await origenes.deRubro(rubroId);
       const { mide } = rubro.instantanea();

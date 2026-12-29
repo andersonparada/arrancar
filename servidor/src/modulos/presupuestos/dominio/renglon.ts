@@ -35,7 +35,7 @@ const FORMA_DE_MONTO = /^\d{1,12}(\.\d{1,2})?$/;
 const FORMA_DE_CANTIDAD = /^\d{1,10}(\.\d{1,4})?$/;
 const FORMA_DE_COSTO = /^\d{1,9}(\.\d{1,6})?$/;
 /** `numeric(14,2)`. */
-const MAXIMO_EN_CENTAVOS = 99_999_999_999_999;
+export const MAXIMO_EN_CENTAVOS = 99_999_999_999_999;
 
 /** Un decimal escrito como texto, en enteros a la escala dada: `("2.5", 4)` es `25000n`. */
 function aEscala(texto: string, decimales: number): bigint {

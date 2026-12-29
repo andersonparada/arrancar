@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { RenglonDto } from '../../dto/presupuesto.dto.js';
-import { presupuestoExistente, type DependenciasDePresupuestos } from '../presupuestos/dependencias-de-presupuestos.js';
+import { presupuestoLeido, type DependenciasDePresupuestos } from '../presupuestos/dependencias-de-presupuestos.js';
 
 export class ListarRenglones {
   constructor(private readonly dependencias: DependenciasDePresupuestos) {}
@@ -9,7 +9,7 @@ export class ListarRenglones {
   ejecutar(operador: Operador, presupuestoId: string): Promise<RenglonDto[]> {
     const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      await presupuestoExistente(repositorio, presupuestoId);
+      await presupuestoLeido(repositorio, presupuestoId);
       return consultas.renglones(presupuestoId);
     });
   }

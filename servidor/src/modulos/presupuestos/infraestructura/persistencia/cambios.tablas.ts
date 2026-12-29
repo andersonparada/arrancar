@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, foreignKey, index, numeric, text, uuid } from 'drizzle-orm/pg-core';
+import { check, foreignKey, index, numeric, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { CLASES_DE_CAMBIO, LARGO_DEL_MOTIVO, type ClaseDeCambio } from '../../dominio/cambios.js';
@@ -21,6 +21,9 @@ export const cambios = esquemaPresupuestos.table(
     clase: text().$type<ClaseDeCambio>().notNull(),
     trasladoId: uuid(),
     motivo: text(),
+    /** Van en la primera línea de cada cambio: un reintento con la misma clave no lo repite. */
+    claveDeIdempotencia: uuid(),
+    hashDelContenido: text(),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -32,6 +35,10 @@ export const cambios = esquemaPresupuestos.table(
     }).onDelete('cascade'),
     index('cambios_empresa_idx').on(t.empresaId),
     index('cambios_renglon_idx').on(t.renglonId),
+    uniqueIndex('cambios_idempotencia_unica')
+      .on(t.empresaId, t.claveDeIdempotencia)
+      .where(sql`${t.claveDeIdempotencia} is not null`),
+    check('cambios_idempotencia_completa', sql`(${t.claveDeIdempotencia} is null) = (${t.hashDelContenido} is null)`),
     check('cambios_clase_valida', sql`${t.clase} in (${enSql(CLASES_DE_CAMBIO)})`),
     check(
       'cambios_signo',

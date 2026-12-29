@@ -8,6 +8,7 @@ import {
   esquemaRenglon,
 } from './presupuestos.esquemas-http.js';
 import type { RenglonesControlador } from './renglones.controlador.js';
+import { protegerConLectura } from './proteger-con-lectura.js';
 import { rutasDeExcelDeRenglones, type IntercambioDeRenglones } from './renglones-excel.rutas.js';
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
@@ -18,7 +19,7 @@ const delPresupuesto = { tags: etiquetas, params: esquemaParamsPresupuesto };
 const delRenglon = { tags: etiquetas, params: esquemaParamsRenglon };
 
 function rutasDeEscritura(app: Aplicacion, controlador: RenglonesControlador) {
-  const editar = proteger({ permiso: 'presupuestos.presupuestos.editar' });
+  const editar = protegerConLectura('presupuestos.presupuestos.editar', 'editar');
 
   app.post(`${RUTA}/renglones`, {
     schema: { ...delPresupuesto, body: esquemaRenglon },
@@ -37,7 +38,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: RenglonesControlador) {
   });
   app.delete(`${RUTA}/renglones/:renglonId`, {
     schema: delRenglon,
-    preHandler: editar,
+    preHandler: proteger({ permiso: 'presupuestos.presupuestos.editar' }),
     handler: controlador.eliminar,
   });
 }
@@ -54,7 +55,7 @@ export function rutasRenglones(
     });
     app.post(`${RUTA}/cambios`, {
       schema: { ...delPresupuesto, body: esquemaCambio },
-      preHandler: proteger({ permiso: 'presupuestos.presupuestos.aprobar' }),
+      preHandler: protegerConLectura('presupuestos.presupuestos.aprobar', 'cambiar lo aprobado'),
       handler: controlador.cambiar,
     });
     rutasDeEscritura(app, controlador);

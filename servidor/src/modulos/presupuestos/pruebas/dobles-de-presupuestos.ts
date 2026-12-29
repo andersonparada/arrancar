@@ -2,7 +2,11 @@ import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import type { ConsultasPresupuestos } from '../aplicacion/puertos/consultas-presupuestos.js';
 import type { RepositorioPresupuestos } from '../aplicacion/puertos/repositorio-presupuestos.js';
-import type { RenglonConVigente, RepositorioRenglones } from '../aplicacion/puertos/repositorio-renglones.js';
+import type {
+  DatosDelCambio,
+  RenglonConVigente,
+  RepositorioRenglones,
+} from '../aplicacion/puertos/repositorio-renglones.js';
 import type { CambioDto, PresupuestoDto, RenglonDto } from '../aplicacion/dto/presupuesto.dto.js';
 import type { LineaDeCambio } from '../dominio/cambios.js';
 import { desplazarMes } from '../dominio/meses.js';
@@ -17,6 +21,10 @@ export class PresupuestosEnMemoria implements RepositorioPresupuestos, Repositor
   private readonly historial: CambioDto[] = [];
 
   constructor(private readonly rubros: RubrosEnMemoria) {}
+
+  async buscarPresupuesto(id: PresupuestoId) {
+    return this.presupuestos.get(id.valor) ?? null;
+  }
 
   async bloquear(id: PresupuestoId) {
     return this.presupuestos.get(id.valor) ?? null;
@@ -90,7 +98,14 @@ export class PresupuestosEnMemoria implements RepositorioPresupuestos, Repositor
     return renglon ? this.leido(renglon) : null;
   }
 
-  async agregarCambios(lineas: readonly LineaDeCambio[], motivo: string | null) {
+  private readonly claves = new Map<string, string>();
+
+  async huellaDeClave(clave: string) {
+    return this.claves.get(clave) ?? null;
+  }
+
+  async agregarCambios(lineas: readonly LineaDeCambio[], { motivo, idempotencia }: DatosDelCambio) {
+    if (idempotencia) this.claves.set(idempotencia.clave, idempotencia.huella);
     for (const { montoCentavos, ...linea } of lineas) {
       const marcas = { id: String(this.historial.length), creadoEn: new Date().toISOString(), creadoPor: null };
       this.historial.push({ ...linea, ...marcas, monto: deCentavos(montoCentavos), motivo });
