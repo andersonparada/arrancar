@@ -20,6 +20,8 @@ export const esquemaMedicion = z.object({
   varasPorLadoDeCuerda: enteroOpcional(),
   cantidadUtil: decimalOpcional(4),
   documento: textoOpcional(150),
+  dibujoId: z.uuid().nullish(),
+  confirmaReemplazo: z.boolean().optional(),
 });
 
 export const esquemaAnulacionDeMedicion = z.object({ motivo: textoObligatorio(300) });

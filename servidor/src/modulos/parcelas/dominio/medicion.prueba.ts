@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import { medicionQueRige, pideConfirmarElReemplazo, type FuenteDeMedicion } from './medicion.js';
 import {
   MedicionYaAnulada,
   SuperficieInvalida,
@@ -80,5 +81,41 @@ describe('medición', () => {
     expect(() => medicion.anular({ motivo: 'Otra vez', usuarioId: randomUUID(), cuando: new Date() })).toThrow(
       MedicionYaAnulada,
     );
+  });
+});
+
+describe('reemplazar al plano', () => {
+  const nueva = (fuente: FuenteDeMedicion, vigenteDesde: string, confirmaReemplazo = false) => ({
+    vigenteDesde,
+    fuente,
+    cantidadOriginal: '1',
+    unidadOriginal: 'manzana' as const,
+    varasPorLadoDeCuerda: null,
+    cantidadUtil: null,
+    documento: null,
+    confirmaReemplazo,
+  });
+  const plano = { fuente: 'plano_topografico' as const, vigenteDesde: '2026-02-01' };
+
+  it('el GPS de la misma fecha o posterior pide confirmación', () => {
+    expect(pideConfirmarElReemplazo(plano, nueva('gps', '2026-02-01'))).toBe(true);
+    expect(pideConfirmarElReemplazo(plano, nueva('estimacion', '2026-03-01'))).toBe(true);
+    expect(pideConfirmarElReemplazo(plano, nueva('gps', '2026-03-01', true))).toBe(false);
+  });
+
+  it('no la pide si la nueva es anterior, es exacta o la que rige no lo es', () => {
+    expect(pideConfirmarElReemplazo(plano, nueva('gps', '2026-01-01'))).toBe(false);
+    expect(pideConfirmarElReemplazo(plano, nueva('escritura', '2026-03-01'))).toBe(false);
+    expect(pideConfirmarElReemplazo({ ...plano, fuente: 'gps' }, nueva('gps', '2026-03-01'))).toBe(false);
+    expect(pideConfirmarElReemplazo(null, nueva('gps', '2026-03-01'))).toBe(false);
+  });
+
+  it('rige la vigente más reciente', () => {
+    const lista = [
+      { estado: 'vigente', vigenteDesde: '2026-01-01' },
+      { estado: 'anulada', vigenteDesde: '2026-05-01' },
+      { estado: 'vigente', vigenteDesde: '2026-03-01' },
+    ];
+    expect(medicionQueRige(lista)).toBe(lista[2]);
   });
 });

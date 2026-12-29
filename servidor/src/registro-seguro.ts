@@ -54,6 +54,15 @@ const CAMPOS_PERSONALES = [
   'dpi',
   'numeroDeDocumento',
   'numero_de_documento',
+  // Ubicación de los terrenos (PA-6).
+  'geometria',
+  'esquinas',
+  'latitud',
+  'longitud',
+  // Lo leído de un archivo o de una tabla de coordenadas, con los nombres que traiga (PA-6i y PA-6j).
+  'filas',
+  'figuras',
+  'coordenadas',
   // Embarazo y lactancia (PL-EL): dato de salud; ni las fechas ni la autorización judicial se registran.
   ...[
     'fechaDeAviso',

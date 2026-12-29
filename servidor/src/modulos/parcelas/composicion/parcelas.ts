@@ -39,12 +39,14 @@ import { ConsultasParcelasDrizzle } from '../infraestructura/persistencia/consul
 import { ConsultasUsosDrizzle } from '../infraestructura/persistencia/consultas-usos.drizzle.js';
 import { ConsultasTiposDeParcelaDrizzle } from '../infraestructura/persistencia/consultas-tipos-de-parcela.drizzle.js';
 import { LigasDeInmueblesDrizzle } from '../infraestructura/persistencia/ligas-de-inmuebles.drizzle.js';
+import { RepositorioDibujosDrizzle } from '../infraestructura/persistencia/dibujos.drizzle.js';
 import { RepositorioMedicionesDrizzle } from '../infraestructura/persistencia/repositorio-mediciones.drizzle.js';
 import { RepositorioUsosDrizzle } from '../infraestructura/persistencia/repositorio-usos.drizzle.js';
 import { RepositorioParcelasDrizzle } from '../infraestructura/persistencia/repositorio-parcelas.drizzle.js';
 import { RepositorioTiposDeParcelaDrizzle } from '../infraestructura/persistencia/repositorio-tipos-de-parcela.drizzle.js';
 import { atenderOrdenesDeParcelas } from './ordenes-de-parcelas.js';
 import { rutasDeContratos } from './contratos.js';
+import { rutasDeDibujos } from './dibujos.js';
 import { rutasDeCuotas } from './cuotas.js';
 import { rutasDeUsos } from './usos.js';
 
@@ -58,6 +60,7 @@ export const dependenciasDeParcelas = () => ({
   consultas: new ConsultasParcelasDrizzle(),
   ligas: new LigasDeInmueblesDrizzle(),
   mediciones: new RepositorioMedicionesDrizzle(),
+  dibujos: new RepositorioDibujosDrizzle(),
   consultasDeMediciones: new ConsultasMedicionesDrizzle(),
   usos: new RepositorioUsosDrizzle(),
   consultasDeUsos: new ConsultasUsosDrizzle(),
@@ -133,6 +136,7 @@ export function rutasDeParcelas() {
   return rutasDelModulo([
     rutasParcelas(new ParcelasControlador(casos), intercambioDeParcelas(casos, dependencias)),
     rutasMediciones(new MedicionesControlador(casosDeMediciones(dependencias))),
+    rutasDeDibujos(dependencias),
     rutasDeUsos(dependencias),
     rutasDeContratos(dependencias),
     rutasDeCuotas(dependencias),

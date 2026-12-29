@@ -7,6 +7,8 @@ export interface ConsultasParcelas {
   /** @throws RecursoNoEncontrado si no existe o el operador no la ve. */
   obtener(parcelaId: string): Promise<ParcelaDto>;
   /** Cuántas subparcelas activas tiene. */
+  /** Las parcelas activas que el operador ve en una localidad. */
+  contarActivasDe(localidadId: string): Promise<number>;
   contarHijasActivas(parcelaId: string): Promise<number>;
   /** Cuántas subparcelas tiene, activas o no. */
   contarHijas(parcelaId: string): Promise<number>;

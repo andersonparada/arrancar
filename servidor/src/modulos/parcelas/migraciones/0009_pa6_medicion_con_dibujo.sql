@@ -1,0 +1,3 @@
+ALTER TABLE "parcelas"."mediciones" ADD COLUMN "dibujo_id" uuid;--> statement-breakpoint
+ALTER TABLE "parcelas"."mediciones" ADD CONSTRAINT "mediciones_dibujo_fk" FOREIGN KEY ("dibujo_id","empresa_id","parcela_id") REFERENCES "parcelas"."dibujos"("id","empresa_id","parcela_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "mediciones_dibujo_idx" ON "parcelas"."mediciones" USING btree ("dibujo_id") WHERE "parcelas"."mediciones"."dibujo_id" is not null;

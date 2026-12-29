@@ -1,8 +1,9 @@
 import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiParcelas, type FichaDeParcela, type NodoDeParcela, type Parcela } from '../../servicios/parcelas.api';
+import { usarDibujosDeParcela } from '../dibujos/usar-dibujos-de-parcela';
 import { usarContratosDeLaParcela } from '../contratos/usar-contratos-de-la-parcela';
 import { usarMedicionesDeParcela } from '../mediciones/usar-mediciones-de-parcela';
 import { usarUsosDeParcela } from '../usos/usar-usos-de-parcela';
@@ -10,10 +11,11 @@ import { usarAjustesDeSuperficie } from '../superficie/usar-ajustes-de-superfici
 import { sumasDeSubparcelas } from './arbol-de-parcelas';
 import { usarBajaDeParcela } from './usar-baja-de-parcela';
 
-/** Las pestañas de la ficha: los datos, las mediciones, los usos, los inmuebles que abarca y los contratos que la cubren. */
+/** Las pestañas de la ficha: los datos, las mediciones, el dibujo, los usos, los inmuebles que abarca y los contratos que la cubren. */
 export const PESTANAS_DE_PARCELA = [
   { clave: 'datos', texto: 'Datos' },
   { clave: 'mediciones', texto: 'Mediciones' },
+  { clave: 'dibujo', texto: 'Dibujo' },
   { clave: 'usos', texto: 'Usos' },
   { clave: 'inmuebles', texto: 'Inmuebles' },
   { clave: 'contratos', texto: 'Contratos' },
@@ -23,6 +25,10 @@ export type PestanaDeParcela = (typeof PESTANAS_DE_PARCELA)[number]['clave'];
 /** Las pestañas que ve el usuario: «Contratos» solo con el permiso de ver contratos. */
 export const pestanasVisibles = (puedeVerContratos: boolean) =>
   PESTANAS_DE_PARCELA.filter(({ clave }) => clave !== 'contratos' || puedeVerContratos);
+
+/** La pestaña que pide la dirección (al volver de caminar), o «Datos». */
+export const pestanaPedida = (pedida: unknown): PestanaDeParcela =>
+  PESTANAS_DE_PARCELA.find(({ clave }) => clave === pedida)?.clave ?? 'datos';
 
 /** Los datos de la ficha y sus subparcelas, que se vuelven a leer juntos. */
 function usarDatosDeLaFicha(parcelaId: string) {
@@ -74,7 +80,8 @@ export function usarFichaDeParcela(parcelaId: string) {
     pestanas: pestanasVisibles(puedeVerContratos),
     contratos: usarContratosDeLaParcela(parcelaId, puedeVerContratos),
     mostrar,
-    pestana: ref<PestanaDeParcela>('datos'),
+    pestana: ref<PestanaDeParcela>(pestanaPedida(useRoute().query.pestana)),
+    dibujos: usarDibujosDeParcela(parcelaId, () => datos.registro.value, datos.recargar),
     ...usarNavegacionDeLaFicha(parcelaId, () => datos.registro.value?.localidadId),
     mediciones: usarMedicionesDeParcela(parcelaId, datos.recargar),
     usos: usarUsosDeParcela(parcelaId, datos.recargar),
