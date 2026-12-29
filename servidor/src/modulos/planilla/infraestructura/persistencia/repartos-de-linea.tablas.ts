@@ -39,7 +39,12 @@ export const repartosDeLinea = esquemaPlanilla.table(
   },
   (t) => [
     ...llavesDeRepartoDeLinea(t),
-    uniqueIndex('repartos_de_linea_por_tarjeta_unico').on(t.lineaId, sql`coalesce(${t.tarjetaId}, ${SIN_TARJETA})`),
+    // La parte de la persona puede ser dos: la suya y la de ventas, donde va su comisión (PL-COM).
+    uniqueIndex('repartos_de_linea_por_tarjeta_unico').on(
+      t.lineaId,
+      sql`coalesce(${t.tarjetaId}, ${SIN_TARJETA})`,
+      t.destino,
+    ),
     index('repartos_de_linea_recibo_idx').on(t.reciboId, t.localidadId, t.grupoDePagoId),
     index('repartos_de_linea_tarjeta_idx')
       .on(t.tarjetaId)

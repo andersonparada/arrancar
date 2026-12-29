@@ -3,7 +3,12 @@ import type { TextoDeAviso } from './avisos-de-embargos';
 /** Los avisos de las comisiones del recibo; ninguno lleva cifras. */
 export const TEXTOS_DE_AVISOS_DE_COMISION: Record<string, TextoDeAviso> = {
   comision_sin_descanso: {
-    texto: 'Esta comisión no paga el día de descanso. Consúltelo con su contador antes de aprobar.',
+    texto: 'Esta comisión no paga el día de descanso, por configuración de la empresa.',
+    gravedad: 'revisar',
+  },
+  sueldo_bajo_el_minimo_sin_comision: {
+    texto:
+      'El sueldo o jornal fijo está bajo el mínimo y solo la comisión lo alcanza: en un período sin comisión habrá que completarlo.',
     gravedad: 'revisar',
   },
   comision_sin_asueto: {

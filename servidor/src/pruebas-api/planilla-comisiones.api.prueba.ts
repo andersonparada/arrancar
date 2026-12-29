@@ -3,6 +3,9 @@
  * planilla le paga aparte la sexta parte del descanso y le completa el salario mínimo.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { configurar } from './planilla-cuadrillas-revision.soporte.js';
+import { PERMISOS_DE_PAGOS } from './planilla-pagos.soporte.js';
+import { RUTA_DE_CONTINGENCIA } from './planilla-reportes-contingencia.soporte.js';
 import {
   prepararPlanilla,
   RUTA_DE_NOVEDADES,
@@ -13,7 +16,7 @@ import {
 import { datosDePuesto } from './planilla-trabajadores.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -38,9 +41,9 @@ beforeAll(async () => {
   comisionId = conceptos.find(({ codigo }) => codigo === 'COMISION')!.id;
 });
 
-const anotar = (novedad: object) =>
+const anotar = (novedad: object, trabajadorId = vendedor.trabajadorId) =>
   cuenta.propietario.post(`${RUTA_DE_NOVEDADES}/campo`, {
-    novedades: [{ trabajadorId: vendedor.trabajadorId, fecha: '2026-03-06', ...novedad }],
+    novedades: [{ trabajadorId, fecha: '2026-03-06', ...novedad }],
   });
 
 const comision = (devoluciones: string, netaPorContrato = true) => ({
@@ -90,5 +93,36 @@ describe('quien cobra solo comisión (PL-COM-a)', () => {
     expect(de('septimo_de_comision')).toBe(10_000);
     expect(de('septimo_dia')).toBe(0);
     expect(de('complemento_de_comision')).toBeGreaterThan(0);
+  });
+});
+
+describe('sueldo por mes con comisión y la opción apagada (PL-COM-b)', () => {
+  it('la contingencia laboral lista la sexta parte que no se pagó, con su monto', async () => {
+    await configurar({ entorno, cuenta }, 'planilla.septimo.comision_con_sueldo', false);
+    const mensual = { tipoDePago: 'sueldo', salarioBase: '5000', unidadDelSalario: 'mes' };
+    const puesto = await cuenta.propietario.post('/api/planilla/puestos', datosDePuesto(3, mensual));
+    const persona = await prepararPlanilla(cuenta, { condicion: { puestoId: puesto.cuerpo.id } });
+    await anotar(comision('0'), persona.trabajadorId);
+    const planilla = await cuenta.propietario.post(RUTA_DE_PLANILLAS, {
+      grupoDePagoId: persona.grupoDePagoId,
+      ...semana(0),
+    });
+    const calculo = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.cuerpo.id}/calcular`, {});
+    expect(calculo.estado, JSON.stringify([planilla.cuerpo, calculo.cuerpo])).toBe(200);
+    const aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Aprobador',
+      apellidos: 'Comisiones',
+      permisos: [...PERMISOS_DE_PAGOS, 'planilla.planillas.aprobar', 'planilla.montos.ver'],
+    });
+    const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${planilla.cuerpo.id}/aprobar`, {
+      motivoBajoMinimo: 'Acuerdo de prueba',
+    });
+    expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+
+    const reporte = await cuenta.propietario.get(`${RUTA_DE_CONTINGENCIA}?desde=2026-01-01&hasta=2026-03-31`);
+
+    expect(reporte.estado, JSON.stringify(reporte.cuerpo)).toBe(200);
+    expect(JSON.stringify(reporte.cuerpo)).toMatch(/comision_sin_descanso/);
+    expect(JSON.stringify(reporte.cuerpo)).toContain('166.67');
   });
 });

@@ -13,7 +13,7 @@ describe('avisos del día de descanso y del asueto', () => {
 
   it('la comisión dice lo que acordó la decisión', () => {
     expect(textoDeAvisoDeRecibo('comision_sin_descanso', { detalle: null })).toBe(
-      'Esta comisión no paga el día de descanso. Consúltelo con su contador antes de aprobar.',
+      'Esta comisión no paga el día de descanso, por configuración de la empresa.',
     );
     expect(gravedadDeAviso('comision_sin_descanso')).toBe('revisar');
   });

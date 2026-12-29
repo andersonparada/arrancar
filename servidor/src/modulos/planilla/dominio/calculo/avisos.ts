@@ -6,7 +6,7 @@ import { numeroDeTexto } from './dinero.js';
 import { esMenor, fraccion, sumar, type Fraccion } from './fraccion.js';
 import { avisosDeEmbargos } from './avisos-de-embargos.js';
 import { avisosDelDescansoPendiente } from './avisos-del-descanso-pendiente.js';
-import { especieSobreElTope, estaBajoElMinimo } from './minimo.js';
+import { especieSobreElTope, estaBajoElMinimo, fijoBajoElMinimo } from './minimo.js';
 import { sinMontoTotal } from './descuentos-programados.js';
 import { hayPermisoSinTarifa } from './permisos-con-goce.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
@@ -84,6 +84,7 @@ function avisosDelMinimo(
   const avisos: AvisoDeRecibo[] = [];
   if (contexto.entrada.localidadSinDepartamento) avisos.push(aviso('localidad_sin_departamento'));
   else if (estaBajoElMinimo(contexto, dias, lineas)) avisos.push(aviso('salario_bajo_el_minimo'));
+  else if (fijoBajoElMinimo(contexto, dias, lineas)) avisos.push(aviso('sueldo_bajo_el_minimo_sin_comision'));
   if (especieSobreElTope(contexto, dias, lineas)) avisos.push(aviso('especie_sobre_el_tope'));
   return avisos;
 }

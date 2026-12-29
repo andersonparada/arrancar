@@ -1625,6 +1625,13 @@
       "when": 1798519119220,
       "tag": "0231_plcom_conceptos_de_comision",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1798520189451,
+      "tag": "0232_plcom_reparto_por_destino",
+      "breakpoints": true
     }
   ]
 }

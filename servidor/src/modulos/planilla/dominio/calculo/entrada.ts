@@ -140,6 +140,8 @@ export interface ConfiguracionDeCalculo {
   septimoDiasDeLaSemana: 5 | 6;
   /** `planilla.septimo.falta_injustificada`: con una falta sin justificar, el séptimo se rebaja en proporción o se pierde. */
   septimoConFalta: 'proporcional' | 'se_pierde';
+  /** `planilla.septimo.comision_con_sueldo`: la comisión de quien tiene sueldo por mes o quincena paga su descanso. */
+  comisionConSueldo: boolean;
   /** Hasta qué día de la incapacidad del IGSS se paga un asueto (1 a 3). */
   asuetoEnSuspensionHastaElDia: number;
   /** El permiso con goce cuenta como día y suma a la base del séptimo (PL-DESC-a). */

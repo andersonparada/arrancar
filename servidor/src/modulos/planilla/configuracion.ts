@@ -118,6 +118,16 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.septimo.comision_con_sueldo',
+    descripcion:
+      'Pagar el día de descanso sobre la comisión de quien además tiene sueldo por mes o quincena (encendido por omisión); quien cobra solo comisión, jornal, destajo o sueldo por semana lo recibe siempre. Si se apaga, la comisión de quien tiene sueldo por mes o quincena dejará de pagar el día de descanso. La ley ordena una sexta parte a quien cobra comisión y no aclara qué pasa si además hay sueldo: un juez o un inspector puede ordenar pagarla con prestaciones e IGSS, y multar. Lo más seguro es dejarlo encendido. Si la empresa ya lo venía pagando, quitarlo puede tomarse como una rebaja de salario. No cambia lo ya aprobado.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.bonificacion.jornada_parcial',
     descripcion:
       'Cómo se paga la bonificación incentivo con jornada parcial: completa, o proporcional a las horas contra las 44 de la jornada diurna.',

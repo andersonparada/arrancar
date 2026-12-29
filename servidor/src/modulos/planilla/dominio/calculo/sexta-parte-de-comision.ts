@@ -12,11 +12,12 @@ export function tramoDeLaComision(linea: LineaCalculada, { entrada }: ContextoDe
 
 /**
  * ¿Esta comisión paga aparte el día de descanso? Siempre quien cobra solo comisión, jornal, destajo, mixto o sueldo por
- * semana; con sueldo por mes o quincena todavía no (PL-COM-b).
+ * semana; con sueldo por mes o quincena, mientras la empresa no lo apague (CT arts. 126 y 127; PL-COM).
  */
 export function pagaSextaParte(linea: LineaCalculada, contexto: ContextoDeCalculo): boolean {
   const tramo = tramoDeLaComision(linea, contexto);
-  return tramo !== undefined && !tieneSueldoPorMesOQuincena(tramo.condicion);
+  if (tramo === undefined) return false;
+  return contexto.entrada.configuracion.comisionConSueldo || !tieneSueldoPorMesOQuincena(tramo.condicion);
 }
 
 /** Una línea de la sexta parte por cada comisión, en su propia línea, sin tope y sin días de bonificación. */

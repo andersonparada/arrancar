@@ -42,9 +42,12 @@ describe('avisos de lo que todavía no trae el día de descanso', () => {
     expect(codigosDeAviso(reciboDe(entradaDeEjemplo()))).not.toContain('sueldo_de_mixto_sin_descanso');
   });
 
-  it('una comisión además de sueldo mensual lo avisa', () => {
-    const recibo = reciboDe(entradaDeEjemplo({ novedades: [comision] }));
+  it('una comisión además de sueldo mensual lo avisa si la empresa apagó su descanso', () => {
+    const base = entradaDeEjemplo({ novedades: [comision] });
+    const apagada = { ...base, configuracion: { ...base.configuracion, comisionConSueldo: false } };
+    const recibo = reciboDe(apagada);
 
+    expect(codigosDeAviso(reciboDe(base))).not.toContain('comision_sin_descanso');
     expect(codigosDeAviso(recibo)).toContain('comision_sin_descanso');
   });
 

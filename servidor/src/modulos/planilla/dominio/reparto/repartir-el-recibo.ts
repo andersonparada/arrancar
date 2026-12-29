@@ -17,6 +17,16 @@ export interface RepartoDelRecibo {
   costos: CostoDeRecibo[];
 }
 
+/** Quien ya es de ventas tiene una sola parte: la suya y la de su comisión son el mismo destino. */
+function unirLasIguales(partes: ParteDeLinea[]): ParteDeLinea[] {
+  const unidas = new Map<string, ParteDeLinea>();
+  for (const parte of partes) {
+    const clave = `${parte.tarjetaId}|${parte.destino}`;
+    unidas.set(clave, { ...parte, monto: parte.monto + (unidas.get(clave)?.monto ?? 0) });
+  }
+  return [...unidas.values()];
+}
+
 /** Las partes de cada línea con su destino: el de su tarjeta o el de la persona. Una línea en cero queda en la persona. */
 function partesDeLasLineas(
   recibo: ReciboPorRepartir,
@@ -32,7 +42,7 @@ function partesDeLasLineas(
   };
   return recibo.lineas.map((linea) => {
     const conAlgo = [...bolsas.get(linea)!].filter(([, monto]) => monto > 0);
-    return (conAlgo.length > 0 ? conAlgo : [[DE_LA_PERSONA, 0] as [string, number]]).map(parteDe);
+    return unirLasIguales((conAlgo.length > 0 ? conAlgo : [[DE_LA_PERSONA, 0] as [string, number]]).map(parteDe));
   });
 }
 

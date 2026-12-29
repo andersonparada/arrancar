@@ -9090,3 +9090,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (mes a mes) desde Cierre de mes, en palabras para quien no sabe contabilidad; los permisos quedan publicados. Bajo NIIF
   para las PYMES y el régimen sobre utilidades se avisa si hay bienes con base contable distinta de la fiscal. Detalle en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-11 y CA-12: cómo quedó».
+- **2026-12-28 · PL-COM (comisiones).** Forma de pago «Solo comisión», comisión anotada con sus devoluciones, sexta parte
+  del descanso (con sueldo mensual, encendida por `planilla.septimo.comision_con_sueldo`), asueto y mínimo de solo
+  comisión, gasto de ventas y contingencia de lo que no se paga aparte. Detalle y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md`, «PL-COM: cómo quedó».
