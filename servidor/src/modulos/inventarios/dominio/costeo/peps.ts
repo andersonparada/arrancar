@@ -5,7 +5,7 @@ import { CostosDeSalidas } from './costos-de-salidas.js';
 import { multiplicarFactores } from './factores.js';
 import { Trayectorias, repartirPorSalida } from './trayectorias.js';
 import { anotarSalida, capasSinLoPorDevolver, consumirParaDevolucion, factorDeCapa } from './devolucion-peps.js';
-import { compararCapas, devolucionesPorDescontar, ordenarKardex } from './orden.js';
+import { compararCapas, devolucionesPorDescontar, ordenarKardex, seguidosDe } from './orden.js';
 import type {
   Capa,
   ConsumoDeCapa,
@@ -122,6 +122,8 @@ function trasladar(capas: readonly Capa[], m: MovimientoDeCosto): PasoPeps {
 export interface MemoriaDelRecorrido {
   readonly costos: CostosDeSalidas;
   readonly trayectorias: Trayectorias;
+  /** Los movimientos de tramos posteriores que un reparto de este debe mirar (lo devuelto sin factura). */
+  readonly posteriores?: readonly MovimientoDeCosto[];
 }
 
 function aplicar(capas: readonly Capa[], m: MovimientoDeCosto, memoria: MemoriaDelPaso): PasoPeps {
@@ -141,6 +143,19 @@ function anotarPaso(paso: PasoPeps, m: MovimientoDeCosto, { costos, trayectorias
   anotarSalida(paso, m, trayectorias);
 }
 
+function resultadoDe({ id }: MovimientoDeCosto, paso: PasoPeps): ResultadoDeMovimiento {
+  const saldo = saldoDeCapas(paso.capas);
+  return {
+    id,
+    costo: paso.costo,
+    aResultados: paso.aResultados,
+    saldoCantidad: saldo.cantidad,
+    saldoValor: saldo.valor,
+    consumos: paso.consumos,
+    ...(paso.porSalida ? { porSalida: paso.porSalida } : {}),
+  };
+}
+
 /**
  * Recorre en el orden del kardex los movimientos que siguen a `inicial` (las capas tal como estaban antes
  * del primero: así se «deshacen» los consumos al recalcular). Lanza `ExistenciaNegativa` si no alcanza.
@@ -153,20 +168,12 @@ export function recalcularPeps(
   let capas: Capa[] = [...inicial];
   const resultados: ResultadoDeMovimiento[] = [];
   const ordenados = ordenarKardex(movimientos);
+  const todos = seguidosDe(ordenados, memoria.posteriores);
   for (const [i, m] of ordenados.entries()) {
-    const paso = aplicar(capas, m, { ...memoria, porDevolver: devolucionesPorDescontar(ordenados, i) });
+    const paso = aplicar(capas, m, { ...memoria, porDevolver: devolucionesPorDescontar(todos, i) });
     anotarPaso(paso, m, memoria);
     capas = paso.capas;
-    const saldo = saldoDeCapas(capas);
-    resultados.push({
-      id: m.id,
-      costo: paso.costo,
-      aResultados: paso.aResultados,
-      saldoCantidad: saldo.cantidad,
-      saldoValor: saldo.valor,
-      consumos: paso.consumos,
-      ...(paso.porSalida ? { porSalida: paso.porSalida } : {}),
-    });
+    resultados.push(resultadoDe(m, paso));
   }
   return { resultados, estado: capas };
 }

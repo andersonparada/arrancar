@@ -48,3 +48,35 @@ describe('varios movimientos en el tramo nuevo con repartos sobre entradas anter
     expect(porId.get('g')!.costo).toBe(puro.get('g')!.costo);
   });
 });
+
+describe('lo devuelto sin factura después de un cambio de método (ME-LLEGO, B3)', () => {
+  /** 40 unidades a Q280.00, salen 30, se anotan 5 devueltas en enero y la factura se liga en diciembre. */
+  const MOVIMIENTOS: MovimientoDeCosto[] = [
+    { id: 'e', tipo: 'entrada', cantidad: lb(40), valor: 1_120_000n, fecha: '2026-12-01', secuencia: 1 },
+    { id: 's', tipo: 'salida', cantidad: lb(30), valor: 0n, fecha: '2026-12-03', secuencia: 2 },
+    {
+      ...{ id: 'd', tipo: 'salida', cantidad: lb(5), valor: 0n, fecha: '2027-01-05', secuencia: 3 },
+      devolucion: { entradaId: 'e', costoUnitario: 280_000_000n, sinFactura: { quedaban: lb(40) } },
+    },
+    {
+      ...{ id: 'v', tipo: 'valor', cantidad: 0n, valor: 0n, fecha: '2026-12-20', secuencia: 4 },
+      reparto: { entradaId: 'e', parte: -105_000n },
+    },
+  ];
+
+  it.each([
+    ['promedio_ponderado', 'peps'],
+    ['peps', 'promedio_ponderado'],
+  ] as const)('de %s a %s, diciembre queda igual que sin el cambio', (antes, despues) => {
+    const deDiciembre = (tramos: TramoDeMetodo[]) =>
+      recalcularPorTramos(MOVIMIENTOS, tramos).resultados.filter((r) => r.id !== 'd');
+    const inicial: TramoDeMetodo = { desde: '2000-01-01', metodo: antes };
+
+    const conCambio = deDiciembre([inicial, { desde: '2027-01-01', metodo: despues }]);
+
+    expect(conCambio).toEqual(deDiciembre([inicial]));
+    expect(conCambio.find((r) => r.id === 'v')).toMatchObject({
+      ...{ costo: -15_000n, aResultados: -90_000n, saldoValor: 265_000n },
+    });
+  });
+});

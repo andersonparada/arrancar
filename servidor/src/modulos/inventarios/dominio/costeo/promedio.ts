@@ -4,7 +4,7 @@ import { ExistenciaNegativa } from './errores.js';
 import { costoUnitarioDe, proporcion, valorDe } from './escalas.js';
 import { entradasPorSeguir } from './entradas-por-seguir.js';
 import { SeguimientoDeFactores, multiplicarFactores, type SalidaSeguida } from './factores.js';
-import { devolucionesPorDescontar, ordenarKardex } from './orden.js';
+import { devolucionesPorDescontar, ordenarKardex, seguidosDe } from './orden.js';
 import { Trayectorias, repartirPorSalida } from './trayectorias.js';
 import type {
   EstadoDePromedio,
@@ -156,6 +156,8 @@ export interface OpcionesDelPromedio {
   costos?: CostosDeSalidas;
   /** Las trayectorias de los tramos anteriores. */
   trayectorias?: Trayectorias;
+  /** Los movimientos de tramos posteriores que un reparto de este debe mirar (lo devuelto sin factura). */
+  posteriores?: readonly MovimientoDeCosto[];
 }
 
 /**
@@ -175,6 +177,7 @@ export function recalcularPromedio(
   const { costos = new CostosDeSalidas(), trayectorias = new Trayectorias() } = opciones;
   const calculador = new CalculadorDePromedio(inicial, objetivos, { costos, trayectorias });
   const ordenados = ordenarKardex(movimientos);
-  const resultados = ordenados.map((m, i) => calculador.aplicar(m, devolucionesPorDescontar(ordenados, i)));
+  const todos = seguidosDe(ordenados, opciones.posteriores);
+  const resultados = ordenados.map((m, i) => calculador.aplicar(m, devolucionesPorDescontar(todos, i)));
   return { resultados, estado: calculador.estado() };
 }

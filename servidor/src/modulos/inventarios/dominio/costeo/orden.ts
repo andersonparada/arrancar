@@ -35,6 +35,11 @@ export function compararCapas(a: Capa, b: Capa): number {
   );
 }
 
+/** Los de un tramo ya ordenados, seguidos de los posteriores que sus repartos deben mirar. */
+export function seguidosDe<T extends PosicionEnKardex>(ordenados: readonly T[], posteriores: readonly T[] = []): T[] {
+  return [...ordenados, ...ordenarKardex(posteriores)];
+}
+
 /**
  * Las devoluciones antes de la factura que un reparto ya debe descontar aunque en el kardex vayan después de él: las
  * de su mismo día (los valores van antes que las salidas) y las que ya estaban anotadas cuando se registró. Lo

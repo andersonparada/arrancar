@@ -76,18 +76,20 @@ class RecorredorPorTramos {
     this.entradasSeguidas = entradasPorSeguir(movimientos);
     const grupos = tramos.map(() => [] as MovimientoDeCosto[]);
     for (const m of ordenarKardex(movimientos)) grupos[tramoDe(tramos, m.fecha)]!.push(m);
-    tramos.forEach((tramo, i) => this.correrTramo(tramo.metodo, grupos[i]!, i > 0));
+    tramos.forEach((tramo, i) => this.correrTramo(tramo.metodo, grupos, i));
     return { resultados: this.resultados, capas: this.huboPeps ? [...this.terminadas, ...this.vivas] : null };
   }
 
-  private correrTramo(metodo: MetodoDeCosteo, movimientos: MovimientoDeCosto[], hayCambio: boolean): void {
-    const apertura = hayCambio ? this.pasarA(metodo) : null;
+  /** Lo devuelto en tramos posteriores también cuenta: un cambio de método no altera los repartos de antes de él. */
+  private correrTramo(metodo: MetodoDeCosteo, grupos: MovimientoDeCosto[][], i: number): void {
+    const movimientos = grupos[i]!;
+    const apertura = i > 0 ? this.pasarA(metodo) : null;
     if (apertura) this.registrarApertura(apertura);
-    const propios = apertura
-      ? movimientos.map((m) => this.apuntarALaApertura(m))
-      : this.conAliasDePeps(metodo, movimientos);
-    if (metodo === 'peps') this.correrPeps(propios);
-    else this.correrPromedio(propios);
+    const comoEnEsteTramo = (lista: MovimientoDeCosto[]) =>
+      apertura ? lista.map((m) => this.apuntarALaApertura(m)) : this.conAliasDePeps(metodo, lista);
+    const posteriores = comoEnEsteTramo(grupos.slice(i + 1).flatMap((g) => g.filter((m) => m.devolucion?.sinFactura)));
+    if (metodo === 'peps') this.correrPeps(comoEnEsteTramo(movimientos), posteriores);
+    else this.correrPromedio(comoEnEsteTramo(movimientos), posteriores);
     this.entradasVistas.push(...movimientos.filter((m) => m.tipo === 'entrada'));
   }
 
@@ -181,21 +183,23 @@ class RecorredorPorTramos {
     return { ...reparto, entradaId, ...previo };
   }
 
-  private correrPeps(movimientos: readonly MovimientoDeCosto[]): void {
+  private correrPeps(movimientos: readonly MovimientoDeCosto[], posteriores: readonly MovimientoDeCosto[]): void {
     this.huboPeps = true;
     const { resultados, estado } = recalcularPeps(movimientos, this.vivas, {
       costos: this.costos,
       trayectorias: this.trayectorias,
+      posteriores,
     });
     this.resultados.push(...resultados);
     this.vivas = estado;
   }
 
-  private correrPromedio(movimientos: readonly MovimientoDeCosto[]): void {
+  private correrPromedio(movimientos: readonly MovimientoDeCosto[], posteriores: readonly MovimientoDeCosto[]): void {
     const { resultados, estado } = recalcularPromedio(movimientos, this.promedio, {
       entradasSeguidas: this.entradasSeguidas,
       costos: this.costos,
       trayectorias: this.trayectorias,
+      posteriores,
     });
     this.resultados.push(...resultados);
     this.promedio = estado;
