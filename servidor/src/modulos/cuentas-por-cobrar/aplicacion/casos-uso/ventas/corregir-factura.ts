@@ -4,6 +4,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import {
   avisosDeCambioDeMes,
   fechaDeLaReemision,
+  motivoDeLaReemision,
   receptorCorregido,
   type VentaPorReemitir,
 } from '../../../dominio/reemision-de-factura.js';
@@ -14,11 +15,15 @@ import { RECURSO_DE_VENTAS } from '../../apoyo/ventas/dependencias-de-ventas.js'
 import { exigirQuienVende } from '../../apoyo/ventas/exigir-quien-vende.js';
 import type { SolicitudDeCorreccionDeFactura } from '../../dto/venta-con-certificador.dto.js';
 import type { VentaDto } from '../../dto/venta.dto.js';
+import type { ReceptorDeLaVenta } from '../../../dominio/receptor-de-factura.js';
 import { CasoDeUsoConFuncion, segunLaOperacion, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type { AjustesDeFacturas, SolicitudesDeLaVenta } from '../../puertos/puertos-de-certificacion-de-venta.js';
 import type { ModulosDeLaCertificacion } from '../../puertos/puertos-de-formas-con-certificador.js';
 import type { VentasQueSeReemiten } from '../../puertos/puertos-de-venta-certificada.js';
 import type { ConsultasDeVentas } from '../../puertos/puertos-de-ventas.js';
+
+/** El receptor y el estado fiscal que la corrección va a sobrescribir y que la venta, como se lee, no trae. */
+const comoSePidio = ({ estadoFiscal, receptor }: VentaPorReemitir) => ({ estadoFiscal, receptor });
 
 export interface DependenciasDeCorregirFactura {
   guardia: GuardiaDeFunciones;
@@ -59,10 +64,11 @@ export class CorregirFactura extends CasoDeUsoConFuncion<SolicitudDeCorreccionDe
     const venta = await ventas.tomarParaReemitir(solicitud.ventaId);
     if (!venta) throw new RecursoNoEncontrado('La venta');
     const fecha = await this.fechaDe(operador, venta, solicitud);
-    const receptor = solicitud.receptor ? receptorCorregido(solicitud.receptor) : null;
-    const anterior = await consultas.obtener(solicitud.ventaId);
+    const receptor = solicitud.receptor ? receptorCorregido(solicitud.receptor, venta) : null;
+    const anterior = { ...(await consultas.obtener(solicitud.ventaId)), ...comoSePidio(venta) };
+    const motivo = motivoDeLaReemision(venta.receptor, receptor, solicitud);
     await this.pedirDeNuevo(operador, solicitud.ventaId, { fecha, receptor });
-    await this.auditar(solicitud, anterior);
+    await this.auditar(solicitud.ventaId, motivo, anterior);
     return this.responder(solicitud.ventaId, avisosDeCambioDeMes(venta.fechaDeEntrega!, fecha));
   }
 
@@ -76,7 +82,7 @@ export class CorregirFactura extends CasoDeUsoConFuncion<SolicitudDeCorreccionDe
   private async pedirDeNuevo(
     operador: Operador,
     ventaId: string,
-    { fecha, receptor }: { fecha: string; receptor: ReturnType<typeof receptorCorregido> | null },
+    { fecha, receptor }: { fecha: string; receptor: ReceptorDeLaVenta | null },
   ): Promise<void> {
     const { solicitudes, ventas, certificacion } = this.dependencias;
     const reemplazaAId = await solicitudes.cerrar(operador, ventaId);
@@ -84,8 +90,7 @@ export class CorregirFactura extends CasoDeUsoConFuncion<SolicitudDeCorreccionDe
     await certificacion.pedir(operador, ventaId, { fecha, reemplazaAId });
   }
 
-  private auditar({ ventaId, conFechaDeHoy }: SolicitudDeCorreccionDeFactura, anterior: VentaDto): Promise<void> {
-    const motivo = conFechaDeHoy ? 'Se emite con la fecha de hoy' : 'Se corrige la factura sin certificar';
+  private auditar(ventaId: string, motivo: string, anterior: VentaDto): Promise<void> {
     return this.dependencias.auditoria.registrar({
       ...{ recurso: RECURSO_DE_VENTAS, registroId: ventaId, accion: 'corregir', motivo, anterior },
     });

@@ -3,6 +3,7 @@ import { avisosDeLaFecha, diasEntre, exigirDentroDelPlazo, pasoElPlazo } from '.
 import {
   avisosDeCambioDeMes,
   fechaDeLaReemision,
+  motivoDeLaReemision,
   receptorCorregido,
   type VentaPorReemitir,
 } from './reemision-de-factura.js';
@@ -13,6 +14,8 @@ const rechazada = (cambios: Partial<VentaPorReemitir> = {}): VentaPorReemitir =>
   estado: 'vigente',
   estadoFiscal: 'rechazado',
   fechaDeEntrega: '2027-02-01',
+  clienteId: 'cliente',
+  receptor: { clase: 'cf', identificacion: 'CF', nombre: 'Consumidor Final' },
   ...cambios,
 });
 const conSuFecha = { conFechaDeHoy: false };
@@ -62,16 +65,19 @@ describe('con qué fecha se vuelve a pedir la factura', () => {
 });
 
 describe('el receptor corregido', () => {
+  const conCliente = { clienteId: 'cliente' };
+  const corregido = (pedido: Parameters<typeof receptorCorregido>[0]) => receptorCorregido(pedido, conCliente);
+
   it('limpia el NIT y el CUI, y a consumidor final admite ir sin nombre', () => {
-    expect(receptorCorregido({ clase: 'nit', identificacion: ' 123456-k ', nombre: ' Molino ' })).toEqual({
+    expect(corregido({ clase: 'nit', identificacion: ' 123456-k ', nombre: ' Molino ' })).toEqual({
       clase: 'nit',
       identificacion: '123456K',
       nombre: 'Molino',
     });
-    expect(receptorCorregido({ clase: 'cui', identificacion: '1234 56789 0101', nombre: 'Ana' }).identificacion).toBe(
+    expect(corregido({ clase: 'cui', identificacion: '1234 56789 0101', nombre: 'Ana' }).identificacion).toBe(
       '1234567890101',
     );
-    expect(receptorCorregido({ clase: 'cf' })).toEqual({
+    expect(corregido({ clase: 'cf' })).toEqual({
       clase: 'cf',
       identificacion: 'CF',
       nombre: 'Consumidor Final',
@@ -79,8 +85,30 @@ describe('el receptor corregido', () => {
   });
 
   it('con NIT o CUI pide identificación y nombre', () => {
-    expect(() => receptorCorregido({ clase: 'nit', nombre: 'Molino' })).toThrow(/NIT o el CUI/);
-    expect(() => receptorCorregido({ clase: 'nit', identificacion: 'cf', nombre: 'Molino' })).toThrow(/NIT o el CUI/);
-    expect(() => receptorCorregido({ clase: 'cui', identificacion: '1' })).toThrow(/nombre/);
+    expect(() => corregido({ clase: 'nit', nombre: 'Molino' })).toThrow(/NIT o el CUI/);
+    expect(() => corregido({ clase: 'nit', identificacion: 'cf', nombre: 'Molino' })).toThrow(/NIT o el CUI/);
+    expect(() => corregido({ clase: 'cui', identificacion: '1' })).toThrow(/nombre/);
+  });
+
+  it('sin cliente solo admite consumidor final: el Libro no anota un NIT sin ficha', () => {
+    const sinCliente = { clienteId: null };
+    const conNit = { clase: 'nit', identificacion: '1111111-9', nombre: 'Molino' } as const;
+    const conCui = { clase: 'cui', identificacion: '1234567890101', nombre: 'Ana' } as const;
+
+    expect(() => receptorCorregido(conNit, sinCliente)).toThrow(/no tiene cliente/);
+    expect(() => receptorCorregido(conCui, sinCliente)).toThrow(/no tiene cliente/);
+    expect(receptorCorregido({ clase: 'cf', nombre: 'Ana' }, sinCliente).nombre).toBe('Ana');
+  });
+});
+
+describe('el motivo que queda en la auditoría', () => {
+  const anterior = { clase: 'cf', identificacion: 'CF', nombre: 'Consumidor Final' } as const;
+  const otro = { clase: 'nit', identificacion: '11111119', nombre: 'Molino' } as const;
+
+  it('dice si cambió el receptor, la fecha, ambos o nada', () => {
+    expect(motivoDeLaReemision(anterior, otro, conSuFecha)).toBe('Cambia a nombre de quién sale la factura');
+    expect(motivoDeLaReemision(anterior, null, conLaDeHoy)).toBe('Se emite con la fecha de hoy');
+    expect(motivoDeLaReemision(anterior, otro, conLaDeHoy)).toMatch(/quién sale y se emite con la fecha de hoy/);
+    expect(motivoDeLaReemision(anterior, { ...anterior }, conSuFecha)).toBe('Se vuelve a pedir la factura sin cambios');
   });
 });

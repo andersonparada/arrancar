@@ -21,14 +21,27 @@ const COLUMNAS = {
   claseDeCaja: ventas.claseDeCaja,
 };
 
+const PARA_REEMITIR = {
+  estado: ventas.estado,
+  estadoFiscal: ventas.estadoFiscal,
+  fechaDeEntrega: ventas.fechaDeEntrega,
+  clienteId: ventas.clienteId,
+  clase: ventas.claseDeReceptor,
+  identificacion: ventas.nitReceptor,
+  nombre: ventas.nombreDelReceptor,
+};
+
 export class VentasQueSeCertificanDrizzle implements VentasQueSeCertifican, VentasQueSeReemiten {
   async tomarParaReemitir(ventaId: string): Promise<VentaPorReemitir | null> {
     const [fila] = await transaccionEnCurso()
-      .select({ estado: ventas.estado, estadoFiscal: ventas.estadoFiscal, fechaDeEntrega: ventas.fechaDeEntrega })
+      .select(PARA_REEMITIR)
       .from(ventas)
       .where(eq(ventas.id, ventaId))
       .for('update');
-    return fila ?? null;
+    if (!fila) return null;
+    const { clase, identificacion, nombre, ...venta } = fila;
+    // Una venta sin certificador no tiene receptor; la rechaza su estado fiscal antes de usarlo.
+    return { ...venta, receptor: { clase: clase!, identificacion: identificacion!, nombre: nombre! } };
   }
 
   /** Sin ficha, el nombre de la lista de ventas es el de la factura. */

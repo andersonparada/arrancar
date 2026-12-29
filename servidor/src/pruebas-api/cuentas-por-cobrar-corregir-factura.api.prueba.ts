@@ -86,6 +86,15 @@ const corregir = (ventaId: string, cambios: Record<string, unknown> = {}) =>
 
 const receptor = { clase: 'nit', identificacion: '1111111-9', nombre: 'Comercial La Ceiba' };
 
+const receptorDe = async (ventaId: string) => {
+  const [fila] = await comoPropietario<{ clase: string; identificacion: string; nombre: string }>(
+    `select clase_de_receptor as clase, nit_receptor as identificacion, nombre_del_receptor as nombre
+       from cuentas_por_cobrar.ventas where id = $1`,
+    [ventaId],
+  );
+  return fila!;
+};
+
 /** Como si la venta se hubiera hecho hace esos días. */
 const envejecer = (ventaId: string, dias: number) =>
   comoPropietario(
@@ -97,6 +106,7 @@ const envejecer = (ventaId: string, dias: number) =>
 describe('corregir una factura rechazada', () => {
   it('cambia a nombre de quién sale, sin cambiar el cliente, y certifica la nueva', async () => {
     const venta = await venderYQueLaRechacen({ clienteId: e.clienteId });
+    const receptorAlVender = await receptorDe(venta.id);
 
     const corregida = await corregir(venta.id, { receptor });
 
@@ -106,7 +116,13 @@ describe('corregir una factura rechazada', () => {
     expect(anterior).toMatchObject({ estado: 'rechazada' });
     expect(anterior!.atendida_en).not.toBeNull();
     expect(nueva).toMatchObject({ estado: 'pendiente', reemplaza_a_id: anterior!.id, emitida: HOY });
-    expect(await auditoria(venta.id)).toMatchObject([{ accion: 'corregir' }]);
+    expect(await auditoria(venta.id)).toMatchObject([
+      {
+        accion: 'corregir',
+        motivo: 'Cambia a nombre de quién sale la factura',
+        anterior: { estadoFiscal: 'rechazado', receptor: receptorAlVender },
+      },
+    ]);
 
     await trabajar();
 
@@ -118,6 +134,23 @@ describe('corregir una factura rechazada', () => {
       [venta.id],
     );
     expect(libro).toEqual({ nit: '11111119', nombre: 'Comercial La Ceiba', cliente_id: e.clienteId });
+  });
+
+  it('sin cliente no admite NIT, que el Libro no podría anotar; a consumidor final sí se certifica', async () => {
+    const venta = await venderYQueLaRechacen();
+
+    const conNit = await corregir(venta.id, { receptor });
+
+    expect(conNit.cuerpo.error?.codigo, JSON.stringify(conNit.cuerpo)).toBe('factura_no_corregible');
+    expect(conNit.cuerpo.error.mensaje).toContain('no tiene cliente');
+    expect((await rastroDe(venta.id)).estado_fiscal).toBe('rechazado');
+    expect(await solicitudesDe(venta.id)).toMatchObject([{ estado: 'rechazada', atendida_en: null }]);
+    expect(await auditoria(venta.id)).toEqual([]);
+
+    const aCf = await corregir(venta.id, { receptor: { clase: 'cf', nombre: 'Doña Marta' } });
+    expect(aCf.estado, JSON.stringify(aCf.cuerpo)).toBe(200);
+    await trabajar();
+    expect((await rastroDe(venta.id)).estado_fiscal).toBe('certificado');
   });
 
   it('si la factura nueva no se puede pedir, todo queda como estaba', async () => {
