@@ -176,3 +176,20 @@ describe('lo producido ya se usó (caso F)', () => {
     expect(await h.hechosSinContabilizar()).toEqual([]);
   });
 });
+
+describe('el cierre contable', () => {
+  it('diciembre pide motivo si se pasó al costo de lo hecho más de lo gastado', async () => {
+    const m = await prepararMermelada(h.e);
+    await anotar(propietario(), lote(h.e, m));
+
+    const revision = await propietario().post('/api/contabilidad/periodos/2026/12/revision');
+
+    expect(revision.estado, JSON.stringify(revision.cuerpo)).toBeLessThan(300);
+    const hallazgos = revision.cuerpo.hallazgos as { codigo: string; nivel: string; mensaje: string }[];
+    // Nadie anotó sueldos ni gas en las cuentas de gasto: todo lo pasado sobra.
+    const pasado = hallazgos.find(({ codigo }) => codigo === 'produccion_pasada_de_mas');
+    expect(pasado).toMatchObject({ nivel: 'pide_motivo' });
+    expect(pasado!.mensaje).toContain('Mano de obra');
+    expect(pasado!.mensaje).toContain('Gastos indirectos');
+  });
+});
