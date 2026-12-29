@@ -88,7 +88,7 @@ function recibirDocumento({ guardia, documentos, consultas, auditoria }: PiezasD
   });
 }
 
-function liberadorDelCargo(auditoria: Auditoria): LiberadorDelCargo {
+export function liberadorDelCargo(auditoria: Auditoria): LiberadorDelCargo {
   const { publicadorDeEventos, reloj } = dependenciasCompartidas();
   return new LiberadorDelCargo({
     auditoria,

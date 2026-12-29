@@ -780,7 +780,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C6** (hecho) | Contabilidad: roles, puente y medios de pago (`contador-guatemala`) | C4 |
 | **C7** (hecho) | Contabilidad y Libro: ajuste de fin de mes y pendientes al declarar (`contador-guatemala`) | C6 |
 | **C8** (hecho) | Pantallas: mostrador, ficha, constancia de pago | C5 |
-| **C9** | `tramites_fel` y anulación, servidor (`seguridad`) | C4, C6 |
+| **C9** (hecho) | `tramites_fel` y anulación, servidor (`seguridad`) | C4, C6 |
 | **C10** | Pantallas de anulación | C9 |
 | **C11** | Devolución con nota y los dos caminos de CF (`seguridad`, `contador-guatemala`) | C10 |
 | **C12** | `notas_de_venta`: débito y rebaja (`seguridad`, `contador-guatemala`) | C11 |
@@ -1051,6 +1051,45 @@ portal queda cubierta por las pruebas de API.
   `blob:`, que la política de contenido bloquea; comprobado en Edge sin ventana con las cabeceras de la app.
 - Cobrar una venta a crédito pendiente como anticipo ligado a ella: sigue sin hacerse (no hay servidor desde C4).
 - Devoluciones, notas y anulación de una certificada: C9 a C13.
+
+#### FEL-C9 (FEL-9): hecho (29/12/2026), servidor
+
+Una venta certificada se anula por la misma puerta (`POST …/ventas/:id/anular`, permiso `ventas.anular`, autorización de
+segunda persona): no se mueve nada, queda un trámite en `tramites_fel` y se pide la anulación al certificador. Cuando la
+SAT confirma se ejecuta lo autorizado (libro, IVA, cargo, recibos, dinero, mercadería y los eventos que Contabilidad ya
+espera). Si la rechaza, no cambia nada y se puede volver a pedir. Migraciones `cuentas-por-cobrar` 0065 y 0066. Antes, en
+un commit aparte, se cubrió la venta con certificador de lo hecho al momento y lo pendiente de C3 a C5.
+
+**Decisiones al programar**
+
+- Al pedir se **ensaya** la anulación entera y se deshace (punto de guardado): lo que no se podría hacer al confirmar se
+  dice antes de pedirla.
+- La causa puede no enviarse o ser `fel_anulada_en_la_sat`; la autorización se pide con lo mismo que se envía al anular.
+  `error_de_captura` y la fecha escrita se rechazan, y la base no deja descartar una certificación del certificador.
+- Si al confirmar el turno, los pagos o la mercadería ya no son los autorizados, la factura queda anulada (libro, IVA y
+  cargo; lo cobrado, a favor del cliente) y el trámite `por_completar`: se termina con otra llamada a anular y otra
+  autorización.
+- Con un trámite vivo la base no deja insertar cobros, aplicaciones, retenciones aplicadas ni devoluciones de la venta
+  (error `anulacion_en_tramite`, 409). Una solicitud cancelada sin salir cierra el trámite al volver a pedir.
+- Sin respuesta del certificador, «Sí se anuló» es `POST /api/facturacion-fel/solicitudes/:id/confirmar-anulacion` con la
+  constancia (PDF o foto) y el permiso de resolver: otra persona, o la misma con motivo si no hay nadie más. Soporte, no.
+- Volver a pedir una anulación rechazada la saca de lo que la bandeja pide atender.
+- El libro y la venta toman como fecha de anulación el día en que se confirma.
+- Días para anular a consumidor final: `cuentas-por-cobrar.fel.dias_para_anular_consumidor_final`, solo instalación, 1
+  por omisión. Los demás, hasta el vencimiento de la declaración del IVA del mes.
+- Antes de declarar se avisan las anulaciones pedidas que no terminan (`anulaciones_en_tramite`), y declarar pide motivo.
+- Sin factura electrónica o con factura del portal nada cambia: sus pruebas pasan sin tocarlas.
+
+**Pendientes**
+
+- C10: el botón en la ficha (`acciones.anular` sigue en falso para la certificada), terminar lo `por_completar`, subir la
+  constancia desde la bandeja y una ruta para bajarla (se guarda como archivo de la solicitud de anulación).
+- Revisión de `seguridad` de este paso; el contador confirma los días a consumidor final y la fecha contable cuando la
+  SAT confirma otro día.
+- Sin prueba de API del plazo vencido (está en el dominio) ni de punta a punta con Contabilidad activa al anular una
+  certificada.
+- Anular un cobro aplicado al cargo mientras la anulación está pedida no se bloquea (solo las altas).
+- Con Factura electrónica apagada no se puede anular una certificada (C14).
 
 ### Después: lo que abre la operación real
 

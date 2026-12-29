@@ -26,6 +26,7 @@ import { RegistrarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/re
 import { DocumentosControlador } from '../http/documentos.controlador.js';
 import { rutasDeDocumentos } from '../http/documentos.rutas.js';
 import { BancosParaLiquidarEnRegistro } from '../infraestructura/bancos-para-liquidar.js';
+import { RevisarAnulacionDeFactura } from '../aplicacion/casos-uso/documentos/revisar-anulacion-de-factura.js';
 import { CalendarioDeFeriados } from '../infraestructura/calendario-de-feriados.js';
 import { ConfiguracionDeVentasEnConfiguracion } from '../infraestructura/configuracion-de-ventas-en-configuracion.js';
 import { CatalogosParaDocumentosDrizzle } from '../infraestructura/persistencia/catalogos-para-documentos.drizzle.js';
@@ -98,6 +99,15 @@ function atenderSinCartera(dependencias: ReturnType<typeof dependenciasDeDocumen
 function atenderConsultasDeVentas(dependencias: ReturnType<typeof dependenciasDeDocumentos>): void {
   atenderSinCartera(dependencias);
   atenderRevisionPorEmitir(dependencias);
+  atenderRevisionDeAnulacion(dependencias);
+}
+
+/** Antes de pedir al certificador que anule la factura de una venta (FEL-C9). */
+function atenderRevisionDeAnulacion(dependencias: ReturnType<typeof dependenciasDeDocumentos>): void {
+  const revisar = new RevisarAnulacionDeFactura(dependencias);
+  mediador.atender('libro-de-ventas', 'libro-de-ventas.revisar_anulacion_de_factura', (datos, operador) =>
+    revisar.ejecutar(operador, datos),
+  );
 }
 
 /** La venta con factura hecha en otro sistema registra y anula su documento por el mediador (VCJ-9). */

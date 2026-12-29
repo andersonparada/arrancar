@@ -39,6 +39,10 @@ export class CancelacionSinLaMercaderia extends ReglaDeNegocioInfringida {
 export const estaSinCertificar = ({ clase, estadoFiscal }: Pick<VentaPorRevisar, 'clase' | 'estadoFiscal'>) =>
   clase === 'formal' && (estadoFiscal === 'por_certificar' || estadoFiscal === 'rechazado');
 
+/** Su factura la emitió el certificador y sigue vigente: anularla se pide y se espera a la SAT. */
+export const esCertificadaPorElCertificador = ({ clase, estado, estadoFiscal }: Omit<VentaPorRevisar, 'fecha'>) =>
+  clase === 'formal' && estado === 'vigente' && estadoFiscal === 'certificado';
+
 /**
  * Sin factura, lo que no volvió sigue siendo una venta: ni merma ni salida especial la cancelan (contador, C5). La
  * respuesta que falta la pide la reversión del inventario.

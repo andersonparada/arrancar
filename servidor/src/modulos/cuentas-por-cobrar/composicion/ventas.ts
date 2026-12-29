@@ -1,8 +1,7 @@
-import { DineroGuardadoDrizzle } from '../infraestructura/persistencia/dinero-guardado.drizzle.js';
-import { AnulacionDirectaDrizzle } from '../infraestructura/persistencia/anulacion-directa.drizzle.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PoliticaDeReinicioAnualEnConfiguracion } from '../../core/compartido/infraestructura/politica-de-reinicio-anual.configuracion.js';
+import { ConfirmarAnulacionCertificada } from '../aplicacion/casos-uso/ventas/confirmar-anulacion-certificada.js';
 import { AnularVenta } from '../aplicacion/casos-uso/ventas/anular-venta.js';
 import type { DependenciasDeVentas } from '../aplicacion/apoyo/ventas/dependencias-de-ventas.js';
 import { ObtenerExistenciasDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-existencias-del-mostrador.js';
@@ -27,7 +26,6 @@ import {
 } from './certificacion-de-ventas.js';
 import { lectorDeFacturaElectronica } from './factura-electronica.js';
 import { CorregirFactura } from '../aplicacion/casos-uso/ventas/corregir-factura.js';
-import { OrdenesDeCertificacionEnMediador } from '../infraestructura/ordenes-de-certificacion-en-mediador.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
 import { rutasVentas } from '../http/ventas.rutas.js';
 import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
@@ -65,14 +63,9 @@ import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-
 import { VentasEnCarteraDrizzle } from '../infraestructura/persistencia/ventas-en-cartera.drizzle.js';
 import { PlazoPorOmisionEnConfiguracion } from '../infraestructura/plazo-por-omision-en-configuracion.js';
 import { ObtenerDatosParaAnularVenta } from '../aplicacion/casos-uso/ventas/obtener-datos-para-anular-venta.js';
-import { CatalogoDeCajaDrizzle } from '../infraestructura/persistencia/catalogo-de-caja.drizzle.js';
-import { ConsultasDeTurnosDrizzle } from '../infraestructura/persistencia/consultas-de-turnos.drizzle.js';
-import { PartidasDelTurnoDrizzle } from '../infraestructura/persistencia/partidas-del-turno.drizzle.js';
-import { RepositorioDeMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-de-movimientos.drizzle.js';
-import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repositorio-de-turnos.drizzle.js';
 import { piezasParaDeshacerCobros } from './deshacer-cobro.js';
 import { RepositorioDeAjustesDeConteoDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes-de-conteo.drizzle.js';
-import { RepositorioDeDevolucionesDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones-de-venta.drizzle.js';
+import { dependenciasDeAnular } from './anulacion-de-ventas.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 /** La cartera de clientes de las ventas al fiado, mixtas y de pedidos. */
@@ -136,24 +129,6 @@ function dependenciasDeVentas(): DependenciasDeVentas {
   };
 }
 
-/** Anular una venta puede sacar dinero del turno de hoy. */
-const dependenciasDeAnular = (dependencias: DependenciasDeVentas) => ({
-  ...dependencias,
-  certificaciones: new CertificacionesDeVentasDrizzle(),
-  facturas: new OrdenesDeFacturaEnMediador(),
-  moduloDeFacturas: new ModuloDeFacturasEnRegistro(),
-  turnos: new RepositorioDeTurnosDrizzle(),
-  consultasDeTurnos: new ConsultasDeTurnosDrizzle(),
-  anulacionDirecta: new AnulacionDirectaDrizzle(),
-  dinero: new DineroGuardadoDrizzle(),
-  partidas: new PartidasDelTurnoDrizzle(),
-  movimientos: new RepositorioDeMovimientosDrizzle(),
-  catalogo: new CatalogoDeCajaDrizzle(),
-  devolucionesDeVenta: new RepositorioDeDevolucionesDeVentaDrizzle(),
-  solicitudesDeFactura: new OrdenesDeCertificacionEnMediador(),
-  facturaElectronica: lectorDeFacturaElectronica(),
-});
-
 const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({
   ...dependencias,
   certificaciones: new CertificacionesDeVentasDrizzle(),
@@ -165,8 +140,9 @@ const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({
 
 function atenderLasCertificadas(dependencias: DependenciasDeVentas): void {
   const registro = registroDeVentasCertificadas(dependencias);
+  const anulacion = new ConfirmarAnulacionCertificada(dependenciasDeAnular(dependencias));
   mediador.escuchar('cuentas-por-cobrar', 'facturacion-fel.solicitud_resuelta', (aviso, operador) =>
-    registro.ejecutar(operador, aviso),
+    aviso.operacion === 'anular' ? anulacion.ejecutar(operador, aviso) : registro.ejecutar(operador, aviso),
   );
 }
 

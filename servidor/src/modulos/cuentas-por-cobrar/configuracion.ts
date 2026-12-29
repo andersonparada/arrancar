@@ -119,6 +119,15 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
     niveles: ['instalacion'],
   }),
   definirConfiguracion({
+    clave: 'cuentas-por-cobrar.fel.dias_para_anular_consumidor_final',
+    descripcion:
+      'Días después de la emisión en que todavía se puede anular en la SAT una factura a consumidor final. Lo confirma el contador de la instalación.',
+    esquema: z.number().int().min(0).max(60),
+    predeterminado: 1,
+    niveles: ['instalacion'],
+    requiereModulo: 'facturacion-fel',
+  }),
+  definirConfiguracion({
     clave: 'cuentas-por-cobrar.fel.nit_en_ventas_menores',
     descripcion:
       'Con factura electrónica, si en las ventas menores se pide NIT o CUI: sugerirlo, no mostrarlo u obligarlo. Sobre el tope de consumidor final siempre se exige.',

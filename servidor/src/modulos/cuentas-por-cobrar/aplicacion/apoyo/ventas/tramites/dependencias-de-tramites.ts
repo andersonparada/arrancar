@@ -1,0 +1,21 @@
+import type { Operador } from '../../../../../core/compartido/aplicacion/operador.js';
+import type { UnidadDeTrabajo } from '../../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { RepositorioDeDocumentos } from '../../../puertos/puertos-de-documentos.js';
+import type { VentasConCertificadorLeidas } from '../../../puertos/puertos-de-factura-electronica.js';
+import type { AnulacionesDelCertificador, TramitesFel } from '../../../puertos/puertos-de-tramites-fel.js';
+import type { LiberadorDelCargo } from '../../avisos/liberador-del-cargo.js';
+import type { DependenciasDeAnularVenta } from '../dependencias-de-ventas.js';
+
+export const RECURSO_DE_TRAMITES = 'cuentas-por-cobrar.tramites-fel';
+
+/** Lo que necesita anular una venta cuya factura emitió el certificador (§8.4). */
+export type DependenciasDeTramites = DependenciasDeAnularVenta & {
+  tramites: TramitesFel;
+  anulaciones: AnulacionesDelCertificador;
+  unidadDeTrabajo: Pick<UnidadDeTrabajo, 'aislar'>;
+  ventasCertificadas: VentasConCertificadorLeidas;
+  plazoDeAnulacion: { diasParaConsumidorFinal(operador: Operador): Promise<number> };
+  /** Para dejar anulada la factura aunque el dinero o la mercadería queden por completar. */
+  liberador: LiberadorDelCargo;
+  documentosDeCartera: Pick<RepositorioDeDocumentos, 'buscarPorId'>;
+};

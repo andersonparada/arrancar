@@ -4,6 +4,7 @@ import type { AvisoDeRevisionDto } from '../../dto/periodo.dto.js';
 const DE_FACTURA_ELECTRONICA: readonly string[] = [
   'ventas_sin_factura',
   'facturas_rechazadas',
+  'anulaciones_en_tramite',
   'facturas_sin_confirmar',
 ];
 

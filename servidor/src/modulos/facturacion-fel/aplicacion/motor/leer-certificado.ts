@@ -1,6 +1,5 @@
 import type { DocumentoNeutral } from '../../../core/contratos/facturacion-fel.contratos.js';
-import { archivarCertificacion } from '../certificar-solicitud.js';
-import { RECURSO_DE_SOLICITUDES } from '../casos-uso/solicitudes/recurso.js';
+import { archivarCertificacion, darPorAnulada } from '../certificar-solicitud.js';
 import type { Certificado } from '../puertos/certificador-fel.js';
 import type { Tomada } from '../puertos/repositorio-del-envio.js';
 import { revisarXmlCertificado } from '../revisar-xml-certificado.js';
@@ -63,27 +62,15 @@ export class LectorDeCertificados {
   /** La anulación no trae autorización propia: basta con que el certificador la haya aceptado. */
   private async anulada(tomada: Tomada, llamada: Llamada, xml: Buffer | null): Promise<void> {
     const { operador, solicitud } = llamada;
-    const { unidadDeTrabajo, envio, archivos, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, envio, archivos } = this.dependencias;
     await unidadDeTrabajo.ejecutar(operador, async () => {
-      const ahora = new Date();
       const nombre = `anulacion-${solicitud.id}.xml`;
       const guardado =
         xml && (await archivos.guardar(operador, { contenido: xml, nombre, recursoDueno: solicitud.recursoDueno! }));
-      await envio.marcarAnulada(solicitud.solicitudAnuladaId!, ahora);
-      await auditoria.registrar({
-        recurso: RECURSO_DE_SOLICITUDES,
-        registroId: solicitud.solicitudAnuladaId!,
-        accion: 'anular',
-        anterior: { anulacion: solicitud.id, por: 'el sistema, a petición de quien la pidió' },
-      });
-      await cambiarConMiToma(envio, tomada, {
-        estado: 'certificada',
-        certificadoEn: ahora,
-        anuladoEn: ahora,
-        ...(guardado ? { xmlArchivoId: guardado.id } : {}),
-        proximoIntentoEn: ahora,
-        soltar: true,
-      });
+      const por = 'el sistema, a petición de quien la pidió';
+      const cambios = await darPorAnulada(this.dependencias, { solicitud, por });
+      const conXml = guardado ? { xmlArchivoId: guardado.id } : {};
+      await cambiarConMiToma(envio, tomada, { ...cambios, ...conXml, soltar: true });
     });
   }
 

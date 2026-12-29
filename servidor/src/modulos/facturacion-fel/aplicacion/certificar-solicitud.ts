@@ -4,7 +4,7 @@ import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { recursoDeSusArchivos, type Solicitud } from '../dominio/solicitud/solicitud.js';
 import type { CertificacionLeida } from '../dominio/xml/leer-dte.js';
 import { RECURSO_DE_SOLICITUDES } from './casos-uso/solicitudes/recurso.js';
-import type { CambiosDelEnvio } from './puertos/repositorio-del-envio.js';
+import type { CambiosDelEnvio, RepositorioDelEnvio } from './puertos/repositorio-del-envio.js';
 
 export interface PorArchivar {
   operador: Operador;
@@ -68,4 +68,25 @@ export async function archivarCertificacion(
     },
   });
   return cambiosDeLaCertificada(certificacion, guardado.id);
+}
+
+/**
+ * Deja anulada la factura que una solicitud de anulación pedía anular, con su rastro, y dice cómo queda esa solicitud.
+ * Corre dentro de la unidad de trabajo de quien llama; lo usan el motor y quien la confirma con la constancia.
+ */
+export async function darPorAnulada(
+  { envio, auditoria }: { envio: Pick<RepositorioDelEnvio, 'marcarAnulada'>; auditoria: Auditoria },
+  { solicitud, por, motivo = null }: { solicitud: Solicitud; por: string; motivo?: string | null },
+): Promise<CambiosDelEnvio> {
+  const ahora = new Date();
+  await envio.marcarAnulada(solicitud.solicitudAnuladaId!, ahora);
+  await auditoria.registrar({
+    recurso: RECURSO_DE_SOLICITUDES,
+    registroId: solicitud.solicitudAnuladaId!,
+    accion: 'anular',
+    motivo,
+    anterior: { anulacion: solicitud.id, por },
+  });
+  const anulada = { certificadoEn: ahora, anuladoEn: ahora, proximoIntentoEn: ahora };
+  return { estado: 'certificada', motivoDeRevision: null, ...anulada };
 }

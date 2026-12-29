@@ -56,6 +56,11 @@ export class ResponderAvisosDeFacturacion extends CasoDeUsoConFuncion<{ periodo:
       ...avisoSinFactura(ventas),
       ...avisoDe(rechazadas, 'facturas_rechazadas', 'factura(s) del mes quedaron rechazadas.'),
       ...avisoDe(await ajustes.sinConfirmar(rango), 'facturas_sin_confirmar', 'factura(s) del mes sin confirmar.'),
+      ...avisoDe(
+        await ajustes.anulacionesEnTramite(rango),
+        'anulaciones_en_tramite',
+        'anulación(es) de facturas del mes pedida(s) al certificador que todavía no terminan.',
+      ),
     ];
     return { ...respuesta, avisos };
   }

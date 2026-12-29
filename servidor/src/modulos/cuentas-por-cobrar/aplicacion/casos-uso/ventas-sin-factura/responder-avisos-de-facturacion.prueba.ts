@@ -17,16 +17,18 @@ interface Caso {
   certifica?: boolean;
   lineas?: LineaSinFactura[];
   sinConfirmar?: number;
+  anulacionesEnTramite?: number;
 }
 
-const responder = ({ activos = true, certifica = true, lineas = [], sinConfirmar = 0 }: Caso) =>
+const responder = ({ activos = true, certifica = true, lineas = [], ...pendientes }: Caso) =>
   new ResponderAvisosDeFacturacion({
     guardia: { ejecutar: (_contexto: unknown, _requisito: unknown, trabajo: () => unknown) => trabajo() } as never,
     modulos: { estanActivos: async () => activos },
     ajustes: {
       certificaDesdeLaVenta: async () => certifica,
       lineasSinFactura: async () => lineas,
-      sinConfirmar: async () => sinConfirmar,
+      sinConfirmar: async () => pendientes.sinConfirmar ?? 0,
+      anulacionesEnTramite: async () => pendientes.anulacionesEnTramite ?? 0,
       bloquearVentas: async () => {},
       marcarAjustada: async () => {},
     },
@@ -37,6 +39,12 @@ describe('lo que se avisa al declarar', () => {
     expect((await responder({ certifica: false, lineas: [linea] })).avisos).toBeUndefined();
     expect((await responder({ activos: false, lineas: [linea] })).avisos).toBeUndefined();
     expect((await responder({})).avisos).toEqual([]);
+  });
+
+  it('avisa las anulaciones pedidas al certificador que no terminan', async () => {
+    const { avisos } = await responder({ anulacionesEnTramite: 1 });
+
+    expect(avisos).toEqual([expect.objectContaining({ codigo: 'anulaciones_en_tramite', cantidad: 1 })]);
   });
 
   it('dice cuántas faltan, el IVA exigible en quetzales, las rechazadas y las sin confirmar', async () => {

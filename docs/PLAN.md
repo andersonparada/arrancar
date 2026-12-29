@@ -9241,3 +9241,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   resumen, deshacer con motivo, aviso en «Lotes» y enlace en el cierre del mes. Se corrigieron los detalles de pantalla
   que quedaban de PRO-2d a PRO-4. Falta revisarlo y verlo en el navegador. Detalle en
   `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §26.
+- **2026-12-29 (Factura electrónica C9):** la venta certificada se anula pidiendo la anulación al certificador y se
+  ejecuta cuando la SAT confirma (`tramites_fel`), o con la constancia si quedó sin respuesta; antes se cubrió lo hecho al
+  momento vendido con certificador. Solo servidor; las pantallas son C10. Detalle en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C9».

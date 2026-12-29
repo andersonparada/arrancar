@@ -1,6 +1,7 @@
 /** En qué va la factura de una venta con certificador y qué se puede hacer con ella (FEL-C8). Sin base ni red. */
 import type { SolicitudDelDocumento } from '../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import { pasoElPlazo, type PlazoDeEmision } from './plazo-de-emision.js';
+import type { EstadoDeTramite } from './tramite-fel.js';
 import type { ReceptorDeLaVenta } from './receptor-de-factura.js';
 
 export type EstadoDeLaFacturaElectronica =
@@ -31,6 +32,8 @@ export interface FacturaElectronicaDto {
   tieneXml: boolean;
   receptor: ReceptorDeLaVenta;
   acciones: { corregir: boolean; emitirConFechaDeHoy: boolean; anular: boolean };
+  /** La anulación pedida al certificador, si se pidió alguna; `porQueFalta` dice el rechazo o lo que queda pendiente. */
+  anulacion?: { estado: EstadoDeTramite; porQueFalta: string | null } | null;
 }
 
 export interface MomentoDeLaFactura {

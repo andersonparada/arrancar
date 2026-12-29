@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { BandejaControlador } from './bandeja.controlador.js';
 import {
+  esquemaAnulacionConfirmada,
   esquemaConsultaDeBandeja,
   esquemaMesDeclarado,
   esquemaParamsSolicitud,
@@ -34,6 +35,12 @@ const rutasDeResolver =
       schema: { tags, params, body: esquemaXmlSubido },
       preHandler: con('resolver'),
       handler: bandeja.subirXml,
+    });
+    app.post(`${UNA}/confirmar-anulacion`, {
+      bodyLimit: 8 * 1024 * 1024,
+      schema: { tags, params, body: esquemaAnulacionConfirmada },
+      preHandler: con('resolver'),
+      handler: bandeja.confirmarAnulacion,
     });
   };
 

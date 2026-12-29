@@ -11,7 +11,7 @@ import { ingredientesSinRepetir } from '../../apoyo/por-descargar/ingredientes-s
 import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
-import { PERMISO_ANULAR_TURNO_CERRADO } from './anular-venta.js';
+import { PERMISO_ANULAR_TURNO_CERRADO } from '../../apoyo/ventas/anulacion/ejecucion-de-la-anulacion.js';
 
 /** Lo que la ficha dice antes de pedir el motivo y las credenciales: permiso, turno, aceptación y destino de cada pago. */
 export class ObtenerDatosParaAnularVenta extends CasoDeUsoConFuncion<

@@ -64,7 +64,8 @@ export class CertificacionesDeVentasDrizzle implements CertificacionesDeVentas, 
       .update(certificacionesFel)
       .set({
         estadoSat: 'anulado',
-        medioDeAnulacion: 'transcripcion',
+        // Por donde se certificó es por donde se anuló.
+        medioDeAnulacion: sql`case when ${certificacionesFel.medio} = 'certificador' then 'certificador' else 'transcripcion' end`,
         motivoDeAnulacionSat: motivo,
         // Al mediodía de Guatemala: con la medianoche UTC la columna generada daría el día anterior.
         anuladoEnLaSatEn: sql`(${fecha}::date + time '12:00') at time zone 'America/Guatemala'`,
