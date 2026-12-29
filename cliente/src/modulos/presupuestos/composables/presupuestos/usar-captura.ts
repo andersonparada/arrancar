@@ -1,8 +1,8 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { apiPresupuestos, type Renglon } from '../../servicios/presupuestos.api';
-import { capturaNueva, faltantesDe, renglonesDeCaptura, type Captura } from './captura';
+import { apiPresupuestos, type DatosRenglon, type Renglon } from '../../servicios/presupuestos.api';
+import { capturaNueva, claveDeEnvio, faltantesDe, renglonesDeCaptura, type Captura } from './captura';
 import { alRecargarLinea, lineaCargada, type LineaCargada } from './linea-en-cambio';
 import type { Fila } from './filas';
 import type { Guardados } from './usar-guardados';
@@ -54,17 +54,30 @@ function usarGuardadoHecho(limpiar: () => void) {
   };
 }
 
+/** Envía el lote con su clave: repetirlo tras perder la respuesta no lo agrega dos veces. */
+function usarEnvio(presupuestoId: string) {
+  const { errores, enviar } = usarFormulario();
+  const clave = claveDeEnvio();
+  async function mandar(agregar: DatosRenglon[], quitar: string[]): Promise<boolean> {
+    const lote = { agregar, quitar, claveDeIdempotencia: clave.para({ agregar, quitar }) };
+    const bien = await enviar(() => apiPresupuestos.lote(presupuestoId, lote));
+    if (bien) clave.olvidar();
+    return bien;
+  }
+  return { errores, mandar };
+}
+
 /** Manda lo del formulario; espera su turno tras los guardados pendientes. */
 function usarAnotacion(captura: Ref<Captura>, contexto: Contexto, limpiar: () => void) {
   const { presupuestoId, meses, guardados, recargar, alDia } = contexto;
-  const { errores, enviar } = usarFormulario();
+  const { errores, mandar } = usarEnvio(presupuestoId);
   const enviando = ref(false);
   const alGuardar = usarGuardadoHecho(limpiar);
 
   async function anotar(): Promise<boolean> {
     const agregar = renglonesDeCaptura(captura.value, meses.value);
     const quitar = captura.value.reemplaza;
-    const bien = await enviar(() => apiPresupuestos.lote(presupuestoId, { agregar, quitar }));
+    const bien = await mandar(agregar, quitar);
     if (bien) alGuardar(hecho(agregar.length, quitar.length > 0));
     // Aun si falló: pudo haber entrado y perderse la respuesta, y así se ve antes de repetirlo.
     await recargar();

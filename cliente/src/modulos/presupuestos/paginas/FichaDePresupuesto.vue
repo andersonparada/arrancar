@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
-import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/VentanaDeImportacion.vue';
 import AccionesDelPresupuesto from '../componentes/presupuestos/AccionesDelPresupuesto.vue';
 import CambiosDeLoAprobado from '../componentes/presupuestos/CambiosDeLoAprobado.vue';
 import CapturaDeRenglon from '../componentes/presupuestos/CapturaDeRenglon.vue';
 import HistorialDeCambios from '../componentes/presupuestos/HistorialDeCambios.vue';
+import IndicadorDeGuardado from '../componentes/presupuestos/IndicadorDeGuardado.vue';
 import PanelDeMeses from '../componentes/presupuestos/PanelDeMeses.vue';
 import ResumenPorMedida from '../componentes/presupuestos/ResumenPorMedida.vue';
 import VentanaDeCopia from '../componentes/presupuestos/VentanaDeCopia.vue';
+import VentanaDeImportarRenglones from '../componentes/presupuestos/VentanaDeImportarRenglones.vue';
 import VentanaDePrincipal from '../componentes/presupuestos/VentanaDePrincipal.vue';
 import VentanaDeRubro from '../componentes/rubros/VentanaDeRubro.vue';
 import { descripcionDeFicha } from '../composables/presupuestos/detalles-de-presupuesto';
@@ -17,7 +18,7 @@ import { VENTANAS_PRESUPUESTOS } from '../textos';
 
 const props = defineProps<{ presupuestoId: string }>();
 const p = usarPantallaDeFicha(props.presupuestoId);
-const { presupuesto, meses, secciones, cambios, rubros, esperando, puedeEditar, cambiable, intercambio } = p;
+const { presupuesto, meses, secciones, cambios, rubros, esperando, puedeEditar, cambiable, intercambio, guardando } = p;
 const volver = {
   texto: `Volver a ${VENTANAS_PRESUPUESTOS.presupuestos.titulo}`,
   ruta: { name: 'presupuestos.presupuestos' },
@@ -107,9 +108,9 @@ const volver = {
       @cerrar="p.principal.abierta = false"
       @guardar="p.principal.guardar(!presupuesto.esPrincipal)"
     />
-    <VentanaDeImportacion
+    <IndicadorDeGuardado :activo="guardando" />
+    <VentanaDeImportarRenglones
       :estado="intercambio.estado"
-      titulo="Importar al presupuesto"
       @elegir="intercambio.elegir"
       @plantilla="intercambio.bajarPlantilla"
       @importar="intercambio.importar"

@@ -82,6 +82,8 @@ export interface CopiaDePresupuesto {
 export interface LoteDeRenglones {
   agregar?: DatosRenglon[];
   quitar?: string[];
+  /** Repetir el envío con la misma no agrega otra vez. */
+  claveDeIdempotencia?: string;
 }
 
 const RUTA = '/presupuestos/presupuestos';

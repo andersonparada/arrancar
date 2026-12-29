@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { accionDeCelda } from './celda';
-import { filasDe, seccionesDe } from './filas';
+import { filasDe, seccionesDe, detalleDeFila } from './filas';
 import { renglonDePrueba as r } from './renglon.soporte';
 
 describe('filas y secciones', () => {
@@ -31,5 +31,14 @@ describe('filas y secciones', () => {
     expect(accionDeCelda(fila!, '2027-01-01', '')).toEqual({ tipo: 'quitar', renglonId: 'r1' });
     expect(accionDeCelda(fila!, '2027-02-01', '70')).toMatchObject({ tipo: 'crear', datos: { monto: '70' } });
     expect(accionDeCelda(fila!, '2027-02-01', '  ').tipo).toBe('nada');
+  });
+});
+
+describe('lo agregado después de aprobar', () => {
+  it('se distingue de la línea de siempre', () => {
+    const agregado = r({ id: 'n', monto: '0.00', montoVigente: '100.00', descripcion: 'poste' });
+    const siempre = r({ id: 'v', monto: '100.00', montoVigente: '100.00' });
+
+    expect(filasDe([agregado, siempre]).map(detalleDeFila)).toEqual(['', 'poste · Agregado después de aprobar']);
   });
 });

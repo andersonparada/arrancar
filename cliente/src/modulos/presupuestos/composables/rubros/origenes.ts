@@ -1,5 +1,5 @@
 import { normalizarTexto } from '@/modulos/core/utilidades/busqueda-de-opciones';
-import type { Origenes, OrigenesDeRubro, SolicitudDeOrigenes } from '../../servicios/rubros.api';
+import type { MedidaDeRubro, Origenes, OrigenesDeRubro, SolicitudDeOrigenes } from '../../servicios/rubros.api';
 
 export interface OpcionDeOrigen {
   id: string;
@@ -11,6 +11,13 @@ export function tituloDeOrigenes(cuentas: boolean, conceptos: boolean): string |
   if (cuentas && conceptos) return 'Cuentas y conceptos';
   if (cuentas) return 'Cuentas contables';
   return conceptos ? 'Conceptos de gasto' : null;
+}
+
+/** El botón de un rubro según lo que mide: un ingreso solo lleva cuentas; una compra o inversión, solo conceptos. */
+export function tituloParaRubro(mide: MedidaDeRubro, activos: { cuentas: boolean; conceptos: boolean }): string | null {
+  const cuentas = activos.cuentas && (mide === 'gasto' || mide === 'ingreso');
+  const conceptos = activos.conceptos && mide !== 'ingreso' && mide !== 'solo_dinero';
+  return tituloDeOrigenes(cuentas, conceptos);
 }
 
 const porTexto = (a: OpcionDeOrigen, b: OpcionDeOrigen) => a.texto.localeCompare(b.texto, 'es');

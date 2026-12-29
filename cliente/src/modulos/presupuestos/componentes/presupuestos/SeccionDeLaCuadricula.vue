@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { totalDeFila, type Fila, type Seccion } from '../../composables/presupuestos/filas';
+import { detalleDeFila, totalDeFila, type Fila, type Seccion } from '../../composables/presupuestos/filas';
 import { TITULOS_DE_MEDIDA } from '../../composables/presupuestos/medidas';
 import type { Renglon } from '../../servicios/presupuestos.api';
 import AccionesDeFila from './AccionesDeFila.vue';
@@ -28,7 +28,7 @@ const FIJA = 'sticky left-0 z-10 bg-white px-3 py-1.5 text-left dark:bg-tierra-9
         <div class="flex items-center justify-between gap-2">
           <span class="text-sm">
             {{ fila.rubroNombre }}
-            <span v-if="fila.descripcion" class="block text-xs text-tierra-500">{{ fila.descripcion }}</span>
+            <span v-if="detalleDeFila(fila)" class="block text-xs text-tierra-500">{{ detalleDeFila(fila) }}</span>
           </span>
           <AccionesDeFila
             v-if="editable"

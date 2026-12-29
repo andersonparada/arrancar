@@ -64,6 +64,13 @@ describe('la respuesta de un vistazo', () => {
     expect(respuesta.explicacion).toContain('15.00');
   });
 
+  it('sin ver todo el dinero no asegura que falte', () => {
+    const primerMesEnQueFalta = { mes: '2027-06-01', falta: '15.00' };
+    const respuesta = respuestaDe(dinero({ incompleto: true, primerMesEnQueFalta }));
+
+    expect(respuesta).toMatchObject({ tono: 'regular', titulo: 'Con lo que usted ve, falta dinero en junio 2027' });
+  });
+
   it('no da por buena una cuenta a medias y suma lo atrasado', () => {
     const atrasado = { ...abono, monto: '5.00', sinIva: '5.00' };
     const respuesta = respuestaDe(

@@ -41,8 +41,9 @@ export function respuestaDe(dinero: DineroPorMes): Respuesta {
   const falta = dinero.primerMesEnQueFalta;
   if (falta) {
     return {
-      tono: 'mal',
-      titulo: `Le falta dinero en ${formatearMes(falta.mes)}`,
+      // Sin ver todo el dinero no se puede asegurar que falte.
+      tono: dinero.incompleto ? 'regular' : 'mal',
+      titulo: `${dinero.incompleto ? 'Con lo que usted ve, falta' : 'Le falta'} dinero en ${formatearMes(falta.mes)}`,
       explicacion: `Ese mes termina con ${formatearMonto(falta.falta)} de menos.`,
       salvedades,
       mes: falta.mes,

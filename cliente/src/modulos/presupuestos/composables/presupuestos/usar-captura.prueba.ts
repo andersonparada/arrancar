@@ -91,3 +91,25 @@ describe('usarCaptura al recargar la ficha', () => {
     expect(lote).not.toHaveBeenCalled();
   });
 });
+
+describe('«Agregar» sin respuesta', () => {
+  const claves = () => vi.spyOn(apiPresupuestos, 'lote').mockRejectedValue(new Error('No hay conexión'));
+  const enviada = (lote: ReturnType<typeof claves>, i: number) => lote.mock.calls[i]![1].claveDeIdempotencia;
+
+  it('repetir lo mismo lleva la misma clave; si cambia o ya entró, otra', async () => {
+    const lote = claves();
+    const { captura, guardar } = montar();
+    Object.assign(captura.value, { rubroId: 'luz', monto: '75' });
+
+    await guardar();
+    await guardar();
+    lote.mockResolvedValueOnce({} as never);
+    await guardar();
+    Object.assign(captura.value, { rubroId: 'luz', monto: '75' });
+    await guardar();
+
+    expect(enviada(lote, 0)).toBeTruthy();
+    expect([enviada(lote, 1), enviada(lote, 2)]).toEqual([enviada(lote, 0), enviada(lote, 0)]);
+    expect(enviada(lote, 3)).not.toBe(enviada(lote, 0));
+  });
+});

@@ -1,6 +1,7 @@
 import { computed, reactive } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { usarAvisoAlSalir } from '@/modulos/core/composables/usar-aviso-al-salir';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { apiPresupuestos } from '../../servicios/presupuestos.api';
 import { usarVentanaDeRubro } from '../rubros/usar-ventana-de-rubro';
@@ -30,6 +31,8 @@ function usarRubroAlVuelo(ficha: Ficha, elegir: (id: string) => void) {
 function usarLoAnotado(id: string, ficha: Ficha) {
   const { meses, renglones, recargar, alDia } = ficha;
   const guardados = usarGuardados();
+  const guardando = computed(() => guardados.pendientes.value > 0);
+  usarAvisoAlSalir(() => guardando.value);
   const captura = usarCaptura({ presupuestoId: id, meses, renglones, guardados, recargar, alDia });
   const celdas = usarCeldas({ presupuestoId: id, renglones, recargar, alDia, guardados });
   const acciones = usarAccionesDePresupuesto({
@@ -45,7 +48,7 @@ function usarLoAnotado(id: string, ficha: Ficha) {
 
   return {
     ...{ captura: reactive(captura), celdas: reactive(celdas), rubro: reactive(rubro) },
-    ...{ acciones: reactive(acciones), cambiarFila },
+    ...{ acciones: reactive(acciones), cambiarFila, guardando },
   };
 }
 

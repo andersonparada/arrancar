@@ -1,3 +1,5 @@
+import { ref } from 'vue';
+
 /**
  * Los guardados de la ficha van en fila, uno detrás de otro: así cada recarga trae lo último y quien necesita lo
  * guardado (aprobar) puede esperarlos.
@@ -5,13 +7,19 @@
 export function usarGuardados() {
   let cola: Promise<void> = Promise.resolve();
   let fallo = false;
+  /** Cuántos faltan por terminar; los que esperan turno solo están en la memoria de la pantalla. */
+  const pendientes = ref(0);
 
   /** `tarea` devuelve `false` si no se pudo guardar. */
   function encolar(tarea: () => Promise<boolean>): Promise<void> {
-    cola = cola.then(tarea).then(
-      (bien) => void (fallo ||= !bien),
-      () => void (fallo = true),
-    );
+    pendientes.value++;
+    cola = cola
+      .then(tarea)
+      .then(
+        (bien) => void (fallo ||= !bien),
+        () => void (fallo = true),
+      )
+      .finally(() => void pendientes.value--);
     return cola;
   }
 
@@ -25,7 +33,7 @@ export function usarGuardados() {
     return bien;
   }
 
-  return { encolar, esperar };
+  return { encolar, esperar, pendientes };
 }
 
 export type Guardados = ReturnType<typeof usarGuardados>;

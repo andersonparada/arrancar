@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import { Inbox, Link2, Plus } from 'lucide-vue-next';
 import { propsDeVacio } from '@/modulos/core/ayuda/vacio-de-lista';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -12,10 +11,11 @@ import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue'
 import VentanaDeOrigenes from '../componentes/rubros/VentanaDeOrigenes.vue';
 import VentanaDeRubro from '../componentes/rubros/VentanaDeRubro.vue';
 import { detallesDeRubro } from '../composables/rubros/detalles-de-rubro';
-import { tituloDeOrigenes } from '../composables/rubros/origenes';
+import { tituloParaRubro } from '../composables/rubros/origenes';
 import { usarOrigenes } from '../composables/rubros/usar-origenes';
 import { usarRubros } from '../composables/rubros/usar-rubros';
 import { AYUDA_PRESUPUESTOS, VACIOS_PRESUPUESTOS } from '../ayuda';
+import type { MedidaDeRubro } from '../servicios/rubros.api';
 import { VENTANAS_PRESUPUESTOS } from '../textos';
 
 const ventana = VENTANAS_PRESUPUESTOS.rubros;
@@ -23,9 +23,11 @@ const sesion = usarSesion();
 const PERMISOS_DE_INTERCAMBIO = { importar: 'presupuestos.rubros.importar', exportar: 'presupuestos.rubros.exportar' };
 const { registros, cargando, intercambio, edicion, enviando, errores, abrir, guardar } = usarRubros();
 const origenes = usarOrigenes();
-const tituloOrigenes = computed(() =>
-  tituloDeOrigenes(sesion.moduloActivo('contabilidad'), sesion.moduloActivo('libro-de-compras')),
-);
+const tituloOrigenes = (mide: MedidaDeRubro) =>
+  tituloParaRubro(mide, {
+    cuentas: sesion.moduloActivo('contabilidad'),
+    conceptos: sesion.moduloActivo('libro-de-compras'),
+  });
 </script>
 
 <template>
@@ -58,9 +60,9 @@ const tituloOrigenes = computed(() =>
           @editar="abrir(registro)"
         >
           <template #acciones-extra>
-            <span v-if="tituloOrigenes && registro.mide !== 'solo_dinero'" v-permiso="'presupuestos.rubros.editar'">
+            <span v-if="tituloOrigenes(registro.mide)" v-permiso="'presupuestos.rubros.editar'">
               <BotonBase variante="fantasma" pequeno :icono="Link2" @click="origenes.abrir(registro)">
-                {{ tituloOrigenes }}
+                {{ tituloOrigenes(registro.mide) }}
               </BotonBase>
             </span>
           </template>

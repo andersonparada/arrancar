@@ -112,3 +112,20 @@ export function capturaDeFila(fila: Fila, meses: readonly string[]): Captura | n
     reemplaza: renglones.map((r) => r.id),
   };
 }
+
+/**
+ * Una clave por envío distinto: repetir lo que quizá sí entró (se perdió la respuesta) no lo agrega otra vez. Se olvida
+ * al saber que entró, para que anotar lo mismo otra vez a propósito sí cuente.
+ */
+export function claveDeEnvio() {
+  let enviado = '';
+  let clave = '';
+  return {
+    para(envio: unknown): string {
+      const nuevo = JSON.stringify(envio);
+      if (nuevo !== enviado) [enviado, clave] = [nuevo, crypto.randomUUID()];
+      return clave;
+    },
+    olvidar: () => void (enviado = ''),
+  };
+}

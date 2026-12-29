@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearMes, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { totalDeFila, type Fila, type Seccion } from '../../composables/presupuestos/filas';
+import { detalleDeFila, totalDeFila, type Fila, type Seccion } from '../../composables/presupuestos/filas';
 import { TITULOS_DE_MEDIDA } from '../../composables/presupuestos/medidas';
 import type { Renglon } from '../../servicios/presupuestos.api';
 import AccionesDeFila from './AccionesDeFila.vue';
@@ -26,7 +26,7 @@ const emit = defineEmits<{
           <details class="min-w-0">
             <summary class="cursor-pointer pr-18">
               <span class="font-medium wrap-break-word">{{ fila.rubroNombre }}</span>
-              <span v-if="fila.descripcion" class="block text-xs text-tierra-500">{{ fila.descripcion }}</span>
+              <span v-if="detalleDeFila(fila)" class="block text-xs text-tierra-500">{{ detalleDeFila(fila) }}</span>
               <span class="block text-sm tabular-nums">{{ formatearMonto(totalDeFila(fila)) }} en total</span>
             </summary>
             <ul class="mt-3 space-y-2">

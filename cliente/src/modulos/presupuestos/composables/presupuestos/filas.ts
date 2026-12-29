@@ -49,6 +49,15 @@ export const renglonesDe = (fila: Fila): Renglon[] =>
     .filter((renglon): renglon is Renglon => !!renglon)
     .sort((a, b) => a.mes.localeCompare(b.mes));
 
+/** Entró con el presupuesto ya aprobado (original en cero): así no se confunde con la línea de siempre. */
+export const agregadoDespues = (r: Renglon): boolean => Number(r.monto) === 0 && Number(r.montoVigente) > 0;
+
+/** Lo que distingue a una línea de otra del mismo rubro. */
+export const detalleDeFila = (fila: Fila): string =>
+  [fila.descripcion, renglonesDe(fila).some(agregadoDespues) ? 'Agregado después de aprobar' : null]
+    .filter(Boolean)
+    .join(' · ');
+
 export const totalDeFila = (fila: Fila): string => sumar(renglonesDe(fila).map((r) => r.montoVigente));
 
 function seccionDe(mide: MedidaDeRubro, filas: Fila[]): Seccion {

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { nombreDeRenglon } from '../../composables/presupuestos/cambio';
+import { CAMBIOS_HECHOS, nombreDeRenglon } from '../../composables/presupuestos/cambio';
 import type { Cambio, Renglon } from '../../servicios/presupuestos.api';
 
 const props = defineProps<{ cambios: Cambio[]; renglones: Renglon[] }>();
@@ -16,7 +16,9 @@ const nombres = computed(() => new Map(props.renglones.map((r) => [r.id, nombreD
       <li v-for="cambio in cambios" :key="cambio.id" class="flex flex-wrap justify-between gap-x-4">
         <span class="min-w-0">
           {{ nombres.get(cambio.renglonId) }}
-          <span v-if="cambio.motivo" class="block text-xs text-tierra-500">{{ cambio.motivo }}</span>
+          <span class="block text-xs text-tierra-500">
+            {{ [CAMBIOS_HECHOS[cambio.clase], cambio.motivo].filter(Boolean).join(': ') }}
+          </span>
         </span>
         <span class="tabular-nums">
           {{ Number(cambio.monto) > 0 ? '+' : '' }}{{ formatearMonto(cambio.monto) }}
