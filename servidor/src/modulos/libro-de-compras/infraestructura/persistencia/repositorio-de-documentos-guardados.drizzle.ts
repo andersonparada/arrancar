@@ -13,6 +13,7 @@ import { mapeadorDeFacturaAnterior } from './factura-anterior.mapeador.js';
 import { facturasAnteriores } from './facturas-anteriores.tablas.js';
 import { documentos } from './documentos.tablas.js';
 import { lineasDeDocumento } from './lineas-de-documento.tablas.js';
+import { respaldoDe } from './respaldo-del-documento.consulta.js';
 import { retenciones } from './retenciones.tablas.js';
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
@@ -37,6 +38,7 @@ export class RepositorioDeDocumentosGuardadosDrizzle implements RepositorioDeDoc
       facturaDelLibro: await this.facturaDelLibro(documento.documentoAfectadoId),
       facturaAnterior: await this.facturaAnterior(documento.facturaAnteriorId),
       anuladoPorNombre: await this.nombreDeQuienAnulo(documento.anuladoPor),
+      respaldo: await respaldoDe(documento),
     });
   }
 

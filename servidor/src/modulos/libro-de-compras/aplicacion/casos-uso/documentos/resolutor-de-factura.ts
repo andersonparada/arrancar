@@ -1,3 +1,4 @@
+import { NotaSobreFacturaDeRecibo } from '../../../dominio/errores-de-respaldo.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { MONEDA_BASE } from '../../../../core/monedas/dominio/moneda.js';
 import { MonedaDistintaALaFactura } from '../../../dominio/errores-de-moneda.js';
@@ -92,6 +93,7 @@ export class ResolutorDeFactura {
     const factura = await this.consultas.buscarFacturaParaNota(id, bloquear);
     if (!factura) throw new RecursoNoEncontrado('La factura');
     if (factura.tipo === 'factura_especial') throw new NotaSobreFacturaEspecial();
+    if (factura.respaldaUnRecibo) throw new NotaSobreFacturaDeRecibo();
     return factura;
   }
 

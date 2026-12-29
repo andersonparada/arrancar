@@ -30,6 +30,8 @@ const destino = computed(() => ({
       <div class="mt-1.5 flex flex-wrap gap-1.5">
         <InsigniaBase :tono="tonoDeEstado(documento.estado)">{{ textoDeEstado(documento.estado) }}</InsigniaBase>
         <InsigniaBase v-if="!documento.muestraEnReportesSat" tono="trigo">Fuera de reportes SAT</InsigniaBase>
+        <InsigniaBase v-if="documento.factura" tono="campo">Con factura {{ documento.factura }}</InsigniaBase>
+        <InsigniaBase v-if="documento.respaldaUnRecibo" tono="campo">Factura de un recibo</InsigniaBase>
       </div>
     </template>
   </TarjetaDeRegistro>

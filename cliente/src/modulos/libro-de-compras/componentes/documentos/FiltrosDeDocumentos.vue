@@ -3,9 +3,11 @@ import { computed } from 'vue';
 import { FilterX } from 'lucide-vue-next';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import {
+  alPedirSinFactura,
   cantidadDeFiltros,
   opcionesDeDestino,
   opcionesDePeriodo,
@@ -35,6 +37,13 @@ const tipos = opcionesDeTipo();
       <CampoSelector v-if="destinos.length > 1" v-model="filtros.destino" etiqueta="Destino" :opciones="destinos" />
       <CampoSelector v-model="filtros.tipo" etiqueta="Tipo" :opciones="tipos" />
     </div>
+    <CampoInterruptor
+      :model-value="filtros.sinFactura"
+      class="mt-3 sm:max-w-md"
+      etiqueta="Recibos sin factura"
+      descripcion="Lo que se compró con recibo y todavía se espera la factura."
+      @update:model-value="(valor) => Object.assign(filtros, alPedirSinFactura(filtros, !!valor))"
+    />
     <div v-if="cantidadDeFiltros(filtros) > 0" class="mt-3 flex justify-end">
       <BotonBase variante="fantasma" pequeno :icono="FilterX" @click="$emit('quitar')">Quitar filtros</BotonBase>
     </div>

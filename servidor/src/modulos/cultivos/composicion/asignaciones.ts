@@ -78,6 +78,10 @@ export function escucharAvisosDeOrigenes(dependencias: DependenciasDeAsignacione
   mediador.escuchar('cultivos', 'libro-de-compras.linea_por_marcar_como_inventario', (aviso, operador) =>
     rechazar.linea(operador, aviso),
   );
+  // La factura de un recibo saca el IVA del costo: una línea ya asignada se quita antes (FAC-LLEGA).
+  mediador.escuchar('cultivos', 'libro-de-compras.recibo_por_respaldar', async ({ lineaIds }, operador) => {
+    for (const lineaId of lineaIds) await rechazar.lineaRespaldada(operador, { lineaId });
+  });
   mediador.escuchar('cultivos', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     rechazar.movimiento(operador, aviso),
   );

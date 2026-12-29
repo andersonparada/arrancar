@@ -60,8 +60,12 @@ const pendientesDeLaSat = usarPendientesDeLaSat();
     <EstadoVacio
       v-else-if="documentos.length === 0"
       :icono="ReceiptText"
-      titulo="No hay facturas con estos filtros"
-      descripcion="Pruebe con otro período o quite los filtros. Los registros anulados se ven escogiendo «Anulados» o «Todos» en Estado."
+      :titulo="filtros.sinFactura ? 'No hay recibos sin factura' : 'No hay facturas con estos filtros'"
+      :descripcion="
+        filtros.sinFactura
+          ? 'Todo lo que se compró con recibo ya tiene su factura.'
+          : 'Pruebe con otro período o quite los filtros. Los registros anulados se ven escogiendo «Anulados» o «Todos» en Estado.'
+      "
     >
       <BotonBase variante="secundario" @click="quitarFiltros">Quitar filtros</BotonBase>
     </EstadoVacio>

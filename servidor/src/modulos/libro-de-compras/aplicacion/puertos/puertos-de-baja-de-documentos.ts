@@ -19,6 +19,23 @@ export interface NotaDeFactura {
   estado: 'vigente' | 'anulado';
 }
 
+/** Un documento del otro lado del par recibo-factura. */
+export interface DocumentoDelRespaldo {
+  id: string;
+  /** `A-123`. */
+  etiqueta: string;
+}
+
+/** Si el documento es un recibo con factura o la factura de un recibo (FAC-LLEGA). */
+export interface RespaldoDelDocumento {
+  /** En un recibo, su factura vigente. */
+  factura: DocumentoDelRespaldo | null;
+  /** En una factura vigente, el recibo que respalda. */
+  recibo: DocumentoDelRespaldo | null;
+  /** Alguna factura, vigente o anulada, apunta a este documento: no se elimina. */
+  tuvoFacturas: boolean;
+}
+
 /** Un documento ya guardado: lo registrado más su estado, lo que dijo el destino y las notas que lo rebajan. */
 export interface DocumentoGuardado {
   documento: DocumentoDeCompra;
@@ -37,6 +54,7 @@ export interface DocumentoGuardado {
   motivoDeLaFactura: MotivoSinCredito | null;
   /** Solo en una nota: la factura que corrige (del libro o del sistema anterior). */
   documentoQueModifica: DocumentoQueModificaDto | null;
+  respaldo: RespaldoDelDocumento;
 }
 
 export interface AnulacionDeDocumento {

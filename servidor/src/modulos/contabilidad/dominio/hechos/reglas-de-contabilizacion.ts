@@ -63,7 +63,7 @@ import {
 import { ReglaDeDocumentoPorPagarSinPartida } from './reglas/cuentas-por-pagar-sin-partida.js';
 import { ReglaDeDocumentoAnulado, ReglaDeDocumentoEliminado } from './reglas/libro-de-compras-bajas.js';
 import type { ReglaDeHecho } from './plan-de-hecho.js';
-import { ReglaDeDocumentoRegistrado } from './reglas/libro-de-compras-registrado.js';
+import { reglasDeComprasDelLibro } from './reglas/libro-de-compras-respaldo.js';
 import { ReglaDeMarcaDeInventarioCambiada } from './reglas/libro-de-compras-marca.js';
 import {
   ReglaDeMovimientoAnulado,
@@ -92,7 +92,7 @@ const reglasDeBancos = (): ReglaDeHecho[] => [
 /** Todas las reglas que Contabilidad sabe aplicar hoy (Libro de compras, Cuentas por pagar, Bancos, Caja chica, Cuentas por liquidar, Activos fijos, Multimoneda, Planilla, Cultivos, Inventarios, Ventas y cobros y Libro de ventas). */
 export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
   return new CatalogoDeReglas([
-    new ReglaDeDocumentoRegistrado(),
+    ...reglasDeComprasDelLibro(),
     new ReglaDeMarcaDeInventarioCambiada(),
     new ReglaDeDocumentoAnulado(),
     new ReglaDeDocumentoEliminado(),

@@ -8,17 +8,14 @@ import { datosDelEventoDeRegistro, type LineasGuardadas } from '../../../dominio
 import { DocumentoRegistrado } from '../../../dominio/eventos.js';
 import type { DocumentoConAvisosDto } from '../../dto/documento.dto.js';
 import type { SolicitudSinResolver } from '../../dto/solicitud-de-documento.js';
-import { DocumentoRepetido } from '../../errores.js';
 import type {
   CompletadorDeDpi,
   CompletadorDeNit,
   RepositorioDeDocumentos,
 } from '../../puertos/puertos-de-documentos.js';
 import type { EnlaceConLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
-import { GuardarDatosFiscalesDeProveedor } from '../datos-fiscales/guardar-datos-fiscales-de-proveedor.js';
-import { auditarRegistro } from './auditoria-del-registro.js';
 import { dtoDeDocumento } from './dto-de-documento.js';
-import { exigirQueNoSeaDelSistemaAnterior, guardarLaFacturaAnterior } from './factura-anterior-al-registrar.js';
+import { GuardadorDeDocumentos } from './guardador-de-documentos.js';
 import {
   PreparadorDeDocumento,
   type DependenciasDelPreparador,
@@ -51,15 +48,11 @@ export interface PeticionDeRegistro {
  */
 export class RegistrarDocumento {
   private readonly preparador: PreparadorDeDocumento;
-  private readonly guardarDatosFiscales: GuardarDatosFiscalesDeProveedor;
+  private readonly guardador: GuardadorDeDocumentos;
 
   constructor(private readonly dependencias: Dependencias) {
     this.preparador = new PreparadorDeDocumento(dependencias);
-    this.guardarDatosFiscales = new GuardarDatosFiscalesDeProveedor({
-      unidadDeTrabajo: dependencias.unidadDeTrabajo,
-      repositorio: dependencias.datosFiscalesDeProveedor,
-      auditoria: dependencias.auditoria,
-    });
+    this.guardador = new GuardadorDeDocumentos(dependencias);
   }
 
   /**
@@ -83,32 +76,19 @@ export class RegistrarDocumento {
     return { documento: dtoDeDocumento(documento, true), avisos };
   }
 
-  /** Repetido, NIT y datos fiscales del proveedor, inserción, auditoría y orden al destino; devuelve los avisos del destino. */
+  /** Guarda el documento, enlaza la bandeja, audita y lo manda al destino; devuelve los avisos del destino. */
   private async guardar(
     operador: Operador,
     preparado: DocumentoPreparado,
     solicitud: SolicitudSinResolver,
   ): Promise<{ avisosDelDestino: string[]; lineas: LineasGuardadas }> {
-    const { repositorio, completadorDeNit, completadorDeDpi, destinos, auditoria } = this.dependencias;
-    const { documento, nitParaCompletar, dpiParaCompletar, datosFiscalesPorGuardar } = preparado;
-    const repetido = await repositorio.buscarRepetido(documento);
-    if (repetido) throw new DocumentoRepetido(repetido.id);
-    if (nitParaCompletar) await completadorDeNit.completar(operador, documento.proveedorId, nitParaCompletar);
-    if (dpiParaCompletar) await completadorDeDpi.completar(operador, documento.proveedorId, dpiParaCompletar);
-    if (datosFiscalesPorGuardar) {
-      const datos = datosFiscalesPorGuardar.instantanea();
-      await this.guardarDatosFiscales.ejecutar(operador, { proveedorId: documento.proveedorId, datos });
-    }
-    await exigirQueNoSeaDelSistemaAnterior(this.dependencias, documento);
-    await guardarLaFacturaAnterior(this.dependencias, documento, preparado.facturaAnterior);
-    const lineas = await repositorio.agregar(documento, await this.lineasEnElPuente(operador, documento));
-    if (documento.autorizacionFel) await this.dependencias.bandeja.enlazar(documento.autorizacionFel, documento.id);
-    await auditarRegistro(auditoria, documento, preparado);
+    const { documento } = preparado;
+    const lineas = await this.guardador.guardar(operador, preparado, await this.lineasEnElPuente(operador, documento));
     const referenciaDeDestino = solicitud.referenciaDeDestino ?? null;
     const datos = { ...paraElDestino(documento), referenciaDeDestino };
-    return { avisosDelDestino: await destinos.recibir(operador, documento.destino, datos), lineas };
+    const avisosDelDestino = await this.dependencias.destinos.recibir(operador, documento.destino, datos);
+    return { avisosDelDestino, lineas };
   }
-
   /** Las líneas marcadas como inventario van al puente solo si Inventarios está activo: si no, son gasto. */
   private async lineasEnElPuente(operador: Operador, documento: DocumentoDeCompra): Promise<Set<number>> {
     const activos = await this.dependencias.modulosActivos.activosPara(operador.cuentaId);

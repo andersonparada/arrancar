@@ -41,7 +41,8 @@ type Columnas = Record<
   | 'idp'
   | 'base'
   | 'iva'
-  | 'ivaNoAcreditable',
+  | 'ivaNoAcreditable'
+  | 'costoRebajado',
   AnyPgColumn
 >;
 
@@ -82,6 +83,7 @@ const restriccionesDeMontosDeLinea = (t: Columnas) => [
   check('lineas_de_documento_iva_no_negativo', sql`${t.iva} >= 0`),
   check('lineas_de_documento_iva_no_acreditable_rango', sql`${t.ivaNoAcreditable} between 0 and ${t.iva}`),
   check('lineas_de_documento_otros_impuestos_no_negativo', sql`${t.otrosImpuestos} >= 0`),
+  check('lineas_de_documento_costo_rebajado_rango', sql`${t.costoRebajado} between 0 and ${t.total}`),
   check(
     'lineas_de_documento_totales_cuadran',
     sql`${t.total} = ${t.base} + ${t.iva} + ${t.idp} + ${t.exento} + ${t.otrosImpuestos}`,
@@ -144,6 +146,8 @@ export const lineasDeDocumento = esquemaLibroDeCompras.table(
     base: numeric({ precision: 14, scale: 2 }).notNull(),
     iva: numeric({ precision: 14, scale: 2 }).notNull(),
     ivaNoAcreditable: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** En un recibo, el IVA que su factura posterior sacó del costo de la línea (FAC-LLEGA). */
+    costoRebajado: numeric({ precision: 14, scale: 2 }).default('0').notNull(),
     ...marcasDeTiempo,
     ...autoria,
   },

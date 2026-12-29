@@ -31,6 +31,8 @@ export interface FiltrosDeDocumentos {
   estado: EstadoBuscado;
   destino: DestinoDeDocumento | '';
   tipo: TipoDeDocumento | '';
+  /** «Recibos sin factura»: los que todavía la esperan. */
+  sinFactura: boolean;
 }
 
 export interface OpcionDeFiltro<T extends string> {
@@ -50,7 +52,12 @@ export const filtrosIniciales = (hoy: Date): FiltrosDeDocumentos => ({
   estado: 'vigente',
   destino: '',
   tipo: '',
+  sinFactura: false,
 });
+
+/** Los recibos que esperan su factura son de cualquier mes: se ven todos. */
+export const alPedirSinFactura = (filtros: FiltrosDeDocumentos, sinFactura: boolean): FiltrosDeDocumentos =>
+  sinFactura ? { ...filtrosVacios(), proveedorId: filtros.proveedorId, sinFactura } : { ...filtros, sinFactura };
 
 /** Sin escoger nada, salvo que los anulados siguen ocultos. */
 export const filtrosVacios = (): FiltrosDeDocumentos => ({
@@ -59,6 +66,7 @@ export const filtrosVacios = (): FiltrosDeDocumentos => ({
   estado: 'vigente',
   destino: '',
   tipo: '',
+  sinFactura: false,
 });
 
 /** Lo que se manda al servidor: el período como el primer día del mes y nada de lo que quedó en «todos». */
@@ -69,6 +77,7 @@ export function consultaDeDocumentos(filtros: FiltrosDeDocumentos, pagina: numbe
     estado: filtros.estado,
     destino: filtros.destino || undefined,
     tipo: filtros.tipo || undefined,
+    sinFactura: filtros.sinFactura ? 'true' : undefined,
     pagina,
     limite: DOCUMENTOS_POR_PAGINA,
   };
@@ -76,7 +85,7 @@ export function consultaDeDocumentos(filtros: FiltrosDeDocumentos, pagina: numbe
 
 /** Cuántos filtros distintos de «todos» hay (el estado cuenta solo si no es el de omisión). */
 export function cantidadDeFiltros(filtros: FiltrosDeDocumentos): number {
-  const puestos = [filtros.periodo, filtros.proveedorId, filtros.destino, filtros.tipo];
+  const puestos = [filtros.periodo, filtros.proveedorId, filtros.destino, filtros.tipo, filtros.sinFactura];
   return puestos.filter(Boolean).length + (filtros.estado === 'vigente' ? 0 : 1);
 }
 

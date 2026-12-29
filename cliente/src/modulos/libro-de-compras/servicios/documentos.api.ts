@@ -1,5 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { DocumentoQueModifica, FacturaAnteriorDeLaFicha } from './facturas-anteriores.api';
+import type { RespaldoEnFicha, RespaldoEnLista } from './respaldo-de-recibos.api';
 import type { ClaseDeCargo } from './registro-de-documentos.api';
 
 export type TipoDeDocumento =
@@ -29,7 +30,7 @@ export type MotivoSinCredito =
 export type MotivoFueraDelLibro = 'sin_fel' | 'fel_a_consumidor_final' | 'fel_a_otro_nit' | 'recibo_fel';
 
 /** Una fila de la lista; el dinero viaja como texto con dos decimales. */
-export interface DocumentoEnLista {
+export interface DocumentoEnLista extends RespaldoEnLista {
   id: string;
   tipo: TipoDeDocumento;
   /** El código DTE de la FEL («FACT», «FAPE»…); opcional mientras el servidor no lo envíe en la lista. */
@@ -71,6 +72,7 @@ export interface ConsultaDeDocumentos {
   estado?: EstadoBuscado;
   destino?: DestinoDeDocumento;
   tipo?: TipoDeDocumento;
+  sinFactura?: string;
   pagina?: number;
   limite?: number;
   [clave: string]: string | number | undefined;
@@ -132,7 +134,7 @@ export interface NotaDeFactura {
 }
 
 /** La ficha de un documento: todo lo registrado y lo que se puede hacer con él. */
-export interface FichaDeDocumento {
+export interface FichaDeDocumento extends RespaldoEnFicha {
   id: string;
   tipo: TipoDeDocumento;
   /** El código DTE de la FEL; si viene, la ficha lo muestra como «Código SAT». */
@@ -196,9 +198,7 @@ export interface RespuestaDeAnulacion {
   avisos: string[];
 }
 
-export interface RespuestaDeEliminacion {
-  avisos: string[];
-}
+export type RespuestaDeEliminacion = Pick<RespuestaDeAnulacion, 'avisos'>;
 
 /** Un proveedor de la cuenta, para el filtro de la lista. */
 export interface ProveedorParaFiltro {

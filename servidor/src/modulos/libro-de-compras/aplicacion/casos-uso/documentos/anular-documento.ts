@@ -7,7 +7,6 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import {
   avisosDeBajaPorPeriodo,
   causaDeAnulacionValida,
-  exigirAnulable,
   motivoDeAnulacionValido,
   type CausaDeAnulacion,
 } from '../../../dominio/baja-de-documento.js';
@@ -23,15 +22,16 @@ import type { EnlaceConLaBandeja } from '../../puertos/puertos-de-la-bandeja.js'
 import type { ControlDePeriodos } from '../../puertos/puertos-de-periodos.js';
 import type { RepositorioDeDatosFiscalesDeEmpresa } from '../../puertos/repositorios-de-datos-fiscales.js';
 import { avisarAnulacion } from './destino-de-la-baja.js';
+import { exigirQueSePuedaAnular, quitarElRespaldo, type DependenciasDelRespaldo } from './respaldo-en-la-baja.js';
 import { bajaDelPeriodo } from './credito-de-la-empresa.js';
 import { declaracionDe } from './declaracion-del-documento.js';
 import { dejarRetencionesPorResolver, type DependenciasDeRetencionesDeLaBaja } from './retenciones-de-la-baja.js';
 import { COMO_SEGUIR_CON_UNA_FEL_ANULADA } from '../../errores-de-periodos.js';
 import { exigirPeriodoAbierto } from './guardia-del-periodo.js';
-import { dtoDeFicha, hechosDe } from './dto-de-ficha.js';
+import { dtoDeFicha } from './dto-de-ficha.js';
 import { exigirQueLaBajaRespeteElTope, type DependenciasDelTopeDeLaBaja } from './tope-de-la-baja.js';
 
-interface Dependencias extends DependenciasDeRetencionesDeLaBaja, DependenciasDelTopeDeLaBaja {
+interface Dependencias extends DependenciasDeRetencionesDeLaBaja, DependenciasDelTopeDeLaBaja, DependenciasDelRespaldo {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioDeDocumentosGuardados;
   destinos: DestinosDeDocumentos;
@@ -103,7 +103,7 @@ export class AnularDocumento {
     const { repositorio, destinos, control } = this.dependencias;
     const guardado = await repositorio.buscar(documentoId, true);
     if (!guardado) throw new RecursoNoEncontrado('El documento');
-    exigirAnulable(hechosDe(guardado));
+    exigirQueSePuedaAnular(guardado);
     await exigirQueLaBajaRespeteElTope(this.dependencias, guardado);
     await exigirPeriodoAbierto(control, guardado.documento.periodo, comoSeguirSegunLaCausa(causa));
     const { destino } = guardado.documento;
@@ -111,6 +111,7 @@ export class AnularDocumento {
     await repositorio.anular(documentoId, { anuladoPor: operador.usuarioId, motivo, causa });
     await this.dependencias.bandeja.soltar(documentoId);
     await this.auditar(guardado, `${causa}: ${motivo}`);
+    await quitarElRespaldo(this.dependencias, operador, { guardado, motivo });
     const avisosDeRetenciones = await dejarRetencionesPorResolver(this.dependencias, documentoId);
     const anulado = (await repositorio.buscar(documentoId, false)) ?? guardado;
     const { declaracion, avisos } = await this.avisosDelPeriodo(operador, guardado);

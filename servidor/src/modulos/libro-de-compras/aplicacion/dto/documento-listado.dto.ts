@@ -11,6 +11,8 @@ export interface FiltroDeDocumentos {
   estado?: 'vigente' | 'anulado' | 'todos';
   destino?: DestinoDeDocumento;
   tipo?: TipoDeDocumento;
+  /** Solo los recibos vigentes que todavía no tienen factura («Recibos sin factura»). */
+  sinFactura?: boolean;
 }
 
 /** Qué página de la lista se pide: de 1 en adelante, con hasta `limite` documentos. */
@@ -49,6 +51,10 @@ export interface DocumentoListadoDto {
   procesado: boolean;
   puedeAnular: boolean;
   puedeEliminar: boolean;
+  /** En un recibo, su factura vigente (`A-123`). */
+  factura: string | null;
+  /** La factura que llegó después de un recibo. */
+  respaldaUnRecibo: boolean;
 }
 
 export interface PaginaDeDocumentosDto {

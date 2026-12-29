@@ -13,6 +13,7 @@ interface ColumnasDeLinea {
   total: SQL;
   iva: SQL;
   ivaNoAcreditable: SQL;
+  costoRebajado: SQL;
 }
 
 const DE_LA_TABLA: ColumnasDeLinea = {
@@ -20,6 +21,7 @@ const DE_LA_TABLA: ColumnasDeLinea = {
   total: sql`${lineasDeDocumento.total}`,
   iva: sql`${lineasDeDocumento.iva}`,
   ivaNoAcreditable: sql`${lineasDeDocumento.ivaNoAcreditable}`,
+  costoRebajado: sql`${lineasDeDocumento.costoRebajado}`,
 };
 
 /** La línea de la factura de una nota: sin alias, la subconsulta compararía la nota consigo misma. */
@@ -28,12 +30,16 @@ const DE_LA_FACTURA: ColumnasDeLinea = {
   total: sql.raw('de_la_factura.total'),
   iva: sql.raw('de_la_factura.iva'),
   ivaNoAcreditable: sql.raw('de_la_factura.iva_no_acreditable'),
+  costoRebajado: sql.raw('de_la_factura.costo_rebajado'),
 };
 
-const costoDe = ({ total, iva, ivaNoAcreditable }: ColumnasDeLinea) =>
-  sql<string>`(${total} - ${iva} + ${ivaNoAcreditable})`;
+const costoDe = ({ total, iva, ivaNoAcreditable, costoRebajado }: ColumnasDeLinea) =>
+  sql<string>`(${total} - ${iva} + ${ivaNoAcreditable} - ${costoRebajado})`;
 
-/** Lo que costó la línea para el inventario: `total − iva + iva no acreditable` (el IVA no acreditable y el IDP van al costo). */
+/**
+ * Lo que costó la línea para el inventario: `total − iva + iva no acreditable` (el IVA no acreditable y el IDP van al
+ * costo), menos el IVA que la factura posterior de un recibo sacó del costo.
+ */
 export const costoDeLineaSql = costoDe(DE_LA_TABLA);
 
 /** Solo los movimientos con fecha hasta el corte; sin corte, todos. */

@@ -424,7 +424,7 @@ _Instalado en el código (2026-12-25): servidor y pantallas. Falta verlo en la a
 > 3. **Recíbalo en la bodega** (Inventarios, «Por recibir»). Cuando lo use, anótelo en Cultivos, «Aplicaciones»: así llega al costo de la siembra.
 > 4. **Si pagó en el momento,** haga ese mismo día, en Cuentas por pagar: «Completar», «Autorizar» (el dueño), «Crear contraseña» y «Pagar con el dinero guardado». **Si quedó fiado,** déjelo así: el sistema recuerda la deuda. Páguelo desde ahí cuando toque.
 > 5. **No lo anote también** como «Gasto» en Dinero guardado ni con el botón «Entrada» de Inventarios, «Movimientos»: saldría doble.
-> 6. **Si después le dan la factura, no la registre encima.** Avise al contador: primero se quita el recibo.
+> 6. **Si después le dan la factura,** abra el recibo en Libro de compras (o el filtro «Recibos sin factura») y pulse **«Ya me dieron la factura»**. No la registre como factura nueva. Debe venir a nombre y NIT de la finca y por el mismo total; si no, avise al contador.
 > 7. Cada mes, el contador revisa los documentos de tipo «Recibo».
 
 ### Rol Oficina, conteo del efectivo y mensajes (QA del 2026-12-25)

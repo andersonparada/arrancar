@@ -53,6 +53,11 @@ export interface DocumentoFichaDto extends DocumentoDto {
    * se guarda); `null` en los demás.
    */
   totalAjustado: string | null;
+  /** En un recibo, su factura vigente; en una factura, el recibo que respalda (FAC-LLEGA). */
+  facturaDelRecibo: { id: string; etiqueta: string } | null;
+  reciboRespaldado: { id: string; etiqueta: string } | null;
+  /** Lo calcula el servidor: es un recibo al que se le puede anotar su factura. */
+  puedeAnotarFactura: boolean;
 }
 
 /** Lo que responde anular: la ficha del documento anulado y los avisos que no bloquean (período que puede estar declarado). */
