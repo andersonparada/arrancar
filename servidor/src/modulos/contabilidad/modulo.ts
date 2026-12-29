@@ -3,6 +3,7 @@ import { ETIQUETAS_DE_CONTABILIDAD } from './etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeCuentas } from './composicion/cuentas.js';
+import { rutasDeEjercicios } from './composicion/ejercicios.js';
 import { rutasDeEnlaces } from './composicion/enlaces.js';
 import { respuestaDeEstadoDeLaFecha } from './composicion/estado-de-la-fecha.js';
 import { respuestaDeFechaDeInicio } from './composicion/fecha-de-inicio.js';
@@ -157,6 +158,7 @@ export const moduloContabilidad: DefinicionModulo = {
     rutasDePartidas(),
     rutasDeHechos(),
     rutasDePeriodos(),
+    rutasDeEjercicios(),
     rutasDeReportes(),
     rutasDeEstados(),
     rutasDeExportacion(),

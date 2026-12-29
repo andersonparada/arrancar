@@ -5,7 +5,7 @@ import type { CifraDeCierre, RevisionDeCierre } from '../../../dominio/cierre/re
 import { exigeMotivo } from '../../../dominio/cierre/revision-de-cierre.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
 import type { InicioContable } from '../../../dominio/inicio.js';
-import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
+import { MES_DE_CIERRE, type ClaveDePeriodo } from '../../../dominio/periodo.js';
 import type { ReprocesoDelCierre } from '../../dto/cierre.dto.js';
 import type { ResultadoDeReproceso } from '../../dto/hecho.dto.js';
 import { LIMITE_DE_REPROCESO } from '../hechos/dependencias-de-hechos.js';
@@ -38,6 +38,10 @@ export interface RevisionArmada {
   exigeMotivo: boolean;
   reproceso: ReprocesoDelCierre;
 }
+
+/** El 13 cubre un solo día: al cerrar el año a los módulos se les pregunta por todo diciembre. */
+const fechasDeLosAvisos = (clave: ClaveDePeriodo) =>
+  fechasDeClave(clave.mes === MES_DE_CIERRE ? { ...clave, mes: 12 } : clave);
 
 const resueltos = (resultado: ResultadoDeReproceso) => resultado.revisados - resultado.conError;
 
@@ -77,7 +81,7 @@ export class ArmadorDeRevision {
       periodo: clave,
       hallazgos: [
         ...(await this.delMes(clave)),
-        ...hallazgosDeAvisos(await this.dependencias.avisosDeModulos.delMes(operador, fechasDeClave(clave))),
+        ...hallazgosDeAvisos(await this.dependencias.avisosDeModulos.delMes(operador, fechasDeLosAvisos(clave))),
         ...(await this.cuentas.revisar(operador, clave)),
         ...(await this.delCalendario(operador, { clave, inicio })),
         ...(await this.deLaApertura(clave, inicio)),
