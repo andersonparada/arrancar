@@ -13,6 +13,8 @@ export interface EmpresaGuardada {
  */
 export interface AvisosDeEmpresa {
   empresaGuardada(operador: Operador, aviso: EmpresaGuardada): Promise<void>;
+  /** Por qué otro módulo no deja cambiar el NIT de la empresa; vacío si nadie lo impide. */
+  impedimentosAlCambiarElNit(operador: Operador): Promise<string[]>;
 }
 
 /** Lo que se avisa al cerrar o reabrir la carga inicial de una empresa. */

@@ -1,0 +1,2 @@
+ALTER TABLE "empresas"."localidades" ADD COLUMN "codigo_postal" char(5);--> statement-breakpoint
+ALTER TABLE "empresas"."localidades" ADD CONSTRAINT "localidades_codigo_postal_valido" CHECK ("empresas"."localidades"."codigo_postal" ~ '^[0-9]{5}$');

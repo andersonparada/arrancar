@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AlmacenamientoEnMemoria } from '../../../compartido/pruebas/dobles-compartidos.js';
-import { CifradorAesGcm } from '../../infraestructura/cifrador-aes-gcm.js';
+import { CifradorAesGcm } from '../../../secretos/infraestructura/cifrador-aes-gcm.js';
 import { TransporteEnMemoria } from '../../infraestructura/transporte-en-memoria.js';
 import { ServidorDeCorreoEnMemoria } from '../../pruebas/dobles-del-servidor-de-correo.js';
 import { ColaEnMemoria, RegistroEnMemoria, correoPorEnviar } from '../../pruebas/dobles-de-la-bandeja.js';

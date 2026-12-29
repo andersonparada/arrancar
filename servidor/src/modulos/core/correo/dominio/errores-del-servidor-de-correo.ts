@@ -1,16 +1,5 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../compartido/dominio/errores.js';
 
-/** Falta (o no sirve) la llave del entorno con que se cifran los secretos. */
-export class LlaveDeSecretosNoDisponible extends ReglaDeNegocioInfringida {
-  readonly codigo = 'llave_de_secretos_no_disponible';
-
-  constructor() {
-    super(
-      'Falta la llave de cifrado (CLAVE_SECRETOS) en el entorno del servidor: sin ella no se puede guardar ni usar la contraseña del correo.',
-    );
-  }
-}
-
 /** Todavía no hay servidor de correo guardado, o le falta la contraseña. */
 export class ServidorDeCorreoNoConfigurado extends ReglaDeNegocioInfringida {
   readonly codigo = 'servidor_de_correo_no_configurado';

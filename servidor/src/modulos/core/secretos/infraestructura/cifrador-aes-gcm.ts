@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import type { CifradorDeSecretos, SecretoCifrado } from '../aplicacion/puertos/cifrador-de-secretos.js';
-import { LlaveDeSecretosNoDisponible } from '../dominio/errores-del-servidor-de-correo.js';
+import { LlaveDeSecretosNoDisponible } from '../dominio/errores.js';
 
 const ALGORITMO = 'aes-256-gcm';
 const LARGO_DE_LLAVE = 32;

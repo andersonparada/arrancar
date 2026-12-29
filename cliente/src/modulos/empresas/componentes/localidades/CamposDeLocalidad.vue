@@ -56,6 +56,12 @@ const ayudaDelDepartamento = usarSesion().moduloActivo('planilla')
       />
     </div>
     <CampoTexto v-model="edicion.direccion" etiqueta="Dirección" :error="errores.direccion" />
+    <CampoTexto
+      v-model="edicion.codigoPostal"
+      etiqueta="Código postal"
+      ayuda="Cinco dígitos, por ejemplo 01001."
+      :error="errores.codigoPostal"
+    />
     <CampoInterruptor v-model="edicion.activo" etiqueta="Activo" />
   </div>
 </template>

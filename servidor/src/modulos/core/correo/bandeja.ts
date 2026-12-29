@@ -15,7 +15,7 @@ import { EncolarCorreo } from './aplicacion/casos-uso/encolar-correo.js';
 import { EnviarLoteDeCorreos, type RegistroDeErrores } from './aplicacion/casos-uso/enviar-lote-de-correos.js';
 import { ProcesarBandeja } from './aplicacion/procesar-bandeja.js';
 import { ProveedorDeTransporte } from './aplicacion/proveedor-de-transporte.js';
-import { cifradorDeSecretos } from './infraestructura/cifrador-del-entorno.js';
+import { cifradorDeSecretos } from '../secretos/infraestructura/cifrador-del-entorno.js';
 import { DespertadorDeBandeja } from './infraestructura/despertador-de-bandeja.js';
 import {
   FabricaDeTransporteNodemailer,

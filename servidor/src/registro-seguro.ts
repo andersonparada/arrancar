@@ -37,6 +37,14 @@ const CAMPOS_SECRETOS_FIJOS = [
   'req.headers.authorization',
   'req.headers.cookie',
   'res.headers["set-cookie"]',
+  // Llamadas salientes y secretos cifrados (FEL-A1): las credenciales de un certificador y sus cabeceras.
+  ...['llave', 'cifrado', 'valor', 'credenciales', 'cabeceras'].flatMap((campo) => [
+    campo,
+    `*.${campo}`,
+    `*.*.${campo}`,
+  ]),
+  '*.headers.authorization',
+  '*.headers.cookie',
 ];
 
 /** Datos personales y bancarios que no deben quedar en los registros (S13 de Planilla). */

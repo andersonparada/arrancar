@@ -63,6 +63,13 @@ declare module './mediador.contratos.js' {
       respuesta: RevisionDeCierreDeModulo | null;
     };
   }
+  interface PreguntasEntreModulos {
+    /**
+     * Antes de cambiar o quitar el NIT, cada módulo que guarde algo atado a él dice por qué no se puede (`null` = nada).
+     * Se pregunta a todos los instalados: lo guardado sigue mandando con el módulo apagado.
+     */
+    'empresas.impedimentos_al_cambiar_el_nit': { datos: Record<string, never>; respuesta: string | null };
+  }
   interface OrdenesEntreModulos {
     /** La fecha de inicio de la empresa y si su carga inicial ya se cerró (`null` si aún no tiene fecha). */
     'empresas.obtener_carga_inicial': {

@@ -1,0 +1,56 @@
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { z } from 'zod';
+import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { ListarSolicitudes, ObtenerSolicitud } from '../aplicacion/casos-uso/bandeja/consultar-bandeja.js';
+import type { ReenviarSolicitud } from '../aplicacion/casos-uso/bandeja/reenviar-solicitud.js';
+import type { ReintentarSolicitud } from '../aplicacion/casos-uso/bandeja/reintentar-solicitud.js';
+import type { SubirXmlCertificado } from '../aplicacion/casos-uso/bandeja/subir-xml.js';
+import type {
+  esquemaConsultaDeBandeja,
+  esquemaParamsSolicitud,
+  esquemaReenvio,
+  esquemaXmlSubido,
+} from './bandeja.esquemas-http.js';
+
+export interface CasosDeUsoDeLaBandeja {
+  listar: ListarSolicitudes;
+  obtener: ObtenerSolicitud;
+  reintentar: ReintentarSolicitud;
+  reenviar: ReenviarSolicitud;
+  subirXml: SubirXmlCertificado;
+}
+
+type Parametros = z.output<typeof esquemaParamsSolicitud>;
+type DeUna = FastifyRequest<{ Params: Parametros }>;
+
+export class BandejaControlador {
+  constructor(private readonly casos: CasosDeUsoDeLaBandeja) {}
+
+  listar = (solicitud: FastifyRequest<{ Querystring: z.output<typeof esquemaConsultaDeBandeja> }>) =>
+    this.casos.listar.ejecutar(operadorDe(solicitud), solicitud.query);
+
+  obtener = (solicitud: DeUna) => this.casos.obtener.ejecutar(operadorDe(solicitud), solicitud.params);
+
+  reintentar = async (solicitud: DeUna, respuesta: FastifyReply) => {
+    await this.casos.reintentar.ejecutar(operadorDe(solicitud), solicitud.params);
+    return respuesta.status(204).send();
+  };
+
+  reenviar = async (
+    solicitud: FastifyRequest<{ Params: Parametros; Body: z.output<typeof esquemaReenvio> }>,
+    respuesta: FastifyReply,
+  ) => {
+    await this.casos.reenviar.ejecutar(operadorDe(solicitud), { ...solicitud.body, ...solicitud.params });
+    return respuesta.status(204).send();
+  };
+
+  subirXml = async (
+    solicitud: FastifyRequest<{ Params: Parametros; Body: z.output<typeof esquemaXmlSubido> }>,
+    respuesta: FastifyReply,
+  ) => {
+    const { xml, motivo } = solicitud.body;
+    const pedido = { ...solicitud.params, motivo, xml: Buffer.from(xml, 'base64') };
+    await this.casos.subirXml.ejecutar(operadorDe(solicitud), pedido);
+    return respuesta.status(204).send();
+  };
+}

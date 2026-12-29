@@ -9,7 +9,7 @@ function codificarRfc5987(texto: string): string {
   return encodeURIComponent(texto).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 }
 
-/** Lo que va después de `inline;`. Un nombre seguro va solo; uno con otros caracteres suma `filename*` y un respaldo ASCII. */
+/** Lo que va después de `inline;` o `attachment;`. Un nombre seguro va solo; uno con otros caracteres suma `filename*` y un respaldo ASCII. */
 export function disposicionDeNombre(nombre: string): string {
   if (NOMBRE_SEGURO.test(nombre)) return `filename="${nombre}"`;
   const respaldo = nombre.replace(/[^A-Za-z0-9._-]/g, '_');
@@ -22,6 +22,11 @@ function conSandbox(respuesta: FastifyReply): string {
   return typeof actual === 'string' && actual ? `${actual}; sandbox` : 'sandbox';
 }
 
+/** Se abren en el navegador; lo demás (un XML puede traer estilos y enlaces) solo se descarga. */
+const SE_MUESTRAN = ['application/pdf', 'image/webp'];
+
+const modoDe = (tipoMime: string) => (SE_MUESTRAN.includes(tipoMime) ? 'inline' : 'attachment');
+
 /**
  * El archivo se muestra en el navegador, sin guardarse en caché y con un nombre que arma el servidor (con `filename*`
  * si trajera caracteres que no son seguros en una cabecera). Lo que no es PDF se sirve además con `sandbox`; los PDF no,
@@ -32,7 +37,7 @@ export function enviarDocumento(respuesta: FastifyReply, archivo: DocumentoAdjun
   if (archivo.tipoMime !== 'application/pdf') respuesta.header('Content-Security-Policy', conSandbox(respuesta));
   return respuesta
     .header('Content-Type', archivo.tipoMime)
-    .header('Content-Disposition', `inline; ${disposicionDeNombre(archivo.nombre)}`)
+    .header('Content-Disposition', `${modoDe(archivo.tipoMime)}; ${disposicionDeNombre(archivo.nombre)}`)
     .header('Cache-Control', 'private, no-store')
     .send(archivo.contenido);
 }

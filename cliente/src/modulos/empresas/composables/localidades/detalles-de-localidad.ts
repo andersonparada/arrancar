@@ -37,4 +37,5 @@ export const detallesDeLocalidad = (
   { etiqueta: 'Departamento', valor: formatearTexto(nombreDeDepartamento(registro, nombres)) },
   { etiqueta: 'Municipio', valor: formatearTexto(nombreDeMunicipio(registro, nombres)) },
   { etiqueta: 'Dirección', valor: formatearTexto(registro.direccion) },
+  { etiqueta: 'Código postal', valor: formatearTexto(registro.codigoPostal) },
 ];

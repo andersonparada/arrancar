@@ -161,3 +161,15 @@ describe('localidades', () => {
     await expect(casos.eliminar.ejecutar(operador, randomUUID())).rejects.toThrow(RecursoNoEncontrado);
   });
 });
+
+describe('código postal de la localidad', () => {
+  it('es opcional y, si se escribe, son cinco dígitos con sus ceros', async () => {
+    expect((await casos.crear.ejecutar(operador, solicitud())).codigoPostal).toBeNull();
+    const conCodigo = await casos.crear.ejecutar(operador, solicitud({ codigo: 'fin-02', codigoPostal: ' 01001 ' }));
+
+    expect(conCodigo.codigoPostal).toBe('01001');
+    await expect(async () => casos.crear.ejecutar(operador, solicitud({ codigoPostal: '1001' }))).rejects.toThrow(
+      LocalidadInvalido,
+    );
+  });
+});

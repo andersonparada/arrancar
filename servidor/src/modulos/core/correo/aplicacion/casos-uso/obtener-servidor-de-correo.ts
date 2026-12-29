@@ -1,4 +1,4 @@
-import type { CifradorDeSecretos } from '../puertos/cifrador-de-secretos.js';
+import type { CifradorDeSecretos } from '../../../secretos/aplicacion/puertos/cifrador-de-secretos.js';
 import type { ServidorDeCorreoRepositorio } from '../puertos/servidor-de-correo-repositorio.js';
 import { aDtoDelServidor, type ServidorDeCorreoDto } from '../dto/servidor-de-correo.dto.js';
 

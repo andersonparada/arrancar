@@ -17,5 +17,6 @@ export const columnasDeLocalidades = (opciones: Record<'tipoId', () => Promise<O
   { clave: 'departamentoCodigo', titulo: 'Departamento', requerido: false, tipo: 'texto' },
   { clave: 'municipioCodigo', titulo: 'Municipio', requerido: false, tipo: 'texto' },
   { clave: 'direccion', titulo: 'Dirección', requerido: false, tipo: 'texto' },
+  { clave: 'codigoPostal', titulo: 'Código postal', requerido: false, tipo: 'texto' },
   { clave: 'activo', titulo: 'Activo', requerido: true, tipo: 'siNo' },
 ];

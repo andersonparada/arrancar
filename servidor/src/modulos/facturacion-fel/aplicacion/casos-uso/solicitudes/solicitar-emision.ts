@@ -1,0 +1,79 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { PedidoDeEmision } from '../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
+import { VERSION_DEL_CATALOGO } from '../../../dominio/catalogo-de-la-sat/catalogo.js';
+import { ConexionNoDisponible, exigirEstado, type Conexion } from '../../../dominio/conexion.js';
+import { NitQueNoCoincide, SolicitudEnCurso } from '../../../dominio/solicitud/errores.js';
+import { huellaDe, type PreparadorDeDocumento } from '../../preparar-documento.js';
+import type { DespertadorDelEnvio } from '../../puertos/despertador-del-envio.js';
+import type { RepositorioDeConexiones } from '../../puertos/repositorio-de-conexiones.js';
+import type { RepositorioDeSolicitudes } from '../../puertos/repositorio-de-solicitudes.js';
+import type { NitDeLaEmpresa } from '../../puertos/servicios-de-conexion.js';
+
+interface Dependencias {
+  unidadDeTrabajo: UnidadDeTrabajo;
+  solicitudes: RepositorioDeSolicitudes;
+  conexiones: Pick<RepositorioDeConexiones, 'consultar'>;
+  nit: NitDeLaEmpresa;
+  preparador: PreparadorDeDocumento;
+  despertador: DespertadorDelEnvio;
+}
+
+/** Encola la certificación dentro de la transacción del dueño; no llama al certificador. */
+export class SolicitarEmision {
+  constructor(private readonly dependencias: Dependencias) {}
+
+  /** Pedir dos veces lo mismo devuelve la misma solicitud. */
+  ejecutar(operador: Operador, pedido: PedidoDeEmision): Promise<{ solicitudId: string }> {
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const anterior = await this.yaPedida(pedido);
+      if (anterior) return { solicitudId: anterior };
+      const conexion = await this.exigirConexionDeOperacion(pedido);
+      const { documento, topeDeConsumidorFinalCentavos } = pedido;
+      const preparado = await this.dependencias.preparador.preparar({
+        documento,
+        conexion,
+        topeDeConsumidorFinalCentavos,
+      });
+      return { solicitudId: await this.encolar(pedido, preparado) };
+    });
+  }
+
+  private async yaPedida({ recurso, documentoId, documento }: PedidoDeEmision): Promise<string | null> {
+    const dueno = { recursoDueno: recurso, documentoDuenoId: documentoId, operacion: 'emitir' as const };
+    const viva = await this.dependencias.solicitudes.viva(dueno);
+    if (!viva) return null;
+    if (viva.huellaDelDocumento === huellaDe(documento)) return viva.id;
+    throw new SolicitudEnCurso('Ese documento ya tiene una factura en trámite con otros datos.');
+  }
+
+  private async exigirConexionDeOperacion({ conexionId, documento }: PedidoDeEmision): Promise<Conexion> {
+    const conexion = await this.dependencias.conexiones.consultar(conexionId);
+    if (!conexion || conexion.uso !== 'operacion') {
+      throw new ConexionNoDisponible('Esa conexión con el certificador no sirve para facturar.');
+    }
+    exigirEstado(conexion, ['activa'], 'usar para facturar');
+    const nit = await this.dependencias.nit.obtener();
+    if (nit !== conexion.nitDelEmisor || documento.emisor.nit !== nit) throw new NitQueNoCoincide();
+    return conexion;
+  }
+
+  private encolar(
+    { recurso, documentoId, conexionId, documento }: PedidoDeEmision,
+    { xml, frases, huella }: Awaited<ReturnType<PreparadorDeDocumento['preparar']>>,
+  ): Promise<string> {
+    const nueva = {
+      conexionId,
+      operacion: 'emitir' as const,
+      clase: 'documento' as const,
+      recursoDueno: recurso,
+      documentoDuenoId: documentoId,
+      tipoDte: documento.tipoDte,
+      huellaDelDocumento: huella,
+      versionDelCatalogo: VERSION_DEL_CATALOGO,
+      emitidoEn: new Date(documento.emitidoEn),
+    };
+    this.dependencias.despertador.despertar();
+    return this.dependencias.solicitudes.crear(nueva, { documento, xmlEnviado: xml, frases });
+  }
+}

@@ -33,11 +33,13 @@ function solicitud(cambios: Partial<SolicitudDeEmpresa> = {}): SolicitudDeEmpres
   };
 }
 
+let avisos: AvisosDeEmpresaEnMemoria;
+
 beforeEach(async () => {
   const empresas = new EmpresasEnMemoria();
   const accesos = new AccesosEnMemoria();
   const unidadDeTrabajo = new UnidadDeTrabajoEnMemoria();
-  const avisos = new AvisosDeEmpresaEnMemoria();
+  avisos = new AvisosDeEmpresaEnMemoria();
   auditoria = new AuditoriaEnMemoria();
   propietario = operadorDePrueba();
   await accesos.darAcceso({ empresaId: propietario.empresaId, usuarioId: propietario.usuarioId });
@@ -80,6 +82,16 @@ describe('cambiar el NIT de una empresa (A-10)', () => {
     expect(auditoria.entradas).toMatchObject([
       { accion: 'corregir', registroId: empresa.id, anterior: { nit: null, nitNuevo: '12345679' } },
     ]);
+  });
+
+  it('si otro módulo lo tiene atado, no se cambia y dice por qué', async () => {
+    const empresa = await conNit();
+    avisos.impedimentosDelNit = ['Cierre primero la conexión.'];
+
+    await expect(cambiar(empresa.id, { nit: '12345679', nombre: 'Otro nombre' })).resolves.toBeDefined();
+    await expect(cambiar(empresa.id, { nit: '1000002K' }, { puede: true, motivo: 'Error' })).rejects.toThrow(
+      'Cierre primero la conexión.',
+    );
   });
 
   it('quitarlo sin el permiso se niega y no deja rastro', async () => {

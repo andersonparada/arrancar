@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { RESTRICCIONES_DE_FACTURACION_FEL } from './restricciones-de-facturacion-fel.js';
 import { RESTRICCIONES_DE_GANADERIA } from './restricciones-de-ganaderia.js';
 import { RESTRICCIONES_DE_INVENTARIOS } from './restricciones-de-inventarios.js';
 import { RESTRICCIONES_DE_CULTIVOS } from './restricciones-de-cultivos.js';
@@ -97,6 +98,7 @@ export const RESTRICCIONES_DE_PRIVILEGIOS: Readonly<Record<string, RestriccionDe
   ...RESTRICCIONES_DE_CULTIVOS,
   ...RESTRICCIONES_DE_PLANILLA,
   ...RESTRICCIONES_DE_INVENTARIOS,
+  ...RESTRICCIONES_DE_FACTURACION_FEL,
 };
 
 function tablaCitada(tabla: string): string {

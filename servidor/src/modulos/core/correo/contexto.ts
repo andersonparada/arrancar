@@ -11,12 +11,13 @@ import { ObtenerBandejaDeSoporte } from './aplicacion/casos-uso/obtener-bandeja-
 import { ObtenerCorreo } from './aplicacion/casos-uso/obtener-correo.js';
 import { ObtenerServidorDeCorreo } from './aplicacion/casos-uso/obtener-servidor-de-correo.js';
 import { ReintentarCorreo } from './aplicacion/casos-uso/reintentar-correo.js';
+import { AlmacenDelCorreo } from './aplicacion/almacen-del-correo.js';
 import { despertadorDeBandeja, parametrosDeCorreo } from './bandeja.js';
 import { CorreosControlador } from './http/correos.controlador.js';
 import { rutasDeCorreos } from './http/correos.rutas.js';
 import { ServidorDeCorreoControlador } from './http/servidor-de-correo.controlador.js';
 import { rutasDelServidorDeCorreo } from './http/servidor-de-correo.rutas.js';
-import { cifradorDeSecretos } from './infraestructura/cifrador-del-entorno.js';
+import { cifradorDeSecretos, registroDeSecretos } from '../secretos/contexto.js';
 import {
   FabricaDeTransporteNodemailer,
   destinoDeDesarrolloDelEntorno,
@@ -68,6 +69,7 @@ function controladorDeCorreos(compartidas: DependenciasCompartidas): CorreosCont
 
 /** Raíz de composición del contexto de correo: Soporte (servidor y bandeja) y el historial de la empresa. */
 export function componerCorreo(compartidas: DependenciasCompartidas): FastifyPluginAsync {
+  registroDeSecretos.registrar(new AlmacenDelCorreo(new ServidorDeCorreoDrizzle(bd)));
   return async (app) => {
     await app.register(rutasDelServidorDeCorreo(controladorDeSoporte()));
     await app.register(rutasDeCorreos(controladorDeCorreos(compartidas)));

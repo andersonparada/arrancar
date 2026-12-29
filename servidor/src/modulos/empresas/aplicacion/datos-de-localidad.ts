@@ -9,5 +9,5 @@ export function datosDeLocalidad(solicitud: SolicitudDeLocalidad): DatosDeLocali
 /** La localidad como la ve la pantalla, sin volver a leerla (el tipo se muestra por su id). */
 export function dtoDeLocalidad(localidad: Localidad): LocalidadDto {
   const { id, empresaId, ...datos } = localidad.instantanea();
-  return { ...datos, id: id.valor, tipoNombre: null };
+  return { ...datos, codigoPostal: datos.codigoPostal ?? null, id: id.valor, tipoNombre: null };
 }

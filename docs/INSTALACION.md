@@ -518,12 +518,30 @@ docker compose exec postgres psql -U postgres -d arrancar \
 
 Debe responder `UPDATE 1`. Si dice `UPDATE 0`, el nombre está mal escrito y ese usuario sigue activo.
 
+**Facturación electrónica.** `restaurar` deja detenidas todas las conexiones de facturación: ninguna factura sale sola.
+Antes de reanudar una, su administrador compara en el portal del certificador o de la SAT lo emitido **después de la fecha
+de la copia**: esas ventas ya no están en el sistema y, si se vuelven a registrar y facturar, saldrían dobles. Luego la
+reanuda (permiso «Activar y retirar conexiones», con el motivo). En un servidor que no deba facturar (un ensayo), deje
+`FEL_ENVIO_HABILITADO=false`.
+
 Pida también a quien administra cada empresa que revise sus usuarios: los que dio de baja y las contraseñas que cambió
 después de esa copia vuelven a como estaban.
 
 Si tiene que restaurar a mano con `pg_restore`: nunca con `--no-privileges` ni `-x` (las funciones quedarían abiertas y la
 aplicación sin permisos), siempre como `arrancar_dueno` con `--no-owner`, y corra `migrar` antes de abrir la aplicación.
 Restaurar **solo los datos** sobre una base ya migrada necesita `--disable-triggers` y el superusuario `postgres`.
+
+Con `pg_restore` nadie detiene la facturación por usted. **Antes de abrir la aplicación** deje
+`FEL_ENVIO_HABILITADO=false` en el `.env` (la copia del `.env` puede traerlo en `true`) y, después de `migrar`, detenga
+las conexiones y marque lo pendiente como dudoso:
+
+```bash
+docker compose exec postgres psql -U arrancar_dueno -d arrancar -v ON_ERROR_STOP=1 \
+  -c "select facturacion_fel.detener_tras_restaurar()"
+```
+
+Sin ese paso se volvería a mandar sin consultar lo que ya había salido después de la copia, y podría salir doble. Ponga
+`FEL_ENVIO_HABILITADO=true` solo cuando haya terminado de comparar con el portal del certificador o de la SAT.
 
 Ensaye una restauración desde la copia externa cada tres meses, en otro equipo.
 

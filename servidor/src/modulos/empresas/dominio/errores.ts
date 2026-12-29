@@ -113,3 +113,12 @@ export class BalanceDeAperturaFijo extends ReglaDeNegocioInfringida {
     super('Con la carga cerrada no se puede quitar ni reemplazar el balance de apertura: reábrala primero.');
   }
 }
+
+/** Otro módulo tiene algo atado al NIT actual. */
+export class NitConConexionActiva extends ReglaDeNegocioInfringida {
+  readonly codigo = 'nit_con_conexion_activa';
+
+  constructor(impedimentos: readonly string[]) {
+    super(`No se puede cambiar el NIT. ${impedimentos.join(' ')}`);
+  }
+}

@@ -1,6 +1,6 @@
 import type { DatosDelServidor } from '../../dominio/servidor-de-correo.js';
 import type { ResultadoDeEnvio } from '../transporte-de-correo.js';
-import type { SecretoCifrado } from './cifrador-de-secretos.js';
+import type { SecretoCifrado } from '../../../secretos/aplicacion/puertos/cifrador-de-secretos.js';
 
 /** Lo que se guarda del servidor de correo, con la contraseña cifrada (nunca sale de la aplicación). */
 export interface ServidorGuardado extends DatosDelServidor {
