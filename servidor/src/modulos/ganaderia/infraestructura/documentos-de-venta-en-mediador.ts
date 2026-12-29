@@ -22,7 +22,7 @@ export class DocumentosDeVentaEnMediador implements DocumentosDeVenta {
       const documento = await mediador.enviar(operador, 'libro-de-ventas.buscar_autorizacion', {
         autorizacion: solicitud.referencia,
       });
-      return documento ? { ...documento, fecha: documento.fechaEmision } : null;
+      return documento ? { ...documento, facturaId: documento.documentoId, fecha: documento.fechaEmision } : null;
     }
     if (solicitud.fecha === null) return null;
     const venta = await mediador.enviar(operador, 'cuentas-por-cobrar.obtener_venta', {

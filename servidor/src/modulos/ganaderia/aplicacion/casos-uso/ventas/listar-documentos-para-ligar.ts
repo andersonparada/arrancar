@@ -48,6 +48,7 @@ export class ListarDocumentosParaLigar {
         clienteId,
         desde: sumarDias(fecha, -DIAS_DE_DOCUMENTOS_RECIENTES),
         excluir: await repositorio.documentosLigados(modulo),
+        excluirFacturas: await repositorio.facturasLigadas(),
         limite: MAXIMO_DE_DOCUMENTOS_PARA_LIGAR,
       });
       const conMontos = await permisos.tiene(operador, PERMISO_DE_LOS_MONTOS[modulo]);

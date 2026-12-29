@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, notInArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, notInArray, or, sql } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -27,8 +27,10 @@ function ventasConEseNumero({ numero, fecha }: { numero: string; fecha: string }
       cliente: ventas.nombreDelCliente,
       total: ventas.total,
       moneda: ventas.moneda,
+      facturaId: certificacionesFel.documentoDeLibroId,
     })
     .from(ventas)
+    .leftJoin(certificacionesFel, eq(certificacionesFel.id, ventas.certificacionId))
     .where(
       and(
         conEseNumero(numero),
@@ -64,11 +66,21 @@ const COLUMNAS_PARA_LIGAR = {
   moneda: ventas.moneda,
 };
 
+/** Sin las ya ligadas, ni las que comparten una factura ya ligada desde el Libro de ventas. */
+function sinLigar({ excluir, excluirFacturas }: FiltroDeDocumentosParaLigar) {
+  const factura = certificacionesFel.documentoDeLibroId;
+  return and(
+    excluir.length > 0 ? notInArray(ventas.id, excluir) : undefined,
+    excluirFacturas.length > 0 ? or(isNull(factura), notInArray(factura, excluirFacturas)) : undefined,
+  );
+}
+
 /**
  * Las ventas vigentes y entregadas del cliente y las recientes, sin las ya ligadas; la seguridad por alcance de
  * `ventas` deja solo las de las cajas del operador.
  */
-function consultaParaLigar({ clienteId, desde, excluir, limite }: FiltroDeDocumentosParaLigar) {
+function consultaParaLigar(filtro: FiltroDeDocumentosParaLigar) {
+  const { clienteId, desde, limite } = filtro;
   const delCliente = clienteId ? eq(ventas.clienteId, clienteId) : undefined;
   const orden = delCliente ? [desc(sql`coalesce(${delCliente}, false)`)] : [];
   return transaccionEnCurso()
@@ -80,7 +92,7 @@ function consultaParaLigar({ clienteId, desde, excluir, limite }: FiltroDeDocume
         eq(ventas.estado, 'vigente'),
         eq(ventas.entrega, 'entregada'),
         or(delCliente, gte(ventas.fecha, desde)),
-        excluir.length > 0 ? notInArray(ventas.id, excluir) : undefined,
+        sinLigar(filtro),
       ),
     )
     .orderBy(...orden, desc(ventas.fecha), desc(ventas.id))

@@ -21,7 +21,13 @@ const nueva = (): Venta =>
     anioDeNumero: 2026,
   });
 
-const documento = { modulo: 'cuentas-por-cobrar', documentoId: 'doc-1', por: 'usuario', en: new Date() } as const;
+const documento = {
+  modulo: 'cuentas-por-cobrar',
+  documentoId: 'doc-1',
+  facturaId: null,
+  por: 'usuario',
+  en: new Date(),
+} as const;
 
 describe('ligar y desligar el documento de una venta', () => {
   it('una venta vigente se liga y se desliga', () => {

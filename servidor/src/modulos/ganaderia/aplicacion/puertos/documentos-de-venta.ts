@@ -9,6 +9,8 @@ import type { SolicitudDeLigaDeVenta } from '../dto/venta.dto.js';
 /** El documento de venta que otro módulo encontró, listo para ligarlo. */
 export interface DocumentoDeVentaHallado {
   documentoId: string;
+  /** Su factura en el Libro de ventas; `null` si no tiene (una venta de control sin factura). */
+  facturaId: string | null;
   fecha: string;
   cliente: string;
   totalCentavos: number;

@@ -274,6 +274,13 @@
       "when": 1798481361830,
       "tag": "0038_gan_c2_destetes",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798503316139,
+      "tag": "0039_gan_alta2_factura_del_documento",
+      "breakpoints": true
     }
   ]
 }

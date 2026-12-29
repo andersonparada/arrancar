@@ -11,6 +11,8 @@ export interface FiltroDeDocumentosParaLigar {
   desde: string;
   /** Los ya ligados a otra venta de ganado. */
   excluir: string[];
+  /** Las facturas del Libro de ventas que ya respaldan una: no se ofrecen, ni ellas ni su venta. */
+  excluirFacturas: string[];
   limite: number;
 }
 

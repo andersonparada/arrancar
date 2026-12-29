@@ -53,7 +53,8 @@ const COLUMNAS_PARA_LIGAR = {
 };
 
 /** Las facturas vigentes con FEL del cliente y las recientes, sin las ya ligadas; las del cliente primero. */
-function consultaParaLigar({ clienteId, desde, excluir, limite }: FiltroDeDocumentosParaLigar) {
+function consultaParaLigar({ clienteId, desde, excluir, excluirFacturas, limite }: FiltroDeDocumentosParaLigar) {
+  const ligados = [...excluir, ...excluirFacturas];
   const delCliente = clienteId ? eq(documentos.clienteId, clienteId) : undefined;
   const orden = delCliente ? [desc(sql`coalesce(${delCliente}, false)`)] : [];
   return transaccionEnCurso()
@@ -65,7 +66,7 @@ function consultaParaLigar({ clienteId, desde, excluir, limite }: FiltroDeDocume
         eq(documentos.estado, 'vigente'),
         inArray(documentos.tipo, FAMILIAS_DE_FACTURA_DE_VENTA),
         or(delCliente, gte(documentos.fechaEmision, desde)),
-        excluir.length > 0 ? notInArray(documentos.id, excluir) : undefined,
+        ligados.length > 0 ? notInArray(documentos.id, ligados) : undefined,
       ),
     )
     .orderBy(...orden, desc(documentos.fechaEmision), desc(documentos.id))

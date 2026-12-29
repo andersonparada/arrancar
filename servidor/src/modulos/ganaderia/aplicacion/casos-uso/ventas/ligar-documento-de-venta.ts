@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { DocumentoDeVentaYaLigado, VentaSinDocumentoLigado } from '../../../dominio/errores-de-salidas.js';
 import { VentaDeGanadoLigada } from '../../../dominio/eventos-de-salidas.js';
+import type { ModuloDeDocumentoDeVenta } from '../../../dominio/tipos-de-salida.js';
 import type { FichaDeVentaDto, SolicitudDeLigaDeVenta } from '../../dto/venta.dto.js';
 import { ventaExistente, type DependenciasDeVentas } from './dependencias-de-ventas.js';
 import { publicarVenta } from './eventos-de-ventas.js';
@@ -30,11 +31,12 @@ export class LigarDocumentoDeVenta {
       const venta = await ventaExistente(repositorio, ventaId);
       const documento = await documentosDeVenta.buscar(operador, solicitud);
       if (!documento) throw new RecursoNoEncontrado('El documento de venta');
-      await this.exigirLibre(solicitud, { documentoId: documento.documentoId, ventaId });
+      await this.exigirLibre(solicitud.modulo, { ...documento, ventaId });
       await this.dejarRastroDelReemplazo(operador, ventaId);
       venta.ligar({
         modulo: solicitud.modulo,
         documentoId: documento.documentoId,
+        facturaId: documento.facturaId,
         por: operador.usuarioId,
         en: new Date(),
       });
@@ -54,12 +56,19 @@ export class LigarDocumentoDeVenta {
     await auditoria.registrar({ recurso: 'ganaderia.ventas', registroId: ventaId, accion: 'quitar', anterior });
   }
 
-  /** El mismo documento no respalda dos ventas de ganado; el número solo se muestra si el operador ve esa venta. */
+  /**
+   * El mismo documento (ni su factura, ligada desde el otro módulo) no respalda dos ventas de ganado; el número solo se
+   * muestra si el operador ve esa venta. A dos ligas simultáneas, o con la otra venta en una finca que no se ve, las
+   * detienen los únicos de la base.
+   */
   private async exigirLibre(
-    solicitud: SolicitudDeLigaDeVenta,
-    { documentoId, ventaId }: { documentoId: string; ventaId: string },
+    modulo: ModuloDeDocumentoDeVenta,
+    { documentoId, facturaId, ventaId }: { documentoId: string; facturaId: string | null; ventaId: string },
   ): Promise<void> {
-    const otra = await this.dependencias.repositorio.buscarPorDocumento(solicitud.modulo, documentoId);
+    const { repositorio } = this.dependencias;
+    const otra =
+      (await repositorio.buscarPorDocumento(modulo, documentoId)) ??
+      (facturaId ? await repositorio.buscarPorFactura(facturaId) : null);
     if (!otra || otra.id.valor === ventaId) return;
     const { numero, anioDeNumero } = otra.instantanea();
     throw new DocumentoDeVentaYaLigado(
