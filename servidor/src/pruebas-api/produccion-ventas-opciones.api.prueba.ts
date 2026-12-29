@@ -147,6 +147,26 @@ describe('vender eligiendo los sabores', () => {
     expect(await existencias([split.fresa, split.chocolate])).toEqual([9.375, 10]);
   });
 
+  it('en un combo se elige por cada producto que lleva', async () => {
+    const split = await splitConSabores();
+    const combo = await crearProducto(e, {
+      ...{ tipo: 'combo', precio: '35.00' },
+      componentes: [{ productoId: split.productoId, cantidad: '1' }],
+    });
+    const opciones = bolas(split, [[split.chocolate, '3']], '0').map((o) => ({ ...o, productoId: split.productoId }));
+
+    const venta = await e.vendedor.post(
+      VENTAS,
+      ventaDe(e, {
+        lineas: [{ productoId: combo, cantidad: '1', opciones }],
+        pagos: [{ medioId: e.medios.efectivo, monto: '35.00' }],
+      }),
+    );
+
+    expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
+    expect(await existencias([split.fresa, split.chocolate])).toEqual([10, 9.375]);
+  });
+
   it('un pedido recuerda lo elegido y lo entrega así', async () => {
     const split = await splitConSabores();
     const { clienteId } = await registrarCliente(e.cuenta, 'Pide split');

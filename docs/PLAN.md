@@ -9207,3 +9207,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   guarda como diferencia; «Poner al día todo» lo pasa a lo producido y sigue la cadena, se puede deshacer, el cierre del
   mes lo avisa (en diciembre no deja cerrar) y Producción no se apaga con costos pendientes. Falta su pantalla (PRO-5c)
   y la revisión estricta. Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §25.
+- **2026-12-29 · PRO-4d (sabores, «sin…» y «Usar otro ingrediente»).** El mostrador y la venta con factura preguntan
+  solo lo que la receta deja elegir o quitar; «Por descargar» deja cambiar un ingrediente por otro permitido. Con
+  Producción apagada no cambia nada. Falta su revisión estricta. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §26.
