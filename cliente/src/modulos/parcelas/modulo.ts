@@ -42,6 +42,13 @@ export const moduloParcelas: DefinicionModuloCliente = {
       meta: { permiso: 'parcelas.parcelas.editar', titulo: VENTANAS_PARCELAS.parcelas.editar },
     },
     {
+      path: '/parcelas/parcelas/:parcelaId/caminar',
+      name: 'parcelas.parcelas.caminar',
+      component: () => import('./paginas/CaminarParcela.vue'),
+      props: true,
+      meta: { permiso: 'parcelas.dibujos.crear', titulo: 'Caminar el terreno' },
+    },
+    {
       path: '/parcelas/contratos',
       name: 'parcelas.contratos',
       component: () => import('./paginas/ListaDeContratos.vue'),

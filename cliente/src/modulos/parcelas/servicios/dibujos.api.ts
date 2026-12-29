@@ -1,0 +1,82 @@
+import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+
+export type MetodoDeDibujo = 'esquinas' | 'recorrido' | 'mixto' | 'archivo' | 'tabla';
+/** Longitud y latitud, como en GeoJSON. */
+export type Posicion = [number, number];
+
+export interface EsquinaDeDibujo {
+  nombre: string | null;
+  precisionM: number;
+  lecturas: number;
+  corte: boolean;
+}
+
+/** Lo que se manda al guardar; el área y el margen los calcula el servidor. */
+export interface NuevoDibujo {
+  claveDeIdempotencia: string;
+  metodo: MetodoDeDibujo;
+  sistemaDeOrigen: 'wgs84' | 'gtm' | 'utm15' | 'utm16';
+  hechoEl: string;
+  realizadoPor: string | null;
+  geometria: Posicion[][][];
+  esquinas: EsquinaDeDibujo[] | null;
+  precision: { tipicaM: number; peorM: number } | null;
+  errorDeCierreM: number | null;
+}
+
+export interface Dibujo {
+  id: string;
+  parcelaId: string;
+  metodo: MetodoDeDibujo;
+  sistemaDeOrigen: NuevoDibujo['sistemaDeOrigen'];
+  hechoEl: string;
+  realizadoPor: string | null;
+  geometria: { type: 'MultiPolygon'; coordinates: Posicion[][][] };
+  esquinas: (EsquinaDeDibujo & { orden: number })[] | null;
+  vertices: number;
+  areaCalculadaM2: string;
+  perimetroM: string;
+  margenM2: string | null;
+  enElPlano: boolean;
+  estado: 'vigente' | 'anulado';
+  motivoDeAnulacion: string | null;
+  avisos: string[];
+}
+
+export interface DibujosDeParcela {
+  tituloM2: string | null;
+  dibujos: Dibujo[];
+}
+
+export class ApiDibujos {
+  constructor(private readonly http: ClienteHttp) {}
+
+  listar(parcelaId: string) {
+    return this.http.obtener<DibujosDeParcela>(`/parcelas/parcelas/${parcelaId}/dibujos`);
+  }
+
+  /** Repetir el envío con la misma clave no duplica. */
+  registrar(parcelaId: string, dibujo: NuevoDibujo) {
+    return this.http.crear<DibujosDeParcela>(`/parcelas/parcelas/${parcelaId}/dibujos`, dibujo);
+  }
+
+  mostrarEnElPlano(dibujoId: string) {
+    return this.http.crear<DibujosDeParcela>(`/parcelas/dibujos/${dibujoId}/en-el-plano`, {});
+  }
+
+  anular(dibujoId: string, motivo: string) {
+    return this.http.crear<DibujosDeParcela>(`/parcelas/dibujos/${dibujoId}/anular`, { motivo });
+  }
+
+  /** ¿Responde el servidor? En una red local `navigator.onLine` no sirve. */
+  async hayServidor(): Promise<boolean> {
+    try {
+      await this.http.obtener('/salud');
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+export const apiDibujos = new ApiDibujos(clienteHttp);
