@@ -39,7 +39,7 @@ export async function comprobarCierres({ cliente, diferencias }: Control, plan: 
     : 'ninguno';
   diferencias.exigir(`el último mes cerrado es ${cerrado} y se esperaba ${penultimo}`, cerrado === penultimo);
   const ruta = `/api/contabilidad/periodos/${Number(ultimo!.slice(0, 4))}/${Number(ultimo!.slice(5))}/revision`;
-  const { hallazgos } = await cliente.get<{ hallazgos: { nivel: string; mensaje: string }[] }>(ruta);
+  const { hallazgos } = await cliente.post<{ hallazgos: { nivel: string; mensaje: string }[] }>(ruta);
   const piden = hallazgos.filter(({ nivel }) => nivel === 'pide_motivo').map(({ mensaje }) => mensaje);
   diferencias.exigir(`la revisión de ${ultimo} pide motivo: ${piden.join(' ')}`, piden.length === 0);
 }

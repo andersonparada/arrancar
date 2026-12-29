@@ -80,7 +80,7 @@ interface Revision {
 export async function cerrarMeses({ contadora }: Libros, meses: readonly string[]): Promise<void> {
   for (const mes of meses) {
     const ruta = `${RUTA}/periodos/${Number(mes.slice(0, 4))}/${Number(mes.slice(5, 7))}`;
-    const { huella } = await contadora.get<Revision>(`${ruta}/revision`);
+    const { huella } = await contadora.post<Revision>(`${ruta}/revision`);
     await contadora.post(`${ruta}/cerrar`, { huella, motivo: 'Mes revisado en la demostración' });
   }
 }
