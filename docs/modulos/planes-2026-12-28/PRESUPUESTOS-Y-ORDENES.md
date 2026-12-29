@@ -1,0 +1,681 @@
+# Presupuestos y Órdenes de compra: diseño definitivo (28-12-2026)
+
+**Estado:** propuesta revisada por el contador, seguridad y el representante del usuario. El dueño solo dijo que cree que hacen falta «presupuestos, ordenes de compra». **No se programa nada hasta que apruebe el alcance (§17).**
+
+**Marcas:** [C] comprobado en el código, por mí hoy o en las revisiones; [K] viene del contador; [S], de seguridad; [U], del representante; [M] propuesta mía sin revisar. Si se contradicen, mandan [K] y [S].
+
+## 1. Resumen
+
+- **Dos módulos nuevos, independientes y apagados de fábrica:** `presupuestos` y `compras` («Órdenes de compra» en el menú).
+- **Recibir antes de la factura («Me llegó») va en Inventarios** y sirve sin los módulos nuevos.
+- **Orden:** A, Presupuestos; B, «Me llegó»; C, Órdenes de compra; D, autorización y control.
+- B pasa delante de A solo si la finca saca producto al crédito y le facturan después.
+- **Nada entra en la demo ni en el arranque de la finca del 1 de febrero de 2027.** A `main` no llega antes del 15 de febrero, después de COMP.
+
+### Qué cambió con las revisiones
+
+| Antes | Ahora | Origen |
+|---|---|---|
+| La liga de la factura llevaba también la diferencia | La liga va por lo recibido; la diferencia, solo en el ajuste | [K] |
+| Lo recibido «se mudaba» al mes de la factura | Cada unidad cuenta en la fecha de lo primero que ocurrió | [K] |
+| Solo la factura consumía lo previsto | Lo consume el primer hecho real, o la marca «Ya se hizo» | [K][U] |
+| Lo previsto que no se gastó desaparecía al cambiar el mes | Se arrastra hasta que la persona responda | [K] |
+| Se excluía todo el período 13 | Solo la partida de cierre | [K] |
+| Unos pocos cambios pedían autorizar otra vez | Todo cambio la pide, salvo una lista corta | [S] |
+| El acumulado miraba la semana y olvidaba las órdenes cerradas | 7 días corridos, con cerradas y con candado | [S] |
+| El tipo de cambio escrito decidía el nivel | Lo calcula el servidor con el tipo oficial | [S] |
+| Se ofrecía «abrir la disputa del libro» | Se quita: solo sirve para facturas anuladas por su emisor [C] | [S] |
+| Menú «Pedidos y compras» | «Órdenes de compra»: Ventas y cobros ya usa «Pedidos» | [U] |
+
+### Cómo resolví las contradicciones
+
+- **Tope propio:** el representante permitía subirse el propio tope con marca y auditoría. Rige seguridad: **nadie edita su propio tope**; lo hace otra persona con permiso. Al encender los topes, se avisa si nadie podría autorizar.
+- **Redondeo de Q1 y diferencias partidas:** se ignora hasta Q1, pero **acumulado por línea de orden**, para que no se pueda repetir en cada factura.
+- **Soporte:** no autoriza órdenes de compra [S]. La decisión del dueño del 24-12 de que soporte sí autoriza en Cuentas por pagar **no se toca**.
+- **Niveles de Bancos:** se comparten dentro de D2, no como paso suelto [U]. El período y el candado son propios de Compras.
+
+## 2. Módulos y dependencias
+
+| Módulo | `dependeDe` | `usaTablasDe` |
+|---|---|---|
+| `presupuestos` | ninguno | `contabilidad`, `libro-de-compras` |
+| `compras` | `terceros`, `libro-de-compras` | `inventarios` |
+| `inventarios` (cambia) | ninguno | `libro-de-compras` (ya lo tiene [C]) y `terceros` (nuevo) |
+
+- No hay círculos. Inventarios y Libro de compras no llevan llave hacia `compras`: usan `modulo_de_origen` y `documento_de_origen_id`, que ya existen [C].
+- Entre módulos solo se pregunta y ordena por el mediador:
+  - `presupuestos.disponible`
+  - `compras.pedido_por_rubro`
+  - `compras.revisar_documento`
+  - `inventarios.registrar_entrada_por_facturar`
+  - `inventarios.ligar_factura_a_entrada`
+
+| Apagado | Qué pasa |
+|---|---|
+| Contabilidad | El gasto real sale del Libro de compras. Nota: «No incluye planilla, depreciación, lo que sale de bodega ni gastos en efectivo sin factura» |
+| Contabilidad y Libro | El presupuesto no se compara; sirve «Dinero por mes» con marcas a mano |
+| Compras | Presupuesto contra real, sin columna «Pedido» |
+| Presupuestos | Órdenes sin revisión de presupuesto |
+| Inventarios | Órdenes solo de gasto, servicios y activo fijo |
+| Cuentas por pagar | El cotejo se ve, pero no hay autorización de pago que avisar o detener |
+| Libro de compras | No se puede encender Órdenes de compra |
+
+**Apagar Compras** se impide mientras haya órdenes o cotejos abiertos, con `impedimentosAlDesactivar` [C][S].
+
+## 3. Qué entra y qué no
+
+| Entra | Se deja hasta que un cliente lo pida |
+|---|---|
+| Presupuesto por rubro y mes, contra real | Por localidad o departamento |
+| Dinero por mes | Escenarios y proyecciones automáticas |
+| «Me llegó» sin factura, devolución y «No me van a dar factura» | «Me llegó» en moneda extranjera |
+| Orden, recepciones y facturas parciales, cotejo | Solicitud y cotizaciones como documentos: se adjunta el archivo |
+| Conformidad de servicios | Provisión automática del servicio: sale en una lista y la partida es manual |
+| Autorización, topes y control de presupuesto (bloque D) | Anticipos a proveedores |
+| «Precio anterior» al pedir y al autorizar | Reporte de historial de precios, portal del proveedor, reorden automático |
+
+**Fuera del paquete: «Hay que comprar».** El aviso de existencia mínima ya estaba en el diseño aprobado de Inventarios. Hoy el dato se captura, pero no hallé código que avise [C]. Se hace suelto después del arranque de la finca. Restar lo ya pedido espera al bloque C.
+
+**Anticipos.** `cuentas-por-pagar.md` los dejó en «otro módulo» [C]; dónde van no se decide aquí. No hallé en Bancos un concepto propio para anticipo a proveedor: los que existen son de Cuentas por liquidar y de Planilla [C].
+
+## 4. Flujo según el tamaño
+
+| Paso | Finca o comercio familiar | Empresa mediana | Oficina contable |
+|---|---|---|---|
+| Presupuesto | Escribe una vez lo que va a comprar o pagar, «cada mes» o «una vez». «Guardar y usar» lo aprueba | Por cuenta, aprobado, con cambios y motivo | Importa y copia el del año anterior |
+| Orden | Ninguna, o una sin autorización enviada por WhatsApp | Numerada, con autorización por monto | La consulta |
+| Recepción | «Me llegó» con foto del vale | Bodega cuenta; opción de no ver precios ni cantidad pedida | Lista de recibido sin factura para el cierre |
+| Factura | Se registra y se liga | Se coteja antes de autorizar el pago | Registra todas, coincidan o no |
+
+### Configuración
+
+Solo nivel empresa, `auditada` y con motivo. **La cambia Soporte**; la ayuda debe decirle al cliente a quién pedirlo [U][S].
+
+| Variable | De fábrica | Opciones |
+|---|---|---|
+| `compras.autorizacion.activa` | `false` | — |
+| `compras.autorizacion.niveles` | desde Q0.00, 1 persona | Uno o dos niveles |
+| `compras.autorizacion.dias_de_acumulado` | 7 | 1 a 31 días corridos |
+| `compras.autorizacion.tope_por_persona` | `false` | — |
+| `compras.autorizacion.permitir_propia` | `false` | — |
+| `compras.ordenes.exigencia` | `no` | `no`, `avisar`, `pedir_motivo`, `detener` |
+| `compras.cotejo.accion` | `avisar` | `avisar`, `pedir_motivo`, `detener` |
+| `compras.cotejo.tolerancia_de_precio` | 2 % y Q100 por línea; Q300 por orden [M] | Rige lo menor |
+| `compras.cotejo.tolerancia_de_cantidad` | 0 % | Una por empresa |
+| `compras.recepcion.a_ciegas` | `false` | Bloque D |
+| `compras.recepcion.exigir_otra_persona` | `false` | Bloque D |
+| `presupuestos.control.accion` | `avisar` | `avisar`, `pedir_permiso`, `impedir` |
+| `presupuestos.control.contra` | `acumulado` | `mes`, `acumulado`, `anio` |
+| `presupuestos.cambios.exigir_motivo` | `false` | — |
+| `inventarios.por_facturar.dias_de_aviso` | 5 | 1 a 60; siempre al cierre |
+
+`detener` actúa solo al autorizar en Cuentas por pagar. **La factura siempre se puede registrar.**
+
+## 5. Tablas
+
+**Todas llevan:**
+- `id` uuid, `empresa_id` con índice, `politicaPorEmpresa()`, `marcasDeTiempo` y `autoria`.
+- `unique (id, empresa_id)` y llaves foráneas compuestas con `empresa_id`, cada una con índice.
+
+**Tipos:** dinero `numeric(14,2)`, cantidad `numeric(14,4)`, precio `numeric(15,6)`. Lo que no diga «nulo» es obligatorio.
+
+### 5.1 Esquema `presupuestos`
+
+**`presupuestos`**
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| `nombre` | text | 1 a 100 |
+| `mes_inicial` | date | Día 1; inicio libre, porque una siembra cruza el año |
+| `meses` | smallint | 1 a 24, propuesto 12 |
+| `fuente_del_real` | text nulo | `contabilidad`, `libro_de_compras` o `ninguna`; se fija al aprobar |
+| `estado` | text | `borrador`, `aprobado`, `cerrado` |
+| `aprobado_por`, `aprobado_en` | uuid, timestamptz, nulos | Completos si no es borrador |
+| `es_principal` | boolean | Restricción `exclude`: uno por mes entre los aprobados |
+
+**`rubros`**
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| `nombre` | text | Único por empresa, sin distinguir mayúsculas |
+| `grupo` | text nulo | — |
+| `orden` | smallint | — |
+| `activo` | boolean | — |
+| `mide` | text | `ingreso`, `gasto`, `compra`, `inversion`, `solo_dinero` |
+| `mueve_dinero` | boolean | `false` en lo que se consume de bodega; vive en «Más opciones» |
+| `paga_iva` | boolean | Lo previsto se guarda sin IVA acreditable |
+
+**`origenes_de_rubros`**
+- `rubro_id` y `mide` (copiado, con llave compuesta al rubro).
+- `cuenta_id` nulo y `concepto_id` nulo: exactamente uno.
+- Únicos parciales `(empresa_id, cuenta_id)` y `(empresa_id, concepto_id, mide)`: nada cae en dos rubros.
+- **`gasto` e `ingreso` solo admiten cuentas de resultados** [K]. Si no, un rubro con la cuenta «en proceso» de la siembra bajaría con cada cosecha. Lo valida el servidor con el tipo de la cuenta.
+
+**`renglones`**
+- `presupuesto_id`, `rubro_id`, `mes` date (día 1, dentro del presupuesto), `descripcion` text nulo hasta 120.
+- `monto_original` ≥ 0; `cantidad` y `costo_unitario` nulos, y si están los dos el monto cuadra.
+- `meses_para_pagar` smallint, 0 a 24, propuesto 0.
+- **Un disparador rechaza cambiarlos o borrarlos si el presupuesto no está en borrador** [S].
+
+**`cambios`** (solo se agrega)
+- `renglon_id`; `monto` con signo, distinto de cero; `clase` (`ampliacion`, `reduccion`, `traslado`); `traslado_id` nulo; `motivo` text nulo.
+- Las dos partes de un traslado suman cero.
+- **Vigente = original + Σ cambios**, y nunca baja de cero.
+
+**`seguimientos_de_lo_previsto`** (para «Dinero por mes»)
+- `renglon_id`; `accion` (`ya_se_hizo`, `mover`, `quitar`); `monto` > 0; `mes_nuevo` date nulo, solo en `mover`; `vigente` boolean.
+- No cambia el presupuesto: solo dice cuándo se espera el dinero.
+
+### 5.2 Esquema `compras`
+
+**`ordenes`**
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| `numero`, `anio_de_numero` | integer, smallint, nulos | Únicos por empresa; se dan al salir de borrador |
+| `proveedor_id`, `cuenta_id` | uuid | Llave a `terceros.proveedores (id, cuenta_id)` |
+| `fecha`, `fecha_esperada` | date; la segunda, nula | La escrita no decide el acumulado |
+| `enviada_en` | timestamptz nulo | La pone el servidor; con ella se acumula |
+| `localidad_id`, `departamento_id` | uuid nulos | Ver §13 |
+| `moneda` | char(3) | — |
+| `tipo_de_cambio_pactado` | numeric(14,6) nulo | Informativo |
+| `total_con_iva` | numeric(14,2) | En la moneda de la orden |
+| `total_en_quetzales` | numeric(14,2) | Lo calcula el servidor con el tipo oficial; decide el nivel |
+| `estado`, `version` | text, smallint | §6 |
+| `condiciones`, `observaciones` | text nulos | — |
+| Cierre y anulación | uuid, timestamptz, text, nulos | Quién, cuándo y motivo, completos según el estado |
+
+**`lineas_de_ordenes`**
+- `orden_id` (cascada solo en borrador), `numero`, `tipo` (`bien`, `servicio`), `destino_del_costo` (`gasto`, `inventario`, `activo_fijo`), `concepto_id`, `descripcion` 1 a 300.
+- `articulo_id` y `unidad_id` nulos: se puede pedir algo que aún no está en el catálogo.
+- `cantidad` > 0, `total`; `precio_unitario` nulo, que significa **«sin precio pactado»**. Con la autorización activa se exige precio o monto estimado [S].
+- `precio_con_iva` boolean y `tratamiento_de_iva` text, por línea [K].
+- `costo`: sin el IVA acreditable. Lo calcula Libro de compras según la empresa **y** el proveedor, incluidos exentos, pequeño contribuyente y combustible con IDP. No basta dividir entre 1.12.
+- `cantidad_cerrada`, propuesta 0, y `motivo_de_cierre` nulo.
+- Un disparador rechaza cambios fuera de borrador, salvo por el camino de nueva versión.
+
+**`versiones_de_ordenes`** (solo se agrega) [S]
+- `orden_id`, `version`, `contenido` jsonb (con nombre y NIT del proveedor), `total_en_quetzales`, `personas_pedidas` smallint. Única por `(orden_id, version)`.
+- Es la copia de lo que se autorizó y de lo que se envió.
+
+**`autorizaciones_de_ordenes`** (solo se agrega)
+- `orden_id`, `version`, `usuario_id`, `acumulado`, `propia`. Llave primaria `(orden_id, version, usuario_id)`.
+
+**`topes_de_autorizacion`**
+- `usuario_id` único por empresa; `monto_maximo` nulo significa «sin tope».
+
+**`recepciones`** y **`lineas_de_recepciones`**
+- Cabecera: `orden_id`, `fecha`, `registrada_por` (sale de la sesión), `recibio` text nulo si fue otra persona, `numero_de_vale` nulo, `archivo_id` nulo, `estado` y anulación.
+- Línea: `linea_de_orden_id`, `cantidad` > 0, `cantidad_rechazada` ≥ 0, `movimiento_id` nulo (llave a `inventarios.movimientos`).
+- En un servicio, la recepción es la conformidad.
+
+**`facturas_de_ordenes`**
+- `linea_de_orden_id`, `documento_de_compra_id`, `linea_de_documento_id`, `cantidad` ≥ 0, `costo`, `total`, `signo` (1 o −1), `repone` boolean nulo, `vigente`.
+- Único parcial por línea de orden y línea de documento entre las vigentes.
+- **Bajo candado:** Σ `total` y Σ `costo` ligados nunca pasan de los de la línea del libro [S].
+- **Nota de crédito por precio: cantidad 0.** Si es por cantidad, pregunta «¿Se lo van a reponer?» [K].
+
+**`excepciones`**
+- `documento_de_compra_id` u `orden_id`, al menos uno; `clase` (`sin_orden`, `precio`, `cantidad`, `sin_recibir`, `presupuesto`); `monto`, `motivo`, `aceptada_por`, `propia`, `vigente`.
+
+### 5.3 Inventarios: «Me llegó»
+
+- **Clases nuevas en `documentos`:** `entrada_por_facturar` y `devolucion_por_facturar` (se devuelve antes de la factura [K]). Quedan fuera de `CLASES_DEL_LIBRO`.
+- **Columnas nuevas nulas:** `proveedor_id`, `cuenta_id`, `numero_de_vale`, `archivo_del_vale_id`. El vale es único por empresa y proveedor entre los vigentes.
+- **`movimientos.costo_estimado`** boolean, propuesto `false`. Se propone el precio de la orden, el de la última compra o el promedio; nunca cero.
+- También se guardan el tratamiento del IVA y si el precio lo incluía [K].
+
+**`facturas_de_entradas`**
+
+| Columna | Tipo |
+|---|---|
+| `movimiento_id`, `documento_de_compra_id`, `linea_de_documento_id` | uuid |
+| `cantidad`, `costo_recibido`, `costo_facturado` | numeric |
+| `fecha` | date, §12 |
+| `documento_de_ajuste_id` | uuid nulo |
+| `vigente` | boolean |
+
+- **Lo aplicado a la línea del libro pasa a ser:** entradas normales + Σ `costo_recibido` ligado + ajustes. El sistema ya suma los ajustes [C]; si la liga llevara la diferencia, se contaría dos veces.
+- **Factura más barata:** hoy la rebaja solo nace de una nota de crédito o de otro módulo [C]. Se amplía a la línea de una factura.
+- **Baja de lo que nunca se factura:** tabla `cierres_de_entradas_por_facturar` (`movimiento_id`, `cantidad`, `monto`, `motivo`, `fecha`), con permiso propio y regla del contador.
+
+**«No me van a dar factura»** [U]. Se registra en el Libro de compras un recibo o una factura especial, que ya existen como tipos [C], y se liga igual. El costo cambia, porque el recibo no da crédito: ese ajuste **lo valida el contador antes de B3**.
+
+**Vales de la siembra financiada (FIN).** Se diseñan junto con esto: un solo registro del vale, una sola entrada a bodega y una sola deuda [U]. FIN sigue esperando los papeles del segundo cliente. No se inventa aquí su forma final.
+
+**`compra_sin_factura` de la caja.** Es otra cosa, porque se paga en el momento. Contabilidad ya la contempla, pero la orden de Inventarios aún no existe [C]. Cuando se haga, cuenta en el real de `compra`, y el cierre advierte si le falta su cuenta [K].
+
+### 5.4 Migración
+
+- Tablas nuevas, columnas nulas o con valor propuesto: **no hay datos que convertir**.
+- Se vuelven a crear los `check` de clase, compra y origen de `inventarios.documentos`.
+- Todas las tablas de los dos módulos, y las nuevas de Inventarios, se clasifican en las restricciones de privilegios. `facturas_de_entradas`, `recepciones`, `facturas_de_ordenes` y `excepciones` van sin `delete` y con columnas actualizables limitadas [S].
+- Lo de Cuentas por pagar y Contabilidad se numera detrás de COMP.
+
+## 6. Estados de la orden
+
+```
+borrador → vigente                    (sin autorización)
+borrador → por_autorizar → vigente    (con autorización)
+por_autorizar → borrador              (devuelta, con motivo)
+vigente → por_autorizar               (cambio que pide autorizar otra vez)
+vigente → cerrada                     (todo llegó y se facturó, o «ya no se espera»)
+borrador, por_autorizar, vigente → anulada
+```
+
+- «Recibida en parte» y «Facturada» se calculan; no se guardan.
+- Un borrador se elimina con auditoría; lo numerado solo se anula.
+- Con recepciones o facturas vigentes no se anula: se cierra lo pendiente.
+- **Todo cambio sube la versión y pide autorizar de nuevo**, salvo observaciones, atrasar la fecha esperada o bajar la cantidad [S]. Atrasar la fecha sí repite la revisión de presupuesto.
+- En `por_autorizar` no se edita, no se envía y no se recibe.
+- **Autorizar lleva la versión que se vio.** Si ya cambió, responde 409 y pide volver a leerla.
+- **Enviar e imprimir en limpio, solo si está vigente.** Antes, el papel dice «SIN AUTORIZAR». Lleva número y versión, y avisa si ya se envió una anterior. Sin autorización activa, la orden pasa directo a vigente y el dueño de la finca no nota nada.
+- El correo va solo a contactos ya registrados del proveedor.
+
+### Orden único de candados
+
+1. Inventarios: línea del libro y artículo, como hoy [C].
+2. Documento del Libro de compras.
+3. Documento de Cuentas por pagar.
+4. Compras: proveedor, orden y línea de orden, por id.
+5. Presupuesto.
+
+- **Compras toma sus candados siempre al final**, aunque la acción empiece en su pantalla. Coincide con lo que hoy hacen la recepción y la autorización de pagos [C].
+- No se sube de `for share` a `for update` en la misma transacción.
+- Se prueba con dos conexiones por cada camino.
+
+## 7. Autorización por monto y por persona
+
+El monto dice **cuántas** personas; el tope dice **quién**. Con las dos encendidas:
+
+1. Tantas personas distintas como pida el nivel que alcanza el acumulado del proveedor.
+2. Al menos una con tope igual o mayor que ese acumulado. Quien no tenga tope asignado no autoriza.
+
+**Acumulado**
+- Suma el **total con IVA** en quetzales de los últimos 7 días corridos, según `enviada_en`.
+- Incluye órdenes por autorizar, vigentes y **cerradas** (estas por lo recibido o facturado, lo mayor).
+- A quien autoriza se le muestran las facturas sin orden del mismo proveedor, los proveedores parecidos sin NIT y los últimos cambios de controles.
+- Se suma con un candado por empresa y proveedor, al enviar y otra vez al autorizar. Para el disponible, candado por presupuesto.
+
+**Lo propio**
+- «Propia» es la orden que uno creó, editó o envió.
+- Solo se permite con la variable encendida y el permiso `autorizar-propias`; queda marcada.
+- **Nunca cuenta como una de las dos personas.**
+- La misma regla vale para aceptar diferencias y excesos.
+- Una empresa de una sola persona deja la autorización apagada, como viene de fábrica.
+
+**Compra urgente:** se registra la factura sin orden. Según `exigencia`, avisa, pide motivo o detiene el pago, y sale en «Compras sin orden».
+
+**Después de la factura:** siempre se autoriza también en Cuentas por pagar, aunque todo calce.
+
+**A mano.** Desde Q5,000, una persona; desde Q25,000, dos. Tope de la administradora, Q20,000; el dueño, sin tope.
+
+| Orden al mismo proveedor | Acumulado | Pide |
+|---|---|---|
+| Lunes, Q15,000 | 15,000 | Una persona: basta la administradora |
+| Jueves, Q12,000 | 27,000 | Dos personas; una con tope suficiente: el dueño |
+| Domingo Q4,900, ya cerrada; lunes Q4,900 | 9,800 | Una persona; antes se escapaba |
+
+**Pendiente aparte para Bancos:** su acumulado parece sumar sin candado. Seguridad lo leyó en el código, sin reproducirlo. Conviene revisarlo aunque este paquete no se apruebe.
+
+## 8. Cotejo de orden, recepción y factura
+
+| Revisión | Regla |
+|---|---|
+| Cantidad | Facturado acumulado ≤ **recibido** acumulado + tolerancia |
+| Precio | De más, acumulado por línea de orden: pasa si no supera ni el 2 % ni Q100. Hasta Q1 se ignora. La orden completa también tiene tope |
+| Servicios | Orden y factura, con la conformidad de quien lo recibió |
+| Precio menor | Se informa; no detiene |
+| Otra moneda | Se compara en la moneda de la orden |
+| Proveedor | Orden, entrada y factura del mismo; lo exige el servidor |
+
+- La liga es por línea y cantidad. Al escribir la cantidad se muestra «precio que resulta» junto a la factura.
+- **Salidas:** aceptar con motivo, pedir nota de crédito o esperar lo que falta.
+- **Una sola acción para la persona:** si la recepción nació de una orden, ligar la factura en Compras liga también la de Inventarios, en la misma transacción.
+- Si se recibe directo una factura ligada a una sola línea de orden, la recepción se anota sola. Si hay varias, queda «Por repartir».
+- **Anular la factura:** con mercadería ligada se rechaza y se pide desligar primero, como hoy rechaza una factura con recepciones [C]. En lo demás, Compras suelta sus ligas.
+- **Ya autorizada en Cuentas por pagar:** no se desliga, no se anula la recepción ni se corrige la orden hasta desautorizarla.
+- **Quien autoriza sin ver la localidad:** la revisión mira toda la empresa y devuelve lo mínimo. Si no se pudo revisar todo, dice «no se pudo comprobar», nunca «coincide».
+- **Límite que la ayuda debe decir:** `detener` solo protege lo que pasa por Cuentas por pagar. Caja chica, Cuentas por liquidar y el pago directo de Bancos se informan. Con `detener`, se avisa a quien autoriza la reposición o la liquidación.
+- Los saldos iniciales se saltan: no tienen documento en el libro [C].
+
+**A mano (montos con IVA).** Se pactan 40 sacos a Q280, llegan 38 y facturan 40 a Q295:
+
+| | Cálculo | Q |
+|---|---|---|
+| Facturado | 40 × 295 | 11,800 |
+| Correcto | 38 × 280 | 10,640 |
+| De más por sacos que no llegaron | 2 × 295 | 590 |
+| De más por precio | 38 × 15 | 570 |
+| **Nota de crédito por pedir** | 590 + 570 | **1,160** |
+
+La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa de Q100: avisa.
+
+## 9. Presupuestado, pedido y gastado
+
+**Disponible = vigente − real − pedido.** Todo sin IVA acreditable.
+
+| Rubro mide | Real | Pedido |
+|---|---|---|
+| `gasto` | Con Contabilidad: cargos menos abonos de sus cuentas de resultados, sin la partida de cierre. Sin ella: líneas de gasto del libro | Líneas con destino gasto |
+| `compra` | Lo primero que ocurra: recibido sin factura o facturado; más la diferencia al ligar, menos notas y devoluciones | Líneas con destino inventario |
+| `inversion` | Líneas de activo fijo del libro, menos notas. No incluye planilla de obra ni salidas de bodega a obra, y lo dice | Líneas con destino activo fijo |
+| `ingreso` | Cuentas de ingreso con Contabilidad; sin ella, no se compara | Ninguno |
+| `solo_dinero` | No se compara | Ninguno |
+
+**Todavía pedido:**
+- Bienes de bodega: pedida − facturada − recibida sin factura − cerrada.
+- Lo demás: pedida − facturada − cerrada. La conformidad no la baja, porque el gasto aún no está en el real.
+
+**Reglas**
+1. `gasto` y `compra` van en secciones separadas y **nunca se suman**.
+2. **Cada unidad cuenta una vez, en la fecha de lo primero que ocurrió.** La diferencia de precio cuenta en la fecha de la liga. «A una fecha» usa lo que estaba ligado ese día.
+3. Si hay factura y entrada del mismo proveedor sin ligar, el reporte avisa «posible repetido» y ofrece ligarlas [M].
+4. Los ajustes del período 13 van en columna aparte y suman en el total del año.
+5. Una factura con la partida en espera baja lo pedido y aún no sube el real: se muestra «Facturado sin contabilizar».
+6. Lo que no tiene rubro sale en «Sin rubro». Igual la cuenta del IVA no acreditable, si no se asignó.
+7. Lo pedido cuenta en el mes de `fecha_esperada`; atrasado, en el mes en curso.
+8. Una provisión hecha a mano para un servicio con orden saldría dos veces hasta revertirla; el reporte lo avisa.
+9. El abono comprado para una siembra no aparece como gasto: se ve en «Siembras».
+10. Se calcula al consultar, sin saldos guardados. Se mide con datos de tres años antes de pensar en acumulados.
+
+**A mano, compras de cajas.** Q60,000 presupuestados, Q4,000 ya usados, orden de 2,000 cajas a Q25 sin IVA:
+
+| Momento | Real | Pedido | Disponible |
+|---|---|---|---|
+| Orden vigente | 4,000 | 50,000 | 6,000 |
+| 28-mar: llegan 1,200 sin factura | 34,000 | 20,000 | 6,000 |
+| 3-abr: factura de 1,200 a Q25.50 | 34,600 | 20,000 | 5,400 |
+| Llegan otras 780 sin factura | 54,100 | 500 | 5,400 |
+| Se cierran las 20 que faltan | 54,100 | 0 | **5,900** |
+
+**Por mes:** marzo se queda en 34,000. Abril suma 600 de diferencia y 19,500 de las 780 cajas: 20,100. Total, 54,100.
+
+**A mano, un servicio (sin IVA acreditable).** Presupuesto Q10,000, real Q3,000. Orden de Q4,000: disponible 3,000. Factura de Q4,200: real 7,200, disponible **2,800**.
+
+### Al pasarse
+- **Avisa** de fábrica. `pedir_permiso` exige el permiso `exceder` y motivo; `impedir` pide ampliar o trasladar.
+- Se revisa al dejar vigente la orden. Una factura sin orden solo avisa.
+- Aceptar un exceso no cambia el presupuesto; queda en `excepciones`.
+- Cambiar orígenes o el presupuesto principal se audita, con motivo si hay uno aprobado.
+
+### Cultivos
+- El presupuesto de la siembra no se mueve, no se copia y nadie lo cambia desde aquí: entra en el costo provisional de la cosecha [C].
+- Se muestra en la sección «Siembras», que no resta disponible.
+
+## 10. Dinero por mes
+
+**Termina = empieza + entra − sale.**
+
+| Parte | De dónde sale |
+|---|---|
+| Empieza | Bancos, cajas y dinero guardado, por el mediador |
+| Ya se debe y ya nos deben | Saldos por pagar y por cobrar, en el mes en que vencen; lo vencido, en el mes actual |
+| Retenciones por enterar | ISR, IVA, IGSS e ISR de planilla ya registrados, en su mes de pago |
+| IVA por pagar | Régimen general: renglón calculado y editable. Pequeño contribuyente: su 5 % sobre ingresos |
+| Recibido sin factura | Con su IVA, en el mes estimado por el plazo del proveedor |
+| Órdenes vigentes | Con su IVA, en su mes de pago |
+| Lo previsto que falta | Cada renglón que mueve dinero, en `mes + meses_para_pagar` |
+
+**Para no repetir**
+1. **El primer hecho real consume lo previsto** de su rubro: orden vigente, recepción, factura, venta, planilla aprobada o pago directo. Los siguientes pasos del mismo hecho ya no consumen.
+2. Se compara base con base, sin IVA, y el IVA se suma al final.
+3. Lo que no se pueda reconocer se marca a mano: «Ya se hizo». Aplica a préstamos, retiros y gastos en efectivo.
+4. **Al terminar el mes, cada resto pregunta «¿Todavía lo va a gastar?»:** mover o quitar. Mientras no responda se arrastra, conserva su mes de pago y, si ese mes ya pasó, va al actual.
+5. Préstamos y adelantos entran como dinero, no como ingreso.
+6. **Siembras:** se suman solo si el agrónomo valida cómo no repetir insumos en bodega y planilla. Si no, se muestran aparte sin sumar.
+7. Si la persona no ve algún fondo o cuenta, la pantalla dice «incompleto».
+
+**A mano (montos con IVA; Q12,000 de abono previsto en mayo y pagado en agosto):**
+
+| | Mayo | Junio | Julio | Agosto |
+|---|---|---|---|---|
+| Empieza | 60,000 | 39,000 | 14,000 | 1,000 |
+| Entra | 8,000 | 8,000 | 10,000 | 10,000 |
+| Sale | 29,000 | 33,000 | 23,000 | 26,000 |
+| **Termina** | **39,000** | **14,000** | **1,000** | **−15,000** |
+
+| Caso | Agosto termina en |
+|---|---|
+| Llega el producto en mayo, estimado en Q12,600, sin factura | −15,600, no −27,600 |
+| Llega la factura por Q12,600 | −15,600 |
+| La factura es de Q9,000 y no se ha respondido por el resto de Q3,000 | −15,000 |
+| La persona dice «ya no lo voy a gastar» | −12,000 |
+| No se compró en mayo ni se respondió | −15,000, no −3,000 |
+
+**Con retención de ISR** (base 11,250 × 5 % = 562.50): la retención sale en junio y al proveedor se le pagan 12,037.50 en agosto. Junio termina en 13,437.50; julio, en 437.50; agosto, igual en −15,600.
+
+## 11. Contabilidad
+
+- **Presupuesto y orden no hacen partida.**
+- **Rol nuevo `mercaderia_recibida_por_facturar`:** pasivo, por tercero.
+- **Nunca hay crédito de IVA** por orden ni recepción: nace de la factura.
+
+| Hecho | Debe | Haber |
+|---|---|---|
+| «Me llegó» | Inventario | Por facturar |
+| Factura en el libro, como hoy | Puente de compras + IVA crédito | Proveedores y retenciones |
+| Liga, por lo recibido | Por facturar | Puente |
+| Ajuste, si costó más | Inventario + costo de lo ya salido | Puente |
+| Ajuste, si costó menos | Puente | Inventario + costo de lo ya salido |
+| Devolución antes de la factura | Por facturar | Inventario |
+| Nunca facturan | Por facturar | Según el caso, con contador |
+
+**A mano, con crédito de IVA.** Llegan 40 sacos a Q250 sin IVA, se aplican 30 y luego se factura a Q255:
+- Entrada: 10,000. Salida: 7,500.
+- Factura: Puente 10,200 + IVA 1,224 / Proveedores 11,424.
+- Liga: Por facturar 10,000 / Puente 10,000.
+- Ajuste: Inventario 50 + costo de la siembra 150 / Puente 200.
+- Quedan 10 sacos por 2,550 = 10 × 255. Puente y pasivo, en cero.
+
+**Si se facturara a Q245:** la factura es de 9,800, la liga sigue en 10,000 y el ajuste es Puente 200 / Inventario 50 + costo 150.
+
+**Sin crédito (pequeño contribuyente).** Entrada 40 × 280 = 11,200. Factura, 11,424. Liga por 11,200 y ajuste de 224: 56 a bodega y 168 a lo salido.
+
+**Los Q150 de la siembra:** el código ya los lleva al ciclo abierto; si cerró, quedan en variación [C]. No hace falta regla nueva, sí una prueba con la liga.
+
+**Factura sin la marca de inventario:** su costo fue a gasto. La liga lo saca de ahí, como la recepción de hoy, o pide corregir la marca.
+
+**Un documento de otro tipo.** Una nota de crédito no se liga a mercadería que aún no tiene factura: antes de la factura es devolución o corrección de la entrada.
+
+## 12. Fechas, cierre y ley
+
+- **Fecha de la liga y del ajuste, la misma:** la más tardía entre factura y recepción. Si el mes está cerrado, el primer día abierto **en Contabilidad y en Inventarios**. Se guardan las fechas originales y no se reabren meses.
+- **Cierre:** si un proveedor tiene saldo en el puente y entradas sin factura, avisa, ofrece ligarlos y pide motivo para seguir.
+- **Diciembre:** lista de lo consumido sin factura al 31; su deducción en ISR está en riesgo [K].
+- **«Me llegó» no sustituye la factura.** En bienes, se factura cada entrega. La pantalla dice «Pida la factura de esta entrega» y cuenta los días.
+- En servicios, la conformidad sin factura es normal.
+- **Los textos legales se cotejan con la ley antes de llevarlos a la ayuda.** El contador no pudo abrir los decretos y se apoyó en resúmenes, prensa, firmas y dictámenes del proyecto.
+
+## 13. RLS, permisos y auditoría
+
+**RLS**
+- `compras.ordenes`: empresa más alcance opcional por localidad. Sus tablas hijas siguen a la orden.
+- El alcance opcional deja ver y escribir filas sin localidad [C]. Por eso, si la empresa usa localidades y el usuario no tiene alcance total, **la localidad es obligatoria** y cambiarla pide autorizar de nuevo.
+- `versiones_de_ordenes`, `autorizaciones_de_ordenes` y `presupuestos.cambios`: solo agregar.
+- `excepciones` se lee con su permiso; sin monto para quien no ve precios.
+- `facturas_de_entradas` y los cierres siguen el alcance por bodega.
+- **Funciones `security definer`** de columnas mínimas, sin `execute` para `public`, declaradas y probadas: revisión para autorizar el pago, capacidad de la línea, soltar ligas, acumulado del proveedor y pedido por rubro. Exigen el número de filas cambiadas y filtran por la empresa activa.
+- Una referencia de otra empresa responde siempre «no encontrado».
+
+**Permisos**
+
+| Recurso | Acciones |
+|---|---|
+| `compras.ordenes` | `ver`, `ver-precios`, `crear`, `editar`, `eliminar` (borrador), `autorizar`, `autorizar-propias`, `cerrar`, `anular`, `enviar` |
+| `compras.recepciones` | `ver`, `crear`, `anular` |
+| `compras.facturas` | `ver`, `ligar`, `aceptar-diferencias` |
+| `compras.topes` | `ver`, `editar` (nunca el propio) |
+| `compras.reportes` | `ver`, `exportar` |
+| `presupuestos.presupuestos` | `ver` (reservado), `crear`, `editar`, `eliminar` (borrador), `aprobar`, `exceder`, `importar`, `exportar` |
+| `presupuestos.rubros` | `ver`, `crear`, `editar`, `importar`, `exportar` |
+| `presupuestos.dinero` | `ver` (reservado), `exportar` |
+| `inventarios.entradas-por-facturar` | `crear`, `ligar`, `devolver`, `dar-de-baja`; anular usa el permiso de hoy |
+
+- El detalle de cada saldo en «Dinero por mes» exige además el permiso de su módulo.
+- Soporte no autoriza, no acepta diferencias ni excesos y no edita topes. Cada permiso se clasifica en `permisos-de-soporte.ts`.
+- El servidor quita los precios a quien no tiene `ver-precios`, también en errores, PDF, foto del vale y auditoría.
+- **A ciegas:** otra respuesta del servidor, sin cantidad pedida ni pendiente. Al guardar solo dice «Guardado».
+- Fotos y PDF, por el camino protegido que ya existe.
+
+**Auditoría**
+- Se registra autorizar, devolver, corregir, cerrar, anular, ligar, desligar, aceptar, exceder, dar de baja, aprobar, cambiar presupuesto u orígenes, topes y configuración.
+- Sensibles: órdenes, recepciones, facturas ligadas y excepciones (`ver-precios`), y presupuestos.
+- Autorizaciones, excepciones, bajas y configuración entran al catálogo permanente.
+
+## 14. Pantallas (390 px primero) y Excel
+
+| Pantalla | Cómo |
+|---|---|
+| **Órdenes de compra** (Operación) | Tarjetas: proveedor, fecha esperada y «25 de 40 sacos». Botón «Pedir a un proveedor» |
+| **Nueva orden** | Proveedor, qué, cuánto y precio, con «precio anterior». «Más datos» esconde lo demás. «Copiar orden» |
+| **Enviar** | PDF y texto para WhatsApp; correo si está configurado |
+| **Me llegó** (Inventarios) | Con o sin orden: proveedor, producto, cantidad y foto. Precio opcional |
+| **Llegó la factura** | En la ficha de la factura: «¿De qué orden o entrada es?», con propuesta por proveedor |
+| **Por autorizar** (D) | Total, disponible, acumulado, precio anterior y señales. Autorizar o devolver |
+| **Presupuesto** | Celular: un rubro a la vez. Computadora: cuadrícula de 12 meses |
+| **Dinero por mes** | Una tarjeta por mes; en rojo el primero en que falta y cuánto |
+
+- **Excel:** presupuestos y rubros importan y exportan, solo sobre borrador. Órdenes y recepciones no llevan Excel. Los reportes imprimen y exportan.
+- Las pantallas de campo pasan por `agronomo-guatemala`.
+
+**Reportes**
+
+| Reporte | Módulo |
+|---|---|
+| Presupuesto, real, pedido y disponible; original contra vigente | Presupuestos |
+| Dinero por mes | Presupuestos |
+| Recibido sin factura a una fecha, con antigüedad; cuadra con Contabilidad | Inventarios |
+| Consumido sin factura al 31 de diciembre | Inventarios |
+| Órdenes pendientes y atrasadas; pedido, recibido y facturado | Compras |
+| Servicios recibidos sin factura | Compras |
+| Diferencias aceptadas, compras sin orden y excesos | Compras |
+| Órdenes partidas o justo bajo el nivel, y misma persona en varios pasos (D) | Compras |
+
+## 15. Pasos en orden (un commit cada uno)
+
+| # | Paso | Antes hace falta | Riesgo |
+|---|---|---|---|
+| | **A. Presupuestos** | Aprobación del dueño | |
+| A1 | Servidor: tablas, RLS, permisos, rubros y orígenes con cuentas de resultados | — | Bajo |
+| A2 | Servidor: presupuesto, renglones, aprobar, cambios, copiar, Excel y disparador | A1 | Bajo |
+| A3 | Pantallas de rubros y presupuesto | A2 | Bajo |
+| A4 | Servidor: presupuesto contra real, con período 13 y «Sin rubro» | A2 | Medio |
+| A5 | Pantalla, impresión y Excel | A4 | Bajo |
+| A6 | Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
+| A7 | Pantalla de dinero por mes | A6 | Bajo |
+| | **B. Me llegó** (se publica junto) | | |
+| B1 | Diseño detallado: vales comunes con FIN, orden de candados, salida sin factura | Contador y seguridad | — |
+| B2 | Servidor: entrada, estimación según régimen y devolución antes de la factura | B1 | Alto |
+| B3 | Servidor: ligar, desligar, capacidad de línea, ajuste en ambos sentidos y baja | B2 | Alto |
+| B4 | Contabilidad: rol, reglas y revisión del cierre | B3 | Alto |
+| B5 | Pantallas y reportes | B4 | Medio |
+| | **C. Órdenes de compra** | | |
+| C1 | Servidor: tablas, versiones, equivalente en quetzales, crear, corregir, cerrar y anular | — | Medio |
+| C2 | Pantallas, PDF y envío | C1 | Bajo |
+| C3 | Recepciones y conformidad | B5 | Medio |
+| C4 | Ligar facturas y notas, cotejo y funciones que miran toda la empresa | C3 | Alto |
+| C5 | Reportes, y restar lo pedido en «Hay que comprar» | C4 | Bajo |
+| C6 | Pedido en Presupuestos y en Dinero por mes, solo con aviso | A7, C4 | Medio |
+| | **D. Control** | | |
+| D1 | Autorización, topes, acumulado con candado y bandeja; niveles compartidos con Bancos | C2 | Alto |
+| D2 | Revisión al autorizar en Cuentas por pagar y exigencia de orden | C4 | Alto |
+| D3 | `pedir_permiso` e `impedir` del presupuesto | C6, D1 | Medio |
+| D4 | Recepción a ciegas, exigir otra persona y reporte de señales | C3 | Medio |
+
+- **Suelto, fuera del paquete:** «Hay que comprar», después del arranque de la finca.
+- C1 y C2 pueden adelantarse a B si al dueño le urgen las órdenes. En ese caso todavía no se recibe ni se coteja contra ellas.
+- Con C ya hay órdenes útiles sin trámite. D espera a un cliente con varias personas que autoricen.
+- D1 a D3 no se publican sin resolver los hallazgos altos de seguridad que recogen §6 a §8.
+
+**Cuándo** (orden y tope, no promesa)
+
+| Fecha | Qué |
+|---|---|
+| Hasta el 1-feb | Demo, finca y lo que ya está en marcha. De esto, solo corregir el diseño y consultas |
+| Enero, si no hay cola | A1 a A5 en rama aparte, sin unir |
+| Desde el 15-feb, después de COMP | Unir A1 a A5; luego A6 y A7; «Hay que comprar» |
+| Marzo y abril | B |
+| Mayo y junio | C |
+| Después | D |
+
+- **El cierre anual manda:** si CA-8 no está el 30 de junio, C y D esperan. B4 no se une después de julio.
+- FIN pasa delante de C si llegan los papeles del segundo cliente.
+
+**Pruebas obligatorias**
+1. Dos órdenes a la vez al mismo proveedor: la segunda ve a la primera.
+2. Compra partida con la primera cerrada, domingo y lunes, y con fecha atrasada.
+3. Autorizar una versión vieja: 409.
+4. Cada campo de la orden vigente: cuál pide autorizar otra vez.
+5. Autorizar y anular facturas sin ver la localidad.
+6. Una línea del libro ligada a dos órdenes a la vez: nunca pasa de su total.
+7. Recepción directa contra recepción desde Compras, con dos conexiones.
+8. Sin `ver-precios` y a ciegas: respuesta, errores, auditoría, PDF y Excel.
+9. Aislamiento entre empresas y cuentas en cada tabla nueva.
+10. Todos los ejemplos a mano de §8 a §11, incluidos corte de mes, factura más barata y empresa sin crédito.
+
+## 16. Respuesta del representante
+
+> **Respuesta del representante del usuario (2026-12-28): Presupuestos y Órdenes de compra.** El dueño dijo que cree que hacen falta; el alcance espera su aprobación y no se programa antes. Propuesto: dos módulos independientes y apagados de fábrica. Orden: Presupuestos, recibir antes de la factura, órdenes y control; recibir pasa primero si la finca saca al crédito y le facturan después. Nada entra en la demo ni en el arranque del 1 de febrero; a `main`, desde el 15 de febrero y después de COMP. El cierre anual tiene prioridad: si CA-8 no está el 30 de junio, órdenes y control esperan. Se llama «Órdenes de compra», porque «Pedidos» ya son los de clientes. De fábrica: sin autorización, sin exigir orden, y avisa sin bloquear al pasarse del presupuesto o si la factura no calza (2 % y Q100 por línea, el menor; hasta Q1 se ignora); todo por empresa. La factura siempre se registra y se sigue autorizando antes de pagar. Correcciones obligatorias: lo ya pagado o cobrado también consume lo previsto; salida «No me van a dar factura»; un solo registro de vales con la siembra financiada; captura única para la empresa chica. Las siembras se suman en «Dinero por mes» solo si el agrónomo valida cómo no repetir. Solicitudes, cotizaciones, presupuesto por localidad y anticipos quedan fuera. El aviso de existencia mínima se hace suelto: ya estaba en el diseño de Inventarios. Principios: no dar cifras malas, no anotar dos veces, no arriesgar al primer cliente y dejar configurable lo que varía entre empresas. El dueño puede cambiarlo.
+
+**Se apartó del representante** solo en el tope propio (§1), por seguridad.
+
+### Preguntas secundarias que aún no ha contestado
+
+El diseño usa la recomendación. Hay que pasárselas antes del bloque indicado; no van al dueño.
+
+| Pregunta | Se usó | Antes de |
+|---|---|---|
+| ¿Lo previsto que no se gastó se borra o se arrastra? | Se arrastra y pregunta | A6 |
+| ¿El IVA por pagar se calcula solo? | Sí en régimen general, editable | A6 |
+| ¿Los ajustes del período 13 van en diciembre o aparte? | Aparte, sumados en el año | A4 |
+| ¿Factura y entrada sin ligar al cerrar? | Avisa y pide motivo | B4 |
+| ¿Desde cuántos días avisar que falta la factura? | 5, configurable, y siempre al cierre | B5 |
+| ¿Quien recibe puede ser quien pidió? | Sí, marcado; opción de exigir otra persona | C3 |
+| ¿Tope de diferencia por orden? | Q300 [M] | C4 |
+| ¿Soporte autoriza órdenes? | No | D1 |
+| ¿Una persona sola puede autorizarse? | Deja la autorización apagada | D1 |
+| ¿Semana de calendario o 7 días corridos? | 7 corridos en Compras; Bancos, igual | D1 |
+| ¿Con `detener`, qué pasa por Caja chica? | Avisa a quien autoriza; no bloquea | D2 |
+
+### Consultas a especialistas
+
+- **Contador, antes de B1:** la salida con recibo o factura especial y la contrapartida de lo que nunca se factura.
+- **Agrónomo, antes de A6:** siembras en «Dinero por mes».
+- **Seguridad, antes de C4 y D1:** funciones que miran toda la empresa y orden de candados.
+- **Anticipos,** solo si un cliente los pide: el contador opina que sin factura no se retiene todavía y recomienda confirmarlo.
+
+## 17. Preguntas para el dueño
+
+1. **¿Aprueba dos módulos nuevos, «Presupuestos» y «Órdenes de compra», que cada empresa enciende solo si los quiere?**
+   - *Recomendación: sí.* Una finca pequeña puede usar solo Presupuestos. Una empresa con bodega y oficina usa los dos.
+
+2. **¿Cuál quiere primero?**
+   - a) **Presupuestos** *(recomendada)*: dice si alcanza el dinero y en qué mes falta. Sirve a cualquier empresa y casi no toca lo que ya funciona.
+   - b) **Órdenes de compra:** hacer la orden, imprimirla y mandarla por WhatsApp. Comparar contra lo recibido y lo facturado llega después.
+   - En los dos casos, después de la demo y del arranque de la finca.
+
+3. **Para preguntarle a su papá: cuando saca abono o concentrado al crédito, ¿le dan la factura ese día o después?**
+   - *Si es después, recomiendo hacer primero «Me llegó».* Sin eso, lo que ya usó no aparece en bodega ni como deuda hasta que llegue la factura.
+
+No hace falta que decida tolerancias, avisos, permisos ni nombres: ya tienen propuesta y se pueden cambiar.
+
+## 18. Límites
+
+- No se corrieron pruebas ni se midieron consultas. «No hallé» significa búsqueda en el código, no prueba de ausencia.
+- De COMP solo se vio la lista de archivos que cambia.
+
+**Código en que se apoya**, bajo `/home/aparada/proyectos/arrancar/.claude/worktrees/union-c/servidor/src/modulos/`:
+- `inventarios/infraestructura/persistencia/sql-de-lineas-de-compra.ts`, `lineas-de-compra.drizzle.ts`, `documentos.reglas.ts`, `movimientos.tablas.ts` y `repartos-de-costo.tablas.ts` (misma carpeta)
+- `inventarios/dominio/documento.ts`
+- `inventarios/aplicacion/casos-uso/recepciones/recibir-lineas.ts`
+- `cuentas-por-pagar/aplicacion/casos-uso/acciones/autorizar-documentos.ts`
+- `cuentas-por-pagar/permisos-de-soporte.ts`
+- `libro-de-compras/dominio/disputa-de-anulacion.ts` y `tipos-de-documento.ts` (misma carpeta)
+- `libro-de-compras/infraestructura/bancarizacion-compartida.ts`
+- `contabilidad/dominio/tipos-de-partida.ts`
+- `contabilidad/dominio/hechos/reglas/inventarios-entradas.ts`
+- `bancos/dominio/conceptos-iniciales.ts` y `conceptos-reservados.ts` (misma carpeta)
+- `core/modulos-sistema/definicion-modulo.ts`
+
+**Documentos relacionados**, bajo `/home/aparada/proyectos/arrancar/.claude/worktrees/union-c/docs/modulos/`: `diseno-inventarios.md` §19, `cuentas-por-pagar.md`, `diseno-contabilidad.md` y `planes-2026-12-28/SIEMBRA-FINANCIADA.md`.
