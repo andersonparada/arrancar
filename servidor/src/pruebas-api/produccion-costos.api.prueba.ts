@@ -70,6 +70,8 @@ describe('quién registra y quién pone al día', () => {
 
     expect(poner.cuerpo.error.codigo).toBe('hace_falta_ver_todas_las_bodegas');
     expect(deshacer.cuerpo.error.codigo).toBe('hace_falta_ver_todas_las_bodegas');
+    // Nombra el permiso como está en el catálogo: asignar las bodegas una por una no basta.
+    expect(poner.cuerpo.error.mensaje).toContain('«Ver y usar todas las bodegas de la empresa»');
     expect((await soloVe.post(`${COSTOS}/poner-al-dia`)).estado).toBe(403);
     expect((await sinBodegas.get(COSTOS)).estado).toBe(403);
   });

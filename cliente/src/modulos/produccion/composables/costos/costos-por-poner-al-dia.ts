@@ -37,5 +37,10 @@ export const loQueQueda = (lotesPendientes: number): string | null =>
     ? null
     : `Todavía falta poner al día ${lotesDe(lotesPendientes)}. Pulse «Poner al día» otra vez.`;
 
+/** El permiso se nombra como en el catálogo: asignar las bodegas una por una no lo da. */
+export const COMO_PODER_PONER_AL_DIA =
+  'Para poner al día hace falta el permiso «Ver y usar todas las bodegas de la empresa». ' +
+  'Pídaselo a quien administra los usuarios.';
+
 export const tituloDeLoteConCostos = ({ numero, recetaNombre }: LoteConCostosPendientes): string =>
   `Lote n.º ${numero} · ${recetaNombre}`;

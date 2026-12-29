@@ -6,6 +6,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import {
+  COMO_PODER_PONER_AL_DIA,
   fraseDePendientes,
   textoDelCambio,
   tituloDeLoteConCostos,
@@ -40,7 +41,7 @@ const veLotes = usarSesion().puede('produccion.ordenes.ver');
       </BotonBase>
     </TarjetaBase>
     <p v-if="faltanBodegas" class="text-sm" role="note">
-      Para poner al día hay que tener asignadas todas las bodegas. Pídaselo a quien administra los usuarios.
+      {{ COMO_PODER_PONER_AL_DIA }}
     </p>
     <ul class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <li v-for="lote in pendientes" :key="lote.ordenId">

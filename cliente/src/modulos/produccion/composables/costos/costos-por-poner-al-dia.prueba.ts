@@ -1,6 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fraseDePendientes, loQueQueda, resumenDePuestaAlDia, textoDelCambio } from './costos-por-poner-al-dia';
+import {
+  COMO_PODER_PONER_AL_DIA,
+  fraseDePendientes,
+  loQueQueda,
+  resumenDePuestaAlDia,
+  textoDelCambio,
+} from './costos-por-poner-al-dia';
 
 const lote = (monto: string) => ({ ordenId: monto, anio: 2026, numero: 1, recetaNombre: 'Mermelada', monto });
 
@@ -23,6 +29,11 @@ describe('costos por poner al día', () => {
 
     expect(resumen).toContain('Cambia el costo de 3 lotes');
     expect(resumen).toMatch(/40\.10 más y .*40\.00 menos/);
+  });
+
+  it('para poder poner al día nombra el permiso del catálogo, no las asignaciones', () => {
+    expect(COMO_PODER_PONER_AL_DIA).toContain('el permiso «Ver y usar todas las bodegas de la empresa»');
+    expect(COMO_PODER_PONER_AL_DIA).not.toContain('asignadas');
   });
 
   it('avisa si la cadena no terminó', () => {
