@@ -1,0 +1,907 @@
+{
+  "id": "2ff02f4e-5417-4e18-9ec3-dbd082ed74a1",
+  "prevId": "47cdb0a4-6628-45c1-932c-8be55f90926f",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "produccion.recetas": {
+      "name": "recetas",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "articulo_id": {
+          "name": "articulo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "se_hace": {
+          "name": "se_hace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "copiada_de_id": {
+          "name": "copiada_de_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activa": {
+          "name": "activa",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "recetas_articulo_activo_unico": {
+          "name": "recetas_articulo_activo_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"recetas\".\"activa\"",
+          "concurrently": false
+        },
+        "recetas_nombre_activo_unico": {
+          "name": "recetas_nombre_activo_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "core.nombre_normalizado(\"nombre\")",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"recetas\".\"activa\"",
+          "concurrently": false
+        },
+        "recetas_articulo_idx": {
+          "name": "recetas_articulo_idx",
+          "columns": [
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "recetas_copiada_de_idx": {
+          "name": "recetas_copiada_de_idx",
+          "columns": [
+            {
+              "expression": "copiada_de_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"recetas\".\"copiada_de_id\" is not null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "recetas_empresa_id_empresas_id_fk": {
+          "name": "recetas_empresa_id_empresas_id_fk",
+          "tableFrom": "recetas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "recetas_articulo_fk": {
+          "name": "recetas_articulo_fk",
+          "tableFrom": "recetas",
+          "columnsFrom": [
+            "articulo_id",
+            "empresa_id"
+          ],
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "recetas_copiada_de_fk": {
+          "name": "recetas_copiada_de_fk",
+          "tableFrom": "recetas",
+          "columnsFrom": [
+            "copiada_de_id",
+            "empresa_id"
+          ],
+          "tableTo": "recetas",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "recetas_id_empresa_unico": {
+          "name": "recetas_id_empresa_unico",
+          "columns": [
+            "id",
+            "empresa_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "recetas_nombre_largo": {
+          "name": "recetas_nombre_largo",
+          "value": "char_length(btrim(\"produccion\".\"recetas\".\"nombre\")) between 1 and 120"
+        },
+        "recetas_se_hace": {
+          "name": "recetas_se_hace",
+          "value": "\"produccion\".\"recetas\".\"se_hace\" in ('por_lote', 'al_vender')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.articulos_de_renglon": {
+      "name": "articulos_de_renglon",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "renglon_id": {
+          "name": "renglon_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "articulo_id": {
+          "name": "articulo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad": {
+          "name": "cantidad",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unidad_id": {
+          "name": "unidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "merma_porcentaje": {
+          "name": "merma_porcentaje",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "principal": {
+          "name": "principal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "articulos_de_renglon_un_principal": {
+          "name": "articulos_de_renglon_un_principal",
+          "columns": [
+            {
+              "expression": "renglon_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"articulos_de_renglon\".\"principal\"",
+          "concurrently": false
+        },
+        "articulos_de_renglon_articulo_idx": {
+          "name": "articulos_de_renglon_articulo_idx",
+          "columns": [
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "articulos_de_renglon_unidad_idx": {
+          "name": "articulos_de_renglon_unidad_idx",
+          "columns": [
+            {
+              "expression": "unidad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "articulos_de_renglon_empresa_id_empresas_id_fk": {
+          "name": "articulos_de_renglon_empresa_id_empresas_id_fk",
+          "tableFrom": "articulos_de_renglon",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "articulos_de_renglon_renglon_fk": {
+          "name": "articulos_de_renglon_renglon_fk",
+          "tableFrom": "articulos_de_renglon",
+          "columnsFrom": [
+            "renglon_id",
+            "empresa_id"
+          ],
+          "tableTo": "renglones",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "articulos_de_renglon_articulo_fk": {
+          "name": "articulos_de_renglon_articulo_fk",
+          "tableFrom": "articulos_de_renglon",
+          "columnsFrom": [
+            "articulo_id",
+            "empresa_id"
+          ],
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "articulos_de_renglon_unidad_fk": {
+          "name": "articulos_de_renglon_unidad_fk",
+          "tableFrom": "articulos_de_renglon",
+          "columnsFrom": [
+            "unidad_id",
+            "empresa_id"
+          ],
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "articulos_de_renglon_unico": {
+          "name": "articulos_de_renglon_unico",
+          "columns": [
+            "renglon_id",
+            "articulo_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "articulos_de_renglon_cantidad": {
+          "name": "articulos_de_renglon_cantidad",
+          "value": "\"produccion\".\"articulos_de_renglon\".\"cantidad\" > 0"
+        },
+        "articulos_de_renglon_merma": {
+          "name": "articulos_de_renglon_merma",
+          "value": "\"produccion\".\"articulos_de_renglon\".\"merma_porcentaje\" between 0 and 99.99"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.renglones": {
+      "name": "renglones",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "version_id": {
+          "name": "version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "orden": {
+          "name": "orden",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "veces": {
+          "name": "veces",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "se_elige_al_vender": {
+          "name": "se_elige_al_vender",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "se_puede_quitar": {
+          "name": "se_puede_quitar",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "renglones_empresa_id_empresas_id_fk": {
+          "name": "renglones_empresa_id_empresas_id_fk",
+          "tableFrom": "renglones",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "renglones_version_fk": {
+          "name": "renglones_version_fk",
+          "tableFrom": "renglones",
+          "columnsFrom": [
+            "version_id",
+            "empresa_id"
+          ],
+          "tableTo": "versiones",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "renglones_id_empresa_unico": {
+          "name": "renglones_id_empresa_unico",
+          "columns": [
+            "id",
+            "empresa_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "renglones_orden_unico": {
+          "name": "renglones_orden_unico",
+          "columns": [
+            "version_id",
+            "orden"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "renglones_nombre_largo": {
+          "name": "renglones_nombre_largo",
+          "value": "char_length(btrim(\"produccion\".\"renglones\".\"nombre\")) between 1 and 120"
+        },
+        "renglones_veces": {
+          "name": "renglones_veces",
+          "value": "\"produccion\".\"renglones\".\"veces\" between 1 and 20"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.versiones": {
+      "name": "versiones",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "receta_id": {
+          "name": "receta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'borrador'"
+        },
+        "vigente_desde": {
+          "name": "vigente_desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rendimiento": {
+          "name": "rendimiento",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unidad_id": {
+          "name": "unidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mano_de_obra": {
+          "name": "mano_de_obra",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "gastos_indirectos": {
+          "name": "gastos_indirectos",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "dias_de_vida": {
+          "name": "dias_de_vida",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preparacion": {
+          "name": "preparacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "versiones_un_borrador": {
+          "name": "versiones_un_borrador",
+          "columns": [
+            {
+              "expression": "receta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"versiones\".\"estado\" = 'borrador'",
+          "concurrently": false
+        },
+        "versiones_unidad_idx": {
+          "name": "versiones_unidad_idx",
+          "columns": [
+            {
+              "expression": "unidad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "versiones_empresa_id_empresas_id_fk": {
+          "name": "versiones_empresa_id_empresas_id_fk",
+          "tableFrom": "versiones",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "versiones_receta_fk": {
+          "name": "versiones_receta_fk",
+          "tableFrom": "versiones",
+          "columnsFrom": [
+            "receta_id",
+            "empresa_id"
+          ],
+          "tableTo": "recetas",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "versiones_unidad_fk": {
+          "name": "versiones_unidad_fk",
+          "tableFrom": "versiones",
+          "columnsFrom": [
+            "unidad_id",
+            "empresa_id"
+          ],
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "versiones_id_empresa_unico": {
+          "name": "versiones_id_empresa_unico",
+          "columns": [
+            "id",
+            "empresa_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "versiones_numero_unico": {
+          "name": "versiones_numero_unico",
+          "columns": [
+            "receta_id",
+            "numero"
+          ],
+          "nullsNotDistinct": false
+        },
+        "versiones_vigencia_unica": {
+          "name": "versiones_vigencia_unica",
+          "columns": [
+            "receta_id",
+            "vigente_desde"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "versiones_estado": {
+          "name": "versiones_estado",
+          "value": "\"produccion\".\"versiones\".\"estado\" in ('borrador', 'publicada')"
+        },
+        "versiones_publicada_con_vigencia": {
+          "name": "versiones_publicada_con_vigencia",
+          "value": "\"produccion\".\"versiones\".\"estado\" = 'borrador' or \"produccion\".\"versiones\".\"vigente_desde\" is not null"
+        },
+        "versiones_rendimiento": {
+          "name": "versiones_rendimiento",
+          "value": "\"produccion\".\"versiones\".\"rendimiento\" > 0"
+        },
+        "versiones_montos": {
+          "name": "versiones_montos",
+          "value": "\"produccion\".\"versiones\".\"mano_de_obra\" >= 0 and \"produccion\".\"versiones\".\"gastos_indirectos\" >= 0"
+        },
+        "versiones_dias_de_vida": {
+          "name": "versiones_dias_de_vida",
+          "value": "\"produccion\".\"versiones\".\"dias_de_vida\" > 0"
+        },
+        "versiones_preparacion_largo": {
+          "name": "versiones_preparacion_largo",
+          "value": "char_length(\"produccion\".\"versiones\".\"preparacion\") between 1 and 4000"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "produccion": "produccion"
+  },
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

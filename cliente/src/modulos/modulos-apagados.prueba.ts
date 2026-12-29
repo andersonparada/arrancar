@@ -120,6 +120,7 @@ describe('menú y rutas con módulos apagados', () => {
       multimoneda: ['/multimoneda/diferencial', '/multimoneda/por-revisar'],
       // Sin Bancos se ofrece la misma pantalla con el nombre «Pagos» (la prueba de abajo).
       planilla: ['/planilla/pagos', '/planilla/recibos-para-firmar'],
+      produccion: deInventarios,
     });
   });
 

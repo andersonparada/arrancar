@@ -1,0 +1,29 @@
+import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
+import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
+import { rutasDeRecetas } from './composicion/recetas.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
+import { RECURSOS_SENSIBLES_DE_PRODUCCION } from './recursos-sensibles.js';
+// generador: importaciones
+
+/** Recetas y lotes: lo que se hace aquí con sus ingredientes y su costo Ver `docs/modulos/produccion.md`. */
+export const moduloProduccion: DefinicionModulo = {
+  clave: 'produccion',
+  nombre: 'Recetas y producción',
+  descripcion: 'Recetas y lotes: lo que se hace aquí con sus ingredientes y su costo',
+  dependeDe: ['inventarios'],
+  permisosDeSoporte,
+  recursosSensibles: RECURSOS_SENSIBLES_DE_PRODUCCION,
+  permisos: [
+    { clave: 'produccion.recetas.ver', descripcion: 'Ver las recetas' },
+    { clave: 'produccion.recetas.crear', descripcion: 'Registrar recetas' },
+    { clave: 'produccion.recetas.editar', descripcion: 'Cambiar, inactivar y reactivar recetas' },
+    { clave: 'produccion.recetas.publicar', descripcion: 'Poner en uso una receta desde una fecha' },
+    { clave: 'produccion.recetas.eliminar', descripcion: 'Eliminar recetas que nunca se usaron' },
+    { clave: 'produccion.costos.ver', descripcion: 'Ver los sueldos, el gas y los costos de lo que se hace aquí' },
+    // generador: permisos
+  ],
+  rutas: rutasDelModulo([
+    rutasDeRecetas(),
+    // generador: rutas
+  ]),
+};

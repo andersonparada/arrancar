@@ -1,0 +1,77 @@
+import type { DatosDeReceta, DatosDeVersion, EstadoDeVersion, SeHace } from '../../dominio/receta.js';
+
+/** Lo que quien pide puede ver: sin `produccion.costos.ver` no salen sueldos, gas ni costos. */
+export interface VistaDeRecetas {
+  verCostos: boolean;
+}
+
+export interface SolicitudDeReceta extends DatosDeReceta {
+  version: DatosDeVersion;
+}
+
+export interface FiltrosDeRecetas {
+  incluirInactivas?: boolean;
+  articuloId?: string;
+}
+
+export interface ArticuloDeRenglonDto {
+  articuloId: string;
+  articuloCodigo: string;
+  articuloNombre: string;
+  cantidad: string;
+  unidadId: string;
+  unidadNombre: string;
+  mermaPorcentaje: string;
+  principal: boolean;
+}
+
+export interface RenglonDto {
+  id: string;
+  orden: number;
+  nombre: string;
+  veces: number;
+  seEligeAlVender: boolean;
+  sePuedeQuitar: boolean;
+  articulos: ArticuloDeRenglonDto[];
+}
+
+export interface VersionDto {
+  id: string;
+  numero: number;
+  estado: EstadoDeVersion;
+  vigenteDesde: string | null;
+  rendimiento: string;
+  unidadId: string;
+  unidadNombre: string;
+  /** Faltan sin `produccion.costos.ver`. */
+  manoDeObra?: string;
+  gastosIndirectos?: string;
+  diasDeVida: number | null;
+  preparacion: string | null;
+  renglones: RenglonDto[];
+}
+
+export interface RecetaDto {
+  id: string;
+  articuloId: string;
+  articuloCodigo: string;
+  articuloNombre: string;
+  nombre: string;
+  seHace: SeHace;
+  copiadaDeId: string | null;
+  activa: boolean;
+  /** De la más nueva a la más antigua. */
+  versiones: VersionDto[];
+}
+
+export interface RecetaEnListaDto {
+  id: string;
+  nombre: string;
+  articuloId: string;
+  articuloNombre: string;
+  seHace: SeHace;
+  activa: boolean;
+  /** La versión que rige hoy, si ya hay una. */
+  versionVigente: number | null;
+  tieneBorrador: boolean;
+}

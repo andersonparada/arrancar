@@ -12,6 +12,10 @@ import { MarcarSiLlevaExistencia } from '../aplicacion/casos-uso/articulos/marca
 import { ExistenciaDeArticulosDrizzle } from '../infraestructura/persistencia/existencia-de-articulos.drizzle.js';
 import { AlmacenDeLotesDrizzle } from '../infraestructura/persistencia/almacen-de-lotes.drizzle.js';
 import { ConsultasDeProduccionDrizzle } from '../infraestructura/persistencia/consultas-de-produccion.drizzle.js';
+import { MedirRenglones } from '../aplicacion/casos-uso/produccion/medir-renglones.js';
+import { TomarCandadosDeProduccion } from '../aplicacion/casos-uso/produccion/tomar-candados-de-produccion.js';
+import { SaldosParaMedirDrizzle } from '../infraestructura/persistencia/saldos-para-medir.drizzle.js';
+import { dependenciasDeAjustes } from './ajustes.js';
 import { dependenciasDelKardex } from './movimientos.js';
 
 const MODULO = 'inventarios';
@@ -31,6 +35,16 @@ function atenderPedidosSobreArticulos(dependencias: DependenciasDeProduccion): v
   const marca = new MarcarSiLlevaExistencia({ ...dependencias, articulos: new ExistenciaDeArticulosDrizzle() });
   mediador.atender(MODULO, 'inventarios.marcar_si_lleva_existencia', (datos, operador) =>
     marca.ejecutar(operador, datos),
+  );
+}
+
+/** Lo que Producción pide antes de mover: medir sus renglones y tomar los candados en el orden de siempre. */
+function atenderPedidosDeProduccion(dependencias: DependenciasDeProduccion): void {
+  const medicion = new MedirRenglones({ ...dependencias, saldos: new SaldosParaMedirDrizzle() });
+  mediador.atender(MODULO, 'inventarios.medir_renglones', (datos, operador) => medicion.ejecutar(operador, datos));
+  const candados = new TomarCandadosDeProduccion(dependenciasDeAjustes());
+  mediador.atender(MODULO, 'inventarios.tomar_candados_de_produccion', (datos, operador) =>
+    candados.ejecutar(operador, datos),
   );
 }
 
@@ -55,6 +69,7 @@ export function atenderOrdenesDeProduccion(): FastifyPluginAsync {
     ajuste.ejecutar(operador, datos),
   );
   atenderPedidosSobreArticulos(dependencias);
+  atenderPedidosDeProduccion(dependencias);
   const desglose = new DesglosarPorSalida(dependencias);
   mediador.atender(MODULO, 'inventarios.desglosar_por_salida', (datos, operador) => desglose.ejecutar(operador, datos));
   const repartos = new RepartosDeDocumentos(dependencias);
