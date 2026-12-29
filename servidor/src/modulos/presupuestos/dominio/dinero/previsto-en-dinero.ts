@@ -1,6 +1,7 @@
 /** Convierte lo previsto que falta en pagos, en actividad para los impuestos y en las preguntas pendientes. */
 import { desplazarMes } from '../meses.js';
 import type { DatosDelDinero } from './entrada.js';
+import { ventasPorAnticipos, type VentaGravada } from './hechos.js';
 import { actividadEnCero, type Actividad } from './impuestos.js';
 import type { Pieza, RubroDelDinero } from './previsto.js';
 import type { SentidoDelDinero } from '../../../core/contratos/presupuestos-dinero.contratos.js';
@@ -73,19 +74,24 @@ function sumarPrevisto(actividad: Actividad, previsto: PrevistoEnDinero): void {
   actividad.ventasTotal += base + ivaCentavos;
 }
 
-/** La actividad de cada mes: ventas y retenciones que ya ocurrieron, crédito de compras y lo previsto que falta. */
+function sumarVenta(actividad: Actividad, venta: VentaGravada): void {
+  actividad.ventasBase += venta.baseCentavos;
+  actividad.ventasTotal += venta.totalCentavos;
+  actividad.ivaDebito += venta.ivaCentavos;
+  actividad.exportacion += venta.exportacionCentavos;
+}
+
+/**
+ * La actividad de cada mes: ventas y retenciones que ya ocurrieron, crédito de compras, anticipos sin aplicar y lo
+ * previsto que falta.
+ */
 export function actividadPorMes(reparto: PrevistoRepartido, datos: DatosDelDinero): (mes: string) => Actividad {
   const mesActual = `${datos.hoy.slice(0, 7)}-01`;
   const porMes = new Map<string, Actividad>();
   const de = (mes: string) => porMes.get(mes) ?? porMes.set(mes, actividadEnCero()).get(mes)!;
   for (const [mes, centavos] of datos.creditoPorMes) de(mes).ivaCredito += centavos;
-  for (const hecho of datos.aportes.flatMap((a) => a.hechos ?? []).filter((h) => h.clase === 'venta')) {
-    const actividad = de(hecho.mes);
-    actividad.ventasBase += hecho.baseCentavos;
-    actividad.ventasTotal += hecho.totalCentavos;
-    actividad.ivaDebito += hecho.ivaCentavos;
-    actividad.exportacion += hecho.exportacionCentavos;
-  }
+  const vendido = datos.aportes.flatMap((a) => a.hechos ?? []).filter((h) => h.clase === 'venta');
+  for (const venta of [...vendido, ...ventasPorAnticipos(datos)]) sumarVenta(de(venta.mes), venta);
   for (const retencion of datos.aportes.flatMap((a) => a.retencionesQueNosHacen ?? [])) {
     de(retencion.mes)[retencion.impuesto === 'iva' ? 'retencionIva' : 'retencionIsr'] += retencion.centavos;
   }

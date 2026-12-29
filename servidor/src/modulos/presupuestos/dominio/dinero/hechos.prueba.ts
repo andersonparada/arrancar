@@ -12,7 +12,7 @@ import {
   rubroDeDinero,
   venta,
 } from '../../pruebas/dinero.js';
-import { piezasPendientes } from './armar-dinero.js';
+import { armarDineroPorMes, piezasPendientes } from './armar-dinero.js';
 import type { DatosDelDinero, EnlacesContables } from './entrada.js';
 
 const LUZ = rubroDeDinero('luz', { conceptoIds: ['concepto-de-luz'], cuentaIds: ['cuenta-de-luz'] });
@@ -108,6 +108,43 @@ describe('anticipos de clientes sin aplicar', () => {
     };
 
     expect(falta(datos([anticipo(448)], conIva))).toEqual({ 'ventas 07': 600 });
+  });
+});
+
+describe('el anticipo sin aplicar sigue pagando el impuesto de su venta', () => {
+  const ventas = rubroDeDinero('ventas', { mide: 'ingreso', pagaIva: true });
+  const conRegimen = (iva: string, directos: DineroDirecto[], hechos: ReturnType<typeof venta>[] = []) =>
+    datosDeDinero({
+      rubros: [ventas],
+      renglones: [renglonDe('ventas', '2027-07', 100_000)],
+      aportes: [aporte({ directos, hechos })],
+      impuestos: impuestosDe(iva),
+    });
+  const impuestos = (entrada: DatosDelDinero) =>
+    armarDineroPorMes(entrada).meses.flatMap((m) => m.impuestos.map((i) => [m.mes.slice(5, 7), i.monto]));
+
+  it('régimen general: el IVA de la venta completa, y el anticipo no vuelve a entrar como dinero', () => {
+    const entrada = conRegimen('general', [anticipo(56_000, '2027-07')]);
+
+    expect(impuestos(entrada)).toEqual([['08', '12000.00']]);
+    expect(armarDineroPorMes(entrada).meses.map((m) => m.entra)).toEqual(['0.00', '0.00', '56000.00', '0.00']);
+  });
+
+  it('pequeño contribuyente: el 5 % también sobre lo adelantado', () => {
+    expect(impuestos(conRegimen('pequeno_contribuyente', [anticipo(56_000, '2027-07')]))).toEqual([['08', '5000.00']]);
+  });
+
+  it('con la entrega ya pasada, se paga por el mes actual', () => {
+    expect(impuestos(conRegimen('general', [anticipo(56_000, '2027-03')]))).toEqual([
+      ['06', '6000.00'],
+      ['08', '6000.00'],
+    ]);
+  });
+
+  it('al aplicarse a la factura, el impuesto no se repite', () => {
+    const facturado = conRegimen('general', [], [venta('2027-07', 100_000, 12_000)]);
+
+    expect(impuestos(facturado)).toEqual([['08', '12000.00']]);
   });
 });
 

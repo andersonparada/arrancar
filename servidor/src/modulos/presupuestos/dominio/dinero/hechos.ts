@@ -8,6 +8,12 @@ import type { HechoQueConsume } from './previsto.js';
 
 type Bancario = Extract<DineroDirecto, { conceptoBancarioId: string }>;
 
+/** Lo de una venta que entra en el cálculo de los impuestos. */
+export type VentaGravada = Pick<
+  HechoDeDinero,
+  'mes' | 'baseCentavos' | 'ivaCentavos' | 'totalCentavos' | 'exportacionCentavos'
+>;
+
 /** Una venta consume ingresos; una planilla, lo devengado y aparte su cuota patronal. */
 function deUnHecho(hecho: HechoDeDinero): HechoQueConsume[] {
   const { id, registradoEn, mes, clase, corrigeId, consumeCentavos, patronalCentavos = 0 } = hecho;
@@ -22,6 +28,23 @@ function sinIva(centavos: number, { impuestos, rubros }: DatosDelDinero): number
   const ingresos = rubros.filter((rubro) => rubro.mide === 'ingreso' && rubro.mueveDinero);
   const separaIva = impuestos?.regimen?.iva === 'general' && ingresos.length > 0 && ingresos.every((r) => r.pagaIva);
   return separaIva ? Math.round((centavos * 100) / (100 + impuestos!.tasas.iva)) : centavos;
+}
+
+/**
+ * Un anticipo sin aplicar ya no está en lo previsto, pero su venta todavía paga impuestos: en el mes pactado de entrega
+ * (o el actual, si ya pasó). Cuenta solo para los impuestos; el dinero ya está en el saldo de hoy.
+ */
+export function ventasPorAnticipos(datos: DatosDelDinero): VentaGravada[] {
+  const mesActual = `${datos.hoy.slice(0, 7)}-01`;
+  const directos = datos.aportes.flatMap((aporte) => aporte.directos ?? []);
+  return directos
+    .filter((directo) => directo.clase === 'anticipo')
+    .map(({ mes, centavos }) => {
+      const baseCentavos = sinIva(centavos, datos);
+      const ivaCentavos = centavos - baseCentavos;
+      const enQueMes = mes > mesActual ? mes : mesActual;
+      return { mes: enQueMes, baseCentavos, ivaCentavos, totalCentavos: centavos, exportacionCentavos: 0 };
+    });
 }
 
 /**
