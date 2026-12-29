@@ -22,10 +22,10 @@ function usarRevisionDelCierre() {
   const revision = ref<RevisionDeCierre | null>(null);
   const cargando = ref(false);
 
-  async function traer(empresaId: string): Promise<boolean> {
+  async function traer(empresaId: string, sinLibros = false): Promise<boolean> {
     cargando.value = true;
     try {
-      revision.value = await apiDatosDeEmpresa.revisionDeCierre(empresaId);
+      revision.value = await apiDatosDeEmpresa.revisionDeCierre(empresaId, sinLibros);
       return true;
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudo revisar la carga inicial.');
@@ -43,7 +43,9 @@ function usarEstadoDeLaVentana() {
   const abierta = ref(false);
   const motivo = ref('');
   const avisoDeCambio = ref('');
-  return { abierta, motivo, avisoDeCambio };
+  /** La empresa no llevaba libros. */
+  const sinLibros = ref(false);
+  return { abierta, motivo, avisoDeCambio, sinLibros };
 }
 
 type RevisionDelCierre = ReturnType<typeof usarRevisionDelCierre>;
@@ -66,13 +68,14 @@ async function intentarCerrar(empresaId: string, { carga, errores, revision, ven
     carga.value = await apiDatosDeEmpresa.cerrarCargaInicial(empresaId, {
       motivo: motivoParaEnviar(ventana.motivo.value),
       huella,
+      ...(ventana.sinLibros.value && { sinLibrosAnteriores: true }),
     });
     return true;
   } catch (error) {
     const resultado = interpretarErrorDelCierre(error);
     if (resultado.tipo === 'otro') throw error;
     if (resultado.revision) revision.revision.value = resultado.revision;
-    else if (resultado.tipo === 'desactualizada') await revision.traer(empresaId);
+    else if (resultado.tipo === 'desactualizada') await revision.traer(empresaId, ventana.sinLibros.value);
     if (resultado.tipo === 'motivo') errores.value = { motivo: resultado.mensaje };
     else ventana.avisoDeCambio.value = AVISO_DE_REVISION_DESACTUALIZADA;
     return false;
@@ -82,8 +85,16 @@ async function intentarCerrar(empresaId: string, { carga, errores, revision, ven
 /** Abre la ventana vacía y trae la revisión; si no se pudo revisar, no la deja abierta. */
 async function abrirVentana(empresaId: string, { errores, revision, ventana }: ContextoDelCierre): Promise<void> {
   [ventana.motivo.value, ventana.avisoDeCambio.value, revision.revision.value] = ['', '', null];
+  ventana.sinLibros.value = false;
   [errores.value, ventana.abierta.value] = [{}, true];
   if (!(await revision.traer(empresaId))) ventana.abierta.value = false;
+}
+
+/** Vuelve a revisar con o sin la comparación contra los libros anteriores; si no se pudo, queda como estaba. */
+async function declararSinLibros(empresaId: string, valor: boolean, { errores, revision, ventana }: ContextoDelCierre) {
+  errores.value = {};
+  ventana.sinLibros.value = valor;
+  if (!(await revision.traer(empresaId, valor))) ventana.sinLibros.value = !valor;
 }
 
 type Enviar = ReturnType<typeof usarFormulario>['enviar'];
@@ -126,5 +137,6 @@ export function usarCierreDeCarga(empresaId: () => string | null, carga: Ref<Car
     confirmar: conId((id) => confirmarCierre(id, contexto, enviar)),
     cancelar: () => (ventana.abierta.value = false),
     fijarMotivo: (texto: string) => (ventana.motivo.value = texto),
+    fijarSinLibros: (valor: boolean) => conId((id) => declararSinLibros(id, valor, contexto))(),
   };
 }

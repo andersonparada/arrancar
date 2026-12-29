@@ -12,6 +12,7 @@ import {
   motivoParaEnviar,
   problemaDelMotivo,
   textoDelConteo,
+  ofreceSinLibros,
 } from './revision-de-cierre';
 
 // Las fechas y los montos dan formato con la sesión (Pinia).
@@ -156,5 +157,21 @@ describe('destinoDeRevision', () => {
     expect(destinoDeRevision('/bancos/saldos-iniciales', resolver, () => false)).toBeNull();
     expect(destinoDeRevision('/no-existe', resolver, () => true)).toBeNull();
     expect(destinoDeRevision(null, resolver, () => true)).toBeNull();
+  });
+});
+
+describe('ofrecer «no llevaba libros»', () => {
+  const modulo = (codigo: string) => ({
+    nombreDelModulo: 'Bancos',
+    resumen: null,
+    ruta: null,
+    cifras: [],
+    hallazgos: [{ codigo, nivel: 'pide_motivo' as const, mensaje: 'x', registro: null }],
+  });
+
+  it('solo cuando falta el saldo de los libros anteriores, o ya se declaró', () => {
+    expect(ofreceSinLibros([modulo('sin_dato_de_libros')], false)).toBe(true);
+    expect(ofreceSinLibros([modulo('no_cuadra')], false)).toBe(false);
+    expect(ofreceSinLibros([], true)).toBe(true);
   });
 });

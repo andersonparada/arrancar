@@ -19,6 +19,8 @@ defineProps<{ estado: CargaInicialEnEdicion }>();
     :aviso-de-cambio="estado.cierre.avisoDeCambio"
     :errores="estado.cierre.errores"
     :enviando="estado.cierre.enviando"
+    :sin-libros="estado.cierre.sinLibros"
+    @declarar-sin-libros="estado.cierre.fijarSinLibros($event)"
     @update:motivo="estado.cierre.fijarMotivo"
     @cancelar="estado.cierre.cancelar()"
     @confirmar="estado.cierre.confirmar()"

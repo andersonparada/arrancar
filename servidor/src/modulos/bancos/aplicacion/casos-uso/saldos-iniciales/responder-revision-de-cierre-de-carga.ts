@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { RevisionDeCierreDeModulo } from '../../../../core/contratos/empresas.contratos.js';
 import { MODULO_CUENTAS_POR_PAGAR } from '../../../dominio/conceptos-reservados.js';
+import { sinCompararConLibros } from '../../../dominio/hallazgos-de-cierre.js';
 import type { ConsultasDeSaldosIniciales } from '../../puertos/consultas-de-saldos-iniciales.js';
 import type { ModulosDeOrigen } from '../../puertos/modulos-de-origen.js';
 import { revisionDeCierreDeBancos } from '../../revision-de-cierre-para-empresas.js';
@@ -23,13 +24,17 @@ export class ResponderRevisionDeCierreDeCarga {
   constructor(private readonly dependencias: DependenciasDeLaRevisionDeCierre) {}
 
   /** @returns `null` si Bancos no tiene nada que decir (sin cuentas activas, saldos iniciales ni posfechados sin ligar). */
-  async ejecutar(operador: Operador): Promise<RevisionDeCierreDeModulo | null> {
+  async ejecutar(
+    operador: Operador,
+    { sinLibrosAnteriores = false }: { sinLibrosAnteriores?: boolean } = {},
+  ): Promise<RevisionDeCierreDeModulo | null> {
     const { saldos, consultas, modulosDeOrigen, unidadDeTrabajo } = this.dependencias;
     const saldosIniciales = await saldos.ejecutar(operador);
     const conCuentasPorPagar = await modulosDeOrigen.estaActivo(operador, MODULO_CUENTAS_POR_PAGAR);
     const posfechados = conCuentasPorPagar
       ? await unidadDeTrabajo.ejecutar(operador, () => consultas.posfechadosSinLigar())
       : undefined;
-    return revisionDeCierreDeBancos(saldosIniciales, posfechados);
+    const hallazgos = sinLibrosAnteriores ? sinCompararConLibros(saldosIniciales.hallazgos) : saldosIniciales.hallazgos;
+    return revisionDeCierreDeBancos({ ...saldosIniciales, hallazgos }, posfechados);
   }
 }

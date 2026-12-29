@@ -12,6 +12,7 @@ import type {
   DatosFiscalesSolicitados,
   FechaDeInicioSolicitada,
   ReaperturaSolicitada,
+  RevisionSolicitada,
 } from './datos-de-empresa.esquemas-http.js';
 import { cargaSegunPermiso } from './carga-segun-permiso.js';
 import type { ParamsEmpresa } from './empresas.esquemas-http.js';
@@ -56,8 +57,14 @@ export class DatosDeEmpresaControlador {
       }),
     );
 
-  revisarCierreDeCargaInicial = (solicitud: Solicitud) =>
-    this.casosDeUso.revisarCierreDeCargaInicial.ejecutar(operadorDe(solicitud), solicitud.params.empresaId);
+  revisarCierreDeCargaInicial = (
+    solicitud: FastifyRequest<{ Params: ParamsEmpresa; Querystring: RevisionSolicitada }>,
+  ) =>
+    this.casosDeUso.revisarCierreDeCargaInicial.ejecutar(
+      operadorDe(solicitud),
+      solicitud.params.empresaId,
+      solicitud.query.sinLibrosAnteriores === 'true',
+    );
 
   cerrarCargaInicial = async (solicitud: Solicitud<CierreSolicitado | null | undefined>) =>
     cargaSegunPermiso(
@@ -66,6 +73,7 @@ export class DatosDeEmpresaControlador {
         empresaId: solicitud.params.empresaId,
         motivo: solicitud.body?.motivo,
         huella: solicitud.body?.huella,
+        sinLibrosAnteriores: solicitud.body?.sinLibrosAnteriores,
       }),
     );
 

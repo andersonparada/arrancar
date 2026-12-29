@@ -147,3 +147,27 @@ describe('confirmar el cierre', () => {
     expect(cierre.enviando.value).toBe(false);
   });
 });
+
+describe('una empresa que no llevaba libros', () => {
+  it('vuelve a revisar sin la comparación y cierra diciéndolo', async () => {
+    const cerrar = vi.spyOn(apiDatosDeEmpresa, 'cerrarCargaInicial').mockResolvedValue(cerrada);
+    const { cierre } = await abrirVentana(conDiferencias);
+    const sinComparar = vi.spyOn(apiDatosDeEmpresa, 'revisionDeCierre').mockResolvedValue(revision({ huella: 'h3' }));
+
+    await cierre.fijarSinLibros(true);
+    await cierre.confirmar();
+
+    expect(sinComparar).toHaveBeenLastCalledWith('e1', true);
+    expect(cerrar).toHaveBeenCalledWith('e1', { motivo: undefined, huella: 'h3', sinLibrosAnteriores: true });
+  });
+
+  it('si no se pudo volver a revisar, la opción queda como estaba', async () => {
+    const { cierre } = await abrirVentana(conDiferencias);
+    vi.spyOn(apiDatosDeEmpresa, 'revisionDeCierre').mockRejectedValue(new Error('Sin conexión'));
+
+    await cierre.fijarSinLibros(true);
+
+    expect(cierre.sinLibros.value).toBe(false);
+    expect(cierre.revision.value).toEqual(conDiferencias);
+  });
+});

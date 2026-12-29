@@ -16,8 +16,14 @@ export const esquemaReaperturaDeCarga = z.object({
 export const esquemaCierreDeCarga = z.object({
   motivo: z.string().max(2000).nullish(),
   huella: z.string().max(100).nullish(),
+  sinLibrosAnteriores: z.boolean().nullish(),
 });
 
+export const esquemaRevisionDeCierre = z.object({
+  sinLibrosAnteriores: z.enum(['true', 'false']).optional(),
+});
+
+export type RevisionSolicitada = z.infer<typeof esquemaRevisionDeCierre>;
 export type CierreSolicitado = z.infer<typeof esquemaCierreDeCarga>;
 export type DatosFiscalesSolicitados = z.infer<typeof esquemaDatosFiscales>;
 export type FechaDeInicioSolicitada = z.infer<typeof esquemaFechaDeInicio>;

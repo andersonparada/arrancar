@@ -38,6 +38,21 @@ function contar(modulos: readonly RevisionDeCierreDeModulo[], nivel: 'pide_motiv
   return modulos.flatMap((modulo) => modulo.hallazgos).filter((hallazgo) => hallazgo.nivel === nivel).length;
 }
 
+/** El bloque propio de la empresa, que va primero y no tiene pantalla ni cifras. */
+function bloqueDeLaEmpresa(
+  { fechaDeInicio, balanceDeApertura }: CargaInicialDto & { fechaDeInicio: string },
+  sinLibrosAnteriores: boolean,
+): RevisionDeCierreDeModulo {
+  const tieneBalanceDeApertura = balanceDeApertura !== null;
+  return {
+    nombreDelModulo: 'Empresa',
+    resumen: null,
+    ruta: null,
+    hallazgos: hallazgosDeLaEmpresa({ fechaDeInicio, tieneBalanceDeApertura, sinLibrosAnteriores }),
+    cifras: [],
+  };
+}
+
 /**
  * Arma la revisión de una carga inicial: lo propio de la empresa más lo que respondan los módulos activos.
  * Corre dentro de la transacción de quien revisa o cierra.
@@ -46,17 +61,16 @@ export class ArmadorDeLaRevision {
   constructor(private readonly preguntas: PreguntasDeCierre) {}
 
   /** @throws Error (de programación) si un módulo da más de 200 cifras. */
-  async armar(operador: Operador, carga: CargaInicialDto & { fechaDeInicio: string }): Promise<RevisionDeCierreDto> {
+  async armar(
+    operador: Operador,
+    carga: CargaInicialDto & { fechaDeInicio: string },
+    sinLibrosAnteriores = false,
+  ): Promise<RevisionDeCierreDto> {
     const { empresaId, fechaDeInicio } = carga;
-    const deLosModulos = await this.preguntas.revisar({ ...operador, empresaId }, { empresaId, fechaDeInicio });
+    const datos = { empresaId, fechaDeInicio, ...(sinLibrosAnteriores && { sinLibrosAnteriores }) };
+    const deLosModulos = await this.preguntas.revisar({ ...operador, empresaId }, datos);
     deLosModulos.forEach(exigirTopeDeCifras);
-    const propia: RevisionDeCierreDeModulo = {
-      nombreDelModulo: 'Empresa',
-      resumen: null,
-      ruta: null,
-      hallazgos: hallazgosDeLaEmpresa({ fechaDeInicio, tieneBalanceDeApertura: carga.balanceDeApertura !== null }),
-      cifras: [],
-    };
+    const propia = bloqueDeLaEmpresa(carga, sinLibrosAnteriores);
     const modulos = [propia, ...deLosModulos];
     const diferencias = contar(modulos, 'pide_motivo');
     return {

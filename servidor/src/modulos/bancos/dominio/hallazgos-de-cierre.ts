@@ -39,7 +39,8 @@ const hallazgo = (cuenta: CuentaParaLaRevision, { codigo, mensaje, pideMotivo = 
 /** Sin el dato de los libros anteriores no hay con qué comparar; con él, una diferencia pide motivo. */
 function hallazgosDeLosLibros(cuenta: CuentaParaLaRevision): HallazgoDeCierre[] {
   if (cuenta.saldoSegunLibrosAnteriores === null) {
-    const mensaje = 'falta el saldo de la cuenta contable en los libros anteriores para comparar.';
+    const mensaje =
+      'falta el saldo de la cuenta contable en los libros anteriores para comparar. Si la empresa no llevaba libros, dígalo al cerrar la carga.';
     return [hallazgo(cuenta, { codigo: 'sin_dato_de_libros', mensaje, pideMotivo: true })];
   }
   if (cuenta.diferencia === null || aCentavos(cuenta.diferencia) === 0) return [];
@@ -78,3 +79,10 @@ export function hallazgosDeCierre(cuentas: CuentaParaLaRevision[], permiteSobreg
     .filter((cuenta) => cuenta.forma !== 'sin_saldo')
     .flatMap((cuenta) => hallazgosDeLaCuenta(cuenta, permiteSobregiro));
 }
+
+/**
+ * La empresa no llevaba libros: se quita el aviso de que falta el saldo para comparar. Una diferencia con un saldo que sí
+ * se escribió se sigue informando, igual que todo lo demás.
+ */
+export const sinCompararConLibros = (hallazgos: HallazgoDeCierre[]): HallazgoDeCierre[] =>
+  hallazgos.filter((dato) => dato.codigo !== 'sin_dato_de_libros');

@@ -83,6 +83,13 @@ export function problemaDelMotivo(motivo: string, obligatorio: boolean, diferenc
   return null;
 }
 
+/**
+ * Si se ofrece decir que la empresa no llevaba libros: cuando algún módulo pide el saldo de los libros anteriores, o ya
+ * se dijo (para poder quitarlo). Con ese módulo apagado no hay nada que ofrecer.
+ */
+export const ofreceSinLibros = (modulos: RevisionDeCierreDeModulo[], declarado: boolean): boolean =>
+  declarado || modulos.some(({ hallazgos }) => hallazgos.some(({ codigo }) => codigo === 'sin_dato_de_libros'));
+
 /** El motivo que se manda al servidor: sin espacios al borde, o nada si no se escribió. */
 export const motivoParaEnviar = (motivo: string): string | undefined => motivo.trim() || undefined;
 
