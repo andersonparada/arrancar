@@ -76,6 +76,58 @@ describe('tabla de coordenadas escrita', () => {
     }
   });
 
+  it('con coma decimal de dos o tres cifras y coma con espacio, no pierde los decimales', () => {
+    for (const [x, y] of [
+      ['498560,47', '1618268,72'],
+      ['498560,474', '1618268,725'],
+      ['498560,474', '1618268'],
+    ]) {
+      const fila = `1, ${x}, ${y}`;
+      const tabla = entenderTabla([fila, fila, `${fila},`].join('\n'));
+
+      expect(tabla.problemas).toEqual([]);
+      expect(tabla.filas[0]).toEqual({ nombre: '1', x: cifraEscrita(x!), y: cifraEscrita(y!) });
+    }
+    const pnez = 'P,N,E,Z\n' + 'P1, 1618268,72, 498560,47, 812,3\n'.repeat(3);
+    expect(entenderTabla(pnez).filas[0]).toEqual({ nombre: 'P1', x: 498560.47, y: 1618268.72 });
+  });
+
+  it('con la coma decimal pegada a las columnas, pide solo tres en vez de truncar', () => {
+    const filas = [
+      '1,498560,47,1618268,72',
+      '1,498560,474,1618268,725',
+      '498560,474,1618268,725',
+      '1,498560,474,1618268',
+      '1,498560,1618268,725',
+    ];
+
+    for (const fila of filas)
+      for (const texto of [fila, `P,X,Y\n${fila}`]) {
+        const tabla = entenderTabla(texto);
+        expect(tabla.filas).toEqual([]);
+        expect(tabla.problemas[0]).toMatch(/Traiga solo tres columnas/);
+      }
+  });
+
+  it('con enteros y altura, la lee si la coma lleva espacio o el encabezado titula la columna', () => {
+    for (const texto of ['1, 498560, 1618268, 812\n'.repeat(3), 'P,X,Y,Z\n' + '1,498560,1618268,812\n'.repeat(3)]) {
+      expect(entenderTabla(texto).filas[0]).toEqual({ nombre: '1', x: 498560, y: 1618268 });
+    }
+  });
+
+  it('pegada de una hoja, respeta las celdas vacías al principio de la fila', () => {
+    const esperada = { nombre: '1', x: 498560.4, y: 1618268.7 };
+    const sinTitulo = '\tX\tY\n' + '1\t498560.4\t1618268.7\n'.repeat(3);
+    const sinNombres = 'Punto\tX\tY\n' + '\t498560.4\t1618268.7\n'.repeat(3);
+    const conMargen = '\t1\t498560.4\t1618268.7\n'.repeat(3);
+
+    for (const texto of [sinTitulo, sinNombres, conMargen, `\n \n${sinTitulo}`]) {
+      const tabla = entenderTabla(texto);
+      expect(tabla.problemas).toEqual([]);
+      expect(tabla.filas[0]).toEqual(esperada);
+    }
+  });
+
   it('dice qué fila está mal, o que faltan o sobran puntos', () => {
     expect(entenderTabla('1 498567 1618268\n2 abc 1618268\n3 1 2').problemas).toEqual([
       expect.stringMatching('Fila 2'),

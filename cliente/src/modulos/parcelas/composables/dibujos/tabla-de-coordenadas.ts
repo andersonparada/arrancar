@@ -3,7 +3,7 @@
  * tabla completa del agrimensor. La pantalla muestra cómo se
  * entendió cada fila y al servidor solo van números. Sin Vue.
  */
-import { columnasDe, encabezadoDe, type Encabezado } from './columnas-de-tabla';
+import { columnasDe, encabezadoDe, type Tabla } from './columnas-de-tabla';
 import type { Punto } from './proyeccion';
 
 export const FILAS_DE_TABLA = { minimo: 3, maximo: 500 } as const;
@@ -27,10 +27,10 @@ export function cifraEscrita(texto: string): number | null {
   return /^-?\d+(\.\d+)?$/.test(texto) ? Number(texto) : null;
 }
 
-function filaDe(linea: string, numero: number, encabezado: Encabezado | null): FilaEntendida | string {
-  const columnas = columnasDe(linea, encabezado, cifraEscrita);
+function filaDe(linea: string, numero: number, tabla: Tabla): FilaEntendida | string {
+  const columnas = columnasDe(linea, tabla, cifraEscrita);
   if (!columnas)
-    return `Fila ${numero}: no se sabe cuáles columnas son la X y la Y. Traiga solo tres columnas: nombre, X, Y.`;
+    return `Fila ${numero}: no se sabe cuáles columnas son la X y la Y. Traiga solo tres columnas: nombre, X, Y, con punto decimal.`;
   const { nombre, x, y } = columnas;
   const [este, norte] = [cifraEscrita(x), cifraEscrita(y)];
   if (este === null || norte === null)
@@ -46,15 +46,23 @@ function problemaDeCantidad(cuantas: number): string[] {
   return [];
 }
 
+/** Las líneas con algo escrito, sin el margen de tabuladores que traigan todas. */
+function lineasDe(texto: string): string[] {
+  let lineas = texto.split(/\r?\n/).filter((linea) => linea.trim());
+  while (lineas.length > 0 && lineas.every((linea) => linea.startsWith('\t')))
+    lineas = lineas.map((linea) => linea.slice(1));
+  return lineas;
+}
+
+const CON_PUNTO_DECIMAL = /(^|[\s,;])-?\d+\.\d+($|[\s,;])/;
+
 /** Una primera línea sin ninguna cifra es el encabezado y se salta. `volteadas` cambia X por Y. */
 export function entenderTabla(texto: string, volteadas = false): TablaEntendida {
-  const lineas = texto
-    .split(/\r?\n/)
-    .map((linea) => linea.trim())
-    .filter(Boolean);
+  const lineas = lineasDe(texto);
   const encabezado = lineas[0] && !/\d/.test(lineas[0]) ? encabezadoDe(lineas.shift()!) : null;
   if (lineas.length === 0) return { filas: [], problemas: [] };
-  const leidas = lineas.map((linea, i) => filaDe(linea, i + 1, encabezado));
+  const tabla = { encabezado, conPunto: lineas.some((linea) => CON_PUNTO_DECIMAL.test(linea)) };
+  const leidas = lineas.map((linea, i) => filaDe(linea, i + 1, tabla));
   const filas = leidas
     .filter((fila): fila is FilaEntendida => typeof fila !== 'string')
     .map((fila) => (volteadas ? { ...fila, x: fila.y, y: fila.x } : fila));

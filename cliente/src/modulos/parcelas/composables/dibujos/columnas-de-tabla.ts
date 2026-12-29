@@ -14,13 +14,26 @@ export interface Encabezado {
   x: number;
   y: number;
   nombre: number;
+  /** Cuántas columnas titula. */
+  columnas: number;
 }
+
+/** Lo que se sabe de la tabla entera al leer una de sus filas. */
+export interface Tabla {
+  encabezado: Encabezado | null;
+  /** Alguna cifra lleva punto decimal: ninguna coma es decimal. */
+  conPunto: boolean;
+}
+
+type Lector = (celda: string) => number | null;
 
 /** Desde aquí una cifra solo puede ser una coordenada (no una altura, un azimut ni una distancia). */
 const TAMANO_DE_COORDENADA = 100_000;
 const MILLON = 1_000_000;
 const DECIMAL_SIMPLE = /^-?\d+(\.\d+)?$/;
 const MILES = /^-?\d{1,3}(,\d{3})+(\.\d+)?$/;
+/** Con cuatro cifras o más antes de la coma no son miles: es un decimal. */
+const DECIMAL_CON_COMA = /^-?\d{4,},\d+$/;
 
 const esGrande = (celda: string) => DECIMAL_SIMPLE.test(celda) && Math.abs(Number(celda)) >= 1000;
 
@@ -35,12 +48,39 @@ function separadaPorComas(linea: string): boolean {
   return celdas.slice(1, 3).every((celda) => DECIMAL_SIMPLE.test(celda));
 }
 
-function celdasDe(linea: string): string[] | null {
-  const separador = /[\t;]/.test(linea) ? /[\t;]/ : separadaPorComas(linea) ? ',' : null;
-  if (!separador) return null;
-  const celdas = linea.split(separador).map((celda) => celda.trim());
+const tamanoDe = (celda: string | undefined, leer: Lector) => Math.abs(leer(celda ?? '') ?? 0);
+
+/** Las columnas de la fila cuyo tamaño solo puede ser de coordenada. */
+const coordenadasDe = (celdas: string[], leer: Lector) =>
+  celdas.flatMap((celda, i) => (tamanoDe(celda, leer) >= TAMANO_DE_COORDENADA ? [i] : []));
+
+/** «1, 498560,474, 1618268,725»: la coma con espacio separa columnas y la pegada es el decimal. */
+function separadaPorComaYEspacio(linea: string, leer: Lector): string[] | null {
+  const celdas = linea
+    .replace(/,$/, '')
+    .split(/,\s+/)
+    .map((celda) => celda.trim());
+  const conDecimales = celdas.some((celda) => DECIMAL_CON_COMA.test(celda));
+  return conDecimales && coordenadasDe(celdas, leer).length >= 2 ? celdas : null;
+}
+
+interface Celdas {
+  celdas: string[];
+  /** Solo si separa la coma: cada celda con sus espacios, para saber si la coma iba pegada. */
+  crudas?: string[];
+}
+
+/** La línea llega sin recortar: un tabulador al principio es una columna vacía. */
+function celdasDe(linea: string, leer: Lector): Celdas | null {
+  const limpia = linea.trim();
+  const deHoja = /[\t;]/.test(limpia);
+  const pegadas = deHoja ? null : separadaPorComaYEspacio(limpia, leer);
+  if (pegadas) return { celdas: pegadas };
+  if (!deHoja && !separadaPorComas(limpia)) return null;
+  const crudas = deHoja ? linea.split(/[\t;]/) : limpia.split(',');
+  const celdas = crudas.map((celda) => celda.trim());
   while (celdas.at(-1) === '') celdas.pop();
-  return celdas;
+  return deHoja ? { celdas } : { celdas, crudas };
 }
 
 const normal = (titulo: string) =>
@@ -55,58 +95,62 @@ export function encabezadoDe(linea: string): Encabezado {
   const titulos = linea.split(/[\t;]/.test(linea) ? /[\t;]/ : ',').map(normal);
   const buscar = (patron: RegExp) => titulos.findIndex((titulo) => patron.test(titulo));
   return {
+    columnas: titulos.length,
     x: buscar(/^(coord(enada)? )?(x|e|este|easting)$/),
     y: buscar(/^(coord(enada)? )?(y|n|norte|northing)$/),
     nombre: buscar(/^(po|p|pto|punto|nombre|mojon|vertice)$/),
   };
 }
 
-/** «498567,4,1618268,7»: la coma decimal quedó partida y tomar los enteros perdería los decimales. */
-const comaPartida = (celdas: string[], elegidas: number[]) =>
-  elegidas.every((i) => /^-?\d+$/.test(celdas[i] ?? '') && /^\d{1,2}$/.test(celdas[i + 1] ?? ''));
+const titulada = (encabezado: Encabezado | null): encabezado is Encabezado =>
+  !!encabezado && encabezado.x >= 0 && encabezado.y >= 0;
 
-/** Las dos únicas cifras de tamaño de coordenada: la de millones es la Y (norte), la otra la X. */
-function parPorTamano(celdas: string[], leer: (celda: string) => number | null): [number, number] | null {
-  const valores = celdas.map((celda) => Math.abs(leer(celda) ?? 0));
-  const grandes = valores.flatMap((valor, i) => (valor >= TAMANO_DE_COORDENADA ? [i] : []));
-  const [a, b] = grandes;
-  if (grandes.length !== 2 || a === undefined || b === undefined) return null;
-  if (valores[a]! >= MILLON === valores[b]! >= MILLON || comaPartida(celdas, grandes)) return null;
-  return valores[a]! < MILLON ? [a, b] : [b, a];
+/**
+ * «498560,474,1618268,725»: la coma decimal quedó partida y tomar los enteros perdería los decimales. Delata un resto
+ * pegado a cualquiera de las dos coordenadas que no puede ser la otra; si el encabezado ya titula esa columna, o la
+ * tabla escribe punto decimal, es una columna más (la altura).
+ */
+function comaPartida({ celdas, crudas }: Celdas, { encabezado, conPunto }: Tabla, leer: Lector): boolean {
+  if (!crudas || conPunto || (titulada(encabezado) && celdas.length <= encabezado.columnas)) return false;
+  const coordenadas = coordenadasDe(celdas, leer);
+  const esResto = (i: number) =>
+    /^\d+$/.test((crudas[i] ?? '').trimEnd()) && tamanoDe(crudas[i], leer) < TAMANO_DE_COORDENADA;
+  return coordenadas.length >= 2 && coordenadas.some((i) => /^-?\d+$/.test(celdas[i]!) && esResto(i + 1));
 }
 
-function elegir(celdas: string[], { x, y, nombre }: Encabezado): Columnas {
+/** Las dos únicas cifras de tamaño de coordenada: la de millones es la Y (norte), la otra la X. */
+function parPorTamano(celdas: string[], leer: Lector): [number, number] | null {
+  const grandes = coordenadasDe(celdas, leer);
+  const [a, b] = grandes;
+  if (grandes.length !== 2 || a === undefined || b === undefined) return null;
+  const millones = (i: number) => tamanoDe(celdas[i], leer) >= MILLON;
+  if (millones(a) === millones(b)) return null;
+  return millones(b) ? [a, b] : [b, a];
+}
+
+function elegir(celdas: string[], { x, y, nombre }: Omit<Encabezado, 'columnas'>): Columnas {
   const columna = nombre >= 0 ? nombre : [x, y].includes(0) ? -1 : 0;
   return { nombre: celdas[columna] ?? '', x: celdas[x] ?? '', y: celdas[y] ?? '' };
 }
 
 /** Sin encabezado: dos celdas son X e Y; tres, nombre, X, Y, salvo que la primera ya sea una coordenada. */
-function porPosicion(celdas: string[], leer: (celda: string) => number | null): Columnas | null {
+function porPosicion(celdas: string[], leer: Lector): Columnas | null {
   if (celdas.length === 2) return elegir(celdas, { x: 0, y: 1, nombre: -1 });
-  const sinNombre = Math.abs(leer(celdas[0] ?? '') ?? 0) >= TAMANO_DE_COORDENADA;
+  const sinNombre = tamanoDe(celdas[0], leer) >= TAMANO_DE_COORDENADA;
   if (celdas.length === 3 && !sinNombre) return elegir(celdas, { x: 1, y: 2, nombre: 0 });
   const par = parPorTamano(celdas, leer);
   return par && elegir(celdas, { x: par[0], y: par[1], nombre: -1 });
 }
 
-function porColumnas(
-  celdas: string[],
-  encabezado: Encabezado | null,
-  leer: (celda: string) => number | null,
-): Columnas | null {
-  const titulada = encabezado && encabezado.x >= 0 && encabezado.y >= 0;
-  return titulada ? elegir(celdas, encabezado) : porPosicion(celdas, leer);
-}
-
 /** Separada por espacios, X e Y son las dos últimas. `null` si hay varias columnas y no se sabe cuáles son. */
-export function columnasDe(
-  linea: string,
-  encabezado: Encabezado | null,
-  leer: (celda: string) => number | null,
-): Columnas | null {
-  const celdas = celdasDe(linea);
-  if (celdas) return porColumnas(celdas, encabezado, leer);
-  const partes = linea.split(/,?\s+/);
-  const [x = '', y = ''] = partes.slice(-2);
-  return { nombre: partes.slice(0, -2).join(' '), x, y };
+export function columnasDe(linea: string, tabla: Tabla, leer: Lector): Columnas | null {
+  const separadas = celdasDe(linea, leer);
+  if (!separadas) {
+    const partes = linea.trim().split(/,?\s+/);
+    const [x = '', y = ''] = partes.slice(-2);
+    return { nombre: partes.slice(0, -2).join(' '), x, y };
+  }
+  if (comaPartida(separadas, tabla, leer)) return null;
+  const { encabezado } = tabla;
+  return titulada(encabezado) ? elegir(separadas.celdas, encabezado) : porPosicion(separadas.celdas, leer);
 }
