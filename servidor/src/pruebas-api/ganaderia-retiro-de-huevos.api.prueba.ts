@@ -82,6 +82,21 @@ describe('a quién se le pide el retiro de huevos', () => {
   });
 });
 
+describe('la lista «En retiro» por clase', () => {
+  it('un lote que solo está en retiro de huevos no sale al pedir carne ni leche', async () => {
+    const lote = await conCabezas('ave', 'gallina');
+    expect((await aplicar(lote, { diasDeRetiroDeHuevos: 5 })).estado).toBe(201);
+    const lotesDe = async (consulta: string) =>
+      ((await e.propietario.get(`${APLICACIONES}/en-retiro${consulta}`)).cuerpo as { loteId: string }[]).map(
+        (fila) => fila.loteId,
+      );
+
+    expect(await lotesDe('')).toContain(lote);
+    expect(await lotesDe('?clase=carne')).not.toContain(lote);
+    expect(await lotesDe('?clase=leche')).not.toContain(lote);
+  });
+});
+
 describe('el retiro de huevos viaja con las gallinas', () => {
   it('quien las recibe en un paso o en un traslado sigue en retiro', async () => {
     const origen = await conCabezas('ave', 'gallina', 30);

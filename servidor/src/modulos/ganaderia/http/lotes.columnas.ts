@@ -47,6 +47,15 @@ const columnaDeEspecie = (especies: readonly Especie[]): Columna => ({
   opciones: Object.fromEntries(especies.map((especie) => [especie, ESPECIES[especie] ?? especie])),
 });
 
+/** «Postura» solo se ofrece a quien maneja aves. */
+const columnaDeFinalidad = (especies: readonly Especie[]): Columna => ({
+  clave: 'finalidad',
+  titulo: 'Finalidad',
+  requerido: true,
+  tipo: 'lista',
+  opciones: especies.includes('ave') ? { ...FINALIDADES, postura: 'Postura' } : FINALIDADES,
+});
+
 /**
  * Las columnas del Excel de los lotes: código, nombre, finca, finalidad y metas. La finca se escribe por su nombre o
  * su código y solo se encuentran las que el operador ve.
@@ -68,7 +77,7 @@ export const columnasDeLotes = (
     opciones: fincas,
   },
   columnaDeEspecie(especies),
-  { clave: 'finalidad', titulo: 'Finalidad', requerido: true, tipo: 'lista', opciones: FINALIDADES },
+  columnaDeFinalidad(especies),
   { clave: 'fechaDeInicio', titulo: 'Fecha de inicio', requerido: true, tipo: 'fecha' },
   { clave: 'pesoMetaKg', titulo: 'Peso meta (kg)', requerido: false, tipo: 'decimal' },
   { clave: 'gdpMetaKg', titulo: 'Ganancia diaria meta (kg)', requerido: false, tipo: 'decimal' },

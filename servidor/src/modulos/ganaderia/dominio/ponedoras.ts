@@ -32,3 +32,20 @@ export function exigirPonedoras(
       : 'El lote no tenía aves que pongan ese día. Anote primero cuántas aves entraron.';
   throw new LoteSinPonedoras(mensaje, { pollitas });
 }
+
+/**
+ * Al quitar filas del libro, ningún día con huevos anotados puede quedarse sin las ponedoras que tenía.
+ * @throws LoteSinPonedoras con el primer día que se quedaría sin ellas.
+ */
+export function exigirPonedorasEnLosDiasConHuevos(
+  { antes, despues }: { antes: readonly PropiedadesDeMovimiento[]; despues: readonly PropiedadesDeMovimiento[] },
+  fechasConHuevos: readonly string[],
+): void {
+  const fecha = fechasConHuevos.find((dia) => habiaPonedoras(antes, dia) && !habiaPonedoras(despues, dia));
+  if (!fecha) return;
+  const dia = fecha.split('-').reverse().join('/');
+  throw new LoteSinPonedoras(
+    `Hay huevos anotados el ${dia} y sin esas aves el lote no tendría quién los pusiera. Anule primero esas anotaciones.`,
+    { pollitas: 0 },
+  );
+}

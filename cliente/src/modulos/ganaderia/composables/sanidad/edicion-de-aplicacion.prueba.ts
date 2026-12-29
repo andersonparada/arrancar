@@ -84,4 +84,13 @@ describe('edición de la aplicación sanitaria', () => {
       'Sin retiro de leche ni de carne.',
     );
   });
+
+  it('el resumen suma los días de huevos y el número mal escrito no ofrece dejar vacío un dato obligatorio', () => {
+    const edicion = { ...lista(), diasDeRetiroDeHuevos: '5' };
+    expect(textoDeRetiroDeAplicacion(edicion, producto)).toBe(
+      'Retiro: leche 2 días, carne 28 días. Retiro de huevos: 5 días.',
+    );
+    const mal = erroresDeAplicacion({ ...lista(), diasDeRetiroDeHuevos: 'x' });
+    expect(mal.diasDeRetiroDeHuevos).toBe('Escriba días enteros de 0 a 365.');
+  });
 });

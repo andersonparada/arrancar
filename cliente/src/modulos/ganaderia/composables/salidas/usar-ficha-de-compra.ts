@@ -5,6 +5,7 @@ import { apiCompras, type FichaDeCompra, type LineaDeCompra } from '../../servic
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import { tituloDeCompra } from './detalles-de-salidas';
+import { avisoDeAnulada } from './textos-de-salidas';
 import { usarAnulacion } from './usar-anulacion';
 import { usarDocumentosDeRespaldo } from './usar-documentos-de-respaldo';
 import { usarLineasDelLibro } from './usar-lineas-del-libro';
@@ -50,7 +51,7 @@ export function usarFichaDeCompra(compraId: string) {
     mostrarPeso: usarUnidadDePeso().mostrar,
     anulacion: usarAnulacion<FichaDeCompra>({
       anular: (compra, motivo) => apiCompras.anular(compra.id, motivo),
-      exito: (compra) => `${tituloDeCompra(compra)} anulada: sus animales se eliminaron del hato.`,
+      exito: (compra) => avisoDeAnulada(tituloDeCompra(compra), 'compra', compra.porLotes),
       despues: cargar,
     }),
     documentos: usarDocumentosDeRespaldo('compra', () => compraId, cargar),

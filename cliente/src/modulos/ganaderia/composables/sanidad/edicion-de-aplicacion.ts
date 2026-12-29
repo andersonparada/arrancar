@@ -97,7 +97,7 @@ function erroresDeDias(edicion: EdicionDeAplicacion): Record<string, string> {
   const errores: Record<string, string> = {};
   for (const campo of ['diasDeRetiroDeLeche', 'diasDeRetiroDeCarne', 'diasDeRetiroDeHuevos'] as const) {
     const texto = edicion[campo].trim();
-    if (texto && !esEnteroDeDias(texto)) errores[campo] = 'Escriba días enteros de 0 a 365, o déjelo vacío.';
+    if (texto && !esEnteroDeDias(texto)) errores[campo] = 'Escriba días enteros de 0 a 365.';
   }
   return errores;
 }
@@ -161,6 +161,12 @@ export function textoDeRetiroDeAplicacion(
   sinLeche = false,
 ): string {
   if (!producto) return '';
+  const huevos = Number(edicion.diasDeRetiroDeHuevos);
+  const deHuevos = huevos > 0 ? ` Retiro de huevos: ${enDias(huevos)}.` : '';
+  return retiroDeLecheYCarne(edicion, producto, sinLeche) + deHuevos;
+}
+
+function retiroDeLecheYCarne(edicion: EdicionDeAplicacion, producto: ProductoParaAplicar, sinLeche: boolean): string {
   const leche = diasQueValen(edicion.diasDeRetiroDeLeche, producto.diasDeRetiroDeLeche);
   const carne = diasQueValen(edicion.diasDeRetiroDeCarne, producto.diasDeRetiroDeCarne);
   if (sinLeche) return retiroSoloDeCarne(carne);

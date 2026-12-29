@@ -1,8 +1,11 @@
 import { sumarDias } from '../../../../core/calendario/dominio/fecha-iso.js';
 import type { MovimientoDeLote, PropiedadesDeMovimiento } from '../../../dominio/movimiento-de-lote.js';
+import { exigirPonedorasEnLosDiasConHuevos } from '../../../dominio/ponedoras.js';
+import { anotaHuevos } from '../../../dominio/registro-diario.js';
 import { exigirAnulacionSinPerderRetiro } from '../../../dominio/pasos-y-retiros.js';
 import { exigirQueSePuedaQuitar } from '../../../dominio/saldo-diario.js';
 import { exigirSinTrasladoPosterior } from '../../../dominio/traslados-de-lote.js';
+import type { RepositorioRegistrosDiarios } from '../../puertos/repositorio-registros-diarios.js';
 import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
 import type { RetirosDeLotes } from '../../puertos/retiros-de-lotes.js';
 import { vigentes } from './libro-del-lote.js';
@@ -11,6 +14,16 @@ interface Fuentes {
   movimientos: Pick<RepositorioMovimientosDeLote, 'delLote'>;
   /** Solo al anular lo que mueve cabezas entre lotes. */
   retiros?: Pick<RetirosDeLotes, 'tratamientosPosteriores'>;
+  /** Donde se anotan huevos: al anular lo que mete aves. */
+  registros?: Pick<RepositorioRegistrosDiarios, 'delLote'>;
+}
+
+async function fechasConHuevos({ registros }: Fuentes, loteId: string): Promise<string[]> {
+  const anotados = (await registros?.delLote(loteId)) ?? [];
+  return anotados
+    .map((registro) => registro.instantanea())
+    .filter((registro) => registro.estado === 'vigente' && anotaHuevos(registro))
+    .map((registro) => registro.fecha);
 }
 
 /** La entrada de cabezas que venían de otro lote: su salida no está entre las del mismo lote. */
@@ -43,5 +56,6 @@ export async function exigirQueSePuedanAnular(fuentes: Fuentes, filas: readonly 
     const quitadas = filas.map((m) => m.instantanea()).filter((m) => m.loteId === loteId);
     exigirQueSePuedaQuitar(quedan, quitadas);
     await exigirRetiroQueNoSePierde(fuentes, quedan, quitadas);
+    exigirPonedorasEnLosDiasConHuevos({ antes: libro, despues: quedan }, await fechasConHuevos(fuentes, loteId));
   }
 }

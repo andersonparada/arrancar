@@ -3,6 +3,7 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { ConfiguracionDeGanaderia } from '../../puertos/configuracion-de-ganaderia.js';
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
+import type { RepositorioRegistrosDiarios } from '../../puertos/repositorio-registros-diarios.js';
 import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
 import type { RetirosDeLotes } from '../../puertos/retiros-de-lotes.js';
 import type { SalidasDeLote } from '../bajas/salidas-de-lote.js';
@@ -19,6 +20,8 @@ export interface DependenciasDeMovimientos {
   /** Las muertes que pasan el tope son bajas con causa. */
   salidas: SalidasDeLote;
   cierre: RevisorDelCierre;
+  /** Los huevos anotados del lote: no dejan anular la entrada de las aves que los pusieron. */
+  registros?: Pick<RepositorioRegistrosDiarios, 'delLote'>;
   auditoria: Auditoria;
   reloj: Reloj;
 }

@@ -43,6 +43,7 @@ import { DocumentosDeRespaldoDrizzle } from '../infraestructura/persistencia/doc
 import { LineasDeComprasDrizzle } from '../infraestructura/persistencia/lineas-de-compras.drizzle.js';
 import { RetirosDeLotesDrizzle } from '../infraestructura/persistencia/lotes-en-retiro.drizzle.js';
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
+import { RepositorioRegistrosDiariosDrizzle } from '../infraestructura/persistencia/repositorio-registros-diarios.drizzle.js';
 import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
 import { RepositorioMovimientosDeLoteDrizzle } from '../infraestructura/persistencia/repositorio-movimientos-de-lote.drizzle.js';
 import {
@@ -93,6 +94,7 @@ const dependenciasDeCompras = (): DependenciasDeCompras => {
     altas: new DarDeAltaAnimal(hato),
     lotes: new RepositorioLotesDrizzle(),
     movimientos: new RepositorioMovimientosDeLoteDrizzle(),
+    registros: new RepositorioRegistrosDiariosDrizzle(),
   };
 };
 

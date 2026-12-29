@@ -50,6 +50,16 @@ export class DarDeAltaAnimalDeExcel {
 
   /** @throws ReferenciaDeFilaNoEncontrada si la raza, la madre o el padre no aparecen entre lo que se ve. */
   async ejecutar(operador: Operador, fila: FilaDeAnimalDeExcel): Promise<AltaRegistrada> {
+    try {
+      return await this.darDeAlta(operador, fila);
+    } catch (error) {
+      // La fila que falla se deshace, y con ella la siembra de razas que haya hecho: la siguiente vuelve a leer.
+      this.catalogos.delete(operador);
+      throw error;
+    }
+  }
+
+  private async darDeAlta(operador: Operador, fila: FilaDeAnimalDeExcel): Promise<AltaRegistrada> {
     const { razaNombre, areteDeLaMadre, areteDelPadre, fierroNombre, ...datos } = fila;
     const solicitud: SolicitudDeAltaDeAnimal = {
       ...datos,
