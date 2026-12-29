@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { calcularInteres, interesDeUnTramo, type CargoEnMora, type Reduccion } from './calculo-de-interes.js';
+import {
+  calcularInteres,
+  calcularInteresDePartes,
+  interesDeUnTramo,
+  type CargoEnMora,
+  type Reduccion,
+} from './calculo-de-interes.js';
 import { sumarDias, sumarMeses } from './fechas.js';
+import { repartirReducciones, type ReduccionDelCargo } from './partes-del-cargo.js';
 
 const VENCE = '2026-11-30';
 
@@ -90,5 +97,40 @@ describe('interés por mora', () => {
   it('sumar meses no se pasa al mes siguiente', () => {
     expect(sumarMeses('2026-12-31', 2)).toBe('2027-02-28');
     expect(sumarMeses('2026-10-01', 2)).toBe('2026-12-01');
+  });
+});
+
+describe('una factura que regulariza varios comprobantes', () => {
+  const parte = (origenId: string, capital: number, vencimiento: string) => ({
+    ...{ origenId, vencimiento, emision: vencimiento },
+    capitalCentavos: capital,
+  });
+  const repartir = (total: number, reducciones: ReduccionDelCargo[]) =>
+    repartirReducciones({
+      cargoId: 'f',
+      totalCentavos: total,
+      partes: [parte('b', 900_000, '2027-03-31'), parte('a', 100_000, '2027-01-31')],
+      reducciones,
+    });
+
+  it('cada comprobante corre desde su vencimiento, no todo desde el más antiguo', () => {
+    const partes = repartir(1_000_000, []).partes.map((p) => ({ ...p, diasDeGracia: 0, tasaAnual: 18 }));
+    const calculo = calcularInteresDePartes(partes, '2027-04-30');
+    expect(calculo).toMatchObject({ interesCentavos: 4_389 + 13_315, dias: 89, desde: '2027-02-01' });
+  });
+
+  it('lo trasladado baja su comprobante y lo pagado a la factura, primero el interés y luego el más antiguo', () => {
+    const { partes, interesSinPagarCentavos } = repartir(1_005_000, [
+      { origenId: 'b', fecha: '2027-03-01', centavos: 20_000 },
+      { origenId: 'interes', fecha: '2027-03-02', centavos: 1_000 },
+      { origenId: null, fecha: '2027-04-01', centavos: 110_000 },
+    ]);
+    expect(interesSinPagarCentavos).toBe(0);
+    expect(partes.map((p) => p.reducciones.map((r) => r.centavos))).toEqual([[100_000], [20_000, 6_000]]);
+  });
+
+  it('una nota de crédito rebaja la venta y no el interés', () => {
+    const resultado = repartir(1_005_000, [{ origenId: null, fecha: null, centavos: 3_000 }]);
+    expect(resultado.interesSinPagarCentavos).toBe(5_000);
   });
 });

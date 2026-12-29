@@ -25,6 +25,7 @@ async function armar(dependencias: DependenciasDeIntereses, operador: Operador, 
     ? await interesDeLosCargos(dependencias, {
         ...(consulta.clienteId ? { clienteId: consulta.clienteId } : {}),
         hasta,
+        soloHastaElCorte: true,
       })
     : [];
   const fiscal = { ...(await regimen.de(operador.empresaId, hasta)), fecha: hasta };

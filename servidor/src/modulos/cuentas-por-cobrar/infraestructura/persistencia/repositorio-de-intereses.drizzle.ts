@@ -1,4 +1,4 @@
-import { inArray, sql, type SQL } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -10,44 +10,14 @@ import type {
   LiquidacionPorGuardar,
   RepositorioDeIntereses,
 } from '../../aplicacion/puertos/puertos-de-intereses.js';
-import type { Reduccion } from '../../dominio/intereses/calculo-de-interes.js';
-import { cargosDeCapitalSql, documentosParaLigarSql, liquidacionesSql, reduccionesSql } from './cargos-en-mora.sql.js';
+import { cargosEnMora, filas, interesSinPagar, lista } from './cargos-en-mora.consulta.js';
+import { documentosParaLigarSql, liquidacionesSql } from './cargos-en-mora.sql.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
 import { interesesLiquidados } from './intereses.tablas.js';
-import { saldoSql } from './saldos.sql.js';
-
-type FilaDeCargo = Omit<CargoCapital, 'capitalCentavos' | 'reducciones'> & { capital: string };
-type FilaDeReduccion = { cargoId: string; fecha: string | null; monto: string };
-
-async function filas<Fila extends Record<string, unknown>>(consulta: SQL): Promise<Fila[]> {
-  const { rows } = await transaccionEnCurso().execute<Fila>(consulta);
-  return rows as Fila[];
-}
-
-const lista = (ids: readonly string[]): SQL =>
-  sql.join(
-    ids.map((id) => sql`${id}::uuid`),
-    sql`, `,
-  );
-
-async function reduccionesDe(ids: readonly string[]): Promise<Map<string, Reduccion[]>> {
-  const porCargo = new Map<string, Reduccion[]>();
-  for (const { cargoId, fecha, monto } of await filas<FilaDeReduccion>(reduccionesSql(lista(ids)))) {
-    porCargo.set(cargoId, [...(porCargo.get(cargoId) ?? []), { fecha, centavos: aCentavos(monto) }]);
-  }
-  return porCargo;
-}
 
 export class RepositorioDeInteresesDrizzle implements RepositorioDeIntereses {
-  async cargos(clienteId?: string): Promise<CargoCapital[]> {
-    const cargos = await filas<FilaDeCargo>(cargosDeCapitalSql(clienteId));
-    if (cargos.length === 0) return [];
-    const reducciones = await reduccionesDe(cargos.map((cargo) => cargo.id));
-    return cargos.map(({ capital, ...cargo }) => ({
-      ...cargo,
-      capitalCentavos: aCentavos(capital),
-      reducciones: reducciones.get(cargo.id) ?? [],
-    }));
+  cargos(clienteId?: string): Promise<CargoCapital[]> {
+    return cargosEnMora(clienteId);
   }
 
   async liquidaciones(cargoIds: readonly string[]): Promise<Liquidacion[]> {
@@ -106,11 +76,6 @@ export class RepositorioDeInteresesDrizzle implements RepositorioDeIntereses {
   }
 
   async saldoDeDocumentos(ids: readonly string[], fecha: string): Promise<number> {
-    if (ids.length === 0) return 0;
-    const [fila] = await transaccionEnCurso()
-      .select({ saldo: sql<string>`coalesce(sum(${saldoSql(fecha)}), 0)::text` })
-      .from(documentos)
-      .where(inArray(documentos.id, [...ids]));
-    return aCentavos(fila!.saldo);
+    return ids.length === 0 ? 0 : interesSinPagar(ids, fecha);
   }
 }

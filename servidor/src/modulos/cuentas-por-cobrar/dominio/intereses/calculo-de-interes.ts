@@ -97,3 +97,18 @@ export function calcularInteres(cargo: CargoEnMora, hasta: string): InteresCalcu
     topado: corrido > cargo.capitalCentavos,
   };
 }
+
+/** El interés de varias partes, cada una con su vencimiento, su tasa y su tope; los días son los de la más atrasada. */
+export function calcularInteresDePartes(partes: readonly CargoEnMora[], hasta: string): InteresCalculado {
+  const calculos = partes.map((parte) => calcularInteres(parte, hasta));
+  const suma = (campo: 'interesCentavos' | 'capitalPendienteCentavos'): number =>
+    calculos.reduce((total, c) => total + c[campo], 0);
+  return {
+    interesCentavos: suma('interesCentavos'),
+    dias: Math.max(0, ...calculos.map((c) => c.dias)),
+    capitalPendienteCentavos: suma('capitalPendienteCentavos'),
+    desde: calculos.flatMap((c) => c.desde ?? []).sort()[0] ?? null,
+    tramos: calculos.flatMap((c) => c.tramos),
+    topado: calculos.some((c) => c.topado),
+  };
+}

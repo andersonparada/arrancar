@@ -21,26 +21,44 @@ const DOCUMENTO = sql.raw("concat_ws('-', d.serie, d.numero)");
 
 const deCliente = (clienteId: string | undefined): SQL => (clienteId ? sql` and d.cliente_id = ${clienteId}` : sql``);
 
-/** La fecha de la venta que originó el cargo: la de los comprobantes que reemplazó, si regularizó alguno. */
-const EMISION = sql.raw(`coalesce((select min(v.fecha_emision) from cuentas_por_cobrar.documentos v
-  where v.sustituido_por_id = d.id), d.fecha_emision)`);
+/** El comprobante `v` cobró interés: ni él ni su parte en la factura que lo regulariza generan más. */
+const COBRO_INTERES = sql.raw(
+  'exists (select 1 from cuentas_por_cobrar.intereses_liquidados x where x.documento_de_interes_id = v.id)',
+);
 
+/** Los comprobantes que regularizó el cargo `d`, sin los que cobraban interés: cada uno es una parte del capital. */
+const PARTE = sql.raw(`v.id as "origenId", coalesce(v.total, d.total)::text as capital,
+  coalesce(v.fecha_emision, d.fecha_emision)::text as emision,
+  coalesce(v.vencimiento, d.vencimiento)::text as vencimiento`);
+
+/** Una fila por cada parte de capital de cada cargo (una sola si no reemplazó comprobantes). */
 export const cargosDeCapitalSql = (clienteId?: string): SQL => sql`
   select d.id, d.cliente_id as "clienteId", t.nombre_mostrar as "clienteNombre", ${DOCUMENTO} as documento, d.tipo,
-    ${EMISION}::text as emision, d.vencimiento::text as vencimiento, d.total::text as capital,
-    (d.origen = 'venta_de_control') as "deControl"
+    (d.origen = 'venta_de_control') as "deControl", d.total::text as total, ${PARTE}
   from ${DOCUMENTOS}
-  where ${EN_PIE} and d.vencimiento is not null and d.tipo <> 'nota_de_debito'
+  left join cuentas_por_cobrar.documentos v on v.sustituido_por_id = d.id
+  where ${EN_PIE} and d.vencimiento is not null and d.tipo <> 'nota_de_debito' and not ${COBRO_INTERES}
     and not exists (select 1 from cuentas_por_cobrar.condiciones_de_cliente k
       where k.cliente_id = d.cliente_id and k.es_trabajador)${deCliente(clienteId)}
-  order by d.vencimiento, d.numero`;
+  order by coalesce(v.vencimiento, d.vencimiento), d.numero, d.id`;
 
+/** Las partes de capital de las facturas de la lista que regularizaron comprobantes. */
+export const partesDeFacturasSql = (facturas: SQL): SQL => sql`
+  select d.id, d.total::text as total, ${PARTE}
+  from cuentas_por_cobrar.documentos d
+  join cuentas_por_cobrar.documentos v on v.sustituido_por_id = d.id
+  where d.id in (${facturas}) and not ${COBRO_INTERES}`;
+
+/** Ni se ofrece otra vez la factura que regularizó un comprobante que ya cobra interés o que ya se le cobra. */
 export const documentosParaLigarSql = (clienteId: string): SQL => sql`
   select d.id, d.cliente_id as "clienteId", ${DOCUMENTO} as documento, d.tipo, d.fecha_emision::text as "fechaEmision",
     d.total::text as total, d.documento_afectado_id as "documentoAfectadoId"
   from ${DOCUMENTOS}
   where ${EN_PIE} and d.cliente_id = ${clienteId}
     and not exists (select 1 from cuentas_por_cobrar.intereses_liquidados i where i.cargo_id = d.id)
+    and not exists (select 1 from cuentas_por_cobrar.documentos v
+      join cuentas_por_cobrar.intereses_liquidados i on v.id in (i.documento_de_interes_id, i.cargo_id)
+      where v.sustituido_por_id = d.id)
   order by d.fecha_emision desc, d.numero desc limit 100`;
 
 /**
@@ -48,29 +66,35 @@ export const documentosParaLigarSql = (clienteId: string): SQL => sql`
  * la devolución de mercadería y lo retenido); con fecha, desde ese día (cobros, saldo a favor, ajustes y castigos).
  */
 export const reduccionesSql = (cargos: SQL): SQL => sql`
-  select a.cargo_id as "cargoId", a.fecha::text as fecha, a.monto::text as monto
-  from cuentas_por_cobrar.aplicaciones_de_cobros a where a.vigente and a.cargo_id in (${cargos})
-  union all
-  select a.cargo_id,
-    case when n.documento_afectado_id = a.cargo_id or n.devolucion_de_venta_id is not null then null
-      else a.fecha::text end, a.monto::text
-  from cuentas_por_cobrar.aplicaciones_de_abonos a
-  join cuentas_por_cobrar.documentos n on n.id = a.abono_id
+  select a.cargo_id as "cargoId", a.fecha::text as fecha, a.monto::text as monto, o.cargo_id as "origenId"
+  from cuentas_por_cobrar.aplicaciones_de_cobros a
+  left join cuentas_por_cobrar.aplicaciones_de_cobros o on o.id = a.trasladada_de_id
   where a.vigente and a.cargo_id in (${cargos})
   union all
-  select a.cargo_id, null, a.monto::text
+  select a.cargo_id,
+    case when n.documento_afectado_id in (a.cargo_id, o.cargo_id) or n.devolucion_de_venta_id is not null then null
+      else a.fecha::text end, a.monto::text, o.cargo_id
+  from cuentas_por_cobrar.aplicaciones_de_abonos a
+  join cuentas_por_cobrar.documentos n on n.id = a.abono_id
+  left join cuentas_por_cobrar.aplicaciones_de_abonos o on o.id = a.trasladada_de_id
+  where a.vigente and a.cargo_id in (${cargos})
+  union all
+  select a.cargo_id, null, a.monto::text, null
   from cuentas_por_cobrar.retenciones_aplicadas a where a.vigente and a.cargo_id in (${cargos})
   union all
-  select a.documento_id, a.fecha::text, a.monto::text
-  from cuentas_por_cobrar.ajustes_de_saldo a where a.estado = 'vigente' and a.documento_id in (${cargos})
+  select a.documento_id, a.fecha::text, a.monto::text, o.documento_id
+  from cuentas_por_cobrar.ajustes_de_saldo a
+  left join cuentas_por_cobrar.ajustes_de_saldo o on o.id = a.trasladado_de_id
+  where a.estado = 'vigente' and a.documento_id in (${cargos})
   union all
-  select a.cargo_id, a.fecha::text, a.monto::text
+  select a.cargo_id, a.fecha::text, a.monto::text, null
   from cuentas_por_cobrar.castigos a where a.estado = 'vigente' and a.cargo_id in (${cargos})`;
 
 /** Lo cobrado con un documento en pie o condonado; lo de un comprobante reemplazado sigue a la factura. */
 export const liquidacionesSql = (cargos: SQL): SQL => sql`
   select coalesce(o.sustituido_por_id, i.cargo_id) as "cargoId", i.tipo,
-    i.documento_de_interes_id as "documentoDeInteresId", i.importe::text as importe, i.creado_en as "registradaEn"
+    coalesce(n.sustituido_por_id, i.documento_de_interes_id) as "documentoDeInteresId", i.importe::text as importe,
+    i.hasta::text as hasta, i.creado_en as "registradaEn"
   from cuentas_por_cobrar.intereses_liquidados i
   join cuentas_por_cobrar.documentos o on o.id = i.cargo_id
   left join cuentas_por_cobrar.documentos n on n.id = i.documento_de_interes_id

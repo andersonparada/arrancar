@@ -10808,6 +10808,16 @@ Permisos: `intereses.ver`, `.activar`, `.documentar`, `.condonar`, `.exportar` y
 actúa en ellos. Auditoría permanente: `intereses`, `pactos-de-interes` e `intereses-liquidados`. Migraciones CxC `0050_vcj_15_intereses`
 y `0051_vcj_15_auditoria`.
 
+### Correcciones de la revisión (2026-12-28)
+
+- Una factura que regulariza comprobantes genera interés **por cada comprobante**, con su vencimiento, su fecha (la que decide el
+  pacto) y lo que ya se le había abonado. Lo que junta de comprobantes con que se cobró interés no genera más.
+- Lo que se paga a esa factura cubre primero el interés que trae y después el comprobante que venció primero (Código Civil,
+  art. 1407); la reserva del recibo cuenta del interés documentado solo lo que falta. Las notas de crédito y las retenciones
+  rebajan la venta.
+- Las consultas a una fecha (reporte, Excel y cliente) no restan lo cobrado o condonado con fecha posterior. Al cobrar o condonar
+  se cuenta todo.
+
 ### Pendientes
 
 - **Antes de que un cliente real lo encienda:** abogado mercantil y penal revisa el modelo de pacto, el tope y los avisos; registro

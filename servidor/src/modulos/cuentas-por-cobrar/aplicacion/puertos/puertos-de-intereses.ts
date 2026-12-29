@@ -1,6 +1,6 @@
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
-import type { Reduccion } from '../../dominio/intereses/calculo-de-interes.js';
 import type { Pacto, UsoDelCliente } from '../../dominio/intereses/pacto.js';
+import type { ParteDelCargo } from '../../dominio/intereses/partes-del-cargo.js';
 import type { TasaDeReferencia } from '../../dominio/intereses/tasa.js';
 
 export interface Activacion {
@@ -37,12 +37,9 @@ export interface CargoCapital {
   clienteNombre: string;
   documento: string;
   tipo: string;
-  /** La fecha de la venta que lo originó: la de los comprobantes que reemplazó, si regularizó alguno. */
-  emision: string;
-  vencimiento: string;
-  capitalCentavos: number;
   deControl: boolean;
-  reducciones: Reduccion[];
+  /** Su capital: una parte, o una por cada comprobante que regularizó, con su vencimiento y lo abonado. */
+  partes: ParteDelCargo[];
 }
 
 /** Lo cobrado con documento (en pie) o condonado de un cargo. */
@@ -51,6 +48,8 @@ export interface Liquidacion {
   tipo: 'documentado' | 'condonado';
   documentoDeInteresId: string | null;
   importeCentavos: number;
+  /** El último día de interés que cubre. */
+  hasta: string;
   registradaEn: Date;
 }
 
