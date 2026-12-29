@@ -151,8 +151,8 @@ export function hallazgosDePendientes(respuestas: ReadonlyArray<{ nombre: string
 export function hallazgosDeAvisos(avisos: readonly AvisoDeCierreDeModulo[]): HallazgoDeCierre[] {
   return avisos
     .filter(({ cantidad }) => cantidad > 0)
-    .map(({ codigo, etiqueta, cantidad, montoCentavos }) => {
-      const hallazgo: HallazgoDeCierre = { codigo, nivel: 'aviso', mensaje: `${etiqueta}: ${cantidad}` };
+    .map(({ codigo, nivel = 'aviso', etiqueta, cantidad, montoCentavos }) => {
+      const hallazgo: HallazgoDeCierre = { codigo, nivel, mensaje: `${etiqueta}: ${cantidad}` };
       if (montoCentavos === null) return hallazgo;
       return { ...hallazgo, soloAlRevisar: ` (estimado ${montoEnTexto(montoCentavos)})` };
     });

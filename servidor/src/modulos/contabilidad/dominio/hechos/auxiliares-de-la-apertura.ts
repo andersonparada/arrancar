@@ -16,6 +16,7 @@ const DE_UN_MODULO: Partial<Record<RolDeCuenta, string>> = {
   proveedores: 'cuentas-por-pagar',
   puente_compras_de_activos: 'activos-fijos',
   puente_compras_de_inventario: 'inventarios',
+  mercaderia_recibida_por_facturar: 'inventarios',
   inventario: 'inventarios',
   estimacion_de_deterioro_de_inventarios: 'inventarios',
   cuenta_bancaria: 'bancos',

@@ -23,6 +23,7 @@ describe('el check enlaces_rol_valido', () => {
     '0045_fel_c6_roles_de_certificacion',
     '0046_fel_c7_iva_pendiente_de_documentar',
     '0047_pro3_roles_de_produccion',
+    '0048_mll_b4_rol_por_facturar',
   ];
   const listas = MIGRACIONES.map(rolesDe);
 

@@ -1,3 +1,4 @@
+import type { AvisoDeCierreDeModulo } from './contabilidad-cierre.contratos.js';
 import { ROLES_DE_CERTIFICACION } from './cuentas-por-cobrar-certificacion.contratos.js';
 import { ROLES_DE_PRODUCCION } from './produccion-contabilidad.contratos.js';
 import { ROLES_DE_SOCIOS } from './socios-contabilidad.contratos.js';
@@ -96,6 +97,7 @@ export const ROLES_DE_CUENTA = [
   'inventario',
   'costo_de_ventas',
   'puente_compras_de_inventario',
+  'mercaderia_recibida_por_facturar',
   'entradas_sin_compra',
   'consumo_sin_concepto',
   'retiros_del_propietario',
@@ -123,7 +125,6 @@ export const ROLES_DE_CUENTA = [
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];
-
 /**
  * Los permisos que abren una lectura reservada de las líneas contables (P-14): una línea que un módulo marca con uno de
  * ellos muestra su tercero solo a quien lo tiene; los demás ven una referencia fija y los totales. La unidad de trabajo
@@ -197,15 +198,7 @@ export interface BaseDeActivo {
   baseFiscalCentavos: number;
 }
 
-/** Algo pendiente en otro módulo que conviene ver antes de cerrar el mes. */
-export interface AvisoDeCierreDeModulo {
-  codigo: string;
-  /** Lo que se cuenta, en palabras: el texto del hallazgo es «etiqueta: cantidad». */
-  etiqueta: string;
-  cantidad: number;
-  /** `null` si quien pregunta no debe ver el monto. */
-  montoCentavos: number | null;
-}
+export type { AvisoDeCierreDeModulo };
 
 declare module './mediador.contratos.js' {
   interface PreguntasEntreModulos {

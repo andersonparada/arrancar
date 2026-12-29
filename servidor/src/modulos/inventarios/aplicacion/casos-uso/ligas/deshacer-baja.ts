@@ -39,7 +39,7 @@ export class DeshacerBaja {
 
   private async avisar(operador: Operador, hecho: Parameters<typeof datosDeLaBaja>[1], motivo: string): Promise<void> {
     const { publicadorEventos, auditoria, ligas } = this.dependencias;
-    const datos = datosDeLaBaja(operador, hecho, { enBodega: 0, yaSalido: 0 });
+    const datos = datosDeLaBaja(operador, hecho, { enBodega: 0, yaSalido: 0, ajuste: null });
     await publicadorEventos.publicar([new BajaPorFacturarDeshecha(datos)]);
     await auditoria.registrar({
       recurso: RECURSO_DE_BAJAS,

@@ -39,6 +39,10 @@ export interface DatosParaHallazgos {
   lotesVencidos: number;
   /** Líneas marcadas «Requiere factura» que siguen «Pendiente», con fecha de este mes o anterior. */
   faltantesPorFacturar: GrupoDeReferencias;
+  /** «Me llegó» anotado sin precio con fecha de este mes o anterior: no ha entrado a la bodega. */
+  entradasSinPrecio: GrupoDeReferencias;
+  /** «Me llegó» que seguía sin factura al final del mes, con la antigüedad de la más vieja. */
+  entradasSinFactura: GrupoDeReferencias & { diasDeLaMasAntigua: number };
 }
 
 const concordar = (cantidad: number, uno: string, varios: string): string =>
@@ -68,6 +72,26 @@ function bloqueoDePerdidas({ cantidad, referencias }: GrupoDeReferencias): Halla
   return [{ nivel: 'bloquea', codigo: 'perdidas_por_aprobar', mensaje, cantidad, detalle: referencias }];
 }
 
+/** Sin precio la mercadería no está en el inventario: el mes quedaría con menos de lo que hay. */
+function bloqueoDeSinPrecio({ cantidad, referencias }: GrupoDeReferencias): Hallazgo[] {
+  if (cantidad === 0) return [];
+  const entradas = concordar(cantidad, 'entrada anotada sin precio', 'entradas anotadas sin precio');
+  const mensaje = `Falta el precio en ${entradas}: la mercadería no ha entrado a la bodega. Escríbalo, o anule lo que no corresponda.`;
+  return [{ nivel: 'bloquea', codigo: 'entradas_sin_precio', mensaje, cantidad, detalle: referencias }];
+}
+
+/** La mercadería ya está en la bodega con un costo estimado; no frena el cierre. */
+function avisoDeSinFactura({
+  cantidad,
+  referencias,
+  diasDeLaMasAntigua,
+}: DatosParaHallazgos['entradasSinFactura']): Hallazgo[] {
+  if (cantidad === 0) return [];
+  const entradas = concordar(cantidad, 'entrada de mercadería sigue', 'entradas de mercadería siguen');
+  const mensaje = `${entradas} sin factura (la más antigua, hace ${diasDeLaMasAntigua} días): pídala al proveedor.`;
+  return [{ nivel: 'aviso', codigo: 'entradas_sin_factura', mensaje, cantidad, detalle: referencias }];
+}
+
 function bloqueos(datos: DatosParaHallazgos): Hallazgo[] {
   const { cargaInicialAbierta, conSaldosIniciales, recepcionesDeDocumentosAnulados: anuladas } = datos;
   const hallazgos: Hallazgo[] = [];
@@ -86,7 +110,7 @@ function bloqueos(datos: DatosParaHallazgos): Hallazgo[] {
       detalle: anuladas.referencias,
     });
   }
-  return [...hallazgos, ...bloqueoDePerdidas(datos.perdidasPorAprobar)];
+  return [...hallazgos, ...bloqueoDePerdidas(datos.perdidasPorAprobar), ...bloqueoDeSinPrecio(datos.entradasSinPrecio)];
 }
 
 function aviso(codigo: string, cantidad: number, mensaje: string): Hallazgo[] {
@@ -132,6 +156,7 @@ function avisos(datos: DatosParaHallazgos): Hallazgo[] {
   return [
     ...avisosPendientes(datos),
     ...avisoDeFacturas(datos.faltantesPorFacturar),
+    ...avisoDeSinFactura(datos.entradasSinFactura),
     ...aviso(
       'sin_conteo_en_el_ano',
       sinConteoDelAno ? 1 : 0,

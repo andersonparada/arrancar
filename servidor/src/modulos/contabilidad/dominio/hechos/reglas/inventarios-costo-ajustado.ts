@@ -24,7 +24,7 @@ import { cuentaDelDestino, MODULOS_QUE_ASIENTAN_SU_SALIDA } from './inventarios-
 import { planDeCambioDeCosto } from './inventarios-en-espera.js';
 import { partesDelGasto, segunLaCompra, segunLaNota, type Cargo } from './inventarios-entradas.js';
 
-type DatosDeCosto = DatosComunes &
+export type DatosDeCosto = DatosComunes &
   PoliticaDelCostoEnEvento & {
     documentoDeCompraId: string | null;
     moduloDeOrigen: string | null;
@@ -40,7 +40,7 @@ interface Parte {
 
 type Contexto = { evento: EventoParaRegla; contexto: ContextoDeReglas };
 
-const partesDe = ({ renglones, repartos }: DatosDeCosto): Parte[] =>
+export const partesDe = ({ renglones, repartos }: DatosDeCosto): Parte[] =>
   repartos.map((reparto, indice) => ({
     renglon: renglones[indice]!,
     reparto,
@@ -55,7 +55,7 @@ interface Destinos {
   documentoId: string;
 }
 
-function lineasDelInventario({ reparto }: Parte, { evento, ajuste, documentoId }: Destinos): LineaPlanificada[] {
+export function lineasDelInventario({ reparto }: Parte, { evento, ajuste, documentoId }: Destinos): LineaPlanificada[] {
   const tipo = tipoDe(reparto.tipoDeInventario, evento);
   const salidas = (reparto.porSalida ?? []).map((salida) => {
     const cuenta = cuentaDelDestino(salida, { evento, ajuste });

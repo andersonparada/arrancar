@@ -83,6 +83,8 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'inventarios.entradas_del_articulo(uuid)',
   'inventarios.entradas_por_facturar_pendientes(uuid)',
   'inventarios.nombres_de_bodegas(uuid[])',
+  // MLL-B4: lo que se debe por «Me llegó» a una fecha, de la empresa activa y de todas sus bodegas.
+  'inventarios.por_facturar_al(date)',
   'inventarios.recepcion_de_traslado(uuid)',
   'inventarios.reubicar_saldos_iniciales(date)',
   'libro_de_compras.autorizacion_registrada_fuera(uuid)',

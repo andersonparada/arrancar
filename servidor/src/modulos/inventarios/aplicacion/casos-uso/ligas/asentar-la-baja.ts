@@ -3,6 +3,7 @@ import type { DatosDeBajaPorFacturar } from '../../../../core/contratos/inventar
 import { bajaElCosto, planDeRebajaPorBonificacion, type TramoDeBaja } from '../../../dominio/baja-por-facturar.js';
 import { BajaPorFacturarRegistrada } from '../../../dominio/eventos-por-facturar.js';
 import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
+import { eventoDeCostoAjustado } from '../../kardex/eventos-de-recepciones.js';
 import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
 import type { BajaGuardada } from '../../puertos/ligas-por-facturar.js';
 import type { DependenciasDeLigas } from './dependencias.js';
@@ -19,13 +20,17 @@ interface Desglose {
   documentoId: string | null;
   enBodega: number;
   yaSalido: number;
+  /** A dónde fue la rebaja, para que Contabilidad la asiente; nulo si la baja no bajó ningún costo. */
+  ajuste: DatosDeBajaPorFacturar['ajuste'];
 }
+
+const SIN_REBAJA: Desglose = { documentoId: null, enBodega: 0, yaSalido: 0, ajuste: null };
 
 /** Lo que dicen los eventos de una baja y de su reversa. */
 export function datosDeLaBaja(
   operador: Operador,
   { baja, entradaId, proveedorId, articuloId }: Omit<BajaPorAsentar, 'tramo'> & { articuloId: string },
-  { enBodega, yaSalido }: Pick<Desglose, 'enBodega' | 'yaSalido'>,
+  { enBodega, yaSalido, ajuste }: Pick<Desglose, 'enBodega' | 'yaSalido' | 'ajuste'>,
 ): DatosDeBajaPorFacturar {
   return {
     ...{ empresaId: operador.empresaId, documentoId: baja.id, entradaId, proveedorId, articuloId },
@@ -33,6 +38,7 @@ export function datosDeLaBaja(
     montoCentavos: Number(baja.monto),
     enBodegaCentavos: enBodega,
     yaSalidoCentavos: yaSalido,
+    ajuste,
   };
 }
 
@@ -54,7 +60,7 @@ export class AsentadorDeBajas {
   }
 
   private async rebajar(operador: Operador, { baja, tramo }: BajaPorAsentar): Promise<Desglose> {
-    if (!bajaElCosto(baja.claseDeBaja) || baja.monto === 0n) return { documentoId: null, enBodega: 0, yaSalido: 0 };
+    if (!bajaElCosto(baja.claseDeBaja) || baja.monto === 0n) return SIN_REBAJA;
     const { catalogos, publicadorEventos } = this.dependencias;
     const [articulo] = await catalogos.articulos([tramo.saldo.articuloId]);
     const articulos = new Map([[articulo!.id, articulo!]]);
@@ -62,10 +68,13 @@ export class AsentadorDeBajas {
     const registro = await this.registrador.registrar(operador, { plan, articulos });
     const { documento, movimientos } = registro;
     const pedido = { documentoId: documento.id, fecha: documento.fecha, movimientos };
-    const { repartos } = await new EmisorDeCostos(this.dependencias).ajuste(operador, pedido);
+    const desgloseDelCosto = await new EmisorDeCostos(this.dependencias).ajuste(operador, pedido);
+    const { repartos } = desgloseDelCosto;
     await publicadorEventos.publicar(registro.eventosDeRecalculo);
+    const hecho = { empresaId: operador.empresaId, documento, movimientos, articulos };
+    const ajuste = eventoDeCostoAjustado(hecho, desgloseDelCosto).datos;
     // La rebaja viaja en negativo; la baja dice cuánto bajó.
     const { enBodega, yaSalido } = repartoDelAjuste({ repartos, eventosDeRecalculo: registro.eventosDeRecalculo });
-    return { documentoId: documento.id, enBodega: Number(-enBodega), yaSalido: Number(-yaSalido) };
+    return { documentoId: documento.id, enBodega: Number(-enBodega), yaSalido: Number(-yaSalido), ajuste };
   }
 }

@@ -14,6 +14,19 @@ export interface CortesDeComprasSinRecibir extends CorteConAnuladas {
   emitidasHasta: string;
 }
 
+/** Una entrada por facturar vigente a una fecha: lo que todavía se le debe a su proveedor. */
+export interface EntradaPorFacturarAlCorte {
+  numero: number;
+  terceroId: string;
+  proveedorId: string;
+  fecha: string;
+  centavos: bigint;
+  /** Queda alguna cantidad sin factura, devolución ni baja. */
+  pendiente: boolean;
+  /** Anotada sin precio: no ha entrado a la bodega. */
+  sinPrecio: boolean;
+}
+
 /**
  * Lo que Inventarios le informa a Contabilidad, siempre de toda la empresa activa: nunca se une a los documentos de
  * inventario, que se ven por bodega, porque un usuario con una sola bodega daría un saldo recortado. Montos en centavos.
@@ -30,4 +43,8 @@ export interface LecturasParaContabilidad {
   estimacionDeDeterioro(fecha: string): Promise<bigint>;
   /** Las facturas emitidas hasta `emitidasHasta` que al corte tienen algo pendiente de recibir; `null` si no hay. */
   comprasSinRecibir(cortes: CortesDeComprasSinRecibir): Promise<ComprasSinRecibir | null>;
+  /** Las entradas por facturar vigentes hasta `fecha`, de todas las bodegas; vacío si la empresa no usa «Me llegó». */
+  porFacturarAl(fecha: string): Promise<EntradaPorFacturarAlCorte[]>;
+  /** Los proveedores con compras en el puente que al corte no se han recibido ni ligado. */
+  proveedoresConPuentePendiente(corte: CorteDelPuente): Promise<string[]>;
 }

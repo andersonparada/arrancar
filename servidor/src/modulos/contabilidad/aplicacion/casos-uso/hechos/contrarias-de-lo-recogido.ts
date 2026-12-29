@@ -44,7 +44,12 @@ const ALTAS_DE_CADA_ANULACION: Record<string, readonly string[]> = {
     'ajuste_aprobado',
     'costo_ajustado',
     'devolucion_de_obra',
+    'entrada_por_facturar_registrada',
+    'devolucion_por_facturar',
+    'baja_por_facturar',
   ].map((nombre) => `inventarios.${nombre}`),
+  'inventarios.entrada_desligada': ['inventarios.entrada_facturada'],
+  'inventarios.baja_por_facturar_deshecha': ['inventarios.baja_por_facturar'],
   'inventarios.deterioro_anulado': ['inventarios.deterioro_registrado', 'inventarios.deterioro_revertido'],
 };
 

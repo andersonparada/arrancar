@@ -295,7 +295,7 @@ Las pantallas de campo pasan por `agronomo-guatemala`. Con Libro de compras apag
 | B2 (`MLL-B2`) | Servidor: tablas, permisos, estimación, anotar, completar precio, foto, devolver y anular | **Hecho** |
 | B3 (`MLL-B3`) | Servidor: lecturas de §7, ligar, desligar, capacidad de línea, ajuste y baja | **Hecho** |
 | B3R (`MLL-B3R`) | Ninguna orden sobre lo recibido sin factura cambia un mes cerrado | **Hecho** |
-| B4 | Contabilidad: rol, reglas, cuadre y cierre | Pendiente |
+| B4 (`MLL-B4`) | Contabilidad: rol, reglas, cuadre y cierre | **Hecho** |
 | B5 | Pantallas y reportes | Pendiente |
 
 ### 13.1 Lo decidido al programar B2 (29-12-2026)
@@ -378,3 +378,26 @@ estuviera cerrado. Decisión del coordinador: rechazar y decir qué hacer (no ca
 
 **Pendiente.** B5 debe mostrar el mensaje tal como llega. Con el mes cerrado en definitivo, la devolución que su reparto
 ya descontó no se puede anular.
+
+### 13.4 Lo decidido al programar B4 (29-12-2026)
+
+- Migraciones `contabilidad` 0048 (el check de roles admite `mercaderia_recibida_por_facturar`) e `inventarios` 0049
+  (función `inventarios.por_facturar_al(fecha)`: lee lo por facturar de todas las bodegas de la empresa de la
+  transacción; sin ella, el cuadre de quien no ve una bodega saldría con diferencias que no existen).
+- El rol es de auxiliar por proveedor, pide el Libro de compras activo y solo admite cuentas por pagar. La plantilla
+  sugiere la cuenta 2.1.26 «Mercadería recibida por facturar» (rubro Proveedores). Sin cuenta, el hecho espera: nunca
+  cae a la puente.
+- Ligar pasa a la puente solo el costo recibido. La diferencia de precio ya llega por `costo_ajustado` y
+  `costo_recalculado`; no se cuenta dos veces. Desligar cancela esa partida.
+- La baja por bonificación lleva el reparto del costo en su evento (`ajuste`) y su partida tiene el origen de la rebaja:
+  deshacerla la cancela la anulación de la rebaja. Regalo y deuda perdonada van a «Otros ingresos».
+- Eventos en versión 1: los de «Me llegó» que se registraron antes de B4 se asientan igual al reprocesar, salvo una
+  bonificación anterior, que no llevaba el reparto y se asentaría como otro ingreso. La rama no está en `main` y no hay
+  datos reales.
+- Cierre de Contabilidad: avisa lo que sigue sin factura (con la antigüedad) y lo anotado sin precio; si además la puente
+  de un proveedor de esas entradas tiene saldo, pide motivo. Para eso los avisos de un módulo ganaron un nivel
+  (`aviso` o `pide_motivo`).
+- «Falta el precio» bloquea el cierre del mes de **Inventarios**; Contabilidad no tiene nivel que bloquee y solo lo avisa.
+- El cuadre compara por proveedor: entradas menos devoluciones, ligas y bajas a la fecha de corte.
+- Quien no anota nada no ve saldo, hallazgo ni cuenta nueva exigida.
+- Pendiente para B5: pantallas, y el reporte de cierre de año en tres grupos (vendido, en proceso y en bodega, caso 22).

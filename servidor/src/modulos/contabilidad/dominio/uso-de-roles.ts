@@ -97,6 +97,7 @@ export const USO_DE_ROLES: Readonly<Record<RolDeCuenta, UsoDeRol>> = {
   recuperacion_de_provisiones_laborales: siLoUsa('sobra algo que había apartado.'),
   inventario: falta('entra o sale algo de una bodega.'),
   puente_compras_de_inventario: falta('compra algo que entra a una bodega.'),
+  mercaderia_recibida_por_facturar: siLoUsa('anota mercadería que llega antes de su factura.'),
   costo_de_ventas: falta('vende algo que tenía en bodega.'),
   entradas_sin_compra: siLoUsa('entra a la bodega algo que no compró.'),
   consumo_sin_concepto: siLoUsa('consume de la bodega sin decir el concepto del gasto.'),

@@ -2,6 +2,7 @@
  * Eventos de «Me llegó» (`docs/modulos/planes-2026-12-28/ME-LLEGO.md` §9): mercadería de un proveedor que entra antes
  * de la factura. Contabilidad pone sus reglas en el paso B4. El dinero va en centavos de quetzal.
  */
+import type { EventosDominio } from '../eventos/bus-eventos.js';
 import type { DatosComunes } from './inventarios.contratos.js';
 import './mediador.contratos.js';
 
@@ -44,6 +45,11 @@ export interface DatosDeBajaPorFacturar {
   /** Solo en la bonificación: lo que bajó en bodega y en lo que ya había salido. */
   enBodegaCentavos: number;
   yaSalidoCentavos: number;
+  /**
+   * Solo en la bonificación registrada: a dónde fue su rebaja, como en `costo_ajustado` (que ella no publica). Su
+   * contrapartida es lo por facturar y no el puente.
+   */
+  ajuste: EventosDominio['inventarios.costo_ajustado'] | null;
 }
 
 declare module '../eventos/bus-eventos.js' {

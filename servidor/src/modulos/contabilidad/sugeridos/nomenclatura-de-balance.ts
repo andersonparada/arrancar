@@ -77,6 +77,7 @@ export const CUENTAS_DE_PASIVO_Y_PATRIMONIO = `
 2.1.23;Prestaciones de jornales por pagar;Sí;Acreedora;Balance;Beneficios a empleados;Sí;Operación;No;No aplica
 2.1.24;Cuotas patronales de jornales por pagar;Sí;Acreedora;Balance;Beneficios a empleados;Sí;Operación;No;No aplica
 2.1.25;Renta de tierra en especie por pagar;Sí;Acreedora;Balance;Otras cuentas por pagar;Sí;Operación;No;No aplica
+2.1.26;Mercadería recibida por facturar;Sí;Acreedora;Balance;Proveedores;Sí;Operación;Sí;No aplica
 2.1.29;Gastos acumulados por pagar;Sí;Acreedora;Balance;Otras cuentas por pagar;Sí;Operación;No;No aplica
 2.2;Pasivo no corriente;No;Acreedora;Balance;;No;;No;No aplica
 2.2.01;Préstamos a largo plazo;Sí;Acreedora;Balance;Préstamos a largo plazo;No;Financiamiento;No;No aplica

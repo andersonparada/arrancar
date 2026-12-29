@@ -5,6 +5,7 @@ import type {
   SaldosDeAuxiliares,
 } from '../../../../core/contratos/contabilidad.contratos.js';
 import { sumarDias } from '../../../dominio/fechas.js';
+import { corteDelPuente } from './corte-del-puente.js';
 import {
   ETIQUETA_DE_TIPO_DE_INVENTARIO,
   TIPOS_DE_INVENTARIO,
@@ -12,7 +13,7 @@ import {
 } from '../../../dominio/tipos-de-inventario.js';
 import type { CargaInicial } from '../../puertos/entorno-del-kardex.js';
 import type { FechaDeInicioContable } from '../../puertos/fecha-de-inicio-contable.js';
-import type { CorteDelPuente, LecturasParaContabilidad } from '../../puertos/lecturas-para-contabilidad.js';
+import type { LecturasParaContabilidad } from '../../puertos/lecturas-para-contabilidad.js';
 
 const DIAS_DE_AVISO_POR_OMISION = 30;
 
@@ -48,6 +49,7 @@ export class ResponderSaldosDeAuxiliaresDeInventarios {
     const lineas = [
       ...(await this.delInventario(pregunta.fecha)),
       ...(await this.delPuente(operador, pregunta)),
+      ...(await this.delPorFacturar(pregunta.fecha)),
       ...(await this.deLaEstimacion(pregunta.fecha)),
     ];
     return {
@@ -71,21 +73,28 @@ export class ResponderSaldosDeAuxiliaresDeInventarios {
     );
   }
 
-  /** Lo que decide qué compras cuentan al corte, también las anuladas que aún estaban en el mayor (CT-ORI-h). */
-  private async corte(operador: Operador, pregunta: PreguntaDeSaldos): Promise<CorteDelPuente> {
-    const { carga, inicioContable } = this.dependencias;
-    const { fechaDeInicio } = await carga.obtener(operador);
-    const contable = await inicioContable.obtener(operador);
-    const { fecha: alCorte, comprasReversadasDespues } = pregunta;
-    const base = { alCorte, fechaDeInicio, comprasReversadasDespues };
-    return contable ? { ...base, inicioContable: contable } : base;
-  }
-
   private async delPuente(operador: Operador, pregunta: PreguntaDeSaldos): Promise<LineaDeSaldoDeAuxiliar[]> {
-    const corte = await this.corte(operador, pregunta);
+    const corte = await corteDelPuente(this.dependencias, operador, pregunta);
     const montoCentavos = Number(await this.dependencias.lecturas.pendienteEnElPuente(corte));
     const etiqueta = 'Compras de inventario sin recibir';
     return [linea({ rol: 'puente_compras_de_inventario', llave: null, montoCentavos, etiqueta })];
+  }
+
+  /**
+   * Lo que se debe por «Me llegó», por proveedor (entradas − devoluciones − ligas − bajas), con saldo acreedor. Quien
+   * no lo usa no recibe ninguna línea.
+   */
+  private async delPorFacturar(fecha: string): Promise<LineaDeSaldoDeAuxiliar[]> {
+    const porTercero = new Map<string, bigint>();
+    for (const { terceroId, centavos } of await this.dependencias.lecturas.porFacturarAl(fecha))
+      porTercero.set(terceroId, (porTercero.get(terceroId) ?? 0n) + centavos);
+    return [...porTercero].map(([terceroId, centavos]) => ({
+      rol: 'mercaderia_recibida_por_facturar' as const,
+      llave: null,
+      terceroId,
+      montoCentavos: 0 - Number(centavos),
+      etiqueta: 'Mercadería recibida por facturar',
+    }));
   }
 
   /** Es una cuenta que resta al activo: su saldo es acreedor. */
@@ -99,7 +108,7 @@ export class ResponderSaldosDeAuxiliaresDeInventarios {
     const { fecha, diasDeAvisoDelPuente } = pregunta;
     const dias = diasDeAvisoDelPuente ?? DIAS_DE_AVISO_POR_OMISION;
     const atrasadas = await this.dependencias.lecturas.comprasSinRecibir({
-      ...(await this.corte(operador, pregunta)),
+      ...(await corteDelPuente(this.dependencias, operador, pregunta)),
       // «Más de N días»: la de hace N todavía no.
       emitidasHasta: sumarDias(fecha, -(dias + 1)),
     });

@@ -9263,3 +9263,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cambiar el mes, ya cerrado, de la liga que la descontó. Ahora ninguna orden de «Me llegó» cambia lo registrado en un
   mes cerrado en Inventarios o en Contabilidad: se rechaza y dice qué hacer. Detalle en
   `docs/modulos/planes-2026-12-28/ME-LLEGO.md` §13.3.
+- **2026-12-29 · MLL-B4 (Me llegó: Contabilidad, rama `presupuestos`).** Lo anotado, devuelto, ligado, desligado y dado
+  de baja hace su partida con el rol nuevo «Mercadería recibida por facturar» (sin cuenta enlazada, espera); el cuadre lo
+  compara por proveedor y el cierre del mes avisa, pide motivo o (en Inventarios, sin precio) bloquea. A quien no lo usa
+  no le cambia nada. Sin pantallas hasta B5. Decisiones en `docs/modulos/planes-2026-12-28/ME-LLEGO.md` §13.4.
