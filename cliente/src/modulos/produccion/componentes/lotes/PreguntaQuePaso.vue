@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue';
 import type { Contestacion } from '../../composables/lotes/que-paso';
 
 /** «¿Qué pasó?» con una diferencia: ninguna respuesta viene marcada. */
-defineProps<{
+const props = defineProps<{
   titulo: string;
   elegida: string | null;
   puedeHaberPerdida: boolean;
@@ -10,6 +11,15 @@ defineProps<{
   perdidaAnotada?: boolean;
 }>();
 const emit = defineEmits<{ contestar: [contestacion: Contestacion] }>();
+/**
+ * La casilla de lo perdido, una vez a la vista, se queda mientras dure la pregunta: borrarla o escribir «0» para
+ * corregirla no la quita bajo los dedos (ni cierra el teclado del celular).
+ */
+const huboPerdida = ref(props.perdidaAnotada);
+watch(
+  () => props.perdidaAnotada,
+  (anotada) => (huboPerdida.value ||= anotada),
+);
 const BOTON =
   'rounded-lg px-3 py-2.5 text-left text-sm ring-1 focus-visible:outline-2 focus-visible:outline-campo-500 aria-pressed:bg-campo-700 aria-pressed:text-white aria-pressed:ring-campo-700';
 const SUELTO = 'bg-white ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700';
@@ -33,7 +43,7 @@ const SUELTO = 'bg-white ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700
       }}</span>
     </button>
     <button
-      v-if="puedeHaberPerdida"
+      v-if="puedeHaberPerdida || huboPerdida"
       type="button"
       class="block w-full font-medium"
       :class="[BOTON, SUELTO]"
@@ -42,7 +52,7 @@ const SUELTO = 'bg-white ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700
     >
       {{ perdidaAnotada ? 'Es por lo que se echó a perder' : 'Se echó a perder o se dañó' }}
     </button>
-    <slot v-if="perdidaAnotada || elegida === 'perdio'" />
+    <slot v-if="huboPerdida || elegida === 'perdio'" />
     <button
       type="button"
       class="block w-full font-medium"
