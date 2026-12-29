@@ -235,3 +235,36 @@ describe('de dibujo a medición', () => {
     expect(dibujos.cuerpo.dibujos).toHaveLength(1);
   });
 });
+
+describe('plano de la finca', () => {
+  const planoDe = (usuario: ClienteApi, id: string) => usuario.get(`/api/parcelas/plano?localidadId=${id}`);
+
+  it('trae el dibujo elegido de cada parcela, las que faltan y las encimadas', async () => {
+    const finca = await crearLocalidadDePrueba(cuenta.propietario, 'PLANO-1');
+    const ids: string[] = [];
+    for (const codigo of ['PL-1', 'PL-2', 'PL-3']) {
+      const cuerpo = cuerpoDeParcela({ localidadId: finca, tipoId }, { codigo, nombre: codigo });
+      ids.push((await cuenta.propietario.post(RUTA, cuerpo)).cuerpo.id);
+    }
+    await dibujar(ids[0]!);
+    await dibujar(ids[1]!);
+
+    const plano = await planoDe(cuenta.propietario, finca);
+
+    expect(plano.cuerpo.parcelas.map((p: { codigo: string }) => p.codigo)).toEqual(['PL-1', 'PL-2']);
+    expect(plano.cuerpo.parcelas[0]).toMatchObject({ caminada: true, usoVigente: null, nivel: 1 });
+    expect(plano.cuerpo.sinDibujo.map((p: { codigo: string }) => p.codigo)).toEqual(['PL-3']);
+    expect(plano.cuerpo.avisos).toEqual([{ parcelaId: ids[0], mensaje: 'PL-1 se encima con PL-2.' }]);
+  });
+
+  it('quien no ve la localidad, u otra cuenta, no recibe ninguna parcela', async () => {
+    const id = await crearParcela();
+    await dibujar(id);
+
+    const delEncargado = await planoDe(encargado, localidadId);
+    const deOtra = await planoDe(otraCuenta.propietario, localidadId);
+
+    expect(delEncargado.cuerpo).toMatchObject({ parcelas: [], sinDibujo: [] });
+    expect(deOtra.cuerpo).toMatchObject({ parcelas: [], sinDibujo: [] });
+  });
+});

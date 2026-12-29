@@ -1,11 +1,12 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, isNull } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DibujoDto } from '../../aplicacion/dto/dibujo.dto.js';
-import type { RepositorioDibujos } from '../../aplicacion/puertos/dibujos.js';
+import type { DibujoDelPlano, RepositorioDibujos } from '../../aplicacion/puertos/dibujos.js';
 import type { Dibujo, DibujoId } from '../../dominio/dibujo/dibujo.js';
 import { mapeadorDeDibujo } from './dibujo.mapeador.js';
 import { dibujos } from './dibujos.tablas.js';
+import { usos } from './usos.tablas.js';
 
 /**
  * La tabla lleva seguridad por empresa y por localidad. De lo ya guardado solo se puede cambiar el plano, el estado y
@@ -32,6 +33,15 @@ export class RepositorioDibujosDrizzle implements RepositorioDibujos {
       .update(dibujos)
       .set({ enElPlano, estado, anuladoEn, anuladoPor, motivoDeAnulacion })
       .where(eq(dibujos.id, dibujo.id.valor));
+  }
+
+  async delPlano(localidadId: string): Promise<DibujoDelPlano[]> {
+    const filas = await transaccionEnCurso()
+      .select({ dibujo: getTableColumns(dibujos), usoVigente: usos.uso })
+      .from(dibujos)
+      .leftJoin(usos, and(eq(usos.parcelaId, dibujos.parcelaId), isNull(usos.hasta)))
+      .where(and(eq(dibujos.localidadId, localidadId), eq(dibujos.enElPlano, true)));
+    return filas.map(({ dibujo, usoVigente }) => ({ dibujo: mapeadorDeDibujo.aDto(dibujo), usoVigente }));
   }
 
   async quitarDelPlano(parcelaId: string): Promise<void> {

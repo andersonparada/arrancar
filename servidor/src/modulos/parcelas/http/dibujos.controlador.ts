@@ -2,10 +2,12 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularDibujo, MostrarDibujoEnElPlano } from '../aplicacion/casos-uso/dibujos/cambiar-dibujo.js';
+import type { ObtenerPlano } from '../aplicacion/casos-uso/dibujos/obtener-plano.js';
 import type { ListarDibujos } from '../aplicacion/casos-uso/dibujos/listar-dibujos.js';
 import type { RegistrarDibujo } from '../aplicacion/casos-uso/dibujos/registrar-dibujo.js';
 import type {
   esquemaAnulacionDeDibujo,
+  esquemaConsultaDePlano,
   esquemaDibujo,
   esquemaParamsDeParcelaDibujo,
   esquemaParamsDibujo,
@@ -16,6 +18,7 @@ export interface CasosDeUsoDeDibujos {
   registrar: RegistrarDibujo;
   mostrarEnElPlano: MostrarDibujoEnElPlano;
   anular: AnularDibujo;
+  plano: ObtenerPlano;
 }
 
 type DeParcela = { Params: z.infer<typeof esquemaParamsDeParcelaDibujo> };
@@ -26,6 +29,9 @@ export class DibujosControlador {
 
   listar = (solicitud: FastifyRequest<DeParcela>) =>
     this.casosDeUso.listar.ejecutar(operadorDe(solicitud), solicitud.params.parcelaId);
+
+  plano = (solicitud: FastifyRequest<{ Querystring: z.infer<typeof esquemaConsultaDePlano> }>) =>
+    this.casosDeUso.plano.ejecutar(operadorDe(solicitud), solicitud.query.localidadId);
 
   registrar = async (
     solicitud: FastifyRequest<DeParcela & { Body: z.infer<typeof esquemaDibujo> }>,

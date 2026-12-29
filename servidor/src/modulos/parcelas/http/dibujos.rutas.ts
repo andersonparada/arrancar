@@ -5,6 +5,7 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import type { DibujosControlador } from './dibujos.controlador.js';
 import {
   esquemaAnulacionDeDibujo,
+  esquemaConsultaDePlano,
   esquemaDibujo,
   esquemaParamsDeParcelaDibujo,
   esquemaParamsDibujo,
@@ -49,6 +50,11 @@ export function rutasDibujos(controlador: DibujosControlador): FastifyPluginAsyn
       schema: { tags: etiquetas, params: esquemaParamsDeParcelaDibujo },
       preHandler: proteger({ permiso: 'parcelas.parcelas.ver' }),
       handler: controlador.listar,
+    });
+    app.get('/parcelas/plano', {
+      schema: { tags: etiquetas, querystring: esquemaConsultaDePlano },
+      preHandler: proteger({ permiso: 'parcelas.parcelas.ver' }),
+      handler: controlador.plano,
     });
     rutasDeEscritura(app, controlador);
   };

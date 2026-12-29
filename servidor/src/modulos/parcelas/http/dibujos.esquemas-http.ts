@@ -44,3 +44,5 @@ export const esquemaDibujo = z.object({
 export const esquemaAnulacionDeDibujo = z.object({ motivo: textoObligatorio(300) });
 export const esquemaParamsDibujo = z.object({ dibujoId: z.uuid() });
 export const esquemaParamsDeParcelaDibujo = z.object({ parcelaId: z.uuid() });
+
+export const esquemaConsultaDePlano = z.object({ localidadId: z.uuid() });

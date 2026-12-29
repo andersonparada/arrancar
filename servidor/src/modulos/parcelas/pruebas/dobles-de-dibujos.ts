@@ -29,6 +29,10 @@ export class DibujosEnMemoria implements RepositorioDibujos {
 
   async quitarDelPlano(): Promise<void> {}
 
+  async delPlano(): Promise<[]> {
+    return [];
+  }
+
   async listar(parcelaId: string): Promise<DibujoDto[]> {
     return this.todos()
       .map(aDto)
