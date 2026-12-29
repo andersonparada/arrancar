@@ -13,7 +13,7 @@ import { aPeriodoDto } from './dtos-de-cierre.js';
 const MAXIMO_DEL_MOTIVO = 500;
 
 /** Lo que queda en la auditoría de lo que se reabre: la revisión con que se cerró y lo que tenía guardado. */
-const delCierre = (constancia: ConstanciaDeCierre | null) => {
+export const delCierre = (constancia: ConstanciaDeCierre | null) => {
   if (!constancia) return { cerradoEn: null, cerradoPor: null, motivoDeCierre: null, revision: null };
   return {
     cerradoEn: constancia.cerradoEn.toISOString(),

@@ -9,5 +9,11 @@ export const esquemaCierreDeEjercicio = z.object({
   motivo: textoOpcional(500),
 });
 
+/** Reabrir un año siempre pide motivo. */
+export const esquemaReaperturaDeEjercicio = z.object({
+  motivo: z.string().trim().min(1, 'Escriba el motivo de la reapertura.').max(500),
+});
+
+export type ReaperturaDeEjercicioSolicitada = z.output<typeof esquemaReaperturaDeEjercicio>;
 export type ParamsDeEjercicio = z.output<typeof esquemaParamsDeEjercicio>;
 export type CierreDeEjercicioSolicitado = z.output<typeof esquemaCierreDeEjercicio>;

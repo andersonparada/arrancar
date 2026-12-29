@@ -1,12 +1,18 @@
 import type { FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { CerrarEjercicio } from '../aplicacion/casos-uso/ejercicios/cerrar-ejercicio.js';
+import type { ReabrirEjercicio } from '../aplicacion/casos-uso/ejercicios/reabrir-ejercicio.js';
 import type { RevisarCierreDeEjercicio } from '../aplicacion/casos-uso/ejercicios/revisar-cierre-de-ejercicio.js';
-import type { CierreDeEjercicioSolicitado, ParamsDeEjercicio } from './ejercicios.esquemas-http.js';
+import type {
+  CierreDeEjercicioSolicitado,
+  ParamsDeEjercicio,
+  ReaperturaDeEjercicioSolicitada,
+} from './ejercicios.esquemas-http.js';
 
 export interface CasosDeUsoDeEjercicios {
   revisar: RevisarCierreDeEjercicio;
   cerrar: CerrarEjercicio;
+  reabrir: ReabrirEjercicio;
 }
 
 const veCifras = (solicitud: FastifyRequest) => solicitud.contexto?.permisos.has('contabilidad.reportes.ver') ?? false;
@@ -22,4 +28,10 @@ export class EjerciciosControlador {
 
   cerrar = (solicitud: FastifyRequest<{ Params: ParamsDeEjercicio; Body: CierreDeEjercicioSolicitado }>) =>
     this.casosDeUso.cerrar.ejecutar(operadorDe(solicitud), solicitud.params.ejercicio, solicitud.body);
+
+  reabrir = (solicitud: FastifyRequest<{ Params: ParamsDeEjercicio; Body: ReaperturaDeEjercicioSolicitada }>) =>
+    this.casosDeUso.reabrir.ejecutar(operadorDe(solicitud), solicitud.params.ejercicio, {
+      motivo: solicitud.body.motivo,
+      veCifras: veCifras(solicitud),
+    });
 }

@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { siguienteMesPorCerrar } from '../../../dominio/cierre/calendario-de-cierre.js';
+import { ejercicioPorCerrar, ejercicioReabrible } from '../../../dominio/cierre/ejercicios-pendientes.js';
 import type { EstadoDeLosPeriodosDto } from '../../dto/cierre.dto.js';
 import type { DependenciasDeCierre } from './dependencias-de-cierre.js';
 import { aPeriodoDto } from './dtos-de-cierre.js';
@@ -9,14 +10,18 @@ export class ListarPeriodos {
   constructor(private readonly dependencias: DependenciasDeCierre) {}
 
   ejecutar(operador: Operador): Promise<EstadoDeLosPeriodosDto> {
-    const { unidadDeTrabajo, inicios, periodos } = this.dependencias;
+    const { unidadDeTrabajo, inicios, periodos, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const inicio = await inicios.obtener('compartido');
       const ultimoCerrado = await periodos.ultimoNoAbierto();
+      const listados = await periodos.listar();
+      const porCerrar = inicio && { periodos: listados, fechaDeInicio: inicio.fecha, hoy: await reloj.hoy(operador) };
       return {
         siguienteMes: inicio ? siguienteMesPorCerrar({ ultimoCerrado, fechaDeInicio: inicio.fecha }) : null,
         ultimoCerrado,
-        periodos: (await periodos.listar()).map(aPeriodoDto),
+        ejercicioPorCerrar: porCerrar ? ejercicioPorCerrar(porCerrar) : null,
+        ejercicioReabrible: ejercicioReabrible(listados, ultimoCerrado),
+        periodos: listados.map(aPeriodoDto),
       };
     });
   }

@@ -39,6 +39,10 @@ export interface EstadoDeLosPeriodosDto {
   siguienteMes: ClaveDePeriodo | null;
   /** El último período cerrado: el único que se puede reabrir. */
   ultimoCerrado: ClaveDePeriodo | null;
+  /** El año terminado más antiguo sin cerrar. */
+  ejercicioPorCerrar: number | null;
+  /** El año cuyo cierre se puede reabrir ahora. */
+  ejercicioReabrible: number | null;
   periodos: PeriodoDto[];
 }
 
