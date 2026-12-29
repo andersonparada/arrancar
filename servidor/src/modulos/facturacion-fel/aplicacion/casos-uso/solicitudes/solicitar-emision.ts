@@ -68,7 +68,7 @@ export class SolicitarEmision {
   }
 
   private encolar(
-    { recurso, documentoId, conexionId, documento }: PedidoDeEmision,
+    { recurso, documentoId, conexionId, documento, reemplazaAId }: PedidoDeEmision,
     { xml, frases, huella }: Awaited<ReturnType<PreparadorDeDocumento['preparar']>>,
   ): Promise<string> {
     const nueva = {
@@ -81,6 +81,7 @@ export class SolicitarEmision {
       huellaDelDocumento: huella,
       versionDelCatalogo: VERSION_DEL_CATALOGO,
       emitidoEn: new Date(documento.emitidoEn),
+      reemplazaAId: reemplazaAId ?? null,
     };
     this.dependencias.despertador.despertar();
     return this.dependencias.solicitudes.crear(nueva, { documento, xmlEnviado: xml, frases });

@@ -1,6 +1,7 @@
 import type { DevolucionRevisada } from '../../../dominio/devolucion-de-venta-directa.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { estaSinCertificar } from '../../../dominio/anulacion-de-venta-con-factura.js';
 import { VentaAnulada } from '../../../dominio/eventos-de-ventas.js';
 import type { ConsultasParaVender, VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 import type { DineroDeLaVenta } from './dinero-de-la-venta.js';
@@ -44,6 +45,7 @@ export async function eventoDeVentaAnulada(
     ...{ clienteId: venta.clienteId, cargoId: venta.cargoId },
     ...{ clase: venta.clase, totalCentavos: aCentavos(venta.total), entregada: venta.fechaDeEntrega !== null },
     ...{ regimenIva: venta.regimenIva, regimenIsr: venta.regimenIsr },
+    ...(estaSinCertificar(venta) ? { pendienteDeCertificar: true } : {}),
     recibosAnulados: recibos.map((recibo) => recibo.cobroId),
     pagosSinRecibo: await pagosSinRecibo(paraVender, anulada),
   });

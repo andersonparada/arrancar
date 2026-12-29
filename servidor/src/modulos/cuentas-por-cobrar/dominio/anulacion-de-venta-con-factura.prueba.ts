@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { anulacionDeLaFactura, exigirAnulable, motivoDeAnulacionDeVenta } from './anulacion-de-venta-con-factura.js';
+import {
+  anulacionDeLaFactura,
+  exigirAnulable,
+  exigirLaMercaderiaDeVuelta,
+  motivoDeAnulacionDeVenta,
+} from './anulacion-de-venta-con-factura.js';
 
 const formal = { clase: 'formal', estado: 'vigente', estadoFiscal: 'transcrito', fecha: '2026-12-01' } as const;
 const control = { ...formal, clase: 'control', estadoFiscal: 'no_aplica' } as const;
@@ -35,5 +40,28 @@ describe('anular una venta con factura', () => {
 
     expect(motivoDeAnulacionDeVenta({ motivo: largo, causa: 'error_de_captura' })).toBe(largo);
     expect(() => motivoDeAnulacionDeVenta({ motivo: largo, causa: 'fel_anulada_en_la_sat' })).toThrow('255');
+  });
+});
+
+describe('anular una venta sin certificar', () => {
+  const sinFactura = { ...formal, estadoFiscal: 'por_certificar' } as const;
+
+  it('la pendiente y la rechazada se anulan sin factura y sin causa', () => {
+    for (const venta of [sinFactura, { ...formal, estadoFiscal: 'rechazado' } as const]) {
+      expect(() => exigirAnulable(venta)).not.toThrow();
+      expect(anulacionDeLaFactura(venta, { motivo: 'x' }, HOY)).toBeNull();
+    }
+    expect(() => anulacionDeLaFactura(sinFactura, { motivo: 'x', causa: 'error_de_captura' }, HOY)).toThrow(
+      'sin factura',
+    );
+  });
+
+  it('exige que vuelva toda la mercadería', () => {
+    expect(() => exigirLaMercaderiaDeVuelta({ volvio: true, causa: null })).not.toThrow();
+    expect(() => exigirLaMercaderiaDeVuelta({ volvio: false, causa: 'error_de_registro' })).not.toThrow();
+    expect(() => exigirLaMercaderiaDeVuelta(null)).not.toThrow();
+    expect(() => exigirLaMercaderiaDeVuelta({ volvio: false, causa: 'merma', causaConcreta: 'robo_o_hurto' })).toThrow(
+      'toda la mercadería',
+    );
   });
 });

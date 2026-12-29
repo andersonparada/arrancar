@@ -6,7 +6,10 @@ import type {
   VentaPorRegistrarCertificada,
   VentasQueSeCertifican,
   VentaYaCertificada,
+  VentasQueSeReemiten,
 } from '../../aplicacion/puertos/puertos-de-venta-certificada.js';
+import type { ReceptorDeLaVenta } from '../../dominio/receptor-de-factura.js';
+import type { VentaPorReemitir } from '../../dominio/reemision-de-factura.js';
 import { conChequeRechazado } from './pago-con-cheque-rechazado.sql.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { ventas } from './ventas.tablas.js';
@@ -18,7 +21,30 @@ const COLUMNAS = {
   claseDeCaja: ventas.claseDeCaja,
 };
 
-export class VentasQueSeCertificanDrizzle implements VentasQueSeCertifican {
+export class VentasQueSeCertificanDrizzle implements VentasQueSeCertifican, VentasQueSeReemiten {
+  async tomarParaReemitir(ventaId: string): Promise<VentaPorReemitir | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ estado: ventas.estado, estadoFiscal: ventas.estadoFiscal, fechaDeEntrega: ventas.fechaDeEntrega })
+      .from(ventas)
+      .where(eq(ventas.id, ventaId))
+      .for('update');
+    return fila ?? null;
+  }
+
+  /** Sin ficha, el nombre de la lista de ventas es el de la factura. */
+  async volverAPorCertificar(ventaId: string, receptor: ReceptorDeLaVenta | null): Promise<void> {
+    const corregido = receptor && {
+      claseDeReceptor: receptor.clase,
+      nitReceptor: receptor.identificacion,
+      nombreDelReceptor: receptor.nombre,
+      nombreDelCliente: sql`case when ${ventas.clienteId} is null then ${receptor.nombre.slice(0, 200)} else ${ventas.nombreDelCliente} end`,
+    };
+    await transaccionEnCurso()
+      .update(ventas)
+      .set({ estadoFiscal: 'por_certificar', ...corregido })
+      .where(eq(ventas.id, ventaId));
+  }
+
   async tomar(ventaId: string): Promise<VentaPorRegistrarCertificada | null> {
     const [fila] = await transaccionEnCurso().select(COLUMNAS).from(ventas).where(eq(ventas.id, ventaId)).for('update');
     if (!fila) return null;

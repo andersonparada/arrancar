@@ -105,7 +105,12 @@ export class RegistrarVentaConCertificador extends CasoDeUsoConFuncion<
       ...{ entrada, preparada, ventaId, hashDelContenido: huella },
       nombreDelConsumidorFinal: solicitud.nombreDelConsumidorFinal,
     });
-    return { ...(await this.responder(ventaId)), avisos: preparada.avisos };
+    return { ...(await this.responder(ventaId)), avisos: await this.avisos(operador, preparada) };
+  }
+
+  private async avisos(operador: Operador, { avisos, fecha, entrega }: VentaPreparada): Promise<string[]> {
+    if (entrega === 'pendiente') return avisos;
+    return [...avisos, ...(await this.dependencias.certificacion.avisosDeLaFecha(operador, fecha.fecha))];
   }
 
   private async autorizar(

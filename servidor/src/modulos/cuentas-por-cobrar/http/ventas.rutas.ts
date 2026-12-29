@@ -1,7 +1,10 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { limitarSubidas } from '../../core/archivos/http/limite-de-subidas.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
-import { esquemaRegistrarVentaConCertificador } from './ventas-con-certificador.esquemas-http.js';
+import {
+  esquemaCorregirFactura,
+  esquemaRegistrarVentaConCertificador,
+} from './ventas-con-certificador.esquemas-http.js';
 import { esquemaFechaDeTipos, esquemaRegistrarVentaConFactura } from './ventas-con-factura.esquemas-http.js';
 import type { VentasControlador } from './ventas.controlador.js';
 import {
@@ -45,12 +48,17 @@ function conFactura(app: Parameters<FastifyPluginAsyncZod>[0], controlador: Vent
   });
 }
 
-/** Vender con el certificador de la empresa; sin Factura electrónica o Libro de ventas responde 404. */
+/** Vender con el certificador de la empresa y volver a pedir una factura que no salió; sin Factura electrónica o Libro de ventas responde 404. */
 function conCertificador(app: Parameters<FastifyPluginAsyncZod>[0], controlador: VentasControlador): void {
   app.post(`${RUTA}/con-certificador`, {
     schema: { tags: etiquetas, body: esquemaRegistrarVentaConCertificador },
     preHandler: permiso('crear'),
     handler: controlador.registrarConCertificador,
+  });
+  app.post(`${RUTA}/:ventaId/corregir-factura`, {
+    schema: { tags: etiquetas, params: esquemaParamsVenta, body: esquemaCorregirFactura },
+    preHandler: permiso('corregir-factura'),
+    handler: controlador.corregirFactura,
   });
 }
 

@@ -38,7 +38,11 @@ function preparar(guardada: VentaPorCertificar) {
     ventas: { leer: async () => guardada },
     clientes: { ficha: async () => null },
     emisores: { de: async () => ({}) },
-    ajustes: { nitEnVentasMenores: async () => 'sugerir', topeDeConsumidorFinalCentavos: async () => 250_000 },
+    ajustes: {
+      nitEnVentasMenores: async () => 'sugerir',
+      topeDeConsumidorFinalCentavos: async () => 250_000,
+      plazoDeEmision: async () => ({ diasDeAviso: 3, diasMaximos: 5 }),
+    },
     ordenes,
     reloj: { hoy: async () => '2026-12-30' },
     ahora: () => new Date('2026-12-30T18:00:00Z'),
@@ -76,6 +80,28 @@ describe('pedir la factura de una venta', () => {
       codigo: 'pedido_de_contado_con_retencion',
     });
     expect(ordenes.revisarEmision).not.toHaveBeenCalled();
+  });
+
+  it('no encola con una fecha fuera del plazo, salvo que se pida emitirla con otra', async () => {
+    const vieja = preparar(venta({ fechaDeEntrega: '2026-12-20' }));
+
+    await expect(vieja.certificacion.pedir(operador, 'v')).rejects.toMatchObject({
+      codigo: 'fuera_del_plazo_de_emision',
+    });
+    await vieja.certificacion.pedir(operador, 'v', { fecha: '2026-12-30', reemplazaAId: 'anterior' });
+
+    expect(vieja.ordenes.solicitarEmision).toHaveBeenCalledTimes(1);
+    expect(vieja.ordenes.solicitarEmision.mock.calls[0]![1]).toMatchObject({
+      reemplazaAId: 'anterior',
+      documento: { emitidoEn: '2026-12-30T12:00:00-06:00' },
+    });
+  });
+
+  it('avisa desde el tercer día', async () => {
+    const { certificacion } = preparar(venta());
+
+    expect(await certificacion.avisosDeLaFecha(operador, '2026-12-28')).toEqual([]);
+    expect(await certificacion.avisosDeLaFecha(operador, '2026-12-27')).toHaveLength(1);
   });
 
   it('no admite la cambiaria de contado ni una línea sin concepto', async () => {

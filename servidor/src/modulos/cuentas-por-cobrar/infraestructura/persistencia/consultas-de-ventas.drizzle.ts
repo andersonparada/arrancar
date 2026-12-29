@@ -96,7 +96,9 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas, ListaDeVenta
       ...cabecera(venta, vendedor),
       ...(await devolucionesDeLaFicha(ventaId)),
       factura: venta.certificacionId ? await facturaDeLaVenta(venta.certificacionId) : null,
-      ...(venta.estadoFiscal === 'por_certificar' ? { pendienteDeCertificar: true as const } : {}),
+      ...(venta.estadoFiscal === 'por_certificar' && venta.estado === 'vigente'
+        ? { pendienteDeCertificar: true as const }
+        : {}),
       documentosDeInventario: await documentosDeReemplazo(ventaId),
       lineas: await this.lineas(ventaId),
       pagos: await this.pagos(ventaId),

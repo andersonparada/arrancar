@@ -1,6 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
 import type { AjustesDeFacturas } from '../aplicacion/puertos/puertos-de-certificacion-de-venta.js';
+import type { PlazoDeEmision } from '../dominio/plazo-de-emision.js';
 import type { NitEnVentasMenores } from '../dominio/receptor-de-factura.js';
 
 export class AjustesDeFacturasEnConfiguracion implements AjustesDeFacturas {
@@ -18,5 +19,12 @@ export class AjustesDeFacturasEnConfiguracion implements AjustesDeFacturas {
       empresaId,
     });
     return ajuste as NitEnVentasMenores;
+  }
+
+  async plazoDeEmision({ cuentaId, empresaId }: Operador): Promise<PlazoDeEmision> {
+    const destino = { cuentaId, empresaId };
+    const diasDeAviso = await configuracion.lector.obtener('facturacion-fel.emision.dias_de_aviso', destino);
+    const diasMaximos = await configuracion.lector.obtener('facturacion-fel.emision.dias_maximos', destino);
+    return { diasDeAviso: diasDeAviso as number, diasMaximos: diasMaximos as number };
   }
 }

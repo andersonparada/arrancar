@@ -776,7 +776,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C2** (hecho) | Migración de `certificaciones_fel` y `ventas` | C1 |
 | **C3** (hecho) | Venta pendiente: vender, entregar pedido, límite de crédito, CF por tipo, bloqueo de lo no facturable | C2 |
 | **C4** (hecho) | Registrar al certificar; IVA del XML en el Libro; «falta registrarla» con mes declarado | C3 |
-| **C5** | Corregir, emitir con fecha de hoy y cancelar | C4 |
+| **C5** (hecho) | Corregir, emitir con fecha de hoy y cancelar | C4 |
 | **C6** (hecho) | Contabilidad: roles, puente y medios de pago (`contador-guatemala`) | C4 |
 | **C7** (hecho) | Contabilidad y Libro: ajuste de fin de mes y pendientes al declarar (`contador-guatemala`) | C6 |
 | **C8** (sin hacer: espera C3 a C5) | Pantallas: mostrador, ficha, constancia de pago | C5 |
@@ -889,6 +889,39 @@ ligada a la solicitud, el anticipo aplicado y los recibos; marca la venta `certi
 - Falta una prueba de punta a punta con Contabilidad activa al certificar (C6 la cubre por unidad) y los demás casos de §11
   como ventas certificadas.
 - Los avisos al declarar siguen sin distinguir las certificadas sin registrar.
+
+#### FEL-C5: hecho (29/12/2026), servidor
+
+`POST /api/cuentas-por-cobrar/ventas/:ventaId/corregir-factura` (`{ receptor?: { clase, identificacion?, nombre? },
+conFechaDeHoy? }`, permiso `ventas.corregir-factura`) vuelve a pedir la factura de una venta sin certificar. La venta sin
+certificar (pendiente o rechazada, y también el pedido sin entregar) se anula por `POST …/ventas/:ventaId/anular`, con
+`ventas.anular` y su segunda persona. Sin Factura electrónica nada cambia.
+
+**Decisiones al programar**
+
+- Solo se corrige a nombre de quién sale (NIT, CUI o consumidor final, y el nombre). La ruta no admite cliente, líneas ni
+  montos; la base no deja cambiar el receptor de una venta con factura o anulada (migración `cuentas-por-cobrar` 0062).
+- La frase, el establecimiento y la afiliación se arreglan en su configuración y se llama a la misma ruta con `{}`.
+- La solicitud nueva guarda en `reemplaza_a_id` la que sustituye. La rechazada queda con `atendida_en` (migración
+  `facturacion-fel` 0007) y sale de «Necesitan que usted haga algo» al corregirla o al anular su venta.
+- «Con la fecha de hoy» solo pasado `facturacion-fel.emision.dias_maximos` (5), y entonces es la única forma; vale para
+  la rechazada y para la que aún no salió. Si el régimen de IVA cambió entre la entrega y hoy, no se recalcula: responde
+  el error del régimen y lo decide el contador. Si cambia de mes, se avisa.
+- Con una fecha de hace más de esos días tampoco se vende ni se entrega con certificador
+  (`fuera_del_plazo_de_emision`); desde `dias_de_aviso` (3) la venta avisa.
+- Anular exige que vuelva toda la mercadería (`cancelacion_exige_la_mercaderia`), no admite causa de la SAT y publica
+  `venta_anulada` con `pendienteDeCertificar`. La solicitud que no ha salido se cancela en la misma transacción (orden
+  `facturacion-fel.cerrar_del_documento`). Si ya salió, pudo salir, está certificada sin registrar o su rechazo no se
+  ha anotado, responde `solicitud_en_curso`.
+- Soporte no corrige (como no vende).
+
+**Pendientes**
+
+- C8: botones de la ficha para corregir, emitir con la fecha de hoy y anular. La ventana de anulación no debe pedir causa
+  ni ofrecer merma en una venta sin certificar (el servidor las rechaza).
+- La dirección del receptor no se corrige porque no se manda (C3).
+- Con Factura electrónica apagada, una venta pendiente no se puede anular ni corregir hasta encenderla (C14 impedirá
+  apagarla).
 
 #### FEL-C6 y C7: hechos (29/12/2026), servidor
 

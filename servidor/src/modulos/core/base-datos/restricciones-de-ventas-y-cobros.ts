@@ -63,6 +63,11 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'certificacion_id',
       'cargo_id',
       'fecha_de_emision',
+      // Solo mientras la venta no tiene factura: un disparador lo impide después (FEL-C5).
+      'clase_de_receptor',
+      'nit_receptor',
+      'nombre_del_receptor',
+      'nombre_del_cliente',
       'documento_de_inventario_id',
       'costo_al_registrar',
       'fecha_de_anulacion',

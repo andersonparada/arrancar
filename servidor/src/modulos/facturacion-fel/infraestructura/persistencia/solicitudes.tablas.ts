@@ -68,6 +68,8 @@ const columnasDelEnvio = {
   /** Quién pidió registrarla en su mes aunque ya estuviera declarado, y por qué (§8.2). */
   mesDeclaradoMotivo: text(),
   mesDeclaradoPor: uuid().references(() => usuarios.id),
+  /** La rechazada que ya se corrigió o cuya venta se anuló: deja de pedir que alguien haga algo. */
+  atendidaEn: momento(),
 };
 
 const columnasDeLoCertificado = {

@@ -9181,3 +9181,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   factura espera a que quien resuelve pida registrarla en ese mes, con motivo. El portal y las empresas sin Factura
   electrónica no cambian. Detalle y pendientes en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`,
   «FEL-C4: hecho».
+- **2026-12-29 · FEL-C5 (factura electrónica: corregir y anular sin certificar), servidor.** La factura rechazada se
+  corrige (a nombre de quién sale) y se vuelve a pedir; pasado el plazo sale con la fecha de hoy; la venta sin certificar
+  se anula con toda la mercadería de regreso y su solicitud que no salió se cancela. Con fecha fuera de plazo ya no se
+  vende con certificador. El portal y las empresas sin Factura electrónica no cambian. Faltan las pantallas (C8). Detalle
+  en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C5: hecho».

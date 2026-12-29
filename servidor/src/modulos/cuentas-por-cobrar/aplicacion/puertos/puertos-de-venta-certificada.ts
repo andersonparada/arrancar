@@ -1,3 +1,5 @@
+import type { ReceptorDeLaVenta } from '../../dominio/receptor-de-factura.js';
+import type { VentaPorReemitir } from '../../dominio/reemision-de-factura.js';
 import type { PagoParaGuardar } from './puertos-de-ventas.js';
 
 /** Un pago de la venta que se certifica. */
@@ -27,6 +29,14 @@ export interface VentasQueSeCertifican {
   tomar(ventaId: string): Promise<VentaPorRegistrarCertificada | null>;
   certificar(ventaId: string, datos: VentaYaCertificada): Promise<void>;
   rechazar(ventaId: string): Promise<void>;
+}
+
+/** Lo que se toca de una venta al volver a pedir su factura. */
+export interface VentasQueSeReemiten {
+  /** `for update`; `null` si no existe o no se ve. */
+  tomarParaReemitir(ventaId: string): Promise<VentaPorReemitir | null>;
+  /** Queda por certificar, con el receptor corregido si se da. */
+  volverAPorCertificar(ventaId: string, receptor: ReceptorDeLaVenta | null): Promise<void>;
 }
 
 /** La certificación que hizo el certificador de la empresa (o cuyo XML subió una persona). */

@@ -16,6 +16,8 @@ export interface PedidoDeEmision extends DuenoDeSolicitud {
   conexionId: string;
   documento: DocumentoNeutral;
   topeDeConsumidorFinalCentavos: number;
+  /** La solicitud rechazada o cancelada que esta sustituye. */
+  reemplazaAId?: string | null;
 }
 
 export interface PedidoDeAnulacion extends DuenoDeSolicitud {
@@ -86,6 +88,11 @@ declare module './mediador.contratos.js' {
     'facturacion-fel.solicitar_anulacion': { datos: PedidoDeAnulacion; respuesta: { solicitudId: string } };
     /** Solo si todavía no salió. */
     'facturacion-fel.cancelar': { datos: { solicitudId: string }; respuesta: void };
+    /**
+     * Antes de corregir o anular un documento sin factura: cancela su solicitud de emisión si todavía no salió y da por
+     * atendidas las rechazadas. Si ya salió, o el rechazo todavía no se le entregó al dueño, no deja.
+     */
+    'facturacion-fel.cerrar_del_documento': { datos: DuenoDeSolicitud; respuesta: { reemplazaAId: string | null } };
     'facturacion-fel.estado': { datos: { solicitudId: string }; respuesta: EstadoDeLaSolicitudFel };
   }
   interface AvisosEntreModulos {

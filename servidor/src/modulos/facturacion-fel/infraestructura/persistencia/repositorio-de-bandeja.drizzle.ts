@@ -68,7 +68,7 @@ const sinTerminar = () =>
     and(
       eq(s.clase, 'documento'),
       or(
-        eq(s.estado, 'rechazada'),
+        and(eq(s.estado, 'rechazada'), isNull(s.atendidaEn)),
         isNotNull(s.errorDeEntrega),
         and(eq(s.estado, 'certificada'), isNull(s.entregadaAlDuenoEn)),
       ),

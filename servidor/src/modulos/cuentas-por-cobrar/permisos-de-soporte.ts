@@ -32,6 +32,7 @@ export const permisosDeSoporte: PermisosDeSoporte = {
       'anular-turno-cerrado',
       'devolver',
       'anular-devolucion',
+      'corregir-factura',
       'descargar-pendientes',
       'autorizar-vencido',
       'importar',

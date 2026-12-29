@@ -22,8 +22,11 @@ import { mediador } from '../../core/mediador/contexto.js';
 import {
   certificacionDeVentas,
   dependenciasConCertificador,
+  dependenciasDeCorreccion,
   registroDeVentasCertificadas,
 } from './certificacion-de-ventas.js';
+import { CorregirFactura } from '../aplicacion/casos-uso/ventas/corregir-factura.js';
+import { OrdenesDeCertificacionEnMediador } from '../infraestructura/ordenes-de-certificacion-en-mediador.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
 import { rutasVentas } from '../http/ventas.rutas.js';
 import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
@@ -144,6 +147,7 @@ const dependenciasDeAnular = (dependencias: DependenciasDeVentas) => ({
   movimientos: new RepositorioDeMovimientosDrizzle(),
   catalogo: new CatalogoDeCajaDrizzle(),
   devolucionesDeVenta: new RepositorioDeDevolucionesDeVentaDrizzle(),
+  solicitudesDeFactura: new OrdenesDeCertificacionEnMediador(),
 });
 
 const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({
@@ -172,6 +176,7 @@ export function rutasDeVentas() {
     registrarConFactura: new RegistrarVentaConFactura(dependenciasConFactura(dependencias)),
     tiposDeFactura: new ObtenerTiposDeFacturaDeLaVenta(dependenciasConFactura(dependencias)),
     registrarConCertificador: new RegistrarVentaConCertificador(dependenciasConCertificador(dependencias)),
+    corregirFactura: new CorregirFactura(dependenciasDeCorreccion(dependencias)),
     entregar: new EntregarVenta({ ...conPedidos, certificacion: certificacionDeVentas(dependencias) }),
     recibos: new ObtenerRecibosDeVenta(dependencias),
     anular: new AnularVenta(dependenciasDeAnular(dependencias)),

@@ -1,0 +1,1 @@
+ALTER TABLE "facturacion_fel"."solicitudes" ADD COLUMN "atendida_en" timestamp with time zone;

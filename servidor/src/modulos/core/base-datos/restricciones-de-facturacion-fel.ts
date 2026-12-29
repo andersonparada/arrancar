@@ -51,6 +51,7 @@ export const RESTRICCIONES_DE_FACTURACION_FEL: Readonly<Record<string, Restricci
       'codigo_de_error_de_entrega',
       'mes_declarado_motivo',
       'mes_declarado_por',
+      'atendida_en',
       'codigo_de_rechazo',
       'motivo_de_rechazo',
       'autorizacion',

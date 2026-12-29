@@ -13,6 +13,7 @@ import {
   exigirPedidoQueSePuedaEntregar,
   lineasParaElLibro,
 } from '../../../../dominio/venta-con-factura.js';
+import { avisosDeLaFecha, exigirDentroDelPlazo } from '../../../../dominio/plazo-de-emision.js';
 import { exigirIdentificacion } from '../../../../dominio/receptor-de-factura.js';
 import type { ModulosDeLaCertificacion } from '../../../puertos/puertos-de-formas-con-certificador.js';
 import type {
@@ -38,6 +39,12 @@ export interface DependenciasDeCertificacion {
   ahora: () => Date;
 }
 
+/** Al volver a pedir la factura de una venta: con qué fecha y a cuál solicitud sustituye. */
+export interface Reemision {
+  fecha: string;
+  reemplazaAId: string | null;
+}
+
 const CAMBIARIAS = ['FCAM', 'FCAP', 'FCRP', 'FCPC'];
 export const RECURSO_DE_LA_SOLICITUD = 'cuentas-por-cobrar.ventas';
 
@@ -58,18 +65,37 @@ function lineasConConcepto(venta: VentaPorCertificar) {
 export class CertificacionDeLaVenta {
   constructor(private readonly dependencias: DependenciasDeCertificacion) {}
 
-  /** @throws las del Libro de ventas y Factura electrónica, LineaNoFacturable o CobroSobreElNetoDeRetencion. */
-  async pedir(operador: Operador, ventaId: string): Promise<void> {
+  /**
+   * @throws las del Libro de ventas y Factura electrónica, LineaNoFacturable, CobroSobreElNetoDeRetencion o
+   *   FueraDelPlazoDeEmision.
+   */
+  async pedir(operador: Operador, ventaId: string, reemision?: Reemision): Promise<void> {
     await this.dependencias.modulos.exigirActivos(operador);
     const venta = await this.dependencias.ventas.leer(ventaId);
     exigirIdentificacion(venta.receptor, await this.dependencias.ajustes.nitEnVentasMenores(operador));
-    const fecha = venta.fechaDeEntrega ?? (await this.dependencias.reloj.hoy(operador));
+    const fecha = reemision?.fecha ?? (await this.fechaDeLaVenta(operador, venta));
     await this.exigirElLibro(operador, venta, fecha);
-    const pedido = await this.pedidoDe(operador, venta, fecha);
+    const reemplazaAId = reemision?.reemplazaAId ?? null;
+    const pedido = { ...(await this.pedidoDe(operador, venta, fecha)), reemplazaAId };
     const { ordenes } = this.dependencias;
     // Un pedido sin entregar solo se revisa: su factura se pide al entregarlo.
     if (venta.fechaDeEntrega) return ordenes.solicitarEmision(operador, pedido);
     return ordenes.revisarEmision(operador, pedido);
+  }
+
+  /** Lo que se dice al vender con una fecha que ya se acerca al límite. */
+  async avisosDeLaFecha(operador: Operador, fecha: string): Promise<string[]> {
+    const { reloj, ajustes } = this.dependencias;
+    return avisosDeLaFecha(fecha, await reloj.hoy(operador), await ajustes.plazoDeEmision(operador));
+  }
+
+  /** El día de la entrega (o el de hoy en un pedido), que no puede pasar el plazo de emisión. */
+  private async fechaDeLaVenta(operador: Operador, { fechaDeEntrega }: VentaPorCertificar): Promise<string> {
+    const { reloj, ajustes } = this.dependencias;
+    const hoy = await reloj.hoy(operador);
+    if (!fechaDeEntrega) return hoy;
+    exigirDentroDelPlazo(fechaDeEntrega, hoy, await ajustes.plazoDeEmision(operador));
+    return fechaDeEntrega;
   }
 
   /** Concepto de ingreso en cada línea y, si el cliente retiene, que se pueda cobrar solo el neto. */

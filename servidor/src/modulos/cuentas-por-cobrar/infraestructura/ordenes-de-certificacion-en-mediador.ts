@@ -4,9 +4,18 @@ import type { PedidoDeEmision } from '../../core/contratos/facturacion-fel-orden
 import '../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 import type { RevisionDeFacturaPorEmitir } from '../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
-import type { OrdenesDeCertificacion } from '../aplicacion/puertos/puertos-de-certificacion-de-venta.js';
+import { RECURSO_DE_LA_SOLICITUD } from '../aplicacion/apoyo/ventas/certificador/certificacion-de-la-venta.js';
+import type {
+  OrdenesDeCertificacion,
+  SolicitudesDeLaVenta,
+} from '../aplicacion/puertos/puertos-de-certificacion-de-venta.js';
 
-export class OrdenesDeCertificacionEnMediador implements OrdenesDeCertificacion {
+export class OrdenesDeCertificacionEnMediador implements OrdenesDeCertificacion, SolicitudesDeLaVenta {
+  async cerrar(operador: Operador, ventaId: string): Promise<string | null> {
+    const dueno = { recurso: RECURSO_DE_LA_SOLICITUD, documentoId: ventaId };
+    return (await mediador.enviar(operador, 'facturacion-fel.cerrar_del_documento', dueno)).reemplazaAId;
+  }
+
   revisarEnElLibro(operador: Operador, factura: RevisionDeFacturaPorEmitir) {
     return mediador.enviar(operador, 'libro-de-ventas.revisar_factura_por_emitir', factura);
   }

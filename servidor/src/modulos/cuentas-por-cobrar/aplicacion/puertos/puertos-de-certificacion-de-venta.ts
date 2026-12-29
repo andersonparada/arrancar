@@ -2,6 +2,7 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { EmisorDeDocumento } from '../../../core/contratos/facturacion-fel.contratos.js';
 import type { PedidoDeEmision } from '../../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import type { RevisionDeFacturaPorEmitir } from '../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
+import type { PlazoDeEmision } from '../../dominio/plazo-de-emision.js';
 import type { CondicionDeVenta } from '../../dominio/condicion-de-venta.js';
 import type { LineaPorCertificar } from '../../dominio/documento-por-certificar.js';
 import type { TipoDeFacturaConCertificador } from '../../dominio/forma-con-certificador.js';
@@ -41,6 +42,16 @@ export interface EmisoresDeFacturas {
 export interface AjustesDeFacturas {
   topeDeConsumidorFinalCentavos(operador: Operador): Promise<number>;
   nitEnVentasMenores(operador: Operador): Promise<NitEnVentasMenores>;
+  plazoDeEmision(operador: Operador): Promise<PlazoDeEmision>;
+}
+
+/** La solicitud de factura que ya tiene una venta, vista desde Ventas. */
+export interface SolicitudesDeLaVenta {
+  /**
+   * La deja atrás para corregirla o anular la venta. @returns la solicitud que se reemplaza, si la había.
+   * @throws SolicitudEnCurso si ya salió o pudo salir.
+   */
+  cerrar(operador: Operador, ventaId: string): Promise<string | null>;
 }
 
 /** Las órdenes al Libro de ventas y a Factura electrónica; corren en la transacción de la venta. */

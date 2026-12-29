@@ -1,5 +1,6 @@
 import type { DependenciasDeVentas } from '../aplicacion/apoyo/ventas/dependencias-de-ventas.js';
 import { CertificacionDeLaVenta } from '../aplicacion/apoyo/ventas/certificador/certificacion-de-la-venta.js';
+import type { DependenciasDeCorregirFactura } from '../aplicacion/casos-uso/ventas/corregir-factura.js';
 import type { DependenciasDeVentaConCertificador } from '../aplicacion/casos-uso/ventas/registrar-venta-con-certificador.js';
 import { RegistrarVentaCertificada } from '../aplicacion/casos-uso/ventas/registrar-venta-certificada.js';
 import { OrdenesDeFacturaEnMediador } from '../infraestructura/ordenes-de-facturas-en-mediador.js';
@@ -45,6 +46,22 @@ export function certificacionDeVentas(dependencias: DependenciasDeVentas): Certi
     ajustes: new AjustesDeFacturasEnConfiguracion(),
     ordenes: new OrdenesDeCertificacionEnMediador(),
   });
+}
+
+/** Volver a pedir la factura de una venta sin certificar (FEL-C5). */
+export function dependenciasDeCorreccion(dependencias: DependenciasDeVentas): DependenciasDeCorregirFactura {
+  return {
+    guardia: dependencias.guardia,
+    auditoria: dependencias.auditoria,
+    reloj: dependencias.reloj,
+    consultas: dependencias.consultas,
+    cartera: dependencias.cartera,
+    modulos: new ModulosDeLaCertificacionEnRegistro(),
+    ventas: new VentasQueSeCertificanDrizzle(),
+    ajustes: new AjustesDeFacturasEnConfiguracion(),
+    solicitudes: new OrdenesDeCertificacionEnMediador(),
+    certificacion: certificacionDeVentas(dependencias),
+  };
 }
 
 export function dependenciasConCertificador(dependencias: DependenciasDeVentas): DependenciasDeVentaConCertificador {

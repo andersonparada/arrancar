@@ -1,3 +1,5 @@
+import type { CorregirFactura } from '../aplicacion/casos-uso/ventas/corregir-factura.js';
+import type { CorreccionDeFacturaSolicitada } from './ventas-con-certificador.esquemas-http.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { leerDocumentoDeSolicitud } from '../../core/archivos/http/leer-documento.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
@@ -29,6 +31,7 @@ export interface CasosDeUsoDeVentas {
   registrar: RegistrarVenta;
   registrarConFactura: RegistrarVentaConFactura;
   registrarConCertificador: RegistrarVentaConCertificador;
+  corregirFactura: CorregirFactura;
   tiposDeFactura: ObtenerTiposDeFacturaDeLaVenta;
   pedidos: ListarPedidosPendientes;
   entregar: EntregarVenta;
@@ -68,6 +71,9 @@ export class VentasControlador {
     const venta = await this.casosDeUso.registrarConCertificador.ejecutar(operadorDe(solicitud), solicitud.body);
     return respuesta.status(201).send(venta);
   };
+
+  corregirFactura = (solicitud: FastifyRequest<{ Params: { ventaId: string }; Body: CorreccionDeFacturaSolicitada }>) =>
+    this.casosDeUso.corregirFactura.ejecutar(operadorDe(solicitud), { ...solicitud.params, ...solicitud.body });
 
   pedidos = (solicitud: FastifyRequest) => this.casosDeUso.pedidos.ejecutar(operadorDe(solicitud), undefined);
 
