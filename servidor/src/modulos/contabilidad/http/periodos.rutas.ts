@@ -14,14 +14,14 @@ const params = esquemaParamsDePeriodo;
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
-/** Ver los períodos y revisar un mes antes de cerrarlo. */
+/** Ver los períodos y revisar un mes antes de cerrarlo (con `post`: revisar reprocesa lo pendiente, así que escribe). */
 function rutasDeConsulta(app: Aplicacion, controlador: PeriodosControlador) {
   app.get(RUTA, {
     schema: { tags: etiquetas },
     preHandler: proteger({ permiso: 'contabilidad.periodos.ver' }),
     handler: controlador.listar,
   });
-  app.get(`${CON_PERIODO}/revision`, {
+  app.post(`${CON_PERIODO}/revision`, {
     schema: { tags: etiquetas, params },
     preHandler: proteger({ permiso: 'contabilidad.periodos.cerrar' }),
     handler: controlador.revisar,

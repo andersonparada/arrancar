@@ -65,7 +65,7 @@ const auxiliarDe = (cuentaId: string, desde: string, hasta: string) =>
   );
 
 const avisoDelMes = async (mes: number) => {
-  const revision = await exitosa(propietario().get(`/api/contabilidad/periodos/2026/${mes}/revision`));
+  const revision = await exitosa(propietario().post(`/api/contabilidad/periodos/2026/${mes}/revision`));
   return revision.hallazgos
     .filter((h: any) => h.codigo === 'lineas_sin_tercero')
     .map((h: any) => h.mensaje)
@@ -79,7 +79,7 @@ describe('lo que ya se asignó deja de avisarse', () => {
         `/api/contabilidad/reportes/auxiliar-por-tercero?desde=2026-03-01&hasta=2026-03-31&cuentaId=${cuentaId}`,
       ),
     );
-    const revision = await exitosa(propietario().get('/api/contabilidad/periodos/2026/3/revision'));
+    const revision = await exitosa(propietario().post('/api/contabilidad/periodos/2026/3/revision'));
     const aviso = revision.hallazgos.find((h: any) => h.codigo === 'lineas_sin_tercero');
     return { sinTercero: auxiliar.sinTercero, aviso: aviso?.mensaje ?? '' };
   };

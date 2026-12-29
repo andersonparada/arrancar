@@ -81,7 +81,7 @@ export class ApiPeriodos {
 
   /** Reprocesa los hechos pendientes y arma la lista de control; la huella viaja de vuelta al cerrar. */
   revisar(clave: ClaveDePeriodo) {
-    return this.http.obtener<RevisionDelCierre>(`${rutaDe(clave)}/revision`);
+    return this.http.crear<RevisionDelCierre>(`${rutaDe(clave)}/revision`, {});
   }
 
   cerrar(clave: ClaveDePeriodo, cuerpo: { huella: string; motivo?: string }) {

@@ -64,7 +64,7 @@ async function compraConNota(fecha: string) {
 async function hallazgos() {
   const dia = haceDias(diasDelEjercicio(3));
   const mes = deMes(Number(dia.slice(5, 7)), Number(dia.slice(0, 4)));
-  const { cuerpo } = await h.propietario.get(`${mes}/revision`);
+  const { cuerpo } = await h.propietario.post(`${mes}/revision`);
   return (cuerpo.hallazgos as { codigo: string; mensaje: string; nivel: string }[]).filter(
     ({ codigo }) => codigo === 'notas_de_ejercicio_anterior',
   );

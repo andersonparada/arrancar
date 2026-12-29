@@ -67,7 +67,7 @@ async function completar(de: { ajusteId: string; lineaId: string }) {
 
 const hallazgosDeSoporte = async () => {
   const mes = deMes(Number(HOY.slice(5, 7)), Number(HOY.slice(0, 4)));
-  const { cuerpo } = await h.propietario.get(`${mes}/revision`);
+  const { cuerpo } = await h.propietario.post(`${mes}/revision`);
   return (cuerpo.hallazgos as { codigo: string; mensaje: string; nivel: string }[]).filter(
     ({ codigo }) => codigo === 'soportes_de_ejercicio_anterior',
   );

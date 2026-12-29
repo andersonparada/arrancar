@@ -96,7 +96,7 @@ describe('la nota sin marca antes del inicio de la empresa (C-8)', () => {
     exigir(elDia, 201);
     exigir(await carga(p, 'cerrar'));
     exigir(await p.e.cuenta.propietario.post('/api/contabilidad/hechos/reprocesar'));
-    const revision = await p.e.cuenta.propietario.get(`${deMes(1, 2026)}/revision`);
+    const revision = await p.e.cuenta.propietario.post(`${deMes(1, 2026)}/revision`);
     const diferencias = (revision.cuerpo.hallazgos as { codigo: string; mensaje: string }[]).filter(
       ({ codigo, mensaje }) => codigo === 'cuadratura_con_diferencia' && mensaje.includes('Puente'),
     );

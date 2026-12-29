@@ -45,7 +45,7 @@ describe('anular una salida que recogió la apertura', () => {
     const diferencias = await diferenciasDeCadaMes(h.propietario, INICIO_EN_FEBRERO);
     expect(diferencias).toHaveLength(1);
     expect(diferencias[0]).toContain('2026-02-28');
-    const febrero = exigir(await h.propietario.get(`${deMes(2, 2026)}/revision`));
+    const febrero = exigir(await h.propietario.post(`${deMes(2, 2026)}/revision`));
     const mensajes = (febrero.hallazgos as { mensaje: string }[]).map(({ mensaje }) => mensaje).join(' ');
     expect(mensajes).toContain('La explica lo anterior al inicio que se corrigió después');
     expect(mensajes).not.toContain('Falta explicar');

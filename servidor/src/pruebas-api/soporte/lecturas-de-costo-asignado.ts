@@ -41,7 +41,7 @@ export async function hechoDe(asignacionId: string) {
 export async function cerrarMesesDe2025(e: EscenarioDeCostoAsignado, desde: number, hasta: number): Promise<void> {
   const propietario = propietarioDe(e.base);
   for (let mes = desde; mes <= hasta; mes += 1) {
-    const revision = await propietario.get(`${deMes(mes, 2025)}/revision`);
+    const revision = await propietario.post(`${deMes(mes, 2025)}/revision`);
     expect(revision.estado, JSON.stringify(revision.cuerpo)).toBe(200);
     const cierre = await propietario.post(`${deMes(mes, 2025)}/cerrar`, {
       ...{ huella: revision.cuerpo.huella, motivo: 'Prueba' },

@@ -280,7 +280,7 @@ describe('H10: reclasificar un movimiento bancario', () => {
     );
     expect(hecho).toMatchObject({ estado: 'sin_partida', error_detalle: expect.stringContaining('rectificar') });
     const mes = deMes(Number(HOY.slice(5, 7)), Number(HOY.slice(0, 4)));
-    const { cuerpo } = await h.propietario.get(`${mes}/revision`);
+    const { cuerpo } = await h.propietario.post(`${mes}/revision`);
     expect(cuerpo.hallazgos).toContainEqual(
       expect.objectContaining({ codigo: 'reclasificaciones_de_ejercicio_anterior', nivel: 'aviso' }),
     );

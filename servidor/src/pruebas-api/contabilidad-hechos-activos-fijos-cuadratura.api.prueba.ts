@@ -58,7 +58,7 @@ const agregarCosto = async (id: string, fecha: string, conceptoDeGastoId?: strin
 
 const diferenciasDelMes = async (mes: string): Promise<string[]> => {
   const [anio, numero] = mes.split('-').map(Number);
-  const respuesta = await cuenta.propietario.get(`${deMes(numero!, anio)}/revision`);
+  const respuesta = await cuenta.propietario.post(`${deMes(numero!, anio)}/revision`);
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
   return (respuesta.cuerpo.hallazgos as { codigo: string; mensaje: string }[])
     .filter(({ codigo }) => codigo === 'cuadratura_con_diferencia')

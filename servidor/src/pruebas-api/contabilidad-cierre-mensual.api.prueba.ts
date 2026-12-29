@@ -92,7 +92,7 @@ describe('cerrar: lo que se exige', () => {
   });
 
   it('un mes anterior al inicio de la contabilidad no existe', async () => {
-    const intento = await propietario().get(`${deMes(12, 2025)}/revision`);
+    const intento = await propietario().post(`${deMes(12, 2025)}/revision`);
     expect(intento.cuerpo.error.codigo).toBe('periodo_anterior_al_inicio');
   });
 
@@ -162,7 +162,7 @@ describe('cierre mensual: permisos y aislamiento', () => {
     });
 
     expect((await lector.get(RUTA_DE_PERIODOS)).estado).toBe(200);
-    expect((await lector.get(`${deMes(3)}/revision`)).estado).toBe(403);
+    expect((await lector.post(`${deMes(3)}/revision`)).estado).toBe(403);
     expect((await lector.post(`${deMes(3)}/cerrar`, { huella: 'a'.repeat(64) })).estado).toBe(403);
     expect((await lector.post(`${deMes(3)}/reabrir`, { motivo: 'x' })).estado).toBe(403);
     expect((await lector.post(`${deMes(3)}/regenerar`, {})).estado).toBe(403);

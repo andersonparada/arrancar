@@ -124,7 +124,7 @@ describe('una labor anterior al inicio que la apertura traía', () => {
     const diferencias = await diferenciasDeCadaMes(propietario, INICIO);
 
     expect(diferencias[0]).toContain('2026-02-28');
-    const febrero = await propietario.get(`${deMes(2, 2026)}/revision`);
+    const febrero = await propietario.post(`${deMes(2, 2026)}/revision`);
     const mensajes = (febrero.cuerpo.hallazgos as { mensaje: string }[]).map(({ mensaje }) => mensaje);
     expect(mensajes.join(' ')).toContain('La explica lo anterior al inicio que se corrigió después');
     expect(mensajes.join(' ')).not.toContain('Falta explicar');

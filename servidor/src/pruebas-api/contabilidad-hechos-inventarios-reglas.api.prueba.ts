@@ -110,7 +110,7 @@ describe('el puente de inventario con el módulo apagado', () => {
     ok(apagado, 200);
     const mes = deMes(Number(HOY.slice(5, 7)), Number(HOY.slice(0, 4)));
 
-    const { cuerpo } = await h.propietario.get(`${mes}/revision`);
+    const { cuerpo } = await h.propietario.post(`${mes}/revision`);
 
     expect(cuerpo.hallazgos).toContainEqual(
       expect.objectContaining({ codigo: 'puente_sin_modulo', nivel: 'pide_motivo' }),

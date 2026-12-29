@@ -54,7 +54,7 @@ async function compraEnOtraEmpresaDeLaCuenta(): Promise<void> {
 
 async function diferencias(): Promise<string[]> {
   const [anio, mes] = HOY.split('-').map(Number);
-  const revision = await p.e.cuenta.propietario.get(`${deMes(mes!, anio)}/revision`);
+  const revision = await p.e.cuenta.propietario.post(`${deMes(mes!, anio)}/revision`);
   exigir(revision);
   return (revision.cuerpo.hallazgos as { codigo: string; mensaje: string }[])
     .filter(({ codigo }) => codigo === 'cuadratura_con_diferencia')

@@ -30,7 +30,7 @@ const hallazgosDeInventarios = async () =>
 describe('auxiliar en cero contra mayor con saldo', () => {
   it('sin movimientos no hay hallazgos, aunque los demás tipos no tengan cuenta', async () => {
     expect(await hallazgosDeInventarios()).toEqual([]);
-    const revision = await h.propietario.get(
+    const revision = await h.propietario.post(
       `/api/contabilidad/periodos/${HOY.slice(0, 4)}/${Number(HOY.slice(5, 7))}/revision`,
     );
     expect(JSON.stringify(revision.cuerpo)).not.toContain('Repuestos');

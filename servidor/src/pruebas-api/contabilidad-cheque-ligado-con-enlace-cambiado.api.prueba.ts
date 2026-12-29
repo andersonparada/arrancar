@@ -89,7 +89,7 @@ describe('el enlace de la transitoria cambiado con un cheque ligado contra ella'
     await enlazarRol(e.mundo.escenario, { rol: 'apertura_por_regularizar', llave: null, cuentaId: nueva });
 
     const mes = deMes(Number(HOY.slice(5, 7)), Number(HOY.slice(0, 4)));
-    const { hallazgos } = exigir(await e.propietario().get(`${mes}/revision`));
+    const { hallazgos } = exigir(await e.propietario().post(`${mes}/revision`));
 
     expect(hallazgos).toContainEqual(
       expect.objectContaining({ nivel: 'pide_motivo', mensaje: expect.stringContaining('1.7 Cuenta 1.7') }),

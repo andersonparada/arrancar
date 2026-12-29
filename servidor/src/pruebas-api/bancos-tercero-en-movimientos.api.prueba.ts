@@ -239,7 +239,7 @@ describe('lo que Contabilidad avisa', () => {
   });
 
   it('la revisión del cierre avisa las líneas sin tercero, sin pedir motivo por ellas', async () => {
-    const revision = await exitosa(propietario().get('/api/contabilidad/periodos/2026/2/revision'));
+    const revision = await exitosa(propietario().post('/api/contabilidad/periodos/2026/2/revision'));
 
     const aviso = revision.hallazgos.find((h: any) => h.codigo === 'lineas_sin_tercero');
     expect(aviso).toMatchObject({ nivel: 'aviso', mensaje: expect.stringContaining('1.5 Anticipos de clientes') });
