@@ -13,6 +13,12 @@ const partidaFalsa = (id: string) =>
     instantanea: () => ({ hechoEventoId: `evento-${id}` }),
   }) as unknown as Partida;
 
+/** Una línea de lectura reservada (un embargo) y una corriente. */
+const lineas = [
+  { referenciaReservada: 'Orden 7', terceroId: 't1', terceroNombre: 'Ana Pérez' },
+  { referenciaReservada: null, terceroId: 't2', terceroNombre: 'Proveedor' },
+];
+
 function armar(conReversaAjena: boolean) {
   const original = partidaFalsa('p1');
   const dependencias = {
@@ -24,7 +30,8 @@ function armar(conReversaAjena: boolean) {
     reprocesador: { ejecutar: vi.fn() },
     partidas: { guardar: vi.fn(), tieneReversa: async () => conReversaAjena },
     consultasDePartidas: {
-      obtener: async (id: string) => (id === 'p1' ? { numero: 45, reversadaPorId: 'r1' } : { fecha: '2026-04-02' }),
+      obtener: async (id: string) =>
+        id === 'p1' ? { numero: 45, reversadaPorId: 'r1', lineas } : { fecha: '2026-04-02' },
     },
     auditoria: { registrar: vi.fn() },
   } as unknown as DependenciasDeRegeneracion;
@@ -48,5 +55,18 @@ describe('RegenerarPeriodo con reversas', () => {
     const { caso } = armar(false);
 
     await expect(caso.ejecutar(operador, marzo)).resolves.toMatchObject({ anuladas: 1 });
+  });
+});
+
+describe('RegenerarPeriodo y la auditoría', () => {
+  it('no guarda el tercero de las líneas de lectura reservada', async () => {
+    const { caso, dependencias } = armar(false);
+
+    await caso.ejecutar(operador, marzo);
+
+    const [entrada] = vi.mocked(dependencias.auditoria.registrar).mock.calls[0]!;
+    expect(entrada.anterior).toMatchObject({
+      lineas: [{ terceroId: null, terceroNombre: null }, { terceroNombre: 'Proveedor' }],
+    });
   });
 });
