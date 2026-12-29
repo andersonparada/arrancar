@@ -29,16 +29,18 @@ function seOmite(hijo: Element, padre: Element): boolean {
 
 function convertir(elemento: Element): NodoXml {
   const nodos = Array.from(elemento.childNodes as unknown as ArrayLike<Node>);
-  const hijos = nodos.filter((n): n is Element => n.nodeType === ELEMENTO);
+  const elementos = nodos.filter((n): n is Element => n.nodeType === ELEMENTO);
+  const hijos = elementos.filter((hijo) => !seOmite(hijo, elemento)).map(convertir);
   const atributos = Array.from(elemento.attributes).filter((a) => a.name !== 'xmlns' && a.prefix !== 'xmlns');
+  const texto = nodos
+    .filter((n) => TEXTO.includes(n.nodeType))
+    .map((n) => n.nodeValue)
+    .join('');
   return {
     nombre: nombreDe(elemento),
     atributos: Object.fromEntries(atributos.map((a) => [a.name, a.value])),
-    hijos: hijos.filter((hijo) => !seOmite(hijo, elemento)).map(convertir),
-    texto: nodos
-      .filter((n) => TEXTO.includes(n.nodeType))
-      .map((n) => n.nodeValue)
-      .join(''),
+    hijos,
+    texto: hijos.length > 0 && !texto.trim() ? null : texto,
   };
 }
 
