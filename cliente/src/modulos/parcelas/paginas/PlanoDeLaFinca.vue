@@ -2,15 +2,18 @@
 import { useRouter } from 'vue-router';
 import { MapPinned } from 'lucide-vue-next';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import FiltrosDelPlano from '../componentes/dibujos/FiltrosDelPlano.vue';
 import LienzoDelPlano from '../componentes/dibujos/LienzoDelPlano.vue';
 import ListaDelPlano from '../componentes/dibujos/ListaDelPlano.vue';
+import { textoSinParcelas } from '../composables/dibujos/plano-de-finca';
 import { usarPlanoDeFinca } from '../composables/dibujos/usar-plano-de-finca';
 import { usarAjustesDeSuperficie } from '../composables/superficie/usar-ajustes-de-superficie';
 import { VENTANAS_PARCELAS } from '../textos';
 
 const ventana = VENTANAS_PARCELAS.plano;
+const vacio = textoSinParcelas(usarSesion().puede('parcelas.parcelas.crear'));
 const router = useRouter();
 const p = usarPlanoDeFinca();
 const { localidadId, localidades, plano, cargando, filtros, visibles, lienzo, figuras, opciones, aqui } = p;
@@ -33,8 +36,8 @@ const abrir = (parcelaId: string) =>
     <EstadoVacio
       v-else-if="!localidades.length"
       :icono="MapPinned"
-      titulo="Todavía no hay parcelas"
-      descripcion="Registre las parcelas de su finca; después podrá dibujarlas caminando."
+      :titulo="vacio.titulo"
+      :descripcion="vacio.descripcion"
     />
     <template v-else>
       <LienzoDelPlano

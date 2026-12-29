@@ -58,7 +58,12 @@ const formulario = defineModel<FormularioDeMarco>({ required: true });
         </li>
       </ul>
 
-      <form v-if="puedeEditar" class="mt-5 grid gap-4 sm:grid-cols-3" novalidate @submit.prevent="$emit('guardar')">
+      <form
+        v-if="puedeEditar"
+        class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0"
+        novalidate
+        @submit.prevent="$emit('guardar')"
+      >
         <CampoNumero
           v-model="formulario.ejercicio"
           etiqueta="Desde el ejercicio"

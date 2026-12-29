@@ -38,6 +38,10 @@ export class DocumentoDeInteresInvalido extends DatoInvalido {
   readonly codigo = 'documento_de_interes_invalido';
 }
 
+export class ImporteDeInteresInvalido extends DatoInvalido {
+  readonly codigo = 'importe_de_interes_invalido';
+}
+
 /** Se documenta o condona a lo sumo el interés pendiente. */
 export class InteresExcedeLoPendiente extends ReglaDeNegocioInfringida {
   readonly codigo = 'interes_excede_lo_pendiente';

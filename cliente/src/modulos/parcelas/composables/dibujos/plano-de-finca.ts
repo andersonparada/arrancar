@@ -113,3 +113,15 @@ export function localidadesDe(parcelas: { localidadId: string; localidadNombre: 
   const porId = new Map(parcelas.map((p) => [p.localidadId, p.localidadNombre]));
   return porTexto([...porId].map(([valor, texto]) => ({ valor, texto })));
 }
+
+/** El plano sin ninguna parcela: a quien no puede crearlas no se le pide que las registre. */
+export const textoSinParcelas = (puedeCrear: boolean): { titulo: string; descripcion: string } =>
+  puedeCrear
+    ? {
+        titulo: 'Todavía no hay parcelas',
+        descripcion: 'Registre las parcelas de su finca; después podrá dibujarlas caminando.',
+      }
+    : {
+        titulo: 'No hay parcelas para mostrarle',
+        descripcion: 'No tiene ninguna asignada o todavía no se han registrado. Pida que le asignen las suyas.',
+      };

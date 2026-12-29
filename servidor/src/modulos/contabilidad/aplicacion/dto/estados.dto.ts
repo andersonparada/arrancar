@@ -58,6 +58,8 @@ export interface BalanceGeneralDto extends EncabezadoDeEstadoDto {
   totalPatrimonio: ParDeImportesDto;
   /** El activo iguala al pasivo más el patrimonio en el corte y en el comparativo. */
   cuadra: boolean;
+  /** Lo que hay que revisar junto a las cifras: rubros de activo o de pasivo con el saldo al revés. */
+  notas: string[];
   renglones: RenglonDeEstadoDto[];
 }
 

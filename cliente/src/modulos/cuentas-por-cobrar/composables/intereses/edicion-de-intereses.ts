@@ -33,6 +33,22 @@ export const textoDelSugerido = (sugerido: DocumentoSugerido): string => NOMBRES
 
 export const AVISO_SIN_FACTURA = 'Cobrar el interés sin factura no lo libera de IVA ni de ISR.';
 
+/**
+ * Lo calculado y qué se hizo con ello. Lo documentado no es dinero cobrado (el documento puede seguir sin pagarse), y el
+ * IVA que manda el servidor es el de lo que falta documentar: va junto a esa cifra.
+ */
+export function textoDeLoLiquidado({ interes, documentado, condonado, pendiente, iva }: InteresDeCargo): string {
+  const conDocumento =
+    Number(documentado) > 0
+      ? `${formatearMonto(documentado)} (si ya lo pagó, se ve en la cartera)`
+      : formatearMonto(documentado);
+  const impuesto = Number(iva) > 0 ? ` (IVA incluido ${formatearMonto(iva)})` : '';
+  return (
+    `Interés calculado ${formatearMonto(interes)}: en documento ${conDocumento}, condonado ` +
+    `${formatearMonto(condonado)}, por documentar ${formatearMonto(pendiente)}${impuesto}.`
+  );
+}
+
 const dosDecimales = (valor: number): string => valor.toFixed(2);
 
 /** «1.50 % mensual (18.00 % anual)», como pide el pacto. */

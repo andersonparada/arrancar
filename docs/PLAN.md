@@ -9181,3 +9181,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   con fecha de la factura y anularla lo devuelve. Permiso `libro-de-compras.documentos.respaldar` y filtro «Recibos sin
   factura». Migraciones `0048` y `0049` del Libro de compras. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-QUE-LLEGA-DESPUES.md`.
+- **2026-12-29 · QA-21-R (lo que confundía en comisiones, mora, factura que llega después, parcelas y estados).** Sin
+  cambios de cálculo ni de permisos y sin migración: la mora dice el IVA de lo que falta documentar y no llama «cobrado» a
+  lo documentado; la boleta de solo comisión explica asueto y sexta parte; el balance señala los rubros en negativo y el
+  flujo nombra las depreciaciones; una fila de coordenadas sin Y se dice como tal. Falta verlo en navegador. Detalle y
+  pendientes en `docs/modulos/planes-2026-12-28/QA-21.md`.

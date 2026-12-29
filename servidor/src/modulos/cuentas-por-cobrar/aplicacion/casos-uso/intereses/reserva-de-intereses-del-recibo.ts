@@ -21,7 +21,7 @@ const SIN_RESERVA: ReservaDeInteresesDto = { monto: null, texto: null };
 
 const reserva = (centavos: number): ReservaDeInteresesDto => ({
   monto: deCentavos(centavos),
-  texto: `Este pago no incluye los intereses por mora pendientes de Q${deCentavosConMiles(centavos)}, que se reservan.`,
+  texto: `Este pago no incluye los intereses por mora pendientes de Q ${deCentavosConMiles(centavos)}, que se reservan.`,
 });
 
 type DependenciasDeReserva = DependenciasDeIntereses & { permisosDeUsuario: PermisosDeUsuario };

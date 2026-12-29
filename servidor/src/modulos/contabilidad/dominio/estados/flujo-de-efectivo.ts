@@ -50,7 +50,15 @@ const aporteDeBalance = ({ cuentas, movimientos }: DatosDelFlujo) =>
 
 const ordenDelRubro = (clave: string) => (clave === SIN_RUBRO ? RUBROS.length : RUBROS.indexOf(clave as Rubro));
 
-const nombreDeLaVariacion = (clave: string) =>
+/** En operación, lo que mueve estos rubros es su depreciación o amortización acumulada: no salió dinero. */
+const SIN_SALIDA_DE_DINERO: Partial<Record<Rubro, string>> = {
+  propiedad_planta_y_equipo: 'Depreciaciones de Propiedad, planta y equipo',
+  propiedades_de_inversion: 'Depreciaciones de Propiedades de inversión',
+  intangibles: 'Amortizaciones de Intangibles',
+};
+
+const nombreDeLaVariacion = (clave: string, actividad: ClaseDeActividad) =>
+  (actividad === 'operacion' && SIN_SALIDA_DE_DINERO[clave as Rubro]) ||
   `Variación en ${clave === SIN_RUBRO ? 'otras cuentas' : NOMBRES_DE_RUBRO[clave as Rubro]}`;
 
 /** Las variaciones de las cuentas de balance de una actividad, por rubro y en el orden de los rubros. */
@@ -63,7 +71,7 @@ function variacionesDe(actividad: ClaseDeActividad, datos: DatosDelFlujo): FilaD
   }
   return [...porRubro]
     .sort(([a], [b]) => ordenDelRubro(a) - ordenDelRubro(b))
-    .map(([clave, importeCentavos]) => ({ clave, nombre: nombreDeLaVariacion(clave), importeCentavos }));
+    .map(([clave, importeCentavos]) => ({ clave, nombre: nombreDeLaVariacion(clave, actividad), importeCentavos }));
 }
 
 const sinClasificar = (datos: DatosDelFlujo) =>

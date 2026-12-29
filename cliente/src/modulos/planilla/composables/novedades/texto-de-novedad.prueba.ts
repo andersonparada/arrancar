@@ -17,6 +17,15 @@ describe('textoDeNovedad', () => {
     );
   });
 
+  it('en las horas con recargo de un destajo dice lo producido', () => {
+    const horas = novedad({
+      clase: 'horas_en_descanso_o_asueto',
+      cantidad: '4.00',
+      loProducido: { cantidad: '20.00', unidad: 'caja' },
+    });
+    expect(textoDeNovedad(horas, numero)).toBe('Trabajo en descanso o asueto (horas) · #4.00 · produjo 20 cajas');
+  });
+
   it('un monto oculto por falta de permiso solo dice la clase', () => {
     expect(textoDeNovedad(novedad({ clase: 'monto', monto: null, cantidad: null }), numero)).toBe('Monto único');
   });

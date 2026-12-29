@@ -63,6 +63,7 @@ function problemasDeLasCifras(edicion: EdicionDeComision): Record<string, string
   if (!FORMA_DEL_MONTO.test(sinMiles(edicion.bruta.trim()))) problemas.bruta = formato;
   if (!FORMA_DEL_MONTO.test(devueltas(edicion))) problemas.devoluciones = formato;
   if (Object.keys(problemas).length) return problemas;
+  if (aCentavos(sinMiles(edicion.bruta.trim())) === 0) return { bruta: 'La comisión debe ser mayor que cero.' };
   if (aCentavos(devueltas(edicion)) > 0 && !edicion.netaPorContrato) {
     problemas.devoluciones = 'Solo se restan si el contrato dice que se paga sobre ventas netas. Márquelo o deje cero.';
   } else if (comisionPorPagar(edicion) === null) {

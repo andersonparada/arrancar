@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { InteresDeCargo } from '../../servicios/tipos-de-intereses';
 import { aplicarAlMasViejo } from '../cobros/edicion-de-cobro';
 import {
@@ -9,6 +10,7 @@ import {
   problemaDelReparto,
   repartirElDocumento,
   textoDeLaTasa,
+  textoDeLoLiquidado,
 } from './edicion-de-intereses';
 
 const referencia = {
@@ -70,5 +72,28 @@ describe('edición de los intereses por mora', () => {
     const prioridades = prioridadesDelPago([cargo('b', '1.00')], ['i']);
     expect(aplicarAlMasViejo(saldos, 108_000, prioridades)).toEqual({ i: '80.00', b: '1000.00' });
     expect(aplicarAlMasViejo(saldos, 108_000)).toEqual({ a: '1000.00', b: '80.00' });
+  });
+});
+
+describe('textoDeLoLiquidado (QA-21)', () => {
+  const cargo = (cambios: Partial<InteresDeCargo>) =>
+    ({
+      interes: '438.90',
+      documentado: '0.00',
+      condonado: '100.00',
+      pendiente: '338.90',
+      ...cambios,
+    }) as InteresDeCargo;
+
+  it('el IVA va junto a lo que falta documentar, que es de lo que es', () => {
+    const texto = textoDeLoLiquidado(cargo({ iva: '36.31' }));
+    expect(texto).toContain(`por documentar ${formatearMonto('338.90')} (IVA incluido ${formatearMonto('36.31')})`);
+  });
+
+  it('lo documentado no se llama cobrado y sin IVA no se menciona', () => {
+    const texto = textoDeLoLiquidado(cargo({ documentado: '338.90', pendiente: '0.00', iva: '0.00' }));
+    expect(texto).toContain(`en documento ${formatearMonto('338.90')} (si ya lo pagó, se ve en la cartera)`);
+    expect(texto).not.toContain('cobrado');
+    expect(texto).not.toContain('IVA');
   });
 });

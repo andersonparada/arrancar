@@ -32,6 +32,8 @@ export interface NovedadDto {
   periodoDePrestacion: string | null;
   /** Lo que sustenta una comisión; nulo en lo demás y para quien no ve montos. */
   comision?: DetalleDeComision | null;
+  /** En las horas con recargo de un destajo, lo que se produjo en ellas. */
+  loProducido?: { cantidad: string; unidad: string };
   /** La jornada de la que salió, si es de una cuadrilla: se corrige desde ella. */
   jornadaDeCuadrillaId: string | null;
   /** Solo al registrarla: algo que conviene revisar y no impidió guardarla. */

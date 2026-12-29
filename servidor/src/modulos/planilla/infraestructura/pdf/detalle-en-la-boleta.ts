@@ -16,8 +16,8 @@ const LARGO_DE_LAS_LABORES = 45;
 
 const COLUMNAS = [
   { titulo: 'Fecha', x: 0, ancho: 56, derecha: false },
-  { titulo: 'Labor', x: 60, ancho: 198, derecha: false },
-  { titulo: 'Se paga por', x: 262, ancho: 68, derecha: false },
+  { titulo: 'Labor', x: 60, ancho: 188, derecha: false },
+  { titulo: 'Se paga por', x: 250, ancho: 80, derecha: false },
   { titulo: 'Cantidad', x: 332, ancho: 52, derecha: true },
   { titulo: 'Precio', x: 388, ancho: 64, derecha: true },
   { titulo: 'Importe', x: 456, ancho: 76, derecha: true },

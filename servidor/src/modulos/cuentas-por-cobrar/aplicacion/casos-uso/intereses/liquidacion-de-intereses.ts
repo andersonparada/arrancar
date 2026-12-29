@@ -4,6 +4,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { validarDocumentoDeInteres } from '../../../dominio/intereses/documento-de-interes.js';
 import {
   DocumentoDeInteresInvalido,
+  ImporteDeInteresInvalido,
   InteresExcedeLoPendiente,
 } from '../../../dominio/intereses/errores-de-intereses.js';
 import {
@@ -32,7 +33,8 @@ async function pendientesDe(dependencias: DependenciasDeIntereses, { clienteId, 
   const intereses = await interesDeLosCargos(dependencias, { clienteId, hasta });
   return lineas.map(({ cargoId, centavos }) => {
     const interes = intereses.find((i) => i.cargo.id === cargoId);
-    if (!interes || centavos <= 0 || centavos > interes.pendienteCentavos) {
+    if (centavos <= 0) throw new ImporteDeInteresInvalido('El importe debe ser mayor que cero.');
+    if (!interes || centavos > interes.pendienteCentavos) {
       throw new InteresExcedeLoPendiente(
         `El interés pendiente al ${hasta} es Q${deCentavos(interes?.pendienteCentavos ?? 0)}: no se puede cobrar ni perdonar más.`,
       );

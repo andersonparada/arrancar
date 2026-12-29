@@ -125,7 +125,8 @@ export function resumenDeAutorizacion(documentos: readonly DocumentoPorPagar[]):
   const cargos = documentos.filter(({ clase }) => clase === 'cargo');
   const cuantos = documentos.length === 1 ? 'el documento marcado' : `los ${documentos.length} documentos marcados`;
   const aprobado = cargos.length > 0 ? ` Se aprueban a pagar ${aprobadoPorMoneda(cargos).join(' y ')}.` : '';
-  return `Se autorizarán ${cuantos}.${aprobado}`;
+  const autorizar = documentos.length === 1 ? 'Se autorizará' : 'Se autorizarán';
+  return `${autorizar} ${cuantos}.${aprobado}`;
 }
 
 export const MOTIVO_DE_VENCIMIENTO_SALDADO =

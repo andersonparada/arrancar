@@ -5,6 +5,7 @@ import type { BalanceGeneralDto } from '../../dto/estados.dto.js';
 import { ArmadorDeEstados } from './armador-de-estados.js';
 import { encabezadoDeEstado, type DependenciasDeEstados } from './dependencias-de-estados.js';
 import { parDeImportes, seccionComparativaADto } from './formato-de-estados.js';
+import { notasDelBalance } from './notas-del-balance.js';
 import { renglonesDelBalance } from './renglones-de-estado.js';
 
 export interface FiltroDelBalanceGeneral {
@@ -45,6 +46,7 @@ export class VerBalanceGeneral {
         ...partes,
         renglones: renglonesDelBalance(partes),
         cuadra: actual.cuadra && anterior.cuadra,
+        notas: notasDelBalance(actual),
       };
     });
   }

@@ -142,8 +142,20 @@ function porPosicion(celdas: string[], leer: Lector): Columnas | null {
   return par && elegir(celdas, { x: par[0], y: par[1], nombre: -1 });
 }
 
+/** «3 500200»: el número del punto y una sola coordenada; sin esto el número se leería como la X. */
+function sinLaY(columnas: Columnas, leer: Lector): Columnas {
+  const { nombre, x, y } = columnas;
+  const esPunto = !nombre && /^\d{1,3}$/.test(x) && tamanoDe(y, leer) >= TAMANO_DE_COORDENADA;
+  return esPunto ? { nombre: x, x: y, y: '' } : columnas;
+}
+
 /** Separada por espacios, X e Y son las dos últimas. `null` si hay varias columnas y no se sabe cuáles son. */
 export function columnasDe(linea: string, tabla: Tabla, leer: Lector): Columnas | null {
+  const columnas = repartir(linea, tabla, leer);
+  return columnas && sinLaY(columnas, leer);
+}
+
+function repartir(linea: string, tabla: Tabla, leer: Lector): Columnas | null {
   const separadas = celdasDe(linea, leer);
   if (!separadas) {
     const partes = linea.trim().split(/,?\s+/);

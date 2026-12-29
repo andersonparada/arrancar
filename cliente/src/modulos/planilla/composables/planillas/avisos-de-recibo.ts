@@ -21,7 +21,8 @@ const TEXTOS: Record<string, TextoDeAviso> = {
   ...TEXTOS_DEL_SEPTIMO,
   ...TEXTOS_DE_PRESTACION,
   datos_incompletos: {
-    texto: 'Falta su DPI o su fecha de nacimiento. Complételo desde su ficha y vuelva a calcular.',
+    texto:
+      'Falta su DPI o su fecha de nacimiento. Complételo desde su ficha; si la planilla sigue en borrador o calculada, vuelva a calcular.',
     gravedad: 'revisar',
   },
   cuota_del_igss_recortada: { texto: 'La cuota del IGSS bajó porque cambió el salario', gravedad: 'revisar' },

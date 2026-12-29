@@ -101,6 +101,10 @@ export const MOTIVOS_FUERA_DEL_LIBRO: Record<MotivoFueraDelLibro, string> = {
     'Recibo FEL emitido a la empresa (no es documento del IVA): se registra para respaldar el gasto o la donación, sin crédito fiscal.',
 };
 
+/** Un recibo que ya tiene factura: sus cifras son las de antes y lo fiscal se lee en ella. */
+export const textoDelReciboConFactura = (factura: string): string =>
+  `Las cifras de aquí son las del recibo. A la SAT se reporta su factura ${factura}: el crédito fiscal y el costo salen de ella.`;
+
 const ADVERTENCIA_DE_ISR = ' Puede no ser deducible del ISR.';
 
 /** El texto de por qué un documento queda fuera del libro; agrega la advertencia del ISR si la empresa tiene ISR sobre utilidades. */
