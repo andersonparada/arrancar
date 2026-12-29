@@ -80,3 +80,33 @@ export class ApiDibujos {
 }
 
 export const apiDibujos = new ApiDibujos(clienteHttp);
+
+export interface ParcelaDelPlano {
+  parcelaId: string;
+  madreId: string | null;
+  nivel: number;
+  codigo: string;
+  nombre: string;
+  tipoNombre: string;
+  usoVigente: string | null;
+  caminada: boolean;
+  areaCalculadaM2: string;
+  margenM2: string | null;
+  geometria: Dibujo['geometria'];
+}
+
+export interface PlanoDeLocalidad {
+  parcelas: ParcelaDelPlano[];
+  sinDibujo: { parcelaId: string; codigo: string; nombre: string }[];
+  avisos: { parcelaId: string; mensaje: string }[];
+}
+
+export class ApiPlano {
+  constructor(private readonly http: ClienteHttp) {}
+
+  obtener(localidadId: string) {
+    return this.http.obtener<PlanoDeLocalidad>('/parcelas/plano', { localidadId });
+  }
+}
+
+export const apiPlano = new ApiPlano(clienteHttp);

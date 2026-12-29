@@ -15,6 +15,10 @@ export const VENTANAS_PARCELAS = {
     nuevo: 'Nueva parcela',
     editar: 'Editar parcela',
   },
+  plano: {
+    titulo: 'Plano de la finca',
+    descripcion: 'Las parcelas dibujadas de cada finca, en un solo plano.',
+  },
   contratos: {
     titulo: 'Contratos de tenencia',
     descripcion: 'Arrendamientos, usufructos, comodatos y aparcerías de las parcelas, recibidos u otorgados.',

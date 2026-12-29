@@ -1,4 +1,4 @@
-import { CalendarClock, FileSignature, LandPlot, MapPinned, Shapes } from 'lucide-vue-next';
+import { CalendarClock, FileSignature, LandPlot, Map as IconoDePlano, MapPinned, Shapes } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PARCELAS } from './textos';
 import { VENTANAS_PARCELAS } from './textos';
@@ -49,6 +49,12 @@ export const moduloParcelas: DefinicionModuloCliente = {
       meta: { permiso: 'parcelas.dibujos.crear', titulo: 'Caminar el terreno' },
     },
     {
+      path: '/parcelas/plano',
+      name: 'parcelas.plano',
+      component: () => import('./paginas/PlanoDeLaFinca.vue'),
+      meta: { permiso: 'parcelas.parcelas.ver', titulo: VENTANAS_PARCELAS.plano.titulo },
+    },
+    {
       path: '/parcelas/contratos',
       name: 'parcelas.contratos',
       component: () => import('./paginas/ListaDeContratos.vue'),
@@ -94,6 +100,13 @@ export const moduloParcelas: DefinicionModuloCliente = {
           ruta: '/parcelas/parcelas',
           destacada: 1,
           icono: MapPinned,
+          seccion: 'administracion',
+          permiso: 'parcelas.parcelas.ver',
+        },
+        {
+          titulo: VENTANAS_PARCELAS.plano.titulo,
+          ruta: '/parcelas/plano',
+          icono: IconoDePlano,
           seccion: 'administracion',
           permiso: 'parcelas.parcelas.ver',
         },
