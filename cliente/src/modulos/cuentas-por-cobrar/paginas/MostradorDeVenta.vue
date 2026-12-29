@@ -12,9 +12,8 @@ import { usarMostrador } from '../composables/usar-mostrador';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 const mostrador = usarMostrador();
-const { sesion, catalogo, puesto, carrito, cobro, bloqueo, dia, cajas, listo } = mostrador;
-const { existencia, menu, busqueda } = dia;
-const { cobroAbierto, productoConDescuento, nuevaVenta, esPedido } = mostrador;
+const { sesion, catalogo, puesto, carrito, cobro, bloqueo, dia, cajas, listo, opciones } = mostrador;
+const [{ existencia, menu, busqueda }, { cobroAbierto, productoConDescuento, nuevaVenta, esPedido }] = [dia, mostrador];
 </script>
 
 <template>
@@ -97,6 +96,7 @@ const { cobroAbierto, productoConDescuento, nuevaVenta, esPedido } = mostrador;
     :lineas="carrito.lineas.value"
     :total-en-centavos="carrito.totales.value.total"
     v-bind="{ medios: mostrador.medios.value, soloEfectivo: mostrador.soloEfectivo.value }"
+    :opciones="opciones"
     :motivo-pedido="catalogo.datos.value.pideMotivoDeControl || cobro.motivoPedido.value"
     :cobrando="cobro.cobrando.value"
     :autorizacion="cobro.autorizacionPedida.value"

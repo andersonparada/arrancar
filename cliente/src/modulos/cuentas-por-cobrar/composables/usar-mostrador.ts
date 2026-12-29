@@ -20,6 +20,7 @@ import { usarMenuDelMostrador } from './usar-menu-del-mostrador';
 import { admitePedido } from './ventas/condicion-de-venta';
 import { usarPermisosDeVenta } from './ventas/usar-permisos-de-venta';
 import { usarPuestoDeVenta } from './usar-puesto-de-venta';
+import { usarPreguntaDeOpciones } from './usar-pregunta-de-opciones';
 
 /** El cobro de la venta de este puesto: caja, forma y carrito se leen en el momento de cobrar. */
 function cobroDelPuesto(puesto: ReturnType<typeof usarPuestoDeVenta>, carrito: ReturnType<typeof usarCarrito>) {
@@ -166,7 +167,8 @@ function pantallaDe(
 export function usarMostrador() {
   const catalogo = usarCatalogoDelMostrador();
   const puesto = usarPuestoDeVenta(catalogo.datos);
-  const carrito = usarCarrito();
+  const opciones = usarPreguntaDeOpciones(() => catalogo.datos.value);
+  const carrito = usarCarrito(opciones.preguntar);
   const cobro = cobroDelPuesto(puesto, carrito);
   retomarLoPendiente(puesto, carrito, cobro);
   const nuevaVenta = nuevaVentaDe(cobro, carrito);
@@ -181,7 +183,7 @@ export function usarMostrador() {
 
   return {
     vaciar: vaciarSinPerderla(carrito, cobro),
-    ...{ sesion: usarSesion(), catalogo, puesto, carrito, cobro, dia, nuevaVenta },
+    ...{ sesion: usarSesion(), catalogo, puesto, carrito, cobro, dia, nuevaVenta, opciones },
     bloqueo: bloqueoDelPuesto(cobro, alCambiarDeUsuario),
     ...estadoDeVentanas(catalogo, cobro, puesto.esDirecta),
     ...pantallaDe(puesto, catalogo, dia),
