@@ -1471,7 +1471,7 @@ Ninguna bloquea el primer paso (CT-0a) ni CT-1 a CT-2; §15 dice qué parte de q
 
 ## CT-7 programado: decisiones (2026-11-29)
 
-- **Revisar** (`GET /contabilidad/periodos/:ejercicio/:mes/revision`, `periodos.cerrar`) toma el candado de contabilizar,
+- **Revisar** (`POST /contabilidad/periodos/:ejercicio/:mes/revision`, `periodos.cerrar`) toma el candado de contabilizar,
   reprocesa **todos** los hechos pendientes de la empresa (`ReprocesarHechos`, hasta 5 pasadas de 2,000) y arma la lista de
   control con una **huella** (sha256 de hallazgos y cifras). Escribe lo que escribe el reproceso: por eso es `periodos.cerrar`.
 - **Cerrar** (`POST …/cerrar`, `{ huella, motivo? }`): crea los meses del ejercicio desde el del inicio de la contabilidad

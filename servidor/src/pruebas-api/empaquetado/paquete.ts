@@ -68,7 +68,9 @@ async function armar(codigo: CodigoPorRuta, destino: string): Promise<void> {
   });
 }
 
+/** Con el reloj adelantado (`probar-en-fecha.sh`) todo parece viejo, también lo que usa otra corrida: no se borra nada. */
 function borrarPaquetesViejos(): void {
+  if (process.env.DESFASE_DEL_RELOJ) return;
   const limite = Date.now() - HORAS_SIN_USO * 3_600_000;
   for (const nombre of readdirSync(PAQUETES)) {
     const carpeta = join(PAQUETES, nombre);
