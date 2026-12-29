@@ -83,6 +83,10 @@ export function ajustarAlTipo(edicion: EdicionDeProducto): void {
   else if (edicion.componentes.length === 0) edicion.componentes = [COMPONENTE_NUEVO()];
 }
 
+/** Sin el dato en lo leído no se toca: el servidor conserva el que tenga. */
+const exencionLeida = ({ escenarioDeExencion }: Producto) =>
+  escenarioDeExencion === undefined ? {} : { escenarioDeExencion: textoDeEdicion(escenarioDeExencion) };
+
 /** La ventana abierta con los datos del producto, o vacía si es nuevo. */
 export function edicionDe(producto?: Producto): EdicionDeProducto {
   if (!producto) return { abierta: true, id: null, ...PRODUCTO_NUEVO() };
@@ -101,9 +105,7 @@ export function edicionDe(producto?: Producto): EdicionDeProducto {
     categoriaDeVenta: textoDeEdicion(producto.categoriaDeVenta),
     conceptoDeIngresoId: producto.conceptoDeIngresoId,
     claseFiscal: producto.claseFiscal,
-    ...(producto.escenarioDeExencion !== undefined && {
-      escenarioDeExencion: textoDeEdicion(producto.escenarioDeExencion),
-    }),
+    ...exencionLeida(producto),
     activo: producto.activo,
     componentes: producto.componentes.map(({ productoId, cantidad }) => ({ productoId, cantidad })),
   };
