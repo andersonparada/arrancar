@@ -606,6 +606,8 @@ Decisiones al programar:
   Diario se pide después de comprobar los meses cerrados. La pantalla pregunta con el mensaje del servidor y reintenta con
   `confirmaDiarioAntesDelCierre`.
 - **Lista de períodos:** trae `ejercicioPorCerrar` y `ejercicioReabrible` para las pantallas.
+- **Orden entre años:** cerrar diciembre exige el año anterior cerrado; cerrar enero con diciembre anterior abierto avisa
+  (`diciembre_anterior_abierto`).
 
 Pendiente:
 

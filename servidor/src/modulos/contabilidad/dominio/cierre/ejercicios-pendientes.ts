@@ -1,4 +1,6 @@
 import type { ClaveDePeriodo, EstadoDePeriodo } from '../periodo.js';
+import { EjercicioAnteriorSinCerrar } from './errores-de-ejercicio.js';
+import type { HallazgoDeCierre } from './revision-de-cierre.js';
 
 type PeriodoConEstado = ClaveDePeriodo & { estado: EstadoDePeriodo };
 
@@ -25,4 +27,34 @@ export function ejercicioReabrible(
 ): number | null {
   if (ultimo?.mes !== 13) return null;
   return el13De(periodos, ultimo.ejercicio)?.estado === 'cerrado' ? ultimo.ejercicio : null;
+}
+
+/**
+ * Diciembre se cierra con el año anterior ya cerrado: así el traslado de un año siempre cae dentro del siguiente.
+ * @throws EjercicioAnteriorSinCerrar
+ */
+export function exigirElAnioAnteriorParaDiciembre(datos: {
+  clave: ClaveDePeriodo;
+  periodos: readonly PeriodoConEstado[];
+  fechaDeInicio: string;
+}): void {
+  const { clave, periodos, fechaDeInicio } = datos;
+  if (clave.mes !== 12) return;
+  const anterior = ejercicioPorCerrar({ periodos, fechaDeInicio, hoy: `${clave.ejercicio}-01-01` });
+  if (anterior !== null) throw new EjercicioAnteriorSinCerrar(anterior);
+}
+
+/** Enero se puede cerrar con diciembre anterior abierto, con aviso: el corte de proveedores se hace en esas semanas. */
+export function hallazgoDeDiciembreAbierto(datos: {
+  clave: ClaveDePeriodo;
+  periodos: readonly PeriodoConEstado[];
+  fechaDeInicio: string;
+}): HallazgoDeCierre[] {
+  const { clave, periodos, fechaDeInicio } = datos;
+  const anterior = clave.ejercicio - 1;
+  if (clave.mes !== 1 || `${anterior}-12-31` < fechaDeInicio) return [];
+  const diciembre = periodos.find((p) => p.ejercicio === anterior && p.mes === 12);
+  if (diciembre && diciembre.estado !== 'abierto') return [];
+  const mensaje = `Diciembre de ${anterior} sigue abierto. Puede cerrar enero; no olvide el corte de proveedores de ${anterior}.`;
+  return [{ codigo: 'diciembre_anterior_abierto', nivel: 'aviso', mensaje }];
 }

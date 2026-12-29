@@ -9,6 +9,7 @@ import {
   RevisionCambio,
   UseCerrarEjercicio,
 } from '../../../dominio/cierre/errores-de-cierre.js';
+import { exigirElAnioAnteriorParaDiciembre } from '../../../dominio/cierre/ejercicios-pendientes.js';
 import { sinLoSoloAlRevisar } from '../../../dominio/cierre/revision-de-cierre.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
 import { MES_DE_CIERRE, type ClaveDePeriodo } from '../../../dominio/periodo.js';
@@ -71,6 +72,7 @@ export class CerrarPeriodo {
     bloqueado.periodo.exigirCerrable();
     const anterior = await periodos.primerAbiertoAnterior(clave);
     if (anterior) throw new MesAnteriorAbierto(etiquetaDeClave(anterior));
+    exigirElAnioAnteriorParaDiciembre({ clave, periodos: await periodos.listar(), fechaDeInicio: inicio.fecha });
     const { hasta } = fechasDeClave(clave);
     if ((await reloj.hoy(operador)) <= hasta) throw new MesSinTerminar(etiquetaDeClave(clave), hasta);
   }
