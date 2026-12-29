@@ -18,11 +18,11 @@ const detalles = computed(() => {
   const { emitidoEn, solicitadaPor, conexion, serie, numero, estado, proximoIntentoEn } = solicitud;
   const espera = estado === 'pendiente' || estado === 'incierta';
   return [
-    { etiqueta: 'Emitida', valor: formatearFechaHora(emitidoEn) },
+    { etiqueta: 'Emitida', valor: formatearFechaHora(emitidoEn), largo: true },
     { etiqueta: 'La pidió', valor: solicitadaPor },
     { etiqueta: 'Conexión', valor: conexion },
-    ...(serie ? [{ etiqueta: 'Serie y número', valor: `${serie} ${numero}` }] : []),
-    ...(espera ? [{ etiqueta: 'Próximo intento', valor: formatearFechaHora(proximoIntentoEn) }] : []),
+    ...(serie ? [{ etiqueta: 'Serie y número', valor: `${serie} ${numero}`, largo: true }] : []),
+    ...(espera ? [{ etiqueta: 'Próximo intento', valor: formatearFechaHora(proximoIntentoEn), largo: true }] : []),
   ];
 });
 </script>

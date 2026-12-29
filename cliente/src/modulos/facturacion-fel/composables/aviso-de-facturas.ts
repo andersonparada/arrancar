@@ -9,8 +9,11 @@ const QUE_REVISAR: Record<AvisoDeFacturas['causa'], string> = {
   demora: 'Revise su internet y que su certificador esté funcionando.',
 };
 
-export const fraseDelAviso = ({ causa }: AvisoDeFacturas, desde: string): string =>
-  `Sus facturas no están saliendo desde el ${desde}. ${QUE_REVISAR[causa]}`;
+export function fraseDelAviso({ causa }: AvisoDeFacturas, desde: string): string {
+  // Una hora como «9:10 a. m.» ya trae su punto.
+  const punto = desde.endsWith('.') ? '' : '.';
+  return `Sus facturas no están saliendo desde el ${desde}${punto} ${QUE_REVISAR[causa]}`;
+}
 
 export function fraseDePendientes({ pendientes }: AvisoDeFacturas): string | null {
   if (pendientes === 0) return null;

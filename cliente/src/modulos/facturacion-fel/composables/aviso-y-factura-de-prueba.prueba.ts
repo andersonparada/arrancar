@@ -16,6 +16,7 @@ describe('aviso general', () => {
     expect(fraseDelAviso(aviso(), '28/12/2026 09:10')).toBe(
       'Sus facturas no están saliendo desde el 28/12/2026 09:10. Revise la clave de su certificador.',
     );
+    expect(fraseDelAviso(aviso(), '28/12/2026 9:10 a. m.')).toContain('a. m. Revise');
     expect(seArreglaEnLaConexion(aviso())).toBe(true);
     expect(seArreglaEnLaConexion(aviso({ causa: 'demora' }))).toBe(false);
   });

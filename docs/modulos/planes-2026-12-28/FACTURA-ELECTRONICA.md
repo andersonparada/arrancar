@@ -722,7 +722,7 @@ dato de la SAT sigue [PC].
 | **B4** | Trabajador, contexto interno, cupos, corte e interruptor | Dos trabajadores; uno lento con turno vencido; una empresa no frena a otra | `seguridad` |
 | **B5** | «Enviar factura de prueba» | Bloqueada si no separa ambientes por dirección; sin efectos | — |
 | **B6** | Bandeja en la API: listar, reintentar, resolver, subir XML | Dos cajas; quien vendió no resuelve; `no_coincide` no se reenvía | `seguridad` |
-| **B7** | Pantalla «Facturas por certificar» y aviso general | Textos por estado | — |
+| **B7** (hecho) | Pantalla «Facturas por certificar» y aviso general | Textos por estado | — |
 | **B8** | Restauración: función, `restaurar.sh`, `INSTALACION.md` | Restaurar una copia y ver que **nada sale** | `seguridad` |
 
 Orden: B1 → B2 → B3 → B4; luego B5, B6 → B7 y B8.
@@ -779,7 +779,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C5** | Corregir, emitir con fecha de hoy y cancelar | C4 |
 | **C6** (hecho) | Contabilidad: roles, puente y medios de pago (`contador-guatemala`) | C4 |
 | **C7** (hecho) | Contabilidad y Libro: ajuste de fin de mes y pendientes al declarar (`contador-guatemala`) | C6 |
-| **C8** | Pantallas: mostrador, ficha, constancia de pago | C5 |
+| **C8** (sin hacer: espera C3 a C5) | Pantallas: mostrador, ficha, constancia de pago | C5 |
 | **C9** | `tramites_fel` y anulación, servidor (`seguridad`) | C4, C6 |
 | **C10** | Pantallas de anulación | C9 |
 | **C11** | Devolución con nota y los dos caminos de CF (`seguridad`, `contador-guatemala`) | C10 |
@@ -860,6 +860,44 @@ capturas sin confirmar; con alguna, declarar pide `motivo` y lo guarda. Sin form
 - Cheque rechazado y devolución parcial de una venta aún pendiente; ventas pendientes anteriores al inicio de la
   contabilidad (la apertura no trae `clientes_por_facturar`).
 - Inciertas, en revisión, certificadas sin registrar (C3) y anulaciones en trámite (C9) en los avisos al declarar.
+
+#### FEL-B7: hecho (29/12/2026). C8 sin hacer
+
+La tarea «FEL-C3» pedía B7 y C8. **Se hizo B7. C8 no se programó:** depende de C3, C4 y C5 (vender con certificador,
+registrar al certificar y corregir), que no están: la venta con una forma con certificador todavía responde que la forma
+no existe, así que no hay «Certificando…», ficha ni constancia que mostrar. No se tocó Ventas: el mostrador es el de antes.
+
+**B7.** «Facturas por certificar» (`/facturacion-fel/por-certificar`, operación), aviso general sobre cualquier pantalla,
+«Enviar factura de prueba» y «Reanudar» en «Mi certificador». Visto en el navegador con el simulador a 390 px, claro y
+oscuro. Una empresa sin el módulo no ve menú ni aviso y no pide nada de Factura electrónica; con el módulo y sin
+conexión, la bandeja sale vacía y sin aviso.
+
+**Decisiones al programar**
+
+- El servidor manda en cada fila lo que se puede hacer (`puede`: reintentar, desde cuándo «no salió», subir XML y quién
+  resuelve); la pantalla no repite las reglas. También `proximoIntentoEn`, `aceptacion` y `autoaprobada`.
+- `solicitudes.autoaprobada` (migración 0005): la resolvió quien la facturó porque nadie más podía.
+- La consulta que responde «no existe» queda en el historial. Un rechazo por confirmar se lee «El certificador la
+  rechazó; lo estamos confirmando».
+- Un botón por fila: «Resolver», «Volver a intentar ya» o «Ver qué pasó». Grupos: necesitan que usted haga algo, la SAT
+  las rechazó, se resuelven solas y, plegadas, ya terminadas. Las de prueba se marcan y nunca piden corrección.
+- El aviso lo ve quien tiene `solicitudes.ver`: por una conexión activa detenida o por algo sin certificar más de
+  `facturacion-fel.avisos.minutos_pendiente` (30). Se pregunta al entrar, al cambiar de pantalla y cada minuto.
+- Los módulos pueden aportar avisos generales (`avisosGenerales` en el `modulo.ts` del cliente); con el módulo apagado o
+  sin permiso no se montan.
+- El simulador solo se ofrece a la empresa de práctica; a las demás, hoy, la lista de certificadores sale vacía y lo dice.
+- Se publicaron los permisos de la bandeja y `avisos.minutos_pendiente`. Ninguna migración los reparte.
+
+**Pendientes**
+
+- C3, C4 y C5, y después C8 (mostrador, ficha con su bloque «Factura», constancia de pago y lo que el cajero le dice al
+  cliente si la factura no sale), junto con editar formas con certificador y sus cajas, la pantalla del ajuste de fin de
+  mes y el campo de motivo al declarar.
+- La bandeja no enlaza todavía con la venta ni muestra «Documento de otra caja» (llega con C3 y C8).
+- «PRÁCTICA: SIN VALIDEZ FISCAL» está en pantalla; falta en el PDF y en el nombre del archivo (C8).
+- El cajero sin `solicitudes.ver` no ve el aviso general: decidir en C8 si el mostrador se lo dice.
+- La factura de prueba pide el código de establecimiento (1 por omisión) y sigue con dirección de relleno.
+- Revisión de `seguridad` de B6 y B7.
 
 ### Después: lo que abre la operación real
 
