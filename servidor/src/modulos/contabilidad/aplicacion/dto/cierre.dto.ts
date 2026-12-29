@@ -2,6 +2,12 @@ import type { CifraDeCierre, HallazgoDeCierre } from '../../dominio/cierre/revis
 import type { ClaveDePeriodo, EstadoDePeriodo, MotivoDePeriodoDefinitivo } from '../../dominio/periodo.js';
 import type { ResultadoDeReproceso } from './hecho.dto.js';
 
+/** El reproceso previo a revisar un mes: `conError` cuenta solo lo que afecta a ese mes (su fecha o antes). */
+export interface ReprocesoDelCierre extends ResultadoDeReproceso {
+  /** Siguen con error pero son de meses posteriores: no cuentan en este cierre. */
+  conErrorPosteriores: number;
+}
+
 /** Lo que se ve antes de cerrar un mes (§3.7), con la huella para saber si algo cambió entre revisar y cerrar. */
 export interface RevisionDelCierreDto {
   ejercicio: number;
@@ -12,7 +18,7 @@ export interface RevisionDelCierreDto {
   exigeMotivo: boolean;
   huella: string;
   /** Lo que el reproceso previo hizo con los hechos pendientes. */
-  reproceso: ResultadoDeReproceso;
+  reproceso: ReprocesoDelCierre;
 }
 
 export interface PeriodoDto {

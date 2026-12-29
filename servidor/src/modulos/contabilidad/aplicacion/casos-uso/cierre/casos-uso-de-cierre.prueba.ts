@@ -204,6 +204,14 @@ describe('cerrar un mes', () => {
     await expect(cerrarConSuHuella(escenario, 1)).rejects.toMatchObject({ codigo: 'periodo_definitivo' });
   });
 
+  it('cuenta con error solo lo que afecta al mes y dice aparte lo de meses posteriores', async () => {
+    escenario.consultas.conError = { hastaElMes: 1, posteriores: 3 };
+
+    const revision = await escenario.revisar.ejecutar(operador, enero);
+
+    expect(revision.reproceso).toMatchObject({ conError: 1, conErrorPosteriores: 3 });
+  });
+
   it('con hallazgos que piden motivo exige el motivo y lo guarda en el período', async () => {
     escenario.consultas.hechosSinResolverEnElMes = 1;
 

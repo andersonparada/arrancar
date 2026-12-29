@@ -9063,3 +9063,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   tarde da el mismo séptimo que calcular todo junto (el asueto entra en la base aunque el día se anotara como común; lo
   confirma el contador) y cuatro leves. Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
 
+- **2026-12-28 — DETALLES-18 (QA-18).** «Es un pedido» solo a quien puede registrarlo; corregir un depósito ya no guarda el
+  monto viejo al cambiar lo sin recibo y dice cuánto se depositará; el aviso con fecha anterior habla de ese día; la revisión
+  del mes cuenta como error solo lo que lo afecta y dice aparte lo posterior; la hoja dice cinco pasos para pagar; y el
+  medio asueto recargado que pasa a día entero dice qué anular y anotar. Sin migraciones. Detalle en
+  `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`, «DETALLES-18: cómo quedó».

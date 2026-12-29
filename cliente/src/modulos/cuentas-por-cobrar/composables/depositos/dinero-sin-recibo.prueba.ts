@@ -2,10 +2,11 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { cuentasDelDeposito } from './cuentas-del-deposito';
-import { ayudaDelDineroSinRecibo, montoDeDepositarTodo } from './dinero-sin-recibo';
+import { avisoSobreElTope, ayudaDelDineroSinRecibo, montoDeDepositarTodo } from './dinero-sin-recibo';
 import { contextoDelDeposito, edicionInicialDeDeposito } from './edicion-de-deposito';
 import { usarSumas } from './usar-sumas-del-deposito';
 
+const HOY = { fecha: '', hoy: '2027-03-02' };
 const recibos = [{ cobroId: 'a', monto: '3520.00' }] as never;
 const pedirTope = async () => ({ montoSinRecibo: '3000.00' });
 
@@ -27,7 +28,7 @@ describe('el dinero sin recibo del depósito', () => {
   });
 
   it('dice cuánto hay guardado y ofrece depositarlo todo', () => {
-    expect(ayudaDelDineroSinRecibo(300000, false)).toMatch(/^Hay .*3,000\.00 guardados sin recibo\. Escriba solo/);
+    expect(ayudaDelDineroSinRecibo(300000, false, HOY)).toMatch(/^Hay .*3,000\.00 guardados sin recibo\. Escriba solo/);
     expect(montoDeDepositarTodo(300000, false)).toBe('3000.00');
   });
 
@@ -35,6 +36,17 @@ describe('el dinero sin recibo del depósito', () => {
     expect(montoDeDepositarTodo(300000, true)).toBeNull();
     expect(montoDeDepositarTodo(0, false)).toBeNull();
     expect(montoDeDepositarTodo(null, false)).toBeNull();
-    expect(ayudaDelDineroSinRecibo(300000, true)).toContain('Puede bajarlo.');
+    expect(ayudaDelDineroSinRecibo(300000, true, HOY)).toContain('Puede bajarlo.');
+  });
+
+  it('con una fecha anterior habla de lo que había ese día, no de lo de hoy', () => {
+    const antes = { fecha: '2027-02-15', hoy: '2027-03-02' };
+
+    expect(ayudaDelDineroSinRecibo(0, false, antes)).toBe('El 15/02/2027 no había dinero guardado sin recibo.');
+    expect(ayudaDelDineroSinRecibo(0, true, antes)).toMatch(/^El 15\/02\/2027 podía depositar hasta/);
+    expect(avisoSobreElTope(100000, antes)).toContain('más de lo que había el 15/02/2027');
+    expect(avisoSobreElTope(100000, { ...antes, fecha: antes.hoy })).toContain('más de lo que hay hoy');
+    expect(avisoSobreElTope(100000, HOY)).toBeNull();
+    expect(avisoSobreElTope(0, antes)).toBeNull();
   });
 });

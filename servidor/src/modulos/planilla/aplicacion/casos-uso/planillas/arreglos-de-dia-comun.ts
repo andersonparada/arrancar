@@ -9,6 +9,7 @@ import {
   pagadoQueLlevaRecargo,
 } from '../../../dominio/dias-comunes-en-descanso.js';
 import { inicioDeLaSemana } from '../../../dominio/calculo/calendario-de-calculo.js';
+import { TrabajoEnDescansoYaAnotado } from '../../../dominio/errores-de-novedad.js';
 import type { Novedad, Reemplazo } from '../../../dominio/novedad.js';
 import { seCorrigeEn, type DiaComunEnDescanso } from '../../dias-comunes-en-descanso.js';
 import type { SolicitudDeNovedad } from '../../dto/novedad.dto.js';
@@ -55,6 +56,7 @@ export class ArreglosDeDiaComun {
    * la parte anotada, no las escritas: así paga lo pagado × 1.5 (el motor toma la mayor entre ella, la del jornal y la mínima).
    */
   async pagarConRecargo(dia: DiaComunEnDescanso, horas: string | null, contexto: ContextoDelArreglo): Promise<void> {
+    await this.exigirSinRecargoAnterior(dia);
     const centesimas = horas === null ? horasConRecargo(dia.descanso, dia.parte, dia.jornada) : aCentavos(horas);
     const precio = precioDeLoPagado(dia);
     const producido = loProducido(dia.anotado);
@@ -77,6 +79,22 @@ export class ArreglosDeDiaComun {
     const cantidad = deCentavos(centesimas);
     const solicitud: SolicitudDeNovedad = { trabajadorId, fecha, clase: CLASE_EN_DESCANSO, conceptoId, cantidad };
     await this.anotar(solicitud, { precio, producido, reemplaza: { anuladas, mananaId } }, contexto);
+  }
+
+  /**
+   * Un día entero que ya tiene horas en asueto y además un día común es un medio asueto recargado que pasó a día
+   * entero: no se recarga dos veces; se dice cómo rehacerlo.
+   * @throws TrabajoEnDescansoYaAnotado
+   */
+  private async exigirSinRecargoAnterior({ trabajadorId, fecha, descanso, nombre }: DiaComunEnDescanso) {
+    if (descanso === 'mas_de_medio_dia') return;
+    if (!(await this.dependencias.descansos.yaAnotado(trabajadorId, fecha)).enNovedades) return;
+    throw new TrabajoEnDescansoYaAnotado(
+      `El trabajo en descanso o asueto de ${nombre} del ${fecha} ya está anotado por horas, junto a un día común ` +
+        '(pasa cuando un medio asueto ya recargado se cambia a día entero). En «Novedades» anule las dos novedades ' +
+        'de esa fecha, «Trabajo en descanso o asueto (horas)» y el día común, y anote una sola «Trabajo en descanso ' +
+        'o asueto (horas)» con las horas del día completo.',
+    );
   }
 
   /** Quita el día común: el asueto o el séptimo se pagan según sus reglas. */

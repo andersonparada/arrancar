@@ -36,6 +36,12 @@ const emit = defineEmits<{ cerrar: []; guardar: []; alternar: [cobroId: string];
 const enQuetzales = (centavos: number) => formatearMonto(centavosATexto(Math.max(0, centavos)));
 const sinTotal = computed(() => props.calculo.totalCentavos <= 0 || props.calculo.faltanRecibos);
 const sugerido = computed(() => (sinTotal.value ? '' : centavosATexto(props.calculo.totalCentavos)));
+/** Lo que quedará guardado como depositado, a la vista antes de guardar. */
+const seVaADepositar = computed(() => {
+  const { depositadoCentavos } = props.calculo;
+  if (props.cargando || sinTotal.value || depositadoCentavos === null || depositadoCentavos <= 0) return null;
+  return enQuetzales(depositadoCentavos);
+});
 </script>
 
 <template>
@@ -112,6 +118,9 @@ const sugerido = computed(() => (sinTotal.value ? '' : centavosATexto(props.calc
       <slot />
     </form>
     <template #pie>
+      <p v-if="seVaADepositar" class="mr-auto self-center text-sm font-semibold" role="status">
+        Se van a depositar {{ seVaADepositar }}
+      </p>
       <p v-if="calculo.faltanRecibos" class="mr-auto text-sm">Marque los recibos de donde sale el dinero.</p>
       <p v-else-if="sinTotal && calculo.marcadoCentavos > 0" class="mr-auto text-sm">Escriba cuánto deposita.</p>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

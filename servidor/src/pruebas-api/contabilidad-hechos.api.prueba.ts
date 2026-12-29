@@ -9,6 +9,7 @@ import {
   RUTA_DE_PARTIDAS,
   type EscenarioDeHechos,
 } from './soporte/escenario-de-hechos-api.js';
+import { revisar } from './soporte/escenario-de-cierre-mensual.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
@@ -135,6 +136,25 @@ describe('cuando falta un enlace', () => {
       (h: { eventoId: string }) => h.eventoId === conError.eventoId,
     );
     expect(hecho).toMatchObject({ intentos: 2, errorCodigo: null });
+  });
+
+  it('al revisar un mes, lo de meses posteriores no cuenta como error suyo, pero se dice', async () => {
+    const [enlaceDelIva] = await consultar<{ id: string }>(
+      `select id from contabilidad.enlaces where empresa_id = $1 and rol = 'iva_credito_fiscal'`,
+      [escenario.cuenta.empresaId],
+    );
+    expect((await propietario().delete(`/api/contabilidad/enlaces/${enlaceDelIva!.id}`)).estado).toBe(204);
+    await documentos.registrar();
+    const reprocesoDe = async (fecha: string) =>
+      (await revisar(propietario(), Number(fecha.slice(5, 7)), Number(fecha.slice(0, 4)))).reproceso;
+
+    expect(await reprocesoDe(EMISION)).toMatchObject({ conError: 1, conErrorPosteriores: 0 });
+    const mesAnterior = haceDias(Number(EMISION.slice(8)), EMISION);
+    expect(await reprocesoDe(mesAnterior)).toMatchObject({ conError: 0, conErrorPosteriores: 1 });
+
+    await enlazar('iva_credito_fiscal', escenario.cuentas.iva);
+    await propietario().post(`${RUTA_DE_HECHOS}/reprocesar`, {});
+    expect((await hechosDe('con_error')).elementos).toHaveLength(0);
   });
 });
 

@@ -105,15 +105,28 @@ export const motivoCompleto = (exigeMotivo: boolean, motivo: string): boolean =>
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-/** Lo que el reproceso previo a la revisión hizo, en una frase; vacío si no hubo nada que hacer. */
+/** Lo que el reproceso previo a la revisión hizo; vacío si no hubo nada que hacer. */
 export function resumenDelReproceso(reproceso: ResultadoDeReproceso): string {
   const partes: string[] = [];
   if (reproceso.contabilizados > 0)
     partes.push(`se contabilizaron ${plural(reproceso.contabilizados, 'hecho pendiente', 'hechos pendientes')}`);
-  if (reproceso.conError > 0) partes.push(`${plural(reproceso.conError, 'hecho sigue', 'hechos siguen')} con error`);
-  if (partes.length === 0) return '';
-  const frase = partes.join(' y ');
-  return `Al revisar, ${frase}.`;
+  if (reproceso.conError > 0) {
+    const cuantos = plural(
+      reproceso.conError,
+      'hecho de este mes o de antes sigue',
+      'hechos de este mes o de antes siguen',
+    );
+    partes.push(`${cuantos} con error`);
+  }
+  const frase = partes.length === 0 ? '' : `Al revisar, ${partes.join(' y ')}.`;
+  return [frase, avisoDePosteriores(reproceso.conErrorPosteriores ?? 0)].filter(Boolean).join(' ');
+}
+
+/** Los errores de meses posteriores no cuentan en este cierre, pero tampoco se esconden. */
+function avisoDePosteriores(cuantos: number): string {
+  if (cuantos === 0) return '';
+  const hechos = plural(cuantos, 'hecho de un mes posterior sigue', 'hechos de meses posteriores siguen');
+  return `Aparte, ${hechos} con error: no entran en este cierre; véalos en «Hechos sin partida».`;
 }
 
 /** Qué va a pasar al cerrar, para la confirmación. */

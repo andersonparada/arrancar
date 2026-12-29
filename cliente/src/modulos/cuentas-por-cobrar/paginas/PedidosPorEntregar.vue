@@ -28,7 +28,7 @@ const { datos: pedidos, cargando, fallo, cargar } = usarPedidos();
       v-else-if="pedidos.length === 0"
       :icono="PackageCheck"
       titulo="No hay pedidos por entregar"
-      descripcion="Para tomar un pedido, en el Mostrador toque Cobrar y marque «Es un pedido: se entrega después»."
+      descripcion="Para tomar un pedido, en el Mostrador toque Cobrar y marque «Es un pedido: se entrega después». Si no le aparece, lo registra quien tenga permiso de pedidos."
     />
     <ul v-else class="grid gap-3 md:grid-cols-2">
       <li v-for="pedido in pedidos" :key="pedido.id">

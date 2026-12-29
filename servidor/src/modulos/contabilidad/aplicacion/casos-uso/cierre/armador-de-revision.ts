@@ -6,6 +6,7 @@ import { exigeMotivo } from '../../../dominio/cierre/revision-de-cierre.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
 import type { InicioContable } from '../../../dominio/inicio.js';
 import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
+import type { ReprocesoDelCierre } from '../../dto/cierre.dto.js';
 import type { ResultadoDeReproceso } from '../../dto/hecho.dto.js';
 import { LIMITE_DE_REPROCESO } from '../hechos/dependencias-de-hechos.js';
 import type { DependenciasDeCierre } from './dependencias-de-cierre.js';
@@ -34,7 +35,7 @@ export interface RevisionArmada {
   revision: RevisionDeCierre;
   huella: string;
   exigeMotivo: boolean;
-  reproceso: ResultadoDeReproceso;
+  reproceso: ReprocesoDelCierre;
 }
 
 const resueltos = (resultado: ResultadoDeReproceso) => resultado.revisados - resultado.conError;
@@ -70,7 +71,7 @@ export class ArmadorDeRevision {
   async armar(operador: Operador, clave: ClaveDePeriodo): Promise<RevisionArmada> {
     const inicio = await this.dependencias.inicios.obtener('compartido');
     if (!inicio) throw new ContabilidadSinIniciar();
-    const reproceso = await this.reprocesar(operador);
+    const reproceso = await this.contarErrores(await this.reprocesar(operador), clave);
     const revision: RevisionDeCierre = {
       periodo: clave,
       hallazgos: [
@@ -94,6 +95,12 @@ export class ArmadorDeRevision {
       total = sumar(total, ultima);
     }
     return total;
+  }
+
+  /** Lo que sigue con error se separa en lo que afecta al mes que se cierra y lo de meses posteriores. */
+  private async contarErrores(reproceso: ResultadoDeReproceso, clave: ClaveDePeriodo): Promise<ReprocesoDelCierre> {
+    const { hastaElMes, posteriores } = await this.dependencias.consultas.hechosConError(fechasDeClave(clave));
+    return { ...reproceso, conError: hastaElMes, conErrorPosteriores: posteriores };
   }
 
   private async delMes(clave: ClaveDePeriodo) {

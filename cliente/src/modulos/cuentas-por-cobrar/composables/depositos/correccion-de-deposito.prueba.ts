@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { DepositoConRecibos } from '../../servicios/tipos-de-depositos';
-import { edicionParaCorregir, erroresDeLaCorreccion, recibosParaCorregir } from './correccion-de-deposito';
+import {
+  edicionParaCorregir,
+  erroresDeLaCorreccion,
+  montoQueSigue,
+  recibosParaCorregir,
+} from './correccion-de-deposito';
 import { cuentasDelDeposito } from './cuentas-del-deposito';
 
 const DEPOSITO = {
@@ -38,5 +43,25 @@ describe('corregir un depósito', () => {
   it('ofrece sus recibos y los pendientes, sin repetir', () => {
     const pendientes = [{ cobroId: 'a' }, { cobroId: 'b' }] as unknown as Parameters<typeof recibosParaCorregir>[1];
     expect(recibosParaCorregir(DEPOSITO, pendientes).map(({ cobroId }) => cobroId)).toEqual(['a', 'b']);
+  });
+});
+
+describe('lo depositado cuando se corrige lo sin recibo', () => {
+  const deposito = { ...DEPOSITO, montoSinRecibo: '1000.00', montoDepositado: '1840.00' };
+  const con = (montoSinRecibo: string, montoDepositado = '1840.00') => ({
+    ...edicionParaCorregir(deposito),
+    montoSinRecibo,
+    montoDepositado,
+  });
+
+  it('se mueve en la misma cantidad', () => {
+    expect(montoQueSigue(deposito, con('3,000.00'), '1840.00')).toBe('3840.00');
+    expect(montoQueSigue(deposito, con(''), '1840.00')).toBe('840.00');
+  });
+
+  it('no toca un monto que la persona escribió ni se calcula con una cifra mal escrita', () => {
+    expect(montoQueSigue(deposito, con('3000', '2000.00'), '1840.00')).toBeNull();
+    expect(montoQueSigue(deposito, con('3000.'), '1840.00')).toBeNull();
+    expect(montoQueSigue(deposito, con('-5'), '1840.00')).toBeNull();
   });
 });

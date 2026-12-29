@@ -4,6 +4,7 @@ import {
   count,
   eq,
   exists,
+  gt,
   inArray,
   isNotNull,
   isNull,
@@ -20,6 +21,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type {
   ConsultasDelCierre,
   CuentaSinEnlace,
+  HechosConError,
   LineasSinTerceroDeCuenta,
   ResumenDelMes,
 } from '../../aplicacion/puertos/puertos-de-cierre.js';
@@ -103,6 +105,17 @@ export class ConsultasDelCierreDrizzle implements ConsultasDelCierre {
         .from(hechos)
         .where(and(inArray(hechos.estado, ['pendiente', 'con_error']), lte(hechos.fechaDelHecho, hasta))),
     );
+  }
+
+  async hechosConError({ hasta }: { hasta: string }): Promise<HechosConError> {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        hastaElMes: sql<number>`count(*) filter (where ${lte(hechos.fechaDelHecho, hasta)})`.mapWith(Number),
+        posteriores: sql<number>`count(*) filter (where ${gt(hechos.fechaDelHecho, hasta)})`.mapWith(Number),
+      })
+      .from(hechos)
+      .where(eq(hechos.estado, 'con_error'));
+    return fila ?? { hastaElMes: 0, posteriores: 0 };
   }
 
   eventosSinHecho(nombres: readonly string[]): Promise<number> {

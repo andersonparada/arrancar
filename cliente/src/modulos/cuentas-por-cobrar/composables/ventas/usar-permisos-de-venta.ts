@@ -7,10 +7,17 @@ import type { PermisosDeLaEntrega } from './edicion-de-entrega';
 interface Puesto {
   forma: Ref<FormaDelMostrador | null>;
   esDirecta: Ref<boolean>;
+  /** La empresa está inscrita: registrar un pedido pide además su permiso (la misma regla del servidor). */
+  inscrita: Ref<boolean>;
 }
 
+/** La empresa toma pedidos y, si está inscrita, la persona tiene el permiso de registrarlos. */
+const puedeTomarPedidos = (sesion: ReturnType<typeof usarSesion>, inscrita: boolean): boolean =>
+  sesion.config('cuentas-por-cobrar.pedidos.habilitados', true) &&
+  (!inscrita || sesion.puede('cuentas-por-cobrar.ventas.crear-pedido'));
+
 /** Qué se puede ofrecer al vender aquí: según las funciones de la empresa, el permiso, la forma y la caja. */
-export function usarPermisosDeVenta({ forma, esDirecta }: Puesto) {
+export function usarPermisosDeVenta({ forma, esDirecta, inscrita }: Puesto) {
   const sesion = usarSesion();
   return computed<PermisosDeVenta>(() => {
     const cartera = sesion.config('cuentas-por-cobrar.funciones.cartera', false);
@@ -22,7 +29,7 @@ export function usarPermisosDeVenta({ forma, esDirecta }: Puesto) {
       cartera,
       esDirecta: esDirecta.value,
       cajaEncendida: sesion.config('cuentas-por-cobrar.funciones.caja', false),
-      pedidos: sesion.config('cuentas-por-cobrar.pedidos.habilitados', true),
+      pedidos: puedeTomarPedidos(sesion, inscrita.value),
     };
   });
 }
