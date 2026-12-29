@@ -3,6 +3,10 @@ import { ActualizarPresupuesto } from '../aplicacion/casos-uso/presupuestos/actu
 import { AprobarPresupuesto } from '../aplicacion/casos-uso/presupuestos/aprobar-presupuesto.js';
 import { CambiarPrincipal } from '../aplicacion/casos-uso/presupuestos/cambiar-principal.js';
 import { ConsultarContraReal } from '../aplicacion/casos-uso/presupuestos/consultar-contra-real.js';
+import { ExportarContraReal } from '../aplicacion/casos-uso/presupuestos/exportar-contra-real.js';
+import { EscritorDeContraRealExceljs } from '../infraestructura/escritor-de-contra-real.exceljs.js';
+import { IdentidadDeLaEmpresaEnMediador } from '../infraestructura/identidad-de-la-empresa-en-mediador.js';
+import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../core/compartido/dominio/fecha-local.js';
 import type { DependenciasDePresupuestos } from '../aplicacion/casos-uso/presupuestos/dependencias-de-presupuestos.js';
 import { PlanDelReporteDrizzle } from '../infraestructura/persistencia/plan-del-reporte.drizzle.js';
 import { RealContableDrizzle } from '../infraestructura/persistencia/real-contable.drizzle.js';
@@ -27,6 +31,16 @@ function contraReal({ unidadDeTrabajo, repositorio }: DependenciasDePresupuestos
   });
 }
 
+function exportarContraReal(consultar: ConsultarContraReal, obtener: ObtenerPresupuesto) {
+  return new ExportarContraReal({
+    consultar,
+    obtener,
+    identidad: new IdentidadDeLaEmpresaEnMediador(),
+    escritor: new EscritorDeContraRealExceljs(),
+    hoy: () => fechaLocalEn(new Date(), ZONA_HORARIA_POR_OMISION),
+  });
+}
+
 /** Raíz de composición de los presupuestos: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDePresupuestos() {
   const dependencias = dependenciasDePresupuestos();
@@ -35,16 +49,19 @@ export function rutasDePresupuestos() {
     modulosActivos: new ModulosActivosDeLaCuentaEnRegistro(),
     ahora: () => new Date(),
   };
+  const obtener = new ObtenerPresupuesto(dependencias);
+  const consultar = contraReal(dependencias);
   const casos = {
     listar: new ListarPresupuestos(dependencias),
-    obtener: new ObtenerPresupuesto(dependencias),
+    obtener,
     crear: new CrearPresupuesto(dependencias),
     actualizar: new ActualizarPresupuesto(dependencias),
     eliminar: new EliminarPresupuesto(dependencias),
     aprobar: new AprobarPresupuesto(aprobacion),
     principal: new CambiarPrincipal(dependencias),
     copiar: new CopiarPresupuesto(dependencias),
-    contraReal: contraReal(dependencias),
+    contraReal: consultar,
+    exportarContraReal: exportarContraReal(consultar, obtener),
   };
   return rutasPresupuestos(new PresupuestosControlador(casos));
 }

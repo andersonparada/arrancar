@@ -15,5 +15,9 @@ export const VENTANAS_PRESUPUESTOS = {
     nuevo: 'Nuevo presupuesto',
     editar: 'Editar presupuesto',
   },
+  comoVa: {
+    titulo: 'Presupuestado y gastado',
+    descripcion: 'Cuánto esperaba gastar y recibir, cuánto va y cuánto le queda.',
+  },
   // generador: ventanas
 } as const;

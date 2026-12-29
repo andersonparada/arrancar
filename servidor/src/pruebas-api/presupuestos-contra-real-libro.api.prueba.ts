@@ -128,6 +128,21 @@ describe('contra el Libro de compras', () => {
     expect(Number(gastos.sinRubro.real)).toBeGreaterThan(0);
   });
 
+  it('lo entrega en Excel solo a quien puede exportar', async () => {
+    const plan = await rubroConPlan();
+    await documento(plan.linea('5600'));
+    const ruta = `${RUTA_DE_PRESUPUESTOS}/${plan.presupuestoId}/contra-real/exportar`;
+    const soloVer = await crearUsuarioConPermisos(entorno, escenario.cuenta, {
+      ...{ nombres: 'Mira', apellidos: 'Nomas' },
+      permisos: ['presupuestos.presupuestos.ver'],
+    });
+
+    const excel = await escenario.cuenta.propietario.get(ruta);
+
+    expect(excel.estado).toBe(200);
+    expect((await soloVer.get(ruta)).estado).toBe(403);
+  });
+
   it('pide «ver» y otra cuenta no lo encuentra', async () => {
     const plan = await rubroConPlan();
     const ruta = `${RUTA_DE_PRESUPUESTOS}/${plan.presupuestoId}/contra-real`;

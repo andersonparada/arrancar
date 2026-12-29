@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Copy, Pencil, Star, Trash2 } from 'lucide-vue-next';
+import { ChartColumn, Check, Copy, Pencil, Star, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/AccionesDeIntercambio.vue';
 import type { PresupuestoConRenglones } from '../../servicios/presupuestos.api';
@@ -13,6 +13,7 @@ const emit = defineEmits<{
   eliminar: [];
   exportar: [];
   importar: [];
+  comoVa: [];
 }>();
 const EXPORTAR = 'presupuestos.presupuestos.exportar';
 const IMPORTAR = 'presupuestos.presupuestos.importar';
@@ -45,6 +46,14 @@ const IMPORTAR = 'presupuestos.presupuestos.importar';
     @click="emit('principal')"
   >
     {{ presupuesto.esPrincipal ? 'Dejar de ser principal' : 'Usar como principal' }}
+  </BotonBase>
+  <BotonBase
+    v-if="presupuesto.renglones.length"
+    :variante="presupuesto.estado === 'borrador' ? 'secundario' : 'primario'"
+    :icono="ChartColumn"
+    @click="emit('comoVa')"
+  >
+    Cómo va
   </BotonBase>
   <BotonBase v-permiso="'presupuestos.presupuestos.crear'" variante="secundario" :icono="Copy" @click="emit('copiar')">
     Copiar

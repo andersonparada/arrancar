@@ -60,10 +60,12 @@ export function usarPantallaDeFicha(presupuestoId: string) {
   );
   const editarDatos = () => router.push({ name: 'presupuestos.presupuestos.editar', params: { presupuestoId } });
 
+  const verComoVa = () => router.push({ name: 'presupuestos.como-va', query: { presupuesto: presupuestoId } });
+
   return {
     ...ficha,
     ...usarLoAnotado(presupuestoId, ficha),
-    ...{ intercambio, puedeEditar, cambiable, editarDatos },
+    ...{ intercambio, puedeEditar, cambiable, editarDatos, verComoVa },
     cambio: reactive(usarCambios(presupuestoId, ficha.recargar)),
     principal: reactive(usarPrincipal(presupuestoId, ficha.recargar)),
     copia: reactive(usarCopia()),

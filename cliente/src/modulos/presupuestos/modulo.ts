@@ -1,4 +1,4 @@
-import { Calculator, ListTree } from 'lucide-vue-next';
+import { Calculator, ChartColumn, ListTree } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PRESUPUESTOS, VENTANAS_PRESUPUESTOS } from './textos';
 // generador: importaciones
@@ -39,6 +39,12 @@ export const moduloPresupuestos: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'presupuestos.presupuestos.editar', titulo: VENTANAS_PRESUPUESTOS.presupuestos.editar },
     },
+    {
+      path: '/presupuestos/como-va',
+      name: 'presupuestos.como-va',
+      component: () => import('./paginas/ComoVaElPresupuesto.vue'),
+      meta: { permiso: 'presupuestos.presupuestos.ver', titulo: VENTANAS_PRESUPUESTOS.comoVa.titulo },
+    },
     // generador: rutas
   ],
   menu: [
@@ -61,6 +67,13 @@ export const moduloPresupuestos: DefinicionModuloCliente = {
           icono: ListTree,
           seccion: 'administracion',
           permiso: 'presupuestos.rubros.ver',
+        },
+        {
+          titulo: VENTANAS_PRESUPUESTOS.comoVa.titulo,
+          ruta: '/presupuestos/como-va',
+          icono: ChartColumn,
+          seccion: 'reportes',
+          permiso: 'presupuestos.presupuestos.ver',
         },
         // generador: menu
       ],

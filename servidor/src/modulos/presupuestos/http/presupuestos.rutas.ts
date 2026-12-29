@@ -71,6 +71,11 @@ export function rutasPresupuestos(controlador: PresupuestosControlador): Fastify
       preHandler: ver,
       handler: controlador.contraReal,
     });
+    app.get(`${RUTA}/:presupuestoId/contra-real/exportar`, {
+      schema: conId,
+      preHandler: proteger({ permiso: 'presupuestos.presupuestos.exportar' }),
+      handler: controlador.exportarContraReal,
+    });
     rutasDeEscritura(app, controlador);
     rutasDeAprobacion(app, controlador);
   };

@@ -38,6 +38,7 @@ const volver = {
         :enviando="p.acciones.enviando"
         @aprobar="p.acciones.aprobar"
         @editar="p.editarDatos"
+        @como-va="p.verComoVa"
         @copiar="p.copia.abrir(presupuesto)"
         @principal="p.principal.abrir"
         @eliminar="p.acciones.eliminar(presupuesto)"

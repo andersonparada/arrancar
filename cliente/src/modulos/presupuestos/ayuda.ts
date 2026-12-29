@@ -37,6 +37,15 @@ export const AYUDA_PRESUPUESTOS = {
     para: 'Diga cómo se llama el presupuesto y qué meses cubre.',
     pasos: ['Revise el nombre propuesto.', 'Elija en qué mes empieza y cuántos dura.', 'Pulse «Continuar».'],
   },
+  comoVa: {
+    para: 'Vea cuánto lleva gastado contra lo que presupuestó, rubro por rubro.',
+    pasos: [
+      'Elija el presupuesto. Si quiere un solo mes, cámbielo en «Qué ver».',
+      'Lea lo de arriba de cada sección: cuánto le queda o por cuánto se pasó.',
+      'Toque «Mes por mes» para ver en qué mes se gastó.',
+      'Use «Imprimir» o «Exportar» para guardarlo o llevarlo.',
+    ],
+  },
   // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
 

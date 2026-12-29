@@ -1,4 +1,3 @@
-import type { FastifyReply } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../core/compartido/dominio/fecha-local.js';
@@ -7,6 +6,7 @@ import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.
 import type { IntercambioDeRecurso } from '../../core/intercambio/aplicacion/intercambio-de-recurso.js';
 import { leerArchivoDeExcel } from '../../core/intercambio/http/leer-archivo-de-excel.js';
 import { limitarImportaciones } from '../../core/intercambio/http/limite-de-importaciones.js';
+import { enviarExcel } from './enviar-excel.js';
 import { esquemaParamsPresupuesto } from './presupuestos.esquemas-http.js';
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
@@ -17,16 +17,8 @@ export type IntercambioDeRenglones = (
 ) => Pick<IntercambioDeRecurso<unknown, unknown, unknown>, 'exportar' | 'plantilla' | 'importar'>;
 
 const RUTA = '/presupuestos/presupuestos/:presupuestoId/renglones';
-const TIPO_EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const conId = { tags: ['Presupuestos'], params: esquemaParamsPresupuesto };
 const esquemaDeImportacion = z.object({ ensayo: z.enum(['true', 'false']).default('true') });
-
-function enviarExcel(respuesta: FastifyReply, nombre: string, contenido: Buffer) {
-  return respuesta
-    .header('Content-Type', TIPO_EXCEL)
-    .header('Content-Disposition', `attachment; filename="${nombre}.xlsx"`)
-    .send(contenido);
-}
 
 function rutasDeDescarga(app: Aplicacion, intercambioDe: IntercambioDeRenglones) {
   const hoy = () => fechaLocalEn(new Date(), ZONA_HORARIA_POR_OMISION);

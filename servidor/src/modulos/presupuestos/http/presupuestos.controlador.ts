@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import { enviarExcel } from './enviar-excel.js';
 import type { ActualizarPresupuesto } from '../aplicacion/casos-uso/presupuestos/actualizar-presupuesto.js';
 import type { CrearPresupuesto } from '../aplicacion/casos-uso/presupuestos/crear-presupuesto.js';
 import type { EliminarPresupuesto } from '../aplicacion/casos-uso/presupuestos/eliminar-presupuesto.js';
@@ -9,6 +10,7 @@ import type { ObtenerPresupuesto } from '../aplicacion/casos-uso/presupuestos/ob
 import type { AprobarPresupuesto } from '../aplicacion/casos-uso/presupuestos/aprobar-presupuesto.js';
 import type { CambiarPrincipal } from '../aplicacion/casos-uso/presupuestos/cambiar-principal.js';
 import type { ConsultarContraReal } from '../aplicacion/casos-uso/presupuestos/consultar-contra-real.js';
+import type { ExportarContraReal } from '../aplicacion/casos-uso/presupuestos/exportar-contra-real.js';
 import type { CopiarPresupuesto } from '../aplicacion/casos-uso/presupuestos/copiar-presupuesto.js';
 import type {
   AprobacionSolicitada,
@@ -28,6 +30,7 @@ export interface CasosDeUsoDePresupuestos {
   principal: CambiarPrincipal;
   copiar: CopiarPresupuesto;
   contraReal: ConsultarContraReal;
+  exportarContraReal: ExportarContraReal;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -44,6 +47,14 @@ export class PresupuestosControlador {
       presupuestoId: solicitud.params.presupuestoId,
       permisos: contextoDe(solicitud).permisos,
     });
+
+  exportarContraReal = async (solicitud: FastifyRequest<{ Params: ParamsPresupuesto }>, respuesta: FastifyReply) => {
+    const excel = await this.casosDeUso.exportarContraReal.ejecutar(operadorDe(solicitud), {
+      presupuestoId: solicitud.params.presupuestoId,
+      permisos: contextoDe(solicitud).permisos,
+    });
+    return enviarExcel(respuesta, 'presupuestado-y-gastado', excel);
+  };
 
   crear = async (solicitud: FastifyRequest<{ Body: PresupuestoSolicitado }>, respuesta: FastifyReply) => {
     const presupuesto = await this.casosDeUso.crear.ejecutar(operadorDe(solicitud), solicitud.body);
