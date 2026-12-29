@@ -7,6 +7,7 @@ import type { PedidoDeAnulacion } from '../../../../core/contratos/facturacion-f
 import { VERSION_DEL_CATALOGO } from '../../../dominio/catalogo-de-la-sat/catalogo.js';
 import { ConexionNoDisponible, exigirEstado } from '../../../dominio/conexion.js';
 import { SolicitudYaResuelta } from '../../../dominio/solicitud/errores.js';
+import { exigirMotivoDeAnulacion, exigirQueNoSeaSoporte } from '../../../dominio/solicitud/resolver.js';
 import { recursoDeSusArchivos, type Solicitud } from '../../../dominio/solicitud/solicitud.js';
 import { generarXmlDeAnulacion } from '../../../dominio/xml/generar-xml.js';
 import { leerDte } from '../../../dominio/xml/leer-dte.js';
@@ -31,16 +32,18 @@ export class SolicitarAnulacion {
   /** Sale por la conexión que certificó (N4), con los datos exactos del XML certificado (N8). */
   ejecutar(operador: Operador, pedido: PedidoDeAnulacion): Promise<{ solicitudId: string }> {
     const { unidadDeTrabajo, solicitudes } = this.dependencias;
+    exigirMotivoDeAnulacion(pedido.motivo);
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const dueno = { recursoDueno: pedido.recurso, documentoDuenoId: pedido.documentoId };
       const enTramite = await solicitudes.viva({ ...dueno, operacion: 'anular' });
       if (enTramite) return { solicitudId: enTramite.id };
-      const original = await this.exigirAnulable(pedido);
+      const original = await this.exigirAnulable(operador, pedido);
       return { solicitudId: await this.encolar(original, pedido) };
     });
   }
 
-  private async exigirAnulable({ solicitudId, recurso, documentoId }: PedidoDeAnulacion): Promise<Solicitud> {
+  private async exigirAnulable(operador: Operador, pedido: PedidoDeAnulacion): Promise<Solicitud> {
+    const { solicitudId, recurso, documentoId } = pedido;
     const original = await this.dependencias.solicitudes.buscar(solicitudId);
     if (original?.recursoDueno !== recurso || original.documentoDuenoId !== documentoId) {
       throw new RecursoNoEncontrado('La factura');
@@ -50,6 +53,7 @@ export class SolicitarAnulacion {
     }
     const conexion = await this.dependencias.conexiones.consultar(original.conexionId);
     if (!conexion) throw new ConexionNoDisponible('La conexión que certificó la factura ya no existe.');
+    exigirQueNoSeaSoporte(operador, conexion);
     exigirEstado(conexion, ['activa', 'solo_consulta'], 'usar para anular');
     return original;
   }

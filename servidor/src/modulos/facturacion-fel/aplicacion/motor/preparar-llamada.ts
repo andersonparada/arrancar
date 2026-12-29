@@ -5,6 +5,7 @@ import { descifrarCredenciales } from '../acceso-de-la-conexion.js';
 import type { AccesoFel, CertificadorFel, EnvioFel } from '../puertos/certificador-fel.js';
 import type { Tomada } from '../puertos/repositorio-del-envio.js';
 import type { DependenciasDelMotor } from './dependencias.js';
+import type { ContenidoDeSolicitud } from '../puertos/repositorio-de-solicitudes.js';
 
 /** Todo lo que hace falta para hablar con el certificador fuera de la unidad de trabajo. */
 export interface Llamada {
@@ -14,6 +15,8 @@ export interface Llamada {
   certificador: CertificadorFel;
   acceso: AccesoFel;
   envio: EnvioFel;
+  /** Las que se enviaron, para comparar lo que vuelva. */
+  frases: ContenidoDeSolicitud['frases'];
 }
 
 export class PreparadorDeLlamada {
@@ -38,7 +41,8 @@ export class PreparadorDeLlamada {
       const credenciales = descifrarCredenciales(guardadas, { operador, cifrador });
       const acceso = { ambiente: conexion.uso, nitDelEmisor: nitDelEmisor ?? '', credenciales, tiempoMaximoMs };
       const pedido = { referencia: solicitud.id, xml: contenido.xmlEnviado, documento: contenido.documento };
-      return { operador, solicitud, conexion, certificador, acceso, envio: pedido };
+      const { frases } = contenido;
+      return { operador, solicitud, conexion, certificador, acceso, envio: pedido, frases };
     });
   }
 

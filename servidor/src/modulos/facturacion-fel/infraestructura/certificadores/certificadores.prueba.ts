@@ -38,7 +38,7 @@ describe('simulador', () => {
     expect(resultado.resultado).toBe('certificado');
     if (resultado.resultado !== 'certificado') return;
     const leido = leer(resultado.xml!);
-    expect(compararDte(dteEsperado(documento), leido)).toEqual([]);
+    expect(compararDte(dteEsperado(documento, []), leido)).toEqual([]);
     expect(leido.certificacion).toMatchObject({ autorizacion: resultado.autorizacion, serie: resultado.serie });
     expect(otraVez).toEqual(resultado);
   });
@@ -66,7 +66,7 @@ describe('simulador', () => {
     const ilegible = (await emitirEligiendo('xml_ilegible')).resultado;
 
     if (distinto.resultado !== 'certificado' || ilegible.resultado !== 'certificado') throw new Error('sin XML');
-    expect(compararDte(dteEsperado(documento), leer(distinto.xml!))).toEqual(['granTotal']);
+    expect(compararDte(dteEsperado(documento, []), leer(distinto.xml!))).toEqual(['granTotal']);
     expect(() => leer(ilegible.xml!)).toThrow();
   });
 

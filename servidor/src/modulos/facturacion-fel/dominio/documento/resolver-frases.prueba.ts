@@ -52,6 +52,14 @@ describe('resolución de frases', () => {
     expect(resolver).toThrow(expect.objectContaining({ codigo: 'falta_la_base_legal_de_la_exencion' }));
   });
 
+  it('un escenario que no existe se rechaza, también para el simulador', () => {
+    const exenta = lineaDePrueba({ claseFiscal: 'exenta', escenarioDeExencion: 99 });
+
+    expect(() => resolverFrases(documentoDePrueba({ lineas: [exenta] }), fiscalDePrueba())).toThrow(
+      expect.objectContaining({ codigo: 'falta_la_base_legal_de_la_exencion' }),
+    );
+  });
+
   it('una nota de crédito es tardía desde el tercer mes calendario siguiente', () => {
     const nota = (emitidoEn: string) => documentoDePrueba({ tipoDte: 'NCRE', emitidoEn, notaSobre: ORIGEN_DE_PRUEBA });
 

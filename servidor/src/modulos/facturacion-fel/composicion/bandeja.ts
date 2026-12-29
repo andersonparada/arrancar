@@ -10,6 +10,7 @@ import { RepositorioDeConexionesDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeSolicitudesDrizzle } from '../infraestructura/persistencia/repositorio-de-solicitudes.drizzle.js';
 import { RepositorioDelEnvioDrizzle } from '../infraestructura/persistencia/repositorio-del-envio.drizzle.js';
 import { PoliticaDeEnvioEnConfiguracion } from '../infraestructura/servicios-del-envio.js';
+import { QuienesResuelvenEnIdentidad } from '../infraestructura/quienes-resuelven-en-identidad.js';
 import { LectorDeXmlConXmldom } from '../infraestructura/xml/lector-de-xml.xmldom.js';
 import { despertadorDelEnvio as despertador } from './despertador.js';
 
@@ -22,12 +23,15 @@ export function casosDeBandeja({ unidadDeTrabajo, auditoria }: DependenciasCompa
     reenviar: new ReenviarSolicitud({
       ...comunes,
       solicitudes: new RepositorioDeSolicitudesDrizzle(),
+      conexiones: new RepositorioDeConexionesDrizzle(),
+      resuelven: new QuienesResuelvenEnIdentidad(),
       politica: new PoliticaDeEnvioEnConfiguracion(configuracion.lector),
     }),
     subirXml: new SubirXmlCertificado({
       ...comunes,
       envio: new RepositorioDelEnvioDrizzle(),
       conexiones: new RepositorioDeConexionesDrizzle(),
+      resuelven: new QuienesResuelvenEnIdentidad(),
       archivos: crearArchivosXml(),
       lector: new LectorDeXmlConXmldom(),
     }),

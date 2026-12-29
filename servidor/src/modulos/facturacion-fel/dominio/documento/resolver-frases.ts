@@ -1,5 +1,10 @@
 import type { DocumentoNeutral, LineaDeDocumento } from '../../../core/contratos/facturacion-fel.contratos.js';
-import { ESCENARIO_DE_EXPORTACION, type Frase } from '../catalogo-de-la-sat/frases.js';
+import {
+  CATALOGO_DE_FRASES,
+  claveDeFrase,
+  ESCENARIO_DE_EXPORTACION,
+  type Frase,
+} from '../catalogo-de-la-sat/frases.js';
 import { CATALOGO_DE_TIPOS, type TipoDeDte, type TipoDeDteEmitible } from '../catalogo-de-la-sat/tipos-de-dte.js';
 import { resolucionVigente, type ResolucionFiscal } from '../resolucion-fiscal.js';
 import { DocumentoNoFacturable, problema } from './errores.js';
@@ -45,7 +50,12 @@ function fraseDeExencion(linea: LineaDeDocumento, indice: number): FraseDelDocum
     const mensaje = `«${linea.descripcion}» es una exportación y esta versión todavía no la factura.`;
     throw new DocumentoNoFacturable([problema('linea_no_facturable', campo, mensaje)]);
   }
-  return { tipo: 4, escenario };
+  const frase = { tipo: 4, escenario };
+  if (!CATALOGO_DE_FRASES.has(claveDeFrase(frase))) {
+    const mensaje = `La base legal de la exención de «${linea.descripcion}» no existe: elíjala otra vez en el producto.`;
+    throw new DocumentoNoFacturable([problema('falta_la_base_legal_de_la_exencion', campo, mensaje)]);
+  }
+  return frase;
 }
 
 function frasesDeExencion({ documento, fiscal }: Caso): FraseDelDocumento[] {

@@ -55,7 +55,7 @@ export const ORIGEN_DE_PRUEBA = {
   tipoDte: 'FACT',
   autorizacion: '9F8A6B5C-1D2E-4F3A-9B8C-7D6E5F4A3B2C',
   serie: '9F8A6B5C',
-  numero: '488525626',
+  numero: '489574202',
   fechaDeEmision: '2027-01-04',
   motivo: 'Devolución',
 };

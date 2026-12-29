@@ -26,7 +26,15 @@ beforeAll(async () => {
     [finca.empresaId, finca.usuarioId],
   );
   revisora = { ...operadorDeLaFinca(finca), usuarioId: otra!.id };
+  await darPermisoDeResolver(revisora.usuarioId);
 });
+
+const darPermisoDeResolver = (usuarioId: string) =>
+  comoPropietario(
+    `insert into core.usuario_permisos (cuenta_id, usuario_id, permiso)
+     values ($1, $2, 'facturacion-fel.solicitudes.resolver')`,
+    [finca.cuentaId, usuarioId],
+  );
 
 beforeEach(async () => {
   await vaciarSolicitudes();
@@ -139,5 +147,42 @@ describe('bandeja de facturas por certificar', () => {
     });
     const detalle = await bandeja().obtener.ejecutar(revisora, { solicitudId });
     expect(detalle).toMatchObject({ motivoDeRevision: 'no_coincide', historial: [{ accion: 'enviar' }] });
+  });
+
+  it('dos «No salió» a la vez: solo uno autoriza el reenvío', async () => {
+    const solicitudId = await sinRespuesta();
+    const pedir = () => bandeja().reenviar.ejecutar(revisora, { solicitudId });
+
+    const resultados = await Promise.allSettled([pedir(), pedir()]);
+
+    expect(resultados.map((uno) => uno.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(resultados.find((uno) => uno.status === 'rejected')).toMatchObject({
+      reason: { codigo: 'solicitud_ya_resuelta' },
+    });
+  });
+
+  it('en la empresa de práctica soporte sí puede resolver (excepción fija)', async () => {
+    const solicitudId = await sinRespuesta();
+    const porSoporte = bandeja().reenviar.ejecutar({ ...revisora, esSuperacceso: true }, { solicitudId });
+
+    await expect(porSoporte).resolves.toBeUndefined();
+  });
+
+  it('sin otra persona que pueda resolver, quien facturó lo hace con motivo y queda autoaprobada', async () => {
+    const solicitudId = await sinRespuesta();
+    await comoPropietario('delete from core.usuario_permisos where usuario_id = $1', [revisora.usuarioId]);
+    const propio = operadorDeLaFinca(finca);
+
+    await expect(bandeja().reenviar.ejecutar(propio, { solicitudId })).rejects.toMatchObject({
+      codigo: 'motivo_obligatorio',
+    });
+    await bandeja().reenviar.ejecutar(propio, { solicitudId, motivo: 'Ya revisé' });
+
+    const [rastro] = await comoPropietario<{ anterior: { autoaprobada: boolean } }>(
+      `select anterior from core.auditoria where registro_id = $1 and accion = 'confirmar'`,
+      [solicitudId],
+    );
+    expect(rastro!.anterior.autoaprobada).toBe(true);
+    await darPermisoDeResolver(revisora.usuarioId);
   });
 });

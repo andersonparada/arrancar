@@ -36,9 +36,8 @@ export interface RepositorioDeBandeja {
   intentosDe(id: string): Promise<Intento[]>;
   /** Que se vuelva a mirar ya. `false` si no está esperando nada o alguien la tiene tomada. */
   apurar(id: string): Promise<boolean>;
-  /** De «en revisión» a «incierta», con el permiso de una persona para reenviar. */
-  autorizarReenvio(id: string, usuarioId: string): Promise<void>;
+  /** `false` si ya no estaba sin respuesta y sin turno: otra persona la resolvió a la vez. */
+  autorizarReenvio(id: string, usuarioId: string): Promise<boolean>;
   /** Un turno para quien resuelve a mano; `null` si no está en revisión o alguien la tiene. */
   tomarParaResolver(id: string): Promise<Tomada | null>;
-  personasDeLaEmpresa(): Promise<number>;
 }

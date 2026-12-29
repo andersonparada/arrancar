@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { DocumentoNeutral } from '../../../core/contratos/facturacion-fel.contratos.js';
-import { documentoDePrueba, lineaDePrueba, ORIGEN_DE_PRUEBA } from '../../pruebas/documentos-de-prueba.js';
+import { resolverFrases } from '../documento/resolver-frases.js';
+import {
+  documentoDePrueba,
+  fiscalDePrueba,
+  lineaDePrueba,
+  ORIGEN_DE_PRUEBA,
+} from '../../pruebas/documentos-de-prueba.js';
 import {
   CATALOGO_DE_TIPOS,
   TIPOS_DE_DTE_EMITIBLES,
@@ -26,11 +32,14 @@ function documentoDelTipo(tipoDte: TipoDeDteEmitible): DocumentoNeutral {
   });
 }
 
-const FRASES = [{ tipo: 1, escenario: 1 }];
+/** Las que de verdad le tocan a cada tipo: los archivos esperados sirven de ejemplo a quien emite. */
+const frasesDe = (documento: DocumentoNeutral) =>
+  resolverFrases(documento, fiscalDePrueba({ regimenIva: documento.emisor.regimenIva }));
 
 describe('XML del documento', () => {
   it.each([...TIPOS_DE_DTE_EMITIBLES])('%s es el archivo esperado', async (tipo) => {
-    const xml = generarXmlDeDocumento(documentoDelTipo(tipo), FRASES);
+    const documento = documentoDelTipo(tipo);
+    const xml = generarXmlDeDocumento(documento, frasesDe(documento));
 
     await expect(xml.replace(/>(?=<)/g, '>\n')).toMatchFileSnapshot(`esperados/${tipo}.xml`);
   });

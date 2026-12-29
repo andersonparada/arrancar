@@ -10,10 +10,11 @@ export interface LimitesDelDocumento {
 
 const EMITIDO_EN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}-06:00$/;
 
+/** Los derogados (Decreto 31-2024) no emiten nada: lo dice la tabla del Libro de ventas. */
 const REGIMENES_DEL_GRUPO: Readonly<Record<TipoDeDte['emisor'], readonly string[] | null>> = {
   general: ['general'],
-  pequeno_contribuyente: ['pequeno_contribuyente', 'pequeno_contribuyente_electronico'],
-  agropecuario: ['contribuyente_agropecuario', 'primario_pecuario'],
+  pequeno_contribuyente: ['pequeno_contribuyente'],
+  agropecuario: ['primario_pecuario'],
   el_de_la_factura: null,
 };
 
@@ -47,7 +48,7 @@ function problemasDelComplemento(documento: DocumentoNeutral, forma: TipoDeDte):
     ['abonos', forma.abonos === abonos.length > 0, 'Los abonos van en las facturas cambiarias, y solo en ellas.'],
     ['abonos', abonosBien && abonado <= totalCentavos, 'Los abonos van numerados, con monto y sin pasar del total.'],
     ['notaSobre', forma.referencia === (notaSobre !== null), 'Las notas, y solo ellas, dicen qué factura corrigen.'],
-    ['notaSobre.motivo', !notaSobre || entre(notaSobre.motivo, 255), 'Escriba el motivo (hasta 255 caracteres).'],
+    ['notaSobre.motivo', !notaSobre || entre(notaSobre.motivo, 200), 'Escriba el motivo (hasta 200 caracteres).'],
   ]);
 }
 

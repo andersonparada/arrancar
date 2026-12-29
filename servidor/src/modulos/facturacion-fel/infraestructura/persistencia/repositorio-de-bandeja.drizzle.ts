@@ -1,8 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, count, desc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
-import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
+import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import { empresaUsuarios } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type { FilaDeLaBandeja, RepositorioDeBandeja } from '../../aplicacion/puertos/repositorio-de-bandeja.js';
 import type { Intento, Tomada } from '../../aplicacion/puertos/repositorio-del-envio.js';
@@ -91,14 +89,21 @@ export class RepositorioDeBandejaDrizzle implements RepositorioDeBandeja {
     return hechas.length > 0;
   }
 
-  async autorizarReenvio(id: string, usuarioId: string): Promise<void> {
+  async autorizarReenvio(id: string, usuarioId: string): Promise<boolean> {
     const tx = transaccionEnCurso();
-    // Dos pasos porque «en revisión» no va directo a «incierta»: pasa por «enviando».
-    await tx.update(s).set({ estado: 'enviando', motivoDeRevision: null }).where(eq(s.id, id));
+    // Dos pasos porque «en revisión» no va directo a «incierta»: pasa por «enviando». El primero decide quién gana.
+    const sinRespuesta = and(eq(s.id, id), eq(s.estado, 'en_revision'), eq(s.motivoDeRevision, 'sin_respuesta'));
+    const ganadas = await tx
+      .update(s)
+      .set({ estado: 'enviando', motivoDeRevision: null })
+      .where(and(sinRespuesta, sinTurno()))
+      .returning({ id: s.id });
+    if (ganadas.length === 0) return false;
     await tx
       .update(s)
       .set({ estado: 'incierta', reenvioAutorizadoPor: usuarioId, proximoIntentoEn: sql`now()` })
       .where(eq(s.id, id));
+    return true;
   }
 
   async tomarParaResolver(id: string): Promise<Tomada | null> {
@@ -112,13 +117,5 @@ export class RepositorioDeBandejaDrizzle implements RepositorioDeBandeja {
     const { empresaId, cuentaId, solicitadaPor, operacion } = fila;
     const datos = { id, empresaId, cuentaId, solicitadaPor, tomaId, operacion: operacion as Tomada['operacion'] };
     return { ...datos, accion: 'leer' };
-  }
-
-  async personasDeLaEmpresa(): Promise<number> {
-    const [fila] = await transaccionEnCurso()
-      .select({ total: count() })
-      .from(empresaUsuarios)
-      .where(eq(empresaUsuarios.empresaId, sql`${deLaTransaccion.empresa()}`));
-    return fila!.total;
   }
 }

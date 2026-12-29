@@ -1,20 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { exigirQuienPuedeResolver } from './resolver.js';
+import { exigirMotivoDeAnulacion, exigirQueNoSeaSoporte, exigirQuienPuedeResolver } from './resolver.js';
 
-const caso = (cambios: object) => () =>
-  exigirQuienPuedeResolver({ usuarioId: 'ana', solicitadaPor: 'ana', personas: 1, motivo: null, ...cambios });
-
-describe('quién resuelve', () => {
-  it('otra persona, sin más', () => {
-    expect(caso({ usuarioId: 'beto', personas: 2 })).not.toThrow();
+const resolver = (cambios: Partial<Parameters<typeof exigirQuienPuedeResolver>[0]>) =>
+  exigirQuienPuedeResolver({
+    usuarioId: 'ana',
+    solicitadaPor: 'ana',
+    conPermisoDeResolver: ['ana'],
+    motivo: null,
+    ...cambios,
   });
 
-  it('quien facturó no, si hay alguien más', () => {
-    expect(caso({ personas: 2, motivo: 'revisé' })).toThrowError(/otra persona/);
+describe('quién resuelve una solicitud', () => {
+  it('otra persona resuelve sin decir nada y no queda como autoaprobada', () => {
+    expect(resolver({ usuarioId: 'beto' })).toBe(false);
   });
 
-  it('un negocio de una persona, solo con motivo', () => {
-    expect(caso({})).toThrowError(/motivo/);
-    expect(caso({ motivo: 'Lo vi en el portal de la SAT' })).not.toThrow();
+  it('quien facturó no resuelve lo suyo si otra persona tiene el permiso', () => {
+    expect(() => resolver({ conPermisoDeResolver: ['ana', 'beto'], motivo: 'Ya revisé' })).toThrow(
+      expect.objectContaining({ codigo: 'no_resuelve_lo_propio' }),
+    );
+  });
+
+  it('si nadie más puede, resuelve con motivo y queda autoaprobada', () => {
+    expect(() => resolver({})).toThrow(expect.objectContaining({ codigo: 'motivo_obligatorio' }));
+    expect(resolver({ motivo: 'Ya revisé' })).toBe(true);
+  });
+
+  it('soporte no actúa por la empresa, salvo en la de práctica', () => {
+    const soporte = { esSuperacceso: true };
+
+    expect(() => exigirQueNoSeaSoporte(soporte, { esDePractica: false })).toThrow(
+      expect.objectContaining({ codigo: 'soporte_no_actua_por_la_empresa' }),
+    );
+    expect(() => exigirQueNoSeaSoporte(soporte, { esDePractica: true })).not.toThrow();
+    expect(() => exigirQueNoSeaSoporte({ esSuperacceso: false }, { esDePractica: false })).not.toThrow();
+  });
+
+  it.each(['', '   ', 'x'.repeat(256)])('el motivo de anulación %j no sirve', (motivo) => {
+    expect(() => exigirMotivoDeAnulacion(motivo)).toThrow(expect.objectContaining({ codigo: 'motivo_no_valido' }));
   });
 });

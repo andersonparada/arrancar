@@ -11,12 +11,22 @@ const revisar = (de: string, a: string) =>
   revisarXmlCertificado(new LectorDeXmlConXmldom(), {
     xml: Buffer.from(certificado.xml.replace(de, a)),
     documento,
+    frases: [],
     autorizacion: null,
   });
 
 describe('revisión del XML certificado', () => {
   it('acepta lo que dio el certificador', () => {
     expect(revisar('', '')).toHaveProperty('certificacion.autorizacion', certificado.autorizacion);
+  });
+
+  it('el nombre del receptor distinto solo avisa; una frase de más no coincide', () => {
+    expect(revisar('NombreReceptor="Cliente de Prueba"', 'NombreReceptor="CLIENTE, DE PRUEBA"')).toMatchObject({
+      certificacion: { autorizacion: certificado.autorizacion },
+      avisos: ['El nombre del receptor no es el que se envió.'],
+    });
+    const frase = '<dte:Frases><dte:Frase TipoFrase="1" CodigoEscenario="1"/></dte:Frases><dte:Items>';
+    expect(revisar('<dte:Items>', frase)).toEqual({ motivo: 'no_coincide', campos: ['frases'] });
   });
 
   it.each([

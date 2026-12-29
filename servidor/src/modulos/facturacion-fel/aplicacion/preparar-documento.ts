@@ -31,6 +31,11 @@ interface PorPreparar {
   topeDeConsumidorFinalCentavos: number;
 }
 
+interface PorReleer {
+  documento: DocumentoNeutral;
+  frases: readonly FraseDelDocumento[];
+}
+
 export const huellaDe = (documento: unknown) => createHash('sha256').update(JSON.stringify(documento)).digest('hex');
 
 /** Lo que va antes de encolar: validar, resolver las frases, armar el XML y releerlo. */
@@ -43,7 +48,7 @@ export class PreparadorDeDocumento {
     const frases = await this.frasesDe(documento);
     if (conexion.uso === 'operacion' && !conexion.esDePractica) exigirCatalogoConfirmado(documento, frases);
     const xml = generarXmlDeDocumento(documento, frases);
-    this.releer(documento, xml);
+    this.releer({ documento, frases }, xml);
     return { xml, frases, huella: huellaDe(documento) };
   }
 
@@ -58,9 +63,9 @@ export class PreparadorDeDocumento {
   }
 
   /** Si lo escrito no dice lo mismo que el documento, es un error de programación: no se envía. */
-  private releer(documento: DocumentoNeutral, xml: string): void {
+  private releer({ documento, frases }: PorReleer, xml: string): void {
     const leido = leerDte(this.dependencias.lector.leer(Buffer.from(xml)));
-    const diferencias = compararDte(dteEsperado(documento), leido);
+    const diferencias = compararDte(dteEsperado(documento, frases), leido);
     if (diferencias.length > 0) throw new Error(`El XML armado no coincide en: ${diferencias.join(', ')}`);
   }
 }
