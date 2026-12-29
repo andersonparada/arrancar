@@ -85,7 +85,15 @@ describe('checks de la partida', () => {
     expect(await restriccionDe(insertarPartida({ numero: 1, anio_de_numero: 2026 }))).toBe(
       'partidas_numero_segun_estado',
     );
-    expect(await restriccionDe(insertarPartida({ estado: "'contabilizada'" }))).toBe('partidas_numero_segun_estado');
+    const sinNumero = await partidaEnBorrador(a, [
+      [a.caja, 1, 0],
+      [a.banco, 0, 1],
+    ]);
+    const contabilizada = ejecutar(
+      a.contexto,
+      `update contabilidad.partidas set estado = 'contabilizada' where id = '${sinNumero}'`,
+    );
+    expect(await restriccionDe(contabilizada)).toBe('partidas_numero_segun_estado');
     expect(await restriccionDe(insertarPartida({ numero: 1 }))).toBe('partidas_anio_con_numero');
   });
 
@@ -106,9 +114,9 @@ describe('checks de la partida', () => {
   });
 
   it('la anulación lleva sus tres datos y las líneas uno solo de los dos montos', async () => {
-    expect(await restriccionDe(insertarPartida({ estado: "'anulada'", numero: 1, anio_de_numero: 2026 }))).toBe(
-      'partidas_anulacion_completa',
-    );
+    const hecha = await partidaContabilizada(a);
+    const anulada = ejecutar(a.contexto, `update contabilidad.partidas set estado = 'anulada' where id = '${hecha}'`);
+    expect(await restriccionDe(anulada)).toBe('partidas_anulacion_completa');
     const id = await partidaEnBorrador(a, [[a.caja, 10, 0]]);
     const insertarLinea = (debe: number, haber: number) =>
       ejecutar(

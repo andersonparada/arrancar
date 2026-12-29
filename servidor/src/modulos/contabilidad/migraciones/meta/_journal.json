@@ -302,6 +302,13 @@
       "when": 1798511763266,
       "tag": "0042_ca6a_constancia_de_cierre",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798512157902,
+      "tag": "0043_ca6b_disparadores_del_cierre",
+      "breakpoints": true
     }
   ]
 }

@@ -1,22 +1,29 @@
 /** Apoyo de las pruebas de la constancia del cierre: partidas de cierre y traslado y constancias con SQL directo. */
-import { comoPropietario, partidaContabilizada, type EmpresaDePrueba } from './partidas-en-base.soporte.js';
+import { comoPropietario, contabilizar, partidaEnBorrador, type EmpresaDePrueba } from './partidas-en-base.soporte.js';
 
 /** El dueño de la base, sin disparadores: para dejar datos como los dejará el cierre, sin pasar por él. */
 export const sinDisparadores = (texto: string) => comoPropietario(`set session_replication_role = replica; ${texto}`);
 
-/** Una partida ya contabilizada, convertida en la de cierre (mes 13) o en la de traslado. */
+/**
+ * Una partida ya contabilizada, convertida en la de cierre (mes 13) o en la de traslado. Se escribe en enero del año
+ * siguiente para no dejar meses abiertos en el que se va a cerrar.
+ */
 export async function partidaDelCierre(
   empresa: EmpresaDePrueba,
   tipo: 'cierre' | 'traslado',
   ejercicio = 2026,
 ): Promise<string> {
-  const id = await partidaContabilizada(empresa);
-  const { empresaId } = empresa.contexto;
-  const [fecha, mes] = tipo === 'cierre' ? [`${ejercicio}-12-31`, 13] : [`${ejercicio + 1}-01-01`, 1];
-  const anio = Number(fecha.slice(0, 4));
+  const enero = `${ejercicio + 1}-01-01`;
+  const lineas: [string, number, number][] = [
+    [empresa.caja, 100, 0],
+    [empresa.banco, 0, 100],
+  ];
+  const id = await partidaEnBorrador(empresa, lineas, { fecha: enero });
+  await contabilizar(empresa, id);
+  const [fecha, anio, mes] = tipo === 'cierre' ? [`${ejercicio}-12-31`, ejercicio, 13] : [enero, ejercicio + 1, 1];
   await sinDisparadores(
     `insert into contabilidad.periodos (empresa_id, ejercicio, mes, desde, hasta)
-     values ('${empresaId}', ${anio}, ${mes}, '${fecha}', '${fecha}') on conflict do nothing;
+     values ('${empresa.contexto.empresaId}', ${anio}, ${mes}, '${fecha}', '${fecha}') on conflict do nothing;
      update contabilidad.partidas set tipo = '${tipo}', fecha = '${fecha}', ejercicio = ${anio}, mes = ${mes}
       where id = '${id}'`,
   );
