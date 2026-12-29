@@ -10,3 +10,6 @@ Pidió: «me gustaría ir dejando cada modulo al 100, me das las preguntas que n
 6. **Certificadores:** «programa las frases y codigos, te puedo conseguir un manual, pero basicamente es lo mismo para cada uno (xml) solo cambian unas pocas cosas pero la configuración debería de ser la misma para todos, por eso haremos una clase por cada certificador.» Se programa lo común (XML de la SAT, frases, códigos y una sola configuración) y una clase por certificador; el dueño consigue un manual.
 7. **Intereses a clientes atrasados:** «Sí, apagado de fábrica (Recomendado)». Responde VJ-P5 y destraba VCJ-15; antes, contador y abogado definen la factura y los límites.
 8. **Mapa de Parcelas:** «Dibujo caminando (Recomendado)»: recorrer el lindero con el celular, calcular el área y recibir archivos de topógrafo; sin foto de satélite ni costo mensual (PA-6 v2).
+9. **Presupuestos y Órdenes de compra:** «Sí, los dos módulos (Recomendado)». Alcance aprobado: `PRESUPUESTOS-Y-ORDENES.md`. No llega a `main` antes del 15 de febrero de 2027.
+10. **Después de Factura electrónica:** «Presupuestos (Recomendado)».
+11. **¿Le dan la factura el mismo día al papá cuando saca insumos al crédito?** «Después». Por eso «Me llegó» (bloque B: recibir antes de la factura) se adelanta a Presupuestos.
