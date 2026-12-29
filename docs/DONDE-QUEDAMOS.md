@@ -40,6 +40,7 @@ decisiones e investigación con Opus).
   QA-15 (asuetos) y QA-16 (finca desde cero por rol) en `planes-2026-12-28/`. En marcha ALTA-ROLES (`alta-roles.js`, `t_altaroles`): lo de QA-16. En marcha QA-17 (`qa-17.js`): lo de
   ASU-PROM en el navegador. Pendiente de ALTA-CERO: opción «no llevaba libros» al cerrar la carga, selector para ligar la factura a la venta de ganado y grupos
   plegables en Enlaces contables. Siguiente suite: s78.
+- **18:20:** ALTA-ROLES unido en `union-c`, sin publicar (servidor 2,687 y cliente 2,426 de lo tocado y la demo en enero, en verde). Va en s78 con ALTA-2.
 - **18:05, en marcha:** COMP-1 (`comp-1.js`, `t_comp1`), adelantado de enero: **su rama no se une sin COMP-2, y a `main` no antes del 15 de febrero**. ALTA-2 (`alta-2.js`,
   `t_alta2`): cerrar la carga de quien no llevaba libros, elegir la factura de la venta de ganado y restos de Ganadería.
   QA-14 (`planes-2026-12-28/QA-14.md`): lo unido cuadra al centavo; los «Asuetos de la empresa» no se pagaban (ASU-EMP, publicado).
@@ -51,7 +52,7 @@ decisiones e investigación con Opus).
   **Decidido** en `planes-2026-12-28/SIEMBRA-FINANCIADA.md`: hoy se ofrece siembra, bodega, gente y costo; COMP-1 a 3 en enero, en rama aparte, se une desde el 15 de febrero; FIN-1 a 5 espera los papeles del primo.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
-- **Primer cliente (finca):** 32 de 35 trabajos publicados; ALTA-ROLES, en marcha; los otros 2 dependen del dueño (servidor en la nube y celular real).
+- **Primer cliente (finca):** 32 de 36 trabajos publicados; ALTA-ROLES, hecho y sin publicar, y ALTA-2, en marcha; los otros 2 dependen del dueño (servidor en la nube y celular real).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)
 
