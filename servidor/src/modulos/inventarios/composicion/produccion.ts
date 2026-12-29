@@ -8,6 +8,8 @@ import type { DependenciasDeProduccion } from '../aplicacion/casos-uso/produccio
 import { RegistrarEntradaDeProduccion } from '../aplicacion/casos-uso/produccion/registrar-entrada-de-produccion.js';
 import { RegistrarSalidaAProduccion } from '../aplicacion/casos-uso/produccion/registrar-salida-a-produccion.js';
 import { ProponerLotes } from '../aplicacion/casos-uso/produccion/proponer-lotes.js';
+import { MarcarSiLlevaExistencia } from '../aplicacion/casos-uso/articulos/marcar-si-lleva-existencia.js';
+import { ExistenciaDeArticulosDrizzle } from '../infraestructura/persistencia/existencia-de-articulos.drizzle.js';
 import { AlmacenDeLotesDrizzle } from '../infraestructura/persistencia/almacen-de-lotes.drizzle.js';
 import { ConsultasDeProduccionDrizzle } from '../infraestructura/persistencia/consultas-de-produccion.drizzle.js';
 import { dependenciasDelKardex } from './movimientos.js';
@@ -20,6 +22,16 @@ function dependenciasDeProduccion(): DependenciasDeProduccion {
     produccion: new ConsultasDeProduccionDrizzle(),
     lotes: new AlmacenDeLotesDrizzle(),
   };
+}
+
+/** Lo que no mueve inventario: proponer de qué lote sacar y marcar lo que no lleva existencia. */
+function atenderPedidosSobreArticulos(dependencias: DependenciasDeProduccion): void {
+  const propuesta = new ProponerLotes(dependencias);
+  mediador.atender(MODULO, 'inventarios.proponer_lotes', (datos, operador) => propuesta.ejecutar(operador, datos));
+  const marca = new MarcarSiLlevaExistencia({ ...dependencias, articulos: new ExistenciaDeArticulosDrizzle() });
+  mediador.atender(MODULO, 'inventarios.marcar_si_lleva_existencia', (datos, operador) =>
+    marca.ejecutar(operador, datos),
+  );
 }
 
 /**
@@ -42,8 +54,7 @@ export function atenderOrdenesDeProduccion(): FastifyPluginAsync {
   mediador.atender(MODULO, 'inventarios.ajustar_costo_de_origen', (datos, operador) =>
     ajuste.ejecutar(operador, datos),
   );
-  const propuesta = new ProponerLotes(dependencias);
-  mediador.atender(MODULO, 'inventarios.proponer_lotes', (datos, operador) => propuesta.ejecutar(operador, datos));
+  atenderPedidosSobreArticulos(dependencias);
   const desglose = new DesglosarPorSalida(dependencias);
   mediador.atender(MODULO, 'inventarios.desglosar_por_salida', (datos, operador) => desglose.ejecutar(operador, datos));
   const repartos = new RepartosDeDocumentos(dependencias);

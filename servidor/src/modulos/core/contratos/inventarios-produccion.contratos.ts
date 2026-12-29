@@ -80,6 +80,14 @@ declare module './mediador.contratos.js' {
       };
     };
     /**
+     * Con `false`, el artículo (lo que se hace al vender) no admite entradas nuevas, no se cuenta ni se muestra en cero;
+     * lo que quede se puede sacar. Deja auditoría en `inventarios.articulos` si cambia.
+     */
+    'inventarios.marcar_si_lleva_existencia': {
+      datos: { articuloId: string; llevaExistencia: boolean };
+      respuesta: { cambio: boolean };
+    };
+    /**
      * Ajusta el costo de entradas de producción ya hechas (el cierre de un ciclo reparte la diferencia): un costo adicional
      * si `montoCentavos` es positivo, una rebaja de costo si es negativo, repartido por el valor de las entradas. Falla
      * cerrada (S-7): si alguna entrada no existe, no se ve, no es de ese módulo o no es de uno de los
