@@ -5,6 +5,7 @@ import type { ActivarConexion } from '../aplicacion/casos-uso/conexiones/activar
 import type { CerrarConexion } from '../aplicacion/casos-uso/conexiones/cerrar-conexion.js';
 import type { CrearConexion } from '../aplicacion/casos-uso/conexiones/crear-conexion.js';
 import type { EditarConexion } from '../aplicacion/casos-uso/conexiones/editar-conexion.js';
+import type { EnviarFacturaDePrueba } from '../aplicacion/casos-uso/solicitudes/enviar-factura-de-prueba.js';
 import type { GuardarCredenciales } from '../aplicacion/casos-uso/conexiones/guardar-credenciales.js';
 import type { ListarCertificadores } from '../aplicacion/casos-uso/conexiones/listar-certificadores.js';
 import type { ListarConexiones } from '../aplicacion/casos-uso/conexiones/listar-conexiones.js';
@@ -14,6 +15,7 @@ import type {
   esquemaConexion,
   esquemaCredenciales,
   esquemaEdicionDeConexion,
+  esquemaFacturaDePrueba,
   esquemaParamsConexion,
 } from './conexiones.esquemas-http.js';
 
@@ -27,6 +29,7 @@ export interface CasosDeUsoDeConexiones {
   activar: ActivarConexion;
   retirar: RetirarConexion;
   cerrar: CerrarConexion;
+  prueba: EnviarFacturaDePrueba;
 }
 
 type Parametros = z.output<typeof esquemaParamsConexion>;
@@ -61,6 +64,14 @@ export class ConexionesControlador {
   };
 
   probar = (solicitud: DeUna) => this.casos.probar.ejecutar(operadorDe(solicitud), solicitud.params);
+
+  facturaDePrueba = async (
+    solicitud: FastifyRequest<{ Params: Parametros; Body: z.output<typeof esquemaFacturaDePrueba> }>,
+    respuesta: FastifyReply,
+  ) => {
+    const pedido = { ...solicitud.params, ...solicitud.body };
+    return respuesta.status(201).send(await this.casos.prueba.ejecutar(operadorDe(solicitud), pedido));
+  };
 
   activar = async (solicitud: DeUna, respuesta: FastifyReply) => {
     await this.casos.activar.ejecutar(operadorDe(solicitud), solicitud.params);

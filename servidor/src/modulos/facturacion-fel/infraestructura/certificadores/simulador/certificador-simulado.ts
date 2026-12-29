@@ -7,12 +7,12 @@ import { TransporteSimulado, type RespuestaSimulada } from './transporte-simulad
 
 /** `.invalid` está reservado: no existe en ninguna red (RFC 2606). */
 const en = (ruta: string) => ({ host: 'simulador.invalid', ruta });
-const RUTAS: Record<OperacionFel, ReturnType<typeof en>> = {
-  emitir: en('/emitir'),
-  consultar: en('/consultar'),
-  anular: en('/anular'),
-  probar: en('/probar'),
-};
+const rutas = (base: string): Record<OperacionFel, ReturnType<typeof en>> => ({
+  emitir: en(`${base}/emitir`),
+  consultar: en(`${base}/consultar`),
+  anular: en(`${base}/anular`),
+  probar: en(`${base}/probar`),
+});
 
 interface CuerpoSimulado {
   certificado?: { autorizacion?: string; serie?: string; numero?: string; xml?: string };
@@ -31,11 +31,11 @@ export class CertificadorSimulado extends CertificadorBase {
     consultaReceptor: false,
     pdf: false,
     alRepetirReferencia: 'devuelve_el_original',
-    separaAmbientes: 'desconocido',
+    separaAmbientes: 'por_direccion',
     tiposDte: TIPOS_DE_DTE_EMITIBLES,
     aprobadoParaOperacion: false,
   } as const;
-  protected readonly direcciones = { pruebas: RUTAS, operacion: RUTAS };
+  protected readonly direcciones = { pruebas: rutas('/pruebas'), operacion: rutas('') };
   protected readonly rechazosConocidos = ['SIM-RECHAZO'];
   protected readonly codigosDeCredencial = ['SIM-CREDENCIAL'];
 

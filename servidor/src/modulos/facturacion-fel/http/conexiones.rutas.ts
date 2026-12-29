@@ -5,6 +5,7 @@ import {
   esquemaConexion,
   esquemaCredenciales,
   esquemaEdicionDeConexion,
+  esquemaFacturaDePrueba,
   esquemaParamsConexion,
 } from './conexiones.esquemas-http.js';
 
@@ -39,6 +40,11 @@ function rutasDeDatos(app: Aplicacion, conexiones: ConexionesControlador): void 
 function rutasDeEstado(app: Aplicacion, conexiones: ConexionesControlador): void {
   const schema = { tags, params };
   app.post(`${UNA}/probar`, { schema, preHandler: con('probar'), handler: conexiones.probar });
+  app.post(`${UNA}/factura-de-prueba`, {
+    schema: { ...schema, body: esquemaFacturaDePrueba },
+    preHandler: con('probar'),
+    handler: conexiones.facturaDePrueba,
+  });
   app.post(`${UNA}/activar`, { schema, preHandler: con('activar'), handler: conexiones.activar });
   app.post(`${UNA}/retirar`, { schema, preHandler: con('activar'), handler: conexiones.retirar });
   app.post(`${UNA}/cerrar`, { schema, preHandler: con('activar'), handler: conexiones.cerrar });

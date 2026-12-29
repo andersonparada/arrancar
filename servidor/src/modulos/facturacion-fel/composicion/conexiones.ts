@@ -4,6 +4,7 @@ import { configuracion } from '../../core/configuracion/contexto.js';
 import { AvisosDeLaCuentaDrizzle } from '../../core/identidad/infraestructura/persistencia/avisos-de-la-cuenta.drizzle.js';
 import { RepositorioUsuariosDrizzle } from '../../core/identidad/infraestructura/persistencia/repositorio-usuarios.drizzle.js';
 import { cifradorDeSecretos as cifrador } from '../../core/secretos/contexto.js';
+import { casosDeSolicitudes } from './solicitudes.js';
 import { AlmacenDeCredenciales } from '../aplicacion/almacen-de-credenciales.js';
 import { ActivarConexion } from '../aplicacion/casos-uso/conexiones/activar-conexion.js';
 import { CerrarConexion } from '../aplicacion/casos-uso/conexiones/cerrar-conexion.js';
@@ -57,6 +58,7 @@ export function controladorDeConexiones(compartidas: DependenciasCompartidas): C
     crear: new CrearConexion({ ...conCertificadores, emisor: new RepositorioDelEmisorDrizzle() }),
     editar: new EditarConexion(comunes),
     credenciales: new GuardarCredenciales({ ...conCertificadores, confirmacion, aviso, cifrador }),
+    prueba: casosDeSolicitudes(compartidas).prueba,
     probar: new ProbarConexion({ ...conCertificadores, cifrador }),
     activar: new ActivarConexion({ ...conCertificadores, reloj }),
     retirar: new RetirarConexion(comunes),
