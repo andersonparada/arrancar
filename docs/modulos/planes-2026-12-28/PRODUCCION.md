@@ -204,7 +204,7 @@ Cada módulo toma el número que siga en su carpeta.
 | Módulo | Migraciones |
 |---|---|
 | `produccion` | `0000_pro1_recetas`, `0001_pro1_disparadores`, `0002_pro1_auditoria_permanente`, `0003_pro2_lotes`, `0004_pro4_preparaciones` (hechas); `0005_pro5_costos`, `0006_pro5_funciones`, `0007_pro4d_porciones` (hechas) |
-| `inventarios` | `0042_pro0_origen_y_existencia`, `0043_pro0_lleva_existencia` (hechas) |
+| `inventarios` | `0042_pro0_origen_y_existencia`, `0043_pro0_lleva_existencia`, `0044_pro6_indice_por_linea_de_origen` (hechas) |
 | `contabilidad` | `0047_pro3_roles_de_produccion` (hecha) |
 | `cuentas-por-cobrar` | `0058_pro4_receta` (rehace `empresas_con_mercaderia_sin_salir`), `0059_pro4_devolucion_de_receta` (hechas) |
 
@@ -486,11 +486,11 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-4a** (hecho, falta la revisión estricta) | Ventas: `preparar_venta`, descarga por receta, pedidos, combos, «Por descargar», cierre de mes | backend | 0a, 0c, 1a | C y D; falta vainilla; dos cajas a la vez; banano suelto y en el split; el mes no cierra |
 | **PRO-4b** (hecho, falta la revisión estricta) | Ventas: anular, devolver con tres respuestas, causa por ingrediente, impedimento al apagar | backend | 4a | H con las tres respuestas; devolver en dos partes sin restos; causas distintas |
 | **PRO-4c** (hecho) | Pantallas con receta fija; nombre nuevo en Productos; «Preparados y vendidos» | frontend | 4b | Sin respuesta marcada; el cajero no ve costos |
-| **PRO-4d** (hecho, falta la revisión estricta; §26) | Opciones, «sin…» y «Usar otro ingrediente», servidor y pantalla | backend y frontend | 4c | C con sus sabores; elección incompleta; un artículo que la receta no permite |
+| **PRO-4d** (hecho, falta la revisión estricta; §27) | Opciones, «sin…» y «Usar otro ingrediente», servidor y pantalla | backend y frontend | 4c | C con sus sabores; elección incompleta; un artículo que la receta no permite |
 | **PRO-5** (hecho, falta la revisión estricta; §25) | Diferencias, poner al día, deshacer y avisos del cierre | backend | 2, 3 | B en A1 y A2; F; flete tardío y su anulación en 0.00; diciembre no cierra; quien compra no ve la bodega |
 | **PRO-5c** (hecho, falta revisarlo; §26) | Pantalla de costos por poner al día | frontend | 5 | Textos y permiso |
-| **PRO-6a** | Reportes: costo y margen; esperado contra real | backend y frontend | 4b, 5 | C en los dos regímenes; 66.00 de A1 |
-| **PRO-6b** | Reportes: estado de costo de producción y tope del mes | backend y frontend | 6a | I y J |
+| **PRO-6a** (hecho, falta revisarlo; §28) | Reportes: costo y margen; esperado contra real | backend y frontend | 4b, 5 | C en los dos regímenes; 66.00 de A1 |
+| **PRO-6b** (hecho, falta revisarlo; §28) | Reportes: estado de costo de producción y tope del mes | backend y frontend | 6a | I y J |
 | **PRO-QA** | Recorrido a 390 px con cada módulo apagado | pruebas-qa | Todo | A a J; cambiar la forma; faltante con otro ingrediente; hacer lotes sin ver costos |
 | **PRO-1d** | Importar recetas | backend y frontend | QA | Todo o nada; círculo entre filas |
 | **PRO-7** | Lotes planeados, receta al vender dentro de otra, uso contra conteo, preparar sin vender | por diseñar | Un cliente que lo pida | — |
@@ -694,7 +694,7 @@ lote», que es de quien cocina); «Contestar después» la deja en una línea ha
 **Al vender.** Ventas pide a Producción qué lleva cada línea (`produccion.preparar_venta`) solo si hay líneas «al
 vender»; Producción guarda lo preparado y Ventas descarga los ingredientes. Si falta uno, esa línea queda completa por
 descargar, sale lo demás y «Por descargar» lista los ingredientes. Las cantidades se guardan en unidad base y el lote se
-propone de nuevo en cada intento. Las elecciones y sustituciones llegaron con PRO-4d (§26). El reporte toma el costo del kardex
+propone de nuevo en cada intento. Las elecciones y sustituciones llegaron con PRO-4d (§27). El reporte toma el costo del kardex
 por línea de origen.
 
 **Cambiar la forma** (receta) cambia en el mismo paso la descarga del producto en Ventas, también si ya tiene ventas,
@@ -853,3 +853,27 @@ esa venta, queda auditado y después se descarga como siempre.
   `eleccion_no_permitida` y el mensaje no explica que es por la fecha.
 - En la factura, «Sin …» vale para todas las unidades del renglón; para una sola, se escriben dos renglones.
 - Las cantidades en «Por descargar» salen en la unidad base (libras), no en la de la receta (onzas).
+
+## 28. PRO-6: cómo quedó (servidor y pantallas, 2026-12-29)
+
+**Hecho.** «Reportes de producción» (`/produccion/reportes`, sección Reportes, `produccion.reportes.ver`): costo y
+margen, esperado contra real, estado de costo de producción y tope del mes. Cada uno con período, imprimir y Excel
+(`produccion.reportes.exportar`, queda auditado). Inventarios suma el índice `0044_pro6_indice_por_linea_de_origen`.
+
+**Decisiones.**
+- Lo que lleva dinero pide además `produccion.costos.ver`. «Esperado contra real» se ve sin él, solo con cantidades.
+- El tope del mes solo existe con Contabilidad; compara mes por mes los del período. Con el gasto registrado en
+  administración o ventas dice que no se puede comparar, y muestra aparte la mano de obra no deducible.
+- Las columnas de venta y margen piden Ventas y cobros encendido y `cuentas-por-cobrar.reportes-de-ventas.ver`. Sin el
+  módulo no se nombran las ventas en ningún reporte ni en la lista.
+- Producción no lee tablas de otros módulos: pregunta `produccion.ventas_de_articulos` y `produccion.gasto_del_mes`.
+- La venta es neta de devoluciones. Los combos y lo que aún no tiene costo quedan fuera de la venta y del margen.
+- El 5 % del pequeño contribuyente se estima con la tasa de retención configurada.
+- El estado de costo cubre lo que se hace por lote; «en proceso» son los artículos de tipo producto en proceso.
+- El período va del 1 de enero a hoy si no se dice otro, con un máximo de 366 días.
+- No se citan casillas del formulario de la SAT.
+
+**Pendiente.**
+- Revisión de este paso y recorrido en el navegador a 390 px (PRO-QA): no se levantó la aplicación.
+- Casillas del formulario SAT-1411: no se han podido ver; las valida el contador.
+- Lo devuelto de los componentes de un combo no se resta de las cantidades vendidas en combos.

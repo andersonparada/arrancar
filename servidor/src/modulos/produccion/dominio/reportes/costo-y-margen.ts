@@ -47,9 +47,10 @@ const SIN_VENTAS: VentasDeUnArticulo = {
   ...{ cantidadSinCosto: '0', ventaSinCostoCentavos: 0, cantidadEnCombos: '0', costoEnCombosCentavos: 0 },
 };
 
-const columnasDeCosto = [
+/** Cómo se hace solo se dice si hay dos formas: sin ventas todo es por lote. */
+const columnasDeCosto = (conDosFormas: boolean) => [
   columna('producto', 'Producto'),
-  columna('seHace', 'Cómo se hace'),
+  ...(conDosFormas ? [columna('seHace', 'Cómo se hace')] : []),
   cantidad('hecho', 'Hecho'),
   columna('unidad', 'Unidad'),
   dinero('costo', 'Costo de lo hecho'),
@@ -158,7 +159,7 @@ export function armarCostoYMargen({ productos, ventas, verVentas }: DatosDeCosto
   const calculados = hechos.map((p) => calcular(p, porArticulo.get(p.articuloId))).filter(tieneMovimiento);
   const conVentas = ventas !== null && verVentas;
   const conImpuesto = alguna(calculados, (v) => v.impuestoDePequenoCentavos);
-  const columnas = [...columnasDeCosto, ...(conVentas ? columnasDeVenta(conImpuesto) : [])];
+  const columnas = [...columnasDeCosto(ventas !== null), ...(conVentas ? columnasDeVenta(conImpuesto) : [])];
   const filas = calculados.map((uno) => filaDe(uno, conVentas));
   const notas = [
     'El costo de un lote es el de lo que salió (bueno y dañado), con los cambios de costo posteriores.',

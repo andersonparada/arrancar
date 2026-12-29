@@ -54,7 +54,10 @@ const loteA1 = {
 
 describe('esperado contra real (caso A1)', () => {
   it('la diferencia es 66.00: lo que costó contra lo que debió costar lo que salió', () => {
-    const reporte = armarEsperadoContraReal({ lotes: [loteA1], ingredientes: [] }, true);
+    const reporte = armarEsperadoContraReal(
+      { lotes: [loteA1], ingredientes: [] },
+      { verCostos: true, conVentas: true },
+    );
 
     expect(reporte.filas).toMatchObject([{ esperado: '1274.00', real: '1340.00', diferencia: '66.00' }]);
   });
@@ -62,7 +65,10 @@ describe('esperado contra real (caso A1)', () => {
   it('sin ver costos solo van las cantidades', () => {
     const fresa = { nombre: 'Fresa', unidad: 'Libra', esperado: '75', usado: '80', perdido: '0', costoCentavos: 6 };
 
-    const reporte = armarEsperadoContraReal({ lotes: [loteA1], ingredientes: [fresa] }, false);
+    const reporte = armarEsperadoContraReal(
+      { lotes: [loteA1], ingredientes: [fresa] },
+      { verCostos: false, conVentas: false },
+    );
 
     expect(reporte.filas[0]).not.toHaveProperty('real');
     expect(reporte.totales).toBeNull();

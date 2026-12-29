@@ -44,9 +44,9 @@ export function esperadoDeLoQueSalio(lote: LoteHecho): number {
 }
 
 const columnasDeCantidad = [
+  columna('producto', 'Producto'),
   columna('lote', 'Lote', 'entero'),
   columna('fecha', 'Fecha', 'fecha'),
-  columna('producto', 'Producto'),
   cantidad('preparada', 'Preparó para'),
   cantidad('buenos', 'Salieron en buen estado'),
   cantidad('danados', 'Con daño'),
@@ -111,7 +111,7 @@ function seccionDeIngredientes(ingredientes: readonly IngredienteGastado[], verC
 
 export function armarEsperadoContraReal(
   { lotes, ingredientes }: { lotes: readonly LoteHecho[]; ingredientes: readonly IngredienteGastado[] },
-  verCostos: boolean,
+  { verCostos, conVentas }: { verCostos: boolean; conVentas: boolean },
 ): CuerpoDeReporte {
   const columnas = [...columnasDeCantidad, ...(verCostos ? columnasDeDinero : [])];
   const filas = lotes.map((lote) => filaDeLote(lote, verCostos));
@@ -121,7 +121,7 @@ export function armarEsperadoContraReal(
     totales: verCostos ? totalesDeDinero(columnas, filas) : null,
     secciones: filas.length > 0 ? [seccionDeIngredientes(ingredientes, verCostos)] : [],
     notas: [
-      'Solo los lotes: lo que se hace al vender sale justo como dice la receta.',
+      ...(conVentas ? ['Solo los lotes: lo que se hace al vender sale justo como dice la receta.'] : []),
       ...(verCostos ? ['«Costó» es el costo del día del lote; lo que cambió después sale en «Costo y margen».'] : []),
     ],
   };

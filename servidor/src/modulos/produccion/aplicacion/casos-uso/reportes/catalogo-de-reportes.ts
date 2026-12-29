@@ -56,7 +56,8 @@ const esperadoContraReal: DefinicionDeReporte = {
   conMontos: false,
   async leer({ consultas }, { periodo, vista }) {
     const datos = { lotes: await consultas.lotes(periodo), ingredientes: await consultas.ingredientes(periodo) };
-    return armarEsperadoContraReal(datos, vista.verCostos);
+    const conVentas = vista.ventas !== 'modulo_apagado';
+    return armarEsperadoContraReal(datos, { verCostos: vista.verCostos, conVentas });
   },
 };
 

@@ -1,7 +1,7 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 
 /** Cómo se muestra y se exporta una columna: el dinero, las cantidades y los porcentajes viajan como texto. */
-export type TipoDeColumna = 'texto' | 'entero' | 'dinero' | 'cantidad' | 'porcentaje' | 'fecha';
+export type TipoDeColumna = 'texto' | 'entero' | 'dinero' | 'cantidad' | 'porcentaje' | 'fecha' | 'mes';
 
 export interface ColumnaDeReporte {
   clave: string;

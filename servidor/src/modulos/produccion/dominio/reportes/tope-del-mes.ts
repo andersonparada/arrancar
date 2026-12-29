@@ -10,7 +10,7 @@ export interface MesConGasto {
 type Clase = GastoDeProduccionDelMes['manoDeObra'];
 
 const columnas = [
-  columna('mes', 'Mes'),
+  columna('mes', 'Mes', 'mes'),
   columna('concepto', 'Concepto'),
   dinero('gastado', 'Gastado'),
   dinero('pasado', 'Pasado a los lotes'),
