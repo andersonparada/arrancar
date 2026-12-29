@@ -38,6 +38,12 @@ export class AnotadorDeResultados {
     });
   }
 
+  /** Lo que se preguntó y no cambia nada también queda en el historial: «el certificador no la tiene». */
+  dejarConstancia(hecho: Pick<Hecho, 'tomada' | 'llamada' | 'resultado' | 'intento'>): Promise<void> {
+    const { unidadDeTrabajo } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(hecho.llamada.operador, () => this.escribirElHistorial(hecho));
+  }
+
   private async situacionDe(hecho: Hecho): Promise<SituacionDelEnvio> {
     const { llamada, intentos, siNoSalio } = hecho;
     return {
@@ -59,7 +65,11 @@ export class AnotadorDeResultados {
   }
 
   /** El historial es un apoyo: si falla, la respuesta y la autorización se guardan igual (H5). */
-  private async escribirElHistorial({ tomada, resultado, intento }: Hecho): Promise<void> {
+  private async escribirElHistorial({
+    tomada,
+    resultado,
+    intento,
+  }: Pick<Hecho, 'tomada' | 'resultado' | 'intento'>): Promise<void> {
     const { envio, alFallar } = this.dependencias;
     try {
       await envio.registrarIntento(tomada.id, {

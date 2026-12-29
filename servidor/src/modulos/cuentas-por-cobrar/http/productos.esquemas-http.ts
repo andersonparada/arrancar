@@ -29,6 +29,10 @@ export const esquemaProducto = z.object({
   categoriaDeVenta: textoOpcional(40),
   conceptoDeIngresoId: idOpcional(),
   claseFiscal: opcionObligatoria(['gravada', 'exenta']),
+  // Vacío es «sin base legal»; sin el campo se conserva la que había.
+  escenarioDeExencion: z
+    .preprocess((valor) => (valor === '' ? null : valor), z.coerce.number().int().min(1).max(99).nullable())
+    .optional(),
   activo: z.boolean().default(true),
   componentes: z.array(esquemaComponente).max(MAXIMO_DE_COMPONENTES).default([]),
 });

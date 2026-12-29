@@ -9156,3 +9156,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (migración `0042`); y artículos que no llevan existencia (migración `0043`). Sin Producción nada cambia. Decisiones,
   respuestas y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §17 y §18.
 
+- **2026-12-29 · FEL-C1 y C2 (factura electrónica: preparación de Ventas, servidor).** Restos de las tandas A y B
+  corregidos; formas con certificador (aún sin venta), base legal de la exención en productos y tablas listas para
+  certificar, con captura manual y rechazo de la SAT. Faltan C3 a C5 (venta pendiente, registro al certificar y
+  corrección). La empresa del portal o sin factura electrónica no cambia. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C1 y FEL-C2: hechos».
+- **2026-12-29 · FEL-C6 y C7 (factura electrónica: Contabilidad y declaración, servidor).** Partida de la venta pendiente
+  de certificar y su deshecho al certificar o anular, tarjeta por liquidar, ajuste de fin de mes que confirma el contador
+  y avisos con motivo al declarar. Se hicieron antes que C3 a C5, contra contratos de eventos: Ventas todavía no los
+  publica. La empresa del portal o sin factura electrónica no cambia. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C6 y C7: hechos».
+- **2026-12-29 · FEL-B7 (factura electrónica: «Facturas por certificar»).** Pantalla de la bandeja con lo que se puede
+  hacer según el servidor, aviso general de facturas que no salen, factura de prueba y reanudar la conexión; permisos de
+  la bandeja publicados y el simulador solo para la empresa de práctica. **C8 (mostrador, ficha y constancia de pago) no
+  se hizo: espera C3 a C5**, que siguen sin programar. Ventas no cambia. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-B7: hecho».

@@ -32,23 +32,8 @@ import { ReglaDeAnticipoAnulado, ReglaDeAnticipoEntregado } from './reglas/cuent
 import { ReglaDeGastoAsignado, ReglaDeGastoQuitado } from './reglas/cuentas-por-liquidar-gastos.js';
 import { ReglaDeAnticipoLiquidado, ReglaDeAnticipoReabierto } from './reglas/cuentas-por-liquidar-liquidacion.js';
 import { ReglaDeCierreCambiarioAnulado, ReglaDeCierreCambiarioRegistrado } from './reglas/multimoneda-cierre.js';
-import { ReglaDeVentaAnulada, ReglaDeVentaEntregada, ReglaDeVentaRegistrada } from './reglas/ventas-de-control.js';
-import {
-  ReglaDeAjusteDeConteoRegistrado,
-  ReglaDeDepositoRegistrado,
-  ReglaDeSalidaRegistrada,
-} from './reglas/dinero-guardado.js';
-import { ReglaDeDineroGuardadoAnulado } from './reglas/dinero-guardado-anulado.js';
-import { ReglaDeDocumentoDeVentaDeBaja, ReglaDeDocumentoDeVentaRegistrado } from './reglas/ventas-del-libro.js';
-import {
-  ReglaDeDevolucionDeVentaRegistrada,
-  ReglaDeDevolucionDeVentasAnulada,
-  ReglaDeSaldoDevuelto,
-} from './reglas/ventas-devoluciones.js';
-import { ReglaDeVentasSinRegla } from './reglas/ventas-sin-regla.js';
-import { ReglaDeCobroAnulado, ReglaDeCobroRegistrado } from './reglas/cobros.js';
-import { ReglaDeRetencionDesaplicada, ReglaDeSaldoAplicado, ReglaDeSaldoDesaplicado } from './reglas/cobros-saldos.js';
 import { reglasDePlanilla } from './reglas-de-planilla.js';
+import { reglasDeVentas } from './reglas-de-ventas.js';
 import { reglasDeInventarios } from './reglas/inventarios-catalogo.js';
 import { CatalogoDeReglas } from './catalogo-de-reglas.js';
 import { ReglaDeAjusteAnulado, ReglaDeAjusteRegistrado } from './reglas/cuentas-por-pagar-ajustes.js';
@@ -117,42 +102,6 @@ export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
 }
 
 const reglasDeReintegros = () => [new ReglaDeReintegroRegistrado(), new ReglaDeReintegroAnulado()];
-
-function reglasDeVentas(): ReglaDeHecho[] {
-  const conRegla = [
-    ...reglasDeVentaSinFactura(),
-    ...reglasDeCobros(),
-    ...reglasDelLibroDeVentas(),
-    ...reglasDelDineroGuardado(),
-  ];
-  return [...conRegla, new ReglaDeVentasSinRegla(conRegla.flatMap((regla) => regla.nombres))];
-}
-
-const reglasDelDineroGuardado = () => [
-  new ReglaDeDepositoRegistrado(),
-  new ReglaDeSalidaRegistrada(),
-  new ReglaDeAjusteDeConteoRegistrado(),
-  new ReglaDeDineroGuardadoAnulado(),
-];
-
-const reglasDelLibroDeVentas = () => [new ReglaDeDocumentoDeVentaRegistrado(), new ReglaDeDocumentoDeVentaDeBaja()];
-
-const reglasDeVentaSinFactura = () => [
-  new ReglaDeVentaRegistrada(),
-  new ReglaDeVentaEntregada(),
-  new ReglaDeVentaAnulada(),
-  new ReglaDeDevolucionDeVentaRegistrada(),
-  new ReglaDeSaldoDevuelto(),
-  new ReglaDeDevolucionDeVentasAnulada(),
-];
-
-const reglasDeCobros = () => [
-  new ReglaDeCobroRegistrado(),
-  new ReglaDeCobroAnulado(),
-  new ReglaDeSaldoAplicado(),
-  new ReglaDeSaldoDesaplicado(),
-  new ReglaDeRetencionDesaplicada(),
-];
 
 const reglasDeMultimoneda = () => [new ReglaDeCierreCambiarioRegistrado(), new ReglaDeCierreCambiarioAnulado()];
 

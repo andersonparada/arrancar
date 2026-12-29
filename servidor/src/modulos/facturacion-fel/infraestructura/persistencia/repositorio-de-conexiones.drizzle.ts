@@ -76,17 +76,21 @@ export class RepositorioDeConexionesDrizzle implements RepositorioDeConexiones {
     await tx.insert(credenciales).values({ ...secreto, conexionId, campo, empresaId: deLaTransaccion.empresa() });
   }
 
-  async recifrarCredencial({ conexionId, campo, cifrado, iv, versionDeClave }: CredencialGuardada): Promise<void> {
-    await transaccionEnCurso()
+  async recifrarCredencial(leida: CredencialGuardada, nueva: SecretoCifrado): Promise<boolean> {
+    const { conexionId, campo, iv, versionDeClave } = leida;
+    const laLeida = [claveDe(conexionId, campo), eq(credenciales.iv, iv)];
+    const cambiadas = await transaccionEnCurso()
       .update(credenciales)
       .set({
-        cifrado,
-        iv,
-        versionDeClave,
+        cifrado: nueva.cifrado,
+        iv: nueva.iv,
+        versionDeClave: nueva.versionDeClave,
         actualizadoEn: sql`${credenciales.actualizadoEn}`,
         actualizadoPor: sql`${credenciales.actualizadoPor}`,
       })
-      .where(claveDe(conexionId, campo));
+      .where(and(...laLeida, eq(credenciales.versionDeClave, versionDeClave)))
+      .returning({ campo: credenciales.campo });
+    return cambiadas.length > 0;
   }
 
   async borrarCredenciales(conexionId: string): Promise<void> {

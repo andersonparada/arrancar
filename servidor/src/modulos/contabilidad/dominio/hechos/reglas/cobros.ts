@@ -12,11 +12,11 @@ import {
   aplicacionDelAnticipo,
   delCliente,
   lineaDelDinero,
+  rolDeEsteCobro,
   ROL_DE_LA_RETENCION,
   type Cobrado,
 } from './cobros-lineas.js';
 import { glosaDe } from './glosas.js';
-import { rolDelDinero } from './ventas-dinero.js';
 import { planSinRegla } from './ventas-sin-regla.js';
 
 export const RECURSO_DE_COBROS = 'cuentas-por-cobrar.cobros';
@@ -24,13 +24,24 @@ export const RECURSO_DE_COBROS = 'cuentas-por-cobrar.cobros';
 const FORMAS_CON_PARTIDA: readonly string[] = ['deposito', 'nota_ligada', 'solo_retenciones', 'directo', 'caja'];
 
 /** Por qué un cobro todavía no tiene partida; `null` si la tiene. */
-function porQueSinRegla({ forma, destinoDelDinero, montoCentavos, retenciones }: Cobrado): string | null {
+function porQueSinRegla(cobro: Cobrado): string | null {
+  const { forma, montoCentavos, retenciones } = cobro;
   if (!FORMAS_CON_PARTIDA.includes(forma)) return 'Esta forma de cobro todavía no se registra sola.';
-  if (montoCentavos > 0 && forma !== 'nota_ligada' && !rolDelDinero(destinoDelDinero)) {
+  if (montoCentavos > 0 && forma !== 'nota_ligada' && !rolDeEsteCobro(cobro)) {
     return 'El cobro con tarjeta todavía no se registra solo.';
   }
   const sinImpuesto = retenciones.some((retencion) => !retencion.impuesto);
   return sinImpuesto ? 'La retención de este cobro no dice si es de IVA o de ISR.' : null;
+}
+
+/** El recibo de una certificación se asienta entero con la fecha de la factura, no con la del dinero (§8.8). */
+function enSuFechaContable(cobro: Cobrado): Cobrado {
+  const { fechaContable } = cobro;
+  if (!fechaContable) return cobro;
+  const desde = <T extends { fecha: string }>(uno: T): T =>
+    uno.fecha > fechaContable ? uno : { ...uno, fecha: fechaContable };
+  const { aplicaciones, retenciones } = cobro;
+  return { ...cobro, fecha: fechaContable, aplicaciones: aplicaciones.map(desde), retenciones: retenciones.map(desde) };
 }
 
 /** Lo que el cobro rebaja en cada fecha (dinero y retenciones). */
@@ -84,7 +95,7 @@ export class ReglaDeCobroRegistrado implements ReglaDeHecho {
     const cobro = datosDelEvento<Cobrado>(evento);
     const porQue = porQueSinRegla(cobro);
     if (porQue) return planSinRegla(evento, { porQue });
-    const partidas = partidasDelCobro(cobro);
+    const partidas = partidasDelCobro(enSuFechaContable(cobro));
     return partidas.length === 1 ? { tipo: 'partida', partida: partidas[0]! } : { tipo: 'partidas', partidas };
   }
 }

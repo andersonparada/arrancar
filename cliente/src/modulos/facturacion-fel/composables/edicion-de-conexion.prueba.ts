@@ -20,6 +20,9 @@ const conexion = (cambios: Partial<Conexion> = {}): Conexion => ({
   probadaEn: null,
   resultadoDeLaPrueba: null,
   fechaDelContrato: null,
+  detenidaEn: null,
+  motivoDeDetencion: null,
+  admiteFacturaDePrueba: false,
   credenciales: [{ campo: 'llave', guardada: false, cambiadaEn: null, cambiadaPor: null }],
   ...cambios,
 });
@@ -47,5 +50,12 @@ describe('asistente de conexión', () => {
     expect(accionesDe(conexion({ resultadoDeLaPrueba: 'correcta' }))).toContain('activar');
     expect(accionesDe(conexion({ estado: 'activa' }))).toEqual(['configurar', 'retirar', 'cerrar']);
     expect(accionesDe(conexion({ estado: 'cerrada' }))).toEqual([]);
+  });
+
+  it('ofrece reanudar lo detenido y la factura de prueba donde el servidor la admite', () => {
+    const detenida = conexion({ estado: 'activa', detenidaEn: '2026-12-28T15:00:00Z', admiteFacturaDePrueba: true });
+
+    expect(accionesDe(detenida)).toEqual(['reanudar', 'configurar', 'retirar', 'cerrar', 'factura_de_prueba']);
+    expect(accionesDe(conexion({ estado: 'cerrada', detenidaEn: '2026-12-28T15:00:00Z' }))).toEqual([]);
   });
 });

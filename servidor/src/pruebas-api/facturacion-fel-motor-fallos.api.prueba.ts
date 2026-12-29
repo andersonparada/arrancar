@@ -131,6 +131,18 @@ describe('después de una credencial rechazada', () => {
   });
 });
 
+describe('lo que se le preguntó al certificador', () => {
+  it('«no la tiene» queda en el historial antes de reenviar', async () => {
+    const { solicitudId } = await emitir(finca);
+    elegir('se_corta_antes_de_certificar');
+    await motor.vuelta();
+
+    await pasadas(2);
+
+    expect(await historial(solicitudId)).toEqual(['1 incierto', '2 no_existe', '3 certificado']);
+  });
+});
+
 describe('rechazo después de un envío que pudo haber llegado', () => {
   /** El primer envío certifica y se corta; la consulta aún no lo ve y el reenvío sale rechazado. */
   async function cortarYRechazar(): Promise<string> {

@@ -15,7 +15,7 @@
 </dte:Emisor>
 <dte:Receptor IDReceptor="76543218" NombreReceptor="Cliente de Prueba"/>
 <dte:Frases>
-<dte:Frase TipoFrase="1" CodigoEscenario="1"/>
+<dte:Frase TipoFrase="3" CodigoEscenario="1"/>
 </dte:Frases>
 <dte:Items>
 <dte:Item BienOServicio="B" NumeroLinea="1">

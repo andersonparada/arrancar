@@ -1,4 +1,5 @@
 import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
+import { RESTRICCIONES_DE_FACTURA_ELECTRONICA } from './restricciones-de-factura-electronica.js';
 import { RESTRICCIONES_DEL_DINERO_GUARDADO } from './restricciones-del-dinero-guardado.js';
 
 const ANULACION = ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion'];
@@ -7,10 +8,7 @@ const CIERRE = [...ANULACION, ...SELLO];
 
 const MARCAS_DE_PAPELES = ['hoja_archivada_en', 'hoja_archivada_por', 'constancia_emitida_en'];
 
-/**
- * Ventas y cobros (`diseno-ventas-y-caja.md` §9.0, §24.10 y §25): lo que se registra no se borra y casi nada se corrige;
- * las tablas sin restricción (`null`) lo están a propósito. `cajas` la protegen `core.proteger_columnas` y un disparador.
- */
+/** Ventas y cobros (`diseno-ventas-y-caja.md` §9.0, §24.10 y §25): casi nada se corrige; `null`, sin restricción a propósito. */
 export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
   'cuentas_por_cobrar.cajas': null,
   'cuentas_por_cobrar.accesos_a_cajas': null,
@@ -83,37 +81,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
     actualizarSolo: ['vigente', 'devuelto_con', 'referencia_de_devolucion', 'recibio_la_devolucion', ...SELLO],
   },
   'cuentas_por_cobrar.importaciones_de_ventas': { sin: ['update', 'delete'] },
-  'cuentas_por_cobrar.certificaciones_fel': {
-    sin: ['delete'],
-    actualizarSolo: [
-      'tipo_dte',
-      'autorizacion',
-      'serie',
-      'numero',
-      'fecha_de_emision',
-      'emitido_en',
-      'certificado_en',
-      'codigo_de_establecimiento',
-      'nit_del_certificador',
-      'nombre_del_certificador',
-      'pdf_archivo_id',
-      'documento_de_libro_id',
-      'verificacion',
-      'campos_con_diferencias',
-      'verificado_por',
-      'verificado_en',
-      'escrita_por',
-      'estado_sat',
-      'anulado_en_la_sat_en',
-      'motivo_de_anulacion_sat',
-      'medio_de_anulacion',
-      'anulacion_registrada_por',
-      'anulacion_registrada_en',
-      'anulacion_archivo_id',
-      'descartada_en',
-      ...SELLO,
-    ],
-  },
+  ...RESTRICCIONES_DE_FACTURA_ELECTRONICA,
   'cuentas_por_cobrar.condiciones_de_credito': {
     sin: ['delete'],
     actualizarSolo: ['dias_de_credito', 'limite_de_credito', ...SELLO],

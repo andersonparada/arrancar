@@ -32,6 +32,11 @@ const PERMISOS_DE_VENTA: DefinicionPermiso[] = [
   { clave: `${P}.ventas.devolver`, descripcion: 'Registrar la devolución de parte o de toda una venta' },
   { clave: `${P}.ventas.anular-devolucion`, descripcion: 'Anular la devolución de una venta' },
   {
+    clave: `${P}.ventas-sin-factura.confirmar`,
+    requiereModulo: 'facturacion-fel',
+    descripcion: 'Revisar y confirmar el ajuste de fin de mes de lo entregado sin factura',
+  },
+  {
     clave: `${P}.ventas.descargar-pendientes`,
     requiereModulo: 'inventarios',
     descripcion: 'Descargar de Inventarios lo que se vendió sin existencia',

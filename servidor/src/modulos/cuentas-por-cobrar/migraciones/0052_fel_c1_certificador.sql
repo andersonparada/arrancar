@@ -1,0 +1,7 @@
+ALTER TABLE "cuentas_por_cobrar"."formas_de_venta" ADD COLUMN "uso_de_conexion" text GENERATED ALWAYS AS (case when conexion_fel_id is null then null else 'operacion' end) STORED;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."lineas_de_venta" ADD COLUMN "escenario_de_exencion" smallint;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."productos" ADD COLUMN "escenario_de_exencion" smallint;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."formas_de_venta" ADD CONSTRAINT "formas_de_venta_conexion_fk" FOREIGN KEY ("conexion_fel_id","empresa_id","uso_de_conexion") REFERENCES "facturacion_fel"."conexiones"("id","empresa_id","uso") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "formas_de_venta_conexion_idx" ON "cuentas_por_cobrar"."formas_de_venta" USING btree ("conexion_fel_id") WHERE "cuentas_por_cobrar"."formas_de_venta"."conexion_fel_id" is not null;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."formas_de_venta" ADD CONSTRAINT "formas_de_venta_recibo_sin_certificador" CHECK ("cuentas_por_cobrar"."formas_de_venta"."modo_fel" is distinct from 'certificador' or "cuentas_por_cobrar"."formas_de_venta"."tipo_dte" is distinct from 'RECI');--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."productos" ADD CONSTRAINT "productos_escenario_de_exencion_valido" CHECK ("cuentas_por_cobrar"."productos"."escenario_de_exencion" is null or ("cuentas_por_cobrar"."productos"."clase_fiscal" <> 'gravada' and "cuentas_por_cobrar"."productos"."escenario_de_exencion" between 1 and 99));

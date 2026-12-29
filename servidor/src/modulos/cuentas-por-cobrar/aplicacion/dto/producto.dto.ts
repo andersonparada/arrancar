@@ -24,6 +24,8 @@ export interface ProductoDto {
   conceptoDeIngresoId: string | null;
   conceptoDeIngresoNombre: string | null;
   claseFiscal: ClaseFiscalDeProducto;
+  /** La base legal de la exención que se imprime al facturar; nula en lo gravado. */
+  escenarioDeExencion: number | null;
   activo: boolean;
   componentes: ComponenteDeComboDto[];
   /** El precio se pacta en cada venta: `precio` es el menor que se acepta sin autorización. */
@@ -35,8 +37,16 @@ export interface ProductoDto {
 /** Lo que se recibe para registrar o cambiar un producto, ya validado en su forma. */
 export interface SolicitudDeProducto extends Omit<
   ProductoDto,
-  'id' | 'articuloNombre' | 'conceptoDeIngresoNombre' | 'componentes' | 'descarga' | 'precioAlVender' | 'fueraDeBodega'
+  | 'id'
+  | 'articuloNombre'
+  | 'conceptoDeIngresoNombre'
+  | 'componentes'
+  | 'descarga'
+  | 'precioAlVender'
+  | 'fueraDeBodega'
+  | 'escenarioDeExencion'
 > {
+  escenarioDeExencion?: number | null;
   precioAlVender?: boolean;
   fueraDeBodega?: boolean;
   /** Solo se escribe en un platillo (existencia o receta); en los demás tipos la fija el tipo. */

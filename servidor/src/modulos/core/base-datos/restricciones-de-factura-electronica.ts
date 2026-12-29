@@ -1,0 +1,39 @@
+import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
+
+const SELLO = ['actualizado_en', 'actualizado_por'];
+
+/** Las certificaciones no se borran y el ajuste de fin de mes solo se agrega. */
+export const RESTRICCIONES_DE_FACTURA_ELECTRONICA: Readonly<Record<string, RestriccionDePrivilegios>> = {
+  'cuentas_por_cobrar.ajustes_sin_factura': { sin: ['update', 'delete'] },
+  'cuentas_por_cobrar.certificaciones_fel': {
+    sin: ['delete'],
+    actualizarSolo: [
+      'tipo_dte',
+      'autorizacion',
+      'serie',
+      'numero',
+      'fecha_de_emision',
+      'emitido_en',
+      'certificado_en',
+      'codigo_de_establecimiento',
+      'nit_del_certificador',
+      'nombre_del_certificador',
+      'pdf_archivo_id',
+      'documento_de_libro_id',
+      'verificacion',
+      'campos_con_diferencias',
+      'verificado_por',
+      'verificado_en',
+      'escrita_por',
+      'estado_sat',
+      'anulado_en_la_sat_en',
+      'motivo_de_anulacion_sat',
+      'medio_de_anulacion',
+      'anulacion_registrada_por',
+      'anulacion_registrada_en',
+      'anulacion_archivo_id',
+      'descartada_en',
+      ...SELLO,
+    ],
+  },
+};

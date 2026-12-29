@@ -40,6 +40,7 @@ export type CambiosDelEnvio = Partial<
     proximoIntentoEn: Date;
     motivoDeLaSat: string;
     aceptacion: string;
+    autoaprobada: boolean;
     /** Deja el turno. */
     soltar: true;
   }

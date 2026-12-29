@@ -41,9 +41,10 @@ export class LectorDeCertificados {
 
   private async certificar(tomada: Tomada, llamada: Llamada, xml: Buffer | null): Promise<void> {
     const { operador, solicitud, envio: pedido, conexion } = llamada;
+    const { autorizacion } = solicitud;
     const documento = pedido.documento as DocumentoNeutral;
     const revision = xml
-      ? revisarXmlCertificado(this.dependencias.lector, { xml, documento, autorizacion: solicitud.autorizacion })
+      ? revisarXmlCertificado(this.dependencias.lector, { ...llamada, documento, xml, autorizacion })
       : { motivo: 'ilegible' as const };
     if ('motivo' in revision) {
       const campos = 'campos' in revision ? revision.campos : null;
@@ -51,7 +52,7 @@ export class LectorDeCertificados {
       return this.cambiar(tomada, llamada, { ...cambios, camposConDiferencias: campos, soltar: true });
     }
     await this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const datos = { operador, solicitud, certificacion: revision.certificacion, xml: xml! };
+      const datos = { operador, solicitud, ...revision, xml: xml! };
       const cambios = await archivarCertificacion(this.dependencias, { ...datos, esDePractica: conexion.esDePractica });
       await cambiarConMiToma(this.dependencias.envio, tomada, cambios);
       await this.dependencias.envio.liberarRespuestas(tomada);

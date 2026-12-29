@@ -3,10 +3,11 @@ import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearFechaHora } from '@/modulos/core/utilidades/formato';
 import {
   accionesDe,
   textoDeLaPrueba,
+  TEXTOS_DE_DETENCION,
   TEXTOS_DE_ESTADO,
   TEXTOS_DE_USO,
   type AccionDeConexion,
@@ -21,6 +22,8 @@ const BOTONES: Record<AccionDeConexion, { texto: string; permiso: string }> = {
   activar: { texto: 'Activar', permiso: 'facturacion-fel.conexiones.activar' },
   retirar: { texto: 'Retirar', permiso: 'facturacion-fel.conexiones.activar' },
   cerrar: { texto: 'Cerrar', permiso: 'facturacion-fel.conexiones.activar' },
+  reanudar: { texto: 'Reanudar', permiso: 'facturacion-fel.conexiones.activar' },
+  factura_de_prueba: { texto: 'Enviar factura de prueba', permiso: 'facturacion-fel.conexiones.probar' },
 };
 
 const guardadas = computed(() =>
@@ -41,6 +44,13 @@ const guardadas = computed(() =>
     </div>
     <p v-if="conexion.esDePractica" class="text-sm font-semibold text-red-700 dark:text-red-400">
       PRÁCTICA: SIN VALIDEZ FISCAL
+    </p>
+    <p
+      v-if="conexion.detenidaEn && conexion.motivoDeDetencion"
+      class="text-sm font-medium text-red-700 dark:text-red-400"
+    >
+      Detenida desde el {{ formatearFechaHora(conexion.detenidaEn) }}.
+      {{ TEXTOS_DE_DETENCION[conexion.motivoDeDetencion] }}
     </p>
     <p class="text-sm break-words">{{ textoDeLaPrueba(conexion) }}</p>
     <p v-if="guardadas.length" class="text-xs text-tierra-500">Credenciales: {{ guardadas.join(', ') }}</p>

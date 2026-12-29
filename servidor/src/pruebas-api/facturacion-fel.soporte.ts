@@ -21,11 +21,16 @@ interface Pedido {
   usuario: string;
   nit: string;
   uso?: 'operacion' | 'pruebas';
+  /** Los módulos de la cuenta además de Factura electrónica. */
+  modulos?: string[];
 }
 
 /** Una empresa de práctica con su conexión al simulador ya activa. */
-export async function fincaDePractica(entorno: EntornoApi, { usuario, nit, uso }: Pedido): Promise<FincaDePractica> {
-  const cuenta = await darDeAltaCuenta(entorno, { nombre: usuario, usuario, modulos: ['facturacion-fel'] });
+export async function fincaDePractica(
+  entorno: EntornoApi,
+  { usuario, nit, uso, modulos = [] }: Pedido,
+): Promise<FincaDePractica> {
+  const cuenta = await darDeAltaCuenta(entorno, { nombre: usuario, usuario, modulos: ['facturacion-fel', ...modulos] });
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
   await entorno.soporte.put('/api/facturacion-fel/emisor/practica', { esDePractica: true });
   await cuenta.propietario.put(`/api/empresas/${cuenta.empresaId}`, { nombre: `Finca ${usuario}`, nit });

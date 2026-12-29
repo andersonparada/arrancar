@@ -1,5 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, foreignKey, index, numeric, text, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  numeric,
+  smallint,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { nombreNormalizado } from '../../../core/base-datos/nombre-normalizado.js';
 import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
@@ -28,6 +39,7 @@ type T = Cols<
   | 'categoriaDeVenta'
   | 'conceptoDeIngresoId'
   | 'claseFiscal'
+  | 'escenarioDeExencion'
   | 'fotoArchivoId'
   | 'precioAlVender'
   | 'fueraDeBodega'
@@ -92,6 +104,10 @@ const checksDeDatos = (t: T) => [
   check('productos_precio_al_vender_sin_combo', sql`not ${t.precioAlVender} or ${t.tipo} <> 'combo'`),
   check('productos_fuera_de_bodega_sin_existencia', sql`not ${t.fueraDeBodega} or ${t.tipo} = 'bien_sin_existencia'`),
   check('productos_clase_fiscal_valida', sql`${t.claseFiscal} in (${lista(CLASES_FISCALES)})`),
+  check(
+    'productos_escenario_de_exencion_valido',
+    sql`${t.escenarioDeExencion} is null or (${t.claseFiscal} <> 'gravada' and ${t.escenarioDeExencion} between 1 and 99)`,
+  ),
 ];
 
 /**
@@ -115,6 +131,8 @@ export const productos = esquemaCuentasPorCobrar.table(
     categoriaDeVenta: text(),
     conceptoDeIngresoId: uuid(),
     claseFiscal: text().$type<ClaseFiscal>().notNull().default('gravada'),
+    /** La base legal que se imprime al facturar lo exento (frase tipo 4 de la SAT). */
+    escenarioDeExencion: smallint(),
     fotoArchivoId: uuid(),
     precioAlVender: boolean().notNull().default(false),
     fueraDeBodega: boolean().notNull().default(false),

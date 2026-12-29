@@ -73,6 +73,12 @@ export interface SeccionAportada {
   ficha?: () => Promise<{ default: Component }>;
 }
 
+/** Aviso general que aporta un módulo; el componente decide si hay algo que decir. */
+export interface AvisoGeneral {
+  permiso: string;
+  componente: () => Promise<{ default: Component }>;
+}
+
 /**
  * Contrato de un módulo del frontend. Su `clave` coincide con la del módulo del
  * servidor: si el módulo no está activo en la cuenta, sus menús no se muestran.
@@ -92,6 +98,8 @@ export interface DefinicionModuloCliente {
   formatosDeConfiguracion?: Record<string, (valor: unknown) => string>;
   /** Lo que se advierte junto a una variable según el valor que rige o que se está eligiendo; `null` si no hay nada. */
   avisosDeConfiguracion?: Record<string, (valor: unknown) => string | null>;
+  /** Avisos que se ven sobre cualquier pantalla a quien tiene `permiso`, con el módulo activo. */
+  avisosGenerales?: AvisoGeneral[];
   /** Pasos que el módulo suma a la guía «Primeros pasos» de Inicio. */
   primerosPasos?: PasoDeGuia[];
 }

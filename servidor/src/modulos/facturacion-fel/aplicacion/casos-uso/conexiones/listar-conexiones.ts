@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import type { Conexion } from '../../../dominio/conexion.js';
+import { admiteFacturaDePrueba, type Conexion } from '../../../dominio/conexion.js';
 import type { CertificadorFel } from '../../puertos/certificador-fel.js';
 import type { CredencialGuardada, RepositorioDeConexiones } from '../../puertos/repositorio-de-conexiones.js';
 import type { CertificadoresDisponibles } from '../../puertos/servicios-de-conexion.js';
@@ -13,7 +13,11 @@ export interface EstadoDeCredencial {
   cambiadaPor: string | null;
 }
 
-export type ConexionDto = Conexion & { certificadorNombre: string; credenciales: EstadoDeCredencial[] };
+export type ConexionDto = Conexion & {
+  certificadorNombre: string;
+  credenciales: EstadoDeCredencial[];
+  admiteFacturaDePrueba: boolean;
+};
 
 function estadoDe(campo: string, guardadas: readonly CredencialGuardada[]): EstadoDeCredencial {
   const guardada = guardadas.find((una) => una.campo === campo);
@@ -34,6 +38,7 @@ export function conexionDto(
   return {
     ...conexion,
     certificadorNombre: certificador?.nombre ?? conexion.certificador,
+    admiteFacturaDePrueba: admiteFacturaDePrueba(conexion, certificador?.capacidades.separaAmbientes),
     credenciales: (certificador?.credenciales ?? []).map(({ campo }) => estadoDe(campo, suyas)),
   };
 }

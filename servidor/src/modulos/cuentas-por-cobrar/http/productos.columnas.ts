@@ -50,6 +50,14 @@ const COLUMNAS_DEL_PRECIO: Columna[] = [
   },
 ];
 
+const COLUMNA_DE_LA_EXENCION: Columna = {
+  clave: 'escenarioDeExencion',
+  titulo: 'Base legal de la exención (número)',
+  requerido: false,
+  tipo: 'entero',
+  requiereModulo: 'facturacion-fel',
+};
+
 /**
  * Las columnas del Excel de los productos. Los componentes de un combo no van en el Excel: un combo se arma en pantalla.
  */
@@ -71,6 +79,7 @@ export const columnasDeProductos = (opciones: OpcionesDeProductos): Columna[] =>
     { clave: 'categoriaDeVenta', titulo: 'Categoría de venta', requerido: false, tipo: 'texto' },
     { clave: 'claseFiscal', titulo: 'Clase fiscal', requerido: true, tipo: 'lista', opciones: CLASES },
     concepto,
+    COLUMNA_DE_LA_EXENCION,
     { clave: 'activo', titulo: 'Activo', requerido: true, tipo: 'siNo' },
   ];
 };

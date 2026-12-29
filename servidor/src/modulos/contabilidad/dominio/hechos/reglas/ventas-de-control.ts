@@ -10,6 +10,7 @@ import {
 } from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
 import { RECURSO_DE_VENTAS, rolDelDinero } from './ventas-dinero.js';
+import { planDeLaVentaPendiente, planDeLaAnulacionPendiente } from './ventas-por-certificar.js';
 import { planSinRegla } from './ventas-sin-regla.js';
 
 type Vendida =
@@ -50,7 +51,11 @@ function ingresos({ lineas }: Vendida): LineaPlanificada[] {
 }
 
 function planDeLaVenta(evento: EventoParaRegla, datos: Vendida): PlanDeHecho {
-  if (datos.clase === 'formal') return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
+  if (datos.clase === 'formal') {
+    return datos.pendienteDeCertificar
+      ? planDeLaVentaPendiente(evento, datos)
+      : { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
+  }
   const porQue = porQueSinRegla(datos);
   if (porQue) return planSinRegla(evento, { porQue });
   return {
@@ -94,6 +99,7 @@ export class ReglaDeVentaAnulada implements ReglaDeHecho {
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<EventosDominio['cuentas-por-cobrar.venta_anulada']>(evento);
+    if (datos.entregada && datos.pendienteDeCertificar) return planDeLaAnulacionPendiente(datos);
     if (datos.clase === 'formal' || !datos.entregada) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     return {
       tipo: 'cancelacion',

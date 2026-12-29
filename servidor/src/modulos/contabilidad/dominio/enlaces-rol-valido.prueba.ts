@@ -20,6 +20,8 @@ describe('el check enlaces_rol_valido', () => {
     '0036_vcj12_roles_de_ventas',
     '0037_vcj12_roles_del_dinero_guardado',
     '0042_ca6a_constancia_de_cierre',
+    '0045_fel_c6_roles_de_certificacion',
+    '0046_fel_c7_iva_pendiente_de_documentar',
   ];
   const listas = MIGRACIONES.map(rolesDe);
 

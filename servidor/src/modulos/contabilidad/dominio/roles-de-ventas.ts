@@ -5,6 +5,8 @@ const COBRAR = ['cuentas-por-cobrar'];
 const VENTAS = ['cuentas-por-cobrar', 'libro-de-ventas'];
 /** Solo se enlazan cuando llega un hecho que los usa. */
 const AL_USARSE = { segunOperacion: true };
+/** Lo que solo nace de certificar desde la venta: sin Factura electrónica ni se ofrece ni se nombra. */
+const DE_FEL = { ...AL_USARSE, exige: ['facturacion-fel'] };
 
 /**
  * Los roles de Ventas y cobros (VCJ-12). Clientes y anticipos son cuentas de auxiliar; el dinero guardado no, porque
@@ -36,4 +38,8 @@ export const ROLES_DE_VENTAS = {
   cuentas_por_cobrar_a_socios: rol('Cuentas por cobrar a los socios', COBRAR, AL_USARSE),
   cuentas_por_pagar_a_socios: rol('Cuentas por pagar a los socios', COBRAR, AL_USARSE),
   aportes_del_propietario: rol('Aportes de capital del propietario', COBRAR, AL_USARSE),
+  ventas_por_certificar: rol('Ventas por certificar', COBRAR, DE_FEL),
+  clientes_por_facturar: rol('Clientes por facturar', COBRAR, { ...DE_FEL, auxiliar: true }),
+  tarjeta_por_liquidar: rol('Tarjeta por liquidar', COBRAR, DE_FEL),
+  iva_pendiente_de_documentar: rol('IVA pendiente de documentar', COBRAR, DE_FEL),
 } as const satisfies Partial<Record<RolDeCuenta, DefinicionDeRol>>;

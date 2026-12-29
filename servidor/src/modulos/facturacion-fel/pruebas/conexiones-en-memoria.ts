@@ -59,8 +59,11 @@ export class ConexionesEnMemoria implements RepositorioDeConexiones {
     this.guardadas.push({ ...credencial, conexionId, cambiadaEn: new Date(), cambiadaPor: 'dueno' });
   }
 
-  async recifrarCredencial(credencial: CredencialGuardada): Promise<void> {
-    await this.guardarCredencial(credencial.conexionId, credencial);
+  async recifrarCredencial(leida: CredencialGuardada, nueva: SecretoCifrado): Promise<boolean> {
+    const actual = this.guardadas.find((una) => una.conexionId === leida.conexionId && una.campo === leida.campo);
+    if (!actual?.iv.equals(leida.iv) || actual.versionDeClave !== leida.versionDeClave) return false;
+    await this.guardarCredencial(leida.conexionId, { ...nueva, campo: leida.campo });
+    return true;
   }
 
   async borrarCredenciales(conexionId: string): Promise<void> {

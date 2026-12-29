@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   foreignKey,
   index,
   integer,
@@ -58,6 +59,8 @@ const columnasDelEnvio = {
   enviadaEn: momento(),
   /** Una persona dijo «no salió»: solo importa con un certificador que ni consulta ni devuelve el original. */
   reenvioAutorizadoPor: uuid(),
+  /** La resolvió quien la facturó, porque nadie más podía (§7.3). */
+  autoaprobada: boolean().notNull().default(false),
   entregadaAlDuenoEn: momento(),
   errorDeEntrega: text(),
 };
@@ -113,12 +116,33 @@ function llaves(t: Llaves) {
   ];
 }
 
+type ColumnasConLlave = Record<
+  'pdfArchivoId' | 'solicitudAnuladaId' | 'reemplazaAId' | 'cuentaId' | 'solicitadaPor',
+  AnyPgColumn
+>;
+
+/** Las llaves que ningún otro índice cubre. */
+const indicesDeLlaves = (t: ColumnasConLlave) => [
+  index('solicitudes_pdf_idx')
+    .on(t.pdfArchivoId)
+    .where(sql`${t.pdfArchivoId} is not null`),
+  index('solicitudes_anulada_idx')
+    .on(t.solicitudAnuladaId)
+    .where(sql`${t.solicitudAnuladaId} is not null`),
+  index('solicitudes_reemplaza_idx')
+    .on(t.reemplazaAId)
+    .where(sql`${t.reemplazaAId} is not null`),
+  index('solicitudes_cuenta_idx').on(t.cuentaId),
+  index('solicitudes_solicitada_por_idx').on(t.solicitadaPor),
+];
+
 /** Lo que se pidió certificar o anular. Su id es la referencia que viaja al certificador. No se borra. */
 export const solicitudes = esquemaFacturacionFel.table(
   'solicitudes',
   { ...columnasDelPedido, ...columnasDelEnvio, ...columnasDeLoCertificado, ...marcasDeTiempo, ...autoria },
   (t) => [
     unique('solicitudes_id_empresa_unico').on(t.id, t.empresaId),
+    ...indicesDeLlaves(t),
     /** La garantía contra la doble factura: un documento tiene una sola solicitud viva por operación. */
     uniqueIndex('solicitudes_viva_unica')
       .on(t.empresaId, t.recursoDueno, t.documentoDuenoId, t.operacion)

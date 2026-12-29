@@ -153,7 +153,7 @@ export interface FacturaDeVentaDto {
   fechaDeEmision: string;
   /** `sin_verificar`: transcrita, todavía sin comparar con la SAT. */
   verificacion: string;
-  estadoSat: 'vigente' | 'anulado';
+  estadoSat: 'vigente' | 'anulado' | 'rechazado';
 }
 
 /** Una venta tal como la ve el usuario; el dinero viaja como texto. */

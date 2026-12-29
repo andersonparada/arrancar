@@ -5,6 +5,7 @@ import { ResponderSaldosDeAuxiliaresDeVentas } from '../aplicacion/casos-uso/con
 import { ConsultasDeReportesDeCarteraDrizzle } from '../infraestructura/persistencia/consultas-de-reportes-de-cartera.drizzle.js';
 import { DineroGuardadoDrizzle } from '../infraestructura/persistencia/dinero-guardado.drizzle.js';
 import { TercerosDeClientesDrizzle } from '../infraestructura/persistencia/terceros-de-clientes.drizzle.js';
+import { VentasSinFacturaDrizzle } from '../infraestructura/persistencia/ventas-sin-factura.drizzle.js';
 
 import { guardiaDeFunciones } from './funciones.js';
 
@@ -18,6 +19,7 @@ export function respuestaDeSaldosDeVentasComponida(): FastifyPluginAsync {
     cartera: new ConsultasDeReportesDeCarteraDrizzle(),
     terceros: new TercerosDeClientesDrizzle(),
     dinero: new DineroGuardadoDrizzle(),
+    sinFactura: new VentasSinFacturaDrizzle(),
   });
   mediador.responder('cuentas-por-cobrar', 'contabilidad.saldos_de_auxiliares', (datos, operador) =>
     responder.ejecutar(operador, datos),

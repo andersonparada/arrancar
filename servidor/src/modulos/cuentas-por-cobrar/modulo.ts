@@ -25,6 +25,7 @@ import { rutasDeTurnos } from './composicion/turnos.js';
 import { rutasDeVentas } from './composicion/ventas.js';
 import { rutasDeDevolucionesDeVentaComponidas } from './composicion/devoluciones-de-venta.js';
 import { atenderOrdenesDeGanaderia } from './composicion/ganaderia.js';
+import { responderActividadDePractica } from './composicion/practica-de-fel.js';
 import { rutasDeArqueos } from './composicion/arqueos.js';
 import { rutasDeMovimientos } from './composicion/movimientos.js';
 import {
@@ -45,6 +46,8 @@ import { RECURSOS_SENSIBLES_DE_VENTAS } from './recursos-sensibles.js';
 import { respuestaDeSaldosDeVentasComponida } from './composicion/saldos-de-auxiliares.js';
 // generador: importaciones
 
+responderActividadDePractica();
+
 /**
  * Ventas y cobros: ventas de mostrador y de control, caja con turnos, crédito y cartera de clientes. Un solo módulo
  * con funciones que cada empresa enciende (caja, crédito, cartera, control de existencias). Inventarios, Libro de
@@ -56,7 +59,15 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
   nombre: 'Ventas y cobros',
   descripcion: 'Ventas de mostrador y de control, caja, crédito y cartera de clientes',
   dependeDe: ['terceros'],
-  usaTablasDe: ['inventarios', 'libro-de-ventas', 'libro-de-compras', 'bancos', 'planilla', 'cuentas-por-pagar'],
+  usaTablasDe: [
+    'inventarios',
+    'libro-de-ventas',
+    'libro-de-compras',
+    'bancos',
+    'planilla',
+    'cuentas-por-pagar',
+    'facturacion-fel',
+  ],
   impedimentosAlDesactivar: {
     bancos: impedimentoDeBancos,
     'cuentas-por-cobrar': impedimentoDeVentas,

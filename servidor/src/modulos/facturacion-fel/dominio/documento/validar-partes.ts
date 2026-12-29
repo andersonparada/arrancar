@@ -6,7 +6,7 @@ import type {
 } from '../../../core/contratos/facturacion-fel.contratos.js';
 import { esDpiValido } from '../../../core/compartido/dominio/objetos-valor/dpi.js';
 import { esNitValido } from '../../../core/compartido/dominio/objetos-valor/nit.js';
-import { aEscala } from './decimales.js';
+import { aEscala, potencia } from './decimales.js';
 import { problema, type CodigoDeProblema, type ProblemaDeDocumento } from './errores.js';
 
 /** Un campo con su condición: si no se cumple, es un problema. */
@@ -53,6 +53,18 @@ export function problemasDelReceptor(receptor: ReceptorDeDocumento): ProblemaDeD
 
 const esMonto = (centavos: number) => Number.isSafeInteger(centavos) && centavos >= 0;
 
+/**
+ * Cantidad × precio, menos el descuento, tiene que dar lo cobrado salvo el redondeo: menos de un centavo. Más es un
+ * error del módulo que emite y ajustar el precio unitario lo escondería. Lo mal formado lo señalan otras reglas.
+ */
+function daLoCobrado({ cantidad, precioUnitario, descuentoCentavos, totalCentavos }: LineaDeDocumento): boolean {
+  const [unidades, precio] = [aEscala(cantidad, 10), aEscala(precioUnitario, 10)];
+  if (unidades === null || precio === null || !esMonto(descuentoCentavos) || !esMonto(totalCentavos)) return true;
+  const centavo = potencia(18);
+  const diferencia = unidades * precio - BigInt(totalCentavos + descuentoCentavos) * centavo;
+  return diferencia < centavo && -diferencia < centavo;
+}
+
 export function problemasDeLaLinea(linea: LineaDeDocumento, indice: number): ProblemaDeDocumento[] {
   const campo = `lineas.${indice}`;
   const exportacion = linea.claseFiscal === 'exportacion';
@@ -64,6 +76,7 @@ export function problemasDeLaLinea(linea: LineaDeDocumento, indice: number): Pro
       [`${campo}.precioUnitario`, aEscala(linea.precioUnitario, 10) !== null, 'El precio no es válido.'],
       [`${campo}.totalCentavos`, esMonto(linea.totalCentavos), 'El total de la línea no es válido.'],
       [`${campo}.descuentoCentavos`, esMonto(linea.descuentoCentavos), 'El descuento no es válido.'],
+      [`${campo}.totalCentavos`, daLoCobrado(linea), 'Cantidad por precio no da el total de la línea.'],
     ]),
     ...revisar('linea_no_facturable', [
       [`${campo}.claseFiscal`, !exportacion, 'Las exportaciones todavía no se pueden facturar aquí.'],
