@@ -23,6 +23,7 @@ CREATE TABLE "presupuestos"."seguimientos_de_lo_previsto" (
 	"renglon_id" uuid NOT NULL,
 	"accion" text NOT NULL,
 	"monto" numeric(14, 2) NOT NULL,
+	"mes_origen" date NOT NULL,
 	"mes_nuevo" date,
 	"vigente" boolean DEFAULT true NOT NULL,
 	"clave_de_idempotencia" uuid,
@@ -32,6 +33,7 @@ CREATE TABLE "presupuestos"."seguimientos_de_lo_previsto" (
 	"actualizado_por" uuid DEFAULT nullif(current_setting('app.usuario_id', true), '')::uuid,
 	CONSTRAINT "seguimientos_accion_valida" CHECK ("presupuestos"."seguimientos_de_lo_previsto"."accion" in ('ya_se_hizo', 'mover', 'quitar')),
 	CONSTRAINT "seguimientos_monto_positivo" CHECK ("presupuestos"."seguimientos_de_lo_previsto"."monto" > 0),
+	CONSTRAINT "seguimientos_mes_origen" CHECK (extract(day from "presupuestos"."seguimientos_de_lo_previsto"."mes_origen") = 1),
 	CONSTRAINT "seguimientos_mes_nuevo" CHECK (("presupuestos"."seguimientos_de_lo_previsto"."accion" = 'mover') = ("presupuestos"."seguimientos_de_lo_previsto"."mes_nuevo" is not null) and ("presupuestos"."seguimientos_de_lo_previsto"."mes_nuevo" is null or extract(day from "presupuestos"."seguimientos_de_lo_previsto"."mes_nuevo") = 1))
 );
 --> statement-breakpoint
@@ -44,7 +46,6 @@ ALTER TABLE "presupuestos"."seguimientos_de_lo_previsto" ADD CONSTRAINT "seguimi
 CREATE INDEX "seguimientos_empresa_idx" ON "presupuestos"."seguimientos_de_lo_previsto" USING btree ("empresa_id");--> statement-breakpoint
 CREATE INDEX "seguimientos_renglon_idx" ON "presupuestos"."seguimientos_de_lo_previsto" USING btree ("renglon_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "seguimientos_idempotencia_unica" ON "presupuestos"."seguimientos_de_lo_previsto" USING btree ("empresa_id","clave_de_idempotencia") WHERE "presupuestos"."seguimientos_de_lo_previsto"."clave_de_idempotencia" is not null;--> statement-breakpoint
-CREATE UNIQUE INDEX "presupuestos_rubros_planilla_unico" ON "presupuestos"."rubros" USING btree ("empresa_id") WHERE "presupuestos"."rubros"."es_de_planilla";--> statement-breakpoint
 -- Lo ya registrado de «solo dinero» sale: es lo conservador con el dinero.
 UPDATE "presupuestos"."rubros" SET "sentido" = 'sale' WHERE "mide" = 'solo_dinero';--> statement-breakpoint
 ALTER TABLE "presupuestos"."rubros" ADD CONSTRAINT "rubros_sentido_valido" CHECK ("presupuestos"."rubros"."sentido" is null or "presupuestos"."rubros"."sentido" in ('entra', 'sale'));--> statement-breakpoint

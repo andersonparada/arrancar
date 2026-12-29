@@ -1,5 +1,5 @@
 {
-  "id": "239c628b-0f55-42bf-88bf-fdcc8049a77a",
+  "id": "c96b57b7-f8a6-4ae2-8274-7383db1bff6d",
   "prevId": "fdd586cf-9fcd-4527-9ef0-21d03ebdaee5",
   "version": "7",
   "dialect": "postgresql",
@@ -1196,22 +1196,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "presupuestos_rubros_planilla_unico": {
-          "name": "presupuestos_rubros_planilla_unico",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"presupuestos\".\"rubros\".\"es_de_planilla\"",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -1322,6 +1306,12 @@
         "monto": {
           "name": "monto",
           "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mes_origen": {
+          "name": "mes_origen",
+          "type": "date",
           "primaryKey": false,
           "notNull": true
         },
@@ -1481,6 +1471,10 @@
         "seguimientos_monto_positivo": {
           "name": "seguimientos_monto_positivo",
           "value": "\"presupuestos\".\"seguimientos_de_lo_previsto\".\"monto\" > 0"
+        },
+        "seguimientos_mes_origen": {
+          "name": "seguimientos_mes_origen",
+          "value": "extract(day from \"presupuestos\".\"seguimientos_de_lo_previsto\".\"mes_origen\") = 1"
         },
         "seguimientos_mes_nuevo": {
           "name": "seguimientos_mes_nuevo",

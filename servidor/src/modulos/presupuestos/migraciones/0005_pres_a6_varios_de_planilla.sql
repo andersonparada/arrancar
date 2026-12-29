@@ -1,1 +1,0 @@
-DROP INDEX "presupuestos"."presupuestos_rubros_planilla_unico";
