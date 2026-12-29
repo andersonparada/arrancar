@@ -19,3 +19,11 @@ export class HaceFaltaVerTodasLasBodegas extends AccesoDenegado {
     );
   }
 }
+
+export class SinPermisoDeCostos extends AccesoDenegado {
+  override readonly codigo = 'sin_permiso_de_costos';
+
+  constructor() {
+    super('Este reporte lleva costos y no tiene permiso para verlos. Pídaselo a quien administra los usuarios.');
+  }
+}

@@ -1,0 +1,104 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { armarCostoYMargen } from '../../../dominio/reportes/costo-y-margen.js';
+import { armarEsperadoContraReal } from '../../../dominio/reportes/esperado-contra-real.js';
+import { armarEstadoDeCosto } from '../../../dominio/reportes/estado-de-costo.js';
+import type { CuerpoDeReporte } from '../../../dominio/reportes/reporte.js';
+import { armarTopeDelMes, type MesConGasto } from '../../../dominio/reportes/tope-del-mes.js';
+import type { ConsultasDeReportes, PeriodoDeReporte } from '../../puertos/consultas-de-reportes.js';
+import type { DatosAjenosDeReportes } from '../../puertos/datos-ajenos-de-reportes.js';
+
+/** Quién mira: define columnas, avisos de alcance y lo que existe para su empresa. */
+export interface VistaDeReporte {
+  verCostos: boolean;
+  veTodasLasBodegas: boolean;
+  veTodasLasCajas: boolean;
+  /** Ventas y cobros: apagado no se ofrece ni se nombra; sin su permiso de reportes no se muestran sus ventas. */
+  ventas: 'modulo_apagado' | 'sin_permiso' | 'permitido';
+  modulos: ReadonlySet<string>;
+}
+
+export interface FuentesDeReporte {
+  consultas: ConsultasDeReportes;
+  ajenos: DatosAjenosDeReportes;
+}
+
+export interface Pedido {
+  operador: Operador;
+  periodo: PeriodoDeReporte;
+  vista: VistaDeReporte;
+}
+
+export interface DefinicionDeReporte {
+  clave: string;
+  titulo: string;
+  /** Exige `produccion.costos.ver`. */
+  conMontos: boolean;
+  /** Solo existe con ese módulo encendido. */
+  requiere?: string;
+  leer(fuentes: FuentesDeReporte, pedido: Pedido): Promise<CuerpoDeReporte>;
+}
+
+const costoYMargen: DefinicionDeReporte = {
+  clave: 'costo-y-margen',
+  titulo: 'Costo y margen',
+  conMontos: true,
+  async leer({ consultas, ajenos }, { operador, periodo, vista }) {
+    const productos = await consultas.productos(periodo);
+    const articulos = productos.map((p) => p.articuloId);
+    const ventas = await ajenos.ventas(operador, periodo, articulos);
+    return armarCostoYMargen({ productos, ventas, verVentas: vista.ventas === 'permitido' });
+  },
+};
+
+const esperadoContraReal: DefinicionDeReporte = {
+  clave: 'esperado-contra-real',
+  titulo: 'Esperado contra real',
+  conMontos: false,
+  async leer({ consultas }, { periodo, vista }) {
+    const datos = { lotes: await consultas.lotes(periodo), ingredientes: await consultas.ingredientes(periodo) };
+    return armarEsperadoContraReal(datos, vista.verCostos);
+  },
+};
+
+const estadoDeCosto: DefinicionDeReporte = {
+  clave: 'estado-de-costo',
+  titulo: 'Estado de costo de producción',
+  conMontos: true,
+  async leer({ consultas }, { periodo, vista }) {
+    const datos = await consultas.estadoDeCosto(periodo);
+    const huboVentas = datos.alVenderCentavos !== 0 || datos.terminado.vendidoCentavos !== 0;
+    return armarEstadoDeCosto({ ...datos, conVentas: huboVentas || vista.ventas !== 'modulo_apagado' });
+  },
+};
+
+/** Los meses que toca el período, del primero al último. */
+export function mesesDe({ desde, hasta }: PeriodoDeReporte): { anio: number; mes: number }[] {
+  const numero = (fecha: string) => Number(fecha.slice(0, 4)) * 12 + Number(fecha.slice(5, 7)) - 1;
+  const primero = numero(desde);
+  return Array.from({ length: numero(hasta) - primero + 1 }, (_, i) => ({
+    anio: Math.floor((primero + i) / 12),
+    mes: ((primero + i) % 12) + 1,
+  }));
+}
+
+const topeDelMes: DefinicionDeReporte = {
+  clave: 'tope-del-mes',
+  titulo: 'Tope del mes',
+  conMontos: true,
+  requiere: 'contabilidad',
+  async leer({ ajenos }, { operador, periodo }) {
+    const meses: MesConGasto[] = [];
+    for (const { anio, mes } of mesesDe(periodo)) {
+      const gasto = await ajenos.gastoDelMes(operador, { anio, mes });
+      if (gasto) meses.push({ mes: `${anio}-${String(mes).padStart(2, '0')}`, gasto });
+    }
+    return armarTopeDelMes(meses);
+  },
+};
+
+export const CATALOGO_DE_REPORTES: readonly DefinicionDeReporte[] = [
+  costoYMargen,
+  esperadoContraReal,
+  estadoDeCosto,
+  topeDelMes,
+];

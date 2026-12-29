@@ -45,6 +45,7 @@ import { responderElCierreDeInventarios, rutasDeLoPorDescargar } from './composi
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { RECURSOS_SENSIBLES_DE_VENTAS } from './recursos-sensibles.js';
 import { respuestaDeSaldosDeVentasComponida } from './composicion/saldos-de-auxiliares.js';
+import { respuestaDeVentasDeArticulos } from './composicion/ventas-de-articulos.js';
 // generador: importaciones
 
 responderActividadDePractica();
@@ -129,6 +130,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeInteresesComponidas(),
     rutasDeReportesDeVentasComponidas(),
     respuestaDeSaldosDeVentasComponida(),
+    respuestaDeVentasDeArticulos(),
     // generador: rutas
   ]),
 };
