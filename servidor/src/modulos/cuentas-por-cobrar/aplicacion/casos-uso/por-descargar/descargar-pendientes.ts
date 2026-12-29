@@ -4,7 +4,12 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Caja } from '../../../dominio/caja.js';
-import { LineaNoPendiente, SinExistencia, SinExistenciaAlDescargar } from '../../../dominio/errores-de-descarga.js';
+import {
+  LineaNoPendiente,
+  SinExistencia,
+  SinExistenciaAlDescargar,
+  SinIngrediente,
+} from '../../../dominio/errores-de-descarga.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
 import { DescargaDeVenta, type DescargaHecha } from '../../apoyo/ventas/descarga-de-venta.js';
 import { auditarVencidos } from '../../apoyo/ventas/rastro-de-venta.js';
@@ -20,6 +25,7 @@ import type {
   ModulosDeLaVenta,
   OrdenesDeInventarios,
 } from '../../puertos/puertos-de-descarga.js';
+import type { OrdenesDeProduccion } from '../../puertos/puertos-de-produccion.js';
 import type { PendientesDeDescarga } from '../../puertos/puertos-de-pendientes.js';
 import { CasoDeUsoConFuncion, requiere, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
@@ -34,6 +40,7 @@ interface Dependencias {
   ordenes: OrdenesDeInventarios;
   inventarios: LecturasDeInventarios;
   modulos: ModulosDeLaVenta;
+  produccion: OrdenesDeProduccion;
 }
 
 interface Intento {
@@ -121,15 +128,18 @@ export class DescargarPendientes extends CasoDeUsoConFuncion<PedidoDeLineaPorDes
       return await this.descargas.descargar({
         operador,
         origenId: linea.lineaId,
+        ventaId: linea.ventaId,
         caja,
         fecha: linea.fechaDeDescarga,
-        lineas: renglonesDeLaPendiente(linea, pedido.lotes),
+        // Los lotes de lo que se hace al momento los propone Inventarios.
+        lineas: renglonesDeLaPendiente(linea, linea.descarga === 'receta' ? [] : pedido.lotes),
         sinExistencia: 'bloquear',
         vencidos: permisoDeVencidos(linea, pedido, loteVencido),
       });
     } catch (error) {
-      if (error instanceof SinExistencia) throw new SinExistenciaAlDescargar(linea.descripcion, linea.fechaDeDescarga);
-      throw error;
+      if (!(error instanceof SinExistencia || error instanceof SinIngrediente)) throw error;
+      const faltantes = error instanceof SinIngrediente ? error.faltantes : [];
+      throw new SinExistenciaAlDescargar(linea.descripcion, linea.fechaDeDescarga, faltantes);
     }
   }
 

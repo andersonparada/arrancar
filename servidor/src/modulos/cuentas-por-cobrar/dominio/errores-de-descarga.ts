@@ -49,6 +49,18 @@ export class SinExistencia extends ReglaDeNegocioInfringida {
   }
 }
 
+/** A algo que se hace al momento le falta un ingrediente: no sale a medias. */
+export class SinIngrediente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sin_existencia';
+
+  constructor(
+    producto: string,
+    readonly faltantes: string[],
+  ) {
+    super(`No hay existencia suficiente para «${producto}» en la bodega de la caja: falta ${faltantes.join(', ')}.`);
+  }
+}
+
 /** Vender producto vencido está prohibido (Decreto 006-2003): ni se vende ni queda por descargar. */
 export class LoteVencido extends ReglaDeNegocioInfringida {
   readonly codigo = 'lote_vencido';
@@ -107,10 +119,11 @@ export class RepartoDeLotesIncorrecto extends DatoInvalido {
 export class SinExistenciaAlDescargar extends ReglaDeNegocioInfringida {
   readonly codigo = 'sin_existencia';
 
-  constructor(producto: string, fecha: string) {
+  constructor(producto: string, fecha: string, faltantes: string[] = []) {
+    const falta = faltantes.length ? ` (falta ${faltantes.join(', ')})` : '';
     const dia = fecha.split('-').reverse().join('/');
     super(
-      `No hay existencia suficiente de «${producto}» al ${dia}. Registre la compra real con fecha del ${dia} o anterior, o un ajuste o conteo con su soporte; si la venta fue un error, anúlela. Nunca cambie la fecha de una compra para que cuadre.`,
+      `No hay existencia suficiente de «${producto}» al ${dia}${falta}. Registre la compra real con fecha del ${dia} o anterior, o un ajuste o conteo con su soporte; si la venta fue un error, anúlela. Nunca cambie la fecha de una compra para que cuadre.`,
     );
   }
 }

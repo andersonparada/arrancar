@@ -113,7 +113,7 @@ describe('lo que falta y lo que se manda', () => {
   it('una devolución completa no tiene errores y resume lo que pasará', () => {
     const d = datos();
     expect(erroresDeLaDevolucion(d, escrita(d))).toEqual({});
-    expect(devolucionPedida(d, escrita(d), 'k')).toMatchObject({
+    expect(devolucionPedida(d, escrita(d), { claveDeIdempotencia: 'k' })).toMatchObject({
       lineas: [{ lineaId: 'l1', cantidad: '3' }],
       destino: 'entregar',
       medioId: 'efe',
@@ -142,7 +142,7 @@ describe('lo que falta y lo que se manda', () => {
     ];
     const d = datos({ lineas: [linea({ salidas })] });
     const edicion = escrita(d, { cantidades: {}, lotes: { s2: '2' } });
-    expect(devolucionPedida(d, edicion, 'k').lineas).toEqual([
+    expect(devolucionPedida(d, edicion, { claveDeIdempotencia: 'k' }).lineas).toEqual([
       { lineaId: 'l1', cantidad: '2', lotes: [{ movimientoDeSalidaId: 's2', cantidad: '2' }] },
     ]);
     expect(erroresDeLaDevolucion(d, escrita(d, { lotes: { s2: '5' } }))['lote:s2']).toBeTruthy();
@@ -159,7 +159,10 @@ describe('lo que falta y lo que se manda', () => {
     expect(erroresDeLaDevolucion(d, escrita(d, { nota }))['nota.total']).toContain('336');
     const buena = escrita(d, { nota: { ...nota, total: '336.00' } });
     expect(erroresDeLaDevolucion(d, buena)).toEqual({});
-    expect(devolucionPedida(d, buena, 'k').nota).toMatchObject({ tipoDte: 'NCRE', total: '336.00' });
+    expect(devolucionPedida(d, buena, { claveDeIdempotencia: 'k' }).nota).toMatchObject({
+      tipoDte: 'NCRE',
+      total: '336.00',
+    });
   });
 
   it('propone nota de abono para un pequeño contribuyente', () => {

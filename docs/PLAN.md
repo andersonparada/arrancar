@@ -9181,3 +9181,25 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   con fecha de la factura y anularla lo devuelve. Permiso `libro-de-compras.documentos.respaldar` y filtro «Recibos sin
   factura». Migraciones `0048` y `0049` del Libro de compras. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-QUE-LLEGA-DESPUES.md`.
+- **2026-12-29** — PRO-1 y PRO-2 (servidor): módulo nuevo **Recetas y producción** (`produccion`, apagado de fábrica) con
+  recetas por versiones, costo esperado, cambiar la forma, exportar, y «Hice un lote» con pérdidas, «Se perdió todo» y
+  anulación. Faltan las pantallas, la contabilidad (PRO-3, sin la cual no llega a `main`) y la revisión estricta de PRO-2.
+  Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §19.
+- **2026-12-29** — PRO-1c y PRO-2c (pantallas): Recetas (lista, cuatro pasos y ficha), «Hice un lote» con «¿Qué pasó?», y la
+  lista y la ficha de los lotes con anulación; dos consultas nuevas para anotar sin ver las recetas. Falta PRO-3 antes de
+  llegar a `main`. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §20.
+- **2026-12-29 · PRO-2d (la pregunta del rendimiento).** «¿Qué pasó?» ya no esconde lo dañado anotado ni ofrece una
+  respuesta que lo contradiga: dice el total con sus partes y, si salieron de más, avisa del doble conteo. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §21.
+- **2026-12-29 · PRO-3 (Producción en Contabilidad).** El lote hace su partida (producto contra ingredientes, mano de obra
+  y gas) y anularlo la reversa; dos roles nuevos (migración `0045` de Contabilidad); y la pregunta de sueldos y gas en
+  «Lotes» y «Recetas». Con Contabilidad apagada no cambia nada. Faltan la revisión estricta y la de seguridad. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §22.
+- **2026-12-29 · PRO-4a y PRO-4b (vender según la receta).** Lo que se hace al momento descarga sus ingredientes al
+  venderlo; se anula con causa por ingrediente y se devuelve diciendo si no se preparó, se perdió o se consumió
+  (migraciones `0004` de Producción y `0052` y `0053` de Ventas). Con Producción apagada Ventas no cambia. Faltan las
+  pantallas (PRO-4c) y la revisión estricta. Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §23.
+- **2026-12-29 · PRO-4c (pantallas de vender según la receta).** El cajero vende igual que antes; anular y devolver
+  preguntan si se había preparado y qué se perdió, «Por descargar» lista los ingredientes y la ficha de la receta muestra
+  «Preparados y vendidos». Con Producción apagada no se nombra. Falta su revisión. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §24.

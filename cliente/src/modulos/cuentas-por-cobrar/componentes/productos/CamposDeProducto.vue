@@ -8,7 +8,6 @@ import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import {
   agregarComponente,
   ajustarAlTipo,
-  AYUDA_DE_TIPO,
   llevaArticulo,
   OPCIONES_DE_CLASE_FISCAL,
   quitarComponente,
@@ -24,6 +23,12 @@ import {
 } from '../../composables/productos/opciones-de-producto';
 import { controlaExistencias } from '../../composables/control-de-existencias';
 import { usarOpcionesDeProducto } from '../../composables/productos/usar-opciones-de-producto';
+import {
+  ayudaDeTipo,
+  conNombresDeReceta,
+  nombresDeDescarga,
+  preguntaDeDescarga,
+} from '../../composables/productos/nombres-de-producto';
 import CamposDePrecio from './CamposDePrecio.vue';
 import ComponentesDelCombo from './ComponentesDelCombo.vue';
 
@@ -32,6 +37,11 @@ defineProps<{ errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDeProducto>({ required: true });
 const { articulos, conceptos, productos } = usarOpcionesDeProducto();
 const sesion = usarSesion();
+const conReceta = computed(() => sesion.moduloActivo('produccion'));
+// Sin recetas solo hay una forma de descargar: no se pregunta, salvo que el producto ya tenga la otra.
+const preguntaDescarga = computed(
+  () => edicion.value.tipo === 'platillo' && (conReceta.value || edicion.value.descarga === 'receta'),
+);
 
 watch(
   () => edicion.value.tipo,
@@ -42,15 +52,15 @@ const opcionesDeArticulo = computed(() => opcionesDeArticulos(articulos.value ??
 const opcionesDeConcepto = computed(() =>
   opcionesDeConceptos(conceptos.value ?? [], edicion.value.conceptoDeIngresoId),
 );
-const opcionesDeTipo = computed(() =>
-  opcionesDeLista(
-    tiposDisponibles(controlaExistencias(sesion), edicion.value.tipo, puedeVenderSinBodega(sesion)),
-    false,
-  ),
-);
-const opcionesDeDescarga = computed(() =>
-  opcionesDeLista(descargasDisponibles(sesion.moduloActivo('produccion'), edicion.value.descarga), false),
-);
+const opcionesDeTipo = computed(() => {
+  const tipos = tiposDisponibles(controlaExistencias(sesion), edicion.value.tipo, puedeVenderSinBodega(sesion));
+  return opcionesDeLista(conNombresDeReceta(tipos, conReceta.value), false);
+});
+const opcionesDeDescarga = computed(() => {
+  const posibles = descargasDisponibles(conReceta.value, edicion.value.descarga);
+  const nombres = nombresDeDescarga(conReceta.value || edicion.value.descarga === 'receta');
+  return opcionesDeLista(Object.fromEntries(Object.keys(posibles).map((clave) => [clave, nombres[clave]!])), false);
+});
 const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, edicion.value.id, null));
 </script>
 
@@ -66,7 +76,7 @@ const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, ed
         requerido
         :error="errores.tipo"
       />
-      <p class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">{{ AYUDA_DE_TIPO[edicion.tipo] }}</p>
+      <p class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">{{ ayudaDeTipo(edicion.tipo, conReceta) }}</p>
     </div>
 
     <template v-if="llevaArticulo(edicion.tipo)">
@@ -87,14 +97,18 @@ const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, ed
         :error="errores.articuloId"
       />
     </template>
-    <CampoSelector
-      v-if="edicion.tipo === 'platillo'"
-      v-model="edicion.descarga"
-      etiqueta="Al vender"
-      :opciones="opcionesDeDescarga"
-      requerido
-      :error="errores.descarga"
-    />
+    <div v-if="preguntaDescarga">
+      <CampoSelector
+        v-model="edicion.descarga"
+        :etiqueta="preguntaDeDescarga(conReceta)"
+        :opciones="opcionesDeDescarga"
+        requerido
+        :error="errores.descarga"
+      />
+      <p v-if="edicion.descarga === 'receta'" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
+        Necesita su receta «Al momento de venderlo», ya puesta en uso. Al vender salen sus ingredientes.
+      </p>
+    </div>
 
     <CamposDePrecio v-model="edicion" :errores="errores" />
     <ComponentesDelCombo

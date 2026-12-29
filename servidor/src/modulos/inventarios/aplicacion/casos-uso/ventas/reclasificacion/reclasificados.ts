@@ -2,6 +2,7 @@ import type { DocumentoDeReemplazo } from '../../../../../core/contratos/inventa
 import { CLASES_QUE_RECLASIFICAN } from '../../../../dominio/documento.js';
 import { SalidaYaReclasificada } from '../../../../dominio/errores-de-reclasificacion.js';
 import type { DocumentoGuardado } from '../../../puertos/repositorio-de-documentos.js';
+import { causaDelArticulo } from './ajuste-por-venta-anulada.js';
 import type { DatosDeReclasificacion, DependenciasDeReclasificacion } from './dependencias.js';
 
 export function comoDocumentoDeReemplazo(
@@ -38,7 +39,8 @@ export async function yaReclasificado(
   if (!documento) return null;
   const ajuste = documento.ajusteId ? await dependencias.ajustes.buscar(documento.ajusteId) : null;
   const igual = ajuste
-    ? hecho.tipo === 'merma' && ajuste.lineas.every((linea) => linea.causa === hecho.causa)
+    ? hecho.tipo === 'merma' &&
+      ajuste.lineas.every((linea) => linea.causa === causaDelArticulo(hecho, linea.articuloId))
     : hecho.tipo === 'salida_especial' && documento.causa === hecho.causa;
   if (!igual) throw new SalidaYaReclasificada();
   return {

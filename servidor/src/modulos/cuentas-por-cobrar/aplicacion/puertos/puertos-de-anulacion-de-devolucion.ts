@@ -25,6 +25,8 @@ export interface LoMovidoPorLaDevolucion {
   abonoId: string | null;
   /** Las filas que volvieron al kardex (cada una es el origen de su documento). */
   filasEnElKardex: string[];
+  /** De esas, los ingredientes que además salieron por ajuste porque se perdieron. */
+  perdidas: string[];
 }
 
 export interface AnulacionDeDevolucion extends AnulacionConMotivo {

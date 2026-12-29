@@ -28,8 +28,15 @@ import {
   type DineroEscrito,
   type Reparto,
 } from './dinero-de-la-devolucion';
+import {
+  loHechoSinContestar,
+  perdidaPedida,
+  preguntasDeLaLinea,
+  resumenDeLoHecho,
+  type LoHechoEscrito,
+} from './lo-hecho-al-momento';
 
-export interface EdicionDeLaDevolucion extends CantidadesEscritas, DineroEscrito {
+export interface EdicionDeLaDevolucion extends CantidadesEscritas, DineroEscrito, LoHechoEscrito {
   referencia: string;
   recibidoPor: string;
   motivo: string;
@@ -54,6 +61,7 @@ export function edicionInicial(
     ...{ cantidades: {}, lotes: {}, destino: null, chequeConfirmado: false, medioId: medioPropuesto(datos) },
     ...{ referencia: '', recibidoPor: anotada, motivo: '', chequeraId: null, cuentaBancariaId: null },
     ...{ noNegociable: true, usuarioDelTurno: '', contrasenaDelTurno: '' },
+    ...loHechoSinContestar(),
     nota: {
       tipoDte: tipoDeNotaPropuesto(tipoDeLaFactura),
       ...{ serie: '', numero: '', autorizacion: '', fechaDeEmision: hoy, total: '', iva: '' },
@@ -75,16 +83,23 @@ function lineaPedida(linea: LineaParaDevolver, cantidad: number, edicion: Edicio
         }))
         .filter((lote) => lote.cantidad !== '0')
     : null;
-  return { lineaId: linea.lineaId, cantidad: comoCantidad(cantidad), ...(lotes && { lotes }) };
+  const destino = linea.seHaceAlVender ? edicion.destinos[linea.lineaId] : undefined;
+  return {
+    lineaId: linea.lineaId,
+    cantidad: comoCantidad(cantidad),
+    ...(lotes && { lotes }),
+    ...(destino && { destinoDeReceta: destino }),
+  };
 }
 
-/** De un combo, además, de qué lotes sale cada componente que salió de varios. */
+/** De un combo, además, los componentes de los que hay que decir algo: de qué lotes salen o qué pasó con ellos. */
 function lineasPedidas(datos: DatosParaDevolver, edicion: EdicionDeLaDevolucion): LineaPedida[] {
   return lineasVisibles(datos).flatMap((linea) => {
     const cantidad = cantidadDe(linea, edicion) ?? 0;
     if (cantidad === 0) return [];
+    const preguntados = preguntasDeLaLinea(datos, linea, edicion);
     const componentes = componentesDe(datos, linea)
-      .filter(pideLotes)
+      .filter((c) => pideLotes(c) || preguntados.includes(c))
       .map((c) => lineaPedida(c, parteDelComponente(linea, c, cantidad), edicion));
     return [lineaPedida(linea, cantidad, edicion), ...componentes];
   });
@@ -116,7 +131,7 @@ function notaPedida({ nota }: EdicionDeLaDevolucion, total: number): NotaPedida 
 export function devolucionPedida(
   datos: DatosParaDevolver,
   edicion: EdicionDeLaDevolucion,
-  claveDeIdempotencia: string,
+  { claveDeIdempotencia, soporteArchivoId = null }: { claveDeIdempotencia: string; soporteArchivoId?: string | null },
 ): DevolucionPedidaDeVenta {
   const { total, entregado, destino } = repartoDeLaEdicion(datos, edicion);
   return {
@@ -127,6 +142,7 @@ export function devolucionPedida(
     ...entregaPedida(datos, edicion, entregado),
     ...(datos.pagadaConCheque && { chequeConfirmado: edicion.chequeConfirmado }),
     nota: datos.clase === 'formal' ? notaPedida(edicion, total) : null,
+    ...perdidaPedida(datos, edicion, soporteArchivoId),
   };
 }
 
@@ -138,13 +154,18 @@ const chequeDeclarado = ({ pagadaConCheque }: DatosParaDevolver, edicion: Edicio
     ? ['Quien devuelve declara que el cheque del cliente ya se cobró.']
     : [];
 
+function queSeDevuelve({ lineas }: DatosParaDevolver): string {
+  if (lineas.every(({ tipo }) => tipo === 'servicio')) return 'Se rebajan servicios';
+  return lineas.every((linea) => linea.seHaceAlVender) ? 'Se devuelve' : 'Vuelve mercadería';
+}
+
 /** Lo que va a pasar, en frases, para confirmar y para quien autoriza. */
 export function resumenDeLaDevolucion(datos: DatosParaDevolver, edicion: EdicionDeLaDevolucion): string {
   const { total, aLaDeuda, entregado, aFavor } = repartoDeLaEdicion(datos, edicion);
   const medio = medioElegido(datos, edicion.medioId);
-  const que = datos.lineas.every(({ tipo }) => tipo === 'servicio') ? 'Se rebajan servicios' : 'Vuelve mercadería';
   return [
-    `${que} por ${dinero(total)} de la venta ${datos.numeroImpreso ?? ''}.`.replace(' .', '.'),
+    `${queSeDevuelve(datos)} por ${dinero(total)} de la venta ${datos.numeroImpreso ?? ''}.`.replace(' .', '.'),
+    ...resumenDeLoHecho(datos, edicion),
     ...(aLaDeuda ? [`Baja la deuda ${dinero(aLaDeuda)}.`] : []),
     ...(entregado ? [`Se entregan ${dinero(entregado)} (${medio?.nombre}) a ${edicion.recibidoPor.trim()}.`] : []),
     ...chequeDeclarado(datos, edicion, entregado),

@@ -18,6 +18,7 @@ import { moduloGanaderia } from './ganaderia/modulo.js';
 import { moduloCultivos } from './cultivos/modulo.js';
 import { moduloPlanilla } from './planilla/modulo.js';
 import { moduloFacturacionFel } from './facturacion-fel/modulo.js';
+import { moduloProduccion } from './produccion/modulo.js';
 // generador: importaciones
 
 /** Módulos instalados. `npm run generar -- modulo <clave>` suma uno nuevo en la marca. */
@@ -41,5 +42,6 @@ export const definicionesModulos: readonly DefinicionModulo[] = [
   moduloGanaderia,
   moduloCultivos,
   moduloPlanilla,
+  moduloProduccion,
   // generador: modulos
 ];

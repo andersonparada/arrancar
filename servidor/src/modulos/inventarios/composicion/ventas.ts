@@ -8,7 +8,7 @@ import { RegistrarDevolucionDeVenta } from '../aplicacion/casos-uso/ventas/regis
 import { RegistrarSalidaPorVenta } from '../aplicacion/casos-uso/ventas/registrar-salida-por-venta.js';
 import { ConsultasDeVentasDrizzle } from '../infraestructura/persistencia/consultas-de-ventas.drizzle.js';
 import { dependenciasDelKardex } from './movimientos.js';
-import { reclasificarSalidaPorVenta } from './ventas-reclasificacion.js';
+import { atenderPerdidasDeDevolucion, reclasificarSalidaPorVenta } from './ventas-reclasificacion.js';
 
 const MODULO = 'inventarios';
 
@@ -38,6 +38,7 @@ export function atenderOrdenesDeVenta(): FastifyPluginAsync {
   mediador.atender(MODULO, 'inventarios.anular_documento_de_origen', (datos, operador) =>
     anular.ejecutar(operador, datos),
   );
+  atenderPerdidasDeDevolucion();
   const reclasificar = reclasificarSalidaPorVenta();
   mediador.atender(MODULO, 'inventarios.reclasificar_salida_por_venta', (datos, operador) =>
     reclasificar.ejecutar(operador, datos),

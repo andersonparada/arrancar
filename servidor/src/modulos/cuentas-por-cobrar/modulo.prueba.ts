@@ -18,6 +18,7 @@ describe('módulo de Ventas y cobros', () => {
         'planilla',
         'cuentas-por-pagar',
         'facturacion-fel',
+        'produccion',
       ],
     });
     expect(() => new RegistroModulos(definicionesModulos)).not.toThrow();

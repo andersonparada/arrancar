@@ -48,6 +48,10 @@ export class ConsultasParaVenderDrizzle implements ConsultasParaVender {
     return this.moduloContratado(cuentaId, 'inventarios');
   }
 
+  produccionContratada(cuentaId: string): Promise<boolean> {
+    return this.moduloContratado(cuentaId, 'produccion');
+  }
+
   bancosContratados(cuentaId: string): Promise<boolean> {
     return this.moduloContratado(cuentaId, 'bancos');
   }

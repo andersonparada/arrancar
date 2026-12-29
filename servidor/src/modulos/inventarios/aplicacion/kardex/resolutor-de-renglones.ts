@@ -59,10 +59,10 @@ export class ResolutorDeRenglones {
    * Solo el artículo y la cantidad en su unidad base, sin pedir lote.
    * @throws RecursoNoEncontrado, ElementoInactivo, UnidadSinConversion.
    */
-  async enUnidadBase(pedidos: readonly PedidoEnUnidad[]): Promise<CantidadEnBase[]> {
+  async enUnidadBase(pedidos: readonly PedidoEnUnidad[], aceptarInactivos = false): Promise<CantidadEnBase[]> {
     const solicitados = pedidos.map((p) => ({ ...p, unidadId: p.unidadId ?? null, loteId: null, costoTotal: null }));
     const catalogos = await this.cargar(solicitados);
-    return solicitados.map((s) => this.convertir(s, catalogos));
+    return solicitados.map((s) => this.convertir(s, catalogos, aceptarInactivos));
   }
 
   private async cargar(solicitados: readonly RenglonSolicitado[]): Promise<Catalogos> {
@@ -80,9 +80,9 @@ export class ResolutorDeRenglones {
     };
   }
 
-  private convertir(solicitado: RenglonSolicitado, catalogos: Catalogos) {
+  private convertir(solicitado: RenglonSolicitado, catalogos: Catalogos, aceptarInactivos = false) {
     const articulo = catalogos.articulos.get(solicitado.articuloId)!;
-    if (!articulo.activo) throw new ElementoInactivo(`El artículo ${articulo.codigo}`);
+    if (!articulo.activo && !aceptarInactivos) throw new ElementoInactivo(`El artículo ${articulo.codigo}`);
     const unidadId = solicitado.unidadId ?? articulo.unidadBaseId;
     const cantidadEscrita = aDiezmilesimas(solicitado.cantidad);
     const cantidad = convertirABase({

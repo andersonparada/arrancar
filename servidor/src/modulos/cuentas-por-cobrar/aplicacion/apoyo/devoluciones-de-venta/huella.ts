@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { SolicitudDeDevolucionDeVenta } from '../../dto/devolucion-de-venta.dto.js';
+import { causasPorArticuloEnOrden } from '../ventas/hashes-de-venta.js';
 import type { RepartoDelDinero } from './reparto-del-dinero.js';
 
 const sha256 = (texto: string) => createHash('sha256').update(texto).digest('hex');
@@ -16,13 +17,27 @@ const bancoCanonico = ({ chequeraId, cuentaBancariaId, noNegociable }: Solicitud
 const notaCanonica = ({ nota }: SolicitudDeDevolucionDeVenta) =>
   nota ? [nota.tipoDte, nota.serie.trim(), nota.numero.trim(), nota.autorizacion.toUpperCase()] : null;
 
+/** Quien autoriza firma también cómo se declara lo perdido; sin pérdida no cambia la huella. */
+const perdidaCanonica = ({ perdida }: SolicitudDeDevolucionDeVenta) =>
+  perdida
+    ? [
+        [
+          perdida.causa ?? null,
+          causasPorArticuloEnOrden(perdida.causasPorArticulo),
+          limpio(perdida.soporteNumero),
+          perdida.soporteArchivoId ?? null,
+        ],
+      ]
+    : [];
+
 /** El orden en que se eligen las líneas y los lotes no cambia lo pedido. */
 const lineasCanonicas = ({ lineas }: SolicitudDeDevolucionDeVenta) =>
   lineas
-    .map(({ lineaId, cantidad, lotes = [] }) => [
+    .map(({ lineaId, cantidad, lotes = [], destinoDeReceta }) => [
       lineaId,
       cantidad.trim(),
       lotes.map((l) => `${l.movimientoDeSalidaId}:${l.cantidad.trim()}`).sort(),
+      ...(destinoDeReceta ? [destinoDeReceta] : []),
     ])
     .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
 
@@ -41,6 +56,7 @@ export function hashDelContenidoDeLaDevolucion(solicitud: SolicitudDeDevolucionD
       chequeConfirmado ?? false,
       notaCanonica(solicitud),
       bancoCanonico(solicitud),
+      ...perdidaCanonica(solicitud),
     ]),
   );
 }
@@ -71,6 +87,7 @@ export function huellaDeLaDevolucion(solicitud: SolicitudDeDevolucionDeVenta, lo
       solicitud.chequeConfirmado ?? false,
       notaCanonica(solicitud),
       bancoCanonico(solicitud),
+      ...perdidaCanonica(solicitud),
     ]),
   );
 }

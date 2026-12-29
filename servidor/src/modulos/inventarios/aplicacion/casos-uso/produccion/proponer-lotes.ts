@@ -7,7 +7,7 @@ import { aMovimientoDeCantidad } from '../../../dominio/costeo/movimientos-del-k
 import { aDiezmilesimas, deDiezmilesimas } from '../../../dominio/decimales.js';
 import {
   disponibleDesde,
-  repartirEntreLotes,
+  repartirPorGrupos,
   sinVencer,
   type LoteDisponible,
 } from '../../../dominio/propuesta-de-lotes.js';
@@ -45,10 +45,16 @@ export class ProponerLotes {
     const porArticulo = new Map(
       await unoPorUno([...articulos.values()], async (a) => [a.id, await this.disponibles(a, pedido)] as const),
     );
-    return renglones.map(({ articulo, cantidad }) => {
-      const { tomas, faltante } = repartirEntreLotes(cantidad, porArticulo.get(articulo.id)!);
+    const repartos = repartirPorGrupos(
+      renglones.map(({ articulo, cantidad }, i) => ({
+        ...{ articuloId: articulo.id, cantidad },
+        grupo: pedido.renglones[i]!.grupo ?? null,
+      })),
+      porArticulo,
+    );
+    return repartos.map(({ tomas, faltante }, i) => {
       const lotes = tomas.map((toma) => ({ loteId: toma.loteId, cantidad: deDiezmilesimas(toma.cantidad) }));
-      return { articuloId: articulo.id, lotes, faltante: deDiezmilesimas(faltante) };
+      return { articuloId: renglones[i]!.articulo.id, lotes, faltante: deDiezmilesimas(faltante) };
     });
   }
 

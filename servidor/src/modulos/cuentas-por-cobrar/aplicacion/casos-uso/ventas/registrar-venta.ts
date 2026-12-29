@@ -49,6 +49,8 @@ interface VentaPorGuardar {
 interface VentaEnEspera {
   venta: VentaParaGuardar;
   cartera: VentaEnCartera;
+  /** De la descarga. */
+  avisos: string[];
 }
 
 export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaDto, AsignacionesDelUsuario> {
@@ -120,7 +122,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     await this.exigirModulos(operador, preparada);
     const guardada = await this.guardar({ entrada, preparada, hash });
     await this.dejarRastro({ ventaId: guardada.venta.id, empresaId: operador.empresaId, preparada }, guardada);
-    return { ...(await this.responder(guardada.venta.id)), avisos: preparada.avisos };
+    return { ...(await this.responder(guardada.venta.id)), avisos: [...preparada.avisos, ...guardada.avisos] };
   }
 
   /** La venta como quedó, con sus recibos de pago si dejó alguno en la cartera. */
@@ -182,7 +184,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
     if (!(await this.dependencias.ventas.agregar(venta))) throw new ClaveYaGuardada();
     await auditarVencidos(this.dependencias.auditoria, venta.id, descarga.vencidos);
     const cartera = await this.carteras.registrar(entrada.operador, { venta, preparada });
-    return { venta, cartera };
+    return { venta, cartera, avisos: descarga.avisos };
   }
 
   /** Con mercadería, aunque todavía no salga, el módulo Inventarios no se desactiva a la vez. */

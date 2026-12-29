@@ -7,6 +7,7 @@ import { formatearCantidadDeInventario, formatearFecha } from '@/modulos/core/ut
 import { alcanzaHoy, impedimento, textoDeExistencia } from '../../composables/por-descargar/logica-por-descargar';
 import { vencidosDe, type Reparto } from '../../composables/por-descargar/reparto-de-lotes';
 import type { LineaPorDescargar } from '../../servicios/por-descargar.api';
+import IngredientesPorDescargar from './IngredientesPorDescargar.vue';
 import RepartoDeLotes from './RepartoDeLotes.vue';
 
 /** Una línea vendida sin existencia: se marca, se reparte entre los lotes y se ve por qué no salió. */
@@ -54,11 +55,16 @@ const cantidad = computed(() => formatearCantidadDeInventario(props.linea.cantid
       </InsigniaBase>
     </div>
     <template v-if="seleccionable">
-      <p class="text-sm" :class="alcanzaHoy(linea) ? '' : 'text-amber-800 dark:text-amber-300'">
+      <IngredientesPorDescargar
+        v-if="linea.ingredientes?.length"
+        :ingredientes="linea.ingredientes"
+        :bodega="linea.bodega?.nombre"
+      />
+      <p v-else class="text-sm" :class="alcanzaHoy(linea) ? '' : 'text-amber-800 dark:text-amber-300'">
         {{ textoDeExistencia(linea) }}{{ linea.bodega ? ` en ${linea.bodega.nombre}` : '' }}
       </p>
       <RepartoDeLotes
-        v-if="linea.manejaLotes && linea.lotes.length > 0"
+        v-if="!linea.ingredientes && linea.manejaLotes && linea.lotes.length > 0"
         v-model="reparto"
         :linea="linea"
         :autoriza="autoriza"

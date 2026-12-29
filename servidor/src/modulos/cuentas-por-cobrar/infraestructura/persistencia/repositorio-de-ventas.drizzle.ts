@@ -127,12 +127,13 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
   private async descargasDe(
     ventaId: string,
     documentoDeLaVenta: string | null,
-  ): Promise<Pick<VentaParaAnular, 'descargas' | 'salidasPosteriores'>> {
+  ): Promise<Pick<VentaParaAnular, 'descargas' | 'salidasPosteriores' | 'hechasAlMomento'>> {
     const filas = await transaccionEnCurso()
       .select({
         lineaId: lineasDeVenta.id,
         estado: lineasDeVenta.estadoDeDescarga,
         documentoId: lineasDeVenta.documentoDeInventarioId,
+        descarga: lineasDeVenta.descarga,
       })
       .from(lineasDeVenta)
       .where(eq(lineasDeVenta.ventaId, ventaId));
@@ -141,6 +142,7 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
         hechas: filas.filter((fila) => fila.estado === 'hecha').length,
         pendientes: filas.filter((fila) => fila.estado === 'pendiente').length,
       },
+      hechasAlMomento: filas.flatMap((f) => (f.estado === 'hecha' && f.descarga === 'receta' ? [f.lineaId] : [])),
       salidasPosteriores: filas.flatMap(({ lineaId, documentoId }) =>
         documentoId && documentoId !== documentoDeLaVenta ? [{ lineaId, documentoId }] : [],
       ),

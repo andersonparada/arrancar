@@ -1,0 +1,31 @@
+import type { GrafoDeRecetas } from '../../dominio/circulo.js';
+import type { DatosDeVersion, Receta, Version } from '../../dominio/receta.js';
+
+export interface RepositorioDeRecetas {
+  /** Toma el candado de las recetas de la empresa hasta el fin de la transacción: así no se cruzan dos publicaciones. */
+  bloquearRecetas(): Promise<void>;
+  buscar(id: string): Promise<Receta | null>;
+  versiones(recetaId: string): Promise<Version[]>;
+  /** La receta activa de cada artículo que se hace al vender. */
+  recetasAlVender(articuloIds: readonly string[]): Promise<Receta[]>;
+  agregar(receta: Receta, empresaId: string): Promise<void>;
+  guardar(receta: Receta): Promise<void>;
+  eliminar(id: string): Promise<void>;
+  /** Crea el borrador o reemplaza su contenido. */
+  guardarBorrador(version: Version, empresaId: string): Promise<void>;
+  publicar(versionId: string, vigenteDesde: string): Promise<void>;
+  /**
+   * Qué usa cada receta activa que no sea `exceptoRecetaId`: las versiones publicadas que rigen en `desde` o después.
+   */
+  grafo(desde: string, exceptoRecetaId: string): Promise<GrafoDeRecetas>;
+  /** Los artículos de `articuloIds` que tienen una receta activa que se hace al vender. */
+  hechosAlVender(articuloIds: readonly string[]): Promise<string[]>;
+  /** Si el artículo es ingrediente de una versión publicada de una receta activa. */
+  seUsaComoIngrediente(articuloId: string): Promise<boolean>;
+}
+
+/** El contenido de una versión sin su identidad, para copiarla o compararla. */
+export function contenidoDe(version: Version): DatosDeVersion {
+  const { rendimiento, unidadId, manoDeObra, gastosIndirectos, diasDeVida, preparacion, renglones } = version;
+  return { rendimiento, unidadId, manoDeObra, gastosIndirectos, diasDeVida, preparacion, renglones };
+}

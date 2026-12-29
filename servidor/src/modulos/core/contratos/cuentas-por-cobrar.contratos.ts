@@ -263,3 +263,18 @@ declare module './mediador.contratos.js' {
 }
 
 export {};
+
+declare module './mediador.contratos.js' {
+  interface OrdenesEntreModulos {
+    /**
+     * Cambia la forma de descargar de los platillos de un artículo cuando su receta cambia de forma (`PRODUCCION.md`
+     * §7.5). Lo ya vendido no cambia: cada línea guardó la suya. Con `aplicar: false` (quien lo pide no puede editar
+     * productos) solo responde cuáles faltan.
+     */
+    'cuentas-por-cobrar.cambiar_descarga_de_producto': {
+      datos: { articuloId: string; descarga: 'existencia' | 'receta'; aplicar: boolean };
+      /** Los nombres de los que cambiaron o faltan por cambiar. */
+      respuesta: { productos: string[] };
+    };
+  }
+}

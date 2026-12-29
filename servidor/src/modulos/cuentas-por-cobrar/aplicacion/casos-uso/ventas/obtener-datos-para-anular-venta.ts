@@ -7,6 +7,7 @@ import type { DineroDeLaVenta } from '../../apoyo/ventas/dinero-de-la-venta.js';
 import { DevolucionDeLaVenta } from '../../apoyo/ventas/dinero-de-la-venta.js';
 import type { DependenciasDeAnularVenta } from '../../apoyo/ventas/dependencias-de-ventas.js';
 import type { DatosParaAnularVentaDto } from '../../dto/anulacion-de-venta.dto.js';
+import { ingredientesSinRepetir } from '../../apoyo/por-descargar/ingredientes-sin-repetir.js';
 import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
@@ -47,9 +48,15 @@ export class ObtenerDatosParaAnularVenta extends CasoDeUsoConFuncion<
       faltaPermiso: delPasado && !tienePermiso(asignaciones, PERMISO_ANULAR_TURNO_CERRADO),
       ...(await this.turnoDeLaDevolucion(operador, { venta, dinero })),
       ...salidasDe(venta, dinero),
+      ingredientesAlMomento: await this.ingredientesDe(operador, venta),
       efectivoNoAlcanza: await this.efectivoNoAlcanza(venta, { dinero, hoy }),
       conBancos: await this.dependencias.cartera.entorno.bancosActivo(operador),
     };
+  }
+
+  private async ingredientesDe(operador: Operador, { hechasAlMomento = [] }: VentaParaAnular) {
+    const porLinea = await this.dependencias.produccion.ingredientesDe(operador, hechasAlMomento);
+    return ingredientesSinRepetir([...porLinea.values()].flat());
   }
 
   /** Solo se dice sí o no, y sobre lo que esta venta cobró: no deja deducir el saldo. */

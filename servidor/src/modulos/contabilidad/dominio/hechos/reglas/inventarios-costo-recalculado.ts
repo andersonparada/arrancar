@@ -7,7 +7,7 @@ import type {
 import type { ContextoDeReglas, EventoParaRegla, PartidaPlanificada, PlanDeHecho } from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
 import { cargo, corrigiendo, ORIGENES_DE_INVENTARIOS, ReglaDeInventarios, tipoDe } from './inventarios-comunes.js';
-import { cuentaDelDestino, MODULOS_QUE_ASIENTAN_SU_SALIDA } from './inventarios-destinos.js';
+import { cuentaDelDestino, MODULOS_QUE_ASIENTAN_SUS_RECALCULOS } from './inventarios-destinos.js';
 import { planDeCambioDeCosto } from './inventarios-en-espera.js';
 
 type DatosDeRecalculo = PoliticaDelCostoEnEvento & {
@@ -100,7 +100,7 @@ function partidaDelArrastre(
 /** Las salidas que asienta su módulo no se repiten aquí, y un traslado no cambia de cuenta. */
 const propias = (diferencias: readonly DiferenciaDeSalidaEnEvento[]) =>
   diferencias.filter(
-    (d) => !MODULOS_QUE_ASIENTAN_SU_SALIDA.includes(d.moduloDeOrigen ?? '') && d.clase !== 'salida_de_traslado',
+    (d) => !MODULOS_QUE_ASIENTAN_SUS_RECALCULOS.includes(d.moduloDeOrigen ?? '') && d.clase !== 'salida_de_traslado',
   );
 
 const importesDe = ({ diferencias, repartos }: DatosDeRecalculo) => ({

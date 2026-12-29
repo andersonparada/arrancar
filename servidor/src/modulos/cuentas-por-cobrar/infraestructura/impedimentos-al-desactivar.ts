@@ -40,3 +40,16 @@ export async function impedimentoDeInventarios(cuentaId: string): Promise<string
   if (total === 0) return null;
   return `hay ventas por descargar o pedidos con mercadería sin entregar en ${enEmpresas(total)}.`;
 }
+
+/**
+ * Recetas y producción no se apaga mientras alguna empresa venda algo que se hace al momento: un producto activo que
+ * descarga por receta, o algo así vendido que esté por salir de la bodega.
+ */
+export async function impedimentoDeProduccion(cuentaId: string): Promise<string | null> {
+  const resultado = await ejecutorActual(bd).execute<{ total: number }>(
+    sql`select cuentas_por_cobrar.empresas_que_venden_por_receta(${cuentaId}::uuid) as total`,
+  );
+  const total = Number(resultado.rows[0]?.total ?? 0);
+  if (total === 0) return null;
+  return `en ${enEmpresas(total)} hay productos que se hacen al venderlos o ventas suyas por descargar. Inactive esos productos y descargue lo pendiente antes.`;
+}

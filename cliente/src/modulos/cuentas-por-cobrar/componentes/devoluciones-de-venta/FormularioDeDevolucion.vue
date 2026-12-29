@@ -12,6 +12,8 @@ import type { EdicionDeLaDevolucion } from '../../composables/devoluciones-de-ve
 import type { Preparada } from '../../composables/devoluciones-de-venta/usar-devolver-venta';
 import { avisoDeFueraDeBodega } from '../../composables/devoluciones-de-venta/aviso-de-fuera-de-bodega';
 import { fechaDeHoy } from '../../composables/reglas-de-acciones';
+import { hayPerdida, ingredientesPerdidos } from '../../composables/devoluciones-de-venta/lo-hecho-al-momento';
+import type { usarSoporteDeMerma } from '../../composables/usar-soporte-de-merma';
 import { MAXIMO_DEL_MOTIVO } from '../../textos';
 import AceptacionDelTurno from '../compartido/AceptacionDelTurno.vue';
 import AvisosDeLaDevolucion from './AvisosDeLaDevolucion.vue';
@@ -19,6 +21,7 @@ import DineroQueSobra from './DineroQueSobra.vue';
 import EntregaDelDinero from './EntregaDelDinero.vue';
 import LineasPorDevolver from './LineasPorDevolver.vue';
 import NotaDeLaDevolucion from './NotaDeLaDevolucion.vue';
+import PerdidaDeLoDevuelto from './PerdidaDeLoDevuelto.vue';
 
 /** Los pasos de una devolución, de arriba abajo: qué vuelve, el dinero, la nota si hubo factura y el porqué. */
 const props = defineProps<{
@@ -27,6 +30,7 @@ const props = defineProps<{
   todaLaVenta: boolean;
   errores: Record<string, string>;
   enviando: boolean;
+  soporte: ReturnType<typeof usarSoporteDeMerma>;
 }>();
 defineEmits<{ todo: []; devolver: [] }>();
 const edicion = defineModel<EdicionDeLaDevolucion>({ required: true });
@@ -37,6 +41,7 @@ const faltaTranscribir = computed(
   () => datos.value.clase === 'formal' && !sesion.puede('cuentas-por-cobrar.dte.transcribir'),
 );
 const soloRegresaDinero = computed(() => avisoDeFueraDeBodega(datos.value.lineas, sesion));
+const seDeclaraPerdida = computed(() => hayPerdida(datos.value, edicion.value));
 const anularLaVenta = computed(() => ({
   name: 'cuentas-por-cobrar.venta',
   params: { ventaId: datos.value.ventaId },
@@ -48,6 +53,16 @@ const anularLaVenta = computed(() => ({
   <form class="space-y-4" novalidate @submit.prevent="$emit('devolver')">
     <AvisosDeLaDevolucion :datos="datos" :falta-transcribir="faltaTranscribir" />
     <LineasPorDevolver v-model="edicion" :datos="datos" :errores="errores" @todo="$emit('todo')" />
+    <PerdidaDeLoDevuelto
+      v-if="seDeclaraPerdida"
+      v-model="edicion.perdida"
+      :ingredientes="ingredientesPerdidos(datos, edicion)"
+      :archivo="soporte.archivo.value"
+      :subiendo="soporte.subiendo.value"
+      :puede-adjuntar="sesion.puede('cuentas-por-cobrar.ventas.anular')"
+      @subir="soporte.subir"
+      @quitar="soporte.quitar"
+    />
     <p v-if="soloRegresaDinero" class="text-sm text-tierra-600 dark:text-tierra-300" role="note">
       {{ soloRegresaDinero }}
     </p>
@@ -98,7 +113,9 @@ const anularLaVenta = computed(() => ({
       <p class="text-sm" aria-live="polite">
         Vuelven <strong class="text-xl tabular-nums">{{ formatearMonto(centavosATexto(reparto.total)) }}</strong>
       </p>
-      <BotonBase tipo="submit" :cargando="enviando" :deshabilitado="faltaTranscribir">Devolver</BotonBase>
+      <BotonBase tipo="submit" :cargando="enviando" :deshabilitado="faltaTranscribir || soporte.subiendo.value"
+        >Devolver</BotonBase
+      >
     </div>
   </form>
 </template>

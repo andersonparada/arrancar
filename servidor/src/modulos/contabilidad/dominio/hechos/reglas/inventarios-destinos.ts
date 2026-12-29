@@ -5,7 +5,13 @@ import type { EventoParaRegla, LineaPlanificada } from '../plan-de-hecho.js';
 import { gastoDelConcepto } from './inventarios-comunes.js';
 
 /** Los módulos que asientan por su cuenta lo que mandan sacar de bodega: Inventarios no repite la partida. */
-export const MODULOS_QUE_ASIENTAN_SU_SALIDA: readonly string[] = ['cultivos'];
+export const MODULOS_QUE_ASIENTAN_SU_SALIDA: readonly string[] = ['cultivos', 'produccion'];
+
+/**
+ * Los que además publican lo que un recálculo cambia en lo que sacaron. Producción todavía no lo hace (PRO-5): mientras
+ * tanto Inventarios asienta la diferencia contra su variación, que es su destino definitivo.
+ */
+export const MODULOS_QUE_ASIENTAN_SUS_RECALCULOS: readonly string[] = ['cultivos'];
 
 /** A dónde fue una salida por consumo, tal como viaja en los eventos. */
 export interface DestinoDeLaSalida {
@@ -56,7 +62,18 @@ export function cuentaDelFaltante(conSoporte: boolean | null | undefined): Omit<
 }
 
 /** El rol donde queda el costo de lo que un módulo sin partida propia sacó sin decir su concepto. */
-const CUENTA_POR_MODULO: Readonly<Record<string, Cuenta['rol']>> = { cultivos: 'variacion_de_produccion_agricola' };
+const CUENTA_POR_MODULO: Readonly<Record<string, Cuenta['rol']>> = {
+  cultivos: 'variacion_de_produccion_agricola',
+  produccion: 'variacion_de_produccion',
+};
+
+/**
+ * La variación de quien produjo lo que cambia de costo. Es lista aparte: lo que Producción produjo se ajusta siempre
+ * en la cuenta de cada salida, porque su variación es solo de lo que ella consumió.
+ */
+const VARIACION_DE_LO_PRODUCIDO: Readonly<Record<string, Cuenta['rol']>> = {
+  cultivos: 'variacion_de_produccion_agricola',
+};
 
 interface OpcionesDelDestino {
   evento: EventoParaRegla;
@@ -80,7 +97,7 @@ function cuentaDelOtroModulo(salida: DestinoDeSalidaEnEvento, opciones: Opciones
 }
 
 function cuentaDeQuienProdujo({ moduloQueAjusta }: OpcionesDelDestino): Cuenta | null {
-  const rol = CUENTA_POR_MODULO[moduloQueAjusta ?? ''];
+  const rol = VARIACION_DE_LO_PRODUCIDO[moduloQueAjusta ?? ''];
   return rol ? { rol } : null;
 }
 

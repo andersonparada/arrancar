@@ -65,13 +65,14 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
   ): Promise<VentaDto> {
     const fecha = await this.dependencias.reloj.hoy(operador);
     const revisada = await this.revisor.revisar({ operador, solicitud, asignaciones, fecha });
-    await this.entregarYRastrear({ operador, solicitud, revisada, fecha });
+    const avisos = await this.entregarYRastrear({ operador, solicitud, revisada, fecha });
     const venta = await this.dependencias.consultas.obtener(solicitud.ventaId);
     const recibos = await recibosDeLaVenta(this.dependencias.cartera, solicitud.ventaId);
-    return { ...venta, recibos, avisos: revisada.avisos };
+    return { ...venta, recibos, avisos: [...revisada.avisos, ...avisos] };
   }
 
-  private async entregarYRastrear(entrega: Entrega): Promise<void> {
+  /** @returns los avisos de lo que quedó por descargar. */
+  private async entregarYRastrear(entrega: Entrega): Promise<string[]> {
     const { operador, revisada, fecha } = entrega;
     const pagos = await this.cobrar(revisada);
     const descarga = await this.descargar(entrega);
@@ -82,6 +83,7 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
       esDirecta: revisada.caja.esDirecta,
     });
     await dejarRastroDeLaEntrega(this.dependencias, { operador, revisada, fecha, pagos, descarga, cartera });
+    return descarga.avisos;
   }
 
   private async cobrar({ pedido, turnoId, pagos }: EntregaRevisada): Promise<PagoParaGuardar[]> {
@@ -99,7 +101,7 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
     const { pedido, caja } = revisada;
     const { sinExistencia, loteVencido } = await this.dependencias.controles.de(operador);
     return this.descargas.descargar({
-      ...{ operador, origenId: pedido.id, caja, fecha, sinExistencia },
+      ...{ operador, origenId: pedido.id, ventaId: pedido.id, caja, fecha, sinExistencia },
       lineas: this.lineas(entrega),
       vencidos: {
         politica: loteVencido,

@@ -53,3 +53,9 @@ diferencial_realizado_perdida;;5.3.01
 diferencial_no_realizado_ganancia;;4.2.07
 diferencial_no_realizado_perdida;;5.3.02
 `;
+
+export const ENLACES_DE_PRODUCCION = `
+costos_pasados_a_produccion;Mano de obra;5.1.21
+costos_pasados_a_produccion;Gastos indirectos;5.1.22
+variacion_de_produccion;;5.1.23
+`;

@@ -66,7 +66,11 @@ declare module './mediador.contratos.js' {
       datos: {
         bodegaId: string;
         fecha: string;
-        renglones: Array<{ articuloId: string; cantidad: string; unidadId?: string | null }>;
+        /**
+         * Los renglones seguidos con el mismo `grupo` se toman completos o no se toman: si a uno le falta, ninguno
+         * descuenta lo disponible para los que siguen (lo propuesto para ese grupo no se usa).
+         */
+        renglones: Array<{ articuloId: string; cantidad: string; unidadId?: string | null; grupo?: string | null }>;
         /** Lo que la misma operación ya tomó en otra llamada, en la unidad base. */
         yaTomado?: Array<{ articuloId: string; loteId: string | null; cantidad: string }>;
       };
@@ -86,6 +90,39 @@ declare module './mediador.contratos.js' {
     'inventarios.marcar_si_lleva_existencia': {
       datos: { articuloId: string; llevaExistencia: boolean };
       respuesta: { cambio: boolean };
+    };
+    /**
+     * Cada renglón en la unidad base de su artículo, con el costo promedio de la empresa y si queda existencia: con esto
+     * Producción revisa sus recetas y calcula su costo esperado. Solo lee.
+     * @throws RecursoNoEncontrado, ElementoInactivo (salvo `aceptarInactivos`), UnidadSinConversion.
+     */
+    'inventarios.medir_renglones': {
+      datos: {
+        renglones: Array<{ articuloId: string; cantidad: string; unidadId?: string | null }>;
+        aceptarInactivos?: boolean;
+      };
+      /** Un renglón por cada uno pedido, en el mismo orden. */
+      respuesta: {
+        renglones: Array<{
+          articuloId: string;
+          unidadBaseId: string;
+          manejaLotes: boolean;
+          manejaVencimiento: boolean;
+          /** En la unidad base, con 4 decimales. */
+          cantidadBase: string;
+          /** Por unidad base, con 6 decimales; cero si nunca ha habido existencia. */
+          costoUnitario: string;
+          hayExistencia: boolean;
+        }>;
+      };
+    };
+    /**
+     * Toma los candados de una operación de Producción en el orden de siempre: primero los ajustes (por id) y después
+     * todos los artículos en una sola llamada, hasta el fin de la transacción.
+     */
+    'inventarios.tomar_candados_de_produccion': {
+      datos: { articuloIds: string[]; ajusteIds?: string[] };
+      respuesta: { tomados: true };
     };
     /**
      * Ajusta el costo de entradas de producción ya hechas (el cierre de un ciclo reparte la diferencia): un costo adicional

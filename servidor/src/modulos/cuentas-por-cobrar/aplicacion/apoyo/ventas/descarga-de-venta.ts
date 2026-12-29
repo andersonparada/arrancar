@@ -9,6 +9,8 @@ import type {
   ModulosDeLaVenta,
   ResultadoDeSalida,
 } from '../../puertos/puertos-de-descarga.js';
+import type { OrdenesDeProduccion } from '../../puertos/puertos-de-produccion.js';
+import { avisoDeLaCorta, RenglonesDeReceta } from './renglones-de-receta.js';
 import type { AutorizacionesDeVenta } from './autorizaciones-de-venta.js';
 import { exigirLotePorRegistrar } from './revision-de-lote-por-registrar.js';
 import {
@@ -27,6 +29,8 @@ export interface DescargaDeLinea {
 
 /** La descarga de toda la venta; `lineas` va por el orden de cada línea y solo trae las que descargan. */
 export interface DescargaHecha {
+  /** Lo que quedó por descargar porque a una receta le falta algo. */
+  avisos: string[];
   documentoId: string | null;
   costo: string | null;
   lineas: ReadonlyMap<number, DescargaDeLinea>;
@@ -38,6 +42,8 @@ export interface PedidoDeDescarga {
   operador: Operador;
   /** A qué queda ligada la salida en Inventarios: la venta o, al descargar lo pendiente, la línea. */
   origenId: string;
+  /** La venta: lo preparado al venderla queda ligado a ella. */
+  ventaId: string;
   caja: Caja;
   fecha: string;
   lineas: readonly LineaPorDescargar[];
@@ -47,6 +53,14 @@ export interface PedidoDeDescarga {
 
 type Salida = Extract<ResultadoDeSalida, { tipo: 'hecha' }>;
 
+const SIN_DESCARGA: DescargaHecha = {
+  documentoId: null,
+  costo: null,
+  lineas: new Map(),
+  vencidos: null,
+  avisos: [],
+};
+
 const PENDIENTE: DescargaDeLinea = { estado: 'pendiente', costo: null, documentoId: null };
 
 /** Una línea repartida en varios lotes suma el costo de todos sus renglones. */
@@ -54,7 +68,7 @@ function resultado(
   todas: readonly LineaPorDescargar[],
   hechas: readonly LineaPorDescargar[],
   salida: Salida | null,
-): Omit<DescargaHecha, 'vencidos'> {
+): Omit<DescargaHecha, 'vencidos' | 'avisos'> {
   const lineas = new Map<number, DescargaDeLinea>(todas.map((l) => [l.orden, PENDIENTE]));
   const costos = new Map<number, number>();
   hechas.forEach(({ orden }, i) => costos.set(orden, (costos.get(orden) ?? 0) + salida!.costosPorRenglon[i]!));
@@ -81,6 +95,7 @@ export interface DependenciasDeDescarga {
   ordenes: OrdenesDeInventarios;
   inventarios: LecturasDeInventarios;
   modulos: ModulosDeLaVenta;
+  produccion: OrdenesDeProduccion;
 }
 
 /**
@@ -89,12 +104,14 @@ export interface DependenciasDeDescarga {
  */
 export class DescargaDeVenta {
   private readonly lotes: RevisionDeLotesVencidos;
+  private readonly recetas: RenglonesDeReceta;
 
   constructor(
     private readonly dependencias: DependenciasDeDescarga,
     autorizaciones: AutorizacionesDeVenta,
   ) {
     this.lotes = new RevisionDeLotesVencidos(dependencias.inventarios, autorizaciones);
+    this.recetas = new RenglonesDeReceta(dependencias.produccion);
   }
 
   /**
@@ -106,7 +123,7 @@ export class DescargaDeVenta {
    */
   async descargar(pedido: PedidoDeDescarga): Promise<DescargaHecha> {
     const lineas = lineasConDescarga(pedido.lineas);
-    if (lineas.length === 0) return { documentoId: null, costo: null, lineas: new Map(), vencidos: null };
+    if (lineas.length === 0) return SIN_DESCARGA;
     const { operador, caja, fecha, vencidos: permiso } = pedido;
     await this.dependencias.modulos.exigirActivos(operador);
     // Antes de todo: el candado del mes queda hasta el final, aunque la salida se deshaga por falta de existencia.
@@ -120,15 +137,22 @@ export class DescargaDeVenta {
     return { ...(await this.sacar(pedido, bodegaId, lineas)), vencidos };
   }
 
-  /** Aparta lo que no alcance y reintenta con lo demás. */
+  /**
+   * Aparta lo que no alcance y reintenta con lo demás. Lo de receta se vuelve a proponer en cada intento, porque lo que
+   * deja de salir sin receta queda disponible para ella.
+   */
   private async sacar(pedido: PedidoDeDescarga, bodegaId: string, lineas: LineaPorDescargar[]) {
     let porSalir = lineas.filter((linea) => !linea.lotePorRegistrar);
+    let avisos: string[] = [];
     while (porSalir.length > 0) {
-      const salida = await this.ordenar(pedido, bodegaId, porSalir);
-      if (salida.tipo === 'hecha') return resultado(lineas, porSalir, salida);
+      const { renglones, cortas } = await this.recetas.renglones(pedido, bodegaId, porSalir);
+      avisos = cortas.map(avisoDeLaCorta);
+      if (renglones.length === 0) break;
+      const salida = await this.ordenar(pedido, bodegaId, renglones);
+      if (salida.tipo === 'hecha') return { ...resultado(lineas, renglones, salida), avisos };
       porSalir = await this.sinLoQueNoAlcanza(pedido, porSalir, salida.articuloId);
     }
-    return resultado(lineas, [], null);
+    return { ...resultado(lineas, [], null), avisos };
   }
 
   private async bodegaDe(caja: Caja): Promise<string> {

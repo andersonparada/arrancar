@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSSRApp, h } from 'vue';
+import { createSSRApp, h, ref } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import {
@@ -36,13 +36,14 @@ const datos = (clase: 'formal' | 'control'): DatosParaDevolver => ({
   },
 });
 
-async function pintar(clase: 'formal' | 'control'): Promise<string> {
-  const preparada = { datos: datos(clase), venta: { id: 'v1', cajaId: 'c1' } as Venta };
+async function pintar(clase: 'formal' | 'control', sobre = datos(clase)): Promise<string> {
+  const preparada = { datos: sobre, venta: { id: 'v1', cajaId: 'c1' } as Venta };
   const edicion = { ...edicionInicial(preparada.datos, { hoy: '2026-02-03' }), destino: 'entregar' as const };
   edicion.cantidades = { l1: '2' };
   const props = {
     ...{ preparada, modelValue: edicion, reparto: repartoDeLaEdicion(preparada.datos, edicion) },
     ...{ todaLaVenta: true, errores: {}, enviando: false },
+    soporte: { archivo: ref(null), subiendo: ref(false), subir: vi.fn(), quitar: vi.fn() },
   };
   const enrutador = createRouter({
     history: createMemoryHistory(),
@@ -74,5 +75,17 @@ describe('el formulario de devolución', () => {
 
     expect(html).toContain('La nota de la factura');
     expect(html).toContain('permiso de transcribir');
+  });
+
+  it('de lo que se hace al momento pregunta qué pasó, sin nada marcado', async () => {
+    const sobre = datos('control');
+    sobre.lineas[0] = { ...sobre.lineas[0]!, seHaceAlVender: true };
+
+    const html = await pintar('control', sobre);
+
+    expect(html).toContain('No se había preparado');
+    expect(html).toContain('El cliente se lo comió o se lo quedó');
+    expect(html).not.toMatch(/name="destino-l1"[^>]*checked|checked[^>]*name="destino-l1"/);
+    expect(html).not.toContain('Lo que se perdió');
   });
 });

@@ -7,6 +7,7 @@ import {
   type MercaderiaDeAnulacion,
 } from '../../../dominio/descarga-de-venta.js';
 import { FaltaSaberSiVolvio, UsuarioSinBodegaDeLaCaja } from '../../../dominio/errores-de-descarga.js';
+import type { OrdenesDeProduccion } from '../../puertos/puertos-de-produccion.js';
 import type { OrdenesDeReclasificacion } from '../../puertos/puertos-de-reclasificacion.js';
 import { ReclasificacionDeMercaderia, type Reemplazo } from './reclasificacion-de-mercaderia.js';
 import { salidasDeLaVenta, type SalidaDeLaVenta } from './salidas-de-la-venta.js';
@@ -33,6 +34,7 @@ export interface ResultadoDeReversion {
 
 interface Dependencias {
   reclasificacion: OrdenesDeReclasificacion;
+  produccion: Pick<OrdenesDeProduccion, 'cerrar'>;
   ordenes: OrdenesDeInventarios;
   inventarios: LecturasDeInventarios;
   ventas: RepositorioDeVentas;
@@ -75,6 +77,7 @@ export class ReversionDeDescarga {
     if (!destino) throw new FaltaSaberSiVolvio();
     const reemplazo = venta.descargas.hechas > 0 ? await this.sacarDelKardex(pedido, destino) : null;
     await this.dependencias.ventas.cerrarDescargas(venta.id);
+    await this.dependencias.produccion.cerrar(pedido.operador, venta.id);
     const avisos = [...(reemplazo?.avisos ?? []), ...avisosDeLaMercaderia(destino, venta.descargas)];
     return { avisos, destino, mercaderia: paraLaAuditoria(pedido, destino, reemplazo) };
   }

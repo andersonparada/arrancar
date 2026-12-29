@@ -16,7 +16,11 @@ export interface OperacionAutorizada {
   /** El monto de la operación, en quetzales como texto (`"125.50"`); nulo si la acción no lleva monto. */
   monto: string | null;
   /** Solo al anular con merma o salida especial: quien autoriza también aprueba el faltante, así que no puede cambiar. */
-  reclasificacion?: { causa: string; causaConcreta: string } | null;
+  reclasificacion?: {
+    causa: string;
+    causaConcreta: string;
+    causasPorArticulo?: { articuloId: string; causa: string }[];
+  } | null;
   /** Solo al anular una venta con factura: quien autoriza aprueba también por qué se anula. */
   causa?: string | null;
 }
@@ -28,7 +32,8 @@ export interface OperacionAutorizada {
  */
 export function hashDeLaOperacion(operacion: OperacionAutorizada): Promise<string> {
   const { accion, cajaId, referencia, monto, reclasificacion, causa } = operacion;
-  const delDestino = reclasificacion ? [reclasificacion.causa, reclasificacion.causaConcreta] : [];
+  const porArticulo = (reclasificacion?.causasPorArticulo ?? []).map((c) => `${c.articuloId}:${c.causa}`).sort();
+  const delDestino = reclasificacion ? [reclasificacion.causa, reclasificacion.causaConcreta, ...porArticulo] : [];
   const centavos = monto === null ? '' : (aCentavos(monto) ?? '');
   const deLaFactura = causa ? [causa] : [];
   return sha256([accion, cajaId, referencia, centavos, ...delDestino, ...deLaFactura].join('|'));

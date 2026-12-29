@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { ProduccionEnMediador } from '../infraestructura/produccion-en-mediador.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AplicarAbonoRecibido } from '../aplicacion/apoyo/aplicaciones/aplicar-abono-recibido.js';
@@ -22,6 +23,7 @@ import { OrdenesDeFacturaEnMediador } from '../infraestructura/ordenes-de-factur
 import { CertificacionesDeVentasDrizzle } from '../infraestructura/persistencia/certificaciones-de-ventas.drizzle.js';
 import { ModuloDeFacturasEnRegistro, ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { OrdenesDeVentaEnMediador } from '../infraestructura/ordenes-de-venta-en-mediador.js';
+import { OrdenesDePerdidasEnMediador } from '../infraestructura/perdidas-en-mediador.js';
 import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
 import { CabidaDeMovimientosDrizzle } from '../infraestructura/persistencia/cabida-de-movimientos.drizzle.js';
 import { CatalogoDeCajaDrizzle } from '../infraestructura/persistencia/catalogo-de-caja.drizzle.js';
@@ -83,6 +85,7 @@ export function dependenciasDeDevolverVenta(): DependenciasDeDevolverVenta {
     paraVender: new ConsultasParaVenderDrizzle(),
     ordenes: new OrdenesDeVentaEnMediador(unidadDeTrabajo),
     modulos: new ModulosDeLaVentaEnRegistro(),
+    perdidas: new OrdenesDePerdidasEnMediador(),
     devoluciones: new RepositorioDeDevolucionesDrizzle(),
     numeradorDeDevoluciones: new NumeradorDeDevolucionesDrizzle(correlativos),
     ...facturas(),
@@ -100,6 +103,7 @@ export function rutasDeDevolucionesDeVentaComponidas(): FastifyPluginAsync {
     new DevolucionesDeVentaControlador({
       datos: new ObtenerDatosParaDevolver({
         ...dependencias,
+        produccion: new ProduccionEnMediador(),
         consultasDeTurnos: new ConsultasDeTurnosDrizzle(),
         consultasDeMedios: new ConsultasMediosDePagoDrizzle(),
       }),

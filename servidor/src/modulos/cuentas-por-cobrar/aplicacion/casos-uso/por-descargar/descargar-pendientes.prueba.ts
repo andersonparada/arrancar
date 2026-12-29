@@ -1,3 +1,4 @@
+import { ProduccionEnMemoria } from '../../../pruebas/dobles-de-produccion.js';
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Caja } from '../../../dominio/caja.js';
@@ -43,6 +44,7 @@ function pendiente(articuloId: string): string {
     numeroImpreso: 'CV-000001',
     fecha: '2026-11-18',
     fechaDeDescarga: '2026-11-18',
+    descarga: 'existencia',
     cajaId: e.cajaId,
     caja: 'Caja',
     bodegaId: BODEGA,
@@ -85,6 +87,7 @@ beforeEach(async () => {
     ordenes: e.inventarios,
     inventarios: e.inventarios,
     modulos: { exigirActivos: async () => undefined },
+    produccion: new ProduccionEnMemoria(),
   });
 });
 

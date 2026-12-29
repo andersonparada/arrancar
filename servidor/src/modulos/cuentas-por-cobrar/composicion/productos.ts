@@ -1,5 +1,6 @@
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { mediador } from '../../core/mediador/contexto.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
@@ -7,6 +8,7 @@ import type { ProductoDto, SolicitudDeProducto } from '../aplicacion/dto/product
 import { columnasDeProductos } from '../http/productos.columnas.js';
 import { esquemaProducto } from '../http/productos.esquemas-http.js';
 import { ActualizarProducto } from '../aplicacion/casos-uso/productos/actualizar-producto.js';
+import { CambiarDescargaPorReceta } from '../aplicacion/casos-uso/productos/cambiar-descarga-por-receta.js';
 import { CrearProducto } from '../aplicacion/casos-uso/productos/crear-producto.js';
 import { EliminarProducto } from '../aplicacion/casos-uso/productos/eliminar-producto.js';
 import { ListarProductos } from '../aplicacion/casos-uso/productos/listar-productos.js';
@@ -62,9 +64,18 @@ function intercambioDeProductos(casos: ReturnType<typeof casosDeUso>, _dependenc
   });
 }
 
+/** Lo que Producción le pide a Ventas al cambiar una receta de forma. */
+function atenderCambiosDeReceta(dependencias: Dependencias): void {
+  const cambiar = new CambiarDescargaPorReceta(dependencias);
+  mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.cambiar_descarga_de_producto', (datos, operador) =>
+    cambiar.ejecutar(operador, datos),
+  );
+}
+
 /** Raíz de composición de los productos: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeProductos() {
   const dependencias = dependenciasDeProductos();
   const casos = casosDeUso(dependencias);
+  atenderCambiosDeReceta(dependencias);
   return rutasProductos(new ProductosControlador(casos), intercambioDeProductos(casos, dependencias));
 }

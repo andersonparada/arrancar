@@ -1,0 +1,29 @@
+/** Nombres de las ventanas y del menú del módulo Recetas y producción. */
+
+export const NOMBRE_PRODUCCION = 'Recetas y producción';
+
+export const VENTANAS_PRODUCCION = {
+  hiceUnLote: { titulo: 'Hice un lote', descripcion: 'Anote lo que preparó: salen los ingredientes y entra lo hecho.' },
+  lotes: { titulo: 'Lotes', descripcion: 'Lo que se ha preparado y lo que salió de cada vez.' },
+  lote: { titulo: 'Lote' },
+  recetas: {
+    titulo: 'Recetas',
+    descripcion: 'Qué lleva cada cosa que se hace aquí y cuándo se hace.',
+    nuevo: 'Nueva receta',
+    editar: 'Editar receta',
+  },
+  // generador: ventanas
+} as const;
+
+export const SE_HACE = {
+  por_lote: {
+    corto: 'Se hace por lote',
+    pregunta: 'Antes, y queda en bodega',
+    ayuda: 'Mermelada, concentrado, queso.',
+  },
+  al_vender: {
+    corto: 'Se hace al vender',
+    pregunta: 'Al momento de venderlo',
+    ayuda: 'Un licuado o un helado preparado: los ingredientes salen al cobrar.',
+  },
+} as const;

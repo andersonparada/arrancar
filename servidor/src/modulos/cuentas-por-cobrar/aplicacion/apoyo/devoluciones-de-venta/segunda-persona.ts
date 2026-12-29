@@ -22,6 +22,8 @@ export async function exigeSegundaPersona(
   dependencias: DependenciasDeDevolverVenta,
   { operador, solicitud, plan, hoy }: SegundaPersonaPorRevisar,
 ): Promise<boolean> {
+  // Declarar una pérdida la aprueba otra persona, como la merma de una venta anulada.
+  if (plan.filas.some((fila) => fila.destinoDeReceta === 'perdido')) return true;
   const controles = await dependencias.controles.de(operador);
   const vigentes = await dependencias.devolucionesDeVenta.vigentesDeLaVenta(plan.venta.id);
   const { medio, pagos, venta } = plan;

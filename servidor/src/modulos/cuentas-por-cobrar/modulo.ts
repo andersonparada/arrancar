@@ -31,6 +31,7 @@ import { rutasDeMovimientos } from './composicion/movimientos.js';
 import {
   impedimentoDeBancos,
   impedimentoDeInventarios,
+  impedimentoDeProduccion,
   impedimentoDeVentas,
 } from './infraestructura/impedimentos-al-desactivar.js';
 import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
@@ -67,11 +68,13 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     'planilla',
     'cuentas-por-pagar',
     'facturacion-fel',
+    'produccion',
   ],
   impedimentosAlDesactivar: {
     bancos: impedimentoDeBancos,
     'cuentas-por-cobrar': impedimentoDeVentas,
     inventarios: impedimentoDeInventarios,
+    produccion: impedimentoDeProduccion,
   },
   permisosDeSoporte,
   permisos: [

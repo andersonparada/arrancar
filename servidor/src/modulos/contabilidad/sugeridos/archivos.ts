@@ -46,7 +46,7 @@ export const HOJA_DE_FIRMA = [
   'NIT:',
   'Fecha:',
   'Firma:',
-  'Versión: Propuesta 4, 2026-12-28',
+  'Versión: Propuesta 5, 2026-12-29',
 ];
 
 const cuentas = (): string[][] => {
@@ -59,7 +59,7 @@ const enlaces = (lista: EnlaceSugerido[]): string[][] => [
   ...lista.map(({ rol, llave, cuenta }) => [DEFINICIONES_DE_ROLES[rol].nombre, llave, cuenta]),
 ];
 
-const { principales, cultivos, otros } = ENLACES_SUGERIDOS;
+const { principales, cultivos, otros, produccion } = ENLACES_SUGERIDOS;
 
 export const ARCHIVOS_SUGERIDOS: readonly ArchivoSugerido[] = [
   { nombre: 'contabilidad-nomenclatura-finca.xlsx', hoja: 'Cuentas', filas: cuentas() },
@@ -70,4 +70,5 @@ export const ARCHIVOS_SUGERIDOS: readonly ArchivoSugerido[] = [
   },
   { nombre: 'contabilidad-enlaces-finca-sin-cultivos.xlsx', hoja: 'Enlaces contables', filas: enlaces(principales) },
   { nombre: 'contabilidad-enlaces-finca-otros-modulos.xlsx', hoja: 'Enlaces contables', filas: enlaces(otros) },
+  { nombre: 'contabilidad-enlaces-finca-produccion.xlsx', hoja: 'Enlaces contables', filas: enlaces(produccion) },
 ];

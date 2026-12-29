@@ -1,3 +1,8 @@
+export interface IngredienteAlMomentoDto {
+  articuloId: string;
+  nombre: string;
+}
+
 /** Lo que hace falta saber antes de anular una venta (§24.8-M). */
 export interface DatosParaAnularVentaDto {
   delPasado: boolean;
@@ -11,6 +16,8 @@ export interface DatosParaAnularVentaDto {
   /** Quien debe aceptar la salida, si no es quien anula. */
   responsable: { id: string; nombre: string } | null;
   esDirecta: boolean;
+  /** Lo que llevó lo hecho al momento, para decir la causa de cada cosa si se pierde. */
+  ingredientesAlMomento: IngredienteAlMomentoDto[];
   pideReferencia: boolean;
   devuelveCheque: boolean;
   /** Con Bancos, lo sin caja solo vuelve en efectivo, con su cheque o no se cobró. */

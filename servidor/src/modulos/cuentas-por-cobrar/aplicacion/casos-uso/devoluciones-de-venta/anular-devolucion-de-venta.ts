@@ -121,6 +121,10 @@ export class AnularDevolucionDeVenta extends CasoDeUsoConFuncion<
   }
 
   private async deshacerElKardex({ operador, movido, motivo }: Autorizada): Promise<void> {
+    // Primero el ajuste de lo perdido: sin él no habría existencia que volver a quitar.
+    if (movido.perdidas.length) {
+      await this.dependencias.perdidas.anular(operador, { origenes: movido.perdidas, motivo });
+    }
     for (const origenId of movido.filasEnElKardex) {
       await this.dependencias.ordenes.anularDevolucion(operador, { origenId, motivo });
     }

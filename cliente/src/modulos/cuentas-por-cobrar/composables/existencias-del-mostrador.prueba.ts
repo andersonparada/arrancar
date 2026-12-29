@@ -109,6 +109,17 @@ describe('cómo se ofrece cada producto', () => {
     expect(estado(comboDeQueso).bloqueo).toBeNull();
   });
 
+  it('lo que se hace al momento se suma sin mirar existencia; sin recetas no se ofrece', () => {
+    const split = producto('split', { tipo: 'platillo', descarga: 'receta' });
+    const vacias = existencias({ articulos: [] });
+    const con = (cambios: ExistenciasDelMostrador, conRecetas: boolean) =>
+      estadoDeProducto(split, catalogo, { existencias: cambios, conRecetas });
+
+    expect(con(vacias, true)).toMatchObject({ bloqueo: null, oculto: false, nota: 'Se prepara al momento' });
+    expect(con(existencias({ problema: 'caja_sin_bodega' }), true).bloqueo).toContain('bodega');
+    expect(con(vacias, false).oculto).toBe(true);
+  });
+
   it('sin datos todavía no oculta ni bloquea: decide el servidor', () => {
     expect(estado(producto('maiz'), null)).toMatchObject({ oculto: false, bloqueo: null });
   });

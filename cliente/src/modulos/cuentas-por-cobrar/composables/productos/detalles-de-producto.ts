@@ -1,12 +1,8 @@
 import { formatearMonto, formatearOpcion, formatearTexto } from '@/modulos/core/utilidades/formato';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import type { Producto } from '../../servicios/productos.api';
-import { OPCIONES_DE_CLASE_FISCAL, OPCIONES_DE_DESCARGA, OPCIONES_DE_TIPO } from './edicion-de-producto';
-
-const DESCRIPCION_DE_DESCARGA = {
-  ...OPCIONES_DE_DESCARGA,
-  ninguna: 'No descuenta nada',
-};
+import { OPCIONES_DE_CLASE_FISCAL } from './edicion-de-producto';
+import { nombresDeDescarga, nombresDeTipo, preguntaDeDescarga } from './nombres-de-producto';
 
 /** Con el precio pactado, el guardado es el menor sin autorización: sin él, solo se dice que se pacta. */
 function precioDe({ precio, precioAlVender }: Producto): string {
@@ -15,21 +11,27 @@ function precioDe({ precio, precioAlVender }: Producto): string {
 }
 
 /** Lo de la tarjeta de la lista: lo justo para reconocer el producto sin abrirlo. */
-export const detallesDeProducto = (registro: Producto): DetalleDeRegistro[] => [
-  { etiqueta: 'Tipo', valor: formatearOpcion(OPCIONES_DE_TIPO, registro.tipo) },
+export const detallesDeProducto = (registro: Producto, conReceta = false): DetalleDeRegistro[] => [
+  { etiqueta: 'Tipo', valor: formatearOpcion(nombresDeTipo(conReceta), registro.tipo) },
   { etiqueta: 'Precio', valor: precioDe(registro) },
   { etiqueta: 'Código', valor: formatearTexto(registro.codigo) },
   { etiqueta: 'Categoría', valor: formatearTexto(registro.categoriaDeVenta) },
 ];
 
+function descargaDe({ descarga }: Producto, conReceta: boolean): DetalleDeRegistro {
+  const conocidas = conReceta || descarga === 'receta';
+  const nombres = { ...nombresDeDescarga(conocidas), ninguna: 'No descuenta nada' };
+  return { etiqueta: preguntaDeDescarga(conocidas), valor: formatearOpcion(nombres, descarga) };
+}
+
 /** Todo lo del producto, para su ficha. */
-export const detallesCompletosDeProducto = (registro: Producto): DetalleDeRegistro[] => [
-  ...detallesDeProducto(registro),
+export const detallesCompletosDeProducto = (registro: Producto, conReceta = false): DetalleDeRegistro[] => [
+  ...detallesDeProducto(registro, conReceta),
   // Un producto que no sale de la bodega no los muestra; uno que sí, aunque el módulo ya esté apagado.
   ...(registro.articuloId
     ? [
         { etiqueta: 'Artículo de bodega', valor: formatearTexto(registro.articuloNombre) },
-        { etiqueta: 'Al vender', valor: formatearOpcion(DESCRIPCION_DE_DESCARGA, registro.descarga) },
+        descargaDe(registro, conReceta),
       ]
     : []),
   ...(registro.fueraDeBodega ? [{ etiqueta: 'No pasa por bodega', valor: 'Sí' }] : []),

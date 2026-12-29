@@ -253,6 +253,7 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 | `contabilidad-enlaces-finca.xlsx` | Enlaces con Cultivos | Después, en Enlaces contables |
 | `contabilidad-enlaces-finca-sin-cultivos.xlsx` | Lo mismo sin Cultivos | En lugar del anterior |
 | `contabilidad-enlaces-finca-otros-modulos.xlsx` | Caja chica, Activos fijos y Multimoneda | Solo si usa alguno: borrar antes las filas de los que no |
+| `contabilidad-enlaces-finca-produccion.xlsx` | Recetas y producción | Solo si la usa |
 
 **Cómo se usan**
 1. El contador de la finca revisa los archivos y hace sus cambios **antes** de importar.

@@ -1,3 +1,5 @@
+import { CAUSAS_DE_MERMA } from '../dominio/descarga-de-venta.js';
+import { DESTINOS_DE_LO_HECHO } from '../dominio/insumos-de-devolucion.js';
 import { z } from 'zod';
 import { CAUSAS_DE_ANULACION_DE_FACTURA } from '../dominio/anulacion-de-venta-con-factura.js';
 import { decimalObligatorio, decimalOpcional, fechaOpcional } from '../../core/compartido/http/esquemas-comunes.js';
@@ -6,6 +8,8 @@ const cantidad = z.string().regex(/^\d{1,9}(\.\d{1,4})?$/, 'Una cantidad con has
 const texto = (maximo: number) => z.string().trim().max(maximo).nullish();
 
 const linea = z.object({
+  /** Obligatorio en lo que se hace al momento de venderlo. */
+  destinoDeReceta: z.enum(DESTINOS_DE_LO_HECHO).nullish(),
   lineaId: z.uuid(),
   cantidad,
   lotes: z
@@ -38,6 +42,18 @@ export const cuerpoDeLaDevolucionDeVenta = z.object({
   noNegociable: z.boolean().optional(),
   nota: nota.nullish(),
   autorizacionId: z.uuid().nullish(),
+  /** Solo si algo «se preparó y se perdió». */
+  perdida: z
+    .object({
+      causa: z.enum(CAUSAS_DE_MERMA).optional(),
+      causasPorArticulo: z
+        .array(z.object({ articuloId: z.uuid(), causa: z.enum(CAUSAS_DE_MERMA) }))
+        .max(100)
+        .optional(),
+      soporteNumero: texto(60),
+      soporteArchivoId: z.uuid().nullish(),
+    })
+    .nullish(),
   autorizacionDeAceptacionId: z.uuid().nullish(),
 });
 

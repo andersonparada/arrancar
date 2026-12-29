@@ -106,6 +106,19 @@ describe('inventarios.proponer_lotes', () => {
     ]);
   });
 
+  it('el grupo al que le falta algo no descuenta nada para los renglones que siguen', async () => {
+    const articulo = await crearArticulo(e.cuenta.propietario, e.referencias);
+    await producirSinLote(articulo, '10');
+    const de = (cantidad: string, grupo: string) => ({ articuloId: articulo, cantidad, grupo });
+
+    const respuesta = await mediador.enviar(operador, 'inventarios.proponer_lotes', {
+      ...{ bodegaId: e.bodegaId, fecha: '2026-03-11' },
+      renglones: [de('4', 'primera'), de('5', 'corta'), de('5', 'corta'), de('6', 'ultima')],
+    });
+
+    expect(respuesta.renglones.map((r) => r.faltante)).toEqual(['0.0000', '0.0000', '4.0000', '0.0000']);
+  });
+
   it('en un artículo sin lotes no cuenta con lo que una salida posterior ya usó', async () => {
     const articulo = await crearArticulo(e.cuenta.propietario, e.referencias);
     await producirSinLote(articulo, '10');

@@ -3,6 +3,12 @@ import {
   DevolucionDeVentaInvalida,
   FaltaElRepartoPorLote,
 } from './errores-de-devolucion-de-venta.js';
+import {
+  exigirDestinoSoloEnLoHecho,
+  loHechoQueVuelve,
+  type DestinoDeLoHecho,
+  type InsumoPorDevolver,
+} from './insumos-de-devolucion.js';
 import { enDiezmilesimas } from './reparto-de-combo.js';
 
 /** Lo que salió del kardex por una línea, con lo que ya volvió; cantidades en diezmilésimas de la unidad base. */
@@ -12,6 +18,7 @@ export interface SalidaDeUnaLinea {
   loteCodigo: string | null;
   cantidad: number;
   devuelta: number;
+  articuloId?: string;
 }
 
 /** Una línea vendida con lo que ya se le devolvió; cantidades en diezmilésimas de la unidad vendida. */
@@ -28,6 +35,10 @@ export interface LineaVendida {
   devueltaCantidad: number;
   devueltaCentavos: number;
   salidas: SalidaDeUnaLinea[];
+  /** `receta`: sus salidas son de ingredientes y al devolver se dice qué pasó. */
+  descarga?: string;
+  /** Lo ya devuelto que regresó insumos (no lo consumido). */
+  devueltaSinConsumir?: number;
 }
 
 export interface LineaPedida {
@@ -35,6 +46,8 @@ export interface LineaPedida {
   cantidad: string;
   /** Cuánto vuelve de cada salida, en la unidad vendida; solo si la línea salió de varias. */
   lotes?: { movimientoDeSalidaId: string; cantidad: string }[] | undefined;
+  /** Obligatorio en lo que se hace al momento de venderlo. */
+  destinoDeReceta?: DestinoDeLoHecho | null | undefined;
 }
 
 /** Una fila de `lineas_de_devolucion`: el dinero de una línea y lo que vuelve de una salida (cantidad base). */
@@ -44,6 +57,9 @@ export interface FilaPorDevolver {
   montoCentavos: number;
   movimientoDeSalidaId: string | null;
   cantidadBase: number | null;
+  /** Solo en lo hecho al momento: una fila sin salida propia, con sus insumos. */
+  destinoDeReceta?: DestinoDeLoHecho;
+  insumos?: InsumoPorDevolver[];
 }
 
 const dividir = (a: bigint, b: bigint): number => Number((a * 2n + b) / (b * 2n));
@@ -126,9 +142,10 @@ function tomasElegidas(linea: LineaVendida, lotes: NonNullable<LineaPedida['lote
 function filasDe(linea: LineaVendida, pedida: LineaPedida, montoCentavos: number): FilaPorDevolver[] {
   const cantidad = enDiezmilesimas(pedida.cantidad);
   const base = { lineaId: linea.lineaId };
-  if (linea.estadoDeDescarga !== 'hecha') {
-    return [{ ...base, cantidad, montoCentavos, movimientoDeSalidaId: null, cantidadBase: null }];
-  }
+  const sinSalida = { ...base, cantidad, montoCentavos, movimientoDeSalidaId: null, cantidadBase: null };
+  exigirDestinoSoloEnLoHecho(linea, pedida);
+  if (linea.estadoDeDescarga !== 'hecha') return [sinSalida];
+  if (linea.descarga === 'receta') return [{ ...sinSalida, ...loHechoQueVuelve(linea, pedida, cantidad) }];
   const tomas = tomasDe(linea, pedida, cantidad);
   tomas.forEach((toma) => exigirQueQuepa(linea, toma));
   return tomas.map((toma, indice) => ({
@@ -159,8 +176,8 @@ function filasDelCombo({ combo, pedida, componentes, todas }: ComboPedido) {
       exigirDescargada(linea);
       const parte = dividir(BigInt(linea.cantidad) * BigInt(cantidad), BigInt(combo.cantidad));
       const elegida = componentes.find((c) => c.lineaId === linea.lineaId);
-      const lotes = elegida?.lotes;
-      const propia = { lineaId: linea.lineaId, cantidad: aTexto(parte), lotes };
+      const { lotes, destinoDeReceta } = elegida ?? {};
+      const propia = { lineaId: linea.lineaId, cantidad: aTexto(parte), lotes, destinoDeReceta };
       return filasDe(linea, propia, 0);
     });
 }

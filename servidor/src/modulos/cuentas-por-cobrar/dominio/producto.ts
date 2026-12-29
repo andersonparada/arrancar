@@ -110,6 +110,16 @@ export class Producto extends Entidad<ProductoId> {
   }
 
   /**
+   * La receta de un platillo cambió de forma. Vale aunque tenga ventas: cada línea guardó la suya.
+   * @returns `false` si ya descargaba así o no es un platillo.
+   */
+  cambiarFormaDeHacer(descarga: 'existencia' | 'receta'): boolean {
+    if (this.propiedades.tipo !== 'platillo' || this.propiedades.descarga === descarga) return false;
+    this.propiedades = { ...this.propiedades, descarga };
+    return true;
+  }
+
+  /**
    * @throws ProductoConVentas si ya tiene ventas y se cambia su tipo, su artículo o su descarga.
    */
   cambiarDatos(datos: DatosDeProducto, { conVentas }: { conVentas: boolean }): void {

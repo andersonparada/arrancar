@@ -81,6 +81,8 @@ const DE_NADIE: readonly RolDeCuenta[] = [
   'jornales_por_pagar',
   'perdidas_agricolas',
   'variacion_de_produccion_agricola',
+  'costos_pasados_a_produccion',
+  'variacion_de_produccion',
   'costos_agricolas_no_absorbidos',
   'prestaciones_por_pagar',
   'cuotas_patronales_por_pagar',
