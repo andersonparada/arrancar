@@ -4,6 +4,7 @@ import { AccesoDenegado } from '../../core/compartido/aplicacion/errores.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { CompensacionesControlador } from './compensaciones.controlador.js';
 import {
+  esquemaAnularCompensacion,
   esquemaListarCompensaciones,
   esquemaParamsDeCompensacion,
   esquemaPropuestaDeCompensacion,
@@ -22,10 +23,18 @@ const tambien =
   };
 
 const PARA_REGISTRAR = tambien('cuentas-por-pagar.pagos.emitir', 'cuentas-por-cobrar.cobros.crear');
+const PARA_ANULAR = tambien('cuentas-por-pagar.pagos.anular', 'cuentas-por-cobrar.cobros.anular');
 const PARA_PROPONER = tambien('cuentas-por-pagar.pagos.ver', 'cuentas-por-cobrar.documentos.ver');
 
 /** Compensar lo que se le debe a una persona o empresa con lo que ella debe. */
 export function rutasDeCompensaciones(controlador: CompensacionesControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    await app.register(lecturas(controlador));
+    await app.register(escrituras(controlador));
+  };
+}
+
+function lecturas(controlador: CompensacionesControlador): FastifyPluginAsyncZod {
   return async (app) => {
     app.get(RUTA, {
       schema: { tags, querystring: esquemaListarCompensaciones },
@@ -42,10 +51,20 @@ export function rutasDeCompensaciones(controlador: CompensacionesControlador): F
       preHandler: permiso('ver'),
       handler: controlador.obtener,
     });
+  };
+}
+
+function escrituras(controlador: CompensacionesControlador): FastifyPluginAsyncZod {
+  return async (app) => {
     app.post(RUTA, {
       schema: { tags, body: esquemaRegistrarCompensacion },
       preHandler: [permiso('crear'), PARA_REGISTRAR],
       handler: controlador.registrar,
+    });
+    app.post(`${RUTA}/:id/anular`, {
+      schema: { tags, params: esquemaParamsDeCompensacion, body: esquemaAnularCompensacion },
+      preHandler: [permiso('anular'), PARA_ANULAR],
+      handler: controlador.anular,
     });
   };
 }

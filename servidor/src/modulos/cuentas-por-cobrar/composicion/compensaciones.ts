@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import type { DependenciasDeCompensaciones } from '../aplicacion/apoyo/compensaciones/dependencias-de-compensaciones.js';
+import { AnularCompensacion } from '../aplicacion/casos-uso/compensaciones/anular-compensacion.js';
 import {
   ListarCompensaciones,
   ObtenerCompensacion,
@@ -12,6 +13,7 @@ import { rutasDeCompensaciones } from '../http/compensaciones.rutas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { ConfiguracionDeCobrosEnElSistema } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
 import { PagosPorCompensacionEnMediador } from '../infraestructura/pagos-por-compensacion-en-mediador.js';
+import { AnulacionDeCobrosDrizzle } from '../infraestructura/persistencia/anulacion-de-cobros.drizzle.js';
 import { CabidaDeMovimientosDrizzle } from '../infraestructura/persistencia/cabida-de-movimientos.drizzle.js';
 import { ConsultasDeCompensacionesDrizzle } from '../infraestructura/persistencia/consultas-de-compensaciones.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
@@ -19,6 +21,7 @@ import { PartesDeCompensacionDrizzle } from '../infraestructura/persistencia/par
 import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
 import { RepositorioDeCompensacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-compensaciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
+import { SaldosDeCobrosDrizzle } from '../infraestructura/persistencia/saldos-de-cobros.drizzle.js';
 import { RetencionesPorCobrarEnElSistema } from '../infraestructura/retenciones-por-cobrar.js';
 import { guardiaDeFunciones } from './funciones.js';
 
@@ -52,6 +55,11 @@ export function rutasDeCompensacionesComponidas(): FastifyPluginAsync {
       obtener: new ObtenerCompensacion(piezas),
       proponer: new ProponerCompensacion(piezas),
       registrar: new RegistrarCompensacion(piezas),
+      anular: new AnularCompensacion({
+        ...piezas,
+        saldos: new SaldosDeCobrosDrizzle(),
+        anulaciones: new AnulacionDeCobrosDrizzle(),
+      }),
     }),
   );
 }

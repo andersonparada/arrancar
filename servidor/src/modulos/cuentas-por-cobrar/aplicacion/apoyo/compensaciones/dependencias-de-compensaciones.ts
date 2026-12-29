@@ -1,3 +1,5 @@
+import type { RepositorioDeAnulacionDeCobros } from '../../puertos/puertos-de-anulacion.js';
+import type { SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
@@ -31,4 +33,10 @@ export interface DependenciasDeCompensaciones {
   cargaInicial: CargaInicial;
   cabida: CabidaDeMovimientos;
   configuracion: ConfiguracionDeCobros;
+}
+
+/** Anular además bloquea el cobro y sus cargos y lo da de baja. */
+export interface DependenciasDeAnularCompensacion extends DependenciasDeCompensaciones {
+  saldos: Pick<SaldosDeCobros, 'bloquear'>;
+  anulaciones: RepositorioDeAnulacionDeCobros;
 }

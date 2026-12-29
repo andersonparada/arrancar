@@ -1,5 +1,6 @@
 import { MAXIMO_DE_DOCUMENTOS_POR_LADO, type TipoDeRespaldo } from './compensacion.js';
 import {
+  AnulacionSinAcuerdo,
   DocumentosDeCompensacionInvalidos,
   FechaDeCompensacionInvalida,
   LadosQueNoCuadran,
@@ -56,4 +57,16 @@ export function repartir(totalCentavos: number, disponibles: readonly number[]):
     resto -= parte;
     return parte;
   });
+}
+
+export interface RazonDeAnulacion {
+  referenciaDeAnulacion?: string | undefined;
+  porErrorDeRegistro: boolean;
+}
+
+/** O el acuerdo de ambos o el error de registro, nunca los dos ni ninguno. @returns la referencia, o `null`. */
+export function acuerdoDeAnulacion({ referenciaDeAnulacion, porErrorDeRegistro }: RazonDeAnulacion): string | null {
+  const referencia = referenciaDeAnulacion?.trim() || null;
+  if ((referencia === null) !== porErrorDeRegistro) throw new AnulacionSinAcuerdo();
+  return referencia;
 }

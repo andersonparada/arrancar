@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { AnularCompensacion } from '../aplicacion/casos-uso/compensaciones/anular-compensacion.js';
 import type {
   ListarCompensaciones,
   ObtenerCompensacion,
@@ -7,6 +8,7 @@ import type {
 import type { ProponerCompensacion } from '../aplicacion/casos-uso/compensaciones/proponer-compensacion.js';
 import type { RegistrarCompensacion } from '../aplicacion/casos-uso/compensaciones/registrar-compensacion.js';
 import type {
+  AnularCompensacionSolicitada,
   ListarCompensacionesSolicitado,
   ParamsDeCompensacion,
   PropuestaDeCompensacionSolicitada,
@@ -18,6 +20,7 @@ export interface CasosDeUsoDeCompensaciones {
   obtener: ObtenerCompensacion;
   proponer: ProponerCompensacion;
   registrar: RegistrarCompensacion;
+  anular: AnularCompensacion;
 }
 
 export class CompensacionesControlador {
@@ -38,4 +41,7 @@ export class CompensacionesControlador {
     const compensacion = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), solicitud.body);
     return respuesta.code(201).send(compensacion);
   };
+
+  anular = (solicitud: FastifyRequest<{ Params: ParamsDeCompensacion; Body: AnularCompensacionSolicitada }>) =>
+    this.casosDeUso.anular.ejecutar(operadorDe(solicitud), { id: solicitud.params.id, ...solicitud.body });
 }

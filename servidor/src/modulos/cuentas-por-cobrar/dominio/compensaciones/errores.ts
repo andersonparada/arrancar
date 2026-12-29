@@ -86,3 +86,22 @@ export class CompensacionRepetidaYaAnulada extends ReglaDeNegocioInfringida {
     super(`Esta compensación ya se había guardado como ${numero} y después se anuló. Empiece una nueva.`);
   }
 }
+
+export class CompensacionYaAnulada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'compensacion_ya_anulada';
+
+  constructor() {
+    super('Esa compensación ya está anulada.');
+  }
+}
+
+/** Lo firmado obliga a las dos partes: anularlo por un solo lado no revive la deuda ante la otra. */
+export class AnulacionSinAcuerdo extends DatoInvalido {
+  readonly codigo = 'anulacion_sin_acuerdo';
+
+  constructor() {
+    super('Escriba el acuerdo de ambos para anular, o marque que fue un error de registro y no se llegó a firmar.', {
+      campo: 'referenciaDeAnulacion',
+    });
+  }
+}

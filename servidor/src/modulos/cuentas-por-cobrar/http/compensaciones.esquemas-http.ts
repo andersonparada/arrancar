@@ -38,6 +38,13 @@ export const esquemaListarCompensaciones = z.object({
 export const esquemaPropuestaDeCompensacion = z.object({ clienteId: z.uuid() });
 export const esquemaParamsDeCompensacion = z.object({ id: z.uuid() });
 
+export const esquemaAnularCompensacion = z.object({
+  motivo: textoCorto(300),
+  referenciaDeAnulacion: textoCorto(100).optional(),
+  porErrorDeRegistro: z.boolean().default(false),
+});
+
+export type AnularCompensacionSolicitada = z.output<typeof esquemaAnularCompensacion>;
 export type RegistrarCompensacionSolicitada = z.output<typeof esquemaRegistrarCompensacion>;
 export type ListarCompensacionesSolicitado = z.output<typeof esquemaListarCompensaciones>;
 export type PropuestaDeCompensacionSolicitada = z.output<typeof esquemaPropuestaDeCompensacion>;
