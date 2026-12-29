@@ -77,6 +77,13 @@ describe('contra el Libro de compras', () => {
     expect((await reporte(plan.presupuestoId)).avisos).toEqual(['sin_contabilidad', 'compras_sin_documento']);
   });
 
+  it('sin Inventarios, lo facturado de un rubro de compra cuenta aunque nadie lo marque de bodega', async () => {
+    const plan = await rubroConPlan('compra');
+    await documento(plan.linea('5600'));
+
+    expect(await fila(plan.presupuestoId, plan.rubroId)).toMatchObject({ real: '5000.00', disponible: '5000.00' });
+  });
+
   it('anulada por su emisor queda en su mes y resta en el de la anulación; por error, desaparece', async () => {
     const plan = await rubroConPlan();
     const anular = async (causa: string) => {

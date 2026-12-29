@@ -64,6 +64,7 @@ export class LectorDeDatosDelDinero {
     return {
       ...{ hoy, meses, permisos, ...guardado, contabilidad: enlaces },
       conVentas: activos.has('libro-de-ventas') || activos.has('cuentas-por-cobrar'),
+      conInventarios: activos.has('inventarios'),
       rubros: await plan.rubros(),
       ajustes: await plan.ajustes(mesActual),
       parametros: await configuracion.parametros(operador),

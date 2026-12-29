@@ -1,7 +1,11 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { PresupuestoInvalido } from '../../../dominio/errores-de-presupuestos.js';
 import type { PresupuestoConRenglonesDto } from '../../dto/presupuesto.dto.js';
-import { presupuestoExistente, type DependenciasDePresupuestos } from './dependencias-de-presupuestos.js';
+import {
+  exigirMesesLibres,
+  presupuestoExistente,
+  type DependenciasDePresupuestos,
+} from './dependencias-de-presupuestos.js';
 
 interface Solicitud {
   presupuestoId: string;
@@ -24,6 +28,7 @@ export class CambiarPrincipal {
       if (presupuesto.instantanea().esPrincipal === esPrincipal) return consultas.obtener(presupuestoId);
       if (!motivo) throw new PresupuestoInvalido('Escriba el motivo del cambio de presupuesto principal.');
       const anterior = await consultas.obtener(presupuestoId);
+      if (esPrincipal) await exigirMesesLibres(repositorio, presupuesto);
       presupuesto.marcarPrincipal(esPrincipal);
       await repositorio.guardar(presupuesto);
       await auditoria.registrar({

@@ -41,6 +41,8 @@ const MAXIMO_POR_LOTE = 500;
 export const esquemaLote = z.object({
   agregar: z.array(esquemaRenglon).max(MAXIMO_POR_LOTE).default([]),
   quitar: z.array(z.uuid().toLowerCase()).max(MAXIMO_POR_LOTE).default([]),
+  /** La genera quien envía: repetir el mismo envío no agrega otra vez. */
+  claveDeIdempotencia: idOpcional(),
 });
 
 export const esquemaAprobacion = z.object({ esPrincipal: z.boolean().optional() });

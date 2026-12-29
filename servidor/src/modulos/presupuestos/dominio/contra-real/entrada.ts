@@ -63,6 +63,8 @@ export interface MovimientoDeCompra {
   centavos: number;
   /** Nota que corrige una factura anterior al presupuesto. */
   anterior: boolean;
+  /** Línea sin marca de activo, de bodega ni de intereses: sin Inventarios puede ser una compra para guardar. */
+  sinMarcas?: boolean;
 }
 
 /** Facturado en el libro cuyo asiento todavía no está contabilizado. */
@@ -94,4 +96,5 @@ export interface DatosDelReporte {
   /** `null` si no se informa (sin Contabilidad o sin Cultivos). */
   siembras: readonly MovimientoDeSiembra[] | null;
   conCultivos: boolean;
+  conInventarios: boolean;
 }

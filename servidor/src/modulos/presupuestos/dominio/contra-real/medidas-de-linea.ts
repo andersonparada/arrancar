@@ -11,6 +11,13 @@ export type MarcasDeLinea = {
 };
 
 /**
+ * Sin Inventarios no hay dónde marcar una línea como de bodega: una línea corriente puede ser de una compra para guardar,
+ * y eso lo dice el rubro de compra que lleve su concepto.
+ */
+export const sinMarcas = ({ esActivoFijo, esInventario, intereses }: MarcasDeLinea): boolean =>
+  !esActivoFijo && !esInventario && !intereses;
+
+/**
  * En qué secciones cuenta una línea. Lo de inventario con Inventarios apagado es a la vez gasto (así se contabiliza) y
  * compra: van en secciones que no se suman.
  */

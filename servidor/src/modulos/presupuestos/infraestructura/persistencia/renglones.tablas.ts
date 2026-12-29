@@ -33,6 +33,9 @@ const columnas = {
   cantidad: numeric({ precision: 14, scale: 4 }),
   costoUnitario: numeric({ precision: 15, scale: 6 }),
   mesesParaPagar: smallint().default(0).notNull(),
+  /** De «Agregar»: los renglones de un envío llevan su clave, para que repetirlo no los duplique. */
+  claveDeIdempotencia: uuid(),
+  hashDelContenido: text(),
   ...marcasDeTiempo,
   ...autoria,
 };
@@ -58,6 +61,7 @@ const reglas = (t: Columnas) => [
     'renglones_descripcion_larga',
     sql`${t.descripcion} is null or char_length(${t.descripcion}) between 1 and ${hasta(LARGO_DE_LA_DESCRIPCION)}`,
   ),
+  check('renglones_idempotencia_completa', sql`(${t.claveDeIdempotencia} is null) = (${t.hashDelContenido} is null)`),
   check('renglones_monto_valido', sql`${t.montoOriginal} >= 0`),
   check(
     'renglones_cantidad_valida',
@@ -77,6 +81,9 @@ export const renglones = esquemaPresupuestos.table('renglones', columnas, (t) =>
   index('renglones_empresa_idx').on(t.empresaId),
   index('renglones_presupuesto_mes_idx').on(t.presupuestoId, t.mes),
   index('renglones_rubro_idx').on(t.rubroId),
+  index('renglones_idempotencia_idx')
+    .on(t.empresaId, t.claveDeIdempotencia)
+    .where(sql`${t.claveDeIdempotencia} is not null`),
   ...reglas(t),
   politicaPorEmpresa(),
 ]);

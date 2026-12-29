@@ -2,6 +2,7 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { montoLegible } from '../../../../core/compartido/dominio/monto-legible.js';
 import { piezasPendientes } from '../../../dominio/dinero/armar-dinero.js';
 import type { DatosDelDinero } from '../../../dominio/dinero/entrada.js';
 import type { AccionDeSeguimiento } from '../../../dominio/dinero/seguimiento.js';
@@ -72,7 +73,9 @@ export class MarcarPrevisto {
     if (falta === 0) throw new CambioDePresupuestoRechazado('De ese renglón ya no falta nada en ese mes.');
     const centavos = monto ? aCentavos(monto) : falta;
     if (centavos <= 0 || centavos > falta)
-      throw new CambioDePresupuestoRechazado(`El monto debe ser mayor que cero y hasta Q${deCentavos(falta)}.`);
+      throw new CambioDePresupuestoRechazado(
+        `El monto debe ser mayor que cero y hasta ${montoLegible(deCentavos(falta))}.`,
+      );
     const mesNuevo = accion === 'mover' ? this.mesValido(solicitud.mesNuevo, datos.hoy) : null;
     const claveDeIdempotencia = solicitud.claveDeIdempotencia ?? null;
     return { renglonId, accion, centavos, mesOrigen, mesNuevo, claveDeIdempotencia };

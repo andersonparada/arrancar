@@ -1,7 +1,7 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { MedidaDeRubro } from '../rubro.js';
 import { Meses, sumarEn } from './acumulado.js';
-import type { DatosDelReporte, MovimientoDeSiembra } from './entrada.js';
+import type { DatosDelReporte, Fuentes, MovimientoDeSiembra, RubroDelReporte } from './entrada.js';
 import { filaDeRubro, filaSinRubro } from './filas.js';
 import { Reparto } from './reparto.js';
 import type { AvisoDelReporte, ContraRealDto, SeccionDelReporte, SiembrasDelReporte } from './salida.js';
@@ -9,10 +9,16 @@ import type { AvisoDelReporte, ContraRealDto, SeccionDelReporte, SiembrasDelRepo
 /** El orden en que se leen las secciones. */
 const ORDEN: readonly MedidaDeRubro[] = ['gasto', 'compra', 'inversion', 'ingreso', 'solo_dinero'];
 
-function avisosDe({ fuentes, conCultivos }: DatosDelReporte): AvisoDelReporte[] {
+/** Si algo de lo que se ve sale de las compras anotadas, donde lo comprado sin documento no está. */
+function leeDeLasCompras({ gasto, compra }: Fuentes, rubros: readonly RubroDelReporte[]): boolean {
+  if (gasto === 'libro') return true;
+  return compra === 'libro' && rubros.some(({ mide }) => mide === 'compra' || mide === 'inversion');
+}
+
+function avisosDe({ fuentes, rubros, conCultivos }: DatosDelReporte): AvisoDelReporte[] {
   const avisos: AvisoDelReporte[] = [];
   if (fuentes.gasto === 'libro') avisos.push(fuentes.ingreso ? 'gasto_del_libro_por_aprobacion' : 'sin_contabilidad');
-  if (fuentes.compra === 'libro') avisos.push('compras_sin_documento');
+  if (leeDeLasCompras(fuentes, rubros)) avisos.push('compras_sin_documento');
   if (conCultivos && fuentes.gasto === 'libro') avisos.push('incluye_compras_de_siembras');
   if (conCultivos && fuentes.gasto === 'contabilidad') avisos.push('jornales_de_siembra_aparte');
   return avisos;

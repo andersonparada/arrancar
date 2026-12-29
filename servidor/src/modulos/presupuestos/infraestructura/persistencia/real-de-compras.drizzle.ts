@@ -8,7 +8,7 @@ import { facturasAnteriores } from '../../../libro-de-compras/infraestructura/pe
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import type { LecturaDeCompras, RangoDelReporte } from '../../aplicacion/puertos/lecturas-del-reporte.js';
 import type { MovimientoDeCompra } from '../../dominio/contra-real/entrada.js';
-import { medidasDe, type MarcasDeLinea } from '../../dominio/contra-real/medidas-de-linea.js';
+import { medidasDe, sinMarcas, type MarcasDeLinea } from '../../dominio/contra-real/medidas-de-linea.js';
 import { costoDeLaLinea, signoDelDocumento } from './costo-de-compra.sql.js';
 
 type LineaDeCompra = Omit<MovimientoDeCompra, 'medida'> & { medidas: ReturnType<typeof medidasDe> };
@@ -61,6 +61,7 @@ export class RealDeComprasDrizzle implements LecturaDeCompras {
       mes,
       anterior,
       centavos: aCentavos(monto),
+      sinMarcas: sinMarcas(marcas),
       medidas: medidasDe(marcas),
     }));
   }

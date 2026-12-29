@@ -44,6 +44,7 @@ export interface DatosDelDinero {
   contabilidad: EnlacesContables | null;
   /** Si algún módulo registra las ventas (Libro de ventas o Ventas y cobros). */
   conVentas: boolean;
+  conInventarios: boolean;
   /** El IVA que da crédito, por mes de la factura. */
   creditoPorMes: ReadonlyMap<string, number>;
   /** Lo propio de las compras: las retenciones que la empresa practicó y falta enterar. */

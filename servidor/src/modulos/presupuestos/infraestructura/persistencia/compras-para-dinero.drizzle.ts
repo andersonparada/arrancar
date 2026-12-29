@@ -15,7 +15,7 @@ import type { ComprasParaDinero } from '../../aplicacion/puertos/lecturas-del-di
 import { desplazarMes } from '../../dominio/meses.js';
 import type { EnlacesContables } from '../../dominio/dinero/entrada.js';
 import type { HechoQueConsume } from '../../dominio/dinero/previsto.js';
-import { medidasDe, type MarcasDeLinea } from '../../dominio/contra-real/medidas-de-linea.js';
+import { medidasDe, sinMarcas, type MarcasDeLinea } from '../../dominio/contra-real/medidas-de-linea.js';
 import { costoDeLaLinea, signoDelDocumento } from './costo-de-compra.sql.js';
 
 type FilaDeCompra = MarcasDeLinea & {
@@ -30,7 +30,8 @@ type FilaDeCompra = MarcasDeLinea & {
 const aHecho = ({ monto, documentoId, corrigeId, registradoEn, conceptoId, mes, ...marcas }: FilaDeCompra) => {
   const medidas = medidasDe(marcas);
   const id = `${documentoId}:${conceptoId}:${medidas.join()}`;
-  return { id, documentoId, corrigeId, registradoEn, conceptoId, mes, medidas, centavos: aCentavos(monto) };
+  const centavos = aCentavos(monto);
+  return { id, documentoId, corrigeId, registradoEn, conceptoId, mes, medidas, centavos, sinMarcas: sinMarcas(marcas) };
 };
 
 export class ComprasParaDineroDrizzle implements ComprasParaDinero {

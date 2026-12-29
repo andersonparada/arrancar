@@ -111,6 +111,7 @@ export const datosDeDinero = (extra: Partial<DatosDelDinero>): DatosDelDinero =>
   compras: [],
   contabilidad: null,
   conVentas: false,
+  conInventarios: false,
   creditoPorMes: new Map(),
   retencionesPorEnterar: [],
   aportes: [],

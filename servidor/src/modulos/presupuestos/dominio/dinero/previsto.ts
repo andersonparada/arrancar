@@ -45,6 +45,8 @@ export interface HechoQueConsume {
   /** Lo que puede medir: una compra de inventario sin control de bodega es gasto y compra, y consume una sola vez. */
   medidas: readonly MedidaQueConsume[];
   conceptoId?: string | undefined;
+  /** Compra sin marca de activo, de bodega ni de intereses. */
+  sinMarcas?: boolean;
   cuentaId?: string | null | undefined;
   /** No consume lo arrastrado de meses anteriores (la cuota patronal, que puede no estar presupuestada). */
   soloDelMes?: boolean;

@@ -10,8 +10,8 @@ export interface RepositorioPresupuestos {
   guardar(presupuesto: Presupuesto): Promise<void>;
   /** Con sus renglones; solo un borrador. */
   eliminar(presupuesto: Presupuesto): Promise<void>;
-  /** Si algún otro presupuesto principal cubre alguno de sus meses. */
-  hayOtroPrincipalEnSusMeses(presupuesto: Presupuesto): Promise<boolean>;
+  /** El nombre de otro presupuesto principal que cubra alguno de sus meses, o `null`. */
+  otroPrincipalEnSusMeses(presupuesto: Presupuesto): Promise<string | null>;
   /** Si la empresa ya aprobó alguno: desde entonces, cambiar lo que se compara pide motivo. */
   hayAprobados(): Promise<boolean>;
 }

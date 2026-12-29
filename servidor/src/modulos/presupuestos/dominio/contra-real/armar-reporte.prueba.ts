@@ -34,6 +34,7 @@ const datos = (cambios: Partial<DatosDelReporte> = {}): DatosDelReporte => ({
   sinContabilizar: [],
   siembras: null,
   conCultivos: false,
+  conInventarios: false,
   ...cambios,
 });
 
@@ -108,6 +109,34 @@ describe('presupuesto contra real', () => {
     expect(reporte.secciones).toHaveLength(1);
     expect(reporte.secciones[0]!.rubros[0]).toMatchObject({ motivoSinComparar: null, real: '900.00' });
     expect(reporte.avisos).toEqual(['gasto_del_libro_por_aprobacion', 'compras_sin_documento']);
+  });
+
+  const abono = { conceptoId: 'abono', concepto: 'Abono', mes: '2027-03-01', centavos: 500000, anterior: false };
+  const compraSinMarca = [{ ...abono, medida: 'gasto' as const, sinMarcas: true }];
+  const LIBRO: Fuentes = { gasto: 'libro', ingreso: null, compra: 'libro', inversion: 'libro' };
+  const paraGuardar = rubro('bodega', { mide: 'compra', cuentaIds: [], conceptoIds: ['abono'] });
+  const conBodega = (rubros: RubroDelReporte[], conInventarios = false) =>
+    armarContraReal(datos({ fuentes: LIBRO, rubros, renglones: [], compras: compraSinMarca, conInventarios }));
+
+  it('sin Inventarios, lo que lleva un rubro de compra se compra y no queda «Sin rubro» en gastos', () => {
+    const reporte = conBodega([paraGuardar]);
+
+    expect(reporte.secciones.map(({ mide }) => mide)).toEqual(['compra']);
+    expect(reporte.secciones[0]!.rubros[0]).toMatchObject({ real: '5000.00' });
+  });
+
+  it('si además lo lleva un rubro de gasto, sale en las dos secciones; con Inventarios, solo en gastos', () => {
+    const gasto = rubro('gasto', { cuentaIds: [], conceptoIds: ['abono'] });
+    const sinInventarios = conBodega([gasto, paraGuardar]);
+    const conInventarios = conBodega([gasto, paraGuardar], true);
+
+    expect(sinInventarios.secciones.map((s) => s.rubros[0]!.real)).toEqual(['5000.00', '5000.00']);
+    expect(conInventarios.secciones.map(({ mide }) => mide)).toEqual(['gasto']);
+  });
+
+  it('el aviso de compras sin documento solo sale si algo se lee de las compras anotadas', () => {
+    expect(armarContraReal(datos()).avisos).toEqual([]);
+    expect(armarContraReal(datos({ rubros: [paraGuardar] })).avisos).toEqual(['compras_sin_documento']);
   });
 
   it('lo facturado sin contabilizar va a la cuenta de su enlace y baja el disponible', () => {

@@ -66,6 +66,7 @@ export class ConsultarContraReal {
       periodo: { mesInicial, meses },
       fuentes,
       conCultivos,
+      conInventarios: activos.has('inventarios'),
       rubros: await plan.rubros(),
       renglones: await plan.renglones(presupuesto.id.valor),
       ...(await this.loReal(rango, { fuentes, conCultivos })),

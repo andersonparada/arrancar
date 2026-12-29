@@ -69,7 +69,7 @@ describe('marcar lo previsto', () => {
 
   it('no deja quitar más de lo que falta, ni mover al pasado, ni marcar lo que ya no falta', async () => {
     await expect(marcar({ renglonId: LUZ, mes: '2027-05-01', accion: 'quitar', monto: '500.01' })).rejects.toThrow(
-      'hasta Q500.00',
+      'hasta Q 500.00',
     );
     await expect(
       marcar({ renglonId: LUZ, mes: '2027-05-01', accion: 'mover', mesNuevo: '2027-04-01' }),
@@ -83,7 +83,7 @@ describe('marcar lo previsto', () => {
     await marcar({ ...abono, mes: '2027-04-01', monto: '1000', mesNuevo: '2027-07-01' });
 
     const demas = { ...abono, mes: '2027-04-01', monto: '2000.01', mesNuevo: '2027-05-01' };
-    await expect(marcar(demas)).rejects.toThrow('hasta Q2000.00');
+    await expect(marcar(demas)).rejects.toThrow('hasta Q 2,000.00');
     await marcar({ ...demas, monto: '2000' });
 
     expect(await sale()).toEqual(['2500.00', '0.00', '1000.00']);

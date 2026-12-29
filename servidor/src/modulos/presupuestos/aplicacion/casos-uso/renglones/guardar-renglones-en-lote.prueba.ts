@@ -67,6 +67,15 @@ describe('renglones en lote', () => {
     expect((await memoria.obtener(presupuestoId)).renglones).toHaveLength(0);
   });
 
+  it('repetir el mismo envío no duplica, y la clave no sirve para otro', async () => {
+    const solicitud = { agregar: [renglon('2027-01-01')], quitar: [], claveDeIdempotencia: 'una' };
+    await lote(solicitud);
+    const repetido = await lote(solicitud);
+
+    expect(repetido.renglones).toHaveLength(1);
+    await expect(lote({ ...solicitud, agregar: [renglon('2027-02-01')] })).rejects.toThrow('otros datos');
+  });
+
   it('un aprobado no admite lotes', async () => {
     await lote({ agregar: [renglon('2027-01-01')], quitar: [] });
     const modulosActivos = { activosPara: async () => new Set<string>() };

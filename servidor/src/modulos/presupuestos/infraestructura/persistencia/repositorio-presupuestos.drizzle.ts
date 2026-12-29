@@ -34,16 +34,16 @@ export class RepositorioPresupuestosDrizzle implements RepositorioPresupuestos {
     await transaccionEnCurso().delete(presupuestos).where(eq(presupuestos.id, presupuesto.id.valor));
   }
 
-  async hayOtroPrincipalEnSusMeses(presupuesto: Presupuesto): Promise<boolean> {
+  async otroPrincipalEnSusMeses(presupuesto: Presupuesto): Promise<string | null> {
     const { mesInicial, meses } = presupuesto.instantanea();
     const seCruzan = sql`daterange(${presupuestos.mesInicial}, (${presupuestos.mesInicial} + make_interval(months => ${presupuestos.meses}))::date)
       && daterange(${mesInicial}::date, (${mesInicial}::date + make_interval(months => ${meses}::int))::date)`;
     const [fila] = await transaccionEnCurso()
-      .select({ id: presupuestos.id })
+      .select({ nombre: presupuestos.nombre })
       .from(presupuestos)
       .where(and(eq(presupuestos.esPrincipal, true), ne(presupuestos.id, presupuesto.id.valor), seCruzan))
       .limit(1);
-    return fila !== undefined;
+    return fila?.nombre ?? null;
   }
 
   async hayAprobados(): Promise<boolean> {

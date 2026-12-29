@@ -51,6 +51,7 @@ export type SolicitudDeRenglon = DatosDeRenglon;
 export interface SolicitudDeLote {
   agregar: SolicitudDeRenglon[];
   quitar: string[];
+  claveDeIdempotencia?: string | null;
 }
 
 export interface SolicitudDeCambio {

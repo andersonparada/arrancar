@@ -14,7 +14,10 @@ export interface RepositorioRenglones {
   /** Uno solo, o `null` si no es de ese presupuesto. */
   buscar(presupuestoId: string, renglonId: string): Promise<RenglonConVigente | null>;
   contar(presupuestoId: string): Promise<number>;
-  agregar(renglones: readonly Renglon[]): Promise<void>;
+  /** Con `idempotencia`, todos quedan marcados con la clave del envío. */
+  agregar(renglones: readonly Renglon[], idempotencia?: { clave: string; huella: string } | null): Promise<void>;
+  /** La huella de lo que ya se agregó con esa clave, o `null` si nunca llegó. */
+  huellaDeEnvio(clave: string): Promise<string | null>;
   guardar(renglon: Renglon): Promise<void>;
   eliminar(renglon: Renglon): Promise<void>;
   /** El historial de cambios solo se agrega. */

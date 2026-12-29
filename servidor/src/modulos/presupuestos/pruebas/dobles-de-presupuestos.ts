@@ -30,7 +30,8 @@ export class PresupuestosEnMemoria implements RepositorioPresupuestos, Repositor
     return this.presupuestos.get(id.valor) ?? null;
   }
 
-  async agregar(nuevo: Presupuesto | readonly Renglon[]) {
+  async agregar(nuevo: Presupuesto | readonly Renglon[], envio?: { clave: string; huella: string } | null) {
+    if (envio) this.envios.set(envio.clave, envio.huella);
     if (Array.isArray(nuevo)) nuevo.forEach((renglon: Renglon) => this.filas.set(renglon.id.valor, renglon));
     else this.presupuestos.set((nuevo as Presupuesto).id.valor, nuevo as Presupuesto);
   }
@@ -45,16 +46,17 @@ export class PresupuestosEnMemoria implements RepositorioPresupuestos, Repositor
     this.filas.delete(registro.id.valor);
   }
 
-  async hayOtroPrincipalEnSusMeses(presupuesto: Presupuesto) {
+  async otroPrincipalEnSusMeses(presupuesto: Presupuesto) {
     const rango = (p: Presupuesto) => {
       const { mesInicial, meses } = p.instantanea();
       return [mesInicial, desplazarMes(mesInicial, meses)] as const;
     };
     const [desde, hasta] = rango(presupuesto);
-    return [...this.presupuestos.values()].some((otro) => {
+    const cruzado = [...this.presupuestos.values()].find((otro) => {
       const [inicio, fin] = rango(otro);
       return otro.id.valor !== presupuesto.id.valor && otro.instantanea().esPrincipal && inicio < hasta && desde < fin;
     });
+    return cruzado?.instantanea().nombre ?? null;
   }
 
   async hayAprobados() {
@@ -99,6 +101,11 @@ export class PresupuestosEnMemoria implements RepositorioPresupuestos, Repositor
   }
 
   private readonly claves = new Map<string, string>();
+  private readonly envios = new Map<string, string>();
+
+  async huellaDeEnvio(clave: string) {
+    return this.envios.get(clave) ?? null;
+  }
 
   async huellaDeClave(clave: string) {
     return this.claves.get(clave) ?? null;

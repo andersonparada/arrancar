@@ -1,4 +1,4 @@
-import type { CuentaDeResultados, DatosDelReporte, MedidaDelLibro, Movimiento } from './entrada.js';
+import type { CuentaDeResultados, DatosDelReporte, MedidaDelLibro, Movimiento, MovimientoDeCompra } from './entrada.js';
 import { Acumulado, sumarEn, type Meses } from './acumulado.js';
 
 const INGRESOS = ['ingresos_ordinarios', 'otros_ingresos', 'ingresos_financieros'];
@@ -89,14 +89,30 @@ export class Reparto {
 
   compras(meses: Meses): this {
     for (const movimiento of this.datos.compras) {
-      const { medida, conceptoId, concepto, centavos, anterior } = movimiento;
-      if (this.datos.fuentes[medida] !== 'libro' || !meses.lista.includes(movimiento.mes)) continue;
-      const rubro = this.rubroDeConcepto(conceptoId, medida);
-      if (anterior) sumarEn(this.notasAnteriores, medida, -centavos);
-      else if (rubro) this.de(rubro.id).agregar({ ...movimiento, columna: 'mes' });
-      else this.bolsa(medida).agregar({ id: conceptoId, nombre: concepto }, { ...movimiento, columna: 'mes' });
+      if (!meses.lista.includes(movimiento.mes)) continue;
+      for (const medida of this.medidasDelMovimiento(movimiento)) {
+        if (this.datos.fuentes[medida] === 'libro') this.asentarCompra({ ...movimiento, medida });
+      }
     }
     return this;
+  }
+
+  /**
+   * Sin Inventarios, el gasto de un concepto que lleva un rubro de compra cuenta como compra; y deja de ser gasto sin
+   * rubro cuando ningún rubro de gasto lo lleva.
+   */
+  private medidasDelMovimiento({ medida, conceptoId, sinMarcas }: MovimientoDeCompra): MedidaDelLibro[] {
+    const paraGuardar = !this.datos.conInventarios && sinMarcas && medida === 'gasto';
+    if (!paraGuardar || !this.rubroDeConcepto(conceptoId, 'compra')) return [medida];
+    return this.rubroDeConcepto(conceptoId, 'gasto') ? ['gasto', 'compra'] : ['compra'];
+  }
+
+  private asentarCompra(movimiento: MovimientoDeCompra): void {
+    const { medida, conceptoId, concepto, centavos, anterior } = movimiento;
+    const rubro = this.rubroDeConcepto(conceptoId, medida);
+    if (anterior) sumarEn(this.notasAnteriores, medida, -centavos);
+    else if (rubro) this.de(rubro.id).agregar({ ...movimiento, columna: 'mes' });
+    else this.bolsa(medida).agregar({ id: conceptoId, nombre: concepto }, { ...movimiento, columna: 'mes' });
   }
 
   /** Va al rubro de la cuenta a la que se contabilizará y, sin eso, al del concepto. */

@@ -15,14 +15,16 @@ const entorno = usarEntornoApi();
 const DESDE = `${HOY.slice(0, 7)}-01`;
 const MOMENTO = expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:]{8}\.\d{6}Z$/);
 
-async function directosDe(cuenta: CuentaDePrueba, titulo: string) {
+async function aporteDe(cuenta: CuentaDePrueba, titulo: string) {
   const operador = await operadorDeLaCuenta(cuenta);
   const consulta = { hoy: HOY, desde: DESDE, permisos: new Set<string>() };
   const respuestas = await dependenciasCompartidas().unidadDeTrabajo.ejecutar(operador, () =>
     mediador.preguntarATodos(operador, 'presupuestos.dinero', consulta),
   );
-  return respuestas.map(({ respuesta }) => respuesta).find((respuesta) => respuesta.titulo === titulo)!.directos;
+  return respuestas.map(({ respuesta }) => respuesta).find((respuesta) => respuesta.titulo === titulo)!;
 }
+
+const directosDe = async (cuenta: CuentaDePrueba, titulo: string) => (await aporteDe(cuenta, titulo)).directos;
 
 describe('bancos y anticipos', () => {
   let cobros: EscenarioDeCobrosApi;
@@ -114,5 +116,18 @@ describe('caja chica', () => {
     const directos = await directosDe(caja.libro.cuenta, 'Caja chica');
 
     expect(directos).toMatchObject([{ clase: 'gasto', centavos: 5000, conceptoDeGastoId: caja.conceptoId }]);
+  });
+
+  it('la factura que espera fondo en la bandeja es dinero que falta pagar', async () => {
+    const caja = await EscenarioDeComprobantes.preparar(entorno, 'dirbandeja', [
+      ...['terceros', 'libro-de-compras', 'bancos', 'caja-chica', 'presupuestos'],
+    ]);
+    await caja.registrarEnElLibro();
+
+    const { pagos } = await aporteDe(caja.libro.cuenta, 'Caja chica');
+
+    expect(pagos).toEqual([
+      { sentido: 'sale', concepto: 'Facturas sin asignar a un fondo', fecha: HOY, centavos: 112000 },
+    ]);
   });
 });

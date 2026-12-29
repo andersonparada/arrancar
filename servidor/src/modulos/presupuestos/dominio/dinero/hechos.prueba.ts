@@ -213,3 +213,20 @@ describe('notas', () => {
     expect(falta(datos([], { renglones: RENGLONES, compras: [factura, nota(200, null)] }))).toEqual({ 'luz 05': 500 });
   });
 });
+
+describe('compras para guardar en bodega sin Inventarios', () => {
+  const bodega = rubroDeDinero('abono', { mide: 'compra', conceptoIds: ['abono'] });
+  const sinMarca = { ...compra('2027-05', 400, 'abono'), medidas: ['gasto' as const], sinMarcas: true };
+  const con = (conInventarios: boolean) =>
+    datosDeDinero({
+      rubros: [bodega],
+      renglones: [renglonDe('abono', '2027-05', 1000)],
+      compras: [sinMarca],
+      conInventarios,
+    });
+
+  it('la compra corriente consume lo previsto; con Inventarios manda la marca de la línea', () => {
+    expect(falta(con(false))).toEqual({ 'abono 05': 600 });
+    expect(falta(con(true))).toEqual({ 'abono 05': 1000 });
+  });
+});

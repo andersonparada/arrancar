@@ -49,9 +49,21 @@ export class RepositorioRenglonesDrizzle implements RepositorioRenglones {
     return fila?.total ?? 0;
   }
 
-  async agregar(nuevos: readonly Renglon[]): Promise<void> {
+  async agregar(nuevos: readonly Renglon[], idempotencia?: DatosDelCambio['idempotencia']): Promise<void> {
     if (nuevos.length === 0) return;
-    await transaccionEnCurso().insert(renglones).values(nuevos.map(mapeadorDeRenglon.aFila));
+    const marcas = { claveDeIdempotencia: idempotencia?.clave, hashDelContenido: idempotencia?.huella };
+    await transaccionEnCurso()
+      .insert(renglones)
+      .values(nuevos.map((renglon) => ({ ...mapeadorDeRenglon.aFila(renglon), ...marcas })));
+  }
+
+  async huellaDeEnvio(clave: string): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ huella: renglones.hashDelContenido })
+      .from(renglones)
+      .where(eq(renglones.claveDeIdempotencia, clave))
+      .limit(1);
+    return fila?.huella ?? null;
   }
 
   async guardar(renglon: Renglon): Promise<void> {

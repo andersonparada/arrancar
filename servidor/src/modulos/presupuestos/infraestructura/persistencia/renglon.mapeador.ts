@@ -7,7 +7,8 @@ type Fila = typeof renglones.$inferSelect;
 
 export const mapeadorDeRenglon = {
   aEntidad(fila: Fila): Renglon {
-    const { id, empresaId, montoOriginal, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...campos } = fila;
+    const { id, empresaId, montoOriginal, claveDeIdempotencia, hashDelContenido, ...guardado } = fila;
+    const { creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...campos } = guardado;
     return Renglon.reconstruir({
       ...campos,
       id: Identificador.desde(id),

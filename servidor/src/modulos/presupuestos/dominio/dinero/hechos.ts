@@ -113,10 +113,16 @@ function deDirecto(directo: DineroDirecto, datos: DatosDelDinero): HechoQueConsu
   return delBanco({ ...directo, medidas }, datos);
 }
 
+/** Sin Inventarios, una compra corriente también puede ser la que se presupuestó «para guardar en bodega». */
+function delLibro({ compras, conInventarios }: DatosDelDinero): readonly HechoQueConsume[] {
+  if (conInventarios) return compras;
+  return compras.map((compra) => (compra.sinMarcas ? { ...compra, medidas: ['gasto', 'compra'] } : compra));
+}
+
 export function hechosDe(datos: DatosDelDinero): HechoQueConsume[] {
-  const { compras, aportes } = datos;
+  const { aportes } = datos;
   return [
-    ...compras,
+    ...delLibro(datos),
     ...aportes.flatMap((aporte) => aporte.hechos ?? []).flatMap(deUnHecho),
     ...aportes.flatMap((aporte) => aporte.directos ?? []).flatMap((directo) => deDirecto(directo, datos)),
   ];

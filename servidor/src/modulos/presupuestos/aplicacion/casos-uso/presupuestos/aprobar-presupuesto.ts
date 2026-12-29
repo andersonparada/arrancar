@@ -3,7 +3,11 @@ import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicac
 import { PresupuestoInvalido } from '../../../dominio/errores-de-presupuestos.js';
 import type { FuenteDelReal, Presupuesto } from '../../../dominio/presupuesto.js';
 import type { PresupuestoConRenglonesDto } from '../../dto/presupuesto.dto.js';
-import { presupuestoExistente, type DependenciasDePresupuestos } from './dependencias-de-presupuestos.js';
+import {
+  exigirMesesLibres,
+  presupuestoExistente,
+  type DependenciasDePresupuestos,
+} from './dependencias-de-presupuestos.js';
 
 export interface DependenciasDeAprobacion extends DependenciasDePresupuestos {
   modulosActivos: ModulosActivosDeLaCuenta;
@@ -49,11 +53,12 @@ export class AprobarPresupuesto {
 
   private async aprobar(operador: Operador, presupuesto: Presupuesto, pedido: boolean | undefined): Promise<void> {
     const { repositorio, modulosActivos, ahora } = this.dependencias;
+    if (pedido) await exigirMesesLibres(repositorio, presupuesto);
     presupuesto.aprobar({
       usuarioId: operador.usuarioId,
       en: ahora(),
       fuente: fuenteSegun(await modulosActivos.activosPara(operador.cuentaId)),
-      esPrincipal: pedido ?? !(await repositorio.hayOtroPrincipalEnSusMeses(presupuesto)),
+      esPrincipal: pedido ?? !(await repositorio.otroPrincipalEnSusMeses(presupuesto)),
     });
     await repositorio.guardar(presupuesto);
   }
