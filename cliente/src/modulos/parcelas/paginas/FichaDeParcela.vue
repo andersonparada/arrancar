@@ -3,6 +3,7 @@ import { Pencil, Power, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import DibujosDeLaParcela from '../componentes/dibujos/DibujosDeLaParcela.vue';
 import ContratosDeLaParcela from '../componentes/contratos/ContratosDeLaParcela.vue';
 import DatosDeLaParcela from '../componentes/parcelas/DatosDeLaParcela.vue';
 import InmueblesDeLaParcela from '../componentes/parcelas/InmueblesDeLaParcela.vue';
@@ -66,6 +67,13 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'parcelas.pa
         @subir-plano="mediciones.plano.subir"
         @registrar="mediciones.abrir"
         @anular="mediciones.pedirAnulacion"
+      />
+      <DibujosDeLaParcela
+        v-else-if="pestana === 'dibujo'"
+        :dibujos="ficha.dibujos"
+        :mediciones="registro.mediciones"
+        :mostrar="ficha.mostrar"
+        :activa="registro.activo"
       />
       <UsosDeLaParcela
         v-else-if="pestana === 'usos'"
