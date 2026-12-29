@@ -32,9 +32,12 @@ leer() {
   [ ! -f "$1" ] || sed -n "s/^$2=//p" "$1" | head -n 1
 }
 
-# El valor de la clave $1 de .env como lo entiende Compose: manda la última línea, sin comillas ni espacios alrededor.
+# El valor de la clave $1 de .env como lo entiende Compose: manda la última línea, sin comillas ni espacios alrededor y sin
+# el « # comentario» del final. Si el valor está vacío, Compose NO quita el comentario: aquí también sale, empezando con #.
 del_env() {
-  sed -n "s/^$1=//p" "$RAIZ/.env" | tail -n 1 | sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
+  sed -n "s/^$1=//p" "$RAIZ/.env" | tail -n 1 |
+    sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^["'\'']/!s/ #.*$//' -e 's/[[:space:]]*$//' \
+      -e 's/^"\([^"]*\)".*$/\1/' -e "s/^'\([^']*\)'.*$/\1/"
 }
 
 compose() {
@@ -340,6 +343,10 @@ comprobar_modo_tls() {
     dns) ;;
     *) morir "MODO_TLS debe ser «publico» o «dns»; dice «$modo»." ;;
   esac
+  for clave in ACMEDNS_URL ACMEDNS_USUARIO ACMEDNS_CLAVE ACMEDNS_SUBDOMINIO DNS_PUBLICOS; do
+    [[ $(del_env "$clave") != '#'* ]] ||
+      morir "En .env, $clave tiene un comentario en lugar del valor: ponga los comentarios en su propia línea."
+  done
   for clave in ACMEDNS_URL ACMEDNS_USUARIO ACMEDNS_CLAVE ACMEDNS_SUBDOMINIO; do
     [ -n "$(del_env "$clave")" ] || faltan+=("$clave")
   done

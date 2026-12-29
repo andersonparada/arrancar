@@ -262,6 +262,14 @@ modo_tls MODO_TLS=dns ACMEDNS_URL=https://acme.example ACMEDNS_CLAVE=secreto-lar
 rechazado_tls 'Con MODO_TLS=dns falta en .env: ACMEDNS_USUARIO ACMEDNS_SUBDOMINIO.'
 modo_tls MODO_TLS=dns "${DATOS[@]/#ACMEDNS_URL=*/ACMEDNS_URL=http://acme.example}"
 rechazado_tls 'ACMEDNS_URL debe empezar con https://.'
+# Con el valor vacío, Compose toma como valor el comentario que va detrás.
+for clave in ACMEDNS_URL ACMEDNS_USUARIO ACMEDNS_CLAVE ACMEDNS_SUBDOMINIO DNS_PUBLICOS; do
+  modo_tls MODO_TLS=dns "${DATOS[@]}" "$clave=      # secreto-largo"
+  rechazado_tls "En .env, $clave tiene un comentario en lugar del valor"
+done
+# Con valor, el comentario del final se quita, como Compose.
+modo_tls 'MODO_TLS=dns   # red local' "${DATOS[@]/%/   # nota}" 'DNS_PUBLICOS="9.9.9.9" # otro'
+bien actualizar 2027.02.15
 # Entre comillas vale lo mismo que para Compose; lo exportado en la terminal no cuenta.
 modo_tls 'MODO_TLS="dns"' "${DATOS[@]}"
 MODO_TLS=otro bien actualizar 2027.02.15

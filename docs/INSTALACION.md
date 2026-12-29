@@ -185,7 +185,7 @@ El mensaje empieza por `ERROR:` y dice qué pasó.
 | No coinciden las sumas / No se pudieron cargar las imágenes | El disco o la copia fallaron: repita `abrir`; revise el disco |
 | No hay espacio | Libere disco (respaldos viejos en otro equipo, no los borre sin copia) y repita |
 | La base de datos no está sana | `docker compose ps` y `docker compose logs postgres`, en `/opt/arrancar` |
-| MODO_TLS debe ser «publico» o «dns» / falta en .env / ACMEDNS_URL debe empezar con https:// | No cambió nada. Corrija `.env` («HTTPS en la red local») y repita |
+| MODO_TLS debe ser «publico» o «dns» / falta en .env / ACMEDNS_URL debe empezar con https:// / tiene un comentario en lugar del valor | No cambió nada. Corrija `.env` («HTTPS en la red local») y repita |
 | El respaldo previo falló | No cambió nada. `docker compose logs --tail 50 respaldo` |
 | La versión X no arrancó | La aplicación queda cerrada a propósito. Vea `docker compose logs migrar app caddy` y corra `volver` |
 | Hay una actualización a X sin terminar | Repita `actualizar X` o corra `volver`. Pasa si se fue la luz |
@@ -266,12 +266,18 @@ mueve el `CNAME`, se cambia el `.env` y se borra la cuenta vieja del `acme-dns`.
 ```bash
 DOMINIO=c014.midominio.com
 MODO_TLS=dns
-ACMEDNS_URL=https://acme.midominio.com   # siempre https://: por aquí viaja la clave
-ACMEDNS_USUARIO=                         # username
-ACMEDNS_CLAVE=                           # password
-ACMEDNS_SUBDOMINIO=                      # subdomain
-DNS_PUBLICOS=                            # vacío: 1.1.1.1 8.8.8.8
+# Siempre https://: por aquí viaja la clave.
+ACMEDNS_URL=https://acme.midominio.com
+# Después de cada =, lo que devolvió el alta: username, password y subdomain.
+ACMEDNS_USUARIO=
+ACMEDNS_CLAVE=
+ACMEDNS_SUBDOMINIO=
+# Vacío usa 1.1.1.1 8.8.8.8.
+DNS_PUBLICOS=
 ```
+
+Los comentarios van **en su propia línea**: detrás de un valor vacío, Docker Compose toma el comentario como valor y Caddy
+no arranca.
 
 Antes de levantar (o después de cambiar algo), en `/opt/arrancar`:
 
@@ -532,12 +538,15 @@ nada.
 **3. En `.env`** (las variables y sus valores por omisión están en `.env.ejemplo`):
 
 ```bash
-RESPALDO_NUBE_URL=https://...      # la dirección S3 del proveedor, con https
+# La dirección S3 del proveedor, con https.
+RESPALDO_NUBE_URL=https://...
 RESPALDO_NUBE_BUCKET=...
 RESPALDO_NUBE_REGION=...
-RESPALDO_NUBE_CLAVE_ID=...         # la credencial que solo agrega
+# La credencial que solo agrega.
+RESPALDO_NUBE_CLAVE_ID=...
 RESPALDO_NUBE_CLAVE_SECRETA=...
-RESPALDO_NUBE_PREFIJO=...          # opcional; debe coincidir con la regla de la credencial
+# Opcional; debe coincidir con la regla de la credencial.
+RESPALDO_NUBE_PREFIJO=...
 ```
 
 Si el proveedor pide el bucket en el nombre del servidor (`bucket.proveedor.com`), ponga `RESPALDO_NUBE_ESTILO=dominio`.
