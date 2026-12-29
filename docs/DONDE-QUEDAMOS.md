@@ -49,6 +49,8 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **03:50 (29-12):** la rama **`presupuestos`** (local y origin, `97603db8`) tiene Presupuestos completo (A1 a A7, QA-20; restos en `restos/PRES-A6S-A7-QA-20.md`) y `union-c` al día. No va a `main` antes del 15-02-2027.
+  **En marcha sobre ella:** `me-llego.js` (bloque B, recibir antes de la factura; `t_mll2` a `t_mll5`). Después, bloque C, Órdenes de compra.
 - **03:45 (29-12), unido en `union-c` para s84 (después de s83):** Producción PRO-1 a PRO-4c con su contabilidad (Contabilidad `0047`; Cuentas por cobrar `0058` y `0059`; módulo `produccion`, apagado). Restos en `restos/PRO-2d-a-PRO-4.md`.
   **No ofrecer Producción a una empresa con Contabilidad antes de PRO-5.** **En marcha:** `produccion-3.js` (PRO-5, 5c, 4d, 6 y PRO-QA; `t_pro7` a `t_pro11`). Al unir `fel-3.js`, sus migraciones de Ventas van desde `0060`.
 - **02:45 (29-12):** unidos PL-MED (medio asueto a destajo por lo producido) y FAC-LLEGA («Ya me dieron la factura»; Libro de compras `0048` y `0049`). Restos en `restos/PL-MED-y-FAC-LLEGA.md`. **Suite s83 corriendo** en `integracion` y
