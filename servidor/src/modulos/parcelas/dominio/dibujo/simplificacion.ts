@@ -25,6 +25,15 @@ function marcar({ puntos, tolerancia, conservar }: Marcado, tramo: [number, numb
 }
 
 /**
+ * Toma uno de cada tantos hasta caber en el tope, en una sola pasada. Douglas-Peucker crece con el cuadrado de los
+ * vértices en el peor caso: antes de llamarlo en una consulta se acota con esto.
+ */
+export function unoDeCadaTantos<T>(lista: T[], tope: number): T[] {
+  const cada = Math.ceil(lista.length / tope);
+  return cada <= 1 ? lista : lista.filter((_, i) => i % cada === 0);
+}
+
+/**
  * Devuelve los índices que se conservan, en orden. El anillo se parte por su vértice más lejano del primero; si quedaran
  * menos de 3 vértices se devuelve entero.
  */

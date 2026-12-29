@@ -4,14 +4,14 @@
  */
 import { aPlano, dentroDe, distanciaAlSegmento, origenDe, siguiente, type AnilloPlano } from './plano.js';
 import type { MultiPoligono } from './geometria.js';
-import { indicesSimplificados } from './simplificacion.js';
+import { indicesSimplificados, unoDeCadaTantos } from './simplificacion.js';
 import type { Punto } from './proyeccion.js';
 
 /** Sin precisión (archivo o tabla) se tolera un metro. */
 const TOLERANCIA_SIN_PRECISION_M = 1;
 /** Para avisar basta una forma gruesa: el costo de comparar dos figuras crece con el producto de sus vértices. */
 const MAXIMO_DE_VERTICES_POR_FIGURA = 200;
-/** Comparaciones de punto contra lado en toda la finca (menos de un segundo). */
+/** Operaciones de punto contra lado en toda la finca (menos de un segundo): la mitad para preparar, a lo sumo. */
 export const PRESUPUESTO_DE_COMPARACIONES = 10_000_000;
 
 export interface FiguraDelPlano {
@@ -57,22 +57,26 @@ function muestrasDe(anillo: AnilloPlano): Punto[] {
   return [...anillo, ...medios, ...(dentroDe(centro, anillo) ? [centro] : [])];
 }
 
-/** Quita detalle hasta caber en el tope; si aun así sobra, toma un vértice de cada tantos. */
-function acotar(anillo: AnilloPlano, tope: number): AnilloPlano {
-  let corto = anillo;
+/**
+ * Quita detalle hasta caber en el tope; si aun así sobra, toma un vértice de cada tantos. Primero se acota al doble del
+ * tope, y sin presupuesto para simplificar se toma uno de cada tantos directamente.
+ */
+function acotar(anillo: AnilloPlano, tope: number, preparacion: Presupuesto): AnilloPlano {
+  if (anillo.length <= tope) return anillo;
+  let corto = unoDeCadaTantos(anillo, tope * 2);
+  if (!descontar(preparacion, corto.length ** 2)) return unoDeCadaTantos(corto, tope);
   for (const tolerancia of [2, 8, 32]) {
     if (corto.length <= tope) return corto;
     const previo = corto;
     corto = indicesSimplificados(previo, tolerancia).map((i) => previo[i] as Punto);
   }
-  const cada = Math.ceil(corto.length / tope);
-  return corto.filter((_, i) => i % cada === 0);
+  return unoDeCadaTantos(corto, tope);
 }
 
-function preparar(figura: FiguraDelPlano, origen: Punto): Preparada {
+function preparar(figura: FiguraDelPlano, origen: Punto, preparacion: Presupuesto): Preparada {
   const partes = figura.geometria.coordinates;
   const tope = Math.max(Math.floor(MAXIMO_DE_VERTICES_POR_FIGURA / partes.length), 8);
-  const contornos = partes.map((parte) => acotar(aPlano((parte[0] ?? []).slice(0, -1), origen), tope));
+  const contornos = partes.map((parte) => acotar(aPlano((parte[0] ?? []).slice(0, -1), origen), tope, preparacion));
   const puntos = contornos.flat();
   const xs = puntos.map(({ x }) => x);
   const ys = puntos.map(({ y }) => y);
@@ -98,15 +102,18 @@ const separadas = ({ caja: a }: Preparada, { caja: b }: Preparada): boolean =>
 
 const vertices = ({ contornos }: Preparada): number => contornos.reduce((suma, anillo) => suma + anillo.length, 0);
 
-/** Descuenta lo que cuesta comparar las dos; `false` si ya no alcanza. */
-function alcanza(presupuesto: Presupuesto, una: Preparada, otra: Preparada): boolean {
-  const costo = una.muestras.length * vertices(otra) + otra.muestras.length * vertices(una);
+function descontar(presupuesto: Presupuesto, costo: number): boolean {
   if (costo > presupuesto.resta) {
     presupuesto.agotado = true;
     return false;
   }
   presupuesto.resta -= costo;
   return true;
+}
+
+/** Descuenta lo que cuesta comparar las dos; `false` si ya no alcanza. */
+function alcanza(presupuesto: Presupuesto, una: Preparada, otra: Preparada): boolean {
+  return descontar(presupuesto, una.muestras.length * vertices(otra) + otra.muestras.length * vertices(una));
 }
 
 const seEnciman = (una: Preparada, otra: Preparada, presupuesto: Presupuesto): boolean =>
@@ -137,8 +144,10 @@ export function avisosDelPlano(figuras: FiguraDelPlano[], tope = PRESUPUESTO_DE_
   const primero = figuras[0]?.geometria.coordinates[0]?.[0]?.[0];
   if (!primero) return { avisos: [], revisionIncompleta: false };
   const origen = origenDe(primero);
-  const preparadas = figuras.map((figura) => preparar(figura, origen));
-  const presupuesto = { resta: tope, agotado: false };
+  const preparacion = { resta: tope / 2, agotado: false };
+  const preparadas = figuras.map((figura) => preparar(figura, origen, preparacion));
+  // Lo que no se gastó preparando queda para comparar; preparar más grueso no deja la revisión incompleta.
+  const presupuesto = { resta: tope / 2 + preparacion.resta, agotado: false };
   const avisos = [...avisosDeSalida(preparadas, presupuesto), ...avisosDeVecinas(preparadas, presupuesto)];
   return { avisos, revisionIncompleta: presupuesto.agotado };
 }
