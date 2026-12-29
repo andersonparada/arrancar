@@ -9082,3 +9082,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   constancia solo se anula. El cálculo de las partidas de cierre y de traslado queda en el dominio, con los casos del
   diseño. Todavía no se puede cerrar un año: los permisos quedan en preparación hasta CA-8. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-6 y CA-7: cómo quedó».
+- **2026-12-28 · RECIBO-1 (agroservicio sin factura electrónica).** Probado por la API de punta a punta, al contado y
+  fiado: recibo sin FEL con Inventario, deuda, recepción, aplicación a la siembra, pago con el dinero guardado y
+  partidas; nada se cuenta dos veces y no hubo que corregir el circuito. El aviso de factura especial ya no afirma una
+  obligación («Pida la factura… pregunte a su contador») y el recuadro de la hoja usa los nombres de la pantalla.
+  Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, paso RECIBO-1.

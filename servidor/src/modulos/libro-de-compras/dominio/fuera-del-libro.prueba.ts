@@ -42,6 +42,12 @@ describe('evaluarFueraDelLibro', () => {
     expect(evaluarFueraDelLibro(datos({ proveedor })).avisos).toEqual([AVISO_NO_DEDUCIBLE, AVISO_FACTURA_ESPECIAL]);
   });
 
+  it('la sugerencia pide la factura y remite al contador, sin afirmar una obligación', () => {
+    expect(AVISO_FACTURA_ESPECIAL).toBe(
+      'Pida la factura. Si es una persona individual y no la da, pregunte a su contador por la factura especial.',
+    );
+  });
+
   it('una persona individual con NIT o una jurídica sin NIT no la reciben', () => {
     const conNit = { tipoDePersona: 'individual', nit: '99' } as const;
     const juridica = { tipoDePersona: 'juridica', nit: null } as const;
