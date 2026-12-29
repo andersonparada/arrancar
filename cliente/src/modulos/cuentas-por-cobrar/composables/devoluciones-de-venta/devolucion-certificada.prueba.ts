@@ -1,0 +1,123 @@
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { DatosParaDevolver, DevolverConCertificador } from '../../servicios/devoluciones-de-venta.api';
+import type { FacturaElectronica } from '../../servicios/factura-electronica.api';
+import {
+  avisosDelCamino,
+  conLoDeLaNota,
+  estadoDeLaNota,
+  escritoDeLaNota,
+  notasDeLaDevolucion,
+  pasoDeLaDevolucion,
+  pideClienteDelSaldo,
+  prologoDeLaConfirmacion,
+  textoDelBotonDeDevolver,
+} from './devolucion-certificada';
+import { destinosDe } from './dinero-de-la-devolucion';
+import { devolucionPedida, edicionInicial, resumenDeLaDevolucion } from './edicion-de-devolucion-de-venta';
+import { erroresDeLaDevolucion } from './errores-de-la-devolucion';
+
+const CERTIFICADOR: DevolverConCertificador = {
+  ...{ camino: 'nota_del_certificador', tipoDeNota: 'NCRE', puedeEntregarDinero: false },
+  ...{ sinCliente: false, porCompletar: null, esperando: false },
+};
+
+const datos = (certificador?: Partial<DevolverConCertificador>): DatosParaDevolver => ({
+  ...{ ventaId: 'v1', clase: 'formal', numeroImpreso: 'A-1', fecha: '2026-02-01', nombreDelCliente: 'Juan' },
+  ...{ total: '112.00', deudaDeLaVenta: '0.00', retenido: '0.00', maximoPorDevolver: '112.00' },
+  ...{ destinosPosibles: ['entregar', 'a_favor'], pagadaConCheque: false, plazoVencido: false },
+  montoSinAutorizacion: '0.00',
+  ...(certificador && { certificador: { ...CERTIFICADOR, ...certificador } }),
+  lineas: [
+    {
+      ...{ lineaId: 'l1', lineaDeComboId: null, descripcion: 'Maíz', tipo: 'articulo', porDescargar: false },
+      ...{ vendida: '1.0000', devuelta: '0.0000', porDevolver: '1.0000', total: '112.00', devuelto: '0.00' },
+      salidas: [],
+    },
+  ],
+  entrega: {
+    ...{ deTurno: false, turno: null, mediosDelPago: ['efe'], bancos: null },
+    medios: [{ id: 'efe', nombre: 'Efectivo', esEfectivo: true, esCheque: false }],
+  },
+});
+
+const escrita = (de: DatosParaDevolver) => ({
+  ...edicionInicial(de, { hoy: '2026-02-02' }),
+  ...{ cantidades: { l1: '1' }, motivo: 'Sobró', recibidoPor: 'Juan' },
+});
+
+const CLAVE = { claveDeIdempotencia: 'k' };
+
+beforeEach(() => setActivePinia(createPinia()));
+
+describe('devolver de una factura del certificador', () => {
+  it('sin certificador no cambia nada: nota escrita a mano, sin avisos ni prólogo', () => {
+    const control = datos();
+    expect(pasoDeLaDevolucion(control)).toBe('formulario');
+    expect(avisosDelCamino(control)).toEqual([]);
+    expect(prologoDeLaConfirmacion(control)).toBe('');
+    expect(textoDelBotonDeDevolver(control)).toBe('Devolver');
+    expect(conLoDeLaNota(control)).toBe(control);
+    expect(erroresDeLaDevolucion(control, { ...escrita(control), destino: 'entregar' })).toHaveProperty('nota.serie');
+    expect(devolucionPedida(control, escrita(control), CLAVE).nota).not.toBeNull();
+  });
+
+  it('la nota la pide el sistema: no se escribe ni se manda', () => {
+    const conNota = datos({});
+    const edicion = { ...escrita(conNota), destino: 'entregar' as const };
+    expect(erroresDeLaDevolucion(conNota, edicion)).toEqual({});
+    expect(devolucionPedida(conNota, edicion, CLAVE).nota).toBeNull();
+    expect(textoDelBotonDeDevolver(conNota)).toBe('Pedir la nota de crédito');
+    expect(prologoDeLaConfirmacion(conNota)).toContain('nada cambia hasta que la SAT');
+    expect(textoDelBotonDeDevolver(datos({ tipoDeNota: 'NABN' }))).toBe('Pedir la nota de abono');
+  });
+
+  it('mientras se espera o si hay que anular no hay formulario', () => {
+    expect(pasoDeLaDevolucion(datos({ esperando: true }))).toBe('esperando');
+    expect(pasoDeLaDevolucion(datos({ camino: 'anular_y_facturar' }))).toBe('anular');
+  });
+
+  it('fuera de plazo sin el permiso especial el dinero no sale, ni confirmando el cheque', () => {
+    const fuera = datos({ camino: 'extemporanea' });
+    expect(destinosDe({ ...fuera, pagadaConCheque: true }, true)).toEqual(['a_favor']);
+    expect(destinosDe(datos({ camino: 'extemporanea', puedeEntregarDinero: true }), false)).toEqual([
+      'entregar',
+      'a_favor',
+    ]);
+  });
+
+  it('sin cliente, el saldo pide la ficha y va a su nombre', () => {
+    const sinCliente = datos({ camino: 'extemporanea', sinCliente: true });
+    const edicion = escrita(sinCliente);
+    expect(pideClienteDelSaldo(sinCliente, 11200)).toBe(true);
+    expect(erroresDeLaDevolucion(sinCliente, edicion)).toEqual({
+      clienteDelSaldo: 'Busque y elija a quién queda el saldo.',
+    });
+    const conFicha = { ...edicion, clienteDelSaldo: { id: 'c1', nombre: 'Ana', identificador: null } };
+    expect(erroresDeLaDevolucion(sinCliente, conFicha)).toEqual({});
+    expect(devolucionPedida(sinCliente, conFicha, CLAVE).clienteDelSaldoId).toBe('c1');
+    expect(resumenDeLaDevolucion(sinCliente, conFicha)).toContain('a favor de Ana.');
+  });
+
+  it('por completar: viene escrito lo de la nota y la deuda que ya bajó se cuenta otra vez', () => {
+    const porCompletar = {
+      ...{ porQueFalta: 'El turno ya no está abierto', yaBajoLaDeuda: '62.00' },
+      lineas: [{ lineaId: 'l1', cantidad: '1', lotes: [{ movimientoDeSalidaId: 's1', cantidad: '1' }] }],
+    };
+    const pendiente = datos({ porCompletar });
+    expect(conLoDeLaNota(pendiente)).toMatchObject({ deudaDeLaVenta: '62.00', maximoPorDevolver: '174.00' });
+    expect(escritoDeLaNota(pendiente)).toEqual({ cantidades: { l1: '1' }, lotes: { s1: '1' }, destinos: {} });
+    expect(edicionInicial(pendiente, { hoy: '2026-02-02' }).cantidades).toEqual({ l1: '1' });
+    expect(textoDelBotonDeDevolver(pendiente)).toBe('Terminar la devolución');
+    expect(avisosDelCamino(pendiente)[0]).toContain('El turno ya no está abierto.');
+  });
+
+  it('dice en qué va la nota y lo que queda de una devolución hecha', () => {
+    const factura = (devolucion: FacturaElectronica['devolucion']) => ({ devolucion }) as FacturaElectronica;
+    expect(estadoDeLaNota(factura(null))).toBeNull();
+    expect(estadoDeLaNota(factura({ estado: 'en_tramite', porQueFalta: null }))).toContain('se pidió');
+    expect(estadoDeLaNota(factura({ estado: 'rechazado', porQueFalta: 'NIT no existe' }))).toContain('NIT no existe.');
+    const hecha = { porRegularizar: true } as Parameters<typeof notasDeLaDevolucion>[0];
+    expect(notasDeLaDevolucion(hecha)).toHaveLength(1);
+  });
+});

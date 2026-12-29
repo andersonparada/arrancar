@@ -14,13 +14,18 @@ import {
 } from '../../composables/factura-electronica/anulacion-certificada';
 import { ofreceConstancia } from '../../composables/factura-electronica/mensajes-de-factura';
 import { usarEsperaDeLaAnulacion } from '../../composables/factura-electronica/usar-espera-de-la-anulacion';
-import { usarArchivosDeFactura } from '../../composables/factura-electronica/usar-archivos-de-factura';
+import { estadoDeLaNota, seEsperaLaNota } from '../../composables/devoluciones-de-venta/devolucion-certificada';
+import {
+  usarArchivosDeFactura,
+  usarNotasDeLaVenta,
+} from '../../composables/factura-electronica/usar-archivos-de-factura';
 import { usarFacturaDeLaFicha } from '../../composables/factura-electronica/usar-factura-de-la-ficha';
 import type { Venta } from '../../servicios/ventas.api';
 import RenglonesDeLaVenta from '../compartido/RenglonesDeLaVenta.vue';
 import AccionesDeLaFicha from './AccionesDeLaFicha.vue';
 import BotonesDeFactura from './BotonesDeFactura.vue';
 import ConstanciaDePago from './ConstanciaDePago.vue';
+import NotasDeDevolucion from './NotasDeDevolucion.vue';
 import VentanaDeCorreccion from './VentanaDeCorreccion.vue';
 
 /** El bloque «Factura» de la ficha de una venta con factura electrónica, con la venta debajo. */
@@ -29,6 +34,7 @@ const props = defineProps<{
   empresa: string;
   porEntregar: boolean;
   conRecibos: boolean;
+  devolver: string | null;
   actualizar: () => Promise<void>;
   /** Vuelve a leer la venta sin quitar la ficha de la pantalla. */
   refrescar: () => Promise<void>;
@@ -38,8 +44,10 @@ const sesion = usarSesion();
 const factura = computed(() => props.venta.facturaElectronica!);
 const insignia = computed(() => insigniaDeLaFicha({ ...props.venta, facturaElectronica: factura.value }));
 const anulacion = computed(() => estadoDeLaAnulacion(props.venta));
+const nota = computed(() => estadoDeLaNota(factura.value));
+const esperando = computed(() => seEsperaALaSat(factura.value) || seEsperaLaNota(factura.value));
 usarEsperaDeLaAnulacion(
-  () => seEsperaALaSat(factura.value),
+  () => esperando.value,
   () => props.refrescar(),
 );
 const { ocupado, hacer } = usarArchivosDeFactura(props.venta.id, 'ficha');
@@ -47,6 +55,7 @@ const { corrigiendo, emitiendo, enviando, errores, corregir, emitirConFechaDeHoy
   props.venta.id,
   () => props.actualizar(),
 );
+const { notaEnCurso, bajarNota } = usarNotasDeLaVenta(props.venta.id);
 const conConstancia = computed(() =>
   ofreceConstancia(props.venta, factura.value, sesion.config('cuentas-por-cobrar.fel.constancia_de_pago', 'ofrecer')),
 );
@@ -63,8 +72,9 @@ const imprimir = () => window.print();
       </h2>
       <p v-if="factura.explicacion" role="status" class="text-sm break-words">{{ factura.explicacion }}</p>
       <p v-if="anulacion" role="status" class="text-sm font-medium break-words">{{ anulacion }}</p>
+      <p v-if="nota" role="status" class="text-sm font-medium break-words">{{ nota }}</p>
       <RouterLink
-        v-if="seEsperaALaSat(factura) && sesion.puede('facturacion-fel.solicitudes.ver')"
+        v-if="esperando && sesion.puede('facturacion-fel.solicitudes.ver')"
         class="block text-sm font-medium underline underline-offset-2"
         :to="{ name: 'facturacion-fel.por-certificar' }"
       >
@@ -72,6 +82,12 @@ const imprimir = () => window.print();
       </RouterLink>
       <p v-if="factura.esDePractica" class="text-sm font-semibold">PRÁCTICA: sin validez fiscal.</p>
       <BotonesDeFactura :tiene-pdf="factura.tienePdf" :tiene-xml="factura.tieneXml" :ocupado="ocupado" @hacer="hacer" />
+      <NotasDeDevolucion
+        v-if="factura.notas?.length"
+        :notas="factura.notas"
+        :ocupado="notaEnCurso"
+        @bajar="bajarNota"
+      />
       <BotonBase v-if="conConstancia" variante="secundario" @click="constancia = !constancia">
         {{ constancia ? 'Ocultar la constancia' : 'Constancia de pago' }}
       </BotonBase>
@@ -85,6 +101,7 @@ const imprimir = () => window.print();
       :factura="factura"
       :por-entregar="porEntregar"
       :con-recibos="conRecibos"
+      :devolver="devolver"
       :emitiendo="emitiendo"
       @actualizar="actualizar"
       @corregir="corrigiendo = true"

@@ -44,6 +44,7 @@ async function pintar(clase: 'formal' | 'control', sobre = datos(clase)): Promis
     ...{ preparada, modelValue: edicion, reparto: repartoDeLaEdicion(preparada.datos, edicion) },
     ...{ todaLaVenta: true, errores: {}, enviando: false },
     soporte: { archivo: ref(null), subiendo: ref(false), subir: vi.fn(), quitar: vi.fn() },
+    busqueda: { texto: ref(''), resultados: ref([]), buscando: ref(false), buscado: ref(false) },
   };
   const enrutador = createRouter({
     history: createMemoryHistory(),
@@ -61,6 +62,20 @@ beforeEach(() => {
 });
 
 describe('el formulario de devolución', () => {
+  it('con certificador no pide escribir la nota ni permiso de transcribir: ofrece pedirla', async () => {
+    const certificador = {
+      ...{ camino: 'nota_del_certificador' as const, tipoDeNota: 'NCRE' as const, puedeEntregarDinero: false },
+      ...{ sinCliente: false, porCompletar: null, esperando: false },
+    };
+
+    const html = await pintar('formal', { ...datos('formal'), certificador });
+
+    expect(html).toContain('Pedir la nota de crédito');
+    expect(html).toContain('no hay que escribirla');
+    expect(html).not.toContain('La nota de la factura');
+    expect(html).not.toContain('permiso de transcribir');
+  });
+
   it('muestra qué vuelve, el dinero que sobra y quien responde por el turno; sin factura no pide nota', async () => {
     const html = await pintar('control');
 

@@ -8,6 +8,7 @@ import type {
   LineaParaDevolver,
   NotaPedida,
 } from '../../servicios/devoluciones-de-venta.api';
+import type { ClienteDeCaja } from '../../servicios/tipos-de-pagos-en-caja';
 import {
   cantidadDe,
   comoCantidad,
@@ -20,6 +21,7 @@ import {
   totalQueVuelve,
   type CantidadesEscritas,
 } from './cuentas-de-devolucion';
+import { escritoDeLaNota, pideClienteDelSaldo } from './devolucion-certificada';
 import {
   medioElegido,
   medioPropuesto,
@@ -46,6 +48,8 @@ export interface EdicionDeLaDevolucion extends CantidadesEscritas, DineroEscrito
   nota: Omit<NotaPedida, 'iva'> & { iva: string };
   usuarioDelTurno: string;
   contrasenaDelTurno: string;
+  /** A nombre de quién queda el saldo de una venta con certificador y sin cliente. */
+  clienteDelSaldo: ClienteDeCaja | null;
 }
 
 /** Una factura de pequeño contribuyente se rebaja con nota de abono; las demás, con nota de crédito. */
@@ -57,11 +61,13 @@ export function edicionInicial(
   { hoy, tipoDeLaFactura }: { hoy: string; tipoDeLaFactura?: string | undefined },
 ): EdicionDeLaDevolucion {
   const anotada = datos.nombreDelCliente === 'Cliente de mostrador' ? '' : datos.nombreDelCliente;
+  const deLaNota = escritoDeLaNota(datos);
   return {
-    ...{ cantidades: {}, lotes: {}, destino: null, chequeConfirmado: false, medioId: medioPropuesto(datos) },
+    ...{ destino: null, chequeConfirmado: false, medioId: medioPropuesto(datos), clienteDelSaldo: null },
     ...{ referencia: '', recibidoPor: anotada, motivo: '', chequeraId: null, cuentaBancariaId: null },
     ...{ noNegociable: true, usuarioDelTurno: '', contrasenaDelTurno: '' },
     ...loHechoSinContestar(),
+    ...{ cantidades: deLaNota.cantidades, lotes: deLaNota.lotes, destinos: deLaNota.destinos },
     nota: {
       tipoDte: tipoDeNotaPropuesto(tipoDeLaFactura),
       ...{ serie: '', numero: '', autorizacion: '', fechaDeEmision: hoy, total: '', iva: '' },
@@ -133,7 +139,8 @@ export function devolucionPedida(
   edicion: EdicionDeLaDevolucion,
   { claveDeIdempotencia, soporteArchivoId = null }: { claveDeIdempotencia: string; soporteArchivoId?: string | null },
 ): DevolucionPedidaDeVenta {
-  const { total, entregado, destino } = repartoDeLaEdicion(datos, edicion);
+  const { total, entregado, destino, aFavor } = repartoDeLaEdicion(datos, edicion);
+  const delSaldo = pideClienteDelSaldo(datos, aFavor) ? edicion.clienteDelSaldo : null;
   return {
     claveDeIdempotencia,
     lineas: lineasPedidas(datos, edicion),
@@ -141,7 +148,8 @@ export function devolucionPedida(
     destino,
     ...entregaPedida(datos, edicion, entregado),
     ...(datos.pagadaConCheque && { chequeConfirmado: edicion.chequeConfirmado }),
-    nota: datos.clase === 'formal' ? notaPedida(edicion, total) : null,
+    ...(delSaldo && { clienteDelSaldoId: delSaldo.id }),
+    nota: datos.clase === 'formal' && !datos.certificador ? notaPedida(edicion, total) : null,
     ...perdidaPedida(datos, edicion, soporteArchivoId),
   };
 }
@@ -159,6 +167,9 @@ function queSeDevuelve({ lineas }: DatosParaDevolver): string {
   return lineas.every((linea) => linea.seHaceAlVender) ? 'Se devuelve' : 'Vuelve mercadería';
 }
 
+const aNombreDe = (datos: DatosParaDevolver, { clienteDelSaldo }: EdicionDeLaDevolucion) =>
+  datos.certificador?.sinCliente && clienteDelSaldo ? `de ${clienteDelSaldo.nombre}` : 'del cliente';
+
 /** Lo que va a pasar, en frases, para confirmar y para quien autoriza. */
 export function resumenDeLaDevolucion(datos: DatosParaDevolver, edicion: EdicionDeLaDevolucion): string {
   const { total, aLaDeuda, entregado, aFavor } = repartoDeLaEdicion(datos, edicion);
@@ -169,6 +180,6 @@ export function resumenDeLaDevolucion(datos: DatosParaDevolver, edicion: Edicion
     ...(aLaDeuda ? [`Baja la deuda ${dinero(aLaDeuda)}.`] : []),
     ...(entregado ? [`Se entregan ${dinero(entregado)} (${medio?.nombre}) a ${edicion.recibidoPor.trim()}.`] : []),
     ...chequeDeclarado(datos, edicion, entregado),
-    ...(aFavor ? [`Quedan ${dinero(aFavor)} a favor del cliente.`] : []),
+    ...(aFavor ? [`Quedan ${dinero(aFavor)} a favor ${aNombreDe(datos, edicion)}.`] : []),
   ].join(' ');
 }

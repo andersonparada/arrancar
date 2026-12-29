@@ -10,6 +10,7 @@ import ConstanciaDeDevolucionDeVenta from '../componentes/devoluciones-de-venta/
 import VentanaDeAnularDevolucion from '../componentes/devoluciones-de-venta/VentanaDeAnularDevolucion.vue';
 import VentanaDeSegundaPersona from '../componentes/VentanaDeSegundaPersona.vue';
 import { avisosDeLaDevolucion } from '../composables/devoluciones-de-venta/avisos-de-la-devolucion';
+import { notasDeLaDevolucion } from '../composables/devoluciones-de-venta/devolucion-certificada';
 import { usarFichaDeDevolucion } from '../composables/devoluciones-de-venta/usar-ficha-de-devolucion';
 import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
@@ -30,11 +31,14 @@ const imprimir = () => window.print();
   <div v-else-if="devolucion && venta" class="space-y-4">
     <EncabezadoPagina class="print:hidden" :titulo="textos.venta.devolucion" :volver="volver" />
     <AvisosDelCobro class="print:hidden" :avisos="avisosDeLaDevolucion(props.devolucionId)" />
+    <p v-for="nota in notasDeLaDevolucion(devolucion)" :key="nota" class="text-sm print:hidden" role="note">
+      {{ nota }}
+    </p>
     <ConstanciaDeDevolucionDeVenta :devolucion="devolucion" :venta="venta" :empresa="sesion.empresa?.nombre ?? ''" />
     <div class="flex flex-wrap justify-center gap-2 print:hidden">
       <BotonBase :icono="Printer" @click="imprimir">Imprimir</BotonBase>
       <BotonBase
-        v-if="devolucion.estado === 'vigente'"
+        v-if="devolucion.estado === 'vigente' && !devolucion.notaDelCertificador"
         v-permiso="'cuentas-por-cobrar.ventas.anular-devolucion'"
         variante="peligro"
         :icono="Ban"

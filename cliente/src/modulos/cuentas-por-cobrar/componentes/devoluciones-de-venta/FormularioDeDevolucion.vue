@@ -12,11 +12,17 @@ import type { EdicionDeLaDevolucion } from '../../composables/devoluciones-de-ve
 import type { Preparada } from '../../composables/devoluciones-de-venta/usar-devolver-venta';
 import { avisoDeFueraDeBodega } from '../../composables/devoluciones-de-venta/aviso-de-fuera-de-bodega';
 import { fechaDeHoy } from '../../composables/reglas-de-acciones';
+import {
+  pideClienteDelSaldo,
+  textoDelBotonDeDevolver,
+} from '../../composables/devoluciones-de-venta/devolucion-certificada';
+import type { BusquedaDelClienteDelSaldo } from '../../composables/devoluciones-de-venta/usar-cliente-del-saldo';
 import { hayPerdida, ingredientesPerdidos } from '../../composables/devoluciones-de-venta/lo-hecho-al-momento';
 import type { usarSoporteDeMerma } from '../../composables/usar-soporte-de-merma';
 import { MAXIMO_DEL_MOTIVO } from '../../textos';
 import AceptacionDelTurno from '../compartido/AceptacionDelTurno.vue';
 import AvisosDeLaDevolucion from './AvisosDeLaDevolucion.vue';
+import ClienteDelSaldo from './ClienteDelSaldo.vue';
 import DineroQueSobra from './DineroQueSobra.vue';
 import EntregaDelDinero from './EntregaDelDinero.vue';
 import LineasPorDevolver from './LineasPorDevolver.vue';
@@ -31,15 +37,17 @@ const props = defineProps<{
   errores: Record<string, string>;
   enviando: boolean;
   soporte: ReturnType<typeof usarSoporteDeMerma>;
+  busqueda: BusquedaDelClienteDelSaldo;
 }>();
 defineEmits<{ todo: []; devolver: [] }>();
 const edicion = defineModel<EdicionDeLaDevolucion>({ required: true });
 const sesion = usarSesion();
 const datos = computed(() => props.preparada.datos);
 const responsable = computed(() => responsableQueAcepta(datos.value, props.reparto, sesion.usuario?.id));
-const faltaTranscribir = computed(
-  () => datos.value.clase === 'formal' && !sesion.puede('cuentas-por-cobrar.dte.transcribir'),
-);
+/** Con certificador la nota la pide el sistema; escrita a mano solo la de la factura transcrita. */
+const conNotaEscrita = computed(() => datos.value.clase === 'formal' && !datos.value.certificador);
+const porCompletar = computed(() => !!datos.value.certificador?.porCompletar);
+const faltaTranscribir = computed(() => conNotaEscrita.value && !sesion.puede('cuentas-por-cobrar.dte.transcribir'));
 const soloRegresaDinero = computed(() => avisoDeFueraDeBodega(datos.value.lineas, sesion));
 const seDeclaraPerdida = computed(() => hayPerdida(datos.value, edicion.value));
 const anularLaVenta = computed(() => ({
@@ -52,7 +60,9 @@ const anularLaVenta = computed(() => ({
 <template>
   <form class="space-y-4" novalidate @submit.prevent="$emit('devolver')">
     <AvisosDeLaDevolucion :datos="datos" :falta-transcribir="faltaTranscribir" />
-    <LineasPorDevolver v-model="edicion" :datos="datos" :errores="errores" @todo="$emit('todo')" />
+    <fieldset :disabled="porCompletar" class="min-w-0">
+      <LineasPorDevolver v-model="edicion" :datos="datos" :errores="errores" @todo="$emit('todo')" />
+    </fieldset>
     <PerdidaDeLoDevuelto
       v-if="seDeclaraPerdida"
       v-model="edicion.perdida"
@@ -67,7 +77,7 @@ const anularLaVenta = computed(() => ({
       {{ soloRegresaDinero }}
     </p>
     <p
-      v-if="todaLaVenta && sesion.puede('cuentas-por-cobrar.ventas.anular')"
+      v-if="todaLaVenta && !datos.certificador && sesion.puede('cuentas-por-cobrar.ventas.anular')"
       class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100"
       role="note"
     >
@@ -81,6 +91,13 @@ const anularLaVenta = computed(() => ({
       :pagada-con-cheque="datos.pagadaConCheque"
       :errores="errores"
     />
+    <ClienteDelSaldo
+      v-if="pideClienteDelSaldo(datos, reparto.aFavor)"
+      v-model="edicion.clienteDelSaldo"
+      :busqueda="busqueda"
+      :puede-buscar="sesion.puede('cuentas-por-cobrar.ventas.crear')"
+      :error="errores.clienteDelSaldo"
+    />
     <EntregaDelDinero v-if="reparto.entregado > 0" v-model="edicion" :datos="datos" :errores="errores">
       <AceptacionDelTurno
         v-if="responsable"
@@ -91,7 +108,7 @@ const anularLaVenta = computed(() => ({
       />
     </EntregaDelDinero>
     <NotaDeLaDevolucion
-      v-if="datos.clase === 'formal' && reparto.total > 0"
+      v-if="conNotaEscrita && reparto.total > 0"
       v-model="edicion.nota"
       :total="reparto.total"
       :hoy="fechaDeHoy()"
@@ -113,9 +130,9 @@ const anularLaVenta = computed(() => ({
       <p class="text-sm" aria-live="polite">
         Vuelven <strong class="text-xl tabular-nums">{{ formatearMonto(centavosATexto(reparto.total)) }}</strong>
       </p>
-      <BotonBase tipo="submit" :cargando="enviando" :deshabilitado="faltaTranscribir || soporte.subiendo.value"
-        >Devolver</BotonBase
-      >
+      <BotonBase tipo="submit" :cargando="enviando" :deshabilitado="faltaTranscribir || soporte.subiendo.value">{{
+        textoDelBotonDeDevolver(datos)
+      }}</BotonBase>
     </div>
   </form>
 </template>

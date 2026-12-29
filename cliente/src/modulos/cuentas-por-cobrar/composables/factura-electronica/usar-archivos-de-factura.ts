@@ -37,3 +37,23 @@ export function usarArchivosDeFactura(ventaId: string, desde: DesdeDonde) {
 
   return { ocupado, hacer };
 }
+
+/** El PDF o el XML de una nota de crédito de la venta. */
+export function usarNotasDeLaVenta(ventaId: string) {
+  const avisos = usarAvisos();
+  const notaEnCurso = ref<string | null>(null);
+
+  async function bajarNota(tramiteId: string, tipo: TipoDeArchivo): Promise<void> {
+    notaEnCurso.value = `${tramiteId}:${tipo}`;
+    try {
+      const archivo = await apiFacturaElectronica.descargarNota(ventaId, tramiteId, tipo);
+      await (tipo === 'pdf' ? abrirArchivo : guardarArchivo)(archivo);
+    } catch (error) {
+      avisos.error(error instanceof Error ? error.message : 'No se pudo abrir la nota de crédito.');
+    } finally {
+      notaEnCurso.value = null;
+    }
+  }
+
+  return { notaEnCurso, bajarNota };
+}
