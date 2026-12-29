@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { areaDe } from '../../composables/dibujos/detalles-de-dibujo';
 import { ROTULO_DE_MEDIDA } from '../../composables/dibujos/figura';
 import type { DibujosDeLaFicha } from '../../composables/dibujos/usar-dibujos-de-parcela';
 import { vieneDePlano } from '../../composables/dibujos/uso-del-area';
@@ -50,6 +51,9 @@ const unidad = computed(() => OPCIONES_DE_UNIDAD[props.area.ajustes.value.unidad
         ayuda="La útil de antes ya no cabe en el total nuevo: escriba la de ahora."
         requerido
       />
+      <p v-if="dibujo && !vieneDePlano(dibujo)" class="text-sm font-medium">
+        Caminado: {{ areaDe(dibujo, area.ajustes.value) }}
+      </p>
       <AntesYDespues :rige="area.rige.value" :plan="area.plan.value" :mostrar="mostrar" />
       <p
         v-for="aviso in area.plan.value.avisos"

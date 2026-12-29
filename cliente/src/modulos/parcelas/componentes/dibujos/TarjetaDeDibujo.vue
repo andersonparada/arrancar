@@ -21,6 +21,8 @@ const vigente = computed(() => props.dibujo.estado === 'vigente');
 const usado = computed(() => usadoEnMedicion(props.dibujo, props.mediciones));
 /** El contorno de la primera parte, sin repetir el punto de cierre. */
 const contorno = computed(() => props.dibujo.geometria.coordinates[0]?.[0]?.slice(0, -1) ?? []);
+/** Solo se numeran las esquinas marcadas, no los puntos de una orilla. */
+const esquinas = computed(() => (props.dibujo.metodo === 'esquinas' ? contorno.value : []));
 </script>
 
 <template>
@@ -32,7 +34,13 @@ const contorno = computed(() => props.dibujo.geometria.coordinates[0]?.[0]?.slic
     sin-editar
   >
     <template #destacado>
-      <FiguraDelTerreno :posiciones="contorno" cerrada :etiqueta="`Forma del ${tituloDeDibujo(dibujo)}`" />
+      <FiguraDelTerreno
+        class="w-full"
+        :posiciones="esquinas"
+        :orilla="contorno"
+        cerrada
+        :etiqueta="`Forma del ${tituloDeDibujo(dibujo)}`"
+      />
     </template>
     <template v-if="vigente" #acciones-extra>
       <span v-if="!usado" v-permiso="'parcelas.mediciones.crear'" class="contents">

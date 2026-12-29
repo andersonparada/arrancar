@@ -52,15 +52,27 @@ export interface FiguraDibujada {
   centro: { x: number; y: number };
 }
 
+/** El centro del área (no el promedio de los vértices, que se carga hacia las orillas con muchos puntos). */
+function centroDeArea(puntos: { x: number; y: number }[]): { x: number; y: number } {
+  let doble = 0;
+  let x = 0;
+  let y = 0;
+  puntos.forEach((a, i) => {
+    const b = puntos[(i + 1) % puntos.length]!;
+    const cruz = a.x * b.y - b.x * a.y;
+    doble += cruz;
+    x += (a.x + b.x) * cruz;
+    y += (a.y + b.y) * cruz;
+  });
+  return doble === 0 ? { ...puntos[0]! } : { x: x / (3 * doble), y: y / (3 * doble) };
+}
+
 export function figurasDelPlano(parcelas: ParcelaDelPlano[], lienzo: Lienzo): FiguraDibujada[] {
   const madres = new Set(parcelas.map((p) => p.madreId));
   const figuras = parcelas.map((parcela) => {
     const anillos = parcela.geometria.coordinates.flatMap((parte) => parte.map((anillo) => anillo.slice(0, -1)));
     const puntos = enLienzo(contornos(parcela)[0] ?? [], lienzo);
-    const centro = {
-      x: puntos.reduce((suma, p) => suma + p.x, 0) / puntos.length,
-      y: puntos.reduce((suma, p) => suma + p.y, 0) / puntos.length,
-    };
+    const centro = centroDeArea(puntos);
     const dibujo = anillos.map((anillo) => trazo(anillo, lienzo, true)).join(' ');
     return { parcela, trazo: dibujo, esMadre: madres.has(parcela.parcelaId), centro };
   });

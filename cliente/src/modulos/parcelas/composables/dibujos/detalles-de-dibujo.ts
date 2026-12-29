@@ -14,14 +14,14 @@ const METODOS: Record<Dibujo['metodo'], string> = {
   tabla: 'De una tabla de coordenadas',
 };
 
-const areaDe = (dibujo: Dibujo, ajustes: AjustesDeSuperficie): string =>
+export const areaDe = (dibujo: Dibujo, ajustes: AjustesDeSuperficie): string =>
   areaAproximada(Number(dibujo.areaCalculadaM2), dibujo.margenM2 === null ? null : Number(dibujo.margenM2), ajustes);
 
 export function detallesDeDibujo(dibujo: Dibujo, ajustes: AjustesDeSuperficie): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Área', valor: areaDe(dibujo, ajustes), largo: true },
     { etiqueta: 'Cómo se hizo', valor: METODOS[dibujo.metodo] },
-    { etiqueta: 'Esquinas', valor: String(dibujo.vertices) },
+    { etiqueta: dibujo.metodo === 'esquinas' ? 'Esquinas' : 'Puntos', valor: String(dibujo.vertices) },
     { etiqueta: 'Perímetro', valor: `${Math.round(Number(dibujo.perimetroM))} m` },
   ];
   if (dibujo.avisos.length > 0 && dibujo.estado === 'vigente') {
