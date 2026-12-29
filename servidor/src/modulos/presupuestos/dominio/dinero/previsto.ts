@@ -1,0 +1,110 @@
+import type { MedidaDeRubro, SentidoDeRubro } from '../rubro.js';
+import { consumir, faltaEn, type Pieza } from './consumo.js';
+import { descontarNotas } from './notas.js';
+import type { Seguimiento } from './seguimiento.js';
+
+export type { Pieza } from './consumo.js';
+
+/**
+ * Lo previsto que todavía falta. Los sucesos (los hechos reales y lo que dice la persona: mover, «Ya se hizo», quitar)
+ * se repasan en el orden en que se registraron: cada marca se aplica sobre lo que de verdad faltaba en ese momento.
+ * Todo en centavos y sin IVA.
+ */
+
+export interface RubroDelDinero {
+  id: string;
+  nombre: string;
+  orden: number;
+  mide: MedidaDeRubro;
+  mueveDinero: boolean;
+  pagaIva: boolean;
+  sentido: SentidoDeRubro | null;
+  esDePlanilla: boolean;
+  cuentaIds: readonly string[];
+  conceptoIds: readonly string[];
+}
+
+export interface RenglonPrevisto {
+  id: string;
+  rubroId: string;
+  mes: string;
+  mesesParaPagar: number;
+  centavos: number;
+}
+
+export type MedidaQueConsume = 'gasto' | 'compra' | 'inversion' | 'ingreso' | 'planilla';
+
+export interface HechoQueConsume {
+  id: string;
+  /** Cuándo se registró (ISO en UTC); un documento corregido conserva el de su registro. */
+  registradoEn: string;
+  mes: string;
+  /** Negativo en una nota que rebaja otro documento. */
+  centavos: number;
+  /** Lo que puede medir: una compra de inventario sin control de bodega es gasto y compra, y consume una sola vez. */
+  medidas: readonly MedidaQueConsume[];
+  conceptoId?: string | undefined;
+  cuentaId?: string | null | undefined;
+  /** No consume lo arrastrado de meses anteriores (la cuota patronal, que puede no estar presupuestada). */
+  soloDelMes?: boolean;
+  /** Dinero recibido antes de la entrega (un anticipo): consume también lo de meses siguientes. */
+  adelantado?: boolean;
+  documentoId?: string | undefined;
+  /** El documento que esta nota rebaja. */
+  corrigeId?: string | null | undefined;
+}
+
+export interface EntradaDelPrevisto {
+  rubros: readonly RubroDelDinero[];
+  renglones: readonly RenglonPrevisto[];
+  seguimientos: readonly Seguimiento[];
+  hechos: readonly HechoQueConsume[];
+  /** Si ya hubo gasto y sobra hasta esto en un rubro y mes, se da por terminado. */
+  restoQueSeIgnora: number;
+}
+
+type Suceso = { registradoEn: string; id: string } & ({ hecho: HechoQueConsume } | { marca: Seguimiento });
+
+const comparar = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** En el orden en que se registraron; el identificador desempata. */
+function sucesosDe({ hechos, seguimientos }: EntradaDelPrevisto): Suceso[] {
+  const sucesos: Suceso[] = [
+    ...descontarNotas(hechos).map((hecho) => ({ registradoEn: hecho.registradoEn, id: hecho.id, hecho })),
+    ...seguimientos.map((marca) => ({ registradoEn: marca.registradoEn, id: marca.id, marca })),
+  ];
+  return sucesos.sort((a, b) => comparar(a.registradoEn, b.registradoEn) || comparar(a.id, b.id));
+}
+
+function piezasIniciales({ renglones }: EntradaDelPrevisto): Pieza[] {
+  return [...renglones]
+    .sort((a, b) => comparar(a.mes, b.mes) || comparar(a.id, b.id))
+    .map(({ id, rubroId, mes, mesesParaPagar, centavos }) => {
+      return { renglonId: id, rubroId, mes, mesesParaPagar, pendiente: centavos, movida: false, terminada: false };
+    });
+}
+
+/** Saca del mes de origen lo marcado, hasta lo que ahí falte; lo movido pasa a ser una pieza de su mes nuevo. */
+function aplicar(piezas: Pieza[], { renglonId, accion, centavos, mesOrigen, mesNuevo }: Seguimiento): void {
+  const delOrigen = piezas.filter((pieza) => pieza.renglonId === renglonId && pieza.mes === mesOrigen);
+  let sacado = 0;
+  for (const pieza of delOrigen) {
+    const quitado = Math.min(faltaEn(pieza), centavos - sacado);
+    pieza.pendiente -= quitado;
+    sacado += quitado;
+  }
+  const origen = delOrigen[0];
+  if (accion !== 'mover' || !origen || sacado === 0) return;
+  piezas.push({ ...origen, mes: mesNuevo ?? origen.mes, pendiente: sacado, movida: true, terminada: false });
+}
+
+/** Lo que falta de cada renglón, en las piezas y meses en que ahora se espera. */
+export function loQueFalta(entrada: EntradaDelPrevisto): Pieza[] {
+  const piezas = piezasIniciales(entrada);
+  const reglas = { rubros: entrada.rubros, restoQueSeIgnora: entrada.restoQueSeIgnora };
+  for (const suceso of sucesosDe(entrada)) {
+    if ('marca' in suceso) aplicar(piezas, suceso.marca);
+    else consumir(piezas, suceso.hecho, reglas);
+  }
+  return piezas.filter((pieza) => faltaEn(pieza) > 0);
+}

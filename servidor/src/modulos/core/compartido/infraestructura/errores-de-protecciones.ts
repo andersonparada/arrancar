@@ -3,6 +3,11 @@ import { PROTECCIONES_DE_EMBARGOS } from './errores-de-embargos.js';
 import { LLAVES_DE_DIAS, PROTECCIONES_DE_DIAS } from './errores-de-dias.js';
 import { LLAVES_DE_LABORES, PROTECCIONES_DE_LABORES } from './errores-de-labores.js';
 import { LLAVES_DE_CUADRILLAS, PROTECCIONES_DE_CUADRILLAS } from './errores-de-cuadrillas.js';
+import {
+  EXCLUSIONES_DE_PRESUPUESTOS,
+  LLAVES_DE_PRESUPUESTOS,
+  PROTECCIONES_DE_PRESUPUESTOS,
+} from './errores-de-presupuestos.js';
 
 /** SQLSTATE con el que los disparadores de protección de Planilla rechazan un cambio; el mensaje es el código del error. */
 export const PROTECCION_DE_PLANILLA = 'AR010';
@@ -12,6 +17,7 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
   ...PROTECCIONES_DE_DIAS,
   ...PROTECCIONES_DE_EMBARGOS,
   ...PROTECCIONES_DE_LABORES,
+  ...PROTECCIONES_DE_PRESUPUESTOS,
   planilla_no_editable: 'La planilla ya está aprobada, pagada o anulada y sus recibos no se pueden cambiar.',
   interviniente_no_puede_aprobar:
     'Usted calculó esta planilla, o registró o cambió algo que cuenta en ella: debe aprobarla otra persona. Si usted es el dueño y la lleva solo, pida a soporte que lo permita; quedará anotado en la planilla.',
@@ -82,6 +88,7 @@ export class CambioProtegido extends ReglaDeNegocioInfringida {
 /** Llaves foráneas de planillas, recibos y novedades: lo que ya se usó no se elimina. */
 export const MENSAJES_DE_LLAVE_DE_PLANILLA: Readonly<Record<string, string>> = {
   ...LLAVES_DE_CUADRILLAS,
+  ...LLAVES_DE_PRESUPUESTOS,
   ...LLAVES_DE_DIAS,
   ...LLAVES_DE_LABORES,
   recibos_trabajador_fk: 'El trabajador ya tiene recibos y no se puede eliminar: termine su relación laboral.',
@@ -108,6 +115,7 @@ export const MENSAJES_DE_LLAVE_DE_PLANILLA: Readonly<Record<string, string>> = {
 
 /** Rangos de planillas y recibos que no pueden cruzarse. */
 export const MENSAJES_DE_EXCLUSION_DE_PLANILLA: Readonly<Record<string, string>> = {
+  ...EXCLUSIONES_DE_PRESUPUESTOS,
   planillas_sin_traslape: 'Ya hay una planilla ordinaria de ese grupo con un período que se cruza con el indicado.',
   recibos_sin_traslape: 'Esa persona ya está en otra planilla ordinaria del grupo con un período que se cruza.',
 };

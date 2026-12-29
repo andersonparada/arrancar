@@ -9138,3 +9138,33 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   faltante de un depósito, texto del depósito de otra fecha y mensajes de día común y medio asueto según el dictamen
   laboral (sin cambiar cálculos). Decisiones y pendientes en `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`,
   «CA-DET-3: cómo quedó».
+
+- **2026-12-28 · PRES-A1 y PRES-A2 (Presupuestos, servidor).** Módulo nuevo `presupuestos`, apagado de fábrica y sin
+  pantallas: rubros con sus cuentas y conceptos, presupuestos por mes con renglones, aprobación, ampliaciones,
+  reducciones, traslados, copia y Excel; lo aprobado lo protege la base. En su propia rama: no va a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A1 y
+  PRES-A2: cómo quedó».
+- **2026-12-28 · PRES-A3 (Presupuestos, pantallas).** Rubros y presupuestos en el celular (390 px, un rubro a la vez) y
+  en la computadora (cuadrícula de 12 meses): se escribe «cada mes» o «una vez», «Guardar y usar» aprueba y en uso se
+  amplía, reduce o traslada; Excel por presupuesto. En el servidor, renglones en lote y los permisos fuera de
+  preparación. En su propia rama: no va a `main` antes del 15-02-2027. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A3: cómo quedó».
+- **2026-12-28 · PRES-A4 (Presupuestos, servidor).** Presupuesto contra real por rubro y mes, con ajustes del período 13,
+  «Sin rubro», costo de lo vendido, facturado sin contabilizar y siembras aparte. Antes, los restos de A1 a A3: `ver`
+  para todo lo que devuelve montos, clave de idempotencia en los cambios, rubro bloqueado y auditado y auditoría
+  permanente. Falta su pantalla (A5) y «Agregar algo no previsto». En su propia rama: no va a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A4: cómo
+  quedó».
+- **2026-12-28 · PRES-A5 (Presupuestos, pantalla).** «Presupuestado y gastado» en Reportes y desde la ficha, con
+  impresión y Excel; antes, restos de pantalla que podían duplicar o perder un monto. Sin unir a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A5: cómo
+  quedó».
+- **2026-12-28 · PRES-A6 (Presupuestos, dinero por mes, servidor).** Empieza, entra, sale y termina por mes con saldos,
+  deudas, cobros, planilla, impuestos según el régimen y lo previsto que falta; siembras aparte y marcas auditadas.
+  Permisos en preparación hasta A7. Lo pagado directo sin documento aún se marca a mano. Sin unir a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A6: cómo
+  quedó».
+- **2026-12-29 · PRES-A6R (Presupuestos, cálculo).** El consumo de lo previsto se rehízo: hechos y marcas en el orden en
+  que se registraron, documento por documento; lo pagado o cobrado sin documento y los anticipos sin aplicar también
+  consumen; y «Agregar algo no previsto» en un presupuesto aprobado. En su rama: no va a `main` antes del 15-02-2027.
+  Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A6R: cómo quedó».

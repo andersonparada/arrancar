@@ -39,6 +39,7 @@ import { permisosDeLasPartes } from './permisos-de-partes.js';
 import { rutasDeSolicitudes } from './composicion/solicitudes.js';
 import { configuracionDeImpresionDeCheques } from './impresion-de-cheques.modulo.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
+import { respuestaDeDineroDeBancos } from './composicion/dinero.js';
 // generador: importaciones
 
 /** Cuentas bancarias, notas, cheques y conciliaciones de cada empresa. Ver `docs/modulos/bancos.md`. */
@@ -187,5 +188,6 @@ export const moduloBancos: DefinicionModulo = {
     respuestaDeSaldosDeAuxiliaresComponida(),
     respuestasDeMonedaExtranjeraComponidas(),
     // generador: rutas
+    respuestaDeDineroDeBancos(),
   ]),
 };

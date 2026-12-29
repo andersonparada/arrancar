@@ -18,6 +18,7 @@ import { moduloGanaderia } from './ganaderia/modulo';
 import { moduloCultivos } from './cultivos/modulo';
 import { moduloPlanilla } from './planilla/modulo';
 import { moduloFacturacionFel } from './facturacion-fel/modulo';
+import { moduloPresupuestos } from './presupuestos/modulo';
 // generador: importaciones
 
 /** Módulos del frontend, en el orden del menú; el core va al final (Cuenta y Soporte). */
@@ -40,6 +41,7 @@ export const modulosCliente: readonly DefinicionModuloCliente[] = [
   moduloCultivos,
   moduloPlanilla,
   moduloFacturacionFel,
+  moduloPresupuestos,
   // generador: modulos
   moduloCore,
 ];
