@@ -11,6 +11,8 @@ import { RegistrarCompensacion } from '../aplicacion/casos-uso/compensaciones/re
 import { CompensacionesControlador } from '../http/compensaciones.controlador.js';
 import { rutasDeCompensaciones } from '../http/compensaciones.rutas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
+import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
 import { ConfiguracionDeCobrosEnElSistema } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
 import { PagosPorCompensacionEnMediador } from '../infraestructura/pagos-por-compensacion-en-mediador.js';
 import { AnulacionDeCobrosDrizzle } from '../infraestructura/persistencia/anulacion-de-cobros.drizzle.js';
@@ -43,6 +45,7 @@ function dependencias(): DependenciasDeCompensaciones {
     cargaInicial: new CargaInicialEnMediador(),
     cabida: new CabidaDeMovimientosDrizzle(),
     configuracion: new ConfiguracionDeCobrosEnElSistema(),
+    libro: new LibroDeVentasEnMediador(),
   };
 }
 
@@ -59,6 +62,7 @@ export function rutasDeCompensacionesComponidas(): FastifyPluginAsync {
         ...piezas,
         saldos: new SaldosDeCobrosDrizzle(),
         anulaciones: new AnulacionDeCobrosDrizzle(),
+        movimientos: new MovimientosDeDocumentosDrizzle(),
       }),
     }),
   );

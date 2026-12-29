@@ -45,7 +45,8 @@ export interface DatosDeLaFicha {
 /** El residuo que se puede dar por saldado: lo que le queda al cargo si cabe en el tope, en un pago vigente con dinero. */
 function diferenciaOfrecible(datos: DatosDeLaFicha, saldoCentavos: number): number {
   const { base, topeDeDiferenciaCentavos } = datos;
-  const sirve = base.estado === 'vigente' && base.forma !== 'cuenta_de_apertura';
+  // Lo que no movió dinero no da por saldada ninguna diferencia.
+  const sirve = base.estado === 'vigente' && !['cuenta_de_apertura', 'compensacion'].includes(base.forma);
   return sirve && saldoCentavos > 0 && saldoCentavos <= topeDeDiferenciaCentavos ? saldoCentavos : 0;
 }
 

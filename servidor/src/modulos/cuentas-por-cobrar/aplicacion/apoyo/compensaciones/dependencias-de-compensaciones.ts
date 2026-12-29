@@ -14,7 +14,8 @@ import type {
   RetencionesPorCobrar,
 } from '../../puertos/puertos-de-compensaciones.js';
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
-import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
+import type { LibroDeVentasProcesado } from '../../puertos/puertos-de-aplicaciones.js';
+import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 
 export interface DependenciasDeCompensaciones {
@@ -33,10 +34,12 @@ export interface DependenciasDeCompensaciones {
   cargaInicial: CargaInicial;
   cabida: CabidaDeMovimientos;
   configuracion: ConfiguracionDeCobros;
+  libro: LibroDeVentasProcesado;
 }
 
 /** Anular además bloquea el cobro y sus cargos y lo da de baja. */
 export interface DependenciasDeAnularCompensacion extends DependenciasDeCompensaciones {
   saldos: Pick<SaldosDeCobros, 'bloquear'>;
   anulaciones: RepositorioDeAnulacionDeCobros;
+  movimientos: MovimientosDeDocumentos;
 }

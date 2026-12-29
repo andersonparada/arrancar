@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { acuerdoDeAnulacion, exigirFecha, exigirLados, exigirRespaldo, repartir } from './reglas.js';
+import {
+  acuerdoDeAnulacion,
+  exigirFecha,
+  exigirLados,
+  exigirRespaldo,
+  repartir,
+  retencionSinDescontarDe,
+  soloLosQueCaben,
+} from './reglas.js';
 
 const linea = (montoCentavos: number, cargoId = 'a') => ({ cargoId, montoCentavos });
 
@@ -34,5 +42,18 @@ describe('reglas de la compensación', () => {
 
   it('reparte el total del documento más viejo al más nuevo', () => {
     expect(repartir(150, [100, 100, 100])).toEqual([100, 50, 0]);
+  });
+
+  it('la retención informada se busca por documento; las de saldos iniciales, todas juntas', () => {
+    const pendientes = { porDocumento: new Map([['d', 500]]), deSaldosIniciales: 70 };
+    expect(retencionSinDescontarDe({ documentoId: 'd', origen: 'venta' }, pendientes)).toBe(500);
+    expect(retencionSinDescontarDe({ documentoId: null, origen: 'venta_de_control' }, pendientes)).toBe(0);
+    expect(retencionSinDescontarDe({ documentoId: null, origen: 'saldo_inicial' }, pendientes)).toBe(70);
+  });
+
+  it('propone como máximo 100 documentos por lado, sin contar los que no llevan nada', () => {
+    const caben = soloLosQueCaben([0, ...Array.from({ length: 101 }, () => 1)]);
+    expect(caben.filter((monto) => monto > 0)).toHaveLength(100);
+    expect(caben.at(-1)).toBe(0);
   });
 });

@@ -111,7 +111,7 @@ describe('compensar', () => {
       causa: 'error_de_captura',
       motivo: 'por un lado',
     });
-    expect(anulada.cuerpo.error?.codigo, JSON.stringify(anulada.cuerpo)).toBe('cargo_con_movimientos');
+    expect(anulada.cuerpo.error?.codigo, JSON.stringify(anulada.cuerpo)).toBe('cobro_de_compensacion');
     expect(await e.saldoPorCobrar(factura.id)).toBe('0.00');
   });
 

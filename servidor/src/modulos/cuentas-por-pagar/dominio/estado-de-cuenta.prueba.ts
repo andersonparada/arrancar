@@ -200,6 +200,8 @@ describe('conceptoDe', () => {
     const baja = movimiento({ hecho: 'baja_de_saldo_a_favor', documento: { ...DOCUMENTO, tipo: 'nota_de_credito' } });
 
     expect(conceptoDe(anulacion)).toBe('Anulación del pago 7 (cheque 5501)');
+    const compensado = { numero: '5', forma: 'compensacion', referencia: '7/2026' };
+    expect(conceptoDe(movimiento({ hecho: 'pago', registro: compensado }))).toBe('Pago 5 (compensación 7/2026)');
     expect(conceptoDe(baja)).toBe('Baja del saldo a favor de Nota de crédito A-10');
   });
 });

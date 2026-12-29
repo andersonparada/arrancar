@@ -49,6 +49,23 @@ export function exigirRespaldo({ tipoDeRespaldo, numeroDeRespaldo, fechaDeRespal
   }
 }
 
+/** Lo que informaron que retuvieron y falta descontar en un documento por cobrar. */
+export function retencionSinDescontarDe(
+  { documentoId, origen }: { documentoId: string | null; origen: string },
+  pendientes: { porDocumento: ReadonlyMap<string, number>; deSaldosIniciales: number },
+): number {
+  if (origen === 'saldo_inicial') return pendientes.deSaldosIniciales;
+  return pendientes.porDocumento.get(documentoId ?? '') ?? 0;
+}
+
+/** Deja en cero lo que pasa del máximo de documentos por lado: lo que sobre queda para otra. */
+export function soloLosQueCaben(disponibles: readonly number[]): number[] {
+  let usados = 0;
+  return disponibles.map((disponible) =>
+    disponible > 0 && ++usados <= MAXIMO_DE_DOCUMENTOS_POR_LADO ? disponible : 0,
+  );
+}
+
 /** Reparte un total entre saldos, en el orden en que vienen (del documento más viejo al más nuevo). */
 export function repartir(totalCentavos: number, disponibles: readonly number[]): number[] {
   let resto = totalCentavos;

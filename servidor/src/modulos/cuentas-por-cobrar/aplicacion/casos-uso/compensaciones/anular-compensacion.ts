@@ -4,6 +4,8 @@ import { CompensacionYaAnulada } from '../../../dominio/compensaciones/errores.j
 import { RECURSO_DE_COMPENSACIONES } from '../../../dominio/compensaciones/compensacion.js';
 import { acuerdoDeAnulacion, type RazonDeAnulacion } from '../../../dominio/compensaciones/reglas.js';
 import { bloquearCargosDe } from '../../apoyo/cobros/candados-del-recibo.js';
+import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
+import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { RECURSO_DE_COBROS } from '../../apoyo/cobros/dependencias-de-cobros.js';
 import type { DependenciasDeAnularCompensacion } from '../../apoyo/compensaciones/dependencias-de-compensaciones.js';
 import type { DetalleDeCompensacionDto } from '../../dto/compensacion.dto.js';
@@ -48,6 +50,8 @@ export class AnularCompensacion extends CasoDeUsoConFuncion<
     pedido: PeticionDeAnulacionDeCompensacion,
   ): Promise<DetalleDeCompensacionDto> {
     const baja = await this.revisar(pedido);
+    const fecha = await this.dependencias.reloj.hoy(operador);
+    await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, reabreSaldo: true });
     const { pagoId, contrasenaCreadaId } = baja.anterior;
     const motivo = baja.motivo;
     const { avisos } = await this.dependencias.pagos.anular(operador, { pagoId, contrasenaCreadaId, motivo });
@@ -73,6 +77,7 @@ export class AnularCompensacion extends CasoDeUsoConFuncion<
     const { saldos, anulaciones, auditoria, reloj } = this.dependencias;
     await saldos.bloquear(cobroId);
     await bloquearCargosDe(this.dependencias, [cobroId]);
+    const cargoIds = (await anulaciones.aplicacionesVigentes(cobroId)).map(({ cargoId }) => cargoId).sort();
     await auditoria.registrar({
       recurso: RECURSO_DE_COBROS,
       registroId: cobroId,
@@ -82,6 +87,7 @@ export class AnularCompensacion extends CasoDeUsoConFuncion<
     });
     const baja = { fecha: await reloj.hoy(operador), anuladoPor: operador.usuarioId, motivo, autorizacionId: null };
     await anulaciones.anular(cobroId, baja);
+    for (const cargoId of cargoIds) await soltarCargo(this.dependencias, operador, cargoId);
   }
 
   private async anular(operador: Operador, { anterior, detalle, motivo, referencia }: Baja): Promise<void> {

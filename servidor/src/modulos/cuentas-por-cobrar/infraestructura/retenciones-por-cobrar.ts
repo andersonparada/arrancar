@@ -10,14 +10,14 @@ import { retencionesAplicadas } from './persistencia/retenciones-aplicadas.tabla
 
 /** Las retenciones del cliente: las que informó (Libro de ventas), si suele retener y lo ya descontado. */
 export class RetencionesPorCobrarEnElSistema implements RetencionesPorCobrar {
-  async sinDescontar(operador: Operador, clienteId: string, documentoIds: string[]) {
-    const pendientes = new Map<string, number>();
-    // Con la lista vacía la orden devuelve todas las del cliente.
-    if (documentoIds.length === 0) return pendientes;
-    for (const { documentoId, montoCentavos } of await delLibro(operador, clienteId, documentoIds)) {
-      if (documentoId) pendientes.set(documentoId, (pendientes.get(documentoId) ?? 0) + montoCentavos);
+  async sinDescontar(operador: Operador, clienteId: string) {
+    const porDocumento = new Map<string, number>();
+    let deSaldosIniciales = 0;
+    for (const { documentoId, montoCentavos } of await delLibro(operador, clienteId)) {
+      if (!documentoId) deSaldosIniciales += montoCentavos;
+      else porDocumento.set(documentoId, (porDocumento.get(documentoId) ?? 0) + montoCentavos);
     }
-    return pendientes;
+    return { porDocumento, deSaldosIniciales };
   }
 
   async clienteRetiene(clienteId: string): Promise<boolean> {
@@ -39,9 +39,11 @@ export class RetencionesPorCobrarEnElSistema implements RetencionesPorCobrar {
 }
 
 /** Sin Libro de ventas no hay retenciones informadas. */
-async function delLibro(operador: Operador, clienteId: string, documentoIds: string[]) {
+async function delLibro(operador: Operador, clienteId: string) {
   try {
-    return await mediador.enviar(operador, 'libro-de-ventas.retenciones_del_cliente', { clienteId, documentoIds });
+    // Con la lista vacía la orden devuelve todas las del cliente, también las de saldos iniciales.
+    const pedido = { clienteId, documentoIds: [] };
+    return await mediador.enviar(operador, 'libro-de-ventas.retenciones_del_cliente', pedido);
   } catch (error) {
     if (error instanceof ModuloNoDisponible) return [];
     throw error;

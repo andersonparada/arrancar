@@ -103,7 +103,7 @@ export const esquemaParamsDeRetencionAplicada = z.object({ retencionAplicadaId: 
 
 export const esquemaListarCobros = z.object({
   clienteId: z.uuid().optional(),
-  forma: z.enum([...FORMAS_QUE_SE_REGISTRAN, 'caja', 'saldo_inicial', 'cuenta_de_apertura']).optional(),
+  forma: z.enum([...FORMAS_QUE_SE_REGISTRAN, 'caja', 'saldo_inicial', 'cuenta_de_apertura', 'compensacion']).optional(),
   medio: z.enum(MEDIOS_DE_COBRO).optional(),
   estado: z.enum(['vigente', 'anulado', 'rechazado']).optional(),
   desde: fechaObligatoria().optional(),

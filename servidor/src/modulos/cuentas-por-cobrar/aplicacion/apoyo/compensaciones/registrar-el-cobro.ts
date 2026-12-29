@@ -29,6 +29,9 @@ export async function registrarElCobro(
   const cobro = await armar(dependencias, { pedido, numero, claseDeRecibo });
   await dependencias.cobros.agregar(cobro);
   await dependencias.cobros.agregarAplicaciones(cobro, aplicaciones(pedido, efecto));
+  for (const { documento } of cargos.values()) {
+    if (documento.documentoId) await dependencias.libro.marcar(operador, documento.documentoId, true);
+  }
   return { cobro, avisos: efecto.avisos };
 }
 

@@ -95,10 +95,17 @@ export interface PartesDeCompensacion {
   proveedorDelTercero(terceroId: string): Promise<string | null>;
 }
 
+export interface RetencionesSinDescontar {
+  /** En centavos por documento de Libro de ventas. */
+  porDocumento: ReadonlyMap<string, number>;
+  /** Las de saldos iniciales no dicen de cuál son (solo un texto libre): todas juntas, en centavos. */
+  deSaldosIniciales: number;
+}
+
 /** Lo que hay que saber de las retenciones antes de dar por cobrado sin dinero. */
 export interface RetencionesPorCobrar {
-  /** Informadas por el cliente y todavía sin descontar, en centavos por documento de Libro de ventas. */
-  sinDescontar(operador: Operador, clienteId: string, documentoIds: string[]): Promise<Map<string, number>>;
+  /** Informadas por el cliente y todavía sin descontar. */
+  sinDescontar(operador: Operador, clienteId: string): Promise<RetencionesSinDescontar>;
   clienteRetiene(clienteId: string): Promise<boolean>;
   /** Los cargos que ya tienen alguna retención descontada. */
   cargosConRetencion(cargoIds: readonly string[]): Promise<Set<string>>;

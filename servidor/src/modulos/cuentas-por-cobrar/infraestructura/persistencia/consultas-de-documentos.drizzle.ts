@@ -33,12 +33,17 @@ function condicionesDe(filtro: FiltroDeDocumentos, hoy: string): (SQL | undefine
   ];
 }
 
+const ordenDe = ({ delMasViejo }: FiltroDeDocumentos) =>
+  delMasViejo
+    ? [asc(documentos.fechaEmision), asc(documentos.creadoEn), asc(documentos.id)]
+    : [desc(documentos.fechaEmision), desc(documentos.creadoEn)];
+
 /** Lista y ficha de los documentos, con el cliente y los saldos calculados al leer. La seguridad por empresa (RLS) limita las filas. */
 export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
   async listar(filtro: FiltroDeDocumentos, { pagina, limite }: PaginacionDeDocumentos, hoy: string) {
     const donde = and(...condicionesDe(filtro, hoy));
     const filas = await this.seleccionar(donde)
-      .orderBy(desc(documentos.fechaEmision), desc(documentos.creadoEn))
+      .orderBy(...ordenDe(filtro))
       .limit(limite)
       .offset((pagina - 1) * limite);
     const [total] = await transaccionEnCurso().select({ total: count() }).from(documentos).where(donde);

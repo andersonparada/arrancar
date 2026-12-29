@@ -4,7 +4,7 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { CargoPorCompensar } from '../../../../core/contratos/cuentas-por-pagar-compensaciones.contratos.js';
 import { claseDeReciboDe } from '../../../dominio/cobros/clases-de-recibo.js';
 import { CompensacionEntreDistintos } from '../../../dominio/compensaciones/errores.js';
-import { repartir } from '../../../dominio/compensaciones/reglas.js';
+import { repartir, retencionSinDescontarDe, soloLosQueCaben } from '../../../dominio/compensaciones/reglas.js';
 import { etiquetaDe } from '../../../dominio/documento-por-cobrar.js';
 import type { DependenciasDeCompensaciones } from '../../apoyo/compensaciones/dependencias-de-compensaciones.js';
 import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
@@ -49,13 +49,12 @@ export class ProponerCompensacion extends CasoDeUsoConFuncion<{ clienteId: strin
   private async cobrables(operador: Operador, clienteId: string): Promise<Cobrable[]> {
     const { consultas, retenciones, reloj } = this.dependencias;
     const filtro = { clienteId, clase: 'cargo' as const, estado: 'vigente' as const, conSaldo: true };
+    const delMasViejo = { ...filtro, delMasViejo: true };
     const paginacion = { pagina: 1, limite: TOPE_DE_CARGOS };
-    const { filas } = await consultas.listar(filtro, paginacion, await reloj.hoy(operador));
-    const ids = filas.flatMap(({ documento }) => documento.documentoId ?? []);
-    const pendientes = await retenciones.sinDescontar(operador, clienteId, ids);
-    const porAntiguedad = [...filas].sort((a, b) => a.documento.fechaEmision.localeCompare(b.documento.fechaEmision));
-    return porAntiguedad.map((fila) => {
-      const retencion = pendientes.get(fila.documento.documentoId ?? '') ?? 0;
+    const { filas } = await consultas.listar(delMasViejo, paginacion, await reloj.hoy(operador));
+    const pendientes = await retenciones.sinDescontar(operador, clienteId);
+    return filas.map((fila) => {
+      const retencion = retencionSinDescontarDe(fila.documento, pendientes);
       const disponible = Math.max(fila.saldoCentavos - retencion, 0);
       return { fila, clase: claseDeReciboDe(fila.documento), retencion, disponible };
     });
@@ -74,8 +73,8 @@ function propuesta(
   pagables: readonly CargoPorCompensar[],
 ) {
   const clase = claseQueSePropone(cobrables);
-  const porCobrar = cobrables.map((cobrable) => (cobrable.clase === clase ? cobrable.disponible : 0));
-  const porPagar = pagables.map(({ autorizado, saldoCentavos }) => (autorizado ? saldoCentavos : 0));
+  const porCobrar = soloLosQueCaben(cobrables.map((c) => (c.clase === clase ? c.disponible : 0)));
+  const porPagar = soloLosQueCaben(pagables.map((cargo) => (cargo.autorizado ? cargo.saldoCentavos : 0)));
   const total = Math.min(suma(porCobrar), suma(porPagar));
   const delCobro = repartir(total, porCobrar);
   const delPago = repartir(total, porPagar);

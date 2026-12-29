@@ -45,9 +45,10 @@ export class PagarConCompensacion {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       await this.dependencias.bloqueoDeBancarizacion.bloquear([pedido.proveedorId]);
       exigirLineasValidas(pedido.lineas);
+      // Antes de bloquear contraseñas y cargos: es el orden que sigue crear una contraseña.
+      const { fechaDeInicio } = await this.dependencias.cargaInicial.obtener(operador);
       const contrasenaCreadaId = await this.contrasena.asegurar(operador, pedido);
       const previas = await this.revisor.revisar(pedido.proveedorId, pedido.lineas);
-      const { fechaDeInicio } = await this.dependencias.cargaInicial.obtener(operador);
       exigirFechaDelPago(pedido.fecha, fechaMinimaDeLasLineas(previas, fechaDeInicio));
       const beneficiario = await this.beneficiario(pedido.proveedorId, previas);
       await this.exigirOtroAutorizador(operador, { pedido, previas, beneficiario });

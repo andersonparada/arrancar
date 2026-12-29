@@ -5,6 +5,7 @@ import type { MovimientosDeDocumentos } from '../../aplicacion/puertos/puertos-d
 import type { DocumentoPorCobrar } from '../../dominio/documento-por-cobrar.js';
 import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
 import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tablas.js';
+import { cobros } from './cobros.tablas.js';
 import { castigos } from './castigos.tablas.js';
 import { devolucionesDeSaldo } from './devoluciones.tablas.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
@@ -20,6 +21,22 @@ export class MovimientosDeDocumentosDrizzle implements MovimientosDeDocumentos {
   async movimientosDelCargo(cargoId: string): Promise<string[]> {
     const { rows } = await transaccionEnCurso().execute<{ movimiento: string }>(movimientosDelCargoSql(cargoId));
     return rows.map(({ movimiento }) => movimiento);
+  }
+
+  async compensacionDelCargo(cargoId: string): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ numero: cobros.referencia })
+      .from(aplicacionesDeCobros)
+      .innerJoin(cobros, eq(cobros.id, aplicacionesDeCobros.cobroId))
+      .where(
+        and(
+          eq(aplicacionesDeCobros.cargoId, cargoId),
+          eq(aplicacionesDeCobros.vigente, true),
+          eq(cobros.forma, 'compensacion'),
+        ),
+      )
+      .limit(1);
+    return fila?.numero ?? null;
   }
 
   async soltarAplicacionesDelAbono(abonoId: string): Promise<number> {

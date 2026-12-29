@@ -6,6 +6,8 @@ import {
   FechaDeCompensacionInvalida,
   RetencionPorConfirmarAlCobrar,
 } from '../../../dominio/compensaciones/errores.js';
+import { retencionSinDescontarDe } from '../../../dominio/compensaciones/reglas.js';
+import type { RetencionesSinDescontar } from '../../puertos/puertos-de-compensaciones.js';
 import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
 import { diaDeEntrada, etiquetaDe, type DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import { hayDeSaldoInicial } from '../../../dominio/fecha-de-inicio.js';
@@ -39,8 +41,9 @@ export class RevisorDeLoQueSeCobra {
     exigirQueCabenEnCadaCargo(cargos, { lineas, retenciones: [] });
     const claseDeRecibo = claseUnicaDeRecibo(documentos);
     await this.exigirFecha(operador, pedido.fecha, documentos);
-    await this.exigirRetencionesDescontadas(operador, pedido, cargos);
-    await this.exigirRetencionConfirmada(pedido, documentos);
+    const pendientes = await this.dependencias.retenciones.sinDescontar(operador, pedido.clienteId);
+    exigirRetencionesDescontadas(pedido, cargos, pendientes);
+    await this.exigirRetencionConfirmada(pedido, documentos, pendientes);
     return { cargos, claseDeRecibo };
   }
 
@@ -53,25 +56,12 @@ export class RevisorDeLoQueSeCobra {
     if (fecha < minima) throw new FechaDeCompensacionInvalida(minima);
   }
 
-  /** Lo que el cliente ya informó que retuvo no se compensa: primero se descuenta. */
-  private async exigirRetencionesDescontadas(
-    operador: Operador,
-    { clienteId, porCobrar }: CompensacionPorRegistrar,
-    cargos: ReadonlyMap<string, CargoParaCobrar>,
-  ): Promise<void> {
-    const ids = [...cargos.values()].flatMap(({ documento }) => documento.documentoId ?? []);
-    const pendientes = await this.dependencias.retenciones.sinDescontar(operador, clienteId, ids);
-    for (const { cargoId, montoCentavos } of porCobrar) {
-      const { documento, saldoCentavos } = cargos.get(cargoId)!;
-      const pendiente = pendientes.get(documento.documentoId ?? '') ?? 0;
-      if (pendiente > 0 && montoCentavos > saldoCentavos - pendiente) {
-        throw new FaltaDescontarRetencion(etiquetaDe(documento), pendiente);
-      }
-    }
-  }
-
   /** A un cliente que retiene, una factura sin ninguna retención puede llegarle después con la constancia. */
-  private async exigirRetencionConfirmada(pedido: CompensacionPorRegistrar, documentos: DocumentoPorCobrar[]) {
+  private async exigirRetencionConfirmada(
+    pedido: CompensacionPorRegistrar,
+    documentos: DocumentoPorCobrar[],
+    pendientes: RetencionesSinDescontar,
+  ) {
     if (pedido.confirmoSinRetencionPorCobrar) return;
     const { retenciones } = this.dependencias;
     if (!(await retenciones.clienteRetiene(pedido.clienteId))) return;
@@ -79,7 +69,25 @@ export class RevisorDeLoQueSeCobra {
       (documento) => documento.origen !== 'saldo_inicial' && claseDeReciboDe(documento) === 'cobro',
     );
     const conRetencion = await retenciones.cargosConRetencion(facturas.map(({ id }) => id));
-    const sinRetencion = facturas.filter(({ id }) => !conRetencion.has(id));
+    // La que ya se informó no se pregunta: su monto ya quedó fuera de lo que se puede compensar.
+    const sinRetencion = facturas.filter(
+      (factura) => !conRetencion.has(factura.id) && retencionSinDescontarDe(factura, pendientes) === 0,
+    );
     if (sinRetencion.length > 0) throw new RetencionPorConfirmarAlCobrar(sinRetencion.map(etiquetaDe));
+  }
+}
+
+/** Lo que el cliente ya informó que retuvo no se compensa: primero se descuenta. */
+function exigirRetencionesDescontadas(
+  { porCobrar }: CompensacionPorRegistrar,
+  cargos: ReadonlyMap<string, CargoParaCobrar>,
+  pendientes: RetencionesSinDescontar,
+): void {
+  for (const { cargoId, montoCentavos } of porCobrar) {
+    const { documento, saldoCentavos } = cargos.get(cargoId)!;
+    const pendiente = retencionSinDescontarDe(documento, pendientes);
+    if (pendiente > 0 && montoCentavos > saldoCentavos - pendiente) {
+      throw new FaltaDescontarRetencion(etiquetaDe(documento), pendiente);
+    }
   }
 }

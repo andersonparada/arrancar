@@ -42,6 +42,7 @@ const caso = () =>
       tieneMovimientosVigentes: async () => conMovimientos,
       soltarAplicacionesDelAbono: async () => 0,
       movimientosDelCargo: async () => [],
+      compensacionDelCargo: async () => null,
     },
     anulaciones,
     ajustes,
