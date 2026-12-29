@@ -4,6 +4,7 @@ import type { CondicionDeVenta } from './condicion-de-venta.js';
 import {
   CobroSobreElNetoDeRetencion,
   FacturaCambiariaDeContado,
+  PedidoDeContadoConRetencion,
   TotalDeFacturaNoCuadra,
 } from './errores-de-facturas.js';
 import { VentaInvalida } from './errores-de-ventas.js';
@@ -62,4 +63,17 @@ export function exigirCobroDentroDelNeto(cobro: {
   const { totalEnCentavos, pagadoEnCentavos, retencionesEnCentavos } = cobro;
   const neto = totalEnCentavos - retencionesEnCentavos;
   if (retencionesEnCentavos > 0 && pagadoEnCentavos > neto) throw new CobroSobreElNetoDeRetencion(neto);
+}
+
+/**
+ * Un pedido de contado obliga a cobrar al entregar todo lo que falta: a quien retiene nunca se le podría entregar, así
+ * que se rechaza al tomarlo.
+ */
+export function exigirPedidoQueSePuedaEntregar(pedido: {
+  condicion: CondicionDeVenta;
+  porEntregar: boolean;
+  retencionesEnCentavos: number;
+}): void {
+  const { condicion, porEntregar, retencionesEnCentavos } = pedido;
+  if (porEntregar && condicion === 'contado' && retencionesEnCentavos > 0) throw new PedidoDeContadoConRetencion();
 }

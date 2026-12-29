@@ -33,6 +33,16 @@ const vender = async (cambios: Record<string, unknown> = {}) => {
 };
 const codigoDe = async (cambios: Record<string, unknown>) => (await venderCertificada(e, cambios)).cuerpo.error?.codigo;
 
+/** Un cliente marcado como contribuyente especial, que retiene al pagar. */
+async function clienteQueRetiene(nombre: string, nit: string) {
+  const agente = await registrarCliente(e.cuenta, nombre, { nit });
+  await hacerAgenteElCliente(
+    { ...e, terceroId: agente.terceroId } as unknown as Parameters<typeof hacerAgenteElCliente>[0],
+    { agenteDeRetencionIva: 'contribuyente_especial' },
+  );
+  return agente;
+}
+
 const rastroDe = async (ventaId: string) => {
   const [fila] = await comoPropietario<{ cargos: number; recibos: number; ventas: number }>(
     `select (select count(*)::int from cuentas_por_cobrar.documentos where venta_id = $1) as cargos,
@@ -155,14 +165,8 @@ describe('lo que no se puede facturar no se vende', () => {
     await entorno.soporte.put(ruta, { nivel: 'empresa', valor: 'sugerir' });
   });
 
-  it('a quien retiene no se le cobra más que el neto', async () => {
-    const agente = await registrarCliente(e.cuenta, 'Agente Retenedor', { nit: '11111119' });
-    await hacerAgenteElCliente(
-      { ...e, terceroId: agente.terceroId } as unknown as Parameters<typeof hacerAgenteElCliente>[0],
-      {
-        agenteDeRetencionIva: 'contribuyente_especial',
-      },
-    );
+  it('a quien retiene no se le cobra más que el neto ni se le toma un pedido de contado', async () => {
+    const agente = await clienteQueRetiene('Agente Retenedor', '11111119');
     const grande = {
       clienteId: agente.clienteId,
       lineas: [{ productoId: e.maizId, cantidad: '100' }],
@@ -170,6 +174,13 @@ describe('lo que no se puede facturar no se vende', () => {
     };
 
     expect(await sinDejarNada(grande)).toBe('cobro_sobre_el_neto_de_retencion');
+
+    const pedido = {
+      ...{ ...grande, entrega: 'pendiente', anticipo: { naturaleza: 'bien' } },
+      pagos: [{ medioId: e.medios.efectivo, monto: '500.00' }],
+    };
+    expect(await sinDejarNada(pedido)).toBe('pedido_de_contado_con_retencion');
+    expect((await venderCertificada(e, { ...pedido, condicion: 'mixto' })).estado).toBe(201);
   });
 
   it('el producto exento lleva su base legal al documento', async () => {
@@ -213,6 +224,29 @@ describe('un pedido con certificador', () => {
       pendienteDeCertificar: true,
       cargoId: null,
     });
+  });
+});
+
+describe('un pedido cuyo anticipo rebotó', () => {
+  it('la cambiaria sale con el abono por todo lo que el cliente debe', async () => {
+    const cheque = { medioId: e.medios.cheque, monto: '500.00', referencia: '8812', bancoDelCheque: 'Industrial' };
+    const tomado = await vender({
+      ...{ formaId: e.formaCambiariaId, clienteId: e.clienteId, condicion: 'mixto', pagos: [cheque] },
+      ...{ entrega: 'pendiente', anticipo: { naturaleza: 'bien' } },
+    });
+    const [recibo] = await comoPropietario<{ id: string }>(
+      'select id from cuentas_por_cobrar.cobros where venta_id = $1',
+      [tomado.id],
+    );
+    const rechazo = await e.dueno.post(`/api/${P}/cobros/${recibo!.id}/rechazar`, {
+      ...{ motivo: 'Sin fondos', yaSalioDeLaCaja: true },
+    });
+    expect(rechazo.estado, JSON.stringify(rechazo.cuerpo)).toBe(200);
+
+    const entregado = await e.dueno.post(`${VENTAS}/${tomado.id}/entregar`, { pagos: [] });
+
+    expect(entregado.estado, JSON.stringify(entregado.cuerpo)).toBe(200);
+    expect((await solicitudDe(tomado.id))!.documento.abonos).toMatchObject([{ montoCentavos: 112_000 }]);
   });
 });
 

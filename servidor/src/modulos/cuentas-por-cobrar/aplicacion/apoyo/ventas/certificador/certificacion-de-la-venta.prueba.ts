@@ -68,6 +68,16 @@ describe('pedir la factura de una venta', () => {
     expect(ordenes.solicitarEmision).not.toHaveBeenCalled();
   });
 
+  it('no toma de contado el pedido de quien retiene, aunque el anticipo quepa en el neto', async () => {
+    const { certificacion, ordenes } = preparar(venta({ fechaDeEntrega: null, pagadoCentavos: 500 }));
+    ordenes.revisarEnElLibro.mockResolvedValue({ retencionesCentavos: 100 });
+
+    await expect(certificacion.pedir(operador, 'v')).rejects.toMatchObject({
+      codigo: 'pedido_de_contado_con_retencion',
+    });
+    expect(ordenes.revisarEmision).not.toHaveBeenCalled();
+  });
+
   it('no admite la cambiaria de contado ni una línea sin concepto', async () => {
     const contado = preparar(venta({ tipoDte: 'FCAM' }));
     const sinConcepto = preparar(

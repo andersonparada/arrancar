@@ -9,6 +9,7 @@ import type { LineaPorCertificar } from '../../dominio/documento-por-certificar.
 import type { TipoDeFacturaConCertificador } from '../../dominio/forma-con-certificador.js';
 import { formasDeVenta } from './formas-de-venta.tablas.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
+import { conChequeRechazado } from './pago-con-cheque-rechazado.sql.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { ventas } from './ventas.tablas.js';
 
@@ -48,11 +49,18 @@ export class VentaPorCertificarDrizzle implements VentasPorCertificar {
     };
   }
 
+  /** Como en la entrega: el dinero de un cheque rechazado nunca entró y no descuenta lo que la factura deja fiado. */
   private async pagado(ventaId: string): Promise<number> {
     const [fila] = await transaccionEnCurso()
       .select({ total: sql<string>`coalesce(sum(${pagosDeVenta.monto}), 0)::text` })
       .from(pagosDeVenta)
-      .where(and(eq(pagosDeVenta.ventaId, ventaId), eq(pagosDeVenta.vigente, true)));
+      .where(
+        and(
+          eq(pagosDeVenta.ventaId, ventaId),
+          eq(pagosDeVenta.vigente, true),
+          sql`not ${conChequeRechazado('pagos_de_venta')}`,
+        ),
+      );
     return aCentavos(fila?.total ?? '0');
   }
 

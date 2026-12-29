@@ -8,7 +8,11 @@ import {
   lineasFacturables,
 } from '../../../../dominio/documento-por-certificar.js';
 import { FacturaCambiariaDeContado } from '../../../../dominio/errores-de-facturas.js';
-import { exigirCobroDentroDelNeto, lineasParaElLibro } from '../../../../dominio/venta-con-factura.js';
+import {
+  exigirCobroDentroDelNeto,
+  exigirPedidoQueSePuedaEntregar,
+  lineasParaElLibro,
+} from '../../../../dominio/venta-con-factura.js';
 import { exigirIdentificacion } from '../../../../dominio/receptor-de-factura.js';
 import type { ModulosDeLaCertificacion } from '../../../puertos/puertos-de-formas-con-certificador.js';
 import type {
@@ -37,6 +41,16 @@ export interface DependenciasDeCertificacion {
 const CAMBIARIAS = ['FCAM', 'FCAP', 'FCRP', 'FCPC'];
 export const RECURSO_DE_LA_SOLICITUD = 'cuentas-por-cobrar.ventas';
 
+/** @throws LineaNoFacturable si una línea no tiene concepto de ingreso. */
+function lineasConConcepto(venta: VentaPorCertificar) {
+  const lineas = lineasFacturables(venta.lineas);
+  const sinConcepto = lineas.find((linea) => !linea.conceptoDeIngresoId);
+  if (sinConcepto) {
+    throw new LineaNoFacturable(`El producto «${sinConcepto.descripcion}» no tiene concepto de ingreso: asígnele uno.`);
+  }
+  return lineas;
+}
+
 /**
  * Lo que se revisa antes de dar por buena una venta con certificador (concepto, retención, identificación y documento)
  * y, si ya se entregó, la solicitud de la factura. Todo en la transacción de la venta: si algo falla, no queda nada.
@@ -58,22 +72,21 @@ export class CertificacionDeLaVenta {
     return ordenes.revisarEmision(operador, pedido);
   }
 
-  /** Concepto de ingreso en cada línea y que lo cobrado no pase de lo que el cliente paga si retiene. */
+  /** Concepto de ingreso en cada línea y, si el cliente retiene, que se pueda cobrar solo el neto. */
   private async exigirElLibro(operador: Operador, venta: VentaPorCertificar, fecha: string): Promise<void> {
     if (CAMBIARIAS.includes(venta.tipoDte) && venta.condicion === 'contado') throw new FacturaCambiariaDeContado();
-    const lineas = lineasFacturables(venta.lineas);
-    const sinConcepto = lineas.find((linea) => !linea.conceptoDeIngresoId);
-    if (sinConcepto) {
-      throw new LineaNoFacturable(
-        `El producto «${sinConcepto.descripcion}» no tiene concepto de ingreso: asígnele uno.`,
-      );
-    }
+    const lineas = lineasConConcepto(venta);
     const { retencionesCentavos } = await this.dependencias.ordenes.revisarEnElLibro(operador, {
       ...{ fechaEmision: fecha, tipoDte: venta.tipoDte, clienteId: venta.clienteId },
       lineas: lineasParaElLibro(
         lineas,
         lineas.map((linea) => linea.totalCentavos),
       ),
+    });
+    exigirPedidoQueSePuedaEntregar({
+      condicion: venta.condicion,
+      porEntregar: !venta.fechaDeEntrega,
+      retencionesEnCentavos: retencionesCentavos,
     });
     exigirCobroDentroDelNeto({
       totalEnCentavos: venta.totalCentavos,
