@@ -62,6 +62,8 @@ export class CobrosDeVenta {
         ...{ montoCentavos: cobro.montoCentavos, destinoDelDinero: destino },
       });
     }
+    // Con todos los pagos aplicados: cada uno cambia lo que queda pendiente para los demás.
+    for (const { cobroId } of recibos) await this.dependencias.cobros.fijarReserva(cobroId);
     await this.dependencias.publicadorEventos.publicar(eventos);
     return recibos;
   }

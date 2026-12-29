@@ -90,6 +90,9 @@ export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
       );
   }
 
+  /** Este repositorio no entrega recibos: los que sí, usan `RepositorioDeCobrosConReserva`. */
+  async fijarReserva(_cobroId: string): Promise<void> {}
+
   async agregarRetenciones(
     cobro: Pick<Cobro, 'id' | 'clienteId'>,
     retenciones: readonly RetencionPorAplicar[],

@@ -86,6 +86,7 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     const { cobro, evento } = await this.guardar(operador, pedido, { ...porGuardar, huella });
     await publicadorEventos.publicar([evento]);
     await this.ajustes.guardar(operador, cobro, porGuardar.diferencias);
+    await this.dependencias.cobros.fijarReserva(cobro.id);
     const avisos = [...revisado.avisos, ...porGuardar.efecto.avisos, ...delDinero];
     return detalleDelCobro(lecturas, cobro.id, avisos);
   }

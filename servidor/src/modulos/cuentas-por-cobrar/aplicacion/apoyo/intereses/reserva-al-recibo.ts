@@ -48,6 +48,7 @@ export class FijarReservaDelRecibo {
     const cobro = await intereses.cobro(cobroId);
     if (!cobro) return;
     const reserva = reservaDe(await pendienteAlRecibo(this.dependencias, cobro));
-    if (reserva.monto !== null) await intereses.guardarReserva(cobroId, reserva);
+    // Se escribe también «sin reserva»: un cálculo posterior en la misma transacción reemplaza al anterior.
+    await intereses.guardarReserva(cobroId, reserva);
   }
 }

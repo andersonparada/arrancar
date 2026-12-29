@@ -48,6 +48,9 @@ const pacto = (archivoId: string, cambios: Record<string, unknown> = {}) => ({
 const encender = () =>
   e.propietario.post(`${RUTA}/encender`, { motivo: 'Lo pide el dueño', versionDelAviso: VERSION_DEL_AVISO });
 
+const pendienteDe = async (cargoId: string): Promise<string> =>
+  (await calculo()).cargos.find((cargo: { cargoId: string }) => cargo.cargoId === cargoId).pendiente;
+
 const reservaDe = async (cobroId: string) => (await e.propietario.get(`${RUTA}/recibos/${cobroId}`)).cuerpo;
 /** Los recibos que se vuelven a imprimir más adelante: sin mora y con la reserva de su momento. */
 let sinMora: string;
@@ -176,6 +179,42 @@ describe('encendido', () => {
       permisos: ['cuentas-por-cobrar.documentos.ver'],
     });
     expect((await ajeno.get(`${RUTA}/recibos/${vieja.id}`)).estado).toBe(403);
+  });
+
+  it('reserva con lo retenido ya descontado: lo que nunca fue saldo pendiente no genera interés', async () => {
+    const otra = await e.facturar('10000.00', { fechaEmision: sumarDias(HOY, -90) });
+    // El cliente es agente de retención: la factura ya trae la retención esperada y el cobro la descuenta.
+    const cobro = await e.cobrar({
+      ...{ forma: 'deposito', medio: 'transferencia', monto: '5000.00', cuentaBancariaId: e.cuentaBancariaId },
+      aplicaciones: [{ cargoId: otra.id, monto: '5000.00' }],
+      retenciones: [{ retencionId: otra.retencion!.id }],
+    });
+    expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+    const pendiente = await pendienteDe(otra.id);
+    expect(Number(pendiente)).toBeGreaterThan(0);
+    expect((await reservaDe(cobro.cuerpo.id)).monto).toBe(pendiente);
+  });
+
+  it('no reserva el documento de interés que el mismo cobro deja en cero con retención y diferencia', async () => {
+    const otra = await e.facturar('10000.00', { fechaEmision: sumarDias(HOY, -90) });
+    const papel = await e.facturar('100.00');
+    const documentado = await e.propietario.post(`${RUTA}/documentar`, {
+      ...{ clienteId: e.clienteId, documentoId: papel.id },
+      lineas: [{ cargoId: otra.id, importe: '100.00' }],
+    });
+    expect(documentado.estado, JSON.stringify(documentado.cuerpo)).toBe(204);
+    const cobro = await e.cobrar({
+      ...{ forma: 'deposito', medio: 'transferencia', monto: '589.50', cuentaBancariaId: e.cuentaBancariaId },
+      aplicaciones: [
+        { cargoId: otra.id, monto: '500.00' },
+        { cargoId: papel.id, monto: '89.50' },
+      ],
+      retencionesNuevas: [{ cargoId: papel.id, regla: 'iva_otro_agente', base: '89.29', monto: '10.00' }],
+      diferenciasMenores: [{ cargoId: papel.id, monto: '0.50' }],
+    });
+    expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+    expect((await e.documento(papel.id)).saldo).toBe('0.00');
+    expect((await reservaDe(cobro.cuerpo.id)).monto).toBe(await pendienteDe(otra.id));
   });
 
   it('al apagarlo deja de calcular y lo cobrado sigue en la cartera', async () => {
