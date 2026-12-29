@@ -67,6 +67,13 @@ export function rutasDePagosComponidas(): FastifyPluginAsync {
   return rutasDePagos(new PagosControlador(casosDeUso()));
 }
 
+/** Las piezas con que se registra y se cambia un pago, para quien las componga además de estas rutas. */
+export function piezasDePagos() {
+  const movimientos = new MovimientosDePagosDrizzle();
+  const paraRegistrar = piezasParaRegistrar(piezasParaConsultar(), new PagosEnBancosEnMediador(movimientos));
+  return { paraRegistrar, paraCambiar: piezasParaCambiar(paraRegistrar, movimientos) };
+}
+
 /** El aviso de Bancos antes de cambiar un movimiento y su pregunta por los que tienen pagos. */
 function atenderABancos(paraCambiar: DependenciasDeCambiarPagos): void {
   const atender = new AtenderMovimientoPorCambiar(paraCambiar);
