@@ -14,6 +14,11 @@ export type PedidoDeOpciones = PreguntasEntreModulos['produccion.opciones_para_v
 /** Lo que lleva toda la línea de un ingrediente, en la unidad base. */
 export type IngredienteDeLinea = IngredientePreparado;
 
+/** Para registrar productos: qué artículos se hacen al momento de venderlos. Vacío sin Recetas y producción. */
+export interface RecetasAlMomento {
+  articulos(operador: Operador): Promise<string[]>;
+}
+
 /** Lo que Ventas le pide a Producción por lo que se hace al momento de venderlo, en la transacción de la venta. */
 export interface OrdenesDeProduccion {
   /** @throws RequiereProduccion con el módulo apagado, y las de la receta. */

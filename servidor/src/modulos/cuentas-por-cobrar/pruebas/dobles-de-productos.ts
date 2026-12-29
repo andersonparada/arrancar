@@ -113,3 +113,12 @@ export class ModulosDeProductosFijos {
     if (!this.activos) throw new RequiereInventarios();
   }
 }
+
+/** Los artículos con receta «al momento de venderlo»; sin Recetas y producción queda vacía. */
+export class RecetasAlMomentoFijas {
+  readonly ids: string[] = [];
+
+  async articulos(): Promise<string[]> {
+    return this.ids;
+  }
+}

@@ -21,6 +21,7 @@ const avisos = computed(() => avisosDeReceta(props.edicion, props.catalogos.dato
       <ul class="list-inside list-disc text-sm">
         <li v-for="linea in resumen.ingredientes" :key="linea">{{ linea }}</li>
       </ul>
+      <p v-if="resumen.extras" class="text-sm">{{ resumen.extras }}</p>
     </TarjetaBase>
     <p v-for="aviso in avisos" :key="aviso" class="flex items-start gap-2 text-sm">
       <TriangleAlert class="size-4 shrink-0 text-trigo-500" aria-hidden="true" />

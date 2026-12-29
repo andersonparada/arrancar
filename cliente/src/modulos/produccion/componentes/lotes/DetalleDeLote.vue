@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { TriangleAlert } from 'lucide-vue-next';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { detallesDeCostos, detallesDeLote } from '../../composables/lotes/detalles-de-lote';
+import { avisoDePendiente, detallesDeCostos, detallesDeLote } from '../../composables/lotes/detalles-de-lote';
 import { diferenciaDe, ESTADOS_DE_PERDIDA, textoDeUso, usosDe } from '../../composables/lotes/textos-de-lote';
 import type { Lote } from '../../servicios/lotes.api';
 
@@ -41,6 +41,10 @@ const usos = computed(() => usosDe(props.lote.consumos));
     <template v-if="lote.costos">
       <h2 class="font-semibold">Lo que costó</h2>
       <DatosDelRegistro :detalles="detallesDeCostos(lote.costos)" />
+      <p v-if="avisoDePendiente(lote.costos)" class="flex gap-2 text-sm" role="status">
+        <TriangleAlert class="size-4 shrink-0 text-trigo-500" aria-hidden="true" />
+        {{ avisoDePendiente(lote.costos) }}
+      </p>
     </template>
   </div>
 </template>

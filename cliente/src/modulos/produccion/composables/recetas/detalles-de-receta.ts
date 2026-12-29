@@ -33,13 +33,33 @@ export const vigenciaDe = ({ estado, vigenteDesde, numero }: Version): string =>
 export const rendimientoDe = ({ rendimiento, unidadNombre }: Version): string =>
   `${formatearCantidad(sinCeros(rendimiento))} ${unidadNombre}`;
 
-export function ingredienteDe({ articulos, veces }: RenglonVisto): string {
+export function marcasDe(seElige: boolean, sePuedeQuitar: boolean): string {
+  return (seElige ? ' · se elige al vender' : '') + (sePuedeQuitar ? ' · se puede quitar' : '');
+}
+
+interface Extras {
+  manoDeObra?: string | undefined;
+  gastosIndirectos?: string | undefined;
+  diasDeVida?: number | string | null;
+}
+
+/** Sueldos, gas y cuánto dura, en una línea; nulo si no hay nada que decir. */
+export function extrasDe({ manoDeObra, gastosIndirectos, diasDeVida }: Extras): string | null {
+  const partes = [
+    Number(manoDeObra || 0) ? `Sueldos: ${formatearMonto(manoDeObra!)}` : null,
+    Number(gastosIndirectos || 0) ? `Gas y otros: ${formatearMonto(gastosIndirectos!)}` : null,
+    diasDeVida ? `Dura ${diasDeVida} días` : null,
+  ].filter(Boolean);
+  return partes.length ? partes.join(' · ') : null;
+}
+
+export function ingredienteDe({ articulos, veces, seEligeAlVender, sePuedeQuitar }: RenglonVisto): string {
   const partes = articulos.map((a) => {
     const merma = diezDesdeMerma(a.mermaPorcentaje);
     const pierde = merma ? ` (de cada 10 se pierden ${merma})` : '';
     return `${formatearCantidad(sinCeros(a.cantidad))} ${a.unidadNombre} de ${a.articuloNombre}${pierde}`;
   });
-  return partes.join(' o ') + (veces > 1 ? ` · ${veces} veces` : '');
+  return partes.join(' o ') + (veces > 1 ? ` · ${veces} veces` : '') + marcasDe(seEligeAlVender, sePuedeQuitar);
 }
 
 export const costoDe = ({ costoEsperado }: Version): string | null =>

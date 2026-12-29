@@ -58,6 +58,11 @@ export class ApiProductos {
     return this.http.obtener<Producto[]>(RUTA);
   }
 
+  /** Los artículos con una receta que se hace al momento de venderlos; vacío sin Recetas y producción. */
+  articulosAlMomento() {
+    return this.http.obtener<string[]>(`${RUTA}/articulos-al-momento`);
+  }
+
   obtener(id: string) {
     return this.http.obtener<Producto>(`${RUTA}/${id}`);
   }

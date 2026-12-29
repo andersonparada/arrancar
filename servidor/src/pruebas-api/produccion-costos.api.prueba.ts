@@ -88,6 +88,10 @@ describe('quién registra y quién pone al día', () => {
     const delLote = actualizaciones.filter((a: { ordenId: string }) => a.ordenId === ordenId);
     expect(delLote).toMatchObject([{ monto: '37.50', estado: 'vigente' }]);
     expect(await pendientesDe(ordenId)).toEqual([]);
+    // La ficha dice lo que costó al guardar y lo que cuesta ahora.
+    const { costos } = (await propietario().get(`/api/produccion/ordenes/${ordenId}`)).cuerpo;
+    expect(costos).toMatchObject({ cambiosPuestosAlDia: '37.50', porPonerAlDia: '0.00' });
+    expect(Number(costos.costoActual)).toBeCloseTo(Number(costos.costoTotal) + 37.5, 2);
     const ajena = (await prepararLotes(entorno, 'ajenacostos')).e.cuenta.propietario;
     expect((await ajena.get(COSTOS)).cuerpo).toEqual({ pendientes: [], actualizaciones: [], veTodasLasBodegas: true });
     const ruta = `${COSTOS}/actualizaciones/${delLote[0].id}/deshacer`;

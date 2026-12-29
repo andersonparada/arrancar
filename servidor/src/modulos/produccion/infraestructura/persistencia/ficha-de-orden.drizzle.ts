@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { ajustes } from '../../../inventarios/infraestructura/persistencia/ajustes.tablas.js';
@@ -70,16 +70,34 @@ const perdidasDe = (ordenId: string): Promise<PerdidaDto[]> =>
     .where(eq(perdidasDeOrden.ordenId, ordenId))
     .orderBy(asc(ajustes.numero));
 
-function costosDe(orden: typeof ordenes.$inferSelect) {
+/** Lo puesto al día y lo que falta: un cambio de costo posterior no reescribe la orden. */
+async function cambiosDe(ordenId: string): Promise<{ puestos: bigint; pendiente: bigint }> {
+  const { rows } = await transaccionEnCurso().execute<{ puestos: string; pendiente: string }>(sql`
+    select (select coalesce(sum(monto), 0) from produccion.actualizaciones_de_costo
+             where orden_id = ${ordenId} and estado = 'vigente')::text as puestos,
+           (select coalesce(sum(monto), 0) from produccion.diferencias_de_costo
+             where orden_id = ${ordenId} and actualizacion_id is null)::text as pendiente`);
+  return { puestos: aCentavos(rows[0]!.puestos), pendiente: aCentavos(rows[0]!.pendiente) };
+}
+
+async function costosDe(orden: typeof ordenes.$inferSelect) {
   const total = orden.costoTotal ?? '0';
   const salieron = aCantidad(orden.cantidadProducida ?? '0') + aCantidad(orden.cantidadDanada);
+  const { puestos, pendiente } = await cambiosDe(orden.id);
+  const actual = aCentavos(total) + puestos;
+  const porUnidad = (centavos: bigint) => (salieron > 0n ? deCentavos(dividir(centavos * 10_000n, salieron)) : null);
   return {
     manoDeObra: orden.manoDeObra,
     gastosIndirectos: orden.gastosIndirectos,
     costoDeInsumos: orden.costoDeInsumos ?? '0',
     costoTotal: total,
     costoEsperado: orden.costoEsperado ?? '0',
-    costoPorUnidad: salieron > 0n ? deCentavos(dividir(aCentavos(total) * 10_000n, salieron)) : null,
+    costoPorUnidad: porUnidad(aCentavos(total)),
+    cambiosPuestosAlDia: deCentavos(puestos),
+    costoActual: deCentavos(actual),
+    costoActualPorUnidad: porUnidad(actual),
+    // Lo anulado deshizo sus movimientos: no queda nada que poner al día.
+    porPonerAlDia: deCentavos(orden.estado === 'terminada' ? pendiente : 0n),
   };
 }
 
@@ -102,6 +120,6 @@ export async function fichaDeOrden(id: string): Promise<OrdenDto | null> {
     consumos: await consumosDe(id),
     perdidas,
     perdidaRechazada: perdidas.some((perdida) => perdida.estado === 'rechazado'),
-    costos: costosDe(orden),
+    costos: await costosDe(orden),
   };
 }

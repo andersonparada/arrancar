@@ -9,7 +9,7 @@ import {
   prepararVentaConReceta,
   venderEnEfectivo,
 } from './soporte/escenario-de-venta-con-receta.js';
-import { articuloALaVenta } from './ventas-con-descarga.soporte.js';
+import { articuloALaVenta, crearProducto } from './ventas-con-descarga.soporte.js';
 
 const entorno = usarEntornoApi();
 
@@ -45,5 +45,11 @@ describe('con Recetas y producción apagado', () => {
     expect(normal.estado, JSON.stringify(normal.cuerpo)).toBe(201);
     expect(normal.cuerpo.avisos).toEqual([]);
     expect((await lineasDe(normal.cuerpo.id))[0]).toMatchObject({ estado: 'hecha', costo: '2.00' });
+
+    // Apagado, la receta publicada no le manda a Productos cómo descargar.
+    const alMomento = await e.cuenta.propietario.get('/api/cuentas-por-cobrar/productos/articulos-al-momento');
+    expect(alMomento.cuerpo).toEqual([]);
+    const deExistencia = { tipo: 'platillo', articuloId: split.articuloId, descarga: 'existencia' };
+    expect(await crearProducto(e, deExistencia)).toEqual(expect.any(String));
   });
 });

@@ -6,6 +6,7 @@ import type { CrearProducto } from '../aplicacion/casos-uso/productos/crear-prod
 import type { ListarProductos } from '../aplicacion/casos-uso/productos/listar-productos.js';
 import type { ObtenerProducto } from '../aplicacion/casos-uso/productos/obtener-producto.js';
 import type { VenderSinControlDeExistencia } from '../aplicacion/casos-uso/productos/vender-sin-control.js';
+import type { RecetasAlMomento } from '../aplicacion/puertos/puertos-de-produccion.js';
 import type { VincularArticulo } from '../aplicacion/casos-uso/productos/vincular-articulo.js';
 import type {
   ParamsProducto,
@@ -26,7 +27,12 @@ export interface CasosDeUsoDeProductos {
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
 export class ProductosControlador {
-  constructor(private readonly casosDeUso: CasosDeUsoDeProductos) {}
+  constructor(
+    private readonly casosDeUso: CasosDeUsoDeProductos,
+    private readonly recetas: RecetasAlMomento,
+  ) {}
+
+  articulosAlMomento = (solicitud: FastifyRequest) => this.recetas.articulos(operadorDe(solicitud));
 
   listar = (solicitud: FastifyRequest) => this.casosDeUso.listar.ejecutar(operadorDe(solicitud));
 

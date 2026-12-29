@@ -71,6 +71,8 @@ export interface ArticuloDelMostrador {
   articuloId: string;
   unidad: string;
   disponible: string;
+  /** Lo que ya se le restó por pérdidas de producción que esperan aprobación. */
+  apartado?: string;
   manejaLotes: boolean;
   lotes: LoteDelMostrador[];
 }

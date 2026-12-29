@@ -34,6 +34,11 @@ function responderPreguntas(dependencias: DependenciasDePreparar): void {
   mediador.responder(MODULO, 'produccion.opciones_para_vender', (datos, operador) =>
     opciones.ejecutar(operador, datos),
   );
+  mediador.responder(MODULO, 'produccion.articulos_al_vender', (_datos, operador) =>
+    unidadDeTrabajo.ejecutar(operador, async () => ({
+      articuloIds: await dependencias.recetas.articulosAlVender(),
+    })),
+  );
   mediador.responder(MODULO, 'produccion.ingredientes_de_lineas', ({ lineaIds }, operador) =>
     unidadDeTrabajo.ejecutar(operador, async () => ({
       lineas: [...(await preparaciones.deLineas(lineaIds))].map(([lineaId, ingredientes]) => ({

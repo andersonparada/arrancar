@@ -53,6 +53,10 @@ function aDevolucion(fila: Record<string, unknown>): DevolucionLeida {
 /** Lo de la línea de arriba (un combo junta sus componentes, que no llevan dinero pero sí costo). */
 const PROPIA = sql`filter (where h.id = l.id)`;
 
+/** El costo que la devolución regresó a la bodega; lo hecho al momento, el de sus ingredientes. */
+const COSTO_DEVUELTO = sql`(s.signo * sum(coalesce(x.costo_al_registrar, i.costo,
+  case when x.destino_de_receta is not null then 0 end)))::text`;
+
 /**
  * Lo devuelto como líneas de venta en negativo, en la fecha de la devolución; la anulación de una devolución lo vuelve a
  * sumar en la suya. El costo es el que la devolución regresó a la bodega.
@@ -61,11 +65,10 @@ export async function lineasDevueltas(filtro: FiltroDeLineas): Promise<LineaLeid
   const filas = await filasDe<Record<string, unknown>>(sql`
     select v.id as "ventaId", v.fecha::text as fecha, null::text as "fechaDeAnulacion", ${NUMERO_DE_VENTA} as numero,
       v.clase, c.nombre as caja, l.descripcion as producto, l.tipo, l.estado_de_descarga as "estadoDeDescarga",
-      (s.signo * coalesce(sum(x.cantidad) ${PROPIA}, 0))::text as cantidad,
+      l.articulo_id as "articuloId", v.regimen_iva as "regimenIva", (s.signo * coalesce(sum(x.cantidad) ${PROPIA}, 0))::text as cantidad,
       (s.signo * sum(x.monto))::text as total,
       (s.signo * ${sinIva(filtro.tasaDeIva, sql`sum(x.monto)`)})::text as "ingresoSinIva",
-      '0' as descuento, null::text as "descuentoDadoPor", (s.signo * sum(coalesce(x.costo_al_registrar, i.costo,
-        case when x.destino_de_receta is not null then 0 end)))::text as costo,
+      '0' as descuento, null::text as "descuentoDadoPor", ${COSTO_DEVUELTO} as costo,
       ${nombreDeUsuario('v.vendida_por')} as vendedor
     from cuentas_por_cobrar.devoluciones_de_venta d
     cross join lateral (select -1 as signo where ${enElPeriodo('d.fecha', filtro)}

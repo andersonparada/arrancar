@@ -29,14 +29,14 @@ function usarPasos(edicion: Ref<EdicionDeReceta>) {
 }
 
 /** La primera vez crea la receta; después (también si publicar falló) guarda sobre la misma. */
-function usarEscritura(recetaId: string | undefined) {
+function usarEscritura(recetaId: string | undefined, informar: (aviso: string) => void) {
   let guardadaComo = recetaId;
   return async function escribir(datos: DatosDeReceta, yPublicar: boolean): Promise<string> {
     const receta: Receta = guardadaComo
       ? await apiRecetas.guardarBorrador(guardadaComo, datos)
       : await apiRecetas.crear(datos);
     guardadaComo = receta.id;
-    if (yPublicar) await apiRecetas.publicar(receta.id, hoyEnIso());
+    if (yPublicar) (await apiRecetas.publicar(receta.id, hoyEnIso())).avisos?.forEach(informar);
     return receta.id;
   };
 }
@@ -69,9 +69,9 @@ export function usarFormularioDeReceta(recetaId: string | undefined) {
   const catalogos = usarCatalogosDeReceta();
   const { enviando, errores, enviar } = usarFormulario();
   const pasos = usarPasos(edicion);
-  const escribir = usarEscritura(recetaId);
-  const apertura = usarApertura(recetaId, edicion);
   const avisos = usarAvisos();
+  const escribir = usarEscritura(recetaId, avisos.info);
+  const apertura = usarApertura(recetaId, edicion);
   const router = useRouter();
 
   /** Guarda el borrador y, si se pidió, lo pone en uso desde hoy. */

@@ -65,6 +65,11 @@ export function rutasProductos(
     const ver = proteger({ permiso: 'cuentas-por-cobrar.productos.ver' });
 
     app.get(RUTA, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.listar });
+    app.get(`${RUTA}/articulos-al-momento`, {
+      schema: { tags: etiquetas },
+      preHandler: ver,
+      handler: controlador.articulosAlMomento,
+    });
     app.get(`${RUTA}/:productoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
     rutasDeEscritura(app, controlador);
     rutasDeExistencia(app, controlador);

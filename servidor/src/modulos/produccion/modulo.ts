@@ -5,6 +5,7 @@ import { rutasDeCostos } from './composicion/costos.js';
 import { rutasDeOrdenes } from './composicion/ordenes.js';
 import { rutasDePreguntaDeCostos } from './composicion/pregunta-de-costos.js';
 import { rutasDeRecetas } from './composicion/recetas.js';
+import { rutasDeLosReportesDeProduccion } from './composicion/reportes.js';
 import { atenderVentas } from './composicion/ventas.js';
 import { configuracionDeProduccion } from './configuracion.js';
 import { impedimentoDeCostos } from './infraestructura/impedimentos-al-desactivar.js';
@@ -37,6 +38,11 @@ export const moduloProduccion: DefinicionModulo = {
       descripcion:
         'Decidir si los sueldos y el gas entran al costo, y poner al día (o deshacer) los costos de lo que se hace aquí',
     },
+    { clave: 'produccion.reportes.ver', descripcion: 'Ver los reportes (los de dinero también piden ver costos)' },
+    {
+      clave: 'produccion.reportes.exportar',
+      descripcion: 'Exportar los reportes a Excel (los de dinero también piden ver costos)',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeProduccion,
@@ -47,6 +53,7 @@ export const moduloProduccion: DefinicionModulo = {
     rutasDeCostos(),
     respuestaDeLlavesDeEnlace(),
     atenderVentas(),
+    rutasDeLosReportesDeProduccion(),
     // generador: rutas
   ]),
 };

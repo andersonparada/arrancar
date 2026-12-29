@@ -15,6 +15,7 @@ export interface CostosDeProduccionDelMes {
   gastosIndirectos: PasadoYGastado;
   /** Sin cuenta enlazada a la mano de obra no se distingue de los demás gastos: se compara todo junto. */
   manoDeObraSinCuenta?: boolean;
+  manoDeObraNoDeducible?: number;
 }
 
 const excesoDe = (que: string, { pasado, gastado, enOtrosGastos }: PasadoYGastado): string[] =>

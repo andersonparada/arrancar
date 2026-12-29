@@ -67,6 +67,11 @@ export function usarGuardadoDeLote({ edicion, propuesta, actualizar, alDia }: Co
   const guardado = ref<{ orden: Lote; avisos: string[] } | null>(null);
   const avisos = usarAvisos();
 
+  // Lo que se corrige deja de mostrar su error.
+  watch(edicion, () => {
+    if (Object.keys(errores.value).length) errores.value = {};
+  });
+
   function frenar(): boolean {
     const falta = faltaParaGuardar(edicion.value, propuesta.value);
     const sinContestar = preguntas.value && preguntasPendientes(edicion.value, preguntas.value);
