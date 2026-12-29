@@ -50,10 +50,7 @@ async function conAnotado(fecha: string, novedades: object[], mal?: object) {
 /** Lo anotado mal se anula en «Novedades». */
 async function anotarYAnular(planillaId: string, novedad: object): Promise<void> {
   const [anotada] = (await exito(planillaId, 'novedades', { novedades: [novedad] })) as { id: string }[];
-  const anulada = await cuenta.propietario.post(`${RUTA_DE_NOVEDADES}/${anotada!.id}/anular`, {
-    motivo: 'Mal anotado.',
-  });
-  expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBeLessThan(300);
+  await anular(anotada!.id);
 }
 
 const resolver = (id: string, fecha: string, { accion = 'volver_dia_comun', personas = [de.trabajadorId] } = {}) =>
@@ -73,6 +70,33 @@ async function resuelto(id: string, fecha: string, accion?: string): Promise<voi
 
 async function quitar(asuetoId: string): Promise<void> {
   expect((await cuenta.propietario.delete(`${RUTA_DE_ASUETOS}/${asuetoId}`)).estado).toBe(204);
+}
+
+/** Un día común sobre un medio asueto, resuelto con «Pagar con recargo»: queda la mañana y la tarde recargada. */
+async function medioAsuetoRecargado(fecha: string): Promise<{ id: string; asuetoId: string }> {
+  const creado = await cuenta.propietario.post(RUTA_DE_ASUETOS, { ...datosDelAsueto(fecha), medioDia: true });
+  const { id } = await conAnotado(fecha, [novedadDeDias(de, fecha)]);
+  expect((await resolver(id, fecha, { accion: 'pagar_con_recargo' })).estado).toBe(200);
+  return { id, asuetoId: creado.cuerpo.id as string };
+}
+
+async function noTrabajoConElDiaEntero(fecha: string, { id, asuetoId }: { id: string; asuetoId: string }) {
+  const entero = await cuenta.propietario.put(`${RUTA_DE_ASUETOS}/${asuetoId}`, datosDelAsueto(fecha));
+  expect(entero.estado, JSON.stringify(entero.cuerpo)).toBe(200);
+  await resuelto(id, fecha, 'no_trabajo');
+}
+
+async function anularLaManana(fecha: string): Promise<void> {
+  const [manana] = await comoPropietario<{ id: string }>(
+    `select id from planilla.novedades where trabajador_id = $1 and fecha = $2 and estado = 'vigente' and clase = 'dias'`,
+    [de.trabajadorId, fecha],
+  );
+  await anular(manana!.id);
+}
+
+async function anular(novedadId: string): Promise<void> {
+  const anulada = await cuenta.propietario.post(`${RUTA_DE_NOVEDADES}/${novedadId}/anular`, { motivo: 'Mal anotado.' });
+  expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBeLessThan(300);
 }
 
 const vigentes = (fecha: string, trabajadorId = de.trabajadorId) =>
@@ -147,16 +171,34 @@ describe('«Volver día común» (QA-17)', () => {
 
   it('en medio asueto quita la mañana que agregó el botón y deja el día como estaba', async () => {
     const fecha = '2026-03-25';
-    const medio = { ...datosDelAsueto(fecha), medioDia: true };
-    const creado = await cuenta.propietario.post(RUTA_DE_ASUETOS, medio);
-    const { id } = await conAnotado(fecha, [novedadDeDias(de, fecha)]);
-    await resuelto(id, fecha, 'pagar_con_recargo');
-    await quitar(creado.cuerpo.id as string);
+    const { id, asuetoId } = await medioAsuetoRecargado(fecha);
+    await exito(id, 'calcular');
+    await quitar(asuetoId);
 
     await resuelto(id, fecha);
 
     expect(await vigentes(fecha)).toEqual([{ clase: 'dias', cantidad: '1.00' }]);
   }, 120_000);
+
+  it.each([
+    { caso: 'a mano en «Novedades»', fecha: '2026-04-15', quitarla: anularLaManana },
+    { caso: 'con «No trabajó», ya de día entero', fecha: '2026-04-22', quitarla: noTrabajoConElDiaEntero },
+  ])(
+    'en medio asueto, la mañana del botón anulada $caso no revive',
+    async ({ fecha, quitarla }) => {
+      const { id, asuetoId } = await medioAsuetoRecargado(fecha);
+      await quitarla(fecha, { id, asuetoId });
+      await quitar(asuetoId);
+      await exito(id, 'calcular');
+
+      const rechazado = await resolver(id, fecha);
+
+      expect(rechazado.cuerpo.error?.codigo, JSON.stringify(rechazado.cuerpo)).toBe('dia_comun_no_se_resuelve_asi');
+      expect(rechazado.cuerpo.error?.mensaje).toContain('La mañana');
+      expect(await vigentes(fecha)).toEqual([{ clase: 'horas_en_descanso_o_asueto', cantidad: '4.00' }]);
+    },
+    120_000,
+  );
 
   it('un recargo sin ese dato no se adivina: dice quién y cuándo, y no traba a las demás', async () => {
     const fecha = '2026-04-08';

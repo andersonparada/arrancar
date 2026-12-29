@@ -18,7 +18,7 @@ export interface LoReemplazado {
 
 /**
  * Lo que guardaron los recargos de la persona: nunca se adivina por la hora de la anulación (QA-17).
- * @throws DiaComunNoSeResuelveAsi si no se guardó o si además hay algo que el botón no puso.
+ * @throws DiaComunNoSeResuelveAsi si no se guardó, si además hay algo que el botón no puso o si ya no está la mañana que puso.
  */
 export async function loReemplazado(
   consultas: Pick<ConsultasDeDiasComunes, 'reemplazos' | 'anulados'>,
@@ -41,12 +41,23 @@ function juntar(registros: ReemplazoDelRecargo[], recargo: RecargoEnDiaComun) {
   const idsAnulados = registros
     .flatMap(({ comunesAnuladas }) => comunesAnuladas ?? [])
     .filter((id) => !mananas.includes(id));
+  if (idsAnulados.length > 0) exigirSoloLoDelBoton(registros, recargo, quien);
+  return { idsAnulados, mananas };
+}
+
+/** Restituir pagaría de más si hay algo que el botón no puso, o si la mañana que puso se anuló a mano o con «No trabajó». */
+function exigirSoloLoDelBoton(registros: ReemplazoDelRecargo[], recargo: RecargoEnDiaComun, quien: string): void {
+  const mananas = registros.flatMap(({ mananaAgregadaId }) => mananaAgregadaId ?? []);
+  const vigentes = recargo.comunes.map(({ novedadId }) => novedadId);
+  if (mananas.some((id) => !vigentes.includes(id))) {
+    throw new DiaComunNoSeResuelveAsi(
+      `La mañana que «Pagar con recargo» le anotó a ${quien} ya no está: anule sus horas en «Novedades» y anote allí lo que trabajó ese día.`,
+    );
+  }
   const aMano = registros.some(({ comunesAnuladas }) => comunesAnuladas?.length === 0);
-  const ajeno = recargo.comunes.some(({ novedadId }) => !mananas.includes(novedadId));
-  if (idsAnulados.length > 0 && (aMano || ajeno)) {
+  if (aMano || vigentes.some((id) => !mananas.includes(id))) {
     throw new DiaComunNoSeResuelveAsi(
       `El recargo de ${quien} no es lo único anotado después de «Pagar con recargo»: anule sus horas en «Novedades» y deje anotado solo lo que trabajó.`,
     );
   }
-  return { idsAnulados, mananas };
 }
