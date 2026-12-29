@@ -1,4 +1,5 @@
 import type { DatosDeLaDevolucion } from '../../../puertos/puertos-de-tramites-fel.js';
+import { ensayarEnElLibro } from '../../ensayo-en-el-libro.js';
 import { DineroDevuelto } from '../dinero-devuelto.js';
 import type { DevolucionAutorizada } from '../ejecucion-de-la-devolucion.js';
 import { PreparadorDeLaDevolucion, type PlanDeDevolucion } from '../preparador.js';
@@ -6,7 +7,7 @@ import { autorizarDevolucion } from '../segunda-persona.js';
 import type { SolicitudDeDevolucionDeVenta } from '../../../dto/devolucion-de-venta.dto.js';
 import type { Operador } from '../../../../../core/compartido/aplicacion/operador.js';
 import type { DependenciasDeDevolverConCertificador } from './dependencias.js';
-import { armarLaNota } from './documento-de-la-nota.js';
+import { armarLaNota, type NotaArmada } from './documento-de-la-nota.js';
 import { huellaDelPlan } from './huella-del-plan.js';
 
 interface NotaPedida {
@@ -31,10 +32,36 @@ export class PedirLaNota {
     const { plan, hoy } = autorizada;
     const tramiteId = crypto.randomUUID();
     const nota = { operador, plan, tramiteId, motivo: solicitud.motivo, hoy };
-    const { pedido, lineasDelLibro } = await armarLaNota(this.dependencias, nota);
+    const armada = await armarLaNota(this.dependencias, nota);
+    await this.exigirQueSePuedaAnotar(operador, { plan, hoy, armada });
+    const { pedido, lineasDelLibro } = armada;
     const { solicitudId } = await this.dependencias.solicitudes.pedir(operador, pedido);
     const tipoDte = pedido.documento.tipoDte as DatosDeLaDevolucion['tipoDte'];
     await this.anotarElTramite(autorizada, { tramiteId, solicitudId, tipoDte, lineasDelLibro });
+  }
+
+  /**
+   * La nota certificada no se deshace: antes de pedirla se revisa que el libro la admita, con el tope de IVA que una
+   * rebaja anterior pudo gastar. Que no pase de lo que queda de la factura ya lo exige el dinero devuelto.
+   * @throws las del Libro de ventas.
+   */
+  private async exigirQueSePuedaAnotar(
+    operador: Operador,
+    { plan, hoy, armada }: { plan: PlanDeDevolucion; hoy: string; armada: NotaArmada },
+  ): Promise<void> {
+    const { unidadDeTrabajo, notas } = this.dependencias;
+    const { pedido, lineasDelLibro, facturaEnElLibroId } = armada;
+    const { tipoDte, receptor } = pedido.documento;
+    await ensayarEnElLibro(unidadDeTrabajo, (numeracion) =>
+      notas.registrarNota(operador, {
+        ...{ tipoDte: tipoDte as DatosDeLaDevolucion['tipoDte'], ...numeracion, fechaEmision: hoy },
+        clienteId: plan.venta.clienteId!,
+        receptor: { tipoDeIdentificacion: receptor.clase, nit: receptor.identificacion, nombre: receptor.nombre },
+        documentoDeLaFacturaId: facturaEnElLibroId,
+        ivaDelDteCentavos: null,
+        lineas: lineasDelLibro,
+      }),
+    );
   }
 
   private async autorizar(operador: Operador, solicitud: SolicitudDeDevolucionDeVenta): Promise<DevolucionAutorizada> {

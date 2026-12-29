@@ -9277,5 +9277,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `contabilidad` 0048. Detalle y pendientes en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C11».
 - **2026-12-29 (Factura electrónica C12):** nota de débito y rebaja sin devolver desde la ficha de la venta certificada,
   con servidor y pantallas; el interés por mora cobrado así queda ligado a su nota. Sin factura electrónica o con la del
-  portal nada cambia. Migraciones `cuentas-por-cobrar` 0072 y 0073. Detalle y pendientes en
+  portal nada cambia. Migraciones `cuentas-por-cobrar` 0072 a 0075 (tope de la rebaja, línea que corrige cuando hay
+  distinto IVA, interés en trámite visible sin la caja y envío idempotente). Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C12».

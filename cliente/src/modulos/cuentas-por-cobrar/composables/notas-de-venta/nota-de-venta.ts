@@ -22,6 +22,8 @@ export const notaNueva = ({ conceptoSugeridoId, conceptos }: NotasDeLaVenta): No
   monto: '',
   motivo: '',
   interes: false,
+  lineaId: null,
+  claveDeIdempotencia: crypto.randomUUID(),
 });
 
 /** Al marcar el interés se propone todo lo pendiente; la rebaja no lo lleva. */
@@ -30,7 +32,10 @@ export function conInteres(nota: NotaPedida, interes: boolean, pendiente: string
   return { ...nota, clase: 'debito', interes: true, monto: pendiente, motivo: nota.motivo || MOTIVO_DEL_INTERES };
 }
 
-export function faltasDeLaNota(nota: NotaPedida, pendiente: string | null): Record<string, string> {
+type ReglasDeLaVenta = Pick<NotasDeLaVenta, 'interesPendiente' | 'lineasPorElegir'>;
+
+export function faltasDeLaNota(nota: NotaPedida, datos: ReglasDeLaVenta): Record<string, string> {
+  const { interesPendiente: pendiente, lineasPorElegir } = datos;
   const faltas: Record<string, string> = {};
   if (!(Number(nota.monto) > 0)) faltas.monto = 'Escriba un monto mayor que cero.';
   else if (nota.interes && Number(nota.monto) > Number(pendiente)) {
@@ -38,6 +43,7 @@ export function faltasDeLaNota(nota: NotaPedida, pendiente: string | null): Reco
   }
   if (nota.motivo.trim().length < 5) faltas.motivo = 'Escriba por qué (al menos 5 letras).';
   if (!nota.conceptoDeIngresoId) faltas.conceptoDeIngresoId = 'Elija el concepto de ingreso.';
+  if (lineasPorElegir.length > 0 && !nota.lineaId) faltas.lineaId = 'Elija la línea que corrige.';
   return faltas;
 }
 

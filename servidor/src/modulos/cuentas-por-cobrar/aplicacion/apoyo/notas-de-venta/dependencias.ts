@@ -18,7 +18,11 @@ import type { CertificacionesDeVentas } from '../../puertos/puertos-de-certifica
 import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { RepositorioDeDevolucionesDeVenta } from '../../puertos/puertos-de-devoluciones-de-venta.js';
 import type { OrdenesDeNotas } from '../../puertos/puertos-de-facturas.js';
-import type { ConceptosDeIngresoActivos, NotasDeVenta } from '../../puertos/puertos-de-notas-de-venta.js';
+import type {
+  ConceptosDeIngresoActivos,
+  NotasDeVenta,
+  NotasSobreLaFactura,
+} from '../../puertos/puertos-de-notas-de-venta.js';
 import type { TramitesFel } from '../../puertos/puertos-de-tramites-fel.js';
 import type { CertificacionesDelCertificador } from '../../puertos/puertos-de-venta-certificada.js';
 import type { DependenciasDeIntereses } from '../intereses/dependencias-de-intereses.js';
@@ -46,6 +50,7 @@ export interface DependenciasDeNotasDeVenta {
   permisosDeUsuario: PermisosDeUsuario;
   modulos: { estanActivos(operador: Operador): Promise<boolean> };
   notas: NotasDeVenta;
+  notasSobreLaFactura: NotasSobreLaFactura;
   ventas: Pick<RepositorioDeDevolucionesDeVenta, 'leerVenta' | 'bloquearVenta'>;
   porCertificar: VentasPorCertificar;
   certificaciones: CertificacionesDeVentas;

@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PedidoDeEmision } from '../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
-import { aLineaDeDocumento, emitidoEn } from '../../../dominio/documento-por-certificar.js';
-import { tratamientoDeLaNota, type TipoDeNotaDeVenta } from '../../../dominio/nota-de-venta.js';
+import { aLineaDeDocumento, emitidoEn, lineasFacturables } from '../../../dominio/documento-por-certificar.js';
+import { lineasPorElegir, tratamientoDeLaNota, type TipoDeNotaDeVenta } from '../../../dominio/nota-de-venta.js';
 import { RECURSO_DE_NOTAS_DE_VENTA, type DependenciasDeNotasDeVenta } from './dependencias.js';
 import type { SituacionDeLaVenta } from './situacion.js';
 
@@ -16,13 +16,16 @@ export interface NotaPorArmar {
   montoCentavos: number;
   motivo: string;
   interes: boolean;
+  lineaId?: string | null;
   hoy: string;
 }
 
-/** El interés es un servicio; lo demás es un bien si la venta solo llevó bienes. */
-function lineaDeLaNota({ situacion, montoCentavos, motivo, interes }: NotaPorArmar) {
-  const { lineas } = situacion.detalle;
-  const soloBienes = lineas.every((linea) => linea.tipo !== 'servicio');
+/** El interés es un servicio; lo demás es un bien si lo que corrige son bienes. */
+function lineaDeLaNota({ situacion, montoCentavos, motivo, interes, lineaId }: NotaPorArmar) {
+  const facturadas = lineasFacturables(situacion.detalle.lineas);
+  const elegida = lineasPorElegir(situacion.detalle.lineas).filter((linea) => linea.lineaId === lineaId);
+  const corregidas = elegida.length > 0 ? elegida : facturadas;
+  const soloBienes = corregidas.every((linea) => linea.tipo !== 'servicio');
   return aLineaDeDocumento({
     tipo: !interes && soloBienes ? 'producto' : 'servicio',
     descripcion: interes ? DESCRIPCION_DEL_INTERES : motivo.slice(0, LARGO_DEL_MOTIVO),
@@ -31,7 +34,7 @@ function lineaDeLaNota({ situacion, montoCentavos, motivo, interes }: NotaPorArm
     descuentoCentavos: 0,
     totalCentavos: montoCentavos,
     conceptoDeIngresoId: null,
-    ...tratamientoDeLaNota(lineas),
+    ...tratamientoDeLaNota(situacion.detalle.lineas, lineaId),
   });
 }
 
@@ -81,10 +84,16 @@ export async function pedidoDeLaNota(
 /** La línea con que la nota se anota en el Libro de ventas. */
 export const lineaDelLibro = (
   { detalle }: Pick<SituacionDeLaVenta, 'detalle'>,
-  datos: { conceptoDeIngresoId: string; montoCentavos: number; motivo: string; interes: boolean },
+  datos: {
+    conceptoDeIngresoId: string;
+    montoCentavos: number;
+    motivo: string;
+    interes: boolean;
+    lineaId?: string | null;
+  },
 ) => ({
   conceptoDeIngresoId: datos.conceptoDeIngresoId,
   descripcion: datos.interes ? DESCRIPCION_DEL_INTERES : datos.motivo.slice(0, LARGO_DEL_MOTIVO),
   totalCentavos: datos.montoCentavos,
-  claseFiscal: tratamientoDeLaNota(detalle.lineas).claseFiscal,
+  claseFiscal: tratamientoDeLaNota(detalle.lineas, datos.lineaId).claseFiscal,
 });

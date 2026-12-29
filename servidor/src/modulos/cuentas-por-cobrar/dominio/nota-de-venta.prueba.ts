@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   exigirInteresDeLaNota,
+  lineasPorElegir,
   razonParaNoHacerNota,
   tipoDeNotaDeVenta,
   tratamientoDeLaNota,
@@ -49,10 +50,33 @@ describe('nota de débito y rebaja', () => {
     expect(razonParaNoHacerNota({ ...venta, claseDeReceptor: 'cf', notasAConsumidorFinal: true })).toBeNull();
   });
 
-  it('hereda la clase fiscal si la venta es toda igual; mezclada, va gravada', () => {
-    const exenta = linea({ claseFiscal: 'exenta', escenarioDeExencion: 9 });
-    expect(tratamientoDeLaNota([exenta, exenta])).toEqual({ claseFiscal: 'exenta', escenarioDeExencion: 9 });
-    expect(tratamientoDeLaNota([exenta, linea({})])).toEqual({ claseFiscal: 'gravada', escenarioDeExencion: null });
+  const gravada = linea({ lineaId: 'g', totalCentavos: 11_200 });
+  const exenta = linea({ lineaId: 'e', claseFiscal: 'exenta', escenarioDeExencion: 9, totalCentavos: 20_000 });
+  const comoLaExenta = { claseFiscal: 'exenta', escenarioDeExencion: 9 };
+
+  it('hereda el tratamiento de la factura si es uno solo, sin preguntar', () => {
+    expect(tratamientoDeLaNota([exenta, exenta])).toEqual(comoLaExenta);
+    expect(lineasPorElegir([exenta, exenta])).toEqual([]);
+  });
+
+  it('con gravado y exento (caso I) pide la línea y hereda la suya; nunca supone gravada', () => {
+    expect(lineasPorElegir([gravada, exenta])).toHaveLength(2);
+    expect(() => tratamientoDeLaNota([gravada, exenta])).toThrow('elija la línea');
+    expect(() => tratamientoDeLaNota([gravada, exenta], 'otra')).toThrow('elija la línea');
+    expect(tratamientoDeLaNota([gravada, exenta], 'e')).toEqual(comoLaExenta);
+    expect(tratamientoDeLaNota([gravada, exenta], 'g')).toEqual({ claseFiscal: 'gravada', escenarioDeExencion: null });
+  });
+
+  it('dos escenarios de exención también se eligen', () => {
+    const otra = linea({ lineaId: 'o', claseFiscal: 'exenta', escenarioDeExencion: 3 });
+    expect(() => tratamientoDeLaNota([exenta, otra])).toThrow('elija la línea');
+    expect(tratamientoDeLaNota([exenta, otra], 'o')).toEqual({ claseFiscal: 'exenta', escenarioDeExencion: 3 });
+  });
+
+  it('el combo no cuenta: se factura lo que lo compone', () => {
+    const combo = linea({ tipo: 'combo' });
+    expect(tratamientoDeLaNota([combo, exenta, exenta])).toEqual(comoLaExenta);
+    expect(lineasPorElegir([combo, exenta])).toEqual([]);
   });
 
   it('el interés va solo en la de débito y hasta lo pendiente', () => {

@@ -18,6 +18,7 @@ const datos: NotasDeLaVenta = {
   conceptos: [{ id: 'c1', nombre: 'Ventas' }],
   conceptoSugeridoId: 'c1',
   interesPendiente: '12.50',
+  lineasPorElegir: [],
   notas: [],
 };
 
@@ -33,14 +34,29 @@ describe('nota de débito y rebaja', () => {
   it('con el interés propone lo pendiente y el motivo, y no deja cobrar más', () => {
     const nota = conInteres({ ...notaNueva(datos), clase: 'rebaja' }, true, datos.interesPendiente);
     expect(nota).toMatchObject({ clase: 'debito', interes: true, monto: '12.50', motivo: 'Intereses por mora' });
-    expect(faltasDeLaNota(nota, '12.50')).toEqual({});
-    expect(faltasDeLaNota({ ...nota, monto: '12.51' }, '12.50').monto).toContain('no puede cobrar más');
+    expect(faltasDeLaNota(nota, datos)).toEqual({});
+    expect(faltasDeLaNota({ ...nota, monto: '12.51' }, datos).monto).toContain('no puede cobrar más');
     expect(conInteres(nota, false, '12.50').interes).toBe(false);
   });
 
   it('dice qué falta en cada campo', () => {
     const nueva = { ...notaNueva(datos), conceptoDeIngresoId: '' };
-    expect(Object.keys(faltasDeLaNota(nueva, null))).toEqual(['monto', 'motivo', 'conceptoDeIngresoId']);
+    expect(Object.keys(faltasDeLaNota(nueva, { ...datos, interesPendiente: null }))).toEqual([
+      'monto',
+      'motivo',
+      'conceptoDeIngresoId',
+    ]);
+  });
+
+  it('con gravado y exento pide la línea que corrige', () => {
+    const mezclada = { ...datos, lineasPorElegir: [{ id: 'l1', nombre: 'Maíz' }] };
+    const nota = { ...notaNueva(mezclada), monto: '5.00', motivo: 'Flete de la venta' };
+    expect(Object.keys(faltasDeLaNota(nota, mezclada))).toEqual(['lineaId']);
+    expect(faltasDeLaNota({ ...nota, lineaId: 'l1' }, mezclada)).toEqual({});
+  });
+
+  it('cada ventana nueva lleva su propia clave', () => {
+    expect(notaNueva(datos).claveDeIdempotencia).not.toBe(notaNueva(datos).claveDeIdempotencia);
   });
 
   it('el resumen dice el total, el efecto y los avisos del libro', () => {

@@ -27,6 +27,8 @@ export interface NotaArmada {
   pedido: PedidoDeEmision;
   /** Las mismas líneas, como se anotan en el libro al certificarse. */
   lineasDelLibro: LineaDeFacturaDeUnaVenta[];
+  /** La factura que corrige, en el Libro de ventas. */
+  facturaEnElLibroId: string;
 }
 
 /** Lo que se devuelve de la línea de la factura: su misma clase fiscal, con la cantidad y el valor devueltos. */
@@ -81,7 +83,7 @@ async function documentoDe(dependencias: DependenciasDeDevolverConCertificador, 
     abonos: [],
     notaSobre: notaSobre(factura, motivo),
   };
-  return { documento, venta, devueltas };
+  return { documento, venta, devueltas, facturaEnElLibroId: factura.documentoDeLibroId! };
 }
 
 /** La nota de crédito (o de abono) de lo que se devuelve, por la conexión por la que salió la factura. */
@@ -90,7 +92,7 @@ export async function armarLaNota(
   datos: NotaPorPedir,
 ): Promise<NotaArmada> {
   const { operador, plan, tramiteId } = datos;
-  const { documento, venta, devueltas } = await documentoDe(dependencias, datos);
+  const { documento, venta, devueltas, facturaEnElLibroId } = await documentoDe(dependencias, datos);
   const solicitud = await dependencias.solicitudes.deLaVenta(operador, plan.venta.id);
   const pedido: PedidoDeEmision = {
     ...{ recurso: RECURSO_DE_LA_NOTA, documentoId: tramiteId, documento },
@@ -98,5 +100,5 @@ export async function armarLaNota(
     topeDeConsumidorFinalCentavos: await dependencias.ajustes.topeDeConsumidorFinalCentavos(operador),
     notaAConsumidorFinal: venta.receptor.clase === 'cf',
   };
-  return { pedido, lineasDelLibro: lineasDelLibro(devueltas) };
+  return { pedido, lineasDelLibro: lineasDelLibro(devueltas), facturaEnElLibroId };
 }

@@ -25,6 +25,8 @@ export interface NotasDeLaVenta {
   tipoDeRebaja: TipoDeNota;
   conceptos: { id: string; nombre: string }[];
   conceptoSugeridoId: string | null;
+  /** Vacías si la factura tiene un solo tratamiento del IVA. */
+  lineasPorElegir: { id: string; nombre: string }[];
   /** El interés por mora que se puede cobrar con nota de débito. */
   interesPendiente: string | null;
   notas: NotaDeVenta[];
@@ -36,6 +38,9 @@ export interface NotaPedida {
   monto: string;
   motivo: string;
   interes: boolean;
+  lineaId: string | null;
+  /** Una por cada vez que se abre la ventana: repetir el envío no pide otra nota. */
+  claveDeIdempotencia: string;
 }
 
 export interface RevisionDeNota {
@@ -60,7 +65,7 @@ export class ApiNotasDeVenta {
   }
 
   pedir(ventaId: string, nota: NotaPedida) {
-    return this.http.crear<{ id: string; avisos: string[] }>(rutaDe(ventaId), nota);
+    return this.http.crear<{ id: string; avisos: string[]; repetida: boolean }>(rutaDe(ventaId), nota);
   }
 
   descargar(ventaId: string, notaId: string, tipo: TipoDeArchivo) {

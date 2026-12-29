@@ -31,7 +31,9 @@ const nota = z.object({
     .regex(/^(?=.*[1-9])\d{1,12}(\.\d{1,2})?$/, 'Escriba un monto mayor que cero, con hasta dos decimales'),
   motivo: z.string().trim().min(5, 'Escriba el motivo (al menos 5 letras)').max(200),
   interes: z.boolean().default(false),
+  lineaId: z.uuid().nullish(),
 });
+const notaPorPedir = nota.extend({ claveDeIdempotencia: z.uuid() });
 
 /** El archivo certificado de una nota. */
 function descarga(app: Parameters<FastifyPluginAsyncZod>[0], casos: CasosDeUsoDeNotasDeVenta): void {
@@ -65,7 +67,7 @@ export function rutasDeNotasDeVenta(casos: CasosDeUsoDeNotasDeVenta): FastifyPlu
       handler: (solicitud) => casos.revisar.ejecutar(operadorDe(solicitud), { ...solicitud.body, ...solicitud.params }),
     });
     app.post(RUTA, {
-      schema: { tags, params: conVenta, body: nota },
+      schema: { tags, params: conVenta, body: notaPorPedir },
       preHandler: crear,
       handler: async (solicitud, respuesta) => {
         const pedido = { ...solicitud.body, ...solicitud.params };

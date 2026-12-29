@@ -1180,14 +1180,20 @@ inventario y **nada se mueve hasta que se certifica**; entonces se anota en el L
 abono) con los mismos eventos de C6. Rechazada, no cambia nada.
 
 - Tabla `cuentas_por_cobrar.notas_de_venta` (en lugar de `cargo_id` lleva `documento_id`, que sirve para cargo y abono).
-  Migraciones: `cuentas-por-cobrar` 0072 y 0073.
+  Migraciones: `cuentas-por-cobrar` 0072 a 0075.
 - Permiso `cuentas-por-cobrar.notas-de-venta.crear` (requiere Factura electrónica); se ve con `ventas.ver`. No hay `.ver`
   propio porque un permiso de ver no puede depender de un módulo. Ningún rol lo recibe por migración.
 - Solo ventas certificadas, entregadas y vigentes, con ficha de cliente y factura a NIT o CUI (a CF solo si la
   instalación admite notas a CF). Antes de pedirla se ensaya en el Libro (tope, concepto, período).
 - Una nota en trámite por venta. Mientras tanto no se anula ni se devuelve (`AR014`) ni se documenta o condona ese
   interés; con una anulación o devolución en trámite no se piden notas.
-- Clase fiscal: la de las líneas si todas coinciden; si no, gravada.
+- Clase fiscal: la de las líneas facturadas (sin el combo) si todas coinciden; si no (gravado y exento, o dos
+  escenarios), la persona elige la línea que corrige y la nota hereda la suya. Nunca se supone «gravada».
+- **Tope de la rebaja:** con nota de crédito o de abono, las rebajas y devoluciones más la nueva no pasan de la factura
+  más sus notas de débito (el Libro no limita la de abono). La devolución se ensaya en el Libro antes de pedir su nota.
+- Pedirla es idempotente (`claveDeIdempotencia`, una por cada vez que se abre la ventana).
+- El interés en trámite lo ve también quien no tiene la caja (función `cargos_con_interes_en_nota`) y el cargo se toma
+  antes de calcularlo.
 - **Interés por mora:** solo en nota de débito, dentro de los dos meses de la factura, régimen que la admita, hasta lo
   pendiente y con `intereses.documentar`. Al certificarse queda ligado (`documentado`) con el cálculo de cuando se pidió.
 - Venta de control y factura del portal: sin cambios (la ruta responde 404 y la ficha no muestra nada).

@@ -33,7 +33,7 @@ watch(
     intentado.value = false;
   },
 );
-const faltas = computed(() => (intentado.value ? faltasDeLaNota(nota.value, props.datos.interesPendiente) : {}));
+const faltas = computed(() => (intentado.value ? faltasDeLaNota(nota.value, props.datos) : {}));
 const clases = computed(() => [
   { valor: 'debito' as const, texto: 'Cobrar de más (nota de débito)' },
   {
@@ -42,6 +42,7 @@ const clases = computed(() => [
   },
 ]);
 const conceptos = computed(() => props.datos.conceptos.map((c) => ({ valor: c.id, texto: c.nombre })));
+const lineas = computed(() => props.datos.lineasPorElegir.map((l) => ({ valor: l.id, texto: l.nombre })));
 const interes = computed({
   get: () => nota.value.interes,
   set: (si: boolean) => (nota.value = conInteres(nota.value, si, props.datos.interesPendiente)),
@@ -55,7 +56,7 @@ watch(
 
 function pedir(): void {
   intentado.value = true;
-  if (Object.keys(faltasDeLaNota(nota.value, props.datos.interesPendiente)).length > 0) return;
+  if (Object.keys(faltasDeLaNota(nota.value, props.datos)).length > 0) return;
   emit('pedir', { ...nota.value, motivo: nota.value.motivo.trim() });
 }
 </script>
@@ -68,6 +69,15 @@ function pedir(): void {
         v-if="datos.interesPendiente && nota.clase === 'debito'"
         v-model="interes"
         :etiqueta="`Cobrar el interés por mora (pendiente ${formatearMonto(datos.interesPendiente)})`"
+      />
+      <CampoSelector
+        v-if="lineas.length"
+        v-model="nota.lineaId"
+        etiqueta="Línea de la factura que corrige"
+        ayuda="La factura tiene líneas con distinto IVA: la nota lleva el de la que elija."
+        :opciones="lineas"
+        :error="faltas.lineaId ?? errores.lineaId"
+        requerido
       />
       <CampoTexto
         v-model="nota.monto"

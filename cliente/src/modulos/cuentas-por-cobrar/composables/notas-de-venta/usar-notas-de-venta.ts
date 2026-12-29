@@ -37,9 +37,13 @@ function usarPeticionDeNota(ventaId: string, alPedir: () => Promise<void>) {
   async function revisarYPedir(nota: NotaPedida): Promise<void> {
     const revision = await apiNotasDeVenta.revisar(ventaId, nota);
     if (!(await avisos.confirmar(confirmacionDeLaNota(nota, revision)))) return;
-    await apiNotasDeVenta.pedir(ventaId, nota);
+    const { repetida } = await apiNotasDeVenta.pedir(ventaId, nota);
     abierta.value = false;
-    avisos.exito('Nota pedida. Nada cambia hasta que la SAT la certifique.');
+    avisos.exito(
+      repetida
+        ? 'Esa nota ya se había pedido: no se pidió otra.'
+        : 'Nota pedida. Nada cambia hasta que la SAT la certifique.',
+    );
     await alPedir();
   }
 

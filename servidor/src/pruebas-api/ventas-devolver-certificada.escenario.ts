@@ -46,6 +46,7 @@ export function usarDevolucionesCertificadas(entorno: EntornoApi) {
     vender,
     pedido,
     motorNuevo: () => (motor = new MotorDePrueba()),
+    trabajar: () => trabajar(motor),
     aNit: () => vender({ clienteId: e.clienteId }),
     deTres: () =>
       vender({

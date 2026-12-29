@@ -36,7 +36,7 @@ function anotarEnElLibro(
   { aviso, nota, situacion, fechaEmision }: NotaCertificada & { fechaEmision: string },
 ) {
   const { receptor } = situacion.detalle;
-  const { tipoDte, conceptoDeIngresoId, montoCentavos, motivo } = nota;
+  const { tipoDte, conceptoDeIngresoId, montoCentavos, motivo, lineaId } = nota;
   const interes = nota.interes !== null;
   return libro.registrarNota(operador, {
     ...{ tipoDte, serie: aviso.serie!, numero: aviso.numero! },
@@ -44,7 +44,7 @@ function anotarEnElLibro(
     receptor: { tipoDeIdentificacion: receptor.clase, nit: receptor.identificacion, nombre: receptor.nombre },
     documentoDeLaFacturaId: situacion.factura.documentoDeLibroId!,
     ivaDelDteCentavos: aviso.dte.ivaCentavos,
-    lineas: [lineaDelLibro(situacion, { conceptoDeIngresoId, montoCentavos, motivo, interes })],
+    lineas: [lineaDelLibro(situacion, { conceptoDeIngresoId, montoCentavos, motivo, interes, lineaId })],
     motivoDelMesDeclarado: aviso.motivoDelMesDeclarado,
   });
 }

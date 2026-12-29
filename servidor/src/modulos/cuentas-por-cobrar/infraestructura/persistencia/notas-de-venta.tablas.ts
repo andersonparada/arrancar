@@ -26,6 +26,7 @@ import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { lista } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
+import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { ventas } from './ventas.tablas.js';
 
 /** La caja directa no se asigna a nadie: sus notas las ve quien ve sus ventas. */
@@ -40,7 +41,8 @@ type ColumnasDeLaNota = Record<
   | 'estado'
   | 'tipoDte'
   | 'monto'
-  | 'interes',
+  | 'interes'
+  | 'lineaId',
   AnyPgColumn
 >;
 
@@ -49,6 +51,11 @@ const llaves = (t: ColumnasDeLaNota) => [
     name: 'notas_de_venta_venta_fk',
     columns: [t.ventaId, t.empresaId],
     foreignColumns: [ventas.id, ventas.empresaId],
+  }),
+  foreignKey({
+    name: 'notas_de_venta_linea_fk',
+    columns: [t.lineaId, t.ventaId, t.empresaId],
+    foreignColumns: [lineasDeVenta.id, lineasDeVenta.ventaId, lineasDeVenta.empresaId],
   }),
   foreignKey({
     name: 'notas_de_venta_concepto_fk',
@@ -93,6 +100,10 @@ export const notasDeVenta = esquemaCuentasPorCobrar.table(
     /** Lo calculado al pedirla: es lo que se anota como cobrado al certificarse. */
     interes: jsonb().$type<InteresDeLaNota>(),
     solicitudId: uuid().notNull(),
+    /** La línea de la factura que corrige, cuando hay más de un tratamiento del IVA. */
+    lineaId: uuid(),
+    claveDeIdempotencia: uuid(),
+    hashDelContenido: text(),
     certificacionId: uuid(),
     /** El cargo (débito) o el abono (rebaja) que dejó en la cartera. */
     documentoId: uuid(),
@@ -107,6 +118,7 @@ export const notasDeVenta = esquemaCuentasPorCobrar.table(
     uniqueIndex('notas_de_venta_una_en_tramite')
       .on(t.ventaId)
       .where(sql`estado = 'en_tramite'`),
+    uniqueIndex('notas_de_venta_clave_unica').on(t.empresaId, t.claveDeIdempotencia),
     index('notas_de_venta_venta_idx').on(t.ventaId, t.creadoEn),
     politicaPorEmpresa(),
     politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', LOS_DE_LA_DIRECTA),

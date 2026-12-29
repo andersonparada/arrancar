@@ -1,7 +1,8 @@
 /** Nota de débito y rebaja sobre una venta que facturó el certificador (§8.5, FEL-C12). Sin base ni red. */
+import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import { tipoDeNotaDe } from './camino-de-devolucion.js';
-import type { LineaPorCertificar } from './documento-por-certificar.js';
+import { lineasFacturables, type LineaPorCertificar } from './documento-por-certificar.js';
 import type { ClaseFiscalDeProducto } from './producto.js';
 import type { ReceptorDeLaVenta } from './receptor-de-factura.js';
 
@@ -64,13 +65,41 @@ export interface TratamientoFiscal {
   escenarioDeExencion: number | null;
 }
 
-/** La nota hereda la clase fiscal de la venta si todas sus líneas la comparten; si no, va gravada. */
-export function tratamientoDeLaNota(lineas: readonly LineaPorCertificar[]): TratamientoFiscal {
-  const [primera] = lineas;
-  const igual = (linea: LineaPorCertificar) =>
-    linea.claseFiscal === primera!.claseFiscal && linea.escenarioDeExencion === primera!.escenarioDeExencion;
-  if (!primera || !lineas.every(igual)) return { claseFiscal: 'gravada', escenarioDeExencion: null };
-  return { claseFiscal: primera.claseFiscal, escenarioDeExencion: primera.escenarioDeExencion };
+/** La nota lleva el tratamiento de lo que corrige: hay que decir qué línea cuando la factura mezcla tratamientos. */
+export class NotaSinLineaElegida extends DatoInvalido {
+  readonly codigo = 'elija_la_linea_que_corrige';
+
+  constructor() {
+    super('La factura tiene líneas con distinto tratamiento del IVA: elija la línea que corrige la nota.');
+  }
+}
+
+const mismoTratamiento = (una: LineaPorCertificar, otra: LineaPorCertificar) =>
+  una.claseFiscal === otra.claseFiscal && una.escenarioDeExencion === otra.escenarioDeExencion;
+
+/** Las líneas de la factura entre las que hay que elegir; ninguna si todas llevan el mismo tratamiento. */
+export function lineasPorElegir(lineas: readonly LineaPorCertificar[]): LineaPorCertificar[] {
+  const facturadas = lineasFacturables(lineas);
+  return facturadas.every((linea) => mismoTratamiento(linea, facturadas[0]!)) ? [] : facturadas;
+}
+
+/** Cómo se ofrece la línea en el selector: qué es, por cuánto y cómo tributa. */
+export function nombreDeLaLinea({ descripcion, totalCentavos, claseFiscal, escenarioDeExencion }: LineaPorCertificar) {
+  const escenario = escenarioDeExencion === null ? '' : `, escenario ${escenarioDeExencion}`;
+  const tratamiento = claseFiscal === 'exenta' ? `exenta${escenario}` : 'gravada';
+  return `${descripcion} · Q${deCentavos(totalCentavos)} (${tratamiento})`;
+}
+
+/**
+ * El tratamiento que hereda la nota: el de la factura si es uno solo y, si no, el de la línea elegida. Nunca se supone.
+ * @throws NotaSinLineaElegida
+ */
+export function tratamientoDeLaNota(lineas: readonly LineaPorCertificar[], lineaId?: string | null): TratamientoFiscal {
+  const porElegir = lineasPorElegir(lineas);
+  const linea =
+    porElegir.length === 0 ? lineasFacturables(lineas)[0] : porElegir.find((una) => una.lineaId === lineaId);
+  if (!linea) throw new NotaSinLineaElegida();
+  return { claseFiscal: linea.claseFiscal, escenarioDeExencion: linea.escenarioDeExencion };
 }
 
 /** El interés solo se cobra con nota de débito, y nunca más de lo pendiente. */

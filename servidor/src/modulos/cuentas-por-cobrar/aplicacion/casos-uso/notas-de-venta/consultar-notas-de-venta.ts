@@ -3,7 +3,8 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { ArchivoDeFactura } from '../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
-import { tipoDeNotaDeVenta } from '../../../dominio/nota-de-venta.js';
+import { lineasPorElegir, nombreDeLaLinea, tipoDeNotaDeVenta } from '../../../dominio/nota-de-venta.js';
+import type { LineaPorCertificar } from '../../../dominio/documento-por-certificar.js';
 import type { DependenciasDeNotasDeVenta } from '../../apoyo/notas-de-venta/dependencias.js';
 import { interesCobrableDe } from '../../apoyo/notas-de-venta/interes-de-la-nota.js';
 import { situacionDeLaVenta, type SituacionDeLaVenta } from '../../apoyo/notas-de-venta/situacion.js';
@@ -28,6 +29,14 @@ async function dtoDe(
     tieneXml: !!solicitud?.tieneXml,
   };
 }
+
+const conceptoDeLaVenta = (lineas: readonly LineaPorCertificar[]): string | null =>
+  lineas.find((linea) => linea.conceptoDeIngresoId)?.conceptoDeIngresoId ?? null;
+
+const opcionesDeLinea = (lineas: readonly LineaPorCertificar[]) =>
+  lineasPorElegir(lineas)
+    .map((linea) => ({ id: linea.lineaId!, nombre: nombreDeLaLinea(linea) }))
+    .sort((una, otra) => una.nombre.localeCompare(otra.nombre, 'es'));
 
 /** Las notas de una venta certificada y lo que se puede pedir. */
 export class ConsultarNotasDeVenta extends CasoDeUsoConFuncion<string, NotasDeLaVentaDto, AsignacionesDelUsuario> {
@@ -69,7 +78,8 @@ export class ConsultarNotasDeVenta extends CasoDeUsoConFuncion<string, NotasDeLa
       razonParaNo: puede ? situacion.razon : null,
       tipoDeRebaja: tipoDeNotaDeVenta('rebaja', situacion.factura.tipoDte),
       conceptos: puedeCrear ? await this.dependencias.conceptos.listar() : [],
-      conceptoSugeridoId: situacion.detalle.lineas.find((l) => l.conceptoDeIngresoId)?.conceptoDeIngresoId ?? null,
+      lineasPorElegir: puedeCrear ? opcionesDeLinea(situacion.detalle.lineas) : [],
+      conceptoSugeridoId: conceptoDeLaVenta(situacion.detalle.lineas),
       interesPendiente: interes ? deCentavos(interes.pendienteCentavos) : null,
     };
   }

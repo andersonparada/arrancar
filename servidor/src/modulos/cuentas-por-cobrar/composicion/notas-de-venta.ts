@@ -22,6 +22,7 @@ import {
   ConceptosDeIngresoActivosDrizzle,
   NotasDeVentaDrizzle,
 } from '../infraestructura/persistencia/notas-de-venta.drizzle.js';
+import { NotasSobreLaFacturaDrizzle } from '../infraestructura/persistencia/notas-sobre-la-factura.drizzle.js';
 import { RepositorioDeDevolucionesDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones-de-venta.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { TramitesFelDrizzle } from '../infraestructura/persistencia/tramites-fel.drizzle.js';
@@ -39,6 +40,7 @@ function dependencias(): DependenciasDeNotasDeVenta {
     ahora: () => new Date(),
     modulos: new ModulosDeLaCertificacionEnRegistro(),
     notas: new NotasDeVentaDrizzle(),
+    notasSobreLaFactura: new NotasSobreLaFacturaDrizzle(),
     ventas: new RepositorioDeDevolucionesDeVentaDrizzle(),
     porCertificar: new VentaPorCertificarDrizzle(),
     tramites: new TramitesFelDrizzle(),

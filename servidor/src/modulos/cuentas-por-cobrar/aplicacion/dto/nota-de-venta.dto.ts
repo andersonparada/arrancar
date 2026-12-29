@@ -9,6 +9,10 @@ export interface PedidoDeNotaDeVenta {
   motivo: string;
   /** La nota cobra el interés por mora de la venta. */
   interes: boolean;
+  /** La línea de la factura que corrige; solo cuando las líneas tienen distinto tratamiento del IVA. */
+  lineaId?: string | null;
+  /** Solo al pedirla: repetirla con la misma clave devuelve la misma nota. */
+  claveDeIdempotencia?: string;
 }
 
 /** Lo que pasaría al pedirla: se enseña antes de confirmar. */
@@ -41,6 +45,8 @@ export interface NotasDeLaVentaDto {
   razonParaNo: string | null;
   tipoDeRebaja: TipoDeNotaDeVenta;
   conceptos: { id: string; nombre: string }[];
+  /** Por nombre; vacías si la factura tiene un solo tratamiento del IVA y no hay que elegir. */
+  lineasPorElegir: { id: string; nombre: string }[];
   /** El de la primera línea de la venta. */
   conceptoSugeridoId: string | null;
   /** El interés por mora que se puede cobrar con nota de débito; nulo si no hay o no puede documentarlo. */

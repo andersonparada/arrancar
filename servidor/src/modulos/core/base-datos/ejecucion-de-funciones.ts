@@ -43,6 +43,8 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'core.tomar_correos_pendientes(integer,integer)',
   'core.transaccion_de_superacceso()',
   'cuentas_por_cobrar.autorizadora_de_operacion(uuid)',
+  // FEL-C12: ven las notas en trámite de cualquier caja; solo devuelven el cargo cuyo interés ya se pidió.
+  'cuentas_por_cobrar.cargos_con_interes_en_nota(uuid[])',
   'cuentas_por_cobrar.continuidad_de_numeracion(uuid,integer)',
   'cuentas_por_cobrar.depositos_de_caja_con_nota(uuid)',
   // VCJ-6: ven las ventas de todas las cajas y devuelven un número o un sí o no. Las dos «empresas_con_…» cuentan entre
