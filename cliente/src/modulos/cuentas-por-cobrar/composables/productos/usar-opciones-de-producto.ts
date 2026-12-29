@@ -22,10 +22,14 @@ export function usarOpcionesDeProducto() {
   const conceptos = ref<ConceptoDeIngresoParaElegir[] | null>([]);
   const productos = ref<Producto[]>([]);
   const exenciones = ref<{ numero: number; texto: string }[]>([]);
+  const alMomento = ref<string[]>([]);
 
   onMounted(async () => {
     if (usarSesion().moduloActivo('facturacion-fel')) {
       exenciones.value = await apiOpcionesDeProducto.escenariosDeExencion().catch(() => []);
+    }
+    if (usarSesion().moduloActivo('produccion')) {
+      alMomento.value = await apiProductos.articulosAlMomento().catch(() => []);
     }
     [articulos.value, conceptos.value, productos.value] = await Promise.all([
       traerOpcional('inventarios.articulos.ver', () => apiOpcionesDeProducto.articulos()),
@@ -34,5 +38,5 @@ export function usarOpcionesDeProducto() {
     ]);
   });
 
-  return { articulos, conceptos, productos, exenciones };
+  return { articulos, conceptos, productos, exenciones, alMomento };
 }

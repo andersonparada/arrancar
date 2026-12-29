@@ -123,6 +123,15 @@ export class RepositorioDeRecetasDrizzle implements RepositorioDeRecetas {
     return filas.map((fila) => fila.articuloId);
   }
 
+  async articulosAlVender(): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ articuloId: recetas.articuloId })
+      .from(recetas)
+      .innerJoin(versiones, eq(versiones.recetaId, recetas.id))
+      .where(and(eq(recetas.activa, true), eq(recetas.seHace, 'al_vender'), eq(versiones.estado, 'publicada')));
+    return filas.map((fila) => fila.articuloId);
+  }
+
   async seUsaComoIngrediente(articuloId: string): Promise<boolean> {
     const filas = await ingredientesPublicados()
       .where(

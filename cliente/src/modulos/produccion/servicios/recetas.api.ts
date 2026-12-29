@@ -127,7 +127,7 @@ export class ApiRecetas {
   }
 
   publicar(id: string, vigenteDesde: string) {
-    return this.http.crear<Receta>(`${RUTA}/${id}/publicar`, { vigenteDesde });
+    return this.http.crear<Receta & { avisos?: string[] }>(`${RUTA}/${id}/publicar`, { vigenteDesde });
   }
 
   cambiarForma(id: string) {

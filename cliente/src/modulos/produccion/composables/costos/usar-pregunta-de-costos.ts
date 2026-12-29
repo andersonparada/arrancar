@@ -7,6 +7,15 @@ import { apiCostos } from '../../servicios/costos.api';
 /** Las empresas donde se eligió «Contestar después»: mientras no se recargue la página, solo queda el aviso corto. */
 const pospuestas = reactive(new Set<string>());
 
+/** «Contestar después» y su regreso. */
+function posposicion(empresaId: string) {
+  return {
+    pospuesta: computed(() => pospuestas.has(empresaId)),
+    despues: () => pospuestas.add(empresaId),
+    retomar: () => pospuestas.delete(empresaId),
+  };
+}
+
 /** La pregunta inicial de sueldos y gas, solo para quien puede contestarla. */
 export function usarPreguntaDeCostos() {
   const sesion = usarSesion();
@@ -22,6 +31,7 @@ export function usarPreguntaDeCostos() {
     try {
       await apiCostos.contestar(incluir);
       pendiente.value = false;
+      await sesion.cargar(); // las recetas piden según la respuesta
       avisos.exito('Respuesta guardada. Vale para los lotes nuevos.');
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudo guardar la respuesta.');
@@ -30,8 +40,5 @@ export function usarPreguntaDeCostos() {
     }
   }
 
-  const pospuesta = computed(() => pospuestas.has(empresaId));
-  const despues = () => pospuestas.add(empresaId);
-  const retomar = () => pospuestas.delete(empresaId);
-  return { pendiente, pospuesta, enviando, contestar, despues, retomar };
+  return { pendiente, enviando, contestar, ...posposicion(empresaId) };
 }

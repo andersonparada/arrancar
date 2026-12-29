@@ -23,3 +23,15 @@ export const preguntaDeDescarga = (conReceta: boolean): string => (conReceta ? '
 
 export const nombresDeDescarga = (conReceta: boolean): Record<string, string> =>
   conReceta ? { existencia: 'Antes, y sale de bodega', receta: 'Al momento de venderlo' } : OPCIONES_DE_DESCARGA;
+
+/** Lo que se avisa de un artículo que se hace al momento; nulo si no lo es o ya está bien puesto. */
+export function avisoDeAlMomento(tipo: TipoDeProducto, seHaceAlMomento: boolean): string | null {
+  if (!seHaceAlMomento) return null;
+  if (tipo === 'platillo') return 'Ese artículo se hace al momento de venderlo: al vender salen sus ingredientes.';
+  return 'Ese artículo se hace al momento de venderlo: elija el tipo «Se hace aquí (con receta)».';
+}
+
+/** De un artículo que se hace al momento no hay existencia que descontar: solo cabe la receta. */
+export function ajustarAlMomento(edicion: { tipo: TipoDeProducto; descarga: string }, seHaceAlMomento: boolean): void {
+  if (seHaceAlMomento && edicion.tipo === 'platillo') edicion.descarga = 'receta';
+}

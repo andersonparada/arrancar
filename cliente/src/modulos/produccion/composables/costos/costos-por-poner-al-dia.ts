@@ -5,7 +5,7 @@ import type { LoteConCostosPendientes } from '../../servicios/costos.api';
 const lotesDe = (cantidad: number): string => (cantidad === 1 ? '1 lote' : `${cantidad} lotes`);
 
 export const fraseDePendientes = (cantidad: number): string =>
-  `Cambió el precio de compras ya usadas en ${lotesDe(cantidad)}.`;
+  `Cambió el costo de lo ya usado en ${lotesDe(cantidad)} (una compra anotada después, un flete o una rebaja).`;
 
 /** «Q 37.50 más»: se dice si el costo sube o baja, sin signos. */
 export function textoDelCambio(monto: string): string {

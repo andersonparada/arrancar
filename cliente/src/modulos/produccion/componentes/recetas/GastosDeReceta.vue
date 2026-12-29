@@ -1,15 +1,22 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { EdicionDeReceta } from '../../composables/recetas/edicion-de-receta';
 
 /** Sueldos, gas, cuánto dura y cómo se prepara. */
 const edicion = defineModel<EdicionDeReceta>({ required: true });
 const cambiar = (datos: Partial<EdicionDeReceta>): void => void (edicion.value = { ...edicion.value, ...datos });
+const sesion = usarSesion();
+const entranAlCosto = sesion.config('produccion.costos.incluir_mano_de_obra', false);
 </script>
 
 <template>
   <div class="space-y-4">
-    <div v-permiso="'produccion.costos.ver'" class="space-y-4">
+    <p v-if="!entranAlCosto" v-permiso="'produccion.costos.ver'" class="text-sm text-tierra-600 dark:text-tierra-300">
+      En esta empresa los sueldos y el gas no se suman al costo de lo que se hace aquí, por eso no se piden. Para
+      sumarlos, quien administra el sistema tiene que activarlo.
+    </p>
+    <div v-else v-permiso="'produccion.costos.ver'" class="space-y-4">
       <CampoTexto
         :model-value="edicion.manoDeObra"
         etiqueta="Sueldos de una vez (opcional)"

@@ -64,15 +64,27 @@ const movimientosDe = (grupo: SQL, alcance: AlcanceDelEstadoDeCosto) => sql`inve
 
 type ConsultaDelEstado = PeriodoDeReporte & AlcanceDelEstadoDeCosto;
 
-/** Saldo al empezar y al terminar, lo vendido (menos lo devuelto) y lo demás que salió del período. */
-const inventarioDe = ({ desde, hasta, ...alcance }: ConsultaDelEstado, grupo: SQL) => sql`select
-    coalesce(sum(m.costo_total) filter (where m.fecha < ${desde}::date), 0)::text as inicial,
-    coalesce(sum(m.costo_total) filter (where m.fecha <= ${hasta}::date), 0)::text as final,
-    coalesce(-sum(m.costo_total) filter (where m.fecha between ${desde}::date and ${hasta}::date
+/**
+ * La entrada de un traslado guarda el costo del día en que entró, y un cambio de costo posterior solo corrige la salida:
+ * vale lo que vale su salida (`movimiento_de_origen_id`), o lo recibido no cuadraría con lo enviado.
+ */
+const VALOR = sql`coalesce(
+    (select -s.costo_total from inventarios.movimientos s where s.id = m.movimiento_de_origen_id
+      and m.tipo = 'traslado' and s.tipo = 'traslado' and m.cantidad > 0), m.costo_total)`;
+
+/** Saldo al empezar y al terminar, lo vendido (menos lo devuelto), lo trasladado y lo demás que salió del período. */
+const inventarioDe = ({ desde, hasta, ...alcance }: ConsultaDelEstado, grupo: SQL) => {
+  const enElPeriodo = sql`m.fecha between ${desde}::date and ${hasta}::date`;
+  return sql`select
+    coalesce(sum(${VALOR}) filter (where m.fecha < ${desde}::date), 0)::text as inicial,
+    coalesce(sum(${VALOR}) filter (where m.fecha <= ${hasta}::date), 0)::text as final,
+    coalesce(-sum(${VALOR}) filter (where ${enElPeriodo}
       and d.clase in ('salida_por_venta', 'devolucion_de_venta')), 0)::text as vendido,
-    coalesce(-sum(m.costo_total) filter (where m.fecha between ${desde}::date and ${hasta}::date
+    coalesce(-sum(${VALOR}) filter (where ${enElPeriodo} and m.tipo = 'traslado'), 0)::text as traslados,
+    coalesce(-sum(${VALOR}) filter (where ${enElPeriodo}
       and m.tipo <> 'valor' and d.clase not in ('entrada_de_produccion', 'salida_a_produccion')), 0)::text as otras
   from ${movimientosDe(grupo, alcance)}`;
+};
 
 /** Las salidas de ingredientes de lo preparado y lo que de ellas volvió por una devolución. */
 const alVender = (periodo: PeriodoDeReporte) => sql`
@@ -108,8 +120,16 @@ async function grupoDe(periodo: ConsultaDelEstado, grupo: SQL) {
     ...saldos(fila),
     vendidoCentavos: centavos(fila, 'vendido') + centavos(ajustes, 'vendido'),
     otrasSalidasCentavos: centavos(fila, 'otras') - centavos(fila, 'vendido'),
+    trasladosCentavos: centavos(fila, 'traslados'),
     sinVenderCentavos: centavos(ajustes, 'sinVender'),
   };
+}
+
+/** Los dos grupos; lo trasladado se nombra en el terminado y, en proceso, va con las otras salidas. */
+async function inventarios(consulta: ConsultaDelEstado) {
+  const { sinVenderCentavos: deEnProceso, trasladosCentavos: _, ...enProceso } = await grupoDe(consulta, EN_PROCESO);
+  const { sinVenderCentavos: deTerminado, otrasSalidasCentavos: __, ...terminado } = await grupoDe(consulta, TERMINADO);
+  return { enProceso, terminado, sinVenderAlCostoCentavos: deEnProceso + deTerminado };
 }
 
 export async function estadoDeCosto(
@@ -117,12 +137,7 @@ export async function estadoDeCosto(
   alcance: AlcanceDelEstadoDeCosto,
 ): Promise<Omit<DatosDelEstadoDeCosto, 'conVentas'>> {
   const lotes = await una(deLosLotes(periodo));
-  const { sinVenderCentavos: deEnProceso, ...enProceso } = await grupoDe({ ...periodo, ...alcance }, EN_PROCESO);
-  const {
-    sinVenderCentavos: deTerminado,
-    otrasSalidasCentavos: _,
-    ...terminado
-  } = await grupoDe({ ...periodo, ...alcance }, TERMINADO);
+  const deInventario = await inventarios({ ...periodo, ...alcance });
   const ingredientes = centavos(await una(alVender(periodo)), 'costo');
   return {
     insumosCentavos: centavos(lotes, 'insumos'),
@@ -130,9 +145,7 @@ export async function estadoDeCosto(
     indirectosCentavos: centavos(lotes, 'indirectos'),
     cambiosDeCostoCentavos: centavos(lotes, 'cambios'),
     pendienteCentavos: centavos(lotes, 'pendiente'),
-    enProceso,
-    terminado,
+    ...deInventario,
     alVenderCentavos: ingredientes + centavos(await una(ajustesAlVender(periodo, POR_LOTE)), 'costo'),
-    sinVenderAlCostoCentavos: deEnProceso + deTerminado,
   };
 }

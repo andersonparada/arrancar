@@ -106,6 +106,10 @@ export interface Lote extends LoteEnLista {
     costoTotal: string;
     costoEsperado: string;
     costoPorUnidad: string | null;
+    cambiosPuestosAlDia?: string;
+    costoActual?: string;
+    costoActualPorUnidad?: string | null;
+    porPonerAlDia?: string;
   };
 }
 

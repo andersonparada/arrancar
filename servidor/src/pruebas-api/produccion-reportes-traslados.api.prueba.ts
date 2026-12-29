@@ -15,6 +15,7 @@ import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 
 const PERIODO = `desde=2026-01-01&hasta=${FECHA}`;
 const OTRAS = ['Menos: otras salidas, netas (pérdidas, donaciones, compras y ajustes)'];
+const TRASLADOS = 'Menos: traslados con otras bodegas, netos';
 const OTRAS_EN_PROCESO = 'Menos: otras salidas de lo que estaba en proceso';
 const AL_TERMINAR = 'Menos: producto terminado al terminar';
 
@@ -99,7 +100,8 @@ describe('el estado de costo con traslados', () => {
     await esperarCuadrado('4100.00');
     const delOrigen = await estadoDeCosto(await quienSoloVe('Sara', h.e.bodegaId));
     // Para esa persona los dos envíos sí salieron: 700.00 y 650.00.
-    expect(delOrigen[OTRAS[0]!]).toBe('1350.00');
+    expect(delOrigen[TRASLADOS]).toBe('1350.00');
+    expect(delOrigen[OTRAS[0]!]).toBeUndefined();
     expect(delOrigen[AL_TERMINAR]).toBe('2750.00');
   });
 
@@ -112,6 +114,7 @@ describe('el estado de costo con traslados', () => {
     const enTransito = await estadoDeCosto(delDestino);
     expect(enTransito[AL_TERMINAR]).toBe('0.00');
     expect(enTransito[OTRAS[0]!]).toBeUndefined();
+    expect(enTransito[TRASLADOS]).toBeUndefined();
 
     const recibido = await recibir(propietario(), documentoId, { fecha: FECHA });
     expect(recibido.estado, JSON.stringify(recibido.cuerpo)).toBeLessThan(300);
@@ -121,7 +124,23 @@ describe('el estado de costo con traslados', () => {
     const vendido = await estadoDeCosto(delDestino);
     expect(vendido[AL_TERMINAR]).toBe('260.00');
     // Para esa persona el traslado sí le entró, y la venta no es de las «otras salidas».
-    expect(vendido[OTRAS[0]!]).toBe('-650.00');
+    expect(vendido[TRASLADOS]).toBe('-650.00');
+    expect(vendido[OTRAS[0]!]).toBeUndefined();
     expect(vendido['Costo de lo vendido']).toBe('390.00');
+  });
+
+  it('un cambio de costo posterior corrige las dos puntas también para quien solo ve el destino', async () => {
+    await fijarTransito(entorno, h.e, false);
+    const bodega = await crearBodega(propietario());
+    const m = await prepararMermelada(h.e);
+    await loteConLaMitadEnviada(m, bodega);
+
+    await anotar(propietario(), lote(h.e, m, { cantidadProducida: '100', manoDeObra: '350.00' }));
+
+    // 50 frascos a 14.00: lo que salió de una bodega es lo que entró a la otra.
+    const delDestino = await estadoDeCosto(await quienSoloVe('Elena', bodega));
+    expect(delDestino[AL_TERMINAR]).toBe('700.00');
+    expect(delDestino[TRASLADOS]).toBe('-700.00');
+    expect(delDestino[OTRAS[0]!]).toBeUndefined();
   });
 });

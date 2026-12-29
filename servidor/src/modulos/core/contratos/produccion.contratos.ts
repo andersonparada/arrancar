@@ -152,6 +152,11 @@ declare module './mediador.contratos.js' {
   }
 
   interface PreguntasEntreModulos {
+    /** Los artículos con una receta activa y publicada que se hace al venderlos. */
+    'produccion.articulos_al_vender': {
+      datos: Record<string, never>;
+      respuesta: { articuloIds: string[] };
+    };
     /** De esos artículos, los que se hacen al vender y preguntan algo, según la receta que rige en la fecha. */
     'produccion.opciones_para_vender': {
       datos: { articuloIds: string[]; fecha: string };

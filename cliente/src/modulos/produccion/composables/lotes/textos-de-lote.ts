@@ -1,4 +1,4 @@
-import { formatearCantidad } from '@/modulos/core/utilidades/formato';
+import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
 import type { CausaDePerdida, ConsumoDeLote, Lote, LoteEnLista } from '../../servicios/lotes.api';
 import { aDiezmilesimas, deDiezmilesimas, sinCeros } from '../cantidades';
 
@@ -55,23 +55,30 @@ export function usosDe(consumos: ConsumoDeLote[]): UsoDeArticulo[] {
 }
 
 const cantidadDe = (valor: number, unidad: string) =>
-  `${formatearCantidad(sinCeros(deDiezmilesimas(valor)))} ${unidad}`;
+  `${formatearCantidadDeInventario(sinCeros(deDiezmilesimas(valor)))} ${unidad}`;
 
 /** «Usó 5 Libra más de lo normal»; nulo si salió lo que dice la receta. */
 export function diferenciaDe({ usada, perdida, esperada, unidad, enLaReceta }: UsoDeArticulo): string | null {
   if (!enLaReceta) return 'No está en la receta';
   const diferencia = usada + perdida - esperada;
   if (diferencia === 0 || esperada === 0) return null;
-  return `Usó ${cantidadDe(Math.abs(diferencia), unidad)} ${diferencia > 0 ? 'más' : 'menos'} de lo normal`;
+  const contando = perdida > 0 ? ', contando lo perdido' : '';
+  return `Usó ${cantidadDe(Math.abs(diferencia), unidad)} ${diferencia > 0 ? 'más' : 'menos'} de lo normal${contando}`;
 }
 
 export const textoDeUso = ({ usada, perdida, unidad }: UsoDeArticulo): string =>
   perdida > 0 ? `${cantidadDe(usada, unidad)} y ${cantidadDe(perdida, unidad)} perdidas` : cantidadDe(usada, unidad);
 
+/** Mientras espera aprobación, se dice quién la puede dar: nadie aprueba lo que anotó. */
+export const textoDeLoPerdido = ({ perdidas }: Pick<Lote, 'perdidas'>): string =>
+  perdidas.some((perdida) => perdida.estado === 'por_aprobar')
+    ? 'Lo perdido quedó anotado. Falta que otra persona lo apruebe en Ajustes; mientras tanto no se puede vender.'
+    : 'Lo perdido quedó anotado.';
+
 export const tituloDelLote = ({ numero, recetaNombre }: LoteEnLista): string => `N.º ${numero} · ${recetaNombre}`;
 
 export const salieronDe = (lote: Pick<Lote, 'cantidadProducida' | 'cantidadDanada' | 'unidadNombre'>): string => {
-  const buenos = `${formatearCantidad(sinCeros(lote.cantidadProducida))} ${lote.unidadNombre}`;
+  const buenos = `${formatearCantidadDeInventario(sinCeros(lote.cantidadProducida))} ${lote.unidadNombre}`;
   if (aDiezmilesimas(lote.cantidadDanada) === 0) return buenos;
-  return `${buenos} (con daño: ${formatearCantidad(sinCeros(lote.cantidadDanada))})`;
+  return `${buenos} (con daño: ${formatearCantidadDeInventario(sinCeros(lote.cantidadDanada))})`;
 };

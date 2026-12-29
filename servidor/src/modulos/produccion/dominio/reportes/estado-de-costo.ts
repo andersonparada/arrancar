@@ -20,7 +20,8 @@ export interface DatosDelEstadoDeCosto {
   cambiosDeCostoCentavos: number;
   /** `otrasSalidasCentavos` no incluye lo vendido: eso sigue en el costo de producción y en el de lo vendido. */
   enProceso: InventarioDeLoHecho & { otrasSalidasCentavos: number; vendidoCentavos: number };
-  terminado: InventarioDeLoHecho & { vendidoCentavos: number };
+  /** `trasladosCentavos`: lo neto que se fue a otras bodegas; solo a quien no las ve todas. */
+  terminado: InventarioDeLoHecho & { vendidoCentavos: number; trasladosCentavos?: number };
   /** Los ingredientes de lo que se hace al vender. */
   alVenderCentavos: number;
   /** Falso: la empresa no vende (ni vendió), así que las ventas no se nombran. */
@@ -68,14 +69,17 @@ function produccion(d: DatosDelEstadoDeCosto): { renglones: Renglon[]; total: nu
 function seccionDeSalidas(d: DatosDelEstadoDeCosto, total: number): SeccionDeReporte {
   const { terminado, enProceso, alVenderCentavos, sinVenderAlCostoCentavos, conVentas } = d;
   const vendido = terminado.vendidoCentavos + enProceso.vendidoCentavos + alVenderCentavos + sinVenderAlCostoCentavos;
-  const salidas = total + terminado.inicialCentavos - terminado.finalCentavos;
+  const traslados = terminado.trasladosCentavos ?? 0;
+  const salidas = total + terminado.inicialCentavos - terminado.finalCentavos - traslados;
+  const aOtrasBodegas = siHay('Menos: traslados con otras bodegas, netos', traslados);
   const fin: Renglon[] = conVentas
     ? [
+        ...aOtrasBodegas,
         ...siHay('Menos: otras salidas, netas (pérdidas, donaciones, compras y ajustes)', salidas - vendido),
         ['Costo de lo vendido', vendido],
         ...siHay('De ello, cambios de costo de lo que salió sin venderse', sinVenderAlCostoCentavos),
       ]
-    : [['Salidas de producto terminado, netas (pérdidas, donaciones y ajustes)', salidas]];
+    : [...aOtrasBodegas, ['Salidas de producto terminado, netas (pérdidas, donaciones y ajustes)', salidas]];
   const renglones: Renglon[] = [
     ['Costo total de producción', total],
     ['Más: producto terminado al empezar', terminado.inicialCentavos],

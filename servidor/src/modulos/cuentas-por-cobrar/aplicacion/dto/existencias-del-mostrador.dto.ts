@@ -11,6 +11,8 @@ export interface ArticuloDelMostradorDto {
   articuloId: string;
   unidad: string;
   disponible: string;
+  /** Lo que ya se le restó por pérdidas de producción que esperan aprobación. */
+  apartado?: string;
   manejaLotes: boolean;
   /** Solo de los artículos con lotes, y solo los que tienen existencia. */
   lotes: LoteDelMostradorDto[];

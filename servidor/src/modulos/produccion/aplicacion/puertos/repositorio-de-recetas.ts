@@ -12,6 +12,8 @@ export interface RepositorioDeRecetas {
   nombresDeArticulos(articuloIds: readonly string[]): Promise<Map<string, string>>;
   /** La receta activa de cada artículo que se hace al vender. */
   recetasAlVender(articuloIds: readonly string[]): Promise<Receta[]>;
+  /** Los artículos con una receta activa que se hace al vender y ya está en uso. */
+  articulosAlVender(): Promise<string[]>;
   agregar(receta: Receta, empresaId: string): Promise<void>;
   guardar(receta: Receta): Promise<void>;
   eliminar(id: string): Promise<void>;

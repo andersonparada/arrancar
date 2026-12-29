@@ -54,6 +54,11 @@ export interface PropiedadesDeProducto extends Omit<DatosDeProducto, 'descarga'>
   fueraDeBodega: boolean;
 }
 
+export interface SituacionDelProducto {
+  conVentas: boolean;
+  hechoAlMomento?: boolean;
+}
+
 /** Un producto con ventas no cambia lo que descarga: la copia de cada línea ya lo guardó (§24.2). */
 export class ProductoConVentas extends ReglaDeNegocioInfringida {
   readonly codigo = 'producto_con_ventas';
@@ -73,6 +78,18 @@ function escenarioQueQueda(antes: DatosDeProducto, nuevos: DatosDeProducto): num
   if (nuevos.claseFiscal === 'gravada') return null;
   const escrito = nuevos.escenarioDeExencion;
   return escrito === undefined ? (antes.escenarioDeExencion ?? null) : escrito;
+}
+
+type LoQueDescarga = Pick<PropiedadesDeProducto, 'tipo' | 'articuloId' | 'descarga'>;
+
+function cambiaLoQueYaSeVendio(
+  antes: LoQueDescarga,
+  nuevos: LoQueDescarga,
+  { hechoAlMomento = false }: SituacionDelProducto,
+): boolean {
+  if (nuevos.tipo !== antes.tipo || nuevos.articuloId !== antes.articuloId) return true;
+  const pasaAReceta = hechoAlMomento && nuevos.tipo === 'platillo' && nuevos.descarga === 'receta';
+  return nuevos.descarga !== antes.descarga && !pasaAReceta;
 }
 
 /** Revisa y normaliza lo que se escribió; el tipo manda sobre el artículo, la descarga y los componentes. */
@@ -120,12 +137,13 @@ export class Producto extends Entidad<ProductoId> {
   }
 
   /**
+   * Con ventas solo cambia la descarga de un platillo cuyo artículo se hace al momento (`hechoAlMomento`): como al
+   * cambiar la forma de la receta, cada línea ya vendida guardó la suya.
    * @throws ProductoConVentas si ya tiene ventas y se cambia su tipo, su artículo o su descarga.
    */
-  cambiarDatos(datos: DatosDeProducto, { conVentas }: { conVentas: boolean }): void {
+  cambiarDatos(datos: DatosDeProducto, situacion: SituacionDelProducto): void {
     const nuevos = datosValidos(datos);
-    const { tipo, articuloId, descarga } = this.propiedades;
-    if (conVentas && (nuevos.tipo !== tipo || nuevos.articuloId !== articuloId || nuevos.descarga !== descarga)) {
+    if (situacion.conVentas && cambiaLoQueYaSeVendio(this.propiedades, nuevos, situacion)) {
       throw new ProductoConVentas('El producto ya tiene ventas: su tipo, su artículo y su descarga no se cambian.');
     }
     const escenarioDeExencion = escenarioQueQueda(this.propiedades, nuevos);

@@ -8,6 +8,7 @@ import type {
   ArticuloDelMostradorDto,
   LoteDelMostradorDto,
 } from '../../aplicacion/dto/existencias-del-mostrador.dto.js';
+import { sinLoApartado, type Apartado } from '../../aplicacion/apoyo/ventas/apartado-del-mostrador.js';
 import { productos } from './productos.tablas.js';
 
 const cantidad = sql<string>`coalesce(sum(${existencias.cantidad}), 0)::numeric(16,4)::text`;
@@ -85,15 +86,30 @@ export async function existenciasDeArticulos(
 
 type Articulo = Awaited<ReturnType<typeof articulosALaVenta>>[number];
 
+/** Lo que las pérdidas por aprobar apartan en la bodega: existe en el papel, pero no se puede vender. */
+async function apartadoEn(bodegaId: string, ids: string[]): Promise<Apartado[]> {
+  const { rows } = await transaccionEnCurso().execute<Apartado & Record<string, unknown>>(sql`
+    select articulo_id as "articuloId", lote_id as "loteId", cantidad::text as cantidad
+      from inventarios.cantidades_apartadas(${sql.param(ids)}::uuid[])
+     where bodega_id = ${bodegaId}`);
+  return rows;
+}
+
 async function conExistencias(bodegaId: string, aLaVenta: Articulo[]): Promise<ArticuloDelMostradorDto[]> {
   if (aLaVenta.length === 0) return [];
   const ids = aLaVenta.map((articulo) => articulo.articuloId);
   const porArticulo = await disponibles(bodegaId, ids);
   const deLotes = await lotesConExistencia(bodegaId, ids);
   const lotesDe = porArticuloDe(deLotes);
-  return aLaVenta.map((articulo) => ({
-    ...articulo,
-    disponible: porArticulo.get(articulo.articuloId) ?? '0.0000',
-    lotes: lotesDe.get(articulo.articuloId) ?? [],
-  }));
+  const apartado = await apartadoEn(bodegaId, ids);
+  return aLaVenta.map((articulo) =>
+    sinLoApartado(
+      {
+        ...articulo,
+        disponible: porArticulo.get(articulo.articuloId) ?? '0.0000',
+        lotes: lotesDe.get(articulo.articuloId) ?? [],
+      },
+      apartado.filter((a) => a.articuloId === articulo.articuloId),
+    ),
+  );
 }

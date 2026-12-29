@@ -19,7 +19,9 @@ export function usarPublicacion(registro: Ref<Receta | null>) {
 
   async function publicar(): Promise<void> {
     const publicada = await enviar(async () => {
-      registro.value = await apiRecetas.publicar(registro.value!.id, vigenteDesde.value);
+      const receta = await apiRecetas.publicar(registro.value!.id, vigenteDesde.value);
+      receta.avisos?.forEach((aviso) => avisos.info(aviso));
+      registro.value = receta;
     });
     if (!publicada) return;
     publicando.value = false;

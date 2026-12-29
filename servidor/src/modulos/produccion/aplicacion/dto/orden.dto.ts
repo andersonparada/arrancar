@@ -77,6 +77,11 @@ export interface CostosDeOrdenDto {
   costoEsperado: string;
   /** Por cada uno de los que salieron; nulo si se perdió todo. */
   costoPorUnidad: string | null;
+  /** Lo que se puso al día después de guardar; `costoActual` ya lo incluye. */
+  cambiosPuestosAlDia: string;
+  costoActual: string;
+  costoActualPorUnidad: string | null;
+  porPonerAlDia: string;
 }
 
 export interface OrdenEnListaDto {

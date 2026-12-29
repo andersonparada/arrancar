@@ -24,6 +24,8 @@ import {
 import { controlaExistencias } from '../../composables/control-de-existencias';
 import { usarOpcionesDeProducto } from '../../composables/productos/usar-opciones-de-producto';
 import {
+  ajustarAlMomento,
+  avisoDeAlMomento,
   ayudaDeTipo,
   conNombresDeReceta,
   nombresDeDescarga,
@@ -35,11 +37,17 @@ import ComponentesDelCombo from './ComponentesDelCombo.vue';
 /** Los campos del producto; los usan la ventana y el formulario en página, así se ven igual. */
 defineProps<{ errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDeProducto>({ required: true });
-const { articulos, conceptos, productos, exenciones } = usarOpcionesDeProducto();
+const { articulos, conceptos, productos, exenciones, alMomento } = usarOpcionesDeProducto();
 const opcionesDeExencion = computed(() => [
   { valor: '', texto: 'Sin indicar' },
   ...exenciones.value.map(({ numero, texto }) => ({ valor: String(numero), texto })),
 ]);
+const seHaceAlMomento = computed(() => alMomento.value.includes(edicion.value.articuloId ?? ''));
+const avisoAlMomento = computed(() => avisoDeAlMomento(edicion.value.tipo, seHaceAlMomento.value));
+watch(
+  () => [seHaceAlMomento.value, edicion.value.tipo, edicion.value.descarga],
+  () => ajustarAlMomento(edicion.value, seHaceAlMomento.value),
+);
 const sesion = usarSesion();
 const conReceta = computed(() => sesion.moduloActivo('produccion'));
 // Sin recetas solo hay una forma de descargar: no se pregunta, salvo que el producto ya tenga la otra.
@@ -63,7 +71,8 @@ const opcionesDeTipo = computed(() => {
 const opcionesDeDescarga = computed(() => {
   const posibles = descargasDisponibles(conReceta.value, edicion.value.descarga);
   const nombres = nombresDeDescarga(conReceta.value || edicion.value.descarga === 'receta');
-  return opcionesDeLista(Object.fromEntries(Object.keys(posibles).map((clave) => [clave, nombres[clave]!])), false);
+  const claves = Object.keys(posibles).filter((clave) => !seHaceAlMomento.value || clave === 'receta');
+  return opcionesDeLista(Object.fromEntries(claves.map((clave) => [clave, nombres[clave]!])), false);
 });
 const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, edicion.value.id, null));
 </script>
@@ -109,10 +118,15 @@ const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, ed
         requerido
         :error="errores.descarga"
       />
-      <p v-if="edicion.descarga === 'receta'" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
+      <p
+        v-if="edicion.descarga === 'receta' && !avisoAlMomento"
+        class="mt-1 text-xs text-tierra-600 dark:text-tierra-300"
+      >
         Necesita su receta «Al momento de venderlo», ya puesta en uso. Al vender salen sus ingredientes.
       </p>
     </div>
+
+    <p v-if="avisoAlMomento" class="text-sm font-medium" role="status">{{ avisoAlMomento }}</p>
 
     <CamposDePrecio v-model="edicion" :errores="errores" />
     <ComponentesDelCombo

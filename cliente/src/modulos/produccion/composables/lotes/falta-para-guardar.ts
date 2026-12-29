@@ -18,11 +18,15 @@ function primera(revisiones: Revision[]): Falta | null {
   return mala ? falta(mala[0], mala[2]) : null;
 }
 
+/** Escrito pero no sirve: se dice cómo escribirlo. */
+const faltaDeCantidad = (escrito: string, vacio: string): string =>
+  escrito.trim() === '' ? vacio : 'Escriba un número mayor que cero, con punto para los decimales (por ejemplo, 1.5).';
+
 function faltaDeLaTanda(e: EdicionDeLote): Falta | null {
   const sinPreparada = !esCantidad(e.preparada) || !esPositiva(e.preparada);
   const entra = !e.sePerdioTodo;
   return primera([
-    ['preparada', sinPreparada, 'Escriba para cuántos preparó.'],
+    ['preparada', sinPreparada, faltaDeCantidad(e.preparada, 'Escriba para cuántos preparó.')],
     ['producida', entra && !esCantidad(e.producida), 'Escriba cuántos salieron buenos.'],
     ['danada', entra && e.danada !== '' && !esCantidad(e.danada), 'Escriba cuántos se dañaron.'],
     ['causaDelDanado', entra && esPositiva(e.danada) && !e.causaDelDanado, 'Elija por qué se dañó el producto.'],

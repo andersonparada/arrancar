@@ -10,6 +10,7 @@ import {
 } from '../../../dominio/receta.js';
 import { contenidoDe } from '../../puertos/repositorio-de-recetas.js';
 import type { RecetaDto, VistaDeRecetas } from '../../dto/receta.dto.js';
+import { avisosDeProductos } from './avisos-de-productos.js';
 import { recetaParaCambiar, RECURSO_DE_RECETAS, type DependenciasDeRecetas } from './dependencias-de-recetas.js';
 import { recetaParaVer } from './recortar-receta.js';
 import { exigirSePuedeHacerAsi } from './revisar-encaje.js';
@@ -61,13 +62,9 @@ export class CambiarFormaDeReceta {
 
   /** El producto de Ventas cambia en el mismo paso; si no se puede, se avisa. */
   private async cambiarEnVentas(operador: Operador, { articuloId, seHace }: Receta, aplicar: boolean) {
-    const descarga = seHace === 'al_vender' ? ('receta' as const) : ('existencia' as const);
-    const productos = await this.dependencias.ventas.cambiarDescarga(operador, { articuloId, descarga, aplicar });
-    if (productos.length === 0) return [];
-    const nombres = productos.map((nombre) => `«${nombre}»`).join(', ');
-    if (!aplicar) return [`Falta cambiar en Productos cómo se descarga ${nombres}.`];
-    const aviso = `En Productos se cambió cómo se descarga ${nombres}.`;
-    return seHace === 'al_vender' ? [aviso, 'Publique la receta nueva antes de venderlo.'] : [aviso];
+    const avisos = await avisosDeProductos(this.dependencias.ventas, operador, { articuloId, seHace, aplicar });
+    const faltaPublicar = aplicar && seHace === 'al_vender' && avisos.length > 0;
+    return faltaPublicar ? [...avisos, 'Publique la receta nueva antes de venderlo.'] : avisos;
   }
 
   private async inactivar(operador: Operador, receta: Receta, publicada: Version | null): Promise<void> {
