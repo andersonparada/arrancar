@@ -80,6 +80,7 @@ const { sinPermisoDeDirecta, sinTurno } = usarBloqueosDeLaFactura(puesto);
             :productos="lineas.ofrecidos.value"
             :carrito="lineas.carrito.value"
             :detalles="lineas.detalles.value"
+            :elegibles="lineas.opciones"
             :errores="errores.lineas.value"
             @agregar="lineas.agregar"
             @quitar="lineas.quitar"

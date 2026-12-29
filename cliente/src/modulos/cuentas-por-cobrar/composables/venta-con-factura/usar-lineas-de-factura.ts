@@ -6,7 +6,9 @@ import { ajustarLotes, problemaDeLotes } from '../lineas-contra-existencia';
 import type { CambioDeLotes } from '../lotes-de-la-linea';
 import { detallesPorLinea } from '../lotes-en-pantalla';
 import { cambiarLotesDeLinea } from '../edicion-de-venta';
+import type { CatalogoConOpciones } from '../opciones-de-venta';
 import { porNombre } from '../reglas-del-mostrador';
+import { usarOpcionesDeFactura } from './usar-opciones-de-factura';
 import { problemaDeConcepto } from './concepto-de-los-renglones';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { comoCarrito, lineaVacia, type LineaEnFactura } from './edicion-de-factura';
@@ -23,7 +25,7 @@ function usarRenglones(productos: () => ProductoDelMostrador[]) {
     // El precio pactado se escribe: el guardado es el menor, que no se propone.
     const propuesto = producto?.precioAlVender ? '' : (producto?.precio ?? '');
     const conPrecio = Number(propuesto) > 0 ? propuesto : '';
-    lineas.value[indice] = { ...lineas.value[indice]!, productoId, precio: conPrecio, lotes: [] };
+    lineas.value[indice] = { ...lineas.value[indice]!, productoId, precio: conPrecio, lotes: [], preparados: [] };
   }
 
   function cambiarLotes(indice: number, parte: string, cambio: CambioDeLotes): void {
@@ -52,7 +54,22 @@ function seguirLosLotes({ lineas, carrito, bodega }: ContraBodega, catalogo: Ref
   });
 }
 
-/** Los renglones frente a la bodega de la caja: totales, lotes a elegir, avisos de existencia. */
+/** Totales, lotes a elegir y lo que impide registrar, renglón por renglón. */
+function revisionDeRenglones(
+  { lineas, carrito, bodega }: ContraBodega,
+  catalogo: Ref<Catalogo>,
+  porElegir: Ref<string | null>,
+) {
+  return {
+    totales: computed(() => totalesDelCarrito(carrito.value)),
+    detalles: computed(() => detallesPorLinea(carrito.value, catalogo.value, bodega.value)),
+    sinConcepto: conceptoQueFalta(lineas, catalogo),
+    problemaDeRenglones: computed(
+      () => problemaDeLotes(carrito.value, catalogo.value, bodega.value) ?? porElegir.value,
+    ),
+  };
+}
+
 /** El aviso de un producto sin concepto de ingreso, según si quien vende puede asignarlo. */
 function conceptoQueFalta(lineas: Ref<LineaEnFactura[]>, catalogo: Ref<Catalogo>) {
   const sesion = usarSesion();
@@ -61,10 +78,12 @@ function conceptoQueFalta(lineas: Ref<LineaEnFactura[]>, catalogo: Ref<Catalogo>
   );
 }
 
+/** Los renglones frente a la bodega de la caja: totales, lotes a elegir, avisos de existencia. */
 export function usarLineasDeFactura(
-  productos: () => ProductoDelMostrador[],
+  delMostrador: () => CatalogoConOpciones,
   existencias: Ref<ExistenciasDelMostrador | null>,
 ) {
+  const productos = () => [...delMostrador().productos];
   const renglones = usarRenglones(productos);
   const { lineas } = renglones;
   // Un combo no se registra con factura: se escriben sus productos.
@@ -77,14 +96,13 @@ export function usarLineasDeFactura(
   const bodega = computed(() => existencias.value && { ...existencias.value, loteVencido: 'bloquear' as const });
 
   seguirLosLotes({ lineas, carrito, bodega }, catalogo);
+  const opciones = usarOpcionesDeFactura(delMostrador, lineas);
 
   return {
     ...renglones,
     ofrecidos,
     carrito,
-    totales: computed(() => totalesDelCarrito(carrito.value)),
-    detalles: computed(() => detallesPorLinea(carrito.value, catalogo.value, bodega.value)),
-    sinConcepto: conceptoQueFalta(lineas, catalogo),
-    problemaDeLotes: computed(() => problemaDeLotes(carrito.value, catalogo.value, bodega.value)),
+    opciones,
+    ...revisionDeRenglones({ lineas, carrito, bodega }, catalogo, opciones.problema),
   };
 }

@@ -13,6 +13,7 @@ import {
   type LineaDelCarrito,
   type TotalesDelCarrito,
 } from '../edicion-de-venta';
+import type { Preparado } from '../opciones-de-venta';
 import type { EleccionDeLotes } from '../lotes-de-la-linea';
 
 /** Las facturas que admite la venta, por nombre; las cambiarias no existen de contado. */
@@ -63,6 +64,8 @@ export interface LineaEnFactura {
   /** En quetzales, como lo dice la factura; vacío es sin descuento. */
   descuento: string;
   lotes: EleccionDeLotes[];
+  /** Lo elegido para todo el renglón, si se hace al momento. */
+  preparados?: Preparado[];
 }
 
 export const lineaVacia = (clave: number): LineaEnFactura => ({
@@ -82,6 +85,7 @@ export const comoCarrito = (linea: LineaEnFactura, nombre: string): LineaDelCarr
   cantidad: linea.cantidad,
   descuento: linea.descuento.trim() ? { tipo: 'monto', valor: linea.descuento } : null,
   lotes: linea.lotes,
+  ...(linea.preparados ? { preparados: linea.preparados } : {}),
 });
 
 /** La misma forma que exige el servidor. Cada certificador genera el suyo: no se exige versión ni variante. */

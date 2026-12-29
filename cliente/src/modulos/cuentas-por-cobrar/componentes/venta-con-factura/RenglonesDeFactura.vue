@@ -6,6 +6,8 @@ import { totalDeLinea, type LineaDelCarrito } from '../../composables/edicion-de
 import type { LineaEnFactura } from '../../composables/venta-con-factura/edicion-de-factura';
 import type { CambioDeLotes } from '../../composables/lotes-de-la-linea';
 import type { DetalleDeLinea } from '../../composables/lotes-en-pantalla';
+import type { usarOpcionesDeFactura } from '../../composables/venta-con-factura/usar-opciones-de-factura';
+import VentanaDeOpciones from '../VentanaDeOpciones.vue';
 import RenglonDeFactura from './RenglonDeFactura.vue';
 
 /** Los renglones de la factura, en su orden. */
@@ -13,6 +15,7 @@ const props = defineProps<{
   productos: { id: string; nombre: string; codigo: string | null }[];
   carrito: LineaDelCarrito[];
   detalles: DetalleDeLinea[];
+  elegibles: ReturnType<typeof usarOpcionesDeFactura>;
   /** Lo que el servidor rechazó, por la clave del renglón. */
   errores: Record<number, Record<string, string>>;
 }>();
@@ -41,8 +44,10 @@ const opciones = computed(() =>
       :errores="errores[linea.clave]"
       :productos="opciones"
       :detalle="detalles[indice]"
+      :eleccion="elegibles.renglones.value[indice]"
       :total-en-centavos="totalDeLinea(carrito[indice]!)"
       :se-puede-quitar="lineas.length > 1"
+      @elegir="elegibles.elegir(indice)"
       @producto="$emit('producto', indice, $event)"
       @quitar="$emit('quitar', indice)"
       @lotes="(parte, cambio) => $emit('lotes', indice, parte, cambio)"
@@ -50,5 +55,10 @@ const opciones = computed(() =>
     <BotonBase variante="secundario" class="w-full" :icono="Plus" @click="$emit('agregar')">
       Agregar otro renglón
     </BotonBase>
+    <VentanaDeOpciones
+      :pregunta="elegibles.pregunta.value"
+      @confirmar="elegibles.confirmar"
+      @cerrar="elegibles.cancelar"
+    />
   </div>
 </template>

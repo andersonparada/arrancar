@@ -39,7 +39,7 @@ function primerProblema({ factura, tipo, lineas, cliente, pago }: Partes): strin
       conCliente: !!cliente.clienteId.value,
     }) ??
     lineas.sinConcepto.value ??
-    lineas.problemaDeLotes.value ??
+    lineas.problemaDeRenglones.value ??
     pago.problema()
   );
 }
@@ -55,7 +55,7 @@ function limpiarTodo({ limpiar, lineas, cliente, pago }: Partes): void {
 /** Lo que se está escribiendo: la factura, el cliente, los renglones y el pago. */
 function usarFormularioDeFactura() {
   const datos = usarDatosDeFactura();
-  const lineas = usarLineasDeFactura(() => datos.catalogo.datos.value.productos, datos.lectura.existencias);
+  const lineas = usarLineasDeFactura(() => datos.catalogo.datos.value, datos.lectura.existencias);
   const cliente = usarClienteDeLaVenta(() => datos.factura.value.condicion !== 'contado');
   const pago = usarPagoDeFactura(datos.factura, () => lineas.totales.value.total, {
     medios: () => datos.catalogo.datos.value.medios,
