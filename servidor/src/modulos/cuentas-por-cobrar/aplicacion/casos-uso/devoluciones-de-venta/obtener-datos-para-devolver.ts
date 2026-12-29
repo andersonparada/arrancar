@@ -11,7 +11,7 @@ import type { DependenciasDeDevolverConCertificador } from '../../apoyo/devoluci
 import { loCobradoDeLaVenta } from '../../apoyo/devoluciones-de-venta/lo-cobrado.js';
 import { comoSeEntrega, type DependenciasDeLaEntrega } from '../../apoyo/devoluciones-de-venta/como-se-entrega.js';
 import { destinosPosibles, pagadaConCheque } from '../../apoyo/devoluciones-de-venta/reparto-del-dinero.js';
-import type { DatosParaDevolverDto } from '../../dto/devolucion-de-venta.dto.js';
+import type { DatosParaDevolverDto, DevolverConCertificadorDto } from '../../dto/devolucion-de-venta.dto.js';
 import { ingredientesSinRepetir } from '../../apoyo/por-descargar/ingredientes-sin-repetir.js';
 import type { OrdenesDeProduccion } from '../../puertos/puertos-de-produccion.js';
 import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-venta.js';
@@ -89,7 +89,18 @@ export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<
     const datos = await this.datosDe(operador, venta);
     if (!certificada) return datos;
     const conNota = { operador, venta, certificada, asignaciones };
-    return { ...datos, certificador: await devolverConCertificadorDe(this.dependencias, conNota) };
+    return this.conElCertificador(datos, await devolverConCertificadorDe(this.dependencias, conNota));
+  }
+
+  /** Sin cliente y sin nota se puede escoger una ficha para el saldo: dejarlo a favor es posible. */
+  private async conElCertificador(
+    datos: DatosParaDevolverDto,
+    certificador: DevolverConCertificadorDto,
+  ): Promise<DatosParaDevolverDto> {
+    const { camino, sinCliente } = certificador;
+    const aOtroNombre = camino === 'extemporanea' && sinCliente;
+    if (!aOtroNombre || !(await this.dependencias.paraVender.funciones())?.cartera) return { ...datos, certificador };
+    return { ...datos, certificador, destinosPosibles: [...datos.destinosPosibles, 'a_favor'] };
   }
 
   private async datosDe(operador: Operador, venta: VentaPorDevolver): Promise<DatosParaDevolverDto> {

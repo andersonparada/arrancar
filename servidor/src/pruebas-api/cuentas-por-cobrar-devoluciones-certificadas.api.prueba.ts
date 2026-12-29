@@ -171,6 +171,8 @@ describe('devolver de una factura a NIT: la nota la pide el sistema', () => {
     await trabajar(motor);
     expect(await tramiteDe(id)).toMatchObject({ estado: 'por_completar' });
     e.turnoId = await abrirTurno(e, '1000.00');
+    const datos = (await e.dueno.get(`${VENTAS}/${id}/devolucion`)).cuerpo;
+    expect(datos).toMatchObject({ certificador: { porCompletar: { yaBajoLaDeuda: '620.00' } } });
 
     const terminada = await devolver(id, pedido(lineaId, '6'));
 
@@ -206,6 +208,7 @@ describe('devolver de una factura a consumidor final', () => {
     const antes = await maiz();
     const datos = (await e.dueno.get(`${VENTAS}/${id}/devolucion`)).cuerpo;
     expect(datos.certificador).toMatchObject({ camino: 'extemporanea', puedeEntregarDinero: true, sinCliente: true });
+    expect(datos.destinosPosibles).toEqual(['entregar', 'a_favor']);
 
     const respuesta = await devolver(id, pedido(lineaId, '1'));
 

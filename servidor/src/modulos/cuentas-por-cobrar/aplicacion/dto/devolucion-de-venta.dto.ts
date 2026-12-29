@@ -139,7 +139,12 @@ export interface DevolverConCertificadorDto {
   /** La venta no tiene cliente: para dejar saldo a favor hay que escoger una ficha. */
   sinCliente: boolean;
   /** La nota ya salió y falta el dinero o la mercadería: se devuelve exactamente esto. */
-  porCompletar: { porQueFalta: string | null; lineas: LineaPedida[] } | null;
+  porCompletar: {
+    porQueFalta: string | null;
+    lineas: LineaPedida[];
+    /** Lo que la nota ya rebajó de la deuda: `deudaDeLaVenta` ya no lo incluye. */
+    yaBajoLaDeuda: string;
+  } | null;
   /** La nota se pidió y el certificador no ha contestado. */
   esperando: boolean;
 }
