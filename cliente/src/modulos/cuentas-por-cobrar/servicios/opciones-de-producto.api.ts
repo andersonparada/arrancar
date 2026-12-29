@@ -25,6 +25,12 @@ export class ApiOpcionesDeProducto {
     return this.http.obtener<ArticuloParaVender[]>('/inventarios/articulos');
   }
 
+  escenariosDeExencion() {
+    return this.http.obtener<{ numero: number; texto: string }[]>(
+      '/cuentas-por-cobrar/productos/escenarios-de-exencion',
+    );
+  }
+
   conceptosDeIngreso() {
     return this.http.obtener<ConceptoDeIngresoParaElegir[]>('/libro-de-ventas/conceptos-de-ingreso');
   }

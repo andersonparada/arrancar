@@ -46,6 +46,11 @@ const BASES_DE_EXENCION = [
 /** Exportar pide complementos que esta versión no arma: se bloquea antes de vender. */
 export const ESCENARIO_DE_EXPORTACION = 1;
 
+/** Las bases legales que se pueden elegir en un producto exento; exportar todavía no se factura. */
+export const ESCENARIOS_DE_EXENCION = BASES_DE_EXENCION.map((texto, indice) => ({ numero: indice + 1, texto })).filter(
+  ({ numero }) => numero !== ESCENARIO_DE_EXPORTACION,
+);
+
 const FRASES: readonly FraseDeLaSat[] = [
   frase(1, 1, 'Sujeto a pagos trimestrales ISR'),
   frase(1, 2, 'Sujeto a retención definitiva ISR'),

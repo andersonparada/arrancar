@@ -77,3 +77,15 @@ describe('formulario de productos', () => {
     expect(edicion.componentes).toHaveLength(1);
   });
 });
+
+describe('base legal de la exención', () => {
+  const con = (claseFiscal: 'gravada' | 'exenta', escenarioDeExencion?: string) =>
+    datosDeProducto({ ...edicionDe(), claseFiscal, escenarioDeExencion });
+
+  it('sin tocarla no se manda; lo gravado la borra y lo exento la manda como número', () => {
+    expect(con('exenta')).not.toHaveProperty('escenarioDeExencion');
+    expect(con('gravada', '5').escenarioDeExencion).toBeNull();
+    expect(con('exenta', '').escenarioDeExencion).toBeNull();
+    expect(con('exenta', '5').escenarioDeExencion).toBe(5);
+  });
+});

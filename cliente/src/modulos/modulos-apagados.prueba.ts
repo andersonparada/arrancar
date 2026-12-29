@@ -86,9 +86,15 @@ describe('menú y rutas con módulos apagados', () => {
   it.each([
     [
       'finca sin ganado',
-      ['/cuentas-por-cobrar/sin-cartera', '/cultivos/depreciacion', '/ventas-y-cobros/venta-con-factura'],
+      [
+        '/cuentas-por-cobrar/sin-cartera',
+        '/cultivos/depreciacion',
+        '/ventas-y-cobros/venta-con-factura',
+        '/ventas-y-cobros/ventas-sin-factura',
+      ],
     ],
-    ['comercio', []],
+    // Sin Factura electrónica no hay ventas pendientes de certificar que ajustar.
+    ['comercio', ['/ventas-y-cobros/ventas-sin-factura']],
     ['oficina contable', []],
   ])('%s: lo que esconden los requisitos', (perfil, esperadas) => {
     expect(escondidas(PERFILES[perfil] ?? new Set())).toEqual(esperadas);
@@ -113,6 +119,7 @@ describe('menú y rutas con módulos apagados', () => {
         '/cuentas-por-cobrar/sin-cartera',
         '/cuentas-por-cobrar/turnos',
         '/ventas-y-cobros/venta-con-factura',
+        '/ventas-y-cobros/ventas-sin-factura',
       ],
       cultivos: ['/cultivos/asignar-costos', '/cultivos/depreciacion', ...deInventarios, '/planilla/dia'],
       ganaderia: ['/ganaderia/alimento'],

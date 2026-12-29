@@ -116,6 +116,9 @@ function anular(): void {
         <template v-else>Conserva su número</template
         ><template v-if="venta.clienteId">, se anulan su deuda y sus recibos</template> y no se puede deshacer.
       </p>
+      <p v-if="venta.facturaElectronica" class="text-sm font-medium">
+        Su factura no ha salido y ya no se pedirá. Para anularla debe haber vuelto toda la mercadería.
+      </p>
       <p v-if="!previos" role="status" class="text-sm">Revisando la venta…</p>
       <p v-else-if="razon" role="alert" class="text-sm text-red-700 dark:text-red-400">{{ razon }}</p>
       <ul v-else-if="!previos.esDirecta && previos.pagos.length > 0" class="list-disc pl-5 text-sm">

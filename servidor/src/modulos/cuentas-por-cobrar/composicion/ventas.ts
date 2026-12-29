@@ -25,6 +25,7 @@ import {
   dependenciasDeCorreccion,
   registroDeVentasCertificadas,
 } from './certificacion-de-ventas.js';
+import { lectorDeFacturaElectronica } from './factura-electronica.js';
 import { CorregirFactura } from '../aplicacion/casos-uso/ventas/corregir-factura.js';
 import { OrdenesDeCertificacionEnMediador } from '../infraestructura/ordenes-de-certificacion-en-mediador.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
@@ -181,7 +182,7 @@ export function rutasDeVentas() {
     recibos: new ObtenerRecibosDeVenta(dependencias),
     anular: new AnularVenta(dependenciasDeAnular(dependencias)),
     paraAnular: new ObtenerDatosParaAnularVenta(dependenciasDeAnular(dependencias)),
-    obtener: new ObtenerVenta(dependencias),
+    obtener: new ObtenerVenta({ ...dependencias, facturaElectronica: lectorDeFacturaElectronica() }),
     listar: new ListarVentas({ guardia: dependencias.guardia, lista: new ConsultasDeVentasDrizzle() }),
     existencias: new ObtenerExistenciasDelMostrador({ ...dependencias, control: new ControlDeExistenciasDrizzle() }),
     subirSoporte: new SubirSoporteDeMerma({

@@ -6,6 +6,8 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { AYUDA_FACTURACION_FEL, BANDEJA_VACIA } from '../ayuda';
 import ListaDeSolicitudes from '../componentes/ListaDeSolicitudes.vue';
+import VentanaDeRegistroEnSuMes from '../componentes/VentanaDeRegistroEnSuMes.vue';
+import { usarRegistroEnSuMes } from '../composables/usar-registro-en-su-mes';
 import VentanaDeSolicitud from '../componentes/VentanaDeSolicitud.vue';
 import type { BotonDeSolicitud } from '../composables/estado-de-solicitud';
 import { usarBandeja } from '../composables/usar-bandeja';
@@ -19,8 +21,11 @@ const bandeja = usarBandeja();
 const { solicitudes, hayMasTerminadas, grupos, cargando, fallo, cargar, reintentar, reintentando } = bandeja;
 const { abierta, edicion, errores, enviando, abrir, cerrar, elegir, subirXml, reenviar } = usarSolicitud(cargar);
 
+const registro = usarRegistroEnSuMes(cargar);
+
 function hacer(solicitud: Solicitud, accion: BotonDeSolicitud['accion']): void {
-  if (accion === 'reintentar') void reintentar(solicitud);
+  if (accion === 'registrar') registro.abrir(solicitud);
+  else if (accion === 'reintentar') void reintentar(solicitud);
   else void abrir(solicitud);
 }
 </script>
@@ -46,6 +51,14 @@ function hacer(solicitud: Solicitud, accion: BotonDeSolicitud['accion']): void {
       @accion="hacer"
     />
 
+    <VentanaDeRegistroEnSuMes
+      v-model="registro.motivo.value"
+      :abierta="!!registro.solicitud.value"
+      :error="registro.errores.value.motivo"
+      :enviando="registro.enviando.value"
+      @cerrar="registro.cerrar"
+      @guardar="registro.guardar"
+    />
     <VentanaDeSolicitud
       v-model="edicion"
       :solicitud="abierta"

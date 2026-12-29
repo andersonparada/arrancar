@@ -1,4 +1,6 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { ActualizarFormaConCertificador } from '../aplicacion/casos-uso/formas-con-certificador/actualizar-forma-con-certificador.js';
+import { EliminarFormaConCertificador } from '../aplicacion/casos-uso/formas-con-certificador/eliminar-forma-con-certificador.js';
 import { CambiarEstadoDeFormaConCertificador } from '../aplicacion/casos-uso/formas-con-certificador/cambiar-estado-de-forma-con-certificador.js';
 import { CrearFormaConCertificador } from '../aplicacion/casos-uso/formas-con-certificador/crear-forma-con-certificador.js';
 import { ListarFormasConCertificador } from '../aplicacion/casos-uso/formas-con-certificador/listar-formas-con-certificador.js';
@@ -18,5 +20,7 @@ export function rutasDeFormasConCertificador() {
     listar: new ListarFormasConCertificador(dependencias),
     crear: new CrearFormaConCertificador(dependencias),
     cambiarEstado: new CambiarEstadoDeFormaConCertificador(dependencias),
+    actualizar: new ActualizarFormaConCertificador(dependencias),
+    eliminar: new EliminarFormaConCertificador(dependencias),
   });
 }

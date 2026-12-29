@@ -93,6 +93,8 @@ export interface DatosDeDeclaracion {
   /** Solo el primer mes que se declara en Arrancar; después sale de la foto del mes anterior. */
   remanenteDeRetencionesAnterior?: string;
   remanenteDeCreditoAnterior?: string;
+  /** Obligatorio si hay facturas electrónicas pendientes en el mes. */
+  motivo?: string;
 }
 
 export interface ResultadoDeCambioDePeriodo {

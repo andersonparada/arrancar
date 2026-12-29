@@ -98,6 +98,8 @@ export interface DeclaracionEnEdicion {
   remanenteAnterior: string | number | null;
   /** El remanente del crédito fiscal del mes anterior (SAT-2237), en quetzales. */
   creditoAnterior: string | number | null;
+  /** Por qué se declara con facturas electrónicas pendientes. */
+  motivo: string;
 }
 
 export const declaracionVacia = (): DeclaracionEnEdicion => ({
@@ -106,6 +108,7 @@ export const declaracionVacia = (): DeclaracionEnEdicion => ({
   fecha: '',
   remanenteAnterior: '',
   creditoAnterior: '',
+  motivo: '',
 });
 
 /** El pequeño contribuyente (SAT-2046) no maneja remanente de crédito fiscal: no se pide ni se guarda. */
@@ -117,7 +120,14 @@ const datosDelFormulario = (edicion: DeclaracionEnEdicion): DatosDeDeclaracion =
   ...(edicion.formulario && { formulario: edicion.formulario }),
   ...(edicion.numero.trim() && { numeroDeFormulario: edicion.numero.trim() }),
   ...(edicion.fecha && { fechaDePresentacion: edicion.fecha }),
+  ...(edicion.motivo.trim() && { motivo: edicion.motivo.trim() }),
 });
+
+const PIDEN_MOTIVO = ['ventas_sin_factura', 'facturas_rechazadas', 'facturas_sin_confirmar'];
+
+/** Lo pendiente de factura electrónica que obliga a decir por qué se declara así. */
+export const pendientesQuePidenMotivo = (revision: readonly { codigo: string; mensaje: string }[]): string[] =>
+  revision.filter(({ codigo }) => PIDEN_MOTIVO.includes(codigo)).map(({ mensaje }) => mensaje);
 
 /** El cuerpo para la API: lo que se dejó vacío no se envía (el servidor propone). */
 export function cuerpoDeDeclaracion(

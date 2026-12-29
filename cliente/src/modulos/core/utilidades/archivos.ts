@@ -26,3 +26,36 @@ export function abrirArchivo(archivo: ArchivoDescargado): void {
   URL.revokeObjectURL(direccion);
   guardarArchivo(archivo);
 }
+
+/** Manda el PDF a la impresora sin salir de la pantalla; donde el navegador no lo permite, lo abre. */
+export function imprimirArchivo(archivo: ArchivoDescargado): void {
+  const direccion = URL.createObjectURL(archivo.contenido);
+  const marco = document.createElement('iframe');
+  marco.hidden = true;
+  marco.title = archivo.nombre;
+  marco.onload = () => {
+    try {
+      marco.contentWindow!.print();
+    } catch {
+      abrirArchivo(archivo);
+    }
+  };
+  marco.src = direccion;
+  document.body.append(marco);
+  setTimeout(() => {
+    marco.remove();
+    URL.revokeObjectURL(direccion);
+  }, SEGUNDOS_ANTES_DE_SOLTAR_EL_ARCHIVO * 1000);
+}
+
+/** Abre el menú de compartir del teléfono con el archivo; donde no existe, lo guarda para mandarlo desde ahí. */
+export async function compartirArchivo(archivo: ArchivoDescargado): Promise<void> {
+  const adjunto = new File([archivo.contenido], archivo.nombre, { type: archivo.contenido.type });
+  if (!navigator.canShare?.({ files: [adjunto] })) return guardarArchivo(archivo);
+  try {
+    await navigator.share({ files: [adjunto], title: archivo.nombre });
+  } catch (error) {
+    // Cerrar el menú sin elegir no es un fallo.
+    if ((error as Error).name !== 'AbortError') guardarArchivo(archivo);
+  }
+}

@@ -1,12 +1,22 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import { formatearFechaHora } from '@/modulos/core/utilidades/formato';
-import { explicacionDe, textoDelEstado, tituloDe, type BotonDeSolicitud } from '../composables/estado-de-solicitud';
+import {
+  documentoDeLaTarjeta,
+  explicacionDe,
+  textoDelEstado,
+  tituloDe,
+  type BotonDeSolicitud,
+} from '../composables/estado-de-solicitud';
 import type { Solicitud } from '../servicios/solicitudes.api';
 
 const props = defineProps<{ solicitud: Solicitud; boton: BotonDeSolicitud; cargando?: boolean }>();
+const sesion = usarSesion();
+const documento = computed(() => documentoDeLaTarjeta(props.solicitud, sesion.puede));
 const emit = defineEmits<{ accion: [] }>();
 
 const insignia = computed(() => {
@@ -36,6 +46,16 @@ const detalles = computed(() => {
     sin-editar
   >
     <template #destacado>
+      <p v-if="documento" class="text-sm">
+        <RouterLink
+          v-if="documento.ventaId"
+          class="font-medium underline underline-offset-2"
+          :to="{ name: 'cuentas-por-cobrar.venta', params: { ventaId: documento.ventaId } }"
+        >
+          {{ documento.texto }}
+        </RouterLink>
+        <span v-else>{{ documento.texto }}</span>
+      </p>
       <p class="text-sm font-medium">{{ textoDelEstado(solicitud) }}</p>
       <p v-if="explicacionDe(solicitud)" class="text-sm wrap-anywhere text-tierra-600 dark:text-tierra-300">
         {{ explicacionDe(solicitud) }}
@@ -46,7 +66,7 @@ const detalles = computed(() => {
     </template>
     <template #acciones-extra>
       <BotonBase
-        :variante="boton.accion === 'resolver' ? 'primario' : 'secundario'"
+        :variante="boton.accion === 'resolver' || boton.accion === 'registrar' ? 'primario' : 'secundario'"
         :cargando="cargando"
         pequeno
         @click="emit('accion')"

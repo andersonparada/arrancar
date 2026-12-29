@@ -12,6 +12,7 @@ import SeccionDeFicha from '../componentes/documentos/SeccionDeFicha.vue';
 import VentanaDeMotivo from '../componentes/retenciones/VentanaDeMotivo.vue';
 import {
   nombreDelPeriodo,
+  pendientesQuePidenMotivo,
   resumenDeDeclarar,
   resumenDeReabrir,
   textoDelEstado,
@@ -86,6 +87,7 @@ const resumenDelDeclarar = computed(() =>
       :enviando="declaracion.enviando"
       :errores="declaracion.errores"
       :formulario-vigente="formularioDeLaUltimaDeclaracion(detalle.historial)"
+      :pendientes="pendientesQuePidenMotivo(detalle.revision)"
       @guardar="declaracion.guardar(acciones.esRectificacion)"
       @cerrar="declaracion.abierta = false"
     />

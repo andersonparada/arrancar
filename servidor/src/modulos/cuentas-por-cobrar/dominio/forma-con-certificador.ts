@@ -19,6 +19,11 @@ export interface DatosDeFormaConCertificador {
   tipoDte: TipoDeFacturaConCertificador;
   localidadId: string;
   admiteCredito: boolean;
+  /** Con «todas» apagado, solo las cajas y usuarios de la lista; sin ninguno, nadie (§3.3). */
+  aplicaATodasLasCajas: boolean;
+  aplicaATodosLosUsuarios: boolean;
+  cajas: string[];
+  usuarios: string[];
 }
 
 /** Aquí el nombre sí puede decir «factura»: lo es. @throws FormaInvalida */
@@ -28,5 +33,6 @@ export function formaConCertificadorValida(datos: DatosDeFormaConCertificador): 
   if (!TIPOS_DE_FACTURA_CON_CERTIFICADOR.includes(datos.tipoDte)) {
     throw new FormaInvalida('Ese tipo de documento no se certifica desde una venta.');
   }
-  return { ...datos, nombre };
+  const { cajas, usuarios, aplicaATodasLasCajas: todas, aplicaATodosLosUsuarios: todos } = datos;
+  return { ...datos, nombre, cajas: todas ? [] : [...new Set(cajas)], usuarios: todos ? [] : [...new Set(usuarios)] };
 }

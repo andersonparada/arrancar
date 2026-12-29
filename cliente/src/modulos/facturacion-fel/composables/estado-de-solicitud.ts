@@ -73,7 +73,7 @@ export function tituloDe({ operacion, tipoDte }: Solicitud): string {
 }
 
 export interface BotonDeSolicitud {
-  accion: 'reintentar' | 'resolver' | 'detalle';
+  accion: 'registrar' | 'reintentar' | 'resolver' | 'detalle';
   texto: string;
 }
 
@@ -83,6 +83,9 @@ const puedeResolver = ({ puede }: Solicitud) => puede.resolver === 'usted' || pu
 export function botonDe(una: Solicitud, tienePermiso: (permiso: string) => boolean): BotonDeSolicitud {
   if (puedeResolver(una) && tienePermiso('facturacion-fel.solicitudes.resolver')) {
     return { accion: 'resolver', texto: 'Resolver' };
+  }
+  if (una.puede.registrarEnSuMes && tienePermiso('facturacion-fel.solicitudes.resolver')) {
+    return { accion: 'registrar', texto: 'Registrar en su mes' };
   }
   if (una.puede.reintentar && tienePermiso('facturacion-fel.solicitudes.reintentar')) {
     return { accion: 'reintentar', texto: 'Volver a intentar ya' };
@@ -117,3 +120,14 @@ const RESULTADOS: Record<string, string> = {
 
 export const textoDelIntento = ({ accion, resultado }: Intento): string =>
   `${ACCIONES_DEL_HISTORIAL[accion]}: ${RESULTADOS[resultado] ?? resultado}`;
+
+/** A dónde lleva el documento de la fila; solo las ventas tienen ficha enlazable. */
+export function documentoDeLaTarjeta(
+  { documento, recursoDueno }: Solicitud,
+  tienePermiso: (permiso: string) => boolean,
+): { texto: string; ventaId: string | null } | null {
+  if (!documento) return null;
+  if (!documento.visible) return { texto: 'Documento de otra caja', ventaId: null };
+  const enlazable = recursoDueno === 'cuentas-por-cobrar.ventas' && tienePermiso('cuentas-por-cobrar.ventas.ver');
+  return { texto: documento.referencia, ventaId: enlazable ? documento.id : null };
+}

@@ -30,6 +30,9 @@ export interface Solicitud {
   motivoDeLaSat: string | null;
   solicitadaPor: string;
   conexion: string;
+  recursoDueno?: string | null;
+  /** La venta de la que es: con su nombre si quien mira la ve; `null` en una prueba o con su módulo apagado. */
+  documento?: { visible: true; id: string; referencia: string } | { visible: false } | null;
   /** Lo que el servidor deja hacer con ella. */
   puede: {
     reintentar: boolean;
@@ -37,6 +40,8 @@ export interface Solicitud {
     esperaReanudar: boolean;
     reenviarDesde: string | null;
     subirXml: boolean;
+    /** Certificada con el mes ya declarado: se registra en su mes, con motivo. */
+    registrarEnSuMes?: boolean;
     resolver: QuienPuedeResolver | null;
   };
 }
@@ -87,6 +92,10 @@ export class ApiSolicitudes {
 
   subirXml(id: string, datos: { xml: string; motivo: string | null }) {
     return this.http.crear<void>(`${RUTA}/${id}/xml`, datos);
+  }
+
+  registrarEnSuMes(id: string, motivo: string) {
+    return this.http.crear<void>(`${RUTA}/${id}/registrar-en-su-mes`, { motivo });
   }
 
   aviso() {

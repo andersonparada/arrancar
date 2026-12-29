@@ -1,0 +1,61 @@
+import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { Venta, VentaPedida } from './ventas.api';
+
+export type EstadoDeFacturaElectronica =
+  'pedido' | 'certificando' | 'requiere_atencion' | 'rechazada' | 'certificada' | 'sin_factura';
+
+export type ClaseDeReceptor = 'nit' | 'cui' | 'cf';
+
+export interface ReceptorDeFactura {
+  clase: ClaseDeReceptor;
+  identificacion: string;
+  nombre: string;
+}
+
+/** La factura de una venta con certificador, tal como la describe el servidor. */
+export interface FacturaElectronica {
+  estado: EstadoDeFacturaElectronica;
+  explicacion: string | null;
+  documento: { serie: string; numero: string; autorizacion: string } | null;
+  esDePractica: boolean;
+  tienePdf: boolean;
+  tieneXml: boolean;
+  receptor: ReceptorDeFactura;
+  acciones: { corregir: boolean; emitirConFechaDeHoy: boolean; anular: boolean };
+}
+
+export interface CorreccionDeFactura {
+  receptor?: { clase: ClaseDeReceptor; identificacion: string | null; nombre: string | null };
+  conFechaDeHoy: boolean;
+}
+
+export type TipoDeArchivo = 'pdf' | 'xml';
+/** El mostrador lee solo lo que vendió quien pregunta; la ficha, con el permiso de ver ventas. */
+export type DesdeDonde = 'mostrador' | 'ficha';
+
+const VENTAS = '/cuentas-por-cobrar/ventas';
+
+const rutaDe = (ventaId: string, desde: DesdeDonde) =>
+  `/cuentas-por-cobrar/${desde === 'mostrador' ? 'mostrador/' : ''}ventas/${ventaId}/factura-electronica`;
+
+export class ApiFacturaElectronica {
+  constructor(private readonly http: ClienteHttp) {}
+
+  registrar(venta: VentaPedida) {
+    return this.http.crear<Venta>(`${VENTAS}/con-certificador`, venta);
+  }
+
+  delMostrador(ventaId: string) {
+    return this.http.obtener<FacturaElectronica>(rutaDe(ventaId, 'mostrador'));
+  }
+
+  descargar(ventaId: string, tipo: TipoDeArchivo, desde: DesdeDonde) {
+    return this.http.descargar(`${rutaDe(ventaId, desde)}/${tipo}`);
+  }
+
+  corregir(ventaId: string, correccion: CorreccionDeFactura) {
+    return this.http.crear<unknown>(`${VENTAS}/${ventaId}/corregir-factura`, correccion);
+  }
+}
+
+export const apiFacturaElectronica = new ApiFacturaElectronica(clienteHttp);

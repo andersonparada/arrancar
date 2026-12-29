@@ -22,7 +22,9 @@ export interface FormaDelMostrador {
   id: string;
   nombre: string;
   activa: boolean;
-  clase: 'control';
+  clase: 'control' | 'formal';
+  /** La venta con ella pide factura electrónica. */
+  certificador?: boolean;
   admiteCredito: boolean;
   tituloDelComprobante: string;
   plantilla: 'ticket_58' | 'ticket_80' | 'media_carta';

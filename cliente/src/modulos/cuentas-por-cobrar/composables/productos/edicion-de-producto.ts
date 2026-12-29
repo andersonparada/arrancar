@@ -44,6 +44,8 @@ export interface EdicionDeProducto {
   categoriaDeVenta: string;
   conceptoDeIngresoId: string | null;
   claseFiscal: 'gravada' | 'exenta';
+  /** El número de la base legal como texto; vacío es «sin ella» y sin definir no se manda (se conserva). */
+  escenarioDeExencion?: string;
   activo: boolean;
   componentes: ComponenteEnEdicion[];
   precioAlVender: boolean;
@@ -99,6 +101,9 @@ export function edicionDe(producto?: Producto): EdicionDeProducto {
     categoriaDeVenta: textoDeEdicion(producto.categoriaDeVenta),
     conceptoDeIngresoId: producto.conceptoDeIngresoId,
     claseFiscal: producto.claseFiscal,
+    ...(producto.escenarioDeExencion !== undefined && {
+      escenarioDeExencion: textoDeEdicion(producto.escenarioDeExencion),
+    }),
     activo: producto.activo,
     componentes: producto.componentes.map(({ productoId, cantidad }) => ({ productoId, cantidad })),
   };
@@ -114,6 +119,13 @@ export const quitarComponente = (edicion: EdicionDeProducto, indice: number): vo
   edicion.componentes.splice(indice, 1);
 };
 
+/** Lo gravado no lleva base legal. */
+function exencionPedida({ claseFiscal, escenarioDeExencion }: EdicionDeProducto) {
+  if (escenarioDeExencion === undefined) return {};
+  const numero = claseFiscal === 'exenta' && escenarioDeExencion ? Number(escenarioDeExencion) : null;
+  return { escenarioDeExencion: numero };
+}
+
 /** Lo que se manda al servidor: lo vacío como `null`, sin líneas de combo en blanco. */
 export const datosDeProducto = (edicion: EdicionDeProducto): DatosProducto => ({
   nombre: edicion.nombre,
@@ -127,6 +139,7 @@ export const datosDeProducto = (edicion: EdicionDeProducto): DatosProducto => ({
   categoriaDeVenta: textoONulo(edicion.categoriaDeVenta),
   conceptoDeIngresoId: edicion.conceptoDeIngresoId,
   claseFiscal: edicion.claseFiscal,
+  ...exencionPedida(edicion),
   activo: edicion.activo,
   componentes:
     edicion.tipo === 'combo'

@@ -72,6 +72,9 @@ describe('formas de venta con certificador', () => {
     const otra = await darDeAltaCuenta(entorno, { nombre: 'Portal', usuario: 'duenoportalforma', modulos: MODULOS });
 
     expect((await otra.propietario.get(RUTA)).estado).toBe(404);
+    const catalogo = await otra.propietario.get('/api/cuentas-por-cobrar/mostrador');
+    expect(catalogo.cuerpo.formas.filter((una: { certificador?: boolean }) => una.certificador)).toEqual([]);
+    expect((await otra.propietario.get(`${PRODUCTOS}/escenarios-de-exencion`)).cuerpo).toEqual([]);
   });
 
   it('el producto exento guarda la base legal y lo gravado no la admite', async () => {

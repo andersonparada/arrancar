@@ -12,6 +12,7 @@ import {
 } from '../../composables/periodos/datos-de-periodos';
 import type { FormularioDeDeclaracion } from '../../servicios/periodos.api';
 import { VENTANA_DE_DECLARACION as textos } from '../../textos-de-periodos';
+import MotivoDePendientes from './MotivoDePendientes.vue';
 
 /**
  * Declarar un período (o rectificarlo): el formulario, el número y la fecha son opcionales. El resumen dice qué va a
@@ -25,6 +26,8 @@ const props = defineProps<{
   errores: Record<string, string>;
   /** El formulario de la última declaración, para saber si el crédito fiscal aplica cuando se deja el automático. */
   formularioVigente?: FormularioDeDeclaracion | null;
+  /** Lo pendiente de factura electrónica en el mes; con algo aquí se pide el motivo. */
+  pendientes?: string[];
 }>();
 const edicion = defineModel<DeclaracionEnEdicion>({ required: true });
 defineEmits<{ guardar: []; cerrar: [] }>();
@@ -43,6 +46,12 @@ const pideCredito = computed(() => !sinCreditoFiscal(edicion.value.formulario ||
         <li v-for="linea in resumen" :key="linea">{{ linea }}</li>
       </ul>
       <p v-if="errores.periodo" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ errores.periodo }}</p>
+      <MotivoDePendientes
+        v-if="pendientes?.length"
+        v-model="edicion.motivo"
+        :pendientes="pendientes"
+        :error="errores.motivo"
+      />
       <CampoSelector
         v-model="edicion.formulario"
         :etiqueta="textos.formulario"
@@ -82,7 +91,12 @@ const pideCredito = computed(() => !sinCreditoFiscal(edicion.value.formulario ||
     </form>
     <template #pie>
       <BotonBase variante="secundario" :deshabilitado="enviando" @click="$emit('cerrar')">Cancelar</BotonBase>
-      <BotonBase tipo="submit" form="declarar-periodo" :cargando="enviando">
+      <BotonBase
+        tipo="submit"
+        form="declarar-periodo"
+        :cargando="enviando"
+        :deshabilitado="!!pendientes?.length && !edicion.motivo.trim()"
+      >
         {{ rectificacion ? textos.botonRectificacion : textos.boton }}
       </BotonBase>
     </template>

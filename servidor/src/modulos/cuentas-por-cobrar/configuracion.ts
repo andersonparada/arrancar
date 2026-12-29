@@ -129,6 +129,16 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
     requiereModulo: 'facturacion-fel',
   }),
   definirConfiguracion({
+    clave: 'cuentas-por-cobrar.fel.constancia_de_pago',
+    descripcion:
+      'Si la factura no ha salido y el cliente pagó, si se le ofrece una constancia de pago (dice que no es factura).',
+    esquema: z.enum(['ofrecer', 'no_ofrecer']),
+    predeterminado: 'ofrecer',
+    publica: true,
+    niveles: ['instalacion', 'empresa'],
+    requiereModulo: 'facturacion-fel',
+  }),
+  definirConfiguracion({
     clave: 'cuentas-por-cobrar.control.techo_pequeno_contribuyente',
     descripcion: 'Techo anual de ventas del pequeño contribuyente (formales y de control).',
     esquema: dinero,

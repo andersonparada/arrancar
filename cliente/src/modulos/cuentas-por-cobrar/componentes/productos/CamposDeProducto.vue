@@ -30,7 +30,11 @@ import ComponentesDelCombo from './ComponentesDelCombo.vue';
 /** Los campos del producto; los usan la ventana y el formulario en página, así se ven igual. */
 defineProps<{ errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDeProducto>({ required: true });
-const { articulos, conceptos, productos } = usarOpcionesDeProducto();
+const { articulos, conceptos, productos, exenciones } = usarOpcionesDeProducto();
+const opcionesDeExencion = computed(() => [
+  { valor: '', texto: 'Sin indicar' },
+  ...exenciones.value.map(({ numero, texto }) => ({ valor: String(numero), texto })),
+]);
 const sesion = usarSesion();
 
 watch(
@@ -112,6 +116,13 @@ const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, ed
       :opciones="opcionesDeLista(OPCIONES_DE_CLASE_FISCAL, false)"
       requerido
       :error="errores.claseFiscal"
+    />
+    <CampoSelector
+      v-if="edicion.claseFiscal === 'exenta' && exenciones.length"
+      v-model="edicion.escenarioDeExencion"
+      etiqueta="Base legal de la exención"
+      :opciones="opcionesDeExencion"
+      :error="errores.escenarioDeExencion"
     />
     <CampoTexto
       v-model="edicion.categoriaDeVenta"

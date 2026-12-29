@@ -11,6 +11,7 @@ import {
 } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
+import { ENTRADA_DE_VENTAS_SIN_FACTURA, RUTA_DE_VENTAS_SIN_FACTURA } from './ventas-sin-factura-del-modulo';
 import { RUTAS_DE_DEVOLUCIONES_DE_VENTA } from './rutas-de-devoluciones-de-venta';
 import { VENTANAS_CUENTAS_POR_COBRAR } from './textos';
 
@@ -43,6 +44,7 @@ export const RUTAS_DE_VENTAS: RouteRecordRaw[] = [
     component: () => import('./paginas/VentaConFactura.vue'),
     meta: { ...CON_FACTURA, titulo: VENTANAS_CUENTAS_POR_COBRAR.ventaConFactura.titulo },
   },
+  RUTA_DE_VENTAS_SIN_FACTURA,
   {
     path: '/ventas-y-cobros/ventas',
     name: 'cuentas-por-cobrar.ventas',
@@ -148,6 +150,7 @@ export const ENTRADAS_DE_VENTAS: EntradaMenu[] = [
     seccion: 'operacion',
     ...CON_FACTURA,
   },
+  ENTRADA_DE_VENTAS_SIN_FACTURA,
   {
     titulo: VENTANAS_CUENTAS_POR_COBRAR.ventas.titulo,
     ruta: '/ventas-y-cobros/ventas',

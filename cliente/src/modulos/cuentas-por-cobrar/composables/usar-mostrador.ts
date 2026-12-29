@@ -162,6 +162,25 @@ function pantallaDe(
   };
 }
 
+/** Lo que la ventana de cobro necesita saber de la forma elegida y de los medios. */
+function ajustesDelCobro(
+  catalogo: ReturnType<typeof usarCatalogoDelMostrador>,
+  puesto: ReturnType<typeof usarPuestoDeVenta>,
+  { cobro, ventanas }: { cobro: ReturnType<typeof usarCobro>; ventanas: ReturnType<typeof estadoDeVentanas> },
+) {
+  return computed(() => {
+    const certificador = !!puesto.forma.value?.certificador;
+    const pedido = catalogo.datos.value.pideMotivoDeControl || cobro.motivoPedido.value;
+    return {
+      medios: ventanas.medios.value,
+      soloEfectivo: ventanas.soloEfectivo.value,
+      certificador,
+      // Con factura electrónica la venta es formal: no hay motivo de control que pedir.
+      motivoPedido: !certificador && pedido,
+    };
+  });
+}
+
 /** Arma el mostrador: catálogo, puesto de venta (caja, turno, forma), carrito, cobro y bloqueo por inactividad. */
 export function usarMostrador() {
   const catalogo = usarCatalogoDelMostrador();
@@ -179,11 +198,14 @@ export function usarMostrador() {
     dia.recargar();
   };
 
+  const ventanas = estadoDeVentanas(catalogo, cobro, puesto.esDirecta);
+
   return {
     vaciar: vaciarSinPerderla(carrito, cobro),
     ...{ sesion: usarSesion(), catalogo, puesto, carrito, cobro, dia, nuevaVenta },
+    ajustesDelCobro: ajustesDelCobro(catalogo, puesto, { cobro, ventanas }),
     bloqueo: bloqueoDelPuesto(cobro, alCambiarDeUsuario),
-    ...estadoDeVentanas(catalogo, cobro, puesto.esDirecta),
+    ...ventanas,
     ...pantallaDe(puesto, catalogo, dia),
   };
 }

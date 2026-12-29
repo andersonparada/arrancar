@@ -1,0 +1,126 @@
+/** En qué va la factura de una venta con certificador y qué se puede hacer con ella (FEL-C8). Sin base ni red. */
+import type { SolicitudDelDocumento } from '../../core/contratos/facturacion-fel-ordenes.contratos.js';
+import { pasoElPlazo, type PlazoDeEmision } from './plazo-de-emision.js';
+import type { ReceptorDeLaVenta } from './receptor-de-factura.js';
+
+export type EstadoDeLaFacturaElectronica =
+  /** Pedido sin entregar: su factura se pide al entregarlo. */
+  | 'pedido'
+  | 'certificando'
+  | 'requiere_atencion'
+  | 'rechazada'
+  | 'certificada'
+  /** Se anuló sin llegar a tener factura. */
+  | 'sin_factura';
+
+export interface VentaConCertificadorLeida {
+  estado: 'vigente' | 'anulada';
+  estadoFiscal: string;
+  fechaDeEntrega: string | null;
+  receptor: ReceptorDeLaVenta;
+  vendidaPor: string;
+}
+
+export interface FacturaElectronicaDto {
+  estado: EstadoDeLaFacturaElectronica;
+  /** Por qué no ha salido; nulo si no hay nada que explicar. */
+  explicacion: string | null;
+  documento: { serie: string; numero: string; autorizacion: string } | null;
+  esDePractica: boolean;
+  tienePdf: boolean;
+  tieneXml: boolean;
+  receptor: ReceptorDeLaVenta;
+  acciones: { corregir: boolean; emitirConFechaDeHoy: boolean; anular: boolean };
+}
+
+export interface MomentoDeLaFactura {
+  hoy: string;
+  plazo: PlazoDeEmision;
+}
+
+const SIN_SALIR: readonly string[] = ['pendiente', 'rechazada', 'cancelada'];
+
+const sinCertificar = ({ estado, estadoFiscal }: VentaConCertificadorLeida) =>
+  estado === 'vigente' && (estadoFiscal === 'por_certificar' || estadoFiscal === 'rechazado');
+
+/** Ya salió, pudo salir o su respuesta todavía no se anota: no se toca. */
+const enCurso = ({ estadoFiscal }: VentaConCertificadorLeida, solicitud: SolicitudDelDocumento | null) => {
+  if (!solicitud) return false;
+  if (solicitud.estado === 'rechazada' && estadoFiscal === 'por_certificar') return true;
+  return !SIN_SALIR.includes(solicitud.estado);
+};
+
+const detenida = ({ conexionDetenida, estado }: SolicitudDelDocumento) =>
+  conexionDetenida && (estado === 'pendiente' || estado === 'incierta');
+
+function requiereAtencion(solicitud: SolicitudDelDocumento | null): boolean {
+  if (!solicitud) return true;
+  if (solicitud.estado === 'en_revision' || solicitud.estado === 'cancelada') return true;
+  return detenida(solicitud) || (solicitud.estado === 'certificada' && solicitud.errorDeEntrega !== null);
+}
+
+export function estadoDeLaFactura(
+  venta: VentaConCertificadorLeida,
+  solicitud: SolicitudDelDocumento | null,
+): EstadoDeLaFacturaElectronica {
+  if (venta.estadoFiscal === 'certificado') return 'certificada';
+  if (venta.estado === 'anulada') return 'sin_factura';
+  if (venta.estadoFiscal === 'rechazado') return 'rechazada';
+  if (!venta.fechaDeEntrega) return 'pedido';
+  return requiereAtencion(solicitud) ? 'requiere_atencion' : 'certificando';
+}
+
+const EXPLICACIONES = {
+  detenida: 'La conexión con el certificador está detenida: hay que reanudarla en Mi certificador.',
+  en_revision: 'No se sabe si la factura salió: quien resuelve las facturas la tiene que revisar.',
+} as const;
+
+function explicacionDe(estado: EstadoDeLaFacturaElectronica, solicitud: SolicitudDelDocumento | null) {
+  if (!solicitud || estado === 'certificada' || estado === 'sin_factura') return null;
+  if (estado === 'rechazada') return solicitud.motivoDeLaSat ?? solicitud.motivoDeRechazo;
+  if (detenida(solicitud)) return EXPLICACIONES.detenida;
+  if (solicitud.estado === 'en_revision') return EXPLICACIONES.en_revision;
+  return solicitud.errorDeEntrega;
+}
+
+function accionesDe(
+  venta: VentaConCertificadorLeida,
+  solicitud: SolicitudDelDocumento | null,
+  { hoy, plazo }: MomentoDeLaFactura,
+): FacturaElectronicaDto['acciones'] {
+  const libre = sinCertificar(venta) && !enCurso(venta, solicitud);
+  const entregada = venta.fechaDeEntrega;
+  const pasado = !!entregada && pasoElPlazo(entregada, hoy, plazo);
+  return {
+    anular: libre,
+    corregir: libre && !!entregada && !pasado && venta.estadoFiscal === 'rechazado',
+    emitirConFechaDeHoy: libre && pasado,
+  };
+}
+
+const documentoDe = (solicitud: SolicitudDelDocumento | null) => {
+  if (!solicitud?.serie || !solicitud.numero || !solicitud.autorizacion) return null;
+  return { serie: solicitud.serie, numero: solicitud.numero, autorizacion: solicitud.autorizacion };
+};
+
+/** Los archivos y la numeración solo existen con la factura ya certificada. */
+function archivosDe(estado: EstadoDeLaFacturaElectronica, solicitud: SolicitudDelDocumento | null) {
+  const lista = estado === 'certificada' ? solicitud : null;
+  return { documento: documentoDe(lista), tienePdf: !!lista?.tienePdf, tieneXml: !!lista?.tieneXml };
+}
+
+export function facturaElectronicaDe(
+  venta: VentaConCertificadorLeida,
+  solicitud: SolicitudDelDocumento | null,
+  momento: MomentoDeLaFactura,
+): FacturaElectronicaDto {
+  const estado = estadoDeLaFactura(venta, solicitud);
+  return {
+    estado,
+    explicacion: explicacionDe(estado, solicitud),
+    ...archivosDe(estado, solicitud),
+    esDePractica: !!solicitud?.esDePractica,
+    receptor: venta.receptor,
+    acciones: accionesDe(venta, solicitud, momento),
+  };
+}

@@ -5,12 +5,16 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/AccionesDeIntercambio.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import FormasConCertificador from '../componentes/formas/FormasConCertificador.vue';
 import VentanaDeForma from '../componentes/formas/VentanaDeForma.vue';
 import { detallesDeForma } from '../composables/formas/detalles-de-forma';
 import { usarFormas } from '../composables/formas/usar-formas';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 const ventana = VENTANAS_CUENTAS_POR_COBRAR.formas;
+const sesion = usarSesion();
+const conFacturaElectronica = sesion.moduloActivo('facturacion-fel') && sesion.moduloActivo('libro-de-ventas');
 const PERMISOS_DE_INTERCAMBIO = { exportar: 'cuentas-por-cobrar.formas.exportar' };
 const { registros, cargando, intercambio, cajasParaElegir, usuariosParaElegir, ...formulario } = usarFormas();
 const { edicion, enviando, errores, abrir, guardar, eliminar } = formulario;
@@ -50,6 +54,8 @@ const { edicion, enviando, errores, abrir, guardar, eliminar } = formulario;
         />
       </li>
     </ul>
+
+    <FormasConCertificador v-if="conFacturaElectronica" />
 
     <VentanaDeForma
       v-model="edicion"

@@ -39,6 +39,7 @@ import { rutasDeReportesDeCarteraComponidas } from './composicion/reportes-de-ca
 import { rutasDeCatalogosDeVenta } from './composicion/catalogos-de-venta.js';
 import { rutasDeReportesDeVentasComponidas } from './composicion/reportes-de-ventas.js';
 import { rutasDelMostrador } from './composicion/mostrador.js';
+import { responderDocumentosDeLaBandeja, rutasDeFacturaElectronica } from './composicion/factura-electronica.js';
 import { rutasDeLotesVencidos } from './composicion/lotes-vencidos.js';
 import { responderElCierreDeInventarios, rutasDeLoPorDescargar } from './composicion/por-descargar.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
@@ -47,6 +48,7 @@ import { respuestaDeSaldosDeVentasComponida } from './composicion/saldos-de-auxi
 // generador: importaciones
 
 responderActividadDePractica();
+responderDocumentosDeLaBandeja();
 
 /**
  * Ventas y cobros: ventas de mostrador y de control, caja con turnos, crédito y cartera de clientes. Un solo módulo
@@ -105,6 +107,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeVentas(),
     rutasDeDevolucionesDeVentaComponidas(),
     rutasDelMostrador(),
+    rutasDeFacturaElectronica(),
     rutasDeLoPorDescargar(),
     rutasDeLotesVencidos(),
     responderElCierreDeInventarios(),

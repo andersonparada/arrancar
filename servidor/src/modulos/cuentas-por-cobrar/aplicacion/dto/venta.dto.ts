@@ -7,6 +7,7 @@ import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import type { PagoPedido } from '../../dominio/pagos-de-venta.js';
 import type { AnticipoPedido } from '../../dominio/cobros/anticipos.js';
 import type { CondicionDeVenta, EntregaDeVenta } from '../../dominio/condicion-de-venta.js';
+import type { FacturaElectronicaDto } from '../../dominio/factura-electronica.js';
 import type { ReciboDeCobroDto } from './cobro.dto.js';
 
 /** Lo que se recibe para registrar una venta de control, ya validado en su forma. */
@@ -200,6 +201,8 @@ export interface VentaDto {
   pagos: PagoDeVentaDto[];
   /** La factura de una venta formal; nulo en las de control. */
   factura?: FacturaDeVentaDto | null;
+  /** Solo en la ficha de una venta con certificador. */
+  facturaElectronica?: FacturaElectronicaDto;
   /** Solo mientras su factura con certificador no ha salido. */
   pendienteDeCertificar?: true;
   /** Lo que quien registra, entrega o anula debe saber (mercadería, límite de crédito, anticipo). */

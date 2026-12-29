@@ -100,6 +100,7 @@ describe('cuerpoDeDeclaracion', () => {
       fecha: '2026-10-05',
       remanenteAnterior: ' 25.5 ',
       creditoAnterior: ' 3 ',
+      motivo: '',
     };
 
     expect(cuerpoDeDeclaracion(edicion)).toEqual({

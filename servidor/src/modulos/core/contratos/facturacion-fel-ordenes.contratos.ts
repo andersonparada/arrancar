@@ -39,6 +39,32 @@ export interface EstadoDeLaSolicitudFel {
   motivoDeRechazo: string | null;
 }
 
+/** La última solicitud de factura de un documento, como la lee su dueño para decir en qué va. */
+export interface SolicitudDelDocumento {
+  solicitudId: string;
+  estado: EstadoDeLaSolicitudFel['estado'];
+  motivoDeRevision: 'sin_respuesta' | 'no_coincide' | 'ilegible' | null;
+  motivoDeRechazo: string | null;
+  motivoDeLaSat: string | null;
+  /** Certificada que todavía no se ha podido registrar. */
+  errorDeEntrega: string | null;
+  serie: string | null;
+  numero: string | null;
+  autorizacion: string | null;
+  esDePractica: boolean;
+  /** No va a salir sola: la conexión está detenida. */
+  conexionDetenida: boolean;
+  tienePdf: boolean;
+  tieneXml: boolean;
+}
+
+export interface ArchivoDeFactura {
+  contenido: Buffer;
+  /** Con «PRACTICA-SIN-VALIDEZ-FISCAL» si la conexión es de práctica. */
+  nombre: string;
+  tipoMime: 'application/pdf' | 'application/xml';
+}
+
 export interface DteCertificado {
   emitidoEn: Date;
   codigoDeEstablecimiento: string;
@@ -80,6 +106,19 @@ declare module './mediador.contratos.js' {
      * (`null` = nada). Se pregunta a todos los instalados.
      */
     'facturacion-fel.actividad_de_practica': { datos: Record<string, never>; respuesta: string | null };
+    /**
+     * La bandeja pregunta de qué documentos puede hablar: cada módulo emisor responde los suyos que quien mira ve, con
+     * el nombre que les da (`null` = ese recurso no es suyo).
+     */
+    /** La base legal de cada exención del IVA, para elegirla al escribir un producto exento. */
+    'facturacion-fel.escenarios_de_exencion': {
+      datos: Record<string, never>;
+      respuesta: { numero: number; texto: string }[];
+    };
+    'facturacion-fel.describir_documentos': {
+      datos: { recurso: string; documentoIds: string[] };
+      respuesta: { documentoId: string; referencia: string }[] | null;
+    };
   }
   interface OrdenesEntreModulos {
     /** Las mismas comprobaciones que `solicitar_emision`, sin encolar (un pedido que todavía no se entrega). */
@@ -94,6 +133,12 @@ declare module './mediador.contratos.js' {
      */
     'facturacion-fel.cerrar_del_documento': { datos: DuenoDeSolicitud; respuesta: { reemplazaAId: string | null } };
     'facturacion-fel.estado': { datos: { solicitudId: string }; respuesta: EstadoDeLaSolicitudFel };
+    /** La solicitud de emisión más nueva del documento; `null` si nunca se pidió. */
+    'facturacion-fel.estado_del_documento': { datos: DuenoDeSolicitud; respuesta: SolicitudDelDocumento | null };
+    'facturacion-fel.archivo_del_documento': {
+      datos: DuenoDeSolicitud & { tipo: 'pdf' | 'xml' };
+      respuesta: ArchivoDeFactura | null;
+    };
   }
   interface AvisosEntreModulos {
     'facturacion-fel.solicitud_resuelta': SolicitudResuelta;

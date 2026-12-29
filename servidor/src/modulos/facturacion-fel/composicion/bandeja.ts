@@ -9,6 +9,7 @@ import { ReenviarSolicitud } from '../aplicacion/casos-uso/bandeja/reenviar-soli
 import { RegistrarEnSuMes } from '../aplicacion/casos-uso/bandeja/registrar-en-su-mes.js';
 import { ReintentarSolicitud } from '../aplicacion/casos-uso/bandeja/reintentar-solicitud.js';
 import { SubirXmlCertificado } from '../aplicacion/casos-uso/bandeja/subir-xml.js';
+import { DescriptorDeDocumentosEnMediador } from '../infraestructura/descriptor-de-documentos-en-mediador.js';
 import { RepositorioDeBandejaDrizzle } from '../infraestructura/persistencia/repositorio-de-bandeja.drizzle.js';
 import { RepositorioDeConexionesDrizzle } from '../infraestructura/persistencia/repositorio-de-conexiones.drizzle.js';
 import { RepositorioDeSolicitudesDrizzle } from '../infraestructura/persistencia/repositorio-de-solicitudes.drizzle.js';
@@ -41,7 +42,7 @@ export function casosDeBandeja({ unidadDeTrabajo, auditoria }: DependenciasCompa
   const comunes = { unidadDeTrabajo, auditoria, despertador, bandeja: new RepositorioDeBandejaDrizzle() };
   const resuelven = new QuienesResuelvenEnIdentidad();
   const politica = new PoliticaDeEnvioEnConfiguracion(configuracion.lector);
-  const conReglas = { ...comunes, resuelven, politica };
+  const conReglas = { ...comunes, resuelven, politica, documentos: new DescriptorDeDocumentosEnMediador() };
   return {
     listar: new ListarSolicitudes(conReglas),
     obtener: new ObtenerSolicitud(conReglas),

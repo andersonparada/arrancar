@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Solicitud } from '../servicios/solicitudes.api';
 import {
   botonDe,
+  documentoDeLaTarjeta,
   explicacionDe,
   grupoDe,
   quienDebeResolver,
@@ -113,5 +114,23 @@ describe('el botón de cada fila', () => {
     expect(quienDebeResolver(enRevision, false)).toContain('permiso');
     expect(quienDebeResolver(enRevision, true)).toBeNull();
     expect(quienDebeResolver(solicitud(), true)).toBeNull();
+  });
+});
+
+describe('documentoDeLaTarjeta', () => {
+  const deVenta = solicitud({
+    recursoDueno: 'cuentas-por-cobrar.ventas',
+    documento: { visible: true, id: 'v1', referencia: 'Venta 3/2026' },
+  });
+
+  it('enlaza a la venta solo si quien mira puede verla', () => {
+    expect(documentoDeLaTarjeta(deVenta, () => true)).toEqual({ texto: 'Venta 3/2026', ventaId: 'v1' });
+    expect(documentoDeLaTarjeta(deVenta, () => false)).toEqual({ texto: 'Venta 3/2026', ventaId: null });
+  });
+
+  it('de otra caja no dice más, y sin documento no muestra nada', () => {
+    const ajeno = solicitud({ documento: { visible: false } });
+    expect(documentoDeLaTarjeta(ajeno, () => true)?.texto).toBe('Documento de otra caja');
+    expect(documentoDeLaTarjeta(solicitud(), () => true)).toBeNull();
   });
 });
