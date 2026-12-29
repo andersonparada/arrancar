@@ -17,8 +17,8 @@ ESTADO=$RAIZ/actualizacion.estado
 PATRON='^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$'
 ARCHIVOS=(docker-compose.yml Caddyfile postgres/init/01-roles.sh respaldo/respaldo.sh respaldo/restaurar.sh
   respaldo/conteos.sql config/instalacion.ejemplo.json .env.ejemplo version.sh INSTALACION.md)
-# La versión sale siempre de .env, no de la terminal.
-unset VERSION COMPOSE_FILE
+# La versión y el modo de HTTPS salen siempre de .env, no de la terminal.
+unset VERSION COMPOSE_FILE MODO_TLS ACMEDNS_URL ACMEDNS_USUARIO ACMEDNS_CLAVE ACMEDNS_SUBDOMINIO DNS_PUBLICOS
 # De la actualización en curso: versión anterior, versión nueva y respaldo previo.
 DE='' A='' PAQUETE=''
 
@@ -30,6 +30,11 @@ morir() {
 # El valor de la clave $2 en el archivo $1; se lee como texto, nunca se ejecuta.
 leer() {
   [ ! -f "$1" ] || sed -n "s/^$2=//p" "$1" | head -n 1
+}
+
+# El valor de la clave $1 de .env como lo entiende Compose: manda la última línea, sin comillas ni espacios alrededor.
+del_env() {
+  sed -n "s/^$1=//p" "$RAIZ/.env" | tail -n 1 | sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
 }
 
 compose() {
@@ -326,10 +331,27 @@ exigir_espacio_para_respaldar() {
   exigir_espacio $((ultimo * 3 + (2 << 30))) "$carpeta"
 }
 
+# Con un HTTPS mal puesto Caddy no arranca, o no puede renovar y se nota semanas después. Nunca se muestran los valores.
+comprobar_modo_tls() {
+  local modo clave faltan=()
+  modo=$(del_env MODO_TLS)
+  case "${modo:-publico}" in
+    publico) return 0 ;;
+    dns) ;;
+    *) morir "MODO_TLS debe ser «publico» o «dns»; dice «$modo»." ;;
+  esac
+  for clave in ACMEDNS_URL ACMEDNS_USUARIO ACMEDNS_CLAVE ACMEDNS_SUBDOMINIO; do
+    [ -n "$(del_env "$clave")" ] || faltan+=("$clave")
+  done
+  [ ${#faltan[@]} -eq 0 ] || morir "Con MODO_TLS=dns falta en .env: ${faltan[*]}."
+  [[ $(del_env ACMEDNS_URL) == https://* ]] || morir 'ACMEDNS_URL debe empezar con https://.'
+}
+
 # Todo lo que se puede saber antes de detener nada.
 comprobar_antes() {
   comprobar_abierta "$1"
   exigir_mas_nueva "$1"
+  comprobar_modo_tls
   compose --project-directory "$RAIZ" --env-file "$RAIZ/.env" -f "$VERSIONES/$1/docker-compose.yml" config -q ||
     morir "El .env no le basta a la versión $1. No se cambió nada."
   [ "$(salud_de postgres || true)" = healthy ] ||

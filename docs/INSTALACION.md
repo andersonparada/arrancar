@@ -19,7 +19,8 @@ de punta a punta en un equipo de desarrollo: `bash infra/pruebas/probar-instalac
 respalda cifrado, restaura en vacío y borra todo lo que creó). Las fallas del respaldo y de la restauración, provocadas
 una por una: `bash infra/pruebas/probar-fallas-del-respaldo.sh`. La copia en la nube, contra un almacenamiento S3 local
 (subir, cortar y retomar, perder el servidor y recuperarlo en uno nuevo):
-`bash infra/pruebas/probar-copia-en-la-nube.sh`.
+`bash infra/pruebas/probar-copia-en-la-nube.sh`. El certificado en la red local (`MODO_TLS`), sin internet:
+`bash infra/pruebas/probar-https-local.sh` (antes hay que bajar, una vez, las imágenes que nombra).
 
 Los bloques de órdenes se pueden copiar enteros después de poner los valores de sus primeras líneas. Van encadenados con
 `&&`: si un paso falla, los siguientes no corren.
@@ -31,7 +32,7 @@ Los bloques de órdenes se pueden copiar enteros después de poner los valores d
 | `postgres` | La base de datos | `postgres` (superusuario, solo emergencias) |
 | `migrar` | Aplica las migraciones y termina | `arrancar_dueno` (dueño, sin superusuario) |
 | `app` | La aplicación; arranca solo si `migrar` terminó bien | `arrancar_app` |
-| `caddy` | HTTPS con certificado automático | |
+| `caddy` | HTTPS con certificado automático (`MODO_TLS`) | |
 | `respaldo` | Respaldo diario y copia externa cifrada | `arrancar_dueno` |
 | `nube` | Sube a otro proveedor lo ya cifrado (sin configurar, no hace nada) | ninguno: no ve la base |
 | `sembrar`, `restaurar` | A mano, de un solo uso | `arrancar_dueno` |
@@ -44,7 +45,8 @@ conecta como dueño de la base.
 
 ## Preparar el servidor
 
-1. Un nombre de dominio que apunte a la IP del servidor. Sin él no hay certificado.
+1. Un nombre de dominio que apunte a la IP del servidor. Sin él no hay certificado. Si el servidor está en la red del
+   cliente y no se abre ningún puerto a internet, siga además «HTTPS en la red local».
 2. Actualizaciones de seguridad automáticas (`sudo apt install unattended-upgrades`).
 3. SSH solo con llave: `PasswordAuthentication no` y `PermitRootLogin no`, y reinicie `ssh` sin cerrar la sesión abierta
    hasta comprobar que puede entrar en otra.
@@ -115,7 +117,8 @@ docker compose run --rm sembrar
 
 **Qué poner en `.env`:** `DOMINIO`; las tres contraseñas (`openssl rand -hex 24`, una distinta para cada una);
 `SUPERACCESO_USUARIO` y `SUPERACCESO_CONTRASENA` (ver «Usuario de soporte»); `CLAVE_SECRETOS`
-(`openssl rand -base64 32`) y `RESPALDO_CLAVE_FIRMA` (`openssl rand -hex 32`). **No cambie `VERSION`.** Guarde una copia de
+(`openssl rand -base64 32`) y `RESPALDO_CLAVE_FIRMA` (`openssl rand -hex 32`); en un servidor de la red local, también lo de
+«HTTPS en la red local». **No cambie `VERSION`.** Guarde una copia de
 todo el `.env` en un gestor de contraseñas: no va en los respaldos. Después de sembrar, borre el valor de
 `SUPERACCESO_CONTRASENA` y configure las copias («Copia externa» o «Copia en la nube»).
 
@@ -182,6 +185,7 @@ El mensaje empieza por `ERROR:` y dice qué pasó.
 | No coinciden las sumas / No se pudieron cargar las imágenes | El disco o la copia fallaron: repita `abrir`; revise el disco |
 | No hay espacio | Libere disco (respaldos viejos en otro equipo, no los borre sin copia) y repita |
 | La base de datos no está sana | `docker compose ps` y `docker compose logs postgres`, en `/opt/arrancar` |
+| MODO_TLS debe ser «publico» o «dns» / falta en .env / ACMEDNS_URL debe empezar con https:// | No cambió nada. Corrija `.env` («HTTPS en la red local») y repita |
 | El respaldo previo falló | No cambió nada. `docker compose logs --tail 50 respaldo` |
 | La versión X no arrancó | La aplicación queda cerrada a propósito. Vea `docker compose logs migrar app caddy` y corra `volver` |
 | Hay una actualización a X sin terminar | Repita `actualizar X` o corra `volver`. Pasa si se fue la luz |
@@ -225,6 +229,69 @@ atrás» de git, desde la carpeta del repositorio. No borre esa carpeta hasta ha
 
 Instale la misma versión del respaldo o una más nueva («Instalar por primera vez», hasta llenar `.env` con la copia que
 guardó, **sin** `up -d` ni sembrar) y siga «Restaurar». Un cambio de versión mayor de PostgreSQL no se hace por esta vía.
+
+## HTTPS en la red local (`MODO_TLS`)
+
+`MODO_TLS` en `.env` dice cómo pide Caddy el certificado:
+
+| Valor | Cuándo | Qué hace falta |
+|---|---|---|
+| `publico` (por omisión) | El servidor se ve desde internet | El dominio apunta a él y los puertos 80 y 443 están abiertos |
+| `dns` | Servidor en la red del cliente, sin ningún puerto abierto a internet | Una cuenta de `acme-dns` propia y salida a internet para pedir y renovar |
+
+Con `dns` el dominio se comprueba con un registro TXT en un servidor `acme-dns` de Arrancar. El certificado es de Let's
+Encrypt: celulares y computadoras lo aceptan sin instalarles nada. **Solo funciona con el archivo de versión** (su Caddy
+trae el módulo `acmedns`; el de una instalación con git no, y con `MODO_TLS=dns` no arranca).
+
+### Dar de alta un cliente (lo hace Arrancar)
+
+Cada instalación tiene **su propia cuenta** de `acme-dns`, que solo puede cambiar su TXT. Nunca se pone en el servidor del
+cliente la llave del DNS del dominio. El `acme-dns` de Arrancar tiene `disable_registration = true`; se abre solo mientras
+se da de alta.
+
+1. Nombre neutro, que no diga de quién es (`c014.<dominio>`): los certificados se publican en listas que cualquiera lee.
+2. `curl -X POST https://<acme-dns>/register`. Los cuatro datos (`username`, `password`, `subdomain`, `fulldomain`) van al
+   gestor de contraseñas; los tres primeros, además, al `.env` de ese cliente.
+3. En el DNS del dominio: un registro `A` de `c014.<dominio>` a la **IP privada fija** del servidor, y un `CNAME` de
+   `_acme-challenge.c014.<dominio>` al `fulldomain` recibido. Sin comodín (`*`).
+4. En el DNS de la red del cliente (el router o el que use): `c014.<dominio>` a la misma IP, para que se entre sin
+   internet.
+5. Compruebe: `dig +short CNAME _acme-challenge.c014.<dominio> @1.1.1.1` devuelve el `fulldomain`.
+
+Si roban los datos de esa cuenta, con ellos solo se pueden pedir certificados de ese nombre: se registra otra cuenta, se
+mueve el `CNAME`, se cambia el `.env` y se borra la cuenta vieja del `acme-dns`.
+
+### En el `.env` del servidor
+
+```bash
+DOMINIO=c014.midominio.com
+MODO_TLS=dns
+ACMEDNS_URL=https://acme.midominio.com   # siempre https://: por aquí viaja la clave
+ACMEDNS_USUARIO=                         # username
+ACMEDNS_CLAVE=                           # password
+ACMEDNS_SUBDOMINIO=                      # subdomain
+DNS_PUBLICOS=                            # vacío: 1.1.1.1 8.8.8.8
+```
+
+Antes de levantar (o después de cambiar algo), en `/opt/arrancar`:
+
+```bash
+docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
+```
+
+Debe decir `Valid configuration`. No comprueba los datos de la cuenta, y con `ACMEDNS_CLAVE` vacía **tampoco avisa**. Luego
+`docker compose up -d` y vea que se emitió: `docker compose logs caddy | grep -i certificate` debe decir
+`certificate obtained successfully`. `actualizar` revisa estas líneas antes de detener nada.
+
+### Sin internet
+
+- **La primera emisión necesita internet:** hágala antes de llevar el equipo al cliente.
+- El certificado queda guardado y se sirve aunque no haya internet, incluso después de reiniciar. Se renueva solo cuando
+  le queda un tercio de su vida; si no hay internet, sigue intentando. El aviso «Certificado» («Avisos del servidor») sale
+  14 días antes de que venza: hay ese margen para devolver la conexión.
+- **Nunca `docker compose down --volumes`:** borra el certificado (y todos los datos). `version.sh volver` no lo toca.
+- Si la red del cliente no deja consultar un DNS de fuera, ponga en `DNS_PUBLICOS` uno que sí se pueda (que sea de
+  internet, no el de la red local).
 
 ## Instalar con git
 
@@ -726,6 +793,10 @@ Ensaye una restauración desde la copia externa cada tres meses, en otro equipo.
 - Quien tome el servidor tiene la credencial que sube y la llave de firma: no puede leer ni borrar lo anterior, pero sí
   agregar copias falsas o gastar espacio. Contra lo primero, las versiones y el bloqueo del bucket; contra lo segundo, la
   alerta de gasto.
+- El modo `dns` se probó con un servidor de certificados, un `acme-dns` y un DNS de prueba. La emisión y la renovación con
+  Let's Encrypt y el `acme-dns` real, el DNS del cliente y los celulares se comprueban en el equipo del piloto. Las
+  versiones de Caddy y de `acmedns` están fijas (`infra/caddy/Dockerfile`): revise en cada entrega si tienen fallas
+  publicadas.
 - La copia en la nube se probó contra un almacenamiento S3 local; falta probarla con el proveedor que se contrate (que la
   credencial solo agregue, el bloqueo y las reglas de ciclo de vida son propios de cada uno).
 - Si la instalación tiene ciclos de Cultivos anteriores a la migración `0039` de ese módulo y su archivo fijaba

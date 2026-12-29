@@ -120,8 +120,16 @@ services:
       - '${PUERTO_HTTPS:-443}:443'
     environment:
       DOMINIO: ${DOMINIO}
+      # HTTPS en la red local (MODO_TLS=dns): solo con la imagen del archivo de versión, que trae el módulo `acmedns`.
+      MODO_TLS: ${MODO_TLS:-publico}
+      ACMEDNS_URL: ${ACMEDNS_URL:-}
+      ACMEDNS_USUARIO: ${ACMEDNS_USUARIO:-}
+      ACMEDNS_CLAVE: ${ACMEDNS_CLAVE:-}
+      ACMEDNS_SUBDOMINIO: ${ACMEDNS_SUBDOMINIO:-}
+      DNS_PUBLICOS: ${DNS_PUBLICOS:-1.1.1.1 8.8.8.8}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/tls:/etc/caddy/tls:ro
       - caddy-datos:/data
       - caddy-config:/config
 

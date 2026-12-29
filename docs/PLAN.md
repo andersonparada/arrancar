@@ -9087,3 +9087,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `npm run version:armar` desde un commit limpio. Falta la llave de firma (su pública va en `infra/version/firmantes`).
   Guía en `docs/INSTALACION.md` («Con el archivo de versión»); diseño y pendientes en
   `docs/modulos/planes-2026-12-28/INSTALACION-LOCAL-Y-NUBE.md`.
+- **2026-12-28 — INST-10 (HTTPS en la red local).** `MODO_TLS` en `.env`: `publico` (el de siempre) o `dns`, que valida el
+  certificado por DNS con una cuenta de `acme-dns` por cliente, sin abrir puertos; solo con el archivo de versión. Probado
+  sin internet con servidores de prueba (`infra/pruebas/probar-https-local.sh`); la emisión real queda para el piloto.
+  Guía en `docs/INSTALACION.md` («HTTPS en la red local»).

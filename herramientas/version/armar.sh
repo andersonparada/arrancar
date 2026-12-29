@@ -36,11 +36,7 @@ construir() {
   local arbol=$1 version=$2
   construir_imagen "$IMAGEN:$version" "$version" "$arbol"
   construir_imagen "$IMAGEN-respaldo:$version" "$version" "$arbol/infra/respaldo"
-  if [ -f "$arbol/infra/caddy/Dockerfile" ]; then
-    construir_imagen "$IMAGEN-caddy:$version" "$version" "$arbol/infra/caddy"
-  else
-    echo 'FROM caddy:2-alpine' | construir_imagen "$IMAGEN-caddy:$version" "$version" -
-  fi
+  construir_imagen "$IMAGEN-caddy:$version" "$version" "$arbol/infra/caddy"
   [ -n "${ARRANCAR_SIN_DESCARGAR:-}" ] || docker pull --platform linux/amd64 postgres:16-alpine
   docker tag postgres:16-alpine "$IMAGEN-postgres:$version"
 }
@@ -77,10 +73,8 @@ copiar_contenido() {
     config/instalacion.ejemplo.json .env.ejemplo; do
     cp "$arbol/infra/$archivo" "$destino/$archivo"
   done
-  if [ -d "$arbol/infra/caddy/tls" ]; then
-    mkdir -p "$destino/caddy/tls"
-    cp "$arbol"/infra/caddy/tls/*.caddy "$destino/caddy/tls/"
-  fi
+  mkdir -p "$destino/caddy/tls"
+  cp "$arbol"/infra/caddy/tls/*.caddy "$destino/caddy/tls/"
   cp "$arbol/infra/version/version.sh" "$destino/version.sh"
   cp "$arbol/docs/INSTALACION.md" "$destino/INSTALACION.md"
   transformar_compose "$arbol/infra/docker-compose.yml" "$destino/docker-compose.yml"
@@ -91,10 +85,12 @@ huella_de_base() {
 }
 
 escribir_listas() {
-  local destino=$1 version=$2 commit
+  local destino=$1 version=$2 commit base_caddy
   commit=$(git -C "$REPO" rev-parse HEAD)
+  # La base de Caddy es la última `FROM` de su Dockerfile (versión fija).
+  base_caddy=$(sed -n 's/^FROM \([^ ]*\).*/\1/p' "$REPO/infra/caddy/Dockerfile" | tail -n 1)
   printf 'formato=1\nproducto=arrancar\nversion=%s\narquitectura=amd64\ncommit=%s\nbase_postgres=%s\nbase_caddy=%s\n' \
-    "$version" "$commit" "$(huella_de_base postgres:16-alpine)" "$(huella_de_base caddy:2-alpine)" >"$destino/MANIFIESTO"
+    "$version" "$commit" "$(huella_de_base postgres:16-alpine)" "$(huella_de_base "$base_caddy")" >"$destino/MANIFIESTO"
   # Si no cambian entre dos versiones, se puede volver atrás sin restaurar la base.
   git -C "$REPO" ls-tree -r "$commit" -- servidor/src/modulos |
     awk '$4 ~ /\/migraciones\/[^\/]*\.sql$/ { print $3 " " $4 }' >"$destino/MIGRACIONES"

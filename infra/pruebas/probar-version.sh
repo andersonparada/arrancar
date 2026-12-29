@@ -243,6 +243,30 @@ no_llamado 'una-vez' 'hizo otro respaldo con la base a medias'
 grep -qx 'estado=terminada' "$RAIZ/actualizacion.estado" || fallar 'no quedó terminada'
 propios | cmp -s - "$T/propios" || fallar 'actualizar tocó lo del servidor'
 
+paso 'Un HTTPS mal puesto en .env se avisa antes de detener nada, sin mostrar los valores'
+# modo_tls <línea de .env…>: instalación lista para actualizar, con esas líneas de más.
+modo_tls() {
+  abrir_b b
+  printf '%s\n' "$@" >>"$RAIZ/.env"
+}
+rechazado_tls() {
+  mal "$1" actualizar 2027.02.15
+  [ "$(instalada)" = 2027.01.15 ] && [ ! -e "$RAIZ/actualizacion.estado" ] || fallar "«$1»: cambió algo"
+  no_llamado 'compose (stop|up|run)' "«$1»: tocó los servicios"
+  if grep -q secreto-largo "$T/salida"; then fallar "«$1»: mostró la clave"; fi
+}
+DATOS=(ACMEDNS_URL=https://acme.example ACMEDNS_USUARIO=u ACMEDNS_CLAVE=secreto-largo ACMEDNS_SUBDOMINIO=s)
+modo_tls MODO_TLS=privado
+rechazado_tls 'MODO_TLS debe ser «publico» o «dns»; dice «privado».'
+modo_tls MODO_TLS=dns ACMEDNS_URL=https://acme.example ACMEDNS_CLAVE=secreto-largo
+rechazado_tls 'Con MODO_TLS=dns falta en .env: ACMEDNS_USUARIO ACMEDNS_SUBDOMINIO.'
+modo_tls MODO_TLS=dns "${DATOS[@]/#ACMEDNS_URL=*/ACMEDNS_URL=http://acme.example}"
+rechazado_tls 'ACMEDNS_URL debe empezar con https://.'
+# Entre comillas vale lo mismo que para Compose; lo exportado en la terminal no cuenta.
+modo_tls 'MODO_TLS="dns"' "${DATOS[@]}"
+MODO_TLS=otro bien actualizar 2027.02.15
+[ -f "$RAIZ/caddy/tls/dns.caddy" ] && [ -f "$RAIZ/caddy/tls/publico.caddy" ] || fallar 'no colocó caddy/tls'
+
 # ---------------------------------------------------------------- volver
 
 paso 'Sin versión anterior'

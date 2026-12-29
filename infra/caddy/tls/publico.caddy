@@ -1,0 +1,2 @@
+# MODO_TLS=publico (por omisión): Caddy pide el certificado como siempre, comprobando el dominio por los puertos 80 y 443.
+# No agrega nada a propósito.

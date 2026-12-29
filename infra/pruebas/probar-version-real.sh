@@ -3,7 +3,8 @@
 # vuelve atrás, provoca una migración que falla, comprueba los rechazos y el paso desde una instalación con git.
 # Todo se llama `arrancar-inst9` (proyecto, imágenes, volúmenes; puertos 18089 y 18449) y se borra al terminar.
 #   bash infra/pruebas/probar-version-real.sh        a mano y antes de entregar; tarda varios minutos
-# Usa lo ya descargado (postgres:16-alpine, caddy:2-alpine y la caché de construcción): no baja imágenes base.
+# Usa lo ya descargado (postgres:16-alpine, las bases de infra/caddy/Dockerfile y la caché de construcción): no baja
+# imágenes base.
 # Necesita Docker, git, ssh-keygen, curl y Node 22. No necesita root: solo se sustituye esa comprobación.
 set -euo pipefail
 

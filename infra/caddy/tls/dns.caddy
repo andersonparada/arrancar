@@ -1,0 +1,13 @@
+# MODO_TLS=dns: el dominio se comprueba con un registro TXT en el servidor `acme-dns`, sin abrir puertos a internet.
+# Cada instalación tiene su propia cuenta, que solo puede cambiar su TXT (docs/INSTALACION.md, «HTTPS en la red local»).
+tls {
+	dns acmedns {
+		username {$ACMEDNS_USUARIO}
+		# `{env.…}` lo resuelve el módulo al arrancar: la clave no queda en la configuración de Caddy.
+		password {env.ACMEDNS_CLAVE}
+		subdomain {$ACMEDNS_SUBDOMINIO}
+		server_url {$ACMEDNS_URL}
+	}
+	# La propagación se mira en un DNS de internet: el de la red local responde la IP privada del servidor.
+	resolvers {$DNS_PUBLICOS:1.1.1.1 8.8.8.8}
+}
