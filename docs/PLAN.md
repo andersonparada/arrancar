@@ -9111,3 +9111,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   trabajador que envía, consulta antes de repetir y entrega, factura de prueba, bandeja en la API y copia restaurada que
   no envía nada sin revisión, todo con el simulador. Falta la pantalla (B7) y no toca Ventas. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-B: hecho».
+- **2026-12-28 · PRO-0 (Producción: lo que Inventarios necesitaba).** Vencimiento en la entrada de producción y
+  propuesta de lotes; pérdida de producción que aparta la cantidad hasta aprobarse, frena el cierre y el conteo
+  (migración `0042`); y artículos que no llevan existencia (migración `0043`). Sin Producción nada cambia. Decisiones,
+  respuestas y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §17 y §18.
+
