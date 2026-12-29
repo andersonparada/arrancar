@@ -9087,3 +9087,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   postal de la localidad, catálogo de la SAT (todo por confirmar), documento neutral, XML, simulador, conexiones con
   credenciales cifradas y sus pantallas. No certifica de verdad ni se emite todavía desde Ventas. Decisiones y pendientes
   en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-A: hecho».
+- **2026-12-28 · FEL-B (factura electrónica: motor de envío, servidor).** Solicitudes, órdenes para otros módulos,
+  trabajador que envía, consulta antes de repetir y entrega, factura de prueba, bandeja en la API y copia restaurada que
+  no envía nada sin revisión, todo con el simulador. Falta la pantalla (B7) y no toca Ventas. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-B: hecho».

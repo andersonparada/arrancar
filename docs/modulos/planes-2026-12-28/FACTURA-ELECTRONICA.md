@@ -725,6 +725,41 @@ dato de la SAT sigue [PC].
 
 Orden: B1 → B2 → B3 → B4; luego B5, B6 → B7 y B8.
 
+#### FEL-B: hecho (28/12/2026), sin B7
+
+B1 a B6 y B8 están en el servidor, probados con el certificador simulado: cortes a mitad, respuesta perdida, rechazo,
+lentitud, dos trabajadores a la vez, copia restaurada y cambio de NIT. Ventas no se toca: las órdenes las usa por ahora
+un dueño de prueba. La pantalla (B7) queda pendiente.
+
+**Decisiones al programar**
+
+- `solicitudes` lleva además `reenvio_autorizado_por`: una persona dijo «no salió» de un certificador que no deja
+  consultar ni devuelve el original.
+- `detener_tras_restaurar()` no es `security definer`: la ejecuta solo el dueño de la base.
+- El módulo dueño confirma la entrega con `acusarRecibo()`; sin eso se le vuelve a avisar, así que debe poder recibir
+  dos veces lo mismo. Además, él manda el tope de consumidor final.
+- La anulación toma la fecha de emisión y el receptor del XML certificado, no de lo que se pidió.
+- Quien perdió su turno no escribe nada.
+- No se cierra una conexión con solicitudes sin terminar. Guardar la credencial quita la detención por credencial.
+- El simulador tiene direcciones de pruebas aparte, para poder probar «Enviar factura de prueba». La factura de prueba es
+  de Q1.00 a consumidor final (`FACT` o `FPEQ`).
+- Reanudar una conexión detenida (`POST …/conexiones/:id/reanudar`) usa el permiso `.activar`, pide motivo y queda en la
+  auditoría. `restaurar.sh` llama a la función apenas carga la base.
+- Los permisos de la bandeja van con `enPreparacion`: no se ofrecen al armar roles, aunque el acceso total ya los tiene.
+- Fuera de producción, o sin `FEL_ENVIO_HABILITADO=true`, solo corre el simulador.
+
+**Pendientes**
+
+- B7: pantalla «Facturas por certificar», aviso general, y botones de factura de prueba y de reanudar.
+- Revisiones de `seguridad` (B1, B3, B4, B6 y B8).
+- Restaurar una copia de verdad con Docker: aquí se probó la función, no `restaurar.sh`.
+- Resolver a mano una anulación en revisión (C9 y C10).
+- El aviso al resolver lo propio en un negocio de una persona (hoy solo se exige el motivo).
+- La factura de prueba usa una dirección de relleno y el establecimiento que se le diga: tomarlos del establecimiento.
+- Impedir apagar el módulo con solicitudes sin resolver (C14).
+- Quitar `enPreparacion` de la configuración y de los permisos cuando tengan pantalla.
+- Correr `npm install` al integrar (`@xmldom/xmldom`, de FEL-A).
+
 ### Tanda C: Ventas, Libro, Contabilidad, notas y anulación
 
 | Paso | Qué | Depende de |
