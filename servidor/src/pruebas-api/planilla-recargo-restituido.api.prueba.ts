@@ -214,7 +214,8 @@ describe('«Volver día común» (QA-17)', () => {
 
     expect(segundo.cuerpo.error?.mensaje, JSON.stringify(segundo.cuerpo)).toContain('ya está anotado');
     expect(segundo.cuerpo.error?.mensaje).toContain('En «Novedades» anule las dos novedades');
-    expect(segundo.cuerpo.error?.mensaje).toContain('«Trabajo en descanso o asueto (horas)» con las horas del día');
+    expect(segundo.cuerpo.error?.mensaje).toContain('anote de nuevo lo que hizo ese día (el día o las unidades)');
+    expect(segundo.cuerpo.error?.mensaje).toContain('«Pagar con recargo»');
     expect(await vigentes(fecha)).toEqual([
       { clase: 'dias', cantidad: '0.50' },
       { clase: 'horas_en_descanso_o_asueto', cantidad: '4.00' },
@@ -224,20 +225,18 @@ describe('«Volver día común» (QA-17)', () => {
     expect(await vigentes(fecha)).toEqual([{ clase: 'dias', cantidad: '1.00' }]);
   }, 120_000);
 
-  it('lo que dice ese mensaje funciona: anular las dos y anotar las horas del día completo', async () => {
+  it('lo que dice ese mensaje funciona: anular las dos, anotar el día y «Pagar con recargo»', async () => {
     const fecha = '2026-05-06';
     const { id, asuetoId } = await medioAsuetoRecargado(fecha);
     await pasarADiaEntero(fecha, asuetoId);
-    const anotadas = await comoPropietario<{ id: string; concepto_id: string; clase: string }>(
-      `select id, concepto_id, clase from planilla.novedades where trabajador_id = $1 and fecha = $2 and estado = 'vigente'`,
+    const anotadas = await comoPropietario<{ id: string }>(
+      `select id from planilla.novedades where trabajador_id = $1 and fecha = $2 and estado = 'vigente'`,
       [de.trabajadorId, fecha],
     );
     for (const novedad of anotadas) await anular(novedad.id);
-    const conceptoId = anotadas.find(({ clase }) => clase === 'horas_en_descanso_o_asueto')!.concepto_id;
-    const delDia = { trabajadorId: de.trabajadorId, fecha, clase: 'horas_en_descanso_o_asueto', conceptoId };
 
-    await exito(id, 'novedades', { novedades: [{ ...delDia, cantidad: '8.00' }] });
-    await exito(id, 'calcular');
+    await exito(id, 'novedades', { novedades: [novedadDeDias(de, fecha)] });
+    await resuelto(id, fecha, 'pagar_con_recargo');
 
     expect(await vigentes(fecha)).toEqual([{ clase: 'horas_en_descanso_o_asueto', cantidad: '8.00' }]);
   }, 120_000);

@@ -5,6 +5,7 @@ import type {
   ReemplazoDelRecargo,
 } from '../../puertos/puertos-de-dias-comunes.js';
 import type { RecargoEnDiaComun } from '../../recargos-en-dia-comun.js';
+import { A_BORRADOR, comoAnotarElMedioAsuetoADestajo, fechaEnTexto } from './mensajes-de-dia-comun.js';
 
 /** Lo que hay que restituir al quitar el recargo de una persona en una fecha. */
 export interface LoReemplazado {
@@ -16,13 +17,27 @@ export interface LoReemplazado {
   mananas: string[];
 }
 
+/** El recargo con lo que hace falta saber para decir cómo arreglarlo a mano. */
+type Recargo = RecargoEnDiaComun & {
+  /** El asueto quedó de medio día y la persona cobra por lo producido. */
+  medioAsuetoADestajo: boolean;
+};
+
+/** La causa y cómo arreglarla; a destajo en medio asueto, las horas no sirven. */
+function noSeRestituye(recargo: Recargo, causa: string, arreglo: string): DiaComunNoSeResuelveAsi {
+  const comoArreglar = recargo.medioAsuetoADestajo ? comoAnotarElMedioAsuetoADestajo(recargo.nombre) : arreglo;
+  return new DiaComunNoSeResuelveAsi(`${causa}. ${comoArreglar}`);
+}
+
+const ANOTAR_ALLI = `${A_BORRADOR} En «Novedades» anule sus horas y anote allí lo que trabajó ese día.`;
+
 /**
  * Lo que guardaron los recargos de la persona: nunca se adivina por la hora de la anulación (QA-17).
  * @throws DiaComunNoSeResuelveAsi si no se guardó, si además hay algo que el botón no puso o si ya no está la mañana que puso.
  */
 export async function loReemplazado(
   consultas: Pick<ConsultasDeDiasComunes, 'reemplazos' | 'anulados'>,
-  recargo: RecargoEnDiaComun,
+  recargo: Recargo,
 ): Promise<LoReemplazado> {
   const registros = await consultas.reemplazos(recargo.anotado.map(({ novedadId }) => novedadId));
   const { idsAnulados, mananas } = juntar(registros, recargo);
@@ -30,11 +45,13 @@ export async function loReemplazado(
   return { comunes, idsAnulados, mananas };
 }
 
-function juntar(registros: ReemplazoDelRecargo[], recargo: RecargoEnDiaComun) {
-  const quien = `${recargo.nombre} del ${recargo.fecha.split('-').reverse().join('/')}`;
+function juntar(registros: ReemplazoDelRecargo[], recargo: Recargo) {
+  const quien = `${recargo.nombre} del ${fechaEnTexto(recargo.fecha)}`;
   if (registros.some(({ comunesAnuladas }) => comunesAnuladas === null)) {
-    throw new DiaComunNoSeResuelveAsi(
-      `El recargo de ${quien} se anotó antes de que se guardara qué día común reemplazaba: anule sus horas en «Novedades» y anote allí lo que trabajó ese día.`,
+    throw noSeRestituye(
+      recargo,
+      `El recargo de ${quien} se anotó antes de que se guardara qué día común reemplazaba`,
+      ANOTAR_ALLI,
     );
   }
   const mananas = registros.flatMap(({ mananaAgregadaId }) => mananaAgregadaId ?? []);
@@ -46,18 +63,18 @@ function juntar(registros: ReemplazoDelRecargo[], recargo: RecargoEnDiaComun) {
 }
 
 /** Restituir pagaría de más si hay algo que el botón no puso, o si la mañana que puso se anuló a mano o con «No trabajó». */
-function exigirSoloLoDelBoton(registros: ReemplazoDelRecargo[], recargo: RecargoEnDiaComun, quien: string): void {
+function exigirSoloLoDelBoton(registros: ReemplazoDelRecargo[], recargo: Recargo, quien: string): void {
   const mananas = registros.flatMap(({ mananaAgregadaId }) => mananaAgregadaId ?? []);
   const vigentes = recargo.comunes.map(({ novedadId }) => novedadId);
   if (mananas.some((id) => !vigentes.includes(id))) {
-    throw new DiaComunNoSeResuelveAsi(
-      `La mañana que «Pagar con recargo» le anotó a ${quien} ya no está: anule sus horas en «Novedades» y anote allí lo que trabajó ese día.`,
-    );
+    throw noSeRestituye(recargo, `La mañana que «Pagar con recargo» le anotó a ${quien} ya no está`, ANOTAR_ALLI);
   }
   const aMano = registros.some(({ comunesAnuladas }) => comunesAnuladas?.length === 0);
   if (aMano || vigentes.some((id) => !mananas.includes(id))) {
-    throw new DiaComunNoSeResuelveAsi(
-      `El recargo de ${quien} no es lo único anotado después de «Pagar con recargo»: anule sus horas en «Novedades» y deje anotado solo lo que trabajó.`,
+    throw noSeRestituye(
+      recargo,
+      `El recargo de ${quien} no es lo único anotado después de «Pagar con recargo»`,
+      `${A_BORRADOR} En «Novedades» anule sus horas y deje anotado solo lo que trabajó.`,
     );
   }
 }

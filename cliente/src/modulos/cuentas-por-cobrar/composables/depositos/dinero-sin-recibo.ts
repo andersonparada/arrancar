@@ -4,7 +4,10 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 
 const SIN_CIFRA = 'Ventas de contado y restos de depósitos que todavía no llevó al banco.';
 
-/** El día al que se refiere el tope: «hoy» o, con una fecha anterior escrita, ese día. */
+/**
+ * El día al que se refiere el tope: hoy o, con una fecha anterior escrita, esa fecha. Con fecha anterior el tope no es el
+ * saldo de ese día (cuenta también lo que salió después), así que se dice cuánto se puede depositar, no cuánto había.
+ */
 export interface DiaDelTope {
   /** Vacía es hoy. */
   fecha: string;
@@ -17,20 +20,23 @@ export function ayudaDelDineroSinRecibo(topeCentavos: number | null, alCorregir:
   if (topeCentavos === null || topeCentavos < 0) return SIN_CIFRA;
   const monto = formatearMonto(centavosATexto(topeCentavos));
   const otro = esOtroDia(dia) ? formatearFecha(dia.fecha) : null;
-  if (alCorregir) return `${otro ? `El ${otro} podía` : 'Hoy puede'} depositar hasta ${monto}. Puede bajarlo.`;
+  if (alCorregir) return `${otro ? `Con fecha ${otro}` : 'Hoy'} puede depositar hasta ${monto}. Puede bajarlo.`;
   return topeCentavos === 0 ? sinGuardado(otro) : loGuardado(monto, otro);
 }
 
 const sinGuardado = (otro: string | null): string =>
-  otro ? `El ${otro} no había dinero guardado sin recibo.` : 'No hay dinero guardado sin recibo.';
+  otro
+    ? `Con fecha ${otro} no puede depositar dinero sin recibo: no hay guardado.`
+    : 'No hay dinero guardado sin recibo.';
 
 const loGuardado = (monto: string, otro: string | null): string =>
-  `${otro ? `El ${otro} había` : 'Hay'} ${monto} guardados sin recibo. Escriba solo lo que llevó al banco.`;
+  `${otro ? `Con fecha ${otro} puede depositar hasta ${monto} sin recibo` : `Hay ${monto} guardados sin recibo`}. ` +
+  'Escriba solo lo que llevó al banco.';
 
-/** El aviso de que lo escrito pasa de lo que había el día del depósito. */
+/** El aviso de que lo escrito pasa de lo que se puede depositar con la fecha del depósito. */
 export function avisoSobreElTope(sobreCentavos: number, dia: DiaDelTope): string | null {
   if (sobreCentavos <= 0 || !dia.fecha) return null;
-  const cuando = esOtroDia(dia) ? `había el ${formatearFecha(dia.fecha)}` : 'hay hoy';
+  const cuando = esOtroDia(dia) ? `puede depositar con fecha ${formatearFecha(dia.fecha)}` : 'hay hoy';
   return (
     `Son ${formatearMonto(centavosATexto(sobreCentavos))} más de lo que ${cuando} de ventas de contado. ` +
     `Si ya los había depositado el ${formatearFecha(dia.fecha)}, escriba por qué se anota hasta ahora.`

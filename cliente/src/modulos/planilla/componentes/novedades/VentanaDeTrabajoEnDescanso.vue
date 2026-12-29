@@ -36,6 +36,11 @@ const periodo = computed(() =>
       <p class="text-sm">
         Solo lo que no se anotó en El día de la cuadrilla. Estas horas se pagan con el recargo de ley, además del día.
       </p>
+      <p class="rounded-xl bg-amber-100 p-3 text-sm dark:bg-amber-900/40">
+        A quien trabajó a destajo, estas horas se le pagan con la hora mínima, no con lo que produjo. Si fue un día
+        entero, anote mejor sus unidades en «Novedades» y use «Pagar con recargo» en la planilla: así se paga lo
+        producido con 50 % más.
+      </p>
       <CampoTexto
         v-model="edicion.fecha"
         etiqueta="Día trabajado"

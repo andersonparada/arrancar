@@ -127,7 +127,7 @@ describe('hallazgos del cierre', () => {
 
     expect(aviso).toMatchObject({ codigo: 'ociosos_con_cuota_fiscal', cantidad: 1, detalle: ['AF-0009'] });
     expect(aviso!.mensaje).toContain('Q4166.67');
-    expect(aviso!.mensaje).toContain('art. 25');
+    expect(aviso!.mensaje).toContain('se puede deducir');
   });
 
   it('pedir un mes que no es el siguiente da un bloqueo que dice cuál cerrar primero', () => {

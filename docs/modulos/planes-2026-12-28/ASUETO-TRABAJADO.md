@@ -236,8 +236,10 @@ Pendientes:
 - A quien cobra sueldo, un recargo de más de media jornada y menos de la jornada entera anotado antes de acortar el asueto no
   se señala: no se sabe si incluyó la mañana. El recargo que venga de El día o de una cuadrilla se corrige donde se anotó.
 
-Restos leves de la revisión de ASU-PROM: en un medio asueto a destajo, el mensaje manda a «Novedades» sin decir cómo anotarlo (la mañana en unidades; la tarde en horas
-de descanso o asueto, con lo producido); si el mismo día hay unidades y 8 h con recargo a mano y se elimina el asueto, el botón suma un jornal encima de las
+Restos leves de la revisión de ASU-PROM: en un medio asueto a destajo, el mensaje mandaba a «Novedades» sin decir cómo
+anotarlo (**resuelto en CA-DET-3**: todas las unidades del día y un monto de salario extraordinario por la mitad de lo de la
+tarde, o, si no llega a la hora mínima, las unidades de la mañana y las horas de la tarde; anotar la tarde en horas «con
+lo producido» no se puede escribir); si el mismo día hay unidades y 8 h con recargo a mano y se elimina el asueto, el botón suma un jornal encima de las
 unidades; con jornadas de centésimas impares conviene redondear la media jornada. QA-15 dejó capturas fuera del repositorio.
 
 ## REC-1, hecho (2026-12-28): lo que halló QA-17

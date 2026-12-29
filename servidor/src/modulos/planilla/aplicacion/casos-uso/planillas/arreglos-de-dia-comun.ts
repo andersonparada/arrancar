@@ -21,6 +21,7 @@ import {
   type DependenciasDeNovedades,
 } from '../novedades/dependencias-de-novedades.js';
 import { intervencionDe } from '../novedades/registrar-novedades.js';
+import { comoRehacerElDiaEntero } from './mensajes-de-dia-comun.js';
 
 /** Quién resuelve, contra qué planilla y por qué. */
 export interface ContextoDelArreglo {
@@ -86,15 +87,10 @@ export class ArreglosDeDiaComun {
    * entero: no se recarga dos veces; se dice cómo rehacerlo.
    * @throws TrabajoEnDescansoYaAnotado
    */
-  private async exigirSinRecargoAnterior({ trabajadorId, fecha, descanso, nombre }: DiaComunEnDescanso) {
-    if (descanso === 'mas_de_medio_dia') return;
-    if (!(await this.dependencias.descansos.yaAnotado(trabajadorId, fecha)).enNovedades) return;
-    throw new TrabajoEnDescansoYaAnotado(
-      `El trabajo en descanso o asueto de ${nombre} del ${fecha} ya está anotado por horas, junto a un día común ` +
-        '(pasa cuando un medio asueto ya recargado se cambia a día entero). En «Novedades» anule las dos novedades ' +
-        'de esa fecha, «Trabajo en descanso o asueto (horas)» y el día común, y anote una sola «Trabajo en descanso ' +
-        'o asueto (horas)» con las horas del día completo.',
-    );
+  private async exigirSinRecargoAnterior(dia: DiaComunEnDescanso) {
+    if (dia.descanso === 'mas_de_medio_dia') return;
+    if (!(await this.dependencias.descansos.yaAnotado(dia.trabajadorId, dia.fecha)).enNovedades) return;
+    throw new TrabajoEnDescansoYaAnotado(comoRehacerElDiaEntero(dia, seCorrigeEn(dia)));
   }
 
   /** Quita el día común: el asueto o el séptimo se pagan según sus reglas. */

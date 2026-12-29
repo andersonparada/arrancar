@@ -9134,3 +9134,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   el promedio bancario y bloqueo sobre el doble; no se cobra solo (se liga a un documento) y el recibo lo reserva. Migraciones
   CxC 0050 y 0051. Falta la revisión legal antes de que un cliente real lo encienda. Detalle en
   `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-15: intereses por mora».
+- **2026-12-28 · CA-DET-3 (detalles antes de febrero).** Avisos del cierre de mes sin citar ley, aviso al quitar el
+  faltante de un depósito, texto del depósito de otra fecha y mensajes de día común y medio asueto según el dictamen
+  laboral (sin cambiar cálculos). Decisiones y pendientes en `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`,
+  «CA-DET-3: cómo quedó».

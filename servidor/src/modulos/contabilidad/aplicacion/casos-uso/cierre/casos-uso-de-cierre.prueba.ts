@@ -49,9 +49,10 @@ describe('revisar el cierre', () => {
     const atraso = revision.hallazgos.find((h) => h.codigo === 'meses_abiertos_atrasados')!;
 
     expect(atraso.nivel).toBe('aviso');
-    expect(atraso.mensaje).toContain('2026-01, 2026-02, 2026-04, 2026-05, 2026-06');
-    expect(atraso.mensaje).not.toContain('2026-03');
-    expect(atraso.mensaje).not.toContain('2026-08');
+    expect(atraso.mensaje).toContain('enero, febrero, abril, mayo y junio de 2026');
+    expect(atraso.mensaje).not.toContain('marzo');
+    expect(atraso.mensaje).not.toContain('agosto');
+    expect(atraso.mensaje).not.toMatch(/art\.|Trib|5,000/);
     expect(revision.exigeMotivo).toBe(false);
   });
 

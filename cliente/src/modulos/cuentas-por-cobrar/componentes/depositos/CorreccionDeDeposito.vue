@@ -30,6 +30,13 @@ const { edicion } = props.correccion;
     @alternar="correccion.alternar"
     @marcar-todos="correccion.marcarTodos"
   >
+    <p
+      v-if="correccion.avisoDeFaltante.value"
+      class="text-sm font-semibold text-red-700 dark:text-red-400"
+      role="alert"
+    >
+      {{ correccion.avisoDeFaltante.value }}
+    </p>
     <CampoTexto
       v-model="edicion.motivoDeCorreccion"
       etiqueta="Qué estaba mal"
