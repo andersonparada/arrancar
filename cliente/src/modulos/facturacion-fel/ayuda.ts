@@ -11,7 +11,8 @@ export const AYUDA_FACTURACION_FEL = {
     preguntas: [
       {
         pregunta: '¿Tengo que hacer algo con las que se resuelven solas?',
-        respuesta: 'No. Se vuelven a intentar. «Volver a intentar ya» solo evita la espera.',
+        respuesta:
+          'No. Se vuelven a intentar. «Volver a intentar ya» solo evita la espera. Si la conexión está detenida, pasan a «Necesitan que usted haga algo».',
       },
       {
         pregunta: '¿Qué hago si no se sabe si salió?',

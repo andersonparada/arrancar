@@ -33,6 +33,8 @@ export interface Solicitud {
   /** Lo que el servidor deja hacer con ella. */
   puede: {
     reintentar: boolean;
+    /** No va a salir sola: primero hay que reanudar la conexión. */
+    esperaReanudar: boolean;
     reenviarDesde: string | null;
     subirXml: boolean;
     resolver: QuienPuedeResolver | null;

@@ -34,7 +34,7 @@ const solicitud = (cambios: Partial<Solicitud> = {}): Solicitud => ({
   motivoDeLaSat: null,
   solicitadaPor: 'caja',
   conexion: 'Simulada',
-  puede: { reintentar: true, reenviarDesde: null, subirXml: false, resolver: null },
+  puede: { reintentar: true, esperaReanudar: false, reenviarDesde: null, subirXml: false, resolver: null },
   ...cambios,
 });
 
@@ -55,6 +55,20 @@ describe('grupos de la bandeja', () => {
     [{ estado: 'cancelada' }, 'terminadas'],
   ] as const)('%o va en «%s»', (cambios, grupo) => {
     expect(grupoDe(solicitud(cambios))).toBe(grupo);
+  });
+});
+
+describe('con la conexión detenida', () => {
+  const detenida = solicitud({
+    estado: 'incierta',
+    puede: { reintentar: false, esperaReanudar: true, reenviarDesde: null, subirXml: false, resolver: null },
+  });
+
+  it('pide reanudar en vez de prometer que se resuelve sola', () => {
+    expect(grupoDe(detenida)).toBe('usted');
+    expect(textoDelEstado(detenida)).toBe('En espera: no se está enviando');
+    expect(explicacionDe(detenida)).toBe('La conexión está detenida: reanúdela en Mi certificador.');
+    expect(botonDe(detenida, todo).accion).toBe('detalle');
   });
 });
 
@@ -82,7 +96,7 @@ describe('textos por estado', () => {
 describe('el botón de cada fila', () => {
   const enRevision = solicitud({
     estado: 'en_revision',
-    puede: { reintentar: false, reenviarDesde: null, subirXml: true, resolver: 'usted' },
+    puede: { reintentar: false, esperaReanudar: false, reenviarDesde: null, subirXml: true, resolver: 'usted' },
   });
 
   it('resolver, volver a intentar o solo ver, según lo que dice el servidor y el permiso', () => {

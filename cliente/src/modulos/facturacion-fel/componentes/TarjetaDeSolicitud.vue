@@ -16,7 +16,7 @@ const insignia = computed(() => {
 const detalles = computed(() => {
   const { solicitud } = props;
   const { emitidoEn, solicitadaPor, conexion, serie, numero, estado, proximoIntentoEn } = solicitud;
-  const espera = estado === 'pendiente' || estado === 'incierta';
+  const espera = (estado === 'pendiente' || estado === 'incierta') && !solicitud.puede.esperaReanudar;
   return [
     { etiqueta: 'Emitida', valor: formatearFechaHora(emitidoEn), largo: true },
     { etiqueta: 'La pidió', valor: solicitadaPor },

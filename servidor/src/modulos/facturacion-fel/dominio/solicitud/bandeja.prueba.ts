@@ -10,6 +10,7 @@ const fila = (cambios: Partial<SituacionEnLaBandeja> = {}): SituacionEnLaBandeja
   errorDeEntrega: null,
   solicitadaPorId: 'vendedora',
   esDePractica: false,
+  conexionDetenida: false,
   ...cambios,
 });
 
@@ -25,6 +26,7 @@ describe('lo que se puede hacer con una fila de la bandeja', () => {
   it('sin respuesta: otra persona resuelve, y «no salió» espera el margen', () => {
     expect(loQueSePuede(fila(), quien())).toEqual({
       reintentar: false,
+      esperaReanudar: false,
       reenviarDesde: new Date('2026-12-28T14:05:00Z'),
       subirXml: true,
       resolver: 'usted',
@@ -68,5 +70,18 @@ describe('lo que se puede hacer con una fila de la bandeja', () => {
       false,
     ]);
     expect(de({ estado: 'certificada', errorDeEntrega: 'El mes está cerrado.' })).toBe(true);
+  });
+
+  it('con la conexión detenida no se ofrece reintentar lo que no va a salir', () => {
+    const de = (estado: SituacionEnLaBandeja['estado']) => {
+      const puede = loQueSePuede(fila({ estado, motivoDeRevision: null, conexionDetenida: true }), quien());
+      return [puede.reintentar, puede.esperaReanudar];
+    };
+
+    expect([de('pendiente'), de('incierta')]).toEqual([
+      [false, true],
+      [false, true],
+    ]);
+    expect(de('recibida')).toEqual([true, false]);
   });
 });

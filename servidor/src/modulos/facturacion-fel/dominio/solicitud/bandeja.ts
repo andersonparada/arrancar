@@ -13,6 +13,7 @@ export interface SituacionEnLaBandeja {
   errorDeEntrega: string | null;
   solicitadaPorId: string;
   esDePractica: boolean;
+  conexionDetenida: boolean;
 }
 
 export interface QuienMira {
@@ -25,6 +26,8 @@ export interface QuienMira {
 
 export interface LoQueSePuede {
   reintentar: boolean;
+  /** No va a salir sola: primero hay que reanudar la conexión. */
+  esperaReanudar: boolean;
   /** Desde cuándo se puede decir «no salió»; `null` si no corresponde. */
   reenviarDesde: Date | null;
   subirXml: boolean;
@@ -39,6 +42,10 @@ function quienResuelve(fila: SituacionEnLaBandeja, quien: QuienMira): QuienPuede
   return hayOtra ? 'otra_persona' : 'usted_con_motivo';
 }
 
+/** Con la conexión detenida el motor no toma lo pendiente ni lo incierto; lo ya certificado sí se lee y se entrega. */
+export const esperaReanudar = ({ conexionDetenida, estado }: SituacionEnLaBandeja): boolean =>
+  conexionDetenida && (estado === 'pendiente' || estado === 'incierta');
+
 /** Espera algo del motor: enviarse, consultarse, leerse o entregarse a su dueño. */
 const esperaAlgo = ({ estado, clase, errorDeEntrega }: SituacionEnLaBandeja) =>
   estado === 'pendiente' ||
@@ -51,7 +58,8 @@ export function loQueSePuede(fila: SituacionEnLaBandeja, quien: QuienMira): LoQu
   const enRevision = fila.estado === 'en_revision';
   const sinRespuesta = enRevision && fila.motivoDeRevision === 'sin_respuesta';
   return {
-    reintentar: esperaAlgo(fila),
+    reintentar: esperaAlgo(fila) && !esperaReanudar(fila),
+    esperaReanudar: esperaReanudar(fila),
     reenviarDesde: sinRespuesta ? puedeReenviarseDesde(fila.enviadaEn, quien.margenEnMinutos) : null,
     subirXml: enRevision && fila.operacion === 'emitir',
     resolver: enRevision ? quienResuelve(fila, quien) : null,

@@ -139,6 +139,19 @@ describe('bandeja de facturas por certificar', () => {
     expect((await bandeja().aviso.ejecutar(revisora)).aviso).toMatchObject({ causa: 'revision', porRevisar: 1 });
   });
 
+  it('con la conexión detenida lo pendiente pide reanudar y no se deja reintentar', async () => {
+    const { solicitudId } = await emitir(finca);
+    const detener = `update facturacion_fel.conexiones set detenida_en = $1, motivo_de_detencion = $2 where empresa_id = $3`;
+    await comoPropietario(detener, [new Date(), 'a_mano', finca.empresaId]);
+
+    const [fila] = await filasDe(revisora);
+    const reintento = bandeja().reintentar.ejecutar(revisora, { solicitudId });
+
+    expect(fila!.puede).toMatchObject({ reintentar: false, esperaReanudar: true });
+    await expect(reintento).rejects.toMatchObject({ codigo: 'conexion_detenida' });
+    await comoPropietario(detener, [null, null, finca.empresaId]);
+  });
+
   it('reintentar quita la espera; lo ya terminado no se reintenta', async () => {
     const { solicitudId } = await emitir(finca);
     motor.certificador.elegirRespuesta(finca.nit, 'tarda');

@@ -42,6 +42,7 @@ const columnas = {
   motivoDeLaSat: s.motivoDeLaSat,
   solicitadaPor: usuarios.usuario,
   conexion: conexiones.nombre,
+  conexionDetenida: sql<boolean>`${conexiones.detenidaEn} is not null`,
 };
 
 const sinTurno = () => or(isNull(s.tomaId), lte(s.tomadaHasta, sql`now()`));

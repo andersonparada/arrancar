@@ -25,6 +25,14 @@ export class SolicitudYaResuelta extends ReglaDeNegocioInfringida {
   }
 }
 
+export class ConexionDetenida extends ReglaDeNegocioInfringida {
+  readonly codigo = 'conexion_detenida';
+
+  constructor() {
+    super('La conexión está detenida: reanúdela en Mi certificador.');
+  }
+}
+
 export class NitQueNoCoincide extends ReglaDeNegocioInfringida {
   readonly codigo = 'conexion_no_disponible';
 

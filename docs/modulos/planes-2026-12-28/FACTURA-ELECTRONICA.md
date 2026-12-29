@@ -881,8 +881,13 @@ conexión, la bandeja sale vacía y sin aviso.
   rechazó; lo estamos confirmando».
 - Un botón por fila: «Resolver», «Volver a intentar ya» o «Ver qué pasó». Grupos: necesitan que usted haga algo, la SAT
   las rechazó, se resuelven solas y, plegadas, ya terminadas. Las de prueba se marcan y nunca piden corrección.
-- El aviso lo ve quien tiene `solicitudes.ver`: por una conexión activa detenida o por algo sin certificar más de
-  `facturacion-fel.avisos.minutos_pendiente` (30). Se pregunta al entrar, al cambiar de pantalla y cada minuto.
+- El aviso lo ve quien tiene `solicitudes.ver`: por una conexión de operación activa detenida (la de pruebas no), por
+  algo sin certificar más de `facturacion-fel.avisos.minutos_pendiente` (30) o, con texto propio, porque algo quedó en
+  revisión. Se pregunta al entrar, al cambiar de pantalla y cada minuto.
+- La bandeja trae completo lo sin terminar (lo más viejo primero); solo las terminadas se cortan en 200, y la pantalla
+  lo dice.
+- Con la conexión detenida, lo pendiente y lo incierto pasan a «Necesitan que usted haga algo», sin «Volver a intentar
+  ya» ni próximo intento.
 - Los módulos pueden aportar avisos generales (`avisosGenerales` en el `modulo.ts` del cliente); con el módulo apagado o
   sin permiso no se montan.
 - El simulador solo se ofrece a la empresa de práctica; a las demás, hoy, la lista de certificadores sale vacía y lo dice.

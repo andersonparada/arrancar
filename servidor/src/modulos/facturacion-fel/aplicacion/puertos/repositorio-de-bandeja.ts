@@ -33,6 +33,7 @@ export type FilaDeLaBandeja = Pick<
   motivoDeLaSat: string | null;
   solicitadaPor: string;
   conexion: string;
+  conexionDetenida: boolean;
 };
 
 export interface ListaDeLaBandeja {

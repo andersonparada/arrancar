@@ -14,8 +14,10 @@ const EN_CAMINO: readonly string[] = ['pendiente', 'enviando', 'incierta', 'reci
 
 const rechazadaPorLaSat = (una: Solicitud) => una.aceptacion === 'rechazada' || una.motivoDeLaSat !== null;
 
-const pideAlgo = ({ estado, clase, errorDeEntrega }: Solicitud) =>
-  estado === 'en_revision' || (clase === 'documento' && (estado === 'rechazada' || errorDeEntrega !== null));
+const pideAlgo = ({ estado, clase, errorDeEntrega, puede }: Solicitud) =>
+  puede.esperaReanudar ||
+  estado === 'en_revision' ||
+  (clase === 'documento' && (estado === 'rechazada' || errorDeEntrega !== null));
 
 export function grupoDe(una: Solicitud): GrupoDeSolicitud {
   if (rechazadaPorLaSat(una)) return 'sat';
@@ -40,13 +42,15 @@ const TEXTOS_DE_REVISION = {
   ilegible: 'No se pudo leer el documento que devolvió el certificador.',
 } as const;
 
-export function textoDelEstado({ estado, codigoDeRechazo }: Solicitud): string {
+export function textoDelEstado({ estado, codigoDeRechazo, puede }: Solicitud): string {
+  if (puede.esperaReanudar) return 'En espera: no se está enviando';
   if (estado === 'incierta' && codigoDeRechazo) return 'El certificador la rechazó; lo estamos confirmando';
   return TEXTOS_DE_ESTADO[estado];
 }
 
 /** Por qué está así, cuando hay algo que explicar. */
 export function explicacionDe(una: Solicitud): string | null {
+  if (una.puede.esperaReanudar) return 'La conexión está detenida: reanúdela en Mi certificador.';
   if (una.motivoDeLaSat) return una.motivoDeLaSat;
   if (una.errorDeEntrega) return `No se pudo registrar: ${una.errorDeEntrega}`;
   if (una.motivoDeRevision) return TEXTOS_DE_REVISION[una.motivoDeRevision];

@@ -15,7 +15,9 @@ interface Dependencias {
   politica: Pick<PoliticaDeEnvio, 'minutosAntesDeReenviar'>;
 }
 
-export type FilaConAcciones = Omit<FilaDeLaBandeja, 'solicitadaPorId' | 'enviadaEn'> & { puede: LoQueSePuede };
+export type FilaConAcciones = Omit<FilaDeLaBandeja, 'solicitadaPorId' | 'enviadaEn' | 'conexionDetenida'> & {
+  puede: LoQueSePuede;
+};
 
 async function quienMira(operador: Operador, { resuelven, politica }: Dependencias): Promise<QuienMira> {
   return {
@@ -27,7 +29,7 @@ async function quienMira(operador: Operador, { resuelven, politica }: Dependenci
 }
 
 function conAcciones(fila: FilaDeLaBandeja, quien: QuienMira): FilaConAcciones {
-  const { solicitadaPorId: _quien, enviadaEn: _enviada, ...visible } = fila;
+  const { solicitadaPorId: _quien, enviadaEn: _enviada, conexionDetenida: _detenida, ...visible } = fila;
   return { ...visible, puede: loQueSePuede(fila, quien) };
 }
 
