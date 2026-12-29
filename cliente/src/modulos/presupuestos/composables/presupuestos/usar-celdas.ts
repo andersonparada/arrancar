@@ -1,9 +1,9 @@
-import { ref } from 'vue';
+import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { apiPresupuestos } from '../../servicios/presupuestos.api';
-import { accionDeCelda, type AccionDeCelda } from './celda';
+import { apiPresupuestos, type Renglon } from '../../servicios/presupuestos.api';
+import { accionDeCelda, filaAlGuardar, type AccionDeCelda } from './celda';
 import { renglonesDe, totalDeFila, type Fila } from './filas';
 import type { Guardados } from './usar-guardados';
 
@@ -11,6 +11,13 @@ function pedir(presupuestoId: string, accion: Exclude<AccionDeCelda, { tipo: 'na
   if (accion.tipo === 'crear') return apiPresupuestos.lote(presupuestoId, { agregar: [accion.datos] });
   if (accion.tipo === 'quitar') return apiPresupuestos.lote(presupuestoId, { quitar: [accion.renglonId] });
   return apiPresupuestos.actualizarRenglon(presupuestoId, accion.renglonId, accion.datos);
+}
+
+interface Contexto {
+  presupuestoId: string;
+  renglones: Ref<Renglon[]>;
+  recargar: () => Promise<void>;
+  guardados: Guardados;
 }
 
 interface Guardado {
@@ -43,15 +50,18 @@ function usarQuitarLinea({ presupuestoId, enviar, recargar, guardados }: Guardad
 }
 
 /** Las casillas de la cuadrícula se guardan solas al salir de ellas; una línea entera se quita con confirmación. */
-export function usarCeldas(presupuestoId: string, recargar: () => Promise<void>, guardados: Guardados) {
+export function usarCeldas({ presupuestoId, renglones, recargar, guardados }: Contexto) {
   const { enviando, enviar } = usarFormulario();
   /** Cambia cuando el servidor rechaza algo, para devolver las casillas a lo guardado. */
   const revision = ref(0);
 
   async function escribir(fila: Fila, mes: string, texto: string): Promise<void> {
-    const accion = accionDeCelda(fila, mes, texto);
-    if (accion.tipo === 'nada') return;
+    const antes = renglones.value;
+    // Qué pedir se decide en su turno: un guardado anterior de la misma casilla pudo crear, cambiar o quitar.
     await guardados.encolar(async () => {
+      const actual = filaAlGuardar(fila, mes, { antes, ahora: renglones.value });
+      const accion = accionDeCelda(actual, mes, texto);
+      if (accion.tipo === 'nada') return true;
       const bien = await enviar(() => pedir(presupuestoId, accion));
       if (!bien) revision.value++;
       await recargar();

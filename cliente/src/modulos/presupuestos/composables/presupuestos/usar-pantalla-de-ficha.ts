@@ -30,7 +30,7 @@ function usarLoAnotado(id: string, ficha: Ficha) {
   const { meses, renglones, recargar } = ficha;
   const guardados = usarGuardados();
   const captura = usarCaptura({ presupuestoId: id, meses, renglones, guardados, recargar });
-  const celdas = usarCeldas(id, recargar, guardados);
+  const celdas = usarCeldas({ presupuestoId: id, renglones, recargar, guardados });
   const acciones = usarAccionesDePresupuesto({
     ...ficha,
     esperarGuardados: guardados.esperar,
