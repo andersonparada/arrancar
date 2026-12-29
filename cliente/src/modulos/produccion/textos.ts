@@ -16,6 +16,10 @@ export const VENTANAS_PRODUCCION = {
     nuevo: 'Nueva receta',
     editar: 'Editar receta',
   },
+  reportes: {
+    titulo: 'Reportes de producción',
+    descripcion: 'Lo que costó hacer cada cosa, para consultar, imprimir y exportar.',
+  },
   // generador: ventanas
 } as const;
 

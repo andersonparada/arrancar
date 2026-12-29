@@ -148,6 +148,7 @@ const indices = (t: Columnas) => [
     .on(t.empresaId, t.articuloId)
     .where(sql`${t.fechaDeCapa} is not null and ${t.vigente}`),
   index('movimientos_origen_idx').on(t.movimientoDeOrigenId).where(conValor(t.movimientoDeOrigenId)),
+  index('movimientos_linea_de_origen_idx').on(t.lineaDeOrigenId).where(conValor(t.lineaDeOrigenId)),
 ];
 
 /**

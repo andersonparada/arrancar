@@ -75,6 +75,7 @@ const columnas = ({ signo, tasaDeIva }: { signo: SQL; tasaDeIva: string }) => sq
   v.fecha::text as fecha, v.fecha_de_anulacion::text as "fechaDeAnulacion", ${NUMERO_DE_VENTA} as numero, v.clase, c.nombre as caja, l.descripcion as producto, l.tipo,
   l.estado_de_descarga as "estadoDeDescarga", (${signo} * l.cantidad)::text as cantidad,
   (${signo} * l.total)::text as total, (${signo} * ${sinIva(tasaDeIva)})::text as "ingresoSinIva",
+  l.articulo_id as "articuloId", v.regimen_iva as "regimenIva",
   l.descuento::text as descuento, ${nombreDeUsuario('l.descuento_dado_por')} as "descuentoDadoPor",
   (${signo} * ${COSTO})::text as costo, ${PRECIO_ESCRITO} as "precioEscrito", ${nombreDeUsuario('v.vendida_por')} as vendedor`;
 
@@ -140,6 +141,15 @@ export const lineasEntregadas = (filtro: FiltroDeLineas) =>
     desde: SIGNOS(filtro),
     signo: sql`s.signo`,
     condicion: sql`l.linea_de_combo_id is null ${FILTROS_DE_VENTA(filtro)}`,
+  });
+
+/** Lo que salió dentro de combos: su precio es el del combo, pero cada cosa tiene su cantidad y su costo. */
+export const componentesEntregados = (filtro: FiltroDeLineas) =>
+  lineasDonde({
+    tasaDeIva: filtro.tasaDeIva,
+    desde: SIGNOS(filtro),
+    signo: sql`s.signo`,
+    condicion: sql`l.linea_de_combo_id is not null ${FILTROS_DE_VENTA(filtro)}`,
   });
 
 export const lineasVendidas = (filtro: FiltroDeLineas) =>
