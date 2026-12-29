@@ -14,7 +14,7 @@ export interface ParcelaDelPlano {
   caminada: boolean;
   areaCalculadaM2: string;
   margenM2: string | null;
-  /** Simplificada a 1 m. */
+  /** Simplificada a 1 m y con tope de vértices; no sirve para medir. */
   geometria: MultiPoligono;
 }
 

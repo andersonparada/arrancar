@@ -32,6 +32,7 @@ export const dibujos = esquemaParcelas.table(
     hechoEl: date({ mode: 'string' }).notNull(),
     realizadoPor: text(),
     geometria: jsonb().$type<MultiPoligono>().notNull(),
+    geometriaDelPlano: jsonb().$type<MultiPoligono>().notNull(),
     esquinas: jsonb().$type<EsquinaGuardada[]>(),
     vertices: smallint().notNull(),
     areaCalculadaM2: numeric('area_calculada_m2', { precision: 14, scale: 2 }).notNull(),

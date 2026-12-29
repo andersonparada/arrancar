@@ -1,35 +1,83 @@
 import { describe, expect, it } from 'vitest';
-import { avisosDelPlano } from './avisos-del-plano.js';
-import { rectangulo } from './figuras-de-prueba.soporte.js';
+import { dentado, rectangulo } from './figuras-de-prueba.soporte.js';
+import {
+  formaDelPlano,
+  PARCELAS_POR_PLANO,
+  recortarForma,
+  VERTICES_POR_FIGURA_DEL_PLANO,
+  VERTICES_POR_PLANO,
+  verticesPorFigura,
+} from './forma-del-plano.js';
+import { medirDibujo } from './forma-de-dibujo.js';
 import type { MultiPoligono } from './geometria.js';
-import { simplificarGeometria } from './simplificar-geometria.js';
+import type { Posicion } from './proyeccion.js';
 
-/** Zigzag de amplitud decreciente sin cruces: cada vuelta de Douglas-Peucker descarta un solo vértice. */
-function zigzag(): MultiPoligono {
-  const dientes = Array.from({ length: 1990 }, (_, i) => {
-    const [x0, y0] = [i * 8, i % 2 === 0 ? 0 : (1990 - i) * 0.02 + 3];
-    return rectangulo({ x: x0, y: y0, ancho: 1, alto: 1 })[0]!;
+const vertices = ({ coordinates }: MultiPoligono): number =>
+  coordinates.flat().reduce((suma, anillo) => suma + anillo.length - 1, 0);
+
+const guardar = (partes: Posicion[][][]) =>
+  medirDibujo({
+    metodo: 'archivo',
+    formatoDeArchivo: 'kml',
+    sistemaDeOrigen: 'wgs84',
+    hechoEl: '2026-02-01',
+    realizadoPor: null,
+    geometria: partes,
+    esquinas: null,
+    precision: null,
+    errorDeCierreM: null,
+    nombreDeArchivo: null,
+    huellaDeArchivo: null,
   });
-  const [, , arribaDerecha, arribaIzquierda] = rectangulo({ x: 0, y: -500, ancho: 15_920, alto: 100 });
-  const anillo = [...dientes, arribaDerecha!, arribaIzquierda!, dientes[0]!];
-  return { type: 'MultiPolygon', coordinates: [[anillo]] };
-}
 
-describe('plano con la forma que más cuesta simplificar', () => {
-  it('40 parcelas en zigzag se simplifican y comparan sin ocupar el servidor', () => {
-    const geometria = zigzag();
-    const figuras = Array.from({ length: 40 }, (_, i) => ({
-      parcelaId: `P${i}`,
-      madreId: null,
-      codigo: `P${i}`,
-      precisionM: 5,
-      geometria,
-    }));
-    const inicio = performance.now();
+const contorno = rectangulo({ x: -10, y: -10, ancho: 1020, alto: 500 });
+const conCuatroHuecos = [contorno, ...[0, 100, 200, 300].map((y) => dentado({ y, vertices: 497 }))];
 
-    avisosDelPlano(figuras);
-    for (const figura of figuras) simplificarGeometria(figura.geometria);
+describe('la forma del plano con lo que más cuesta simplificar', () => {
+  it('el tope cuenta todos los anillos: 4 huecos de 497 vértices no lo multiplican', () => {
+    const guardado = guardar([conCuatroHuecos]);
 
-    expect(performance.now() - inicio).toBeLessThan(3_000);
+    expect(guardado.vertices).toBe(1992);
+    expect(vertices(guardado.geometriaDelPlano)).toBeLessThanOrEqual(VERTICES_POR_FIGURA_DEL_PLANO);
+    expect(guardado.geometriaDelPlano.coordinates[0]).toHaveLength(5);
+  });
+
+  it('un anillo de 500 vértices queda bajo el tope y cerrado', () => {
+    const forma = guardar([[dentado({ y: 0, vertices: 500 })]]).geometriaDelPlano;
+    const anillo = forma.coordinates[0]![0]!;
+
+    expect(vertices(forma)).toBeLessThanOrEqual(VERTICES_POR_FIGURA_DEL_PLANO);
+    expect(anillo.at(-1)).toEqual(anillo[0]);
+  });
+
+  const triangulos = (partes: number, huecos: number): MultiPoligono => {
+    const cerrado = [...contorno, contorno[0]!];
+    const parte = (n: number) => Array.from({ length: n + 1 }, () => cerrado);
+    return {
+      type: 'MultiPolygon',
+      coordinates: Array.from({ length: partes }, (_, i) => parte(i === 0 ? huecos : 0)),
+    };
+  };
+
+  it('con 20 partes y 50 huecos caben todos como triángulo', () => {
+    const forma = formaDelPlano(triangulos(20, 50));
+
+    expect(forma.coordinates.flat()).toHaveLength(70);
+    expect(vertices(forma)).toBeLessThanOrEqual(VERTICES_POR_FIGURA_DEL_PLANO);
+  });
+
+  it('con menos tope se quitan huecos antes que partes', () => {
+    const forma = recortarForma(triangulos(8, 50), 30);
+
+    expect(forma.coordinates).toHaveLength(8);
+    expect(forma.coordinates.flat()).toHaveLength(10);
+    expect(vertices(forma)).toBeLessThanOrEqual(30);
+  });
+
+  it('el reparto entre parcelas nunca pasa del tope de la finca', () => {
+    for (const parcelas of [1, 40, 300, 301, PARCELAS_POR_PLANO]) {
+      expect(verticesPorFigura(parcelas) * parcelas).toBeLessThanOrEqual(VERTICES_POR_PLANO);
+      expect(verticesPorFigura(parcelas)).toBeGreaterThanOrEqual(30);
+    }
   });
 });

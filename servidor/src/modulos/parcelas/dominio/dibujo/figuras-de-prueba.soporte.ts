@@ -22,3 +22,25 @@ export function rectangulo({ x, y, ancho, alto }: Rectangulo): Posicion[] {
 }
 
 export const cuadrado = (lado: number): Posicion[] => rectangulo({ x: 0, y: 0, ancho: lado, alto: lado });
+
+export interface Dentado {
+  y: number;
+  /** Sin contar el cierre. */
+  vertices: number;
+}
+
+/**
+ * La forma que más cuesta simplificar: un borde en zigzag de amplitud decreciente (cada vuelta de Douglas-Peucker
+ * descarta un solo vértice), cerrado por arriba. Mide 1,000 m de ancho y 40 de alto desde `y`.
+ */
+export function dentado({ y, vertices }: Dentado): Posicion[] {
+  const dientes = vertices - 2;
+  const paso = 1000 / dientes;
+  const borde = Array.from({ length: dientes }, (_, i) => {
+    const alto = i % 2 === 0 ? 0 : ((dientes - i) / dientes) * 15 + 3;
+    return { x: i * paso, y: y + alto };
+  });
+  return [...borde, { x: 1000, y: y + 40 }, { x: 0, y: y + 40 }].map(({ x, y: norte }) =>
+    desproyectar('gtm', { x: ORIGEN.x + x, y: ORIGEN.y + norte }),
+  );
+}

@@ -11,8 +11,10 @@ import type { Punto } from './proyeccion.js';
 const TOLERANCIA_SIN_PRECISION_M = 1;
 /** Para avisar basta una forma gruesa: el costo de comparar dos figuras crece con el producto de sus vértices. */
 const MAXIMO_DE_VERTICES_POR_FIGURA = 200;
-/** Operaciones de punto contra lado en toda la finca (menos de un segundo): la mitad para preparar, a lo sumo. */
-export const PRESUPUESTO_DE_COMPARACIONES = 10_000_000;
+/** Operaciones de punto contra lado en toda la finca (menos de medio segundo): la mitad para preparar, a lo sumo. */
+export const PRESUPUESTO_DE_COMPARACIONES = 4_000_000;
+/** Figuras amontonadas dan un aviso por cada par: la respuesta también se acota. */
+export const MAXIMO_DE_AVISOS = 500;
 
 export interface FiguraDelPlano {
   parcelaId: string;
@@ -29,7 +31,7 @@ export interface AvisoDelPlano {
 
 export interface RevisionDelPlano {
   avisos: AvisoDelPlano[];
-  /** Se agotó el presupuesto: faltaron pares por comparar. */
+  /** Se agotó el presupuesto o hay más avisos de los que se informan. */
   revisionIncompleta: boolean;
 }
 
@@ -149,5 +151,6 @@ export function avisosDelPlano(figuras: FiguraDelPlano[], tope = PRESUPUESTO_DE_
   // Lo que no se gastó preparando queda para comparar; preparar más grueso no deja la revisión incompleta.
   const presupuesto = { resta: tope / 2 + preparacion.resta, agotado: false };
   const avisos = [...avisosDeSalida(preparadas, presupuesto), ...avisosDeVecinas(preparadas, presupuesto)];
-  return { avisos, revisionIncompleta: presupuesto.agotado };
+  const sobran = avisos.length > MAXIMO_DE_AVISOS;
+  return { avisos: avisos.slice(0, MAXIMO_DE_AVISOS), revisionIncompleta: presupuesto.agotado || sobran };
 }

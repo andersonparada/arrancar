@@ -2,6 +2,7 @@
 import { textoOpcional } from '../reglas-de-parcela.js';
 import type { DatosDeDibujo, EsquinaGuardada, MetodoDeDibujo } from './dibujo.js';
 import { DibujoInvalido } from './errores-de-dibujo.js';
+import { formaDelPlano } from './forma-del-plano.js';
 import { aGeoJson, limpiarFigura, type AnilloLimpio, type FiguraLimpia } from './geometria.js';
 import { margenDeEsquinas, margenDeRecorrido, medidas } from './medidas.js';
 import { indicesSimplificados } from './simplificacion.js';
@@ -121,6 +122,7 @@ export function medirDibujo(datos: DatosDeDibujo) {
   const esquinas = esquinasGuardadas(datos, figura);
   return {
     geometria,
+    geometriaDelPlano: formaDelPlano(geometria),
     esquinas,
     vertices: figura.vertices,
     areaCalculadaM2: areaM2.toFixed(2),

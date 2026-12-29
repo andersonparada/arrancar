@@ -55,3 +55,14 @@ export class DibujoConFechaFutura extends DatoInvalido {
     super('La fecha del dibujo no puede ser futura.');
   }
 }
+
+export class PlanoDemasiadoGrande extends ReglaDeNegocioInfringida {
+  readonly codigo = 'plano_demasiado_grande';
+
+  constructor(parcelas: number, maximo: number) {
+    super(`El plano admite hasta ${maximo} parcelas activas en una finca y esta tiene ${parcelas}.`, {
+      parcelas,
+      maximo,
+    });
+  }
+}

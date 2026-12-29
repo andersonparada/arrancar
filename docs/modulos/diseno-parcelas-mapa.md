@@ -41,6 +41,7 @@ Amplía `diseno-parcelas.md`: reemplaza la fila PA-6 de su §16 y amplía su §3
 | `hecho_el` | date | no | No futura (lo revisa el caso de uso) |
 | `realizado_por` | text | sí | 1 a 120: el agrimensor. Quién caminó sale de `creado_por` |
 | `geometria` | jsonb | no | GeoJSON `MultiPolygon`, WGS84, longitud y latitud, 7 decimales |
+| `geometria_del_plano` | jsonb | no | Migración `0010` (PA-6R): la forma para el plano, simplificada a 1 m, hasta 210 vértices en total y 16 KB. La calcula el servidor al registrar; no se actualiza ni sale en el DTO del dibujo |
 | `esquinas` | jsonb | sí | Solo en caminatas: orden, nombre (hasta 40), precisión, número de lecturas y si hubo corte |
 | `vertices` | smallint | no | 3 a 2,000, sin contar el cierre |
 | `area_calculada_m2` | numeric(14,2) | no | `> 0` |
@@ -96,7 +97,7 @@ Amplía `diseno-parcelas.md`: reemplaza la fila PA-6 de su §16 y amplía su §3
 
 No se calcula el área encimada: exige recorte de polígonos y no hace falta para avisar.
 
-**Topes contra el consumo de recursos (revisión de PA-6):** perímetro de hasta 200 km por dibujo (cifra provisional, por confirmar con el agrónomo); precisión de hasta 30 m también en recorrido y mixto; los avisos del plano comparan formas de hasta 200 vértices por parcela, con un presupuesto total de comparaciones (si se agota, el plano lo dice); antes de simplificar se toma uno de cada tantos vértices (hasta 400 por parcela para los avisos y 500 para el dibujo), y simplificar para los avisos gasta del mismo presupuesto (a lo sumo la mitad), fuera de la transacción; 30 consultas del plano por minuto y usuario.
+**Topes contra el consumo de recursos (revisión de PA-6):** perímetro de hasta 200 km por dibujo (cifra provisional, por confirmar con el agrónomo); precisión de hasta 30 m también en recorrido y mixto; los avisos del plano comparan formas de hasta 200 vértices por parcela, con un presupuesto total de comparaciones (si se agota, el plano lo dice); antes de simplificar se toma uno de cada tantos vértices, y simplificar para los avisos gasta del mismo presupuesto (a lo sumo la mitad), fuera de la transacción. Desde PA-6R la consulta del plano no simplifica figuras guardadas: lee `geometria_del_plano`, reparte hasta 60,000 vértices por respuesta, admite hasta 2,000 parcelas activas por finca (las cuenta antes de traerlas), compara con 4 millones de operaciones, informa hasta 500 avisos y se admite 10 veces por minuto y usuario.
 
 **En el teléfono:** no se graban puntos de orilla a menos de 5 m de las esquinas del lado, y al cerrar se revisan los cruces (misma regla del servidor) antes de guardar. «Ya estoy ahí» se confirma a más de 15 m del último punto.
 
@@ -247,7 +248,7 @@ En ningún caso interviene el service worker.
 
 ## 9. Toda la finca en un solo plano
 
-**Ruta:** `GET /parcelas/plano?localidadId=…`. Devuelve el dibujo `en_el_plano` de cada parcela visible, simplificado a 1 m, más la lista de parcelas **sin dibujo**. Es una consulta con el índice parcial.
+**Ruta:** `GET /parcelas/plano?localidadId=…`. Devuelve el dibujo `en_el_plano` de cada parcela visible, con la forma simplificada que se guardó al registrarlo (PA-6R), más la lista de parcelas **sin dibujo**. Es una consulta con el índice parcial que no trae la geometría completa ni las esquinas. Con más de 2,000 parcelas activas responde `plano_demasiado_grande`.
 
 **Pantalla «Plano de la finca»** (Administración, grupo Parcelas):
 - SVG propio: norte, escala, código y área. Al tocar una parcela se abre su ficha.
@@ -307,6 +308,7 @@ W3C recomienda pedir la posición solo cuando haga falta y no conservarla sin pe
 | **PA-6l** | KMZ, GPX y DXF | backend y frontend | Bomba zip; DXF sin sistema; varias polilíneas |
 | **PA-6m** | Pendiente en `localStorage` | frontend | Caducidad, cierre de sesión, otro usuario. **Espera P1** |
 | **PA-6n** | Largo × ancho, dentro de la ventana de medición | frontend | Varas y metros. **Espera P5** |
+| **PA-6R** | Costo total acotado del plano: forma guardada al registrar (`0010`) y topes por figura, por respuesta y de parcelas | backend | 4 huecos de 497 vértices; anillo de 500 en 40, 300 y 2,000 parcelas; 2,001 parcelas; se mide en vértices, no en tiempo |
 | **PA-6q** | Prueba en campo | QA y agrónomo | Terreno con plano, dos teléfonos baratos, tres vueltas; Android y iPhone |
 
 **Estado al 2026-12-28: PA-6 hecho en parte.**
@@ -314,6 +316,7 @@ W3C recomienda pedir la posición solo cuando haga falta y no conservarla sin pe
 | Paso | Estado |
 |---|---|
 | PA-6a a PA-6h y PA-6k | **Hechos** (migraciones `parcelas` 0008 y 0009) |
+| PA-6R (plano acotado) | **Hecho** el 2026-12-29 (migración `parcelas` 0010) |
 | PA-6i y PA-6j (KML y tabla de coordenadas) | **Pendientes:** esperan la revisión de `seguridad` que pide este apartado. Sin ellos falta parte de lo que pidió el dueño |
 | PA-6l, PA-6m, PA-6n | **Pendientes:** `seguridad`, P1 y P5 |
 | PA-6q | **Pendiente:** prueba en campo, antes de anunciarlo |
@@ -324,6 +327,18 @@ Decisiones al programar:
 - «Usar esta área» muestra antes y después, y en lo caminado la cifra con su margen; nunca propone la fecha de la caminata.
 - Lado curvo: un punto cada 5 m o más (más juntos, la orilla se cruza sola con el temblor del GPS). Con una orilla, el dibujo es `mixto` o `recorrido` y **no guarda nombres ni datos de cada esquina**.
 - Encimadas y salidas de la madre se revisan por esquinas, medios de lado y centro; no se calcula el área encimada.
+
+Decisiones de PA-6R (corrige el último hallazgo de seguridad: huecos que multiplicaban el costo del plano):
+- La forma del plano se guarda al registrar. El tope de 210 vértices se reparte entre **todos** los anillos (210 y no 200 para que 20 partes y 50 huecos quepan como triángulos).
+- Con más de 285 parcelas dibujadas, cada forma se adelgaza al responder (60,000 entre todas); si no cabe, se quitan huecos antes que partes.
+- El tope de 2,000 cuenta las parcelas activas de la finca, con o sin dibujo, porque la lista de «sin dibujo» también cuesta.
+- La migración `0010` rellena los dibujos ya guardados con puntos repartidos, sin Douglas-Peucker.
+
+Pendientes de PA-6R:
+- Tope de consultas del plano **por empresa** (30 por minuto): el limitador solo admite uno por solicitud.
+- Ceder el hilo cada 50 ms al comparar.
+- Abrir el plano por ramas si una finca pasa de 2,000 parcelas (pregunta para el representante; hoy solo se avisa).
+- Tope de 50 dibujos por parcela y lista de dibujos con la forma simplificada (hallazgo 4 de la revisión de PA-6i), junto con PA-6i.
 
 Por probar en campo (PA-6q), además del margen:
 - Con el teléfono quieto, algunos pueden no repetir lecturas: la esquina pediría marcar otra vez y el lado curvo marcaría un corte.

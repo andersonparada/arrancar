@@ -9094,3 +9094,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   esquinas y con lados curvos), usar esa área como una medición nueva y verse en el «Plano de la finca». Sin biblioteca de
   mapas ni servicios de fuera. Faltan el archivo KML y la tabla GTM/UTM (esperan la revisión de `seguridad`) y la prueba
   en campo. Caminar exige HTTPS. Detalle en `docs/modulos/diseno-parcelas-mapa.md`, §12.
+- **2026-12-29 · PA-6R (plano de la finca acotado).** La forma del plano se guarda al registrar el dibujo (`parcelas`
+  0010) y la consulta solo la lee, con tope de vértices por figura y por respuesta y hasta 2,000 parcelas por finca; el
+  costo ya no depende de cuántos huecos o partes tenga una figura. Pendientes en
+  `docs/modulos/diseno-parcelas-mapa.md`, §12.

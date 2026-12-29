@@ -16,7 +16,7 @@ const etiquetas = ['Parcelas'];
 const LIMITE_DE_CUERPO = 640 * 1024;
 const GUARDADOS_POR_MINUTO = 20;
 /** El plano compara figuras: es la lectura que más calcula. */
-const PLANOS_POR_MINUTO = 30;
+const PLANOS_POR_MINUTO = 10;
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 

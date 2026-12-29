@@ -20,6 +20,7 @@ type Columnas = Record<
   | 'sistemaDeOrigen'
   | 'realizadoPor'
   | 'geometria'
+  | 'geometriaDelPlano'
   | 'esquinas'
   | 'vertices'
   | 'areaCalculadaM2'
@@ -84,6 +85,8 @@ function reglasDeLaForma(t: Columnas) {
   return [
     check('dibujos_geometria_valida', sql`${t.geometria}->>'type' = 'MultiPolygon'`),
     check('dibujos_geometria_de_tamano', sql`octet_length(${t.geometria}::text) <= 262144`),
+    check('dibujos_geometria_del_plano_valida', sql`${t.geometriaDelPlano}->>'type' = 'MultiPolygon'`),
+    check('dibujos_geometria_del_plano_de_tamano', sql`octet_length(${t.geometriaDelPlano}::text) <= 16384`),
     check('dibujos_esquinas_de_tamano', sql`${t.esquinas} is null or octet_length(${t.esquinas}::text) <= 262144`),
     check('dibujos_vertices_validos', sql`${t.vertices} between 3 and 2000`),
     check(

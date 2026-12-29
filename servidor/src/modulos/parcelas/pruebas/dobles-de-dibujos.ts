@@ -4,7 +4,7 @@ import type { RepositorioDibujos } from '../aplicacion/puertos/dibujos.js';
 import type { Dibujo, DibujoId } from '../dominio/dibujo/dibujo.js';
 
 const aDto = (dibujo: Dibujo): DibujoDto => {
-  const { id, empresaId, ...datos } = dibujo.instantanea();
+  const { id, empresaId, geometriaDelPlano, ...datos } = dibujo.instantanea();
   return { ...datos, id: id.valor, avisos: [] };
 };
 

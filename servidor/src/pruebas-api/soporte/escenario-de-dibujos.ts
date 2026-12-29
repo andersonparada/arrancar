@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { cuadrado } from '../../modulos/parcelas/dominio/dibujo/figuras-de-prueba.soporte.js';
+import { cuadrado, dentado, rectangulo } from '../../modulos/parcelas/dominio/dibujo/figuras-de-prueba.soporte.js';
 
 /** El cuerpo de una caminata de esquinas sobre un cuadrado de `lado` metros. */
 export const cuerpoDeDibujo = (cambios: Record<string, unknown> = {}, lado = 100): Record<string, unknown> => ({
@@ -12,3 +12,17 @@ export const cuerpoDeDibujo = (cambios: Record<string, unknown> = {}, lado = 100
   errorDeCierreM: 2,
   ...cambios,
 });
+
+/** De archivo: un contorno con 4 huecos en zigzag de 497 vértices, lo que más cuesta simplificar. */
+export const cuerpoConHuecos = {
+  metodo: 'archivo',
+  formatoDeArchivo: 'kml',
+  geometria: [
+    [
+      rectangulo({ x: -10, y: -10, ancho: 1020, alto: 500 }),
+      ...[0, 100, 200, 300].map((y) => dentado({ y, vertices: 497 })),
+    ],
+  ],
+  esquinas: null,
+  errorDeCierreM: null,
+};

@@ -22,6 +22,7 @@ export const mapeadorDeDibujo = {
       claveDeIdempotencia,
       hashDelContenido,
       huellaDeArchivo,
+      geometriaDelPlano,
       anuladoEn,
       anuladoPor,
       creadoEn,

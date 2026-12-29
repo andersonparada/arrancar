@@ -50,6 +50,8 @@ export interface PropiedadesDeDibujo {
   hechoEl: string;
   realizadoPor: string | null;
   geometria: MultiPoligono;
+  /** Con pocos vértices, para el plano de la finca; la calcula el servidor al registrar. */
+  geometriaDelPlano: MultiPoligono;
   esquinas: EsquinaGuardada[] | null;
   vertices: number;
   areaCalculadaM2: string;

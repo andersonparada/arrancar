@@ -71,6 +71,13 @@
       "when": 1798519624698,
       "tag": "0009_pa6_medicion_con_dibujo",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798524325795,
+      "tag": "0010_pa6r_forma_del_plano",
+      "breakpoints": true
     }
   ]
 }

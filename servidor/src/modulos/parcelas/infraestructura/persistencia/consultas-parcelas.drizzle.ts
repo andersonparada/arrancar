@@ -51,6 +51,14 @@ export class ConsultasParcelasDrizzle implements ConsultasParcelas {
     return mapeadorDeParcela.aDto(fila);
   }
 
+  async contarActivasDe(localidadId: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ cantidad: count() })
+      .from(parcelas)
+      .where(and(eq(parcelas.localidadId, localidadId), eq(parcelas.activo, true)));
+    return fila?.cantidad ?? 0;
+  }
+
   async contarHijasActivas(parcelaId: string): Promise<number> {
     return this.contarHijasDe(parcelaId, eq(parcelas.activo, true));
   }

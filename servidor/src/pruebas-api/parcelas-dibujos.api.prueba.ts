@@ -6,7 +6,7 @@ import '../modulos/core/contratos/parcelas.contratos.js';
 import { mediador } from '../modulos/core/mediador/contexto.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { cuerpoDeDibujo } from './soporte/escenario-de-dibujos.js';
+import { cuerpoConHuecos, cuerpoDeDibujo } from './soporte/escenario-de-dibujos.js';
 import {
   RUTA_DE_PARCELAS as RUTA,
   crearLocalidadDePrueba,
@@ -176,7 +176,8 @@ describe('alcance, empresa y permisos de los dibujos', () => {
 
   it('la base no deja cambiar la forma ni tener dos en el plano', async () => {
     const { rows } = await propietario.query<{ privilegio: boolean; plano: boolean }>(
-      `select has_column_privilege('arrancar_app', 'parcelas.dibujos', 'geometria', 'update') as privilegio,
+      `select has_column_privilege('arrancar_app', 'parcelas.dibujos', 'geometria', 'update')
+                or has_column_privilege('arrancar_app', 'parcelas.dibujos', 'geometria_del_plano', 'update') as privilegio,
               has_column_privilege('arrancar_app', 'parcelas.dibujos', 'en_el_plano', 'update') as plano`,
     );
     expect(rows[0]).toEqual({ privilegio: false, plano: true });
@@ -257,6 +258,21 @@ describe('plano de la finca', () => {
     expect(plano.cuerpo.avisos).toEqual([{ parcelaId: ids[0], mensaje: 'PL-1 se encima con PL-2.' }]);
   });
 
+  it('responde la forma guardada con tope de vértices, aunque la figura tenga huecos enredados', async () => {
+    const finca = await crearLocalidadDePrueba(cuenta.propietario, 'PLANO-2');
+    const cuerpo = cuerpoDeParcela({ localidadId: finca, tipoId }, { codigo: 'PL-H', nombre: 'Con huecos' });
+    const id = (await cuenta.propietario.post(RUTA, cuerpo)).cuerpo.id as string;
+    const guardado = await dibujar(id, cuerpoConHuecos);
+
+    const [parcela] = (await planoDe(cuenta.propietario, finca)).cuerpo.parcelas;
+    const anillos = parcela.geometria.coordinates.flat() as unknown[][];
+
+    expect(guardado.cuerpo.dibujos[0].vertices).toBe(1992);
+    expect(guardado.cuerpo.dibujos[0]).not.toHaveProperty('geometriaDelPlano');
+    expect(anillos).toHaveLength(5);
+    expect(anillos.reduce((suma, anillo) => suma + anillo.length - 1, 0)).toBeLessThanOrEqual(210);
+  });
+
   it('quien no ve la localidad, u otra cuenta, no recibe ninguna parcela', async () => {
     const id = await crearParcela();
     await dibujar(id);
@@ -270,7 +286,7 @@ describe('plano de la finca', () => {
 
   it('el plano tiene tope de consultas por minuto y por usuario', async () => {
     const estados: number[] = [];
-    for (let i = 0; i < 31; i++) estados.push((await planoDe(encargado, localidadId)).estado);
+    for (let i = 0; i < 11; i++) estados.push((await planoDe(encargado, localidadId)).estado);
 
     expect(estados.at(-1)).toBe(429);
     expect((await planoDe(cuenta.propietario, localidadId)).estado).toBe(200);
