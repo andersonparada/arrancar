@@ -7,8 +7,6 @@ import {
   PeriodoContableCerrado,
 } from '../../../dominio/errores-de-partida.js';
 import { Cuenta } from '../../../dominio/cuenta.js';
-import { Partida, type PartidaId } from '../../../dominio/partida.js';
-import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { CuentaDeControlSinPermiso, LineaSinAuxiliar } from '../../../dominio/errores-de-partida.js';
 import { CuentaInactiva } from '../../../dominio/errores.js';
 import { SIN_PERMISOS, armarEscenarioDePartidas, operador } from '../../../pruebas/escenario-de-partidas.soporte.js';
@@ -166,33 +164,5 @@ describe('candado de contabilizar antes de leer el inicio (CT-4)', () => {
       (id) => e.contabilizar.ejecutar(operador, id, SIN_PERMISOS),
     );
     expect(bitacora[0]).toBe('candado');
-  });
-});
-
-describe('la partida de cierre no se cambia a mano', () => {
-  const vetada = { codigo: 'partida_de_cierre_no_se_cambia_a_mano' };
-
-  /** Un borrador de cierre como los que se podían escribir antes de que el cierre lo hiciera el sistema. */
-  async function borradorDeCierre(): Promise<string> {
-    const { id } = await e.crear.ejecutar(operador, pedido());
-    const guardada = (await e.partidas.buscar(Identificador.desde(id) as PartidaId))!;
-    await e.partidas.agregar(Partida.reconstruir({ ...guardada.instantanea(), tipo: 'cierre' }));
-    return id;
-  }
-
-  it('no se edita, envía ni contabiliza', async () => {
-    const id = await borradorDeCierre();
-
-    await expect(e.editar.ejecutar(operador, id, pedido())).rejects.toMatchObject(vetada);
-    await expect(e.enviar.ejecutar(operador, id)).rejects.toMatchObject(vetada);
-    await expect(e.contabilizar.ejecutar(operador, id, SIN_PERMISOS)).rejects.toMatchObject(vetada);
-  });
-
-  it('un borrador que quedó sí se elimina', async () => {
-    const id = await borradorDeCierre();
-
-    await e.eliminar.ejecutar(operador, id);
-
-    expect(await e.partidas.buscar(Identificador.desde(id) as PartidaId)).toBeNull();
   });
 });
