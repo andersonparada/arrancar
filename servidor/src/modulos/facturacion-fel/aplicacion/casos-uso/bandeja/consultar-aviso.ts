@@ -19,7 +19,7 @@ export class ConsultarAviso {
     const minutos = await minutosPendiente(operador);
     return unidadDeTrabajo.ejecutar(operador, async () => ({
       aviso: avisoDeFacturas({
-        conexiones: (await conexiones.listar()).filter((una) => una.estado === 'activa'),
+        conexiones: await conexiones.listar(),
         sinCertificar: await bandeja.sinCertificar(),
         minutosPendiente: minutos,
         ahora: new Date(),

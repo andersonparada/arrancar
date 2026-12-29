@@ -4,8 +4,16 @@ import { avisoDeFacturas, type SituacionDelEnvioDeLaEmpresa } from './aviso.js';
 const ahora = new Date('2026-12-28T15:00:00Z');
 const hace = (minutos: number) => new Date(ahora.getTime() - minutos * 60_000);
 
+const conexion = (cambios: Partial<SituacionDelEnvioDeLaEmpresa['conexiones'][number]> = {}) => ({
+  uso: 'operacion' as const,
+  estado: 'activa' as const,
+  detenidaEn: null,
+  motivoDeDetencion: null,
+  ...cambios,
+});
+
 const situacion = (cambios: Partial<SituacionDelEnvioDeLaEmpresa> = {}): SituacionDelEnvioDeLaEmpresa => ({
-  conexiones: [{ detenidaEn: null, motivoDeDetencion: null }],
+  conexiones: [conexion()],
   sinCertificar: { cuantas: 0, desde: null },
   minutosPendiente: 30,
   ahora,
@@ -25,8 +33,19 @@ describe('aviso de facturas que no están saliendo', () => {
   });
 
   it('una conexión detenida avisa de una vez y dice por qué', () => {
-    const conexiones = [{ detenidaEn: hace(1), motivoDeDetencion: 'credencial' }];
+    const conexiones = [conexion({ detenidaEn: hace(1), motivoDeDetencion: 'credencial' })];
 
     expect(avisoDeFacturas(situacion({ conexiones }))).toEqual({ desde: hace(1), causa: 'credencial', pendientes: 0 });
+  });
+
+  it('la conexión de pruebas detenida, o una que ya no está activa, no avisa', () => {
+    const detenida = { detenidaEn: hace(1), motivoDeDetencion: 'credencial' };
+    const conexiones = [
+      conexion(),
+      conexion({ ...detenida, uso: 'pruebas' }),
+      conexion({ ...detenida, estado: 'solo_consulta' }),
+    ];
+
+    expect(avisoDeFacturas(situacion({ conexiones }))).toBeNull();
   });
 });
