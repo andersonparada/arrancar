@@ -57,7 +57,9 @@ const PARCIAL_DE_CAJAS = 'PARCIAL: las ventas solo incluyen las cajas que usted 
 
 function notasDeAlcance(definicion: DefinicionDeReporte, vista: VistaDeReporte): string[] {
   const deVentas = definicion.clave === 'costo-y-margen' && vista.ventas === 'permitido' && !vista.veTodasLasCajas;
-  return [...(vista.veTodasLasBodegas ? [] : [PARCIAL]), ...(deVentas ? [PARCIAL_DE_CAJAS] : [])];
+  const deBodegas = vista.veTodasLasBodegas || definicion.deTodaLaEmpresa ? [] : [PARCIAL];
+  const propia = deBodegas.length && definicion.notaDeAlcanceParcial ? [definicion.notaDeAlcanceParcial] : [];
+  return [...deBodegas, ...propia, ...(deVentas ? [PARCIAL_DE_CAJAS] : [])];
 }
 
 /** Lee y arma el reporte con lo que el usuario ve. @throws SinPermisoDeCostos */

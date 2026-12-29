@@ -9245,3 +9245,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y tope del mes, con período, imprimir y Excel. Lo de dinero pide ver costos; las ventas solo se nombran con Ventas y
   cobros encendido y el tope solo con Contabilidad. Falta revisarlo y verlo en el navegador. Detalle en
   `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §28.
+- **2026-12-29 · PRO-6R (estado de costo con traslados).** El estado de costo de producción ya cuadra con la
+  contabilidad cuando hay traslados entre bodegas, también en tránsito: quien ve todas las bodegas no los cuenta como
+  entradas ni salidas. El tope del mes ya no se marca «PARCIAL». Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §29.

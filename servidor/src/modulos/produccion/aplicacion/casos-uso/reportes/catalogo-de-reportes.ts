@@ -35,6 +35,10 @@ export interface DefinicionDeReporte {
   conMontos: boolean;
   /** Solo existe con ese módulo encendido. */
   requiere?: string;
+  /** Sus cifras no dependen de las bodegas que se ven. */
+  deTodaLaEmpresa?: boolean;
+  /** Lo que se le advierte, además, a quien no ve todas las bodegas. */
+  notaDeAlcanceParcial?: string;
   leer(fuentes: FuentesDeReporte, pedido: Pedido): Promise<CuerpoDeReporte>;
 }
 
@@ -65,8 +69,9 @@ const estadoDeCosto: DefinicionDeReporte = {
   clave: 'estado-de-costo',
   titulo: 'Estado de costo de producción',
   conMontos: true,
+  notaDeAlcanceParcial: 'El estado de costo solo cuadra con la contabilidad viendo todas las bodegas.',
   async leer({ consultas, ajenos }, { operador, periodo, vista }) {
-    const datos = await consultas.estadoDeCosto(periodo);
+    const datos = await consultas.estadoDeCosto(periodo, { veTodasLasBodegas: vista.veTodasLasBodegas });
     const vendidos = [datos.alVenderCentavos, datos.terminado.vendidoCentavos, datos.enProceso.vendidoCentavos];
     const conVentas = vendidos.some((centavos) => centavos !== 0) || vista.ventas !== 'modulo_apagado';
     const todoAlCosto = (await ajenos.ajusteDeLoSalido(operador)) === 'costo_de_ventas';
@@ -90,6 +95,7 @@ const topeDelMes: DefinicionDeReporte = {
   titulo: 'Tope del mes',
   conMontos: true,
   requiere: 'contabilidad',
+  deTodaLaEmpresa: true,
   async leer({ ajenos }, { operador, periodo }) {
     const meses: MesConGasto[] = [];
     for (const { anio, mes } of mesesDe(periodo)) {

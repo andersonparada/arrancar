@@ -61,7 +61,7 @@ describe('costo y margen (caso C)', () => {
     });
   });
 
-  it('como pequeño contribuyente no se le quita IVA a la venta y se estima el 5 %', async () => {
+  it('como pequeño contribuyente no se le quita IVA y se estima el 5 %; el costo es el de las compras ya hechas', async () => {
     await regimen('pequeno_contribuyente');
 
     expect(await split()).toMatchObject({ venta: '35.00', ganancia: '13.17', impuesto: '1.75', queda: '11.42' });

@@ -1,6 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
-import type { PeriodoDeReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
+import type { AlcanceDelEstadoDeCosto, PeriodoDeReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import type { DatosDelEstadoDeCosto } from '../../dominio/reportes/estado-de-costo.js';
 import { ajustesAlVender, ajustesDeLoHecho, SE_VE_SU_ENTRADA } from './ajustes-de-lo-salido.consulta.js';
 import { filasDe, terminadosEn } from './reportes-de-lotes.consulta.js';
@@ -41,21 +41,31 @@ const TERMINADO = sql`a.tipo_de_inventario <> 'producto_en_proceso'`;
 /** Los artículos `m.articulo_id` que se hacen por lote, de un grupo. */
 const hechosDe = (grupo: SQL) => sql`m.articulo_id in (${POR_LOTE}) and ${grupo}`;
 
+/**
+ * El costo de las dos mitades de un traslado es informativo y no siempre se anula (cada una toma el unitario de su
+ * momento, y en tránsito falta la entrada): viendo todas las bodegas no es inventario que entre ni salga. A quien ve solo
+ * algunas sí le entra y le sale.
+ */
+const sinTraslados = ({ veTodasLasBodegas }: AlcanceDelEstadoDeCosto) =>
+  veTodasLasBodegas ? sql`and m.tipo <> 'traslado'` : sql``;
+
 /** Sus movimientos vigentes de las bodegas que se ven, con su documento (que las lleva). */
-const movimientosDe = (grupo: SQL) => sql`inventarios.movimientos m
+const movimientosDe = (grupo: SQL, alcance: AlcanceDelEstadoDeCosto) => sql`inventarios.movimientos m
     join inventarios.documentos d on d.id = m.documento_id
     join inventarios.articulos a on a.id = m.articulo_id
-   where m.vigente and ${hechosDe(grupo)} and (m.tipo <> 'valor' or ${SE_VE_SU_ENTRADA})`;
+   where m.vigente and ${hechosDe(grupo)} and (m.tipo <> 'valor' or ${SE_VE_SU_ENTRADA}) ${sinTraslados(alcance)}`;
+
+type ConsultaDelEstado = PeriodoDeReporte & AlcanceDelEstadoDeCosto;
 
 /** Saldo al empezar y al terminar, lo vendido (menos lo devuelto) y lo demás que salió del período. */
-const inventarioDe = ({ desde, hasta }: PeriodoDeReporte, grupo: SQL) => sql`select
+const inventarioDe = ({ desde, hasta, ...alcance }: ConsultaDelEstado, grupo: SQL) => sql`select
     coalesce(sum(m.costo_total) filter (where m.fecha < ${desde}::date), 0)::text as inicial,
     coalesce(sum(m.costo_total) filter (where m.fecha <= ${hasta}::date), 0)::text as final,
     coalesce(-sum(m.costo_total) filter (where m.fecha between ${desde}::date and ${hasta}::date
       and d.clase in ('salida_por_venta', 'devolucion_de_venta')), 0)::text as vendido,
     coalesce(-sum(m.costo_total) filter (where m.fecha between ${desde}::date and ${hasta}::date
       and m.tipo <> 'valor' and d.clase not in ('entrada_de_produccion', 'salida_a_produccion')), 0)::text as otras
-  from ${movimientosDe(grupo)}`;
+  from ${movimientosDe(grupo, alcance)}`;
 
 /** Las salidas de ingredientes de lo preparado y lo que de ellas volvió por una devolución. */
 const alVender = (periodo: PeriodoDeReporte) => sql`
@@ -84,7 +94,7 @@ const saldos = (fila: Cifras) => ({
 const una = async (consulta: SQL) => (await filasDe<Cifras>(consulta))[0]!;
 
 /** El inventario de un grupo: lo vendido lleva sus cambios de costo y las otras salidas no incluyen las ventas. */
-async function grupoDe(periodo: PeriodoDeReporte, grupo: SQL) {
+async function grupoDe(periodo: ConsultaDelEstado, grupo: SQL) {
   const fila = await una(inventarioDe(periodo, grupo));
   const ajustes = await una(ajustesDeLoHecho(periodo, hechosDe(grupo)));
   return {
@@ -95,10 +105,17 @@ async function grupoDe(periodo: PeriodoDeReporte, grupo: SQL) {
   };
 }
 
-export async function estadoDeCosto(periodo: PeriodoDeReporte): Promise<Omit<DatosDelEstadoDeCosto, 'conVentas'>> {
+export async function estadoDeCosto(
+  periodo: PeriodoDeReporte,
+  alcance: AlcanceDelEstadoDeCosto,
+): Promise<Omit<DatosDelEstadoDeCosto, 'conVentas'>> {
   const lotes = await una(deLosLotes(periodo));
-  const { sinVenderCentavos: deEnProceso, ...enProceso } = await grupoDe(periodo, EN_PROCESO);
-  const { sinVenderCentavos: deTerminado, otrasSalidasCentavos: _, ...terminado } = await grupoDe(periodo, TERMINADO);
+  const { sinVenderCentavos: deEnProceso, ...enProceso } = await grupoDe({ ...periodo, ...alcance }, EN_PROCESO);
+  const {
+    sinVenderCentavos: deTerminado,
+    otrasSalidasCentavos: _,
+    ...terminado
+  } = await grupoDe({ ...periodo, ...alcance }, TERMINADO);
   const ingredientes = centavos(await una(alVender(periodo)), 'costo');
   return {
     insumosCentavos: centavos(lotes, 'insumos'),

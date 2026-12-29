@@ -432,6 +432,9 @@ Quedan 98 en 1,274.00, a 13.00. Se venden 30: 390.00; quedan 68 en 884.00. IVA e
 | En bodega | 27.76 | 25.50 |
 | Variación al final | 0.00 | 0.00 |
 
+En el sistema A1 reparte 12.25 y 27.75: la puesta al día va antes de la venta en el orden del día
+(1,380.00 × 30 ÷ 98 = 422.45). El centavo de diferencia no es un error.
+
 **C. Banana split a 35.00: 2 bolas de fresa, 1 de vainilla, sin cereza**
 
 - Banano 1.00. Fresa: 2 × 3 oz ÷ 0.90 = 6.6667 oz = 0.4167 lb × 32.00 = 13.33. Vainilla: 0.2083 lb × 30.00 = 6.25. Crema: 0.0625 lb × 20.00 = 1.25. **Costo: 21.83.**
@@ -491,6 +494,7 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-5c** (hecho, falta revisarlo; §27) | Pantalla de costos por poner al día | frontend | 5 | Textos y permiso |
 | **PRO-6a** (hecho, falta revisarlo; §28) | Reportes: costo y margen; esperado contra real | backend y frontend | 4b, 5 | C en los dos regímenes; 66.00 de A1 |
 | **PRO-6b** (hecho, falta revisarlo; §28) | Reportes: estado de costo de producción y tope del mes | backend y frontend | 6a | I y J |
+| **PRO-6R** (hecho; §29) | El estado de costo cuadra con la contabilidad cuando hay traslados | backend | 6b | Traslado y segundo lote más caro el mismo día; traslado en tránsito al corte |
 | **PRO-QA** | Recorrido a 390 px con cada módulo apagado | pruebas-qa | Todo | A a J; cambiar la forma; faltante con otro ingrediente; hacer lotes sin ver costos |
 | **PRO-1d** | Importar recetas | backend y frontend | QA | Todo o nada; círculo entre filas |
 | **PRO-7** | Lotes planeados, receta al vender dentro de otra, uso contra conteo, preparar sin vender | por diseñar | Un cliente que lo pida | — |
@@ -877,3 +881,28 @@ margen, esperado contra real, estado de costo de producción y tope del mes. Cad
 - Revisión de este paso y recorrido en el navegador a 390 px (PRO-QA): no se levantó la aplicación.
 - Casillas del formulario SAT-1411: no se han podido ver; las valida el contador.
 - Lo devuelto de los componentes de un combo no se resta de las cantidades vendidas en combos.
+
+## 29. PRO-6R: cómo quedó (servidor, 2026-12-29)
+
+**Hecho.** Con traslados entre bodegas el estado de costo ya cuadra con el `saldo_valor` del kardex. El costo de las dos
+mitades de un traslado es informativo y no siempre se anula; antes se sumaba como inventario y lo que sobraba o faltaba
+salía en «otras salidas».
+
+**Decisiones.**
+- Quien ve todas las bodegas no cuenta los movimientos `traslado` en los inventarios ni en las otras salidas. Quien ve
+  solo algunas los cuenta, porque para esa persona la mercadería sí entra y sale.
+- Los demás reportes y sumas de Producción ya estaban bien: solo leen entradas de lotes, salidas, ajustes y movimientos
+  de valor, nunca traslados.
+- A quien no ve todas las bodegas, el estado de costo le dice además que solo cuadra viéndolas todas.
+- El tope del mes es de toda la empresa (sale de la contabilidad) y ya no se marca como «PARCIAL».
+- Sin migraciones.
+
+**Pendiente.**
+- «Todas las bodegas» es el permiso de verlas todas: a quien se le asignaron una por una se le trata como vista parcial y
+  los traslados entre ellas pueden no anularse (su reporte sale marcado «PARCIAL»).
+- En vista parcial: una orden exige ver sus dos bodegas, así que quien ve solo la del producto recibe la entrada sin su
+  costo de producción; y un cambio de costo de lo hecho por lote se atribuye a la bodega de la entrada, no a la de la
+  salida.
+- Un flete o rebaja sobre ingredientes de lo hecho al vender que no quede asignado a ninguna salida no entra en el
+  reporte, aunque Contabilidad lo lleve a costo de ventas.
+- Siguen pendientes los del §28.

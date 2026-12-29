@@ -65,7 +65,7 @@ export async function lineasDevueltas(filtro: FiltroDeLineas): Promise<LineaLeid
   const filas = await filasDe<Record<string, unknown>>(sql`
     select v.id as "ventaId", v.fecha::text as fecha, null::text as "fechaDeAnulacion", ${NUMERO_DE_VENTA} as numero,
       v.clase, c.nombre as caja, l.descripcion as producto, l.tipo, l.estado_de_descarga as "estadoDeDescarga",
-      l.articulo_id as "articuloId", v.regimen_iva as "regimenIva",      (s.signo * coalesce(sum(x.cantidad) ${PROPIA}, 0))::text as cantidad,
+      l.articulo_id as "articuloId", v.regimen_iva as "regimenIva", (s.signo * coalesce(sum(x.cantidad) ${PROPIA}, 0))::text as cantidad,
       (s.signo * sum(x.monto))::text as total,
       (s.signo * ${sinIva(filtro.tasaDeIva, sql`sum(x.monto)`)})::text as "ingresoSinIva",
       '0' as descuento, null::text as "descuentoDadoPor", ${COSTO_DEVUELTO} as costo,
