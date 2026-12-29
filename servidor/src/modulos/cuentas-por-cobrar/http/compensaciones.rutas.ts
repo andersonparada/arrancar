@@ -1,5 +1,6 @@
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { limitarSubidas } from '../../core/archivos/http/limite-de-subidas.js';
 import { AccesoDenegado } from '../../core/compartido/aplicacion/errores.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { rutasDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
@@ -37,6 +38,7 @@ export function rutasDeCompensaciones(
   return async (app) => {
     await app.register(lecturas(controlador));
     await app.register(escrituras(controlador));
+    await app.register(acuerdoFirmado(controlador));
     await app.register(reporteDelPeriodo(reporte));
   };
 }
@@ -72,6 +74,22 @@ function escrituras(controlador: CompensacionesControlador): FastifyPluginAsyncZ
       schema: { tags, params: esquemaParamsDeCompensacion, body: esquemaAnularCompensacion },
       preHandler: [permiso('anular'), PARA_ANULAR],
       handler: controlador.anular,
+    });
+  };
+}
+
+/** El papel firmado: se sube una vez con el permiso de compensar y lo abre quien ve las compensaciones. */
+function acuerdoFirmado(controlador: CompensacionesControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    app.get(`${RUTA}/:id/archivo`, {
+      schema: { tags, params: esquemaParamsDeCompensacion },
+      preHandler: permiso('ver'),
+      handler: controlador.abrirArchivo,
+    });
+    app.post(`${RUTA}/:id/archivo`, {
+      schema: { tags, params: esquemaParamsDeCompensacion, consumes: ['multipart/form-data'] },
+      preHandler: [permiso('crear'), limitarSubidas(app)],
+      handler: controlador.adjuntar,
     });
   };
 }

@@ -80,6 +80,8 @@ export interface Compensacion {
   clienteId: string;
   proveedorId: string;
   nombre: string;
+  nit: string | null;
+  tieneArchivo: boolean;
   referenciaDelAcuerdo: string;
   tipoDeRespaldo: TipoDeRespaldo;
   numeroDeRespaldo: string | null;

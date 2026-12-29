@@ -58,6 +58,13 @@ export class RepositorioDeCompensacionesDrizzle implements RepositorioDeCompensa
     return filas.length > 0;
   }
 
+  async ponerArchivo(id: string, archivoId: string) {
+    await transaccionEnCurso()
+      .update(compensaciones)
+      .set({ archivoId, actualizadoEn: new Date() })
+      .where(eq(compensaciones.id, id));
+  }
+
   async anular(id: string, { fecha, anuladoPor, motivo, referenciaDeAnulacion }: AnulacionDeCompensacion) {
     await transaccionEnCurso()
       .update(compensaciones)

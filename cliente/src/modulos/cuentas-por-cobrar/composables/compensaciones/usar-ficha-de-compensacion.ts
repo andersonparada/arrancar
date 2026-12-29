@@ -1,6 +1,8 @@
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
+import { usarSubidaDeDocumento } from '@/modulos/core/composables/usar-subida-de-documento';
 import { apiCompensaciones, type CompensacionConDetalle } from '../../servicios/compensaciones.api';
 import { usarVentanaDeAccion } from '../usar-ventana-de-accion';
 import {
@@ -25,8 +27,19 @@ function usarAnular(id: () => string, alTerminar: () => Promise<unknown>) {
   });
 }
 
-/** La ficha de una compensación y su anulación. */
+/** El papel firmado no se reemplaza: se confirma antes de subirlo. */
+function usarAcuerdoFirmado(alTerminar: () => Promise<void>) {
+  const subida = usarSubidaDeDocumento(apiCompensaciones.adjuntar.bind(apiCompensaciones), alTerminar, 'Guardado.');
+  async function subir(id: string, archivo: File): Promise<void> {
+    const mensaje = `¿Subir «${archivo.name}»? Revise que sea el papel firmado: después no se puede reemplazar.`;
+    if (await usarAvisos().confirmar({ mensaje, textoConfirmar: 'Subir' })) await subida.subir(id, archivo);
+  }
+  return { enCurso: subida.enCurso, subir, direccion: (id: string) => apiCompensaciones.direccionDelArchivo(id) };
+}
+
+/** La ficha de una compensación: subir el acuerdo firmado, imprimirla y anularla. */
 export function usarFichaDeCompensacion(id: () => string) {
+  const sesion = usarSesion();
   const carga = usarCarga<CompensacionConDetalle | null>(
     () => apiCompensaciones.obtener(id()),
     null,
@@ -37,6 +50,8 @@ export function usarFichaDeCompensacion(id: () => string) {
     ...carga,
     permisos: usarPermisosDeCompensaciones(),
     anular: usarAnular(id, carga.cargar),
+    archivo: usarAcuerdoFirmado(carga.cargar),
+    puedeCompensar: computed(() => sesion.config('cuentas-por-cobrar.funciones.cartera', false)),
     imprimir: () => window.print(),
   };
 }

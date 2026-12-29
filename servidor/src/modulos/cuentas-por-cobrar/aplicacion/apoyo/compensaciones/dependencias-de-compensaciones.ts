@@ -2,6 +2,7 @@ import type { RepositorioDeAnulacionDeCobros } from '../../puertos/puertos-de-an
 import type { SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacion/documentos-protegidos.js';
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
@@ -25,6 +26,7 @@ export interface DependenciasDeCompensaciones {
   auditoria: Auditoria;
   reloj: Reloj;
   correlativos: Correlativos;
+  archivos: DocumentosProtegidos;
   compensaciones: RepositorioDeCompensaciones;
   lecturas: ConsultasDeCompensaciones;
   partes: PartesDeCompensacion;

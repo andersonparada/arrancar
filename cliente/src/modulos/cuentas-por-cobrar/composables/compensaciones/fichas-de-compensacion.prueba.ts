@@ -16,7 +16,7 @@ const compensacion: CompensacionConDetalle = {
   ...{ monto: '150.00', clienteId: 'c', proveedorId: 'p', nombre: 'Don Luis', referenciaDelAcuerdo: 'Acta 1' },
   ...{ tipoDeRespaldo: 'escritura_publica', numeroDeRespaldo: '25', fechaDeRespaldo: '2027-02-19' },
   ...{ motivoDeLaFecha: null, observaciones: null, estado: 'vigente', avisoDelUmbral: null, sumaDelMes: null },
-  ...{ anulacion: null, porCobrar: [], porPagar: [], avisos: [] },
+  ...{ anulacion: null, porCobrar: [], porPagar: [], avisos: [], nit: null, tieneArchivo: false },
 };
 
 const valorDe = (etiqueta: string, de = compensacion) =>

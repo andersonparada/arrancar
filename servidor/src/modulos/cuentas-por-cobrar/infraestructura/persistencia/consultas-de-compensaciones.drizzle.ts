@@ -22,6 +22,7 @@ const condiciones = ({ clienteId, estado, desde, hasta }: FiltroDeCompensaciones
 
 type Fila = typeof compensaciones.$inferSelect & {
   nombre: string;
+  nit: string | null;
   registradaEl: string;
   registradaPor: string | null;
   anuladaPor: string | null;
@@ -72,6 +73,7 @@ export class ConsultasDeCompensacionesDrizzle implements ConsultasDeCompensacion
       .select({
         ...getTableColumns(compensaciones),
         nombre: terceros.nombreMostrar,
+        nit: terceros.nit,
         registradaEl: sql<string>`${diaDeGuatemala('compensaciones.creado_en')}::text`,
         registradaPor: sql<string | null>`${nombreDeUsuario('compensaciones.creado_por')}`,
         anuladaPor: sql<string | null>`${nombreDeUsuario('compensaciones.anulado_por')}`,

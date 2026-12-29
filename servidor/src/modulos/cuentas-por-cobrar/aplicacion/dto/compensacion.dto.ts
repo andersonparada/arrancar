@@ -47,6 +47,8 @@ export const compensacionDto = (leida: CompensacionLeida) => ({
   clienteId: leida.clienteId,
   proveedorId: leida.proveedorId,
   nombre: leida.nombre,
+  nit: leida.nit,
+  tieneArchivo: leida.archivoId !== null,
   referenciaDelAcuerdo: leida.referenciaDelAcuerdo,
   tipoDeRespaldo: leida.tipoDeRespaldo,
   numeroDeRespaldo: leida.numeroDeRespaldo,

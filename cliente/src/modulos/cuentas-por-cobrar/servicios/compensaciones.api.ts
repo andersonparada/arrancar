@@ -30,6 +30,15 @@ export class ApiCompensaciones {
     return this.http.crear<CompensacionConDetalle>(`${RUTA}/${id}/anular`, solicitud);
   }
 
+  adjuntar(id: string, archivo: File) {
+    return this.http.subir<CompensacionConDetalle>(`${RUTA}/${id}/archivo`, archivo);
+  }
+
+  /** La dirección del archivo, que el navegador abre con la sesión de la cookie. */
+  direccionDelArchivo(id: string): string {
+    return `/api${RUTA}/${id}/archivo`;
+  }
+
   reporte(consulta: Consulta) {
     return this.http.obtener<ReporteDeCompensaciones>(`${RUTA}/reporte`, consulta);
   }

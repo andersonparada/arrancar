@@ -50,6 +50,7 @@ export interface AnulacionDeCompensacion {
 /** Una compensación con los nombres que se muestran al leerla. */
 export interface CompensacionLeida extends Omit<CompensacionNueva, 'claveDeIdempotencia' | 'hashDelContenido'> {
   nombre: string;
+  nit: string | null;
   estado: 'vigente' | 'anulado';
   /** El día (de Guatemala) en que se anotó; puede no ser el de la compensación. */
   registradaEl: string;
@@ -73,6 +74,8 @@ export interface RepositorioDeCompensaciones {
   /** Bloquea la fila hasta que termine la transacción; `false` si no existe en la empresa. */
   bloquear(id: string): Promise<boolean>;
   anular(id: string, anulacion: AnulacionDeCompensacion): Promise<void>;
+  /** La base solo deja anotarlo una vez. */
+  ponerArchivo(id: string, archivoId: string): Promise<void>;
 }
 
 export interface FiltroDeCompensaciones {

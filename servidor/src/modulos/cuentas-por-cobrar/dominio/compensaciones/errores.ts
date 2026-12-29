@@ -87,6 +87,15 @@ export class CompensacionRepetidaYaAnulada extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El papel firmado es la prueba del acuerdo: no se reemplaza. */
+export class ArchivoDeCompensacionYaPuesto extends ReglaDeNegocioInfringida {
+  readonly codigo = 'archivo_de_compensacion_ya_puesto';
+
+  constructor() {
+    super('Esa compensación ya tiene su acuerdo adjunto y no se reemplaza.');
+  }
+}
+
 export class CompensacionYaAnulada extends ReglaDeNegocioInfringida {
   readonly codigo = 'compensacion_ya_anulada';
 

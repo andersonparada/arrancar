@@ -10,6 +10,10 @@ import { hojaDeCompensaciones } from '../http/hoja-de-compensaciones.js';
 import type { ReporteDeCartera } from '../http/reportes-de-cartera.rutas.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import type { DependenciasDeCompensaciones } from '../aplicacion/apoyo/compensaciones/dependencias-de-compensaciones.js';
+import {
+  AbrirArchivoDeCompensacion,
+  AdjuntarArchivoDeCompensacion,
+} from '../aplicacion/casos-uso/compensaciones/archivo-de-compensacion.js';
 import { AnularCompensacion } from '../aplicacion/casos-uso/compensaciones/anular-compensacion.js';
 import {
   ListarCompensaciones,
@@ -38,12 +42,14 @@ import { RetencionesPorCobrarEnElSistema } from '../infraestructura/retenciones-
 import { guardiaDeFunciones } from './funciones.js';
 
 function dependencias(): DependenciasDeCompensaciones {
-  const { auditoria, reloj, correlativos, unidadDeTrabajo, publicadorDeEventos } = dependenciasCompartidas();
+  const { auditoria, reloj, correlativos, unidadDeTrabajo, publicadorDeEventos, documentos } =
+    dependenciasCompartidas();
   return {
     guardia: guardiaDeFunciones(unidadDeTrabajo),
     auditoria,
     reloj,
     correlativos,
+    archivos: documentos,
     compensaciones: new RepositorioDeCompensacionesDrizzle(),
     lecturas: new ConsultasDeCompensacionesDrizzle(),
     partes: new PartesDeCompensacionDrizzle(),
@@ -83,6 +89,8 @@ export function rutasDeCompensacionesComponidas(): FastifyPluginAsync {
       listar: new ListarCompensaciones(piezas),
       obtener: new ObtenerCompensacion(piezas),
       proponer: new ProponerCompensacion(piezas),
+      adjuntar: new AdjuntarArchivoDeCompensacion(piezas),
+      abrirArchivo: new AbrirArchivoDeCompensacion(piezas),
       registrar: new RegistrarCompensacion(piezas),
       anular: new AnularCompensacion({
         ...piezas,
