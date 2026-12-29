@@ -930,7 +930,8 @@ prueba por fila (`dominio/dinero/venta-hecha.prueba.ts`).
 - Arriba, la respuesta: «Le falta dinero en …» (y cuánto) o «Le alcanza hasta …» (y el mes más bajo), lo que tiene hoy
   y las salvedades. Sin presupuesto principal o con cifras incompletas no se pinta como buena.
 - Después, «¿Todavía lo va a gastar?» y «¿Todavía lo espera?»: «Sí, este mes» de un toque, «Ya lo pagué» o «No», y
-  «Quitar todos» con resumen.
+  «Quitar todos» con resumen. Con plazo de pago, cada atrasado, la ventana y el aviso dicen el mes en que sale o entra
+  el dinero (mover conserva el plazo). Lo «solo dinero» que entra se trata como entrada y no habla de impuesto.
 - Una tarjeta por mes, cerrada salvo el primero en que falta. Abierta: lo previsto con «Marcar», lo que ya se debe o le
   deben y los impuestos con «Cambiar». Aparte: lo que tiene hoy, lo vencido por cobrar, las siembras, lo marcado (con
   «Deshacer») y los avisos.

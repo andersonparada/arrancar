@@ -27,7 +27,11 @@ const meses = computed(() => (pendiente.value ? mesesParaMover(props.hoy, pendie
         <strong>{{ pendiente.rubro }}</strong
         >, {{ formatearMes(pendiente.mes) }}: {{ formatearMonto(pendiente.monto) }}.
       </p>
-      <CampoSelector v-model="edicion.accion" etiqueta="Qué pasó" :opciones="opcionesDeAccion(pendiente.esIngreso)" />
+      <CampoSelector
+        v-model="edicion.accion"
+        etiqueta="Qué pasó"
+        :opciones="opcionesDeAccion(pendiente.sentido === 'entra')"
+      />
       <CampoSelector v-if="edicion.accion === 'mover'" v-model="edicion.mesNuevo" etiqueta="Mes" :opciones="meses" />
       <CampoTexto
         v-model="edicion.monto"
@@ -38,7 +42,7 @@ const meses = computed(() => (pendiente.value ? mesesParaMover(props.hoy, pendie
         :error="errores.monto"
       />
       <div role="status" class="space-y-1 text-sm">
-        <p v-for="linea in consecuencia(edicion, pendiente.esIngreso, conVentas)" :key="linea">{{ linea }}</p>
+        <p v-for="linea in consecuencia(edicion, conVentas)" :key="linea">{{ linea }}</p>
         <p class="font-medium">{{ resumenDeMarca(edicion) }}.</p>
       </div>
     </form>

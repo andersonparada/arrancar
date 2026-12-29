@@ -2,8 +2,14 @@ import { ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { formatearMes, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { apiDinero, type AccionDeMarca, type ListaDeAtrasados, type MarcaHecha } from '../../servicios/dinero.api';
-import { marcaNueva, solicitudDeMarca, mesActualDe, type EdicionDeMarca, type Marcable } from './marca';
+import {
+  apiDinero,
+  type AccionDeMarca,
+  type ListaDeAtrasados,
+  type MarcaHecha,
+  type PendienteDeDinero,
+} from '../../servicios/dinero.api';
+import { avisoDeMovido, marcaNueva, solicitudDeMarca, mesActualDe, type EdicionDeMarca } from './marca';
 import { sumar } from './respuesta';
 
 const HECHO: Record<AccionDeMarca, string> = {
@@ -21,11 +27,11 @@ interface Entorno {
 function usarSiTodavia({ hoy, recargar }: Entorno) {
   const avisos = usarAvisos();
   const { enviando, enviar } = usarFormulario();
-  return async (pendiente: Marcable): Promise<void> => {
+  return async (pendiente: PendienteDeDinero): Promise<void> => {
     if (enviando.value) return;
     const edicion = { ...marcaNueva(pendiente, hoy(), 'mover'), mesNuevo: mesActualDe(hoy()) };
     if (await enviar(() => apiDinero.marcar(solicitudDeMarca(edicion))))
-      avisos.exito(`Se cuenta en ${formatearMes(edicion.mesNuevo)}.`);
+      avisos.exito(avisoDeMovido(pendiente, edicion.mesNuevo));
     await recargar();
   };
 }
@@ -60,7 +66,7 @@ function usarVentana(entorno: Entorno) {
   const edicion = ref<EdicionDeMarca>(marcaNueva());
   const cerrar = () => (edicion.value = marcaNueva());
 
-  function abrir(pendiente: Marcable, accion: AccionDeMarca = 'ya_se_hizo'): void {
+  function abrir(pendiente: PendienteDeDinero, accion: AccionDeMarca = 'ya_se_hizo'): void {
     errores.value = {};
     edicion.value = marcaNueva(pendiente, entorno.hoy(), accion);
   }

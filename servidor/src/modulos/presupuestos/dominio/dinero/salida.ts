@@ -46,14 +46,16 @@ export interface PendienteDeRespuestaDto {
   monto: string;
   /** Sin IVA: en esto se marca. */
   sinIva: string;
+  /** El dinero se mueve estos meses después de `mes`; moverlo a otro mes los conserva. */
+  mesesParaPagar: number;
+  sentido: SentidoDelDinero;
+  mide: MedidaDeRubro;
 }
 
 /** Lo previsto que se va a sumar, por renglón: sobre esto se marca «Ya se hizo», mover o quitar. */
 export interface PrevistoPorPagarDto extends PendienteDeRespuestaDto {
   /** El mes en que entra o sale el dinero. */
   mesDePago: string;
-  sentido: SentidoDelDinero;
-  mide: MedidaDeRubro;
 }
 
 export interface SeguimientoDto {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { formatearMes, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { notaDePlazo } from '../../composables/dinero/marca';
 import { sumar } from '../../composables/dinero/respuesta';
 import type { AccionDeMarca, PendienteDeDinero } from '../../servicios/dinero.api';
 
@@ -8,6 +9,7 @@ import type { AccionDeMarca, PendienteDeDinero } from '../../servicios/dinero.ap
 const props = defineProps<{
   pendientes: (PendienteDeDinero & { clave: string })[];
   esIngreso: boolean;
+  hoy: string;
   trabajando: boolean;
 }>();
 const emit = defineEmits<{
@@ -36,6 +38,9 @@ const total = () => sumar(props.pendientes.map((p) => p.monto));
         <p class="flex flex-wrap justify-between gap-x-3 text-sm">
           <span class="min-w-0 wrap-break-word">{{ p.rubro }} · {{ formatearMes(p.mes) }}</span>
           <strong class="tabular-nums">{{ formatearMonto(p.monto) }}</strong>
+        </p>
+        <p v-if="notaDePlazo(p, hoy)" class="text-xs text-tierra-600 dark:text-tierra-300">
+          {{ notaDePlazo(p, hoy) }}
         </p>
         <div v-permiso="'presupuestos.dinero.editar'" class="flex flex-wrap gap-2">
           <BotonBase pequeno :deshabilitado="trabajando" @click="emit('siTodavia', p)">Sí, este mes</BotonBase>

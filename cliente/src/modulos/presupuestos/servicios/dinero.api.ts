@@ -45,12 +45,14 @@ export interface PendienteDeDinero {
   mes: string;
   monto: string;
   sinIva: string;
+  /** El dinero se mueve estos meses después de `mes`; moverlo a otro mes los conserva. */
+  mesesParaPagar: number;
+  sentido: SentidoDelDinero;
+  mide: MedidaDeRubro;
 }
 
 export interface PrevistoPorPagar extends PendienteDeDinero {
   mesDePago: string;
-  sentido: SentidoDelDinero;
-  mide: MedidaDeRubro;
 }
 
 export interface MarcaHecha {

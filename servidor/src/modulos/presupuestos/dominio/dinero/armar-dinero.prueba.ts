@@ -217,6 +217,34 @@ describe('el ejemplo del agrónomo', () => {
   });
 });
 
+describe('lo que la pantalla necesita saber de lo atrasado', () => {
+  const PRESTAMO = rubroDeDinero('prestamo', { mide: 'solo_dinero', sentido: 'entra' });
+  const datos = (extra: Partial<DatosDelDinero> = {}) =>
+    datosDeDinero({
+      meses: 2,
+      rubros: [ABONO, PRESTAMO],
+      renglones: [
+        { ...renglonDe('abono', '2027-04', 1000), mesesParaPagar: 1 },
+        { ...renglonDe('prestamo', '2027-04', 5000), mesesParaPagar: 2 },
+      ],
+      ...extra,
+    });
+
+  it('manda el plazo, el sentido y lo que mide cada rubro', () => {
+    const dinero = armarDineroPorMes(datos());
+
+    expect(dinero.porResponder).toMatchObject([{ mesesParaPagar: 1, sentido: 'sale', mide: 'compra' }]);
+    expect(dinero.sinConfirmar).toMatchObject([{ mesesParaPagar: 2, sentido: 'entra', mide: 'solo_dinero' }]);
+  });
+
+  it('lo atrasado que se pasa a este mes se paga después, con su plazo', () => {
+    const seguimientos = [{ ...marca('abono:2027-04', 'mover', 1000), mesNuevo: '2027-05-01' }];
+
+    expect(armarDineroPorMes(datos()).meses.map((m) => m.sale)).toEqual(['1000.00', '0.00']);
+    expect(armarDineroPorMes(datos({ seguimientos })).meses.map((m) => m.sale)).toEqual(['0.00', '1000.00']);
+  });
+});
+
 describe('vencidos y mes en curso', () => {
   it('lo vencido por cobrar va aparte; lo vencido por pagar, en este mes', () => {
     const pagos = [pago('sale', '2027-03-01', 4000), pago('entra', '2027-04-30', 5000)];

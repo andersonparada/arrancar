@@ -1,7 +1,15 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DineroPorMes, MesDeDinero, PrevistoPorPagar } from '../../servicios/dinero.api';
-import { consecuencia, marcaNueva, mesesParaMover, resumenDeMarca, solicitudDeMarca } from './marca';
+import {
+  avisoDeMovido,
+  consecuencia,
+  marcaNueva,
+  mesesParaMover,
+  notaDePlazo,
+  resumenDeMarca,
+  solicitudDeMarca,
+} from './marca';
 import { atrasadosDe, tarjetasDeMes } from './meses-de-dinero';
 import { respuestaDe } from './respuesta';
 
@@ -16,7 +24,7 @@ const mes = (cual: string, termina: string): MesDeDinero => ({
 
 const abono: PrevistoPorPagar = {
   ...{ renglonId: 'r1', rubro: 'Abono', mes: '2027-04-01', monto: '44.80', sinIva: '40.00' },
-  ...{ mesDePago: '2027-05-01', sentido: 'sale', mide: 'compra' },
+  ...{ mesDePago: '2027-05-01', mesesParaPagar: 1, sentido: 'sale', mide: 'compra' },
 };
 
 const dinero = (extra: Partial<DineroPorMes> = {}): DineroPorMes => ({
@@ -57,7 +65,7 @@ describe('la respuesta de un vistazo', () => {
   });
 
   it('no da por buena una cuenta a medias y suma lo atrasado', () => {
-    const atrasado = { renglonId: 'r1', rubro: 'Abono', mes: '2027-04-01', monto: '5.00', sinIva: '5.00' };
+    const atrasado = { ...abono, monto: '5.00', sinIva: '5.00' };
     const respuesta = respuestaDe(
       dinero({ avisos: ['sin_presupuesto_principal'], porResponder: [atrasado, atrasado], sinConfirmar: [atrasado] }),
     );
@@ -80,14 +88,14 @@ describe('las tarjetas de cada mes', () => {
   });
 
   it('junta lo atrasado del mismo renglón y mes', () => {
-    const parte = { renglonId: 'r1', rubro: 'Abono', mes: '2027-04-01', monto: '5.60', sinIva: '5.00' };
+    const parte = { ...abono, monto: '5.60', sinIva: '5.00' };
 
     expect(atrasadosDe([parte, parte])).toMatchObject([{ monto: '11.20', sinIva: '10.00' }]);
   });
 });
 
 describe('marcar lo previsto', () => {
-  const pendiente = { ...abono, esIngreso: false };
+  const pendiente = { ...abono, mesesParaPagar: 0 };
 
   it('propone todo lo que falta y no manda monto si no se cambia', () => {
     const edicion = marcaNueva(pendiente, '2027-05-10');
@@ -106,11 +114,34 @@ describe('marcar lo previsto', () => {
     expect(mesesParaMover('2027-05-10', '2027-04-01')[0]!.valor).toBe('2027-05-01');
   });
 
-  it('avisa del doble descuento en un gasto y del impuesto en un ingreso', () => {
-    const edicion = marcaNueva(pendiente, '2027-05-10');
+  const textoDe = (extra: Partial<PrevistoPorPagar>, conVentas = false) =>
+    consecuencia(marcaNueva({ ...pendiente, ...extra }, '2027-05-10'), conVentas).join(' ');
 
-    expect(consecuencia(edicion, false, false).join(' ')).toContain('descontará otra vez');
-    expect(consecuencia(edicion, true, true).join(' ')).toContain('factura');
-    expect(consecuencia(edicion, true, false).join(' ')).toContain('se sigue calculando');
+  it('avisa del doble descuento en un gasto y del impuesto en un ingreso', () => {
+    const ingreso = { sentido: 'entra', mide: 'ingreso' } as const;
+
+    expect(textoDe({})).toContain('descontará otra vez');
+    expect(textoDe(ingreso, true)).toContain('factura');
+    expect(textoDe(ingreso)).toContain('se sigue calculando');
+  });
+
+  it('un «solo dinero» que entra se espera, no se resta ni lleva impuesto', () => {
+    const texto = textoDe({ sentido: 'entra', mide: 'solo_dinero' });
+
+    expect(texto).toBe('Deja de esperarse y no se suma: el saldo de hoy ya debe tenerlo.');
+  });
+
+  it('con plazo dice el mes en que de verdad sale o entra el dinero', () => {
+    const mover = marcaNueva(abono, '2027-05-10', 'mover');
+
+    expect(consecuencia(mover, false).join(' ')).toContain('queda para junio 2027 y el dinero sale en julio 2027');
+    expect(avisoDeMovido(abono, '2027-05-01')).toBe('Queda para mayo 2027 y el dinero sale en junio 2027.');
+    expect(notaDePlazo(abono, '2027-05-10')).toBe('Si es este mes, el dinero sale en junio 2027.');
+    expect(avisoDeMovido({ ...abono, sentido: 'entra' }, '2027-05-01')).toContain('el dinero entra en junio 2027');
+  });
+
+  it('sin plazo habla solo del mes elegido', () => {
+    expect(avisoDeMovido(pendiente, '2027-05-01')).toBe('Se cuenta en mayo 2027.');
+    expect(notaDePlazo(pendiente, '2027-05-10')).toBeNull();
   });
 });

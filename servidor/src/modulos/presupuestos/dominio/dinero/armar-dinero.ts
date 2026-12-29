@@ -21,12 +21,15 @@ function repasoDe(datos: DatosDelDinero): Repaso {
 
 export const piezasPendientes = (datos: DatosDelDinero): Pieza[] => repasoDe(datos).piezas;
 
-const pendienteDto = ({ pieza, rubro, base, ivaCentavos }: PrevistoEnDinero): PendienteDeRespuestaDto => ({
+const pendienteDto = ({ pieza, rubro, sentido, base, ivaCentavos }: PrevistoEnDinero): PendienteDeRespuestaDto => ({
   renglonId: pieza.renglonId,
   rubro: rubro.nombre,
   mes: pieza.mes,
   monto: deCentavos(base + ivaCentavos),
   sinIva: deCentavos(base),
+  mesesParaPagar: pieza.mesesParaPagar,
+  sentido,
+  mide: rubro.mide,
 });
 
 interface Partes {
@@ -108,12 +111,7 @@ function previstoDe({ pagos }: PrevistoRepartido): PrevistoPorPagarDto[] {
     const base = pago.base + (antes?.base ?? 0);
     grupos.set(clave, { ...pago, base, ivaCentavos: pago.ivaCentavos + (antes?.ivaCentavos ?? 0) });
   }
-  return [...grupos.values()].map((pago) => ({
-    ...pendienteDto(pago),
-    mesDePago: pago.mesDePago,
-    sentido: pago.sentido,
-    mide: pago.rubro.mide,
-  }));
+  return [...grupos.values()].map((pago) => ({ ...pendienteDto(pago), mesDePago: pago.mesDePago }));
 }
 
 const respuestas = ({ porResponder, sinConfirmar }: PrevistoRepartido) => ({

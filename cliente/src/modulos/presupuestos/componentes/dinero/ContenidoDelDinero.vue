@@ -9,21 +9,16 @@ import SiembrasAparte from './SiembrasAparte.vue';
 import TablaImpresaDeDinero from './TablaImpresaDeDinero.vue';
 import TarjetaDeMes from './TarjetaDeMes.vue';
 import { irAlMes } from '../../composables/dinero/ir-al-mes';
-import type { Previsto } from '../../composables/dinero/meses-de-dinero';
 import type { usarDinero } from '../../composables/dinero/usar-dinero';
 import type { usarMarcas } from '../../composables/dinero/usar-marcas';
-import type { AccionDeMarca, ImpuestoDelMes, PendienteDeDinero } from '../../servicios/dinero.api';
+import type { ImpuestoDelMes } from '../../servicios/dinero.api';
 
 /** La pantalla ya con datos: la respuesta, lo que hay que contestar, los meses y lo que va aparte. */
-const props = defineProps<{
+defineProps<{
   pantalla: UnwrapNestedRefs<ReturnType<typeof usarDinero>>;
   marcas: UnwrapNestedRefs<ReturnType<typeof usarMarcas>>;
 }>();
 const emit = defineEmits<{ impuesto: [mes: string, impuesto: ImpuestoDelMes] }>();
-
-const marcarPrevisto = (p: Previsto) => props.marcas.abrir({ ...p, esIngreso: p.mide === 'ingreso' });
-const atrasado = (p: PendienteDeDinero, esIngreso: boolean, accion: AccionDeMarca) =>
-  props.marcas.abrir({ ...p, esIngreso }, accion);
 </script>
 
 <template>
@@ -31,18 +26,20 @@ const atrasado = (p: PendienteDeDinero, esIngreso: boolean, accion: AccionDeMarc
     <RespuestaDelDinero :respuesta="pantalla.respuesta" :empieza="pantalla.dinero.empieza" @ver="irAlMes" />
     <ListaDeAtrasados
       :pendientes="pantalla.porResponder"
+      :hoy="pantalla.dinero.hoy"
       :es-ingreso="false"
       :trabajando="marcas.trabajando"
-      @si-todavia="(p) => marcas.siTodavia({ ...p, esIngreso: false })"
-      @marcar="(p, accion) => atrasado(p, false, accion)"
+      @si-todavia="marcas.siTodavia"
+      @marcar="marcas.abrir"
       @quitar-todos="(montos) => marcas.quitarTodos('porResponder', montos)"
     />
     <ListaDeAtrasados
       :pendientes="pantalla.sinConfirmar"
+      :hoy="pantalla.dinero.hoy"
       es-ingreso
       :trabajando="marcas.trabajando"
-      @si-todavia="(p) => marcas.siTodavia({ ...p, esIngreso: true })"
-      @marcar="(p, accion) => atrasado(p, true, accion)"
+      @si-todavia="marcas.siTodavia"
+      @marcar="marcas.abrir"
       @quitar-todos="(montos) => marcas.quitarTodos('sinConfirmar', montos)"
     />
     <div class="space-y-2 print:hidden">
@@ -51,7 +48,7 @@ const atrasado = (p: PendienteDeDinero, esIngreso: boolean, accion: AccionDeMarc
         :key="tarjeta.mes"
         :tarjeta="tarjeta"
         :abierta="tarjeta.mes === pantalla.dinero.primerMesEnQueFalta?.mes"
-        @marcar="marcarPrevisto"
+        @marcar="marcas.abrir"
         @impuesto="(mes, impuesto) => emit('impuesto', mes, impuesto)"
       />
     </div>

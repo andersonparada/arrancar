@@ -17,7 +17,12 @@ const dinero: DineroPorMesDto = {
   primerMesEnQueFalta: { mes: '2027-05-01', falta: '50.00' },
   porResponder: [],
   previsto: [],
-  sinConfirmar: [{ renglonId: 'r', rubro: 'Ventas', mes: '2027-04-01', monto: '10.00', sinIva: '10.00' }],
+  sinConfirmar: [
+    {
+      ...{ renglonId: 'r', rubro: 'Ventas', mes: '2027-04-01', monto: '10.00', sinIva: '10.00' },
+      ...{ mesesParaPagar: 0, sentido: 'entra', mide: 'ingreso' },
+    },
+  ],
   leDebenVencido: [],
   seguimientos: [],
   siembras: null,
