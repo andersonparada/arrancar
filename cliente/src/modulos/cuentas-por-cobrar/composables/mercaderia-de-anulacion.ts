@@ -67,6 +67,10 @@ export const CAUSAS: { valor: CausaSinDevolucion; texto: string }[] = [
   { valor: 'salida_especial', texto: 'Se entregó sin cobrarse: retiro, regalo o muestra (salida especial)' },
 ];
 
+/** Sin factura todavía, lo que no volvió se factura: el servidor no admite merma ni salida especial. */
+export const causasOfrecidas = (sinCertificar: boolean) =>
+  sinCertificar ? CAUSAS.filter((causa) => causa.valor === 'error_de_registro') : CAUSAS;
+
 const conEstado = (venta: Venta, estado: Venta['lineas'][number]['estadoDeDescarga']) =>
   venta.lineas.filter((linea) => linea.estadoDeDescarga === estado);
 

@@ -8,6 +8,7 @@ import {
   RESPUESTA_VACIA,
   resumenDeMercaderia,
   seReclasifica,
+  causasOfrecidas,
 } from './mercaderia-de-anulacion';
 
 const venta = (...estados: string[]) =>
@@ -73,5 +74,12 @@ describe('mercadería al anular', () => {
       'ya no se descargará',
     );
     expect(resumenDeMercaderia(venta('hecha'), RESPUESTA_VACIA)).toBeNull();
+  });
+});
+
+describe('venta sin factura todavía', () => {
+  it('solo admite que no haya salido: ni merma ni salida especial', () => {
+    expect(causasOfrecidas(true).map((causa) => causa.valor)).toEqual(['error_de_registro']);
+    expect(causasOfrecidas(false)).toHaveLength(3);
   });
 });

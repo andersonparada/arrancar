@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import {
-  CAUSAS,
+  causasOfrecidas,
   CAUSAS_CONCRETAS,
   conCausa,
   resumenDeMercaderia,
@@ -14,10 +14,17 @@ import SoporteDeLaMerma from './SoporteDeLaMerma.vue';
 import SoporteDeLaSalidaEspecial from './SoporteDeLaSalidaEspecial.vue';
 
 /** «¿Volvió la mercadería?», por qué no, y qué pasará con el inventario. */
-const props = defineProps<{ venta: Venta; archivo: ArchivoSubido | null; subiendo: boolean }>();
+const props = defineProps<{
+  venta: Venta;
+  archivo: ArchivoSubido | null;
+  subiendo: boolean;
+  /** Venta cuya factura no ha salido. */
+  sinCertificar?: boolean;
+}>();
 const emit = defineEmits<{ subir: [archivo: File]; quitar: [] }>();
 const respuesta = defineModel<RespuestaDeMercaderia>({ required: true });
 const concretas = computed(() => (respuesta.value.causa ? CAUSAS_CONCRETAS[respuesta.value.causa] : []));
+const causas = computed(() => causasOfrecidas(!!props.sinCertificar));
 const resumen = computed(() => resumenDeMercaderia(props.venta, respuesta.value));
 const reclasifica = computed(() => seReclasifica(props.venta, respuesta.value));
 
@@ -46,7 +53,7 @@ const opcion =
     </fieldset>
     <fieldset v-if="respuesta.volvio === false" class="space-y-2">
       <legend class="text-sm font-medium">¿Por qué?</legend>
-      <label v-for="causa in CAUSAS" :key="causa.valor" :class="opcion" class="py-2 text-sm">
+      <label v-for="causa in causas" :key="causa.valor" :class="opcion" class="py-2 text-sm">
         <input
           :checked="respuesta.causa === causa.valor"
           type="radio"

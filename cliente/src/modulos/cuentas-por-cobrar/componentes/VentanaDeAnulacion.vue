@@ -145,6 +145,7 @@ function anular(): void {
         :venta="venta"
         :archivo="archivo"
         :subiendo="subiendo"
+        :sin-certificar="!!venta.facturaElectronica"
         @subir="emit('subir', $event)"
         @quitar="emit('quitar')"
       />
