@@ -5,7 +5,7 @@ import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import { detallesDePeriodo, insigniaDePeriodo, MES_DE_CIERRE, nombreDelPeriodo } from '../composables/logica-de-cierre';
-import { rutaDelAnio } from '../composables/logica-del-anio';
+import { rutaDelAnio } from '../composables/arreglos-del-anio';
 import type { Periodo } from '../servicios/periodos.api';
 
 /**

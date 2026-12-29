@@ -1,4 +1,4 @@
-import { MES_DE_CIERRE, periodoDeFecha, type ClaveDePeriodo } from '../periodo.js';
+import { MES_DE_CIERRE, periodoDeFecha, type ClaveDePeriodo, type EstadoDePeriodo } from '../periodo.js';
 import { PeriodoAnteriorAlInicio } from './errores-de-cierre.js';
 
 const dosCifras = (numero: number) => String(numero).padStart(2, '0');
@@ -54,6 +54,24 @@ export function siguienteMesPorCerrar(datos: { ultimoCerrado: ClaveDePeriodo | n
 }
 
 /**
+ * El mes (1 a 12) más antiguo que sigue abierto habiendo ya cerrado uno posterior: enero se puede cerrar con diciembre
+ * anterior abierto, y ese diciembre no puede quedar fuera de lo que se ofrece. `null` si no quedó ninguno atrás.
+ */
+export function mesPendienteAnterior(datos: {
+  periodos: ReadonlyArray<ClaveDePeriodo & { estado: EstadoDePeriodo }>;
+  ultimoCerrado: ClaveDePeriodo | null;
+  fechaDeInicio: string;
+}): ClaveDePeriodo | null {
+  const { periodos, ultimoCerrado, fechaDeInicio } = datos;
+  if (!ultimoCerrado) return null;
+  const cerrados = new Set(periodos.filter(({ estado }) => estado !== 'abierto').map(etiquetaDeClave));
+  const pendiente = mesesDesde(mesDeInicio(fechaDeInicio), ultimoCerrado).find(
+    (clave) => !cerrados.has(etiquetaDeClave(clave)),
+  );
+  return pendiente ?? null;
+}
+
+/**
  * Los meses abiertos que terminaron hace más de dos meses calendario (C. Trib. art. 94 num. 4: las operaciones se
  * asientan dentro de los dos meses calendario siguientes). `hoy` es `AAAA-MM-DD`.
  */
@@ -66,8 +84,11 @@ export function mesesAtrasados(abiertos: readonly ClaveDePeriodo[], hoy: string)
 
 /** Todos los meses (1 a 12) desde el inicio de la contabilidad hasta el mes de `hoy`. */
 export function mesesDesdeElInicio(datos: { fechaDeInicio: string; hoy: string }): ClaveDePeriodo[] {
-  const inicio = mesDeInicio(datos.fechaDeInicio);
-  const fin = mesDeInicio(datos.hoy);
+  return mesesDesde(mesDeInicio(datos.fechaDeInicio), mesDeInicio(datos.hoy));
+}
+
+/** Todos los meses (1 a 12) de uno a otro, los dos incluidos; el 13 cuenta como diciembre. */
+function mesesDesde(inicio: ClaveDePeriodo, fin: ClaveDePeriodo): ClaveDePeriodo[] {
   const total = indiceDeMes(fin.ejercicio, fin.mes) - indiceDeMes(inicio.ejercicio, inicio.mes) + 1;
   return Array.from({ length: Math.max(total, 0) }, (_, i) => {
     const corrido = indiceDeMes(inicio.ejercicio, inicio.mes) + i - 1;

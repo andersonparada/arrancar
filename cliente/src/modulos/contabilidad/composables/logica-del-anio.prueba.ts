@@ -2,15 +2,13 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { RevisionDelAnio } from '../servicios/ejercicios.api';
 import type { Periodo } from '../servicios/periodos.api';
+import { enlacesDeHallazgo, mesesEnTexto, vistaDeFaltante } from './arreglos-del-anio';
 import {
   comoReabrir,
-  enlacesDeHallazgo,
   fraseDelDestino,
-  mesesEnTexto,
   pasosParaReabrir,
   recordatorioDeLibros,
   textoDeConfirmacionDelAnio,
-  vistaDeFaltante,
 } from './logica-del-anio';
 
 const revision = (datos: Partial<RevisionDelAnio>): RevisionDelAnio => ({
@@ -27,6 +25,9 @@ const revision = (datos: Partial<RevisionDelAnio>): RevisionDelAnio => ({
   puedeCerrar: true,
   ...datos,
 });
+
+const empresa = { id: 'e1', registraDatosFiscales: true };
+const enlaces = (codigo: string, datos = empresa) => enlacesDeHallazgo(codigo, 2027, datos);
 
 const periodo = (ejercicio: number, mes: number, estado: Periodo['estado']) => ({ ejercicio, mes, estado }) as Periodo;
 
@@ -59,9 +60,22 @@ describe('lo que falta, en palabras', () => {
   });
 
   it('el impuesto sin registrar lleva a la partida de ajuste del 31 de diciembre', () => {
-    const [registrar] = enlacesDeHallazgo('utilidad_sin_isr', 2027);
+    const [registrar] = enlaces('utilidad_sin_isr');
     expect(registrar?.ruta.query).toEqual({ tipo: 'ajuste', fecha: '2027-12-31' });
-    expect(enlacesDeHallazgo('corte_de_proveedores', 2027)).toEqual([]);
+    expect(enlaces('corte_de_proveedores')).toEqual([]);
+  });
+
+  it('sin datos fiscales lleva a la empresa, solo si ahí se pueden registrar', () => {
+    expect(enlaces('sin_datos_fiscales')).toMatchObject([
+      { ruta: { name: 'empresas.ficha', params: { empresaId: 'e1' } }, permiso: 'empresas.editar' },
+    ]);
+    expect(enlaces('sin_datos_fiscales', { id: 'e1', registraDatosFiscales: false })).toEqual([]);
+  });
+
+  it('el impuesto de diciembre lleva a las partidas de diciembre y a registrarlo', () => {
+    const [ver, registrar] = enlaces('impuesto_de_diciembre');
+    expect(ver?.ruta.query).toEqual({ desde: '2027-12-01', hasta: '2027-12-31' });
+    expect(registrar?.ruta.query).toEqual({ tipo: 'ajuste', fecha: '2027-12-31' });
   });
 });
 
@@ -77,6 +91,15 @@ describe('a dónde va el resultado', () => {
   it('al individual sin enlace de capital le dice cómo elegirlo; a la sociedad no', () => {
     expect(fraseDelDestino(revision({ tipoDePersona: 'individual' }))).toMatch(/elija la cuenta/);
     expect(fraseDelDestino(revision({}))).toBe('La ganancia irá a Resultados acumulados.');
+  });
+
+  it('sin ganancia ni pérdida no anuncia un traslado', () => {
+    const enCero = { clave: 'resultado', etiqueta: 'Ganancia del año', valor: '0.00' };
+    expect(fraseDelDestino(revision({ cifras: [enCero], tipoDePersona: 'individual' }))).toBe(
+      'No hay ganancia ni pérdida que trasladar.',
+    );
+    const anteriores = { clave: 'resultado_de_anios_anteriores', etiqueta: 'x', valor: '15000.00' };
+    expect(fraseDelDestino(revision({ cifras: [enCero, anteriores] }))).toMatch(/años anteriores irá a Resultados/);
   });
 
   it('la confirmación resume el resultado y cómo se reabre', () => {

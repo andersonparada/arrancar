@@ -40,5 +40,6 @@ export class EjerciciosControlador {
     this.casosDeUso.reabrir.ejecutar(operadorDe(solicitud), solicitud.params.ejercicio, {
       motivo: solicitud.body.motivo,
       veCifras: veCifras(solicitud),
+      vePartidas: solicitud.contexto?.permisos.has('contabilidad.partidas.ver') ?? false,
     });
 }

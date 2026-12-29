@@ -19,6 +19,8 @@ export interface PedidoDeReapertura {
   motivo: string;
   /** Sin ver reportes, las reversas se listan sin montos. */
   veCifras: boolean;
+  /** Sin ver partidas, las reversas se listan sin glosa. */
+  vePartidas: boolean;
 }
 
 interface Reapertura {
@@ -52,7 +54,7 @@ export class ReabrirEjercicio {
       const clave = { ejercicio, mes: MES_DE_CIERRE };
       const bloqueado = await this.exigirReabrible(clave);
       const constancia = await constancias.vigente(ejercicio);
-      const reversas = await this.reversas(ejercicio, pedido.veCifras);
+      const reversas = await this.reversas(ejercicio, pedido);
       const anuladas = await this.reabrir(operador, { clave, constancia, motivo }, bloqueado);
       return { ejercicio, partidasAnuladas: anuladas, reversasEnAjustes: reversas };
     });
@@ -70,7 +72,10 @@ export class ReabrirEjercicio {
   }
 
   /** Las de hechos del año que quedaron como ajustes del siguiente: si se corrige el año, contarían dos veces (M4). */
-  private async reversas(ejercicio: number, veCifras: boolean): Promise<ReversaDelEjercicioDto[]> {
+  private async reversas(
+    ejercicio: number,
+    { veCifras, vePartidas }: PedidoDeReapertura,
+  ): Promise<ReversaDelEjercicioDto[]> {
     const { enlaces, delEjercicio } = this.dependencias;
     const ajustes = await enlaces.cuentaDe('ajustes_de_ejercicios_anteriores', null);
     const encontradas = await delEjercicio.reversasEnAjustes(ejercicio, ajustes);
@@ -78,7 +83,7 @@ export class ReabrirEjercicio {
       partidaId: id,
       numero,
       fecha,
-      glosa,
+      glosa: vePartidas ? glosa : null,
       total: veCifras ? deCentavos(totalCentavos) : null,
     }));
   }

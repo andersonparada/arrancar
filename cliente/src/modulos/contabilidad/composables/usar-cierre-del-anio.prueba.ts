@@ -57,6 +57,26 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks());
 
+describe('una revisión que llega tarde', () => {
+  it('no queda bajo el título de otro año', async () => {
+    let soltar: () => void = () => undefined;
+    vi.spyOn(apiEjercicios, 'revisar').mockImplementation(async (anio) => {
+      if (anio === 2027) await new Promise<void>((resolver) => (soltar = resolver));
+      return revision(anio);
+    });
+    const ejercicio = ref(2027);
+    const p = alcance.run(() => usarCierreDelAnio(ejercicio))!;
+    await vi.waitFor(() => expect(apiEjercicios.revisar).toHaveBeenCalledWith(2027));
+    await irA({ ejercicio, p }, 2026);
+
+    soltar();
+    await new Promise((resolver) => setTimeout(resolver));
+
+    expect(p.revision.value?.ejercicio).toBe(2026);
+    expect(p.cargando.value).toBe(false);
+  });
+});
+
 describe('el motivo del cierre del año', () => {
   it('no pasa de un año a otro: cada año propone el suyo o ninguno', async () => {
     const pantalla = await abrir(2027);

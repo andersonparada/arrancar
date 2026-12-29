@@ -3,7 +3,7 @@ import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 const PIDE_CONFIRMAR = 'confirme_diario_antes_del_cierre';
 
 /**
- * Pide la impresión y, si el servidor solo la hace con confirmación expresa (el Diario sin el año anterior cerrado),
+ * Pide la impresión y, si el servidor solo la hace con confirmación expresa (el cierre anterior sin hacer o sin imprimir),
  * pregunta con su mensaje y la vuelve a pedir confirmada. `null` si quien imprime dice que no.
  */
 export async function imprimirConfirmando<T>(

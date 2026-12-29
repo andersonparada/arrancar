@@ -59,7 +59,7 @@ type Enviar = ReturnType<typeof usarFormulario>['enviar'];
 
 const confirmarAntesDelCierre = (mensaje: string) =>
   usarAvisos().confirmar({
-    titulo: 'El año anterior no está cerrado',
+    titulo: 'El cierre quedará en folios posteriores',
     mensaje,
     textoConfirmar: 'Imprimir de todos modos',
     peligroso: true,

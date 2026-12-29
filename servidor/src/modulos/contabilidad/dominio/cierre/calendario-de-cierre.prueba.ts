@@ -4,6 +4,7 @@ import {
   fechasDeClave,
   mesesAtrasados,
   mesesDesdeElInicio,
+  mesPendienteAnterior,
   mesesHasta,
   siguienteMesPorCerrar,
 } from './calendario-de-cierre.js';
@@ -101,5 +102,26 @@ describe('mesesDesdeElInicio', () => {
 
   it('antes del inicio no hay meses', () => {
     expect(mesesDesdeElInicio({ fechaDeInicio: '2026-06-01', hoy: '2026-03-01' })).toEqual([]);
+  });
+});
+
+describe('mesPendienteAnterior', () => {
+  const cerrado = (ejercicio: number, mes: number) => ({ ejercicio, mes, estado: 'cerrado' as const });
+  const hasta11 = Array.from({ length: 11 }, (_, i) => cerrado(2026, i + 1));
+  const pendiente = (periodos: ReturnType<typeof cerrado>[]) =>
+    mesPendienteAnterior({ periodos, ultimoCerrado: periodos.at(-1) ?? null, fechaDeInicio: '2026-01-01' });
+
+  it('con enero cerrado y diciembre anterior abierto, es diciembre', () => {
+    expect(pendiente([...hasta11, cerrado(2027, 1)])).toEqual({ ejercicio: 2026, mes: 12 });
+  });
+
+  it('sin meses saltados, o sin nada cerrado, no hay ninguno', () => {
+    expect(pendiente(hasta11)).toBeNull();
+    expect(pendiente([])).toBeNull();
+    expect(pendiente([...hasta11, cerrado(2026, 12), cerrado(2027, 1)])).toBeNull();
+  });
+
+  it('si quedaron varios atrás, ofrece el más antiguo, que es el que se puede cerrar', () => {
+    expect(pendiente([...hasta11.slice(0, 10), cerrado(2027, 1)])).toEqual({ ejercicio: 2026, mes: 11 });
   });
 });

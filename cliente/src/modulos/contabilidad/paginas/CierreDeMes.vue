@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { CalendarCheck, CalendarClock, TriangleAlert } from 'lucide-vue-next';
+import { CalendarClock, TriangleAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
-import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import TarjetaDelAnio from '../componentes/anio/TarjetaDelAnio.vue';
+import TarjetaDeMesPorCerrar from '../componentes/TarjetaDeMesPorCerrar.vue';
 import TarjetaDePeriodo from '../componentes/TarjetaDePeriodo.vue';
 import VentanaDeReapertura from '../componentes/VentanaDeReapertura.vue';
 import VentanaDeRevisionDeMes from '../componentes/VentanaDeRevisionDeMes.vue';
-import { mesTerminado, nombreDelPeriodo } from '../composables/logica-de-cierre';
 import { usarCierreDeMes } from '../composables/usar-cierre-de-mes';
 import { VENTANAS_CONTABILIDAD } from '../textos';
 
@@ -36,23 +35,20 @@ const { estado, ejercicios, cargando, fallo, cargar, reabrible, revision, reaper
       <div v-if="estado.ejercicioPorCerrar" v-permiso="'contabilidad.ejercicios.cerrar'">
         <TarjetaDelAnio :ejercicio="estado.ejercicioPorCerrar" :hoy="hoy" />
       </div>
-      <TarjetaBase v-if="estado.siguienteMes" class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p class="text-xs text-tierra-500">Siguiente mes por cerrar</p>
-          <p class="text-xl font-semibold">{{ nombreDelPeriodo(estado.siguienteMes) }}</p>
-          <p v-if="!mesTerminado(estado.siguienteMes, hoy)" class="text-xs text-tierra-500">
-            Todavía no termina: podrá cerrarlo desde el día siguiente a su último día.
-          </p>
-        </div>
-        <BotonBase
-          v-if="mesTerminado(estado.siguienteMes, hoy)"
-          v-permiso="'contabilidad.periodos.cerrar'"
-          :icono="CalendarCheck"
-          @click="revision.abrir(estado.siguienteMes)"
-        >
-          Revisar y cerrar
-        </BotonBase>
-      </TarjetaBase>
+      <TarjetaDeMesPorCerrar
+        v-if="estado.mesPendienteAnterior"
+        titulo="Quedó abierto un mes anterior"
+        :periodo="estado.mesPendienteAnterior"
+        :hoy="hoy"
+        @revisar="revision.abrir(estado.mesPendienteAnterior)"
+      />
+      <TarjetaDeMesPorCerrar
+        v-if="estado.siguienteMes"
+        titulo="Siguiente mes por cerrar"
+        :periodo="estado.siguienteMes"
+        :hoy="hoy"
+        @revisar="revision.abrir(estado.siguienteMes)"
+      />
       <EstadoVacio
         v-else
         :icono="CalendarClock"

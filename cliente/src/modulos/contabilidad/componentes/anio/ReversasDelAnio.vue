@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { TriangleAlert } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ReversaDelAnio } from '../../servicios/ejercicios.api';
 
 /** Después de reabrir: las reversas que quedaron en el año siguiente y contarían dos veces si se corrige (M4). */
 defineProps<{ ejercicio: number; reversas: ReversaDelAnio[] }>();
+const vePartidas = usarSesion().puede('contabilidad.partidas.ver');
+const textoDe = ({ fecha, glosa }: ReversaDelAnio) => `${formatearFecha(fecha)} · ${glosa ?? 'Anulación'}`;
 </script>
 
 <template>
@@ -19,11 +22,13 @@ defineProps<{ ejercicio: number; reversas: ReversaDelAnio[] }>();
     <ul class="space-y-1 text-sm">
       <li v-for="reversa in reversas" :key="reversa.partidaId" class="wrap-break-word">
         <RouterLink
+          v-if="vePartidas"
           :to="{ name: 'contabilidad.partidas.ficha', params: { partidaId: reversa.partidaId } }"
           class="underline underline-offset-2"
         >
-          {{ formatearFecha(reversa.fecha) }} · {{ reversa.glosa }}
+          {{ textoDe(reversa) }}
         </RouterLink>
+        <span v-else>{{ textoDe(reversa) }}</span>
         <span v-if="reversa.total !== null" class="tabular-nums"> · {{ formatearMonto(reversa.total) }}</span>
       </li>
     </ul>

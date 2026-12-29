@@ -7,6 +7,7 @@ import { usarRevisionDeMes } from './usar-revision-de-mes';
 
 const SIN_PERIODOS: EstadoDeLosPeriodos = {
   siguienteMes: null,
+  mesPendienteAnterior: null,
   ultimoCerrado: null,
   ejercicioPorCerrar: null,
   ejercicioReabrible: null,

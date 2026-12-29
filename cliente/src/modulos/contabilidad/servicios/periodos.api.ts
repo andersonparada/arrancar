@@ -22,6 +22,8 @@ export interface Periodo extends ClaveDePeriodo {
 
 export interface EstadoDeLosPeriodos {
   siguienteMes: ClaveDePeriodo | null;
+  /** Un mes que quedó abierto aunque ya se cerró uno posterior (diciembre, con enero cerrado). */
+  mesPendienteAnterior: ClaveDePeriodo | null;
   /** El único que se puede reabrir. */
   ultimoCerrado: ClaveDePeriodo | null;
   /** El año terminado más antiguo sin cerrar. */

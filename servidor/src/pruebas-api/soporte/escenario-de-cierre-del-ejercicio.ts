@@ -4,7 +4,7 @@ import type { EntornoApi } from './entorno-api.js';
 import { consultar } from './escenario-de-documentos.js';
 import type { EscenarioDeEstados } from './escenario-de-estados-api.js';
 import { prepararEmpresaPorCerrar } from './escenario-despues-del-cierre.js';
-import { cerrarMes } from './escenario-de-cierre-mensual.js';
+import { deMes, revisar } from './escenario-de-cierre-mensual.js';
 
 export const RUTA_DE_EJERCICIOS = '/api/contabilidad/ejercicios';
 
@@ -36,9 +36,10 @@ export const registrarDatosFiscales = (empresaId: string) =>
     [empresaId],
   );
 
-export async function cerrarLosMeses(cliente: ClienteApi): Promise<void> {
+export async function cerrarLosMeses(cliente: ClienteApi, ejercicio = 2026): Promise<void> {
   for (let mes = 1; mes <= 12; mes += 1) {
-    const cierre = await cerrarMes(cliente, mes, { motivo: 'Cierre de la prueba' });
+    const { huella } = await revisar(cliente, mes, ejercicio);
+    const cierre = await cliente.post(`${deMes(mes, ejercicio)}/cerrar`, { huella, motivo: 'Cierre de la prueba' });
     expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
   }
 }

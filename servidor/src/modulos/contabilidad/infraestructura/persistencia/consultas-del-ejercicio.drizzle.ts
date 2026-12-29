@@ -1,4 +1,4 @@
-import { and, asc, between, count, eq, exists, gt, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, between, count, eq, exists, gt, inArray, not, or, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import {
   contextoEnCurso,
@@ -35,6 +35,16 @@ function delEjercicioPeroDespues(ejercicio: number): SQL {
     between(partidas.fechaDelHecho, `${ejercicio}-01-01`, `${ejercicio}-12-31`),
   );
   return and(contabilizada, gt(partidas.ejercicio, ejercicio), or(deSusHechos, deSusPartidas))!;
+}
+
+/**
+ * Sin las parejas que se anulan entre sí: ni la que ya tiene reversa ni la reversa de una registrada también después.
+ * La reversa de una partida del propio año sí cuenta: ella sola cambia lo del año.
+ */
+function sinParejaDespues(ejercicio: number): SQL {
+  const reversada = sql`exists (select 1 from ${partidas} r where r.reversa_de_id = ${partidas.id} and r.estado = 'contabilizada')`;
+  const reversaDeOtraDeDespues = sql`exists (select 1 from ${partidas} o where o.id = ${partidas.reversaDeId} and o.ejercicio > ${ejercicio})`;
+  return and(not(reversada), not(reversaDeOtraDeDespues))!;
 }
 
 async function partidasDe(condicion: SQL): Promise<PartidaDeOtroAnio[]> {
@@ -85,7 +95,7 @@ export class ConsultasDelEjercicioDrizzle implements ConsultasDelEjercicio {
   }
 
   registradasDespues(ejercicio: number): Promise<PartidaDeOtroAnio[]> {
-    return partidasDe(delEjercicioPeroDespues(ejercicio));
+    return partidasDe(and(delEjercicioPeroDespues(ejercicio), sinParejaDespues(ejercicio))!);
   }
 
   reversasEnAjustes(ejercicio: number, cuentaDeAjustes: string | null): Promise<PartidaDeOtroAnio[]> {

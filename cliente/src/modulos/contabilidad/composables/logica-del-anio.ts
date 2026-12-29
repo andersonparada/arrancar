@@ -1,19 +1,8 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { Faltante, RevisionDelAnio } from '../servicios/ejercicios.api';
+import type { RevisionDelAnio } from '../servicios/ejercicios.api';
 import type { ClaveDePeriodo, Periodo } from '../servicios/periodos.api';
+import { enLista } from './arreglos-del-anio';
 import { MES_DE_CIERRE, nombreDelPeriodo } from './logica-de-cierre';
-
-/** Un lugar donde se arregla algo; solo se ofrece a quien tiene el permiso. */
-export interface EnlaceDeArreglo {
-  texto: string;
-  ruta: { name: string; params?: Record<string, string>; query?: Record<string, string> };
-  permiso: string;
-}
-
-export const rutaDelAnio = (ejercicio: number) => ({
-  name: 'contabilidad.cierre.anio',
-  params: { ejercicio: String(ejercicio) },
-});
 
 export const TEXTO_DE_LA_TARJETA =
   'Al terminar el año se deja lista la ganancia o pérdida y se empieza el nuevo en cero. Hágalo cuando su contador ' +
@@ -25,107 +14,6 @@ export function recordatorioDeLibros(ejercicio: number, hoy: string): string {
   if (hoy > `${ejercicio + 1}-03-31`)
     return `El año ${ejercicio} sigue sin cerrar y los libros ya van atrasados: ciérrelo cuanto antes.`;
   return `Cierre ${ejercicio} antes del 31 de marzo para no atrasar los libros.`;
-}
-
-const enLista = (partes: readonly string[]): string =>
-  partes.length < 2 ? (partes[0] ?? '') : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
-
-/** `2027-11` y `2027-12` del año 2027 son «noviembre y diciembre»; los de otro año dicen el suyo. */
-export function mesesEnTexto(claves: readonly string[], ejercicio: number): string {
-  const nombres = claves.map((clave) => {
-    const [anio = 0, mes = 0] = clave.split('-').map(Number);
-    const nombre = nombreDelPeriodo({ ejercicio: anio, mes }).toLowerCase();
-    return anio === ejercicio ? nombre.replace(` ${anio}`, '') : nombre;
-  });
-  return enLista(nombres);
-}
-
-const partidasDel = (desde: string, hasta: string, texto: string): EnlaceDeArreglo => ({
-  texto,
-  ruta: { name: 'contabilidad.partidas', query: { desde, hasta } },
-  permiso: 'contabilidad.partidas.ver',
-});
-
-const ENLACES_CONTABLES: EnlaceDeArreglo = {
-  texto: 'Ir a Enlaces contables',
-  ruta: { name: 'contabilidad.enlaces' },
-  permiso: 'contabilidad.enlaces.ver',
-};
-
-const INICIO: EnlaceDeArreglo = {
-  texto: 'Ir a Inicio de la contabilidad',
-  ruta: { name: 'contabilidad.inicio' },
-  permiso: 'contabilidad.inicio.ver',
-};
-
-export interface VistaDeFaltante {
-  codigo: string;
-  texto: string;
-  detalles: string[];
-  enlace?: EnlaceDeArreglo;
-}
-
-type Vista = Partial<Omit<VistaDeFaltante, 'codigo'>>;
-
-const VISTAS: Partial<Record<string, (faltante: Faltante, ejercicio: number) => Vista>> = {
-  meses_sin_cerrar: ({ detalles }, ejercicio) => ({
-    texto: `Faltan meses por cerrar: ${mesesEnTexto(detalles?.periodos ?? [], ejercicio)}.`,
-    enlace: {
-      texto: 'Ir a Cierre de mes',
-      ruta: { name: 'contabilidad.cierre' },
-      permiso: 'contabilidad.periodos.ver',
-    },
-  }),
-  apertura_sin_armar_para_cerrar: () => ({
-    texto: 'Los saldos con que empezó la contabilidad (la apertura) todavía no están armados.',
-    enlace: INICIO,
-  }),
-  partidas_del_cierre_sin_contabilizar: ({ detalles }, ejercicio) => ({
-    texto: `Hay ${detalles?.cantidad ?? ''} partida(s) del 31 de diciembre sin contabilizar: contabilícelas o elimínelas.`,
-    enlace: partidasDel(`${ejercicio}-12-31`, `${ejercicio}-12-31`, 'Ver las partidas del 31 de diciembre'),
-  }),
-  faltan_enlaces_del_cierre: ({ detalles }) => ({
-    texto: 'Falta decir qué cuentas se usan para cerrar el año.',
-    detalles: detalles?.problemas ?? [],
-    enlace: ENLACES_CONTABLES,
-  }),
-  ejercicio_anterior_sin_cerrar: ({ detalles }) =>
-    detalles?.ejercicio
-      ? {
-          enlace: {
-            texto: `Ir al cierre de ${detalles.ejercicio}`,
-            ruta: rutaDelAnio(detalles.ejercicio),
-            permiso: 'contabilidad.ejercicios.cerrar',
-          },
-        }
-      : {},
-};
-
-/** Cada cosa que falta, en palabras de quien no sabe contabilidad y con dónde se arregla. */
-export const vistaDeFaltante = (faltante: Faltante, ejercicio: number): VistaDeFaltante => ({
-  codigo: faltante.codigo,
-  texto: faltante.mensaje,
-  detalles: [],
-  ...VISTAS[faltante.codigo]?.(faltante, ejercicio),
-});
-
-const delImpuesto = (ejercicio: number): EnlaceDeArreglo[] => [
-  {
-    texto: 'Registrar el impuesto (partida de ajuste del 31 de diciembre)',
-    ruta: { name: 'contabilidad.partidas.nueva', query: { tipo: 'ajuste', fecha: `${ejercicio}-12-31` } },
-    permiso: 'contabilidad.partidas.crear',
-  },
-  { ...ENLACES_CONTABLES, texto: '¿No tiene cuenta para el impuesto? Elíjala en Enlaces contables' },
-];
-
-/** A dónde ir por cada hallazgo de la revisión del año. */
-export function enlacesDeHallazgo(codigo: string, ejercicio: number): EnlaceDeArreglo[] {
-  if (codigo === 'utilidad_sin_isr' || codigo === 'perdida_sin_isr') return delImpuesto(ejercicio);
-  if (codigo.startsWith('retiros_')) return [ENLACES_CONTABLES];
-  if (codigo.startsWith('apertura_')) return [INICIO];
-  if (codigo !== 'registrado_en_el_anio_siguiente') return [];
-  const siguiente = ejercicio + 1;
-  return [partidasDel(`${siguiente}-01-01`, `${siguiente}-12-31`, `Ver las partidas de ${siguiente}`)];
 }
 
 const monto = (valor: string): string => formatearMonto(Math.abs(Number(valor)));
@@ -142,10 +30,22 @@ function aCapital({ retiros, cambio }: NonNullable<RevisionDelAnio['enCapital']>
   return `${retiro}${efecto}. Así lo definió en Enlaces contables.`;
 }
 
+const valorDe = (revision: RevisionDelAnio, clave: string): number =>
+  Number(revision.cifras.find((cifra) => cifra.clave === clave)?.valor ?? 0);
+
+/** El año no dejó ganancia ni pérdida: no se anuncia un traslado que no habrá. */
+function sinResultado(revision: RevisionDelAnio): string {
+  const nada = 'No hay ganancia ni pérdida que trasladar.';
+  if (valorDe(revision, 'resultado_de_anios_anteriores') === 0) return nada;
+  return 'Este año no deja ganancia ni pérdida. Lo de años anteriores irá a Resultados acumulados.';
+}
+
 /** A dónde va la ganancia o pérdida (§9): se dice siempre. */
 export function fraseDelDestino(revision: RevisionDelAnio): string {
   if (revision.enCapital) return aCapital(revision.enCapital);
   if (revision.destino === null) return '';
+  const hayResultado = revision.cifras.some(({ clave }) => clave === 'resultado');
+  if (hayResultado && valorDe(revision, 'resultado') === 0) return sinResultado(revision);
   const perdida = esPerdida(revision);
   const va = `La ${perdida ? 'pérdida' : 'ganancia'} irá a Resultados acumulados.`;
   if (revision.tipoDePersona !== 'individual') return va;

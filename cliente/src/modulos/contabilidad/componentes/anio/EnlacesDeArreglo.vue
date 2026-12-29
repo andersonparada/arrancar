@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
-import type { EnlaceDeArreglo } from '../../composables/logica-del-anio';
+import type { EnlaceDeArreglo } from '../../composables/arreglos-del-anio';
 
 /** Dónde se arregla algo, uno por renglón; cada uno solo para quien puede abrirlo. */
 defineProps<{ enlaces: EnlaceDeArreglo[] }>();

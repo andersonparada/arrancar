@@ -506,6 +506,7 @@ Se adaptan `contabilidad-mayor-por-periodo.api.prueba.ts` (cierre con SQL direct
 | **CA-10** | Reglas de impresión y textos | **Hecho** (2026-12-28) |
 | **CA-11** | Pantallas, y QA en el navegador, también a 390 px | **Hecho** (2026-12-28) |
 | **CA-12** | Aviso de bases contables y fiscales distintas | **Hecho** (2026-12-28) |
+| **CA-DET** | Detalles de CA-8 a CA-12 y las pruebas que faltaban | **Hecho** (2026-12-28) |
 | CA-13 | Marcar el año definitivo sin imprimir (`cierre_de_ejercicio`), con permiso propio | Antes de la primera declaración anual de 2028 |
 | CA-14 | Aviso de pérdida mayor del 60 % del capital pagado | Antes del primer cierre de una sociedad |
 | CA-9b | Excepción de §7.2 | **No se programa:** el dueño decidió reabrir mes a mes |
@@ -650,6 +651,36 @@ Pendiente:
 - Las reversas que muestra la reapertura se ven hasta salir de la página (quedan en la auditoría).
 - Los avisos de la revisión mensual que se repiten en el año siguen con su redacción técnica (fechas `2026-01`, artículo
   del Código Tributario).
+
+### CA-DET: cómo quedó (2026-12-28)
+
+Sin migraciones, permisos ni rutas nuevas. La lista de períodos trae `mesPendienteAnterior`, la revisión del año la cifra
+`resultado_de_anios_anteriores` y la glosa de las reversas puede venir nula.
+
+Decisiones al programar:
+
+- **Sin ver reportes** no se afirma que el año esté listo: se dice que no hay pendientes de meses, apertura y enlaces y
+  que faltan los avisos.
+- **Sin ganancia ni pérdida:** «No hay ganancia ni pérdida que trasladar».
+- **Reversas:** sin `partidas.ver` salen como «Anulación» con su fecha, sin enlace ni glosa.
+- **Sin datos fiscales:** enlace a la ficha de la empresa (`empresas.editar`), solo si el módulo que registra los datos
+  fiscales está activo. **Impuesto de diciembre:** las partidas de diciembre y la partida de ajuste del 31.
+- **Diciembre saltado:** Cierre de mes muestra una segunda tarjeta, «Quedó abierto un mes anterior», con el mes abierto
+  más antiguo anterior al último cerrado; el siguiente mes se sigue ofreciendo.
+- **Enero con el 13 cerrado y sin imprimir:** el Diario y el Mayor piden la confirmación (mismo código y marca), después
+  de comprobar el orden del libro. Los Estados Financieros no, porque incluyen el 13.
+- **Caso C:** la cifra de años anteriores sale entre las del año y queda guardada con el cierre.
+- **Registrado en el año siguiente:** no cuentan la partida que ya tiene reversa ni la reversa de otra registrada también
+  después. La reversa de una partida del año sí cuenta.
+
+Pruebas nuevas por la ruta real: §7.1 (556,000), caso C sin y con capital enlazado, fallo al cerrar el 13 sin nada
+escrito, anular mientras se cierra y bases distintas con Activos fijos.
+
+Pendiente:
+
+- La lista de reversas de la reapertura (`reversasEnAjustes`) sigue mostrando las dos de una pareja que se anula.
+- Las pantallas tocadas no se probaron en el navegador.
+- Siguen CA-13 y CA-14, y los demás restos de `restos/CA-8-a-12.md` que no son de este paso.
 
 ## 12. Respuesta del representante del usuario (2026-12-28)
 

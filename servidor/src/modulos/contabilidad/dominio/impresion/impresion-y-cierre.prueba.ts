@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { exigirElAnioAnteriorCerrado, exigirEstadosHastaElCierre } from './impresion-y-cierre.js';
+import {
+  exigirConfirmarElCierreSinImprimir,
+  exigirElAnioAnteriorCerrado,
+  exigirEstadosHastaElCierre,
+} from './impresion-y-cierre.js';
 import type { Libro, SolicitudDeLibro } from './libros.js';
 
 const solicitud = (cambios: Partial<SolicitudDeLibro> = {}): SolicitudDeLibro => ({
@@ -49,5 +53,30 @@ describe('imprimir un año sin haber cerrado el anterior', () => {
 
     expect(() => exigirElAnioAnteriorCerrado(cerrado)).not.toThrow();
     expect(() => exigirElAnioAnteriorCerrado(primero)).not.toThrow();
+  });
+});
+
+describe('imprimir enero con el período 13 anterior cerrado y sin imprimir', () => {
+  const cerrado = [{ ejercicio: 2026, mes: 13, estado: 'cerrado' as const }];
+  const hasta = (hastaMes: number) => [{ ejercicio: 2026, desdeMes: 1, hastaMes }];
+  const enero =
+    (libro: Libro, cambios = {}) =>
+    () =>
+      exigirConfirmarElCierreSinImprimir({ ...pedido(libro), periodos: cerrado, impresos: hasta(12), ...cambios });
+
+  it('el Diario y el Mayor piden la confirmación', () => {
+    expect(enero('diario')).toThrow('imprimir primero el período 13 de 2026');
+    expect(enero('mayor')).toThrow(expect.objectContaining({ codigo: 'confirme_diario_antes_del_cierre' }));
+  });
+
+  it('no la piden confirmada, con el 13 ya impreso, después de enero ni en otros libros', () => {
+    expect(enero('diario', { confirmaDiarioAntesDelCierre: true })).not.toThrow();
+    expect(enero('diario', { impresos: hasta(13) })).not.toThrow();
+    expect(enero('diario', { solicitud: solicitud({ desdeMes: 2, hastaMes: 2 }) })).not.toThrow();
+    expect(enero('estados_financieros')).not.toThrow();
+  });
+
+  it('con el año anterior abierto es la otra regla la que pregunta', () => {
+    expect(enero('diario', { periodos: [] })).not.toThrow();
   });
 });

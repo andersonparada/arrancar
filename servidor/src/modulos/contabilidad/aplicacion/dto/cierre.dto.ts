@@ -37,6 +37,8 @@ export interface PeriodoDto {
 /** Los períodos que existen y cuál toca cerrar (`null` si la contabilidad aún no empieza). */
 export interface EstadoDeLosPeriodosDto {
   siguienteMes: ClaveDePeriodo | null;
+  /** Un mes que quedó abierto aunque ya se cerró uno posterior (diciembre, con enero cerrado). */
+  mesPendienteAnterior: ClaveDePeriodo | null;
   /** El último período cerrado: el único que se puede reabrir. */
   ultimoCerrado: ClaveDePeriodo | null;
   /** El año terminado más antiguo sin cerrar. */

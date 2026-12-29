@@ -137,3 +137,19 @@ export class ConfirmeElDiarioAntesDelCierre extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/**
+ * La misma confirmación cuando el año anterior ya cerró pero su período 13 no se ha impreso en el libro: el cierre
+ * quedaría igual en folios posteriores a los de enero.
+ */
+export class ConfirmeImprimirEneroAntesDelCierre extends ReglaDeNegocioInfringida {
+  readonly codigo = 'confirme_diario_antes_del_cierre';
+
+  constructor(anterior: number) {
+    super(
+      `El período 13 (cierre) de ${anterior} aún no se ha impreso en este libro y quedará en folios posteriores. Lo ` +
+        `correcto es imprimir primero el período 13 de ${anterior} y luego enero.`,
+      { anterior },
+    );
+  }
+}

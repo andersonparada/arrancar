@@ -6,6 +6,7 @@ import {
 } from '../../../dominio/impresion/errores-de-impresion.js';
 import { exigirContinuidad } from '../../../dominio/impresion/continuidad-de-impresion.js';
 import {
+  exigirConfirmarElCierreSinImprimir,
   exigirElAnioAnteriorCerrado,
   exigirEstadosHastaElCierre,
 } from '../../../dominio/impresion/impresion-y-cierre.js';
@@ -21,6 +22,7 @@ import type { DependenciasDeImpresion } from './dependencias-de-impresion.js';
 import { monto } from './formato-de-impresion.js';
 
 type Dependencias = Pick<DependenciasDeImpresion, 'inicios' | 'periodos' | 'impresiones' | 'puente'>;
+type ImpresionVigente = Awaited<ReturnType<Dependencias['impresiones']['listar']>>[number];
 
 export interface PedidoEnDefinitivo {
   solicitud: SolicitudDeLibro;
@@ -51,7 +53,9 @@ export class ReglasDeImpresionDefinitiva {
     // Después de los meses: no se pide confirmar una impresión que de todos modos no saldría.
     exigirElAnioAnteriorCerrado({ ...datos, periodos });
     await this.exigirSinCruce(solicitud);
-    await this.exigirContinuidad({ solicitud, primeroPedido: meses[0]!, fechaDeInicio });
+    const impresos = await this.impresosDelLibro(solicitud);
+    this.exigirContinuidad({ solicitud, primeroPedido: meses[0]!, fechaDeInicio, impresos });
+    exigirConfirmarElCierreSinImprimir({ ...datos, periodos, impresos });
     await this.exigirPuenteEnCero(solicitud);
   }
 
@@ -74,17 +78,22 @@ export class ReglasDeImpresionDefinitiva {
     if (cruce) throw new MesesYaImpresos(cruce.id);
   }
 
+  /** Las impresiones vigentes del mismo libro. */
+  private async impresosDelLibro({ libro }: SolicitudDeLibro): Promise<ImpresionVigente[]> {
+    const todas = await this.dependencias.impresiones.listar();
+    return todas.filter((i) => i.libro === libro && i.anuladaEn === null);
+  }
+
   /** Inventarios (anual) y los libros acumulados no dependen de los meses de otros; Diario y Mayor se imprimen en orden. */
-  private async exigirContinuidad(datos: {
+  private exigirContinuidad(datos: {
     solicitud: SolicitudDeLibro;
     primeroPedido: ClaveDePeriodo;
     fechaDeInicio: string;
-  }): Promise<void> {
-    const { solicitud, primeroPedido, fechaDeInicio } = datos;
-    if (solicitud.libro === 'inventarios' || LIBROS_ACUMULADOS.includes(solicitud.libro)) return;
-    const vigentes = await this.dependencias.impresiones.listar();
-    const impresos = vigentes.filter((i) => i.libro === solicitud.libro && i.anuladaEn === null);
-    exigirContinuidad({ primeroPedido, impresos, fechaDeInicio });
+    impresos: ImpresionVigente[];
+  }): void {
+    const { libro } = datos.solicitud;
+    if (libro === 'inventarios' || LIBROS_ACUMULADOS.includes(libro)) return;
+    exigirContinuidad(datos);
   }
 
   private async exigirPuenteEnCero(solicitud: SolicitudDeLibro): Promise<void> {

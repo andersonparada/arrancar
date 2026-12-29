@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { siguienteMesPorCerrar } from '../../../dominio/cierre/calendario-de-cierre.js';
+import { mesPendienteAnterior, siguienteMesPorCerrar } from '../../../dominio/cierre/calendario-de-cierre.js';
 import { ejercicioPorCerrar, ejercicioReabrible } from '../../../dominio/cierre/ejercicios-pendientes.js';
 import type { EstadoDeLosPeriodosDto } from '../../dto/cierre.dto.js';
 import type { DependenciasDeCierre } from './dependencias-de-cierre.js';
@@ -18,6 +18,9 @@ export class ListarPeriodos {
       const porCerrar = inicio && { periodos: listados, fechaDeInicio: inicio.fecha, hoy: await reloj.hoy(operador) };
       return {
         siguienteMes: inicio ? siguienteMesPorCerrar({ ultimoCerrado, fechaDeInicio: inicio.fecha }) : null,
+        mesPendienteAnterior: inicio
+          ? mesPendienteAnterior({ periodos: listados, ultimoCerrado, fechaDeInicio: inicio.fecha })
+          : null,
         ultimoCerrado,
         ejercicioPorCerrar: porCerrar ? ejercicioPorCerrar(porCerrar) : null,
         ejercicioReabrible: ejercicioReabrible(listados, ultimoCerrado),

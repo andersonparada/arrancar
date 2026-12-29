@@ -69,7 +69,8 @@ export interface ReversaDelEjercicioDto {
   partidaId: string;
   numero: number | null;
   fecha: string;
-  glosa: string;
+  /** Nula sin el permiso de ver partidas. */
+  glosa: string | null;
   /** Nulo sin el permiso de ver reportes. */
   total: string | null;
 }

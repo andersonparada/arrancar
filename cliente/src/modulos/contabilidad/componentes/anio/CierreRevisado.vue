@@ -19,7 +19,12 @@ const emit = defineEmits<{ cerrar: []; revisar: [] }>();
 </script>
 
 <template>
-  <LoQueFalta :ejercicio="revision.ejercicio" :faltantes="revision.faltantes" :hallazgos="revision.hallazgos" />
+  <LoQueFalta
+    :ejercicio="revision.ejercicio"
+    :faltantes="revision.faltantes"
+    :hallazgos="revision.hallazgos"
+    :ve-avisos="!!revision.huella"
+  />
   <template v-if="revision.cifras.length">
     <ComoTerminoElAnio :revision="revision" />
     <PartidasDelCierre :partidas="revision.partidas" />

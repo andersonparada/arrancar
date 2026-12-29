@@ -1,12 +1,22 @@
 /**
  * CA-4, caso C de §5.3: la apertura del 1 de enero de 2027 trae ventas y gastos de 2026 sin cerrar, y el cierre de 2027
- * los salda junto con los del año. El patrimonio se lee igual antes y después de cerrar.
+ * los salda junto con los del año. El patrimonio se lee igual antes y después de cerrar. Se cierra por la ruta real:
+ * primero sin capital enlazado (como una sociedad, todo a Resultados acumulados) y, reabierto, con él.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { empresaConInicio } from './soporte/apertura-por-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { RUTA_DE_ESTADOS, crearCuentas, partida, type EscenarioDeEstados } from './soporte/escenario-de-estados-api.js';
-import { cerrarEjercicio, crearCuentasDelPatrimonio, partidaDeLineas } from './soporte/escenario-despues-del-cierre.js';
+import {
+  RUTA_DE_EJERCICIOS,
+  cerrarAnio,
+  cerrarLosMeses,
+  enlazar,
+  registrarDatosFiscales,
+  revisarAnio,
+} from './soporte/escenario-de-cierre-del-ejercicio.js';
+import { consultar } from './soporte/escenario-de-documentos.js';
+import { crearCuentasDelPatrimonio, partidaDeLineas } from './soporte/escenario-despues-del-cierre.js';
 
 vi.useFakeTimers({ toFake: ['Date'], now: new Date('2028-01-20T18:00:00Z') });
 afterAll(() => vi.useRealTimers());
@@ -110,18 +120,62 @@ beforeAll(async () => {
   const diario = { tipo: 'diario', fecha: '2027-06-01' };
   await partida(escenario, { ...diario, debe: '1.1', haber: '4.1', monto: '300000.00' });
   await partida(escenario, { ...diario, debe: '4.2', haber: '1.1', monto: '210000.00' });
+  await prepararElCierre();
 });
+
+/** Datos fiscales, enlaces del cierre (sin el de capital), la apertura armada y los doce meses cerrados. */
+async function prepararElCierre(): Promise<void> {
+  const { propietario, empresaId } = escenario.cuenta;
+  await registrarDatosFiscales(empresaId);
+  await enlazar(escenario, 'resultado_del_ejercicio', '3.2');
+  await enlazar(escenario, 'resultados_acumulados', '3.3');
+  await enlazar(escenario, 'ajustes_de_ejercicios_anteriores', '3.3');
+  const carga = await propietario.post(`/api/empresas/${empresaId}/carga-inicial/cerrar`, { motivo: 'Lista' });
+  expect(carga.estado, JSON.stringify(carga.cuerpo)).toBe(200);
+  await cerrarLosMeses(propietario, 2027);
+}
+
+const cerrar2027 = async () => {
+  const respuesta = await cerrarAnio(escenario.cuenta.propietario, 2027);
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+};
+
+/** Las líneas vigentes de las dos partidas del cierre, como `[tipo, cuenta, debe, haber]`. */
+async function lineasDelCierre(): Promise<string[][]> {
+  const filas = await consultar<{ tipo: string; codigo: string; debe: string; haber: string }>(
+    `select p.tipo, c.codigo, l.debe, l.haber from contabilidad.partidas p
+       join contabilidad.lineas_de_partida l on l.partida_id = p.id
+       join contabilidad.cuentas c on c.id = l.cuenta_id
+      where p.tipo in ('cierre', 'traslado') and p.estado = 'contabilizada' and p.empresa_id = $1
+      order by p.tipo, c.codigo`,
+    [escenario.cuenta.empresaId],
+  );
+  return filas.map((f) => [f.tipo, f.codigo, f.debe, f.haber]);
+}
+
+const CIERRE_DE_2027 = [
+  ['cierre', '3.2', '0.00', '90000.00'],
+  ['cierre', '3.3', '0.00', '15000.00'],
+  ['cierre', '4.1', '350000.00', '0.00'],
+  ['cierre', '4.2', '0.00', '245000.00'],
+];
 
 describe('un cierre que salda también los resultados del año anterior', () => {
   it('no cambia el balance, el inventario ni los cambios en el patrimonio', async () => {
     const antes = await leerTodo();
     expect(antes).toMatchObject(LO_CORRECTO);
 
-    await cerrarEjercicio(escenario, 2027, [
-      ['4.1', '350000.00', '0'],
-      ['4.2', '0', '245000.00'],
-      ['3.2', '0', '90000.00'],
-      ['3.3', '0', '15000.00'],
+    const revision = await revisarAnio(escenario.cuenta.propietario, 2027);
+    expect(revision.cifras).toContainEqual({
+      clave: 'resultado_de_anios_anteriores',
+      etiqueta: 'Ganancia de años anteriores que se traslada',
+      valor: '15000.00',
+    });
+    await cerrar2027();
+    expect(await lineasDelCierre()).toEqual([
+      ...CIERRE_DE_2027,
+      ['traslado', '3.2', '90000.00', '0.00'],
+      ['traslado', '3.3', '0.00', '90000.00'],
     ]);
 
     const despues = await leerTodo();
@@ -150,5 +204,25 @@ describe('el balance de comprobación con un corte anterior al cierre', () => {
     expect(await momento('2027-06-30')).toEqual([false, false]);
     expect(await momento('2027-12-30')).toEqual([false, false]);
     expect(await momento('2027-12-31')).toEqual([true, true]);
+  });
+});
+
+describe('el mismo caso en una individual con capital enlazado', () => {
+  it('lleva a Capital lo del año y lo que venía de años anteriores', async () => {
+    const { propietario } = escenario.cuenta;
+    const reabierto = await propietario.post(`${RUTA_DE_EJERCICIOS}/2027/reabrir`, { motivo: 'Enlazar el capital' });
+    expect(reabierto.estado, JSON.stringify(reabierto.cuerpo)).toBe(200);
+    await enlazar(escenario, 'capital_del_propietario', '3.1');
+
+    const revision = await revisarAnio(propietario, 2027);
+    expect(revision.enCapital).toEqual({ retiros: '0.00', cambio: '105000.00' });
+    await cerrar2027();
+
+    expect(await lineasDelCierre()).toEqual([
+      ...CIERRE_DE_2027,
+      ['traslado', '3.1', '0.00', '105000.00'],
+      ['traslado', '3.2', '90000.00', '0.00'],
+      ['traslado', '3.3', '15000.00', '0.00'],
+    ]);
   });
 });

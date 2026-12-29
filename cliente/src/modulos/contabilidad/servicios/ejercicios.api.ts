@@ -57,7 +57,8 @@ export interface ReversaDelAnio {
   partidaId: string;
   numero: number | null;
   fecha: string;
-  glosa: string;
+  /** Nula sin el permiso de ver partidas. */
+  glosa: string | null;
   total: string | null;
 }
 

@@ -2,7 +2,8 @@
 import { BookCheck } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { recordatorioDeLibros, rutaDelAnio, TEXTO_DE_LA_TARJETA } from '../../composables/logica-del-anio';
+import { rutaDelAnio } from '../../composables/arreglos-del-anio';
+import { recordatorioDeLibros, TEXTO_DE_LA_TARJETA } from '../../composables/logica-del-anio';
 
 /** «Cerrar el año»: sale desde el 1 de enero siguiente mientras el año no esté cerrado. */
 defineProps<{ ejercicio: number; hoy: string }>();

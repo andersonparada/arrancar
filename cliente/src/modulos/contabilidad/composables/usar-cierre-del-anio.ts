@@ -33,16 +33,20 @@ function usarDatosDelAnio(ejercicio: Ref<number>) {
   const datos = ref<LoLeidoDelAnio | null>(null);
   const cargando = ref(true);
   const fallo = ref('');
+  /** El último pedido: la respuesta de uno anterior (otro año) que llegue tarde se descarta. */
+  let pedido = 0;
 
   async function cargar(): Promise<void> {
+    const mio = ++pedido;
     cargando.value = true;
     fallo.value = '';
     try {
-      datos.value = await leerElAnio(ejercicio.value, sesion.puede('contabilidad.ejercicios.cerrar'));
+      const leido = await leerElAnio(ejercicio.value, sesion.puede('contabilidad.ejercicios.cerrar'));
+      if (mio === pedido) datos.value = leido;
     } catch (error) {
-      fallo.value = error instanceof Error ? error.message : 'No se pudo revisar el año.';
+      if (mio === pedido) fallo.value = error instanceof Error ? error.message : 'No se pudo revisar el año.';
     } finally {
-      cargando.value = false;
+      if (mio === pedido) cargando.value = false;
     }
   }
   watch(ejercicio, cargar, { immediate: true });
