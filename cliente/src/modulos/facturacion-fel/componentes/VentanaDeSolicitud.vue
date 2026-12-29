@@ -14,6 +14,8 @@ import {
 import type { EdicionDeResolucion } from '../composables/resolucion-de-solicitud';
 import type { SolicitudConHistorial } from '../servicios/solicitudes.api';
 import ResolucionDeSolicitud from './ResolucionDeSolicitud.vue';
+import RespuestaSat from './RespuestaDeLaSat.vue';
+import type { RespuestaDeLaSat } from '../servicios/solicitudes.api';
 
 const props = defineProps<{
   solicitud: SolicitudConHistorial | null;
@@ -28,6 +30,7 @@ const emit = defineEmits<{
   reenviar: [];
   confirmar: [];
   constancia: [];
+  marcar: [respuesta: RespuestaDeLaSat];
 }>();
 const edicion = defineModel<EdicionDeResolucion>({ required: true });
 
@@ -65,6 +68,12 @@ const resuelve = computed(() => !!props.solicitud?.puede.resolver && !aviso.valu
         <BotonBase variante="secundario" :icono="Download" @click="emit('constancia')">Bajar la constancia</BotonBase>
       </p>
       <p v-if="aviso" class="text-sm font-medium" role="note">{{ aviso }}</p>
+      <RespuestaSat
+        v-if="solicitud.puede.marcarAceptacion && puedeResolver"
+        :key="solicitud.id"
+        :enviando="enviando"
+        @marcar="emit('marcar', $event)"
+      />
       <ResolucionDeSolicitud
         v-if="resuelve"
         v-model="edicion"

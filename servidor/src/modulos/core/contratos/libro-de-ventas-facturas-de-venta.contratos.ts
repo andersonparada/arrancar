@@ -105,6 +105,17 @@ export interface NotaDeUnaVenta {
   motivoDelMesDeclarado?: string | null | undefined;
 }
 
+/** La factura que la SAT rechazó y la que sale en su lugar: mismo documento, otra numeración. */
+export interface SustitucionDeFactura {
+  documentoId: string;
+  serie: string;
+  numero: string;
+  autorizacionFel: string;
+  /** `AAAA-MM-DD`, en el mismo mes que la rechazada. */
+  fechaEmision: string;
+  motivoDelMesDeclarado?: string | null | undefined;
+}
+
 export interface AnulacionDeFacturaDeUnaVenta {
   documentoId: string;
   /** `fel_anulada_en_la_sat` deja ocupada la factura; `error_de_captura` permite registrarla de nuevo. */
@@ -143,6 +154,11 @@ declare module './mediador.contratos.js' {
     'libro-de-ventas.revisar_anulacion_de_factura': {
       datos: { documentoId: string };
       respuesta: { venceEl: string; avisos: string[] };
+    };
+    /** Cambia la numeración de la rechazada por la SAT: sin segundo ingreso, cargo ni salida. */
+    'libro-de-ventas.sustituir_documento': {
+      datos: SustitucionDeFactura;
+      respuesta: { serie: string; numero: string };
     };
     /** Anula la factura que nació de una venta: el único camino, porque desde el libro se rechaza. */
     'libro-de-ventas.anular_documento': {

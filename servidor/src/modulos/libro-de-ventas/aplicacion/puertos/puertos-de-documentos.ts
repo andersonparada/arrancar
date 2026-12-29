@@ -60,6 +60,11 @@ export interface RepositorioDeDocumentosDeVenta {
   /** La factura con sus notas vigentes sumadas; con `bloquear`, su fila con `for update`. */
   facturaConNotas(facturaId: string, bloquear: boolean): Promise<FacturaConNotasGuardada | null>;
   anular(documentoId: string, datos: DatosDeAnulacionGuardada): Promise<void>;
+  /** La numeración de la factura que sustituye a la que la SAT rechazó; suelta la fila de la bandeja de la vieja. */
+  sustituirNumeracion(
+    documentoId: string,
+    datos: { serie: string; numero: string; autorizacionFel: string; fechaEmision: string },
+  ): Promise<void>;
   /** Su destino ya resolvió la anulación que se reflejó con él apagado. */
   resolverPendienteEnDestino(documentoId: string): Promise<void>;
   /** Borra el documento y, en cascada, sus líneas. */

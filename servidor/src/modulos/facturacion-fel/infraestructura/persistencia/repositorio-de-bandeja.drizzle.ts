@@ -48,6 +48,9 @@ const columnas = {
   conexion: conexiones.nombre,
   conexionDetenida: sql<boolean>`${conexiones.detenidaEn} is not null`,
   tieneConstancia: conConstancia,
+  anulada: sql<boolean>`${s.anuladoEn} is not null`,
+  entregada: sql<boolean>`${s.entregadaAlDuenoEn} is not null`,
+  sustituida: sql<boolean>`${s.sustituidaEn} is not null`,
 };
 
 const sinTurno = () => or(isNull(s.tomaId), lte(s.tomadaHasta, sql`now()`));
@@ -66,8 +69,9 @@ const TERMINADAS_A_LA_VISTA = 200;
 const sinTerminar = () =>
   or(
     inArray(s.estado, ['pendiente', 'enviando', 'incierta', 'recibida', 'en_revision']),
-    eq(s.aceptacion, 'rechazada'),
-    isNotNull(s.motivoDeLaSat),
+    // La sustituida ya no pide nada: la que la reemplaza va por su cuenta.
+    and(eq(s.aceptacion, 'rechazada'), isNull(s.sustituidaEn)),
+    and(isNotNull(s.motivoDeLaSat), isNull(s.sustituidaEn)),
     and(
       eq(s.clase, 'documento'),
       or(

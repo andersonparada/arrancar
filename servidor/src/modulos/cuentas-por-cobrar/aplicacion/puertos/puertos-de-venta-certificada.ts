@@ -39,6 +39,28 @@ export interface VentasQueSeReemiten {
   volverAPorCertificar(ventaId: string, receptor: ReceptorDeLaVenta | null): Promise<void>;
 }
 
+/** La venta certificada con su certificación, para sustituir la que la SAT rechazó. */
+export interface VentaCertificadaPorSustituir {
+  estado: 'vigente' | 'anulada';
+  estadoFiscal: string;
+  certificacion: {
+    solicitudId: string | null;
+    estadoSat: string;
+    fechaDeEmision: string;
+    documentoDeLibroId: string | null;
+  } | null;
+}
+
+export interface VentasQueSeSustituyen {
+  /** `for update`; `null` si no existe o no se ve. */
+  tomarParaSustituir(ventaId: string): Promise<VentaCertificadaPorSustituir | null>;
+  /** La venta pasa a la certificación de la sustituta. */
+  sustituirCertificacion(
+    ventaId: string,
+    datos: Pick<VentaYaCertificada, 'certificacionId' | 'numeroDeFactura'>,
+  ): Promise<void>;
+}
+
 /** La certificación que hizo el certificador de la empresa (o cuyo XML subió una persona). */
 export interface CertificacionDelCertificador {
   /** Sin decirlo, la factura de la venta; la nota de una devolución lo dice. */

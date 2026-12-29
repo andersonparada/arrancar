@@ -20,13 +20,16 @@ import type { TramitesFel } from '../../../puertos/puertos-de-tramites-fel.js';
 
 const PUEDE = { puedeDevolver: true } as const;
 
+const ENTREGADA_Y_CERTIFICADA = ({ estado, estadoFiscal, fechaDeEntrega }: VentaConCertificadorLeida) =>
+  estado === 'vigente' && estadoFiscal === 'certificado' && !!fechaDeEntrega;
+
 const sePuedeDevolver = (
-  { estado, estadoFiscal, fechaDeEntrega }: VentaConCertificadorLeida,
+  venta: VentaConCertificadorLeida,
   anulacion: AnulacionPedidaAlCertificador | null,
   { devolucion }: Pick<FacturaElectronicaDto, 'devolucion'>,
 ): boolean => {
-  if (estado !== 'vigente' || estadoFiscal !== 'certificado' || !fechaDeEntrega) return false;
-  if (devolucion?.estado === 'en_tramite') return false;
+  // La rechazada por la SAT no se devuelve: primero se sustituye.
+  if (!ENTREGADA_Y_CERTIFICADA(venta) || venta.rechazadaPorLaSat || devolucion?.estado === 'en_tramite') return false;
   return !anulacion || anulacion.estado === 'rechazado' || anulacion.estado === 'hecho';
 };
 

@@ -5,6 +5,7 @@ import type {
   FacturaDeUnaVentaRegistrada,
   NotaDeUnaVenta,
   TiposDeFacturaEnLaFecha,
+  SustitucionDeFactura,
 } from '../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 
 /** Sin el Libro de ventas activo no se registra una venta con factura; quien lo apaga toma el candado exclusivo. */
@@ -28,4 +29,9 @@ export interface OrdenesDeFactura {
 /** La orden al Libro de ventas sobre la nota de una devolución; va en la misma transacción. */
 export interface OrdenesDeNotas {
   registrarNota(operador: Operador, nota: NotaDeUnaVenta): Promise<FacturaDeUnaVentaRegistrada>;
+}
+
+/** La numeración nueva del documento cuya factura rechazó la SAT. */
+export interface OrdenesDeSustitucion {
+  sustituir(operador: Operador, datos: SustitucionDeFactura): Promise<{ serie: string; numero: string }>;
 }

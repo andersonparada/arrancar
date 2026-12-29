@@ -196,6 +196,13 @@ export class RepositorioDeDocumentosDeVentaEnMemoria implements RepositorioDeDoc
     if (anulacion) anulacion.pendienteEnElDestino = false;
   }
 
+  async sustituirNumeracion(
+    documentoId: string,
+    datos: { serie: string; numero: string; autorizacionFel: string; fechaEmision: string },
+  ): Promise<void> {
+    Object.assign(this.guardados.get(documentoId)!.documento, datos);
+  }
+
   async eliminar(documentoId: string): Promise<void> {
     this.guardados.delete(documentoId);
   }

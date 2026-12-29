@@ -9,6 +9,7 @@ import {
   reclasificacionDe,
   type DestinoDeLaMercaderia,
 } from '../../../../dominio/descarga-de-venta.js';
+import { FacturaRechazadaPorLaSat } from '../../../../dominio/errores-de-facturas.js';
 import { VentaRegularizada } from '../../../../dominio/errores-de-ventas.js';
 import { exigirSinDevoluciones } from '../../../../dominio/venta-por-devolver.js';
 import type { SolicitudDeAnulacion } from '../../../dto/venta.dto.js';
@@ -73,6 +74,7 @@ export async function bloquearVentaPorAnular(
   if (await ventas.estaRegularizada(venta.id)) {
     throw new VentaRegularizada('Anule primero la regularización de esta venta.');
   }
+  if (await ventas.estaRechazadaPorLaSat(venta.id)) throw new FacturaRechazadaPorLaSat();
   exigirSinDevoluciones(await devolucionesDeVenta.vigentesDeLaVenta(venta.id));
   return venta;
 }

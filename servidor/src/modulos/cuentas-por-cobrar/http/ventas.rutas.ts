@@ -60,6 +60,11 @@ function conCertificador(app: Parameters<FastifyPluginAsyncZod>[0], controlador:
     preHandler: permiso('corregir-factura'),
     handler: controlador.corregirFactura,
   });
+  app.post(`${RUTA}/:ventaId/sustituir-factura`, {
+    schema: { tags: etiquetas, params: esquemaParamsVenta },
+    preHandler: permiso('corregir-factura'),
+    handler: controlador.sustituirFactura,
+  });
 }
 
 /** La lista para encontrar una venta ya hecha. */

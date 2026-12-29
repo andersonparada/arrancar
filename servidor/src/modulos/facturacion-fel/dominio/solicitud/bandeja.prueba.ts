@@ -32,6 +32,7 @@ describe('lo que se puede hacer con una fila de la bandeja', () => {
       subirXml: true,
       confirmarAnulacion: false,
       verConstancia: false,
+      marcarAceptacion: false,
       registrarEnSuMes: false,
       resolver: 'usted',
     });
@@ -113,5 +114,15 @@ describe('lo que se puede hacer con una fila de la bandeja', () => {
     });
     const confirmada = fila({ operacion: 'anular', estado: 'certificada', tieneConstancia: true });
     expect(loQueSePuede(confirmada, quien())).toMatchObject({ confirmarAnulacion: false, verConstancia: true });
+  });
+
+  it('la SAT se marca solo en la certificada, ya registrada, sin confirmar y sin anular', () => {
+    const porConfirmar = { estado: 'certificada', aceptacion: 'sin_confirmar', entregada: true } as const;
+
+    expect(loQueSePuede(fila(porConfirmar), quien()).marcarAceptacion).toBe(true);
+    for (const cambio of [{ aceptacion: 'rechazada' }, { anulada: true }, { entregada: false }]) {
+      expect(loQueSePuede(fila({ ...porConfirmar, ...cambio }), quien()).marcarAceptacion).toBe(false);
+    }
+    expect(loQueSePuede(fila(porConfirmar), quien({ esSuperacceso: true })).marcarAceptacion).toBe(false);
   });
 });

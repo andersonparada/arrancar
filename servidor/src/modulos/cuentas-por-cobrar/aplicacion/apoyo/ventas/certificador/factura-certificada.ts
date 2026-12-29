@@ -102,7 +102,8 @@ export class FacturaCertificada {
     return pagos.map(({ montoCentavos, destinoDelDinero }) => ({ montoCentavos, destinoDelDinero }));
   }
 
-  private certificar(
+  /** La certificación de la factura, ligada al documento del libro y a la solicitud que la certificó. */
+  certificar(
     { empresaId }: Operador,
     { aviso, factura }: Certificada,
     delLibro: { serie: string; numero: string; documentoId: string; fechaDeEmision: string },

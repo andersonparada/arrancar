@@ -1,6 +1,10 @@
 import type { DependenciasDeVentas } from '../aplicacion/apoyo/ventas/dependencias-de-ventas.js';
 import { CertificacionDeLaVenta } from '../aplicacion/apoyo/ventas/certificador/certificacion-de-la-venta.js';
 import type { DependenciasDeCorregirFactura } from '../aplicacion/casos-uso/ventas/corregir-factura.js';
+import type { DependenciasDeSustituirFactura } from '../aplicacion/casos-uso/ventas/sustituir-factura.js';
+import { FacturasDeVentasEnMediador } from '../infraestructura/facturas-de-ventas-en-mediador.js';
+import { NotasDeVentaDrizzle } from '../infraestructura/persistencia/notas-de-venta.drizzle.js';
+import { TramitesFelDrizzle } from '../infraestructura/persistencia/tramites-fel.drizzle.js';
 import type { DependenciasDeVentaConCertificador } from '../aplicacion/casos-uso/ventas/registrar-venta-con-certificador.js';
 import { RegistrarVentaCertificada } from '../aplicacion/casos-uso/ventas/registrar-venta-certificada.js';
 import { OrdenesDeFacturaEnMediador } from '../infraestructura/ordenes-de-facturas-en-mediador.js';
@@ -30,6 +34,8 @@ export function registroDeVentasCertificadas(dependencias: DependenciasDeVentas)
     facturas: new OrdenesDeFacturaEnMediador(),
     documentosDeCartera: new RepositorioDeDocumentosDrizzle(),
     certificaciones: new CertificacionesDeVentasDrizzle(),
+    sustituciones: new VentasQueSeCertificanDrizzle(),
+    libro: new OrdenesDeFacturaEnMediador(),
   });
 }
 
@@ -61,6 +67,23 @@ export function dependenciasDeCorreccion(dependencias: DependenciasDeVentas): De
     ajustes: new AjustesDeFacturasEnConfiguracion(),
     solicitudes: new OrdenesDeCertificacionEnMediador(),
     certificacion: certificacionDeVentas(dependencias),
+  };
+}
+
+/** Emitir la factura que sustituye a la que la SAT rechazó (FEL-C13). */
+export function dependenciasDeSustituir(dependencias: DependenciasDeVentas): DependenciasDeSustituirFactura {
+  return {
+    ...{ guardia: dependencias.guardia, auditoria: dependencias.auditoria, reloj: dependencias.reloj },
+    consultas: dependencias.consultas,
+    cartera: dependencias.cartera,
+    modulos: new ModulosDeLaCertificacionEnRegistro(),
+    ventas: new VentasQueSeCertificanDrizzle(),
+    ajustes: new AjustesDeFacturasEnConfiguracion(),
+    facturas: new FacturasDeVentasEnMediador(),
+    solicitudes: new OrdenesDeCertificacionEnMediador(),
+    certificacion: certificacionDeVentas(dependencias),
+    notas: new NotasDeVentaDrizzle(),
+    tramites: new TramitesFelDrizzle(),
   };
 }
 

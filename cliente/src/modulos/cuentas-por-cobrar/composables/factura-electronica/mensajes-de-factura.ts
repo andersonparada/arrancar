@@ -16,6 +16,7 @@ export const INSIGNIAS_DE_FACTURA: Record<EstadoDeFacturaElectronica, { texto: s
   certificando: { texto: 'Certificando', tono: 'trigo' },
   requiere_atencion: { texto: 'Requiere revisión', tono: 'trigo' },
   rechazada: { texto: 'Rechazada', tono: 'rojo' },
+  rechazada_por_la_sat: { texto: 'La SAT la rechazó', tono: 'rojo' },
   certificada: { texto: 'Factura lista', tono: 'campo' },
   sin_factura: { texto: 'Sin factura', tono: 'tierra' },
 };
@@ -58,6 +59,12 @@ const MENSAJES: Record<EstadoDeFacturaElectronica, (factura: FacturaElectronica)
       'Pídale que revise su NIT y su nombre; quien puede corregir la factura lo hace en la ficha de la venta.',
     tono: 'rojo',
   }),
+  rechazada_por_la_sat: ({ explicacion }) => ({
+    titulo: 'La SAT rechazó la factura',
+    detalle: conExplicacion(explicacion),
+    paraElCliente: EN_TRAMITE,
+    tono: 'rojo',
+  }),
   pedido: () => ({
     titulo: 'Pedido guardado',
     detalle: 'Su factura se pide al entregarlo.',
@@ -90,7 +97,12 @@ export function mensajeDelMostrador(factura: FacturaElectronica | null, agotado:
 export const sigueEsperando = (factura: FacturaElectronica | null): boolean =>
   !factura || factura.estado === 'certificando';
 
-const SIN_SALIR: readonly EstadoDeFacturaElectronica[] = ['certificando', 'requiere_atencion', 'rechazada'];
+const SIN_SALIR: readonly EstadoDeFacturaElectronica[] = [
+  'certificando',
+  'requiere_atencion',
+  'rechazada',
+  'rechazada_por_la_sat',
+];
 
 interface VentaParaConstancia {
   estado: 'vigente' | 'anulada';
