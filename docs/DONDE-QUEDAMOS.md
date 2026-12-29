@@ -45,8 +45,10 @@ decisiones e investigación con Opus).
   (`planes-2026-12-28/QA-17.md`) confirmó las cifras de ASU-PROM y halló que «Volver día común» revive novedades anuladas a mano: **ya está en `main`**; en marcha REC-1
   (`rec-1.js`, `t_rec1`). En marcha COMP-1 (`comp-1.js`, `t_comp1`): **no se une sin COMP-2, y a `main` no antes del 15 de febrero**.
   Falta ver en el navegador, a 390 px, lo de ALTA-ROLES y ALTA-2 (QA-18).
+- **18:50:** COMP-1 hecho y revisado, en la rama local **`comp`** (no en `union-c`). En marcha COMP-2 y COMP-3 (`comp-2-3.js`, `t_comp2`, `t_comp3`), que parten de ella; al
+  terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **18:40, en marcha:** diseño del cierre anual de Contabilidad (`cierre-0.js`; guardar el resultado en `planes-2026-12-28/CIERRE-ANUAL.md` y programarlo). **Cola de
-  programación, según se libere la memoria:** COMP-2 al terminar COMP-1, los pasos del cierre anual, INST-9 e INST-10, PL-20d. No más de dos programadores a la vez
+  programación, según se libere la memoria:** los pasos del cierre anual, INST-9 e INST-10, PL-20d. No más de dos programadores a la vez
   mientras corre una suite: con dos y la suite quedan unos 3 GB libres.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
