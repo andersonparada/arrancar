@@ -9,6 +9,8 @@ import LineasDelCobro from './LineasDelCobro.vue';
 /** Lo que el cobro rebajó: con dinero, con retenciones y como diferencias perdonadas. */
 const props = defineProps<{ cobro: CobroConDetalle; acciones: AccionesDelCobro }>();
 const { permisos, quitar, retencion, ajuste } = props.acciones;
+/** Lo de una compensación no se quita por partes: se anula entera. */
+const SIN_QUITAR = ['cuenta_de_apertura', 'compensacion'];
 </script>
 
 <template>
@@ -17,14 +19,14 @@ const { permisos, quitar, retencion, ajuste } = props.acciones;
       :titulo="cobro.forma === 'cuenta_de_apertura' ? 'Documentos que cubrió' : 'Facturas que cubrió con dinero'"
       :lineas="cobro.aplicaciones"
       vacio="Este cobro no cubrió ningún documento."
-      :quitable="permisos.aplicar.value && cobro.estado === 'vigente' && cobro.forma !== 'cuenta_de_apertura'"
+      :quitable="permisos.aplicar.value && cobro.estado === 'vigente' && !SIN_QUITAR.includes(cobro.forma)"
       @quitar="quitar.pedir"
     />
     <LineasDelCobro
       titulo="Retenciones que descontó"
       :lineas="cobro.retenciones"
       vacio="Este cobro no descontó retenciones."
-      :quitable="permisos.aplicar.value && retencionesQuitables(cobro)"
+      :quitable="permisos.aplicar.value && cobro.forma !== 'compensacion' && retencionesQuitables(cobro)"
       etiqueta-de-quitar="Quitar la retención de"
       @quitar="(linea) => retencion.pedir(linea.id, cobro.retenciones)"
     />

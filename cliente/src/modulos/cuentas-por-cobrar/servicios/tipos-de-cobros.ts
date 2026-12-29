@@ -4,7 +4,7 @@ import type { AjusteDeSaldo } from './tipos-de-saldos';
 /** Las formas de cobro que se registran desde la pantalla «Cobrar». */
 export type FormaDeCobro = 'deposito' | 'nota_ligada' | 'solo_retenciones' | 'directo';
 /** Todas las formas con que puede aparecer un cobro ya registrado. */
-export type FormaDeCobroGuardado = FormaDeCobro | 'caja' | 'saldo_inicial' | 'cuenta_de_apertura';
+export type FormaDeCobroGuardado = FormaDeCobro | 'caja' | 'saldo_inicial' | 'cuenta_de_apertura' | 'compensacion';
 export type MedioDeCobro = 'efectivo' | 'cheque' | 'transferencia' | 'tarjeta';
 export type EstadoDeCobro = 'vigente' | 'anulado' | 'rechazado';
 export type NaturalezaDeAnticipo = 'bien' | 'servicio';

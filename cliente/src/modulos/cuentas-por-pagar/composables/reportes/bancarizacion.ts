@@ -80,7 +80,7 @@ export function totalesDeBancarizacion({ totales, umbral }: ReporteDeBancarizaci
 }
 
 export const reporteDeBancarizacionVacio = (reporte: ReporteDeBancarizacion): boolean =>
-  reporte.meses.length === 0 && reporte.documentosSobreElUmbral.length === 0;
+  [reporte.meses, reporte.documentosSobreElUmbral, reporte.compensaciones].every(({ length }) => length === 0);
 
 /** Lo que se dice de un cargo cuyo IVA no se conoce (saldo inicial). */
 export const notaDelCargo = (cargo: { ivaNoConocido: boolean }): string | null =>

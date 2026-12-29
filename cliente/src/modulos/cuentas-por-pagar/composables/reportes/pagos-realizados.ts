@@ -36,11 +36,14 @@ export const TEXTOS_DE_FORMA: Record<FormaDelPago, string> = {
   cuenta_de_apertura: 'Cuenta de apertura',
   cheque_de_apertura: 'Cheque de apertura',
   efectivo: 'Efectivo',
+  compensacion: 'Compensación (sin dinero)',
 };
 
 export const OPCIONES_DE_FORMA: { valor: FormaDelPago | ''; texto: string }[] = [
   { valor: '', texto: 'Todas las formas' },
+  // Las compensaciones tienen su propia lista: aquí no se ofrece filtrar por ellas.
   ...(Object.entries(TEXTOS_DE_FORMA) as [FormaDelPago, string][])
+    .filter(([valor]) => valor !== 'compensacion')
     .map(([valor, texto]) => ({ valor, texto }))
     .sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
 ];

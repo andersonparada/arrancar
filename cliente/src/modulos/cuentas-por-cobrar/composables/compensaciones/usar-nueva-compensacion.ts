@@ -70,8 +70,8 @@ export function usarNuevaCompensacion(clienteId: () => string) {
   );
   const propuesta = carga.datos;
   const resumen = computed(() => (propuesta.value ? resumenDeLados(propuesta.value, edicion.value) : null));
-  const guardado = usarGuardado({ propuesta, edicion }, () =>
-    router.push({ name: 'cuentas-por-cobrar.estado-de-cuenta', params: { clienteId: clienteId() } }),
+  const guardado = usarGuardado({ propuesta, edicion }, ({ id }) =>
+    router.push({ name: 'cuentas-por-cobrar.compensaciones.ficha', params: { id } }),
   );
   const emparejar = (): void => {
     if (propuesta.value) edicion.value = igualar(propuesta.value, edicion.value);

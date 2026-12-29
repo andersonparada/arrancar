@@ -24,6 +24,7 @@ export const NOMBRES_DE_FORMA: Record<FormaDeCobroGuardado, string> = {
   caja: 'En la caja',
   saldo_inicial: 'Saldo inicial',
   cuenta_de_apertura: 'Cuenta de apertura',
+  compensacion: 'Compensación (sin dinero)',
 };
 
 export const AYUDA_DE_FORMA: Record<FormaDeCobro, string> = {

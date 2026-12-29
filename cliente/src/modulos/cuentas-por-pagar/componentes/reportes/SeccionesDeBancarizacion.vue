@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useId } from 'vue';
 import type { ReporteDeBancarizacion } from '../../servicios/tipos-de-reportes-de-efectivo';
+import SeccionDeCompensacionesSobreElUmbral from './SeccionDeCompensacionesSobreElUmbral.vue';
 import TarjetaDeDocumentoSobreElUmbral from './TarjetaDeDocumentoSobreElUmbral.vue';
 import TarjetaDeMesDeBancarizacion from './TarjetaDeMesDeBancarizacion.vue';
 
@@ -42,5 +43,9 @@ const idDeDocumentos = useId();
         :documento="documento"
       />
     </section>
+    <SeccionDeCompensacionesSobreElUmbral
+      v-if="reporte.compensaciones.length"
+      :compensaciones="reporte.compensaciones"
+    />
   </div>
 </template>

@@ -51,6 +51,19 @@ export interface DocumentoSobreElUmbral extends CargoDeBancarizacion {
   pagos: PagoDeUnDocumento[];
 }
 
+/** Una compensación sin escritura pública que llega al umbral: no cuenta como pago por banco. */
+export interface CompensacionSobreElUmbral {
+  pagoId: string;
+  /** El número de la compensación. */
+  referencia: string;
+  fecha: string;
+  proveedorId: string;
+  proveedorNombre: string;
+  documentos: string[];
+  compensado: string;
+  sumaDelMes: string;
+}
+
 export interface CifrasDeBancarizacion {
   cantidad: number;
   efectivo: string;
@@ -65,6 +78,7 @@ export interface ReporteDeBancarizacion {
   umbral: string;
   meses: MesDeBancarizacion[];
   documentosSobreElUmbral: DocumentoSobreElUmbral[];
+  compensaciones: CompensacionSobreElUmbral[];
   totales: {
     meses: CifrasDeBancarizacion;
     documentos: CifrasDeBancarizacion;

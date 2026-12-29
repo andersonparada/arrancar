@@ -107,3 +107,32 @@ export interface CompensacionConDetalle extends Compensacion {
   porPagar: RenglonDeCompensacion[];
   avisos: string[];
 }
+
+export interface ConsultaDeCompensaciones {
+  clienteId?: string;
+  estado?: EstadoDeCompensacion;
+  desde?: string;
+  hasta?: string;
+  pagina: number;
+  limite: number;
+}
+
+export interface PaginaDeCompensaciones {
+  filas: Compensacion[];
+  total: number;
+}
+
+export interface SolicitudDeAnulacion {
+  motivo: string;
+  referenciaDeAnulacion?: string;
+  porErrorDeRegistro: boolean;
+}
+
+export interface ReporteDeCompensaciones {
+  desde: string;
+  hasta: string;
+  filas: Compensacion[];
+  /** Solo las vigentes. */
+  total: string;
+  notas: string[];
+}

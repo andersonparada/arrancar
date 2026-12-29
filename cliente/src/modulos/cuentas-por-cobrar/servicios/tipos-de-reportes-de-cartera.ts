@@ -125,6 +125,7 @@ export type ConceptoDelEstado =
   | 'nota'
   | 'sustitucion'
   | 'cobro'
+  | 'compensacion'
   | 'apertura'
   | 'rechazo'
   | 'retencion'

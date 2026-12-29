@@ -6,7 +6,8 @@ export type * from './tipos-de-consulta-de-pagos';
 /** Las formas que se registran desde «Nuevo pago»; el efectivo tiene su propia pantalla. */
 export type FormaDePagoNuevo =
   'cheque' | 'nota_de_debito' | 'tarjeta' | 'nota_ligada' | 'cuenta_de_apertura' | 'cheque_de_apertura';
-export type FormaDePago = FormaDePagoNuevo | 'efectivo';
+/** `compensacion` no se registra aquí: es la mitad por pagar de una compensación de Ventas y cobros. */
+export type FormaDePago = FormaDePagoNuevo | 'efectivo' | 'compensacion';
 export type EstadoDeUnPago = 'vigente' | 'anulado';
 /** Los cinco estados de pago de un cargo, iguales en la lista, la ficha, la contraseña y los reportes. */
 export type EstadoDePago = 'pendiente' | 'en_parte' | 'comprometido_en_parte' | 'comprometido' | 'pagado';

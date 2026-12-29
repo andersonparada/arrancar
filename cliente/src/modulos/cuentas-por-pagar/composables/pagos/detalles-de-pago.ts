@@ -10,6 +10,7 @@ const NOMBRES_DE_FORMA: Record<FormaDePago, string> = {
   cuenta_de_apertura: 'Cuenta de apertura',
   cheque_de_apertura: 'Cheque de apertura',
   efectivo: 'Efectivo',
+  compensacion: 'Compensación (sin dinero)',
 };
 
 export const nombreDeLaForma = (forma: FormaDePago): string => NOMBRES_DE_FORMA[forma];

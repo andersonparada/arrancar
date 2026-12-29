@@ -17,6 +17,7 @@ const CONCEPTOS = {
   nota: 'Nota',
   sustitucion: 'Sustituido por factura',
   cobro: 'Cobro',
+  compensacion: 'Compensación',
   apertura: 'Cuenta de apertura (sin dinero)',
   rechazo: 'Cheque rechazado',
   retencion: 'Retención',

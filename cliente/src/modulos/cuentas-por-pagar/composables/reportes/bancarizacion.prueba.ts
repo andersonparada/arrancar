@@ -25,6 +25,7 @@ const reporte = (): ReporteDeBancarizacion => ({
   umbral: '30000.00',
   meses: [],
   documentosSobreElUmbral: [],
+  compensaciones: [],
   totales: {
     meses: { ...CIFRAS, efectivo: '9000.00' },
     documentos: { ...CIFRAS, efectivo: '2000.00' },

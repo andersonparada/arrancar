@@ -11,6 +11,7 @@ type CobroParaAnular = Pick<CobroResumen, 'estado' | 'forma' | 'depositoDeEfecti
  */
 export function motivoDeNoAnular(cobro: CobroParaAnular): string | null {
   if (cobro.estado !== 'vigente') return null;
+  if (cobro.forma === 'compensacion') return 'Es parte de una compensación: se anula desde Compensaciones.';
   if (cobro.forma === 'caja') return 'Este cobro entró por la caja: se anula desde su recibo.';
   if (!FORMAS_QUE_SE_ANULAN.includes(cobro.forma)) return 'Es de la carga inicial: se quita en Saldos iniciales.';
   if (cobro.depositoDeEfectivoId !== null) {

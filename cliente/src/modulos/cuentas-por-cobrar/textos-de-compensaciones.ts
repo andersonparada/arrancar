@@ -7,6 +7,10 @@ export const VENTANAS_DE_COMPENSACIONES = {
     'Se rebaja lo mismo de lo que le deben y de lo que usted debe. No entra ni sale dinero. Firmen un papel con el acuerdo.',
   compensar: 'Compensar con lo que le debo',
   ficha: 'Compensación',
+  anular: 'Anular compensación',
+  imprimir: 'Imprimir la liquidación',
+  reporte: 'Compensaciones por período',
+  descripcionDelReporte: 'Las compensaciones con fecha en el período. El total suma solo las vigentes.',
 } as const;
 
 export const NOMBRES_DE_RESPALDO = {
