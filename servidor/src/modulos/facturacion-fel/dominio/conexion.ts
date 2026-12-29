@@ -1,0 +1,73 @@
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+
+export const USOS_DE_CONEXION = ['operacion', 'pruebas'] as const;
+export type UsoDeConexion = (typeof USOS_DE_CONEXION)[number];
+export type EstadoDeConexion = 'borrador' | 'activa' | 'solo_consulta' | 'cerrada';
+
+/** La relación de una empresa con su certificador. No se borra: se cierra. */
+export interface Conexion {
+  id: string;
+  nombre: string;
+  certificador: string;
+  uso: UsoDeConexion;
+  esDePractica: boolean;
+  estado: EstadoDeConexion;
+  nitDelEmisor: string | null;
+  detenidaEn: Date | null;
+  motivoDeDetencion: string | null;
+  probadaEn: Date | null;
+  resultadoDeLaPrueba: string | null;
+  fechaDelContrato: string | null;
+}
+
+export const PRUEBA_CORRECTA = 'correcta';
+export const CLAVE_DEL_SIMULADOR = 'simulador';
+
+/** La conexión no está en condiciones de hacer lo que se pide. */
+export class ConexionNoDisponible extends ReglaDeNegocioInfringida {
+  readonly codigo = 'conexion_no_disponible';
+}
+
+export class CredencialesNoValidas extends DatoInvalido {
+  readonly codigo = 'credenciales_no_validas';
+}
+
+export function exigirEstado({ estado }: Conexion, admitidos: readonly EstadoDeConexion[], accion: string): void {
+  if (!admitidos.includes(estado)) {
+    throw new ConexionNoDisponible(`Una conexión en estado «${estado.replace('_', ' ')}» no se puede ${accion}.`);
+  }
+}
+
+/** El simulador es de las empresas de práctica, y estas no usan otro. */
+export function exigirCertificadorDeLaEmpresa(certificador: string, esDePractica: boolean): void {
+  if ((certificador === CLAVE_DEL_SIMULADOR) === esDePractica) return;
+  throw new ConexionNoDisponible(
+    esDePractica
+      ? 'Una empresa de práctica solo usa el certificador simulado.'
+      : 'El certificador simulado es solo para empresas de práctica.',
+  );
+}
+
+export interface SituacionParaActivar {
+  faltanCredenciales: readonly string[];
+  nitDeLaEmpresa: string | null;
+}
+
+/** Las puertas comunes: probada, con sus credenciales y con el NIT de la empresa. @returns el NIT que queda fijo. */
+export function exigirPuedeActivarse(conexion: Conexion, situacion: SituacionParaActivar): string {
+  exigirEstado(conexion, ['borrador', 'solo_consulta'], 'activar');
+  const { faltanCredenciales, nitDeLaEmpresa } = situacion;
+  if (faltanCredenciales.length > 0) {
+    throw new ConexionNoDisponible(`Falta guardar: ${faltanCredenciales.join(', ')}.`);
+  }
+  if (conexion.resultadoDeLaPrueba !== PRUEBA_CORRECTA) {
+    throw new ConexionNoDisponible('Primero use «Probar» y que la conexión responda.');
+  }
+  if (!nitDeLaEmpresa || nitDeLaEmpresa === 'CF') {
+    throw new ConexionNoDisponible('La empresa necesita su NIT para facturar.');
+  }
+  if (conexion.nitDelEmisor && conexion.nitDelEmisor !== nitDeLaEmpresa) {
+    throw new ConexionNoDisponible('El NIT de la empresa no es el de esta conexión: cree una nueva.');
+  }
+  return nitDeLaEmpresa;
+}

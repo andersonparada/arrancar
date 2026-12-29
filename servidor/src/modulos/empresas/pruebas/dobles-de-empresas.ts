@@ -82,6 +82,11 @@ export class AccesosEnMemoria implements AccesosAEmpresas {
 export class AvisosDeEmpresaEnMemoria implements AvisosDeEmpresa {
   readonly avisos: Array<{ operador: Operador; aviso: EmpresaGuardada }> = [];
   rechazarCon: Error | null = null;
+  impedimentosDelNit: string[] = [];
+
+  async impedimentosAlCambiarElNit(): Promise<string[]> {
+    return this.impedimentosDelNit;
+  }
 
   async empresaGuardada(operador: Operador, aviso: EmpresaGuardada): Promise<void> {
     this.avisos.push({ operador, aviso });

@@ -19,6 +19,12 @@ export class AvisosDeEmpresaEnMediador
     return mediador.avisar(operador, 'empresas.empresa_guardada', aviso);
   }
 
+  async impedimentosAlCambiarElNit(operador: Operador): Promise<string[]> {
+    const pregunta = 'empresas.impedimentos_al_cambiar_el_nit';
+    const respuestas = await mediador.preguntarATodosLosInstalados(operador, pregunta, {});
+    return respuestas.flatMap(({ respuesta }) => respuesta ?? []);
+  }
+
   fechaDeInicioPorCambiar(operador: Operador, aviso: FechaDeInicioPorCambiar): Promise<void> {
     return mediador.avisar(operador, 'empresas.fecha_de_inicio_por_cambiar', aviso);
   }

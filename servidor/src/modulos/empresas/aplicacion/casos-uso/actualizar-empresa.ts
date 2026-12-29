@@ -4,6 +4,7 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import type { SeccionesAportadas } from '../../../core/contratos/secciones.contratos.js';
+import { NitConConexionActiva } from '../../dominio/errores.js';
 import type { AlcanceDelOperador } from '../alcance-del-operador.js';
 import { auditarElCambioDeNit, exigirParaCambiarElNit } from '../cambio-de-nit-auditado.js';
 import { avisosDeNitRepetido } from '../avisar-nit-repetido.js';
@@ -60,6 +61,7 @@ export class ActualizarEmpresa {
 
       empresa.cambiarDatos(datosDeEmpresa(cambio.solicitud), Identificador.desde(operador.empresaId));
       await repositorio.actualizar(empresa);
+      await this.exigirQueElNitSePuedaCambiar(enLaEmpresa, anterior, cambio.solicitud);
       await this.auditar(anterior, cambio.solicitud, motivoDelNit.motivo);
       await avisos.empresaGuardada(enLaEmpresa, { empresaId, secciones });
       const guardada = await consultas.obtenerEnCuenta(empresaId, operador.cuentaId);
@@ -72,6 +74,12 @@ export class ActualizarEmpresa {
 
   private datosDelNit({ solicitud, puedeCorregirNit, motivoDelNit }: CambioDeEmpresa) {
     return { nitNuevo: solicitud.nit, puedeCorregir: puedeCorregirNit, motivo: motivoDelNit };
+  }
+
+  private async exigirQueElNitSePuedaCambiar(operador: Operador, anterior: EmpresaDto, { nit }: SolicitudDeEmpresa) {
+    if (!anterior.nit || anterior.nit === nit) return;
+    const impedimentos = await this.dependencias.avisos.impedimentosAlCambiarElNit(operador);
+    if (impedimentos.length > 0) throw new NitConConexionActiva(impedimentos);
   }
 
   /** El cambio de estado (inactivar o reactivar) y el cambio de NIT, cada uno con su rastro. */

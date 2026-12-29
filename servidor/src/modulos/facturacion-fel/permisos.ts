@@ -2,6 +2,36 @@ import type { DefinicionPermiso, PermisosDeSoporte } from '../core/modulos-siste
 
 export const PERMISOS_DE_FACTURACION_FEL: readonly DefinicionPermiso[] = [
   {
+    clave: 'facturacion-fel.conexiones.ver',
+    descripcion: 'Ver las conexiones con certificadores de facturas',
+    enPreparacion: true,
+  },
+  {
+    clave: 'facturacion-fel.conexiones.crear',
+    descripcion: 'Crear conexiones con un certificador',
+    enPreparacion: true,
+  },
+  {
+    clave: 'facturacion-fel.conexiones.editar',
+    descripcion: 'Cambiar el nombre o el contrato de una conexión',
+    enPreparacion: true,
+  },
+  {
+    clave: 'facturacion-fel.conexiones.cambiar-credenciales',
+    descripcion: 'Escribir las credenciales del certificador (pide su contraseña)',
+    enPreparacion: true,
+  },
+  {
+    clave: 'facturacion-fel.conexiones.activar',
+    descripcion: 'Activar, retirar y cerrar conexiones',
+    enPreparacion: true,
+  },
+  {
+    clave: 'facturacion-fel.conexiones.probar',
+    descripcion: 'Probar la conexión con el certificador',
+    enPreparacion: true,
+  },
+  {
     clave: 'facturacion-fel.datos-del-emisor.ver',
     descripcion: 'Ver los datos del emisor y las resoluciones de la SAT',
     enPreparacion: true,
@@ -21,7 +51,10 @@ export const PERMISOS_DE_FACTURACION_FEL: readonly DefinicionPermiso[] = [
 
 /** Qué puede escribir soporte en este módulo; lo demás le toca a la empresa. */
 export const PERMISOS_DE_SOPORTE_DE_FACTURACION_FEL: PermisosDeSoporte = {
-  // La marca de práctica es solo de soporte; lo que sale en las facturas lo escribe la empresa.
-  configura: { 'facturacion-fel.practica': ['marcar'] },
-  soloEmpresa: { 'facturacion-fel.datos-del-emisor': ['editar'] },
+  // Soporte marca la práctica y prueba la conexión; las credenciales y lo que sale en las facturas son de la empresa.
+  configura: { 'facturacion-fel.practica': ['marcar'], 'facturacion-fel.conexiones': ['probar'] },
+  soloEmpresa: {
+    'facturacion-fel.datos-del-emisor': ['editar'],
+    'facturacion-fel.conexiones': ['crear', 'editar', 'cambiar-credenciales', 'activar'],
+  },
 };
