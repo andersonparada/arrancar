@@ -1,4 +1,4 @@
-import { esMayor, esPositiva, sinCeros } from '../cantidades';
+import { esMayor, esPositiva, sinCeros, sumar } from '../cantidades';
 import {
   conCantidad,
   propuestaDe,
@@ -26,8 +26,24 @@ export function diferenciasDe(detalles: unknown): DiferenciasPorExplicar | null 
 /** «Se echó a perder o se dañó» solo tiene sentido si se sacó más de lo normal. */
 export const sacoMas = (fila: FilaDeLote): boolean => esMayor(fila.cantidad || '0', propuestaDe(fila));
 
-export const salieronMenos = ({ producida, preparada }: EdicionDeLote): boolean =>
-  esMayor(preparada || '0', producida || '0');
+/** Todo lo que salió de la tanda, bueno y dañado: es lo que el servidor compara con lo preparado. */
+const salidaTotal = ({ producida, danada }: EdicionDeLote): string => sumar(producida, danada);
+
+export const salieronMenos = (edicion: EdicionDeLote): boolean =>
+  esMayor(edicion.preparada || '0', salidaTotal(edicion));
+
+export const salieronDeMas = (edicion: EdicionDeLote): boolean =>
+  esMayor(salidaTotal(edicion), edicion.preparada || '0');
+
+/**
+ * Cambiar lo dañado anula lo respondido sobre el rendimiento, salvo «se echó a perder» mientras lo dañado todavía
+ * pueda explicar la diferencia (con más salida que lo preparado ya no la explica).
+ */
+export function conDanado(edicion: EdicionDeLote, danada: string): EdicionDeLote {
+  const nueva = { ...edicion, danada };
+  const sigue = nueva.respuestaDelRendimiento === 'perdio' && !salieronDeMas(nueva);
+  return { ...nueva, respuestaDelRendimiento: sigue ? 'perdio' : null };
+}
 
 export function contestarIngrediente(fila: FilaDeLote, contestacion: Contestacion): FilaDeLote {
   if (contestacion === 'anote_mal') return conCantidad(fila, propuestaDe(fila));
@@ -91,4 +107,21 @@ export function preguntasPendientes(edicion: EdicionDeLote, por: DiferenciasPorE
   return deFilas || delRendimiento;
 }
 
-export const textoDeLaTanda = (cantidad: string, unidad: string): string => `${sinCeros(cantidad || '0')} ${unidad}`;
+const textoDeLaTanda = (cantidad: string, unidad: string): string => `${sinCeros(cantidad || '0')} ${unidad}`;
+
+/** Con algo dañado anotado, el título dice el total y sus dos partes: nada de lo escrito queda sin verse. */
+export function tituloDeRendimiento(edicion: EdicionDeLote, unidad: string): string {
+  const preparo = `Preparó para ${textoDeLaTanda(edicion.preparada, unidad)} y salieron`;
+  if (!esPositiva(edicion.danada)) return `${preparo} ${textoDeLaTanda(edicion.producida, unidad)}`;
+  const partes = `${sinCeros(edicion.producida)} buenos y ${sinCeros(edicion.danada)} dañados`;
+  return `${preparo} ${textoDeLaTanda(salidaTotal(edicion), unidad)}: ${partes}`;
+}
+
+/** Las ayudas de las respuestas del rendimiento cuando ya hay algo dañado anotado. */
+export function ayudasDeRendimiento(edicion: EdicionDeLote, unidad: string) {
+  if (!esPositiva(edicion.danada)) return {};
+  const entran = textoDeLaTanda(edicion.producida, unidad);
+  const normal = `Entran ${entran} a la bodega; los ${sinCeros(edicion.danada)} dañados van aparte.`;
+  const repetidos = '¿Contó los dañados entre los buenos? Toque aquí y escriba solo los buenos.';
+  return { ayudaNormal: normal, ayudaDeAnoteMal: salieronDeMas(edicion) ? repetidos : undefined };
+}

@@ -4,12 +4,14 @@ import { esPositiva } from '../../composables/cantidades';
 import { type EdicionDeLote, type FilaDeLote } from '../../composables/lotes/edicion-de-lote';
 import {
   contestarIngrediente,
+  ayudasDeRendimiento,
   contestarRendimiento,
   hayPreguntaNueva,
   sacoMas,
+  salieronDeMas,
   salieronMenos,
-  textoDeLaTanda,
   tituloDeIngrediente,
+  tituloDeRendimiento,
   type Contestacion,
   type DiferenciasPorExplicar,
 } from '../../composables/lotes/que-paso';
@@ -18,7 +20,13 @@ import PreguntaQuePaso from './PreguntaQuePaso.vue';
 import ProductoDanado from './ProductoDanado.vue';
 
 /** Lo que no coincide con la receta, para que quien anota diga qué pasó, una diferencia a la vez. */
-const props = defineProps<{ por: DiferenciasPorExplicar; unidad: string; errores: Record<string, string> }>();
+const props = defineProps<{
+  por: DiferenciasPorExplicar;
+  unidad: string;
+  errores: Record<string, string>;
+  /** Tocó «Algo se echó a perder». */
+  algoSePerdio?: boolean;
+}>();
 const edicion = defineModel<EdicionDeLote>({ required: true });
 /** «Anoté mal»: el renglón, o `null` si es la del rendimiento. */
 const emit = defineEmits<{ anoteMal: [renglonId: string | null] }>();
@@ -82,9 +90,13 @@ watch(
     </PreguntaQuePaso>
     <PreguntaQuePaso
       v-if="por.rendimiento"
-      :titulo="`Preparó para ${textoDeLaTanda(edicion.preparada, unidad)} y salieron ${textoDeLaTanda(edicion.producida, unidad)}`"
+      v-bind="ayudasDeRendimiento(edicion, unidad)"
+      :titulo="tituloDeRendimiento(edicion, unidad)"
       :elegida="edicion.respuestaDelRendimiento"
       :puede-haber-perdida="salieronMenos(edicion)"
+      :perdida-anotada="esPositiva(edicion.danada)"
+      :pidio-anotar="algoSePerdio"
+      :no-explica="salieronDeMas(edicion)"
       @contestar="contestarSalida"
     >
       <ProductoDanado v-model="edicion" :unidad="unidad" :errores="errores" />

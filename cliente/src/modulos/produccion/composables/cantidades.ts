@@ -9,6 +9,8 @@ export const deDiezmilesimas = (valor: number): string => String(valor / ESCALA)
 /** «75.0000» → «75», «6.6700» → «6.67». */
 export const sinCeros = (texto: string): string => deDiezmilesimas(aDiezmilesimas(texto));
 
+export const sumar = (a: string, b: string): string => deDiezmilesimas(aDiezmilesimas(a) + aDiezmilesimas(b));
+
 export const restar = (de: string, cuanto: string): string =>
   deDiezmilesimas(Math.max(0, aDiezmilesimas(de) - aDiezmilesimas(cuanto)));
 

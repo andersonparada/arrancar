@@ -9162,4 +9162,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-29** — PRO-1c y PRO-2c (pantallas): Recetas (lista, cuatro pasos y ficha), «Hice un lote» con «¿Qué pasó?», y la
   lista y la ficha de los lotes con anulación; dos consultas nuevas para anotar sin ver las recetas. Falta PRO-3 antes de
   llegar a `main`. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §20.
-
+- **2026-12-29 · PRO-2d (la pregunta del rendimiento).** «¿Qué pasó?» ya no esconde lo dañado anotado ni ofrece una
+  respuesta que lo contradiga: dice el total con sus partes y, si salieron de más, avisa del doble conteo. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §21.

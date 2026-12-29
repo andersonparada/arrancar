@@ -64,6 +64,7 @@ const cambiar = (datos: Partial<EdicionDeLote>): void => void (edicion.value = {
         :por="preguntas"
         :unidad="propuesta.unidadNombre"
         :errores="errores"
+        :algo-se-perdio="algoSePerdio"
         @anote-mal="emit('anoteMal', $event)"
       />
       <ProductoDanado v-if="muestraDanado" v-model="edicion" :unidad="propuesta.unidadNombre" :errores="errores" />

@@ -480,6 +480,7 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-1c** (hecho) | Pantallas de recetas | frontend | 1b | Edición pura; aviso de tipo de artículo |
 | **PRO-2** (hecho, falta la revisión estricta) | Guardar y anular lotes, con pérdidas y «Se perdió todo» | backend | 0b, 1a | A1, A2, A3 y G; doble toque; sin una de las bodegas; sin ver costos |
 | **PRO-2c** (hecho) | «Hice un lote», «¿Qué pasó?» y lista | frontend | 2 | 98 de 100; menos de 10 % no pregunta; el enlace siempre está |
+| **PRO-2d** (hecho) | La pregunta del rendimiento con lo dañado anotado (§21) | frontend | 2c | 100 buenos y 20 dañados contra 100; 70 y 10; corregir lo dañado |
 | **PRO-3** | Contabilidad: roles, listas de §10.3, partida y anulación del lote, pregunta inicial | backend y pantalla pequeña | 2 | Partidas de A1 y A2; Ganadería conserva su cuenta; Cultivos no cambia |
 | **PRO-4a** | Ventas: `preparar_venta`, descarga por receta, pedidos, combos, «Por descargar», cierre de mes | backend | 0a, 0c, 1a | C y D; falta vainilla; dos cajas a la vez; banano suelto y en el split; el mes no cierra |
 | **PRO-4b** | Ventas: anular, devolver con tres respuestas, causa por ingrediente, impedimento al apagar | backend | 4a | H con las tres respuestas; devolver en dos partes sin restos; causas distintas |
@@ -639,4 +640,18 @@ pantalla no calcula cantidades ni sabe el porcentaje que pide explicación: lo d
 - Agregar en «Hice un lote» un ingrediente que no está en la receta (el servidor ya lo admite, con nota).
 - Foto en las tarjetas de recetas: los artículos no tienen foto.
 - Pregunta inicial de sueldos y gas: PRO-3.
+
+## 21. PRO-2d: cómo quedó (la pregunta del rendimiento con lo dañado)
+
+**Causa.** El servidor compara `buenos + dañados` con lo preparado; la pantalla armaba la pregunta solo con los buenos.
+
+**Decisiones**
+- Con algo dañado, el título dice el total y sus partes: «Preparó para 100 frascos y salieron 120 frascos: 100 buenos y 20 dañados».
+- La casilla de lo dañado y su causa siguen a la vista dentro de la pregunta. «Algo se echó a perder» también la muestra ahí aunque no haya nada anotado todavía.
+- «Es por lo que se echó a perder» solo se ofrece si el total no pasa de lo preparado; si salieron de más, lo dañado no explica la diferencia.
+- La ayuda de «Así sale normalmente» ya no dice «No se perdió nada»: dice cuántos entran a la bodega y que los dañados van aparte. Si además salieron de más, «Anoté mal» pregunta si contó los dañados entre los buenos.
+- Cambiar lo dañado anula lo contestado sobre el rendimiento, salvo «se echó a perder» mientras todavía pueda explicarlo.
+
+**Pendiente**
+- En un ingrediente con pregunta del que se sacó **menos** de lo normal, «Algo se echó a perder» no muestra su casilla (no hay nada anotado que esconder).
 
