@@ -49,6 +49,9 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **05:12 (29-12), publicado:** `main` = `2f2838d0` (suite s84 en verde: servidor 28,135, cliente 8,484, generador 55; demo de enero 61 de 61). Trae mapa de parcelas, «Ya me dieron la factura», medio asueto a destajo, Factura electrónica
+  B7, C1, C2, C6 y C7, Producción PRO-1 a PRO-4c (apagada) y QA-21. **En marcha:** `fel-3.js` (C3 a C5 aprobados, falta C8), `produccion-3.js` (PRO-5 y 5c aprobados), `me-llego.js` (B2 aprobado) y `detalles-4.js` (`t_det4a`, `t_det4b`).
+  **Preguntas al dueño, sin frenar:** ¿avisar o impedir al aprobar una planilla con un asueto que aún no llega? (recomendado: avisar); ¿el aporte de un socio va directo a capital? (recomendado: sí, lo valida el contador).
 - **04:20 (29-12):** s83 no sirvió: una prueba del cliente (`contrasena-pendiente`) no terminaba y dos dobles del límite de solicitudes estaban incompletos; corregidos (no eran fallas de la aplicación). **QA-21 unido** (`planes-2026-12-28/QA-21.md`):
   cifras al centavo y sin fallos de permisos. **Suite s84 corriendo** con todo `union-c`, hasta Producción PRO-4c y QA-21. Si el cliente no termina en 15 minutos, mirar primero si una prueba quedó en un ciclo.
 - **03:50 (29-12):** la rama **`presupuestos`** (local y origin, `97603db8`) tiene Presupuestos completo (A1 a A7, QA-20; restos en `restos/PRES-A6S-A7-QA-20.md`) y `union-c` al día. No va a `main` antes del 15-02-2027.
