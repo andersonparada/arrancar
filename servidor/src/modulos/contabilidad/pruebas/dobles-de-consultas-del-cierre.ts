@@ -74,6 +74,9 @@ export class ConsultasDelCierreFijas implements ConsultasDelCierre {
   sinTercero: LineasSinTerceroDeCuenta[] = [];
   lineasSinTercero = async () => this.sinTercero;
 
+  produccion = { manoDeObra: { pasado: 0, gastado: 0 }, gastosIndirectos: { pasado: 0, gastado: 0 } };
+  costosDeProduccion = async () => this.produccion;
+
   corregidos: CorregidoDespues[] = [];
 
   async corregidoDespuesDe(): Promise<CorregidoDespues[]> {

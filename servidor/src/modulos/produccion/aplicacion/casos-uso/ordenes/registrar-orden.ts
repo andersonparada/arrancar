@@ -101,10 +101,17 @@ export class RegistrarOrden {
     };
     await repositorio.agregar(nueva, operador.empresaId);
     await publicadorDeEventos.publicar([eventoDeOrdenTerminada(operador, nueva, { salida, entrada })]);
+    await this.anotarLoQueYaCambio(operador, salida);
     // Los avisos de una pérdida hablan de IVA: quien no ve costos no los recibe.
     const dePerdidas = vista.verCostos ? perdidas.flatMap((perdida) => perdida.avisos) : [];
     const avisos = [...new Set([...lote.gastos.avisos, ...dePerdidas])];
     return { orden: await this.ficha(nueva.orden.id, vista), avisos };
+  }
+
+  /** Un lote con fecha anterior puede llegar después de un flete que ya le toca su parte. */
+  private anotarLoQueYaCambio(operador: Operador, { consumos }: Salida): Promise<void> {
+    const movimientos = consumos.flatMap((consumo) => consumo.movimientoId ?? []);
+    return this.dependencias.diferencias.ejecutar(operador, { movimientos, documentos: [], eventoId: null });
   }
 
   private async ficha(id: string, vista: VistaDeOrdenes): Promise<OrdenDto> {

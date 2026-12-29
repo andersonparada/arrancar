@@ -36,6 +36,10 @@ export class InventarioDeOrdenesEnMediador extends InventarioEnMediador implemen
     return mediador.enviar(operador, 'inventarios.anular_perdida_de_produccion', datos);
   }
 
+  ajustarCosto(operador: Operador, datos: Datos<'inventarios.ajustar_costo_de_origen'>) {
+    return mediador.enviar(operador, 'inventarios.ajustar_costo_de_origen', datos);
+  }
+
   async anularDocumento(operador: Operador, datos: Datos<'inventarios.anular_documento_de_origen'>) {
     await mediador.enviar(operador, 'inventarios.anular_documento_de_origen', datos);
   }

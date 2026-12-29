@@ -14,7 +14,12 @@ import { RevisarCierreDeProduccion } from './revisar-cierre.js';
 const operador = operadorDePrueba();
 const permisos = { puedeAprobar: false, puedeAnular: true };
 
-function dobles(estado = 'terminada') {
+function dobles({
+  estado = 'terminada',
+  puestasAlDia = [] as string[],
+  lotesPendientes = 0,
+  contabilidad = false,
+} = {}) {
   const llamadas: string[] = [];
   const anotar = (nombre: string) => vi.fn(async () => (llamadas.push(nombre), { avisos: [] }));
   const inventario = {
@@ -32,10 +37,21 @@ function dobles(estado = 'terminada') {
     documentoDeEntradaId: 'e',
   };
   const auditoria = new AuditoriaEnMemoria();
+  const costos = {
+    vigentesDe: async () => puestasAlDia,
+    pendientes: async () => Array.from({ length: lotesPendientes }, () => ({})),
+    hayLotesEn: async () => true,
+  };
+  const deshacedor = {
+    deshacer: async (_o: unknown, { actualizacionId }: { actualizacionId: string }) =>
+      void llamadas.push(`deshacer ${actualizacionId}`),
+  };
   const publicadorDeEventos = new PublicadorEventosEnMemoria();
   const dependencias = {
     ...{ unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), reloj: new RelojFijo('2026-03-28') },
-    ...{ auditoria, publicadorDeEventos, inventario },
+    ...{ auditoria, publicadorDeEventos, inventario, costos, deshacedor },
+    pregunta: { llevaContabilidad: async () => contabilidad },
+    politica: { paraEmpresa: async () => ({ incluirManoDeObra: false }) },
     repositorio: {
       bloquear: async () => ({ orden, consumos: [{ articuloId: 'fresa' }], ajusteIds: ['a'] }),
       anular: async () => void llamadas.push('anular'),
@@ -61,8 +77,8 @@ describe('anular un lote', () => {
     const { orden } = await anular(doble.dependencias);
 
     expect(doble.llamadas).toEqual([
-      ...['mes', 'candados', 'perdida'],
-      ...['entrada_de_produccion', 'salida_a_produccion', 'anular'],
+      ...['anular', 'mes', 'candados', 'perdida'],
+      ...['entrada_de_produccion', 'salida_a_produccion'],
     ]);
     expect(orden).not.toHaveProperty('costos');
     expect(doble.auditoria.acciones()).toEqual(['produccion.ordenes:anular']);
@@ -79,13 +95,41 @@ describe('anular un lote', () => {
   });
 
   it('no anula dos veces', async () => {
-    await expect(anular(dobles('anulada').dependencias)).rejects.toMatchObject({ codigo: 'lote_ya_anulado' });
+    await expect(anular(dobles({ estado: 'anulada' }).dependencias)).rejects.toMatchObject({
+      codigo: 'lote_ya_anulado',
+    });
   });
 
   it('avisa al cerrar el mes de las pérdidas rechazadas', async () => {
     const respuesta = await new RevisarCierreDeProduccion(dobles().dependencias).ejecutar(operador, '2026-03-01');
 
     expect(respuesta).toMatchObject({ hallazgos: [{ nivel: 'aviso', codigo: 'perdida_rechazada_de_lote' }] });
+  });
+
+  it('antes de mover nada deshace las puestas al día, de la última a la primera', async () => {
+    const doble = dobles({ puestasAlDia: ['dos', 'una'] });
+
+    await anular(doble.dependencias);
+
+    expect(doble.llamadas.slice(0, 3)).toEqual(['deshacer dos', 'deshacer una', 'anular']);
+  });
+});
+
+describe('el cierre del mes', () => {
+  const codigos = async (periodo: string, opciones: Parameters<typeof dobles>[0]) =>
+    (await new RevisarCierreDeProduccion(dobles(opciones).dependencias).ejecutar(operador, periodo))!.hallazgos.map(
+      ({ codigo, nivel }) => `${codigo}:${nivel}`,
+    );
+
+  it('los costos por poner al día avisan de enero a noviembre y en diciembre no dejan cerrar', async () => {
+    expect(await codigos('2026-11-01', { lotesPendientes: 3 })).toContain('costos_de_lotes_por_poner_al_dia:aviso');
+    expect(await codigos('2026-12-01', { lotesPendientes: 3 })).toContain('costos_de_lotes_por_poner_al_dia:bloquea');
+  });
+
+  it('en diciembre, con Contabilidad y sin sueldos en el costo, avisa; en otro mes o sin ella, no', async () => {
+    expect(await codigos('2026-12-01', { contabilidad: true })).toContain('lotes_sin_sueldos_ni_gas:aviso');
+    expect(await codigos('2026-12-01', {})).not.toContain('lotes_sin_sueldos_ni_gas:aviso');
+    expect(await codigos('2026-11-01', { contabilidad: true })).not.toContain('lotes_sin_sueldos_ni_gas:aviso');
   });
 });
 

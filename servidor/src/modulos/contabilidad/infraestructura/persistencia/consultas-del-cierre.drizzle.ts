@@ -39,6 +39,8 @@ import type { CorregidoDespues } from '../../dominio/cierre/lo-corregido-despues
 import { corregidoDespuesDe } from './corregido-despues.js';
 import type { Conciliatoria, CorteDeConciliatorias } from '../../dominio/cierre/conciliatorias.js';
 import { conciliatoriasAlCorte } from './conciliatorias.js';
+import { costosDeProduccionDelMes } from './costos-de-produccion-del-mes.js';
+import type { CostosDeProduccionDelMes } from '../../dominio/cierre/costos-de-produccion.js';
 
 /** Las partidas contabilizadas del período. */
 const delPeriodo = ({ ejercicio, mes }: ClaveDePeriodo) =>
@@ -58,6 +60,10 @@ async function contar(consulta: PromiseLike<Array<{ total: number }>>): Promise<
 
 /** Lecturas de la lista de control del cierre: las tablas tienen seguridad por empresa (RLS). */
 export class ConsultasDelCierreDrizzle implements ConsultasDelCierre {
+  costosDeProduccion(clave: ClaveDePeriodo): Promise<CostosDeProduccionDelMes> {
+    return costosDeProduccionDelMes(clave);
+  }
+
   lineasSinTercero(clave: ClaveDePeriodo): Promise<LineasSinTerceroDeCuenta[]> {
     return lineasSinTerceroDelMes(clave);
   }

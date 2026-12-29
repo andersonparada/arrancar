@@ -11,6 +11,7 @@ const NOMBRES_DE_MODULO: Record<string, string> = {
   'libro-de-compras': 'Libro de compras',
   multimoneda: 'Multimoneda',
   planilla: 'Planilla',
+  produccion: 'Recetas y producción',
 };
 
 export const REVISE_LO_RESUELTO =

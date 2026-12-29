@@ -3,6 +3,10 @@ import type { Correlativos } from '../../../../core/compartido/aplicacion/correl
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { DeshacedorDeActualizaciones } from '../costos/deshacer-actualizacion.js';
+import type { RegistrarDiferenciasDeCosto } from '../costos/registrar-diferencias.js';
+import type { PreguntaDeCostos } from '../../puertos/pregunta-de-costos.js';
+import type { RepositorioDeCostos } from '../../puertos/repositorio-de-costos.js';
 import type { ConsultasDeOrdenes } from '../../puertos/consultas-de-ordenes.js';
 import type { ConsultasDeRecetas } from '../../puertos/consultas-de-recetas.js';
 import type { InventarioParaOrdenes } from '../../puertos/inventario-para-ordenes.js';
@@ -23,4 +27,8 @@ export interface DependenciasDeOrdenes {
   recetas: ConsultasDeRecetas;
   inventario: InventarioParaOrdenes;
   politica: LectorDePoliticaDeProduccion;
+  costos: RepositorioDeCostos;
+  diferencias: RegistrarDiferenciasDeCosto;
+  deshacedor: DeshacedorDeActualizaciones;
+  pregunta: Pick<PreguntaDeCostos, 'llevaContabilidad'>;
 }

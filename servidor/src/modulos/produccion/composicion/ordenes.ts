@@ -8,6 +8,10 @@ import { ListarOrdenes, ObtenerOrden } from '../aplicacion/casos-uso/ordenes/con
 import type { DependenciasDeOrdenes } from '../aplicacion/casos-uso/ordenes/dependencias-de-ordenes.js';
 import { RegistrarOrden } from '../aplicacion/casos-uso/ordenes/registrar-orden.js';
 import { RevisarCierreDeProduccion } from '../aplicacion/casos-uso/ordenes/revisar-cierre.js';
+import { DeshacedorDeActualizaciones } from '../aplicacion/casos-uso/costos/deshacer-actualizacion.js';
+import { RegistrarDiferenciasDeCosto } from '../aplicacion/casos-uso/costos/registrar-diferencias.js';
+import { PreguntaDeCostosEnConfiguracion } from '../infraestructura/pregunta-de-costos-en-configuracion.js';
+import { dependenciasDeCostos } from './costos.js';
 import { OrdenesControlador } from '../http/ordenes.controlador.js';
 import { rutasOrdenes } from '../http/ordenes.rutas.js';
 import { InventarioDeOrdenesEnMediador } from '../infraestructura/inventario-de-ordenes-en-mediador.js';
@@ -18,8 +22,13 @@ import { PoliticaDeProduccionEnConfiguracion } from '../infraestructura/politica
 
 function dependenciasDeOrdenes(): DependenciasDeOrdenes {
   const { unidadDeTrabajo, auditoria, reloj, correlativos, publicadorDeEventos } = dependenciasCompartidas();
+  const deCostos = dependenciasDeCostos();
   return {
     ...{ unidadDeTrabajo, auditoria, reloj, correlativos, publicadorDeEventos },
+    costos: deCostos.costos,
+    diferencias: new RegistrarDiferenciasDeCosto(deCostos),
+    deshacedor: new DeshacedorDeActualizaciones(deCostos),
+    pregunta: new PreguntaDeCostosEnConfiguracion(),
     repositorio: new RepositorioDeOrdenesDrizzle(),
     consultas: new ConsultasDeOrdenesDrizzle(),
     recetas: new ConsultasDeRecetasDrizzle(),

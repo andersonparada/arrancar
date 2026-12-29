@@ -1,4 +1,5 @@
 import type { Conciliatoria, CorteDeConciliatorias } from '../../dominio/cierre/conciliatorias.js';
+import type { CostosDeProduccionDelMes } from '../../dominio/cierre/costos-de-produccion.js';
 import type { ResultadosDeLaApertura } from '../../dominio/cierre/resultados-de-la-apertura.js';
 import type { CorregidoDespues } from '../../dominio/cierre/lo-corregido-despues.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
@@ -142,6 +143,8 @@ export interface ConsultasDelCierre {
   manualesEnCuentasDeControl(clave: ClaveDePeriodo): Promise<number>;
   /** Las líneas contabilizadas del mes sin tercero en cuentas que lo piden, por cuenta (CT-TER-B). */
   lineasSinTercero(clave: ClaveDePeriodo): Promise<LineasSinTerceroDeCuenta[]>;
+  /** Lo que el mes pasó al costo de lo hecho contra lo que sus cuentas de gasto tienen. */
+  costosDeProduccion(clave: ClaveDePeriodo): Promise<CostosDeProduccionDelMes>;
   /** Lo que traen de ventas, gastos y resultado las partidas de apertura. */
   resultadosDeLaApertura(): Promise<ResultadosDeLaApertura>;
   /** Las correcciones de lo recogido por la apertura con fecha posterior al corte (CT-ORI-h). */

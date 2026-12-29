@@ -12,6 +12,7 @@
 import { DE_LA_APLICACION_DE_CULTIVOS, INTERNAS_DE_CULTIVOS } from './ejecucion-de-funciones-de-cultivos.js';
 import { DE_LA_APLICACION_DE_FACTURACION_FEL } from './ejecucion-de-funciones-de-facturacion-fel.js';
 import { DE_LA_APLICACION_DE_PLANILLA, INTERNAS_DE_PLANILLA } from './ejecucion-de-funciones-de-planilla.js';
+import { DE_LA_APLICACION_DE_PRODUCCION, INTERNAS_DE_PRODUCCION } from './ejecucion-de-funciones-de-produccion.js';
 
 const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'bancos.ajustes_que_dependen_del_formato(uuid)',
@@ -94,7 +95,12 @@ export const FUNCIONES_DE_LA_APLICACION: readonly string[] = [
   ...DE_LA_APLICACION_DE_CULTIVOS,
   ...DE_LA_APLICACION_DE_PLANILLA,
   ...DE_LA_APLICACION_DE_FACTURACION_FEL,
+  ...DE_LA_APLICACION_DE_PRODUCCION,
 ];
 
 /** Las que solo llaman otras funciones: `arrancar_app` no las ejecuta. */
-export const FUNCIONES_INTERNAS: readonly string[] = [...INTERNAS_DE_CULTIVOS, ...INTERNAS_DE_PLANILLA];
+export const FUNCIONES_INTERNAS: readonly string[] = [
+  ...INTERNAS_DE_CULTIVOS,
+  ...INTERNAS_DE_PLANILLA,
+  ...INTERNAS_DE_PRODUCCION,
+];

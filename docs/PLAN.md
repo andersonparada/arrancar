@@ -9203,3 +9203,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   preguntan si se había preparado y qué se perdió, «Por descargar» lista los ingredientes y la ficha de la receta muestra
   «Preparados y vendidos». Con Producción apagada no se nombra. Falta su revisión. Detalle en
   `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §24.
+- **2026-12-29 · PRO-5 (costos que cambian después del lote, servidor).** Lo que sube o baja después de anotar un lote se
+  guarda como diferencia; «Poner al día todo» lo pasa a lo producido y sigue la cadena, se puede deshacer, el cierre del
+  mes lo avisa (en diciembre no deja cerrar) y Producción no se apaga con costos pendientes. Falta su pantalla (PRO-5c)
+  y la revisión estricta. Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §25.

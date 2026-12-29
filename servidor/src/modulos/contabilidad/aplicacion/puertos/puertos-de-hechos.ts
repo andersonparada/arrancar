@@ -101,6 +101,9 @@ export const LLAVES_DEL_DOCUMENTO = [
   'cosechaId',
   'cierreId',
   'plantacionId',
+  // Producción: el lote y su puesta al día; un recálculo reprocesado tras anular el lote no queda huérfano.
+  'ordenId',
+  'actualizacionId',
   // Activos fijos: sin ella no se halla el alta de una nota y la anulación de su exceso no la esperaría (CT-ORI-e).
   'mejoraId',
 ] as const;

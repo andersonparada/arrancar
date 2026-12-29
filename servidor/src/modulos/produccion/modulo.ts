@@ -1,11 +1,13 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { respuestaDeLlavesDeEnlace } from './composicion/llaves-de-enlace.js';
+import { rutasDeCostos } from './composicion/costos.js';
 import { rutasDeOrdenes } from './composicion/ordenes.js';
 import { rutasDePreguntaDeCostos } from './composicion/pregunta-de-costos.js';
 import { rutasDeRecetas } from './composicion/recetas.js';
 import { atenderVentas } from './composicion/ventas.js';
 import { configuracionDeProduccion } from './configuracion.js';
+import { impedimentoDeCostos } from './infraestructura/impedimentos-al-desactivar.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { RECURSOS_SENSIBLES_DE_PRODUCCION } from './recursos-sensibles.js';
 // generador: importaciones
@@ -16,6 +18,7 @@ export const moduloProduccion: DefinicionModulo = {
   nombre: 'Recetas y producción',
   descripcion: 'Recetas y lotes: lo que se hace aquí con sus ingredientes y su costo',
   dependeDe: ['inventarios'],
+  impedimentosAlDesactivar: { produccion: impedimentoDeCostos },
   permisosDeSoporte,
   recursosSensibles: RECURSOS_SENSIBLES_DE_PRODUCCION,
   permisos: [
@@ -31,7 +34,8 @@ export const moduloProduccion: DefinicionModulo = {
     { clave: 'produccion.costos.ver', descripcion: 'Ver los sueldos, el gas y los costos de lo que se hace aquí' },
     {
       clave: 'produccion.costos.actualizar',
-      descripcion: 'Decidir si los sueldos y el gas entran al costo de lo que se hace aquí',
+      descripcion:
+        'Decidir si los sueldos y el gas entran al costo, y poner al día (o deshacer) los costos de lo que se hace aquí',
     },
     // generador: permisos
   ],
@@ -40,6 +44,7 @@ export const moduloProduccion: DefinicionModulo = {
     rutasDeRecetas(),
     rutasDeOrdenes(),
     rutasDePreguntaDeCostos(),
+    rutasDeCostos(),
     respuestaDeLlavesDeEnlace(),
     atenderVentas(),
     // generador: rutas
