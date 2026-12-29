@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
-import { usuarioDeLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioDeEntradasPorFacturar } from '../../aplicacion/puertos/entradas-por-facturar.js';
+import { delMismoUsuario, tomarCandadoDeLaClave } from './candado-de-la-clave.js';
 import { documentos } from './documentos.tablas.js';
 import { FotosDeValesDrizzle } from './fotos-de-vales.drizzle.js';
 import { RenglonesPorFacturarDrizzle } from './renglones-por-facturar.drizzle.js';
@@ -12,14 +12,11 @@ export class RepositorioDeEntradasPorFacturarDrizzle implements RepositorioDeEnt
   private readonly fotos = new FotosDeValesDrizzle();
 
   async reservarClave(clave: string) {
-    const transaccion = transaccionEnCurso();
-    await transaccion.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(concat_ws(':', 'inventarios.clave', ${clave}::text), 0))`,
-    );
-    const [fila] = await transaccion
+    await tomarCandadoDeLaClave(clave);
+    const [fila] = await transaccionEnCurso()
       .select({ documentoId: documentos.id, hashDelContenido: documentos.hashDelContenido })
       .from(documentos)
-      .where(and(eq(documentos.claveDeIdempotencia, clave), sql`creado_por = ${sql.raw(usuarioDeLaTransaccion)}`));
+      .where(and(eq(documentos.claveDeIdempotencia, clave), delMismoUsuario()));
     return fila ? { documentoId: fila.documentoId, hashDelContenido: fila.hashDelContenido! } : null;
   }
 

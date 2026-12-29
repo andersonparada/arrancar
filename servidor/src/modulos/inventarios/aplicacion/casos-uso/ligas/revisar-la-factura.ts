@@ -26,9 +26,14 @@ export function exigirLigable(documento: DocumentoPorLigar | null): DocumentoPor
   return documento;
 }
 
-/** La línea es del documento, de inventario y su costo está en el puente. @throws LineaQueNoSeLiga. */
+/**
+ * La línea es del documento, de inventario y su costo está en el puente. Se revisa con el candado ya tomado: ahí se ve
+ * si mientras tanto anularon la factura.
+ * @throws LineaQueNoSeLiga, DocumentoQueNoSeLiga.
+ */
 export function exigirLineaLigable(linea: LineaDeCompra | undefined, documentoId: string): LineaDeCompra {
   if (!linea || linea.documentoId !== documentoId) throw new RecursoNoEncontrado('La línea');
+  if (!linea.documentoVigente) throw new DocumentoQueNoSeLiga('El documento está anulado en el libro.');
   if (linea.descartada) throw new LineaQueNoSeLiga('La línea se descartó en «Por recibir».');
   if (!linea.esInventario || linea.enPuente === false)
     throw new LineaQueNoSeLiga('Marque la línea como inventario en el Libro de compras antes de ligarla.');

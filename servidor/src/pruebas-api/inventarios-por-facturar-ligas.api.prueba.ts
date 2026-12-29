@@ -2,6 +2,7 @@
  * «Me llegó» (ME-LLEGO, B3): ligar la factura a lo que llegó antes, con la diferencia de precio en ambos sentidos,
  * capacidad de la línea, desligar, los avisos de «Recibir» y el orden de candados (B0).
  */
+import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configuracion } from '../configuracion.js';
@@ -30,6 +31,8 @@ afterAll(async () => {
   expect(await cuadreDelKardex(l.base.cuenta.empresaId)).toEqual([]);
 });
 
+/** El mismo pedido como un envío nuevo, con su propia clave. */
+const otroEnvio = <T extends object>(cuerpo: T) => ({ ...cuerpo, claveDeIdempotencia: randomUUID() });
 const desligar = (ligaId: string) => l.propietario.post(`${RUTA_LIGAS}/${ligaId}/anular`, { motivo: 'Era otra' });
 
 describe('ligar la factura a lo que ya llegó', () => {
@@ -51,14 +54,14 @@ describe('ligar la factura a lo que ya llegó', () => {
     expect(await l.detalle(entrada.id)).toMatchObject({ situacion: 'facturada' });
     expect((await porRecibir(e)).filter((x) => x.lineaId === factura.lineaIds[0])).toEqual([]);
     expect(eventos.at(-1)).toMatchObject({ documentoId: liga.ligaId, proveedorId: e.proveedorId });
-    await mal(l.ligar(conMotivo), 'nada_por_ligar');
+    await mal(l.ligar(otroEnvio(conMotivo)), 'nada_por_ligar');
     await mal(l.propietario.post(`${RUTA_POR_FACTURAR}/${entrada.id}/anular`, { motivo: 'No' }), 'entrada_ligada');
 
     await bien(desligar(liga.ligaId));
     expect(await l.saldo(articuloId)).toMatchObject({ saldoValor: '10000.00' });
     expect(await l.detalle(entrada.id)).toMatchObject({ situacion: 'por_facturar' });
     await mal(desligar(liga.ligaId), 'liga_ya_deshecha');
-    await bien(l.ligar(conMotivo));
+    await bien(l.ligar(otroEnvio(conMotivo)));
   });
 
   it('con parte ya salida, la rebaja se reparte entre la bodega y lo que salió', async () => {
@@ -108,7 +111,7 @@ describe('ligar la factura a lo que ya llegó', () => {
     const factura = await l.factura(e, ['11200.00']);
     const cuerpo = cuerpoDeLiga(factura.documentoId, factura.lineaIds[0]!, { movimientoId, cantidad: '40' });
 
-    const respuestas = await Promise.all([l.ligar(cuerpo), l.ligar(cuerpo)]);
+    const respuestas = await Promise.all([l.ligar(cuerpo), l.ligar(otroEnvio(cuerpo))]);
 
     expect(respuestas.map((r) => r.estado).sort()).toEqual([201, 422]);
   });

@@ -12,9 +12,13 @@ import { fijarVariable } from './soporte/escenario-de-ajustes.js';
 import { consultar, HOY, NIT_DE_LA_EMPRESA } from './soporte/escenario-de-documentos.js';
 import {
   bien,
+  CON_IVA,
   cuerpoDeLiga,
   EscenarioDeLigas,
   ligarConTreintaSalidos,
+  FUERA_DEL_LIBRO,
+  PEQUENO,
+  RECIBO,
   RUTA_LIGAS,
   sacar,
 } from './soporte/escenario-de-ligas.js';
@@ -33,22 +37,6 @@ beforeAll(async () => {
 afterAll(async () => {
   expect(await cuadreDelKardex(l.base.cuenta.empresaId)).toEqual([]);
 });
-
-const RECIBO = { tipo: 'recibo', serie: null, autorizacionFel: null };
-const FUERA_DEL_LIBRO = { motivoFueraDelLibro: 'sin_fel', datosFiscalesDelProveedor: null };
-const CON_IVA = {
-  confirmarCambioDeRegimen: true,
-  datosFiscalesDelProveedor: { regimenIva: 'general', regimenIsr: 'utilidades', esAgenteDeRetencionIva: false },
-};
-const PEQUENO = {
-  tipo: 'factura_pequeno_contribuyente',
-  confirmarCambioDeRegimen: true,
-  datosFiscalesDelProveedor: {
-    regimenIva: 'pequeno_contribuyente',
-    regimenIsr: 'utilidades',
-    esAgenteDeRetencionIva: false,
-  },
-};
 
 const desligar = (ligaId: string) => bien(l.propietario.post(`${RUTA_LIGAS}/${ligaId}/anular`, { motivo: 'Era otra' }));
 
@@ -171,7 +159,7 @@ describe('cantidades distintas (casos 10 a 12, 15 y 16)', () => {
 
     const liga = await bien(
       l.ligar({
-        documentoDeCompraId: factura.documentoId,
+        ...{ claveDeIdempotencia: randomUUID(), documentoDeCompraId: factura.documentoId },
         lineas: [{ lineaId: factura.lineaIds[0]!, cantidadFacturada: '30', entradas }],
       }),
     );
@@ -261,7 +249,13 @@ describe('factura especial, bonificación y anular lo ligado (casos 20 y 21)', (
 
     await bien(
       l.propietario.post(`${RUTA_POR_FACTURAR}/${entrada.id}/bajas`, {
-        ...{ fecha: HOY, claseDeBaja: 'bonificacion', motivo: 'Dos de regalo', soporte: 'Vale 9' },
+        ...{
+          claveDeIdempotencia: randomUUID(),
+          fecha: HOY,
+          claseDeBaja: 'bonificacion',
+          motivo: 'Regalo',
+          soporte: '9',
+        },
         renglones: [{ movimientoDeEntradaId: movimientoId, cantidad: '2' }],
       }),
     );

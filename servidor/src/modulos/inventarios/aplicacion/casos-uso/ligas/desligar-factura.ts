@@ -18,7 +18,8 @@ export class DesligarFactura {
 
   /**
    * Deshace una liga y su ajuste (§7): lo ligado vuelve a estar por facturar. No se puede si el documento ya está
-   * autorizado o pagado, si el recibo ligado ya tiene factura o si una nota de crédito tocó lo ligado.
+   * autorizado o pagado, si la factura del recibo ligado rebajó el IVA de lo ligado (una liga posterior a esa factura
+   * sí se deshace) o si una nota de crédito tocó lo ligado.
    * @throws LigaQueNoSeDeshace, LigaYaDeshecha, MesCerrado, ExistenciaNegativa, RecursoNoEncontrado.
    */
   async ejecutar(operador: Operador, pedido: PedidoDeDesligar): Promise<void> {
@@ -53,7 +54,7 @@ export class DesligarFactura {
       liga.renglones.map((r) => r.entradaId),
     );
     const factura = (await ligas.documento(liga.documentoDeCompraId))!;
-    await this.exigirSinFactura(factura);
+    await this.exigirSinRebajaDeSuFactura(factura, liga);
     await vecinos.exigirLibre(operador, factura.id);
     const saldos = await saldosDe(this.dependencias, entradas.keys());
     await almacen.bloquear([...saldos.values()].map((saldo) => saldo.articuloId));
@@ -61,8 +62,8 @@ export class DesligarFactura {
     return { liga, factura };
   }
 
-  private async exigirSinFactura(documento: DocumentoPorLigar): Promise<void> {
-    if (documento.tipo === 'recibo' && (await this.dependencias.ligas.tieneFactura(documento.id)))
+  private async exigirSinRebajaDeSuFactura(documento: DocumentoPorLigar, liga: LigaGuardada): Promise<void> {
+    if (documento.tipo === 'recibo' && (await this.dependencias.ligas.rebajadaPorSuFactura(liga)))
       throw new LigaQueNoSeDeshace('El recibo ligado ya tiene su factura: anúlela primero.');
   }
 

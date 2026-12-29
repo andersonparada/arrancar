@@ -25,6 +25,13 @@ function tomar(capa: Capa, pedido: bigint, costoUnitario: bigint) {
   return { nueva, consumo: { capaId: capa.id, cantidad, valor }, residuo };
 }
 
+/** Lo devuelto antes de la factura deja de contar en lo que de su capa se compra. */
+function anotarLoDevuelto(cambios: Map<string, Capa>, propia: Capa, m: MovimientoDeCosto): void {
+  if (!m.devolucion?.sinFactura) return;
+  const capa = cambios.get(propia.id) ?? propia;
+  cambios.set(capa.id, { ...capa, devueltaSinFactura: (capa.devueltaSinFactura ?? 0n) + m.cantidad });
+}
+
 /**
  * Devolución a proveedor con PEPS (§7.4): rebaja **su propia capa** y, si no alcanza, lo que falta sale de las
  * capas siguientes, todo al costo unitario de la entrada devuelta. No toca la capa más antigua por defecto.
@@ -49,5 +56,6 @@ export function consumirParaDevolucion(capas: readonly Capa[], m: MovimientoDeCo
   }
   if (pendiente > 0n) throw new ExistenciaNegativa(m.fecha, pendiente, { movimientoId: m.id });
   const costo = consumos.reduce((suma, c) => suma + c.valor, 0n);
+  anotarLoDevuelto(cambios, propia, m);
   return { capas: capas.map((c) => cambios.get(c.id) ?? c), consumos, costo, aResultados: residuos };
 }

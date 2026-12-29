@@ -2,8 +2,9 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { documentos as documentosDelLibro } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
-import type { LigaGuardada, LigasPorFacturar } from '../../aplicacion/puertos/ligas-por-facturar.js';
+import type { EnvioDeLiga, LigaGuardada, LigasPorFacturar } from '../../aplicacion/puertos/ligas-por-facturar.js';
 import { aCentavosEnteros, aDiezmilesimas, deCentavosEnteros, deDiezmilesimas } from '../../dominio/decimales.js';
+import { delMismoUsuario, tomarCandadoDeLaClave } from './candado-de-la-clave.js';
 import { documentos } from './documentos.tablas.js';
 import { facturasDeEntradas, renglonesDeFacturasDeEntradas as ligados } from './ligas.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
@@ -40,11 +41,27 @@ export class LigasPorFacturarDrizzle implements LigasPorFacturar {
     };
   }
 
-  async tieneFactura(reciboId: string): Promise<boolean> {
+  async rebajadaPorSuFactura({ documentoDeCompraId, renglones }: LigaGuardada): Promise<boolean> {
     const filas = await transaccionEnCurso()
-      .select({ id: documentosDelLibro.id })
-      .from(documentosDelLibro)
-      .where(and(eq(documentosDelLibro.respaldaDocumentoId, reciboId), eq(documentosDelLibro.estado, 'vigente')))
+      .select({ id: movimientos.id })
+      .from(movimientos)
+      .innerJoin(documentos, eq(documentos.id, movimientos.documentoId))
+      .where(
+        and(
+          eq(documentos.clase, 'rebaja_de_costo'),
+          eq(movimientos.vigente, true),
+          eq(movimientos.documentoDeCompraId, documentoDeCompraId),
+          inArray(
+            movimientos.movimientoDeOrigenId,
+            renglones.map((r) => r.movimientoId),
+          ),
+          inArray(
+            movimientos.lineaDeDocumentoDeCompraId,
+            renglones.map((r) => r.lineaId),
+          ),
+          sql`not exists (select 1 from ${ligados} where ${ligados.documentoDeAjusteId} = ${documentos.id})`,
+        ),
+      )
       .limit(1);
     return filas.length > 0;
   }
@@ -98,11 +115,26 @@ export class LigasPorFacturarDrizzle implements LigasPorFacturar {
     return total;
   }
 
-  async agregar({ renglones, ...liga }: LigaGuardada): Promise<void> {
+  async reservarClave(clave: string) {
+    await tomarCandadoDeLaClave(clave);
+    const [fila] = await transaccionEnCurso()
+      .select()
+      .from(facturasDeEntradas)
+      .where(and(eq(facturasDeEntradas.claveDeIdempotencia, clave), delMismoUsuario()));
+    if (!fila) return null;
+    return {
+      ...{ ligaId: fila.id, claveDeIdempotencia: clave, hashDelContenido: fila.hashDelContenido! },
+      enBodega: aCentavosEnteros(fila.ajusteEnBodega),
+      yaSalido: aCentavosEnteros(fila.ajusteYaSalido),
+    };
+  }
+
+  async agregar({ renglones, ...liga }: LigaGuardada, { enBodega, yaSalido, ...envio }: EnvioDeLiga): Promise<void> {
     const empresaId = deLaTransaccion.empresa();
+    const ajuste = { ajusteEnBodega: deCentavosEnteros(enBodega), ajusteYaSalido: deCentavosEnteros(yaSalido) };
     await transaccionEnCurso()
       .insert(facturasDeEntradas)
-      .values({ ...liga, empresaId });
+      .values({ ...liga, ...envio, ...ajuste, empresaId });
     await transaccionEnCurso()
       .insert(ligados)
       .values(

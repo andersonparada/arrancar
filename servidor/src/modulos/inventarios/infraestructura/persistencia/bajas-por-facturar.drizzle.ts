@@ -5,7 +5,8 @@ import { documentos as documentosDelLibro } from '../../../libro-de-compras/infr
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import type { BajaGuardada, BajasPorFacturar } from '../../aplicacion/puertos/ligas-por-facturar.js';
 import { aCentavosEnteros, aDiezmilesimas, deCentavosEnteros, deDiezmilesimas } from '../../dominio/decimales.js';
-import { cierresDeEntradasPorFacturar as bajas } from './ligas.tablas.js';
+import { delMismoUsuario, tomarCandadoDeLaClave } from './candado-de-la-clave.js';
+import { cierresDeEntradasPorFacturar as bajas } from './bajas.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 import { aplicadoSql, costoDeLineaSql, descartadaSql, restoDeLineaSql } from './sql-de-lineas-de-compra.js';
 
@@ -19,6 +20,16 @@ export class BajasPorFacturarDrizzle implements BajasPorFacturar {
         cantidad: deDiezmilesimas(cantidad),
         monto: deCentavosEnteros(monto),
       });
+  }
+
+  async reservarClave(clave: string): Promise<string | null> {
+    await tomarCandadoDeLaClave(clave);
+    const [fila] = await transaccionEnCurso()
+      .select({ huella: bajas.hashDelContenido })
+      .from(bajas)
+      .where(and(eq(bajas.claveDeIdempotencia, clave), delMismoUsuario()))
+      .limit(1);
+    return fila?.huella ?? null;
   }
 
   async buscar(bajaId: string): Promise<BajaGuardada | null> {

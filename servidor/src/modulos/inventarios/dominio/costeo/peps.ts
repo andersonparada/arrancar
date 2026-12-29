@@ -9,6 +9,7 @@ import { compararCapas, ordenarKardex } from './orden.js';
 import type {
   Capa,
   ConsumoDeCapa,
+  Factor,
   MovimientoDeCosto,
   PorSalidaDelReparto,
   Recorrido,
@@ -21,6 +22,13 @@ export function saldoDeCapas(capas: readonly Capa[]): { cantidad: bigint; valor:
     (suma, c) => ({ cantidad: suma.cantidad + c.cantidadRestante, valor: suma.valor + c.valorRestante }),
     { cantidad: 0n, valor: 0n },
   );
+}
+
+/** La fracción de una capa que sigue en existencia, sin contar lo devuelto antes de su factura. */
+export function factorDeCapa({ cantidadRestante, cantidadInicial, devueltaSinFactura = 0n }: Capa): Factor {
+  const compradas = cantidadInicial - devueltaSinFactura;
+  if (compradas <= 0n) return { numerador: 0n, denominador: 1n };
+  return { numerador: cantidadRestante, denominador: compradas };
 }
 
 function consumir(capa: Capa, cantidad: bigint): ConsumoDeCapa {
@@ -84,7 +92,7 @@ function repartir(capas: readonly Capa[], m: MovimientoDeCosto, trayectorias: Tr
   const entradaId = m.reparto?.entradaId;
   const capa = capas.find((c) => c.id === entradaId);
   if (!capa || !m.reparto) throw new CapaNoDisponible(entradaId);
-  const propio = { numerador: capa.cantidadRestante, denominador: capa.cantidadInicial };
+  const propio = factorDeCapa(capa);
   const factor = m.reparto.factorPrevio ? multiplicarFactores(m.reparto.factorPrevio, propio) : propio;
   const a = absorberConFactor(m.reparto.parte, factor, capa.valorRestante);
   const nuevas = capas.map((c) => (c === capa ? { ...c, valorRestante: c.valorRestante + a.absorbido } : c));
@@ -129,11 +137,12 @@ function aplicar(capas: readonly Capa[], m: MovimientoDeCosto, memoria: MemoriaD
 }
 
 /** Anota lo que queda de cada capa de la que salió algo. */
-function anotarSalida(paso: PasoPeps, salidaId: string, trayectorias: Trayectorias): void {
+function anotarSalida(paso: PasoPeps, m: MovimientoDeCosto, trayectorias: Trayectorias): void {
+  const { devolucion } = m;
+  if (devolucion?.sinFactura) trayectorias.excluir(devolucion.entradaId, m.cantidad, devolucion.sinFactura.quedaban);
   for (const { capaId } of paso.consumos) {
     const capa = paso.capas.find((c) => c.id === capaId)!;
-    const factor = { numerador: capa.cantidadRestante, denominador: capa.cantidadInicial };
-    trayectorias.anotar(capaId, { salidaId, factor });
+    trayectorias.anotar(capaId, { salidaId: m.id, factor: factorDeCapa(capa) });
   }
 }
 
@@ -151,7 +160,7 @@ export function recalcularPeps(
   for (const m of ordenarKardex(movimientos)) {
     const paso = aplicar(capas, m, memoria);
     memoria.costos.anotar(m, paso.costo);
-    anotarSalida(paso, m.id, memoria.trayectorias);
+    anotarSalida(paso, m, memoria.trayectorias);
     capas = paso.capas;
     const saldo = saldoDeCapas(capas);
     resultados.push({

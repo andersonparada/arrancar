@@ -30,6 +30,18 @@ export interface LigaGuardada {
   renglones: RenglonDeLiga[];
 }
 
+/** Lo que identifica un envío para que repetirlo no haga nada dos veces. */
+export interface EnvioRepetible {
+  claveDeIdempotencia: string;
+  hashDelContenido: string;
+}
+
+/** Lo que dejó el envío de una liga, además de la liga. */
+export interface EnvioDeLiga extends EnvioRepetible {
+  enBodega: bigint;
+  yaSalido: bigint;
+}
+
 export interface EntradaDelMovimiento {
   entradaId: string;
   fecha: string;
@@ -37,14 +49,16 @@ export interface EntradaDelMovimiento {
 
 export interface LigasPorFacturar {
   documento(documentoDeCompraId: string): Promise<DocumentoPorLigar | null>;
-  /** Si al recibo ya se le anotó su factura. */
-  tieneFactura(reciboId: string): Promise<boolean>;
+  /** Si la factura de un recibo sacó su IVA del costo de lo que esta liga ya había ligado. */
+  rebajadaPorSuFactura(liga: LigaGuardada): Promise<boolean>;
   /** De cada movimiento de una entrada por facturar vigente, su entrada; los demás no salen. */
   entradasDe(movimientoIds: readonly string[]): Promise<Map<string, EntradaDelMovimiento>>;
   creadorDe(entradaId: string): Promise<string | null>;
   /** Por línea, las diezmilésimas que ya tienen entrada: lo recibido y lo ligado. */
   cantidadAplicada(lineaIds: readonly string[]): Promise<Map<string, bigint>>;
-  agregar(liga: LigaGuardada): Promise<void>;
+  agregar(liga: LigaGuardada, envio: EnvioDeLiga): Promise<void>;
+  /** Toma el candado de la clave y devuelve lo que este usuario ya guardó con ella. */
+  reservarClave(clave: string): Promise<(EnvioDeLiga & { ligaId: string }) | null>;
   buscar(ligaId: string): Promise<LigaGuardada | null>;
   deshacer(ligaId: string, anulacion: { motivo: string; usuarioId: string; ahora: Date }): Promise<void>;
   tieneLigas(entradaId: string): Promise<boolean>;
@@ -65,9 +79,14 @@ export interface BajaGuardada {
   fecha: string;
   documentoDeAjusteId: string | null;
   vigente: boolean;
+  /** Solo al guardarla. */
+  claveDeIdempotencia?: string;
+  hashDelContenido?: string;
 }
 
 export interface BajasPorFacturar {
+  /** Toma el candado de la clave y devuelve la huella con la que este usuario ya la usó. */
+  reservarClave(clave: string): Promise<string | null>;
   agregar(baja: BajaGuardada): Promise<void>;
   buscar(bajaId: string): Promise<BajaGuardada | null>;
   deshacer(bajaId: string, anulacion: { motivo: string; usuarioId: string; ahora: Date }): Promise<void>;

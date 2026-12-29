@@ -1,5 +1,5 @@
 import { proporcion } from './escalas.js';
-import { multiplicarFactores } from './factores.js';
+import { multiplicarFactores, sinLoDevuelto } from './factores.js';
 import type { Factor, PorSalidaDelReparto, PuntoDeTrayectoria, RepartoDeCosto } from './tipos.js';
 
 /** La fracción de cada entrada que queda en existencia después de cada salida (§CT-INV-b.4). */
@@ -10,6 +10,14 @@ export class Trayectorias {
     const lista = this.puntos.get(entradaId);
     if (lista) lista.push(punto);
     else this.puntos.set(entradaId, [punto]);
+  }
+
+  /** Lo devuelto antes de la factura no cuenta en lo que ya se había ido con cada salida anterior. */
+  excluir(entradaId: string, cantidad: bigint, quedaban: bigint): void {
+    const lista = this.puntos.get(entradaId);
+    if (!lista) return;
+    const nuevos = lista.map((p) => ({ ...p, factor: sinLoDevuelto(p.factor, cantidad, quedaban) }));
+    this.puntos.set(entradaId, nuevos);
   }
 
   /** Una entrada (o una capa de apertura) empieza de nuevo con la fracción en 1. */

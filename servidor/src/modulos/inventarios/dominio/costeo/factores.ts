@@ -20,6 +20,22 @@ export function multiplicarFactores(a: Factor, b: Factor): Factor {
 }
 
 /**
+ * El factor de una entrada cuando de ella se devuelven `cantidad` antes de su factura: esas unidades salen de lo que
+ * queda y también de lo que se compra, `f' = (f·N − q) / (N − q)` con `N` lo que se podía facturar.
+ */
+export function sinLoDevuelto({ numerador, denominador }: Factor, cantidad: bigint, quedaban: bigint): Factor {
+  const resto = numerador * quedaban - cantidad * denominador;
+  if (quedaban <= cantidad || resto <= 0n) return { numerador: 0n, denominador: 1n };
+  return reducir({ numerador: resto, denominador: denominador * (quedaban - cantidad) });
+}
+
+export interface SalidaSeguida {
+  readonly id?: string;
+  /** La salida devuelve a esta entrada antes de su factura. */
+  readonly sinFactura?: { readonly entradaId: string; readonly quedaban: bigint };
+}
+
+/**
  * Factor exacto del promedio (§7.5): `f = Π (1 − q_s / C_s)` sobre las salidas desde que entró cada entrada,
  * como fracción de enteros (numerador `Π (C_s − q_s)`, denominador `Π C_s`) sin coma flotante. Solo sigue a las
  * entradas que reciben repartos. Las entradas posteriores y los traslados no lo cambian.
@@ -49,14 +65,24 @@ export class SeguimientoDeFactores {
   }
 
   /** Una salida de `cantidad` cuando había `existenciaAntes` en el artículo. */
-  alSalir(existenciaAntes: bigint, cantidad: bigint, salidaId = ''): void {
+  alSalir(existenciaAntes: bigint, cantidad: bigint, salida: SalidaSeguida = {}): void {
     if (existenciaAntes <= 0n || cantidad <= 0n) return;
+    const { id: salidaId = '', sinFactura } = salida;
+    const queda = { numerador: existenciaAntes - cantidad, denominador: existenciaAntes };
     for (const [id, f] of this.factores) {
-      const numerador = f.numerador * (existenciaAntes - cantidad);
-      const factor = reducir({ numerador, denominador: f.denominador * existenciaAntes });
-      this.factores.set(id, factor);
-      this.trayectorias?.anotar(id, { salidaId, factor });
+      if (sinFactura?.entradaId === id) this.excluir(id, cantidad, sinFactura.quedaban);
+      else this.consumir(id, multiplicarFactores(f, queda), salidaId);
     }
+  }
+
+  private consumir(id: string, factor: Factor, salidaId: string): void {
+    this.factores.set(id, factor);
+    this.trayectorias?.anotar(id, { salidaId, factor });
+  }
+
+  private excluir(id: string, cantidad: bigint, quedaban: bigint): void {
+    this.factores.set(id, sinLoDevuelto(this.factores.get(id)!, cantidad, quedaban));
+    this.trayectorias?.excluir(id, cantidad, quedaban);
   }
 
   /** Falla si la entrada recibe un reparto, no entra en el recorrido y no trae factor inicial. */

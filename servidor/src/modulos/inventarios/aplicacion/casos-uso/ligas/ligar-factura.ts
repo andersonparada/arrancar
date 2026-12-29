@@ -1,26 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { deCentavosEnteros, deDiezmilesimas } from '../../../dominio/decimales.js';
-import { DiferenciaPideMotivo, LigaDeOtraPersona } from '../../../dominio/errores-de-ligas.js';
+import { LigaDeOtraPersona } from '../../../dominio/errores-de-ligas.js';
 import { EntradaFacturada } from '../../../dominio/eventos-por-facturar.js';
-import type { LineaDeCompra } from '../../../dominio/linea-de-compra.js';
-import {
-  diferenciaPideMotivo,
-  fechaDeLaLiga,
-  tramosDeLaLiga,
-  type TramoLigado,
-} from '../../../dominio/liga-de-factura.js';
+import { fechaDeLaLiga, tramosDeLaLiga } from '../../../dominio/liga-de-factura.js';
 import { textoOpcional } from '../../../dominio/plan-de-documento.js';
 import type { EntradaParaRepartir } from '../../../dominio/rebaja.js';
 import type { LigaDto, SolicitudDeLiga } from '../../dto/liga.dto.js';
-import type { DocumentoPorLigar, LigaGuardada } from '../../puertos/ligas-por-facturar.js';
-import type { DocumentoGuardado } from '../../puertos/repositorio-de-documentos.js';
+import type { EnvioRepetible, LigaGuardada } from '../../puertos/ligas-por-facturar.js';
+import { huellaDe } from '../entradas-por-facturar/apoyo.js';
 import { CostosSinPermiso } from '../entradas-por-facturar/errores.js';
 import { AjustadorDeLaLiga, type AjusteRegistrado } from './ajustar-la-liga.js';
 import { exigirDeLaMap, primerDiaAbierto, saldosDe, tomarEntradas } from './apoyo.js';
 import { ArmadorDeLineas } from './armar-las-lineas.js';
 import { RECURSO_DE_LIGAS, type DependenciasDeLigas } from './dependencias.js';
+import { LigaYaGuardadaConOtrosDatos } from './errores.js';
 import { datosDeLaLiga } from './eventos-de-la-liga.js';
+import { dtoDe, exigirMotivo, FinDelEnsayo, type LigaPreparada } from './liga-preparada.js';
 import { exigirLigable, exigirLineaLigable, exigirMismoProveedor } from './revisar-la-factura.js';
 
 export interface PedidoDeLiga {
@@ -30,48 +25,11 @@ export interface PedidoDeLiga {
   verCostos: boolean;
 }
 
-/** Deshace la unidad de trabajo del ensayo y lleva fuera lo que habría quedado. */
-class FinDelEnsayo extends Error {
-  constructor(readonly resultado: LigaDto) {
-    super('ensayo');
-  }
+interface LoQueSeGuarda {
+  proveedorId: string;
+  envio: EnvioRepetible;
+  ajuste: AjusteRegistrado;
 }
-
-interface LigaPreparada {
-  factura: DocumentoPorLigar;
-  lineas: Map<string, LineaDeCompra>;
-  entradas: Map<string, DocumentoGuardado>;
-  tramos: TramoLigado[];
-}
-
-function exigirMotivo({ tramos, lineas }: LigaPreparada, motivo: string | null): void {
-  if (motivo) return;
-  for (const linea of lineas.values()) {
-    const deLaLinea = tramos.filter((tramo) => tramo.lineaId === linea.lineaId);
-    const recibido = deLaLinea.reduce((suma, tramo) => suma + tramo.costoRecibido, 0n);
-    const facturado = deLaLinea.reduce((suma, tramo) => suma + tramo.costoFacturado, 0n);
-    if (diferenciaPideMotivo(recibido, facturado))
-      throw new DiferenciaPideMotivo({
-        numeroDeLinea: linea.numeroDeLinea,
-        recibido: deCentavosEnteros(recibido),
-        facturado: deCentavosEnteros(facturado),
-      });
-  }
-}
-
-const dtoDe = (liga: LigaGuardada, ajuste: AjusteRegistrado): LigaDto => ({
-  ligaId: liga.id,
-  documentoDeCompraId: liga.documentoDeCompraId,
-  fecha: liga.fecha,
-  renglones: liga.renglones.map((renglon) => ({
-    ...{ entradaId: renglon.entradaId, movimientoId: renglon.movimientoId, lineaId: renglon.lineaId },
-    cantidad: deDiezmilesimas(renglon.cantidad),
-    costoRecibido: deCentavosEnteros(renglon.costoRecibido),
-    costoFacturado: deCentavosEnteros(renglon.costoFacturado),
-  })),
-  ajuste: { enBodega: deCentavosEnteros(ajuste.enBodega), yaSalido: deCentavosEnteros(ajuste.yaSalido) },
-  avisos: [],
-});
 
 export class LigarFactura {
   private readonly armador: ArmadorDeLineas;
@@ -90,9 +48,11 @@ export class LigarFactura {
    */
   async ejecutar(operador: Operador, pedido: PedidoDeLiga): Promise<LigaDto> {
     if (!pedido.verCostos) throw new CostosSinPermiso();
+    const hashDelContenido = huellaDe(pedido.solicitud);
+    const envio = { claveDeIdempotencia: pedido.solicitud.claveDeIdempotencia, hashDelContenido };
     try {
       return await this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-        const liga = await this.ligar(operador, pedido.solicitud);
+        const liga = (await this.yaLigada(envio)) ?? (await this.ligar(operador, pedido.solicitud, envio));
         if (pedido.ensayo) throw new FinDelEnsayo({ ...liga, ligaId: null });
         return liga;
       });
@@ -102,7 +62,19 @@ export class LigarFactura {
     }
   }
 
-  private async ligar(operador: Operador, solicitud: SolicitudDeLiga): Promise<LigaDto> {
+  /**
+   * Con mala señal la pantalla reintenta: devuelve la liga que ya se guardó con esa clave.
+   * @throws LigaYaGuardadaConOtrosDatos si la clave se usó con otro contenido.
+   */
+  private async yaLigada({ claveDeIdempotencia, hashDelContenido }: EnvioRepetible): Promise<LigaDto | null> {
+    const { ligas } = this.dependencias;
+    const previa = await ligas.reservarClave(claveDeIdempotencia);
+    if (!previa) return null;
+    if (previa.hashDelContenido !== hashDelContenido) throw new LigaYaGuardadaConOtrosDatos();
+    return dtoDe((await ligas.buscar(previa.ligaId))!, previa);
+  }
+
+  private async ligar(operador: Operador, solicitud: SolicitudDeLiga, envio: EnvioRepetible): Promise<LigaDto> {
     const preparada = await this.preparar(operador, solicitud);
     const motivo = textoOpcional(solicitud.motivoDeLaDiferencia, 'Motivo', 300);
     exigirMotivo(preparada, motivo);
@@ -120,7 +92,7 @@ export class LigarFactura {
       motivoDeLaDiferencia: motivo,
       renglones: ajuste.renglones,
     };
-    await this.guardar(operador, liga, factura.proveedorId);
+    await this.guardar(operador, liga, { proveedorId: factura.proveedorId, envio, ajuste });
     return dtoDe(liga, ajuste);
   }
 
@@ -165,9 +137,10 @@ export class LigarFactura {
     return entradas;
   }
 
-  private async guardar(operador: Operador, liga: LigaGuardada, proveedorId: string): Promise<void> {
+  private async guardar(operador: Operador, liga: LigaGuardada, datosDelEnvio: LoQueSeGuarda): Promise<void> {
+    const { proveedorId, envio, ajuste } = datosDelEnvio;
     const { ligas, publicadorEventos, auditoria } = this.dependencias;
-    await ligas.agregar(liga);
+    await ligas.agregar(liga, { ...envio, enBodega: ajuste.enBodega, yaSalido: ajuste.yaSalido });
     await publicadorEventos.publicar([new EntradaFacturada(datosDeLaLiga(operador, liga, proveedorId))]);
     const datos = datosDeLaLiga(operador, liga, proveedorId);
     await auditoria.registrar({

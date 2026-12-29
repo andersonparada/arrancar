@@ -338,6 +338,19 @@ propia. La devolución no guarda foto. Las pantallas son de B5.
   `inventarios.baja_por_facturar` e `inventarios.baja_por_facturar_deshecha`.
 - B0: `bloquear` toma el documento del Libro (`for share`) antes que la línea; FAC-LLEGA rebaja y después publica.
 
+**Correcciones de la revisión de B3.**
+
+- Lo devuelto antes de la factura no se compra: no absorbe ningún reparto posterior de su entrada (liga, bonificación,
+  rebaja del IVA ni flete), con promedio o PEPS.
+- Devolver con nota de crédito algo ligado sale de la bodega a lo que cobró la factura, y eso es lo que aplica de la nota.
+- Una rebaja con nota une las dos líneas que ligan una misma entrada.
+- Ligar revisa, ya con los candados, que el documento no esté anulado.
+- La liga a un recibo hecha **después** de su factura sí se deshace; la anterior sigue pidiendo anular la factura.
+- Ligar y dar de baja exigen `claveDeIdempotencia` (migración 0048): repetir el envío no hace nada; la misma clave con
+  otros datos responde 409. Cada envío nuevo lleva clave nueva, también al volver a ligar lo desligado (B5).
+- Límite conocido: si entre la devolución sin factura y la liga hay un cambio de método de costeo, el reparto entre
+  bodega y salidas es aproximado.
+
 **Pendiente.** Sin partidas hasta B4. **B4 debe cuidar no contar dos veces:** la diferencia de la liga llega en
 `costo_ajustado` y la parte ya salida puede llegar en `costo_recalculado` (igual que un flete); la bonificación trae su
 desglose en `baja_por_facturar` y sus salidas también publican `costo_recalculado`. Las pantallas son de B5 (incluida la

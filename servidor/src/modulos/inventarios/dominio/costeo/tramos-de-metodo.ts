@@ -1,7 +1,7 @@
 import { CostosDeSalidas } from './costos-de-salidas.js';
 import { multiplicarFactores } from './factores.js';
 import { ordenarKardex } from './orden.js';
-import { recalcularPeps, saldoDeCapas } from './peps.js';
+import { factorDeCapa, recalcularPeps, saldoDeCapas } from './peps.js';
 import { recalcularPromedio } from './promedio.js';
 import { Trayectorias } from './trayectorias.js';
 import type {
@@ -115,7 +115,7 @@ class RecorredorPorTramos {
   /** Factor de cada capa viva: lo que le queda entre lo que entró (0 si se agotó); se suma a los que ya se llevaban. */
   private factoresDeLasCapas(): Map<string, Factor> {
     const factores = new Map(this.promedio.factores ?? []);
-    for (const c of this.vivas) factores.set(c.id, { numerador: c.cantidadRestante, denominador: c.cantidadInicial });
+    for (const c of this.vivas) factores.set(c.id, factorDeCapa(c));
     return factores;
   }
 

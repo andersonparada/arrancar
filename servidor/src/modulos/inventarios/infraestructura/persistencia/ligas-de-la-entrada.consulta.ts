@@ -1,11 +1,8 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { BajaDeLaEntradaDto, LigaDeLaEntradaDto } from '../../aplicacion/dto/entrada-por-facturar.dto.js';
-import {
-  cierresDeEntradasPorFacturar as bajas,
-  facturasDeEntradas,
-  renglonesDeFacturasDeEntradas as ligados,
-} from './ligas.tablas.js';
+import { cierresDeEntradasPorFacturar as bajas } from './bajas.tablas.js';
+import { facturasDeEntradas, renglonesDeFacturasDeEntradas as ligados } from './ligas.tablas.js';
 
 const ligasDe = (movimientoIds: string[]) =>
   transaccionEnCurso()

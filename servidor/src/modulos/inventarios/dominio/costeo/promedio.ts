@@ -2,7 +2,7 @@ import { absorberConFactor } from './absorcion.js';
 import { CostosDeSalidas } from './costos-de-salidas.js';
 import { ExistenciaNegativa } from './errores.js';
 import { costoUnitarioDe, proporcion, valorDe } from './escalas.js';
-import { SeguimientoDeFactores, multiplicarFactores } from './factores.js';
+import { SeguimientoDeFactores, multiplicarFactores, type SalidaSeguida } from './factores.js';
 import { ordenarKardex } from './orden.js';
 import { Trayectorias, repartirPorSalida } from './trayectorias.js';
 import type {
@@ -24,6 +24,12 @@ interface Paso {
   readonly costo: bigint;
   readonly aResultados: bigint;
   readonly porSalida?: PorSalidaDelReparto[];
+}
+
+/** Lo que el seguimiento de factores necesita saber de una salida. */
+function salidaSeguida({ id, devolucion }: MovimientoDeCosto): SalidaSeguida {
+  if (!devolucion?.sinFactura) return { id };
+  return { id, sinFactura: { entradaId: devolucion.entradaId, quedaban: devolucion.sinFactura.quedaban } };
 }
 
 /** Estado móvil del promedio ponderado; cada movimiento lo hace avanzar y devuelve lo que calculó. */
@@ -101,7 +107,7 @@ class CalculadorDePromedio {
     if (m.cantidad > this.cantidad)
       throw new ExistenciaNegativa(m.fecha, m.cantidad - this.cantidad, { movimientoId: m.id });
     const costo = this.costoDeSalida(m);
-    this.factores.alSalir(this.cantidad, m.cantidad, m.id);
+    this.factores.alSalir(this.cantidad, m.cantidad, salidaSeguida(m));
     this.cantidad -= m.cantidad;
     this.valor -= costo;
     return { costo, aResultados: this.vaciarResiduo() };

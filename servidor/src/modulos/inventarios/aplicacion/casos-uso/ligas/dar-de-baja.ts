@@ -7,13 +7,14 @@ import { DocumentoYaAnulado } from '../../../dominio/errores-de-kardex.js';
 import { textoObligatorio } from '../../../dominio/plan-de-documento.js';
 import type { SolicitudDeBaja } from '../../dto/liga.dto.js';
 import { ResolutorDeRenglones } from '../../kardex/resolutor-de-renglones.js';
-import type { BajaGuardada } from '../../puertos/ligas-por-facturar.js';
+import type { BajaGuardada, EnvioRepetible } from '../../puertos/ligas-por-facturar.js';
 import type { DocumentoGuardado } from '../../puertos/repositorio-de-documentos.js';
-import { tomarEntrada } from '../entradas-por-facturar/apoyo.js';
+import { huellaDe, tomarEntrada } from '../entradas-por-facturar/apoyo.js';
 import { CostosSinPermiso } from '../entradas-por-facturar/errores.js';
 import { exigirDeLaMap, exigirMesAbierto, saldosDe } from './apoyo.js';
 import { AsentadorDeBajas } from './asentar-la-baja.js';
 import { RECURSO_DE_BAJAS, type DependenciasDeLigas } from './dependencias.js';
+import { BajaYaGuardadaConOtrosDatos } from './errores.js';
 
 export interface PedidoDeBaja {
   documentoId: string;
@@ -38,7 +39,12 @@ export class DarDeBaja {
     if (!verCostos) throw new CostosSinPermiso();
     const motivo = textoObligatorio(solicitud.motivo, 'Motivo', 300);
     const soporte = textoObligatorio(solicitud.soporte, 'Soporte', 150);
+    const envio = {
+      claveDeIdempotencia: solicitud.claveDeIdempotencia,
+      hashDelContenido: huellaDe({ ...solicitud, ...{ documentoId } }),
+    };
     await this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      if (await this.yaSeDio(envio)) return;
       const entrada = await this.entrada(operador, documentoId, solicitud.fecha);
       const anterior = await this.dependencias.consultasPorFacturar.obtener(entrada.id);
       for (const tramo of await this.tramos(entrada.id, solicitud)) {
@@ -46,13 +52,21 @@ export class DarDeBaja {
         const baja: BajaGuardada = {
           ...{ id: randomUUID(), movimientoId: tramo.saldo.movimientoId, cantidad: tramo.cantidad },
           ...{ monto: tramo.monto, claseDeBaja, motivo, soporte, fecha, vigente: true },
-          documentoDeAjusteId: null,
+          ...{ documentoDeAjusteId: null, ...envio },
         };
         const proveedorId = entrada.proveedorId!;
         await this.asentador.asentar(operador, { baja, tramo, entradaId: entrada.id, proveedorId });
       }
       await this.auditar(entrada.id, anterior, `${motivo} (soporte: ${soporte})`);
     });
+  }
+
+  /** @throws BajaYaGuardadaConOtrosDatos si la clave se usó con otro contenido. */
+  private async yaSeDio({ claveDeIdempotencia, hashDelContenido }: EnvioRepetible): Promise<boolean> {
+    const previa = await this.dependencias.bajas.reservarClave(claveDeIdempotencia);
+    if (previa === null) return false;
+    if (previa !== hashDelContenido) throw new BajaYaGuardadaConOtrosDatos();
+    return true;
   }
 
   private async auditar(entradaId: string, anterior: object, motivo: string): Promise<void> {

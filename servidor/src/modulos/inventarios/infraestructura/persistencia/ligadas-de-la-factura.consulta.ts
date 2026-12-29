@@ -96,6 +96,7 @@ function sumada(previa: EntradaDevolvible | undefined, { facturaId, fila, devuel
     ...{ movimientoId: fila.movimientoId, articuloId: fila.articuloId, loteId: fila.loteId, fecha: fila.fecha },
     ...{ bodegaId: fila.bodegaId!, documentoId: fila.documentoId, lineaDeCompraId: fila.lineaDeCompraId },
     documentoDeCompraId: facturaId,
+    ligada: true,
     cantidad: (previa?.cantidad ?? 0n) + aDiezmilesimas(fila.cantidad),
     costoCentavos: (previa?.costoCentavos ?? 0n) + aCentavosEnteros(fila.costo),
     devuelta: aDiezmilesimas(devuelta ?? '0'),

@@ -37,6 +37,7 @@ afterAll(async () => {
 const PERMISOS = [...PERMISOS_POR_FACTURAR, 'inventarios.bodegas.ver', 'inventarios.bodegas.ver-todas'];
 
 const cuerpoDeBaja = (movimientoId: string, claseDeBaja: string, cantidad = '10') => ({
+  claveDeIdempotencia: randomUUID(),
   ...{ fecha: HOY, claseDeBaja, motivo: 'No la van a cobrar', soporte: 'Correo del vendedor' },
   renglones: [{ movimientoDeEntradaId: movimientoId, cantidad }],
 });

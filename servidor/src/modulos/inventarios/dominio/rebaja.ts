@@ -37,6 +37,20 @@ export interface RebajaEscrita {
 const baseDe = (base: RebajaEscrita['base'], entrada: EntradaParaRepartir): bigint =>
   base === 'valor' ? entrada.costoTotal : entrada.cantidad;
 
+/** Una entrada ligada a dos líneas de la factura llega dos veces: se reparte una sola, con las dos sumadas. */
+function unidas(entradas: readonly EntradaParaRepartir[]): EntradaParaRepartir[] {
+  const porMovimiento = new Map<string, EntradaParaRepartir>();
+  for (const entrada of entradas) {
+    const previa = porMovimiento.get(entrada.movimientoId);
+    porMovimiento.set(entrada.movimientoId, {
+      ...entrada,
+      cantidad: entrada.cantidad + (previa?.cantidad ?? 0n),
+      costoTotal: entrada.costoTotal + (previa?.costoTotal ?? 0n),
+    });
+  }
+  return [...porMovimiento.values()];
+}
+
 /** Reparte la rebaja entre las entradas por su valor o su cantidad; el último renglón absorbe el redondeo. */
 function repartir(rebaja: RebajaEscrita): Map<string, bigint> {
   const bases: BaseConEntrada[] = rebaja.entradas.map((e) => ({
@@ -77,7 +91,8 @@ function exigirRebajable(rebaja: RebajaEscrita): void {
  */
 export function planDeRebaja(rebaja: RebajaEscrita): PlanDeDocumento {
   exigirRebajable(rebaja);
-  const partes = repartir(rebaja);
+  const entradas = unidas(rebaja.entradas);
+  const partes = repartir({ ...rebaja, entradas });
   return {
     clase: 'rebaja_de_costo',
     fecha: rebaja.fecha,
@@ -85,7 +100,7 @@ export function planDeRebaja(rebaja: RebajaEscrita): PlanDeDocumento {
     documentoDeCompraId: rebaja.documentoDeCompraId,
     ...SIN_DESTINO,
     observaciones: textoOpcional(rebaja.observaciones, 'Observaciones', 500),
-    renglones: rebaja.entradas
+    renglones: entradas
       .filter((entrada) => partes.get(entrada.movimientoId) !== 0n)
       .map((entrada) => renglonDeRebaja(entrada, partes.get(entrada.movimientoId)!, rebaja)),
     avisos: [],

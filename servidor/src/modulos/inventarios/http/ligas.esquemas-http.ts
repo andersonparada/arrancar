@@ -20,6 +20,7 @@ const linea = z.object({
 });
 
 export const esquemaLiga = z.object({
+  claveDeIdempotencia: z.uuid(),
   documentoDeCompraId: idObligatorio(),
   motivoDeLaDiferencia: textoOpcional(300),
   lineas: z
@@ -33,6 +34,7 @@ export const esquemaLiga = z.object({
 export const esquemaEnsayo = z.object({ ensayo: z.enum(['true', 'false']).default('false') });
 
 export const esquemaBaja = z.object({
+  claveDeIdempotencia: z.uuid(),
   fecha: fechaObligatoria(),
   claseDeBaja: z.enum(CLASES_DE_BAJA),
   motivo: textoObligatorio(300),

@@ -10,12 +10,14 @@ export interface LineaPorLigarSolicitada {
 }
 
 export interface SolicitudDeLiga {
+  claveDeIdempotencia: string;
   documentoDeCompraId: string;
   motivoDeLaDiferencia: string | null;
   lineas: LineaPorLigarSolicitada[];
 }
 
 export interface SolicitudDeBaja {
+  claveDeIdempotencia: string;
   fecha: string;
   claseDeBaja: ClaseDeBaja;
   motivo: string;

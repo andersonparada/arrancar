@@ -5,7 +5,8 @@ import type { EstimacionGuardada, RenglonSinPrecio } from '../../aplicacion/puer
 import type { SaldoDeEntrada } from '../../dominio/devolucion-por-facturar.js';
 import { aCentavosEnteros, aDiezmilesimas, deCentavosEnteros, deDiezmilesimas } from '../../dominio/decimales.js';
 import { documentos } from './documentos.tablas.js';
-import { cierresDeEntradasPorFacturar, renglonesDeFacturasDeEntradas } from './ligas.tablas.js';
+import { cierresDeEntradasPorFacturar } from './bajas.tablas.js';
+import { renglonesDeFacturasDeEntradas } from './ligas.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 import { entradasPorFacturar, renglonesSinPrecio } from './por-facturar.tablas.js';
 

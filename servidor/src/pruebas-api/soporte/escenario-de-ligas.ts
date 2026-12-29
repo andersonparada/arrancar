@@ -1,4 +1,5 @@
 /** Lo que comparten las pruebas de ligar y dar de baja lo que llegó antes de la factura (ME-LLEGO, B3). */
+import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import type { EntornoApi } from './entorno-api.js';
 import { HOY, nitValido, registrarProveedor } from './escenario-de-documentos.js';
@@ -22,6 +23,23 @@ const PROVEEDORES = [
   'Ferretería Ixchel',
 ];
 const APELLIDOS = ['del Norte', 'y Hermanos'];
+
+/** Cómo se escribe cada documento que no es la factura de siempre. */
+export const RECIBO = { tipo: 'recibo', serie: null, autorizacionFel: null };
+export const FUERA_DEL_LIBRO = { motivoFueraDelLibro: 'sin_fel', datosFiscalesDelProveedor: null };
+export const CON_IVA = {
+  confirmarCambioDeRegimen: true,
+  datosFiscalesDelProveedor: { regimenIva: 'general', regimenIsr: 'utilidades', esAgenteDeRetencionIva: false },
+};
+export const PEQUENO = {
+  tipo: 'factura_pequeno_contribuyente',
+  confirmarCambioDeRegimen: true,
+  datosFiscalesDelProveedor: {
+    regimenIva: 'pequeno_contribuyente',
+    regimenIsr: 'utilidades',
+    esAgenteDeRetencionIva: false,
+  },
+};
 
 export class EscenarioDeLigas {
   private consecutivo = 0;
@@ -96,6 +114,7 @@ export const cuerpoDeLiga = (
   lineaId: string,
   datos: { movimientoId: string; cantidad: string; motivo?: string },
 ) => ({
+  claveDeIdempotencia: randomUUID(),
   documentoDeCompraId,
   motivoDeLaDiferencia: datos.motivo ?? null,
   lineas: [{ lineaId, cantidadFacturada: datos.cantidad, entradas: [{ movimientoId: datos.movimientoId }] }],

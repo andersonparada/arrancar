@@ -16,7 +16,10 @@ const factura: DocumentoPorLigar = {
 };
 
 const linea = (cambios: Partial<LineaDeCompra>) =>
-  ({ documentoId: 'f', descartada: false, esInventario: true, enPuente: true, ...cambios }) as LineaDeCompra;
+  ({
+    ...{ documentoId: 'f', documentoVigente: true, descartada: false, esInventario: true, enPuente: true },
+    ...cambios,
+  }) as LineaDeCompra;
 
 describe('lo que se puede ligar (MLL-B3)', () => {
   it('admite factura, recibo y factura especial vigentes en quetzales', () => {
@@ -34,6 +37,10 @@ describe('lo que se puede ligar (MLL-B3)', () => {
     expect(() => exigirLineaLigable(linea({}), 'f')).not.toThrow();
     for (const cambio of [{ esInventario: false }, { enPuente: false }, { descartada: true }])
       expect(() => exigirLineaLigable(linea(cambio), 'f')).toThrow(LineaQueNoSeLiga);
+  });
+
+  it('no liga si anularon la factura mientras se esperaba el candado de la línea', () => {
+    expect(() => exigirLineaLigable(linea({ documentoVigente: false }), 'f')).toThrow(DocumentoQueNoSeLiga);
   });
 
   it('las entradas son del proveedor de la factura', () => {
