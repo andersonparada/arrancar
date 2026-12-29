@@ -29,6 +29,7 @@ import { recalcularPorTramos, type TramoDeMetodo } from '../../dominio/costeo/tr
 import type { CausaDeRecalculo } from '../../dominio/costeo/recalculo.js';
 import type { Capa, MetodoDeCosteo, ResultadoDeMovimiento } from '../../dominio/costeo/tipos.js';
 import type { AlmacenDelKardex } from '../puertos/almacen-del-kardex.js';
+import { fechasQueCambian, type RevisarCambios } from './guardia-de-cierres.js';
 import { tramosDelMetodo } from './tramos-del-metodo.js';
 import type { RepositorioDeMetodos } from '../puertos/repositorio-de-metodos.js';
 
@@ -48,6 +49,8 @@ export interface PedidoDeRecalculo {
   movimientosQuitados?: readonly MovimientoDelKardex[];
   /** El ajuste que se está aprobando: lo que apartaba ya es su salida. */
   ajustePropio?: string | null;
+  /** Rechaza el recálculo si cambiaría lo ya registrado en un mes cerrado (órdenes sobre lo recibido sin factura). */
+  revisarCambios?: RevisarCambios;
 }
 
 /** Lo que el recálculo cambió de lo ya registrado: el costo de salidas y lo absorbido de los repartos. */
@@ -72,9 +75,9 @@ interface Calculado {
  * o en la bodega y el lote, no alcanza.
  *
  * Recorre todo el historial del artículo (no solo desde la posición nueva): así las capas PEPS de cualquier fecha salen
- * del mismo recorrido, sin reconstruirlas aparte, y cada reparto parte del factor 1 de su entrada. Un mes cerrado no
- * cambia porque sus movimientos ya traen el costo que les tocó y el recorrido da el mismo resultado. En memoria son
- * enteros; en la base solo se escribe lo que cambia.
+ * del mismo recorrido, sin reconstruirlas aparte, y cada reparto parte del factor 1 de su entrada. Un reparto descuenta
+ * además devoluciones sin factura de fechas posteriores, así que el recorrido no basta para dejar quieto un mes
+ * cerrado: eso lo cuida `revisarCambios`. En memoria son enteros; en la base solo se escribe lo que cambia.
  */
 export class RecalculadorDeArticulo {
   /**
@@ -95,8 +98,10 @@ export class RecalculadorDeArticulo {
     const { resultados, capas } = this.calcular({ guardados, tramos, articuloId });
     const diferencias = diferenciasDeSalidas(guardados, resultados, pedido.movimientosNuevos);
     await this.rechazarSiTocaUnaSalidaDeObra(diferencias);
+    const cambiados = cambiosDelRecorrido(guardados, resultados);
+    await pedido.revisarCambios?.(fechasQueCambian(guardados, cambiados, pedido.movimientosNuevos));
     const desglose = await this.guardarPorSalida(articuloId, guardados, resultados);
-    await this.almacen.actualizarMovimientos(cambiosDelRecorrido(guardados, resultados));
+    await this.almacen.actualizarMovimientos(cambiados);
     if (capas) await this.almacen.reemplazarCapas(articuloId, capasDelRecorrido(guardados, resultados, capas));
     await this.almacen.guardarSaldo(articuloId, saldoDelRecorrido(resultados));
     const nuevos = pedido.movimientosNuevos;

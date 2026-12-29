@@ -48,8 +48,9 @@ export class EscenarioDeLigas {
   private constructor(readonly base: EscenarioDeRecepciones) {}
 
   /** Con Cuentas por pagar, que es quien recibe la deuda del documento. */
-  static async preparar(entorno: EntornoApi, usuario: string) {
-    return new EscenarioDeLigas(await prepararRecepciones(entorno, usuario, ['bancos', 'cuentas-por-pagar']));
+  static async preparar(entorno: EntornoApi, usuario: string, otrosModulos: string[] = []) {
+    const modulos = ['bancos', 'cuentas-por-pagar', ...otrosModulos];
+    return new EscenarioDeLigas(await prepararRecepciones(entorno, usuario, modulos));
   }
 
   get propietario() {

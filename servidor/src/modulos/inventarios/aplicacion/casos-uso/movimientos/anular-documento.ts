@@ -175,6 +175,7 @@ export class AnularDocumento {
         documentoCausaId: documento.id,
         movimientosNuevos: new Set(),
         movimientosQuitados: movimientos,
+        revisarCambios: this.dependencias.guardiaDeCierres?.(operador),
       });
       const { id: documentoId, fecha } = documento;
       const evento = await this.emisor.recalculo(operador, { causa: 'anulacion', documentoId, fecha, cambios });

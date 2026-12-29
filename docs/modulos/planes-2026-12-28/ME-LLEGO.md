@@ -294,6 +294,7 @@ Las pantallas de campo pasan por `agronomo-guatemala`. Con Libro de compras apag
 | B1 (`MLL-B1`) | Este diseño | **Hecho** |
 | B2 (`MLL-B2`) | Servidor: tablas, permisos, estimación, anotar, completar precio, foto, devolver y anular | **Hecho** |
 | B3 (`MLL-B3`) | Servidor: lecturas de §7, ligar, desligar, capacidad de línea, ajuste y baja | **Hecho** |
+| B3R (`MLL-B3R`) | Ninguna orden sobre lo recibido sin factura cambia un mes cerrado | **Hecho** |
 | B4 | Contabilidad: rol, reglas, cuadre y cierre | Pendiente |
 | B5 | Pantallas y reportes | Pendiente |
 
@@ -358,3 +359,19 @@ propia. La devolución no guarda foto. Las pantallas son de B5.
 desglose en `baja_por_facturar` y sus salidas también publican `costo_recalculado`. Las pantallas son de B5 (incluida la
 lista de recepciones de una factura, que todavía no enseña lo ligado). La migración del permiso `ligar` no combina
 permisos de rol con permisos directos y no tiene prueba propia.
+
+### 13.3 Lo decidido en B3R: los meses cerrados (29-12-2026)
+
+El reparto descuenta devoluciones de fechas posteriores, así que anular una de ellas cambiaba el mes de la liga aunque
+estuviera cerrado. Decisión del coordinador: rechazar y decir qué hacer (no cambiar la fecha de la liga).
+
+- La guardia es general (`aplicacion/kardex/guardia-de-cierres.ts`) y la llevan todas las órdenes de «Me llegó»: anotar,
+  completar precio, devolver, anular, ligar (también el ensayo), desligar, dar de baja y deshacerla.
+- Antes de escribir, el recálculo revisa todo lo ya registrado que cambiaría (costo, saldo o lo enviado a resultados).
+  Si algo es de un mes cerrado en Inventarios o en Contabilidad, responde 422 `mes_cerrado` y no queda nada.
+- El mensaje nombra el mes, dónde está cerrado y pide reabrirlo (en definitivo, consultar al contador). Al anular una
+  devolución agrega que, si la mercadería regresó, se anote como entrada nueva en un mes abierto.
+- Las demás órdenes del inventario no llevan la guardia y hacen lo mismo que antes. Sin migración ni permisos nuevos.
+
+**Pendiente.** B5 debe mostrar el mensaje tal como llega. Con el mes cerrado en definitivo, la devolución que su reparto
+ya descontó no se puede anular.

@@ -1,4 +1,27 @@
 import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import { nombreDelMes, type CierreDelMes } from './errores-de-kardex.js';
+
+function mensajeDelCierre(mes: string, { inventario, contabilidad, definitivo }: CierreDelMes): string {
+  const cambiaria = 'y esto cambiaría el costo o el saldo de lo que ya se registró en ese mes.';
+  if (definitivo) return `${mes} está cerrado en definitivo ${cambiaria} No se puede reabrir: consulte a su contador.`;
+  const donde = !contabilidad ? 'el inventario' : inventario ? 'el inventario y en Contabilidad' : 'Contabilidad';
+  const reabrir = !contabilidad
+    ? 'Pida que lo reabran'
+    : inventario
+      ? 'Pida que lo reabran en los dos'
+      : 'Pida al contador que lo reabra';
+  return `${mes} ya está cerrado en ${donde} ${cambiaria} ${reabrir} y repita.`;
+}
+
+/** La orden sobre lo recibido sin factura cambiaría un mes cerrado: se rechaza completa. */
+export class CambiariaUnMesCerrado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'mes_cerrado';
+
+  constructor(periodo: string, cierre: CierreDelMes, otraSalida?: string) {
+    const mensaje = mensajeDelCierre(nombreDelMes(periodo), cierre);
+    super(otraSalida ? `${mensaje} ${otraSalida}` : mensaje, { periodo });
+  }
+}
 
 export class FaltaElPrecio extends ReglaDeNegocioInfringida {
   readonly codigo = 'falta_el_precio';

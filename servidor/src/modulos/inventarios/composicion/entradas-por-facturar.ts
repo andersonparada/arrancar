@@ -8,6 +8,7 @@ import { AbrirFotoDelVale, SubirFotoDelVale } from '../aplicacion/casos-uso/entr
 import { RegistrarEntradaPorFacturar } from '../aplicacion/casos-uso/entradas-por-facturar/registrar-entrada-por-facturar.js';
 import { EntradasPorFacturarControlador } from '../http/entradas-por-facturar.controlador.js';
 import { rutasEntradasPorFacturar } from '../http/entradas-por-facturar.rutas.js';
+import { guardiaDeCierres } from '../aplicacion/kardex/guardia-de-cierres.js';
 import { DatosParaEstimarEnMediador } from '../infraestructura/estimacion-en-mediador.js';
 import { ConsultasDeEntradasPorFacturarDrizzle } from '../infraestructura/persistencia/consultas-de-entradas-por-facturar.drizzle.js';
 import {
@@ -21,8 +22,10 @@ import { LigasPorFacturarDrizzle } from '../infraestructura/persistencia/ligas-p
 import { dependenciasDelKardex } from './movimientos.js';
 
 export function dependenciasDeEntradasPorFacturar(): DependenciasDeEntradasPorFacturar {
+  const kardex = dependenciasDelKardex();
   return {
-    ...dependenciasDelKardex(),
+    ...kardex,
+    guardiaDeCierres: guardiaDeCierres(kardex),
     entradas: new RepositorioDeEntradasPorFacturarDrizzle(),
     consultasPorFacturar: new ConsultasDeEntradasPorFacturarDrizzle(),
     proveedores: new ProveedoresDeInventariosDrizzle(),
@@ -31,6 +34,9 @@ export function dependenciasDeEntradasPorFacturar(): DependenciasDeEntradasPorFa
     documentosProtegidos: dependenciasCompartidas().documentos,
   };
 }
+
+const OTRA_SALIDA_DE_UNA_DEVOLUCION =
+  'Si la mercadería regresó, anótela como una entrada nueva con fecha de un mes abierto.';
 
 /** Raíz de composición de «Me llegó». */
 export function rutasDeEntradasPorFacturar() {
@@ -47,7 +53,10 @@ export function rutasDeEntradasPorFacturar() {
       completarPrecio: new CompletarPrecioDeLaEntrada(d),
       devolver: new DevolverAntesDeLaFactura(d),
       anularEntrada: new AnularPorFacturar(paraAnular, 'entrada_por_facturar'),
-      anularDevolucion: new AnularPorFacturar(paraAnular, 'devolucion_por_facturar'),
+      anularDevolucion: new AnularPorFacturar(
+        { ...paraAnular, guardiaDeCierres: guardiaDeCierres(d, OTRA_SALIDA_DE_UNA_DEVOLUCION) },
+        'devolucion_por_facturar',
+      ),
       consultar: new ConsultarEntradasPorFacturar(d),
       subirFoto: new SubirFotoDelVale(d),
       abrirFoto: new AbrirFotoDelVale(d),

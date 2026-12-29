@@ -9259,3 +9259,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ya salido), se desliga, lo que nunca se facturará se da de baja, «No me van a dar factura» dice qué registrar y
   «Recibir» avisa antes de duplicar. Sin partidas hasta B4 y sin pantallas hasta B5. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/ME-LLEGO.md` §13.2.
+- **2026-12-29 · MLL-B3R (Me llegó: los meses cerrados, rama `presupuestos`).** Anular una devolución sin factura podía
+  cambiar el mes, ya cerrado, de la liga que la descontó. Ahora ninguna orden de «Me llegó» cambia lo registrado en un
+  mes cerrado en Inventarios o en Contabilidad: se rechaza y dice qué hacer. Detalle en
+  `docs/modulos/planes-2026-12-28/ME-LLEGO.md` §13.3.
