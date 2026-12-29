@@ -11,6 +11,7 @@ const datos: DatosLocalidad = {
   departamentoCodigo: '01',
   municipioCodigo: '0101',
   direccion: 'Registro de prueba',
+  codigoPostal: '01001',
   activo: true,
 };
 const localidad: Localidad = { id: 'registro-1', ...datos, tipoNombre: null };
@@ -32,6 +33,7 @@ describe('ventana de localidades', () => {
       departamentoCodigo: null,
       municipioCodigo: null,
       direccion: null,
+      codigoPostal: null,
     });
   });
 

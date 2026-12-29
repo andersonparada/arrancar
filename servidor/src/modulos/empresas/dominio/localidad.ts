@@ -14,6 +14,8 @@ export interface DatosDeLocalidad {
   departamentoCodigo: string | null;
   municipioCodigo: string | null;
   direccion: string | null;
+  /** Cinco dígitos, con sus ceros a la izquierda. */
+  codigoPostal?: string | null;
   activo: boolean;
 }
 
@@ -67,6 +69,15 @@ function ubicacionValida(datos: DatosDeLocalidad): Pick<DatosDeLocalidad, 'depar
   return { departamentoCodigo, municipioCodigo };
 }
 
+const FORMA_DEL_CODIGO_POSTAL = /^[0-9]{5}$/;
+
+function codigoPostalValido(texto: string | null | undefined): string | null {
+  const codigo = textoOpcional(texto ?? null);
+  if (codigo !== null && !FORMA_DEL_CODIGO_POSTAL.test(codigo))
+    throw new LocalidadInvalido('El código postal lleva cinco dígitos, por ejemplo 01001.');
+  return codigo;
+}
+
 /** Normaliza y valida lo que escribe el usuario. */
 function datosValidos(datos: DatosDeLocalidad): DatosDeLocalidad {
   return {
@@ -76,6 +87,7 @@ function datosValidos(datos: DatosDeLocalidad): DatosDeLocalidad {
     ...datosDeLaSat(datos),
     ...ubicacionValida(datos),
     direccion: textoOpcional(datos.direccion),
+    codigoPostal: codigoPostalValido(datos.codigoPostal),
   };
 }
 

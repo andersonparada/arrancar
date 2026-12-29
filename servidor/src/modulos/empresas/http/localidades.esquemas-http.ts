@@ -17,6 +17,10 @@ export const esquemaLocalidad = z.object({
   departamentoCodigo: codigoGeografico,
   municipioCodigo: codigoGeografico,
   direccion: textoOpcional(300),
+  codigoPostal: textoOpcional(5).refine(
+    (codigo) => codigo === null || /^[0-9]{5}$/.test(codigo),
+    'El código postal lleva cinco dígitos, por ejemplo 01001.',
+  ),
   activo: z.boolean().default(true),
 });
 

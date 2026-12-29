@@ -1,5 +1,5 @@
 /**
- * Textos de ayuda de las pantallas de Factura electrónica (el botón «¿Cómo se usa?» y los estados vacíos).
+ * Textos de ayuda de las pantallas de Facturación electrónica (el botón «¿Cómo se usa?» y los estados vacíos).
  * Tono: usted, verbo al inicio, frases cortas. Lo que describe la app se comprueba contra el código.
  */
 import type { VacioDeLista } from '@/modulos/core/ayuda/vacio-de-lista';

@@ -29,6 +29,7 @@ type ColumnasConReglas = Record<
   | 'codigoEstablecimientoSat'
   | 'nombreComercialSat'
   | 'direccion'
+  | 'codigoPostal'
   | 'departamentoCodigo'
   | 'municipioCodigo',
   AnyPgColumn
@@ -47,6 +48,7 @@ const restriccionesDeLosDatos = (t: ColumnasConReglas) => [
     'localidades_direccion_valida',
     sql`${t.direccion} is null or char_length(trim(${t.direccion})) between 1 and 300`,
   ),
+  check('localidades_codigo_postal_valido', sql`${t.codigoPostal} ~ '^[0-9]{5}$'`),
   check('localidades_ubicacion_completa', sql`(${t.departamentoCodigo} is null) = (${t.municipioCodigo} is null)`),
   check(
     'localidades_nombre_sat_con_codigo',
@@ -74,6 +76,7 @@ export const localidades = esquemaEmpresas.table(
     departamentoCodigo: char({ length: 2 }),
     municipioCodigo: char({ length: 2 }),
     direccion: text(),
+    codigoPostal: char({ length: 5 }),
     activo: boolean().default(true).notNull(),
     ...marcasDeTiempo,
     ...autoria,

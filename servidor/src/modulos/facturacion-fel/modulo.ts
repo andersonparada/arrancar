@@ -12,7 +12,7 @@ const compartidas = dependenciasCompartidas();
 /** Certifica facturas con el certificador de la empresa. Ver `docs/modulos/facturacion-fel.md`. */
 export const moduloFacturacionFel: DefinicionModulo = {
   clave: 'facturacion-fel',
-  nombre: 'Factura electrónica',
+  nombre: 'Facturación electrónica',
   descripcion: 'Certifica facturas con su certificador: conexión, datos del emisor y resoluciones.',
   dependeDe: [],
   // Lee, sin escribir, si la empresa ya tiene movimientos con efecto real antes de marcarla como de práctica.

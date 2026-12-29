@@ -11,7 +11,7 @@ import {
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
-const tags = ['Factura electrónica'];
+const tags = ['Facturación electrónica'];
 const EMISOR = '/facturacion-fel/emisor';
 const RESOLUCIONES = '/facturacion-fel/resoluciones';
 

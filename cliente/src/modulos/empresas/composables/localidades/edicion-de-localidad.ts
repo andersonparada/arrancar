@@ -13,6 +13,7 @@ export interface EdicionDeLocalidad {
   departamentoCodigo: string | null;
   municipioCodigo: string | null;
   direccion: string;
+  codigoPostal: string;
   activo: boolean;
 }
 
@@ -25,6 +26,7 @@ const LOCALIDAD_NUEVO: Omit<EdicionDeLocalidad, 'abierta' | 'id'> = {
   departamentoCodigo: null,
   municipioCodigo: null,
   direccion: '',
+  codigoPostal: '',
   activo: true,
 };
 
@@ -42,6 +44,7 @@ export function edicionDe(localidad?: Localidad): EdicionDeLocalidad {
     departamentoCodigo: localidad.departamentoCodigo,
     municipioCodigo: localidad.municipioCodigo,
     direccion: textoDeEdicion(localidad.direccion),
+    codigoPostal: textoDeEdicion(localidad.codigoPostal),
     activo: localidad.activo,
   };
 }
@@ -56,6 +59,7 @@ export const datosDeLocalidad = (edicion: EdicionDeLocalidad): DatosLocalidad =>
   departamentoCodigo: edicion.departamentoCodigo,
   municipioCodigo: edicion.municipioCodigo,
   direccion: textoONulo(edicion.direccion),
+  codigoPostal: textoONulo(edicion.codigoPostal),
   activo: edicion.activo,
 });
 

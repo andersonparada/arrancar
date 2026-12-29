@@ -12,6 +12,7 @@ export interface Localidad {
   departamentoCodigo: string | null;
   municipioCodigo: string | null;
   direccion: string | null;
+  codigoPostal: string | null;
   activo: boolean;
   tipoNombre: string | null;
 }
