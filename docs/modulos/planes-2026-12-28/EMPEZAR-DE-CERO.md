@@ -67,6 +67,7 @@ La crítica corrige a los tres informes; la decisión manda sobre todo.
 |---|---|
 | PLANTILLA-FINCA-2 | **Hecho (2026-12-28).** Ver «PLANTILLA-FINCA-2: cómo quedó» |
 | ALTA-CERO (correcciones de QA-13) | **Hecho (2026-12-28).** Ver «ALTA-CERO: cómo quedó» |
+| ALTA-2 (pendientes de ALTA-CERO) | **Hecho (2026-12-28).** Ver «ALTA-2: cómo quedó» |
 
 **PLANTILLA-FINCA-2: cómo quedó**
 - Los Excel de `docs/plantillas/` son la «Propuesta 2»: 136 cuentas (11 nuevas). No cambió ninguna cuenta ni código anterior y los enlaces son los mismos: ninguno de los nuevos cabe, porque su concepto lo crea cada empresa. La hoja de firma de cada Excel y la hoja de alta dicen cuáles se hacen a mano.
@@ -80,6 +81,15 @@ La crítica corrige a los tres informes; la decisión manda sobre todo.
 - Recorrido en el navegador (empresa nueva, pasos 1 a 14, inicio 1-dic-2026): tres ventas con factura (Q130, Q11,200 y Q4,500) dan en el Libro Q15,830.00 e IVA Q1,696.07; la renta cae en 4.2.08; anuladas, el Libro y las cuentas vuelven a cero, la bodega a 40 qq (Q4,800) y «Hechos sin partida» queda vacío. La carga cierra con la puente en Q0.00 y el motivo «No hay libros anteriores».
 - Decisiones: la prueba de salida usa una novilla real (al anular vuelve al hato) y anula con «Se escribió mal» para liberar el número; la partida de apertura del contador no repite banco, bodega, siembra ni efectivo.
 - Pendientes: opción «no llevaba libros» al cerrar la carga; selector para ligar la factura (hoy se escribe la autorización); grupos plegables en «Enlaces contables»; avisos de Planilla sin gente al cerrar; no se probaron los roles Oficina y Contador; 4.2.08 y el ISR de la renta los confirma el contador.
+
+**ALTA-2: cómo quedó**
+- Cerrar la carga inicial: el interruptor «Esta empresa no llevaba libros antes» sale cuando falta el saldo de los libros anteriores de una cuenta de banco (con Bancos apagado no sale). Quita solo ese faltante. Queda en la revisión guardada como aviso, y en la auditoría (`revision.sinLibrosAnteriores`). Mismo permiso de cerrar.
+- Decisión: si en una cuenta sí se escribió un saldo de libros anteriores y no cuadra, la diferencia se sigue pidiendo explicar, aunque se declare que no llevaba libros.
+- Ligar una venta del hato: se elige de una lista (las del comprador primero y las de otros desde 60 días antes de la venta, hasta 30), sin anuladas ni ligadas a otra venta. Escribirla sigue sirviendo. Los montos solo llegan a quien tiene el «ver» de ese módulo (`libro-de-ventas.documentos.ver` o `cuentas-por-cobrar.ventas.ver`); número, fecha y comprador se ven con `ganaderia.ventas.ligar`. En Ventas y cobros la lista respeta las cajas de cada quien.
+- Restos arreglados: corregir el registro del día conserva la finca; el reintento compara la categoría; las muertes ya anuladas no se muestran en el registro; «En retiro» por carne o leche ya no trae lotes con retiro solo de huevos; el Excel de lotes ofrece «postura» a quien maneja aves; no se anula la entrada ni la compra de aves que tienen huevos anotados; el resumen de la aplicación suma los días de huevos y el error de número ya no dice «o déjelo vacío»; el aviso al anular compra o venta de lotes habla de cabezas; en el Excel de animales, una fila que falla ya no hace fallar las siguientes con «La raza no existe».
+- Restos que se dejan: corregir una aplicación con retiro de huevos solo con `sanidad.eliminar` (es reparto de permisos, va en H6); el reintento no compara la causa (está en las bajas, no en el libro, y la pantalla manda clave nueva al cambiar algo); el aviso «más huevos que ponedoras» (es función nueva); las pruebas de mes cerrado, traslado completo y huevos en retiro (no son errores); la base de la mortalidad y las muertes de un día pasado contra cabezas exactas (piden diseño); las dos `CATEGORIAS_DE_CRIA` (no causan error); anular un traslado de aves con huevos anotados en la finca de destino no los revisa.
+- Pendiente: una factura de Ventas y cobros también está en el Libro de ventas, así que la misma venta se puede ligar a dos ventas del hato, una por cada lado (ya pasaba al escribirla).
+- Para la hoja «empieza de cero» (la edita otra rama): en el paso de cerrar la carga, «Active *Esta empresa no llevaba libros antes*; no escriba saldo de libros anteriores ni un motivo para eso». Y al ligar la venta del animal: «En la venta de ganado, *Ligar el documento*, elija la factura en la lista».
 
 ## 4. Preguntas para el papá
 1. ¿Me presta su RTU y sus últimas declaraciones? ¿Quién le lleva las cuentas ante la SAT?
