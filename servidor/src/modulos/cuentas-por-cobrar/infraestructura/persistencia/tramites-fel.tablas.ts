@@ -12,6 +12,7 @@ import {
   type EstadoDeTramite,
 } from '../../dominio/tramite-fel.js';
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
+import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { autorizacionesDeCaja } from './autorizaciones-de-caja.tablas.js';
 import { lista } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
@@ -21,9 +22,9 @@ import { ventas } from './ventas.tablas.js';
 const LOS_DE_LA_DIRECTA = `caja_id in (select c.id from cuentas_por_cobrar.cajas c where c.clase = 'directa')`;
 
 /**
- * La anulación pedida al certificador de la factura de una venta (§8.4). Guarda lo que se autorizó; la aplicación solo
- * puede cambiar en qué va. Uno en curso por venta, y mientras tanto la venta no admite cobros, devoluciones ni notas
- * (disparador en la migración).
+ * Lo que se le pidió al certificador sobre una venta ya facturada (§8.4 y §8.5): anularla o la nota de una devolución.
+ * Guarda lo que se autorizó; la aplicación solo puede cambiar en qué va. Uno en curso por venta, y mientras tanto la
+ * venta no admite cobros, devoluciones ni notas (disparador en la migración).
  */
 export const tramitesFel = esquemaCuentasPorCobrar.table(
   'tramites_fel',
@@ -38,8 +39,12 @@ export const tramitesFel = esquemaCuentasPorCobrar.table(
     clase: text().$type<ClaseDeTramite>().notNull(),
     motivo: text().notNull(),
     datos: jsonb().$type<DatosDelTramite>().notNull(),
-    autorizacionId: uuid().notNull(),
-    solicitudId: uuid().notNull(),
+    /** Nula en la devolución que no pidió segunda persona. */
+    autorizacionId: uuid(),
+    /** Nula en la anulación extemporánea, que se pide en la Agencia Virtual. */
+    solicitudId: uuid(),
+    /** La nota ya certificada de una devolución que quedó por completar. */
+    certificacionId: uuid(),
     estado: text().$type<EstadoDeTramite>().notNull().default('en_tramite'),
     porQueFalta: text(),
     fiscalHechoEn: timestamp({ withTimezone: true }),
@@ -58,6 +63,11 @@ export const tramitesFel = esquemaCuentasPorCobrar.table(
       name: 'tramites_fel_autorizacion_fk',
       columns: [t.autorizacionId, t.empresaId],
       foreignColumns: [autorizacionesDeCaja.id, autorizacionesDeCaja.empresaId],
+    }),
+    foreignKey({
+      name: 'tramites_fel_certificacion_fk',
+      columns: [t.certificacionId, t.empresaId],
+      foreignColumns: [certificacionesFel.id, certificacionesFel.empresaId],
     }),
     uniqueIndex('tramites_fel_uno_en_curso_por_venta')
       .on(t.ventaId)
