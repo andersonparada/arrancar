@@ -119,7 +119,8 @@ docker compose run --rm sembrar
 todo el `.env` en un gestor de contraseñas: no va en los respaldos. Después de sembrar, borre el valor de
 `SUPERACCESO_CONTRASENA` y configure las copias («Copia externa» o «Copia en la nube»).
 
-Si `app` no arranca: `docker compose logs migrar app`.
+Si `app` no arranca: `docker compose logs migrar app`. Si se fue la luz antes de ver «lista para la primera instalación»,
+repita las órdenes desde `cd /root/entrada`.
 
 ### Actualizar
 

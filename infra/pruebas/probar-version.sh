@@ -32,7 +32,13 @@ case "$1 $2" in
   'inspect -f') echo healthy ;;
   compose*)
     shift
-    while [[ ${1:-} == --* || ${1:-} == -f ]]; do shift 2; done
+    archivo=docker-compose.yml
+    while [[ ${1:-} == --* || ${1:-} == -f ]]; do
+      [ "$1" != -f ] || archivo=$2
+      shift 2
+    done
+    # Como el de verdad: con el archivo vacío o ausente no corre ninguna orden.
+    [ -s "$archivo" ] || { echo 'empty compose file' >&2; exit 1; }
     case "$1" in
       config) [ "${2:-}" = -q ] || echo 'name: falso' ;;
       ps) echo "id-$3" ;;
@@ -51,6 +57,17 @@ case "$1 $2" in
 esac
 FIN
 chmod +x "$T/bin/docker"
+# `cp` que, con la falla `corte`, deja vacío el Compose que estaba escribiendo, como un corte de luz.
+cat >"$T/bin/cp" <<'FIN'
+#!/usr/bin/env bash
+destino=${@: -1}
+if [ -f "$FALSO/fallas/corte" ] && [[ $destino == "$RAIZ"/docker-compose.yml* ]]; then
+  : >"$destino"
+  exit 1
+fi
+exec /bin/cp "$@"
+FIN
+chmod +x "$T/bin/cp"
 export PATH="$T/bin:$PATH"
 
 con_falla() { touch "$FALSO/fallas/$1"; }
@@ -288,6 +305,58 @@ sin_falla up
 limpiar_llamadas
 bien volver </dev/null
 no_llamado 'volume rm|run .*restaurar' 'volvió a borrar datos ya restaurados'
+
+# ---------------------------------------------------------------- cortes de luz
+
+paso 'Un corte mientras copia no deja el Compose a medias'
+abrir_b a
+con_falla corte
+CASOS=$((CASOS + 1))
+if version actualizar 2027.02.15; then fallar 'el corte no detuvo la actualización'; fi
+cmp -s "$RAIZ/docker-compose.yml" "$RAIZ/versiones/2027.01.15/docker-compose.yml" || fallar 'quedó a medias'
+[ "$(instalada)" = 2027.01.15 ] || fallar 'anotó la versión sin terminar de copiar'
+sin_falla corte
+bien actualizar 2027.02.15
+
+# cortada_al_colocar <migración>: actualización empezada, con .env todavía en la anterior y el Compose vacío.
+cortada_al_colocar() {
+  abrir_b "$1"
+  con_falla up
+  mal 'no arrancó' actualizar 2027.02.15
+  sin_falla up
+  sed -i 's/^VERSION=.*/VERSION=2027.01.15/' "$RAIZ/.env"
+  : >"$RAIZ/docker-compose.yml"
+}
+
+paso 'Con el Compose vacío y la actualización empezada, se puede repetir o volver'
+cortada_al_colocar b
+bien actualizar 2027.02.15
+[ "$(instalada)" = 2027.02.15 ] && [ -s "$RAIZ/docker-compose.yml" ] || fallar 'no terminó'
+for migracion in a b; do
+  cortada_al_colocar "$migracion"
+  bien volver <<<PERDER
+  [ "$(instalada)" = 2027.01.15 ] && [ ! -e "$RAIZ/actualizacion.estado" ] || fallar "$migracion: no volvió"
+  propios | cmp -s - "$T/propios" || fallar "$migracion: tocó lo del servidor"
+done
+
+paso 'Con el Compose vacío y los datos a medio restaurar, volver termina'
+abrir_b b
+bien actualizar 2027.02.15
+con_falla restaurar
+mal 'sin terminar' volver <<<PERDER
+sin_falla restaurar
+: >"$RAIZ/docker-compose.yml"
+limpiar_llamadas
+bien volver </dev/null
+llamado 'run .*restaurar' && [ "$(instalada)" = 2027.01.15 ] || fallar 'no restauró'
+
+paso 'Una primera instalación a medias se repite con abrir'
+instalacion
+rm "${RAIZ:?}/.env"
+: >"$RAIZ/docker-compose.yml"
+bien abrir "$(archivo_de 2027.01.15)"
+[ "$(instalada)" = 2027.01.15 ] && [ -s "$RAIZ/docker-compose.yml" ] && [ "$(stat -c %a "$RAIZ/.env")" = 600 ] ||
+  fallar 'no completó la instalación'
 
 # ---------------------------------------------------------------- Compose y contenido
 

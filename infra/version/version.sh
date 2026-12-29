@@ -140,24 +140,35 @@ comprobar_abierta() {
 
 # ---------------------------------------------------------------- colocar los archivos
 
-# Con archivo nuevo y no sobrescrito: así no se daña un guion que esté corriendo.
+# $1.nuevo, ya en disco, pasa a ser $1: tras un corte de luz queda el archivo viejo o el nuevo, nunca uno a medias.
+reemplazar() {
+  sync -f "$1.nuevo" && mv -f "$1.nuevo" "$1"
+}
+
+# Al renombrar queda un archivo nuevo y no uno sobrescrito: así no se daña un guion que esté corriendo.
 copiar_archivo() {
   local origen=$1 destino=$2 modo=644
   [ ! -x "$origen" ] || modo=755
   # Se usa también dentro de cadenas `&&`, donde `set -e` no detiene: cada paso responde por sí mismo.
   mkdir -p "$(dirname "$destino")" || return 1
   [ "$(dirname "$destino")" = "$RAIZ" ] || chmod 755 "$(dirname "$destino")" || return 1
-  cp --remove-destination "$origen" "$destino" && chmod "$modo" "$destino"
+  cp --remove-destination "$origen" "$destino.nuevo" && chmod "$modo" "$destino.nuevo" && reemplazar "$destino"
 }
 
-# .env no se toca salvo VERSION, y va al final: es lo que dice qué versión quedó.
+# .env no se toca salvo VERSION (si no lo hay, sale del ejemplo), y va al final: es lo que dice qué versión quedó.
 poner_version() {
-  if grep -q '^VERSION=' "$RAIZ/.env"; then
-    sed -i "s/^VERSION=.*/VERSION=$1/" "$RAIZ/.env"
+  local env=$RAIZ/.env nuevo=$RAIZ/.env.nuevo
+  if [ -f "$env" ]; then
+    cp -p "$env" "$nuevo" || return 1
   else
-    printf '\nVERSION=%s\n' "$1" >>"$RAIZ/.env"
+    install -m 600 "$VERSIONES/$1/.env.ejemplo" "$nuevo" || return 1
   fi
-  sync -f "$RAIZ"
+  if grep -q '^VERSION=' "$nuevo"; then
+    sed -i "s/^VERSION=.*/VERSION=$1/" "$nuevo" || return 1
+  else
+    printf '\nVERSION=%s\n' "$1" >>"$nuevo" || return 1
+  fi
+  reemplazar "$env" && sync -f "$RAIZ"
 }
 
 colocar() {
@@ -165,8 +176,19 @@ colocar() {
   for archivo in "${ARCHIVOS[@]}" $(cd "$carpeta" && ls caddy/tls/*.caddy 2>/dev/null || true); do
     copiar_archivo "$carpeta/$archivo" "$RAIZ/$archivo" || return 1
   done
-  [ -f "$RAIZ/.env" ] || install -m 600 "$carpeta/.env.ejemplo" "$RAIZ/.env" || return 1
   poner_version "$1"
+}
+
+# Con algo a medias, antes de la primera orden de Compose vuelve el archivo de la versión que dice .env: con uno
+# dañado no corre ninguna. Una instalación que venía de git no tiene esa carpeta y conserva el suyo.
+reponer_compose() {
+  local origen
+  origen=$VERSIONES/$(version_instalada)/docker-compose.yml
+  case "$(leer "$ESTADO" estado)" in
+    empezada | restaurando | restaurada)
+      [ ! -f "$origen" ] || copiar_archivo "$origen" "$RAIZ/docker-compose.yml"
+      ;;
+  esac
 }
 
 # ---------------------------------------------------------------- abrir
@@ -216,7 +238,8 @@ abrir() {
   exigir_mas_nueva "$version"
   comprobar_sumas "$VERSIONES/.entrante"
   guardar_version "$version"
-  if [ -f "$RAIZ/docker-compose.yml" ]; then
+  # .env es lo último que se coloca: sin él, la primera instalación no se ha hecho o quedó a medias.
+  if [ -f "$RAIZ/.env" ] && [ -f "$RAIZ/docker-compose.yml" ]; then
     echo "Versión $version abierta; no se ha cambiado nada. Para instalarla: ./version.sh actualizar $version"
   else
     colocar "$version"
@@ -367,6 +390,7 @@ retomar() {
 
 actualizar() {
   [[ $1 =~ $PATRON ]] || morir 'Primero abra la versión: version.sh abrir <archivo>.'
+  reponer_compose
   case "$(leer "$ESTADO" estado)" in
     empezada) retomar "$1" ;;
     restaurando | restaurada) morir 'Hay una vuelta atrás sin terminar: repita «version.sh volver».' ;;
@@ -463,6 +487,7 @@ volver() {
   cargar_estado
   { [ -n "$DE" ] && [ -f "$VERSIONES/$DE/SUMAS" ]; } || morir 'No hay una versión anterior guardada a la cual volver.'
   comprobar_abierta "$DE"
+  reponer_compose
   case "$(leer "$ESTADO" estado)" in
     restaurada) abrir_restaurada ;;
     restaurando) volver_con_datos ;;
