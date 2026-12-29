@@ -203,3 +203,35 @@ COMP-1 no se une sin COMP-2: habría compensaciones sin partida.
 4. ¿Se exigen también los permisos de pagos de CxP? Recomiendo que sí.
 5. ¿Puede compensar quien autorizó la compra? La separación actual de pagos depende de Bancos (`registrar-pago.ts:127-138`) y aquí no hay banco. Recomiendo permitirlo, porque en una finca pequeña suele ser la misma persona, y dejar ambos nombres en la ficha.
 6. ¿Se pueden compensar saldos iniciales? Recomiendo que sí, desde la fecha de inicio: es el caso probable en febrero.
+
+## 15. COMP-1: cómo quedó (28-12-2026)
+
+**Hecho** el servidor, letras (a) a (g). La rama **no se une sin COMP-2** (no hay partida) y a `main` no antes del 15 de febrero.
+
+| Paso | Estado |
+|---|---|
+| COMP-1, servidor | Hecho |
+| COMP-2, contabilidad y aviso | Pendiente |
+| COMP-3, pantallas | Pendiente |
+
+**Decisiones**
+- Los permisos `compensaciones.ver`, `.crear` y `.anular` van **en preparación**: no salen en los roles ni hay menú. Quien
+  tiene acceso total (el dueño) ya los trae y puede usar la API: es como funciona hoy «en preparación».
+- El rechazo de la clase vieja (§5.9) se enciende junto con Compensar: cartera encendida, Cuentas por pagar activo y el
+  permiso fuera de preparación. Mientras tanto Libro de ventas no cambia.
+- Ninguna mitad publica eventos de cobro ni de pago. El número de la compensación queda como referencia de las dos.
+- `.exportar` se deja para COMP-2, junto con su reporte.
+- El recibo de una compensación no cuenta en «cobros realizados», ni como dinero a favor, ni como último abono.
+- `cobros.forma` ya no la puede cambiar la aplicación (privilegios por columna): no hizo falta disparador.
+- Compensar no cambia el saldo de un proveedor con otra moneda: solo quetzales.
+
+**Pendiente**
+- COMP-2: contratos de eventos y partida; umbral (llenar `aviso_del_umbral` y `suma_del_mes`, que ya existen); reporte,
+  `.exportar` y R9; quitar `enPreparacion`.
+- COMP-2: el turno del proveedor solo lo toman el efectivo y la compensación; un cheque, nota o tarjeta a la vez no se
+  ven en la suma del mes (seguridad 8). Si no se corrige, declararlo como límite.
+- COMP-3: pantallas; subir y abrir el archivo del acuerdo (la columna y su llave ya están, sin rutas); impresión con la
+  leyenda del contador; nombre de la forma «compensacion» y del concepto del estado de cuenta en el cliente; ocultar la
+  clase vieja en el formulario de ventas.
+- La pregunta de retención por cobrar solo mira retenciones descontadas en el cargo; las informadas sin descontar rebajan
+  el tope.
