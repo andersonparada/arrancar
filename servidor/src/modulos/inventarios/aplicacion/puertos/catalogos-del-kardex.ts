@@ -14,6 +14,8 @@ export interface ArticuloParaMovimiento {
   manejaVencimiento?: boolean;
   conceptoDeGastoId: string | null;
   activo: boolean;
+  /** Opcional en las pruebas: sin dato se toma como que la lleva. */
+  llevaExistencia?: boolean;
 }
 
 export interface BodegaParaMovimiento {

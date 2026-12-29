@@ -9138,3 +9138,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   faltante de un depósito, texto del depósito de otra fecha y mensajes de día común y medio asueto según el dictamen
   laboral (sin cambiar cálculos). Decisiones y pendientes en `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`,
   «CA-DET-3: cómo quedó».
+- **2026-12-28 · PRO-0 (Producción: lo que Inventarios necesitaba).** Vencimiento en la entrada de producción y
+  propuesta de lotes; pérdida de producción que aparta la cantidad hasta aprobarse, frena el cierre y el conteo
+  (migración `0042`); y artículos que no llevan existencia (migración `0043`). Sin Producción nada cambia. Decisiones,
+  respuestas y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §17 y §18.
+- **2026-12-29** — PRO-1 y PRO-2 (servidor): módulo nuevo **Recetas y producción** (`produccion`, apagado de fábrica) con
+  recetas por versiones, costo esperado, cambiar la forma, exportar, y «Hice un lote» con pérdidas, «Se perdió todo» y
+  anulación. Faltan las pantallas, la contabilidad (PRO-3, sin la cual no llega a `main`) y la revisión estricta de PRO-2.
+  Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §19.
+- **2026-12-29** — PRO-1c y PRO-2c (pantallas): Recetas (lista, cuatro pasos y ficha), «Hice un lote» con «¿Qué pasó?», y la
+  lista y la ficha de los lotes con anulación; dos consultas nuevas para anotar sin ver las recetas. Falta PRO-3 antes de
+  llegar a `main`. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §20.
+

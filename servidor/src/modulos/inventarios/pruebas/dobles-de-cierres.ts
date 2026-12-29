@@ -1,3 +1,4 @@
+import { SIN_HALLAZGOS_EN_LA_BASE } from './hallazgos-vacios.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import {
   AuditoriaEnMemoria,
@@ -125,16 +126,7 @@ export class CierresEnMemoria implements RepositorioDeCierres {
 export class ConsultasDeCierreEnMemoria implements ConsultasDeCierre {
   articulos: ArticuloAlCorte[] = [];
   primerMes: string | null = null;
-  base: HallazgosDeLaBase = {
-    conSaldosIniciales: false,
-    recepcionesDeDocumentosAnulados: { cantidad: 0, referencias: [] },
-    trasladosEnTransito: 0,
-    lotesVencidos: 0,
-    ajustesPorAprobar: 0,
-    conteosEnCurso: 0,
-    sinConteoDelAno: false,
-    faltantesPorFacturar: { cantidad: 0, referencias: [] },
-  };
+  base: HallazgosDeLaBase = { ...SIN_HALLAZGOS_EN_LA_BASE };
   regimen: string | null = null;
   cortes: string[] = [];
 

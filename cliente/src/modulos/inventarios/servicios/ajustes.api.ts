@@ -29,7 +29,7 @@ export interface LineaDeAjuste extends SoporteYFacturaDeLinea {
   observacion: string | null;
 }
 
-export type OrigenDeAjuste = 'manual' | 'conteo' | 'venta_anulada';
+export type OrigenDeAjuste = 'manual' | 'conteo' | 'venta_anulada' | 'produccion';
 
 export interface Ajuste extends SoporteYFacturaDeAjuste {
   id: string;

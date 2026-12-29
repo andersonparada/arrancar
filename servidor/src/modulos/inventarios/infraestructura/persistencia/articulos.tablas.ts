@@ -38,6 +38,8 @@ const columnas = {
   existenciaMinima: numeric({ precision: 14, scale: 4 }),
   pesoKgPorUnidadBase: numeric({ precision: 14, scale: 4 }),
   activo: boolean().default(true).notNull(),
+  /** Falso en lo que se hace al vender (PRO-0c): no entra, no se cuenta ni se muestra en cero. */
+  llevaExistencia: boolean().default(true).notNull(),
   ...marcasDeTiempo,
   ...autoria,
 };

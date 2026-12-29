@@ -45,3 +45,22 @@ export function lotePermitido(articulo: ReglasDeLotesDelArticulo, datos: DatosDe
   fechasValidas(articulo, datos);
   return { ...datos, codigo: codigoDelLote(datos.codigo), observaciones: observacionesDelLote(datos.observaciones) };
 }
+
+/** Las fechas que alguien dice de un lote; lo que no se dice no se compara. */
+export interface FechasDichasDeLote {
+  fechaDeVencimiento?: string | null;
+  fechaDeFabricacion?: string | null;
+}
+
+/**
+ * Lo que entra a un lote que ya existe no le puede traer otra fecha: serían dos lotes con el mismo código.
+ * @throws LoteInvalido si una fecha dicha no es la del lote.
+ */
+export function exigirMismasFechas(lote: DatosDeLote, dichas: FechasDichasDeLote): void {
+  const nombres = { fechaDeVencimiento: 'vencimiento', fechaDeFabricacion: 'fabricación' } as const;
+  for (const campo of ['fechaDeVencimiento', 'fechaDeFabricacion'] as const) {
+    if (dichas[campo] && dichas[campo] !== lote[campo]) {
+      throw new LoteInvalido(`El lote ${lote.codigo} ya existe con otra fecha de ${nombres[campo]}: use otro código.`);
+    }
+  }
+}

@@ -1,0 +1,77 @@
+import { formatearCantidad } from '@/modulos/core/utilidades/formato';
+import type { CausaDePerdida, ConsumoDeLote, Lote, LoteEnLista } from '../../servicios/lotes.api';
+import { aDiezmilesimas, deDiezmilesimas, sinCeros } from '../cantidades';
+
+/** En las palabras de quien cocina: sin IVA ni «ajuste». */
+export const CAUSAS: Record<CausaDePerdida, string> = {
+  perecedero_o_vencimiento: 'Se venció o se echó a perder solo',
+  caso_fortuito: 'Accidente que no se pudo evitar',
+  robo_o_hurto: 'Lo robaron',
+  sin_causa_exceptuada: 'Otra cosa (descuido, mala preparación…)',
+};
+
+export const AYUDA_DE_CAUSA = 'Un descuido en la cocina no es un accidente que no se pudo evitar.';
+
+export const ESTADOS_DE_PERDIDA = {
+  por_aprobar: 'Por aprobar',
+  aprobado: 'Aprobada',
+  rechazado: 'Rechazada',
+  anulado: 'Anulada',
+} as const;
+
+/** Lo que se sacó de un artículo, sumando sus lotes, frente a lo normal. */
+export interface UsoDeArticulo {
+  articuloId: string;
+  nombre: string;
+  unidad: string;
+  usada: number;
+  perdida: number;
+  esperada: number;
+  enLaReceta: boolean;
+  lotes: string[];
+}
+
+function sumar(previo: UsoDeArticulo | undefined, consumo: ConsumoDeLote): UsoDeArticulo {
+  const base = previo ?? {
+    ...{ articuloId: consumo.articuloId, nombre: consumo.articuloNombre, unidad: consumo.unidadNombre },
+    ...{ usada: 0, perdida: 0, esperada: 0, enLaReceta: false, lotes: [] },
+  };
+  return {
+    ...base,
+    usada: base.usada + aDiezmilesimas(consumo.cantidadUsada),
+    perdida: base.perdida + aDiezmilesimas(consumo.cantidadPerdida),
+    esperada: base.esperada + aDiezmilesimas(consumo.cantidadEsperada),
+    enLaReceta: base.enLaReceta || consumo.renglonId !== null,
+    lotes: consumo.loteCodigo ? [...base.lotes, consumo.loteCodigo] : base.lotes,
+  };
+}
+
+export function usosDe(consumos: ConsumoDeLote[]): UsoDeArticulo[] {
+  const porArticulo = new Map<string, UsoDeArticulo>();
+  for (const consumo of consumos) {
+    porArticulo.set(consumo.articuloId, sumar(porArticulo.get(consumo.articuloId), consumo));
+  }
+  return [...porArticulo.values()];
+}
+
+const cantidadDe = (valor: number, unidad: string) =>
+  `${formatearCantidad(sinCeros(deDiezmilesimas(valor)))} ${unidad}`;
+
+/** «Usó 5 Libra más de lo normal»; nulo si salió lo que dice la receta. */
+export function diferenciaDe({ usada, perdida, esperada, unidad, enLaReceta }: UsoDeArticulo): string | null {
+  if (!enLaReceta) return 'No está en la receta';
+  const diferencia = usada + perdida - esperada;
+  if (diferencia === 0 || esperada === 0) return null;
+  return `Usó ${cantidadDe(Math.abs(diferencia), unidad)} ${diferencia > 0 ? 'más' : 'menos'} de lo normal`;
+}
+
+export const textoDeUso = ({ usada, perdida, unidad }: UsoDeArticulo): string =>
+  perdida > 0 ? `${cantidadDe(usada, unidad)} y ${cantidadDe(perdida, unidad)} perdidas` : cantidadDe(usada, unidad);
+
+export const tituloDelLote = ({ numero, recetaNombre }: LoteEnLista): string => `N.º ${numero} · ${recetaNombre}`;
+
+export const salieronDe = (lote: Pick<Lote, 'cantidadProducida' | 'cantidadDanada' | 'unidadNombre'>): string => {
+  const buenos = `${formatearCantidad(sinCeros(lote.cantidadProducida))} ${lote.unidadNombre}`;
+  if (aDiezmilesimas(lote.cantidadDanada) === 0) return buenos;
+  return `${buenos} (${formatearCantidad(sinCeros(lote.cantidadDanada))} dañados)`;
+};

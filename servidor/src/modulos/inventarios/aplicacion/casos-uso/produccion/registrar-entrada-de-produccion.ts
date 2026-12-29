@@ -3,9 +3,10 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { OrdenesEntreModulos } from '../../../../core/contratos/mediador.contratos.js';
 import { DocumentoInvalido } from '../../../dominio/errores-de-kardex.js';
 import { planDeEntradaDeProduccion } from '../../../dominio/entrada-de-produccion.js';
-import { lotePermitido } from '../../../dominio/lote.js';
+import { exigirMismasFechas, lotePermitido } from '../../../dominio/lote.js';
 import type { RenglonDePlan } from '../../../dominio/plan-de-documento.js';
 import { RegistroConOrigen } from '../../kardex/registro-con-origen.js';
+import type { ArticuloParaMovimiento } from '../../puertos/catalogos-del-kardex.js';
 import type { RenglonesResueltos } from '../../kardex/resolutor-de-renglones.js';
 import type { DependenciasDeProduccion } from './dependencias-de-produccion.js';
 
@@ -32,15 +33,27 @@ export class RegistrarEntradaDeProduccion extends RegistroConOrigen<Datos> {
   protected override async loteDe(operador: Operador, renglon: Datos['renglones'][number]): Promise<string | null> {
     if (!renglon.lote) return super.loteDe(operador, renglon);
     if (renglon.loteId) throw new DocumentoInvalido('Elija un lote o escriba uno nuevo, no los dos.');
-    const { catalogos, lotes } = this.dependenciasDeProduccion;
-    const [articulo] = await catalogos.articulos([renglon.articuloId]);
+    const [articulo] = await this.dependenciasDeProduccion.catalogos.articulos([renglon.articuloId]);
     if (!articulo) throw new RecursoNoEncontrado('El artículo');
-    const codigo = renglon.lote.codigo.trim().toUpperCase();
+    return this.loteDelCodigo(operador, articulo, renglon.lote);
+  }
+
+  private async loteDelCodigo(
+    operador: Operador,
+    articulo: ArticuloParaMovimiento,
+    pedido: NonNullable<Datos['renglones'][number]['lote']>,
+  ): Promise<string> {
+    const { lotes } = this.dependenciasDeProduccion;
+    const { fechaDeVencimiento = null, fechaDeFabricacion = null } = pedido;
+    const codigo = pedido.codigo.trim().toUpperCase();
     const existente = (await lotes.listar(articulo.id)).find((lote) => lote.codigo.toUpperCase() === codigo);
-    if (existente) return existente.id;
+    if (existente) {
+      exigirMismasFechas(existente, pedido);
+      return existente.id;
+    }
     const datos = lotePermitido(
       { manejaLotes: articulo.manejaLotes, manejaVencimiento: articulo.manejaVencimiento ?? false },
-      { codigo: renglon.lote.codigo, fechaDeVencimiento: null, fechaDeFabricacion: null, observaciones: null },
+      { codigo: pedido.codigo, fechaDeVencimiento, fechaDeFabricacion, observaciones: null },
     );
     return (await lotes.agregar(operador.empresaId, articulo.id, datos)).id;
   }

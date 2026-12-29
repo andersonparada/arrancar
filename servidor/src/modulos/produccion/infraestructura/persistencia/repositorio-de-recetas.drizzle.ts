@@ -1,0 +1,105 @@
+import { and, eq, gt, inArray, ne, sql } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { RepositorioDeRecetas } from '../../aplicacion/puertos/repositorio-de-recetas.js';
+import type { GrafoDeRecetas } from '../../dominio/circulo.js';
+import type { Receta, Version } from '../../dominio/receta.js';
+import { recetas } from './recetas.tablas.js';
+import { articulosDeRenglon, renglones } from './renglones.tablas.js';
+import { escribirBorrador, versionesDe } from './versiones.drizzle.js';
+import { versiones } from './versiones.tablas.js';
+
+/** Lo que de una versión publicada sigue mandando en `desde` o después: la que rige ese día y las posteriores. */
+const sigueRigiendo = (desde: string) =>
+  sql`${versiones.estado} = 'publicada' and ${versiones.vigenteDesde} >= coalesce(
+    (select max(v.vigente_desde) from produccion.versiones v
+      where v.receta_id = ${versiones.recetaId} and v.estado = 'publicada' and v.vigente_desde <= ${desde}),
+    ${desde}::date)`;
+
+const ingredientesPublicados = () =>
+  transaccionEnCurso()
+    .selectDistinct({ productoId: recetas.articuloId, ingredienteId: articulosDeRenglon.articuloId })
+    .from(recetas)
+    .innerJoin(versiones, eq(versiones.recetaId, recetas.id))
+    .innerJoin(renglones, eq(renglones.versionId, versiones.id))
+    .innerJoin(articulosDeRenglon, eq(articulosDeRenglon.renglonId, renglones.id));
+
+/** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
+export class RepositorioDeRecetasDrizzle implements RepositorioDeRecetas {
+  async bloquearRecetas(): Promise<void> {
+    await transaccionEnCurso().execute(
+      sql`select pg_advisory_xact_lock(hashtextextended('produccion.recetas:' || current_setting('app.empresa_id', true), 0))`,
+    );
+  }
+
+  async buscar(id: string): Promise<Receta | null> {
+    const [fila] = await transaccionEnCurso().select().from(recetas).where(eq(recetas.id, id));
+    if (!fila) return null;
+    const { articuloId, nombre, seHace, copiadaDeId, activa } = fila;
+    return { id, articuloId, nombre, seHace, copiadaDeId, activa };
+  }
+
+  versiones(recetaId: string): Promise<Version[]> {
+    return versionesDe(recetaId);
+  }
+
+  async agregar(receta: Receta, empresaId: string): Promise<void> {
+    await transaccionEnCurso()
+      .insert(recetas)
+      .values({ ...receta, empresaId });
+  }
+
+  async guardar({ id, ...datos }: Receta): Promise<void> {
+    await transaccionEnCurso().update(recetas).set(datos).where(eq(recetas.id, id));
+  }
+
+  async eliminar(id: string): Promise<void> {
+    await transaccionEnCurso().delete(recetas).where(eq(recetas.id, id));
+  }
+
+  guardarBorrador(version: Version, empresaId: string): Promise<void> {
+    return escribirBorrador(version, empresaId);
+  }
+
+  async publicar(versionId: string, vigenteDesde: string): Promise<void> {
+    await transaccionEnCurso()
+      .update(versiones)
+      .set({ estado: 'publicada', vigenteDesde })
+      .where(eq(versiones.id, versionId));
+  }
+
+  async grafo(desde: string, exceptoRecetaId: string): Promise<GrafoDeRecetas> {
+    const filas = await ingredientesPublicados().where(
+      and(eq(recetas.activa, true), ne(recetas.id, exceptoRecetaId), sigueRigiendo(desde)),
+    );
+    const grafo = new Map<string, string[]>();
+    for (const { productoId, ingredienteId } of filas) {
+      grafo.set(productoId, [...(grafo.get(productoId) ?? []), ingredienteId]);
+    }
+    return grafo;
+  }
+
+  async hechosAlVender(articuloIds: readonly string[]): Promise<string[]> {
+    if (articuloIds.length === 0) return [];
+    const filas = await transaccionEnCurso()
+      .select({ articuloId: recetas.articuloId })
+      .from(recetas)
+      .where(
+        and(eq(recetas.activa, true), eq(recetas.seHace, 'al_vender'), inArray(recetas.articuloId, [...articuloIds])),
+      );
+    return filas.map((fila) => fila.articuloId);
+  }
+
+  async seUsaComoIngrediente(articuloId: string): Promise<boolean> {
+    const filas = await ingredientesPublicados()
+      .where(
+        and(
+          eq(recetas.activa, true),
+          eq(versiones.estado, 'publicada'),
+          eq(articulosDeRenglon.articuloId, articuloId),
+          gt(articulosDeRenglon.cantidad, '0'),
+        ),
+      )
+      .limit(1);
+    return filas.length > 0;
+  }
+}

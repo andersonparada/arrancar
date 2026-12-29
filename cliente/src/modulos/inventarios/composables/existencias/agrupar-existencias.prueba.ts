@@ -34,6 +34,17 @@ describe('agrupar existencias por artículo', () => {
     expect(grupos[0]?.filas).toHaveLength(2);
   });
 
+  it('suma lo apartado como pérdida por aprobar, y sin nada apartado no dice nada', () => {
+    const [con] = agruparPorArticulo([
+      existencia({ apartadoPorPerdida: '5.0000' }),
+      existencia({ bodegaId: 'b2', apartadoPorPerdida: '1.5000' }),
+    ]);
+    const [sin] = agruparPorArticulo([existencia({})]);
+
+    expect(con?.apartadoPorPerdida).toBe('6.5000');
+    expect(sin?.apartadoPorPerdida).toBeNull();
+  });
+
   it('sin permiso de costos el valor queda en null y no se inventa un total', () => {
     const grupos = agruparPorArticulo([existencia({ costoUnitario: null, valor: null })]);
     expect(grupos[0]?.valorTotal).toBeNull();

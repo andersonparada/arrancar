@@ -74,6 +74,8 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'ganaderia.movimientos_de_lotes(date,date)',
   'ganaderia.movimientos_del_hato(date,date)',
   'inventarios.bodega_en_conteo(uuid)',
+  // PRO-0b: lo apartado por pérdidas por aprobar en cualquier bodega, sin montos ni nombres.
+  'inventarios.cantidades_apartadas(uuid[])',
   'inventarios.destinos_de_movimientos(uuid[])',
   'inventarios.entradas_del_articulo(uuid)',
   'inventarios.nombres_de_bodegas(uuid[])',

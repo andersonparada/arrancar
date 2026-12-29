@@ -7,7 +7,9 @@ type Fila = typeof articulos.$inferSelect;
 
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeArticulo = {
-  aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...campos }: Fila): Articulo {
+  aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...fila }: Fila): Articulo {
+    // La marca de existencia no es un dato de la ficha: solo la cambia `inventarios.marcar_si_lleva_existencia`.
+    const { llevaExistencia, ...campos } = fila;
     return Articulo.reconstruir({
       ...campos,
       id: Identificador.desde(id),
@@ -26,6 +28,7 @@ export const mapeadorDeArticulo = {
     actualizadoEn,
     creadoPor,
     actualizadoPor,
+    llevaExistencia,
     ...dto
   }: Fila & Pick<ArticuloDto, 'categoriaNombre' | 'unidadBaseNombre' | 'conceptoDeGastoNombre'>): ArticuloDto {
     return dto;

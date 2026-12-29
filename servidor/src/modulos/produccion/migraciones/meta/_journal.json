@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798524363280,
+      "tag": "0000_pro1_recetas",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798524382443,
+      "tag": "0001_pro1_disparadores",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798524383893,
+      "tag": "0002_pro1_auditoria_permanente",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798525840760,
+      "tag": "0003_pro2_lotes",
+      "breakpoints": true
+    }
+  ]
+}

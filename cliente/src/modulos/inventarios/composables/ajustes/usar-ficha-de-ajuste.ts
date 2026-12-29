@@ -48,7 +48,10 @@ function usarCierresDelAjuste(ajusteId: string, ajuste: Ref<Ajuste | null>) {
   return {
     rechazo: usarVentanaDeMotivo(
       (motivo) => apiAjustes.rechazar(ajusteId, motivo),
-      (resultado) => terminar(resultado, 'rechazado'),
+      (resultado) => {
+        terminar(resultado, 'rechazado');
+        resultado.avisos.forEach((aviso) => avisos.info(aviso));
+      },
     ),
     anulacion: usarVentanaDeMotivo(
       (motivo) => apiAjustes.anular(ajusteId, motivo),

@@ -15,12 +15,15 @@ export interface CampoFalso {
   texto?: string;
   abierto?: boolean;
   quitado?: boolean;
+  padre?: CampoFalso;
   oyentes: Record<string, Array<(evento: unknown) => void>>;
   addEventListener: (nombre: string, oyente: (evento: unknown) => void) => void;
   removeEventListener: () => void;
   setCustomValidity: () => void;
   /** Una ventana busca dentro de sí dónde poner el foco: aquí no hay nada que enfocar. */
   querySelector: () => null;
+  focus: () => void;
+  scrollIntoView: () => void;
   style: Record<string, string>;
   /** Las transiciones de una ventana que se abre ponen y quitan clases. */
   classList: { add: () => void; remove: () => void };
@@ -36,6 +39,8 @@ function campoFalso(etiqueta: string): CampoFalso {
     removeEventListener: () => undefined,
     setCustomValidity: () => undefined,
     querySelector: () => null,
+    focus: () => undefined,
+    scrollIntoView: () => undefined,
     style: {},
     classList: { add: () => undefined, remove: () => undefined },
   };
@@ -80,7 +85,7 @@ export function montarCampo(
   const campos: CampoFalso[] = [];
   const { createApp } = createRenderer<CampoFalso, CampoFalso>({
     patchProp: ponerPropiedad,
-    insert: () => undefined,
+    insert: (nodo, padre) => void (nodo.padre = padre),
     remove: (nodo) => void (nodo.quitado = true),
     createElement: (etiqueta) => {
       const nodo = campoFalso(etiqueta);
@@ -107,6 +112,10 @@ export function montarCampo(
   montados.push(() => aplicacion.unmount());
   return campos;
 }
+
+/** Ni el nodo ni nada que lo contenga se ha quitado de la pantalla. */
+export const sigueEnPantalla = (nodo: CampoFalso): boolean =>
+  !nodo.quitado && (!nodo.padre || sigueEnPantalla(nodo.padre));
 
 /** Como el navegador al teclear: cambia el `value` del campo y avisa con `input`. */
 export function teclear(campo: CampoFalso, texto: string): void {

@@ -1,0 +1,26 @@
+import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
+
+/**
+ * Producción (`PRODUCCION.md` §17): clasifica todas sus tablas. Las de recetas admiten `delete` (lo publicado lo
+ * protege un disparador). Un lote no se borra: solo se anula; lo que consumió y sus pérdidas no se cambian.
+ */
+export const RESTRICCIONES_DE_PRODUCCION: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
+  'produccion.recetas': null,
+  'produccion.versiones': null,
+  'produccion.renglones': null,
+  'produccion.articulos_de_renglon': null,
+  'produccion.ordenes': {
+    sin: ['delete'],
+    actualizarSolo: [
+      'estado',
+      'fecha_de_anulacion',
+      'anulado_en',
+      'anulado_por',
+      'motivo_de_anulacion',
+      'actualizado_en',
+      'actualizado_por',
+    ],
+  },
+  'produccion.consumos_de_orden': { sin: ['update', 'delete'] },
+  'produccion.perdidas_de_orden': { sin: ['update', 'delete'] },
+};

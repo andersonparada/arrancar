@@ -198,3 +198,15 @@ export const politicasDeDosLocalidades = (alcance: AlcanceDeRegistros, origen: s
     pgPolicy('dos_localidades_eliminar', { ...base, for: 'delete', using: ambas }),
   ];
 };
+
+/**
+ * Política restrictiva de una tabla que usa **dos** registros del mismo recurso a la vez (un lote: la bodega de los
+ * insumos y la del producto): solo se ve y se escribe con los dos asignados. Es una sola política con las dos
+ * condiciones unidas con `and`; dos llamadas a `politicaPorAlcance` chocarían de nombre.
+ */
+export const politicaPorAlcanceEnLasDos = (alcance: AlcanceDeRegistros, columna: string, otraColumna: string) => {
+  [columna, otraColumna].forEach((nombre) => validar(alcance, nombre));
+  const texto = sql.raw(`(${condicionDeAlcance(alcance, columna)}) and (${condicionDeAlcance(alcance, otraColumna)})`);
+  const base = { as: 'restrictive', for: 'all', to: rolAplicacion } as const;
+  return pgPolicy(nombreDePolitica(alcance), { ...base, using: texto, withCheck: texto });
+};

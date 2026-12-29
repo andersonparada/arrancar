@@ -57,6 +57,9 @@ export class KardexEnMemoria
     this.bloqueos.push([...new Set(articuloIds)].sort());
   }
 
+  /** Sin pérdidas por aprobar. */
+  cantidadesApartadas = async (): Promise<[]> => [];
+
   async movimientosVigentes(articuloId: string): Promise<MovimientoDelKardex[]> {
     return this.movimientos.filter((m) => m.vigente && m.articuloId === articuloId).map((m) => ({ ...m }));
   }

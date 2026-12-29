@@ -11,6 +11,7 @@ import type {
   RepositorioDeConteos,
 } from '../../aplicacion/puertos/repositorio-de-conteos.js';
 import { aDiezmilesimas, deDiezmilesimas } from '../../dominio/decimales.js';
+import { ajustes } from './ajustes.tablas.js';
 import { articulos } from './articulos.tablas.js';
 import { claveDelCandadoDeLaBodega } from './candado-de-la-bodega.js';
 import { categorias } from './categorias.tablas.js';
@@ -62,6 +63,15 @@ export class RepositorioDeConteosDrizzle implements RepositorioDeConteos {
       .select({ id: conteos.id })
       .from(conteos)
       .where(and(eq(conteos.bodegaId, bodegaId), eq(conteos.estado, 'en_curso')))
+      .limit(1);
+    return fila !== undefined;
+  }
+
+  async hayPerdidasPorAprobar(bodegaId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: ajustes.id })
+      .from(ajustes)
+      .where(and(eq(ajustes.bodegaId, bodegaId), eq(ajustes.origen, 'produccion'), eq(ajustes.estado, 'por_aprobar')))
       .limit(1);
     return fila !== undefined;
   }

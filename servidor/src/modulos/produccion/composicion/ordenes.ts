@@ -1,0 +1,48 @@
+import type { FastifyPluginAsync } from 'fastify';
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import '../../core/contratos/inventarios.contratos.js';
+import { mediador } from '../../core/mediador/contexto.js';
+import { AnularOrden } from '../aplicacion/casos-uso/ordenes/anular-orden.js';
+import { ConsultarParaAnotar, ProponerLote } from '../aplicacion/casos-uso/ordenes/consultar-captura.js';
+import { ListarOrdenes, ObtenerOrden } from '../aplicacion/casos-uso/ordenes/consultar-ordenes.js';
+import type { DependenciasDeOrdenes } from '../aplicacion/casos-uso/ordenes/dependencias-de-ordenes.js';
+import { RegistrarOrden } from '../aplicacion/casos-uso/ordenes/registrar-orden.js';
+import { RevisarCierreDeProduccion } from '../aplicacion/casos-uso/ordenes/revisar-cierre.js';
+import { OrdenesControlador } from '../http/ordenes.controlador.js';
+import { rutasOrdenes } from '../http/ordenes.rutas.js';
+import { InventarioDeOrdenesEnMediador } from '../infraestructura/inventario-de-ordenes-en-mediador.js';
+import { ConsultasDeOrdenesDrizzle } from '../infraestructura/persistencia/consultas-de-ordenes.drizzle.js';
+import { ConsultasDeRecetasDrizzle } from '../infraestructura/persistencia/consultas-de-recetas.drizzle.js';
+import { RepositorioDeOrdenesDrizzle } from '../infraestructura/persistencia/repositorio-de-ordenes.drizzle.js';
+import { PoliticaDeProduccionEnConfiguracion } from '../infraestructura/politica-en-configuracion.js';
+
+function dependenciasDeOrdenes(): DependenciasDeOrdenes {
+  const { unidadDeTrabajo, auditoria, reloj, correlativos, publicadorDeEventos } = dependenciasCompartidas();
+  return {
+    ...{ unidadDeTrabajo, auditoria, reloj, correlativos, publicadorDeEventos },
+    repositorio: new RepositorioDeOrdenesDrizzle(),
+    consultas: new ConsultasDeOrdenesDrizzle(),
+    recetas: new ConsultasDeRecetasDrizzle(),
+    inventario: new InventarioDeOrdenesEnMediador(),
+    politica: new PoliticaDeProduccionEnConfiguracion(),
+  };
+}
+
+/** Raíz de composición de los lotes; además responde lo suyo al cierre de mes de Inventarios. */
+export function rutasDeOrdenes(): FastifyPluginAsync {
+  const dependencias = dependenciasDeOrdenes();
+  const cierre = new RevisarCierreDeProduccion(dependencias);
+  mediador.responder('produccion', 'inventarios.revisar_cierre_del_mes', ({ periodo }, operador) =>
+    cierre.ejecutar(operador, periodo),
+  );
+  return rutasOrdenes(
+    new OrdenesControlador({
+      listar: new ListarOrdenes(dependencias),
+      obtener: new ObtenerOrden(dependencias),
+      registrar: new RegistrarOrden(dependencias),
+      anular: new AnularOrden(dependencias),
+      paraAnotar: new ConsultarParaAnotar(dependencias),
+      proponer: new ProponerLote(dependencias),
+    }),
+  );
+}
