@@ -882,7 +882,7 @@ nulas se crean igual en su tabla).
 | **PA-5** | Reportes de §13 (consultas y exportar), «Inmuebles y valores» con las dos series y la categoría vigente | backend | PA-4, PA-0b | — |
 | PA-5c | Pantallas de reportes | frontend | PA-5 | — |
 | PA-QA | Punta a punta: inmueble con valores → parcelas en árbol con mediciones en cuerdas y caballerías → usos (aviso del INAB) → contrato recibido con calendario (aviso de inscripción) → marcar cuotas → cierre de la carga con el aviso; usuario con una sola localidad | pruebas-qa | todo lo anterior | — |
-| PA-6 (v2) | «Dibujo caminando»: polígonos, caminata con el teléfono, plano de la finca, archivo y coordenadas. Diseño y pasos PA-6a a PA-6q en [`diseno-parcelas-mapa.md`](diseno-parcelas-mapa.md) (sin PostGIS ni biblioteca de mapas) | backend y frontend | v1 completa | — |
+| PA-6 (v2) | «Dibujo caminando»: polígonos, caminata con el teléfono, plano de la finca, archivo y coordenadas. Diseño y pasos PA-6a a PA-6q en [`diseno-parcelas-mapa.md`](diseno-parcelas-mapa.md) (sin PostGIS ni biblioteca de mapas). **Hecho en parte (2026-12-28): a–h y k; faltan KML y tabla de coordenadas (esperan a `seguridad`)** | backend y frontend | v1 completa | — |
 
 **Primer paso programable: PA-0a** (no depende de nada ni espera respuestas). Después se pueden llevar en paralelo
 PA-0ac, PA-0b (cuando lleguen PA-20 y PA-21) y PA-1 (cuando llegue PA-23). AF-P23 tiene que entrar **antes que AF-5**

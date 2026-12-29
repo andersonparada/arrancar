@@ -9090,3 +9090,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (mes a mes) desde Cierre de mes, en palabras para quien no sabe contabilidad; los permisos quedan publicados. Bajo NIIF
   para las PYMES y el régimen sobre utilidades se avisa si hay bienes con base contable distinta de la fiscal. Detalle en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-11 y CA-12: cómo quedó».
+- **2026-12-28 · PA-6 v2 («Dibujo caminando», en parte).** Cada parcela se puede dibujar caminando con el teléfono (por
+  esquinas y con lados curvos), usar esa área como una medición nueva y verse en el «Plano de la finca». Sin biblioteca de
+  mapas ni servicios de fuera. Faltan el archivo KML y la tabla GTM/UTM (esperan la revisión de `seguridad`) y la prueba
+  en campo. Caminar exige HTTPS. Detalle en `docs/modulos/diseno-parcelas-mapa.md`, §12.

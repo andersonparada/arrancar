@@ -305,6 +305,26 @@ W3C recomienda pedir la posición solo cuando haga falta y no conservarla sin pe
 | **PA-6n** | Largo × ancho, dentro de la ventana de medición | frontend | Varas y metros. **Espera P5** |
 | **PA-6q** | Prueba en campo | QA y agrónomo | Terreno con plano, dos teléfonos baratos, tres vueltas; Android y iPhone |
 
+**Estado al 2026-12-28: PA-6 hecho en parte.**
+
+| Paso | Estado |
+|---|---|
+| PA-6a a PA-6h y PA-6k | **Hechos** (migraciones `parcelas` 0008 y 0009) |
+| PA-6i y PA-6j (KML y tabla de coordenadas) | **Pendientes:** esperan la revisión de `seguridad` que pide este apartado. Sin ellos falta parte de lo que pidió el dueño |
+| PA-6l, PA-6m, PA-6n | **Pendientes:** `seguridad`, P1 y P5 |
+| PA-6q | **Pendiente:** prueba en campo, antes de anunciarlo |
+
+Decisiones al programar:
+- Los puntos de referencia de la proyección no salen de PROJ (no había): se generaron con una Mercator transversa exacta aparte. Falta compararlos con PROJ.
+- P2, P3, P4 y P6 se hicieron según la recomendación de §13; **no se ha consultado al representante del usuario**.
+- «Usar esta área» muestra antes y después, y en lo caminado la cifra con su margen; nunca propone la fecha de la caminata.
+- Lado curvo: un punto cada 5 m o más (más juntos, la orilla se cruza sola con el temblor del GPS). Con una orilla, el dibujo es `mixto` o `recorrido` y **no guarda nombres ni datos de cada esquina**.
+- Encimadas y salidas de la madre se revisan por esquinas, medios de lado y centro; no se calcula el área encimada.
+
+Por probar en campo (PA-6q), además del margen:
+- Con el teléfono quieto, algunos pueden no repetir lecturas: la esquina pediría marcar otra vez y el lado curvo marcaría un corte.
+- Una orilla muy irregular puede cruzarse sola y el servidor la rechaza.
+
 - **Orden:** a → b → c; d en paralelo; e → f; g → h; i → j; luego k y l.
 - **Primera entrega útil:** a hasta f. **Lo que pidió el dueño queda completo con j;** k cubre los linderos curvos.
 - `seguridad` revisa antes de PA-6i, PA-6l y PA-6m.
