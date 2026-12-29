@@ -49,8 +49,10 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **21:15, en marcha:** CA-8 a CA-12 (`ca-8-12.js`, `t_ca8`, `t_ca11`) y Presupuestos A1 a A3 (`presupuestos-a.js`, `t_presa`, `t_presb`; rama aparte). Unidos en `union-c`, sin publicar: DETALLES-18 y CA-4
+  a CA-7 (Contabilidad `0042` y `0043`), para la suite s80.
 - **Aprobado por el dueño (2026-12-28, 21:05):** Presupuestos y Órdenes de compra (`planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`), en rama aparte y a `main` desde el 15 de febrero. **Orden de los módulos nuevos:**
-  Factura electrónica → «Me llegó» (recibir antes de la factura; a la finca se la dan después) → Presupuestos → Órdenes de compra y Producción.
+  Factura electrónica → Presupuestos → «Me llegó» (recibir antes de la factura; solo pasa con la tabacalera, la finca no lo necesita) → Órdenes de compra y Producción.
 - **20:25, en marcha:** INST-9 e INST-10 (`inst-9-10.js`), para clientes con servidor propio; la finca, que va en la nube, no los necesita.
 - **20:20:** CA-1 unido en `union-c` (Contabilidad `0039` a `0041`). **Suite s79 en marcha** con REC-1 y CA-1; al salir en verde, publicar. En marcha `qa18-y-ca2.js`: DETALLES-18 (`t_det18`,
   lo de `QA-18.md`) y CA-4 a CA-7 (`t_ca4`, `t_ca6`). **COMP-2 y COMP-3 hechos y revisados en la rama `comp`** (también en el repositorio remoto); falta un paso corto con `restos/COMP-2-3.md` y la

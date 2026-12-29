@@ -13,3 +13,4 @@ Pidió: «me gustaría ir dejando cada modulo al 100, me das las preguntas que n
 9. **Presupuestos y Órdenes de compra:** «Sí, los dos módulos (Recomendado)». Alcance aprobado: `PRESUPUESTOS-Y-ORDENES.md`. No llega a `main` antes del 15 de febrero de 2027.
 10. **Después de Factura electrónica:** «Presupuestos (Recomendado)».
 11. **¿Le dan la factura el mismo día al papá cuando saca insumos al crédito?** «Después». Por eso «Me llegó» (bloque B: recibir antes de la factura) se adelanta a Presupuestos.
+12. **Aclaración del punto 11 (misma noche):** «sobre los abonos, cuando se compra por afuera. la factura se da el mismo dia». A la pregunta de cuándo llega después respondió «Solo con la tabacalera». La finca de su papá no necesita «Me llegó» para empezar; **el bloque B vuelve a su lugar, después de Presupuestos**, y le sirve sobre todo al cliente financiado por una tabacalera (ver `SIEMBRA-FINANCIADA.md`).
