@@ -58,6 +58,17 @@ function exigirPermisoDelPrecio(
   if (cambiado) throw new AccesoDenegado('No puede escribir precios. Pida a un encargado que registre esta venta.');
 }
 
+/** Solo se averigua si algo de lo pedido (o de un combo) se hace al momento de venderlo. */
+async function hayProduccion(
+  { paraVender }: Dependencias,
+  { operador }: LineasPorCalcular,
+  productos: readonly ProductoParaVender[],
+): Promise<boolean> {
+  const llevaReceta = (producto: ProductoParaVender): boolean =>
+    producto.descarga === 'receta' || producto.componentes.some((parte) => llevaReceta(parte.producto));
+  return productos.some(llevaReceta) && paraVender.produccionContratada(operador.cuentaId);
+}
+
 /** Calcula las líneas pedidas con los precios, los menús y los topes del servidor (S-09). */
 export async function calcularLineas(dependencias: Dependencias, pedido: LineasPorCalcular) {
   const { paraVender, controles } = dependencias;
@@ -71,6 +82,7 @@ export async function calcularLineas(dependencias: Dependencias, pedido: LineasP
   if (!pedido.precioEscrito) exigirPermisoDelPrecio(pedido, porId, menus);
   const calculadora = new CalculoDeLineas({
     controlaExistencias,
+    hayProduccion: await hayProduccion(dependencias, pedido, productos),
     menus,
     precioEscrito: pedido.precioEscrito ?? false,
     topes: topesDe(pedido, { topeDeDescuentoSinPermiso, topeMaximoDeDescuento }),

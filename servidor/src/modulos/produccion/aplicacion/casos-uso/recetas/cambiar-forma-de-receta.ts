@@ -25,6 +25,13 @@ const AVISO_DE_EXISTENCIA = 'Todavía queda existencia de este producto: se pued
 const sinOpciones = (renglones: Renglon[]): Renglon[] =>
   renglones.map((renglon) => ({ ...renglon, seEligeAlVender: false, sePuedeQuitar: false }));
 
+interface PedidoDeCambio {
+  recetaId: string;
+  vista: VistaDeRecetas;
+  /** Quien lo pide tiene `cuentas-por-cobrar.productos.editar`. */
+  puedeEditarProductos: boolean;
+}
+
 export class CambiarFormaDeReceta {
   constructor(private readonly dependencias: DependenciasDeRecetas) {}
 
@@ -32,7 +39,7 @@ export class CambiarFormaDeReceta {
    * Inactiva la receta y crea una copia en borrador con la otra forma: de «por lote» a «al vender» o al revés.
    * @throws RecursoNoEncontrado, RecetaInactiva, AlVenderNoDisponible.
    */
-  ejecutar(operador: Operador, { recetaId, vista }: { recetaId: string; vista: VistaDeRecetas }) {
+  ejecutar(operador: Operador, { recetaId, vista, puedeEditarProductos }: PedidoDeCambio) {
     const { unidadDeTrabajo, repositorio, consultas, inventario } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async (): Promise<RecetaCambiada> => {
       const anterior = await recetaParaCambiar(repositorio, recetaId);
@@ -44,11 +51,23 @@ export class CambiarFormaDeReceta {
       const nuevaId = await this.copiar(operador, { ...anterior, seHace }, versiones);
       const producto = [{ articuloId: anterior.articuloId, cantidad: '1' }];
       const [existencia] = await inventario.medir(operador, producto, true);
+      const delProducto = await this.cambiarEnVentas(operador, { ...anterior, seHace }, puedeEditarProductos);
       return {
         receta: recetaParaVer(await consultas.obtener(nuevaId), vista),
-        avisos: existencia?.hayExistencia ? [AVISO_DE_EXISTENCIA] : [],
+        avisos: [...(existencia?.hayExistencia ? [AVISO_DE_EXISTENCIA] : []), ...delProducto],
       };
     });
+  }
+
+  /** El producto de Ventas cambia en el mismo paso; si no se puede, se avisa. */
+  private async cambiarEnVentas(operador: Operador, { articuloId, seHace }: Receta, aplicar: boolean) {
+    const descarga = seHace === 'al_vender' ? ('receta' as const) : ('existencia' as const);
+    const productos = await this.dependencias.ventas.cambiarDescarga(operador, { articuloId, descarga, aplicar });
+    if (productos.length === 0) return [];
+    const nombres = productos.map((nombre) => `«${nombre}»`).join(', ');
+    if (!aplicar) return [`Falta cambiar en Productos cómo se descarga ${nombres}.`];
+    const aviso = `En Productos se cambió cómo se descarga ${nombres}.`;
+    return seHace === 'al_vender' ? [aviso, 'Publique la receta nueva antes de venderlo.'] : [aviso];
   }
 
   private async inactivar(operador: Operador, receta: Receta, publicada: Version | null): Promise<void> {

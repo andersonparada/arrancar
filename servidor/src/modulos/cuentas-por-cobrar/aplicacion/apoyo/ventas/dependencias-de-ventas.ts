@@ -1,3 +1,4 @@
+import type { OrdenesDeProduccion } from '../../puertos/puertos-de-produccion.js';
 import type { PiezasDeAnulacionDeFactura } from './con-factura/anulacion-de-la-factura.js';
 import type { AjustesVigentes } from '../../puertos/puertos-de-conteos.js';
 import type { DineroGuardado } from '../../puertos/puerto-del-dinero-guardado.js';
@@ -75,6 +76,8 @@ export interface DependenciasDeVentas {
   inventarios: LecturasDeInventarios;
   /** Que no se desactive un módulo mientras entra una venta con mercadería. */
   modulos: ModulosDeLaVenta;
+  /** Lo que se hace al momento de venderlo. */
+  produccion: OrdenesDeProduccion;
   /** La orden que reemplaza la salida de una venta anulada cuya mercadería no volvió (VCJ-4j). */
   reclasificacion: OrdenesDeReclasificacion;
   /** La cartera de clientes: crédito, mixto y anticipos de pedidos. */

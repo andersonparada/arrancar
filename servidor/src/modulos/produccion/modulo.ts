@@ -4,6 +4,7 @@ import { respuestaDeLlavesDeEnlace } from './composicion/llaves-de-enlace.js';
 import { rutasDeOrdenes } from './composicion/ordenes.js';
 import { rutasDePreguntaDeCostos } from './composicion/pregunta-de-costos.js';
 import { rutasDeRecetas } from './composicion/recetas.js';
+import { atenderVentas } from './composicion/ventas.js';
 import { configuracionDeProduccion } from './configuracion.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { RECURSOS_SENSIBLES_DE_PRODUCCION } from './recursos-sensibles.js';
@@ -40,6 +41,7 @@ export const moduloProduccion: DefinicionModulo = {
     rutasDeOrdenes(),
     rutasDePreguntaDeCostos(),
     respuestaDeLlavesDeEnlace(),
+    atenderVentas(),
     // generador: rutas
   ]),
 };

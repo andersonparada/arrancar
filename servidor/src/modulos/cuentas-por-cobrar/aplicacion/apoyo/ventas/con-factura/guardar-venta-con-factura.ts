@@ -73,7 +73,7 @@ export class GuardarVentaConFactura {
     await auditarVencidos(this.dependencias.auditoria, ventaId, descarga.vencidos);
     const recibos = await this.cobrar(entrada, { venta, preparada });
     await this.dejarRastro({ venta, preparada }, recibos);
-    return [...preparada.avisos, ...anotada.avisos];
+    return [...preparada.avisos, ...anotada.avisos, ...descarga.avisos];
   }
 
   /** El número interno de referencia se toma al final; el que se ve es el de la factura. */

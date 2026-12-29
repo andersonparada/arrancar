@@ -19,6 +19,8 @@ export interface LineaPorDescargar {
   productoId: string;
   descripcion: string;
   articuloId: string;
+  /** `receta`: salen sus ingredientes, no su artículo. */
+  descarga: 'existencia' | 'receta';
   cantidad: string;
   total: string;
   clienteId: string | null;
@@ -39,6 +41,15 @@ export interface LineaPorDescargarDto extends LineaPorDescargar {
   disponible: string | null;
   manejaLotes: boolean;
   lotes: LoteDelMostradorDto[];
+  /** Lo que lleva la línea que se hace al momento, con lo que hay de cada cosa; nulo en las demás. */
+  ingredientes: IngredientePorDescargarDto[] | null;
+}
+
+export interface IngredientePorDescargarDto {
+  nombre: string;
+  cantidad: string;
+  unidad: string | null;
+  disponible: string | null;
 }
 
 export interface PorDescargarDto {

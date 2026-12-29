@@ -30,6 +30,7 @@ import { rutasDeMovimientos } from './composicion/movimientos.js';
 import {
   impedimentoDeBancos,
   impedimentoDeInventarios,
+  impedimentoDeProduccion,
   impedimentoDeVentas,
 } from './infraestructura/impedimentos-al-desactivar.js';
 import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
@@ -56,11 +57,20 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
   nombre: 'Ventas y cobros',
   descripcion: 'Ventas de mostrador y de control, caja, crédito y cartera de clientes',
   dependeDe: ['terceros'],
-  usaTablasDe: ['inventarios', 'libro-de-ventas', 'libro-de-compras', 'bancos', 'planilla', 'cuentas-por-pagar'],
+  usaTablasDe: [
+    'inventarios',
+    'libro-de-ventas',
+    'libro-de-compras',
+    'bancos',
+    'planilla',
+    'cuentas-por-pagar',
+    'produccion',
+  ],
   impedimentosAlDesactivar: {
     bancos: impedimentoDeBancos,
     'cuentas-por-cobrar': impedimentoDeVentas,
     inventarios: impedimentoDeInventarios,
+    produccion: impedimentoDeProduccion,
   },
   permisosDeSoporte,
   permisos: [

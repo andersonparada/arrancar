@@ -24,10 +24,13 @@ export function renglonesDeLinea(
   return renglonesPorLote(linea.cantidad, lotes).map((renglon) => ({ ...datos, ...renglon }));
 }
 
-/** Las líneas que sacan existencia al vender: artículos y platillos por existencia; el combo, por sus componentes. */
+/**
+ * Las líneas que sacan existencia al vender: artículos y platillos, por existencia o por su receta; el combo, por sus
+ * componentes. La de receta saca sus ingredientes, no su artículo.
+ */
 export const lineasConDescarga = <Linea extends Pick<LineaCalculada, 'descarga' | 'articuloId'>>(
   lineas: readonly Linea[],
-): Linea[] => lineas.filter((linea) => linea.descarga === 'existencia' && linea.articuloId !== null);
+): Linea[] => lineas.filter((linea) => linea.descarga !== 'ninguna' && linea.articuloId !== null);
 
 /** Por qué no volvió la mercadería de una venta que se anula (§11.2). */
 export const CAUSAS_SIN_DEVOLUCION = ['error_de_registro', 'merma', 'salida_especial'] as const;

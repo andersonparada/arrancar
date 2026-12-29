@@ -6,6 +6,8 @@ export interface RepositorioDeRecetas {
   bloquearRecetas(): Promise<void>;
   buscar(id: string): Promise<Receta | null>;
   versiones(recetaId: string): Promise<Version[]>;
+  /** La receta activa de cada artículo que se hace al vender. */
+  recetasAlVender(articuloIds: readonly string[]): Promise<Receta[]>;
   agregar(receta: Receta, empresaId: string): Promise<void>;
   guardar(receta: Receta): Promise<void>;
   eliminar(id: string): Promise<void>;

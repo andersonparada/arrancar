@@ -150,6 +150,7 @@ describe('cambios, costos y bajas', () => {
     const { receta, avisos } = await new CambiarFormaDeReceta(doble.dependencias).ejecutar(operador, {
       recetaId: creada.id,
       vista: conCostos,
+      puedeEditarProductos: true,
     });
 
     expect(receta).toMatchObject({ seHace: 'al_vender', copiadaDeId: creada.id, activa: true });
@@ -157,6 +158,20 @@ describe('cambios, costos y bajas', () => {
     expect(doble.repositorio.recetas.get(creada.id)?.activa).toBe(false);
     expect(doble.auditoria.acciones()).toContain('produccion.recetas:inactivar');
     expect(avisos).toEqual([]);
+  });
+
+  it('al cambiar la forma cambia el producto de Ventas y, sin poder editarlo, avisa que falta', async () => {
+    const cambiar = new CambiarFormaDeReceta(doble.dependencias);
+    doble.ventas.productos = ['Licuado'];
+    const creada = await crear();
+    await publicar(creada.id);
+
+    const sin = await cambiar.ejecutar(operador, {
+      ...{ recetaId: creada.id, vista: conCostos, puedeEditarProductos: false },
+    });
+
+    expect(doble.ventas.cambios).toMatchObject([{ descarga: 'receta', aplicar: false }]);
+    expect(sin.avisos).toEqual(['Falta cambiar en Productos cómo se descarga «Licuado».']);
   });
 
   it('eliminar deja la receta como estaba en la auditoría', async () => {

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
 import { existencias } from '../../../inventarios/infraestructura/persistencia/existencias.tablas.js';
@@ -19,7 +19,8 @@ const articulosALaVenta = () =>
     .from(productos)
     .innerJoin(articulos, eq(articulos.id, productos.articuloId))
     .innerJoin(unidades, eq(unidades.id, articulos.unidadBaseId))
-    .where(eq(productos.activo, true))
+    // Lo que se hace al momento de venderlo no tiene existencia propia.
+    .where(and(eq(productos.activo, true), ne(productos.descarga, 'receta')))
     .orderBy(asc(articulos.id));
 
 async function disponibles(bodegaId: string, ids: string[]): Promise<Map<string, string>> {

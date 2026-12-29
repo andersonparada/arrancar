@@ -24,6 +24,11 @@ export class RepositorioDeRecetasEnMemoria implements RepositorioDeRecetas {
     return this.recetas.get(id) ?? null;
   }
 
+  async recetasAlVender(articuloIds: readonly string[]): Promise<Receta[]> {
+    const ids = await this.hechosAlVender(articuloIds);
+    return [...this.recetas.values()].filter((receta) => receta.activa && ids.includes(receta.articuloId));
+  }
+
   async versiones(recetaId: string): Promise<Version[]> {
     return [...this.escritas.values()].filter((v) => v.recetaId === recetaId).sort((a, b) => b.numero - a.numero);
   }
@@ -79,11 +84,27 @@ export class InventarioDeRecetasEnMemoria {
   }
 }
 
+export class VentasDeRecetasEnMemoria {
+  activas = true;
+  /** Los productos de Ventas del artículo. */
+  productos: string[] = [];
+  readonly cambios: { articuloId: string; descarga: string; aplicar: boolean }[] = [];
+
+  async estaActivo(): Promise<boolean> {
+    return this.activas;
+  }
+
+  async cambiarDescarga(_operador: unknown, cambio: (typeof this.cambios)[number]): Promise<string[]> {
+    this.cambios.push(cambio);
+    return this.productos;
+  }
+}
+
 export function dependenciasDeRecetasEnMemoria() {
   const repositorio = new RepositorioDeRecetasEnMemoria();
   const inventario = new InventarioDeRecetasEnMemoria();
   const auditoria = new AuditoriaEnMemoria();
-  const ventas = { activas: true, estaActivo: async () => ventas.activas };
+  const ventas = new VentasDeRecetasEnMemoria();
   const consultas = {
     listar: async () => [],
     obtener: async (id: string): Promise<RecetaDto> => {

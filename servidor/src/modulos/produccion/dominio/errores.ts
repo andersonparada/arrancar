@@ -70,3 +70,19 @@ export class VigenciaInvalida extends ReglaDeNegocioInfringida {
     super(`La fecha desde la que rige debe ser posterior a la de la versión anterior (${ultima}).`);
   }
 }
+
+export class RecetaNoEsAlVender extends ReglaDeNegocioInfringida {
+  readonly codigo = 'receta_no_es_al_vender';
+
+  constructor(producto: string) {
+    super(`«${producto}» no tiene una receta en uso que se haga al momento de venderlo.`);
+  }
+}
+
+export class RecetaSinVersionEnLaFecha extends ReglaDeNegocioInfringida {
+  readonly codigo = 'receta_sin_version_en_la_fecha';
+
+  constructor(producto: string, fecha: string) {
+    super(`La receta de «${producto}» todavía no regía el ${fecha.split('-').reverse().join('/')}.`);
+  }
+}

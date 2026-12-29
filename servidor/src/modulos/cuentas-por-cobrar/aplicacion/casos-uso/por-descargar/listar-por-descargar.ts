@@ -9,6 +9,8 @@ import type {
 } from '../../dto/por-descargar.dto.js';
 import type { ConfiguracionDeControles } from '../../puertos/puertos-de-controles.js';
 import type { LecturasDeInventarios } from '../../puertos/puertos-de-descarga.js';
+import type { IngredienteDeLinea, OrdenesDeProduccion } from '../../puertos/puertos-de-produccion.js';
+import { ingredientesConExistencia } from '../../apoyo/por-descargar/ingredientes-por-descargar.js';
 import type { PendientesDeDescarga } from '../../puertos/puertos-de-pendientes.js';
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
@@ -21,6 +23,7 @@ interface Dependencias {
   controles: ConfiguracionDeControles;
   inventarios: LecturasDeInventarios;
   reloj: Reloj;
+  produccion: Pick<OrdenesDeProduccion, 'ingredientesDe'>;
 }
 
 interface BodegaALaVista {
@@ -45,6 +48,19 @@ function existenciaDe({ articuloId, bodegaId }: LineaPorDescargar, vista: Bodega
   return { problema: null, bodega: vista.bodega, unidad, disponible, manejaLotes, lotes };
 }
 
+/** La existencia del artículo de la línea y, en la que se hace al momento, la de cada ingrediente. */
+function vistaDe(
+  linea: LineaPorDescargar,
+  vista: BodegaALaVista | null,
+  ingredientes: ReadonlyMap<string, IngredienteDeLinea[]>,
+) {
+  const deReceta = linea.descarga === 'receta';
+  return {
+    ...existenciaDe(linea, vista),
+    ingredientes: deReceta ? ingredientesConExistencia(ingredientes.get(linea.lineaId) ?? [], vista?.articulos) : null,
+  };
+}
+
 /** La bandeja «Por descargar» y lo que se quedó sin descargar al anular. */
 export class ListarPorDescargar extends CasoDeUsoConFuncion<EstadoPorDescargar, PorDescargarDto> {
   readonly requisito = exento('Solo lee; no cambia nada');
@@ -60,7 +76,9 @@ export class ListarPorDescargar extends CasoDeUsoConFuncion<EstadoPorDescargar, 
     const { loteVencido } = await controles.de(operador);
     const halladas = await pendientes.listar(estado, MAXIMO_POR_DESCARGAR + 1);
     const lineas = halladas.slice(0, MAXIMO_POR_DESCARGAR);
-    const bodegas = await this.bodegasDe(lineas);
+    const deReceta = lineas.filter((linea) => linea.descarga === 'receta').map((linea) => linea.lineaId);
+    const ingredientes = await this.dependencias.produccion.ingredientesDe(operador, deReceta);
+    const bodegas = await this.bodegasDe(lineas, ingredientes);
     return {
       hoy,
       loteVencido,
@@ -68,28 +86,36 @@ export class ListarPorDescargar extends CasoDeUsoConFuncion<EstadoPorDescargar, 
       lineas: lineas.map((linea) => ({
         ...linea,
         dias: diasEntre(linea.fechaDeDescarga, hoy),
-        ...existenciaDe(linea, bodegas.get(linea.bodegaId ?? '') ?? null),
+        ...vistaDe(linea, bodegas.get(linea.bodegaId ?? '') ?? null, ingredientes),
       })),
     };
   }
 
-  private async bodegasDe(lineas: readonly LineaPorDescargar[]): Promise<Map<string, BodegaALaVista>> {
+  private async bodegasDe(
+    lineas: readonly LineaPorDescargar[],
+    ingredientes: ReadonlyMap<string, IngredienteDeLinea[]>,
+  ): Promise<Map<string, BodegaALaVista>> {
     const vistas = new Map<string, BodegaALaVista>();
     for (const bodegaId of new Set(lineas.flatMap((linea) => (linea.bodegaId ? [linea.bodegaId] : [])))) {
       const vista = await this.bodegaALaVista(
         bodegaId,
-        lineas.filter((linea) => linea.bodegaId === bodegaId),
+        lineas
+          .filter((linea) => linea.bodegaId === bodegaId)
+          .flatMap((linea) => [
+            linea.articuloId,
+            ...(ingredientes.get(linea.lineaId) ?? []).map((ingrediente) => ingrediente.articuloId),
+          ]),
       );
       if (vista) vistas.set(bodegaId, vista);
     }
     return vistas;
   }
 
-  private async bodegaALaVista(bodegaId: string, lineas: LineaPorDescargar[]): Promise<BodegaALaVista | null> {
+  private async bodegaALaVista(bodegaId: string, articuloIds: string[]): Promise<BodegaALaVista | null> {
     const { inventarios } = this.dependencias;
     const bodega = await inventarios.bodega(bodegaId);
     if (!bodega) return null;
-    const ids = [...new Set(lineas.map((linea) => linea.articuloId))];
+    const ids = [...new Set(articuloIds)];
     const articulos = await inventarios.existenciasDe(bodegaId, ids);
     return { bodega, articulos: new Map(articulos.map((articulo) => [articulo.articuloId, articulo])) };
   }

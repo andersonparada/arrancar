@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { CambiarFormaDeReceta } from '../aplicacion/casos-uso/recetas/cambiar-forma-de-receta.js';
 import type { CambiarEstadoDeReceta } from '../aplicacion/casos-uso/recetas/cambiar-estado-de-receta.js';
@@ -67,6 +68,7 @@ export class RecetasControlador {
     this.casosDeUso.cambiarForma.ejecutar(operadorDe(solicitud), {
       recetaId: solicitud.params.recetaId,
       vista: vistaDe(solicitud),
+      puedeEditarProductos: contextoDe(solicitud).permisos.has('cuentas-por-cobrar.productos.editar'),
     });
 
   inactivar = (solicitud: ConId) => this.cambiarEstado(solicitud, false);

@@ -191,6 +191,8 @@ export interface ConsultasParaVender {
   funciones(): Promise<FuncionesDeLaEmpresa | null>;
   /** Si el módulo Inventarios está contratado por la cuenta (aunque la función esté apagada). */
   inventariosContratados(cuentaId: string): Promise<boolean>;
+  /** Si Recetas y producción está contratado por la cuenta. */
+  produccionContratada(cuentaId: string): Promise<boolean>;
   /** Si el módulo Bancos está contratado por la cuenta (§24.8-E: con Bancos, la caja directa solo recibe efectivo). */
   bancosContratados(cuentaId: string): Promise<boolean>;
   /** `cuentas-por-cobrar.cobros.tope_directo` de la empresa, en centavos: sobre ese monto se pide una segunda persona. */
