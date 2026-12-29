@@ -239,3 +239,46 @@ Pendientes:
 Restos leves de la revisión de ASU-PROM: en un medio asueto a destajo, el mensaje manda a «Novedades» sin decir cómo anotarlo (la mañana en unidades; la tarde en horas
 de descanso o asueto, con lo producido); si el mismo día hay unidades y 8 h con recargo a mano y se elimina el asueto, el botón suma un jornal encima de las
 unidades; con jornadas de centésimas impares conviene redondear la media jornada. QA-15 dejó capturas fuera del repositorio.
+
+## REC-1, hecho (2026-12-28): lo que halló QA-17
+
+**«Volver día común» no adivina por la hora.** Las horas con recargo guardan qué días comunes anularon
+(`novedades.comunes_anuladas`, vacío si se escribieron a mano) y la mañana que el botón agregó en un medio asueto
+(`manana_agregada_id`), migración `0229` de Planilla. Se restituye exactamente eso, con sus observaciones; lo que se haya
+anulado a mano no revive. El recargo que queda en un asueto acortado hereda lo guardado.
+
+- Un recargo anterior (dato nulo), aunque se escribiera a mano, se rechaza: «El recargo de … del dd/mm/aaaa … anule sus horas
+  en «Novedades» y anote allí lo que trabajó». No se le pone el dato a lo viejo.
+- Si además del botón hay otro día común o unas horas con recargo a mano en esa fecha, tampoco se restituye: se pide dejarlo en
+  «Novedades», para no pagar dos veces.
+- El escrito a mano (dato vacío) sigue como en ASU-PROM: sus horas pasan a día o medio día de jornal.
+- En el programa no queda otra regla que relacione registros por la cercanía de sus horas.
+
+**Una persona no traba a las demás.** En las cuatro salidas cada persona se resuelve en su propio punto de guardado; la
+respuesta trae `sinResolver` (quién y por qué). Si no se pudo ninguna, se responde el error y no cambia nada.
+
+**Séptimo de un asueto creado tarde.** No daba igual: el asueto sobre un día ya trabajado se pagaba pero no entraba en la base.
+Ahora entra entero (los días acreditados siguen sin pasar de uno por fecha), también en el promedio; y el monto de salario
+extraordinario anotado en la fecha de un asueto cuyo día se pagó como común entra en la base, porque es el recargo que faltó.
+Semana del 7 al 13 con el 10 declarado tarde (ordinaria + complementaria = todo junto):
+
+| Séptimo | Antes | Sin anotar el recargo | Con el recargo como monto |
+|---|---|---|---|
+| Ana (jornal Q128.00) | Q160.00 | Q181.33 | Q192.00 (monto Q64.00) |
+| Dino (destajo, 30 cajas) | Q260.00 | Q292.50 | Q308.75 (monto Q97.50) |
+
+- Cambia una regla de PL-DESC-a: con el asueto anotado como día común (estado que no se puede aprobar) la base incluye
+  ahora las dos cosas. Se ajustaron dos pruebas que esperaban lo anterior (Q105.30 pasa a Q126.36; Q91.67 a Q110.00).
+- El recargo como monto se reconoce por: concepto de salario extraordinario, fecha de un asueto y día común en esa fecha. El
+  aviso de la aprobada pide ponerle la fecha del día.
+
+**Leves.** El panel no ofrece «Pagar con recargo» en un día que no ha llegado; el recibo (PDF y pantalla) dice la fecha de cada
+asueto; los nombres de las tarjetas de recibos se parten en vez de cortarse.
+
+Pendientes:
+
+- El contador confirma la base del séptimo descrita arriba.
+- Un día de descanso (no asueto) pagado como común en una planilla vieja y completado con monto no suma el recargo al
+  séptimo, y su conteo de días difiere del de todo junto.
+- Con la falta que quita el séptimo y destajo, el recargo anotado como monto no entra en la base reducida.
+
