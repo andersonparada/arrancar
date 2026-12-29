@@ -61,6 +61,14 @@ export const esquemaConfiguracion = z
     CLAVE_SECRETOS: esquemaLlaveDeSecretos.optional(),
     /** La llave anterior, mientras se rota: lo cifrado con ella se sigue leyendo. */
     CLAVE_SECRETOS_ANTERIOR: esquemaLlaveDeSecretos.optional(),
+    /**
+     * Deja que las facturas salgan a un certificador de verdad (solo en producción). Apagado por omisión, para que una
+     * copia restaurada o de ensayo no facture.
+     */
+    FEL_ENVIO_HABILITADO: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((valor) => valor === 'true'),
     /** Solo desarrollo: deja apuntar el servidor de correo a nombres y direcciones de la red interna (Mailpit). */
     CORREO_PERMITIR_RED_INTERNA: z
       .enum(['true', 'false'])

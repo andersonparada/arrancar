@@ -102,6 +102,8 @@ services:
       # Correo: sin CLAVE_SECRETOS no se puede leer la contraseña del servidor SMTP y el envío queda apagado.
       # CORREO_DESARROLLO_SERVIDOR y CORREO_PERMITIR_RED_INTERNA no se pasan: son solo de desarrollo y la app los rechaza.
       CLAVE_SECRETOS: ${CLAVE_SECRETOS:-}
+      # Facturación electrónica: sin `true` ninguna factura sale a un certificador de verdad.
+      FEL_ENVIO_HABILITADO: ${FEL_ENVIO_HABILITADO:-false}
       CLAVE_SECRETOS_ANTERIOR: ${CLAVE_SECRETOS_ANTERIOR:-}
     volumes:
       - archivos:/datos/archivos

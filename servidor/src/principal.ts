@@ -1,6 +1,7 @@
 import { construirAplicacion } from './aplicacion.js';
 import { CONSULTA_DEL_ROL, exigirArranqueSeguro, type RolConectado } from './arranque-seguro.js';
 import { configuracion, esProduccion } from './configuracion.js';
+import { iniciarTrabajadorFel } from './modulos/facturacion-fel/composicion/trabajador.js';
 import { grupoConexiones } from './modulos/core/base-datos/conexion.js';
 import { crearDepuradorDeArchivosHuerfanos } from './modulos/core/archivos/contexto.js';
 import { verificarQpdf } from './modulos/core/archivos/infraestructura/qpdf/verificador-de-qpdf.js';
@@ -33,6 +34,8 @@ const depuracionDeCorreos = setInterval(depurarElCorreo, UN_DIA);
 void depurarElCorreo();
 
 const bandejaDeCorreo = iniciarBandejaDeCorreo();
+
+const envioDeFacturas = iniciarTrabajadorFel((error) => app.log.error(error, 'Envío de facturas'));
 
 void recifrarSecretos();
 
@@ -143,6 +146,7 @@ async function detener(senal: string): Promise<void> {
   if (depuracionDeArchivos) clearInterval(depuracionDeArchivos);
   if (cargaDeTipos) clearInterval(cargaDeTipos);
   await bandejaDeCorreo?.detener();
+  await envioDeFacturas.detener();
   await app.close();
   await grupoConexiones.end();
   process.exit(0);
