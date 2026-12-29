@@ -1,5 +1,6 @@
 import type { MedidaDeRubro, SentidoDeRubro } from '../rubro.js';
 import { consumir, faltaEn, type Pieza } from './consumo.js';
+import type { SobranteDeDeposito } from './depositos-de-ventas.js';
 import { descontarNotas } from './notas.js';
 import type { Seguimiento } from './seguimiento.js';
 
@@ -94,8 +95,8 @@ export type Hecha = Pieza & { registradoEn: string };
 export interface Repaso {
   piezas: Pieza[];
   hechas: Hecha[];
-  /** De los depósitos de venta, lo que no consumió nada previsto (sin IVA). */
-  depositadoDeMas: number;
+  /** De cada depósito de venta, lo que no consumió nada previsto. */
+  sobrantes: SobranteDeDeposito[];
 }
 
 /**
@@ -120,7 +121,7 @@ function aplicar({ piezas, hechas }: Repaso, marca: Seguimiento): void {
 
 /** Lo que falta de cada renglón, en las piezas y meses en que ahora se espera, y lo marcado como ya hecho. */
 export function repasarPrevisto(entrada: EntradaDelPrevisto): Repaso {
-  const repaso: Repaso = { piezas: piezasIniciales(entrada), hechas: [], depositadoDeMas: 0 };
+  const repaso: Repaso = { piezas: piezasIniciales(entrada), hechas: [], sobrantes: [] };
   const reglas = { rubros: entrada.rubros, restoQueSeIgnora: entrada.restoQueSeIgnora };
   for (const suceso of sucesosDe(entrada)) {
     if ('marca' in suceso) {
@@ -128,7 +129,7 @@ export function repasarPrevisto(entrada: EntradaDelPrevisto): Repaso {
       continue;
     }
     const sobra = consumir(repaso.piezas, suceso.hecho, reglas);
-    if (suceso.hecho.depositoDeVenta) repaso.depositadoDeMas += sobra;
+    if (suceso.hecho.depositoDeVenta && sobra > 0) repaso.sobrantes.push({ mes: suceso.hecho.mes, centavos: sobra });
   }
   return { ...repaso, piezas: repaso.piezas.filter((pieza) => faltaEn(pieza) > 0) };
 }

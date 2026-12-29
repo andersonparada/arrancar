@@ -1,6 +1,7 @@
 /** Convierte lo previsto que falta en pagos, en actividad para los impuestos y en las preguntas pendientes. */
 import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../../core/compartido/dominio/fecha-local.js';
 import { desplazarMes } from '../meses.js';
+import { depositadoPorMarca } from './depositos-de-ventas.js';
 import type { DatosDelDinero } from './entrada.js';
 import { ventasSinDocumento, type VentaGravada } from './hechos.js';
 import { actividadEnCero, type Actividad } from './impuestos.js';
@@ -50,29 +51,28 @@ function mesDeLoHecho({ mes, registradoEn }: Hecha): string {
   return mes < marcado ? mes : marcado;
 }
 
-/** Las marcas «Ya se hizo» de rubros de ingreso; primero las que pagan IVA. */
+/** Las marcas «Ya se hizo» de rubros de ingreso, con el mes en que se hizo cada venta. */
 function ingresosMarcados(hechas: readonly Hecha[], datos: DatosDelDinero) {
   const rubros = new Map(datos.rubros.map((rubro) => [rubro.id, rubro]));
-  const ingresos = hechas.flatMap((hecha) => {
+  return hechas.flatMap((hecha) => {
     const rubro = rubros.get(hecha.rubroId);
-    return rubro?.mide === 'ingreso' && rubro.mueveDinero ? [{ hecha, rubro }] : [];
+    if (rubro?.mide !== 'ingreso' || !rubro.mueveDinero) return [];
+    const venta = { mes: mesDeLoHecho(hecha), centavos: hecha.pendiente, llevaIva: llevaIva(rubro, datos) };
+    return [{ ...venta, hecha, rubro }];
   });
-  return ingresos.sort((a, b) => Number(b.rubro.pagaIva) - Number(a.rubro.pagaIva));
 }
 
 /**
  * Con módulo de ventas la venta paga por su documento. Sin él, la marca es su rastro y no entra como dinero; pero lo
  * depositado que no consumió nada previsto es esa misma venta (antes o después de marcarla) y ya paga por el depósito.
  */
-function ventasMarcadas({ hechas, depositadoDeMas }: Repaso, datos: DatosDelDinero): VentaGravada[] {
+function ventasMarcadas({ hechas, sobrantes }: Repaso, datos: DatosDelDinero): VentaGravada[] {
   if (datos.conVentas) return [];
-  let porDescontar = depositadoDeMas;
-  return ingresosMarcados(hechas, datos).map(({ hecha, rubro }) => {
-    const depositado = Math.min(hecha.pendiente, porDescontar);
-    porDescontar -= depositado;
-    const { base, ivaCentavos } = enDinero({ ...hecha, pendiente: hecha.pendiente - depositado }, rubro, datos);
-    const venta = { mes: mesDeLoHecho(hecha), baseCentavos: base, ivaCentavos, totalCentavos: base + ivaCentavos };
-    return { ...venta, exportacionCentavos: 0 };
+  const marcadas = ingresosMarcados(hechas, datos);
+  const depositado = depositadoPorMarca(marcadas, sobrantes);
+  return marcadas.map(({ hecha, rubro, mes, centavos }, i) => {
+    const { base, ivaCentavos } = enDinero({ ...hecha, pendiente: centavos - depositado[i]! }, rubro, datos);
+    return { mes, baseCentavos: base, ivaCentavos, totalCentavos: base + ivaCentavos, exportacionCentavos: 0 };
   });
 }
 
