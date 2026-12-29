@@ -49,6 +49,8 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **00:05 (29-12), en marcha:** `presupuestos-c.js` (A6 con el consumo rehecho por orden de sucesos, lo no previsto, A7 y QA-20; `t_presg`, `t_presh`, `t_qa20`). La rama `presupuestos` tiene A1 a A5 aprobados y **A6 con un
+  error abierto en el reparto de lo movido** (`restos/PRES-A4-a-A7.md`).
 - **23:35, unido en `union-c`, después de s81:** INST-9 e INST-10 (archivo de versión firmado; HTTPS en la red del cliente), y `sync -f` en `infra/respaldo/respaldo.sh`. Restos en `restos/INST-9-y-10.md`. **Del dueño, antes del
   primer cliente con servidor propio:** crear la llave de firma con su frase, dominio y máquina pequeña para acme-dns. Falta INST-14 (piloto) e INST-15 (`instalar`).
 - **Restos en esta PC:** `sync` global quedó colgado en WSL (3 procesos) y dos contenedores de prueba de INST-9 no se dejan borrar (`arrancar-inst9v-respaldo-1`, `arrancar-inst9-respaldo-run-9f8b68e4d69a`). No estorban; se
