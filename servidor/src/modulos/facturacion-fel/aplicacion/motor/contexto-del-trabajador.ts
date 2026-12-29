@@ -18,3 +18,11 @@ export function contextoDelTrabajador({ empresaId, cuentaId, solicitadaPor, oper
     lecturasReservadas: [],
   };
 }
+
+/** Los dueños que, al registrar lo certificado, además mueven mercadería (§7.4). */
+const REGISTRAN_MERCADERIA: readonly string[] = ['cuentas-por-cobrar.devoluciones-de-venta'];
+
+export function contextoParaEntregar(operador: Operador, recursoDueno: string | null): Operador {
+  if (!recursoDueno || !REGISTRAN_MERCADERIA.includes(recursoDueno)) return operador;
+  return { ...operador, recursosAlcanceTotal: [...(operador.recursosAlcanceTotal ?? []), 'inventarios.bodegas'] };
+}

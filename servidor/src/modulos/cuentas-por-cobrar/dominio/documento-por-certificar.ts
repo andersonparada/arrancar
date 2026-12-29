@@ -12,6 +12,8 @@ export class LineaNoFacturable extends ReglaDeNegocioInfringida {
 
 /** Una línea guardada de la venta, con los montos en centavos. */
 export interface LineaPorCertificar {
+  /** La línea de la venta, para devolver de ella. */
+  lineaId?: string;
   tipo: string;
   descripcion: string;
   /** Con hasta cuatro decimales. */

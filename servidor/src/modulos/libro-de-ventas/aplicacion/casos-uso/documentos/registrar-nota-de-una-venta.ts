@@ -16,7 +16,7 @@ interface Dependencias {
 
 /** La nota corrige la factura de la venta y va a la cartera, como ella. */
 function solicitudDe(nota: NotaDeUnaVenta): SolicitudDeDocumentoDeVenta {
-  const { lineas, documentoDeLaFacturaId, ivaDelDteCentavos, ...datos } = nota;
+  const { lineas, documentoDeLaFacturaId, ivaDelDteCentavos, motivoDelMesDeclarado, ...datos } = nota;
   return {
     ...datos,
     tipo: null,
@@ -47,8 +47,9 @@ export class RegistrarNotaDeUnaVenta {
 
   /** @throws Las de `RegistrarDocumentoDeVenta`: tope de las notas, cliente, fechas y número repetido. */
   ejecutar(operador: Operador, nota: NotaDeUnaVenta): Promise<FacturaDeUnaVentaRegistrada> {
+    const opciones = { motivoDelMesDeclarado: nota.motivoDelMesDeclarado };
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () =>
-      respuestaDe(await this.dependencias.registrar.ejecutar(operador, solicitudDe(nota))),
+      respuestaDe(await this.dependencias.registrar.ejecutar(operador, solicitudDe(nota), opciones)),
     );
   }
 }

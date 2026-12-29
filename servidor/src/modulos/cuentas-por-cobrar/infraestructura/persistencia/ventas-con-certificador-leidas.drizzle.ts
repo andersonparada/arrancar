@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { VentasConCertificadorLeidas } from '../../aplicacion/puertos/puertos-de-factura-electronica.js';
 import type { VentaConCertificadorLeida } from '../../dominio/factura-electronica.js';
+import { tramitesFel } from './tramites-fel.tablas.js';
 import { ventas } from './ventas.tablas.js';
 
 export class VentasConCertificadorLeidasDrizzle implements VentasConCertificadorLeidas {
@@ -35,5 +36,18 @@ export class VentasConCertificadorLeidasDrizzle implements VentasConCertificador
       documentoId: id,
       referencia: `Venta ${numero}${anio ? `/${anio}` : ''}`,
     }));
+  }
+
+  /** La bandeja nombra la nota por la venta de la que se devuelve. */
+  async referenciasDeNotas(tramiteIds: string[]): Promise<{ documentoId: string; referencia: string }[]> {
+    const filas = await transaccionEnCurso()
+      .select({ id: tramitesFel.id, ventaId: tramitesFel.ventaId })
+      .from(tramitesFel)
+      .where(inArray(tramitesFel.id, tramiteIds));
+    const deVentas = await this.referencias(filas.map((fila) => fila.ventaId));
+    return filas.flatMap(({ id, ventaId }) => {
+      const venta = deVentas.find((una) => una.documentoId === ventaId);
+      return venta ? [{ documentoId: id, referencia: `Nota de crédito de la ${venta.referencia.toLowerCase()}` }] : [];
+    });
   }
 }

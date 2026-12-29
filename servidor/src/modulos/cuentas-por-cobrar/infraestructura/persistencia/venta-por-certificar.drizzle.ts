@@ -71,6 +71,7 @@ export class VentaPorCertificarDrizzle implements VentasPorCertificar {
       .where(eq(lineasDeVenta.ventaId, ventaId))
       .orderBy(asc(lineasDeVenta.orden));
     return filas.map((fila) => ({
+      lineaId: fila.id,
       tipo: fila.tipo,
       descripcion: fila.descripcion,
       cantidad: fila.cantidad,

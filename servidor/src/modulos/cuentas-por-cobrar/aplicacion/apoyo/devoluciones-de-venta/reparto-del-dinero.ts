@@ -26,6 +26,8 @@ export interface SituacionDelDinero {
   conCartera: boolean;
   /** El dinero sale del turno de la caja que vendió; no, del dinero guardado o de Bancos. */
   deTurno: boolean;
+  /** No lleva nota: el libro no baja y la venta se trata como una sin factura. */
+  porRegularizar?: boolean | undefined;
 }
 
 export interface RepartoDelDinero {
@@ -65,10 +67,11 @@ function exigirDestino(situacion: SituacionDelDinero, sobrante: number, solicitu
  * devolución de la cartera (la que mira el dinero guardado).
  */
 function pasaPorLaCartera(
-  { venta, conCartera, deTurno }: SituacionDelDinero,
+  { venta, conCartera, deTurno, porRegularizar }: SituacionDelDinero,
   { entregadoCentavos, aFavorCentavos }: Pick<RepartoDelDinero, 'entregadoCentavos' | 'aFavorCentavos'>,
 ): boolean {
-  if (venta.clase === 'formal' || venta.cargoId !== null || aFavorCentavos > 0) return true;
+  const conNota = venta.clase === 'formal' && !porRegularizar;
+  if (conNota || venta.cargoId !== null || aFavorCentavos > 0) return true;
   return !deTurno && venta.clienteId !== null && conCartera && entregadoCentavos > 0;
 }
 

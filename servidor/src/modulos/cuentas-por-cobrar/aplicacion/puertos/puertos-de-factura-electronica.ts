@@ -18,6 +18,12 @@ export interface FacturasDeVentas {
   archivo(operador: Operador, ventaId: string, tipo: 'pdf' | 'xml'): Promise<ArchivoDeFactura | null>;
 }
 
+/** Las notas que se pidieron por devoluciones; cada una cuelga de su trámite. */
+export interface NotasDeDevoluciones {
+  deLaNota(operador: Operador, tramiteId: string): Promise<SolicitudDelDocumento | null>;
+  archivoDeLaNota(operador: Operador, tramiteId: string, tipo: 'pdf' | 'xml'): Promise<ArchivoDeFactura | null>;
+}
+
 export interface FacturaElectronicaDeVentas {
   /** `null` si la venta no lleva certificador o la cuenta ya no lo usa. */
   de(operador: Operador, ventaId: string): Promise<FacturaElectronicaDto | null>;

@@ -13,7 +13,8 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { verificadorDeCredencial } from '../../core/identidad/contexto.js';
 import { PreparadorDeDevolucion } from '../aplicacion/apoyo/devoluciones/preparador-de-devolucion.js';
 import { dependenciasDeDevolver } from './devoluciones.js';
-import { PreparadorDeLaDevolucion } from '../aplicacion/apoyo/devoluciones-de-venta/preparador.js';
+import { PreparadorParaAutorizar } from '../aplicacion/apoyo/devoluciones-de-venta/certificada/preparador-para-autorizar.js';
+import { dependenciasDeDevolverConCertificador } from './devoluciones-certificadas.js';
 import { dependenciasDeDevolverVenta } from './devoluciones-de-venta.js';
 import { ObtenerCajaDeAutorizaciones } from '../aplicacion/casos-uso/autorizaciones/obtener-caja-de-autorizaciones.js';
 import { SolicitarAutorizacion } from '../aplicacion/casos-uso/autorizaciones/solicitar-autorizacion.js';
@@ -51,7 +52,9 @@ function verQuienAutoriza(guardia: ReturnType<typeof guardiaDeFunciones>) {
 /** Los que calculan en el servidor la huella y el monto de una devolución, de saldo o de mercadería. */
 const preparadoresDeDevoluciones = () => ({
   devoluciones: new PreparadorDeDevolucion(dependenciasDeDevolver(), permisosDeUsuario),
-  devolucionesDeVenta: new PreparadorDeLaDevolucion(dependenciasDeDevolverVenta()),
+  devolucionesDeVenta: new PreparadorParaAutorizar(
+    dependenciasDeDevolverConCertificador(dependenciasDeDevolverVenta()),
+  ),
 });
 
 /** Raíz de composición de las autorizaciones de una segunda persona en la caja. */

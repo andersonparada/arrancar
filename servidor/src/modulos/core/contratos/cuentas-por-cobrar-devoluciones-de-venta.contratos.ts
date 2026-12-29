@@ -19,6 +19,8 @@ export interface DevolucionDeVentaRegistrada {
   regimenIva: string | null;
   totalCentavos: number;
   lineas: LineaDevueltaDeUnaVenta[];
+  /** Sin nota de crédito (no se pudo): el libro no bajó y el valor queda por regularizar. */
+  porRegularizar?: boolean;
   /** El dinero que salió sin pasar por la cartera de clientes; nulo si no salió así. */
   directo: { montoCentavos: number; destinoDelDinero: DestinoDelDineroDeUnCobro } | null;
 }

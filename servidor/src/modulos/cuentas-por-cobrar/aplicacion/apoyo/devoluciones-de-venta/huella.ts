@@ -30,6 +30,10 @@ const perdidaCanonica = ({ perdida }: SolicitudDeDevolucionDeVenta) =>
       ]
     : [];
 
+/** Lo que se devuelve, sin importar el orden: la nota certificada se termina con esto mismo. */
+export const lineasDevueltas = ({ lineas }: Pick<SolicitudDeDevolucionDeVenta, 'lineas'>): string =>
+  JSON.stringify(lineas.map(({ lineaId, cantidad }) => [lineaId, Number(cantidad)]).sort());
+
 /** El orden en que se eligen las líneas y los lotes no cambia lo pedido. */
 const lineasCanonicas = ({ lineas }: SolicitudDeDevolucionDeVenta) =>
   lineas
@@ -40,6 +44,10 @@ const lineasCanonicas = ({ lineas }: SolicitudDeDevolucionDeVenta) =>
       ...(destinoDeReceta ? [destinoDeReceta] : []),
     ])
     .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+
+/** A nombre de quién queda el saldo de una venta sin cliente; sin él no cambia la huella. */
+const saldoCanonico = ({ clienteDelSaldoId }: SolicitudDeDevolucionDeVenta) =>
+  clienteDelSaldoId ? [clienteDelSaldoId] : [];
 
 /** Lo pedido en forma canónica: la misma clave con otro contenido es un error. Las autorizaciones no entran. */
 export function hashDelContenidoDeLaDevolucion(solicitud: SolicitudDeDevolucionDeVenta): string {
@@ -57,6 +65,7 @@ export function hashDelContenidoDeLaDevolucion(solicitud: SolicitudDeDevolucionD
       notaCanonica(solicitud),
       bancoCanonico(solicitud),
       ...perdidaCanonica(solicitud),
+      ...saldoCanonico(solicitud),
     ]),
   );
 }
@@ -88,6 +97,7 @@ export function huellaDeLaDevolucion(solicitud: SolicitudDeDevolucionDeVenta, lo
       notaCanonica(solicitud),
       bancoCanonico(solicitud),
       ...perdidaCanonica(solicitud),
+      ...saldoCanonico(solicitud),
     ]),
   );
 }

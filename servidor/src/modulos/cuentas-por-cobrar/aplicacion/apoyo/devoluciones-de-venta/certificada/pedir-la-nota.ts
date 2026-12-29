@@ -1,0 +1,71 @@
+import type { DatosDeLaDevolucion } from '../../../puertos/puertos-de-tramites-fel.js';
+import { DineroDevuelto } from '../dinero-devuelto.js';
+import type { DevolucionAutorizada } from '../ejecucion-de-la-devolucion.js';
+import { PreparadorDeLaDevolucion, type PlanDeDevolucion } from '../preparador.js';
+import { autorizarDevolucion } from '../segunda-persona.js';
+import type { SolicitudDeDevolucionDeVenta } from '../../../dto/devolucion-de-venta.dto.js';
+import type { Operador } from '../../../../../core/compartido/aplicacion/operador.js';
+import type { DependenciasDeDevolverConCertificador } from './dependencias.js';
+import { armarLaNota } from './documento-de-la-nota.js';
+import { huellaDelPlan } from './huella-del-plan.js';
+
+interface NotaPedida {
+  tramiteId: string;
+  solicitudId: string;
+  tipoDte: DatosDeLaDevolucion['tipoDte'];
+  lineasDelLibro: DatosDeLaDevolucion['lineasDeLaNota'];
+}
+
+/** Autoriza la devolución y pide la nota: nada se mueve hasta que el certificador la confirme. */
+export class PedirLaNota {
+  private readonly preparador: PreparadorDeLaDevolucion;
+  private readonly dinero: DineroDevuelto;
+
+  constructor(private readonly dependencias: DependenciasDeDevolverConCertificador) {
+    this.preparador = new PreparadorDeLaDevolucion(dependencias);
+    this.dinero = new DineroDevuelto(dependencias);
+  }
+
+  async ejecutar(operador: Operador, solicitud: SolicitudDeDevolucionDeVenta): Promise<void> {
+    const autorizada = await this.autorizar(operador, solicitud);
+    const { plan, hoy } = autorizada;
+    const tramiteId = crypto.randomUUID();
+    const nota = { operador, plan, tramiteId, motivo: solicitud.motivo, hoy };
+    const { pedido, lineasDelLibro } = await armarLaNota(this.dependencias, nota);
+    const { solicitudId } = await this.dependencias.solicitudes.pedir(operador, pedido);
+    const tipoDte = pedido.documento.tipoDte as DatosDeLaDevolucion['tipoDte'];
+    await this.anotarElTramite(autorizada, { tramiteId, solicitudId, tipoDte, lineasDelLibro });
+  }
+
+  private async autorizar(operador: Operador, solicitud: SolicitudDeDevolucionDeVenta): Promise<DevolucionAutorizada> {
+    const plan = await this.preparador.preparar(solicitud, operador, { delCertificador: true });
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    const revision = { operador, solicitud, plan, hoy };
+    const autorizadorId = await autorizarDevolucion(this.dependencias, revision);
+    await this.dinero.exigirEfectivo(revision);
+    const aceptacionId = await this.dinero.exigirAceptacion({ ...revision, autorizadorId });
+    return { ...revision, autorizadorId, aceptacionId };
+  }
+
+  private anotarElTramite(autorizada: DevolucionAutorizada, nota: NotaPedida): Promise<string> {
+    const { solicitud, plan, autorizadorId, aceptacionId } = autorizada;
+    return this.dependencias.tramites.crear({
+      id: nota.tramiteId,
+      ...tramiteDeLaVenta(plan),
+      clase: 'devolver',
+      motivo: solicitud.motivo,
+      datos: {
+        ...{ solicitud, autorizadorId, aceptacionId, huella: huellaDelPlan(plan) },
+        ...{ tipoDte: nota.tipoDte, lineasDeLaNota: nota.lineasDelLibro },
+      },
+      autorizacionId: autorizadorId ? (solicitud.autorizacionId ?? null) : null,
+      solicitudId: nota.solicitudId,
+    });
+  }
+}
+
+export const tramiteDeLaVenta = ({ venta }: PlanDeDevolucion) => ({
+  ventaId: venta.id,
+  cajaId: venta.cajaId,
+  claseDeCaja: venta.claseDeCaja,
+});

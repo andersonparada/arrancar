@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../../core/compartido/aplicacion/operador.js';
 import { ErrorEsperado } from '../../../../../core/compartido/dominio/errores.js';
+import { DevolucionYaPedida } from '../../../../dominio/camino-de-devolucion.js';
 import type { VentaParaAnular } from '../../../puertos/puertos-de-ventas.js';
 import { bloquearVentaPorAnular } from '../anulacion/ejecucion-de-la-anulacion.js';
 import type { DependenciasDeTramites } from './dependencias-de-tramites.js';
@@ -22,6 +23,9 @@ export async function situacionDeLaCertificada(
   venta: VentaParaAnular,
 ): Promise<SituacionDeLaCertificada> {
   const tramite = await dependencias.tramites.vivoDeLaVenta(venta.id);
+  if (tramite && tramite.clase !== 'anular_venta') {
+    return { razonParaNo: new DevolucionYaPedida().message, avisos: [] };
+  }
   if (tramite?.estado === 'por_completar') return { razonParaNo: null, avisos: [] };
   try {
     await bloquearVentaPorAnular(dependencias, venta.id, () => undefined);

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   foreignKey,
@@ -65,6 +66,8 @@ export const devolucionesDeVenta = esquemaCuentasPorCobrar.table(
     recibidoPor: text(),
     motivo: text().notNull(),
     certificacionId: uuid(),
+    /** De una factura que no se pudo anular ni rebajar: el libro y el IVA no bajaron (§8.5). */
+    porRegularizar: boolean().notNull().default(false),
     origenDeCertificacion: text().generatedAlwaysAs(sql`'devolucion'`),
     autorizacionId: uuid(),
     autorizacionDeAnulacionId: uuid(),

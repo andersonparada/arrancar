@@ -1,5 +1,6 @@
 /** Por dónde se devuelve de una venta que certificó el certificador (§8.5). Sin base ni red. */
-import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import { createHash } from 'node:crypto';
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import type { ReceptorDeLaVenta } from './receptor-de-factura.js';
 
 export const CAMINOS_DE_DEVOLUCION = ['nota_del_certificador', 'anular_y_facturar', 'extemporanea'] as const;
@@ -17,7 +18,7 @@ export interface SituacionParaDevolver {
 
 export function caminoDeLaDevolucion(situacion: SituacionParaDevolver): CaminoDeDevolucion {
   const { claseDeReceptor, conFicha, notasAConsumidorFinal, anulableEnLinea } = situacion;
-  if (claseDeReceptor !== 'cf' || (notasAConsumidorFinal && conFicha)) return 'nota_del_certificador';
+  if (conFicha && (claseDeReceptor !== 'cf' || notasAConsumidorFinal)) return 'nota_del_certificador';
   return anulableEnLinea ? 'anular_y_facturar' : 'extemporanea';
 }
 
@@ -30,8 +31,8 @@ export class DevolucionSeHaceAnulando extends ReglaDeNegocioInfringida {
 
   constructor() {
     super(
-      'La factura es a consumidor final y todavía se puede anular: anúlela y facture de nuevo solo lo que el ' +
-        'cliente se lleva.',
+      'Esta factura no admite nota de crédito y todavía se puede anular: anúlela y facture de nuevo solo lo que ' +
+        'el cliente se lleva.',
     );
   }
 }
@@ -48,7 +49,7 @@ export class DevolucionYaPedida extends ReglaDeNegocioInfringida {
   readonly codigo = 'devolucion_en_tramite';
 
   constructor() {
-    super('Ya hay una devolución de esta venta esperando la nota de crédito: espere la respuesta del certificador.');
+    super('Hay una devolución de esta venta pendiente con la nota de crédito: termínela antes de seguir.');
   }
 }
 
@@ -60,10 +61,55 @@ export class LineasDistintasDeLaNota extends ReglaDeNegocioInfringida {
   }
 }
 
-export class ClienteDelSaldoRequerido extends ReglaDeNegocioInfringida {
+export class ClienteDelSaldoRequerido extends DatoInvalido {
   readonly codigo = 'cliente_del_saldo_requerido';
 
   constructor() {
     super('Para dejar saldo a favor escoja la ficha de la persona que devuelve.');
   }
+}
+
+export class SaldoDeLaNotaUsado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'saldo_de_la_nota_usado';
+
+  constructor() {
+    super(
+      'El saldo de la nota de crédito ya se aplicó a otra deuda del cliente: anule esa aplicación y vuelva a intentar.',
+    );
+  }
+}
+
+export class DineroFueraDePlazoSinPermiso extends ReglaDeNegocioInfringida {
+  readonly codigo = 'dinero_fuera_de_plazo_sin_permiso';
+
+  constructor() {
+    super(
+      'La factura ya no se puede anular ni rebajar: deje el valor como saldo a favor para un cambio, o pida el ' +
+        'dinero a quien tenga el permiso de devolverlo fuera de plazo.',
+    );
+  }
+}
+
+export class NotaDelCertificadorNoSeAnula extends ReglaDeNegocioInfringida {
+  readonly codigo = 'nota_del_certificador_no_se_anula';
+
+  constructor() {
+    super('La nota de crédito la emitió el certificador y existe en la SAT: esta devolución no se puede anular.');
+  }
+}
+
+export interface LoQueSeVaAHacer {
+  totalCentavos: number;
+  aLaDeudaCentavos: number;
+  entregadoCentavos: number;
+  aFavorCentavos: number;
+  medioId: string | null;
+  turnoId: string | null;
+}
+
+/** Lo autorizado al pedir la nota: si al certificarse ya no es lo mismo, hay que autorizar otra vez (§8.4-3). */
+export function huellaDeLoQueSeVaAHacer(hacer: LoQueSeVaAHacer): string {
+  const { totalCentavos, aLaDeudaCentavos, entregadoCentavos, aFavorCentavos, medioId, turnoId } = hacer;
+  const datos = [totalCentavos, aLaDeudaCentavos, entregadoCentavos, aFavorCentavos, medioId, turnoId];
+  return createHash('sha256').update(JSON.stringify(datos)).digest('hex');
 }

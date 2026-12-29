@@ -46,4 +46,5 @@ export const ROLES_DE_CERTIFICACION = [
   'clientes_por_facturar',
   'tarjeta_por_liquidar',
   'iva_pendiente_de_documentar',
+  'devoluciones_por_regularizar',
 ] as const;

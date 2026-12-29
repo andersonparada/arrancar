@@ -32,6 +32,7 @@ export function eventoDeDevolucionDeVenta({ operador, plan, devolucionId, fecha 
     ...{ empresaId: operador.empresaId, devolucionId, ventaId: venta.id, clase: venta.clase, fecha },
     ...{ clienteId: venta.clienteId, inscrita: venta.inscrita, regimenIva: venta.regimenIva, totalCentavos },
     lineas: lineasDe(plan),
+    ...(plan.porRegularizar && { porRegularizar: true }),
     directo: sinCartera ? { montoCentavos: reparto.entregadoCentavos, destinoDelDinero: destinoDelPlan(plan) } : null,
   });
 }

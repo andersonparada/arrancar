@@ -24,10 +24,7 @@ function repartir(montoCentavos: number, componentes: readonly LineaVendida[]): 
   return partes.map((parte, indice) => (indice === mayor ? parte + sobra : parte));
 }
 
-export function lineasDeLaNota(
-  vendidas: readonly LineaVendida[],
-  filas: readonly FilaPorDevolver[],
-): LineaDeNota[] {
+export function lineasDeLaNota(vendidas: readonly LineaVendida[], filas: readonly FilaPorDevolver[]): LineaDeNota[] {
   return filas
     .filter((fila) => fila.montoCentavos > 0)
     .flatMap((fila) => {

@@ -3,6 +3,7 @@ import { ErrorEsperado } from '../../../core/compartido/dominio/errores.js';
 import type { SolicitudResuelta } from '../../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import type { Solicitud } from '../../dominio/solicitud/solicitud.js';
 import type { Tomada } from '../puertos/repositorio-del-envio.js';
+import { contextoParaEntregar } from './contexto-del-trabajador.js';
 import { cambiarConMiToma, type DependenciasDelMotor } from './dependencias.js';
 import { NadieRegistroLaFactura, TomaPerdida } from './errores.js';
 import { leerDteCertificado } from './leer-dte-certificado.js';
@@ -44,12 +45,18 @@ export class Entregador {
 
   async entregar(operador: Operador, tomada: Tomada): Promise<void> {
     try {
-      await this.avisarAlDueno(operador, tomada);
+      await this.avisarAlDueno(await this.contextoDelDueno(operador, tomada), tomada);
     } catch (error) {
       if (error instanceof TomaPerdida) throw error;
       // La factura no se pierde: queda certificada y se vuelve a avisar.
       await this.dejarParaDespues(operador, tomada, error);
     }
+  }
+
+  private async contextoDelDueno(operador: Operador, { id }: Tomada): Promise<Operador> {
+    const { unidadDeTrabajo, envio } = this.dependencias;
+    const solicitud = await unidadDeTrabajo.ejecutar(operador, () => envio.buscar(id));
+    return contextoParaEntregar(operador, solicitud?.recursoDueno ?? null);
   }
 
   private avisarAlDueno(operador: Operador, tomada: Tomada): Promise<void> {

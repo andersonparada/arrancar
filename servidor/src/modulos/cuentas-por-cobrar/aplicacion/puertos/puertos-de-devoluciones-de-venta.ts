@@ -47,6 +47,7 @@ export interface DevolucionDeVentaNueva {
   recibidoPor: string | null;
   motivo: string;
   certificacionId: string | null;
+  porRegularizar?: boolean;
   autorizacionId: string | null;
 }
 
@@ -93,6 +94,8 @@ export interface LecturasDeDevolucionesDeVenta {
 }
 
 export interface RepositorioDeDevolucionesDeVenta extends LecturasDeDevolucionesDeVenta {
+  /** Lo que un abono ya bajó de un cargo. */
+  aplicadoAlCargo(abonoId: string, cargoId: string): Promise<number>;
   bloquearVenta(ventaId: string): Promise<VentaPorDevolver | null>;
   /** La venta sin bloquear, para mostrarla. */
   leerVenta(ventaId: string): Promise<VentaPorDevolver | null>;

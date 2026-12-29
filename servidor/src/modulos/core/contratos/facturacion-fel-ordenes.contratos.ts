@@ -16,6 +16,8 @@ export interface PedidoDeEmision extends DuenoDeSolicitud {
   conexionId: string;
   documento: DocumentoNeutral;
   topeDeConsumidorFinalCentavos: number;
+  /** Solo en las notas: la instalación admite la nota a consumidor final. */
+  notaAConsumidorFinal?: boolean;
   /** La solicitud rechazada o cancelada que esta sustituye. */
   reemplazaAId?: string | null;
 }
@@ -42,6 +44,8 @@ export interface EstadoDeLaSolicitudFel {
 /** La última solicitud de factura de un documento, como la lee su dueño para decir en qué va. */
 export interface SolicitudDelDocumento {
   solicitudId: string;
+  /** La conexión por la que salió: sus notas salen por la misma. */
+  conexionId: string;
   estado: EstadoDeLaSolicitudFel['estado'];
   motivoDeRevision: 'sin_respuesta' | 'no_coincide' | 'ilegible' | null;
   motivoDeRechazo: string | null;

@@ -33,6 +33,7 @@ export const permisosDeSoporte: PermisosDeSoporte = {
       'devolver',
       'anular-devolucion',
       'corregir-factura',
+      'devolver-dinero-fuera-de-plazo',
       'descargar-pendientes',
       'autorizar-vencido',
       'importar',

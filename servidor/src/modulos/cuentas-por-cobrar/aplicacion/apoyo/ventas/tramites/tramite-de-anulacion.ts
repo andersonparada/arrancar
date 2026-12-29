@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../../core/compartido/aplicacion/operador.js';
 import type { AsignacionesDelUsuario } from '../../../../../core/identidad/aplicacion/permisos-efectivos.js';
+import { DevolucionYaPedida } from '../../../../dominio/camino-de-devolucion.js';
 import { AnulacionYaPedida } from '../../../../dominio/tramite-fel.js';
 import type { SolicitudDeAnulacion } from '../../../dto/venta.dto.js';
 import type { TramiteFel } from '../../../puertos/puertos-de-tramites-fel.js';
@@ -32,6 +33,8 @@ export class TramiteDeAnulacion {
     asignaciones: AsignacionesDelUsuario,
   ): Promise<string[]> {
     const tramite = await this.dependencias.tramites.vivoDeLaVenta(solicitud.ventaId);
+    // La venta espera una nota de crédito: hasta que termine no se anula.
+    if (tramite && tramite.clase !== 'anular_venta') throw new DevolucionYaPedida();
     if (tramite?.estado === 'por_completar') {
       return this.terminar({ operador, solicitud, asignaciones, tramite });
     }
@@ -43,7 +46,7 @@ export class TramiteDeAnulacion {
   /** La solicitud que se canceló sin salir no contesta: el trámite se cierra y se puede pedir otro. */
   private async soltarElAbandonado(operador: Operador, { id, solicitudId }: TramiteFel): Promise<void> {
     const { anulaciones, tramites } = this.dependencias;
-    if (!(await anulaciones.seCancelo(operador, solicitudId))) throw new AnulacionYaPedida();
+    if (!(await anulaciones.seCancelo(operador, solicitudId!))) throw new AnulacionYaPedida();
     await tramites.anotar(id, { estado: 'rechazado', porQueFalta: 'La solicitud se canceló sin haber salido.' });
   }
 

@@ -4,7 +4,14 @@ import { atascoDeLaAnulacion } from './atasco-de-la-anulacion.js';
 
 const de = (cambios: Partial<SolicitudDelDocumento>) =>
   atascoDeLaAnulacion({
-    ...{ solicitudId: 's1', estado: 'pendiente', motivoDeRevision: null, motivoDeRechazo: null, motivoDeLaSat: null },
+    ...{
+      solicitudId: 's1',
+      conexionId: 'c1',
+      estado: 'pendiente',
+      motivoDeRevision: null,
+      motivoDeRechazo: null,
+      motivoDeLaSat: null,
+    },
     ...{ errorDeEntrega: null, serie: null, numero: null, autorizacion: null, esDePractica: true },
     ...{ conexionDetenida: false, tienePdf: false, tieneXml: false },
     ...cambios,

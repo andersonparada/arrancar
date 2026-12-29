@@ -96,6 +96,8 @@ export interface NotaDeUnaVenta {
   /** El IVA que dice el DTE; sin dato, el calculado. */
   ivaDelDteCentavos: number | null;
   lineas: LineaDeFacturaDeUnaVenta[];
+  /** Como en la factura: registrarla en su mes aunque ya esté declarado (§8.2). */
+  motivoDelMesDeclarado?: string | null | undefined;
 }
 
 export interface AnulacionDeFacturaDeUnaVenta {

@@ -5,14 +5,29 @@ import {
   TRAMITE_EN_ESPERA,
   type AnulacionPedidaAlCertificador,
   type FacturaElectronicaDto,
+  type VentaConCertificadorLeida,
 } from '../../../../dominio/factura-electronica.js';
 import type { AjustesDeFacturas } from '../../../puertos/puertos-de-certificacion-de-venta.js';
 import type {
   FacturaElectronicaDeVentas,
   FacturasDeVentas,
+  NotasDeDevoluciones,
   VentasConCertificadorLeidas,
 } from '../../../puertos/puertos-de-factura-electronica.js';
+import { devolucionesDeLaFactura } from './notas-de-devoluciones.js';
 import type { TramitesFel } from '../../../puertos/puertos-de-tramites-fel.js';
+
+const PUEDE = { puedeDevolver: true } as const;
+
+const sePuedeDevolver = (
+  { estado, estadoFiscal, fechaDeEntrega }: VentaConCertificadorLeida,
+  anulacion: AnulacionPedidaAlCertificador | null,
+  { devolucion }: Pick<FacturaElectronicaDto, 'devolucion'>,
+): boolean => {
+  if (estado !== 'vigente' || estadoFiscal !== 'certificado' || !fechaDeEntrega) return false;
+  if (devolucion?.estado === 'en_tramite') return false;
+  return !anulacion || anulacion.estado === 'rechazado' || anulacion.estado === 'hecho';
+};
 
 export interface DependenciasDeLectura {
   modulos: { estanActivos(operador: Operador): Promise<boolean> };
@@ -20,7 +35,8 @@ export interface DependenciasDeLectura {
   facturas: FacturasDeVentas;
   ajustes: Pick<AjustesDeFacturas, 'plazoDeEmision'>;
   reloj: { hoy(operador: Operador): Promise<string> };
-  tramites: Pick<TramitesFel, 'ultimoDeLaVenta'>;
+  tramites: Pick<TramitesFel, 'ultimoDeLaVenta' | 'conNotaDeLaVenta'>;
+  notas: NotasDeDevoluciones;
 }
 
 /** Corre dentro de la unidad de trabajo de quien lee la venta. */
@@ -32,16 +48,16 @@ export class LectorDeFacturaElectronica implements FacturaElectronicaDeVentas {
     const venta = await ventas.leer(ventaId);
     if (!venta || !(await modulos.estanActivos(operador))) return null;
     const solicitud = await facturas.solicitud(operador, ventaId);
-    return facturaElectronicaDe(venta, solicitud, {
-      hoy: await reloj.hoy(operador),
-      plazo: await ajustes.plazoDeEmision(operador),
-      anulacion: await this.anulacionPedida(operador, ventaId),
-    });
+    const anulacion = await this.anulacionPedida(operador, ventaId);
+    const momento = { hoy: await reloj.hoy(operador), plazo: await ajustes.plazoDeEmision(operador), anulacion };
+    const factura = facturaElectronicaDe(venta, solicitud, momento);
+    const devoluciones = await devolucionesDeLaFactura(this.dependencias, operador, ventaId);
+    return { ...factura, ...devoluciones, ...(sePuedeDevolver(venta, anulacion, devoluciones) && PUEDE) };
   }
 
   private async anulacionPedida(operador: Operador, ventaId: string): Promise<AnulacionPedidaAlCertificador | null> {
     const { tramites, facturas } = this.dependencias;
-    const tramite = await tramites.ultimoDeLaVenta(ventaId);
+    const tramite = await tramites.ultimoDeLaVenta(ventaId, 'anular_venta');
     if (!tramite) return null;
     const { estado, porQueFalta } = tramite;
     if (!TRAMITE_EN_ESPERA.includes(estado)) return { estado, porQueFalta };

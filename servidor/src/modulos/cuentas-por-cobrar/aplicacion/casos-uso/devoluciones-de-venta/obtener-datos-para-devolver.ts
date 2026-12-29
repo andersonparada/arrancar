@@ -1,9 +1,13 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { aTexto, type LineaVendida } from '../../../dominio/devolucion-de-venta.js';
 import { plazoVencido, type PosiblesDestinos } from '../../../dominio/dinero-de-una-devolucion.js';
 import { exigirDeudaSinPerdones, exigirDevolvible } from '../../../dominio/venta-por-devolver.js';
+import { ventaConCertificador } from '../../apoyo/devoluciones-de-venta/certificada/camino.js';
+import { devolverConCertificadorDe } from '../../apoyo/devoluciones-de-venta/certificada/datos-del-certificador.js';
+import type { DependenciasDeDevolverConCertificador } from '../../apoyo/devoluciones-de-venta/certificada/dependencias.js';
 import { loCobradoDeLaVenta } from '../../apoyo/devoluciones-de-venta/lo-cobrado.js';
 import { comoSeEntrega, type DependenciasDeLaEntrega } from '../../apoyo/devoluciones-de-venta/como-se-entrega.js';
 import { destinosPosibles, pagadaConCheque } from '../../apoyo/devoluciones-de-venta/reparto-del-dinero.js';
@@ -44,32 +48,56 @@ const listaDe = ({ entregar, aFavor }: PosiblesDestinos): DatosParaDevolverDto['
   ...(aFavor ? (['a_favor'] as const) : []),
 ];
 
-type Dependencias = DependenciasDeLaEntrega & { produccion: Pick<OrdenesDeProduccion, 'ingredientesDe'> };
+const encabezadoDe = (venta: VentaPorDevolver) => ({
+  ventaId: venta.id,
+  clase: venta.clase,
+  numeroImpreso: venta.numeroImpreso,
+  fecha: venta.fecha,
+  nombreDelCliente: venta.nombreDelCliente,
+  total: deCentavos(venta.totalCentavos),
+});
 
-export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<string, DatosParaDevolverDto> {
+type Dependencias = DependenciasDeLaEntrega &
+  DependenciasDeDevolverConCertificador & { produccion: Pick<OrdenesDeProduccion, 'ingredientesDe'> };
+
+export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<
+  string,
+  DatosParaDevolverDto,
+  AsignacionesDelUsuario
+> {
   readonly requisito = exento('Solo lee lo que la pantalla de devolución necesita');
 
   constructor(private readonly dependencias: Dependencias) {
     super(dependencias.guardia);
   }
 
+  protected override antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
+    return this.dependencias.permisosDeUsuario.enCuenta(operador.usuarioId, operador.cuentaId);
+  }
+
   /** @throws RecursoNoEncontrado, VentaNoSeDevuelve o DevolucionDeVentaInvalida. */
-  protected async correr(operador: Operador, ventaId: string): Promise<DatosParaDevolverDto> {
+  protected async correr(
+    operador: Operador,
+    ventaId: string,
+    asignaciones: AsignacionesDelUsuario,
+  ): Promise<DatosParaDevolverDto> {
     const { devolucionesDeVenta, ventas } = this.dependencias;
     const venta = await devolucionesDeVenta.leerVenta(ventaId);
     if (!venta) throw new RecursoNoEncontrado('La venta');
-    exigirDevolvible(venta, await ventas.estaRegularizada(ventaId));
-    const lineas = await devolucionesDeVenta.lineasVendidas(ventaId);
-    const dinero = await this.dineroDe(venta);
-    const { conCheque, posibles, pagos } = dinero;
+    const certificada = await ventaConCertificador(this.dependencias, operador, ventaId);
+    exigirDevolvible(venta, await ventas.estaRegularizada(ventaId), certificada !== null);
+    const datos = await this.datosDe(operador, venta);
+    if (!certificada) return datos;
+    const conNota = { operador, venta, certificada, asignaciones };
+    return { ...datos, certificador: await devolverConCertificadorDe(this.dependencias, conNota) };
+  }
+
+  private async datosDe(operador: Operador, venta: VentaPorDevolver): Promise<DatosParaDevolverDto> {
+    const lineas = await this.dependencias.devolucionesDeVenta.lineasVendidas(venta.id);
+    const { conCheque, posibles, pagos, limites } = await this.dineroDe(venta);
     return {
-      ventaId,
-      clase: venta.clase,
-      numeroImpreso: venta.numeroImpreso,
-      fecha: venta.fecha,
-      nombreDelCliente: venta.nombreDelCliente,
-      total: deCentavos(venta.totalCentavos),
-      ...dinero.limites,
+      ...encabezadoDe(venta),
+      ...limites,
       lineas: await this.conIngredientes(operador, lineas.map(lineaDto)),
       destinosPosibles: listaDe(posibles),
       pagadaConCheque: conCheque,

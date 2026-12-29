@@ -13,13 +13,21 @@ export interface VentaPorRevisarParaDevolver {
   entregada: boolean;
 }
 
-/** Solo se devuelve lo de una venta vigente, ya entregada, que no se regularizó. @throws VentaNoSeDevuelve */
-export function exigirDevolvible(venta: VentaPorRevisarParaDevolver, regularizada: boolean): void {
+/**
+ * Solo se devuelve lo de una venta vigente, ya entregada, que no se regularizó. La factura transcrita se devuelve
+ * anotando su nota; la del certificador (`delCertificador`), pidiéndola.
+ * @throws VentaNoSeDevuelve
+ */
+export function exigirDevolvible(
+  venta: VentaPorRevisarParaDevolver,
+  regularizada: boolean,
+  delCertificador = false,
+): void {
   if (venta.estado === 'anulada') throw new VentaNoSeDevuelve('La venta está anulada.');
   if (!venta.entregada) {
     throw new VentaNoSeDevuelve('El pedido no se ha entregado: anúlelo o entréguelo primero.');
   }
-  if (venta.clase === 'formal' && venta.estadoFiscal !== 'transcrito') {
+  if (venta.clase === 'formal' && venta.estadoFiscal !== (delCertificador ? 'certificado' : 'transcrito')) {
     throw new VentaNoSeDevuelve('Solo se devuelve de una factura transcrita y vigente.');
   }
   if (regularizada) {

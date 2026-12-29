@@ -9,6 +9,9 @@ import {
   ObtenerDevolucionDeVenta,
 } from '../aplicacion/casos-uso/devoluciones-de-venta/leer-devoluciones-de-venta.js';
 import { AnularDevolucionDeVenta } from '../aplicacion/casos-uso/devoluciones-de-venta/anular-devolucion-de-venta.js';
+import { DevolverConCertificador } from '../aplicacion/casos-uso/devoluciones-de-venta/devolver-con-certificador.js';
+import { ConfirmarNotaDeDevolucion } from '../aplicacion/casos-uso/devoluciones-de-venta/confirmar-nota-de-devolucion.js';
+import { dependenciasDeDevolverConCertificador } from './devoluciones-certificadas.js';
 import { ObtenerDatosParaDevolver } from '../aplicacion/casos-uso/devoluciones-de-venta/obtener-datos-para-devolver.js';
 import { RegistrarDevolucionDeVenta } from '../aplicacion/casos-uso/devoluciones-de-venta/registrar-devolucion-de-venta.js';
 import { DevolucionesDeVentaControlador } from '../http/devoluciones-de-venta.controlador.js';
@@ -96,18 +99,23 @@ export function dependenciasDeDevolverVenta(): DependenciasDeDevolverVenta {
   };
 }
 
+/** La respuesta del certificador a la nota de una devolución. */
+export const confirmacionDeNotas = (): ConfirmarNotaDeDevolucion =>
+  new ConfirmarNotaDeDevolucion(dependenciasDeDevolverConCertificador(dependenciasDeDevolverVenta()));
+
 /** Raíz de composición de las devoluciones de ventas. */
 export function rutasDeDevolucionesDeVentaComponidas(): FastifyPluginAsync {
   const dependencias = dependenciasDeDevolverVenta();
   return rutasDeDevolucionesDeVenta(
     new DevolucionesDeVentaControlador({
       datos: new ObtenerDatosParaDevolver({
-        ...dependencias,
+        ...dependenciasDeDevolverConCertificador(dependencias),
         produccion: new ProduccionEnMediador(),
         consultasDeTurnos: new ConsultasDeTurnosDrizzle(),
         consultasDeMedios: new ConsultasMediosDePagoDrizzle(),
       }),
       registrar: new RegistrarDevolucionDeVenta(dependencias),
+      conCertificador: new DevolverConCertificador(dependenciasDeDevolverConCertificador(dependencias)),
       listar: new ListarDevolucionesDeVenta(dependencias),
       obtener: new ObtenerDevolucionDeVenta(dependencias),
       anular: new AnularDevolucionDeVenta({

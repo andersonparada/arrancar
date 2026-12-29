@@ -14,6 +14,7 @@ const venta: VentaConCertificadorLeida = {
 
 const solicitud: SolicitudDelDocumento = {
   solicitudId: 's1',
+  conexionId: 'c1',
   estado: 'pendiente',
   motivoDeRevision: null,
   motivoDeRechazo: null,

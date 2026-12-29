@@ -40,12 +40,12 @@ export class CertificacionFelInmutable extends RecursoEnUso {
   }
 }
 
-/** La venta tiene una anulación pedida al certificador (disparador de Ventas y cobros, SQLSTATE `AR012`; HTTP 409). */
+/** La venta espera al certificador por una anulación o una nota (disparador de Ventas y cobros, SQLSTATE `AR012`; HTTP 409). */
 export class VentaConAnulacionPedida extends RecursoEnUso {
   override readonly codigo: string = 'anulacion_en_tramite';
 
   constructor() {
-    super('Esta venta tiene una anulación pedida al certificador: no admite cobros, devoluciones ni notas.');
+    super('Esta venta tiene pendiente una anulación o una devolución con el certificador: termínela antes.');
   }
 }
 

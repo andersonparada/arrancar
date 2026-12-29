@@ -1,5 +1,7 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { ClaseDeTramite, EstadoDeTramite } from '../../dominio/tramite-fel.js';
+import type { LineaDeFacturaDeUnaVenta } from '../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
+import type { SolicitudDeDevolucionDeVenta } from '../dto/devolucion-de-venta.dto.js';
 import type { SolicitudDeAnulacion } from '../dto/venta.dto.js';
 
 /** Lo que se autorizó: al confirmarse se ejecuta exactamente esto (§8.4-3). */
@@ -12,30 +14,54 @@ export interface DatosDelTramite {
   huellaDelDinero: string;
 }
 
-export interface TramiteFel {
+/** Lo que se pidió al devolver con nota: al certificarse se registra esto (§8.5). */
+export interface DatosDeLaDevolucion {
+  solicitud: SolicitudDeDevolucionDeVenta;
+  autorizadorId: string | null;
+  aceptacionId: string | null;
+  /** La huella del reparto, el medio y el turno autorizados. */
+  huella: string;
+  tipoDte: 'NCRE' | 'NABN';
+  /** Las líneas que lleva la nota, para anotarlas en el libro tal como se certificaron. */
+  lineasDeLaNota: LineaDeFacturaDeUnaVenta[];
+}
+
+export interface DatosDeLaExtemporanea {
+  solicitud: SolicitudDeDevolucionDeVenta;
+  devolucionId: string;
+}
+
+export interface TramiteFel<Datos = DatosDelTramite> {
   id: string;
   ventaId: string;
+  clase: ClaseDeTramite;
   estado: EstadoDeTramite;
-  solicitudId: string;
+  /** Nula en la anulación extemporánea. */
+  solicitudId: string | null;
   motivo: string;
-  datos: DatosDelTramite;
+  datos: Datos;
   porQueFalta: string | null;
+  /** La nota ya certificada de una devolución por completar. */
+  certificacionId: string | null;
 }
 
 export interface TramiteNuevo {
+  id?: string;
   ventaId: string;
   cajaId: string;
   claseDeCaja: string;
   clase: ClaseDeTramite;
   motivo: string;
-  datos: DatosDelTramite;
-  autorizacionId: string;
-  solicitudId: string;
+  datos: DatosDelTramite | DatosDeLaDevolucion | DatosDeLaExtemporanea;
+  autorizacionId: string | null;
+  solicitudId: string | null;
+  estado?: EstadoDeTramite;
 }
 
 export interface CambiosDelTramite {
   estado?: EstadoDeTramite;
   porQueFalta?: string | null;
+  certificacionId?: string;
   fiscalHechoEn?: Date;
   dineroHechoEn?: Date;
   mercaderiaHechaEn?: Date;
@@ -43,9 +69,13 @@ export interface CambiosDelTramite {
 
 export interface TramitesFel {
   /** El que está en curso, bloqueado; `null` si la venta no tiene. */
-  vivoDeLaVenta(ventaId: string): Promise<TramiteFel | null>;
-  /** El más nuevo, en el estado que esté. */
-  ultimoDeLaVenta(ventaId: string): Promise<TramiteFel | null>;
+  vivoDeLaVenta<Datos = DatosDelTramite>(ventaId: string): Promise<TramiteFel<Datos> | null>;
+  /** El más nuevo de esa clase, en el estado que esté. */
+  ultimoDeLaVenta(ventaId: string, clase: ClaseDeTramite): Promise<TramiteFel | null>;
+  /** Sin bloquear, para saber de qué venta es. */
+  porId(tramiteId: string): Promise<TramiteFel<DatosDeLaDevolucion> | null>;
+  /** Las devoluciones con su nota ya certificada, de la más vieja a la más nueva. */
+  conNotaDeLaVenta(ventaId: string): Promise<{ id: string }[]>;
   crear(nuevo: TramiteNuevo): Promise<string>;
   anotar(tramiteId: string, cambios: CambiosDelTramite): Promise<void>;
 }

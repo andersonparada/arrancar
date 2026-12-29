@@ -126,6 +126,9 @@ export const USO_DE_ROLES: Readonly<Record<RolDeCuenta, UsoDeRol>> = {
   clientes_por_facturar: siLoUsa('entrega una venta al crédito antes de que salga su factura.'),
   tarjeta_por_liquidar: siLoUsa('le pagan con tarjeta una venta que certifica desde el sistema.'),
   iva_pendiente_de_documentar: siLoUsa('entrega al terminar el mes ventas que todavía no tienen factura certificada.'),
+  devoluciones_por_regularizar: siLoUsa(
+    'recibe mercadería de una factura que ya no se puede anular ni rebajar con nota de crédito.',
+  ),
   costos_pasados_a_produccion: siLoUsa('suma los sueldos o el gas al costo de lo que hace.'),
   variacion_de_produccion: siLoUsa('cambia el costo de algo que ya se había usado para hacer un producto.'),
 };

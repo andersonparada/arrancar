@@ -3,6 +3,7 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import type { DevolucionesDeVentaControlador } from './devoluciones-de-venta.controlador.js';
 import {
   cuerpoDeLaAnulacionDeDevolucion,
+  cuerpoDeLaDevolucionCertificada,
   cuerpoDeLaDevolucionDeVenta,
   esquemaParamsDevolucionDeVenta,
 } from './devoluciones-de-venta.esquemas-http.js';
@@ -41,6 +42,11 @@ export function rutasDeDevolucionesDeVenta(controlador: DevolucionesDeVentaContr
       schema: { tags, params: esquemaParamsVenta, body: cuerpoDeLaDevolucionDeVenta },
       preHandler: permiso('devolver'),
       handler: controlador.registrar,
+    });
+    app.post(`${DE_LA_VENTA}/devolucion-con-certificador`, {
+      schema: { tags, params: esquemaParamsVenta, body: cuerpoDeLaDevolucionCertificada },
+      preHandler: permiso('devolver'),
+      handler: controlador.conCertificador,
     });
     app.get(`${DE_LA_VENTA}/devoluciones`, {
       schema: { tags, params: esquemaParamsVenta },
