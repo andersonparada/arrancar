@@ -60,4 +60,23 @@ describe('lo depositado sin recibo al corregir', () => {
     expect(ventana.tope.value).toBeNull();
     cerrar();
   });
+
+  it('al cambiarlo, el monto depositado lo sigue, hasta que la persona escriba otro; al reabrir vuelve el del depósito', async () => {
+    vi.spyOn(apiDepositosDeEfectivo, 'topeDeCorreccion').mockResolvedValue({ montoSinRecibo: '9000.00' });
+    const { ventana, cerrar } = await abrirLaCorreccion('1000.00');
+
+    for (const escrito of ['', '3', '30', '300', '3000']) ventana.edicion.value.montoSinRecibo = escrito;
+    expect(ventana.edicion.value.montoDepositado).toBe('3000.00');
+    expect(ventana.calculo.value.depositadoCentavos).toBe(300000);
+
+    ventana.edicion.value.montoDepositado = '1200.00';
+    ventana.edicion.value.montoSinRecibo = '5000';
+    expect(ventana.edicion.value.montoDepositado).toBe('1200.00');
+
+    await ventana.abrir();
+    expect(ventana.edicion.value.montoDepositado).toBe('1000.00');
+    ventana.edicion.value.montoSinRecibo = '1500';
+    expect(ventana.edicion.value.montoDepositado).toBe('1500.00');
+    cerrar();
+  });
 });

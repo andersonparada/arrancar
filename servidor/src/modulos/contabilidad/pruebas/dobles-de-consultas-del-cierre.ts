@@ -10,6 +10,7 @@ export class ConsultasDelCierreFijas implements ConsultasDelCierre {
   mayor = new Map<string, number>();
   hechosSinResolverEnElMes = 0;
   sinHecho = 0;
+  conError = { hastaElMes: 0, posteriores: 0 };
   sinContabilizar = 0;
   tardios = 0;
   reversas = 0;
@@ -31,6 +32,10 @@ export class ConsultasDelCierreFijas implements ConsultasDelCierre {
 
   async hechosSinResolver(): Promise<number> {
     return this.hechosSinResolverEnElMes;
+  }
+
+  async hechosConError(): Promise<{ hastaElMes: number; posteriores: number }> {
+    return this.conError;
   }
 
   async eventosSinHecho(): Promise<number> {

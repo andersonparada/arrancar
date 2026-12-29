@@ -102,7 +102,8 @@ function existenciaDelPuesto(
   { carrito, cobro }: VentaDelPuesto,
 ) {
   const esPedido = ref(false);
-  const permisos = usarPermisosDeVenta(puesto);
+  const inscrita = computed(() => catalogo.datos.value.pideMotivoDeControl);
+  const permisos = usarPermisosDeVenta({ ...puesto, inscrita });
   const puedePedir = () => admitePedido(permisos.value, 'credito') || admitePedido(permisos.value, 'contado');
   const productos = computed(() => catalogo.datos.value.productos);
   const menu = usarMenuDelMostrador(productos, carrito);

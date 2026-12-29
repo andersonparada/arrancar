@@ -3,9 +3,14 @@ import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { yaUsadoCentavos } from '../../composables/depositos/cuentas-del-deposito';
-import { ayudaDelDineroSinRecibo, montoDeDepositarTodo } from '../../composables/depositos/dinero-sin-recibo';
+import { fechaDeHoy } from '../../composables/reglas-de-acciones';
+import {
+  avisoSobreElTope,
+  ayudaDelDineroSinRecibo,
+  montoDeDepositarTodo,
+} from '../../composables/depositos/dinero-sin-recibo';
 import type { EdicionDeDeposito } from '../../composables/depositos/edicion-de-deposito';
 
 /** Lo que se deposita sin recibo y, si pasa de lo que hay, por qué. */
@@ -23,7 +28,10 @@ const edicion = defineModel<EdicionDeDeposito>({ required: true });
 
 const enQuetzales = (centavos: number) => formatearMonto(centavosATexto(centavos));
 const yaUsado = computed(() => yaUsadoCentavos(props.topeCentavos));
-const ayuda = computed(() => ayudaDelDineroSinRecibo(yaUsado.value > 0 ? null : props.topeCentavos, props.alCorregir));
+const dia = computed(() => ({ fecha: edicion.value.fecha, hoy: fechaDeHoy() }));
+const ayuda = computed(() =>
+  ayudaDelDineroSinRecibo(yaUsado.value > 0 ? null : props.topeCentavos, props.alCorregir, dia.value),
+);
 const todo = computed(() => montoDeDepositarTodo(props.topeCentavos, props.alCorregir));
 const pideMotivo = computed(
   () =>
@@ -32,12 +40,7 @@ const pideMotivo = computed(
     Boolean(props.errores.motivoDeExceso) ||
     edicion.value.motivoDeExceso !== '',
 );
-const aviso = computed(() =>
-  props.sobreElTopeCentavos > 0 && edicion.value.fecha
-    ? `Son ${enQuetzales(props.sobreElTopeCentavos)} más de lo que hay hoy de ventas de contado. Si ya los había ` +
-      `depositado el ${formatearFecha(edicion.value.fecha)}, escriba por qué se anota hasta ahora.`
-    : null,
-);
+const aviso = computed(() => avisoSobreElTope(props.sobreElTopeCentavos, dia.value));
 const estaEnRecibos = computed(
   () => props.hayRecibosSinMarcar && (props.sobreElTopeCentavos > 0 || Boolean(props.errores.montoSinRecibo)),
 );

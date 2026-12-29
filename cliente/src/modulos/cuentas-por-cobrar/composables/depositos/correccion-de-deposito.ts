@@ -1,4 +1,4 @@
-import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { DepositoConRecibos, ReciboPendiente } from '../../servicios/tipos-de-depositos';
 import type { ContextoDelDeposito } from './cuentas-del-deposito';
 import { edicionInicialDeDeposito, erroresDelDeposito, type EdicionDeDeposito } from './edicion-de-deposito';
@@ -26,6 +26,27 @@ export const edicionParaCorregir = (deposito: DepositoConRecibos): EdicionDeDepo
   motivoDeDiferencia: deposito.motivoDeDiferencia ?? '',
   referencia: deposito.referencia ?? '',
 });
+
+/** Lo sin recibo escrito, en centavos; vacío es cero y un negativo o una cifra mal escrita, nulo. */
+const escritoSinRecibo = (texto: string): number | null =>
+  texto.trim().startsWith('-') ? null : aCentavos(texto.trim() || '0');
+
+/**
+ * Al cambiar lo sin recibo, el «Monto depositado» que venía del depósito se mueve en la misma cantidad; si no, se
+ * guardaría el monto viejo sin notarlo. Un monto que la persona escribió (distinto del `propuesto`) no se toca: nulo.
+ */
+export function montoQueSigue(
+  deposito: DepositoConRecibos,
+  { montoSinRecibo, montoDepositado }: EdicionDeDeposito,
+  propuesto: string,
+): string | null {
+  const ahora = escritoSinRecibo(montoSinRecibo);
+  if (montoDepositado !== propuesto || ahora === null) return null;
+  const antes = escritoSinRecibo(sinReciboDelDeposito(deposito).montoSinRecibo) ?? 0;
+  const monto = (aCentavos(deposito.montoDepositado) ?? 0) + ahora - antes;
+  // Sin nada que depositar, el campo queda vacío: se deposita el total.
+  return monto > 0 ? centavosATexto(monto) : '';
+}
 
 /** Los recibos que se pueden marcar al corregir: los del depósito y los que siguen pendientes. */
 export function recibosParaCorregir(

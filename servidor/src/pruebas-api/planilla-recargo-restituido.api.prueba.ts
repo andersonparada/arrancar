@@ -213,6 +213,8 @@ describe('«Volver día común» (QA-17)', () => {
     const segundo = await resolver(id, fecha, { accion: 'pagar_con_recargo' });
 
     expect(segundo.cuerpo.error?.mensaje, JSON.stringify(segundo.cuerpo)).toContain('ya está anotado');
+    expect(segundo.cuerpo.error?.mensaje).toContain('En «Novedades» anule las dos novedades');
+    expect(segundo.cuerpo.error?.mensaje).toContain('«Trabajo en descanso o asueto (horas)» con las horas del día');
     expect(await vigentes(fecha)).toEqual([
       { clase: 'dias', cantidad: '0.50' },
       { clase: 'horas_en_descanso_o_asueto', cantidad: '4.00' },
@@ -220,6 +222,24 @@ describe('«Volver día común» (QA-17)', () => {
     await quitar(asuetoId);
     await resuelto(id, fecha);
     expect(await vigentes(fecha)).toEqual([{ clase: 'dias', cantidad: '1.00' }]);
+  }, 120_000);
+
+  it('lo que dice ese mensaje funciona: anular las dos y anotar las horas del día completo', async () => {
+    const fecha = '2026-05-06';
+    const { id, asuetoId } = await medioAsuetoRecargado(fecha);
+    await pasarADiaEntero(fecha, asuetoId);
+    const anotadas = await comoPropietario<{ id: string; concepto_id: string; clase: string }>(
+      `select id, concepto_id, clase from planilla.novedades where trabajador_id = $1 and fecha = $2 and estado = 'vigente'`,
+      [de.trabajadorId, fecha],
+    );
+    for (const novedad of anotadas) await anular(novedad.id);
+    const conceptoId = anotadas.find(({ clase }) => clase === 'horas_en_descanso_o_asueto')!.concepto_id;
+    const delDia = { trabajadorId: de.trabajadorId, fecha, clase: 'horas_en_descanso_o_asueto', conceptoId };
+
+    await exito(id, 'novedades', { novedades: [{ ...delDia, cantidad: '8.00' }] });
+    await exito(id, 'calcular');
+
+    expect(await vigentes(fecha)).toEqual([{ clase: 'horas_en_descanso_o_asueto', cantidad: '8.00' }]);
   }, 120_000);
 
   it('un recargo sin ese dato no se adivina: dice quién y cuándo, y no traba a las demás', async () => {

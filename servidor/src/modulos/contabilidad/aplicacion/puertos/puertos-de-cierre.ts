@@ -106,6 +106,11 @@ export interface LineasSinTerceroDeCuenta {
   haberCentavos: number;
 }
 
+export interface HechosConError {
+  hastaElMes: number;
+  posteriores: number;
+}
+
 /** Lecturas que arman la lista de control del cierre. Corren dentro de la transacción en curso. */
 export interface ConsultasDelCierre {
   resumenDelMes(clave: ClaveDePeriodo): Promise<ResumenDelMes>;
@@ -113,6 +118,8 @@ export interface ConsultasDelCierre {
   mayorAlCierre(clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<Map<string, number>>;
   /** Hechos `pendiente` o `con_error` con fecha del hecho de cualquier fecha hasta el fin del mes (§3.7). */
   hechosSinResolver(fechas: { hasta: string }): Promise<number>;
+  /** Hechos `con_error`: los de fecha hasta el fin del mes y, aparte, los de meses posteriores. */
+  hechosConError(fechas: { hasta: string }): Promise<HechosConError>;
   /** Eventos contables del registro que aún no tienen hecho. */
   eventosSinHecho(nombres: readonly string[]): Promise<number>;
   /** Partidas en borrador o por aprobar con fecha dentro del mes. */

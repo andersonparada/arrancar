@@ -1,4 +1,4 @@
-import { computed, ref, type Ref } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiDepositosDeEfectivo } from '../../servicios/depositos-de-efectivo.api';
@@ -10,7 +10,12 @@ import { usarVentanaDeAccion } from '../usar-ventana-de-accion';
 import type { ContextoDelDeposito } from './cuentas-del-deposito';
 import { dejarAvisos } from './avisos-del-deposito';
 import { marcasDe } from './marcas-de-recibos';
-import { edicionParaCorregir, erroresDeLaCorreccion, recibosParaCorregir } from './correccion-de-deposito';
+import {
+  edicionParaCorregir,
+  erroresDeLaCorreccion,
+  montoQueSigue,
+  recibosParaCorregir,
+} from './correccion-de-deposito';
 import {
   edicionInicialDeDeposito,
   solicitudDeDeposito,
@@ -59,7 +64,30 @@ function usarVentanaDeCorreccion(
       return alTerminar(nuevo);
     },
   });
-  return { ventana, segunda };
+  const empezarDeNuevo = seguirLoSinRecibo(deposito, ventana.edicion);
+  /** Al abrir, lo propuesto vuelve a ser lo del depósito. */
+  const abrirDeNuevo = (): void => {
+    empezarDeNuevo();
+    ventana.abrir();
+  };
+  return { ventana: { ...ventana, abrir: abrirDeNuevo }, segunda };
+}
+
+/** Mientras no se escriba otro, lo depositado sigue a lo sin recibo. Devuelve cómo volver a empezar al abrir. */
+function seguirLoSinRecibo(deposito: () => DepositoConRecibos | null, edicion: Ref<EdicionDeDeposito>) {
+  let propuesto = '';
+  watch(
+    () => edicion.value.montoSinRecibo,
+    () => {
+      const actual = deposito();
+      const monto = actual && montoQueSigue(actual, edicion.value, propuesto);
+      if (monto === null) return;
+      propuesto = monto;
+      edicion.value.montoDepositado = monto;
+    },
+    { flush: 'sync' },
+  );
+  return () => void (propuesto = deposito()?.montoDepositado ?? '');
 }
 
 /** El tope al corregir cuenta lo que el propio depósito ya llevaba. */

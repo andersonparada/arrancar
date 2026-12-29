@@ -48,6 +48,8 @@ export interface ResultadoDeReproceso {
   sinPartida: number;
   anterioresAlInicio: number;
   conError: number;
+  /** Solo al revisar un mes: con error pero de meses posteriores. */
+  conErrorPosteriores?: number;
 }
 
 export interface RevisionDelCierre extends ClaveDePeriodo {

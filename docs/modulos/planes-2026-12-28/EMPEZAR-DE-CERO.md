@@ -69,6 +69,7 @@ La crítica corrige a los tres informes; la decisión manda sobre todo.
 | ALTA-CERO (correcciones de QA-13) | **Hecho (2026-12-28).** Ver «ALTA-CERO: cómo quedó» |
 | ALTA-ROLES (correcciones de QA-16) | **Hecho (2026-12-28).** Ver «ALTA-ROLES: cómo quedó» |
 | ALTA-2 (pendientes de ALTA-CERO) | **Hecho (2026-12-28).** Ver «ALTA-2: cómo quedó» |
+| DETALLES-18 (correcciones de QA-18) | **Hecho (2026-12-28).** Ver «DETALLES-18: cómo quedó» |
 
 **PLANTILLA-FINCA-2: cómo quedó**
 - Los Excel de `docs/plantillas/` son la «Propuesta 2»: 136 cuentas (11 nuevas). No cambió ninguna cuenta ni código anterior y los enlaces son los mismos: ninguno de los nuevos cabe, porque su concepto lo crea cada empresa. La hoja de firma de cada Excel y la hoja de alta dicen cuáles se hacen a mano.
@@ -407,3 +408,25 @@ Restos leves de ALTA-ROLES: en el mostrador y al entregar, el aviso de «solo ef
 muestra también a quien no cobra IVA; faltan pruebas de que el mostrador y «Venta con factura» filtren los medios con Bancos; una cuenta acreedora de «Cambio en el valor
 razonable» o «Diferencial cambiario» se enlaza a un gasto sin aviso. De ALTA-2: la lista de documentos para ligar pasa a la consulta todos los ya ligados de la historia (acotarla cuando haya miles de
 ventas); si la factura respalda una venta de una finca que el operador no ve, la lista la ofrece y se rechaza al ligar.
+
+## DETALLES-18: cómo quedó (2026-12-28)
+
+Correcciones de `QA-18.md`. Sin migraciones, permisos ni rutas nuevas.
+
+**Decisiones**
+- **P1.** «Es un pedido» sale solo con los pedidos encendidos y, en una empresa inscrita, con
+  `cuentas-por-cobrar.ventas.crear-pedido` (la regla del servidor). «Venta con factura» no toma pedidos. La lista vacía de
+  pedidos dice que, si la opción no aparece, lo registra quien tenga el permiso.
+- **C1.** Al corregir un depósito, cambiar lo sin recibo mueve «Monto depositado» en la misma cantidad, salvo que la persona
+  haya escrito otro monto. El pie de la ventana dice «Se van a depositar Q …», al depositar y al corregir.
+- **C2.** Con fecha anterior, la ayuda y el aviso hablan de lo que había ese día.
+- **C3.** En la hoja, pagar una factura son cinco pasos (falta «Completar» en la bandeja).
+- **C4.** Al revisar un mes se cuentan como «con error» los hechos con fecha hasta el fin de ese mes (la misma regla del
+  hallazgo «Hechos sin partida»); los de meses posteriores se dicen aparte.
+- **Medio asueto recargado que pasa a día entero.** «Pagar con recargo» dice que anule en «Novedades» las horas en asueto y
+  el día común de esa fecha y anote las horas del día completo. Probado de punta a punta.
+
+**Pendientes**
+- Las horas anotadas a mano como dice ese mensaje se pagan con las reglas de «Novedades», no con el precio de lo que ya se
+  había pagado por el día (por ejemplo, un destajo): que la oficina revise el recibo. Lo confirma el contador o el abogado.
+- Sin recorrer en el navegador (depósito, mostrador, revisión del mes).

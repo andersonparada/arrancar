@@ -112,7 +112,12 @@ describe('textos', () => {
   it('resume el reproceso solo si hizo algo', () => {
     expect(resumenDelReproceso(reproceso)).toBe('');
     expect(resumenDelReproceso({ ...reproceso, contabilizados: 1, conError: 2 })).toBe(
-      'Al revisar, se contabilizaron 1 hecho pendiente y 2 hechos siguen con error.',
+      'Al revisar, se contabilizaron 1 hecho pendiente y 2 hechos de este mes o de antes siguen con error.',
+    );
+  });
+  it('lo de meses posteriores no se cuenta con lo del mes, pero se dice', () => {
+    expect(resumenDelReproceso({ ...reproceso, conErrorPosteriores: 3 })).toBe(
+      'Aparte, 3 hechos de meses posteriores siguen con error: no entran en este cierre; véalos en «Hechos sin partida».',
     );
   });
   it('el resumen de cierre dice qué se guarda y nombra el mes', () => {

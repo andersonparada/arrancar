@@ -699,7 +699,7 @@ En la pantalla las filas dicen «Ingreso: …» y «Gasto: …». «Gasto por co
 
 **Comprar y aplicar insumos.** Al anotar la factura (Libro de compras), encienda en su línea **«Inventario (entra a una bodega)»** y recíbalo en la bodega. Al usarlo, se anota en Cultivos, «Aplicaciones»: lo hace el caporal si tiene ese permiso y, si no hay caporal, la dueña.
 
-**Pagar una factura.** Son cuatro pasos: 1) Oficina la registra; 2) la dueña la autoriza; 3) Oficina hace la contraseña (el comprobante de que se le va a pagar); 4) Oficina la paga. Lo que ya debía al empezar también se autoriza.
+**Pagar una factura.** Son cinco pasos: 1) Oficina la registra; 2) Oficina la completa en la bandeja de Cuentas por pagar («Completar»: confirme el vencimiento); 3) la dueña la autoriza; 4) Oficina hace la contraseña (el comprobante de que se le va a pagar); 5) Oficina la paga. Lo que ya debía al empezar también se autoriza.
 
 **Con el primer trabajador:** contrato escrito desde el primer día e inscripción en el IGSS esa misma semana. Después, en el sistema: el porcentaje de cuotas (Soporte), las labores y sus precios, el puesto, el grupo de pago (diga qué día cierran la semana: el primer día del período es el siguiente), la cuadrilla y el trabajador con su DPI. Cada semana: anotar los días, calcular y **aprobar con otra persona** distinta de quien la calculó (si de verdad la lleva una sola persona, ver `planilla.aprobacion.misma_persona` en «Configuración que pone soporte»).
 
