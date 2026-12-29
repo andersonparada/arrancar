@@ -12,3 +12,5 @@ infra/respaldos
 infra/respaldos-externos
 infra/config
 docs
+# Los archivos de versión ya armados no entran a ninguna imagen.
+versiones

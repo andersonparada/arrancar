@@ -9082,3 +9082,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   constancia solo se anula. El cálculo de las partidas de cierre y de traslado queda en el dominio, con los casos del
   diseño. Todavía no se puede cerrar un año: los permisos quedan en preparación hasta CA-8. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-6 y CA-7: cómo quedó».
+- **2026-12-28 — INST-9 (archivo de versión firmado).** El servidor de un cliente se instala, actualiza y vuelve atrás con
+  un archivo firmado, sin código ni internet (`version.sh abrir | actualizar | volver`); se arma con
+  `npm run version:armar` desde un commit limpio. Falta la llave de firma (su pública va en `infra/version/firmantes`).
+  Guía en `docs/INSTALACION.md` («Con el archivo de versión»); diseño y pendientes en
+  `docs/modulos/planes-2026-12-28/INSTALACION-LOCAL-Y-NUBE.md`.
