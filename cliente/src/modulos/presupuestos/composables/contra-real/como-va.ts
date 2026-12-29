@@ -4,7 +4,7 @@ import { aCentavos, sumar } from '../presupuestos/montos';
 import type { ContraReal, FilaDelReporte, RealSinRubro, SeccionDelReporte } from '../../servicios/contra-real.api';
 import type { MedidaDeRubro } from '../../servicios/rubros.api';
 import { avance, conMovimiento, type Avance, type MesDeAvance } from './avance';
-import { notasDeFila, notasDelMes, notasDeSeccion } from './notas-de-como-va';
+import { notasDeFila, notasDelMes, notasDeSeccion, notasDeSinRubro } from './notas-de-como-va';
 import { PALABRAS, TEXTOS_DE_MOTIVO } from './textos-de-como-va';
 
 /** `todo` el presupuesto, o un mes (`AAAA-MM-01`). */
@@ -94,9 +94,10 @@ function resumenDe(seccion: SeccionDelReporte, reporte: ContraReal, periodo: Per
 const realSinRubro = ({ real, porMes }: RealSinRubro, periodo: Periodo): string =>
   (periodo === 'todo' ? real : porMes.find((m) => m.mes === periodo)?.real) ?? '0.00';
 
-const notasSinRubro = ({ detalleOculto }: RealSinRubro) => [
+const notasSinRubro = (fila: RealSinRubro, mide: MedidaDeRubro, periodo: Periodo) => [
   'No está en ningún rubro, así que no tiene presupuesto.',
-  ...(detalleOculto ? ['No tiene permiso para ver de dónde sale.'] : []),
+  ...(periodo === 'todo' ? notasDeSinRubro(fila, PALABRAS[mide]) : notasDelMes([fila])),
+  ...(fila.detalleOculto ? ['No tiene permiso para ver de dónde sale.'] : []),
 ];
 
 /** Lo que está en la sección y en ningún rubro, como una tarjeta más, con de dónde sale. */
@@ -107,7 +108,7 @@ function avanceSinRubro({ mide, sinRubro }: SeccionDelReporte, periodo: Periodo)
   const tarjeta = avance({
     ...{ clave: `${mide}-sin-rubro`, nombre: 'Sin rubro', palabras: PALABRAS[mide] },
     ...{ presupuestado: '0.00', real: null, queda: null },
-    notas: notasSinRubro(sinRubro),
+    notas: notasSinRubro(sinRubro, mide, periodo),
     detalle: periodo === 'todo' ? sinRubro.detalle : [],
   });
   return [{ ...tarjeta, frase: `${PALABRAS[mide].hecho} ${formatearMonto(real)}` }];

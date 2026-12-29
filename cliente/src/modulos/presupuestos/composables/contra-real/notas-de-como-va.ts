@@ -1,18 +1,42 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { aCentavos, sumar } from '../presupuestos/montos';
-import type { ContraReal, FilaDelReporte, MontoDeUnAnio, SeccionDelReporte } from '../../servicios/contra-real.api';
+import type {
+  ContraReal,
+  FilaDelReporte,
+  MontoDeUnAnio,
+  RealSinRubro,
+  SeccionDelReporte,
+} from '../../servicios/contra-real.api';
 import type { MedidaDeRubro } from '../../servicios/rubros.api';
 import type { Palabras } from './textos-de-como-va';
 
 const hay = (monto: string) => aCentavos(monto) !== 0;
 
-const delAnio = (que: string, { anio, monto, sumaEnElTotal }: MontoDeUnAnio) =>
-  sumaEnElTotal
-    ? `Incluye ${que} ${anio}: ${formatearMonto(monto)}.`
-    : `${que} ${anio}: ${formatearMonto(monto)}. Es del año entero y aquí no se resta.`;
+type DeUnAnio = Pick<RealSinRubro, 'ajustes' | 'traidoAlIniciar'>;
 
-const sinContabilizar = (monto: string) =>
-  hay(monto) ? [`Ya se restaron ${formatearMonto(monto)} en facturas sin contabilizar.`] : [];
+/** Un monto de un año; sin cifra a la que entrar (`comparado` en falso) solo se dice cuánto es. */
+function delAnio(hecho: string, que: string, comparado: boolean) {
+  return ({ anio, monto, sumaEnElTotal }: MontoDeUnAnio): string => {
+    const cifra = `${que} ${anio}: ${formatearMonto(monto)}.`;
+    if (!comparado) return `${hecho} ${cifra}`;
+    if (sumaEnElTotal) return `Incluye ${hecho.toLowerCase()} ${cifra}`;
+    return `${hecho} ${cifra} Es del año entero y aquí no se cuenta.`;
+  };
+}
+
+/** Los ajustes del cierre y lo traído al iniciar, de cualquier fila: los mismos montos que lista el Excel. */
+export const notasDeAnios = ({ ajustes, traidoAlIniciar }: DeUnAnio, hecho: string, comparado = true): string[] => [
+  ...ajustes.map(delAnio(hecho, 'en ajustes de cierre', comparado)),
+  ...traidoAlIniciar.map(delAnio(hecho, 'traído al iniciar', comparado)),
+];
+
+const siHay = (monto: string, nota: (cifra: string) => string): string[] =>
+  hay(monto) ? [nota(formatearMonto(monto))] : [];
+
+const yaRestado = (monto: string) => siHay(monto, (q) => `Ya se restaron ${q} en facturas sin contabilizar.`);
+
+const sinRestar = (monto: string) =>
+  siHay(monto, (q) => `Hay ${q} en facturas sin contabilizar que no se han restado.`);
 
 /** En un solo mes no se sabe cuánto de lo no contabilizado es suyo: se avisa para que no se dé por disponible. */
 export const notasDelMes = (filas: readonly { facturadoSinContabilizar: string }[]): string[] =>
@@ -21,18 +45,26 @@ export const notasDelMes = (filas: readonly { facturadoSinContabilizar: string }
     : [];
 
 export function notasDeFila(fila: FilaDelReporte, { hecho }: Palabras): string[] {
+  const comparado = fila.real !== null;
   const aprobado =
     aCentavos(fila.original) !== aCentavos(fila.vigente)
       ? [`Al aprobar eran ${formatearMonto(fila.original)}; con los cambios, ${formatearMonto(fila.vigente)}.`]
       : [];
-  if (fila.real === null) return aprobado;
   return [
     ...aprobado,
-    ...sinContabilizar(fila.facturadoSinContabilizar),
-    ...fila.ajustes.map((a) => delAnio(`${hecho.toLowerCase()} en ajustes de cierre`, a)),
-    ...fila.traidoAlIniciar.map((t) => delAnio(`${hecho.toLowerCase()} traído al iniciar`, t)),
+    ...(comparado ? yaRestado : sinRestar)(fila.facturadoSinContabilizar),
+    ...notasDeAnios(fila, hecho, comparado),
   ];
 }
+
+/** Lo sin rubro: lo pendiente no está en su cifra, pero sí resta del total de la sección. */
+export const notasDeSinRubro = (fila: RealSinRubro, { hecho }: Palabras): string[] => [
+  ...siHay(
+    fila.facturadoSinContabilizar,
+    (q) => `Además hay ${q} en facturas sin contabilizar: no están en esa cifra, pero ya se restaron en el total.`,
+  ),
+  ...notasDeAnios(fila, hecho),
+];
 
 const notaDeAnteriores = (mide: MedidaDeRubro, anteriores: ContraReal['notasDeComprasAnteriores']) => {
   const monto = mide === 'gasto' || mide === 'compra' || mide === 'inversion' ? anteriores[mide] : '0';
@@ -49,11 +81,17 @@ export function notasDeSeccion(
   const comparables = rubros.filter((f) => f.motivoSinComparar === null);
   const conPendiente = [...comparables, ...(sinRubro ? [sinRubro] : [])];
   const pendiente = sumar(conPendiente.map((f) => f.facturadoSinContabilizar));
-  const aparte = sumar(rubros.filter((f) => f.motivoSinComparar !== null).map((f) => f.vigente));
+  const noComparados = rubros.filter((f) => f.motivoSinComparar !== null);
+  const aparte = sumar(noComparados.map((f) => f.vigente));
+  const pendienteAparte = sumar(noComparados.map((f) => f.facturadoSinContabilizar));
   const suelto = sinRubro?.real ?? '0';
   return [
     ...(hay(suelto) ? [`Incluye ${formatearMonto(suelto)} sin rubro.`] : []),
-    ...sinContabilizar(pendiente),
+    ...yaRestado(pendiente),
+    ...siHay(
+      pendienteAparte,
+      (q) => `En rubros que no se comparan hay ${q} en facturas sin contabilizar: no se han restado.`,
+    ),
     ...(hay(aparte) ? [`Aparte hay ${formatearMonto(aparte)} presupuestados que no se comparan.`] : []),
     ...notaDeAnteriores(mide, anteriores),
   ];

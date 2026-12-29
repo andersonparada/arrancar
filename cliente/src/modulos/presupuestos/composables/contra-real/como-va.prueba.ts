@@ -84,6 +84,45 @@ describe('presupuestado y gastado en pantalla', () => {
     expect(loAparte(reporte({ siembras }), FEBRERO)).toEqual([]);
   });
 
+  it('un rubro que no se compara dice lo facturado que todavía no se restó', () => {
+    const pendiente = { motivoSinComparar: 'sin_cuenta' as const, facturadoSinContabilizar: '5000.00' };
+    const sinCuenta = fila({ ...pendiente, rubroId: 'agua', real: null, disponible: null });
+    const secciones = [{ mide: 'gasto' as const, rubros: [fila(), sinCuenta], sinRubro: null }];
+
+    const [gastos] = seccionesDeComoVa(reporte({ secciones }), 'todo');
+
+    expect(gastos!.rubros[1]!.notas.join(' ')).toMatch(/5,000\.00 en facturas sin contabilizar que no se han restado/);
+    expect(gastos!.resumen!.notas.join(' ')).toMatch(/no se comparan hay .*5,000\.00.*no se han restado/);
+    expect(gastos!.resumen!.notas.join(' ')).not.toContain('Ya se restaron');
+  });
+
+  it('«Sin rubro» explica lo del año entero y lo pendiente, aunque vaya en cero', () => {
+    const suelto = {
+      ...sinRubro,
+      ...{ real: '0.00', facturadoSinContabilizar: '70.00' },
+      ajustes: [{ anio: 2027, monto: '30.00', sumaEnElTotal: false }],
+      traidoAlIniciar: [{ anio: 2027, monto: '80.00', sumaEnElTotal: false }],
+    };
+    const secciones = [{ mide: 'gasto' as const, rubros: [], sinRubro: suelto }];
+
+    const [gastos] = seccionesDeComoVa(reporte({ secciones }), 'todo');
+    const notas = gastos!.rubros[0]!.notas.join(' ');
+
+    expect(notas).toMatch(/Gastado en ajustes de cierre 2027: .*30\.00.*no se cuenta/);
+    expect(notas).toMatch(/Gastado traído al iniciar 2027: .*80\.00.*no se cuenta/);
+    expect(notas).toMatch(/70\.00 en facturas sin contabilizar.*restaron en el total/);
+  });
+
+  it('el costo de lo vendido en cero sale si tiene ajustes o apertura', () => {
+    const costo = { ...sinRubro, real: '0.00', porMes: [], detalle: [] };
+    const conApertura = { ...costo, traidoAlIniciar: [{ anio: 2027, monto: '90.00', sumaEnElTotal: false }] };
+
+    const [aparte] = loAparte(reporte({ costoDeLoVendido: conApertura }), 'todo');
+
+    expect(aparte!.notas.join(' ')).toMatch(/Costo traído al iniciar 2027: .*90\.00/);
+    expect(loAparte(reporte({ costoDeLoVendido: costo }), 'todo')).toEqual([]);
+  });
+
   it('abre el principal que cubre hoy', () => {
     const uno = (id: string, esPrincipal: boolean) =>
       ({ id, esPrincipal, estado: 'aprobado', mesInicial: ENERO, meses: 12 }) as Presupuesto;

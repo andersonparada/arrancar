@@ -17,6 +17,7 @@ defineProps<{ aparte: Aparte[]; avisos: AvisoDelReporte[] }>();
       <ul class="text-sm tabular-nums">
         <li v-for="linea in parte.partes" :key="linea" class="wrap-break-word">{{ linea }}</li>
       </ul>
+      <p v-for="nota in parte.notas" :key="nota" class="text-xs text-tierra-600 dark:text-tierra-300">{{ nota }}</p>
     </TarjetaBase>
     <section v-if="avisos.length" aria-label="Tenga en cuenta" class="space-y-1 text-sm">
       <h2 class="font-semibold">Tenga en cuenta</h2>
