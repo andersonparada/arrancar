@@ -11,4 +11,6 @@ export const SIN_HALLAZGOS_EN_LA_BASE: HallazgosDeLaBase = {
   conteosEnCurso: 0,
   sinConteoDelAno: false,
   faltantesPorFacturar: { cantidad: 0, referencias: [] },
+  entradasSinPrecio: { cantidad: 0, referencias: [] },
+  entradasSinFactura: { cantidad: 0, referencias: [], diasDeLaMasAntigua: 0 },
 };

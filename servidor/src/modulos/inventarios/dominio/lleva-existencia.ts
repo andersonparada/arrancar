@@ -19,6 +19,7 @@ const CLASES_DE_ENTRADA_NUEVA: readonly ClaseDeDocumento[] = [
   'entrada_manual',
   'recepcion_de_compra',
   'entrada_de_produccion',
+  'entrada_por_facturar',
 ];
 
 /** En un ajuste solo es entrada nueva el sobrante: el error de registro devuelve lo que salió de más. */

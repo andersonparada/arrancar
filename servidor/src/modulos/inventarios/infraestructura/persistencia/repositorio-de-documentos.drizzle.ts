@@ -27,6 +27,8 @@ function aDocumento(fila: Fila): DocumentoGuardado {
     ajusteId: fila.ajusteId,
     moduloDeOrigen: fila.moduloDeOrigen,
     documentoDeOrigenId: fila.documentoDeOrigenId,
+    proveedorId: fila.proveedorId,
+    numeroDeVale: fila.numeroDeVale,
     ...datosDelHecho(fila),
   };
 }

@@ -32,6 +32,8 @@ export interface EntradaDevolvible {
   documentoDeCompraId: string | null;
   /** La entrada es un renglón de saldo inicial (INV-5e). */
   deSaldoInicial?: boolean;
+  /** Llegó antes de su factura: su costo es lo que ella cobró, y a eso se devuelve. */
+  ligada?: boolean;
   /** La línea de esa factura que se recibió. */
   lineaDeCompraId?: string | null;
   /** Fecha de la entrada (AAAA-MM-DD): la devolución no puede ser anterior. */
@@ -116,9 +118,13 @@ function exigirDeSaldos({ nota, renglones, fecha, montoDeLaNotaCentavos: monto }
   exigirCapacidadDeLinea(nota, monto);
 }
 
-/** El monto de la nota se reparte entre los renglones según lo que cuesta cada uno (sin costo, según la cantidad). */
+/**
+ * Lo que cada renglón aplica de la nota. Con saldo inicial, lo escrito repartido según lo que cuesta cada uno (sin
+ * costo, según la cantidad); de lo ligado, lo que su factura cobró; lo demás, su costo (nulo).
+ */
 function montosDeNota({ renglones, montoDeLaNotaCentavos: monto }: DevolucionEscrita): (bigint | null)[] {
-  if (typeof monto !== 'bigint') return renglones.map(() => null);
+  if (typeof monto !== 'bigint')
+    return renglones.map((devuelto) => (devuelto.entrada.ligada ? costoDeRenglon(devuelto) : null));
   const porCosto = costoEstimado(renglones) > 0n;
   const bases = renglones.map((devuelto, indice) => ({
     entradaId: String(indice),

@@ -10,6 +10,7 @@ import { documentos } from './documentos.tablas.js';
 import { existenciasAlCorte } from './existencias-al-corte.drizzle.js';
 import { faltantesPorFacturar } from './faltantes-por-facturar.consulta.js';
 import { movimientos } from './movimientos.tablas.js';
+import { entradasPorFacturarDelCierre } from './por-facturar-al-corte.consulta.js';
 import { perdidasPorAprobar } from './perdidas-por-aprobar.consulta.js';
 
 const REFERENCIAS_QUE_SE_MUESTRAN = 10;
@@ -42,6 +43,7 @@ export class ConsultasDeCierreDrizzle implements ConsultasDeCierre {
       conteosEnCurso: await this.conteosEnCurso(fin),
       sinConteoDelAno: await this.sinConteoDelAno(periodo),
       faltantesPorFacturar: await faltantesPorFacturar(fin, REFERENCIAS_QUE_SE_MUESTRAN),
+      ...(await entradasPorFacturarDelCierre(fin, REFERENCIAS_QUE_SE_MUESTRAN)),
     };
   }
 

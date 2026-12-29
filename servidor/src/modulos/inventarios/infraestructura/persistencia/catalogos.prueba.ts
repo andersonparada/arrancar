@@ -280,6 +280,7 @@ describe('migraciones de datos', () => {
 
     expect(filas.map((fila) => fila.recurso)).toEqual([
       'inventarios.ajustes',
+      'inventarios.bajas-por-facturar',
       'inventarios.cierres',
       'inventarios.configuracion',
       'inventarios.metodos-de-costeo',

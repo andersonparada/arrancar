@@ -13,6 +13,8 @@ export type HallazgosDeLaBase = Pick<
   | 'conteosEnCurso'
   | 'sinConteoDelAno'
   | 'faltantesPorFacturar'
+  | 'entradasSinPrecio'
+  | 'entradasSinFactura'
 >;
 
 /**

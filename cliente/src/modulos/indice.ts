@@ -18,6 +18,7 @@ import { moduloGanaderia } from './ganaderia/modulo';
 import { moduloCultivos } from './cultivos/modulo';
 import { moduloPlanilla } from './planilla/modulo';
 import { moduloFacturacionFel } from './facturacion-fel/modulo';
+import { moduloPresupuestos } from './presupuestos/modulo';
 import { moduloProduccion } from './produccion/modulo';
 // generador: importaciones
 
@@ -41,6 +42,7 @@ export const modulosCliente: readonly DefinicionModuloCliente[] = [
   moduloCultivos,
   moduloPlanilla,
   moduloFacturacionFel,
+  moduloPresupuestos,
   moduloProduccion,
   // generador: modulos
   moduloCore,

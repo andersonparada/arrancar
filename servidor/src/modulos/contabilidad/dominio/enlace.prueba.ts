@@ -132,6 +132,7 @@ describe('catálogo de roles', () => {
         'inventario',
         'puente_compras_de_inventario',
         'estimacion_de_deterioro_de_inventarios',
+        'mercaderia_recibida_por_facturar',
       ].sort(),
     );
   });

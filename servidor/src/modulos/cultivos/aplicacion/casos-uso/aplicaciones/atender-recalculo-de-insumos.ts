@@ -11,6 +11,8 @@ interface DatosDeInventarios {
   clase?: string;
   diferencias?: Array<{ movimientoId: string; moduloDeOrigen?: string | null }>;
   repartos?: Array<{ documentoId: string }>;
+  /** La rebaja de una bonificación de «Me llegó»; el `documentoId` de ese evento es el de la baja. */
+  ajuste?: { documentoId: string } | null;
 }
 
 /** Qué hay que revisar según el evento de Inventarios; nada para los demás. */
@@ -21,6 +23,9 @@ const PEDIDOS: Record<string, (datos: DatosDeInventarios) => PedidoDeRecalculos 
   }),
   // También el que ordenó un cierre de Cultivos: la cosecha pudo usarse como semilla.
   'inventarios.costo_ajustado': ({ documentoId }) => ({ movimientos: [], documentos: [documentoId] }),
+  // La bonificación no publica `costo_ajustado`: su rebaja viaja dentro de la baja. Anularla sí se anuncia.
+  'inventarios.baja_por_facturar': ({ ajuste }) =>
+    ajuste ? { movimientos: [], documentos: [ajuste.documentoId] } : null,
   'inventarios.documento_anulado': ({ documentoId, clase }) =>
     CLASES_QUE_REPARTEN.includes(clase ?? '') ? { movimientos: [], documentos: [documentoId] } : null,
 };

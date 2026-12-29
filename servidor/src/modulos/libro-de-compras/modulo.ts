@@ -16,6 +16,7 @@ import { escuchasDeFechaDeInicioComponidas } from './composicion/fecha-de-inicio
 import { respuestasDeCierreDeCargaComponidas } from './composicion/revision-de-cierre.js';
 import { ordenDeBancarizacionComponida } from './composicion/bancarizacion.js';
 import { ordenDeRegimenEnLaFechaComponida } from './composicion/regimen-en-la-fecha.js';
+import { ordenDeDatosParaEstimarComponida } from './composicion/datos-para-estimar.js';
 import { rutasDeLibro } from './composicion/libro.js';
 import { rutasDePeriodosComponidas } from './composicion/periodos.js';
 import { rutasDeConstanciasPendientesComponidas } from './composicion/constancias-pendientes.js';
@@ -45,6 +46,7 @@ function componerRutas() {
     respuestasDeCierreDeCargaComponidas(),
     ordenDeBancarizacionComponida(),
     ordenDeRegimenEnLaFechaComponida(),
+    ordenDeDatosParaEstimarComponida(),
     respuestaDeLlavesDeEnlaceComponida(),
     // generador: rutas
   ]);

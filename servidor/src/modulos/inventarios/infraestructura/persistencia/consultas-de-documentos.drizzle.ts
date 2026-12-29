@@ -25,6 +25,7 @@ function filtrosDeIgualdad(filtros: FiltrosDeDocumentos): SQL[] {
     [documentos.bodegaId, filtros.bodegaId],
     [documentos.bodegaDeDestinoId, filtros.bodegaDeDestinoId],
     [documentos.documentoDeCompraId, filtros.documentoDeCompraId],
+    [documentos.proveedorId, filtros.proveedorId],
     [documentos.estado, filtros.estado],
     [documentos.estadoDeTraslado, filtros.estadoDeTraslado],
   ] as const;

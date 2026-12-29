@@ -337,6 +337,13 @@
       "when": 1798536398433,
       "tag": "0047_pro3_roles_de_produccion",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798548307641,
+      "tag": "0048_mll_b4_rol_por_facturar",
+      "breakpoints": true
     }
   ]
 }

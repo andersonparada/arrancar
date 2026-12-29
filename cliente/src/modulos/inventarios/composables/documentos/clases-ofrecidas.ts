@@ -14,11 +14,14 @@ const MODULOS_DE_LA_CLASE: Partial<Record<ClaseDeDocumento, string | string[]>> 
   devolucion_de_obra: 'activos-fijos',
 };
 
+/** «Me llegó» todavía no tiene pantallas: no se ofrece a nadie (los movimientos ya hechos sí se ven). */
+const SIN_PANTALLA_TODAVIA: readonly string[] = ['entrada_por_facturar', 'devolucion_por_facturar'];
+
 /** Las clases por las que se ofrece filtrar. Los movimientos ya hechos se siguen viendo en «Todas las clases». */
 export function clasesOfrecidas(moduloActivo: (clave: string) => boolean): Record<string, string> {
   const ofrecidas = Object.entries(ETIQUETAS_DE_CLASE).filter(([clase]) => {
     const modulos = MODULOS_DE_LA_CLASE[clase as ClaseDeDocumento];
-    return !modulos || [modulos].flat().some(moduloActivo);
+    return !SIN_PANTALLA_TODAVIA.includes(clase) && (!modulos || [modulos].flat().some(moduloActivo));
   });
   return Object.fromEntries(ofrecidas);
 }
