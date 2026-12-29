@@ -30,11 +30,12 @@ const emit = defineEmits<{ subir: [archivo: File]; quitar: [] }>();
 const respuesta = defineModel<RespuestaDeMercaderia>({ required: true });
 const pregunta = computed(() => preguntaDeAnulacion(props.venta));
 // Lo que ya se preparó sí salió: «nunca salió» no es una respuesta posible.
-const causas = computed(() =>
-  todoEsAlMomento(props.venta) ? CAUSAS.filter((causa) => causa.valor !== 'error_de_registro') : CAUSAS,
-);
+const causas = computed(() => {
+  const ofrecidas = causasOfrecidas(!!props.sinCertificar);
+  const yaSalio = todoEsAlMomento(props.venta) && !props.sinCertificar;
+  return yaSalio ? ofrecidas.filter((causa) => causa.valor !== 'error_de_registro') : ofrecidas;
+});
 const concretas = computed(() => (respuesta.value.causa ? CAUSAS_CONCRETAS[respuesta.value.causa] : []));
-const causas = computed(() => causasOfrecidas(!!props.sinCertificar));
 const resumen = computed(() => resumenDeMercaderia(props.venta, respuesta.value));
 const reclasifica = computed(() => seReclasifica(props.venta, respuesta.value));
 
