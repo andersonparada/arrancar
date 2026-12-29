@@ -24,10 +24,14 @@ export class Consultor {
     if (!certificador.capacidades.consultaPorReferencia) return this.sinConsulta(tomada, llamada);
     const empezoEn = new Date();
     const resultado = await certificador.consultar(solicitud.id, acceso);
-    // Con un rechazo por confirmar, «no existe» lo confirma: no se vuelve a enviar.
     if (resultado.resultado === 'no_existe' && !solicitud.codigoDeRechazo) return this.reenviar(tomada, llamada);
-    await this.anotar(tomada, llamada, { resultado, empezoEn });
-    return resultado.resultado === 'certificado';
+    const anotarlo = async () => {
+      await this.anotar(tomada, llamada, { resultado, empezoEn });
+      return resultado.resultado === 'certificado';
+    };
+    // Con un rechazo por confirmar, «no existe» lo confirma sin reenviar, pero no antes del margen: «Reintentar» solo
+    // adelanta la consulta y el certificador puede seguir trabajando en el primer envío.
+    return resultado.resultado === 'no_existe' ? this.trasElMargen(tomada, llamada, anotarlo) : anotarlo();
   }
 
   /**
@@ -46,12 +50,16 @@ export class Consultor {
     return false;
   }
 
+  private reenviar(tomada: Tomada, llamada: Llamada): Promise<boolean> {
+    return this.trasElMargen(tomada, llamada, () => this.piezas.emisor.enviar(tomada, llamada));
+  }
+
   /** Se espera un margen desde el último envío: el certificador puede seguir trabajando en él. */
-  private async reenviar(tomada: Tomada, llamada: Llamada): Promise<boolean> {
+  private async trasElMargen(tomada: Tomada, llamada: Llamada, seguir: () => Promise<boolean>): Promise<boolean> {
     const { politica, unidadDeTrabajo, envio } = this.dependencias;
     const margen = await politica.minutosAntesDeReenviar(llamada.operador);
     const desde = puedeReenviarseDesde(llamada.solicitud.enviadaEn, margen);
-    if (desde <= new Date()) return this.piezas.emisor.enviar(tomada, llamada);
+    if (desde <= new Date()) return seguir();
     await unidadDeTrabajo.ejecutar(llamada.operador, () =>
       cambiarConMiToma(envio, tomada, { proximoIntentoEn: desde, soltar: true }),
     );

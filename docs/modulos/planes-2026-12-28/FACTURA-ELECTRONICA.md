@@ -744,6 +744,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 - Un rechazo que llega tras un envío que pudo haber salido queda `incierta` con su código y, pasado el margen, se
   confirma con una consulta; «no existe» lo confirma sin reenviar. Sin consulta, pasa a `en_revision`
   (`sin_respuesta`). Un reenvío autorizado por una persona no se vuelve a confirmar.
+  «Reintentar» adelanta la consulta, pero un «no existe» dentro del margen no confirma el rechazo: se vuelve a esperar.
 - La bandeja solo muestra el motivo de una entrega fallida si es un error previsto; lo demás va al registro del servidor.
 - No se cierra una conexión con solicitudes sin terminar. Guardar la credencial quita la detención por credencial.
 - El simulador tiene direcciones de pruebas aparte, para poder probar «Enviar factura de prueba». La factura de prueba es

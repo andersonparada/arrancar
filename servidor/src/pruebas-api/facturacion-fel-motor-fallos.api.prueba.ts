@@ -165,6 +165,25 @@ describe('rechazo después de un envío que pudo haber llegado', () => {
     expect(motor.certificador.emisiones).toEqual([solicitudId]);
   });
 
+  it('«Reintentar» antes del margen no confirma el rechazo: se espera y la factura aparece', async () => {
+    const solicitudId = await cortarYRechazar();
+    contestaUnaVez('consultar', { resultado: 'no_existe' });
+    // Lo que hace «Reintentar»: adelanta la consulta sin que pase el tiempo desde el envío.
+    await comoPropietario('update facturacion_fel.solicitudes set proximo_intento_en = now() where id = $1', [
+      solicitudId,
+    ]);
+
+    await motor.vuelta();
+
+    expect(await filaDe(solicitudId)).toMatchObject({ estado: 'incierta', codigo_de_rechazo: 'SIM-RECHAZO' });
+    expect(motor.recibidas).toHaveLength(0);
+
+    await pasadas(2);
+
+    expect(await filaDe(solicitudId)).toMatchObject({ estado: 'certificada', codigo_de_rechazo: null });
+    expect(motor.certificador.emisiones).toEqual([solicitudId]);
+  });
+
   it('sin poder consultar, la revisa una persona', async () => {
     const { solicitudId } = await emitir(finca);
     const certificador = motor.certificador;
