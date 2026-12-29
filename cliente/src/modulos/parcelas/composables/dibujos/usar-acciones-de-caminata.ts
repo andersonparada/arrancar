@@ -50,8 +50,10 @@ function usarRecorrido({ esquinas, fase, captura, curva }: PiezasDeCaminata) {
 }
 
 /** Marcar, deshacer, nombrar y guardar. */
-function usarEdicionDeEsquinas({ esquinas, fase, captura, envio, cerrando }: PiezasDeCaminata, seguir: () => void) {
+function usarEdicionDeEsquinas(piezas: PiezasDeCaminata, seguir: () => void) {
+  const { esquinas, fase, captura, envio, cerrando, curva } = piezas;
   function marcarEsquina(esElCierre: boolean): void {
+    if (curva.cortarSiNoHayLecturas()) return;
     cerrando.value = esElCierre;
     captura.marcado.empezar();
   }

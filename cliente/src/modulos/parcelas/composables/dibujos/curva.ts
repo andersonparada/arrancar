@@ -17,6 +17,8 @@ export const curvaNueva = (): Curva => ({ puntos: [], precisiones: [], estado: '
 
 /** Más tiempo sin lectura es un corte: nunca se une en silencio. */
 export const SEGUNDOS_PARA_CORTE = 10;
+/** `null`: no hay con qué comparar (se acaba de volver de una pausa o recarga). */
+export const esCorte = (segundos: number | null): boolean => segundos === null || segundos > SEGUNDOS_PARA_CORTE;
 /** Más juntos, los saltos del GPS hacen que la orilla se cruce consigo misma. */
 export const SEPARACION_M = 5;
 
@@ -42,7 +44,7 @@ export interface PasoDeLectura {
 
 export function leerEnCurva(curva: Curva, lectura: Lectura, { segundos, salida }: PasoDeLectura): Curva {
   if (curva.estado !== 'grabando' || lectura.precisionM > PRECISION_MAXIMA_M) return curva;
-  if (segundos === null || segundos > SEGUNDOS_PARA_CORTE) return { ...curva, estado: 'cortada' };
+  if (esCorte(segundos)) return { ...curva, estado: 'cortada' };
   const posicion = posicionDe(lectura);
   const vecinos = [salida, curva.puntos.at(-1)];
   if (vecinos.some((vecino) => vecino && pegadoA(posicion, vecino))) return curva;

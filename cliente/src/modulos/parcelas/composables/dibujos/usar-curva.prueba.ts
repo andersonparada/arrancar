@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { computed, shallowRef } from 'vue';
+import { computed, effectScope, shallowRef } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import type { Posicion } from '../../servicios/dibujos.api';
@@ -7,6 +7,7 @@ import { caminataNueva, marcar, type Caminata } from './caminata';
 import type { Lectura } from './captura';
 import { desproyectar, proyectar } from './proyeccion';
 import { posicionDe } from './curva';
+import { usarCaptura } from './usar-captura';
 import { usarCurva } from './usar-curva';
 
 const ORIGEN = proyectar('gtm', [-90.5, 14.6]);
@@ -27,11 +28,33 @@ function preparar() {
   return { caminata, curva, leer };
 }
 
+/** La captura de verdad unida a la curva, con un GPS de mentira que da lecturas cuando la prueba quiere. */
+function conTelefono() {
+  let llegar: PositionCallback = () => {};
+  const watchPosition = (recibir: PositionCallback) => ((llegar = recibir), 1);
+  vi.stubGlobal('window', { isSecureContext: true });
+  vi.stubGlobal('document', { addEventListener() {}, removeEventListener() {}, visibilityState: 'visible' });
+  vi.stubGlobal('navigator', { geolocation: { watchPosition, clearWatch() {} }, wakeLock: {} });
+  const piezas = preparar();
+  const alMarcar = vi.fn();
+  const captura = effectScope().run(() => usarCaptura(alMarcar, piezas.curva.leer))!;
+  captura.encender();
+  const recibir = (segundos: number, x: number) => {
+    vi.advanceTimersByTime(segundos * 1000);
+    const { longitud, latitud, precisionM } = lectura(x, 0);
+    llegar({ coords: { longitude: longitud, latitude: latitud, accuracy: precisionM } } as GeolocationPosition);
+  };
+  return { ...piezas, captura, alMarcar, recibir };
+}
+
 beforeEach(() => {
   setActivePinia(createPinia());
   vi.useFakeTimers();
 });
-afterEach(() => void vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('usarCurva', () => {
   it('un rato de lecturas inservibles es un corte aunque lleguen cada segundo', () => {
@@ -71,5 +94,40 @@ describe('usarCurva', () => {
     await curva.yaEstoyAhi();
     expect(confirmar).toHaveBeenCalledTimes(1);
     expect(caminata.value.curva?.estado).toBe('grabando');
+  });
+
+  it('un corte cuya primera lectura llega marcando la esquina no la agrega: corta y pregunta', () => {
+    const { caminata, captura, alMarcar, recibir } = conTelefono();
+    recibir(1, 20);
+    vi.advanceTimersByTime(60_000);
+    captura.marcado.empezar();
+    recibir(1, 200);
+    vi.advanceTimersByTime(30_000);
+
+    expect(caminata.value.curva).toMatchObject({ estado: 'cortada', puntos: [posicionDe(lectura(20, 0))] });
+    expect(captura.marcado.restan.value).toBe(0);
+    expect(alMarcar).not.toHaveBeenCalled();
+  });
+
+  it('marcando sin corte la esquina se agrega y no se graba orilla', () => {
+    const { caminata, captura, alMarcar, recibir } = conTelefono();
+    recibir(1, 20);
+    captura.marcado.empezar();
+    for (let i = 0; i < 19; i++) recibir(1, 60);
+    vi.advanceTimersByTime(1000);
+
+    expect(caminata.value.curva).toMatchObject({ estado: 'grabando', puntos: [posicionDe(lectura(20, 0))] });
+    expect(alMarcar).toHaveBeenCalledTimes(1);
+  });
+
+  it('al querer marcar con la última lectura vieja corta antes de empezar', () => {
+    const { caminata, curva, leer } = preparar();
+    leer(1, 20);
+    vi.advanceTimersByTime(5_000);
+    expect(curva.cortarSiNoHayLecturas()).toBe(false);
+    vi.advanceTimersByTime(60_000);
+
+    expect(curva.cortarSiNoHayLecturas()).toBe(true);
+    expect(caminata.value.curva?.estado).toBe('cortada');
   });
 });

@@ -13,13 +13,14 @@ const usarCalidad = (precision: () => number | null) => {
 /** La ubicación, la pantalla encendida y el marcado, que se prenden y apagan juntos. */
 export function usarCaptura(
   alMarcar: (esquina: EsquinaLeida) => void,
-  alLeer: (lectura: Lectura, marcando: boolean) => void,
+  /** `true` si la esquina que se está marcando ya no sirve. */
+  alLeer: (lectura: Lectura, marcando: boolean) => boolean,
 ) {
   const sesion = usarSesion();
   const marcado = usarMarcado(() => sesion.config('parcelas.dibujos.segundos_por_esquina', 20), alMarcar);
   const ubicacion = usarUbicacion((lectura) => {
     marcado.recibir(lectura);
-    alLeer(lectura, marcado.restan.value > 0);
+    if (alLeer(lectura, marcado.restan.value > 0)) marcado.cancelar();
   });
   const pantalla = usarPantallaEncendida();
   const calidad = usarCalidad(() => ubicacion.ultima.value?.precisionM ?? null);
