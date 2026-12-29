@@ -171,8 +171,7 @@ Pendientes:
 - Migraciones `0225`, `0226` y `0227` de Planilla.
 
 Pendiente: cambiar solo el nombre de un asueto ya pagado vuelve a listar a su grupo para la complementaria (sin montos que
-pagar); un asueto pagado solo en un finiquito o en vacaciones no cuenta como usado. Un finiquito o una planilla de vacaciones ya calculados no piden recalcular por un asueto de la empresa que cambió. Si
-una planilla se aprueba antes de que llegue el día del asueto y este se inactiva antes de esa fecha, se puede eliminar o mover aunque ya se pagó. Si el asueto cambia
+pagar); un asueto pagado solo en un finiquito o en vacaciones no cuenta como usado. Un finiquito o una planilla de vacaciones ya calculados no piden recalcular por un asueto de la empresa que cambió. Si el asueto cambia
 en el mismo instante en que se calcula, aprobar no lo detecta. Falta el segundo paso: «Si se trabaja» en cada asueto (`dia_adicional`, `solo_el_dia`).
 
 ## ASU-PROM, hecho (2026-12-28): los tres errores de dinero de QA-15
@@ -371,3 +370,43 @@ Pendientes:
 - En la aprobada el aviso sigue aunque ya se haya pagado por complementaria y la diferencia no incluye el séptimo.
 - El Excel de novedades no trae columnas de lo producido: lo que llegue así se resuelve en el panel.
 
+> **Respuesta del representante del usuario (2026-12-29): asueto por venir y restos del medio asueto.**
+> 1. **Asueto que aún no llega (provisional; el dueño tiene la pregunta y su respuesta manda):** aprobar avisa y no impide.
+>    Variable auditada `planilla.aprobacion.asueto_por_venir` (`avisar` de fábrica, `pedir_motivo` o `impedir`), por empresa e
+>    instalación. El aviso dice fecha y personas, y queda en la auditoría.
+> 2. Un asueto de la empresa que ya está en una planilla aprobada cuenta como «usado» aunque su fecha no haya llegado: no se
+>    elimina ni se mueve.
+> 3. Un monto de salario extraordinario en la fecha ya no calla la pregunta de la tarde: se pregunta si es ese recargo. Con «sí»
+>    se dice cuántas unidades fueron de la tarde y, si el monto no alcanza, no queda resuelto. Con «no» sigue la pregunta
+>    normal. Sin respuesta no se aprueba; si el monto cambia o se anula, se pregunta otra vez.
+> 4. Toda acción del panel deja a quien la hace como interviniente, también «No trabajó», «Descansó otro día», «Volver día
+>    común» y anular (S1). No aprueba esa planilla, salvo `planilla.aprobacion.misma_persona`.
+> 5. No se pueden quitar más unidades que las producidas en las horas con recargo, ni ninguna si esas horas son de otra labor
+>    sin producido. Si se quitan menos, se avisa con la cifra y se confirma.
+> 6. En una planilla aprobada, el aviso descuenta lo pagado por complementaria, incluye el séptimo y desaparece cuando no falta
+>    nada. Mientras tanto, el texto dice que se revise.
+> 7. La mañana ya dicha cuenta también los días a jornal. El panel no anuncia en un asueto entero la pregunta del medio asueto.
+>    Varios conceptos se corrigen en «Novedades»; lo de una jornada o de El día, en su origen. El Excel sigue sin columnas de lo
+>    producido.
+> 8. Los puntos 3, 4 y 5 y los dos arreglos del 7 van en un solo paso, obligatorio antes de la primera planilla real con
+>    destajo en un medio asueto. El 6 puede ir después, con su texto provisional en ese paso.
+> 9. **Escalado al dueño:** la consulta a la Inspección General de Trabajo. Se recomienda hacerla sin nombrar a ninguna
+>    empresa, antes del primer cliente con destajo; no frena nada.
+
+## DET-4B, hecho (2026-12-29)
+
+Puntos 1 a 5, 7 y el texto provisional del 6.
+
+- **Monto en la fecha:** columna `es_recargo_de_la_tarde` (migración `0233` de Planilla); el panel pregunta «¿es el recargo de
+  la tarde?».
+- **Asueto por venir:** la revisión y la ventana de aprobar lo dicen con fecha y número de personas; con `pedir_motivo` piden
+  el motivo y con `impedir` el botón queda apagado y el servidor rechaza. Inactivar un asueto ya pagado y por venir lo apaga
+  desde el día siguiente al último pagado, para que siga «usado» (migración `0234`).
+- **Visto en navegador** (390 px y PDF): panel de destajo, aviso al aprobar, tarjeta de recibo con «Sin DPI», marco contable
+  por ejercicio, firmas del flujo de efectivo y columnas de la boleta de destajo. Sin celular real ni modo oscuro.
+
+Pendiente:
+
+- El punto 6 completo (descontar complementarias, incluir el séptimo y quitar el aviso cuando no falte nada).
+- La consulta a la Inspección (dueño).
+- La pregunta del punto 1 la tiene el dueño.

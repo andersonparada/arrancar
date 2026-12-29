@@ -9208,3 +9208,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lo documentado; la boleta de solo comisión explica asueto y sexta parte; el balance señala los rubros en negativo y el
   flujo nombra las depreciaciones; una fila de coordenadas sin Y se dice como tal. Falta verlo en navegador. Detalle y
   pendientes en `docs/modulos/planes-2026-12-28/QA-21.md`.
+- **2026-12-29 · DET-4B (lo que decidió el representante en Planilla y cobros).** El panel de destajo pregunta si un monto es
+  el recargo, no quita de más y anota a quien resuelve; aprobar una planilla con un asueto que no llega avisa, pide motivo o
+  impide (`planilla.aprobacion.asueto_por_venir`); la reserva de intereses queda fija en el recibo; los errores ya no se
+  apilan en ninguna ventana; y las pruebas que faltaban de QA-21. Migraciones Planilla `0233` y `0234` y CxC `0060` y `0061`.
+  Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
