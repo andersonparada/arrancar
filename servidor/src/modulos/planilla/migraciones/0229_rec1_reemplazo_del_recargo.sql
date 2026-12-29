@@ -1,0 +1,3 @@
+ALTER TABLE "planilla"."novedades" ADD COLUMN "comunes_anuladas" uuid[];--> statement-breakpoint
+ALTER TABLE "planilla"."novedades" ADD COLUMN "manana_agregada_id" uuid;--> statement-breakpoint
+ALTER TABLE "planilla"."novedades" ADD CONSTRAINT "novedades_reemplazo_solo_en_recargo" CHECK ("planilla"."novedades"."clase" = 'horas_en_descanso_o_asueto' or ("planilla"."novedades"."comunes_anuladas" is null and "planilla"."novedades"."manana_agregada_id" is null));

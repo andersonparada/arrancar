@@ -35,20 +35,27 @@ export interface DiaAnotado {
   producido?: string | null;
 }
 
+/** Lo que guardó un recargo de lo que reemplazó; `comunesAnuladas` nulo: se anotó antes de guardarlo. */
+export interface ReemplazoDelRecargo {
+  comunesAnuladas: string[] | null;
+  mananaAgregadaId: string | null;
+}
+
 /** El día común que se anuló para anotar el recargo que hoy sobra. */
 export interface DiaComunAnulado {
   clase: ClaseDeNovedad;
   conceptoId: string;
   cantidad: string;
-  precio: string | null;
+  observaciones: string | null;
 }
 
 export interface ConsultasDeDiasComunes {
   anotados(planilla: PlanillaConDias): Promise<DiaAnotado[]>;
   /** Las horas con recargo vigentes de la planilla y las que ella pagaría. */
   recargos(planilla: PlanillaConDias): Promise<DiaAnotado[]>;
-  /** Lo común de esa persona y fecha anulado al anotar el recargo que sigue vigente. */
-  anuladosPorElRecargo(trabajadorId: string, fecha: string): Promise<DiaComunAnulado[]>;
+  reemplazos(recargoIds: string[]): Promise<ReemplazoDelRecargo[]>;
+  /** Lo anulado, como estaba, para volver a anotarlo. */
+  anulados(novedadIds: string[]): Promise<DiaComunAnulado[]>;
   /** El concepto de sistema «Jornal». */
   conceptoDeJornal(): Promise<string>;
   /** ¿La persona tiene algo trabajado anotado ese día (novedades, El día o una jornada de cuadrilla)? */

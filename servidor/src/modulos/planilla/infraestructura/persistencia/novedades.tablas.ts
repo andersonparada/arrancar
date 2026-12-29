@@ -64,6 +64,13 @@ export const novedades = esquemaPlanilla.table(
     /** Del destajo que se pasó a recargo: lo que se produjo y su unidad, para que el recibo diga las cajas. */
     producido: numeric({ precision: 12, scale: 2 }),
     unidadProducida: text(),
+    /**
+     * En las horas con recargo: los días comunes que se anularon para anotarlas (vacío si no anuló ninguno). Nulo en lo
+     * anotado antes de guardarlo: no se adivina (QA-17).
+     */
+    comunesAnuladas: uuid().array(),
+    /** La mañana que «Pagar con recargo» volvió a anotar como común en un medio asueto. */
+    mananaAgregadaId: uuid(),
     /** La planilla que la tomó al calcular; nula mientras nadie la usa. */
     planillaId: uuid(),
     estado: text().$type<EstadoDeNovedad>().notNull().default('vigente'),

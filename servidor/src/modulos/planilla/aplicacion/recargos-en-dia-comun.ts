@@ -13,7 +13,7 @@ import type {
 export interface RecargoEnDiaComun extends Omit<DiaComunEnDescanso, 'parte'> {
   /** Centésimas de hora anotadas con recargo. */
   horas: number;
-  /** Los días comunes que ya tiene anotados esa fecha. */
+  /** Los días y unidades comunes que tiene anotados esa fecha. */
   comunes: DiaAnotado[];
 }
 
@@ -50,12 +50,10 @@ export class RecargosEnDiaComun {
         const anotado = recargos.filter((r) => r.trabajadorId === trabajadorId);
         const suyos = comunes.filter((comun) => llave(comun) === llave(anotado[0]!));
         const horas = anotado.reduce((suma, { cantidad }) => suma + aCentavos(cantidad ?? '0'), 0);
-        // Las unidades de la mañana también son día común, aunque lo que se anule o sume sean solo los días.
         const datos = { ...detalle, horas, conDiaComun: suyos.length > 0 };
         if (!sobraElRecargo(detalle.descanso, datos)) return [];
         const { nombre } = anotado[0]!;
-        const dias = suyos.filter(({ clase }) => clase === 'dias');
-        return [{ ...detalle, trabajadorId, nombre, fecha, anotado, horas, comunes: dias }];
+        return [{ ...detalle, trabajadorId, nombre, fecha, anotado, horas, comunes: suyos }];
       })
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   }

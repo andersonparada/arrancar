@@ -30,6 +30,8 @@ type Columnas = Record<
   | 'asistenciaDelDiaId'
   | 'planillaId'
   | 'estado'
+  | 'comunesAnuladas'
+  | 'mananaAgregadaId'
   | 'grupoDePagoId',
   AnyPgColumn
 >;
@@ -116,6 +118,10 @@ function reglasDelGoce(t: Columnas) {
 /** De dónde viene la novedad: su documento y, si es de una cuadrilla, su asistente. */
 function reglasDeOrigen(t: Columnas) {
   return [
+    check(
+      'novedades_reemplazo_solo_en_recargo',
+      sql`${t.clase} = 'horas_en_descanso_o_asueto' or (${t.comunesAnuladas} is null and ${t.mananaAgregadaId} is null)`,
+    ),
     check(
       'novedades_de_cuadrilla_validas',
       sql`(${t.origen} = 'cuadrilla') = (${t.asistenteId} is not null) and (${t.origen} <> 'cuadrilla' or ${t.clase} in ('dias', 'unidades'))`,
