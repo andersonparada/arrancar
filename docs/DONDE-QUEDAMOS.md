@@ -49,6 +49,8 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **00:30 (29-12):** la suite s81 pasó de su hora límite por exceso de carga y halló un nombre movido en la hoja de la demo (corregido). La reemplaza **s82**, con todo `union-c`, hasta CA-DET-2 y CA-DET-3 (`LIMITE_DE_CORRIDA=6600`).
+  Pendiente de Planilla, antes del primer cliente con destajo: el arreglo de fondo del medio asueto (`restos/CA-DET-2-y-3.md`).
 - **00:05 (29-12), unido en `union-c` para la suite s82:** INST-9/10, PL-COM (Planilla `0230` a `0232`) y VCJ-15 (Cuentas por cobrar `0050`, `0051`; al unir `comp` y Factura electrónica C hay que renumerar). Restos en
   `restos/PL-COM-VCJ-15-PA-6.md`. **En marcha:** `pa-6b.js` (plano con costo acotado, KML y tabla de coordenadas; `t_pa6r`, `t_pa6i`). PA-6 v2 no se une hasta que cierre ese hallazgo.
   **Preguntas al dueño, sin frenar:** ¿a quien gana sueldo más comisión se le paga también el asueto de la comisión? (hoy solo se avisa). **Antes de encender intereses con un cliente real:** abogado mercantil revisa el pacto y el tope.

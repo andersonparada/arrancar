@@ -98,6 +98,6 @@ export const NOMBRES_EN_PANTALLA: Readonly<Record<string, readonly string[]>> = 
   'contabilidad/paginas/reportes/ReporteDeCuadraturas.vue': ['Corte'],
   'contabilidad/componentes/reportes/MarcoDeReporte.vue': ['Ver reporte'],
   'contabilidad/componentes/FiltrosDelEstado.vue': ['Fecha de corte', 'Desde', 'Hasta'],
-  'contabilidad/paginas/CierreDeMes.vue': ['Revisar y cerrar'],
+  'contabilidad/componentes/TarjetaDeMesPorCerrar.vue': ['Revisar y cerrar'],
   'contabilidad/componentes/VentanaDeRevisionDeMes.vue': ['Cerrar el mes'],
 };
