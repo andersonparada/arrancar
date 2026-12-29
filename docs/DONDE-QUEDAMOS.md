@@ -49,6 +49,8 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **02:45 (29-12):** unidos PL-MED (medio asueto a destajo por lo producido) y FAC-LLEGA («Ya me dieron la factura»; Libro de compras `0048` y `0049`). Restos en `restos/PL-MED-y-FAC-LLEGA.md`. **Suite s83 corriendo** en `integracion` y
+  **QA-21** (`qa-21.js`, solo lectura en `integracion-b`; corrige con `t_qa21`) sobre comisiones, intereses, mapa, medio asueto, factura que llega después y estados financieros.
 - **02:15 (29-12), unido en `union-c` para s83:** Factura electrónica B7, C1, C2, C6 y C7 (facturacion-fel `0004` y `0005`, Cuentas por cobrar `0052` a `0057`, Contabilidad `0045` y `0046`; restos en `restos/FEL-C1-a-C8.md`).
   Vender con certificador aún no se puede: falta C3 a C5. **En marcha:** `fel-3.js` (C3, C4, C5 y C8, uno por ciclo; `t_fel3`, `t_fel4`, `t_fel5`, `t_fel8`). Luego C9 a C16.
 - **01:35 (29-12), publicado:** `main` = `fd667569` (suite s82 en verde: servidor 27,718, cliente 8,267, generador 55; demo de enero 61 de 61). Trae cierre anual CA-8 a CA-12, CA-DET-2 y 3, compra con recibo, Factura electrónica A y B,
