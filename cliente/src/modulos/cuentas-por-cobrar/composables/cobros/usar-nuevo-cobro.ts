@@ -27,6 +27,7 @@ import {
   usarCuentasParaDepositar,
 } from './usar-datos-del-cobro';
 import { usarMontosDelCobro } from './usar-montos-del-cobro';
+import { usarInteresesAlCobrar } from '../intereses/usar-resumen-de-intereses';
 import { cargosPropuestos } from './retenciones-iniciales';
 import { usarRegistroDeCobro } from './usar-registro-de-cobro';
 import { aplicadoDelDocumento, type DocumentoPorCobrar } from '../venta-con-factura/cobrar-ahora';
@@ -150,6 +151,12 @@ const usarRetencionesNuevas = (edicion: EdicionDeCobro) => ({
   quitarRetencion: (indice: number) => edicion.retencionesNuevas.splice(indice, 1),
 });
 
+/** Los montos del cobro; con interés por mora encendido, el reparto propone otro orden y se ve lo corrido. */
+function usarMontosConInteres(datos: DatosDelCobro) {
+  const intereses = usarInteresesAlCobrar(computed(() => datos.edicion.clienteId));
+  return { intereses, ...usarMontosDelCobro({ ...datos, prioridades: intereses.prioridades }) };
+}
+
 /** La pantalla «Cobrar»: lo escrito, lo que se puede elegir y el envío con su resumen de confirmación. */
 export function usarNuevoCobro(clienteInicial: string | null, documento: DocumentoPorCobrar | null = null) {
   const datos = conElDocumentoMarcado(usarEdicionDelCobro(clienteInicial), documento);
@@ -168,7 +175,7 @@ export function usarNuevoCobro(clienteInicial: string | null, documento: Documen
     faltantes,
     ...registro,
     ...datos,
-    ...usarMontosDelCobro(datos),
+    ...usarMontosConInteres(datos),
     cobrarOtro: usarOtroCobro(datos, registro),
     ...usarFormasOfrecidas(datos),
     medios: computed(() => mediosDeLaForma(edicion.forma, datos.entorno.value)),

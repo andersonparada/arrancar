@@ -8,6 +8,7 @@ import {
   textoDelAnticipo,
   totalesDelRecibo,
 } from '../../composables/cobros/recibo-de-cobro';
+import { usarReservaDelRecibo } from '../../composables/intereses/usar-reserva-del-recibo';
 import { NOMBRES_DE_ESTADO } from '../../textos-de-cobros';
 import type { ReciboDeCobro } from '../../servicios/tipos-de-cobros';
 
@@ -23,6 +24,7 @@ const props = defineProps<{
   /** Se imprime otra vez, no al emitirlo. */
   reimpresion?: boolean;
 }>();
+const { reserva, fallo: sinReserva } = usarReservaDelRecibo(props.recibo.cobroId);
 const secciones = computed(() => seccionesDelRecibo(props.recibo));
 const totales = computed(() => totalesDelRecibo(props.recibo));
 const anticipo = computed(() => (props.recibo.anticipo ? textoDelAnticipo(props.recibo.anticipo) : []));
@@ -116,6 +118,10 @@ const linea = 'mt-8 border-t border-black pt-1 text-xs';
         <dd class="ml-1 inline">{{ formatearMonto(recibo.saldoNuevo) }}</dd>
       </div>
     </dl>
+    <p v-if="reserva" class="text-sm font-semibold">{{ reserva }}</p>
+    <p v-else-if="sinReserva" class="text-sm font-semibold text-red-700 print:hidden" role="alert">
+      No se pudo revisar si quedan intereses por mora que reservar. Vuelva a abrir el recibo antes de imprimirlo.
+    </p>
     <p class="text-sm font-bold">{{ recibo.leyenda }}</p>
 
     <div class="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">

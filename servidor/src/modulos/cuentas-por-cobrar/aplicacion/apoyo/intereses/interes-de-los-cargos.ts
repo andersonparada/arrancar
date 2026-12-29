@@ -17,6 +17,8 @@ export interface InteresDelCargo {
   pendienteCentavos: number;
   /** Lo cobrado de más porque después bajó el capital (una nota o una devolución): se corrige con nota de crédito. */
   deMasCentavos: number;
+  /** Los documentos que ya cobran interés de este cargo: al repartir un pago van primero (Código Civil, art. 1407). */
+  documentosDeInteres: string[];
 }
 
 const sumaDe = (liquidaciones: Liquidacion[], tipo: Liquidacion['tipo']): number =>
@@ -32,6 +34,7 @@ function interesDe(cargo: CargoCapital, pacto: Pacto, contexto: { hasta: string;
     ...{ cargo, pacto, calculo, documentadoCentavos, condonadoCentavos },
     pendienteCentavos: Math.max(0, resto),
     deMasCentavos: Math.max(0, documentadoCentavos - calculo.interesCentavos),
+    documentosDeInteres: liquidadas.flatMap((l) => l.documentoDeInteresId ?? []),
   };
 }
 

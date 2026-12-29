@@ -90,7 +90,8 @@ function rutasDelCalculo(app: Aplicacion, controlador: InteresesControlador) {
   });
   app.get(`${RUTA}/recibos/:cobroId`, {
     schema: { tags, params: esquemaParamsDeRecibo },
-    preHandler: con('cobros.ver'),
+    // El caso de uso exige poder ver o emitir recibos: cobrar en la oficina, en la caja o en el mostrador.
+    preHandler: proteger({ modulo: P }),
     handler: controlador.reserva,
   });
 }

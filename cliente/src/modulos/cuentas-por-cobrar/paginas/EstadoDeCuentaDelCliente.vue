@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, toRef } from 'vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import AccionesDelEstadoDeCuenta from '../componentes/AccionesDelEstadoDeCuenta.vue';
 import VentanaDeCastigo from '../componentes/castigos/VentanaDeCastigo.vue';
+import ResumenDeIntereses from '../componentes/intereses/ResumenDeIntereses.vue';
+import { usarResumenDeIntereses } from '../composables/intereses/usar-resumen-de-intereses';
 import ListaDeDocumentosPorCobrar from '../componentes/ListaDeDocumentosPorCobrar.vue';
 import { usarCastigar } from '../composables/castigos/usar-castigar';
 import { usarPermisosDeCastigos } from '../composables/castigos/usar-permisos-de-castigos';
@@ -27,6 +29,7 @@ const sesion = usarSesion();
 const { puede } = sesion;
 const MAXIMO_POR_PAGINA = 200;
 const lista = usarListaDeDocumentos(() => props.clienteId, MAXIMO_POR_PAGINA);
+const { intereses: interesesDelCliente } = usarResumenDeIntereses(toRef(props, 'clienteId'));
 const contrasena = usarContrasenaDelCliente(lista.documentos, lista.recargar);
 const { crear: puedeCastigar } = usarPermisosDeCastigos();
 const castigar = usarCastigar(lista.recargar);
@@ -79,6 +82,7 @@ const volver = {
         {{ AVISO_DE_TOTALES_PARCIALES }}
       </p>
     </div>
+    <ResumenDeIntereses :intereses="interesesDelCliente" :cliente-id="props.clienteId" class="mb-4" />
     <ListaDeDocumentosPorCobrar
       :lista="lista"
       :contrasena="contrasena"

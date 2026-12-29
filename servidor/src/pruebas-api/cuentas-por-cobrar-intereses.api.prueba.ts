@@ -124,6 +124,7 @@ describe('encendido', () => {
     expect((await e.propietario.post(`${RUTA}/documentar`, lineas(mitad))).estado).toBe(204);
     const despues = await calculo();
     expect(despues.cargos).toHaveLength(1);
+    expect(despues.documentosDeInteres).toEqual([papel.id]);
     expect(despues.cargos[0]).toMatchObject({ documentado: mitad });
     expect(despues.documentos.map((d: { id: string }) => d.id)).not.toContain(papel.id);
     const otraVez = await e.propietario.post(`${RUTA}/documentar`, lineas(mitad));
@@ -156,6 +157,13 @@ describe('encendido', () => {
     });
     expect((await otro.get(RUTA)).estado).toBe(403);
     expect((await otro.post(`${RUTA}/apagar`, { motivo: 'porque sí' })).estado).toBe(403);
+    expect((await otro.get(`${RUTA}/recibos/${vieja.id}`)).estado).toBe(200);
+    const ajeno = await crearUsuarioConPermisos(entorno, e.escenario.cuenta, {
+      nombres: 'Pedro',
+      apellidos: 'Bodeguero',
+      permisos: ['cuentas-por-cobrar.documentos.ver'],
+    });
+    expect((await ajeno.get(`${RUTA}/recibos/${vieja.id}`)).estado).toBe(403);
   });
 
   it('al apagarlo deja de calcular y lo cobrado sigue en la cartera', async () => {

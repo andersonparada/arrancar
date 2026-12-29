@@ -29,7 +29,8 @@ async function armar(dependencias: DependenciasDeIntereses, operador: Operador, 
     : [];
   const fiscal = { ...(await regimen.de(operador.empresaId, hasta)), fecha: hasta };
   const cargos = intereses.map((interes) => dtoDeInteres(interes, fiscal));
-  return { encendido, hasta, cargos, pendiente: pendienteDe(intereses) };
+  const documentosDeInteres = [...new Set(intereses.flatMap((i) => i.documentosDeInteres))];
+  return { encendido, hasta, cargos, pendiente: pendienteDe(intereses), documentosDeInteres };
 }
 
 /** El interés estimado de un cliente a una fecha y los documentos con que se puede cobrar. No guarda nada. */

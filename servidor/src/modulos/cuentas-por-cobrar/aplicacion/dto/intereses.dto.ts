@@ -79,6 +79,7 @@ export interface InteresesDelClienteDto {
   hasta: string;
   cargos: InteresDeCargoDto[];
   pendiente: string;
+  documentosDeInteres: string[];
   /** Los documentos ya registrados con los que se puede cobrar el interés. */
   documentos: { id: string; documento: string; tipo: string; fechaEmision: string; total: string }[];
 }

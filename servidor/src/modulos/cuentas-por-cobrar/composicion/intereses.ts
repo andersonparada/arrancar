@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import type { DependenciasDeIntereses } from '../aplicacion/apoyo/intereses/dependencias-de-intereses.js';
 import {
@@ -62,7 +63,7 @@ export function rutasDeInteresesComponidas(): FastifyPluginAsync {
     corridos,
     documentar: new DocumentarIntereses(todo),
     condonar: new CondonarInteres(todo),
-    reserva: new ReservaDeInteresesDelRecibo(todo),
+    reserva: new ReservaDeInteresesDelRecibo({ ...todo, permisosDeUsuario }),
   });
   const excel = excelDeReporte<{ hasta?: string }>('Intereses corridos sin documentar', async (operador, filtro) =>
     hojaDeInteresesCorridos(await corridos.ejecutar(operador, filtro)),
