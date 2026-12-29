@@ -25,12 +25,10 @@ export function comoRehacerElDiaEntero(dia: { nombre: string; fecha: string }, d
 }
 
 /**
- * A destajo, el asueto que quedó de medio día: las unidades no se reparten solas entre la mañana y la tarde, y las horas
- * de «Novedades» pagarían la hora mínima en vez de lo producido.
+ * A destajo, el asueto que quedó de medio día: las horas de «Novedades» pagarían la hora mínima. Se anotan las unidades del
+ * día y la planilla pregunta cuántas fueron de la tarde (PL-MED).
  */
 export const comoAnotarElMedioAsuetoADestajo = (nombre: string): string =>
   `${nombre} trabajó a destajo y el asueto quedó de medio día. ${A_BORRADOR} En «Novedades» anule sus horas y ` +
-  'anote todas las unidades del día. Agregue un monto de salario extraordinario, con esa fecha, por la mitad de lo que valen las ' +
-  'unidades de la tarde (si no tiene un concepto así, créelo en «Conceptos» con la naturaleza «Salario ' +
-  'extraordinario»). Si en la tarde ganó menos que el salario mínimo por hora, anote solo las unidades de la mañana y ' +
-  'ponga las horas de la tarde en «Trabajo en descanso o asueto».';
+  'anote todas las unidades del día. Calcule la planilla y diga cuántas fueron de la tarde: así se paga lo producido ' +
+  'en la tarde con 50 % más.';

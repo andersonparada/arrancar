@@ -75,11 +75,58 @@ export interface FechaEnDescanso {
 }
 
 export interface ArregloDeDiasEnDescanso {
-  accion: 'pagar_con_recargo' | 'no_trabajo' | 'descanso_otro_dia' | 'volver_dia_comun';
+  accion:
+    | 'pagar_con_recargo'
+    | 'no_trabajo'
+    | 'descanso_otro_dia'
+    | 'volver_dia_comun'
+    | 'anotar_lo_producido'
+    | 'otra_labor'
+    | 'repartir_la_tarde';
   fecha: string;
   motivo: string;
-  personas: { trabajadorId: string; horas: string | null }[];
+  personas: PersonaDelArreglo[];
   otroDia?: string;
+  /** Con lo producido: el concepto por unidad. */
+  conceptoId?: string;
+  /** Las unidades de la tarde salieron del reparto propuesto. */
+  estimado?: boolean;
+}
+
+export interface PersonaDelArreglo {
+  trabajadorId: string;
+  horas: string | null;
+  cantidad?: string;
+  tarifa?: string;
+  por?: 'hora' | 'dia';
+}
+
+/** Horas con recargo de quien trabajó a destajo, sin lo que produjo. */
+export interface FechaConHorasSinProducir {
+  fecha: string;
+  /** `unidadesDelDia`: las ya anotadas ese día sin decir la parte («40.00 caja»). */
+  personas: { trabajadorId: string; nombre: string; horas: string; unidadesDelDia?: string | null }[];
+}
+
+/** Las unidades de un medio asueto que no se separaron en mañana y tarde. */
+export interface FechaConUnidadesSinSeparar {
+  fecha: string;
+  personas: PersonaConUnidades[];
+}
+
+export interface PersonaConUnidades {
+  trabajadorId: string;
+  nombre: string;
+  /** Nulo si son de varios conceptos. */
+  unidades: string | null;
+  unidad: string | null;
+  /** Las horas de su jornada de un día. */
+  jornada: string;
+  seCorrigeEn: 'jornada' | 'dia' | null;
+  /** Las horas con recargo ya anotadas ese día: las unidades pueden incluir las de la tarde. */
+  yaConRecargo?: { horas: string; producido: string | null } | null;
+  /** En una aprobada, lo que faltó con el reparto por horas; solo a quien ve montos. */
+  diferencia?: string;
 }
 
 export interface ResultadoDelArreglo {
@@ -111,6 +158,12 @@ export interface RevisionDeLaPlanilla {
   diasEnDescanso?: FechaEnDescanso[];
   /** Impiden aprobar. */
   recargosEnDiaComun?: FechaConRecargos[];
+  /** Impiden aprobar; en una aprobada, se pagaron con la hora mínima. */
+  horasSinProducir?: FechaConHorasSinProducir[];
+  /** Impiden aprobar; en una aprobada, se pagaron sin el 50 % de la tarde. */
+  unidadesEnMedioAsueto?: FechaConUnidadesSinSeparar[];
+  /** Si se propone repartir por horas. */
+  proponerReparto?: boolean;
   asuetosSinPagar?: AsuetoSinPagar[];
   /** Con qué concepto anotar como monto lo que falte de recargo; nulo si la empresa no tiene ninguno. */
   conceptoParaElRecargo?: string | null;

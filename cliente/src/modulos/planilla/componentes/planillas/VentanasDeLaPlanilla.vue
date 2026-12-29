@@ -73,6 +73,7 @@ const comision = props.ficha.comision;
     <VentanaDeTrabajoEnDescanso
       v-model="descanso.edicion.value"
       :personas="descanso.personas.value"
+      :conceptos-por-unidad="descanso.porUnidad.value"
       :errores="descanso.errores.value"
       :rechazos="descanso.rechazos.value"
       :enviando="descanso.enviando.value"

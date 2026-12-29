@@ -7,6 +7,7 @@ import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { hoyEnIso } from '../../composables/labores/formatos';
 import type { EdicionEnDescanso } from '../../composables/novedades/edicion-de-trabajo-en-descanso';
 import type { Rechazo } from '../../composables/novedades/usar-trabajo-en-descanso';
+import LoProducidoEnDescanso from './LoProducidoEnDescanso.vue';
 import type { Trabajador } from '../../servicios/trabajadores.api';
 
 /**
@@ -20,11 +21,15 @@ const props = defineProps<{
   enviando: boolean;
   desde: string;
   hasta: string;
+  conceptosPorUnidad: { valor: string; texto: string }[];
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionEnDescanso>({ required: true });
 /** El último día que se puede escribir: el fin del período o hoy, el que llegue primero. */
 const maximo = computed(() => (props.hasta && props.hasta < hoyEnIso() ? props.hasta : hoyEnIso()));
+const aDestajo = computed(() =>
+  props.personas.filter((p) => p.tipoDePagoActual === 'destajo' && edicion.value.personas.includes(p.id)),
+);
 const periodo = computed(() =>
   props.desde && props.hasta ? `Del ${formatearFecha(props.desde)} al ${formatearFecha(props.hasta)}.` : undefined,
 );
@@ -35,11 +40,6 @@ const periodo = computed(() =>
     <form id="form-en-descanso" class="space-y-4" @submit.prevent="emit('guardar')">
       <p class="text-sm">
         Solo lo que no se anotó en El día de la cuadrilla. Estas horas se pagan con el recargo de ley, además del día.
-      </p>
-      <p class="rounded-xl bg-amber-100 p-3 text-sm dark:bg-amber-900/40">
-        A quien trabajó a destajo, estas horas se le pagan con la hora mínima, no con lo que produjo. Si fue un día
-        entero, anote mejor sus unidades en «Novedades» y use «Pagar con recargo» en la planilla: así se paga lo
-        producido con 50 % más.
       </p>
       <CampoTexto
         v-model="edicion.fecha"
@@ -70,6 +70,13 @@ const periodo = computed(() =>
           {{ errores.personas }}
         </p>
       </fieldset>
+      <LoProducidoEnDescanso
+        v-if="aDestajo.length"
+        v-model="edicion"
+        :personas="aDestajo"
+        :conceptos="conceptosPorUnidad"
+        :error="errores.producido"
+      />
       <ul v-if="rechazos.length" class="space-y-1 text-sm text-red-700 dark:text-red-300" role="alert">
         <li v-for="rechazo in rechazos" :key="rechazo.trabajadorId">
           No se anotó a {{ rechazo.nombre }}: {{ rechazo.mensaje }}

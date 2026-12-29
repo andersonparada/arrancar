@@ -9155,6 +9155,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   propuesta de lotes; pérdida de producción que aparta la cantidad hasta aprobarse, frena el cierre y el conteo
   (migración `0042`); y artículos que no llevan existencia (migración `0043`). Sin Producción nada cambia. Decisiones,
   respuestas y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §17 y §18.
+- **2026-12-29 · PL-MED (destajo trabajado en asueto).** Lo producido a destajo en asueto, medio asueto o descanso se paga
+  con 50 % más y nunca menos que la hora mínima con 50 % más. No se aprueba con horas a destajo sin lo producido ni con
+  unidades de un medio asueto sin separar en mañana y tarde; el reparto por horas se propone y es configurable. Sin
+  migración. Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
 
 - **2026-12-29 · FEL-C1 y C2 (factura electrónica: preparación de Ventas, servidor).** Restos de las tandas A y B
   corregidos; formas con certificador (aún sin venta), base legal de la exención en productos y tablas listas para

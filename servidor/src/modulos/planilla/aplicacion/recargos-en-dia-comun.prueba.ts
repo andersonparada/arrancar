@@ -16,6 +16,7 @@ const MEDIO_ASUETO: DetalleDelDescanso = {
   esAsueto: true,
   jornada: 800,
   fechaAncla: '2026-01-05',
+  aDestajo: false,
   conSueldo: false,
 };
 

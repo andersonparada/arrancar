@@ -6,7 +6,13 @@ import * as edicion from './edicion-de-trabajo-en-descanso';
 import { textoDeNovedad } from './texto-de-novedad';
 
 const periodo = { desde: '2027-02-01', hasta: '2027-02-28' };
-const escrito = { abierta: true, fecha: '2027-02-14', horas: '8', personas: ['ana'] };
+const escrito = {
+  ...edicion.enDescansoCerrado(),
+  abierta: true,
+  fecha: '2027-02-14',
+  horas: '8',
+  personas: ['ana'],
+};
 const HOY = '2027-03-31';
 
 beforeEach(() => setActivePinia(createPinia()));
@@ -35,6 +41,19 @@ describe('anotar a mano el trabajo en descanso o asueto', () => {
       conceptoId: 'c',
       cantidad: '8',
     });
+  });
+
+  it('lleva lo producido de quien lo tiene y pide el concepto y una cantidad bien escrita', () => {
+    const conProducido = { ...escrito, producido: { ana: '20', beto: '5' } };
+    expect(edicion.problemasEnDescanso(conProducido, periodo, HOY).producido).toBe('Elija qué produjeron.');
+    const conConcepto = { ...conProducido, conceptoId: 'cajas' };
+    expect(edicion.problemasEnDescanso(conConcepto, periodo, HOY)).toEqual({});
+    expect(edicion.novedadEnDescanso(conConcepto, { trabajadorId: 'ana', conceptoId: 'c' }).producido).toEqual({
+      conceptoId: 'cajas',
+      cantidad: '20',
+    });
+    const mal = { ...conConcepto, producido: { ana: '-1' } };
+    expect(edicion.problemasEnDescanso(mal, periodo, HOY).producido).toContain('mayor que cero');
   });
 
   it('se nombra en la lista de novedades', () => {

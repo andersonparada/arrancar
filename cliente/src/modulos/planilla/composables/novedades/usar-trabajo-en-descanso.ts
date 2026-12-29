@@ -1,4 +1,5 @@
 import { computed, ref, type Ref } from 'vue';
+import { conceptosPorUnidad } from '../dias-en-descanso/conceptos-por-unidad';
 import { pagaDiasTrabajados } from '../planillas/detalles-de-planilla';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -48,6 +49,7 @@ function usarOpciones(planilla: Ref<Planilla | null>, listas: Listas) {
         .filter((p) => p.activo && p.grupoDePagoId === planilla.value?.grupoDePagoId)
         .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     ),
+    porUnidad: computed(() => conceptosPorUnidad(listas.conceptos.value)),
   };
 }
 
@@ -111,7 +113,9 @@ export function usarTrabajoEnDescanso(planilla: Ref<Planilla | null>, listas: Li
   const abrir = (): void => {
     estado.errores.value = {};
     estado.rechazos.value = [];
-    estado.edicion.value = { ...edicionDe.enDescansoCerrado(), abierta: true };
+    const porUnidad = opciones.porUnidad.value;
+    const conceptoId = porUnidad.length === 1 ? porUnidad[0]!.valor : '';
+    estado.edicion.value = { ...edicionDe.enDescansoCerrado(), abierta: true, conceptoId };
   };
   const cerrar = () => void (estado.edicion.value.abierta = false);
   return { ...estado, ...opciones, ...usarEnvio(estado, { planilla, opciones, recargar }), puede, abrir, cerrar };

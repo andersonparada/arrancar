@@ -18,6 +18,7 @@ const SOLO_EMPRESA = new Set([
 
 /** El complemento al mínimo, el piso del jornal y el permiso con goce del séptimo se deciden por cuenta y por empresa (PL-DIA, 2026-12-23). */
 const POR_CUENTA = new Set([
+  'planilla.asueto.reparto_de_la_tarde',
   'planilla.minimo.complemento',
   'planilla.minimo.piso_del_jornal',
   'planilla.septimo.permiso_con_goce_acredita',

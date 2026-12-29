@@ -6,6 +6,7 @@ import { CLASE_EN_DESCANSO, type DatosDeNovedad } from '../dominio/datos-de-nove
 import { MontosSinPermiso } from '../dominio/errores-de-puesto.js';
 import {
   DiasNoSePagaAUnAsalariado,
+  NovedadInvalida,
   SoloComisionSinDias,
   NovedadDeOtroGrupo,
   NovedadFueraDelPeriodo,
@@ -22,7 +23,8 @@ import {
   horasOrdinariasDelDia,
   type LimitesDeNovedad,
 } from '../dominio/reglas-de-novedad.js';
-import type { SolicitudDeNovedad } from './dto/novedad.dto.js';
+import { horaDeLoProducido } from './valor-de-lo-producido.js';
+import type { LoProducido, SolicitudDeNovedad } from './dto/novedad.dto.js';
 import type { VistaDeMontos } from './dto/planilla.dto.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
 import type { CondicionDeLaFecha, ConsultasDeNovedades, DescansosDeLaPersona } from './puertos/puertos-de-novedades.js';
@@ -73,8 +75,22 @@ export class PreparadorDeNovedades {
       limites,
       ubicacion: { localidadId: condicion.localidadId, grupoDePagoId: condicion.grupoDePagoId },
     });
+    if (solicitud.producido) await this.ponerLoProducido(novedad, { condicion, pedido: solicitud.producido });
     sumarAlLote(novedad.instantanea(), contexto.acumulado);
     return novedad;
+  }
+
+  /** Lo que se produjo en unas horas con recargo les pone su precio (PL-MED). */
+  private async ponerLoProducido(
+    novedad: Novedad,
+    { condicion, pedido }: { condicion: CondicionDeLaFecha; pedido: LoProducido },
+  ): Promise<void> {
+    const { clase, cantidad } = novedad.instantanea();
+    if (clase !== CLASE_EN_DESCANSO) throw new NovedadInvalida('Lo producido va en el trabajo en descanso o asueto.');
+    const valor = { ...pedido, condicionId: condicion.condicionId, horas: aCentavos(cantidad ?? '0') };
+    const { precio, producido } = await horaDeLoProducido(this.consultas, valor);
+    novedad.conPrecioDeLoPagado(precio);
+    novedad.deLoProducido(producido);
   }
 
   private async condicion(solicitud: SolicitudDeNovedad, contexto: ContextoDeNovedad): Promise<CondicionDeLaFecha> {

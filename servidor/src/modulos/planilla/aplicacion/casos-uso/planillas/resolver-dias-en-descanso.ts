@@ -3,6 +3,8 @@ import { DiaComunNoPendiente } from '../../../dominio/dias-comunes-en-descanso.j
 import type { Planilla } from '../../../dominio/planilla.js';
 import type { DiaComunEnDescanso } from '../../dias-comunes-en-descanso.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import type { PendienteDeDestajo } from '../../pendientes-de-destajo.js';
+import type { ArreglosDeDestajo } from './arreglos-de-destajo.js';
 import type { ArreglosDeDiaComun, ContextoDelArreglo } from './arreglos-de-dia-comun.js';
 import { cadaUna, type ResultadoDelArreglo } from './cada-una.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
@@ -15,6 +17,11 @@ export interface PersonaPorResolver {
   trabajadorId: string;
   /** Las horas con recargo; nulas, las de su jornada según la parte anotada. */
   horas: string | null;
+  /** Lo producido (`anotar_lo_producido`) o las unidades de la tarde (`repartir_la_tarde`). */
+  cantidad?: string;
+  /** La tarifa pactada de otra labor, y si es por hora o por día. */
+  tarifa?: string;
+  por?: 'hora' | 'dia';
 }
 
 export type SolicitudDeArreglo = { fecha: string; motivo: string; personas: PersonaPorResolver[] } & (
@@ -22,7 +29,19 @@ export type SolicitudDeArreglo = { fecha: string; motivo: string; personas: Pers
   | { accion: 'no_trabajo' }
   | { accion: 'descanso_otro_dia'; otroDia: string }
   | { accion: 'volver_dia_comun' }
+  | { accion: 'anotar_lo_producido'; conceptoId: string }
+  | { accion: 'otra_labor' }
+  /** `estimado`: las cantidades salieron del reparto propuesto por horas. */
+  | { accion: 'repartir_la_tarde'; estimado?: boolean }
 );
+
+type SolicitudDeDestajo = Extract<
+  SolicitudDeArreglo,
+  { accion: 'anotar_lo_producido' | 'otra_labor' | 'repartir_la_tarde' }
+>;
+
+const esDeDestajo = (solicitud: SolicitudDeArreglo): solicitud is SolicitudDeDestajo =>
+  ['anotar_lo_producido', 'otra_labor', 'repartir_la_tarde'].includes(solicitud.accion);
 
 export interface PeticionDeArreglo {
   planillaId: string;
@@ -30,11 +49,17 @@ export interface PeticionDeArreglo {
   vista: VistaDeMontos;
 }
 
+/** Con qué se resuelve cada cosa. */
+export interface SalidasDeLoAnotado {
+  arreglos: ArreglosDeDiaComun;
+  volverADiaComun: VolverADiaComun;
+  destajo: ArreglosDeDestajo;
+}
+
 export class ResolverDiasEnDescanso {
   constructor(
     private readonly dependencias: DependenciasDeCalculo,
-    private readonly arreglos: ArreglosDeDiaComun,
-    private readonly volverADiaComun: VolverADiaComun,
+    private readonly salidas: SalidasDeLoAnotado,
   ) {}
 
   /**
@@ -52,6 +77,7 @@ export class ResolverDiasEnDescanso {
       await exigirAlcanceCompleto(aprobacion, planillaId);
       const contexto: ContextoDelArreglo = { operador, planillaId, motivo: solicitud.motivo };
       if (solicitud.accion === 'volver_dia_comun') return this.quitarRecargos(planilla, solicitud, contexto);
+      if (esDeDestajo(solicitud)) return this.resolverDestajo(planilla, solicitud, contexto);
       // Antes de soltar los recibos: de sus líneas sale lo producido.
       const dias = await this.pendientesDe(planilla, solicitud);
       await devolverABorrador(this.dependencias, planilla, solicitud.motivo);
@@ -64,7 +90,19 @@ export class ResolverDiasEnDescanso {
     const recargos = elegidos(conDias ? await this.dependencias.recargos.de(conDias) : [], solicitud);
     await devolverABorrador(this.dependencias, planilla, solicitud.motivo);
     return cadaUna(this.dependencias.unidadDeTrabajo, recargos, (_, recargo) =>
-      this.volverADiaComun.ejecutar(recargo, contexto),
+      this.salidas.volverADiaComun.ejecutar(recargo, contexto),
+    );
+  }
+
+  private async resolverDestajo(planilla: Planilla, solicitud: SolicitudDeDestajo, contexto: ContextoDelArreglo) {
+    const conDias = planillaConDias(planilla.instantanea());
+    const pendiente = conDias ? await this.dependencias.destajo.de(conDias) : null;
+    const lista =
+      solicitud.accion === 'repartir_la_tarde' ? pendiente?.unidadesSinSeparar : pendiente?.horasSinProducir;
+    const dias = elegidos(lista ?? [], solicitud);
+    await devolverABorrador(this.dependencias, planilla, solicitud.motivo);
+    return cadaUna(this.dependencias.unidadDeTrabajo, dias, (persona, dia) =>
+      arreglarDestajo(this.salidas.destajo, dia, { persona, solicitud, contexto }),
     );
   }
 
@@ -78,11 +116,29 @@ export class ResolverDiasEnDescanso {
     datos: { persona: PersonaPorResolver; solicitud: SolicitudDeArreglo; contexto: ContextoDelArreglo },
   ): Promise<void> {
     const { persona, solicitud, contexto } = datos;
-    if (solicitud.accion === 'pagar_con_recargo') return this.arreglos.pagarConRecargo(dia, persona.horas, contexto);
+    if (solicitud.accion === 'pagar_con_recargo')
+      return this.salidas.arreglos.pagarConRecargo(dia, persona.horas, contexto);
     if (solicitud.accion === 'descanso_otro_dia')
-      return this.arreglos.descansoOtroDia(dia, solicitud.otroDia, contexto);
-    return this.arreglos.noTrabajo(dia, contexto);
+      return this.salidas.arreglos.descansoOtroDia(dia, solicitud.otroDia, contexto);
+    return this.salidas.arreglos.noTrabajo(dia, contexto);
   }
+}
+
+function arreglarDestajo(
+  destajo: ArreglosDeDestajo,
+  dia: PendienteDeDestajo,
+  datos: { persona: PersonaPorResolver; solicitud: SolicitudDeDestajo; contexto: ContextoDelArreglo },
+): Promise<void> {
+  const { persona, solicitud, contexto } = datos;
+  if (solicitud.accion === 'otra_labor') {
+    return destajo.otraLabor(dia, { tarifa: persona.tarifa!, por: persona.por! }, contexto);
+  }
+  const cantidad = persona.cantidad!;
+  if (solicitud.accion === 'anotar_lo_producido') {
+    return destajo.anotarLoProducido(dia, { conceptoId: solicitud.conceptoId, cantidad }, contexto);
+  }
+  const motivo = solicitud.estimado ? `${contexto.motivo} (cantidad estimada)` : contexto.motivo;
+  return destajo.repartirLaTarde(dia, { cantidad, horas: persona.horas }, { ...contexto, motivo });
 }
 
 /** Lo pendiente de cada persona elegida en la fecha. @throws DiaComunNoPendiente */

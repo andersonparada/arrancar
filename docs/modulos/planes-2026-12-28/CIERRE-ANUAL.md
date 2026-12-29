@@ -760,7 +760,7 @@ productos), revisión de diciembre con el año anterior sin cerrar y «Nueva par
 
 Pendiente:
 
-- **Arreglo de fondo del medio asueto** (dictamen, «Después»): pedir lo producido en la ventana de horas, impedir aprobar
+- **Arreglo de fondo del medio asueto** (hecho en PL-MED, `ASUETO-TRABAJADO.md`; dictamen, «Después»): pedir lo producido en la ventana de horas, impedir aprobar
   horas a mano de un destajo sin producción y avisar las unidades en un medio asueto, que hoy se aprueban sin el 50 %.
   Antes, `representante-del-usuario` decide si se avisa o se impide y cómo repartir unidades que nadie separó.
 - Cotejar los artículos del dictamen y el mínimo de 2026; consultar a la Inspección el destajo en asueto.

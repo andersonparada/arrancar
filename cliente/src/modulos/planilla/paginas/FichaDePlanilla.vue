@@ -103,6 +103,7 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
       v-if="ficha.diasEnDescanso.value"
       :planilla-id="planilla.id"
       :panel="ficha.diasEnDescanso.value"
+      :conceptos="ficha.listas.conceptos.value"
       :aprobada="planilla.estado !== 'calculada'"
       @cambio="ficha.recargar"
     />
