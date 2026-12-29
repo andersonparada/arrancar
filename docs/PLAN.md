@@ -9186,3 +9186,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   se anula con toda la mercadería de regreso y su solicitud que no salió se cancela. Con fecha fuera de plazo ya no se
   vende con certificador. El portal y las empresas sin Factura electrónica no cambian. Faltan las pantallas (C8). Detalle
   en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C5: hecho».
+- **2026-12-29 · FEL-C8 (factura electrónica: pantallas).** Mostrador con «Certificando…», «Factura lista», qué decirle al
+  cliente y constancia de pago; bloque «Factura» de la ficha; formas con certificador editables con sus cajas; «Ventas sin
+  factura»; motivo al declarar; la bandeja enlaza con la venta. Visto con el simulador a 390 px y en computadora. Sin
+  formas con certificador nada cambia. Falta ver en pantalla la corrección de una rechazada y «Registrar en su mes», y el
+  cobro de un crédito pendiente como anticipo ligado. Detalle en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C8: hecho».

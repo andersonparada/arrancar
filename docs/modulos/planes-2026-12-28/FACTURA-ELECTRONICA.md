@@ -779,7 +779,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C5** (hecho) | Corregir, emitir con fecha de hoy y cancelar | C4 |
 | **C6** (hecho) | Contabilidad: roles, puente y medios de pago (`contador-guatemala`) | C4 |
 | **C7** (hecho) | Contabilidad y Libro: ajuste de fin de mes y pendientes al declarar (`contador-guatemala`) | C6 |
-| **C8** (sin hacer: espera C3 a C5) | Pantallas: mostrador, ficha, constancia de pago | C5 |
+| **C8** (hecho) | Pantallas: mostrador, ficha, constancia de pago | C5 |
 | **C9** | `tramites_fel` y anulación, servidor (`seguridad`) | C4, C6 |
 | **C10** | Pantallas de anulación | C9 |
 | **C11** | Devolución con nota y los dos caminos de CF (`seguridad`, `contador-guatemala`) | C10 |
@@ -1006,6 +1006,41 @@ conexión, la bandeja sale vacía y sin aviso.
 - El cajero sin `solicitudes.ver` no ve el aviso general: decidir en C8 si el mostrador se lo dice.
 - La factura de prueba pide el código de establecimiento (1 por omisión) y sigue con dirección de relleno.
 - Revisión de `seguridad` de B6 y B7.
+
+#### FEL-C8: hecho (29/12/2026), pantallas
+
+Mostrador («Certificando…», «Factura lista» con Ver, Imprimir y Compartir, qué decirle al cliente si no sale y
+constancia de pago), bloque «Factura» de la ficha con corregir, emitir con la fecha de hoy y anular, editar y eliminar
+formas con certificador con sus cajas y usuarios, «Ventas sin factura»
+(`/ventas-y-cobros/ventas-sin-factura`), motivo al declarar, enlace de la bandeja a la venta, «Registrar en su mes», base
+legal de la exención en productos, y PDF y nombre de archivo de práctica marcados. No hubo migraciones.
+
+**Decisiones al programar**
+
+- Vender no espera al certificador: la venta se registra y «Nueva venta» está disponible mientras se certifica. La
+  pantalla pregunta cada 2 segundos hasta 20 y después ofrece «Revisar otra vez».
+- El cajero sin `solicitudes.ver` no recibe el aviso general: lo de su venta se lo dice el mostrador.
+- La constancia solo se ofrece si hubo pago y no hay factura; dice «NO ES FACTURA» y «Ref. interna»
+  (`cuentas-por-cobrar.fel.constancia_de_pago`, `ofrecer` por omisión).
+- Se recuerda la forma que eligió el cajero, solo en empresas con formas con certificador. La cambiaria no se propone
+  sola, porque no sirve de contado.
+- El tipo de documento de una forma no se cambia; se elimina solo si no tiene ventas. Las formas con certificador no
+  tienen «primera» por caja ni piden motivo de control.
+- Una venta sin certificar se anula solo con la mercadería de vuelta (o que nunca salió): no se ofrece merma ni salida
+  especial. Una certificada no ofrece devolver ni anular todavía.
+- La lista de bases de exención la da `facturacion-fel` por el mediador, sin el escenario de exportación.
+
+**Visto en el navegador** (simulador, 390 px y computadora, claro y oscuro): mostrador, constancia, ficha pendiente y
+certificada, anular, formas, ventas sin factura con su confirmación, declarar con motivo, producto exento y la bandeja
+(también lo de B7). Una empresa sin Factura electrónica ve el mostrador, las formas y las ventas como antes; la del
+portal queda cubierta por las pruebas de API.
+
+**Pendientes**
+
+- No se vieron en el navegador (sí tienen pruebas de lógica o de API): la corrección de una rechazada, «Registrar en su
+  mes», y Compartir e Imprimir en un teléfono real. Falta repasar a 360 px (§14).
+- Cobrar una venta a crédito pendiente como anticipo ligado a ella: sigue sin hacerse (no hay servidor desde C4).
+- Devoluciones, notas y anulación de una certificada: C9 a C13.
 
 ### Después: lo que abre la operación real
 
