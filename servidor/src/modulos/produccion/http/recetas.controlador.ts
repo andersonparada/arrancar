@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { CambiarFormaDeReceta } from '../aplicacion/casos-uso/recetas/cambiar-forma-de-receta.js';
 import type { CambiarEstadoDeReceta } from '../aplicacion/casos-uso/recetas/cambiar-estado-de-receta.js';
 import type { ListarRecetas, ObtenerReceta } from '../aplicacion/casos-uso/recetas/consultar-recetas.js';
 import type { CrearReceta } from '../aplicacion/casos-uso/recetas/crear-receta.js';
@@ -21,6 +22,7 @@ export interface CasosDeUsoDeRecetas {
   guardarBorrador: GuardarBorrador;
   publicar: PublicarVersion;
   cambiarEstado: CambiarEstadoDeReceta;
+  cambiarForma: CambiarFormaDeReceta;
   eliminar: EliminarReceta;
 }
 
@@ -58,6 +60,12 @@ export class RecetasControlador {
     this.casosDeUso.publicar.ejecutar(operadorDe(solicitud), {
       recetaId: solicitud.params.recetaId,
       vigenteDesde: solicitud.body.vigenteDesde,
+      vista: vistaDe(solicitud),
+    });
+
+  cambiarForma = (solicitud: ConId) =>
+    this.casosDeUso.cambiarForma.ejecutar(operadorDe(solicitud), {
+      recetaId: solicitud.params.recetaId,
       vista: vistaDe(solicitud),
     });
 

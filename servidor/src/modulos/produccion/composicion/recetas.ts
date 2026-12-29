@@ -1,4 +1,11 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { crearIntercambio } from '../../core/intercambio/contexto.js';
+import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
+import { CambiarFormaDeReceta } from '../aplicacion/casos-uso/recetas/cambiar-forma-de-receta.js';
+import { FilasDeRecetas, type FilaDeReceta } from '../aplicacion/casos-uso/recetas/filas-para-exportar.js';
+import { columnasDeRecetas } from '../http/recetas.columnas.js';
+import { PoliticaDeProduccionEnConfiguracion } from '../infraestructura/politica-en-configuracion.js';
+import { z } from 'zod';
 import { CambiarEstadoDeReceta } from '../aplicacion/casos-uso/recetas/cambiar-estado-de-receta.js';
 import { ListarRecetas, ObtenerReceta } from '../aplicacion/casos-uso/recetas/consultar-recetas.js';
 import { CrearReceta } from '../aplicacion/casos-uso/recetas/crear-receta.js';
@@ -26,18 +33,31 @@ function dependenciasDeRecetas(): DependenciasDeRecetas {
   };
 }
 
+/** Solo exporta (importar llega en PRO-1d). */
+const intercambioDeRecetas = (filas: FilasDeRecetas) =>
+  crearIntercambio<FilaDeReceta, never>({
+    nombre: 'Recetas',
+    columnas: columnasDeRecetas(),
+    validar: validadorDeZod(z.never()),
+    listar: (operador) => filas.ejecutar(operador),
+    crear: async () => undefined,
+    soloExportar: true,
+  });
+
 /** Raíz de composición de las recetas. */
 export function rutasDeRecetas() {
   const dependencias = dependenciasDeRecetas();
   return rutasRecetas(
     new RecetasControlador({
       listar: new ListarRecetas(dependencias),
-      obtener: new ObtenerReceta(dependencias),
+      obtener: new ObtenerReceta({ ...dependencias, politica: new PoliticaDeProduccionEnConfiguracion() }),
       crear: new CrearReceta(dependencias),
       guardarBorrador: new GuardarBorrador(dependencias),
       publicar: new PublicarVersion(dependencias),
       cambiarEstado: new CambiarEstadoDeReceta(dependencias),
       eliminar: new EliminarReceta(dependencias),
+      cambiarForma: new CambiarFormaDeReceta(dependencias),
     }),
+    intercambioDeRecetas(new FilasDeRecetas(dependencias)),
   );
 }

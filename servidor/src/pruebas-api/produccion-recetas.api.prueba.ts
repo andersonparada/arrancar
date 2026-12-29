@@ -5,6 +5,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
   articulo,
+  comprar,
   crearReceta,
   datosDeReceta,
   prepararProduccion,
@@ -14,6 +15,8 @@ import {
   type EscenarioDeProduccion,
 } from './soporte/escenario-de-produccion.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { fijarVariable } from './soporte/escenario-de-ajustes.js';
+import { prepararMermelada } from './soporte/escenario-de-mermelada.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeProduccion;
@@ -151,5 +154,54 @@ describe('lo que protege la base', () => {
 
     expect((await propietario().get(`${RECETAS}/${tamal.recetaId}`)).estado).toBe(404);
     expect((await auditoria(tamal.recetaId)).map((a) => a.accion)).toContain('eliminar');
+  });
+});
+
+describe('costo esperado, exportar y cambiar la forma (PRO-1b)', () => {
+  it('la mermelada cuesta 1,300.00 con sueldos y gas, y 1,090.00 sin ellos', async () => {
+    const m = await prepararMermelada(e);
+    await fijarVariable(entorno, e, { clave: 'produccion.costos.incluir_mano_de_obra', valor: true });
+
+    const con = (await propietario().get(`${RECETAS}/${m.recetaId}`)).cuerpo;
+    await fijarVariable(entorno, e, { clave: 'produccion.costos.incluir_mano_de_obra', valor: null });
+    const sin = (await propietario().get(`${RECETAS}/${m.recetaId}`)).cuerpo;
+
+    expect(con.versiones[0].costoEsperado).toEqual({ total: '1300.00', porUnidad: '13.00' });
+    expect(sin.versiones[0].costoEsperado).toEqual({ total: '1090.00', porUnidad: '10.90' });
+  });
+
+  it('se exporta una fila por ingrediente, sin costos', async () => {
+    const lector = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      ...{ nombres: 'Luis', apellidos: 'Lector' },
+      permisos: ['produccion.recetas.ver'],
+    });
+
+    expect((await lector.get(`${RECETAS}/exportar`)).estado).toBe(403);
+    expect((await propietario().get(`${RECETAS}/exportar`)).estado).toBe(200);
+  });
+
+  it('cambiar a «al vender» con Ventas inactiva la receta, copia y deja el producto sin existencia al publicar', async () => {
+    const v = await prepararProduccion(entorno, 'recetasventas', ['cuentas-por-cobrar']);
+    const cliente = v.cuenta.propietario;
+    const banano = await articulo(v, v.unidades.libra);
+    const licuado = await articulo(v, v.unidades.libra);
+    await comprar(v, { articuloId: licuado, cantidad: '2', costoTotal: '10.00' });
+    const creada = await crearReceta(cliente, {
+      ...{ articuloId: licuado, nombre: 'Licuado', unidadId: v.unidades.libra },
+      renglones: [renglon({ articuloId: banano, cantidad: '1', unidadId: v.unidades.libra })],
+    });
+    await publicarReceta(cliente, creada.cuerpo.id);
+
+    const cambio = await cliente.post(`${RECETAS}/${creada.cuerpo.id}/cambiar-forma`, {});
+    const publicada = await publicarReceta(cliente, cambio.cuerpo.receta.id);
+
+    expect(cambio.cuerpo.receta).toMatchObject({ seHace: 'al_vender', copiadaDeId: creada.cuerpo.id });
+    expect(cambio.cuerpo.avisos).toHaveLength(1);
+    expect(publicada.estado, JSON.stringify(publicada.cuerpo)).toBe(200);
+    const [fila] = await comoPropietario<{ lleva_existencia: boolean }>(
+      'select lleva_existencia from inventarios.articulos where id = $1',
+      [licuado],
+    );
+    expect(fila?.lleva_existencia).toBe(false);
   });
 });

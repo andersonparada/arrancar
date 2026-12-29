@@ -49,6 +49,8 @@ export interface VersionDto {
   diasDeVida: number | null;
   preparacion: string | null;
   renglones: RenglonDto[];
+  /** Solo en la ficha y con `produccion.costos.ver`: al costo de hoy. */
+  costoEsperado?: { total: string; porUnidad: string };
 }
 
 export interface RecetaDto {

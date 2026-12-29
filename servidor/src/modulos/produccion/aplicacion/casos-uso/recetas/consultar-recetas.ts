@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { FiltrosDeRecetas, RecetaDto, RecetaEnListaDto, VistaDeRecetas } from '../../dto/receta.dto.js';
 import type { DependenciasDeRecetas } from './dependencias-de-recetas.js';
+import { CosteadorDeRecetas, type DependenciasDeCosteoDeRecetas } from './costear-receta.js';
 import { recetaParaVer } from './recortar-receta.js';
 
 export class ListarRecetas {
@@ -13,11 +14,18 @@ export class ListarRecetas {
 }
 
 export class ObtenerReceta {
-  constructor(private readonly dependencias: DependenciasDeRecetas) {}
+  private readonly costeador: CosteadorDeRecetas;
+
+  constructor(private readonly dependencias: DependenciasDeRecetas & DependenciasDeCosteoDeRecetas) {
+    this.costeador = new CosteadorDeRecetas(dependencias);
+  }
 
   /** @throws RecursoNoEncontrado. */
   ejecutar(operador: Operador, { recetaId, vista }: { recetaId: string; vista: VistaDeRecetas }): Promise<RecetaDto> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => recetaParaVer(await consultas.obtener(recetaId), vista));
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const receta = await consultas.obtener(recetaId);
+      return recetaParaVer(vista.verCostos ? await this.costeador.costear(operador, receta) : receta, vista);
+    });
   }
 }

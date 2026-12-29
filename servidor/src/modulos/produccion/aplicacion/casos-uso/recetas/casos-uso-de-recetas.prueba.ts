@@ -3,6 +3,7 @@ import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-com
 import { dependenciasDeRecetasEnMemoria } from '../../../pruebas/dobles-de-recetas.js';
 import type { SolicitudDeReceta } from '../../dto/receta.dto.js';
 import { CambiarEstadoDeReceta } from './cambiar-estado-de-receta.js';
+import { CambiarFormaDeReceta } from './cambiar-forma-de-receta.js';
 import { CrearReceta } from './crear-receta.js';
 import { EliminarReceta } from './eliminar-receta.js';
 import { GuardarBorrador } from './guardar-borrador.js';
@@ -140,6 +141,22 @@ describe('cambios, costos y bajas', () => {
       'produccion.recetas:inactivar',
       'produccion.recetas:reactivar',
     ]);
+  });
+
+  it('cambiar la forma inactiva la receta y deja una copia en borrador', async () => {
+    const creada = await crear();
+    await publicar(creada.id);
+
+    const { receta, avisos } = await new CambiarFormaDeReceta(doble.dependencias).ejecutar(operador, {
+      recetaId: creada.id,
+      vista: conCostos,
+    });
+
+    expect(receta).toMatchObject({ seHace: 'al_vender', copiadaDeId: creada.id, activa: true });
+    expect(receta.versiones).toMatchObject([{ numero: 1, estado: 'borrador', manoDeObra: '150.00' }]);
+    expect(doble.repositorio.recetas.get(creada.id)?.activa).toBe(false);
+    expect(doble.auditoria.acciones()).toContain('produccion.recetas:inactivar');
+    expect(avisos).toEqual([]);
   });
 
   it('eliminar deja la receta como estaba en la auditoría', async () => {

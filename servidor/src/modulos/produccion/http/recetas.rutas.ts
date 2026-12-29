@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
+import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import type { RecetasControlador } from './recetas.controlador.js';
 import {
   esquemaFiltrosDeRecetas,
@@ -12,6 +13,8 @@ type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
 const etiquetas = ['Producción'];
 const RUTA = '/produccion/recetas';
+
+const EN_EXCEL = { ruta: RUTA, archivo: 'recetas', permisos: { exportar: 'produccion.recetas.exportar' } };
 
 const conId = { tags: etiquetas, params: esquemaParamsReceta };
 
@@ -35,11 +38,15 @@ function rutasDeEscritura(app: Aplicacion, controlador: RecetasControlador) {
     handler: controlador.publicar,
   });
   app.post(`${porId}/inactivar`, { schema: conId, preHandler: editar, handler: controlador.inactivar });
+  app.post(`${porId}/cambiar-forma`, { schema: conId, preHandler: editar, handler: controlador.cambiarForma });
   app.post(`${porId}/reactivar`, { schema: conId, preHandler: editar, handler: controlador.reactivar });
   app.delete(porId, { schema: conId, preHandler: eliminar, handler: controlador.eliminar });
 }
 
-export function rutasRecetas(controlador: RecetasControlador): FastifyPluginAsyncZod {
+export function rutasRecetas(
+  controlador: RecetasControlador,
+  intercambio: OpcionesDeIntercambio['intercambio'],
+): FastifyPluginAsyncZod {
   return async (app) => {
     const ver = proteger({ permiso: 'produccion.recetas.ver' });
 
@@ -50,5 +57,6 @@ export function rutasRecetas(controlador: RecetasControlador): FastifyPluginAsyn
     });
     app.get(`${RUTA}/:recetaId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
     rutasDeEscritura(app, controlador);
+    rutasDeIntercambio(app, { ...EN_EXCEL, intercambio });
   };
 }

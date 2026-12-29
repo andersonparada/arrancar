@@ -1,6 +1,7 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeRecetas } from './composicion/recetas.js';
+import { configuracionDeProduccion } from './configuracion.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { RECURSOS_SENSIBLES_DE_PRODUCCION } from './recursos-sensibles.js';
 // generador: importaciones
@@ -19,9 +20,11 @@ export const moduloProduccion: DefinicionModulo = {
     { clave: 'produccion.recetas.editar', descripcion: 'Cambiar, inactivar y reactivar recetas' },
     { clave: 'produccion.recetas.publicar', descripcion: 'Poner en uso una receta desde una fecha' },
     { clave: 'produccion.recetas.eliminar', descripcion: 'Eliminar recetas que nunca se usaron' },
+    { clave: 'produccion.recetas.exportar', descripcion: 'Exportar recetas a Excel' },
     { clave: 'produccion.costos.ver', descripcion: 'Ver los sueldos, el gas y los costos de lo que se hace aquí' },
     // generador: permisos
   ],
+  configuracion: configuracionDeProduccion,
   rutas: rutasDelModulo([
     rutasDeRecetas(),
     // generador: rutas

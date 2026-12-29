@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cantidadQueSale, proporcionDeLaTanda } from './cantidades.js';
 import { exigirSinCirculo } from './circulo.js';
+import { costoEsperado } from './costo-esperado.js';
 import { RecetaCircular, RecetaInvalida, VigenciaInvalida } from './errores.js';
 import { versionVigente, type DatosDeVersion, type Version } from './receta.js';
 import { revisarBorrador, revisarPublicacion } from './revision-de-version.js';
@@ -84,5 +85,19 @@ describe('versiones', () => {
     const conEleccion = { ...datos, renglones: [{ ...datos.renglones[0]!, sePuedeQuitar: true }] };
     expect(() => revisarBorrador(conEleccion, 'por_lote')).toThrow(RecetaInvalida);
     expect(() => revisarBorrador(conEleccion, 'al_vender')).not.toThrow();
+  });
+});
+
+describe('costo esperado', () => {
+  it('la mermelada del caso A: 1,300.00 por 100 frascos, 13.00 cada uno', () => {
+    const ingredientes = [
+      { cantidadBase: '75', costoUnitario: '8' },
+      { cantidadBase: '40', costoUnitario: '4.5' },
+      { cantidadBase: '500', costoUnitario: '0.12' },
+      { cantidadBase: '100', costoUnitario: '2.5' },
+    ];
+    const tanda = { ingredientes, manoDeObra: '150.00', gastosIndirectos: '60.00', rendimiento: '100' };
+
+    expect(costoEsperado(tanda)).toEqual({ total: '1300.00', porUnidad: '13.00' });
   });
 });
