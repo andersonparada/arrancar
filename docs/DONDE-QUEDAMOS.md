@@ -47,9 +47,9 @@ decisiones e investigación con Opus).
   Falta ver en el navegador, a 390 px, lo de ALTA-ROLES y ALTA-2 (QA-18).
 - **18:50:** COMP-1 hecho y revisado, en la rama local **`comp`** (no en `union-c`). En marcha COMP-2 y COMP-3 (`comp-2-3.js`, `t_comp2`, `t_comp3`), que parten de ella; al
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
-- **18:40, en marcha:** diseño del cierre anual de Contabilidad (`cierre-0.js`; guardar el resultado en `planes-2026-12-28/CIERRE-ANUAL.md` y programarlo). **Cola de
-  programación, según se libere la memoria:** los pasos del cierre anual, INST-9 e INST-10, PL-20d. No más de dos programadores a la vez
-  mientras corre una suite: con dos y la suite quedan unos 3 GB libres.
+- **18:55:** diseño del cierre anual en `planes-2026-12-28/CIERRE-ANUAL.md`. En marcha CA-1a a CA-3a (`ca-1.js`, `t_ca1`), lo que va antes de abrir la primera empresa; el resto
+  (CA-3b a CA-14), a más tardar en septiembre de 2027. **Pregunta al dueño, sin urgencia (P-4):** ¿se permite reabrir solo el cierre del año con meses posteriores ya cerrados?
+  Recomendado: sí, con motivo. **Cola de programación, según se libere la memoria:** CA-4 a CA-7, INST-9 e INST-10, PL-20d.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
 - **Primer cliente (finca):** 32 de 36 trabajos publicados; ALTA-ROLES y ALTA-2, hechos y en s78; los otros 2 dependen del dueño (servidor en la nube y celular real).
