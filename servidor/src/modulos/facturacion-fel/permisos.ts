@@ -33,6 +33,22 @@ export const PERMISOS_DE_FACTURACION_FEL: readonly DefinicionPermiso[] = [
     clave: 'facturacion-fel.datos-del-emisor.editar',
     descripcion: 'Cambiar el correo de copia y registrar o cerrar resoluciones de la SAT',
   },
+  // La bandeja todavía no tiene pantalla (B7): al publicarla se quita `enPreparacion`.
+  {
+    clave: 'facturacion-fel.solicitudes.ver',
+    descripcion: 'Ver las facturas por certificar y lo que pasó con cada una',
+    enPreparacion: true,
+  },
+  {
+    clave: 'facturacion-fel.solicitudes.reintentar',
+    descripcion: 'Volver a intentar una factura pendiente sin esperar',
+    enPreparacion: true,
+  },
+  {
+    clave: 'facturacion-fel.solicitudes.resolver',
+    descripcion: 'Resolver una factura que necesita que alguien la revise',
+    enPreparacion: true,
+  },
   {
     clave: 'facturacion-fel.practica.marcar',
     descripcion: 'Marcar una empresa como de práctica',
@@ -47,5 +63,6 @@ export const PERMISOS_DE_SOPORTE_DE_FACTURACION_FEL: PermisosDeSoporte = {
   soloEmpresa: {
     'facturacion-fel.datos-del-emisor': ['editar'],
     'facturacion-fel.conexiones': ['crear', 'editar', 'cambiar-credenciales', 'activar'],
+    'facturacion-fel.solicitudes': ['reintentar', 'resolver'],
   },
 };
