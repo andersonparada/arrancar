@@ -49,6 +49,8 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **04:20 (29-12):** s83 no sirvió: una prueba del cliente (`contrasena-pendiente`) no terminaba y dos dobles del límite de solicitudes estaban incompletos; corregidos (no eran fallas de la aplicación). **QA-21 unido** (`planes-2026-12-28/QA-21.md`):
+  cifras al centavo y sin fallos de permisos. **Suite s84 corriendo** con todo `union-c`, hasta Producción PRO-4c y QA-21. Si el cliente no termina en 15 minutos, mirar primero si una prueba quedó en un ciclo.
 - **03:50 (29-12):** la rama **`presupuestos`** (local y origin, `97603db8`) tiene Presupuestos completo (A1 a A7, QA-20; restos en `restos/PRES-A6S-A7-QA-20.md`) y `union-c` al día. No va a `main` antes del 15-02-2027.
   **En marcha sobre ella:** `me-llego.js` (bloque B, recibir antes de la factura; `t_mll2` a `t_mll5`). Después, bloque C, Órdenes de compra.
 - **03:45 (29-12), unido en `union-c` para s84 (después de s83):** Producción PRO-1 a PRO-4c con su contabilidad (Contabilidad `0047`; Cuentas por cobrar `0058` y `0059`; módulo `produccion`, apagado). Restos en `restos/PRO-2d-a-PRO-4.md`.

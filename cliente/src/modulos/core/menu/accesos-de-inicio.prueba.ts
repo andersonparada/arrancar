@@ -26,11 +26,11 @@ describe('tarjetas de Inicio', () => {
       '/ganaderia/hato',
       '/ventas-y-cobros/mostrador',
       '/inventarios/existencias',
+      '/produccion/hice-un-lote',
       '/libro-de-compras/documentos',
       '/libro-de-ventas/libro',
       '/cuentas-por-pagar/documentos',
       '/bancos/cuentas-bancarias',
-      '/contabilidad/partidas',
     ]);
     expect(MAXIMO_DE_TARJETAS).toBe(10);
   });
