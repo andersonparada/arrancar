@@ -6,6 +6,8 @@ export interface IngredienteAlMomentoDto {
 /** Lo que hace falta saber antes de anular una venta (§24.8-M). */
 export interface DatosParaAnularVentaDto {
   delPasado: boolean;
+  /** Solo si su factura la emitió el certificador: anularla se pide y se espera a la SAT. */
+  certificada?: { razonParaNo: string | null; avisos: string[] };
   /** Es del pasado y quien pregunta no tiene `ventas.anular-turno-cerrado`. */
   faltaPermiso: boolean;
   /** Hay dinero que devolver desde un turno abierto de la misma caja. */

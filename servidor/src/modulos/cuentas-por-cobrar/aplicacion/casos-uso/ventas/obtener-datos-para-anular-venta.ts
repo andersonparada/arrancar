@@ -5,7 +5,9 @@ import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicaci
 import { esDelPasado, pagosPorDevolver, type PagoPorAnular } from '../../../dominio/anulacion-de-venta.js';
 import type { DineroDeLaVenta } from '../../apoyo/ventas/dinero-de-la-venta.js';
 import { DevolucionDeLaVenta } from '../../apoyo/ventas/dinero-de-la-venta.js';
-import type { DependenciasDeAnularVenta } from '../../apoyo/ventas/dependencias-de-ventas.js';
+import type { DependenciasDeTramites } from '../../apoyo/ventas/tramites/dependencias-de-tramites.js';
+import { situacionDeLaCertificada } from '../../apoyo/ventas/tramites/situacion-de-la-certificada.js';
+import { esCertificadaPorElCertificador } from '../../../dominio/anulacion-de-venta-con-factura.js';
 import type { DatosParaAnularVentaDto } from '../../dto/anulacion-de-venta.dto.js';
 import { ingredientesSinRepetir } from '../../apoyo/por-descargar/ingredientes-sin-repetir.js';
 import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
@@ -23,7 +25,7 @@ export class ObtenerDatosParaAnularVenta extends CasoDeUsoConFuncion<
 
   private readonly devolucion: DevolucionDeLaVenta;
 
-  constructor(private readonly dependencias: DependenciasDeAnularVenta) {
+  constructor(private readonly dependencias: DependenciasDeTramites) {
     super(dependencias.guardia);
     this.devolucion = new DevolucionDeLaVenta(dependencias);
   }
@@ -51,6 +53,9 @@ export class ObtenerDatosParaAnularVenta extends CasoDeUsoConFuncion<
       ingredientesAlMomento: await this.ingredientesDe(operador, venta),
       efectivoNoAlcanza: await this.efectivoNoAlcanza(venta, { dinero, hoy }),
       conBancos: await this.dependencias.cartera.entorno.bancosActivo(operador),
+      ...(esCertificadaPorElCertificador(venta) && {
+        certificada: await situacionDeLaCertificada(this.dependencias, operador, venta),
+      }),
     };
   }
 

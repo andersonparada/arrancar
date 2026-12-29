@@ -31,14 +31,21 @@ export interface FacturaElectronicaDto {
   tienePdf: boolean;
   tieneXml: boolean;
   receptor: ReceptorDeLaVenta;
+  /** `anular` es también pedir la anulación de la certificada o terminar la que la SAT ya anuló. */
   acciones: { corregir: boolean; emitirConFechaDeHoy: boolean; anular: boolean };
   /** La anulación pedida al certificador, si se pidió alguna; `porQueFalta` dice el rechazo o lo que queda pendiente. */
-  anulacion?: { estado: EstadoDeTramite; porQueFalta: string | null } | null;
+  anulacion?: AnulacionPedidaAlCertificador | null;
+}
+
+export interface AnulacionPedidaAlCertificador {
+  estado: EstadoDeTramite;
+  porQueFalta: string | null;
 }
 
 export interface MomentoDeLaFactura {
   hoy: string;
   plazo: PlazoDeEmision;
+  anulacion?: AnulacionPedidaAlCertificador | null;
 }
 
 const SIN_SALIR: readonly string[] = ['pendiente', 'rechazada', 'cancelada'];
@@ -86,16 +93,24 @@ function explicacionDe(estado: EstadoDeLaFacturaElectronica, solicitud: Solicitu
   return solicitud.errorDeEntrega;
 }
 
+/** Mientras se espera a la SAT no se vuelve a pedir; rechazada o por completar, sí. */
+const EN_ESPERA: readonly EstadoDeTramite[] = ['en_tramite', 'esperando_confirmacion'];
+
+const sePuedePedirLaAnulacion = (
+  { estado, estadoFiscal }: VentaConCertificadorLeida,
+  anulacion: AnulacionPedidaAlCertificador | null | undefined,
+) => estado === 'vigente' && estadoFiscal === 'certificado' && !EN_ESPERA.includes(anulacion?.estado ?? 'rechazado');
+
 function accionesDe(
   venta: VentaConCertificadorLeida,
   solicitud: SolicitudDelDocumento | null,
-  { hoy, plazo }: MomentoDeLaFactura,
+  { hoy, plazo, anulacion }: MomentoDeLaFactura,
 ): FacturaElectronicaDto['acciones'] {
   const libre = sinCertificar(venta) && !enCurso(venta, solicitud);
   const entregada = venta.fechaDeEntrega;
   const pasado = !!entregada && pasoElPlazo(entregada, hoy, plazo);
   return {
-    anular: libre,
+    anular: libre || sePuedePedirLaAnulacion(venta, anulacion),
     // Pasado el plazo la corrección sigue: va junto con emitirla con la fecha de hoy.
     corregir: libre && !!entregada && venta.estadoFiscal === 'rechazado',
     emitirConFechaDeHoy: libre && pasado,
@@ -126,5 +141,6 @@ export function facturaElectronicaDe(
     esDePractica: !!solicitud?.esDePractica,
     receptor: venta.receptor,
     acciones: accionesDe(venta, solicitud, momento),
+    ...(momento.anulacion !== undefined && { anulacion: momento.anulacion }),
   };
 }

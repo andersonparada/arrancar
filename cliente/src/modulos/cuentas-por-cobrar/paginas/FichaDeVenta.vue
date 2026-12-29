@@ -61,6 +61,7 @@ const titulo = computed(() => {
       :por-entregar="porEntregar"
       :con-recibos="conRecibos"
       :actualizar="ficha.cargar"
+      :refrescar="ficha.refrescar"
       @anular="anulacion.abierta.value = true"
     />
     <template v-else-if="venta.factura">

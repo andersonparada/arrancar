@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { DatosDeLaAnulacion } from '../composables/usar-anulacion-de-venta';
 import type { ArchivoSubido } from '../composables/usar-soporte-de-merma';
 import {
@@ -15,7 +15,6 @@ import {
   type RespuestaDeMercaderia,
 } from '../composables/mercaderia-de-anulacion';
 import {
-  destinoDeLosPagos,
   devolucionEscrita,
   MAXIMO_DE_QUIEN_RECIBIO,
   razonParaNoAnularLaVenta,
@@ -29,7 +28,12 @@ import {
   respuestasPropuestas,
   type RespuestaDeRegreso,
 } from '../composables/regreso-del-dinero';
-import { nombreDeLaVenta } from '../composables/venta-con-factura/detalles-de-factura';
+import {
+  modoDeAnulacion,
+  MOTIVO_AL_TERMINAR,
+  TEXTOS_DE_ANULACION,
+} from '../composables/factura-electronica/anulacion-certificada';
+import ResumenDeLaAnulacion from './anulacion/ResumenDeLaAnulacion.vue';
 import type { CausaDeAnulacionDeFactura } from '../servicios/tipos-de-venta-con-factura';
 import RegresoDelDinero from './RegresoDelDinero.vue';
 import AceptacionDelTurno from './compartido/AceptacionDelTurno.vue';
@@ -55,7 +59,10 @@ const emit = defineEmits<{ anular: [datos: DatosDeLaAnulacion]; subir: [archivo:
 const motivo = ref('');
 const causa = ref<CausaDeAnulacionDeFactura | null>(null);
 const fechaEnLaSat = ref('');
-const conFactura = computed(() => !!props.venta.factura);
+const modo = computed(() => modoDeAnulacion(props.venta));
+const textos = computed(() => TEXTOS_DE_ANULACION[modo.value]);
+/** La causa solo se pregunta en la factura transcrita: la del certificador se anula en la SAT. */
+const conFactura = computed(() => !!props.venta.factura && !props.venta.facturaElectronica);
 const usuario = ref('');
 const contrasena = ref('');
 const respuesta = ref<RespuestaDeMercaderia>({ ...RESPUESTA_VACIA });
@@ -71,6 +78,9 @@ const usuarioDelTurno = ref('');
 const contrasenaDelTurno = ref('');
 const razon = computed(() => (props.previos ? razonParaNoAnularLaVenta(props.previos) : null));
 const lista = computed(() => !!props.previos && !razon.value);
+/** Fuera de plazo (certificada) no hay nada que llenar. */
+const sinSalida = computed(() => !!props.previos?.certificada?.razonParaNo);
+const largoDelMotivo = computed(() => (modo.value === 'pedir' || causa.value === 'fel_anulada_en_la_sat' ? 255 : 300));
 
 const avisoDeAutorizacion = computed(() => {
   const causa = seReclasifica(props.venta, respuesta.value);
@@ -92,7 +102,12 @@ function anular(): void {
   const mercaderia = mercaderiaPedida(props.venta, respuesta.value, props.archivo?.archivoId ?? null);
   const porLaSat = causa.value === 'fel_anulada_en_la_sat';
   emit('anular', {
-    ...{ motivo: motivo.value, usuario: usuario.value, contrasena: contrasena.value, mercaderia },
+    ...{
+      motivo: modo.value === 'terminar' ? MOTIVO_AL_TERMINAR : motivo.value,
+      usuario: usuario.value,
+      contrasena: contrasena.value,
+      mercaderia,
+    },
     ...(causa.value && { causa: causa.value, fechaDeAnulacionSat: porLaSat ? fechaEnLaSat.value : null }),
     devolucion: devolucionEscrita({
       sinCaja: props.previos?.esDirecta ?? false,
@@ -107,85 +122,80 @@ function anular(): void {
 </script>
 
 <template>
-  <VentanaModal :abierta="abierta" titulo="Anular la venta" @cerrar="emit('cerrar')">
+  <VentanaModal :abierta="abierta" :titulo="textos.titulo" @cerrar="emit('cerrar')">
     <form id="formulario-de-anulacion" class="space-y-4" autocomplete="off" @submit.prevent="anular">
-      <p class="rounded-lg bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-200" role="note">
-        Se anulará <strong>{{ nombreDeLaVenta(venta) }}</strong> por
-        <strong class="tabular-nums">{{ formatearMonto(venta.total) }}</strong
-        >. <template v-if="conFactura">Deja también de estar anotada para el IVA</template>
-        <template v-else>Conserva su número</template
-        ><template v-if="venta.clienteId">, se anulan su deuda y sus recibos</template> y no se puede deshacer.
-      </p>
-      <p v-if="venta.facturaElectronica" class="text-sm font-medium">
-        Su factura no ha salido y ya no se pedirá. Para anularla debe haber vuelto toda la mercadería.
-      </p>
-      <p v-if="!previos" role="status" class="text-sm">Revisando la venta…</p>
-      <p v-else-if="razon" role="alert" class="text-sm text-red-700 dark:text-red-400">{{ razon }}</p>
-      <ul v-else-if="!previos.esDirecta && previos.pagos.length > 0" class="list-disc pl-5 text-sm">
-        <li v-for="frase in destinoDeLosPagos(previos)" :key="frase">{{ frase }}</li>
-      </ul>
-      <CausaDeLaAnulacion
-        v-if="conFactura"
-        v-model:causa="causa"
-        v-model:fecha="fechaEnLaSat"
-        :emitida-el="formatearFecha(venta.fecha)"
-      />
-      <CampoTexto
-        v-model="motivo"
-        etiqueta="Motivo de la anulación"
-        :error="errores.motivo"
-        :longitud-maxima="causa === 'fel_anulada_en_la_sat' ? 255 : 300"
-        contar
-        multilinea
-        requerido
-      />
-      <PreguntaDeMercaderia
-        v-if="llevaMercaderia(venta)"
-        v-model="respuesta"
-        :venta="venta"
-        :archivo="archivo"
-        :subiendo="subiendo"
-        :ingredientes="previos?.ingredientesAlMomento"
-        :sin-certificar="!!venta.facturaElectronica"
-        @subir="emit('subir', $event)"
-        @quitar="emit('quitar')"
-      />
-      <RegresoDelDinero
-        v-if="preguntas.length > 0"
-        v-model="respuestas"
-        :preguntas="preguntas"
-        :con-bancos="previos?.conBancos ?? false"
-      />
-      <CampoTexto
-        v-if="previos?.pideReferencia && !previos.esDirecta"
-        v-model="referencia"
-        etiqueta="Referencia de la devolución (transferencia, voucher o cheque)"
-        requerido
-      />
-      <CampoTexto
-        v-if="previos?.esDirecta && pideQuienRecibio(partes)"
-        v-model="recibio"
-        etiqueta="Quién recibió el dinero de vuelta"
-        :longitud-maxima="MAXIMO_DE_QUIEN_RECIBIO"
-        requerido
-      />
-      <AceptacionDelTurno
-        v-if="previos?.responsable"
-        v-model:usuario="usuarioDelTurno"
-        v-model:contrasena="contrasenaDelTurno"
-        :responsable="previos.responsable.nombre"
-      />
-      <p v-if="avisoSinCobro" role="note" class="text-sm font-medium">{{ avisoSinCobro }}</p>
-      <p class="text-sm text-tierra-600 dark:text-tierra-300">
-        Otra persona con permiso debe autorizarla con su usuario y contraseña. Si usted es la única con ese permiso,
-        escriba los suyos.
-      </p>
-      <p v-if="avisoDeAutorizacion" role="note" class="text-sm font-medium">{{ avisoDeAutorizacion }}</p>
-      <CampoTexto v-model="usuario" etiqueta="Usuario de quien autoriza" autocompletar="off" sin-correccion requerido />
-      <CampoTexto v-model="contrasena" etiqueta="Contraseña" tipo="password" autocompletar="off" requerido />
+      <ResumenDeLaAnulacion :venta="venta" :previos="previos" :razon="razon" :modo="modo" />
+      <template v-if="!sinSalida">
+        <CausaDeLaAnulacion
+          v-if="conFactura"
+          v-model:causa="causa"
+          v-model:fecha="fechaEnLaSat"
+          :emitida-el="formatearFecha(venta.fecha)"
+        />
+        <CampoTexto
+          v-if="modo !== 'terminar'"
+          v-model="motivo"
+          etiqueta="Motivo de la anulación"
+          :error="errores.motivo"
+          :longitud-maxima="largoDelMotivo"
+          contar
+          multilinea
+          requerido
+        />
+        <PreguntaDeMercaderia
+          v-if="llevaMercaderia(venta)"
+          v-model="respuesta"
+          :venta="venta"
+          :archivo="archivo"
+          :subiendo="subiendo"
+          :ingredientes="previos?.ingredientesAlMomento"
+          :sin-certificar="modo === 'directa' && !!venta.facturaElectronica"
+          @subir="emit('subir', $event)"
+          @quitar="emit('quitar')"
+        />
+        <RegresoDelDinero
+          v-if="preguntas.length > 0"
+          v-model="respuestas"
+          :preguntas="preguntas"
+          :con-bancos="previos?.conBancos ?? false"
+        />
+        <CampoTexto
+          v-if="previos?.pideReferencia && !previos.esDirecta"
+          v-model="referencia"
+          etiqueta="Referencia de la devolución (transferencia, voucher o cheque)"
+          requerido
+        />
+        <CampoTexto
+          v-if="previos?.esDirecta && pideQuienRecibio(partes)"
+          v-model="recibio"
+          etiqueta="Quién recibió el dinero de vuelta"
+          :longitud-maxima="MAXIMO_DE_QUIEN_RECIBIO"
+          requerido
+        />
+        <AceptacionDelTurno
+          v-if="previos?.responsable"
+          v-model:usuario="usuarioDelTurno"
+          v-model:contrasena="contrasenaDelTurno"
+          :responsable="previos.responsable.nombre"
+        />
+        <p v-if="avisoSinCobro" role="note" class="text-sm font-medium">{{ avisoSinCobro }}</p>
+        <p class="text-sm text-tierra-600 dark:text-tierra-300">
+          Otra persona con permiso debe autorizarla con su usuario y contraseña. Si usted es la única con ese permiso,
+          escriba los suyos.
+        </p>
+        <p v-if="avisoDeAutorizacion" role="note" class="text-sm font-medium">{{ avisoDeAutorizacion }}</p>
+        <CampoTexto
+          v-model="usuario"
+          etiqueta="Usuario de quien autoriza"
+          autocompletar="off"
+          sin-correccion
+          requerido
+        />
+        <CampoTexto v-model="contrasena" etiqueta="Contraseña" tipo="password" autocompletar="off" requerido />
+      </template>
     </form>
     <template #pie>
-      <BotonBase variante="secundario" @click="emit('cerrar')">No anular</BotonBase>
+      <BotonBase variante="secundario" @click="emit('cerrar')">{{ textos.cerrar }}</BotonBase>
       <BotonBase
         variante="peligro"
         tipo="submit"
@@ -193,7 +203,7 @@ function anular(): void {
         :cargando="enviando"
         :deshabilitado="!lista || subiendo"
       >
-        Anular la venta
+        {{ textos.boton }}
       </BotonBase>
     </template>
   </VentanaModal>

@@ -6,6 +6,7 @@ import type { UnidadDeTrabajo } from '../../core/compartido/aplicacion/unidad-de
 import type { RepositorioDeBandeja } from '../aplicacion/puertos/repositorio-de-bandeja.js';
 import type { DependenciasCompartidas } from '../../core/compartido/aplicacion/dependencias-compartidas.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
+import { AbrirConstancia } from '../aplicacion/casos-uso/bandeja/abrir-constancia.js';
 import { ConfirmarAnulacionConConstancia } from '../aplicacion/casos-uso/bandeja/confirmar-anulacion.js';
 import { ConsultarAviso } from '../aplicacion/casos-uso/bandeja/consultar-aviso.js';
 import { ListarSolicitudes, ObtenerSolicitud } from '../aplicacion/casos-uso/bandeja/consultar-bandeja.js';
@@ -42,6 +43,13 @@ const subidorDeXml = (comunes: Omit<DependenciasDeSubida, 'envio' | 'conexiones'
     lector: new LectorDeXmlConXmldom(),
   });
 
+const abridorDeConstancias = (comunes: { unidadDeTrabajo: UnidadDeTrabajo; bandeja: RepositorioDeBandeja }) =>
+  new AbrirConstancia({
+    ...comunes,
+    conexiones: new RepositorioDeConexionesDrizzle(),
+    documentos: crearDocumentosProtegidos(),
+  });
+
 type DependenciasDeConfirmar = ConstructorParameters<typeof ConfirmarAnulacionConConstancia>[0];
 
 const confirmadorDeAnulaciones = (comunes: Omit<DependenciasDeConfirmar, 'envio' | 'conexiones' | 'constancias'>) =>
@@ -70,5 +78,6 @@ export function casosDeBandeja({ unidadDeTrabajo, auditoria }: DependenciasCompa
     }),
     subirXml: subidorDeXml({ ...comunes, resuelven }),
     confirmarAnulacion: confirmadorDeAnulaciones({ ...comunes, resuelven }),
+    constancia: abridorDeConstancias(comunes),
   };
 }

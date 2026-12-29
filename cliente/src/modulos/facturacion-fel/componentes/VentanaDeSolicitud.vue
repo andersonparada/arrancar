@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { Download } from 'lucide-vue-next';
 import { computed } from 'vue';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearFechaHora } from '@/modulos/core/utilidades/formato';
 import {
@@ -19,7 +21,14 @@ const props = defineProps<{
   errores: Record<string, string>;
   enviando: boolean;
 }>();
-const emit = defineEmits<{ cerrar: []; elegir: [archivo: File | null]; subir: []; reenviar: [] }>();
+const emit = defineEmits<{
+  cerrar: [];
+  elegir: [archivo: File | null];
+  subir: [];
+  reenviar: [];
+  confirmar: [];
+  constancia: [];
+}>();
 const edicion = defineModel<EdicionDeResolucion>({ required: true });
 
 const aviso = computed(() => (props.solicitud ? quienDebeResolver(props.solicitud, props.puedeResolver) : null));
@@ -52,6 +61,9 @@ const resuelve = computed(() => !!props.solicitud?.puede.resolver && !aviso.valu
           </li>
         </ol>
       </section>
+      <p v-if="solicitud.puede.verConstancia && puedeResolver">
+        <BotonBase variante="secundario" :icono="Download" @click="emit('constancia')">Bajar la constancia</BotonBase>
+      </p>
       <p v-if="aviso" class="text-sm font-medium" role="note">{{ aviso }}</p>
       <ResolucionDeSolicitud
         v-if="resuelve"
@@ -62,6 +74,7 @@ const resuelve = computed(() => !!props.solicitud?.puede.resolver && !aviso.valu
         @elegir="emit('elegir', $event)"
         @subir="emit('subir')"
         @reenviar="emit('reenviar')"
+        @confirmar="emit('confirmar')"
       />
     </div>
   </VentanaModal>

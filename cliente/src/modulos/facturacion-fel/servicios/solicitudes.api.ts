@@ -40,6 +40,9 @@ export interface Solicitud {
     esperaReanudar: boolean;
     reenviarDesde: string | null;
     subirXml: boolean;
+    /** «Sí se anuló», con la constancia. */
+    confirmarAnulacion?: boolean;
+    verConstancia?: boolean;
     /** Certificada con el mes ya declarado: se registra en su mes, con motivo. */
     registrarEnSuMes?: boolean;
     resolver: QuienPuedeResolver | null;
@@ -92,6 +95,14 @@ export class ApiSolicitudes {
 
   subirXml(id: string, datos: { xml: string; motivo: string | null }) {
     return this.http.crear<void>(`${RUTA}/${id}/xml`, datos);
+  }
+
+  confirmarAnulacion(id: string, datos: { constancia: string; nombre: string; motivo: string | null }) {
+    return this.http.crear<void>(`${RUTA}/${id}/confirmar-anulacion`, datos);
+  }
+
+  descargarConstancia(id: string) {
+    return this.http.descargar(`${RUTA}/${id}/constancia`);
   }
 
   registrarEnSuMes(id: string, motivo: string) {

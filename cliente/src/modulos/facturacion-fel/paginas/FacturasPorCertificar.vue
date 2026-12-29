@@ -19,7 +19,8 @@ const ventana = VENTANAS_FACTURACION_FEL.porCertificar;
 const sesion = usarSesion();
 const bandeja = usarBandeja();
 const { solicitudes, hayMasTerminadas, grupos, cargando, fallo, cargar, reintentar, reintentando } = bandeja;
-const { abierta, edicion, errores, enviando, abrir, cerrar, elegir, subirXml, reenviar } = usarSolicitud(cargar);
+const solicitud = usarSolicitud(cargar);
+const { abierta, edicion, errores, enviando, abrir, cerrar, elegir } = solicitud;
 
 const registro = usarRegistroEnSuMes(cargar);
 
@@ -67,8 +68,10 @@ function hacer(solicitud: Solicitud, accion: BotonDeSolicitud['accion']): void {
       :enviando="enviando"
       @cerrar="cerrar"
       @elegir="elegir"
-      @subir="subirXml"
-      @reenviar="reenviar"
+      @subir="solicitud.subirXml"
+      @reenviar="solicitud.reenviar"
+      @confirmar="solicitud.confirmarAnulacion"
+      @constancia="solicitud.bajarConstancia"
     />
   </div>
 </template>

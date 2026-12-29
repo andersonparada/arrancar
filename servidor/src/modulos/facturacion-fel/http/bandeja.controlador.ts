@@ -1,6 +1,8 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import { enviarDocumento } from '../../core/compartido/http/enviar-documento.js';
+import type { AbrirConstancia } from '../aplicacion/casos-uso/bandeja/abrir-constancia.js';
 import type { ConfirmarAnulacionConConstancia } from '../aplicacion/casos-uso/bandeja/confirmar-anulacion.js';
 import type { ConsultarAviso } from '../aplicacion/casos-uso/bandeja/consultar-aviso.js';
 import type { ListarSolicitudes, ObtenerSolicitud } from '../aplicacion/casos-uso/bandeja/consultar-bandeja.js';
@@ -26,6 +28,7 @@ export interface CasosDeUsoDeLaBandeja {
   registrarEnSuMes: RegistrarEnSuMes;
   aviso: ConsultarAviso;
   confirmarAnulacion: ConfirmarAnulacionConConstancia;
+  constancia: AbrirConstancia;
 }
 
 type Parametros = z.output<typeof esquemaParamsSolicitud>;
@@ -71,6 +74,12 @@ export class BandejaControlador {
     await this.casos.subirXml.ejecutar(operadorDe(solicitud), pedido);
     return respuesta.status(204).send();
   };
+
+  constancia = async (solicitud: DeUna, respuesta: FastifyReply) =>
+    enviarDocumento(
+      respuesta,
+      await this.casos.constancia.ejecutar(operadorDe(solicitud), solicitud.params.solicitudId),
+    );
 
   confirmarAnulacion = async (
     solicitud: FastifyRequest<{ Params: Parametros; Body: z.output<typeof esquemaAnulacionConfirmada> }>,

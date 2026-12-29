@@ -86,7 +86,7 @@ describe('en qué va la factura de una venta', () => {
     });
   });
 
-  it('certificada: trae su serie y sus archivos, y ya no se anula desde aquí', () => {
+  it('certificada: trae su serie y sus archivos, y ya no se corrige: solo se anula', () => {
     const lista = de(
       { estadoFiscal: 'certificado' },
       { estado: 'certificada', serie: 'A1', numero: '7', autorizacion: 'UUID', tienePdf: true, tieneXml: true },
@@ -95,11 +95,32 @@ describe('en qué va la factura de una venta', () => {
       estado: 'certificada',
       documento: { serie: 'A1', numero: '7' },
       tienePdf: true,
-      acciones: { anular: false },
+      acciones: { anular: true, corregir: false },
     });
   });
 
   it('anulada sin factura', () => {
     expect(de({ estado: 'anulada' }, { estado: 'cancelada' }).estado).toBe('sin_factura');
+  });
+});
+
+describe('anular la certificada', () => {
+  const certificada: VentaConCertificadorLeida = { ...venta, estadoFiscal: 'certificado' };
+  const conTramite = (estado: 'en_tramite' | 'por_completar' | 'rechazado' | 'hecho', otra = certificada) =>
+    facturaElectronicaDe(
+      otra,
+      { ...solicitud, estado: 'certificada' },
+      { ...momento, anulacion: { estado, porQueFalta: null } },
+    ).acciones.anular;
+
+  it('se ofrece vigente; no mientras se espera a la SAT ni ya anulada', () => {
+    expect(de({ estadoFiscal: 'certificado' }, { estado: 'certificada' }).acciones.anular).toBe(true);
+    expect(conTramite('en_tramite')).toBe(false);
+    expect(conTramite('hecho', { ...certificada, estado: 'anulada' })).toBe(false);
+  });
+
+  it('rechazada se vuelve a pedir, y lo que quedó por completar se termina', () => {
+    expect(conTramite('rechazado')).toBe(true);
+    expect(conTramite('por_completar')).toBe(true);
   });
 });

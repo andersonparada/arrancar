@@ -14,6 +14,8 @@ import { conexiones } from './conexiones.tablas.js';
 import { intentos } from './contenidos.tablas.js';
 import { solicitudes as s } from './solicitudes.tablas.js';
 
+const conConstancia = sql<boolean>`${s.operacion} = 'anular' and ${s.captura} = 'manual' and ${s.pdfArchivoId} is not null`;
+
 const columnas = {
   id: s.id,
   operacion: s.operacion,
@@ -45,6 +47,7 @@ const columnas = {
   solicitadaPor: usuarios.usuario,
   conexion: conexiones.nombre,
   conexionDetenida: sql<boolean>`${conexiones.detenidaEn} is not null`,
+  tieneConstancia: conConstancia,
 };
 
 const sinTurno = () => or(isNull(s.tomaId), lte(s.tomadaHasta, sql`now()`));
@@ -106,6 +109,14 @@ export class RepositorioDeBandejaDrizzle implements RepositorioDeBandeja {
   async buscar(id: string): Promise<FilaDeLaBandeja | null> {
     const [fila] = await consulta().where(eq(s.id, id));
     return (fila as FilaDeLaBandeja | undefined) ?? null;
+  }
+
+  async constanciaDe(id: string): Promise<{ archivoId: string; conexionId: string } | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ archivoId: s.pdfArchivoId, conexionId: s.conexionId })
+      .from(s)
+      .where(and(eq(s.id, id), conConstancia));
+    return fila?.archivoId ? { archivoId: fila.archivoId, conexionId: fila.conexionId } : null;
   }
 
   async intentosDe(id: string): Promise<Intento[]> {

@@ -52,6 +52,9 @@ describe('pedir la anulación de una venta certificada', () => {
   it('no mueve nada hasta que la SAT confirma, y entonces anula la venta, el libro y la factura', async () => {
     const venta = await venderCertificado();
     const antes = await maiz();
+    const previos = (await e.dueno.get(`${VENTAS}/${venta.id}/anulacion`)).cuerpo;
+    expect(previos.certificada).toEqual({ razonParaNo: null, avisos: [] });
+    expect((await e.dueno.get(`${VENTAS}/${venta.id}`)).cuerpo.facturaElectronica.acciones.anular).toBe(true);
 
     const pedida = await pedirAnular(venta);
 
@@ -61,6 +64,7 @@ describe('pedir la anulación de una venta certificada', () => {
       facturaElectronica: { anulacion: { estado: 'en_tramite' } },
       avisos: [expect.stringContaining('se pidió al certificador')],
     });
+    expect(pedida.cuerpo.facturaElectronica.acciones.anular).toBe(false);
     expect(await comoQueda(venta.id)).toMatchObject({ estado: 'vigente', estado_sat: 'vigente' });
     expect(await maiz()).toBe(antes);
     expect(await eventos('venta_anulada', 'ventaId', venta.id)).toEqual([]);
@@ -187,6 +191,14 @@ describe('la anulación que quedó sin respuesta', () => {
     expect(confirmada.estado, JSON.stringify(confirmada.cuerpo)).toBe(204);
     await trabajar(motor);
     expect(await comoQueda(venta.id)).toMatchObject({ estado: 'anulada', estado_sat: 'anulado', tramite: 'hecho' });
+    const descarga = `${SOLICITUDES}/${solicitud!.id}/constancia`;
+    expect((await otra.get(descarga)).estado).toBe(200);
+    expect((await otra.get(`${SOLICITUDES}/${solicitud!.id}`)).cuerpo.puede.verConstancia).toBe(true);
+    const soloVe = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      ...{ nombres: 'Pedro', apellidos: 'Mirador' },
+      permisos: ['facturacion-fel.solicitudes.ver'],
+    });
+    expect((await soloVe.get(descarga)).estado).toBe(403);
   });
 });
 
@@ -221,6 +233,9 @@ describe('lo autorizado ya no se puede cumplir', () => {
     expect(await maiz()).toBe(antes);
 
     await abrirTurno(e, '5000.00');
+    const porTerminar = (await e.dueno.get(`${VENTAS}/${venta.id}`)).cuerpo.facturaElectronica;
+    expect(porTerminar).toMatchObject({ acciones: { anular: true }, anulacion: { estado: 'por_completar' } });
+    expect((await e.dueno.get(`${VENTAS}/${venta.id}/anulacion`)).cuerpo.certificada.razonParaNo).toBeNull();
     const terminada = await pedirAnular(venta);
 
     expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);

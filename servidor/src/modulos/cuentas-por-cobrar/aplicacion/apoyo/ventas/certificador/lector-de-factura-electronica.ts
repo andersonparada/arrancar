@@ -26,9 +26,11 @@ export class LectorDeFacturaElectronica implements FacturaElectronicaDeVentas {
     const venta = await ventas.leer(ventaId);
     if (!venta || !(await modulos.estanActivos(operador))) return null;
     const solicitud = await facturas.solicitud(operador, ventaId);
-    const momento = { hoy: await reloj.hoy(operador), plazo: await ajustes.plazoDeEmision(operador) };
     const tramite = await tramites.ultimoDeLaVenta(ventaId);
-    const anulacion = tramite && { estado: tramite.estado, porQueFalta: tramite.porQueFalta };
-    return { ...facturaElectronicaDe(venta, solicitud, momento), anulacion };
+    return facturaElectronicaDe(venta, solicitud, {
+      hoy: await reloj.hoy(operador),
+      plazo: await ajustes.plazoDeEmision(operador),
+      anulacion: tramite && { estado: tramite.estado, porQueFalta: tramite.porQueFalta },
+    });
   }
 }

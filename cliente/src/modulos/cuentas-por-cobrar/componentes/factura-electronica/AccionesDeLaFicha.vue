@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Ban, CalendarClock, Pencil, RefreshCw } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { seEsperaALaSat } from '../../composables/factura-electronica/anulacion-certificada';
 import type { FacturaElectronica } from '../../servicios/factura-electronica.api';
 import AccionesDeLaVenta from '../ventas/AccionesDeLaVenta.vue';
 
@@ -14,11 +15,13 @@ defineProps<{
 }>();
 defineEmits<{ actualizar: []; corregir: []; emitirHoy: []; anular: [] }>();
 const SIN_TERMINAR = ['certificando', 'requiere_atencion'];
+const esperandoRespuesta = (factura: FacturaElectronica) =>
+  SIN_TERMINAR.includes(factura.estado) || seEsperaALaSat(factura);
 </script>
 
 <template>
   <div class="flex flex-wrap gap-2 print:hidden">
-    <BotonBase v-if="SIN_TERMINAR.includes(factura.estado)" :icono="RefreshCw" @click="$emit('actualizar')">
+    <BotonBase v-if="esperandoRespuesta(factura)" :icono="RefreshCw" @click="$emit('actualizar')">
       Actualizar
     </BotonBase>
     <BotonBase
@@ -46,7 +49,7 @@ const SIN_TERMINAR = ['certificando', 'requiere_atencion'];
       :icono="Ban"
       @click="$emit('anular')"
     >
-      Anular
+      {{ factura.anulacion?.estado === 'por_completar' ? 'Terminar la anulación' : 'Anular' }}
     </BotonBase>
   </div>
 </template>

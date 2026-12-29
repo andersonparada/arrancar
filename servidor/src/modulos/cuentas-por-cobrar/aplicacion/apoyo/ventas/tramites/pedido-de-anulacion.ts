@@ -1,6 +1,5 @@
 import type { AsignacionesDelUsuario } from '../../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import { emitidoEn } from '../../../../dominio/documento-por-certificar.js';
-import { exigirPlazoDeAnulacion } from '../../../../dominio/tramite-fel.js';
 import {
   exigirPermisoDelMomento,
   type Anulacion,
@@ -11,6 +10,7 @@ import {
 } from '../anulacion/ejecucion-de-la-anulacion.js';
 import { RECURSO_DE_TRAMITES, type DependenciasDeTramites } from './dependencias-de-tramites.js';
 import { huellaDelDinero } from './huella-del-dinero.js';
+import { revisarElPlazo } from './revisar-el-plazo.js';
 
 export const AVISO_DE_ANULACION_PEDIDA =
   'La anulación se pidió al certificador. La venta se anulará, con su dinero y su mercadería, cuando la SAT confirme.';
@@ -32,25 +32,12 @@ export class PedidoDeAnulacionCertificada {
   async pedir(pedido: PedidoDeEjecucion, asignaciones: AsignacionesDelUsuario): Promise<string[]> {
     const anulacion = await this.ejecucion.preparar(pedido);
     const delPasado = exigirPermisoDelMomento(anulacion, asignaciones);
-    const avisos = await this.exigirPlazo(anulacion);
+    const avisos = await revisarElPlazo(this.dependencias, anulacion);
     const revision = await this.ejecucion.revisar(anulacion);
     const autorizada = await this.ejecucion.autorizar(anulacion, { delPasado, sinCaja: revision.sinCaja });
     await this.ensayar(anulacion, revision, autorizada);
     await this.guardar(anulacion, revision, autorizada);
     return [AVISO_DE_ANULACION_PEDIDA, ...avisos];
-  }
-
-  private async exigirPlazo({ operador, venta, hoy }: Anulacion): Promise<string[]> {
-    const { certificaciones, anulaciones, ventasCertificadas, plazoDeAnulacion } = this.dependencias;
-    const certificacion = (await certificaciones.buscar(venta.certificacionId!))!;
-    const { venceEl, avisos } = await anulaciones.revisarEnElLibro(operador, certificacion.documentoDeLibroId!);
-    const { receptor } = (await ventasCertificadas.leer(venta.id))!;
-    exigirPlazoDeAnulacion({
-      ...{ hoy, venceEl, fechaDeEmision: certificacion.fechaDeEmision },
-      esConsumidorFinal: receptor.clase === 'cf',
-      diasParaConsumidorFinal: await plazoDeAnulacion.diasParaConsumidorFinal(operador),
-    });
-    return avisos;
   }
 
   /** Corre la anulación entera y la deshace: lo que no se podría hacer al confirmar se dice antes de pedirla. */
