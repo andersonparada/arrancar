@@ -4,6 +4,7 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { almacenDeCredenciales, controladorDeConexiones } from './composicion/conexiones.js';
 import { controladorDelEmisor } from './composicion/emisor.js';
+import { atenderOrdenes } from './composicion/ordenes.js';
 import { responderImpedimentosDelNit } from './composicion/impedimentos-del-nit.js';
 import { CONFIGURACION_DE_FACTURACION_FEL } from './configuracion.js';
 import { rutasDeConexiones } from './http/conexiones.rutas.js';
@@ -14,6 +15,7 @@ import { PERMISOS_DE_FACTURACION_FEL, PERMISOS_DE_SOPORTE_DE_FACTURACION_FEL } f
 const compartidas = dependenciasCompartidas();
 registroDeSecretos.registrar(almacenDeCredenciales(compartidas));
 responderImpedimentosDelNit(compartidas.unidadDeTrabajo);
+atenderOrdenes(compartidas);
 
 /** Certifica facturas con el certificador de la empresa. Ver `docs/modulos/facturacion-fel.md`. */
 export const moduloFacturacionFel: DefinicionModulo = {

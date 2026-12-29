@@ -1,0 +1,29 @@
+import type { AnulacionNeutral, DocumentoNeutral } from '../../../core/contratos/facturacion-fel.contratos.js';
+import type { FraseDelDocumento } from '../../dominio/documento/resolver-frases.js';
+import type { Solicitud } from '../../dominio/solicitud/solicitud.js';
+
+export type NuevaSolicitud = Pick<
+  Solicitud,
+  'conexionId' | 'operacion' | 'clase' | 'recursoDueno' | 'documentoDuenoId' | 'tipoDte' | 'huellaDelDocumento'
+> & {
+  versionDelCatalogo: string;
+  emitidoEn: Date;
+  solicitudAnuladaId?: string;
+};
+
+export interface ContenidoDeSolicitud {
+  documento: DocumentoNeutral | AnulacionNeutral;
+  xmlEnviado: string;
+  frases: readonly FraseDelDocumento[];
+}
+
+/** Las solicitudes de la empresa de la transacción, para quien pide, cancela o consulta. */
+export interface RepositorioDeSolicitudes {
+  /** Guarda la solicitud y su contenido, a nombre del usuario y la cuenta de la transacción. */
+  crear(nueva: NuevaSolicitud, contenido: ContenidoDeSolicitud): Promise<string>;
+  /** La que todavía cuenta para ese documento del dueño: ni rechazada, ni cancelada, ni sustituida. */
+  viva(dueno: Pick<Solicitud, 'recursoDueno' | 'documentoDuenoId' | 'operacion'>): Promise<Solicitud | null>;
+  buscar(id: string): Promise<Solicitud | null>;
+  /** En una sola sentencia: `false` si ya no estaba pendiente. */
+  cancelarSiPendiente(id: string): Promise<boolean>;
+}

@@ -27,6 +27,10 @@ export class ConexionesEnMemoria implements RepositorioDeConexiones {
   conexiones: Conexion[] = [];
   guardadas: CredencialGuardada[] = [];
 
+  consultar(id: string): Promise<Conexion | null> {
+    return this.buscar(id);
+  }
+
   async listar(): Promise<Conexion[]> {
     return this.conexiones;
   }

@@ -31,6 +31,11 @@ export class RepositorioDeConexionesDrizzle implements RepositorioDeConexiones {
     return fila ? aConexion(fila) : null;
   }
 
+  async consultar(id: string): Promise<Conexion | null> {
+    const [fila] = await transaccionEnCurso().select().from(conexiones).where(eq(conexiones.id, id));
+    return fila ? aConexion(fila) : null;
+  }
+
   async crear(nueva: NuevaConexion): Promise<Conexion> {
     const [fila] = await transaccionEnCurso()
       .insert(conexiones)

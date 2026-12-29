@@ -1,0 +1,73 @@
+/**
+ * Órdenes y aviso de Factura electrónica para los módulos que emiten (ver `mediador.contratos.ts`). Las órdenes corren
+ * dentro de la transacción del dueño del documento: si se deshace, la solicitud tampoco queda.
+ */
+import type { DocumentoNeutral } from './facturacion-fel.contratos.js';
+import './mediador.contratos.js';
+
+/** El registro del módulo emisor al que pertenece una solicitud. */
+export interface DuenoDeSolicitud {
+  /** `<modulo>.<plural>`. */
+  recurso: string;
+  documentoId: string;
+}
+
+export interface PedidoDeEmision extends DuenoDeSolicitud {
+  conexionId: string;
+  documento: DocumentoNeutral;
+  topeDeConsumidorFinalCentavos: number;
+}
+
+export interface PedidoDeAnulacion extends DuenoDeSolicitud {
+  /** La solicitud que certificó el documento: se anula por su misma conexión. */
+  solicitudId: string;
+  /** `aaaa-mm-ddThh:mm:ss-06:00`. */
+  anuladoEn: string;
+  motivo: string;
+}
+
+export interface EstadoDeLaSolicitudFel {
+  solicitudId: string;
+  operacion: 'emitir' | 'anular';
+  estado:
+    'pendiente' | 'enviando' | 'incierta' | 'recibida' | 'en_revision' | 'certificada' | 'rechazada' | 'cancelada';
+  autorizacion: string | null;
+  serie: string | null;
+  numero: string | null;
+  motivoDeRechazo: string | null;
+}
+
+/** Lo que se le entrega al dueño cuando su solicitud termina. */
+export interface SolicitudResuelta extends DuenoDeSolicitud {
+  solicitudId: string;
+  operacion: 'emitir' | 'anular';
+  resultado: 'certificada' | 'rechazada';
+  autorizacion: string | null;
+  serie: string | null;
+  numero: string | null;
+  certificadoEn: Date | null;
+  nitDelCertificador: string | null;
+  nombreDelCertificador: string | null;
+  xmlArchivoId: string | null;
+  captura: 'automatica' | 'manual';
+  codigoDeRechazo: string | null;
+  motivoDeRechazo: string | null;
+  /**
+   * El dueño del `recurso` la llama cuando ya la registró. Sin esto no se da por entregada y se vuelve a avisar: por
+   * eso registrar dos veces la misma `solicitudId` no debe duplicar nada.
+   */
+  acusarRecibo(): void;
+}
+
+declare module './mediador.contratos.js' {
+  interface OrdenesEntreModulos {
+    'facturacion-fel.solicitar_emision': { datos: PedidoDeEmision; respuesta: { solicitudId: string } };
+    'facturacion-fel.solicitar_anulacion': { datos: PedidoDeAnulacion; respuesta: { solicitudId: string } };
+    /** Solo si todavía no salió. */
+    'facturacion-fel.cancelar': { datos: { solicitudId: string }; respuesta: void };
+    'facturacion-fel.estado': { datos: { solicitudId: string }; respuesta: EstadoDeLaSolicitudFel };
+  }
+  interface AvisosEntreModulos {
+    'facturacion-fel.solicitud_resuelta': SolicitudResuelta;
+  }
+}

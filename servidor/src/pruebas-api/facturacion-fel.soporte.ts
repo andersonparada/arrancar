@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
+import type { Operador } from '../modulos/core/compartido/aplicacion/operador.js';
+import { dependenciasCompartidas } from '../modulos/core/compartido/infraestructura/dependencias-compartidas.js';
+import type { PedidoDeEmision } from '../modulos/core/contratos/facturacion-fel-ordenes.contratos.js';
+import { mediador } from '../modulos/core/mediador/contexto.js';
+import { documentoDePrueba } from '../modulos/facturacion-fel/pruebas/documentos-de-prueba.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { EntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
@@ -31,8 +36,41 @@ export async function fincaDePractica(entorno: EntornoApi, { usuario, nit, uso }
   await cuenta.propietario.post(`${CONEXIONES}/${conexionId}/probar`, {});
   expect((await cuenta.propietario.post(`${CONEXIONES}/${conexionId}/activar`, {})).estado).toBe(204);
   const [fila] = await comoPropietario<{ id: string }>('select id from core.usuarios where usuario = $1', [usuario]);
+  await comoPropietario(
+    `insert into libro_de_compras.datos_fiscales_de_empresa (empresa_id, tipo_de_persona, regimen_iva, regimen_isr)
+     values ($1, 'juridica', 'general', 'utilidades')`,
+    [cuenta.empresaId],
+  );
   return { ...cuenta, usuarioId: fila!.id, conexionId, nit: nit.replace('-', '') };
 }
+
+export const operadorDeLaFinca = ({ usuarioId, empresaId, cuentaId }: FincaDePractica): Operador => ({
+  usuarioId,
+  empresaId,
+  cuentaId,
+  esSuperacceso: false,
+});
+
+/** Corre algo como lo haría el dueño del documento: en su unidad de trabajo. */
+export const enLaFinca = <T>(finca: FincaDePractica, trabajo: () => Promise<T>) =>
+  dependenciasCompartidas().unidadDeTrabajo.ejecutar(operadorDeLaFinca(finca), trabajo);
+
+export function pedidoDeEmision(finca: FincaDePractica, cambios: Partial<PedidoDeEmision> = {}): PedidoDeEmision {
+  const documento = documentoDePrueba();
+  return {
+    recurso: 'dueno-de-prueba.ventas',
+    documentoId: randomUUID(),
+    conexionId: finca.conexionId,
+    documento: { ...documento, emisor: { ...documento.emisor, nit: finca.nit } },
+    topeDeConsumidorFinalCentavos: 250_000,
+    ...cambios,
+  };
+}
+
+export const emitir = async (finca: FincaDePractica, pedido = pedidoDeEmision(finca)) => ({
+  ...pedido,
+  ...(await mediador.enviar(operadorDeLaFinca(finca), 'facturacion-fel.solicitar_emision', pedido)),
+});
 
 /** La sentencia que crea una solicitud a mano, con un documento dueño inventado. */
 export function solicitudAMano(finca: FincaDePractica, cambios: Record<string, unknown> = {}) {

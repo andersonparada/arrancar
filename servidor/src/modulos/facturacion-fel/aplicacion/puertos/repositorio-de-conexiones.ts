@@ -18,6 +18,8 @@ export interface RepositorioDeConexiones {
   listar(): Promise<Conexion[]>;
   /** @returns `null` si no es de la empresa. Deja la fila tomada hasta el fin de la transacción. */
   buscar(id: string): Promise<Conexion | null>;
+  /** Como `buscar`, sin tomar la fila: para lo que no la cambia. */
+  consultar(id: string): Promise<Conexion | null>;
   crear(nueva: NuevaConexion): Promise<Conexion>;
   cambiar(id: string, cambios: CambiosDeConexion): Promise<void>;
   credenciales(conexionId?: string): Promise<CredencialGuardada[]>;
