@@ -10,7 +10,7 @@ function referencia({ notaSobre }: DocumentoNeutral): NodoXml[] {
   if (!notaSobre) return [];
   const contenido = nodo('cno:ReferenciasNota', {
     Version: '0.1',
-    NumeroAutorizacionDocumentoOrigen: notaSobre.autorizacion,
+    NumeroAutorizacionDocumentoOrigen: notaSobre.autorizacion.toUpperCase(),
     SerieDocumentoOrigen: notaSobre.serie,
     NumeroDocumentoOrigen: notaSobre.numero,
     FechaEmisionDocumentoOrigen: notaSobre.fechaDeEmision,

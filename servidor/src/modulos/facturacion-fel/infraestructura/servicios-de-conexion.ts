@@ -3,34 +3,11 @@ import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { deLaTransaccion } from '../../core/base-datos/columnas.js';
 import { bd } from '../../core/base-datos/conexion.js';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import { configuracion } from '../../core/configuracion/contexto.js';
 import { empresas } from '../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { usuariosSinTransaccion, verificadorDeCredencial } from '../../core/identidad/contexto.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { EmpresasDeLaInstalacion } from '../aplicacion/almacen-de-credenciales.js';
-import type { CertificadorFel } from '../aplicacion/puertos/certificador-fel.js';
-import type {
-  CertificadoresDisponibles,
-  ConfirmacionDeContrasena,
-  NitDeLaEmpresa,
-} from '../aplicacion/puertos/servicios-de-conexion.js';
-
-export class CertificadoresDeLaInstalacion implements CertificadoresDisponibles {
-  constructor(private readonly programados: ReadonlyMap<string, CertificadorFel>) {}
-
-  async habilitados(operador: Operador): Promise<CertificadorFel[]> {
-    const claves = await configuracion.lector.obtener<string[]>('facturacion-fel.certificadores.habilitados', operador);
-    return claves.flatMap((clave) => this.programados.get(clave) ?? []);
-  }
-
-  de(clave: string): CertificadorFel | null {
-    return this.programados.get(clave) ?? null;
-  }
-
-  segundosDeEspera(operador: Operador): Promise<number> {
-    return configuracion.lector.obtener<number>('facturacion-fel.envio.segundos_de_espera', operador);
-  }
-}
+import type { ConfirmacionDeContrasena, NitDeLaEmpresa } from '../aplicacion/puertos/servicios-de-conexion.js';
 
 /** La misma verificación con freno de intentos que usa la autorización de una segunda persona. */
 export class ConfirmacionDeContrasenaPropia implements ConfirmacionDeContrasena {
@@ -45,6 +22,14 @@ export class ConfirmacionDeContrasenaPropia implements ConfirmacionDeContrasena 
       perteneceALaEmpresa: () => Promise.resolve(true),
     });
   }
+}
+
+export async function nombreDeLaEmpresaEnCurso(): Promise<string> {
+  const [fila] = await transaccionEnCurso()
+    .select({ nombre: empresas.nombre })
+    .from(empresas)
+    .where(eq(empresas.id, sql`${deLaTransaccion.empresa()}`));
+  return fila!.nombre;
 }
 
 export class NitDeLaEmpresaDrizzle implements NitDeLaEmpresa {

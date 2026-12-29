@@ -37,7 +37,8 @@ describe('XML del documento', () => {
 
   it('la anulación es el archivo esperado', async () => {
     const xml = generarXmlDeAnulacion({
-      autorizacion: ORIGEN_DE_PRUEBA.autorizacion,
+      // Como la devuelve una columna `uuid` de PostgreSQL.
+      autorizacion: ORIGEN_DE_PRUEBA.autorizacion.toLowerCase(),
       nitDelEmisor: '12345679',
       idDelReceptor: '76543218',
       emitidoEn: '2027-01-04T10:15:00-06:00',
@@ -46,6 +47,15 @@ describe('XML del documento', () => {
     });
 
     await expect(xml.replace(/>(?=<)/g, '>\n')).toMatchFileSnapshot('esperados/anulacion.xml');
+  });
+
+  it('la referencia de una nota lleva la autorización en mayúsculas', () => {
+    const autorizacion = ORIGEN_DE_PRUEBA.autorizacion.toLowerCase();
+    const nota = documentoDePrueba({ tipoDte: 'NCRE', notaSobre: { ...ORIGEN_DE_PRUEBA, autorizacion } });
+
+    const xml = generarXmlDeDocumento(nota, []);
+
+    expect(xml).toContain(`NumeroAutorizacionDocumentoOrigen="${ORIGEN_DE_PRUEBA.autorizacion}"`);
   });
 
   it('escapa todo: ni <, &, ]]> ni las comillas abren nada; las tildes van tal cual', () => {

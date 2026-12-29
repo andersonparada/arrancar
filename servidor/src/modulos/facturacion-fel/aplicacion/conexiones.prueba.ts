@@ -121,6 +121,25 @@ describe('conexiones', () => {
     expect(repositorio.conexiones[0]).toMatchObject({ probadaEn: null, resultadoDeLaPrueba: null });
   });
 
+  it.each([
+    ['cambiar la credencial', () => guardar({ llave: 'nueva' }), 'cambiaron mientras se probaba'],
+    [
+      'cerrar la conexión',
+      () => new CerrarConexion(comunes()).ejecutar(operador, { conexionId: 'c1' }),
+      'no se puede probar',
+    ],
+  ])('%s durante la llamada descarta el resultado', async (_, mientras, mensaje) => {
+    await guardar();
+    const certificador = certificadores.de('traductor')!;
+    certificador.probarConexion = async () => {
+      await mientras();
+      return { correcta: true, mensaje: 'ok' };
+    };
+
+    await expect(probar()).rejects.toThrow(mensaje);
+    expect(repositorio.conexiones[0]).toMatchObject({ probadaEn: null, resultadoDeLaPrueba: null });
+  });
+
   it('una de operación no se activa mientras el catálogo esté por confirmar', async () => {
     repositorio.conexiones = [conexionDePrueba({ uso: 'operacion' })];
     await guardar();

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <dte:GTAnulacionDocumento xmlns:dte="http://www.sat.gob.gt/dte/fel/0.1.0" Version="0.1">
-<dte:SAT ClaseDocumento="dte">
+<dte:SAT>
 <dte:AnulacionDTE ID="DatosCertificados">
 <dte:DatosGenerales ID="DatosAnulacion" NumeroDocumentoAAnular="9F8A6B5C-1D2E-4F3A-9B8C-7D6E5F4A3B2C" NITEmisor="12345679" IDReceptor="76543218" FechaEmisionDocumentoAnular="2027-01-04T10:15:00-06:00" FechaHoraAnulacion="2027-01-05T09:00:00-06:00" MotivoAnulacion="Venta cancelada"/>
 </dte:AnulacionDTE>

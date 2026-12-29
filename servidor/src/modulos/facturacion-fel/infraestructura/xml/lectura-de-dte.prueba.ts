@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { documentoDePrueba, lineaDePrueba, ORIGEN_DE_PRUEBA } from '../../pruebas/documentos-de-prueba.js';
 import { avisosDeCertificacion, compararDte, dteEsperado } from '../../dominio/xml/comparar-dte.js';
-import { generarXmlDeDocumento } from '../../dominio/xml/generar-xml.js';
+import { comprobarEstructura } from '../../dominio/xml/comprobar-estructura.js';
+import { ANULACION } from '../../dominio/xml/estructura.js';
+import { generarXmlDeAnulacion, generarXmlDeDocumento } from '../../dominio/xml/generar-xml.js';
 import { leerDte } from '../../dominio/xml/leer-dte.js';
 import { LectorDeXmlConXmldom } from './lector-de-xml.xmldom.js';
 
@@ -41,6 +43,56 @@ describe('lectura y comparación del DTE', () => {
 
     expect(compararDte(dteEsperado(nota), leido)).toEqual([]);
     expect(leido.autorizacionDeOrigen).toBe(AUTORIZACION);
+  });
+
+  it('la autorización de origen se compara sin distinguir mayúsculas', () => {
+    const nota = documentoDePrueba({ tipoDte: 'NCRE', notaSobre: ORIGEN_DE_PRUEBA });
+    const minusculas = generarXmlDeDocumento(nota, []).replace(AUTORIZACION, AUTORIZACION.toLowerCase());
+
+    expect(compararDte(dteEsperado(nota), leer(minusculas))).toEqual([]);
+  });
+
+  it.each([
+    ['el impuesto de la línea', /<dte:Impuesto>.*?<\/dte:Impuesto>/],
+    ['el total del impuesto', /<dte:TotalImpuesto [^>]*\/>/],
+  ])('rechaza repetido %s', (_, patron) => {
+    const repetido = xml.replace(patron, (uno) => uno + uno.replace('120.000000', '999.000000'));
+
+    expect(repetido).not.toBe(xml);
+    expect(() => leer(repetido)).toThrow('falta o está repetido');
+  });
+
+  it.each([
+    ['en la línea', '>IVA</dte:NombreCorto>', '>OTRO</dte:NombreCorto>'],
+    ['en el total', 'NombreCorto="IVA"', 'NombreCorto="OTRO"'],
+  ])('rechaza otro impuesto %s', (_, de, a) => {
+    expect(() => cambiar(de, a)).toThrow('solo admite IVA');
+  });
+
+  it('rechaza dos referencias al documento de origen', () => {
+    const nota = documentoDePrueba({ tipoDte: 'NCRE', notaSobre: ORIGEN_DE_PRUEBA });
+    const doble = generarXmlDeDocumento(nota, []).replace(/<dte:Complemento .*?<\/dte:Complemento>/, '$&$&');
+
+    expect(() => leer(doble)).toThrow('más de una referencia');
+  });
+
+  it('una anulación ya certificada cumple su estructura', () => {
+    const anulacion = generarXmlDeAnulacion({
+      autorizacion: AUTORIZACION,
+      nitDelEmisor: '12345679',
+      idDelReceptor: '76543218',
+      emitidoEn: '2027-01-04T10:15:00-06:00',
+      anuladoEn: '2027-01-05T09:00:00-06:00',
+      motivo: 'Venta cancelada',
+    }).replace(
+      '</dte:AnulacionDTE>',
+      '<dte:Certificacion><dte:NITCertificador>76543218</dte:NITCertificador>' +
+        '<dte:NombreCertificador>Simulador</dte:NombreCertificador>' +
+        '<dte:FechaHoraCertificacion>2027-01-05T09:00:02-06:00</dte:FechaHoraCertificacion>' +
+        '</dte:Certificacion></dte:AnulacionDTE>',
+    );
+
+    expect(() => comprobarEstructura(lector.leer(Buffer.from(anulacion)), ANULACION)).not.toThrow();
   });
 
   it('lee el certificado, sin mirar la firma ni la adenda, y coincide', () => {

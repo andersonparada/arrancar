@@ -1,4 +1,5 @@
 import { comprobarEstructura } from './comprobar-estructura.js';
+import { XmlDeDteNoValido } from './errores.js';
 import { DOCUMENTO } from './estructura.js';
 import type { NodoXml } from './nodo.js';
 
@@ -67,9 +68,14 @@ function certificacion(dte: NodoXml | undefined): CertificacionLeida | null {
   };
 }
 
-const origenDe = (emision: NodoXml) =>
-  hijosDe(bajar(emision, 'Complementos'), 'dte:Complemento').flatMap((c) => hijosDe(c, 'cno:ReferenciasNota'))[0]
-    ?.atributos.NumeroAutorizacionDocumentoOrigen ?? '';
+function origenDe(emision: NodoXml): string {
+  const complementos = hijosDe(bajar(emision, 'Complementos'), 'dte:Complemento');
+  const referencias = complementos.flatMap((c) => hijosDe(c, 'cno:ReferenciasNota'));
+  if (referencias.length > 1) {
+    throw new XmlDeDteNoValido('El XML trae más de una referencia al documento que corrige.');
+  }
+  return referencias[0]?.atributos.NumeroAutorizacionDocumentoOrigen ?? '';
+}
 
 /**
  * Lo que dice un XML de DTE, ya comprobado contra la tabla de estructura.

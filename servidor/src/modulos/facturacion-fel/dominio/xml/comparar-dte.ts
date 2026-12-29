@@ -51,8 +51,15 @@ function diferenciasDeLinea(esperada: LineaLeida, recibida: LineaLeida, indice: 
   return [...texto, ...montos].map((campo) => `lineas.${indice}.${campo}`);
 }
 
+/** Un UUID es el mismo escrito en mayúsculas o en minúsculas. */
+const conOrigenEnMayusculas = (dte: DteLeido): DteLeido => ({
+  ...dte,
+  autorizacionDeOrigen: dte.autorizacionDeOrigen.toUpperCase(),
+});
+
 /** Los campos en que lo recibido no dice lo mismo que lo esperado; vacío si coinciden. */
-export function compararDte(esperado: DteLeido, recibido: DteLeido): string[] {
+export function compararDte(deseado: DteLeido, llegado: DteLeido): string[] {
+  const [esperado, recibido] = [conOrigenEnMayusculas(deseado), conOrigenEnMayusculas(llegado)];
   const textos = CAMPOS_DE_TEXTO.filter((campo) => esperado[campo] !== recibido[campo]);
   const montos = (['totalDeIva', 'granTotal'] as const).filter((c) => !mismoValor(esperado[c], recibido[c]));
   if (esperado.lineas.length !== recibido.lineas.length) return [...textos, 'lineas', ...montos];

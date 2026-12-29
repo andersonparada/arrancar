@@ -15,6 +15,13 @@ export async function exigirConexion(repositorio: RepositorioDeConexiones, id: s
 export const contextoDeCredencial = (empresaId: string, conexionId: string, campo: string) =>
   `facturacion-fel.credenciales|${empresaId}|${conexionId}|${campo}`;
 
+/** Cambia cuando se escribe cualquiera de las credenciales: cada cifrado lleva su propio vector. */
+export const huellaDeCredenciales = (guardadas: readonly CredencialGuardada[]) =>
+  guardadas
+    .map(({ campo, iv, cifrado }) => `${campo}|${iv.toString('base64')}|${cifrado.toString('base64')}`)
+    .sort()
+    .join();
+
 interface Descifrado {
   operador: Pick<Operador, 'empresaId'>;
   cifrador: CifradorDeSecretos;

@@ -9,6 +9,10 @@ export interface Elemento {
   opcionales?: readonly string[];
   /** Lleva texto en vez de hijos. */
   texto?: true;
+  /** El único texto que se admite. */
+  valor?: string;
+  /** Atributos que solo admiten ese valor. */
+  fijos?: Readonly<Record<string, string>>;
   hijos?: readonly Hijo[];
 }
 
@@ -50,9 +54,11 @@ const frase: Elemento = {
   opcionales: ['NumeroResolucion', 'FechaResolucion'],
 };
 
+/** La primera versión solo emite IVA: uno por línea y un solo total, para que nada se lea «el primero y ya». */
 const impuesto = grupo(
   'dte:Impuesto',
-  ...['NombreCorto', 'CodigoUnidadGravable', 'MontoGravable', 'MontoImpuesto'].map((n) => uno(texto(`dte:${n}`))),
+  uno({ ...texto('dte:NombreCorto'), valor: 'IVA' }),
+  ...['CodigoUnidadGravable', 'MontoGravable', 'MontoImpuesto'].map((n) => uno(texto(`dte:${n}`))),
 );
 
 const item: Elemento = {
@@ -62,7 +68,7 @@ const item: Elemento = {
     ...['Cantidad', 'UnidadMedida', 'Descripcion', 'PrecioUnitario', 'Precio', 'Descuento'].map((n) =>
       uno(texto(`dte:${n}`)),
     ),
-    opcional(grupo('dte:Impuestos', varios(impuesto))),
+    opcional(grupo('dte:Impuestos', uno(impuesto))),
     uno(texto('dte:Total')),
   ],
 };
@@ -72,7 +78,11 @@ const totales = grupo(
   opcional(
     grupo(
       'dte:TotalImpuestos',
-      varios({ nombre: 'dte:TotalImpuesto', atributos: ['NombreCorto', 'TotalMontoImpuesto'] }),
+      uno({
+        nombre: 'dte:TotalImpuesto',
+        atributos: ['NombreCorto', 'TotalMontoImpuesto'],
+        fijos: { NombreCorto: 'IVA' },
+      }),
     ),
   ),
   uno(texto('dte:GranTotal')),
@@ -118,10 +128,10 @@ const datosDeEmision: Elemento = {
   ],
 };
 
-const raiz = (nombre: string, contenedor: Elemento): Elemento => ({
+const raiz = (nombre: string, contenedor: Elemento, atributosDeSat: readonly string[] = []): Elemento => ({
   nombre,
   atributos: ['Version'],
-  hijos: [uno({ nombre: 'dte:SAT', atributos: ['ClaseDocumento'], hijos: [uno(contenedor)] })],
+  hijos: [uno({ nombre: 'dte:SAT', atributos: atributosDeSat, hijos: [uno(contenedor)] })],
 });
 
 /** Lo agrega el certificador; el que escribimos no lo lleva. */
@@ -133,11 +143,17 @@ const certificacion = grupo(
   uno(texto('dte:FechaHoraCertificacion')),
 );
 
-export const DOCUMENTO = raiz('dte:GTDocumento', {
-  nombre: 'dte:DTE',
-  atributos: ['ID'],
-  hijos: [uno(datosDeEmision), opcional(certificacion)],
-});
+export const DOCUMENTO = raiz(
+  'dte:GTDocumento',
+  { nombre: 'dte:DTE', atributos: ['ID'], hijos: [uno(datosDeEmision), opcional(certificacion)] },
+  ['ClaseDocumento'],
+);
+
+/** La de la anulación no trae número de autorización. */
+const certificacionDeAnulacion = grupo(
+  'dte:Certificacion',
+  ...['NITCertificador', 'NombreCertificador', 'FechaHoraCertificacion'].map((n) => uno(texto(`dte:${n}`))),
+);
 
 export const ANULACION = raiz('dte:GTAnulacionDocumento', {
   nombre: 'dte:AnulacionDTE',
@@ -155,5 +171,6 @@ export const ANULACION = raiz('dte:GTAnulacionDocumento', {
         'MotivoAnulacion',
       ],
     }),
+    opcional(certificacionDeAnulacion),
   ],
 });

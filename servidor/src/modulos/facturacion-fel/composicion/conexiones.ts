@@ -1,5 +1,8 @@
 import type { DependenciasCompartidas } from '../../core/compartido/aplicacion/dependencias-compartidas.js';
 import { ClienteHttpsSaliente } from '../../core/compartido/infraestructura/cliente-http-saliente.https.js';
+import { configuracion } from '../../core/configuracion/contexto.js';
+import { AvisosDeLaCuentaDrizzle } from '../../core/identidad/infraestructura/persistencia/avisos-de-la-cuenta.drizzle.js';
+import { RepositorioUsuariosDrizzle } from '../../core/identidad/infraestructura/persistencia/repositorio-usuarios.drizzle.js';
 import { cifradorDeSecretos as cifrador } from '../../core/secretos/contexto.js';
 import { AlmacenDeCredenciales } from '../aplicacion/almacen-de-credenciales.js';
 import { ActivarConexion } from '../aplicacion/casos-uso/conexiones/activar-conexion.js';
@@ -13,14 +16,15 @@ import { ProbarConexion } from '../aplicacion/casos-uso/conexiones/probar-conexi
 import { RetirarConexion } from '../aplicacion/casos-uso/conexiones/retirar-conexion.js';
 import { ConexionesControlador } from '../http/conexiones.controlador.js';
 import { AvisoDeCredencialPorCorreo } from '../infraestructura/aviso-de-credencial.js';
+import { CertificadoresDeLaInstalacion } from '../infraestructura/certificadores/certificadores-de-la-instalacion.js';
 import { crearCertificadores } from '../infraestructura/certificadores/indice.js';
 import { RepositorioDeConexionesDrizzle } from '../infraestructura/persistencia/repositorio-de-conexiones.drizzle.js';
 import { RepositorioDelEmisorDrizzle } from '../infraestructura/persistencia/repositorio-del-emisor.drizzle.js';
 import {
-  CertificadoresDeLaInstalacion,
   ConfirmacionDeContrasenaPropia,
   EmpresasDeLaInstalacionDrizzle,
   NitDeLaEmpresaDrizzle,
+  nombreDeLaEmpresaEnCurso,
 } from '../infraestructura/servicios-de-conexion.js';
 
 /** Lo anota en el registro de secretos para el recifrado al rotar la llave. */
@@ -29,13 +33,23 @@ export function almacenDeCredenciales({ unidadDeTrabajo }: DependenciasCompartid
   return new AlmacenDeCredenciales({ empresas, unidadDeTrabajo, repositorio: new RepositorioDeConexionesDrizzle() });
 }
 
+const avisoDeCredencial = (compartidas: DependenciasCompartidas) =>
+  new AvisoDeCredencialPorCorreo({
+    bandeja: compartidas.bandeja,
+    unidadDeTrabajo: compartidas.unidadDeTrabajo,
+    avisos: new AvisosDeLaCuentaDrizzle(),
+    usuarios: new RepositorioUsuariosDrizzle(),
+    nombreDeLaEmpresa: nombreDeLaEmpresaEnCurso,
+  });
+
 export function controladorDeConexiones(compartidas: DependenciasCompartidas): ConexionesControlador {
   const { unidadDeTrabajo, auditoria, reloj } = compartidas;
   const comunes = { unidadDeTrabajo, auditoria, repositorio: new RepositorioDeConexionesDrizzle() };
-  const certificadores = new CertificadoresDeLaInstalacion(crearCertificadores(new ClienteHttpsSaliente()));
+  const programados = crearCertificadores(new ClienteHttpsSaliente());
+  const certificadores = new CertificadoresDeLaInstalacion(programados, configuracion.lector);
   const conCertificadores = { ...comunes, certificadores, nit: new NitDeLaEmpresaDrizzle() };
   const confirmacion = new ConfirmacionDeContrasenaPropia();
-  const aviso = new AvisoDeCredencialPorCorreo(compartidas);
+  const aviso = avisoDeCredencial(compartidas);
   return new ConexionesControlador({
     certificadores: new ListarCertificadores(certificadores),
     listar: new ListarConexiones(conCertificadores),

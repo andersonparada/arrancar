@@ -16,16 +16,15 @@ export function generarXmlDeDocumento(documento: DocumentoNeutral, frases: reado
 export function generarXmlDeAnulacion(anulacion: AnulacionNeutral): string {
   const datos = nodo('dte:DatosGenerales', {
     ID: 'DatosAnulacion',
-    NumeroDocumentoAAnular: anulacion.autorizacion,
+    // El esquema de la SAT solo admite el UUID en mayúsculas; PostgreSQL lo devuelve en minúsculas.
+    NumeroDocumentoAAnular: anulacion.autorizacion.toUpperCase(),
     NITEmisor: anulacion.nitDelEmisor,
     IDReceptor: anulacion.idDelReceptor,
     FechaEmisionDocumentoAnular: anulacion.emitidoEn,
     FechaHoraAnulacion: anulacion.anuladoEn,
     MotivoAnulacion: anulacion.motivo,
   });
-  const sat = nodo('dte:SAT', { ClaseDocumento: 'dte' }, [
-    nodo('dte:AnulacionDTE', { ID: 'DatosCertificados' }, [datos]),
-  ]);
+  const sat = nodo('dte:SAT', {}, [nodo('dte:AnulacionDTE', { ID: 'DatosCertificados' }, [datos])]);
   const raiz = nodo('dte:GTAnulacionDocumento', { Version: '0.1' }, [sat]);
   comprobarEstructura(raiz, ANULACION);
   return escribirXml(raiz, { dte: ESPACIO_DE_LA_ANULACION });

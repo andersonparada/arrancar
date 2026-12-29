@@ -16,9 +16,9 @@ const entero = (clave: string, predeterminado: number, descripcion: string) =>
 export const CONFIGURACION_DE_FACTURACION_FEL: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'facturacion-fel.certificadores.habilitados',
-    descripcion: 'Certificadores que se pueden conectar en esta instalación.',
-    esquema: z.array(z.string()),
-    predeterminado: ['simulador'],
+    descripcion: 'Certificadores que se pueden conectar en esta instalación. Sin valor, todos los programados.',
+    esquema: z.array(z.string()).nullable(),
+    predeterminado: null,
     ...DE_LA_INSTALACION,
   }),
   entero('facturacion-fel.envio.segundos_de_espera', 30, 'Segundos que se espera la respuesta del certificador.'),

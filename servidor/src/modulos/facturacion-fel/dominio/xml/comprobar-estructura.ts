@@ -14,6 +14,12 @@ function comprobarAtributos(nodo: NodoXml, { atributos = [], opcionales = [] }: 
   if (sobra) fallar(`${nodo.nombre} trae el atributo desconocido ${sobra}`);
 }
 
+function comprobarValoresFijos(nodo: NodoXml, { fijos = {}, valor }: Elemento): void {
+  const distinto = Object.keys(fijos).find((nombre) => nodo.atributos[nombre] !== fijos[nombre]);
+  if (distinto) fallar(`${nodo.nombre} solo admite ${fijos[distinto]} en ${distinto}`);
+  if (valor !== undefined && nodo.texto !== valor) fallar(`${nodo.nombre} solo admite ${valor}`);
+}
+
 /** Cuántos hijos seguidos, desde `inicio`, son de este tipo. */
 function seguidos(hijos: readonly NodoXml[], inicio: number, nombre: string): number {
   let fin = inicio;
@@ -46,6 +52,7 @@ function comprobarHijos(nodo: NodoXml, hijos: readonly Hijo[]): void {
 export function comprobarEstructura(nodo: NodoXml, elemento: Elemento): void {
   if (nodo.nombre !== elemento.nombre) fallar(`se esperaba ${elemento.nombre} y vino ${nodo.nombre}`);
   comprobarAtributos(nodo, elemento);
+  comprobarValoresFijos(nodo, elemento);
   if (elemento.texto) {
     if (nodo.hijos.length > 0) fallar(`${nodo.nombre} solo lleva texto`);
     return;
