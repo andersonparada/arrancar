@@ -1,0 +1,5 @@
+CREATE INDEX "solicitudes_pdf_idx" ON "facturacion_fel"."solicitudes" USING btree ("pdf_archivo_id") WHERE "facturacion_fel"."solicitudes"."pdf_archivo_id" is not null;--> statement-breakpoint
+CREATE INDEX "solicitudes_anulada_idx" ON "facturacion_fel"."solicitudes" USING btree ("solicitud_anulada_id") WHERE "facturacion_fel"."solicitudes"."solicitud_anulada_id" is not null;--> statement-breakpoint
+CREATE INDEX "solicitudes_reemplaza_idx" ON "facturacion_fel"."solicitudes" USING btree ("reemplaza_a_id") WHERE "facturacion_fel"."solicitudes"."reemplaza_a_id" is not null;--> statement-breakpoint
+CREATE INDEX "solicitudes_cuenta_idx" ON "facturacion_fel"."solicitudes" USING btree ("cuenta_id");--> statement-breakpoint
+CREATE INDEX "solicitudes_solicitada_por_idx" ON "facturacion_fel"."solicitudes" USING btree ("solicitada_por");

@@ -358,6 +358,20 @@
       "when": 1798522782222,
       "tag": "0050_fel_c1_certificador",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798523539053,
+      "tag": "0051_fel_c2_certificaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798523543367,
+      "tag": "0052_fel_c2_reglas",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,17 @@
 import { sql } from 'drizzle-orm';
-import { boolean, char, date, integer, jsonb, numeric, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  char,
+  check,
+  date,
+  integer,
+  jsonb,
+  numeric,
+  text,
+  timestamp,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 import { politicaPorAlcanceOSi } from '../../../core/base-datos/alcance.js';
 import {
   autoria,
@@ -49,6 +61,20 @@ const LAS_PROPIAS_EN_LA_DIRECTA = `clase_de_caja = 'directa' and vendida_por = $
 export const seVeSiSeVeSuVenta = (tabla: 'pagos_de_venta' | 'retenciones_de_venta'): string =>
   `clase_de_caja = 'directa' and exists (select 1 from cuentas_por_cobrar.ventas v where v.id = ${tabla}.venta_id)`;
 
+export const CLASES_DE_RECEPTOR = ['nit', 'cui', 'cf'] as const;
+export type ClaseDeReceptor = (typeof CLASES_DE_RECEPTOR)[number];
+
+const restriccionesDelReceptor = (t: Record<'claseDeReceptor' | 'nombreDelReceptor', AnyPgColumn>) => [
+  check(
+    'ventas_clase_de_receptor_valida',
+    sql`${t.claseDeReceptor} is null or ${t.claseDeReceptor} in ('nit', 'cui', 'cf')`,
+  ),
+  check(
+    'ventas_nombre_del_receptor_largo',
+    sql`${t.nombreDelReceptor} is null or length(${t.nombreDelReceptor}) between 1 and 200`,
+  ),
+];
+
 /**
  * Una venta (§9.8, §24, §25): de contado, a crédito o mixta, formal (con FEL) o de control. Nunca se borra: se anula con
  * motivo y conserva su número y su DTE. Los datos del DTE viven en `certificaciones_fel`; la venta solo apunta a ella,
@@ -84,6 +110,11 @@ export const ventas = esquemaCuentasPorCobrar.table(
     clienteId: uuid(),
     nombreDelCliente: text().notNull(),
     nitReceptor: text(),
+    /** Los tres de abajo solo en lo que se certifica desde la venta (con certificador). */
+    claseDeReceptor: text().$type<ClaseDeReceptor>(),
+    nombreDelReceptor: text(),
+    /** La fecha del DTE, aparte de la de la venta y de la entrega. */
+    fechaDeEmision: date(),
     condicion: text().$type<CondicionDeVenta>().notNull(),
     subtotal: numeric({ precision: 14, scale: 2 }).notNull(),
     descuento: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
@@ -128,6 +159,7 @@ export const ventas = esquemaCuentasPorCobrar.table(
     ...llavesDeCliente(t),
     ...llavesDeCartera(t),
     ...llavesDeCertificacion(t),
+    ...restriccionesDelReceptor(t),
     ...llavesDeAnulacionEInventario(t),
     ...unicos(t),
     ...indices(t),

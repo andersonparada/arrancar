@@ -31,7 +31,7 @@ export interface CertificacionGuardada {
   documentoDeLibroId: string | null;
   nitDelEmisor?: string;
   verificacion: string;
-  estadoSat: 'vigente' | 'anulado';
+  estadoSat: 'vigente' | 'anulado' | 'rechazado';
 }
 
 /**
