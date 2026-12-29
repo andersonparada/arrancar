@@ -1,4 +1,4 @@
-import { DatoInvalido } from '../../core/compartido/dominio/errores.js';
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 
@@ -30,6 +30,15 @@ export interface PropiedadesDeRubro extends DatosDeRubro {
 /** Un dato del rubro no cumple sus reglas. */
 export class RubroInvalido extends DatoInvalido {
   readonly codigo = 'rubro_invalido';
+}
+
+/** Un rubro que ya está en un presupuesto no cambia lo que mide. */
+export class RubroConRenglones extends ReglaDeNegocioInfringida {
+  readonly codigo = 'rubro_con_renglones';
+
+  constructor() {
+    super('El rubro ya está en un presupuesto: no se puede cambiar lo que mide.');
+  }
 }
 
 /** @throws RubroInvalido si el texto pasa del largo permitido. */

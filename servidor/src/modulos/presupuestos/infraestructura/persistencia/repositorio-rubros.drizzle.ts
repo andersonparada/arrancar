@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioRubros } from '../../aplicacion/puertos/repositorio-rubros.js';
 import type { Rubro, RubroId } from '../../dominio/rubro.js';
+import { renglones } from './renglones.tablas.js';
 import { mapeadorDeRubro } from './rubro.mapeador.js';
 import { rubros } from './rubros.tablas.js';
 
@@ -14,6 +15,15 @@ export class RepositorioRubrosDrizzle implements RepositorioRubros {
 
   async agregar(rubro: Rubro): Promise<void> {
     await transaccionEnCurso().insert(rubros).values(mapeadorDeRubro.aFila(rubro));
+  }
+
+  async tieneRenglones(id: RubroId): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: renglones.id })
+      .from(renglones)
+      .where(eq(renglones.rubroId, id.valor))
+      .limit(1);
+    return fila !== undefined;
   }
 
   async guardar(rubro: Rubro): Promise<void> {

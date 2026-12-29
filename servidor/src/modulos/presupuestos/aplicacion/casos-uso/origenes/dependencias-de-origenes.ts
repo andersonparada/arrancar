@@ -4,6 +4,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import type { OrigenesDto } from '../../dto/origenes.dto.js';
 import type { CatalogoDeOrigenes } from '../../puertos/catalogo-de-origenes.js';
+import type { RepositorioPresupuestos } from '../../puertos/repositorio-presupuestos.js';
 import type { OrigenesLigados, RepositorioOrigenes } from '../../puertos/repositorio-origenes.js';
 import type { RepositorioRubros } from '../../puertos/repositorio-rubros.js';
 
@@ -14,6 +15,7 @@ export interface DependenciasDeOrigenes {
   origenes: RepositorioOrigenes;
   catalogo: CatalogoDeOrigenes;
   modulosActivos: ModulosActivosDeLaCuenta;
+  presupuestos: Pick<RepositorioPresupuestos, 'hayAprobados'>;
 }
 
 /** Qué clases de origen puede ver y elegir la cuenta según sus módulos. */

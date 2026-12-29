@@ -8,6 +8,20 @@
       "when": 1798513832249,
       "tag": "0000_pres_a1_rubros_y_origenes",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798514409587,
+      "tag": "0001_pres_a2_presupuestos",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798514411154,
+      "tag": "0002_pres_a2_disparadores",
+      "breakpoints": true
     }
   ]
 }

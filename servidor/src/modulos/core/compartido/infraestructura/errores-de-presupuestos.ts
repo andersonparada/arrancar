@@ -15,3 +15,13 @@ export const UNICOS_DE_PRESUPUESTOS: Readonly<Record<string, { mensaje: string; 
     campo: 'conceptoIds',
   },
 };
+
+/** Lo que rechazan los disparadores (`AR010`): el mensaje de la base es la clave. */
+export const PROTECCIONES_DE_PRESUPUESTOS: Readonly<Record<string, string>> = {
+  presupuesto_no_editable: 'El presupuesto ya está aprobado: cámbielo con una ampliación, una reducción o un traslado.',
+  cambio_sin_aprobar: 'Solo un presupuesto aprobado se amplía, se reduce o se traslada.',
+};
+
+export const EXCLUSIONES_DE_PRESUPUESTOS: Readonly<Record<string, string>> = {
+  presupuestos_principal_sin_traslape: 'Otro presupuesto ya es el principal en alguno de esos meses.',
+};

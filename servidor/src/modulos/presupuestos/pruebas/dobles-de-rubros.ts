@@ -25,6 +25,12 @@ export class RubrosEnMemoria implements RepositorioRubros, ConsultasRubros {
     this.registros.set(rubro.id.valor, rubro);
   }
 
+  usados = new Set<string>();
+
+  async tieneRenglones(id: RubroId): Promise<boolean> {
+    return this.usados.has(id.valor);
+  }
+
   async listar(): Promise<RubroDto[]> {
     const porNombre = (a: RubroDto, b: RubroDto) => a.orden - b.orden || a.nombre.localeCompare(b.nombre);
     return [...this.registros.values()].map(aDto).sort(porNombre);

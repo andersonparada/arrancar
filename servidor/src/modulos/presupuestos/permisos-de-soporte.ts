@@ -1,7 +1,9 @@
 import type { PermisosDeSoporte } from '../core/modulos-sistema/definicion-modulo.js';
 
-/** Soporte deja listo el catálogo de rubros; lo demás le toca a la empresa. */
+/** Soporte deja listo el catálogo de rubros; cuánto se presupuesta y qué se aprueba lo decide la empresa. */
 export const permisosDeSoporte: PermisosDeSoporte = {
   configura: { 'presupuestos.rubros': ['crear', 'editar', 'importar'] },
-  soloEmpresa: {},
+  soloEmpresa: {
+    'presupuestos.presupuestos': ['crear', 'editar', 'eliminar', 'aprobar', 'importar'],
+  },
 };

@@ -9082,3 +9082,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   constancia solo se anula. El cálculo de las partidas de cierre y de traslado queda en el dominio, con los casos del
   diseño. Todavía no se puede cerrar un año: los permisos quedan en preparación hasta CA-8. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-6 y CA-7: cómo quedó».
+- **2026-12-28 · PRES-A1 y PRES-A2 (Presupuestos, servidor).** Módulo nuevo `presupuestos`, apagado de fábrica y sin
+  pantallas: rubros con sus cuentas y conceptos, presupuestos por mes con renglones, aprobación, ampliaciones,
+  reducciones, traslados, copia y Excel; lo aprobado lo protege la base. En su propia rama: no va a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A1 y
+  PRES-A2: cómo quedó».

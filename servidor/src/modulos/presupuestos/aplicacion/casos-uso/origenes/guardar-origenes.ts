@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { OrigenDeRubroInvalido } from '../../../dominio/origenes-de-rubro.js';
 import type { OrigenesDto, SolicitudDeOrigenes } from '../../dto/origenes.dto.js';
 import type { OrigenesLigados } from '../../puertos/repositorio-origenes.js';
 import { rubroExistente } from '../rubros/dependencias-de-rubros.js';
@@ -31,12 +32,19 @@ export class GuardarOrigenes {
       const { mide } = rubro.instantanea();
       const nuevos = await origenesValidados(catalogo, solicitud, { mide, actuales, visibles });
       if (!sinCambios(actuales, nuevos)) {
+        await this.exigirMotivo(solicitud.motivo);
         const anterior = await describirOrigenes(catalogo, visibles, actuales);
         await origenes.reemplazar(rubro, nuevos);
         await this.auditar(rubroId, anterior, solicitud.motivo);
       }
       return describirOrigenes(catalogo, visibles, nuevos);
     });
+  }
+
+  /** Con un presupuesto aprobado, cambiar de dónde sale lo real cambia lo que se comparó: hace falta el porqué. */
+  private async exigirMotivo(motivo: string | null | undefined): Promise<void> {
+    if (!motivo && (await this.dependencias.presupuestos.hayAprobados()))
+      throw new OrigenDeRubroInvalido('Ya hay un presupuesto aprobado: escriba el motivo del cambio.');
   }
 
   private auditar(rubroId: string, anterior: OrigenesDto, motivo: string | null | undefined): Promise<void> {

@@ -28,9 +28,10 @@ const solicitud = (cambios: Partial<SolicitudDeRubro> = {}): SolicitudDeRubro =>
 });
 
 let auditoria: AuditoriaEnMemoria;
+let registros: RubrosEnMemoria;
 
 function casosDeUso() {
-  const registros = new RubrosEnMemoria();
+  registros = new RubrosEnMemoria();
   auditoria = new AuditoriaEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -74,6 +75,14 @@ describe('rubros', () => {
     });
 
     expect(cambiado.nombre).toBe('Registro cambiado');
+  });
+
+  it('ya presupuestado no cambia lo que mide', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    registros.usados.add(creado.id);
+    const cambio = { rubroId: creado.id, solicitud: solicitud({ mide: 'gasto' }) };
+
+    await expect(casos.actualizar.ejecutar(operador, cambio)).rejects.toThrow('cambiar lo que mide');
   });
 
   it('avisa si no existe o es de otra empresa', async () => {

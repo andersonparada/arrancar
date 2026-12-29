@@ -10,9 +10,24 @@ está programado.
 |---|---|---|
 | Rubros, con Excel | `/api/presupuestos/rubros` | Se inactivan |
 | Cuentas y conceptos de un rubro | `/api/presupuestos/rubros/:id/origenes` | Se quitan, con auditoría |
+| Presupuestos | `/api/presupuestos/presupuestos` (más `aprobar`, `principal` y `copiar`) | Solo un borrador |
+| Renglones, con Excel | `…/:id/renglones` | Solo en borrador, con auditoría |
+| Ampliaciones, reducciones y traslados | `…/:id/cambios` | No se borran |
 
-Los permisos y la configuración quedan **en preparación** hasta que existan las pantallas (paso A3): no se ofrecen a
-ningún rol.
+## Reglas que también garantiza la base
+
+- Nada nace aprobado; lo aprobado no se reescribe, no vuelve a borrador ni se elimina (disparadores).
+- Los renglones solo cambian en borrador; los cambios, solo en un aprobado y solo se agregan.
+- Un solo presupuesto principal en cada mes (restricción de exclusión).
+- Una cuenta está en un solo rubro; un concepto, en uno por cada cosa que se mide.
+
+## Permisos y configuración
+
+`presupuestos.rubros.{ver,crear,editar,importar,exportar}` y
+`presupuestos.presupuestos.{ver,crear,editar,eliminar,aprobar,importar,exportar}`.
+`presupuestos.cambios.exigir_motivo` (empresa, auditada, apagada de fábrica).
+
+Todo queda **en preparación** hasta que existan las pantallas (paso A3): no se ofrece a ningún rol.
 
 ## Con módulos apagados
 

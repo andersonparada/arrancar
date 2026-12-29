@@ -27,6 +27,7 @@ let rubros: RubrosEnMemoria;
 let catalogo: CatalogoDeOrigenesEnMemoria;
 let modulos: ModulosDeLaCuentaDePrueba;
 let auditoria: AuditoriaEnMemoria;
+let hayAprobados = false;
 let dependencias: ConstructorParameters<typeof GuardarOrigenes>[0];
 
 beforeEach(() => {
@@ -43,7 +44,9 @@ beforeEach(() => {
     origenes: new OrigenesEnMemoria(),
     catalogo,
     modulosActivos: modulos,
+    presupuestos: { hayAprobados: async () => hayAprobados },
   };
+  hayAprobados = false;
 });
 
 async function rubro(mide: MedidaDeRubro = 'gasto'): Promise<string> {
@@ -69,6 +72,13 @@ describe('orígenes de un rubro', () => {
       conceptos: [combustible],
     });
     expect(auditoria.acciones()).toEqual(['presupuestos.rubros:corregir']);
+  });
+
+  it('con un presupuesto aprobado pide el motivo', async () => {
+    const id = await rubro();
+    hayAprobados = true;
+
+    await expect(guardar(id, { cuentaIds: [cuenta.id] })).rejects.toThrow('escriba el motivo');
   });
 
   it('un rubro de compras no admite cuentas', async () => {

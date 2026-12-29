@@ -7,6 +7,7 @@ import { OrigenesControlador } from '../http/origenes.controlador.js';
 import { rutasOrigenes } from '../http/origenes.rutas.js';
 import { CatalogoDeOrigenesDrizzle } from '../infraestructura/persistencia/catalogo-de-origenes.drizzle.js';
 import { RepositorioOrigenesDrizzle } from '../infraestructura/persistencia/repositorio-origenes.drizzle.js';
+import { RepositorioPresupuestosDrizzle } from '../infraestructura/persistencia/repositorio-presupuestos.drizzle.js';
 import { RepositorioRubrosDrizzle } from '../infraestructura/persistencia/repositorio-rubros.drizzle.js';
 
 /** Raíz de composición de los orígenes de los rubros. */
@@ -19,6 +20,7 @@ export function rutasDeOrigenes() {
     origenes: new RepositorioOrigenesDrizzle(),
     catalogo: new CatalogoDeOrigenesDrizzle(),
     modulosActivos: new ModulosActivosDeLaCuentaEnRegistro(),
+    presupuestos: new RepositorioPresupuestosDrizzle(),
   };
   return rutasOrigenes(
     new OrigenesControlador({

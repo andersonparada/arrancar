@@ -1,0 +1,71 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { proteger } from '../../core/compartido/http/guardias.js';
+import type { PresupuestosControlador } from './presupuestos.controlador.js';
+import {
+  esquemaAprobacion,
+  esquemaCopia,
+  esquemaParamsPresupuesto,
+  esquemaPresupuesto,
+  esquemaPrincipal,
+} from './presupuestos.esquemas-http.js';
+
+type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
+
+const etiquetas = ['Presupuestos'];
+const RUTA = '/presupuestos/presupuestos';
+
+const conId = { tags: etiquetas, params: esquemaParamsPresupuesto };
+
+/** Cada acción de escritura exige su propio permiso. */
+function rutasDeEscritura(app: Aplicacion, controlador: PresupuestosControlador) {
+  const crear = proteger({ permiso: 'presupuestos.presupuestos.crear' });
+  const editar = proteger({ permiso: 'presupuestos.presupuestos.editar' });
+
+  app.post(RUTA, {
+    schema: { tags: etiquetas, body: esquemaPresupuesto },
+    preHandler: crear,
+    handler: controlador.crear,
+  });
+  app.put(`${RUTA}/:presupuestoId`, {
+    schema: { ...conId, body: esquemaPresupuesto },
+    preHandler: editar,
+    handler: controlador.actualizar,
+  });
+  app.delete(`${RUTA}/:presupuestoId`, {
+    schema: conId,
+    preHandler: proteger({ permiso: 'presupuestos.presupuestos.eliminar' }),
+    handler: controlador.eliminar,
+  });
+}
+
+/** Aprobar y lo que cambia un presupuesto aprobado piden `aprobar`; copiar crea uno nuevo. */
+function rutasDeAprobacion(app: Aplicacion, controlador: PresupuestosControlador) {
+  const aprobar = proteger({ permiso: 'presupuestos.presupuestos.aprobar' });
+
+  app.post(`${RUTA}/:presupuestoId/aprobar`, {
+    schema: { ...conId, body: esquemaAprobacion },
+    preHandler: aprobar,
+    handler: controlador.aprobar,
+  });
+  app.put(`${RUTA}/:presupuestoId/principal`, {
+    schema: { ...conId, body: esquemaPrincipal },
+    preHandler: aprobar,
+    handler: controlador.principal,
+  });
+  app.post(`${RUTA}/:presupuestoId/copiar`, {
+    schema: { ...conId, body: esquemaCopia },
+    preHandler: proteger({ permiso: 'presupuestos.presupuestos.crear' }),
+    handler: controlador.copiar,
+  });
+}
+
+export function rutasPresupuestos(controlador: PresupuestosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    const ver = proteger({ permiso: 'presupuestos.presupuestos.ver' });
+
+    app.get(RUTA, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.listar });
+    app.get(`${RUTA}/:presupuestoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
+    rutasDeEscritura(app, controlador);
+    rutasDeAprobacion(app, controlador);
+  };
+}

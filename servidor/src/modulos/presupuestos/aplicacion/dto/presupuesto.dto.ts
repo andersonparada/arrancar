@@ -1,0 +1,67 @@
+import type { ClaseDeCambio } from '../../dominio/cambios.js';
+import type { DatosDePresupuesto, EstadoDePresupuesto, FuenteDelReal } from '../../dominio/presupuesto.js';
+import type { DatosDeRenglon } from '../../dominio/renglon.js';
+import type { MedidaDeRubro } from '../../dominio/rubro.js';
+
+export interface PresupuestoDto extends DatosDePresupuesto {
+  id: string;
+  estado: EstadoDePresupuesto;
+  fuenteDelReal: FuenteDelReal | null;
+  aprobadoPor: string | null;
+  aprobadoEn: string | null;
+  esPrincipal: boolean;
+}
+
+export interface RenglonDto {
+  id: string;
+  rubroId: string;
+  rubroNombre: string;
+  mide: MedidaDeRubro;
+  mes: string;
+  descripcion: string | null;
+  cantidad: string | null;
+  costoUnitario: string | null;
+  /** El original. */
+  monto: string;
+  /** El original más sus cambios. */
+  montoVigente: string;
+  mesesParaPagar: number;
+}
+
+/** Sin totales: lo que se gasta, lo que se compra y lo que entra no se suman entre sí. */
+export interface PresupuestoConRenglonesDto extends PresupuestoDto {
+  renglones: RenglonDto[];
+}
+
+export interface CambioDto {
+  id: string;
+  renglonId: string;
+  monto: string;
+  clase: ClaseDeCambio;
+  trasladoId: string | null;
+  motivo: string | null;
+  creadoEn: string;
+  creadoPor: string | null;
+}
+
+export type SolicitudDePresupuesto = DatosDePresupuesto;
+export type SolicitudDeRenglon = DatosDeRenglon;
+
+export interface SolicitudDeCambio {
+  clase: ClaseDeCambio;
+  renglonId: string;
+  renglonDestinoId?: string | null;
+  monto: string;
+  motivo: string | null;
+}
+
+export interface SolicitudDeCopia {
+  nombre: string;
+  mesInicial: string;
+}
+
+export interface CopiaDePresupuestoDto {
+  presupuesto: PresupuestoConRenglonesDto;
+  /** Renglones que no pasaron: su rubro está inactivo o se habían reducido a cero. */
+  omitidos: number;
+}

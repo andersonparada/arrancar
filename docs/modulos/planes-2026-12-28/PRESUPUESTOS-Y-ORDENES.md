@@ -557,8 +557,8 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 | # | Paso | Antes hace falta | Riesgo |
 |---|---|---|---|
 | | **A. Presupuestos** | Aprobación del dueño | |
-| A1 | Servidor: tablas, RLS, permisos, rubros y orígenes con cuentas de resultados | — | Bajo |
-| A2 | Servidor: presupuesto, renglones, aprobar, cambios, copiar, Excel y disparador | A1 | Bajo |
+| A1 | **Hecho (28-12-2026, `PRES-A1`).** Servidor: tablas, RLS, permisos, rubros y orígenes con cuentas de resultados | — | Bajo |
+| A2 | **Hecho (28-12-2026, `PRES-A2`).** Servidor: presupuesto, renglones, aprobar, cambios, copiar, Excel y disparador | A1 | Bajo |
 | A3 | Pantallas de rubros y presupuesto | A2 | Bajo |
 | A4 | Servidor: presupuesto contra real, con período 13 y «Sin rubro» | A2 | Medio |
 | A5 | Pantalla, impresión y Excel | A4 | Bajo |
@@ -613,6 +613,37 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 8. Sin `ver-precios` y a ciegas: respuesta, errores, auditoría, PDF y Excel.
 9. Aislamiento entre empresas y cuentas en cada tabla nueva.
 10. Todos los ejemplos a mano de §8 a §11, incluidos corte de mes, factura más barata y empresa sin crédito.
+
+### PRES-A1 y PRES-A2: cómo quedó (28-12-2026)
+
+Solo servidor. El módulo está apagado de fábrica; sus permisos y su configuración quedan **en preparación** hasta A3.
+No va a `main` antes del 15-02-2027.
+
+**Decisiones tomadas al programar** (el diseño no las decía; se pueden cambiar)
+
+- `gasto` e `ingreso` admiten cualquier cuenta de resultados, pero solo de **detalle** y activa, para que una cuenta y
+  la que la contiene no caigan en dos rubros. `ingreso` no admite conceptos; `compra` e `inversion`, solo conceptos;
+  `solo_dinero`, nada.
+- Con algún presupuesto aprobado, cambiar las cuentas o conceptos de un rubro pide motivo.
+- Un rubro que ya tiene renglones no cambia lo que mide. Los rubros no se eliminan: se inactivan.
+- Ampliar, reducir, trasladar y marcar el principal piden el permiso `aprobar`.
+- Un traslado va entre renglones del mismo presupuesto y de rubros que miden lo mismo.
+- Al aprobar queda como principal si ningún otro cubre sus meses; cambiarlo pide motivo.
+- Copiar lleva lo vigente, corre los meses y omite (y cuenta) lo de rubros inactivos y lo reducido a cero.
+- El Excel de renglones agrega (no reemplaza), solo a un borrador; al exportar suma la columna «Monto vigente».
+- Soporte configura rubros; no crea, edita, aprueba ni importa presupuestos.
+- `presupuestos.presupuestos.ver` y `.exportar` son reservados; su auditoría solo la lee quien tiene `.ver`.
+
+**Pendiente**
+
+- **Cerrar un presupuesto:** la base admite `cerrado`, pero no hay acción que lo ponga; no está en ningún paso.
+- **Gasto no previsto en un aprobado:** no se agregan renglones; solo cabe ampliando uno que ya exista (puede dejarse
+  en Q0 antes de aprobar). Preguntar al representante antes de A3.
+- `presupuestos.presupuestos.exceder` y `presupuestos.control.*` van con D3; `seguimientos_de_lo_previsto` y
+  `presupuestos.dinero`, con A6. El reporte «Sin rubro», con A4.
+- **Dato nuevo del dueño: «hay agroservicios que no dan factura electrónica como tal».** A1 y A2 no cambian. Para A4:
+  sin Contabilidad, el real sale del Libro de compras, así que una compra sin documento registrado no se vería. Para B3
+  («No me van a dar factura»): preguntarle qué papel entregan y que el contador diga cómo se registra.
 
 ## 16. Respuesta del representante
 
