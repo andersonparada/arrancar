@@ -557,10 +557,10 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 | # | Paso | Antes hace falta | Riesgo |
 |---|---|---|---|
 | | **A. Presupuestos** | Aprobación del dueño | |
-| A1 | Servidor: tablas, RLS, permisos, rubros y orígenes con cuentas de resultados | — | Bajo |
-| A2 | Servidor: presupuesto, renglones, aprobar, cambios, copiar, Excel y disparador | A1 | Bajo |
-| A3 | Pantallas de rubros y presupuesto | A2 | Bajo |
-| A4 | Servidor: presupuesto contra real, con período 13 y «Sin rubro» | A2 | Medio |
+| A1 | **Hecho (28-12-2026, `PRES-A1`).** Servidor: tablas, RLS, permisos, rubros y orígenes con cuentas de resultados | — | Bajo |
+| A2 | **Hecho (28-12-2026, `PRES-A2`).** Servidor: presupuesto, renglones, aprobar, cambios, copiar, Excel y disparador | A1 | Bajo |
+| A3 | **Hecho (28-12-2026, `PRES-A3`).** Pantallas de rubros y presupuesto | A2 | Bajo |
+| A4 | **Hecho (28-12-2026, `PRES-A4`).** Servidor: presupuesto contra real, con período 13 y «Sin rubro» | A2 | Medio |
 | A5 | Pantalla, impresión y Excel | A4 | Bajo |
 | A6 | Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
 | A7 | Pantalla de dinero por mes | A6 | Bajo |
@@ -614,7 +614,160 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 9. Aislamiento entre empresas y cuentas en cada tabla nueva.
 10. Todos los ejemplos a mano de §8 a §11, incluidos corte de mes, factura más barata y empresa sin crédito.
 
+### PRES-A1 y PRES-A2: cómo quedó (28-12-2026)
+
+Solo servidor. El módulo está apagado de fábrica; sus permisos y su configuración quedan **en preparación** hasta A3.
+No va a `main` antes del 15-02-2027.
+
+**Decisiones tomadas al programar** (el diseño no las decía; se pueden cambiar)
+
+- `gasto` e `ingreso` admiten cualquier cuenta de resultados, pero solo de **detalle** y activa, para que una cuenta y
+  la que la contiene no caigan en dos rubros. `ingreso` no admite conceptos; `compra` e `inversion`, solo conceptos;
+  `solo_dinero`, nada.
+- Con algún presupuesto aprobado, cambiar las cuentas o conceptos de un rubro pide motivo.
+- Un rubro que ya tiene renglones no cambia lo que mide. Los rubros no se eliminan: se inactivan.
+- Ampliar, reducir, trasladar y marcar el principal piden el permiso `aprobar`.
+- Un traslado va entre renglones del mismo presupuesto y de rubros que miden lo mismo.
+- Al aprobar queda como principal si ningún otro cubre sus meses; cambiarlo pide motivo.
+- Copiar lleva lo vigente, corre los meses y omite (y cuenta) lo de rubros inactivos y lo reducido a cero.
+- El Excel de renglones agrega (no reemplaza), solo a un borrador; al exportar suma la columna «Monto vigente».
+- Soporte configura rubros; no crea, edita, aprueba ni importa presupuestos.
+- `presupuestos.presupuestos.ver` y `.exportar` son reservados; su auditoría solo la lee quien tiene `.ver`.
+
+**Pendiente**
+
+- **Cerrar un presupuesto:** la base admite `cerrado`, pero no hay acción que lo ponga; no está en ningún paso.
+- **Gasto no previsto en un aprobado:** no se agregan renglones; solo cabe ampliando uno que ya exista (puede dejarse
+  en Q0 antes de aprobar). Preguntar al representante antes de A3.
+- `presupuestos.presupuestos.exceder` y `presupuestos.control.*` van con D3; `seguimientos_de_lo_previsto` y
+  `presupuestos.dinero`, con A6. El reporte «Sin rubro», con A4.
+- **Dato nuevo del dueño: «hay agroservicios que no dan factura electrónica como tal».** A1 y A2 no cambian. Para A4:
+  sin Contabilidad, el real sale del Libro de compras, así que una compra sin documento registrado no se vería. Para B3
+  («No me van a dar factura»): preguntarle qué papel entregan y que el contador diga cómo se registra.
+
+### PRES-A3: cómo quedó (28-12-2026)
+
+Pantallas de **Rubros** y **Presupuestos** (lista, nombre y meses, ficha). Sus permisos y su configuración ya no están
+en preparación. El módulo sigue apagado de fábrica y no va a `main` antes del 15-02-2027.
+
+**Decisiones de pantalla** (se pueden cambiar)
+
+- Para quien empieza: un presupuesto nuevo viene llenado (empieza el mes que viene, 12 meses); se escribe una vez
+  «cada mes» o «una vez» y antes de guardar se dice cuánto se anotará; «Nuevo rubro» se abre dentro del presupuesto y
+  solo pide nombre y «¿Qué es?».
+- Celular: un rubro a la vez, se toca para ver sus meses. Computadora (desde 768 px): cuadrícula de 12 meses. En
+  borrador cada casilla se guarda sola; en uso, tocarla abre ampliar, reducir o trasladar.
+- Las secciones (gastos, compras, inversiones, ingresos, solo dinero) tienen cada una su total y nunca se suman.
+- «Cambiar» una línea la carga en el formulario si sus meses son seguidos e iguales; si no, se corrige por casilla.
+- «Guardar y usar» aprueba, con el resumen de los totales por sección.
+- En el menú, las dos opciones van en «Administración», que es donde se importa y exporta por Excel.
+- El botón de cuentas y conceptos de un rubro nombra solo lo que la cuenta tiene.
+
+**Lo que se agregó en el servidor**
+
+- `POST …/:id/renglones/lote` (quitar y agregar en una transacción, hasta 500 de cada uno): lo de «cada mes» entra
+  entero o no entra.
+- `GET …/rubros/:id/origenes` dice qué admite el rubro (`admite`), para no repetir la regla en el cliente.
+- `presupuestos.cambios.exigir_motivo` llega en la sesión, para marcar el motivo como obligatorio.
+
+**Pendiente**
+
+- Sigue sin preguntarse al representante el **gasto no previsto en un aprobado**: la pantalla no agrega renglones y la
+  ayuda dice de anotar en 0 lo que aún no se sabe.
+- El Excel lleva una fila por mes (no tiene «cada mes»).
+- No se probó subir un Excel desde el navegador (lo cubren las pruebas de la API) ni con un usuario de permisos
+  parciales. Falta que alguien que nunca hizo un presupuesto lo intente.
+- Quien tiene presupuestos pero no `presupuestos.rubros.ver` ve un aviso al abrir la ficha y no puede elegir rubro.
+
+### PRES-A4: cómo quedó (28-12-2026)
+
+Solo servidor, en dos commits: primero los restos de A1 a A3 y después el reporte.
+
+**Restos corregidos**
+
+- Toda ruta que devuelve el presupuesto o sus renglones (crear, editar, aprobar, principal, copiar, cambios, renglones
+  y lote) exige además `ver`. El Excel sigue con `exportar`.
+- `POST …/cambios` acepta `claveDeIdempotencia` (repetida no anota otra vez; con otro contenido, 409). Es opcional
+  hasta que la pantalla la envíe.
+- La suma que pasa del máximo lo dice; un cambio lee y audita solo los renglones que toca.
+- El rubro se bloquea al editarlo y al guardar sus cuentas; todo cambio se audita y «mueve dinero» o «paga IVA» de un
+  rubro en un aprobado piden `motivo`.
+- `presupuestos.presupuestos` y `presupuestos.rubros` son auditoría permanente; quitar un renglón se audita como
+  `presupuestos.renglones` (sensible con `ver`); exportar y el historial leen sin candado.
+
+**El reporte:** `GET /presupuestos/presupuestos/:id/contra-real`, con permiso `ver`. Se calcula al consultar.
+
+**Decisiones tomadas al programar** (el diseño no las decía; se pueden cambiar)
+
+- Lo aprobado compara contra la fuente que fijó mientras su módulo siga encendido; si no (o en un borrador, o si se
+  aprobó sin ninguna), contra lo que la cuenta tenga hoy. Compras e inversiones salen siempre del Libro de compras.
+- Lo que no se puede comparar va con `real` y `disponible` en `null` y su motivo (`sin_cuenta`, `sin_concepto`,
+  `sin_contabilidad`, `sin_fuente`, `solo_dinero`), nunca en Q0.
+- «Sin rubro» separa gasto e ingreso por el rubro contable de la cuenta (el diferencial cambiario y el valor razonable,
+  por su naturaleza) y trae el detalle por cuenta o concepto.
+- «Facturado sin contabilizar» va al rubro de la cuenta que dicen los enlaces de Contabilidad y, sin eso, al del
+  concepto. No cuenta lo emitido antes del inicio contable.
+- Las notas de compras anteriores al presupuesto se suman para toda la empresa, por sección.
+- «Siembras» sale de lo que Cultivos llevó a «en proceso», «en formación» o la bolsa (sin cosechas ni cierres),
+  separado en insumos, mano de obra y otros. No va por rubro.
+- El reporte no trae totales por sección: los arma la pantalla (A5).
+
+**Corregido en la revisión de A4**
+
+- Lo traído por la apertura resta solo si el presupuesto incluye enero de ese año; `traidoAlIniciar` va por año, con
+  `sumaEnElTotal`.
+- «Siembras» tampoco descuenta el paso de una plantación a producción.
+- El detalle de «Sin rubro» y del costo de lo vendido exige el permiso del módulo de donde sale (`detalleOculto`). Los
+  totales se entregan con solo `ver`.
+- Lo fijado al aprobar es la fuente del gasto: el ingreso sale de Contabilidad siempre que esté encendida (aviso
+  `gasto_del_libro_por_aprobacion`).
+
+**Pendiente**
+
+- **«Agregar algo no previsto»** (renglón en Q0 en un aprobado, con su migración) no entró en A4: falta su paso, antes
+  de A6. La clave de idempotencia debe cubrirlo.
+- **A5 (pantalla):** enviar `claveDeIdempotencia` al ampliar, reducir o trasladar; ocultar copiar, crear, editar y
+  aprobar a quien no tiene `ver`, con su mensaje; pedir el motivo al cambiar «mueve dinero» o «paga IVA» de un rubro
+  aprobado (hoy el formulario no lo tiene y el servidor lo rechaza); los textos de `avisos` y de los motivos; y avisar al
+  ligar una cuenta de gasto en una finca con Cultivos.
+- **A5 y restos del cliente:** `usar-celdas.ts` (recarga fallida y «Quitar») y la ficha sin `presupuestos.rubros.ver`.
+- El contador confirma que los ajustes del período 13 de un presupuesto que no cubre el año no resten disponible.
+- El aviso de «posible repetido» (§9, regla 3) espera a «Me llegó» (bloque B).
+- No se midieron las consultas con datos de varios años.
+
 ## 16. Respuesta del representante
+
+> **Respuesta del representante del usuario (2026-12-28): Presupuestos A4 a A7.** **Período 13:** en columna aparte,
+> sumado en el total del año; si el presupuesto no cubre el año completo, se muestra sin restar disponible (lo confirma
+> el contador). **Compras sin factura electrónica:** el «Recibo (sin FEL)» cuenta como gastado por su total.
+> **Dinero por mes:** lo previsto sin gastar se arrastra y pregunta en una sola lista; si ya hubo gasto y sobran hasta
+> Q100, se da por terminado (`presupuestos.dinero.resto_que_se_ignora`). El ingreso esperado que no llegó no suma hasta
+> que la persona lo confirme. El IVA se calcula según el régimen, con tasas por vigencia, y se puede cambiar cada mes
+> (`presupuestos.dinero.calcular_iva`, encendida); sin régimen o sin regla no se calcula y se avisa. El ISR propio se
+> anota a mano hasta que el contador lo defina. Las siembras van aparte, sin sumar. **Gasto no previsto:** en un
+> aprobado se agrega un renglón con original Q0 y su monto entra como ampliación o traslado, con permiso `aprobar`.
+> **Cerrar:** no hay acción de cerrar; el presupuesto termina con su último mes. **Permisos:** copiar, y toda acción
+> que devuelva el presupuesto o sus renglones, exige también `ver`. **Tope:** 5,000 renglones, fijo. **Restos:** antes
+> de A4 se corrige lo que puede duplicar montos, mostrar datos reservados o perder el rastro. El dueño puede cambiarlo.
+
+> **Dictamen del agrónomo (2026-12-28): siembras en «Dinero por mes».** No se suman: se muestran aparte, mes por mes y
+> sin arrastre. El dinero de la siembra se anota en el presupuesto (jornales, compras, renta y venta, cada uno en el mes
+> en que se paga o se cobra). Para A6: consume el documento original y nunca el saldo de la cuenta (asignar una factura a
+> la siembra no debe revivir lo previsto); antes, el rubro `solo_dinero` debe decir si entra o sale; la labor no consume
+> (lo hace el pago); una cuenta de costo de ventas propone `mueve_dinero = false`; el ingreso atrasado queda «sin
+> confirmar» y se muestra también el resultado sin él.
+
+> **Validación del contador (2026-12-28): A4 y A6.** A4 (aplicado): costo de línea `total − iva + iva_no_acreditable`
+> por fecha de emisión; `gasto` del libro es lo que no es activo fijo ni está en el puente; intereses son gasto;
+> anulada por el emisor resta en el mes de la anulación; disponible = vigente − real − facturado sin contabilizar;
+> período 13 y apertura en columnas aparte; costo de lo vendido aparte; «Sin rubro» cuadra con la utilidad del Estado de
+> resultados. Para A6: la provisión no consume dinero; las ventas consumen el total de ingresos previstos y hay que
+> saber el rubro de la planilla; impuestos por régimen (general, pequeño contribuyente 5 %, primario 1.5 %, ISR opcional
+> 5 % y 7 %; ISR sobre utilidades, ISO e IUSI a mano) con las retenciones que nos hacen; tabla de ajustes de lo calculado
+> (empresa, mes, clase, monto, motivo); lo vencido por cobrar aparte y sin sumar; 12 % solo en régimen general y rubro
+> que paga IVA. No leyó el texto de los decretos: cotejar artículos y plazos antes de llevarlos a la ayuda.
+
+### Respuesta anterior (diseño)
 
 > **Respuesta del representante del usuario (2026-12-28): Presupuestos y Órdenes de compra.** El dueño dijo que cree que hacen falta; el alcance espera su aprobación y no se programa antes. Propuesto: dos módulos independientes y apagados de fábrica. Orden: Presupuestos, recibir antes de la factura, órdenes y control; recibir pasa primero si la finca saca al crédito y le facturan después. Nada entra en la demo ni en el arranque del 1 de febrero; a `main`, desde el 15 de febrero y después de COMP. El cierre anual tiene prioridad: si CA-8 no está el 30 de junio, órdenes y control esperan. Se llama «Órdenes de compra», porque «Pedidos» ya son los de clientes. De fábrica: sin autorización, sin exigir orden, y avisa sin bloquear al pasarse del presupuesto o si la factura no calza (2 % y Q100 por línea, el menor; hasta Q1 se ignora); todo por empresa. La factura siempre se registra y se sigue autorizando antes de pagar. Correcciones obligatorias: lo ya pagado o cobrado también consume lo previsto; salida «No me van a dar factura»; un solo registro de vales con la siembra financiada; captura única para la empresa chica. Las siembras se suman en «Dinero por mes» solo si el agrónomo valida cómo no repetir. Solicitudes, cotizaciones, presupuesto por localidad y anticipos quedan fuera. El aviso de existencia mínima se hace suelto: ya estaba en el diseño de Inventarios. Principios: no dar cifras malas, no anotar dos veces, no arriesgar al primer cliente y dejar configurable lo que varía entre empresas. El dueño puede cambiarlo.
 

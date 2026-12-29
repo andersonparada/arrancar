@@ -3,6 +3,7 @@ import { RESTRICCIONES_DE_GANADERIA } from './restricciones-de-ganaderia.js';
 import { RESTRICCIONES_DE_INVENTARIOS } from './restricciones-de-inventarios.js';
 import { RESTRICCIONES_DE_CULTIVOS } from './restricciones-de-cultivos.js';
 import { RESTRICCIONES_DE_PLANILLA } from './restricciones-de-planilla.js';
+import { RESTRICCIONES_DE_PRESUPUESTOS } from './restricciones-de-presupuestos.js';
 import { RESTRICCIONES_DE_VENTAS_Y_COBROS } from './restricciones-de-ventas-y-cobros.js';
 import { RESTRICCIONES_DE_LA_DEVOLUCION_DE_VENTA } from './restricciones-de-la-devolucion-de-venta.js';
 
@@ -96,6 +97,7 @@ export const RESTRICCIONES_DE_PRIVILEGIOS: Readonly<Record<string, RestriccionDe
   ...RESTRICCIONES_DE_GANADERIA,
   ...RESTRICCIONES_DE_CULTIVOS,
   ...RESTRICCIONES_DE_PLANILLA,
+  ...RESTRICCIONES_DE_PRESUPUESTOS,
   ...RESTRICCIONES_DE_INVENTARIOS,
 };
 

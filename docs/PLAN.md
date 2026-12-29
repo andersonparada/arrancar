@@ -9082,3 +9082,19 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   constancia solo se anula. El cálculo de las partidas de cierre y de traslado queda en el dominio, con los casos del
   diseño. Todavía no se puede cerrar un año: los permisos quedan en preparación hasta CA-8. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-6 y CA-7: cómo quedó».
+- **2026-12-28 · PRES-A1 y PRES-A2 (Presupuestos, servidor).** Módulo nuevo `presupuestos`, apagado de fábrica y sin
+  pantallas: rubros con sus cuentas y conceptos, presupuestos por mes con renglones, aprobación, ampliaciones,
+  reducciones, traslados, copia y Excel; lo aprobado lo protege la base. En su propia rama: no va a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A1 y
+  PRES-A2: cómo quedó».
+- **2026-12-28 · PRES-A3 (Presupuestos, pantallas).** Rubros y presupuestos en el celular (390 px, un rubro a la vez) y
+  en la computadora (cuadrícula de 12 meses): se escribe «cada mes» o «una vez», «Guardar y usar» aprueba y en uso se
+  amplía, reduce o traslada; Excel por presupuesto. En el servidor, renglones en lote y los permisos fuera de
+  preparación. En su propia rama: no va a `main` antes del 15-02-2027. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A3: cómo quedó».
+- **2026-12-28 · PRES-A4 (Presupuestos, servidor).** Presupuesto contra real por rubro y mes, con ajustes del período 13,
+  «Sin rubro», costo de lo vendido, facturado sin contabilizar y siembras aparte. Antes, los restos de A1 a A3: `ver`
+  para todo lo que devuelve montos, clave de idempotencia en los cambios, rubro bloqueado y auditado y auditoría
+  permanente. Falta su pantalla (A5) y «Agregar algo no previsto». En su propia rama: no va a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A4: cómo
+  quedó».

@@ -1,0 +1,496 @@
+{
+  "id": "e981e18a-f149-46f1-957a-d52a0b3937d8",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "presupuestos.origenes_de_rubros": {
+      "name": "origenes_de_rubros",
+      "schema": "presupuestos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rubro_id": {
+          "name": "rubro_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mide": {
+          "name": "mide",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cuenta_id": {
+          "name": "cuenta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "concepto_id": {
+          "name": "concepto_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "origenes_cuenta_unica": {
+          "name": "origenes_cuenta_unica",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cuenta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"presupuestos\".\"origenes_de_rubros\".\"cuenta_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "origenes_concepto_unico": {
+          "name": "origenes_concepto_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "concepto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "mide",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"presupuestos\".\"origenes_de_rubros\".\"concepto_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "origenes_empresa_idx": {
+          "name": "origenes_empresa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "origenes_rubro_idx": {
+          "name": "origenes_rubro_idx",
+          "columns": [
+            {
+              "expression": "rubro_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "origenes_cuenta_idx": {
+          "name": "origenes_cuenta_idx",
+          "columns": [
+            {
+              "expression": "cuenta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "origenes_concepto_idx": {
+          "name": "origenes_concepto_idx",
+          "columns": [
+            {
+              "expression": "concepto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "origenes_de_rubros_empresa_id_empresas_id_fk": {
+          "name": "origenes_de_rubros_empresa_id_empresas_id_fk",
+          "tableFrom": "origenes_de_rubros",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "origenes_rubro_fk": {
+          "name": "origenes_rubro_fk",
+          "tableFrom": "origenes_de_rubros",
+          "tableTo": "rubros",
+          "schemaTo": "presupuestos",
+          "columnsFrom": [
+            "rubro_id",
+            "mide",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "mide",
+            "empresa_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "origenes_cuenta_fk": {
+          "name": "origenes_cuenta_fk",
+          "tableFrom": "origenes_de_rubros",
+          "tableTo": "cuentas",
+          "schemaTo": "contabilidad",
+          "columnsFrom": [
+            "cuenta_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "origenes_concepto_fk": {
+          "name": "origenes_concepto_fk",
+          "tableFrom": "origenes_de_rubros",
+          "tableTo": "conceptos_de_gasto",
+          "schemaTo": "libro_de_compras",
+          "columnsFrom": [
+            "concepto_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "origenes_uno_solo": {
+          "name": "origenes_uno_solo",
+          "value": "num_nonnulls(\"presupuestos\".\"origenes_de_rubros\".\"cuenta_id\", \"presupuestos\".\"origenes_de_rubros\".\"concepto_id\") = 1"
+        },
+        "origenes_medida_de_cuenta": {
+          "name": "origenes_medida_de_cuenta",
+          "value": "\"presupuestos\".\"origenes_de_rubros\".\"cuenta_id\" is null or \"presupuestos\".\"origenes_de_rubros\".\"mide\" in ('ingreso', 'gasto')"
+        },
+        "origenes_medida_de_concepto": {
+          "name": "origenes_medida_de_concepto",
+          "value": "\"presupuestos\".\"origenes_de_rubros\".\"concepto_id\" is null or \"presupuestos\".\"origenes_de_rubros\".\"mide\" in ('gasto', 'compra', 'inversion')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "presupuestos.rubros": {
+      "name": "rubros",
+      "schema": "presupuestos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grupo": {
+          "name": "grupo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "orden": {
+          "name": "orden",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mide": {
+          "name": "mide",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mueve_dinero": {
+          "name": "mueve_dinero",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "paga_iva": {
+          "name": "paga_iva",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "presupuestos_rubros_nombre_unico": {
+          "name": "presupuestos_rubros_nombre_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "core.nombre_normalizado(\"nombre\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "rubros_empresa_idx": {
+          "name": "rubros_empresa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rubros_empresa_id_empresas_id_fk": {
+          "name": "rubros_empresa_id_empresas_id_fk",
+          "tableFrom": "rubros",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "rubros_id_empresa_unico": {
+          "name": "rubros_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        },
+        "rubros_id_mide_empresa_unico": {
+          "name": "rubros_id_mide_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "mide",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "rubros_mide_valido": {
+          "name": "rubros_mide_valido",
+          "value": "\"presupuestos\".\"rubros\".\"mide\" in ('ingreso', 'gasto', 'compra', 'inversion', 'solo_dinero')"
+        },
+        "rubros_nombre_largo": {
+          "name": "rubros_nombre_largo",
+          "value": "char_length(btrim(\"presupuestos\".\"rubros\".\"nombre\")) between 1 and 100"
+        },
+        "rubros_grupo_largo": {
+          "name": "rubros_grupo_largo",
+          "value": "\"presupuestos\".\"rubros\".\"grupo\" is null or char_length(\"presupuestos\".\"rubros\".\"grupo\") between 1 and 60"
+        },
+        "rubros_orden_valido": {
+          "name": "rubros_orden_valido",
+          "value": "\"presupuestos\".\"rubros\".\"orden\" between 0 and 999"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "presupuestos": "presupuestos"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

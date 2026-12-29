@@ -1,0 +1,96 @@
+import { computed, ref, watch, type Ref } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { apiPresupuestos, type Renglon } from '../../servicios/presupuestos.api';
+import { capturaNueva, faltantesDe, renglonesDeCaptura, type Captura } from './captura';
+import { alRecargarLinea, lineaCargada, type LineaCargada } from './linea-en-cambio';
+import type { Fila } from './filas';
+import type { Guardados } from './usar-guardados';
+
+interface Contexto {
+  presupuestoId: string;
+  meses: Ref<string[]>;
+  renglones: Ref<Renglon[]>;
+  guardados: Guardados;
+  recargar: () => Promise<void>;
+}
+
+const hecho = (cuantos: number, cambio: boolean) =>
+  `${cambio ? 'Cambiado' : 'Anotado'} en ${cuantos === 1 ? 'un mes' : `${cuantos} meses`}.`;
+
+/** Carga una línea en el formulario para cambiarla y la vigila: si la corrigen en la cuadrícula, no queda vieja. */
+function usarLineaEnCambio(captura: Ref<Captura>, { meses, renglones }: Contexto) {
+  const avisos = usarAvisos();
+  let cargada: LineaCargada | null = null;
+  const poner = (linea: LineaCargada) => {
+    cargada = linea;
+    captura.value = { ...linea.captura };
+  };
+  function cambiar(fila: Fila): boolean {
+    const linea = lineaCargada(fila, meses.value);
+    if (!linea) avisos.error('Esta línea tiene meses distintos: cambie cada mes en su casilla.');
+    else poner(linea);
+    return !!linea;
+  }
+  watch(renglones, (nuevos) => {
+    if (!cargada || !captura.value.reemplaza.length) return;
+    const resultado = alRecargarLinea(cargada, captura.value, { renglones: nuevos, meses: meses.value });
+    if (resultado === 'igual') return;
+    if (resultado !== 'perdida') return poner(resultado);
+    captura.value = capturaNueva(meses.value, captura.value.frecuencia);
+    avisos.error('La línea que estaba cambiando se modificó en la cuadrícula: toque su lápiz para cambiarla.');
+  });
+  return cambiar;
+}
+
+/** Manda lo del formulario; espera su turno tras los guardados pendientes. */
+function usarAnotacion(captura: Ref<Captura>, contexto: Contexto, limpiar: () => void) {
+  const { presupuestoId, meses, guardados, recargar } = contexto;
+  const avisos = usarAvisos();
+  const { errores, enviar } = usarFormulario();
+  const enviando = ref(false);
+
+  async function anotar(): Promise<boolean> {
+    const agregar = renglonesDeCaptura(captura.value, meses.value);
+    const quitar = captura.value.reemplaza;
+    if (!(await enviar(() => apiPresupuestos.lote(presupuestoId, { agregar, quitar })))) return false;
+    avisos.exito(hecho(agregar.length, quitar.length > 0));
+    limpiar();
+    await recargar();
+    return true;
+  }
+
+  async function guardar(): Promise<void> {
+    if (enviando.value) return;
+    const faltantes = faltantesDe(captura.value, meses.value);
+    if (Object.keys(faltantes).length) return void (errores.value = faltantes);
+    const pedida = captura.value.reemplaza;
+    enviando.value = true;
+    // Si mientras esperaba cambió la línea, lo pedido ya no vale.
+    await guardados.encolar(async () => captura.value.reemplaza === pedida && anotar());
+    enviando.value = false;
+  }
+
+  return { enviando, errores, guardar };
+}
+
+/** El formulario «Agregar»: se escribe una vez y quedan los renglones de cada mes. */
+export function usarCaptura(contexto: Contexto) {
+  const { meses } = contexto;
+  const captura = ref<Captura>(capturaNueva(meses.value));
+  // Cada recarga entrega otro arreglo: solo se empieza de nuevo si los meses son otros.
+  watch(
+    () => meses.value.join(),
+    () => (captura.value = capturaNueva(meses.value, captura.value.frecuencia)),
+  );
+  const limpiar = () => (captura.value = capturaNueva(meses.value, captura.value.frecuencia));
+  const anotacion = usarAnotacion(captura, contexto, limpiar);
+  const cancelar = () => {
+    anotacion.errores.value = {};
+    limpiar();
+  };
+
+  const cambiando = computed(() => captura.value.reemplaza.length > 0);
+  const cambiar = usarLineaEnCambio(captura, contexto);
+  return { captura, cambiando, ...anotacion, cambiar, cancelar };
+}
