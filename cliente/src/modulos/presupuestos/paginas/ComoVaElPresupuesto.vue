@@ -39,7 +39,7 @@ const imprimir = (): void => window.print();
       descripcion="Haga uno en Presupuestos y aquí verá cuánto lleva gastado."
     />
     <template v-else>
-      <div class="grid gap-3 sm:grid-cols-2 print:hidden">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 print:hidden">
         <CampoSelector v-model="v.elegido" etiqueta="Presupuesto" :opciones="v.opciones" />
         <CampoSelector v-model="v.periodo" etiqueta="Qué ver" :opciones="v.periodos" />
       </div>

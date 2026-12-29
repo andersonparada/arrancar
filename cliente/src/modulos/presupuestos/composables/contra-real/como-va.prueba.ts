@@ -43,6 +43,15 @@ describe('presupuestado y gastado en pantalla', () => {
     expect(gastos!.resumen).toMatchObject({ presupuestado: '100.00', real: '130.00', tono: 'mal' });
     expect(gastos!.resumen!.frase).toContain('Se pasó por');
     expect(gastos!.rubros.map((r) => r.nombre)).toEqual(['Luz', 'Sin rubro']);
+    expect(gastos!.rubros[1]!.frase).toContain('Gastado');
+  });
+
+  it('en un mes avisa de lo que falta contabilizar', () => {
+    const secciones = [{ mide: 'gasto' as const, rubros: [fila({ facturadoSinContabilizar: '10.00' })], sinRubro }];
+
+    const [gastos] = seccionesDeComoVa(reporte({ secciones }), ENERO);
+
+    expect(gastos!.resumen!.notas[0]).toContain('sin contabilizar');
   });
 
   it('en un mes sin nada no sale la sección', () => {

@@ -4,8 +4,8 @@ import { aCentavos, sumar } from '../presupuestos/montos';
 import type { ContraReal, FilaDelReporte, RealSinRubro, SeccionDelReporte } from '../../servicios/contra-real.api';
 import type { MedidaDeRubro } from '../../servicios/rubros.api';
 import { avance, conMovimiento, type Avance, type MesDeAvance } from './avance';
-import { notasDeFila, notasDeSeccion } from './notas-de-como-va';
-import { PALABRAS, TEXTOS_DE_MOTIVO, type Palabras } from './textos-de-como-va';
+import { notasDeFila, notasDelMes, notasDeSeccion } from './notas-de-como-va';
+import { PALABRAS, TEXTOS_DE_MOTIVO } from './textos-de-como-va';
 
 /** `todo` el presupuesto, o un mes (`AAAA-MM-01`). */
 export type Periodo = 'todo' | (string & {});
@@ -44,7 +44,7 @@ function avanceDeRubro(fila: FilaDelReporte, mide: MedidaDeRubro, periodo: Perio
   const cifras = cifrasDe(fila, periodo);
   if (periodo !== 'todo' && vacias(cifras)) return [];
   const motivo = fila.motivoSinComparar ? [TEXTOS_DE_MOTIVO[fila.motivoSinComparar]] : [];
-  const notas = [...motivo, ...(periodo === 'todo' ? notasDeFila(fila, PALABRAS[mide]) : [])];
+  const notas = [...motivo, ...(periodo === 'todo' ? notasDeFila(fila, PALABRAS[mide]) : notasDelMes([fila]))];
   const meses = fila.real === null ? [] : conMovimiento(mesesDe(fila));
   return [
     avance({
@@ -78,14 +78,15 @@ function cifrasDeSeccion(comparables: FilaDelReporte[], sinRubro: RealSinRubro |
 function resumenDe(seccion: SeccionDelReporte, reporte: ContraReal, periodo: Periodo): Avance | null {
   const { mide, rubros, sinRubro } = seccion;
   const comparables = rubros.filter((f) => f.motivoSinComparar === null);
-  if (!comparables.length && !sinRubro) return null;
+  const filas = [...comparables, ...(sinRubro ? [sinRubro] : [])];
+  if (!filas.length) return null;
   const cifras = cifrasDeSeccion(comparables, sinRubro, periodo);
   if (periodo !== 'todo' && vacias(cifras)) return null;
   const todo = periodo === 'todo';
   return avance({
     ...{ clave: mide, nombre: TITULOS_DE_MEDIDA[mide], palabras: PALABRAS[mide] },
-    notas: todo ? notasDeSeccion(seccion, reporte.notasDeComprasAnteriores) : [],
-    meses: todo ? conMovimiento(sumaPorMes([...comparables, ...(sinRubro ? [sinRubro] : [])])) : [],
+    notas: todo ? notasDeSeccion(seccion, reporte.notasDeComprasAnteriores) : notasDelMes(filas),
+    meses: todo ? conMovimiento(sumaPorMes(filas)) : [],
     ...cifras,
   });
 }
@@ -93,8 +94,8 @@ function resumenDe(seccion: SeccionDelReporte, reporte: ContraReal, periodo: Per
 const realSinRubro = ({ real, porMes }: RealSinRubro, periodo: Periodo): string =>
   (periodo === 'todo' ? real : porMes.find((m) => m.mes === periodo)?.real) ?? '0.00';
 
-const notasSinRubro = ({ detalleOculto }: RealSinRubro, { hecho }: Palabras, real: string) => [
-  `${hecho} ${formatearMonto(real)} que no está en ningún rubro.`,
+const notasSinRubro = ({ detalleOculto }: RealSinRubro) => [
+  'No está en ningún rubro, así que no tiene presupuesto.',
   ...(detalleOculto ? ['No tiene permiso para ver de dónde sale.'] : []),
 ];
 
@@ -103,14 +104,13 @@ function avanceSinRubro({ mide, sinRubro }: SeccionDelReporte, periodo: Periodo)
   if (!sinRubro) return [];
   const real = realSinRubro(sinRubro, periodo);
   if (periodo !== 'todo' && !aCentavos(real)) return [];
-  return [
-    avance({
-      ...{ clave: `${mide}-sin-rubro`, nombre: 'Sin rubro', palabras: PALABRAS[mide] },
-      ...{ presupuestado: '0.00', real: null, queda: null },
-      notas: notasSinRubro(sinRubro, PALABRAS[mide], real),
-      detalle: periodo === 'todo' ? sinRubro.detalle : [],
-    }),
-  ];
+  const tarjeta = avance({
+    ...{ clave: `${mide}-sin-rubro`, nombre: 'Sin rubro', palabras: PALABRAS[mide] },
+    ...{ presupuestado: '0.00', real: null, queda: null },
+    notas: notasSinRubro(sinRubro),
+    detalle: periodo === 'todo' ? sinRubro.detalle : [],
+  });
+  return [{ ...tarjeta, frase: `${PALABRAS[mide].hecho} ${formatearMonto(real)}` }];
 }
 
 /** Las secciones de la pantalla; nunca se suman entre sí. Las que no tienen nada en el período no salen. */

@@ -14,6 +14,12 @@ const delAnio = (que: string, { anio, monto, sumaEnElTotal }: MontoDeUnAnio) =>
 const sinContabilizar = (monto: string) =>
   hay(monto) ? [`Ya se restaron ${formatearMonto(monto)} en facturas sin contabilizar.`] : [];
 
+/** En un solo mes no se sabe cuánto de lo no contabilizado es suyo: se avisa para que no se dé por disponible. */
+export const notasDelMes = (filas: readonly { facturadoSinContabilizar: string }[]): string[] =>
+  hay(sumar(filas.map((f) => f.facturadoSinContabilizar)))
+    ? ['Hay facturas sin contabilizar que aquí no se restan: véalas en «Todo el presupuesto».']
+    : [];
+
 export function notasDeFila(fila: FilaDelReporte, { hecho }: Palabras): string[] {
   const aprobado =
     aCentavos(fila.original) !== aCentavos(fila.vigente)
