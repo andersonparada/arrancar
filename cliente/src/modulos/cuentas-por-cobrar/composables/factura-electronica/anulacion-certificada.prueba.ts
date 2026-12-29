@@ -33,7 +33,7 @@ describe('cómo se anula cada venta', () => {
     expect(modoDeAnulacion(venta())).toBe('pedir');
     expect(modoDeAnulacion(venta('rechazado'))).toBe('pedir');
     expect(modoDeAnulacion(venta('por_completar'))).toBe('terminar');
-    expect(resumenDeLaAnulacion(factura(), 'pedir')[0]).toContain('serie a1, número 7');
+    expect(resumenDeLaAnulacion(factura(), 'pedir')[0]).toContain('serie A1, número 7');
     expect(resumenDeLaAnulacion(factura(), 'terminar')[0]).toContain('ya está anulada');
   });
 });

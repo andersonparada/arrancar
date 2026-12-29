@@ -34,7 +34,7 @@ export function resumenDeLaAnulacion(factura: FacturaElectronica, modo: 'pedir' 
   }
   const numero = numeroDeLaFactura(factura);
   return [
-    `Se pedirá al certificador anular la factura${numero ? ` (${numero.toLowerCase()})` : ''}.`,
+    `Se pedirá al certificador anular la factura${numero ? ` (${numero.replace(/^Serie/, 'serie')})` : ''}.`,
     'Nada cambia todavía: la venta, su deuda, su dinero y su mercadería se anulan cuando la SAT confirme.',
     'Si la SAT no la acepta, todo sigue igual.',
   ];

@@ -781,7 +781,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C7** (hecho) | Contabilidad y Libro: ajuste de fin de mes y pendientes al declarar (`contador-guatemala`) | C6 |
 | **C8** (hecho) | Pantallas: mostrador, ficha, constancia de pago | C5 |
 | **C9** (hecho) | `tramites_fel` y anulación, servidor (`seguridad`) | C4, C6 |
-| **C10** | Pantallas de anulación | C9 |
+| **C10** (hecho) | Pantallas de anulación | C9 |
 | **C11** | Devolución con nota y los dos caminos de CF (`seguridad`, `contador-guatemala`) | C10 |
 | **C12** | `notas_de_venta`: débito y rebaja (`seguridad`, `contador-guatemala`) | C11 |
 | **C13** | Aceptación: cruce con la bandeja, lista de rechazadas y sustitución (`contador-guatemala`) | C9 |
@@ -1090,6 +1090,40 @@ un commit aparte, se cubrió la venta con certificador de lo hecho al momento y 
   certificada.
 - Anular un cobro aplicado al cargo mientras la anulación está pedida no se bloquea (solo las altas).
 - Con Factura electrónica apagada no se puede anular una certificada (C14).
+
+#### FEL-C10 (FEL-10): hecho (29/12/2026), pantallas
+
+La venta certificada se anula desde su ficha («Anular» → «Pedir la anulación»), la ficha dice en qué va (pedida, no se
+hizo, anulada en la SAT por terminar, anulada) y se termina lo que quedó. En «Facturas por certificar», la anulación sin
+respuesta se confirma con la constancia («Sí se anuló») o se vuelve a pedir, y la constancia se puede bajar. Sin
+migraciones.
+
+Servidor, lo justo para no adivinar reglas en la pantalla: `acciones.anular` vale también para la certificada vigente
+sin anulación en espera y para la `por_completar`; `GET …/ventas/:id/anulacion` suma `certificada` (`razonParaNo` y
+`avisos`: plazo, notas, devoluciones, mes declarado, retenciones); `puede.confirmarAnulacion` y `puede.verConstancia` en
+la bandeja; y `GET /api/facturacion-fel/solicitudes/:id/constancia`, con el permiso de resolver (puede traer cliente y
+monto, que la bandeja no enseña) y cerrada a soporte salvo en la práctica.
+
+**Decisiones de interfaz**
+
+- El botón dice «Pedir la anulación» y la ventana avisa que nada cambia hasta que la SAT confirme. Al pedirla se avisa
+  «Anulación pedida», no «Venta anulada».
+- No se pregunta la causa; el motivo admite 255 letras. Fuera de plazo la ventana dice por qué y no muestra campos.
+- Al terminar no se vuelve a escribir el motivo (queda el de la anulación pedida); sí la mercadería y la autorización.
+- Con la anulación pedida la ficha pregunta cada 3 segundos, 10 veces, y deja «Actualizar».
+- Sin factura electrónica o con factura del portal las ventanas y las fichas son las de antes.
+
+**Visto en el navegador** (simulador, 390 px, claro y oscuro): pedir y ver la confirmación llegar, terminar lo por
+completar, confirmar con constancia y bajarla, «Corregir y emitir con la fecha de hoy» de punta a punta, y una empresa
+sin factura electrónica (venta de control y factura transcrita, con sus ventanas de anular).
+
+**Pendientes**
+
+- Lo `por_completar` solo se ve al abrir la venta: ni la lista de ventas ni la bandeja lo juntan.
+- Una anulación cuya solicitud se canceló sin salir no vuelve a ofrecer el botón (el servidor sí la admitiría).
+- No se vieron en el navegador el plazo vencido ni la anulación que la SAT no acepta (tienen pruebas de lógica o de API).
+  Falta repasar a 360 px y en un teléfono real.
+- Revisión de `seguridad` de la ruta de la constancia y del paso C9.
 
 ### Después: lo que abre la operación real
 
