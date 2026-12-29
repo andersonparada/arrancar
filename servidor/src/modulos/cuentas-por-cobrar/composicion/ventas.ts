@@ -149,6 +149,7 @@ const dependenciasDeAnular = (dependencias: DependenciasDeVentas) => ({
   catalogo: new CatalogoDeCajaDrizzle(),
   devolucionesDeVenta: new RepositorioDeDevolucionesDeVentaDrizzle(),
   solicitudesDeFactura: new OrdenesDeCertificacionEnMediador(),
+  facturaElectronica: lectorDeFacturaElectronica(),
 });
 
 const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({

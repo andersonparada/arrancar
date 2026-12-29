@@ -35,6 +35,7 @@ import {
   type PedidoDeReversion,
   type ResultadoDeReversion,
 } from '../../apoyo/ventas/reversion-de-descarga.js';
+import { conSuFactura } from '../../apoyo/ventas/con-su-factura.js';
 import { soltarLaSolicitud } from '../../apoyo/ventas/certificador/soltar-la-solicitud.js';
 import { AnulacionDeLaFacturaDeVenta } from '../../apoyo/ventas/con-factura/anulacion-de-la-factura.js';
 import { RECURSO_DE_VENTAS, type DependenciasDeAnularVenta } from '../../apoyo/ventas/dependencias-de-ventas.js';
@@ -116,7 +117,13 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     avisos.push(...(await this.facturas.anular(anulacion)));
     await this.devolucion.sacar({ ...anulacion, autorizadorId }, { ...anulacion, aceptacionId });
     await this.publicar({ ...anulacion, sinCaja });
-    return { ...(await this.dependencias.consultas.obtener(anulacion.venta.id)), avisos };
+    return this.responder(anulacion, avisos);
+  }
+
+  private async responder({ operador, venta }: Anulacion, avisos: string[]): Promise<VentaDto> {
+    const { consultas, facturaElectronica } = this.dependencias;
+    const anulada = await conSuFactura(facturaElectronica, operador, await consultas.obtener(venta.id));
+    return { ...anulada, avisos };
   }
 
   /** Los candados en el orden del módulo (venta, recibos, cargos, turno) antes de mirar nada. */

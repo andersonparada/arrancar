@@ -222,7 +222,7 @@ describe('anular una venta sin certificar', () => {
     const respuesta = await anularCertificada(venta);
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-    expect(respuesta.cuerpo).toMatchObject({ estado: 'anulada' });
+    expect(respuesta.cuerpo).toMatchObject({ estado: 'anulada', facturaElectronica: { estado: 'sin_factura' } });
     expect(respuesta.cuerpo).not.toHaveProperty('pendienteDeCertificar');
     expect(await solicitudesDe(venta.id)).toMatchObject([{ estado: 'cancelada' }]);
     expect(await estadoDeLaDescarga(venta.id)).toEqual(['revertida']);
