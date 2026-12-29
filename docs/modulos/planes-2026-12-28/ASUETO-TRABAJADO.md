@@ -237,9 +237,8 @@ Pendientes:
   se señala: no se sabe si incluyó la mañana. El recargo que venga de El día o de una cuadrilla se corrige donde se anotó.
 
 Restos leves de la revisión de ASU-PROM: en un medio asueto a destajo, el mensaje mandaba a «Novedades» sin decir cómo
-anotarlo (**resuelto en CA-DET-3**: todas las unidades del día y un monto de salario extraordinario por la mitad de lo de la
-tarde, o, si no llega a la hora mínima, las unidades de la mañana y las horas de la tarde; anotar la tarde en horas «con
-lo producido» no se puede escribir); si el mismo día hay unidades y 8 h con recargo a mano y se elimina el asueto, el botón suma un jornal encima de las
+anotarlo (**resuelto en CA-DET-3 y PL-MED**: se anotan todas las unidades del día y la planilla pregunta cuántas fueron de la
+tarde; la tarde queda en horas con lo producido, que desde PL-MED sí se puede escribir); si el mismo día hay unidades y 8 h con recargo a mano y se elimina el asueto, el botón suma un jornal encima de las
 unidades; con jornadas de centésimas impares conviene redondear la media jornada. QA-15 dejó capturas fuera del repositorio.
 
 ## REC-1, hecho (2026-12-28): lo que halló QA-17
@@ -286,4 +285,86 @@ Pendientes:
 - Un día de descanso (no asueto) pagado como común en una planilla vieja y completado con monto no suma el recargo al
   séptimo, y su conteo de días difiere del de todo junto.
 - Con la falta que quita el séptimo y destajo, el recargo anotado como monto no entra en la base reducida.
+
+## Destajo trabajado en asueto: dictamen de `abogado-laboral-guatemala` (28-12-2026, resumido)
+
+**Regla.** Si la tarde (o el día de asueto o descanso) se trabajó a destajo, se paga **lo producido × 1.5, nunca menos que la
+hora mínima × 1.5**. El asueto conserva su pago aparte.
+
+| Punto | Fuente | Certeza |
+|---|---|---|
+| El 24 y el 31 de diciembre son asueto desde las 12:00 | CT art. 127 | Alta |
+| Trabajado en asueto: se conserva el pago del asueto y lo trabajado es extraordinario | CT art. 128 | Alta |
+| Lo extraordinario lleva al menos 50 % más sobre el mínimo o lo pactado, si es mayor | CT art. 121 | Alta |
+| El destajo es una forma de pactar el salario: el precio por caja es lo pactado | CT art. 88 | Alta |
+| Por eso el 50 % va sobre lo producido esa tarde, con el mínimo como piso | arts. 88, 121 y 128 juntos | Media-alta (interpretación; sin criterio de la Inspección ni jurisprudencia) |
+| El promedio de la semana anterior paga el asueto, no las horas trabajadas | CT art. 129 | Alta y media-alta |
+| A destajo el séptimo es la sexta parte de lo devengado: el error también lo bajaba | CT art. 126 | Alta |
+
+Si esa tarde hizo otra labor pactada por hora o por día, se paga esa tarifa × 1.5 con el mismo piso: manda lo que hizo, no su
+forma habitual de cobro.
+
+**Ejemplo (24-12-2026).** Caja a Q6.50, 20 en la mañana y 20 en la tarde (4 h), promedio anterior Q260.00 diarios, mínimo
+agrícola de 2026 Q119.21 al día (hora Q14.90).
+
+| Concepto | Correcto | Con 4 horas en «Novedades» |
+|---|---:|---:|
+| Mañana: 20 x Q6.50 | Q130.00 | Q130.00 |
+| Medio asueto: Q260.00 / 2 | Q130.00 | Q130.00 |
+| Tarde | 20 x Q6.50 x 1.5 = Q195.00 | 4 x Q14.90125 x 1.5 = Q89.41 |
+| Total | **Q455.00** | Q349.41 |
+
+Faltaban Q105.59 y Q17.60 de séptimo. Con 4 cajas en la tarde (Q26.00) lo correcto sí es Q89.41, porque manda el mínimo.
+Con 40 cajas y el asueto de día entero, 8 h a la mínima daban Q178.82 en vez de Q390.00.
+
+**Riesgo:** reclamo por la diferencia, prestaciones e IGSS sobre una base menor y observación en una inspección.
+
+Por confirmar: los artículos se leyeron en resúmenes de jurista.com.gt (en WIPO Lex se comprobó que existen) y falta
+cotejarlos con el Diario de Centro América antes de citarlos en pantalla; el mínimo de 2026 con el Acuerdo Gubernativo
+256-2025; conviene consultar a la Inspección General de Trabajo (la autoriza el dueño).
+
+> **Respuesta del representante del usuario (2026-12-29): destajo trabajado en asueto, medio asueto o descanso.**
+> 1. Las horas con recargo escritas a mano a quien trabajó a destajo, sin lo producido, se guardan con aviso y se calculan, pero **impiden aprobar**. Bloqueo fijo: completa los puntos 4 y 9 de la respuesta del 2026-12-28 (CT arts. 121 y 128).
+> 2. Salidas: «Anotar lo producido» (concepto y unidades; se paga lo producido × 1.5 y nunca menos que la hora mínima × 1.5) o «Hizo otra labor por hora o por día» (tarifa pactada × 1.5 con el mismo piso, con motivo y auditoría). No hay «aprobar de todos modos».
+> 3. Las unidades anotadas en un medio asueto se señalan y se pregunta cuántas fueron de la tarde. Sin respuesta no se aprueba. «No trabajó en la tarde» es una respuesta válida.
+> 4. Si nadie las separó, se propone un reparto por horas (horas de la tarde entre horas trabajadas ese día; la mitad si no se conocen). Lo que no se parte se redondea a favor de la tarde. Es editable, trae el motivo escrito, se confirma para varias personas a la vez y queda en auditoría como estimado. Nunca se aplica solo.
+> 5. La propuesta es configurable por cuenta y empresa: `por_horas` (de fábrica) o `sin_propuesta`. Responder y pagar el 50 % de la tarde no son configurables. El porcentaje sigue como parámetro de ley.
+> 6. Lo resuelve quien ya puede anotar novedades y calcular; aprueba otra persona, según `planilla.aprobacion.misma_persona`. Sin permisos nuevos. Lo aprobado no se recalcula: se avisa la diferencia y se ofrece la complementaria.
+> 7. Orden: primero los mensajes. La ventana con lo producido, los bloqueos y el reparto salen juntos en un paso posterior, obligatorio antes de la primera planilla real con destajo en un medio asueto. El bloqueo no se enciende antes que la ventana.
+> 8. Por confirmar, sin frenar: que el 50 % va sobre lo producido (interpretación del abogado, certeza media-alta), el reparto por horas (certeza media) y el cotejo de los artículos con el Diario de Centro América.
+
+## PL-MED, hecho (2026-12-29)
+
+Los mensajes a) a d) del dictamen ya habían salido en CA-DET-3. Este paso es el arreglo de fondo, sin migración.
+
+- **Ventana «Trabajo en descanso o asueto»:** a quien va a destajo se le pide qué produjo (concepto por unidad) y cuánto. El
+  precio es el de su condición o el del concepto y la hora vale lo producido entre las horas; el cálculo pone el piso.
+- **Bloqueos al aprobar:** `horas_a_destajo_sin_producir` y `unidades_de_medio_asueto_sin_separar`.
+- **Panel de la planilla:** «Anotar lo producido» u «otra labor por hora o por día», y el reparto de las unidades («Repartir
+  a las N», con resumen antes de anotar, o «No trabajó en la tarde»). Van en `POST …/dias-en-descanso` (`anotar_lo_producido`,
+  `otra_labor`, `repartir_la_tarde`).
+- **Configuración:** `planilla.asueto.reparto_de_la_tarde` (`por_horas` de fábrica o `sin_propuesta`), por cuenta y empresa,
+  auditada.
+- **Aprobada:** avisa quiénes; en las unidades, la diferencia estimada con el reparto por horas.
+
+Decisiones al programar:
+
+- «A destajo» es quien ese día cobra a destajo o tiene unidades en esa fecha.
+- Lo de la mañana queda marcado en `parte_del_dia` (entre todas las novedades de unidades, medio día).
+- No se pregunta si esa fecha ya tiene horas con recargo o un monto de salario extraordinario (la vía de CA-DET-3), para no
+  pagar la tarde dos veces.
+- El reparto propuesto es tarde / (media jornada + tarde); la oficina ve 4 h y la mitad, y puede cambiar ambas.
+- La tarifa de otra labor y el precio de lo producido se guardan como el precio de la hora; lo dice la auditoría con el motivo.
+- Lo de una jornada o de El día no se reparte desde la planilla (solo «No trabajó en la tarde»); para repartirlo se quita allí
+  y se anota en «Novedades».
+- El mensaje del medio asueto a destajo ahora manda a anotar todas las unidades y responder en la planilla.
+
+Pendientes:
+
+- Recorrido en navegador, también a 390 px.
+- Lo del punto 8 de la respuesta y la consulta a la Inspección.
+- Unidades de varios conceptos en el mismo día: se corrigen en «Novedades».
+- La regla «ya respondido» con un monto extraordinario: un monto de otra cosa en esa fecha también calla la pregunta.
+- En la aprobada el aviso sigue aunque ya se haya pagado por complementaria y la diferencia no incluye el séptimo.
+- El Excel de novedades no trae columnas de lo producido: lo que llegue así se resuelve en el panel.
 

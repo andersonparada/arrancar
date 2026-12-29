@@ -2,18 +2,29 @@
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { puedeResolverDiasEnDescanso } from '../../composables/dias-en-descanso/usar-arreglo-en-descanso';
 import type { PanelDeAsuetos } from '../../composables/dias-en-descanso/pagado-de-menos';
+import type { Concepto } from '../../servicios/conceptos.api';
+import DestajoPorDecir from './DestajoPorDecir.vue';
 import FechaConDiasEnDescanso from './FechaConDiasEnDescanso.vue';
 import PagadoSinRecargo from './PagadoSinRecargo.vue';
 import RecargosEnDiaComun from './RecargosEnDiaComun.vue';
 
 /** Los días comunes anotados en asueto o descanso: impiden aprobar; en una aprobada, lo que se pagó de menos. */
-defineProps<{ planillaId: string; panel: PanelDeAsuetos; aprobada: boolean }>();
+defineProps<{ planillaId: string; panel: PanelDeAsuetos; conceptos: Concepto[]; aprobada: boolean }>();
 defineEmits<{ cambio: [] }>();
 const puede = puedeResolverDiasEnDescanso();
 </script>
 
 <template>
-  <PagadoSinRecargo v-if="aprobada" :panel="panel" />
+  <PagadoSinRecargo v-if="aprobada && (panel.fechas.length || panel.sinPagar.length)" :panel="panel" />
+  <DestajoPorDecir
+    v-if="panel.horasSinProducir.length || panel.unidadesSinSeparar.length"
+    :planilla-id="planillaId"
+    :panel="panel"
+    :conceptos="conceptos"
+    :aprobada="aprobada"
+    :puede="puede"
+    @cambio="$emit('cambio')"
+  />
   <RecargosEnDiaComun
     v-if="!aprobada && panel.recargos.length"
     :planilla-id="planillaId"

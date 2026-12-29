@@ -63,6 +63,8 @@ export interface DatosDeNovedad {
   /** Lo que sustenta una comisión; el monto lo calcula el servidor. */
   comision?: DetalleDeComision | null;
   observaciones?: string | null;
+  /** En las horas con recargo de quien trabajó a destajo: lo que produjo en ellas. */
+  producido?: { conceptoId: string; cantidad: string } | null;
 }
 
 /** Lo ganado antes de devoluciones, lo devuelto, el mes en que se ganó y si se gana al vender o al cobrar. */
