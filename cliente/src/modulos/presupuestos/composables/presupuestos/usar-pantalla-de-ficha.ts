@@ -4,12 +4,14 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { apiPresupuestos } from '../../servicios/presupuestos.api';
 import { usarVentanaDeRubro } from '../rubros/usar-ventana-de-rubro';
+import { hayCapturaAMedias } from './captura';
 import { usarAccionesDePresupuesto } from './usar-acciones-de-presupuesto';
 import { usarCambios } from './usar-cambios';
 import { usarCaptura } from './usar-captura';
 import { usarCeldas } from './usar-celdas';
 import { usarCopia } from './usar-copia';
 import { usarFichaDePresupuesto } from './usar-ficha-de-presupuesto';
+import { usarGuardados } from './usar-guardados';
 import { usarPrincipal } from './usar-principal';
 import type { Fila } from './filas';
 
@@ -25,16 +27,25 @@ function usarRubroAlVuelo(ficha: Ficha, elegir: (id: string) => void) {
 
 /** Lo que se puede hacer con lo anotado, según el estado y los permisos. */
 function usarLoAnotado(id: string, ficha: Ficha) {
-  const { meses, recargar } = ficha;
-  const captura = usarCaptura({ presupuestoId: id, meses, recargar });
-  const celdas = usarCeldas(id, recargar);
+  const { meses, renglones, recargar } = ficha;
+  const guardados = usarGuardados();
+  const captura = usarCaptura({ presupuestoId: id, meses, renglones, guardados, recargar });
+  const celdas = usarCeldas(id, recargar, guardados);
+  const acciones = usarAccionesDePresupuesto({
+    ...ficha,
+    esperarGuardados: guardados.esperar,
+    hayAMedias: () => hayCapturaAMedias(captura.captura.value),
+  });
   const rubro = usarRubroAlVuelo(ficha, (rubroId) => (captura.captura.value.rubroId = rubroId));
 
   function cambiarFila(fila: Fila): void {
     if (captura.cambiar(fila)) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  return { captura: reactive(captura), celdas: reactive(celdas), rubro: reactive(rubro), cambiarFila };
+  return {
+    ...{ captura: reactive(captura), celdas: reactive(celdas), rubro: reactive(rubro) },
+    ...{ acciones: reactive(acciones), cambiarFila },
+  };
 }
 
 /** Todo lo de la ficha de un presupuesto, para que la página solo arme. */
@@ -53,7 +64,6 @@ export function usarPantallaDeFicha(presupuestoId: string) {
     ...ficha,
     ...usarLoAnotado(presupuestoId, ficha),
     ...{ intercambio, puedeEditar, cambiable, editarDatos },
-    acciones: reactive(usarAccionesDePresupuesto(ficha.recargar)),
     cambio: reactive(usarCambios(presupuestoId, ficha.recargar)),
     principal: reactive(usarPrincipal(presupuestoId, ficha.recargar)),
     copia: reactive(usarCopia()),

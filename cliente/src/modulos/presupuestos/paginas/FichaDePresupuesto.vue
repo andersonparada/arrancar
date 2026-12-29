@@ -36,7 +36,7 @@ const volver = {
       <AccionesDelPresupuesto
         :presupuesto="presupuesto"
         :enviando="p.acciones.enviando"
-        @aprobar="p.acciones.aprobar(presupuesto, secciones)"
+        @aprobar="p.acciones.aprobar"
         @editar="p.editarDatos"
         @copiar="p.copia.abrir(presupuesto)"
         @principal="p.principal.abrir"

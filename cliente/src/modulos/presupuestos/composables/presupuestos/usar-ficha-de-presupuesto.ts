@@ -18,7 +18,7 @@ async function traer(id: string): Promise<Ficha> {
 
 /** La ficha: el presupuesto con sus renglones, su historial y los rubros que se pueden elegir. */
 export function usarFichaDePresupuesto(presupuestoId: string) {
-  const { datos, cargando, cargar } = usarCarga(
+  const { datos, cargando, fallo, cargar } = usarCarga(
     () => traer(presupuestoId),
     { presupuesto: null, cambios: [] } as Ficha,
     'No se pudo cargar el presupuesto.',
@@ -29,12 +29,13 @@ export function usarFichaDePresupuesto(presupuestoId: string) {
     presupuesto.value ? mesesDe(presupuesto.value.mesInicial, presupuesto.value.meses) : [],
   );
   const secciones = computed(() => seccionesDe(presupuesto.value?.renglones ?? []));
+  const renglones = computed(() => presupuesto.value?.renglones ?? []);
   const editable = computed(() => presupuesto.value?.estado === 'borrador');
   /** La primera carga es la única que tapa la pantalla: al recargar no se pierde el lugar. */
   const esperando = computed(() => cargando.value && !presupuesto.value);
 
   return {
-    ...{ presupuesto, meses, secciones, editable, esperando },
+    ...{ presupuesto, meses, renglones, secciones, editable, esperando, fallo },
     cambios: computed(() => datos.value.cambios),
     rubros: rubros.datos,
     recargar: cargar,

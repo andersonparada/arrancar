@@ -42,6 +42,11 @@ export function montoDeCadaMes({ porUnidad, monto, cantidad, costoUnitario }: Ca
   return Number.isFinite(Number(texto)) ? deCentavos(aCentavos(texto)) : null;
 }
 
+/** Hay algo escrito en «Agregar» (o una línea abierta para cambiarla) que todavía no se ha guardado. */
+export const hayCapturaAMedias = (captura: Captura): boolean =>
+  captura.reemplaza.length > 0 ||
+  [captura.rubroId, captura.monto, captura.cantidad, captura.costoUnitario, captura.descripcion].some(Boolean);
+
 /** Qué falta para guardar, por campo. */
 export function faltantesDe(captura: Captura, meses: readonly string[]): Record<string, string> {
   const errores: Record<string, string> = {};

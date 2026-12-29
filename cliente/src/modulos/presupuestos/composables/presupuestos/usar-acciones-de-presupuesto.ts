@@ -1,3 +1,4 @@
+import { computed, ref, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
@@ -22,21 +23,53 @@ function usarEliminacion(enviar: (accion: () => Promise<unknown>) => Promise<boo
   };
 }
 
+interface Aprobacion {
+  presupuesto: Ref<Presupuesto | null>;
+  secciones: Ref<Seccion[]>;
+  fallo: Ref<boolean>;
+  recargar: () => Promise<void>;
+  esperarGuardados: () => Promise<boolean>;
+  hayAMedias: () => boolean;
+}
+
+/** El resumen de lo que se va a aprobar, ya guardado y releído; `null` si algo no se guardó o no se pudo releer. */
+function usarResumen({ presupuesto, secciones, fallo, recargar, esperarGuardados, hayAMedias }: Aprobacion) {
+  const avisos = usarAvisos();
+  return async () => {
+    if (!(await esperarGuardados())) {
+      avisos.error('Un cambio no se guardó: revíselo y vuelva a tocar «Guardar y usar».');
+      return null;
+    }
+    await recargar();
+    const actual = presupuesto.value;
+    if (fallo.value || !actual || !secciones.value.length) return null;
+    return { id: actual.id, mensaje: resumenDeAprobacion(actual, secciones.value, hayAMedias()) };
+  };
+}
+
 /** «Guardar y usar» (aprobar) y eliminar el borrador, cada uno con su resumen antes de hacerlo. */
-export function usarAccionesDePresupuesto(recargar: () => Promise<void>) {
+export function usarAccionesDePresupuesto(aprobacion: Aprobacion) {
   const avisos = usarAvisos();
   const { enviando, enviar } = usarFormulario();
+  const preparando = ref(false);
+  const resumir = usarResumen(aprobacion);
 
-  async function aprobar(presupuesto: Presupuesto, secciones: Seccion[]): Promise<void> {
-    const confirmado = await avisos.confirmar({
-      titulo: 'Guardar y usar el presupuesto',
-      mensaje: resumenDeAprobacion(presupuesto, secciones),
-      textoConfirmar: 'Guardar y usar',
-    });
-    if (!confirmado || !(await enviar(() => apiPresupuestos.aprobar(presupuesto.id)))) return;
+  async function confirmarYAprobar(): Promise<void> {
+    const resumen = await resumir();
+    if (!resumen) return;
+    const titulo = 'Guardar y usar el presupuesto';
+    const confirmado = await avisos.confirmar({ titulo, mensaje: resumen.mensaje, textoConfirmar: 'Guardar y usar' });
+    if (!confirmado || !(await enviar(() => apiPresupuestos.aprobar(resumen.id)))) return;
     avisos.exito('El presupuesto quedó en uso.');
-    await recargar();
+    await aprobacion.recargar();
   }
 
-  return { enviando, aprobar, eliminar: usarEliminacion(enviar) };
+  async function aprobar(): Promise<void> {
+    if (preparando.value) return;
+    preparando.value = true;
+    await confirmarYAprobar().finally(() => (preparando.value = false));
+  }
+
+  const ocupado = computed(() => enviando.value || preparando.value);
+  return { enviando: ocupado, aprobar, eliminar: usarEliminacion(enviar) };
 }
