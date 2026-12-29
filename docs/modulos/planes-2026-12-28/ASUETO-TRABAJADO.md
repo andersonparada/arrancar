@@ -252,7 +252,8 @@ anulado a mano no revive. El recargo que queda en un asueto acortado hereda lo g
 - Si además del botón hay otro día común o unas horas con recargo a mano en esa fecha, tampoco se restituye: se pide dejarlo en
   «Novedades», para no pagar dos veces.
 - Si la mañana que agregó el botón ya no está (anulada a mano o con «No trabajó»), tampoco se restituye: se pide anotar en
-  «Novedades» lo trabajado. Si la anuló un segundo «Pagar con recargo», sí vuelve el día que había al principio.
+  «Novedades» lo trabajado. No hay un segundo «Pagar con recargo» sobre las horas del primero: si el medio asueto pasa a
+  día entero, la mañana queda pendiente y el botón la rechaza («ya está anotado»), sin cambiar nada.
 - El escrito a mano (dato vacío) sigue como en ASU-PROM: sus horas pasan a día o medio día de jornal.
 - En el programa no queda otra regla que relacione registros por la cercanía de sus horas.
 

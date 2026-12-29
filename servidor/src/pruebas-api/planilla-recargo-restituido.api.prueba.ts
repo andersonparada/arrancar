@@ -80,9 +80,13 @@ async function medioAsuetoRecargado(fecha: string): Promise<{ id: string; asueto
   return { id, asuetoId: creado.cuerpo.id as string };
 }
 
-async function noTrabajoConElDiaEntero(fecha: string, { id, asuetoId }: { id: string; asuetoId: string }) {
+async function pasarADiaEntero(fecha: string, asuetoId: string): Promise<void> {
   const entero = await cuenta.propietario.put(`${RUTA_DE_ASUETOS}/${asuetoId}`, datosDelAsueto(fecha));
   expect(entero.estado, JSON.stringify(entero.cuerpo)).toBe(200);
+}
+
+async function noTrabajoConElDiaEntero(fecha: string, { id, asuetoId }: { id: string; asuetoId: string }) {
+  await pasarADiaEntero(fecha, asuetoId);
   await resuelto(id, fecha, 'no_trabajo');
 }
 
@@ -199,6 +203,24 @@ describe('«Volver día común» (QA-17)', () => {
     },
     120_000,
   );
+
+  it('en medio asueto pasado a día entero no hay segundo «Pagar con recargo», y volver deja un solo día', async () => {
+    const fecha = '2026-04-29';
+    const { id, asuetoId } = await medioAsuetoRecargado(fecha);
+    await pasarADiaEntero(fecha, asuetoId);
+    await exito(id, 'calcular');
+
+    const segundo = await resolver(id, fecha, { accion: 'pagar_con_recargo' });
+
+    expect(segundo.cuerpo.error?.mensaje, JSON.stringify(segundo.cuerpo)).toContain('ya está anotado');
+    expect(await vigentes(fecha)).toEqual([
+      { clase: 'dias', cantidad: '0.50' },
+      { clase: 'horas_en_descanso_o_asueto', cantidad: '4.00' },
+    ]);
+    await quitar(asuetoId);
+    await resuelto(id, fecha);
+    expect(await vigentes(fecha)).toEqual([{ clase: 'dias', cantidad: '1.00' }]);
+  }, 120_000);
 
   it('un recargo sin ese dato no se adivina: dice quién y cuándo, y no traba a las demás', async () => {
     const fecha = '2026-04-08';
