@@ -4,7 +4,7 @@ Presupuesto por rubro y mes. Apagado de fábrica. El diseño aprobado, con sus r
 [planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md](planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md); aquí solo va lo que ya
 está programado.
 
-## Programado (servidor y pantallas de rubros y presupuesto)
+## Programado
 
 | Recurso | API | Baja |
 |---|---|---|
@@ -13,7 +13,7 @@ está programado.
 | Presupuestos | `/api/presupuestos/presupuestos` (más `aprobar`, `principal` y `copiar`) | Solo un borrador |
 | Renglones, con Excel y en lote | `…/:id/renglones` (y `/lote`) | Solo en borrador, con auditoría |
 | Ampliaciones, reducciones y traslados | `…/:id/cambios` | No se borran |
-| Presupuesto contra real (solo servidor) | `…/:id/contra-real` | No guarda nada |
+| Presupuesto contra real, con Excel | `…/:id/contra-real` (y `/exportar`) | No guarda nada |
 
 ## Reglas que también garantiza la base
 
@@ -49,8 +49,8 @@ Soporte no crea ni aprueba presupuestos (`permisos-de-soporte.ts`).
 
 ## Pantallas
 
-**Presupuestos** (lista, nombre y meses, ficha) y **Rubros**, ambas en «Administración». Las decisiones de interfaz
-están en el diseño, «PRES-A3: cómo quedó».
+**Presupuestos** (lista, nombre y meses, ficha) y **Rubros**, ambas en «Administración», y **Presupuestado y gastado**
+en «Reportes» (imprime y exporta). Las decisiones de interfaz están en el diseño, «PRES-A3» y «PRES-A5: cómo quedó».
 
 ## Con módulos apagados
 

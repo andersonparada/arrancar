@@ -561,7 +561,7 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 | A2 | **Hecho (28-12-2026, `PRES-A2`).** Servidor: presupuesto, renglones, aprobar, cambios, copiar, Excel y disparador | A1 | Bajo |
 | A3 | **Hecho (28-12-2026, `PRES-A3`).** Pantallas de rubros y presupuesto | A2 | Bajo |
 | A4 | **Hecho (28-12-2026, `PRES-A4`).** Servidor: presupuesto contra real, con período 13 y «Sin rubro» | A2 | Medio |
-| A5 | Pantalla, impresión y Excel | A4 | Bajo |
+| A5 | **Hecho (28-12-2026, `PRES-A5`).** Pantalla, impresión y Excel | A4 | Bajo |
 | A6 | Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
 | A7 | Pantalla de dinero por mes | A6 | Bajo |
 | | **B. Me llegó** (se publica junto) | | |
@@ -734,6 +734,45 @@ Solo servidor, en dos commits: primero los restos de A1 a A3 y después el repor
 - El contador confirma que los ajustes del período 13 de un presupuesto que no cubre el año no resten disponible.
 - El aviso de «posible repetido» (§9, regla 3) espera a «Me llegó» (bloque B).
 - No se midieron las consultas con datos de varios años.
+
+### PRES-A5: cómo quedó (28-12-2026)
+
+**Restos de pantalla (commit aparte)**
+
+- Si la lectura posterior a un guardado falla, antes de escribir otra vez se vuelve a leer; si tampoco se puede, no se
+  escribe y se dice.
+- «Quitar» espera las casillas pendientes, resume lo que de verdad hay y se lleva lo que hayan creado.
+- Ampliar, reducir y trasladar envían `claveDeIdempotencia` (una por ventana abierta).
+
+**La pantalla «Presupuestado y gastado»** (`/presupuestos/como-va`): en «Reportes» y con «Cómo va» desde la ficha.
+
+- Se elige el presupuesto (abre el principal de hoy) y «Todo el presupuesto» o un mes.
+- Cada sección (gastos, compras, inversiones, ingresos, solo dinero) tiene su total y una tarjeta por rubro: en grande
+  «Le quedan…» o «Se pasó por…» (ingresos: «Faltan…»), la barra, «Gastado X de Y» y, al tocar, mes por mes. Las
+  secciones nunca se suman entre sí.
+- El total de la sección resta también lo que no tiene rubro y lo facturado sin contabilizar. Lo que no se compara no se
+  muestra en cero y queda fuera del total, con su monto dicho aparte.
+- En un mes solo se compara lo de ese mes; si hay facturas sin contabilizar, se avisa que ahí no se restan.
+- Costo de lo vendido y «Siembras» van debajo y no restan presupuesto.
+- El Excel (permiso `exportar`) lleva «Resumen» y «Por mes» de todo el presupuesto, con el mismo detalle reservado.
+- Imprimir saca lo que está en pantalla; «Mes por mes» sale solo si está abierto.
+
+**Pendientes de A4 resueltos:** motivo al cambiar «mueve dinero» o «paga IVA»; la ficha sin `rubros.ver` abre y lo
+explica; el alta sin `ver` lo dice antes de guardar; aviso de siembras al ligar cuentas de un rubro de gasto.
+
+**Probado** en el navegador a 390 px (claro, oscuro, un mes, impresión y Excel) y a 1280 px, con datos del Libro de
+compras. No se vio en el navegador con Contabilidad ni Cultivos encendidos, ni con permisos parciales.
+
+**Pendiente**
+
+- «Agregar algo no previsto» (renglón en Q0 en un aprobado, con su migración), antes de A6; con él se corrige la ayuda
+  que hoy pide anotar en 0.
+- La pasada de QA acordada después de A5 (Excel desde el navegador, permisos parciales, conexión lenta y alguien que
+  nunca hizo un presupuesto, en celular), antes de unir a `main`.
+- «Agregar» en lote no lleva clave de idempotencia: si se pierde la respuesta, la pantalla relee para que se vea antes
+  de repetir.
+- El contador confirma los ajustes del período 13 de un presupuesto que no cubre el año.
+- La rama no va a `main` antes del 15-02-2027.
 
 ## 16. Respuesta del representante
 

@@ -9098,3 +9098,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permanente. Falta su pantalla (A5) y «Agregar algo no previsto». En su propia rama: no va a `main` antes del
   15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A4: cómo
   quedó».
+- **2026-12-28 · PRES-A5 (Presupuestos, pantalla).** «Presupuestado y gastado» en Reportes y desde la ficha, con
+  impresión y Excel; antes, restos de pantalla que podían duplicar o perder un monto. Sin unir a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A5: cómo
+  quedó».
