@@ -128,6 +128,15 @@ export class CuentaConEnlaces extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El rubro decide el patrimonio y los estados: no cambia si un enlace lo pide o hay partidas en un mes cerrado. */
+export class CuentaConRubroFijo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cuenta_con_rubro_fijo';
+
+  constructor(mensaje: string) {
+    super(mensaje);
+  }
+}
+
 /** Ya hay una partida de apertura escrita por el contador: otra importada duplicaría el balance de apertura. */
 export class AperturaDelContadorYaExiste extends ReglaDeNegocioInfringida {
   readonly codigo = 'apertura_del_contador_ya_existe';

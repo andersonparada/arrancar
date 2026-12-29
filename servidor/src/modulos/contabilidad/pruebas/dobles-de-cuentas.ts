@@ -1,7 +1,7 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { CuentaDto } from '../aplicacion/dto/cuenta.dto.js';
 import type { ConsultasCuentas } from '../aplicacion/puertos/consultas-cuentas.js';
-import type { RepositorioCuentas } from '../aplicacion/puertos/repositorio-cuentas.js';
+import type { RepositorioCuentas, RolEnlazado } from '../aplicacion/puertos/repositorio-cuentas.js';
 import type { Cuenta, CuentaId } from '../dominio/cuenta.js';
 
 /** Guarda las cuentas en memoria y responde tanto de repositorio como de consultas. */
@@ -33,6 +33,18 @@ export class CuentasEnMemoria implements RepositorioCuentas, ConsultasCuentas {
 
   async tieneEnlaces(id: CuentaId): Promise<boolean> {
     return this.conEnlaces.has(id.valor);
+  }
+
+  /** Los roles enlazados a cada cuenta, que dicen las pruebas o el doble de enlaces. */
+  readonly roles = new Map<string, RolEnlazado[]>();
+  readonly conLineasCerradas = new Set<string>();
+
+  async rolesEnlazados(id: CuentaId): Promise<RolEnlazado[]> {
+    return this.roles.get(id.valor) ?? [];
+  }
+
+  async tieneLineasEnPeriodoNoAbierto(id: CuentaId): Promise<boolean> {
+    return this.conLineasCerradas.has(id.valor);
   }
 
   /** Las pruebas dicen qué cuentas tienen líneas y cuáles tienen saldo. */

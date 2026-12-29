@@ -288,6 +288,13 @@
       "when": 1798505867254,
       "tag": "0040_ca1a_definitivo_solo_desde_cerrado",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798507166283,
+      "tag": "0041_ca1b_auditoria_permanente_de_cuentas",
+      "breakpoints": true
     }
   ]
 }

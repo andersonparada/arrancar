@@ -54,6 +54,12 @@ export class Enlace extends Entidad<EnlaceId> {
     this.propiedades = { ...this.propiedades, llaveNombre, cuentaId };
   }
 
+  /** Si el rol (con esa llave) solo admite cuentas de ciertos rubros. */
+  static pideRubro(rol: RolDeCuenta, llave: string | null): boolean {
+    const nombrada = llave ? { id: llave, nombre: llave } : null;
+    return Enlace.cuentasDe(DEFINICIONES_DE_ROLES[rol], nombrada).soloRubros !== null;
+  }
+
   get rol(): RolDeCuenta {
     return this.propiedades.rol;
   }

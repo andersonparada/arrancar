@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { cerrarMes } from './soporte/escenario-de-cierre-mensual.js';
 import {
   RUTA_DE_PARTIDAS,
   cuerpoDePartida,
@@ -29,7 +31,38 @@ beforeAll(async () => {
   expect(hecha.estado).toBe(200);
 });
 
+const otroRubro = () => e.cuenta.propietario.put(`${RUTA}/${e.caja}`, detalle({ rubro: 'otros_activos' }));
+
 describe('cuentas e inicio con partidas contabilizadas por API', () => {
+  it('el rubro cambia con el mes abierto y queda en la auditoría, que no se depura', async () => {
+    const respuesta = await otroRubro();
+    const permanentes = await comoPropietario(
+      `select recurso from core.recursos_de_auditoria_permanente where recurso = 'contabilidad.cuentas'`,
+      [],
+    );
+    const entradas = await comoPropietario(
+      `select accion, anterior->>'rubro' as rubro from core.auditoria where recurso = 'contabilidad.cuentas'`,
+      [],
+    );
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    expect(permanentes).toHaveLength(1);
+    expect(entradas).toContainEqual({ accion: 'corregir', rubro: 'efectivo' });
+  });
+
+  it('con el mes cerrado el rubro ya no cambia', async () => {
+    // La partida es de febrero: los meses se cierran en orden.
+    for (const mes of [1, 2]) {
+      const cierre = await cerrarMes(e.cuenta.propietario, mes, { motivo: 'Prueba' });
+      expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
+    }
+
+    const respuesta = await e.cuenta.propietario.put(`${RUTA}/${e.caja}`, detalle());
+
+    expect(respuesta.estado).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('cuenta_con_rubro_fijo');
+  });
+
   it('la cuenta con líneas no cambia de tipo ni de detalle, y con saldo no se inactiva', async () => {
     const cambios = [
       { tipo: 'resultados', rubro: 'gastos_de_administracion' },
