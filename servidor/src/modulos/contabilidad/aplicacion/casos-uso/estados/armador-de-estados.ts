@@ -32,7 +32,8 @@ export class ArmadorDeEstados {
 
   /**
    * Lo que las cuentas de resultados no han llevado al patrimonio al corte: lo del ejercicio del corte y lo de los
-   * ejercicios anteriores sin cerrar. Con el cierre anual hecho todo queda en el patrimonio y esto da cero.
+   * ejercicios anteriores sin cerrar. Lo del ejercicio es su resultado sin la partida de cierre menos lo que esa partida
+   * llevó a «Resultado del ejercicio»: ella salda también lo de años anteriores (cierre anual §5.3, caso C).
    */
   async resultadosSinCerrar(datos: {
     cuentas: readonly CuentaDeEstado[];
@@ -41,12 +42,20 @@ export class ArmadorDeEstados {
   }): Promise<ResultadosSinCerrar> {
     const { cuentas, saldos, corte } = datos;
     const rango = { desde: primerDiaDelEjercicio(Number(corte.slice(0, 4))), hasta: corte };
-    const delEjercicio = suma(
-      deResultados(cuentas),
-      await this.consultas.movimientosDelRango(rango, { incluirCierre: true, incluirApertura: true }),
-    );
+    const sinCierre = await this.consultas.movimientosDelRango(rango, { incluirCierre: false, incluirApertura: true });
+    const delCierre = await this.llevadoPorElCierre(rango);
+    const alResultado = cuentas.filter((cuenta) => cuenta.rubro === 'resultado_del_ejercicio');
+    const delEjercicio = suma(deResultados(cuentas), sinCierre) - suma(alResultado, delCierre);
     const acumulado = suma(deResultados(cuentas), saldos);
     return { delEjercicioCentavos: -delEjercicio, deEjerciciosAnterioresCentavos: -(acumulado - delEjercicio) };
+  }
+
+  /** Debe − Haber por cuenta de las partidas de cierre del rango. */
+  private async llevadoPorElCierre(rango: RangoDeFechas): Promise<ReadonlyMap<string, number>> {
+    const conCierre = await this.consultas.saldosLlevadosAlResultado(rango, { conCierre: true });
+    const apertura = await this.consultas.saldosLlevadosAlResultado(rango, { conCierre: false });
+    for (const [id, valor] of apertura) conCierre.set(id, (conCierre.get(id) ?? 0) - valor);
+    return conCierre;
   }
 
   async balanceAl(corte: string, cuentas: readonly CuentaDeEstado[]): Promise<BalanceGeneral> {

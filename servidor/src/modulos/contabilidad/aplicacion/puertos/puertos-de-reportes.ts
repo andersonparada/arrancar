@@ -63,8 +63,8 @@ export interface ConsultasDeSaldos {
     /** Sin la partida de cierre de ese ejercicio: el balance «antes del cierre». */
     sinCierreDelEjercicio?: number;
   }): Promise<MovimientoDeCuenta[]>;
-  /** El ejercicio tiene su partida de cierre contabilizada. */
-  ejercicioCerrado(ejercicio: number): Promise<boolean>;
+  /** La partida de cierre del ejercicio del corte está contabilizada y cae dentro del corte. */
+  ejercicioCerrado(corte: string): Promise<boolean>;
   /** Las líneas del rango de esas cuentas, en orden de cuenta, fecha (apertura primero) y número; pide una más que el tope. */
   lineas(datos: { rango: RangoDeFechas; cuentaIds: readonly string[]; tope: number }): Promise<LineaDeLibro[]>;
   /** Debe − Haber acumulado de todo lo contabilizado hasta la fecha, por cuenta. */

@@ -31,6 +31,14 @@ function filasDe(balance: Awaited<ReturnType<ArmadorDeEstados['balanceAl']>>) {
   return { acumulados: de('resultados_acumulados'), ejercicio: de('resultado_del_ejercicio') };
 }
 
+const ventas: CuentaDeEstado = {
+  ...resultado,
+  id: 'ventas',
+  codigo: '4.1',
+  tipo: 'resultados',
+  rubro: 'ingresos_ordinarios',
+};
+
 const saldo = (centavosAcreedores: number) => new Map([['resultado', -centavosAcreedores]]);
 
 describe('la cuenta «Resultado del ejercicio» en el balance', () => {
@@ -46,10 +54,22 @@ describe('la cuenta «Resultado del ejercicio» en el balance', () => {
     consultas.cierreDesde = '2026-12-31';
     consultas.saldosPorCorte.set('2027-12-31', saldo(500));
     consultas.llevadoPorRango.set('2027-01-01|2027-12-31|cierre', saldo(200));
+    consultas.movimientosPorRango.set('2027-01-01|2027-12-31', new Map([['ventas', -200]]));
 
-    const balance = await armador.balanceAl('2027-12-31', [resultado]);
+    const balance = await armador.balanceAl('2027-12-31', [ventas, resultado]);
 
     expect(filasDe(balance)).toEqual({ acumulados: 300, ejercicio: 200 });
+  });
+
+  it('un cierre que salda también años anteriores no les cambia el nombre al resultado del año', async () => {
+    consultas.cierreDesde = '2027-12-31';
+    consultas.saldosPorCorte.set('2027-12-31', saldo(900));
+    consultas.llevadoPorRango.set('2027-01-01|2027-12-31|cierre', saldo(900));
+    consultas.movimientosPorRango.set('2027-01-01|2027-12-31', new Map([['ventas', -900]]));
+
+    const balance = await armador.balanceAl('2027-12-31', [ventas, resultado]);
+
+    expect(filasDe(balance)).toEqual({ acumulados: 0, ejercicio: 900 });
   });
 
   it('al inicio de un año, lo que carga una apertura posterior al 1 de enero es del ejercicio (H6)', async () => {

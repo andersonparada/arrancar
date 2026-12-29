@@ -60,8 +60,9 @@ export class SaldosFijos implements ConsultasDeSaldos {
   /** El ejercicio cuyo cierre se pidió dejar fuera. */
   sinCierreDe: number | undefined;
 
-  async ejercicioCerrado(ejercicio: number) {
-    return this.ejerciciosCerrados.includes(ejercicio);
+  /** La partida de cierre lleva fecha 31 de diciembre. */
+  async ejercicioCerrado(corte: string) {
+    return corte.endsWith('-12-31') && this.ejerciciosCerrados.includes(Number(corte.slice(0, 4)));
   }
 
   async movimientos(datos: { rango: RangoDeFechas; cuentaIds?: readonly string[]; sinCierreDelEjercicio?: number }) {

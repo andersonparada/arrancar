@@ -76,7 +76,7 @@ export class VerBalanceDeComprobacion {
   ): Promise<BalanceDeComprobacionDto> {
     const { saldos } = this.dependencias;
     const ejercicio = Number(rango.hasta.slice(0, 4));
-    const ejercicioCerrado = await saldos.ejercicioCerrado(ejercicio);
+    const ejercicioCerrado = await saldos.ejercicioCerrado(rango.hasta);
     const antes = ejercicioCerrado && antesDelCierre === true;
     const cuentas = await saldos.cuentas();
     const movimientos = await saldos.movimientos({ rango, ...(antes && { sinCierreDelEjercicio: ejercicio }) });

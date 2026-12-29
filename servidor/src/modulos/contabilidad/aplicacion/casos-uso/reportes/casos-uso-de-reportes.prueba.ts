@@ -119,6 +119,8 @@ describe('VerBalanceDeComprobacion', () => {
     expect(saldos.sinCierreDe).toBeUndefined();
     expect(await antes('2026-12-31')).toMatchObject({ antesDelCierre: true });
     expect(saldos.sinCierreDe).toBe(2026);
+    expect(await antes('2026-06-30')).toMatchObject({ ejercicioCerrado: false, antesDelCierre: false });
+    expect(saldos.sinCierreDe).toBeUndefined();
     expect(await antes('2027-12-31')).toMatchObject({ ejercicioCerrado: false, antesDelCierre: false });
     expect(saldos.sinCierreDe).toBeUndefined();
   });

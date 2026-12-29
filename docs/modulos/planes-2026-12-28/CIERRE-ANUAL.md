@@ -542,11 +542,12 @@ Sin migraciones.
 
 Decisiones al programar:
 
+- **Lo del año sin cerrar** es el resultado del año sin la partida de cierre menos lo que esa partida llevó a «Resultado del ejercicio»; lo de años anteriores, el saldo de las cuentas de resultados menos eso. Así un cierre que salda también años anteriores (caso C) no cambia el balance.
 - **Sin cierre, todo igual.** La regla de §6.1 y la del flujo solo rigen si hay una partida de cierre contabilizada hasta el corte (en el flujo, hasta el fin del rango). Así una empresa que nunca ha cerrado lee sus cuentas como antes, aunque haya movido a mano «Resultado del ejercicio» o su apertura del 1 de enero la traiga.
 - **Columna inicial de cambios en el patrimonio:** la regla se enciende según el fin del ejercicio que se pide, no según el día anterior.
 - **Libro de Inventarios:** la cuenta «Resultado del ejercicio» muestra solo lo del año, y lo demás sale en la línea «Resultados de ejercicios anteriores sin trasladar».
 - **Auxiliar por tercero:** el cierre se excluye solo en las cuentas de resultados, que además no arrastran los años cerrados antes del rango; el saldo del Mayor con que se compara se mide igual. En las de balance no se excluye, para que sigan cuadrando con el Mayor.
-- **Año cerrado**, mientras no exista la constancia: tiene partida de cierre contabilizada. Un año sin ingresos ni gastos no ofrece «Antes del cierre», porque no habría diferencia.
+- **Año cerrado**, mientras no exista la constancia: tiene partida de cierre contabilizada; en el balance de comprobación, además, con fecha dentro del corte. Un año sin ingresos ni gastos no ofrece «Antes del cierre», porque no habría diferencia.
 
 Pendiente:
 

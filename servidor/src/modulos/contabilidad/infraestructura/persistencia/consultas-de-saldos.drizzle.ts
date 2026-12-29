@@ -98,11 +98,11 @@ export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
     return filas.map(lineaDeLibro);
   }
 
-  async ejercicioCerrado(ejercicio: number): Promise<boolean> {
+  async ejercicioCerrado(corte: string): Promise<boolean> {
     const [fila] = await transaccionEnCurso()
       .select({ hay: sql<boolean>`true` })
       .from(partidas)
-      .where(and(eq(partidas.estado, 'contabilizada'), cierreDelEjercicio(ejercicio)))
+      .where(and(contabilizadasHasta(corte), cierreDelEjercicio(Number(corte.slice(0, 4)))))
       .limit(1);
     return fila !== undefined;
   }
