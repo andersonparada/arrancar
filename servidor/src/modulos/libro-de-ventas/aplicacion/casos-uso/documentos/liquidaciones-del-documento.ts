@@ -8,6 +8,7 @@ import {
   type ClaseDeLiquidacion,
 } from '../../../dominio/liquidacion/clases-de-liquidacion.js';
 import {
+  CompensacionVaEnLaCartera,
   DestinoDelDineroRequerido,
   RebajaSinSaldoSinCartera,
 } from '../../../dominio/liquidacion/errores-de-liquidacion.js';
@@ -30,12 +31,14 @@ import type {
   BancosParaLiquidar,
   RepositorioDeLiquidaciones,
 } from '../../puertos/puertos-de-liquidaciones.js';
+import type { DestinosDeVenta } from '../../puertos/puertos-de-documentos.js';
 
 const REBAJA: ClaseDeLiquidacion = 'rebaja_por_cobrar_sin_cartera';
 
 export interface DependenciasDeLiquidaciones {
   liquidaciones: RepositorioDeLiquidaciones;
   bancos: BancosParaLiquidar;
+  destinos: Pick<DestinosDeVenta, 'compensacionReemplazaALaLiquidacion'>;
 }
 
 /** Lo que el registro sabe al liquidar: lo que suman las retenciones de la transacción y si el usuario puede liquidar sin dinero. */
@@ -98,9 +101,17 @@ export class LiquidacionesDelDocumento {
     if (liquidaciones.some((l) => esClaseSinDinero(l.clase)) && !opciones.puedeLiquidarSinDinero) {
       throw new LiquidarSinDineroSinPermiso();
     }
+    await this.exigirQueNoSeCompenseAqui(operador, liquidaciones);
     await this.exigirLasCuentas(liquidaciones);
     this.exigirFacturaDeLaRebaja(documento, liquidaciones);
     return liquidaciones;
+  }
+
+  private async exigirQueNoSeCompenseAqui(operador: Operador, liquidaciones: readonly LiquidacionDeDocumento[]) {
+    if (!liquidaciones.some(({ clase }) => clase === 'compensacion')) return;
+    if (await this.dependencias.destinos.compensacionReemplazaALaLiquidacion(operador)) {
+      throw new CompensacionVaEnLaCartera();
+    }
   }
 
   async guardar(liquidaciones: readonly LiquidacionDeDocumento[]): Promise<void> {

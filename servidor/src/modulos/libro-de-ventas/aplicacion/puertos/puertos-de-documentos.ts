@@ -139,6 +139,8 @@ export interface DestinosDeVenta {
   activos(operador: Operador): Promise<DestinoDeDocumentoDeVenta[]>;
   /** La cartera acepta documentos nuevos: módulo activo y su interruptor encendido. `activos` no cambia: protege anular y eliminar. */
   admitenNuevos(operador: Operador): Promise<boolean>;
+  /** Con Compensar disponible, la liquidación «compensación» ya no se registra aquí: la venta va a la cartera. */
+  compensacionReemplazaALaLiquidacion(operador: Operador): Promise<boolean>;
   recibir(
     operador: Operador,
     destino: DestinoDeDocumentoDeVenta,

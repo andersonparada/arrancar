@@ -1,4 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
+import { obtenerRegistroModulos } from '../../core/modulos-sistema/registro-global.js';
 import type { ContextoEmpresa } from '../../core/compartido/aplicacion/contexto-empresa.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import '../../core/contratos/cuentas-por-cobrar.contratos.js';
@@ -12,6 +14,7 @@ import { LimiteDeFallosPorUsuario } from '../aplicacion/funciones/limite-de-fall
 import { PreparadorDeAutorizacion } from '../aplicacion/funciones/preparador-de-autorizacion.js';
 import { SegundaPersona } from '../aplicacion/funciones/segunda-persona.js';
 import { GuardiaDeFunciones } from '../aplicacion/guardia-de-funciones.js';
+import { ResponderSiCompensarReemplazaLaLiquidacion } from '../aplicacion/manejadores/responder-si-compensar-reemplaza-la-liquidacion.js';
 import { ResponderAdmiteDocumentosNuevos } from '../aplicacion/manejadores/responder-admite-documentos-nuevos.js';
 import { valoresDeSesionDe } from '../dominio/funciones-de-empresa.js';
 import { FuncionesControlador } from '../http/funciones.controlador.js';
@@ -73,13 +76,28 @@ function casoDeUsoParaCambiar(guardia: GuardiaDeFunciones): CambiarFunciones {
   });
 }
 
-/** Raíz de composición de las funciones de la empresa: sus rutas y la respuesta a `admite_documentos_nuevos`. */
+/** Compensar se ofrece cuando su permiso deja de estar en preparación. */
+const compensarSeOfrece = (): boolean =>
+  obtenerRegistroModulos()
+    .obtener('cuentas-por-cobrar')
+    ?.permisos.some((p) => p.clave === 'cuentas-por-cobrar.compensaciones.crear' && !p.enPreparacion) ?? false;
+
+/** Raíz de composición de las funciones de la empresa: sus rutas y las respuestas a lo que Libro de ventas pregunta. */
 export function rutasDeFuncionesComponidas(): FastifyPluginAsync {
   const guardia = guardiaDeFunciones();
   const funciones = new FuncionesDeLaEmpresaDrizzle();
   const responder = new ResponderAdmiteDocumentosNuevos({ guardia, funciones });
   mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.admite_documentos_nuevos', (_datos, operador) =>
     responder.ejecutar(operador, {}),
+  );
+  const siCompensar = new ResponderSiCompensarReemplazaLaLiquidacion({
+    ...{ guardia, funciones, compensarSeOfrece },
+    modulosActivos: new ModulosActivosDeLaCuentaEnRegistro(),
+  });
+  mediador.atender(
+    'cuentas-por-cobrar',
+    'cuentas-por-cobrar.compensacion_reemplaza_a_la_liquidacion',
+    (_datos, operador) => siCompensar.ejecutar(operador, {}),
   );
   return rutasDeFunciones(
     new FuncionesControlador({

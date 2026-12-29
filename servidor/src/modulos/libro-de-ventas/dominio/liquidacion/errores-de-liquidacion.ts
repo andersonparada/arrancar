@@ -120,6 +120,14 @@ export class RebajaSinSaldoSinCartera extends ReglaDeNegocioInfringida {
   }
 }
 
+export class CompensacionVaEnLaCartera extends ReglaDeNegocioInfringida {
+  readonly codigo = 'compensacion_va_en_la_cartera';
+
+  constructor() {
+    super('Envíe la venta a la cartera y use Compensar.');
+  }
+}
+
 /** Al anular a mano un documento cobrado de contado hay que decir qué pasa con el dinero: sin elección quedaría sin asentar. */
 export class DestinoDelDineroRequerido extends DatoInvalido {
   readonly codigo = 'destino_del_dinero_requerido';
