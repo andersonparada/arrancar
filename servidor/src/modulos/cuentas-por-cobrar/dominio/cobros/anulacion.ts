@@ -1,3 +1,4 @@
+import { CobroDeCompensacion } from '../compensaciones/errores.js';
 import { ReciboDeUnaVenta } from '../errores-de-credito.js';
 import {
   AnulacionDeUnDiaAnterior,
@@ -25,9 +26,18 @@ export interface SituacionDelCobro {
   puedeAnularDelPasado: boolean;
 }
 
+/**
+ * Las dos mitades de una compensación solo se deshacen juntas, desde ella.
+ * @throws CobroDeCompensacion
+ */
+export function exigirQueNoSeaDeCompensacion({ forma, referencia }: Pick<CobroConSaldo, 'forma' | 'referencia'>): void {
+  if (forma === 'compensacion') throw new CobroDeCompensacion(referencia ?? null);
+}
+
 /** Vigente y de los que nacen en Cobros, no en la caja. */
 function exigirCobroDeAqui(cobro: CobroConSaldo): void {
   if (cobro.estado !== 'vigente') throw new CobroNoVigente();
+  exigirQueNoSeaDeCompensacion(cobro);
   if (cobro.forma === 'caja') throw new CobroDeCaja();
   if (cobro.enGrupo || !FORMAS_QUE_SE_ANULAN.includes(cobro.forma)) throw new CobroNoSeAnulaAqui();
 }

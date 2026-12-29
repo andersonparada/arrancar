@@ -6,6 +6,7 @@ export const CONCEPTOS_DEL_ESTADO = [
   'sustitucion',
   'cobro',
   'apertura',
+  'compensacion',
   'rechazo',
   'retencion',
   'cruce',

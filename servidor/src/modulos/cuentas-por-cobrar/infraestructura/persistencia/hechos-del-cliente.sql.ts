@@ -39,6 +39,7 @@ const BAJA_DEL_COBRO = 'coalesce(c.fecha_de_anulacion, c.fecha_de_rechazo)';
 
 /** `cobro_rechazado` avisa que su baja no es una anulación; quien lee lo separa en «Cobro» y «Cheque rechazado». */
 const CONCEPTO_DEL_COBRO = `case when c.forma = 'cuenta_de_apertura' then 'apertura'
+  when c.forma = 'compensacion' then 'compensacion'
   when c.estado = 'rechazado' then 'cobro_rechazado' else 'cobro' end`;
 
 /** La retención baja un cargo: cuenta desde que ese cargo está en la cartera, aunque el recibo sea anterior. */

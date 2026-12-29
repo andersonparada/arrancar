@@ -19,12 +19,13 @@ const claseDelDocumento = sql<'formal' | 'control'>`${sql.raw(claseSegunTipo(TIP
 
 /**
  * El día del último dinero que el cliente entregó y que abonó a este cargo, contando lo que valía al corte. Cuenta la
- * fecha del recibo y no la de aplicarlo o cruzarlo; la cuenta de apertura es una corrección de la empresa (§6.5).
+ * fecha del recibo y no la de aplicarlo o cruzarlo; la cuenta de apertura es una corrección de la empresa (§6.5) y
+ * en una compensación no entrega dinero.
  */
 const ultimoAbono = (corte: string) => sql<string | null>`(
   select max(c.fecha)::text from cuentas_por_cobrar.aplicaciones_de_cobros a
   join cuentas_por_cobrar.cobros c on c.id = a.cobro_id
-  where a.cargo_id = ${documentos.id} and c.forma <> 'cuenta_de_apertura'
+  where a.cargo_id = ${documentos.id} and c.forma not in ('cuenta_de_apertura', 'compensacion')
     and ${vigenteAlCorte({ alias: 'a', fecha: 'a.fecha', baja: 'c.fecha_de_rechazo, c.fecha_de_anulacion' }, corte)})`;
 
 /** Los recibos que cuentan en el cargo al corte y se anularon o rechazaron después: explican un cobro de más. */

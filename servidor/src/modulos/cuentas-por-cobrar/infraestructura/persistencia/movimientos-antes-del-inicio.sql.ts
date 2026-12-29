@@ -84,7 +84,7 @@ function dineroAFavor(corte: SQL): SQL {
     corte,
   );
   return sql`select cobros.fecha from cuentas_por_cobrar.cobros
-    where cobros.forma not in ('saldo_inicial', 'cuenta_de_apertura', 'solo_retenciones') and ${cobroContabaAl(corte)}
+    where cobros.forma not in ('saldo_inicial', 'cuenta_de_apertura', 'solo_retenciones', 'compensacion') and ${cobroContabaAl(corte)}
       and cobros.monto
         > coalesce((select sum(a.monto) from cuentas_por_cobrar.aplicaciones_de_cobros a
                     where a.cobro_id = cobros.id and ${aplicado}), 0)

@@ -5,7 +5,8 @@ import type { FormaQueSeRegistra, MedioDeCobro } from './medios-del-cobro.js';
 export type EstadoDeCobro = 'vigente' | 'anulado' | 'rechazado';
 
 /** Todas las formas que guarda la tabla; este paso registra las de `FormaQueSeRegistra`. */
-export type FormaDeCobro = FormaQueSeRegistra | 'cuenta_de_apertura' | 'saldo_inicial' | 'tarjeta' | 'caja';
+export type FormaDeCobro =
+  FormaQueSeRegistra | 'cuenta_de_apertura' | 'saldo_inicial' | 'tarjeta' | 'caja' | 'compensacion';
 
 /** Las formas con que se guarda un cobro nuevo: las de oficina y el pago recibido en caja. */
 export type FormaDeCobroNuevo = FormaQueSeRegistra | 'caja';
@@ -73,6 +74,13 @@ export type CobroDeApertura = Omit<CobroNuevo, 'numeracionId' | 'numeroImpreso' 
   numeroImpreso: null;
   forma: 'cuenta_de_apertura';
   motivo: string;
+};
+
+/** La mitad por cobrar de una compensación: sin dinero ni recibo; la referencia es el número de la compensación. */
+export type CobroDeCompensacion = Omit<CobroNuevo, 'numeracionId' | 'numeroImpreso' | 'forma' | 'caja'> & {
+  numeracionId: null;
+  numeroImpreso: null;
+  forma: 'compensacion';
 };
 
 /** Lo que un cobro rebaja de un cargo. */
