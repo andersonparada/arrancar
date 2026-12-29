@@ -13,6 +13,7 @@ const CUENTAS = {
   ventas_por_certificar: 'Ventas por certificar',
   ingresos_por_ventas: 'Ventas',
   iva_debito_fiscal: 'IVA débito',
+  iva_pendiente_de_documentar: 'IVA pendiente',
 } as const satisfies Partial<Record<RolDeCuenta, string>>;
 
 export type CuentaDeCertificacion = keyof typeof CUENTAS;
@@ -32,6 +33,13 @@ export const pendiente = (cambios: object = {}) =>
 
 export const certificada = (fecha = ENTREGA, fechaDeLaEntrega = ENTREGA) =>
   eventoRegistrado('cuentas-por-cobrar.venta_certificada', { ventaId: 'venta', fecha, fechaDeLaEntrega });
+
+/** El ajuste de mayo de esa venta; `cerradaEl` si al confirmarlo ya se había certificado o anulado. */
+export const ajustada = (cerradaEl: string | null = null) =>
+  eventoRegistrado('cuentas-por-cobrar.venta_sin_factura_ajustada', {
+    ...{ ventaId: 'venta', fecha: '2026-05-31', totalCentavos: 112_000, ivaCentavos: 12_000, cerradaEl },
+    ingresos: [{ conceptoDeIngresoId: 'concepto', montoCentavos: 100_000 }],
+  });
 
 export const facturaDelLibro = (fechaEmision = ENTREGA, cambios: object = {}) =>
   eventoRegistrado('libro-de-ventas.documento_registrado', {

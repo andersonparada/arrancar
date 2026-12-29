@@ -3,6 +3,7 @@ import { rutasDeConceptosDeCaja } from './conceptos-de-caja.js';
 import { rutasDeLosControles } from './controles.js';
 import { rutasDeFormas } from './formas.js';
 import { rutasDeFormasConCertificador } from './formas-con-certificador.js';
+import { rutasDeVentasSinFactura } from './ventas-sin-factura.js';
 import { rutasDeMediosDePago } from './medios-de-pago.js';
 import { rutasDeMenus } from './menus.js';
 import { rutasDeNumeraciones } from './numeraciones.js';
@@ -19,6 +20,7 @@ export const rutasDeCatalogosDeVenta = (): FastifyPluginAsync[] => [
   rutasDeMenus(),
   rutasDeFormas(),
   rutasDeFormasConCertificador(),
+  rutasDeVentasSinFactura(),
   rutasDeNumeraciones(),
   rutasDeLosControles(),
 ];

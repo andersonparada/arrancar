@@ -21,6 +21,7 @@ type Pendiente =
   EventosDominio['cuentas-por-cobrar.venta_registrada'] | EventosDominio['cuentas-por-cobrar.venta_entregada'];
 type Anulada = EventosDominio['cuentas-por-cobrar.venta_anulada'];
 type Certificada = EventosDominio['cuentas-por-cobrar.venta_certificada'];
+type Ajustada = EventosDominio['cuentas-por-cobrar.venta_sin_factura_ajustada'];
 
 const origenDe = (ventaId: string) => ({ modulo: RECURSO_DE_VENTAS_POR_CERTIFICAR, documentoId: ventaId });
 
@@ -100,5 +101,42 @@ export class ReglaDeVentaCertificada implements ReglaDeHecho {
         motivo: 'La factura de la venta se certificó',
       },
     };
+  }
+}
+
+function lineasDelAjuste({ totalCentavos, ivaCentavos, ingresos }: Ajustada): LineaPlanificada[] {
+  const iva = { rol: 'iva_pendiente_de_documentar' as const, debe: 0, haber: ivaCentavos };
+  return [
+    { rol: 'ventas_por_certificar', debe: totalCentavos, haber: 0 },
+    ...ingresos.map(({ conceptoDeIngresoId: llave, montoCentavos }) => ({
+      ...{ rol: 'ingresos_por_ventas' as const, llave, debe: 0 },
+      haber: montoCentavos,
+    })),
+    ...(ivaCentavos > 0 ? [iva] : []),
+  ];
+}
+
+const alReves = (lineas: LineaPlanificada[]): LineaPlanificada[] =>
+  lineas.map((linea) => ({ ...linea, debe: linea.haber, haber: linea.debe }));
+
+/**
+ * A fin de mes, lo entregado sin factura es ingreso y su IVA queda pendiente de documentar. Si cuando se confirma ya se
+ * certificó o se anuló, el ajuste y su reversa entran juntos (contador, C7).
+ */
+export class ReglaDeVentaSinFacturaAjustada implements ReglaDeHecho {
+  readonly nombres = ['cuentas-por-cobrar.venta_sin_factura_ajustada'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const datos = datosDelEvento<Ajustada>(evento);
+    const lineas = lineasDelAjuste(datos);
+    const ajuste = {
+      fechaDelHecho: datos.fecha,
+      glosa: glosaDe('Venta entregada sin factura al terminar el mes'),
+      origen: origenDe(datos.ventaId),
+      lineas,
+    };
+    if (!datos.cerradaEl) return { tipo: 'partida', partida: ajuste };
+    const reversa = { ...ajuste, fechaDelHecho: datos.cerradaEl, glosa: glosaDe('Se deshace el ajuste de fin de mes') };
+    return { tipo: 'partidas', partidas: [ajuste, { ...reversa, lineas: alReves(lineas) }] };
   }
 }

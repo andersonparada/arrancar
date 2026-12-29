@@ -1,5 +1,6 @@
+import { ivaDeLaLineaEnMillonesimas } from '../../../core/compartido/dominio/iva-de-la-factura.js';
 import type { DocumentoNeutral, LineaDeDocumento } from '../../../core/contratos/facturacion-fel.contratos.js';
-import { DECIMALES, TARIFA_DE_IVA_EN_CENTESIMAS, UNIDAD_GRAVABLE } from '../catalogo-de-la-sat/nucleo.js';
+import { DECIMALES, UNIDAD_GRAVABLE } from '../catalogo-de-la-sat/nucleo.js';
 import { CATALOGO_DE_TIPOS, type TipoDeDteEmitible } from '../catalogo-de-la-sat/tipos-de-dte.js';
 import { aEscala, deEscala, dividirRedondeando, potencia } from './decimales.js';
 
@@ -48,8 +49,7 @@ function precioUnitario(linea: LineaDeDocumento, precioCentavos: bigint): string
 function impuestoDe(linea: LineaDeDocumento): ImpuestoDeLinea {
   const total = BigInt(linea.totalCentavos) * potencia(MICRO - CENTAVOS);
   const gravada = linea.claseFiscal === 'gravada';
-  const divisor = BigInt(100 + TARIFA_DE_IVA_EN_CENTESIMAS);
-  const gravable = gravada ? dividirRedondeando(total * 100n, divisor) : total;
+  const gravable = gravada ? total - ivaDeLaLineaEnMillonesimas(linea.totalCentavos) : total;
   return {
     codigoDeUnidad: gravada ? UNIDAD_GRAVABLE.conTarifa : UNIDAD_GRAVABLE.sinTarifa,
     montoGravable: deEscala(gravable, MICRO),

@@ -1,5 +1,6 @@
 import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
+import '../../core/contratos/cuentas-por-cobrar-certificacion.contratos.js';
 import '../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
 
 export type DatosDeVentaRegistrada = EventosDominio['cuentas-por-cobrar.venta_registrada'];
@@ -31,6 +32,17 @@ export class VentaEntregada extends EventoDominio<DatosDeVentaEntregada> {
   readonly nombre = 'cuentas-por-cobrar.venta_entregada';
 
   constructor(datos: DatosDeVentaEntregada) {
+    super(datos);
+  }
+}
+
+export type DatosDeVentaSinFacturaAjustada = EventosDominio['cuentas-por-cobrar.venta_sin_factura_ajustada'];
+
+/** Se confirmó el ajuste de fin de mes de una venta que seguía sin factura. */
+export class VentaSinFacturaAjustada extends EventoDominio<DatosDeVentaSinFacturaAjustada> {
+  readonly nombre = 'cuentas-por-cobrar.venta_sin_factura_ajustada';
+
+  constructor(datos: DatosDeVentaSinFacturaAjustada) {
     super(datos);
   }
 }

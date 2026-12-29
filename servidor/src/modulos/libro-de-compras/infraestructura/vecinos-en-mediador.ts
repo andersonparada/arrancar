@@ -74,7 +74,9 @@ export class CifrasDeVentasEnMediador implements CifrasDeVentas {
   async delPeriodo(operador: Operador, periodo: string): Promise<CifrasDeVentasEnLaFoto[]> {
     const respuestas = await this.preguntar(operador, periodo);
     // Sin los avisos: la foto se guarda para siempre y solo lleva cifras.
-    return respuestas.map(({ modulo, clave, cifras }) => ({ modulo, clave, cifras }));
+    return respuestas
+      .filter(({ cifras }) => cifras.length > 0)
+      .map(({ modulo, clave, cifras }) => ({ modulo, clave, cifras }));
   }
 
   async avisosDelPeriodo(operador: Operador, periodo: string): Promise<AvisoParaLaDeclaracion[]> {

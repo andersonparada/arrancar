@@ -34,11 +34,13 @@ export class ModuloDeFacturasEnRegistro implements ModuloDeFacturas {
 export class ModulosDeLaCertificacionEnRegistro implements ModulosDeLaCertificacion {
   private readonly modulosActivos = new ModulosActivosDeLaCuentaEnRegistro();
 
-  async exigirActivos({ cuentaId }: Operador): Promise<void> {
+  async exigirActivos(operador: Operador): Promise<void> {
+    if (!(await this.estanActivos(operador))) throw new RecursoNoEncontrado('La forma de venta');
+  }
+
+  async estanActivos({ cuentaId }: Operador): Promise<boolean> {
     await tomarCandadoCompartidoDeModulos(transaccionEnCurso(), cuentaId);
     const activos = await this.modulosActivos.activosPara(cuentaId);
-    if (!activos.has('facturacion-fel') || !activos.has('libro-de-ventas')) {
-      throw new RecursoNoEncontrado('La forma de venta');
-    }
+    return activos.has('facturacion-fel') && activos.has('libro-de-ventas');
   }
 }

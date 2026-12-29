@@ -9134,3 +9134,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   certificar, con captura manual y rechazo de la SAT. Faltan C3 a C5 (venta pendiente, registro al certificar y
   corrección). La empresa del portal o sin factura electrónica no cambia. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C1 y FEL-C2: hechos».
+- **2026-12-29 · FEL-C6 y C7 (factura electrónica: Contabilidad y declaración, servidor).** Partida de la venta pendiente
+  de certificar y su deshecho al certificar o anular, tarjeta por liquidar, ajuste de fin de mes que confirma el contador
+  y avisos con motivo al declarar. Se hicieron antes que C3 a C5, contra contratos de eventos: Ventas todavía no los
+  publica. La empresa del portal o sin factura electrónica no cambia. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C6 y C7: hechos».

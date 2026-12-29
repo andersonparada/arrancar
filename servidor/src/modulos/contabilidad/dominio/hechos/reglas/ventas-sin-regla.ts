@@ -23,6 +23,7 @@ const SIN_REGLA: Record<EventoDeVentas, true> = {
   'cuentas-por-cobrar.venta_entregada': true,
   'cuentas-por-cobrar.venta_anulada': true,
   'cuentas-por-cobrar.venta_certificada': true,
+  'cuentas-por-cobrar.venta_sin_factura_ajustada': true,
   'cuentas-por-cobrar.devolucion_de_venta_registrada': true,
   'cuentas-por-cobrar.devolucion_de_venta_anulada': true,
   'cuentas-por-cobrar.cobro_registrado': true,

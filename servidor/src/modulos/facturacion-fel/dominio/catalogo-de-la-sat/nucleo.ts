@@ -18,8 +18,6 @@ export const NUCLEO_DEL_CATALOGO = [
 /** Códigos de unidad gravable del IVA: 1 con la tarifa del 12 %, 2 con 0 %. */
 export const UNIDAD_GRAVABLE = { conTarifa: 1, sinTarifa: 2 } as const;
 
-export const TARIFA_DE_IVA_EN_CENTESIMAS = 12;
-
 export const DECIMALES = { impuesto: 6, precioUnitarioAjustado: 10 } as const;
 
 /** `POR_CONFIRMAR`: no se conoce el código de la SAT; solo sirve con el certificador simulado. */

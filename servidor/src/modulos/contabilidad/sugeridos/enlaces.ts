@@ -42,4 +42,5 @@ export const ROLES_SIN_ENLACE_SUGERIDO: Partial<Record<RolDeCuenta, string>> = {
   ventas_por_certificar: 'Transitoria de la factura electrónica; el contador todavía no le asigna cuenta sugerida.',
   clientes_por_facturar: 'De la factura electrónica; el contador todavía no le asigna cuenta sugerida.',
   tarjeta_por_liquidar: 'De la factura electrónica; el contador todavía no le asigna cuenta sugerida.',
+  iva_pendiente_de_documentar: 'De la factura electrónica; el contador todavía no le asigna cuenta sugerida.',
 };

@@ -23,6 +23,8 @@ export const esquemaDeclaracion = z.object({
   fechaDePresentacion: z.iso.date().optional(),
   remanenteDeRetencionesAnterior: montoEnQuetzales('125.50').optional(),
   remanenteDeCreditoAnterior: montoEnQuetzales('80.00').optional(),
+  /** Obligatorio si hay facturas electrónicas pendientes del mes. */
+  motivo: z.string().trim().max(500).optional(),
 });
 export type DeclaracionSolicitada = z.infer<typeof esquemaDeclaracion>;
 

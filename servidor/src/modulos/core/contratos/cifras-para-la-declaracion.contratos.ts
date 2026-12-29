@@ -12,7 +12,7 @@ export interface CifraDeDeclaracion {
 
 /** Lo que un módulo de ventas quiere que se mire antes de declarar. No bloquea ni se guarda en la foto. */
 export interface AvisoParaLaDeclaracion {
-  codigo: 'constancias_por_pedir';
+  codigo: 'constancias_por_pedir' | 'ventas_sin_factura' | 'facturas_rechazadas' | 'facturas_sin_confirmar';
   mensaje: string;
   cantidad: number;
 }

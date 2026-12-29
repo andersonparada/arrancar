@@ -1,3 +1,4 @@
+import { ROLES_DE_CERTIFICACION } from './cuentas-por-cobrar-certificacion.contratos.js';
 /**
  * Contrato de Contabilidad con los demás módulos (ver `mediador.contratos.ts`; diseño en
  * `docs/modulos/diseno-contabilidad.md` §3.9 y §8). Contabilidad hace las preguntas y responde cada módulo activo
@@ -100,7 +101,6 @@ export const ROLES_DE_CUENTA = [
   'faltantes_de_inventario',
   'deterioro_de_inventarios',
   'estimacion_de_deterioro_de_inventarios',
-  // Ventas y cobros (VCJ-12, `docs/modulos/diseno-ventas-y-caja.md`)
   'clientes',
   'anticipos_de_clientes',
   'ingresos_por_ventas',
@@ -117,10 +117,7 @@ export const ROLES_DE_CUENTA = [
   'cuentas_por_cobrar_a_socios',
   'cuentas_por_pagar_a_socios',
   'aportes_del_propietario',
-  // Venta que se certifica desde la venta y aún no tiene factura, y la tarjeta que se le cobró (FEL C6).
-  'ventas_por_certificar',
-  'clientes_por_facturar',
-  'tarjeta_por_liquidar',
+  ...ROLES_DE_CERTIFICACION,
   // Cierre anual: a dónde va la ganancia de una empresa individual.
   'capital_del_propietario',
 ] as const;

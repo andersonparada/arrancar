@@ -386,6 +386,20 @@
       "when": 1798523543367,
       "tag": "0054_fel_c2_reglas",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798525850524,
+      "tag": "0055_fel_c7_ajustes_sin_factura",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798525853705,
+      "tag": "0056_fel_c7_lineas_sin_factura",
+      "breakpoints": true
     }
   ]
 }

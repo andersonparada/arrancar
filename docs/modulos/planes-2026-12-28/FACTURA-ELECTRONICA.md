@@ -606,6 +606,8 @@ Roles nuevos: `ventas_por_certificar`, `clientes_por_facturar`, `iva_pendiente_d
 | Anulada sin certificar | Ventas por certificar | Caja o saldo a favor + Clientes por facturar |
 | Si volvió la mercadería | Inventario | Costo de ventas |
 
+- **Desde C6 no hay asiento de cierre del puente:** al certificar se deshace entera la partida pendiente y corren las
+  reglas normales del Libro y del recibo (dictamen resumido en §14 y «FEL-C6 y C7: hechos»).
 - El ajuste de fin de mes lo propone el sistema y lo confirma el contador. En regímenes sin débito, todo va a Ventas.
 - **Medios de pago:** la tarjeta no tiene partida hoy. Si el banco ya asentó el dinero contra Clientes, el puente lo contaría dos veces. C6 define cada medio, los anticipos y las retenciones; lo no definido queda «por clasificar» con su explicación.
 - **Al declarar el mes** se avisan: pendientes, inciertas o en revisión, rechazadas, certificadas sin registrar, sin confirmar y anulaciones en trámite. Se sigue con confirmación y motivo.
@@ -775,8 +777,8 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C3** | Venta pendiente: vender, entregar pedido, límite de crédito, CF por tipo, bloqueo de lo no facturable | C2 |
 | **C4** | Registrar al certificar; IVA del XML en el Libro; «falta registrarla» con mes declarado | C3 |
 | **C5** | Corregir, emitir con fecha de hoy y cancelar | C4 |
-| **C6** | Contabilidad: roles, puente y medios de pago (`contador-guatemala`) | C4 |
-| **C7** | Contabilidad y Libro: ajuste de fin de mes y pendientes al declarar (`contador-guatemala`) | C6 |
+| **C6** (hecho) | Contabilidad: roles, puente y medios de pago (`contador-guatemala`) | C4 |
+| **C7** (hecho) | Contabilidad y Libro: ajuste de fin de mes y pendientes al declarar (`contador-guatemala`) | C6 |
 | **C8** | Pantallas: mostrador, ficha, constancia de pago | C5 |
 | **C9** | `tramites_fel` y anulación, servidor (`seguridad`) | C4, C6 |
 | **C10** | Pantallas de anulación | C9 |
@@ -817,6 +819,43 @@ el estado `rechazado` ante la SAT (migraciones `cuentas-por-cobrar` 0053 y 0054)
 - El soporte sigue sin pasar la guardia de ruta en credenciales y bandeja, también en la empresa de práctica.
 - Las tolerancias del IVA para certificadores que traducen se definen con la primera clase real (R3).
 - Antes de unir la tanda C: lo que el representante puso dentro de ella (§14), con B7 antes de C8.
+
+#### FEL-C6 y C7: hechos (29/12/2026), servidor
+
+Se programaron **antes que C3 a C5**, contra contratos de eventos: nadie los publica todavía desde Ventas y se probaron
+publicando los eventos.
+
+**C6.** Roles `ventas_por_certificar`, `clientes_por_facturar` y `tarjeta_por_liquidar` (solo con Factura electrónica;
+migración `contabilidad` 0045). La venta entregada y pendiente asienta el dinero y lo que falta contra «Ventas por
+certificar»; `venta_certificada` la deshace entera (en el mes de la entrega como si no hubiera existido, o reversada si
+el mes está cerrado; en otro mes, con la fecha de la factura) y la anulación sin certificar la reversa. Un recibo que nace
+al certificar lleva `fechaContable`; solo así la tarjeta tiene partida. La cuadratura informa lo que queda por facturar.
+
+**C7.** Rol `iva_pendiente_de_documentar` (0046). `GET` y `POST /api/cuentas-por-cobrar/ventas-sin-factura[/confirmar]`
+(permiso `ventas-sin-factura.confirmar`, con Factura electrónica, solo quien ve todas las cajas): el contador confirma en
+lote, con el mes terminado, un asiento por venta y una sola vez (migraciones `cuentas-por-cobrar` 0055 y 0056). Si ya se
+certificó o anuló, el ajuste y su reversa entran juntos. El IVA se calcula como en el XML (función común con
+`calcularDocumento`). Al declarar el mes se avisan las ventas sin factura con su IVA exigible, las rechazadas y las
+capturas sin confirmar; con alguna, declarar pide `motivo` y lo guarda. Sin formas con certificador no cambia nada.
+
+**Decisiones al programar**
+
+- Un solo permiso para ver y confirmar: un `.ver` no puede depender de un módulo.
+- En un combo se toman sus componentes, que son los que llevan clase fiscal y concepto.
+- IVA exigible de un servicio: solo el de lo pagado **en la venta**; sin pago, «todavía no exigible».
+
+**Pendientes**
+
+- C3 y C4 deben publicar: `venta_registrada` y `venta_entregada` con `pendienteDeCertificar` y el `movimientoId` de los
+  pagos con nota; `venta_certificada`; `venta_anulada` con la marca; `cobro_registrado.fechaContable` (y el saldo a favor
+  aplicado con la fecha de la factura); y `documento_registrado.cobradoEnLaVenta` en el CF sin ficha (lo valida el
+  contador).
+- C8: pantalla del ajuste y **campo de motivo al declarar** (hoy solo por la API).
+- Los cobros posteriores a la venta no cuentan para la exigibilidad del IVA de un servicio.
+- Cuentas sugeridas de los cuatro roles (contador).
+- Cheque rechazado y devolución parcial de una venta aún pendiente; ventas pendientes anteriores al inicio de la
+  contabilidad (la apertura no trae `clientes_por_facturar`).
+- Inciertas, en revisión, certificadas sin registrar (C3) y anulaciones en trámite (C9) en los avisos al declarar.
 
 ### Después: lo que abre la operación real
 

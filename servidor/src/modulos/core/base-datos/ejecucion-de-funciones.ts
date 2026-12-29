@@ -50,6 +50,7 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'cuentas_por_cobrar.empresas_con_caja_encendida(uuid)',
   'cuentas_por_cobrar.empresas_con_mercaderia_sin_salir(uuid)',
   'cuentas_por_cobrar.empresas_con_ventas_por_descargar(uuid)',
+  'cuentas_por_cobrar.lineas_sin_factura(date,date)',
   'cuentas_por_cobrar.menu_con_ventas(uuid)',
   'cuentas_por_cobrar.numeracion_en_uso(uuid)',
   'cuentas_por_cobrar.turno_con_el_cheque(uuid[])',

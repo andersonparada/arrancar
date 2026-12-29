@@ -1,5 +1,5 @@
 import { ReglaDeVentaAnulada, ReglaDeVentaEntregada, ReglaDeVentaRegistrada } from './reglas/ventas-de-control.js';
-import { ReglaDeVentaCertificada } from './reglas/ventas-por-certificar.js';
+import { ReglaDeVentaCertificada, ReglaDeVentaSinFacturaAjustada } from './reglas/ventas-por-certificar.js';
 import {
   ReglaDeAjusteDeConteoRegistrado,
   ReglaDeDepositoRegistrado,
@@ -42,6 +42,7 @@ const reglasDeVentaSinFactura = () => [
   new ReglaDeVentaEntregada(),
   new ReglaDeVentaAnulada(),
   new ReglaDeVentaCertificada(),
+  new ReglaDeVentaSinFacturaAjustada(),
   new ReglaDeDevolucionDeVentaRegistrada(),
   new ReglaDeSaldoDevuelto(),
   new ReglaDeDevolucionDeVentasAnulada(),

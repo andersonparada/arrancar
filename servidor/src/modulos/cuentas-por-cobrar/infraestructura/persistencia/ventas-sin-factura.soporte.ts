@@ -1,6 +1,8 @@
 /** Ventas que se certifican desde la venta y todavía no tienen factura, sembradas como las dejará Ventas. */
 import { enTransaccionSegura } from '../../../core/compartido/pruebas/en-transaccion-segura.js';
 import { formasDeVenta } from './formas-de-venta.tablas.js';
+import { lineasDeVenta } from './lineas-de-venta.tablas.js';
+import { productos } from './productos.tablas.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import {
   comoPropietario,
@@ -51,6 +53,7 @@ export async function sembrarVentaPendiente(e: Escenario, { formaId, pagado, cam
       ...cambios,
     }),
   );
+  await sembrarLinea(e, venta!.id, venta!.total);
   if (pagado !== '0') {
     await enTransaccionSegura(contextoDe(e, e.usuarioA), (tx) =>
       tx.insert(pagosDeVenta).values({
@@ -60,4 +63,21 @@ export async function sembrarVentaPendiente(e: Escenario, { formaId, pagado, cam
     );
   }
   return venta!.id;
+}
+
+/** Una línea gravada por el total de la venta, de un producto propio. */
+async function sembrarLinea(e: Escenario, ventaId: string, total: string): Promise<void> {
+  await enTransaccionSegura(contextoDe(e, e.usuarioA), async (tx) => {
+    const nombre = `Maíz ${ventaId.slice(0, 8)}`;
+    const [producto] = await tx
+      .insert(productos)
+      .values({ empresaId: e.empresaId, nombre, tipo: 'servicio', descarga: 'ninguna', precio: total })
+      .returning({ id: productos.id });
+    await tx.insert(lineasDeVenta).values({
+      ...{ empresaId: e.empresaId, ventaId, cajaId: e.cajaId, orden: 1, productoId: producto!.id },
+      ...{ descripcion: nombre, tipo: 'bien_sin_existencia' as const, descarga: 'ninguna' as const },
+      ...{ cantidad: '1', precioUnitario: total, total, claseFiscal: 'gravada' as const },
+      estadoDeDescarga: 'no_aplica' as const,
+    });
+  });
 }

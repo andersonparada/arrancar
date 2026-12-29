@@ -132,6 +132,7 @@ const DE_NADIE: readonly RolDeCuenta[] = [
   'ventas_por_certificar',
   'clientes_por_facturar',
   'tarjeta_por_liquidar',
+  'iva_pendiente_de_documentar',
 ];
 
 /** Un rol nuevo debe decir quién lo informa antes de poder corregir algo recogido por la apertura. */
