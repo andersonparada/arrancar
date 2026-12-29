@@ -35,7 +35,7 @@ async function cambiosDe(trabajo: () => Promise<unknown>) {
 
 beforeAll(async () => {
   h = await prepararHechosDeInventarios(entorno, 'notasantiguas', { inicioDeLaEmpresa: '2025-01-01' });
-  const datos = { codigo: '6.7', nombre: 'Ajustes de ejercicios anteriores', resultados: true };
+  const datos = { codigo: '8', nombre: 'Ajustes de ejercicios anteriores', rubro: 'resultados_acumulados' as const };
   ajustes = await crearCuentaDeDetalle(h.propietario, datos);
   const enlace = await enlazar(h.propietario, 'ajustes_de_ejercicios_anteriores', { cuentaId: ajustes });
   expect(enlace.estado, JSON.stringify(enlace.cuerpo)).toBe(200);

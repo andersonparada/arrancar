@@ -7,6 +7,7 @@ import {
   CuentaDeControlSinPermiso,
   FechaAnteriorAlInicio,
   PartidaAutomaticaNoSeCambiaAMano,
+  PartidaDeCierreNoSeCambiaAMano,
   PartidaInvalida,
 } from '../../../dominio/errores-de-partida.js';
 import type { Partida, PartidaId } from '../../../dominio/partida.js';
@@ -24,6 +25,11 @@ export type DependenciasDelContabilizador = Pick<
   DependenciasDePartidas,
   'inicios' | 'cuentas' | 'periodos' | 'correlativos' | 'partidas'
 >;
+
+/** La partida de cierre no se toca a mano. @throws PartidaDeCierreNoSeCambiaAMano */
+export function exigirQueNoSeaDeCierre(partida: Partida): void {
+  if (partida.instantanea().tipo === 'cierre') throw new PartidaDeCierreNoSeCambiaAMano();
+}
 
 /** Carga la partida bloqueándola contra cambios al mismo tiempo. @throws RecursoNoEncontrado */
 export async function cargarPartidaParaCambiar(

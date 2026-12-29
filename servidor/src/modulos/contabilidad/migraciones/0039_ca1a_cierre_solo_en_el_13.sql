@@ -1,0 +1,1 @@
+ALTER TABLE "contabilidad"."partidas" ADD CONSTRAINT "partidas_cierre_solo_en_el_13" CHECK ("contabilidad"."partidas"."tipo" <> 'cierre' or "contabilidad"."partidas"."mes" = 13);

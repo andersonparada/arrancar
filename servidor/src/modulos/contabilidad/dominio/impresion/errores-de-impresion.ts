@@ -101,3 +101,15 @@ export class SolicitudConHuecoEnElLibro extends ReglaDeNegocioInfringida {
     });
   }
 }
+
+/** Sin el cierre del ejercicio, un libro con el período 13 quedaría definitivo sin la partida de cierre. */
+export class CierreAnualNoDisponible extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cierre_anual_no_disponible';
+
+  constructor() {
+    super(
+      'Todavía no se puede imprimir en definitivo el período 13 (cierre del ejercicio): falta el cierre del año. ' +
+        'Imprima hasta diciembre o saque la copia, que sí lo incluye.',
+    );
+  }
+}

@@ -29,7 +29,7 @@ watch(puedeSerDeCierre, (puede) => {
       v-if="puedeSerDeCierre"
       v-model="partida.periodo13"
       etiqueta="Período 13 (cierre del ejercicio)"
-      descripcion="Solo para ajustes, cierres y correcciones del 31 de diciembre."
+      descripcion="Solo para ajustes y correcciones del 31 de diciembre."
       class="sm:col-span-2"
     />
     <CampoTexto

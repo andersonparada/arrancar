@@ -1,11 +1,12 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import {
   AperturaSinArmar,
+  CierreAnualNoDisponible,
   MesesYaImpresos,
   PuenteDeAperturaSinCuadrar,
 } from '../../../dominio/impresion/errores-de-impresion.js';
 import { exigirContinuidad } from '../../../dominio/impresion/continuidad-de-impresion.js';
-import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
+import { MES_DE_CIERRE, type ClaveDePeriodo } from '../../../dominio/periodo.js';
 import {
   LIBROS_ACUMULADOS,
   LIBROS_CON_PUENTE_EN_CERO,
@@ -25,11 +26,12 @@ type Dependencias = Pick<DependenciasDeImpresion, 'inicios' | 'periodos' | 'impr
 export class ReglasDeImpresionDefinitiva {
   constructor(private readonly dependencias: Dependencias) {}
 
-  /** @throws AperturaSinArmar, PeriodoSinCerrarParaImprimir, MesesYaImpresos, PuenteDeAperturaSinCuadrar */
+  /** @throws AperturaSinArmar, CierreAnualNoDisponible, PeriodoSinCerrarParaImprimir, MesesYaImpresos, PuenteDeAperturaSinCuadrar */
   async exigir(datos: { solicitud: SolicitudDeLibro; fechaDeInicio: string }): Promise<void> {
     const { solicitud, fechaDeInicio } = datos;
     if (await this.aperturaSinArmar()) throw new AperturaSinArmar();
     const meses = mesesDeLaSolicitud(solicitud, fechaDeInicio);
+    if (meses.some(({ mes }) => mes === MES_DE_CIERRE)) throw new CierreAnualNoDisponible();
     exigirMesesCerrados(meses, await this.dependencias.periodos.listar());
     await this.exigirSinCruce(solicitud);
     await this.exigirContinuidad({ solicitud, primeroPedido: meses[0]!, fechaDeInicio });

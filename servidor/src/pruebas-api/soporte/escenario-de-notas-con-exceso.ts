@@ -43,7 +43,8 @@ async function enlazarLoDeLasNotas(empresa: EmpresaDeApertura, conOtrosIngresos:
   const { propietario } = empresa.cuenta;
   const resultado = (codigo: string, nombre: string) =>
     crearCuentaDeDetalle(propietario, { codigo, nombre, resultados: true });
-  await enlazar(empresa, 'ajustes_de_ejercicios_anteriores', await resultado('2.3', 'Ajustes de otros años'));
+  const ajustes = { codigo: '7', nombre: 'Ajustes de otros años', rubro: 'resultados_acumulados' as const };
+  await enlazar(empresa, 'ajustes_de_ejercicios_anteriores', await crearCuentaDeDetalle(propietario, ajustes));
   // Los de la venta de un activo.
   await enlazar(empresa, 'resultado_en_venta_de_activos', await resultado('2.4', 'Resultado en venta'));
   const balance = (codigo: string, nombre: string) => crearCuentaDeDetalle(propietario, { codigo, nombre });

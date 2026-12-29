@@ -44,6 +44,18 @@ describe('acciones de una partida', () => {
   });
 });
 
+describe('la partida de cierre', () => {
+  it('no se cambia a mano: del borrador solo se ofrece eliminarlo', () => {
+    const acciones = accionesDePartida(partida({ tipo: 'cierre' }), con('crear', 'contabilizar'));
+    expect(acciones).toMatchObject({ eliminar: true, editar: false, contabilizar: false, respaldo: false });
+  });
+
+  it('contabilizada no se anula ni se reversa', () => {
+    const hecha = partida({ tipo: 'cierre', estado: 'contabilizada' });
+    expect(Object.values(accionesDePartida(hecha, con('anular', 'reversar'))).some(Boolean)).toBe(false);
+  });
+});
+
 describe('nombres', () => {
   it('nombra la partida por su número o por su estado', () => {
     expect(nombreDePartida({ numero: 12, anioDeNumero: 2026, estado: 'contabilizada' })).toBe('Partida 12/2026');

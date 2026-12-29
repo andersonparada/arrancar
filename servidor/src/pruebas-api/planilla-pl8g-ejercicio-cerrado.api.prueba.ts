@@ -30,6 +30,11 @@ it('avisa que el ejercicio está cerrado y la partida lleva la fecha de la corre
   const [a, b] = [await otraPersona(empresa), await otraPersona(empresa)];
   const deA = await entregarAnticipo(empresa, a, { fecha: '2025-12-10' });
   await comoPropietario(
+    `update contabilidad.periodos set estado = 'cerrado', cerrado_en = now()
+       where empresa_id = $1 and ejercicio = 2025 and mes = 12`,
+    [empresa.cuenta.empresaId],
+  );
+  await comoPropietario(
     `update contabilidad.periodos set estado = 'definitivo', definitivo_por = 'cierre_de_ejercicio',
         cerrado_en = now() where empresa_id = $1 and ejercicio = 2025 and mes = 12`,
     [empresa.cuenta.empresaId],

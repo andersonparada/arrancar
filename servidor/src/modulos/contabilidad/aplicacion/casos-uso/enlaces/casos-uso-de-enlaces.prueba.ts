@@ -23,6 +23,18 @@ describe('enlazar un rol', () => {
     expect(e.auditoria.entradas).toEqual([]);
   });
 
+  it('el alta de un rol que usa el cierre queda en la auditoría y pide su rubro', async () => {
+    const otra = await e.crearDetalle({ codigo: '1.2', nombre: 'Otra' });
+    const acumulados = await e.crearDetalle({ codigo: '1.3', nombre: 'Acumulados', rubro: 'resultados_acumulados' });
+    const enlazar = (cuentaId: string) =>
+      e.guardar.ejecutar(operador, { rol: 'resultados_acumulados', solicitud: { llave: null, cuentaId } });
+
+    await expect(enlazar(otra.id)).rejects.toBeInstanceOf(EnlaceInvalido);
+    await enlazar(acumulados.id);
+
+    expect(e.auditoria.acciones()).toEqual(['contabilidad.enlaces:crear']);
+  });
+
   it('enlaza con la llave que ofrece un módulo y guarda su nombre', async () => {
     const banco = await e.crearDetalle();
 

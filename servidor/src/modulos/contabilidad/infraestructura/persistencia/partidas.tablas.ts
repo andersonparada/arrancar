@@ -128,6 +128,7 @@ const indices = (t: Columnas) => [
 /** Estados, números y fechas: lo que la base garantiza aunque el código falle. */
 const estadosYFechas = (t: Columnas) => [
   check('partidas_tipo_valido', sql`${t.tipo} in (${enSql(TIPOS_DE_PARTIDA)})`),
+  check('partidas_cierre_solo_en_el_13', sql`${t.tipo} <> 'cierre' or ${t.mes} = 13`),
   check('partidas_estado_valido', sql`${t.estado} in (${enSql(ESTADOS_DE_PARTIDA)})`),
   check('partidas_numero_segun_estado', sql`(${t.numero} is null) = (${t.estado} in ('borrador', 'por_aprobar'))`),
   check('partidas_anio_con_numero', sql`(${t.numero} is null) = (${t.anioDeNumero} is null)`),

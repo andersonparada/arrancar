@@ -131,6 +131,15 @@ describe('revisar el cierre', () => {
 });
 
 describe('cerrar un mes', () => {
+  it('no cierra el período 13: eso es el cierre del ejercicio', async () => {
+    const trece = { ejercicio: 2026, mes: 13 };
+
+    await expect(escenario.cerrar.ejecutar(operador, trece, { huella: 'x' })).rejects.toMatchObject({
+      codigo: 'use_cerrar_ejercicio',
+    });
+    expect(escenario.auditoria.entradas).toEqual([]);
+  });
+
   it('guarda los saldos, numera el Diario, cierra el mes y lo audita con su revisión', async () => {
     const cierre = await cerrarConSuHuella(escenario, 1);
 

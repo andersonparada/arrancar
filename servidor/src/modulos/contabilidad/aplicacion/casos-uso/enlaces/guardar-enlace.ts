@@ -7,6 +7,7 @@ import type { Cuenta } from '../../../dominio/cuenta.js';
 import { Enlace, type DatosDeEnlace } from '../../../dominio/enlace.js';
 import { EnlaceInvalido } from '../../../dominio/errores.js';
 import { DEFINICIONES_DE_ROLES } from '../../../dominio/roles-de-enlace.js';
+import { ROLES_DEL_CIERRE } from '../../../dominio/roles-del-cierre.js';
 import type { EnlaceDto, SolicitudDeEnlace } from '../../dto/enlace.dto.js';
 import type { DependenciasDeEnlaces } from './dependencias-de-enlaces.js';
 
@@ -20,7 +21,7 @@ export class GuardarEnlace {
 
   /**
    * Enlaza el rol (con su llave, si la lleva) a una cuenta de detalle activa; si ya había un enlace, cambia su
-   * cuenta y queda en la auditoría con cómo estaba. Un rol de auxiliar deja la cuenta marcada como de control.
+   * cuenta y queda en la auditoría con cómo estaba; el alta de un rol del cierre también. Un rol de auxiliar deja la cuenta marcada como de control.
    * @throws RecursoNoEncontrado si la cuenta no existe o no es de la empresa.
    * @throws EnlaceInvalido si la llave no corresponde al rol o ningún módulo activo la ofrece.
    * @throws CuentaNoEsDeDetalle o CuentaInactiva si la cuenta no puede recibir movimientos.
@@ -53,7 +54,15 @@ export class GuardarEnlace {
   private async crear(empresaId: Identificador<'Empresa'>, datos: DatosDeEnlace): Promise<string> {
     const enlace = Enlace.crear(empresaId, datos);
     await this.dependencias.repositorio.agregar(enlace);
+    if (ROLES_DEL_CIERRE.includes(datos.rol)) await this.auditarAlta(enlace.id.valor);
     return enlace.id.valor;
+  }
+
+  /** El alta de un enlace que usa el cierre deja el enlace como quedó. */
+  private async auditarAlta(registroId: string): Promise<void> {
+    const { consultas, auditoria } = this.dependencias;
+    const anterior = await consultas.obtener(registroId);
+    await auditoria.registrar({ recurso: 'contabilidad.enlaces', registroId, accion: 'crear', anterior });
   }
 
   /** Solo se audita si la cuenta cambió de verdad. */

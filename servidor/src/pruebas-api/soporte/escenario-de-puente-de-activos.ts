@@ -274,7 +274,10 @@ export async function enlazarAjustesYRecuperacion(empresa: EmpresaDePuente) {
   const { propietario } = empresa.e.cuenta;
   const cuenta = (codigo: string, nombre: string, naturaleza: 'deudora' | 'acreedora') =>
     crearCuentaDeDetalle(propietario, { codigo, nombre, naturaleza, resultados: true });
-  const ajustes = await cuenta('2.3', 'Ajustes de ejercicios anteriores', 'deudora');
+  const ajustes = await crearCuentaDeDetalle(propietario, {
+    ...{ codigo: '8', nombre: 'Ajustes de ejercicios anteriores' },
+    rubro: 'resultados_acumulados',
+  });
   const recuperacion = await cuenta('2.4', 'Recuperación de costos', 'acreedora');
   await enlazar(empresa, 'ajustes_de_ejercicios_anteriores', { cuentaId: ajustes });
   await enlazar(empresa, 'otros_ingresos', { cuentaId: recuperacion });

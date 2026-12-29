@@ -275,11 +275,10 @@ describe('periodo_al_cambiar', () => {
   it('un período definitivo no se modifica', async () => {
     const empresa = a;
     await periodo(empresa, 2026, 5);
-    await ejecutar(
-      empresa.contexto,
-      `update contabilidad.periodos set estado = 'definitivo', definitivo_por = 'cierre_de_ejercicio', cerrado_en = now()
-       where ejercicio = 2026 and mes = 5`,
-    );
+    for (const cambio of [`estado = 'cerrado'`, `estado = 'definitivo', definitivo_por = 'cierre_de_ejercicio'`]) {
+      const sql = `update contabilidad.periodos set ${cambio}, cerrado_en = now() where mes = 5`;
+      await ejecutar(empresa.contexto, sql);
+    }
 
     const reabrir = `update contabilidad.periodos set estado = 'abierto', definitivo_por = null, cerrado_en = null where ejercicio = 2026 and mes = 5`;
     expect(await mensajeDe(ejecutar(empresa.contexto, reabrir))).toMatch(/definitivo no se modifica/);

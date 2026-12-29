@@ -1,7 +1,11 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { AprobacionRequerida, EstadoDePartidaInvalido } from '../../../dominio/errores-de-partida.js';
 import type { PartidaDto, PermisosDePartida } from '../../dto/partida.dto.js';
-import { ContabilizadorDePartida, cargarPartidaParaCambiar } from './contabilizador-de-partida.js';
+import {
+  ContabilizadorDePartida,
+  cargarPartidaParaCambiar,
+  exigirQueNoSeaDeCierre,
+} from './contabilizador-de-partida.js';
 import type { DependenciasDePartidas } from './dependencias-de-partidas.js';
 
 /**
@@ -28,6 +32,7 @@ export class ContabilizarPartida {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await this.contabilizador.bloquear();
       const partida = await cargarPartidaParaCambiar(this.dependencias, partidaId);
+      exigirQueNoSeaDeCierre(partida);
       if (partida.estado === 'por_aprobar') {
         throw new EstadoDePartidaInvalido('contabilizar (la hace efectiva quien la aprueba)', partida.estado);
       }

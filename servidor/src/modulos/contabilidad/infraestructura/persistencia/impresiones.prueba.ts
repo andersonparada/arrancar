@@ -128,6 +128,10 @@ describe('impresiones: reglas de la tabla', () => {
     await periodo(a, 2026, 1);
     const [impresion] = await insertarImpresion(a, { libro: "'inventarios'", folio_desde: 200, folio_hasta: 201 });
     const [deB] = await insertarImpresion(b, { libro: "'inventarios'", folio_desde: 200, folio_hasta: 201 });
+    await ejecutar(
+      a.contexto,
+      `update contabilidad.periodos set estado = 'cerrado', cerrado_en = now() where ejercicio = 2026 and mes = 1`,
+    );
     const cerrar = (impresionId: string) =>
       ejecutar(
         a.contexto,

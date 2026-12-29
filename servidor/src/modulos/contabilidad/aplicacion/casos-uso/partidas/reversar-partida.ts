@@ -10,7 +10,11 @@ import {
 } from '../../../dominio/errores-de-partida.js';
 import { Partida, type PartidaId } from '../../../dominio/partida.js';
 import type { PartidaDto, PermisosDePartida } from '../../dto/partida.dto.js';
-import { ContabilizadorDePartida, cargarPartidaParaCambiar } from './contabilizador-de-partida.js';
+import {
+  ContabilizadorDePartida,
+  cargarPartidaParaCambiar,
+  exigirQueNoSeaDeCierre,
+} from './contabilizador-de-partida.js';
 import { RECURSO_DE_PARTIDAS, type DependenciasDePartidas } from './dependencias-de-partidas.js';
 
 /** Lo que se pide para reversar: por qué y, si no es hoy, con qué fecha. */
@@ -43,6 +47,7 @@ export class ReversarPartida {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await this.contabilizador.bloquear();
       const original = await cargarPartidaParaCambiar(this.dependencias, partidaId);
+      exigirQueNoSeaDeCierre(original);
       await this.contabilizador.exigirPermisoParaCambiar(original, pedido.permisos);
       if (await partidas.tieneReversa(Identificador.desde(partidaId) as PartidaId)) throw new PartidaYaReversada();
       const fecha = await this.fechaDeLaReversa(operador, original.fecha, pedido);

@@ -1,7 +1,11 @@
 import { partidaParaAuditoria } from '../../dto/partida-para-auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PartidaDto, PermisosDePartida } from '../../dto/partida.dto.js';
-import { ContabilizadorDePartida, cargarPartidaParaCambiar } from './contabilizador-de-partida.js';
+import {
+  ContabilizadorDePartida,
+  cargarPartidaParaCambiar,
+  exigirQueNoSeaDeCierre,
+} from './contabilizador-de-partida.js';
 import { RECURSO_DE_PARTIDAS, type DependenciasDePartidas } from './dependencias-de-partidas.js';
 
 /**
@@ -28,6 +32,7 @@ export class AprobarPartida {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await this.contabilizador.bloquear();
       const partida = await cargarPartidaParaCambiar(this.dependencias, partidaId);
+      exigirQueNoSeaDeCierre(partida);
       const anterior = partidaParaAuditoria(await consultas.obtener(partidaId));
       const aprobador = { usuarioId: operador.usuarioId, puedeAprobarPropias: permisos.aprobarPropias };
       const esPropia = partida.aprobar(aprobador, new Date());

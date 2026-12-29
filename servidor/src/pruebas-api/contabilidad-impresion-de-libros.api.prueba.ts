@@ -6,7 +6,7 @@ import { partida, prepararEscenarioDeEstados, type EscenarioDeEstados } from './
 import { cerrarMes } from './soporte/escenario-de-cierre-mensual.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
-/** Se cierran meses hasta el 13 de 2026: el reloj va a enero de 2027 para que todos hayan terminado. */
+/** Se cierran los meses de 2026: el reloj va a enero de 2027 para que todos hayan terminado. */
 vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-20T18:00:00Z') });
 afterAll(() => vi.useRealTimers());
 
@@ -78,15 +78,19 @@ describe('la puente de apertura con saldo (P-4)', () => {
     expect(await consultar('select 1 from contabilidad.impresiones')).toHaveLength(0);
   });
 
-  it('se regulariza la puente en abril y se cierran los demás meses, incluido el 13', async () => {
+  it('se regulariza la puente en abril y se cierran los demás meses; el 13 no se cierra como un mes', async () => {
     await partida(escenario, { tipo: 'diario', fecha: '2026-04-02', debe: '3.1', haber: '1.9', monto: '500.00' });
 
-    await cerrarDesde(4, 13);
+    await cerrarDesde(4, 12);
+    const trece = await cerrarMes(propietario(), 13, { motivo: 'El 13 no es un mes' });
+
+    expect(trece.estado).toBe(422);
+    expect(trece.cuerpo.error).toMatchObject({ codigo: 'use_cerrar_ejercicio' });
 
     const periodos = await consultar<{ estado: string }>(
       'select estado from contabilidad.periodos where ejercicio = 2026 order by mes',
     );
-    expect(periodos).toHaveLength(13);
+    expect(periodos).toHaveLength(12);
     expect(new Set(periodos.map((p) => p.estado))).toEqual(new Set(['cerrado']));
   });
 });
@@ -204,12 +208,21 @@ describe.skipIf(!hayQpdf)('imprimir con folios', () => {
     expect((await propietario().get(`${RUTA}/${impresion.id}/constancia`)).estado).toBe(404);
   });
 
-  it('el Libro Mayor, el de Estados Financieros y el de Inventarios se imprimen; los dos últimos guardan los firmantes', async () => {
+  it('con el período 13 nada se imprime en definitivo mientras no haya cierre del año, pero la copia sí', async () => {
+    const intento = await imprimir(cuerpoDe('inventarios', [1, 13]));
+    const copia = await propietario().get(`${RUTA}/copia?${query(cuerpoDe('inventarios', [1, 13]))}`);
+
+    expect(intento.estado).toBe(422);
+    expect(intento.cuerpo.error).toMatchObject({ codigo: 'cierre_anual_no_disponible' });
+    expect(esPdf(copia.cuerpo)).toBe(true);
+    expect((await folios('inventarios')).ultimoFolio).toBe(0);
+  });
+
+  it('el Libro Mayor y el de Estados Financieros se imprimen; el segundo guarda los firmantes', async () => {
     const mayor = await imprimir(cuerpoDe('mayor', [1, 12]));
     const estados = await imprimir(cuerpoDe('estados_financieros', [1, 12]));
-    const inventarios = await imprimir(cuerpoDe('inventarios', [1, 13]));
 
-    for (const respuesta of [mayor, estados, inventarios]) {
+    for (const respuesta of [mayor, estados]) {
       expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
     }
     const firmantes = await consultar<{ libro: string; firmantes: { contador: string } | null }>(
@@ -218,7 +231,6 @@ describe.skipIf(!hayQpdf)('imprimir con folios', () => {
     );
     expect(firmantes.map((f) => [f.libro, f.firmantes?.contador ?? null])).toEqual([
       ['estados_financieros', 'Luis Gómez'],
-      ['inventarios', 'Luis Gómez'],
       ['mayor', null],
     ]);
   });
