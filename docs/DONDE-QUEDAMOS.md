@@ -49,6 +49,11 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **Detenido el 29-12 a pedido del dueño («ya no mandes más agentes»): no lanzar agentes ni flujos hasta que lo pida.** `main` = `1b7c2c54`. `union-c` tiene además los detalles 4A y 4B, con sus pruebas en verde y sin suite completa (sería la s86). Para retomar:
+  - **Factura electrónica:** C9 y C10 aprobados en `worktree-wf_728429d2-5ac-9` (sin unir; sus migraciones de Cuentas por cobrar se renumeran desde `0067`). C11 a medias en `worktree-wf_728429d2-5ac-13`. Faltan C12 a C16. Guion: `fel-4.js`.
+  - **Producción:** PRO-6 aprobado en `worktree-wf_561d985e-5cd-1` (sin unir). Las correcciones del recorrido, a medias y sin revisar, en `worktree-wf_561d985e-5cd-8`; informe en `planes-2026-12-28/PRO-QA-INFORME.md`. Guion: `produccion-4.js`.
+  - **«Me llegó»:** B1 a B4 aprobados en `worktree-wf_f3bcdd48-c65-7`; B5 (pantallas) a medias y sin revisar en `worktree-wf_f3bcdd48-c65-13`. Van a la rama `presupuestos`, no a `main` antes del 15 de febrero. Guion: `me-llego-2.js`.
+  - **Detalles 5:** no se programó nada (comisiones en vacaciones y finiquito, enlaces de préstamos, ver en el navegador los detalles 4). Guion: `detalles-5.js`.
 - **07:55 (29-12), unido en `union-c` para s86:** `detalles-4.js` (Libro de compras `0050`, comprobada con datos: conserva los enlaces; Cuentas por cobrar `0065` y `0066`; Planilla `0233` y `0234`; restos y dictámenes en `restos/DET-4.md`): aportes y retiros de
   socios de fábrica, una factura por varios recibos, notas del balance, aviso del asueto por venir y reserva fija en el recibo. **En marcha:** `detalles-5.js` (`t_det5a`, `t_det5b`), `fel-4.js`, `produccion-4.js` y `me-llego-2.js`. Lo que `fel-4.js` agregue a
   Cuentas por cobrar se renumera desde `0067`.
