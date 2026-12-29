@@ -7,7 +7,8 @@ import { ROLES_DE_CUENTA } from '../../core/contratos/contabilidad.contratos.js'
 const rolesDe = (migracion: string): string[] => {
   const sql = readFileSync(new URL(`../migraciones/${migracion}.sql`, import.meta.url), 'utf8');
   const lista = sql.slice(sql.indexOf('ADD CONSTRAINT "enlaces_rol_valido"'));
-  return [...lista.matchAll(/'([a-z0-9_]+)'/g)].map((hallazgo) => hallazgo[1]!);
+  const [sentencia = ''] = lista.split('--> statement-breakpoint');
+  return [...sentencia.matchAll(/'([a-z0-9_]+)'/g)].map((hallazgo) => hallazgo[1]!);
 };
 
 describe('el check enlaces_rol_valido', () => {
@@ -18,6 +19,7 @@ describe('el check enlaces_rol_valido', () => {
     '0031_ct_ori_g_costos_manuales_de_activos',
     '0036_vcj12_roles_de_ventas',
     '0037_vcj12_roles_del_dinero_guardado',
+    '0042_ca6a_constancia_de_cierre',
   ];
   const listas = MIGRACIONES.map(rolesDe);
 

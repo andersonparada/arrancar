@@ -496,11 +496,11 @@ Se adaptan `contabilidad-mayor-por-periodo.api.prueba.ts` (cierre con SQL direct
 | **CA-2** | Avisos de apertura (§8.1) | **Hecho** (2026-12-28) |
 | **CA-3a** | Cuenta 2.1.29 en la nomenclatura sugerida | **Hecho** (2026-12-28) |
 | CA-3b | Cuentas sugeridas de sociedad y de utilidades | Antes de la primera sociedad o empresa sobre utilidades |
-| CA-4 | Lectura: balance, inventario, patrimonio, flujo, auxiliar y líneas sin tercero | 2027 |
-| CA-5 | Balance de comprobación antes y después, con Excel y selector | 2027 |
-| CA-6a | Migración: constancia, tipo `traslado`, rol nuevo, único, permisos; marco contable | 2027 |
-| CA-6b | Disparadores de §3.3 | 2027 |
-| CA-7 | Dominio puro: armar las dos partidas, con los casos de §5.3 | 2027 |
+| **CA-4** | Lectura: balance, inventario, patrimonio, flujo, auxiliar y líneas sin tercero | **Hecho** (2026-12-28) |
+| **CA-5** | Balance de comprobación antes y después, con Excel y selector | **Hecho** (2026-12-28) |
+| **CA-6a** | Migración: constancia, tipo `traslado`, rol nuevo, único, permisos; marco contable | **Hecho** (2026-12-28) |
+| **CA-6b** | Disparadores de §3.3 | **Hecho** (2026-12-28) |
+| **CA-7** | Dominio puro: armar las dos partidas, con los casos de §5.3 | **Hecho** (2026-12-28) |
 | CA-8 | Revisar y cerrar el ejercicio; diciembre exige el año anterior cerrado; se levanta el bloqueo de impresión de CA-1a | 2027 |
 | CA-9a | Reabrir con la regla vigente. **Se publica junto con CA-8** | 2027 |
 | CA-10 | Reglas de impresión y textos | 2027, publicado con CA-8 |
@@ -535,6 +535,55 @@ Pendiente:
 - Si el contador reversa su partida de apertura y escribe otra, las dos cuentan para el aviso.
 - El contador de la finca todavía no firma la «Propuesta 3».
 
+
+### CA-4 y CA-5: cómo quedó (2026-12-28)
+
+Sin migraciones.
+
+Decisiones al programar:
+
+- **Lo del año sin cerrar** es el resultado del año sin la partida de cierre menos lo que esa partida llevó a «Resultado del ejercicio»; lo de años anteriores, el saldo de las cuentas de resultados menos eso. Así un cierre que salda también años anteriores (caso C) no cambia el balance.
+- **Sin cierre, todo igual.** La regla de §6.1 y la del flujo solo rigen si hay una partida de cierre contabilizada hasta el corte (en el flujo, hasta el fin del rango). Así una empresa que nunca ha cerrado lee sus cuentas como antes, aunque haya movido a mano «Resultado del ejercicio» o su apertura del 1 de enero la traiga.
+- **Columna inicial de cambios en el patrimonio:** la regla se enciende según el fin del ejercicio que se pide, no según el día anterior.
+- **Libro de Inventarios:** la cuenta «Resultado del ejercicio» muestra solo lo del año, y lo demás sale en la línea «Resultados de ejercicios anteriores sin trasladar».
+- **Auxiliar por tercero:** el cierre se excluye solo en las cuentas de resultados, que además no arrastran los años cerrados antes del rango; el saldo del Mayor con que se compara se mide igual. En las de balance no se excluye, para que sigan cuadrando con el Mayor.
+- **Año cerrado**, mientras no exista la constancia: tiene partida de cierre contabilizada; en el balance de comprobación, además, con fecha dentro del corte. Un año sin ingresos ni gastos no ofrece «Antes del cierre», porque no habría diferencia.
+
+Pendiente:
+
+- CA-6a: al crear el tipo `traslado`, excluirlo también de las líneas sin tercero (hoy solo sale `cierre`) y de `hayPartidasDesde`.
+- CA-6a a CA-8: cuando exista la constancia, decidir si «año cerrado» y la regla de §6.1 se leen de ella.
+- Las pruebas escriben la partida de cierre con SQL del dueño de la base; CA-8 las puede hacer con la ruta real.
+- Falta verlo en el navegador (CA-11).
+
+### CA-6 y CA-7: cómo quedó (2026-12-28)
+
+Migraciones de Contabilidad `0042` (constancia, tipo `traslado`, rol `capital_del_propietario`, partida de cierre única) y
+`0043` (disparadores de §3.3). Antes se comprobó que ningún flujo inserta partidas ya contabilizadas ni períodos que no
+nazcan abiertos.
+
+Decisiones al programar:
+
+- **Permisos** `contabilidad.ejercicios.cerrar` y `.reabrir`: en preparación hasta CA-8, y de la empresa (`soloEmpresa`).
+- **Capital del propietario:** opcional. La nomenclatura sugerida lo enlaza a 3.1.01; los Excel pasan a «Propuesta 4».
+  Retiros del propietario se ofrece también solo con Contabilidad.
+- **«Año cerrado» y la regla de §6.1** se siguen leyendo de la partida de cierre, no de la constancia: la base garantiza
+  que con constancia la partida está contabilizada, y así se lee igual un año definitivo sin constancia.
+- **Constancia y 13:** la revisión diferida de `periodos` solo corre cuando el 13 se abre o se deja de abrir, para que un
+  13 que ya estaba cerrado sin constancia pueda reabrirse o quedar definitivo. El recuento de la migración `0043` queda en
+  el registro de PostgreSQL (`RAISE WARNING`).
+- **`Partida.delSistema`** es la función `partidaDelSistema` (`C/dominio/partida-del-sistema.ts`), como la de apertura.
+  Admite solo resultados y sus dos contrapartidas en el cierre, y solo patrimonio en el traslado.
+- **Dominio del cierre:** `armarCierreDeResultados`, `armarTraslado` y `situacionDeRetiros` (`C/dominio/cierre/`). Quien
+  las llama entrega, en el saldo del resultado y de los retiros, lo del 31 de diciembre **más** los traslados posteriores.
+
+Pendiente:
+
+- CA-8: reunir esos saldos, pedir motivo o avisar según `situacionDeRetiros`, impedir capital y retiros en la misma cuenta
+  y contabilizar con `hacerEfectiva` sin pasar por `revisar`, que rechaza cuentas inactivas. Los errores de la revisión
+  diferida salen al confirmar la transacción: deben quedar como rechazo entendible.
+- CA-11: el cliente todavía no tiene el nombre del tipo `traslado` en partidas y reportes, ni ayuda del rol nuevo.
+- El contador de la finca firma la «Propuesta 4», no la 3.
 
 ## 12. Respuesta del representante del usuario (2026-12-28)
 

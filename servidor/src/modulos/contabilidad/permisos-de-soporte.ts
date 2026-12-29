@@ -20,6 +20,7 @@ export const permisosDeSoporte: PermisosDeSoporte = {
     ],
     'contabilidad.hechos': ['resolver'],
     'contabilidad.periodos': ['cerrar', 'reabrir'],
+    'contabilidad.ejercicios': ['cerrar', 'reabrir'],
     'contabilidad.impresiones': ['imprimir', 'anular'],
   },
 };

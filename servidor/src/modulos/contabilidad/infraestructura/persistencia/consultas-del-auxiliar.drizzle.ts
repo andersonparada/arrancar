@@ -9,6 +9,7 @@ import type {
   SumasSinTercero,
 } from '../../aplicacion/puertos/puertos-de-reportes.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
+import { sinCierreEnResultados } from './condicion-de-cierre.js';
 import { cuentas } from './cuentas.tablas.js';
 import { sinCompensarEnSuDocumento, type HastaElCorte } from './lineas-compensadas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
@@ -51,11 +52,14 @@ const antesDelRango =
   (suPartida) =>
     lt(suPartida.fecha, desde);
 
+/** Lo contabilizado en la cuenta hasta el fin del rango, como lo lee el auxiliar. */
+const deLaCuenta = (cuentaId: string, { desde, hasta }: RangoDeFechas) =>
+  and(contabilizadasHasta(hasta), eq(lineasDePartida.cuentaId, cuentaId), sinCierreEnResultados(cuentaId, desde));
+
 /** Sale lo que no estaba en cero antes del rango o no lo está al final. */
 const sinTerceroEnLaCuenta = (cuentaId: string, rango: RangoDeFechas) =>
   and(
-    contabilizadasHasta(rango.hasta),
-    eq(lineasDePartida.cuentaId, cuentaId),
+    deLaCuenta(cuentaId, rango),
     isNull(lineasDePartida.terceroId),
     sinCompensarEnSuDocumento(antesDelRango(rango), alFinDelRango(rango)),
   );
@@ -76,13 +80,7 @@ export class ConsultasDelAuxiliarDrizzle implements ConsultasDelAuxiliar {
       .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
       .innerJoin(cuentas, eq(cuentas.id, lineasDePartida.cuentaId))
       .innerJoin(terceros, eq(terceros.id, lineasDePartida.terceroId))
-      .where(
-        and(
-          contabilizadasHasta(rango.hasta),
-          eq(lineasDePartida.cuentaId, cuentaId),
-          terceroId ? eq(terceroVisible, terceroId) : undefined,
-        ),
-      )
+      .where(and(deLaCuenta(cuentaId, rango), terceroId ? eq(terceroVisible, terceroId) : undefined))
       .groupBy(claveDelAuxiliar, nombreDelAuxiliar)
       .orderBy(asc(nombreDelAuxiliar));
     return filas.map(aSaldoDeTercero);
@@ -102,9 +100,8 @@ export class ConsultasDelAuxiliarDrizzle implements ConsultasDelAuxiliar {
       .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
       .where(
         and(
-          contabilizadasHasta(rango.hasta),
+          deLaCuenta(cuentaId, rango),
           gte(partidas.fecha, rango.desde),
-          eq(lineasDePartida.cuentaId, cuentaId),
           isNotNull(lineasDePartida.terceroId),
           inArray(claveDelAuxiliar, [...terceroIds]),
         ),

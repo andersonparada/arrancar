@@ -31,6 +31,7 @@ export const esquemaFiltroDelBalance = z.object({
   hasta: fecha,
   desde: fecha.optional(),
   nivel: z.coerce.number().int().min(1).max(20).optional(),
+  antesDelCierre: z.stringbool().optional(),
 });
 
 export const esquemaFiltroDelAuxiliar = z.object({ ...rango, cuentaId: z.uuid(), terceroId: z.uuid().optional() });

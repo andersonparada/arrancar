@@ -226,11 +226,13 @@ describe('un cierre registrado tarde', () => {
     exigir(await propietario().post(rutaDeCarga(cuenta, 'reabrir'), { motivo: 'Quitar mayo' }));
     exigir(await reabrirMes('2026-05-01'));
     exigir(await propietario().post(rutaDeCarga(cuenta, 'cerrar'), { motivo: 'Sin mayo' }));
+    // Junio queda cerrado con mayo abierto: un estado que solo se deja sin los disparadores.
     await comoPropietario(
-      `insert into contabilidad.periodos (empresa_id, ejercicio, mes, desde, hasta, estado, cerrado_en)
-       values ($1, 2026, 6, '2026-06-01', '2026-06-30', 'cerrado', now())
+      `set session_replication_role = replica;
+       insert into contabilidad.periodos (empresa_id, ejercicio, mes, desde, hasta, estado, cerrado_en)
+       values ('${cuenta.empresaId}', 2026, 6, '2026-06-01', '2026-06-30', 'cerrado', now())
        on conflict (empresa_id, ejercicio, mes) do update set estado = 'cerrado', cerrado_en = now()`,
-      [cuenta.empresaId],
+      [],
     );
     await cerrarMes('2026-05-01');
     const vetada = await propietario().post(rutaDeCarga(cuenta, 'reabrir'), { motivo: 'Con junio cerrado' });

@@ -55,7 +55,16 @@ export interface ConsultasDeSaldos {
    * Por cuenta: el saldo inicial al `desde` (todas arrastran todo lo anterior al `desde`; las de resultados quedan
    * en cero solo si su ejercicio ya se cerró, hasta entonces conservan el saldo) y el Debe y el Haber del rango.
    */
-  movimientos(datos: { rango: RangoDeFechas; cuentaIds?: readonly string[] }): Promise<MovimientoDeCuenta[]>;
+  movimientos(datos: {
+    rango: RangoDeFechas;
+    cuentaIds?: readonly string[];
+    /** Las cuentas de resultados, sin las partidas de cierre del rango (así las compara el auxiliar). */
+    sinCierreEnResultados?: boolean;
+    /** Sin la partida de cierre de ese ejercicio: el balance «antes del cierre». */
+    sinCierreDelEjercicio?: number;
+  }): Promise<MovimientoDeCuenta[]>;
+  /** La partida de cierre del ejercicio del corte está contabilizada y cae dentro del corte. */
+  ejercicioCerrado(corte: string): Promise<boolean>;
   /** Las líneas del rango de esas cuentas, en orden de cuenta, fecha (apertura primero) y número; pide una más que el tope. */
   lineas(datos: { rango: RangoDeFechas; cuentaIds: readonly string[]; tope: number }): Promise<LineaDeLibro[]>;
   /** Debe − Haber acumulado de todo lo contabilizado hasta la fecha, por cuenta. */

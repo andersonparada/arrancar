@@ -35,14 +35,18 @@ export class VerLibroDeInventarios {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const cuentas = await this.dependencias.consultas.cuentas();
       const saldos = await this.dependencias.consultas.saldosAFecha(corte);
-      const resultados = await this.armador.resultadosSinCerrar({ cuentas, saldos, corte });
+      const separado = await this.armador.separarDelEjercicio({ cuentas, saldos, corte });
+      const resultados = {
+        ...(await this.armador.resultadosSinCerrar({ cuentas, saldos, corte })),
+        sinTrasladarCentavos: separado.sinTrasladarCentavos,
+      };
       const inicio = (await this.dependencias.inicios.obtener())?.instantanea();
       const esElDelInicio = inicio !== undefined && ejercicioDe(inicio.fecha) === filtro.ejercicio;
       return {
         ...(await encabezadoDeEstado(this.dependencias, { operador, ejercicio: filtro.ejercicio })),
         fechaDeInicio: inicio?.fecha ?? null,
         inventarioInicial: esElDelInicio ? await this.inventarioInicial(inicio.fecha) : null,
-        balanceDetallado: inventarioADto(corte, armarInventario({ cuentas, saldos, resultados })),
+        balanceDetallado: inventarioADto(corte, armarInventario({ cuentas, saldos: separado.saldos, resultados })),
       };
     });
   }

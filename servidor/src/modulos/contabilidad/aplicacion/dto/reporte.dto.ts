@@ -97,6 +97,10 @@ export interface FilaDelBalanceDto {
 export interface BalanceDeComprobacionDto {
   desde: string;
   hasta: string;
+  /** El año del corte ya tiene partida de cierre: se puede ver antes o después de ella. */
+  ejercicioCerrado: boolean;
+  /** Las cifras no llevan la partida de cierre del año del corte. */
+  antesDelCierre: boolean;
   filas: FilaDelBalanceDto[];
   totales: { saldoInicial: SaldoEnColumnasDto; debe: string; haber: string; saldoFinal: SaldoEnColumnasDto };
   cuadra: boolean;

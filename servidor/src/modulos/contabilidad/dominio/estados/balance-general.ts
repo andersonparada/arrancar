@@ -9,6 +9,8 @@ import { seccionDe, sumaDelRubro, type SaldoDeRubro, type SeccionDeEstado } from
 export interface ResultadosSinCerrar {
   delEjercicioCentavos: number;
   deEjerciciosAnterioresCentavos: number;
+  /** Lo de años ya cerrados que sigue en «Resultado del ejercicio» porque su traslado no se ha hecho a la fecha. */
+  sinTrasladarCentavos?: number;
 }
 
 export interface BalanceGeneral {
@@ -53,7 +55,9 @@ const SECCIONES: readonly DefinicionDeSeccion[] = [
 /** Los resultados sin cerrar se suman a las dos líneas del patrimonio que los reciben. */
 function ajusteDelPatrimonio(rubro: Rubro, resultados: ResultadosSinCerrar): number {
   if (rubro === 'resultado_del_ejercicio') return resultados.delEjercicioCentavos;
-  if (rubro === 'resultados_acumulados') return resultados.deEjerciciosAnterioresCentavos;
+  if (rubro === 'resultados_acumulados') {
+    return resultados.deEjerciciosAnterioresCentavos + (resultados.sinTrasladarCentavos ?? 0);
+  }
   return 0;
 }
 

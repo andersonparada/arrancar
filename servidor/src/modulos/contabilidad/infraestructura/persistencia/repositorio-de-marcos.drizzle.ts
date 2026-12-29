@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, not, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, ne, not, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioDeMarcos } from '../../aplicacion/puertos/puertos-de-marcos.js';
 import type { MarcoDesde } from '../../dominio/marcos/marco-vigente.js';
@@ -45,7 +45,15 @@ export class RepositorioDeMarcosDrizzle implements RepositorioDeMarcos {
     const [fila] = await transaccionEnCurso()
       .select({ id: partidas.id })
       .from(partidas)
-      .where(and(eq(partidas.estado, 'contabilizada'), gte(partidas.ejercicio, ejercicio), not(deAperturaDeModulo)))
+      .where(
+        and(
+          eq(partidas.estado, 'contabilizada'),
+          gte(partidas.ejercicio, ejercicio),
+          not(deAperturaDeModulo),
+          // El traslado de un año cerrado no impide elegir el marco del año en que cae.
+          ne(partidas.tipo, 'traslado'),
+        ),
+      )
       .limit(1);
     return fila !== undefined;
   }

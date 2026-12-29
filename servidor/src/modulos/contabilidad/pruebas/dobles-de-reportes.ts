@@ -56,8 +56,18 @@ export class SaldosFijos implements ConsultasDeSaldos {
     return this.cuentasDeLaEmpresa;
   }
 
-  async movimientos(datos: { rango: RangoDeFechas; cuentaIds?: readonly string[] }) {
+  ejerciciosCerrados: number[] = [];
+  /** El ejercicio cuyo cierre se pidió dejar fuera. */
+  sinCierreDe: number | undefined;
+
+  /** La partida de cierre lleva fecha 31 de diciembre. */
+  async ejercicioCerrado(corte: string) {
+    return corte.endsWith('-12-31') && this.ejerciciosCerrados.includes(Number(corte.slice(0, 4)));
+  }
+
+  async movimientos(datos: { rango: RangoDeFechas; cuentaIds?: readonly string[]; sinCierreDelEjercicio?: number }) {
     this.ultimoRango = datos.rango;
+    this.sinCierreDe = datos.sinCierreDelEjercicio;
     return this.movimientosFijos.filter(({ cuentaId }) => !datos.cuentaIds || datos.cuentaIds.includes(cuentaId));
   }
 

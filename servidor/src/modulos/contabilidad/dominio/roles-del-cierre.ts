@@ -6,4 +6,5 @@ export const ROLES_DEL_CIERRE: readonly RolDeCuenta[] = [
   'resultados_acumulados',
   'ajustes_de_ejercicios_anteriores',
   'retiros_del_propietario',
+  'capital_del_propietario',
 ];

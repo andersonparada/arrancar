@@ -134,14 +134,14 @@ export class AperturaDeModuloNoSeCambiaAMano extends ReglaDeNegocioInfringida {
   }
 }
 
-/** La partida de cierre la calcula el sistema: a mano solo se elimina un borrador que haya quedado. */
+/** Las de cierre y traslado las calcula el sistema: a mano solo se elimina un borrador de cierre que haya quedado. */
 export class PartidaDeCierreNoSeCambiaAMano extends ReglaDeNegocioInfringida {
   readonly codigo = 'partida_de_cierre_no_se_cambia_a_mano';
 
   constructor() {
     super(
-      'La partida de cierre la escribe el cierre del ejercicio: no se edita, envía, aprueba, contabiliza, anula ni ' +
-        'reversa a mano. Si quedó un borrador, elimínelo.',
+      'Las partidas de cierre y de traslado las escribe el cierre del ejercicio: no se editan, envían, aprueban, ' +
+        'contabilizan, anulan ni reversan a mano. Si quedó un borrador, elimínelo.',
     );
   }
 }

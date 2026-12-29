@@ -44,10 +44,11 @@ const lineaDeSistema = (nombre: string, importeCentavos: number): LineaDeInventa
 
 /** Lo que el sistema suma al patrimonio para que cuadre: el resultado que las cuentas de resultados no han cerrado. */
 const resultadosDelSistema = (
-  { delEjercicioCentavos, deEjerciciosAnterioresCentavos }: ResultadosSinCerrar,
+  { delEjercicioCentavos, deEjerciciosAnterioresCentavos, sinTrasladarCentavos = 0 }: ResultadosSinCerrar,
   rotuloDelEjercicio: string,
 ) => [
   ...lineaDeSistema('Resultados de ejercicios anteriores sin cerrar', deEjerciciosAnterioresCentavos),
+  ...lineaDeSistema('Resultados de ejercicios anteriores sin trasladar', sinTrasladarCentavos),
   ...lineaDeSistema(rotuloDelEjercicio, delEjercicioCentavos),
 ];
 

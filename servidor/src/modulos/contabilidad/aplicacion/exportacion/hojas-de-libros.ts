@@ -18,6 +18,7 @@ export const NOMBRE_DEL_TIPO: Record<TipoDePartida, string> = {
   cierre: 'Cierre',
   correccion: 'Corrección',
   automatica: 'Automática',
+  traslado: 'Traslado del resultado',
 };
 
 const COLUMNAS_DEL_DIARIO = [

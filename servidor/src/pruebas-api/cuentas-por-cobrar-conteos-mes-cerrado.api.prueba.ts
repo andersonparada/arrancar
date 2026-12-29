@@ -30,13 +30,19 @@ afterAll(() => {
   vi.useRealTimers();
 });
 
-const cerrarEnero = () =>
-  comoPropietario(
-    `insert into contabilidad.periodos (empresa_id, ejercicio, mes, desde, hasta, estado, cerrado_en)
-     values ($1, 2027, 1, '2027-01-01', '2027-01-31', 'cerrado', now())
-     on conflict (empresa_id, ejercicio, mes) do update set estado = 'cerrado', cerrado_en = now()`,
+/** Un período nace abierto: primero se crea y después se cierra. */
+async function cerrarEnero(): Promise<void> {
+  await comoPropietario(
+    `insert into contabilidad.periodos (empresa_id, ejercicio, mes, desde, hasta)
+     values ($1, 2027, 1, '2027-01-01', '2027-01-31') on conflict do nothing`,
     [e.cuenta.empresaId],
   );
+  await comoPropietario(
+    `update contabilidad.periodos set estado = 'cerrado', cerrado_en = now()
+      where empresa_id = $1 and ejercicio = 2027 and mes = 1`,
+    [e.cuenta.empresaId],
+  );
+}
 
 async function contar() {
   const respuesta = await e.dueno.post(CONTEOS, { efectivo: '900.00' });

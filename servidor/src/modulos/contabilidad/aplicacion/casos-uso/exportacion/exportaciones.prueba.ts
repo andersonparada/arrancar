@@ -57,6 +57,8 @@ describe('un balance que no cuadra', () => {
       filas: [],
       totales: { saldoInicial: cero, debe: '1.00', haber: '0.00', saldoFinal: cero },
       cuadra: false,
+      ejercicioCerrado: false,
+      antesDelCierre: false,
     };
     const { escritos, exportador } = exportadorDePrueba();
 

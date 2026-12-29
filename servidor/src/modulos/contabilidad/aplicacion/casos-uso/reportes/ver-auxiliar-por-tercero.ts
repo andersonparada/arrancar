@@ -99,7 +99,11 @@ export class VerAuxiliarPorTercero {
 
   /** Consulta aparte a propósito: es una comprobación y no la misma suma. */
   private async saldoDelMayor({ cuentaId, desde, hasta }: FiltroDelAuxiliar): Promise<string> {
-    const [movimiento] = await this.dependencias.saldos.movimientos({ rango: { desde, hasta }, cuentaIds: [cuentaId] });
+    const [movimiento] = await this.dependencias.saldos.movimientos({
+      rango: { desde, hasta },
+      cuentaIds: [cuentaId],
+      sinCierreEnResultados: true,
+    });
     return deCentavos(movimiento ? saldoFinalDe(movimiento) : 0);
   }
 
