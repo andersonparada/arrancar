@@ -49,6 +49,7 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **07:25 (29-12), publicado:** `main` = `1b7c2c54` (suite s85 en verde: servidor 28,301, cliente 8,527, generador 55; demo de enero comprobada). Trae Factura electrónica C3, C4, C5 y C8 y Producción PRO-5, 5c y 4d (los dos módulos, apagados).
 - **06:30 (29-12), unido en `union-c`:** Producción PRO-5, PRO-5c y PRO-4d (Producción `0005` a `0007`; restos en `restos/PRO-5-a-PRO-QA.md`). **Suite s85 corriendo** con esto y Factura electrónica C3, C4, C5 y C8. **En marcha:** `produccion-4.js` (PRO-6: el estado de
   costo no cuadraba con traslados entre bodegas; luego el recorrido PRO-QA; `t_pro10`, `t_pro11`), `fel-4.js`, `me-llego-2.js` y `detalles-4.js`.
 - **06:00 (29-12), unido en `union-c` para s85:** Factura electrónica C3, C4, C5 y C8 (Cuentas por cobrar `0060` a `0064`, facturacion-fel `0006` y `0007`, Libro de ventas `0012`; restos en `restos/FEL-C3-a-C8.md`): con el simulador se vende de
