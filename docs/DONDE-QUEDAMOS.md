@@ -41,18 +41,13 @@ decisiones e investigación con Opus).
   ASU-PROM en el navegador. Pendiente de ALTA-CERO: opción «no llevaba libros» al cerrar la carga, selector para ligar la factura a la venta de ganado y grupos
   plegables en Enlaces contables. Siguiente suite: s78.
 - **18:20:** ALTA-ROLES unido en `union-c`, sin publicar (servidor 2,687 y cliente 2,426 de lo tocado y la demo en enero, en verde). Va en s78 con ALTA-2.
-- **18:05, en marcha:** COMP-1 (`comp-1.js`, `t_comp1`), adelantado de enero: **su rama no se une sin COMP-2, y a `main` no antes del 15 de febrero**. ALTA-2 (`alta-2.js`,
-  `t_alta2`): cerrar la carga de quien no llevaba libros, elegir la factura de la venta de ganado y restos de Ganadería.
-  QA-14 (`planes-2026-12-28/QA-14.md`): lo unido cuadra al centavo; los «Asuetos de la empresa» no se pagaban (ASU-EMP, publicado).
-  QA-13 (`planes-2026-12-28/QA-13.md`): el arranque desde cero funciona, con tropiezos; en marcha ALTA-CERO (`alta-cero.js`, `t_altacero`), antes del
-  primer día. Diseño de COMP con sus revisiones en `planes-2026-12-28/COMP.md`: se programa en enero. Restos en `planes-2026-12-28/restos/`.
-- **La finca de su papá empieza de cero** (dueño, 28-12-2026): hoy no tiene empleados ni nomenclatura contable. Ya no aplican las preguntas sobre gente
-  contratada (vacaciones en curso, aguinaldo 2026, embargos, saldos de prestaciones). Tiene NIT y factura en el portal de la SAT; arrendamientos solo con recibo; maíz casi cosechado; 9 novillas, 3 cerdas de cría y un cerdo castrado: las cerdas están preñadas, pero quizá deje los cerdos (**no agregar más de cerdos por él**); da en alquiler tierra propia con limón y toma tierra ajena; tabaco, este año no; régimen general, sin confirmar. **Decidido** en `planes-2026-12-28/EMPEZAR-DE-CERO.md`: inicio el 1 de febrero de 2027 (1 de marzo si falta contador o RTU); BONI-1 ya no frena a esta finca. PLANTILLA-FINCA-2, hecho. ISR-RENTA, solo si el contador confirma simplificado y renta de capital.
-- **Posible segundo cliente** (dueño, 28-12-2026): un tabacalero a quien la empresa compradora le da insumos y efectivo y le cobra intereses sobre todo.
-  **Decidido** en `planes-2026-12-28/SIEMBRA-FINANCIADA.md`: hoy se ofrece siembra, bodega, gente y costo; COMP-1 a 3 en enero, en rama aparte, se une desde el 15 de febrero; FIN-1 a 5 espera los papeles del primo.
+- **18:35:** ALTA-2 unido en `union-c` (Ganadería `0039`; servidor 2,019 y cliente 791 en verde); **s78 en marcha** con ALTA-ROLES y ALTA-2. QA-17
+  (`planes-2026-12-28/QA-17.md`) confirmó las cifras de ASU-PROM y halló que «Volver día común» revive novedades anuladas a mano: **ya está en `main`**; en marcha REC-1
+  (`rec-1.js`, `t_rec1`). En marcha COMP-1 (`comp-1.js`, `t_comp1`): **no se une sin COMP-2, y a `main` no antes del 15 de febrero**.
+  Falta ver en el navegador, a 390 px, lo de ALTA-ROLES y ALTA-2 (QA-18).
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
-- **Primer cliente (finca):** 32 de 36 trabajos publicados; ALTA-ROLES, hecho y sin publicar, y ALTA-2, en marcha; los otros 2 dependen del dueño (servidor en la nube y celular real).
+- **Primer cliente (finca):** 32 de 36 trabajos publicados; ALTA-ROLES y ALTA-2, hechos y en s78; los otros 2 dependen del dueño (servidor en la nube y celular real).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)
 
