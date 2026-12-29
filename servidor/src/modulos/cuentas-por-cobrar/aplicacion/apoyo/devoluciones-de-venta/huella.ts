@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { SolicitudDeDevolucionDeVenta } from '../../dto/devolucion-de-venta.dto.js';
+import { causasPorArticuloEnOrden } from '../ventas/hashes-de-venta.js';
 import type { RepartoDelDinero } from './reparto-del-dinero.js';
 
 const sha256 = (texto: string) => createHash('sha256').update(texto).digest('hex');
@@ -22,7 +23,7 @@ const perdidaCanonica = ({ perdida }: SolicitudDeDevolucionDeVenta) =>
     ? [
         [
           perdida.causa ?? null,
-          (perdida.causasPorArticulo ?? []).map((propia) => `${propia.articuloId}:${propia.causa}`).sort(),
+          causasPorArticuloEnOrden(perdida.causasPorArticulo),
           limpio(perdida.soporteNumero),
           perdida.soporteArchivoId ?? null,
         ],

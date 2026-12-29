@@ -17,40 +17,32 @@ interface Pedido {
 
 type Propuesta = OrdenesEntreModulos['inventarios.proponer_lotes']['respuesta']['renglones'];
 
-const faltantesDe = (renglones: RenglonDePreparacion[], propuestos: Propuesta): string[] =>
-  renglones.filter((_, indice) => aCantidad(propuestos[indice]!.faltante) > 0n).map((renglon) => renglon.nombre);
-
-const preparada = ({ lineaId }: Linea, propuestos: Propuesta): LineaPreparada => ({
-  lineaId,
-  ingredientes: propuestos.flatMap(({ articuloId, lotes }) => lotes.map((lote) => ({ articuloId, ...lote }))),
-  faltantes: [],
-});
+/** A la línea a la que le falta algo no se le anota ningún ingrediente, solo lo que le falta. */
+function preparada({ lineaId, renglones }: Linea, propuestos: Propuesta): LineaPreparada {
+  const faltantes = renglones
+    .filter((_, indice) => aCantidad(propuestos[indice]!.faltante) > 0n)
+    .map((renglon) => renglon.nombre);
+  const ingredientes = faltantes.length
+    ? []
+    : propuestos.flatMap(({ articuloId, lotes }) => lotes.map((lote) => ({ articuloId, ...lote })));
+  return { lineaId, ingredientes, faltantes };
+}
 
 /**
- * De qué lote sale cada ingrediente de toda la venta. La línea a la que le falta algo no toma nada y lo de las demás se
- * propone de nuevo sin ella.
+ * De qué lote sale cada ingrediente de toda la venta, en una sola llamada: cada línea es un grupo, y a la que le falta
+ * algo Inventarios no le descuenta nada, así las siguientes cuentan con ello.
  */
 export async function proponerParaLaVenta(
   inventario: DependenciasDePreparar['inventario'],
   operador: Operador,
   { datos: { bodegaId, fecha, yaTomado }, lineas }: Pedido,
 ): Promise<LineaPreparada[]> {
-  const cortas = new Map<string, LineaPreparada>();
-  let porProbar = lineas;
-  for (;;) {
-    const renglones = porProbar.flatMap((linea) => linea.renglones);
-    const propuestos = renglones.length
-      ? await inventario.proponerLotes(operador, { bodegaId, fecha, renglones, yaTomado })
-      : [];
-    let desde = 0;
-    const deCada = porProbar.map((linea) => propuestos.slice(desde, (desde += linea.renglones.length)));
-    const corta = porProbar.findIndex((linea, i) => faltantesDe(linea.renglones, deCada[i]!).length > 0);
-    if (corta < 0) {
-      const completas = new Map(porProbar.map((linea, i) => [linea.lineaId, preparada(linea, deCada[i]!)]));
-      return lineas.map((linea) => completas.get(linea.lineaId) ?? cortas.get(linea.lineaId)!);
-    }
-    const { lineaId, renglones: suyos } = porProbar[corta]!;
-    cortas.set(lineaId, { lineaId, ingredientes: [], faltantes: faltantesDe(suyos, deCada[corta]!) });
-    porProbar = porProbar.filter((linea) => linea.lineaId !== lineaId);
-  }
+  const renglones = lineas.flatMap(({ lineaId, renglones: suyos }) =>
+    suyos.map((renglon) => ({ ...renglon, grupo: lineaId })),
+  );
+  const propuestos = renglones.length
+    ? await inventario.proponerLotes(operador, { bodegaId, fecha, renglones, yaTomado })
+    : [];
+  let desde = 0;
+  return lineas.map((linea) => preparada(linea, propuestos.slice(desde, (desde += linea.renglones.length))));
 }

@@ -66,7 +66,11 @@ declare module './mediador.contratos.js' {
       datos: {
         bodegaId: string;
         fecha: string;
-        renglones: Array<{ articuloId: string; cantidad: string; unidadId?: string | null }>;
+        /**
+         * Los renglones seguidos con el mismo `grupo` se toman completos o no se toman: si a uno le falta, ninguno
+         * descuenta lo disponible para los que siguen (lo propuesto para ese grupo no se usa).
+         */
+        renglones: Array<{ articuloId: string; cantidad: string; unidadId?: string | null; grupo?: string | null }>;
         /** Lo que la misma operación ya tomó en otra llamada, en la unidad base. */
         yaTomado?: Array<{ articuloId: string; loteId: string | null; cantidad: string }>;
       };

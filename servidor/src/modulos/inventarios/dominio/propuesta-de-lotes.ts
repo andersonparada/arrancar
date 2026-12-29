@@ -51,3 +51,38 @@ export function repartirEntreLotes(cantidad: bigint, lotes: readonly LoteDisponi
   }
   return { tomas, faltante };
 }
+
+export interface PedidoDeReparto {
+  articuloId: string;
+  cantidad: bigint;
+  grupo: string | null;
+}
+
+/**
+ * Reparte renglón por renglón. Los seguidos de un mismo grupo van completos o no van: si a uno le falta, se devuelve
+ * lo que el grupo había restado a cada lote.
+ */
+export function repartirPorGrupos(
+  pedidos: readonly PedidoDeReparto[],
+  disponibles: ReadonlyMap<string, readonly LoteDisponible[]>,
+) {
+  return seguidosPorGrupo(pedidos).flatMap((delGrupo) => {
+    const lotes = delGrupo.flatMap(({ articuloId }) => disponibles.get(articuloId)!);
+    const antes = new Map(lotes.map((lote) => [lote, lote.disponible]));
+    const repartos = delGrupo.map((p) => repartirEntreLotes(p.cantidad, disponibles.get(p.articuloId)!));
+    if (delGrupo[0]!.grupo !== null && repartos.some((reparto) => reparto.faltante > 0n)) {
+      for (const [lote, disponible] of antes) lote.disponible = disponible;
+    }
+    return repartos;
+  });
+}
+
+function seguidosPorGrupo(pedidos: readonly PedidoDeReparto[]): PedidoDeReparto[][] {
+  const grupos: PedidoDeReparto[][] = [];
+  for (const pedido of pedidos) {
+    const ultimo = grupos.at(-1);
+    if (pedido.grupo !== null && ultimo?.[0]!.grupo === pedido.grupo) ultimo.push(pedido);
+    else grupos.push([pedido]);
+  }
+  return grupos;
+}
