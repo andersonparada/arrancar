@@ -1,7 +1,7 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, isNull } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { DibujoDto } from '../../aplicacion/dto/dibujo.dto.js';
+import type { DibujoDto, DibujoResumenDto } from '../../aplicacion/dto/dibujo.dto.js';
 import type { DibujoDelPlano, RepositorioDibujos } from '../../aplicacion/puertos/dibujos.js';
 import type { Dibujo, DibujoId } from '../../dominio/dibujo/dibujo.js';
 import { mapeadorDeDibujo } from './dibujo.mapeador.js';
@@ -18,6 +18,9 @@ const COLUMNAS_DEL_PLANO = {
   geometria: dibujos.geometriaDelPlano,
   usoVigente: usos.uso,
 };
+
+/** La lista no lee la figura completa ni las esquinas: pesan demasiado para traerlas de todos. */
+const { geometria, esquinas, ...COLUMNAS_DE_LISTA } = getTableColumns(dibujos);
 
 /**
  * La tabla lleva seguridad por empresa y por localidad. De lo ya guardado solo se puede cambiar el plano, el estado y
@@ -62,13 +65,30 @@ export class RepositorioDibujosDrizzle implements RepositorioDibujos {
       .where(and(eq(dibujos.parcelaId, parcelaId), eq(dibujos.enElPlano, true)));
   }
 
-  async listar(parcelaId: string): Promise<DibujoDto[]> {
+  async listar(parcelaId: string): Promise<DibujoResumenDto[]> {
     const filas = await transaccionEnCurso()
-      .select()
+      .select(COLUMNAS_DE_LISTA)
       .from(dibujos)
       .where(eq(dibujos.parcelaId, parcelaId))
       .orderBy(desc(dibujos.hechoEl), desc(dibujos.creadoEn));
-    return filas.map(mapeadorDeDibujo.aDto);
+    return filas.map(mapeadorDeDibujo.aResumen);
+  }
+
+  async contar(parcelaId: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: count() })
+      .from(dibujos)
+      .where(eq(dibujos.parcelaId, parcelaId));
+    return fila?.total ?? 0;
+  }
+
+  async hayEnElPlano(parcelaId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: dibujos.id })
+      .from(dibujos)
+      .where(and(eq(dibujos.parcelaId, parcelaId), eq(dibujos.enElPlano, true)))
+      .limit(1);
+    return filas.length > 0;
   }
 
   async obtener(dibujoId: string): Promise<DibujoDto> {

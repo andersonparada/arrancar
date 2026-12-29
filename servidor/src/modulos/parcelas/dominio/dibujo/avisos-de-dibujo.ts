@@ -13,7 +13,7 @@ export interface ReferenciasDelDibujo {
   manzanaM2: number;
 }
 
-type Dibujado = Pick<PropiedadesDeDibujo, 'areaCalculadaM2' | 'margenM2' | 'errorDeCierreM' | 'geometria'>;
+type Dibujado = Pick<PropiedadesDeDibujo, 'areaCalculadaM2' | 'margenM2' | 'errorDeCierreM' | 'geometriaDelPlano'>;
 
 function difiereDelTitulo({ areaCalculadaM2, margenM2 }: Dibujado, tituloM2: string | null): boolean {
   if (tituloM2 === null) return false;
@@ -22,8 +22,8 @@ function difiereDelTitulo({ areaCalculadaM2, margenM2 }: Dibujado, tituloM2: str
   return Math.abs(Number(areaCalculadaM2) - Number(tituloM2)) > tolerancia;
 }
 
-function lejosDelPunto({ geometria }: Dibujado, { latitud, longitud }: ReferenciasDelDibujo): boolean {
-  const primero = geometria.coordinates[0]?.[0]?.[0];
+function lejosDelPunto({ geometriaDelPlano }: Dibujado, { latitud, longitud }: ReferenciasDelDibujo): boolean {
+  const primero = geometriaDelPlano.coordinates[0]?.[0]?.[0];
   if (!primero || latitud === null || longitud === null) return false;
   return distancia(origenDe(primero), origenDe([Number(longitud), Number(latitud)])) > LEJOS_DEL_PUNTO_M;
 }

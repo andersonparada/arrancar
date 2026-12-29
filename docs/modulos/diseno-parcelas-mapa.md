@@ -41,7 +41,7 @@ Amplía `diseno-parcelas.md`: reemplaza la fila PA-6 de su §16 y amplía su §3
 | `hecho_el` | date | no | No futura (lo revisa el caso de uso) |
 | `realizado_por` | text | sí | 1 a 120: el agrimensor. Quién caminó sale de `creado_por` |
 | `geometria` | jsonb | no | GeoJSON `MultiPolygon`, WGS84, longitud y latitud, 7 decimales |
-| `geometria_del_plano` | jsonb | no | Migración `0010` (PA-6R): la forma para el plano, simplificada a 1 m, hasta 210 vértices en total y 16 KB. La calcula el servidor al registrar; no se actualiza ni sale en el DTO del dibujo |
+| `geometria_del_plano` | jsonb | no | Migración `0010` (PA-6R): la forma para el plano, simplificada a 1 m, hasta 210 vértices en total y 16 KB. La calcula el servidor al registrar; no se actualiza. Es la única forma que sale en las listas de dibujos |
 | `esquinas` | jsonb | sí | Solo en caminatas: orden, nombre (hasta 40), precisión, número de lecturas y si hubo corte |
 | `vertices` | smallint | no | 3 a 2,000, sin contar el cierre |
 | `area_calculada_m2` | numeric(14,2) | no | `> 0` |
@@ -97,7 +97,7 @@ Amplía `diseno-parcelas.md`: reemplaza la fila PA-6 de su §16 y amplía su §3
 
 No se calcula el área encimada: exige recorte de polígonos y no hace falta para avisar.
 
-**Topes contra el consumo de recursos (revisión de PA-6):** perímetro de hasta 200 km por dibujo (cifra provisional, por confirmar con el agrónomo); precisión de hasta 30 m también en recorrido y mixto; los avisos del plano comparan formas de hasta 200 vértices por parcela, con un presupuesto total de comparaciones (si se agota, el plano lo dice); antes de simplificar se toma uno de cada tantos vértices, y simplificar para los avisos gasta del mismo presupuesto (a lo sumo la mitad), fuera de la transacción. Desde PA-6R la consulta del plano no simplifica figuras guardadas: lee `geometria_del_plano`, reparte hasta 60,000 vértices por respuesta, admite hasta 2,000 parcelas activas por finca (las cuenta antes de traerlas), compara con 4 millones de operaciones, informa hasta 500 avisos y se admite 10 veces por minuto y usuario.
+**Topes contra el consumo de recursos (revisión de PA-6):** perímetro de hasta 200 km por dibujo (cifra provisional, por confirmar con el agrónomo); precisión de hasta 30 m también en recorrido y mixto; los avisos del plano comparan formas de hasta 200 vértices por parcela, con un presupuesto total de comparaciones (si se agota, el plano lo dice); antes de simplificar se toma uno de cada tantos vértices, y simplificar para los avisos gasta del mismo presupuesto (a lo sumo la mitad), fuera de la transacción. Desde PA-6R la consulta del plano no simplifica figuras guardadas: lee `geometria_del_plano`, reparte hasta 60,000 vértices por respuesta, admite hasta 2,000 parcelas activas por finca (las cuenta antes de traerlas), compara con 4 millones de operaciones, informa hasta 500 avisos y se admite 10 veces por minuto y usuario. Cada parcela admite hasta 50 dibujos contando los anulados (`parcela_con_demasiados_dibujos`; número por confirmar con el representante). La lista de dibujos de una parcela no trae la figura completa ni las esquinas y se admite 60 veces por minuto y usuario; elegir el del plano y anular comparten 20.
 
 **En el teléfono:** no se graban puntos de orilla a menos de 5 m de las esquinas del lado, y al cerrar se revisan los cruces (misma regla del servidor) antes de guardar. «Ya estoy ahí» se confirma a más de 15 m del último punto.
 
@@ -338,7 +338,8 @@ Pendientes de PA-6R:
 - Tope de consultas del plano **por empresa** (30 por minuto): el limitador solo admite uno por solicitud.
 - Ceder el hilo cada 50 ms al comparar.
 - Abrir el plano por ramas si una finca pasa de 2,000 parcelas (pregunta para el representante; hoy solo se avisa).
-- Tope de 50 dibujos por parcela y lista de dibujos con la forma simplificada (hallazgo 4 de la revisión de PA-6i), junto con PA-6i.
+- El representante confirma el tope de 50 dibujos por parcela. Como cuentan los anulados, una parcela que llegue a 50 ya no admite otro.
+- Ninguna pantalla pide hoy la figura completa de un dibujo; si PA-6i la necesita, va en una consulta de un solo dibujo, con su límite.
 
 Por probar en campo (PA-6q), además del margen:
 - Con el teléfono quieto, algunos pueden no repetir lecturas: la esquina pediría marcar otra vez y el lado curvo marcaría un corte.

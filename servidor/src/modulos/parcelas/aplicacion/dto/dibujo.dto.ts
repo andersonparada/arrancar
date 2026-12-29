@@ -32,6 +32,9 @@ export interface DibujoDto {
   avisos: string[];
 }
 
+/** El de las listas: sin la figura completa ni las esquinas, solo la forma simplificada del plano. */
+export type DibujoResumenDto = Omit<DibujoDto, 'geometria' | 'esquinas'> & { geometriaDelPlano: MultiPoligono };
+
 export interface SolicitudDeDibujo extends DatosDeDibujo {
   claveDeIdempotencia: string;
 }
@@ -40,5 +43,5 @@ export interface SolicitudDeDibujo extends DatosDeDibujo {
 export interface DibujosDeParcelaDto {
   /** Lo que dicen los inmuebles registrales que abarca la parcela, en m²; nulo si no se sabe. */
   tituloM2: string | null;
-  dibujos: DibujoDto[];
+  dibujos: DibujoResumenDto[];
 }

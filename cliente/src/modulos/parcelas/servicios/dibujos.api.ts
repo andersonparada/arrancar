@@ -31,8 +31,8 @@ export interface Dibujo {
   sistemaDeOrigen: NuevoDibujo['sistemaDeOrigen'];
   hechoEl: string;
   realizadoPor: string | null;
-  geometria: { type: 'MultiPolygon'; coordinates: Posicion[][][] };
-  esquinas: (EsquinaDeDibujo & { orden: number })[] | null;
+  /** Con pocos vértices; la lista no trae la figura completa ni las esquinas. */
+  geometriaDelPlano: { type: 'MultiPolygon'; coordinates: Posicion[][][] };
   vertices: number;
   areaCalculadaM2: string;
   perimetroM: string;
@@ -92,7 +92,7 @@ export interface ParcelaDelPlano {
   caminada: boolean;
   areaCalculadaM2: string;
   margenM2: string | null;
-  geometria: Dibujo['geometria'];
+  geometria: Dibujo['geometriaDelPlano'];
 }
 
 export interface PlanoDeLocalidad {

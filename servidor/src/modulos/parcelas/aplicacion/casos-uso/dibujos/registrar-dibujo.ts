@@ -1,8 +1,12 @@
 import { createHash } from 'node:crypto';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { Dibujo } from '../../../dominio/dibujo/dibujo.js';
-import { DibujoConFechaFutura, DibujoRepetidoConOtroContenido } from '../../../dominio/dibujo/errores-de-dibujo.js';
+import { Dibujo, DIBUJOS_POR_PARCELA } from '../../../dominio/dibujo/dibujo.js';
+import {
+  DibujoConFechaFutura,
+  DibujoRepetidoConOtroContenido,
+  ParcelaConDemasiadosDibujos,
+} from '../../../dominio/dibujo/errores-de-dibujo.js';
 import type { Parcela } from '../../../dominio/parcela.js';
 import type { DibujosDeParcelaDto, SolicitudDeDibujo } from '../../dto/dibujo.dto.js';
 import { parcelaExistente, type DependenciasDeParcelas } from '../parcelas/dependencias-de-parcelas.js';
@@ -26,7 +30,7 @@ export class RegistrarDibujo {
   /**
    * Guarda la forma sin tocar ninguna superficie. Repetir el envío con la misma clave devuelve lo ya guardado.
    * @throws RecursoNoEncontrado si la parcela no existe o el operador no la ve.
-   * @throws DibujoRepetidoConOtroContenido, DibujoConFechaFutura o un error de la forma.
+   * @throws DibujoRepetidoConOtroContenido, ParcelaConDemasiadosDibujos, DibujoConFechaFutura o un error de la forma.
    */
   ejecutar(operador: Operador, envio: Envio): Promise<DibujosDeParcelaDto> {
     const { unidadDeTrabajo, repositorio } = this.dependencias;
@@ -38,8 +42,16 @@ export class RegistrarDibujo {
     });
   }
 
-  private async guardarSiEsNuevo(operador: Operador, parcela: Parcela, envio: Envio): Promise<void> {
+  private async exigirQueQuepa(operador: Operador, { parcelaId, solicitud }: Envio): Promise<void> {
     const { dibujos, reloj } = this.dependencias;
+    if ((await dibujos.contar(parcelaId)) >= DIBUJOS_POR_PARCELA) {
+      throw new ParcelaConDemasiadosDibujos(DIBUJOS_POR_PARCELA);
+    }
+    if (solicitud.hechoEl > (await reloj.hoy(operador))) throw new DibujoConFechaFutura();
+  }
+
+  private async guardarSiEsNuevo(operador: Operador, parcela: Parcela, envio: Envio): Promise<void> {
+    const { dibujos } = this.dependencias;
     const { solicitud } = envio;
     const hash = huellaDelEnvio(envio);
     const previo = await dibujos.buscarPorClave(solicitud.claveDeIdempotencia);
@@ -47,8 +59,8 @@ export class RegistrarDibujo {
       if (previo.instantanea().hashDelContenido !== hash) throw new DibujoRepetidoConOtroContenido();
       return;
     }
-    if (solicitud.hechoEl > (await reloj.hoy(operador))) throw new DibujoConFechaFutura();
-    const enElPlano = !(await dibujos.listar(envio.parcelaId)).some((dibujo) => dibujo.enElPlano);
+    await this.exigirQueQuepa(operador, envio);
+    const enElPlano = !(await dibujos.hayEnElPlano(envio.parcelaId));
     const contexto = {
       empresaId: Identificador.desde<'Empresa'>(operador.empresaId),
       parcelaId: envio.parcelaId,

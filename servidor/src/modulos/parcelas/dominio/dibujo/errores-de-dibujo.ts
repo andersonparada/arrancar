@@ -56,6 +56,14 @@ export class DibujoConFechaFutura extends DatoInvalido {
   }
 }
 
+export class ParcelaConDemasiadosDibujos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'parcela_con_demasiados_dibujos';
+
+  constructor(maximo: number) {
+    super(`La parcela ya tiene ${maximo} dibujos, contando los anulados, y no admite más.`, { maximo });
+  }
+}
+
 export class PlanoDemasiadoGrande extends ReglaDeNegocioInfringida {
   readonly codigo = 'plano_demasiado_grande';
 

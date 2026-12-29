@@ -9,6 +9,9 @@ import type { Posicion } from './proyeccion.js';
 
 export type DibujoId = Identificador<'Dibujo'>;
 
+/** Contando los anulados: la lista de una parcela los trae todos de una vez. */
+export const DIBUJOS_POR_PARCELA = 50;
+
 export const METODOS_DE_DIBUJO = ['esquinas', 'recorrido', 'mixto', 'archivo', 'tabla'] as const;
 export type MetodoDeDibujo = (typeof METODOS_DE_DIBUJO)[number];
 export const FORMATOS_DE_ARCHIVO = ['kml', 'kmz', 'gpx', 'dxf'] as const;

@@ -1,10 +1,15 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
-import type { DibujoDto } from '../aplicacion/dto/dibujo.dto.js';
+import type { DibujoDto, DibujoResumenDto } from '../aplicacion/dto/dibujo.dto.js';
 import type { RepositorioDibujos } from '../aplicacion/puertos/dibujos.js';
 import type { Dibujo, DibujoId } from '../dominio/dibujo/dibujo.js';
 
 const aDto = (dibujo: Dibujo): DibujoDto => {
   const { id, empresaId, geometriaDelPlano, ...datos } = dibujo.instantanea();
+  return { ...datos, id: id.valor, avisos: [] };
+};
+
+const aResumen = (dibujo: Dibujo): DibujoResumenDto => {
+  const { id, empresaId, geometria, esquinas, ...datos } = dibujo.instantanea();
   return { ...datos, id: id.valor, avisos: [] };
 };
 
@@ -33,10 +38,16 @@ export class DibujosEnMemoria implements RepositorioDibujos {
     return [];
   }
 
-  async listar(parcelaId: string): Promise<DibujoDto[]> {
-    return this.todos()
-      .map(aDto)
-      .filter((dibujo) => dibujo.parcelaId === parcelaId);
+  async listar(parcelaId: string): Promise<DibujoResumenDto[]> {
+    return this.de(parcelaId).map(aResumen);
+  }
+
+  async contar(parcelaId: string): Promise<number> {
+    return this.de(parcelaId).length;
+  }
+
+  async hayEnElPlano(parcelaId: string): Promise<boolean> {
+    return this.de(parcelaId).some((dibujo) => dibujo.instantanea().enElPlano);
   }
 
   async obtener(dibujoId: string): Promise<DibujoDto> {
@@ -46,9 +57,13 @@ export class DibujosEnMemoria implements RepositorioDibujos {
   }
 
   async eliminarDe(parcelaId: string): Promise<DibujoDto[]> {
-    const quitados = await this.listar(parcelaId);
+    const quitados = this.de(parcelaId).map(aDto);
     quitados.forEach(({ id }) => this.registros.delete(id));
     return quitados;
+  }
+
+  private de(parcelaId: string): Dibujo[] {
+    return this.todos().filter((dibujo) => dibujo.instantanea().parcelaId === parcelaId);
   }
 
   private todos(): Dibujo[] {

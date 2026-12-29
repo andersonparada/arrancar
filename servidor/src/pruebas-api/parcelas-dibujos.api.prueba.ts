@@ -268,7 +268,8 @@ describe('plano de la finca', () => {
     const anillos = parcela.geometria.coordinates.flat() as unknown[][];
 
     expect(guardado.cuerpo.dibujos[0].vertices).toBe(1992);
-    expect(guardado.cuerpo.dibujos[0]).not.toHaveProperty('geometriaDelPlano');
+    expect(guardado.cuerpo.dibujos[0]).not.toHaveProperty('geometria');
+    expect(guardado.cuerpo.dibujos[0].geometriaDelPlano).toEqual(parcela.geometria);
     expect(anillos).toHaveLength(5);
     expect(anillos.reduce((suma, anillo) => suma + anillo.length - 1, 0)).toBeLessThanOrEqual(210);
   });

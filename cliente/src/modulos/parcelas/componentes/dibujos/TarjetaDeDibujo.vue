@@ -20,7 +20,7 @@ const emit = defineEmits<{ usar: []; mostrar: []; anular: [] }>();
 const vigente = computed(() => props.dibujo.estado === 'vigente');
 const usado = computed(() => usadoEnMedicion(props.dibujo, props.mediciones));
 /** El contorno de la primera parte, sin repetir el punto de cierre. */
-const contorno = computed(() => props.dibujo.geometria.coordinates[0]?.[0]?.slice(0, -1) ?? []);
+const contorno = computed(() => props.dibujo.geometriaDelPlano.coordinates[0]?.[0]?.slice(0, -1) ?? []);
 /** Solo se numeran las esquinas marcadas, no los puntos de una orilla. */
 const esquinas = computed(() => (props.dibujo.metodo === 'esquinas' ? contorno.value : []));
 </script>
