@@ -65,6 +65,14 @@ export const aRepartir = (fecha: FechaConUnidadesSinSeparar, edicion: EdicionDeR
 
 export const sinTarde = marcadas;
 
+/** No se quitan más unidades que las del día ni que las que dicen las horas con recargo. */
+function problemaDeMas({ unidades, yaConRecargo }: PersonaConUnidades, cantidad: string): string | null {
+  if (centesimas(cantidad) > centesimas(unidades ?? '0')) return `No pueden pasar de ${unidades}.`;
+  const contadas = yaConRecargo?.contadas;
+  if (contadas === undefined || centesimas(cantidad) <= centesimas(contadas)) return null;
+  return `Las horas con recargo dicen ${Number(contadas)}: no puede quitar más.`;
+}
+
 /** Qué le falta a la tarde de una persona; nulo si está bien. */
 export function problemaDeLaTarde(persona: PersonaConUnidades, { cantidad, horas }: TardeDeUnaPersona): string | null {
   if (!CANTIDAD.test(cantidad.trim())) {
@@ -72,9 +80,26 @@ export function problemaDeLaTarde(persona: PersonaConUnidades, { cantidad, horas
       ? 'Escriba cuántas ya están en las horas con recargo (0 si todas son de la mañana).'
       : 'Escriba cuántas fueron de la tarde (0 si no trabajó).';
   }
-  if (centesimas(cantidad) > centesimas(persona.unidades ?? '0')) return `No pueden pasar de ${persona.unidades}.`;
+  const deMas = problemaDeMas(persona, cantidad);
+  if (deMas) return deMas;
   const sinHoras = !persona.yaConRecargo && centesimas(cantidad) > 0 && !(centesimas(horas) > 0);
   return sinHoras ? 'Escriba las horas trabajadas en la tarde.' : null;
+}
+
+/** Se quitan menos de las que dicen las horas con recargo: se puede, confirmándolo. */
+const deMenos = ({ yaConRecargo }: PersonaConUnidades, cantidad: string): boolean =>
+  centesimas(cantidad) < centesimas(yaConRecargo?.contadas ?? '0');
+
+const avisoDeMenos = (persona: PersonaConUnidades): string =>
+  `Ojo: las horas con recargo de ${persona.nombre} dicen ${Number(persona.yaConRecargo!.contadas)}; parte podría ` +
+  'pagarse dos veces.';
+
+/** Lo que hay que confirmar antes de decir que todo fue de la mañana; nulo si no hay nada. */
+export function avisoSinTarde(fecha: FechaConUnidadesSinSeparar, edicion: EdicionDeReparto): string | null {
+  const avisos = sinTarde(fecha, edicion)
+    .filter((persona) => deMenos(persona, '0'))
+    .map(avisoDeMenos);
+  return avisos.length > 0 ? avisos.join(' ') : null;
 }
 
 const esEstimado = (persona: PersonaConUnidades, { horas, cantidad }: TardeDeUnaPersona): boolean =>
@@ -99,6 +124,7 @@ export function arregloDeReparto({ fecha, edicion, proponer }: PedidoDeReparto):
       trabajadorId: persona.trabajadorId,
       horas: persona.yaConRecargo ? null : tardeDe(persona).horas.trim() || null,
       cantidad: tardeDe(persona).cantidad.trim(),
+      ...(deMenos(persona, tardeDe(persona).cantidad) && { confirmaDeMenos: true }),
     })),
   };
 }
@@ -114,7 +140,12 @@ export const arregloSinTarde = (
   accion: 'repartir_la_tarde',
   fecha: fecha.fecha,
   motivo: `${textoSinTarde(fecha)}.`,
-  personas: sinTarde(fecha, edicion).map(({ trabajadorId }) => ({ trabajadorId, horas: null, cantidad: '0' })),
+  personas: sinTarde(fecha, edicion).map((persona) => ({
+    trabajadorId: persona.trabajadorId,
+    horas: null,
+    cantidad: '0',
+    ...(deMenos(persona, '0') && { confirmaDeMenos: true }),
+  })),
 });
 
 /** Lo que se va a anotar, para confirmarlo de una vez. */
@@ -123,7 +154,8 @@ export function resumenDelReparto(fecha: FechaConUnidadesSinSeparar, edicion: Ed
     const { cantidad, horas } = edicion.personas[persona.trabajadorId]!;
     const manana = escrita(centesimas(persona.unidades!) - centesimas(cantidad));
     if (persona.yaConRecargo) {
-      return `${persona.nombre}: se quitan ${cantidad}, que ya están en las horas con recargo, y quedan ${manana} en la mañana.`;
+      const quitadas = `${persona.nombre}: se quitan ${cantidad}, que ya están en las horas con recargo, y quedan ${manana} en la mañana.`;
+      return deMenos(persona, cantidad) ? `${quitadas} ${avisoDeMenos(persona)}` : quitadas;
     }
     if (centesimas(cantidad) === 0) return `${persona.nombre}: ${manana} en la mañana, nada en la tarde.`;
     return `${persona.nombre}: ${cantidad} en la tarde (${horas} h) con 50 % más y ${manana} en la mañana.`;

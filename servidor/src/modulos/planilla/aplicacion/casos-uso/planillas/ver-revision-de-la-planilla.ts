@@ -56,7 +56,7 @@ export class VerRevisionDeLaPlanilla {
     const pendiente = planilla ? await this.dependencias.destajo.de(planilla) : null;
     const proponerReparto = reparto === 'por_horas';
     const conDiferencia = verMontos && proponerReparto && planilla?.aprobada === true;
-    return { ...vistaDeDestajo(pendiente, { conDiferencia }), proponerReparto };
+    return { ...vistaDeDestajo(pendiente, { conDiferencia, conMontos: verMontos }), proponerReparto };
   }
 
   private async recargosEnDiaComun(propiedades: Readonly<PropiedadesDePlanilla>) {

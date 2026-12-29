@@ -16,6 +16,7 @@ type Columnas = Record<
   | 'motivoDeAusencia'
   | 'conceptoId'
   | 'diasHabiles'
+  | 'esRecargoDeLaTarde'
   | 'pagoDeVacaciones'
   | 'cantidad'
   | 'monto'
@@ -144,6 +145,7 @@ function reglasDelDia(t: Columnas) {
       'novedades_parte_del_dia_valida',
       sql`${t.parteDelDia} is null or (${t.parteDelDia} between 0 and 1 and ${t.clase} in ('unidades', 'horas_ordinarias'))`,
     ),
+    check('novedades_respuesta_solo_en_monto', sql`${t.esRecargoDeLaTarde} is null or ${t.clase} = 'monto'`),
     check(
       'novedades_parte_garantizada_valida',
       sql`${t.parteGarantizada} is null or ${t.parteGarantizada} between 0 and 1`,

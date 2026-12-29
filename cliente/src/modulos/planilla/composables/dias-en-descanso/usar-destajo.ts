@@ -11,14 +11,18 @@ import {
   arregloDeHoras,
   arregloDeReparto,
   arregloSinTarde,
+  avisoSinTarde,
   edicionDeHoras,
   edicionDeReparto,
   problemaDeLasHoras,
   problemaDeLaTarde,
   resumenDelReparto,
   sinTarde,
+  textoSinTarde,
+  type EdicionDeReparto,
 } from './destajo';
 import { avisoDelArreglo } from './dias-en-descanso';
+import { arregloDelMonto, respuestasVacias, sePuedeResponder } from './monto-del-recargo';
 
 interface Destino {
   planillaId: string;
@@ -49,6 +53,21 @@ function usarEnvioDelArreglo({ planillaId, alTerminar }: Destino) {
   return { enviando, enviar };
 }
 
+/** «No trabajó en la tarde»: se confirma si las horas con recargo dicen que algo se hizo. */
+function usarSinTarde(
+  enviar: (arreglo: ArregloDeDiasEnDescanso) => Promise<void>,
+  datos: () => { fecha: FechaConUnidadesSinSeparar; edicion: EdicionDeReparto },
+) {
+  const avisos = usarAvisos();
+  return async function (): Promise<void> {
+    const { fecha, edicion } = datos();
+    const mensaje = avisoSinTarde(fecha, edicion);
+    const titulo = textoSinTarde(fecha);
+    if (mensaje && !(await avisos.confirmar({ titulo, mensaje, textoConfirmar: 'Anotar' }))) return;
+    await enviar(arregloSinTarde(fecha, edicion));
+  };
+}
+
 /** El reparto de las unidades de un medio asueto de una fecha. */
 export function usarReparto(destino: Destino, datos: () => { fecha: FechaConUnidadesSinSeparar; proponer: boolean }) {
   const avisos = usarAvisos();
@@ -74,9 +93,19 @@ export function usarReparto(destino: Destino, datos: () => { fecha: FechaConUnid
     await envio.enviar(arregloDeReparto({ ...datos(), edicion: edicion.value }));
   }
 
-  const noTrabajo = () => envio.enviar(arregloSinTarde(datos().fecha, edicion.value));
+  const noTrabajo = usarSinTarde(envio.enviar, () => ({ fecha: datos().fecha, edicion: edicion.value }));
 
   return { edicion, enviando: envio.enviando, elegidas, marcadas, problemas, sePuede, repartir, noTrabajo };
+}
+
+/** «¿Este monto es el recargo de la tarde?», para las personas de una fecha. */
+export function usarPreguntaDelMonto(destino: Destino, fecha: () => FechaConUnidadesSinSeparar) {
+  const respuestas = ref(respuestasVacias(fecha()));
+  const envio = usarEnvioDelArreglo(destino);
+  const sePuede = computed(() => sePuedeResponder(fecha(), respuestas.value));
+  const responder = () =>
+    sePuede.value ? envio.enviar(arregloDelMonto(fecha(), respuestas.value)) : Promise.resolve();
+  return { respuestas, enviando: envio.enviando, sePuede, responder };
 }
 
 /** Lo producido, u otra labor, de las horas con recargo de una fecha. */

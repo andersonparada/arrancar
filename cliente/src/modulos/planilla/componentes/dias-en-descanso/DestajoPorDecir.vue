@@ -2,10 +2,12 @@
 import { computed } from 'vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { conceptosPorUnidad } from '../../composables/dias-en-descanso/conceptos-por-unidad';
+import { separarPorMonto } from '../../composables/dias-en-descanso/monto-del-recargo';
 import type { PanelDeAsuetos } from '../../composables/dias-en-descanso/pagado-de-menos';
 import type { Concepto } from '../../servicios/conceptos.api';
 import FechaConHorasSinProducir from './FechaConHorasSinProducir.vue';
 import FechaConUnidades from './FechaConUnidades.vue';
+import PreguntaDelMonto from './PreguntaDelMonto.vue';
 
 /** Lo trabajado a destajo que falta decir: impide aprobar; en una aprobada, se avisa lo que pudo pagarse de menos. */
 const props = defineProps<{
@@ -16,6 +18,10 @@ const props = defineProps<{
   puede: boolean;
 }>();
 defineEmits<{ cambio: [] }>();
+const unidades = computed(() => separarPorMonto(props.panel.unidadesSinSeparar));
+/** Quienes, además de las horas sin producido, tienen abajo la pregunta de las unidades de ese día. */
+const conPreguntaDeUnidades = (fecha: string) =>
+  props.panel.unidadesSinSeparar.find((f) => f.fecha === fecha)?.personas.map((p) => p.trabajadorId) ?? [];
 const porUnidad = computed(() => conceptosPorUnidad(props.conceptos));
 const personas = computed(() =>
   [...props.panel.horasSinProducir, ...props.panel.unidadesSinSeparar].flatMap((fecha) =>
@@ -34,7 +40,7 @@ const personas = computed(() =>
     <p v-if="aprobada">
       Esta planilla no se recalcula. Estas horas se pagaron con la hora mínima y estas unidades de medio asueto sin el
       50 % de la tarde. Si faltó, páguelo en su complementaria como un monto de salario extraordinario con la fecha de
-      ese día.
+      ese día. Revise si ya se pagó en una complementaria. No incluye el séptimo.
     </p>
     <p v-else>
       Lo trabajado a destajo se paga a lo producido con 50 % más. No se puede aprobar mientras falte decirlo.
@@ -55,11 +61,19 @@ const personas = computed(() =>
         :planilla-id="planillaId"
         :fecha="fecha"
         :conceptos="porUnidad"
+        :con-pregunta="conPreguntaDeUnidades(fecha.fecha)"
+        @cambio="$emit('cambio')"
+      />
+      <PreguntaDelMonto
+        v-for="fecha in unidades.porResponder"
+        :key="`${fecha.fecha}-${fecha.personas.length}`"
+        :planilla-id="planillaId"
+        :fecha="fecha"
         @cambio="$emit('cambio')"
       />
       <FechaConUnidades
-        v-for="fecha in panel.unidadesSinSeparar"
-        :key="fecha.fecha"
+        v-for="fecha in unidades.porRepartir"
+        :key="`${fecha.fecha}-${fecha.personas.length}`"
         :planilla-id="planillaId"
         :fecha="fecha"
         :proponer="panel.proponerReparto"

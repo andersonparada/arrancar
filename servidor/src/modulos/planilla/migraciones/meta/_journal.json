@@ -1632,6 +1632,13 @@
       "when": 1798520189451,
       "tag": "0232_plcom_reparto_por_destino",
       "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1798543229389,
+      "tag": "0233_plmed_respuesta_del_monto",
+      "breakpoints": true
     }
   ]
 }

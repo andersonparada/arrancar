@@ -15,28 +15,48 @@ const novedad = {
   instantanea: () => ({ clase: 'horas_en_descanso_o_asueto', localidadId: 'localidad' }),
 } as unknown as Novedad;
 
-describe('corregir lo anotado desde la planilla', () => {
-  it('deja a quien lo corrige como interviniente: no puede aprobar lo que él mismo puso', async () => {
-    const anotadas: Intervencion[] = [];
-    const dependencias = {
-      novedades: { buscar: () => Promise.resolve(novedad), guardar: () => Promise.resolve() },
-      consultas: { obtener: () => Promise.resolve({}) },
-      auditoria: { registrar: () => Promise.resolve() },
-      intervinientes: { anotar: (nuevas: Intervencion[]) => Promise.resolve(void anotadas.push(...nuevas)) },
-    } as unknown as DependenciasDeNovedades;
-    const arreglos = new ArreglosDeDiaComun(dependencias, {} as never);
-    const anotado = [{ novedadId: '8f1c2b7e-1a2b-4c3d-9e8f-0123456789ab' }] as never;
+const anotado = [{ novedadId: '8f1c2b7e-1a2b-4c3d-9e8f-0123456789ab', origen: 'manual' }] as never;
 
+const dia = { nombre: 'Ana', esAsueto: false, fecha: '2026-12-20', fechaAncla: '2026-12-14', anotado };
+
+function preparar() {
+  const anotadas: Intervencion[] = [];
+  const cambiable = { ...novedad, anular: () => undefined, descansoEn: () => undefined } as unknown as Novedad;
+  const dependencias = {
+    novedades: { buscar: () => Promise.resolve(cambiable), guardar: () => Promise.resolve() },
+    consultas: { obtener: () => Promise.resolve({}) },
+    auditoria: { registrar: () => Promise.resolve() },
+    reloj: { hoy: () => Promise.resolve('2026-12-29') },
+    intervinientes: { anotar: (nuevas: Intervencion[]) => Promise.resolve(void anotadas.push(...nuevas)) },
+  } as unknown as DependenciasDeNovedades;
+  const diasComunes = { trabajoEn: () => Promise.resolve(false) } as never;
+  return { arreglos: new ArreglosDeDiaComun(dependencias, diasComunes), anotadas };
+}
+
+describe('lo que se hace desde la planilla deja interviniente (S1)', () => {
+  const esperada = {
+    planillaId: 'planilla',
+    usuarioId: 'quien-pone-el-precio',
+    papel: 'novedad',
+    referenciaId: '8f1c2b7e-1a2b-4c3d-9e8f-0123456789ab',
+    localidadId: 'localidad',
+  };
+
+  it('al corregir: no puede aprobar lo que él mismo puso', async () => {
+    const { arreglos, anotadas } = preparar();
     await arreglos.corregir(anotado, contexto, () => undefined);
+    expect(anotadas).toEqual([esperada]);
+  });
 
-    expect(anotadas).toEqual([
-      {
-        planillaId: 'planilla',
-        usuarioId: 'quien-pone-el-precio',
-        papel: 'novedad',
-        referenciaId: '8f1c2b7e-1a2b-4c3d-9e8f-0123456789ab',
-        localidadId: 'localidad',
-      },
-    ]);
+  it('con «No trabajó» y al anular, aunque solo se quite un pago', async () => {
+    const { arreglos, anotadas } = preparar();
+    await arreglos.noTrabajo(dia as never, contexto);
+    expect(anotadas).toEqual([esperada]);
+  });
+
+  it('con «Descansó otro día»', async () => {
+    const { arreglos, anotadas } = preparar();
+    await arreglos.descansoOtroDia(dia as never, '2026-12-19', contexto);
+    expect(anotadas).toEqual([esperada]);
   });
 });

@@ -1,0 +1,2 @@
+ALTER TABLE "planilla"."novedades" ADD COLUMN "es_recargo_de_la_tarde" boolean;--> statement-breakpoint
+ALTER TABLE "planilla"."novedades" ADD CONSTRAINT "novedades_respuesta_solo_en_monto" CHECK ("planilla"."novedades"."es_recargo_de_la_tarde" is null or "planilla"."novedades"."clase" = 'monto');

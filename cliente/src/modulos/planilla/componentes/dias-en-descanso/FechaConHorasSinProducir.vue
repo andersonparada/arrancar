@@ -10,6 +10,8 @@ const props = defineProps<{
   planillaId: string;
   fecha: FechaConHorasSinProducir;
   conceptos: { valor: string; texto: string }[];
+  /** Los trabajadores a quienes, además, se les pregunta abajo por las unidades de ese día (medio asueto). */
+  conPregunta: string[];
 }>();
 const emitir = defineEmits<{ cambio: [] }>();
 const { edicion, enviando, problema, guardar } = usarHorasSinProducir(
@@ -50,8 +52,10 @@ const PAGOS = [
         <span>
           {{ persona.nombre }} ({{ persona.horas }} h)
           <span v-if="persona.unidadesDelDia" class="block">
-            Ese día ya hay {{ persona.unidadesDelDia }}: anote aquí solo lo de estas horas y, abajo, confirme cuántas de
-            esas ya las incluyen.
+            Ese día ya hay {{ persona.unidadesDelDia }}: anote aquí solo lo de estas horas<template
+              v-if="conPregunta.includes(persona.trabajadorId)"
+              >&#32;y, abajo, confirme cuántas de esas ya las incluyen</template
+            >.
           </span>
         </span>
       </label>

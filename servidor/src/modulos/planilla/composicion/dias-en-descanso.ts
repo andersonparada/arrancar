@@ -1,6 +1,7 @@
 import { ArreglosDeDestajo } from '../aplicacion/casos-uso/planillas/arreglos-de-destajo.js';
 import { ArreglosDeDiaComun } from '../aplicacion/casos-uso/planillas/arreglos-de-dia-comun.js';
 import type { DependenciasDeCalculo } from '../aplicacion/casos-uso/planillas/dependencias-de-calculo.js';
+import { RespuestaSobreElMonto } from '../aplicacion/casos-uso/planillas/respuesta-sobre-el-monto.js';
 import { ResolverDiasEnDescanso } from '../aplicacion/casos-uso/planillas/resolver-dias-en-descanso.js';
 import { VolverADiaComun } from '../aplicacion/casos-uso/planillas/volver-a-dia-comun.js';
 import { DiasComunesEnDescanso } from '../aplicacion/dias-comunes-en-descanso.js';
@@ -8,6 +9,7 @@ import { PendientesDeDestajo } from '../aplicacion/pendientes-de-destajo.js';
 import { RecargosEnDiaComun } from '../aplicacion/recargos-en-dia-comun.js';
 import { ConsultasDeDiasComunesDrizzle } from '../infraestructura/persistencia/consultas-de-dias-comunes.drizzle.js';
 import type { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
+import { lectorDeCifras } from './cifras.js';
 import { descansosDeLasPersonas } from './descansos.js';
 import { dependenciasDeNovedades } from './novedades.js';
 
@@ -39,5 +41,6 @@ export function resolverDiasEnDescanso(
   const arreglos = new ArreglosDeDiaComun(novedades, consultas);
   const volver = new VolverADiaComun(arreglos, consultas, novedades.consultas);
   const destajo = new ArreglosDeDestajo(arreglos, consultas, novedades.consultas);
-  return new ResolverDiasEnDescanso(dependencias, { arreglos, volverADiaComun: volver, destajo });
+  const monto = new RespuestaSobreElMonto(arreglos, consultas, lectorDeCifras);
+  return new ResolverDiasEnDescanso(dependencias, { arreglos, volverADiaComun: volver, destajo, monto });
 }

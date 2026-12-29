@@ -1,5 +1,10 @@
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { partesDeLaManana, precioDeLaHora, tarifaPorHora } from '../../../dominio/asueto-a-destajo.js';
+import {
+  contadasEnElRecargo,
+  partesDeLaManana,
+  precioDeLaHora,
+  tarifaPorHora,
+} from '../../../dominio/asueto-a-destajo.js';
 import { CLASE_EN_DESCANSO } from '../../../dominio/datos-de-novedad.js';
 import { DiaComunNoSeResuelveAsi, loProducido } from '../../../dominio/dias-comunes-en-descanso.js';
 import { seCorrigeEn } from '../../dias-comunes-en-descanso.js';
@@ -7,6 +12,7 @@ import type { PendienteDeDestajo } from '../../pendientes-de-destajo.js';
 import type { ConsultasDeDiasComunes, DiaAnotado } from '../../puertos/puertos-de-dias-comunes.js';
 import type { ConsultasDeNovedades } from '../../puertos/puertos-de-novedades.js';
 import { horaDeLoProducido } from '../../valor-de-lo-producido.js';
+import { conSuUnidad } from '../../impresion/escritura-de-la-cuenta.js';
 import type { ArreglosDeDiaComun, ContextoDelArreglo } from './arreglos-de-dia-comun.js';
 
 export interface LoDeLaTarde {
@@ -14,6 +20,8 @@ export interface LoDeLaTarde {
   cantidad: string;
   /** Las horas trabajadas en la tarde; con unidades, obligatorias. */
   horas: string | null;
+  /** Se quitan menos unidades de las que dicen las horas con recargo, y quien resuelve lo confirmó. */
+  confirmaDeMenos?: boolean | undefined;
 }
 
 /** Las salidas de lo trabajado a destajo en asueto, medio asueto o descanso (PL-MED). */
@@ -57,7 +65,9 @@ export class ArreglosDeDestajo {
    * @throws DiaComunNoSeResuelveAsi
    */
   async repartirLaTarde(dia: PendienteDeDestajo, tarde: LoDeLaTarde, contexto: ContextoDelArreglo): Promise<void> {
+    exigirSinMontoPorResponder(dia);
     const deLaTarde = aCentavos(tarde.cantidad);
+    if (dia.conRecargo.length > 0) exigirLoYaContado(dia, deLaTarde, tarde.confirmaDeMenos === true);
     if (deLaTarde === 0) return this.todoDeLaManana(dia, contexto);
     if (dia.conRecargo.length > 0) return this.quitarLaTarde(dia, deLaTarde, contexto);
     const { total, conceptoId, unidad } = exigirReparto(dia, deLaTarde);
@@ -104,6 +114,34 @@ export class ArreglosDeDestajo {
     let i = 0;
     await this.arreglos.corregir(dia.anotado, contexto, (novedad) => novedad.deLaManana(partes[i++]!));
   }
+}
+
+/** @throws DiaComunNoSeResuelveAsi */
+function exigirSinMontoPorResponder({ nombre, montosSinResponder }: PendienteDeDestajo): void {
+  if (montosSinResponder.length === 0) return;
+  throw new DiaComunNoSeResuelveAsi(`Diga primero si el monto de ese día de ${nombre} es el recargo de la tarde.`);
+}
+
+/**
+ * De las unidades de un día con horas con recargo no se quitan más de las que esas horas dicen (el trabajador las perdería);
+ * menos se puede, confirmándolo, porque parte podría pagarse dos veces.
+ * @throws DiaComunNoSeResuelveAsi
+ */
+function exigirLoYaContado(dia: PendienteDeDestajo, deLaTarde: number, confirmado: boolean): void {
+  const contadas = contadasEnElRecargo(dia);
+  if (deLaTarde === contadas || (deLaTarde < contadas && confirmado)) return;
+  const unidad = dia.sinParte[0]?.unidad ?? 'unidad';
+  const enPalabras = (centesimas: number) => conSuUnidad(deCentavos(centesimas), unidad);
+  if (deLaTarde > contadas) {
+    const dicen = contadas > 0 ? `dicen ${enPalabras(contadas)}` : 'no dicen que se haya producido ninguna de estas';
+    throw new DiaComunNoSeResuelveAsi(
+      `Las horas con recargo de ${dia.nombre} ${dicen}; no puede quitar ${enPalabras(deLaTarde)}.`,
+    );
+  }
+  throw new DiaComunNoSeResuelveAsi(
+    `Las horas con recargo de ${dia.nombre} dicen ${enPalabras(contadas)} y va a quitar ${enPalabras(deLaTarde)}: ` +
+      'parte podría pagarse dos veces. Confírmelo para continuar.',
+  );
 }
 
 /** @throws DiaComunNoSeResuelveAsi si no se puede partir lo anotado. */

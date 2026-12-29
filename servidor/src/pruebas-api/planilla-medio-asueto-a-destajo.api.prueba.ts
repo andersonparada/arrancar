@@ -130,6 +130,20 @@ describe('el medio asueto que no se resuelve solo', () => {
     const monto = { ...novedadDeDias(de, fecha), clase: 'monto', conceptoId: extraordinario, cantidad: null };
     await exito(id, 'novedades', { novedades: [unidades(fecha), { ...monto, monto: '65' }] });
     await exito(id, 'calcular');
+    // El monto ya no calla la pregunta: hay que decir que es el recargo y cuántas cajas fueron de la tarde.
+    const porResponder = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${id}/revision`)).cuerpo;
+    expect(porResponder.unidadesEnMedioAsueto[0].personas[0].montoPorResponder).toEqual({ monto: '65.00' });
+    expect((await enLaPlanilla(id, 'aprobar', MOTIVOS)).cuerpo.error?.codigo).toBe(
+      'unidades_de_medio_asueto_sin_separar',
+    );
+    const respuesta = await enLaPlanilla(id, 'dias-en-descanso', {
+      fecha,
+      accion: 'responder_el_monto',
+      motivo: 'Es el recargo de la tarde.',
+      personas: [{ trabajadorId: de.trabajadorId, esElRecargo: true, cantidad: '20', horas: '4' }],
+    });
+    expect(respuesta.cuerpo, JSON.stringify(respuesta.cuerpo)).toEqual({ resueltas: 1 });
+    await exito(id, 'calcular');
 
     // Q260.00 + Q65.00 + Q130.00 = Q455.00 por el día.
     expect(await delDia(id, cajas, fecha)).toBe('260.00');

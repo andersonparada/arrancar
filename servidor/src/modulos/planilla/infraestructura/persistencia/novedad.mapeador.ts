@@ -36,6 +36,7 @@ export const mapeadorDeNovedad = {
     unidadProducida,
     comunesAnuladas,
     mananaAgregadaId,
+    esRecargoDeLaTarde,
     ...dto
   }: Fila): NovedadDto {
     return {

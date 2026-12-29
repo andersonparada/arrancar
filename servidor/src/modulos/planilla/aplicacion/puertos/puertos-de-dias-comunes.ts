@@ -1,5 +1,7 @@
 import type { ClaseDeNovedad, OrigenDeNovedad } from '../../dominio/datos-de-novedad.js';
+import type { Jornada } from '../../dominio/datos-de-puesto.js';
 import type { DescansoDelDia } from '../../dominio/dias-de-cuadrilla/descanso-o-asueto.js';
+import type { ActividadDeSalarioMinimo } from '../../dominio/salario-minimo.js';
 
 /** La planilla cuyos días comunes se buscan. */
 export interface PlanillaConDias {
@@ -37,6 +39,9 @@ export interface DiaAnotado {
   observaciones?: string | null;
   /** En un monto, si el concepto es de salario extraordinario. */
   extraordinario?: boolean;
+  /** En un monto, lo que vale y lo que se respondió sobre si es el recargo de la tarde. */
+  monto?: string | null;
+  esRecargoDeLaTarde?: boolean | null;
 }
 
 /** Lo que guardó un recargo de lo que reemplazó; `comunesAnuladas` nulo: se anotó antes de guardarlo. */
@@ -62,12 +67,20 @@ export interface ConsultasDeDiasComunes {
   reemplazos(recargoIds: string[]): Promise<ReemplazoDelRecargo[]>;
   /** Lo anulado, como estaba, para volver a anotarlo. */
   anulados(novedadIds: string[]): Promise<DiaComunAnulado[]>;
+  /** De qué salario mínimo se trata para la persona ese día: su actividad, departamento y jornada. */
+  referenciaDelMinimo(trabajadorId: string, fecha: string): Promise<ReferenciaDelMinimo | null>;
   /** El concepto de sistema «Jornal». */
   conceptoDeJornal(): Promise<string>;
   /** ¿La persona tiene algo trabajado anotado ese día (novedades, El día o una jornada de cuadrilla)? */
   trabajoEn(trabajadorId: string, fecha: string): Promise<boolean>;
   /** El concepto de sistema «Trabajo en descanso o asueto». */
   conceptoDeDescanso(): Promise<string>;
+}
+
+export interface ReferenciaDelMinimo {
+  actividad: ActividadDeSalarioMinimo;
+  departamento: string | null;
+  jornada: Jornada;
 }
 
 export interface DetalleDelDescanso {

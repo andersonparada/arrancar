@@ -82,7 +82,8 @@ export interface ArregloDeDiasEnDescanso {
     | 'volver_dia_comun'
     | 'anotar_lo_producido'
     | 'otra_labor'
-    | 'repartir_la_tarde';
+    | 'repartir_la_tarde'
+    | 'responder_el_monto';
   fecha: string;
   motivo: string;
   personas: PersonaDelArreglo[];
@@ -99,12 +100,16 @@ export interface PersonaDelArreglo {
   cantidad?: string;
   tarifa?: string;
   por?: 'hora' | 'dia';
+  /** Si el monto de la fecha es el recargo de la tarde. */
+  esElRecargo?: boolean;
+  /** Se quitan menos unidades de las que dicen las horas con recargo, y está confirmado. */
+  confirmaDeMenos?: boolean;
 }
 
 /** Horas con recargo de quien trabajó a destajo, sin lo que produjo. */
 export interface FechaConHorasSinProducir {
   fecha: string;
-  /** `unidadesDelDia`: las ya anotadas ese día sin decir la parte («40.00 caja»). */
+  /** `unidadesDelDia`: las ya anotadas ese día sin decir la parte («40 cajas»). */
   personas: { trabajadorId: string; nombre: string; horas: string; unidadesDelDia?: string | null }[];
 }
 
@@ -124,7 +129,9 @@ export interface PersonaConUnidades {
   jornada: string;
   seCorrigeEn: 'jornada' | 'dia' | null;
   /** Las horas con recargo ya anotadas ese día: las unidades pueden incluir las de la tarde. */
-  yaConRecargo?: { horas: string; producido: string | null } | null;
+  yaConRecargo?: { horas: string; producido: string | null; contadas: string } | null;
+  /** Un monto de salario extraordinario de la fecha sin responder; su cifra, solo a quien ve montos. */
+  montoPorResponder?: { monto: string | null } | null;
   /** En una aprobada, lo que faltó con el reparto por horas; solo a quien ve montos. */
   diferencia?: string;
 }

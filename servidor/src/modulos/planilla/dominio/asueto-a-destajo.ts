@@ -50,6 +50,40 @@ export function partesDeLaManana(cuantas: number, yaDicha: boolean): string[] {
   return Array.from({ length: cuantas }, (_, i) => ((base + (i === 0 ? resto : 0)) / DIEZMILESIMAS).toFixed(4));
 }
 
+/** Lo anotado en una fecha, con lo que se necesita para saber cuánto ya está en las horas con recargo. */
+export interface UnidadesDelDia {
+  sinParte: readonly { unidad?: string | null }[];
+  conRecargo: readonly { producido?: string | null; unidadProducida?: string | null }[];
+}
+
+/** Las unidades (centésimas) de la misma medida que ya dicen haber producido las horas con recargo del día. */
+export function contadasEnElRecargo({ sinParte, conRecargo }: UnidadesDelDia): number {
+  const unidad = sinParte[0]?.unidad ?? 'unidad';
+  return conRecargo
+    .filter((recargo) => recargo.unidadProducida === unidad)
+    .reduce((suma, { producido }) => suma + aCentavos(producido ?? '0'), 0);
+}
+
+export interface RecargoDeLaTarde {
+  /** Lo que ya pagan las unidades de la tarde, en centavos. */
+  pagado: number;
+  /** Horas trabajadas en la tarde, en centésimas. */
+  horas: number;
+  /** La hora mínima de la fecha, en centavos (puede llevar decimales); 0 si no se sabe. */
+  horaMinima: number;
+  /** El recargo de ley: «50» es 50 %. */
+  porcentaje: string;
+}
+
+/**
+ * Lo que falta pagar sobre las unidades de la tarde: lo producido, o la mínima de esas horas si es mayor, con su recargo,
+ * menos lo que las unidades ya pagan (CT arts. 121 y 128).
+ */
+export function recargoQueToca({ pagado, horas, horaMinima, porcentaje }: RecargoDeLaTarde): number {
+  const base = Math.max(pagado, (horaMinima * horas) / UNA_HORA);
+  return Math.round(base * (1 + Number(porcentaje) / 100)) - pagado;
+}
+
 /** La hora de lo producido, con cuatro decimales: el valor (centavos) entre las horas (centésimas). */
 export const precioDeLaHora = (valor: number, horas: number): string => (valor / horas).toFixed(4);
 

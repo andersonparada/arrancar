@@ -4,6 +4,7 @@
  * (20 cajas en la mañana y 20 en la tarde) son Q130.00 + Q130.00 + Q195.00 = Q455.00.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { conceptoExtraordinario, quienResuelve } from './planilla-destajo-en-asueto.soporte.js';
 import {
   accionesDeAsuetos,
   datosDelAsueto,
@@ -199,6 +200,46 @@ describe('lo trabajado a destajo en asueto', () => {
     await exito(id, 'aprobar', MOTIVOS);
   }, 180_000);
 
+  it('un monto de otra cosa ya no calla la pregunta: si no alcanza dice cuánto falta y con «no» sigue la de siempre', async () => {
+    const fecha = '2026-08-05';
+    await medioAsueto(fecha);
+    const extra = await conceptoExtraordinario(cuenta);
+    const monto = { ...novedadDeDias(de, fecha), clase: 'monto', conceptoId: extra, cantidad: null, monto: '30' };
+    const { id } = await calculada(22, [unidades(fecha), monto]);
+    expect((await revision(id)).unidadesEnMedioAsueto).toMatchObject([
+      { fecha, personas: [{ montoPorResponder: { monto: '30.00' } }] },
+    ]);
+    expect(await rechazoAlAprobar(id)).toBe('unidades_de_medio_asueto_sin_separar');
+    const sinResponder = await resolver(id, fecha, { accion: 'repartir_la_tarde', persona: { cantidad: '20' } });
+    expect(sinResponder.cuerpo.error?.mensaje).toContain('Diga primero si el monto');
+
+    const delRecargo = { esElRecargo: true, cantidad: '20', horas: '4' };
+    const corto = await resolver(id, fecha, { accion: 'responder_el_monto', persona: delRecargo });
+    expect(corto.cuerpo.error?.mensaje, JSON.stringify(corto.cuerpo)).toContain('faltan Q 35.00');
+
+    const no = { accion: 'responder_el_monto', persona: { esElRecargo: false } };
+    expect((await resolver(id, fecha, no)).cuerpo).toEqual({ resueltas: 1 });
+    await exito(id, 'calcular');
+    expect((await revision(id)).unidadesEnMedioAsueto).toMatchObject([
+      { fecha, personas: [{ unidades: '40.00', montoPorResponder: null }] },
+    ]);
+  }, 180_000);
+
+  it('no se quitan más cajas de las que dicen las horas con recargo, y menos solo confirmándolo', async () => {
+    const fecha = '2026-08-12';
+    await medioAsueto(fecha);
+    const tarde = await horas(fecha, '4', { producido: { conceptoId: cajas, cantidad: '10' } });
+    const { id } = await calculada(23, [unidades(fecha), tarde]);
+    const quitar = (persona: object) => resolver(id, fecha, { accion: 'repartir_la_tarde', persona });
+
+    const deMas = await quitar({ cantidad: '20' });
+    expect(deMas.cuerpo.error?.mensaje, JSON.stringify(deMas.cuerpo)).toContain('no puede quitar 20');
+    const deMenos = await quitar({ cantidad: '5' });
+    expect(deMenos.cuerpo.error?.mensaje, JSON.stringify(deMenos.cuerpo)).toContain('Confírmelo');
+
+    expect((await quitar({ cantidad: '5', confirmaDeMenos: true })).cuerpo).toEqual({ resueltas: 1 });
+  }, 180_000);
+
   it('anotado con lo producido desde la ventana no queda pendiente', async () => {
     const fecha = '2026-07-22';
     await asuetoDeEmpresa(fecha);
@@ -209,5 +250,25 @@ describe('lo trabajado a destajo en asueto', () => {
     expect(anotadas[0]!.aviso).toBeUndefined();
     expect(await pagado(id, 'trabajo_en_descanso_o_asueto')).toBe('195.00');
     await exito(id, 'aprobar', MOTIVOS);
+  }, 180_000);
+
+  it('quien resuelve algo en el panel, aunque solo quite un pago, no aprueba esa planilla', async () => {
+    const fecha = '2026-08-19';
+    await medioAsueto(fecha);
+    const { id } = await calculada(24, [unidades(fecha, '20')]);
+    const otra = await quienResuelve(entorno, cuenta);
+    const resuelto = await otra.post(`${RUTA_DE_PLANILLAS}/${id}/dias-en-descanso`, {
+      fecha,
+      accion: 'repartir_la_tarde',
+      motivo: 'No se quedó.',
+      personas: [{ trabajadorId: de.trabajadorId, cantidad: '0' }],
+    });
+    expect(resuelto.cuerpo, JSON.stringify(resuelto.cuerpo)).toEqual({ resueltas: 1 });
+    await exito(id, 'calcular');
+    await configurar({ entorno, cuenta }, 'planilla.aprobacion.misma_persona', false);
+
+    const aprobacion = await otra.post(`${RUTA_DE_PLANILLAS}/${id}/aprobar`, MOTIVOS);
+
+    expect(aprobacion.cuerpo.error?.codigo, JSON.stringify(aprobacion.cuerpo)).toBe('interviniente_no_puede_aprobar');
   }, 180_000);
 });

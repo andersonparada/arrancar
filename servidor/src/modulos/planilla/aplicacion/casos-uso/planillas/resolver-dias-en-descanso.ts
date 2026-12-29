@@ -3,13 +3,14 @@ import { DiaComunNoPendiente } from '../../../dominio/dias-comunes-en-descanso.j
 import type { Planilla } from '../../../dominio/planilla.js';
 import type { DiaComunEnDescanso } from '../../dias-comunes-en-descanso.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
-import type { PendienteDeDestajo } from '../../pendientes-de-destajo.js';
+import type { LoPendienteDeDestajo, PendienteDeDestajo } from '../../pendientes-de-destajo.js';
 import type { ArreglosDeDestajo } from './arreglos-de-destajo.js';
 import type { ArreglosDeDiaComun, ContextoDelArreglo } from './arreglos-de-dia-comun.js';
 import { cadaUna, type ResultadoDelArreglo } from './cada-una.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaParaModificar } from './dependencias-de-planillas.js';
 import { devolverABorrador } from './devolver-a-borrador.js';
+import type { RespuestaSobreElMonto } from './respuesta-sobre-el-monto.js';
 import { planillaConDias } from './vista-de-dias-comunes.js';
 import type { VolverADiaComun } from './volver-a-dia-comun.js';
 
@@ -22,6 +23,10 @@ export interface PersonaPorResolver {
   /** La tarifa pactada de otra labor, y si es por hora o por día. */
   tarifa?: string;
   por?: 'hora' | 'dia';
+  /** Si el monto de la fecha es el recargo de la tarde (`responder_el_monto`). */
+  esElRecargo?: boolean;
+  /** Se quitan menos unidades de las que dicen las horas con recargo y está confirmado. */
+  confirmaDeMenos?: boolean;
 }
 
 export type SolicitudDeArreglo = { fecha: string; motivo: string; personas: PersonaPorResolver[] } & (
@@ -33,15 +38,16 @@ export type SolicitudDeArreglo = { fecha: string; motivo: string; personas: Pers
   | { accion: 'otra_labor' }
   /** `estimado`: las cantidades salieron del reparto propuesto por horas. */
   | { accion: 'repartir_la_tarde'; estimado?: boolean }
+  | { accion: 'responder_el_monto' }
 );
 
 type SolicitudDeDestajo = Extract<
   SolicitudDeArreglo,
-  { accion: 'anotar_lo_producido' | 'otra_labor' | 'repartir_la_tarde' }
+  { accion: 'anotar_lo_producido' | 'otra_labor' | 'repartir_la_tarde' | 'responder_el_monto' }
 >;
 
 const esDeDestajo = (solicitud: SolicitudDeArreglo): solicitud is SolicitudDeDestajo =>
-  ['anotar_lo_producido', 'otra_labor', 'repartir_la_tarde'].includes(solicitud.accion);
+  ['anotar_lo_producido', 'otra_labor', 'repartir_la_tarde', 'responder_el_monto'].includes(solicitud.accion);
 
 export interface PeticionDeArreglo {
   planillaId: string;
@@ -54,6 +60,7 @@ export interface SalidasDeLoAnotado {
   arreglos: ArreglosDeDiaComun;
   volverADiaComun: VolverADiaComun;
   destajo: ArreglosDeDestajo;
+  monto: RespuestaSobreElMonto;
 }
 
 export class ResolverDiasEnDescanso {
@@ -97,12 +104,10 @@ export class ResolverDiasEnDescanso {
   private async resolverDestajo(planilla: Planilla, solicitud: SolicitudDeDestajo, contexto: ContextoDelArreglo) {
     const conDias = planillaConDias(planilla.instantanea());
     const pendiente = conDias ? await this.dependencias.destajo.de(conDias) : null;
-    const lista =
-      solicitud.accion === 'repartir_la_tarde' ? pendiente?.unidadesSinSeparar : pendiente?.horasSinProducir;
-    const dias = elegidos(lista ?? [], solicitud);
+    const dias = elegidos(listaDe(pendiente, solicitud) ?? [], solicitud);
     await devolverABorrador(this.dependencias, planilla, solicitud.motivo);
     return cadaUna(this.dependencias.unidadDeTrabajo, dias, (persona, dia) =>
-      arreglarDestajo(this.salidas.destajo, dia, { persona, solicitud, contexto }),
+      arreglarDestajo(this.salidas, dia, { persona, solicitud, contexto }),
     );
   }
 
@@ -124,12 +129,23 @@ export class ResolverDiasEnDescanso {
   }
 }
 
+/** De qué lista de pendientes sale cada salida. */
+function listaDe(pendiente: LoPendienteDeDestajo | null, { accion }: SolicitudDeDestajo) {
+  if (accion === 'anotar_lo_producido' || accion === 'otra_labor') return pendiente?.horasSinProducir;
+  const unidades = pendiente?.unidadesSinSeparar;
+  return accion === 'responder_el_monto' ? unidades?.filter((d) => d.montosSinResponder.length > 0) : unidades;
+}
+
 function arreglarDestajo(
-  destajo: ArreglosDeDestajo,
+  { destajo, monto }: SalidasDeLoAnotado,
   dia: PendienteDeDestajo,
   datos: { persona: PersonaPorResolver; solicitud: SolicitudDeDestajo; contexto: ContextoDelArreglo },
 ): Promise<void> {
   const { persona, solicitud, contexto } = datos;
+  if (solicitud.accion === 'responder_el_monto') {
+    const { cantidad, horas, esElRecargo = false } = persona;
+    return monto.ejecutar(dia, { esElRecargo, cantidad, horas }, contexto);
+  }
   if (solicitud.accion === 'otra_labor') {
     return destajo.otraLabor(dia, { tarifa: persona.tarifa!, por: persona.por! }, contexto);
   }
@@ -138,7 +154,8 @@ function arreglarDestajo(
     return destajo.anotarLoProducido(dia, { conceptoId: solicitud.conceptoId, cantidad }, contexto);
   }
   const motivo = solicitud.estimado ? `${contexto.motivo} (cantidad estimada)` : contexto.motivo;
-  return destajo.repartirLaTarde(dia, { cantidad, horas: persona.horas }, { ...contexto, motivo });
+  const tarde = { cantidad, horas: persona.horas, confirmaDeMenos: persona.confirmaDeMenos };
+  return destajo.repartirLaTarde(dia, tarde, { ...contexto, motivo });
 }
 
 /** Lo pendiente de cada persona elegida en la fecha. @throws DiaComunNoPendiente */
