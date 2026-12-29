@@ -1,5 +1,6 @@
-import type { DatosDeLigaDeVenta, ModuloDeDocumentoDeVenta } from '../../servicios/ventas.api';
+import type { DatosDeLigaDeVenta, DocumentoParaLigar, ModuloDeDocumentoDeVenta } from '../../servicios/ventas.api';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 
 /** Lo que se escribe para ligar el documento de una venta de ganado. */
 export interface EdicionDeLiga {
@@ -10,6 +11,10 @@ export interface EdicionDeLiga {
   modulo: ModuloDeDocumentoDeVenta;
   referencia: string;
   fecha: string;
+  /** Los documentos que se pueden elegir del módulo; vacío mientras se cargan o si no hay. */
+  documentos: DocumentoParaLigar[];
+  /** La referencia del documento elegido de la lista; vacío si se escribe a mano. */
+  elegido: string;
 }
 
 export const ligaCerrada = (): EdicionDeLiga => ({
@@ -19,6 +24,8 @@ export const ligaCerrada = (): EdicionDeLiga => ({
   modulo: 'libro-de-ventas',
   referencia: '',
   fecha: '',
+  documentos: [],
+  elegido: '',
 });
 
 /** La ayuda del campo según dónde está el documento. */
@@ -27,9 +34,31 @@ export const AYUDA_DE_REFERENCIA: Record<ModuloDeDocumentoDeVenta, string> = {
   'cuentas-por-cobrar': 'El número de la venta en Ventas y cobros y la fecha en que se hizo.',
 };
 
+/** «A-123 · 05/02/2027 · Juan Pérez · Q1,200.00», sin el monto para quien no ve las ventas. */
+export function textoDelDocumento({ numero, fecha, cliente, total, moneda }: DocumentoParaLigar): string {
+  const monto = total === null ? [] : [formatearMonto(total, moneda ?? undefined)];
+  return [numero, formatearFecha(fecha), cliente, ...monto].join(' · ');
+}
+
+/** Las opciones del selector: primero «escribirlo» y después los documentos, los del cliente en su grupo. */
+export function opcionesDeDocumentos(documentos: DocumentoParaLigar[]) {
+  return [
+    { valor: '', texto: 'Escribirlo a mano' },
+    ...documentos.map((documento) => ({
+      valor: documento.referencia,
+      texto: textoDelDocumento(documento),
+      grupo: documento.delCliente ? 'De este comprador' : 'Recientes',
+    })),
+  ];
+}
+
+const elegidoDe = ({ documentos, elegido }: EdicionDeLiga) =>
+  documentos.find((documento) => documento.referencia === elegido);
+
 /** Los errores por campo que se pueden detectar sin preguntar al servidor. */
 export function erroresDeLiga(edicion: EdicionDeLiga): Record<string, string> {
   const errores: Record<string, string> = {};
+  if (elegidoDe(edicion)) return errores;
   const referencia = edicion.referencia.trim();
   if (!referencia) errores.referencia = 'Escriba el dato con que se encuentra el documento.';
   else if (referencia.length > 60) errores.referencia = 'Lleva hasta 60 letras.';
@@ -41,6 +70,11 @@ export function erroresDeLiga(edicion: EdicionDeLiga): Record<string, string> {
 /** Lo que se manda al servidor; `null` si aún falta algo. La fecha solo viaja (y es obligatoria) en Ventas y cobros. */
 export function datosDeLiga(edicion: EdicionDeLiga): DatosDeLigaDeVenta | null {
   if (Object.keys(erroresDeLiga(edicion)).length) return null;
+  const elegido = elegidoDe(edicion);
+  if (elegido) {
+    const fecha = edicion.modulo === 'cuentas-por-cobrar' ? elegido.fecha : null;
+    return { modulo: edicion.modulo, referencia: elegido.referencia, fecha };
+  }
   return {
     modulo: edicion.modulo,
     referencia: edicion.referencia.trim(),

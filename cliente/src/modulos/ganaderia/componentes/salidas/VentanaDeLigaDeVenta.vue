@@ -3,10 +3,14 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import { AYUDA_DE_REFERENCIA, type EdicionDeLiga } from '../../composables/salidas/edicion-de-liga';
+import {
+  AYUDA_DE_REFERENCIA,
+  opcionesDeDocumentos,
+  type EdicionDeLiga,
+} from '../../composables/salidas/edicion-de-liga';
 import type { ModuloDeDocumentoDeVenta } from '../../servicios/ventas.api';
 
-/** Ligar el documento de una venta de ganado: se elige dónde está y se escribe con qué se encuentra. */
+/** Ligar el documento de una venta de ganado: se elige dónde está y el documento de la lista, o se escribe. */
 defineProps<{
   modulos: { valor: ModuloDeDocumentoDeVenta; texto: string }[];
   errores: Record<string, string>;
@@ -30,7 +34,16 @@ const edicion = defineModel<EdicionDeLiga>({ required: true });
         La ley pide el documento al entregar el ganado. Ligarlo deja la venta lista y la saca de Pendientes.
       </p>
       <CampoSelector v-model="edicion.modulo" etiqueta="Dónde está el documento" :opciones="modulos" requerido />
+      <CampoSelector
+        v-if="edicion.documentos.length"
+        v-model="edicion.elegido"
+        etiqueta="Elegir el documento"
+        :opciones="opcionesDeDocumentos(edicion.documentos)"
+        texto-vacio="Escribirlo a mano"
+        ayuda="Los de este comprador y los recientes, sin anular y sin ligar a otra venta."
+      />
       <CampoTexto
+        v-if="!edicion.elegido"
         v-model="edicion.referencia"
         :etiqueta="edicion.modulo === 'libro-de-ventas' ? 'Autorización FEL' : 'Número de la venta'"
         requerido
@@ -40,7 +53,7 @@ const edicion = defineModel<EdicionDeLiga>({ required: true });
         :error="errores.referencia"
       />
       <CampoTexto
-        v-if="edicion.modulo === 'cuentas-por-cobrar'"
+        v-if="edicion.modulo === 'cuentas-por-cobrar' && !edicion.elegido"
         v-model="edicion.fecha"
         etiqueta="Fecha de esa venta"
         requerido

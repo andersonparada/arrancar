@@ -81,6 +81,14 @@ export class RepositorioVentasDrizzle implements RepositorioVentas {
       );
     return fila ? mapeadorDeVenta.aEntidad(fila) : null;
   }
+
+  async documentosLigados(modulo: ModuloDeDocumentoDeVenta): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .select({ id: ventas.documentoDeVentaId })
+      .from(ventas)
+      .where(and(eq(ventas.moduloDelDocumento, modulo), eq(ventas.estado, 'vigente')));
+    return filas.flatMap(({ id }) => id ?? []);
+  }
 }
 
 export class RepositorioBajasDrizzle implements RepositorioBajas {

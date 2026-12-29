@@ -121,7 +121,7 @@ export interface VentaDeCarteraEncontrada {
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
-     * Busca una venta vigente por su número (el impreso o el correlativo) y su fecha, para ligarla a una venta de
+     * Busca una venta vigente por su número (el impreso, el correlativo o el id de la venta) y su fecha, para ligarla a una venta de
      * ganado de Ganadería. Responde `null` si no hay ninguna; no la marca ni la cambia.
      */
     'cuentas-por-cobrar.obtener_venta': {

@@ -104,3 +104,19 @@ export interface FiltroDeVentas {
   /** Máximo de filas; sin él, 500 (los reportes piden más). */
   limite?: number;
 }
+
+/** Un documento que se puede elegir para ligarlo; `total` y `moneda` son nulos para quien no ve las ventas. */
+export interface DocumentoParaLigarDto {
+  /** Lo que se manda al ligar, junto con la fecha. */
+  referencia: string;
+  numero: string;
+  fecha: string;
+  cliente: string;
+  delCliente: boolean;
+  total: string | null;
+  moneda: string | null;
+}
+
+export interface DocumentosParaLigarDto {
+  documentos: DocumentoParaLigarDto[];
+}
