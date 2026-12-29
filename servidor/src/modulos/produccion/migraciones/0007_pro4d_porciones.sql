@@ -1,0 +1,1 @@
+ALTER TABLE "produccion"."renglones_de_preparacion" ADD COLUMN "veces" numeric(14, 4);

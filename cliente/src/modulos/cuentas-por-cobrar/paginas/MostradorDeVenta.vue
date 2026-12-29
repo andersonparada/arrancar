@@ -11,9 +11,8 @@ import VentaTerminada from '../componentes/VentaTerminada.vue';
 import { usarMostrador } from '../composables/usar-mostrador';
 
 const mostrador = usarMostrador();
-const { sesion, catalogo, puesto, carrito, cobro, bloqueo, dia, cajas, listo } = mostrador;
-const { existencia, menu, busqueda } = dia;
-const { cobroAbierto, productoConDescuento, nuevaVenta, esPedido } = mostrador;
+const { sesion, catalogo, puesto, carrito, cobro, bloqueo, dia, cajas, listo, opciones } = mostrador;
+const [{ existencia, menu, busqueda }, { cobroAbierto, productoConDescuento, nuevaVenta, esPedido }] = [dia, mostrador];
 </script>
 
 <template>
@@ -96,6 +95,7 @@ const { cobroAbierto, productoConDescuento, nuevaVenta, esPedido } = mostrador;
     :lineas="carrito.lineas.value"
     :total-en-centavos="carrito.totales.value.total"
     v-bind="mostrador.ajustesDelCobro.value"
+    :opciones="opciones"
     :cobrando="cobro.cobrando.value"
     :autorizacion="cobro.autorizacionPedida.value"
     :monto-autorizado="cobro.montoAutorizado.value"

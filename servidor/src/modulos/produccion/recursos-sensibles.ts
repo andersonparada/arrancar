@@ -2,4 +2,5 @@
 export const RECURSOS_SENSIBLES_DE_PRODUCCION = [
   { recurso: 'produccion.recetas', permisoParaVer: 'produccion.costos.ver' },
   { recurso: 'produccion.ordenes', permisoParaVer: 'produccion.costos.ver' },
+  { recurso: 'produccion.costos', permisoParaVer: 'produccion.costos.ver' },
 ];

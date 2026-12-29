@@ -1,6 +1,7 @@
 import { esMayor, esPositiva, sinCeros, sumar } from '../cantidades';
 import {
   conCantidad,
+  cuadraElRendimiento,
   propuestaDe,
   usadaDe,
   type EdicionDeLote,
@@ -103,7 +104,9 @@ export function preguntasPendientes(edicion: EdicionDeLote, por: DiferenciasPorE
   });
   const { respuestaDelRendimiento: respuesta, danada } = edicion;
   const delRendimiento =
-    por.rendimiento && (respuesta === null || (respuesta === 'perdio' && !esMayor(danada || '0', '0')));
+    por.rendimiento &&
+    !cuadraElRendimiento(edicion) &&
+    (respuesta === null || (respuesta === 'perdio' && !esMayor(danada || '0', '0')));
   return deFilas || delRendimiento;
 }
 
@@ -113,7 +116,7 @@ const textoDeLaTanda = (cantidad: string, unidad: string): string => `${sinCeros
 export function tituloDeRendimiento(edicion: EdicionDeLote, unidad: string): string {
   const preparo = `Preparó para ${textoDeLaTanda(edicion.preparada, unidad)} y salieron`;
   if (!esPositiva(edicion.danada)) return `${preparo} ${textoDeLaTanda(edicion.producida, unidad)}`;
-  const partes = `${sinCeros(edicion.producida)} buenos y ${sinCeros(edicion.danada)} dañados`;
+  const partes = `${sinCeros(edicion.producida)} en buen estado y ${sinCeros(edicion.danada)} con daño`;
   return `${preparo} ${textoDeLaTanda(salidaTotal(edicion), unidad)}: ${partes}`;
 }
 
@@ -121,7 +124,7 @@ export function tituloDeRendimiento(edicion: EdicionDeLote, unidad: string): str
 export function ayudasDeRendimiento(edicion: EdicionDeLote, unidad: string) {
   if (!esPositiva(edicion.danada)) return {};
   const entran = textoDeLaTanda(edicion.producida, unidad);
-  const normal = `Entran ${entran} a la bodega; los ${sinCeros(edicion.danada)} dañados van aparte.`;
-  const repetidos = '¿Contó los dañados entre los buenos? Toque aquí y escriba solo los buenos.';
+  const normal = `Entran ${entran} a la bodega; lo dañado (${textoDeLaTanda(edicion.danada, unidad)}) va aparte.`;
+  const repetidos = '¿Contó lo dañado junto con lo bueno? Toque aquí y escriba solo lo que salió bien.';
   return { ayudaNormal: normal, ayudaDeAnoteMal: salieronDeMas(edicion) ? repetidos : undefined };
 }

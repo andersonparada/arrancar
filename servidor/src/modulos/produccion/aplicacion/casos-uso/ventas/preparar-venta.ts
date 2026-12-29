@@ -16,7 +16,9 @@ export class PrepararVenta {
     this.armador = new ArmadorDePreparacion(dependencias);
   }
 
-  /** @throws RecetaNoEsAlVender, RecetaSinVersionEnLaFecha, ElementoInactivo, UnidadSinConversion. */
+  /**
+   * @throws RecetaNoEsAlVender, RecetaSinVersionEnLaFecha, ElementoInactivo, UnidadSinConversion y las de la elección.
+   */
   ejecutar(operador: Operador, datos: Orden['datos']): Promise<Orden['respuesta']> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const porLinea = await this.ingredientesDe(operador, datos);
@@ -31,11 +33,12 @@ export class PrepararVenta {
     operador: Operador,
     { ventaId, fecha, lineas }: Orden['datos'],
   ): Promise<Map<string, RenglonDePreparacion[]>> {
-    const guardados = await this.dependencias.preparaciones.deLineas(lineas.map((linea) => linea.lineaId));
+    const ids = lineas.map((linea) => linea.lineaId);
+    const guardados = await this.dependencias.preparaciones.deLineas(ids);
     const nuevas = lineas.filter((linea) => !guardados.has(linea.lineaId));
     if (nuevas.length === 0) return guardados;
-    const armados = await this.armador.armar(operador, { ventaId, fecha, lineas: nuevas });
-    return new Map([...guardados, ...armados]);
+    await this.armador.armar(operador, { ventaId, fecha, lineas: nuevas });
+    return this.dependencias.preparaciones.deLineas(ids);
   }
 
   /** Todos los artículos de la venta en una sola llamada: así dos cajas no se esperan en círculo. */

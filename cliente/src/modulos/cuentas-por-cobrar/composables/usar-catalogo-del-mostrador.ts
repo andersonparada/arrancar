@@ -4,6 +4,7 @@ import {
   type CajaDelMostrador,
   type FormaDelMostrador,
   type MedioDelMostrador,
+  type OpcionesDeProducto,
   type ProductoDelMostrador,
 } from '../servicios/mostrador.api';
 import { porNombre } from './reglas-del-mostrador';
@@ -12,6 +13,7 @@ export interface CatalogoDelMostrador {
   cajas: CajaDelMostrador[];
   formas: FormaDelMostrador[];
   productos: ProductoDelMostrador[];
+  opciones?: OpcionesDeProducto[];
   medios: MedioDelMostrador[];
   pideMotivoDeControl: boolean;
   preciosConIva?: boolean;
@@ -29,11 +31,13 @@ const VACIO: CatalogoDelMostrador = {
 async function traerElCatalogo(): Promise<CatalogoDelMostrador> {
   const servido = await apiMostrador.catalogo();
   const { cajas, formas, productos, medios, pideMotivoDeControl, preciosConIva, localidades = [] } = servido;
+  const { opciones = [] } = servido;
   return {
     preciosConIva,
     cajas: porNombre(cajas.filter((caja) => caja.activa)),
     formas,
     productos,
+    opciones,
     medios: porNombre(medios.filter((medio) => medio.activo)),
     pideMotivoDeControl,
     localidades: porNombre(localidades),

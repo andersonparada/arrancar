@@ -73,6 +73,7 @@ export const columnasDeProductos = (opciones: OpcionesDeProductos): Columna[] =>
       tipo: 'lista',
       opciones: TIPOS,
       modulosDeOpciones: { articulo: 'inventarios', platillo: 'inventarios' },
+      textosPorModulo: { platillo: { modulo: 'produccion', texto: 'Se hace aquí (con receta)' } },
     },
     articulo,
     ...COLUMNAS_DEL_PRECIO,

@@ -12,7 +12,12 @@ function precioDe({ precio, precioAlVender }: Producto): string {
 
 /** Lo de la tarjeta de la lista: lo justo para reconocer el producto sin abrirlo. */
 export const detallesDeProducto = (registro: Producto, conReceta = false): DetalleDeRegistro[] => [
-  { etiqueta: 'Tipo', valor: formatearOpcion(nombresDeTipo(conReceta), registro.tipo) },
+  {
+    etiqueta: 'Tipo',
+    valor: formatearOpcion(nombresDeTipo(conReceta), registro.tipo),
+    // «Se hace aquí (con receta)» no cabe en media tarjeta en un celular.
+    ...(conReceta && registro.tipo === 'platillo' ? { largo: true } : {}),
+  },
   { etiqueta: 'Precio', valor: precioDe(registro) },
   { etiqueta: 'Código', valor: formatearTexto(registro.codigo) },
   { etiqueta: 'Categoría', valor: formatearTexto(registro.categoriaDeVenta) },

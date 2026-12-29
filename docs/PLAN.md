@@ -9229,3 +9229,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   formas con certificador nada cambia. Falta ver en pantalla la corrección de una rechazada y «Registrar en su mes», y el
   cobro de un crédito pendiente como anticipo ligado. Detalle en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C8: hecho».
+- **2026-12-29 · PRO-5 (costos que cambian después del lote, servidor).** Lo que sube o baja después de anotar un lote se
+  guarda como diferencia; «Poner al día todo» lo pasa a lo producido y sigue la cadena, se puede deshacer, el cierre del
+  mes lo avisa (en diciembre no deja cerrar) y Producción no se apaga con costos pendientes. Falta su pantalla (PRO-5c)
+  y la revisión estricta. Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §25.
+- **2026-12-29 · PRO-4d (sabores, «sin…» y «Usar otro ingrediente»).** El mostrador y la venta con factura preguntan
+  solo lo que la receta deja elegir o quitar; «Por descargar» deja cambiar un ingrediente por otro permitido. Con
+  Producción apagada no cambia nada. Falta su revisión estricta. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §26.
+- **2026-12-29 · PRO-5c (pantalla de costos por poner al día).** Lotes con el costo atrasado, «Poner al día» con su
+  resumen, deshacer con motivo, aviso en «Lotes» y enlace en el cierre del mes. Se corrigieron los detalles de pantalla
+  que quedaban de PRO-2d a PRO-4. Falta revisarlo y verlo en el navegador. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §26.

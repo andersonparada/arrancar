@@ -7,6 +7,7 @@ import type { ListarMediosDePago } from '../aplicacion/casos-uso/medios-de-pago/
 import type { ListarProductos } from '../aplicacion/casos-uso/productos/listar-productos.js';
 import type { ListarTurnos } from '../aplicacion/casos-uso/turnos/listar-turnos.js';
 import type { ObtenerDatosDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-datos-del-mostrador.js';
+import type { ObtenerOpcionesDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-opciones-del-mostrador.js';
 import type { ObtenerMenuDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-menu-del-mostrador.js';
 
 export interface CasosDeUsoDelMostrador {
@@ -18,6 +19,7 @@ export interface CasosDeUsoDelMostrador {
   medios: ListarMediosDePago;
   menu: ObtenerMenuDelMostrador;
   datos: ObtenerDatosDelMostrador;
+  opciones: ObtenerOpcionesDelMostrador;
 }
 
 /** Lo que el mostrador lee con solo `ventas.crear`: reúne las listas; no contiene reglas de negocio. */
@@ -26,7 +28,9 @@ export class MostradorControlador {
 
   catalogo = async (solicitud: FastifyRequest) => {
     const operador = operadorDe(solicitud);
-    const { cajas, turnos, formas, formasConCertificador, productos, medios, datos } = this.casosDeUso;
+    const { cajas, turnos, formas, formasConCertificador, productos, medios, datos, opciones } = this.casosDeUso;
+    const delCatalogo = await productos.ejecutar(operador);
+    const preguntas = await opciones.ejecutar(operador, delCatalogo);
     return {
       cajas: (await cajas.ejecutar(operador)).filter((caja) => caja.activa),
       turnosAbiertos: await turnos.ejecutar(operador, { cajaId: null, estado: 'abierto' }),
@@ -34,7 +38,8 @@ export class MostradorControlador {
         ...(await formas.ejecutar(operador)).filter((forma) => forma.activa),
         ...(await formasConCertificador.ejecutar(operador)),
       ],
-      productos: (await productos.ejecutar(operador)).filter((producto) => producto.activo),
+      productos: delCatalogo.filter((producto) => producto.activo),
+      ...(preguntas.length > 0 && { opciones: preguntas }),
       medios: (await medios.ejecutar(operador)).filter((medio) => medio.activo),
       ...(await datos.ejecutar(operador)),
     };

@@ -33,5 +33,10 @@ export interface InventarioParaOrdenes {
     operador: Operador,
     datos: Datos<'inventarios.anular_perdida_de_produccion'>,
   ): Promise<Respuesta<'inventarios.anular_perdida_de_produccion'>>;
+  /** Sube o baja el costo de la entrada de un lote; lo ya salido se reparte solo. */
+  ajustarCosto(
+    operador: Operador,
+    datos: Datos<'inventarios.ajustar_costo_de_origen'>,
+  ): Promise<Respuesta<'inventarios.ajustar_costo_de_origen'>>;
   anularDocumento(operador: Operador, datos: Datos<'inventarios.anular_documento_de_origen'>): Promise<void>;
 }

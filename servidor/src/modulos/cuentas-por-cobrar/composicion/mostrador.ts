@@ -21,12 +21,21 @@ import { LocalidadesParaVenderDrizzle } from '../infraestructura/persistencia/lo
 import { MenusDrizzle } from '../infraestructura/persistencia/menus.drizzle.js';
 import { RepositorioMediosDePagoDrizzle } from '../infraestructura/persistencia/repositorio-medios-de-pago.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
+import { ObtenerOpcionesDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-opciones-del-mostrador.js';
+import { ProduccionEnMediador } from '../infraestructura/produccion-en-mediador.js';
 
 const formasParaCertificar = (guardia: ReturnType<typeof guardiaDeFunciones>) =>
   new ListarFormasParaCertificar({
     guardia,
     repositorio: new FormasConCertificadorDrizzle(),
     modulos: new ModulosDeLaCertificacionEnRegistro(),
+  });
+
+const mediosDePago = (guardia: ReturnType<typeof guardiaDeFunciones>) =>
+  new ListarMediosDePago({
+    guardia,
+    consultas: new ConsultasMediosDePagoDrizzle(),
+    repositorio: new RepositorioMediosDePagoDrizzle(),
   });
 
 /** Raíz de composición de lo que el mostrador lee con solo `ventas.crear`. */
@@ -39,11 +48,7 @@ export function rutasDelMostrador() {
       turnos: new ListarTurnos({ guardia, consultas: new ConsultasDeTurnosDrizzle() }),
       formas: new ListarFormas({ guardia, consultas: new ConsultasFormasDrizzle() }),
       productos: new ListarProductos({ guardia, consultas: new ConsultasProductosDrizzle() }),
-      medios: new ListarMediosDePago({
-        guardia,
-        consultas: new ConsultasMediosDePagoDrizzle(),
-        repositorio: new RepositorioMediosDePagoDrizzle(),
-      }),
+      medios: mediosDePago(guardia),
       datos: new ObtenerDatosDelMostrador({
         guardia,
         paraVender: new ConsultasParaVenderDrizzle(),
@@ -51,6 +56,7 @@ export function rutasDelMostrador() {
         reloj,
       }),
       formasConCertificador: formasParaCertificar(guardia),
+      opciones: new ObtenerOpcionesDelMostrador({ guardia, produccion: new ProduccionEnMediador(), reloj }),
       menu: new ObtenerMenuDelMostrador({ guardia, consultas: new MenusDrizzle(), reloj }),
     }),
   );

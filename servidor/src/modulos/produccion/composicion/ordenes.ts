@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import '../../core/contratos/contabilidad.contratos.js';
 import '../../core/contratos/inventarios.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AnularOrden } from '../aplicacion/casos-uso/ordenes/anular-orden.js';
@@ -7,7 +8,14 @@ import { ConsultarParaAnotar, ProponerLote } from '../aplicacion/casos-uso/orden
 import { ListarOrdenes, ObtenerOrden } from '../aplicacion/casos-uso/ordenes/consultar-ordenes.js';
 import type { DependenciasDeOrdenes } from '../aplicacion/casos-uso/ordenes/dependencias-de-ordenes.js';
 import { RegistrarOrden } from '../aplicacion/casos-uso/ordenes/registrar-orden.js';
-import { RevisarCierreDeProduccion } from '../aplicacion/casos-uso/ordenes/revisar-cierre.js';
+import {
+  AvisarCostosAlCierreContable,
+  RevisarCierreDeProduccion,
+} from '../aplicacion/casos-uso/ordenes/revisar-cierre.js';
+import { DeshacedorDeActualizaciones } from '../aplicacion/casos-uso/costos/deshacer-actualizacion.js';
+import { RegistrarDiferenciasDeCosto } from '../aplicacion/casos-uso/costos/registrar-diferencias.js';
+import { PreguntaDeCostosEnConfiguracion } from '../infraestructura/pregunta-de-costos-en-configuracion.js';
+import { dependenciasDeCostos } from './costos.js';
 import { OrdenesControlador } from '../http/ordenes.controlador.js';
 import { rutasOrdenes } from '../http/ordenes.rutas.js';
 import { InventarioDeOrdenesEnMediador } from '../infraestructura/inventario-de-ordenes-en-mediador.js';
@@ -18,8 +26,14 @@ import { PoliticaDeProduccionEnConfiguracion } from '../infraestructura/politica
 
 function dependenciasDeOrdenes(): DependenciasDeOrdenes {
   const { unidadDeTrabajo, auditoria, reloj, correlativos, publicadorDeEventos } = dependenciasCompartidas();
+  const deCostos = dependenciasDeCostos();
   return {
     ...{ unidadDeTrabajo, auditoria, reloj, correlativos, publicadorDeEventos },
+    costos: deCostos.costos,
+    fechas: deCostos.fechas,
+    diferencias: new RegistrarDiferenciasDeCosto(deCostos),
+    deshacedor: new DeshacedorDeActualizaciones(deCostos),
+    pregunta: new PreguntaDeCostosEnConfiguracion(),
     repositorio: new RepositorioDeOrdenesDrizzle(),
     consultas: new ConsultasDeOrdenesDrizzle(),
     recetas: new ConsultasDeRecetasDrizzle(),
@@ -28,12 +42,16 @@ function dependenciasDeOrdenes(): DependenciasDeOrdenes {
   };
 }
 
-/** Raíz de composición de los lotes; además responde lo suyo al cierre de mes de Inventarios. */
+/** Raíz de composición de los lotes; además responde lo suyo al cierre de Inventarios y al de Contabilidad. */
 export function rutasDeOrdenes(): FastifyPluginAsync {
   const dependencias = dependenciasDeOrdenes();
   const cierre = new RevisarCierreDeProduccion(dependencias);
   mediador.responder('produccion', 'inventarios.revisar_cierre_del_mes', ({ periodo }, operador) =>
     cierre.ejecutar(operador, periodo),
+  );
+  const cierreContable = new AvisarCostosAlCierreContable(dependencias);
+  mediador.responder('produccion', 'contabilidad.revisar_cierre', (datos, operador) =>
+    cierreContable.ejecutar(operador, datos),
   );
   return rutasOrdenes(
     new OrdenesControlador({

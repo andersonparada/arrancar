@@ -68,8 +68,9 @@ describe('bandeja «Por descargar»', () => {
 });
 
 describe('lo que se hace al momento', () => {
-  const vainilla = { nombre: 'Vainilla', cantidad: '3.0000', unidad: 'oz', disponible: '0.0000' };
-  const banano = { nombre: 'Banano', cantidad: '1.0000', unidad: null, disponible: '4.0000' };
+  const base = { renglonId: 'r', articuloId: 'a', alternativas: [] };
+  const vainilla = { ...base, nombre: 'Vainilla', cantidad: '3.0000', unidad: 'oz', disponible: '0.0000' };
+  const banano = { ...base, nombre: 'Banano', cantidad: '1.0000', unidad: null, disponible: '4.0000' };
   const split = { manejaLotes: true, lotes: [], problema: null, ingredientes: [banano, vainilla] };
 
   it('alcanza solo si alcanza cada ingrediente y no pide lotes', () => {

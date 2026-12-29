@@ -13,6 +13,8 @@ const props = defineProps<{
   pidioAnotar?: boolean;
   /** Lo perdido no puede ser la causa de la diferencia: se sigue viendo, pero no se ofrece como respuesta. */
   noExplica?: boolean;
+  /** Lo anotado ya cuadra: no hay qué contestar, pero la casilla se queda donde está. */
+  cuadra?: boolean;
   ayudaNormal?: string;
   ayudaDeAnoteMal?: string;
 }>();
@@ -34,7 +36,9 @@ const SUELTO = 'bg-white ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700
 <template>
   <fieldset class="space-y-2">
     <legend class="text-sm font-semibold">{{ titulo }}</legend>
+    <p v-if="cuadra" class="text-sm" role="status">Ya cuadra con lo que preparó: no hace falta contestar.</p>
     <button
+      v-if="!cuadra"
       type="button"
       class="flex w-full flex-col"
       :class="[BOTON, SUELTO]"
@@ -50,7 +54,7 @@ const SUELTO = 'bg-white ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700
       }}</span>
     </button>
     <button
-      v-if="!noExplica && (puedeHaberPerdida || huboPerdida)"
+      v-if="!cuadra && !noExplica && (puedeHaberPerdida || huboPerdida)"
       type="button"
       class="block w-full font-medium"
       :class="[BOTON, SUELTO]"
@@ -60,7 +64,13 @@ const SUELTO = 'bg-white ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700
       {{ perdidaAnotada ? 'Es por lo que se echó a perder' : 'Se echó a perder o se dañó' }}
     </button>
     <slot v-if="huboPerdida || elegida === 'perdio'" />
-    <button type="button" class="flex w-full flex-col" :class="[BOTON, SUELTO]" @click="emit('contestar', 'anote_mal')">
+    <button
+      v-if="!cuadra"
+      type="button"
+      class="flex w-full flex-col"
+      :class="[BOTON, SUELTO]"
+      @click="emit('contestar', 'anote_mal')"
+    >
       <span class="font-medium">Anoté mal</span>
       <span v-if="ayudaDeAnoteMal" class="text-xs opacity-80">{{ ayudaDeAnoteMal }}</span>
     </button>

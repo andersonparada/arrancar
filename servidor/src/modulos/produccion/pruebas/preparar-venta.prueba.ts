@@ -25,7 +25,7 @@ const version = {
 
 const renglon = (articuloId: string, cantidad: string): RenglonDePreparacion => ({
   ...{ renglonId: articuloId, nombre: articuloId, unidadId: 'u' },
-  ...{ articuloId, cantidad },
+  ...{ articuloId, cantidad, veces: null, quitado: false },
 });
 
 /** Reparte en orden de lo que hay de cada artículo; el grupo al que le falta algo no descuenta, como Inventarios. */
@@ -59,7 +59,8 @@ const datos = { ventaId: 'v', bodegaId: 'b', fecha: '2026-12-29', lineas: [], ya
 
 describe('lo que lleva lo que se hace al momento', () => {
   it('multiplica por las veces y por lo vendido, y agrega la merma', () => {
-    expect(ingredientesPara(version, '2', '1').map(({ cantidad }) => cantidad)).toEqual(['2.0000', '13.3333']);
+    const pedido = { producto: 'Split', vendida: '2', rendimiento: '1' };
+    expect(ingredientesPara(version, pedido).map(({ cantidad }) => cantidad)).toEqual(['2.0000', '13.3333']);
   });
 
   it('la línea a la que le falta algo no toma nada y la siguiente usa lo que aquella no tomó', async () => {

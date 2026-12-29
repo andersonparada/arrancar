@@ -93,3 +93,19 @@ describe('«Hice un lote»', () => {
     expect(conArticulo(lleno().filas[0]!, 'mora')).toMatchObject({ articuloId: 'mora', cantidad: '60' });
   });
 });
+
+describe('al cambiar de receta', () => {
+  it('no conserva lo contestado sobre el rendimiento de la otra', () => {
+    const contestada = lleno({ respuestaDelRendimiento: 'normal' });
+    const otra = { ...PROPUESTA, recetaId: 'otra' };
+
+    expect(conPropuesta(contestada, otra, PROPUESTA).respuestaDelRendimiento).toBeNull();
+    expect(conPropuesta(contestada, PROPUESTA, PROPUESTA).respuestaDelRendimiento).toBe('normal');
+  });
+
+  it('lo que ya cuadra no se manda como diferencia confirmada', () => {
+    const cuadra = lleno({ producida: '70', danada: '30', respuestaDelRendimiento: 'perdio' });
+
+    expect(datosDeLote(cuadra, PROPUESTA).diferenciaConfirmada).toBe(false);
+  });
+});

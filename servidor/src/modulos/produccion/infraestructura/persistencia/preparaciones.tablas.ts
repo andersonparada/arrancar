@@ -93,7 +93,9 @@ export const renglonesDePreparacion = esquemaProduccion.table(
     articuloId: uuid().notNull(),
     cantidad: numeric({ precision: 14, scale: 4 }).notNull(),
     unidadId: uuid().notNull(),
-    /** «Sin cereza» (PRO-4d). */
+    /** Las porciones de la receta que son, en toda la línea; nulo en lo anotado antes de poder elegir. */
+    veces: numeric({ precision: 14, scale: 4 }),
+    /** «Sin cereza»: se anota lo que habría salido, pero no sale. */
     quitado: boolean().notNull().default(false),
   },
   (t) => [

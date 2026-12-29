@@ -84,6 +84,20 @@ const recepcion = (lineaEnPuente: boolean) =>
   });
 const recepcionAnulada = evento('inventarios.documento_anulado', { documentoId: 'i', fecha: FECHA, numero: 1 });
 
+const costosDeLote = evento('produccion.costos_actualizados', {
+  ...{ actualizacionId: 'u', ordenId: 'o', numero: 1, fecha: FECHA, diferenciaCentavos: Q },
+  ...{ ajusteDeLoSalido: 'segun_destino' },
+  entradas: [
+    {
+      ...{ movimientoDeEntradaId: 'm', absorbidoCentavos: Q, aResultadosCentavos: 0, sinSalidaCentavos: 0 },
+      ...{ tipoDeInventario: 'producto_terminado', tipoDeLaEntrada: 'producto_terminado', porSalida: [] },
+    },
+  ],
+});
+const costosDeshechos = evento('produccion.actualizacion_anulada', {
+  ...{ actualizacionId: 'u', ordenId: 'o', fecha: FECHA },
+});
+
 type Fila = [string, EventoParaRegla, EventoParaRegla, [string, string]];
 
 const FILAS: Fila[] = [
@@ -122,6 +136,7 @@ const FILAS: Fila[] = [
   ['gasto con documento', gasto('documento'), gastoQuitado, ['anticipos_por_liquidar', 'documentos_por_asignar']],
   ['gasto sin documento', gasto('sin_documento'), gastoQuitado, ['anticipos_por_liquidar', 'apertura_por_regularizar']],
   ['recepción en la puente', recepcion(true), recepcionAnulada, ['puente_compras_de_inventario', 'inventario']],
+  ['puesta al día de un lote deshecha', costosDeLote, costosDeshechos, ['apertura_por_regularizar', 'inventario']],
   ['recepción llevada a gasto', recepcion(false), recepcionAnulada, ['apertura_por_regularizar', 'inventario']],
 ];
 

@@ -1,4 +1,4 @@
-import { ChefHat, CookingPot, NotebookText, SquarePen } from 'lucide-vue-next';
+import { ChefHat, CookingPot, NotebookText, RefreshCw, SquarePen } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PRODUCCION, VENTANAS_PRODUCCION } from './textos';
@@ -23,6 +23,15 @@ const RUTAS_DE_LOTES: RouteRecordRaw[] = [
     component: () => import('./paginas/FichaDeLote.vue'),
     props: true,
     meta: { permiso: 'produccion.ordenes.ver', titulo: VENTANAS_PRODUCCION.lote.titulo },
+  },
+];
+
+const RUTAS_DE_COSTOS: RouteRecordRaw[] = [
+  {
+    path: '/produccion/costos',
+    name: 'produccion.costos',
+    component: () => import('./paginas/CostosPorPonerAlDia.vue'),
+    meta: { permiso: 'produccion.costos.ver', titulo: VENTANAS_PRODUCCION.costos.titulo },
   },
 ];
 
@@ -61,6 +70,7 @@ export const moduloProduccion: DefinicionModuloCliente = {
   rutas: [
     ...RUTAS_DE_LOTES,
     ...RUTAS_DE_RECETAS,
+    ...RUTAS_DE_COSTOS,
     // generador: rutas
   ],
   menu: [
@@ -85,6 +95,13 @@ export const moduloProduccion: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'produccion.ordenes.ver',
           destacada: 2,
+        },
+        {
+          titulo: VENTANAS_PRODUCCION.costos.titulo,
+          ruta: '/produccion/costos',
+          icono: RefreshCw,
+          seccion: 'operacion',
+          permiso: 'produccion.costos.ver',
         },
         {
           titulo: VENTANAS_PRODUCCION.recetas.titulo,

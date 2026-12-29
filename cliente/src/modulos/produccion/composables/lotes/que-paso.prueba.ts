@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loteNuevo, type FilaDeLote } from './edicion-de-lote';
 import {
+  conDanado,
   contestarIngrediente,
   contestarRendimiento,
   diferenciasDe,
@@ -106,5 +107,34 @@ describe('lo que la ficha dice del uso', () => {
     expect(diferenciaDe(uso!)).toBe('Usó 5.00 Libra más de lo normal');
     expect(diferenciaDe(usosDe([{ ...consumo, cantidadPerdida: '0' }])[0]!)).toBeNull();
     expect(diferenciaDe(usosDe([{ ...consumo, renglonId: null }])[0]!)).toBe('No está en la receta');
+  });
+});
+
+describe('cuando lo anotado ya cuadra', () => {
+  const POR_RENDIMIENTO = { ingredientes: [], rendimiento: true };
+  const lote = (producida: string, danada: string) => ({
+    ...loteNuevo('c', '2026-01-01'),
+    ...{ preparada: '100.0000', producida, danada },
+  });
+
+  it('no queda nada que contestar', () => {
+    expect(preguntasPendientes(lote('100', ''), POR_RENDIMIENTO)).toBe(false);
+    expect(preguntasPendientes(lote('70', '30'), POR_RENDIMIENTO)).toBe(false);
+    expect(preguntasPendientes(lote('70', '10'), POR_RENDIMIENTO)).toBe(true);
+    expect(preguntasPendientes(lote('100', '20'), POR_RENDIMIENTO)).toBe(true);
+  });
+
+  it('cambiar lo dañado anula «Así sale normalmente»', () => {
+    const contestada = contestarRendimiento(lote('70', '10'), 'normal');
+
+    expect(conDanado(contestada, '5').respuestaDelRendimiento).toBeNull();
+  });
+
+  it('«Anoté mal» con dañados borra los buenos y conserva lo dañado y su causa', () => {
+    const antes = { ...lote('100', '20'), causaDelDanado: 'caso_fortuito' as const };
+
+    expect(contestarRendimiento(antes, 'anote_mal')).toMatchObject({
+      ...{ producida: '', danada: '20', causaDelDanado: 'caso_fortuito' },
+    });
   });
 });
