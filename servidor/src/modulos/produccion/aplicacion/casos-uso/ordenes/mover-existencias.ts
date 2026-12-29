@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCantidad, deCentavos } from '../../../dominio/decimales.js';
 import { LoteMalEscrito } from '../../../dominio/errores-de-orden.js';
+import { sumarDias } from '../../../dominio/fechas.js';
 import { salieron } from '../../../dominio/orden.js';
 import type { ConsumoGuardado } from '../../puertos/repositorio-de-ordenes.js';
 import type { DependenciasDeOrdenes } from './dependencias-de-ordenes.js';
@@ -27,9 +28,6 @@ export interface Entrada {
   loteId: string | null;
   venceEl: string | null;
 }
-
-const sumarDias = (fecha: string, dias: number) =>
-  new Date(Date.parse(`${fecha}T00:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10);
 
 export class MovedorDeExistencias {
   constructor(private readonly dependencias: DependenciasDeOrdenes) {}

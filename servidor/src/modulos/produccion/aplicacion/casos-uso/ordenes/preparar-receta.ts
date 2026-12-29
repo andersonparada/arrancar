@@ -10,18 +10,24 @@ export interface RecetaDelLote {
   version: VersionDto;
 }
 
+/** La versión publicada de una receta activa por lote que rige en esa fecha. */
+export function versionParaLote(receta: RecetaDto, fecha: string): VersionDto {
+  exigirActiva(receta);
+  if (receta.seHace !== 'por_lote') throw new RecetaNoEsPorLote();
+  const [version] = receta.versiones
+    .filter((v) => v.estado === 'publicada' && v.vigenteDesde! <= fecha)
+    .sort((a, b) => b.vigenteDesde!.localeCompare(a.vigenteDesde!));
+  if (!version) throw new RecetaSinVersionEnLaFecha();
+  return version;
+}
+
 /** La versión publicada que rige en la fecha del lote, y que las dos bodegas se vean. */
 export async function prepararReceta(
   { recetas, consultas }: DependenciasDeOrdenes,
   solicitud: SolicitudDeOrden,
 ): Promise<RecetaDelLote> {
   const receta = await recetas.obtener(solicitud.recetaId);
-  exigirActiva(receta);
-  if (receta.seHace !== 'por_lote') throw new RecetaNoEsPorLote();
-  const [version] = receta.versiones
-    .filter((v) => v.estado === 'publicada' && v.vigenteDesde! <= solicitud.fecha)
-    .sort((a, b) => b.vigenteDesde!.localeCompare(a.vigenteDesde!));
-  if (!version) throw new RecetaSinVersionEnLaFecha();
+  const version = versionParaLote(receta, solicitud.fecha);
   for (const bodegaId of [solicitud.bodegaDeInsumosId, solicitud.bodegaDeProductoId]) {
     if ((await consultas.nombreDeBodega(bodegaId)) === null) throw new RecursoNoEncontrado('La bodega');
   }

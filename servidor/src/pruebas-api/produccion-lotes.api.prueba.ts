@@ -143,3 +143,18 @@ describe('la clave de captura', () => {
     expect(await saldoDe(m.producto)).toMatchObject({ cantidad: '98.0000' });
   });
 });
+
+describe('lo que pide «Hice un lote»', () => {
+  it('ofrece las recetas por lote y las bodegas, y trae lleno lo que debería salir', async () => {
+    const m = await prepararMermelada(e);
+
+    const opciones = await propietario().get(`${ORDENES}/para-anotar`);
+    const propuesta = await propietario().get(`${ORDENES}/propuesta?recetaId=${m.recetaId}&fecha=${FECHA}`);
+
+    expect(opciones.cuerpo.recetas.map((r: { id: string }) => r.id)).toContain(m.recetaId);
+    expect(opciones.cuerpo.bodegas.map((b: { id: string }) => b.id)).toContain(e.bodegaId);
+    expect(propuesta.estado).toBe(200);
+    expect(propuesta.cuerpo).toMatchObject({ preparada: '100.0000', venceEl: '2027-06-26' });
+    expect(propuesta.cuerpo.ingredientes[0].opciones[0]).toMatchObject({ articuloId: m.fresa, cantidad: '75.0000' });
+  });
+});

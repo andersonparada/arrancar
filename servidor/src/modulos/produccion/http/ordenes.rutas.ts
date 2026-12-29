@@ -6,11 +6,26 @@ import {
   esquemaFiltrosDeOrdenes,
   esquemaOrden,
   esquemaParamsOrden,
+  esquemaPropuestaDeLote,
 } from './ordenes.esquemas-http.js';
 
 const etiquetas = ['Producción'];
 const RUTA = '/produccion/ordenes';
 const conId = { tags: etiquetas, params: esquemaParamsOrden };
+
+type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
+
+/** Lo que pide la pantalla «Hice un lote»: basta el permiso de anotar, aunque no se vean las recetas. */
+function rutasDeCaptura(app: Aplicacion, controlador: OrdenesControlador) {
+  const crear = proteger({ permiso: 'produccion.ordenes.crear' });
+
+  app.get(`${RUTA}/para-anotar`, { schema: { tags: etiquetas }, preHandler: crear, handler: controlador.paraAnotar });
+  app.get(`${RUTA}/propuesta`, {
+    schema: { tags: etiquetas, querystring: esquemaPropuestaDeLote },
+    preHandler: crear,
+    handler: controlador.proponer,
+  });
+}
 
 export function rutasOrdenes(controlador: OrdenesControlador): FastifyPluginAsyncZod {
   return async (app) => {
@@ -23,6 +38,7 @@ export function rutasOrdenes(controlador: OrdenesControlador): FastifyPluginAsyn
       preHandler: ver,
       handler: controlador.listar,
     });
+    rutasDeCaptura(app, controlador);
     app.get(`${RUTA}/:ordenId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
     app.post(RUTA, {
       schema: { tags: etiquetas, body: esquemaOrden },

@@ -59,6 +59,28 @@ export class ConsultasDeOrdenesDrizzle implements ConsultasDeOrdenes {
     return fila?.nombre ?? null;
   }
 
+  bodegasActivas() {
+    return transaccionEnCurso()
+      .select({ id: bodegas.id, nombre: bodegas.nombre })
+      .from(bodegas)
+      .where(eq(bodegas.activo, true))
+      .orderBy(asc(bodegas.nombre), asc(bodegas.id));
+  }
+
+  async ultimaCaptura() {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        recetaId: versiones.recetaId,
+        bodegaDeInsumosId: ordenes.bodegaDeInsumosId,
+        bodegaDeProductoId: ordenes.bodegaDeProductoId,
+      })
+      .from(ordenes)
+      .innerJoin(versiones, eq(versiones.id, ordenes.versionId))
+      .orderBy(desc(ordenes.creadoEn))
+      .limit(1);
+    return fila ?? null;
+  }
+
   async nombresDeArticulos(ids: readonly string[]): Promise<Map<string, string>> {
     const filas = await transaccionEnCurso()
       .select({ id: articulos.id, nombre: articulos.nombre })

@@ -3,6 +3,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import '../../core/contratos/inventarios.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AnularOrden } from '../aplicacion/casos-uso/ordenes/anular-orden.js';
+import { ConsultarParaAnotar, ProponerLote } from '../aplicacion/casos-uso/ordenes/consultar-captura.js';
 import { ListarOrdenes, ObtenerOrden } from '../aplicacion/casos-uso/ordenes/consultar-ordenes.js';
 import type { DependenciasDeOrdenes } from '../aplicacion/casos-uso/ordenes/dependencias-de-ordenes.js';
 import { RegistrarOrden } from '../aplicacion/casos-uso/ordenes/registrar-orden.js';
@@ -40,6 +41,8 @@ export function rutasDeOrdenes(): FastifyPluginAsync {
       obtener: new ObtenerOrden(dependencias),
       registrar: new RegistrarOrden(dependencias),
       anular: new AnularOrden(dependencias),
+      paraAnotar: new ConsultarParaAnotar(dependencias),
+      proponer: new ProponerLote(dependencias),
     }),
   );
 }

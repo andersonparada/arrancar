@@ -51,6 +51,13 @@ export const esquemaOrden = z.object({
   consumos: z.array(esquemaConsumo).max(MAXIMO_DE_CONSUMOS),
 });
 
+export const esquemaPropuestaDeLote = z.object({
+  recetaId: z.uuid(),
+  fecha: fechaObligatoria(),
+  /** Sin ella se propone para lo que alcanza la receta. */
+  preparada: cantidad.optional(),
+});
+
 export const esquemaAnulacionDeOrden = z.object({ motivo: textoObligatorio(300) });
 
 export const esquemaFiltrosDeOrdenes = z.object({
@@ -65,3 +72,4 @@ export type OrdenSolicitada = z.infer<typeof esquemaOrden>;
 export type AnulacionDeOrdenSolicitada = z.infer<typeof esquemaAnulacionDeOrden>;
 export type FiltrosDeOrdenesSolicitados = z.infer<typeof esquemaFiltrosDeOrdenes>;
 export type ParamsOrden = z.infer<typeof esquemaParamsOrden>;
+export type PropuestaDeLoteSolicitada = z.infer<typeof esquemaPropuestaDeLote>;

@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { ConsultarParaAnotar, ProponerLote } from '../aplicacion/casos-uso/ordenes/consultar-captura.js';
 import type { AnularOrden } from '../aplicacion/casos-uso/ordenes/anular-orden.js';
 import type { ListarOrdenes, ObtenerOrden } from '../aplicacion/casos-uso/ordenes/consultar-ordenes.js';
 import type { RegistrarOrden } from '../aplicacion/casos-uso/ordenes/registrar-orden.js';
@@ -9,6 +10,7 @@ import type {
   FiltrosDeOrdenesSolicitados,
   OrdenSolicitada,
   ParamsOrden,
+  PropuestaDeLoteSolicitada,
 } from './ordenes.esquemas-http.js';
 import { vistaDe } from './vista-de-costos.js';
 
@@ -17,6 +19,8 @@ export interface CasosDeUsoDeOrdenes {
   obtener: ObtenerOrden;
   registrar: RegistrarOrden;
   anular: AnularOrden;
+  paraAnotar: ConsultarParaAnotar;
+  proponer: ProponerLote;
 }
 
 /** Lo que se puede hacer con las pérdidas sale de los permisos de la sesión, nunca de la petición. */
@@ -33,6 +37,14 @@ export class OrdenesControlador {
 
   listar = (solicitud: FastifyRequest<{ Querystring: FiltrosDeOrdenesSolicitados }>) =>
     this.casosDeUso.listar.ejecutar(operadorDe(solicitud), solicitud.query);
+
+  paraAnotar = (solicitud: FastifyRequest) => this.casosDeUso.paraAnotar.ejecutar(operadorDe(solicitud));
+
+  proponer = (solicitud: FastifyRequest<{ Querystring: PropuestaDeLoteSolicitada }>) =>
+    this.casosDeUso.proponer.ejecutar(operadorDe(solicitud), {
+      ...solicitud.query,
+      vista: vistaDe(solicitud),
+    });
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsOrden }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), {
