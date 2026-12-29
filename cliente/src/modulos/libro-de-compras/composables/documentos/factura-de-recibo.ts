@@ -114,16 +114,21 @@ const PARTES: [keyof RebajaDeCosto, string][] = [
   ['gasto', 'en el gasto'],
 ];
 
+/** Cuánto baja el costo y de dónde; con un solo lugar no se repite el monto. */
+function fraseDelCosto(rebaja: RebajaDeCosto): string {
+  const partes = PARTES.filter(([clave]) => Number(rebaja[clave]) !== 0);
+  const inicio = `El costo baja ${formatearMonto(rebaja.total)}`;
+  if (partes.length === 1) return `${inicio} ${partes[0]![1]}.`;
+  return `${inicio}: ${partes.map(([clave, texto]) => `${formatearMonto(rebaja[clave])} ${texto}`).join(', ')}.`;
+}
+
 /** Lo que va a pasar al confirmar, una línea por cosa; no menciona lo que no cambia de la cuenta. */
 export function resumenDeLaFactura({ documento, rebaja }: FacturaDeReciboAnotada): string[] {
   const { deudaIgual, sinCredito } = FACTURA_DE_RECIBO;
   if (Number(rebaja.total) === 0) return [sinCredito, deudaIgual];
-  const partes = PARTES.filter(([clave]) => Number(rebaja[clave]) !== 0).map(
-    ([clave, texto]) => `${formatearMonto(rebaja[clave])} ${texto}`,
-  );
   return [
     `El crédito de IVA de ${formatearMonto(rebaja.total)} entra en el libro de ${formatearMes(documento.periodo)}.`,
-    `El costo baja ${formatearMonto(rebaja.total)}: ${partes.join(', ')}.`,
+    fraseDelCosto(rebaja),
     deudaIgual,
   ];
 }
