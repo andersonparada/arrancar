@@ -49,6 +49,7 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **31-12, el dueño pidió continuar.** Sigue un trabajo y un agente a la vez. **En marcha:** `fel-7.js` (terminar C13 y C14, y C15; `t_fel13`, `t_fel15`), en lugar de `fel-6.js`.
 - **12:25 (29-12), en pausa a pedido del dueño hasta el jueves 31 de diciembre: no lanzar nada antes.** `main` = `d6d94774`, publicado. `union-c` tiene además Factura electrónica C9 a C12, con sus pruebas en verde y sin suite completa (sería la s87). Al volver, un trabajo y un agente a la vez:
   1. `fel-6.js`: los restos de C11 y C12 y C13 están escritos; falta C14 (cambio de certificador). Están en `worktree-wf_6b4bfd1e-86a-2`, **sin terminar de entregar y sin revisar**; terminar, revisar y seguir con C15. La respuesta del representante está en `restos/FEL-C11-y-C12.md`.
   2. Recorrido C16 (texto en `fel-4.js`), suite s87, demo de enero y publicar.
