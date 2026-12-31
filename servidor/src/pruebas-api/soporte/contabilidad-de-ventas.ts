@@ -18,6 +18,7 @@ export type RolDeVentas =
   | 'caja_de_ventas'
   | 'iva_retenido_por_acreditar'
   | 'iva_debito_fiscal'
+  | 'devoluciones_por_regularizar'
   | 'faltantes_de_caja'
   | 'sobrantes_de_caja'
   | 'puente_de_apertura'
