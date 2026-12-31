@@ -9357,3 +9357,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   factura desde «Por recibir» y los reportes de lo recibido y consumido sin factura. A quien no tiene Libro de compras no
   le aparece nada. Con lo de `main` se renumeraron las migraciones de «Me llegó» (`inventarios` 0045 a 0050 y
   `contabilidad` 0049). Decisiones y pendientes en `docs/modulos/planes-2026-12-28/ME-LLEGO.md` §13.5.
+- **2026-12-31 · ORD-C1 (Órdenes de compra, servidor, rama `presupuestos`).** Módulo nuevo `compras`, apagado de fábrica:
+  órdenes en borrador, envío con número y copia de cada versión, equivalente en quetzales con el tipo oficial, corregir,
+  cerrar, anular y eliminar borradores. Sin pantallas todavía. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15.

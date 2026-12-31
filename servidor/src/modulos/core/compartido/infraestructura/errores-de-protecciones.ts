@@ -1,4 +1,5 @@
 import { ReglaDeNegocioInfringida } from '../dominio/errores.js';
+import { LLAVES_DE_COMPRAS, PROTECCIONES_DE_COMPRAS } from './errores-de-compras.js';
 import { PROTECCIONES_DE_EMBARGOS } from './errores-de-embargos.js';
 import { LLAVES_DE_DIAS, PROTECCIONES_DE_DIAS } from './errores-de-dias.js';
 import { LLAVES_DE_LABORES, PROTECCIONES_DE_LABORES } from './errores-de-labores.js';
@@ -13,6 +14,7 @@ import {
 export const PROTECCION_DE_PLANILLA = 'AR010';
 
 const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
+  ...PROTECCIONES_DE_COMPRAS,
   ...PROTECCIONES_DE_CUADRILLAS,
   ...PROTECCIONES_DE_DIAS,
   ...PROTECCIONES_DE_EMBARGOS,
@@ -87,6 +89,7 @@ export class CambioProtegido extends ReglaDeNegocioInfringida {
 
 /** Llaves foráneas de planillas, recibos y novedades: lo que ya se usó no se elimina. */
 export const MENSAJES_DE_LLAVE_DE_PLANILLA: Readonly<Record<string, string>> = {
+  ...LLAVES_DE_COMPRAS,
   ...LLAVES_DE_CUADRILLAS,
   ...LLAVES_DE_PRESUPUESTOS,
   ...LLAVES_DE_DIAS,

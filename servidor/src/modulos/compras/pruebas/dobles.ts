@@ -1,0 +1,156 @@
+import { randomUUID } from 'node:crypto';
+import {
+  AuditoriaEnMemoria,
+  CorrelativosEnMemoria,
+  operadorDePrueba,
+  RelojFijo,
+  UnidadDeTrabajoEnMemoria,
+} from '../../core/compartido/pruebas/dobles-compartidos.js';
+import { deCentavos } from '../../core/compartido/dominio/centavos.js';
+import type { OrdenDto, SolicitudDeOrden } from '../aplicacion/dto/orden.dto.js';
+import type { DependenciasDeEnvio } from '../aplicacion/casos-uso/ordenes/dependencias.js';
+import type { CatalogoDeCompras } from '../aplicacion/puertos/catalogo-de-compras.js';
+import type { ConsultasOrdenes } from '../aplicacion/puertos/consultas-ordenes.js';
+import type { RepositorioOrdenes } from '../aplicacion/puertos/repositorio-ordenes.js';
+import type { LineaDeOrden } from '../dominio/linea-de-orden.js';
+import type { Orden } from '../dominio/orden.js';
+
+export class OrdenesEnMemoria implements RepositorioOrdenes, ConsultasOrdenes {
+  readonly ordenes = new Map<string, Orden>();
+  readonly lineas = new Map<string, readonly LineaDeOrden[]>();
+  readonly fotos: OrdenDto[] = [];
+
+  async bloquear(id: string) {
+    return this.ordenes.get(id) ?? null;
+  }
+  async agregar(orden: Orden) {
+    this.ordenes.set(orden.id.valor, orden);
+  }
+  async guardar(orden: Orden) {
+    this.ordenes.set(orden.id.valor, orden);
+  }
+  async eliminar(id: string) {
+    this.ordenes.delete(id);
+  }
+  async reemplazarLineas(ordenId: string, lineas: readonly LineaDeOrden[]) {
+    this.lineas.set(ordenId, lineas);
+  }
+  async cerrarLineas() {}
+  async fotografiar(orden: OrdenDto) {
+    this.fotos.push(orden);
+  }
+  async listar() {
+    return [];
+  }
+  async versiones() {
+    return [];
+  }
+
+  async obtener(id: string): Promise<OrdenDto | null> {
+    const orden = this.ordenes.get(id)?.instantanea();
+    if (!orden) return null;
+    const lineas = (this.lineas.get(id) ?? []).map(({ total, costo, ...linea }) => ({
+      ...linea,
+      id: randomUUID(),
+      total: deCentavos(total),
+      costo: deCentavos(costo),
+    }));
+    return {
+      ...orden,
+      id,
+      proveedorNombre: 'Agro',
+      proveedorNit: null,
+      totalConIva: deCentavos(orden.totalConIva),
+      totalEnQuetzales: deCentavos(orden.totalEnQuetzales),
+      enviadaEn: orden.enviadaEn?.toISOString() ?? null,
+      cierre: null,
+      anulacion: null,
+      lineas,
+    };
+  }
+}
+
+/** Un catálogo donde todo existe; `inactivos` son los ids que ya no se pueden elegir. */
+export class CatalogoEnMemoria implements CatalogoDeCompras {
+  readonly inactivos = new Set<string>();
+  usaLocalidades = false;
+
+  async proveedor(id: string) {
+    return { activo: !this.inactivos.has(id) };
+  }
+  private activos = async (ids: readonly string[]) => new Set(ids.filter((id) => !this.inactivos.has(id)));
+  conceptosActivos = this.activos;
+  articulosActivos = this.activos;
+  unidadesActivas = this.activos;
+  async localidadExiste() {
+    return true;
+  }
+  async departamentoExiste() {
+    return true;
+  }
+  async empresaUsaLocalidades() {
+    return this.usaLocalidades;
+  }
+}
+
+const LINEA: SolicitudDeOrden['lineas'][number] = {
+  tipo: 'bien',
+  destinoDelCosto: 'gasto',
+  conceptoId: 'concepto',
+  descripcion: 'Abono',
+  articuloId: null,
+  unidadId: null,
+  cantidad: '10',
+  precioUnitario: '112',
+  montoEstimado: null,
+  precioConIva: true,
+  exento: false,
+  combustible: null,
+};
+
+const SOLICITUD: SolicitudDeOrden = {
+  proveedorId: 'proveedor',
+  fecha: '2027-03-10',
+  fechaEsperada: null,
+  localidadId: null,
+  departamentoId: null,
+  moneda: 'GTQ',
+  tipoDeCambioPactado: null,
+  condiciones: null,
+  observaciones: null,
+  lineas: [LINEA],
+};
+
+/** Empresa y proveedor del régimen general. */
+const estimacion: DependenciasDeEnvio['estimacion'] = {
+  consultar: async () => ({
+    regimenDeLaEmpresa: 'general',
+    empresaConCredito: true,
+    regimenDelProveedor: 'general',
+    tasaDeIva: 1200,
+    combustibles: [],
+  }),
+};
+
+const relojes = () => ({ reloj: new RelojFijo('2027-03-10'), ahora: () => new Date('2027-03-10T12:00:00Z') });
+
+export function escenarioDeOrdenes(modulos: string[] = ['terceros', 'libro-de-compras', 'compras']) {
+  const memoria = new OrdenesEnMemoria();
+  const catalogo = new CatalogoEnMemoria();
+  const auditoria = new AuditoriaEnMemoria();
+  const monedas = { extranjeras: [] as string[], tipo: '7.5' };
+  const dependencias: DependenciasDeEnvio = {
+    ...relojes(),
+    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    repositorio: memoria,
+    consultas: memoria,
+    catalogo,
+    auditoria,
+    correlativos: new CorrelativosEnMemoria(),
+    modulosActivos: { activosPara: async () => new Set(modulos) },
+    monedas: { disponibles: async () => monedas.extranjeras, tipoOficial: async () => monedas.tipo },
+    estimacion,
+  };
+  const solicitud = (cambios: Partial<SolicitudDeOrden> = {}): SolicitudDeOrden => ({ ...SOLICITUD, ...cambios });
+  return { operador: operadorDePrueba(), dependencias, memoria, catalogo, auditoria, monedas, solicitud };
+}

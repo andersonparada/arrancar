@@ -1,0 +1,151 @@
+import { Entidad } from '../../core/compartido/dominio/entidad.js';
+import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import { OrdenNoEditable } from './errores.js';
+import { exigirDatosValidos, exigirMotivo } from './reglas-de-la-orden.js';
+
+export type OrdenId = Identificador<'Orden'>;
+
+export const ESTADOS_DE_ORDEN = ['borrador', 'por_autorizar', 'vigente', 'cerrada', 'anulada'] as const;
+export type EstadoDeOrden = (typeof ESTADOS_DE_ORDEN)[number];
+
+/** Lo que el usuario escribe del encabezado de una orden. */
+export interface DatosDeOrden {
+  proveedorId: string;
+  fecha: string;
+  fechaEsperada: string | null;
+  localidadId: string | null;
+  departamentoId: string | null;
+  moneda: string;
+  /** Informativo: no decide ningún total. */
+  tipoDeCambioPactado: string | null;
+  condiciones: string | null;
+  observaciones: string | null;
+}
+
+/** Lo que calcula el servidor: en centavos, con el tipo oficial del día en que se guarda. */
+export interface MontosDeOrden {
+  totalConIva: number;
+  totalEnQuetzales: number;
+  tipoDeCambioOficial: string;
+}
+
+/** Quién cerró o anuló, cuándo y por qué. */
+export interface Desenlace {
+  usuarioId: string;
+  en: Date;
+  motivo: string;
+}
+
+export interface PropiedadesDeOrden extends DatosDeOrden, MontosDeOrden {
+  id: OrdenId;
+  empresaId: string;
+  cuentaId: string;
+  numero: number | null;
+  anioDeNumero: number | null;
+  enviadaEn: Date | null;
+  estado: EstadoDeOrden;
+  version: number;
+  cierre: Desenlace | null;
+  anulacion: Desenlace | null;
+}
+
+export interface Envio {
+  numero: number;
+  anio: number;
+  en: Date;
+  montos: MontosDeOrden;
+}
+
+interface NuevaOrden {
+  empresaId: string;
+  cuentaId: string;
+  datos: DatosDeOrden;
+  montos: MontosDeOrden;
+}
+
+/**
+ * Lo que se pide a un proveedor. Nace en borrador; al enviarse recibe su número y queda vigente. Desde ahí cada
+ * corrección sube la versión, y lo numerado ya no se elimina: se cierra o se anula.
+ */
+export class Orden extends Entidad<OrdenId> {
+  private constructor(private propiedades: PropiedadesDeOrden) {
+    super(propiedades.id);
+  }
+
+  static crear({ empresaId, cuentaId, datos, montos }: NuevaOrden): Orden {
+    exigirDatosValidos(datos);
+    const sinEnviar = { numero: null, anioDeNumero: null, enviadaEn: null, cierre: null, anulacion: null };
+    return new Orden({
+      ...datos,
+      ...montos,
+      ...sinEnviar,
+      id: Identificador.nuevo(),
+      empresaId,
+      cuentaId,
+      estado: 'borrador',
+      version: 1,
+    });
+  }
+
+  static desde(propiedades: PropiedadesDeOrden): Orden {
+    return new Orden(propiedades);
+  }
+
+  instantanea(): Readonly<PropiedadesDeOrden> {
+    return this.propiedades;
+  }
+
+  get estaNumerada(): boolean {
+    return this.propiedades.numero !== null;
+  }
+
+  /** @throws OrdenNoEditable si no está en borrador ni vigente. */
+  exigirCorregible(): void {
+    const { estado } = this.propiedades;
+    if (estado !== 'borrador' && estado !== 'vigente')
+      throw new OrdenNoEditable('Solo se corrige una orden en borrador o vigente.');
+  }
+
+  /** Lo vigente pasa a una versión nueva; el borrador se reescribe. */
+  corregir(datos: DatosDeOrden, montos: MontosDeOrden): void {
+    this.exigirCorregible();
+    exigirDatosValidos(datos);
+    const { estado, version } = this.propiedades;
+    const siguiente = estado === 'vigente' ? version + 1 : version;
+    this.propiedades = { ...this.propiedades, ...datos, ...montos, version: siguiente };
+  }
+
+  exigirEnviable(): void {
+    if (this.propiedades.estado !== 'borrador') throw new OrdenNoEditable('Esta orden ya se envió.');
+  }
+
+  enviar({ numero, anio, en, montos }: Envio): void {
+    this.exigirEnviable();
+    this.propiedades = {
+      ...this.propiedades,
+      ...montos,
+      numero: this.propiedades.numero ?? numero,
+      anioDeNumero: this.propiedades.anioDeNumero ?? anio,
+      enviadaEn: this.propiedades.enviadaEn ?? en,
+      estado: 'vigente',
+    };
+  }
+
+  /** Lo que ya no se espera. @throws OrdenNoEditable si no está vigente. */
+  cerrar(cierre: Desenlace): void {
+    if (this.propiedades.estado !== 'vigente') throw new OrdenNoEditable('Solo se cierra una orden vigente.');
+    this.propiedades = { ...this.propiedades, estado: 'cerrada', cierre: exigirMotivo(cierre) };
+  }
+
+  anular(anulacion: Desenlace): void {
+    const { estado } = this.propiedades;
+    if (estado === 'cerrada' || estado === 'anulada') throw new OrdenNoEditable('Esta orden ya no se puede anular.');
+    this.propiedades = { ...this.propiedades, estado: 'anulada', anulacion: exigirMotivo(anulacion) };
+  }
+
+  /** @throws OrdenNoEditable si ya tiene número: eso se anula. */
+  exigirEliminable(): void {
+    if (this.propiedades.estado !== 'borrador' || this.estaNumerada)
+      throw new OrdenNoEditable('Solo se elimina un borrador sin número: esta orden se anula.');
+  }
+}

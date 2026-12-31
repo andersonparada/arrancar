@@ -1,0 +1,45 @@
+import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
+
+const MARCAS = ['actualizado_en', 'actualizado_por'];
+
+/**
+ * Privilegios de Órdenes de compra: la copia de una versión solo se agrega. Cuándo cambia una orden y sus líneas, además,
+ * lo guardan disparadores.
+ */
+export const RESTRICCIONES_DE_COMPRAS: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
+  'compras.ordenes': {
+    sin: [],
+    actualizarSolo: [
+      'numero',
+      'anio_de_numero',
+      'proveedor_id',
+      'cuenta_id',
+      'fecha',
+      'fecha_esperada',
+      'enviada_en',
+      'localidad_id',
+      'departamento_id',
+      'moneda',
+      'tipo_de_cambio_pactado',
+      'tipo_de_cambio_oficial',
+      'total_con_iva',
+      'total_en_quetzales',
+      'estado',
+      'version',
+      'condiciones',
+      'observaciones',
+      'cerrada_por',
+      'cerrada_en',
+      'motivo_de_cierre',
+      'anulada_por',
+      'anulada_en',
+      'motivo_de_anulacion',
+      ...MARCAS,
+    ],
+  },
+  'compras.lineas_de_ordenes': {
+    sin: [],
+    actualizarSolo: ['cantidad_cerrada', 'motivo_de_cierre', ...MARCAS],
+  },
+  'compras.versiones_de_ordenes': { sin: ['update', 'delete'] },
+};

@@ -600,7 +600,7 @@ que paga IVA; otro régimen: cualquiera) y el concepto no pide datos de interese
 | B4 | Contabilidad: rol, reglas y revisión del cierre | B3 | Alto |
 | B5 | Pantallas y reportes | B4 | Medio |
 | | **C. Órdenes de compra** | | |
-| C1 | Servidor: tablas, versiones, equivalente en quetzales, crear, corregir, cerrar y anular | — | Medio |
+| C1 | **Hecho (31-12-2026, `ORD-C1`).** Servidor: tablas, versiones, equivalente en quetzales, crear, corregir, cerrar y anular | — | Medio |
 | C2 | Pantallas, PDF y envío | C1 | Bajo |
 | C3 | Recepciones y conformidad | B5 | Medio |
 | C4 | Ligar facturas y notas, cotejo y funciones que miran toda la empresa | C3 | Alto |
@@ -990,6 +990,38 @@ Los fallos altos y medios y los bajos cortos de [QA-20.md](QA-20.md), con lo que
   decidió si ese dinero ya salió con el anticipo.
 - Ver los arreglos en el navegador y lo que QA-20 no alcanzó a probar.
 - La rama no va a `main` antes del 15-02-2027.
+
+### ORD-C1: cómo quedó (31-12-2026)
+
+Solo servidor, en `servidor/src/modulos/compras` (ver [compras.md](../compras.md)). El módulo está apagado de fábrica y
+sus permisos quedan **en preparación** hasta C2. No va a `main` antes del 15-02-2027.
+
+**Decisiones tomadas al programar** (el diseño no las decía; se pueden cambiar)
+
+- Solo se crean las tablas que C1 usa: `ordenes`, `lineas_de_ordenes` y `versiones_de_ordenes`. Recepciones, facturas,
+  excepciones, autorizaciones y topes llegan con C3, C4 y D1. Migraciones: `compras` 0000 y 0001.
+- «Enviar» (`compras.ordenes.enviar`) es la acción que saca del borrador: da número, pone `enviada_en` y deja vigente.
+- Toda corrección de una vigente sube la versión y guarda su copia; en borrador no sube. Corregir exige la versión que se
+  vio (409 si cambió).
+- Cerrar es de toda la orden («ya no se espera»): marca cerrada la cantidad de cada línea. Cerrar por línea llega con C3.
+- El equivalente en quetzales usa el tipo oficial (referencia) de **hoy**, no el de la fecha escrita; se recalcula al
+  crear, corregir y enviar, y se guarda en `tipo_de_cambio_oficial` (columna añadida).
+- Columnas añadidas en las líneas: `monto_estimado` (para «sin precio pactado»), `exento`, `combustible_id` y `galones`
+  (sin ellas no se puede sacar el IDP). El IVA y el costo se calculan con lo que responde
+  `libro-de-compras.datos_para_estimar_compra`; la cuenta es la misma de «Me llegó» y pasó a
+  `core/compartido/dominio/iva-estimado-de-compra.ts`. `total` es con IVA.
+- Sin Inventarios no se acepta destino «inventario», producto ni unidad; sin Multimoneda, solo quetzales.
+- La localidad es obligatoria si la empresa tiene localidades activas y quien la escribe no las alcanza todas.
+- Escribir (crear y corregir) pide además `ver-precios`. Soporte puede ver precios, pero no pide, corrige ni anula.
+- El módulo no se apaga con órdenes vigentes o por autorizar (los borradores no cuentan).
+
+**Pendiente**
+
+- C3 y C4: no anular con recepciones o facturas vigentes, y no bajar la cantidad de lo ya recibido.
+- D1: el estado `por_autorizar` ya está en la base y nada lo produce; una orden devuelta a borrador tendrá que subir de
+  versión para poder reescribirse, porque su versión ya tiene copia.
+- No hay clave de idempotencia al crear: un doble envío deja dos borradores, que se eliminan.
+- Apagar Inventarios con órdenes para bodega abiertas no se impide todavía (C3).
 
 ## 16. Respuesta del representante
 

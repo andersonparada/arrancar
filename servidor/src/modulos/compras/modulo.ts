@@ -1,0 +1,27 @@
+import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
+import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
+import { rutasDeOrdenes } from './composicion/ordenes.js';
+import { impedimentoDeOrdenes } from './infraestructura/impedimentos-al-desactivar.js';
+import { permisosDeSoporte } from './permisos-de-soporte.js';
+import { PERMISOS_DE_COMPRAS, VER_PRECIOS } from './permisos.js';
+// generador: importaciones
+
+/** Lo que se pide a los proveedores. Ver `docs/modulos/compras.md`. */
+export const moduloCompras: DefinicionModulo = {
+  clave: 'compras',
+  nombre: 'Órdenes de compra',
+  descripcion: 'Lo que se pide a los proveedores',
+  dependeDe: ['terceros', 'libro-de-compras'],
+  usaTablasDe: ['inventarios'],
+  impedimentosAlDesactivar: { compras: impedimentoDeOrdenes },
+  recursosSensibles: [{ recurso: 'compras.ordenes', permisoParaVer: VER_PRECIOS }],
+  permisosDeSoporte,
+  permisos: [
+    ...PERMISOS_DE_COMPRAS,
+    // generador: permisos
+  ],
+  rutas: rutasDelModulo([
+    rutasDeOrdenes(),
+    // generador: rutas
+  ]),
+};

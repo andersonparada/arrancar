@@ -9,6 +9,7 @@
  * comprueba que lo de otra empresa responde igual que lo inexistente. Las excepciones entre cuentas o empresas se anotan
  * con su motivo junto a la firma.
  */
+import { DE_LA_APLICACION_DE_COMPRAS } from './ejecucion-de-funciones-de-compras.js';
 import { DE_LA_APLICACION_DE_CULTIVOS, INTERNAS_DE_CULTIVOS } from './ejecucion-de-funciones-de-cultivos.js';
 import { DE_LA_APLICACION_DE_FACTURACION_FEL } from './ejecucion-de-funciones-de-facturacion-fel.js';
 import { DE_LA_APLICACION_DE_PLANILLA, INTERNAS_DE_PLANILLA } from './ejecucion-de-funciones-de-planilla.js';
@@ -108,6 +109,7 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
 /** Las que ejecuta `arrancar_app`. */
 export const FUNCIONES_DE_LA_APLICACION: readonly string[] = [
   ...DE_LA_APLICACION_DEL_RESTO,
+  ...DE_LA_APLICACION_DE_COMPRAS,
   ...DE_LA_APLICACION_DE_CULTIVOS,
   ...DE_LA_APLICACION_DE_PLANILLA,
   ...DE_LA_APLICACION_DE_FACTURACION_FEL,

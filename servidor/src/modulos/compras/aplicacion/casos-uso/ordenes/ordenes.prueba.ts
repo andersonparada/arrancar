@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { escenarioDeOrdenes } from '../../../pruebas/dobles.js';
+import { AnularOrden } from './anular-orden.js';
+import { CerrarOrden } from './cerrar-orden.js';
+import { CorregirOrden } from './corregir-orden.js';
+import { CrearOrden } from './crear-orden.js';
+import { EliminarOrden } from './eliminar-orden.js';
+import { EnviarOrden } from './enviar-orden.js';
+
+type Escenario = ReturnType<typeof escenarioDeOrdenes>;
+
+const crear = (e: Escenario, cambios = {}) => new CrearOrden(e.dependencias).ejecutar(e.operador, e.solicitud(cambios));
+const enviar = (e: Escenario, id: string) => new EnviarOrden(e.dependencias).ejecutar(e.operador, id);
+const corregir = (e: Escenario, ordenId: string, version: number) =>
+  new CorregirOrden(e.dependencias).ejecutar(e.operador, { ordenId, solicitud: { ...e.solicitud(), version } });
+
+describe('crear y enviar', () => {
+  it('nace en borrador sin número y al enviarla toma número y deja su copia', async () => {
+    const e = escenarioDeOrdenes();
+    const creada = await crear(e);
+    const enviada = await enviar(e, creada.id);
+
+    expect(creada).toMatchObject({ estado: 'borrador', numero: null, totalConIva: '1120.00' });
+    expect(enviada).toMatchObject({ estado: 'vigente', numero: 1, version: 1 });
+    expect(e.memoria.fotos).toHaveLength(1);
+  });
+
+  it('el equivalente en quetzales sale del tipo oficial', async () => {
+    const e = escenarioDeOrdenes();
+    e.monedas.extranjeras = ['USD'];
+
+    const orden = await crear(e, { moneda: 'USD', tipoDeCambioPactado: '1' });
+
+    expect(orden).toMatchObject({ totalConIva: '1120.00', totalEnQuetzales: '8400.00' });
+  });
+
+  it('sin moneda disponible solo se pide en quetzales', async () => {
+    await expect(crear(escenarioDeOrdenes(), { moneda: 'USD' })).rejects.toThrow('no está disponible');
+  });
+
+  it('sin bodega en la cuenta no se pide para ella', async () => {
+    const e = escenarioDeOrdenes();
+    const [linea] = e.solicitud().lineas;
+
+    await expect(crear(e, { lineas: [{ ...linea!, destinoDelCosto: 'inventario' }] })).rejects.toThrow('bodega');
+  });
+
+  it('un proveedor inactivo no se elige ni se le envía', async () => {
+    const e = escenarioDeOrdenes();
+    const creada = await crear(e);
+    e.catalogo.inactivos.add('proveedor');
+
+    await expect(crear(e)).rejects.toThrow('inactivo');
+    await expect(enviar(e, creada.id)).rejects.toThrow('inactivo');
+  });
+
+  it('con localidades en la empresa, quien no las alcanza todas dice cuál', async () => {
+    const e = escenarioDeOrdenes();
+    e.catalogo.usaLocalidades = true;
+
+    await expect(crear(e)).rejects.toThrow('localidad');
+    e.operador.recursosAlcanceTotal = ['empresas.localidades'];
+    await expect(crear(e)).resolves.toBeDefined();
+  });
+});
+
+describe('corregir, cerrar, anular y eliminar', () => {
+  it('corregir una vigente sube la versión, copia y deja rastro; con una versión vieja se rechaza', async () => {
+    const e = escenarioDeOrdenes();
+    const { id } = await crear(e);
+    await enviar(e, id);
+
+    expect((await corregir(e, id, 1)).version).toBe(2);
+    await expect(corregir(e, id, 1)).rejects.toThrow('cambió');
+    expect(e.memoria.fotos.map((foto) => foto.version)).toEqual([1, 2]);
+    expect(e.auditoria.acciones()).toEqual(['compras.ordenes:corregir']);
+  });
+
+  it('el borrador se corrige sin rastro y se elimina con él', async () => {
+    const e = escenarioDeOrdenes();
+    const { id } = await crear(e);
+    await corregir(e, id, 1);
+    await new EliminarOrden(e.dependencias).ejecutar(e.operador, id);
+
+    expect(e.auditoria.acciones()).toEqual(['compras.ordenes:eliminar']);
+    expect(e.memoria.ordenes.size).toBe(0);
+  });
+
+  it('cerrar y anular dejan rastro con el motivo', async () => {
+    const e = escenarioDeOrdenes();
+    const primera = await crear(e);
+    const segunda = await crear(e);
+    await enviar(e, primera.id);
+
+    const cerrada = await new CerrarOrden(e.dependencias).ejecutar(e.operador, { ordenId: primera.id, motivo: 'm' });
+    const anulada = await new AnularOrden(e.dependencias).ejecutar(e.operador, { ordenId: segunda.id, motivo: 'n' });
+
+    expect([cerrada.estado, anulada.estado]).toEqual(['cerrada', 'anulada']);
+    expect(e.auditoria.acciones()).toEqual(['compras.ordenes:cerrar', 'compras.ordenes:anular']);
+    await expect(new EliminarOrden(e.dependencias).ejecutar(e.operador, primera.id)).rejects.toThrow();
+  });
+});
