@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { exigirOtraPersona, permiteLoPropio } from '../../../dominio/ajuste.js';
+import { exigirOtraPersona, motivoConLoDelDueno } from '../../../dominio/ajuste.js';
 import {
   costoPorFacturarDe,
   razonParaNoFacturar,
@@ -12,6 +12,7 @@ import type { SolicitudDeSinFactura } from '../../dto/soporte-y-factura.dto.js';
 import { FacturaNoAplica, SinFacturaDeLoPropio, SinFacturaNoAdmitida } from '../../errores-de-soporte-y-factura.js';
 import type { AjusteGuardado } from '../../puertos/repositorio-de-ajustes.js';
 import { SIN_RESPUESTA, type CostoDeFaltante, type LineaConFactura } from '../../puertos/soporte-y-factura.js';
+import { sobreLoPropio } from '../ajustes/sobre-lo-propio.js';
 import { auditarLineas, respuestaDelAjuste, tomarMarcadas } from './apoyo.js';
 import type { DependenciasDeSoporteYFactura } from './dependencias.js';
 
@@ -32,20 +33,19 @@ export class IndicarQueNoSeFactura {
     const motivo = textoObligatorio(pedido.motivo, 'Motivo', 300);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const { ajuste, marcadas } = await tomarMarcadas(this.dependencias, pedido);
-      await this.exigirOtra(operador, ajuste);
+      const porElDueno = await this.exigirOtra(operador, ajuste);
       const respondidas = await this.razones(ajuste, marcadas, vista);
       const nuevas = await this.lasQueCambian(ajuste.id, respondidas, motivo);
-      if (nuevas.length > 0) await this.responder(operador, { ajusteId: ajuste.id, nuevas, motivo });
+      const cambio = { ajusteId: ajuste.id, nuevas, motivo, porElDueno };
+      if (nuevas.length > 0) await this.responder(operador, cambio);
       return respuestaDelAjuste(this.dependencias, { ajusteId: ajuste.id, vista });
     });
   }
 
-  private async exigirOtra(operador: Operador, ajuste: AjusteGuardado): Promise<void> {
-    const reglas = await this.dependencias.politica.paraEmpresa(operador);
-    exigirOtraPersona(
-      { creadoPor: ajuste.creadoPor, aprobador: operador.usuarioId, permitido: permiteLoPropio(reglas, ajuste.origen) },
-      () => new SinFacturaDeLoPropio(),
-    );
+  private async exigirOtra(operador: Operador, { creadoPor }: AjusteGuardado): Promise<boolean> {
+    const { permitido, porElDueno } = await sobreLoPropio(this.dependencias.politica, operador, creadoPor);
+    exigirOtraPersona({ creadoPor, aprobador: operador.usuarioId, permitido }, () => new SinFacturaDeLoPropio());
+    return porElDueno;
   }
 
   /** Sin mirar el costo primero; el candado de los artículos va antes de leer cuánto queda por facturar. */
@@ -85,8 +85,9 @@ export class IndicarQueNoSeFactura {
 
   private async responder(
     operador: Operador,
-    { ajusteId, nuevas, motivo }: { ajusteId: string; nuevas: LineaRespondida[]; motivo: string },
+    datos: { ajusteId: string; nuevas: LineaRespondida[]; motivo: string; porElDueno: boolean },
   ): Promise<void> {
+    const { ajusteId, nuevas, motivo, porElDueno } = datos;
     const { consultasDeAjustes, soporteYFactura } = this.dependencias;
     const antes = await consultasDeAjustes.obtener(ajusteId);
     const comun = { motivoSinFactura: motivo, facturaResueltaEn: new Date(), facturaResueltaPor: operador.usuarioId };
@@ -100,7 +101,7 @@ export class IndicarQueNoSeFactura {
       await soporteYFactura.responderFactura({ ajusteId, lineaIds: [linea.id] }, respuesta);
     }
     const lineaIds = nuevas.map(({ linea }) => linea.id);
-    const cambio = { ajusteId, antes, lineaIds, motivo };
+    const cambio = { ajusteId, antes, lineaIds, motivo: motivoConLoDelDueno(motivo, porElDueno) };
     await auditarLineas(this.dependencias, { ...cambio, accion: 'corregir', operacion: 'sin_factura' });
   }
 }

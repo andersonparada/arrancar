@@ -47,6 +47,11 @@ export interface CambioDeEstadoDeAjuste {
   motivo?: string;
 }
 
+export interface AprobacionDeAjuste extends CambioDeEstadoDeAjuste {
+  /** El dueño aprobó lo que él mismo registró. */
+  porElDueno?: boolean | undefined;
+}
+
 export interface CorreccionDeLinea {
   causa: CausaDeAjuste;
   soporteNumero: string | null;
@@ -73,7 +78,7 @@ export interface RepositorioDeAjustes {
   agregar(ajuste: AjusteGuardado): Promise<void>;
   /** Nulo si no existe o la bodega no es de las que el usuario ve. Con `bloquear`, toma la fila hasta el fin de la transacción. */
   buscar(id: string, opciones?: { bloquear?: boolean }): Promise<AjusteGuardado | null>;
-  aprobar(id: string, cambio: CambioDeEstadoDeAjuste): Promise<void>;
+  aprobar(id: string, cambio: AprobacionDeAjuste): Promise<void>;
   rechazar(id: string, cambio: CambioDeEstadoDeAjuste): Promise<void>;
   anular(id: string, cambio: CambioDeEstadoDeAjuste): Promise<void>;
   /** Al aprobar: el costo del movimiento y si la línea exige factura. */

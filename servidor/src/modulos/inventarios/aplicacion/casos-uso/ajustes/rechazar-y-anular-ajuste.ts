@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { avisoAlAnularUnaReclasificacion } from '../../../dominio/anulacion-de-reclasificacion.js';
-import { exigirOtroAnulador, exigirPorAprobar } from '../../../dominio/ajuste.js';
+import { exigirOtroAnulador, exigirPorAprobar, motivoConLoDelDueno } from '../../../dominio/ajuste.js';
 import { AVISO_AL_RECHAZAR_UNA_PERDIDA } from '../../../dominio/apartado-por-perdida.js';
 import { AjusteNoAprobado } from '../../../dominio/errores-de-ajuste.js';
 import { textoObligatorio } from '../../../dominio/plan-de-documento.js';
@@ -13,6 +13,7 @@ import { soporteAlAnularCorreccion } from '../soporte-y-factura/soporte-al-anula
 import { buscarBloqueando } from './aprobar-ajuste.js';
 import { RECURSO_DE_AJUSTES, type DependenciasDeAjustes } from './dependencias-de-ajustes.js';
 import { sinCorrecciones } from './guardia-de-correcciones.js';
+import { sobreLoPropio } from './sobre-lo-propio.js';
 
 const MAXIMO_DEL_MOTIVO = 300;
 
@@ -78,24 +79,27 @@ export class AnularAjuste {
     return { ...respuesta, avisos: [...respuesta.avisos, ...avisos] };
   }
 
-  private async exigirQueNoSeaQuienLoRegistro(operador: Operador, ajuste: AjusteGuardado): Promise<void> {
-    const { aprobarLoPropio, requiereAprobacion } = await this.dependencias.politica.paraEmpresa(operador);
+  /** Devuelve si lo anula el dueño que lo registró, para decirlo en la auditoría. */
+  private async exigirQueNoSeaQuienLoRegistro(operador: Operador, ajuste: AjusteGuardado): Promise<boolean> {
     const { creadoPor, origen, aprobacion } = ajuste;
+    const { permitido, porElDueno } = await sobreLoPropio(this.dependencias.politica, operador, creadoPor);
     exigirOtroAnulador({
       ajuste: { creadoPor, origen, aprobadoPor: aprobacion?.usuarioId ?? null },
       anulador: operador.usuarioId,
-      permitido: aprobarLoPropio || !requiereAprobacion,
+      permitido,
     });
+    return porElDueno;
   }
 
   private async dejarAnulado(
     operador: Operador,
-    { ajusteId, motivo, anterior }: { ajusteId: string; motivo: string; anterior: AjusteDto },
+    datos: { ajusteId: string; motivo: string; anterior: AjusteDto; porElDueno: boolean },
   ): Promise<void> {
+    const { ajusteId, motivo, anterior, porElDueno } = datos;
     const { ajustes, auditoria } = this.dependencias;
     await ajustes.anular(ajusteId, { usuarioId: operador.usuarioId, ahora: new Date(), motivo });
     const entrada = { recurso: RECURSO_DE_AJUSTES, registroId: ajusteId, accion: 'anular' as const };
-    await auditoria.registrar({ ...entrada, anterior, motivo });
+    await auditoria.registrar({ ...entrada, anterior, motivo: motivoConLoDelDueno(motivo, porElDueno) });
   }
 
   private async anular(operador: Operador, pedido: { ajusteId: string; motivo: string; verCostos: boolean }) {
@@ -103,7 +107,7 @@ export class AnularAjuste {
     const ajuste = await buscarBloqueando(this.dependencias, pedido.ajusteId);
     const documentoId = await ajustes.documentoDelAjuste(ajuste.id);
     if (ajuste.estado !== 'aprobado' || !documentoId) throw new AjusteNoAprobado();
-    await this.exigirQueNoSeaQuienLoRegistro(operador, ajuste);
+    const porElDueno = await this.exigirQueNoSeaQuienLoRegistro(operador, ajuste);
     const anterior = await consultasDeAjustes.obtener(ajuste.id);
     const correccion = await this.leerCorreccion(ajuste, documentoId);
     const eventos = await this.anuladorDelDocumento.anularEnLaTransaccion(operador, {
@@ -114,7 +118,7 @@ export class AnularAjuste {
       ...correccion,
       verCostos: pedido.verCostos,
     });
-    await this.dejarAnulado(operador, { ajusteId: ajuste.id, motivo: pedido.motivo, anterior });
+    await this.dejarAnulado(operador, { ajusteId: ajuste.id, motivo: pedido.motivo, anterior, porElDueno });
     const facturado = avisosAlAnularFacturado(facturasAnotadas(correccion.lineas));
     return { eventos: [...eventos, ...soporte.eventos], avisos: [...soporte.avisos, ...facturado] };
   }

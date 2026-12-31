@@ -65,6 +65,7 @@ const ajuste = (datos: Partial<Ajuste> = {}): Ajuste => ({
   origen: 'manual',
   aprobadoPorNombre: null,
   autoaprobada: false,
+  aprobadoPorElDueno: false,
   rechazadoEn: null,
   motivoDeRechazo: null,
   motivoDeAnulacion: null,
@@ -124,6 +125,20 @@ describe('detalles de un ajuste', () => {
     expect(aviso).toContain('vuelve a contar como existencia');
     expect(aviso).toContain('La venta sigue anulada.');
     expect(resumenDeAnulacionDeAjuste(ajuste({ estado: 'aprobado' }))).not.toContain('La venta');
+  });
+
+  it('el que aprobó el dueño que lo registró lo dice', () => {
+    const delDueno = ajuste({
+      estado: 'aprobado',
+      aprobadoPorNombre: 'Ana Paz',
+      autoaprobada: true,
+      aprobadoPorElDueno: true,
+    });
+
+    expect(detallesDeLaFichaDeAjuste(delDueno)).toContainEqual({
+      etiqueta: 'Aprobado por',
+      valor: 'Ana Paz. Aprobado por el dueño, sin otra persona',
+    });
   });
 
   it('un ajuste anulado ya no pide factura', () => {

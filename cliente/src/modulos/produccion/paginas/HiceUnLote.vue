@@ -18,6 +18,7 @@ const volver = sesion.puede('produccion.ordenes.ver')
   ? { texto: `Volver a ${VENTANAS_PRODUCCION.lotes.titulo}`, ruta: { name: 'produccion.lotes' } }
   : undefined;
 const verElLote = () => router.push({ name: 'produccion.lotes.ficha', params: { ordenId: guardado.value!.orden.id } });
+const aprobarLaPerdida = (ajusteId: string) => router.push({ name: 'inventarios.ajustes.ficha', params: { ajusteId } });
 </script>
 
 <template>
@@ -39,6 +40,7 @@ const verElLote = () => router.push({ name: 'produccion.lotes.ficha', params: { 
       :puede-ver="sesion.puede('produccion.ordenes.ver')"
       @otro="lote.otro"
       @ver="verElLote"
+      @aprobar="aprobarLaPerdida"
     />
     <SinDatosParaElLote v-else-if="!opciones.recetas.length || !opciones.bodegas.length" :opciones="opciones" />
     <FormularioDeLoteNuevo v-else v-model="edicion" :lote="lote" />

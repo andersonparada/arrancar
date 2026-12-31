@@ -120,6 +120,7 @@ type FilaDeAjuste = {
   origen: string;
   aprobado_por_nombre: string | null;
   autoaprobada: boolean;
+  aprobado_por_el_dueno: boolean;
 };
 
 // La factura se dice por línea, con los mismos fragmentos que la lista y el cierre.
@@ -131,7 +132,9 @@ const consultaDeAjustes = ({ desde, hasta, bodegaId }: FiltrosDePeriodo): SQL =>
     coalesce(${COSTO_POR_FACTURAR} = 0, false) as sin_costo,
     concat_ws('-', l.serie_fel, l.numero_fel) as factura_numero,
     a.origen, nullif(btrim(concat_ws(' ', u.nombres, u.apellidos)), '') as aprobado_por_nombre,
-    a.origen in ('venta_anulada', 'produccion') and a.aprobado_por is not distinct from a.creado_por as autoaprobada
+    a.aprobado_por_el_dueno,
+    a.aprobado_por_el_dueno or
+      (a.origen in ('venta_anulada', 'produccion') and a.aprobado_por is not distinct from a.creado_por) as autoaprobada
   from inventarios.lineas_de_ajuste l
   join inventarios.ajustes a on a.id = l.ajuste_id
   join inventarios.bodegas b on b.id = a.bodega_id
@@ -163,6 +166,7 @@ const aLineaDeAjuste = (fila: FilaDeAjuste): LineaDeAjusteDelReporte => ({
   origen: fila.origen,
   aprobadoPorNombre: fila.aprobado_por_nombre,
   autoaprobada: fila.autoaprobada,
+  aprobadoPorElDueno: fila.aprobado_por_el_dueno,
 });
 
 /** Las líneas de los ajustes del período, unidas a su ajuste (la seguridad por bodega las protege). */

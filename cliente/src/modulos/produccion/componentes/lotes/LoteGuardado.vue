@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import { CircleCheck, TriangleAlert } from 'lucide-vue-next';
+import { computed } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { fraseDeLoQueSalio, textoDeLoPerdido } from '../../composables/lotes/textos-de-lote';
+import { faltaAprobar, fraseDeLoQueSalio, textoDeLoPerdido } from '../../composables/lotes/textos-de-lote';
 import type { Lote } from '../../servicios/lotes.api';
 
 /** Lo que acaba de quedar anotado, con sus avisos. */
-defineProps<{ lote: Lote; avisos: string[]; puedeVer: boolean }>();
-const emit = defineEmits<{ otro: []; ver: [] }>();
+const props = defineProps<{ lote: Lote; avisos: string[]; puedeVer: boolean }>();
+const emit = defineEmits<{ otro: []; ver: []; aprobar: [ajusteId: string] }>();
 const sesion = usarSesion();
 const apruebaLaSuya =
-  sesion.puede('inventarios.ajustes.aprobar') && sesion.puede('inventarios.ajustes.aprobar-perdidas-propias');
+  sesion.puede('inventarios.ajustes.aprobar') && sesion.config('inventarios.ajustes.puede_aprobar_lo_propio', false);
+const porAprobar = computed(() =>
+  apruebaLaSuya && sesion.puede('inventarios.ajustes.ver') ? faltaAprobar(props.lote) : undefined,
+);
 </script>
 
 <template>
@@ -29,7 +33,8 @@ const apruebaLaSuya =
       {{ aviso }}
     </p>
     <div class="flex flex-col gap-2 sm:flex-row">
-      <BotonBase @click="emit('otro')">Anotar otro</BotonBase>
+      <BotonBase v-if="porAprobar" @click="emit('aprobar', porAprobar.ajusteId)">Aprobar ahora</BotonBase>
+      <BotonBase :variante="porAprobar ? 'secundario' : 'primario'" @click="emit('otro')">Anotar otro</BotonBase>
       <BotonBase v-if="puedeVer" variante="secundario" @click="emit('ver')">Ver el lote</BotonBase>
     </div>
   </TarjetaBase>

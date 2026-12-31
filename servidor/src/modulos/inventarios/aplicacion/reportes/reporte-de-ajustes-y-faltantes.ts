@@ -37,8 +37,10 @@ const COLUMNAS = [
   columnaDe('autorizo', 'Autorizó', 'texto'),
 ];
 
-const quienAutorizo = ({ aprobadoPorNombre, autoaprobada }: LineaDeAjusteDelReporte): string =>
-  autoaprobada ? `${aprobadoPorNombre ?? ''} (autoaprobada)`.trim() : (aprobadoPorNombre ?? '');
+const quienAutorizo = ({ aprobadoPorNombre, autoaprobada, aprobadoPorElDueno }: LineaDeAjusteDelReporte): string => {
+  const marca = aprobadoPorElDueno ? '(dueño, sin otra persona)' : autoaprobada ? '(autoaprobada)' : '';
+  return `${aprobadoPorNombre ?? ''} ${marca}`.trim();
+};
 
 const ETIQUETA_DE_FACTURA: Record<EstadoDeFactura, string> = {
   anotada: 'Anotada',

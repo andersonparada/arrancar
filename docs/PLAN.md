@@ -9323,3 +9323,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   con motivo y auditoría (permiso `inventarios.ajustes.aprobar-perdidas-propias`); la ficha del lote, la de la receta y
   los reportes dan las mismas cifras; recorrido en el navegador a 390 px de lo que faltaba. Sin migraciones ni rutas
   nuevas. Detalle en `PRODUCCION.md`, §31; lo que queda, en `docs/modulos/planes-2026-12-28/PRO-QA.md`.
+- **2026-12-31 · INV-DUENO (quien trabaja solo).** Sustituye el permiso de PRO-7, que se retiró: con
+  `inventarios.ajustes.aprobar_lo_propio` en «no», solo el dueño vigente nombrado por soporte, con
+  `inventarios.ajustes.aprobar`, aprueba, anula, corrige el soporte o indica «No se factura» en lo que él registró; queda
+  marcado y auditado. Migración Inventarios `0045`, sin permisos ni rutas nuevas. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §6.

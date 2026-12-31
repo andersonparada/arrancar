@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { exigirOtraPersona, permiteLoPropio } from '../../../dominio/ajuste.js';
+import { exigirOtraPersona, motivoConLoDelDueno } from '../../../dominio/ajuste.js';
 import { textoObligatorio } from '../../../dominio/plan-de-documento.js';
 import { revisarFechaDeSoporte } from '../../../dominio/soporte-de-faltante.js';
 import type { AjusteDto } from '../../dto/ajuste.dto.js';
@@ -7,6 +7,7 @@ import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { SolicitudDeCorregirSoporte } from '../../dto/soporte-y-factura.dto.js';
 import { SoporteDeLoPropio, SoporteSinCambios } from '../../errores-de-soporte-y-factura.js';
 import type { HuellaDeArchivo, LineaConFactura } from '../../puertos/soporte-y-factura.js';
+import { sobreLoPropio } from '../ajustes/sobre-lo-propio.js';
 import { auditarLineas, respuestaDelAjuste, tomarConSoporte } from './apoyo.js';
 import type { DependenciasDeSoporteYFactura } from './dependencias.js';
 
@@ -38,7 +39,7 @@ export class CorregirSoporteDeFaltante {
     const motivo = textoObligatorio(pedido.motivo, 'Motivo', 300);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const tomado = await tomarConSoporte(this.dependencias, pedido);
-      await this.exigirOtra(operador, tomado);
+      const porElDueno = await this.exigirOtra(operador, tomado);
       const nuevo = await this.soporteNuevo(operador, pedido, tomado.linea);
       const antes = await this.dependencias.consultasDeAjustes.obtener(tomado.ajuste.id);
       const archivoAnterior = await this.cambiar(tomado, nuevo);
@@ -49,18 +50,17 @@ export class CorregirSoporteDeFaltante {
         antes,
         lineaIds: tomado.afectadas.map(({ id }) => id),
         archivoAnterior,
-        motivo,
+        motivo: motivoConLoDelDueno(motivo, porElDueno),
       });
       return respuestaDelAjuste(this.dependencias, { ajusteId: tomado.ajuste.id, vista });
     });
   }
 
-  private async exigirOtra(operador: Operador, { ajuste }: Tomado): Promise<void> {
-    const reglas = await this.dependencias.politica.paraEmpresa(operador);
-    exigirOtraPersona(
-      { creadoPor: ajuste.creadoPor, aprobador: operador.usuarioId, permitido: permiteLoPropio(reglas, ajuste.origen) },
-      () => new SoporteDeLoPropio(),
-    );
+  private async exigirOtra(operador: Operador, { ajuste }: Tomado): Promise<boolean> {
+    const { creadoPor } = ajuste;
+    const { permitido, porElDueno } = await sobreLoPropio(this.dependencias.politica, operador, creadoPor);
+    exigirOtraPersona({ creadoPor, aprobador: operador.usuarioId, permitido }, () => new SoporteDeLoPropio());
+    return porElDueno;
   }
 
   /** El número y la fecha son los que quedan; sin archivo nuevo se conserva el actual. */

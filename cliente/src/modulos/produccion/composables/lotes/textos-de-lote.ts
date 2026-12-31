@@ -69,14 +69,16 @@ export function diferenciaDe({ usada, perdida, esperada, unidad, enLaReceta }: U
 export const textoDeUso = ({ usada, perdida, unidad }: UsoDeArticulo): string =>
   perdida > 0 ? `${cantidadDe(usada, unidad)} y ${cantidadDe(perdida, unidad)} perdidas` : cantidadDe(usada, unidad);
 
-const POR_APROBAR = 'Lo perdido quedó anotado. Falta aprobarlo en Ajustes; mientras tanto no se puede vender.';
-const POR_OTRA_PERSONA =
-  'Lo perdido quedó anotado. Falta que otra persona lo apruebe en Ajustes; mientras tanto no se puede vender.';
+const FALTA = 'Falta aprobar esta pérdida; mientras tanto no se puede vender.';
+const POR_OTRA_PERSONA = `${FALTA} La puede aprobar en Ajustes otra persona con permiso de aprobar, o el dueño nombrado de la empresa.`;
 
-/** Mientras espera aprobación, se dice quién la puede dar: quien anotó solo si tiene esa excepción. */
-export function textoDeLoPerdido({ perdidas }: Pick<Lote, 'perdidas'>, puedeAprobarla = false): string {
-  if (!perdidas.some((perdida) => perdida.estado === 'por_aprobar')) return 'Lo perdido quedó anotado.';
-  return puedeAprobarla ? POR_APROBAR : POR_OTRA_PERSONA;
+export const faltaAprobar = ({ perdidas }: Pick<Lote, 'perdidas'>) =>
+  perdidas.find((perdida) => perdida.estado === 'por_aprobar');
+
+/** Mientras espera aprobación, se dice quién la puede dar: quien anotó solo si la empresa lo permite o es el dueño. */
+export function textoDeLoPerdido(lote: Pick<Lote, 'perdidas'>, puedeAprobarla = false): string {
+  if (!faltaAprobar(lote)) return 'Lo perdido quedó anotado.';
+  return puedeAprobarla ? FALTA : POR_OTRA_PERSONA;
 }
 
 export const tituloDelLote = ({ numero, recetaNombre }: LoteEnLista): string => `N.º ${numero} · ${recetaNombre}`;

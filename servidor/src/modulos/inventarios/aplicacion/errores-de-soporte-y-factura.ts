@@ -62,7 +62,9 @@ export class SinFacturaDeLoPropio extends ReglaDeNegocioInfringida {
   readonly codigo = 'sin_factura_de_lo_propio';
 
   constructor() {
-    super('Otra persona debe indicar que no se factura: quien registró el ajuste no puede hacerlo.');
+    super(
+      'Otra persona, o el dueño nombrado, debe indicar que no se factura: quien registró el ajuste no puede hacerlo.',
+    );
   }
 }
 
@@ -70,6 +72,6 @@ export class SoporteDeLoPropio extends ReglaDeNegocioInfringida {
   readonly codigo = 'soporte_de_lo_propio';
 
   constructor() {
-    super('Otra persona debe corregir el soporte: quien registró el ajuste no puede hacerlo.');
+    super('Otra persona, o el dueño nombrado, debe corregir el soporte: quien registró el ajuste no puede hacerlo.');
   }
 }

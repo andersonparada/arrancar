@@ -45,6 +45,8 @@ export interface Ajuste extends SoporteYFacturaDeAjuste {
   aprobadoPorNombre: string | null;
   /** En una venta anulada: una sola persona anuló y autorizó. */
   autoaprobada: boolean;
+  /** La aprobó el dueño nombrado que la había registrado. */
+  aprobadoPorElDueno: boolean;
   rechazadoEn: string | null;
   motivoDeRechazo: string | null;
   motivoDeAnulacion: string | null;
