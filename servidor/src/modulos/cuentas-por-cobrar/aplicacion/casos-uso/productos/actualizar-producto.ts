@@ -70,7 +70,7 @@ export class ActualizarProducto extends CasoDeUsoConFuncion<
     const { referencias, modulos } = this.dependencias;
     const articulo = { articuloId: solicitud.articuloId, anterior: anterior.articuloId };
     await exigirModuloDelArticulo(modulos, operador, articulo);
-    await verificarReferencias(referencias, solicitud, anterior.id);
+    await verificarReferencias(referencias, solicitud, anterior);
     await verificarQueNoSeaComponente(referencias, solicitud, anterior.id);
     const marca = { operador, solicitud, anterior, asignaciones };
     await exigirPoderSacarDeBodega(this.dependencias, marca);

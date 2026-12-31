@@ -2,7 +2,7 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { ProductoInvalido, type Producto } from '../../../dominio/producto.js';
-import type { SolicitudDeProducto } from '../../dto/producto.dto.js';
+import type { ProductoDto, SolicitudDeProducto } from '../../dto/producto.dto.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { ConsultasProductos } from '../../puertos/consultas-productos.js';
@@ -44,11 +44,23 @@ export async function exigirModuloDelArticulo(
   if (cambio.articuloId && cambio.articuloId !== cambio.anterior) await modulos.exigirActivos(operador);
 }
 
-async function verificarArticulo(referencias: ReferenciasDeProducto, solicitud: SolicitudDeProducto): Promise<void> {
+/** Lo ya guardado, si se está editando. */
+type ProductoAnterior = Pick<ProductoDto, 'id' | 'tipo' | 'articuloId'> | null;
+
+/**
+ * Publicar una receta convierte en platillo un artículo de cualquier tipo de inventario: el platillo que conserva su
+ * artículo se sigue pudiendo editar.
+ */
+async function verificarArticulo(
+  referencias: ReferenciasDeProducto,
+  solicitud: SolicitudDeProducto,
+  anterior: ProductoAnterior,
+): Promise<void> {
   if (!solicitud.articuloId) return;
   const articulo = await referencias.articulo(solicitud.articuloId);
   if (!articulo) throw new ProductoInvalido('El artículo elegido no existe en Inventarios.');
-  if (solicitud.tipo === 'platillo' && articulo.tipoDeInventario !== 'producto_terminado') {
+  const yaEraSuPlatillo = anterior?.tipo === 'platillo' && anterior.articuloId === solicitud.articuloId;
+  if (solicitud.tipo === 'platillo' && !yaEraSuPlatillo && articulo.tipoDeInventario !== 'producto_terminado') {
     throw new ProductoInvalido('Un platillo apunta a un artículo de tipo «producto terminado».');
   }
 }
@@ -103,9 +115,9 @@ export async function verificarQueNoSeaComponente(
 export async function verificarReferencias(
   referencias: ReferenciasDeProducto,
   solicitud: SolicitudDeProducto,
-  propioId: string | null,
+  anterior: ProductoAnterior,
 ): Promise<void> {
-  await verificarArticulo(referencias, solicitud);
+  await verificarArticulo(referencias, solicitud, anterior);
   await verificarConcepto(referencias, solicitud);
-  await verificarComponentes(referencias, solicitud, propioId);
+  await verificarComponentes(referencias, solicitud, anterior?.id ?? null);
 }
