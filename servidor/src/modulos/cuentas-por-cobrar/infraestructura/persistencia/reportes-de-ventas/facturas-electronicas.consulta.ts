@@ -58,9 +58,6 @@ const ANULACIONES = sql`
    where v.estado = 'anulada' and v.clase_de_receptor is not null and v.certificacion_id is null`;
 
 const anulaciones: ConsultasDeFacturasParaReportes['anulaciones'] = async ({ desde, hasta, ...filtro }) => {
-  const deQuien = filtro.usuarioId
-    ? sql`and (a.pidio = ${filtro.usuarioId} or v.vendida_por = ${filtro.usuarioId})`
-    : sql``;
   const filas = await filasDe<Record<string, unknown>>(sql`
     select ${diaDeGuatemala('a.pedida_en')}::text as "pedidaEl", to_json(a.pedida_en)#>>'{}' as "pedidaEn",
            v.fecha::text as "fechaDeLaVenta", extract(epoch from a.pedida_en - v.creado_en)::int as segundos,
@@ -75,7 +72,7 @@ const anulaciones: ConsultasDeFacturasParaReportes['anulaciones'] = async ({ des
       left join lateral (select cuentas_por_cobrar.autorizadora_de_operacion(a.autorizacion_id)
         as autorizadora) q on true
      where ${diaDeGuatemala('a.pedida_en')} between ${desde}::date and ${hasta}::date
-       ${siFiltra('v.caja_id', filtro.cajaId)} ${deQuien}
+       ${siFiltra('v.caja_id', filtro.cajaId)} ${siFiltra('a.pidio', filtro.usuarioId)}
      order by a.pedida_en`);
   return filas.map(({ total, ...fila }) => ({
     ...(fila as unknown as AnulacionLeida),

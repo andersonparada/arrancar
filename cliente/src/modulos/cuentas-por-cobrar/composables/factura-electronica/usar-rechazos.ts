@@ -11,8 +11,12 @@ export function usarRechazos(ventaId: string, alCambiar: () => Promise<void>) {
     alDescartar: alCambiar,
   });
   const { ocupado, hacer: entender } = usarAccion(async () => {
-    await apiFacturaElectronica.entenderAnulacion(ventaId);
-    await alCambiar();
+    // Si ya lo atendió otra persona, se relee igual: el botón no debe seguir a la vista.
+    try {
+      await apiFacturaElectronica.entenderAnulacion(ventaId);
+    } finally {
+      await alCambiar();
+    }
   });
   return { descarte, ocupado, entender };
 }

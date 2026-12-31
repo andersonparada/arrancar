@@ -30,8 +30,9 @@ export function usarDescarte({ preguntaPorBodega = false, descartar, alDescartar
       await descartar(edicion.value);
       abierta.value = false;
       avisos.exito('Listo: ya no pide atención.');
-      await alDescartar();
     });
+    // También si no salió: otra persona pudo atenderlo y el botón ya no debe seguir a la vista.
+    await alDescartar();
   }
 
   return { abierta, edicion, faltas, abrir, guardar, enviando: formulario.enviando };

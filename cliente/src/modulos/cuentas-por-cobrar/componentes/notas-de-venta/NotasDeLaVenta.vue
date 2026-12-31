@@ -11,12 +11,13 @@ import {
 import { usarNotasDeVenta } from '../../composables/notas-de-venta/usar-notas-de-venta';
 import { resumenDelDescarteDeNota } from '../../composables/factura-electronica/descartes';
 import VentanaDeDescarte from '../factura-electronica/VentanaDeDescarte.vue';
+import VentanaDeSegundaPersona from '../VentanaDeSegundaPersona.vue';
 import VentanaDeNota from './VentanaDeNota.vue';
 
 /** Las notas de débito y rebajas de una venta certificada, en su ficha. */
-const props = defineProps<{ ventaId: string; alCambiar: () => Promise<void> }>();
+const props = defineProps<{ ventaId: string; cajaId: string; alCambiar: () => Promise<void> }>();
 const { datos, cargar, peticion, notaEnCurso, bajar, descarte, elegida, descartarNota } = usarNotasDeVenta(
-  props.ventaId,
+  { id: props.ventaId, cajaId: props.cajaId },
   () => props.alCambiar(),
 );
 </script>
@@ -92,6 +93,7 @@ const { datos, cargar, peticion, notaEnCurso, bajar, descarte, elegida, descarta
       @pedir="peticion.pedir"
       @cerrar="peticion.abierta.value = false"
     />
+    <VentanaDeSegundaPersona :autorizacion="peticion.autorizacion" />
     <VentanaDeDescarte
       v-if="elegida"
       v-model="descarte.edicion.value"

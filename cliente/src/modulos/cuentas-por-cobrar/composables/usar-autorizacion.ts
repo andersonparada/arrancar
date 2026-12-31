@@ -18,6 +18,7 @@ export interface OperacionPorAutorizar {
   devolucion?: SolicitudDeDevolucion | undefined;
   correccionDeDeposito?: SolicitudDeCorreccionDeDeposito & { depositoId: string };
   devolucionDeVenta?: (DevolucionPedidaDeVenta & { ventaId: string }) | undefined;
+  rebajaDeVenta?: { ventaId: string };
   /** El cobro directo tal como se va a registrar. */
   cobroDirecto?: CobroDirectoPorAutorizar | undefined;
   /** Qué va a pasar, en una frase para quien autoriza. */
