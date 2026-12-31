@@ -789,6 +789,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C15** (hecho) | Reportes: certificaciones y anulaciones por usuario, caja y tiempo desde la venta; aviso al dueño | C9 |
 | **C16** (hecho; FEL-16-R) | `pruebas-qa`: recorrido con el simulador, y la empresa del portal **sin ningún cambio** | C15 |
 | **C17** (hecho en parte; FEL-17) | Restos de C11 a C16 que se pueden cerrar con el simulador, según el dictamen y las decisiones del 31/12; lo que falta está en «FEL-C17» | C16 |
+| **C18A** (hecho; FEL-18A) | La factura rechazada por la SAT de un mes anterior: mes del impuesto aparte de la emisión, sustituta sin sumar el IVA otra vez (también por fuera), anulación sin enviarla y cierre con motivo | C17 |
 
 Obligatorio en C: una venta certificada deja un ingreso, un IVA y una entrada de caja; las pruebas de «Venta con factura» pasan sin tocarlas; la autorización de un trámite no sirve en otra venta.
 
@@ -1376,6 +1377,37 @@ bajos cortos; el detalle está en `QA-FEL.md`.
   «Devoluciones por regularizar» e «Intereses por mora» (`contador-guatemala`); el crédito fiscal de consumidor final
   fuera de plazo (abogado o contador); anular en la SAT una nota ya emitida (manuales del certificador).
 - Ver las pantallas nuevas en el navegador.
+
+#### FEL-C18A (FEL-18A): hecho (31/12/2026), servidor y pantallas
+
+Caso 1 del dictamen y punto 3 de la respuesta del representante. Con esto la factura rechazada ya no impide cerrar la
+conexión ni apagar el módulo. A quien factura por el portal o sin factura electrónica no le cambia nada (probado).
+
+**Hecho**
+
+- El documento de Libro de ventas guarda el mes del impuesto aparte de la fecha de emisión. La sustituta de otro mes no
+  suma el IVA otra vez; el Libro (pantalla, PDF y Excel) y la conciliación la explican en líneas fuera de los totales.
+- «Registrar la sustituta hecha por fuera» (`ventas.corregir-factura` y `dte.transcribir`).
+- Anular la venta rechazada con la mercadería devuelta, con la autorización de siempre y sin enviar anulación.
+- «Cerrar sin factura válida»: permiso `cuentas-por-cobrar.ventas.cerrar-sin-factura` (solo con Factura electrónica),
+  motivo, constancia y otra persona; el dueño puede solo. El IVA no se quita.
+- Migraciones `libro-de-ventas` 0013, `facturacion-fel` 0010 y `cuentas-por-cobrar` 0082.
+
+**Decisiones al programar**
+
+- Con notas o devoluciones vivas, la rechazada solo ofrece el cierre con motivo.
+- Cerrada, la venta no ofrece más acciones. La sustituida por fuera queda como factura transcrita.
+- El mes del impuesto es el de la entrega; los avisos piden revisar la declaración y entregar la nueva al cliente.
+
+**Pendientes**
+
+- Con certificador real: confirmar qué responde al rechazar, al emitir la sustituta en otro mes y al anular en la SAT.
+- El ISR mensual usa el mes del impuesto; los demás reportes por fecha usan la fecha de emisión de la sustituta
+  (`contador-guatemala`).
+- La sustituta por fuera renumera el cargo de cartera, mientras el documento del Libro conserva el número original.
+- Siguen de FEL-C17: caso 2 y punto 6 (nota rechazada por la SAT), punto 5 (segunda persona en la rebaja) y el aviso al
+  declarar.
+- Ver las pantallas en el navegador.
 
 ### Después: lo que abre la operación real
 

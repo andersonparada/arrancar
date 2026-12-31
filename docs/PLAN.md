@@ -9304,6 +9304,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   sustituida entra descartada a la bandeja. Sin migraciones ni permisos nuevos. Faltan, antes de un cliente que
   certifique de verdad, el cierre con motivo, la sustitución en otro mes y la nota rechazada por la SAT. Detalle en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C17».
+- **31/12/2026. Factura electrónica C18A (FEL-18A).** La factura rechazada de un mes anterior ya tiene salida:
+  sustituta en otro mes sin sumar el IVA otra vez (o registrada si se hizo por fuera), anulación de la venta sin
+  enviarla, y cierre sin factura válida con permiso propio, constancia y otra persona (el dueño puede solo). El Libro y
+  la conciliación la muestran fuera de los totales. A quien no usa certificador no le cambia nada. Migraciones Libro de
+  ventas `0013`, Factura electrónica `0010` y Ventas `0082`. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C18A».
 - **31/12/2026. DET-5B (comisiones en vacaciones y finiquito).** Según el dictamen laboral: sexta parte de la comisión del
   finiquito y su entrada en los promedios, ventana por aniversario para los años pendientes, historia incompleta avisada
   (con motivo al aprobar; solo comisión sin historia no se aprueba) y «con su sueldo» impedido a quien comisiona (el
