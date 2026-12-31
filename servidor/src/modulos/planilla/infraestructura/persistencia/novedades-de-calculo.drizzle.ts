@@ -37,6 +37,7 @@ const paraElMotor = (fila: Fila, actividades: ActividadesPorAsistencia): Novedad
   parteDelDia: fila.parteDelDia,
   parteGarantizada: fila.parteGarantizada,
   periodoDePrestacion: fila.periodoDePrestacion,
+  ganadaEn: fila.comision?.ganadaEn ?? null,
   actividadesDeLabor: actividades.get(fila.asistenciaDelDiaId ?? ''),
 });
 

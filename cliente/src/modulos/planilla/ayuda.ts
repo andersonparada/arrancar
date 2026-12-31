@@ -63,6 +63,21 @@ export const AYUDA_PLANILLA = {
       },
     ],
   },
+  planillas: {
+    para: 'Calcular, revisar y aprobar lo que se le paga a cada persona en cada período.',
+    preguntas: [
+      {
+        pregunta: '¿Qué agrega el sistema a una comisión?',
+        respuesta:
+          'El día de descanso, en su propia línea. Con sueldo por mes o quincena depende de la configuración de Planilla. A quien cobra solo comisión le paga además el asueto y le completa el salario mínimo.',
+      },
+      {
+        pregunta: '¿Y el asueto de quien tiene sueldo o jornal y además comisión?',
+        respuesta:
+          'Por omisión el recibo solo avisa. Si la empresa enciende en la configuración de Planilla el asueto sobre la comisión, sale en su propia línea con la cuenta: la comisión del período entre los días trabajados (a jornal, destajo y mixto, los anotados). La cuenta solo es correcta si la comisión es del mismo período de la planilla: con una comisión de todo el mes en una quincena o una semana el recibo avisa que la revise. El sueldo por mes o quincena ya incluye su asueto, así que ese no se paga dos veces. Cambiarlo pide el motivo y no toca lo ya aprobado.',
+      },
+    ],
+  },
   // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
 

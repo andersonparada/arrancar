@@ -90,6 +90,8 @@ export interface NovedadDeCalculo {
   minimoDiario?: number | null;
   /** De una novedad de El día de la cuadrilla: la actividad de cada labor que se hizo ese día (nula si la labor no la dice). */
   actividadesDeLabor?: readonly (ActividadDeSalarioMinimo | null)[];
+  /** De una comisión: el mes (`AAAA-MM`) en que se ganó. */
+  ganadaEn?: string | null;
   /** Con un monto de aguinaldo o Bono 14: el primer día del período que paga. */
   periodoDePrestacion?: string | null;
 }
@@ -142,6 +144,8 @@ export interface ConfiguracionDeCalculo {
   septimoConFalta: 'proporcional' | 'se_pierde';
   /** `planilla.septimo.comision_con_sueldo`: la comisión de quien tiene sueldo por mes o quincena paga su descanso. */
   comisionConSueldo: boolean;
+  /** `planilla.asueto.comision_con_sueldo`: paga el asueto de la comisión a quien además tiene sueldo, jornal o destajo. */
+  asuetoDeComisionConSueldo: boolean;
   /** Hasta qué día de la incapacidad del IGSS se paga un asueto (1 a 3). */
   asuetoEnSuspensionHastaElDia: number;
   /** El permiso con goce cuenta como día y suma a la base del séptimo (PL-DESC-a). */

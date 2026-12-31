@@ -13,7 +13,12 @@ export const TEXTOS_DE_AVISOS_DE_COMISION: Record<string, TextoDeAviso> = {
   },
   comision_sin_asueto: {
     texto:
-      'Hay un asueto en este período y no se calculó aparte la parte de la comisión que le toca. Consúltelo con su contador y, si corresponde, anótela como un monto.',
+      'Hay un asueto en este período y no se calculó aparte la parte de la comisión que le toca. Consúltelo con su contador y, si corresponde, anótela como un monto o encienda su pago en la configuración de Planilla y vuelva a calcular.',
+    gravedad: 'revisar',
+  },
+  comision_asueto_por_periodo: {
+    texto:
+      'El asueto de la comisión se calcula con los días y asuetos de esta planilla. Si la comisión es de todo el mes o de otro período, puede salir de más o no pagarse: revísela con su contador antes de aprobar.',
     gravedad: 'revisar',
   },
   comision_cambia_isr: {
