@@ -784,8 +784,8 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C10** (hecho) | Pantallas de anulación | C9 |
 | **C11** (hecho) | Devolución con nota y los dos caminos de CF (`seguridad`, `contador-guatemala`) | C10 |
 | **C12** (hecho) | `notas_de_venta`: débito y rebaja (`seguridad`, `contador-guatemala`) | C11 |
-| **C13** | Aceptación: cruce con la bandeja, lista de rechazadas y sustitución (`contador-guatemala`) | C9 |
-| **C14** | Cambio de certificador, volver al portal, impedimentos al apagar | C9 |
+| **C13** (hecho) | Aceptación: cruce con la bandeja, lista de rechazadas y sustitución (`contador-guatemala`) | C9 |
+| **C14** (hecho) | Cambio de certificador, volver al portal, impedimentos al apagar | C9 |
 | **C15** | Reportes: certificaciones y anulaciones por usuario, caja y tiempo desde la venta; aviso al dueño | C9 |
 | **C16** | `pruebas-qa`: recorrido con el simulador, y la empresa del portal **sin ningún cambio** | C15 |
 
@@ -1181,9 +1181,7 @@ Devolver de una venta certificada tiene tres caminos, que decide el servidor:
 
 **Restos cerrados antes de C13 (29/12/2026):** el punto 1 (la excepción del dueño se queda; el mensaje y el resumen que
 lee quien autoriza ya lo dicen), más nombres de ficha genérica («C.F.», «Consumidores finales», «Cliente de mostrador»,
-«Clientes varios»), prueba de API del aviso de plazo y del camino completo con otra persona. **Siguen sin programar el
-ajuste del punto 2 y la herencia de la marca del punto 3** (este último, obligatorio antes de la primera empresa que
-certifique).
+«Clientes varios»), prueba de API del aviso de plazo y del camino completo con otra persona. Los puntos 2 y 3 se programaron con C13 (31/12/2026).
 
 #### FEL-C12 (FEL-12): hecho (29/12/2026), servidor y pantallas
 
@@ -1228,6 +1226,45 @@ abono) con los mismos eventos de C6. Rechazada, no cambia nada.
 - Cerrados antes de C13: la rebaja no pasa de lo que queda de las líneas del tratamiento que corrige, la nota de débito
   mayor que la factura se avisa al revisarla y la partida de las notas tiene prueba con Contabilidad encendida.
 - Las pantallas no se han visto en el navegador ni en un teléfono.
+
+#### FEL-C13 (FEL-13): hecho (31/12/2026), servidor y pantallas
+
+- **Aceptación:** «Cruzar con la SAT» compara por autorización lo certificado con la bandeja de la SAT; también se anota a
+  mano (`facturacion-fel.solicitudes.resolver`). Sin acuse ni cruce no se dice «aceptada».
+- **Rechazada:** lista que no se apaga; no se anula, no se devuelve, no lleva notas ni deja bajar su PDF (el XML sí).
+  «Emitir la factura que la sustituye» pide otra con los mismos datos; al certificarse cambia la numeración del
+  documento del Libro y la certificación de la venta, sin segundo ingreso, cargo, recibo ni salida.
+- La sustituta lleva la fecha de la rechazada mientras esté en plazo; si no, la de hoy del mismo mes.
+- **Saldo de una devolución fuera de plazo** (respuesta del 2026-12-29, puntos 2 y 3): lo pagado con ese saldo vuelve con
+  la misma marca al devolver o anular, contando primero el dinero real; en abonos mixtos la marca se calcula del lado
+  prudente. Ajuste `cuentas-por-cobrar.devoluciones.identificacion_del_saldo` (`avisar` o `exigir`) y una ficha genérica
+  no guarda saldo. Migraciones `cuentas-por-cobrar` 0076 a 0079.
+- El punto 2 se aplicó solo a las ventas certificadas y a la rebaja: la empresa del portal no nota cambios.
+
+**Pendientes**
+
+- Una nota que la SAT rechaza no tiene sustitución ni cambia su certificación.
+- La sustitución de una factura de otro mes queda bloqueada (contador).
+- La anulación que queda «por completar» no pasa por la revisión de la ficha del saldo.
+- Falta que `abogado` y contador confirmen la respuesta 2 del 2026-12-28.
+
+#### FEL-C14 (FEL-14): hecho (31/12/2026), servidor y pantallas
+
+- **Cambiar de certificador** (desde la conexión con la que se vende): todas las formas pasan juntas a otra conexión de
+  operación ya activa; lo nunca enviado sale por la nueva, lo incierto se resuelve en la anterior y esta queda
+  `solo_consulta`, por donde salen sus notas y anulaciones. No deja si la nueva no emite un tipo que se vende.
+- **Volver al portal:** se inactivan las formas y se sigue con «Venta con factura».
+- **Al apagar:** Factura electrónica, Ventas y cobros y el Libro de ventas no se apagan con facturas sin terminar de
+  certificar; Factura electrónica tampoco con formas activas que certifican. Apagada, la ficha de una certificada solo
+  ofrece bajar su XML.
+- Permiso `facturacion-fel.conexiones.activar`. Migraciones `facturacion-fel` 0008 y `cuentas-por-cobrar` 0080.
+- La ventana dice antes de confirmar qué formas cambian, cuántas facturas pasan y que no conviene cancelar el contrato
+  anterior hasta que venza el plazo de anular.
+
+**Pendientes**
+
+- Con Ventas y cobros apagado las acciones no se ofrecen; por la ruta, las formas no se moverían.
+- Falta la revisión de `seguridad` y del contador; las pantallas no se han visto en el navegador ni en un teléfono.
 
 ### Después: lo que abre la operación real
 
