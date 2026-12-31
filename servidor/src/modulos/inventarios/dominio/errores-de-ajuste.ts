@@ -28,16 +28,16 @@ export class AprobarLoPropio extends ReglaDeNegocioInfringida {
   readonly codigo = 'aprobar_lo_propio';
 
   constructor() {
-    super('Otra persona debe aprobar este ajuste: quien lo registró no puede aprobarlo.');
+    super('Otra persona, o el dueño nombrado, debe aprobar este ajuste: quien lo registró no puede aprobarlo.');
   }
 }
 
-/** Quien aprueba la pérdida que anotó escribe por qué. */
+/** El dueño que aprueba lo que él mismo registró escribe por qué. */
 export class MotivoParaAprobarLoPropio extends ReglaDeNegocioInfringida {
   readonly codigo = 'motivo_para_aprobar_lo_propio';
 
   constructor() {
-    super('Usted anotó esta pérdida: para aprobarla escriba el motivo, que queda en la auditoría.');
+    super('Usted registró este ajuste: para aprobarlo escriba el motivo, que queda en la auditoría.');
   }
 }
 
@@ -48,9 +48,7 @@ export class AnularLoPropio extends ReglaDeNegocioInfringida {
   constructor(deUnaVentaAnulada: boolean) {
     const hecho = deUnaVentaAnulada ? 'Usted anuló esa venta' : 'Usted registró este ajuste';
     const pedido = deUnaVentaAnulada ? 'anular este ajuste' : 'anularlo';
-    super(
-      `${hecho}: otra persona con permiso para anular ajustes debe ${pedido}. Si trabaja solo, pida a soporte que lo habilite.`,
-    );
+    super(`${hecho}: otra persona con permiso para anular ajustes, o el dueño nombrado, debe ${pedido}.`);
   }
 }
 

@@ -27,7 +27,7 @@ import type { EntradaParaSobrante, OrigenDeEntrada } from '../dominio/costeo/ult
 import type { KardexEnMemoria } from './dobles-del-kardex.js';
 
 /** Los ajustes en memoria: guardan y cambian de estado igual que la base, y arman su DTO con el kardex en memoria. */
-const SIN_APROBACION = { aprobadoEn: null, aprobadoPorNombre: null, autoaprobada: false };
+const SIN_APROBACION = { aprobadoEn: null, aprobadoPorNombre: null, autoaprobada: false, aprobadoPorElDueno: false };
 
 export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjustes {
   readonly guardados = new Map<string, AjusteGuardado>();

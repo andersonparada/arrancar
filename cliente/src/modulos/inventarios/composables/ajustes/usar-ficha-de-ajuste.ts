@@ -25,7 +25,7 @@ function avisarAprobado(avisos: ReturnType<typeof usarAvisos>, aprobado: Ajuste)
 
 /**
  * Aprobar: confirma diciendo qué cambia y, si el servidor la rechaza (mes cerrado, aprobar lo propio), muestra por qué.
- * A quien aprueba la pérdida que anotó le pide además el motivo.
+ * Al dueño que aprueba lo que él mismo registró le pide además el motivo.
  */
 function usarAprobacion(ajusteId: string, ajuste: Ref<Ajuste | null>) {
   const avisos = usarAvisos();

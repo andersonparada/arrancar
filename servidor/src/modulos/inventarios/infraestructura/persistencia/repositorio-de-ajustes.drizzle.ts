@@ -4,6 +4,7 @@ import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   AjusteGuardado,
+  AprobacionDeAjuste,
   CambioDeEstadoDeAjuste,
   CorreccionDeLinea,
   CostoDeLinea,
@@ -79,10 +80,10 @@ export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
     return { ...cabecera, aprobacion: aprobacionDe(fila), lineas: lineas.map(aLinea) };
   }
 
-  async aprobar(id: string, { usuarioId, ahora }: CambioDeEstadoDeAjuste): Promise<void> {
+  async aprobar(id: string, { usuarioId, ahora, porElDueno = false }: AprobacionDeAjuste): Promise<void> {
     await transaccionEnCurso()
       .update(ajustes)
-      .set({ estado: 'aprobado', aprobadoEn: ahora, aprobadoPor: usuarioId })
+      .set({ estado: 'aprobado', aprobadoEn: ahora, aprobadoPor: usuarioId, aprobadoPorElDueno: porElDueno })
       .where(eq(ajustes.id, id));
   }
 

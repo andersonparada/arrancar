@@ -1,3 +1,5 @@
+import { duenosDeEmpresas } from '../../core/autorizacion/contexto.js';
+import type { ContextoEmpresa } from '../../core/compartido/aplicacion/contexto-empresa.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AprobarAjuste } from '../aplicacion/casos-uso/ajustes/aprobar-ajuste.js';
 import type { DependenciasDeAjustes } from '../aplicacion/casos-uso/ajustes/dependencias-de-ajustes.js';
@@ -18,6 +20,15 @@ import { RepositorioDeSoporteYFacturaDrizzle } from '../infraestructura/persiste
 import { dependenciasDelKardex } from './movimientos.js';
 import { tienePermisoEnLaCuenta } from './permisos.js';
 
+/**
+ * La excepción del dueño pide además `ajustes.aprobar`, también al anular, que tiene su propio permiso. Primero se
+ * busca al dueño: la sesión pregunta esto en cada carga y a quien no lo es no hace falta leerle los permisos.
+ */
+const elDuenoPuedeSolo = async (quien: ContextoEmpresa): Promise<boolean> =>
+  (await duenosDeEmpresas.elUsuarioPuedeActuarSolo()) && tienePermisoEnLaCuenta(quien, 'inventarios.ajustes.aprobar');
+
+export const politicaDeAjustes = () => new PoliticaDeAjustesEnConfiguracion(elDuenoPuedeSolo);
+
 export function dependenciasDeAjustes(): DependenciasDeAjustes {
   const fiscal = new DatosFiscalesParaIvaDrizzle();
   return {
@@ -26,9 +37,7 @@ export function dependenciasDeAjustes(): DependenciasDeAjustes {
     consultasDeAjustes: new ConsultasDeAjustesDrizzle(fiscal),
     correcciones: new ConsultasDeCorreccionesDrizzle(),
     fiscal,
-    politica: new PoliticaDeAjustesEnConfiguracion((operador) =>
-      tienePermisoEnLaCuenta(operador, 'inventarios.ajustes.aprobar-perdidas-propias'),
-    ),
+    politica: politicaDeAjustes(),
     soportes: dependenciasCompartidas().documentos,
     soporteYFactura: new RepositorioDeSoporteYFacturaDrizzle(),
   };

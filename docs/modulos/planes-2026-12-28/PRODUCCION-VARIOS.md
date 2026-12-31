@@ -86,7 +86,7 @@ La crítica acierta solo en parte. `inventarios.ajustes.aprobar_lo_propio` ya ex
 
 | Orden | Paso | Al terminar |
 |---|---|---|
-| 1 | INV-DUENO | Quien trabaja solo puede cerrar el mes |
+| 1 | INV-DUENO (**hecho**, 2026-12-31) | Quien trabaja solo puede cerrar el mes |
 | 2 | Contador: producción conjunta y «gasto para vender» | Se puede programar |
 | 3 | PRO-8a a 8d, unidos juntos, con los dos reportes actuales corregidos | |
 | 4 | PRO-8e: pantallas | |
@@ -94,6 +94,23 @@ La crítica acierta solo en parte. `inventarios.ajustes.aprobar_lo_propio` ya ex
 | 6 | Ejemplo de quesería y PRO-8g | **Se puede ofrecer a queserías** |
 | 7 | Contador, INV-MERMA, ejemplo de carnicería y su recorrido | **Se puede ofrecer a carnicerías** |
 | 8 | PRO-8f: reporte de rendimiento | Después de vender |
+
+**INV-DUENO, cómo quedó (2026-12-31).**
+- Se quitó el permiso `inventarios.ajustes.aprobar-perdidas-propias` de PRO-7. La excepción es del dueño vigente
+  nombrado por soporte (`duenosDeEmpresas.elUsuarioPuedeActuarSolo`, que pide que haya cambiado él su contraseña
+  después del nombramiento) y que además tenga `inventarios.ajustes.aprobar`, también al anular.
+- Vale para todo ajuste que él registró (a mano, de conteo, de venta anulada o pérdida): aprobar, anular, corregir el
+  soporte e indicar «No se factura». Al aprobar escribe el motivo, como ya se pedía.
+- Se marca en `inventarios.ajustes.aprobado_por_el_dueno` (migración `0045`). La ficha dice «Aprobado por el dueño, sin
+  otra persona», el reporte de ajustes «(dueño, sin otra persona)» y la auditoría antepone al motivo «Aprobado por el
+  dueño, sin otra persona» o «Hecho por el dueño, sin otra persona».
+- Con `aprobar_lo_propio` encendida no hay excepción: no se pide motivo ni se marca.
+- Al guardar el lote sale «Falta aprobar esta pérdida». «Aprobar ahora» abre la ficha del ajuste, donde se aprueba; no
+  se aprueba sola. A quien no puede se le dice que la aprueba otra persona con permiso o el dueño nombrado.
+- La sesión lleva `inventarios.ajustes.puede_aprobar_lo_propio` para ofrecer el botón.
+
+**Pendiente de INV-DUENO.** La revisión de `seguridad`; verlo en el navegador a 390 px; y un permiso retirado que se
+hubiera asignado a mano en una base de desarrollo queda en `core.rol_permisos` o `core.usuario_permisos` sin efecto.
 
 Un paso y un agente a la vez, como pidió el dueño. PRO-8g incluye Contabilidad encendida y apagada. La prueba con lotes reales se hace con el primer cliente y no frena.
 
@@ -408,7 +425,7 @@ Solo existe para «varios». Lleva política por empresa, admite `delete` y tien
 |---|---|---|
 | `produccion` | `0008_pro8_varios_productos` | Tablas, columnas y checks |
 | `produccion` | `0009_pro8_datos_y_disparador` | Una fila por cada lote con entrada ya hecho, incluidos los anulados, y el disparador |
-| `inventarios` | `0045_pro8_merma_normal` | §9 |
+| `inventarios` | `0046_pro8_merma_normal` | §9 (la `0045` la tomó INV-DUENO) |
 
 Si otro trabajo toma antes esos números, se usa el que siga. Las recetas y lotes actuales quedan en `un_producto`. La fila de los lotes viejos toma su movimiento de la entrada y no lleva precio ni peso.
 

@@ -32,9 +32,11 @@ const ETIQUETAS_DE_ORIGEN: Record<Ajuste['origen'], string> = {
 };
 
 /** Quien lo aprobó; en una venta anulada es quien autorizó la anulación. */
-function detalleDeLaAprobacion({ origen, aprobadoPorNombre, autoaprobada }: Ajuste): [string, string | null] {
+function detalleDeLaAprobacion(ajuste: Ajuste): [string, string | null] {
+  const { origen, aprobadoPorNombre, autoaprobada, aprobadoPorElDueno } = ajuste;
   const etiqueta = origen === 'venta_anulada' ? 'Autorizó' : 'Aprobado por';
   if (!aprobadoPorNombre) return [etiqueta, null];
+  if (aprobadoPorElDueno) return [etiqueta, `${aprobadoPorNombre}. Aprobado por el dueño, sin otra persona`];
   return [etiqueta, autoaprobada ? `${aprobadoPorNombre} (autoaprobada)` : aprobadoPorNombre];
 }
 

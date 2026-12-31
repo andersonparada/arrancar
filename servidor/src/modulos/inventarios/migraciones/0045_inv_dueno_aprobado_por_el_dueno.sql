@@ -1,0 +1,1 @@
+ALTER TABLE "inventarios"."ajustes" ADD COLUMN "aprobado_por_el_dueno" boolean DEFAULT false NOT NULL;

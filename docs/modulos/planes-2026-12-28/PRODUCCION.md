@@ -947,4 +947,7 @@ El informe es `PRO-QA-INFORME.md`; lo que no se corrigió está en `PRO-QA.md`.
 - Sin Ventas, la ficha de la receta no muestra «Preparados y vendidos» ni habla de vender.
 - Sin migraciones ni rutas nuevas.
 
+**Cambio posterior (INV-DUENO, 2026-12-31).** La primera decisión de esta lista ya no vale: el permiso se retiró y solo
+el dueño nombrado aprueba lo suyo (`PRODUCCION-VARIOS.md`, §6).
+
 **Pendiente.** En `PRO-QA.md`.

@@ -28,8 +28,15 @@ export class PoliticaFija implements LectorDePoliticaDeAjustes {
     destinoDelSobrante: 'otros_ingresos',
   };
 
+  /** Si quien pregunta es el dueño nombrado y vigente. */
+  esElDueno = false;
+
   async paraEmpresa(): Promise<PoliticaDeAjuste> {
     return this.politica;
+  }
+
+  async elDuenoPuedeSolo(): Promise<boolean> {
+    return this.esElDueno;
   }
 }
 

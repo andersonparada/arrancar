@@ -1,4 +1,4 @@
-import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 import type { SalidaCorregible } from '../../dominio/correccion-de-salida.js';
 import type { EntradaParaSobrante } from '../../dominio/costeo/ultima-entrada.js';
 import type { AjusteDto, FiltrosDeAjustes } from '../dto/ajuste.dto.js';
@@ -8,12 +8,15 @@ export interface PoliticaDeAjuste {
   requiereAprobacion: boolean;
   aprobarLoPropio: boolean;
   destinoDelSobrante: string;
-  /** Quien pregunta puede aprobar las pérdidas de producción que anotó. */
-  aprobarSusPerdidas?: boolean;
 }
 
 export interface LectorDePoliticaDeAjustes {
-  paraEmpresa(operador: Operador): Promise<PoliticaDeAjuste>;
+  paraEmpresa(contexto: ContextoEmpresa): Promise<PoliticaDeAjuste>;
+  /**
+   * Si quien pregunta es el dueño vigente nombrado por soporte y aprueba ajustes. Deja tomado su nombramiento hasta
+   * el fin de la unidad de trabajo, desde la que se llama.
+   */
+  elDuenoPuedeSolo(contexto: ContextoEmpresa): Promise<boolean>;
 }
 
 /** Los datos fiscales de la empresa que decide el IVA (§6.8). Vive en el Libro de compras. */

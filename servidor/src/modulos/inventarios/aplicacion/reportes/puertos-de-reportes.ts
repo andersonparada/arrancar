@@ -109,6 +109,7 @@ export interface LineaDeAjusteDelReporte {
   aprobadoPorNombre: string | null;
   /** Una sola persona anuló y autorizó la venta (solo en los ajustes por venta anulada). */
   autoaprobada: boolean;
+  aprobadoPorElDueno: boolean;
 }
 
 export interface LecturasDeAjustesDelReporte {

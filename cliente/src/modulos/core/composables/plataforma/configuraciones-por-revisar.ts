@@ -32,7 +32,7 @@ const POR_REVISAR: ConfiguracionPorRevisar[] = [
     claves: ['inventarios.ajustes.aprobar_lo_propio'],
     modulos: ['inventarios'],
     texto:
-      'Aprobar el ajuste de inventario que uno mismo registró: déjelo en «No». Enciéndalo solo si lo lleva una sola persona, con el motivo escrito.',
+      'Aprobar el ajuste de inventario que uno mismo registró: déjelo en «No». El dueño nombrado ya puede aprobar lo suyo.',
   },
 ];
 

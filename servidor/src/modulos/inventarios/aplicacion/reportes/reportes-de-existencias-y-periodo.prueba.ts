@@ -177,6 +177,7 @@ describe('ajustes y faltantes', () => {
       origen: 'venta_anulada',
       aprobadoPorNombre: 'Ana Paz',
       autoaprobada: false,
+      aprobadoPorElDueno: false,
     };
     escenario.lecturas.ajustes = [
       { ...base, causa: 'robo_o_hurto', requiereFactura: false, factura: 'no_aplica' as const, facturaNumero: '' },
@@ -194,6 +195,7 @@ describe('ajustes y faltantes', () => {
         factura: 'anotada' as const,
         facturaNumero: 'A-123',
         autoaprobada: true,
+        aprobadoPorElDueno: false,
       },
       {
         ...base,

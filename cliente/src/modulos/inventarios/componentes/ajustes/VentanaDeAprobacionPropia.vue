@@ -3,7 +3,7 @@ import { RESUMEN_DE_APROBAR_LO_PROPIO } from '../../composables/ajustes/textos-d
 import type { usarFichaDeAjuste } from '../../composables/ajustes/usar-ficha-de-ajuste';
 import VentanaDeMotivo from '../compartido/VentanaDeMotivo.vue';
 
-/** El motivo de quien aprueba la pérdida que anotó; queda en la auditoría. */
+/** El motivo del dueño que aprueba lo que él mismo registró; queda en la auditoría. */
 const props = defineProps<{ titulo: string; aprobacion: ReturnType<typeof usarFichaDeAjuste>['aprobacionPropia'] }>();
 const { edicion, enviando, errores, guardar } = props.aprobacion;
 </script>

@@ -27,13 +27,14 @@ describe('la ficha del lote', () => {
     expect(avisoDePendiente({ ...costos, porPonerAlDia: '40.00' })).toContain('Costos por poner al día');
   });
 
-  it('dice que la pérdida espera que otra persona la apruebe', () => {
+  it('dice que falta aprobar la pérdida y, si no puede quien la anotó, quién puede', () => {
     const con = (estado: string) => textoDeLoPerdido({ perdidas: [{ estado }] } as Lote);
 
-    expect(con('por_aprobar')).toContain('otra persona');
+    expect(con('por_aprobar')).toContain('Falta aprobar esta pérdida');
+    expect(con('por_aprobar')).toContain('otra persona con permiso de aprobar, o el dueño');
     expect(con('aprobado')).toBe('Lo perdido quedó anotado.');
     const propia = textoDeLoPerdido({ perdidas: [{ estado: 'por_aprobar' }] } as Lote, true);
-    expect(propia).toContain('Falta aprobarlo');
+    expect(propia).toContain('Falta aprobar esta pérdida');
     expect(propia).not.toContain('otra persona');
   });
 });

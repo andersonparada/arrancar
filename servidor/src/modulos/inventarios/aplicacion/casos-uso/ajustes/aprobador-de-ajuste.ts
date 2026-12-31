@@ -22,10 +22,11 @@ export interface AprobacionPorOrden {
   referencia: string;
 }
 
-/** Lo que acompaña a una aprobación: la orden de otro módulo o el motivo de quien aprueba la pérdida que anotó. */
+/** Lo que acompaña a una aprobación: la orden de otro módulo o el motivo del dueño que aprueba lo suyo. */
 export interface DatosDeLaAprobacion {
   orden?: AprobacionPorOrden | undefined;
   motivo?: string | undefined;
+  porElDueno?: boolean | undefined;
 }
 
 const vinculosDeLaOrden = (orden?: AprobacionPorOrden) => ({
@@ -92,7 +93,7 @@ export class AprobadorDeAjuste {
   async aprobar(
     operador: Operador,
     ajuste: AjusteGuardado,
-    { orden, motivo }: DatosDeLaAprobacion = {},
+    { orden, motivo, porElDueno }: DatosDeLaAprobacion = {},
   ): Promise<AjusteAprobadoEnElKardex> {
     const { almacen, consultasDeAjustes } = this.dependencias;
     await almacen.bloquear(ajuste.lineas.map((linea) => linea.articuloId));
@@ -101,7 +102,7 @@ export class AprobadorDeAjuste {
     const plan = planDelAjuste(ajuste, armados, orden);
     const registro = await this.registrador.registrar(operador, { plan, articulos });
     await this.completarLineas(armados, registro);
-    await this.dejarAprobado(operador, { ajuste, anterior, orden, motivo });
+    await this.dejarAprobado(operador, { ajuste, anterior, orden, motivo, porElDueno });
     const evento = await this.eventoDe(operador, { ajuste, armados, articulos, registro });
     return { eventos: [evento, ...registro.eventosDeRecalculo], avisos };
   }
@@ -168,8 +169,9 @@ export class AprobadorDeAjuste {
     datos: DatosDeLaAprobacion & { ajuste: AjusteGuardado; anterior: object },
   ): Promise<void> {
     const { ajustes, auditoria } = this.dependencias;
-    const { ajuste, anterior, orden, motivo } = datos;
-    if (!ajuste.aprobacion) await ajustes.aprobar(ajuste.id, { usuarioId: operador.usuarioId, ahora: new Date() });
+    const { ajuste, anterior, orden, motivo, porElDueno } = datos;
+    const aprobacion = { usuarioId: operador.usuarioId, ahora: new Date(), porElDueno };
+    if (!ajuste.aprobacion) await ajustes.aprobar(ajuste.id, aprobacion);
     await auditoria.registrar({
       recurso: RECURSO_DE_AJUSTES,
       registroId: ajuste.id,

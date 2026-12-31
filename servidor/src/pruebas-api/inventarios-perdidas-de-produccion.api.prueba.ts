@@ -8,7 +8,6 @@ import { mediador } from '../modulos/core/mediador/contexto.js';
 import { AlmacenDelKardexDrizzle } from '../modulos/inventarios/infraestructura/persistencia/almacen-del-kardex.drizzle.js';
 import { cuadreDelKardex } from './soporte/cuadre-del-kardex.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import {
   AJUSTES,
   aprobarAjuste,
@@ -143,7 +142,7 @@ describe('quién la aprueba y la deshace', () => {
   it('la aprobada no se deshace al anular el lote sin permiso de anular ajustes', async () => {
     const articuloId = await articuloCon('5');
     const { ajusteId } = await perder(articuloId, '2');
-    expect((await aprobarAjuste(propietario(), ajusteId)).cuerpo.error.codigo).toBe('motivo_para_aprobar_lo_propio');
+    expect((await aprobarAjuste(propietario(), ajusteId)).cuerpo.error.codigo).toBe('aprobar_lo_propio');
     expect((await aprobarAjuste(a.aprobador, ajusteId)).estado).toBe(200);
 
     await expect(anularPerdida(ajusteId, false)).rejects.toMatchObject({ codigo: 'sin_permiso' });
@@ -151,20 +150,14 @@ describe('quién la aprueba y la deshace', () => {
     expect((await ajuste(ajusteId)).estado).toBe('aprobado');
   });
 
-  it('quien tiene acceso total y la anotó la aprueba con motivo, y queda en la auditoría', async () => {
+  it('sin ser el dueño nombrado, quien la anotó no la aprueba ni con acceso total', async () => {
     const articuloId = await articuloCon('5');
     const { ajusteId } = await perder(articuloId, '2');
-    const conMotivo = { motivo: 'Trabajo solo' };
 
-    const aprobado = await propietario().post(`${AJUSTES}/${ajusteId}/aprobar`, conMotivo);
+    const intento = await propietario().post(`${AJUSTES}/${ajusteId}/aprobar`, { motivo: 'Trabajo solo' });
 
-    expect(aprobado.estado, JSON.stringify(aprobado.cuerpo)).toBe(200);
-    expect(aprobado.cuerpo).toMatchObject({ estado: 'aprobado', autoaprobada: true });
-    const auditado = await comoPropietario<{ motivo: string }>(
-      "select motivo from core.auditoria where recurso = 'inventarios.ajustes' and accion = 'autorizar' and registro_id = $1",
-      [ajusteId],
-    );
-    expect(auditado).toEqual([conMotivo]);
+    expect(intento.cuerpo.error.codigo).toBe('aprobar_lo_propio');
+    expect((await aprobarAjuste(a.aprobador, ajusteId)).estado).toBe(200);
   });
 
   it('aprobada sin acta queda «Requiere factura»; completado el soporte, se indica que no se factura', async () => {

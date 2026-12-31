@@ -1,5 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { date, foreignKey, index, integer, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  date,
+  foreignKey,
+  index,
+  integer,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+  boolean,
+} from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
@@ -30,6 +41,8 @@ export const ajustes = esquemaInventarios.table(
     estado: text().$type<EstadoDeAjuste>().notNull().default('por_aprobar'),
     aprobadoEn: timestamp({ withTimezone: true }),
     aprobadoPor: uuid(),
+    /** Lo aprobó el dueño nombrado que lo había registrado, sin otra persona. */
+    aprobadoPorElDueno: boolean().notNull().default(false),
     rechazadoEn: timestamp({ withTimezone: true }),
     rechazadoPor: uuid(),
     motivoDeRechazo: text(),

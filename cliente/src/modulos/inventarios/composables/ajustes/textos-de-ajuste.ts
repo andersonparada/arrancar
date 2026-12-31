@@ -68,13 +68,13 @@ export const AVISO_SIN_DATOS_FISCALES =
 export const AYUDA_DE_MOTIVO = 'Queda registrado en la auditoría. No escriba DPI ni datos personales.';
 
 export const AYUDA_DE_OTRA_PERSONA =
-  'Lo hace otra persona, no quien registró el ajuste, salvo que la empresa permita aprobar lo propio o que usted tenga el permiso para esa excepción.';
+  'Lo hace otra persona, no quien registró el ajuste, salvo que la empresa permita aprobar lo propio o que usted sea el dueño nombrado de la empresa.';
 
-/** El código con que el servidor pide el motivo a quien aprueba la pérdida que anotó. */
+/** El código con que el servidor pide el motivo al dueño que aprueba lo que él mismo registró. */
 export const PIDE_MOTIVO_PARA_APROBAR = 'motivo_para_aprobar_lo_propio';
 
 export const RESUMEN_DE_APROBAR_LO_PROPIO =
-  'Usted anotó esta pérdida. Al aprobarla, el inventario cambia, y queda registrado que la aprobó usted.';
+  'Usted registró este ajuste y lo aprueba como dueño, sin otra persona: el inventario cambia y queda registrado así.';
 
 /** Cómo arreglar la causa de un faltante ya aprobado: en la línea aprobada no se cambia. */
 export function pasosDeCausaEquivocada(conIva: boolean): string[] {
@@ -96,7 +96,7 @@ export function resumenDeAjuste(edicion: EdicionDeAjuste, bodega: string): strin
   const faltantes = edicion.lineas.filter((linea) => linea.tipo === 'faltante').length;
   const sobrantes = edicion.lineas.length - faltantes;
   const partes = [faltantes && `${faltantes} de faltante`, sobrantes && `${sobrantes} de sobrante`].filter(Boolean);
-  return `Se registrará un ajuste con ${lineas(edicion.lineas.length)} (${partes.join(' y ')}) en «${bodega}» con fecha ${formatearFecha(edicion.fecha)}. Si la empresa pide aprobación, el inventario no cambia hasta que otra persona lo apruebe; podrá adjuntar actas y denuncias mientras espera.`;
+  return `Se registrará un ajuste con ${lineas(edicion.lineas.length)} (${partes.join(' y ')}) en «${bodega}» con fecha ${formatearFecha(edicion.fecha)}. Si la empresa pide aprobación, el inventario no cambia hasta que se apruebe; podrá adjuntar actas y denuncias mientras espera.`;
 }
 
 /** Lo que pasa al aprobar un ajuste: el inventario cambia y el costo se calcula con el método de la empresa. */

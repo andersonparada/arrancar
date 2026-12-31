@@ -110,33 +110,36 @@ export function exigirPorAprobar(estado: EstadoDeAjuste): void {
 
 /**
  * La segregación de funciones: quien registró el ajuste no lo aprueba, salvo que la empresa lo permita
- * (`inventarios.ajustes.aprobar_lo_propio`) o que no pida aprobación y se apruebe al registrar.
+ * (`inventarios.ajustes.aprobar_lo_propio`), que no pida aprobación y se apruebe al registrar, o que quien pregunta
+ * sea el dueño nombrado.
  * @throws AprobarLoPropio
  */
 export function exigirOtroAprobador(datos: { creadoPor: string | null; aprobador: string; permitido: boolean }): void {
   exigirOtraPersona(datos, () => new AprobarLoPropio());
 }
 
-/** Lo que la empresa y la persona permiten sobre lo que ella misma registró. */
+/** Las variables de la empresa sobre la segregación de funciones. */
 export interface ReglasDeLoPropio {
   aprobarLoPropio: boolean;
   requiereAprobacion: boolean;
-  /** Tiene el permiso de aprobar las pérdidas de producción que anotó (el de acceso total lo tiene). */
-  aprobarSusPerdidas?: boolean;
 }
 
-const sinSegregacion = ({ aprobarLoPropio, requiereAprobacion }: ReglasDeLoPropio): boolean =>
+export const sinSegregacion = ({ aprobarLoPropio, requiereAprobacion }: ReglasDeLoPropio): boolean =>
   aprobarLoPropio || !requiereAprobacion;
 
-export const permiteLoPropio = (reglas: ReglasDeLoPropio, origen: OrigenDeAjuste): boolean =>
-  sinSegregacion(reglas) || (origen === 'produccion' && reglas.aprobarSusPerdidas === true);
+/** Lo que dicen la ficha y la auditoría cuando el dueño hizo sin otra persona lo que él mismo registró. */
+export const APROBADO_POR_EL_DUENO = 'Aprobado por el dueño, sin otra persona';
+const HECHO_POR_EL_DUENO = 'Hecho por el dueño, sin otra persona';
 
-/** Si aprobar es la excepción de quien trabaja solo: pide motivo y queda en la auditoría. */
-export const apruebaPorExcepcion = (
-  reglas: ReglasDeLoPropio,
-  { creadoPor, origen }: { creadoPor: string | null; origen: OrigenDeAjuste },
-  aprobador: string,
-): boolean => creadoPor === aprobador && !sinSegregacion(reglas) && permiteLoPropio(reglas, origen);
+const marcado = (marca: string, motivo: string | undefined): string => (motivo ? `${marca}. ${motivo}` : marca);
+
+/** El motivo que va a la auditoría de una aprobación: la del dueño lo dice antes de lo que él escribió. */
+export const motivoDeAprobacion = (motivo: string | undefined, porElDueno: boolean): string | undefined =>
+  porElDueno ? marcado(APROBADO_POR_EL_DUENO, motivo) : motivo;
+
+/** El de lo que se hace después de aprobar: anular, corregir el soporte o indicar que no se factura. */
+export const motivoConLoDelDueno = (motivo: string, porElDueno: boolean): string =>
+  porElDueno ? marcado(HECHO_POR_EL_DUENO, motivo) : motivo;
 
 /** La misma segregación para lo que se hace después de aprobar, con el error que corresponda a la acción. */
 export function exigirOtraPersona(

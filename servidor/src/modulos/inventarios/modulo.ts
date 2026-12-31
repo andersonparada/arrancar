@@ -38,6 +38,7 @@ import { atenderOrdenesParaOtrosModulos } from './composicion/otros-modulos.js';
 import { atenderOrdenesDeVenta } from './composicion/ventas.js';
 import { atenderPreguntasDeContabilidad } from './composicion/contabilidad.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
+import { valoresDeSesionDeAjustes } from './composicion/sesion.js';
 // generador: importaciones
 
 /** Existencias, kardex y costeo de la mercadería, materias primas y suministros de la empresa Ver `docs/modulos/inventarios.md`. */
@@ -155,6 +156,7 @@ export const moduloInventarios: DefinicionModulo = {
       alcance: ALCANCE_DE_BODEGAS,
     },
   ],
+  valoresDeSesion: valoresDeSesionDeAjustes,
   configuracion: conEtiquetas(configuracionDeInventarios, ETIQUETAS_DE_INVENTARIOS),
   rutas: rutasDelModulo([
     rutasDeUnidades(),

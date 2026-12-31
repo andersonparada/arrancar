@@ -43,8 +43,10 @@ export interface AjusteDto extends SoporteYFacturaDeAjusteDto {
   aprobadoEn: string | null;
   /** Quien lo aprobó (en una venta anulada, quien autorizó la anulación). */
   aprobadoPorNombre: string | null;
-  /** Cuando una sola persona anuló la venta y autorizó, o anotó la pérdida de producción y la aprobó. */
+  /** Cuando una sola persona anuló la venta y autorizó, o registró el ajuste o la pérdida y lo aprobó sola. */
   autoaprobada: boolean;
+  /** La aprobó el dueño nombrado que la había registrado, sin otra persona. */
+  aprobadoPorElDueno: boolean;
   rechazadoEn: string | null;
   motivoDeRechazo: string | null;
   motivoDeAnulacion: string | null;
