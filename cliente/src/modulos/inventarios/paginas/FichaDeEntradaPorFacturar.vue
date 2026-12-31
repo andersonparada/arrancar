@@ -38,7 +38,8 @@ const { motivo, precio, devolucion, baja, sinFactura } = f;
         @elegir-foto="f.foto.elegir"
       />
       <p v-if="pendiente" class="text-sm text-tierra-600 dark:text-tierra-300">
-        Cuando llegue la factura, regístrela como cualquier compra y líguela desde Por recibir.
+        Cuando venga la factura, regístrela en Compras. Después, en «Por recibir», toque «¿De qué entrada es?» y escoja
+        esta.
       </p>
       <DatosDelRegistro :detalles="datos" />
       <ProductosYMovimientos :lineas="lineas" :posteriores="posteriores" @deshacer="f.deshacer" />

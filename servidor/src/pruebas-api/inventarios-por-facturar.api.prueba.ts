@@ -151,7 +151,7 @@ describe('anotar lo que llegó', () => {
     );
 
     expect(repetido.estado).toBe(409);
-    expect(repetido.cuerpo.error.mensaje).toContain('ese número de vale');
+    expect(repetido.cuerpo.error.mensaje).toContain('ya está anotado');
     expect(despues.estado).toBe(201);
   });
 });

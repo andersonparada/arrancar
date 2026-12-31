@@ -13,7 +13,8 @@ const renglon = defineModel<Precio>({ required: true });
   <div class="space-y-3">
     <CampoTexto
       v-model="renglon.monto"
-      etiqueta="Total de la línea en el vale (Q)"
+      etiqueta="Total de este producto (Q)"
+      ayuda="No el precio de cada uno: 40 sacos a Q280 son Q11,200."
       modo-de-entrada="decimal"
       :error="errorDeMonto"
     />

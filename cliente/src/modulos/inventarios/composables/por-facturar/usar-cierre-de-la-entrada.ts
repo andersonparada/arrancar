@@ -22,7 +22,7 @@ interface Pasos<Edicion> {
   hecho: string;
 }
 
-/** Devolver o dar de baja: se escribe cuánto, se confirma y se envía con una clave por ventana abierta. */
+/** Devolver o marcar que no se va a pagar: se escribe cuánto, se confirma y se envía con una clave por ventana abierta. */
 function usarCierre<Edicion>(pasos: Pasos<Edicion>, alTerminar: () => Promise<void>) {
   const abierta = ref(false);
   const edicion = ref(pasos.nueva(null)) as Ref<Edicion>;
@@ -78,12 +78,12 @@ const BAJA: Pasos<EdicionDeBaja> = {
   }),
   errores: erroresDeBaja,
   confirmacion: {
-    titulo: 'Dar de baja lo que no se va a facturar',
-    mensaje: 'La deuda se quita y queda anotada en la auditoría. La mercadería se queda en la bodega.',
-    textoConfirmar: 'Dar de baja',
+    titulo: 'No se va a pagar',
+    mensaje: 'Ya no aparece como deuda y queda registrado quién lo hizo. El producto se queda en la bodega.',
+    textoConfirmar: 'No se va a pagar',
   },
   enviar: (id, edicion, clave) => apiPorFacturar.darDeBaja(id, datosDeBaja(edicion, clave)),
-  hecho: 'Baja registrada.',
+  hecho: 'Anotado: no se va a pagar.',
 };
 
 export const usarDevolucionSinFactura = (alTerminar: () => Promise<void>) => usarCierre(DEVOLUCION, alTerminar);

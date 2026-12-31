@@ -22,6 +22,8 @@ import { ListarLotesDeArticulo } from '../aplicacion/casos-uso/articulos/listar-
 import { ProponerCodigoDeArticulo } from '../aplicacion/casos-uso/articulos/proponer-codigo-de-articulo.js';
 import { ReemplazarConversionesDeArticulo } from '../aplicacion/casos-uso/articulos/reemplazar-conversiones-de-articulo.js';
 import { CrearArticulo } from '../aplicacion/casos-uso/articulos/crear-articulo.js';
+import { ListarUnidadesEquivalentes } from '../aplicacion/casos-uso/articulos/listar-unidades-equivalentes.js';
+import { CatalogosDelKardexDrizzle } from '../infraestructura/persistencia/catalogos-del-kardex.drizzle.js';
 import { ListarArticulos } from '../aplicacion/casos-uso/articulos/listar-articulos.js';
 import { ObtenerArticulo } from '../aplicacion/casos-uso/articulos/obtener-articulo.js';
 import { ArticulosControlador } from '../http/articulos.controlador.js';
@@ -59,6 +61,11 @@ const casosDeUso = (dependencias: Dependencias) => ({
     conceptos: new ConceptosParaArticulosDrizzle(),
   }),
   listarConversiones: new ListarConversionesDeArticulo(dependencias),
+  listarUnidadesEquivalentes: new ListarUnidadesEquivalentes({
+    ...dependencias,
+    unidades: new ConsultasUnidadesDrizzle(),
+    catalogos: new CatalogosDelKardexDrizzle(),
+  }),
   reemplazarConversiones: new ReemplazarConversionesDeArticulo(dependencias),
   listarLotes: new ListarLotesDeArticulo(dependencias),
   crearLote: new CrearLoteDeArticulo(dependencias),

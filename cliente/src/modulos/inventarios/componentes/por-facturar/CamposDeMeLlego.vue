@@ -20,6 +20,7 @@ const edicion = defineModel<EdicionDeMeLlego>({ required: true });
       etiqueta="Proveedor"
       :opciones="proveedores"
       requerido
+      aviso-en-lista="¿No aparece? Pida que lo registren en Proveedores. Mientras tanto, tómele foto al vale."
       :error="errores.proveedorId"
     />
     <div class="grid gap-3 sm:grid-cols-2">
@@ -30,7 +31,7 @@ const edicion = defineModel<EdicionDeMeLlego>({ required: true });
         requerido
         :error="errores.bodegaId"
       />
-      <CampoTexto v-model="edicion.numeroDeVale" etiqueta="Número de vale" :error="errores.numeroDeVale" />
+      <CampoTexto v-model="edicion.numeroDeVale" etiqueta="Número de vale o envío" :error="errores.numeroDeVale" />
     </div>
     <details :open="!!(errores.fecha || errores.recibidoPor)">
       <summary class="min-h-11 cursor-pointer py-2 text-sm font-medium">Fecha, quién lo recibió y notas</summary>

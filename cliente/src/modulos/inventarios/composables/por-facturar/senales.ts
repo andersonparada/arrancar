@@ -10,8 +10,8 @@ export interface Senal {
 export const ETIQUETAS_DE_SITUACION: Record<SituacionDeLaEntrada, string> = {
   falta_el_precio: 'Falta el precio',
   por_facturar: 'Sin factura',
-  facturada: 'Facturada',
-  dada_de_baja: 'Dada de baja',
+  facturada: 'Con factura',
+  dada_de_baja: 'No se paga',
   devuelta: 'Devuelta',
   anulada: 'Anulada',
 };
@@ -40,7 +40,7 @@ const REGLAS: Regla[] = [
   (e) => si(e.estado === 'vigente' && !e.tieneFoto, 'Sin foto', 'tierra'),
   (e) => si(e.estado === 'vigente' && !e.numeroDeVale, 'Sin vale', 'tierra'),
   (e) => si(e.fotoRepetida, 'Foto repetida', 'rojo'),
-  (e) => si(e.fecha < e.anotadaEl, 'Fecha atrasada', 'trigo'),
+  (e) => si(e.fecha < e.anotadaEl, 'Se anotó después', 'trigo'),
   (e) => si(e.mismaPersona, 'Anotó y cerró la misma persona', 'trigo'),
 ];
 

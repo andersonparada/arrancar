@@ -1,15 +1,14 @@
-import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { lotePermitido } from '../../../dominio/lote.js';
 import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
 import { HayEntradasSinFactura } from './errores.js';
 import type { LineaDeCompra } from '../../../dominio/linea-de-compra.js';
 import type { PlanDeDocumento } from '../../../dominio/plan-de-documento.js';
 import { planesDeRecepcion, type RenglonRecibido } from '../../../dominio/recepcion.js';
 import type { DocumentoDto, RenglonSolicitado, VistaDelKardex } from '../../dto/documento.dto.js';
-import type { RenglonDeRecepcionSolicitado, SolicitudDeRecepcion } from '../../dto/por-recibir.dto.js';
+import type { SolicitudDeRecepcion } from '../../dto/por-recibir.dto.js';
 import { AvisadorDelUmbral } from '../../kardex/avisador-del-umbral.js';
 import { eventoDeRecepcion } from '../../kardex/eventos-de-recepciones.js';
+import { loteDelRenglon } from '../../kardex/lote-nuevo.js';
 import { RegistradorDeDocumento, type ResultadoDeRegistro } from '../../kardex/registrador-de-documento.js';
 import { ResolutorDeRenglones, type RenglonesResueltos } from '../../kardex/resolutor-de-renglones.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
@@ -128,24 +127,12 @@ export class RecibirLineas {
     for (const renglon of solicitud.renglones) {
       solicitados.push({
         articuloId: renglon.articuloId,
-        loteId: await this.loteDe(operador, renglon),
+        loteId: await loteDelRenglon(this.dependencias, operador, renglon),
         cantidad: renglon.cantidad,
         unidadId: renglon.unidadId,
         costoTotal: renglon.monto,
       });
     }
     return this.resolutor.resolver(solicitados);
-  }
-
-  private async loteDe(operador: Operador, renglon: RenglonDeRecepcionSolicitado): Promise<string | null> {
-    if (!renglon.loteNuevo) return renglon.loteId;
-    const { catalogos, lotes } = this.dependencias;
-    const [articulo] = await catalogos.articulos([renglon.articuloId]);
-    if (!articulo) throw new RecursoNoEncontrado('El artículo');
-    const datos = lotePermitido(
-      { manejaLotes: articulo.manejaLotes, manejaVencimiento: articulo.manejaVencimiento ?? false },
-      { ...renglon.loteNuevo, observaciones: null },
-    );
-    return (await lotes.agregar(operador.empresaId, articulo.id, datos)).id;
   }
 }

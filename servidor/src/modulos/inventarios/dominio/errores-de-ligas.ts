@@ -104,7 +104,7 @@ export class AjusteDeUnaBaja extends ReglaDeNegocioInfringida {
   readonly codigo = 'ajuste_de_una_baja';
 
   constructor() {
-    super('Esta rebaja nació de dar de baja mercadería por facturar: deshaga la baja.');
+    super('Esta rebaja nació de marcar «No se va a pagar» mercadería por facturar: deshágalo en su entrada.');
   }
 }
 
@@ -112,7 +112,9 @@ export class HayFacturaPendiente extends ReglaDeNegocioInfringida {
   readonly codigo = 'hay_factura_pendiente';
 
   constructor() {
-    super('Este proveedor tiene una factura con mercadería sin recibir ni ligar: resuélvala antes de dar de baja.');
+    super(
+      'Este proveedor tiene una factura con mercadería sin recibir ni ligar: resuélvala antes de marcar «No se va a pagar».',
+    );
   }
 }
 

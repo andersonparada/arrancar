@@ -1,8 +1,9 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { EntradaPorFacturar, PendientePorFacturar } from '../../servicios/por-facturar.api';
 import { ETIQUETAS_DE_SITUACION, estaPendiente } from './senales';
 import { OPCIONES_DE_BAJA } from './edicion-de-cierres';
+import { textoDeCantidad, textoEnUnidadEscrita } from './en-unidad-escrita';
 
 export function datosDeLaEntrada(entrada: EntradaPorFacturar, verCostos: boolean): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
@@ -10,7 +11,7 @@ export function datosDeLaEntrada(entrada: EntradaPorFacturar, verCostos: boolean
     { etiqueta: 'Estado', valor: ETIQUETAS_DE_SITUACION[entrada.situacion] },
     { etiqueta: 'Fecha en que llegó', valor: formatearFecha(entrada.fecha) },
     { etiqueta: 'Bodega', valor: entrada.bodegaNombre ?? '' },
-    { etiqueta: 'Número de vale', valor: entrada.numeroDeVale ?? 'Sin vale' },
+    { etiqueta: 'Número de vale o envío', valor: entrada.numeroDeVale ?? 'Sin vale' },
     { etiqueta: 'Recibido por', valor: entrada.entregadoA ?? 'No se anotó' },
   ];
   if (verCostos && entrada.ivaEstimado && estaPendiente(entrada))
@@ -25,27 +26,34 @@ export interface LineaDeLaEntrada {
   texto: string;
 }
 
-const conUnidad = (cantidad: string, unidad: string) => `${formatearCantidad(cantidad)} ${unidad}`.trim();
-
 const ORIGENES = { orden: 'de la orden', ultima_compra: 'según la última compra', promedio: 'al promedio' };
 
 const textoDelCosto = (costo: string, origen: PendientePorFacturar['origenDelCosto'] = 'escrito') =>
   `costo ${formatearMonto(costo)}${origen === 'escrito' ? '' : ` (estimado ${ORIGENES[origen]})`}`;
 
+type Renglon = EntradaPorFacturar['renglones'][number];
+
+function textoDeLoQueEntro(entrada: EntradaPorFacturar, r: Renglon, verCostos: boolean): string {
+  const saldo = entrada.porFacturar.find((p) => p.movimientoId === r.movimientoId);
+  const unidades = { base: r.unidadBaseNombre, escrita: r.unidadEscritaSimbolo };
+  const partes = [textoDeCantidad(r, unidades)];
+  if (Number(saldo?.porFacturar ?? '0') > 0)
+    partes.push(`sin factura ${textoEnUnidadEscrita(saldo!.porFacturar, r, unidades)}`);
+  if (verCostos && r.costoTotal) partes.push(textoDelCosto(r.costoTotal, saldo?.origenDelCosto));
+  return partes.join(' · ');
+}
+
 /** Lo que llegó: lo que ya está en la bodega (con lo que falta de factura) y lo que espera precio. */
 export function lineasDeLaEntrada(entrada: EntradaPorFacturar, verCostos = false): LineaDeLaEntrada[] {
-  const enBodega = entrada.renglones.map((r) => {
-    const saldo = entrada.porFacturar.find((p) => p.movimientoId === r.movimientoId);
-    const pendiente = saldo?.porFacturar ?? '0';
-    const partes = [conUnidad(r.cantidad, r.unidadBaseNombre)];
-    if (Number(pendiente) > 0) partes.push(`sin factura ${conUnidad(pendiente, r.unidadBaseNombre)}`);
-    if (verCostos && r.costoTotal) partes.push(textoDelCosto(r.costoTotal, saldo?.origenDelCosto));
-    return { clave: r.movimientoId, nombre: r.articuloNombre, texto: partes.join(' · ') };
-  });
+  const enBodega = entrada.renglones.map((r) => ({
+    clave: r.movimientoId,
+    nombre: r.articuloNombre,
+    texto: textoDeLoQueEntro(entrada, r, verCostos),
+  }));
   const sinPrecio = entrada.sinPrecio.map((r) => ({
     clave: `sin-precio-${r.orden}`,
     nombre: r.articuloNombre,
-    texto: `${conUnidad(r.cantidad, r.unidadBaseNombre)} · falta el precio: no ha entrado a la bodega`,
+    texto: `${textoDeCantidad(r, { base: r.unidadBaseNombre, escrita: r.unidadEscritaSimbolo })} · falta el precio: no ha entrado a la bodega`,
   }));
   return [...enBodega, ...sinPrecio];
 }
@@ -65,7 +73,7 @@ function ligas({ ligas: todas }: EntradaPorFacturar): Posterior[] {
   return [...porId.values()].map((liga) => ({
     clase: 'liga',
     id: liga.ligaId,
-    titulo: 'Ligada a una factura',
+    titulo: 'Ya tiene factura',
     texto: formatearFecha(liga.fecha),
   }));
 }
@@ -76,7 +84,7 @@ export function posterioresDe(entrada: EntradaPorFacturar): Posterior[] {
   const bajas = [...new Map(entrada.bajas.map((b) => [b.bajaId, b])).values()].map((b): Posterior => ({
     clase: 'baja',
     id: b.bajaId,
-    titulo: 'Dada de baja',
+    titulo: 'No se va a pagar',
     texto: `${formatearFecha(b.fecha)} · ${textoDeClase(b.claseDeBaja)} · ${b.motivo}`,
   }));
   const devoluciones = entrada.devoluciones.map((d): Posterior => ({

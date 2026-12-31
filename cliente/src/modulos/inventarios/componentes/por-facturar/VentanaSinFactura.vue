@@ -25,8 +25,7 @@ const emit = defineEmits<{ cerrar: []; consultar: [] }>();
         <p>
           Registre
           <strong>{{ salida.documento === 'factura_especial' ? 'una factura especial' : 'un recibo' }}</strong>
-          donde registra las compras, con la línea marcada como inventario, y después líguelo a esta entrada desde Por
-          recibir.
+          en Compras, marcado como inventario. Después, en «Por recibir», toque «¿De qué entrada es?» y escoja esta.
         </p>
         <p
           v-for="aviso in salida.avisos"

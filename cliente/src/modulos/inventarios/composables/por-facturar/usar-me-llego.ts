@@ -4,6 +4,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { PDF_O_FOTO, problemaDelDocumento } from '@/modulos/core/utilidades/documentos';
 import { apiPorFacturar, type EntradaPorFacturar, type OpcionesParaAnotar } from '../../servicios/por-facturar.api';
 import { REVISE_LOS_CAMPOS } from '../compartido/avisos-del-formulario';
@@ -43,16 +44,28 @@ async function subirFoto({ foto, avisos }: Contexto, entrada: EntradaPorFacturar
 }
 
 function faltantes({ edicion, foto, catalogo }: Contexto): Record<string, string> {
-  const llevaLotes = (id: string | null) => catalogo.articuloDe(id)?.manejaLotes ?? false;
-  const errores = erroresDeMeLlego(edicion.value, llevaLotes);
+  const lotesDe = (id: string | null) => {
+    const articulo = catalogo.articuloDe(id);
+    return { llevaLotes: !!articulo?.manejaLotes, pideVencimiento: !!articulo?.manejaVencimiento };
+  };
+  const errores = erroresDeMeLlego(edicion.value, lotesDe);
   const problema = foto.value ? problemaDelDocumento(foto.value, PDF_O_FOTO) : null;
   return problema ? { ...errores, foto: problema } : errores;
 }
 
+/** En «Me llegó» se habla de productos y la unidad base se dice por su nombre. */
+const opcionesDeProductos = (opciones: { valor: unknown; texto?: string }[]) =>
+  opciones.map((o) => (o.valor === null ? { ...o, texto: 'Elija el producto' } : o)) as OpcionDeRegistro[];
+
+const unidadesEnCampo = (catalogo: CatalogoDeRenglones, articuloId: string | null): OpcionDeRegistro[] =>
+  articuloId
+    ? catalogo.opcionesDeUnidadesDe(articuloId).map((o) => ({ ...o, texto: o.texto?.replace(' (base)', '') }))
+    : [{ valor: null, texto: 'Elija el producto' }];
+
 const nombresDelCatalogo = (catalogo: CatalogoDeRenglones) => ({
   articulos: (id: string | null) => catalogo.articuloDe(id)?.nombre ?? '',
   unidades: (articuloId: string | null, unidadId: string | null) =>
-    (catalogo.opcionesDeUnidadesDe(articuloId).find((o) => o.valor === unidadId)?.texto ?? '').replace(' (base)', ''),
+    unidadesEnCampo(catalogo, articuloId).find((o) => o.valor === unidadId)?.texto ?? '',
 });
 
 async function anotar(contexto: Contexto, clave: string): Promise<void> {
@@ -104,6 +117,18 @@ function usarBodegasYNombres(edicion: Ref<EdicionDeMeLlego>, proveedores: () => 
   return { ...bodegas, nombres };
 }
 
+/** Lo que necesitan los selectores de cada renglón. */
+const usarSelectoresDeRenglon = (catalogo: CatalogoDeRenglones) => ({
+  opcionesDeProductos: computed(() => opcionesDeProductos(catalogo.opcionesDeArticulos.value)),
+  opcionesDeUnidades: (articuloId: string | null) => unidadesEnCampo(catalogo, articuloId),
+  pideVencimiento: (id: string | null) => catalogo.articuloDe(id)?.manejaVencimiento ?? false,
+});
+
+const usarRenglones = (edicion: Ref<EdicionDeMeLlego>) => ({
+  agregar: () => edicion.value.renglones.push(renglonLlegadoNuevo()),
+  quitar: (indice: number) => edicion.value.renglones.splice(indice, 1),
+});
+
 /** «Me llegó»: quién lo trajo, qué y cuánto, la foto del vale y, si lo dice, el precio. */
 export function usarMeLlego() {
   const sesion = usarSesion();
@@ -120,14 +145,14 @@ export function usarMeLlego() {
   const guardar = unaSolaVez<void>(() => anotar({ ...contexto, nombres: bodegas.nombres }, clave));
   return {
     ...{ edicion, foto, catalogo, opciones },
+    ...usarSelectoresDeRenglon(catalogo),
     opcionesDeBodegas: bodegas.opcionesDeBodegas,
     avisoDeReferencias: bodegas.avisoDeReferencias,
     enviando: formulario.enviando,
     errores: formulario.errores,
     verCostos: sesion.puede('inventarios.costos.ver'),
     guardar: () => guardar(),
-    agregar: () => edicion.value.renglones.push(renglonLlegadoNuevo()),
-    quitar: (indice: number) => edicion.value.renglones.splice(indice, 1),
+    ...usarRenglones(edicion),
     alElegirArticulo: (id: string | null) => catalogo.cargarDetalle(id),
   };
 }

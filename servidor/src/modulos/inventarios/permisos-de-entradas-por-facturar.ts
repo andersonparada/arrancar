@@ -21,8 +21,7 @@ export const permisosDeEntradasPorFacturar: DefinicionPermiso[] = [
   {
     clave: 'inventarios.entradas-por-facturar.dar-de-baja',
     requiereModulo: 'libro-de-compras',
-    descripcion:
-      'Dar de baja lo que nunca se facturará: bonificación, regalo o deuda perdonada (además pide ver costos)',
+    descripcion: 'Marcar «No se va a pagar»: bonificación, regalo o deuda perdonada (además pide ver costos)',
   },
 ];
 

@@ -14,27 +14,33 @@ const opciones = [{ valor: null, texto: 'Elija una opción' }, ...OPCIONES_DE_BA
 </script>
 
 <template>
-  <VentanaModal :abierta="abierta" titulo="Dar de baja: no habrá factura" @cerrar="emit('cerrar')">
+  <VentanaModal :abierta="abierta" titulo="No se va a pagar" @cerrar="emit('cerrar')">
     <form id="form-de-baja" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
       <p class="text-sm" role="note">
-        Solo para lo que no se va a facturar. Si fue un error, anule la entrada; si sí se debe, pida un recibo.
+        Es para lo que le regalaron o le perdonaron. El producto se queda en la bodega. Si sí lo va a pagar, use «No me
+        van a dar factura». Si se anotó mal, anule la entrada.
       </p>
       <CantidadesPendientes v-model="edicion.renglones" :errores="errores" />
       <CampoSelector
         v-model="edicion.claseDeBaja"
-        etiqueta="Por qué no habrá factura"
+        etiqueta="Por qué no se va a pagar"
         :opciones="opciones"
         requerido
         :error="errores.claseDeBaja"
       />
       <CampoTexto v-model="edicion.motivo" etiqueta="Qué pasó" requerido multilinea :error="errores.motivo" />
-      <CampoTexto v-model="edicion.soporte" etiqueta="Con qué se comprueba" requerido :error="errores.soporte" />
+      <CampoTexto
+        v-model="edicion.soporte"
+        etiqueta="¿Qué prueba tiene? (mensaje, nota, recibo)"
+        requerido
+        :error="errores.soporte"
+      />
       <CampoTexto v-model="edicion.fecha" etiqueta="Fecha" tipo="date" :error="errores.fecha" />
       <AvisoDeTrabajando :activo="enviando" />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
-      <BotonBase tipo="submit" form="form-de-baja" variante="peligro" :cargando="enviando">Dar de baja</BotonBase>
+      <BotonBase tipo="submit" form="form-de-baja" variante="peligro" :cargando="enviando">No se va a pagar</BotonBase>
     </template>
   </VentanaModal>
 </template>

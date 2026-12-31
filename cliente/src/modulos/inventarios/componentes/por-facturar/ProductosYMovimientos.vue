@@ -13,7 +13,7 @@ const PERMISOS = {
   baja: 'inventarios.entradas-por-facturar.dar-de-baja',
   devolucion: 'inventarios.recepciones.anular',
 } as const;
-const TEXTOS = { liga: 'Desligar', baja: 'Deshacer', devolucion: 'Anular' } as const;
+const TEXTOS = { liga: 'Quitar la factura', baja: 'Deshacer', devolucion: 'Anular' } as const;
 </script>
 
 <template>

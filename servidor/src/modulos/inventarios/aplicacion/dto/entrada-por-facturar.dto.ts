@@ -1,6 +1,7 @@
 import type { ClaseDeBaja } from '../../dominio/baja-por-facturar.js';
 import type { OrigenDelCosto } from '../../dominio/estimacion-de-costo.js';
 import type { SituacionDeLaEntrada } from '../../dominio/entrada-por-facturar.js';
+import type { LoteNuevoSolicitado } from '../kardex/lote-nuevo.js';
 import type { DocumentoDto, EstadoDeDocumentoFiltrado } from './documento.dto.js';
 
 export interface CombustibleDelPrecio {
@@ -18,6 +19,8 @@ export interface PrecioSolicitado {
 export interface RenglonPorFacturarSolicitado {
   articuloId: string;
   loteId: string | null;
+  /** El lote de la etiqueta que todavía no está en el artículo. */
+  loteNuevo?: LoteNuevoSolicitado | null;
   cantidad: string;
   unidadId: string | null;
   precio: PrecioSolicitado | null;
@@ -61,6 +64,8 @@ export interface PendientePorFacturarDto {
   articuloId: string;
   cantidad: string;
   porFacturar: string;
+  /** La unidad en que se anotó; nula si no hubo conversión que mostrar. */
+  unidadEscritaId: string | null;
   origenDelCosto: OrigenDelCosto;
 }
 
@@ -73,6 +78,9 @@ export interface RenglonSinPrecioDto {
   /** En la unidad base. */
   cantidad: string;
   unidadBaseNombre: string;
+  /** Como se anotó. */
+  cantidadEscrita: string;
+  unidadEscritaSimbolo: string;
   montoEscrito: string | null;
   /** Lo demás que se dijo del precio al anotar, para no perderlo al completarlo. */
   precioConIva: boolean;

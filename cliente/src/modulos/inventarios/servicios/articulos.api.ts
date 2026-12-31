@@ -31,6 +31,12 @@ export interface Articulo {
   conceptoDeGastoNombre: string | null;
 }
 
+/** Una unidad de la misma magnitud que la base: se convierte sola, sin configurar nada. */
+export interface UnidadEquivalente {
+  id: string;
+  nombre: string;
+}
+
 export type DatosArticulo = Omit<Articulo, 'id' | 'categoriaNombre' | 'unidadBaseNombre' | 'conceptoDeGastoNombre'>;
 
 /** Cuántas unidades base trae una unidad de empaque del artículo («caja de 24»). */
@@ -104,6 +110,10 @@ export class ApiArticulos {
 
   conversiones(id: string) {
     return this.http.obtener<ConversionDeArticulo[]>(`${RUTA}/${id}/conversiones`);
+  }
+
+  unidadesEquivalentes(id: string) {
+    return this.http.obtener<UnidadEquivalente[]>(`${RUTA}/${id}/unidades-equivalentes`);
   }
 
   /** La lista reemplaza a la anterior. */

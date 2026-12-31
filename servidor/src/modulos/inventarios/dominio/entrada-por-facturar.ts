@@ -10,7 +10,8 @@ import {
 export const AVISO_DE_PEDIR_LA_FACTURA = 'Pida la factura de esta entrega.';
 
 export const AVISO_DE_FALTA_EL_PRECIO =
-  'Falta el precio: la mercadería no entra a la bodega hasta que alguien que vea costos lo escriba.';
+  'Quedó anotado, pero falta el precio de algún producto. Avise a quien lleva los precios: mientras no lo escriba, ' +
+  'nada de este vale entra a la bodega ni se le puede dar salida.';
 
 export const AVISO_DE_FOTO_REPETIDA = 'Esta foto ya se usó en otro vale.';
 

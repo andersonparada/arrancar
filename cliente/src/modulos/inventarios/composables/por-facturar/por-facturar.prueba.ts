@@ -27,7 +27,7 @@ describe('señales de una entrada', () => {
 
     const textos = senalesDe(rara, '2026-12-29').map((s) => s.texto);
 
-    expect(textos).toEqual(['9 días sin factura', 'Sin foto', 'Sin vale', 'Foto repetida', 'Fecha atrasada']);
+    expect(textos).toEqual(['9 días sin factura', 'Sin foto', 'Sin vale', 'Foto repetida', 'Se anotó después']);
   });
 
   it('una cerrada ya no cuenta días', () => {
@@ -43,11 +43,13 @@ describe('señales de una entrada', () => {
   });
 });
 
+const sinLotes = () => ({ llevaLotes: false, pideVencimiento: false });
+
 describe('me llegó', () => {
   it('pide proveedor, bodega, producto y cantidad, y el precio es opcional', () => {
     const nueva = meLlegoNuevo('2026-12-29', 'Ana');
 
-    expect(Object.keys(erroresDeMeLlego(nueva, () => false))).toEqual([
+    expect(Object.keys(erroresDeMeLlego(nueva, sinLotes))).toEqual([
       'proveedorId',
       'bodegaId',
       'renglones.0.articuloId',
@@ -65,19 +67,65 @@ describe('me llegó', () => {
 
     expect(datos).toMatchObject({ recibidoPor: null, numeroDeVale: null, claveDeIdempotencia: 'clave' });
     expect(datos.renglones[0]).toMatchObject({ cantidad: '40', precio: null });
-    expect(resumen).toContain('Agro. Urea: 40 qq.');
-    expect(resumen).toContain('Sin precio');
+    expect(resumen.split('\n').slice(0, 3)).toEqual(['Agro', 'Urea: 40 qq', 'Bodega: Central']);
+    expect(resumen).toContain('último precio conocido');
   });
 
   it('con combustible exige galones', () => {
     const edicion = meLlegoNuevo('2026-12-29', '');
     Object.assign(edicion.renglones[0]!, { monto: '100', combustibleId: 'c' });
 
-    expect(erroresDeMeLlego(edicion, () => false)['renglones.0.galones']).toBeDefined();
+    expect(erroresDeMeLlego(edicion, sinLotes)['renglones.0.galones']).toBeDefined();
   });
 });
 
-describe('devolver, dar de baja y completar el precio', () => {
+describe('lote nuevo al anotar', () => {
+  const conLotes = () => ({ llevaLotes: true, pideVencimiento: true });
+
+  it('pide el lote de la etiqueta y su vencimiento, y lo envía sin lote elegido', () => {
+    const edicion = meLlegoNuevo('2026-12-29', '');
+    Object.assign(edicion.renglones[0]!, { articuloId: 'a', cantidad: '2', conLoteNuevo: true, loteId: 'viejo' });
+
+    const errores = erroresDeMeLlego(edicion, conLotes);
+    Object.assign(edicion.renglones[0]!, { loteCodigo: ' L-9 ', loteVencimiento: '2027-05-01' });
+
+    expect(errores['renglones.0.loteCodigo']).toBeDefined();
+    expect(errores['renglones.0.loteVencimiento']).toBeDefined();
+    expect(datosDeMeLlego(edicion, 'k').renglones[0]).toMatchObject({
+      loteId: null,
+      loteNuevo: { codigo: 'L-9', fechaDeVencimiento: '2027-05-01' },
+    });
+  });
+});
+
+describe('lo anotado en otra unidad', () => {
+  const enQuintales = {
+    renglones: [
+      {
+        ...{ movimientoId: 'm1', articuloNombre: 'Urea', cantidad: '2000.0000', unidadBaseNombre: 'Libra' },
+        ...{ cantidadEscrita: '20.0000', unidadEscritaSimbolo: 'qq' },
+      },
+    ],
+    porFacturar: [{ movimientoId: 'm1', articuloId: 'a1', porFacturar: '1500.0000', unidadEscritaId: 'u-qq' }],
+  };
+
+  it('muestra primero lo escrito y lo pendiente en esa unidad', () => {
+    const [linea] = lineasDeLaEntrada(entrada(enQuintales as never));
+
+    expect(linea!.texto).toBe('20.00 qq (2,000.00 Libra) · sin factura 15.00 qq');
+  });
+
+  it('devolver o no pagar se pide en la unidad en que se anotó', () => {
+    const [renglon] = renglonesPendientes(entrada(enQuintales as never));
+
+    expect(renglon).toMatchObject({ pendiente: '15', unidadNombre: 'qq', unidadId: 'u-qq' });
+    expect(
+      erroresDeDevolucion({ fecha: '', motivo: 'x', seLaLlevo: 'y', renglones: [renglon!] }).renglones,
+    ).toBeDefined();
+  });
+});
+
+describe('devolver, no pagar y completar el precio', () => {
   const renglones = () => renglonesPendientes(entrada());
 
   it('no deja pasar de lo pendiente ni enviar sin cantidades', () => {
@@ -85,7 +133,7 @@ describe('devolver, dar de baja y completar el precio', () => {
     const deMas = { ...sinNada, renglones: renglones().map((r) => ({ ...r, cantidad: '41' })) };
 
     expect(erroresDeDevolucion(sinNada).renglones).toBeDefined();
-    expect(erroresDeDevolucion(deMas).m1).toBe('Solo quedan 40 sin factura.');
+    expect(erroresDeDevolucion(deMas).m1).toBe('Solo quedan 40 qq sin factura.');
   });
 
   it('la baja pide clase, motivo y soporte', () => {
@@ -94,14 +142,20 @@ describe('devolver, dar de baja y completar el precio', () => {
     expect(Object.keys(erroresDeBaja(baja))).toEqual(['renglones', 'claseDeBaja', 'motivo', 'soporte']);
   });
 
-  const anotada = { orden: 1, articuloNombre: 'Diésel', cantidad: '3.0000', unidadBaseNombre: 'gal' };
+  const anotada = {
+    orden: 1,
+    articuloNombre: 'Diésel',
+    cantidad: '3.0000',
+    unidadBaseNombre: 'gal',
+    cantidadEscrita: '3.0000',
+  };
 
   it('completar el precio pide el monto de cada línea', () => {
     const sinPrecio = [{ ...anotada, montoEscrito: null, precioConIva: true, combustibleId: null, galones: null }];
 
     const precios = preciosNuevos(entrada({ sinPrecio: sinPrecio as never }));
 
-    expect(precios[0]).toMatchObject({ orden: 1, nombre: 'Diésel (3 gal)', monto: '' });
+    expect(precios[0]).toMatchObject({ orden: 1, nombre: 'Diésel: 3.00 gal', monto: '' });
     expect(erroresDelPrecio(precios)['1.monto']).toBeDefined();
   });
 

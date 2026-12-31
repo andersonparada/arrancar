@@ -2,7 +2,7 @@ import { AccesoDenegado, RecursoDuplicado } from '../../../../core/compartido/ap
 
 export class ValeRepetido extends RecursoDuplicado {
   constructor() {
-    super('Ya hay una entrada vigente con ese número de vale de este proveedor.');
+    super('Ese vale de este proveedor ya está anotado. Búsquelo en «Llegó sin factura».');
   }
 }
 
@@ -20,7 +20,9 @@ export class PreciosSinPermiso extends AccesoDenegado {
 
 export class CostosSinPermiso extends AccesoDenegado {
   constructor() {
-    super('Ligar la factura o dar de baja muestra y cambia costos: pide también el permiso de ver costos.');
+    super(
+      'Ligar la factura o marcar «No se va a pagar» muestra y cambia costos: pide también el permiso de ver costos.',
+    );
   }
 }
 

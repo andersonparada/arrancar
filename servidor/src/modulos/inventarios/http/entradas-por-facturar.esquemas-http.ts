@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   decimalObligatorio,
   fechaObligatoria,
+  fechaOpcional,
   idObligatorio,
   idOpcional,
   textoObligatorio,
@@ -18,13 +19,22 @@ const precio = z.object({
     .default(null),
 });
 
-const renglon = z.object({
-  articuloId: idObligatorio(),
-  loteId: idOpcional(),
-  cantidad: decimalObligatorio(4),
-  unidadId: idOpcional(),
-  precio: precio.nullish().default(null),
+const loteNuevo = z.object({
+  codigo: textoObligatorio(40),
+  fechaDeVencimiento: fechaOpcional(),
+  fechaDeFabricacion: fechaOpcional(),
 });
+
+const renglon = z
+  .object({
+    articuloId: idObligatorio(),
+    loteId: idOpcional(),
+    loteNuevo: loteNuevo.nullish().default(null),
+    cantidad: decimalObligatorio(4),
+    unidadId: idOpcional(),
+    precio: precio.nullish().default(null),
+  })
+  .refine((r) => !(r.loteId && r.loteNuevo), 'Elija un lote o escriba uno nuevo, no los dos.');
 
 /** La pantalla genera la clave al abrirse: con mala señal el reintento no duplica. */
 const claveDeIdempotencia = z.uuid();

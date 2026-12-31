@@ -1,5 +1,6 @@
 import { sinCerosFinales } from '../compartido/cantidades';
 import type { EntradaPorFacturar, PrecioDelVale } from '../../servicios/por-facturar.api';
+import { textoDeCantidad } from './en-unidad-escrita';
 import { erroresDelPrecioEscrito, esPrecio, precioDe, type PrecioEscrito } from './edicion-de-me-llego';
 
 export interface EdicionDePrecio extends PrecioEscrito {
@@ -11,7 +12,7 @@ export interface EdicionDePrecio extends PrecioEscrito {
 export const preciosNuevos = (entrada: EntradaPorFacturar): EdicionDePrecio[] =>
   entrada.sinPrecio.map((r) => ({
     orden: r.orden,
-    nombre: `${r.articuloNombre} (${sinCerosFinales(r.cantidad)} ${r.unidadBaseNombre})`,
+    nombre: `${r.articuloNombre}: ${textoDeCantidad(r, { base: r.unidadBaseNombre, escrita: r.unidadEscritaSimbolo })}`,
     monto: r.montoEscrito ?? '',
     precioConIva: r.precioConIva,
     combustibleId: r.combustibleId,

@@ -1,4 +1,5 @@
 import { eq, inArray, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { ZONA_HORARIA_POR_OMISION } from '../../../core/compartido/dominio/fecha-local.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
@@ -15,12 +16,15 @@ import { situacionDe } from '../../dominio/entrada-por-facturar.js';
 import { agrupar } from './agrupar.js';
 import { articulos } from './articulos.tablas.js';
 import { documentos } from './documentos.tablas.js';
+import { movimientos } from './movimientos.tablas.js';
 import { cierresDe } from './ligas-de-la-entrada.consulta.js';
 import { FotosDeValesDrizzle } from './fotos-de-vales.drizzle.js';
 import { senalesDe } from './senales-de-la-entrada.consulta.js';
 import { entradasPorFacturar, renglonesSinPrecio } from './por-facturar.tablas.js';
 import { RenglonesPorFacturarDrizzle } from './renglones-por-facturar.drizzle.js';
 import { unidades } from './unidades.tablas.js';
+
+const unidadEscrita = alias(unidades, 'unidad_escrita');
 
 interface Propios {
   proveedorNombre: string;
@@ -59,6 +63,8 @@ const anotados = (documentoIds: string[]) =>
       articuloNombre: articulos.nombre,
       cantidad: renglonesSinPrecio.cantidad,
       unidadBaseNombre: unidades.nombre,
+      cantidadEscrita: renglonesSinPrecio.cantidadEscrita,
+      unidadEscritaSimbolo: unidadEscrita.simbolo,
       montoEscrito: renglonesSinPrecio.montoEscrito,
       precioConIva: renglonesSinPrecio.precioConIva,
       combustibleId: renglonesSinPrecio.combustibleId,
@@ -67,6 +73,7 @@ const anotados = (documentoIds: string[]) =>
     .from(renglonesSinPrecio)
     .innerJoin(articulos, eq(articulos.id, renglonesSinPrecio.articuloId))
     .innerJoin(unidades, eq(unidades.id, articulos.unidadBaseId))
+    .innerJoin(unidadEscrita, eq(unidadEscrita.id, renglonesSinPrecio.unidadEscritaId))
     .where(inArray(renglonesSinPrecio.documentoId, documentoIds))
     .orderBy(renglonesSinPrecio.orden);
 
@@ -76,8 +83,10 @@ const estimacionesDe = (movimientoIds: string[]) =>
       movimientoId: entradasPorFacturar.movimientoId,
       origenDelCosto: entradasPorFacturar.origenDelCosto,
       ivaEstimado: entradasPorFacturar.ivaEstimado,
+      unidadEscritaId: movimientos.unidadEscritaId,
     })
     .from(entradasPorFacturar)
+    .innerJoin(movimientos, eq(movimientos.id, entradasPorFacturar.movimientoId))
     .where(inArray(entradasPorFacturar.movimientoId, movimientoIds));
 
 type Estimacion = Awaited<ReturnType<typeof estimacionesDe>>[number];
@@ -88,6 +97,7 @@ function pendientesDe(saldos: SaldoDeEntrada[], estimaciones: Estimacion[]): Pen
     articuloId: saldo.articuloId,
     cantidad: deDiezmilesimas(saldo.cantidad),
     porFacturar: deDiezmilesimas(porFacturarDe(saldo)),
+    unidadEscritaId: estimaciones[i]!.unidadEscritaId,
     origenDelCosto: estimaciones[i]!.origenDelCosto,
   }));
 }

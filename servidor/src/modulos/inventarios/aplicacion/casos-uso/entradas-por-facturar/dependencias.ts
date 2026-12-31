@@ -1,4 +1,5 @@
 import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacion/documentos-protegidos.js';
+import type { AlmacenDeLotes } from '../../puertos/almacen-de-lotes.js';
 import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex.js';
 import type {
   ConsultasDeEntradasPorFacturar,
@@ -18,4 +19,5 @@ export interface DependenciasDeEntradasPorFacturar extends DependenciasDelKardex
   precios: PreciosAnteriores;
   estimacion: DatosParaEstimarCompras;
   documentosProtegidos: DocumentosProtegidos;
+  lotes: AlmacenDeLotes;
 }

@@ -6,6 +6,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { EdicionDeRenglonLlegado } from '../../composables/por-facturar/edicion-de-me-llego';
+import LoteDelRenglon from './LoteDelRenglon.vue';
 import PrecioDelRenglon from './PrecioDelRenglon.vue';
 
 /** Un producto que llegó: cuál y cuánto; el precio va aparte y es opcional. */
@@ -16,6 +17,7 @@ const props = defineProps<{
   unidades: OpcionDeRegistro[];
   lotes: OpcionDeRegistro[];
   llevaLotes: boolean;
+  pideVencimiento: boolean;
   combustibles: OpcionDeRegistro[];
   verCostos: boolean;
   sePuedeQuitar: boolean;
@@ -26,7 +28,7 @@ const error = computed(() => (campo: string) => props.errores[`renglones.${props
 
 function alElegir(elegido: string | null | undefined): void {
   const id = elegido ?? null;
-  Object.assign(renglon.value, { articuloId: id, unidadId: null, loteId: null });
+  Object.assign(renglon.value, { articuloId: id, unidadId: null, loteId: null, conLoteNuevo: false });
   emit('elegirArticulo', id);
 }
 </script>
@@ -52,13 +54,12 @@ function alElegir(elegido: string | null | undefined): void {
       />
       <CampoSelector v-model="renglon.unidadId" etiqueta="Unidad" :opciones="unidades" :error="error('unidadId')" />
     </div>
-    <CampoSelector
+    <LoteDelRenglon
       v-if="llevaLotes"
-      v-model="renglon.loteId"
-      etiqueta="Lote"
-      :opciones="lotes"
-      requerido
-      :error="error('loteId')"
+      v-model="renglon"
+      :lotes="lotes"
+      :pide-vencimiento="pideVencimiento"
+      :errores="{ lote: error('loteId'), codigo: error('loteCodigo'), vence: error('loteVencimiento') }"
     />
     <details v-if="verCostos" class="rounded-lg" :open="!!(error('monto') || error('galones'))">
       <summary class="min-h-11 cursor-pointer py-2 text-sm font-medium">Precio del vale (opcional)</summary>

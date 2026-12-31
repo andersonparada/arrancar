@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import { formatearCantidad } from '@/modulos/core/utilidades/formato';
+import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
 import type { RenglonPendiente } from '../../composables/por-facturar/edicion-de-cierres';
 
 /** Cuánto de cada producto pendiente; lo que se deja vacío no se toca. */
@@ -16,7 +16,7 @@ const renglones = defineModel<RenglonPendiente[]>({ required: true });
       :key="renglon.movimientoId"
       v-model="renglon.cantidad"
       :etiqueta="`${renglon.articuloNombre}: cuánto (${renglon.unidadNombre})`"
-      :ayuda="`Sin factura: ${formatearCantidad(renglon.pendiente)}`"
+      :ayuda="`Quedan ${formatearCantidadDeInventario(renglon.pendiente)} ${renglon.unidadNombre} sin factura.`"
       modo-de-entrada="decimal"
       :error="errores[renglon.movimientoId]"
     />

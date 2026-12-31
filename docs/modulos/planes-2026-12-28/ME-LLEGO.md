@@ -423,3 +423,21 @@ solo «Por recibir». El aviso de «Por recibir» empareja por nombre del provee
 «Ver la foto» aparece a quien no ve costos aunque no la haya subido, y el servidor la niega con su mensaje. No se probó
 en el navegador con un usuario de permisos recortados. Una base de desarrollo que ya tuviera aplicadas las migraciones
 con los números viejos hay que crearla de nuevo.
+
+### 13.6 Ajustes del agrónomo (31-12-2026)
+
+Los diez cambios necesarios del dictamen de campo; los opcionales no se hicieron.
+
+- **Unidades:** además de la base y los empaques del artículo se ofrecen las de su misma magnitud (quintal, kilo, litro),
+  con `GET /inventarios/articulos/:id/unidades-equivalentes` (`articulos.ver`). Sirve también a entradas, recepciones,
+  ajustes y saldos iniciales.
+- **Lo anotado se muestra como se escribió:** «20.00 qq (2,000.00 Libra)»; devolver y «No se va a pagar» se piden en esa
+  unidad.
+- **Lote nuevo** al anotar («Es un lote nuevo», lote de la etiqueta y vencimiento), como en «Por recibir».
+- **«Dar de baja» se llama «No se va a pagar»** y el estado, «No se paga». Permisos, rutas y tablas no cambian.
+- Aviso de «falta el precio», resumen con la bodega y un producto por renglón, «Total de este producto (Q)», instrucciones
+  para la factura, proveedor que no aparece y las palabras del dictamen.
+
+**Pendiente.** Que el `representante-del-usuario` confirme «No se va a pagar» (el agrónomo lo recomienda) y si un insumo
+sin precio puede salir de bodega (recomienda que no). Que `contador-guatemala` diga si el aviso «Sin factura no hay
+crédito de IVA…» aplica cuando se recomienda factura especial.

@@ -13,6 +13,7 @@ import { exigirRenglones, type PlanDeDocumento } from '../../../dominio/plan-de-
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { EntradaPorFacturarDto, SolicitudDeEntradaPorFacturar } from '../../dto/entrada-por-facturar.dto.js';
 import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
+import { loteDelRenglon } from '../../kardex/lote-nuevo.js';
 import { ResolutorDeRenglones, type RenglonesResueltos } from '../../kardex/resolutor-de-renglones.js';
 import type { RenglonSinPrecio } from '../../puertos/entradas-por-facturar.js';
 import { entradaSegunLaVista, huellaDe, yaGuardado } from './apoyo.js';
@@ -91,7 +92,7 @@ export class RegistrarEntradaPorFacturar {
     const numeroDeVale = numeroDeValeNormalizado(solicitud.numeroDeVale);
     await this.exigirProveedorYVale(solicitud.proveedorId, numeroDeVale);
     await this.dependencias.almacen.bloquear(solicitud.renglones.map((r) => r.articuloId));
-    const pedidos = solicitud.renglones.map((r) => ({ ...r, costoTotal: r.precio?.monto ?? null }));
+    const pedidos = await this.pedidos(operador, solicitud);
     const resueltos = await this.resolutor.resolver(pedidos);
     const porEstimar = resueltos.renglones.map((renglon, i) => ({ renglon, precio: solicitud.renglones[i]!.precio }));
     const { lineas, aviso } = await this.estimador.estimar(operador, { ...solicitud, lineas: porEstimar });
@@ -103,6 +104,16 @@ export class RegistrarEntradaPorFacturar {
       renglones: lineas.map((linea) => linea.renglon),
     });
     return { solicitud, resueltos, lineas, plan, aviso };
+  }
+
+  /** Crea los lotes que se escribieron en la etiqueta y deja cada renglón con su lote y su monto. */
+  private async pedidos(operador: Operador, { renglones }: SolicitudDeEntradaPorFacturar) {
+    const pedidos = [];
+    for (const renglon of renglones) {
+      const loteId = await loteDelRenglon(this.dependencias, operador, renglon);
+      pedidos.push({ ...renglon, loteId, costoTotal: renglon.precio?.monto ?? null });
+    }
+    return pedidos;
   }
 
   private async exigirProveedorYVale(proveedorId: string, numeroDeVale: string | null): Promise<void> {

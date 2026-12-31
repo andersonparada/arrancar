@@ -3,33 +3,49 @@ import type {
   DatosDeBaja,
   DatosDeDevolucionSinFactura,
   EntradaPorFacturar,
+  PendientePorFacturar,
 } from '../../servicios/por-facturar.api';
 import { esCantidad } from './edicion-de-me-llego';
+import { aLaUnidadEscrita, fueConvertida } from './en-unidad-escrita';
 
-/** Un artículo de la entrada del que todavía se puede devolver o dar de baja algo. */
+/** Un artículo de la entrada del que todavía se puede devolver o marcar como «No se va a pagar». */
 export interface RenglonPendiente {
   movimientoId: string;
   articuloNombre: string;
   unidadNombre: string;
+  /** La unidad en que se anotó; nula es la base del artículo. */
+  unidadId: string | null;
+  /** Lo que queda, en esa unidad. */
   pendiente: string;
   /** Lo que escribe la persona. */
   cantidad: string;
 }
 
-export function renglonesPendientes(entrada: EntradaPorFacturar): RenglonPendiente[] {
-  return entrada.porFacturar
-    .filter((p) => Number(p.porFacturar) > 0)
-    .map((p) => {
-      const renglon = entrada.renglones.find((r) => r.movimientoId === p.movimientoId);
-      return {
-        movimientoId: p.movimientoId,
-        articuloNombre: renglon?.articuloNombre ?? '',
-        unidadNombre: renglon?.unidadBaseNombre ?? '',
-        pendiente: p.porFacturar,
-        cantidad: '',
-      };
-    });
+type RenglonDeLaEntrada = EntradaPorFacturar['renglones'][number];
+
+/** Lo pendiente en la unidad en que se anotó; sin conversión, en la base del artículo. */
+function enSuUnidad(renglon: RenglonDeLaEntrada, saldo: PendientePorFacturar) {
+  if (!fueConvertida(renglon) || !saldo.unidadEscritaId)
+    return { unidadNombre: renglon.unidadBaseNombre, unidadId: null, pendiente: saldo.porFacturar };
+  return {
+    unidadNombre: renglon.unidadEscritaSimbolo ?? '',
+    unidadId: saldo.unidadEscritaId,
+    pendiente: aLaUnidadEscrita(saldo.porFacturar, renglon),
+  };
 }
+
+function pendienteDe(entrada: EntradaPorFacturar, saldo: PendientePorFacturar): RenglonPendiente {
+  const renglon = entrada.renglones.find((r) => r.movimientoId === saldo.movimientoId)!;
+  return {
+    movimientoId: saldo.movimientoId,
+    articuloNombre: renglon.articuloNombre,
+    ...enSuUnidad(renglon, saldo),
+    cantidad: '',
+  };
+}
+
+export const renglonesPendientes = (entrada: EntradaPorFacturar): RenglonPendiente[] =>
+  entrada.porFacturar.filter((p) => Number(p.porFacturar) > 0).map((p) => pendienteDe(entrada, p));
 
 type Errores = Record<string, string>;
 
@@ -41,7 +57,7 @@ export function erroresDeCantidades(renglones: RenglonPendiente[]): Errores {
   for (const r of escritos) {
     if (!esCantidad(r.cantidad)) errores[r.movimientoId] = 'Escriba un número mayor que cero.';
     else if (Number(r.cantidad) > Number(r.pendiente))
-      errores[r.movimientoId] = `Solo quedan ${Number(r.pendiente)} sin factura.`;
+      errores[r.movimientoId] = `Solo quedan ${Number(r.pendiente)} ${r.unidadNombre} sin factura.`;
   }
   return errores;
 }
@@ -49,7 +65,7 @@ export function erroresDeCantidades(renglones: RenglonPendiente[]): Errores {
 const cantidades = (renglones: RenglonPendiente[]) =>
   renglones
     .filter((r) => r.cantidad.trim())
-    .map((r) => ({ movimientoDeEntradaId: r.movimientoId, cantidad: r.cantidad.trim() }));
+    .map((r) => ({ movimientoDeEntradaId: r.movimientoId, cantidad: r.cantidad.trim(), unidadId: r.unidadId }));
 
 export interface EdicionDeDevolucion {
   fecha: string;
@@ -74,9 +90,9 @@ export const datosDeDevolucion = (edicion: EdicionDeDevolucion, clave: string): 
 });
 
 export const OPCIONES_DE_BAJA: { valor: ClaseDeBaja; texto: string }[] = [
-  { valor: 'bonificacion', texto: 'Bonificación de una compra (baja el costo)' },
+  { valor: 'bonificacion', texto: 'Me dieron de más por comprar (bonificación)' },
   { valor: 'deuda_perdonada', texto: 'Me perdonaron la deuda o ya no la cobran' },
-  { valor: 'regalo', texto: 'Regalo sin compra' },
+  { valor: 'regalo', texto: 'Me lo regalaron, sin comprar nada' },
 ];
 
 export interface EdicionDeBaja {
@@ -89,9 +105,9 @@ export interface EdicionDeBaja {
 
 export function erroresDeBaja(edicion: EdicionDeBaja): Errores {
   const errores = erroresDeCantidades(edicion.renglones);
-  if (!edicion.claseDeBaja) errores.claseDeBaja = 'Elija por qué no habrá factura.';
+  if (!edicion.claseDeBaja) errores.claseDeBaja = 'Elija por qué no se va a pagar.';
   if (!edicion.motivo.trim()) errores.motivo = 'Explique qué pasó.';
-  if (!edicion.soporte.trim()) errores.soporte = 'Escriba con qué se comprueba (nota, mensaje, recibo).';
+  if (!edicion.soporte.trim()) errores.soporte = 'Escriba qué prueba tiene (mensaje, nota o recibo).';
   return errores;
 }
 

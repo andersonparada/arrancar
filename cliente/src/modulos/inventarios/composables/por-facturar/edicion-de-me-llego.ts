@@ -16,6 +16,10 @@ export interface EdicionDeRenglonLlegado extends PrecioEscrito {
   cantidad: string;
   unidadId: string | null;
   loteId: string | null;
+  /** «Es un lote nuevo»: viene en la etiqueta y aún no está en el artículo. */
+  conLoteNuevo: boolean;
+  loteCodigo: string;
+  loteVencimiento: string;
 }
 
 export interface EdicionDeMeLlego {
@@ -36,6 +40,9 @@ export const renglonLlegadoNuevo = (): EdicionDeRenglonLlegado => ({
   cantidad: '',
   unidadId: null,
   loteId: null,
+  conLoteNuevo: false,
+  loteCodigo: '',
+  loteVencimiento: '',
   monto: '',
   precioConIva: true,
   combustibleId: null,
@@ -72,22 +79,41 @@ export function erroresDelPrecioEscrito({ monto, combustibleId, galones }: Preci
   return combustibleId && !esCantidad(galones) ? { galones: 'Escriba los galones.' } : {};
 }
 
-export function erroresDelRenglon(renglon: EdicionDeRenglonLlegado, indice: number, llevaLotes: boolean): Errores {
-  const errores = erroresDelPrecioEscrito(renglon);
+/** Lo que pide el artículo elegido sobre sus lotes. */
+export interface LotesDelArticulo {
+  llevaLotes: boolean;
+  pideVencimiento: boolean;
+}
+
+function erroresDelLote(renglon: EdicionDeRenglonLlegado, lotes: LotesDelArticulo): Errores {
+  if (!lotes.llevaLotes) return {};
+  if (!renglon.conLoteNuevo) return renglon.loteId ? {} : { loteId: 'Elija el lote o marque «Es un lote nuevo».' };
+  const errores: Errores = {};
+  if (!renglon.loteCodigo.trim()) errores.loteCodigo = 'Escriba el lote que viene en la etiqueta.';
+  if (lotes.pideVencimiento && !renglon.loteVencimiento) errores.loteVencimiento = 'Escriba cuándo vence.';
+  return errores;
+}
+
+export function erroresDelRenglon(renglon: EdicionDeRenglonLlegado, indice: number, lotes: LotesDelArticulo): Errores {
+  const errores = { ...erroresDelPrecioEscrito(renglon), ...erroresDelLote(renglon, lotes) };
   if (!renglon.articuloId) errores.articuloId = 'Elija el producto que llegó.';
   if (!esCantidad(renglon.cantidad)) errores.cantidad = 'Escriba cuánto llegó, con un número mayor que cero.';
-  if (llevaLotes && !renglon.loteId) errores.loteId = 'Elija el lote; si es nuevo, créelo en el artículo.';
   return Object.fromEntries(Object.entries(errores).map(([campo, texto]) => [`renglones.${indice}.${campo}`, texto]));
 }
 
-export function erroresDeMeLlego(edicion: EdicionDeMeLlego, llevaLotes: (id: string | null) => boolean): Errores {
+export function erroresDeMeLlego(edicion: EdicionDeMeLlego, lotesDe: (id: string | null) => LotesDelArticulo): Errores {
   const errores: Errores = {};
   if (!edicion.proveedorId) errores.proveedorId = 'Elija quién lo trajo.';
   if (!edicion.bodegaId) errores.bodegaId = 'Elija a qué bodega entra.';
   if (!edicion.fecha) errores.fecha = 'Escriba la fecha en que llegó.';
-  edicion.renglones.forEach((r, i) => Object.assign(errores, erroresDelRenglon(r, i, llevaLotes(r.articuloId))));
+  edicion.renglones.forEach((r, i) => Object.assign(errores, erroresDelRenglon(r, i, lotesDe(r.articuloId))));
   return errores;
 }
+
+const loteNuevoDe = ({ conLoteNuevo, loteCodigo, loteVencimiento }: EdicionDeRenglonLlegado) =>
+  conLoteNuevo
+    ? { codigo: loteCodigo.trim(), fechaDeVencimiento: textoONulo(loteVencimiento), fechaDeFabricacion: null }
+    : null;
 
 export const datosDeMeLlego = (edicion: EdicionDeMeLlego, clave: string): DatosDeMeLlego => ({
   fecha: edicion.fecha,
@@ -99,7 +125,8 @@ export const datosDeMeLlego = (edicion: EdicionDeMeLlego, clave: string): DatosD
   claveDeIdempotencia: clave,
   renglones: edicion.renglones.map((r) => ({
     articuloId: r.articuloId ?? '',
-    loteId: r.loteId,
+    loteId: r.conLoteNuevo ? null : r.loteId,
+    loteNuevo: loteNuevoDe(r),
     cantidad: r.cantidad.trim(),
     unidadId: r.unidadId,
     precio: precioDe(r),
@@ -113,14 +140,14 @@ interface Nombres {
   unidades: (articuloId: string | null, unidadId: string | null) => string;
 }
 
-/** Lo que va a pasar, para confirmarlo en una mirada. */
+/** Lo que va a pasar, para confirmarlo en una mirada: un producto por renglón y la bodega siempre. */
 export function resumenDeMeLlego(edicion: EdicionDeMeLlego, nombres: Nombres): string {
   const lineas = edicion.renglones.map(
     (r) => `${nombres.articulos(r.articuloId)}: ${r.cantidad.trim()} ${nombres.unidades(r.articuloId, r.unidadId)}`,
   );
   const sinPrecio = edicion.renglones.some((r) => !r.monto.trim());
   const destino = sinPrecio
-    ? 'Sin precio en el vale, se usa el último precio que se conozca; si no hay ninguno, no entra a la bodega hasta que se escriba.'
-    : `Entra a ${nombres.bodega} y queda por facturar.`;
-  return `${nombres.proveedor}. ${lineas.join('; ')}. ${destino}`;
+    ? 'Se usará el último precio conocido. Si algún producto no tiene, nada entra a la bodega hasta que alguien lo escriba.'
+    : 'Entra a la bodega y queda por facturar.';
+  return [nombres.proveedor, ...lineas, `Bodega: ${nombres.bodega}`, destino].join('\n');
 }

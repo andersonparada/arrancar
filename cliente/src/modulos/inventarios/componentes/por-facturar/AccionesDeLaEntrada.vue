@@ -43,7 +43,7 @@ const vigente = computed(() => props.entrada.estado === 'vigente');
         </BotonBase>
       </span>
       <span v-if="enBodegaSinFactura && verCostos" v-permiso="'inventarios.entradas-por-facturar.dar-de-baja'">
-        <BotonBase variante="secundario" :icono="PackageMinus" @click="emit('baja')">Dar de baja</BotonBase>
+        <BotonBase variante="secundario" :icono="PackageMinus" @click="emit('baja')">No se va a pagar</BotonBase>
       </span>
     </template>
     <span v-if="vigente" v-permiso="'inventarios.recepciones.anular'">

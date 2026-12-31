@@ -85,8 +85,7 @@ export class DarDeBaja {
     await this.exigirDeOtro(operador, entrada.id);
     if (await this.dependencias.bajas.hayFacturaPendiente(entrada.proveedorId!)) throw new HayFacturaPendiente();
     const hoy = await this.dependencias.reloj.hoy(operador);
-    if (fecha > hoy || fecha < entrada.fecha)
-      throw new BajaInvalida('La fecha de la baja va entre la de la entrada y hoy.');
+    if (fecha > hoy || fecha < entrada.fecha) throw new BajaInvalida('La fecha va entre la de la entrada y hoy.');
     await exigirMesAbierto(this.dependencias, operador, fecha);
     return entrada;
   }

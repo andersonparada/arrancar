@@ -19,6 +19,7 @@ import { RepositorioDeEntradasPorFacturarDrizzle } from '../infraestructura/pers
 import { BajasPorFacturarDrizzle } from '../infraestructura/persistencia/bajas-por-facturar.drizzle.js';
 import { ConsultasDeRecepcionesDrizzle } from '../infraestructura/persistencia/consultas-de-recepciones.drizzle.js';
 import { LigasPorFacturarDrizzle } from '../infraestructura/persistencia/ligas-por-facturar.drizzle.js';
+import { AlmacenDeLotesDrizzle } from '../infraestructura/persistencia/almacen-de-lotes.drizzle.js';
 import { dependenciasDelKardex } from './movimientos.js';
 
 export function dependenciasDeEntradasPorFacturar(): DependenciasDeEntradasPorFacturar {
@@ -32,6 +33,7 @@ export function dependenciasDeEntradasPorFacturar(): DependenciasDeEntradasPorFa
     precios: new PreciosAnterioresDrizzle(),
     estimacion: new DatosParaEstimarEnMediador(),
     documentosProtegidos: dependenciasCompartidas().documentos,
+    lotes: new AlmacenDeLotesDrizzle(),
   };
 }
 

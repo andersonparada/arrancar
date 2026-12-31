@@ -4,7 +4,7 @@ import type { PeticionDeMotivo } from './usar-motivo-de-la-ficha';
 
 export const peticionDeAnular = (entrada: EntradaPorFacturar): PeticionDeMotivo => ({
   titulo: `Anular la entrada n.º ${entrada.numero}`,
-  resumen: 'Es para lo que se anotó por error: lo que entró a la bodega se revierte.',
+  resumen: 'Es para lo que se anotó por error: lo que entró sale de la bodega.',
   textoDelBoton: 'Anular la entrada',
   hecho: 'Entrada anulada.',
   hacer: (motivo) => apiPorFacturar.anular(entrada.id, motivo),
@@ -12,16 +12,16 @@ export const peticionDeAnular = (entrada: EntradaPorFacturar): PeticionDeMotivo 
 
 const DESHACER: Record<ClaseDeMovimientoPosterior, Omit<PeticionDeMotivo, 'hacer'>> = {
   liga: {
-    titulo: 'Desligar la factura',
+    titulo: 'Quitar la factura',
     resumen: 'La factura y la entrada vuelven a quedar pendientes.',
-    textoDelBoton: 'Desligar',
-    hecho: 'Factura desligada.',
+    textoDelBoton: 'Quitar la factura',
+    hecho: 'Factura quitada.',
   },
   baja: {
-    titulo: 'Deshacer la baja',
+    titulo: 'Deshacer «No se va a pagar»',
     resumen: 'La deuda vuelve a quedar pendiente de factura.',
-    textoDelBoton: 'Deshacer la baja',
-    hecho: 'Baja deshecha.',
+    textoDelBoton: 'Deshacer',
+    hecho: 'La deuda vuelve a estar pendiente.',
   },
   devolucion: {
     titulo: 'Anular la devolución',

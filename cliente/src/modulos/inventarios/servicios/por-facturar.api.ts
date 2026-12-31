@@ -12,6 +12,7 @@ export interface PendientePorFacturar {
   articuloId: string;
   cantidad: string;
   porFacturar: string;
+  unidadEscritaId: string | null;
   origenDelCosto: 'escrito' | 'orden' | 'ultima_compra' | 'promedio';
 }
 
@@ -22,6 +23,8 @@ export interface RenglonSinPrecio {
   articuloNombre: string;
   cantidad: string;
   unidadBaseNombre: string;
+  cantidadEscrita: string;
+  unidadEscritaSimbolo: string;
   montoEscrito: string | null;
   precioConIva: boolean;
   combustibleId: string | null;
@@ -95,6 +98,7 @@ export interface DatosDeMeLlego {
   renglones: {
     articuloId: string;
     loteId: string | null;
+    loteNuevo: { codigo: string; fechaDeVencimiento: string | null; fechaDeFabricacion: null } | null;
     cantidad: string;
     unidadId: string | null;
     precio: PrecioDelVale | null;
@@ -106,7 +110,7 @@ export interface DatosDeDevolucionSinFactura {
   motivo: string;
   seLaLlevo: string;
   claveDeIdempotencia: string;
-  renglones: { movimientoDeEntradaId: string; cantidad: string }[];
+  renglones: { movimientoDeEntradaId: string; cantidad: string; unidadId: string | null }[];
 }
 
 export interface DatosDeBaja {
@@ -115,7 +119,7 @@ export interface DatosDeBaja {
   motivo: string;
   soporte: string;
   claveDeIdempotencia: string;
-  renglones: { movimientoDeEntradaId: string; cantidad: string }[];
+  renglones: { movimientoDeEntradaId: string; cantidad: string; unidadId: string | null }[];
 }
 
 export interface DatosDeLiga {

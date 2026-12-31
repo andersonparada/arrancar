@@ -50,6 +50,11 @@ function rutasDeConversionesYLotes(app: Aplicacion, controlador: ArticulosContro
     preHandler: editar,
     handler: controlador.reemplazarConversiones,
   });
+  app.get(`${RUTA}/:articuloId/unidades-equivalentes`, {
+    schema: conId,
+    preHandler: ver,
+    handler: controlador.listarUnidadesEquivalentes,
+  });
   app.get(`${RUTA}/:articuloId/lotes`, { schema: conId, preHandler: ver, handler: controlador.listarLotes });
   app.post(`${RUTA}/:articuloId/lotes`, {
     schema: { ...conId, body: esquemaLote },
