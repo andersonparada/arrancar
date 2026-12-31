@@ -44,8 +44,8 @@ export function pagoDto(diario: DiarioDelGoce): PagoDelGoceDto {
 }
 
 /** Lo que conviene mirar del dinero; solo se le dice a quien ve montos. */
-export function avisosDelDiario({ tramos, vigente, sinHistorial }: DiarioDelGoce): AvisoDelGoce[] {
-  const avisos: AvisoDelGoce[] = [];
+export function avisosDelDiario({ tramos, vigente, sinHistorial, avisosDeComision }: DiarioDelGoce): AvisoDelGoce[] {
+  const avisos: AvisoDelGoce[] = [...avisosDeComision];
   if (sinHistorial) avisos.push({ codigo: 'diario_sin_historial', detalle: null });
   if (vigente !== null && tramos.some(({ diario }) => esMenor(diario, vigente))) {
     avisos.push({ codigo: 'diario_menor_que_vigente', detalle: deCentavos(aEntero(vigente)) });

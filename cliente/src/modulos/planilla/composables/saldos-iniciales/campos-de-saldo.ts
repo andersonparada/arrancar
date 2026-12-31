@@ -26,8 +26,16 @@ export const GRUPOS_DE_CAMPOS: GrupoDeCampos[] = [
     titulo: 'Para aguinaldo y Bono 14',
     descripcion: 'Lo que la persona ya había ganado antes del corte y lo que se le debe de los períodos anteriores.',
     campos: [
-      { clave: 'ordinarioDesdeDic', etiqueta: 'Ordinario desde el 1 de diciembre', ayuda: 'Para el aguinaldo.' },
-      { clave: 'ordinarioDesdeJul', etiqueta: 'Ordinario desde el 1 de julio', ayuda: 'Para el Bono 14.' },
+      {
+        clave: 'ordinarioDesdeDic',
+        etiqueta: 'Ordinario desde el 1 de diciembre',
+        ayuda: 'Para el aguinaldo. Si cobra comisión, incluya las comisiones y su día de descanso.',
+      },
+      {
+        clave: 'ordinarioDesdeJul',
+        etiqueta: 'Ordinario desde el 1 de julio',
+        ayuda: 'Para el Bono 14. Si cobra comisión, incluya las comisiones y su día de descanso.',
+      },
       {
         clave: 'diasSuspendidosDesdeDic',
         etiqueta: 'Días suspendidos desde el 1 de diciembre',
@@ -81,7 +89,11 @@ export const GRUPOS_DE_CAMPOS: GrupoDeCampos[] = [
           'Del año de servicio que aún no cumple. No los reste de los pendientes. Ejemplo: cumple año en marzo, no se le debe nada y en diciembre salió 5 días: aquí 5 y en pendientes 0.',
         esDias: true,
       },
-      { clave: 'promedioDiarioDeVacaciones', etiqueta: 'Promedio diario de vacaciones' },
+      {
+        clave: 'promedioDiarioDeVacaciones',
+        etiqueta: 'Promedio diario de vacaciones',
+        ayuda: 'Si cobra comisión, el promedio debe incluir las comisiones y su día de descanso.',
+      },
     ],
   },
   {

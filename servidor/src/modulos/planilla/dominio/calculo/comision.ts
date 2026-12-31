@@ -24,7 +24,10 @@ export const esComision = ({ naturaleza, claveDeSistema, monto }: LineaCalculada
   naturaleza === 'comision' && !CLAVES_DE_COMISION.has(claveDeSistema ?? '') && monto > 0;
 
 /** Sueldo por mes o quincena (también el de un mixto): la ley da por incluido su descanso (CT art. 129). */
-export const tieneSueldoPorMesOQuincena = ({ tipoDePago, unidadDelSalario }: CondicionDeCalculo): boolean =>
+export const tieneSueldoPorMesOQuincena = ({
+  tipoDePago,
+  unidadDelSalario,
+}: Pick<CondicionDeCalculo, 'tipoDePago' | 'unidadDelSalario'>): boolean =>
   (tipoDePago === 'sueldo' || tipoDePago === 'mixto') &&
   (unidadDelSalario === 'mes' || unidadDelSalario === 'quincena');
 

@@ -1,5 +1,7 @@
 import type { AvisoDeRecibo } from '../salida.js';
 import { avisosDeLosPeriodosAnteriores, avisosDePagoMayorQueElPendiente } from './avisos-de-periodos-anteriores.js';
+import { avisosDeComisionDeLaVentana } from './comisiones-de-la-ventana.js';
+import { ventanaNominalDeVacaciones } from './salario-de-vacaciones.js';
 import { avisosDeAniosAnteriores, avisosDelAdelanto, avisosDelMinimo } from './avisos-de-vacaciones.js';
 import { faltaHistorial } from './promedios.js';
 import { saldoQueCubre } from './saldo-inicial.js';
@@ -22,11 +24,21 @@ function avisosDeSuspension(computos: readonly ComputoDeFiniquito[]): AvisoDeRec
   return [...new Set(codigos)].map(aviso);
 }
 
+/** Los años anteriores y, a quien gana comisión, la historia con que se promedió. */
+function avisosDeVacacionesDe(entrada: EntradaDeFiniquito, computos: readonly ComputoDeFiniquito[]): AvisoDeRecibo[] {
+  const sinSuAnio = computos.some(({ parametros }) => parametros['sinHistoriaDeSuAnio'] === true);
+  return [
+    ...avisosDeAniosAnteriores(entrada),
+    ...avisosDeComisionDeLaVentana(entrada, ventanaNominalDeVacaciones(entrada)),
+    ...(sinSuAnio ? [aviso('vacaciones_sin_historia_de_su_anio')] : []),
+  ];
+}
+
 function avisosDelFiniquito(entrada: EntradaDeFiniquito, computos: readonly ComputoDeFiniquito[]): AvisoDeRecibo[] {
   const avisos: AvisoDeRecibo[] = [];
   const sinHistorial = faltaHistorial(entrada) && saldoQueCubre(entrada) === null;
   if (entrada.prestaciones.length > 0 && sinHistorial) avisos.push(aviso('sin_historial_completo'));
-  if (entrada.prestaciones.includes('vacaciones')) avisos.push(...avisosDeAniosAnteriores(entrada));
+  if (entrada.prestaciones.includes('vacaciones')) avisos.push(...avisosDeVacacionesDe(entrada, computos));
   avisos.push(...avisosDelAdelanto(computos), ...avisosDelMinimo(computos), ...avisosDeSuspension(computos));
   avisos.push(...avisosDeLosPeriodosAnteriores(entrada, computos), ...avisosDePagoMayorQueElPendiente(computos));
   return avisos;

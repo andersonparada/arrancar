@@ -21,6 +21,16 @@ const edicion = defineModel<EdicionDeAprobacion>({ required: true });
       ayuda="Mínimo 10 letras. Queda anotado a su nombre con las fechas y las personas."
     />
     <CampoTexto
+      v-if="pedidos.comision"
+      v-model="edicion.motivoComision"
+      etiqueta="Por qué aprueba con comisiones sin la historia completa"
+      multilinea
+      requerido
+      :longitud-maxima="300"
+      :error="errores.motivoComision"
+      ayuda="Mínimo 10 letras. Falta lo ganado antes de entrar al sistema y el promedio es provisional. Si lo tiene, cárguelo en sus saldos iniciales y vuelva a calcular."
+    />
+    <CampoTexto
       v-if="pedidos.datosIncompletos"
       v-model="edicion.motivoDatosIncompletos"
       etiqueta="Por qué aprueba con datos incompletos"

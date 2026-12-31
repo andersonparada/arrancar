@@ -163,6 +163,8 @@ export interface PoliticaDeFiniquito extends Omit<ConfiguracionDeFiniquito, 'mes
   habilitado: boolean;
   prestaciones: readonly PrestacionDeFiniquito[];
   empresaAgricola: 'si' | 'no' | 'segun_condicion';
+  /** `planilla.septimo.comision_con_sueldo`; sin él, encendido. */
+  comisionConSueldo?: boolean;
 }
 
 export interface PoliticasDeFiniquito {

@@ -7,12 +7,14 @@ import {
   lineaDeNovedadDeMonto,
   reciboDeFiniquito,
 } from '../dominio/calculo/finiquito/recibo-de-finiquito.js';
+import { SEPTIMO_DE_COMISION } from '../dominio/calculo/comision.js';
 import type { DatosDeCuotasDeFiniquito } from '../dominio/calculo/finiquito/cuotas-de-finiquito.js';
-import type { ComputoDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
+import { avisosDeComisionDelFiniquito, comisionesDe } from './comisiones-de-la-liquidacion.js';
+import type { ComputoDeFiniquito, EntradaDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
 import type { DatosDeDescuentosDelFiniquito } from '../dominio/calculo/finiquito/tipos-de-descuentos.js';
 import type { ConceptoDeCalculo } from '../dominio/calculo/entrada.js';
 import { ConceptoDeSistemaFaltante, ConceptoSinCalcular } from '../dominio/calculo/errores-de-calculo.js';
-import type { LineaCalculada } from '../dominio/calculo/salida.js';
+import type { AvisoDeRecibo, LineaCalculada } from '../dominio/calculo/salida.js';
 import {
   avisosDeLaPrestacionPorCondicion,
   avisosDeLaRelacion,
@@ -66,6 +68,20 @@ function lineasDeNovedades(
     return lineaDeNovedadDeMonto(novedad, concepto);
   });
 }
+
+/** Las comisiones anotadas, con las líneas y el concepto del catálogo. */
+const comisionesAnotadas = (
+  relacion: RelacionPorLiquidar,
+  { novedades, contexto }: { novedades: readonly NovedadDeFiniquito[]; contexto: ContextoDeLaEntrada },
+) =>
+  comisionesDe(relacion, {
+    novedades,
+    contexto,
+    lineasDe: (suyas) => lineasDeNovedades(suyas, contexto.catalogo),
+    concepto: () => conceptoDeSistema(contexto.catalogo, SEPTIMO_DE_COMISION),
+  });
+
+type ContextoDeLaEntrada = Pick<ContextoDeLiquidacion, 'catalogo' | 'politica' | 'cifras'>;
 
 /** Las novedades de monto de la relación que entran en su recibo: hasta la fecha de fin. */
 const delRecibo = (novedades: readonly NovedadDeFiniquito[], fechaDeFin: string) =>
@@ -138,7 +154,7 @@ const lineasDeLosComputos = (computos: ComputoDeFiniquito[], catalogo: ContextoD
 export function entradaDeLaRelacion(
   relacion: RelacionPorLiquidar,
   datos: {
-    contexto: Pick<ContextoDeLiquidacion, 'catalogo' | 'politica' | 'cifras'>;
+    contexto: ContextoDeLaEntrada;
     propios: Pick<DatosDeLaRelacion, 'historial' | 'novedades' | 'aCuentaDeOtras' | 'pisoDeVacaciones'>;
   },
 ) {
@@ -151,14 +167,30 @@ export function entradaDeLaRelacion(
     politica: contexto.politica,
     cifras: contexto.cifras,
   });
-  return propios.pisoDeVacaciones ? { ...entrada, pisoDeVacaciones: propios.pisoDeVacaciones } : entrada;
+  const { devengado } = comisionesAnotadas(relacion, { novedades: propios.novedades, contexto });
+  const conLoDelFiniquito = devengado.length === 0 ? entrada : { ...entrada, delFiniquito: devengado };
+  const { pisoDeVacaciones } = propios;
+  return pisoDeVacaciones ? { ...conLoDelFiniquito, pisoDeVacaciones } : conLoDelFiniquito;
 }
 
-/** El finiquito paga la comisión como se anota: no le agrega la sexta parte del descanso (PL-COM). */
-const avisosDeComisionEnElFiniquito = (lineas: readonly LineaCalculada[]) =>
-  lineas.some(({ naturaleza }) => naturaleza === 'comision')
-    ? [{ codigo: 'comision_en_finiquito', detalle: null }]
-    : [];
+/** Los avisos del recibo que no salen del cálculo: de la relación, del ISR, de la condición y de las comisiones. */
+function avisosDelRecibo(
+  relacion: RelacionPorLiquidar,
+  datos: {
+    contexto: ContextoDeLiquidacion;
+    computos: readonly ComputoDeFiniquito[];
+    entrada: EntradaDeFiniquito;
+    anotadas: ReturnType<typeof comisionesAnotadas>;
+  },
+): AvisoDeRecibo[] {
+  const { contexto, computos, entrada, anotadas } = datos;
+  return [
+    ...avisosDeLaRelacion(relacion, contexto.politica),
+    ...avisosDelIsrDelFiniquito(relacion, computos),
+    ...avisosDeLaPrestacionPorCondicion(relacion, computos),
+    ...avisosDeComisionDelFiniquito(relacion, { entrada, anotadas }),
+  ];
+}
 
 /**
  * El recibo de finiquito de una relación (§23.4.3): una línea por cada cómputo con monto, las novedades de monto que la
@@ -170,22 +202,18 @@ export function liquidarLaRelacion(
   datos: { contexto: ContextoDeLiquidacion; propios: DatosDeLaRelacion },
 ): ReciboDeLaPersona {
   const { contexto, propios } = datos;
-  const { computos, avisos } = calcularFiniquito(entradaDeLaRelacion(relacion, datos));
+  const entrada = entradaDeLaRelacion(relacion, datos);
+  const { computos, avisos } = calcularFiniquito(entrada);
+  const anotadas = comisionesAnotadas(relacion, { novedades: propios.novedades, contexto });
   const delFiniquito = lineasDeLosComputos(computos, contexto.catalogo);
   const novedades = lineasDeNovedades(delRecibo(propios.novedades, relacion.fechaDeFin), contexto.catalogo);
   const recibo = reciboDeFiniquito({
     cuotas: { ...contexto.cuotas, afiliadoIgss: relacion.afiliadoIgss, conceptos: contexto.catalogo },
-    lineas: [...delFiniquito, ...novedades],
+    lineas: [...delFiniquito, ...novedades, ...anotadas.sextas],
     ...(propios.descuentos && {
       descuentos: { ...propios.descuentos, fechaDeNovedad: fechasDeNovedades(propios.novedades) },
     }),
-    avisos: [
-      ...avisos,
-      ...avisosDeLaRelacion(relacion, contexto.politica),
-      ...avisosDelIsrDelFiniquito(relacion, computos),
-      ...avisosDeLaPrestacionPorCondicion(relacion, computos),
-      ...avisosDeComisionEnElFiniquito(novedades),
-    ],
+    avisos: [...avisos, ...avisosDelRecibo(relacion, { contexto, computos, entrada, anotadas })],
   });
   const periodo = { desde: relacion.fechaDeFin, hasta: relacion.fechaDeFin };
   return { persona: personaDe(relacion, propios.novedades), recibo, computos, periodo };

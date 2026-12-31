@@ -52,6 +52,7 @@ const reciboHistorico = (fila: Fila) => ({
   hasta: String(fila['periodo_hasta']),
   baseOrdinaria: aCentavos(String(fila['base_ordinaria'])),
   baseVacaciones: aCentavos(String(fila['base_vacaciones'])),
+  ...(Number(fila['comision']) > 0 && { comision: aCentavos(String(fila['comision'])) }),
   ...(Number(fila['gozado']) > 0 && { gozado: aCentavos(String(fila['gozado'])) }),
 });
 

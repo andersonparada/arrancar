@@ -7,6 +7,7 @@ import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaExistente } from './dependencias-de-planillas.js';
 import { vistaDeDestajo } from './vista-de-destajo.js';
 import { datosIncompletosDe } from './revision-de-datos-incompletos.js';
+import { comisionesProvisionalesDe } from './revision-de-comisiones.js';
 import { personasSinIgssDe } from './revision-sin-igss.js';
 import { planillaConDias, porFecha, recargosPorFecha } from './vista-de-dias-comunes.js';
 
@@ -33,11 +34,20 @@ export class VerRevisionDeLaPlanilla {
         conceptoParaElRecargo: await this.dependencias.asuetos.conceptoParaElRecargo(),
         prestacionesDeMas: await this.prestacionesDeMas(operador, planilla, vista.verMontos),
         exigeMotivoPrestacionDeMas: politica.exigirMotivoPrestacionDeMas,
-        datosIncompletos: await datosIncompletosDe(this.dependencias, planilla),
-        exigeMotivoDatosIncompletos: politica.exigirMotivoDatosIncompletos,
+        ...(await this.porExplicar(planilla, politica)),
         ...(await this.asuetosPorVenir(operador, planilla, politica.asuetoPorVenir)),
       };
     });
+  }
+
+  /** Lo que además pide un motivo: datos incompletos y comisiones sin la historia completa. */
+  private async porExplicar(planilla: Readonly<PropiedadesDePlanilla>, politica: PoliticaDeAprobacionLeida) {
+    const provisionales = await comisionesProvisionalesDe(this.dependencias, planilla);
+    return {
+      datosIncompletos: await datosIncompletosDe(this.dependencias, planilla),
+      exigeMotivoDatosIncompletos: politica.exigirMotivoDatosIncompletos,
+      comisionesProvisionales: provisionales.map(({ nombre }) => nombre),
+    };
   }
 
   /** Solo de una planilla por aprobar: a cuántas personas les paga cada asueto que no ha llegado. */

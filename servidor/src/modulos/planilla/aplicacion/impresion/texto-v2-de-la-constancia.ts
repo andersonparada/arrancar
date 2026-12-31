@@ -19,6 +19,13 @@ export const NOTA_DEL_AVISO_V2: Record<string, string> = {
   saldo_de_deuda_sin_cubrir: 'Queda un saldo pendiente que esta liquidación no descontó; se informa como dato.',
   limite_de_voluntarios_sobre_el_tope:
     'Los descuentos voluntarios se limitaron al tope que fija la ley para el salario.',
+  comision_historia_parcial:
+    'ATENCIÓN: no hay pagos de todos los meses que se promedian y no se declaró lo anterior: el promedio de las comisiones es provisional y debe revisarse.',
+  comision_sin_historia:
+    'ATENCIÓN: no hay comisiones anteriores para promediar: lo liquidado puede estar incompleto y debe revisarse.',
+  comision_sin_historia_con_sueldo: 'ATENCIÓN: se usó solo el sueldo: faltan las comisiones de los meses anteriores.',
+  vacaciones_sin_historia_de_su_anio:
+    'No hay pagos de todo un año de servicio pendiente: sus días se calcularon con el promedio de la fecha de fin.',
 };
 
 /** Cómo nombra la constancia lo que se debe, según la clase del descuento; redacción neutra: no reconoce deuda ni renuncia a nada. */
@@ -70,8 +77,16 @@ function textoDelSaldoV2(aviso: AvisoDeReciboDto, linea: ReciboImprimible['linea
   return `${de} no descontado en esta liquidación: ${saldo}.${causa}${delTercero ? ACLARACION_DEL_TERCERO : ''}`;
 }
 
+/** La base de la indemnización de quien gana comisión y cuántos de los seis meses no están en el sistema. */
+function notaDeLaIndemnizacion(faltan: number): string {
+  const base =
+    'La indemnización, si corresponde, se calcula con los últimos seis meses, incluidas las comisiones y su día de descanso.';
+  return faltan > 0 ? `${base} Faltan ${faltan} de esos meses en el sistema.` : base;
+}
+
 /** La nota de cada aviso con las palabras de la versión 2; los de saldo llevan su cifra y su causa. */
 export function notaDelAvisoV2(aviso: AvisoDeReciboDto, recibo: ReciboImprimible): string | null {
   if (aviso.codigo === 'saldo_de_deuda_sin_cubrir') return notaDelSaldoV2(aviso, recibo);
+  if (aviso.codigo === 'indemnizacion_con_comisiones') return notaDeLaIndemnizacion(Number(aviso.detalle ?? 0));
   return NOTA_DEL_AVISO_V2[aviso.codigo] ?? null;
 }

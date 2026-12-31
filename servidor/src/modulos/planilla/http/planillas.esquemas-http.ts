@@ -39,6 +39,7 @@ export const esquemaAprobacion = z.object({
   motivoPrestacionDeMas: textoOpcional(300),
   motivoAsuetoPorVenir: textoOpcional(300),
   motivoDatosIncompletos: textoOpcional(300),
+  motivoComision: textoOpcional(300),
 });
 
 export const esquemaAnulacion = z.object({ motivo: z.string().trim().min(1).max(300), fecha: fechaOpcional() });

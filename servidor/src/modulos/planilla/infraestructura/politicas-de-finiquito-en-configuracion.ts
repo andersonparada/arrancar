@@ -18,6 +18,7 @@ export class PoliticasDeFiniquitoEnConfiguracion implements PoliticasDeFiniquito
       divisorAnual: await leer<360 | 365>('finiquito.divisor_anual'),
       divisorDelSeptimo: Number(await leer<5 | 6 | '5' | '6'>('septimo.dias_de_la_semana')) as 5 | 6,
       empresaAgricola: await leer<PoliticaDeFiniquito['empresaAgricola']>('vacaciones.empresa_agricola_art_134'),
+      comisionConSueldo: await leer<boolean>('septimo.comision_con_sueldo'),
     };
   }
 }
