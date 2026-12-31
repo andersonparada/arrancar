@@ -19,7 +19,7 @@ export interface FiltrosDeCorte {
 }
 
 const COLUMNAS = [
-  columnaDe('entrada', 'Entrada', 'entero'),
+  columnaDe('entrada', 'Entrada', 'texto'),
   columnaDe('fecha', 'Fecha', 'fecha'),
   columnaDe('dias', 'Días sin factura', 'entero'),
   columnaDe('proveedor', 'Proveedor', 'texto'),
@@ -43,7 +43,7 @@ function filaDeLaEntrada(lineas: readonly LoSinFactura[], corte: string): FilaDe
   const { numero, fecha, proveedorNombre, numeroDeVale, bodegaNombre, movimientoId } = entrada;
   return filaDe(
     {
-      ...{ entrada: numero, fecha, dias: diasEntre(fecha, corte), proveedor: proveedorNombre },
+      ...{ entrada: `Entrada n.º ${numero}`, fecha, dias: diasEntre(fecha, corte), proveedor: proveedorNombre },
       ...{ vale: numeroDeVale, bodega: bodegaNombre },
       articulos: lineas.flatMap((l) => (l.articuloNombre ? [l.articuloNombre] : [])).join(', ') || null,
       monto: movimientoId ? textoDeDinero(suma(lineas)) : null,

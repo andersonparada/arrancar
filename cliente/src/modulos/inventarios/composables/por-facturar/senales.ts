@@ -25,7 +25,10 @@ const diaEnUtc = (fecha: string): number => Date.parse(`${fecha}T00:00:00Z`);
 export const diasSinFactura = (fecha: string, hoy: string): number =>
   Math.max(0, Math.round((diaEnUtc(hoy) - diaEnUtc(fecha)) / 86_400_000));
 
-const textoDeDias = (dias: number): string => (dias === 1 ? '1 día sin factura' : `${dias} días sin factura`);
+const textoDeDias = (dias: number): string => {
+  if (dias === 0) return 'Llegó hoy';
+  return dias === 1 ? '1 día sin factura' : `${dias} días sin factura`;
+};
 
 type Regla = (entrada: EntradaPorFacturar, hoy: string) => Senal | null;
 

@@ -1,7 +1,7 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { EntradaPorFacturar, PendientePorFacturar } from '../../servicios/por-facturar.api';
-import { ETIQUETAS_DE_SITUACION } from './senales';
+import { ETIQUETAS_DE_SITUACION, estaPendiente } from './senales';
 import { OPCIONES_DE_BAJA } from './edicion-de-cierres';
 
 export function datosDeLaEntrada(entrada: EntradaPorFacturar, verCostos: boolean): DetalleDeRegistro[] {
@@ -13,7 +13,7 @@ export function datosDeLaEntrada(entrada: EntradaPorFacturar, verCostos: boolean
     { etiqueta: 'Número de vale', valor: entrada.numeroDeVale ?? 'Sin vale' },
     { etiqueta: 'Recibido por', valor: entrada.entregadoA ?? 'No se anotó' },
   ];
-  if (verCostos && entrada.ivaEstimado)
+  if (verCostos && entrada.ivaEstimado && estaPendiente(entrada))
     detalles.push({ etiqueta: 'IVA estimado', valor: formatearMonto(entrada.ivaEstimado) });
   if (entrada.observaciones) detalles.push({ etiqueta: 'Observaciones', valor: entrada.observaciones });
   return detalles;

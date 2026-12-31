@@ -33,7 +33,13 @@ const { cargando, busqueda, soloPendientes, visibles, hay } = usarListaPorFactur
     />
     <template v-else>
       <div class="mb-4 flex flex-wrap items-end gap-4">
-        <CampoTexto v-model="busqueda" etiqueta="Buscar" tipo="search" placeholder="Proveedor, vale o producto" />
+        <CampoTexto
+          v-model="busqueda"
+          class="w-full sm:w-80"
+          etiqueta="Buscar"
+          tipo="search"
+          placeholder="Proveedor, vale o producto"
+        />
         <label class="flex min-h-11 items-center gap-2 text-sm">
           <input v-model="soloPendientes" type="checkbox" class="size-5" />
           Solo lo que sigue pendiente

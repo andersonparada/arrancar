@@ -296,7 +296,7 @@ Las pantallas de campo pasan por `agronomo-guatemala`. Con Libro de compras apag
 | B3 (`MLL-B3`) | Servidor: lecturas de §7, ligar, desligar, capacidad de línea, ajuste y baja | **Hecho** |
 | B3R (`MLL-B3R`) | Ninguna orden sobre lo recibido sin factura cambia un mes cerrado | **Hecho** |
 | B4 (`MLL-B4`) | Contabilidad: rol, reglas, cuadre y cierre | **Hecho** |
-| B5 | Pantallas y reportes | Pendiente |
+| B5 (`MLL-B5`) | Pantallas y reportes | **Hecho** (falta que lo vea `agronomo-guatemala`) |
 
 ### 13.1 Lo decidido al programar B2 (29-12-2026)
 
@@ -401,3 +401,25 @@ ya descontó no se puede anular.
 - El cuadre compara por proveedor: entradas menos devoluciones, ligas y bajas a la fecha de corte.
 - Quien no anota nada no ve saldo, hallazgo ni cuenta nueva exigida.
 - Pendiente para B5: pantallas, y el reporte de cierre de año en tres grupos (vendido, en proceso y en bodega, caso 22).
+
+### 13.5 Lo decidido al programar B5 (31-12-2026)
+
+- Menú «Me llegó» (Inventarios, operación) y su lista «Llegó sin factura». Sin Libro de compras no existen ni el menú,
+  ni las pantallas, ni los dos reportes («Recibido sin factura» y «Consumido sin factura al 31 de diciembre»).
+- Anotar pide proveedor, bodega (puesta sola si hay una), producto, cantidad y, aparte, la foto. Fecha y quién recibió
+  vienen puestos; el precio va plegado y solo con `inventarios.costos.ver`. La foto se sube al guardar la entrada.
+- Antes de guardar se confirma con proveedor, producto, cantidad con su unidad y bodega.
+- Completar el precio conserva el «incluye IVA», el combustible y los galones ya dichos (la entrada ahora los devuelve).
+- «No me van a dar factura» pregunta el total a pagar; la respuesta y sus avisos son del servidor.
+- «¿De qué entrada es?» se ofrece en «Por recibir», en la tarjeta de la factura de un proveedor con algo pendiente.
+  Ligar hace primero el ensayo y dice el precio por unidad anotado y el que deja la factura.
+- Lo ligado sale entre lo que se puede devolver con la nota de crédito (`GET /inventarios/recepciones` de la factura).
+- La ficha muestra el costo de cada línea, y si es estimado y con qué, solo con `costos.ver`.
+- Sin migraciones ni permisos nuevos. Al traer lo de `main`, las migraciones de «Me llegó» se renumeraron (las cifras de
+  arriba ya son las nuevas) y la liga reconoce la factura de varios recibos.
+
+**Pendiente.** Revisión de campo de `agronomo-guatemala`. La ficha de la factura en el Libro de compras no ofrece ligar:
+solo «Por recibir». El aviso de «Por recibir» empareja por nombre del proveedor (el servidor revisa por su id al ligar).
+«Ver la foto» aparece a quien no ve costos aunque no la haya subido, y el servidor la niega con su mensaje. No se probó
+en el navegador con un usuario de permisos recortados. Una base de desarrollo que ya tuviera aplicadas las migraciones
+con los números viejos hay que crearla de nuevo.

@@ -1,4 +1,4 @@
-import { Truck } from 'lucide-vue-next';
+import { PackagePlus } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_INVENTARIOS } from './textos';
@@ -45,7 +45,7 @@ export const RUTAS_DE_POR_FACTURAR: RouteRecordRaw[] = [
 export const ENTRADA_DE_POR_FACTURAR: EntradaMenu = {
   titulo: VENTANAS_INVENTARIOS.meLlego.titulo,
   ruta: RUTA,
-  icono: Truck,
+  icono: PackagePlus,
   seccion: 'operacion',
   permiso: `${PERMISO}.ver`,
   requiereModulo: 'libro-de-compras',

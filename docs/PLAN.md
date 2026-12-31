@@ -9352,3 +9352,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de baja hace su partida con el rol nuevo «Mercadería recibida por facturar» (sin cuenta enlazada, espera); el cuadre lo
   compara por proveedor y el cierre del mes avisa, pide motivo o (en Inventarios, sin precio) bloquea. A quien no lo usa
   no le cambia nada. Sin pantallas hasta B5. Decisiones en `docs/modulos/planes-2026-12-28/ME-LLEGO.md` §13.4.
+- **2026-12-31 · MLL-B5 (Me llegó: pantallas y reportes, rama `presupuestos`).** Anotar lo que llegó desde el celular con
+  la foto del vale, la lista con sus señales, completar precio, devolver, dar de baja, «No me van a dar factura», ligar la
+  factura desde «Por recibir» y los reportes de lo recibido y consumido sin factura. A quien no tiene Libro de compras no
+  le aparece nada. Con lo de `main` se renumeraron las migraciones de «Me llegó» (`inventarios` 0045 a 0050 y
+  `contabilidad` 0049). Decisiones y pendientes en `docs/modulos/planes-2026-12-28/ME-LLEGO.md` §13.5.
