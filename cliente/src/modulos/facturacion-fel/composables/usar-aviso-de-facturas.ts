@@ -4,6 +4,10 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { apiSolicitudes, type AvisoDeFacturas } from '../servicios/solicitudes.api';
 
 const CADA = 60_000;
+const cambios = ref(0);
+
+/** Para que el aviso no espere al minuto cuando se arregla la conexión desde la misma pantalla. */
+export const revisarElAvisoDeFacturas = (): void => void cambios.value++;
 
 /** Se pregunta al entrar, al cambiar de pantalla y cada minuto. Si falla, no se avisa de nada: no es su pantalla. */
 export function usarAvisoDeFacturas() {
@@ -17,7 +21,7 @@ export function usarAvisoDeFacturas() {
     aviso.value = respuesta.aviso;
   }
 
-  watch([() => ruta.path, () => sesion.empresa?.id], () => void mirar());
+  watch([() => ruta.path, () => sesion.empresa?.id, cambios], () => void mirar());
   onMounted(() => {
     void mirar();
     reloj = setInterval(() => void mirar(), CADA);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ref } from 'vue';
 import type { FormaDelMostrador, ProductoDelMostrador } from '../servicios/mostrador.api';
 import { hashDeLaOperacion } from './hash-de-autorizacion';
 import {
@@ -9,6 +10,7 @@ import {
   productoPorCodigo,
   productosDelMostrador,
 } from './reglas-del-mostrador';
+import { soltarLaFormaSoloAlCredito } from './usar-puesto-de-venta';
 
 const forma = (id: string, nombre: string, extra: Partial<FormaDelMostrador> = {}): FormaDelMostrador => ({
   id,
@@ -109,5 +111,20 @@ describe('el hash que liga la autorización a la venta', () => {
       monto: '12.50',
     });
     expect(hash).toBe(esperado);
+  });
+});
+
+describe('la forma que solo sirve al crédito', () => {
+  const formas = [
+    { id: 'cambiaria', nombre: 'A', soloAlCredito: true, cajas: [{ cajaId: 'c', predeterminada: true }] },
+    { id: 'contado', nombre: 'B', cajas: [] },
+  ] as unknown as FormaDelMostrador[];
+
+  it('no se queda elegida para el siguiente cliente; las demás sí', () => {
+    const elegida = ref<string | null>('cambiaria');
+    soltarLaFormaSoloAlCredito(elegida, { formas, cajaId: 'c' });
+    expect(elegida.value).toBe('contado');
+    soltarLaFormaSoloAlCredito(elegida, { formas, cajaId: 'c' });
+    expect(elegida.value).toBe('contado');
   });
 });

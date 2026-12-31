@@ -5,6 +5,7 @@ import { DevolucionSeHaceAnulando, DevolucionYaPedida } from '../../../dominio/c
 import { exigirMotivo } from '../../../dominio/motivo.js';
 import { AnulacionYaPedida } from '../../../dominio/tramite-fel.js';
 import { caminoDeLaVenta, ventaConCertificador } from '../../apoyo/devoluciones-de-venta/certificada/camino.js';
+import { cerrarLasNotasRechazadas } from '../../apoyo/devoluciones-de-venta/certificada/cerrar-las-notas-rechazadas.js';
 import { CompletarLaDevolucion } from '../../apoyo/devoluciones-de-venta/certificada/completar-la-devolucion.js';
 import type { DependenciasDeDevolverConCertificador } from '../../apoyo/devoluciones-de-venta/certificada/dependencias.js';
 import {
@@ -91,6 +92,8 @@ export class DevolverConCertificador extends CasoDeUsoConFuncion<
     const { operador, solicitud, venta } = pedido;
     const camino = await caminoDeLaVenta(this.dependencias, { operador, venta, certificada });
     if (camino === 'anular_y_facturar') throw new DevolucionSeHaceAnulando();
+    const { tramites, solicitudes } = this.dependencias;
+    await cerrarLasNotasRechazadas({ tramites, notas: solicitudes }, operador, venta.id);
     if (camino === 'extemporanea') return registrada(await this.sinNota.ejecutar(pedido));
     await this.pedir.ejecutar(operador, solicitud);
     return PEDIDA;

@@ -76,6 +76,8 @@ export interface TramitesFel {
   porId(tramiteId: string): Promise<TramiteFel<DatosDeLaDevolucion> | null>;
   /** Las devoluciones con su nota ya certificada, de la más vieja a la más nueva. */
   conNotaDeLaVenta(ventaId: string): Promise<{ id: string }[]>;
+  /** Las devoluciones cuya nota rechazó el certificador. */
+  rechazadasDeLaVenta(ventaId: string): Promise<{ id: string }[]>;
   crear(nuevo: TramiteNuevo): Promise<string>;
   anotar(tramiteId: string, cambios: CambiosDelTramite): Promise<void>;
 }

@@ -4,6 +4,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import type { DependenciasDeTramites } from '../aplicacion/apoyo/ventas/tramites/dependencias-de-tramites.js';
 import { TramitesFelDrizzle } from '../infraestructura/persistencia/tramites-fel.drizzle.js';
 import { AnulacionesDelCertificadorEnMediador } from '../infraestructura/anulaciones-del-certificador-en-mediador.js';
+import { SolicitudesDeNotasEnMediador } from '../infraestructura/facturas-de-ventas-en-mediador.js';
 import { AjustesDeFacturasEnConfiguracion } from '../infraestructura/ajustes-de-facturas-en-configuracion.js';
 import { VentasConCertificadorLeidasDrizzle } from '../infraestructura/persistencia/ventas-con-certificador-leidas.drizzle.js';
 import { avisoDeAnulacionDelPasado } from './aviso-de-anulaciones.js';
@@ -41,6 +42,7 @@ export const dependenciasDeAnular = (dependencias: DependenciasDeVentas): Depend
   tramites: new TramitesFelDrizzle(),
   avisoDelPasado: avisoDeAnulacionDelPasado(),
   anulaciones: new AnulacionesDelCertificadorEnMediador(),
+  notasDeDevolucion: new SolicitudesDeNotasEnMediador(),
   unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
   ventasCertificadas: new VentasConCertificadorLeidasDrizzle(),
   plazoDeAnulacion: new AjustesDeFacturasEnConfiguracion(),

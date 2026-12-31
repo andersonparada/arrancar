@@ -35,7 +35,7 @@ const vivaAqui = (venta: Venta | null) =>
 
 /** Con mercadería devuelta se anulan primero las devoluciones. */
 const sePuedeAnular = (venta: Venta | null) =>
-  !!venta?.facturaElectronica?.acciones.anular || (vivaAqui(venta) && !Number(venta?.devuelto ?? 0));
+  !Number(venta?.devuelto ?? 0) && (!!venta?.facturaElectronica?.acciones.anular || vivaAqui(venta));
 
 const seOfreceDevolver = (venta: Venta): boolean =>
   venta.facturaElectronica

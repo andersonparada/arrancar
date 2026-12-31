@@ -103,6 +103,8 @@ describe('certificaciones y anulaciones de la factura electrónica', () => {
     ]);
     expect(anulaciones[1]).toMatchObject({ total: '1120.00', pidio: expect.stringContaining('Carmela') });
     expect(seccion(respuesta.cuerpo, 'certificaciones')).toHaveLength(2);
+    // La columna «Venta» es el número de la venta, no la serie de su factura.
+    for (const fila of anulaciones) expect(fila['venta']).toMatch(/^(\d{4}-)?\d+$/);
     const porUsuario = seccion(respuesta.cuerpo, 'por-usuario');
     expect(porUsuario.map((fila) => fila['anulaciones']).sort()).toEqual([0, 2]);
     expect(porUsuario.map((fila) => fila['certificadas']).sort()).toEqual([0, 2]);

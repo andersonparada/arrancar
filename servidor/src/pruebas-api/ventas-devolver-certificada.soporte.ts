@@ -69,3 +69,12 @@ export const cambiarFicha = (clienteId: string, nit: string) =>
     'update terceros.terceros set nit = $2 where id = (select tercero_id from terceros.clientes where id = $1)',
     [clienteId, nit],
   );
+
+/** Las solicitudes de las notas pedidas para una venta, de la primera a la última. */
+export const solicitudesDeNotas = (ventaId: string) =>
+  comoPropietario<{ id: string; estado: string; atendida_en: Date | null }>(
+    `select s.id, s.estado, s.atendida_en from cuentas_por_cobrar.tramites_fel t
+       join facturacion_fel.solicitudes s on s.id = t.solicitud_id
+      where t.venta_id = $1 and t.clase = 'devolver' order by t.creado_en`,
+    [ventaId],
+  );

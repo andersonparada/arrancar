@@ -93,23 +93,6 @@ describe('devolver de una factura a NIT: la nota la pide el sistema', () => {
     expect(anulada.cuerpo.error.codigo).toBe('nota_del_certificador_no_se_anula');
   });
 
-  it('si la rechazan no cambia nada y se puede volver a pedir', async () => {
-    const { id, lineaId } = await aNit();
-    const antes = await maiz();
-    expect((await devolver(id, pedido(lineaId, '3'))).estado).toBe(200);
-    motor.certificador.emitir = async () => ({
-      resultado: 'rechazado',
-      ...{ codigo: 'SIM-RECHAZO', mensaje: 'La SAT no la admite.', respuesta: Buffer.from('{}') },
-    });
-
-    await trabajar(motor);
-
-    expect(await tramiteDe(id)).toMatchObject({ estado: 'rechazado', por_que_falta: 'La SAT no la admite.' });
-    expect(await maiz()).toBe(antes);
-    expect(await devolucionesDeLaBase(id)).toEqual([]);
-    expect((await devolver(id, pedido(lineaId, '3'))).cuerpo.estado).toBe('pedida');
-  });
-
   it('si al salir la nota ya no está el turno, queda la nota y se termina con lo mismo', async () => {
     const { id, lineaId } = await aNit();
     const antes = await maiz();

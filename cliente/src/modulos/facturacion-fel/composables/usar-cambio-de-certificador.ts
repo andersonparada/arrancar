@@ -3,6 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiConexiones, type Conexion, type SituacionDelCambio } from '../servicios/conexiones.api';
 import type { ModoDeCambio } from './edicion-de-conexion';
+import { revisarElAvisoDeFacturas } from './usar-aviso-de-facturas';
 
 const HECHO: Record<ModoDeCambio, string> = {
   cambiar_certificador: 'Listo: las formas de venta ya certifican con la conexión nueva.',
@@ -41,9 +42,7 @@ export function usarCambioDeCertificador(alCambiar: () => Promise<void>) {
     nuevaId: ref(null),
   };
   const { enviando, errores, enviar } = usarFormulario();
-  const cerrar = () => {
-    estado.conexion.value = null;
-  };
+  const cerrar = () => void (estado.conexion.value = null);
 
   async function abrir(una: Conexion, como: ModoDeCambio): Promise<void> {
     [estado.conexion.value, estado.modo.value] = [una, como];
@@ -55,6 +54,7 @@ export function usarCambioDeCertificador(alCambiar: () => Promise<void>) {
     if (!(await enviar(() => hacerElCambio(estado)))) return;
     cerrar();
     avisos.exito(HECHO[estado.modo.value]);
+    revisarElAvisoDeFacturas();
     await alCambiar();
   }
 

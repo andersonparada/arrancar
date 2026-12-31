@@ -9,6 +9,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { detallesDeLaVentaCertificada } from '../../composables/factura-electronica/detalles-de-la-venta-certificada';
 import {
   estadoDeLaAnulacion,
+  facturaSegunLoDevuelto,
   insigniaDeLaFicha,
   seEsperaALaSat,
 } from '../../composables/factura-electronica/anulacion-certificada';
@@ -42,11 +43,13 @@ const props = defineProps<{
 }>();
 defineEmits<{ anular: [] }>();
 const sesion = usarSesion();
-const factura = computed(() => props.venta.facturaElectronica!);
+const factura = computed(() => facturaSegunLoDevuelto(props.venta.facturaElectronica!, props.venta.devuelto));
 const insignia = computed(() => insigniaDeLaFicha({ ...props.venta, facturaElectronica: factura.value }));
 const anulacion = computed(() => estadoDeLaAnulacion(props.venta));
 const nota = computed(() => estadoDeLaNota(factura.value));
-const esperando = computed(() => seEsperaALaSat(factura.value) || seEsperaLaNota(factura.value));
+const esperando = computed(
+  () => factura.value.estado === 'certificando' || seEsperaALaSat(factura.value) || seEsperaLaNota(factura.value),
+);
 usarEsperaDeLaAnulacion(
   () => esperando.value,
   () => props.refrescar(),

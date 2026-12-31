@@ -51,6 +51,7 @@ const columnas = {
   anulada: sql<boolean>`${s.anuladoEn} is not null`,
   entregada: sql<boolean>`${s.entregadaAlDuenoEn} is not null`,
   sustituida: sql<boolean>`${s.sustituidaEn} is not null`,
+  atendida: sql<boolean>`${s.atendidaEn} is not null`,
 };
 
 const sinTurno = () => or(isNull(s.tomaId), lte(s.tomadaHasta, sql`now()`));

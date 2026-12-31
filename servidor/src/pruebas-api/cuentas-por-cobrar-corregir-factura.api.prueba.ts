@@ -114,6 +114,8 @@ describe('corregir una factura rechazada', () => {
     const [anterior, nueva] = await solicitudesDe(venta.id);
     expect(anterior).toMatchObject({ estado: 'rechazada' });
     expect(anterior!.atendida_en).not.toBeNull();
+    const bandeja = await e.dueno.get('/api/facturacion-fel/solicitudes');
+    expect(bandeja.cuerpo.solicitudes).toContainEqual(expect.objectContaining({ id: anterior!.id, atendida: true }));
     expect(nueva).toMatchObject({ estado: 'pendiente', reemplaza_a_id: anterior!.id, emitida: HOY });
     expect(await auditoria(venta.id)).toMatchObject([
       {

@@ -4,7 +4,7 @@ const CADA_MS = 3_000;
 const INTENTOS = 10;
 
 /**
- * Con la anulación pedida, vuelve a preguntar un rato para que la ficha cambie sola cuando la SAT conteste; después
+ * Con la factura, la anulación o la nota pedidas, vuelve a preguntar un rato para que la ficha cambie sola; después
  * queda el botón «Actualizar».
  */
 export function usarEsperaDeLaAnulacion(esperando: () => boolean, actualizar: () => Promise<void>): void {

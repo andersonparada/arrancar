@@ -47,10 +47,25 @@ const REMANENTES: Record<string, (constancias: boolean) => string> = {
   impuestoAPagar: () => 'Impuesto por pagar',
 };
 
+/** Las cifras de ventas que la foto de la declaración guarda, sea cual sea el módulo que las responde. */
+const DE_VENTAS: Record<string, string> = {
+  debito: 'Débito fiscal del mes',
+  ventas_gravadas_bienes: 'Ventas gravadas de bienes',
+  ventas_gravadas_servicios: 'Ventas gravadas de servicios',
+  ventas_exentas: 'Ventas exentas y no afectas',
+  exportaciones: 'Exportaciones',
+  ventas_locales: 'Ventas locales (sin exportaciones)',
+  ingresos: 'Ingresos del mes (sin IVA)',
+  cantidad_de_operaciones: 'Cantidad de operaciones',
+  monto_de_operaciones: 'Monto de las operaciones',
+  retenciones_de_iva: 'Retenciones de IVA con constancia',
+};
+
 /** Cómo se llama cada forma de clave de la foto del libro; la primera que coincide gana. */
 const REGLAS: Array<[RegExp, (coincidencia: string[], constancias: boolean) => string | undefined]> = [
   [/^remanentes\.(\w+)$/, ([, dato], constancias) => REMANENTES[dato!]?.(constancias)],
   [/^documentos$/, () => 'Documentos en el libro'],
+  [/^ventas\[[^\]]+\]\.(\w+)$/, ([, dato]) => (DE_VENTAS[dato!] ? `Ventas: ${DE_VENTAS[dato!]}` : undefined)],
   [/^resumen\.creditoFiscalDelPeriodo$/, () => 'Crédito fiscal del período'],
   [/^resumen\.totales\.(\w+)$/, ([, columna]) => (COLUMNAS[columna!] ? `Libro: ${COLUMNAS[columna!]}` : undefined)],
   [/^resumen\.porTipoDte\[(.+)\]\.(\w+)$/, ([, tipo, dato]) => `${nombreDelTipo(tipo!)}: ${dato}`],

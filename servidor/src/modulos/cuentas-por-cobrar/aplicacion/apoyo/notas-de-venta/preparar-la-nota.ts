@@ -102,7 +102,9 @@ async function revisionEnElLibro(
     }),
   );
   const grande = avisosDelMonto(pedido.clase, montoCentavos, situacion.detalle.totalCentavos);
-  return { tipoDte, total: deCentavos(totalCentavos), iva: deCentavos(ivaCentavos), avisos: [...grande, ...avisos] };
+  // El número del ensayo en el libro no es de ninguna nota: no se enseña.
+  const delLibro = avisos.map((aviso) => aviso.replace(/La nota ENSAYO-\d+ dejó/, 'La nota dejará'));
+  return { tipoDte, total: deCentavos(totalCentavos), iva: deCentavos(ivaCentavos), avisos: [...grande, ...delLibro] };
 }
 
 /**

@@ -4,6 +4,7 @@ import { DevolucionYaPedida } from '../../../../dominio/camino-de-devolucion.js'
 import { AnulacionYaPedida } from '../../../../dominio/tramite-fel.js';
 import type { SolicitudDeAnulacion } from '../../../dto/venta.dto.js';
 import type { TramiteFel } from '../../../puertos/puertos-de-tramites-fel.js';
+import { cerrarLasNotasRechazadas } from '../../devoluciones-de-venta/certificada/cerrar-las-notas-rechazadas.js';
 import { exigirPermisoDelMomento, EjecucionDeLaAnulacion } from '../anulacion/ejecucion-de-la-anulacion.js';
 import { RECURSO_DE_TRAMITES, type DependenciasDeTramites } from './dependencias-de-tramites.js';
 import { PedidoDeAnulacionCertificada } from './pedido-de-anulacion.js';
@@ -39,6 +40,8 @@ export class TramiteDeAnulacion {
       return this.terminar({ operador, solicitud, asignaciones, tramite });
     }
     if (tramite) await this.soltarElAbandonado(operador, tramite);
+    const { tramites, notasDeDevolucion } = this.dependencias;
+    await cerrarLasNotasRechazadas({ tramites, notas: notasDeDevolucion }, operador, solicitud.ventaId);
     const pedido = await prepararLaCertificada(this.dependencias, operador, solicitud);
     return this.pedido.pedir(pedido, asignaciones);
   }

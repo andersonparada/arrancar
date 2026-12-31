@@ -67,3 +67,10 @@ describe('etiquetas del impuesto del mes', () => {
     );
   });
 });
+
+describe('las cifras de ventas de la foto', () => {
+  it('se nombran en vez de mostrar su clave', () => {
+    expect(etiquetaDeCifra('ventas[libro-de-ventas].debito')).toBe('Ventas: Débito fiscal del mes');
+    expect(etiquetaDeCifra('ventas[libro-de-ventas].cantidad_de_operaciones')).toBe('Ventas: Cantidad de operaciones');
+  });
+});

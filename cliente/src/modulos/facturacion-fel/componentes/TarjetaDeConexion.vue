@@ -51,7 +51,8 @@ const guardadas = computed(() =>
       v-if="conexion.detenidaEn && conexion.motivoDeDetencion"
       class="text-sm font-medium text-red-700 dark:text-red-400"
     >
-      Detenida desde el {{ formatearFechaHora(conexion.detenidaEn) }}.
+      <!-- Una hora como «9:25 a. m.» ya trae su punto. -->
+      Detenida desde el {{ formatearFechaHora(conexion.detenidaEn).replace(/\.?$/, '.') }}
       {{ TEXTOS_DE_DETENCION[conexion.motivoDeDetencion] }}
     </p>
     <p class="text-sm break-words">{{ textoDeLaPrueba(conexion) }}</p>

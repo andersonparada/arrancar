@@ -1,8 +1,10 @@
 import { sql } from 'drizzle-orm';
 import type { ConsultasDeFacturasParaReportes } from '../../../aplicacion/puertos/puertos-de-reportes-de-facturas.js';
 import type { AnulacionLeida, CertificacionLeida } from '../../../dominio/reportes-de-ventas/filas-de-facturas.js';
-import { centavos, diaDeGuatemala, filasDe, nombreDeUsuario, siFiltra } from './comunes.sql.js';
-import { NUMERO_DE_VENTA } from './ventas.consulta.js';
+import { centavos, diaDeGuatemala, filasDe, nombreDeUsuario, numeroDe, siFiltra } from './comunes.sql.js';
+
+/** El número de la venta, como en la bandeja: el de su factura ya va en su propia columna. */
+const NUMERO_DE_VENTA = numeroDe('v');
 
 /** De qué venta es cada solicitud: la de la factura, la de la devolución o la de la nota de débito o rebaja. */
 const VENTA_DE_LA_SOLICITUD = sql`case s.recurso_dueno

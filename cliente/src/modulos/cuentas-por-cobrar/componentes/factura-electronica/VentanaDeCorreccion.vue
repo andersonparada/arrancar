@@ -53,7 +53,7 @@ function corregir(): void {
   <VentanaModal :abierta="abierta" titulo="Corregir la factura" @cerrar="emit('cerrar')">
     <form id="formulario-de-correccion" class="space-y-4" novalidate @submit.prevent="corregir">
       <p v-if="motivo" class="rounded-lg bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-200">
-        La SAT dijo: {{ motivo }}
+        El certificador dijo: {{ motivo }}
       </p>
       <p v-if="conFechaDeHoy" class="text-sm">
         Ya pasó el plazo: la factura saldrá con la fecha de hoy y la venta conserva la suya. {{ AVISO_DE_OTRO_MES }}

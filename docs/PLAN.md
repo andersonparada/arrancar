@@ -9289,3 +9289,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   tiempo desde la venta, y aviso al dueño (correo y dentro de la aplicación) al anular una venta de un día anterior. Sin
   factura electrónica o con la del portal nada cambia. Sin migraciones ni permisos nuevos. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C15».
+- **31/12/2026. Factura electrónica C16 (FEL-16-R).** Recorrido con el simulador sin errores de dinero ni de permisos; se
+  corrigieron los dos hallazgos medios (la ficha se actualiza sola y las rechazadas resueltas salen de «Necesitan que
+  usted haga algo») y los bajos cortos. Sin migraciones, permisos ni rutas nuevas. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/QA-FEL.md`.
