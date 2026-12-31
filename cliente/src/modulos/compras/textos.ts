@@ -9,6 +9,7 @@ export const VENTANAS_COMPRAS = {
     nuevo: 'Pedir a un proveedor',
     editar: 'Corregir la orden',
     recibir: 'Anotar lo que llegó',
+    facturar: 'Llegó la factura',
   },
   // generador: ventanas
 } as const;

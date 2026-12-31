@@ -6,6 +6,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import AccionesDeLaOrden from '../componentes/ordenes/AccionesDeLaOrden.vue';
 import RecepcionesDeLaOrdenDeCompra from '../componentes/recepciones/SeccionDeRecepciones.vue';
+import SeccionDeFacturas from '../componentes/facturas/SeccionDeFacturas.vue';
 import LineasDeLaFicha from '../componentes/ordenes/LineasDeLaFicha.vue';
 import VentanaDeEnvio from '../componentes/ordenes/VentanaDeEnvio.vue';
 import VentanaDeMotivo from '../componentes/ordenes/VentanaDeMotivo.vue';
@@ -52,6 +53,12 @@ const enviar = async () => (compartiendo.value = await enviarOrden());
       @cerrar="(linea) => (pidiendo = { accion: 'cerrarLinea', linea })"
     />
     <RecepcionesDeLaOrdenDeCompra :orden-id="ordenId" @cambio="cargar" />
+    <SeccionDeFacturas
+      :orden-id="ordenId"
+      :moneda="orden.moneda"
+      :se-puede-ligar="orden.estado === 'vigente' || orden.estado === 'cerrada'"
+      @cambio="cargar"
+    />
     <VentanaDeEnvio
       :abierta="compartiendo && orden.acciones.compartir"
       :orden-id="ordenId"

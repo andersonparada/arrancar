@@ -38,6 +38,8 @@ export interface DatosDeOrden {
 export interface LineaDeOrden extends LineaPedida {
   id: string;
   recibida: string;
+  /** Lo que cobran las facturas ligadas, menos las notas de crédito. */
+  facturada: string;
   /** Lo que todavía se espera: ni recibido ni cerrado. */
   pendiente: string;
   numero: number;

@@ -75,11 +75,12 @@ export const cantidadDeLinea = (linea: Pick<LineaDeOrden, 'cantidad' | 'unidadNo
   cantidad(linea.cantidad, linea.unidadNombre ?? undefined);
 
 /** Lo que se dice bajo cada cosa; vacío si no ha llegado ni se ha dejado de esperar nada. */
-export function llegadoDeLinea({ recibida, cantidadCerrada, pendiente }: LineaDeOrden): string {
+export function llegadoDeLinea({ recibida, facturada, cantidadCerrada, pendiente }: LineaDeOrden): string {
   const partes = [];
   if (Number(recibida) > 0) partes.push(`Llegó ${cantidad(recibida)}`);
   if (Number(cantidadCerrada) > 0) partes.push(`ya no se esperan ${cantidad(cantidadCerrada)}`);
   if (partes.length && Number(pendiente) > 0) partes.push(`faltan ${cantidad(pendiente)}`);
+  if (Number(facturada) > 0) partes.push(`facturado ${cantidad(facturada)}`);
   const texto = partes.join(' · ');
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }

@@ -25,6 +25,15 @@ export const AYUDA_COMPRAS = {
       'Si se equivocó, anule el recibo desde la orden y vuelva a anotarlo.',
     ],
   },
+  facturar: {
+    para: 'Diga qué factura o nota de crédito corresponde a la orden, para ver si cobraron lo pedido y lo recibido.',
+    pasos: [
+      'Anote primero la factura en el Libro de compras.',
+      'Elija la factura y diga a qué cosa de la orden corresponde cada línea.',
+      'En una nota de crédito por devolución, diga si se lo van a reponer.',
+      'Toque «Ligar a la orden». Las diferencias se ven en la orden.',
+    ],
+  },
   // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
 

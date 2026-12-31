@@ -40,6 +40,13 @@ export const moduloCompras: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'compras.recepciones.crear', titulo: VENTANAS_COMPRAS.ordenes.recibir },
     },
+    {
+      path: '/compras/ordenes/:ordenId/facturar',
+      name: 'compras.ordenes.facturar',
+      component: () => import('./paginas/LigarFactura.vue'),
+      props: true,
+      meta: { permiso: 'compras.facturas.ligar', titulo: VENTANAS_COMPRAS.ordenes.facturar },
+    },
     // generador: rutas
   ],
   menu: [
