@@ -6,7 +6,12 @@ import type { CambioDeIngrediente, IngredientePorDescargar } from '../../servici
 import VentanaDeOtroIngrediente from './VentanaDeOtroIngrediente.vue';
 
 /** Lo que lleva lo hecho al momento, lo que falta de ello y, si la receta lo permite, «Usar otro ingrediente». */
-const props = defineProps<{ ingredientes: IngredientePorDescargar[]; bodega?: string | undefined }>();
+const props = defineProps<{
+  ingredientes: IngredientePorDescargar[];
+  bodega?: string | undefined;
+  /** Mientras se guarda un cambio no se pide otro. */
+  cambiando?: boolean;
+}>();
 const emit = defineEmits<{ cambiar: [cambio: CambioDeIngrediente] }>();
 const eligiendo = ref<IngredientePorDescargar | null>(null);
 // Primero lo que falta: es lo que se viene a resolver.
@@ -37,6 +42,7 @@ function elegir(articuloId: string): void {
           <BotonBase
             variante="fantasma"
             class="-ml-4 min-h-11 underline"
+            :deshabilitado="cambiando"
             :aria-label="`Usar otro ingrediente en lugar de ${ingrediente.nombre}`"
             @click="eligiendo = ingrediente"
           >

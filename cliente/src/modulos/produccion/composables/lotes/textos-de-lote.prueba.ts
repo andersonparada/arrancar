@@ -32,5 +32,8 @@ describe('la ficha del lote', () => {
 
     expect(con('por_aprobar')).toContain('otra persona');
     expect(con('aprobado')).toBe('Lo perdido quedó anotado.');
+    const propia = textoDeLoPerdido({ perdidas: [{ estado: 'por_aprobar' }] } as Lote, true);
+    expect(propia).toContain('Falta aprobarlo');
+    expect(propia).not.toContain('otra persona');
   });
 });

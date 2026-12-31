@@ -8,6 +8,8 @@ export interface PoliticaDeAjuste {
   requiereAprobacion: boolean;
   aprobarLoPropio: boolean;
   destinoDelSobrante: string;
+  /** Quien pregunta puede aprobar las pérdidas de producción que anotó. */
+  aprobarSusPerdidas?: boolean;
 }
 
 export interface LectorDePoliticaDeAjustes {

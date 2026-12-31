@@ -13,7 +13,10 @@ export class EleccionNoPermitida extends DatoInvalido {
   readonly codigo = 'eleccion_no_permitida';
 
   constructor(producto: string) {
-    super(`«${producto}»: la receta no permite eso. Si la receta cambió, recargue la pantalla y vuelva a elegir.`);
+    super(
+      `«${producto}»: la receta no permite eso. Si la receta cambió, recargue la pantalla y vuelva a elegir; ` +
+        'con una fecha anterior rige la receta que había ese día.',
+    );
   }
 }
 

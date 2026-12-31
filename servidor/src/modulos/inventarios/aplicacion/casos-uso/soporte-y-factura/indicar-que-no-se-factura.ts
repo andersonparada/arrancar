@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { exigirOtraPersona } from '../../../dominio/ajuste.js';
+import { exigirOtraPersona, permiteLoPropio } from '../../../dominio/ajuste.js';
 import {
   costoPorFacturarDe,
   razonParaNoFacturar,
@@ -41,9 +41,9 @@ export class IndicarQueNoSeFactura {
   }
 
   private async exigirOtra(operador: Operador, ajuste: AjusteGuardado): Promise<void> {
-    const { aprobarLoPropio, requiereAprobacion } = await this.dependencias.politica.paraEmpresa(operador);
+    const reglas = await this.dependencias.politica.paraEmpresa(operador);
     exigirOtraPersona(
-      { creadoPor: ajuste.creadoPor, aprobador: operador.usuarioId, permitido: aprobarLoPropio || !requiereAprobacion },
+      { creadoPor: ajuste.creadoPor, aprobador: operador.usuarioId, permitido: permiteLoPropio(reglas, ajuste.origen) },
       () => new SinFacturaDeLoPropio(),
     );
   }

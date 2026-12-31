@@ -32,6 +32,15 @@ export class AprobarLoPropio extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Quien aprueba la pérdida que anotó escribe por qué. */
+export class MotivoParaAprobarLoPropio extends ReglaDeNegocioInfringida {
+  readonly codigo = 'motivo_para_aprobar_lo_propio';
+
+  constructor() {
+    super('Usted anotó esta pérdida: para aprobarla escriba el motivo, que queda en la auditoría.');
+  }
+}
+
 /** Segregación de funciones: quien registró un ajuste que otra persona aprobó no lo anula (salvo que la empresa lo permita). */
 export class AnularLoPropio extends ReglaDeNegocioInfringida {
   readonly codigo = 'anular_lo_propio';

@@ -13,7 +13,7 @@ import {
   venderEnEfectivo,
   type EscenarioConReceta,
 } from './soporte/escenario-de-venta-con-receta.js';
-import { anular, darPermiso } from './ventas-con-descarga.soporte.js';
+import { anular, crearProducto, darPermiso } from './ventas-con-descarga.soporte.js';
 import {
   anularDevolucion,
   devolucionesDe,
@@ -48,7 +48,8 @@ async function venderDosLicuados() {
   const venta = await venderEnEfectivo(e, [{ productoId: licuado.productoId, cantidad: '2', precio: 15 }]);
   expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
   const ventaId = venta.cuerpo.id as string;
-  return { banano, leche, venta: venta.cuerpo, ventaId, lineaId: venta.cuerpo.lineas[0].id as string };
+  const lineaId = venta.cuerpo.lineas[0].id as string;
+  return { banano, leche, licuado, venta: venta.cuerpo, ventaId, lineaId };
 }
 
 const pedido = (lineaId: string, destinoDeReceta?: string, cantidad = '1') =>
@@ -81,6 +82,9 @@ const costoDeLasVentas = async () => {
   return filas.reduce((suma, fila) => suma + Number(fila.costo ?? 0), 0);
 };
 
+const preparadosDe = async (recetaId: string) =>
+  (await e.cuenta.propietario.get(`/api/produccion/recetas/${recetaId}/preparados`)).cuerpo.esteMes;
+
 describe('devolver algo hecho al momento', () => {
   it('hay que decir qué pasó, y los datos no piden lotes', async () => {
     const { ventaId, lineaId } = await venderDosLicuados();
@@ -93,10 +97,13 @@ describe('devolver algo hecho al momento', () => {
   });
 
   it('no se había preparado: los ingredientes regresan y salen del costo de ventas', async () => {
-    const { banano, leche, ventaId, lineaId } = await venderDosLicuados();
+    const { banano, leche, licuado, ventaId, lineaId } = await venderDosLicuados();
     const antes = await costoDeLasVentas();
 
+    expect(await preparadosDe(licuado.recetaId)).toEqual({ cantidad: '2.0000', costo: '8.00', costoPorUnidad: '4.00' });
     const devuelta = await devolver(e, ventaId, pedido(lineaId, 'no_preparado'));
+    // La tarjeta de la receta resta lo que volvió, como los reportes.
+    expect(await preparadosDe(licuado.recetaId)).toEqual({ cantidad: '1.0000', costo: '4.00', costoPorUnidad: '4.00' });
 
     expect(devuelta.estado, JSON.stringify(devuelta.cuerpo)).toBe(201);
     expect(await existencias([banano, leche])).toEqual([9, 9.5]);
@@ -152,6 +159,46 @@ describe('devolver algo hecho al momento', () => {
 
     expect(await existencias(ingredientes)).toEqual([10, 10, 10, 10]);
     expect(await cuadreDelKardex(e.cuenta.empresaId)).toEqual([]);
+  });
+});
+
+describe('devolver un combo', () => {
+  it('lo que iba dentro también se resta de lo hecho en el reporte de costo y margen', async () => {
+    const { licuado } = await venderDosLicuados();
+    const combo = await crearProducto(e, {
+      ...{ tipo: 'combo', precio: '15.00' },
+      componentes: [{ productoId: licuado.productoId, cantidad: '1' }],
+    });
+    const venta = await venderEnEfectivo(e, [{ productoId: combo, cantidad: '2', precio: 15 }]);
+    expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
+    const ventaId = venta.cuerpo.id as string;
+    const lineas = await comoPropietario<{ id: string; componente: boolean }>(
+      `select id, linea_de_combo_id is not null as componente from cuentas_por_cobrar.lineas_de_venta
+        where venta_id = $1 order by orden`,
+      [ventaId],
+    );
+    const deCombos = async () => {
+      const ruta = `/api/produccion/reportes/costo-y-margen?desde=${HOY}&hasta=${HOY}`;
+      const { cuerpo } = await e.cuenta.propietario.get(ruta);
+      const filas = cuerpo.filas as { seHace: string; hecho: string; costo: string }[];
+      return filas.reduce((suma, fila) => suma + Number(fila.hecho), 0);
+    };
+    const antes = await deCombos();
+
+    const devuelta = await devolver(
+      e,
+      ventaId,
+      pedidoDeDevolucion(
+        [
+          { lineaId: lineas.find((l) => !l.componente)!.id, cantidad: '1' },
+          { lineaId: lineas.find((l) => l.componente)!.id, cantidad: '1', destinoDeReceta: 'no_preparado' },
+        ],
+        { medioId: e.medios.efectivo, recibidoPor: 'Juan Pérez' },
+      ),
+    );
+
+    expect(devuelta.estado, JSON.stringify(devuelta.cuerpo)).toBe(201);
+    expect(antes - (await deCombos())).toBeCloseTo(1);
   });
 });
 

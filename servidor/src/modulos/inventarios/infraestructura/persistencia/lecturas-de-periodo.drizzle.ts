@@ -131,7 +131,7 @@ const consultaDeAjustes = ({ desde, hasta, bodegaId }: FiltrosDePeriodo): SQL =>
     coalesce(${COSTO_POR_FACTURAR} = 0, false) as sin_costo,
     concat_ws('-', l.serie_fel, l.numero_fel) as factura_numero,
     a.origen, nullif(btrim(concat_ws(' ', u.nombres, u.apellidos)), '') as aprobado_por_nombre,
-    a.origen = 'venta_anulada' and a.aprobado_por is not distinct from a.creado_por as autoaprobada
+    a.origen in ('venta_anulada', 'produccion') and a.aprobado_por is not distinct from a.creado_por as autoaprobada
   from inventarios.lineas_de_ajuste l
   join inventarios.ajustes a on a.id = l.ajuste_id
   join inventarios.bodegas b on b.id = a.bodega_id

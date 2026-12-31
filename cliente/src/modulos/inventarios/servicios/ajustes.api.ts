@@ -109,8 +109,8 @@ export class ApiAjustes {
   }
 
   /** Aprobar mueve el inventario: crea el documento del ajuste. */
-  aprobar(id: string) {
-    return this.http.crear<Ajuste>(`${RUTA}/${id}/aprobar`);
+  aprobar(id: string, motivo?: string) {
+    return this.http.crear<Ajuste>(`${RUTA}/${id}/aprobar`, motivo ? { motivo } : undefined);
   }
 
   rechazar(id: string, motivo: string) {

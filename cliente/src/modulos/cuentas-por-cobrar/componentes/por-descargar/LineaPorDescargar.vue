@@ -16,6 +16,7 @@ const props = defineProps<{
   autoriza: boolean;
   seleccionable: boolean;
   error?: string;
+  cambiando?: boolean;
 }>();
 defineEmits<{ cambiar: [lineaId: string, cambio: CambioDeIngrediente] }>();
 const reparto = defineModel<Reparto>('reparto', { default: () => ({}) });
@@ -60,6 +61,7 @@ const cantidad = computed(() => formatearCantidadDeInventario(props.linea.cantid
         v-if="linea.ingredientes?.length"
         :ingredientes="linea.ingredientes"
         :bodega="linea.bodega?.nombre"
+        :cambiando="cambiando"
         @cambiar="$emit('cambiar', linea.lineaId, $event)"
       />
       <p v-else class="text-sm" :class="alcanzaHoy(linea) ? '' : 'text-amber-800 dark:text-amber-300'">

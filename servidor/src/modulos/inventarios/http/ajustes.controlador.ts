@@ -13,6 +13,7 @@ import type {
 } from '../aplicacion/casos-uso/ajustes/soportes-de-ajuste.js';
 import type {
   AjusteSolicitado,
+  AprobacionSolicitada,
   FiltrosDeAjustesSolicitados,
   MotivoDeAjusteSolicitado,
   ParamsAjuste,
@@ -58,8 +59,12 @@ export class AjustesControlador {
   referenciaDeCosto = (solicitud: FastifyRequest<{ Querystring: ReferenciaDeCostoSolicitada }>) =>
     this.casosDeUso.referenciaDeCosto.ejecutar(operadorDe(solicitud), solicitud.query);
 
-  aprobar = (solicitud: FastifyRequest<{ Params: ParamsAjuste }>) =>
-    this.casosDeUso.aprobar.ejecutar(operadorDe(solicitud), solicitud.params.ajusteId, vistaDe(solicitud));
+  aprobar = (solicitud: FastifyRequest<{ Params: ParamsAjuste; Body: AprobacionSolicitada }>) =>
+    this.casosDeUso.aprobar.ejecutar(
+      operadorDe(solicitud),
+      { ajusteId: solicitud.params.ajusteId, motivo: solicitud.body?.motivo ?? undefined },
+      vistaDe(solicitud),
+    );
 
   rechazar = (solicitud: FastifyRequest<{ Params: ParamsAjuste; Body: MotivoDeAjusteSolicitado }>) =>
     this.casosDeUso.rechazar.ejecutar(

@@ -22,6 +22,12 @@ export interface AprobacionPorOrden {
   referencia: string;
 }
 
+/** Lo que acompaña a una aprobación: la orden de otro módulo o el motivo de quien aprueba la pérdida que anotó. */
+export interface DatosDeLaAprobacion {
+  orden?: AprobacionPorOrden | undefined;
+  motivo?: string | undefined;
+}
+
 const vinculosDeLaOrden = (orden?: AprobacionPorOrden) => ({
   moduloDeOrigen: orden?.origen.modulo ?? null,
   documentoDeOrigenId: orden?.origen.documentoId ?? null,
@@ -86,7 +92,7 @@ export class AprobadorDeAjuste {
   async aprobar(
     operador: Operador,
     ajuste: AjusteGuardado,
-    orden?: AprobacionPorOrden,
+    { orden, motivo }: DatosDeLaAprobacion = {},
   ): Promise<AjusteAprobadoEnElKardex> {
     const { almacen, consultasDeAjustes } = this.dependencias;
     await almacen.bloquear(ajuste.lineas.map((linea) => linea.articuloId));
@@ -95,7 +101,7 @@ export class AprobadorDeAjuste {
     const plan = planDelAjuste(ajuste, armados, orden);
     const registro = await this.registrador.registrar(operador, { plan, articulos });
     await this.completarLineas(armados, registro);
-    await this.dejarAprobado(operador, { ajuste, anterior, orden });
+    await this.dejarAprobado(operador, { ajuste, anterior, orden, motivo });
     const evento = await this.eventoDe(operador, { ajuste, armados, articulos, registro });
     return { eventos: [evento, ...registro.eventosDeRecalculo], avisos };
   }
@@ -159,15 +165,16 @@ export class AprobadorDeAjuste {
   /** El que nació aprobado no se vuelve a aprobar; su auditoría dice quién autorizó y por qué venta. */
   private async dejarAprobado(
     operador: Operador,
-    datos: { ajuste: AjusteGuardado; anterior: object; orden?: AprobacionPorOrden },
+    datos: DatosDeLaAprobacion & { ajuste: AjusteGuardado; anterior: object },
   ): Promise<void> {
     const { ajustes, auditoria } = this.dependencias;
-    const { ajuste, anterior, orden } = datos;
+    const { ajuste, anterior, orden, motivo } = datos;
     if (!ajuste.aprobacion) await ajustes.aprobar(ajuste.id, { usuarioId: operador.usuarioId, ahora: new Date() });
     await auditoria.registrar({
       recurso: RECURSO_DE_AJUSTES,
       registroId: ajuste.id,
       accion: 'autorizar',
+      ...(motivo ? { motivo } : {}),
       anterior: orden ? { ...anterior, autorizadoPor: orden.aprobadoPor, referencia: orden.referencia } : anterior,
     });
   }

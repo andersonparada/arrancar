@@ -135,7 +135,7 @@ export class ApiRecetas {
   }
 
   cambiarEstado(id: string, activa: boolean) {
-    return this.http.crear<Receta>(`${RUTA}/${id}/${activa ? 'reactivar' : 'inactivar'}`, {});
+    return this.http.crear<Receta & { avisos?: string[] }>(`${RUTA}/${id}/${activa ? 'reactivar' : 'inactivar'}`, {});
   }
 
   eliminar(id: string) {

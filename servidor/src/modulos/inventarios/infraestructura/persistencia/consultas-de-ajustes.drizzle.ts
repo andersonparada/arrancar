@@ -93,11 +93,14 @@ function datosDeLaLinea({ linea, resueltaPorNombre: _quien, ...nombres }: FilaDe
   };
 }
 
-/** Quién aprobó y si fue la misma persona que anuló la venta. */
+const esAutoaprobada = ({ origen, aprobadoPor, creadoPor }: Cabecera['ajuste']): boolean =>
+  (origen === 'venta_anulada' || origen === 'produccion') && aprobadoPor !== null && aprobadoPor === creadoPor;
+
+/** Quién aprobó y si fue la misma persona que anuló la venta o anotó la pérdida. */
 const aprobacionDe = ({ ajuste, nombres, apellidos }: Cabecera) => ({
   aprobadoEn: ajuste.aprobadoEn?.toISOString() ?? null,
   aprobadoPorNombre: nombres ? `${nombres} ${apellidos ?? ''}`.trim() : null,
-  autoaprobada: ajuste.origen === 'venta_anulada' && ajuste.aprobadoPor === ajuste.creadoPor,
+  autoaprobada: esAutoaprobada(ajuste),
 });
 
 /** Lo que se necesita de todo el ajuste para armar cada una de sus líneas. */

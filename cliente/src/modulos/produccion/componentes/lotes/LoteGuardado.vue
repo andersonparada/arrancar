@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CircleCheck, TriangleAlert } from 'lucide-vue-next';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { salieronDe, textoDeLoPerdido } from '../../composables/lotes/textos-de-lote';
@@ -8,6 +9,9 @@ import type { Lote } from '../../servicios/lotes.api';
 /** Lo que acaba de quedar anotado, con sus avisos. */
 defineProps<{ lote: Lote; avisos: string[]; puedeVer: boolean }>();
 const emit = defineEmits<{ otro: []; ver: [] }>();
+const sesion = usarSesion();
+const apruebaLaSuya =
+  sesion.puede('inventarios.ajustes.aprobar') && sesion.puede('inventarios.ajustes.aprobar-perdidas-propias');
 </script>
 
 <template>
@@ -17,7 +21,7 @@ const emit = defineEmits<{ otro: []; ver: [] }>();
       <div>
         <h2 class="font-semibold">Lote n.º {{ lote.numero }} guardado</h2>
         <p class="text-sm">{{ lote.recetaNombre }}: salieron {{ salieronDe(lote) }}.</p>
-        <p v-if="lote.perdidas.length" class="text-sm">{{ textoDeLoPerdido(lote) }}</p>
+        <p v-if="lote.perdidas.length" class="text-sm">{{ textoDeLoPerdido(lote, apruebaLaSuya) }}</p>
       </div>
     </div>
     <p v-for="aviso in avisos" :key="aviso" class="flex items-start gap-2 text-sm">

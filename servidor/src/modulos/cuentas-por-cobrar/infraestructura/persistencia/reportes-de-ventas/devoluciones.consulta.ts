@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import type { FiltroDeLineas, FiltroDeVentas } from '../../../aplicacion/puertos/puertos-de-reportes-de-ventas.js';
 import type { DevolucionLeida, LineaLeida } from '../../../dominio/reportes-de-ventas/filas-leidas.js';
 import { centavos, filasDe, nombreDeUsuario, numeroDe } from './comunes.sql.js';
@@ -57,11 +57,13 @@ const PROPIA = sql`filter (where h.id = l.id)`;
 const COSTO_DEVUELTO = sql`(s.signo * sum(coalesce(x.costo_al_registrar, i.costo,
   case when x.destino_de_receta is not null then 0 end)))::text`;
 
-/**
- * Lo devuelto como líneas de venta en negativo, en la fecha de la devolución; la anulación de una devolución lo vuelve a
- * sumar en la suya. El costo es el que la devolución regresó a la bodega.
- */
-export async function lineasDevueltas(filtro: FiltroDeLineas): Promise<LineaLeida[]> {
+/** En qué línea se junta lo devuelto y cuáles se leen. */
+interface Devueltas {
+  suLinea: SQL;
+  cuales: SQL;
+}
+
+async function devueltas(filtro: FiltroDeLineas, { suLinea, cuales }: Devueltas): Promise<LineaLeida[]> {
   const filas = await filasDe<Record<string, unknown>>(sql`
     select v.id as "ventaId", v.fecha::text as fecha, null::text as "fechaDeAnulacion", ${NUMERO_DE_VENTA} as numero,
       v.clase, c.nombre as caja, l.descripcion as producto, l.tipo, l.estado_de_descarga as "estadoDeDescarga",
@@ -77,11 +79,22 @@ export async function lineasDevueltas(filtro: FiltroDeLineas): Promise<LineaLeid
     left join lateral (select sum(y.costo_al_registrar) as costo from cuentas_por_cobrar.insumos_devueltos y
        where y.linea_de_devolucion_id = x.id) i on true
     join cuentas_por_cobrar.lineas_de_venta h on h.id = x.linea_de_venta_id
-    join cuentas_por_cobrar.lineas_de_venta l on l.id = coalesce(h.linea_de_combo_id, h.id)
+    join cuentas_por_cobrar.lineas_de_venta l on l.id = ${suLinea}
     join cuentas_por_cobrar.ventas v on v.id = d.venta_id
     join cuentas_por_cobrar.cajas c on c.id = v.caja_id
-    where true ${FILTROS_DE_VENTA(filtro)}
+    where ${cuales} ${FILTROS_DE_VENTA(filtro)}
     group by d.id, s.signo, l.id, v.id, c.nombre
     order by v.fecha, l.orden`);
   return filas.map(aLineaLeida);
 }
+
+/**
+ * Lo devuelto como líneas de venta en negativo, en la fecha de la devolución; la anulación de una devolución lo vuelve a
+ * sumar en la suya. El costo es el que la devolución regresó a la bodega.
+ */
+export const lineasDevueltas = (filtro: FiltroDeLineas) =>
+  devueltas(filtro, { suLinea: sql`coalesce(h.linea_de_combo_id, h.id)`, cuales: sql`true` });
+
+/** Lo devuelto de lo que iba dentro de combos, cada cosa con su cantidad y su costo. */
+export const componentesDevueltos = (filtro: FiltroDeLineas) =>
+  devueltas(filtro, { suLinea: sql`h.id`, cuales: sql`h.linea_de_combo_id is not null` });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import { AYUDA_PRODUCCION } from '../ayuda';
 import CostosPendientes from '../componentes/costos/CostosPendientes.vue';
@@ -8,7 +9,7 @@ import { usarCostosPorPonerAlDia } from '../composables/costos/usar-costos-por-p
 import { VENTANAS_PRODUCCION } from '../textos';
 
 const ventana = VENTANAS_PRODUCCION.costos;
-const { datos, cargando, fallo, poniendo, puedeActualizar, faltanBodegas, ponerAlDia, ...deshecho } =
+const { datos, cargando, fallo, cargar, poniendo, puedeActualizar, faltanBodegas, ponerAlDia, ...deshecho } =
   usarCostosPorPonerAlDia();
 const { porDeshacer, motivo, deshaciendo, errores, pedirDeshacer, deshacer } = deshecho;
 </script>
@@ -28,6 +29,10 @@ const { porDeshacer, motivo, deshaciendo, errores, pedirDeshacer, deshacer } = d
       />
       <PuestasAlDia :puestas="datos.actualizaciones" :puede-actualizar="puedeActualizar" @deshacer="pedirDeshacer" />
     </template>
+    <div v-else class="flex flex-wrap items-center gap-2 text-sm" role="alert">
+      <p>No se pudieron traer los costos.</p>
+      <BotonBase variante="secundario" pequeno @click="cargar">Reintentar</BotonBase>
+    </div>
     <VentanaParaDeshacer
       v-model="motivo"
       :puesta="porDeshacer"

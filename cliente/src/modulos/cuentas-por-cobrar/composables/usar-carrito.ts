@@ -41,7 +41,9 @@ function sumadorDe(lineas: Ref<LineaDelCarrito[]>, preguntar?: Preguntar) {
       const linea = lineas.value.find((l) => l.productoId === productoId);
       if (delta > 0 && linea?.preparados) {
         const { nombre, precioEnCentavos } = linea;
-        preguntado({ id: productoId, nombre, precioEnCentavos }, linea.preparados.at(-1));
+        const producto = { id: productoId, nombre, precioEnCentavos };
+        // Si el catálogo se recargó y ya no pregunta nada, se suma sin preguntar.
+        if (!preguntado(producto, linea.preparados.at(-1))) poner(producto);
       } else lineas.value = sumarCantidad(lineas.value, productoId, delta);
     },
   };

@@ -9,14 +9,26 @@ import { preparaciones } from './preparaciones.tablas.js';
 import { recetas } from './recetas.tablas.js';
 import { versiones } from './versiones.tablas.js';
 
-/** Las salidas vigentes de los ingredientes de cada línea preparada, desde esa fecha. */
-const salidas = (desde: string | null) => sql`select ${preparaciones.cantidad} as cantidad,
-    -sum(${movimientos.costoTotal}) as costo
+/** Lo que de una salida volvió a la bodega por una devolución. */
+const devuelto = sql`select sum(abs(r.cantidad)) as cantidad, sum(r.costo_total) as costo
+    from inventarios.movimientos r join inventarios.documentos dr on dr.id = r.documento_id
+   where r.movimiento_de_origen_id = ${movimientos.id} and r.vigente
+     and dr.estado = 'vigente' and dr.clase = 'devolucion_de_venta'`;
+
+/**
+ * Lo que salió de los ingredientes de cada línea preparada desde esa fecha, sin lo que volvió (como el estado de costo).
+ * De las unidades se resta la parte de sus ingredientes que volvió.
+ */
+const salidas = (desde: string | null) => sql`select
+    round(${preparaciones.cantidad} * (1 - coalesce(sum(v.cantidad), 0) / nullif(sum(abs(${movimientos.cantidad})), 0)), 4)
+      as cantidad,
+    -sum(${movimientos.costoTotal} + coalesce(v.costo, 0)) as costo
   from ${preparaciones}
   join ${versiones} on ${versiones.id} = ${preparaciones.versionId}
   join ${movimientos} on ${movimientos.lineaDeOrigenId} = ${preparaciones.lineaDeVentaId}
     and ${movimientos.tipo} = 'salida' and ${movimientos.vigente}
   join ${documentos} on ${documentos.id} = ${movimientos.documentoId} and ${documentos.estado} = 'vigente'
+  left join lateral (${devuelto}) v on true
   where ${preparaciones.vigente} ${desde ? sql`and ${movimientos.fecha} >= ${desde}::date` : sql``}`;
 
 export class ConsultasDePreparadosDrizzle implements ConsultasDePreparados {

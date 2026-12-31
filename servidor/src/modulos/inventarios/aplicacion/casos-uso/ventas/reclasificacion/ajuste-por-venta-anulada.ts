@@ -82,12 +82,13 @@ export class AjustePorVentaAnulada {
   async registrar(operador: Operador, { datos, salida, numero }: PedidoDeAjuste, hecho: Merma) {
     const ajuste = this.ajusteNuevo(operador, { datos, salida, numero }, hecho);
     await this.dependencias.ajustes.agregar(ajuste);
-    const { eventos, avisos } = await this.aprobador.aprobar(operador, ajuste, {
+    const orden = {
       aprobadoPor: datos.autorizadoPor,
       origen: { modulo: datos.modulo, documentoId: salida.origenId },
       documentoRelacionadoId: salida.documento.id,
       referencia: datos.referencia,
-    });
+    };
+    const { eventos, avisos } = await this.aprobador.aprobar(operador, ajuste, { orden });
     const documentoId = (await this.dependencias.ajustes.documentoDelAjuste(ajuste.id))!;
     const reemplazo: Reemplazo = {
       documento: (await this.dependencias.documentos.buscar(documentoId))!,

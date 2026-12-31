@@ -9,9 +9,15 @@ import {
 import { MAXIMO_DE_CONSUMOS } from '../dominio/orden.js';
 
 const cantidad = z.string().regex(/^\d{1,9}(\.\d{1,4})?$/, 'Escriba una cantidad con 4 decimales como máximo.');
+/** Quien escribe un negativo no tiene un problema de decimales. */
+const mensajeDeNumero = (escrito: unknown, forma: string) =>
+  String(escrito).startsWith('-') ? 'Escriba un número de cero en adelante.' : `Escriba ${forma}.`;
+
 const monto = z
   .string()
-  .regex(/^\d{1,11}(\.\d{1,2})?$/, 'Escriba un monto con 2 decimales como máximo.')
+  .regex(/^\d{1,11}(\.\d{1,2})?$/, {
+    error: ({ input }) => mensajeDeNumero(input, 'un monto con 2 decimales como máximo'),
+  })
   .nullable()
   .default(null);
 const causa = z

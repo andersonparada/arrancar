@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { SinBorrador } from '../../../dominio/errores.js';
-import { borradorDe, exigirActiva, type Receta } from '../../../dominio/receta.js';
+import { borradorDe, exigirActiva, versionVigente, type Receta, type Version } from '../../../dominio/receta.js';
 import { revisarPublicacion } from '../../../dominio/revision-de-version.js';
 import { contenidoDe } from '../../puertos/repositorio-de-recetas.js';
 import type { RecetaDto, VistaDeRecetas } from '../../dto/receta.dto.js';
@@ -20,6 +20,8 @@ interface Pedido {
 
 /** La receta publicada y, si hay algo que decir de sus productos, los avisos. */
 export type RecetaPublicada = RecetaDto & { avisos?: string[] };
+
+type PedidoConVersiones = Pedido & { versiones: readonly Version[] };
 
 export class PublicarVersion {
   constructor(private readonly dependencias: DependenciasDeRecetas) {}
@@ -45,7 +47,8 @@ export class PublicarVersion {
       await revisarEncaje(this.dependencias, { receta, version, desde: vigenteDesde });
       const anterior = await consultas.obtener(recetaId);
       await repositorio.publicar(borrador.id, vigenteDesde);
-      const avisos = receta.seHace === 'al_vender' ? await this.alVender(operador, receta, pedido) : [];
+      const avisos =
+        receta.seHace === 'al_vender' ? await this.alVender(operador, receta, { ...pedido, versiones }) : [];
       await auditoria.registrar({ recurso: RECURSO_DE_RECETAS, registroId: recetaId, accion: 'publicar', anterior });
       const publicada = recetaParaVer(await consultas.obtener(recetaId), vista);
       return avisos.length === 0 ? publicada : { ...publicada, avisos };
@@ -53,9 +56,15 @@ export class PublicarVersion {
   }
 
   /** Lo que se hace al vender no lleva existencia, y sus productos pasan a sacar los ingredientes. */
-  private async alVender(operador: Operador, { articuloId }: Receta, { puedeEditarProductos = false }: Pedido) {
-    const { inventario, ventas } = this.dependencias;
+  private async alVender(operador: Operador, { articuloId }: Receta, pedido: PedidoConVersiones) {
+    const { inventario, ventas, reloj } = this.dependencias;
+    const { puedeEditarProductos = false, versiones, vigenteDesde } = pedido;
     await inventario.marcarSiLlevaExistencia(operador, articuloId, false);
-    return avisosDeProductos(ventas, operador, { articuloId, seHace: 'al_vender', aplicar: puedeEditarProductos });
+    const cambio = { articuloId, seHace: 'al_vender' as const, aplicar: puedeEditarProductos };
+    const avisos = await avisosDeProductos(ventas, operador, cambio);
+    const hoy = await reloj.hoy(operador);
+    if (vigenteDesde <= hoy || versionVigente(versiones, hoy)) return avisos;
+    const dia = vigenteDesde.split('-').reverse().join('/');
+    return [...avisos, `La receta rige desde el ${dia}: hasta ese día no se podrá vender.`];
   }
 }

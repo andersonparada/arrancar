@@ -68,7 +68,13 @@ export const AVISO_SIN_DATOS_FISCALES =
 export const AYUDA_DE_MOTIVO = 'Queda registrado en la auditoría. No escriba DPI ni datos personales.';
 
 export const AYUDA_DE_OTRA_PERSONA =
-  'Lo hace otra persona, no quien registró el ajuste. Una empresa de una sola persona puede permitir aprobar lo propio en Configuración.';
+  'Lo hace otra persona, no quien registró el ajuste, salvo que la empresa permita aprobar lo propio o que usted tenga el permiso para esa excepción.';
+
+/** El código con que el servidor pide el motivo a quien aprueba la pérdida que anotó. */
+export const PIDE_MOTIVO_PARA_APROBAR = 'motivo_para_aprobar_lo_propio';
+
+export const RESUMEN_DE_APROBAR_LO_PROPIO =
+  'Usted anotó esta pérdida. Al aprobarla, el inventario cambia, y queda registrado que la aprobó usted.';
 
 /** Cómo arreglar la causa de un faltante ya aprobado: en la línea aprobada no se cambia. */
 export function pasosDeCausaEquivocada(conIva: boolean): string[] {

@@ -1,9 +1,11 @@
 import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiAjustes, type Ajuste, type LineaDeAjuste } from '../../servicios/ajustes.api';
 import { usarVentanaDeMotivo } from '../compartido/usar-ventana-de-motivo';
 import { mensajeDeAprobacion, resumenDeSoportes, tituloDeAjuste } from './detalles-de-ajuste';
+import { PIDE_MOTIVO_PARA_APROBAR } from './textos-de-ajuste';
 import { usarCorreccionDeSoporte } from './usar-correccion-de-soporte';
 import type { AccionDeLinea } from './soporte-mientras-espera';
 import { usarAnotacionDeFactura, usarSinFactura } from './usar-factura-del-faltante';
@@ -11,10 +13,29 @@ import { usarSoporteEnEspera } from './usar-soporte-en-espera';
 import { usarSoportePosterior } from './usar-soporte-posterior';
 import { usarSoportesDeAjuste } from './usar-soportes-de-ajuste';
 
-/** Aprobar: confirma diciendo qué cambia y, si el servidor la rechaza (mes cerrado, aprobar lo propio), muestra por qué. */
+const mensajeDe = (error: unknown) => (error instanceof Error ? error.message : 'No se pudo aprobar el ajuste.');
+
+const pideMotivo = (error: unknown) => error instanceof ErrorApi && error.codigo === PIDE_MOTIVO_PARA_APROBAR;
+
+function avisarAprobado(avisos: ReturnType<typeof usarAvisos>, aprobado: Ajuste): void {
+  const soportes = resumenDeSoportes(aprobado);
+  avisos.exito(`${tituloDeAjuste(aprobado)} aprobado: el inventario ya cambió. ${soportes}`.trim());
+  aprobado.avisos.forEach((aviso) => avisos.info(aviso));
+}
+
+/**
+ * Aprobar: confirma diciendo qué cambia y, si el servidor la rechaza (mes cerrado, aprobar lo propio), muestra por qué.
+ * A quien aprueba la pérdida que anotó le pide además el motivo.
+ */
 function usarAprobacion(ajusteId: string, ajuste: Ref<Ajuste | null>) {
   const avisos = usarAvisos();
   const aprobando = ref(false);
+
+  const terminar = (aprobado: Ajuste) => {
+    ajuste.value = aprobado;
+    avisarAprobado(avisos, aprobado);
+  };
+  const conMotivo = usarVentanaDeMotivo((motivo) => apiAjustes.aprobar(ajusteId, motivo), terminar);
 
   async function aprobar(): Promise<void> {
     if (!ajuste.value || aprobando.value) return;
@@ -23,18 +44,16 @@ function usarAprobacion(ajusteId: string, ajuste: Ref<Ajuste | null>) {
       return;
     aprobando.value = true;
     try {
-      ajuste.value = await apiAjustes.aprobar(ajusteId);
-      const soportes = resumenDeSoportes(ajuste.value);
-      avisos.exito(`${tituloDeAjuste(ajuste.value)} aprobado: el inventario ya cambió. ${soportes}`.trim());
-      ajuste.value.avisos.forEach((aviso) => avisos.info(aviso));
+      terminar(await apiAjustes.aprobar(ajusteId));
     } catch (error) {
-      avisos.error(error instanceof Error ? error.message : 'No se pudo aprobar el ajuste.');
+      if (pideMotivo(error)) conMotivo.abrir();
+      else avisos.error(mensajeDe(error));
     } finally {
       aprobando.value = false;
     }
   }
 
-  return { aprobando, aprobar };
+  return { aprobando, aprobar, aprobacionPropia: conMotivo };
 }
 
 /** Rechazar y anular: cada una pide su motivo, que queda en la auditoría, y deja el ajuste como lo devuelve el servidor. */

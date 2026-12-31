@@ -55,6 +55,22 @@ describe('lo que se elige y se quita al vender', () => {
     ]);
   });
 
+  it('el mismo sabor escrito dos veces sale en un solo renglón', () => {
+    const repetida: EleccionDeRenglon = {
+      renglonId: 'bolas',
+      articulos: [
+        { articuloId: 'fresa', veces: '1' },
+        { articuloId: 'fresa', veces: '2' },
+      ],
+      sin: '0',
+    };
+
+    expect(salen([repetida])).toEqual([
+      ['fresa', '10.0000', false],
+      ['cereza', '1.0000', false],
+    ]);
+  });
+
   it('sin poder preguntar (un pedido que se entrega) sale lo principal', () => {
     expect(salen(undefined)).toEqual([
       ['fresa', '10.0000', false],

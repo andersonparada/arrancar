@@ -13,6 +13,8 @@ defineProps<{
   textoDelBoton: string;
   enviando: boolean;
   errores: Record<string, string>;
+  /** La acción no deshace nada (aprobar): el botón no se pinta de peligro. */
+  positiva?: boolean;
 }>();
 const edicion = defineModel<EdicionDeMotivo>({ required: true });
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
@@ -36,7 +38,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
-      <BotonBase tipo="submit" form="form-de-motivo" variante="peligro" :cargando="enviando">
+      <BotonBase tipo="submit" form="form-de-motivo" :variante="positiva ? 'primario' : 'peligro'" :cargando="enviando">
         {{ textoDelBoton }}
       </BotonBase>
     </template>
