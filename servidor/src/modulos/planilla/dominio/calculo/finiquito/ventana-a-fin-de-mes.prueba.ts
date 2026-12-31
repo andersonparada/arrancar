@@ -72,11 +72,11 @@ describe.each([3, 12])('ventana de %i meses', (meses) => {
 describe('casos que fallaban', () => {
   it.each([
     ['2027-06-30', 3, '2027-04-01'],
-    ['2027-09-30', 3, '2027-07-01'],
+    ['2027-04-30', 3, '2027-02-01'],
+    ['2027-11-30', 3, '2027-09-01'],
     ['2027-02-28', 3, '2026-12-01'],
     ['2028-02-29', 3, '2027-12-01'],
-    ['2027-02-28', 12, '2026-03-01'],
-    ['2028-02-29', 12, '2027-03-01'],
+    ['2029-02-28', 12, '2028-03-01'],
   ])('con fin el %s, %i meses empiezan el %s', (fin, meses, desde) => {
     expect(ventanaNominalDeVacaciones(entradaCon(fin, meses)).desde).toBe(desde);
   });

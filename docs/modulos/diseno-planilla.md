@@ -1639,7 +1639,8 @@ comisión, ni comisión anotada en el finiquito, ni condición de solo comisión
 
 **Causa del día de más:** el inicio de la ventana era «la fecha de fin menos N meses, más un día». Del 30 de junio, tres
 meses atrás es el 30 de marzo, y la ventana empezaba el 31. Pasaba cuando el mes del fin es más corto que el mes de
-llegada: 3 meses al cierre de febrero, junio y septiembre, y 12 meses al 28 de febrero del año anterior a un bisiesto.
+llegada: 3 meses al cierre de febrero, abril, junio y noviembre, y 12 meses al 28 de febrero del año posterior a un
+bisiesto (del 28-feb-2029 la ventana empezaba el 29-feb-2028).
 
 **Decisiones**
 - Si la fecha de fin cierra su mes (28, 29, 30 o 31), la ventana son meses calendario completos. Cualquier otro día sigue
