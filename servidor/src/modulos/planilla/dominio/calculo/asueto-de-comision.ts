@@ -3,7 +3,7 @@ import { sumarDias } from '../periodos-de-planilla.js';
 import { estaEnElRango } from './calendario-de-calculo.js';
 import { ASUETO_DE_COMISION, esComision, sextaParte, SEPTIMO_DE_COMISION } from './comision.js';
 import { esDescanso } from './condicion-de-la-fecha.js';
-import type { ContextoDeCalculo } from './contexto.js';
+import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { estaDeGoce } from './dias-de-goce.js';
 import { numeroDeTexto } from './dinero.js';
 import type { NovedadDeCalculo } from './entrada.js';
@@ -11,6 +11,7 @@ import { aEntero, aTexto, CERO, entre, fraccion, menor, por, restar, sumar, type
 import { asuetoEnSuspension } from './incapacidad.js';
 import { lineaDe, sumaDeLineas } from './lineas.js';
 import type { LineaCalculada } from './salida.js';
+import { pagaSextaParteEn } from './sexta-parte-de-comision.js';
 
 const UNO = fraccion(1);
 
@@ -30,11 +31,14 @@ function ausentes(novedades: readonly NovedadDeCalculo[]): Map<string, Fraccion>
   return porFecha;
 }
 
-/** Las fechas de los tramos de solo comisión dentro del período. */
-function fechasDeSoloComision({ entrada }: ContextoDeCalculo): string[] {
+/**
+ * Las fechas del período en que el asueto de la comisión se paga aparte: las de solo comisión y, si la empresa lo encendió,
+ * también las de quien además tiene sueldo, jornal o destajo (PL-COM-c).
+ */
+function fechasConAsuetoDeComision({ entrada }: ContextoDeCalculo): string[] {
   const fechas: string[] = [];
   for (const { desde, hasta, condicion } of entrada.tramos) {
-    if (condicion.tipoDePago !== 'comision') continue;
+    if (condicion.tipoDePago !== 'comision' && !entrada.configuracion.asuetoDeComisionConSueldo) continue;
     for (let fecha = desde; fecha <= hasta; fecha = sumarDias(fecha, 1)) fechas.push(fecha);
   }
   return fechas.filter((fecha) => estaEnElRango(fecha, entrada.periodo));
@@ -44,7 +48,7 @@ function fechasDeSoloComision({ entrada }: ContextoDeCalculo): string[] {
 function diasTrabajados(contexto: ContextoDeCalculo): Fraccion {
   const { asuetos, novedades } = contexto.entrada;
   const faltas = ausentes(novedades);
-  return fechasDeSoloComision(contexto)
+  return fechasConAsuetoDeComision(contexto)
     .filter((fecha) => !esDescanso(fecha, contexto) && !estaDeGoce(contexto, fecha))
     .reduce((total, fecha) => {
       const asueto = asuetos.find((otro) => otro.fecha === fecha);
@@ -53,9 +57,9 @@ function diasTrabajados(contexto: ContextoDeCalculo): Fraccion {
     }, CERO);
 }
 
-/** Los asuetos de los días de solo comisión fuera de un goce (lo paga su planilla) y de una suspensión sin pago. */
+/** Los asuetos de esos días fuera de un goce (lo paga su planilla) y de una suspensión sin pago. */
 function asuetosPorPagar(contexto: ContextoDeCalculo): AsuetoDePlanilla[] {
-  const fechas = new Set(fechasDeSoloComision(contexto));
+  const fechas = new Set(fechasConAsuetoDeComision(contexto));
   return contexto.entrada.asuetos.filter(
     ({ fecha }) =>
       fechas.has(fecha) &&
@@ -64,9 +68,11 @@ function asuetosPorPagar(contexto: ContextoDeCalculo): AsuetoDePlanilla[] {
   );
 }
 
-/** La sexta parte de los asuetos que no caen en descanso, en una línea. */
+/** La sexta parte de los asuetos que no caen en descanso y cuya condición la paga, en una línea. */
 function sextaDeLosAsuetos(asuetos: readonly LineaCalculada[], contexto: ContextoDeCalculo): LineaCalculada[] {
-  const enDiaDeTrabajo = (linea: LineaCalculada) => !esDescanso(linea.fechaDelAsueto!, contexto);
+  const enDiaDeTrabajo = ({ fechaDelAsueto }: LineaCalculada) =>
+    !esDescanso(fechaDelAsueto!, contexto) &&
+    pagaSextaParteEn(tramoDeLaFecha(contexto.entrada.tramos, fechaDelAsueto!), contexto);
   const base = sumaDeLineas(asuetos, enDiaDeTrabajo);
   if (sextaParte(base) <= 0) return [];
   const datos = { monto: sextaParte(base), origen: 'sistema', base, valor: '6' } as const;
@@ -75,7 +81,7 @@ function sextaDeLosAsuetos(asuetos: readonly LineaCalculada[], contexto: Context
 }
 
 /**
- * El asueto de quien cobra solo comisión, aparte: la comisión del período entre los días que trabajó en él (CT art. 129;
+ * El asueto de la comisión, aparte (siempre a quien cobra solo comisión; a los demás, si la empresa lo encendió): la comisión del período entre los días que trabajó en él (CT art. 129;
  * cuando se liquida por mes no hay semana anterior que promediar), medio en un medio asueto, más su sexta parte si no cae
  * en su descanso. Sin piso diario: el complemento al mínimo ya lo cubre.
  */

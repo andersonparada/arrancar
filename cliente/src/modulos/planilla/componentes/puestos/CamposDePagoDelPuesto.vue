@@ -67,14 +67,15 @@ const conSalario = computed(() => props.verMontos && !sinSalarioBase(edicion.val
     </div>
     <p v-if="conSalario && edicion.tipoDePago === 'sueldo'" class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">
       Con un sueldo por mes o quincena, el salario ya incluye el séptimo día y los asuetos. Con un sueldo por semana
-      incluye el séptimo, pero los asuetos se pagan aparte: no los sume al sueldo.
+      incluye el séptimo, pero los asuetos se pagan aparte: no los sume al sueldo. Si además gana comisión, el asueto
+      sobre ella se paga solo si la empresa lo enciende en la configuración de Planilla.
     </p>
     <p v-else-if="edicion.tipoDePago === 'destajo'" class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">
       El destajo no lleva salario: se paga por unidad con el concepto de destajo.
     </p>
     <p v-else-if="edicion.tipoDePago === 'comision'" class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">
       Sin sueldo ni jornal: la comisión se anota en las novedades de cada planilla. El sistema le agrega el pago del día
-      de descanso y, si no llega, lo que falte para el salario mínimo.
+      de descanso y, si no llega, lo que falte para el salario mínimo. También le paga aparte el asueto.
     </p>
     <p v-else-if="!verMontos" class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">
       No tiene permiso para ver montos: el salario y los valores del puesto se conservan como están.

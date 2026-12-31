@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
+import { AYUDA_PLANILLA } from '../ayuda';
 import AvisosDeLaEmpresa from '../componentes/datos-patronales/AvisosDeLaEmpresa.vue';
 import FiltrosDePlanillas from '../componentes/planillas/FiltrosDePlanillas.vue';
 import VentanaDeFiniquitoNuevo from '../componentes/planillas/VentanaDeFiniquitoNuevo.vue';
@@ -37,7 +38,7 @@ const avisos = usarAvisosDePlanillas();
 
 <template>
   <div>
-    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion">
+    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" :ayuda="AYUDA_PLANILLA.planillas">
       <BotonBase
         v-if="finiquitoHabilitado"
         v-permiso="'planilla.planillas.crear'"

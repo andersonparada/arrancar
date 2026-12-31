@@ -5,13 +5,14 @@ import { diasDeLosTramos } from './dias.js';
 import {
   asignadoDe,
   codigosDeAviso,
+  CONDICION_DE_JORNAL,
   CONDICION_DE_SUELDO,
   entradaDeEjemplo,
   montoDe,
   reciboDe,
   tramoDe,
 } from './entrada-de-ejemplo.soporte.js';
-import type { EntradaDeCalculo } from './entrada.js';
+import type { CondicionDeCalculo, EntradaDeCalculo } from './entrada.js';
 import { noSuperaElMinimo } from './minimo.js';
 
 /** Julio de 2027 con sueldo mensual y, si se dice, una comisión; mínimo no agrícola de Guatemala. */
@@ -70,6 +71,65 @@ describe('sueldo por mes y comisión (PL-COM-b)', () => {
 
   it('sin comisión la opción no cambia nada', () => {
     expect(reciboDe(conSueldo(400_000, null, true))).toEqual(reciboDe(conSueldo(400_000, null, false)));
+  });
+});
+
+/** Junio de 2027 (25 días trabajados y el asueto del 30) con Q3,000.00 de comisión y el asueto de la comisión encendido. */
+function conAsuetoEncendido(condicion: CondicionDeCalculo, comisionConSueldo = true): EntradaDeCalculo {
+  const concepto = condicion.tipoDePago === 'sueldo' ? 'sueldo_ordinario' : 'jornal';
+  const base = entradaDeEjemplo({
+    periodo: JUNIO,
+    tramos: [tramoDe(JUNIO, condicion, [asignadoDe(concepto)])],
+    novedades: [comisionDe('2027-06-30', '3000.00')],
+    asuetos: [asuetoDe('2027-06-30')],
+    minimoMensual: 432_246,
+    minimoDiario: 14_211,
+  });
+  const configuracion = { ...base.configuracion, comisionConSueldo, asuetoDeComisionConSueldo: true };
+  return { ...base, configuracion };
+}
+
+const deComision = (entrada: EntradaDeCalculo) => {
+  const recibo = reciboDe(entrada);
+  return { asueto: montoDe(recibo, 'ASUETO_COMIS'), septimo: montoDe(recibo, 'SEPTIMO_COMIS') };
+};
+
+describe('asueto de la comisión con sueldo o jornal, si la empresa lo enciende (PL-COM-c)', () => {
+  const SUELDO = { ...CONDICION_DE_SUELDO };
+
+  it('paga la comisión entre los días trabajados y su sexta parte, sin volver a pagar el sueldo', () => {
+    const encendido = reciboDe(conAsuetoEncendido(SUELDO));
+    const apagado = conAsuetoEncendido(SUELDO);
+    apagado.configuracion.asuetoDeComisionConSueldo = false;
+    const antes = reciboDe(apagado);
+
+    expect(deComision(conAsuetoEncendido(SUELDO))).toEqual({ asueto: 12_000, septimo: 52_000 });
+    expect(montoDe(encendido, 'ASUETO')).toBe(0);
+    expect(encendido.devengado - antes.devengado).toBe(14_000);
+    expect(codigosDeAviso(encendido)).not.toContain('comision_sin_asueto');
+    expect(codigosDeAviso(antes)).toContain('comision_sin_asueto');
+  });
+
+  it('entra en el IGSS como el resto de la comisión', () => {
+    const recibo = reciboDe(conAsuetoEncendido(SUELDO));
+    const base = recibo.devengado - montoDe(recibo, 'BONIF_INCENTIVO');
+
+    expect(montoDe(recibo, 'IGSS_LABORAL')).toBe(Math.round((base * 483) / 10_000));
+  });
+
+  it('con sueldo y la sexta parte apagada paga el asueto sin ella', () => {
+    expect(deComision(conAsuetoEncendido(SUELDO, false))).toEqual({ asueto: 12_000, septimo: 0 });
+  });
+
+  it('a jornal también, además del asueto de su jornal', () => {
+    expect(deComision(conAsuetoEncendido(CONDICION_DE_JORNAL, false))).toEqual({ asueto: 12_000, septimo: 52_000 });
+  });
+
+  it('sin comisión no cambia nada', () => {
+    const sinComision = { ...conAsuetoEncendido(SUELDO), novedades: [] };
+    const apagado = { ...sinComision.configuracion, asuetoDeComisionConSueldo: false };
+
+    expect(reciboDe(sinComision)).toEqual(reciboDe({ ...sinComision, configuracion: apagado }));
   });
 });
 

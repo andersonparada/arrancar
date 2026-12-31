@@ -2987,6 +2987,7 @@ El dueño puede revisarla y cambiarla. Sale de los dictámenes de `abogado-labor
 | PL-DESC-c | Mínimo del lugar y departamento de cada tramo | Primer cliente con Planilla |
 | PL-COM-a | «Solo comisión» con su sexta parte | **Hecho (2026-12-28)**, ver «PL-COM: cómo quedó» |
 | PL-COM-b | Sexta parte de la comisión con sueldo mensual | **Hecho (2026-12-28)**, ver «PL-COM: cómo quedó» |
+| PL-COM-c | Asueto sobre la comisión de quien tiene sueldo o jornal, si la empresa lo enciende | **Hecho (2026-12-31)**, ver «PL-COM-c: cómo quedó» |
 
 Solo PL-DESC-a entra a la lista cerrada: da cifras malas a todo jornalero en cada asueto. Lo demás pide activar la comida, agregar «Sueldo ordinario» a mano a un mixto, pagar comisiones o trabajar en dos departamentos. **El guion de la demo evita esos cuatro casos.** Si el dueño quiere enseñar la comida, PL-DESC-b entra antes.
 
@@ -3093,6 +3094,7 @@ comida y otros   = valor × (días en la relación − laborables sin acreditar
 | `planilla.septimo.permiso_con_goce_acredita` | `true` | `false` | PL-DESC-a |
 | `planilla.minimo.dia_en_otro_lugar` | `el_mayor` | `el_de_su_centro`, con aviso | PL-DESC-c |
 | `planilla.septimo.comision_con_sueldo` (empresa e instalación) | `true` | `false`, con motivo, aviso y contingencia | PL-COM-b, hecho |
+| `planilla.asueto.comision_con_sueldo` (empresa e instalación) | `false` (solo avisa) | `true`, con motivo y aviso | PL-COM-c, hecho |
 
 Quedan fijos: que el asueto no baje el séptimo, que el sueldo por quincena o mes incluya el descanso, la sexta parte de quien cobra solo comisión y la protección del mínimo ante embargos. Son de ley. También queda fija la regla de la comida en labor no agrícola: es opinión prudente, y apagarla solo serviría para pagar menos.
 
@@ -3240,7 +3242,7 @@ Antes de PL-DESC-b, contador y abogado definen: (a) el séptimo y los montos fij
 
 **Pendiente**
 
-- Asueto de la comisión con sueldo o jornal: solo se avisa. Con sueldo mensual no se programa sin preguntar (P1 del abogado, escalada al dueño).
+- Asueto de la comisión con sueldo o jornal: por omisión solo se avisa; el dueño contestó que cada empresa escoja (PL-COM-c, abajo).
 - Usar el promedio de la semana anterior cuando sea mayor y la empresa anote ventas semanales (P3).
 - Vacaciones gozadas de quien tiene sueldo y comisión no promedian las comisiones: hacerlo antes de que un vendedor las tome.
 - Devoluciones mayores que la comisión: se restan a mano de la siguiente. Suma fija del art. 92 del CT o anticipo de comisiones: sin modelar.
@@ -3249,6 +3251,27 @@ Antes de PL-DESC-b, contador y abogado definen: (a) el séptimo y los montos fij
 - Las funciones de la base que filtran `tipo_de_pago <> 'sueldo'` tratan a solo comisión como jornalero en las listas de asuetos y días comunes.
 - El texto reforzado al apagar la variable si ya se había pagado va en la descripción; no hay una confirmación aparte.
 - No citar artículos en pantalla hasta cotejarlos.
+
+### PL-COM-c: cómo quedó (2026-12-31)
+
+Respuesta del dueño (2026-12-31, `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`, punto 15): cada empresa escoge.
+
+**Decisiones**
+
+- Variable `planilla.asueto.comision_con_sueldo` (empresa e instalación, auditada, con motivo; el riesgo va en su descripción). **Apagada de fábrica:** no cambia ninguna cifra y el recibo sigue avisando `comision_sin_asueto`.
+- Encendida alcanza a todo el que hoy recibe ese aviso: sueldo (mes, quincena o semana), jornal, destajo y mixto.
+- La cuenta es la de solo comisión: comisión del período entre los días trabajados (laborables en la relación menos asuetos, ausencias y vacaciones), la mitad en un medio asueto, en la línea «Asueto de la comisión», que ya explica la cuenta en la boleta. Mismo concepto de sistema, así que entra en las mismas bases.
+- La sexta parte de ese asueto sigue la regla de la comisión: con sueldo por mes o quincena y `planilla.septimo.comision_con_sueldo` apagada, se paga el asueto sin ella.
+- Solo se paga sobre la comisión: el asueto del sueldo o del jornal no cambia (el del jornal se promedia sin las comisiones, así que no se paga dos veces).
+- No cambia lo aprobado. Una complementaria lo paga solo sobre las comisiones que ella trae.
+- Sin migración, permisos ni rutas. La pantalla de Planillas gana su ayuda, y la forma de pago del puesto y el aviso del recibo mencionan la opción.
+
+**Pendiente**
+
+- Abogado: para jornal y destajo, si el divisor deben ser los días efectivamente trabajados y no los laborables del período (una falta sin anotar baja un poco el pago).
+- El finiquito no calcula el asueto de ninguna comisión, tampoco el de solo comisión (igual que antes).
+- La comisión y el asueto deben caer en el mismo período: si la comisión del mes se anota en una planilla sin el asueto, no se paga (límite que ya tenía solo comisión).
+- Quien ya anotaba esa parte a mano como comisión debe dejar de hacerlo al encender la opción.
 
 ## 25. PL-DESC-a, hecho (2026-12-23)
 

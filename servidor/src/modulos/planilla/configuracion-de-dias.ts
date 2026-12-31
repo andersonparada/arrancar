@@ -20,6 +20,16 @@ export const configuracionDeDias: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.asueto.comision_con_sueldo',
+    descripcion:
+      'Pagar el asueto sobre la comisión de quien además tiene sueldo, jornal o destajo. Apagado (por omisión), el recibo solo avisa. Encendido, paga en su propia línea la comisión del período entre los días trabajados, con su día de descanso cuando corresponde, y entra en IGSS, ISR, aguinaldo, Bono 14, vacaciones e indemnización. El sueldo por mes o quincena ya incluye su asueto: solo se paga el de la comisión. Si ya lo anotaba a mano como comisión, deje de hacerlo para no pagarlo dos veces. La ley no aclara el pago combinado: consúltelo con su contador o abogado. Apagarlo después de venir pagándolo puede tomarse como una rebaja de salario. No cambia lo ya aprobado. Quien cobra solo comisión lo recibe siempre.',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.dias.dia_corto_por_hora',
     descripcion: `Qué se le paga a quien va por hora en un día corto que es su jornada normal: el día ordinario completo, o las horas con el mínimo garantizado. ${AVISO_DE_SOLO_EL_MINIMO} Si el complemento al salario mínimo está apagado, se paga el día completo.`,
     esquema: z.enum(['dia_completo', 'minimo_garantizado']),

@@ -8,11 +8,12 @@ import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
 
 const aviso = (codigo: string): AvisoDeRecibo => ({ codigo, detalle: null });
 
-/** El asueto de la comisión solo se paga aparte a quien cobra solo comisión; a los demás se les avisa. */
+/** Sin encenderlo la empresa, el asueto de la comisión solo se paga a quien cobra solo comisión; a los demás se les avisa. */
 function asuetoSinPagar({ entrada }: ContextoDeCalculo, hayComision: boolean): AvisoDeRecibo[] {
   const conSalario = entrada.tramos.some(({ condicion }) => condicion.tipoDePago !== 'comision');
+  const sinPago = conSalario && !entrada.configuracion.asuetoDeComisionConSueldo;
   const hayAsueto = entrada.asuetos.some(({ fecha }) => estaEnElRango(fecha, entrada.periodo));
-  return hayComision && conSalario && hayAsueto ? [aviso('comision_sin_asueto')] : [];
+  return hayComision && sinPago && hayAsueto ? [aviso('comision_sin_asueto')] : [];
 }
 
 /** Quien cobra solo comisión y no se puede completar al mínimo porque no hay cifra: no se adivina. */

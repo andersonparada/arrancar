@@ -6,8 +6,8 @@ import { lineasDeLaSextaParte } from './sexta-parte-de-comision.js';
 import type { LineaCalculada } from './salida.js';
 
 /**
- * Lo que las comisiones del recibo traen consigo, en orden: la sexta parte de cada una, el asueto de quien cobra solo
- * comisión y, al final, su complemento al salario mínimo. Sin comisiones ni «solo comisión» no agrega nada.
+ * Lo que las comisiones del recibo traen consigo, en orden: la sexta parte de cada una, el asueto de la comisión
+ * (de quien cobra solo comisión o de todos, si la empresa lo encendió) y, al final, su complemento al salario mínimo. Sin comisiones ni «solo comisión» no agrega nada.
  */
 export function lineasDeLasComisiones(
   contexto: ContextoDeCalculo,

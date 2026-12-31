@@ -9307,3 +9307,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   intereses ganados y anticipo a proveedores, propuestos a las empresas ya configuradas sin cambiarlas; Excel contables
   «Propuesta 7»; arreglos de «Ya me dieron la factura» vistos en el navegador. Sin migraciones, permisos ni rutas nuevas.
   Detalle y pendientes en `docs/modulos/diseno-planilla.md`, «DET-5A».
+- **31/12/2026. PL-COM-c (asueto sobre la comisión con sueldo o jornal).** Respuesta del dueño: cada empresa escoge.
+  `planilla.asueto.comision_con_sueldo`, apagada de fábrica (solo avisa, como antes); encendida, paga el asueto de la
+  comisión con la cuenta de solo comisión, en su línea y en las mismas bases. Sin migraciones, permisos ni rutas nuevas.
+  Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md`, «PL-COM-c: cómo quedó».

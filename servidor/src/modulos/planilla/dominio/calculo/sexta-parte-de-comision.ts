@@ -15,7 +15,11 @@ export function tramoDeLaComision(linea: LineaCalculada, { entrada }: ContextoDe
  * semana; con sueldo por mes o quincena, mientras la empresa no lo apague (CT arts. 126 y 127; PL-COM).
  */
 export function pagaSextaParte(linea: LineaCalculada, contexto: ContextoDeCalculo): boolean {
-  const tramo = tramoDeLaComision(linea, contexto);
+  return pagaSextaParteEn(tramoDeLaComision(linea, contexto), contexto);
+}
+
+/** La misma regla para el tramo de una fecha, la de la comisión o la de su asueto. */
+export function pagaSextaParteEn(tramo: TramoDeCalculo | undefined, contexto: ContextoDeCalculo): boolean {
   if (tramo === undefined) return false;
   return contexto.entrada.configuracion.comisionConSueldo || !tieneSueldoPorMesOQuincena(tramo.condicion);
 }
