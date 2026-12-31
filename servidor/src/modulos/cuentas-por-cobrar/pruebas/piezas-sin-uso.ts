@@ -22,7 +22,7 @@ const SIN_TRAMITES = {
 export const SIN_CAJA_NI_FACTURAS = {
   ...SIN_TRAMITES,
   solicitudesDeFactura: { cerrar: async () => null },
-  facturaElectronica: { de: async () => null },
+  facturaElectronica: { de: async () => null, soloQuedaElXml: async () => false },
   devolucionesDeVenta: { vigentesDeLaVenta: async () => [] },
   anulacionDirecta: SIN_ANULACION_DIRECTA,
   dinero: { saldosAl: async () => ({ efectivoCentavos: 0, chequesCentavos: 0 }) },

@@ -110,6 +110,13 @@ export class FormasConCertificadorDrizzle implements RepositorioFormasConCertifi
     return aDto(fila!, datos);
   }
 
+  async cambiarConexion(formaId: string, conexionId: string): Promise<void> {
+    await transaccionEnCurso()
+      .update(formasDeVenta)
+      .set({ conexionFelId: conexionId })
+      .where(eq(formasDeVenta.id, formaId));
+  }
+
   async cambiarEstado(formaId: string, activa: boolean): Promise<void> {
     await transaccionEnCurso().update(formasDeVenta).set({ activa }).where(eq(formasDeVenta.id, formaId));
   }

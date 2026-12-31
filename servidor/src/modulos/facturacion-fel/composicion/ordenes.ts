@@ -5,6 +5,7 @@ import {
   crearDocumentosProtegidos,
 } from '../../core/archivos/infraestructura/documentos-protegidos.js';
 import '../../core/contratos/facturacion-fel-ordenes.contratos.js';
+import '../../core/contratos/facturacion-fel-cambio.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { FacturaDelDocumento } from '../aplicacion/casos-uso/solicitudes/factura-del-documento.js';
 import { FacturasDeDocumentosDrizzle } from '../infraestructura/persistencia/facturas-de-documentos.drizzle.js';
@@ -39,6 +40,10 @@ function atenderLecturas({ unidadDeTrabajo }: DependenciasCompartidas): void {
     xml: crearArchivosXml(),
   });
   const modulo = 'facturacion-fel';
+  // Se pregunta a los módulos instalados: el XML se baja también con Factura electrónica apagada.
+  mediador.responder(modulo, 'facturacion-fel.xml_guardado', (datos, operador) =>
+    factura.archivo(operador, { ...datos, tipo: 'xml' }),
+  );
   mediador.atender(modulo, 'facturacion-fel.estado_del_documento', (datos, operador) =>
     factura.estado(operador, datos),
   );

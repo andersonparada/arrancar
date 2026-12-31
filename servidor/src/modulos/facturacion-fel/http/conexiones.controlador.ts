@@ -2,6 +2,11 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { ActivarConexion } from '../aplicacion/casos-uso/conexiones/activar-conexion.js';
+import type {
+  ConsultarCambioDeCertificador,
+  ReemplazarConexion,
+  VolverAlPortal,
+} from '../aplicacion/casos-uso/conexiones/cambiar-de-certificador.js';
 import type { CerrarConexion } from '../aplicacion/casos-uso/conexiones/cerrar-conexion.js';
 import type { CrearConexion } from '../aplicacion/casos-uso/conexiones/crear-conexion.js';
 import type { EditarConexion } from '../aplicacion/casos-uso/conexiones/editar-conexion.js';
@@ -18,6 +23,7 @@ import type {
   esquemaEdicionDeConexion,
   esquemaFacturaDePrueba,
   esquemaReanudacion,
+  esquemaReemplazo,
   esquemaParamsConexion,
 } from './conexiones.esquemas-http.js';
 
@@ -33,6 +39,9 @@ export interface CasosDeUsoDeConexiones {
   cerrar: CerrarConexion;
   prueba: EnviarFacturaDePrueba;
   reanudar: ReanudarConexion;
+  cambio: ConsultarCambioDeCertificador;
+  reemplazar: ReemplazarConexion;
+  volverAlPortal: VolverAlPortal;
 }
 
 type Parametros = z.output<typeof esquemaParamsConexion>;
@@ -91,6 +100,21 @@ export class ConexionesControlador {
     respuesta: FastifyReply,
   ) => {
     await this.casos.reanudar.ejecutar(operadorDe(solicitud), { ...solicitud.body, ...solicitud.params });
+    return respuesta.status(204).send();
+  };
+
+  cambio = (solicitud: DeUna) => this.casos.cambio.ejecutar(operadorDe(solicitud), solicitud.params);
+
+  reemplazar = async (
+    solicitud: FastifyRequest<{ Params: Parametros; Body: z.output<typeof esquemaReemplazo> }>,
+    respuesta: FastifyReply,
+  ) => {
+    await this.casos.reemplazar.ejecutar(operadorDe(solicitud), { ...solicitud.body, ...solicitud.params });
+    return respuesta.status(204).send();
+  };
+
+  volverAlPortal = async (solicitud: DeUna, respuesta: FastifyReply) => {
+    await this.casos.volverAlPortal.ejecutar(operadorDe(solicitud), solicitud.params);
     return respuesta.status(204).send();
   };
 

@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { PedidoDeEmision } from '../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import { VERSION_DEL_CATALOGO } from '../../../dominio/catalogo-de-la-sat/catalogo.js';
-import { ConexionNoDisponible, exigirEstado, type Conexion } from '../../../dominio/conexion.js';
+import { ConexionNoDisponible, exigirEstado, TIPOS_DE_NOTA, type Conexion } from '../../../dominio/conexion.js';
 import { NitQueNoCoincide, SolicitudEnCurso } from '../../../dominio/solicitud/errores.js';
 import { huellaDe, type PreparadorDeDocumento } from '../../preparar-documento.js';
 import type { DespertadorDelEnvio } from '../../puertos/despertador-del-envio.js';
@@ -62,7 +62,9 @@ export class SolicitarEmision {
     if (!conexion || conexion.uso !== 'operacion') {
       throw new ConexionNoDisponible('Esa conexión con el certificador no sirve para facturar.');
     }
-    exigirEstado(conexion, ['activa'], 'usar para facturar');
+    // Las notas de lo que certificó una conexión retirada salen por ella (N4).
+    const esNota = TIPOS_DE_NOTA.includes(documento.tipoDte);
+    exigirEstado(conexion, esNota ? ['activa', 'solo_consulta'] : ['activa'], 'usar para facturar');
     const nit = await this.dependencias.nit.obtener();
     if (nit !== conexion.nitDelEmisor || documento.emisor.nit !== nit) throw new NitQueNoCoincide();
     return conexion;

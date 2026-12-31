@@ -20,6 +20,9 @@ export interface Conexion {
   fechaDelContrato: string | null;
 }
 
+/** Las notas corrigen un documento ya certificado: salen por la conexión que lo certificó (N4). */
+export const TIPOS_DE_NOTA: readonly string[] = ['NCRE', 'NDEB', 'NABN'];
+
 export const PRUEBA_CORRECTA = 'correcta';
 export const CLAVE_DEL_SIMULADOR = 'simulador';
 

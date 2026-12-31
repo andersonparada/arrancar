@@ -51,6 +51,7 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   // empresas de la cuenta de la transacción, para no desactivar un módulo con ventas por salir en otra de ellas.
   'cuentas_por_cobrar.descargas_pendientes_hasta(date)',
   'cuentas_por_cobrar.empresas_con_caja_encendida(uuid)',
+  'cuentas_por_cobrar.empresas_con_formas_certificadoras(uuid)',
   'cuentas_por_cobrar.empresas_con_mercaderia_sin_salir(uuid)',
   'cuentas_por_cobrar.empresas_con_ventas_por_descargar(uuid)',
   'cuentas_por_cobrar.lineas_sin_factura(date,date)',

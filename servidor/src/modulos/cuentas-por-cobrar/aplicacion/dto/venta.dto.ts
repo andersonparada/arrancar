@@ -203,6 +203,8 @@ export interface VentaDto {
   factura?: FacturaDeVentaDto | null;
   /** Solo en la ficha de una venta con certificador. */
   facturaElectronica?: FacturaElectronicaDto;
+  /** Certificada, con Factura electrónica apagada: solo se baja su XML. */
+  soloQuedaElXml?: true;
   /** Solo mientras su factura con certificador no ha salido. */
   pendienteDeCertificar?: true;
   /** Lo que quien registra, entrega o anula debe saber (mercadería, límite de crédito, anticipo). */

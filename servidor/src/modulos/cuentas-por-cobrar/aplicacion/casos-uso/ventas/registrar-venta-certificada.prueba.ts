@@ -23,6 +23,7 @@ function armar(venta: VentaPorRegistrarCertificada | null) {
   const guardia = { ejecutar: (_c: unknown, _r: unknown, trabajo: () => Promise<void>) => trabajo() };
   const caso = new RegistrarVentaCertificada({
     guardia: guardia as unknown as GuardiaDeFunciones,
+    sustituciones: { tomarParaSustituir: async () => null },
     ventas: {
       tomar: async () => venta,
       certificar: async () => undefined,

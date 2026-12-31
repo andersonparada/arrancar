@@ -27,6 +27,7 @@ function repositorioEnMemoria(): RepositorioFormasConCertificador {
     conexionDisponible: async () => true,
     agregar: async (_empresaId, datos) => guardar({ ...datos, id: randomUUID(), activa: true }),
     actualizar: async (anterior, datos) => guardar({ ...anterior, ...datos }),
+    cambiarConexion: async () => {},
     cambiarEstado: async () => {},
     eliminar: async () => {},
   };

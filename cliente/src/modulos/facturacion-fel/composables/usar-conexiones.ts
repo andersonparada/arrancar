@@ -38,5 +38,5 @@ export function usarConexiones() {
   }
 
   const reanudacion = usarReanudacion(cargar);
-  return { conexiones, certificadores, cargando, cambiarEstado, asistente, reanudacion };
+  return { conexiones, certificadores, cargando, cambiarEstado, asistente, reanudacion, cargar };
 }

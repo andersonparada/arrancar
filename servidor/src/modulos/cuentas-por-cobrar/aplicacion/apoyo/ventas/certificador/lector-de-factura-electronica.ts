@@ -63,6 +63,12 @@ export class LectorDeFacturaElectronica implements FacturaElectronicaDeVentas {
     return { ...factura, ...devoluciones, ...(sePuedeDevolver(venta, anulacion, devoluciones) && PUEDE) };
   }
 
+  async soloQuedaElXml(operador: Operador, ventaId: string): Promise<boolean> {
+    const venta = await this.dependencias.ventas.leer(ventaId);
+    if (venta?.estadoFiscal !== 'certificado') return false;
+    return !(await this.dependencias.modulos.estanActivos(operador));
+  }
+
   /** Con una nota de débito o rebaja esperando a la SAT, la venta ni se anula ni se devuelve. */
   private async esperaUnaNota(ventaId: string): Promise<boolean> {
     const notas = await this.dependencias.notasDeVenta.deLaVenta(ventaId);

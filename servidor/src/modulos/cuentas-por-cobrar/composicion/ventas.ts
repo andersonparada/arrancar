@@ -1,3 +1,4 @@
+import { atenderElCambioDeCertificador } from './cambio-de-certificador.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PoliticaDeReinicioAnualEnConfiguracion } from '../../core/compartido/infraestructura/politica-de-reinicio-anual.configuracion.js';
@@ -157,6 +158,7 @@ function atenderAceptacion(): void {
 
 function atenderLasCertificadas(dependencias: DependenciasDeVentas): void {
   atenderAceptacion();
+  atenderElCambioDeCertificador();
   const registro = registroDeVentasCertificadas(dependencias);
   const anulacion = new ConfirmarAnulacionCertificada(dependenciasDeAnular(dependencias));
   const nota = confirmacionDeNotas();

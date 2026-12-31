@@ -15,6 +15,8 @@ export interface RepositorioFormasConCertificador {
   /** Si la conexión es de la empresa, de operación y está activa. */
   conexionDisponible(conexionId: string): Promise<boolean>;
   agregar(empresaId: string, datos: DatosDeFormaConCertificador): Promise<FormaConCertificadorDto>;
+  /** Al cambiar de certificador. */
+  cambiarConexion(formaId: string, conexionId: string): Promise<void>;
   cambiarEstado(formaId: string, activa: boolean): Promise<void>;
   actualizar(anterior: FormaConCertificadorDto, datos: DatosDeFormaConCertificador): Promise<FormaConCertificadorDto>;
   /** @throws FormaConVentas si ya se vendió con ella. */

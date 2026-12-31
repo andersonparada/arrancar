@@ -41,6 +41,16 @@ export async function impedimentoDeInventarios(cuentaId: string): Promise<string
   return `hay ventas por descargar o pedidos con mercadería sin entregar en ${enEmpresas(total)}.`;
 }
 
+/** Factura electrónica no se apaga mientras alguna forma de venta activa certifique (§3.4). */
+export async function impedimentoDeFacturaElectronica(cuentaId: string): Promise<string | null> {
+  const resultado = await ejecutorActual(bd).execute<{ total: number }>(
+    sql`select cuentas_por_cobrar.empresas_con_formas_certificadoras(${cuentaId}::uuid) as total`,
+  );
+  const total = Number(resultado.rows[0]?.total ?? 0);
+  if (total === 0) return null;
+  return `hay formas de venta que certifican en ${enEmpresas(total)}. Inactívelas o use «Volver al portal» en la conexión.`;
+}
+
 /**
  * Recetas y producción no se apaga mientras alguna empresa venda algo que se hace al momento: un producto activo que
  * descarga por receta, o algo así vendido que esté por salir de la bodega.

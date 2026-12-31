@@ -1,5 +1,6 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import '../../core/contratos/facturacion-fel-ordenes.contratos.js';
+import '../../core/contratos/facturacion-fel-cambio.contratos.js';
 import type { PedidoDeEmision } from '../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import {
@@ -24,6 +25,12 @@ export class FacturasDeVentasEnMediador implements FacturasDeVentas {
 
   archivo(operador: Operador, ventaId: string, tipo: 'pdf' | 'xml') {
     return mediador.enviar(operador, 'facturacion-fel.archivo_del_documento', { ...dueno(ventaId), tipo });
+  }
+
+  /** También con Factura electrónica apagada. */
+  async xmlGuardado(operador: Operador, ventaId: string) {
+    const [una] = await mediador.preguntarATodosLosInstalados(operador, 'facturacion-fel.xml_guardado', dueno(ventaId));
+    return una?.respuesta ?? null;
   }
 }
 

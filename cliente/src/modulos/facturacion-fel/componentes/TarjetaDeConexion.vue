@@ -24,6 +24,8 @@ const BOTONES: Record<AccionDeConexion, { texto: string; permiso: string }> = {
   cerrar: { texto: 'Cerrar', permiso: 'facturacion-fel.conexiones.activar' },
   reanudar: { texto: 'Reanudar', permiso: 'facturacion-fel.conexiones.activar' },
   factura_de_prueba: { texto: 'Enviar factura de prueba', permiso: 'facturacion-fel.conexiones.probar' },
+  cambiar_certificador: { texto: 'Cambiar de certificador', permiso: 'facturacion-fel.conexiones.activar' },
+  volver_al_portal: { texto: 'Volver al portal', permiso: 'facturacion-fel.conexiones.activar' },
 };
 
 const guardadas = computed(() =>

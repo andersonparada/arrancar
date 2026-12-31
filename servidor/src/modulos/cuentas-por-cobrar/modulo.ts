@@ -30,6 +30,7 @@ import { rutasDeArqueos } from './composicion/arqueos.js';
 import { rutasDeMovimientos } from './composicion/movimientos.js';
 import {
   impedimentoDeBancos,
+  impedimentoDeFacturaElectronica,
   impedimentoDeInventarios,
   impedimentoDeProduccion,
   impedimentoDeVentas,
@@ -79,6 +80,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     'cuentas-por-cobrar': impedimentoDeVentas,
     inventarios: impedimentoDeInventarios,
     produccion: impedimentoDeProduccion,
+    'facturacion-fel': impedimentoDeFacturaElectronica,
   },
   permisosDeSoporte,
   permisos: [
