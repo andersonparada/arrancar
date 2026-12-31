@@ -150,8 +150,9 @@ export class PreparadorDeLaDevolucion {
     const { saldo, deuda } = await this.deudaDe(cargo, notaRegistrada);
     const cobrado = await loCobradoDeLaVenta(this.dependencias.devolucionesDeVenta, { venta, deuda, pagos });
     const conCheque = pagadaConCheque(pagos, deuda?.bajas ?? null);
+    const marcadoCentavos = cargo ? await this.dependencias.saldoMarcado.marcadoDeLaVenta(venta.id) : 0;
     const situacion = { venta, totalCentavos, conCheque, conCartera, deTurno, deudaCentavos: saldo, cobrado };
-    const reparto = repartirElDinero({ ...situacion, porRegularizar }, solicitud);
+    const reparto = repartirElDinero({ ...situacion, marcadoCentavos, porRegularizar }, solicitud);
     return { reparto, retenidoCentavos: cobrado.retenidoCentavos };
   }
 

@@ -53,6 +53,13 @@ const DE_VENTAS: DefinicionDeReporte[] = [
     campos: DE_LA_VENTA,
   }),
   ventas({
+    clave: 'facturas-electronicas',
+    titulo: 'Facturas certificadas y anuladas',
+    descripcion: 'Por usuario y caja: qué se certificó, qué se anuló y cuánto después de la venta.',
+    requiereModulo: 'facturacion-fel',
+    campos: ['cajaId', 'usuarioId'],
+  }),
+  ventas({
     clave: 'pedidos-sin-entregar',
     titulo: 'Pedidos sin entregar',
     descripcion: 'Lo que está pedido y no se ha entregado hoy, con lo pagado por adelantado.',

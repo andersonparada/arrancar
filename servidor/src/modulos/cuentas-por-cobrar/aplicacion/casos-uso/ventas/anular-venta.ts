@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import {
   anulacionDeLaFactura,
   esCertificadaPorElCertificador,
+  estaSinCertificar,
   exigirAnulable,
   motivoDeAnulacionDeVenta,
 } from '../../../dominio/anulacion-de-venta-con-factura.js';
@@ -14,6 +15,7 @@ import {
   type Anulacion,
 } from '../../apoyo/ventas/anulacion/ejecucion-de-la-anulacion.js';
 import { conSuFactura } from '../../apoyo/ventas/con-su-factura.js';
+import { avisarSiEsDelPasado } from '../../apoyo/ventas/tramites/avisar-si-es-del-pasado.js';
 import { soltarLaSolicitud } from '../../apoyo/ventas/certificador/soltar-la-solicitud.js';
 import type { DependenciasDeTramites } from '../../apoyo/ventas/tramites/dependencias-de-tramites.js';
 import { TramiteDeAnulacion } from '../../apoyo/ventas/tramites/tramite-de-anulacion.js';
@@ -70,6 +72,8 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     const revision = await this.ejecucion.revisar(anulacion);
     const autorizada = await this.ejecucion.autorizar(anulacion, { delPasado, sinCaja: revision.sinCaja });
     const avisos = await this.ejecucion.ejecutar(anulacion, revision, autorizada);
+    // La que todavía no tenía factura del certificador: también es dinero que se deshace después.
+    if (estaSinCertificar(anulacion.venta)) await avisarSiEsDelPasado(this.dependencias, anulacion);
     return this.responder(operador, anulacion.venta.id, avisos);
   }
 

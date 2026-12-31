@@ -29,6 +29,8 @@ export interface ClienteDeCaja {
   id: string;
   nombre: string;
   identificador: string | null;
+  /** Sin NIT ni DPI. */
+  sinIdentificacion?: boolean;
 }
 
 export interface CargoPendiente {

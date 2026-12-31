@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { admiteFacturaDePrueba, type Conexion } from '../../../dominio/conexion.js';
 import type { CertificadorFel } from '../../puertos/certificador-fel.js';
+import type { FormasDeLasConexiones } from '../../puertos/cambio-de-certificador.js';
 import type { CredencialGuardada, RepositorioDeConexiones } from '../../puertos/repositorio-de-conexiones.js';
 import type { CertificadoresDisponibles } from '../../puertos/servicios-de-conexion.js';
 
@@ -17,6 +18,8 @@ export type ConexionDto = Conexion & {
   certificadorNombre: string;
   credenciales: EstadoDeCredencial[];
   admiteFacturaDePrueba: boolean;
+  /** Hay formas de venta activas que certifican con ella: se puede cambiar de certificador o volver al portal. */
+  certificaVentas?: boolean;
 };
 
 function estadoDe(campo: string, guardadas: readonly CredencialGuardada[]): EstadoDeCredencial {
@@ -47,6 +50,7 @@ interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioDeConexiones;
   certificadores: CertificadoresDisponibles;
+  formas?: Pick<FormasDeLasConexiones, 'de'>;
 }
 
 export class ListarConexiones {
@@ -55,9 +59,19 @@ export class ListarConexiones {
   ejecutar(operador: Operador): Promise<ConexionDto[]> {
     const { unidadDeTrabajo, repositorio, certificadores } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const conexiones = await repositorio.listar();
       const guardadas = await repositorio.credenciales();
-      return conexiones.map((una) => conexionDto(una, certificadores.de(una.certificador), guardadas));
+      const lista: ConexionDto[] = [];
+      for (const una of await repositorio.listar()) {
+        const dto = conexionDto(una, certificadores.de(una.certificador), guardadas);
+        lista.push({ ...dto, certificaVentas: await this.certificaVentas(operador, una) });
+      }
+      return lista;
     });
+  }
+
+  private async certificaVentas(operador: Operador, { id, uso, estado }: Conexion): Promise<boolean> {
+    const { formas } = this.dependencias;
+    if (!formas || uso !== 'operacion' || (estado !== 'activa' && estado !== 'solo_consulta')) return false;
+    return (await formas.de(operador, id)).some((forma) => forma.activa);
   }
 }

@@ -48,6 +48,8 @@ export interface DefinicionDeReporte {
   ruta: string;
   titulo: string;
   periodo: 'rango' | 'al-dia';
+  /** El módulo sin el cual el reporte no existe. */
+  requiereModulo?: string;
   /** Permiso que además pide el reporte entero. */
   permiso?: string;
   /** El permiso de la ruta, si no es el de ver los reportes de ventas (la auditoría tiene el suyo, §15.5). */

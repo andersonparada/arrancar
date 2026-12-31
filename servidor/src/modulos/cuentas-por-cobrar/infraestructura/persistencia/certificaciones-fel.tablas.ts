@@ -96,7 +96,8 @@ const unicos = (t: T) => [
     .where(sql`${t.anulacionArchivoId} is not null`),
   uniqueIndex('certificaciones_fel_documento_de_libro_unico')
     .on(t.documentoDeLibroId)
-    .where(sql`${t.documentoDeLibroId} is not null`),
+    // La que sustituye a la rechazada por la SAT cuelga del mismo documento del libro.
+    .where(sql`${t.documentoDeLibroId} is not null and ${t.estadoSat} <> 'rechazado'`),
 ];
 
 const indices = (t: T) => [

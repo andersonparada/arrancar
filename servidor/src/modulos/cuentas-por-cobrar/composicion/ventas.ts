@@ -1,3 +1,4 @@
+import { atenderElCambioDeCertificador } from './cambio-de-certificador.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PoliticaDeReinicioAnualEnConfiguracion } from '../../core/compartido/infraestructura/politica-de-reinicio-anual.configuracion.js';
@@ -22,10 +23,13 @@ import {
   certificacionDeVentas,
   dependenciasConCertificador,
   dependenciasDeCorreccion,
+  dependenciasDeSustituir,
   registroDeVentasCertificadas,
 } from './certificacion-de-ventas.js';
 import { lectorDeFacturaElectronica } from './factura-electronica.js';
 import { CorregirFactura } from '../aplicacion/casos-uso/ventas/corregir-factura.js';
+import { SustituirFactura } from '../aplicacion/casos-uso/ventas/sustituir-factura.js';
+import { RECURSO_DE_LA_SOLICITUD } from '../aplicacion/apoyo/ventas/certificador/certificacion-de-la-venta.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
 import { rutasVentas } from '../http/ventas.rutas.js';
 import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
@@ -142,7 +146,19 @@ const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({
   documentosDeCartera: new RepositorioDeDocumentosDrizzle(),
 });
 
+/** La SAT rechazó lo que certificó una venta: su certificación queda marcada (FEL-C13). */
+function atenderAceptacion(): void {
+  const certificaciones = new CertificacionesDeVentasDrizzle();
+  mediador.escuchar('cuentas-por-cobrar', 'facturacion-fel.aceptacion_resuelta', (aviso) =>
+    aviso.recurso === RECURSO_DE_LA_SOLICITUD && aviso.aceptacion === 'rechazada'
+      ? certificaciones.rechazarPorLaSat(aviso.solicitudId)
+      : Promise.resolve(),
+  );
+}
+
 function atenderLasCertificadas(dependencias: DependenciasDeVentas): void {
+  atenderAceptacion();
+  atenderElCambioDeCertificador();
   const registro = registroDeVentasCertificadas(dependencias);
   const anulacion = new ConfirmarAnulacionCertificada(dependenciasDeAnular(dependencias));
   const nota = confirmacionDeNotas();
@@ -154,6 +170,12 @@ function atenderLasCertificadas(dependencias: DependenciasDeVentas): void {
   });
 }
 
+/** Volver a pedir la factura: la que no salió o la que la SAT rechazó. */
+const casosDeReemision = (dependencias: DependenciasDeVentas) => ({
+  corregirFactura: new CorregirFactura(dependenciasDeCorreccion(dependencias)),
+  sustituirFactura: new SustituirFactura(dependenciasDeSustituir(dependencias)),
+});
+
 /** Raíz de composición de las ventas. */
 export function rutasDeVentas() {
   const dependencias = dependenciasDeVentas();
@@ -164,7 +186,7 @@ export function rutasDeVentas() {
     registrarConFactura: new RegistrarVentaConFactura(dependenciasConFactura(dependencias)),
     tiposDeFactura: new ObtenerTiposDeFacturaDeLaVenta(dependenciasConFactura(dependencias)),
     registrarConCertificador: new RegistrarVentaConCertificador(dependenciasConCertificador(dependencias)),
-    corregirFactura: new CorregirFactura(dependenciasDeCorreccion(dependencias)),
+    ...casosDeReemision(dependencias),
     entregar: new EntregarVenta({ ...conPedidos, certificacion: certificacionDeVentas(dependencias) }),
     recibos: new ObtenerRecibosDeVenta(dependencias),
     anular: new AnularVenta(dependenciasDeAnular(dependencias)),

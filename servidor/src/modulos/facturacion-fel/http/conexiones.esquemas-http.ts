@@ -20,6 +20,8 @@ export const esquemaCredenciales = z.object({
 
 export const esquemaParamsConexion = z.object({ conexionId: z.uuid() });
 
+export const esquemaReemplazo = z.object({ nuevaId: z.uuid('Elija la conexión nueva.') });
+
 export const esquemaFacturaDePrueba = z.object({
   codigoDeEstablecimiento: z.number().int().min(1).max(9999).default(1),
 });

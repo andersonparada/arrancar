@@ -12,7 +12,9 @@ export const GRUPOS: readonly { clave: GrupoDeSolicitud; titulo: string }[] = [
 
 const EN_CAMINO: readonly string[] = ['pendiente', 'enviando', 'incierta', 'recibida'];
 
-const rechazadaPorLaSat = (una: Solicitud) => una.aceptacion === 'rechazada' || una.motivoDeLaSat !== null;
+/** Se queda en su grupo hasta que se pide la factura que la sustituye. */
+const rechazadaPorLaSat = (una: Solicitud) =>
+  !una.sustituida && (una.aceptacion === 'rechazada' || una.motivoDeLaSat !== null);
 
 const pideAlgo = ({ estado, clase, errorDeEntrega, puede }: Solicitud) =>
   puede.esperaReanudar ||
@@ -57,10 +59,15 @@ export function textoDelEstado({ estado, operacion, codigoDeRechazo, puede }: So
   return (operacion === 'anular' ? TEXTOS_DE_ANULACION[estado] : undefined) ?? TEXTOS_DE_ESTADO[estado];
 }
 
+function rechazoDeLaSat({ motivoDeLaSat, aceptacion, sustituida, recursoDueno }: Solicitud): string {
+  const porSustituir = aceptacion === 'rechazada' && !sustituida && recursoDueno === 'cuentas-por-cobrar.ventas';
+  return porSustituir ? `${motivoDeLaSat} Abra la venta para emitir la factura que la sustituye.` : motivoDeLaSat!;
+}
+
 /** Por qué está así, cuando hay algo que explicar. */
 export function explicacionDe(una: Solicitud): string | null {
   if (una.puede.esperaReanudar) return 'La conexión está detenida: reanúdela en Mi certificador.';
-  if (una.motivoDeLaSat) return una.motivoDeLaSat;
+  if (una.motivoDeLaSat) return rechazoDeLaSat(una);
   if (una.errorDeEntrega) return `No se pudo registrar: ${una.errorDeEntrega}`;
   if (una.motivoDeRevision === 'sin_respuesta' && una.operacion === 'anular') {
     return 'No se sabe si se anuló: busque la factura en el portal de su certificador.';

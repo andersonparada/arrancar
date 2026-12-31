@@ -69,8 +69,13 @@ export interface MedioDeBancos {
 export interface SaldosDeDevolucionesDeVenta {
   /** La nota ya salió y la devolución falta terminar: ese saldo está reservado para ella. */
   deNotaPorCompletar(abonoId: string): Promise<boolean>;
-  /** Alguno viene de una devolución fuera de plazo (sin nota): sacarlo pide su permiso y otra persona. */
-  porRegularizar(abonoIds: readonly string[]): Promise<boolean>;
+  /**
+   * Cuánto de cada saldo viene de una devolución fuera de plazo (sin nota), directo o heredado: sacarlo como dinero
+   * pide su permiso y otra persona. En centavos.
+   */
+  marcadoDeAbonos(abonoIds: readonly string[]): Promise<ReadonlyMap<string, number>>;
+  /** Lo pagado de la venta con ese saldo que todavía no ha vuelto: regresa a favor, con la misma marca. */
+  marcadoDeLaVenta(ventaId: string): Promise<number>;
 }
 
 export interface OrdenesDeDevolucionAlBanco extends AnulacionesEnBancos {

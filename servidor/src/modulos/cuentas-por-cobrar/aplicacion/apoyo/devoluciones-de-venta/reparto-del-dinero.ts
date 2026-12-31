@@ -10,6 +10,7 @@ import {
   FaltaElegirElDestinoDelSobrante,
   VentaNoSeDevuelve,
 } from '../../../dominio/errores-de-devolucion-de-venta.js';
+import { repartirElSobrante, type SobranteRepartido } from '../../../dominio/saldo-marcado.js';
 import type { PagoPorAnular } from '../../../dominio/anulacion-de-venta.js';
 import { exigirDineroCobrado, type BajasDeLaDeuda, type LoCobrado } from '../../../dominio/venta-por-devolver.js';
 import type { SolicitudDeDevolucionDeVenta } from '../../dto/devolucion-de-venta.dto.js';
@@ -21,6 +22,8 @@ export interface SituacionDelDinero {
   deudaCentavos: number;
   /** Lo que el cliente pagó de la venta y todavía no se le ha devuelto. */
   cobrado: LoCobrado;
+  /** Lo cobrado que entró como saldo de una devolución fuera de plazo y no ha vuelto. */
+  marcadoCentavos: number;
   /** Algo de lo cobrado entró con cheque, al vender o abonando la deuda después. */
   conCheque: boolean;
   conCartera: boolean;
@@ -30,10 +33,8 @@ export interface SituacionDelDinero {
   porRegularizar?: boolean | undefined;
 }
 
-export interface RepartoDelDinero {
+export interface RepartoDelDinero extends SobranteRepartido {
   aLaDeudaCentavos: number;
-  entregadoCentavos: number;
-  aFavorCentavos: number;
   /** Con cargo en la cartera o saldo a favor, la rebaja pasa por ella. */
   porLaCartera: boolean;
 }
@@ -87,11 +88,21 @@ export function repartirElDinero(
   const { aLaDeuda, sobrante } = repartirEntreDeudaYSobrante(totalCentavos, deudaCentavos);
   exigirDineroCobrado(situacion.cobrado, { deudaCentavos: aLaDeuda, sobranteCentavos: sobrante });
   const destino = exigirDestino(situacion, sobrante, solicitud);
-  const entregadoCentavos = destino === 'entregar' ? sobrante : 0;
-  const aFavorCentavos = destino === 'a_favor' ? sobrante : 0;
+  const partes = repartirElSobrante(sobrante, destino, {
+    ...{ cobradoCentavos: situacion.cobrado.disponibleCentavos, marcadoCentavos: situacion.marcadoCentavos },
+  });
+  exigirDondeGuardarLoMarcado(situacion, partes);
   // Con factura, la nota es un abono de la cartera aunque todo se entregue.
-  const porLaCartera = pasaPorLaCartera(situacion, { entregadoCentavos, aFavorCentavos });
-  return { aLaDeudaCentavos: aLaDeuda, entregadoCentavos, aFavorCentavos, porLaCartera };
+  const porLaCartera = pasaPorLaCartera(situacion, partes);
+  return { aLaDeudaCentavos: aLaDeuda, ...partes, porLaCartera };
+}
+
+/** Lo marcado solo puede quedar a favor, y para eso hacen falta el cliente y la cartera. */
+function exigirDondeGuardarLoMarcado(situacion: SituacionDelDinero, { heredadoCentavos }: SobranteRepartido): void {
+  if (heredadoCentavos === 0 || destinosPosibles(situacion, false).aFavor) return;
+  throw new VentaNoSeDevuelve(
+    'Parte se pagó con saldo de una devolución fuera de plazo y solo puede quedar a favor: encienda la cartera.',
+  );
 }
 
 /** Lo que se necesita para entregar dinero. @throws DevolucionDeVentaInvalida */

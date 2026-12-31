@@ -26,7 +26,8 @@ import { bajandoElDinero, CasoDeUsoConFuncion, requiere } from '../../guardia-de
 export type { PeticionDeDevolucion };
 
 const FUERA_DE_PLAZO =
-  'Este saldo viene de una devolución fuera de plazo: para entregar el dinero, otra persona tiene que autorizarlo.';
+  'Este saldo viene de una devolución fuera de plazo: para entregar el dinero lo autoriza otra persona, ' +
+  'o el dueño con su contraseña.';
 
 /**
  * Devuelve un saldo a favor al cliente (§8.6 de cartera): de recibos con sobrante y de notas sin aplicar. Cada una dice

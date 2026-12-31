@@ -8,6 +8,7 @@ import {
   esquemaFacturaDePrueba,
   esquemaParamsConexion,
   esquemaReanudacion,
+  esquemaReemplazo,
 } from './conexiones.esquemas-http.js';
 import { limitarPruebas } from './limite-de-pruebas.js';
 
@@ -58,9 +59,22 @@ function rutasDeEstado(app: Aplicacion, conexiones: ConexionesControlador): void
   app.post(`${UNA}/cerrar`, { schema, preHandler: con('activar'), handler: conexiones.cerrar });
 }
 
+/** Cambiar de certificador o volver al portal (FEL-C14). */
+function rutasDeCambio(app: Aplicacion, conexiones: ConexionesControlador): void {
+  const schema = { tags, params };
+  app.get(`${UNA}/cambio`, { schema, preHandler: con('activar'), handler: conexiones.cambio });
+  app.post(`${UNA}/reemplazar`, {
+    schema: { ...schema, body: esquemaReemplazo },
+    preHandler: con('activar'),
+    handler: conexiones.reemplazar,
+  });
+  app.post(`${UNA}/volver-al-portal`, { schema, preHandler: con('activar'), handler: conexiones.volverAlPortal });
+}
+
 export function rutasDeConexiones(conexiones: ConexionesControlador): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDeDatos(app, conexiones);
     rutasDeEstado(app, conexiones);
+    rutasDeCambio(app, conexiones);
   };
 }

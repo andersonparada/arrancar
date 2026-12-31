@@ -34,6 +34,8 @@ export interface Conexion {
   motivoDeDetencion: CausaDeDetencion | null;
   /** El servidor dice si esta conexión admite la factura de prueba. */
   admiteFacturaDePrueba: boolean;
+  /** Se vende con ella: se puede cambiar de certificador o volver al portal. */
+  certificaVentas?: boolean;
   /** El servidor nunca manda el valor. */
   credenciales: { campo: string; guardada: boolean; cambiadaEn: string | null; cambiadaPor: string | null }[];
 }
@@ -47,6 +49,15 @@ export interface DatosDeConexion {
 export interface DatosDeCredenciales {
   contrasena: string;
   credenciales: Record<string, string>;
+}
+
+export interface SituacionDelCambio {
+  formas: { nombre: string; tipoDte: string; activa: boolean }[];
+  /** Facturas pedidas y sin terminar de certificar. */
+  sinResolver: number;
+  /** Con certificador y sin entregar: no se puede volver al portal con ellos. */
+  pedidosSinEntregar: number;
+  destinos: { id: string; nombre: string; noEmite: string[]; pasan: number }[];
 }
 
 const RUTA = '/facturacion-fel/conexiones';
@@ -80,6 +91,18 @@ export class ApiConexiones {
 
   reanudar(id: string, motivo: string) {
     return this.http.crear<void>(`${RUTA}/${id}/reanudar`, { motivo });
+  }
+
+  situacionDelCambio(id: string) {
+    return this.http.obtener<SituacionDelCambio>(`${RUTA}/${id}/cambio`);
+  }
+
+  reemplazar(id: string, nuevaId: string) {
+    return this.http.crear<void>(`${RUTA}/${id}/reemplazar`, { nuevaId });
+  }
+
+  volverAlPortal(id: string) {
+    return this.http.crear<void>(`${RUTA}/${id}/volver-al-portal`, {});
   }
 
   cambiarEstado(id: string, accion: 'activar' | 'retirar' | 'cerrar') {

@@ -182,6 +182,16 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
       .where(eq(documentos.id, documentoId));
   }
 
+  async sustituirNumeracion(
+    documentoId: string,
+    datos: { serie: string; numero: string; autorizacionFel: string; fechaEmision: string },
+  ): Promise<void> {
+    await transaccionEnCurso()
+      .update(documentos)
+      .set({ ...datos, dteEmitidoId: null, ...cambioDeAutoria() })
+      .where(eq(documentos.id, documentoId));
+  }
+
   async resolverPendienteEnDestino(documentoId: string): Promise<void> {
     await transaccionEnCurso()
       .update(documentos)

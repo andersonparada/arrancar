@@ -80,6 +80,10 @@ export class RepositorioDeDocumentosDrizzle implements RepositorioDeDocumentos {
     );
   }
 
+  async renumerarDelLibro(documentoId: string, { serie, numero }: { serie: string; numero: string }): Promise<void> {
+    await this.cambiar(eq(documentos.documentoId, documentoId), { serie, numero });
+  }
+
   async cambiarVencimiento(id: string, vencimiento: string): Promise<void> {
     await this.cambiar(inArray(documentos.id, [id]), { vencimiento });
   }

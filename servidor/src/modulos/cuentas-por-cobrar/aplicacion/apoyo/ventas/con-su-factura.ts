@@ -9,5 +9,6 @@ export async function conSuFactura(
   venta: VentaDto,
 ): Promise<VentaDto> {
   const facturaElectronica = await lector.de(operador, venta.id);
-  return facturaElectronica ? { ...venta, facturaElectronica } : venta;
+  if (facturaElectronica) return { ...venta, facturaElectronica };
+  return (await lector.soloQuedaElXml(operador, venta.id)) ? { ...venta, soloQuedaElXml: true } : venta;
 }

@@ -1,4 +1,9 @@
-import type { EnlaceConLaBandeja, RepositorioDeDteEmitidos } from '../../puertos/puertos-de-la-bandeja.js';
+import { DteEmitido } from '../../../dominio/bandeja/dte-emitido.js';
+import type {
+  EnlaceConLaBandeja,
+  RepositorioDeDteEmitidos,
+  SustitucionEnLaBandeja,
+} from '../../puertos/puertos-de-la-bandeja.js';
 
 /**
  * Lo que une la bandeja con el registro a mano. Registrar un documento con FEL pasa a `registrado` la fila con esa
@@ -15,6 +20,22 @@ export class EnlaceDeLaBandeja implements EnlaceConLaBandeja {
     if (!fila || fila.estado === 'registrado') return;
     fila.registrar(documentoId);
     await this.filas.guardar(fila);
+  }
+
+  async sustituir(cambio: SustitucionEnLaBandeja): Promise<DteEmitido | null> {
+    const { autorizacionAnterior, autorizacionNueva, documentoId } = cambio;
+    const anterior = autorizacionAnterior ? await this.descartarRechazada(autorizacionAnterior, cambio) : null;
+    await this.enlazar(autorizacionNueva, documentoId);
+    return anterior;
+  }
+
+  private async descartarRechazada(autorizacion: string, { sustituta, por }: SustitucionEnLaBandeja) {
+    const fila = await this.filas.buscarPorAutorizacion(autorizacion, true);
+    if (!fila) return null;
+    const antes = DteEmitido.reconstruir(fila.instantanea());
+    fila.descartarPorSustitucion(sustituta, { por, en: new Date() });
+    await this.filas.guardar(fila);
+    return antes;
   }
 
   async soltar(documentoId: string): Promise<void> {

@@ -52,7 +52,7 @@ usarEsperaDeLaAnulacion(
   () => props.refrescar(),
 );
 const { ocupado, hacer } = usarArchivosDeFactura(props.venta.id, 'ficha');
-const { corrigiendo, emitiendo, enviando, errores, corregir, emitirConFechaDeHoy } = usarFacturaDeLaFicha(
+const { corrigiendo, emitiendo, enviando, errores, corregir, emitirConFechaDeHoy, sustituir } = usarFacturaDeLaFicha(
   props.venta.id,
   () => props.actualizar(),
 );
@@ -108,6 +108,7 @@ const imprimir = () => window.print();
       @actualizar="actualizar"
       @corregir="corrigiendo = true"
       @emitir-hoy="emitirConFechaDeHoy(factura)"
+      @sustituir="sustituir"
       @anular="$emit('anular')"
     />
     <div class="space-y-4 print:hidden">

@@ -1,3 +1,5 @@
+import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
+import type { SaldosDeDevolucionesDeVenta } from '../../puertos/puertos-de-devoluciones.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
@@ -60,7 +62,10 @@ export interface DependenciasDeNotasDeVenta {
   clientes: ClientesDeFacturas;
   ajustes: Pick<AjustesDeFacturas, 'topeDeConsumidorFinalCentavos'> & {
     notasAConsumidorFinal(operador: Operador): Promise<boolean>;
+    identificacionDelSaldo(operador: Operador): Promise<'avisar' | 'exigir'>;
   };
+  consultasDeDocumentos: Pick<ConsultasDeDocumentos, 'buscar'>;
+  saldoMarcado: Pick<SaldosDeDevolucionesDeVenta, 'marcadoDeLaVenta'>;
   facturas: FacturasDeLasNotas;
   libro: Pick<OrdenesDeNotas, 'registrarNota'>;
   documentos: Pick<RepositorioDeDocumentos, 'buscarPorDocumentoDeLibro'>;

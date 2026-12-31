@@ -31,9 +31,7 @@ const datos = computed(() =>
 );
 const falta = computed(() => textoDeLoQueFalta(props.fila));
 const puedeDescartar = computed(() => props.fila.estado === 'pendiente' || props.fila.estado === 'bloqueado');
-const hayAcciones = computed(
-  () => puedeDescartar.value || props.fila.estado === 'descartado' || props.fila.documentoId,
-);
+const hayAcciones = computed(() => puedeDescartar.value || props.fila.restaurable || props.fila.documentoId);
 </script>
 
 <template>
@@ -93,7 +91,7 @@ const hayAcciones = computed(
         {{ acciones.descartar }}
       </BotonBase>
       <BotonBase
-        v-if="fila.estado === 'descartado'"
+        v-if="fila.restaurable"
         v-permiso="'libro-de-ventas.dte-emitidos.descartar'"
         variante="secundario"
         pequeno

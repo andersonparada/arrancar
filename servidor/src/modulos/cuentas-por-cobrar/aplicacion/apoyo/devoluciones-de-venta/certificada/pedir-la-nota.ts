@@ -9,6 +9,7 @@ import type { Operador } from '../../../../../core/compartido/aplicacion/operado
 import type { DependenciasDeDevolverConCertificador } from './dependencias.js';
 import { armarLaNota, type NotaArmada } from './documento-de-la-nota.js';
 import { huellaDelPlan } from './huella-del-plan.js';
+import { revisarLaFichaDelSaldo } from './identificacion-del-saldo.js';
 
 interface NotaPedida {
   tramiteId: string;
@@ -66,6 +67,10 @@ export class PedirLaNota {
 
   private async autorizar(operador: Operador, solicitud: SolicitudDeDevolucionDeVenta): Promise<DevolucionAutorizada> {
     const plan = await this.preparador.preparar(solicitud, operador, { delCertificador: true });
+    // Antes de pedirla: una nota certificada ya no se puede deshacer.
+    if (plan.reparto.aFavorCentavos > 0) {
+      await revisarLaFichaDelSaldo(this.dependencias, operador, plan.venta.clienteId!);
+    }
     const hoy = await this.dependencias.reloj.hoy(operador);
     const revision = { operador, solicitud, plan, hoy };
     const autorizadorId = await autorizarDevolucion(this.dependencias, revision);

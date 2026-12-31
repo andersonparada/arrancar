@@ -51,6 +51,9 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   // empresas de la cuenta de la transacción, para no desactivar un módulo con ventas por salir en otra de ellas.
   'cuentas_por_cobrar.descargas_pendientes_hasta(date)',
   'cuentas_por_cobrar.empresas_con_caja_encendida(uuid)',
+  'cuentas_por_cobrar.empresas_con_formas_certificadoras(uuid)',
+  'cuentas_por_cobrar.empresas_con_ventas_sin_factura(uuid)',
+  'cuentas_por_cobrar.pedidos_sin_entregar_de_la_conexion(uuid)',
   'cuentas_por_cobrar.empresas_con_mercaderia_sin_salir(uuid)',
   'cuentas_por_cobrar.empresas_con_ventas_por_descargar(uuid)',
   'cuentas_por_cobrar.lineas_sin_factura(date,date)',
@@ -67,7 +70,8 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   // FEL-C9: cuántas anulaciones pedidas siguen sin terminar en el mes, para avisar antes de declarar; solo un número.
   'cuentas_por_cobrar.anulaciones_en_tramite(date,date)',
   // FEL-C11: si un saldo viene de una devolución fuera de plazo o de una nota sin terminar; solo responden sí o no.
-  'cuentas_por_cobrar.abonos_por_regularizar(uuid[])',
+  'cuentas_por_cobrar.marcas_de_abonos(uuid[])',
+  'cuentas_por_cobrar.saldo_marcado_de_la_venta(uuid)',
   'cuentas_por_cobrar.abono_de_nota_por_completar(uuid)',
   'empresas.nombres_de_departamentos(uuid[])',
   'empresas.nombres_de_localidades(uuid[])',

@@ -72,7 +72,8 @@ export const TEXTOS_DE_USO: Record<UsoDeConexion, string> = {
 };
 
 export type CambioDeEstado = 'activar' | 'retirar' | 'cerrar';
-export type AccionDeConexion = CambioDeEstado | 'configurar' | 'reanudar' | 'factura_de_prueba';
+export type ModoDeCambio = 'cambiar_certificador' | 'volver_al_portal';
+export type AccionDeConexion = CambioDeEstado | ModoDeCambio | 'configurar' | 'reanudar' | 'factura_de_prueba';
 
 const ACCIONES: Record<EstadoDeConexion, readonly AccionDeConexion[]> = {
   borrador: ['configurar', 'activar', 'cerrar'],
@@ -87,7 +88,8 @@ export function accionesDe(conexion: Conexion): AccionDeConexion[] {
   const delEstado = ACCIONES[estado].filter((accion) => accion !== 'activar' || resultadoDeLaPrueba === 'correcta');
   const reanudar: AccionDeConexion[] = detenidaEn && estado !== 'cerrada' ? ['reanudar'] : [];
   const prueba: AccionDeConexion[] = admiteFacturaDePrueba ? ['factura_de_prueba'] : [];
-  return [...reanudar, ...delEstado, ...prueba];
+  const dejar: AccionDeConexion[] = conexion.certificaVentas ? ['cambiar_certificador', 'volver_al_portal'] : [];
+  return [...reanudar, ...delEstado, ...prueba, ...dejar];
 }
 
 /** Por qué está detenida una conexión, en palabras del operador. */

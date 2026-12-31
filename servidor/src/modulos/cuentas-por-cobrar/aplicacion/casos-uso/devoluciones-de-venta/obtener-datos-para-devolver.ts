@@ -4,7 +4,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { aTexto, type LineaVendida } from '../../../dominio/devolucion-de-venta.js';
 import { plazoVencido, type PosiblesDestinos } from '../../../dominio/dinero-de-una-devolucion.js';
-import { exigirDeudaSinPerdones, exigirDevolvible } from '../../../dominio/venta-por-devolver.js';
+import { exigirDeudaSinPerdones, exigirDevolvible, type LoCobrado } from '../../../dominio/venta-por-devolver.js';
 import { ventaConCertificador } from '../../apoyo/devoluciones-de-venta/certificada/camino.js';
 import {
   devolverConCertificadorDe,
@@ -59,6 +59,21 @@ const encabezadoDe = (venta: VentaPorDevolver) => ({
   fecha: venta.fecha,
   nombreDelCliente: venta.nombreDelCliente,
   total: deCentavos(venta.totalCentavos),
+});
+
+const limitesDelDinero = ({
+  saldoCentavos,
+  cobrado,
+  soloAFavor,
+}: {
+  saldoCentavos: number;
+  cobrado: LoCobrado;
+  soloAFavor: number;
+}) => ({
+  soloAFavor: deCentavos(soloAFavor),
+  deudaDeLaVenta: deCentavos(saldoCentavos),
+  retenido: deCentavos(cobrado.retenidoCentavos),
+  maximoPorDevolver: deCentavos(saldoCentavos + cobrado.disponibleCentavos),
 });
 
 type Dependencias = DependenciasDeLaEntrega &
@@ -142,19 +157,28 @@ export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<
     const { devolucionesDeVenta, ventas, paraVender } = this.dependencias;
     const pagos = await ventas.pagosPorAnular(venta.id);
     const conCartera = (await paraVender.funciones())?.cartera ?? false;
+    const { bajas, deuda, saldoCentavos } = await this.deudaPorCuadrar(venta, nota);
+    const cobrado = await loCobradoDeLaVenta(devolucionesDeVenta, { venta, deuda, pagos });
+    const conCheque = pagadaConCheque(pagos, bajas);
+    const soloAFavor = Math.min(await this.marcadoDe(venta), cobrado.disponibleCentavos);
+    const posibles = destinosPosibles({ venta, conCheque, conCartera }, false);
+    const limites = limitesDelDinero({ saldoCentavos, cobrado, soloAFavor });
+    // Sin nada de dinero real no hay qué entregar.
+    const todoMarcado = soloAFavor > 0 && soloAFavor === cobrado.disponibleCentavos;
+    return { pagos, conCheque, limites, posibles: todoMarcado ? { ...posibles, entregar: false } : posibles };
+  }
+
+  private async deudaPorCuadrar(venta: VentaPorDevolver, nota: NotaRegistrada | null) {
+    const { devolucionesDeVenta } = this.dependencias;
     const bajas = venta.cargoId ? await devolucionesDeVenta.bajasDeLaDeuda(venta.cargoId) : null;
     if (bajas) exigirDeudaSinPerdones(bajas);
     const actual = await this.deudaDe(venta);
     const deuda = bajas && deudaSinLaNota(actual, bajas, nota);
-    const saldoCentavos = deuda?.saldoCentavos ?? actual;
-    const cobrado = await loCobradoDeLaVenta(devolucionesDeVenta, { venta, deuda, pagos });
-    const conCheque = pagadaConCheque(pagos, bajas);
-    const limites = {
-      deudaDeLaVenta: deCentavos(saldoCentavos),
-      retenido: deCentavos(cobrado.retenidoCentavos),
-      maximoPorDevolver: deCentavos(saldoCentavos + cobrado.disponibleCentavos),
-    };
-    return { pagos, conCheque, limites, posibles: destinosPosibles({ venta, conCheque, conCartera }, false) };
+    return { bajas, deuda, saldoCentavos: deuda?.saldoCentavos ?? actual };
+  }
+
+  private marcadoDe({ id, cargoId }: VentaPorDevolver): Promise<number> {
+    return cargoId ? this.dependencias.saldoMarcado.marcadoDeLaVenta(id) : Promise.resolve(0);
   }
 
   private async limitesDe(operador: Operador, { fecha }: VentaPorDevolver) {

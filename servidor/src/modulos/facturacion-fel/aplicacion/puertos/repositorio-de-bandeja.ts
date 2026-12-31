@@ -36,6 +36,9 @@ export type FilaDeLaBandeja = Pick<
   conexion: string;
   conexionDetenida: boolean;
   tieneConstancia: boolean;
+  anulada: boolean;
+  entregada: boolean;
+  sustituida: boolean;
 };
 
 export interface ListaDeLaBandeja {

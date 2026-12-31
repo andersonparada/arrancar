@@ -1,8 +1,15 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { AnulacionesPasadas } from '../composables/factura-electronica/anulaciones-pasadas';
 import type { Venta, VentaPedida } from './ventas.api';
 
 export type EstadoDeFacturaElectronica =
-  'pedido' | 'certificando' | 'requiere_atencion' | 'rechazada' | 'certificada' | 'sin_factura';
+  | 'pedido'
+  | 'certificando'
+  | 'requiere_atencion'
+  | 'rechazada'
+  | 'rechazada_por_la_sat'
+  | 'certificada'
+  | 'sin_factura';
 
 export type ClaseDeReceptor = 'nit' | 'cui' | 'cf';
 
@@ -21,7 +28,7 @@ export interface FacturaElectronica {
   tienePdf: boolean;
   tieneXml: boolean;
   receptor: ReceptorDeFactura;
-  acciones: { corregir: boolean; emitirConFechaDeHoy: boolean; anular: boolean };
+  acciones: { corregir: boolean; emitirConFechaDeHoy: boolean; anular: boolean; sustituir?: boolean };
   /** La anulación pedida al certificador, si se pidió alguna; `porQueFalta` dice el rechazo o lo que queda pendiente. */
   anulacion?: {
     estado: EstadoDeLaAnulacion;
@@ -71,6 +78,12 @@ export class ApiFacturaElectronica {
     return this.http.crear<Venta>(`${VENTAS}/con-certificador`, venta);
   }
 
+  anulacionesPasadas() {
+    return this.http.obtener<AnulacionesPasadas>(
+      '/cuentas-por-cobrar/factura-electronica/anulaciones-de-dias-anteriores',
+    );
+  }
+
   delMostrador(ventaId: string) {
     return this.http.obtener<FacturaElectronica>(rutaDe(ventaId, 'mostrador'));
   }
@@ -86,6 +99,11 @@ export class ApiFacturaElectronica {
 
   descargarNota(ventaId: string, tramiteId: string, tipo: TipoDeArchivo) {
     return this.http.descargar(`${VENTAS}/${ventaId}/notas-de-devolucion/${tramiteId}/${tipo}`);
+  }
+
+  /** La factura que reemplaza a la que la SAT rechazó, con los mismos datos. */
+  sustituir(ventaId: string) {
+    return this.http.crear<Venta>(`${VENTAS}/${ventaId}/sustituir-factura`, {});
   }
 
   corregir(ventaId: string, correccion: CorreccionDeFactura) {

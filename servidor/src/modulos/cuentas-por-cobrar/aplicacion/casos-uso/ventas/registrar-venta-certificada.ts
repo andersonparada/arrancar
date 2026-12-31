@@ -11,6 +11,10 @@ import {
   type DependenciasDeLaFactura,
   type FacturaEscrita,
 } from '../../apoyo/ventas/certificador/factura-certificada.js';
+import {
+  SustitucionCertificada,
+  type DependenciasDeSustitucion,
+} from '../../apoyo/ventas/certificador/sustitucion-certificada.js';
 import { RECURSO_DE_LA_SOLICITUD } from '../../apoyo/ventas/certificador/certificacion-de-la-venta.js';
 import {
   bajandoElDinero,
@@ -22,7 +26,8 @@ import type { VentasPorCertificar } from '../../puertos/puertos-de-certificacion
 import type { VentasQueSeCertifican } from '../../puertos/puertos-de-venta-certificada.js';
 
 export type DependenciasDeRegistrarVentaCertificada = DependenciasDeLaFactura &
-  DependenciasDelDinero & {
+  DependenciasDelDinero &
+  DependenciasDeSustitucion & {
     guardia: GuardiaDeFunciones;
     ventas: VentasQueSeCertifican;
     porCertificar: VentasPorCertificar;
@@ -40,11 +45,13 @@ export class RegistrarVentaCertificada extends CasoDeUsoConFuncion<SolicitudResu
   );
   private readonly factura: FacturaCertificada;
   private readonly dinero: DineroDeLaCertificada;
+  private readonly sustitucion: SustitucionCertificada;
 
   constructor(private readonly dependencias: DependenciasDeRegistrarVentaCertificada) {
     super(dependencias.guardia);
     this.factura = new FacturaCertificada(dependencias);
     this.dinero = new DineroDeLaCertificada(dependencias);
+    this.sustitucion = new SustitucionCertificada(dependencias, this.factura);
   }
 
   protected async correr(operador: Operador, aviso: SolicitudResuelta): Promise<void> {
@@ -54,6 +61,7 @@ export class RegistrarVentaCertificada extends CasoDeUsoConFuncion<SolicitudResu
     // Sin acuse se vuelve a avisar.
     if (!venta) return;
     if (venta.estadoFiscal === 'por_certificar') await this.resolver(operador, aviso, venta);
+    else if (venta.estadoFiscal === 'certificado') await this.sustitucion.registrar(operador, aviso, venta);
     aviso.acusarRecibo();
   }
 

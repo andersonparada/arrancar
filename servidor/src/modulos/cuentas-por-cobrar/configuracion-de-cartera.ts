@@ -35,6 +35,15 @@ export const CONFIGURACION_DE_CARTERA: readonly DefinicionConfiguracion[] = [
     publica: true,
   }),
   definirConfiguracion({
+    clave: 'cuentas-por-cobrar.devoluciones.identificacion_del_saldo',
+    descripcion:
+      'Si la ficha a cuyo nombre queda el saldo de una factura certificada no tiene NIT ni DPI: avisar y dejar seguir, o exigirlo.',
+    esquema: z.enum(['avisar', 'exigir']),
+    predeterminado: 'avisar',
+    niveles: ['empresa'],
+    requiereModulo: 'facturacion-fel',
+  }),
+  definirConfiguracion({
     clave: 'cuentas-por-cobrar.cobros.tope_directo',
     auditada: true,
     descripcion: 'Monto de un cobro directo (sin caja ni banco) a partir del cual hace falta una segunda persona.',

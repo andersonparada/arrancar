@@ -4,6 +4,7 @@ import type {
   DteCertificado,
   SolicitudResuelta,
 } from '../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { RECURSO_DE_LIQUIDACIONES } from '../intereses/dependencias-de-intereses.js';
 import type { NotaDeVentaGuardada } from '../../puertos/puertos-de-notas-de-venta.js';
 import { RECURSO_DE_NOTAS_DE_VENTA, type DependenciasDeNotasDeVenta } from './dependencias.js';
@@ -88,6 +89,17 @@ async function ligarElInteres(
   });
 }
 
+/** Lo que la rebaja deja a favor de una venta pagada con saldo marcado conserva la marca. */
+async function loQueHeredaLaRebaja(
+  { consultasDeDocumentos, saldoMarcado }: DependenciasDeNotasDeVenta,
+  { nota }: NotaCertificada,
+  abonoId: string,
+): Promise<string> {
+  if (nota.clase !== 'rebaja') return '0';
+  const libre = (await consultasDeDocumentos.buscar(abonoId))?.saldoCentavos ?? 0;
+  return deCentavos(Math.min(libre, await saldoMarcado.marcadoDeLaVenta(nota.ventaId)));
+}
+
 async function certificada(
   dependencias: DependenciasDeNotasDeVenta,
   operador: Operador,
@@ -101,7 +113,9 @@ async function certificada(
   const deCartera = (await dependencias.documentos.buscarPorDocumentoDeLibro(documentoId, true))!;
   const clienteId = datos.situacion.venta.clienteId!;
   await ligarElInteres(dependencias, datos.nota, { documentoId: deCartera.id, hasta: fechaDeEmision, clienteId });
-  await dependencias.notas.anotar(datos.nota.id, { estado: 'hecha', certificacionId, documentoId: deCartera.id });
+  const saldoHeredado = await loQueHeredaLaRebaja(dependencias, datos, deCartera.id);
+  const hecha = { estado: 'hecha' as const, certificacionId, documentoId: deCartera.id, saldoHeredado };
+  await dependencias.notas.anotar(datos.nota.id, hecha);
 }
 
 /** Rechazada, nada cambia; certificada, la nota ya existe en la SAT y se anota en el libro y en la cartera. */

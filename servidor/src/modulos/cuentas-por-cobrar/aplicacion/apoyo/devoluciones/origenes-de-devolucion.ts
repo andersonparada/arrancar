@@ -12,6 +12,8 @@ export interface OrigenesRevisados {
   fechas: string[];
   /** Las notas o saldos a favor de donde sale: tampoco antes de que entraran a la cartera. */
   notas: DocumentoPorCobrar[];
+  /** Lo que le queda libre a cada nota, en centavos. */
+  libres: ReadonlyMap<string, number>;
   /** Alguno de los recibos o notas vino como saldo inicial. */
   hayInicial: boolean;
 }
@@ -36,12 +38,14 @@ export class OrigenesDeDevolucion {
       hayInicial ||= cobro.forma === 'saldo_inicial';
     }
     const notas: DocumentoPorCobrar[] = [];
+    const libres = new Map<string, number>();
     for (const origen of ordenados(conIndice.filter(({ abonoId }) => abonoId !== null))) {
-      const nota = await this.nota(clienteId, origen);
+      const { nota, libre } = await this.nota(clienteId, origen);
       notas.push(nota);
+      libres.set(nota.id, libre);
       hayInicial ||= nota.origen === 'saldo_inicial';
     }
-    return { cobros, fechas, notas, hayInicial };
+    return { cobros, fechas, notas, libres, hayInicial };
   }
 
   private async recibo(clienteId: string, origen: OrigenConIndice): Promise<CobroConSaldo> {
@@ -54,7 +58,7 @@ export class OrigenesDeDevolucion {
     return cobro;
   }
 
-  private async nota(clienteId: string, origen: OrigenConIndice): Promise<DocumentoPorCobrar> {
+  private async nota(clienteId: string, origen: OrigenConIndice) {
     const { documentos, consultas } = this.dependencias;
     const documento = await documentos.buscarPorId(origen.abonoId!, true);
     if (!documento || !esNotaDelCliente(documento, clienteId)) throw new OrigenDeDevolucionInvalido(origen.indice);
@@ -63,7 +67,7 @@ export class OrigenesDeDevolucion {
     }
     const libre = (await consultas.buscar(documento.id))?.saldoCentavos ?? 0;
     if (origen.montoCentavos > libre) throw new SaldoAFavorInsuficiente(etiquetaDe(documento), libre);
-    return documento;
+    return { nota: documento, libre };
   }
 }
 

@@ -22,6 +22,7 @@ import { ModulosDeLaCertificacionEnRegistro } from '../infraestructura/modulos-d
 import { VentasConCertificadorLeidasDrizzle } from '../infraestructura/persistencia/ventas-con-certificador-leidas.drizzle.js';
 import { NotasDeVentaDrizzle } from '../infraestructura/persistencia/notas-de-venta.drizzle.js';
 import { TramitesFelDrizzle } from '../infraestructura/persistencia/tramites-fel.drizzle.js';
+import { consultarAnulacionesPasadas } from './aviso-de-anulaciones.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 export function lectorDeFacturaElectronica(): LectorDeFacturaElectronica {
@@ -60,6 +61,7 @@ export function rutasDeFacturaElectronica() {
   };
   return rutasFacturaElectronica({
     consultar: new ConsultarFacturaElectronica(dependencias),
+    anulacionesPasadas: consultarAnulacionesPasadas(),
     descargar: new DescargarFacturaElectronica(dependencias),
     descargarNota: new DescargarNotaDeDevolucion({
       ...{ guardia: dependencias.guardia, ventas: dependencias.ventas },

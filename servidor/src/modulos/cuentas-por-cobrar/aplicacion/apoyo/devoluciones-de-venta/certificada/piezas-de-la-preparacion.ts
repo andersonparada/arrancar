@@ -7,6 +7,7 @@ import type { SolicitudDeDevolucionDeVenta } from '../../../dto/devolucion-de-ve
 import type { VentaPorDevolver } from '../../../puertos/puertos-de-devoluciones-de-venta.js';
 import type { DatosDeLaDevolucion, TramiteFel } from '../../../puertos/puertos-de-tramites-fel.js';
 import type { DependenciasDeDevolverConCertificador } from './dependencias.js';
+import { revisarLaFichaDelSaldo } from './identificacion-del-saldo.js';
 
 /** La ficha de la venta si es genérica: para el saldo cuenta como que no hay cliente. */
 export async function fichaDeLaVentaSinNombre(
@@ -62,12 +63,20 @@ export async function prepararSinNota(
   const opciones = { delCertificador: true, porRegularizar: true, clienteDelSaldo };
   const plan = await preparador.preparar(solicitud, operador, opciones);
   const { aFavorCentavos, aLaDeudaCentavos } = plan.reparto;
-  if (aFavorCentavos > 0 && (await fichaDeLaVentaSinNombre(dependencias, plan.venta))) {
-    throw new ClienteDelSaldoRequerido();
-  }
+  if (aFavorCentavos > 0) await exigirFichaDelSaldo(dependencias, operador, plan.venta);
   const aOtroNombre = venta.clienteId !== null && plan.venta.clienteId !== venta.clienteId;
   if (aOtroNombre && aLaDeudaCentavos > 0) throw new SaldoAOtroNombreConDeuda();
   return plan;
+}
+
+/** Sin ficha propia se pide escoger una; la escogida se revisa como cualquiera. */
+async function exigirFichaDelSaldo(
+  dependencias: DependenciasDeDevolverConCertificador,
+  operador: Operador,
+  venta: VentaPorDevolver,
+): Promise<void> {
+  if (await fichaDeLaVentaSinNombre(dependencias, venta)) throw new ClienteDelSaldoRequerido();
+  await revisarLaFichaDelSaldo(dependencias, operador, venta.clienteId!);
 }
 
 export interface NotaYaAnotada {

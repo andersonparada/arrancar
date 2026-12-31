@@ -7,6 +7,7 @@ import type {
   FacturasDeVentas,
   VentasConCertificadorLeidas,
 } from '../../puertos/puertos-de-factura-electronica.js';
+import { FacturaRechazadaPorLaSat } from '../../../dominio/errores-de-facturas.js';
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 export interface DependenciasDeConsultaDeFactura {
@@ -61,7 +62,13 @@ export class DescargarFacturaElectronica extends CasoDeUsoConFuncion<
     pedido: PedidoDeFactura & { tipo: 'pdf' | 'xml' },
   ): Promise<ArchivoDeFactura> {
     await exigirVenta(this.dependencias, operador, pedido);
-    const archivo = await this.dependencias.facturas.archivo(operador, pedido.ventaId, pedido.tipo);
+    const venta = await this.dependencias.ventas.leer(pedido.ventaId);
+    // El XML guardado siempre se puede bajar; el PDF de la rechazada no, para que no circule.
+    if (pedido.tipo === 'pdf' && venta?.rechazadaPorLaSat) throw new FacturaRechazadaPorLaSat();
+    const { facturas } = this.dependencias;
+    const archivo = await (pedido.tipo === 'xml'
+      ? facturas.xmlGuardado(operador, pedido.ventaId)
+      : facturas.archivo(operador, pedido.ventaId, pedido.tipo));
     if (!archivo) throw new RecursoNoEncontrado('El archivo de la factura');
     return archivo;
   }

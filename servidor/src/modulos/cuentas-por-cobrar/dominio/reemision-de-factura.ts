@@ -1,6 +1,7 @@
 import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import { normalizarNit } from '../../core/compartido/dominio/objetos-valor/nit.js';
 import { VentaInvalida, VentaYaAnulada } from './errores-de-ventas.js';
+import { SustitucionFueraDelMes } from './errores-de-facturas.js';
 import { pasoElPlazo, type PlazoDeEmision } from './plazo-de-emision.js';
 import { NOMBRE_DEL_CONSUMIDOR_FINAL, type ReceptorDeLaVenta } from './receptor-de-factura.js';
 
@@ -126,4 +127,15 @@ export function motivoDeLaReemision(
   if (cambiaElReceptor && conFechaDeHoy) return 'Cambia a nombre de quién sale y se emite con la fecha de hoy';
   if (cambiaElReceptor) return 'Cambia a nombre de quién sale la factura';
   return conFechaDeHoy ? 'Se emite con la fecha de hoy' : 'Se vuelve a pedir la factura sin cambios';
+}
+
+/**
+ * La fecha de la factura que sustituye a la rechazada por la SAT: la misma, si todavía está en plazo; si no, la de hoy
+ * mientras sea del mismo mes (el libro no cambia de mes un documento).
+ * @throws SustitucionFueraDelMes
+ */
+export function fechaDeLaSustitucion(fechaDeLaRechazada: string, { hoy, plazo }: Momento): string {
+  if (!pasoElPlazo(fechaDeLaRechazada, hoy, plazo)) return fechaDeLaRechazada;
+  if (fechaDeLaRechazada.slice(0, 7) !== hoy.slice(0, 7)) throw new SustitucionFueraDelMes(plazo.diasMaximos);
+  return hoy;
 }

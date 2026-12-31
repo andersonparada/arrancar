@@ -39,6 +39,7 @@ export function filaDte(cambios: Partial<DteEmitido> = {}): DteEmitido {
     motivoDeDescarte: null,
     descartadoEn: null,
     motivoDeBloqueo: null,
+    restaurable: false,
     borrador: {
       clienteId: null,
       conceptoDeIngresoId: null,

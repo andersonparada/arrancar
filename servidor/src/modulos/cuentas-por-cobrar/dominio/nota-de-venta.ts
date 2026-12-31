@@ -102,6 +102,15 @@ export function tratamientoDeLaNota(lineas: readonly LineaPorCertificar[], linea
   return { claseFiscal: linea.claseFiscal, escenarioDeExencion: linea.escenarioDeExencion };
 }
 
+/** Una nota de débito mayor que la factura suele ser un cero de más: se avisa, sin impedirla. */
+export function avisosDelMonto(clase: ClaseDeNotaDeVenta, montoCentavos: number, facturaCentavos: number): string[] {
+  if (clase !== 'debito' || montoCentavos <= facturaCentavos) return [];
+  return [
+    `La nota de débito (Q${deCentavos(montoCentavos)}) es mayor que el total de la factura ` +
+      `(Q${deCentavos(facturaCentavos)}): revise que no sobre un cero.`,
+  ];
+}
+
 /** El interés solo se cobra con nota de débito, y nunca más de lo pendiente. */
 export function exigirInteresDeLaNota(
   nota: { clase: ClaseDeNotaDeVenta; montoCentavos: number },

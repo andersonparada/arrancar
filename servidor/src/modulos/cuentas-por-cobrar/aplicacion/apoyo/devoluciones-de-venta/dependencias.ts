@@ -13,7 +13,11 @@ import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.j
 import type { ConfiguracionDeControles } from '../../puertos/puertos-de-controles.js';
 import type { ModulosDeLaVenta, OrdenesDeInventarios } from '../../puertos/puertos-de-descarga.js';
 import type { OrdenesDePerdidas } from '../../puertos/puertos-de-perdidas.js';
-import type { NumeradorDeDevoluciones, RepositorioDeDevoluciones } from '../../puertos/puertos-de-devoluciones.js';
+import type {
+  NumeradorDeDevoluciones,
+  RepositorioDeDevoluciones,
+  SaldosDeDevolucionesDeVenta,
+} from '../../puertos/puertos-de-devoluciones.js';
 import type { RepositorioDeDevolucionesDeVenta } from '../../puertos/puertos-de-devoluciones-de-venta.js';
 import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { ConsultasParaVender, RepositorioDeVentas } from '../../puertos/puertos-de-ventas.js';
@@ -37,6 +41,7 @@ export interface DependenciasDeDevolverVenta extends DependenciasDeDevolucionDeC
   autorizantes: ConsultasDeAutorizantes;
   controles: ConfiguracionDeControles;
   devolucionesDeVenta: RepositorioDeDevolucionesDeVenta;
+  saldoMarcado: Pick<SaldosDeDevolucionesDeVenta, 'marcadoDeLaVenta'>;
   ventas: Pick<RepositorioDeVentas, 'pagosPorAnular' | 'estaRegularizada'>;
   paraVender: Pick<ConsultasParaVender, 'funciones'>;
   documentos: Pick<RepositorioDeDocumentos, 'agregar' | 'buscarPorId' | 'buscarPorDocumentoDeLibro'>;

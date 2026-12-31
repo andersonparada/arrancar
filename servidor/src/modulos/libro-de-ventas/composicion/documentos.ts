@@ -39,6 +39,7 @@ import { RepositorioDeDteEmitidosDrizzle } from '../infraestructura/persistencia
 import { RepositorioDeDocumentosDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos-de-venta.drizzle.js';
 import { RepositorioSinCarteraDrizzle } from '../infraestructura/persistencia/repositorio-sin-cartera.drizzle.js';
 import { DatosDeLaEmpresaEnMediador, DestinosDeVentaEnMediador } from '../infraestructura/vecinos-en-mediador.js';
+import { atenderAceptacionDeLaSat } from './aceptacion-de-la-sat.js';
 import { atenderRevisionPorEmitir } from './revision-por-emitir.js';
 import { dependenciasDeRetenciones, retencionesDeLosDocumentos } from './dependencias-de-retenciones.js';
 
@@ -100,6 +101,7 @@ function atenderSinCartera(dependencias: ReturnType<typeof dependenciasDeDocumen
 function atenderConsultasDeVentas(dependencias: ReturnType<typeof dependenciasDeDocumentos>): void {
   atenderSinCartera(dependencias);
   atenderRevisionPorEmitir(dependencias);
+  atenderAceptacionDeLaSat(dependencias);
   atenderRevisionDeAnulacion(dependencias);
   atenderAvisosDeNotas(dependencias);
 }

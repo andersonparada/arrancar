@@ -103,6 +103,7 @@ export class EjecucionDeLaDevolucion {
       aLaDeuda: deCentavos(reparto.aLaDeudaCentavos),
       entregado: deCentavos(reparto.entregadoCentavos),
       aFavor: deCentavos(reparto.aFavorCentavos),
+      saldoHeredado: deCentavos(reparto.heredadoCentavos),
       motivo: solicitud.motivo,
       ...{ certificacionId, porRegularizar },
       autorizacionId: autorizadorId ? (solicitud.autorizacionId ?? null) : null,

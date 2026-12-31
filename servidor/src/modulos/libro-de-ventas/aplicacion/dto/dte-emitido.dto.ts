@@ -46,6 +46,8 @@ export interface DteEmitidoDto {
   motivoDeDescarte: string | null;
   descartadoEn: string | null;
   motivoDeBloqueo: MotivoDeBloqueo | null;
+  /** Solo un descartado, y no el que la SAT rechazó y ya fue sustituido. */
+  restaurable: boolean;
   borrador: BorradorDeDteDto;
   /** Solo en las filas pendientes. */
   propuesta: PropuestaDeDteDto | null;

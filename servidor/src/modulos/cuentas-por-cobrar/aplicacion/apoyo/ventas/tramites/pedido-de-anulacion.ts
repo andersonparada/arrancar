@@ -9,6 +9,7 @@ import {
   type RevisionDeLaAnulacion,
 } from '../anulacion/ejecucion-de-la-anulacion.js';
 import { RECURSO_DE_TRAMITES, type DependenciasDeTramites } from './dependencias-de-tramites.js';
+import { avisarSiEsDelPasado } from './avisar-si-es-del-pasado.js';
 import { huellaDelDinero } from './huella-del-dinero.js';
 import { revisarElPlazo } from './revisar-el-plazo.js';
 
@@ -37,6 +38,7 @@ export class PedidoDeAnulacionCertificada {
     const autorizada = await this.ejecucion.autorizar(anulacion, { delPasado, sinCaja: revision.sinCaja });
     await this.ensayar(anulacion, revision, autorizada);
     await this.guardar(anulacion, revision, autorizada);
+    await avisarSiEsDelPasado(this.dependencias, anulacion);
     return [AVISO_DE_ANULACION_PEDIDA, ...avisos];
   }
 

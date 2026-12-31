@@ -13,6 +13,7 @@ import type { Preparada } from '../../composables/devoluciones-de-venta/usar-dev
 import { avisoDeFueraDeBodega } from '../../composables/devoluciones-de-venta/aviso-de-fuera-de-bodega';
 import { fechaDeHoy } from '../../composables/reglas-de-acciones';
 import {
+  avisosDelSaldo,
   pideClienteDelSaldo,
   textoDelBotonDeDevolver,
 } from '../../composables/devoluciones-de-venta/devolucion-certificada';
@@ -90,6 +91,7 @@ const anularLaVenta = computed(() => ({
       :reparto="reparto"
       :pagada-con-cheque="datos.pagadaConCheque"
       :errores="errores"
+      :avisos="avisosDelSaldo(datos, reparto, edicion.clienteDelSaldo)"
     />
     <ClienteDelSaldo
       v-if="pideClienteDelSaldo(datos, reparto.aFavor)"

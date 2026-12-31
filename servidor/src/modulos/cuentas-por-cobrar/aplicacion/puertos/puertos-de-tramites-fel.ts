@@ -97,3 +97,12 @@ export interface AnulacionesDelCertificador {
   /** Si la solicitud se canceló sin salir: nadie va a contestar. */
   seCancelo(operador: Operador, solicitudId: string): Promise<boolean>;
 }
+
+/** El aviso al dueño de que se anula la venta de un día anterior. Nunca impide la anulación. */
+export interface AvisoDeAnulacionDelPasado {
+  avisar(
+    operador: Operador,
+    venta: { id: string; numeroImpreso: string | null; fecha: string; total: string },
+    motivo: string,
+  ): Promise<void>;
+}

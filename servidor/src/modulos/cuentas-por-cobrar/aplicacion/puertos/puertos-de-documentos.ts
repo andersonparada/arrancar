@@ -55,6 +55,8 @@ export interface RepositorioDeDocumentos {
   buscarVarios(ids: readonly string[]): Promise<DocumentoPorCobrar[]>;
   /** El saldo inicial vigente de esa factura del cliente (los tipos de factura cuentan como uno); `null` si no está. */
   buscarSaldoInicialDeLaFactura(factura: FacturaAnterior): Promise<DocumentoPorCobrar | null>;
+  /** El documento del Libro cambió de serie y número (lo sustituyó otra factura): su cargo lo sigue. */
+  renumerarDelLibro(documentoId: string, numeracion: { serie: string; numero: string }): Promise<void>;
   cambiarVencimiento(id: string, vencimiento: string): Promise<void>;
   guardarContrasena(ids: readonly string[], contrasena: ContrasenaDelCliente): Promise<void>;
   anular(id: string, anulacion: AnulacionDeDocumento): Promise<void>;

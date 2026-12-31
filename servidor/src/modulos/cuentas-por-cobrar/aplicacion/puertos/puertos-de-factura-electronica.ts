@@ -16,6 +16,8 @@ export interface FacturasDeVentas {
   /** La última anulación pedida de su factura. */
   solicitudDeAnulacion(operador: Operador, ventaId: string): Promise<SolicitudDelDocumento | null>;
   archivo(operador: Operador, ventaId: string, tipo: 'pdf' | 'xml'): Promise<ArchivoDeFactura | null>;
+  /** El XML guardado, también con Factura electrónica apagada. */
+  xmlGuardado(operador: Operador, ventaId: string): Promise<ArchivoDeFactura | null>;
 }
 
 /** Las notas que se pidieron por devoluciones; cada una cuelga de su trámite. */
@@ -27,6 +29,8 @@ export interface NotasDeDevoluciones {
 export interface FacturaElectronicaDeVentas {
   /** `null` si la venta no lleva certificador o la cuenta ya no lo usa. */
   de(operador: Operador, ventaId: string): Promise<FacturaElectronicaDto | null>;
+  /** La certificó el certificador y hoy la cuenta no lo usa: solo queda bajar su XML. */
+  soloQuedaElXml(operador: Operador, ventaId: string): Promise<boolean>;
 }
 
 export interface EscenariosDeExencion {

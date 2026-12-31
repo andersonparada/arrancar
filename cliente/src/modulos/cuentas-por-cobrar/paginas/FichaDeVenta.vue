@@ -34,7 +34,7 @@ const volver = computed(() => {
     return { texto: `Volver a ${textos.ventas.titulo}`, ruta: { name: 'cuentas-por-cobrar.ventas' } };
   }
   // La certificada en el Mostrador también lleva factura, pero no vino de «Venta con factura».
-  const transcrita = !!venta.value?.factura && !venta.value.facturaElectronica;
+  const transcrita = !!venta.value?.factura && !venta.value.facturaElectronica && !venta.value.soloQuedaElXml;
   const conFactura = transcrita && sesion.puede('cuentas-por-cobrar.dte.transcribir');
   const destino = conFactura ? textos.ventaConFactura : textos.mostrador;
   const name = conFactura ? 'cuentas-por-cobrar.venta-con-factura' : 'cuentas-por-cobrar.mostrador';

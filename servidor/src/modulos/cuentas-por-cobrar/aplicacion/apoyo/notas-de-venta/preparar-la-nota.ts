@@ -3,7 +3,9 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import {
+  avisosDelMonto,
   exigirInteresDeLaNota,
+  lineasPorElegir,
   NotaDeVentaNoAdmitida,
   tipoDeNotaDeVenta,
   tratamientoDeLaNota,
@@ -11,6 +13,7 @@ import {
 } from '../../../dominio/nota-de-venta.js';
 import { exigirQueLaRebajaQuepa } from '../../../dominio/tope-de-rebajas.js';
 import type { PedidoDeNotaDeVenta, RevisionDeNotaDeVentaDto } from '../../dto/nota-de-venta.dto.js';
+import { revisarLaFichaDelSaldo } from '../devoluciones-de-venta/certificada/identificacion-del-saldo.js';
 import { ensayarEnElLibro } from '../ensayo-en-el-libro.js';
 import type { DependenciasDeNotasDeVenta } from './dependencias.js';
 import { lineaDelLibro } from './documento-de-la-nota.js';
@@ -46,14 +49,42 @@ async function exigirInteres(
   return interes;
 }
 
-/** El Libro no limita la nota de abono: el tope de toda rebaja se exige aquí. */
+/**
+ * El Libro no limita la nota de abono: el tope de toda rebaja se exige aquí, el de la factura y, si mezcla tratamientos
+ * del IVA, el de las líneas del que corrige.
+ */
 async function exigirTope(
   { notasSobreLaFactura }: DependenciasDeNotasDeVenta,
   { pedido, situacion, montoCentavos }: PedidoPorPreparar & { situacion: SituacionDeLaVenta; montoCentavos: number },
 ): Promise<void> {
   if (pedido.clase !== 'rebaja') return;
-  const sumas = await notasSobreLaFactura.sumas(situacion.factura.documentoDeLibroId!);
-  exigirQueLaRebajaQuepa(sumas, montoCentavos);
+  const documentoId = situacion.factura.documentoDeLibroId!;
+  exigirQueLaRebajaQuepa(await notasSobreLaFactura.sumas(documentoId), montoCentavos);
+  const { lineas } = situacion.detalle;
+  if (lineasPorElegir(lineas).length === 0) return;
+  const { claseFiscal } = tratamientoDeLaNota(lineas, pedido.lineaId);
+  const sumas = await notasSobreLaFactura.sumas(documentoId, claseFiscal);
+  exigirQueLaRebajaQuepa(sumas, montoCentavos, NOMBRES_DE_LAS_LINEAS[claseFiscal]);
+}
+
+const NOMBRES_DE_LAS_LINEAS = {
+  gravada: 'gravadas',
+  exenta: 'exentas',
+  exportacion: 'de exportación',
+  no_afecta: 'no afectas',
+} as const;
+
+/** Una rebaja de más de lo que se debe deja saldo a favor: se revisa a nombre de quién antes de pedirla. */
+async function revisarElSaldoQueDejaria(
+  dependencias: DependenciasDeNotasDeVenta,
+  operador: Operador,
+  { pedido, situacion, montoCentavos }: PedidoPorPreparar & { situacion: SituacionDeLaVenta; montoCentavos: number },
+): Promise<string | null> {
+  const { cargoId, clienteId } = situacion.venta;
+  if (pedido.clase !== 'rebaja') return null;
+  const cargo = cargoId ? await dependencias.consultasDeDocumentos.buscar(cargoId) : null;
+  if (montoCentavos <= (cargo?.saldoCentavos ?? 0)) return null;
+  return revisarLaFichaDelSaldo(dependencias, operador, clienteId!);
 }
 
 /** El total, el IVA y los avisos que dará el libro, sin dejar nada escrito. */
@@ -70,7 +101,8 @@ async function revisionEnElLibro(
       lineas: [lineaDelLibro(situacion, { ...pedido, montoCentavos })],
     }),
   );
-  return { tipoDte, total: deCentavos(totalCentavos), iva: deCentavos(ivaCentavos), avisos };
+  const grande = avisosDelMonto(pedido.clase, montoCentavos, situacion.detalle.totalCentavos);
+  return { tipoDte, total: deCentavos(totalCentavos), iva: deCentavos(ivaCentavos), avisos: [...grande, ...avisos] };
 }
 
 /**
@@ -95,6 +127,8 @@ export async function prepararLaNota(
   await exigirTope(dependencias, { ...datos, situacion, montoCentavos });
   const tipoDte = tipoDeNotaDeVenta(clase, situacion.factura.tipoDte);
   const preparada = { situacion, tipoDte, montoCentavos, hoy };
+  const aviso = await revisarElSaldoQueDejaria(dependencias, operador, { ...datos, situacion, montoCentavos });
   const revision = await revisionEnElLibro(dependencias, operador, { ...datos, ...preparada });
-  return { ...preparada, interes, revision };
+  const avisos = aviso ? [...revision.avisos, aviso] : revision.avisos;
+  return { ...preparada, interes, revision: { ...revision, avisos } };
 }

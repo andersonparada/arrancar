@@ -21,7 +21,7 @@ import {
   totalQueVuelve,
   type CantidadesEscritas,
 } from './cuentas-de-devolucion';
-import { escritoDeLaNota, pideClienteDelSaldo } from './devolucion-certificada';
+import { avisosDelSaldo, escritoDeLaNota, pideClienteDelSaldo } from './devolucion-certificada';
 import {
   medioElegido,
   medioPropuesto,
@@ -170,9 +170,16 @@ function queSeDevuelve({ lineas }: DatosParaDevolver): string {
 const aNombreDe = (datos: DatosParaDevolver, { clienteDelSaldo }: EdicionDeLaDevolucion) =>
   datos.certificador?.sinCliente && clienteDelSaldo ? `de ${clienteDelSaldo.nombre}` : 'del cliente';
 
+/** Quien autoriza sacar dinero de una factura que ya no se corrige tiene que leerlo. */
+const avisoDeFueraDePlazo = (datos: DatosParaDevolver, entregado: number) =>
+  datos.certificador?.camino === 'extemporanea' && entregado
+    ? ['Este dinero viene de una devolución fuera de plazo: la factura y el IVA no cambian.']
+    : [];
+
 /** Lo que va a pasar, en frases, para confirmar y para quien autoriza. */
 export function resumenDeLaDevolucion(datos: DatosParaDevolver, edicion: EdicionDeLaDevolucion): string {
-  const { total, aLaDeuda, entregado, aFavor } = repartoDeLaEdicion(datos, edicion);
+  const reparto = repartoDeLaEdicion(datos, edicion);
+  const { total, aLaDeuda, entregado, aFavor } = reparto;
   const medio = medioElegido(datos, edicion.medioId);
   return [
     `${queSeDevuelve(datos)} por ${dinero(total)} de la venta ${datos.numeroImpreso ?? ''}.`.replace(' .', '.'),
@@ -181,5 +188,7 @@ export function resumenDeLaDevolucion(datos: DatosParaDevolver, edicion: Edicion
     ...(entregado ? [`Se entregan ${dinero(entregado)} (${medio?.nombre}) a ${edicion.recibidoPor.trim()}.`] : []),
     ...chequeDeclarado(datos, edicion, entregado),
     ...(aFavor ? [`Quedan ${dinero(aFavor)} a favor ${aNombreDe(datos, edicion)}.`] : []),
+    ...avisoDeFueraDePlazo(datos, entregado),
+    ...avisosDelSaldo(datos, reparto, edicion.clienteDelSaldo),
   ].join(' ');
 }

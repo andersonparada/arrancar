@@ -191,6 +191,8 @@ export interface Venta {
   factura?: FacturaDeVenta | null;
   /** Solo en una venta con certificador: en qué va su factura y qué se puede hacer. */
   facturaElectronica?: FacturaElectronica;
+  /** Certificada, con la facturación electrónica apagada: solo se baja su XML. */
+  soloQuedaElXml?: boolean;
   /** Lo que quien registra, entrega o anula debe saber (mercadería, límite de crédito, anticipo). */
   avisos?: string[];
   /** Al registrar o entregar: los recibos de pago que nacieron de la venta. */

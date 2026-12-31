@@ -68,6 +68,8 @@ export const devolucionesDeVenta = esquemaCuentasPorCobrar.table(
     certificacionId: uuid(),
     /** De una factura que no se pudo anular ni rebajar: el libro y el IVA no bajaron (§8.5). */
     porRegularizar: boolean().notNull().default(false),
+    /** Parte de `aFavor` pagada con saldo de una devolución fuera de plazo: conserva la marca. */
+    saldoHeredado: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     origenDeCertificacion: text().generatedAlwaysAs(sql`'devolucion'`),
     autorizacionId: uuid(),
     autorizacionDeAnulacionId: uuid(),

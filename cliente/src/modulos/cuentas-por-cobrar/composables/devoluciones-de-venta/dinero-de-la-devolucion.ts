@@ -23,6 +23,8 @@ export interface Reparto {
   destino: DestinoDelSobrante | null;
   entregado: number;
   aFavor: number;
+  /** De lo que queda a favor, lo que no se puede entregar por venir de una devolución fuera de plazo. */
+  marcado: number;
 }
 
 /** Con cheque sin confirmar no se entrega nada; al confirmarlo, sí. */
@@ -46,16 +48,23 @@ function destinoDe(
   return posibles.length === 1 ? posibles[0]! : null;
 }
 
+/** Lo que no se puede entregar: primero se cuenta lo pagado con dinero real. */
+function marcadoDelSobrante(datos: DatosParaDevolver, sobrante: number): number {
+  const marcado = aCentavos(datos.soloAFavor ?? '0') ?? 0;
+  if (marcado === 0) return 0;
+  const cobrado = (aCentavos(datos.maximoPorDevolver) ?? 0) - (aCentavos(datos.deudaDeLaVenta) ?? 0);
+  return Math.max(sobrante - Math.max(cobrado - marcado, 0), 0);
+}
+
 export function repartoDe(datos: DatosParaDevolver, total: number, escrito: DineroEscrito): Reparto {
   const aLaDeuda = Math.min(total, Math.max(aCentavos(datos.deudaDeLaVenta) ?? 0, 0));
   const sobrante = total - aLaDeuda;
   const posibles = destinosDe(datos, escrito.chequeConfirmado);
   const destino = destinoDe(escrito, posibles, sobrante);
-  return {
-    ...{ total, aLaDeuda, sobrante, posibles, destino },
-    entregado: destino === 'entregar' ? sobrante : 0,
-    aFavor: destino === 'a_favor' ? sobrante : 0,
-  };
+  const marcado = destino ? marcadoDelSobrante(datos, sobrante) : 0;
+  const entregado = destino === 'entregar' ? sobrante - marcado : 0;
+  const aFavor = destino ? sobrante - entregado : 0;
+  return { total, aLaDeuda, sobrante, posibles, destino, entregado, aFavor, marcado };
 }
 
 export const medioElegido = (datos: DatosParaDevolver, medioId: string | null): MedioParaEntregar | null =>

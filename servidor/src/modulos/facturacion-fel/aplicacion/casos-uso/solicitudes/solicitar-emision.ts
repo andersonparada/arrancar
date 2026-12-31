@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { PedidoDeEmision } from '../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import { VERSION_DEL_CATALOGO } from '../../../dominio/catalogo-de-la-sat/catalogo.js';
-import { ConexionNoDisponible, exigirEstado, type Conexion } from '../../../dominio/conexion.js';
+import { ConexionNoDisponible, exigirEstado, TIPOS_DE_NOTA, type Conexion } from '../../../dominio/conexion.js';
 import { NitQueNoCoincide, SolicitudEnCurso } from '../../../dominio/solicitud/errores.js';
 import { huellaDe, type PreparadorDeDocumento } from '../../preparar-documento.js';
 import type { DespertadorDelEnvio } from '../../puertos/despertador-del-envio.js';
@@ -26,9 +26,11 @@ export class SolicitarEmision {
   /** Pedir dos veces lo mismo devuelve la misma solicitud. */
   ejecutar(operador: Operador, pedido: PedidoDeEmision): Promise<{ solicitudId: string }> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      // La que la SAT rechazó deja de contar como viva: esta es la que la sustituye.
+      if (pedido.reemplazaAId) await this.dependencias.solicitudes.marcarSustituida(pedido.reemplazaAId);
       const anterior = await this.yaPedida(pedido);
       if (anterior) return { solicitudId: anterior };
-      const conexion = await this.exigirConexionDeOperacion(pedido);
+      const conexion = await this.exigirConexionDeOperacion(pedido, await this.sustituyeUnaRechazada(pedido));
       const preparado = await this.preparar(pedido, conexion);
       return { solicitudId: await this.encolar(pedido, preparado) };
     });
@@ -55,12 +57,22 @@ export class SolicitarEmision {
     throw new SolicitudEnCurso('Ese documento ya tiene una factura en trámite con otros datos.');
   }
 
-  private async exigirConexionDeOperacion({ conexionId, documento }: PedidoDeEmision): Promise<Conexion> {
+  private sustituyeUnaRechazada({ recurso, documentoId }: PedidoDeEmision): Promise<boolean> {
+    const dueno = { recursoDueno: recurso, documentoDuenoId: documentoId, operacion: 'emitir' as const };
+    return this.dependencias.solicitudes.hayRechazadaPorLaSat(dueno);
+  }
+
+  private async exigirConexionDeOperacion(
+    { conexionId, documento }: PedidoDeEmision,
+    sustituye = false,
+  ): Promise<Conexion> {
     const conexion = await this.dependencias.conexiones.consultar(conexionId);
     if (!conexion || conexion.uso !== 'operacion') {
       throw new ConexionNoDisponible('Esa conexión con el certificador no sirve para facturar.');
     }
-    exigirEstado(conexion, ['activa'], 'usar para facturar');
+    // Las notas de lo que certificó una conexión retirada salen por ella (N4), y la que sustituye a una rechazada.
+    const tambienRetirada = sustituye || TIPOS_DE_NOTA.includes(documento.tipoDte);
+    exigirEstado(conexion, tambienRetirada ? ['activa', 'solo_consulta'] : ['activa'], 'usar para facturar');
     const nit = await this.dependencias.nit.obtener();
     if (nit !== conexion.nitDelEmisor || documento.emisor.nit !== nit) throw new NitQueNoCoincide();
     return conexion;

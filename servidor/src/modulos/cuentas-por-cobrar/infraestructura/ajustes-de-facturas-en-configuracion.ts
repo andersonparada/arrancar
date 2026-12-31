@@ -23,6 +23,11 @@ export class AjustesDeFacturasEnConfiguracion implements AjustesDeFacturas {
     return (await configuracion.lector.obtener(clave, { cuentaId, empresaId })) as boolean;
   }
 
+  async identificacionDelSaldo({ cuentaId, empresaId }: Operador): Promise<'avisar' | 'exigir'> {
+    const clave = 'cuentas-por-cobrar.devoluciones.identificacion_del_saldo';
+    return (await configuracion.lector.obtener(clave, { cuentaId, empresaId })) as 'avisar' | 'exigir';
+  }
+
   async nitEnVentasMenores({ cuentaId, empresaId }: Operador): Promise<NitEnVentasMenores> {
     const ajuste = await configuracion.lector.obtener('cuentas-por-cobrar.fel.nit_en_ventas_menores', {
       cuentaId,

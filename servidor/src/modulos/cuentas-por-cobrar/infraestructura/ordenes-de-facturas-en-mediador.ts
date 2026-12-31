@@ -4,11 +4,20 @@ import type {
   AnulacionDeFacturaDeUnaVenta,
   FacturaDeUnaVenta,
   NotaDeUnaVenta,
+  SustitucionDeFactura,
 } from '../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
-import type { OrdenesDeFactura, OrdenesDeNotas } from '../aplicacion/puertos/puertos-de-facturas.js';
+import type {
+  OrdenesDeFactura,
+  OrdenesDeNotas,
+  OrdenesDeSustitucion,
+} from '../aplicacion/puertos/puertos-de-facturas.js';
 
-export class OrdenesDeFacturaEnMediador implements OrdenesDeFactura, OrdenesDeNotas {
+export class OrdenesDeFacturaEnMediador implements OrdenesDeFactura, OrdenesDeNotas, OrdenesDeSustitucion {
+  sustituir(operador: Operador, datos: SustitucionDeFactura) {
+    return mediador.enviar(operador, 'libro-de-ventas.sustituir_documento', datos);
+  }
+
   tiposEnLaFecha(operador: Operador, fecha: string) {
     return mediador.enviar(operador, 'libro-de-ventas.tipos_de_factura', { fecha });
   }

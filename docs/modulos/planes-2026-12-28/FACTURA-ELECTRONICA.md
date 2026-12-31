@@ -784,9 +784,9 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C10** (hecho) | Pantallas de anulación | C9 |
 | **C11** (hecho) | Devolución con nota y los dos caminos de CF (`seguridad`, `contador-guatemala`) | C10 |
 | **C12** (hecho) | `notas_de_venta`: débito y rebaja (`seguridad`, `contador-guatemala`) | C11 |
-| **C13** | Aceptación: cruce con la bandeja, lista de rechazadas y sustitución (`contador-guatemala`) | C9 |
-| **C14** | Cambio de certificador, volver al portal, impedimentos al apagar | C9 |
-| **C15** | Reportes: certificaciones y anulaciones por usuario, caja y tiempo desde la venta; aviso al dueño | C9 |
+| **C13** (hecho) | Aceptación: cruce con la bandeja, lista de rechazadas y sustitución (`contador-guatemala`) | C9 |
+| **C14** (hecho) | Cambio de certificador, volver al portal, impedimentos al apagar | C9 |
+| **C15** (hecho) | Reportes: certificaciones y anulaciones por usuario, caja y tiempo desde la venta; aviso al dueño | C9 |
 | **C16** | `pruebas-qa`: recorrido con el simulador, y la empresa del portal **sin ningún cambio** | C15 |
 
 Obligatorio en C: una venta certificada deja un ingreso, un IVA y una entrada de caja; las pruebas de «Venta con factura» pasan sin tocarlas; la autorización de un trámite no sirve en otra venta.
@@ -1167,10 +1167,21 @@ Devolver de una venta certificada tiene tres caminos, que decide el servidor:
 - Buscar la ficha para el saldo pide además `cuentas-por-cobrar.ventas.crear`.
 - Quien no tiene acceso a la bodega de la venta no puede devolver (igual que antes).
 - El saldo de una devolución por regularizar es de control: a una compra facturada solo se aplica con un cruce.
-- Decidir (representante) si la ficha del saldo debe tener además NIT o DPI.
 - Con `notas_a_consumidor_final` encendido, el saldo de una nota a una ficha genérica todavía queda en ella.
 - El contador no ha dado cuenta sugerida para «Devoluciones por regularizar».
 - Las pantallas no se han visto en el navegador ni en un teléfono; falta la revisión de `seguridad`.
+
+> **Respuesta del representante del usuario (2026-12-29): saldo de una devolución fuera de plazo.** El dueño puede cambiarla.
+>
+> 1. **Sacarlo en dinero:** lo autoriza otra persona, o el dueño solo, con las condiciones de CXC-DG §8 (nombrado por soporte, su contraseña otra vez, fecha de hoy, marca en el reporte) y además el permiso fuera de plazo y motivo. Un empleado, aunque sea el único usuario, necesita a otra persona. Si Bancos exige aprobación, rige la suya. Se apoya en la respuesta del dueño del 2026-12-23 («si es el dueño puede hacerlo sin problema») y aclara la respuesta 2 del 2026-12-28. El resumen para quien autoriza dice que el dinero viene de una devolución fuera de plazo.
+> 2. **Ficha del saldo a favor:** NIT o DPI no es obligatorio; se avisa si falta. Ajuste por empresa `cuentas-por-cobrar.devoluciones.identificacion_del_saldo`: `avisar` (predeterminado) o `exigir`. Una ficha genérica («CF», «C.F.», «Consumidor final…», «Clientes varios», «Cliente de mostrador») nunca guarda saldo, en ningún camino; con nota del certificador se revisa antes de pedirla.
+> 3. **Aplicarlo a otra compra y devolverla:** aplicar sigue libre. Al devolver, lo pagado con dinero real sigue las reglas comunes y se cuenta primero; lo pagado con ese saldo vuelve como saldo a favor con la misma marca, y solo sale en dinero con lo del punto 1. Igual al anular esa compra. No cambia lo ya registrado. Obligatorio antes de la primera empresa que certifique facturas; no frena la unión de C11 y C12.
+>
+> Sigue pendiente que `abogado` y contador confirmen la respuesta 2 del 2026-12-28.
+
+**Restos cerrados antes de C13 (29/12/2026):** el punto 1 (la excepción del dueño se queda; el mensaje y el resumen que
+lee quien autoriza ya lo dicen), más nombres de ficha genérica («C.F.», «Consumidores finales», «Cliente de mostrador»,
+«Clientes varios»), prueba de API del aviso de plazo y del camino completo con otra persona. Los puntos 2 y 3 se programaron con C13 (31/12/2026).
 
 #### FEL-C12 (FEL-12): hecho (29/12/2026), servidor y pantallas
 
@@ -1212,8 +1223,79 @@ abono) con los mismos eventos de C6. Rechazada, no cambia nada.
 - Una nota emitida no se anula en la SAT: la venta que la tiene no se puede anular.
 - Venta a NIT o CUI sin ficha de cliente: no admite notas.
 - Las notas en trámite no salen en los avisos de antes de declarar.
-- No hay prueba del asiento contable de estas notas con Contabilidad encendida.
+- Cerrados antes de C13: la rebaja no pasa de lo que queda de las líneas del tratamiento que corrige, la nota de débito
+  mayor que la factura se avisa al revisarla y la partida de las notas tiene prueba con Contabilidad encendida.
 - Las pantallas no se han visto en el navegador ni en un teléfono.
+
+#### FEL-C13 (FEL-13): hecho (31/12/2026), servidor y pantallas
+
+- **Aceptación:** «Cruzar con la SAT» compara por autorización lo certificado con la bandeja de la SAT; también se anota a
+  mano (`facturacion-fel.solicitudes.resolver`). Sin acuse ni cruce no se dice «aceptada».
+- **Rechazada:** lista que no se apaga; no se anula, no se devuelve, no lleva notas ni deja bajar su PDF (el XML sí).
+  «Emitir la factura que la sustituye» pide otra con los mismos datos; al certificarse cambia la numeración del
+  documento del Libro y la certificación de la venta, sin segundo ingreso, cargo, recibo ni salida.
+- La sustituta lleva la fecha de la rechazada mientras esté en plazo; si no, la de hoy del mismo mes.
+- En la bandeja de la SAT la fila de la rechazada queda descartada («Rechazada por la SAT, sustituida por…») y no se
+  restaura; la de la sustituta se enlaza. El cargo de la cartera toma la serie y el número nuevos; su fecha no cambia.
+- La sustituta sale también por una conexión `solo_consulta` (después de volver al portal).
+- **Saldo de una devolución fuera de plazo** (respuesta del 2026-12-29, puntos 2 y 3): lo pagado con ese saldo vuelve con
+  la misma marca al devolver o anular, contando primero el dinero real; en abonos mixtos la marca se calcula del lado
+  prudente. Ajuste `cuentas-por-cobrar.devoluciones.identificacion_del_saldo` (`avisar` o `exigir`) y una ficha genérica
+  no guarda saldo. Migraciones `cuentas-por-cobrar` 0076 a 0079.
+- El punto 2 se aplicó solo a las ventas certificadas y a la rebaja: la empresa del portal no nota cambios.
+
+**Pendientes**
+
+- Una nota que la SAT rechaza no tiene sustitución ni cambia su certificación.
+- La sustitución de una factura de otro mes queda bloqueada (contador); mientras tanto impide apagar los módulos.
+- Si la rechazada no estaba en la bandeja al sustituirla y un archivo posterior la trae vigente, entra como pendiente.
+- La anulación que queda «por completar» no pasa por la revisión de la ficha del saldo.
+- Falta que `abogado` y contador confirmen la respuesta 2 del 2026-12-28.
+
+#### FEL-C14 (FEL-14): hecho (31/12/2026), servidor y pantallas
+
+- **Cambiar de certificador** (desde la conexión con la que se vende): todas las formas pasan juntas a otra conexión de
+  operación ya activa; lo nunca enviado sale por la nueva, lo incierto se resuelve en la anterior y esta queda
+  `solo_consulta`, por donde salen sus notas y anulaciones. No deja si la nueva no emite un tipo que se vende.
+- **Volver al portal:** se inactivan las formas y se sigue con «Venta con factura».
+- **Al apagar:** Factura electrónica, Ventas y cobros y el Libro de ventas no se apagan con facturas sin terminar de
+  certificar, con facturas rechazadas por la SAT sin sustituir, con pedidos con certificador sin entregar ni con ventas
+  que rechazó el certificador; Factura electrónica tampoco con formas activas que certifican. Apagada, la ficha de una
+  certificada solo ofrece bajar su XML.
+- Volver al portal no se permite con pedidos con certificador sin entregar.
+- Permiso `facturacion-fel.conexiones.activar`. Migraciones `facturacion-fel` 0008 y 0009 y
+  `cuentas-por-cobrar` 0080 y 0081.
+- La ventana dice antes de confirmar qué formas cambian, cuántas facturas pasan y que no conviene cancelar el contrato
+  anterior hasta que venza el plazo de anular.
+
+**Pendientes**
+
+- Con Ventas y cobros apagado las acciones no se ofrecen; por la ruta, las formas no se moverían.
+- Falta la revisión de `seguridad` y del contador; las pantallas no se han visto en el navegador ni en un teléfono.
+
+#### FEL-C15 (FEL-15): hecho (31/12/2026), servidor y pantallas
+
+- **Reporte «Facturas certificadas y anuladas»** (Reportes de ventas y caja): por período, caja y usuario; tres partes:
+  resumen por usuario y caja (facturas que pidió, anulaciones que pidió, cuántas de días anteriores y cuánto tardó en
+  promedio), anulaciones (quién vendió, quién pidió, quién autorizó, tiempo desde la venta, estado, motivo y total) y
+  certificaciones, sin clientes ni montos (FEL-P4). Se imprime y se exporta. Sirve a FEL-P4 y a la medida 9 de `seguridad`.
+- Entran las anulaciones pedidas al certificador, también las que la SAT no aceptó, y lo anulado antes de certificarse.
+  Las anulaciones extemporáneas son devoluciones y siguen en «Devoluciones por regularizar».
+- **Aviso al dueño** al pedir anular una venta de un día anterior: correo a los usuarios activos con acceso total, menos a quien la
+  pidió, y aviso dentro de la aplicación (7 días, con «Entendido») para quien tiene acceso total. El correo que no sale
+  no impide anular.
+- Sin Factura electrónica no hay reporte, aviso ni correo (404). No depende de las funciones de Ventas: no se apaga.
+- Permisos: los de reportes de ventas (`reportes-de-ventas.ver` y `.exportar`); ninguno nuevo. Sin migraciones.
+- La fecha de certificación del simulador es inventada: para esas se usa la del registro.
+
+**Pendientes**
+
+- No se vio en el navegador ni en un teléfono; falta la revisión de `seguridad`.
+- «Entendido» se recuerda en cada aparato, no en la cuenta.
+- El representante no ha confirmado a quién se le avisa: hoy, los usuarios activos con acceso total de la cuenta, entren o
+  no en la empresa, como al cambiar la credencial.
+- Sin correo configurado o sin dirección del dueño solo queda el aviso dentro de la aplicación.
+- Con Factura electrónica apagada el reporte no se ofrece, aunque haya historia certificada.
 
 ### Después: lo que abre la operación real
 

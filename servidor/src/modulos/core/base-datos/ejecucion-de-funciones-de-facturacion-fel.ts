@@ -3,6 +3,7 @@ export const DE_LA_APLICACION_DE_FACTURACION_FEL: readonly string[] = [
   // Leen o limpian lo que ninguna política deja ver: exigen la empresa de la transacción y la toma vigente.
   'facturacion_fel.leer_contenido(uuid,uuid)',
   'facturacion_fel.leer_respuesta(uuid,uuid)',
+  'facturacion_fel.empresas_con_solicitudes_sin_resolver(uuid)',
   'facturacion_fel.liberar_respuestas(uuid,uuid)',
   // El trabajador atiende a todas las empresas: solo devuelven identificadores o una cantidad.
   'facturacion_fel.tomar_solicitudes(integer,integer,integer,text[])',

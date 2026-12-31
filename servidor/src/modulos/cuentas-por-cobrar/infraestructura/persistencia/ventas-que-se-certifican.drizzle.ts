@@ -7,9 +7,12 @@ import type {
   VentasQueSeCertifican,
   VentaYaCertificada,
   VentasQueSeReemiten,
+  VentaCertificadaPorSustituir,
+  VentasQueSeSustituyen,
 } from '../../aplicacion/puertos/puertos-de-venta-certificada.js';
 import type { ReceptorDeLaVenta } from '../../dominio/receptor-de-factura.js';
 import type { VentaPorReemitir } from '../../dominio/reemision-de-factura.js';
+import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { conChequeRechazado } from './pago-con-cheque-rechazado.sql.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { ventas } from './ventas.tablas.js';
@@ -31,7 +34,44 @@ const PARA_REEMITIR = {
   nombre: ventas.nombreDelReceptor,
 };
 
-export class VentasQueSeCertificanDrizzle implements VentasQueSeCertifican, VentasQueSeReemiten {
+export class VentasQueSeCertificanDrizzle implements VentasQueSeCertifican, VentasQueSeReemiten, VentasQueSeSustituyen {
+  async tomarParaSustituir(ventaId: string): Promise<VentaCertificadaPorSustituir | null> {
+    const [venta] = await transaccionEnCurso()
+      .select({ estado: ventas.estado, estadoFiscal: ventas.estadoFiscal, certificacionId: ventas.certificacionId })
+      .from(ventas)
+      .where(eq(ventas.id, ventaId))
+      .for('update');
+    if (!venta) return null;
+    const { certificacionId, ...datos } = venta;
+    return { ...datos, certificacion: certificacionId ? await this.certificacionDe(certificacionId) : null };
+  }
+
+  private async certificacionDe(id: string): Promise<VentaCertificadaPorSustituir['certificacion']> {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        solicitudId: certificacionesFel.solicitudId,
+        estadoSat: certificacionesFel.estadoSat,
+        fechaDeEmision: certificacionesFel.fechaDeEmision,
+        documentoDeLibroId: certificacionesFel.documentoDeLibroId,
+      })
+      .from(certificacionesFel)
+      .where(eq(certificacionesFel.id, id));
+    return fila ?? null;
+  }
+
+  async sustituirCertificacion(
+    ventaId: string,
+    { certificacionId, numeroDeFactura }: { certificacionId: string; numeroDeFactura: string },
+  ): Promise<void> {
+    await transaccionEnCurso()
+      .update(ventas)
+      .set({
+        certificacionId,
+        fotoFiscal: sql`${ventas.fotoFiscal} || jsonb_build_object('numeroDeFactura', ${numeroDeFactura}::text)`,
+      })
+      .where(eq(ventas.id, ventaId));
+  }
+
   async tomarParaReemitir(ventaId: string): Promise<VentaPorReemitir | null> {
     const [fila] = await transaccionEnCurso()
       .select(PARA_REEMITIR)

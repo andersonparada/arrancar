@@ -81,6 +81,27 @@ export class SaldoAOtroNombreConDeuda extends ReglaDeNegocioInfringida {
   }
 }
 
+export class SaldoEnFichaGenerica extends ReglaDeNegocioInfringida {
+  readonly codigo = 'saldo_en_ficha_generica';
+
+  constructor() {
+    super(
+      'Una ficha sin nombre no puede guardar saldo a favor: entregue el dinero, o no rebaje más de lo que se debe.',
+    );
+  }
+}
+
+export class FichaDelSaldoSinIdentificacion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ficha_del_saldo_sin_identificacion';
+
+  constructor() {
+    super(
+      'La ficha a cuyo nombre quedaría el saldo no tiene NIT ni DPI y la empresa lo exige: anótelo en la ficha del ' +
+        'cliente y repita.',
+    );
+  }
+}
+
 export class SaldoDeLaNotaUsado extends ReglaDeNegocioInfringida {
   readonly codigo = 'saldo_de_la_nota_usado';
 

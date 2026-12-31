@@ -1,3 +1,4 @@
+import type { ClaseFiscalDeProducto } from '../../dominio/producto.js';
 import type { SumasDeLaFactura } from '../../dominio/tope-de-rebajas.js';
 import type { ClaseDeNotaDeVenta, EstadoDeNotaDeVenta, TipoDeNotaDeVenta } from '../../dominio/nota-de-venta.js';
 import type { LiquidacionPorGuardar } from './puertos-de-intereses.js';
@@ -41,6 +42,8 @@ export interface CambiosDeLaNota {
   certificacionId?: string;
   /** El cargo (débito) o el abono (rebaja) que dejó en la cartera. */
   documentoId?: string;
+  /** En una rebaja, lo que dejó a favor con la marca de una devolución fuera de plazo. */
+  saldoHeredado?: string;
 }
 
 export interface NotasDeVenta {
@@ -65,6 +68,6 @@ export interface ConceptosDeIngresoActivos {
 }
 
 export interface NotasSobreLaFactura {
-  /** La factura del Libro con sus notas vigentes. */
-  sumas(documentoDeLaFacturaId: string): Promise<SumasDeLaFactura>;
+  /** La factura del Libro con sus notas vigentes; con `claseFiscal`, solo lo de las líneas de esa clase. */
+  sumas(documentoDeLaFacturaId: string, claseFiscal?: ClaseFiscalDeProducto): Promise<SumasDeLaFactura>;
 }
