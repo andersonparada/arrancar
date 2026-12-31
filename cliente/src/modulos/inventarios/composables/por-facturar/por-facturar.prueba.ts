@@ -2,7 +2,13 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { EntradaPorFacturar } from '../../servicios/por-facturar.api';
 import { posterioresDe, lineasDeLaEntrada } from './detalle-de-la-entrada';
-import { erroresDeBaja, erroresDeDevolucion, renglonesPendientes } from './edicion-de-cierres';
+import {
+  datosDeDevolucion,
+  erroresDeBaja,
+  erroresDeDevolucion,
+  renglonesPendientes,
+  unidadElegida,
+} from './edicion-de-cierres';
 import { alternarCubrible, cubribles, datosDeLiga, disponibles, erroresDeLiga } from './edicion-de-liga';
 import { datosDeMeLlego, erroresDeMeLlego, meLlegoNuevo, resumenDeMeLlego } from './edicion-de-me-llego';
 import { erroresDelPrecio, preciosNuevos, preciosSolicitados } from './edicion-de-precio';
@@ -118,10 +124,47 @@ describe('lo anotado en otra unidad', () => {
   it('devolver o no pagar se pide en la unidad en que se anotó', () => {
     const [renglon] = renglonesPendientes(entrada(enQuintales as never));
 
-    expect(renglon).toMatchObject({ pendiente: '15', unidadNombre: 'qq', unidadId: 'u-qq' });
+    expect(unidadElegida(renglon!)).toEqual({ pendiente: '15', unidadNombre: 'qq', unidadId: 'u-qq' });
     expect(
       erroresDeDevolucion({ fecha: '', motivo: 'x', seLaLlevo: 'y', renglones: [renglon!] }).renglones,
     ).toBeDefined();
+  });
+});
+
+describe('cerrar lo anotado cuando la conversión no es exacta', () => {
+  /** Lo que se enviaría al devolver `cantidad` de un renglón anotado en otra unidad que ya tuvo un cierre parcial. */
+  function enviado(anotado: [string, string, string], cantidad: string, unidad?: string) {
+    const [enBase, escrito, porFacturar] = anotado;
+    const una = entrada({
+      renglones: [
+        {
+          ...{ movimientoId: 'm1', articuloNombre: 'Urea', unidadBaseNombre: 'kg' },
+          ...{ cantidad: enBase, cantidadEscrita: escrito, unidadEscritaSimbolo: 'qq' },
+        },
+      ] as never,
+      porFacturar: [{ movimientoId: 'm1', porFacturar, unidadEscritaId: 'u-qq' }] as never,
+    });
+    const [renglon] = renglonesPendientes(una);
+    const escrita = { ...renglon!, cantidad, unidadId: unidad ?? renglon!.unidadId };
+    const edicion = { fecha: '', motivo: 'x', seLaLlevo: 'y', renglones: [escrita] };
+    expect(erroresDeDevolucion(edicion)).toEqual({});
+    return datosDeDevolucion(edicion, 'k').renglones[0];
+  }
+
+  it.each([
+    ['9 qq con 2 devueltos (convertir 7 se pasaría)', ['408.2331', '9', '317.5146'], '7'],
+    ['5 qq con 1 devuelto (convertir 4 dejaría resto)', ['226.7962', '5', '181.4370'], '4'],
+  ] as const)('%s: todo lo que queda va exacto en la base', (_caso, anotado, cantidad) => {
+    expect(enviado([...anotado], cantidad)).toMatchObject({ cantidad: anotado[2], unidadId: null });
+  });
+
+  it('una parte va en la unidad en que se anotó, o en la base si se elige', () => {
+    expect(enviado(['408.2331', '9', '317.5146'], '2')).toMatchObject({ cantidad: '2', unidadId: 'u-qq' });
+    expect(enviado(['72', '3', '72'], '5', '')).toMatchObject({ cantidad: '5', unidadId: null });
+  });
+
+  it('un resto que en la otra unidad se ve como cero se cierra en la base', () => {
+    expect(enviado(['226.7962', '5', '0.0001'], '0.0001')).toMatchObject({ cantidad: '0.0001', unidadId: null });
   });
 });
 
