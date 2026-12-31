@@ -67,15 +67,33 @@ export function renglonDe(linea: OrdenPorEscribir['lineas'][number], moneda: str
   return linea.precioUnitario ? `${que} (${dineroEscrito(linea.precioUnitario, moneda)} c/u)` : que;
 }
 
+const PRECIO_POR_CONFIRMAR = 'precio por confirmar';
+
+/**
+ * El total que se le puede decir al proveedor: solo si todas las líneas tienen precio pactado. El monto que calcula el
+ * comprador es un estimado interno y nunca sale en el mensaje ni en el papel.
+ */
+export function totalPactado({ totalConIva, lineas }: Pick<OrdenPorEscribir, 'totalConIva' | 'lineas'>): string | null {
+  const todasConPrecio = lineas.every((linea) => linea.precioUnitario !== null);
+  return todasConPrecio && Number(totalConIva ?? 0) > 0 ? totalConIva : null;
+}
+
+/** El renglón del mensaje; quien ve precios lee también cuál no está pactado. */
+function renglonDelMensaje(linea: OrdenPorEscribir['lineas'][number], orden: OrdenPorEscribir): string {
+  const renglon = `- ${renglonDe(linea, orden.moneda)}`;
+  const sinPactar = orden.totalConIva !== null && linea.precioUnitario === null;
+  return sinPactar ? `${renglon} (${PRECIO_POR_CONFIRMAR})` : renglon;
+}
+
 /** El mensaje que se manda por WhatsApp o se copia. */
 export function textoDeLaOrden(empresa: string, orden: OrdenPorEscribir): string {
-  const total = Number(orden.totalConIva ?? 0) > 0 ? dineroEscrito(orden.totalConIva!, orden.moneda) : null;
+  const total = totalPactado(orden);
   return [
     `Orden de compra ${numeroDeOrden(orden)} de ${empresa}`,
     orden.version > 1 ? `Versión ${orden.version}: reemplaza la anterior.` : null,
     `Para: ${orden.proveedorNombre}`,
-    ...orden.lineas.map((linea) => `- ${renglonDe(linea, orden.moneda)}`),
-    total ? `Total: ${total}` : null,
+    ...orden.lineas.map((linea) => renglonDelMensaje(linea, orden)),
+    total ? `Total: ${dineroEscrito(total, orden.moneda)}` : null,
     orden.fechaEsperada ? `Lo esperamos el ${fechaEscrita(orden.fechaEsperada)}.` : null,
     orden.condiciones,
     orden.observaciones,

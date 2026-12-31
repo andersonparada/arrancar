@@ -41,7 +41,32 @@ describe('el mensaje de una orden', () => {
 
     expect(texto).toContain('Versión 2: reemplaza la anterior.');
     expect(texto).toContain('- 1,500 × Cal');
+    expect(texto).not.toContain('por confirmar');
     expect(texto).not.toContain('Q');
+  });
+
+  it('lo calculado por el comprador no sale: la línea sin precio queda por confirmar y sin total', () => {
+    const estimada = {
+      ...orden,
+      totalConIva: '12000.00',
+      lineas: [{ descripcion: 'Urea', cantidad: '40', unidadNombre: 'Quintal', precioUnitario: null }],
+    };
+
+    const texto = textoDeLaOrden('Finca', estimada);
+
+    expect(texto).toContain('- 40 Quintal de Urea (precio por confirmar)');
+    expect(texto).not.toContain('12,000');
+    expect(texto).not.toContain('Total');
+  });
+
+  it('con una línea pactada y otra sin precio no hay total', () => {
+    const flete = { descripcion: 'Flete', cantidad: '1', unidadNombre: null, precioUnitario: null };
+
+    const texto = textoDeLaOrden('Finca', { ...orden, lineas: [...orden.lineas, flete] });
+
+    expect(texto).toContain('- 40 Quintal de Urea (Q280.00 c/u)');
+    expect(texto).toContain('- 1 × Flete (precio por confirmar)');
+    expect(texto).not.toContain('Total');
   });
 
   it('solo lo vigente sale en limpio y el PDF se nombra con su número', () => {

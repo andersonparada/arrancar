@@ -7,6 +7,7 @@ import {
   fechaEscrita,
   marcaDelPapel,
   numeroDeOrden,
+  totalPactado,
 } from '../../dominio/texto-de-la-orden.js';
 
 const MARGEN = 40;
@@ -114,14 +115,14 @@ export class HojaDeLaOrden {
 
   private celdas(linea: LineaDeOrdenDto): void {
     const { moneda } = this.papel.orden;
-    const dinero = (monto: string | null) => (monto && Number(monto) > 0 ? dineroEscrito(monto, moneda) : '');
+    const pactado = linea.precioUnitario;
     const celdas: [Columna, string][] = [
       [CANTIDAD, cantidadEscrita(linea.cantidad)],
       [UNIDAD, linea.unidadNombre ?? ''],
       ...(this.conPrecios
         ? ([
-            [PRECIO, dinero(linea.precioUnitario)],
-            [TOTAL, dinero(linea.total)],
+            [PRECIO, pactado ? dineroEscrito(pactado, moneda) : 'Por confirmar'],
+            [TOTAL, pactado && linea.total ? dineroEscrito(linea.total, moneda) : ''],
           ] as [Columna, string][])
         : []),
     ];
@@ -132,12 +133,13 @@ export class HojaDeLaOrden {
   }
 
   private total(): void {
-    const { totalConIva, moneda } = this.papel.orden;
-    if (!totalConIva || Number(totalConIva) === 0) return;
+    const { moneda } = this.papel.orden;
+    const total = totalPactado(this.papel.orden);
+    if (!total) return;
     this.asegurar(24);
     this.y += 4;
     const caja = { x: MARGEN + 250, y: this.y, ancho: ANCHO - 250 };
-    this.pincel.texto(`Total (IVA incluido): ${dineroEscrito(totalConIva, moneda)}`, caja, {
+    this.pincel.texto(`Total (IVA incluido): ${dineroEscrito(total, moneda)}`, caja, {
       tamano: 12,
       negrita: true,
       alinear: 'right',

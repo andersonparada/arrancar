@@ -6,7 +6,7 @@ import { POLITICA_POR_OMISION, reciboDePrueba } from '../../pruebas/dobles-de-im
 import { armarCertificado } from '../../aplicacion/impresion/certificado-de-trabajo.js';
 import { GeneradorPdfkitDeCertificado } from './generador-pdfkit-de-certificado.js';
 import { GeneradorPdfkitDeRecibos } from './generador-pdfkit-de-recibos.js';
-import { paginasDelPdf } from './texto-del-pdf.soporte.js';
+import { paginasDelPdf } from '../../../core/impresion/pdf/texto-del-pdf.soporte.js';
 
 const generador = new GeneradorPdfkitDeRecibos();
 const recibo = reciboDePrueba({ periodoDesde: '2026-12-27', lineas: [lineaDeVacaciones()] });

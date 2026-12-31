@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GeneradorPdfkitDeRecibos } from '../../infraestructura/pdf/generador-pdfkit-de-recibos.js';
-import { paginasDelPdf } from '../../infraestructura/pdf/texto-del-pdf.soporte.js';
+import { paginasDelPdf } from '../../../core/impresion/pdf/texto-del-pdf.soporte.js';
 import { POLITICA_POR_OMISION, lineaDePrueba, reciboDePrueba } from '../../pruebas/dobles-de-impresion.js';
 import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
 import { armarBoleta } from './boleta-de-pago.js';
