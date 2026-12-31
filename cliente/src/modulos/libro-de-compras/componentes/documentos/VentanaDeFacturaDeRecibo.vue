@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, useTemplateRef, watch } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { resumenDeLaFactura, textoDelDte, type EdicionDeFactura } from '../../composables/documentos/factura-de-recibo';
 import type { PreguntaFiscal, RespuestasFiscales } from '../../composables/documentos/preguntas-fiscales';
+import { usarRespuestaALaVista } from '../../composables/documentos/usar-respuesta-a-la-vista';
 import type { DocumentoEnLista } from '../../servicios/documentos.api';
 import type { DteRecibido } from '../../servicios/dte-recibidos.api';
 import type { FacturaDeReciboAnotada } from '../../servicios/respaldo-de-recibos.api';
@@ -42,13 +43,7 @@ function escoger(autorizacion?: string | null): void {
   const dte = props.dtes.find((uno) => uno.autorizacionFel === autorizacion);
   if (dte) emit('escoger', dte);
 }
-// Lo que respondió el servidor queda al final del formulario: se lleva a la vista.
-const respuesta = useTemplateRef<HTMLElement>('respuesta');
-watch(
-  () => [props.problema, props.revision],
-  () => respuesta.value?.scrollIntoView?.({ block: 'nearest' }),
-  { flush: 'post' },
-);
+usarRespuestaALaVista(useTemplateRef<HTMLElement>('respuesta'), () => [props.problema, props.revision]);
 const enviar = () => (props.revision ? emit('confirmar') : emit('revisar'));
 </script>
 
