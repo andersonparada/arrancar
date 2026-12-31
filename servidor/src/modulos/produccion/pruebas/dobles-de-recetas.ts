@@ -9,7 +9,7 @@ import type { DependenciasDeRecetas } from '../aplicacion/casos-uso/recetas/depe
 import type { RenglonPorMedir } from '../aplicacion/puertos/inventario-para-recetas.js';
 import type { RepositorioDeRecetas } from '../aplicacion/puertos/repositorio-de-recetas.js';
 import type { GrafoDeRecetas } from '../dominio/circulo.js';
-import type { Receta, Version } from '../dominio/receta.js';
+import { articuloDe, type Receta, type Version } from '../dominio/receta.js';
 
 export class RepositorioDeRecetasEnMemoria implements RepositorioDeRecetas {
   readonly recetas = new Map<string, Receta>();
@@ -30,7 +30,7 @@ export class RepositorioDeRecetasEnMemoria implements RepositorioDeRecetas {
 
   async recetasAlVender(articuloIds: readonly string[]): Promise<Receta[]> {
     const ids = await this.hechosAlVender(articuloIds);
-    return [...this.recetas.values()].filter((receta) => receta.activa && ids.includes(receta.articuloId));
+    return [...this.recetas.values()].filter((receta) => receta.activa && ids.includes(articuloDe(receta)));
   }
 
   async versiones(recetaId: string): Promise<Version[]> {

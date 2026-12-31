@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { auditarCambioDeEstado } from '../../../../core/compartido/aplicacion/auditoria.js';
-import { ultimaPublicada, type Receta, type Version } from '../../../dominio/receta.js';
+import { articuloDe, ultimaPublicada, type Receta, type Version } from '../../../dominio/receta.js';
 import { contenidoDe } from '../../puertos/repositorio-de-recetas.js';
 import type { RecetaDto, VistaDeRecetas } from '../../dto/receta.dto.js';
 import { recetaParaCambiar, RECURSO_DE_RECETAS, type DependenciasDeRecetas } from './dependencias-de-recetas.js';
@@ -51,7 +51,7 @@ export class CambiarEstadoDeReceta {
     if (activa) await this.revisarQuePuedaVolver(operador, receta, publicada);
     await repositorio.guardar({ ...receta, activa });
     if (!publicada || receta.seHace !== 'al_vender') return [];
-    const { articuloId } = receta;
+    const articuloId = articuloDe(receta);
     await inventario.marcarSiLlevaExistencia(operador, articuloId, !activa);
     return activa ? avisosDeProductos(ventas, operador, { articuloId, seHace: 'al_vender', aplicar }) : [];
   }

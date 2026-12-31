@@ -4,7 +4,7 @@ import type { PreguntasEntreModulos } from '../../../../core/contratos/mediador.
 import type { OpcionesDeReceta, RenglonConOpciones } from '../../../../core/contratos/produccion.contratos.js';
 import '../../../../core/contratos/produccion.contratos.js';
 import { pideEleccion } from '../../../dominio/preparacion.js';
-import { versionVigente, type Receta, type Renglon } from '../../../dominio/receta.js';
+import { articuloDe, versionVigente, type Receta, type Renglon } from '../../../dominio/receta.js';
 import type { DependenciasDePreparar } from './dependencias-de-preparar.js';
 
 type Pregunta = PreguntasEntreModulos['produccion.opciones_para_vender'];
@@ -21,10 +21,14 @@ export class OpcionesParaVender {
     });
   }
 
-  private async deLaReceta({ id, articuloId }: Receta, fecha: string): Promise<OpcionesDeReceta> {
+  private async deLaReceta(receta: Receta, fecha: string): Promise<OpcionesDeReceta> {
+    const { id } = receta;
     const version = versionVigente(await this.dependencias.recetas.versiones(id), fecha);
     const preguntan = version?.renglones.filter((r) => pideEleccion(r) || r.sePuedeQuitar) ?? [];
-    return { articuloId, renglones: await unoPorUno(preguntan, (renglon) => this.deRenglon(renglon)) };
+    return {
+      articuloId: articuloDe(receta),
+      renglones: await unoPorUno(preguntan, (renglon) => this.deRenglon(renglon)),
+    };
   }
 
   private async deRenglon(renglon: Renglon): Promise<RenglonConOpciones> {

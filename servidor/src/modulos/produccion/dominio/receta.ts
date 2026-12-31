@@ -1,6 +1,9 @@
-import { RecetaInactiva } from './errores.js';
+import { RecetaDeVariosProductos, RecetaInactiva } from './errores.js';
 
 export type SeHace = 'por_lote' | 'al_vender';
+
+/** Un solo producto, o varios que salen a la vez de lo mismo (una res en cortes). */
+export type Rinde = 'un_producto' | 'varios';
 
 export interface DatosDeReceta {
   articuloId: string;
@@ -8,8 +11,11 @@ export interface DatosDeReceta {
   seHace: SeHace;
 }
 
-export interface Receta extends DatosDeReceta {
+export interface Receta extends Omit<DatosDeReceta, 'articuloId'> {
   id: string;
+  /** Nulo cuando da varios productos. */
+  articuloId: string | null;
+  rinde: Rinde;
   copiadaDeId: string | null;
   activa: boolean;
 }
@@ -51,6 +57,15 @@ export interface Version extends DatosDeVersion {
   numero: number;
   estado: EstadoDeVersion;
   vigenteDesde: string | null;
+}
+
+/**
+ * El artículo de una receta de un solo producto (lo es toda la que se hace al vender).
+ * @throws RecetaDeVariosProductos con una de varios.
+ */
+export function articuloDe({ articuloId }: Pick<Receta, 'articuloId'>): string {
+  if (articuloId === null) throw new RecetaDeVariosProductos();
+  return articuloId;
 }
 
 export function exigirActiva({ activa }: Receta): void {

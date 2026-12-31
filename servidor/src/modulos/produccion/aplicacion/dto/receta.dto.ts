@@ -1,4 +1,4 @@
-import type { DatosDeReceta, DatosDeVersion, EstadoDeVersion, SeHace } from '../../dominio/receta.js';
+import type { DatosDeReceta, DatosDeVersion, EstadoDeVersion, Rinde, SeHace } from '../../dominio/receta.js';
 
 /** Lo que quien pide puede ver: sin `produccion.costos.ver` no salen sueldos, gas ni costos. */
 export interface VistaDeRecetas {
@@ -55,7 +55,9 @@ export interface VersionDto {
 
 export interface RecetaDto {
   id: string;
-  articuloId: string;
+  /** Nulo cuando da varios productos; entonces `articuloNombre` junta los principales. */
+  articuloId: string | null;
+  rinde: Rinde;
   articuloCodigo: string;
   articuloNombre: string;
   nombre: string;
@@ -69,7 +71,8 @@ export interface RecetaDto {
 export interface RecetaEnListaDto {
   id: string;
   nombre: string;
-  articuloId: string;
+  articuloId: string | null;
+  rinde: Rinde;
   articuloNombre: string;
   seHace: SeHace;
   activa: boolean;

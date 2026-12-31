@@ -14,10 +14,13 @@ import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../.
 import { nombreNormalizado } from '../../../core/base-datos/nombre-normalizado.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
-import type { SeHace } from '../../dominio/receta.js';
+import type { Rinde, SeHace } from '../../dominio/receta.js';
 import { esquemaProduccion } from './esquema.tablas.js';
 
-type Columnas = Record<'id' | 'empresaId' | 'articuloId' | 'nombre' | 'seHace' | 'copiadaDeId' | 'activa', AnyPgColumn>;
+type Columnas = Record<
+  'id' | 'empresaId' | 'articuloId' | 'rinde' | 'nombre' | 'seHace' | 'copiadaDeId' | 'activa',
+  AnyPgColumn
+>;
 
 const llavesEIndices = (t: Columnas) => [
   foreignKey({
@@ -46,6 +49,9 @@ const llavesEIndices = (t: Columnas) => [
 const reglas = (t: Columnas) => [
   check('recetas_nombre_largo', sql`char_length(btrim(${t.nombre})) between 1 and 120`),
   check('recetas_se_hace', sql`${t.seHace} in ('por_lote', 'al_vender')`),
+  check('recetas_rinde', sql`${t.rinde} in ('un_producto', 'varios')`),
+  check('recetas_producto_segun_lo_que_rinde', sql`(${t.rinde} = 'un_producto') = (${t.articuloId} is not null)`),
+  check('recetas_varios_solo_por_lote', sql`${t.rinde} = 'un_producto' or ${t.seHace} = 'por_lote'`),
 ];
 
 /** Qué se hace aquí y cuándo (`PRODUCCION.md` §6.1). Solo una receta activa por artículo y por nombre. */
@@ -56,7 +62,9 @@ export const recetas = esquemaProduccion.table(
     empresaId: uuid()
       .notNull()
       .references(() => empresas.id, { onDelete: 'cascade' }),
-    articuloId: uuid().notNull(),
+    /** Nulo cuando da varios productos: van en `productos_de_version`. */
+    articuloId: uuid(),
+    rinde: text().$type<Rinde>().notNull().default('un_producto'),
     nombre: text().notNull(),
     seHace: text().$type<SeHace>().notNull(),
     /** La receta que reemplazó al cambiar la forma de hacerlo. */

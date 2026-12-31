@@ -4,7 +4,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { deCantidad, deCentavos } from '../../../dominio/decimales.js';
 import { ClaveDeCapturaRepetida } from '../../errores.js';
 import type { OrdenDto, PermisosDePerdidas, SolicitudDeOrden, VistaDeOrdenes } from '../../dto/orden.dto.js';
-import type { Orden } from '../../puertos/repositorio-de-ordenes.js';
+import type { Orden, ProductoDeOrden } from '../../puertos/repositorio-de-ordenes.js';
 import { anotarPerdidas } from './anotar-perdidas.js';
 import { CORRELATIVO_DE_ORDENES, type DependenciasDeOrdenes } from './dependencias-de-ordenes.js';
 import { eventoDeOrdenTerminada } from './evento-de-orden-terminada.js';
@@ -57,6 +57,18 @@ function ordenDe({ movimientos, salida, entrada, huella }: Hecho): Orden {
   };
 }
 
+/** Lo que dio el lote: nada si se perdió todo. */
+function productosDe({ receta, version }: LotePreparado, orden: Orden, entrada: Entrada | null): ProductoDeOrden[] {
+  if (!entrada) return [];
+  const { cantidadProducida: cantidadBuena, cantidadDanada, costoTotal: costo, loteId, venceEl } = orden;
+  return [
+    {
+      ...{ articuloId: receta.articuloId, unidadId: version.unidadId, clase: 'principal' as const },
+      ...{ cantidadBuena, cantidadDanada, costo, loteId, venceEl, movimientoId: entrada.movimientoId },
+    },
+  ];
+}
+
 export class RegistrarOrden {
   private readonly preparador: PreparadorDeLote;
   private readonly movedor: MovedorDeExistencias;
@@ -94,8 +106,10 @@ export class RegistrarOrden {
     const entrada = await this.movedor.meter(movimientos, costoTotal);
     const conLote = { loteId: entrada?.loteId ?? null, permisos };
     const perdidas = await anotarPerdidas(this.dependencias, movimientos, conLote);
+    const orden = ordenDe({ movimientos, salida, entrada, huella });
     const nueva = {
-      orden: ordenDe({ movimientos, salida, entrada, huella }),
+      orden,
+      productos: productosDe(lote, orden, entrada),
       consumos: salida.consumos,
       ajusteIds: perdidas.map((perdida) => perdida.ajusteId),
     };

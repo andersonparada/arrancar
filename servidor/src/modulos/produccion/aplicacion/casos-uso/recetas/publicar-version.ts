@@ -1,6 +1,13 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { SinBorrador } from '../../../dominio/errores.js';
-import { borradorDe, exigirActiva, versionVigente, type Receta, type Version } from '../../../dominio/receta.js';
+import {
+  articuloDe,
+  borradorDe,
+  exigirActiva,
+  versionVigente,
+  type Receta,
+  type Version,
+} from '../../../dominio/receta.js';
 import { revisarPublicacion } from '../../../dominio/revision-de-version.js';
 import { contenidoDe } from '../../puertos/repositorio-de-recetas.js';
 import type { RecetaDto, VistaDeRecetas } from '../../dto/receta.dto.js';
@@ -43,7 +50,7 @@ export class PublicarVersion {
       const version = contenidoDe(borrador);
       revisarPublicacion({ borrador: version, seHace: receta.seHace, versiones, vigenteDesde });
       await exigirSePuedeHacerAsi(this.dependencias, operador, receta);
-      await revisarConInventario(inventario, operador, { version, productoId: receta.articuloId });
+      await revisarConInventario(inventario, operador, { version, productoId: articuloDe(receta) });
       await revisarEncaje(this.dependencias, { receta, version, desde: vigenteDesde });
       const anterior = await consultas.obtener(recetaId);
       await repositorio.publicar(borrador.id, vigenteDesde);
@@ -56,7 +63,8 @@ export class PublicarVersion {
   }
 
   /** Lo que se hace al vender no lleva existencia, y sus productos pasan a sacar los ingredientes. */
-  private async alVender(operador: Operador, { articuloId }: Receta, pedido: PedidoConVersiones) {
+  private async alVender(operador: Operador, receta: Receta, pedido: PedidoConVersiones) {
+    const articuloId = articuloDe(receta);
     const { inventario, ventas, reloj } = this.dependencias;
     const { puedeEditarProductos = false, versiones, vigenteDesde } = pedido;
     await inventario.marcarSiLlevaExistencia(operador, articuloId, false);

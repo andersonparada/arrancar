@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { liquidarCierre, type RenglonDeCierre } from './liquidacion-del-cierre.js';
-import { asignarConTope, repartirEnProporcion } from './reparto-proporcional.js';
+import { asignarConTope, repartirEnProporcion } from '../../core/compartido/dominio/reparto-proporcional.js';
 
 const CIEN = 1_000_000;
 

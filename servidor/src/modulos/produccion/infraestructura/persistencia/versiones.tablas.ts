@@ -36,6 +36,8 @@ const columnas = {
   manoDeObra: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
   gastosIndirectos: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
   diasDeVida: smallint(),
+  /** Solo con varios productos: % aprovechado, o cuánta materia prima lleva una unidad del primer principal. */
+  rendimientoNormal: numeric({ precision: 14, scale: 4 }),
   preparacion: text(),
   ...marcasDeTiempo,
   ...autoria,
@@ -71,6 +73,7 @@ const reglas = (t: Columnas) => [
   check('versiones_publicada_con_vigencia', sql`${t.estado} = 'borrador' or ${t.vigenteDesde} is not null`),
   check('versiones_rendimiento', sql`${t.rendimiento} > 0`),
   check('versiones_montos', sql`${t.manoDeObra} >= 0 and ${t.gastosIndirectos} >= 0`),
+  check('versiones_rendimiento_normal', sql`${t.rendimientoNormal} > 0`),
   check('versiones_dias_de_vida', sql`${t.diasDeVida} > 0`),
   check('versiones_preparacion_largo', sql`char_length(${t.preparacion}) between 1 and 4000`),
 ];

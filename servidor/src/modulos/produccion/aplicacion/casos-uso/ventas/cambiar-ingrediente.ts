@@ -4,7 +4,7 @@ import '../../../../core/contratos/produccion.contratos.js';
 import { aCantidad, deCantidad } from '../../../dominio/decimales.js';
 import { EleccionNoPermitida } from '../../../dominio/errores-de-eleccion.js';
 import { cantidadDePorciones, type Preparacion, type RenglonDePreparacion } from '../../../dominio/preparacion.js';
-import type { Receta, Renglon, Version } from '../../../dominio/receta.js';
+import { articuloDe, type Receta, type Renglon, type Version } from '../../../dominio/receta.js';
 import { ArmadorDePreparacion } from './armar-preparacion.js';
 import type { DependenciasDePreparar } from './dependencias-de-preparar.js';
 
@@ -57,7 +57,7 @@ export class CambiarIngrediente {
     const porciones = (r: RenglonDePreparacion) =>
       aCantidad(r.veces ?? deCantidad(BigInt(renglon.veces) * aCantidad(preparacion.cantidad)));
     const veces = deCantidad(porciones(viejo) + (previo ? porciones(previo) : 0n));
-    const rendimiento = await this.armador.rendimiento(operador, receta.articuloId, cambio.version);
+    const rendimiento = await this.armador.rendimiento(operador, articuloDe(receta), cambio.version);
     const cantidad = cantidadDePorciones(nuevo, veces, rendimiento);
     const escrito = { ...viejo, articuloId: nuevo.articuloId, unidadId: nuevo.unidadId, cantidad, veces };
     const [medido] = await this.armador.enUnidadBase(operador, [escrito]);

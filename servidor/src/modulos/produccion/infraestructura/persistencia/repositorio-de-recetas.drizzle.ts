@@ -24,6 +24,18 @@ const ingredientesPublicados = () =>
     .innerJoin(renglones, eq(renglones.versionId, versiones.id))
     .innerJoin(articulosDeRenglon, eq(articulosDeRenglon.renglonId, renglones.id));
 
+const aReceta = ({
+  id,
+  articuloId,
+  rinde,
+  nombre,
+  seHace,
+  copiadaDeId,
+  activa,
+}: typeof recetas.$inferSelect): Receta => ({
+  ...{ id, articuloId, rinde, nombre, seHace, copiadaDeId, activa },
+});
+
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class RepositorioDeRecetasDrizzle implements RepositorioDeRecetas {
   async bloquearRecetas(): Promise<void> {
@@ -35,8 +47,7 @@ export class RepositorioDeRecetasDrizzle implements RepositorioDeRecetas {
   async buscar(id: string): Promise<Receta | null> {
     const [fila] = await transaccionEnCurso().select().from(recetas).where(eq(recetas.id, id));
     if (!fila) return null;
-    const { articuloId, nombre, seHace, copiadaDeId, activa } = fila;
-    return { id, articuloId, nombre, seHace, copiadaDeId, activa };
+    return aReceta(fila);
   }
 
   versiones(recetaId: string): Promise<Version[]> {
@@ -71,9 +82,7 @@ export class RepositorioDeRecetasDrizzle implements RepositorioDeRecetas {
       .where(
         and(eq(recetas.activa, true), eq(recetas.seHace, 'al_vender'), inArray(recetas.articuloId, [...articuloIds])),
       );
-    return filas.map(({ id, articuloId, nombre, seHace, copiadaDeId, activa }) => ({
-      ...{ id, articuloId, nombre, seHace, copiadaDeId, activa },
-    }));
+    return filas.map(aReceta);
   }
 
   async agregar(receta: Receta, empresaId: string): Promise<void> {
@@ -107,6 +116,7 @@ export class RepositorioDeRecetasDrizzle implements RepositorioDeRecetas {
     );
     const grafo = new Map<string, string[]>();
     for (const { productoId, ingredienteId } of filas) {
+      if (productoId === null) continue;
       grafo.set(productoId, [...(grafo.get(productoId) ?? []), ingredienteId]);
     }
     return grafo;
@@ -120,7 +130,7 @@ export class RepositorioDeRecetasDrizzle implements RepositorioDeRecetas {
       .where(
         and(eq(recetas.activa, true), eq(recetas.seHace, 'al_vender'), inArray(recetas.articuloId, [...articuloIds])),
       );
-    return filas.map((fila) => fila.articuloId);
+    return filas.map((fila) => fila.articuloId!);
   }
 
   async articulosAlVender(): Promise<string[]> {
@@ -129,7 +139,7 @@ export class RepositorioDeRecetasDrizzle implements RepositorioDeRecetas {
       .from(recetas)
       .innerJoin(versiones, eq(versiones.recetaId, recetas.id))
       .where(and(eq(recetas.activa, true), eq(recetas.seHace, 'al_vender'), eq(versiones.estado, 'publicada')));
-    return filas.map((fila) => fila.articuloId);
+    return filas.map((fila) => fila.articuloId!);
   }
 
   async seUsaComoIngrediente(articuloId: string): Promise<boolean> {

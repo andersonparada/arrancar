@@ -9,6 +9,7 @@ import type { ConsultasDeOrdenes } from '../../aplicacion/puertos/consultas-de-o
 import type { FiltrosDeOrdenes, OrdenDto, OrdenEnListaDto } from '../../aplicacion/dto/orden.dto.js';
 import { perdidasDeOrden } from './consumos.tablas.js';
 import { fichaDeOrden } from './ficha-de-orden.drizzle.js';
+import { productoDelLote } from './nombres-de-productos.consulta.js';
 import { ordenes } from './ordenes.tablas.js';
 import { recetas } from './recetas.tablas.js';
 import { versiones } from './versiones.tablas.js';
@@ -20,7 +21,7 @@ const enLista = {
   fecha: ordenes.fecha,
   estado: ordenes.estado,
   recetaNombre: recetas.nombre,
-  articuloNombre: articulos.nombre,
+  articuloNombre: productoDelLote,
   unidadNombre: unidades.nombre,
   cantidadProducida: ordenes.cantidadProducida,
   cantidadDanada: ordenes.cantidadDanada,
@@ -40,7 +41,7 @@ export class ConsultasDeOrdenesDrizzle implements ConsultasDeOrdenes {
       .from(ordenes)
       .innerJoin(versiones, eq(versiones.id, ordenes.versionId))
       .innerJoin(recetas, eq(recetas.id, versiones.recetaId))
-      .innerJoin(articulos, eq(articulos.id, recetas.articuloId))
+      .leftJoin(articulos, eq(articulos.id, recetas.articuloId))
       .innerJoin(unidades, eq(unidades.id, versiones.unidadId))
       .where(filtrosDe(filtros))
       .orderBy(desc(ordenes.fecha), desc(ordenes.numero));

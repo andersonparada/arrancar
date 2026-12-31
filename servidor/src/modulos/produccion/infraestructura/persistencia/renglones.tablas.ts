@@ -39,6 +39,8 @@ export const renglones = esquemaProduccion.table(
     veces: smallint().notNull().default(1),
     seEligeAlVender: boolean().notNull().default(false),
     sePuedeQuitar: boolean().notNull().default(false),
+    /** La materia prima de una receta de varios productos. */
+    esBase: boolean().notNull().default(false),
   },
   (t) => [
     foreignKey({
@@ -50,6 +52,9 @@ export const renglones = esquemaProduccion.table(
     unique('renglones_orden_unico').on(t.versionId, t.orden),
     check('renglones_nombre_largo', sql`char_length(btrim(${t.nombre})) between 1 and 120`),
     check('renglones_veces', sql`${t.veces} between 1 and 20`),
+    uniqueIndex('renglones_una_base')
+      .on(t.versionId)
+      .where(sql`${t.esBase}`),
     politicaPorEmpresa(),
   ],
 );

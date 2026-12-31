@@ -100,7 +100,8 @@ export interface OrdenEnListaDto {
 export interface OrdenDto extends OrdenEnListaDto {
   recetaId: string;
   versionNumero: number;
-  articuloId: string;
+  /** Nulo cuando la receta da varios productos. */
+  articuloId: string | null;
   bodegaDeInsumosId: string;
   bodegaDeInsumosNombre: string;
   bodegaDeProductoId: string;

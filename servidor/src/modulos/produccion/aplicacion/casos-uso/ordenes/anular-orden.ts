@@ -22,6 +22,12 @@ export interface OrdenAnuladaConAvisos {
 const esFaltaDeExistencia = (error: unknown): error is Error =>
   error instanceof Error && (error as { codigo?: string }).codigo === 'existencia_negativa';
 
+/** Con «se perdió todo» el lote no dio nada: el producto de la receta igual se bloquea. */
+function articulosDe({ consumos, productos }: OrdenPorAgregar, productoDeLaReceta: string | null): string[] {
+  const ids = [...consumos, ...productos].map((uno) => uno.articuloId);
+  return [...new Set(productoDeLaReceta ? [...ids, productoDeLaReceta] : ids)];
+}
+
 export class AnularOrden {
   constructor(private readonly dependencias: DependenciasDeOrdenes) {}
 
@@ -41,7 +47,7 @@ export class AnularOrden {
       // Anulado antes de mover nada: lo que cambie de aquí en adelante ya no es una diferencia de este lote.
       const hoy = await this.dependencias.reloj.hoy(operador);
       await repositorio.anular(ordenId, { usuarioId: operador.usuarioId, motivo, fecha: hoy });
-      const avisos = await this.deshacer(operador, guardada, { ...pedido, productoId: anterior.articuloId });
+      const avisos = await this.deshacer(operador, guardada, { ...pedido, productoDeLaReceta: anterior.articuloId });
       await auditoria.registrar({
         ...{ recurso: RECURSO_DE_ORDENES, registroId: ordenId, accion: 'anular' as const },
         ...{ anterior, motivo },
@@ -62,13 +68,13 @@ export class AnularOrden {
 
   private async deshacer(
     operador: Operador,
-    { orden, consumos, ajusteIds }: OrdenPorAgregar,
-    { permisos, vista, productoId }: PedidoDeAnulacion & { productoId: string },
+    guardada: OrdenPorAgregar,
+    { permisos, vista, productoDeLaReceta }: PedidoDeAnulacion & { productoDeLaReceta: string | null },
   ): Promise<string[]> {
     const { inventario } = this.dependencias;
+    const { orden, ajusteIds } = guardada;
     await inventario.exigirMesAbierto(operador, orden.fecha);
-    const articuloIds = [...new Set([...consumos.map((c) => c.articuloId), productoId])];
-    await inventario.tomarCandados(operador, { articuloIds, ajusteIds });
+    await inventario.tomarCandados(operador, { articuloIds: articulosDe(guardada, productoDeLaReceta), ajusteIds });
     const motivo = `Se anuló el lote n.º ${orden.numero}`;
     const avisos: string[] = [];
     for (const ajusteId of ajusteIds) {

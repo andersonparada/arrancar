@@ -36,10 +36,11 @@ export class ConsultasDePreparadosDrizzle implements ConsultasDePreparados {
     const [fila] = await transaccionEnCurso()
       .select({ nombre: unidades.nombre })
       .from(recetas)
-      .innerJoin(articulos, eq(articulos.id, recetas.articuloId))
-      .innerJoin(unidades, eq(unidades.id, articulos.unidadBaseId))
+      .leftJoin(articulos, eq(articulos.id, recetas.articuloId))
+      .leftJoin(unidades, eq(unidades.id, articulos.unidadBaseId))
       .where(eq(recetas.id, recetaId));
-    return fila?.nombre ?? null;
+    // Una receta de varios productos no se hace al vender: no tiene unidad ni nada preparado.
+    return fila ? (fila.nombre ?? '') : null;
   }
 
   /** Con la seguridad por bodega: solo cuenta lo que salió de las que ve quien pregunta. */

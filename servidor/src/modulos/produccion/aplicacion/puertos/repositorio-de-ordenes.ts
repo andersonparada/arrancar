@@ -1,5 +1,6 @@
 import type { Consumo } from '../../dominio/consumos.js';
 import type { EstadoDeOrden } from '../../dominio/orden.js';
+import type { ClaseDeProducto } from '../../dominio/productos.js';
 
 export interface Orden {
   id: string;
@@ -34,8 +35,24 @@ export interface ConsumoGuardado extends Consumo {
   movimientoId: string | null;
 }
 
+/** Algo que salió del lote y entró a bodega. */
+export interface ProductoDeOrden {
+  articuloId: string;
+  unidadId: string;
+  clase: ClaseDeProducto;
+  /** En `unidadId`. */
+  cantidadBuena: string;
+  cantidadDanada: string;
+  costo: string;
+  loteId: string | null;
+  venceEl: string | null;
+  /** La entrada del kardex. */
+  movimientoId: string;
+}
+
 export interface OrdenPorAgregar {
   orden: Orden;
+  productos: ProductoDeOrden[];
   consumos: ConsumoGuardado[];
   ajusteIds: string[];
 }

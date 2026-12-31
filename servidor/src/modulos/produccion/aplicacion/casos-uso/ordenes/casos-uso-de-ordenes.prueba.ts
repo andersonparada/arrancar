@@ -58,7 +58,7 @@ function dobles({
     pregunta: { llevaContabilidad: async () => contabilidad },
     politica: { paraEmpresa: async () => ({ incluirManoDeObra: false }) },
     repositorio: {
-      bloquear: async () => ({ orden, consumos: [{ articuloId: 'fresa' }], ajusteIds: ['a'] }),
+      bloquear: async () => ({ orden, productos: [], consumos: [{ articuloId: 'fresa' }], ajusteIds: ['a'] }),
       anular: async () => void llamadas.push('anular'),
     },
     consultas: {

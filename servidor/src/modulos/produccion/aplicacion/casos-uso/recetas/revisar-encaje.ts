@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirSinCirculo } from '../../../dominio/circulo.js';
 import { AlVenderNoDisponible, RecetaAlVenderDentroDeOtra } from '../../../dominio/errores.js';
-import type { DatosDeVersion, Receta } from '../../../dominio/receta.js';
+import { articuloDe, type DatosDeVersion, type Receta } from '../../../dominio/receta.js';
 import type { DependenciasDeRecetas } from './dependencias-de-recetas.js';
 
 type Dependencias = Pick<DependenciasDeRecetas, 'repositorio' | 'ventas'>;
@@ -26,8 +26,8 @@ export async function revisarEncaje(
 ): Promise<void> {
   const { receta, version, desde } = entrada;
   const ingredientes = version.renglones.flatMap((r) => r.articulos.map((a) => a.articuloId));
-  exigirSinCirculo(receta.articuloId, ingredientes, await repositorio.grafo(desde, receta.id));
+  exigirSinCirculo(articuloDe(receta), ingredientes, await repositorio.grafo(desde, receta.id));
   const dentro = (await repositorio.hechosAlVender(ingredientes)).length > 0;
-  const esUsada = receta.seHace === 'al_vender' && (await repositorio.seUsaComoIngrediente(receta.articuloId));
+  const esUsada = receta.seHace === 'al_vender' && (await repositorio.seUsaComoIngrediente(articuloDe(receta)));
   if (dentro || esUsada) throw new RecetaAlVenderDentroDeOtra();
 }

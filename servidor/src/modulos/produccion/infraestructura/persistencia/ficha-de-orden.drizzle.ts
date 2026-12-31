@@ -10,6 +10,7 @@ import type { ConsumoDto, OrdenDto, PerdidaDto } from '../../aplicacion/dto/orde
 import { aCantidad, aCentavos, deCentavos, dividir } from '../../dominio/decimales.js';
 import { esperadoDeLoQueSalio } from '../../dominio/reportes/esperado-contra-real.js';
 import { consumosDeOrden, perdidasDeOrden } from './consumos.tablas.js';
+import { productoDelLote } from './nombres-de-productos.consulta.js';
 import { ordenes } from './ordenes.tablas.js';
 import { recetas } from './recetas.tablas.js';
 import { versiones } from './versiones.tablas.js';
@@ -23,7 +24,7 @@ async function cabeceraDe(id: string) {
       orden: ordenes,
       receta: { recetaId: recetas.id, recetaNombre: recetas.nombre, articuloId: recetas.articuloId },
       versionNumero: versiones.numero,
-      articuloNombre: articulos.nombre,
+      articuloNombre: productoDelLote,
       unidadNombre: unidades.nombre,
       bodegaDeInsumosNombre: deInsumos.nombre,
       bodegaDeProductoNombre: deProducto.nombre,
@@ -32,7 +33,7 @@ async function cabeceraDe(id: string) {
     .from(ordenes)
     .innerJoin(versiones, eq(versiones.id, ordenes.versionId))
     .innerJoin(recetas, eq(recetas.id, versiones.recetaId))
-    .innerJoin(articulos, eq(articulos.id, recetas.articuloId))
+    .leftJoin(articulos, eq(articulos.id, recetas.articuloId))
     .innerJoin(unidades, eq(unidades.id, versiones.unidadId))
     .innerJoin(deInsumos, eq(deInsumos.id, ordenes.bodegaDeInsumosId))
     .innerJoin(deProducto, eq(deProducto.id, ordenes.bodegaDeProductoId))

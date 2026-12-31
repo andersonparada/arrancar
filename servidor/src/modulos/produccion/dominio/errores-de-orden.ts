@@ -21,6 +21,14 @@ export class RecetaNoEsPorLote extends ReglaDeNegocioInfringida {
   }
 }
 
+export class LoteDeVariosNoDisponible extends ReglaDeNegocioInfringida {
+  readonly codigo = 'lote_de_varios_no_disponible';
+
+  constructor() {
+    super('Todavía no se pueden anotar lotes de una receta que da varios productos.');
+  }
+}
+
 export interface IngredienteSinExplicar {
   renglonId: string;
   nombre: string;

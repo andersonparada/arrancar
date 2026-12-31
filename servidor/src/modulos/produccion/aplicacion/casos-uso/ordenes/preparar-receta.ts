@@ -1,12 +1,19 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import { RecetaNoEsPorLote, RecetaSinVersionEnLaFecha } from '../../../dominio/errores-de-orden.js';
+import {
+  LoteDeVariosNoDisponible,
+  RecetaNoEsPorLote,
+  RecetaSinVersionEnLaFecha,
+} from '../../../dominio/errores-de-orden.js';
 import { exigirActiva } from '../../../dominio/receta.js';
 import type { RecetaDto, VersionDto } from '../../dto/receta.dto.js';
 import type { SolicitudDeOrden } from '../../dto/orden.dto.js';
 import type { DependenciasDeOrdenes } from './dependencias-de-ordenes.js';
 
+/** Con un solo producto: los lotes de varios llegan después. */
+export type RecetaDeUnProducto = RecetaDto & { articuloId: string };
+
 export interface RecetaDelLote {
-  receta: RecetaDto;
+  receta: RecetaDeUnProducto;
   version: VersionDto;
 }
 
@@ -31,5 +38,7 @@ export async function prepararReceta(
   for (const bodegaId of [solicitud.bodegaDeInsumosId, solicitud.bodegaDeProductoId]) {
     if ((await consultas.nombreDeBodega(bodegaId)) === null) throw new RecursoNoEncontrado('La bodega');
   }
-  return { receta, version };
+  const { articuloId } = receta;
+  if (articuloId === null) throw new LoteDeVariosNoDisponible();
+  return { receta: { ...receta, articuloId }, version };
 }

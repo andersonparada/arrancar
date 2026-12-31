@@ -55,6 +55,14 @@ export class RecetaInactiva extends ReglaDeNegocioInfringida {
   }
 }
 
+export class RecetaDeVariosProductos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'receta_de_varios_productos';
+
+  constructor() {
+    super('Esta receta da varios productos: se anota por lote, no se hace al momento de venderlos.');
+  }
+}
+
 export class SinBorrador extends ReglaDeNegocioInfringida {
   readonly codigo = 'sin_borrador';
 
