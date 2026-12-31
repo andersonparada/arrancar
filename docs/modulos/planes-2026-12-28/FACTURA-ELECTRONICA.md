@@ -1281,7 +1281,7 @@ abono) con los mismos eventos de C6. Rechazada, no cambia nada.
   certificaciones, sin clientes ni montos (FEL-P4). Se imprime y se exporta. Sirve a FEL-P4 y a la medida 9 de `seguridad`.
 - Entran las anulaciones pedidas al certificador, también las que la SAT no aceptó, y lo anulado antes de certificarse.
   Las anulaciones extemporáneas son devoluciones y siguen en «Devoluciones por regularizar».
-- **Aviso al dueño** al pedir anular una venta de un día anterior: correo a quienes tienen acceso total, menos a quien la
+- **Aviso al dueño** al pedir anular una venta de un día anterior: correo a los usuarios activos con acceso total, menos a quien la
   pidió, y aviso dentro de la aplicación (7 días, con «Entendido») para quien tiene acceso total. El correo que no sale
   no impide anular.
 - Sin Factura electrónica no hay reporte, aviso ni correo (404). No depende de las funciones de Ventas: no se apaga.
@@ -1292,7 +1292,8 @@ abono) con los mismos eventos de C6. Rechazada, no cambia nada.
 
 - No se vio en el navegador ni en un teléfono; falta la revisión de `seguridad`.
 - «Entendido» se recuerda en cada aparato, no en la cuenta.
-- El representante no ha confirmado a quién se le avisa: quienes tienen acceso total, como al cambiar la credencial.
+- El representante no ha confirmado a quién se le avisa: hoy, los usuarios activos con acceso total de la cuenta, entren o
+  no en la empresa, como al cambiar la credencial.
 - Sin correo configurado o sin dirección del dueño solo queda el aviso dentro de la aplicación.
 - Con Factura electrónica apagada el reporte no se ofrece, aunque haya historia certificada.
 

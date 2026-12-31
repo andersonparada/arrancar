@@ -9,8 +9,13 @@ import { AvisoDeCredencialPorCorreo } from './aviso-de-credencial.js';
 const IDS = Array.from({ length: 11 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
 const correoDe = (id: string) => `persona${IDS.indexOf(id)}@finca.com.gt`;
 
-/** `rechazar` dice con qué error responde la bandeja a un mensaje. */
-function avisar(rechazar: (mensaje: MensajePorEncolar) => Error | null = () => null) {
+interface Caso {
+  /** Con qué error responde la bandeja a un mensaje. */
+  rechazar?: (mensaje: MensajePorEncolar) => Error | null;
+  desactivados?: readonly string[];
+}
+
+function avisar({ rechazar = () => null, desactivados = [] }: Caso = {}) {
   const encolados: string[][] = [];
   const aviso = new AvisoDeCredencialPorCorreo({
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -19,6 +24,7 @@ function avisar(rechazar: (mensaje: MensajePorEncolar) => Error | null = () => n
       buscar: async (id) =>
         ({
           instantanea: () => ({
+            activo: !desactivados.includes(id.valor),
             nombres: 'Ana',
             apellidos: 'López',
             correo: { valor: correoDe(id.valor) },
@@ -50,12 +56,21 @@ describe('aviso por correo del cambio de credencial', () => {
     expect(encolados.map((tanda) => tanda.length)).toEqual([10, 1]);
   });
 
+  it('no le escribe a quien está desactivado aunque conserve el rol', async () => {
+    const { encolados, hecho } = avisar({ desactivados: [IDS[1]!] });
+
+    await hecho;
+
+    expect(encolados.flat()).toHaveLength(10);
+    expect(encolados.flat()).not.toContain(correoDe(IDS[1]!));
+  });
+
   it.each([new CupoDeCorreosAgotado('destinatario'), new DireccionNoUtilizable()])(
     'un rechazo esperado (%s) no tumba el guardado ni calla a los demás',
     async (error) => {
       const conLaPrimera = ({ destinatarios }: MensajePorEncolar) =>
         destinatarios.some((uno) => uno.direccion === correoDe(IDS[0]!)) ? error : null;
-      const { encolados, hecho } = avisar(conLaPrimera);
+      const { encolados, hecho } = avisar({ rechazar: conLaPrimera });
 
       await hecho;
 
@@ -64,6 +79,6 @@ describe('aviso por correo del cambio de credencial', () => {
   );
 
   it('un fallo inesperado sí se propaga', async () => {
-    await expect(avisar(() => new Error('sin base')).hecho).rejects.toThrow('sin base');
+    await expect(avisar({ rechazar: () => new Error('sin base') }).hecho).rejects.toThrow('sin base');
   });
 });

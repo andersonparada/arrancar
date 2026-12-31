@@ -26,7 +26,7 @@ export interface PedidoDeCorreo {
 }
 
 /**
- * Correo a quienes tienen acceso total en la cuenta, dentro de la unidad de trabajo en curso. Sin dirección o sin cupo
+ * Correo a los usuarios activos con acceso total en la cuenta, dentro de la unidad de trabajo en curso. Sin dirección o sin cupo
  * no sale, y nunca impide lo que se está guardando.
  */
 export class CorreoAAccesoTotal {
@@ -77,7 +77,8 @@ export class CorreoAAccesoTotal {
     const unicas = new Map<string, DestinatarioPorEncolar>();
     for (const id of ids) {
       const usuario = await this.buscar(id);
-      const direccion = usuario && valorDe(usuario.correo);
+      if (!usuario?.activo) continue;
+      const direccion = valorDe(usuario.correo);
       if (!direccion || !DireccionDeEnvio.esUtilizable(direccion)) continue;
       const nombre = `${usuario.nombres} ${usuario.apellidos}`;
       unicas.set(direccion.toLowerCase(), { direccion, nombre, origenId: id, clase: 'para', origen: 'usuario' });
