@@ -52,6 +52,7 @@ describe('cambiar de certificador', () => {
 
     expect(texto).toContain('Se inactivan estas formas de venta: Mostrador.');
     expect(texto).toContain('3 facturas, que terminan');
+    expect(texto).toContain('se corrige en la ficha de su venta y sale por esta misma conexión');
     expect(impedimentoDelCambio('volver_al_portal', situacion, null)).toBeNull();
   });
 });

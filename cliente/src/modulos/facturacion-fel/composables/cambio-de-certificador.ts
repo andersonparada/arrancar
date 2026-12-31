@@ -42,6 +42,7 @@ function alReemplazar(situacion: SituacionDelCambio, destino: Destino | null): s
 const alVolver = (situacion: SituacionDelCambio): string[] => [
   `Se inactivan estas formas de venta: ${activas(situacion).join(', ')}. Desde hoy venda con «Venta con factura».`,
   ...loPendiente(situacion.sinResolver),
+  'Si el certificador rechaza una factura ya enviada, se corrige en la ficha de su venta y sale por esta misma conexión.',
 ];
 
 /** Lo que va a pasar, en frases; al final, lo que no conviene olvidar. */

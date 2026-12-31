@@ -27,11 +27,11 @@ export interface RepositorioDeSolicitudes {
   /** La que todavía cuenta para ese documento del dueño: ni rechazada, ni cancelada, ni sustituida. */
   viva(dueno: DuenoDeLaSolicitud): Promise<Solicitud | null>;
   buscar(id: string): Promise<Solicitud | null>;
-  /** Si el dueño todavía no supo de un rechazo de ese documento. */
+  /** Si la SAT rechazó alguna factura de ese documento, o el certificador una enviada por esa conexión. */
+  hayRechazada(dueno: DuenoDeLaSolicitud, conexionId: string): Promise<boolean>;
   /** Solo si la SAT la rechazó; con las demás no hace nada. */
-  /** Si la SAT rechazó alguna factura de ese documento. */
-  hayRechazadaPorLaSat(dueno: DuenoDeLaSolicitud): Promise<boolean>;
   marcarSustituida(id: string): Promise<void>;
+  /** Si el dueño todavía no supo de un rechazo de ese documento. */
   hayRechazoSinEntregar(dueno: DuenoDeLaSolicitud): Promise<boolean>;
   /** Da por atendidas las rechazadas del documento; devuelve la más nueva. */
   atenderRechazadas(dueno: DuenoDeLaSolicitud): Promise<string | null>;

@@ -43,6 +43,17 @@ export class ConexionConSolicitudesSinResolver extends ReglaDeNegocioInfringida 
   }
 }
 
+export class ConexionConRechazadasSinResolver extends ReglaDeNegocioInfringida {
+  readonly codigo = 'conexion_con_rechazadas_sin_resolver';
+
+  constructor(cuantas: number) {
+    super(
+      `Facturas rechazadas sin resolver con esta conexión: ${cuantas}. Corríjalas, sustitúyalas o anule su venta, ` +
+        'o active otra conexión y pase a ella las formas de venta.',
+    );
+  }
+}
+
 export function exigirEstado({ estado }: Conexion, admitidos: readonly EstadoDeConexion[], accion: string): void {
   if (!admitidos.includes(estado)) {
     throw new ConexionNoDisponible(`Una conexión en estado «${estado.replace('_', ' ')}» no se puede ${accion}.`);

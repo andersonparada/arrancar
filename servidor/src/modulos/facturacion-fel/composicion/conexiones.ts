@@ -15,6 +15,7 @@ import {
   type DependenciasDeCambio,
 } from '../aplicacion/casos-uso/conexiones/cambiar-de-certificador.js';
 import { CerrarConexion } from '../aplicacion/casos-uso/conexiones/cerrar-conexion.js';
+import type { DependenciasDeConexion } from '../aplicacion/casos-uso/conexiones/dependencias.js';
 import { CrearConexion } from '../aplicacion/casos-uso/conexiones/crear-conexion.js';
 import { EditarConexion } from '../aplicacion/casos-uso/conexiones/editar-conexion.js';
 import { GuardarCredenciales } from '../aplicacion/casos-uso/conexiones/guardar-credenciales.js';
@@ -30,7 +31,6 @@ import { AvisoDeCredencialPorCorreo } from '../infraestructura/aviso-de-credenci
 import { CertificadoresDeLaInstalacion } from '../infraestructura/certificadores/certificadores-de-la-instalacion.js';
 import { crearCertificadores } from '../infraestructura/certificadores/indice.js';
 import { RepositorioDeConexionesDrizzle } from '../infraestructura/persistencia/repositorio-de-conexiones.drizzle.js';
-import { RepositorioDeSolicitudesDrizzle } from '../infraestructura/persistencia/repositorio-de-solicitudes.drizzle.js';
 import { RepositorioDelEmisorDrizzle } from '../infraestructura/persistencia/repositorio-del-emisor.drizzle.js';
 import {
   ConfirmacionDeContrasenaPropia,
@@ -69,6 +69,13 @@ function casosDeCambio(dependencias: Omit<DependenciasDeCambio, 'formas' | 'soli
   };
 }
 
+const cierreDeConexion = (comunes: DependenciasDeConexion) =>
+  new CerrarConexion({
+    ...comunes,
+    solicitudes: new SolicitudesDeUnaConexionDrizzle(),
+    formas: new FormasDeLasConexionesEnMediador(),
+  });
+
 export function controladorDeConexiones(compartidas: DependenciasCompartidas): ConexionesControlador {
   const { unidadDeTrabajo, auditoria, reloj } = compartidas;
   const comunes = { unidadDeTrabajo, auditoria, repositorio: new RepositorioDeConexionesDrizzle() };
@@ -90,6 +97,6 @@ export function controladorDeConexiones(compartidas: DependenciasCompartidas): C
     activar: new ActivarConexion({ ...conCertificadores, reloj }),
     retirar: new RetirarConexion(comunes),
     reanudar: new ReanudarConexion({ ...comunes, despertador }),
-    cerrar: new CerrarConexion({ ...comunes, solicitudes: new RepositorioDeSolicitudesDrizzle() }),
+    cerrar: cierreDeConexion(comunes),
   });
 }

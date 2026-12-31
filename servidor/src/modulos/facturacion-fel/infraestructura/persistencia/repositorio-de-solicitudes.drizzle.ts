@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, notInArray } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, notInArray, or } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -52,11 +52,19 @@ export class RepositorioDeSolicitudesDrizzle implements RepositorioDeSolicitudes
     return fila ? aSolicitud(fila) : null;
   }
 
-  async hayRechazadaPorLaSat(dueno: DuenoDeLaSolicitud): Promise<boolean> {
+  async hayRechazada(dueno: DuenoDeLaSolicitud, conexionId: string): Promise<boolean> {
     const filas = await transaccionEnCurso()
       .select({ id: solicitudes.id })
       .from(solicitudes)
-      .where(and(delDueno(dueno), eq(solicitudes.aceptacion, 'rechazada')))
+      .where(
+        and(
+          delDueno(dueno),
+          or(
+            eq(solicitudes.aceptacion, 'rechazada'),
+            and(eq(solicitudes.estado, 'rechazada'), eq(solicitudes.conexionId, conexionId)),
+          ),
+        ),
+      )
       .limit(1);
     return filas.length > 0;
   }
