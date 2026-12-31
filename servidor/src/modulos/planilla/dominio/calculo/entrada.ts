@@ -90,6 +90,8 @@ export interface NovedadDeCalculo {
   minimoDiario?: number | null;
   /** De una novedad de El día de la cuadrilla: la actividad de cada labor que se hizo ese día (nula si la labor no la dice). */
   actividadesDeLabor?: readonly (ActividadDeSalarioMinimo | null)[];
+  /** De una comisión: el mes (`AAAA-MM`) en que se ganó. */
+  ganadaEn?: string | null;
   /** Con un monto de aguinaldo o Bono 14: el primer día del período que paga. */
   periodoDePrestacion?: string | null;
 }

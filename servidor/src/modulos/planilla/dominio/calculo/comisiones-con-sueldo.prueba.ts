@@ -9,6 +9,7 @@ import {
   CONDICION_DE_SUELDO,
   entradaDeEjemplo,
   montoDe,
+  novedadDe,
   reciboDe,
   tramoDe,
 } from './entrada-de-ejemplo.soporte.js';
@@ -74,13 +75,18 @@ describe('sueldo por mes y comisión (PL-COM-b)', () => {
   });
 });
 
+/** Lunes a sábado de junio de 2027 antes del asueto del 30: 25 días. */
+const DIAS_DE_JUNIO = Array.from({ length: 29 }, (_, i) => `2027-06-${String(i + 1).padStart(2, '0')}`)
+  .filter((fecha) => new Date(`${fecha}T00:00:00Z`).getUTCDay() !== 0)
+  .map((fecha) => novedadDe({ fecha }));
+
 /** Junio de 2027 (25 días trabajados y el asueto del 30) con Q3,000.00 de comisión y el asueto de la comisión encendido. */
 function conAsuetoEncendido(condicion: CondicionDeCalculo, comisionConSueldo = true): EntradaDeCalculo {
   const concepto = condicion.tipoDePago === 'sueldo' ? 'sueldo_ordinario' : 'jornal';
   const base = entradaDeEjemplo({
     periodo: JUNIO,
     tramos: [tramoDe(JUNIO, condicion, [asignadoDe(concepto)])],
-    novedades: [comisionDe('2027-06-30', '3000.00')],
+    novedades: [...(concepto === 'jornal' ? DIAS_DE_JUNIO : []), comisionDe('2027-06-30', '3000.00')],
     asuetos: [asuetoDe('2027-06-30')],
     minimoMensual: 432_246,
     minimoDiario: 14_211,

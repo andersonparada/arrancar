@@ -3260,7 +3260,7 @@ Respuesta del dueño (2026-12-31, `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.m
 
 - Variable `planilla.asueto.comision_con_sueldo` (empresa e instalación, auditada, con motivo; el riesgo va en su descripción). **Apagada de fábrica:** no cambia ninguna cifra y el recibo sigue avisando `comision_sin_asueto`.
 - Encendida alcanza a todo el que hoy recibe ese aviso: sueldo (mes, quincena o semana), jornal, destajo y mixto.
-- La cuenta es la de solo comisión: comisión del período entre los días trabajados (laborables en la relación menos asuetos, ausencias y vacaciones), la mitad en un medio asueto, en la línea «Asueto de la comisión», que ya explica la cuenta en la boleta. Mismo concepto de sistema, así que entra en las mismas bases.
+- La cuenta es la de solo comisión: comisión del período entre los días trabajados, la mitad en un medio asueto. Con sueldo (y en solo comisión) son los laborables en la relación menos asuetos, ausencias y vacaciones; a jornal, destajo y mixto son los anotados como trabajados (también los que ya tomó otra planilla), porque lo que no trabajaron no se anota como ausencia. Sin ningún día trabajado no se paga y el recibo avisa `comision_sin_asueto`. Sale en la línea «Asueto de la comisión», que ya explica la cuenta en la boleta. Mismo concepto de sistema, así que entra en las mismas bases.
 - La sexta parte de ese asueto sigue la regla de la comisión: con sueldo por mes o quincena y `planilla.septimo.comision_con_sueldo` apagada, se paga el asueto sin ella.
 - Solo se paga sobre la comisión: el asueto del sueldo o del jornal no cambia (el del jornal se promedia sin las comisiones, así que no se paga dos veces).
 - No cambia lo aprobado. Una complementaria lo paga solo sobre las comisiones que ella trae.
@@ -3268,7 +3268,8 @@ Respuesta del dueño (2026-12-31, `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.m
 
 **Pendiente**
 
-- Abogado: para jornal y destajo, si el divisor deben ser los días efectivamente trabajados y no los laborables del período (una falta sin anotar baja un poco el pago).
+- **La cuenta solo es correcta si la comisión es del mismo período de la planilla.** Con quincena o semana y comisión de todo el mes paga de más (Q3,000.00 de junio en la quincena del 16 al 30: Q291.67 con su sexta parte, en vez de Q140.00) o de menos (asueto en la primera quincena y comisión anotada en la segunda: nada). Con la opción encendida, quien tiene sueldo o jornal ve el aviso `comision_asueto_por_periodo` si la planilla es más corta que un mes o la comisión se ganó en otro mes. El arreglo completo (calcular con los días y asuetos del período en que se ganó) es otro paso.
+- Abogado: confirmar el divisor de días efectivamente trabajados a jornal, destajo y mixto, y el pago combinado en general (el CT no lo resuelve).
 - El finiquito no calcula el asueto de ninguna comisión, tampoco el de solo comisión (igual que antes).
 - La comisión y el asueto deben caer en el mismo período: si la comisión del mes se anota en una planilla sin el asueto, no se paga (límite que ya tenía solo comisión).
 - Quien ya anotaba esa parte a mano como comisión debe dejar de hacerlo al encender la opción.

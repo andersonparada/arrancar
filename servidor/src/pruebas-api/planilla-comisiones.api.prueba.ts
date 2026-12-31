@@ -157,6 +157,12 @@ describe('asueto de la comisión con sueldo mensual (PL-COM-c)', () => {
     await configurar({ entorno, cuenta }, CLAVE, true);
     expect((await calcular()).estado).toBe(200);
     const conPago = await lineasDe(planilla.cuerpo.id);
+    // Se ganó en marzo y se paga en una semana de abril: el mes llega al cálculo y el recibo pide revisarlo.
+    const avisos = await comoPropietario<{ avisos: unknown }>(
+      `select avisos from planilla.recibos where planilla_id = $1`,
+      [planilla.cuerpo.id],
+    );
+    expect(JSON.stringify(avisos)).toContain('comision_asueto_por_periodo');
     const de = (clave: string) => conPago.filter((linea) => linea.clave === clave).map(({ monto }) => monto);
 
     expect(sinPago.map(({ clave }) => clave)).not.toContain('asueto_de_comision');

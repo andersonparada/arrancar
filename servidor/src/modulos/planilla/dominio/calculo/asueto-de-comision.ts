@@ -1,10 +1,12 @@
 import type { AsuetoDePlanilla } from '../asuetos-de-planilla.js';
+import { cobraPorCalendario } from '../datos-de-puesto.js';
 import { sumarDias } from '../periodos-de-planilla.js';
 import { estaEnElRango } from './calendario-de-calculo.js';
 import { ASUETO_DE_COMISION, esComision, sextaParte, SEPTIMO_DE_COMISION } from './comision.js';
 import { esDescanso } from './condicion-de-la-fecha.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { estaDeGoce } from './dias-de-goce.js';
+import { diasPorFecha } from './dias-por-fecha.js';
 import { numeroDeTexto } from './dinero.js';
 import type { NovedadDeCalculo } from './entrada.js';
 import { aEntero, aTexto, CERO, entre, fraccion, menor, por, restar, sumar, type Fraccion } from './fraccion.js';
@@ -44,16 +46,25 @@ function fechasConAsuetoDeComision({ entrada }: ContextoDeCalculo): string[] {
   return fechas.filter((fecha) => estaEnElRango(fecha, entrada.periodo));
 }
 
-/** Los días que trabajó en el período: los laborables en la relación, menos asuetos, ausencias y vacaciones. */
+/**
+ * Los días que trabajó en el período. A quien cobra por calendario, los laborables en la relación menos asuetos y
+ * ausencias; a jornal, destajo y mixto, los anotados (también los que ya tomó otra planilla), porque lo que no trabajaron
+ * no se anota como ausencia. Las vacaciones no cuentan.
+ */
 function diasTrabajados(contexto: ContextoDeCalculo): Fraccion {
-  const { asuetos, novedades } = contexto.entrada;
+  const { asuetos, novedades, yaPagado, tramos } = contexto.entrada;
   const faltas = ausentes(novedades);
+  const anotados = diasPorFecha([...yaPagado.novedades, ...novedades], tramos);
   return fechasConAsuetoDeComision(contexto)
-    .filter((fecha) => !esDescanso(fecha, contexto) && !estaDeGoce(contexto, fecha))
+    .filter((fecha) => !estaDeGoce(contexto, fecha))
     .reduce((total, fecha) => {
       const asueto = asuetos.find((otro) => otro.fecha === fecha);
-      const libre = sumar(asueto ? parteDelAsueto(asueto) : CERO, faltas.get(fecha) ?? CERO);
-      return sumar(total, restar(UNO, menor(libre, UNO)));
+      const libre = asueto ? parteDelAsueto(asueto) : CERO;
+      if (!cobraPorCalendario(tramoDeLaFecha(tramos, fecha)!.condicion.tipoDePago)) {
+        return sumar(total, menor(anotados.get(fecha)?.cuenta ?? CERO, restar(UNO, libre)));
+      }
+      if (esDescanso(fecha, contexto)) return total;
+      return sumar(total, restar(UNO, menor(sumar(libre, faltas.get(fecha) ?? CERO), UNO)));
     }, CERO);
 }
 
@@ -67,6 +78,10 @@ function asuetosPorPagar(contexto: ContextoDeCalculo): AsuetoDePlanilla[] {
       ['fuera', 'se_paga'].includes(asuetoEnSuspension(fecha, contexto)),
   );
 }
+
+/** Hay asueto por pagar y ningún día trabajado entre el cual sacarlo: no se paga y se avisa. */
+export const asuetoSinDiasTrabajados = (contexto: ContextoDeCalculo): boolean =>
+  asuetosPorPagar(contexto).length > 0 && diasTrabajados(contexto).num === 0n;
 
 /** La sexta parte de los asuetos que no caen en descanso y cuya condición la paga, en una línea. */
 function sextaDeLosAsuetos(asuetos: readonly LineaCalculada[], contexto: ContextoDeCalculo): LineaCalculada[] {
