@@ -7,8 +7,8 @@ import { COSTO_DE_PRODUCTO, pendienteDeLosDeVarios } from './costo-de-lo-hecho.c
 import { filasDe, terminadosEn } from './filas-de-reporte.js';
 
 /**
- * Lo que se hace aquí, cada artículo una vez: el de una receta, o uno que sale de una de varios productos o de un lote.
- * Manda la receta en uso.
+ * Lo que se hace aquí, cada artículo una vez: el de una receta, o uno que sale de una de varios productos (publicada; un
+ * borrador no cambia los reportes) o de un lote. Manda la receta en uso.
  */
 const RECETADOS = sql`select distinct on (x.articulo_id) x.articulo_id, x.se_hace, a.nombre, u.nombre as unidad
    from (
@@ -17,7 +17,7 @@ const RECETADOS = sql`select distinct on (x.articulo_id) x.articulo_id, x.se_hac
      union all
      select p.articulo_id, r.se_hace, r.activa, r.creado_en, false
        from produccion.productos_de_version p
-       join produccion.versiones v on v.id = p.version_id
+       join produccion.versiones v on v.id = p.version_id and v.estado = 'publicada'
        join produccion.recetas r on r.id = v.receta_id
      union all
      select p.articulo_id, 'por_lote', false, p.creado_en, true from produccion.productos_de_orden p

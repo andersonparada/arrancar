@@ -8,7 +8,7 @@ import { filasDe, terminadosEn } from './filas-de-reporte.js';
 /** Lo que se hace aquí por lote: su inventario es el «en proceso» y el «terminado» del estado de costo. */
 const POR_LOTE = sql`select articulo_id from produccion.recetas where se_hace = 'por_lote' and articulo_id is not null
   union select p.articulo_id from produccion.productos_de_version p
-    join produccion.versiones v on v.id = p.version_id
+    join produccion.versiones v on v.id = p.version_id and v.estado = 'publicada'
     join produccion.recetas r on r.id = v.receta_id and r.se_hace = 'por_lote'
   union select articulo_id from produccion.productos_de_orden`;
 

@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { articulo, RECETAS, renglon } from './soporte/escenario-de-produccion.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { prepararReporteConVentas } from './soporte/escenario-de-reporte-con-ventas.js';
 import type { EscenarioConReceta } from './soporte/escenario-de-venta-con-receta.js';
@@ -10,9 +11,12 @@ const PERIODO = `desde=2026-01-01&hasta=${HOY}`;
 
 const entorno = usarEntornoApi();
 let e: EscenarioConReceta;
+let insumoGastado: string;
 
 beforeAll(async () => {
-  ({ e } = await prepararReporteConVentas(entorno, 'Reportes'));
+  const preparado = await prepararReporteConVentas(entorno, 'Reportes');
+  ({ e } = preparado);
+  insumoGastado = preparado.m.fresa;
 });
 
 async function ver(clave: string) {
@@ -40,6 +44,38 @@ describe('estado de costo de producción (caso I)', () => {
       'Menos: producto terminado al terminar': '929.80',
       'Costo de lo vendido': '432.03',
     });
+  });
+});
+
+/** Una receta de varios sin publicar, con esos artículos entre sus productos. */
+async function guardarBorradorDeVarios(productos: { articuloId: string; unidadId: string }[]) {
+  const unidadId = e.unidades.libra;
+  const base = await articulo(e as never, unidadId);
+  const respuesta = await e.cuenta.propietario.post(RECETAS, {
+    ...{ rinde: 'varios', nombre: 'Borrador de varios', seHace: 'por_lote' },
+    version: {
+      ...{ rendimiento: '100', unidadId, rendimientoNormal: '3.5' },
+      renglones: [{ ...renglon({ articuloId: base, cantidad: '100', unidadId }), esBase: true }],
+      productos: productos.map((producto) => ({ ...producto, clase: 'principal', precioDeReferencia: '10' })),
+    },
+  });
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+}
+
+describe('un borrador de receta de varios productos', () => {
+  it('no cambia el estado de costo ni el costo y margen', async () => {
+    const antes = [await ver('estado-de-costo'), await ver('costo-y-margen')];
+    const [{ id: alVender }] = (await comoPropietario<{ id: string }>(
+      `select articulo_id as id from produccion.recetas where empresa_id = $1 and se_hace = 'al_vender'`,
+      [e.cuenta.empresaId],
+    )) as [{ id: string }];
+
+    await guardarBorradorDeVarios([
+      { articuloId: alVender, unidadId: e.unidades.unidad },
+      { articuloId: insumoGastado, unidadId: e.unidades.libra },
+    ]);
+
+    expect([await ver('estado-de-costo'), await ver('costo-y-margen')]).toEqual(antes);
   });
 });
 
