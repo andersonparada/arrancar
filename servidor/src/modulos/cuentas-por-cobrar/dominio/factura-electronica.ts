@@ -48,7 +48,12 @@ export interface FacturaElectronicaDto {
   notas?: NotaDeDevolucion[];
 }
 
-export type DevolucionPedidaAlCertificador = AnulacionPedidaAlCertificador;
+export type DevolucionPedidaAlCertificador = AnulacionPedidaAlCertificador & {
+  /** La nota rechazada que ya se dijo que no se va a repetir. */
+  descartada?: true;
+  /** La nota rechazada que todavía se puede descartar. */
+  descartable?: true;
+};
 
 export interface NotaDeDevolucion {
   tramiteId: string;
@@ -63,6 +68,8 @@ export interface AnulacionPedidaAlCertificador {
   porQueFalta: string | null;
   /** Mientras se espera a la SAT: por qué no va a avanzar sola. */
   atasco?: AtascoDeLaAnulacion;
+  /** La que la SAT no aceptó y nadie ha marcado como vista. */
+  porEntender?: true;
 }
 
 export interface MomentoDeLaFactura {

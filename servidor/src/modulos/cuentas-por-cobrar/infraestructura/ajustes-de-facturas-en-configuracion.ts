@@ -2,6 +2,7 @@ import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
 import type { AjustesDeFacturas } from '../aplicacion/puertos/puertos-de-certificacion-de-venta.js';
 import type { PlazoDeEmision } from '../dominio/plazo-de-emision.js';
+import type { InteresSobreLoExento } from '../dominio/nota-de-venta.js';
 import type { NitEnVentasMenores } from '../dominio/receptor-de-factura.js';
 
 export class AjustesDeFacturasEnConfiguracion implements AjustesDeFacturas {
@@ -26,6 +27,11 @@ export class AjustesDeFacturasEnConfiguracion implements AjustesDeFacturas {
   async identificacionDelSaldo({ cuentaId, empresaId }: Operador): Promise<'avisar' | 'exigir'> {
     const clave = 'cuentas-por-cobrar.devoluciones.identificacion_del_saldo';
     return (await configuracion.lector.obtener(clave, { cuentaId, empresaId })) as 'avisar' | 'exigir';
+  }
+
+  async interesSobreLoExento({ cuentaId, empresaId }: Operador): Promise<InteresSobreLoExento> {
+    const clave = 'cuentas-por-cobrar.intereses.sobre_lo_exento';
+    return (await configuracion.lector.obtener(clave, { cuentaId, empresaId })) as InteresSobreLoExento;
   }
 
   async nitEnVentasMenores({ cuentaId, empresaId }: Operador): Promise<NitEnVentasMenores> {

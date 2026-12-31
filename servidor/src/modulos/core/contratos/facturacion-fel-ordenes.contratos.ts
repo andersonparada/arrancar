@@ -60,6 +60,8 @@ export interface SolicitudDelDocumento {
   conexionDetenida: boolean;
   tienePdf: boolean;
   tieneXml: boolean;
+  /** Rechazada que ya se corrigió, se descartó o cuyo documento se anuló. */
+  atendida: boolean;
 }
 
 export interface ArchivoDeFactura {
@@ -119,6 +121,15 @@ declare module './mediador.contratos.js' {
       datos: Record<string, never>;
       respuesta: { numero: number; texto: string }[];
     };
+    /**
+     * La bandeja de la SAT pregunta cuáles de esas autorizaciones son de una factura rechazada que ya tiene su
+     * sustituta certificada: registrarlas sería un segundo ingreso. Responde también con el módulo apagado.
+     */
+    'facturacion-fel.sustituidas': {
+      datos: { autorizaciones: string[] };
+      /** `sustituta` es la «serie-número» que la reemplazó. */
+      respuesta: { autorizacion: string; sustituta: string }[];
+    };
     'facturacion-fel.describir_documentos': {
       datos: { recurso: string; documentoIds: string[] };
       respuesta: { documentoId: string; referencia: string }[] | null;
@@ -135,7 +146,11 @@ declare module './mediador.contratos.js' {
      * Antes de corregir o anular un documento sin factura: cancela su solicitud de emisión si todavía no salió y da por
      * atendidas las rechazadas. Si ya salió, o el rechazo todavía no se le entregó al dueño, no deja.
      */
-    'facturacion-fel.cerrar_del_documento': { datos: DuenoDeSolicitud; respuesta: { reemplazaAId: string | null } };
+    'facturacion-fel.cerrar_del_documento': {
+      /** De emisión, si no se dice otra. */
+      datos: DuenoDeSolicitud & { operacion?: 'emitir' | 'anular' };
+      respuesta: { reemplazaAId: string | null };
+    };
     'facturacion-fel.estado': { datos: { solicitudId: string }; respuesta: EstadoDeLaSolicitudFel };
     /** La solicitud más nueva del documento (de emisión, si no se dice otra); `null` si nunca se pidió. */
     'facturacion-fel.estado_del_documento': {

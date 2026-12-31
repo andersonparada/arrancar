@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../../core/compartido/aplicacion/operador.js';
+import type { SolicitudDelDocumento } from '../../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import { atascoDeLaAnulacion } from '../../../../dominio/atasco-de-la-anulacion.js';
 import {
   facturaElectronicaDe,
@@ -32,6 +33,10 @@ const sePuedeDevolver = (
   if (!ENTREGADA_Y_CERTIFICADA(venta) || venta.rechazadaPorLaSat || devolucion?.estado === 'en_tramite') return false;
   return !anulacion || anulacion.estado === 'rechazado' || anulacion.estado === 'hecho';
 };
+
+/** La que la SAT no aceptó y nadie ha visto; la cancelada sin salir no pide nada. */
+const porEntenderDe = (solicitud: SolicitudDelDocumento | null): { porEntender?: true } =>
+  solicitud?.estado === 'rechazada' && !solicitud.atendida ? { porEntender: true } : {};
 
 export interface DependenciasDeLectura {
   modulos: { estanActivos(operador: Operador): Promise<boolean> };
@@ -80,8 +85,10 @@ export class LectorDeFacturaElectronica implements FacturaElectronicaDeVentas {
     const tramite = await tramites.ultimoDeLaVenta(ventaId, 'anular_venta');
     if (!tramite) return null;
     const { estado, porQueFalta } = tramite;
-    if (!TRAMITE_EN_ESPERA.includes(estado)) return { estado, porQueFalta };
-    const atasco = atascoDeLaAnulacion(await facturas.solicitudDeAnulacion(operador, ventaId));
+    if (estado !== 'rechazado' && !TRAMITE_EN_ESPERA.includes(estado)) return { estado, porQueFalta };
+    const solicitud = await facturas.solicitudDeAnulacion(operador, ventaId);
+    if (estado === 'rechazado') return { estado, porQueFalta, ...porEntenderDe(solicitud) };
+    const atasco = atascoDeLaAnulacion(solicitud);
     return { estado, porQueFalta, ...(atasco && { atasco }) };
   }
 }

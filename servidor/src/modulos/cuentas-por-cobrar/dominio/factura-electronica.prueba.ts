@@ -27,6 +27,7 @@ const solicitud: SolicitudDelDocumento = {
   conexionDetenida: false,
   tienePdf: false,
   tieneXml: false,
+  atendida: false,
 };
 
 const de = (cambios: Partial<VentaConCertificadorLeida> = {}, otra: Partial<SolicitudDelDocumento> = {}) =>

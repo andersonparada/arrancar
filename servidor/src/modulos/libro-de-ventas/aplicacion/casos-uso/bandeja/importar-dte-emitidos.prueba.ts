@@ -67,6 +67,7 @@ describe('ImportarDteEmitidos', () => {
   let lotes: RepositorioDeLotesEnMemoria;
   let consultas: ConsultasParaImportarEnMemoria;
   let empresa: DatosDeLaEmpresaEnMemoria;
+  let sustituidas: Map<string, string>;
   const importar = (contenido: Buffer) =>
     new ImportarDteEmitidos({
       unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -77,6 +78,7 @@ describe('ImportarDteEmitidos', () => {
       lotes,
       carga: new RepositorioParaImportarEnMemoria(filas),
       consultas,
+      sustituidas: { entre: async () => sustituidas },
       auditoria,
     }).ejecutar(operador, { archivo: contenido, nombreDelArchivo: 'emitidos.xls' });
   const guardada = (n: number) =>
@@ -85,6 +87,7 @@ describe('ImportarDteEmitidos', () => {
   beforeEach(() => {
     lotes = new RepositorioDeLotesEnMemoria();
     consultas = new ConsultasParaImportarEnMemoria();
+    sustituidas = new Map();
     empresa = new DatosDeLaEmpresaEnMemoria();
   });
 

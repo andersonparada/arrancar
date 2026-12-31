@@ -34,6 +34,10 @@ export function conInteres(nota: NotaPedida, interes: boolean, pendiente: string
 
 type ReglasDeLaVenta = Pick<NotasDeLaVenta, 'interesPendiente' | 'lineasPorElegir'>;
 
+/** El interés es de toda la venta: no pide línea. */
+const faltaLaLinea = ({ interes, lineaId }: NotaPedida, porElegir: readonly unknown[]) =>
+  porElegir.length > 0 && !interes && !lineaId;
+
 export function faltasDeLaNota(nota: NotaPedida, datos: ReglasDeLaVenta): Record<string, string> {
   const { interesPendiente: pendiente, lineasPorElegir } = datos;
   const faltas: Record<string, string> = {};
@@ -43,7 +47,7 @@ export function faltasDeLaNota(nota: NotaPedida, datos: ReglasDeLaVenta): Record
   }
   if (nota.motivo.trim().length < 5) faltas.motivo = 'Escriba por qué (al menos 5 letras).';
   if (!nota.conceptoDeIngresoId) faltas.conceptoDeIngresoId = 'Elija el concepto de ingreso.';
-  if (lineasPorElegir.length > 0 && !nota.lineaId) faltas.lineaId = 'Elija la línea que corrige.';
+  if (faltaLaLinea(nota, lineasPorElegir)) faltas.lineaId = 'Elija la línea que corrige.';
   return faltas;
 }
 
@@ -64,9 +68,12 @@ export function confirmacionDeLaNota(nota: NotaPedida, revision: RevisionDeNota)
   return { titulo: `Pedir la ${nombre.toLowerCase()}`, mensaje: partes.join(' '), textoConfirmar: 'Pedir la nota' };
 }
 
-export function estadoDeLaNotaDeVenta({ estado, rechazo }: NotaDeVenta): string {
+export function estadoDeLaNotaDeVenta({ estado, rechazo, descartable }: NotaDeVenta): string {
   if (estado === 'en_tramite') return 'Esperando al certificador: todavía no cambia nada.';
-  if (estado === 'rechazada') return `No se emitió${rechazo ? `: ${rechazo}` : ''}. No cambió nada.`;
+  if (estado === 'rechazada') {
+    const cierre = descartable === false ? ' Ya no pide atención.' : '';
+    return `No se emitió${rechazo ? `: ${rechazo}` : ''}. No cambió nada.${cierre}`;
+  }
   return 'Certificada';
 }
 

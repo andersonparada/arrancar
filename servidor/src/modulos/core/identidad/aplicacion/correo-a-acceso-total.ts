@@ -23,6 +23,8 @@ export interface PedidoDeCorreo {
   redactar: (quien: string) => Promise<MensajeSinDestinatarios>;
   /** Quien no necesita enterarse por correo de lo que él mismo hizo. */
   excepto?: string;
+  /** Reduce los destinatarios; si no queda ninguno a quien escribirle, va a todos. */
+  preferir?: (ids: string[]) => Promise<string[]>;
 }
 
 /**
@@ -32,14 +34,20 @@ export interface PedidoDeCorreo {
 export class CorreoAAccesoTotal {
   constructor(private readonly dependencias: DependenciasDeCorreoAAccesoTotal) {}
 
-  async enviar(operador: Operador, { redactar, excepto }: PedidoDeCorreo): Promise<void> {
-    const ids = await this.dependencias.avisos.conAccesoTotal(operador.cuentaId);
-    const destinatarios = await this.direcciones(ids.filter((id) => id !== excepto));
+  async enviar(operador: Operador, pedido: PedidoDeCorreo): Promise<void> {
+    const { redactar } = pedido;
+    const destinatarios = await this.aQuienes(operador, pedido);
     if (destinatarios.length === 0) return;
     const mensaje = await redactar(await this.quien(operador));
     for (let desde = 0; desde < destinatarios.length; desde += MAXIMO_DE_DESTINATARIOS) {
       await this.enviarTanda(operador, mensaje, destinatarios.slice(desde, desde + MAXIMO_DE_DESTINATARIOS));
     }
+  }
+
+  private async aQuienes(operador: Operador, { excepto, preferir }: PedidoDeCorreo) {
+    const todos = (await this.dependencias.avisos.conAccesoTotal(operador.cuentaId)).filter((id) => id !== excepto);
+    const preferidos = preferir ? await this.direcciones(await preferir(todos)) : [];
+    return preferidos.length > 0 ? preferidos : this.direcciones(todos);
   }
 
   /** Si la tanda no cabe en el cupo, va de uno en uno: el tope de una dirección no calla a las demás. */

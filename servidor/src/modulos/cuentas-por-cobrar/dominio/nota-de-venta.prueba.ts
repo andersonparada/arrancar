@@ -5,6 +5,7 @@ import {
   lineasPorElegir,
   razonParaNoHacerNota,
   tipoDeNotaDeVenta,
+  avisosDelTratamientoDelInteres,
   tratamientoDeLaNota,
   type VentaParaNota,
 } from './nota-de-venta.js';
@@ -93,5 +94,25 @@ describe('una nota de débito mayor que la factura', () => {
     expect(avisosDelMonto('debito', 112001, 112000)[0]).toContain('revise que no sobre un cero');
     expect(avisosDelMonto('debito', 112000, 112000)).toEqual([]);
     expect(avisosDelMonto('rebaja', 500000, 112000)).toEqual([]);
+  });
+});
+
+describe('el IVA del interés', () => {
+  const gravada = linea({ lineaId: 'g' });
+  const exenta = linea({ lineaId: 'e', claseFiscal: 'exenta', escenarioDeExencion: 9 });
+
+  it('hereda el de la venta; si mezcla, va todo como gravado sin preguntar la línea', () => {
+    expect(tratamientoDeLaNota([exenta], null, true)).toEqual({ claseFiscal: 'exenta', escenarioDeExencion: 9 });
+    expect(tratamientoDeLaNota([gravada, exenta], 'e', true)).toEqual({
+      claseFiscal: 'gravada',
+      escenarioDeExencion: null,
+    });
+    expect(avisosDelTratamientoDelInteres([gravada, exenta], 'heredar')[0]).toContain('como gravado');
+  });
+
+  it('sobre lo exento avisa que lo confirme con su contador, o manda a factura aparte si la empresa lo grava', () => {
+    expect(avisosDelTratamientoDelInteres([exenta], 'heredar')[0]).toContain('contador');
+    expect(() => avisosDelTratamientoDelInteres([exenta], 'gravar')).toThrow('factura aparte');
+    expect(avisosDelTratamientoDelInteres([gravada], 'gravar')).toEqual([]);
   });
 });

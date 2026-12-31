@@ -74,6 +74,12 @@ function guardar(credenciales: Record<string, string> = { llave: 'super-secreta'
   });
 }
 
+const cierre = ({ rechazadas = 0, formas = 0 } = {}) =>
+  new CerrarConexion({
+    ...comunes(),
+    solicitudes: { contarSinResolver: async () => 0, contarRechazadasSinResolver: async () => rechazadas },
+    formas: { de: async () => Array.from({ length: formas }, () => ({ nombre: 'F', tipoDte: 'FACT', activa: false })) },
+  });
 const probar = () => new ProbarConexion({ ...comunes(), cifrador }).ejecutar(operador, { conexionId: 'c1' });
 const activar = () =>
   new ActivarConexion({ ...comunes(), reloj: new RelojFijo('2027-01-04') }).ejecutar(operador, {
@@ -126,7 +132,7 @@ describe('conexiones', () => {
     [
       'cerrar la conexión',
       () =>
-        new CerrarConexion({ ...comunes(), solicitudes: { contarSinResolver: async () => 0 } }).ejecutar(operador, {
+        cierre().ejecutar(operador, {
           conexionId: 'c1',
         }),
       'no se puede probar',
@@ -154,7 +160,7 @@ describe('conexiones', () => {
   it('cerrar borra las credenciales, deja rastro y ya no admite cambios', async () => {
     await guardar();
 
-    await new CerrarConexion({ ...comunes(), solicitudes: { contarSinResolver: async () => 0 } }).ejecutar(operador, {
+    await cierre().ejecutar(operador, {
       conexionId: 'c1',
     });
 
@@ -164,6 +170,19 @@ describe('conexiones', () => {
       anterior: { credencialesBorradas: ['llave'] },
     });
     await expect(guardar()).rejects.toThrow(expect.objectContaining({ codigo: 'conexion_no_disponible' }));
+  });
+
+  it('con facturas rechazadas sin resolver solo cierra si otra activa puede sustituirlas', async () => {
+    const otra = conexionDePrueba({ id: 'c2', uso: 'operacion', estado: 'activa' });
+    const cerrar = (formas: number) => cierre({ rechazadas: 2, formas }).ejecutar(operador, { conexionId: 'c1' });
+    const conRechazadas = expect.objectContaining({ codigo: 'conexion_con_rechazadas_sin_resolver' });
+
+    await expect(cerrar(0)).rejects.toThrow(conRechazadas);
+    repositorio.conexiones = [...repositorio.conexiones, otra];
+    await expect(cerrar(1)).rejects.toThrow(conRechazadas);
+    await cerrar(0);
+
+    expect(repositorio.conexiones[0]).toMatchObject({ estado: 'cerrada' });
   });
 
   it('al rotar la llave recifra lo de cada empresa y cuenta lo que no pudo', async () => {

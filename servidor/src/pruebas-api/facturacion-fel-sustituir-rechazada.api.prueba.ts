@@ -124,6 +124,11 @@ describe('sustituir una factura que ya estaba en la bandeja de la SAT', () => {
     expect(await enLaBandeja((await certificadaDe(venta.ventaId)).autorizacion)).toMatchObject({
       estado: 'registrado',
     });
+
+    // Un archivo posterior trae la rechazada como vigente: no puede quedar como pendiente de registrar.
+    await importar(venta);
+
+    expect(await enLaBandeja(venta.autorizacion)).toMatchObject({ estado: 'descartado', restaurable: false });
   });
 });
 

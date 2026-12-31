@@ -35,6 +35,8 @@ export interface FacturaElectronica {
     porQueFalta: string | null;
     /** Por qué no va a avanzar sola mientras se espera a la SAT. */
     atasco?: { explicacion: string; anuladaEnLaSat: boolean };
+    /** La que la SAT no aceptó y nadie ha marcado como vista. */
+    porEntender?: true;
   } | null;
   /** Se puede devolver de ella (el permiso se revisa aparte). */
   puedeDevolver?: boolean;
@@ -43,6 +45,9 @@ export interface FacturaElectronica {
     estado: 'en_tramite' | 'por_completar' | 'rechazado';
     porQueFalta: string | null;
     atasco?: { explicacion: string; anuladaEnLaSat: boolean };
+    /** Rechazada que todavía se puede descartar, o la que ya se descartó. */
+    descartable?: true;
+    descartada?: true;
   } | null;
   /** Las notas de crédito ya certificadas. */
   notas?: NotaCertificada[];
@@ -104,6 +109,15 @@ export class ApiFacturaElectronica {
   /** La factura que reemplaza a la que la SAT rechazó, con los mismos datos. */
   sustituir(ventaId: string) {
     return this.http.crear<Venta>(`${VENTAS}/${ventaId}/sustituir-factura`, {});
+  }
+
+  /** «Entendido»: se vio que la SAT no aceptó la anulación. */
+  entenderAnulacion(ventaId: string) {
+    return this.http.crear<void>(`${VENTAS}/${ventaId}/anulacion-rechazada/entendido`, {});
+  }
+
+  descartarDevolucion(ventaId: string, datos: { motivo: string; mercaderiaEnBodega: boolean }) {
+    return this.http.crear<void>(`${VENTAS}/${ventaId}/devolucion-rechazada/descartar`, datos);
   }
 
   corregir(ventaId: string, correccion: CorreccionDeFactura) {

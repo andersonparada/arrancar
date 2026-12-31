@@ -4,6 +4,7 @@ import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centa
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import {
   avisosDelMonto,
+  avisosDelTratamientoDelInteres,
   exigirInteresDeLaNota,
   lineasPorElegir,
   NotaDeVentaNoAdmitida,
@@ -32,6 +33,14 @@ export interface NotaPreparada {
 export interface PedidoPorPreparar {
   pedido: PedidoDeNotaDeVenta;
   asignaciones: AsignacionesDelUsuario;
+}
+
+async function avisosDelIva(
+  { ajustes }: DependenciasDeNotasDeVenta,
+  operador: Operador,
+  { detalle }: SituacionDeLaVenta,
+): Promise<string[]> {
+  return avisosDelTratamientoDelInteres(detalle.lineas, await ajustes.interesSobreLoExento(operador));
 }
 
 /** El cargo queda tomado antes de calcular: nadie más cobra ni perdona ese interés mientras se pide. */
@@ -122,7 +131,8 @@ export async function prepararLaNota(
   if (situacion.razon) throw new NotaDeVentaNoAdmitida(situacion.razon);
   const conceptos = await dependencias.conceptos.listar();
   if (!conceptos.some((c) => c.id === conceptoDeIngresoId)) throw new RecursoNoEncontrado('El concepto de ingreso');
-  tratamientoDeLaNota(situacion.detalle.lineas, lineaId);
+  tratamientoDeLaNota(situacion.detalle.lineas, lineaId, datos.pedido.interes);
+  const delIva = datos.pedido.interes ? await avisosDelIva(dependencias, operador, situacion) : [];
   const montoCentavos = aCentavos(monto);
   const hoy = await dependencias.reloj.hoy(operador);
   const interes = await exigirInteres(dependencias, operador, { ...datos, situacion, hoy, montoCentavos });
@@ -131,6 +141,6 @@ export async function prepararLaNota(
   const preparada = { situacion, tipoDte, montoCentavos, hoy };
   const aviso = await revisarElSaldoQueDejaria(dependencias, operador, { ...datos, situacion, montoCentavos });
   const revision = await revisionEnElLibro(dependencias, operador, { ...datos, ...preparada });
-  const avisos = aviso ? [...revision.avisos, aviso] : revision.avisos;
+  const avisos = [...delIva, ...revision.avisos, ...(aviso ? [aviso] : [])];
   return { ...preparada, interes, revision: { ...revision, avisos } };
 }

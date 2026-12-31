@@ -34,7 +34,7 @@ function lineaDeLaNota({ situacion, montoCentavos, motivo, interes, lineaId }: N
     descuentoCentavos: 0,
     totalCentavos: montoCentavos,
     conceptoDeIngresoId: null,
-    ...tratamientoDeLaNota(situacion.detalle.lineas, lineaId),
+    ...tratamientoDeLaNota(situacion.detalle.lineas, lineaId, interes),
   });
 }
 
@@ -95,5 +95,5 @@ export const lineaDelLibro = (
   conceptoDeIngresoId: datos.conceptoDeIngresoId,
   descripcion: datos.interes ? DESCRIPCION_DEL_INTERES : datos.motivo.slice(0, LARGO_DEL_MOTIVO),
   totalCentavos: datos.montoCentavos,
-  claseFiscal: tratamientoDeLaNota(detalle.lineas, datos.lineaId).claseFiscal,
+  claseFiscal: tratamientoDeLaNota(detalle.lineas, datos.lineaId, datos.interes).claseFiscal,
 });

@@ -90,6 +90,41 @@ describe('nota de débito', () => {
   });
 });
 
+describe('nota rechazada que no se repite', () => {
+  async function rechazada() {
+    const venta = await venderANit();
+    const pedida = await dueno().post(notasDe(venta.id), await nota(venta.id));
+    motor.certificador.emitir = async () => ({
+      resultado: 'rechazado',
+      ...{ codigo: 'SIM-RECHAZO', mensaje: 'La SAT no la admite.', respuesta: Buffer.from('{}') },
+    });
+    await trabajar(motor);
+    return { venta, notaId: pedida.cuerpo.id as string };
+  }
+  const atendidas = (ventaId: string) =>
+    contexto(ventaId).then(({ notas: lista }) => lista.map((una: { descartable: boolean }) => una.descartable));
+
+  it('«No la voy a repetir» la saca de lo pendiente, con motivo y una sola vez', async () => {
+    const { venta, notaId } = await rechazada();
+    const descartar = () => dueno().post(`${notasDe(venta.id)}/${notaId}/descartar`, { motivo: 'Ya no se cobra' });
+    expect(await atendidas(venta.id)).toEqual([true]);
+
+    expect((await descartar()).estado).toBe(204);
+
+    expect(await atendidas(venta.id)).toEqual([false]);
+    expect((await descartar()).cuerpo.error.codigo).toBe('no_hay_rechazo_que_descartar');
+  });
+
+  it('al anular la venta también se cierra', async () => {
+    const { venta } = await rechazada();
+
+    const anulacion = await anular(e, venta, { solicita: e.dueno, cambios: { mercaderia: { volvio: true } } });
+
+    expect(anulacion.estado, JSON.stringify(anulacion.cuerpo)).toBe(200);
+    expect(await atendidas(venta.id)).toEqual([false]);
+  });
+});
+
 describe('repetir el envío', () => {
   it('con la misma clave devuelve la misma nota, también ya certificada; con otro contenido la rechaza', async () => {
     const venta = await venderANit();

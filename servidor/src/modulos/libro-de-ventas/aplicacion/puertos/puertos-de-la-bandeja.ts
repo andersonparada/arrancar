@@ -65,6 +65,12 @@ export interface AutorizacionesRegistradasFuera {
   estaRegistrada(autorizacionFel: string): Promise<boolean>;
 }
 
+/** Lo que Factura electrónica sabe de las facturas que ya se sustituyeron. */
+export interface FacturasSustituidas {
+  /** Autorización de la rechazada → «serie-número» de la que la sustituyó. */
+  entre(operador: Operador, autorizaciones: string[]): Promise<ReadonlyMap<string, string>>;
+}
+
 /** La factura que la SAT rechazó deja su lugar a la sustituta, en el mismo documento del libro. */
 export interface SustitucionEnLaBandeja {
   documentoId: string;

@@ -109,7 +109,8 @@ export function estadoDeLaNota({ devolucion }: FacturaElectronica): string | nul
     return `La nota de crédito ya está emitida, pero falta terminar la devolución.${conPunto(porQueFalta)}`;
   }
   if (estado === 'rechazado') {
-    return `La nota de crédito que se pidió no se emitió y la venta sigue igual.${conPunto(porQueFalta)}`;
+    const cierre = devolucion.descartada ? ' No se va a repetir.' : '';
+    return `La nota de crédito que se pidió no se emitió y la venta sigue igual.${conPunto(porQueFalta)}${cierre}`;
   }
   return atasco?.explicacion ?? 'La nota de crédito se pidió. Nada se mueve hasta que la SAT la certifique.';
 }

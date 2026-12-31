@@ -20,13 +20,14 @@ async function dtoDe(
   operador: Operador,
   nota: NotaDeVentaGuardada,
 ): Promise<NotaDeVentaDto> {
-  const solicitud = nota.estado === 'hecha' ? await facturas.deLaNota(operador, nota.id) : null;
+  const solicitud = nota.estado === 'en_tramite' ? null : await facturas.deLaNota(operador, nota.id);
   const { id, clase, tipoDte, montoCentavos, motivo, interes, estado, rechazo } = nota;
   return {
     ...{ id, clase, tipoDte, motivo, estado, rechazo, monto: deCentavos(montoCentavos), interes: interes !== null },
     documento: solicitud?.serie ? `${solicitud.serie}-${solicitud.numero}` : null,
     tienePdf: !!solicitud?.tienePdf,
     tieneXml: !!solicitud?.tieneXml,
+    descartable: nota.estado === 'rechazada' && solicitud?.atendida === false,
   };
 }
 

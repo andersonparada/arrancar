@@ -84,4 +84,27 @@ describe('con una venta que rechazó el certificador', () => {
     expect((await volverAlPortal()).estado).toBe(204);
     await exigirQueNoSeApague();
   });
+
+  it('cerrar la conexión la cuenta: con ella cerrada no habría por dónde corregirla', async () => {
+    const respuesta = await e.cuenta.propietario.post(`${CONEXIONES}/${e.conexionId}/cerrar`, {});
+
+    expect(respuesta.cuerpo.error?.codigo, JSON.stringify(respuesta.cuerpo)).toBe(
+      'conexion_con_rechazadas_sin_resolver',
+    );
+  });
+
+  it('se corrige y sale por la conexión que quedó solo para consultar; después ya se puede cerrar', async () => {
+    const [rechazada] = await comoPropietario<{ documento_dueno_id: string }>(
+      `select documento_dueno_id from facturacion_fel.solicitudes where empresa_id = $1 and estado = 'rechazada'`,
+      [e.cuenta.empresaId],
+    );
+    motor.certificador.elegirRespuesta(nit, 'certifica');
+
+    const corregida = await e.dueno.post(`${VENTAS}/${rechazada!.documento_dueno_id}/corregir-factura`, {});
+    expect(corregida.estado, JSON.stringify(corregida.cuerpo)).toBeLessThan(300);
+    await trabajar(motor);
+    await darPorEntregadas();
+
+    expect((await e.cuenta.propietario.post(`${CONEXIONES}/${e.conexionId}/cerrar`, {})).estado).toBe(204);
+  });
 });

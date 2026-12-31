@@ -16,4 +16,6 @@ export interface SolicitudesDeUnaConexion {
   porPasar(conexionId: string, tiposDte: readonly string[]): Promise<number>;
   pasar(cambio: { anteriorId: string; nuevaId: string; tiposDte: readonly string[] }): Promise<number>;
   contarSinResolver(conexionId: string): Promise<number>;
+  /** Facturas de venta que el certificador o la SAT rechazaron y nadie corrigió, sustituyó ni anuló. */
+  contarRechazadasSinResolver(conexionId: string): Promise<number>;
 }

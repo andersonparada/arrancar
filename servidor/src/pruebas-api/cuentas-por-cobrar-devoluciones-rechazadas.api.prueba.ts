@@ -11,6 +11,7 @@ import { devolucionesDeLaBase, solicitudesDeNotas, tramiteDe } from './ventas-de
 import { darPorEntregadas, SOLICITUDES, trabajar } from './ventas-anular-certificada.soporte.js';
 import { existenciaDe } from './ventas-con-descarga.soporte.js';
 import { anular } from './ventas-vcj8.soporte.js';
+import { VENTAS } from './ventas-y-cobros.soporte.js';
 
 const entorno = usarEntornoApi();
 const devoluciones = usarDevolucionesCertificadas(entorno);
@@ -55,6 +56,28 @@ describe('la nota rechazada', () => {
     expect(segunda).toMatchObject({ estado: 'pendiente', atendida_en: null });
     const bandeja = await e.dueno.get(SOLICITUDES);
     expect(bandeja.cuerpo.solicitudes).toContainEqual(expect.objectContaining({ id: primera!.id, atendida: true }));
+  });
+
+  it('«No la voy a repetir» pide motivo y la bodega, y solo vale una vez', async () => {
+    const { id, lineaId } = await aNit();
+    const descartar = (cuerpo: object) => e.dueno.post(`${VENTAS}/${id}/devolucion-rechazada/descartar`, cuerpo);
+    const datos = { motivo: 'El cliente ya no la devuelve', mercaderiaEnBodega: false };
+    expect((await devolver(id, pedido(lineaId, '3'))).estado).toBe(200);
+    expect((await descartar(datos)).cuerpo.error.codigo).toBe('no_hay_rechazo_que_descartar');
+    rechazarLaNota();
+    await trabajar(motor);
+    expect((await descartar({ motivo: datos.motivo })).estado).toBe(400);
+    const soporte = await entorno.soporte.post(`${VENTAS}/${id}/devolucion-rechazada/descartar`, datos);
+    expect(soporte.estado).toBeGreaterThanOrEqual(400);
+
+    expect((await descartar(datos)).estado).toBe(204);
+
+    const [rechazada] = await solicitudesDeNotas(id);
+    expect(rechazada!.atendida_en).not.toBeNull();
+    const ficha = (await e.dueno.get(`${VENTAS}/${id}`)).cuerpo.facturaElectronica;
+    expect(ficha.devolucion).toMatchObject({ estado: 'rechazado', descartada: true });
+    expect((await descartar(datos)).cuerpo.error.codigo).toBe('no_hay_rechazo_que_descartar');
+    expect((await devolver(id, pedido(lineaId, '3'))).cuerpo.estado).toBe('pedida');
   });
 
   it('si la rechazan y se anula la venta en vez de repetirla, la rechazada queda atendida', async () => {

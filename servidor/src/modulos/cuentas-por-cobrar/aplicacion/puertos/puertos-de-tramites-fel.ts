@@ -96,6 +96,8 @@ export interface AnulacionesDelCertificador {
   ): Promise<{ avisos: string[] }>;
   /** @returns la solicitud de anulación; sale al confirmar la transacción. */
   pedir(operador: Operador, anulacion: { ventaId: string; motivo: string; anuladoEn: string }): Promise<string>;
+  /** Las anulaciones que la SAT no aceptó dejan de pedir atención: alguien las vio o se pide otra. */
+  atenderRechazadas(operador: Operador, ventaId: string): Promise<void>;
   /** Si la solicitud se canceló sin salir: nadie va a contestar. */
   seCancelo(operador: Operador, solicitudId: string): Promise<boolean>;
 }

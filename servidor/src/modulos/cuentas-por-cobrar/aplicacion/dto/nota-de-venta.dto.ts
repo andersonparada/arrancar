@@ -36,6 +36,8 @@ export interface NotaDeVentaDto {
   documento: string | null;
   tienePdf: boolean;
   tieneXml: boolean;
+  /** Rechazada que todavía pide repetirse o decir que no se va a repetir. */
+  descartable: boolean;
 }
 
 export interface NotasDeLaVentaDto {

@@ -2,6 +2,7 @@ import { AJUSTES_DE_NIT_EN_VENTAS_MENORES } from './dominio/receptor-de-factura.
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { CONFIGURACION_DE_CARTERA } from './configuracion-de-cartera.js';
+import { AVISO_DE_ANULACION } from './configuracion-del-aviso-de-anulacion.js';
 import { CONFIGURACION_DE_INTERESES } from './configuracion-de-intereses.js';
 import { AYUDA_DE_PRESCRIPCION } from './dominio/reportes-de-cartera/prescripcion.js';
 
@@ -195,11 +196,15 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
   }),
 ];
 
-/** Variables de Ventas y cobros: solo en los niveles empresa e instalación (nunca en el de la cuenta). */
+/**
+ * Variables de Ventas y cobros: en los niveles empresa e instalación. La única de cuenta es el aviso de
+ * anulaciones, porque el representante del usuario pidió que la cuenta decida quién recibe ese correo.
+ */
 export const configuracionDeCuentasPorCobrar: readonly DefinicionConfiguracion[] = [
   ...CONTROLES_DE_EMPRESA,
   ...CONTROLES_DE_DEVOLUCION,
   ...TOPES_DE_INSTALACION,
+  AVISO_DE_ANULACION,
   ...CONFIGURACION_DE_CARTERA,
   ...CONFIGURACION_DE_INTERESES,
 ];

@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { SolicitudesDeUnaConexion } from '../../aplicacion/puertos/cambio-de-certificador.js';
 import { TIPOS_DE_NOTA } from '../../dominio/conexion.js';
@@ -16,6 +16,27 @@ const sinEnviar = (conexionId: string, tiposDte: readonly string[]) =>
     notInArray(solicitudes.tipoDte, [...TIPOS_DE_NOTA]),
   );
 
+/** Si el mismo documento tiene una emisión posterior que cumpla la condición. */
+const hayPosterior = (condicion: SQL) => sql`exists (select 1 from ${solicitudes} n
+  where n.recurso_dueno = ${solicitudes.recursoDueno} and n.documento_dueno_id = ${solicitudes.documentoDuenoId}
+    and n.operacion = 'emitir' and n.creado_en > ${solicitudes.creadoEn} and ${condicion})`;
+
+/** La misma regla que impide apagar el módulo, para las facturas de venta; las notas rechazadas no cuentan. */
+const rechazadaSinResolver = and(
+  eq(solicitudes.recursoDueno, 'cuentas-por-cobrar.ventas'),
+  eq(solicitudes.operacion, 'emitir'),
+  eq(solicitudes.clase, 'documento'),
+  notInArray(solicitudes.tipoDte, [...TIPOS_DE_NOTA]),
+  or(
+    and(
+      eq(solicitudes.aceptacion, 'rechazada'),
+      isNull(solicitudes.anuladoEn),
+      sql`not ${hayPosterior(sql`n.estado = 'certificada'`)}`,
+    ),
+    and(eq(solicitudes.estado, 'rechazada'), isNull(solicitudes.atendidaEn), sql`not ${hayPosterior(sql`true`)}`),
+  ),
+);
+
 export class SolicitudesDeUnaConexionDrizzle
   extends RepositorioDeSolicitudesDrizzle
   implements SolicitudesDeUnaConexion
@@ -26,6 +47,14 @@ export class SolicitudesDeUnaConexionDrizzle
       .select({ total: count() })
       .from(solicitudes)
       .where(sinEnviar(conexionId, tiposDte));
+    return fila!.total;
+  }
+
+  async contarRechazadasSinResolver(conexionId: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: count() })
+      .from(solicitudes)
+      .where(and(eq(solicitudes.conexionId, conexionId), rechazadaSinResolver));
     return fila!.total;
   }
 

@@ -15,6 +15,9 @@ export interface ConocimientoPrevio {
   /** Autorización → documento de esta empresa que la ocupa. */
   documentosQueOcupan: ReadonlyMap<string, string>;
   registradasEnOtraEmpresa: ReadonlySet<string>;
+  /** Autorización de una rechazada ya sustituida → «serie-número» de la sustituta. */
+  sustituidas: ReadonlyMap<string, string>;
+  usuarioId: string;
   clientesPorNit: ReadonlyMap<string, ClientePorNit>;
 }
 
@@ -74,6 +77,14 @@ function situarFila(fila: DteEmitido, conocimiento: ConocimientoPrevio): void {
   }
 }
 
+/** La rechazada que llega después de sustituida entra descartada, nunca como pendiente. */
+function apartarLaSustituida(fila: DteEmitido, { sustituidas, usuarioId }: ConocimientoPrevio): void {
+  const sustituta = sustituidas.get(fila.instantanea().autorizacionFel);
+  if (sustituta && fila.estado === 'pendiente') {
+    fila.descartarPorSustitucion(sustituta, { por: usuarioId, en: new Date() });
+  }
+}
+
 function filaNueva(datos: DatosDelDte, conocimiento: ConocimientoPrevio): DteEmitido {
   const cliente = datos.tipoDeIdentificacion === 'cf' ? undefined : conocimiento.clientesPorNit.get(datos.nitReceptor);
   const fila = DteEmitido.crear({
@@ -83,6 +94,7 @@ function filaNueva(datos: DatosDelDte, conocimiento: ConocimientoPrevio): DteEmi
     borrador: { clienteId: cliente?.activo ? cliente.id : null },
   });
   situarFila(fila, conocimiento);
+  apartarLaSustituida(fila, conocimiento);
   return fila;
 }
 

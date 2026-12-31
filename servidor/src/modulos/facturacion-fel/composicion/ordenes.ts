@@ -44,6 +44,9 @@ function atenderLecturas({ unidadDeTrabajo }: DependenciasCompartidas): void {
   mediador.responder(modulo, 'facturacion-fel.xml_guardado', (datos, operador) =>
     factura.archivo(operador, { ...datos, tipo: 'xml' }),
   );
+  mediador.responder(modulo, 'facturacion-fel.sustituidas', ({ autorizaciones }, operador) =>
+    factura.sustituidas(operador, autorizaciones),
+  );
   mediador.atender(modulo, 'facturacion-fel.estado_del_documento', (datos, operador) =>
     factura.estado(operador, datos),
   );

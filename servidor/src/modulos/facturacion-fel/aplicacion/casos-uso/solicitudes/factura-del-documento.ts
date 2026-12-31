@@ -38,6 +38,11 @@ export class FacturaDelDocumento {
     });
   }
 
+  sustituidas(operador: Operador, autorizaciones: string[]) {
+    const { unidadDeTrabajo, facturas } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, () => facturas.sustituidas(autorizaciones));
+  }
+
   archivo(operador: Operador, pedido: DuenoDeSolicitud & { tipo: 'pdf' | 'xml' }): Promise<ArchivoDeFactura | null> {
     const { unidadDeTrabajo, facturas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {

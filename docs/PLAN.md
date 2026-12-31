@@ -9298,6 +9298,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   vacaciones si el finiquito paga aguinaldo o Bono 14; el mensaje de falta de historia dice que se puede aprobar antes la
   planilla ordinaria. Lo aprobado no cambia. Sin migraciones, permisos ni rutas nuevas. Detalle y pendientes en
   `docs/modulos/diseno-planilla.md`, «DET-5C».
+- **31/12/2026. Factura electrónica C17 (FEL-17, en parte).** La nota rechazada se puede descartar y la anulación
+  rechazada espera «Entendido»; el interés por mora hereda el tratamiento de la venta (ajustable); cerrar una conexión
+  cuenta las facturas rechazadas; el correo de anulación llega a todo el acceso total (ajustable); la rechazada ya
+  sustituida entra descartada a la bandeja. Sin migraciones ni permisos nuevos. Faltan, antes de un cliente que
+  certifique de verdad, el cierre con motivo, la sustitución en otro mes y la nota rechazada por la SAT. Detalle en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C17».
 - **31/12/2026. DET-5B (comisiones en vacaciones y finiquito).** Según el dictamen laboral: sexta parte de la comisión del
   finiquito y su entrada en los promedios, ventana por aniversario para los años pendientes, historia incompleta avisada
   (con motivo al aprobar; solo comisión sin historia no se aprueba) y «con su sueldo» impedido a quien comisiona (el

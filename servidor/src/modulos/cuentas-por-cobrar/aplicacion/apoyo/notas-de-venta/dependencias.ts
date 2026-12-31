@@ -9,6 +9,7 @@ import type {
   SolicitudDelDocumento,
 } from '../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
+import type { InteresSobreLoExento } from '../../../dominio/nota-de-venta.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type {
   AjustesDeFacturas,
@@ -63,6 +64,7 @@ export interface DependenciasDeNotasDeVenta {
   ajustes: Pick<AjustesDeFacturas, 'topeDeConsumidorFinalCentavos'> & {
     notasAConsumidorFinal(operador: Operador): Promise<boolean>;
     identificacionDelSaldo(operador: Operador): Promise<'avisar' | 'exigir'>;
+    interesSobreLoExento(operador: Operador): Promise<InteresSobreLoExento>;
   };
   consultasDeDocumentos: Pick<ConsultasDeDocumentos, 'buscar'>;
   saldoMarcado: Pick<SaldosDeDevolucionesDeVenta, 'marcadoDeLaVenta'>;

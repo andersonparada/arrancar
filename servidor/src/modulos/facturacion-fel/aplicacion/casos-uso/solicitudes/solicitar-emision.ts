@@ -19,6 +19,16 @@ interface Dependencias {
   despertador: DespertadorDelEnvio;
 }
 
+/** @throws ConexionNoDisponible, diciendo qué hacer si la conexión ya está cerrada. */
+function exigirQueFacture(conexion: Conexion, tambienRetirada: boolean): void {
+  if (conexion.estado === 'cerrada') {
+    throw new ConexionNoDisponible(
+      'La conexión de esa venta está cerrada: anule la venta, o active una conexión y póngala en la forma de venta.',
+    );
+  }
+  exigirEstado(conexion, tambienRetirada ? ['activa', 'solo_consulta'] : ['activa'], 'usar para facturar');
+}
+
 /** Encola la certificación dentro de la transacción del dueño; no llama al certificador. */
 export class SolicitarEmision {
   constructor(private readonly dependencias: Dependencias) {}
@@ -30,7 +40,7 @@ export class SolicitarEmision {
       if (pedido.reemplazaAId) await this.dependencias.solicitudes.marcarSustituida(pedido.reemplazaAId);
       const anterior = await this.yaPedida(pedido);
       if (anterior) return { solicitudId: anterior };
-      const conexion = await this.exigirConexionDeOperacion(pedido, await this.sustituyeUnaRechazada(pedido));
+      const conexion = await this.exigirConexionDeOperacion(pedido, await this.corrigeUnaRechazada(pedido));
       const preparado = await this.preparar(pedido, conexion);
       return { solicitudId: await this.encolar(pedido, preparado) };
     });
@@ -57,22 +67,22 @@ export class SolicitarEmision {
     throw new SolicitudEnCurso('Ese documento ya tiene una factura en trámite con otros datos.');
   }
 
-  private sustituyeUnaRechazada({ recurso, documentoId }: PedidoDeEmision): Promise<boolean> {
+  /** La que sustituye a una que rechazó la SAT, o la corrección de una que ya se había enviado por esa conexión. */
+  private corrigeUnaRechazada({ recurso, documentoId, conexionId }: PedidoDeEmision): Promise<boolean> {
     const dueno = { recursoDueno: recurso, documentoDuenoId: documentoId, operacion: 'emitir' as const };
-    return this.dependencias.solicitudes.hayRechazadaPorLaSat(dueno);
+    return this.dependencias.solicitudes.hayRechazada(dueno, conexionId);
   }
 
   private async exigirConexionDeOperacion(
     { conexionId, documento }: PedidoDeEmision,
-    sustituye = false,
+    corrige = false,
   ): Promise<Conexion> {
     const conexion = await this.dependencias.conexiones.consultar(conexionId);
     if (!conexion || conexion.uso !== 'operacion') {
       throw new ConexionNoDisponible('Esa conexión con el certificador no sirve para facturar.');
     }
-    // Las notas de lo que certificó una conexión retirada salen por ella (N4), y la que sustituye a una rechazada.
-    const tambienRetirada = sustituye || TIPOS_DE_NOTA.includes(documento.tipoDte);
-    exigirEstado(conexion, tambienRetirada ? ['activa', 'solo_consulta'] : ['activa'], 'usar para facturar');
+    // Las notas de lo que certificó una conexión retirada salen por ella (N4), y lo que corrige a una rechazada.
+    exigirQueFacture(conexion, corrige || TIPOS_DE_NOTA.includes(documento.tipoDte));
     const nit = await this.dependencias.nit.obtener();
     if (nit !== conexion.nitDelEmisor || documento.emisor.nit !== nit) throw new NitQueNoCoincide();
     return conexion;

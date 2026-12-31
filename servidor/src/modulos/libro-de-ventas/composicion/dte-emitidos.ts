@@ -1,3 +1,4 @@
+import { FacturasSustituidasEnMediador } from '../infraestructura/facturas-sustituidas-en-mediador.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { interpretarErrorDePostgres } from '../../core/compartido/infraestructura/errores-de-postgres.js';
 import { crearLectorDeFilas } from '../../core/intercambio/contexto.js';
@@ -53,6 +54,7 @@ function importador(documentos: Documentos): ImportarDteEmitidos {
     lotes: new RepositorioDeLotesDeDteDrizzle(),
     carga: new RepositorioParaImportarDrizzle(),
     consultas: new ConsultasParaImportarDrizzle(),
+    sustituidas: new FacturasSustituidasEnMediador(),
   });
 }
 

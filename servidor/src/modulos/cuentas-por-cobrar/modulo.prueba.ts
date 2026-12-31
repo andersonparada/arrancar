@@ -54,11 +54,18 @@ describe('módulo de Ventas y cobros', () => {
     expect(cajas.alcance.recurso).toBe(cajas.clave);
   });
 
-  it('la configuración vive solo en los niveles empresa e instalación, con claves del módulo', () => {
+  it('la configuración usa claves del módulo y valores predeterminados válidos', () => {
     for (const variable of configuracionDeCuentasPorCobrar) {
       expect(variable.clave.startsWith('cuentas-por-cobrar.'), variable.clave).toBe(true);
-      expect(variable.niveles, variable.clave).not.toContain('cuenta');
       expect(variable.esquema.safeParse(variable.predeterminado).success, variable.clave).toBe(true);
     }
+  });
+
+  it('solo el aviso de anulaciones es de la cuenta (lo pidió el representante); el resto, de empresa o instalación', () => {
+    const deLaCuenta = configuracionDeCuentasPorCobrar.filter((variable) => variable.niveles.includes('cuenta'));
+
+    expect(deLaCuenta.map(({ clave, niveles }) => ({ clave, niveles }))).toEqual([
+      { clave: 'cuentas-por-cobrar.fel.aviso_de_anulacion_a', niveles: ['cuenta'] },
+    ]);
   });
 });

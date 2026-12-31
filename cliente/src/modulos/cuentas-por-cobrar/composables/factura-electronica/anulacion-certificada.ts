@@ -75,7 +75,7 @@ export function estadoDeLaAnulacion({ estado, facturaElectronica }: VentaPorAnul
     return `La factura ya está anulada en la SAT, pero falta terminar la venta.${terminada(anulacion.porQueFalta)}`;
   }
   if (anulacion.estado === 'rechazado') {
-    return `La anulación que se pidió no se hizo y la venta sigue igual.${terminada(anulacion.porQueFalta)}`;
+    return `La anulación que se pidió no se hizo: la venta sigue vigente y su IVA se debe.${terminada(anulacion.porQueFalta)}`;
   }
   return anulacion.estado === 'hecho' ? null : enEspera(anulacion.atasco);
 }

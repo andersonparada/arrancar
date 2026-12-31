@@ -71,7 +71,7 @@ function pedir(): void {
         :etiqueta="`Cobrar el interés por mora (pendiente ${formatearMonto(datos.interesPendiente)})`"
       />
       <CampoSelector
-        v-if="lineas.length"
+        v-if="lineas.length && !nota.interes"
         v-model="nota.lineaId"
         etiqueta="Línea de la factura que corrige"
         ayuda="La factura tiene líneas con distinto IVA: la nota lleva el de la que elija."

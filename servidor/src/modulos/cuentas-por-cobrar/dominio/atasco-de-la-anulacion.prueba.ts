@@ -13,7 +13,7 @@ const de = (cambios: Partial<SolicitudDelDocumento>) =>
       motivoDeLaSat: null,
     },
     ...{ errorDeEntrega: null, serie: null, numero: null, autorizacion: null, esDePractica: true },
-    ...{ conexionDetenida: false, tienePdf: false, tieneXml: false },
+    ...{ conexionDetenida: false, tienePdf: false, tieneXml: false, atendida: false },
     ...cambios,
   });
 

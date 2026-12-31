@@ -85,3 +85,11 @@ export class SustitucionFueraDelMes extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+export class NoHayRechazoQueDescartar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'no_hay_rechazo_que_descartar';
+
+  constructor() {
+    super('No hay nada rechazado por atender: vuelva a cargar la venta.');
+  }
+}
