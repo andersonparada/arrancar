@@ -49,6 +49,8 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **11:35 (31-12), publicado:** `main` = `56ec63ab`. Trae Factura electrónica completa con el simulador (C9 a C16, apagada). Suite s87: 28,541 de 28,543 en verde; las dos que fallaron se corrigieron (orden de líneas iguales en la boleta, y una prueba que caía en el asueto del 1 de enero) y se
+  repitió Planilla completa (4,968) y la demo de enero (61). **En marcha, uno a la vez:** `detalles-6.js` (comisiones en vacaciones y finiquito; enlaces de préstamos y vista en el navegador; `t_det5b`, `t_det5a`). Después: «Me llegó» B5 en la rama `presupuestos`.
 - **10:15 (31-12):** recorrido C16 de Factura electrónica hecho y sus correcciones unidas en `union-c` (sin errores de dinero ni de permisos; restos en `restos/FEL-C16.md`). **Suite s87 corriendo** con C9 a C16. Después de publicar sigue `detalles-5.js`.
 - **09:00 (31-12), unido en `union-c`:** Factura electrónica C13, C14 y C15 (Cuentas por cobrar hasta `0081`, facturacion-fel hasta `0009`; restos en `restos/FEL-C13-a-C15.md`). **Sigue:** recorrido C16 (`fel-8.js`, `t_fel16`), suite s87, demo de enero y publicar.
 - **31-12, el dueño pidió continuar.** Sigue un trabajo y un agente a la vez. **En marcha:** `fel-7.js` (terminar C13 y C14, y C15; `t_fel13`, `t_fel15`), en lugar de `fel-6.js`.
