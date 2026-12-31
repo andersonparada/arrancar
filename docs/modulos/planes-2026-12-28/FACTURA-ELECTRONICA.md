@@ -788,6 +788,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C14** (hecho) | Cambio de certificador, volver al portal, impedimentos al apagar | C9 |
 | **C15** (hecho) | Reportes: certificaciones y anulaciones por usuario, caja y tiempo desde la venta; aviso al dueño | C9 |
 | **C16** (hecho; FEL-16-R) | `pruebas-qa`: recorrido con el simulador, y la empresa del portal **sin ningún cambio** | C15 |
+| **C17** (hecho en parte; FEL-17) | Restos de C11 a C16 que se pueden cerrar con el simulador, según el dictamen y las decisiones del 31/12; lo que falta está en «FEL-C17» | C16 |
 
 Obligatorio en C: una venta certificada deja un ingreso, un IVA y una entrada de caja; las pruebas de «Venta con factura» pasan sin tocarlas; la autorización de un trámite no sirve en otra venta.
 
@@ -1318,6 +1319,63 @@ bajos cortos; el detalle está en `QA-FEL.md`.
 - Elegir desde la aplicación la próxima respuesta del simulador (§5).
 - Confirmar con `representante-del-usuario` lo de la anulación rechazada.
 - Ver en el navegador las correcciones, y lo que quedó sin probar (`QA-FEL.md`).
+
+#### FEL-C17 (FEL-17): hecho en parte (31/12/2026)
+
+> **Respuesta del representante del usuario (2026-12-31): restos de C11 a C16.** El dueño puede cambiarla. Lo configurable es valor predeterminado.
+>
+> 1. **Correo de anulación:** a todos los usuarios activos con acceso total de la cuenta, entren o no a la empresa, menos a quien la pidió. Ajuste de cuenta, auditado, `cuentas-por-cobrar.fel.aviso_de_anulacion_a`: `toda_la_cuenta` o `solo_la_empresa` (si no queda nadie, va a todos).
+> 2. **Descartar:** el aviso de días anteriores, «Entendido» de cada quien, por aparato. La anulación rechazada vuelve a pedir atención hasta «Entendido» (`ventas.anular`, sin motivo) o hasta pedirla otra vez; cambia lo de C16. La nota rechazada por el certificador, «No la voy a repetir», con motivo, por quien puede pedirla, sin segunda persona; nunca `incierta` ni `en_revision`; en devoluciones pregunta si la mercadería ya está en la bodega. La factura rechazada no se descarta. Anular la venta cierra también las rechazadas de `notas_de_venta`. Soporte no descarta.
+> 3. **Cierre con motivo de una factura rechazada:** permiso propio, motivo, constancia y otra persona, o el dueño con las condiciones de CXC-DG §8. El IVA no se quita y la venta queda «sin factura válida».
+> 4. **Interés sobre lo exento:** por empresa, auditado, `heredar` (predeterminado) o `gravar`, con aviso de confirmarlo con el contador. En venta mixta se reparte en proporción; mientras no salgan dos líneas, todo gravado.
+> 5. **Rebaja sin devolver:** pide otra persona desde `cuentas-por-cobrar.notas_de_venta.monto_sin_autorizacion` (por empresa, auditado, 0 = siempre), sumando las de la venta y con las excepciones de la devolución. La nota de débito no.
+> 6. **Nota rechazada por la SAT sin sustituir:** la persona decide con motivo; dejar sin efecto una nota de débito sigue el umbral del punto 5. En un mes declarado solo se propone. Las notas en trámite y las rechazadas sin decidir se avisan al declarar, que pide motivo y no se bloquea.
+> 7. **Conexiones:** lo que el certificador rechazó se corrige también por la conexión `solo_consulta` por la que ya se envió. Cerrar una conexión cuenta las facturas rechazadas sin resolver, salvo que otra activa pueda sustituirlas; las notas solo avisan.
+> 8. **Bandeja de la SAT:** la rechazada ya sustituida que llegue después entra descartada como «Sustituida». La anulación por completar revisa la ficha del saldo y deja escoger otra.
+> 9. **Simulador:** se elige la próxima respuesta desde la aplicación, solo en la empresa de práctica, con `facturacion-fel.conexiones.probar`.
+> 10. **Después, sin frenar:** ofrecer la ficha con el NIT o CUI de la factura al pedir una nota, y llenar la venta nueva al anular y facturar otra vez.
+>
+> Los puntos 1 a 9 son obligatorios antes del primer cliente que certifique de verdad. No cambian lo ya registrado ni a las empresas sin certificador.
+
+**Hecho** (sin migraciones, sin permisos nuevos)
+
+- Puntos 1, 2 y 7. Del 4, el predeterminado `heredar`, el ajuste `cuentas-por-cobrar.intereses.sobre_lo_exento`
+  (`heredar` o `gravar`) y los avisos. Del 8, la rechazada ya sustituida.
+- Descartar usa rutas propias con los permisos que ya existían (`ventas.anular`, `notas-de-venta.crear`,
+  `ventas.devolver`), en la misma transacción y con auditoría.
+- Bajos: el aviso de anulaciones no muestra el conteo de otra empresa al cambiar de empresa, y las notas se releen si
+  se pierde la respuesta al pedir una.
+
+**Decisiones al programar**
+
+- El ajuste del correo es solo del nivel cuenta, como pide la respuesta, aunque lo usual es empresa o instalación. Su
+  auditoría queda en `cuentas-por-cobrar.configuracion`.
+- Con `gravar`, el aviso dice que el interés exento va en factura aparte; en la factura aparte el interés se escribe a
+  mano y el servidor no lo exige.
+- El «Confirme este criterio con su contador» sale como aviso de la nota, cada vez, no solo la primera.
+- La bandeja pregunta a Factura electrónica por el mediador (`facturacion-fel.sustituidas`), aunque el módulo esté
+  apagado.
+
+**Pendientes** (obligatorios antes del primer cliente que certifique de verdad)
+
+- Punto 3: cierre con motivo de la factura rechazada (permiso, constancia, segunda persona).
+- Caso 1 del dictamen: sustituir en otro mes una factura rechazada por la SAT fuera de plazo, con la línea informativa
+  en el libro y la conciliación; registrar la sustituta hecha por fuera; anular la venta rechazada con la mercadería
+  devuelta sin enviar la anulación al certificador. **Hoy esa venta no tiene salida y detiene el apagado del módulo.**
+  Tampoco la tiene la rechazada de una venta con nota o devolución viva.
+- Caso 2 y punto 6: la nota rechazada por la SAT sin sustituir (partida «por regularizar», decisión con motivo).
+  **Mientras tanto la nota de crédito rechazada sigue rebajando el IVA: el contador lo corrige a mano.**
+- Punto 5: segunda persona en la rebaja sin devolver.
+- Aviso al declarar de las notas en trámite y las rechazadas sin decidir.
+- Punto 8, segunda parte: la anulación por completar revisa la ficha del saldo.
+- Punto 9: elegir la próxima respuesta del simulador.
+- Punto 10: ficha desde el NIT o CUI de la factura, y venta nueva ya llena.
+- Bajos sin tocar: el reporte filtrado por usuario incluye anulaciones de otros, y «Facturas que pidió» no suma con
+  «Documentos certificados».
+- Con certificador real o documentos: la devolución total de lo gravado tras una rebaja que ya usó IVA y las cuentas
+  «Devoluciones por regularizar» e «Intereses por mora» (`contador-guatemala`); el crédito fiscal de consumidor final
+  fuera de plazo (abogado o contador); anular en la SAT una nota ya emitida (manuales del certificador).
+- Ver las pantallas nuevas en el navegador.
 
 ### Después: lo que abre la operación real
 
