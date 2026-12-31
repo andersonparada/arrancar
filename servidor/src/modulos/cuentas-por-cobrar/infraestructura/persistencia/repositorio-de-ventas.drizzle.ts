@@ -1,3 +1,4 @@
+import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { and, eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -188,6 +189,15 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
 
   pagosPorAnular(ventaId: string): Promise<PagoPorAnular[]> {
     return leerPagosPorAnular(ventaId);
+  }
+
+  async estaRechazadaPorLaSat(ventaId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: ventas.id })
+      .from(ventas)
+      .innerJoin(certificacionesFel, eq(certificacionesFel.id, ventas.certificacionId))
+      .where(and(eq(ventas.id, ventaId), eq(certificacionesFel.estadoSat, 'rechazado')));
+    return fila !== undefined;
   }
 
   async estaRegularizada(ventaId: string): Promise<boolean> {

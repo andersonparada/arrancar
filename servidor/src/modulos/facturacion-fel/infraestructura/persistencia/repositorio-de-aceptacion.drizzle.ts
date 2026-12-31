@@ -1,0 +1,74 @@
+import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type {
+  PendientesDeLaSat,
+  RepositorioDeAceptacion,
+  SolicitudPorMarcar,
+} from '../../aplicacion/puertos/repositorio-de-aceptacion.js';
+import { solicitudes as s } from './solicitudes.tablas.js';
+
+const columnas = {
+  solicitudId: s.id,
+  conexionId: s.conexionId,
+  recursoDueno: s.recursoDueno,
+  documentoDuenoId: s.documentoDuenoId,
+  autorizacion: s.autorizacion,
+  serie: s.serie,
+  numero: s.numero,
+  emitidoEn: s.emitidoEn,
+};
+
+/** Solo lo que su dueño ya registró: antes no hay a quién avisar. */
+const porMarcar = () =>
+  and(
+    eq(s.operacion, 'emitir'),
+    eq(s.clase, 'documento'),
+    eq(s.estado, 'certificada'),
+    eq(s.aceptacion, 'sin_confirmar'),
+    isNull(s.anuladoEn),
+    isNotNull(s.entregadaAlDuenoEn),
+  );
+
+export class RepositorioDeAceptacionDrizzle implements RepositorioDeAceptacion {
+  async porConfirmar(): Promise<SolicitudPorMarcar[]> {
+    const filas = await transaccionEnCurso()
+      .select(columnas)
+      .from(s)
+      .where(porMarcar())
+      .orderBy(asc(s.emitidoEn), asc(s.id));
+    return filas as SolicitudPorMarcar[];
+  }
+
+  async tomar(solicitudId: string): Promise<SolicitudPorMarcar | null> {
+    const [fila] = await transaccionEnCurso()
+      .select(columnas)
+      .from(s)
+      .where(and(eq(s.id, solicitudId), porMarcar()))
+      .for('update');
+    return (fila as SolicitudPorMarcar | undefined) ?? null;
+  }
+
+  async marcar(
+    solicitudId: string,
+    { aceptacion, motivo }: { aceptacion: 'aceptada' | 'rechazada'; motivo: string | null },
+  ): Promise<void> {
+    await transaccionEnCurso()
+      .update(s)
+      .set({ aceptacion, aceptacionEn: new Date(), motivoDeLaSat: motivo })
+      .where(eq(s.id, solicitudId));
+  }
+
+  async pendientesDelMes(mes: string): Promise<PendientesDeLaSat> {
+    const { rows } = await transaccionEnCurso().execute<{ sin_confirmar: number; rechazadas: number }>(sql`
+      select count(*) filter (where s.aceptacion = 'sin_confirmar')::int as sin_confirmar,
+             count(*) filter (where s.aceptacion = 'rechazada' and not exists (
+               select 1 from facturacion_fel.solicitudes otra
+               where otra.recurso_dueno = s.recurso_dueno and otra.documento_dueno_id = s.documento_dueno_id
+                 and otra.operacion = 'emitir' and otra.estado = 'certificada'
+                 and otra.aceptacion is distinct from 'rechazada'))::int as rechazadas
+      from facturacion_fel.solicitudes s
+      where s.operacion = 'emitir' and s.clase = 'documento' and s.estado = 'certificada' and s.anulado_en is null
+        and to_char(s.emitido_en at time zone 'America/Guatemala', 'YYYY-MM') = ${mes}`);
+    return { sinConfirmar: rows[0]!.sin_confirmar, rechazadas: rows[0]!.rechazadas };
+  }
+}

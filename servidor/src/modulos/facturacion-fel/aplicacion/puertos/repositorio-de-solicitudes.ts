@@ -28,6 +28,8 @@ export interface RepositorioDeSolicitudes {
   viva(dueno: DuenoDeLaSolicitud): Promise<Solicitud | null>;
   buscar(id: string): Promise<Solicitud | null>;
   /** Si el dueño todavía no supo de un rechazo de ese documento. */
+  /** Solo si la SAT la rechazó; con las demás no hace nada. */
+  marcarSustituida(id: string): Promise<void>;
   hayRechazoSinEntregar(dueno: DuenoDeLaSolicitud): Promise<boolean>;
   /** Da por atendidas las rechazadas del documento; devuelve la más nueva. */
   atenderRechazadas(dueno: DuenoDeLaSolicitud): Promise<string | null>;

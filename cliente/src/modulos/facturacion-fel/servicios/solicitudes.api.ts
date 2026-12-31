@@ -28,6 +28,8 @@ export interface Solicitud {
   proximoIntentoEn: string;
   errorDeEntrega: string | null;
   motivoDeLaSat: string | null;
+  /** La que la SAT rechazó y ya tiene pedida su sustituta. */
+  sustituida?: boolean;
   solicitadaPor: string;
   conexion: string;
   recursoDueno?: string | null;
@@ -45,6 +47,8 @@ export interface Solicitud {
     verConstancia?: boolean;
     /** Certificada con el mes ya declarado: se registra en su mes, con motivo. */
     registrarEnSuMes?: boolean;
+    /** Anotar lo que se vio en la Agencia Virtual: la aceptó o la rechazó. */
+    marcarAceptacion?: boolean;
     resolver: QuienPuedeResolver | null;
   };
 }
@@ -65,6 +69,13 @@ export interface AvisoDeFacturas {
   pendientes: number;
   porRevisar: number;
 }
+
+export interface CruceConLaSat {
+  aceptadas: number;
+  porRevisar: { solicitudId: string; documento: string; motivo: string }[];
+}
+
+export type RespuestaDeLaSat = { aceptacion: 'aceptada' } | { aceptacion: 'rechazada'; motivo: string };
 
 export interface ListaDeSolicitudes {
   solicitudes: Solicitud[];
@@ -107,6 +118,14 @@ export class ApiSolicitudes {
 
   registrarEnSuMes(id: string, motivo: string) {
     return this.http.crear<void>(`${RUTA}/${id}/registrar-en-su-mes`, { motivo });
+  }
+
+  cruzarConLaSat() {
+    return this.http.crear<CruceConLaSat>('/facturacion-fel/aceptacion/cruzar', {});
+  }
+
+  marcarAceptacion(id: string, respuesta: RespuestaDeLaSat) {
+    return this.http.crear<void>(`${RUTA}/${id}/aceptacion`, respuesta);
   }
 
   aviso() {

@@ -59,3 +59,29 @@ export class PedidoDeContadoConRetencion extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+export class FacturaRechazadaPorLaSat extends ReglaDeNegocioInfringida {
+  readonly codigo = 'factura_rechazada_por_la_sat';
+
+  constructor() {
+    super('La SAT rechazó la factura de esta venta: emita primero la factura que la sustituye.');
+  }
+}
+
+export class NoHayQueSustituir extends ReglaDeNegocioInfringida {
+  readonly codigo = 'no_hay_que_sustituir';
+
+  constructor() {
+    super('Solo se sustituye la factura que la SAT rechazó, de una venta vigente y sin notas ni devoluciones.');
+  }
+}
+
+export class SustitucionFueraDelMes extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sustitucion_fuera_del_mes';
+
+  constructor(dias: number) {
+    super(
+      `La factura rechazada es de otro mes y ya pasaron más de ${dias} días: consúltelo con su contador antes de emitir la sustituta.`,
+    );
+  }
+}

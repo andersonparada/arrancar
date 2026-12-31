@@ -2,6 +2,7 @@ import type { Operador } from '../../../../../core/compartido/aplicacion/operado
 import { ErrorEsperado } from '../../../../../core/compartido/dominio/errores.js';
 import { caminoDeLaDevolucion, type CaminoDeDevolucion } from '../../../../dominio/camino-de-devolucion.js';
 import type { VentaConCertificadorLeida } from '../../../../dominio/factura-electronica.js';
+import { FacturaRechazadaPorLaSat } from '../../../../dominio/errores-de-facturas.js';
 import { exigirPlazoDeAnulacion } from '../../../../dominio/tramite-fel.js';
 import type { VentaPorDevolver } from '../../../puertos/puertos-de-devoluciones-de-venta.js';
 import type { DependenciasDeDevolverConCertificador } from './dependencias.js';
@@ -59,5 +60,7 @@ export async function ventaConCertificador(
 ): Promise<VentaConCertificadorLeida | null> {
   const venta = await ventasCertificadas.leer(ventaId);
   if (venta?.estadoFiscal !== 'certificado') return null;
-  return (await modulosDeCertificacion.estanActivos(operador)) ? venta : null;
+  if (!(await modulosDeCertificacion.estanActivos(operador))) return null;
+  if (venta.rechazadaPorLaSat) throw new FacturaRechazadaPorLaSat();
+  return venta;
 }

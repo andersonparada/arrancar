@@ -37,3 +37,14 @@ export class FacturaQueNoEsDeUnaVenta extends ReglaDeNegocioInfringida {
 export class FacturaAnuladaEnLaSat extends ReglaDeNegocioInfringida {
   readonly codigo = 'factura_anulada_en_la_sat';
 }
+
+/** La que sustituye a la rechazada por la SAT queda en el mes de la rechazada; cambiarlo lo decide el contador. */
+export class SustitucionEnOtroMes extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sustitucion_en_otro_mes';
+
+  constructor(periodo: string) {
+    super(
+      `La factura rechazada está en ${periodo.slice(0, 7)} y la sustituta saldría en otro mes: consúltelo con su contador antes de emitirla.`,
+    );
+  }
+}

@@ -533,6 +533,20 @@
       "when": 1798564892772,
       "tag": "0075_fel_c12_interes_en_nota",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798567875276,
+      "tag": "0076_fel_c13_sustitucion",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798567877646,
+      "tag": "0077_fel_c13_certificacion_de_venta",
+      "breakpoints": true
     }
   ]
 }

@@ -90,6 +90,15 @@ describe('devolver de una factura del certificador', () => {
     ]);
   });
 
+  it('quien autoriza sacar dinero fuera de plazo lee que la factura no cambia', () => {
+    const fuera = datos({ camino: 'extemporanea', puedeEntregarDinero: true });
+    const aviso = 'devolución fuera de plazo: la factura y el IVA no cambian';
+    expect(resumenDeLaDevolucion(fuera, { ...escrita(fuera), destino: 'entregar' })).toContain(aviso);
+    expect(resumenDeLaDevolucion(fuera, { ...escrita(fuera), destino: 'a_favor' })).not.toContain(aviso);
+    const conNota = datos({});
+    expect(resumenDeLaDevolucion(conNota, { ...escrita(conNota), destino: 'entregar' })).not.toContain(aviso);
+  });
+
   it('sin cliente, el saldo pide la ficha y va a su nombre', () => {
     const sinCliente = datos({ camino: 'extemporanea', sinCliente: true });
     const edicion = escrita(sinCliente);

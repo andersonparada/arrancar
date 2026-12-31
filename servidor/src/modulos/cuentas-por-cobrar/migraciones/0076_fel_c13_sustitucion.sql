@@ -1,0 +1,2 @@
+DROP INDEX "cuentas_por_cobrar"."certificaciones_fel_documento_de_libro_unico";--> statement-breakpoint
+CREATE UNIQUE INDEX "certificaciones_fel_documento_de_libro_unico" ON "cuentas_por_cobrar"."certificaciones_fel" USING btree ("documento_de_libro_id") WHERE "cuentas_por_cobrar"."certificaciones_fel"."documento_de_libro_id" is not null and "cuentas_por_cobrar"."certificaciones_fel"."estado_sat" <> 'rechazado';

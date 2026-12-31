@@ -75,6 +75,14 @@ export class CertificacionesDeVentasDrizzle implements CertificacionesDeVentas, 
     exigirUna(filas);
   }
 
+  /** La anota la respuesta de la SAT sobre la solicitud que la certificó; las notas y lo ya anulado no cambian. */
+  async rechazarPorLaSat(solicitudId: string): Promise<void> {
+    await transaccionEnCurso()
+      .update(certificacionesFel)
+      .set({ estadoSat: 'rechazado' })
+      .where(and(eq(certificacionesFel.solicitudId, solicitudId), eq(certificacionesFel.estadoSat, 'vigente')));
+  }
+
   async descartar(certificacionId: string): Promise<void> {
     const filas = await transaccionEnCurso()
       .update(certificacionesFel)

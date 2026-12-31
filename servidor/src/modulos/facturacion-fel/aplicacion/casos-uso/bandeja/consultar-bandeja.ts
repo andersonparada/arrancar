@@ -22,7 +22,7 @@ export type DocumentoDeLaFila = { visible: true; id: string; referencia: string 
 
 export type FilaConAcciones = Omit<
   FilaDeLaBandeja,
-  'solicitadaPorId' | 'enviadaEn' | 'conexionDetenida' | 'tieneConstancia'
+  'solicitadaPorId' | 'enviadaEn' | 'conexionDetenida' | 'tieneConstancia' | 'anulada' | 'entregada'
 > & {
   puede: LoQueSePuede;
   /** `null` si no es de un documento (una prueba) o su módulo está apagado. */
@@ -55,6 +55,8 @@ function conAcciones(fila: FilaDeLaBandeja, quien: QuienMira, descritos: Descrit
     enviadaEn: _enviada,
     conexionDetenida: _detenida,
     tieneConstancia: _constancia,
+    anulada: _anulada,
+    entregada: _entregada,
     ...visible
   } = fila;
   return { ...visible, puede: loQueSePuede(fila, quien), documento: documentoDe(fila, descritos) };

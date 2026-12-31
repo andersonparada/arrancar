@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  avisosDelMonto,
   exigirInteresDeLaNota,
   lineasPorElegir,
   razonParaNoHacerNota,
@@ -84,5 +85,13 @@ describe('nota de débito y rebaja', () => {
     expect(() => exigirInteresDeLaNota({ clase: 'debito', montoCentavos: 501 }, 500)).toThrow('Q5.00');
     expect(() => exigirInteresDeLaNota({ clase: 'rebaja', montoCentavos: 1 }, 500)).toThrow('nota de débito');
     expect(() => exigirInteresDeLaNota({ clase: 'debito', montoCentavos: 1 }, null)).toThrow('intereses');
+  });
+});
+
+describe('una nota de débito mayor que la factura', () => {
+  it('se avisa; igual a la factura o una rebaja, no', () => {
+    expect(avisosDelMonto('debito', 112001, 112000)[0]).toContain('revise que no sobre un cero');
+    expect(avisosDelMonto('debito', 112000, 112000)).toEqual([]);
+    expect(avisosDelMonto('rebaja', 500000, 112000)).toEqual([]);
   });
 });

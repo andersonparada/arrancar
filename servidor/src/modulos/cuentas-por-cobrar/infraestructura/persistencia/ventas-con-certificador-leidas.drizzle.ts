@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { VentasConCertificadorLeidas } from '../../aplicacion/puertos/puertos-de-factura-electronica.js';
 import type { VentaConCertificadorLeida } from '../../dominio/factura-electronica.js';
+import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { notasDeVenta } from './notas-de-venta.tablas.js';
 import { tramitesFel } from './tramites-fel.tablas.js';
 import { ventas } from './ventas.tablas.js';
@@ -17,13 +18,19 @@ export class VentasConCertificadorLeidasDrizzle implements VentasConCertificador
         clase: ventas.claseDeReceptor,
         identificacion: ventas.nitReceptor,
         nombre: ventas.nombreDelReceptor,
+        rechazada: certificacionesFel.estadoSat,
       })
       .from(ventas)
+      .leftJoin(certificacionesFel, eq(certificacionesFel.id, ventas.certificacionId))
       // Solo una venta con certificador tiene receptor.
       .where(and(eq(ventas.id, ventaId), isNotNull(ventas.claseDeReceptor)));
     if (!fila) return null;
-    const { clase, identificacion, nombre, ...venta } = fila;
-    return { ...venta, receptor: { clase: clase!, identificacion: identificacion!, nombre: nombre! } };
+    const { clase, identificacion, nombre, rechazada, ...venta } = fila;
+    return {
+      ...venta,
+      ...(rechazada === 'rechazado' && { rechazadaPorLaSat: true }),
+      receptor: { clase: clase!, identificacion: identificacion!, nombre: nombre! },
+    };
   }
 
   /** Para la bandeja: las que quien mira ve (cada caja, las suyas), por el número con que las conoce. */

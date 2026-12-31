@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import {
@@ -20,6 +20,31 @@ async function pedirDeNuevo(ventaId: string, correccion: CorreccionDeFactura): P
   const venta = await apiFacturaElectronica.corregir(ventaId, correccion);
   avisos.exito('La factura se volvió a pedir.');
   venta.avisos?.forEach((aviso) => avisos.info(aviso));
+}
+
+const CONFIRMAR_SUSTITUTA = {
+  titulo: 'Emitir la factura que la sustituye',
+  mensaje:
+    'Se pedirá otra factura de esta venta, con los mismos datos. La venta, el cobro y la entrega quedan como están: solo cambian la serie, el número y la autorización.',
+  textoConfirmar: 'Emitir la sustituta',
+};
+
+/** Pide la factura que reemplaza a la que la SAT rechazó, después de decir qué cambia y qué no. */
+function usarSustitucion(ventaId: string, emitiendo: Ref<boolean>, alCambiar: () => Promise<void>) {
+  const avisos = usarAvisos();
+  return async function sustituir(): Promise<void> {
+    if (!(await avisos.confirmar(CONFIRMAR_SUSTITUTA))) return;
+    emitiendo.value = true;
+    try {
+      await apiFacturaElectronica.sustituir(ventaId);
+      avisos.exito('La factura sustituta se pidió al certificador.');
+      await alCambiar();
+    } catch (error) {
+      avisos.error(error instanceof Error ? error.message : 'No se pudo pedir la factura.');
+    } finally {
+      emitiendo.value = false;
+    }
+  };
 }
 
 /** Corregir o volver a pedir la factura desde la ficha; `alCambiar` vuelve a leer la venta. */
@@ -48,5 +73,7 @@ export function usarFacturaDeLaFicha(ventaId: string, alCambiar: () => Promise<v
     emitiendo.value = false;
   }
 
-  return { corrigiendo, emitiendo, corregir, emitirConFechaDeHoy, ...formulario };
+  const sustituir = usarSustitucion(ventaId, emitiendo, alCambiar);
+
+  return { corrigiendo, emitiendo, corregir, emitirConFechaDeHoy, sustituir, ...formulario };
 }

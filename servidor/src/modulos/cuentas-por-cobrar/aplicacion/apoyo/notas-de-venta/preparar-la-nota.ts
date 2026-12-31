@@ -3,7 +3,9 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import {
+  avisosDelMonto,
   exigirInteresDeLaNota,
+  lineasPorElegir,
   NotaDeVentaNoAdmitida,
   tipoDeNotaDeVenta,
   tratamientoDeLaNota,
@@ -46,15 +48,30 @@ async function exigirInteres(
   return interes;
 }
 
-/** El Libro no limita la nota de abono: el tope de toda rebaja se exige aquí. */
+/**
+ * El Libro no limita la nota de abono: el tope de toda rebaja se exige aquí, el de la factura y, si mezcla tratamientos
+ * del IVA, el de las líneas del que corrige.
+ */
 async function exigirTope(
   { notasSobreLaFactura }: DependenciasDeNotasDeVenta,
   { pedido, situacion, montoCentavos }: PedidoPorPreparar & { situacion: SituacionDeLaVenta; montoCentavos: number },
 ): Promise<void> {
   if (pedido.clase !== 'rebaja') return;
-  const sumas = await notasSobreLaFactura.sumas(situacion.factura.documentoDeLibroId!);
-  exigirQueLaRebajaQuepa(sumas, montoCentavos);
+  const documentoId = situacion.factura.documentoDeLibroId!;
+  exigirQueLaRebajaQuepa(await notasSobreLaFactura.sumas(documentoId), montoCentavos);
+  const { lineas } = situacion.detalle;
+  if (lineasPorElegir(lineas).length === 0) return;
+  const { claseFiscal } = tratamientoDeLaNota(lineas, pedido.lineaId);
+  const sumas = await notasSobreLaFactura.sumas(documentoId, claseFiscal);
+  exigirQueLaRebajaQuepa(sumas, montoCentavos, NOMBRES_DE_LAS_LINEAS[claseFiscal]);
 }
+
+const NOMBRES_DE_LAS_LINEAS = {
+  gravada: 'gravadas',
+  exenta: 'exentas',
+  exportacion: 'de exportación',
+  no_afecta: 'no afectas',
+} as const;
 
 /** El total, el IVA y los avisos que dará el libro, sin dejar nada escrito. */
 async function revisionEnElLibro(
@@ -70,7 +87,8 @@ async function revisionEnElLibro(
       lineas: [lineaDelLibro(situacion, { ...pedido, montoCentavos })],
     }),
   );
-  return { tipoDte, total: deCentavos(totalCentavos), iva: deCentavos(ivaCentavos), avisos };
+  const grande = avisosDelMonto(pedido.clase, montoCentavos, situacion.detalle.totalCentavos);
+  return { tipoDte, total: deCentavos(totalCentavos), iva: deCentavos(ivaCentavos), avisos: [...grande, ...avisos] };
 }
 
 /**

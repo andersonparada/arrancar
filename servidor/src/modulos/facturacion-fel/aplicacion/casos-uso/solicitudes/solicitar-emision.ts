@@ -26,6 +26,8 @@ export class SolicitarEmision {
   /** Pedir dos veces lo mismo devuelve la misma solicitud. */
   ejecutar(operador: Operador, pedido: PedidoDeEmision): Promise<{ solicitudId: string }> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      // La que la SAT rechazó deja de contar como viva: esta es la que la sustituye.
+      if (pedido.reemplazaAId) await this.dependencias.solicitudes.marcarSustituida(pedido.reemplazaAId);
       const anterior = await this.yaPedida(pedido);
       if (anterior) return { solicitudId: anterior };
       const conexion = await this.exigirConexionDeOperacion(pedido);

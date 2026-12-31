@@ -13,21 +13,23 @@ export interface SumasDeLaFactura {
 export class RebajaExcedeLaFactura extends ReglaDeNegocioInfringida {
   readonly codigo = 'rebaja_excede_la_factura';
 
-  constructor(quedaCentavos: number) {
+  /** `parte` nombra las líneas cuando el tope es el de un tratamiento del IVA y no el de toda la factura. */
+  constructor(quedaCentavos: number, parte: string | null = null) {
+    const de = parte ? `las líneas ${parte} de esta factura` : 'esta factura';
     super(
       quedaCentavos > 0
-        ? `De esta factura solo quedan Q${deCentavos(quedaCentavos)} por rebajar, contando sus notas: escriba un monto menor.`
-        : 'Las notas de esta factura ya la rebajan por completo: no cabe rebajar más.',
+        ? `De ${de} solo quedan Q${deCentavos(quedaCentavos)} por rebajar, contando sus notas: escriba un monto menor.`
+        : `Las notas ya rebajan ${de} por completo: no cabe rebajar más.`,
     );
   }
 }
 
 /**
  * La rebaja nueva, más las ya hechas, no pasa de la factura más sus notas de débito. Vale para toda nota de la
- * aplicación, también la de abono, que el Libro no limita.
+ * aplicación, también la de abono, que el Libro no limita. Con `parte`, las sumas son las de un tratamiento del IVA.
  * @throws RebajaExcedeLaFactura
  */
-export function exigirQueLaRebajaQuepa(sumas: SumasDeLaFactura, nuevaCentavos: number): void {
+export function exigirQueLaRebajaQuepa(sumas: SumasDeLaFactura, nuevaCentavos: number, parte?: string): void {
   const queda = sumas.facturaCentavos + sumas.debitosCentavos - sumas.rebajasCentavos;
-  if (nuevaCentavos > queda) throw new RebajaExcedeLaFactura(Math.max(queda, 0));
+  if (nuevaCentavos > queda) throw new RebajaExcedeLaFactura(Math.max(queda, 0), parte ?? null);
 }

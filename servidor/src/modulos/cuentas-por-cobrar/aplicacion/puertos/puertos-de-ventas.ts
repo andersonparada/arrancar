@@ -166,6 +166,7 @@ export interface RepositorioDeVentas {
   cerrarDescargas(ventaId: string): Promise<void>;
   /** Si la venta ya forma parte de una regularización vigente. */
   estaRegularizada(ventaId: string): Promise<boolean>;
+  estaRechazadaPorLaSat(ventaId: string): Promise<boolean>;
 }
 
 /** La venta completa para mostrarla y para auditar cómo estaba. */
