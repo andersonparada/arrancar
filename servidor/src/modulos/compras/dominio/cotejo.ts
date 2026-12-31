@@ -105,16 +105,23 @@ interface DeMas {
   precioMenor: boolean;
 }
 
-/** Separa lo cobrado de más entre lo que no llegó (al precio facturado) y el precio de lo que sí. */
+/**
+ * Separa lo cobrado de más entre lo que no llegó (al precio facturado) y el precio de lo que sí. Un precio menor que el
+ * pactado nunca rebaja lo que no llegó; una nota por valor cubre primero el precio y lo que le sobre, lo que no llegó.
+ */
 function cobradoDeMas(linea: LineaPorCotejar, pactado: bigint): DeMas {
   const { recibida, facturada } = efectoDeLasNotas(linea.recibida, linea.facturado);
-  const { cantidad, total, totalDeNotas } = linea.facturado;
+  const { cantidad, total, totalDeNotas, devueltaConReposicion, devueltaSinReposicion } = linea.facturado;
+  const alPrecioFacturado = (parte: bigint) => enParte(total, parte, cantidad);
   const pagable = menor(facturada, recibida);
   const esperado = enParte(pactado, pagable, linea.pedida);
   const neto = sobra(total, totalDeNotas);
-  const deMas = sobra(neto, esperado);
-  const porCantidad = menor(deMas, enParte(total, sobra(facturada, recibida), cantidad));
-  return { porCantidad, porPrecio: deMas - porCantidad, precioMenor: neto < esperado };
+  const porValor = sobra(totalDeNotas, alPrecioFacturado(devueltaConReposicion + devueltaSinReposicion));
+  const paraLoQueFalta = sobra(porValor, sobra(alPrecioFacturado(pagable), esperado));
+  const porCantidad = menor(neto, sobra(alPrecioFacturado(sobra(facturada, recibida)), paraLoQueFalta));
+  const porPrecio = sobra(sobra(neto, esperado), porCantidad);
+  // Un centavo es el redondeo de repartir la factura.
+  return { porCantidad, porPrecio, precioMenor: sobra(esperado, neto - porCantidad) > 1n };
 }
 
 const pasaElPrecio = (porPrecio: bigint, esperado: bigint, t: Tolerancias): boolean =>

@@ -56,9 +56,9 @@ export class LigarFacturaAOrden {
     const porLigar = { documento, solicitud, partes, verCostos };
     const bodega = await ligarConLaBodega(this.dependencias, operador, porLigar);
     await this.avisarALasOrdenes(partes);
-    const filas = partes.map(({ fila }) => ({
-      ...fila,
-      facturaDeEntradaId: bodega.lineas.has(fila.lineaDeDocumentoId) ? bodega.ligaId : null,
+    const filas = partes.map((parte) => ({
+      ...parte.fila,
+      facturaDeEntradaId: bodega.partes.has(parte) ? bodega.ligaId : null,
     }));
     await facturas.agregar(filas, envio);
     await this.auditar(ligaId, documento, partes);

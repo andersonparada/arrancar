@@ -13,6 +13,7 @@ export const DE_LA_APLICACION_DE_COMPRAS: readonly string[] = [
   'compras.ligado_de_lineas_de_compra(uuid[])',
   'compras.soltar_ligas_del_documento(uuid,text)',
   'compras.ligas_del_documento(uuid)',
+  'compras.partes_vigentes_de_la_liga(uuid)',
   'compras.recibido_directo_de_las_ordenes(uuid[])',
   'compras.cifras_para_cotejar(uuid[])',
 ];

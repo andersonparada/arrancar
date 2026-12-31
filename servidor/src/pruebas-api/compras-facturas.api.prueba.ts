@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { rechazoDe } from './soporte/como-aplicacion.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { consultar, HOY, RUTA_DOCUMENTOS } from './soporte/escenario-de-documentos.js';
+import { consultar } from './soporte/escenario-de-documentos.js';
+import { facturasDeOrdenes, FACTURAS } from './soporte/escenario-de-facturas-de-ordenes.js';
 import { bien, cuerpoDeLiga, mal, RUTA_LIGAS } from './soporte/escenario-de-ligas.js';
 import { RUTA_POR_FACTURAR } from './soporte/escenario-de-por-facturar.js';
 import {
@@ -13,101 +13,23 @@ import {
   type EscenarioDeRecepciones,
 } from './soporte/escenario-de-recepciones.js';
 
-const ORDENES = '/api/compras/ordenes';
-const FACTURAS = '/api/compras/facturas';
-const POR_PAGAR = '/api/cuentas-por-pagar/documentos';
-
 const entorno = usarEntornoApi();
 let e: EscenarioDeRecepciones;
-
-const propietario = () => e.cuenta.propietario;
-
-const lineaDeBodega = (cambios: Record<string, unknown> = {}) => ({
-  tipo: 'bien',
-  destinoDelCosto: 'inventario',
-  conceptoId: e.conceptoDeInventarioId,
-  articuloId: e.articuloId,
-  unidadId: e.referencias.unidadBaseId,
-  descripcion: 'Concentrado',
-  cantidad: '40',
-  precioUnitario: '280',
-  ...cambios,
-});
-
-const lineaDeServicio = () => ({
-  tipo: 'servicio',
-  destinoDelCosto: 'gasto',
-  conceptoId: e.conceptoId,
-  descripcion: 'Flete',
-  cantidad: '1',
-  precioUnitario: '500',
-});
-
-const leer = async (id: string) => (await propietario().get(`${ORDENES}/${id}`)).cuerpo as Record<string, any>;
-
-async function ordenEnviada(linea: Record<string, unknown>, cambios: Record<string, unknown> = {}) {
-  const cuerpo = { proveedorId: e.proveedorId, fecha: HOY, lineas: [linea], ...cambios };
-  const creada = await bien(propietario().post(ORDENES, cuerpo));
-  return (await bien(propietario().post(`${ORDENES}/${creada.id}/enviar`, { revision: 1 }))) as Record<string, any>;
-}
-
-async function recibido(orden: Record<string, any>, cantidad: string) {
-  const respuesta = await bien(
-    propietario().post(`${ORDENES}/${orden.id}/recepciones`, {
-      revision: (await leer(orden.id)).revision,
-      fecha: HOY,
-      bodegaId: e.bodegaId,
-      claveDeIdempotencia: crypto.randomUUID(),
-      lineas: [{ lineaDeOrdenId: orden.lineas[0].id, cantidad }],
-    }),
-  );
-  return respuesta.recepcion as Record<string, any>;
-}
-
-const facturaDeBodega = (total: string) => registrarDocumento(e, { lineas: [lineaDeInventario(e, total)] });
-
-const facturaDeServicio = () => registrarDocumento(e, { lineas: [{ conceptoId: e.conceptoId, total: '500.00' }] });
-
-const parte = (orden: Record<string, any>, lineaDeDocumentoId: string, cambios: Record<string, unknown>) => ({
-  ordenId: orden.id,
-  lineaDeOrdenId: orden.lineas[0].id,
-  lineaDeDocumentoId,
-  ...cambios,
-});
-
-const cuerpoDe = (partes: unknown[]) => ({
-  claveDeIdempotencia: crypto.randomUUID(),
-  motivoDeLaDiferencia: 'El precio subió',
-  partes,
-});
-
-const ligar = (documentoId: string, cuerpo: unknown, quien = propietario()) =>
-  quien.post(`${FACTURAS}/${documentoId}/ligas`, cuerpo);
-
-const desligar = (ligaId: string) => propietario().post(`${FACTURAS}/ligas/${ligaId}/anular`, { motivo: 'Era otra' });
-
-const deLaOrden = async (id: string, quien = propietario()) =>
-  (await quien.get(`${ORDENES}/${id}/facturas`)).cuerpo as Record<string, any>;
-
-const anularDocumento = (id: string) =>
-  propietario().post(`${RUTA_DOCUMENTOS}/${id}/anular`, { causa: 'error_de_captura', motivo: 'Mal' });
-
-const ligasVigentes = async (documentoId: string) =>
-  (
-    await consultar<{ n: number }>(
-      'select count(*)::int as n from compras.facturas_de_ordenes where documento_de_compra_id = $1 and vigente',
-      [documentoId],
-    )
-  )[0]!.n;
-
-async function autorizar(documentoId: string) {
-  const [porPagar] = await consultar<{ id: string }>(
-    'select id from cuentas_por_pagar.documentos where documento_id = $1',
-    [documentoId],
-  );
-  await bien(propietario().post(`${POR_PAGAR}/registrar`, { documentos: [{ id: porPagar!.id }] }));
-  await bien(propietario().post(`${POR_PAGAR}/autorizar`, { ids: [porPagar!.id] }));
-}
+const {
+  propietario,
+  lineaDeBodega,
+  leer,
+  ordenEnviada,
+  recibido,
+  facturaDeBodega,
+  parte,
+  cuerpoDe,
+  ligar,
+  desligar,
+  deLaOrden,
+  anularDocumento,
+  ligasVigentes,
+} = facturasDeOrdenes(() => e);
 
 beforeAll(async () => {
   e = await prepararRecepciones(entorno, 'ordenesfactura', ['compras', 'bancos', 'cuentas-por-pagar']);
@@ -208,67 +130,5 @@ describe('ligar la factura y cotejarla', () => {
     expect(directa.estado, JSON.stringify(directa.cuerpo)).toBe(201);
     expect(despues.estado).toBe('coincide');
     expect((await leer(orden.id)).lineas[0]).toMatchObject({ recibida: '40.0000', pendiente: '0.0000' });
-  });
-});
-
-describe('lo que protege la liga', () => {
-  it('una línea del libro ligada a dos órdenes a la vez nunca pasa de su total, ni con un insert directo', async () => {
-    const una = await ordenEnviada(lineaDeServicio());
-    const otra = await ordenEnviada(lineaDeServicio());
-    const factura = await facturaDeServicio();
-
-    const respuestas = await Promise.all(
-      [una, otra].map((orden) =>
-        ligar(factura.documentoId, cuerpoDe([parte(orden, factura.lineaIds[0]!, { cantidad: '1' })])),
-      ),
-    );
-    const directo = await rechazoDe(
-      { cuentaId: e.cuenta.cuentaId },
-      `insert into compras.facturas_de_ordenes (empresa_id, liga_id, orden_id, linea_de_orden_id,
-         documento_de_compra_id, linea_de_documento_id, cantidad, total, costo, signo, clave_de_idempotencia,
-         hash_del_contenido)
-       select empresa_id, gen_random_uuid(), $1, $2, documento_de_compra_id, linea_de_documento_id, 1, 1, 0, 1,
-         gen_random_uuid(), 'x' from compras.facturas_de_ordenes where documento_de_compra_id = $3`,
-      { parametros: [otra.id, otra.lineas[0].id, factura.documentoId], comoDueno: true },
-    );
-
-    expect(respuestas.map((r) => r.estado).sort()).toEqual([201, 422]);
-    expect(await ligasVigentes(factura.documentoId)).toBe(1);
-    expect(directo?.codigo).toBe('AR010');
-  });
-
-  it('ligar y anular la factura a la vez nunca deja una liga de una anulada; anular suelta, eliminar no', async () => {
-    const orden = await ordenEnviada(lineaDeServicio());
-    const factura = await facturaDeServicio();
-
-    const [, anulada] = await Promise.all([
-      ligar(factura.documentoId, cuerpoDe([parte(orden, factura.lineaIds[0]!, { cantidad: '1' })])),
-      anularDocumento(factura.documentoId),
-    ]);
-    const otra = await facturaDeServicio();
-    await bien(ligar(otra.documentoId, cuerpoDe([parte(orden, otra.lineaIds[0]!, { cantidad: '1' })])));
-    const eliminada = await propietario().delete(`${RUTA_DOCUMENTOS}/${otra.documentoId}`);
-
-    expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
-    expect(await ligasVigentes(factura.documentoId)).toBe(0);
-    expect(eliminada.cuerpo.error.codigo).toBe('orden_no_editable');
-  });
-
-  it('con la factura autorizada no se desliga ni se cambia la orden', async () => {
-    const orden = await ordenEnviada(lineaDeServicio());
-    const factura = await facturaDeServicio();
-    const liga = await bien(
-      ligar(factura.documentoId, cuerpoDe([parte(orden, factura.lineaIds[0]!, { cantidad: '1' })])),
-    );
-    await autorizar(factura.documentoId);
-    const { revision } = await leer(orden.id);
-
-    const intentos = [
-      await desligar(liga.ligaId),
-      await propietario().post(`${ORDENES}/${orden.id}/cerrar`, { motivo: 'Ya no', revision }),
-    ];
-
-    for (const intento of intentos) expect(intento.cuerpo.error.codigo).toContain('autorizado');
-    expect(await ligasVigentes(factura.documentoId)).toBe(1);
   });
 });

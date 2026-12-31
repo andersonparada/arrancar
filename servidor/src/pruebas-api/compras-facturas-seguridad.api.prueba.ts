@@ -97,6 +97,37 @@ describe('quien no ve la localidad o los precios', () => {
     expect((await ajeno.get(`${ORDENES}/${orden.id}/facturas`)).estado).toBe(404);
   });
 
+  it('no desliga a medias una liga con una orden que no ve', async () => {
+    const localidadId = await crearLocalidadDePrueba(propietario(), 'OC-D');
+    const lineas = [
+      {
+        ...{ tipo: 'servicio', destinoDelCosto: 'gasto', conceptoId: e.conceptoId },
+        ...{ descripcion: 'Flete', cantidad: '1', precioUnitario: '500' },
+      },
+    ];
+    const enviar = async (cabecera: Record<string, unknown>) => {
+      const cuerpo = { proveedorId: e.proveedorId, fecha: HOY, lineas, ...cabecera };
+      const creada = await bien(propietario().post(ORDENES, cuerpo));
+      return bien(propietario().post(`${ORDENES}/${creada.id}/enviar`, { revision: 1 }));
+    };
+    const ordenes = [await enviar({}), await enviar({ localidadId })];
+    const factura = await facturaDeServicio();
+    const partes = ordenes.map((orden) => ({
+      ...{ ordenId: orden.id, lineaDeOrdenId: orden.lineas[0].id },
+      ...{ lineaDeDocumentoId: factura.lineaIds[0]!, cantidad: '1' },
+    }));
+    const cuerpo = { claveDeIdempotencia: crypto.randomUUID(), motivoDeLaDiferencia: null, partes };
+    const { ligaId } = await bien(propietario().post(`${FACTURAS}/${factura.documentoId}/ligas`, cuerpo));
+    const anular = `${FACTURAS}/ligas/${ligaId}/anular`;
+
+    const aMedias = await ajeno.post(anular, { motivo: 'Era otra' });
+    const completa = await propietario().post(anular, { motivo: 'Era otra' });
+
+    expect(aMedias.estado, JSON.stringify(aMedias.cuerpo)).toBe(422);
+    expect(aMedias.cuerpo.error.mensaje).toContain('que usted no ve');
+    expect(completa.estado).toBe(204);
+  });
+
   it('sin ver precios no se liga', async () => {
     const sinPrecios = await crearUsuarioConPermisos(entorno, e.cuenta, {
       nombres: 'Auxiliar',

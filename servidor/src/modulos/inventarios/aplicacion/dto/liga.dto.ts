@@ -2,6 +2,8 @@ import type { ClaseDeBaja } from '../../dominio/baja-por-facturar.js';
 
 export interface LineaPorLigarSolicitada {
   lineaId: string;
+  /** Solo cuando otro módulo liga una parte de la línea: su costo en quetzales; `cantidadFacturada` es la de la parte. */
+  costoDeLaParte?: string;
   /** Lo que factura la línea, en `unidadId` o en la unidad base. */
   cantidadFacturada: string;
   unidadId: string | null;

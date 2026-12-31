@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { LineaDeOrden } from '../../servicios/ordenes.api';
 import type { FacturaPorLigar } from '../../servicios/facturas.api';
-import { cantidadSugerida, datosDeLiga, faltantesDeLiga, ligaNueva } from './edicion-de-liga';
+import { cantidadSugerida, datosDeLiga, etiquetaDelMonto, faltantesDeLiga, ligaNueva } from './edicion-de-liga';
 import { facturaQueCobra, hayPorAceptar, nombreDeDocumento, textoDeDiferencia } from './textos-del-cotejo';
 
 const linea = { id: 'urea', cantidad: '40.0000', recibida: '38.0000', facturada: '0.0000' } as LineaDeOrden;
@@ -18,6 +18,11 @@ describe('ligar una factura', () => {
     expect(cantidadSugerida(linea)).toBe('38');
     expect(cantidadSugerida({ ...linea, recibida: '0.0000' })).toBe('40');
     expect(cantidadSugerida({ ...linea, facturada: '40.0000' })).toBe('');
+  });
+
+  it('dice en qué moneda va el monto cuando la factura no es en quetzales', () => {
+    expect(etiquetaDelMonto('GTQ')).toBe('Monto que le toca, con IVA');
+    expect(etiquetaDelMonto('USD')).toBe('Monto que le toca, con IVA, en USD');
   });
 
   it('con una sola cosa de cada lado ya viene puesta', () => {

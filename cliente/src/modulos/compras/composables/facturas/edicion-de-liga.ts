@@ -19,6 +19,10 @@ export interface FormularioDeLiga {
 
 export const esNotaDeCredito = (tipo: string): boolean => tipo === 'nota_de_credito';
 
+/** El monto se escribe en la moneda de la factura: si no es en quetzales, se dice. */
+export const etiquetaDelMonto = (moneda: string): string =>
+  moneda === 'GTQ' ? 'Monto que le toca, con IVA' : `Monto que le toca, con IVA, en ${moneda}`;
+
 /** Lo que llegó y no se ha facturado; si no ha llegado nada, lo pedido que falta facturar. */
 export function cantidadSugerida({ cantidad, recibida, facturada }: LineaDeOrden): string {
   const delRecibido = Number(recibida) - Number(facturada);

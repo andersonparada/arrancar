@@ -5,7 +5,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { cantidadDeLinea } from '../../composables/ordenes/detalles-de-orden';
-import type { RenglonDeLiga } from '../../composables/facturas/edicion-de-liga';
+import { etiquetaDelMonto, type RenglonDeLiga } from '../../composables/facturas/edicion-de-liga';
 import type { FacturaPorLigar } from '../../servicios/facturas.api';
 import type { LineaDeOrden } from '../../servicios/ordenes.api';
 
@@ -54,7 +54,7 @@ const REPONE = [
         />
         <CampoTexto
           v-model="renglon.total"
-          etiqueta="Monto que le toca, con IVA"
+          :etiqueta="etiquetaDelMonto(moneda)"
           modo-de-entrada="decimal"
           ayuda="Déjelo vacío si es todo lo de esta línea."
         />

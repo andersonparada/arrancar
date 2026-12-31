@@ -18,25 +18,30 @@ export class DesligarFacturaDeOrden {
     const { unidadDeTrabajo, ahora } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { motivo } = exigirMotivo({ usuarioId: operador.usuarioId, en: ahora(), motivo: pedido.motivo });
-      const filas = await this.tomar(pedido.ligaId);
+      const { filas, documentos } = await this.tomar(pedido.ligaId);
       await this.deshacerEnBodega(operador, filas, motivo);
-      await this.dependencias.vecinosDeLaFactura.exigirLibre(operador, filas[0]!.documentoDeCompraId);
+      for (const id of documentos) await this.dependencias.vecinosDeLaFactura.exigirLibre(operador, id);
       await this.soltar(operador, { ligaId: pedido.ligaId, motivo }, filas);
     });
   }
 
-  /** Primero la factura y después se vuelve a leer la liga. */
-  private async tomar(ligaId: string): Promise<FilaDeLiga[]> {
+  /** Primero la factura (y la que corrige, si es una nota) y después se vuelve a leer la liga. */
+  private async tomar(ligaId: string): Promise<{ filas: FilaDeLiga[]; documentos: string[] }> {
     const { facturas } = this.dependencias;
     const [vista] = await facturas.deLaLiga(ligaId);
     if (!vista) throw new RecursoNoEncontrado('La liga');
-    await facturas.bloquearDocumentos([vista.documentoDeCompraId]);
+    const afectado = (await facturas.documento(vista.documentoDeCompraId))?.documentoAfectadoId;
+    const documentos = [vista.documentoDeCompraId, ...(afectado ? [afectado] : [])].sort();
+    await facturas.bloquearDocumentos(documentos);
     const filas = await facturas.deLaLiga(ligaId);
     if (filas.some((fila) => !fila.vigente)) throw new OrdenNoEditable('Esa factura ya se desligó.');
+    // La liga se deshace entera: quien no la ve toda no puede soltar solo su parte.
+    if (filas.length !== (await facturas.partesVigentesDeLaLiga(ligaId)))
+      throw new OrdenNoEditable('Parte de esta liga es de una orden que usted no ve: la desliga quien las ve todas.');
     const lineas = filas.map((fila) => fila.lineaDeOrdenId);
     if (await facturas.hayNotasLigadas(vista.documentoDeCompraId, lineas))
       throw new OrdenNoEditable('Desligue primero la nota que corrige esta factura.');
-    return filas;
+    return { filas, documentos };
   }
 
   private async deshacerEnBodega(operador: Operador, filas: readonly FilaDeLiga[], motivo: string): Promise<void> {

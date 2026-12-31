@@ -97,6 +97,13 @@ export class RepositorioDeFacturasDrizzle implements RepositorioDeFacturas {
     return filas.map(aLiga);
   }
 
+  async partesVigentesDeLaLiga(ligaId: string): Promise<number> {
+    const { rows } = await transaccionEnCurso().execute<{ n: number }>(
+      sql`select compras.partes_vigentes_de_la_liga(${ligaId}) as n`,
+    );
+    return rows[0]!.n;
+  }
+
   async soltarLiga(ligaId: string, { usuarioId, en, motivo }: Parameters<RepositorioDeFacturas['soltarLiga']>[1]) {
     await transaccionEnCurso()
       .update(facturasDeOrdenes)

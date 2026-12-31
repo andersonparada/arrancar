@@ -68,6 +68,26 @@ describe('cotejo de una línea', () => {
     expect(barata).toMatchObject({ diferencias: [], precioMenor: true });
   });
 
+  it('un precio menor no rebaja lo que cobran y no llegó', () => {
+    const aQ275 = cotejarLinea(linea(38n, facturados(40n, 1_100_000n)), TOLERANCIAS);
+    const aQ260 = cotejarLinea(linea(38n, facturados(40n, 1_040_000n)), TOLERANCIAS);
+
+    expect(aQ275).toMatchObject({ porPedir: 55_000n, precioMenor: true });
+    expect(aQ275.diferencias).toEqual([{ clase: 'cantidad', monto: 55_000n }]);
+    expect(aQ260).toMatchObject({ porPedir: 52_000n, precioMenor: true });
+    expect(aQ260.diferencias).toEqual([{ clase: 'cantidad', monto: 52_000n }]);
+  });
+
+  it('una nota por el valor de lo que no llegó la deja cubierta, y lo que falte después sí cuenta', () => {
+    const conNota = { ...facturados(40n, 1_040_000n), totalDeNotas: 52_000n };
+
+    const cubierta = cotejarLinea(linea(38n, conNota), TOLERANCIAS);
+    const faltanMas = cotejarLinea(linea(36n, conNota), TOLERANCIAS);
+
+    expect(cubierta.porPedir).toBe(0n);
+    expect(faltanMas.porPedir).toBe(52_000n);
+  });
+
   it('sin precio pactado no se puede comprobar y nunca dice que coincide', () => {
     const cotejo = cotejarLinea(linea(40n, facturados(40n, 1n), { pactado: null }), TOLERANCIAS);
 

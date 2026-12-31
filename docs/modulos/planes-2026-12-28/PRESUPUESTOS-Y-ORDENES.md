@@ -1094,7 +1094,7 @@ como conformidad, sin movimiento. Migraciones: `compras` 0003 y 0004, `inventari
 ### ORD-C4: cómo quedó (31-12-2026)
 
 Facturas, recibos y notas de crédito o débito del Libro se ligan a las líneas de una orden enviada del mismo proveedor
-(«Llegó la factura», en la ficha), y la orden dice lo facturado y el cotejo. Migraciones `compras` 0006 y 0007,
+(«Llegó la factura», en la ficha), y la orden dice lo facturado y el cotejo. Migraciones `compras` 0006 a 0008,
 `inventarios` 0052. Vive en la rama `presupuestos`; no va a `main` antes del 15-02-2027. Con Órdenes de compra apagado no
 cambia nada: las pruebas existentes de Libro de compras, Inventarios y Cuentas por pagar pasan sin él.
 
@@ -1108,7 +1108,13 @@ cambia nada: las pruebas existentes de Libro de compras, Inventarios y Cuentas p
   por empresa y quedan auditadas. En otra moneda se pasan con el tipo oficial de la orden.
 - Las diferencias se aceptan por orden y clase, con motivo; si crecen, vuelven a avisar. Aceptar las propias se marca y
   no se impide (la regla llega con D1).
-- Con la factura autorizada o pagada no se desliga, no se anula el recibo ni se corrige o cierra la orden.
+- Con la factura autorizada o pagada no se desliga (tampoco una nota que la corrige), no se anula el recibo ni se
+  corrige la orden. Cerrar la orden o una línea sí se puede: no cambia el cotejo.
+- Cada parte ligada lleva a bodega solo su costo; una línea de factura puede repartirse entre varias órdenes. Si no hay
+  nada que ligar allá, se avisa.
+- En una factura en otra moneda, los montos se ven y se escriben en esa moneda; el servidor los pasa a quetzales.
+- Lo cobrado que no llegó se calcula al precio facturado; un precio menor que el pactado no lo rebaja.
+- Una liga con partes de órdenes que el usuario no ve solo la desliga quien las ve todas.
 - Anular el documento suelta sus ligas; eliminarlo con ligas se rechaza («anúlelo en su lugar»).
 - Una factura en otra moneda se liga solo en Compras: la entrada de bodega sigue «por facturar», y se avisa.
 

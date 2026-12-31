@@ -94,6 +94,8 @@ export interface RepositorioDeFacturas {
   ligado(lineaDeDocumentoIds: readonly string[]): Promise<Map<string, Ligado>>;
   agregar(filas: readonly FilaDeLiga[], envio: EnvioDeLigaDeFactura): Promise<void>;
   deLaLiga(ligaId: string): Promise<FilaDeLiga[]>;
+  /** Cuántas partes vigentes tiene la liga en toda la empresa, las vea o no el usuario. */
+  partesVigentesDeLaLiga(ligaId: string): Promise<number>;
   soltarLiga(ligaId: string, soltada: { usuarioId: string; en: Date; motivo: string }): Promise<void>;
   /** Las líneas de orden que esa factura tiene ligadas. */
   lineasDeLaFactura(documentoId: string): Promise<Set<string>>;

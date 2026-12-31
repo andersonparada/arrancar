@@ -146,9 +146,13 @@ export interface LigaOrdenada {
   motivoDeLaDiferencia: string | null;
   /** Si quien lo pide ve costos: sin eso, el error no lleva cifras. */
   verCostos: boolean;
+  /** Una por cada parte que se liga; una línea repartida entre varios destinos se repite. */
   lineas: {
     lineaId: string;
+    /** Lo que cobra esta parte, no toda la línea. */
     cantidadFacturada: string;
+    /** El costo en quetzales que le toca a esta parte: es lo único que se reparte entre sus entradas. */
+    costoDeLaParte: string;
     unidadId: string | null;
     entradas: { movimientoId: string; cantidad: string | null }[];
   }[];

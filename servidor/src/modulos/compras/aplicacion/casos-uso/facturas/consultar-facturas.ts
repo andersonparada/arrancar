@@ -2,7 +2,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { estadoDelCotejo, type Diferencia, type MotivoSinComprobar } from '../../../dominio/cotejo.js';
 import { deDiezmilesimas } from '../../../dominio/cantidades.js';
-import { deCentavos } from '../../../dominio/liga-con-factura.js';
+import { deCentavos, enLaMonedaDelDocumento } from '../../../dominio/liga-con-factura.js';
 import type {
   CotejoDeDocumentoDto,
   CotejoDeOrdenDto,
@@ -95,8 +95,9 @@ export class ListarFacturasPorLigar {
       const documentos = await facturas.delProveedor(proveedorId);
       const ligado = await facturas.ligado(documentos.flatMap((d) => d.lineas.map((l) => l.lineaId)));
       return documentos.flatMap((documento) => {
-        const lineas = documento.lineas.flatMap(({ lineaId, numero, descripcion, total }) => {
-          const libre = total - (ligado.get(lineaId)?.total ?? 0n);
+        const lineas = documento.lineas.flatMap((linea) => {
+          const { lineaId, numero, descripcion } = linea;
+          const { total, libre } = enLaMonedaDelDocumento(linea, ligado.get(lineaId));
           return libre > 0n
             ? [{ lineaId, numero, descripcion, total: deCentavos(total), libre: deCentavos(libre) }]
             : [];

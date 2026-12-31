@@ -9373,5 +9373,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-31 · ORD-C4 (Órdenes de compra: facturas, notas y cotejo, rama `presupuestos`).** Facturas y notas de crédito
   se ligan a la orden desde «Llegó la factura»; cotejo de lo pedido, recibido y facturado con tolerancias (tope de Q300
   por orden, configurable), aceptar diferencias con motivo y funciones que miran toda la empresa sin entregar nada de
-  ella. Migraciones `compras` 0006 y 0007, `inventarios` 0052. Decisiones y pendientes en
+  ella. Migraciones `compras` 0006 a 0008, `inventarios` 0052. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15.
+  Tras la revisión: cada parte lleva a bodega solo su costo, los montos en otra moneda se escriben en ella, un precio
+  menor no rebaja lo que no llegó, una liga solo la desliga quien ve todas sus órdenes, desligar una nota respeta la
+  factura autorizada y cerrar una orden ya no lo impide la factura autorizada o pagada.

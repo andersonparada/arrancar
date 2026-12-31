@@ -1,7 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { aDiezmilesimas, deDiezmilesimas } from '../../../dominio/cantidades.js';
-import { OrdenInvalida } from '../../../dominio/errores.js';
-import { cobra } from '../../../dominio/liga-con-factura.js';
+import { cobra, deCentavos } from '../../../dominio/liga-con-factura.js';
 import { entraABodega } from '../../../dominio/recepcion.js';
 import type { SolicitudDeLigaDeFactura } from '../../dto/factura.dto.js';
 import type { DocumentoDeCompra, EntradaDeRecibo } from '../../puertos/facturas.js';
@@ -18,53 +16,59 @@ export interface PorLigarABodega {
   verCostos: boolean;
 }
 
-/** Cada línea de la factura que cobra algo que entró a bodega, con las entradas de sus recibos. */
-function lineasParaLaBodega(partes: readonly ParteArmada[], entradas: readonly EntradaDeRecibo[]) {
-  const porLinea = new Map<string, ParteArmada[]>();
-  for (const parte of partes) {
-    const id = parte.fila.lineaDeDocumentoId;
-    porLinea.set(id, [...(porLinea.get(id) ?? []), parte]);
-  }
-  return [...porLinea].flatMap(([lineaId, deLaLinea]) => {
-    const conEntrada = deLaLinea.filter((p) => entradas.some((e) => e.lineaDeOrdenId === p.linea.id));
-    if (conEntrada.length === 0) return [];
-    const unidadId = conEntrada[0]!.linea.unidadId;
-    if (conEntrada.some((p) => p.linea.unidadId !== unidadId))
-      throw new OrdenInvalida('Ligue por separado lo que se pidió en unidades distintas.');
-    const cantidad = conEntrada.reduce((suma, p) => suma + aDiezmilesimas(p.fila.cantidad), 0n);
-    const movimientos = entradas.filter((e) => conEntrada.some((p) => p.linea.id === e.lineaDeOrdenId));
-    return [
-      {
-        lineaId,
-        unidadId,
-        cantidadFacturada: deDiezmilesimas(cantidad),
-        entradas: movimientos.map(({ movimientoId }) => ({ movimientoId, cantidad: null })),
-      },
-    ];
-  });
+const NADA_EN_BODEGA =
+  'En bodega no se ligó nada: ya no quedaba nada por facturar de lo recibido, o de esa línea de la factura. Revise «Por facturar» en Inventarios.';
+
+export interface PorLigarABodega {
+  documento: DocumentoDeCompra;
+  solicitud: SolicitudDeLigaDeFactura;
+  partes: readonly ParteArmada[];
+  verCostos: boolean;
+}
+
+export interface LigadoEnBodega {
+  /** La liga de Inventarios; nula si no hubo qué. */
+  ligaId: string | null;
+  /** Las partes que se mandaron a ligar allá. */
+  partes: ReadonlySet<ParteArmada>;
+  avisos: string[];
+}
+
+/** Cada parte que ya entró a bodega, con su cantidad, su costo y las entradas de los recibos de su línea de orden. */
+function lineaParaLaBodega({ fila, linea }: ParteArmada, entradas: readonly EntradaDeRecibo[]) {
+  return {
+    lineaId: fila.lineaDeDocumentoId,
+    unidadId: linea.unidadId,
+    cantidadFacturada: fila.cantidad,
+    costoDeLaParte: deCentavos(fila.costo),
+    entradas: entradas
+      .filter((e) => e.lineaDeOrdenId === linea.id)
+      .map(({ movimientoId }) => ({ movimientoId, cantidad: null })),
+  };
 }
 
 /**
  * «Una sola acción»: si lo facturado ya entró a bodega con un recibo, se liga también su entrada. Una factura que llega
  * antes que la mercadería no tiene todavía qué ligar allá.
- * @returns La liga de Inventarios (nula si no hubo qué), las líneas del Libro que cubre y los avisos.
  */
 export async function ligarConLaBodega(
   dependencias: DependenciasDeFacturas,
   operador: Operador,
   { documento, solicitud, partes, verCostos }: PorLigarABodega,
-): Promise<{ ligaId: string | null; lineas: Set<string>; avisos: string[] }> {
-  const nada = { ligaId: null, lineas: new Set<string>(), avisos: [] };
+): Promise<LigadoEnBodega> {
+  const nada = { ligaId: null, partes: new Set<ParteArmada>(), avisos: [] };
   if (!cobra(documento.tipo) || documento.tipo === 'nota_de_debito') return nada;
   const deBodega = partes.filter((p) => entraABodega(p.linea));
   const entradas = await dependencias.facturas.entradasDeRecibos(deBodega.map((p) => p.linea.id));
-  if (entradas.length === 0) return nada;
+  const conEntrada = deBodega.filter((p) => entradas.some((e) => e.lineaDeOrdenId === p.linea.id));
+  if (conEntrada.length === 0) return nada;
   if (documento.moneda !== 'GTQ') return { ...nada, avisos: [OTRA_MONEDA] };
-  const lineas = lineasParaLaBodega(deBodega, entradas);
   const hecha = await dependencias.bodegaDeFacturas.ligar(operador, {
-    ...{ documentoDeCompraId: documento.id, lineas, verCostos },
+    ...{ documentoDeCompraId: documento.id, verCostos },
+    lineas: conEntrada.map((parte) => lineaParaLaBodega(parte, entradas)),
     claveDeIdempotencia: solicitud.claveDeIdempotencia,
     motivoDeLaDiferencia: solicitud.motivoDeLaDiferencia,
   });
-  return { ...hecha, lineas: new Set(lineas.map((l) => l.lineaId)) };
+  if (hecha.ligaId === null) return { ...nada, avisos: [...hecha.avisos, NADA_EN_BODEGA] };
+  return { ...hecha, partes: new Set(conEntrada) };
 }

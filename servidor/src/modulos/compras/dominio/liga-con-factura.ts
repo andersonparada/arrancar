@@ -8,7 +8,7 @@ export interface ParteSolicitada {
   lineaDeOrdenId: string;
   /** En la unidad de la orden; cero en una nota por precio. */
   cantidad: string;
-  /** Con IVA, en quetzales; sin él se reparte lo que queda de la línea según la cantidad. */
+  /** Con IVA, en la moneda del documento; sin él se reparte lo que queda de la línea según la cantidad. */
   total: string | null;
   repone: boolean | null;
 }
@@ -40,21 +40,49 @@ export const deCentavos = (centavos: bigint): string => {
 /** El mensaje no lleva montos: lo ya ligado puede ser de una orden que quien liga no alcanza. */
 const NO_CABE = 'Parte de esta línea ya está ligada: no cabe ese monto.';
 
+/** El total y lo que falta ligar de una línea, en la moneda del documento. */
+export function enLaMonedaDelDocumento(
+  { total, totalEnMoneda }: Pick<LineaDisponible, 'total' | 'totalEnMoneda'>,
+  ligado?: Pick<LineaDisponible['ligado'], 'total' | 'totalEnMoneda'>,
+): { total: bigint; libre: bigint } {
+  const todo = totalEnMoneda ?? total;
+  const ya = totalEnMoneda === null ? ligado?.total : ligado?.totalEnMoneda;
+  return { total: todo, libre: todo - (ya ?? 0n) };
+}
+
+/**
+ * Los quetzales de cada parte escrita en la moneda del documento, en proporción a la línea. Cuando las partes cierran la
+ * línea, la última se lleva lo que falta en quetzales.
+ */
+function enQuetzales(linea: LineaDisponible, montos: readonly bigint[]): bigint[] {
+  if (linea.totalEnMoneda === null) return [...montos];
+  const { total: todo, libre } = enLaMonedaDelDocumento(linea, linea.ligado);
+  const cierra = montos.reduce((a, b) => a + b, 0n) === libre;
+  let falta = linea.total - linea.ligado.total;
+  return montos.map((monto, i) => {
+    const proporcional = enParte(linea.total, monto, todo);
+    const total = (cierra && i === montos.length - 1) || proporcional > falta ? falta : proporcional;
+    falta -= total;
+    return total;
+  });
+}
+
 /**
  * Los montos de cada parte de una misma línea del libro. Lo que no dice su total se reparte lo que queda según la
  * cantidad (la última se lleva el resto); nunca se pasa de la línea.
  * @throws OrdenInvalida, OrdenNoEditable.
  */
 export function repartirLinea(linea: LineaDisponible, partes: readonly ParteSolicitada[]): MontosDeLaParte[] {
-  const libre = linea.total - linea.ligado.total;
-  if (libre <= 0n) throw new OrdenNoEditable('Esta línea de la factura ya está ligada.');
-  const totales = totalesDe(libre, partes);
-  if (totales.some((total) => total <= 0n)) throw new OrdenInvalida('Cada cosa ligada lleva un monto mayor que cero.');
-  if (totales.reduce((a, b) => a + b, 0n) > libre) throw new OrdenNoEditable(NO_CABE);
-  return totales.map((total) => ({
+  const { libre } = enLaMonedaDelDocumento(linea, linea.ligado);
+  if (libre <= 0n || linea.total <= linea.ligado.total)
+    throw new OrdenNoEditable('Esta línea de la factura ya está ligada.');
+  const montos = totalesDe(libre, partes);
+  if (montos.some((monto) => monto <= 0n)) throw new OrdenInvalida('Cada cosa ligada lleva un monto mayor que cero.');
+  if (montos.reduce((a, b) => a + b, 0n) > libre) throw new OrdenNoEditable(NO_CABE);
+  return enQuetzales(linea, montos).map((total, i) => ({
     total,
     costo: enParte(linea.costo, total, linea.total),
-    totalEnMoneda: linea.totalEnMoneda === null ? null : enParte(linea.totalEnMoneda, total, linea.total),
+    totalEnMoneda: linea.totalEnMoneda === null ? null : montos[i]!,
   }));
 }
 

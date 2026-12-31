@@ -32,9 +32,12 @@ export class EscenarioDeContabilidadPorFacturar {
     ({ h: this.h, e: this.e, nit: this.nit, otraPersona: this.otraPersona } = partes);
   }
 
-  static async preparar(entorno: EntornoApi): Promise<EscenarioDeContabilidadPorFacturar> {
-    const h = await prepararHechosDeInventarios(entorno, 'hechosporfacturar', {
-      modulosExtra: ['bancos', 'cuentas-por-pagar'],
+  static async preparar(
+    entorno: EntornoApi,
+    { nombre = 'hechosporfacturar', otrosModulos = [] as string[] } = {},
+  ): Promise<EscenarioDeContabilidadPorFacturar> {
+    const h = await prepararHechosDeInventarios(entorno, nombre, {
+      modulosExtra: ['bancos', 'cuentas-por-pagar', ...otrosModulos],
     });
     const nit = nitValido('7700123');
     const proveedor = await registrarProveedor(h.e.cuenta, 'Agroquímicos Zapata', {
