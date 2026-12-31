@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FacturaElectronica } from '../../servicios/factura-electronica.api';
 import {
   estadoDeLaAnulacion,
+  facturaSegunLoDevuelto,
   insigniaDeLaFicha,
   mensajeDeAnulacion,
   modoDeAnulacion,
@@ -64,5 +65,15 @@ describe('lo que dice la ficha', () => {
   it('al pedirla no dice que ya se anuló', () => {
     expect(mensajeDeAnulacion(venta('en_tramite'), false)).toBe('Anulación pedida al certificador.');
     expect(mensajeDeAnulacion({ estado: 'anulada' }, true)).toBe('Venta anulada. Quedó autoaprobada por usted.');
+  });
+});
+
+describe('con mercadería devuelta', () => {
+  const factura = { acciones: { anular: true } } as FacturaElectronica;
+
+  it('no se ofrece anular: primero las devoluciones', () => {
+    expect(facturaSegunLoDevuelto(factura, '336.00').acciones.anular).toBe(false);
+    expect(facturaSegunLoDevuelto(factura, '0.00').acciones.anular).toBe(true);
+    expect(facturaSegunLoDevuelto(factura).acciones.anular).toBe(true);
   });
 });

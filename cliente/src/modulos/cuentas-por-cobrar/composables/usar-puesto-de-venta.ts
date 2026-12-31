@@ -47,7 +47,23 @@ const conCertificador = (formas: FormaDelMostrador[]) => formas.some((forma) => 
 
 function formaInicial(formas: FormaDelMostrador[], cajaId: string): string | null {
   const recordada = conCertificador(formas) ? localStorage.getItem(RECUERDO_DE_FORMA) : null;
-  return formas.find((forma) => forma.id === recordada)?.id ?? formaPredeterminada(formas, cajaId)?.id ?? null;
+  return (
+    formas.find((forma) => forma.id === recordada && !forma.soloAlCredito)?.id ??
+    formaPredeterminada(formas, cajaId)?.id ??
+    null
+  );
+}
+
+/**
+ * La venta siguiente suele ser de contado: la forma que solo sirve al crédito (factura cambiaria) no se queda elegida.
+ */
+export function soltarLaFormaSoloAlCredito(
+  formaId: Ref<string | null>,
+  { formas, cajaId }: { formas: FormaDelMostrador[]; cajaId: string | null },
+): void {
+  if (!cajaId || !formas.find((forma) => forma.id === formaId.value)?.soloAlCredito) return;
+  const deContado = formas.filter((forma) => !forma.soloAlCredito);
+  formaId.value = formaPredeterminada(deContado, cajaId)?.id ?? formaId.value;
 }
 
 /** Solo se recuerda lo que eligió el cajero, no lo que la pantalla propone sola. */

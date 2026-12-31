@@ -39,6 +39,8 @@ export type FilaDeLaBandeja = Pick<
   anulada: boolean;
   entregada: boolean;
   sustituida: boolean;
+  /** Rechazada que ya se corrigió o cuya venta se anuló. */
+  atendida: boolean;
 };
 
 export interface ListaDeLaBandeja {

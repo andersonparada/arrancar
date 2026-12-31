@@ -31,6 +31,10 @@ export const numeroDeLaFactura = ({ documento }: FacturaElectronica): string | n
 const conExplicacion = (explicacion: string | null) =>
   explicacion ? `${explicacion} ${SIN_FACTURA_TODAVIA}` : SIN_FACTURA_TODAVIA;
 
+/** La rechazada no sale sola: no se promete entregarla. */
+const sinSalirSola = (explicacion: string | null) =>
+  `${explicacion ? `${explicacion} ` : ''}La venta quedó guardada, pero el cliente aún no tiene factura. No sale sola: hay que corregirla.`;
+
 const CERTIFICANDO: MensajeDeFactura = {
   titulo: 'Certificando la factura…',
   detalle: null,
@@ -53,8 +57,8 @@ const MENSAJES: Record<EstadoDeFacturaElectronica, (factura: FacturaElectronica)
     tono: 'trigo',
   }),
   rechazada: ({ explicacion }) => ({
-    titulo: 'La SAT no aceptó la factura',
-    detalle: conExplicacion(explicacion),
+    titulo: 'El certificador no aceptó la factura',
+    detalle: sinSalirSola(explicacion),
     paraElCliente:
       'Pídale que revise su NIT y su nombre; quien puede corregir la factura lo hace en la ficha de la venta.',
     tono: 'rojo',

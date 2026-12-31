@@ -27,7 +27,7 @@ describe('cambiar de certificador', () => {
 
     expect(texto).toContain('(Mostrador) pasan a «Alfa»');
     expect(texto).toContain('2 facturas sin enviar salen por «Alfa»');
-    expect(texto).toContain('1 factura ya pedida termina');
+    expect(texto).toContain('1 factura, que termina');
     expect(texto).toContain('No cancele el contrato');
   });
 
@@ -51,7 +51,7 @@ describe('cambiar de certificador', () => {
     const texto = consecuenciasDelCambio('volver_al_portal', situacion, de(null)).join(' ');
 
     expect(texto).toContain('Se inactivan estas formas de venta: Mostrador.');
-    expect(texto).toContain('3 facturas ya pedidas terminan');
+    expect(texto).toContain('3 facturas, que terminan');
     expect(impedimentoDelCambio('volver_al_portal', situacion, null)).toBeNull();
   });
 });

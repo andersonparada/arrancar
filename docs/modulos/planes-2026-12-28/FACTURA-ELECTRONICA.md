@@ -787,7 +787,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C13** (hecho) | Aceptación: cruce con la bandeja, lista de rechazadas y sustitución (`contador-guatemala`) | C9 |
 | **C14** (hecho) | Cambio de certificador, volver al portal, impedimentos al apagar | C9 |
 | **C15** (hecho) | Reportes: certificaciones y anulaciones por usuario, caja y tiempo desde la venta; aviso al dueño | C9 |
-| **C16** | `pruebas-qa`: recorrido con el simulador, y la empresa del portal **sin ningún cambio** | C15 |
+| **C16** (hecho; FEL-16-R) | `pruebas-qa`: recorrido con el simulador, y la empresa del portal **sin ningún cambio** | C15 |
 
 Obligatorio en C: una venta certificada deja un ingreso, un IVA y una entrada de caja; las pruebas de «Venta con factura» pasan sin tocarlas; la autorización de un trámite no sirve en otra venta.
 
@@ -1296,6 +1296,28 @@ abono) con los mismos eventos de C6. Rechazada, no cambia nada.
   no en la empresa, como al cambiar la credencial.
 - Sin correo configurado o sin dirección del dueño solo queda el aviso dentro de la aplicación.
 - Con Factura electrónica apagada el reporte no se ofrece, aunque haya historia certificada.
+
+#### FEL-C16 y FEL-16-R: hechos (31/12/2026)
+
+El recorrido con el simulador no halló errores de dinero ni de permisos. Se corrigieron los dos hallazgos medios y los
+bajos cortos; el detalle está en `QA-FEL.md`.
+
+**Decisiones**
+
+- La ficha pregunta sola mientras la factura se certifica.
+- La anulación rechazada solo informa: pasa a «Ya terminadas». La emisión rechazada sale de «Necesitan que usted haga
+  algo» al corregirla o anular su venta.
+- Con mercadería devuelta no se ofrece anular, como en las demás ventas.
+- La columna «Venta» del reporte muestra el número de la venta.
+- Sin certificador no cambia ninguna regla. Lo único que también se ve sin factura electrónica: las cifras de ventas de
+  la rectificación del período tienen nombre en vez de su clave, y ya no salen dos puntos seguidos al final de la frase
+  del saldo a favor.
+
+**Pendientes**
+
+- Elegir desde la aplicación la próxima respuesta del simulador (§5).
+- Confirmar con `representante-del-usuario` lo de la anulación rechazada.
+- Ver en el navegador las correcciones, y lo que quedó sin probar (`QA-FEL.md`).
 
 ### Después: lo que abre la operación real
 

@@ -50,7 +50,11 @@ const detalles = computed(() => {
         <RouterLink
           v-if="documento.ventaId"
           class="font-medium underline underline-offset-2"
-          :to="{ name: 'cuentas-por-cobrar.venta', params: { ventaId: documento.ventaId } }"
+          :to="{
+            name: 'cuentas-por-cobrar.venta',
+            params: { ventaId: documento.ventaId },
+            query: { de: 'por-certificar' },
+          }"
         >
           {{ documento.texto }}
         </RouterLink>

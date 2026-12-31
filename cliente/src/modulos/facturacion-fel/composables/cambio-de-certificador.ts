@@ -23,7 +23,9 @@ const activas = ({ formas }: SituacionDelCambio) => formas.filter((forma) => for
 
 const loPendiente = (sinResolver: number) =>
   sinResolver > 0
-    ? [`${cuantas(sinResolver, 'factura ya pedida termina', 'facturas ya pedidas terminan')} con la conexión actual.`]
+    ? [
+        `Todavía sin certificar: ${cuantas(sinResolver, 'factura, que termina', 'facturas, que terminan')} con la conexión actual.`,
+      ]
     : [];
 
 function alReemplazar(situacion: SituacionDelCambio, destino: Destino | null): string[] {

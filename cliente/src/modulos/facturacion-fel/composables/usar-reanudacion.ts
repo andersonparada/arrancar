@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiConexiones, type Conexion } from '../servicios/conexiones.api';
+import { revisarElAvisoDeFacturas } from './usar-aviso-de-facturas';
 
 /** Vuelve a dejar salir lo de una conexión detenida; el motivo queda en la auditoría. */
 export function usarReanudacion(alCambiar: () => Promise<void>) {
@@ -21,6 +22,7 @@ export function usarReanudacion(alCambiar: () => Promise<void>) {
     if (!(await enviar(() => apiConexiones.reanudar(id, motivo.value?.trim() ?? '')))) return;
     conexion.value = null;
     avisos.exito('Conexión reanudada: lo pendiente vuelve a salir.');
+    revisarElAvisoDeFacturas();
     await alCambiar();
   }
 

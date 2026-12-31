@@ -187,7 +187,8 @@ export function resumenDeLaDevolucion(datos: DatosParaDevolver, edicion: Edicion
     ...(aLaDeuda ? [`Baja la deuda ${dinero(aLaDeuda)}.`] : []),
     ...(entregado ? [`Se entregan ${dinero(entregado)} (${medio?.nombre}) a ${edicion.recibidoPor.trim()}.`] : []),
     ...chequeDeclarado(datos, edicion, entregado),
-    ...(aFavor ? [`Quedan ${dinero(aFavor)} a favor ${aNombreDe(datos, edicion)}.`] : []),
+    // Un nombre como «S.A.» ya trae su punto.
+    ...(aFavor ? [`Quedan ${dinero(aFavor)} a favor ${aNombreDe(datos, edicion)}.`.replace(/\.\.$/, '.')] : []),
     ...avisoDeFueraDePlazo(datos, entregado),
     ...avisosDelSaldo(datos, reparto, edicion.clienteDelSaldo),
   ].join(' ');

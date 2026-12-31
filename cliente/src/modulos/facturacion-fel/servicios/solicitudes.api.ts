@@ -30,6 +30,8 @@ export interface Solicitud {
   motivoDeLaSat: string | null;
   /** La que la SAT rechazó y ya tiene pedida su sustituta. */
   sustituida?: boolean;
+  /** Rechazada que ya se corrigió o cuya venta se anuló. */
+  atendida?: boolean;
   solicitadaPor: string;
   conexion: string;
   recursoDueno?: string | null;

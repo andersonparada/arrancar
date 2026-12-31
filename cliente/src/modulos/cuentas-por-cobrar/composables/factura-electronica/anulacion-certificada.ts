@@ -21,6 +21,10 @@ export const TEXTOS_DE_ANULACION: Record<ModoDeAnulacion, { titulo: string; boto
   terminar: { titulo: 'Terminar la anulación', boton: 'Terminar la anulación', cerrar: 'Ahora no' },
 };
 
+/** La factura como se ofrece en la ficha: con mercadería devuelta se anulan primero las devoluciones. */
+export const facturaSegunLoDevuelto = (factura: FacturaElectronica, devuelto?: string): FacturaElectronica =>
+  Number(devuelto ?? 0) > 0 ? { ...factura, acciones: { ...factura.acciones, anular: false } } : factura;
+
 /** Al terminar, el motivo que queda es el de la anulación pedida; el servidor igual exige uno. */
 export const MOTIVO_AL_TERMINAR = 'Terminar la anulación pedida';
 

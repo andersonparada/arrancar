@@ -75,7 +75,7 @@ export class ConsultarNotasDeVenta extends CasoDeUsoConFuncion<string, NotasDeLa
     const interes = puedeCrear ? await interesCobrableDe(this.dependencias, operador, { ...datos, hoy }) : null;
     return {
       puedeCrear,
-      razonParaNo: puede ? situacion.razon : null,
+      razonParaNo: puede ? razonQueSeExplica(situacion) : null,
       tipoDeRebaja: tipoDeNotaDeVenta('rebaja', situacion.factura.tipoDte),
       conceptos: puedeCrear ? await this.dependencias.conceptos.listar() : [],
       lineasPorElegir: puedeCrear ? opcionesDeLinea(situacion.detalle.lineas) : [],
@@ -84,6 +84,10 @@ export class ConsultarNotasDeVenta extends CasoDeUsoConFuncion<string, NotasDeLa
     };
   }
 }
+
+/** A la anulada o sin ficha de cliente nunca se le ofrece: explicarlo en cada ficha solo confunde. */
+const razonQueSeExplica = ({ venta, razon }: SituacionDeLaVenta) =>
+  venta.estado === 'vigente' && venta.clienteId ? razon : null;
 
 export interface PedidoDeArchivoDeNota {
   ventaId: string;

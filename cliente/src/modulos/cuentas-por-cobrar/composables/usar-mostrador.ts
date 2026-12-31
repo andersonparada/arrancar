@@ -20,7 +20,7 @@ import { usarExistenciasDelMostrador } from './usar-existencias-del-mostrador';
 import { usarMenuDelMostrador } from './usar-menu-del-mostrador';
 import { admitePedido } from './ventas/condicion-de-venta';
 import { usarPermisosDeVenta } from './ventas/usar-permisos-de-venta';
-import { usarPuestoDeVenta } from './usar-puesto-de-venta';
+import { soltarLaFormaSoloAlCredito, usarPuestoDeVenta } from './usar-puesto-de-venta';
 import { usarPreguntaDeOpciones } from './usar-pregunta-de-opciones';
 
 /** El cobro de la venta de este puesto: caja, forma y carrito se leen en el momento de cobrar. */
@@ -54,10 +54,17 @@ function bloqueoDelPuesto(cobro: ReturnType<typeof usarCobro>, alCambiarDeUsuari
 }
 
 /** Deja el cobro y el carrito listos para la siguiente venta. */
-const nuevaVentaDe = (cobro: ReturnType<typeof usarCobro>, carrito: ReturnType<typeof usarCarrito>) => () => {
-  cobro.terminar();
-  carrito.vaciar();
-};
+const nuevaVentaDe =
+  (
+    cobro: ReturnType<typeof usarCobro>,
+    carrito: ReturnType<typeof usarCarrito>,
+    { formaId, formas, cajaId }: ReturnType<typeof usarPuestoDeVenta>,
+  ) =>
+  () => {
+    cobro.terminar();
+    carrito.vaciar();
+    soltarLaFormaSoloAlCredito(formaId, { formas: formas.value, cajaId: cajaId.value });
+  };
 
 /** Lo que las ventanas del mostrador necesitan saber: si el cobro está abierto, qué línea se descuenta y los medios. */
 function estadoDeVentanas(
@@ -198,7 +205,7 @@ export function usarMostrador() {
   const carrito = usarCarrito(opciones.preguntar);
   const cobro = cobroDelPuesto(puesto, carrito);
   retomarLoPendiente(puesto, carrito, cobro);
-  const nuevaVenta = nuevaVentaDe(cobro, carrito);
+  const nuevaVenta = nuevaVentaDe(cobro, carrito, puesto);
   const dia = ofertaDelDia(puesto, catalogo, { carrito, cobro });
   // Quien entra después no hereda la venta del anterior, pero sí recupera la suya sin confirmar.
   const alCambiarDeUsuario = () => {

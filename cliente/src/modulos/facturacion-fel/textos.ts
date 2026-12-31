@@ -9,7 +9,7 @@ export const VENTANAS_FACTURACION_FEL = {
   },
   conexiones: {
     titulo: 'Mi certificador',
-    descripcion: 'Conecte y pruebe su certificador. Todavía no se emiten facturas desde la aplicación.',
+    descripcion: 'Conecte, pruebe y active el certificador con el que salen sus facturas.',
     nuevo: 'Conectar mi certificador',
   },
   emisor: {

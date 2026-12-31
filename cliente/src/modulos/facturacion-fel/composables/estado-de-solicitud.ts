@@ -16,10 +16,14 @@ const EN_CAMINO: readonly string[] = ['pendiente', 'enviando', 'incierta', 'reci
 const rechazadaPorLaSat = (una: Solicitud) =>
   !una.sustituida && (una.aceptacion === 'rechazada' || una.motivoDeLaSat !== null);
 
-const pideAlgo = ({ estado, clase, errorDeEntrega, puede }: Solicitud) =>
-  puede.esperaReanudar ||
-  estado === 'en_revision' ||
-  (clase === 'documento' && (estado === 'rechazada' || errorDeEntrega !== null));
+/** La emisión rechazada que nadie corrigió. La anulación rechazada solo informa: la factura sigue como estaba. */
+const porCorregir = ({ estado, operacion, atendida }: Solicitud) =>
+  estado === 'rechazada' && operacion === 'emitir' && !atendida;
+
+const pideAlgo = (una: Solicitud) =>
+  una.puede.esperaReanudar ||
+  una.estado === 'en_revision' ||
+  (una.clase === 'documento' && (porCorregir(una) || una.errorDeEntrega !== null));
 
 export function grupoDe(una: Solicitud): GrupoDeSolicitud {
   if (rechazadaPorLaSat(una)) return 'sat';

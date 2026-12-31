@@ -28,6 +28,11 @@ const porLotes = computed(() =>
   componentesDe(props.datos, props.linea).filter((componente) => pideLotes(componente) && cantidad.value > 0),
 );
 const preguntas = computed(() => preguntasDeLaLinea(props.datos, props.linea, edicion.value));
+const excedida = computed(() =>
+  props.datos.certificador && cantidad.value > Number(props.linea.porDevolver)
+    ? `Solo quedan ${formatearCantidadDeInventario(props.linea.porDevolver)} por devolver.`
+    : undefined,
+);
 const escribir = (valor: string | null | undefined) => {
   edicion.value.cantidades = { ...edicion.value.cantidades, [props.linea.lineaId]: valor ?? '' };
 };
@@ -62,7 +67,7 @@ const escribir = (valor: string | null | undefined) => {
           paso="any"
           modo-de-entrada="decimal"
           :revisar="errorDeCantidad"
-          :error="errores[`linea:${linea.lineaId}`]"
+          :error="errores[`linea:${linea.lineaId}`] ?? excedida"
           @update:model-value="escribir"
         />
       </div>

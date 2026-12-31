@@ -21,6 +21,7 @@ import AccionesDeLaFactura from '../componentes/venta-con-factura/AccionesDeLaFa
 import { usarFichaDeVenta } from '../composables/usar-ficha-de-venta';
 import { rutaDeCobrarAhora } from '../composables/venta-con-factura/cobrar-ahora';
 import { tituloDeVenta } from '../composables/ventas/titulo-de-venta';
+import { volverDeLaVenta } from '../composables/ventas/volver-de-la-venta';
 import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
 const props = defineProps<{ ventaId: string }>();
@@ -29,17 +30,12 @@ const ruta = useRoute();
 const ficha = usarFichaDeVenta(props.ventaId, ruta.query.anular === '1');
 const { venta, forma, cargando, anulable, devolver, porEntregar, conRecibos, descripcion, anulacion } = ficha;
 const { devoluciones, falloDeDevoluciones } = ficha;
-const volver = computed(() => {
-  if (ruta.query.de === 'ventas') {
-    return { texto: `Volver a ${textos.ventas.titulo}`, ruta: { name: 'cuentas-por-cobrar.ventas' } };
-  }
-  // La certificada en el Mostrador también lleva factura, pero no vino de «Venta con factura».
-  const transcrita = !!venta.value?.factura && !venta.value.facturaElectronica && !venta.value.soloQuedaElXml;
-  const conFactura = transcrita && sesion.puede('cuentas-por-cobrar.dte.transcribir');
-  const destino = conFactura ? textos.ventaConFactura : textos.mostrador;
-  const name = conFactura ? 'cuentas-por-cobrar.venta-con-factura' : 'cuentas-por-cobrar.mostrador';
-  return { texto: `Volver a ${destino.titulo}`, ruta: { name } };
-});
+const volver = computed(() =>
+  volverDeLaVenta(venta.value, {
+    de: ruta.query.de,
+    puedeTranscribir: sesion.puede('cuentas-por-cobrar.dte.transcribir'),
+  }),
+);
 const cobrar = computed(() => (ruta.query.cobrar === '1' && venta.value ? rutaDeCobrarAhora(venta.value) : null));
 const titulo = computed(() => (venta.value ? tituloDeVenta(venta.value, forma.value.tituloDelComprobante) : ''));
 </script>

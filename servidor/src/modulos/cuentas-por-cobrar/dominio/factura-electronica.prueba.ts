@@ -125,3 +125,22 @@ describe('anular la certificada', () => {
     expect(conTramite('por_completar')).toBe(true);
   });
 });
+
+describe('mientras sale la que sustituye a la rechazada por la SAT', () => {
+  const rechazada: Partial<VentaConCertificadorLeida> = { estadoFiscal: 'certificado', rechazadaPorLaSat: true };
+
+  it('certificada y sin registrar todavía sigue certificando y no se vuelve a ofrecer', () => {
+    const factura = de(rechazada, { estado: 'certificada', motivoDeLaSat: null });
+    expect(factura.estado).toBe('certificando');
+    expect(factura.acciones.sustituir).toBeUndefined();
+  });
+
+  it('la que la SAT rechazó sí ofrece la sustituta', () => {
+    const factura = de(rechazada, { estado: 'certificada', motivoDeLaSat: 'El NIT no existe.' });
+    expect(factura.acciones.sustituir).toBe(true);
+  });
+
+  it('incierta: dice por qué no se puede anular', () => {
+    expect(de({}, { estado: 'incierta' }).explicacion).toContain('no se puede anular');
+  });
+});

@@ -149,3 +149,13 @@ describe('una anulación', () => {
     expect(textoDelEstado({ ...anulacion, estado: 'certificada' })).toBe('Anulada en la SAT');
   });
 });
+
+describe('lo rechazado que ya no pide nada', () => {
+  const rechazada = solicitud({ estado: 'rechazada', errorDeEntrega: null });
+
+  it('la corregida o anulada pasa a terminadas, y la anulación rechazada solo informa', () => {
+    expect(grupoDe(rechazada)).toBe('usted');
+    expect(grupoDe({ ...rechazada, atendida: true })).toBe('terminadas');
+    expect(grupoDe({ ...rechazada, operacion: 'anular' })).toBe('terminadas');
+  });
+});

@@ -92,9 +92,17 @@ function requiereAtencion(solicitud: SolicitudDelDocumento | null): boolean {
   return detenida(solicitud) || (solicitud.estado === 'certificada' && solicitud.errorDeEntrega !== null);
 }
 
+/** Certificada y sin el motivo de la SAT es la sustituta que se está registrando, no la rechazada. */
+function sustitutaPorRegistrar(solicitud: SolicitudDelDocumento | null): EstadoDeLaFacturaElectronica | null {
+  if (solicitud?.estado !== 'certificada' || solicitud.motivoDeLaSat) return null;
+  return solicitud.errorDeEntrega ? 'requiere_atencion' : 'certificando';
+}
+
 /** La sustituta que va en camino; la rechazada misma (o una sustituta fallida) deja la venta por sustituir. */
 function estadoDeLaSustitucion(solicitud: SolicitudDelDocumento | null): EstadoDeLaFacturaElectronica {
   if (solicitud?.estado === 'en_revision') return 'requiere_atencion';
+  const porRegistrar = sustitutaPorRegistrar(solicitud);
+  if (porRegistrar) return porRegistrar;
   return SALIENDO.includes(solicitud?.estado ?? '') ? 'certificando' : 'rechazada_por_la_sat';
 }
 
@@ -115,6 +123,8 @@ export function estadoDeLaFactura(
 const EXPLICACIONES = {
   detenida: 'La conexión con el certificador está detenida: hay que reanudarla en Mi certificador.',
   en_revision: 'No se sabe si la factura salió: quien resuelve las facturas la tiene que revisar.',
+  incierta:
+    'Se cortó la conexión con el certificador: estamos revisando si la factura salió. Mientras no se sepa, la venta no se puede anular.',
 } as const;
 
 function explicacionDe(estado: EstadoDeLaFacturaElectronica, solicitud: SolicitudDelDocumento | null) {
@@ -123,8 +133,11 @@ function explicacionDe(estado: EstadoDeLaFacturaElectronica, solicitud: Solicitu
     return solicitud.motivoDeLaSat ?? solicitud.motivoDeRechazo;
   }
   if (detenida(solicitud)) return EXPLICACIONES.detenida;
-  if (solicitud.estado === 'en_revision') return EXPLICACIONES.en_revision;
-  return solicitud.errorDeEntrega;
+  return explicacionPorEstado(solicitud);
+}
+
+function explicacionPorEstado({ estado, errorDeEntrega }: SolicitudDelDocumento) {
+  return estado === 'en_revision' || estado === 'incierta' ? EXPLICACIONES[estado] : errorDeEntrega;
 }
 
 /** Mientras se espera a la SAT no se vuelve a pedir; rechazada o por completar, sí. */
