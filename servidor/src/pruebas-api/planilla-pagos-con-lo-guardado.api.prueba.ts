@@ -190,7 +190,7 @@ describe('a la vez', () => {
     const [entro] = respuestas.filter(({ estado }) => estado < 300);
     const esPago = entro!.cuerpo.forma === 'efectivo_sin_banco';
     const deshacer = esPago ? `${RUTA_DE_PAGOS}/${entro!.cuerpo.id}` : `${SALIDAS}/${entro!.cuerpo.id}`;
-    ok(await e.dueno.post(`${deshacer}/anular`, { motivo: 'Prueba' }));
+    ok(await e.dueno.post(`${deshacer}/anular`, { motivo: 'Se anotó dos veces' }));
     expect(await efectivo()).toBe(todo);
   });
 });
