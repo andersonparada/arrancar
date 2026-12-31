@@ -44,6 +44,16 @@ export const CONFIGURACION_DE_CARTERA: readonly DefinicionConfiguracion[] = [
     requiereModulo: 'facturacion-fel',
   }),
   definirConfiguracion({
+    clave: 'cuentas-por-cobrar.intereses.sobre_lo_exento',
+    auditada: true,
+    descripcion:
+      'El interés por mora de una venta exenta, cobrado con nota de débito: que herede la exención, o que se grave (entonces va en factura aparte). Confírmelo con su contador.',
+    esquema: z.enum(['heredar', 'gravar']),
+    predeterminado: 'heredar',
+    niveles: ['empresa'],
+    requiereModulo: 'facturacion-fel',
+  }),
+  definirConfiguracion({
     clave: 'cuentas-por-cobrar.cobros.tope_directo',
     auditada: true,
     descripcion: 'Monto de un cobro directo (sin caja ni banco) a partir del cual hace falta una segunda persona.',

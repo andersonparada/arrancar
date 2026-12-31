@@ -91,10 +91,26 @@ export function nombreDeLaLinea({ descripcion, totalCentavos, claseFiscal, escen
 }
 
 /**
+ * El interés es de toda la venta: hereda su tratamiento si es uno solo. Mezclado habría que repartirlo, y mientras la
+ * nota lleve una sola línea va todo como gravado, que es lo que no declara IVA de menos.
+ */
+function tratamientoDelInteres(lineas: readonly LineaPorCertificar[]): TratamientoFiscal {
+  if (lineasPorElegir(lineas).length > 0) return { claseFiscal: 'gravada', escenarioDeExencion: null };
+  const { claseFiscal, escenarioDeExencion } = lineasFacturables(lineas)[0]!;
+  return { claseFiscal, escenarioDeExencion };
+}
+
+/**
  * El tratamiento que hereda la nota: el de la factura si es uno solo y, si no, el de la línea elegida. Nunca se supone.
+ * El del interés no depende de una línea.
  * @throws NotaSinLineaElegida
  */
-export function tratamientoDeLaNota(lineas: readonly LineaPorCertificar[], lineaId?: string | null): TratamientoFiscal {
+export function tratamientoDeLaNota(
+  lineas: readonly LineaPorCertificar[],
+  lineaId?: string | null,
+  interes = false,
+): TratamientoFiscal {
+  if (interes) return tratamientoDelInteres(lineas);
   const porElegir = lineasPorElegir(lineas);
   const linea =
     porElegir.length === 0 ? lineasFacturables(lineas)[0] : porElegir.find((una) => una.lineaId === lineaId);
@@ -109,6 +125,31 @@ export function avisosDelMonto(clase: ClaseDeNotaDeVenta, montoCentavos: number,
     `La nota de débito (Q${deCentavos(montoCentavos)}) es mayor que el total de la factura ` +
       `(Q${deCentavos(facturaCentavos)}): revise que no sobre un cero.`,
   ];
+}
+
+export type InteresSobreLoExento = 'heredar' | 'gravar';
+
+const CONFIRME_EL_CRITERIO =
+  'Exento de IVA no quiere decir exento de ISR: el interés es ingreso. Confirme este criterio con su contador.';
+
+/**
+ * Lo que se dice del IVA de un interés.
+ * @throws InteresNoVaEnLaNota si la empresa grava el interés y la venta no lo está: entonces va en factura aparte.
+ */
+export function avisosDelTratamientoDelInteres(
+  lineas: readonly LineaPorCertificar[],
+  ajuste: InteresSobreLoExento,
+): string[] {
+  if (lineasPorElegir(lineas).length > 0) {
+    return ['La venta mezcla tratamientos del IVA: todo el interés va como gravado.'];
+  }
+  if (tratamientoDelInteres(lineas).claseFiscal === 'gravada') return [];
+  if (ajuste === 'gravar') {
+    throw new InteresNoVaEnLaNota(
+      'Su empresa grava el interés de lo exento: cóbrelo con una factura aparte, no con una nota de esta venta.',
+    );
+  }
+  return [CONFIRME_EL_CRITERIO];
 }
 
 /** El interés solo se cobra con nota de débito, y nunca más de lo pendiente. */

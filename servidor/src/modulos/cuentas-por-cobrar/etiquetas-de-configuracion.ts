@@ -11,6 +11,10 @@ export const ETIQUETAS_DE_CUENTAS_POR_COBRAR: EtiquetasDeConfiguracion = {
     avisar: 'Avisar y dejar seguir',
     exigir: 'Exigirlo',
   },
+  'cuentas-por-cobrar.intereses.sobre_lo_exento': {
+    heredar: 'Hereda la exención de la venta',
+    gravar: 'Gravarlo (en factura aparte)',
+  },
   'cuentas-por-cobrar.fel.constancia_de_pago': {
     ofrecer: 'Ofrecerla',
     no_ofrecer: 'No ofrecerla',

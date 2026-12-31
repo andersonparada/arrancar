@@ -34,6 +34,10 @@ export function conInteres(nota: NotaPedida, interes: boolean, pendiente: string
 
 type ReglasDeLaVenta = Pick<NotasDeLaVenta, 'interesPendiente' | 'lineasPorElegir'>;
 
+/** El interés es de toda la venta: no pide línea. */
+const faltaLaLinea = ({ interes, lineaId }: NotaPedida, porElegir: readonly unknown[]) =>
+  porElegir.length > 0 && !interes && !lineaId;
+
 export function faltasDeLaNota(nota: NotaPedida, datos: ReglasDeLaVenta): Record<string, string> {
   const { interesPendiente: pendiente, lineasPorElegir } = datos;
   const faltas: Record<string, string> = {};
@@ -43,7 +47,7 @@ export function faltasDeLaNota(nota: NotaPedida, datos: ReglasDeLaVenta): Record
   }
   if (nota.motivo.trim().length < 5) faltas.motivo = 'Escriba por qué (al menos 5 letras).';
   if (!nota.conceptoDeIngresoId) faltas.conceptoDeIngresoId = 'Elija el concepto de ingreso.';
-  if (lineasPorElegir.length > 0 && !nota.lineaId) faltas.lineaId = 'Elija la línea que corrige.';
+  if (faltaLaLinea(nota, lineasPorElegir)) faltas.lineaId = 'Elija la línea que corrige.';
   return faltas;
 }
 
