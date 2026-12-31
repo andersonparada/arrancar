@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OrdenInvalida, OrdenNoEditable } from './errores.js';
-import { Orden, type DatosDeOrden } from './orden.js';
+import { accionesDe, Orden, type DatosDeOrden } from './orden.js';
 
 const datos: DatosDeOrden = {
   proveedorId: 'p',
@@ -70,5 +70,17 @@ describe('los estados de una orden', () => {
     const mala = { ...datos, fechaEsperada: '2027-02-28' };
 
     expect(() => Orden.crear({ empresaId: 'e', cuentaId: 'c', datos: mala, montos })).toThrow(OrdenInvalida);
+  });
+});
+
+describe('lo que se le puede hacer a una orden', () => {
+  it('un borrador se envía o elimina; lo vigente se comparte y se cierra; lo anulado ya no cambia', () => {
+    expect(accionesDe({ estado: 'borrador', numero: null })).toMatchObject({ enviar: true, eliminar: true });
+    expect(accionesDe({ estado: 'vigente', numero: 3 })).toMatchObject({
+      compartir: true,
+      cerrar: true,
+      enviar: false,
+    });
+    expect(Object.values(accionesDe({ estado: 'anulada', numero: 3 })).some(Boolean)).toBe(false);
   });
 });

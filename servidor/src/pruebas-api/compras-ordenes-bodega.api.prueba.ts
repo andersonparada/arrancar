@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { obtenerRegistroModulos } from '../modulos/core/modulos-sistema/registro-global.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
@@ -31,7 +30,6 @@ const cuerpo = (cambios: Record<string, unknown> = {}) => ({
 
 beforeAll(async () => {
   e = await prepararRecepciones(entorno, 'ordenesbodega', ['compras', 'multimoneda']);
-  for (const permiso of obtenerRegistroModulos().obtener('compras')!.permisos) permiso.enPreparacion = false;
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
   const tipo = await entorno.soporte.post('/api/tipos-de-cambio', {
     moneda: 'USD',

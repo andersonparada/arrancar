@@ -1,5 +1,6 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
+import { rutasDeLasPantallas } from './composicion/pantallas.js';
 import { rutasDeOrdenes } from './composicion/ordenes.js';
 import { impedimentoDeOrdenes } from './infraestructura/impedimentos-al-desactivar.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
@@ -22,6 +23,7 @@ export const moduloCompras: DefinicionModulo = {
   ],
   rutas: rutasDelModulo([
     rutasDeOrdenes(),
+    rutasDeLasPantallas(),
     // generador: rutas
   ]),
 };

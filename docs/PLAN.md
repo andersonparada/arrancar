@@ -9361,3 +9361,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   órdenes en borrador, envío con número y copia de cada versión, equivalente en quetzales con el tipo oficial, corregir,
   cerrar, anular y eliminar borradores. Sin pantallas todavía. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15.
+- **2026-12-31 · ORD-C2 (Órdenes de compra: pantallas, PDF y envío, rama `presupuestos`).** Pedir desde el celular
+  eligiendo proveedor y producto, con lo ya pedido a un toque; ficha, PDF, WhatsApp, texto y correo a direcciones
+  guardadas. Antes, en su propio commit, los ajustes de campo de «Me llegó» (`ME-LLEGO.md` §13.6). Sin migraciones.
+  Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15.

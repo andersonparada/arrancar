@@ -601,7 +601,7 @@ que paga IVA; otro régimen: cualquiera) y el concepto no pide datos de interese
 | B5 | Pantallas y reportes | B4 | Medio |
 | | **C. Órdenes de compra** | | |
 | C1 | **Hecho (31-12-2026, `ORD-C1`).** Servidor: tablas, versiones, equivalente en quetzales, crear, corregir, cerrar y anular | — | Medio |
-| C2 | Pantallas, PDF y envío | C1 | Bajo |
+| C2 | **Hecho (31-12-2026, `ORD-C2`).** Pantallas, PDF y envío | C1 | Bajo |
 | C3 | Recepciones y conformidad | B5 | Medio |
 | C4 | Ligar facturas y notas, cotejo y funciones que miran toda la empresa | C3 | Alto |
 | C5 | Reportes, y restar lo pedido en «Hay que comprar» | C4 | Bajo |
@@ -1023,6 +1023,39 @@ sus permisos quedan **en preparación** hasta C2. No va a `main` antes del 15-02
   versión para poder reescribirse, porque su versión ya tiene copia.
 - No hay clave de idempotencia al crear: un doble envío deja dos borradores, que se eliminan.
 - Apagar Inventarios con órdenes para bodega abiertas no se impide todavía (C3).
+
+### ORD-C2: cómo quedó (31-12-2026)
+
+Pantallas en `cliente/src/modulos/compras` (lista, nueva o corregir, ficha y ventana «Enviar al proveedor») y lo que
+piden en el servidor. No hubo migraciones. Los permisos dejaron de estar en preparación. No va a `main` antes del
+15-02-2027.
+
+**Decisiones tomadas al programar** (se pueden cambiar)
+
+- La pantalla no dice «bien», «servicio» ni «gasto»: se elige el producto, o «Otra cosa» y «¿Para qué es?»; de ahí salen
+  el tipo y el destino. Con un producto y un solo concepto de bodega no se pregunta nada más.
+- «Lo que ya le ha pedido»: hasta 12 cosas distintas de las órdenes enviadas o cerradas de ese proveedor; un toque las
+  agrega con su cantidad y su último precio.
+- A la vista quedan proveedor, qué, cuánto, unidad, precio y «para cuándo»; lo demás va en «Más datos» y en «Más de esta
+  cosa». La localidad sale afuera solo cuando es obligatoria.
+- «Guardar y enviar» confirma con cuántas cosas, a quién y por cuánto; si el envío falla queda el borrador. Corregir una
+  enviada guarda la versión nueva y abre la ventana para mandarla otra vez.
+- Mandar al proveedor: WhatsApp (abre `wa.me` con el texto, a los números del proveedor y sus contactos), compartir o
+  ver el PDF, copiar el texto y, con servidor de correo, correo a las direcciones guardadas. Solo lo vigente; nunca se
+  escribe una dirección.
+- El PDF se puede ver en cualquier estado: borrador «SIN AUTORIZAR», anulada y cerrada marcadas, y desde la versión 2
+  dice que reemplaza las anteriores. Sin `ver-precios` no lleva precios, tampoco el mensaje.
+- El correo exige `enviar` y `ver-precios` (el adjunto lleva precios). Anular cancela los correos aún pendientes.
+- Las acciones de la ficha las dice el servidor (`acciones`) y cada una pide además su permiso.
+- Sin Excel (operación). La tarjeta dice qué se pidió, número, fecha esperada, total y «Atrasada».
+
+**Pendiente**
+
+- «25 de 40» en la tarjeta: llega con las recepciones (C3).
+- El enlace de WhatsApp supone Guatemala (502) para los números de ocho dígitos.
+- El correo de la orden tiene un texto fijo; no hay plantilla que la empresa pueda cambiar.
+- La lista trae todas las órdenes y filtra en el teléfono; con muchas habrá que paginar.
+- «Copiar» no trae el último precio como ayuda; sí lo trae como precio de la línea.
 
 ## 16. Respuesta del representante
 

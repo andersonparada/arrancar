@@ -1,6 +1,6 @@
 import type { TratamientoDeIva } from '../../../core/compartido/dominio/iva-estimado-de-compra.js';
 import type { LineaPedida } from '../../dominio/linea-de-orden.js';
-import type { DatosDeOrden, EstadoDeOrden } from '../../dominio/orden.js';
+import type { AccionesDeOrden, DatosDeOrden, EstadoDeOrden } from '../../dominio/orden.js';
 
 export interface SolicitudDeOrden extends DatosDeOrden {
   lineas: LineaPedida[];
@@ -24,6 +24,8 @@ export interface LineaDeOrdenDto extends LineaPedida {
   total: string | null;
   costo: string | null;
   tratamientoDeIva: TratamientoDeIva | null;
+  /** El nombre de la unidad en que se pidió, si tiene una. */
+  unidadNombre: string | null;
   cantidadCerrada: string;
   motivoDeCierre: string | null;
 }
@@ -39,6 +41,8 @@ export interface OrdenResumenDto {
   fecha: string;
   fechaEsperada: string | null;
   moneda: string;
+  /** «40 Quintal de Urea, 2 × Flete»: para reconocerla en la lista. */
+  productos: string;
   /** Nulos para quien no ve precios. */
   totalConIva: string | null;
   totalEnQuetzales: string | null;
@@ -46,6 +50,7 @@ export interface OrdenResumenDto {
 
 export interface OrdenDto extends OrdenResumenDto, DatosDeOrden {
   proveedorNit: string | null;
+  acciones: AccionesDeOrden;
   /** Se devuelve al corregir y al enviar. */
   revision: number;
   enviadaEn: string | null;

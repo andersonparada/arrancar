@@ -2,11 +2,9 @@ import type { DefinicionPermiso } from '../core/modulos-sistema/definicion-modul
 
 export const VER_PRECIOS = 'compras.ordenes.ver-precios';
 
-/** Sin pantallas todavía: no se ofrecen a ningún rol hasta que existan. */
 const orden = (accion: string, descripcion: string): DefinicionPermiso => ({
   clave: `compras.ordenes.${accion}`,
   descripcion,
-  enPreparacion: true,
 });
 
 export const PERMISOS_DE_COMPRAS: DefinicionPermiso[] = [

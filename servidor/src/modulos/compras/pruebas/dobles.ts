@@ -13,7 +13,7 @@ import type { CatalogoDeCompras } from '../aplicacion/puertos/catalogo-de-compra
 import type { ConsultasOrdenes } from '../aplicacion/puertos/consultas-ordenes.js';
 import type { RepositorioOrdenes } from '../aplicacion/puertos/repositorio-ordenes.js';
 import type { LineaDeOrden } from '../dominio/linea-de-orden.js';
-import type { Orden } from '../dominio/orden.js';
+import { accionesDe, type Orden } from '../dominio/orden.js';
 
 export class OrdenesEnMemoria implements RepositorioOrdenes, ConsultasOrdenes {
   readonly ordenes = new Map<string, Orden>();
@@ -52,6 +52,7 @@ export class OrdenesEnMemoria implements RepositorioOrdenes, ConsultasOrdenes {
     const lineas = (this.lineas.get(id) ?? []).map(({ total, costo, ...linea }) => ({
       ...linea,
       id: randomUUID(),
+      unidadNombre: null,
       total: deCentavos(total),
       costo: deCentavos(costo),
     }));
@@ -60,6 +61,8 @@ export class OrdenesEnMemoria implements RepositorioOrdenes, ConsultasOrdenes {
       id,
       proveedorNombre: 'Agro',
       proveedorNit: null,
+      acciones: accionesDe(orden),
+      productos: '',
       totalConIva: deCentavos(orden.totalConIva),
       totalEnQuetzales: deCentavos(orden.totalEnQuetzales),
       enviadaEn: orden.enviadaEn?.toISOString() ?? null,
@@ -139,7 +142,9 @@ export function escenarioDeOrdenes(modulos: string[] = ['terceros', 'libro-de-co
   const catalogo = new CatalogoEnMemoria();
   const auditoria = new AuditoriaEnMemoria();
   const monedas = { extranjeras: [] as string[], tipo: '7.5' };
-  const dependencias: DependenciasDeEnvio = {
+  const bandeja = { cancelarPendientesDe: async () => 0 };
+  const dependencias: DependenciasDeEnvio & { bandeja: typeof bandeja } = {
+    bandeja,
     ...relojes(),
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: memoria,

@@ -1,12 +1,38 @@
 import { ClipboardList } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
-import { NOMBRE_COMPRAS } from './textos';
+import { NOMBRE_COMPRAS, VENTANAS_COMPRAS } from './textos';
 // generador: importaciones
 
 /** Rutas y menú del módulo Órdenes de compra. Un grupo sin opciones no se muestra. */
 export const moduloCompras: DefinicionModuloCliente = {
   clave: 'compras',
   rutas: [
+    {
+      path: '/compras/ordenes',
+      name: 'compras.ordenes',
+      component: () => import('./paginas/ListaDeOrdenes.vue'),
+      meta: { permiso: 'compras.ordenes.ver', titulo: VENTANAS_COMPRAS.ordenes.titulo },
+    },
+    {
+      path: '/compras/ordenes/nueva',
+      name: 'compras.ordenes.nueva',
+      component: () => import('./paginas/FormularioDeOrden.vue'),
+      meta: { permiso: 'compras.ordenes.crear', titulo: VENTANAS_COMPRAS.ordenes.nuevo },
+    },
+    {
+      path: '/compras/ordenes/:ordenId',
+      name: 'compras.ordenes.ficha',
+      component: () => import('./paginas/FichaDeOrden.vue'),
+      props: true,
+      meta: { permiso: 'compras.ordenes.ver', titulo: VENTANAS_COMPRAS.ordenes.titulo },
+    },
+    {
+      path: '/compras/ordenes/:ordenId/editar',
+      name: 'compras.ordenes.editar',
+      component: () => import('./paginas/FormularioDeOrden.vue'),
+      props: true,
+      meta: { permiso: 'compras.ordenes.editar', titulo: VENTANAS_COMPRAS.ordenes.editar },
+    },
     // generador: rutas
   ],
   menu: [
@@ -15,6 +41,13 @@ export const moduloCompras: DefinicionModuloCliente = {
       titulo: NOMBRE_COMPRAS,
       icono: ClipboardList,
       entradas: [
+        {
+          titulo: VENTANAS_COMPRAS.ordenes.titulo,
+          ruta: '/compras/ordenes',
+          icono: ClipboardList,
+          seccion: 'operacion',
+          permiso: 'compras.ordenes.ver',
+        },
         // generador: menu
       ],
     },

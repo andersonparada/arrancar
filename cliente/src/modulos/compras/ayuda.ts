@@ -6,9 +6,23 @@ import type { VacioDeLista } from '@/modulos/core/ayuda/vacio-de-lista';
 import type { AyudaDePantalla } from '@/modulos/core/tipos';
 
 export const AYUDA_COMPRAS = {
+  ordenes: {
+    para: 'Anote lo que pide a un proveedor y mándeselo por WhatsApp, correo o en PDF.',
+    pasos: [
+      'Toque «Pedir a un proveedor» y elija a quién.',
+      'Escriba qué pide y cuánto. Si ya se lo había pedido, tóquelo en la lista.',
+      'Toque «Guardar y enviar» y mándele la orden.',
+      'Para repetir un pedido, ábralo y toque «Pedir otra vez».',
+    ],
+  },
   // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
 
 export const VACIOS_COMPRAS = {
+  ordenes: {
+    titulo: 'Todavía no hay órdenes',
+    descripcion: 'Anote aquí lo que pide, para saber qué falta que llegue y a cómo quedó.',
+    accion: 'Pedir a un proveedor',
+  },
   // generador: vacios
 } satisfies Record<string, VacioDeLista>;

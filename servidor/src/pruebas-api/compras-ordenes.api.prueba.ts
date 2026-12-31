@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { obtenerRegistroModulos } from '../modulos/core/modulos-sistema/registro-global.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { enTransaccionQueSeDeshace } from './soporte/como-aplicacion.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -19,7 +18,7 @@ const entorno = usarEntornoApi();
 let e: EscenarioDeDocumentos;
 let otra: EscenarioDeDocumentos;
 let sinModulo: CuentaDePrueba;
-let ofrecidosAntes: string;
+let ofrecidos: string;
 let sinPrecios: ClienteApi;
 
 const propietario = () => e.cuenta.propietario;
@@ -64,8 +63,7 @@ beforeAll(async () => {
     usuario: 'sinordenes',
     modulos: ['terceros', 'libro-de-compras'],
   });
-  ofrecidosAntes = JSON.stringify((await propietario().get('/api/permisos')).cuerpo);
-  for (const permiso of obtenerRegistroModulos().obtener('compras')!.permisos) permiso.enPreparacion = false;
+  ofrecidos = JSON.stringify((await propietario().get('/api/permisos')).cuerpo);
   sinPrecios = await crearUsuarioConPermisos(entorno, e.cuenta, {
     nombres: 'Bodega',
     apellidos: 'Sinprecios',
@@ -82,9 +80,12 @@ describe('a quien no lo usa no le cambia nada', () => {
     expect(permisos.filter((p: string) => p.startsWith('compras.'))).toEqual([]);
   });
 
-  it('mientras no tenga pantallas, ni con el módulo encendido se ofrecen permisos para un rol', () => {
-    expect(ofrecidosAntes).toContain('terceros.');
-    expect(ofrecidosAntes).not.toContain('compras.ordenes');
+  it('sus permisos solo se ofrecen para un rol a quien tiene el módulo encendido', async () => {
+    const ajenos = JSON.stringify((await sinModulo.propietario.get('/api/permisos')).cuerpo);
+
+    expect(ofrecidos).toContain('compras.ordenes');
+    expect(ajenos).toContain('terceros.');
+    expect(ajenos).not.toContain('compras.ordenes');
   });
 });
 

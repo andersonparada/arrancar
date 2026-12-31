@@ -49,7 +49,10 @@ export function exigirRevisionVista(orden: Orden, revision: number): void {
 }
 
 /** @throws RecursoNoEncontrado si no existe o no es visible. */
-export async function ordenLeida({ consultas }: DependenciasDeOrdenes, ordenId: string): Promise<OrdenDto> {
+export async function ordenLeida(
+  { consultas }: Pick<DependenciasDeOrdenes, 'consultas'>,
+  ordenId: string,
+): Promise<OrdenDto> {
   const orden = await consultas.obtener(ordenId);
   if (!orden) throw new RecursoNoEncontrado('La orden');
   return orden;

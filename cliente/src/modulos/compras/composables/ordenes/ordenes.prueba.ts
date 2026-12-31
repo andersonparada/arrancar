@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import type { OpcionesDeOrden, PedidoAnterior } from '../../servicios/ordenes.api';
+import { enlaceDeWhatsApp, estaAtrasada, numeroDeOrden } from './detalles-de-orden';
+import {
+  clasificacionDe,
+  conElPedido,
+  conElProducto,
+  datosDeOrden,
+  faltantesDe,
+  numeroCorto,
+  ordenNueva,
+  renglonNuevo,
+  sumaEscrita,
+} from './edicion-de-orden';
+
+const concepto = { tipoPorOmision: 'bien' as const, esInventario: false, esActivoFijo: false };
+const opciones: OpcionesDeOrden = {
+  ...{ proveedores: [], productos: [], localidades: [], departamentos: [], monedas: [], combustibles: [] },
+  conBodega: true,
+  localidadObligatoria: false,
+  conceptos: [
+    { ...concepto, id: 'abono', nombre: 'Abonos', esInventario: true },
+    { ...concepto, id: 'flete', nombre: 'Fletes', tipoPorOmision: 'servicio' },
+    { ...concepto, id: 'bomba', nombre: 'Equipo', esActivoFijo: true },
+  ],
+};
+const urea = { id: 'urea', nombre: 'Urea', unidadBaseId: 'lb', unidades: [] };
+const anterior: PedidoAnterior = {
+  ...{ descripcion: 'Urea', conceptoId: 'abono', tipo: 'bien', destinoDelCosto: 'inventario' },
+  ...{ articuloId: 'urea', unidadId: 'qq', unidadNombre: 'Quintal', cantidad: '40.0000' },
+  ...{ precioUnitario: '280.000000', precioConIva: true, moneda: 'GTQ', fecha: '2027-01-02' },
+};
+
+describe('escribir una orden sin saber de contabilidad', () => {
+  it('el producto trae su nombre, su unidad y para qué es', () => {
+    const renglon = conElProducto(renglonNuevo(), urea, opciones.conceptos);
+
+    expect(renglon).toMatchObject({ descripcion: 'Urea', unidadId: 'lb', conceptoId: 'abono' });
+    expect(clasificacionDe(renglon, opciones)).toEqual({ tipo: 'bien', destinoDelCosto: 'inventario' });
+  });
+
+  it('de lo que no está en el catálogo, para qué es decide si es servicio, bodega o equipo', () => {
+    const de = (conceptoId: string, conBodega = true) =>
+      clasificacionDe(renglonNuevo({ conceptoId }), { ...opciones, conBodega }).destinoDelCosto;
+
+    expect([de('flete'), de('bomba'), de('abono'), de('abono', false)]).toEqual([
+      'gasto',
+      'activo_fijo',
+      'inventario',
+      'gasto',
+    ]);
+  });
+
+  it('lo pedido antes ocupa el renglón en blanco y recuerda el precio', () => {
+    const [primero, ...resto] = conElPedido(ordenNueva('2027-03-10').lineas, anterior);
+
+    expect(resto).toEqual([]);
+    expect(primero).toMatchObject({ cantidad: '40', precioUnitario: '280', precioAnterior: '280.000000' });
+  });
+
+  it('dice qué falta y junto a qué campo', () => {
+    expect(Object.keys(faltantesDe(ordenNueva('2027-03-10'), opciones))).toEqual([
+      'proveedorId',
+      'lineas.0.descripcion',
+      'lineas.0.conceptoId',
+      'lineas.0.cantidad',
+    ]);
+  });
+
+  it('arma lo que se envía: con precio no manda estimado y en quetzales no manda tipo de cambio', () => {
+    const lineas = [renglonNuevo({ conceptoId: 'flete', descripcion: ' Flete ', cantidad: '1', precioUnitario: '50' })];
+    const formulario = { ...ordenNueva('2027-03-10'), proveedorId: 'p', tipoDeCambioPactado: '8', lineas };
+
+    const datos = datosDeOrden({ ...formulario, lineas: [{ ...lineas[0]!, montoEstimado: '9' }] }, opciones);
+
+    expect(datos).toMatchObject({ tipoDeCambioPactado: null, fechaEsperada: null, localidadId: null });
+    expect(datos.lineas[0]).toMatchObject({ descripcion: 'Flete', tipo: 'servicio', montoEstimado: null });
+  });
+
+  it('suma lo escrito solo si todo tiene precio o estimado', () => {
+    const conPrecio = renglonNuevo({ cantidad: '40', precioUnitario: '280' });
+    const estimado = renglonNuevo({ montoEstimado: '100' });
+
+    expect(sumaEscrita([conPrecio, estimado])).toBe(11300);
+    expect(sumaEscrita([conPrecio, renglonNuevo({ cantidad: '1' })])).toBeNull();
+    expect([numeroCorto('280.500000', 2), numeroCorto('40.0000')]).toEqual(['280.50', '40']);
+  });
+});
+
+describe('cómo se ve una orden', () => {
+  it('marca atrasada solo la enviada cuya fecha pasó', () => {
+    const orden = { estado: 'vigente' as const, fechaEsperada: '2027-03-01' };
+
+    expect(estaAtrasada(orden, '2027-03-02')).toBe(true);
+    expect(estaAtrasada({ ...orden, estado: 'borrador' }, '2027-03-02')).toBe(false);
+    expect(numeroDeOrden({ numero: 4, anioDeNumero: 0 })).toBe('Orden 4');
+  });
+
+  it('el enlace de WhatsApp pone el 502 a los celulares de ocho dígitos', () => {
+    expect(enlaceDeWhatsApp('5555-1234', 'hola ya')).toBe('https://wa.me/50255551234?text=hola%20ya');
+  });
+});

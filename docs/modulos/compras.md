@@ -13,8 +13,13 @@ programado. Depende de `terceros` y `libro-de-compras`; usa las tablas de `inven
 | Enviar (número, copia y vigente) | `POST /:id/enviar` (con la `revision` que se vio) | `enviar` |
 | Cerrar lo pendiente y anular, con motivo | `POST /:id/cerrar`, `POST /:id/anular` | `cerrar`, `anular` |
 | Eliminar un borrador sin número | `DELETE /:id` | `eliminar` |
+| Lo que se puede elegir al pedir, y lo ya pedido a un proveedor | `GET /opciones`, `GET /anteriores?proveedorId=` | `ver` |
+| La orden en PDF | `GET /:id/pdf` | `ver` |
+| El mensaje y a quién mandarlo (solo vigente) | `GET /:id/envio` | `enviar` |
+| Correo con el PDF a direcciones guardadas | `POST /:id/correo` | `enviar` y `ver-precios` |
 
-Los permisos siguen **en preparación** (no se ofrecen a ningún rol) hasta que existan las pantallas (C2).
+Pantallas (cliente, menú «Órdenes de compra», en Operación): lista, «Pedir a un proveedor» (también corregir y «Pedir
+otra vez»), ficha y «Enviar al proveedor».
 
 La `revision` sube con cada escritura (también en borrador y al enviar) y no es la `version`, que numera las copias
 de lo enviado. Con una revisión vieja se responde 409 `orden_cambiada`.

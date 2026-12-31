@@ -8,6 +8,29 @@ export type OrdenId = Identificador<'Orden'>;
 export const ESTADOS_DE_ORDEN = ['borrador', 'por_autorizar', 'vigente', 'cerrada', 'anulada'] as const;
 export type EstadoDeOrden = (typeof ESTADOS_DE_ORDEN)[number];
 
+/** Lo que se le puede hacer a una orden tal como está; el permiso de cada cosa va aparte. */
+export interface AccionesDeOrden {
+  corregir: boolean;
+  enviar: boolean;
+  compartir: boolean;
+  cerrar: boolean;
+  anular: boolean;
+  eliminar: boolean;
+}
+
+export function accionesDe({ estado, numero }: { estado: EstadoDeOrden; numero: number | null }): AccionesDeOrden {
+  const borrador = estado === 'borrador';
+  const vigente = estado === 'vigente';
+  return {
+    corregir: borrador || vigente,
+    enviar: borrador,
+    compartir: vigente,
+    cerrar: vigente,
+    anular: estado !== 'cerrada' && estado !== 'anulada',
+    eliminar: borrador && numero === null,
+  };
+}
+
 /** Lo que el usuario escribe del encabezado de una orden. */
 export interface DatosDeOrden {
   proveedorId: string;

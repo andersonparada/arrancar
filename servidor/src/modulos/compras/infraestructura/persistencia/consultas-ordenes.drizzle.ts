@@ -1,16 +1,20 @@
-import { and, asc, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { OrdenDto, OrdenResumenDto, VersionDeOrdenDto } from '../../aplicacion/dto/orden.dto.js';
 import type { ConsultasOrdenes, FiltroDeOrdenes } from '../../aplicacion/puertos/consultas-ordenes.js';
+import { accionesDe } from '../../dominio/orden.js';
+import { renglonDe } from '../../dominio/texto-de-la-orden.js';
 import { mapeadorDeLinea } from './linea.mapeador.js';
 import { lineasDeOrdenes } from './lineas.tablas.js';
 import type { FilaDeOrden } from './orden.mapeador.js';
 import { ordenes } from './ordenes.tablas.js';
 import { versionesDeOrdenes } from './versiones.tablas.js';
 
-const delResumen = (orden: FilaDeOrden, proveedorNombre: string): OrdenResumenDto => ({
+const delResumen = (orden: FilaDeOrden, proveedorNombre: string, productos: string): OrdenResumenDto => ({
+  productos,
   id: orden.id,
   numero: orden.numero,
   anioDeNumero: orden.anioDeNumero,
@@ -49,6 +53,28 @@ const conProveedor = () =>
     .innerJoin(terceros, eq(terceros.id, proveedores.terceroId))
     .$dynamic();
 
+const lineasDe = (ordenIds: string[]) =>
+  transaccionEnCurso()
+    .select({ linea: lineasDeOrdenes, unidadNombre: unidades.nombre })
+    .from(lineasDeOrdenes)
+    .leftJoin(unidades, eq(unidades.id, lineasDeOrdenes.unidadId))
+    .where(inArray(lineasDeOrdenes.ordenId, ordenIds))
+    .orderBy(asc(lineasDeOrdenes.numero));
+
+type LineaLeida = Awaited<ReturnType<typeof lineasDe>>[number];
+
+const resumenDeProductos = (lineas: LineaLeida[]) =>
+  lineas
+    .map(({ linea, unidadNombre }) => renglonDe({ ...linea, unidadNombre, precioUnitario: null }, 'GTQ'))
+    .join(', ');
+
+async function productosDe(ordenIds: string[]): Promise<Map<string, string>> {
+  const porOrden = new Map<string, LineaLeida[]>();
+  for (const leida of ordenIds.length ? await lineasDe(ordenIds) : [])
+    porOrden.set(leida.linea.ordenId, [...(porOrden.get(leida.linea.ordenId) ?? []), leida]);
+  return new Map([...porOrden].map(([id, lineas]) => [id, resumenDeProductos(lineas)]));
+}
+
 /** Las tablas tienen seguridad por empresa y por localidad (RLS): se ve solo lo que el usuario alcanza. */
 export class ConsultasOrdenesDrizzle implements ConsultasOrdenes {
   async listar({ estado, proveedorId }: FiltroDeOrdenes): Promise<OrdenResumenDto[]> {
@@ -58,23 +84,21 @@ export class ConsultasOrdenesDrizzle implements ConsultasOrdenes {
     const filas = await conProveedor()
       .where(and(...filtros))
       .orderBy(desc(ordenes.fecha), desc(sql`coalesce(${ordenes.numero}, 0)`), desc(ordenes.creadoEn), ordenes.id);
-    return filas.map(({ orden, nombre }) => delResumen(orden, nombre));
+    const productos = await productosDe(filas.map(({ orden }) => orden.id));
+    return filas.map(({ orden, nombre }) => delResumen(orden, nombre, productos.get(orden.id) ?? ''));
   }
 
   async obtener(id: string): Promise<OrdenDto | null> {
     const [fila] = await conProveedor().where(eq(ordenes.id, id));
     if (!fila) return null;
-    const lineas = await transaccionEnCurso()
-      .select()
-      .from(lineasDeOrdenes)
-      .where(eq(lineasDeOrdenes.ordenId, id))
-      .orderBy(asc(lineasDeOrdenes.numero));
+    const lineas = await lineasDe([id]);
     const { orden, nombre, nit } = fila;
     return {
-      ...delResumen(orden, nombre),
+      ...delResumen(orden, nombre, resumenDeProductos(lineas)),
       ...delDetalle(orden),
       proveedorNit: nit,
-      lineas: lineas.map(mapeadorDeLinea.aDto),
+      acciones: accionesDe(orden),
+      lineas: lineas.map(({ linea, unidadNombre }) => mapeadorDeLinea.aDto(linea, unidadNombre)),
     };
   }
 

@@ -18,7 +18,7 @@ export const mapeadorDeLinea = {
     };
   },
 
-  aDto(fila: Fila): LineaDeOrdenDto {
+  aDto(fila: Fila, unidadNombre: string | null = null): LineaDeOrdenDto {
     const {
       empresaId: _e,
       ordenId: _o,
@@ -30,6 +30,6 @@ export const mapeadorDeLinea = {
       actualizadoPor: _ap,
       ...resto
     } = fila;
-    return { ...resto, combustible: combustibleId && galones ? { combustibleId, galones } : null };
+    return { ...resto, unidadNombre, combustible: combustibleId && galones ? { combustibleId, galones } : null };
   },
 };

@@ -48,7 +48,7 @@ export function rutasDeOrdenes() {
       corregir: new CorregirOrden(dependencias),
       enviar: new EnviarOrden(dependencias),
       cerrar: new CerrarOrden(dependencias),
-      anular: new AnularOrden(dependencias),
+      anular: new AnularOrden({ ...dependencias, bandeja: dependenciasCompartidas().bandeja }),
       eliminar: new EliminarOrden(dependencias),
     }),
   );
