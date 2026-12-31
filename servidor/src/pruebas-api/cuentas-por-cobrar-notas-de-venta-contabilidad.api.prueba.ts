@@ -7,12 +7,18 @@ import { iniciarContabilidadDeVentas } from './soporte/contabilidad-de-ventas.js
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { RUTA_DE_HECHOS } from './soporte/escenario-de-hechos-api.js';
 import { trabajar } from './ventas-anular-certificada.soporte.js';
-import { prepararConCertificador, venderCertificada } from './ventas-con-certificador.soporte.js';
+import { certificadaDe, rechazarEnLaSat } from './ventas-con-aceptacion.soporte.js';
+import {
+  prepararConCertificador,
+  sinSegundaPersonaEnLasRebajas,
+  venderCertificada,
+} from './ventas-con-certificador.soporte.js';
 import { notasDe } from './ventas-notas-de-venta.soporte.js';
+import { VENTAS } from './ventas-y-cobros.soporte.js';
 
 const entorno = usarEntornoApi();
-type Rol = 'clientes' | 'ingresos_por_ventas' | 'iva_debito_fiscal';
-const ROLES: Rol[] = ['clientes', 'ingresos_por_ventas', 'iva_debito_fiscal'];
+type Rol = 'clientes' | 'ingresos_por_ventas' | 'iva_debito_fiscal' | 'devoluciones_por_regularizar';
+const ROLES: Rol[] = ['clientes', 'ingresos_por_ventas', 'iva_debito_fiscal', 'devoluciones_por_regularizar'];
 let cuentas: Record<Rol, string>;
 let e: Awaited<ReturnType<typeof prepararConCertificador>>;
 let motor: MotorDePrueba;
@@ -33,6 +39,7 @@ async function pedirNota(clase: 'debito' | 'rebaja', monto: string) {
   });
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
   await trabajar(motor);
+  return respuesta.cuerpo.id as string;
 }
 
 beforeAll(async () => {
@@ -42,6 +49,7 @@ beforeAll(async () => {
     e.cuenta,
     ROLES.map((rol) => [rol, null]),
   );
+  await sinSegundaPersonaEnLasRebajas(entorno, e.cuenta.empresaId);
   const venta = await venderCertificada(e, { clienteId: e.clienteId });
   expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
   ventaId = venta.cuerpo.id;
@@ -54,17 +62,42 @@ describe('las notas de una venta certificada en la contabilidad', () => {
 
     await pedirNota('debito', '56.00');
     const conDebito = await saldos();
-    expect(conDebito).toEqual({
+    expect(conDebito).toMatchObject({
       clientes: antes.clientes + 5_600,
       ingresos_por_ventas: antes.ingresos_por_ventas - 5_000,
       iva_debito_fiscal: antes.iva_debito_fiscal - 600,
     });
 
     await pedirNota('rebaja', '112.00');
-    expect(await saldos()).toEqual({
+    expect(await saldos()).toMatchObject({
       clientes: conDebito.clientes - 11_200,
       ingresos_por_ventas: conDebito.ingresos_por_ventas + 10_000,
       iva_debito_fiscal: conDebito.iva_debito_fiscal + 1_200,
+    });
+  });
+
+  it('la rebaja que rechaza la SAT queda por regularizar, y volver a cobrarla la salda', async () => {
+    const notaId = await pedirNota('rebaja', '56.00');
+    const conRebaja = await saldos();
+    await rechazarEnLaSat(e, (await certificadaDe(notaId)).id);
+
+    const rechazada = await saldos();
+    expect(rechazada).toEqual({
+      clientes: conRebaja.clientes,
+      ingresos_por_ventas: conRebaja.ingresos_por_ventas - 5_000,
+      iva_debito_fiscal: conRebaja.iva_debito_fiscal - 600,
+      devoluciones_por_regularizar: conRebaja.devoluciones_por_regularizar + 5_600,
+    });
+
+    const ruta = `${VENTAS}/${ventaId}/notas-rechazadas`;
+    const [pendiente] = (await e.cuenta.propietario.get(ruta)).cuerpo;
+    const decision = { decision: 'volver_a_cobrar', motivo: 'El cliente paga completo' };
+    const decidida = await e.cuenta.propietario.post(`${ruta}/${pendiente.id}/decidir`, decision);
+    expect(decidida.estado, JSON.stringify(decidida.cuerpo)).toBe(204);
+    expect(await saldos()).toEqual({
+      ...rechazada,
+      clientes: rechazada.clientes + 5_600,
+      devoluciones_por_regularizar: conRebaja.devoluciones_por_regularizar,
     });
   });
 });
