@@ -6,7 +6,9 @@ import { consultar, HOY } from './soporte/escenario-de-documentos.js';
 import { bien } from './soporte/escenario-de-ligas.js';
 import {
   lineaDeInventario,
+  recibir as recibirDeLaFactura,
   registrarDocumento,
+  renglonDeRecepcion,
   type EscenarioDeRecepciones,
 } from './soporte/escenario-de-recepciones.js';
 
@@ -21,12 +23,14 @@ let c: EscenarioDeContabilidadPorFacturar;
 const propietario = () => e.cuenta.propietario;
 const leer = async (id: string) => (await propietario().get(`${ORDENES}/${id}`)).cuerpo as Record<string, any>;
 
+/** Orden de `cantidad` sacos de la que llega todo, o solo `recibida`, con el recibo de la orden. */
 async function ordenRecibida(cantidad: string, precioUnitario: string, cambios: Record<string, unknown> = {}) {
+  const { recibida = cantidad, ...deLaOrden } = cambios;
   const linea = {
     ...{ tipo: 'bien', destinoDelCosto: 'inventario', descripcion: 'Concentrado', cantidad, precioUnitario },
     ...{ conceptoId: e.conceptoDeInventarioId, articuloId: e.articuloId, unidadId: e.referencias.unidadBaseId },
   };
-  const cuerpo = { proveedorId: e.proveedorId, fecha: HOY, lineas: [linea], ...cambios };
+  const cuerpo = { proveedorId: e.proveedorId, fecha: HOY, lineas: [linea], ...deLaOrden };
   const creada = await bien(propietario().post(ORDENES, cuerpo));
   const orden = await bien(propietario().post(`${ORDENES}/${creada.id}/enviar`, { revision: 1 }));
   await bien(
@@ -35,7 +39,7 @@ async function ordenRecibida(cantidad: string, precioUnitario: string, cambios: 
       fecha: HOY,
       bodegaId: e.bodegaId,
       claveDeIdempotencia: crypto.randomUUID(),
-      lineas: [{ lineaDeOrdenId: orden.lineas[0].id, cantidad }],
+      lineas: [{ lineaDeOrdenId: orden.lineas[0].id, cantidad: recibida }],
     }),
   );
   return orden as Record<string, any>;
@@ -102,6 +106,30 @@ describe('una línea de la factura repartida entre dos órdenes de bodega', () =
     ]);
     expect(await c.h.hechosConError()).toEqual([]);
     expect([await c.deuda(), (await c.h.saldo('puente')) - puenteAntes]).toEqual([0, 0]);
+  });
+});
+
+describe('una línea de la factura de la que algo se recibió directo en «Por recibir»', () => {
+  // 40 sacos facturados en Q11,424.00 con IVA: Q10,200.00 de costo, Q255.00 por saco.
+  it.each([
+    { porOrden: '24', precio: '280', directos: '16', monto: '4080.00', recibido: '6000.00', facturado: '6120.00' },
+    { porOrden: '20', precio: '280', directos: '20', monto: '5100.00', recibido: '5000.00', facturado: '5100.00' },
+  ])('con $porOrden por la orden y $directos directos, la entrada toma su costo completo', async (caso) => {
+    const antes = [await c.deuda(), await c.h.saldo('puente')];
+    const orden = await ordenRecibida('40', caso.precio, { recibida: caso.porOrden });
+    const factura = await registrarDocumento(e, { nitEmisor: c.nit, lineas: [lineaDeInventario(e, '11424.00')] });
+    const lineaId = factura.lineaIds[0]!;
+    const renglon = renglonDeRecepcion(e, lineaId, { cantidad: caso.directos, monto: caso.monto });
+    const directa = await recibirDeLaFactura(e, [renglon], { motivoDeOtraEntrega: 'Es otra entrega' });
+    expect(directa.estado, JSON.stringify(directa.cuerpo)).toBe(201);
+
+    await ligar(factura.documentoId, orden, { lineaDeDocumentoId: lineaId, cantidad: '40' });
+
+    expect(await facturadoEnBodega(lineaId)).toEqual([
+      { cantidad: caso.porOrden, recibido: caso.recibido, facturado: caso.facturado },
+    ]);
+    expect(await c.h.hechosConError()).toEqual([]);
+    expect([await c.deuda(), await c.h.saldo('puente')]).toEqual(antes);
   });
 });
 

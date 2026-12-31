@@ -1,3 +1,4 @@
+import { proporcion } from '../../../dominio/costeo/escalas.js';
 import { aCentavosEnteros } from '../../../dominio/decimales.js';
 import type { SaldoDeEntrada } from '../../../dominio/devolucion-por-facturar.js';
 import { LineaQueNoSeLiga } from '../../../dominio/errores-de-ligas.js';
@@ -36,7 +37,8 @@ interface DeLaLinea {
 
 /**
  * Toda la línea cuando la liga una persona aquí. Cuando otro módulo liga una parte, solo el costo y la cantidad de esa
- * parte: lo aplicado por otras partes ya no cuenta contra su cantidad.
+ * parte: lo aplicado por otras partes ya no cuenta contra su cantidad. Si a la línea le falta menos que la parte (algo
+ * se recibió directo de la factura), la cantidad se recorta en la misma proporción y el costo por unidad no cambia.
  */
 function loQueSeReparte(
   { lineaId, costoDeLaParte }: LineaPorLigarSolicitada,
@@ -47,7 +49,8 @@ function loQueSeReparte(
   const parte = aCentavosEnteros(costoDeLaParte);
   const pendienteCentavos = parte < pendiente ? parte : pendiente;
   sinRepartir.set(lineaId, pendiente - pendienteCentavos);
-  return { pendienteCentavos, cantidadLibre: facturada };
+  const cantidadLibre = parte > pendiente ? proporcion(facturada, pendiente, parte) : facturada;
+  return { pendienteCentavos, cantidadLibre };
 }
 
 /** Cada línea pedida con lo que le falta y sus entradas, ya en la unidad base del artículo. */
