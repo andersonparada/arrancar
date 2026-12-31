@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { conexiones } from '../../../facturacion-fel/infraestructura/persistencia/conexiones.tablas.js';
 import type {
@@ -108,6 +108,13 @@ export class FormasConCertificadorDrizzle implements RepositorioFormasConCertifi
       .returning();
     await escribirAlcance(fila!.empresaId, id, datos);
     return aDto(fila!, datos);
+  }
+
+  async contarPedidosSinEntregar(conexionId: string): Promise<number> {
+    const resultado = await transaccionEnCurso().execute<{ total: number }>(
+      sql`select cuentas_por_cobrar.pedidos_sin_entregar_de_la_conexion(${conexionId}::uuid) as total`,
+    );
+    return Number(resultado.rows[0]?.total ?? 0);
   }
 
   async cambiarConexion(formaId: string, conexionId: string): Promise<void> {

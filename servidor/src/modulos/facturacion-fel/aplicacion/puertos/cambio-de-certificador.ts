@@ -6,6 +6,7 @@ export interface FormasDeLasConexiones {
   /** Vacía si nadie vende con certificador. */
   de(operador: Operador, conexionId: string): Promise<FormaQueCertifica[]>;
   reemplazada(operador: Operador, cambio: { anteriorId: string; nuevaId: string }): Promise<void>;
+  pedidosSinEntregar(operador: Operador, conexionId: string): Promise<number>;
   abandonada(operador: Operador, cambio: { conexionId: string }): Promise<void>;
 }
 

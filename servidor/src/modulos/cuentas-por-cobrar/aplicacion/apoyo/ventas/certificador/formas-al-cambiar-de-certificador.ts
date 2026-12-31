@@ -7,7 +7,10 @@ import type { RepositorioFormasConCertificador } from '../../../puertos/puertos-
 export class FormasAlCambiarDeCertificador {
   constructor(
     private readonly dependencias: {
-      formas: Pick<RepositorioFormasConCertificador, 'listar' | 'cambiarConexion' | 'cambiarEstado'>;
+      formas: Pick<
+        RepositorioFormasConCertificador,
+        'listar' | 'cambiarConexion' | 'cambiarEstado' | 'contarPedidosSinEntregar'
+      >;
       auditoria: Auditoria;
     },
   ) {}
@@ -15,6 +18,10 @@ export class FormasAlCambiarDeCertificador {
   async queCertificanCon(conexionId: string): Promise<FormaQueCertifica[]> {
     const formas = await this.deLaConexion(conexionId);
     return formas.map(({ nombre, tipoDte, activa }) => ({ nombre, tipoDte, activa }));
+  }
+
+  pedidosSinEntregar(conexionId: string): Promise<number> {
+    return this.dependencias.formas.contarPedidosSinEntregar(conexionId);
   }
 
   /** Todas juntas, activas o no. */

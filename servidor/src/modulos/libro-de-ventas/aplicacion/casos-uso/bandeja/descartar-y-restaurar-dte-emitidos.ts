@@ -4,7 +4,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { DteEmitido } from '../../../dominio/bandeja/dte-emitido.js';
-import { DteNoEstaDescartado } from '../../../dominio/bandeja/errores-de-bandeja.js';
+import { DteNoEstaDescartado, DteSustituido } from '../../../dominio/bandeja/errores-de-bandeja.js';
 import type { DteEmitidoDto } from '../../dto/dte-emitido.dto.js';
 import type { AutorizacionesRegistradasFuera, RepositorioDeDteEmitidos } from '../../puertos/puertos-de-la-bandeja.js';
 import { dtoDeDteEmitido } from './dto-de-dte-emitido.js';
@@ -72,12 +72,13 @@ export class DescartarDteEmitidos {
 export class RestaurarDteEmitido {
   constructor(private readonly dependencias: Dependencias) {}
 
-  /** @throws RecursoNoEncontrado si no existe; DteNoEstaDescartado si la fila no está descartada. */
+  /** @throws RecursoNoEncontrado, DteNoEstaDescartado o DteSustituido. */
   ejecutar(operador: Operador, id: string): Promise<DteEmitidoDto> {
     const { unidadDeTrabajo, filas, autorizaciones, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const fila = await filaBloqueada(filas, id);
       if (fila.estado !== 'descartado') throw new DteNoEstaDescartado();
+      if (fila.fueSustituida) throw new DteSustituido();
       const anterior = dtoDeDteEmitido(fila);
       fila.devolverAPendiente();
       if (fila.esUnaCompra) fila.bloquear('factura_especial_de_compra');

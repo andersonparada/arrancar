@@ -58,13 +58,18 @@ export function consecuenciasDelCambio(
   ];
 }
 
+const porLosPedidos = (pedidos: number): string | null =>
+  pedidos > 0
+    ? `Hay ${cuantas(pedidos, 'pedido con certificador sin entregar', 'pedidos con certificador sin entregar')}: entréguelos o anúlelos antes de volver al portal.`
+    : null;
+
 /** Por qué todavía no se puede confirmar; `null` si ya se puede. */
 export function impedimentoDelCambio(
   modo: ModoDeCambio,
   situacion: SituacionDelCambio,
   nuevaId: string | null,
 ): string | null {
-  if (modo === 'volver_al_portal') return null;
+  if (modo === 'volver_al_portal') return porLosPedidos(situacion.pedidosSinEntregar);
   if (situacion.destinos.length === 0) return 'Primero cree, pruebe y active la conexión con el certificador nuevo.';
   const destino = destinoElegido(situacion, nuevaId);
   if (!destino) return 'Elija la conexión nueva.';

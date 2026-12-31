@@ -29,6 +29,8 @@ export interface SituacionDelCambio {
   /** Pedidas y sin terminar de certificar con esta conexión. */
   sinResolver: number;
   destinos: DestinoDelCambio[];
+  /** Con certificador y sin entregar: no se puede volver al portal con ellos. */
+  pedidosSinEntregar: number;
 }
 
 /** Solo una conexión de operación que certifica o certificó tiene algo que dejar. */
@@ -63,7 +65,9 @@ export class ConsultarCambioDeCertificador {
         const pasan = await solicitudes.porPasar(conexionId, tipos);
         destinos.push({ id: una.id, nombre: una.nombre, noEmite: noEmitidos(usadas, tipos), pasan });
       }
-      return { formas: usadas, sinResolver: await solicitudes.contarSinResolver(conexionId), destinos };
+      const sinResolver = await solicitudes.contarSinResolver(conexionId);
+      const pedidosSinEntregar = await formas.pedidosSinEntregar(operador, conexionId);
+      return { formas: usadas, sinResolver, destinos, pedidosSinEntregar };
     });
   }
 }
@@ -112,10 +116,12 @@ export class ReemplazarConexion {
 export class VolverAlPortal {
   constructor(private readonly dependencias: DependenciasDeCambio) {}
 
+  /** @throws ConexionNoDisponible si quedan pedidos sin entregar: después ya no se podría pedir su factura. */
   ejecutar(operador: Operador, { conexionId }: { conexionId: string }): Promise<void> {
     const { unidadDeTrabajo, repositorio, formas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const anterior = await exigirLaQueSeDeja(this.dependencias, conexionId);
+      await this.exigirSinPedidos(operador, conexionId);
       await repositorio.cambiar(conexionId, { estado: 'solo_consulta' });
       await formas.abandonada(operador, { conexionId });
       await auditoria.registrar({
@@ -123,5 +129,12 @@ export class VolverAlPortal {
         anterior: { ...anterior, volvioAlPortal: true },
       });
     });
+  }
+
+  private async exigirSinPedidos(operador: Operador, conexionId: string): Promise<void> {
+    if ((await this.dependencias.formas.pedidosSinEntregar(operador, conexionId)) === 0) return;
+    throw new ConexionNoDisponible(
+      'Hay pedidos con certificador sin entregar: entréguelos o anúlelos antes de volver al portal.',
+    );
   }
 }

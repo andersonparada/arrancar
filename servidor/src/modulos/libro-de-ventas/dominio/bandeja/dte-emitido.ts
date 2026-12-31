@@ -69,6 +69,8 @@ export interface DescarteDeDte {
 }
 
 const MAXIMO_DEL_MOTIVO = 300;
+/** Con esto empieza el motivo de la factura que la SAT rechazó y otra sustituyó: esa fila no se restaura. */
+const MOTIVO_DE_SUSTITUCION = 'Rechazada por la SAT, sustituida por';
 const BORRADOR_VACIO: BorradorDelDte = {
   clienteId: null,
   conceptoDeIngresoId: null,
@@ -129,6 +131,11 @@ export class DteEmitido extends Entidad<DteEmitidoId> {
     return this.propiedades.estado;
   }
 
+  /** Registrarla sería un segundo ingreso: el libro ya tiene la factura que la sustituyó. */
+  get fueSustituida(): boolean {
+    return this.propiedades.motivoDeDescarte?.startsWith(MOTIVO_DE_SUSTITUCION) ?? false;
+  }
+
   /** Una factura especial que la empresa emite es su compra: se registra en Libro de compras. */
   get esUnaCompra(): boolean {
     return this.propiedades.tipoDte === 'FESP';
@@ -149,6 +156,12 @@ export class DteEmitido extends Entidad<DteEmitidoId> {
     const limpio = motivo.trim();
     if (limpio.length === 0 || limpio.length > MAXIMO_DEL_MOTIVO) throw new MotivoDeDescarteInvalido();
     this.mover('descartado', { motivoDeDescarte: limpio, descartadoPor: por, descartadoEn: en });
+  }
+
+  /** Aparta la factura rechazada por la SAT, esté como esté, al certificarse la que la sustituye. */
+  descartarPorSustitucion(sustituta: string, { por, en }: Omit<DescarteDeDte, 'motivo'>): void {
+    if (this.propiedades.estado === 'registrado' || this.propiedades.estado === 'descartado') this.devolverAPendiente();
+    this.descartar({ motivo: `${MOTIVO_DE_SUSTITUCION} ${sustituta}`, por, en });
   }
 
   /** Pone lo que el usuario completó; el borrador solo se cambia mientras la fila está pendiente.

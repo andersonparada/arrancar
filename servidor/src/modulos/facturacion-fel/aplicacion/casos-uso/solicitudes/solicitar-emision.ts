@@ -30,7 +30,7 @@ export class SolicitarEmision {
       if (pedido.reemplazaAId) await this.dependencias.solicitudes.marcarSustituida(pedido.reemplazaAId);
       const anterior = await this.yaPedida(pedido);
       if (anterior) return { solicitudId: anterior };
-      const conexion = await this.exigirConexionDeOperacion(pedido);
+      const conexion = await this.exigirConexionDeOperacion(pedido, await this.sustituyeUnaRechazada(pedido));
       const preparado = await this.preparar(pedido, conexion);
       return { solicitudId: await this.encolar(pedido, preparado) };
     });
@@ -57,14 +57,22 @@ export class SolicitarEmision {
     throw new SolicitudEnCurso('Ese documento ya tiene una factura en trámite con otros datos.');
   }
 
-  private async exigirConexionDeOperacion({ conexionId, documento }: PedidoDeEmision): Promise<Conexion> {
+  private sustituyeUnaRechazada({ recurso, documentoId }: PedidoDeEmision): Promise<boolean> {
+    const dueno = { recursoDueno: recurso, documentoDuenoId: documentoId, operacion: 'emitir' as const };
+    return this.dependencias.solicitudes.hayRechazadaPorLaSat(dueno);
+  }
+
+  private async exigirConexionDeOperacion(
+    { conexionId, documento }: PedidoDeEmision,
+    sustituye = false,
+  ): Promise<Conexion> {
     const conexion = await this.dependencias.conexiones.consultar(conexionId);
     if (!conexion || conexion.uso !== 'operacion') {
       throw new ConexionNoDisponible('Esa conexión con el certificador no sirve para facturar.');
     }
-    // Las notas de lo que certificó una conexión retirada salen por ella (N4).
-    const esNota = TIPOS_DE_NOTA.includes(documento.tipoDte);
-    exigirEstado(conexion, esNota ? ['activa', 'solo_consulta'] : ['activa'], 'usar para facturar');
+    // Las notas de lo que certificó una conexión retirada salen por ella (N4), y la que sustituye a una rechazada.
+    const tambienRetirada = sustituye || TIPOS_DE_NOTA.includes(documento.tipoDte);
+    exigirEstado(conexion, tambienRetirada ? ['activa', 'solo_consulta'] : ['activa'], 'usar para facturar');
     const nit = await this.dependencias.nit.obtener();
     if (nit !== conexion.nitDelEmisor || documento.emisor.nit !== nit) throw new NitQueNoCoincide();
     return conexion;

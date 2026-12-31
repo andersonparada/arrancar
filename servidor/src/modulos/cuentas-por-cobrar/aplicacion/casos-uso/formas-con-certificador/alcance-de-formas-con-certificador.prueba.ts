@@ -29,6 +29,7 @@ function repositorioEnMemoria(): RepositorioFormasConCertificador {
     actualizar: async (anterior, datos) => guardar({ ...anterior, ...datos }),
     cambiarConexion: async () => {},
     cambiarEstado: async () => {},
+    contarPedidosSinEntregar: async () => 0,
     eliminar: async () => {},
   };
 }

@@ -1235,6 +1235,9 @@ abono) con los mismos eventos de C6. Rechazada, no cambia nada.
   «Emitir la factura que la sustituye» pide otra con los mismos datos; al certificarse cambia la numeración del
   documento del Libro y la certificación de la venta, sin segundo ingreso, cargo, recibo ni salida.
 - La sustituta lleva la fecha de la rechazada mientras esté en plazo; si no, la de hoy del mismo mes.
+- En la bandeja de la SAT la fila de la rechazada queda descartada («Rechazada por la SAT, sustituida por…») y no se
+  restaura; la de la sustituta se enlaza. El cargo de la cartera toma la serie y el número nuevos; su fecha no cambia.
+- La sustituta sale también por una conexión `solo_consulta` (después de volver al portal).
 - **Saldo de una devolución fuera de plazo** (respuesta del 2026-12-29, puntos 2 y 3): lo pagado con ese saldo vuelve con
   la misma marca al devolver o anular, contando primero el dinero real; en abonos mixtos la marca se calcula del lado
   prudente. Ajuste `cuentas-por-cobrar.devoluciones.identificacion_del_saldo` (`avisar` o `exigir`) y una ficha genérica
@@ -1244,7 +1247,8 @@ abono) con los mismos eventos de C6. Rechazada, no cambia nada.
 **Pendientes**
 
 - Una nota que la SAT rechaza no tiene sustitución ni cambia su certificación.
-- La sustitución de una factura de otro mes queda bloqueada (contador).
+- La sustitución de una factura de otro mes queda bloqueada (contador); mientras tanto impide apagar los módulos.
+- Si la rechazada no estaba en la bandeja al sustituirla y un archivo posterior la trae vigente, entra como pendiente.
 - La anulación que queda «por completar» no pasa por la revisión de la ficha del saldo.
 - Falta que `abogado` y contador confirmen la respuesta 2 del 2026-12-28.
 
@@ -1255,9 +1259,12 @@ abono) con los mismos eventos de C6. Rechazada, no cambia nada.
   `solo_consulta`, por donde salen sus notas y anulaciones. No deja si la nueva no emite un tipo que se vende.
 - **Volver al portal:** se inactivan las formas y se sigue con «Venta con factura».
 - **Al apagar:** Factura electrónica, Ventas y cobros y el Libro de ventas no se apagan con facturas sin terminar de
-  certificar; Factura electrónica tampoco con formas activas que certifican. Apagada, la ficha de una certificada solo
-  ofrece bajar su XML.
-- Permiso `facturacion-fel.conexiones.activar`. Migraciones `facturacion-fel` 0008 y `cuentas-por-cobrar` 0080.
+  certificar, con facturas rechazadas por la SAT sin sustituir, con pedidos con certificador sin entregar ni con ventas
+  que rechazó el certificador; Factura electrónica tampoco con formas activas que certifican. Apagada, la ficha de una
+  certificada solo ofrece bajar su XML.
+- Volver al portal no se permite con pedidos con certificador sin entregar.
+- Permiso `facturacion-fel.conexiones.activar`. Migraciones `facturacion-fel` 0008 y 0009 y
+  `cuentas-por-cobrar` 0080 y 0081.
 - La ventana dice antes de confirmar qué formas cambian, cuántas facturas pasan y que no conviene cancelar el contrato
   anterior hasta que venza el plazo de anular.
 

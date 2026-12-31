@@ -65,10 +65,25 @@ export interface AutorizacionesRegistradasFuera {
   estaRegistrada(autorizacionFel: string): Promise<boolean>;
 }
 
+/** La factura que la SAT rechazó deja su lugar a la sustituta, en el mismo documento del libro. */
+export interface SustitucionEnLaBandeja {
+  documentoId: string;
+  autorizacionAnterior: string | null;
+  autorizacionNueva: string;
+  /** Serie y número de la sustituta, para el motivo del descarte. */
+  sustituta: string;
+  por: string;
+}
+
 /** Lo que la bandeja sabe de la fila de un documento recién registrado, anulado o eliminado. */
 export interface EnlaceConLaBandeja {
   /** Si hay una fila con esa autorización, la pasa a `registrado` con su documento (aunque estuviera descartada). */
   enlazar(autorizacionFel: string, documentoId: string): Promise<void>;
+  /**
+   * Descarta la fila de la rechazada (libera el documento) y enlaza la de la sustituta si ya está.
+   * @returns cómo estaba la fila que se descartó, o `null` si la rechazada nunca llegó a la bandeja.
+   */
+  sustituir(cambio: SustitucionEnLaBandeja): Promise<DteEmitido | null>;
   /** La fila enlazada con el documento vuelve a `pendiente`, sin documento. Ninguna, ningún cambio. */
   soltar(documentoId: string): Promise<void>;
   /** Los borradores de la bandeja que tienen a ese documento como factura afectada la sueltan (se borrará). */

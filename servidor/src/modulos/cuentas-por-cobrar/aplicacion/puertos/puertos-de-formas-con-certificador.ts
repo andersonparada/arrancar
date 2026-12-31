@@ -16,6 +16,8 @@ export interface RepositorioFormasConCertificador {
   conexionDisponible(conexionId: string): Promise<boolean>;
   agregar(empresaId: string, datos: DatosDeFormaConCertificador): Promise<FormaConCertificadorDto>;
   /** Al cambiar de certificador. */
+  /** De toda la empresa, aunque quien pregunta no tenga todas las cajas. */
+  contarPedidosSinEntregar(conexionId: string): Promise<number>;
   cambiarConexion(formaId: string, conexionId: string): Promise<void>;
   cambiarEstado(formaId: string, activa: boolean): Promise<void>;
   actualizar(anterior: FormaConCertificadorDto, datos: DatosDeFormaConCertificador): Promise<FormaConCertificadorDto>;

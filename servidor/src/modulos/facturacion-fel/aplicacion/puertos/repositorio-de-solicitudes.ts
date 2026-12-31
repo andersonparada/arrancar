@@ -29,6 +29,8 @@ export interface RepositorioDeSolicitudes {
   buscar(id: string): Promise<Solicitud | null>;
   /** Si el dueño todavía no supo de un rechazo de ese documento. */
   /** Solo si la SAT la rechazó; con las demás no hace nada. */
+  /** Si la SAT rechazó alguna factura de ese documento. */
+  hayRechazadaPorLaSat(dueno: DuenoDeLaSolicitud): Promise<boolean>;
   marcarSustituida(id: string): Promise<void>;
   hayRechazoSinEntregar(dueno: DuenoDeLaSolicitud): Promise<boolean>;
   /** Da por atendidas las rechazadas del documento; devuelve la más nueva. */

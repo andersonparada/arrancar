@@ -99,6 +99,9 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   'cuentas_por_cobrar.documentos': {
     sin: ['delete'],
     actualizarSolo: [
+      // Solo al sustituir la factura que la SAT rechazó: el cargo toma la numeración de la nueva (FEL-C13).
+      'serie',
+      'numero',
       'vencimiento',
       'contrasena_del_cliente',
       'fecha_de_contrasena',

@@ -118,3 +118,12 @@ export class ArchivoDeLaSatNoReconocido extends DatoInvalido {
     });
   }
 }
+
+/** La SAT rechazó ese DTE y el libro ya tiene la factura que lo sustituyó. */
+export class DteSustituido extends ReglaDeNegocioInfringida {
+  readonly codigo = 'dte_sustituido';
+
+  constructor() {
+    super('La SAT rechazó ese DTE y el libro ya tiene la factura que lo sustituyó: registrarlo duplicaría el ingreso.');
+  }
+}

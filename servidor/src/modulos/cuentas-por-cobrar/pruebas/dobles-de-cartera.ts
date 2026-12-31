@@ -75,6 +75,11 @@ export class DocumentosEnMemoria implements RepositorioDeDocumentos {
     );
   }
 
+  async renumerarDelLibro(documentoId: string, numeracion: { serie: string; numero: string }): Promise<void> {
+    for (const documento of await this.buscarTodosPorDocumentoDeLibro(documentoId))
+      Object.assign(documento, numeracion);
+  }
+
   async cambiarVencimiento(id: string, vencimiento: string): Promise<void> {
     this.cambiar(id, { vencimiento });
   }

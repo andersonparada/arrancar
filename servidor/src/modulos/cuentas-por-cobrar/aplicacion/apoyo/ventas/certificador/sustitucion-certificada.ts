@@ -2,6 +2,7 @@ import type { Operador } from '../../../../../core/compartido/aplicacion/operado
 import type { SolicitudResuelta } from '../../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../../../../core/compartido/dominio/fecha-local.js';
 import type { OrdenesDeSustitucion } from '../../../puertos/puertos-de-facturas.js';
+import type { RepositorioDeDocumentos } from '../../../puertos/puertos-de-documentos.js';
 import type { VentasPorCertificar } from '../../../puertos/puertos-de-certificacion-de-venta.js';
 import type {
   VentaPorRegistrarCertificada,
@@ -13,11 +14,12 @@ export interface DependenciasDeSustitucion {
   porCertificar: VentasPorCertificar;
   sustituciones: VentasQueSeSustituyen;
   libro: OrdenesDeSustitucion;
+  documentosDeCartera: Pick<RepositorioDeDocumentos, 'renumerarDelLibro'>;
 }
 
 /**
- * La sustituta de una factura que la SAT rechazó quedó certificada: el documento del libro cambia de numeración y la
- * venta pasa a la certificación nueva. No hay segundo ingreso, cargo, recibo ni salida.
+ * La sustituta de una factura que la SAT rechazó quedó certificada: el documento del libro y su cargo en la cartera
+ * cambian de numeración (la fecha de la deuda no) y la venta pasa a la certificación nueva. No hay segundo ingreso, cargo, recibo ni salida.
  */
 export class SustitucionCertificada {
   constructor(
@@ -37,6 +39,7 @@ export class SustitucionCertificada {
       ...{ autorizacionFel: aviso.autorizacion!, fechaEmision: fechaDeEmision },
       motivoDelMesDeclarado: aviso.motivoDelMesDeclarado,
     });
+    await this.dependencias.documentosDeCartera.renumerarDelLibro(documentoDeLibroId, numeracion);
     await this.certificar(operador, { aviso, venta, documentoDeLibroId, fechaDeEmision, numeracion });
   }
 

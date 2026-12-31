@@ -64,6 +64,13 @@
       "when": 1798725671279,
       "tag": "0008_fel_c14_cambio_y_apagado",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798727425310,
+      "tag": "0009_fel_c14_rechazadas_al_apagar",
+      "breakpoints": true
     }
   ]
 }

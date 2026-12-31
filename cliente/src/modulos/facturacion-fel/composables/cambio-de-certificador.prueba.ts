@@ -8,6 +8,7 @@ const situacion: SituacionDelCambio = {
     { nombre: 'Vieja', tipoDte: 'FACT', activa: false },
   ],
   sinResolver: 3,
+  pedidosSinEntregar: 0,
   destinos: [
     { id: 'z', nombre: 'Zeta', noEmite: ['FCAM'], pasan: 0 },
     { id: 'a', nombre: 'Alfa', noEmite: [], pasan: 2 },
@@ -35,6 +36,15 @@ describe('cambiar de certificador', () => {
     expect(impedimentoDelCambio('cambiar_certificador', situacion, 'z')).toContain('no emite FCAM');
     expect(impedimentoDelCambio('cambiar_certificador', situacion, 'a')).toBeNull();
     expect(impedimentoDelCambio('cambiar_certificador', { ...situacion, destinos: [] }, null)).toContain('Primero');
+  });
+
+  it('no deja volver al portal con pedidos sin entregar y dice cómo seguir', () => {
+    const conPedidos = { ...situacion, pedidosSinEntregar: 2 };
+
+    expect(impedimentoDelCambio('volver_al_portal', conPedidos, null)).toBe(
+      'Hay 2 pedidos con certificador sin entregar: entréguelos o anúlelos antes de volver al portal.',
+    );
+    expect(impedimentoDelCambio('cambiar_certificador', conPedidos, 'a')).toBeNull();
   });
 
   it('al volver al portal dice qué formas se inactivan', () => {

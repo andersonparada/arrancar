@@ -11,6 +11,11 @@ export class FormasDeLasConexionesEnMediador implements FormasDeLasConexiones {
     return respuestas.flatMap(({ respuesta }) => respuesta);
   }
 
+  async pedidosSinEntregar(operador: Operador, conexionId: string) {
+    const respuestas = await mediador.preguntarATodos(operador, 'facturacion-fel.pedidos_sin_entregar', { conexionId });
+    return respuestas.reduce((total, { respuesta }) => total + respuesta, 0);
+  }
+
   reemplazada(operador: Operador, cambio: { anteriorId: string; nuevaId: string }): Promise<void> {
     return mediador.avisar(operador, 'facturacion-fel.conexion_reemplazada', cambio);
   }

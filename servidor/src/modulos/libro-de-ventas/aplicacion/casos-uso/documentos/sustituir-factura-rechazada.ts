@@ -5,10 +5,12 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import type { SustitucionDeFactura } from '../../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 import { DocumentoYaAnulado } from '../../../dominio/errores-de-baja.js';
 import { SustitucionEnOtroMes } from '../../../dominio/errores-de-una-venta.js';
+import type { EnlaceConLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
 import type {
   ControlDePeriodosParaVentas,
   RepositorioDeDocumentosDeVenta,
 } from '../../puertos/puertos-de-documentos.js';
+import { dtoDeDteEmitido } from '../bandeja/dto-de-dte-emitido.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
 
 interface Dependencias {
@@ -16,6 +18,7 @@ interface Dependencias {
   repositorio: RepositorioDeDocumentosDeVenta;
   control: ControlDePeriodosParaVentas;
   auditoria: Auditoria;
+  bandeja: Pick<EnlaceConLaBandeja, 'sustituir'>;
 }
 
 /**
@@ -41,7 +44,22 @@ export class SustituirFacturaRechazada {
         ...{ recurso: 'libro-de-ventas.documentos', registroId: datos.documentoId, accion: 'corregir' },
         ...{ motivo: 'rechazado_por_la_sat', anterior },
       });
+      await this.cambiarEnLaBandeja(operador, anterior.autorizacionFel, datos);
       return { serie: numeracion.serie, numero: numeracion.numero };
+    });
+  }
+
+  private async cambiarEnLaBandeja(operador: Operador, anterior: string | null, datos: SustitucionDeFactura) {
+    const { bandeja, auditoria } = this.dependencias;
+    const sustituta = `${datos.serie}-${datos.numero}`.toUpperCase();
+    const descartada = await bandeja.sustituir({
+      ...{ documentoId: datos.documentoId, sustituta, por: operador.usuarioId },
+      ...{ autorizacionAnterior: anterior, autorizacionNueva: datos.autorizacionFel },
+    });
+    if (!descartada) return;
+    await auditoria.registrar({
+      ...{ recurso: 'libro-de-ventas.dte-emitidos', registroId: descartada.id.valor, accion: 'descartar' },
+      ...{ motivo: 'rechazado_por_la_sat', anterior: dtoDeDteEmitido(descartada) },
     });
   }
 

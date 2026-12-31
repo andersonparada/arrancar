@@ -10,7 +10,7 @@ type Montos = Pick<DteEmitidoDto, 'total' | 'iva' | 'otrosImpuestos' | 'otrosImp
 type DeLaSat = Pick<DteEmitidoDto, 'estadoSat' | 'anuladoEnLaSatEl' | 'loteId'>;
 type Situacion = Pick<
   DteEmitidoDto,
-  'estado' | 'documentoId' | 'motivoDeDescarte' | 'descartadoEn' | 'motivoDeBloqueo'
+  'estado' | 'documentoId' | 'motivoDeDescarte' | 'descartadoEn' | 'motivoDeBloqueo' | 'restaurable'
 >;
 
 function identidad(dte: DteEmitido): Identidad {
@@ -35,7 +35,11 @@ function deLaSat(dte: DteEmitido): DeLaSat {
 
 function situacion(dte: DteEmitido): Situacion {
   const { estado, documentoId, motivoDeDescarte, descartadoEn, motivoDeBloqueo } = dte.instantanea();
-  return { estado, documentoId, motivoDeDescarte, descartadoEn: descartadoEn?.toISOString() ?? null, motivoDeBloqueo };
+  return {
+    ...{ estado, documentoId, motivoDeDescarte, motivoDeBloqueo },
+    descartadoEn: descartadoEn?.toISOString() ?? null,
+    restaurable: estado === 'descartado' && !dte.fueSustituida,
+  };
 }
 
 function borrador(dte: DteEmitido): DteEmitidoDto['borrador'] {

@@ -34,6 +34,7 @@ import {
   impedimentoDeInventarios,
   impedimentoDeProduccion,
   impedimentoDeVentas,
+  impedimentoDeVentasSinFactura,
 } from './infraestructura/impedimentos-al-desactivar.js';
 import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
 import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
@@ -81,6 +82,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     inventarios: impedimentoDeInventarios,
     produccion: impedimentoDeProduccion,
     'facturacion-fel': impedimentoDeFacturaElectronica,
+    'libro-de-ventas': impedimentoDeVentasSinFactura,
   },
   permisosDeSoporte,
   permisos: [

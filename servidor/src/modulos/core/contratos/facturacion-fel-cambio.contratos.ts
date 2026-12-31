@@ -17,6 +17,8 @@ declare module './mediador.contratos.js' {
       datos: { conexionId: string };
       respuesta: FormaQueCertifica[] | null;
     };
+    /** Pedidos por esa conexión que aún no se entregan: su factura todavía no se ha pedido. */
+    'facturacion-fel.pedidos_sin_entregar': { datos: { conexionId: string }; respuesta: number | null };
     /** El XML guardado se baja siempre, también con Factura electrónica apagada (§3.4). */
     'facturacion-fel.xml_guardado': {
       datos: { recurso: string; documentoId: string };

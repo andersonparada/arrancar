@@ -54,6 +54,7 @@ export interface DteEmitido {
   motivoDeDescarte: string | null;
   descartadoEn: string | null;
   motivoDeBloqueo: MotivoDeBloqueo | null;
+  restaurable: boolean;
   borrador: BorradorDeDte;
   propuesta: PropuestaDeDte | null;
 }

@@ -55,6 +55,8 @@ export interface SituacionDelCambio {
   formas: { nombre: string; tipoDte: string; activa: boolean }[];
   /** Facturas pedidas y sin terminar de certificar. */
   sinResolver: number;
+  /** Con certificador y sin entregar: no se puede volver al portal con ellos. */
+  pedidosSinEntregar: number;
   destinos: { id: string; nombre: string; noEmite: string[]; pasan: number }[];
 }
 

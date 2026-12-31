@@ -9283,5 +9283,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-31 (Factura electrónica C13 y C14):** aceptación y rechazo de la SAT con la factura que sustituye a la
   rechazada; el saldo de una devolución fuera de plazo conserva su marca; cambiar de certificador, volver al portal e
   impedimentos al apagar. Sin factura electrónica o con la del portal nada cambia. Migraciones `cuentas-por-cobrar` 0076
-  a 0080 y `facturacion-fel` 0008. Detalle y pendientes en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`,
+  a 0081 y `facturacion-fel` 0008 y 0009. Detalle y pendientes en `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`,
   «FEL-C13» y «FEL-C14».

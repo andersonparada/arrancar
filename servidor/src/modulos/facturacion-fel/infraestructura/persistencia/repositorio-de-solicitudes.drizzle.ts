@@ -52,6 +52,15 @@ export class RepositorioDeSolicitudesDrizzle implements RepositorioDeSolicitudes
     return fila ? aSolicitud(fila) : null;
   }
 
+  async hayRechazadaPorLaSat(dueno: DuenoDeLaSolicitud): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: solicitudes.id })
+      .from(solicitudes)
+      .where(and(delDueno(dueno), eq(solicitudes.aceptacion, 'rechazada')))
+      .limit(1);
+    return filas.length > 0;
+  }
+
   async marcarSustituida(id: string): Promise<void> {
     await transaccionEnCurso()
       .update(solicitudes)

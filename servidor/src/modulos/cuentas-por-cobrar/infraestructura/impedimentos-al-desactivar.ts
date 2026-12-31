@@ -29,6 +29,8 @@ const enEmpresas = (total: number) => `${total} ${total === 1 ? 'empresa' : 'emp
 
 /** Ventas y cobros no se desactiva con ventas por descargar: el mes se podría cerrar con ventas sin costo (§7.4). */
 export async function impedimentoDeVentas(cuentaId: string): Promise<string | null> {
+  const sinFactura = await impedimentoDeVentasSinFactura(cuentaId);
+  if (sinFactura) return sinFactura;
   const total = await contarEmpresas('descargar', cuentaId);
   if (total === 0) return null;
   return `hay ventas por descargar en ${enEmpresas(total)}. Hay que descargarlas o anularlas antes.`;
@@ -41,8 +43,23 @@ export async function impedimentoDeInventarios(cuentaId: string): Promise<string
   return `hay ventas por descargar o pedidos con mercadería sin entregar en ${enEmpresas(total)}.`;
 }
 
+/**
+ * Ni Factura electrónica, ni Ventas, ni el Libro se apagan con pedidos con certificador sin entregar o ventas que el
+ * certificador rechazó: apagados no habría cómo corregirlos ni anularlos.
+ */
+export async function impedimentoDeVentasSinFactura(cuentaId: string): Promise<string | null> {
+  const resultado = await ejecutorActual(bd).execute<{ total: number }>(
+    sql`select cuentas_por_cobrar.empresas_con_ventas_sin_factura(${cuentaId}::uuid) as total`,
+  );
+  const total = Number(resultado.rows[0]?.total ?? 0);
+  if (total === 0) return null;
+  return `hay pedidos con certificador sin entregar o ventas con la factura rechazada en ${enEmpresas(total)}. Entréguelos, corríjalos o anúlelos antes.`;
+}
+
 /** Factura electrónica no se apaga mientras alguna forma de venta activa certifique (§3.4). */
 export async function impedimentoDeFacturaElectronica(cuentaId: string): Promise<string | null> {
+  const sinFactura = await impedimentoDeVentasSinFactura(cuentaId);
+  if (sinFactura) return sinFactura;
   const resultado = await ejecutorActual(bd).execute<{ total: number }>(
     sql`select cuentas_por_cobrar.empresas_con_formas_certificadoras(${cuentaId}::uuid) as total`,
   );

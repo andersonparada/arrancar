@@ -12,6 +12,9 @@ export function atenderElCambioDeCertificador(): void {
   mediador.responder(modulo, 'facturacion-fel.formas_de_la_conexion', ({ conexionId }) =>
     formas.queCertificanCon(conexionId),
   );
+  mediador.responder(modulo, 'facturacion-fel.pedidos_sin_entregar', ({ conexionId }) =>
+    formas.pedidosSinEntregar(conexionId),
+  );
   mediador.escuchar(modulo, 'facturacion-fel.conexion_reemplazada', (cambio) => formas.pasar(cambio));
   mediador.escuchar(modulo, 'facturacion-fel.conexion_abandonada', ({ conexionId }) => formas.inactivar(conexionId));
 }
