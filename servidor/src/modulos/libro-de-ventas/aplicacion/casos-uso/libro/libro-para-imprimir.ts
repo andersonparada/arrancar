@@ -26,6 +26,7 @@ export function libroParaImprimir(armado: LibroArmado, primerFolio: number | nul
     primerFolio: esLibroAuxiliar(armado.regimenIva) ? null : primerFolio,
     auxiliar: esLibroAuxiliar(armado.regimenIva),
     nota: notaDelAuxiliar(armado.regimenIva),
+    deOtroMes: armado.deOtroMes,
   };
 }
 

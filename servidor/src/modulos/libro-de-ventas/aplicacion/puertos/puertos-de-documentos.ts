@@ -49,6 +49,13 @@ export interface DatosDeAnulacionGuardada {
   pendienteEnElDestino?: boolean;
 }
 
+export interface NumeracionSustituta {
+  serie: string;
+  numero: string;
+  autorizacionFel: string;
+  fechaEmision: string;
+}
+
 /** Guarda y recupera documentos con sus líneas; RLS limita todo a la empresa de la transacción. */
 export interface RepositorioDeDocumentosDeVenta {
   agregar(documento: DocumentoDeVenta): Promise<void>;
@@ -61,10 +68,11 @@ export interface RepositorioDeDocumentosDeVenta {
   facturaConNotas(facturaId: string, bloquear: boolean): Promise<FacturaConNotasGuardada | null>;
   anular(documentoId: string, datos: DatosDeAnulacionGuardada): Promise<void>;
   /** La numeración de la factura que sustituye a la que la SAT rechazó; suelta la fila de la bandeja de la vieja. */
-  sustituirNumeracion(
-    documentoId: string,
-    datos: { serie: string; numero: string; autorizacionFel: string; fechaEmision: string },
-  ): Promise<void>;
+  sustituirNumeracion(documentoId: string, datos: NumeracionSustituta): Promise<void>;
+  /** La factura de otro mes que sustituyó a la rechazada, si la hay. */
+  sustitutaDe(documentoId: string): Promise<{ autorizacion: string; fecha: string } | null>;
+  /** La sustituta de otro mes: el documento conserva su número, su mes y sus montos. */
+  anotarSustituta(documentoId: string, datos: NumeracionSustituta): Promise<void>;
   /** Su destino ya resolvió la anulación que se reflejó con él apagado. */
   resolverPendienteEnDestino(documentoId: string): Promise<void>;
   /** Borra el documento y, en cascada, sus líneas. */

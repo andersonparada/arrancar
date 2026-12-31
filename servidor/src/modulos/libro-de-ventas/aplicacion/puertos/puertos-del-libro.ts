@@ -1,3 +1,4 @@
+import type { FacturaDeOtroMes } from '../../dominio/libro/factura-de-otro-mes.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { DocumentoDelLibro } from '../../dominio/libro/documento-del-libro.js';
 import type { LibroPaginado } from '../../dominio/libro/paginacion-del-libro.js';
@@ -10,6 +11,8 @@ import type { RegimenDeIva } from '../../dominio/regimen-de-la-empresa.js';
 export interface ConsultasDelLibro {
   /** Los vigentes y los anulados por el emisor, ordenados por emisión, tipo, serie y número. `periodo` es `AAAA-MM-01`. */
   documentosDelPeriodo(periodo: string): Promise<DocumentoDelLibro[]>;
+  /** Las del mes del impuesto distinto al de la factura, vistas desde `periodo`. */
+  facturasDeOtroMes(periodo: string): Promise<FacturaDeOtroMes[]>;
   /** Lo vendido sin IVA del 1 de enero al mes inclusive (notas con signo; sin abonos, facturas especiales ni anulados). */
   ventasDelAnioHasta(periodo: string): Promise<number>;
   /** Retenciones de IVA con constancia aplicadas al mes, en centavos; no cuentan las de la factura especial. */
@@ -45,6 +48,8 @@ export interface DatosDelPdfDelLibro {
   auxiliar: boolean;
   /** Nota al pie del auxiliar; nula si no lleva. */
   nota: string | null;
+  /** Las líneas informativas de facturas de otro mes, fuera de los totales. */
+  deOtroMes: string[];
 }
 
 /** Dibuja el PDF del libro; la aplicación no sabe con qué librería. */
@@ -54,6 +59,7 @@ export interface GeneradorDePdfDelLibro {
 
 export interface LibroArmado {
   libro: LibroDelPeriodo;
+  deOtroMes: string[];
   /** `AAAA-MM-01`. */
   periodo: string;
   regimenIva: RegimenDeIva;

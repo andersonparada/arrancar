@@ -196,6 +196,16 @@ export class RepositorioDeDocumentosDeVentaEnMemoria implements RepositorioDeDoc
     if (anulacion) anulacion.pendienteEnElDestino = false;
   }
 
+  sustitutas = new Map<string, { autorizacion: string; fecha: string }>();
+
+  async sustitutaDe(documentoId: string): Promise<{ autorizacion: string; fecha: string } | null> {
+    return this.sustitutas.get(documentoId) ?? null;
+  }
+
+  async anotarSustituta(documentoId: string, datos: { autorizacionFel: string; fechaEmision: string }): Promise<void> {
+    this.sustitutas.set(documentoId, { autorizacion: datos.autorizacionFel, fecha: datos.fechaEmision });
+  }
+
   async sustituirNumeracion(
     documentoId: string,
     datos: { serie: string; numero: string; autorizacionFel: string; fechaEmision: string },

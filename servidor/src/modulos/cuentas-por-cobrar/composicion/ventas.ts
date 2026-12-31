@@ -1,3 +1,4 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { atenderElCambioDeCertificador } from './cambio-de-certificador.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
@@ -32,6 +33,8 @@ import { SustituirFactura } from '../aplicacion/casos-uso/ventas/sustituir-factu
 import { RECURSO_DE_LA_SOLICITUD } from '../aplicacion/apoyo/ventas/certificador/certificacion-de-la-venta.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
 import { rutasVentas } from '../http/ventas.rutas.js';
+import { rutasDeRechazadas } from '../http/ventas-rechazadas.rutas.js';
+import { casosDeRechazada, dependenciasDeRechazada } from './rechazadas.js';
 import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
 import { ModuloDeFacturasEnRegistro, ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { ProduccionEnMediador } from '../infraestructura/produccion-en-mediador.js';
@@ -176,6 +179,13 @@ const casosDeReemision = (dependencias: DependenciasDeVentas) => ({
   sustituirFactura: new SustituirFactura(dependenciasDeSustituir(dependencias)),
 });
 
+const conLasRechazadas =
+  (ventas: FastifyPluginAsyncZod, dependencias: DependenciasDeVentas): FastifyPluginAsyncZod =>
+  async (app) => {
+    await app.register(ventas);
+    await app.register(rutasDeRechazadas(casosDeRechazada(dependencias)));
+  };
+
 /** Raíz de composición de las ventas. */
 export function rutasDeVentas() {
   const dependencias = dependenciasDeVentas();
@@ -189,7 +199,7 @@ export function rutasDeVentas() {
     ...casosDeReemision(dependencias),
     entregar: new EntregarVenta({ ...conPedidos, certificacion: certificacionDeVentas(dependencias) }),
     recibos: new ObtenerRecibosDeVenta(dependencias),
-    anular: new AnularVenta(dependenciasDeAnular(dependencias)),
+    anular: new AnularVenta({ ...dependenciasDeAnular(dependencias), rechazadas: dependenciasDeRechazada() }),
     paraAnular: new ObtenerDatosParaAnularVenta(dependenciasDeAnular(dependencias)),
     obtener: new ObtenerVenta({ ...dependencias, facturaElectronica: lectorDeFacturaElectronica() }),
     listar: new ListarVentas({ guardia: dependencias.guardia, lista: new ConsultasDeVentasDrizzle() }),
@@ -200,5 +210,5 @@ export function rutasDeVentas() {
     }),
   };
   atenderLasCertificadas(dependencias);
-  return rutasVentas(new VentasControlador(casos));
+  return conLasRechazadas(rutasVentas(new VentasControlador(casos)), dependencias);
 }

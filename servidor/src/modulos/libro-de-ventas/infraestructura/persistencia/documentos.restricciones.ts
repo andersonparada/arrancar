@@ -1,3 +1,4 @@
+import { ocupaSuNumero, type ColumnasDeSustituta } from './documentos.restricciones-de-otro-mes.js';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -65,7 +66,8 @@ export type ColumnasDeDocumento = Record<
   | 'motivoDeAnulacion'
   | 'causaDeAnulacion'
   | 'fechaDeAnulacion'
-  | 'anulacionPendienteEnDestinoEn',
+  | 'anulacionPendienteEnDestinoEn'
+  | ColumnasDeSustituta,
   AnyPgColumn
 >;
 
@@ -175,12 +177,6 @@ export const llavesDeDocumento = (t: T): ForeignKeyBuilder[] => [
     foreignColumns: [localidades.id, localidades.empresaId],
   }),
 ];
-
-/**
- * Lo que sigue ocupando su número y su autorización FEL: lo vigente y lo anulado en la SAT (su número no se reutiliza).
- * Lo anulado por error de captura o por no ser de la empresa no estorba al documento correcto.
- */
-const ocupaSuNumero = (t: T) => sql`(${t.causaDeAnulacion} is null or ${t.causaDeAnulacion} = 'fel_anulada_en_la_sat')`;
 
 /** Los únicos que sirven de destino a llaves foráneas: de la empresa, del destino y la identidad FEL (LV-C). */
 const unicosDeIdentidad = (t: T) => [

@@ -7,6 +7,7 @@ import { REGLAS_DE_CLIENTES_PRIVADOS } from '../../dominio/retenciones/reglas-de
 import type { DocumentoDelLibro } from '../../dominio/libro/documento-del-libro.js';
 import { documentoCuentaEnReportes } from './documentos-en-reportes.js';
 import { documentos } from './documentos.tablas.js';
+import { facturasDeOtroMes } from './facturas-de-otro-mes.drizzle.js';
 import { retencionesRecibidas } from './retenciones-recibidas.tablas.js';
 
 const afectado = alias(documentos, 'afectado');
@@ -57,6 +58,10 @@ const ventaSinIva = sql`case when ${documentos.tipo} = 'nota_de_credito' then -(
 
 /** Lecturas del libro; RLS limita todo a la empresa de la transacción. */
 export class ConsultasDelLibroDrizzle implements ConsultasDelLibro {
+  facturasDeOtroMes(periodo: string) {
+    return facturasDeOtroMes(periodo);
+  }
+
   async documentosDelPeriodo(periodo: string): Promise<DocumentoDelLibro[]> {
     const filas = await transaccionEnCurso()
       .select({
@@ -72,7 +77,10 @@ export class ConsultasDelLibroDrizzle implements ConsultasDelLibro {
         and(
           eq(documentos.periodo, periodo),
           documentoCuentaEnReportes(),
-          or(eq(documentos.estado, 'vigente'), eq(documentos.causaDeAnulacion, 'fel_anulada_en_la_sat')),
+          or(
+            eq(documentos.estado, 'vigente'),
+            inArray(documentos.causaDeAnulacion, ['fel_anulada_en_la_sat', 'rechazada_por_la_sat']),
+          ),
         ),
       )
       .orderBy(asc(documentos.fechaEmision), asc(documentos.tipo), asc(documentos.serie), asc(documentos.numero));

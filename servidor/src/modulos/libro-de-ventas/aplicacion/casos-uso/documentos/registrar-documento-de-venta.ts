@@ -6,7 +6,7 @@ import { armarDocumentoDeVenta } from '../../../dominio/armado-del-documento.js'
 import type { DocumentoDeVenta } from '../../../dominio/documento-de-venta.js';
 import { confirmacionDeFespDePersonaJuridica } from '../../../dominio/fesp-a-persona-juridica.js';
 import { DocumentoDeVentaRegistrado } from '../../../dominio/eventos.js';
-import { primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
+import { periodoDelImpuesto } from '../../../dominio/fechas-del-libro.js';
 import { resolverTipoDeDocumento } from '../../../dominio/resolver-tipo.js';
 import { exigirTipoDelRegimen } from '../../../dominio/tipos-de-factura-del-regimen.js';
 import type { RegistroDeDocumentoDeVentaDto } from '../../dto/documento-de-venta.dto.js';
@@ -107,9 +107,10 @@ export class RegistrarDocumentoDeVenta {
     return { evento, salida: { documento: guardado!.ficha, avisos } };
   }
 
-  private revisarElMes({ fechaEmision }: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
+  private revisarElMes({ fechaEmision, fechaDelImpuesto }: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
     const { control } = this.dependencias;
-    return revisarElPeriodo(control, primerDiaDelMes(fechaEmision), opciones.motivoDelMesDeclarado);
+    const periodo = periodoDelImpuesto(fechaEmision, fechaDelImpuesto);
+    return revisarElPeriodo(control, periodo, opciones.motivoDelMesDeclarado);
   }
 
   /** Lo que se registró contra una advertencia deja constancia de quién lo confirmó y por qué. */

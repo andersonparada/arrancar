@@ -25,7 +25,10 @@ export interface PedidoDeAnulacion {
 }
 
 export type AnulacionDeFactura =
-  { causa: 'error_de_captura'; fecha: null } | { causa: 'fel_anulada_en_la_sat'; fecha: string };
+  | { causa: 'error_de_captura'; fecha: null }
+  | { causa: 'fel_anulada_en_la_sat'; fecha: string }
+  /** La SAT la rechazó: no hay nada que anular ante ella. */
+  | { causa: 'rechazada_por_la_sat'; fecha: string };
 
 export class CancelacionSinLaMercaderia extends ReglaDeNegocioInfringida {
   readonly codigo = 'cancelacion_exige_la_mercaderia';

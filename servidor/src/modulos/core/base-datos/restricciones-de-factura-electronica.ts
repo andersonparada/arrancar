@@ -4,6 +4,7 @@ const SELLO = ['actualizado_en', 'actualizado_por'];
 
 /** Las certificaciones no se borran y el ajuste de fin de mes solo se agrega. */
 export const RESTRICCIONES_DE_FACTURA_ELECTRONICA: Readonly<Record<string, RestriccionDePrivilegios>> = {
+  'cuentas_por_cobrar.cierres_sin_factura': { sin: ['update', 'delete'] },
   'cuentas_por_cobrar.ajustes_sin_factura': { sin: ['update', 'delete'] },
   // Lo autorizado no se cambia: solo en qué va.
   'cuentas_por_cobrar.tramites_fel': {

@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, sql, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DuenoDeSolicitud } from '../../../core/contratos/facturacion-fel-ordenes.contratos.js';
@@ -37,11 +37,17 @@ export class FacturasDeDocumentosDrizzle implements FacturasDeDocumentos {
     return transaccionEnCurso()
       .select({
         autorizacion: sql<string>`${s.autorizacion}`,
-        sustituta: sql<string>`${nueva.serie} || '-' || ${nueva.numero}`,
+        sustituta: sql<string>`coalesce(${s.sustitutaExterna}, ${nueva.serie} || '-' || ${nueva.numero})`,
       })
       .from(s)
-      .innerJoin(nueva, mismoDocumento)
-      .where(and(inArray(s.autorizacion, autorizaciones), isNotNull(s.sustituidaEn)));
+      .leftJoin(nueva, mismoDocumento)
+      .where(
+        and(
+          inArray(s.autorizacion, autorizaciones),
+          isNotNull(s.sustituidaEn),
+          or(isNotNull(s.sustitutaExterna), isNotNull(nueva.id)),
+        ),
+      );
   }
 
   async ultima(

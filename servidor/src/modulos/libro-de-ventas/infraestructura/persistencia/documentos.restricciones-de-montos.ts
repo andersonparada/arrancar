@@ -18,7 +18,6 @@ export const restriccionesDeMontos = (t: T) => [
     'documentos_totales_cuadran',
     sql`${t.total} = ${t.gravadoBienes} + ${t.gravadoServicios} + ${t.exento} + ${t.exportacion} + ${t.iva} + ${t.otrosImpuestos}`,
   ),
-  check('documentos_periodo_es_el_mes_de_emision', sql`${t.periodo} = date_trunc('month', ${t.fechaEmision})::date`),
   check('documentos_total_en_moneda_positivo', sql`${t.totalEnMoneda} > 0`),
   check(
     'documentos_quetzales_sin_cambio',

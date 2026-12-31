@@ -11,7 +11,7 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
-import { CAUSAS_DE_ANULACION } from '../dominio/baja-de-documento.js';
+import { CAUSAS_DE_ANULACION_A_MANO } from '../dominio/baja-de-documento.js';
 import { CLASES_FISCALES } from '../dominio/calculo-de-lineas.js';
 import { DESTINOS_DE_DOCUMENTO } from '../dominio/destino-del-documento.js';
 import { CLASES_DE_LIQUIDACION, MOTIVOS_SIN_CONTRAPRESTACION } from '../dominio/liquidacion/clases-de-liquidacion.js';
@@ -107,7 +107,7 @@ export const esquemaFiltroDeDocumentos = z.object({
 
 /** Anular exige la causa (de una lista) y el motivo; el dominio revisa que el motivo no pase de 300 caracteres. */
 export const esquemaAnulacionDeDocumento = z.object({
-  causa: z.enum(CAUSAS_DE_ANULACION),
+  causa: z.enum(CAUSAS_DE_ANULACION_A_MANO),
   motivo: z.string().trim().min(1, 'Campo obligatorio.'),
   /** La fecha en que la SAT anuló el DTE: obligatoria con la causa `fel_anulada_en_la_sat` (el dominio lo exige) y sin efecto con las otras. */
   fechaDeAnulacion: z.iso.date().nullish(),

@@ -61,4 +61,17 @@ export function dibujarHojaDeResumen(pincel: PincelDelPdf, datos: DatosDelPdfDel
   pincel.texto('Resumen mensual', { x: MARGEN, y: Y_DEL_TITULO, ancho: 400 }, { tamano: 9, negrita: true });
   dibujarBloque(pincel, bloqueIzquierdo(datos), MARGEN);
   dibujarBloque(pincel, bloqueDerecho(datos), SEGUNDO_BLOQUE);
+  dibujarDeOtroMes(pincel, datos);
+}
+
+/** Debajo de los dos bloques, cada línea a todo el ancho. */
+function dibujarDeOtroMes(pincel: PincelDelPdf, datos: DatosDelPdfDelLibro): void {
+  if (datos.deOtroMes.length === 0) return;
+  const renglones = Math.max(bloqueIzquierdo(datos).length, bloqueDerecho(datos).length) + 1;
+  const inicio = Y_DE_LOS_BLOQUES + renglones * ALTO_DE_LINEA;
+  const lineas = ['Facturas de otro mes (fuera de los totales)', ...datos.deOtroMes];
+  lineas.forEach((linea, indice) => {
+    const caja = { x: MARGEN, y: inicio + indice * ALTO_DE_LINEA, ancho: ANCHO_DE_BLOQUE * 2 };
+    pincel.texto(linea, caja, { tamano: 7.5, negrita: indice === 0, maximo: 320 });
+  });
 }

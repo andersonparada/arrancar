@@ -575,6 +575,13 @@
       "when": 1798727427092,
       "tag": "0081_fel_c14_ventas_sin_factura",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798753142283,
+      "tag": "0082_fel_c18a_cierre_sin_factura",
+      "breakpoints": true
     }
   ]
 }

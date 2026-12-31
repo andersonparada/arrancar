@@ -24,8 +24,9 @@ const SIN_TRAMITES = {
 };
 
 export const SIN_CAJA_NI_FACTURAS = {
+  rechazadas: {} as never,
   ...SIN_TRAMITES,
-  solicitudesDeFactura: { cerrar: async () => null },
+  solicitudesDeFactura: { cerrar: async () => null, resolverRechazada: async () => undefined },
   facturaElectronica: { de: async () => null, soloQuedaElXml: async () => false },
   devolucionesDeVenta: { vigentesDeLaVenta: async () => [] },
   anulacionDirecta: SIN_ANULACION_DIRECTA,

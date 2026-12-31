@@ -68,6 +68,8 @@ export const RESTRICCIONES_DE_FACTURACION_FEL: Readonly<Record<string, Restricci
       'aceptacion_en',
       'motivo_de_la_sat',
       'sustituida_en',
+      'rechazo_resuelto',
+      'sustituta_externa',
       'actualizado_en',
       'actualizado_por',
     ],

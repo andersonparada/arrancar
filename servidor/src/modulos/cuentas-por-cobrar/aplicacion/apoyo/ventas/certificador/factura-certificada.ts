@@ -80,6 +80,8 @@ export class FacturaCertificada {
     return this.dependencias.facturas.registrar(operador, {
       ...{ tipoDte: factura.tipoDte, serie: aviso.serie!, numero: aviso.numero! },
       ...{ autorizacionFel: aviso.autorizacion!, fechaEmision, tipoConfirmado: true },
+      // Emitida tarde, el IVA se queda en el mes de la entrega.
+      fechaDelImpuesto: factura.fechaDeEntrega,
       ...{ clienteId: factura.clienteId, localidadId: factura.localidadId },
       receptor: { tipoDeIdentificacion: clase, nit: identificacion, nombre },
       ivaDelDteCentavos: aviso.dte.ivaCentavos,

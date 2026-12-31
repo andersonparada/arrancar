@@ -26,6 +26,8 @@ export interface FacturaDeUnaVenta {
   autorizacionFel: string;
   /** `AAAA-MM-DD`; no puede ser futura ni anterior al inicio. */
   fechaEmision: string;
+  /** El día de la entrega: si cae en un mes anterior al de la emisión, el IVA se queda en ese mes. */
+  fechaDelImpuesto?: string | null;
   /** Nulo solo en la certificada de contado a consumidor final sin ficha: no va a la cartera. */
   clienteId: string | null;
   localidadId: string | null;
@@ -105,13 +107,25 @@ export interface NotaDeUnaVenta {
   motivoDelMesDeclarado?: string | null | undefined;
 }
 
-/** La factura que la SAT rechazó y la que sale en su lugar: mismo documento, otra numeración. */
+/** Lo que hay que revisar antes de emitir en un mes distinto al del impuesto. */
+export interface RevisionDelMesDelImpuesto {
+  /** `AAAA-MM-DD`, el día de la entrega. */
+  fechaDelImpuesto: string;
+  /** `AAAA-MM-DD`, la de la factura que se va a emitir. */
+  fechaDeEmision: string;
+  lineas: LineaDeFacturaDeUnaVenta[];
+}
+
+/**
+ * La factura que la SAT rechazó y la que sale en su lugar. En el mismo mes, el documento cambia de numeración; en otro,
+ * se queda como estaba (con su mes y sus montos) y guarda los datos de la sustituta.
+ */
 export interface SustitucionDeFactura {
   documentoId: string;
   serie: string;
   numero: string;
   autorizacionFel: string;
-  /** `AAAA-MM-DD`, en el mismo mes que la rechazada. */
+  /** `AAAA-MM-DD`, no anterior a la de la rechazada. */
   fechaEmision: string;
   motivoDelMesDeclarado?: string | null | undefined;
 }
@@ -119,7 +133,7 @@ export interface SustitucionDeFactura {
 export interface AnulacionDeFacturaDeUnaVenta {
   documentoId: string;
   /** `fel_anulada_en_la_sat` deja ocupada la factura; `error_de_captura` permite registrarla de nuevo. */
-  causa: 'fel_anulada_en_la_sat' | 'error_de_captura';
+  causa: 'fel_anulada_en_la_sat' | 'error_de_captura' | 'rechazada_por_la_sat';
   motivo: string;
   /** La fecha en que la SAT la anuló; obligatoria con esa causa y sin efecto con la otra. */
   fechaDeAnulacion: string | null;
@@ -155,7 +169,15 @@ declare module './mediador.contratos.js' {
       datos: { documentoId: string };
       respuesta: { venceEl: string; avisos: string[] };
     };
-    /** Cambia la numeración de la rechazada por la SAT: sin segundo ingreso, cargo ni salida. */
+    /**
+     * Antes de emitir en otro mes: el régimen de IVA no puede haber cambiado. Dice si la venta lleva servicios, que sin
+     * cobrar no se sabe en qué mes deben el IVA.
+     */
+    'libro-de-ventas.revisar_mes_del_impuesto': {
+      datos: RevisionDelMesDelImpuesto;
+      respuesta: { hayServicios: boolean };
+    };
+    /** Sustituye la rechazada por la SAT: sin segundo ingreso, cargo ni salida. */
     'libro-de-ventas.sustituir_documento': {
       datos: SustitucionDeFactura;
       respuesta: { serie: string; numero: string };

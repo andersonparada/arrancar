@@ -13,6 +13,17 @@ function tandas<T>(elementos: readonly T[]): T[][] {
   return resultado;
 }
 
+/** El documento ocupa la autorización suya y la de la factura que sustituyó a la rechazada. */
+function anotarLasDeCadaUno(
+  destino: Map<string, string>,
+  filas: readonly { id: string; autorizacion: string | null; sustituta: string | null }[],
+): void {
+  for (const { id, autorizacion, sustituta } of filas) {
+    if (autorizacion) destino.set(autorizacion, id);
+    if (sustituta) destino.set(sustituta, id);
+  }
+}
+
 /** Consultas en lote de la carga de un archivo. RLS limita los documentos a la empresa y los clientes a la cuenta. */
 export class ConsultasParaImportarDrizzle implements ConsultasParaImportar {
   /** Lo vigente y lo anulado en la SAT ocupan su autorización; lo anulado por error de captura la libera. */
@@ -20,15 +31,22 @@ export class ConsultasParaImportarDrizzle implements ConsultasParaImportar {
     const resultado = new Map<string, string>();
     for (const tanda of tandas(autorizaciones)) {
       const filas = await transaccionEnCurso()
-        .select({ id: documentos.id, autorizacion: documentos.autorizacionFel })
+        .select({
+          id: documentos.id,
+          autorizacion: documentos.autorizacionFel,
+          sustituta: documentos.sustitutaAutorizacionFel,
+        })
         .from(documentos)
         .where(
           and(
-            inArray(documentos.autorizacionFel, tanda),
-            or(isNull(documentos.causaDeAnulacion), eq(documentos.causaDeAnulacion, 'fel_anulada_en_la_sat')),
+            or(inArray(documentos.autorizacionFel, tanda), inArray(documentos.sustitutaAutorizacionFel, tanda)),
+            or(
+              isNull(documentos.causaDeAnulacion),
+              inArray(documentos.causaDeAnulacion, ['fel_anulada_en_la_sat', 'rechazada_por_la_sat']),
+            ),
           ),
         );
-      for (const { id, autorizacion } of filas) if (autorizacion) resultado.set(autorizacion, id);
+      anotarLasDeCadaUno(resultado, filas);
     }
     return resultado;
   }

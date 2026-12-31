@@ -4,7 +4,8 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { SustitucionDeFactura } from '../../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 import { DocumentoYaAnulado } from '../../../dominio/errores-de-baja.js';
-import { SustitucionEnOtroMes } from '../../../dominio/errores-de-una-venta.js';
+import { SustitutaAnteriorALaRechazada } from '../../../dominio/errores-de-una-venta.js';
+import { primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
 import type { EnlaceConLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
 import type {
   ControlDePeriodosParaVentas,
@@ -22,29 +23,31 @@ interface Dependencias {
 }
 
 /**
- * Orden `libro-de-ventas.sustituir_documento` (causa `rechazado_por_la_sat`, §8.6): el mismo documento cambia de
- * numeración. No publica eventos: no hay segundo ingreso, cargo ni salida de inventario.
+ * Orden `libro-de-ventas.sustituir_documento` (causa `rechazado_por_la_sat`, §8.6): en su mes, el mismo documento
+ * cambia de numeración; en otro, guarda los datos de la sustituta. No publica eventos: no hay segundo ingreso, cargo ni salida de inventario.
  */
 export class SustituirFacturaRechazada {
   constructor(private readonly dependencias: Dependencias) {}
 
-  /** @throws RecursoNoEncontrado, DocumentoYaAnulado, SustitucionEnOtroMes, PeriodoDeclarado. */
+  /** @throws RecursoNoEncontrado, DocumentoYaAnulado, SustitutaAnteriorALaRechazada, PeriodoDeclarado. */
   ejecutar(operador: Operador, datos: SustitucionDeFactura): Promise<{ serie: string; numero: string }> {
     const { unidadDeTrabajo, repositorio, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const anterior = await this.exigirSustituible(datos);
+      const { ficha, sustituta, enSuMes } = await this.exigirSustituible(datos);
       const numeracion = {
         serie: datos.serie.toUpperCase(),
         numero: datos.numero.toUpperCase(),
         autorizacionFel: datos.autorizacionFel,
         fechaEmision: datos.fechaEmision,
       };
-      await repositorio.sustituirNumeracion(datos.documentoId, numeracion);
+      // En otro mes el documento no se toca: su mes ya pudo declararse y sus montos no cambian.
+      if (enSuMes) await repositorio.sustituirNumeracion(datos.documentoId, numeracion);
+      else await repositorio.anotarSustituta(datos.documentoId, numeracion);
       await auditoria.registrar({
         ...{ recurso: 'libro-de-ventas.documentos', registroId: datos.documentoId, accion: 'corregir' },
-        ...{ motivo: 'rechazado_por_la_sat', anterior },
+        ...{ motivo: 'rechazado_por_la_sat', anterior: ficha },
       });
-      await this.cambiarEnLaBandeja(operador, anterior.autorizacionFel, datos);
+      await this.cambiarEnLaBandeja(operador, sustituta?.autorizacion ?? ficha.autorizacionFel, datos);
       return { serie: numeracion.serie, numero: numeracion.numero };
     });
   }
@@ -68,9 +71,11 @@ export class SustituirFacturaRechazada {
     const guardado = await repositorio.buscar(documentoId, true);
     if (!guardado) throw new RecursoNoEncontrado('El documento');
     if (guardado.hechos.anulado) throw new DocumentoYaAnulado();
-    const { periodo } = guardado.ficha;
-    if (periodo.slice(0, 7) !== fechaEmision.slice(0, 7)) throw new SustitucionEnOtroMes(periodo);
-    await revisarElPeriodo(control, periodo, motivoDelMesDeclarado);
-    return guardado.ficha;
+    const sustituta = await repositorio.sustitutaDe(documentoId);
+    const { ficha } = guardado;
+    if (fechaEmision < (sustituta?.fecha ?? ficha.fechaEmision)) throw new SustitutaAnteriorALaRechazada();
+    const enSuMes = !sustituta && primerDiaDelMes(fechaEmision) === primerDiaDelMes(ficha.fechaEmision);
+    if (enSuMes) await revisarElPeriodo(control, ficha.periodo, motivoDelMesDeclarado);
+    return { ficha, sustituta, enSuMes };
   }
 }

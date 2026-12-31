@@ -14,6 +14,8 @@ import {
   exigirPermisoDelMomento,
   type Anulacion,
 } from '../../apoyo/ventas/anulacion/ejecucion-de-la-anulacion.js';
+import { AnulacionDeLaRechazada } from '../../apoyo/ventas/rechazada/anulacion-de-la-rechazada.js';
+import type { DependenciasDeRechazada } from '../../apoyo/ventas/rechazada/rechazada-por-resolver.js';
 import { conSuFactura } from '../../apoyo/ventas/con-su-factura.js';
 import { avisarSiEsDelPasado } from '../../apoyo/ventas/tramites/avisar-si-es-del-pasado.js';
 import { soltarLaSolicitud } from '../../apoyo/ventas/certificador/soltar-la-solicitud.js';
@@ -30,11 +32,13 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
 
   private readonly ejecucion: EjecucionDeLaAnulacion;
   private readonly tramite: TramiteDeAnulacion;
+  private readonly rechazada: AnulacionDeLaRechazada;
 
-  constructor(private readonly dependencias: DependenciasDeTramites) {
+  constructor(private readonly dependencias: DependenciasDeTramites & { rechazadas: DependenciasDeRechazada }) {
     super(dependencias.guardia);
     this.ejecucion = new EjecucionDeLaAnulacion(dependencias);
     this.tramite = new TramiteDeAnulacion(dependencias);
+    this.rechazada = new AnulacionDeLaRechazada(dependencias, this.ejecucion);
   }
 
   protected override antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
@@ -65,6 +69,9 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
   ): Promise<VentaDto> {
     const vista = await this.dependencias.ventas.bloquearParaAnular(solicitud.ventaId);
     if (vista && esCertificadaPorElCertificador(vista)) {
+      if (await this.dependencias.ventas.estaRechazadaPorLaSat(vista.id)) {
+        return this.responder(operador, vista.id, await this.rechazada.anular(operador, solicitud, asignaciones));
+      }
       return this.responder(operador, vista.id, await this.tramite.pedir(operador, solicitud, asignaciones));
     }
     const anulacion = await this.preparar(operador, solicitud);
@@ -85,7 +92,7 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
 
   private async preparar(operador: Operador, solicitud: SolicitudDeAnulacion): Promise<Anulacion> {
     const motivo = motivoDeAnulacionDeVenta(solicitud);
-    const venta = await bloquearVentaPorAnular(this.dependencias, solicitud.ventaId, exigirAnulable);
+    const venta = await bloquearVentaPorAnular(this.dependencias, solicitud.ventaId, { revisar: exigirAnulable });
     const hoy = await this.dependencias.reloj.hoy(operador);
     const factura = anulacionDeLaFactura(venta, solicitud, hoy);
     await soltarLaSolicitud(this.dependencias, { operador, venta, solicitud });

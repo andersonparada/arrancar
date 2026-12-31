@@ -20,6 +20,7 @@ export const ACCIONES_AUTORIZABLES = [
   'corregir_deposito',
   'devolver_venta',
   'anular_devolucion_de_venta',
+  'cerrar_sin_factura',
 ] as const;
 export type AccionAutorizable = (typeof ACCIONES_AUTORIZABLES)[number];
 
@@ -45,6 +46,7 @@ export const ACCIONES_SOLICITABLES = [
   'corregir_deposito',
   'devolver_venta',
   'anular_devolucion_de_venta',
+  'cerrar_sin_factura',
 ] as const satisfies readonly AccionAutorizable[];
 export type AccionSolicitable = (typeof ACCIONES_SOLICITABLES)[number];
 
@@ -100,6 +102,8 @@ export const REGLAS_DE_ACCION: Readonly<Record<AccionSolicitable, ReglaDeAccion>
   devolver_saldo_directo: regla(`${P}.devoluciones.crear`, { soloOtraPersona: true }),
   // Sus permisos salen de la devolución (Bancos y, si hubo cobro directo, quién cobró).
   devolver_con_aprobacion: regla(null, { soloOtraPersona: true }),
+  // Lo autoriza otra persona; el dueño puede solo (§8 de CXC-DG).
+  cerrar_sin_factura: regla(`${P}.ventas.cerrar-sin-factura`, { soloOtraPersona: true }),
   aceptar_turno: regla(null, { soloOtraPersona: true }),
   aceptar_devolucion: regla(null, { soloOtraPersona: true }),
 };

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, lt, max, ne, notExists, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, isNull, lt, max, ne, not, notExists, or, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDelCuadre, ResumenDeLaCarga } from '../../aplicacion/puertos/puertos-del-cuadre.js';
@@ -10,6 +10,7 @@ import type {
 } from '../../dominio/cuadre/cuadre-del-periodo.js';
 import { sumarMeses } from '../../dominio/fechas-del-libro.js';
 import { documentos } from './documentos.tablas.js';
+import { facturasDeOtroMes } from './facturas-de-otro-mes.drizzle.js';
 import { dteEmitidos } from './dte-emitidos.tablas.js';
 import { lotesDeDte } from './lotes-de-dte.tablas.js';
 
@@ -85,8 +86,31 @@ const sinRegistrarEnElMes = (periodo: string) =>
     and(eq(dteEmitidos.estado, 'registrado'), or(eq(documentos.estado, 'anulado'), ne(documentos.periodo, periodo))),
   );
 
+/**
+ * La fila que las líneas informativas ya explican: la rechazada que se sustituyó en otro mes, o la factura de este mes
+ * cuyo IVA es de uno anterior.
+ */
+const explicadaPorOtroMes = (periodo: string) =>
+  sql`exists (select 1 from ${documentos} o where o.empresa_id = ${dteEmitidos.empresaId} and (
+    (o.autorizacion_fel = ${dteEmitidos.autorizacionFel} and o.sustituta_autorizacion_fel is not null)
+    or (o.periodo < ${periodo}::date
+      and ${dteEmitidos.autorizacionFel} in (o.autorizacion_fel, o.sustituta_autorizacion_fel))))`;
+
+/** Los DTE vigentes del mes que ni el libro ni las líneas de otro mes explican. */
+const faltaRegistrar = (periodo: string) =>
+  and(
+    delMes(periodo),
+    eq(dteEmitidos.estadoSat, 'vigente'),
+    sinRegistrarEnElMes(periodo),
+    not(explicadaPorOtroMes(periodo)),
+  );
+
 /** El cuadre SAT contra libro: compara la bandeja de DTE emitidos con los documentos del mes. RLS limita a la empresa. */
 export class ConsultasDelCuadreDrizzle implements ConsultasDelCuadre {
+  facturasDeOtroMes(periodo: string) {
+    return facturasDeOtroMes(periodo);
+  }
+
   async resumenDeLaCarga(periodo: string): Promise<ResumenDeLaCarga> {
     const [fila] = await transaccionEnCurso()
       .select({ dteDelMes: count(), ultimaImportacion: diaDeLaImportacion })
@@ -110,7 +134,7 @@ export class ConsultasDelCuadreDrizzle implements ConsultasDelCuadre {
         documentos,
         and(eq(documentos.id, dteEmitidos.documentoId), eq(documentos.empresaId, dteEmitidos.empresaId)),
       )
-      .where(and(delMes(periodo), eq(dteEmitidos.estadoSat, 'vigente'), sinRegistrarEnElMes(periodo)))
+      .where(faltaRegistrar(periodo))
       .orderBy(asc(dteEmitidos.fechaEmision), asc(dteEmitidos.tipoDte), asc(dteEmitidos.serie), asc(dteEmitidos.numero))
       .limit(FILAS_POR_LISTA_DEL_CUADRE);
     return aSeccion(filas, enCentavos);
@@ -148,6 +172,7 @@ export class ConsultasDelCuadreDrizzle implements ConsultasDelCuadre {
           // La bandeja solo recibe quetzales: un DTE en moneda extranjera no se puede comparar (revisar con el primer cliente).
           eq(documentos.moneda, 'GTQ'),
           sql`${documentos.autorizacionFel} is not null`,
+          isNull(documentos.sustitutaAutorizacionFel),
           ne(documentos.tipo, 'factura_especial_recibida'),
           notExists(autorizacionEnLaBandeja()),
         ),

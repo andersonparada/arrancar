@@ -3,6 +3,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { anioDe } from '../../../../core/calendario/dominio/fecha-iso.js';
 import type { FuenteDeCalendario } from '../../../dominio/calendario-laboral.js';
 import { armarElCuadre } from '../../../dominio/cuadre/cuadre-del-periodo.js';
+import { notaDelCuadre } from '../../../dominio/libro/factura-de-otro-mes.js';
 import { vencimientoDeLaDeclaracionDelIva } from '../../../dominio/plazo-de-anulacion-en-la-sat.js';
 import { dtoDelCuadre, type CuadreDto } from '../../dto/cuadre.dto.js';
 import type { ControlDePeriodosParaVentas } from '../../puertos/puertos-de-documentos.js';
@@ -40,6 +41,7 @@ export class ConsultarCuadre {
         anuladosEnLaSat: await consultas.anuladosEnLaSat(mes),
         montosDistintos: await consultas.montosDistintos(mes),
         sinDte: await consultas.documentosSinDte(mes),
+        deOtroMes: (await consultas.facturasDeOtroMes(mes)).map((factura) => notaDelCuadre(factura, mes)),
       });
       return dtoDelCuadre(cuadre);
     });

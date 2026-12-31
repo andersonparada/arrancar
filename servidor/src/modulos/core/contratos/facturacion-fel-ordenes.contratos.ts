@@ -151,6 +151,15 @@ declare module './mediador.contratos.js' {
       datos: DuenoDeSolicitud & { operacion?: 'emitir' | 'anular' };
       respuesta: { reemplazaAId: string | null };
     };
+    /**
+     * La que la SAT rechazó ya no necesita que otra la sustituya: se sustituyó fuera del sistema, la venta se anuló o se
+     * cerró con motivo. Con esto deja de impedir cerrar la conexión y apagar el módulo.
+     */
+    'facturacion-fel.resolver_rechazada': {
+      datos: DuenoDeSolicitud &
+        ({ como: 'venta_anulada' | 'cierre_con_motivo' } | { como: 'sustituida_fuera'; sustituta: string });
+      respuesta: void;
+    };
     'facturacion-fel.estado': { datos: { solicitudId: string }; respuesta: EstadoDeLaSolicitudFel };
     /** La solicitud más nueva del documento (de emisión, si no se dice otra); `null` si nunca se pidió. */
     'facturacion-fel.estado_del_documento': {

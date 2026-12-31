@@ -14,6 +14,8 @@ export type EstadoDeLaFacturaElectronica =
   /** La SAT rechazó la ya certificada: falta la factura que la sustituye. */
   | 'rechazada_por_la_sat'
   | 'certificada'
+  /** Se cerró con motivo: la venta queda sin factura válida para siempre. */
+  | 'sin_factura_valida'
   /** Se anuló sin llegar a tener factura. */
   | 'sin_factura';
 
@@ -25,6 +27,7 @@ export interface VentaConCertificadorLeida {
   vendidaPor: string;
   /** Su certificación vigente es la que la SAT rechazó. */
   rechazadaPorLaSat?: boolean;
+  cerradaSinFactura?: boolean;
 }
 
 export interface FacturaElectronicaDto {
@@ -37,7 +40,14 @@ export interface FacturaElectronicaDto {
   tieneXml: boolean;
   receptor: ReceptorDeLaVenta;
   /** `anular` es también pedir la anulación de la certificada o terminar la que la SAT ya anuló. */
-  acciones: { corregir: boolean; emitirConFechaDeHoy: boolean; anular: boolean; sustituir?: true };
+  acciones: {
+    corregir: boolean;
+    emitirConFechaDeHoy: boolean;
+    anular: boolean;
+    sustituir?: true;
+    registrarSustituta?: true;
+    cerrarSinFactura?: true;
+  };
   /** La anulación pedida al certificador, si se pidió alguna; `porQueFalta` dice el rechazo o lo que queda pendiente. */
   anulacion?: AnulacionPedidaAlCertificador | null;
   /** Se puede entrar a devolver: está certificada, entregada y sin otra cosa esperando a la SAT. */
@@ -106,7 +116,7 @@ function sustitutaPorRegistrar(solicitud: SolicitudDelDocumento | null): EstadoD
 }
 
 /** La sustituta que va en camino; la rechazada misma (o una sustituta fallida) deja la venta por sustituir. */
-function estadoDeLaSustitucion(solicitud: SolicitudDelDocumento | null): EstadoDeLaFacturaElectronica {
+export function estadoDeLaSustitucion(solicitud: SolicitudDelDocumento | null): EstadoDeLaFacturaElectronica {
   if (solicitud?.estado === 'en_revision') return 'requiere_atencion';
   const porRegistrar = sustitutaPorRegistrar(solicitud);
   if (porRegistrar) return porRegistrar;
@@ -115,11 +125,20 @@ function estadoDeLaSustitucion(solicitud: SolicitudDelDocumento | null): EstadoD
 
 const SALIENDO: readonly string[] = ['pendiente', 'enviando', 'incierta', 'recibida'];
 
+/** La anulada con su factura rechazada no tuvo factura. */
+function estadoDeLaRechazada(
+  { estado, cerradaSinFactura }: VentaConCertificadorLeida,
+  solicitud: SolicitudDelDocumento | null,
+): EstadoDeLaFacturaElectronica {
+  if (cerradaSinFactura) return 'sin_factura_valida';
+  return estado === 'anulada' ? 'sin_factura' : estadoDeLaSustitucion(solicitud);
+}
+
 export function estadoDeLaFactura(
   venta: VentaConCertificadorLeida,
   solicitud: SolicitudDelDocumento | null,
 ): EstadoDeLaFacturaElectronica {
-  if (venta.rechazadaPorLaSat) return estadoDeLaSustitucion(solicitud);
+  if (venta.rechazadaPorLaSat) return estadoDeLaRechazada(venta, solicitud);
   if (venta.estadoFiscal === 'certificado') return 'certificada';
   if (venta.estado === 'anulada') return 'sin_factura';
   if (venta.estadoFiscal === 'rechazado') return 'rechazada';
@@ -175,11 +194,17 @@ function accionesDe(
   };
 }
 
-/** De la que la SAT rechazó solo queda sustituirla. */
+/** De la que la SAT rechazó: sustituirla, registrar la hecha por fuera, anular la venta o cerrarla con motivo. */
 function accionesDeLaRechazada(venta: VentaConCertificadorLeida, solicitud: SolicitudDelDocumento | null) {
   const ninguna = { anular: false, corregir: false, emitirConFechaDeHoy: false };
-  const falta = venta.estado === 'vigente' && estadoDeLaSustitucion(solicitud) === 'rechazada_por_la_sat';
-  return falta ? { ...ninguna, sustituir: true as const } : ninguna;
+  if (estadoDeLaFactura(venta, solicitud) !== 'rechazada_por_la_sat') return ninguna;
+  return {
+    ...ninguna,
+    anular: true,
+    sustituir: true as const,
+    registrarSustituta: true as const,
+    cerrarSinFactura: true as const,
+  };
 }
 
 const documentoDe = (solicitud: SolicitudDelDocumento | null) => {

@@ -20,6 +20,9 @@ export interface ContenidoDeSolicitud {
 
 export type DuenoDeLaSolicitud = Pick<Solicitud, 'recursoDueno' | 'documentoDuenoId' | 'operacion'>;
 
+export type ResolucionDelRechazo =
+  { como: 'venta_anulada' | 'cierre_con_motivo' } | { como: 'sustituida_fuera'; sustituta: string };
+
 /** Las solicitudes de la empresa de la transacción, para quien pide, cancela o consulta. */
 export interface RepositorioDeSolicitudes {
   /** Guarda la solicitud y su contenido, a nombre del usuario y la cuenta de la transacción. */
@@ -31,6 +34,8 @@ export interface RepositorioDeSolicitudes {
   hayRechazada(dueno: DuenoDeLaSolicitud, conexionId: string): Promise<boolean>;
   /** Solo si la SAT la rechazó; con las demás no hace nada. */
   marcarSustituida(id: string): Promise<void>;
+  /** Las que la SAT rechazó de ese documento y siguen sin resolver quedan resueltas; la de fuera, como sustituida. */
+  resolverRechazadas(dueno: DuenoDeLaSolicitud, resolucion: ResolucionDelRechazo): Promise<void>;
   /** Si el dueño todavía no supo de un rechazo de ese documento. */
   hayRechazoSinEntregar(dueno: DuenoDeLaSolicitud): Promise<boolean>;
   /** Da por atendidas las rechazadas del documento; devuelve la más nueva. */

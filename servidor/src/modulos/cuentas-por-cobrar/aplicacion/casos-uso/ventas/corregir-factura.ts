@@ -9,6 +9,7 @@ import {
   type VentaPorReemitir,
 } from '../../../dominio/reemision-de-factura.js';
 import type { CertificacionDeLaVenta } from '../../apoyo/ventas/certificador/certificacion-de-la-venta.js';
+import { revisarMesDelImpuesto, type DependenciasDelMes } from '../../apoyo/ventas/rechazada/mes-del-impuesto.js';
 import { recibosDeLaVenta } from '../../apoyo/ventas/cartera-de-venta.js';
 import type { DependenciasDeCarteraDeVenta } from '../../apoyo/ventas/dependencias-de-cartera-de-venta.js';
 import { RECURSO_DE_VENTAS } from '../../apoyo/ventas/dependencias-de-ventas.js';
@@ -36,6 +37,7 @@ export interface DependenciasDeCorregirFactura {
   ajustes: AjustesDeFacturas;
   solicitudes: SolicitudesDeLaVenta;
   certificacion: CertificacionDeLaVenta;
+  mes: DependenciasDelMes;
 }
 
 /**
@@ -67,9 +69,16 @@ export class CorregirFactura extends CasoDeUsoConFuncion<SolicitudDeCorreccionDe
     const receptor = solicitud.receptor ? receptorCorregido(solicitud.receptor, venta) : null;
     const anterior = { ...(await consultas.obtener(solicitud.ventaId)), ...comoSePidio(venta) };
     const motivo = motivoDeLaReemision(venta.receptor, receptor, solicitud);
+    // Con la fecha de hoy en otro mes rige la misma regla que con la rechazada por la SAT.
+    if (solicitud.conFechaDeHoy) await this.revisarElMes(operador, solicitud.ventaId, fecha);
     await this.pedirDeNuevo(operador, solicitud.ventaId, { fecha, receptor });
     await this.auditar(solicitud.ventaId, motivo, anterior);
     return this.responder(solicitud.ventaId, avisosDeCambioDeMes(venta.fechaDeEntrega!, fecha));
+  }
+
+  private async revisarElMes(operador: Operador, ventaId: string, fechaDeEmision: string): Promise<void> {
+    const pedido = { ventaId, fechaDeEmision, documentoDeLibroId: null };
+    await revisarMesDelImpuesto(this.dependencias.mes, operador, pedido);
   }
 
   private async fechaDe(operador: Operador, venta: VentaPorReemitir, solicitud: SolicitudDeCorreccionDeFactura) {

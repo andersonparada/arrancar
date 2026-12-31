@@ -38,6 +38,7 @@ const lectura = (cambios: Partial<LecturaDelCuadre> = {}): LecturaDelCuadre => (
   anuladosEnLaSat: vacia,
   montosDistintos: vacia,
   sinDte: vacia,
+  deOtroMes: [],
   ...cambios,
 });
 

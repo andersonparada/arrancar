@@ -22,6 +22,8 @@ type Columnas = Record<
   | 'captura'
   | 'aceptacion'
   | 'sustituidaEn'
+  | 'rechazoResuelto'
+  | 'sustitutaExterna'
   | 'solicitudAnuladaId'
   | 'numeroDeAcceso'
   | 'mesDeclaradoMotivo'
@@ -74,6 +76,15 @@ function reglasDeLoCertificado(t: Columnas) {
     check('solicitudes_captura', sql`${t.captura} in ('automatica', 'manual')`),
     check('solicitudes_aceptacion', sql`${t.aceptacion} in ('sin_confirmar', 'aceptada', 'rechazada')`),
     check('solicitudes_sustituida', sql`${t.sustituidaEn} is null or ${t.aceptacion} is not distinct from 'rechazada'`),
+    check(
+      'solicitudes_rechazo_resuelto',
+      sql`${t.rechazoResuelto} is null or (${t.aceptacion} is not distinct from 'rechazada'
+        and ${t.rechazoResuelto} in ('sustituida_fuera', 'venta_anulada', 'cierre_con_motivo'))`,
+    ),
+    check(
+      'solicitudes_sustituta_externa',
+      sql`(${t.sustitutaExterna} is not null) = (${t.rechazoResuelto} is not distinct from 'sustituida_fuera')`,
+    ),
     check('solicitudes_numero_de_acceso', sql`${t.numeroDeAcceso} between 100000000 and 999999999`),
   ];
 }

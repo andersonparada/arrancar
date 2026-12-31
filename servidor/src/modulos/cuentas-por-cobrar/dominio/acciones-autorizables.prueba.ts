@@ -41,6 +41,7 @@ describe('acciones autorizables', () => {
     expect(soloOtra.map(([accion]) => accion).sort()).toEqual([
       'aceptar_devolucion',
       'aceptar_turno',
+      'cerrar_sin_factura',
       'devolver_con_aprobacion',
       'devolver_saldo_directo',
       'vender_lote_vencido',

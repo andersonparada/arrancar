@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { notaDelLibro } from '../../../dominio/libro/factura-de-otro-mes.js';
 import { libroDelPeriodo } from '../../../dominio/libro/libro-del-periodo.js';
 import { tipoDeLibroDe, TITULO_DEL_LIBRO } from '../../../dominio/libro/tipo-de-libro.js';
 import type { RegimenDeIva } from '../../../dominio/regimen-de-la-empresa.js';
@@ -38,7 +39,9 @@ export async function armarLibro(
 ): Promise<LibroArmado> {
   const documentos = await dependencias.consultas.documentosDelPeriodo(primerDia);
   const regimenIva = documentos[0]?.regimenIvaDeLaEmpresa ?? (await regimenDelLibro(dependencias, operador, primerDia));
+  const deOtroMes = await dependencias.consultas.facturasDeOtroMes(primerDia);
   return {
+    deOtroMes: deOtroMes.map((factura) => notaDelLibro(factura, primerDia)),
     libro: libroDelPeriodo(documentos, tipoDeLibroDe(regimenIva)),
     periodo: primerDia,
     regimenIva,

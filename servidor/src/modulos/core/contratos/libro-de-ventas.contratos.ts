@@ -25,8 +25,7 @@ export type TipoDeDocumentoDeVenta =
   | 'nota_de_abono'
   | 'recibo';
 
-/** Por qué se anula un documento de venta. */
-export type CausaDeAnulacionDeVenta = 'fel_anulada_en_la_sat' | 'error_de_captura' | 'no_corresponde_a_la_empresa';
+export type { CausaDeAnulacionDeVenta } from './libro-de-ventas-causas.contratos.js';
 
 /** La factura del sistema anterior que corrige una nota (no está en el libro de Arrancar). */
 export interface FacturaAnteriorDeLaNotaDeVenta {

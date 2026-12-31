@@ -61,7 +61,7 @@ export class RepositorioDeAceptacionDrizzle implements RepositorioDeAceptacion {
   async pendientesDelMes(mes: string): Promise<PendientesDeLaSat> {
     const { rows } = await transaccionEnCurso().execute<{ sin_confirmar: number; rechazadas: number }>(sql`
       select count(*) filter (where s.aceptacion = 'sin_confirmar')::int as sin_confirmar,
-             count(*) filter (where s.aceptacion = 'rechazada' and not exists (
+             count(*) filter (where s.aceptacion = 'rechazada' and s.rechazo_resuelto is null and not exists (
                select 1 from facturacion_fel.solicitudes otra
                where otra.recurso_dueno = s.recurso_dueno and otra.documento_dueno_id = s.documento_dueno_id
                  and otra.operacion = 'emitir' and otra.estado = 'certificada'

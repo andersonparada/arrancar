@@ -29,7 +29,7 @@ export async function prepararLaCertificada(
   // La causa se deja como llegó: con ella se pidió la autorización.
   exigirCausaDelCertificador(solicitud);
   const motivo = motivoDeAnulacionDeVenta({ ...solicitud, causa: CAUSA_DEL_TRAMITE });
-  const venta = await bloquearVentaPorAnular(dependencias, solicitud.ventaId, exigirVigente);
+  const venta = await bloquearVentaPorAnular(dependencias, solicitud.ventaId, { revisar: exigirVigente });
   const hoy = await dependencias.reloj.hoy(operador);
   return { operador, solicitud, venta, motivo, hoy, factura: facturaAnuladaHoy(hoy) };
 }

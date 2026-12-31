@@ -14,11 +14,13 @@ import type {
   DocumentoGuardadoDeVenta,
   FacturaConNotasGuardada,
   RepositorioDeDocumentosDeVenta,
+  NumeracionSustituta,
 } from '../../aplicacion/puertos/puertos-de-documentos.js';
 import { DocumentoConVenta } from '../../dominio/errores-de-baja.js';
 import type { DocumentoDeVenta } from '../../dominio/documento-de-venta.js';
 import { conceptosDeIngreso } from './conceptos-de-ingreso.tablas.js';
 import { mapeadorDeDocumentoDeVenta } from './documento-de-venta.mapeador.js';
+import { anotarSustituta, sustitutaDe } from './sustitutas.drizzle.js';
 import { documentos } from './documentos.tablas.js';
 import { fichaDe, type FilaDeDocumento } from './ficha-de-documento-de-venta.mapeador.js';
 import { lineasDeDocumento } from './lineas-de-documento.tablas.js';
@@ -35,7 +37,9 @@ function conElMismoNumeroOAutorizacion(clave: ClaveDeDocumentoDeVenta) {
     sql`coalesce(${documentos.serie}, '') = ${clave.serie ?? ''}`,
     eq(documentos.numero, clave.numero),
   );
-  const misma = clave.autorizacionFel ? sql`${documentos.autorizacionFel} = ${clave.autorizacionFel}` : sql`false`;
+  const misma = clave.autorizacionFel
+    ? sql`(${documentos.autorizacionFel} = ${clave.autorizacionFel} or ${documentos.sustitutaAutorizacionFel} = ${clave.autorizacionFel})`
+    : sql`false`;
   return sql`((${mismoNumero}) or ${misma})`;
 }
 
@@ -101,7 +105,7 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
       .where(
         and(
           conElMismoNumeroOAutorizacion(clave),
-          sql`(${documentos.causaDeAnulacion} is null or ${documentos.causaDeAnulacion} = 'fel_anulada_en_la_sat')`,
+          sql`(${documentos.causaDeAnulacion} is null or ${documentos.causaDeAnulacion} in ('fel_anulada_en_la_sat', 'rechazada_por_la_sat'))`,
         ),
       )
       .limit(1);
@@ -182,14 +186,19 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
       .where(eq(documentos.id, documentoId));
   }
 
-  async sustituirNumeracion(
-    documentoId: string,
-    datos: { serie: string; numero: string; autorizacionFel: string; fechaEmision: string },
-  ): Promise<void> {
+  async sustituirNumeracion(documentoId: string, datos: NumeracionSustituta): Promise<void> {
     await transaccionEnCurso()
       .update(documentos)
       .set({ ...datos, dteEmitidoId: null, ...cambioDeAutoria() })
       .where(eq(documentos.id, documentoId));
+  }
+
+  sustitutaDe(documentoId: string) {
+    return sustitutaDe(documentoId);
+  }
+
+  anotarSustituta(documentoId: string, datos: NumeracionSustituta): Promise<void> {
+    return anotarSustituta(documentoId, datos);
   }
 
   async resolverPendienteEnDestino(documentoId: string): Promise<void> {

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, notInArray, or } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -6,6 +6,7 @@ import type {
   DuenoDeLaSolicitud,
   NuevaSolicitud,
   RepositorioDeSolicitudes,
+  ResolucionDelRechazo,
 } from '../../aplicacion/puertos/repositorio-de-solicitudes.js';
 import type { Solicitud } from '../../dominio/solicitud/solicitud.js';
 import { contenidosDeSolicitud } from './contenidos.tablas.js';
@@ -74,6 +75,17 @@ export class RepositorioDeSolicitudesDrizzle implements RepositorioDeSolicitudes
       .update(solicitudes)
       .set({ sustituidaEn: new Date() })
       .where(and(eq(solicitudes.id, id), eq(solicitudes.aceptacion, 'rechazada'), isNull(solicitudes.sustituidaEn)));
+  }
+
+  async resolverRechazadas(dueno: DuenoDeLaSolicitud, resolucion: ResolucionDelRechazo): Promise<void> {
+    const deFuera =
+      resolucion.como === 'sustituida_fuera'
+        ? { sustituidaEn: sql`coalesce(${solicitudes.sustituidaEn}, now())`, sustitutaExterna: resolucion.sustituta }
+        : {};
+    await transaccionEnCurso()
+      .update(solicitudes)
+      .set({ rechazoResuelto: resolucion.como, ...deFuera })
+      .where(and(delDueno(dueno), eq(solicitudes.aceptacion, 'rechazada'), isNull(solicitudes.rechazoResuelto)));
   }
 
   async hayRechazoSinEntregar(dueno: DuenoDeLaSolicitud): Promise<boolean> {

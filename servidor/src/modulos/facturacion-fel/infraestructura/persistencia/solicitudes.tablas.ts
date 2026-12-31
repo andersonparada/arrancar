@@ -89,6 +89,10 @@ const columnasDeLoCertificado = {
   aceptacionEn: momento(),
   motivoDeLaSat: text(),
   sustituidaEn: momento(),
+  /** Cómo se resolvió la que la SAT rechazó sin que otra solicitud la sustituyera. */
+  rechazoResuelto: text().$type<'sustituida_fuera' | 'venta_anulada' | 'cierre_con_motivo'>(),
+  /** «serie-número» de la sustituta hecha fuera del sistema. */
+  sustitutaExterna: text(),
   solicitudAnuladaId: uuid(),
   reemplazaAId: uuid(),
   /** Reservadas para la contingencia. */

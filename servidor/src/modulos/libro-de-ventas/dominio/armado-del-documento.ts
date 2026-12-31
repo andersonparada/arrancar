@@ -4,7 +4,7 @@ import { resolverDestino, type DestinoDelConsumidorFinal, type DestinoSolicitado
 import type { DocumentoDeVenta } from './documento-de-venta.js';
 import { DocumentoInvalido } from './errores-de-documento.js';
 import { avisosDeLaFechaDeInicio, exigirPosteriorALaFechaDeInicio } from './fecha-de-inicio.js';
-import { primerDiaDelMes } from './fechas-del-libro.js';
+import { periodoDelImpuesto } from './fechas-del-libro.js';
 import { resolverReceptor, type ClienteDelDocumento, type Receptor, type ReceptorSolicitado } from './receptor.js';
 import {
   avisosDeFamiliaContraRegimen,
@@ -36,6 +36,8 @@ export interface SolicitudArmada extends ReceptorSolicitado {
   autorizacionFel: string | null;
   localidadId: string | null;
   fechaEmision: string;
+  /** El día de la entrega, si el IVA se debe en un mes anterior al de la emisión. */
+  fechaDelImpuesto?: string | null;
   documentoAfectadoId: string | null;
   facturaAnterior: FacturaAnteriorEscrita | null;
   destino?: DestinoSolicitado;
@@ -191,7 +193,7 @@ function encabezadoDelDocumento(
     ...identidadDelDocumento(solicitud, contexto),
     receptor,
     fechaEmision: solicitud.fechaEmision,
-    periodo: primerDiaDelMes(solicitud.fechaEmision),
+    periodo: periodoDelImpuesto(solicitud.fechaEmision, solicitud.fechaDelImpuesto),
     regimenIvaDeLaEmpresa: contexto.regimen.regimenIva,
     regimenIsrDeLaEmpresa: contexto.regimen.regimenIsr,
     documentoAfectadoId: solicitud.documentoAfectadoId,
