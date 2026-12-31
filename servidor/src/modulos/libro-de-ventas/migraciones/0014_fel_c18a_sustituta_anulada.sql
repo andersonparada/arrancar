@@ -1,0 +1,2 @@
+DROP INDEX "libro_de_ventas"."documentos_sustituta_unica";--> statement-breakpoint
+CREATE UNIQUE INDEX "documentos_sustituta_unica" ON "libro_de_ventas"."documentos" USING btree ("empresa_id","sustituta_autorizacion_fel") WHERE "libro_de_ventas"."documentos"."sustituta_autorizacion_fel" is not null and ("libro_de_ventas"."documentos"."causa_de_anulacion" is null or "libro_de_ventas"."documentos"."causa_de_anulacion" in ('fel_anulada_en_la_sat', 'rechazada_por_la_sat'));

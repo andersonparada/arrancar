@@ -29,5 +29,5 @@ export const restriccionesDeOtroMes = (t: T) => [
   ),
   uniqueIndex('documentos_sustituta_unica')
     .on(t.empresaId, t.sustitutaAutorizacionFel)
-    .where(sql`${t.sustitutaAutorizacionFel} is not null`),
+    .where(sql`${t.sustitutaAutorizacionFel} is not null and ${ocupaSuNumero(t)}`),
 ];

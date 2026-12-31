@@ -99,6 +99,13 @@
       "when": 1798752399015,
       "tag": "0013_fel_c18a_mes_del_impuesto",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798756414096,
+      "tag": "0014_fel_c18a_sustituta_anulada",
+      "breakpoints": true
     }
   ]
 }

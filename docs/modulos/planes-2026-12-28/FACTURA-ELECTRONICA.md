@@ -1402,6 +1402,9 @@ conexión ni apagar el módulo. A quien factura por el portal o sin factura elec
   candado por autorización cubre a dos personas a la vez.
 - (Revisión) La conciliación comprueba la sustituta contra lo importado: si no está vigente sale en «sin DTE» y no se
   afirma que esté en la SAT. Al importar, la rechazada ya sustituida entra descartada.
+- (Revisión) La conciliación solo da por explicada la factura de otro mes si su documento está vigente. Si el total o
+  el IVA de la SAT no son los del Libro, sale en «montos distintos» del mes de la factura. La sustituta de un registro
+  anulado por error de captura queda libre para anotarla en la venta correcta.
 - (Revisión) Un servicio que no estaba cobrado del todo al terminar el mes de la entrega lo decide el contador, aunque
   ya no se deba.
 

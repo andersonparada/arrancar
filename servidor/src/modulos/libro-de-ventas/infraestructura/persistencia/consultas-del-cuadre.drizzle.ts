@@ -52,14 +52,26 @@ const sinRegistrarEnElMes = (periodo: string) =>
   );
 
 /**
- * La fila que las líneas informativas ya explican: la rechazada que se sustituyó en otro mes, o la factura de este mes
- * cuyo IVA es de uno anterior.
+ * La fila que no falta registrar: la rechazada que se sustituyó en otro mes, o la factura de este mes cuyo IVA es de
+ * uno anterior en un documento vigente. Con montos distintos la explica solo si está enlazada a él, porque entonces sale
+ * en «montos distintos».
  */
 const explicadaPorOtroMes = (periodo: string) =>
   sql`exists (select 1 from ${documentos} o where o.empresa_id = ${dteEmitidos.empresaId} and (
     (o.autorizacion_fel = ${dteEmitidos.autorizacionFel} and o.sustituta_autorizacion_fel is not null)
-    or (o.periodo < ${periodo}::date
-      and ${dteEmitidos.autorizacionFel} in (o.autorizacion_fel, o.sustituta_autorizacion_fel))))`;
+    or (o.estado = 'vigente' and o.periodo < ${periodo}::date
+      and ${dteEmitidos.autorizacionFel} in (o.autorizacion_fel, o.sustituta_autorizacion_fel)
+      and (o.id = ${dteEmitidos.documentoId} or (o.total = ${dteEmitidos.total} and o.iva = ${dteEmitidos.iva})))))`;
+
+/** El documento es del libro del mes, o de uno anterior y este DTE es la factura que vale por él. */
+const comparableEnElMes = (periodo: string) =>
+  or(
+    eq(documentos.periodo, periodo),
+    and(
+      lt(documentos.periodo, periodo),
+      sql`${dteEmitidos.autorizacionFel} = coalesce(${documentos.sustitutaAutorizacionFel}, ${documentos.autorizacionFel})`,
+    ),
+  );
 
 /** Los DTE vigentes del mes que ni el libro ni las líneas de otro mes explican. */
 const faltaRegistrar = (periodo: string) =>
@@ -115,8 +127,7 @@ export class ConsultasDelCuadreDrizzle implements ConsultasDelCuadre {
       and(
         eq(dteEmitidos.estadoSat, 'vigente'),
         eq(documentos.estado, 'vigente'),
-        // Registrado en otro mes sale en «sin registrar»: aquí solo lo que cae en el libro del mismo mes.
-        eq(documentos.periodo, periodo),
+        comparableEnElMes(periodo),
         distintos,
       ),
       periodo,

@@ -7,26 +7,20 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { MotorDePrueba, vaciarSolicitudes } from './facturacion-fel-motor.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import {
-  filaDeEmitidos,
-  listarEmitidos,
-  subirEmitidos,
-  xlsDeEmitidos,
-} from './soporte/escenario-de-bandeja-de-ventas.js';
+import { listarEmitidos } from './soporte/escenario-de-bandeja-de-ventas.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
-import { documentoDeVentaDePrueba, NIT_DEL_CLIENTE, RUTA_DOCUMENTOS_DE_VENTA } from './soporte/escenario-de-ventas.js';
+import { documentoDeVentaDePrueba, RUTA_DOCUMENTOS_DE_VENTA } from './soporte/escenario-de-ventas.js';
 import { sustituirFactura, type VentaCertificadaEnLaSat } from './ventas-con-aceptacion.soporte.js';
 import { prepararConCertificador, type EscenarioConCertificador } from './ventas-con-certificador.soporte.js';
 import { rechazadaDelMesPasado } from './ventas-rechazada-de-otro-mes.soporte.js';
-import { fijarTopeDeCobroDirecto, P, VENTAS } from './ventas-y-cobros.soporte.js';
+import { cuadreDelMes, filaDe, importar, nitDelEmisor, sustitutaPorFuera } from './ventas-sustituta-y-sat.soporte.js';
+import { fijarTopeDeCobroDirecto, P } from './ventas-y-cobros.soporte.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioConCertificador;
 let motor: MotorDePrueba;
 let nit: string;
 let conceptoId: string;
-
-const PERIODO = HOY.slice(0, 7);
 
 async function crearConcepto(tipo: 'bien' | 'servicio'): Promise<string> {
   const creado = await e.cuenta.propietario.post('/api/libro-de-ventas/conceptos-de-ingreso', {
@@ -41,11 +35,7 @@ beforeAll(async () => {
   e = await prepararConCertificador(entorno, 'sustitutaenellibro');
   motor = new MotorDePrueba();
   conceptoId = await crearConcepto('bien');
-  const [conexion] = await comoPropietario<{ nit_del_emisor: string }>(
-    'select nit_del_emisor from facturacion_fel.conexiones where id = $1',
-    [e.conexionId],
-  );
-  nit = conexion!.nit_del_emisor;
+  nit = await nitDelEmisor(e);
 });
 
 const registrarAMano = (autorizacion: string, numero: string) =>
@@ -55,24 +45,6 @@ const registrarAMano = (autorizacion: string, numero: string) =>
       ...{ tipoDte: 'FACT', serie: 'PORTAL', numero, autorizacionFel: autorizacion },
     }),
   );
-
-const sustitutaPorFuera = (venta: VentaCertificadaEnLaSat, autorizacion: string, numero: string) =>
-  e.dueno.post(`${VENTAS}/${venta.ventaId}/sustituta-externa`, {
-    ...{ serie: 'PORTAL', numero, autorizacion, fechaDeEmision: HOY },
-  });
-
-const filaDe = (autorizacion: string, serie: string, numero: string) =>
-  filaDeEmitidos({
-    ...{ 'Número de Autorización': autorizacion, Serie: serie, 'Número del DTE': numero },
-    ...{ 'NIT del emisor': nit, 'ID del receptor': NIT_DEL_CLIENTE },
-  });
-
-const importar = async (...filas: string[][]) => {
-  const respuesta = await subirEmitidos(e.cuenta.propietario, xlsDeEmitidos(filas));
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-};
-
-const cuadreDelMes = async () => (await e.cuenta.propietario.get(`/api/libro-de-ventas/cuadre/${PERIODO}`)).cuerpo;
 
 const estadoEnLaBandeja = async (autorizacion: string) =>
   (await listarEmitidos(e.cuenta.propietario, '?limite=100')).find(
@@ -86,7 +58,7 @@ describe('la sustituta que ya está en el libro', () => {
     const aMano = await registrarAMano(autorizacion, '501');
     expect(aMano.estado, JSON.stringify(aMano.cuerpo)).toBe(201);
 
-    const repetida = await sustitutaPorFuera(venta, autorizacion, '501');
+    const repetida = await sustitutaPorFuera(e, venta, { autorizacion, numero: '501' });
     expect(repetida.cuerpo.error?.codigo, JSON.stringify(repetida.cuerpo)).toBe('sustituta_ya_registrada');
     expect(repetida.cuerpo.error.mensaje).toContain('PORTAL-501');
 
@@ -94,7 +66,7 @@ describe('la sustituta que ya está en el libro', () => {
       ...{ causa: 'error_de_captura', motivo: 'Era la sustituta' },
     });
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBeLessThan(300);
-    const respuesta = await sustitutaPorFuera(venta, autorizacion, '501');
+    const respuesta = await sustitutaPorFuera(e, venta, { autorizacion, numero: '501' });
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
   });
 
@@ -104,7 +76,7 @@ describe('la sustituta que ya está en el libro', () => {
 
     const respuestas = await Promise.all([
       registrarAMano(autorizacion, '502'),
-      sustitutaPorFuera(venta, autorizacion, '502'),
+      sustitutaPorFuera(e, venta, { autorizacion, numero: '502' }),
     ]);
 
     expect(
@@ -120,10 +92,10 @@ describe('la sustituta frente a la SAT', () => {
 
   it('la que no está en lo importado sale en «sin DTE» y no se afirma que esté allá', async () => {
     venta = await rechazadaDelMesPasado(e, motor);
-    expect((await sustitutaPorFuera(venta, autorizacion, '601')).estado).toBe(200);
-    await importar(filaDe(randomUUID(), 'OTRA', '1'));
+    expect((await sustitutaPorFuera(e, venta, { autorizacion, numero: '601' })).estado).toBe(200);
+    await importar(e, filaDe(nit, { autorizacion: randomUUID(), serie: 'OTRA', numero: '1' }));
 
-    const cuadre = await cuadreDelMes();
+    const cuadre = await cuadreDelMes(e);
 
     expect(cuadre.sinDte.filas, JSON.stringify(cuadre)).toContainEqual(
       expect.objectContaining({ serie: 'PORTAL', numero: '601', fechaEmision: HOY }),
@@ -132,11 +104,11 @@ describe('la sustituta frente a la SAT', () => {
   });
 
   it('al importar la rechazada y la sustituta en el mismo archivo, descarta una y enlaza la otra', async () => {
-    await importar(filaDe(venta.autorizacion, venta.serie, venta.numero), filaDe(autorizacion, 'PORTAL', '601'));
+    await importar(e, filaDe(nit, venta), filaDe(nit, { autorizacion, serie: 'PORTAL', numero: '601' }));
 
     expect(await estadoEnLaBandeja(venta.autorizacion)).toBe('descartado');
     expect(await estadoEnLaBandeja(autorizacion)).toBe('registrado');
-    const cuadre = await cuadreDelMes();
+    const cuadre = await cuadreDelMes(e);
     expect(cuadre.sinDte.filas.map((fila: { numero: string }) => fila.numero)).not.toContain('601');
     expect(cuadre.deOtroMes.join(' ')).toContain('Sobra IVA');
   });
