@@ -180,6 +180,19 @@ describe('lo que no se guarda', () => {
     expect(await saldoDe(d.base)).toMatchObject({ cantidad: '480.0000' });
   });
 
+  it('en kilos y sin merma: 9 kg en tres de 3 kg se guardan aunque las libras redondeadas no calcen', async () => {
+    const unidades = (await propietario().get('/api/inventarios/unidades')).cuerpo;
+    const kilo: string = unidades.find((u: { nombre: string }) => u.nombre === 'Kilogramo').id;
+    const salen = ['uno', 'dos', 'tres'].map((nombre) => ({ nombre, precio: '10', unidadId: kilo }));
+    const d = await prepararDespiece(e, { salen, tanda: '9', unidadId: kilo, normal: null });
+    await comprarBase(e, d, { cantidad: '9', costoTotal: '90.00' });
+    const salieron = { uno: '3', dos: '3', tres: '3' };
+
+    const { orden } = await anotar(propietario(), loteDeVarios(e, d, { usada: '9', salieron }));
+
+    expect(costosDe(d, orden)).toEqual({ uno: '30.00', dos: '30.00', tres: '30.00' });
+  });
+
   it('«¿Qué pasó?» por lo aprovechado, configurable en puntos', async () => {
     const d = await canal();
     const corto = loteDeVarios(e, d, { salieron: { ...PESOS, hueso: '52.6' } });

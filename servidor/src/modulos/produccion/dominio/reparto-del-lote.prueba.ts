@@ -116,6 +116,13 @@ describe('lo aprovechado', () => {
     );
   });
 
+  it('no confunde el redondeo de las conversiones con peso de más', () => {
+    // 9 kg en tres de 3 kg: 19.8416 libras de entrada y 19.8417 de salida.
+    expect(() => exigirQueNoSalgaMas({ entrada: 198_416n, salida: 198_417n })).not.toThrow();
+    expect(() => exigirQueNoSalgaMas({ entrada: 1_000_000n, salida: 1_000_100n })).not.toThrow();
+    expect(() => exigirQueNoSalgaMas({ entrada: 1_000_000n, salida: 1_000_101n })).toThrow('Salieron 100.01 libras');
+  });
+
   it('en leche compara los litros por libra con el porcentaje de siempre', () => {
     const litros = aprovechamientoDe({ pesos: null, preparada: 1_000_000n, delPrincipal: 285_000n }, 3.5);
 

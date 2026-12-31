@@ -584,7 +584,7 @@ Con «Varios» hay cuatro pasos: **De qué sale, Qué sale, Qué más lleva y Re
 7. «Guardar lote».
 
 **Mensajes**
-- «Salieron 492 libras y solo entraron 480. Revise los pesos.»
+- «Salieron 492 libras y solo entraron 480. Revise los pesos.» Se admite hasta 0.01 libras de más, que es redondeo al convertir unidades (kilos a libras).
 - «Aprovechó 88 %; lo normal es 95 %. ¿Qué pasó?»
 - «Anote al menos un producto principal.»
 

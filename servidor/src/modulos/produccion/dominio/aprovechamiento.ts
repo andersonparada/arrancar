@@ -22,9 +22,12 @@ export interface Tolerancias {
 
 const enLibras = (peso: bigint) => (Number(peso) / 10_000).toLocaleString('es-GT', { maximumFractionDigits: 2 });
 
-/** @throws LoteMalEscrito si salieron más libras de las que entraron. */
+/** 0.01 libras: cada renglón llega redondeado al pasarlo a la unidad base y a libras. */
+const MARGEN_DE_CONVERSION = 100n;
+
+/** @throws LoteMalEscrito si salieron más libras de las que entraron, sin contar el redondeo de las conversiones. */
 export function exigirQueNoSalgaMas({ entrada, salida }: Pesos): void {
-  if (salida <= entrada) return;
+  if (salida - entrada <= MARGEN_DE_CONVERSION) return;
   throw new LoteMalEscrito(
     `Salieron ${enLibras(salida)} libras y solo entraron ${enLibras(entrada)}. Revise los pesos.`,
   );
