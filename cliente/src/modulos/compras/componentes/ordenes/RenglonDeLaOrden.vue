@@ -5,7 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { ayudaDelPrecio } from '../../composables/ordenes/detalles-de-orden';
 import { conElProducto, OTRA_COSA, paraBodega, type RenglonDeOrden } from '../../composables/ordenes/edicion-de-orden';
 import type { OpcionesDeOrden } from '../../servicios/ordenes.api';
 import MasDelRenglon from './MasDelRenglon.vue';
@@ -34,11 +34,7 @@ const conceptos = computed(() => {
   return lista.map((c) => ({ valor: c.id, texto: c.nombre }));
 });
 const unidades = computed(() => (producto.value?.unidades ?? []).map((u) => ({ valor: u.id, texto: u.nombre })));
-const antes = computed(() =>
-  renglon.value.precioAnterior
-    ? `La última vez: ${formatearMonto(renglon.value.precioAnterior, props.moneda)}`
-    : 'Déjelo vacío si no lo han acordado.',
-);
+const antes = computed(() => ayudaDelPrecio(renglon.value, props.moneda));
 
 function elegirProducto(id: string): void {
   const elegido = props.opciones.productos.find((p) => p.id === id);

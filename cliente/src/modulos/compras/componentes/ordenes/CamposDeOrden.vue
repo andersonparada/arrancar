@@ -37,7 +37,7 @@ const suma = computed(() => sumaEscrita(orden.value.lineas));
       :opciones="proveedores"
       :error="errores.proveedorId"
     />
-    <LoPedidoAntes :pedidos="anteriores" @agregar="orden.lineas = conElPedido(orden.lineas, $event)" />
+    <LoPedidoAntes :pedidos="anteriores" @agregar="orden.lineas = conElPedido(orden, $event)" />
     <RenglonDeLaOrden
       v-for="(renglon, i) in orden.lineas"
       :key="renglon.clave"

@@ -28,6 +28,8 @@ export interface RenglonDeOrden {
   galones: string;
   /** Lo que ya se había pedido antes, para decirlo junto al precio. */
   precioAnterior: string | null;
+  /** La moneda de aquella vez, que puede no ser la de la orden. */
+  monedaAnterior: string | null;
   /** Lo que tenía guardado la línea; se respeta mientras no se cambie qué es. */
   guardado: Pick<LineaPedida, 'tipo' | 'destinoDelCosto' | 'conceptoId' | 'articuloId'> | null;
 }
@@ -52,7 +54,7 @@ export const renglonNuevo = (cambios: Partial<RenglonDeOrden> = {}): RenglonDeOr
   ...{ articuloId: OTRA_COSA, descripcion: '', conceptoId: '', unidadId: '' },
   ...{ cantidad: '', precioUnitario: '', montoEstimado: '' },
   ...{ precioConIva: true, exento: false, combustibleId: '', galones: '' },
-  precioAnterior: null,
+  ...{ precioAnterior: null, monedaAnterior: null },
   guardado: null,
   ...cambios,
 });
@@ -108,15 +110,17 @@ export const copiaDeOrden = (orden: Orden, hoy: string): FormularioDeOrden => ({
   fechaEsperada: '',
 });
 
-export const renglonDelPedido = (pedido: PedidoAnterior): RenglonDeOrden =>
+/** El precio de aquella vez solo se copia si la orden va en la misma moneda: nunca se convierte ni se reetiqueta. */
+export const renglonDelPedido = (pedido: PedidoAnterior, moneda: string): RenglonDeOrden =>
   renglonNuevo({
     articuloId: pedido.articuloId ?? OTRA_COSA,
     descripcion: pedido.descripcion,
     conceptoId: pedido.conceptoId,
     unidadId: pedido.unidadId ?? '',
     cantidad: numeroCorto(pedido.cantidad),
-    precioUnitario: numeroCorto(pedido.precioUnitario, 2),
+    precioUnitario: pedido.moneda === moneda ? numeroCorto(pedido.precioUnitario, 2) : '',
     precioAnterior: pedido.precioUnitario,
+    monedaAnterior: pedido.moneda,
     precioConIva: pedido.precioConIva,
     guardado: pedido,
   });
@@ -125,8 +129,9 @@ export const estaVacio = (renglon: RenglonDeOrden): boolean =>
   !renglon.articuloId && !renglon.descripcion.trim() && !renglon.cantidad.trim();
 
 /** Agrega algo ya pedido antes, ocupando el primer renglón si aún está en blanco. */
-export function conElPedido(lineas: RenglonDeOrden[], pedido: PedidoAnterior): RenglonDeOrden[] {
-  const nuevo = renglonDelPedido(pedido);
+export function conElPedido(orden: FormularioDeOrden, pedido: PedidoAnterior): RenglonDeOrden[] {
+  const { lineas, moneda } = orden;
+  const nuevo = renglonDelPedido(pedido, moneda);
   return lineas.length === 1 && estaVacio(lineas[0]!) ? [nuevo] : [...lineas, nuevo];
 }
 

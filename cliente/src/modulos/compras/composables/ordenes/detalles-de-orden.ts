@@ -1,6 +1,7 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { EstadoDeOrden, LineaDeOrden, Orden, OrdenResumen } from '../../servicios/ordenes.api';
+import type { RenglonDeOrden } from './edicion-de-orden';
 
 export const ESTADOS: Record<EstadoDeOrden, string> = {
   borrador: 'Borrador',
@@ -59,4 +60,15 @@ export function enlaceDeWhatsApp(numero: string, texto: string): string {
   const digitos = numero.replace(/\D/g, '');
   const completo = digitos.length === 8 ? `502${digitos}` : digitos;
   return `https://wa.me/${completo}?text=${encodeURIComponent(texto)}`;
+}
+
+type PrecioAnterior = Pick<RenglonDeOrden, 'precioAnterior' | 'monedaAnterior'>;
+
+/** Lo que se dice junto al precio: cuánto fue la última vez, en la moneda de aquella vez. */
+export function ayudaDelPrecio(anterior: PrecioAnterior, moneda: string): string {
+  const { precioAnterior, monedaAnterior } = anterior;
+  if (!precioAnterior) return 'Déjelo vacío si no lo han acordado.';
+  const deAquellaVez = monedaAnterior ?? moneda;
+  const antes = `La última vez: ${formatearMonto(precioAnterior, deAquellaVez)}`;
+  return deAquellaVez === moneda ? antes : `${antes}. Fue en otra moneda: escriba el precio en ${moneda}.`;
 }

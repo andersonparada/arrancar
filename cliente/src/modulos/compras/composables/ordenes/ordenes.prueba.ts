@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { OpcionesDeOrden, PedidoAnterior } from '../../servicios/ordenes.api';
-import { enlaceDeWhatsApp, estaAtrasada, numeroDeOrden } from './detalles-de-orden';
+import { ayudaDelPrecio, enlaceDeWhatsApp, estaAtrasada, numeroDeOrden } from './detalles-de-orden';
 import {
   clasificacionDe,
   conElPedido,
@@ -12,6 +13,8 @@ import {
   renglonNuevo,
   sumaEscrita,
 } from './edicion-de-orden';
+
+beforeEach(() => setActivePinia(createPinia()));
 
 const concepto = { tipoPorOmision: 'bien' as const, esInventario: false, esActivoFijo: false };
 const opciones: OpcionesDeOrden = {
@@ -52,10 +55,20 @@ describe('escribir una orden sin saber de contabilidad', () => {
   });
 
   it('lo pedido antes ocupa el renglón en blanco y recuerda el precio', () => {
-    const [primero, ...resto] = conElPedido(ordenNueva('2027-03-10').lineas, anterior);
+    const [primero, ...resto] = conElPedido(ordenNueva('2027-03-10'), anterior);
 
     expect(resto).toEqual([]);
     expect(primero).toMatchObject({ cantidad: '40', precioUnitario: '280', precioAnterior: '280.000000' });
+  });
+
+  it('el precio de otra moneda no se copia y se dice en la suya', () => {
+    const [enDolares] = conElPedido(ordenNueva('2027-03-10'), { ...anterior, moneda: 'USD' });
+    const [deQuetzales] = conElPedido({ ...ordenNueva('2027-03-10'), moneda: 'USD' }, anterior);
+
+    expect([enDolares!.precioUnitario, deQuetzales!.precioUnitario]).toEqual(['', '']);
+    expect(ayudaDelPrecio(enDolares!, 'GTQ')).toMatch(/US.*280\.00\. Fue en otra moneda: escriba el precio en GTQ/);
+    expect(ayudaDelPrecio(deQuetzales!, 'USD')).toMatch(/Q.*280\.00/);
+    expect(ayudaDelPrecio(enDolares!, 'USD')).not.toContain('otra moneda');
   });
 
   it('dice qué falta y junto a qué campo', () => {
