@@ -22,6 +22,20 @@
       "when": 1798751438428,
       "tag": "0002_ordc1_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798755342154,
+      "tag": "0003_ordc3_recepciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798755344033,
+      "tag": "0004_ordc3_protecciones",
+      "breakpoints": true
     }
   ]
 }

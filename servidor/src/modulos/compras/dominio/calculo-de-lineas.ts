@@ -1,4 +1,5 @@
 import { aCentavos } from '../../core/compartido/dominio/centavos.js';
+import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { costoDelPrecioEscrito, type SituacionFiscal } from '../../core/compartido/dominio/iva-estimado-de-compra.js';
 import { OrdenInvalida } from './errores.js';
 import { LARGO_DE_LA_DESCRIPCION, MAXIMO_DE_LINEAS, type LineaDeOrden, type LineaPedida } from './linea-de-orden.js';
@@ -90,6 +91,7 @@ export function calcularLineasDeOrden(pedidas: readonly LineaPedida[], datos: Da
     return {
       ...linea,
       ...totales(linea, combustible, datos.fiscal),
+      id: Identificador.nuevo().valor,
       descripcion: linea.descripcion.trim(),
       numero: indice + 1,
       cantidadCerrada: '0',

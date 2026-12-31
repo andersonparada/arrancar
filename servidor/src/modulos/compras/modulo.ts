@@ -2,7 +2,8 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeLasPantallas } from './composicion/pantallas.js';
 import { rutasDeOrdenes } from './composicion/ordenes.js';
-import { impedimentoDeOrdenes } from './infraestructura/impedimentos-al-desactivar.js';
+import { rutasDeRecepciones } from './composicion/recepciones.js';
+import { impedimentoDeOrdenes, impedimentoDeOrdenesParaBodega } from './infraestructura/impedimentos-al-desactivar.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { PERMISOS_DE_COMPRAS, VER_PRECIOS } from './permisos.js';
 // generador: importaciones
@@ -14,8 +15,11 @@ export const moduloCompras: DefinicionModulo = {
   descripcion: 'Lo que se pide a los proveedores',
   dependeDe: ['terceros', 'libro-de-compras'],
   usaTablasDe: ['inventarios'],
-  impedimentosAlDesactivar: { compras: impedimentoDeOrdenes },
-  recursosSensibles: [{ recurso: 'compras.ordenes', permisoParaVer: VER_PRECIOS }],
+  impedimentosAlDesactivar: { compras: impedimentoDeOrdenes, inventarios: impedimentoDeOrdenesParaBodega },
+  recursosSensibles: [
+    { recurso: 'compras.ordenes', permisoParaVer: VER_PRECIOS },
+    { recurso: 'compras.recepciones', permisoParaVer: VER_PRECIOS },
+  ],
   permisosDeSoporte,
   permisos: [
     ...PERMISOS_DE_COMPRAS,
@@ -24,6 +28,7 @@ export const moduloCompras: DefinicionModulo = {
   rutas: rutasDelModulo([
     rutasDeOrdenes(),
     rutasDeLasPantallas(),
+    rutasDeRecepciones(),
     // generador: rutas
   ]),
 };

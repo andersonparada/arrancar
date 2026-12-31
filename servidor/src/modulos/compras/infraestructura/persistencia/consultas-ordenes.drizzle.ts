@@ -3,18 +3,26 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
-import type { OrdenDto, OrdenResumenDto, VersionDeOrdenDto } from '../../aplicacion/dto/orden.dto.js';
+import type { LineaDeOrdenDto, OrdenDto, OrdenResumenDto, VersionDeOrdenDto } from '../../aplicacion/dto/orden.dto.js';
 import type { ConsultasOrdenes, FiltroDeOrdenes } from '../../aplicacion/puertos/consultas-ordenes.js';
 import { accionesDe } from '../../dominio/orden.js';
 import { renglonDe } from '../../dominio/texto-de-la-orden.js';
-import { mapeadorDeLinea } from './linea.mapeador.js';
+import { avanceDe, lineaConRecibido, type LineaLeida } from './avance.js';
 import { lineasDeOrdenes } from './lineas.tablas.js';
 import type { FilaDeOrden } from './orden.mapeador.js';
 import { ordenes } from './ordenes.tablas.js';
+import { recibidoPorLinea } from './recibido.consulta.js';
+import { recepciones } from './recepciones.tablas.js';
 import { versionesDeOrdenes } from './versiones.tablas.js';
 
-const delResumen = (orden: FilaDeOrden, proveedorNombre: string, productos: string): OrdenResumenDto => ({
-  productos,
+interface LineasDeUnaOrden {
+  productos: string;
+  lineas: LineaDeOrdenDto[];
+}
+
+const delResumen = (orden: FilaDeOrden, proveedorNombre: string, leidas: LineasDeUnaOrden): OrdenResumenDto => ({
+  productos: leidas.productos,
+  avance: avanceDe(leidas.lineas),
   id: orden.id,
   numero: orden.numero,
   anioDeNumero: orden.anioDeNumero,
@@ -61,19 +69,35 @@ const lineasDe = (ordenIds: string[]) =>
     .where(inArray(lineasDeOrdenes.ordenId, ordenIds))
     .orderBy(asc(lineasDeOrdenes.numero));
 
-type LineaLeida = Awaited<ReturnType<typeof lineasDe>>[number];
-
 const resumenDeProductos = (lineas: LineaLeida[]) =>
   lineas
     .map(({ linea, unidadNombre }) => renglonDe({ ...linea, unidadNombre, precioUnitario: null }, 'GTQ'))
     .join(', ');
 
-async function productosDe(ordenIds: string[]): Promise<Map<string, string>> {
+/** Las líneas de cada orden, con lo recibido de cada una. */
+async function lineasPorOrden(ordenIds: string[]): Promise<Map<string, LineasDeUnaOrden>> {
   const porOrden = new Map<string, LineaLeida[]>();
   for (const leida of ordenIds.length ? await lineasDe(ordenIds) : [])
     porOrden.set(leida.linea.ordenId, [...(porOrden.get(leida.linea.ordenId) ?? []), leida]);
-  return new Map([...porOrden].map(([id, lineas]) => [id, resumenDeProductos(lineas)]));
+  const recibido = await recibidoPorLinea(ordenIds);
+  return new Map(
+    [...porOrden].map(([id, leidas]) => {
+      const lineas = leidas.map((leida) => lineaConRecibido(leida, recibido.get(leida.linea.id) ?? 0n));
+      return [id, { productos: resumenDeProductos(leidas), lineas }];
+    }),
+  );
 }
+
+const SIN_LINEAS: LineasDeUnaOrden = { productos: '', lineas: [] };
+
+const conRecibosVigentes = async (ordenId: string): Promise<boolean> => {
+  const filas = await transaccionEnCurso()
+    .select({ id: recepciones.id })
+    .from(recepciones)
+    .where(and(eq(recepciones.ordenId, ordenId), eq(recepciones.estado, 'vigente')))
+    .limit(1);
+  return filas.length > 0;
+};
 
 /** Las tablas tienen seguridad por empresa y por localidad (RLS): se ve solo lo que el usuario alcanza. */
 export class ConsultasOrdenesDrizzle implements ConsultasOrdenes {
@@ -84,21 +108,21 @@ export class ConsultasOrdenesDrizzle implements ConsultasOrdenes {
     const filas = await conProveedor()
       .where(and(...filtros))
       .orderBy(desc(ordenes.fecha), desc(sql`coalesce(${ordenes.numero}, 0)`), desc(ordenes.creadoEn), ordenes.id);
-    const productos = await productosDe(filas.map(({ orden }) => orden.id));
-    return filas.map(({ orden, nombre }) => delResumen(orden, nombre, productos.get(orden.id) ?? ''));
+    const lineas = await lineasPorOrden(filas.map(({ orden }) => orden.id));
+    return filas.map(({ orden, nombre }) => delResumen(orden, nombre, lineas.get(orden.id) ?? SIN_LINEAS));
   }
 
   async obtener(id: string): Promise<OrdenDto | null> {
     const [fila] = await conProveedor().where(eq(ordenes.id, id));
     if (!fila) return null;
-    const lineas = await lineasDe([id]);
+    const leidas = (await lineasPorOrden([id])).get(id) ?? SIN_LINEAS;
     const { orden, nombre, nit } = fila;
     return {
-      ...delResumen(orden, nombre, resumenDeProductos(lineas)),
+      ...delResumen(orden, nombre, leidas),
       ...delDetalle(orden),
       proveedorNit: nit,
-      acciones: accionesDe(orden),
-      lineas: lineas.map(({ linea, unidadNombre }) => mapeadorDeLinea.aDto(linea, unidadNombre)),
+      acciones: accionesDe({ ...orden, conRecepciones: await conRecibosVigentes(id) }),
+      lineas: leidas.lineas,
     };
   }
 

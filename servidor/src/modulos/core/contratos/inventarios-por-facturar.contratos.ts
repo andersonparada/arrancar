@@ -88,3 +88,52 @@ declare module './mediador.contratos.js' {
 }
 
 export {};
+
+/** Un renglón de mercadería que otro módulo (Órdenes de compra) recibe antes de la factura. */
+export interface RenglonRecibidoPorOrden {
+  /** La línea que lo pidió: el movimiento la recuerda. */
+  lineaDeOrigenId: string;
+  articuloId: string;
+  unidadId: string | null;
+  cantidad: string;
+  loteId: string | null;
+  loteNuevo: { codigo: string; fechaDeVencimiento: string | null; fechaDeFabricacion: string | null } | null;
+  /** El precio pactado o calculado de lo que llegó; nulo si no lo hay (la bodega propone o queda «falta el precio»). */
+  precio: {
+    monto: string;
+    precioConIva: boolean;
+    exento: boolean;
+    combustible: { combustibleId: string; galones: string } | null;
+  } | null;
+}
+
+export interface EntradaPorFacturarOrdenada {
+  origen: { modulo: string; documentoId: string };
+  bodegaId: string;
+  fecha: string;
+  proveedorId: string;
+  numeroDeVale: string | null;
+  recibidoPor: string | null;
+  observaciones: string | null;
+  claveDeIdempotencia: string;
+  renglones: RenglonRecibidoPorOrden[];
+}
+
+declare module './mediador.contratos.js' {
+  /**
+   * Órdenes que Inventarios atiende para quien recibe mercadería sin factura. Como las demás, corren en la transacción
+   * de quien las pide, con su operador (la bodega debe estar entre las que ve) y sin permiso propio.
+   */
+  interface OrdenesEntreModulos {
+    /** «Me llegó» ordenado por otro documento; nunca responde costos. */
+    'inventarios.registrar_entrada_por_facturar': {
+      datos: EntradaPorFacturarOrdenada;
+      respuesta: { documentoId: string; avisos: string[] };
+    };
+    /** La única forma de anular la entrada que ordenó ese origen. */
+    'inventarios.anular_entrada_por_facturar': {
+      datos: { origen: { modulo: string; documentoId: string }; motivo: string };
+      respuesta: { documentoId: string };
+    };
+  }
+}

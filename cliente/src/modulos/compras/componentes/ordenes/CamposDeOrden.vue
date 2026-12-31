@@ -5,12 +5,8 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import {
-  conElPedido,
-  renglonNuevo,
-  sumaEscrita,
-  type FormularioDeOrden,
-} from '../../composables/ordenes/edicion-de-orden';
+import { conElPedido, renglonNuevo, type FormularioDeOrden } from '../../composables/ordenes/edicion-de-orden';
+import { sumaEscrita } from '../../composables/ordenes/revision-de-orden';
 import type { OpcionesDeOrden, PedidoAnterior } from '../../servicios/ordenes.api';
 import LoPedidoAntes from './LoPedidoAntes.vue';
 import MasDatosDeOrden from './MasDatosDeOrden.vue';

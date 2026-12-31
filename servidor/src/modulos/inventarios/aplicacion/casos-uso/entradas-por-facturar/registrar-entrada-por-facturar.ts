@@ -1,5 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { OrigenDeOrdenDeInventarios } from '../../../../core/contratos/inventarios.contratos.js';
 import {
   AVISO_DE_FALTA_EL_PRECIO,
   numeroDeValeNormalizado,
@@ -38,6 +39,8 @@ function precioEscrito(precio: LineaEstimada['precio']) {
 
 const sinPrecioDe = ({ renglon, precio }: LineaEstimada, indice: number): RenglonSinPrecio => ({
   orden: indice + 1,
+  exento: precio?.exento ?? false,
+  lineaDeOrigenId: renglon.lineaDeOrigenId ?? null,
   articuloId: renglon.articuloId,
   loteId: renglon.loteId,
   cantidad: renglon.cantidad,
@@ -72,11 +75,29 @@ export class RegistrarEntradaPorFacturar {
     return entradaSegunLaVista(dto, vista);
   }
 
-  private async anotar(operador: Operador, solicitud: SolicitudDeEntradaPorFacturar): Promise<EntradaPorFacturarDto> {
+  /**
+   * Lo mismo, ordenado por otro módulo dentro de su transacción: el precio viene de su documento (quien recibe no lo
+   * escribe ni lo ve) y la entrada recuerda de dónde salió, así que se anula desde allí.
+   */
+  ejecutarPorOrden(
+    operador: Operador,
+    solicitud: SolicitudDeEntradaPorFacturar,
+    origen: OrigenDeOrdenDeInventarios,
+  ): Promise<EntradaPorFacturarDto> {
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.anotar(operador, solicitud, origen));
+  }
+
+  private async anotar(
+    operador: Operador,
+    solicitud: SolicitudDeEntradaPorFacturar,
+    origen?: OrigenDeOrdenDeInventarios,
+  ): Promise<EntradaPorFacturarDto> {
     const huella = huellaDe(solicitud);
     const previa = await yaGuardado(this.dependencias, solicitud.claveDeIdempotencia, huella);
     if (previa) return this.dependencias.consultasPorFacturar.obtener(previa);
     const entrada = await this.preparar(operador, solicitud, huella);
+    if (origen)
+      entrada.plan = { ...entrada.plan, moduloDeOrigen: origen.modulo, documentoDeOrigenId: origen.documentoId };
     const faltaElPrecio = entrada.lineas.some((linea) => !linea.estimacion);
     const id = faltaElPrecio ? await this.guardarSinPrecio(operador, entrada) : await this.cargar(operador, entrada);
     const dto = await this.dependencias.consultasPorFacturar.obtener(id);
@@ -111,7 +132,8 @@ export class RegistrarEntradaPorFacturar {
     const pedidos = [];
     for (const renglon of renglones) {
       const loteId = await loteDelRenglon(this.dependencias, operador, renglon);
-      pedidos.push({ ...renglon, loteId, costoTotal: renglon.precio?.monto ?? null });
+      const { lineaDeOrigenId = null } = renglon;
+      pedidos.push({ ...renglon, loteId, lineaDeOrigenId, costoTotal: renglon.precio?.monto ?? null });
     }
     return pedidos;
   }

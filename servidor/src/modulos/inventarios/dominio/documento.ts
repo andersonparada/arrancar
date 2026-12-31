@@ -148,6 +148,8 @@ export const CLASES_CON_ORIGEN_OPCIONAL = [
   'rebaja_de_costo',
   'ajuste',
   'salida_especial',
+  // «Me llegó» nacido de una orden de compra: se anula desde ella.
+  'entrada_por_facturar',
 ] as const satisfies readonly ClaseDeDocumento[];
 
 /** Las clases que, con origen, reemplazan la salida de una venta anulada: un solo documento vigente por origen. */

@@ -5,7 +5,8 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiOrdenes, type OpcionesDeOrden, type Orden } from '../../servicios/ordenes.api';
 import { numeroDeOrden } from './detalles-de-orden';
-import { datosDeOrden, faltantesDe, sumaEscrita, type FormularioDeOrden } from './edicion-de-orden';
+import { datosDeOrden, type FormularioDeOrden } from './edicion-de-orden';
+import { faltantesDe, sumaEscrita } from './revision-de-orden';
 
 export interface OrdenEnEdicion {
   edicion: Ref<FormularioDeOrden>;
@@ -17,7 +18,8 @@ function resumenDeEnvio(f: FormularioDeOrden, opciones: OpcionesDeOrden): string
   const proveedor = opciones.proveedores.find((p) => p.id === f.proveedorId)?.nombre ?? '';
   const cuantas = f.lineas.length === 1 ? '1 cosa' : `${f.lineas.length} cosas`;
   const suma = sumaEscrita(f.lineas);
-  const total = suma === null ? '' : ` por ${formatearMonto(suma, f.moneda)}`;
+  const masIva = f.lineas.some((linea) => !linea.precioConIva && !linea.exento) ? ' más IVA' : '';
+  const total = suma === null ? '' : ` por ${formatearMonto(suma, f.moneda)}${masIva}`;
   return `Va a pedir ${cuantas} a ${proveedor}${total}. Después solo se cambia haciendo otra versión.`;
 }
 

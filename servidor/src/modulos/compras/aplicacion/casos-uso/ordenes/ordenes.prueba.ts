@@ -100,23 +100,39 @@ describe('corregir, cerrar, anular y eliminar', () => {
     const e = escenarioDeOrdenes();
     const { id } = await crear(e);
     await corregir(e, id, 1);
-    await new EliminarOrden(e.dependencias).ejecutar(e.operador, id);
+    await new EliminarOrden(e.dependencias).ejecutar(e.operador, { ordenId: id, revision: 2 });
 
     expect(e.auditoria.acciones()).toEqual(['compras.ordenes:eliminar']);
     expect(e.memoria.ordenes.size).toBe(0);
   });
 
-  it('cerrar y anular dejan rastro con el motivo', async () => {
+  it('cerrar y anular dejan rastro con el motivo y exigen la revisión que se vio', async () => {
     const e = escenarioDeOrdenes();
     const primera = await crear(e);
     const segunda = await crear(e);
     await enviar(e, primera.id);
+    const cerrar = (revision: number) =>
+      new CerrarOrden(e.dependencias).ejecutar(e.operador, { ordenId: primera.id, motivo: 'm', revision });
+    const anular = (revision: number) =>
+      new AnularOrden(e.dependencias).ejecutar(e.operador, { ordenId: segunda.id, motivo: 'n', revision });
+    const eliminar = new EliminarOrden(e.dependencias);
 
-    const cerrada = await new CerrarOrden(e.dependencias).ejecutar(e.operador, { ordenId: primera.id, motivo: 'm' });
-    const anulada = await new AnularOrden(e.dependencias).ejecutar(e.operador, { ordenId: segunda.id, motivo: 'n' });
-
-    expect([cerrada.estado, anulada.estado]).toEqual(['cerrada', 'anulada']);
+    await expect(cerrar(1)).rejects.toThrow('cambió');
+    await expect(anular(9)).rejects.toThrow('cambió');
+    await expect(eliminar.ejecutar(e.operador, { ordenId: segunda.id, revision: 9 })).rejects.toThrow('cambió');
+    expect([(await cerrar(2)).estado, (await anular(1)).estado]).toEqual(['cerrada', 'anulada']);
     expect(e.auditoria.acciones()).toEqual(['compras.ordenes:cerrar', 'compras.ordenes:anular']);
-    await expect(new EliminarOrden(e.dependencias).ejecutar(e.operador, primera.id)).rejects.toThrow();
+    expect(e.cancelados).toEqual(['La orden se cerró.', 'La orden se anuló.']);
+  });
+
+  it('corregir una enviada saca de la cola el correo de la versión anterior', async () => {
+    const e = escenarioDeOrdenes();
+    const { id } = await crear(e);
+    await corregir(e, id, 1);
+    await enviar(e, id, 2);
+
+    expect(e.cancelados).toEqual([]);
+    await corregir(e, id, 3);
+    expect(e.cancelados).toEqual(['La orden se corrigió.']);
   });
 });

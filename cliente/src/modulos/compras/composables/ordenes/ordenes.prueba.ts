@@ -1,18 +1,24 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { OpcionesDeOrden, PedidoAnterior } from '../../servicios/ordenes.api';
-import { ayudaDelPrecio, enlaceDeWhatsApp, estaAtrasada, numeroDeOrden } from './detalles-de-orden';
+import {
+  ayudaDelPrecio,
+  enlaceDeWhatsApp,
+  estaAtrasada,
+  numeroDeOrden,
+  textoDelAvance,
+  estadoDeOrden,
+} from './detalles-de-orden';
 import {
   clasificacionDe,
   conElPedido,
   conElProducto,
   datosDeOrden,
-  faltantesDe,
   numeroCorto,
   ordenNueva,
   renglonNuevo,
-  sumaEscrita,
 } from './edicion-de-orden';
+import { faltantesDe, sumaEscrita } from './revision-de-orden';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -111,5 +117,40 @@ describe('cómo se ve una orden', () => {
 
   it('el enlace de WhatsApp pone el 502 a los celulares de ocho dígitos', () => {
     expect(enlaceDeWhatsApp('5555-1234', 'hola ya')).toBe('https://wa.me/50255551234?text=hola%20ya');
+  });
+});
+
+describe('lo que ya llegó y el precio que no debe arrastrarse', () => {
+  const resumen = { lineas: 1, completas: 0, recibida: '25.0000', pedida: '40.0000', unidadNombre: 'Quintal' };
+
+  it('la tarjeta dice «25 de 40» o cuántas cosas van completas', () => {
+    expect(textoDelAvance({ avance: null })).toBeNull();
+    expect(textoDelAvance({ avance: resumen })).toMatch(/^25 de 40/);
+    const varias = { ...resumen, lineas: 3, completas: 1, recibida: null, pedida: null };
+    expect(textoDelAvance({ avance: varias })).toBe('1 de 3 completas');
+  });
+
+  it('el estado dice si llegó en parte o todo', () => {
+    expect(estadoDeOrden({ estado: 'vigente', avance: null })).toBe('Enviada');
+    expect(estadoDeOrden({ estado: 'vigente', avance: resumen })).toBe('Recibida en parte');
+    expect(estadoDeOrden({ estado: 'vigente', avance: { ...resumen, completas: 1 } })).toBe('Recibida');
+    expect(estadoDeOrden({ estado: 'cerrada', avance: resumen })).toBe('Cerrada');
+  });
+
+  it('al cambiar de producto no queda el precio del anterior', () => {
+    const antes = renglonNuevo({
+      ...{ precioUnitario: '280', montoEstimado: '5', precioAnterior: '270', monedaAnterior: 'GTQ' },
+      ...{ precioConIva: false, exento: true, sinIvaAnterior: true },
+    });
+    const limpio = { precioUnitario: '', montoEstimado: '', precioAnterior: null, precioConIva: true, exento: false };
+
+    expect(conElProducto(antes, urea, opciones.conceptos)).toMatchObject(limpio);
+    expect(conElProducto(antes, undefined, opciones.conceptos)).toMatchObject(limpio);
+  });
+
+  it('el precio de la última vez dice si venía sin IVA', () => {
+    const anterior = { precioAnterior: '280', monedaAnterior: 'GTQ', sinIvaAnterior: true };
+
+    expect(ayudaDelPrecio(anterior, 'GTQ')).toContain('más IVA');
   });
 });

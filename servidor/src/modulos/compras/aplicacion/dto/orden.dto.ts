@@ -28,6 +28,20 @@ export interface LineaDeOrdenDto extends LineaPedida {
   unidadNombre: string | null;
   cantidadCerrada: string;
   motivoDeCierre: string | null;
+  /** Lo que ya llegó, menos lo devuelto antes de la factura. */
+  recibida: string;
+  /** Lo que todavía se espera. */
+  pendiente: string;
+}
+
+/** «25 de 40»: cuánto ha llegado. Con varias cosas, cuántas están completas. */
+export interface AvanceDeOrden {
+  lineas: number;
+  completas: number;
+  /** Solo con una línea. */
+  recibida: string | null;
+  pedida: string | null;
+  unidadNombre: string | null;
 }
 
 export interface OrdenResumenDto {
@@ -43,6 +57,8 @@ export interface OrdenResumenDto {
   moneda: string;
   /** «40 Quintal de Urea, 2 × Flete»: para reconocerla en la lista. */
   productos: string;
+  /** Nulo mientras no haya llegado nada. */
+  avance: AvanceDeOrden | null;
   /** Nulos para quien no ve precios. */
   totalConIva: string | null;
   totalEnQuetzales: string | null;

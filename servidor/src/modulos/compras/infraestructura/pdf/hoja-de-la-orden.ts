@@ -6,6 +6,7 @@ import {
   dineroEscrito,
   fechaEscrita,
   marcaDelPapel,
+  masIva,
   numeroDeOrden,
   totalPactado,
 } from '../../dominio/texto-de-la-orden.js';
@@ -121,7 +122,7 @@ export class HojaDeLaOrden {
       [UNIDAD, linea.unidadNombre ?? ''],
       ...(this.conPrecios
         ? ([
-            [PRECIO, pactado ? dineroEscrito(pactado, moneda) : 'Por confirmar'],
+            [PRECIO, pactado ? `${dineroEscrito(pactado, moneda)}${masIva(linea) ? ' + IVA' : ''}` : 'Por confirmar'],
             [TOTAL, pactado && linea.total ? dineroEscrito(linea.total, moneda) : ''],
           ] as [Columna, string][])
         : []),

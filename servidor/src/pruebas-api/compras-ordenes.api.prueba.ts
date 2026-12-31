@@ -76,7 +76,9 @@ describe('a quien no lo usa no le cambia nada', () => {
     const respuesta = await sinModulo.propietario.get(RUTA);
     const { permisos } = (await sinModulo.propietario.get('/api/sesion')).cuerpo;
 
-    expect(respuesta.estado).toBe(403);
+    const recibos = await sinModulo.propietario.get(`${RUTA}/${crypto.randomUUID()}/recepciones`);
+
+    expect([respuesta.estado, recibos.estado]).toEqual([403, 403]);
     expect(permisos.filter((p: string) => p.startsWith('compras.'))).toEqual([]);
   });
 
@@ -129,12 +131,21 @@ describe('órdenes de compra por API', () => {
 
   it('cerrar marca lo pendiente y anular exige motivo; lo numerado no se elimina', async () => {
     const orden = await crearVigente();
-    const eliminada = await propietario().delete(`${RUTA}/${orden.id}`);
-    const cerrada = await propietario().post(`${RUTA}/${orden.id}/cerrar`, { motivo: 'Ya no se espera' });
-    const anulada = await propietario().post(`${RUTA}/${orden.id}/anular`, { motivo: 'Tarde' });
+    const eliminada = await propietario().delete(`${RUTA}/${orden.id}`, { revision: orden.revision });
+    const cerrada = await propietario().post(`${RUTA}/${orden.id}/cerrar`, {
+      motivo: 'Ya no se espera',
+      revision: orden.revision,
+    });
+    const anulada = await propietario().post(`${RUTA}/${orden.id}/anular`, {
+      motivo: 'Tarde',
+      revision: cerrada.cuerpo.revision,
+    });
     const otraOrden = await crearVigente();
-    const sinMotivo = await propietario().post(`${RUTA}/${otraOrden.id}/anular`, { motivo: ' ' });
-    const conMotivo = await propietario().post(`${RUTA}/${otraOrden.id}/anular`, { motivo: 'Se duplicó' });
+    const sinMotivo = await propietario().post(`${RUTA}/${otraOrden.id}/anular`, { motivo: ' ', revision: 2 });
+    const conMotivo = await propietario().post(`${RUTA}/${otraOrden.id}/anular`, {
+      motivo: 'Se duplicó',
+      revision: otraOrden.revision,
+    });
 
     expect(eliminada.estado).toBe(422);
     expect(cerrada.cuerpo.lineas[0]).toMatchObject({ cantidadCerrada: '40.0000', motivoDeCierre: 'Ya no se espera' });
@@ -144,7 +155,7 @@ describe('órdenes de compra por API', () => {
   it('un borrador se elimina', async () => {
     const { id } = await crear();
 
-    expect((await propietario().delete(`${RUTA}/${id}`)).estado).toBe(204);
+    expect((await propietario().delete(`${RUTA}/${id}`, { revision: 1 })).estado).toBe(204);
     expect((await propietario().get(`${RUTA}/${id}`)).estado).toBe(404);
   });
 
@@ -152,7 +163,7 @@ describe('órdenes de compra por API', () => {
     const { id } = await crear();
     const { proveedorId } = await registrarProveedor(otra.cuenta, 'Proveedor ajeno');
     const ajena = await otra.cuenta.propietario.get(`${RUTA}/${id}`);
-    const anularAjena = await otra.cuenta.propietario.post(`${RUTA}/${id}/anular`, { motivo: 'x' });
+    const anularAjena = await otra.cuenta.propietario.post(`${RUTA}/${id}/anular`, { motivo: 'x', revision: 1 });
     const conProveedorAjeno = await propietario().post(RUTA, cuerpo({ proveedorId }));
     const conConceptoAjeno = await propietario().post(RUTA, cuerpo({}, { conceptoId: otra.conceptoId }));
 
@@ -175,7 +186,7 @@ describe('órdenes de compra por API', () => {
     const una = await sinPrecios.get(`${RUTA}/${orden.id}`);
     const versiones = await sinPrecios.get(`${RUTA}/${orden.id}/versiones`);
     const escribir = await sinPrecios.post(RUTA, cuerpo());
-    const anulada = await sinPrecios.post(`${RUTA}/${orden.id}/anular`, { motivo: 'x' });
+    const anulada = await sinPrecios.post(`${RUTA}/${orden.id}/anular`, { motivo: 'x', revision: orden.revision });
 
     expect(escribir.estado).toBe(403);
     for (const respuesta of [lista, una, versiones, anulada]) {
@@ -189,7 +200,7 @@ describe('órdenes de compra por API', () => {
     const orden = await crearVigente();
     await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
 
-    const anular = await entorno.soporte.post(`${RUTA}/${orden.id}/anular`, { motivo: 'x' });
+    const anular = await entorno.soporte.post(`${RUTA}/${orden.id}/anular`, { motivo: 'x', revision: orden.revision });
 
     expect((await entorno.soporte.post(RUTA, cuerpo())).estado).toBe(403);
     expect(anular.estado).toBe(403);

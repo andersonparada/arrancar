@@ -358,6 +358,13 @@
       "when": 1798548320478,
       "tag": "0050_mll_b4_por_facturar_al",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798755339847,
+      "tag": "0051_ordc3_recibir_desde_ordenes",
+      "breakpoints": true
     }
   ]
 }

@@ -43,4 +43,10 @@ export const RESTRICCIONES_DE_COMPRAS: Readonly<Record<string, RestriccionDePriv
     actualizarSolo: ['cantidad_cerrada', 'motivo_de_cierre', ...MARCAS],
   },
   'compras.versiones_de_ordenes': { sin: ['update', 'delete'] },
+  // Un recibo no se cambia ni se borra: solo se anula.
+  'compras.recepciones': {
+    sin: ['delete'],
+    actualizarSolo: ['estado', 'anulada_por', 'anulada_en', 'motivo_de_anulacion', ...MARCAS],
+  },
+  'compras.lineas_de_recepciones': { sin: ['update', 'delete'] },
 };

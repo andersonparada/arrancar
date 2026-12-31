@@ -42,6 +42,7 @@ import { rutasDeEntradasPorFacturar } from './composicion/entradas-por-facturar.
 import { rutasDeLigas } from './composicion/ligas.js';
 import { impedimentoPorFacturar } from './infraestructura/impedimentos-al-desactivar.js';
 import { permisosDeEntradasPorFacturar, recursosSensiblesPorFacturar } from './permisos-de-entradas-por-facturar.js';
+import { atenderOrdenesPorFacturar } from './composicion/ordenes-por-facturar.js';
 // generador: importaciones
 
 /** Existencias, kardex y costeo de la mercadería, materias primas y suministros de la empresa Ver `docs/modulos/inventarios.md`. */
@@ -187,6 +188,7 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeAutorizacionesDelLibro(),
     atenderPreguntasDeContabilidad(),
     atenderOrdenesDeVenta(),
+    atenderOrdenesPorFacturar(),
     atenderOrdenesParaOtrosModulos(),
     atenderOrdenesDeProduccion(),
     atenderPerdidasDeProduccion(),

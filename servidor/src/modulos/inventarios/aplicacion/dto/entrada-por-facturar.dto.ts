@@ -14,6 +14,9 @@ export interface PrecioSolicitado {
   monto: string;
   precioConIva: boolean;
   combustible: CombustibleDelPrecio | null;
+  /** Solo lo escriben las órdenes de otro módulo, nunca la petición: su precio no es el del vale. */
+  origen?: 'orden';
+  exento?: boolean;
 }
 
 export interface RenglonPorFacturarSolicitado {
@@ -24,6 +27,7 @@ export interface RenglonPorFacturarSolicitado {
   cantidad: string;
   unidadId: string | null;
   precio: PrecioSolicitado | null;
+  lineaDeOrigenId?: string | null;
 }
 
 export interface SolicitudDeEntradaPorFacturar {

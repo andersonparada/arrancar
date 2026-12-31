@@ -5,6 +5,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import AccionesDeLaOrden from '../componentes/ordenes/AccionesDeLaOrden.vue';
+import RecepcionesDeLaOrdenDeCompra from '../componentes/recepciones/SeccionDeRecepciones.vue';
 import LineasDeLaFicha from '../componentes/ordenes/LineasDeLaFicha.vue';
 import VentanaDeEnvio from '../componentes/ordenes/VentanaDeEnvio.vue';
 import VentanaDeMotivo from '../componentes/ordenes/VentanaDeMotivo.vue';
@@ -16,14 +17,14 @@ import { VENTANAS_COMPRAS } from '../textos';
 const props = defineProps<{ ordenId: string }>();
 const router = useRouter();
 const sesion = usarSesion();
-const { orden, cargando, enviarOrden, eliminar, pidiendo, confirmarMotivo, enviando, errores } = usarFichaDeOrden(
-  props.ordenId,
-);
+const { orden, cargando, cargar, enviarOrden, eliminar, pidiendo, confirmarMotivo, enviando, errores } =
+  usarFichaDeOrden(props.ordenId);
 const { verPdf } = usarPdfDeOrden(props.ordenId);
 const compartiendo = ref(useRoute().query.compartir === '1' && sesion.puede('compras.ordenes.enviar'));
 const volver = computed(() => ({ texto: VENTANAS_COMPRAS.ordenes.titulo, ruta: { name: 'compras.ordenes' } }));
 const corregir = () => router.push({ name: 'compras.ordenes.editar', params: { ordenId: props.ordenId } });
 const copiar = () => router.push({ name: 'compras.ordenes.nueva', query: { copiarDe: props.ordenId } });
+const recibir = () => router.push({ name: 'compras.ordenes.recibir', params: { ordenId: props.ordenId } });
 const enviar = async () => (compartiendo.value = await enviarOrden());
 </script>
 
@@ -35,15 +36,22 @@ const enviar = async () => (compartiendo.value = await enviarOrden());
       :acciones="orden.acciones"
       @enviar="enviar"
       @compartir="compartiendo = true"
+      @recibir="recibir"
       @pdf="verPdf"
       @corregir="corregir"
       @copiar="copiar"
-      @cerrar="pidiendo = 'cerrar'"
-      @anular="pidiendo = 'anular'"
+      @cerrar="pidiendo = { accion: 'cerrar' }"
+      @anular="pidiendo = { accion: 'anular' }"
       @eliminar="eliminar"
     />
     <DatosDelRegistro :detalles="detallesDeLaFicha(orden)" />
-    <LineasDeLaFicha :lineas="orden.lineas" :moneda="orden.moneda" />
+    <LineasDeLaFicha
+      :lineas="orden.lineas"
+      :moneda="orden.moneda"
+      :se-puede-cerrar="orden.acciones.cerrar && sesion.puede('compras.ordenes.cerrar')"
+      @cerrar="(linea) => (pidiendo = { accion: 'cerrarLinea', linea })"
+    />
+    <RecepcionesDeLaOrdenDeCompra :orden-id="ordenId" @cambio="cargar" />
     <VentanaDeEnvio
       :abierta="compartiendo && orden.acciones.compartir"
       :orden-id="ordenId"
@@ -51,7 +59,7 @@ const enviar = async () => (compartiendo.value = await enviarOrden());
       @cerrar="compartiendo = false"
     />
     <VentanaDeMotivo
-      :accion="pidiendo"
+      :pedido="pidiendo"
       :enviando="enviando"
       :error="errores.motivo"
       @guardar="confirmarMotivo"

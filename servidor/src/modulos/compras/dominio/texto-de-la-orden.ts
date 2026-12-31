@@ -17,6 +17,8 @@ export interface OrdenPorEscribir {
     cantidad: string;
     unidadNombre: string | null;
     precioUnitario: string | null;
+    precioConIva?: boolean;
+    exento?: boolean;
   }[];
 }
 
@@ -58,13 +60,21 @@ export function dineroEscrito(monto: string, moneda: string): string {
 
 export const fechaEscrita = (fecha: string): string => fecha.split('-').reverse().join('/');
 
+type Renglon = OrdenPorEscribir['lineas'][number];
+
+/** Un precio sin IVA se dice: si no, el proveedor entiende que ya lo trae. */
+export const masIva = ({ precioConIva, exento }: Pick<Renglon, 'precioConIva' | 'exento'>): boolean =>
+  precioConIva === false && !exento;
+
 /** «40 Quintal de Urea (Q280.00 c/u)». */
 export function renglonDe(linea: OrdenPorEscribir['lineas'][number], moneda: string): string {
   const cantidad = cantidadEscrita(linea.cantidad);
   const que = linea.unidadNombre
     ? `${cantidad} ${linea.unidadNombre} de ${linea.descripcion}`
     : `${cantidad} × ${linea.descripcion}`;
-  return linea.precioUnitario ? `${que} (${dineroEscrito(linea.precioUnitario, moneda)} c/u)` : que;
+  if (!linea.precioUnitario) return que;
+  const iva = masIva(linea) ? ' más IVA' : '';
+  return `${que} (${dineroEscrito(linea.precioUnitario, moneda)} c/u${iva})`;
 }
 
 const PRECIO_POR_CONFIRMAR = 'precio por confirmar';

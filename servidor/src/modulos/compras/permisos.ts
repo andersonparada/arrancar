@@ -16,4 +16,7 @@ export const PERMISOS_DE_COMPRAS: DefinicionPermiso[] = [
   orden('enviar', 'Enviar órdenes de compra'),
   orden('cerrar', 'Cerrar lo que ya no se espera de una orden de compra'),
   orden('anular', 'Anular órdenes de compra'),
+  { clave: 'compras.recepciones.ver', descripcion: 'Ver los recibos de lo que llegó de las órdenes' },
+  { clave: 'compras.recepciones.crear', descripcion: 'Anotar lo que llegó de una orden y dar la conformidad' },
+  { clave: 'compras.recepciones.anular', descripcion: 'Anular recibos de órdenes de compra' },
 ];

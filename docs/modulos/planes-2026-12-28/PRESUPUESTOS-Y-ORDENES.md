@@ -602,7 +602,7 @@ que paga IVA; otro régimen: cualquiera) y el concepto no pide datos de interese
 | | **C. Órdenes de compra** | | |
 | C1 | **Hecho (31-12-2026, `ORD-C1`).** Servidor: tablas, versiones, equivalente en quetzales, crear, corregir, cerrar y anular | — | Medio |
 | C2 | **Hecho (31-12-2026, `ORD-C2`).** Pantallas, PDF y envío | C1 | Bajo |
-| C3 | Recepciones y conformidad | B5 | Medio |
+| C3 | **Hecho (31-12-2026, `ORD-C3`).** Recepciones y conformidad, en partes | B5 | Medio |
 | C4 | Ligar facturas y notas, cotejo y funciones que miran toda la empresa | C3 | Alto |
 | C5 | Reportes, y restar lo pedido en «Hay que comprar» | C4 | Bajo |
 | C6 | Pedido en Presupuestos y en Dinero por mes, solo con aviso | A7, C4 | Medio |
@@ -1056,6 +1056,40 @@ piden en el servidor. No hubo migraciones. Los permisos dejaron de estar en prep
 - El correo de la orden tiene un texto fijo; no hay plantilla que la empresa pueda cambiar.
 - La lista trae todas las órdenes y filtra en el teléfono; con muchas habrá que paginar.
 - «Copiar» no trae el último precio como ayuda; sí lo trae como precio de la línea.
+
+### ORD-C3: cómo quedó (31-12-2026)
+
+Lo que llegó se anota contra la orden, en partes (`compras.recepciones` y sus líneas). Un producto pedido para bodega
+entra como «Me llegó» (orden del mediador a Inventarios, con el precio de la orden como origen `orden`); lo demás queda
+como conformidad, sin movimiento. Migraciones: `compras` 0003 y 0004, `inventarios` 0051. No va a `main` antes del
+15-02-2027.
+
+**Decisiones tomadas al programar** (se pueden cambiar)
+
+- Se puede recibir de más; la pantalla pregunta antes. La orden no se cierra sola al completarse.
+- Lo devuelto antes de la factura vuelve a quedar pendiente (lo cuenta la base, sin mostrar bodegas ni costos).
+- Con recibos vigentes la orden no se anula, no cambia de proveedor ni moneda, y de una línea recibida no se cambia la
+  cosa, la unidad ni el destino, ni se baja de lo llegado. «Ya no se espera el resto» cierra una línea.
+- Cerrar, anular y eliminar exigen la revisión que se vio.
+- En otra moneda no se le pasa precio a Inventarios: la entrada queda con su estimación o sin precio.
+- La entrada nacida de una orden solo se anula desde la orden (anulando el recibo).
+- Una línea para bodega sin producto del catálogo se anota como recibida y no entra a bodega.
+- El mapeo entrada-recibo va por `documento_de_inventario_id` y `linea_de_origen_id`; no hay `movimiento_id` ni
+  `registrada_por` aparte (la autoría).
+- «La recibió quien la pidió» se marca y no se impide.
+- El estado muestra «Recibida en parte» o «Recibida»; no se guarda.
+- Precio sin IVA: el mensaje, el PDF, la ficha y la ayuda dicen «más IVA». Al cambiar de producto se limpian precio e
+  impuestos. Corregir, cerrar o anular saca de la cola el correo pendiente de la versión anterior.
+- Con órdenes para bodega sin terminar no se apaga Inventarios.
+
+**Pendiente**
+
+- Foto en el recibo: hoy se sube en la entrada de bodega; una conformidad de servicio no lleva adjunto.
+- Si Compras se apagara, una entrada nacida de una orden no podría anularse desde Inventarios (apagar exige órdenes
+  terminadas, pero los recibos quedan).
+- Lo que se cerró de una línea sigue cerrado aunque después se anule un recibo.
+- Recibir a ciegas y exigir otra persona quedan para D4; ligar facturas, para C4.
+- Los avisos de Inventarios al anotar (p. ej. «el costo se estimó…») los ve también quien no ve costos; no llevan montos.
 
 ## 16. Respuesta del representante
 

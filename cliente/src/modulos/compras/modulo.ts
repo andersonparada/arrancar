@@ -33,6 +33,13 @@ export const moduloCompras: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'compras.ordenes.editar', titulo: VENTANAS_COMPRAS.ordenes.editar },
     },
+    {
+      path: '/compras/ordenes/:ordenId/recibir',
+      name: 'compras.ordenes.recibir',
+      component: () => import('./paginas/RecibirOrden.vue'),
+      props: true,
+      meta: { permiso: 'compras.recepciones.crear', titulo: VENTANAS_COMPRAS.ordenes.recibir },
+    },
     // generador: rutas
   ],
   menu: [

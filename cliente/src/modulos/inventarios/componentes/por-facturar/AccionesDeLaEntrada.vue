@@ -46,7 +46,10 @@ const vigente = computed(() => props.entrada.estado === 'vigente');
         <BotonBase variante="secundario" :icono="PackageMinus" @click="emit('baja')">No se va a pagar</BotonBase>
       </span>
     </template>
-    <span v-if="vigente" v-permiso="'inventarios.recepciones.anular'">
+    <p v-if="vigente && entrada.moduloDeOrigen" class="self-center text-sm text-tierra-600 dark:text-tierra-300">
+      Se anotó desde otro documento: se anula desde allí.
+    </p>
+    <span v-else-if="vigente" v-permiso="'inventarios.recepciones.anular'">
       <BotonBase variante="fantasma" :icono="Ban" @click="emit('anular')">Anular la entrada</BotonBase>
     </span>
   </div>

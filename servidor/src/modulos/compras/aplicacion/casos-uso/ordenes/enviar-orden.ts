@@ -33,6 +33,7 @@ export class EnviarOrden {
       orden.exigirEnviable();
       exigirRevisionVista(orden, revision);
       await this.exigirProveedorActivo(orden);
+      await this.exigirBodegaSiLaUsa(operador, ordenId);
       await this.enviar(operador, orden);
       await repositorio.guardar(orden);
       const enviada = await ordenLeida(this.dependencias, ordenId);
@@ -45,6 +46,14 @@ export class EnviarOrden {
     const proveedor = await this.dependencias.catalogo.proveedor(orden.instantanea().proveedorId);
     if (!proveedor) throw new RecursoNoEncontrado('El proveedor');
     if (!proveedor.activo) throw new OrdenInvalida('El proveedor está inactivo.');
+  }
+
+  /** Un borrador puede haber quedado pidiendo para una bodega que la cuenta ya no lleva. */
+  private async exigirBodegaSiLaUsa(operador: Operador, ordenId: string): Promise<void> {
+    const { lineas } = await ordenLeida(this.dependencias, ordenId);
+    const usaBodega = lineas.some((l) => l.destinoDelCosto === 'inventario' || l.articuloId || l.unidadId);
+    if (usaBodega && !(await this.dependencias.modulosActivos.activosPara(operador.cuentaId)).has('inventarios'))
+      throw new OrdenInvalida('Esta empresa ya no lleva bodega: corrija la orden antes de enviarla.');
   }
 
   private async enviar(operador: Operador, orden: Orden): Promise<void> {

@@ -6,9 +6,11 @@ import {
   esquemaCorreccion,
   esquemaEnvio,
   esquemaFiltro,
-  esquemaMotivo,
+  esquemaDesenlace,
   esquemaOrden,
+  esquemaParamsLinea,
   esquemaParamsOrden,
+  esquemaRevisionVista,
 } from './ordenes.esquemas-http.js';
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
@@ -49,7 +51,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: OrdenesControlador) {
     handler: controlador.corregir,
   });
   app.delete(UNA, {
-    schema: conId,
+    schema: { ...conId, body: esquemaRevisionVista },
     preHandler: proteger({ permiso: 'compras.ordenes.eliminar' }),
     handler: controlador.eliminar,
   });
@@ -63,12 +65,17 @@ function rutasDeEstado(app: Aplicacion, controlador: OrdenesControlador) {
     handler: controlador.enviar,
   });
   app.post(`${UNA}/cerrar`, {
-    schema: { ...conId, body: esquemaMotivo },
+    schema: { ...conId, body: esquemaDesenlace },
     preHandler: proteger({ permiso: 'compras.ordenes.cerrar' }),
     handler: controlador.cerrar,
   });
+  app.post(`${UNA}/lineas/:lineaId/cerrar`, {
+    schema: { tags: etiquetas, params: esquemaParamsLinea, body: esquemaDesenlace },
+    preHandler: proteger({ permiso: 'compras.ordenes.cerrar' }),
+    handler: controlador.cerrarLinea,
+  });
   app.post(`${UNA}/anular`, {
-    schema: { ...conId, body: esquemaMotivo },
+    schema: { ...conId, body: esquemaDesenlace },
     preHandler: proteger({ permiso: 'compras.ordenes.anular' }),
     handler: controlador.anular,
   });

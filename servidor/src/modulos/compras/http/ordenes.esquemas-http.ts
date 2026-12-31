@@ -27,6 +27,7 @@ const combustible = z
 
 /** Forma de lo que llega; las reglas de negocio las revisa el dominio. */
 const esquemaLinea = z.object({
+  id: idOpcional(),
   tipo: opcionObligatoria(TIPOS_DE_LINEA),
   destinoDelCosto: opcionObligatoria(DESTINOS_DEL_COSTO),
   conceptoId: idObligatorio(),
@@ -64,6 +65,16 @@ export const esquemaCorreccion = esquemaOrden.extend(esquemaEnvio.shape);
 
 export const esquemaMotivo = z.object({ motivo: textoObligatorio(LARGO_DEL_MOTIVO) });
 
+/** Cerrar y anular una orden: con la revisión que se vio. */
+export const esquemaDesenlace = esquemaMotivo.extend(esquemaEnvio.shape);
+
+export const esquemaRevisionVista = z.object({ revision: z.coerce.number().int().min(1) });
+
+export const esquemaParamsLinea = z.object({
+  ordenId: z.uuid().toLowerCase(),
+  lineaId: z.uuid().toLowerCase(),
+});
+
 export const esquemaFiltro = z.object({
   estado: z
     .enum(ESTADOS_DE_ORDEN)
@@ -81,5 +92,8 @@ export type OrdenSolicitada = z.infer<typeof esquemaOrden>;
 export type CorreccionSolicitada = z.infer<typeof esquemaCorreccion>;
 export type EnvioSolicitado = z.infer<typeof esquemaEnvio>;
 export type MotivoSolicitado = z.infer<typeof esquemaMotivo>;
+export type DesenlaceSolicitado = z.infer<typeof esquemaDesenlace>;
+export type RevisionVista = z.infer<typeof esquemaRevisionVista>;
+export type ParamsLinea = z.infer<typeof esquemaParamsLinea>;
 export type FiltroSolicitado = z.infer<typeof esquemaFiltro>;
 export type ParamsOrden = z.infer<typeof esquemaParamsOrden>;

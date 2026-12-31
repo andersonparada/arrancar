@@ -19,10 +19,21 @@ async function lineasCalculadas({ estimacion }: DependenciasDeArmado, { operador
   return calcularLineasDeOrden(lineas, { fiscal, combustibles: datos.combustibles });
 }
 
+/** La línea que se corrige conserva su identidad y lo que ya no se espera de ella. */
+function conLoQueYaTenian(lineas: LineaDeOrden[], { solicitud, anterior }: Revision): LineaDeOrden[] {
+  const antes = new Map(anterior?.lineas.map((linea) => [linea.id, linea]));
+  return lineas.map((linea, indice) => {
+    const previa = antes.get(solicitud.lineas[indice]!.id ?? '');
+    if (!previa) return linea;
+    const { id, cantidadCerrada, motivoDeCierre } = previa;
+    return { ...linea, id, cantidadCerrada, motivoDeCierre };
+  });
+}
+
 /** De lo que escribió el usuario a lo que se guarda: revisa las referencias y calcula líneas y totales. */
 export async function armarOrden(dependencias: DependenciasDeArmado, revision: Revision): Promise<OrdenArmada> {
   await revisarReferencias(dependencias, revision);
-  const lineas = await lineasCalculadas(dependencias, revision);
+  const lineas = conLoQueYaTenian(await lineasCalculadas(dependencias, revision), revision);
   const { lineas: _, ...datos } = revision.solicitud;
   const totalConIva = lineas.reduce((suma, linea) => suma + linea.total, 0);
   const montos = await montosDeLaOrden(dependencias, revision.operador, { moneda: datos.moneda, totalConIva });

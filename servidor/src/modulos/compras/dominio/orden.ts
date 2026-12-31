@@ -16,9 +16,17 @@ export interface AccionesDeOrden {
   cerrar: boolean;
   anular: boolean;
   eliminar: boolean;
+  recibir: boolean;
 }
 
-export function accionesDe({ estado, numero }: { estado: EstadoDeOrden; numero: number | null }): AccionesDeOrden {
+interface Situacion {
+  estado: EstadoDeOrden;
+  numero: number | null;
+  /** Si tiene recibos vigentes: ya no se anula. */
+  conRecepciones?: boolean;
+}
+
+export function accionesDe({ estado, numero, conRecepciones = false }: Situacion): AccionesDeOrden {
   const borrador = estado === 'borrador';
   const vigente = estado === 'vigente';
   return {
@@ -26,7 +34,8 @@ export function accionesDe({ estado, numero }: { estado: EstadoDeOrden; numero: 
     enviar: borrador,
     compartir: vigente,
     cerrar: vigente,
-    anular: estado !== 'cerrada' && estado !== 'anulada',
+    anular: estado !== 'cerrada' && estado !== 'anulada' && !conRecepciones,
+    recibir: vigente,
     eliminar: borrador && numero === null,
   };
 }
@@ -162,10 +171,21 @@ export class Orden extends Entidad<OrdenId> {
     this.cambiar({ estado: 'cerrada', cierre: exigirMotivo(cierre) });
   }
 
-  anular(anulacion: Desenlace): void {
+  /** Con algo ya recibido no se anula: se cierra lo que no va a llegar. */
+  anular(anulacion: Desenlace, conRecepciones = false): void {
     const { estado } = this.propiedades;
     if (estado === 'cerrada' || estado === 'anulada') throw new OrdenNoEditable('Esta orden ya no se puede anular.');
+    if (conRecepciones)
+      throw new OrdenNoEditable(
+        'Ya se anotó que llegó algo de esta orden: anule primero esos recibos o cierre lo que no va a llegar.',
+      );
     this.cambiar({ estado: 'anulada', anulacion: exigirMotivo(anulacion) });
+  }
+
+  /** Se recibió o se cerró algo: quien tenga la orden abierta debe volver a leerla. @throws si no está vigente. */
+  anotarMovimiento(): void {
+    if (this.propiedades.estado !== 'vigente') throw new OrdenNoEditable('Solo se recibe de una orden enviada.');
+    this.cambiar({});
   }
 
   /** @throws OrdenNoEditable si ya tiene número: eso se anula. */

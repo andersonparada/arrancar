@@ -147,6 +147,8 @@ export class RenglonesPorFacturarDrizzle {
       precioConIva: fila.precioConIva,
       combustibleId: fila.combustibleId,
       galones: fila.galones,
+      exento: fila.exento,
+      lineaDeOrigenId: fila.lineaDeOrigenId,
     }));
   }
 

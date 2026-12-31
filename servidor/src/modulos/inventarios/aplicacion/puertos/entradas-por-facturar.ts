@@ -37,6 +37,9 @@ export interface RenglonSinPrecio {
   precioConIva: boolean;
   combustibleId: string | null;
   galones: string | null;
+  /** Lo que no paga IVA, y la línea de otro módulo que lo pidió: se conservan al completar el precio. */
+  exento: boolean;
+  lineaDeOrigenId: string | null;
 }
 
 export interface FotoDelVale {

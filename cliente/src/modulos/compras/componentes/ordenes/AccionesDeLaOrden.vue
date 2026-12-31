@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Ban, CheckCheck, Copy, FileText, Pencil, Send, Share2, Trash2 } from 'lucide-vue-next';
+import { Ban, CheckCheck, Copy, FileText, PackageCheck, Pencil, Send, Share2, Trash2 } from 'lucide-vue-next';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import type { AccionesDeOrden } from '../../servicios/ordenes.api';
@@ -10,6 +10,7 @@ const vePrecios = usarSesion().puede('compras.ordenes.ver-precios');
 defineEmits<{
   enviar: [];
   compartir: [];
+  recibir: [];
   pdf: [];
   corregir: [];
   copiar: [];
@@ -21,6 +22,9 @@ defineEmits<{
 
 <template>
   <div class="flex flex-wrap gap-2">
+    <span v-if="acciones.recibir" v-permiso="'compras.recepciones.crear'" class="contents">
+      <BotonBase :icono="PackageCheck" @click="$emit('recibir')">Anotar lo que llegó</BotonBase>
+    </span>
     <span v-if="acciones.enviar" v-permiso="'compras.ordenes.enviar'" class="contents">
       <BotonBase :icono="Send" @click="$emit('enviar')">Enviar la orden</BotonBase>
     </span>

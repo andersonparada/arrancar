@@ -15,6 +15,8 @@ export const OTRA_COSA = '';
 
 export interface RenglonDeOrden {
   clave: number;
+  /** La línea guardada que se está corrigiendo; vacío en lo nuevo. */
+  lineaId: string;
   articuloId: string;
   descripcion: string;
   conceptoId: string;
@@ -30,6 +32,8 @@ export interface RenglonDeOrden {
   precioAnterior: string | null;
   /** La moneda de aquella vez, que puede no ser la de la orden. */
   monedaAnterior: string | null;
+  /** Aquel precio no traía el IVA. */
+  sinIvaAnterior: boolean;
   /** Lo que tenía guardado la línea; se respeta mientras no se cambie qué es. */
   guardado: Pick<LineaPedida, 'tipo' | 'destinoDelCosto' | 'conceptoId' | 'articuloId'> | null;
 }
@@ -51,10 +55,10 @@ let ultimaClave = 0;
 
 export const renglonNuevo = (cambios: Partial<RenglonDeOrden> = {}): RenglonDeOrden => ({
   clave: ++ultimaClave,
-  ...{ articuloId: OTRA_COSA, descripcion: '', conceptoId: '', unidadId: '' },
+  ...{ lineaId: '', articuloId: OTRA_COSA, descripcion: '', conceptoId: '', unidadId: '' },
   ...{ cantidad: '', precioUnitario: '', montoEstimado: '' },
   ...{ precioConIva: true, exento: false, combustibleId: '', galones: '' },
-  ...{ precioAnterior: null, monedaAnterior: null },
+  ...{ precioAnterior: null, monedaAnterior: null, sinIvaAnterior: false },
   guardado: null,
   ...cambios,
 });
@@ -76,6 +80,7 @@ export function numeroCorto(valor: string | null, decimales = 0): string {
 
 const renglonDeLinea = (linea: LineaDeOrden): RenglonDeOrden =>
   renglonNuevo({
+    lineaId: linea.id,
     articuloId: linea.articuloId ?? OTRA_COSA,
     descripcion: linea.descripcion,
     conceptoId: linea.conceptoId,
@@ -108,6 +113,8 @@ export const copiaDeOrden = (orden: Orden, hoy: string): FormularioDeOrden => ({
   ...formularioDeOrden(orden),
   fecha: hoy,
   fechaEsperada: '',
+  // Es una orden nueva: sus líneas no son las de aquella.
+  lineas: orden.lineas.map((linea) => ({ ...renglonDeLinea(linea), lineaId: '' })),
 });
 
 /** El precio de aquella vez solo se copia si la orden va en la misma moneda: nunca se convierte ni se reetiqueta. */
@@ -122,6 +129,7 @@ export const renglonDelPedido = (pedido: PedidoAnterior, moneda: string): Renglo
     precioAnterior: pedido.precioUnitario,
     monedaAnterior: pedido.moneda,
     precioConIva: pedido.precioConIva,
+    sinIvaAnterior: !pedido.precioConIva,
     guardado: pedido,
   });
 
@@ -138,22 +146,26 @@ export function conElPedido(orden: FormularioDeOrden, pedido: PedidoAnterior): R
 /** Los «para qué es» que llevan el costo a la bodega. */
 export const paraBodega = (conceptos: ConceptoPedible[]): ConceptoPedible[] => conceptos.filter((c) => c.esInventario);
 
+const SIN_PRECIO = {
+  ...{ precioUnitario: '', montoEstimado: '', precioConIva: true, exento: false },
+  ...{ precioAnterior: null, monedaAnterior: null, sinIvaAnterior: false, combustibleId: '', galones: '' },
+};
+
 /** Al elegir un producto, se llenan su nombre, su unidad y, si solo hay una posibilidad, para qué es. */
 export function conElProducto(
   renglon: RenglonDeOrden,
   producto: ProductoPedible | undefined,
   conceptos: ConceptoPedible[],
 ): RenglonDeOrden {
-  if (!producto) return { ...renglon, articuloId: OTRA_COSA, descripcion: '', conceptoId: '', unidadId: '' };
+  // El precio y los impuestos eran de lo que había antes: no se le mandan al proveedor por otra cosa.
+  const limpio = { ...renglon, ...SIN_PRECIO };
+  if (!producto) return { ...limpio, articuloId: OTRA_COSA, descripcion: '', conceptoId: '', unidadId: '' };
   return {
-    ...renglon,
+    ...limpio,
     articuloId: producto.id,
     descripcion: producto.nombre,
     conceptoId: paraBodega(conceptos).length === 1 ? paraBodega(conceptos)[0]!.id : '',
     unidadId: producto.unidadBaseId,
-    precioAnterior: null,
-    combustibleId: '',
-    galones: '',
   };
 }
 
@@ -180,6 +192,7 @@ export function lineaPedida(renglon: RenglonDeOrden, opciones: OpcionesDeOrden):
   const { articuloId, combustibleId } = renglon;
   const precio = textoONulo(renglon.precioUnitario);
   return {
+    ...(renglon.lineaId ? { id: renglon.lineaId } : {}),
     ...clasificacionDe(renglon, opciones),
     conceptoId: renglon.conceptoId,
     descripcion: renglon.descripcion.trim(),
@@ -206,27 +219,3 @@ export const datosDeOrden = (f: FormularioDeOrden, opciones: OpcionesDeOrden): D
   observaciones: textoONulo(f.observaciones),
   lineas: f.lineas.map((renglon) => lineaPedida(renglon, opciones)),
 });
-
-/** Lo que falta antes de guardar, dicho como se corrige; vacío si se puede enviar al servidor. */
-export function faltantesDe(f: FormularioDeOrden, opciones: OpcionesDeOrden): Record<string, string> {
-  const errores: Record<string, string> = {};
-  if (!f.proveedorId) errores.proveedorId = 'Elija a quién le pide.';
-  if (opciones.localidadObligatoria && !f.localidadId) errores.localidadId = 'Elija para qué localidad es.';
-  f.lineas.forEach((linea, i) => {
-    if (!linea.descripcion.trim()) errores[`lineas.${i}.descripcion`] = 'Escriba qué pide.';
-    if (!linea.conceptoId) errores[`lineas.${i}.conceptoId`] = 'Elija para qué es.';
-    if (!(Number(linea.cantidad) > 0)) errores[`lineas.${i}.cantidad`] = 'Escriba cuánto pide.';
-  });
-  return errores;
-}
-
-/** Suma informativa de lo escrito; `null` si alguna línea no tiene precio ni estimado. El total lo calcula el servidor. */
-export function sumaEscrita(lineas: RenglonDeOrden[]): number | null {
-  let suma = 0;
-  for (const { cantidad, precioUnitario, montoEstimado } of lineas) {
-    const monto = precioUnitario ? Number(cantidad) * Number(precioUnitario) : Number(montoEstimado || Number.NaN);
-    if (!Number.isFinite(monto)) return null;
-    suma += monto;
-  }
-  return suma > 0 ? suma : null;
-}

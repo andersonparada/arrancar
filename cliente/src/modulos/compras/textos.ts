@@ -8,6 +8,7 @@ export const VENTANAS_COMPRAS = {
     descripcion: 'Lo que ha pedido a sus proveedores.',
     nuevo: 'Pedir a un proveedor',
     editar: 'Corregir la orden',
+    recibir: 'Anotar lo que llegó',
   },
   // generador: ventanas
 } as const;

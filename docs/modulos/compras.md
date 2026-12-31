@@ -12,14 +12,17 @@ programado. Depende de `terceros` y `libro-de-compras`; usa las tablas de `inven
 | Crear en borrador y corregir | `POST`, `PUT /:id` (con la `revision` que se vio) | `crear`, `editar`, y `ver-precios` |
 | Enviar (número, copia y vigente) | `POST /:id/enviar` (con la `revision` que se vio) | `enviar` |
 | Cerrar lo pendiente y anular, con motivo | `POST /:id/cerrar`, `POST /:id/anular` | `cerrar`, `anular` |
-| Eliminar un borrador sin número | `DELETE /:id` | `eliminar` |
+| Eliminar un borrador sin número (cerrar, anular y eliminar piden la `revision`) | `DELETE /:id` | `eliminar` |
 | Lo que se puede elegir al pedir, y lo ya pedido a un proveedor | `GET /opciones`, `GET /anteriores?proveedorId=` | `ver` |
 | La orden en PDF | `GET /:id/pdf` | `ver` |
 | El mensaje y a quién mandarlo (solo vigente) | `GET /:id/envio` | `enviar` |
 | Correo con el PDF a direcciones guardadas | `POST /:id/correo` | `enviar` y `ver-precios` |
+| Dejar de esperar lo que falta de una línea | `POST /:id/lineas/:lineaId/cerrar` | `cerrar` |
+| Lo que falta por llegar, anotar lo llegado y verlo | `GET /:id/por-recibir`, `POST` y `GET /:id/recepciones` | `compras.recepciones.crear` (y `ordenes.ver`), `.ver` |
+| Anular un recibo | `POST /api/compras/recepciones/:id/anular` | `compras.recepciones.anular` |
 
 Pantallas (cliente, menú «Órdenes de compra», en Operación): lista, «Pedir a un proveedor» (también corregir y «Pedir
-otra vez»), ficha y «Enviar al proveedor».
+otra vez»), ficha, «Enviar al proveedor» y «Anotar lo que llegó».
 
 La `revision` sube con cada escritura (también en borrador y al enviar) y no es la `version`, que numera las copias
 de lo enviado. Con una revisión vieja se responde 409 `orden_cambiada`.
@@ -30,8 +33,10 @@ de lo enviado. Con una revisión vieja se responde 409 `orden_cambiada`.
 - Fuera del borrador, sus datos solo cambian subiendo la versión; cerrada o anulada, ya no cambia.
 - Las líneas solo se reemplazan en borrador o en una versión nueva que todavía no tiene copia.
 - Las copias de versiones solo se agregan.
+- Solo se recibe de una orden vigente; un recibo no se borra ni se cambia, solo se anula; con recibos vigentes la orden no
+  se anula.
 
 ## Tablas (esquema `compras`)
 
-`ordenes`, `lineas_de_ordenes`, `versiones_de_ordenes`. Las de recepciones, facturas, excepciones, autorizaciones y topes
-llegan con sus pasos (C3, C4, D1).
+`ordenes`, `lineas_de_ordenes`, `versiones_de_ordenes`, `recepciones`, `lineas_de_recepciones`. Las de facturas,
+excepciones, autorizaciones y topes llegan con sus pasos (C4, D1).

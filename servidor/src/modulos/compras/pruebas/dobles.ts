@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -11,8 +10,10 @@ import type { OrdenDto, SolicitudDeOrden } from '../aplicacion/dto/orden.dto.js'
 import type { DependenciasDeEnvio } from '../aplicacion/casos-uso/ordenes/dependencias.js';
 import type { CatalogoDeCompras } from '../aplicacion/puertos/catalogo-de-compras.js';
 import type { ConsultasOrdenes } from '../aplicacion/puertos/consultas-ordenes.js';
-import type { RepositorioOrdenes } from '../aplicacion/puertos/repositorio-ordenes.js';
+import type { CierreDeLineas, RepositorioOrdenes } from '../aplicacion/puertos/repositorio-ordenes.js';
 import type { LineaDeOrden } from '../dominio/linea-de-orden.js';
+import { deDiezmilesimas } from '../dominio/cantidades.js';
+import { pendienteDe, type ReferenciasDeRecepciones } from '../dominio/lo-recibido.js';
 import { accionesDe, type Orden } from '../dominio/orden.js';
 
 export class OrdenesEnMemoria implements RepositorioOrdenes, ConsultasOrdenes {
@@ -35,7 +36,16 @@ export class OrdenesEnMemoria implements RepositorioOrdenes, ConsultasOrdenes {
   async reemplazarLineas(ordenId: string, lineas: readonly LineaDeOrden[]) {
     this.lineas.set(ordenId, lineas);
   }
-  async cerrarLineas() {}
+  recibos: ReferenciasDeRecepciones = { lineas: new Set(), vigentes: false };
+  /** Lo que ha llegado de cada línea, por su id. */
+  readonly recibido = new Map<string, string>();
+  cierres: CierreDeLineas[] = [];
+  async referenciasDeRecepciones() {
+    return this.recibos;
+  }
+  async cerrarLineas(cierre: CierreDeLineas) {
+    this.cierres.push(cierre);
+  }
   async fotografiar(orden: OrdenDto) {
     this.fotos.push(orden);
   }
@@ -49,20 +59,15 @@ export class OrdenesEnMemoria implements RepositorioOrdenes, ConsultasOrdenes {
   async obtener(id: string): Promise<OrdenDto | null> {
     const orden = this.ordenes.get(id)?.instantanea();
     if (!orden) return null;
-    const lineas = (this.lineas.get(id) ?? []).map(({ total, costo, ...linea }) => ({
-      ...linea,
-      id: randomUUID(),
-      unidadNombre: null,
-      total: deCentavos(total),
-      costo: deCentavos(costo),
-    }));
+    const lineas = (this.lineas.get(id) ?? []).map((linea) => lineaLeida(linea, this.recibido.get(linea.id) ?? '0'));
     return {
       ...orden,
       id,
       proveedorNombre: 'Agro',
       proveedorNit: null,
-      acciones: accionesDe(orden),
+      acciones: accionesDe({ ...orden, conRecepciones: this.recibos.vigentes }),
       productos: '',
+      avance: null,
       totalConIva: deCentavos(orden.totalConIva),
       totalEnQuetzales: deCentavos(orden.totalEnQuetzales),
       enviadaEn: orden.enviadaEn?.toISOString() ?? null,
@@ -71,6 +76,17 @@ export class OrdenesEnMemoria implements RepositorioOrdenes, ConsultasOrdenes {
       lineas,
     };
   }
+}
+
+function lineaLeida({ total, costo, ...linea }: LineaDeOrden, recibida: string) {
+  return {
+    ...linea,
+    unidadNombre: null,
+    total: deCentavos(total),
+    costo: deCentavos(costo),
+    recibida,
+    pendiente: deDiezmilesimas(pendienteDe({ ...linea, recibida })),
+  };
 }
 
 /** Un catálogo donde todo existe; `inactivos` son los ids que ya no se pueden elegir. */
@@ -142,7 +158,10 @@ export function escenarioDeOrdenes(modulos: string[] = ['terceros', 'libro-de-co
   const catalogo = new CatalogoEnMemoria();
   const auditoria = new AuditoriaEnMemoria();
   const monedas = { extranjeras: [] as string[], tipo: '7.5' };
-  const bandeja = { cancelarPendientesDe: async () => 0 };
+  const cancelados: string[] = [];
+  const bandeja = {
+    cancelarPendientesDe: async (_: unknown, _origen: unknown, motivo: string) => cancelados.push(motivo),
+  };
   const dependencias: DependenciasDeEnvio & { bandeja: typeof bandeja } = {
     bandeja,
     ...relojes(),
@@ -157,5 +176,5 @@ export function escenarioDeOrdenes(modulos: string[] = ['terceros', 'libro-de-co
     estimacion,
   };
   const solicitud = (cambios: Partial<SolicitudDeOrden> = {}): SolicitudDeOrden => ({ ...SOLICITUD, ...cambios });
-  return { operador: operadorDePrueba(), dependencias, memoria, catalogo, auditoria, monedas, solicitud };
+  return { operador: operadorDePrueba(), dependencias, memoria, catalogo, auditoria, monedas, solicitud, cancelados };
 }

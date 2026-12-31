@@ -22,19 +22,21 @@ const renglonDe = (anotado: RenglonSinPrecio): RenglonDePlan => ({
   cantidadEscrita: anotado.cantidadEscrita,
   unidadEscritaId: anotado.unidadEscritaId,
   costoTotal: 0n,
+  ...(anotado.lineaDeOrigenId ? { lineaDeOrigenId: anotado.lineaDeOrigenId } : {}),
 });
 
 /** El precio que ya se había escrito al anotar la línea, si lo tenía. */
-function precioAnotado({ montoEscrito, precioConIva, combustibleId, galones }: RenglonSinPrecio) {
+function precioAnotado({ montoEscrito, precioConIva, combustibleId, galones, exento }: RenglonSinPrecio) {
   if (montoEscrito === null) return null;
   const combustible = combustibleId && galones ? { combustibleId, galones } : null;
-  return { monto: deCentavosEnteros(montoEscrito), precioConIva, combustible };
+  return { monto: deCentavosEnteros(montoEscrito), precioConIva, combustible, exento };
 }
 
 function lineasPorEstimar(anotados: readonly RenglonSinPrecio[], { precios }: SolicitudDePrecio): LineaPorEstimar[] {
   return anotados.map((anotado) => {
     const nuevo: PrecioSolicitado | undefined = precios.find((p) => p.orden === anotado.orden);
-    return { renglon: renglonDe(anotado), precio: nuevo ?? precioAnotado(anotado) };
+    const precio = nuevo ? { ...nuevo, exento: anotado.exento } : precioAnotado(anotado);
+    return { renglon: renglonDe(anotado), precio };
   });
 }
 

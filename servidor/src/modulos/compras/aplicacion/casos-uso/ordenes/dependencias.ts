@@ -1,3 +1,5 @@
+import type { BandejaDeSalida } from '../../../../core/correo/aplicacion/bandeja-de-salida.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
@@ -34,6 +36,19 @@ export interface DependenciasDeEnvio extends DependenciasDeArmado {
   correlativos: Correlativos;
   /** El momento del envío; nunca lo escribe el usuario. */
   ahora: () => Date;
+}
+
+export interface DependenciasDeCorregir extends DependenciasDeArmado {
+  /** La cola de correos: lo que dejó de valer no debe salir. */
+  bandeja: Pick<BandejaDeSalida, 'cancelarPendientesDe'>;
+}
+
+export async function cancelarCorreos(
+  { bandeja }: Pick<DependenciasDeCorregir, 'bandeja'>,
+  operador: Operador,
+  { ordenId, motivo }: { ordenId: string; motivo: string },
+): Promise<void> {
+  await bandeja.cancelarPendientesDe(operador, { recurso: RECURSO_DE_ORDENES, registroId: ordenId }, motivo);
 }
 
 /** La orden, con candado. @throws RecursoNoEncontrado si no existe o no es visible. */

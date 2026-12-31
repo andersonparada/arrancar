@@ -43,13 +43,18 @@ interface Contexto {
   anteriores: ReadonlyMap<string, PrecioAnterior>;
 }
 
+/** Lo dice el combustible o, si lo pactó una orden, la línea. */
+const exencionDe = (precio: PrecioSolicitado, combustible: { ivaExento?: boolean } | null): boolean =>
+  combustible?.ivaExento ?? precio.exento ?? false;
+
 function delEscrito(precio: PrecioSolicitado, contexto: Contexto) {
   const monto = aCentavosEnteros(precio.monto);
   if (monto <= 0n) throw new DocumentoInvalido('El precio debe ser mayor que cero.');
   const combustible = precio.combustible ? contexto.combustibles.shift()! : null;
   const idp = BigInt(combustible?.idpCentavos ?? 0);
   if (idp >= monto) throw new DocumentoInvalido('El IDP de los galones es mayor que el precio: revise los dos.');
-  const escrito = { monto, precioConIva: precio.precioConIva, idp, ivaExento: combustible?.ivaExento ?? false };
+  const ivaExento = exencionDe(precio, combustible);
+  const escrito = { monto, precioConIva: precio.precioConIva, idp, ivaExento };
   return { estimado: costoDelPrecioEscrito(escrito, contexto.fiscal), montoEscrito: monto };
 }
 
@@ -80,7 +85,7 @@ function estimacionDe(
 
 function estimarLinea(linea: LineaPorEstimar, contexto: Contexto): LineaEstimada {
   const hallado = linea.precio
-    ? { ...delEscrito(linea.precio, contexto), origen: 'escrito' as const }
+    ? { ...delEscrito(linea.precio, contexto), origen: linea.precio.origen ?? ('escrito' as const) }
     : delKardex(linea, contexto);
   if (!hallado) return { ...linea, estimacion: null };
   return {

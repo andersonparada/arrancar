@@ -1,14 +1,16 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { OrdenDto } from '../../aplicacion/dto/orden.dto.js';
 import type { CierreDeLineas, RepositorioOrdenes } from '../../aplicacion/puertos/repositorio-ordenes.js';
 import type { LineaDeOrden } from '../../dominio/linea-de-orden.js';
+import type { ReferenciasDeRecepciones } from '../../dominio/lo-recibido.js';
 import type { Orden } from '../../dominio/orden.js';
 import { mapeadorDeLinea } from './linea.mapeador.js';
 import { lineasDeOrdenes } from './lineas.tablas.js';
 import { mapeadorDeOrden } from './orden.mapeador.js';
 import { ordenes } from './ordenes.tablas.js';
+import { lineasDeRecepciones, recepciones } from './recepciones.tablas.js';
 import { versionesDeOrdenes } from './versiones.tablas.js';
 
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
@@ -43,11 +45,25 @@ export class RepositorioOrdenesDrizzle implements RepositorioOrdenes {
       );
   }
 
-  async cerrarLineas({ ordenId, motivo }: CierreDeLineas): Promise<void> {
-    await transaccionEnCurso()
-      .update(lineasDeOrdenes)
-      .set({ cantidadCerrada: sql`${lineasDeOrdenes.cantidad}`, motivoDeCierre: motivo })
-      .where(eq(lineasDeOrdenes.ordenId, ordenId));
+  async referenciasDeRecepciones(ordenId: string): Promise<ReferenciasDeRecepciones> {
+    const filas = await transaccionEnCurso()
+      .select({ lineaId: lineasDeRecepciones.lineaDeOrdenId, estado: recepciones.estado })
+      .from(lineasDeRecepciones)
+      .innerJoin(recepciones, eq(recepciones.id, lineasDeRecepciones.recepcionId))
+      .where(eq(recepciones.ordenId, ordenId));
+    return {
+      lineas: new Set(filas.map((fila) => fila.lineaId)),
+      vigentes: filas.some((fila) => fila.estado === 'vigente'),
+    };
+  }
+
+  async cerrarLineas({ ordenId, motivo, lineas }: CierreDeLineas): Promise<void> {
+    for (const { lineaId, cantidadCerrada } of lineas) {
+      await transaccionEnCurso()
+        .update(lineasDeOrdenes)
+        .set({ cantidadCerrada, motivoDeCierre: motivo })
+        .where(and(eq(lineasDeOrdenes.ordenId, ordenId), eq(lineasDeOrdenes.id, lineaId)));
+    }
   }
 
   async fotografiar(orden: OrdenDto): Promise<void> {

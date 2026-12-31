@@ -18,3 +18,12 @@ export class OrdenSinEnviar extends ReglaDeNegocioInfringida {
     super('Solo se comparte una orden vigente: pulse «Enviar» primero.');
   }
 }
+
+/** La misma clave de envío ya guardó un recibo distinto (HTTP 409). */
+export class RecepcionYaGuardadaConOtrosDatos extends OperacionOcupada {
+  override readonly codigo = 'recepcion_ya_guardada';
+
+  constructor() {
+    super('Este recibo ya se guardó con otros datos. Revíselo antes de anotarlo de nuevo.');
+  }
+}

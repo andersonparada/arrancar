@@ -74,6 +74,9 @@ const columnasSinPrecio = {
   /** Del catálogo del Libro de compras; sin llave: puede estar apagado. */
   combustibleId: uuid(),
   galones: numeric({ precision: 12, scale: 4 }),
+  exento: boolean().notNull().default(false),
+  /** La línea de la orden de compra que lo pidió; sin llave: el módulo puede estar apagado. */
+  lineaDeOrigenId: uuid(),
   ...marcasDeTiempo,
   ...autoria,
 };

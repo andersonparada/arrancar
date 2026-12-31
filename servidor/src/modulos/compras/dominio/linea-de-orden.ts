@@ -17,6 +17,8 @@ export interface CombustiblePedido {
 
 /** Lo que el usuario escribe de una línea. */
 export interface LineaPedida {
+  /** La línea guardada que se corrige; sin él es nueva. */
+  id?: string | null;
   tipo: TipoDeLinea;
   destinoDelCosto: DestinoDelCosto;
   conceptoId: string;
@@ -36,6 +38,7 @@ export interface LineaPedida {
 
 /** La línea con lo que calculó el servidor; los montos, en centavos de la moneda de la orden. */
 export interface LineaDeOrden extends LineaPedida {
+  id: string;
   numero: number;
   /** Lo que se espera pagar, con IVA; cero si no hay precio ni estimado. */
   total: number;

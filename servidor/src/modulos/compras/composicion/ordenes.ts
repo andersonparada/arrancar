@@ -1,6 +1,7 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import { AnularOrden } from '../aplicacion/casos-uso/ordenes/anular-orden.js';
+import { CerrarLinea } from '../aplicacion/casos-uso/ordenes/cerrar-linea.js';
 import { CerrarOrden } from '../aplicacion/casos-uso/ordenes/cerrar-orden.js';
 import {
   ListarOrdenes,
@@ -19,7 +20,7 @@ import { ConsultasOrdenesDrizzle } from '../infraestructura/persistencia/consult
 import { RepositorioOrdenesDrizzle } from '../infraestructura/persistencia/repositorio-ordenes.drizzle.js';
 import { DatosParaEstimarEnMediador, MonedasDeLaOrdenEnMediador } from '../infraestructura/vecinos-en-mediador.js';
 
-function dependenciasDeOrdenes(): DependenciasDeEnvio {
+export function dependenciasDeOrdenes(): DependenciasDeEnvio {
   const { unidadDeTrabajo, auditoria, correlativos, reloj } = dependenciasCompartidas();
   return {
     unidadDeTrabajo,
@@ -38,7 +39,7 @@ function dependenciasDeOrdenes(): DependenciasDeEnvio {
 
 /** Raíz de composición de las órdenes: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeOrdenes() {
-  const dependencias = dependenciasDeOrdenes();
+  const dependencias = { ...dependenciasDeOrdenes(), bandeja: dependenciasCompartidas().bandeja };
   return rutasOrdenes(
     new OrdenesControlador({
       listar: new ListarOrdenes(dependencias),
@@ -48,7 +49,8 @@ export function rutasDeOrdenes() {
       corregir: new CorregirOrden(dependencias),
       enviar: new EnviarOrden(dependencias),
       cerrar: new CerrarOrden(dependencias),
-      anular: new AnularOrden({ ...dependencias, bandeja: dependenciasCompartidas().bandeja }),
+      anular: new AnularOrden(dependencias),
+      cerrarLinea: new CerrarLinea(dependencias),
       eliminar: new EliminarOrden(dependencias),
     }),
   );

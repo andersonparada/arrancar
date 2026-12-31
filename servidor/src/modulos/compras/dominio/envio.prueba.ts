@@ -69,6 +69,13 @@ describe('el mensaje de una orden', () => {
     expect(texto).not.toContain('Total');
   });
 
+  it('un precio sin IVA lo dice; el exento no', () => {
+    const sinIva = { ...orden.lineas[0]!, precioConIva: false };
+
+    expect(textoDeLaOrden('Finca', { ...orden, lineas: [sinIva] })).toContain('(Q280.00 c/u más IVA)');
+    expect(textoDeLaOrden('Finca', { ...orden, lineas: [{ ...sinIva, exento: true }] })).not.toContain('IVA');
+  });
+
   it('solo lo vigente sale en limpio y el PDF se nombra con su número', () => {
     expect([marcaDelPapel('borrador'), marcaDelPapel('vigente'), marcaDelPapel('anulada')]).toEqual([
       'SIN AUTORIZAR',

@@ -129,7 +129,8 @@ describe('el papel y el envío', () => {
     const consulta = 'select estado from core.correos_salientes where registro_origen_id = $1';
     const antes = await comoPropietario(consulta, [enviadaId]);
 
-    await propietario().post(`${RUTA}/${enviadaId}/anular`, { motivo: 'Se pidió dos veces' });
+    const { revision } = (await propietario().get(`${RUTA}/${enviadaId}`)).cuerpo;
+    await propietario().post(`${RUTA}/${enviadaId}/anular`, { motivo: 'Se pidió dos veces', revision });
 
     expect(enviado.estado, JSON.stringify(enviado.cuerpo)).toBe(204);
     expect(antes).toMatchObject([{ estado: 'pendiente' }]);

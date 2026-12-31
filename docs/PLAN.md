@@ -9365,3 +9365,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   eligiendo proveedor y producto, con lo ya pedido a un toque; ficha, PDF, WhatsApp, texto y correo a direcciones
   guardadas. Antes, en su propio commit, los ajustes de campo de «Me llegó» (`ME-LLEGO.md` §13.6). Sin migraciones.
   Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15.
+- **2026-12-31 · ORD-C3 (Órdenes de compra: recepciones y conformidad, rama `presupuestos`).** Lo que llega se anota
+  contra la orden, en partes: lo de bodega entra como «Me llegó» al precio de la orden y los servicios quedan como
+  conformidad; «25 de 40», cerrar por línea, sin anular ni bajar de lo recibido, y cerrar, anular y eliminar con la
+  revisión vista. Migraciones `compras` 0003 y 0004, `inventarios` 0051. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15.

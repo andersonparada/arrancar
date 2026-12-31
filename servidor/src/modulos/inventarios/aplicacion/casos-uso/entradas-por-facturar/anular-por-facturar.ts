@@ -1,5 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { OrigenDeOrdenDeInventarios } from '../../../../core/contratos/inventarios.contratos.js';
 import { EntradaConBajas, EntradaLigada } from '../../../dominio/errores-de-ligas.js';
 import { EntradaConDevoluciones } from '../../../dominio/errores-de-por-facturar.js';
 import { RecepcionConDocumentosPosteriores } from '../../../dominio/errores-de-recepcion.js';
@@ -13,6 +14,11 @@ import type { DependenciasDeEntradasPorFacturar } from './dependencias.js';
 type DependenciasDeAnular = DependenciasDeEntradasPorFacturar &
   Pick<DependenciasDeLigas, 'ligas' | 'bajas'> &
   Pick<DependenciasDeRecepciones, 'recepciones'>;
+
+export interface AnulacionPorOrden {
+  origen: OrigenDeOrdenDeInventarios;
+  motivo: string;
+}
 
 export interface AnulacionPorFacturar {
   documentoId: string;
@@ -32,6 +38,24 @@ export class AnularPorFacturar {
   ) {
     this.anulador = new AnularDocumento(dependencias, clase, async ({ id }) => {
       if (clase === 'entrada_por_facturar') await this.exigirSinNadaEncima(id);
+    });
+  }
+
+  /**
+   * Anula la entrada que ordenó otro módulo, dentro de su transacción y con las mismas revisiones.
+   * @throws RecursoNoEncontrado y lo de `ejecutar`.
+   */
+  async ejecutarPorOrden(operador: Operador, pedido: AnulacionPorOrden): Promise<string> {
+    const { unidadDeTrabajo, publicadorEventos, documentos } = this.dependencias;
+    const motivo = motivoValido(pedido.motivo);
+    const { modulo, documentoId: origenId } = pedido.origen;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const documento = await documentos.buscarPorOrigen({ clase: this.clase, modulo, documentoId: origenId });
+      if (!documento) throw new RecursoNoEncontrado('La entrada');
+      await this.dependencias.entradas.bloquear(documento.id);
+      const anulacion = { documentoId: documento.id, motivo, moduloDelOrigen: modulo };
+      await publicadorEventos.publicar(await this.anulador.anularEnLaTransaccion(operador, anulacion));
+      return documento.id;
     });
   }
 

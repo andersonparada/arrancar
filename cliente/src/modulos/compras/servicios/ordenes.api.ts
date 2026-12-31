@@ -6,6 +6,8 @@ export type TipoDeLinea = 'bien' | 'servicio';
 export type DestinoDelCosto = 'gasto' | 'inventario' | 'activo_fijo';
 
 export interface LineaPedida {
+  /** Solo al corregir: la línea que ya estaba, para que conserve lo recibido. */
+  id?: string;
   tipo: TipoDeLinea;
   destinoDelCosto: DestinoDelCosto;
   conceptoId: string;
@@ -34,13 +36,28 @@ export interface DatosDeOrden {
 }
 
 export interface LineaDeOrden extends LineaPedida {
+  id: string;
+  recibida: string;
+  /** Lo que todavía se espera: ni recibido ni cerrado. */
+  pendiente: string;
   numero: number;
   total: string | null;
   unidadNombre: string | null;
   cantidadCerrada: string;
 }
 
+export interface AvanceDeOrden {
+  lineas: number;
+  completas: number;
+  /** Solo en órdenes de una sola cosa. */
+  recibida: string | null;
+  pedida: string | null;
+  unidadNombre: string | null;
+}
+
 export interface OrdenResumen {
+  /** Nulo mientras no haya llegado nada. */
+  avance: AvanceDeOrden | null;
   id: string;
   numero: number | null;
   anioDeNumero: number | null;
@@ -67,6 +84,7 @@ export interface AccionesDeOrden {
   cerrar: boolean;
   anular: boolean;
   eliminar: boolean;
+  recibir: boolean;
 }
 
 export interface Orden extends OrdenResumen, Omit<DatosDeOrden, 'lineas' | 'proveedorId' | 'fecha' | 'moneda'> {
@@ -136,6 +154,11 @@ export interface EnvioDeOrden {
   reemplazaVersion: number | null;
 }
 
+export interface Desistimiento {
+  motivo: string;
+  revision: number;
+}
+
 /** Órdenes de compra del servidor. */
 export class ApiOrdenes {
   private readonly ruta = '/compras/ordenes';
@@ -147,10 +170,13 @@ export class ApiOrdenes {
   crear = (datos: DatosDeOrden): Promise<Orden> => this.http.crear(this.ruta, datos);
   corregir = (id: string, datos: DatosDeOrden & { revision: number }): Promise<Orden> =>
     this.http.reemplazar(`${this.ruta}/${id}`, datos);
-  eliminar = (id: string): Promise<void> => this.http.eliminar(`${this.ruta}/${id}`);
+  // Cerrar, anular y eliminar dicen la revisión que se vio: lo que otro cambió no se pisa.
+  eliminar = (id: string, revision: number): Promise<void> => this.http.eliminar(`${this.ruta}/${id}`, { revision });
   enviar = (id: string, revision: number): Promise<Orden> => this.http.crear(`${this.ruta}/${id}/enviar`, { revision });
-  cerrar = (id: string, motivo: string): Promise<Orden> => this.http.crear(`${this.ruta}/${id}/cerrar`, { motivo });
-  anular = (id: string, motivo: string): Promise<Orden> => this.http.crear(`${this.ruta}/${id}/anular`, { motivo });
+  cerrar = (id: string, datos: Desistimiento): Promise<Orden> => this.http.crear(`${this.ruta}/${id}/cerrar`, datos);
+  cerrarLinea = (id: string, lineaId: string, datos: Desistimiento): Promise<Orden> =>
+    this.http.crear(`${this.ruta}/${id}/lineas/${lineaId}/cerrar`, datos);
+  anular = (id: string, datos: Desistimiento): Promise<Orden> => this.http.crear(`${this.ruta}/${id}/anular`, datos);
   opciones = (): Promise<OpcionesDeOrden> => this.http.obtener(`${this.ruta}/opciones`);
   anteriores = (proveedorId: string): Promise<PedidoAnterior[]> =>
     this.http.obtener(`${this.ruta}/anteriores`, { proveedorId });

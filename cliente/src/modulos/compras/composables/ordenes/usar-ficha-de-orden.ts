@@ -3,27 +3,41 @@ import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { apiOrdenes, type Orden } from '../../servicios/ordenes.api';
+import { apiOrdenes, type LineaDeOrden, type Orden } from '../../servicios/ordenes.api';
 import { numeroDeOrden } from './detalles-de-orden';
 
 export type AccionConMotivo = 'cerrar' | 'anular';
 
-const HECHO: Record<AccionConMotivo, string> = { cerrar: 'cerrada', anular: 'anulada' };
+/** Lo que se está por dejar sin efecto: la orden entera o lo que falta de una cosa. */
+export type PeticionDeMotivo = { accion: AccionConMotivo } | { accion: 'cerrarLinea'; linea: LineaDeOrden };
 
-function usarAccionesConMotivo(orden: { value: Orden | null }, id: string) {
+const HECHO: Record<PeticionDeMotivo['accion'], string> = {
+  cerrar: 'Orden cerrada.',
+  anular: 'Orden anulada.',
+  cerrarLinea: 'Ya no se espera el resto.',
+};
+
+function dejarSinEfecto(orden: Orden, pedido: PeticionDeMotivo, motivo: string): Promise<Orden> {
+  const datos = { motivo, revision: orden.revision };
+  if (pedido.accion === 'cerrarLinea') return apiOrdenes.cerrarLinea(orden.id, pedido.linea.id, datos);
+  return apiOrdenes[pedido.accion](orden.id, datos);
+}
+
+function usarAccionesConMotivo(orden: { value: Orden | null }) {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
-  const pidiendo = ref<AccionConMotivo | null>(null);
+  const pidiendo = ref<PeticionDeMotivo | null>(null);
 
   async function confirmarMotivo(motivo: string): Promise<void> {
-    const accion = pidiendo.value;
-    if (!accion) return;
+    const pedido = pidiendo.value;
+    const actual = orden.value;
+    if (!pedido || !actual) return;
     const listo = await enviar(async () => {
-      orden.value = await apiOrdenes[accion](id, motivo);
+      orden.value = await dejarSinEfecto(actual, pedido, motivo);
     });
     if (!listo) return;
     pidiendo.value = null;
-    avisos.exito(`Orden ${HECHO[accion]}.`);
+    avisos.exito(HECHO[pedido.accion]);
   }
 
   return { pidiendo, confirmarMotivo, enviando, errores };
@@ -50,7 +64,8 @@ function usarAccionesDelBorrador(orden: { value: Orden | null }, id: string) {
     const mensaje = 'El borrador se borra y no se puede recuperar.';
     const opciones = { titulo: 'Eliminar el borrador', mensaje, textoConfirmar: 'Eliminar', peligroso: true };
     if (!(await avisos.confirmar(opciones))) return;
-    if (!(await enviar(() => apiOrdenes.eliminar(id)))) return;
+    const revision = orden.value?.revision;
+    if (revision === undefined || !(await enviar(() => apiOrdenes.eliminar(id, revision)))) return;
     avisos.exito('Borrador eliminado.');
     await router.replace({ name: 'compras.ordenes' });
   }
@@ -59,15 +74,16 @@ function usarAccionesDelBorrador(orden: { value: Orden | null }, id: string) {
 }
 
 export function usarFichaDeOrden(ordenId: string) {
-  const { datos: orden, cargando } = usarCarga<Orden | null>(
-    () => apiOrdenes.obtener(ordenId),
-    null,
-    'No se pudo abrir la orden.',
-  );
+  const {
+    datos: orden,
+    cargando,
+    cargar,
+  } = usarCarga<Orden | null>(() => apiOrdenes.obtener(ordenId), null, 'No se pudo abrir la orden.');
   return {
     orden,
     cargando,
+    cargar,
     ...usarAccionesDelBorrador(orden, ordenId),
-    ...usarAccionesConMotivo(orden, ordenId),
+    ...usarAccionesConMotivo(orden),
   };
 }

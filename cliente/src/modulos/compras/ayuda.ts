@@ -13,6 +13,16 @@ export const AYUDA_COMPRAS = {
       'Escriba qué pide y cuánto. Si ya se lo había pedido, tóquelo en la lista.',
       'Toque «Guardar y enviar» y mándele la orden.',
       'Para repetir un pedido, ábralo y toque «Pedir otra vez».',
+      'Cuando llegue algo, abra la orden y toque «Anotar lo que llegó».',
+    ],
+  },
+  recibir: {
+    para: 'Anote lo que llegó de una orden, aunque sea una parte. No se necesita la factura.',
+    pasos: [
+      'Escriba cuánto llegó de cada cosa, o toque «Llegó todo».',
+      'Elija a qué bodega entra, si se lo pregunta.',
+      'Toque «Anotar lo que llegó».',
+      'Si se equivocó, anule el recibo desde la orden y vuelva a anotarlo.',
     ],
   },
   // generador: ayuda
