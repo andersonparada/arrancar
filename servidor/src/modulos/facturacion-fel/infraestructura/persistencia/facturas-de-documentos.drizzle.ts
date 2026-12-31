@@ -1,4 +1,5 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DuenoDeSolicitud } from '../../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import type { FacturasDeDocumentos, SolicitudConArchivos } from '../../aplicacion/puertos/facturas-de-documentos.js';
@@ -24,6 +25,25 @@ const COLUMNAS = {
 };
 
 export class FacturasDeDocumentosDrizzle implements FacturasDeDocumentos {
+  async sustituidas(autorizaciones: string[]): Promise<{ autorizacion: string; sustituta: string }[]> {
+    const nueva = alias(s, 'nueva');
+    const mismoDocumento = and(
+      eq(nueva.recursoDueno, s.recursoDueno),
+      eq(nueva.documentoDuenoId, s.documentoDuenoId),
+      eq(nueva.operacion, 'emitir'),
+      eq(nueva.estado, 'certificada'),
+      gt(nueva.creadoEn, s.creadoEn),
+    );
+    return transaccionEnCurso()
+      .select({
+        autorizacion: sql<string>`${s.autorizacion}`,
+        sustituta: sql<string>`${nueva.serie} || '-' || ${nueva.numero}`,
+      })
+      .from(s)
+      .innerJoin(nueva, mismoDocumento)
+      .where(and(inArray(s.autorizacion, autorizaciones), isNotNull(s.sustituidaEn)));
+  }
+
   async ultima(
     { recurso, documentoId }: DuenoDeSolicitud,
     operacion: 'emitir' | 'anular' = 'emitir',

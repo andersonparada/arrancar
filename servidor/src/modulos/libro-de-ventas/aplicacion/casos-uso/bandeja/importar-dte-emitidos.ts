@@ -13,6 +13,7 @@ import type { DatosDeLaEmpresaParaVentas } from '../../puertos/puertos-de-docume
 import type {
   ConfiguracionDeLaImportacion,
   ConsultasParaImportar,
+  FacturasSustituidas,
   LectorDeConfiguracionDeImportacion,
   RepositorioDeLotesDeDte,
   RepositorioParaImportar,
@@ -42,6 +43,7 @@ interface Dependencias {
   lotes: RepositorioDeLotesDeDte;
   carga: RepositorioParaImportar;
   consultas: ConsultasParaImportar;
+  sustituidas: FacturasSustituidas;
   auditoria: Auditoria;
 }
 
@@ -135,6 +137,8 @@ export class ImportarDteEmitidos {
       documentosQueOcupan: await consultas.documentosQueOcupan(nuevas),
       registradasEnOtraEmpresa: await consultas.registradasEnOtraEmpresa(nuevas),
       clientesPorNit: await consultas.clientesPorNit(nits),
+      usuarioId: operador.usuarioId,
+      sustituidas: await this.dependencias.sustituidas.entre(operador, nuevas),
     };
   }
 

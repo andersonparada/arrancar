@@ -121,6 +121,15 @@ declare module './mediador.contratos.js' {
       datos: Record<string, never>;
       respuesta: { numero: number; texto: string }[];
     };
+    /**
+     * La bandeja de la SAT pregunta cuáles de esas autorizaciones son de una factura rechazada que ya tiene su
+     * sustituta certificada: registrarlas sería un segundo ingreso. Responde también con el módulo apagado.
+     */
+    'facturacion-fel.sustituidas': {
+      datos: { autorizaciones: string[] };
+      /** `sustituta` es la «serie-número» que la reemplazó. */
+      respuesta: { autorizacion: string; sustituta: string }[];
+    };
     'facturacion-fel.describir_documentos': {
       datos: { recurso: string; documentoIds: string[] };
       respuesta: { documentoId: string; referencia: string }[] | null;

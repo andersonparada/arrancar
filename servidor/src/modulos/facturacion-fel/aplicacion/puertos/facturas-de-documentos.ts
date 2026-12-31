@@ -9,6 +9,8 @@ export type SolicitudConArchivos = Omit<SolicitudDelDocumento, 'tienePdf' | 'tie
 };
 
 export interface FacturasDeDocumentos {
+  /** De esas autorizaciones, las de una rechazada que ya tiene su sustituta certificada. */
+  sustituidas(autorizaciones: string[]): Promise<{ autorizacion: string; sustituta: string }[]>;
   /** La solicitud más nueva del documento; de emisión, si no se dice otra. */
   ultima(dueno: DuenoDeSolicitud, operacion?: 'emitir' | 'anular'): Promise<SolicitudConArchivos | null>;
 }
