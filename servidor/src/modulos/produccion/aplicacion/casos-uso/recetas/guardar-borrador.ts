@@ -41,8 +41,8 @@ export class GuardarBorrador {
       await exigirSePuedeHacerAsi(this.dependencias, operador, datos);
       const anterior = borradorDe(versiones) ?? ultimaPublicada(versiones);
       const contenido = montosSegunLaVista(escrita, anterior, vista);
-      revisarBorrador(contenido, datos.seHace);
-      await revisarConInventario(inventario, operador, { version: contenido, productoId: datos.articuloId });
+      revisarBorrador(contenido, datos);
+      await revisarConInventario(inventario, operador, { version: contenido, articuloId: datos.articuloId });
       await repositorio.guardar({ ...receta, ...datos });
       const borrador = this.borrador(recetaId, versiones, contenido);
       await repositorio.guardarBorrador(borrador, operador.empresaId);
@@ -52,9 +52,10 @@ export class GuardarBorrador {
 
   private exigirCambioPermitido(
     receta: Receta,
-    cambio: Pick<Receta, 'articuloId' | 'seHace'> & { publicada: boolean },
+    cambio: Pick<Receta, 'articuloId' | 'rinde' | 'seHace'> & { publicada: boolean },
   ): void {
-    const distinta = receta.articuloId !== cambio.articuloId || receta.seHace !== cambio.seHace;
+    const distinta =
+      receta.articuloId !== cambio.articuloId || receta.rinde !== cambio.rinde || receta.seHace !== cambio.seHace;
     if (cambio.publicada && distinta) {
       throw new VersionPublicada('El producto y la forma de hacerlo ya no cambian: use «Cambiar la forma de hacerlo».');
     }

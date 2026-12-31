@@ -13,16 +13,22 @@ const datos: DatosDeVersion = {
   gastosIndirectos: '60.00',
   diasDeVida: 180,
   preparacion: null,
+  rendimientoNormal: null,
+  productos: [],
   renglones: [
     {
       nombre: 'Fresa',
       veces: 1,
       seEligeAlVender: false,
       sePuedeQuitar: false,
+      esBase: false,
       articulos: [{ articuloId: 'fresa', cantidad: '60', unidadId: 'lb', mermaPorcentaje: '20', principal: true }],
     },
   ],
 };
+
+const FORMA = { seHace: 'por_lote' as const, rinde: 'un_producto' as const, articuloId: 'mermelada' };
+const AL_VENDER = { ...FORMA, seHace: 'al_vender' as const };
 
 const publicada = (vigenteDesde: string, numero: number): Version => ({
   ...datos,
@@ -72,7 +78,7 @@ describe('versiones', () => {
       ...datos,
       renglones: [{ ...datos.renglones[0]!, articulos: [{ ...datos.renglones[0]!.articulos[0]!, principal: false }] }],
     };
-    const pedido = { seHace: 'por_lote' as const, versiones: [publicada('2026-03-01', 1)] };
+    const pedido = { forma: FORMA, versiones: [publicada('2026-03-01', 1)] };
     expect(() => revisarPublicacion({ ...pedido, borrador: sinPrincipal, vigenteDesde: '2026-04-01' })).toThrow(
       RecetaInvalida,
     );
@@ -83,8 +89,8 @@ describe('versiones', () => {
 
   it('elegir o quitar al vender no va en lo que se hace por lote', () => {
     const conEleccion = { ...datos, renglones: [{ ...datos.renglones[0]!, sePuedeQuitar: true }] };
-    expect(() => revisarBorrador(conEleccion, 'por_lote')).toThrow(RecetaInvalida);
-    expect(() => revisarBorrador(conEleccion, 'al_vender')).not.toThrow();
+    expect(() => revisarBorrador(conEleccion, FORMA)).toThrow(RecetaInvalida);
+    expect(() => revisarBorrador(conEleccion, AL_VENDER)).not.toThrow();
   });
 });
 

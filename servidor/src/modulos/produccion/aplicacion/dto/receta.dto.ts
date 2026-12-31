@@ -1,3 +1,4 @@
+import type { ClaseDeProducto } from '../../dominio/productos.js';
 import type { DatosDeReceta, DatosDeVersion, EstadoDeVersion, Rinde, SeHace } from '../../dominio/receta.js';
 
 /** Lo que quien pide puede ver: sin `produccion.costos.ver` no salen sueldos, gas ni costos. */
@@ -32,7 +33,22 @@ export interface RenglonDto {
   veces: number;
   seEligeAlVender: boolean;
   sePuedeQuitar: boolean;
+  esBase: boolean;
   articulos: ArticuloDeRenglonDto[];
+}
+
+export interface ProductoDeVersionDto {
+  articuloId: string;
+  articuloCodigo: string;
+  articuloNombre: string;
+  unidadId: string;
+  unidadNombre: string;
+  clase: ClaseDeProducto;
+  /** Falta sin `produccion.costos.ver`. */
+  precioDeReferencia?: string | null;
+  sinIva: boolean;
+  usarSiemprePrecio: boolean;
+  diasDeVida: number | null;
 }
 
 export interface VersionDto {
@@ -48,7 +64,10 @@ export interface VersionDto {
   gastosIndirectos?: string;
   diasDeVida: number | null;
   preparacion: string | null;
+  rendimientoNormal: string | null;
   renglones: RenglonDto[];
+  /** Vacío con un solo producto. */
+  productos: ProductoDeVersionDto[];
   /** Solo en la ficha y con `produccion.costos.ver`: al costo de hoy. */
   costoEsperado?: { total: string; porUnidad: string };
 }

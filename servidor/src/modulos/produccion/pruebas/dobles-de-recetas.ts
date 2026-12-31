@@ -17,6 +17,7 @@ export class RepositorioDeRecetasEnMemoria implements RepositorioDeRecetas {
   grafoDevuelto: GrafoDeRecetas = new Map();
   alVender: string[] = [];
   usados: string[] = [];
+  salenDeVarios: string[] = [];
 
   async bloquearRecetas(): Promise<void> {}
 
@@ -75,6 +76,10 @@ export class RepositorioDeRecetasEnMemoria implements RepositorioDeRecetas {
     return this.alVender.filter((id) => ids.includes(id));
   }
 
+  async saleDeUnaDeVarios(articuloId: string): Promise<boolean> {
+    return this.salenDeVarios.includes(articuloId);
+  }
+
   async seUsaComoIngrediente(articuloId: string): Promise<boolean> {
     return this.usados.includes(articuloId);
   }
@@ -127,7 +132,7 @@ export function dependenciasDeRecetasEnMemoria() {
       const versiones = (await repositorio.versiones(id)).map(({ recetaId: _r, renglones: _l, ...v }) => ({
         ...v,
         unidadNombre: '',
-        renglones: [],
+        ...{ renglones: [], productos: [] },
       }));
       return { ...receta, articuloCodigo: '', articuloNombre: '', versiones };
     },

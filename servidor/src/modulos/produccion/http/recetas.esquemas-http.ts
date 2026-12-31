@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAXIMO_DE_PRODUCTOS } from '../dominio/productos.js';
 import {
   decimalOpcional,
   fechaObligatoria,
@@ -32,7 +33,18 @@ const esquemaRenglon = z.object({
   veces: z.number().int().min(1).max(20).default(1),
   seEligeAlVender: z.boolean().default(false),
   sePuedeQuitar: z.boolean().default(false),
+  esBase: z.boolean().default(false),
   articulos: z.array(esquemaArticuloDeRenglon).min(1, 'Falta el ingrediente.').max(20),
+});
+
+const esquemaProducto = z.object({
+  articuloId: idObligatorio(),
+  unidadId: idObligatorio(),
+  clase: z.enum(['principal', 'subproducto']),
+  precioDeReferencia: cantidad.nullable().default(null),
+  sinIva: z.boolean().default(false),
+  usarSiemprePrecio: z.boolean().default(false),
+  diasDeVida: z.number().int().min(1).max(32_000).nullable().default(null),
 });
 
 const esquemaVersion = z.object({
@@ -42,15 +54,29 @@ const esquemaVersion = z.object({
   gastosIndirectos: monto,
   diasDeVida: z.number().int().min(1).max(32_000).nullable().default(null),
   preparacion: textoOpcional(4000),
+  rendimientoNormal: cantidad.nullable().default(null),
   renglones: z.array(esquemaRenglon).max(100),
+  productos: z.array(esquemaProducto).max(MAXIMO_DE_PRODUCTOS).default([]),
 });
 
-export const esquemaReceta = z.object({
-  articuloId: idObligatorio(),
-  nombre: textoObligatorio(120),
-  seHace: z.enum(['por_lote', 'al_vender']),
-  version: esquemaVersion,
-});
+/** Vacío con varios productos; con uno solo es obligatorio. */
+const articuloDeLaReceta = z
+  .union([z.uuid(), z.literal('')])
+  .nullish()
+  .transform((valor) => valor || null);
+
+export const esquemaReceta = z
+  .object({
+    articuloId: articuloDeLaReceta,
+    rinde: z.enum(['un_producto', 'varios']).default('un_producto'),
+    nombre: textoObligatorio(120),
+    seHace: z.enum(['por_lote', 'al_vender']),
+    version: esquemaVersion,
+  })
+  .refine(({ rinde, articuloId }) => rinde === 'varios' || articuloId !== null, {
+    path: ['articuloId'],
+    message: 'Diga qué produce la receta.',
+  });
 
 export const esquemaPublicacion = z.object({ vigenteDesde: fechaObligatoria() });
 

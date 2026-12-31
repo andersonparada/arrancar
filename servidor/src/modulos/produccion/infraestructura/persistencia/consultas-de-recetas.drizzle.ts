@@ -17,12 +17,13 @@ interface Nombres {
 
 async function nombresDe(versiones: Version[], productoId: string | null): Promise<Nombres> {
   const ingredientes = versiones.flatMap((v) => v.renglones.flatMap((r) => r.articulos));
+  const escritos = [...ingredientes, ...versiones.flatMap((v) => v.productos)];
   const transaccion = transaccionEnCurso();
   const filas = await transaccion
     .select({ id: articulos.id, codigo: articulos.codigo, nombre: articulos.nombre })
     .from(articulos)
-    .where(inArray(articulos.id, [...(productoId ? [productoId] : []), ...ingredientes.map((a) => a.articuloId)]));
-  const unidadIds = [...versiones.map((v) => v.unidadId), ...ingredientes.map((a) => a.unidadId)];
+    .where(inArray(articulos.id, [...(productoId ? [productoId] : []), ...escritos.map((a) => a.articuloId)]));
+  const unidadIds = [...versiones.map((v) => v.unidadId), ...escritos.map((a) => a.unidadId)];
   const deUnidades = unidadIds.length
     ? await transaccion
         .select({ id: unidades.id, nombre: unidades.nombre })
@@ -35,20 +36,24 @@ async function nombresDe(versiones: Version[], productoId: string | null): Promi
   };
 }
 
-function aVersionDto({ recetaId: _r, renglones, ...version }: Version, nombres: Nombres): VersionDto {
+/** El artículo y la unidad de algo escrito en la receta, con sus nombres. */
+const conNombres = <T extends { articuloId: string; unidadId: string }>(escrito: T, nombres: Nombres) => ({
+  ...escrito,
+  articuloCodigo: nombres.articulos.get(escrito.articuloId)?.codigo ?? '',
+  articuloNombre: nombres.articulos.get(escrito.articuloId)?.nombre ?? '',
+  unidadNombre: nombres.unidades.get(escrito.unidadId) ?? '',
+});
+
+function aVersionDto({ recetaId: _r, renglones, productos, ...version }: Version, nombres: Nombres): VersionDto {
   return {
     ...version,
+    productos: productos.map((producto) => conNombres(producto, nombres)),
     unidadNombre: nombres.unidades.get(version.unidadId) ?? '',
     renglones: renglones.map(({ id, articulos: suyos, ...renglon }, posicion) => ({
       ...renglon,
       id: id!,
       orden: posicion + 1,
-      articulos: suyos.map((a) => ({
-        ...a,
-        articuloCodigo: nombres.articulos.get(a.articuloId)?.codigo ?? '',
-        articuloNombre: nombres.articulos.get(a.articuloId)?.nombre ?? '',
-        unidadNombre: nombres.unidades.get(a.unidadId) ?? '',
-      })),
+      articulos: suyos.map((articulo) => conNombres(articulo, nombres)),
     })),
   };
 }

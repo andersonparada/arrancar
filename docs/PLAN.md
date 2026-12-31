@@ -9328,3 +9328,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `inventarios.ajustes.aprobar`, aprueba, anula, corrige el soporte o indica «No se factura» en lo que él registró; queda
   marcado y auditado. Migración Inventarios `0045`, sin permisos ni rutas nuevas. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §6.
+- **2026-12-31 · PRO-8AB (un lote que da varios productos: datos y recetas).** Reparto en `core`; tablas
+  `productos_de_version` y `productos_de_orden` (también para los lotes de un producto, con las mismas cifras), recetas
+  que dan varios productos (guardar, publicar, círculos, «al vender», sin costos) y los dos reportes corregidos.
+  Migraciones Producción `0008` y `0009`; sin permisos ni rutas nuevas. Se une junto con PRO-8c y 8d. Detalle y
+  pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.1.

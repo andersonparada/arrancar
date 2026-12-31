@@ -25,10 +25,9 @@ export class CrearReceta {
       await repositorio.bloquearRecetas();
       await exigirSePuedeHacerAsi(this.dependencias, operador, datos);
       const contenido = montosSegunLaVista(escrita, null, vista);
-      revisarBorrador(contenido, datos.seHace);
-      await revisarConInventario(inventario, operador, { version: contenido, productoId: datos.articuloId });
-      const id = Identificador.nuevo().valor;
-      const receta: Receta = { ...datos, id, rinde: 'un_producto', copiadaDeId: null, activa: true };
+      revisarBorrador(contenido, datos);
+      await revisarConInventario(inventario, operador, { version: contenido, articuloId: datos.articuloId });
+      const receta: Receta = { ...datos, id: Identificador.nuevo().valor, copiadaDeId: null, activa: true };
       const primera: Version = {
         ...contenido,
         ...{ id: Identificador.nuevo().valor, recetaId: receta.id, numero: 1 },

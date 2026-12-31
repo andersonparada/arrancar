@@ -26,12 +26,18 @@ export interface RepositorioDeRecetas {
   grafo(desde: string, exceptoRecetaId: string): Promise<GrafoDeRecetas>;
   /** Los artículos de `articuloIds` que tienen una receta activa que se hace al vender. */
   hechosAlVender(articuloIds: readonly string[]): Promise<string[]>;
+  /** Si el artículo sale de una versión publicada de una receta activa de varios productos. */
+  saleDeUnaDeVarios(articuloId: string): Promise<boolean>;
   /** Si el artículo es ingrediente de una versión publicada de una receta activa. */
   seUsaComoIngrediente(articuloId: string): Promise<boolean>;
 }
 
 /** El contenido de una versión sin su identidad, para copiarla o compararla. */
 export function contenidoDe(version: Version): DatosDeVersion {
-  const { rendimiento, unidadId, manoDeObra, gastosIndirectos, diasDeVida, preparacion, renglones } = version;
-  return { rendimiento, unidadId, manoDeObra, gastosIndirectos, diasDeVida, preparacion, renglones };
+  const { rendimiento, unidadId, manoDeObra, gastosIndirectos, diasDeVida, preparacion } = version;
+  const { rendimientoNormal, renglones, productos } = version;
+  return {
+    ...{ rendimiento, unidadId, manoDeObra, gastosIndirectos, diasDeVida, preparacion },
+    ...{ rendimientoNormal, renglones, productos },
+  };
 }

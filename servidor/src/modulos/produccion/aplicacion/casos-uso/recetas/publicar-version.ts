@@ -1,10 +1,11 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { SinBorrador } from '../../../dominio/errores.js';
+import { FaltaElPrecioDeProducto, SinBorrador } from '../../../dominio/errores.js';
 import {
   articuloDe,
   borradorDe,
   exigirActiva,
   versionVigente,
+  type DatosDeVersion,
   type Receta,
   type Version,
 } from '../../../dominio/receta.js';
@@ -48,9 +49,10 @@ export class PublicarVersion {
       const borrador = borradorDe(versiones);
       if (!borrador) throw new SinBorrador();
       const version = contenidoDe(borrador);
-      revisarPublicacion({ borrador: version, seHace: receta.seHace, versiones, vigenteDesde });
+      revisarPublicacion({ borrador: version, forma: receta, versiones, vigenteDesde });
+      await this.exigirPrecios(version, vista);
       await exigirSePuedeHacerAsi(this.dependencias, operador, receta);
-      await revisarConInventario(inventario, operador, { version, productoId: articuloDe(receta) });
+      await revisarConInventario(inventario, operador, { version, articuloId: receta.articuloId });
       await revisarEncaje(this.dependencias, { receta, version, desde: vigenteDesde });
       const anterior = await consultas.obtener(recetaId);
       await repositorio.publicar(borrador.id, vigenteDesde);
@@ -60,6 +62,14 @@ export class PublicarVersion {
       const publicada = recetaParaVer(await consultas.obtener(recetaId), vista);
       return avisos.length === 0 ? publicada : { ...publicada, avisos };
     });
+  }
+
+  /** Sin el precio de cada producto no hay con qué repartir el costo. */
+  private async exigirPrecios({ productos }: DatosDeVersion, { verCostos }: VistaDeRecetas): Promise<void> {
+    const falta = productos.find((producto) => producto.precioDeReferencia === null);
+    if (!falta) return;
+    const nombres = await this.dependencias.repositorio.nombresDeArticulos([falta.articuloId]);
+    throw new FaltaElPrecioDeProducto(nombres.get(falta.articuloId) ?? 'un producto', verCostos);
   }
 
   /** Lo que se hace al vender no lleva existencia, y sus productos pasan a sacar los ingredientes. */

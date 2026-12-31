@@ -59,7 +59,31 @@ export class RecetaDeVariosProductos extends ReglaDeNegocioInfringida {
   readonly codigo = 'receta_de_varios_productos';
 
   constructor() {
-    super('Esta receta da varios productos: se anota por lote, no se hace al momento de venderlos.');
+    super('Esta receta da varios productos: solo se anota por lote.');
+  }
+}
+
+export class ProductoHechoAlVender extends ReglaDeNegocioInfringida {
+  readonly codigo = 'producto_hecho_al_vender';
+
+  constructor() {
+    super('Algo que sale de esta receta ya se hace al momento de venderlo: no puede ser las dos cosas.');
+  }
+}
+
+export class ProductoDeOtraRecetaPorLote extends ReglaDeNegocioInfringida {
+  readonly codigo = 'producto_de_varios_no_se_hace_al_vender';
+
+  constructor() {
+    super('Este producto ya sale de una receta de varios productos: no se puede hacer al momento de venderlo.');
+  }
+}
+
+export class FaltaElPrecioDeProducto extends ReglaDeNegocioInfringida {
+  readonly codigo = 'falta_precio_de_producto';
+
+  constructor(producto: string, verCostos: boolean) {
+    super(`Falta el precio de ${producto}.${verCostos ? '' : ' Lo pone quien puede ver costos.'}`);
   }
 }
 

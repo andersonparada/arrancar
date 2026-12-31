@@ -37,7 +37,7 @@ function dependenciasDeRecetas(): DependenciasDeRecetas {
 
 /** Solo exporta (importar llega en PRO-1d). */
 const intercambioDeRecetas = (filas: FilasDeRecetas) =>
-  crearIntercambio<FilaDeReceta, never>({
+  crearIntercambio<Partial<FilaDeReceta>, never>({
     nombre: 'Recetas',
     columnas: columnasDeRecetas(),
     validar: validadorDeZod(z.never()),
