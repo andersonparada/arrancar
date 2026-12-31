@@ -9325,3 +9325,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Tras la revisión: a jornal, destajo y mixto se divide entre los días anotados como trabajados, y el recibo avisa
   `comision_asueto_por_periodo` cuando la comisión puede no ser del período de la planilla.
   Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md`, «PL-COM-c: cómo quedó».
+- **31/12/2026. Factura electrónica C18B (FEL-18B).** La nota que la SAT rechaza después de certificada ya no rebaja el
+  IVA, queda por regularizar, se decide con motivo y se puede emitir otra; la rebaja sin devolver pide segunda persona
+  (ajustable) y declarar con notas en trámite o sin decidir pide motivo. A quien no usa certificador no le cambia nada.
+  Migraciones Ventas `0083` y Factura electrónica `0011` y `0012`. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C18B».
