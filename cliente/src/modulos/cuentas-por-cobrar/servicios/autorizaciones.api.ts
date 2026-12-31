@@ -11,7 +11,8 @@ export type AccionAAutorizar =
   | 'exceder_limite'
   | 'aceptar_devolucion'
   | 'cobro_directo_sobre_tope'
-  | 'vender_lote_vencido';
+  | 'vender_lote_vencido'
+  | 'cerrar_sin_factura';
 
 /** Las que autorizan un monto; el lote vencido tiene su propia ventana. */
 export type AccionConMonto = Exclude<AccionAAutorizar, 'vender_lote_vencido'>;

@@ -28,6 +28,7 @@ import AccionesDeLaFicha from './AccionesDeLaFicha.vue';
 import BotonesDeFactura from './BotonesDeFactura.vue';
 import ConstanciaDePago from './ConstanciaDePago.vue';
 import NotasDeDevolucion from './NotasDeDevolucion.vue';
+import RechazadaPorLaSat from './RechazadaPorLaSat.vue';
 import RechazosDeLaFactura from './RechazosDeLaFactura.vue';
 import VentanaDeCorreccion from './VentanaDeCorreccion.vue';
 
@@ -116,6 +117,7 @@ const imprimir = () => window.print();
       @sustituir="sustituir"
       @anular="$emit('anular')"
     />
+    <RechazadaPorLaSat :venta="venta" :factura="factura" :actualizar="actualizar" />
     <div class="space-y-4 print:hidden">
       <DatosDelRegistro :detalles="detallesDeLaVentaCertificada(venta, factura)" />
       <RenglonesDeLaVenta :venta="venta" />

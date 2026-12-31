@@ -4,6 +4,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import AvisosDelLibro from '../componentes/libro/AvisosDelLibro.vue';
+import FacturasDeOtroMes from '../componentes/libro/FacturasDeOtroMes.vue';
 import EmisionesDelPeriodo from '../componentes/libro/EmisionesDelPeriodo.vue';
 import EncabezadoDelLibro from '../componentes/libro/EncabezadoDelLibro.vue';
 import ResumenDelPeriodo from '../componentes/libro/ResumenDelPeriodo.vue';
@@ -47,6 +48,7 @@ const { emision, correccion } = salidas;
           {{ libro.nota }}
         </p>
         <AvisosDelLibro :avisos="libro.avisos" />
+        <FacturasDeOtroMes :lineas="libro.deOtroMes" />
         <EstadoVacio
           v-if="libro.filas.length === 0"
           :icono="BookOpen"

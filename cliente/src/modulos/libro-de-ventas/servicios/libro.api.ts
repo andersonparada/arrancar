@@ -65,6 +65,8 @@ export interface LibroDelPeriodo {
   filas: FilaDelLibro[];
   resumen: ResumenDelLibro;
   avisos: string[];
+  /** Facturas cuyo IVA es de otro mes: fuera de los totales. */
+  deOtroMes?: string[];
 }
 
 /** Una emisión del libro con folios; `sustituida` si hay otra posterior del mismo período. */

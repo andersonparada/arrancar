@@ -19,6 +19,7 @@ export const NOMBRES_DE_ACCION: Record<string, string> = {
   anular_cobro_directo: 'Anuló un cobro directo',
   anular_recibo: 'Anuló un recibo',
   anular_venta: 'Anuló una venta',
+  cerrar_sin_factura: 'Cerró una venta sin factura',
   apagar_funcion: 'Apagó una función',
   asignar: 'Asignó accesos',
   autorizar: 'Autorizó',
