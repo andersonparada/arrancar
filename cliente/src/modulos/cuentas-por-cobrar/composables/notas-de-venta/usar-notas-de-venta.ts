@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { abrirArchivo, guardarArchivo } from '@/modulos/core/utilidades/archivos';
 import type { TipoDeArchivo } from '../../servicios/factura-electronica.api';
 import {
@@ -13,6 +14,8 @@ import {
 import { usarDescarte } from '../factura-electronica/usar-descarte';
 import { usarEsperaDeLaAnulacion } from '../factura-electronica/usar-espera-de-la-anulacion';
 import { confirmacionDeLaNota, hayNotaEnEspera } from './nota-de-venta';
+import { conAutorizacion, usarAutorizacion, type Autorizacion } from '../usar-autorizacion';
+import type { VentaDeLasNotas } from './usar-notas-rechazadas';
 
 /** El PDF o el XML de una nota certificada. */
 function usarArchivosDeNotas(ventaId: string) {
@@ -35,8 +38,10 @@ function usarArchivosDeNotas(ventaId: string) {
 }
 
 /** Revisar en el servidor, confirmar el resumen y pedir. */
-function usarPeticionDeNota(ventaId: string, alPedir: () => Promise<void>) {
+function usarPeticionDeNota(venta: VentaDeLasNotas, alPedir: () => Promise<void>) {
+  const ventaId = venta.id;
   const avisos = usarAvisos();
+  const autorizacion = usarAutorizacion();
   const formulario = usarFormulario();
   const abierta = ref(false);
 
@@ -44,7 +49,7 @@ function usarPeticionDeNota(ventaId: string, alPedir: () => Promise<void>) {
     const revision = await apiNotasDeVenta.revisar(ventaId, nota);
     if (!(await avisos.confirmar(confirmacionDeLaNota(nota, revision)))) return;
     // Si se pierde la respuesta, la nota pudo quedar pedida: se releen antes de dejar pedirla otra vez.
-    const { repetida } = await apiNotasDeVenta.pedir(ventaId, nota).catch(async (error: unknown) => {
+    const { repetida } = await pedirConAutorizacion(autorizacion, { venta, nota }).catch(async (error: unknown) => {
       await alPedir();
       throw error;
     });
@@ -58,7 +63,23 @@ function usarPeticionDeNota(ventaId: string, alPedir: () => Promise<void>) {
   }
 
   const pedir = (nota: NotaPedida) => formulario.enviar(() => revisarYPedir(nota));
-  return { abierta, pedir, ...formulario };
+  return { abierta, pedir, autorizacion, ...formulario };
+}
+
+/** Una rebaja la autoriza otra persona cuando el servidor lo dice. */
+function pedirConAutorizacion(
+  autorizacion: Autorizacion,
+  { venta, nota }: { venta: VentaDeLasNotas; nota: NotaPedida },
+) {
+  return conAutorizacion(
+    (autorizacionId) => apiNotasDeVenta.pedir(venta.id, { ...nota, ...(autorizacionId && { autorizacionId }) }),
+    () =>
+      autorizacion.pedir({
+        ...{ cajaId: venta.cajaId, accion: 'rebajar_venta', monto: nota.monto },
+        rebajaDeVenta: { ventaId: venta.id },
+        resumen: `rebajar ${formatearMonto(nota.monto)} de esta venta`,
+      }),
+  );
 }
 
 /** «No la voy a repetir» sobre una nota rechazada. */
@@ -76,7 +97,8 @@ function usarDescarteDeNota(ventaId: string, alDescartar: () => Promise<void>) {
 }
 
 /** Las notas de una venta certificada; `alCambiar` vuelve a leer la venta cuando una termina o se pide. */
-export function usarNotasDeVenta(ventaId: string, alCambiar: () => Promise<void>) {
+export function usarNotasDeVenta(venta: VentaDeLasNotas, alCambiar: () => Promise<void>) {
+  const ventaId = venta.id;
   const { datos, cargar } = usarCarga<NotasDeLaVenta | null>(
     () => apiNotasDeVenta.deLaVenta(ventaId),
     null,
@@ -87,7 +109,7 @@ export function usarNotasDeVenta(ventaId: string, alCambiar: () => Promise<void>
   watch(esperando, (ahora, antes) => {
     if (antes && !ahora) void alCambiar();
   });
-  const peticion = usarPeticionDeNota(ventaId, async () => {
+  const peticion = usarPeticionDeNota(venta, async () => {
     await cargar();
     await alCambiar();
   });

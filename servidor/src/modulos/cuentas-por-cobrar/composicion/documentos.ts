@@ -103,19 +103,22 @@ export function liberadorDelCargo(auditoria: Auditoria): LiberadorDelCargo {
   });
 }
 
-function atenderOrdenesYAvisos(piezas: PiezasDeLasOrdenes): void {
-  const { guardia, documentos, auditoria } = piezas;
-  const recibir = recibirDocumento(piezas);
-  const movimientos = new MovimientosDeDocumentosDrizzle();
-  const anular = new AnularPorAviso({
-    guardia,
+export function anulacionPorAviso(auditoria: Auditoria): AnularPorAviso {
+  return new AnularPorAviso({
+    guardia: guardiaDeFunciones(),
     liberador: liberadorDelCargo(auditoria),
     funciones: new FuncionesDeLaCarteraDrizzle(),
-    documentos,
-    movimientos,
+    documentos: new RepositorioDeDocumentosDrizzle(),
+    movimientos: new MovimientosDeDocumentosDrizzle(),
     traslados: new TrasladosDeDeudaDrizzle(),
     auditoria,
   });
+}
+
+function atenderOrdenesYAvisos(piezas: PiezasDeLasOrdenes): void {
+  const { guardia, documentos, auditoria } = piezas;
+  const recibir = recibirDocumento(piezas);
+  const anular = anulacionPorAviso(auditoria);
   const eliminar = new EliminarPorAviso({ guardia, documentos });
   const modulo = 'cuentas-por-cobrar';
   mediador.atender(modulo, 'cuentas-por-cobrar.recibir_documento', (documento, operador) =>

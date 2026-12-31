@@ -37,6 +37,11 @@ const PERMISOS_DE_VENTA: DefinicionPermiso[] = [
     descripcion: 'Corregir una factura rechazada o emitirla con la fecha de hoy',
   },
   {
+    clave: `${P}.ventas.cerrar-sin-factura`,
+    requiereModulo: 'facturacion-fel',
+    descripcion: 'Cerrar sin factura válida una venta cuya factura rechazó la SAT, con motivo y constancia',
+  },
+  {
     clave: `${P}.ventas.devolver-dinero-fuera-de-plazo`,
     requiereModulo: 'facturacion-fel',
     descripcion: 'Entregar dinero al devolver de una factura a consumidor final que ya no se puede anular',

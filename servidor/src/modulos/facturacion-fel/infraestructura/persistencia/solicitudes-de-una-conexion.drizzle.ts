@@ -31,6 +31,7 @@ const rechazadaSinResolver = and(
     and(
       eq(solicitudes.aceptacion, 'rechazada'),
       isNull(solicitudes.anuladoEn),
+      isNull(solicitudes.rechazoResuelto),
       sql`not ${hayPosterior(sql`n.estado = 'certificada'`)}`,
     ),
     and(eq(solicitudes.estado, 'rechazada'), isNull(solicitudes.atendidaEn), sql`not ${hayPosterior(sql`true`)}`),

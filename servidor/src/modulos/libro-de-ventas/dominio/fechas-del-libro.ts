@@ -6,6 +6,16 @@ export function primerDiaDelMes(fecha: string): string {
   return `${fecha.slice(0, 7)}-01`;
 }
 
+/**
+ * El mes en que se debe el IVA: el de la fecha de emisión, salvo que la venta se haya entregado en un mes anterior (la
+ * factura que se certificó tarde). Nunca uno posterior.
+ */
+export function periodoDelImpuesto(fechaDeEmision: string, fechaDelImpuesto?: string | null): string {
+  const emision = primerDiaDelMes(fechaDeEmision);
+  const impuesto = fechaDelImpuesto ? primerDiaDelMes(fechaDelImpuesto) : emision;
+  return impuesto < emision ? impuesto : emision;
+}
+
 /** Primer día del mes que queda `meses` después del de la fecha: `2026-11-20` + 2 → `2027-01-01`. */
 export function sumarMeses(fecha: string, meses: number): string {
   const indice = anioDe(fecha) * 12 + (Number(fecha.slice(5, 7)) - 1) + meses;

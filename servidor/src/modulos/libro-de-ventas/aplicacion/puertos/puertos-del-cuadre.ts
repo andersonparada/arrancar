@@ -1,3 +1,4 @@
+import type { FacturaDeOtroMes } from '../../dominio/libro/factura-de-otro-mes.js';
 import type {
   DocumentoSinDte,
   DteConDocumento,
@@ -17,6 +18,8 @@ export interface ResumenDeLaCarga {
  * lista trae las primeras filas y el total.
  */
 export interface ConsultasDelCuadre {
+  /** Las del mes del impuesto distinto al de la factura, vistas desde `periodo`. */
+  facturasDeOtroMes(periodo: string): Promise<FacturaDeOtroMes[]>;
   resumenDeLaCarga(periodo: string): Promise<ResumenDeLaCarga>;
   /** DTE vigentes en la SAT que siguen pendientes o descartados, o cuyo registro se anuló o quedó en otro mes. */
   sinRegistrar(periodo: string): Promise<SeccionDelCuadre<DteSinRegistrar>>;

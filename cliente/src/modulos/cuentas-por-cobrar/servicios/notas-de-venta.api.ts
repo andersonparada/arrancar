@@ -12,6 +12,8 @@ export interface NotaDeVenta {
   motivo: string;
   interes: boolean;
   estado: 'en_tramite' | 'hecha' | 'rechazada';
+  /** La SAT la rechazó después de certificada. */
+  rechazadaPorLaSat?: boolean;
   rechazo: string | null;
   documento: string | null;
   tienePdf: boolean;
@@ -43,6 +45,8 @@ export interface NotaPedida {
   lineaId: string | null;
   /** Una por cada vez que se abre la ventana: repetir el envío no pide otra nota. */
   claveDeIdempotencia: string;
+  /** La de la segunda persona, cuando la rebaja la pide. */
+  autorizacionId?: string;
 }
 
 export interface RevisionDeNota {
@@ -50,6 +54,7 @@ export interface RevisionDeNota {
   total: string;
   iva: string;
   avisos: string[];
+  pideSegundaPersona?: boolean;
 }
 
 const rutaDe = (ventaId: string) => `/cuentas-por-cobrar/ventas/${ventaId}/notas`;

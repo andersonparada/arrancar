@@ -22,6 +22,7 @@ import {
   restriccionesDeTextos,
   restriccionesDeValores,
 } from './documentos.restricciones.js';
+import { restriccionesDeOtroMes } from './documentos.restricciones-de-otro-mes.js';
 import { restriccionesDeMontos, restriccionesDeNotas } from './documentos.restricciones-de-montos.js';
 import { esquemaLibroDeVentas } from './esquema.tablas.js';
 
@@ -57,6 +58,11 @@ export const documentos = esquemaLibroDeVentas.table(
     localidadId: uuid(),
     fechaEmision: date().notNull(),
     periodo: date().notNull(),
+    /** La factura de otro mes que sustituyó a la que la SAT rechazó: el documento conserva su mes y sus montos. */
+    sustitutaSerie: text(),
+    sustitutaNumero: text(),
+    sustitutaAutorizacionFel: uuid(),
+    sustitutaFecha: date(),
     /** El régimen de la empresa en el mes del documento, copiado al registrar (no cambia después). */
     regimenIvaDeLaEmpresa: text().$type<RegimenDeIva>().notNull(),
     regimenIsrDeLaEmpresa: text().$type<RegimenDeIsr>(),
@@ -105,6 +111,7 @@ export const documentos = esquemaLibroDeVentas.table(
     ...restriccionesDeTextos(t),
     ...restriccionesDeReceptor(t),
     ...restriccionesDeMontos(t),
+    ...restriccionesDeOtroMes(t),
     ...restriccionesDeNotas(t),
     ...restriccionesDeAnulacion(t),
     ...llavesDeDocumento(t),

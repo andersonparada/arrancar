@@ -43,7 +43,15 @@ export interface VentasQueSeReemiten {
 export interface VentaCertificadaPorSustituir {
   estado: 'vigente' | 'anulada';
   estadoFiscal: string;
+  cajaId: string;
+  totalCentavos: number;
+  fechaDeEntrega: string | null;
+  /** Ya se cerró sin factura válida. */
+  cerradaSinFactura: boolean;
   certificacion: {
+    id: string;
+    tipoDte: string;
+    nitDelEmisor: string;
     solicitudId: string | null;
     estadoSat: string;
     fechaDeEmision: string;
@@ -54,6 +62,8 @@ export interface VentaCertificadaPorSustituir {
 export interface VentasQueSeSustituyen {
   /** `for update`; `null` si no existe o no se ve. */
   tomarParaSustituir(ventaId: string): Promise<VentaCertificadaPorSustituir | null>;
+  /** La venta pasa a la sustituta hecha fuera del sistema: queda como una factura transcrita. */
+  sustituirPorExterna(ventaId: string, datos: { certificacionId: string; numeroDeFactura: string }): Promise<void>;
   /** La venta pasa a la certificación de la sustituta. */
   sustituirCertificacion(
     ventaId: string,

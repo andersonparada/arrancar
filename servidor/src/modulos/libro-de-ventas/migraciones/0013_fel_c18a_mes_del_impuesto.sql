@@ -1,0 +1,17 @@
+ALTER TABLE "libro_de_ventas"."documentos" DROP CONSTRAINT "documentos_periodo_es_el_mes_de_emision";--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."documentos" DROP CONSTRAINT "documentos_causa_valida";--> statement-breakpoint
+DROP INDEX "libro_de_ventas"."documentos_serie_y_numero_unicos";--> statement-breakpoint
+DROP INDEX "libro_de_ventas"."documentos_autorizacion_fel_unica";--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."documentos" ADD COLUMN "sustituta_serie" text;--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."documentos" ADD COLUMN "sustituta_numero" text;--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."documentos" ADD COLUMN "sustituta_autorizacion_fel" uuid;--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."documentos" ADD COLUMN "sustituta_fecha" date;--> statement-breakpoint
+CREATE UNIQUE INDEX "documentos_sustituta_unica" ON "libro_de_ventas"."documentos" USING btree ("empresa_id","sustituta_autorizacion_fel") WHERE "libro_de_ventas"."documentos"."sustituta_autorizacion_fel" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX "documentos_serie_y_numero_unicos" ON "libro_de_ventas"."documentos" USING btree ("empresa_id",coalesce("tipo_dte", "tipo"),coalesce("serie", ''),"numero") WHERE ("libro_de_ventas"."documentos"."causa_de_anulacion" is null or "libro_de_ventas"."documentos"."causa_de_anulacion" in ('fel_anulada_en_la_sat', 'rechazada_por_la_sat'));--> statement-breakpoint
+CREATE UNIQUE INDEX "documentos_autorizacion_fel_unica" ON "libro_de_ventas"."documentos" USING btree ("empresa_id","autorizacion_fel") WHERE "libro_de_ventas"."documentos"."autorizacion_fel" is not null and ("libro_de_ventas"."documentos"."causa_de_anulacion" is null or "libro_de_ventas"."documentos"."causa_de_anulacion" in ('fel_anulada_en_la_sat', 'rechazada_por_la_sat'));--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."documentos" ADD CONSTRAINT "documentos_sustituta_completa" CHECK (num_nonnulls("libro_de_ventas"."documentos"."sustituta_serie", "libro_de_ventas"."documentos"."sustituta_numero", "libro_de_ventas"."documentos"."sustituta_autorizacion_fel", "libro_de_ventas"."documentos"."sustituta_fecha") = 0
+      or (num_nonnulls("libro_de_ventas"."documentos"."sustituta_serie", "libro_de_ventas"."documentos"."sustituta_numero", "libro_de_ventas"."documentos"."sustituta_autorizacion_fel", "libro_de_ventas"."documentos"."sustituta_fecha") = 4
+        and "libro_de_ventas"."documentos"."sustituta_fecha" >= "libro_de_ventas"."documentos"."fecha_emision"));--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."documentos" ADD CONSTRAINT "documentos_periodo_es_el_mes_de_emision" CHECK ("libro_de_ventas"."documentos"."periodo" = date_trunc('month', "libro_de_ventas"."documentos"."fecha_emision")::date
+      or ("libro_de_ventas"."documentos"."modulo_de_origen" is not null and "libro_de_ventas"."documentos"."periodo" < date_trunc('month', "libro_de_ventas"."documentos"."fecha_emision")::date));--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."documentos" ADD CONSTRAINT "documentos_causa_valida" CHECK ("libro_de_ventas"."documentos"."causa_de_anulacion" is null or "libro_de_ventas"."documentos"."causa_de_anulacion" in ('fel_anulada_en_la_sat', 'error_de_captura', 'no_corresponde_a_la_empresa', 'rechazada_por_la_sat'));

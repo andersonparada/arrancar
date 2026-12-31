@@ -57,3 +57,22 @@ export function usarNotasDeLaVenta(ventaId: string) {
 
   return { notaEnCurso, bajarNota };
 }
+
+/** La constancia con que se cerró sin factura válida. */
+export function usarConstanciaDelCierre(ventaId: string) {
+  const avisos = usarAvisos();
+  const bajando = ref(false);
+
+  async function bajar(): Promise<void> {
+    bajando.value = true;
+    try {
+      await guardarArchivo(await apiFacturaElectronica.descargarConstanciaDelCierre(ventaId));
+    } catch (error) {
+      avisos.error(error instanceof Error ? error.message : 'No se pudo bajar la constancia.');
+    } finally {
+      bajando.value = false;
+    }
+  }
+
+  return { bajando, bajar };
+}

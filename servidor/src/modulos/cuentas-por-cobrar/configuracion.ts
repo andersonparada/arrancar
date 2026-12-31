@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { CONFIGURACION_DE_CARTERA } from './configuracion-de-cartera.js';
 import { AVISO_DE_ANULACION } from './configuracion-del-aviso-de-anulacion.js';
+import { REBAJA_SIN_DEVOLVER } from './configuracion-de-rebajas.js';
 import { CONFIGURACION_DE_INTERESES } from './configuracion-de-intereses.js';
 import { AYUDA_DE_PRESCRIPCION } from './dominio/reportes-de-cartera/prescripcion.js';
 
@@ -203,6 +204,7 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
 export const configuracionDeCuentasPorCobrar: readonly DefinicionConfiguracion[] = [
   ...CONTROLES_DE_EMPRESA,
   ...CONTROLES_DE_DEVOLUCION,
+  REBAJA_SIN_DEVOLVER,
   ...TOPES_DE_INSTALACION,
   AVISO_DE_ANULACION,
   ...CONFIGURACION_DE_CARTERA,

@@ -1,3 +1,4 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { atenderElCambioDeCertificador } from './cambio-de-certificador.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
@@ -29,9 +30,10 @@ import {
 import { lectorDeFacturaElectronica } from './factura-electronica.js';
 import { CorregirFactura } from '../aplicacion/casos-uso/ventas/corregir-factura.js';
 import { SustituirFactura } from '../aplicacion/casos-uso/ventas/sustituir-factura.js';
-import { RECURSO_DE_LA_SOLICITUD } from '../aplicacion/apoyo/ventas/certificador/certificacion-de-la-venta.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
 import { rutasVentas } from '../http/ventas.rutas.js';
+import { rutasDeRechazadas } from '../http/ventas-rechazadas.rutas.js';
+import { casosDeRechazada, dependenciasDeRechazada } from './rechazadas.js';
 import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
 import { ModuloDeFacturasEnRegistro, ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { ProduccionEnMediador } from '../infraestructura/produccion-en-mediador.js';
@@ -61,6 +63,7 @@ import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consul
 import { ConsultasDePagosEnCajaDrizzle } from '../infraestructura/persistencia/consultas-de-pagos-en-caja.drizzle.js';
 import { DeudaPorClaseDrizzle } from '../infraestructura/persistencia/deuda-por-clase.drizzle.js';
 import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numerador-de-recibos.drizzle.js';
+import { NotasRechazadasDrizzle } from '../infraestructura/persistencia/notas-rechazadas.drizzle.js';
 import { RepositorioDePedidosDrizzle } from '../infraestructura/persistencia/repositorio-de-pedidos.drizzle.js';
 import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 import { VentasEnCarteraDrizzle } from '../infraestructura/persistencia/ventas-en-cartera.drizzle.js';
@@ -71,9 +74,8 @@ import { RepositorioDeAjustesDeConteoDrizzle } from '../infraestructura/persiste
 import { dependenciasDeAnular } from './anulacion-de-ventas.js';
 import { guardiaDeFunciones } from './funciones.js';
 import { RECURSO_DE_NOTAS_DE_VENTA } from '../aplicacion/apoyo/notas-de-venta/dependencias.js';
-import { confirmacionDeNotasDeVenta } from './notas-de-venta.js';
 import { RECURSO_DE_LA_NOTA } from '../aplicacion/apoyo/devoluciones-de-venta/certificada/dependencias.js';
-import { confirmacionDeNotas } from './devoluciones-de-venta.js';
+import { atenderLasNotas } from './avisos-de-notas.js';
 import { cobrosConReserva } from './intereses.js';
 
 /** La cartera de clientes de las ventas al fiado, mixtas y de pedidos. */
@@ -146,26 +148,14 @@ const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({
   documentosDeCartera: new RepositorioDeDocumentosDrizzle(),
 });
 
-/** La SAT rechazó lo que certificó una venta: su certificación queda marcada (FEL-C13). */
-function atenderAceptacion(): void {
-  const certificaciones = new CertificacionesDeVentasDrizzle();
-  mediador.escuchar('cuentas-por-cobrar', 'facturacion-fel.aceptacion_resuelta', (aviso) =>
-    aviso.recurso === RECURSO_DE_LA_SOLICITUD && aviso.aceptacion === 'rechazada'
-      ? certificaciones.rechazarPorLaSat(aviso.solicitudId)
-      : Promise.resolve(),
-  );
-}
-
 function atenderLasCertificadas(dependencias: DependenciasDeVentas): void {
-  atenderAceptacion();
+  const nota = atenderLasNotas();
   atenderElCambioDeCertificador();
   const registro = registroDeVentasCertificadas(dependencias);
   const anulacion = new ConfirmarAnulacionCertificada(dependenciasDeAnular(dependencias));
-  const nota = confirmacionDeNotas();
-  const notaDeVenta = confirmacionDeNotasDeVenta();
   mediador.escuchar('cuentas-por-cobrar', 'facturacion-fel.solicitud_resuelta', (aviso, operador) => {
-    if (aviso.recurso === RECURSO_DE_LA_NOTA) return nota.ejecutar(operador, aviso);
-    if (aviso.recurso === RECURSO_DE_NOTAS_DE_VENTA) return notaDeVenta.ejecutar(operador, aviso);
+    if (aviso.recurso === RECURSO_DE_LA_NOTA || aviso.recurso === RECURSO_DE_NOTAS_DE_VENTA)
+      return nota(operador, aviso);
     return aviso.operacion === 'anular' ? anulacion.ejecutar(operador, aviso) : registro.ejecutar(operador, aviso);
   });
 }
@@ -175,6 +165,20 @@ const casosDeReemision = (dependencias: DependenciasDeVentas) => ({
   corregirFactura: new CorregirFactura(dependenciasDeCorreccion(dependencias)),
   sustituirFactura: new SustituirFactura(dependenciasDeSustituir(dependencias)),
 });
+
+const conLasRechazadas =
+  (ventas: FastifyPluginAsyncZod, dependencias: DependenciasDeVentas): FastifyPluginAsyncZod =>
+  async (app) => {
+    await app.register(ventas);
+    await app.register(rutasDeRechazadas(casosDeRechazada(dependencias)));
+  };
+
+const anulacionDeVentas = (dependencias: DependenciasDeVentas): AnularVenta =>
+  new AnularVenta({
+    ...dependenciasDeAnular(dependencias),
+    rechazadas: dependenciasDeRechazada(),
+    notasRechazadas: new NotasRechazadasDrizzle(),
+  });
 
 /** Raíz de composición de las ventas. */
 export function rutasDeVentas() {
@@ -189,7 +193,7 @@ export function rutasDeVentas() {
     ...casosDeReemision(dependencias),
     entregar: new EntregarVenta({ ...conPedidos, certificacion: certificacionDeVentas(dependencias) }),
     recibos: new ObtenerRecibosDeVenta(dependencias),
-    anular: new AnularVenta(dependenciasDeAnular(dependencias)),
+    anular: anulacionDeVentas(dependencias),
     paraAnular: new ObtenerDatosParaAnularVenta(dependenciasDeAnular(dependencias)),
     obtener: new ObtenerVenta({ ...dependencias, facturaElectronica: lectorDeFacturaElectronica() }),
     listar: new ListarVentas({ guardia: dependencias.guardia, lista: new ConsultasDeVentasDrizzle() }),
@@ -200,5 +204,5 @@ export function rutasDeVentas() {
     }),
   };
   atenderLasCertificadas(dependencias);
-  return rutasVentas(new VentasControlador(casos));
+  return conLasRechazadas(rutasVentas(new VentasControlador(casos)), dependencias);
 }

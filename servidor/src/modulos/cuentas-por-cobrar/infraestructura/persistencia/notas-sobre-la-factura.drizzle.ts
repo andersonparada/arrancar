@@ -6,6 +6,7 @@ import { lineasDeDocumento } from '../../../libro-de-ventas/infraestructura/pers
 import type { NotasSobreLaFactura } from '../../aplicacion/puertos/puertos-de-notas-de-venta.js';
 import type { ClaseFiscalDeProducto } from '../../dominio/producto.js';
 import type { SumasDeLaFactura } from '../../dominio/tope-de-rebajas.js';
+import { notasRechazadasPorLaSat } from './notas-rechazadas.tablas.js';
 
 /** El total del documento o, si se pide una clase fiscal, el de sus líneas de esa clase. */
 const montoDe = (claseFiscal?: ClaseFiscalDeProducto) =>
@@ -17,6 +18,15 @@ const montoDe = (claseFiscal?: ClaseFiscalDeProducto) =>
 
 const sumaDe = (monto: SQL, condicion: SQL) =>
   sql<string>`coalesce(sum(${monto}) filter (where ${condicion}), 0)::text`;
+
+/**
+ * La nota de crédito o de abono que la SAT rechazó ya no está vigente en el Libro, pero al cliente se le sigue
+ * rebajando mientras no se vuelva a cobrar ni la reemplace otra.
+ */
+const rechazadaSinResolver = sql`exists (select 1 from ${notasRechazadasPorLaSat} r
+  where r.documento_de_libro_id = ${documentos.id} and r.empresa_id = ${documentos.empresaId}
+    and r.sin_rebajar_en is not null and r.nueva_certificacion_id is null
+    and (r.decision is null or r.decision = 'mantener'))`;
 
 /** Lee del Libro de ventas; la seguridad por empresa (RLS) limita lo que se ve. */
 export class NotasSobreLaFacturaDrizzle implements NotasSobreLaFactura {
@@ -32,7 +42,7 @@ export class NotasSobreLaFacturaDrizzle implements NotasSobreLaFactura {
       .where(
         and(
           or(eq(documentos.id, documentoDeLaFacturaId), eq(documentos.documentoAfectadoId, documentoDeLaFacturaId)),
-          eq(documentos.estado, 'vigente'),
+          or(eq(documentos.estado, 'vigente'), rechazadaSinResolver),
         ),
       );
     return {

@@ -123,7 +123,14 @@ const datosDelFormulario = (edicion: DeclaracionEnEdicion): DatosDeDeclaracion =
   ...(edicion.motivo.trim() && { motivo: edicion.motivo.trim() }),
 });
 
-const PIDEN_MOTIVO = ['ventas_sin_factura', 'facturas_rechazadas', 'facturas_sin_confirmar', 'anulaciones_en_tramite'];
+const PIDEN_MOTIVO = [
+  'ventas_sin_factura',
+  'facturas_rechazadas',
+  'facturas_sin_confirmar',
+  'anulaciones_en_tramite',
+  'notas_en_tramite',
+  'notas_rechazadas_sin_decidir',
+];
 
 /** Lo pendiente de factura electrónica que obliga a decir por qué se declara así. */
 export const pendientesQuePidenMotivo = (revision: readonly { codigo: string; mensaje: string }[]): string[] =>

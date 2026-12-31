@@ -159,7 +159,8 @@ export type AccionAutorizable =
   | 'devolver_con_aprobacion'
   | 'corregir_deposito'
   | 'devolver_venta'
-  | 'anular_devolucion_de_venta';
+  | 'anular_devolucion_de_venta'
+  | 'rebajar_venta';
 
 export interface AutorizacionSolicitada {
   cajaId: string;
@@ -172,6 +173,8 @@ export interface AutorizacionSolicitada {
   cobroDirecto?: CobroDirectoPorAutorizar | undefined;
   /** La devolución de una venta tal como se va a registrar: la huella y el monto los calcula el servidor. */
   devolucionDeVenta?: (DevolucionPedidaDeVenta & { ventaId: string }) | undefined;
+  /** La venta que se rebaja sin devolver; el monto va en `monto`. */
+  rebajaDeVenta?: { ventaId: string } | undefined;
   /** La corrección de un depósito tal como se va a hacer. */
   correccionDeDeposito?: (SolicitudDeCorreccionDeDeposito & { depositoId: string }) | undefined;
 }

@@ -59,6 +59,8 @@ export class AnulacionDeLaFacturaDeVenta {
     { factura, motivo, fecha }: { factura: AnulacionDeFactura; motivo: string; fecha: string },
   ): Promise<void> {
     const { certificaciones } = this.piezas;
+    // La certificación se queda como rechazada.
+    if (factura.causa === 'rechazada_por_la_sat') return Promise.resolve();
     if (factura.causa === 'error_de_captura') return certificaciones.descartar(id);
     return certificaciones.anotarAnulacionEnLaSat(id, { fecha, motivo });
   }

@@ -48,6 +48,10 @@ export class ConsultasDelLibroEnMemoria implements ConsultasDelLibro {
   ventasDelAnio = 0;
   retencionesDeIva = 0;
 
+  async facturasDeOtroMes() {
+    return [];
+  }
+
   async documentosDelPeriodo() {
     return this.documentos;
   }

@@ -31,7 +31,7 @@ const usuario = ref('');
 const contrasena = ref('');
 const faltantes = crearErrores();
 
-const TEXTOS: Record<AccionConMonto, { titulo: string; explicacion: string }> = {
+const TEXTOS: Record<AccionConMonto, { titulo: string; explicacion: string; quien?: string }> = {
   descuento: {
     titulo: 'Autorizar el descuento',
     explicacion: 'Este descuento o rebaja de precio pasa de lo que usted puede dar sin permiso.',
@@ -55,6 +55,12 @@ const TEXTOS: Record<AccionConMonto, { titulo: string; explicacion: string }> = 
   anular_venta: {
     titulo: 'Autorizar la anulación',
     explicacion: 'Una venta no se anula sin que otra persona lo autorice.',
+  },
+  cerrar_sin_factura: {
+    titulo: 'Autorizar el cierre sin factura',
+    explicacion: 'La venta queda para siempre sin factura válida.',
+    quien:
+      'Pida a otra persona con permiso que escriba aquí su usuario y contraseña. Solo el dueño de la empresa puede autorizarlo él mismo.',
   },
 };
 
@@ -100,8 +106,10 @@ function autorizar(): void {
       <p v-if="accion" class="text-sm text-tierra-600 dark:text-tierra-300" role="note">
         <template v-if="puedeSerUsted(accion)">{{ quien?.texto ?? SIN_SABER_QUIEN_AUTORIZA }}</template>
         <template v-else>
-          Pida a un encargado con permiso que escriba aquí su usuario y contraseña. Los suyos no sirven: tiene que ser
-          otra persona.
+          {{
+            TEXTOS[accion].quien ??
+            'Pida a un encargado con permiso que escriba aquí su usuario y contraseña. Los suyos no sirven: tiene que ser otra persona.'
+          }}
         </template>
       </p>
       <template v-if="!bloqueada">

@@ -1,3 +1,4 @@
+import { NotasRechazadasDrizzle } from '../infraestructura/persistencia/notas-rechazadas.drizzle.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
@@ -13,6 +14,9 @@ import { AjustesDeFacturasEnConfiguracion } from '../infraestructura/ajustes-de-
 import { FacturasDeLasNotasEnMediador } from '../infraestructura/facturas-de-las-notas-en-mediador.js';
 import { ModulosDeLaCertificacionEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { OrdenesDeFacturaEnMediador } from '../infraestructura/ordenes-de-facturas-en-mediador.js';
+import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
+import { ConsultasDeAccesosACajasDrizzle } from '../infraestructura/persistencia/consultas-de-accesos-a-cajas.drizzle.js';
+import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/consultas-de-autorizantes.drizzle.js';
 import { CertificacionesDeVentasDrizzle } from '../infraestructura/persistencia/certificaciones-de-ventas.drizzle.js';
 import {
   ClientesDeFacturasDrizzle,
@@ -38,16 +42,28 @@ const cartera = () => ({
   saldoMarcado: new SaldosDeDevolucionesDeVentaDrizzle(),
 });
 
+const segundaPersona = () => ({
+  autorizaciones: new AutorizacionesDeCajaDrizzle(),
+  accesos: new ConsultasDeAccesosACajasDrizzle(),
+  autorizantes: new ConsultasDeAutorizantesDrizzle(),
+});
+
+const notasGuardadas = () => ({
+  notas: new NotasDeVentaDrizzle(),
+  rechazadasPorLaSat: new NotasRechazadasDrizzle(),
+});
+
 function dependencias(): DependenciasDeNotasDeVenta {
   const { auditoria, reloj, unidadDeTrabajo } = dependenciasCompartidas();
   const certificaciones = new CertificacionesDeVentasDrizzle();
   return {
     ...{ auditoria, reloj, unidadDeTrabajo, certificaciones, permisosDeUsuario },
+    ...segundaPersona(),
+    ...notasGuardadas(),
     certificacionesDelCertificador: certificaciones,
     guardia: guardiaDeFunciones(),
     ahora: () => new Date(),
     modulos: new ModulosDeLaCertificacionEnRegistro(),
-    notas: new NotasDeVentaDrizzle(),
     notasSobreLaFactura: new NotasSobreLaFacturaDrizzle(),
     ventas: new RepositorioDeDevolucionesDeVentaDrizzle(),
     porCertificar: new VentaPorCertificarDrizzle(),

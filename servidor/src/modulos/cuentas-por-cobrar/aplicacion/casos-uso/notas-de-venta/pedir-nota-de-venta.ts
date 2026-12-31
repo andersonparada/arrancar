@@ -5,6 +5,7 @@ import { RECURSO_DE_NOTAS_DE_VENTA } from '../../apoyo/notas-de-venta/dependenci
 import { pedidoDeLaNota } from '../../apoyo/notas-de-venta/documento-de-la-nota.js';
 import { huellaDeLaNota } from '../../apoyo/notas-de-venta/huella-de-la-nota.js';
 import { prepararLaNota, type NotaPreparada } from '../../apoyo/notas-de-venta/preparar-la-nota.js';
+import { exigirSegundaPersona } from '../../apoyo/notas-de-venta/segunda-persona.js';
 import type { PedidoDeNotaDeVenta, RevisionDeNotaDeVentaDto } from '../../dto/nota-de-venta.dto.js';
 import { ClaveDeIdempotenciaReutilizada } from '../../errores-de-ventas.js';
 import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
@@ -59,6 +60,8 @@ export class PedirNotaDeVenta extends CasoDeUsoConFuncion<PedidoDeNotaDeVenta, N
     const previa = await this.laYaPedida(pedido);
     if (previa) return { id: previa, avisos: [], repetida: true };
     const preparada = await prepararLaNota(this.dependencias, operador, { pedido, asignaciones });
+    const autorizacionId = pedido.autorizacionId ?? null;
+    await exigirSegundaPersona(this.dependencias, operador, { preparada, autorizacionId });
     await this.cerrarLasRechazadas(operador, pedido.ventaId);
     const id = crypto.randomUUID();
     await this.encolarYGuardar(operador, { id, pedido, preparada });

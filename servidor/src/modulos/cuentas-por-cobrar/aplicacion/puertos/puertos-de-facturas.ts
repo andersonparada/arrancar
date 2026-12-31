@@ -5,6 +5,7 @@ import type {
   FacturaDeUnaVentaRegistrada,
   NotaDeUnaVenta,
   TiposDeFacturaEnLaFecha,
+  RevisionDelMesDelImpuesto,
   SustitucionDeFactura,
 } from '../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 
@@ -34,4 +35,9 @@ export interface OrdenesDeNotas {
 /** La numeración nueva del documento cuya factura rechazó la SAT. */
 export interface OrdenesDeSustitucion {
   sustituir(operador: Operador, datos: SustitucionDeFactura): Promise<{ serie: string; numero: string }>;
+}
+
+export interface RevisionDelMes {
+  /** Antes de emitir en un mes posterior al del impuesto. @throws CambioDeRegimenEntreMeses */
+  revisarMesDelImpuesto(operador: Operador, datos: RevisionDelMesDelImpuesto): Promise<{ hayServicios: boolean }>;
 }

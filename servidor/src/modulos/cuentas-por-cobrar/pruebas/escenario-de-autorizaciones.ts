@@ -54,6 +54,7 @@ export class EscenarioDeAutorizaciones {
     autorizaciones: this.autorizaciones,
     permisosDeUsuario: this.permisos,
     ventas: { bloquearParaAnular: async () => null, pagosPorAnular: async () => [] },
+    ventasPorRebajar: { leerVenta: async () => null },
     anulacionDirecta: { quienesVendieronOCobraron: async () => [] },
     ...SIN_DEPOSITOS,
     entorno: { bancosActivo: async () => false },

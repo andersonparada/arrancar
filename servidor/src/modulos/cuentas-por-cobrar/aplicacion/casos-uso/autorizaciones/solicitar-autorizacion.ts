@@ -22,6 +22,7 @@ import { conLaAnulacionDeVenta } from '../../apoyo/autorizaciones/operacion-con-
 import { conLaCorreccionDeDeposito } from '../../apoyo/autorizaciones/operacion-con-correccion-de-deposito.js';
 import { conElCobroDirecto } from '../../apoyo/autorizaciones/operacion-con-cobro-directo.js';
 import { conLaDevolucion } from '../../apoyo/autorizaciones/operacion-con-devolucion.js';
+import { conLaRebaja } from '../../apoyo/autorizaciones/operacion-con-rebaja.js';
 import { conLaDevolucionDeVenta } from '../../apoyo/autorizaciones/operacion-con-devolucion-de-venta.js';
 import { conLoVencido } from '../../apoyo/autorizaciones/operacion-con-vencidos.js';
 import { escribePrecioEn } from '../../apoyo/ventas/permiso-del-precio.js';
@@ -106,7 +107,8 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<
     const conDirecto = await conElCobroDirecto(reloj, operador, await conLoVencido(vencidos, operador, pedido));
     const corregida = await conLaCorreccionDeDeposito(this.dependencias, operador, conDirecto);
     const devuelta = await conLaDevolucionDeVenta(this.dependencias.devolucionesDeVenta, operador, corregida);
-    return conLaAnulacionDeVenta(this.dependencias, operador, devuelta);
+    const rebajada = await conLaRebaja(this.dependencias.ventasPorRebajar, devuelta);
+    return conLaAnulacionDeVenta(this.dependencias, operador, rebajada);
   }
 
   /** La excepción del dueño: se autoriza a sí mismo ciertas devoluciones. */

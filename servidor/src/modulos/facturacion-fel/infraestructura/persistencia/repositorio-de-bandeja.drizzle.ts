@@ -50,7 +50,7 @@ const columnas = {
   tieneConstancia: conConstancia,
   anulada: sql<boolean>`${s.anuladoEn} is not null`,
   entregada: sql<boolean>`${s.entregadaAlDuenoEn} is not null`,
-  sustituida: sql<boolean>`${s.sustituidaEn} is not null`,
+  sustituida: sql<boolean>`${s.sustituidaEn} is not null or ${s.rechazoResuelto} is not null`,
   atendida: sql<boolean>`${s.atendidaEn} is not null`,
 };
 
@@ -71,8 +71,8 @@ const sinTerminar = () =>
   or(
     inArray(s.estado, ['pendiente', 'enviando', 'incierta', 'recibida', 'en_revision']),
     // La sustituida ya no pide nada: la que la reemplaza va por su cuenta.
-    and(eq(s.aceptacion, 'rechazada'), isNull(s.sustituidaEn)),
-    and(isNotNull(s.motivoDeLaSat), isNull(s.sustituidaEn)),
+    and(eq(s.aceptacion, 'rechazada'), isNull(s.sustituidaEn), isNull(s.rechazoResuelto)),
+    and(isNotNull(s.motivoDeLaSat), isNull(s.sustituidaEn), isNull(s.rechazoResuelto)),
     and(
       eq(s.clase, 'documento'),
       or(

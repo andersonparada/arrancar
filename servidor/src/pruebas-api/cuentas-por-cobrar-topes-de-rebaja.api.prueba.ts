@@ -9,7 +9,11 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { configurarEmpresa } from './soporte/escenario-de-documentos.js';
 import { darPorEntregadas } from './ventas-anular-certificada.soporte.js';
 import { crearProducto } from './ventas-con-descarga.soporte.js';
-import { FORMAS_CON_CERTIFICADOR, type EscenarioConCertificador } from './ventas-con-certificador.soporte.js';
+import {
+  FORMAS_CON_CERTIFICADOR,
+  sinSegundaPersonaEnLasRebajas,
+  type EscenarioConCertificador,
+} from './ventas-con-certificador.soporte.js';
 import { tramiteDe } from './ventas-devolver-certificada.soporte.js';
 import { conCertificador, usarDevolucionesCertificadas } from './ventas-devolver-certificada.escenario.js';
 import { VENTAS } from './ventas-y-cobros.soporte.js';
@@ -28,6 +32,7 @@ let e: EscenarioConCertificador;
 beforeAll(async () => {
   certificadas.motorNuevo();
   e = await certificadas.preparar('topesderebaja');
+  await sinSegundaPersonaEnLasRebajas(entorno, e.cuenta.empresaId);
 });
 
 const notasDe = (ventaId: string) => `${VENTAS}/${ventaId}/notas`;

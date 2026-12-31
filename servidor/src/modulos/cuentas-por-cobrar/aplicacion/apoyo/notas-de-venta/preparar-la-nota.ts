@@ -19,6 +19,7 @@ import { ensayarEnElLibro } from '../ensayo-en-el-libro.js';
 import type { DependenciasDeNotasDeVenta } from './dependencias.js';
 import { lineaDelLibro } from './documento-de-la-nota.js';
 import { interesCobrableDe, type InteresCobrable } from './interes-de-la-nota.js';
+import { rebajaPideSegundaPersona } from './segunda-persona.js';
 import { situacionDeLaVenta, type SituacionDeLaVenta } from './situacion.js';
 
 export interface NotaPreparada {
@@ -101,7 +102,7 @@ async function revisionEnElLibro(
   { libro, unidadDeTrabajo }: DependenciasDeNotasDeVenta,
   operador: Operador,
   { pedido, situacion, tipoDte, montoCentavos, hoy }: PedidoPorPreparar & Omit<NotaPreparada, 'interes' | 'revision'>,
-): Promise<RevisionDeNotaDeVentaDto> {
+): Promise<Omit<RevisionDeNotaDeVentaDto, 'pideSegundaPersona'>> {
   const { totalCentavos, ivaCentavos, avisos } = await ensayarEnElLibro(unidadDeTrabajo, (numeracion) =>
     libro.registrarNota(operador, {
       ...{ tipoDte, ...numeracion, fechaEmision: hoy, clienteId: situacion.venta.clienteId! },
@@ -142,5 +143,6 @@ export async function prepararLaNota(
   const aviso = await revisarElSaldoQueDejaria(dependencias, operador, { ...datos, situacion, montoCentavos });
   const revision = await revisionEnElLibro(dependencias, operador, { ...datos, ...preparada });
   const avisos = [...delIva, ...revision.avisos, ...(aviso ? [aviso] : [])];
-  return { ...preparada, interes, revision: { ...revision, avisos } };
+  const pide = clase === 'rebaja' && (await rebajaPideSegundaPersona(dependencias, operador, preparada));
+  return { ...preparada, interes, revision: { ...revision, avisos, pideSegundaPersona: pide } };
 }

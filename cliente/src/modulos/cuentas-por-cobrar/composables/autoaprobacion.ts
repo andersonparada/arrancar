@@ -14,6 +14,7 @@ const SOLO_DE_OTRA_PERSONA: readonly AccionQueSeAutoriza[] = [
   'devolver_con_aprobacion',
   'aceptar_turno',
   'aceptar_devolucion',
+  'cerrar_sin_factura',
 ];
 
 /** Si se puede decir «si usted es la única persona con ese permiso, escriba los suyos». */

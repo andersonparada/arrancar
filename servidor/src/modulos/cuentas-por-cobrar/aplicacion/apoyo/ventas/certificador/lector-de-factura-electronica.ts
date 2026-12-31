@@ -38,6 +38,12 @@ const sePuedeDevolver = (
 const porEntenderDe = (solicitud: SolicitudDelDocumento | null): { porEntender?: true } =>
   solicitud?.estado === 'rechazada' && !solicitud.atendida ? { porEntender: true } : {};
 
+/** Con notas o devoluciones vivas, la rechazada solo se puede cerrar. */
+const soloCerrar = (factura: FacturaElectronicaDto): FacturaElectronicaDto['acciones'] => ({
+  ...{ anular: false, corregir: false, emitirConFechaDeHoy: false },
+  ...(factura.acciones.cerrarSinFactura && { cerrarSinFactura: true as const }),
+});
+
 export interface DependenciasDeLectura {
   modulos: { estanActivos(operador: Operador): Promise<boolean> };
   ventas: VentasConCertificadorLeidas;
@@ -62,6 +68,9 @@ export class LectorDeFacturaElectronica implements FacturaElectronicaDeVentas {
     const momento = { hoy: await reloj.hoy(operador), plazo: await ajustes.plazoDeEmision(operador), anulacion };
     const factura = facturaElectronicaDe(venta, solicitud, momento);
     const devoluciones = await devolucionesDeLaFactura(this.dependencias, operador, ventaId);
+    if (factura.acciones.cerrarSinFactura && (await this.tieneNotas(ventaId, devoluciones))) {
+      return { ...factura, ...devoluciones, acciones: soloCerrar(factura) };
+    }
     if (await this.esperaUnaNota(ventaId)) {
       return { ...factura, ...devoluciones, acciones: { ...factura.acciones, anular: false } };
     }
@@ -78,6 +87,11 @@ export class LectorDeFacturaElectronica implements FacturaElectronicaDeVentas {
   private async esperaUnaNota(ventaId: string): Promise<boolean> {
     const notas = await this.dependencias.notasDeVenta.deLaVenta(ventaId);
     return notas.some((nota) => nota.estado === 'en_tramite');
+  }
+
+  private async tieneNotas(ventaId: string, { notas }: Pick<FacturaElectronicaDto, 'notas'>): Promise<boolean> {
+    const deVenta = await this.dependencias.notasDeVenta.deLaVenta(ventaId);
+    return !!notas?.length || deVenta.some((nota) => nota.estado !== 'rechazada');
   }
 
   private async anulacionPedida(operador: Operador, ventaId: string): Promise<AnulacionPedidaAlCertificador | null> {

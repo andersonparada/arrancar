@@ -29,6 +29,27 @@ const porMarcar = () =>
     isNotNull(s.entregadaAlDuenoEn),
   );
 
+const ES_NOTA = sql`s.tipo_dte in ('NCRE', 'NDEB', 'NABN')`;
+
+/** Rechazada por la SAT que nadie resolvió ni reemplazó con otra certificada. */
+const SIN_RESOLVER = sql`s.estado = 'certificada' and s.aceptacion = 'rechazada' and s.rechazo_resuelto is null
+  and not exists (select 1 from facturacion_fel.solicitudes otra
+    where otra.recurso_dueno = s.recurso_dueno and otra.documento_dueno_id = s.documento_dueno_id
+      and otra.operacion = 'emitir' and otra.estado = 'certificada' and otra.aceptacion is distinct from 'rechazada')`;
+
+async function pendientesDelMes(mes: string): Promise<PendientesDeLaSat> {
+  const { rows } = await transaccionEnCurso().execute<Record<keyof PendientesDeLaSat, number>>(sql`
+    select count(*) filter (where s.estado = 'certificada' and s.aceptacion = 'sin_confirmar')::int as "sinConfirmar",
+           count(*) filter (where ${SIN_RESOLVER} and not ${ES_NOTA})::int as rechazadas,
+           count(*) filter (where ${ES_NOTA}
+             and s.estado in ('pendiente', 'enviando', 'incierta', 'recibida', 'en_revision'))::int as "notasEnTramite",
+           count(*) filter (where ${SIN_RESOLVER} and ${ES_NOTA})::int as "notasSinDecidir"
+    from facturacion_fel.solicitudes s
+    where s.operacion = 'emitir' and s.clase = 'documento' and s.anulado_en is null
+      and to_char(s.emitido_en at time zone 'America/Guatemala', 'YYYY-MM') = ${mes}`);
+  return rows[0]!;
+}
+
 export class RepositorioDeAceptacionDrizzle implements RepositorioDeAceptacion {
   async porConfirmar(): Promise<SolicitudPorMarcar[]> {
     const filas = await transaccionEnCurso()
@@ -58,17 +79,7 @@ export class RepositorioDeAceptacionDrizzle implements RepositorioDeAceptacion {
       .where(eq(s.id, solicitudId));
   }
 
-  async pendientesDelMes(mes: string): Promise<PendientesDeLaSat> {
-    const { rows } = await transaccionEnCurso().execute<{ sin_confirmar: number; rechazadas: number }>(sql`
-      select count(*) filter (where s.aceptacion = 'sin_confirmar')::int as sin_confirmar,
-             count(*) filter (where s.aceptacion = 'rechazada' and not exists (
-               select 1 from facturacion_fel.solicitudes otra
-               where otra.recurso_dueno = s.recurso_dueno and otra.documento_dueno_id = s.documento_dueno_id
-                 and otra.operacion = 'emitir' and otra.estado = 'certificada'
-                 and otra.aceptacion is distinct from 'rechazada'))::int as rechazadas
-      from facturacion_fel.solicitudes s
-      where s.operacion = 'emitir' and s.clase = 'documento' and s.estado = 'certificada' and s.anulado_en is null
-        and to_char(s.emitido_en at time zone 'America/Guatemala', 'YYYY-MM') = ${mes}`);
-    return { sinConfirmar: rows[0]!.sin_confirmar, rechazadas: rows[0]!.rechazadas };
+  pendientesDelMes(mes: string): Promise<PendientesDeLaSat> {
+    return pendientesDelMes(mes);
   }
 }

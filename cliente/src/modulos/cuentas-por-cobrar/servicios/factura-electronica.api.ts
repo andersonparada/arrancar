@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { SustitutaEscrita } from '../composables/factura-electronica/rechazada';
 import type { AnulacionesPasadas } from '../composables/factura-electronica/anulaciones-pasadas';
 import type { Venta, VentaPedida } from './ventas.api';
 
@@ -9,6 +10,7 @@ export type EstadoDeFacturaElectronica =
   | 'rechazada'
   | 'rechazada_por_la_sat'
   | 'certificada'
+  | 'sin_factura_valida'
   | 'sin_factura';
 
 export type ClaseDeReceptor = 'nit' | 'cui' | 'cf';
@@ -28,7 +30,14 @@ export interface FacturaElectronica {
   tienePdf: boolean;
   tieneXml: boolean;
   receptor: ReceptorDeFactura;
-  acciones: { corregir: boolean; emitirConFechaDeHoy: boolean; anular: boolean; sustituir?: boolean };
+  acciones: {
+    corregir: boolean;
+    emitirConFechaDeHoy: boolean;
+    anular: boolean;
+    sustituir?: boolean;
+    registrarSustituta?: boolean;
+    cerrarSinFactura?: boolean;
+  };
   /** La anulación pedida al certificador, si se pidió alguna; `porQueFalta` dice el rechazo o lo que queda pendiente. */
   anulacion?: {
     estado: EstadoDeLaAnulacion;
@@ -65,6 +74,14 @@ export type EstadoDeLaAnulacion = 'en_tramite' | 'esperando_confirmacion' | 'por
 export interface CorreccionDeFactura {
   receptor?: { clase: ClaseDeReceptor; identificacion: string | null; nombre: string | null };
   conFechaDeHoy: boolean;
+}
+
+export interface CierrePedido {
+  motivo: string;
+  /** El archivo en base64. */
+  constancia: string;
+  nombre: string;
+  autorizacionId: string;
 }
 
 export type TipoDeArchivo = 'pdf' | 'xml';
@@ -109,6 +126,19 @@ export class ApiFacturaElectronica {
   /** La factura que reemplaza a la que la SAT rechazó, con los mismos datos. */
   sustituir(ventaId: string) {
     return this.http.crear<Venta>(`${VENTAS}/${ventaId}/sustituir-factura`, {});
+  }
+
+  /** La sustituta emitida fuera del sistema. */
+  registrarSustituta(ventaId: string, datos: SustitutaEscrita) {
+    return this.http.crear<Venta>(`${VENTAS}/${ventaId}/sustituta-externa`, datos);
+  }
+
+  cerrarSinFactura(ventaId: string, datos: CierrePedido) {
+    return this.http.crear<Venta>(`${VENTAS}/${ventaId}/cerrar-sin-factura`, datos);
+  }
+
+  descargarConstanciaDelCierre(ventaId: string) {
+    return this.http.descargar(`${VENTAS}/${ventaId}/constancia-del-cierre`);
   }
 
   /** «Entendido»: se vio que la SAT no aceptó la anulación. */

@@ -218,6 +218,8 @@ export class ConsultasEnMemoria implements ConsultasDeDocumentos {
     return null;
   }
 
+  cobradoDespuesDelMes = async (): Promise<boolean> => false;
+
   async cargosVigentesDelDocumento(documentoId: string): Promise<FilaDeDocumento[]> {
     const cargos = this.documentos.lista.filter(
       (d) => d.documentoId === documentoId && d.clase === 'cargo' && d.estado === 'vigente',

@@ -3,6 +3,7 @@ import {
   EntornoDelCobroEnElSistema,
 } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
 import { AnulacionDirectaDrizzle } from '../infraestructura/persistencia/anulacion-directa.drizzle.js';
+import { RepositorioDeDevolucionesDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones-de-venta.drizzle.js';
 import { RepositorioDeVentasDrizzle } from '../infraestructura/persistencia/repositorio-de-ventas.drizzle.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { CierresDelDepositoEnMediador } from '../infraestructura/cierres-del-deposito-en-mediador.js';
@@ -55,6 +56,7 @@ const preparadoresDeDevoluciones = () => ({
   devolucionesDeVenta: new PreparadorParaAutorizar(
     dependenciasDeDevolverConCertificador(dependenciasDeDevolverVenta()),
   ),
+  ventasPorRebajar: new RepositorioDeDevolucionesDeVentaDrizzle(),
 });
 
 /** Raíz de composición de las autorizaciones de una segunda persona en la caja. */

@@ -40,7 +40,7 @@ function filaDeUsuario(certificadas: readonly CertificacionLeida[], anuladas: re
   return {
     usuario,
     caja,
-    certificadas: certificadas.filter((c) => c.documento === 'Factura').length,
+    certificadas: certificadas.length,
     anulaciones: anuladas.length,
     anterior: anuladas.filter(deDiasAnteriores).length,
     promedio: anuladas.length ? tiempoTranscurrido(promedio) : null,
@@ -60,7 +60,7 @@ const resumen = (filas: ReturnType<typeof porUsuario>): SeccionDeReporte => ({
   columnas: [
     texto('usuario', 'Usuario'),
     texto('caja', 'Caja'),
-    entero('certificadas', 'Facturas que pidió'),
+    entero('certificadas', 'Documentos que pidió'),
     entero('anulaciones', 'Anulaciones que pidió'),
     entero('anterior', 'De días anteriores'),
     texto('promedio', 'Promedio desde la venta hasta anular'),

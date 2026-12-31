@@ -6,7 +6,7 @@ import { armarDocumentoDeVenta } from '../../../dominio/armado-del-documento.js'
 import type { DocumentoDeVenta } from '../../../dominio/documento-de-venta.js';
 import { confirmacionDeFespDePersonaJuridica } from '../../../dominio/fesp-a-persona-juridica.js';
 import { DocumentoDeVentaRegistrado } from '../../../dominio/eventos.js';
-import { primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
+import { periodoDelImpuesto } from '../../../dominio/fechas-del-libro.js';
 import { resolverTipoDeDocumento } from '../../../dominio/resolver-tipo.js';
 import { exigirTipoDelRegimen } from '../../../dominio/tipos-de-factura-del-regimen.js';
 import type { RegistroDeDocumentoDeVentaDto } from '../../dto/documento-de-venta.dto.js';
@@ -25,7 +25,8 @@ import type { RetencionesAlRegistrar, RetencionesPreparadas } from '../retencion
 import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { CargadorDeContexto, type DependenciasDelCargador } from './cargador-de-contexto.js';
 import type { LiquidacionDeDocumento } from '../../../dominio/liquidacion/liquidacion-de-documento.js';
-import { paraElDestino, paraElEvento } from './documento-para-otros-modulos.js';
+import { enviarAlDestino } from './enviar-al-destino.js';
+import { paraElEvento } from './documento-para-otros-modulos.js';
 import { claveDe, solicitudArmada } from './solicitud-armada.js';
 import { LiquidacionesDelDocumento, type DependenciasDeLiquidaciones } from './liquidaciones-del-documento.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
@@ -93,7 +94,7 @@ export class RegistrarDocumentoDeVenta {
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);
     await this.guardar(documento, { ...contexto, ...opciones, retenciones, liquidaciones });
     const avisosDeLasNotas = await this.ajustarLaFacturaDeLaNota(documento, liquidaciones);
-    const avisosDelDestino = await this.enviarAlDestino(operador, documento, contexto);
+    const delDestino = await enviarAlDestino(this.dependencias, operador, { documento, ...contexto, ...opciones });
     const guardado = await this.dependencias.repositorio.buscar(documento.id, false);
     const avisos = [
       ...avisosDelPeriodo,
@@ -101,15 +102,16 @@ export class RegistrarDocumentoDeVenta {
       ...retenciones.avisos,
       ...avisoDeReregistro,
       ...avisosDeLasNotas,
-      ...avisosDelDestino,
+      ...delDestino,
     ];
     const evento = paraElEvento(documento, { ...contexto, ...retenciones, liquidaciones, opciones });
     return { evento, salida: { documento: guardado!.ficha, avisos } };
   }
 
-  private revisarElMes({ fechaEmision }: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
+  private revisarElMes({ fechaEmision, fechaDelImpuesto }: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
     const { control } = this.dependencias;
-    return revisarElPeriodo(control, primerDiaDelMes(fechaEmision), opciones.motivoDelMesDeclarado);
+    const periodo = periodoDelImpuesto(fechaEmision, fechaDelImpuesto);
+    return revisarElPeriodo(control, periodo, opciones.motivoDelMesDeclarado);
   }
 
   /** Lo que se registró contra una advertencia deja constancia de quién lo confirmó y por qué. */
@@ -205,23 +207,6 @@ export class RegistrarDocumentoDeVenta {
       ...{ regimen: regimen.regimenIva, confirmado: solicitud.tipoConfirmado ?? false, deLaSat },
     });
     return { armado, tieneVentaDeActivo, regimen, destinosActivos, confirmacion, tipoFueraDelRegimen };
-  }
-
-  /**
-   * Si va a la cartera, se la manda en la misma transacción; sus avisos se suman a los del registro. Una nota de una
-   * factura que fue a un módulo desactivado se registra igual y se queda sin enviar: la bandeja la ingresa al reactivar.
-   */
-  private async enviarAlDestino(
-    operador: Operador,
-    documento: DocumentoDeVenta,
-    { tieneVentaDeActivo, destinosActivos }: { tieneVentaDeActivo: boolean; destinosActivos: readonly string[] },
-  ) {
-    if (!documento.destino || !destinosActivos.includes(documento.destino)) return [];
-    return this.dependencias.destinos.recibir(
-      operador,
-      documento.destino,
-      paraElDestino(documento, tieneVentaDeActivo),
-    );
   }
 
   private async exigirQueNoEsteRepetido(clave: ClaveDeDocumentoDeVenta): Promise<void> {

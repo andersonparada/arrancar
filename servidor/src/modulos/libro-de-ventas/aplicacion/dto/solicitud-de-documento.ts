@@ -41,6 +41,8 @@ export interface SolicitudDeDocumentoDeVenta {
   autorizacionFel: string | null;
   localidadId: string | null;
   fechaEmision: string;
+  /** El día de la entrega de la venta: si es de un mes anterior, el IVA queda en ese mes. */
+  fechaDelImpuesto?: string | null;
   documentoAfectadoId: string | null;
   facturaAnterior: FacturaAnteriorEscrita | null;
   destino: DestinoSolicitado;

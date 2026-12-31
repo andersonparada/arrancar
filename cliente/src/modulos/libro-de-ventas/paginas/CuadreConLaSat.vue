@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import FacturasDeOtroMes from '../componentes/libro/FacturasDeOtroMes.vue';
 import ResumenDelCuadre from '../componentes/cuadre/ResumenDelCuadre.vue';
 import SeccionesDelCuadre from '../componentes/cuadre/SeccionesDelCuadre.vue';
 import { opcionesDePeriodoDelCuadre } from '../composables/cuadre/detalles-del-cuadre';
@@ -26,6 +27,7 @@ const periodos = computed(() => opcionesDePeriodoDelCuadre(new Date(), periodo.v
     </p>
     <div v-else-if="cuadre" :class="{ 'opacity-60': cargando }" :aria-busy="cargando">
       <ResumenDelCuadre :cuadre="cuadre" />
+      <FacturasDeOtroMes :lineas="cuadre.deOtroMes" />
       <SeccionesDelCuadre v-if="cuadre.hayCarga" :cuadre="cuadre" />
     </div>
   </div>

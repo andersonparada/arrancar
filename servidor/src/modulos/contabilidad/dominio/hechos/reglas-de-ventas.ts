@@ -7,6 +7,7 @@ import {
 } from './reglas/dinero-guardado.js';
 import { ReglaDeDineroGuardadoAnulado } from './reglas/dinero-guardado-anulado.js';
 import { ReglaDeDocumentoDeVentaDeBaja, ReglaDeDocumentoDeVentaRegistrado } from './reglas/ventas-del-libro.js';
+import { ReglaDeNotaRechazadaSinEfecto, ReglaDeRebajaVueltaACobrar } from './reglas/ventas-notas-rechazadas.js';
 import {
   ReglaDeDevolucionDeVentaRegistrada,
   ReglaDeDevolucionDeVentasAnulada,
@@ -35,7 +36,12 @@ const reglasDelDineroGuardado = () => [
   new ReglaDeDineroGuardadoAnulado(),
 ];
 
-const reglasDelLibroDeVentas = () => [new ReglaDeDocumentoDeVentaRegistrado(), new ReglaDeDocumentoDeVentaDeBaja()];
+const reglasDelLibroDeVentas = () => [
+  new ReglaDeDocumentoDeVentaRegistrado(),
+  new ReglaDeDocumentoDeVentaDeBaja(),
+  new ReglaDeNotaRechazadaSinEfecto(),
+  new ReglaDeRebajaVueltaACobrar(),
+];
 
 const reglasDeVentaSinFactura = () => [
   new ReglaDeVentaRegistrada(),

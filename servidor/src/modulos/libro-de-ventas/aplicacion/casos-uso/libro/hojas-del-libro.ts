@@ -56,6 +56,18 @@ function hojaDelResumen(armado: LibroArmado): HojaSimple {
   return { nombre: 'Resumen', encabezados: ['Concepto', 'Valor'], filas };
 }
 
+/** Solo si las hay: las informativas de facturas de otro mes. */
+const hojasDeOtroMes = ({ deOtroMes }: LibroArmado): HojaSimple[] =>
+  deOtroMes.length === 0
+    ? []
+    : [
+        {
+          nombre: 'Facturas de otro mes',
+          encabezados: ['Fuera de los totales'],
+          filas: deOtroMes.map((nota) => [nota]),
+        },
+      ];
+
 /** Las tres hojas del Excel: Libro, Anexo de notas de abono (fuera de los totales) y Resumen. */
 export const hojasDelLibro = (armado: LibroArmado): HojaSimple[] => {
   const { filas } = armado.libro;
@@ -71,5 +83,6 @@ export const hojasDelLibro = (armado: LibroArmado): HojaSimple[] => {
       armado,
     ),
     hojaDelResumen(armado),
+    ...hojasDeOtroMes(armado),
   ];
 };

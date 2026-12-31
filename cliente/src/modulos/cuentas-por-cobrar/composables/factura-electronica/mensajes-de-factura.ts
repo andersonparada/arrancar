@@ -19,6 +19,7 @@ export const INSIGNIAS_DE_FACTURA: Record<EstadoDeFacturaElectronica, { texto: s
   rechazada_por_la_sat: { texto: 'La SAT la rechazó', tono: 'rojo' },
   certificada: { texto: 'Factura lista', tono: 'campo' },
   sin_factura: { texto: 'Sin factura', tono: 'tierra' },
+  sin_factura_valida: { texto: 'Sin factura válida', tono: 'rojo' },
 };
 
 export const SIN_FACTURA_TODAVIA =
@@ -74,6 +75,12 @@ const MENSAJES: Record<EstadoDeFacturaElectronica, (factura: FacturaElectronica)
     detalle: 'Su factura se pide al entregarlo.',
     paraElCliente: null,
     tono: 'tierra',
+  }),
+  sin_factura_valida: () => ({
+    titulo: 'La venta quedó sin factura válida',
+    detalle: 'Se cerró con motivo después de que la SAT rechazara su factura.',
+    paraElCliente: null,
+    tono: 'rojo',
   }),
   sin_factura: () => ({
     titulo: 'La venta se anuló sin factura',

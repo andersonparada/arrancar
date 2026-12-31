@@ -73,6 +73,8 @@ export interface LecturaDelCuadre {
   anuladosEnLaSat: SeccionDelCuadre<DteConDocumento>;
   montosDistintos: SeccionDelCuadre<DteConDocumento>;
   sinDte: SeccionDelCuadre<DocumentoSinDte>;
+  /** Lo que la SAT muestra de más o de menos por facturas de otro mes: no es una diferencia. */
+  deOtroMes: string[];
 }
 
 /** Un DTE anulado en la SAT que sigue vigente en el libro; `rectificar` es cierto si el mes ya se declaró (V-11). */
@@ -95,6 +97,7 @@ export interface CuadreDelPeriodo {
   /** No hay ninguna diferencia (y hay algo importado con qué comparar). */
   cuadra: boolean;
   avisos: string[];
+  deOtroMes: string[];
 }
 
 const sinFilas = <T>(): SeccionDelCuadre<T> => ({ filas: [], total: 0 });
@@ -146,6 +149,7 @@ export function armarElCuadre(lectura: LecturaDelCuadre): CuadreDelPeriodo {
     sinDte: hayCarga ? lectura.sinDte : sinFilas<DocumentoSinDte>(),
     anuladosEnLaSat: conMarcaDeRectificar(lectura.anuladosEnLaSat, lectura.declarado),
     montosDistintos: lectura.montosDistintos,
+    deOtroMes: lectura.deOtroMes,
   };
   const diferencias =
     base.sinRegistrar.total + base.sinDte.total + base.anuladosEnLaSat.total + base.montosDistintos.total;

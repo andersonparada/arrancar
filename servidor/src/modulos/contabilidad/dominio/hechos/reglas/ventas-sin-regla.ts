@@ -3,6 +3,8 @@ import '../../../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
 import '../../../../core/contratos/cuentas-por-cobrar-certificacion.contratos.js';
 import '../../../../core/contratos/cuentas-por-cobrar-dinero-guardado.contratos.js';
 import '../../../../core/contratos/libro-de-ventas.contratos.js';
+import '../../../../core/contratos/libro-de-ventas-notas-rechazadas.contratos.js';
+import '../../../../core/contratos/cuentas-por-cobrar-notas-rechazadas.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import {
   datosDelEvento,
@@ -50,6 +52,8 @@ const SIN_REGLA: Record<EventoDeVentas, true> = {
   'libro-de-ventas.documento_registrado': true,
   'libro-de-ventas.documento_anulado': true,
   'libro-de-ventas.documento_eliminado': true,
+  'libro-de-ventas.nota_rechazada_sin_efecto': true,
+  'cuentas-por-cobrar.rebaja_rechazada_vuelta_a_cobrar': true,
 };
 
 interface Fechas {

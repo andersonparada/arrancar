@@ -789,6 +789,8 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C15** (hecho) | Reportes: certificaciones y anulaciones por usuario, caja y tiempo desde la venta; aviso al dueño | C9 |
 | **C16** (hecho; FEL-16-R) | `pruebas-qa`: recorrido con el simulador, y la empresa del portal **sin ningún cambio** | C15 |
 | **C17** (hecho en parte; FEL-17) | Restos de C11 a C16 que se pueden cerrar con el simulador, según el dictamen y las decisiones del 31/12; lo que falta está en «FEL-C17» | C16 |
+| **C18A** (hecho; FEL-18A) | La factura rechazada por la SAT de un mes anterior: mes del impuesto aparte de la emisión, sustituta sin sumar el IVA otra vez (también por fuera), anulación sin enviarla y cierre con motivo | C17 |
+| **C18B** (hecho; FEL-18B) | La nota que la SAT rechaza después de certificada (deja de rebajar, partida por regularizar, decisión con motivo, emitir otra), segunda persona en la rebaja sin devolver, aviso al declarar y los bajos de C17 | C18A |
 
 Obligatorio en C: una venta certificada deja un ingreso, un IVA y una entrada de caja; las pruebas de «Venta con factura» pasan sin tocarlas; la autorización de un trámite no sirve en otra venta.
 
@@ -1376,6 +1378,90 @@ bajos cortos; el detalle está en `QA-FEL.md`.
   «Devoluciones por regularizar» e «Intereses por mora» (`contador-guatemala`); el crédito fiscal de consumidor final
   fuera de plazo (abogado o contador); anular en la SAT una nota ya emitida (manuales del certificador).
 - Ver las pantallas nuevas en el navegador.
+
+#### FEL-C18A (FEL-18A): hecho (31/12/2026), servidor y pantallas
+
+Caso 1 del dictamen y punto 3 de la respuesta del representante. Con esto la factura rechazada ya no impide cerrar la
+conexión ni apagar el módulo. A quien factura por el portal o sin factura electrónica no le cambia nada (probado).
+
+**Hecho**
+
+- El documento de Libro de ventas guarda el mes del impuesto aparte de la fecha de emisión. La sustituta de otro mes no
+  suma el IVA otra vez; el Libro (pantalla, PDF y Excel) y la conciliación la explican en líneas fuera de los totales.
+- «Registrar la sustituta hecha por fuera» (`ventas.corregir-factura` y `dte.transcribir`).
+- Anular la venta rechazada con la mercadería devuelta, con la autorización de siempre y sin enviar anulación.
+- «Cerrar sin factura válida»: permiso `cuentas-por-cobrar.ventas.cerrar-sin-factura` (solo con Factura electrónica),
+  motivo, constancia y otra persona; el dueño puede solo. El IVA no se quita.
+- Migraciones `libro-de-ventas` 0013, `facturacion-fel` 0010 y `cuentas-por-cobrar` 0082.
+
+**Decisiones al programar**
+
+- Con notas o devoluciones vivas, la rechazada solo ofrece el cierre con motivo.
+- Cerrada, la venta no ofrece más acciones. La sustituida por fuera queda como factura transcrita.
+- El mes del impuesto es el de la entrega; los avisos piden revisar la declaración y entregar la nueva al cliente.
+- (Revisión) La sustituta no se anota si el Libro ya la tiene en otro documento: primero se anula ese registro. Un
+  candado por autorización cubre a dos personas a la vez.
+- (Revisión) La conciliación comprueba la sustituta contra lo importado: si no está vigente sale en «sin DTE» y no se
+  afirma que esté en la SAT. Al importar, la rechazada ya sustituida entra descartada.
+- (Revisión) La conciliación solo da por explicada la factura de otro mes si su documento está vigente. Si el total o
+  el IVA de la SAT no son los del Libro, sale en «montos distintos» del mes de la factura. La sustituta de un registro
+  anulado por error de captura queda libre para anotarla en la venta correcta.
+- (Revisión) Un servicio que no estaba cobrado del todo al terminar el mes de la entrega lo decide el contador, aunque
+  ya no se deba.
+
+**Pendientes**
+
+- Con certificador real: confirmar qué responde al rechazar, al emitir la sustituta en otro mes y al anular en la SAT.
+- El ISR mensual usa el mes del impuesto; los demás reportes por fecha usan la fecha de emisión de la sustituta
+  (`contador-guatemala`).
+- La sustituta por fuera renumera el cargo de cartera, mientras el documento del Libro conserva el número original.
+- Siguen de FEL-C17: caso 2 y punto 6 (nota rechazada por la SAT), punto 5 (segunda persona en la rebaja) y el aviso al
+  declarar.
+- Ver las pantallas en el navegador.
+
+#### FEL-C18B (FEL-18B): hecho (31/12/2026), servidor y pantallas
+
+Caso 2 del dictamen y puntos 5 y 6 de la respuesta del representante. A la empresa que factura por el portal o sin
+factura electrónica no le cambia nada (probado).
+
+**Hecho**
+
+- La nota rechazada deja de rebajar (o de sumar) el IVA en Libro de ventas sin tocar la cartera. En Contabilidad queda
+  en «Devoluciones por regularizar».
+- En la ficha de la venta, «Notas que la SAT rechazó»: decidir con motivo («Mantener», «Volver a cobrar» o, en la de
+  débito, dejar sin efecto con otra persona) y «Emitir otra nota». La lista de notas ya no la muestra como certificada.
+- La nota que reemplaza a la rebaja se registra sin volver a mover la cartera; la de débito sustituye a la rechazada
+  sin segundo cargo.
+- Segunda persona en la rebaja sin devolver: `cuentas-por-cobrar.notas_de_venta.monto_sin_autorizacion` (empresa e
+  instalación, auditada, solo con Factura electrónica; 0 de fábrica, o sea, siempre).
+- Al declarar, las notas en trámite y las rechazadas sin decidir se avisan y piden motivo.
+- Bajos de C17: «Entendido» y «No la voy a repetir» releen la venta aunque otra persona ya lo atendiera; el reporte
+  filtrado por usuario trae solo las anulaciones que él pidió, y «Documentos que pidió» suma con «Documentos
+  certificados».
+- Migraciones `cuentas-por-cobrar` 0083 y `facturacion-fel` 0011 y 0012.
+
+**Decisiones al programar**
+
+- El mes queda declarable cuando alguien decide con motivo; mientras tanto solo avisa.
+- El tope de la segunda persona suma todas las rebajas de la factura, también las notas de devolución, y rige para dejar
+  sin efecto una nota de débito. Cambia el flujo que ya había: de fábrica toda rebaja pide autorización.
+- La nota de una devolución rechazada solo se mantiene o se repite: la mercadería ya volvió.
+- «Mantener» se puede deshacer después emitiendo otra nota o volviendo a cobrar.
+- No se anula la venta con una rebaja rechazada sin resolver.
+- Tras la revisión: «Volver a cobrar» anula el abono de la primera nota de la cadena (las que reemplazan no rebajan la
+  cartera); al dejar de rebajar, las retenciones de la factura se recalculan; la rebaja rechazada sin resolver cuenta
+  para el tope y la segunda persona; y con un reemplazo en trámite no se pide otra nota ni devolución, ni al revés.
+
+**Pendientes**
+
+- Con certificador real: emitir la nota de reemplazo, lo que exija anular en la SAT y si la nueva debe salir por el
+  mismo certificador de la factura.
+- Cerrar la conexión y apagar el módulo todavía no avisan de las notas rechazadas sin decidir (el representante pidió
+  que solo avisen).
+- La anulación por completar no revisa la ficha del saldo ni deja escoger otra.
+- Si la nota de reemplazo también se rechaza, el aviso al declarar cuenta las dos hasta que se decidan.
+- De FEL-C17 siguen: escoger la próxima respuesta del simulador, ofrecer la ficha con el NIT o CUI de la factura y
+  llenar la venta nueva al anular y facturar otra vez.
 
 ### Después: lo que abre la operación real
 

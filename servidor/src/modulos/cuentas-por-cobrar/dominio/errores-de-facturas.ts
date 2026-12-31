@@ -76,13 +76,48 @@ export class NoHayQueSustituir extends ReglaDeNegocioInfringida {
   }
 }
 
-export class SustitucionFueraDelMes extends ReglaDeNegocioInfringida {
-  readonly codigo = 'sustitucion_fuera_del_mes';
+/** El IVA de un servicio nace al cobrarlo: en otro mes, lo decide el contador antes de emitir. */
+export class ServicioSinCobrar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'servicio_sin_cobrar';
 
-  constructor(dias: number) {
+  constructor() {
     super(
-      `La factura rechazada es de otro mes y ya pasaron más de ${dias} días: consúltelo con su contador antes de emitir la sustituta.`,
+      'Es un servicio que no se cobró en el mes en que se prestó y la factura sale en otro mes: consúltelo con su contador antes de emitirla.',
     );
+  }
+}
+
+export class SustitutaEnCamino extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sustituta_en_camino';
+
+  constructor() {
+    super('La factura que la sustituye va en camino: espere la respuesta del certificador.');
+  }
+}
+
+export class VentaCerradaSinFactura extends ReglaDeNegocioInfringida {
+  readonly codigo = 'venta_cerrada_sin_factura';
+
+  constructor() {
+    super('La venta se cerró sin factura válida: ya no se anula ni se sustituye.');
+  }
+}
+
+export class RechazadaConOtrosDocumentos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'rechazada_con_otros_documentos';
+
+  constructor() {
+    super(
+      'La venta tiene notas o devoluciones y la factura rechazada no se puede anular ni sustituir: ciérrela con motivo.',
+    );
+  }
+}
+
+export class CierreSinSegundaPersona extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cierre_sin_segunda_persona';
+
+  constructor() {
+    super('El cierre sin factura lo autoriza otra persona.');
   }
 }
 

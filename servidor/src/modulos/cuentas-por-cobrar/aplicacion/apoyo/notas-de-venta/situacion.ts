@@ -4,6 +4,7 @@ import { razonParaNoHacerNota } from '../../../dominio/nota-de-venta.js';
 import type { CertificacionGuardada } from '../../puertos/puertos-de-certificaciones.js';
 import type { VentaPorCertificar } from '../../puertos/puertos-de-certificacion-de-venta.js';
 import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-venta.js';
+import { hayReemplazoEnTramite } from '../notas-rechazadas/en-tramite.js';
 import type { DependenciasDeNotasDeVenta } from './dependencias.js';
 
 export interface SituacionDeLaVenta {
@@ -19,10 +20,14 @@ const TRAMITE_PENDIENTE =
   'La venta tiene una anulación o una devolución pendiente con el certificador: termínela antes.';
 const NOTA_PENDIENTE = 'Hay una nota de esta venta esperando al certificador: espere su respuesta.';
 
-async function pendienteDe({ tramites, notas }: DependenciasDeNotasDeVenta, ventaId: string): Promise<string | null> {
+async function pendienteDe(
+  { tramites, notas, rechazadasPorLaSat }: DependenciasDeNotasDeVenta,
+  ventaId: string,
+): Promise<string | null> {
   if (await tramites.vivoDeLaVenta(ventaId)) return TRAMITE_PENDIENTE;
   const deLaVenta = await notas.deLaVenta(ventaId);
-  return deLaVenta.some((nota) => nota.estado === 'en_tramite') ? NOTA_PENDIENTE : null;
+  if (deLaVenta.some((nota) => nota.estado === 'en_tramite')) return NOTA_PENDIENTE;
+  return (await hayReemplazoEnTramite(rechazadasPorLaSat, ventaId)) ? NOTA_PENDIENTE : null;
 }
 
 async function razonDe(

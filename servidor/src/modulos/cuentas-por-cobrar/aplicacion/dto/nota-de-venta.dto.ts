@@ -11,6 +11,8 @@ export interface PedidoDeNotaDeVenta {
   interes: boolean;
   /** La línea de la factura que corrige; solo cuando las líneas tienen distinto tratamiento del IVA. */
   lineaId?: string | null;
+  /** La de la segunda persona, cuando la rebaja la pide. */
+  autorizacionId?: string | null;
   /** Solo al pedirla: repetirla con la misma clave devuelve la misma nota. */
   claveDeIdempotencia?: string;
 }
@@ -21,6 +23,8 @@ export interface RevisionDeNotaDeVentaDto {
   total: string;
   iva: string;
   avisos: string[];
+  /** La rebaja la tiene que autorizar otra persona. */
+  pideSegundaPersona: boolean;
 }
 
 export interface NotaDeVentaDto {
@@ -38,6 +42,8 @@ export interface NotaDeVentaDto {
   tieneXml: boolean;
   /** Rechazada que todavía pide repetirse o decir que no se va a repetir. */
   descartable: boolean;
+  /** La SAT la rechazó después de certificada. */
+  rechazadaPorLaSat: boolean;
 }
 
 export interface NotasDeLaVentaDto {

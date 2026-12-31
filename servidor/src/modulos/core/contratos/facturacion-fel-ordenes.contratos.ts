@@ -22,6 +22,16 @@ export interface PedidoDeEmision extends DuenoDeSolicitud {
   reemplazaAId?: string | null;
 }
 
+/** Otra vez, con los mismos datos, lo que la SAT rechazó después de certificarlo (una nota). */
+export interface PedidoDeEmisionDeNuevo extends DuenoDeSolicitud {
+  /** La rechazada por la SAT. */
+  solicitudId: string;
+  /** `aaaa-mm-ddThh:mm:ss-06:00`, la de la nueva. */
+  emitidoEn: string;
+  topeDeConsumidorFinalCentavos: number;
+  notaAConsumidorFinal: boolean;
+}
+
 export interface PedidoDeAnulacion extends DuenoDeSolicitud {
   /** La solicitud que certificó el documento: se anula por su misma conexión. */
   solicitudId: string;
@@ -139,6 +149,8 @@ declare module './mediador.contratos.js' {
     /** Las mismas comprobaciones que `solicitar_emision`, sin encolar (un pedido que todavía no se entrega). */
     'facturacion-fel.revisar_emision': { datos: PedidoDeEmision; respuesta: void };
     'facturacion-fel.solicitar_emision': { datos: PedidoDeEmision; respuesta: { solicitudId: string } };
+    /** La misma nota otra vez, por la conexión de la rechazada, que deja de contar como viva. */
+    'facturacion-fel.emitir_de_nuevo': { datos: PedidoDeEmisionDeNuevo; respuesta: { solicitudId: string } };
     'facturacion-fel.solicitar_anulacion': { datos: PedidoDeAnulacion; respuesta: { solicitudId: string } };
     /** Solo si todavía no salió. */
     'facturacion-fel.cancelar': { datos: { solicitudId: string }; respuesta: void };
@@ -150,6 +162,18 @@ declare module './mediador.contratos.js' {
       /** De emisión, si no se dice otra. */
       datos: DuenoDeSolicitud & { operacion?: 'emitir' | 'anular' };
       respuesta: { reemplazaAId: string | null };
+    };
+    /**
+     * La que la SAT rechazó ya no necesita que otra la sustituya: se sustituyó fuera del sistema, la venta se anuló o se
+     * cerró con motivo. Con esto deja de impedir cerrar la conexión y apagar el módulo.
+     */
+    'facturacion-fel.resolver_rechazada': {
+      datos: DuenoDeSolicitud &
+        (
+          | { como: 'venta_anulada' | 'cierre_con_motivo' | 'nota_decidida' }
+          | { como: 'sustituida_fuera'; sustituta: string }
+        );
+      respuesta: void;
     };
     'facturacion-fel.estado': { datos: { solicitudId: string }; respuesta: EstadoDeLaSolicitudFel };
     /** La solicitud más nueva del documento (de emisión, si no se dice otra); `null` si nunca se pidió. */

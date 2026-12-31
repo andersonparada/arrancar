@@ -28,7 +28,10 @@ export async function situacionDeLaCertificada(
   }
   if (tramite?.estado === 'por_completar') return { razonParaNo: null, avisos: [] };
   try {
-    await bloquearVentaPorAnular(dependencias, venta.id, () => undefined);
+    const rechazada = await dependencias.ventas.estaRechazadaPorLaSat(venta.id);
+    await bloquearVentaPorAnular(dependencias, venta.id, { revisar: () => undefined, admiteLaRechazada: rechazada });
+    // La rechazada no se anula ante la SAT: no hay plazo que revisar.
+    if (rechazada) return { razonParaNo: null, avisos: [] };
     const hoy = await dependencias.reloj.hoy(operador);
     return { razonParaNo: null, avisos: await revisarElPlazo(dependencias, { operador, venta, hoy }) };
   } catch (error) {

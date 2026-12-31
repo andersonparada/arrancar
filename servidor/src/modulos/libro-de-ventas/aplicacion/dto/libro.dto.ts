@@ -41,6 +41,8 @@ export interface LibroDto {
     anulados: number;
   };
   avisos: string[];
+  /** Facturas de otro mes: informativas, fuera de los totales. */
+  deOtroMes: string[];
 }
 
 function montosEnTexto(montos: MontosDelLibro): MontosEnTexto {
@@ -92,5 +94,6 @@ export function dtoDelLibro(armado: LibroArmado, avisos: string[]): LibroDto {
     filas: libro.filas.map(dtoDeFila),
     resumen: dtoDelResumen(libro),
     avisos,
+    deOtroMes: armado.deOtroMes,
   };
 }

@@ -25,8 +25,7 @@ export type TipoDeDocumentoDeVenta =
   | 'nota_de_abono'
   | 'recibo';
 
-/** Por qué se anula un documento de venta. */
-export type CausaDeAnulacionDeVenta = 'fel_anulada_en_la_sat' | 'error_de_captura' | 'no_corresponde_a_la_empresa';
+export type { CausaDeAnulacionDeVenta } from './libro-de-ventas-causas.contratos.js';
 
 /** La factura del sistema anterior que corrige una nota (no está en el libro de Arrancar). */
 export interface FacturaAnteriorDeLaNotaDeVenta {
@@ -229,11 +228,7 @@ declare module './mediador.contratos.js' {
     /** Antes de eliminar: igual que el de anular. */
     'libro-de-ventas.documento_por_eliminar': { documentoId: string; destino: DestinoDeDocumentoDeVenta | null };
     /** Antes de anular una retención: la cartera lanza su error si ya la aplicó a un cobro. Su manejador es idempotente. */
-    'libro-de-ventas.retencion_por_anular': {
-      retencionId: string;
-      destino: DestinoDeDocumentoDeVenta;
-      motivo: string;
-    };
+    'libro-de-ventas.retencion_por_anular': { retencionId: string; destino: DestinoDeDocumentoDeVenta; motivo: string };
   }
 }
 
@@ -255,6 +250,8 @@ export interface LiquidacionEnEvento {
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     'libro-de-ventas.documento_registrado': {
+      /** La nota que reemplaza a una rechazada: su contrapartida no es Clientes, sino lo que estaba por regularizar. */
+      contraPorRegularizar?: boolean;
       documentoId: string;
       empresaId: string;
       tipo: TipoDeDocumentoDeVenta;

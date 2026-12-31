@@ -45,6 +45,9 @@ export interface AjustesDeFacturas {
   plazoDeEmision(operador: Operador): Promise<PlazoDeEmision>;
 }
 
+export type ResolucionDeLaRechazada =
+  { como: 'venta_anulada' | 'cierre_con_motivo' } | { como: 'sustituida_fuera'; sustituta: string };
+
 /** La solicitud de factura que ya tiene una venta, vista desde Ventas. */
 export interface SolicitudesDeLaVenta {
   /**
@@ -52,6 +55,8 @@ export interface SolicitudesDeLaVenta {
    * @throws SolicitudEnCurso si ya salió o pudo salir.
    */
   cerrar(operador: Operador, ventaId: string): Promise<string | null>;
+  /** La factura que la SAT rechazó deja de estar sin resolver. */
+  resolverRechazada(operador: Operador, ventaId: string, resolucion: ResolucionDeLaRechazada): Promise<void>;
 }
 
 /** Las órdenes al Libro de ventas y a Factura electrónica; corren en la transacción de la venta. */

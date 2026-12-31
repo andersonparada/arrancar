@@ -72,6 +72,8 @@ export interface CuadreConLaSat {
   montosDistintos: SeccionDeCuadre<DteConDocumento>;
   cuadra: boolean;
   avisos: string[];
+  /** Lo que la SAT muestra de más o de menos por facturas de otro mes: no es una diferencia. */
+  deOtroMes?: string[];
 }
 
 export class ApiCuadre {

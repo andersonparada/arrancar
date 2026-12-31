@@ -68,7 +68,8 @@ export function confirmacionDeLaNota(nota: NotaPedida, revision: RevisionDeNota)
   return { titulo: `Pedir la ${nombre.toLowerCase()}`, mensaje: partes.join(' '), textoConfirmar: 'Pedir la nota' };
 }
 
-export function estadoDeLaNotaDeVenta({ estado, rechazo, descartable }: NotaDeVenta): string {
+export function estadoDeLaNotaDeVenta({ estado, rechazo, descartable, rechazadaPorLaSat }: NotaDeVenta): string {
+  if (rechazadaPorLaSat) return 'La SAT la rechazó después de certificada. Véala abajo.';
   if (estado === 'en_tramite') return 'Esperando al certificador: todavía no cambia nada.';
   if (estado === 'rechazada') {
     const cierre = descartable === false ? ' Ya no pide atención.' : '';

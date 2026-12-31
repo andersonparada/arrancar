@@ -4,6 +4,7 @@ import type {
   AnulacionDeFacturaDeUnaVenta,
   FacturaDeUnaVenta,
   NotaDeUnaVenta,
+  RevisionDelMesDelImpuesto,
   SustitucionDeFactura,
 } from '../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
@@ -11,11 +12,18 @@ import type {
   OrdenesDeFactura,
   OrdenesDeNotas,
   OrdenesDeSustitucion,
+  RevisionDelMes,
 } from '../aplicacion/puertos/puertos-de-facturas.js';
 
-export class OrdenesDeFacturaEnMediador implements OrdenesDeFactura, OrdenesDeNotas, OrdenesDeSustitucion {
+export class OrdenesDeFacturaEnMediador
+  implements OrdenesDeFactura, OrdenesDeNotas, OrdenesDeSustitucion, RevisionDelMes
+{
   sustituir(operador: Operador, datos: SustitucionDeFactura) {
     return mediador.enviar(operador, 'libro-de-ventas.sustituir_documento', datos);
+  }
+
+  revisarMesDelImpuesto(operador: Operador, datos: RevisionDelMesDelImpuesto) {
+    return mediador.enviar(operador, 'libro-de-ventas.revisar_mes_del_impuesto', datos);
   }
 
   tiposEnLaFecha(operador: Operador, fecha: string) {

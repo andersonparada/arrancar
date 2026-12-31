@@ -1,7 +1,6 @@
 import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import { normalizarNit } from '../../core/compartido/dominio/objetos-valor/nit.js';
 import { VentaInvalida, VentaYaAnulada } from './errores-de-ventas.js';
-import { SustitucionFueraDelMes } from './errores-de-facturas.js';
 import { pasoElPlazo, type PlazoDeEmision } from './plazo-de-emision.js';
 import { NOMBRE_DEL_CONSUMIDOR_FINAL, type ReceptorDeLaVenta } from './receptor-de-factura.js';
 
@@ -71,7 +70,7 @@ export const avisosDeCambioDeMes = (fechaDeEntrega: string, fechaDeEmision: stri
   fechaDeEntrega.slice(0, 7) === fechaDeEmision.slice(0, 7)
     ? []
     : [
-        'La factura sale en un mes distinto al de la entrega: en el Libro de ventas queda en el de la factura, pero el IVA de los bienes pudo nacer en el de la entrega. Consúltelo con su contador antes de declarar.',
+        'La factura sale en un mes distinto al de la entrega: el IVA queda en el mes de la entrega. Revise si ese mes ya se declaró.',
       ];
 
 export interface ReceptorPedido {
@@ -130,12 +129,9 @@ export function motivoDeLaReemision(
 }
 
 /**
- * La fecha de la factura que sustituye a la rechazada por la SAT: la misma, si todavía está en plazo; si no, la de hoy
- * mientras sea del mismo mes (el libro no cambia de mes un documento).
- * @throws SustitucionFueraDelMes
+ * La fecha de la factura que sustituye a la rechazada por la SAT: la misma, si todavía está en plazo; si no, la de hoy.
+ * El IVA se queda en el mes de la entrega.
  */
 export function fechaDeLaSustitucion(fechaDeLaRechazada: string, { hoy, plazo }: Momento): string {
-  if (!pasoElPlazo(fechaDeLaRechazada, hoy, plazo)) return fechaDeLaRechazada;
-  if (fechaDeLaRechazada.slice(0, 7) !== hoy.slice(0, 7)) throw new SustitucionFueraDelMes(plazo.diasMaximos);
-  return hoy;
+  return pasoElPlazo(fechaDeLaRechazada, hoy, plazo) ? hoy : fechaDeLaRechazada;
 }

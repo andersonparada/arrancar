@@ -45,6 +45,7 @@ function solicitudDe(factura: FacturaDeUnaVenta): SolicitudDeDocumentoDeVenta {
     numero: factura.numero,
     autorizacionFel: factura.autorizacionFel,
     fechaEmision: factura.fechaEmision,
+    fechaDelImpuesto: factura.fechaDelImpuesto ?? null,
     localidadId: factura.localidadId,
     tipoConfirmado: factura.tipoConfirmado ?? false,
     clienteId,

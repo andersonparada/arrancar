@@ -8,6 +8,7 @@ import { TramitesFelDrizzle } from '../infraestructura/persistencia/tramites-fel
 import type { DependenciasDeVentaConCertificador } from '../aplicacion/casos-uso/ventas/registrar-venta-con-certificador.js';
 import { RegistrarVentaCertificada } from '../aplicacion/casos-uso/ventas/registrar-venta-certificada.js';
 import { OrdenesDeFacturaEnMediador } from '../infraestructura/ordenes-de-facturas-en-mediador.js';
+import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { CertificacionesDeVentasDrizzle } from '../infraestructura/persistencia/certificaciones-de-ventas.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { VentasQueSeCertificanDrizzle } from '../infraestructura/persistencia/ventas-que-se-certifican.drizzle.js';
@@ -54,6 +55,13 @@ export function certificacionDeVentas(dependencias: DependenciasDeVentas): Certi
   });
 }
 
+/** Lo que se mira antes de emitir en un mes posterior al de la entrega (FEL-C18A). */
+export const revisionDelMes = () => ({
+  porCertificar: new VentaPorCertificarDrizzle(),
+  revision: new OrdenesDeFacturaEnMediador(),
+  cargos: new ConsultasDeDocumentosDrizzle(),
+});
+
 /** Volver a pedir la factura de una venta sin certificar (FEL-C5). */
 export function dependenciasDeCorreccion(dependencias: DependenciasDeVentas): DependenciasDeCorregirFactura {
   return {
@@ -67,6 +75,7 @@ export function dependenciasDeCorreccion(dependencias: DependenciasDeVentas): De
     ajustes: new AjustesDeFacturasEnConfiguracion(),
     solicitudes: new OrdenesDeCertificacionEnMediador(),
     certificacion: certificacionDeVentas(dependencias),
+    mes: revisionDelMes(),
   };
 }
 
@@ -84,6 +93,7 @@ export function dependenciasDeSustituir(dependencias: DependenciasDeVentas): Dep
     certificacion: certificacionDeVentas(dependencias),
     notas: new NotasDeVentaDrizzle(),
     tramites: new TramitesFelDrizzle(),
+    mes: revisionDelMes(),
   };
 }
 

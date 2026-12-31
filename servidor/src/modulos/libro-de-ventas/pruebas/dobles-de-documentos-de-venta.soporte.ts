@@ -127,8 +127,8 @@ export class RepositorioDeDocumentosDeVentaEnMemoria implements RepositorioDeDoc
     this.guardados.set(documento.id, { documento, estado: 'vigente', procesado: false, anulacion: null });
   }
 
-  async buscarRepetido(clave: ClaveDeDocumentoDeVenta): Promise<{ id: string } | null> {
-    const ocupan = [...this.guardados.values()].filter(ocupaSuNumero);
+  async buscarRepetido(clave: ClaveDeDocumentoDeVenta, exceptoId?: string): Promise<{ id: string } | null> {
+    const ocupan = [...this.guardados.values()].filter((g) => ocupaSuNumero(g) && g.documento.id !== exceptoId);
     const repetido = ocupan.find(({ documento }) => esElMismoDocumento(documento, clave));
     return repetido ? { id: repetido.documento.id } : null;
   }
@@ -194,6 +194,16 @@ export class RepositorioDeDocumentosDeVentaEnMemoria implements RepositorioDeDoc
   async resolverPendienteEnDestino(documentoId: string): Promise<void> {
     const { anulacion } = this.guardados.get(documentoId)!;
     if (anulacion) anulacion.pendienteEnElDestino = false;
+  }
+
+  sustitutas = new Map<string, { autorizacion: string; fecha: string }>();
+
+  async sustitutaDe(documentoId: string): Promise<{ autorizacion: string; fecha: string } | null> {
+    return this.sustitutas.get(documentoId) ?? null;
+  }
+
+  async anotarSustituta(documentoId: string, datos: { autorizacionFel: string; fechaEmision: string }): Promise<void> {
+    this.sustitutas.set(documentoId, { autorizacion: datos.autorizacionFel, fecha: datos.fechaEmision });
   }
 
   async sustituirNumeracion(

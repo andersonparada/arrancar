@@ -60,13 +60,13 @@ export interface Autorizada {
 }
 
 /**
- * @returns la venta bloqueada, sin regularización ni devoluciones vigentes.
+ * @returns la venta bloqueada, sin regularización ni devoluciones vigentes. La rechazada por la SAT solo si se dice.
  * @throws RecursoNoEncontrado, VentaRegularizada o VentaConDevoluciones
  */
 export async function bloquearVentaPorAnular(
   { ventas, devolucionesDeVenta }: DependenciasDeAnularVenta,
   ventaId: string,
-  revisar: (venta: VentaParaAnular) => void,
+  { revisar, admiteLaRechazada = false }: { revisar: (venta: VentaParaAnular) => void; admiteLaRechazada?: boolean },
 ): Promise<VentaParaAnular> {
   const venta = await ventas.bloquearParaAnular(ventaId);
   if (!venta) throw new RecursoNoEncontrado('La venta');
@@ -74,7 +74,7 @@ export async function bloquearVentaPorAnular(
   if (await ventas.estaRegularizada(venta.id)) {
     throw new VentaRegularizada('Anule primero la regularización de esta venta.');
   }
-  if (await ventas.estaRechazadaPorLaSat(venta.id)) throw new FacturaRechazadaPorLaSat();
+  if (!admiteLaRechazada && (await ventas.estaRechazadaPorLaSat(venta.id))) throw new FacturaRechazadaPorLaSat();
   exigirSinDevoluciones(await devolucionesDeVenta.vigentesDeLaVenta(venta.id));
   return venta;
 }

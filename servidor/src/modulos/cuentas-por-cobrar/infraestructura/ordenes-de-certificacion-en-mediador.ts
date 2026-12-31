@@ -7,6 +7,7 @@ import { mediador } from '../../core/mediador/contexto.js';
 import { RECURSO_DE_LA_SOLICITUD } from '../aplicacion/apoyo/ventas/certificador/certificacion-de-la-venta.js';
 import type {
   OrdenesDeCertificacion,
+  ResolucionDeLaRechazada,
   SolicitudesDeLaVenta,
 } from '../aplicacion/puertos/puertos-de-certificacion-de-venta.js';
 
@@ -14,6 +15,11 @@ export class OrdenesDeCertificacionEnMediador implements OrdenesDeCertificacion,
   async cerrar(operador: Operador, ventaId: string): Promise<string | null> {
     const dueno = { recurso: RECURSO_DE_LA_SOLICITUD, documentoId: ventaId };
     return (await mediador.enviar(operador, 'facturacion-fel.cerrar_del_documento', dueno)).reemplazaAId;
+  }
+
+  async resolverRechazada(operador: Operador, ventaId: string, resolucion: ResolucionDeLaRechazada): Promise<void> {
+    const dueno = { recurso: RECURSO_DE_LA_SOLICITUD, documentoId: ventaId };
+    await mediador.enviar(operador, 'facturacion-fel.resolver_rechazada', { ...dueno, ...resolucion });
   }
 
   revisarEnElLibro(operador: Operador, factura: RevisionDeFacturaPorEmitir) {

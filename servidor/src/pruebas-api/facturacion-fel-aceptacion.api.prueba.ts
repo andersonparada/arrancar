@@ -82,16 +82,17 @@ describe('la SAT rechaza una factura certificada', () => {
     expect(await factura(venta.ventaId)).toMatchObject({
       estado: 'rechazada_por_la_sat',
       explicacion: 'El establecimiento no estaba activo',
-      acciones: { sustituir: true, anular: false, corregir: false },
+      acciones: { sustituir: true, anular: true, cerrarSinFactura: true, corregir: false },
       tienePdf: false,
     });
     expect((await e.dueno.get(`${VENTAS}/${venta.ventaId}/factura-electronica/pdf`)).estado).toBe(422);
     const anulacion = await e.dueno.get(`${VENTAS}/${venta.ventaId}/anulacion`);
-    expect(JSON.stringify(anulacion.cuerpo)).toContain('La SAT rechazó la factura');
+    // La anulación de la rechazada no se le pide a la SAT (FEL-C18A), pero exige su autorización como cualquiera.
+    expect(anulacion.cuerpo.certificada).toMatchObject({ razonParaNo: null });
     const anulada = await e.dueno.post(`${VENTAS}/${venta.ventaId}/anular`, {
       ...{ motivo: 'Error de registro', autorizacionId: crypto.randomUUID(), mercaderia: { volvio: true } },
     });
-    expect(anulada.cuerpo.error?.codigo, JSON.stringify(anulada.cuerpo)).toBe('factura_rechazada_por_la_sat');
+    expect(anulada.cuerpo.error?.codigo, JSON.stringify(anulada.cuerpo)).toBe('autorizacion_invalida');
 
     const respuesta = await sustituir(venta.ventaId);
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);

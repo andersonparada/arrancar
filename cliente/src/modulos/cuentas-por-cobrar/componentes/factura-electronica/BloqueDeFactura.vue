@@ -24,10 +24,12 @@ import { usarFacturaDeLaFicha } from '../../composables/factura-electronica/usar
 import type { Venta } from '../../servicios/ventas.api';
 import RenglonesDeLaVenta from '../compartido/RenglonesDeLaVenta.vue';
 import NotasDeLaVenta from '../notas-de-venta/NotasDeLaVenta.vue';
+import NotasRechazadas from '../notas-de-venta/NotasRechazadas.vue';
 import AccionesDeLaFicha from './AccionesDeLaFicha.vue';
 import BotonesDeFactura from './BotonesDeFactura.vue';
 import ConstanciaDePago from './ConstanciaDePago.vue';
 import NotasDeDevolucion from './NotasDeDevolucion.vue';
+import RechazadaPorLaSat from './RechazadaPorLaSat.vue';
 import RechazosDeLaFactura from './RechazosDeLaFactura.vue';
 import VentanaDeCorreccion from './VentanaDeCorreccion.vue';
 
@@ -102,7 +104,13 @@ const imprimir = () => window.print();
       <ConstanciaDePago :venta="venta" :empresa="empresa" />
       <p class="text-center print:hidden"><BotonBase @click="imprimir">Imprimir la constancia</BotonBase></p>
     </template>
-    <NotasDeLaVenta v-if="factura.estado === 'certificada'" :venta-id="venta.id" :al-cambiar="refrescar" />
+    <NotasDeLaVenta
+      v-if="factura.estado === 'certificada'"
+      :venta-id="venta.id"
+      :caja-id="venta.cajaId"
+      :al-cambiar="refrescar"
+    />
+    <NotasRechazadas :venta-id="venta.id" :caja-id="venta.cajaId" :al-cambiar="refrescar" />
     <AccionesDeLaFicha
       :venta-id="venta.id"
       :factura="factura"
@@ -116,6 +124,7 @@ const imprimir = () => window.print();
       @sustituir="sustituir"
       @anular="$emit('anular')"
     />
+    <RechazadaPorLaSat :venta="venta" :factura="factura" :actualizar="actualizar" />
     <div class="space-y-4 print:hidden">
       <DatosDelRegistro :detalles="detallesDeLaVentaCertificada(venta, factura)" />
       <RenglonesDeLaVenta :venta="venta" />

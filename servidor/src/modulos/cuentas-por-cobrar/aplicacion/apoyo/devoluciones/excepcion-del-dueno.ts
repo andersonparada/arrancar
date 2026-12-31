@@ -5,6 +5,9 @@ import { ACCION_DE_DEVOLVER_DIRECTO } from '../../../dominio/devolucion.js';
 import { AVISO_DEL_DUENO_CON_FECHA_ANTERIOR, DuenoSoloConFechaDeHoy } from '../../../dominio/errores-del-dueno.js';
 import type { AutorizacionesDeDevolucion } from '../../puertos/puertos-de-devoluciones.js';
 
+/** El cierre sin factura válida también admite al dueño solo (FEL-C18A). */
+const ACCION_DE_CERRAR = 'cerrar_sin_factura';
+
 interface Dependencias {
   duenos: DuenosDeEmpresas;
   reloj: Reloj;
@@ -17,8 +20,8 @@ interface Pedida {
 }
 
 /**
- * El dueño devuelve sin otra persona (CXC-DG §8): solo dinero recibido sin caja ni banco (lo que además exige la
- * aprobación de Bancos es otra acción), escribiendo otra vez su contraseña y solo con fecha de hoy.
+ * El dueño actúa sin otra persona (CXC-DG §8): al cerrar una venta sin factura y al devolver solo dinero recibido sin
+ * caja ni banco (lo que además exige la aprobación de Bancos es otra acción), escribiendo otra vez su contraseña y solo con fecha de hoy.
  */
 export class ExcepcionDelDueno {
   constructor(private readonly dependencias: Dependencias) {}
@@ -28,7 +31,7 @@ export class ExcepcionDelDueno {
    * @throws DuenoSoloConFechaDeHoy si lo es, pero la fecha es otra.
    */
   async puedeAutorizarse(operador: Operador, { accion, fecha }: Pedida): Promise<boolean> {
-    if (accion !== ACCION_DE_DEVOLVER_DIRECTO) return false;
+    if (accion !== ACCION_DE_DEVOLVER_DIRECTO && accion !== ACCION_DE_CERRAR) return false;
     if (!(await this.dependencias.duenos.elUsuarioPuedeActuarSolo())) return false;
     if (fecha !== undefined && fecha !== (await this.dependencias.reloj.hoy(operador))) {
       throw new DuenoSoloConFechaDeHoy();

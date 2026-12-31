@@ -136,6 +136,8 @@ export interface LectorDeConfiguracionDeImportacion {
 export interface ConsultasParaImportar {
   /** Autorización → documento de la empresa que ocupa esa autorización (vigente o anulado en la SAT). */
   documentosQueOcupan(autorizaciones: readonly string[]): Promise<Map<string, string>>;
+  /** Autorización de una rechazada que el Libro ya sustituyó en otro mes → «serie-número» de la sustituta. */
+  sustituidasEnElLibro(autorizaciones: readonly string[]): Promise<Map<string, string>>;
   /** Las autorizaciones ocupadas en otra empresa de la misma cuenta (solo sí o no; nunca dice en cuál). */
   registradasEnOtraEmpresa(autorizaciones: readonly string[]): Promise<Set<string>>;
   /** NIT (normalizado) → cliente de la cuenta. */

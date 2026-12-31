@@ -1,0 +1,3 @@
+ALTER TABLE "facturacion_fel"."solicitudes" DROP CONSTRAINT "solicitudes_rechazo_resuelto";--> statement-breakpoint
+ALTER TABLE "facturacion_fel"."solicitudes" ADD CONSTRAINT "solicitudes_rechazo_resuelto" CHECK ("facturacion_fel"."solicitudes"."rechazo_resuelto" is null or ("facturacion_fel"."solicitudes"."aceptacion" is not distinct from 'rechazada'
+        and "facturacion_fel"."solicitudes"."rechazo_resuelto" in ('sustituida_fuera', 'venta_anulada', 'cierre_con_motivo', 'nota_decidida')));

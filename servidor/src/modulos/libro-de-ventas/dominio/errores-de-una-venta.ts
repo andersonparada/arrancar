@@ -39,12 +39,33 @@ export class FacturaAnuladaEnLaSat extends ReglaDeNegocioInfringida {
 }
 
 /** La que sustituye a la rechazada por la SAT queda en el mes de la rechazada; cambiarlo lo decide el contador. */
-export class SustitucionEnOtroMes extends ReglaDeNegocioInfringida {
-  readonly codigo = 'sustitucion_en_otro_mes';
+export class SustitutaAnteriorALaRechazada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sustituta_anterior_a_la_rechazada';
 
-  constructor(periodo: string) {
+  constructor() {
+    super('La factura que sustituye no puede tener una fecha anterior a la de la rechazada.');
+  }
+}
+
+export class CambioDeRegimenEntreMeses extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cambio_de_regimen_entre_meses';
+
+  constructor() {
     super(
-      `La factura rechazada está en ${periodo.slice(0, 7)} y la sustituta saldría en otro mes: consúltelo con su contador antes de emitirla.`,
+      'El régimen de IVA cambió entre el mes de la entrega y el de la factura nueva: consúltelo con su contador antes de emitirla.',
+    );
+  }
+}
+
+/** La sustituta ya está en el Libro como otro documento (de la bandeja o a mano): sumarla aquí contaría doble. */
+export class SustitutaYaRegistrada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sustituta_ya_registrada';
+
+  constructor(documento: { serie: string | null; numero: string; fechaEmision: string }) {
+    const numero = [documento.serie, documento.numero].filter(Boolean).join('-');
+    const fecha = documento.fechaEmision.split('-').reverse().join('/');
+    super(
+      `Esa factura ya está en el Libro como el documento ${numero} del ${fecha}: anule primero ese registro y vuelva a intentarlo.`,
     );
   }
 }

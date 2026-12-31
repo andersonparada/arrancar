@@ -49,4 +49,6 @@ export interface ConsultasDeDocumentos {
   origenDeLoDevuelto(documentoId: string): Promise<OrigenDeLoDevuelto | null>;
   /** Los cargos vigentes de ese documento de Libro de ventas, del más antiguo al más nuevo, sin bloquear. */
   cargosVigentesDelDocumento(documentoId: string): Promise<FilaDeDocumento[]>;
+  /** Algo de sus cargos se cobró con dinero que entró en un mes posterior al de `fecha` (`AAAA-MM-DD`). */
+  cobradoDespuesDelMes(documentoId: string, fecha: string): Promise<boolean>;
 }

@@ -3,7 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { normalizarNit } from '../../../../core/compartido/dominio/objetos-valor/nit.js';
 import type { ContextoDelArmado, FacturaAfectada } from '../../../dominio/armado-del-documento.js';
 import { EmpresaSinDatosFiscales, EmpresaSinNit } from '../../../dominio/errores-de-documento.js';
-import { primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
+import { periodoDelImpuesto, primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
 import type { RegimenDelMes } from '../../../dominio/regimen-de-la-empresa.js';
 import type { SolicitudDeDocumentoDeVenta } from '../../dto/solicitud-de-documento.js';
 import { ClienteInactivo } from '../../errores.js';
@@ -40,7 +40,7 @@ export class CargadorDeContexto {
    */
   async cargar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta): Promise<ContextoDelArmado> {
     const { empresa, configuracion, destinos } = this.dependencias;
-    const periodo = primerDiaDelMes(solicitud.fechaEmision);
+    const periodo = periodoDelImpuesto(solicitud.fechaEmision, solicitud.fechaDelImpuesto);
     const regimen = await this.regimenDelMes(operador, periodo);
     const nit = await empresa.nit(operador);
     if (!nit?.trim() || !normalizarNit(nit)) throw new EmpresaSinNit();

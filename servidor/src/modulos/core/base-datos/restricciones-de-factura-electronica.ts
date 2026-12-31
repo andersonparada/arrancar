@@ -4,6 +4,7 @@ const SELLO = ['actualizado_en', 'actualizado_por'];
 
 /** Las certificaciones no se borran y el ajuste de fin de mes solo se agrega. */
 export const RESTRICCIONES_DE_FACTURA_ELECTRONICA: Readonly<Record<string, RestriccionDePrivilegios>> = {
+  'cuentas_por_cobrar.cierres_sin_factura': { sin: ['update', 'delete'] },
   'cuentas_por_cobrar.ajustes_sin_factura': { sin: ['update', 'delete'] },
   // Lo autorizado no se cambia: solo en qué va.
   'cuentas_por_cobrar.tramites_fel': {
@@ -19,6 +20,21 @@ export const RESTRICCIONES_DE_FACTURA_ELECTRONICA: Readonly<Record<string, Restr
     ],
   },
   // Lo pedido no se cambia: solo en qué va.
+  'cuentas_por_cobrar.notas_rechazadas_por_la_sat': {
+    sin: ['delete'],
+    actualizarSolo: [
+      'sin_rebajar_en',
+      'decision',
+      'motivo',
+      'decidida_por',
+      'decidida_en',
+      'autorizador_id',
+      'nueva_solicitud_id',
+      'nueva_certificacion_id',
+      'error_de_la_nueva',
+      ...SELLO,
+    ],
+  },
   'cuentas_por_cobrar.notas_de_venta': {
     sin: ['delete'],
     actualizarSolo: ['estado', 'rechazo', 'certificacion_id', 'documento_id', 'saldo_heredado', ...SELLO],
