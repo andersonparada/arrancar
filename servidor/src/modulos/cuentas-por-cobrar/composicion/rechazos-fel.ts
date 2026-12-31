@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
-import type { DependenciasDeDescartes } from '../aplicacion/casos-uso/rechazos-fel/dependencias.js';
+import type { DependenciasDeDescartes } from '../aplicacion/apoyo/rechazos-fel/dependencias.js';
 import { DescartarNotaDeDevolucion } from '../aplicacion/casos-uso/rechazos-fel/descartar-nota-de-devolucion.js';
 import { DescartarNotaDeVenta } from '../aplicacion/casos-uso/rechazos-fel/descartar-nota-de-venta.js';
 import { EntenderAnulacionRechazada } from '../aplicacion/casos-uso/rechazos-fel/entender-anulacion-rechazada.js';

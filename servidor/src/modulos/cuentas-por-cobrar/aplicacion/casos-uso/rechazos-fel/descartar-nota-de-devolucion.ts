@@ -7,7 +7,7 @@ import {
   exigirRechazoSinAtender,
   exigirVentaALaVista,
   type DependenciasDeDescartes,
-} from './dependencias.js';
+} from '../../apoyo/rechazos-fel/dependencias.js';
 
 export interface DescarteDeDevolucion {
   ventaId: string;

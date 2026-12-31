@@ -6,7 +6,7 @@ import {
   exigirRechazoSinAtender,
   exigirVentaALaVista,
   type DependenciasDeDescartes,
-} from './dependencias.js';
+} from '../../apoyo/rechazos-fel/dependencias.js';
 
 /** «Entendido»: alguien sabe que la SAT no anuló, así que la venta sigue vigente y su IVA se debe. */
 export class EntenderAnulacionRechazada extends CasoDeUsoConFuncion<{ ventaId: string }, void> {

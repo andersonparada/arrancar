@@ -2,9 +2,9 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { NoHayRechazoQueDescartar } from '../../../dominio/errores-de-facturas.js';
-import { exigirQuienVende } from '../../apoyo/ventas/exigir-quien-vende.js';
-import type { SolicitudesDeNotas } from '../../apoyo/devoluciones-de-venta/certificada/dependencias.js';
-import type { FacturasDeLasNotas } from '../../apoyo/notas-de-venta/dependencias.js';
+import { exigirQuienVende } from '../ventas/exigir-quien-vende.js';
+import type { SolicitudesDeNotas } from '../devoluciones-de-venta/certificada/dependencias.js';
+import type { FacturasDeLasNotas } from '../notas-de-venta/dependencias.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type {
   FacturasDeVentas,
