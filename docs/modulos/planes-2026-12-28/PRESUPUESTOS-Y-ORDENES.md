@@ -603,7 +603,7 @@ que paga IVA; otro régimen: cualquiera) y el concepto no pide datos de interese
 | C1 | **Hecho (31-12-2026, `ORD-C1`).** Servidor: tablas, versiones, equivalente en quetzales, crear, corregir, cerrar y anular | — | Medio |
 | C2 | **Hecho (31-12-2026, `ORD-C2`).** Pantallas, PDF y envío | C1 | Bajo |
 | C3 | **Hecho (31-12-2026, `ORD-C3`).** Recepciones y conformidad, en partes | B5 | Medio |
-| C4 | Ligar facturas y notas, cotejo y funciones que miran toda la empresa | C3 | Alto |
+| C4 | **Hecho (31-12-2026, `ORD-C4`).** Ligar facturas y notas, cotejo y funciones que miran toda la empresa | C3 | Alto |
 | C5 | Reportes, y restar lo pedido en «Hay que comprar» | C4 | Bajo |
 | C6 | Pedido en Presupuestos y en Dinero por mes, solo con aviso | A7, C4 | Medio |
 | | **D. Control** | | |
@@ -1090,6 +1090,38 @@ como conformidad, sin movimiento. Migraciones: `compras` 0003 y 0004, `inventari
 - Lo que se cerró de una línea sigue cerrado aunque después se anule un recibo.
 - Recibir a ciegas y exigir otra persona quedan para D4; ligar facturas, para C4.
 - Los avisos de Inventarios al anotar (p. ej. «el costo se estimó…») los ve también quien no ve costos; no llevan montos.
+
+### ORD-C4: cómo quedó (31-12-2026)
+
+Facturas, recibos y notas de crédito o débito del Libro se ligan a las líneas de una orden enviada del mismo proveedor
+(«Llegó la factura», en la ficha), y la orden dice lo facturado y el cotejo. Migraciones `compras` 0006 y 0007,
+`inventarios` 0052. Vive en la rama `presupuestos`; no va a `main` antes del 15-02-2027. Con Órdenes de compra apagado no
+cambia nada: las pruebas existentes de Libro de compras, Inventarios y Cuentas por pagar pasan sin él.
+
+**Decisiones tomadas al programar** (se pueden cambiar)
+
+- Ligar pide `compras.facturas.ligar` y ver precios; no pide el permiso de ligar de Inventarios. Lo nacido de una orden
+  solo se liga y desliga desde la orden.
+- Lo recibido directo de la factura en «Por recibir» cuenta para la orden si la línea está ligada a una sola cosa; con
+  varias queda «por repartir» y el cotejo no dice que coincide.
+- Tolerancias de fábrica: 2 % y Q100 por línea (lo menor), Q1 se ignora, Q300 por orden y 0 % de cantidad. Se configuran
+  por empresa y quedan auditadas. En otra moneda se pasan con el tipo oficial de la orden.
+- Las diferencias se aceptan por orden y clase, con motivo; si crecen, vuelven a avisar. Aceptar las propias se marca y
+  no se impide (la regla llega con D1).
+- Con la factura autorizada o pagada no se desliga, no se anula el recibo ni se corrige o cierra la orden.
+- Anular el documento suelta sus ligas; eliminarlo con ligas se rechaza («anúlelo en su lugar»).
+- Una factura en otra moneda se liga solo en Compras: la entrada de bodega sigue «por facturar», y se avisa.
+
+**Pendiente**
+
+- Si la factura se ligó antes de anotar el recibo, la entrada no se liga sola a ella: hay que desligar y volver a ligar.
+- `compras.cotejo.accion` (avisar, pedir motivo o detener) queda para D2.
+- No hay sección en la ficha de la factura del Libro (los módulos no se importan en el cliente); el cotejo por documento
+  está en la API (`GET /api/compras/facturas/:id/cotejo`).
+- Autorizar en lote en Cuentas por pagar toma las facturas en otro orden que Compras (H7): en un cruce raro la base aborta
+  una de las dos y se repite.
+- Faltan pruebas de dos conexiones para autorizar contra anular recibo o corregir, recibo directo contra ligar, desligar
+  por las dos rutas y nota contra anulación.
 
 ## 16. Respuesta del representante
 

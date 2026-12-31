@@ -9370,3 +9370,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   conformidad; «25 de 40», cerrar por línea, sin anular ni bajar de lo recibido, y cerrar, anular y eliminar con la
   revisión vista. Migraciones `compras` 0003 y 0004, `inventarios` 0051. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15.
+- **2026-12-31 · ORD-C4 (Órdenes de compra: facturas, notas y cotejo, rama `presupuestos`).** Facturas y notas de crédito
+  se ligan a la orden desde «Llegó la factura»; cotejo de lo pedido, recibido y facturado con tolerancias (tope de Q300
+  por orden, configurable), aceptar diferencias con motivo y funciones que miran toda la empresa sin entregar nada de
+  ella. Migraciones `compras` 0006 y 0007, `inventarios` 0052. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15.
