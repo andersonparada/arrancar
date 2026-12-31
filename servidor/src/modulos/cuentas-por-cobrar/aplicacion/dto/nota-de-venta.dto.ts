@@ -42,6 +42,8 @@ export interface NotaDeVentaDto {
   tieneXml: boolean;
   /** Rechazada que todavía pide repetirse o decir que no se va a repetir. */
   descartable: boolean;
+  /** La SAT la rechazó después de certificada. */
+  rechazadaPorLaSat: boolean;
 }
 
 export interface NotasDeLaVentaDto {

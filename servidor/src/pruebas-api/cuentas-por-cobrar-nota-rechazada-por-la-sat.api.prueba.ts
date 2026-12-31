@@ -91,6 +91,8 @@ describe('rebaja rechazada por la SAT', () => {
       ...{ origen: 'nota_de_venta', debito: false, decision: null, total: '112.00', faltaConfirmarElMes: false },
       ...{ decisiones: ['mantener', 'volver_a_cobrar'], puedeEmitirOtra: true },
     });
+    const { notas } = (await dueno().get(notasDe(ventaId))).cuerpo;
+    expect(notas).toMatchObject([{ rechazadaPorLaSat: true }]);
     const antes = await rastro(ventaId);
     expect(antes).toContainEqual({ donde: 'libro', tipo: 'nota_de_credito', estado: 'anulado', total: '112.00' });
     expect(antes).toContainEqual({ donde: 'cartera', tipo: 'abono', estado: 'vigente', total: '112.00' });

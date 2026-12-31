@@ -12,6 +12,8 @@ export interface NotaDeVenta {
   motivo: string;
   interes: boolean;
   estado: 'en_tramite' | 'hecha' | 'rechazada';
+  /** La SAT la rechazó después de certificada. */
+  rechazadaPorLaSat?: boolean;
   rechazo: string | null;
   documento: string | null;
   tienePdf: boolean;

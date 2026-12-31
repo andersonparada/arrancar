@@ -25,6 +25,7 @@ import type {
   NotasDeVenta,
   NotasSobreLaFactura,
 } from '../../puertos/puertos-de-notas-de-venta.js';
+import type { NotasRechazadas } from '../../puertos/puertos-de-notas-rechazadas.js';
 import type { TramitesFel } from '../../puertos/puertos-de-tramites-fel.js';
 import type { CertificacionesDelCertificador } from '../../puertos/puertos-de-venta-certificada.js';
 import type { DependenciasDeAutorizarAnulacion } from '../autorizaciones/autorizar-anulacion.js';
@@ -53,6 +54,8 @@ export interface DependenciasDeNotasDeVenta extends DependenciasDeAutorizarAnula
   modulos: { estanActivos(operador: Operador): Promise<boolean> };
   notas: NotasDeVenta;
   notasSobreLaFactura: NotasSobreLaFactura;
+  /** Las que la SAT rechazó después de certificadas. */
+  rechazadasPorLaSat: Pick<NotasRechazadas, 'deLaVenta'>;
   ventas: Pick<RepositorioDeDevolucionesDeVenta, 'leerVenta' | 'bloquearVenta'>;
   porCertificar: VentasPorCertificar;
   certificaciones: CertificacionesDeVentas;

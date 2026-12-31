@@ -18,12 +18,13 @@ export const PERMISO_DE_PEDIR_NOTAS = 'cuentas-por-cobrar.notas-de-venta.crear';
 async function dtoDe(
   { facturas }: DependenciasDeNotasDeVenta,
   operador: Operador,
-  nota: NotaDeVentaGuardada,
+  { nota, rechazadaPorLaSat }: { nota: NotaDeVentaGuardada; rechazadaPorLaSat: boolean },
 ): Promise<NotaDeVentaDto> {
   const solicitud = nota.estado === 'en_tramite' ? null : await facturas.deLaNota(operador, nota.id);
   const { id, clase, tipoDte, montoCentavos, motivo, interes, estado, rechazo } = nota;
   return {
     ...{ id, clase, tipoDte, motivo, estado, rechazo, monto: deCentavos(montoCentavos), interes: interes !== null },
+    rechazadaPorLaSat,
     documento: solicitud?.serie ? `${solicitud.serie}-${solicitud.numero}` : null,
     tienePdf: !!solicitud?.tienePdf,
     tieneXml: !!solicitud?.tieneXml,
@@ -58,12 +59,19 @@ export class ConsultarNotasDeVenta extends CasoDeUsoConFuncion<string, NotasDeLa
     asignaciones: AsignacionesDelUsuario,
   ): Promise<NotasDeLaVentaDto> {
     const situacion = await situacionDeLaVenta(this.dependencias, operador, { ventaId });
-    const notas = [];
-    for (const nota of await this.dependencias.notas.deLaVenta(ventaId)) {
-      notas.push(await dtoDe(this.dependencias, operador, nota));
-    }
+    const notas = await this.notasDe(operador, ventaId);
     const puede = tienePermiso(asignaciones, PERMISO_DE_PEDIR_NOTAS);
     return { ...(await this.paraPedir(operador, { situacion, asignaciones, puede })), notas };
+  }
+
+  private async notasDe(operador: Operador, ventaId: string): Promise<NotaDeVentaDto[]> {
+    const rechazadas = await this.dependencias.rechazadasPorLaSat.deLaVenta(ventaId);
+    const anotadas = new Set(rechazadas.map((rechazada) => rechazada.origenId));
+    const notas = [];
+    for (const nota of await this.dependencias.notas.deLaVenta(ventaId)) {
+      notas.push(await dtoDe(this.dependencias, operador, { nota, rechazadaPorLaSat: anotadas.has(nota.id) }));
+    }
+    return notas;
   }
 
   private async paraPedir(
