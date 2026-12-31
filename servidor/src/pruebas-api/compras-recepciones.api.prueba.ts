@@ -3,6 +3,7 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { enTransaccionQueSeDeshace } from './soporte/como-aplicacion.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { consultar, HOY } from './soporte/escenario-de-documentos.js';
+import { cuerpoDeDevolucion, RUTA_POR_FACTURAR } from './soporte/escenario-de-por-facturar.js';
 import { prepararRecepciones, type EscenarioDeRecepciones } from './soporte/escenario-de-recepciones.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
@@ -70,6 +71,17 @@ async function recibido(orden: Record<string, any>, lineas: [number, string][]) 
 
 const anularRecibo = (id: string) => propietario().post(`/api/compras/recepciones/${id}/anular`, { motivo: 'Mal' });
 
+/** Devuelve desde Inventarios, antes de la factura, parte de lo que entró con un recibo. */
+async function devolver(documentoId: string, cantidad: string) {
+  const ruta = `${RUTA_POR_FACTURAR}/${documentoId}`;
+  const [entrada] = (await propietario().get(ruta)).cuerpo.porFacturar;
+  const respuesta = await propietario().post(
+    `${ruta}/devoluciones`,
+    cuerpoDeDevolucion(entrada.movimientoId, cantidad),
+  );
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+}
+
 beforeAll(async () => {
   e = await prepararRecepciones(entorno, 'ordenesrecibo', ['compras']);
   bodeguero = await crearUsuarioConPermisos(entorno, e.cuenta, {
@@ -106,6 +118,23 @@ describe('recibir en partes contra la orden', () => {
 
     expect((await anularRecibo(primera.id)).estado).toBe(200);
     expect((await leer(orden.id)).lineas[0]).toMatchObject({ recibida: '0.0000', pendiente: '40.0000' });
+  });
+
+  it('lo devuelto antes de la factura vuelve a quedar pendiente, del recibo que sea', async () => {
+    const orden = await ordenEnviada([lineaDeBodega()]);
+    const primera = await recibido(orden, [[0, '25']]);
+    const segunda = await recibido(await leer(orden.id), [[0, '15']]);
+
+    await devolver(primera.documentoDeInventarioId, '5');
+    const conUna = await leer(orden.id);
+    await devolver(segunda.documentoDeInventarioId, '2');
+    const conDos = await leer(orden.id);
+    const repuesto = await recibir(orden.id, recibo(conDos, [[0, '7']]));
+
+    expect(conUna.lineas[0]).toMatchObject({ recibida: '35.0000', pendiente: '5.0000' });
+    expect(conDos.lineas[0]).toMatchObject({ recibida: '33.0000', pendiente: '7.0000' });
+    expect(repuesto.estado, JSON.stringify(repuesto.cuerpo)).toBe(201);
+    expect((await leer(orden.id)).lineas[0]).toMatchObject({ recibida: '40.0000', pendiente: '0.0000' });
   });
 
   it('lo que no es de bodega queda como conformidad, sin movimiento', async () => {
