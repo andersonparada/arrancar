@@ -2,6 +2,7 @@ import { AJUSTES_DE_NIT_EN_VENTAS_MENORES } from './dominio/receptor-de-factura.
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { CONFIGURACION_DE_CARTERA } from './configuracion-de-cartera.js';
+import { AVISO_DE_ANULACION } from './configuracion-del-aviso-de-anulacion.js';
 import { CONFIGURACION_DE_INTERESES } from './configuracion-de-intereses.js';
 import { AYUDA_DE_PRESCRIPCION } from './dominio/reportes-de-cartera/prescripcion.js';
 
@@ -146,6 +147,7 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
     niveles: ['instalacion'],
     requiereModulo: 'facturacion-fel',
   }),
+  AVISO_DE_ANULACION,
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.fel.constancia_de_pago',
     descripcion:

@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { MotorDePrueba } from './facturacion-fel-motor.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { CONTRASENA_DE_PRUEBA } from './soporte/escenarios.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import {
   prepararConCertificador,
@@ -112,6 +113,41 @@ describe('certificaciones y anulaciones de la factura electrónica', () => {
     expect(seccion(deElla.cuerpo, 'certificaciones')).toEqual([]);
     expect(seccion(deElla.cuerpo, 'anulaciones')).toHaveLength(2);
     expect((await e.dueno.get(`${REPORTE}/exportar?desde=${desde}&hasta=${HOY}`)).estado).toBe(200);
+  });
+
+  it('el correo llega a quien tiene acceso total aunque no entre a la empresa, salvo que la cuenta lo limite', async () => {
+    // Sin iniciar sesión: solo importa que exista en la cuenta.
+    const creado = await e.cuenta.propietario.post('/api/usuarios', {
+      ...{ nombres: 'Externo', apellidos: 'Estudio', contrasena: CONTRASENA_DE_PRUEBA },
+      ...{ empresaIds: [e.cuenta.empresaId], rolIds: [] },
+    });
+    expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+    const [externo] = await comoPropietario<{ id: string }>('select id from core.usuarios where usuario = $1', [
+      creado.cuerpo.usuario,
+    ]);
+    await comoPropietario(
+      `insert into core.usuario_roles (cuenta_id, usuario_id, rol_id)
+         select cuenta_id, $1, id from core.roles
+          where acceso_total and cuenta_id = (select cuenta_id from core.empresas where id = $2)`,
+      [externo!.id, e.cuenta.empresaId],
+    );
+    await comoPropietario('delete from core.empresa_usuarios where usuario_id = $1', [externo!.id]);
+    await comoPropietario("update core.usuarios set correo = 'externo@estudio.com.gt' where id = $1", [externo!.id]);
+    const avisados = async () => {
+      await comoPropietario('delete from core.destinatarios_de_correos', []);
+      const venta = await venderCertificado();
+      await venderAnteayer(venta.id);
+      await pedirAnular(venta);
+      return (await correosDeAnulacion()).map((correo) => correo.direccion).sort();
+    };
+
+    expect(await avisados()).toEqual(['duena@finca.com.gt', 'externo@estudio.com.gt']);
+    const cambio = await entorno.soporte.put('/api/configuracion/cuentas-por-cobrar.fel.aviso_de_anulacion_a', {
+      ...{ nivel: 'cuenta', valor: 'solo_la_empresa', motivo: 'El contador externo no debe recibirlos' },
+      empresaId: e.cuenta.empresaId,
+    });
+    expect(cambio.estado, JSON.stringify(cambio.cuerpo)).toBeLessThan(300);
+    expect(await avisados()).toEqual(['duena@finca.com.gt']);
   });
 
   it('lo anulado antes de certificarse también sale, y sin el permiso no hay reporte', async () => {

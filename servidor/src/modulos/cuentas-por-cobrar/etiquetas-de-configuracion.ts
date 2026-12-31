@@ -15,6 +15,10 @@ export const ETIQUETAS_DE_CUENTAS_POR_COBRAR: EtiquetasDeConfiguracion = {
     heredar: 'Hereda la exención de la venta',
     gravar: 'Gravarlo (en factura aparte)',
   },
+  'cuentas-por-cobrar.fel.aviso_de_anulacion_a': {
+    toda_la_cuenta: 'A todos los de acceso total de la cuenta',
+    solo_la_empresa: 'Solo a los que entran a la empresa',
+  },
   'cuentas-por-cobrar.fel.constancia_de_pago': {
     ofrecer: 'Ofrecerla',
     no_ofrecer: 'No ofrecerla',
