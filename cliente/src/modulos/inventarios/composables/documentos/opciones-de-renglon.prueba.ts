@@ -47,6 +47,14 @@ describe('opciones de un renglón', () => {
     expect(opciones[0]?.valor).toBeNull();
   });
 
+  it('las de la misma magnitud se ofrecen junto con los empaques', () => {
+    const opciones = opcionesDeUnidades({ unidadBaseNombre: 'Libra' } as Articulo, [
+      { unidadId: 'u2', unidadNombre: 'Saco' },
+      { unidadId: 'u3', unidadNombre: 'Quintal' },
+    ]);
+    expect(opciones.map((o) => o.valor)).toEqual([null, 'u3', 'u2']);
+  });
+
   it('los lotes que vencen primero van primero y los que no vencen al final', () => {
     const lotes = [lote('l1', 'B', null), lote('l2', 'A', '2027-03-01'), lote('l3', 'C', '2026-12-01')];
     expect(lotesPorVencimiento(lotes).map((l) => l.id)).toEqual(['l3', 'l2', 'l1']);

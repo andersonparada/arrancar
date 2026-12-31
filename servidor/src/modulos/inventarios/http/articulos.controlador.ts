@@ -8,6 +8,7 @@ import type { ListarArticulos } from '../aplicacion/casos-uso/articulos/listar-a
 import type { ListarConceptosParaArticulos } from '../aplicacion/casos-uso/articulos/listar-conceptos-para-articulos.js';
 import type { ListarConversionesDeArticulo } from '../aplicacion/casos-uso/articulos/listar-conversiones-de-articulo.js';
 import type { ListarLotesDeArticulo } from '../aplicacion/casos-uso/articulos/listar-lotes-de-articulo.js';
+import type { ListarUnidadesEquivalentes } from '../aplicacion/casos-uso/articulos/listar-unidades-equivalentes.js';
 import type { ObtenerArticulo } from '../aplicacion/casos-uso/articulos/obtener-articulo.js';
 import type { ProponerCodigoDeArticulo } from '../aplicacion/casos-uso/articulos/proponer-codigo-de-articulo.js';
 import type { ReemplazarConversionesDeArticulo } from '../aplicacion/casos-uso/articulos/reemplazar-conversiones-de-articulo.js';
@@ -30,6 +31,7 @@ export interface CasosDeUsoDeArticulos {
   reemplazarConversiones: ReemplazarConversionesDeArticulo;
   listarLotes: ListarLotesDeArticulo;
   crearLote: CrearLoteDeArticulo;
+  listarUnidadesEquivalentes: ListarUnidadesEquivalentes;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -69,6 +71,9 @@ export class ArticulosControlador {
       articuloId: solicitud.params.articuloId,
       solicitud: solicitud.body,
     });
+
+  listarUnidadesEquivalentes = (solicitud: FastifyRequest<{ Params: ParamsArticulo }>) =>
+    this.casosDeUso.listarUnidadesEquivalentes.ejecutar(operadorDe(solicitud), solicitud.params.articuloId);
 
   listarLotes = (solicitud: FastifyRequest<{ Params: ParamsArticulo }>) =>
     this.casosDeUso.listarLotes.ejecutar(operadorDe(solicitud), solicitud.params.articuloId);

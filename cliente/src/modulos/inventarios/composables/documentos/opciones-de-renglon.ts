@@ -14,10 +14,10 @@ export function opcionesDeArticulos(articulos: Articulo[]): OpcionDeRegistro[] {
   return [{ valor: null, texto: 'Elija el artículo' }, ...opciones];
 }
 
-/** La unidad base y las unidades de empaque del artículo; la base va con `valor` nulo (el servidor la toma por omisión). */
+/** La unidad base, las de su misma magnitud y los empaques del artículo; la base va con `valor` nulo (el servidor la toma por omisión). */
 export function opcionesDeUnidades(
   articulo: Articulo | null,
-  conversiones: ConversionDeArticulo[],
+  conversiones: Pick<ConversionDeArticulo, 'unidadId' | 'unidadNombre'>[],
 ): OpcionDeRegistro[] {
   if (!articulo) return [{ valor: null, texto: 'Unidad base' }];
   const base = { valor: null, texto: `${articulo.unidadBaseNombre ?? 'Unidad base'} (base)` };

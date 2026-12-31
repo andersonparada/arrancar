@@ -2,7 +2,13 @@ import { computed, reactive, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
-import { apiArticulos, type Articulo, type ConversionDeArticulo, type Lote } from '../../servicios/articulos.api';
+import {
+  apiArticulos,
+  type Articulo,
+  type ConversionDeArticulo,
+  type Lote,
+  type UnidadEquivalente,
+} from '../../servicios/articulos.api';
 import { fechaDeHoy } from '../compartido/fechas';
 import { permisoParaVer } from '../compartido/referencias-que-faltan';
 import { usarExistenciasDeLotes } from './usar-existencias-de-lotes';
@@ -11,14 +17,16 @@ import { opcionesDeArticulos, opcionesDeLotes, opcionesDeUnidades } from './opci
 interface DetalleDeArticulo {
   conversiones: ConversionDeArticulo[];
   lotes: Lote[];
+  equivalentes: UnidadEquivalente[];
 }
 
 const traerDetalle = async (articulo: Articulo): Promise<DetalleDeArticulo> => {
-  const [conversiones, lotes] = await Promise.all([
+  const [conversiones, lotes, equivalentes] = await Promise.all([
     apiArticulos.conversiones(articulo.id),
     articulo.manejaLotes ? apiArticulos.lotes(articulo.id) : Promise.resolve([] as Lote[]),
+    apiArticulos.unidadesEquivalentes(articulo.id),
   ]);
-  return { conversiones, lotes };
+  return { conversiones, lotes, equivalentes };
 };
 
 /** De cada artículo que se elige, sus unidades y lotes: se piden la primera vez y quedan guardados. */
@@ -76,7 +84,10 @@ function opcionesDeLosDetalles(
     lotesDe: (id: string | null): Lote[] => (id ? (detalles[id]?.lotes ?? []) : []),
     opcionesDeArticulos: computed(() => opcionesDeArticulos(articulos.value)),
     opcionesDeUnidadesDe: (id: string | null) =>
-      opcionesDeUnidades(articuloDe(id), id ? (detalles[id]?.conversiones ?? []) : []),
+      opcionesDeUnidades(articuloDe(id), [
+        ...(id ? (detalles[id]?.conversiones ?? []) : []),
+        ...(id ? (detalles[id]?.equivalentes ?? []) : []).map((u) => ({ unidadId: u.id, unidadNombre: u.nombre })),
+      ]),
     opcionesDeLotesDe: (id: string | null) => opcionesDeLotes(id ? (detalles[id]?.lotes ?? []) : [], fechaDeHoy()),
   };
 }
