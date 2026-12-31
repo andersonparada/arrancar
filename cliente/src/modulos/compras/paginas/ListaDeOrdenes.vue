@@ -19,6 +19,8 @@ const ventana = VENTANAS_COMPRAS.ordenes;
 const router = useRouter();
 const sesion = usarSesion();
 const hoy = fechaDeHoy();
+// Pedir es escribir precios: el servidor pide las dos cosas.
+const puedePedir = sesion.puede('compras.ordenes.crear') && sesion.puede('compras.ordenes.ver-precios');
 const irANueva = () => router.push({ name: 'compras.ordenes.nueva' });
 const { todas, registros, estado, cargando } = usarListaDeOrdenes();
 </script>
@@ -26,14 +28,14 @@ const { todas, registros, estado, cargando } = usarListaDeOrdenes();
 <template>
   <div>
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" :ayuda="AYUDA_COMPRAS.ordenes">
-      <BotonBase v-permiso="'compras.ordenes.crear'" :icono="Plus" @click="irANueva">{{ ventana.nuevo }}</BotonBase>
+      <BotonBase v-if="puedePedir" :icono="Plus" @click="irANueva">{{ ventana.nuevo }}</BotonBase>
     </EncabezadoPagina>
 
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
     <EstadoVacio
       v-else-if="!todas.length"
       :icono="ClipboardList"
-      v-bind="propsDeVacio(VACIOS_COMPRAS.ordenes, sesion.puede('compras.ordenes.crear'))"
+      v-bind="propsDeVacio(VACIOS_COMPRAS.ordenes, puedePedir)"
       @accion="irANueva"
     />
     <template v-else>

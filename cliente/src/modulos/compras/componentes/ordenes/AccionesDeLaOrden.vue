@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { Ban, CheckCheck, Copy, FileText, Pencil, Send, Share2, Trash2 } from 'lucide-vue-next';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import type { AccionesDeOrden } from '../../servicios/ordenes.api';
 
 defineProps<{ acciones: AccionesDeOrden }>();
+// Corregir o pedir otra vez es escribir precios: el servidor pide también verlos.
+const vePrecios = usarSesion().puede('compras.ordenes.ver-precios');
 defineEmits<{
   enviar: [];
   compartir: [];
@@ -25,10 +28,10 @@ defineEmits<{
       <BotonBase :icono="Share2" @click="$emit('compartir')">Mandar al proveedor</BotonBase>
     </span>
     <BotonBase variante="secundario" :icono="FileText" @click="$emit('pdf')">Ver PDF</BotonBase>
-    <span v-if="acciones.corregir" v-permiso="'compras.ordenes.editar'" class="contents">
+    <span v-if="acciones.corregir && vePrecios" v-permiso="'compras.ordenes.editar'" class="contents">
       <BotonBase variante="secundario" :icono="Pencil" @click="$emit('corregir')">Corregir</BotonBase>
     </span>
-    <span v-permiso="'compras.ordenes.crear'" class="contents">
+    <span v-if="vePrecios" v-permiso="'compras.ordenes.crear'" class="contents">
       <BotonBase variante="secundario" :icono="Copy" @click="$emit('copiar')">Pedir otra vez</BotonBase>
     </span>
     <span v-if="acciones.cerrar" v-permiso="'compras.ordenes.cerrar'" class="contents">
