@@ -27,7 +27,7 @@ const AVISOS: Record<string, (detalle: string | null) => string> = {
   comision_historia_parcial: (detalle) =>
     `Solo hay pagos de ${detalle} meses que se promedian. Agregue lo que ganó antes, con comisiones y su día de descanso, en sus saldos iniciales; mientras tanto el promedio es provisional.`,
   comision_sin_historia: () => 'No hay comisiones anteriores para promediar. Escriba su promedio antes de pagar.',
-  comision_sin_historia_con_sueldo: () => 'Se usó solo el sueldo. Faltan las comisiones de los meses anteriores.',
+  comision_sin_historia_con_sueldo: () => 'Faltan las comisiones de los meses anteriores: el promedio está incompleto.',
   comision_meses_sin_comision: (detalle) => `No hay comisión en ${detalle}. Confirme si no hubo.`,
   comision_saldo_inicial: () =>
     'Las cifras del saldo inicial, ¿incluyen las comisiones y su día de descanso? Confírmelo.',

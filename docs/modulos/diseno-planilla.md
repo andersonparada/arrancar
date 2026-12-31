@@ -1581,7 +1581,8 @@ comisión, ni comisión anotada en el finiquito, ni condición de solo comisión
 **Decisiones**
 - La comisión anotada en el finiquito se gana en la fecha de la novedad (como en la planilla). Lleva su sexta parte con la
   misma regla de la planilla (`planilla.septimo.comision_con_sueldo`) y entra en aguinaldo, Bono 14 y vacaciones. No
-  prueba que haya historia.
+  prueba que haya historia: sin recibos ni saldo inicial, solo comisión no se aprueba (con sueldo, pide motivo) aunque
+  haya una anotada; la excepción es quien ingresó en el mismo mes en que sale.
 - Los días pendientes se reparten del año cumplido más reciente hacia atrás, cada uno con la ventana que terminaba en su
   aniversario; sin historia de ese año (o con saldo inicial) van con la ventana de la fecha de fin, con aviso. El cómputo
   guarda la cuenta año por año (`cuentaPorAnio`), que sale en la constancia y en la pantalla; el «salario usado» queda

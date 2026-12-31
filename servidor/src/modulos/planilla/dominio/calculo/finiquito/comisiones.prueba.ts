@@ -137,6 +137,25 @@ describe('DET-5B: cuando falta historia de las comisiones', () => {
     ]);
   });
 
+  /** La comisión anotada en el finiquito, con su sexta parte. */
+  const anotada = { desde: '2026-12-31', hasta: '2026-12-31', baseOrdinaria: 700_000, baseVacaciones: 700_000 };
+  const soloAnotada = { historial: [], delFiniquito: [{ ...anotada, comision: 700_000 }] };
+
+  it.each([
+    ['solo comisión', B, 'comision_sin_historia'],
+    ['sueldo y comisión', A, 'comision_sin_historia_con_sueldo'],
+  ])('sin ningún recibo, una comisión anotada en el finiquito no es historia: %s', (_, persona, codigo) => {
+    const avisos = codigos(finiquito(persona, soloAnotada)).filter((c) => c.startsWith('comision_'));
+
+    expect(avisos).toEqual([codigo]);
+  });
+
+  it('a quien ingresó en el mes en que sale, lo anotado es toda su historia', () => {
+    const nuevo = finiquito(B, { ...soloAnotada, antiguedadDesde: '2026-12-01' });
+
+    expect(codigos(nuevo).filter((codigo) => codigo.startsWith('comision_'))).toEqual([]);
+  });
+
   it('un mes con pagos y sin comisión se avisa', () => {
     const historial = meses(A).map((recibo) => (recibo.desde === '2026-12-01' ? { ...recibo, comision: 0 } : recibo));
 

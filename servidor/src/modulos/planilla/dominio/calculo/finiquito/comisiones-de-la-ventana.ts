@@ -63,11 +63,16 @@ function cobertura(entrada: EntradaDeFiniquito, ventana: Periodo): { con: number
   return { con: primero <= ventana.desde ? de : mesesDe({ desde: primero, hasta: ventana.hasta }).length, de };
 }
 
+/** Quien ingresó en el mismo mes en que sale: lo anotado en el finiquito es toda su historia. */
+const loAnotadoEsTodaSuHistoria = ({ antiguedadDesde, fechaDeFin, delFiniquito = [] }: EntradaDeFiniquito): boolean =>
+  delFiniquito.length > 0 && antiguedadDesde.slice(0, 7) === fechaDeFin.slice(0, 7);
+
+/** Sin recibos ni saldo inicial no hay historia: una comisión anotada en el finiquito no la da (dictamen §4). */
 function avisoDeLaHistoria(entrada: EntradaDeFiniquito, ventana: Periodo): AvisoDeRecibo[] {
   if (saldoQueCubre(entrada) !== null) return [aviso('comision_saldo_inicial')];
   const { con, de } = cobertura(entrada, ventana);
-  const hayEnElFiniquito = (entrada.delFiniquito ?? []).length > 0;
-  if (con === 0 && !hayEnElFiniquito) {
+  if (con === 0) {
+    if (loAnotadoEsTodaSuHistoria(entrada)) return [];
     return [aviso(entrada.soloComision === true ? 'comision_sin_historia' : 'comision_sin_historia_con_sueldo')];
   }
   return con < de ? [aviso('comision_historia_parcial', `${con} de ${de}`)] : [];

@@ -40,7 +40,7 @@ export const TEXTOS_DE_AVISOS_DE_COMISION: Record<string, TextoDeAviso> = {
     gravedad: 'revisar',
   },
   comision_sin_historia_con_sueldo: {
-    texto: 'Se usó solo el sueldo. Faltan las comisiones de los meses anteriores.',
+    texto: 'Faltan las comisiones de los meses anteriores: el promedio está incompleto.',
     gravedad: 'revisar',
   },
   comision_meses_sin_comision: {

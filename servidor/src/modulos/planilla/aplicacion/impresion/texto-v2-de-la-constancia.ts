@@ -23,7 +23,8 @@ export const NOTA_DEL_AVISO_V2: Record<string, string> = {
     'ATENCIÓN: no hay pagos de todos los meses que se promedian y no se declaró lo anterior: el promedio de las comisiones es provisional y debe revisarse.',
   comision_sin_historia:
     'ATENCIÓN: no hay comisiones anteriores para promediar: lo liquidado puede estar incompleto y debe revisarse.',
-  comision_sin_historia_con_sueldo: 'ATENCIÓN: se usó solo el sueldo: faltan las comisiones de los meses anteriores.',
+  comision_sin_historia_con_sueldo:
+    'ATENCIÓN: faltan las comisiones de los meses anteriores: el promedio está incompleto y debe revisarse.',
   vacaciones_sin_historia_de_su_anio:
     'No hay pagos de todo un año de servicio pendiente: sus días se calcularon con el promedio de la fecha de fin.',
 };
