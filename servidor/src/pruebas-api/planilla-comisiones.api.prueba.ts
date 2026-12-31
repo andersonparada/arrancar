@@ -13,7 +13,7 @@ import {
   semana,
   type EscenarioDePlanilla,
 } from './planilla-planillas.soporte.js';
-import { datosDePuesto } from './planilla-trabajadores.soporte.js';
+import { altaDeTrabajador, datosDePuesto, nuevaPersona } from './planilla-trabajadores.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
@@ -127,27 +127,67 @@ describe('sueldo por mes con comisión y la opción apagada (PL-COM-b)', () => {
   });
 });
 
+const conAntiguedadDesde2025 = (trabajadorId: string) =>
+  comoPropietario(
+    `update planilla.relaciones_laborales set fecha_de_inicio = '2025-06-02', antiguedad_desde = '2025-06-02'
+      where trabajador_id = $1`,
+    [trabajadorId],
+  );
+
+/** Quien cobra solo comisión, con antigüedad desde 2025, y quien aprueba sus planillas. */
+async function vendedorAntiguo(correlativo: number, nombres: string) {
+  const puesto = await cuenta.propietario.post('/api/planilla/puestos', datosDePuesto(correlativo, SIN_SALARIO));
+  expect(puesto.estado, JSON.stringify(puesto.cuerpo)).toBe(201);
+  const persona = await prepararPlanilla(cuenta, { condicion: { puestoId: puesto.cuerpo.id } });
+  await conAntiguedadDesde2025(persona.trabajadorId);
+  const aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
+    nombres,
+    apellidos: 'Comisiones',
+    permisos: [...PERMISOS_DE_PAGOS, 'planilla.planillas.aprobar', 'planilla.montos.ver'],
+  });
+  const calcularYAprobar = async (planillaId: string, motivos: object) => {
+    const calculo = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planillaId}/calcular`, {});
+    expect(calculo.estado, JSON.stringify(calculo.cuerpo)).toBe(200);
+    return aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, motivos);
+  };
+  return { puestoId: puesto.cuerpo.id as string, persona, aprobador, calcularYAprobar };
+}
+
+/**
+ * Entra al grupo cuando su ordinaria de la semana ya está aprobada: el sistema no tiene ningún recibo suyo y su
+ * finiquito no espera salarios pendientes.
+ */
+async function sinNingunRecibo(grupo: EscenarioDePlanilla, puestoId: string): Promise<EscenarioDePlanilla> {
+  const alta = await cuenta.propietario.post(
+    '/api/planilla/trabajadores',
+    altaDeTrabajador(grupo, { trabajador: { terceroId: await nuevaPersona(cuenta) }, condicion: { puestoId } }),
+  );
+  expect(alta.estado, JSON.stringify(alta.cuerpo)).toBe(201);
+  await conAntiguedadDesde2025(alta.cuerpo.trabajador.id);
+  return { ...grupo, trabajadorId: alta.cuerpo.trabajador.id };
+}
+
+/** Renuncia el 6 de marzo, con una comisión anotada ese día, y arma su planilla de finiquito. */
+async function finiquitoConComision({ trabajadorId, grupoDePagoId }: EscenarioDePlanilla) {
+  await cuenta.propietario.post(`/api/planilla/trabajadores/${trabajadorId}/terminar`, {
+    confirmoSinInamovilidad: true,
+    confirmoRenunciaEscritaYVoluntaria: true,
+    fechaDeFin: '2026-03-06',
+    causaDeFin: 'renuncia',
+  });
+  await anotar(comision('400'), trabajadorId);
+  return cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {
+    grupoDePagoId,
+    desde: '2026-03-06',
+    hasta: '2026-03-06',
+  });
+}
+
 describe('el finiquito de quien gana comisión (DET-5B)', () => {
   it('suma la sexta parte de la comisión anotada y, sin la historia completa, pide un motivo para aprobar', async () => {
-    const puesto = await cuenta.propietario.post('/api/planilla/puestos', datosDePuesto(4, SIN_SALARIO));
-    const persona = await prepararPlanilla(cuenta, { condicion: { puestoId: puesto.cuerpo.id } });
-    const aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
-      nombres: 'Revisora',
-      apellidos: 'Finiquito',
-      permisos: [...PERMISOS_DE_PAGOS, 'planilla.planillas.aprobar', 'planilla.montos.ver'],
-    });
-    const calcularYAprobar = async (planillaId: string, motivos: object) => {
-      const calculo = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planillaId}/calcular`, {});
-      expect(calculo.estado, JSON.stringify(calculo.cuerpo)).toBe(200);
-      return aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, motivos);
-    };
+    const { persona, aprobador, calcularYAprobar } = await vendedorAntiguo(91, 'Revisora');
     const motivos = { motivoBajoMinimo: 'Acuerdo de prueba' };
-    // Entró en 2025 y el sistema solo tiene la semana de marzo: la historia de sus comisiones está incompleta.
-    await comoPropietario(
-      `update planilla.relaciones_laborales set fecha_de_inicio = '2025-06-02', antiguedad_desde = '2025-06-02'
-        where trabajador_id = $1`,
-      [persona.trabajadorId],
-    );
+    // El sistema solo tiene la semana de marzo: la historia de sus comisiones está incompleta.
     await anotar(comision('0'), persona.trabajadorId);
     const ordinaria = await cuenta.propietario.post(RUTA_DE_PLANILLAS, {
       grupoDePagoId: persona.grupoDePagoId,
@@ -155,18 +195,7 @@ describe('el finiquito de quien gana comisión (DET-5B)', () => {
     });
     const pagada = await calcularYAprobar(ordinaria.cuerpo.id, motivos);
     expect(pagada.estado, JSON.stringify(pagada.cuerpo)).toBe(200);
-    await cuenta.propietario.post(`/api/planilla/trabajadores/${persona.trabajadorId}/terminar`, {
-      confirmoSinInamovilidad: true,
-      confirmoRenunciaEscritaYVoluntaria: true,
-      fechaDeFin: '2026-03-06',
-      causaDeFin: 'renuncia',
-    });
-    await anotar(comision('400'), persona.trabajadorId);
-    const finiquito = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {
-      grupoDePagoId: persona.grupoDePagoId,
-      desde: '2026-03-06',
-      hasta: '2026-03-06',
-    });
+    const finiquito = await finiquitoConComision(persona);
 
     const sinMotivo = await calcularYAprobar(finiquito.cuerpo.id, motivos);
 
@@ -188,5 +217,31 @@ describe('el finiquito de quien gana comisión (DET-5B)', () => {
       motivoComision: 'La persona entró hace poco al sistema',
     });
     expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+    const [auditada] = await comoPropietario<{ motivo: string }>(
+      `select anterior->>'motivo' as motivo from core.auditoria
+        where registro_id = $1 and accion = 'confirmar' and anterior ? 'comisionConHistoriaIncompleta'`,
+      [finiquito.cuerpo.id],
+    );
+    expect(auditada?.motivo).toBe('La persona entró hace poco al sistema');
+  });
+
+  it('de solo comisión y sin historia no se aprueba, ni con motivo y con una comisión anotada', async () => {
+    const { puestoId, persona: colega, calcularYAprobar } = await vendedorAntiguo(92, 'Contralora');
+    await anotar(comision('0'), colega.trabajadorId);
+    const ordinaria = await cuenta.propietario.post(RUTA_DE_PLANILLAS, {
+      grupoDePagoId: colega.grupoDePagoId,
+      ...semana(0),
+    });
+    const pagada = await calcularYAprobar(ordinaria.cuerpo.id, { motivoBajoMinimo: 'Acuerdo de prueba' });
+    expect(pagada.estado, JSON.stringify(pagada.cuerpo)).toBe(200);
+    const finiquito = await finiquitoConComision(await sinNingunRecibo(colega, puestoId));
+
+    const rechazado = await calcularYAprobar(finiquito.cuerpo.id, {
+      motivoBajoMinimo: 'Acuerdo de prueba',
+      motivoComision: 'La persona entró hace poco al sistema',
+    });
+
+    expect(rechazado.cuerpo.error?.codigo, JSON.stringify(rechazado.cuerpo)).toBe('sin_promedio_de_comision');
+    expect(rechazado.cuerpo.error?.mensaje).toContain('aprobar antes su planilla ordinaria');
   });
 });

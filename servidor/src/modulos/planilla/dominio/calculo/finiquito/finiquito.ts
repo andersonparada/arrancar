@@ -1,6 +1,7 @@
 import type { AvisoDeRecibo } from '../salida.js';
 import { avisosDeLosPeriodosAnteriores, avisosDePagoMayorQueElPendiente } from './avisos-de-periodos-anteriores.js';
 import { avisosDeComisionDeLaVentana } from './comisiones-de-la-ventana.js';
+import { inicioDelPeriodoDeLaPrestacion } from './fechas.js';
 import { ventanaNominalDeVacaciones } from './salario-de-vacaciones.js';
 import { avisosDeAniosAnteriores, avisosDelAdelanto, avisosDelMinimo } from './avisos-de-vacaciones.js';
 import { faltaHistorial } from './promedios.js';
@@ -34,11 +35,35 @@ function avisosDeVacacionesDe(entrada: EntradaDeFiniquito, computos: readonly Co
   ];
 }
 
+/**
+ * Lo que el aguinaldo y el Bono 14 toman de la historia: desde el período en curso, o desde uno anterior que todavía se
+ * debe, hasta la fecha de fin. `null` si el finiquito no incluye ninguno de los dos.
+ */
+function ventanaDeLasAnuales(entrada: EntradaDeFiniquito, computos: readonly ComputoDeFiniquito[]) {
+  const enCurso = entrada.prestaciones.flatMap((prestacion) =>
+    prestacion === 'vacaciones' ? [] : [inicioDelPeriodoDeLaPrestacion(prestacion, entrada.fechaDeFin)],
+  );
+  if (enCurso.length === 0) return null;
+  const debidos = computos.filter(({ monto }) => monto > 0).map(({ computoDesde }) => computoDesde);
+  const [primero = entrada.fechaDeFin] = [...enCurso, ...debidos].sort();
+  const desde = primero > entrada.antiguedadDesde ? primero : entrada.antiguedadDesde;
+  return { desde, hasta: entrada.fechaDeFin };
+}
+
+/** Sin vacaciones en el finiquito, la historia de comisiones se revisa en lo que toman el aguinaldo y el Bono 14. */
+function avisosDeComisionDeLasAnuales(entrada: EntradaDeFiniquito, computos: readonly ComputoDeFiniquito[]) {
+  const ventana = ventanaDeLasAnuales(entrada, computos);
+  return ventana === null ? [] : avisosDeComisionDeLaVentana(entrada, ventana);
+}
+
 function avisosDelFiniquito(entrada: EntradaDeFiniquito, computos: readonly ComputoDeFiniquito[]): AvisoDeRecibo[] {
   const avisos: AvisoDeRecibo[] = [];
   const sinHistorial = faltaHistorial(entrada) && saldoQueCubre(entrada) === null;
   if (entrada.prestaciones.length > 0 && sinHistorial) avisos.push(aviso('sin_historial_completo'));
-  if (entrada.prestaciones.includes('vacaciones')) avisos.push(...avisosDeVacacionesDe(entrada, computos));
+  const deComision = entrada.prestaciones.includes('vacaciones')
+    ? avisosDeVacacionesDe(entrada, computos)
+    : avisosDeComisionDeLasAnuales(entrada, computos);
+  avisos.push(...deComision);
   avisos.push(...avisosDelAdelanto(computos), ...avisosDelMinimo(computos), ...avisosDeSuspension(computos));
   avisos.push(...avisosDeLosPeriodosAnteriores(entrada, computos), ...avisosDePagoMayorQueElPendiente(computos));
   return avisos;

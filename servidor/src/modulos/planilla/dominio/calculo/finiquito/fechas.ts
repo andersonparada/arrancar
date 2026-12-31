@@ -42,10 +42,15 @@ export function diasDelRango(rango: Periodo): number {
   return rango.hasta < rango.desde ? 0 : diasDelPeriodo(rango);
 }
 
-/** El primer día del mes aniversario que termina en `fin`: un mes antes más un día; si `fin` cierra su mes, el día 1. */
-function inicioDelMesQueTerminaEn(fin: string): string {
+/**
+ * El primer día de los `meses` meses que terminan en `fin`: de fecha a fecha, esos meses antes más un día. Si `fin` cierra
+ * su mes (28, 29, 30 o 31) son meses calendario completos: con fin el 30 de junio, tres meses empiezan el 1 de abril y no
+ * el 31 de marzo.
+ */
+export function inicioDeLosMesesQueTerminanEn(fin: string, meses: number): string {
   const [anio, mes, dia] = partes(fin);
-  return dia === ultimoDia(anio, mes) ? aTexto(anio, mes, 1) : sumarDias(sumarMeses(fin, -1), 1);
+  if (dia !== ultimoDia(anio, mes)) return sumarDias(sumarMeses(fin, -meses), 1);
+  return sumarMeses(aTexto(anio, mes, 1), 1 - meses);
 }
 
 /**
@@ -56,7 +61,7 @@ function inicioDelMesQueTerminaEn(fin: string): string {
 export function mesesDelRango(rango: Periodo): Fraccion {
   let meses = CERO;
   for (let fin = rango.hasta; fin >= rango.desde;) {
-    const inicio = inicioDelMesQueTerminaEn(fin);
+    const inicio = inicioDeLosMesesQueTerminanEn(fin, 1);
     if (inicio < rango.desde) {
       const dias = Math.min(diasDelRango({ desde: rango.desde, hasta: fin }), DIAS_DEL_MES_COMERCIAL);
       return sumar(meses, fraccion(dias, DIAS_DEL_MES_COMERCIAL));

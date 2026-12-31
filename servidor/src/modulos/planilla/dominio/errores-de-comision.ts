@@ -18,7 +18,8 @@ export class SinPromedioDeComision extends ReglaDeNegocioInfringida {
 
   constructor(nombres: readonly string[]) {
     super(
-      `No hay comisiones anteriores para promediar a ${nombres.join(' y ')}: escriba su promedio por día en sus saldos iniciales y vuelva a calcular.`,
+      `No hay comisiones anteriores para promediar a ${nombres.join(' y ')}: escriba su promedio por día en sus saldos iniciales y vuelva a calcular. ` +
+        'Si ingresó hace poco y no tiene ninguna planilla aprobada, también puede aprobar antes su planilla ordinaria y volver a calcular.',
     );
   }
 }

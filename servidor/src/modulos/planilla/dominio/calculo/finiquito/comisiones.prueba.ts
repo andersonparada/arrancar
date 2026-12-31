@@ -35,12 +35,11 @@ const alAniversario = (persona: typeof A, mesesDelPromedioDeVacaciones: number) 
 };
 
 describe('DET-5B: el promedio de las vacaciones gozadas lleva las comisiones', () => {
-  // La ventana de 3 meses que cierra el 30 de junio toma además el 31 de marzo: por eso no es Q3,456.67 ni Q3,173.33.
   it.each([
     ['A, sueldo y comisión, 12 meses', { persona: A, cuantos: 12, total: 385_333 }],
     ['B, solo comisión, 12 meses', { persona: B, cuantos: 12, total: 357_000 }],
-    ['A en empresa agrícola, 3 meses', { persona: A, cuantos: 3, total: 349_384 }],
-    ['B en empresa agrícola, 3 meses', { persona: B, cuantos: 3, total: 320_746 }],
+    ['A en empresa agrícola, 3 meses', { persona: A, cuantos: 3, total: 345_667 }],
+    ['B en empresa agrícola, 3 meses', { persona: B, cuantos: 3, total: 317_333 }],
   ])('%s', (_, { persona, cuantos, total }) => {
     expect(goce(alAniversario(persona, cuantos)).total).toBe(total);
   });

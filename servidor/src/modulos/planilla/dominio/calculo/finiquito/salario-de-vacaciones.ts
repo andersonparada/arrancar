@@ -1,6 +1,6 @@
 import { sumarDias, type Periodo } from '../../periodos-de-planilla.js';
 import { CERO, entre, esMenor, fraccion, mayor, por, sumar, type Fraccion } from '../fraccion.js';
-import { diasDelRango, mesesDelRango, sumarMeses } from './fechas.js';
+import { diasDelRango, inicioDeLosMesesQueTerminanEn, mesesDelRango } from './fechas.js';
 import { sumaDelFiniquito, ventanaConDatos } from './comisiones-de-la-ventana.js';
 import { sumaEnLaVentana } from './promedios.js';
 import { salarioOrdinarioMensual } from './salario-ordinario-mensual.js';
@@ -14,7 +14,7 @@ const DIAS_DEL_MES_EN_LA_LIQUIDACION = 30;
 
 /** El primer día de la ventana del art. 134 sin recortarla por la antigüedad: los meses (3 o 12) anteriores a la fecha de fin. */
 const inicioNominalDeLaVentana = (entrada: EntradaDeFiniquito): string =>
-  sumarDias(sumarMeses(entrada.fechaDeFin, -entrada.configuracion.mesesDelPromedioDeVacaciones), 1);
+  inicioDeLosMesesQueTerminanEn(entrada.fechaDeFin, entrada.configuracion.mesesDelPromedioDeVacaciones);
 
 /**
  * Los meses de la ventana: exactamente 3 o 12 si la antigüedad no la recorta; si la recorta, los meses aniversario

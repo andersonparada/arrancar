@@ -9293,6 +9293,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   corrigieron los dos hallazgos medios (la ficha se actualiza sola y las rechazadas resueltas salen de «Necesitan que
   usted haga algo») y los bajos cortos. Sin migraciones, permisos ni rutas nuevas. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/QA-FEL.md`.
+- **31/12/2026. DET-5C (restos de DET-5).** La ventana del promedio que cierra en fin de mes son meses calendario completos
+  (la de 3 meses al 30 de junio ya no toma el 31 de marzo); los avisos de historia de comisiones salen también sin
+  vacaciones si el finiquito paga aguinaldo o Bono 14; el mensaje de falta de historia dice que se puede aprobar antes la
+  planilla ordinaria. Lo aprobado no cambia. Sin migraciones, permisos ni rutas nuevas. Detalle y pendientes en
+  `docs/modulos/diseno-planilla.md`, «DET-5C».
 - **31/12/2026. DET-5B (comisiones en vacaciones y finiquito).** Según el dictamen laboral: sexta parte de la comisión del
   finiquito y su entrada en los promedios, ventana por aniversario para los años pendientes, historia incompleta avisada
   (con motivo al aprobar; solo comisión sin historia no se aprueba) y «con su sueldo» impedido a quien comisiona (el

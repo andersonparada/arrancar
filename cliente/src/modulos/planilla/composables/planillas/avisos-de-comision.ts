@@ -36,11 +36,13 @@ export const TEXTOS_DE_AVISOS_DE_COMISION: Record<string, TextoDeAviso> = {
     gravedad: 'revisar',
   },
   comision_sin_historia: {
-    texto: 'No hay comisiones anteriores para promediar. Escriba su promedio antes de pagar.',
+    texto:
+      'No hay comisiones anteriores para promediar. Escriba su promedio antes de pagar. Si ingresó hace poco y no tiene ninguna planilla aprobada, también puede aprobar antes su planilla ordinaria y volver a calcular.',
     gravedad: 'revisar',
   },
   comision_sin_historia_con_sueldo: {
-    texto: 'Faltan las comisiones de los meses anteriores: el promedio está incompleto.',
+    texto:
+      'Faltan las comisiones de los meses anteriores: el promedio está incompleto. Si ingresó hace poco y no tiene ninguna planilla aprobada, puede aprobar antes su planilla ordinaria y volver a calcular.',
     gravedad: 'revisar',
   },
   comision_meses_sin_comision: {

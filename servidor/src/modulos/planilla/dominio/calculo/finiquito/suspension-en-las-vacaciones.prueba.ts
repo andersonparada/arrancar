@@ -102,7 +102,7 @@ describe('suspensión en la ventana de las vacaciones', () => {
       anotaciones: [suspendido('2027-04-05', '5'), suspendido('2027-05-03', '14')],
     });
 
-    expect(vacaciones(entrada).salarioUsado).toBe(10_147);
+    expect(vacaciones(entrada).salarioUsado).toBe(10_074);
     expect(vacaciones(entrada).parametros).toMatchObject({ diasSuspendidos: 14, diasDeLaVentana: 61 });
   });
 
@@ -117,7 +117,7 @@ describe('suspensión en la ventana de las vacaciones', () => {
       anotaciones: [suspendido('2027-06-01', '30')],
     });
 
-    expect(vacaciones(entrada).salarioUsado).toBe(10_652);
+    expect(vacaciones(entrada).salarioUsado).toBe(10_659);
   });
 });
 

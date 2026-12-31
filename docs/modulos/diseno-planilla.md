@@ -1533,6 +1533,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **DET-4B** | **Hecho (2026-12-29).** Lo que decidió el representante sobre los restos de PL-MED (pregunta por el monto de la fecha, no quitar de más, interviniente, medio día a jornal, textos) y el asueto por venir; reserva de intereses congelada en el recibo; errores que no se apilan; pruebas que faltaban de QA-21. Migraciones Planilla `0233` y `0234` y CxC `0065` y `0066`. Detalle en `planes-2026-12-28/ASUETO-TRABAJADO.md`, «DET-4B» | backend + frontend | PL-MED, VCJ-15 | — | — |
 | **DET-5A** | **Hecho (2026-12-31).** Recorrido en navegador de DET-4A (varios recibos, enlaces propuestos, aviso del mes, lista sin factura) y enlaces de fábrica de préstamos, comisiones, intereses y anticipo a proveedores; sin migraciones ni permisos. Ver «DET-5A, hecho» | backend y frontend | DET-4A, DET-4B | `planes-2026-12-28/restos/DET-4.md` |
 | **DET-5B** | **Hecho (2026-12-31).** Dictamen laboral de comisiones en vacaciones y finiquito: sexta parte de la comisión anotada en el finiquito y su entrada en los promedios; años de vacaciones pendientes con la ventana de su aniversario; historia incompleta avisada (se promedian los meses con datos y se pide motivo al aprobar; solo comisión sin historia no se aprueba); «con su sueldo» impedido a quien ganó comisión en la ventana. Migración Planilla `0235`. Ver «DET-5B» bajo la tabla | backend + frontend | PL-COM | — | — |
+| **DET-5C** | **Hecho (2026-12-31).** Restos de DET-5: la ventana del promedio que cierra en fin de mes ya no toma el día de más, los avisos de historia de comisiones salen sin vacaciones si hay aguinaldo o Bono 14, el mensaje dice la salida de la planilla ordinaria y pruebas por la API; sin migraciones ni permisos. Ver «DET-5C, hecho» | backend y frontend | DET-5B | `planes-2026-12-28/restos/DET-5.md` |
 | **PL-PROV** | **Hecho (2026-12-23, §41).** Migración `0127`: carga `provision_indemnizacion_fiscal_pct` = 8.33 % (vigente desde 2026-01-01) solo si la clave no tiene filas, con fuente y rastro en la bitácora de superacceso. El valor de fábrica sigue en `fiscal` (cambiarlo está escalado al dueño). Prueba por la API: una empresa recién creada calcula su primera planilla sin configurar nada | backend | PL-4 | El dueño: valor de fábrica (§41, punto 1) |
 | **PL-PROV-0** | **Hecho (2026-12-24, §41.1).** La reserva para indemnizaciones nace en `ninguna` con un aviso que no bloquea (Datos patronales y lista de planillas). Migración `0144`: `fiscal` explícito y auditado a quien ya provisionaba con el de fábrica | backend + frontend | PL-PROV, PL-EMB-1 | — |
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
@@ -1629,10 +1630,34 @@ comisión, ni comisión anotada en el finiquito, ni condición de solo comisión
 - El mes en que se ganó (`ganadaEn`) no mueve la comisión de promedio. Ajustar a mano la línea de la comisión del
   finiquito no recalcula su sexta parte ni los promedios.
 - Sueldo más comisión sin ninguna historia solo se detecta en el finiquito (en el goce no hay con qué saber que comisiona).
-- Anterior a este paso: la ventana de 3 meses que cierra el 30 de junio toma además el 31 de marzo (el ejemplo agrícola A
-  da Q3,493.84 y no Q3,456.67).
+- Anterior a este paso: la ventana de 3 meses que cierra el 30 de junio tomaba además el 31 de marzo (el ejemplo agrícola A
+  daba Q3,493.84 y no Q3,456.67). **Corregido en DET-5C.**
 - Cotejar con el texto oficial los artículos, la fórmula × 14/12 y, con el contador, IGSS e ISR de la comisión del
   finiquito. Recorrido en navegador.
+
+### DET-5C, hecho (2026-12-31)
+
+**Causa del día de más:** el inicio de la ventana era «la fecha de fin menos N meses, más un día». Del 30 de junio, tres
+meses atrás es el 30 de marzo, y la ventana empezaba el 31. Pasaba cuando el mes del fin es más corto que el mes de
+llegada: 3 meses al cierre de febrero, junio y septiembre, y 12 meses al 28 de febrero del año anterior a un bisiesto.
+
+**Decisiones**
+- Si la fecha de fin cierra su mes (28, 29, 30 o 31), la ventana son meses calendario completos. Cualquier otro día sigue
+  de fecha a fecha, sin cambio. Una sola función (`inicioDeLosMesesQueTerminanEn`) sirve a la ventana del finiquito, a la
+  del goce y al conteo de meses de `mesesDelRango`.
+- Cambia cifras también a quien no comisiona, en lo que se calcule desde ahora: es la corrección pedida. Lo aprobado queda
+  como está. Dos pruebas de suspensiones esperaban la ventana de 92 días y ahora son 91 (Q101.47 pasa a Q100.74 y
+  Q106.52 a Q106.59).
+- Sin vacaciones en el finiquito, los avisos de historia de comisiones miran desde el período en curso del aguinaldo o del
+  Bono 14 (o desde uno anterior que todavía se deba), sin pasar de la antigüedad. Con los mismos códigos, así que también
+  bloquean o piden motivo al aprobar. Salen aunque el cálculo de la prestación dé cero.
+- El mensaje de «solo comisión sin historia» y los avisos de falta de historia dicen que quien ingresó hace poco y no tiene
+  planilla aprobada puede aprobar antes su planilla ordinaria.
+
+**Pendientes**
+- Los que dejó DET-5B, menos el de la ventana y la prueba por la API.
+- Un borrador de finiquito o de vacaciones calculado antes conserva sus cifras hasta que se vuelva a calcular.
+- Falta el recorrido en navegador de los textos nuevos.
 
 **ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
 
