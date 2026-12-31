@@ -43,7 +43,11 @@ function usarPeticionDeNota(ventaId: string, alPedir: () => Promise<void>) {
   async function revisarYPedir(nota: NotaPedida): Promise<void> {
     const revision = await apiNotasDeVenta.revisar(ventaId, nota);
     if (!(await avisos.confirmar(confirmacionDeLaNota(nota, revision)))) return;
-    const { repetida } = await apiNotasDeVenta.pedir(ventaId, nota);
+    // Si se pierde la respuesta, la nota pudo quedar pedida: se releen antes de dejar pedirla otra vez.
+    const { repetida } = await apiNotasDeVenta.pedir(ventaId, nota).catch(async (error: unknown) => {
+      await alPedir();
+      throw error;
+    });
     abierta.value = false;
     avisos.exito(
       repetida

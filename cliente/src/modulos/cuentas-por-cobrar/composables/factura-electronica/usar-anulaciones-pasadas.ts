@@ -14,7 +14,10 @@ export function usarAnulacionesPasadas() {
     respuesta.value = null;
     if (!sesion.moduloActivo('facturacion-fel')) return;
     vistaHasta.value = localStorage.getItem(clave());
-    respuesta.value = await apiFacturaElectronica.anulacionesPasadas().catch(() => null);
+    const empresaPreguntada = sesion.empresa?.id;
+    const contestada = await apiFacturaElectronica.anulacionesPasadas().catch(() => null);
+    // Si ya se cambió de empresa, el conteo es de la otra: no se muestra.
+    if (sesion.empresa?.id === empresaPreguntada) respuesta.value = contestada;
   }
 
   function darPorVisto(): void {
