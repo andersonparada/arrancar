@@ -147,7 +147,6 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
     niveles: ['instalacion'],
     requiereModulo: 'facturacion-fel',
   }),
-  AVISO_DE_ANULACION,
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.fel.constancia_de_pago',
     descripcion:
@@ -197,11 +196,15 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
   }),
 ];
 
-/** Variables de Ventas y cobros: solo en los niveles empresa e instalación (nunca en el de la cuenta). */
+/**
+ * Variables de Ventas y cobros: en los niveles empresa e instalación. La única de cuenta es el aviso de
+ * anulaciones, porque el representante del usuario pidió que la cuenta decida quién recibe ese correo.
+ */
 export const configuracionDeCuentasPorCobrar: readonly DefinicionConfiguracion[] = [
   ...CONTROLES_DE_EMPRESA,
   ...CONTROLES_DE_DEVOLUCION,
   ...TOPES_DE_INSTALACION,
+  AVISO_DE_ANULACION,
   ...CONFIGURACION_DE_CARTERA,
   ...CONFIGURACION_DE_INTERESES,
 ];
