@@ -39,8 +39,8 @@ export class ListarRecepcionesDeUnaFactura {
     const ligado = await recepciones.ligadoDeLaFactura(facturaId);
     if (ligado.length === 0) return [];
     // Por la lista: la entrada de una bodega que el usuario no ve simplemente no sale.
-    const entradas = await consultas.documentos({ clase: 'entrada_por_facturar', estado: 'vigente' });
-    const conLigado = new Set(ligado.map((l) => l.documentoId));
-    return entradas.filter((e) => conLigado.has(e.id)).map((e) => comoRecepcion(e, facturaId, ligado));
+    const ids = [...new Set(ligado.map((l) => l.documentoId))];
+    const entradas = await consultas.documentos({ clase: 'entrada_por_facturar', estado: 'vigente', ids });
+    return entradas.map((e) => comoRecepcion(e, facturaId, ligado));
   }
 }

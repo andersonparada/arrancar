@@ -67,6 +67,7 @@ const columnas = {
   serie: documentos.serie,
   numero: documentos.numero,
   fechaEmision: documentos.fechaEmision,
+  proveedorId: documentos.proveedorId,
   proveedorNombre: documentos.nombreEmisor,
   conceptoId: conceptosDeGasto.id,
   conceptoNombre: conceptosDeGasto.nombre,

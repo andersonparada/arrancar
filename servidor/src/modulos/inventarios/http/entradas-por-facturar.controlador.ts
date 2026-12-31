@@ -40,6 +40,9 @@ export class EntradasPorFacturarControlador {
 
   opciones = (solicitud: FastifyRequest) => this.casosDeUso.consultar.opciones(operadorDe(solicitud));
 
+  proveedoresPorLigar = (solicitud: FastifyRequest) =>
+    this.casosDeUso.consultar.proveedoresPorLigar(operadorDe(solicitud));
+
   registrar = async (
     solicitud: FastifyRequest<{ Body: Solicitado.EntradaPorFacturarSolicitada }>,
     respuesta: FastifyReply,

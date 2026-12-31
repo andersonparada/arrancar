@@ -51,6 +51,8 @@ export interface FiltrosDeEntradasPorFacturar {
   proveedorId?: string;
   bodegaId?: string;
   estado?: EstadoDeDocumentoFiltrado;
+  /** Solo lo que espera precio o factura, sin tope. */
+  soloPendientes?: boolean;
 }
 
 /** Lo que ya entró a la bodega de una entrada, y cuánto sigue sin factura. */

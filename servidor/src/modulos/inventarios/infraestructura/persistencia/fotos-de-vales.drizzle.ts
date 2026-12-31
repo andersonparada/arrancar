@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -31,11 +31,17 @@ export class FotosDeValesDrizzle {
 
   /** Compara lo que llegó (`sha256_recibido`) con las demás fotos de vales de la empresa, sin decir de cuál es. */
   async repetida(archivoId: string): Promise<boolean> {
-    const { rows } = await transaccionEnCurso().execute(
-      sql`select 1 from core.archivos a join core.archivos otra
-        on otra.sha256_recibido = a.sha256_recibido and otra.id <> a.id and otra.recurso_dueno = a.recurso_dueno
-        where a.id = ${archivoId}::uuid limit 1`,
+    return (await this.repetidas([archivoId])).has(archivoId);
+  }
+
+  /** De estas fotos, las que están repetidas. */
+  async repetidas(archivoIds: readonly string[]): Promise<Set<string>> {
+    if (archivoIds.length === 0) return new Set();
+    const { rows } = await transaccionEnCurso().execute<{ id: string }>(
+      sql`select a.id from core.archivos a where ${inArray(sql`a.id`, [...archivoIds])} and exists (
+        select 1 from core.archivos otra
+         where otra.sha256_recibido = a.sha256_recibido and otra.id <> a.id and otra.recurso_dueno = a.recurso_dueno)`,
     );
-    return rows.length > 0;
+    return new Set(rows.map((fila) => fila.id));
   }
 }

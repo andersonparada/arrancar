@@ -90,4 +90,6 @@ export interface ConsultasDeEntradasPorFacturar {
   /** @throws RecursoNoEncontrado si no existe o el usuario no ve su bodega. */
   obtener(documentoId: string): Promise<EntradaPorFacturarDto>;
   opciones(): Promise<OpcionesParaAnotar>;
+  /** Los id de los proveedores con alguna entrada pendiente en las bodegas que ve el usuario. */
+  proveedoresConPendiente(): Promise<string[]>;
 }

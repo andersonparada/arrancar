@@ -84,6 +84,8 @@ export interface VistaDelKardex {
 }
 
 export interface FiltrosDeDocumentos {
+  /** Solo estos documentos, sin el tope de la lista: quien los pide ya sabe cuáles son. */
+  ids?: readonly string[];
   clase?: ClaseDeDocumento;
   bodegaId?: string;
   /** Para los traslados: la bodega a la que van (la lista «Por recibir» de quien recibe). */

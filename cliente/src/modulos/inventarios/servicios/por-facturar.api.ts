@@ -162,6 +162,10 @@ export class ApiPorFacturar {
     return this.http.obtener<EntradaPorFacturar>(`${RUTA}/${id}`);
   }
 
+  proveedoresPorLigar() {
+    return this.http.obtener<string[]>(`${RUTA}/proveedores-por-ligar`);
+  }
+
   opciones() {
     return this.http.obtener<OpcionesParaAnotar>(`${RUTA}/opciones`);
   }

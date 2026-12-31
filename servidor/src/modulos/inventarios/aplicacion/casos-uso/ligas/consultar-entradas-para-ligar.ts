@@ -16,7 +16,7 @@ export class ConsultarEntradasParaLigar {
     const { unidadDeTrabajo, ligas, consultasPorFacturar } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { proveedorId } = exigirLigable(await ligas.documento(documentoDeCompraId));
-      const vigentes = await consultasPorFacturar.listar({ proveedorId, estado: 'vigente' });
+      const vigentes = await consultasPorFacturar.listar({ proveedorId, soloPendientes: true });
       const entradas = vigentes.filter((entrada) => entrada.situacion === 'por_facturar');
       return { documentoDeCompraId, proveedorId, entradas: entradas.map((e) => entradaSegunLaVista(e, vista)) };
     });

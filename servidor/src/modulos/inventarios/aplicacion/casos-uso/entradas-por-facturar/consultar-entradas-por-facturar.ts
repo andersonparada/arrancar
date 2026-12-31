@@ -29,6 +29,12 @@ export class ConsultarEntradasPorFacturar {
     return entradaSegunLaVista(entrada, vista);
   }
 
+  /** Para avisar en «Por recibir» sin armar ninguna entrada. */
+  proveedoresPorLigar(operador: Operador): Promise<string[]> {
+    const { unidadDeTrabajo, consultasPorFacturar } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, () => consultasPorFacturar.proveedoresConPendiente());
+  }
+
   opciones(operador: Operador): Promise<OpcionesParaAnotar> {
     const { unidadDeTrabajo, consultasPorFacturar } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, () => consultasPorFacturar.opciones());

@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { EstimacionGuardada, RenglonSinPrecio } from '../../aplicacion/puertos/entradas-por-facturar.js';
 import type { SaldoDeEntrada } from '../../dominio/devolucion-por-facturar.js';
 import { aCentavosEnteros, aDiezmilesimas, deCentavosEnteros, deDiezmilesimas } from '../../dominio/decimales.js';
+import { agrupar } from './agrupar.js';
 import { documentos } from './documentos.tablas.js';
 import { cierresDeEntradasPorFacturar } from './bajas.tablas.js';
 import { renglonesDeFacturasDeEntradas } from './ligas.tablas.js';
@@ -92,16 +93,27 @@ const aCentavos = (valor: bigint | null) => (valor === null ? null : deCentavosE
 
 export class RenglonesPorFacturarDrizzle {
   async saldos(documentoId: string): Promise<SaldoDeEntrada[]> {
+    return (await this.saldosDe([documentoId])).get(documentoId) ?? [];
+  }
+
+  /** Los saldos de varias entradas de una vez, por documento. */
+  async saldosDe(documentoIds: readonly string[]): Promise<Map<string, SaldoDeEntrada[]>> {
     const entradas = await transaccionEnCurso()
       .select({ movimiento: movimientos })
       .from(movimientos)
       .innerJoin(documentos, eq(documentos.id, movimientos.documentoId))
-      .where(and(eq(documentos.id, documentoId), eq(movimientos.vigente, true), eq(movimientos.tipo, 'entrada')))
+      .where(
+        and(inArray(documentos.id, [...documentoIds]), eq(movimientos.vigente, true), eq(movimientos.tipo, 'entrada')),
+      )
       .orderBy(movimientos.secuencia);
-    if (entradas.length === 0) return [];
+    if (entradas.length === 0) return new Map();
     const ids = entradas.map((e) => e.movimiento.id);
     const sumas = { devueltas: await devoluciones(ids), ...(await ligadoYDeBaja(ids)) };
-    return entradas.map(({ movimiento }) => saldoDe(movimiento, sumas));
+    return agrupar(
+      entradas,
+      (e) => e.movimiento.documentoId,
+      (e) => saldoDe(e.movimiento, sumas),
+    );
   }
 
   async agregarEstimaciones(estimaciones: readonly EstimacionGuardada[]): Promise<void> {

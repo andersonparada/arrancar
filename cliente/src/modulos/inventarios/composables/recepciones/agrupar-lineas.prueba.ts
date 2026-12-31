@@ -10,6 +10,7 @@ const linea = (datos: Partial<LineaPorRecibir>): LineaPorRecibir => ({
   documentoAfectadoId: null,
   documento: 'FAC-1',
   fechaEmision: '2026-11-10',
+  proveedorId: 'p1',
   proveedorNombre: 'Agro Insumos',
   conceptoId: 'c1',
   conceptoNombre: 'Concentrado',
@@ -41,6 +42,7 @@ describe('bandeja por recibir', () => {
     expect(grupos.map((g) => g.documento)).toEqual(['FAC-0', 'FAC-1']);
     expect(grupos[1]?.lineas.map((l) => l.lineaId)).toEqual(['a', 'b']);
     expect(grupos[1]?.pendiente).toBe('0.30');
+    expect(grupos[1]?.proveedorId).toBe('p1');
   });
 
   it('busca por documento, proveedor, concepto o descripción sin tildes', () => {

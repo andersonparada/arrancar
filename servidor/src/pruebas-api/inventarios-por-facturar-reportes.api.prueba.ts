@@ -72,7 +72,7 @@ describe('los reportes de lo que no tiene factura', () => {
     await bien(l.propietario.post('/api/cultivos/aplicaciones', aplicacion));
     await anotar(e, [{ articuloId: await l.articulo(), cantidad: '3' }]);
 
-    const consumido = await bien(l.propietario.get(`${REPORTES}/consumido-sin-factura?anio=2026`));
+    const consumido = await bien(l.propietario.get(`${REPORTES}/consumido-sin-factura?anio=${HOY.slice(0, 4)}`));
     const recibido = await bien(l.propietario.get(`${REPORTES}/recibido-sin-factura?corte=${HOY}`));
 
     expect(totalDe(consumido)).toMatchObject({ consumido: '3000.00', enProceso: '4500.00', enBodega: '2500.00' });

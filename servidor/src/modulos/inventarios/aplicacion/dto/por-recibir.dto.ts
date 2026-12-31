@@ -13,6 +13,7 @@ export interface LineaPorRecibirDto {
   documentoAfectadoId: string | null;
   documento: string;
   fechaEmision: string;
+  proveedorId: string;
   proveedorNombre: string;
   conceptoId: string;
   conceptoNombre: string;

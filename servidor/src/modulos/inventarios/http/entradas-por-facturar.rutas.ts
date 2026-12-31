@@ -19,6 +19,11 @@ function rutasDeConsultar(app: Aplicacion, controlador: EntradasPorFacturarContr
     handler: controlador.listar,
   });
   app.get(`${RUTA}/opciones`, { schema: { tags }, preHandler: de('crear'), handler: controlador.opciones });
+  app.get(`${RUTA}/proveedores-por-ligar`, {
+    schema: { tags },
+    preHandler: de('ligar'),
+    handler: controlador.proveedoresPorLigar,
+  });
   app.get(`${RUTA}/:documentoId`, { schema: conId, preHandler: de('ver'), handler: controlador.obtener });
   app.get(`${RUTA}/:documentoId/foto`, { schema: conId, preHandler: de('ver'), handler: controlador.abrirFoto });
 }

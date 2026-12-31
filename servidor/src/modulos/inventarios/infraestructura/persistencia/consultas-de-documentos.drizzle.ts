@@ -36,6 +36,7 @@ function filtrosDe(filtros: FiltrosDeDocumentos): SQL[] {
   const condiciones: SQL[] = filtrosDeIgualdad(filtros);
   if (filtros.desde) condiciones.push(gte(documentos.fecha, filtros.desde));
   if (filtros.hasta) condiciones.push(lte(documentos.fecha, filtros.hasta));
+  if (filtros.ids) condiciones.push(inArray(documentos.id, [...filtros.ids]));
   if (filtros.articuloId) {
     const delArticulo = transaccionEnCurso()
       .select({ uno: sql`1` })
@@ -183,7 +184,7 @@ export class ConsultasDeDocumentosDrizzle {
     const filas = await cabeceras()
       .where(and(...filtrosDe(filtros)))
       .orderBy(desc(documentos.fecha), desc(documentos.numero))
-      .limit(LIMITE_DE_LISTA);
+      .limit(filtros.ids?.length ?? LIMITE_DE_LISTA);
     return armar(filas);
   }
 

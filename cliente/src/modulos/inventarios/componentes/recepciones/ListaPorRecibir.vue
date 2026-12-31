@@ -14,7 +14,7 @@ defineProps<{
   elegidas: number;
   cargando: boolean;
   hayLineas: boolean;
-  /** Proveedores con mercadería anotada sin factura. */
+  /** Id de los proveedores con mercadería anotada sin factura. */
   proveedoresPorLigar: string[];
 }>();
 const busqueda = defineModel<string>('busqueda', { required: true });
@@ -51,7 +51,7 @@ const emit = defineEmits<{
       <TarjetaDeDocumentoPorRecibir
         :documento="documento"
         :seleccion="seleccion"
-        :ya-habia-llegado="proveedoresPorLigar.includes(documento.proveedorNombre)"
+        :ya-habia-llegado="proveedoresPorLigar.includes(documento.proveedorId)"
         @alternar="(id) => emit('alternar', id)"
         @marcar-todo="(marcar) => emit('marcarDocumento', documento, marcar)"
         @descartar="(linea) => emit('descartar', linea)"
