@@ -13,7 +13,7 @@ const split: ProductoHecho = {
 const vendido = (cambios: Partial<VentasDeUnArticulo>): VentasDeUnArticulo => ({
   ...{ articuloId: 'split', cantidad: '1.0000', ventaCentavos: 3125, costoCentavos: 2183 },
   ...{ impuestoDePequenoCentavos: 0, cantidadSinCosto: '0.0000', ventaSinCostoCentavos: 0 },
-  ...{ cantidadEnCombos: '0.0000', costoEnCombosCentavos: 0 },
+  ...{ cantidadEnCombos: '0.0000', costoEnCombosCentavos: 0, cantidadConsumida: '0.0000' },
   ...cambios,
 });
 

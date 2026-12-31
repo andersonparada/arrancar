@@ -15,6 +15,8 @@ export interface VentasDeUnArticulo {
   /** Lo que salió dentro de combos: tiene costo, pero el precio es del combo. */
   cantidadEnCombos: string;
   costoEnCombosCentavos: number;
+  /** Devuelto que el cliente ya había consumido: el dinero volvió, pero sí se hizo y su costo sigue en lo vendido. */
+  cantidadConsumida: string;
 }
 
 /** El gasto de un mes contra lo que se pasó al costo de lo hecho (`PRODUCCION.md` §10.5). Dinero en centavos. */

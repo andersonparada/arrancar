@@ -83,6 +83,14 @@ export const tituloDelLote = ({ numero, recetaNombre }: LoteEnLista): string => 
 
 export const salieronDe = (lote: Pick<Lote, 'cantidadProducida' | 'cantidadDanada' | 'unidadNombre'>): string => {
   const buenos = `${formatearCantidadDeInventario(sinCeros(lote.cantidadProducida))} ${lote.unidadNombre}`;
-  if (aDiezmilesimas(lote.cantidadDanada) === 0) return buenos;
+  if (aDiezmilesimas(lote.cantidadDanada) === 0) {
+    return aDiezmilesimas(lote.cantidadProducida) === 0 ? 'nada' : buenos;
+  }
   return `${buenos} (con daño: ${formatearCantidadDeInventario(sinCeros(lote.cantidadDanada))})`;
+};
+
+/** La frase del lote recién guardado; si se perdió todo, no «salieron 0». */
+export const fraseDeLoQueSalio = (lote: Parameters<typeof salieronDe>[0]): string => {
+  const salieron = salieronDe(lote);
+  return salieron === 'nada' ? 'no salió nada' : `salieron ${salieron}`;
 };

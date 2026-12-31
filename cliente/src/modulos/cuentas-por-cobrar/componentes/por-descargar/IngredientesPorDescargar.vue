@@ -20,7 +20,8 @@ const ordenados = computed(() =>
 );
 
 function elegir(articuloId: string): void {
-  const { renglonId, articuloId: de } = eligiendo.value!;
+  if (!eligiendo.value) return;
+  const { renglonId, articuloId: de } = eligiendo.value;
   eligiendo.value = null;
   emit('cambiar', { renglonId, de, a: articuloId });
 }

@@ -57,17 +57,27 @@ const PROPIA = sql`filter (where h.id = l.id)`;
 const COSTO_DEVUELTO = sql`(s.signo * sum(coalesce(x.costo_al_registrar, i.costo,
   case when x.destino_de_receta is not null then 0 end)))::text`;
 
+/** Lo devuelto que el cliente ya había consumido, en positivo al devolver. */
+const CONSUMIDA = sql`(-s.signo * coalesce(sum(x.cantidad)
+  filter (where h.id = l.id and x.destino_de_receta = 'consumido'), 0))::text`;
+
 /** En qué línea se junta lo devuelto y cuáles se leen. */
 interface Devueltas {
   suLinea: SQL;
   cuales: SQL;
 }
 
+const conLoConsumido = (fila: Record<string, unknown>): LineaLeida => ({
+  ...aLineaLeida(fila),
+  consumida: fila.consumida as string,
+});
+
 async function devueltas(filtro: FiltroDeLineas, { suLinea, cuales }: Devueltas): Promise<LineaLeida[]> {
   const filas = await filasDe<Record<string, unknown>>(sql`
     select v.id as "ventaId", v.fecha::text as fecha, null::text as "fechaDeAnulacion", ${NUMERO_DE_VENTA} as numero,
       v.clase, c.nombre as caja, l.descripcion as producto, l.tipo, l.estado_de_descarga as "estadoDeDescarga",
       l.articulo_id as "articuloId", v.regimen_iva as "regimenIva", (s.signo * coalesce(sum(x.cantidad) ${PROPIA}, 0))::text as cantidad,
+      ${CONSUMIDA} as consumida,
       (s.signo * sum(x.monto))::text as total,
       (s.signo * ${sinIva(filtro.tasaDeIva, sql`sum(x.monto)`)})::text as "ingresoSinIva",
       '0' as descuento, null::text as "descuentoDadoPor", ${COSTO_DEVUELTO} as costo,
@@ -85,7 +95,7 @@ async function devueltas(filtro: FiltroDeLineas, { suLinea, cuales }: Devueltas)
     where ${cuales} ${FILTROS_DE_VENTA(filtro)}
     group by d.id, s.signo, l.id, v.id, c.nombre
     order by v.fecha, l.orden`);
-  return filas.map(aLineaLeida);
+  return filas.map(conLoConsumido);
 }
 
 /**

@@ -12,17 +12,25 @@ interface Suma {
   ventaSinCosto: number;
   cantidadEnCombos: number;
   costoEnCombos: number;
+  consumida: number;
 }
 
 const nueva = (): Suma => ({
   ...{ cantidad: 0, venta: 0, costo: 0, ventaDePequeno: 0, cantidadSinCosto: 0 },
-  ...{ ventaSinCosto: 0, cantidadEnCombos: 0, costoEnCombos: 0 },
+  ...{ ventaSinCosto: 0, cantidadEnCombos: 0, costoEnCombos: 0, consumida: 0 },
 });
 
 const diezmilesimas = (cantidad: string) => Math.round(Number(cantidad) * DIEZMILESIMAS);
 const comoCantidad = (suma: number) => (suma / DIEZMILESIMAS).toFixed(4);
 
+function sumarDeCombo(suma: Suma, linea: LineaLeida): void {
+  suma.consumida += diezmilesimas(linea.consumida ?? '0');
+  suma.cantidadEnCombos += diezmilesimas(linea.cantidad);
+  suma.costoEnCombos += linea.costoCentavos ?? 0;
+}
+
 function sumarSuelta(suma: Suma, linea: LineaLeida): void {
+  suma.consumida += diezmilesimas(linea.consumida ?? '0');
   if (linea.costoCentavos === null) {
     suma.cantidadSinCosto += diezmilesimas(linea.cantidad);
     suma.ventaSinCosto += linea.ingresoSinIvaCentavos;
@@ -44,6 +52,7 @@ const aRespuesta = (articuloId: string, s: Suma, tasa: number): VentasDeUnArticu
   ventaSinCostoCentavos: s.ventaSinCosto,
   cantidadEnCombos: comoCantidad(s.cantidadEnCombos),
   costoEnCombosCentavos: s.costoEnCombos,
+  cantidadConsumida: comoCantidad(s.consumida),
 });
 
 /**
@@ -68,9 +77,7 @@ export function ventasPorArticulo(
   }
   for (const linea of enCombos) {
     const suma = de(linea);
-    if (!suma) continue;
-    suma.cantidadEnCombos += diezmilesimas(linea.cantidad);
-    suma.costoEnCombos += linea.costoCentavos ?? 0;
+    if (suma) sumarDeCombo(suma, linea);
   }
   return [...sumas].map(([articuloId, suma]) => aRespuesta(articuloId, suma, tasaDePequeno));
 }

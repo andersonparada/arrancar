@@ -70,6 +70,8 @@ export interface LineaLeida {
   /** El artículo de inventario y el régimen de IVA con que se vendió; los leen los reportes de otros módulos. */
   articuloId?: string | null;
   regimenIva?: string | null;
+  /** Solo en una devolución: cuánto de ella el cliente ya había consumido (no regresa a la bodega). */
+  consumida?: string;
 }
 
 /** Un lote vencido que salió con autorización, como quedó en la auditoría de la venta. */

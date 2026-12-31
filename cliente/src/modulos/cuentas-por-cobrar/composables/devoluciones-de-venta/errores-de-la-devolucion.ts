@@ -21,13 +21,18 @@ import { repartoDeLaEdicion, type EdicionDeLaDevolucion } from './edicion-de-dev
 
 export type Errores = Record<string, string>;
 
+/** El aviso mientras escribe: la cantidad y lo que queda, en diezmilésimas. */
+export function avisoDeExcedida(linea: LineaParaDevolver, cantidad: number): string | undefined {
+  const quedan = diezmilesimas(linea.porDevolver) ?? 0;
+  return cantidad > quedan ? `Solo quedan ${comoCantidad(quedan)} por devolver.` : undefined;
+}
+
 function errorDeLaCantidad(linea: LineaParaDevolver, edicion: EdicionDeLaDevolucion): string | null {
   const cantidad = cantidadDe(linea, edicion);
   if (cantidad === null) return 'Escriba solo el número, con hasta 4 decimales.';
   if (cantidad === 0) return null;
-  if (cantidad > (diezmilesimas(linea.porDevolver) ?? 0)) {
-    return `Solo quedan ${comoCantidad(diezmilesimas(linea.porDevolver) ?? 0)} por devolver.`;
-  }
+  const excedida = avisoDeExcedida(linea, cantidad);
+  if (excedida) return excedida;
   if (linea.tipo === 'combo' && cantidad % 10_000 !== 0) return 'Un combo se devuelve solo entero.';
   return null;
 }

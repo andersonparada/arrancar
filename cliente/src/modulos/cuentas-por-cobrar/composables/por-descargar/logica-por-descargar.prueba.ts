@@ -9,6 +9,7 @@ import {
   pedidoDe,
   resumenDeResultados,
   textoDelIngrediente,
+  avisoDelCambio,
 } from './logica-por-descargar';
 
 const linea = (cambios: Partial<LineaPorDescargar> = {}): LineaPorDescargar => ({
@@ -78,5 +79,15 @@ describe('lo que se hace al momento', () => {
     expect(impedimento(split as unknown as LineaPorDescargar, {})).toBeNull();
     expect(textoDelIngrediente(vainilla)).toMatch(/^Falta Vainilla/);
     expect(textoDelIngrediente(banano)).toMatch(/^Banano: lleva 1/);
+  });
+});
+
+describe('el aviso al cambiar un ingrediente', () => {
+  it('no promete que se puede descargar si todavía falta', () => {
+    const falta = { ingredientes: [{ cantidad: '22.5', disponible: '20' }] } as never;
+    const alcanza = { ingredientes: [{ cantidad: '2', disponible: '20' }] } as never;
+
+    expect(avisoDelCambio(falta)).toContain('todavía falta');
+    expect(avisoDelCambio(alcanza)).toContain('Ya puede descargar');
   });
 });
