@@ -20,9 +20,12 @@ import { RepositorioDeSoporteYFacturaDrizzle } from '../infraestructura/persiste
 import { dependenciasDelKardex } from './movimientos.js';
 import { tienePermisoEnLaCuenta } from './permisos.js';
 
-/** La excepción del dueño pide además `ajustes.aprobar`, también al anular, que tiene su propio permiso. */
+/**
+ * La excepción del dueño pide además `ajustes.aprobar`, también al anular, que tiene su propio permiso. Primero se
+ * busca al dueño: la sesión pregunta esto en cada carga y a quien no lo es no hace falta leerle los permisos.
+ */
 const elDuenoPuedeSolo = async (quien: ContextoEmpresa): Promise<boolean> =>
-  (await tienePermisoEnLaCuenta(quien, 'inventarios.ajustes.aprobar')) && duenosDeEmpresas.elUsuarioPuedeActuarSolo();
+  (await duenosDeEmpresas.elUsuarioPuedeActuarSolo()) && tienePermisoEnLaCuenta(quien, 'inventarios.ajustes.aprobar');
 
 export const politicaDeAjustes = () => new PoliticaDeAjustesEnConfiguracion(elDuenoPuedeSolo);
 

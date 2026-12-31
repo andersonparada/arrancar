@@ -83,6 +83,12 @@ const motivosAuditados = async (ajusteId: string) =>
     [ajusteId],
   );
 
+/** Más cargas a la vez que conexiones tiene el grupo: si la sesión tomara una segunda, se trabaría. */
+async function cargarSesionALaVez(cliente: ClienteApi): Promise<void> {
+  const respuestas = await Promise.all(Array.from({ length: 24 }, () => cliente.get('/api/sesion')));
+  expect(respuestas.filter(({ estado }) => estado !== 200)).toEqual([]);
+}
+
 async function esperarRechazo(cliente: ClienteApi): Promise<void> {
   const ajusteId = await registrado(cliente);
   expect((await aprobar(cliente, ajusteId)).cuerpo.error.codigo).toBe('aprobar_lo_propio');
@@ -93,6 +99,7 @@ describe('quién puede sin otra persona', () => {
   it('ni el empleado que trabaja solo ni el acceso total sin nombramiento', async () => {
     await esperarRechazo(empleado);
     await esperarRechazo(propietario());
+    await cargarSesionALaVez(empleado);
   });
 
   it('el dueño de otra empresa tampoco', async () => {
@@ -113,6 +120,7 @@ describe('quién puede sin otra persona', () => {
     expect(sinMotivo.cuerpo.error.codigo).toBe('motivo_para_aprobar_lo_propio');
     expect(aprobado.cuerpo).toMatchObject({ estado: 'aprobado', autoaprobada: true, aprobadoPorElDueno: true });
     expect(await puedeSegunLaSesion(propietario())).toBe(true);
+    await cargarSesionALaVez(propietario());
     expect((await anularAjuste(propietario(), ajusteId)).estado).toBe(200);
     expect(await motivosAuditados(ajusteId)).toEqual([
       { motivo: `${MARCA}. Trabajo solo` },

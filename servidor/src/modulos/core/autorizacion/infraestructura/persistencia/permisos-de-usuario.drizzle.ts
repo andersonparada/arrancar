@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import type { BaseDatos } from '../../../base-datos/conexion.js';
+import { ejecutorActual } from '../../../compartido/infraestructura/ejecutor-actual.js';
 import type { PermisosDeUsuario } from '../../../identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { AsignacionesDelUsuario, RolConPermisos } from '../../../identidad/aplicacion/permisos-efectivos.js';
 import { usuarioPermisos, usuarioRoles } from './permisos-de-usuario.tablas.js';
@@ -24,8 +25,8 @@ function agruparRoles(filas: FilaDeRol[]): RolConPermisos[] {
 }
 
 /**
- * Usa la conexión directa: la sesión pide los permisos antes de saber la empresa
- * activa. `usuario_roles`, `usuario_permisos`, `roles` y `rol_permisos` no tienen
+ * La sesión pide los permisos antes de saber la empresa activa, con la conexión directa; dentro de una unidad de
+ * trabajo usa su transacción (`ejecutorActual`), para no tomar una segunda conexión. `usuario_roles`, `usuario_permisos`, `roles` y `rol_permisos` no tienen
  * seguridad por filas: cada consulta filtra por `cuenta_id`.
  */
 export class PermisosDeUsuarioDrizzle implements PermisosDeUsuario {
@@ -38,7 +39,7 @@ export class PermisosDeUsuarioDrizzle implements PermisosDeUsuario {
   }
 
   private filasDeRoles(usuarioId: string, cuentaId: string): Promise<FilaDeRol[]> {
-    return this.bd
+    return ejecutorActual(this.bd)
       .select({ rolId: roles.id, nombre: roles.nombre, accesoTotal: roles.accesoTotal, permiso: rolPermisos.permiso })
       .from(usuarioRoles)
       .innerJoin(roles, and(eq(roles.id, usuarioRoles.rolId), eq(roles.cuentaId, usuarioRoles.cuentaId)))
@@ -47,7 +48,7 @@ export class PermisosDeUsuarioDrizzle implements PermisosDeUsuario {
   }
 
   private async directos(usuarioId: string, cuentaId: string): Promise<string[]> {
-    const filas = await this.bd
+    const filas = await ejecutorActual(this.bd)
       .select({ permiso: usuarioPermisos.permiso })
       .from(usuarioPermisos)
       .where(and(eq(usuarioPermisos.usuarioId, usuarioId), eq(usuarioPermisos.cuentaId, cuentaId)));
