@@ -1,3 +1,4 @@
+import '../../core/contratos/libro-de-ventas-notas-rechazadas.contratos.js';
 import type { CobradoEnLaVenta } from '../../core/contratos/cuentas-por-cobrar-certificacion.contratos.js';
 import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type {
@@ -26,6 +27,8 @@ export interface DatosDelDocumentoRegistrado {
   retencionesCentavos: number;
   /** El dinero de la venta certificada a consumidor final sin ficha, que no deja recibo. */
   cobradoEnLaVenta?: CobradoEnLaVenta[];
+  /** La nota que reemplaza a una rechazada por la SAT. */
+  contraPorRegularizar?: boolean;
 }
 
 /** Un documento quedó registrado en el libro de ventas (lo escucha Contabilidad, cuando exista). Se publica tras confirmar. */
@@ -33,6 +36,24 @@ export class DocumentoDeVentaRegistrado extends EventoDominio<DatosDelDocumentoR
   readonly nombre = 'libro-de-ventas.documento_registrado';
 
   constructor(datos: DatosDelDocumentoRegistrado) {
+    super(datos);
+  }
+}
+
+export interface DatosDeNotaSinEfecto {
+  documentoId: string;
+  empresaId: string;
+  clienteId: string | null;
+  fechaEmision: string;
+  totalCentavos: number;
+  lineas: LineaDeVentaRegistrada[];
+}
+
+/** La nota que la SAT rechazó dejó de rebajar el IVA; la cartera no cambia. Se publica tras confirmar. */
+export class NotaDeVentaRechazadaSinEfecto extends EventoDominio<DatosDeNotaSinEfecto> {
+  readonly nombre = 'libro-de-ventas.nota_rechazada_sin_efecto';
+
+  constructor(datos: DatosDeNotaSinEfecto) {
     super(datos);
   }
 }

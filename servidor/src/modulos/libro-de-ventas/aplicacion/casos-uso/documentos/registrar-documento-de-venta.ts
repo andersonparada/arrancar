@@ -25,7 +25,8 @@ import type { RetencionesAlRegistrar, RetencionesPreparadas } from '../retencion
 import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { CargadorDeContexto, type DependenciasDelCargador } from './cargador-de-contexto.js';
 import type { LiquidacionDeDocumento } from '../../../dominio/liquidacion/liquidacion-de-documento.js';
-import { paraElDestino, paraElEvento } from './documento-para-otros-modulos.js';
+import { enviarAlDestino } from './enviar-al-destino.js';
+import { paraElEvento } from './documento-para-otros-modulos.js';
 import { claveDe, solicitudArmada } from './solicitud-armada.js';
 import { LiquidacionesDelDocumento, type DependenciasDeLiquidaciones } from './liquidaciones-del-documento.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
@@ -93,7 +94,7 @@ export class RegistrarDocumentoDeVenta {
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);
     await this.guardar(documento, { ...contexto, ...opciones, retenciones, liquidaciones });
     const avisosDeLasNotas = await this.ajustarLaFacturaDeLaNota(documento, liquidaciones);
-    const avisosDelDestino = await this.enviarAlDestino(operador, documento, contexto);
+    const delDestino = await enviarAlDestino(this.dependencias, operador, { documento, ...contexto, ...opciones });
     const guardado = await this.dependencias.repositorio.buscar(documento.id, false);
     const avisos = [
       ...avisosDelPeriodo,
@@ -101,7 +102,7 @@ export class RegistrarDocumentoDeVenta {
       ...retenciones.avisos,
       ...avisoDeReregistro,
       ...avisosDeLasNotas,
-      ...avisosDelDestino,
+      ...delDestino,
     ];
     const evento = paraElEvento(documento, { ...contexto, ...retenciones, liquidaciones, opciones });
     return { evento, salida: { documento: guardado!.ficha, avisos } };
@@ -206,23 +207,6 @@ export class RegistrarDocumentoDeVenta {
       ...{ regimen: regimen.regimenIva, confirmado: solicitud.tipoConfirmado ?? false, deLaSat },
     });
     return { armado, tieneVentaDeActivo, regimen, destinosActivos, confirmacion, tipoFueraDelRegimen };
-  }
-
-  /**
-   * Si va a la cartera, se la manda en la misma transacción; sus avisos se suman a los del registro. Una nota de una
-   * factura que fue a un módulo desactivado se registra igual y se queda sin enviar: la bandeja la ingresa al reactivar.
-   */
-  private async enviarAlDestino(
-    operador: Operador,
-    documento: DocumentoDeVenta,
-    { tieneVentaDeActivo, destinosActivos }: { tieneVentaDeActivo: boolean; destinosActivos: readonly string[] },
-  ) {
-    if (!documento.destino || !destinosActivos.includes(documento.destino)) return [];
-    return this.dependencias.destinos.recibir(
-      operador,
-      documento.destino,
-      paraElDestino(documento, tieneVentaDeActivo),
-    );
   }
 
   private async exigirQueNoEsteRepetido(clave: ClaveDeDocumentoDeVenta): Promise<void> {

@@ -14,6 +14,12 @@ export class AjustesDeFacturasEnConfiguracion implements AjustesDeFacturas {
     return Math.round(Number(tope) * 100);
   }
 
+  async montoDeRebajaSinAutorizacionCentavos({ cuentaId, empresaId }: Operador): Promise<number> {
+    const clave = 'cuentas-por-cobrar.notas_de_venta.monto_sin_autorizacion';
+    const monto = await configuracion.lector.obtener(clave, { cuentaId, empresaId });
+    return Math.round(Number(monto) * 100);
+  }
+
   async diasParaConsumidorFinal({ cuentaId, empresaId }: Operador): Promise<number> {
     const clave = 'cuentas-por-cobrar.fel.dias_para_anular_consumidor_final';
     return (await configuracion.lector.obtener(clave, { cuentaId, empresaId })) as number;

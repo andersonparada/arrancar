@@ -37,6 +37,7 @@ describe('acciones autorizables', () => {
       'corregir_deposito',
       'devolver_otro_medio',
       'devolver_venta',
+      'rebajar_venta',
     ]);
     expect(soloOtra.map(([accion]) => accion).sort()).toEqual([
       'aceptar_devolucion',

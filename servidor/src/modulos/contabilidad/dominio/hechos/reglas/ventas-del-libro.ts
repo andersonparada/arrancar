@@ -62,6 +62,10 @@ function porQueNoEntroEnLaVenta({ cobradoEnLaVenta, totalCentavos }: Registrado)
 
 /** A Clientes por el total; la venta de contado sin ficha, a donde entró su dinero. */
 function cargoDelDocumento(datos: Registrado, lado: Lado): LineaPlanificada[] {
+  // La que reemplaza a una rechazada salda lo que quedó por regularizar: el cliente ya se había rebajado.
+  if (datos.contraPorRegularizar) {
+    return [{ rol: 'devoluciones_por_regularizar', ...lado(datos.totalCentavos, true) }];
+  }
   if (!datos.cobradoEnLaVenta) {
     return [{ rol: 'clientes', clienteId: datos.clienteId, ...lado(datos.totalCentavos, true) }];
   }

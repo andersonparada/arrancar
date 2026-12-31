@@ -27,6 +27,8 @@ export interface SolicitudDeAutorizacion {
   vencidos?: OperacionConVencidos;
   /** Solo para `devolver_venta`: lo que se quiere devolver; el servidor calcula la huella y el monto. */
   devolucionDeVenta?: SolicitudDeDevolucionDeVenta;
+  /** La venta que se rebaja sin devolver; el monto va en `monto`. */
+  rebajaDeVenta?: { ventaId: string };
   /**
    * Solo para devolver un saldo a favor: la devolución tal como se va a registrar. El servidor calcula la huella y el
    * monto, y los permisos que debe tener quien autoriza.

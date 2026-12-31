@@ -16,6 +16,8 @@ import {
 } from '../../apoyo/ventas/anulacion/ejecucion-de-la-anulacion.js';
 import { AnulacionDeLaRechazada } from '../../apoyo/ventas/rechazada/anulacion-de-la-rechazada.js';
 import type { DependenciasDeRechazada } from '../../apoyo/ventas/rechazada/rechazada-por-resolver.js';
+import { exigirSinRebajaRechazadaPendiente } from '../../apoyo/notas-rechazadas/exigir-resuelta.js';
+import type { NotasRechazadas } from '../../puertos/puertos-de-notas-rechazadas.js';
 import { conSuFactura } from '../../apoyo/ventas/con-su-factura.js';
 import { avisarSiEsDelPasado } from '../../apoyo/ventas/tramites/avisar-si-es-del-pasado.js';
 import { soltarLaSolicitud } from '../../apoyo/ventas/certificador/soltar-la-solicitud.js';
@@ -34,7 +36,12 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
   private readonly tramite: TramiteDeAnulacion;
   private readonly rechazada: AnulacionDeLaRechazada;
 
-  constructor(private readonly dependencias: DependenciasDeTramites & { rechazadas: DependenciasDeRechazada }) {
+  constructor(
+    private readonly dependencias: DependenciasDeTramites & {
+      rechazadas: DependenciasDeRechazada;
+      notasRechazadas: NotasRechazadas;
+    },
+  ) {
     super(dependencias.guardia);
     this.ejecucion = new EjecucionDeLaAnulacion(dependencias);
     this.tramite = new TramiteDeAnulacion(dependencias);
@@ -68,6 +75,7 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     asignaciones: AsignacionesDelUsuario,
   ): Promise<VentaDto> {
     const vista = await this.dependencias.ventas.bloquearParaAnular(solicitud.ventaId);
+    if (vista) await exigirSinRebajaRechazadaPendiente(this.dependencias.notasRechazadas, vista.id);
     if (vista && esCertificadaPorElCertificador(vista)) {
       if (await this.dependencias.ventas.estaRechazadaPorLaSat(vista.id)) {
         return this.responder(operador, vista.id, await this.rechazada.anular(operador, solicitud, asignaciones));

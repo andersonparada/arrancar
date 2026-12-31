@@ -228,11 +228,7 @@ declare module './mediador.contratos.js' {
     /** Antes de eliminar: igual que el de anular. */
     'libro-de-ventas.documento_por_eliminar': { documentoId: string; destino: DestinoDeDocumentoDeVenta | null };
     /** Antes de anular una retención: la cartera lanza su error si ya la aplicó a un cobro. Su manejador es idempotente. */
-    'libro-de-ventas.retencion_por_anular': {
-      retencionId: string;
-      destino: DestinoDeDocumentoDeVenta;
-      motivo: string;
-    };
+    'libro-de-ventas.retencion_por_anular': { retencionId: string; destino: DestinoDeDocumentoDeVenta; motivo: string };
   }
 }
 
@@ -254,6 +250,8 @@ export interface LiquidacionEnEvento {
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     'libro-de-ventas.documento_registrado': {
+      /** La nota que reemplaza a una rechazada: su contrapartida no es Clientes, sino lo que estaba por regularizar. */
+      contraPorRegularizar?: boolean;
       documentoId: string;
       empresaId: string;
       tipo: TipoDeDocumentoDeVenta;

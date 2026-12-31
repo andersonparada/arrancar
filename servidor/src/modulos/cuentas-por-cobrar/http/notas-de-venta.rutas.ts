@@ -33,7 +33,7 @@ const nota = z.object({
   interes: z.boolean().default(false),
   lineaId: z.uuid().nullish(),
 });
-const notaPorPedir = nota.extend({ claveDeIdempotencia: z.uuid() });
+const notaPorPedir = nota.extend({ claveDeIdempotencia: z.uuid(), autorizacionId: z.uuid().nullish() });
 
 /** El archivo certificado de una nota. */
 function descarga(app: Parameters<FastifyPluginAsyncZod>[0], casos: CasosDeUsoDeNotasDeVenta): void {

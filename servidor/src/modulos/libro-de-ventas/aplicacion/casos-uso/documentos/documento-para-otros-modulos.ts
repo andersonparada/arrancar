@@ -71,7 +71,7 @@ interface LoQueNacioConElDocumento {
   tieneVentaDeActivo: boolean;
   retenciones: ReadonlyArray<{ monto: number }>;
   /** El dinero de la venta certificada sin ficha. */
-  opciones?: { cobradoEnLaVenta?: CobradoEnLaVenta[] | undefined };
+  opciones?: { cobradoEnLaVenta?: CobradoEnLaVenta[] | undefined; yaEnLaCartera?: boolean | undefined };
 }
 
 /**
@@ -84,6 +84,7 @@ export function paraElEvento(
 ): DatosDelDocumentoRegistrado {
   return {
     ...(opciones?.cobradoEnLaVenta?.length ? { cobradoEnLaVenta: opciones.cobradoEnLaVenta } : {}),
+    ...(opciones?.yaEnLaCartera ? { contraPorRegularizar: true } : {}),
     tieneVentaDeActivo,
     documentoId: documento.id,
     empresaId: documento.empresaId,

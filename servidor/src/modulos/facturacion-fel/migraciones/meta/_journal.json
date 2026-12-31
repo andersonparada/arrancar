@@ -78,6 +78,20 @@
       "when": 1798752400160,
       "tag": "0010_fel_c18a_rechazo_resuelto",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798757612801,
+      "tag": "0011_fel_c18b_resolucion",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798758120845,
+      "tag": "0012_fel_c18b_documento_rechazado",
+      "breakpoints": true
     }
   ]
 }

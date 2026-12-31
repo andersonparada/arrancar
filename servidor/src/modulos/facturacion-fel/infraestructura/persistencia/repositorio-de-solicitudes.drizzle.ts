@@ -9,6 +9,7 @@ import type {
   ResolucionDelRechazo,
 } from '../../aplicacion/puertos/repositorio-de-solicitudes.js';
 import type { Solicitud } from '../../dominio/solicitud/solicitud.js';
+import type { DocumentoNeutral } from '../../../core/contratos/facturacion-fel.contratos.js';
 import { contenidosDeSolicitud } from './contenidos.tablas.js';
 import { aSolicitud } from './mapeador-de-solicitud.js';
 import { solicitudes } from './solicitudes.tablas.js';
@@ -68,6 +69,18 @@ export class RepositorioDeSolicitudesDrizzle implements RepositorioDeSolicitudes
       )
       .limit(1);
     return filas.length > 0;
+  }
+
+  /** El contenido no lo lee ninguna política: sale de la función de la base, solo de una rechazada. */
+  async rechazadaPorLaSat(dueno: DuenoDeLaSolicitud, id: string) {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        conexionId: solicitudes.conexionId,
+        documento: sql<DocumentoNeutral | null>`facturacion_fel.documento_rechazado_por_la_sat(${solicitudes.id})`,
+      })
+      .from(solicitudes)
+      .where(and(delDueno(dueno), eq(solicitudes.id, id), eq(solicitudes.aceptacion, 'rechazada')));
+    return fila?.documento ? { conexionId: fila.conexionId, documento: fila.documento } : null;
   }
 
   async marcarSustituida(id: string): Promise<void> {

@@ -79,7 +79,7 @@ function reglasDeLoCertificado(t: Columnas) {
     check(
       'solicitudes_rechazo_resuelto',
       sql`${t.rechazoResuelto} is null or (${t.aceptacion} is not distinct from 'rechazada'
-        and ${t.rechazoResuelto} in ('sustituida_fuera', 'venta_anulada', 'cierre_con_motivo'))`,
+        and ${t.rechazoResuelto} in ('sustituida_fuera', 'venta_anulada', 'cierre_con_motivo', 'nota_decidida'))`,
     ),
     check(
       'solicitudes_sustituta_externa',

@@ -582,6 +582,13 @@
       "when": 1798753142283,
       "tag": "0082_fel_c18a_cierre_sin_factura",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1798757619559,
+      "tag": "0083_fel_c18b_notas_rechazadas",
+      "breakpoints": true
     }
   ]
 }

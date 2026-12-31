@@ -21,7 +21,12 @@ export interface ContenidoDeSolicitud {
 export type DuenoDeLaSolicitud = Pick<Solicitud, 'recursoDueno' | 'documentoDuenoId' | 'operacion'>;
 
 export type ResolucionDelRechazo =
-  { como: 'venta_anulada' | 'cierre_con_motivo' } | { como: 'sustituida_fuera'; sustituta: string };
+  { como: 'venta_anulada' | 'cierre_con_motivo' | 'nota_decidida' } | { como: 'sustituida_fuera'; sustituta: string };
+
+export interface RechazadaPorLaSat {
+  conexionId: string;
+  documento: DocumentoNeutral;
+}
 
 /** Las solicitudes de la empresa de la transacción, para quien pide, cancela o consulta. */
 export interface RepositorioDeSolicitudes {
@@ -30,6 +35,8 @@ export interface RepositorioDeSolicitudes {
   /** La que todavía cuenta para ese documento del dueño: ni rechazada, ni cancelada, ni sustituida. */
   viva(dueno: DuenoDeLaSolicitud): Promise<Solicitud | null>;
   buscar(id: string): Promise<Solicitud | null>;
+  /** Lo que se le mandó al certificador, si la SAT rechazó esa solicitud de ese documento. */
+  rechazadaPorLaSat(dueno: DuenoDeLaSolicitud, id: string): Promise<RechazadaPorLaSat | null>;
   /** Si la SAT rechazó alguna factura de ese documento, o el certificador una enviada por esa conexión. */
   hayRechazada(dueno: DuenoDeLaSolicitud, conexionId: string): Promise<boolean>;
   /** Solo si la SAT la rechazó; con las demás no hace nada. */

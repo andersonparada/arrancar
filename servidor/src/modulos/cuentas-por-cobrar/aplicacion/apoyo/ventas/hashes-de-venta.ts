@@ -83,7 +83,8 @@ export type AccionDeVenta =
   | 'cobro_directo_sobre_tope'
   | 'devolver_venta'
   | 'anular_devolucion_de_venta'
-  | 'cerrar_sin_factura';
+  | 'cerrar_sin_factura'
+  | 'rebajar_venta';
 
 /** A qué se liga la autorización: la acción, la caja y la venta (la clave al registrar, el id al anular) y el monto. */
 export interface OperacionDeVenta {

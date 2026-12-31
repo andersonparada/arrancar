@@ -12,4 +12,6 @@ export interface OpcionesDeRegistro {
   cobradoEnLaVenta?: CobradoEnLaVenta[] | undefined;
   /** Solo la venta certificada: registrar en un mes ya declarado, con este motivo. */
   motivoDelMesDeclarado?: string | null | undefined;
+  /** Solo la nota que reemplaza a una rechazada: la cartera ya tiene su abono. */
+  yaEnLaCartera?: boolean | undefined;
 }

@@ -15,4 +15,11 @@ describe('declarar con facturas electrónicas pendientes', () => {
     expect(() => motivoDeLosPendientes([pendiente], '  ')).toThrow('Para declarar así, escriba el motivo.');
     expect(motivoDeLosPendientes([pendiente], ' Las certifico en junio. ')).toBe('Las certifico en junio.');
   });
+
+  it.each(['notas_en_tramite', 'notas_rechazadas_sin_decidir'] as const)(
+    'las notas (%s) también lo piden',
+    (codigo) => {
+      expect(() => motivoDeLosPendientes([{ codigo, mensaje: 'Revise.', cantidad: 1 }], '')).toThrow('motivo');
+    },
+  );
 });

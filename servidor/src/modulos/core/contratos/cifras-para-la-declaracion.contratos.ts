@@ -17,7 +17,9 @@ export interface AvisoParaLaDeclaracion {
     | 'ventas_sin_factura'
     | 'facturas_rechazadas'
     | 'facturas_sin_confirmar'
-    | 'anulaciones_en_tramite';
+    | 'anulaciones_en_tramite'
+    | 'notas_en_tramite'
+    | 'notas_rechazadas_sin_decidir';
   mensaje: string;
   cantidad: number;
 }

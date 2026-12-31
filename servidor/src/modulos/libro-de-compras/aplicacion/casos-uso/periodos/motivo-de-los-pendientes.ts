@@ -6,6 +6,8 @@ const DE_FACTURA_ELECTRONICA: readonly string[] = [
   'facturas_rechazadas',
   'anulaciones_en_tramite',
   'facturas_sin_confirmar',
+  'notas_en_tramite',
+  'notas_rechazadas_sin_decidir',
 ];
 
 /**

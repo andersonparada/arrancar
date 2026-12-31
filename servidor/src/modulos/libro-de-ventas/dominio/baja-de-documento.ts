@@ -24,7 +24,7 @@ export const CAUSAS_DE_ANULACION = [
 ] as const satisfies readonly CausaDeAnulacionDeVenta[];
 export type CausaDeAnulacion = (typeof CAUSAS_DE_ANULACION)[number];
 
-/** Las que se escogen al anular en el libro: la de la factura rechazada solo la pide su venta. */
+/** Las que se escogen al anular en el libro: la de lo rechazado por la SAT solo la pide su venta. */
 export const CAUSAS_DE_ANULACION_A_MANO = [
   'fel_anulada_en_la_sat',
   'error_de_captura',
@@ -36,7 +36,7 @@ export const TEXTO_DE_CAUSA_DE_ANULACION: Record<CausaDeAnulacion, string> = {
   fel_anulada_en_la_sat: 'Anulado por el emisor (SAT o talonario)',
   error_de_captura: 'Error de captura',
   no_corresponde_a_la_empresa: 'No es una venta de esta empresa',
-  rechazada_por_la_sat: 'Rechazada por la SAT: la venta se anuló',
+  rechazada_por_la_sat: 'Rechazada por la SAT',
 };
 
 /** Lo que se sabe de un documento para decidir si se anula o se elimina. */

@@ -8,7 +8,6 @@ import type {
   ArchivoDeFactura,
   SolicitudDelDocumento,
 } from '../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
-import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { InteresSobreLoExento } from '../../../dominio/nota-de-venta.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type {
@@ -28,6 +27,7 @@ import type {
 } from '../../puertos/puertos-de-notas-de-venta.js';
 import type { TramitesFel } from '../../puertos/puertos-de-tramites-fel.js';
 import type { CertificacionesDelCertificador } from '../../puertos/puertos-de-venta-certificada.js';
+import type { DependenciasDeAutorizarAnulacion } from '../autorizaciones/autorizar-anulacion.js';
 import type { DependenciasDeIntereses } from '../intereses/dependencias-de-intereses.js';
 
 /** El recurso de la solicitud de una nota: su documento es la fila de `notas_de_venta`. */
@@ -44,13 +44,12 @@ export interface FacturasDeLasNotas {
   cerrar(operador: Operador, notaId: string): Promise<void>;
 }
 
-export interface DependenciasDeNotasDeVenta {
+export interface DependenciasDeNotasDeVenta extends DependenciasDeAutorizarAnulacion {
   guardia: GuardiaDeFunciones;
   auditoria: Auditoria;
   unidadDeTrabajo: Pick<UnidadDeTrabajo, 'aislar'>;
   reloj: { hoy(operador: Operador): Promise<string> };
   ahora: () => Date;
-  permisosDeUsuario: PermisosDeUsuario;
   modulos: { estanActivos(operador: Operador): Promise<boolean> };
   notas: NotasDeVenta;
   notasSobreLaFactura: NotasSobreLaFactura;
@@ -65,6 +64,7 @@ export interface DependenciasDeNotasDeVenta {
     notasAConsumidorFinal(operador: Operador): Promise<boolean>;
     identificacionDelSaldo(operador: Operador): Promise<'avisar' | 'exigir'>;
     interesSobreLoExento(operador: Operador): Promise<InteresSobreLoExento>;
+    montoDeRebajaSinAutorizacionCentavos(operador: Operador): Promise<number>;
   };
   consultasDeDocumentos: Pick<ConsultasDeDocumentos, 'buscar'>;
   saldoMarcado: Pick<SaldosDeDevolucionesDeVenta, 'marcadoDeLaVenta'>;

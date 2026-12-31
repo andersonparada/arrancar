@@ -7,6 +7,7 @@ import type { EntornoApi } from './soporte/entorno-api.js';
 import { trabajar } from './ventas-anular-certificada.soporte.js';
 import {
   prepararConCertificador,
+  sinSegundaPersonaEnLasRebajas,
   venderCertificada,
   type EscenarioConCertificador,
 } from './ventas-con-certificador.soporte.js';
@@ -38,7 +39,11 @@ export function usarNotasDeVentaCertificada(entorno: EntornoApi) {
     dueno,
     contexto,
     rastroDeNotas,
-    preparar: async (nombre: string) => (e = await prepararConCertificador(entorno, nombre)),
+    async preparar(nombre: string) {
+      e = await prepararConCertificador(entorno, nombre);
+      await sinSegundaPersonaEnLasRebajas(entorno, e.cuenta.empresaId);
+      return e;
+    },
     motorNuevo: () => (motor = new MotorDePrueba()),
     async venderANit() {
       const respuesta = await venderCertificada(e, { clienteId: e.clienteId });

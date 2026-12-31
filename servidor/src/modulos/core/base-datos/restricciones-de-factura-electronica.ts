@@ -20,6 +20,21 @@ export const RESTRICCIONES_DE_FACTURA_ELECTRONICA: Readonly<Record<string, Restr
     ],
   },
   // Lo pedido no se cambia: solo en qué va.
+  'cuentas_por_cobrar.notas_rechazadas_por_la_sat': {
+    sin: ['delete'],
+    actualizarSolo: [
+      'sin_rebajar_en',
+      'decision',
+      'motivo',
+      'decidida_por',
+      'decidida_en',
+      'autorizador_id',
+      'nueva_solicitud_id',
+      'nueva_certificacion_id',
+      'error_de_la_nueva',
+      ...SELLO,
+    ],
+  },
   'cuentas_por_cobrar.notas_de_venta': {
     sin: ['delete'],
     actualizarSolo: ['estado', 'rechazo', 'certificacion_id', 'documento_id', 'saldo_heredado', ...SELLO],

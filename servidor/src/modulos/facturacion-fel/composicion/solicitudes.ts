@@ -5,6 +5,7 @@ import { configuracion } from '../../core/configuracion/contexto.js';
 import { CancelarSolicitud } from '../aplicacion/casos-uso/solicitudes/cancelar-solicitud.js';
 import { ResolverRechazada } from '../aplicacion/casos-uso/solicitudes/resolver-rechazada.js';
 import { CerrarSolicitudDelDocumento } from '../aplicacion/casos-uso/solicitudes/cerrar-solicitud-del-documento.js';
+import { EmitirDeNuevo } from '../aplicacion/casos-uso/solicitudes/emitir-de-nuevo.js';
 import { EnviarFacturaDePrueba } from '../aplicacion/casos-uso/solicitudes/enviar-factura-de-prueba.js';
 import { ObtenerEstadoDeSolicitud } from '../aplicacion/casos-uso/solicitudes/obtener-estado.js';
 import { SolicitarAnulacion } from '../aplicacion/casos-uso/solicitudes/solicitar-anulacion.js';
@@ -37,8 +38,10 @@ export function casosDeSolicitudes({ unidadDeTrabajo, auditoria }: DependenciasC
   const certificadores = new CertificadoresDeLaInstalacion(programados, configuracion.lector);
   const comunes = { ...resto, unidadDeTrabajo, despertador };
   const { solicitudes } = resto;
+  const emitir = new SolicitarEmision(comunes);
   return {
-    emitir: new SolicitarEmision(comunes),
+    emitir,
+    emitirDeNuevo: new EmitirDeNuevo({ unidadDeTrabajo, solicitudes, emitir }),
     anular: new SolicitarAnulacion({ ...comunes, archivos: crearArchivosXml(), lector }),
     cancelar: new CancelarSolicitud({ unidadDeTrabajo, solicitudes, auditoria }),
     cerrarDelDocumento: new CerrarSolicitudDelDocumento({ unidadDeTrabajo, solicitudes, auditoria }),

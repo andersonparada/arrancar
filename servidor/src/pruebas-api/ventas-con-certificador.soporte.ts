@@ -118,3 +118,19 @@ export interface DocumentoGuardado {
   lineas: { cantidad: string; precioUnitario: string; totalCentavos: number; escenarioDeExencion: number | null }[];
   abonos: { montoCentavos: number; venceEl: string }[];
 }
+
+/** Para las pruebas de las notas que no son de la segunda persona: las rebajas de la empresa no la piden. */
+export async function sinSegundaPersonaEnLasRebajas(entorno: EntornoApi, empresaId: string): Promise<void> {
+  await fijarRebajaSinAutorizacion(entorno, empresaId, 1_000_000);
+}
+
+export async function fijarRebajaSinAutorizacion(entorno: EntornoApi, empresaId: string, valor: number): Promise<void> {
+  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId });
+  const clave = `${P}.notas_de_venta.monto_sin_autorizacion`;
+  const cambio = await entorno.soporte.put(`/api/configuracion/${clave}`, {
+    nivel: 'empresa',
+    valor,
+    motivo: 'Prueba',
+  });
+  expect(cambio.estado, JSON.stringify(cambio.cuerpo)).toBeLessThan(300);
+}

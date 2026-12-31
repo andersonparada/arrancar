@@ -105,6 +105,19 @@ export interface NotaDeUnaVenta {
   receptor?: ReceptorDelDte;
   /** Como en la factura: registrarla en su mes aunque ya esté declarado (§8.2). */
   motivoDelMesDeclarado?: string | null | undefined;
+  /**
+   * La que se emite en lugar de una que la SAT rechazó: lo del cliente ya se rebajó con aquella, así que no vuelve a la
+   * cartera y en Contabilidad descarga lo que quedó por regularizar.
+   */
+  reemplazaNotaRechazada?: boolean;
+}
+
+/** La nota que la SAT rechazó deja de rebajar el IVA; lo del cliente no se toca. */
+export interface NotaRechazadaSinEfecto {
+  documentoId: string;
+  motivo: string;
+  /** Sin él, en un mes ya declarado no se hace nada: lo confirma una persona. */
+  motivoDelMesDeclarado?: string | null | undefined;
 }
 
 /** Lo que hay que revisar antes de emitir en un mes distinto al del impuesto. */
@@ -156,6 +169,11 @@ declare module './mediador.contratos.js' {
     'libro-de-ventas.registrar_documento': { datos: FacturaDeUnaVenta; respuesta: FacturaDeUnaVentaRegistrada };
     /** Anota la nota de una venta con destino en la cartera, que crea su abono (y lo aplica) o su cargo. */
     'libro-de-ventas.registrar_nota_de_una_venta': { datos: NotaDeUnaVenta; respuesta: FacturaDeUnaVentaRegistrada };
+    /** `hecho` es falso si el mes está declarado y nadie lo confirmó. */
+    'libro-de-ventas.dejar_nota_sin_efecto': {
+      datos: NotaRechazadaSinEfecto;
+      respuesta: { hecho: boolean; avisos: string[] };
+    };
     /** Antes de pedir la nota de una devolución: lo que hay que avisar de ella. No guarda nada. */
     'libro-de-ventas.avisar_de_nota_de_una_venta': {
       datos: { documentoId: string; tipoDte: NotaDeUnaVenta['tipoDte']; fechaEmision: string };
