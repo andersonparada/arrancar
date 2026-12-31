@@ -15,6 +15,13 @@
       "when": 1798750554923,
       "tag": "0001_ordc1_protecciones",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798751438428,
+      "tag": "0002_ordc1_revision",
+      "breakpoints": true
     }
   ]
 }

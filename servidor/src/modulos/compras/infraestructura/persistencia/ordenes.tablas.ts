@@ -51,6 +51,7 @@ const columnas = {
   totalEnQuetzales: numeric({ precision: 14, scale: 2 }).notNull(),
   estado: text().$type<EstadoDeOrden>().notNull().default('borrador'),
   version: smallint().notNull().default(1),
+  revision: integer().notNull().default(1),
   condiciones: text(),
   observaciones: text(),
   cerradaPor: uuid(),

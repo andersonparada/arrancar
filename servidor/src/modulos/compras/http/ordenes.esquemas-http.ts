@@ -57,7 +57,10 @@ export const esquemaOrden = z.object({
   lineas: z.array(esquemaLinea).min(1, 'Agregue al menos una línea.').max(MAXIMO_DE_LINEAS),
 });
 
-export const esquemaCorreccion = esquemaOrden.extend({ version: enteroObligatorio().min(1) });
+/** La revisión de la orden que tenía a la vista quien actúa. */
+export const esquemaEnvio = z.object({ revision: enteroObligatorio().min(1) });
+
+export const esquemaCorreccion = esquemaOrden.extend(esquemaEnvio.shape);
 
 export const esquemaMotivo = z.object({ motivo: textoObligatorio(LARGO_DEL_MOTIVO) });
 
@@ -76,6 +79,7 @@ export const esquemaParamsOrden = z.object({ ordenId: z.uuid().toLowerCase() });
 
 export type OrdenSolicitada = z.infer<typeof esquemaOrden>;
 export type CorreccionSolicitada = z.infer<typeof esquemaCorreccion>;
+export type EnvioSolicitado = z.infer<typeof esquemaEnvio>;
 export type MotivoSolicitado = z.infer<typeof esquemaMotivo>;
 export type FiltroSolicitado = z.infer<typeof esquemaFiltro>;
 export type ParamsOrden = z.infer<typeof esquemaParamsOrden>;

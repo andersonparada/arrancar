@@ -999,10 +999,11 @@ sus permisos quedan **en preparación** hasta C2. No va a `main` antes del 15-02
 **Decisiones tomadas al programar** (el diseño no las decía; se pueden cambiar)
 
 - Solo se crean las tablas que C1 usa: `ordenes`, `lineas_de_ordenes` y `versiones_de_ordenes`. Recepciones, facturas,
-  excepciones, autorizaciones y topes llegan con C3, C4 y D1. Migraciones: `compras` 0000 y 0001.
+  excepciones, autorizaciones y topes llegan con C3, C4 y D1. Migraciones: `compras` 0000 a 0002.
 - «Enviar» (`compras.ordenes.enviar`) es la acción que saca del borrador: da número, pone `enviada_en` y deja vigente.
-- Toda corrección de una vigente sube la versión y guarda su copia; en borrador no sube. Corregir exige la versión que se
-  vio (409 si cambió).
+- Toda corrección de una vigente sube la versión y guarda su copia; en borrador no sube. Corregir y enviar exigen la
+  `revision` que se vio (409 si cambió): sube con cada escritura, también en borrador y al enviar, sin tocar la
+  numeración de las copias (columna añadida, migración 0002).
 - Cerrar es de toda la orden («ya no se espera»): marca cerrada la cantidad de cada línea. Cerrar por línea llega con C3.
 - El equivalente en quetzales usa el tipo oficial (referencia) de **hoy**, no el de la fecha escrita; se recalcula al
   crear, corregir y enviar, y se guarda en `tipo_de_cambio_oficial` (columna añadida).

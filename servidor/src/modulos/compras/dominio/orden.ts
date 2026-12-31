@@ -45,6 +45,8 @@ export interface PropiedadesDeOrden extends DatosDeOrden, MontosDeOrden {
   enviadaEn: Date | null;
   estado: EstadoDeOrden;
   version: number;
+  /** Cambia con cada escritura, también en borrador y al enviar: dice si quien actúa vio lo último. */
+  revision: number;
   cierre: Desenlace | null;
   anulacion: Desenlace | null;
 }
@@ -84,6 +86,7 @@ export class Orden extends Entidad<OrdenId> {
       cuentaId,
       estado: 'borrador',
       version: 1,
+      revision: 1,
     });
   }
 
@@ -112,7 +115,7 @@ export class Orden extends Entidad<OrdenId> {
     exigirDatosValidos(datos);
     const { estado, version } = this.propiedades;
     const siguiente = estado === 'vigente' ? version + 1 : version;
-    this.propiedades = { ...this.propiedades, ...datos, ...montos, version: siguiente };
+    this.cambiar({ ...datos, ...montos, version: siguiente });
   }
 
   exigirEnviable(): void {
@@ -121,31 +124,34 @@ export class Orden extends Entidad<OrdenId> {
 
   enviar({ numero, anio, en, montos }: Envio): void {
     this.exigirEnviable();
-    this.propiedades = {
-      ...this.propiedades,
+    this.cambiar({
       ...montos,
       numero: this.propiedades.numero ?? numero,
       anioDeNumero: this.propiedades.anioDeNumero ?? anio,
       enviadaEn: this.propiedades.enviadaEn ?? en,
       estado: 'vigente',
-    };
+    });
   }
 
   /** Lo que ya no se espera. @throws OrdenNoEditable si no está vigente. */
   cerrar(cierre: Desenlace): void {
     if (this.propiedades.estado !== 'vigente') throw new OrdenNoEditable('Solo se cierra una orden vigente.');
-    this.propiedades = { ...this.propiedades, estado: 'cerrada', cierre: exigirMotivo(cierre) };
+    this.cambiar({ estado: 'cerrada', cierre: exigirMotivo(cierre) });
   }
 
   anular(anulacion: Desenlace): void {
     const { estado } = this.propiedades;
     if (estado === 'cerrada' || estado === 'anulada') throw new OrdenNoEditable('Esta orden ya no se puede anular.');
-    this.propiedades = { ...this.propiedades, estado: 'anulada', anulacion: exigirMotivo(anulacion) };
+    this.cambiar({ estado: 'anulada', anulacion: exigirMotivo(anulacion) });
   }
 
   /** @throws OrdenNoEditable si ya tiene número: eso se anula. */
   exigirEliminable(): void {
     if (this.propiedades.estado !== 'borrador' || this.estaNumerada)
       throw new OrdenNoEditable('Solo se elimina un borrador sin número: esta orden se anula.');
+  }
+
+  private cambiar(cambios: Partial<PropiedadesDeOrden>): void {
+    this.propiedades = { ...this.propiedades, ...cambios, revision: this.propiedades.revision + 1 };
   }
 }

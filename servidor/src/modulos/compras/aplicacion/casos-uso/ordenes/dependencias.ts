@@ -6,6 +6,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import type { Orden } from '../../../dominio/orden.js';
 import type { OrdenDto } from '../../dto/orden.dto.js';
+import { OrdenCambiada } from '../../errores.js';
 import type { CatalogoDeCompras } from '../../puertos/catalogo-de-compras.js';
 import type { ConsultasOrdenes } from '../../puertos/consultas-ordenes.js';
 import type { RepositorioOrdenes } from '../../puertos/repositorio-ordenes.js';
@@ -40,6 +41,11 @@ export async function ordenBloqueada({ repositorio }: DependenciasDeOrdenes, ord
   const orden = await repositorio.bloquear(ordenId);
   if (!orden) throw new RecursoNoEncontrado('La orden');
   return orden;
+}
+
+/** @throws OrdenCambiada si se escribió después de que se abrió. */
+export function exigirRevisionVista(orden: Orden, revision: number): void {
+  if (orden.instantanea().revision !== revision) throw new OrdenCambiada();
 }
 
 /** @throws RecursoNoEncontrado si no existe o no es visible. */

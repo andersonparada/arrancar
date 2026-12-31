@@ -29,6 +29,7 @@ const desenlace = (usuarioId: string | null, en: Date | null, motivo: string | n
   usuarioId && en && motivo ? { usuarioId, en: en.toISOString(), motivo } : null;
 
 const delDetalle = (orden: FilaDeOrden) => ({
+  revision: orden.revision,
   localidadId: orden.localidadId,
   departamentoId: orden.departamentoId,
   tipoDeCambioPactado: orden.tipoDeCambioPactado,

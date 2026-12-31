@@ -1,8 +1,13 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { CorreccionDeOrden, OrdenDto } from '../../dto/orden.dto.js';
-import { OrdenCambiada } from '../../errores.js';
 import { armarOrden } from './armar-orden.js';
-import { ordenBloqueada, ordenLeida, RECURSO_DE_ORDENES, type DependenciasDeArmado } from './dependencias.js';
+import {
+  exigirRevisionVista,
+  ordenBloqueada,
+  ordenLeida,
+  RECURSO_DE_ORDENES,
+  type DependenciasDeArmado,
+} from './dependencias.js';
 
 export interface PedidoDeCorreccion {
   ordenId: string;
@@ -21,9 +26,9 @@ export class CorregirOrden {
     const { unidadDeTrabajo, repositorio, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const orden = await ordenBloqueada(this.dependencias, ordenId);
-      const { version, ...pedida } = solicitud;
+      const { revision, ...pedida } = solicitud;
       orden.exigirCorregible();
-      if (orden.instantanea().version !== version) throw new OrdenCambiada();
+      exigirRevisionVista(orden, revision);
       const anterior = await ordenLeida(this.dependencias, ordenId);
       const { datos, lineas, montos } = await armarOrden(this.dependencias, { operador, solicitud: pedida, anterior });
       orden.corregir(datos, montos);

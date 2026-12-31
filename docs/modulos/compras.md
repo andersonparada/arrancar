@@ -9,12 +9,15 @@ programado. Depende de `terceros` y `libro-de-compras`; usa las tablas de `inven
 | Qué | API (`/api/compras/ordenes`) | Permiso |
 |---|---|---|
 | Lista, una orden y sus copias | `GET`, `GET /:id`, `GET /:id/versiones` | `ver` |
-| Crear en borrador y corregir | `POST`, `PUT /:id` (con la versión que se vio) | `crear`, `editar`, y `ver-precios` |
-| Enviar (número, copia y vigente) | `POST /:id/enviar` | `enviar` |
+| Crear en borrador y corregir | `POST`, `PUT /:id` (con la `revision` que se vio) | `crear`, `editar`, y `ver-precios` |
+| Enviar (número, copia y vigente) | `POST /:id/enviar` (con la `revision` que se vio) | `enviar` |
 | Cerrar lo pendiente y anular, con motivo | `POST /:id/cerrar`, `POST /:id/anular` | `cerrar`, `anular` |
 | Eliminar un borrador sin número | `DELETE /:id` | `eliminar` |
 
 Los permisos siguen **en preparación** (no se ofrecen a ningún rol) hasta que existan las pantallas (C2).
+
+La `revision` sube con cada escritura (también en borrador y al enviar) y no es la `version`, que numera las copias
+de lo enviado. Con una revisión vieja se responde 409 `orden_cambiada`.
 
 ## Reglas que también garantiza la base
 

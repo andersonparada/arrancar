@@ -17,6 +17,7 @@ import { ordenSinPrecios, resumenSinPrecios, versionSinPrecios } from '../aplica
 import { VER_PRECIOS } from '../permisos.js';
 import type {
   CorreccionSolicitada,
+  EnvioSolicitado,
   FiltroSolicitado,
   MotivoSolicitado,
   OrdenSolicitada,
@@ -72,8 +73,11 @@ export class OrdenesControlador {
       solicitud: solicitud.body,
     });
 
-  enviar = async (solicitud: ConOrden) =>
-    visible(solicitud, await this.casosDeUso.enviar.ejecutar(operadorDe(solicitud), solicitud.params.ordenId));
+  enviar = async (solicitud: FastifyRequest<{ Params: ParamsOrden; Body: EnvioSolicitado }>) => {
+    const { params, body } = solicitud;
+    const pedido = { ordenId: params.ordenId, revision: body.revision };
+    return visible(solicitud, await this.casosDeUso.enviar.ejecutar(operadorDe(solicitud), pedido));
+  };
 
   cerrar = async (solicitud: ConMotivo) =>
     visible(solicitud, await this.casosDeUso.cerrar.ejecutar(operadorDe(solicitud), pedido(solicitud)));

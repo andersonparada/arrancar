@@ -37,6 +37,16 @@ describe('los estados de una orden', () => {
     expect(() => enviar(orden)).toThrow(OrdenNoEditable);
   });
 
+  it('cada escritura sube la revisión, aunque la versión no cambie', () => {
+    const orden = nueva();
+    orden.corregir(datos, montos);
+    enviar(orden);
+    expect(orden.instantanea()).toMatchObject({ version: 1, revision: 3 });
+    orden.anular(hecho);
+
+    expect(orden.instantanea().revision).toBe(4);
+  });
+
   it('solo lo vigente se cierra, con motivo recortado', () => {
     const orden = nueva();
     expect(() => orden.cerrar(hecho)).toThrow(OrdenNoEditable);

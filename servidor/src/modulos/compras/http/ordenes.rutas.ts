@@ -4,6 +4,7 @@ import { VER_PRECIOS } from '../permisos.js';
 import type { OrdenesControlador } from './ordenes.controlador.js';
 import {
   esquemaCorreccion,
+  esquemaEnvio,
   esquemaFiltro,
   esquemaMotivo,
   esquemaOrden,
@@ -57,7 +58,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: OrdenesControlador) {
 /** Cada paso de la orden exige su propio permiso. */
 function rutasDeEstado(app: Aplicacion, controlador: OrdenesControlador) {
   app.post(`${UNA}/enviar`, {
-    schema: conId,
+    schema: { ...conId, body: esquemaEnvio },
     preHandler: proteger({ permiso: 'compras.ordenes.enviar' }),
     handler: controlador.enviar,
   });

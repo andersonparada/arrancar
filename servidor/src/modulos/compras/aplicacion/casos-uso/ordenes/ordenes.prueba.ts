@@ -10,9 +10,10 @@ import { EnviarOrden } from './enviar-orden.js';
 type Escenario = ReturnType<typeof escenarioDeOrdenes>;
 
 const crear = (e: Escenario, cambios = {}) => new CrearOrden(e.dependencias).ejecutar(e.operador, e.solicitud(cambios));
-const enviar = (e: Escenario, id: string) => new EnviarOrden(e.dependencias).ejecutar(e.operador, id);
-const corregir = (e: Escenario, ordenId: string, version: number) =>
-  new CorregirOrden(e.dependencias).ejecutar(e.operador, { ordenId, solicitud: { ...e.solicitud(), version } });
+const enviar = (e: Escenario, ordenId: string, revision = 1) =>
+  new EnviarOrden(e.dependencias).ejecutar(e.operador, { ordenId, revision });
+const corregir = (e: Escenario, ordenId: string, revision: number) =>
+  new CorregirOrden(e.dependencias).ejecutar(e.operador, { ordenId, solicitud: { ...e.solicitud(), revision } });
 
 describe('crear y enviar', () => {
   it('nace en borrador sin número y al enviarla toma número y deja su copia', async () => {
@@ -70,10 +71,29 @@ describe('corregir, cerrar, anular y eliminar', () => {
     const { id } = await crear(e);
     await enviar(e, id);
 
-    expect((await corregir(e, id, 1)).version).toBe(2);
-    await expect(corregir(e, id, 1)).rejects.toThrow('cambió');
+    expect((await corregir(e, id, 2)).version).toBe(2);
+    await expect(corregir(e, id, 2)).rejects.toThrow('cambió');
     expect(e.memoria.fotos.map((foto) => foto.version)).toEqual([1, 2]);
     expect(e.auditoria.acciones()).toEqual(['compras.ordenes:corregir']);
+  });
+
+  it('un borrador que otro guardó después de abrirlo no se pisa ni se envía', async () => {
+    const e = escenarioDeOrdenes();
+    const { id, revision } = await crear(e);
+    const guardada = await corregir(e, id, revision);
+
+    await expect(corregir(e, id, revision)).rejects.toThrow('cambió');
+    await expect(enviar(e, id, revision)).rejects.toThrow('cambió');
+    await expect(enviar(e, id, guardada.revision)).resolves.toMatchObject({ estado: 'vigente', version: 1 });
+  });
+
+  it('lo que se abrió en borrador no corrige la orden que ya se envió', async () => {
+    const e = escenarioDeOrdenes();
+    const { id, revision } = await crear(e);
+    await enviar(e, id, revision);
+
+    await expect(corregir(e, id, revision)).rejects.toThrow('cambió');
+    expect(e.memoria.fotos).toHaveLength(1);
   });
 
   it('el borrador se corrige sin rastro y se elimina con él', async () => {

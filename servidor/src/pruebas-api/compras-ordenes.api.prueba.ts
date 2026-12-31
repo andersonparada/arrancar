@@ -41,6 +41,8 @@ const cuerpo = (cambios: Record<string, unknown> = {}, linea: Record<string, unk
   ...cambios,
 });
 
+const enviar = (id: string, revision = 1) => propietario().post(`${RUTA}/${id}/enviar`, { revision });
+
 async function crear(cambios: Record<string, unknown> = {}) {
   const respuesta = await propietario().post(RUTA, cuerpo(cambios));
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
@@ -49,7 +51,7 @@ async function crear(cambios: Record<string, unknown> = {}) {
 
 async function crearVigente() {
   const { id } = await crear();
-  const enviada = await propietario().post(`${RUTA}/${id}/enviar`);
+  const enviada = await enviar(id);
   expect(enviada.estado, JSON.stringify(enviada.cuerpo)).toBe(200);
   return enviada.cuerpo;
 }
@@ -89,12 +91,12 @@ describe('a quien no lo usa no le cambia nada', () => {
 describe('órdenes de compra por API', () => {
   it('se crea en borrador, se envía con número y copia, y cada corrección guarda otra versión', async () => {
     const borrador = await crear({ observaciones: '  Entregar temprano  ' });
-    const enviada = (await propietario().post(`${RUTA}/${borrador.id}/enviar`)).cuerpo;
+    const enviada = (await enviar(borrador.id)).cuerpo;
     const corregida = await propietario().put(`${RUTA}/${borrador.id}`, {
       ...cuerpo({}, { cantidad: '30' }),
-      version: 1,
+      revision: enviada.revision,
     });
-    const vieja = await propietario().put(`${RUTA}/${borrador.id}`, { ...cuerpo(), version: 1 });
+    const vieja = await propietario().put(`${RUTA}/${borrador.id}`, { ...cuerpo(), revision: enviada.revision });
     const versiones = (await propietario().get(`${RUTA}/${borrador.id}/versiones`)).cuerpo;
 
     expect(borrador).toMatchObject({ estado: 'borrador', numero: null, totalConIva: '11200.00' });
@@ -106,6 +108,22 @@ describe('órdenes de compra por API', () => {
       '11200.00',
       '8400.00',
     ]);
+  });
+
+  it('lo que se vio de un borrador ya no vale si otro lo guardó o lo envió', async () => {
+    const { id } = await crear();
+    const guardar = (revision: number) => propietario().put(`${RUTA}/${id}`, { ...cuerpo(), revision });
+
+    const primera = await guardar(1);
+    const pisada = await guardar(1);
+    const enviadaSinVer = await enviar(id, 1);
+    const enviada = await enviar(id, primera.cuerpo.revision);
+    const tarde = await guardar(primera.cuerpo.revision);
+
+    expect([primera.estado, enviada.estado]).toEqual([200, 200]);
+    for (const respuesta of [pisada, enviadaSinVer, tarde])
+      expect([respuesta.estado, respuesta.cuerpo.error.codigo]).toEqual([409, 'orden_cambiada']);
+    expect(enviada.cuerpo).toMatchObject({ estado: 'vigente', version: 1 });
   });
 
   it('cerrar marca lo pendiente y anular exige motivo; lo numerado no se elimina', async () => {

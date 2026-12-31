@@ -7,8 +7,8 @@ export interface SolicitudDeOrden extends DatosDeOrden {
 }
 
 export interface CorreccionDeOrden extends SolicitudDeOrden {
-  /** La versión que vio quien corrige. */
-  version: number;
+  /** La revisión que vio quien corrige. */
+  revision: number;
 }
 
 export interface DesenlaceDto {
@@ -46,6 +46,8 @@ export interface OrdenResumenDto {
 
 export interface OrdenDto extends OrdenResumenDto, DatosDeOrden {
   proveedorNit: string | null;
+  /** Se devuelve al corregir y al enviar. */
+  revision: number;
   enviadaEn: string | null;
   tipoDeCambioOficial: string | null;
   cierre: DesenlaceDto | null;

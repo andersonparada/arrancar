@@ -26,6 +26,7 @@ export const RESTRICCIONES_DE_COMPRAS: Readonly<Record<string, RestriccionDePriv
       'total_en_quetzales',
       'estado',
       'version',
+      'revision',
       'condiciones',
       'observaciones',
       'cerrada_por',
