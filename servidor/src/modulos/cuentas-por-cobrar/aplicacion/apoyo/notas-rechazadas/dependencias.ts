@@ -57,13 +57,13 @@ export interface DependenciasDeNotasRechazadas extends DependenciasDeAutorizarAn
   libro: OrdenesDeNotas & OrdenesDeSustitucion & Pick<OrdenesDeFactura, 'anular'>;
   certificaciones: CertificacionesDelCertificador & { rechazarPorLaSat(solicitudId: string): Promise<void> };
   ventas: Pick<RepositorioDeDevolucionesDeVenta, 'bloquearVenta' | 'leerVenta'>;
-  documentos: Pick<RepositorioDeDocumentos, 'renumerarDelLibro' | 'buscarTodosPorDocumentoDeLibro'>;
+  documentos: Pick<RepositorioDeDocumentos, 'renumerarDelLibro' | 'buscarPorId' | 'buscarTodosPorDocumentoDeLibro'>;
   /** Quita de la cartera el abono de la rebaja que se vuelve a cobrar. */
   carteraPorAnular: {
     ejecutar(operador: Operador, aviso: { documentoId: string; destino: string; motivo: string }): Promise<void>;
   };
   liberador: LiberadorDelCargo;
-  notas: Pick<NotasDeVenta, 'anotar'>;
-  tramites: Pick<TramitesFel, 'anotar'>;
+  notas: Pick<NotasDeVenta, 'anotar' | 'porId' | 'deLaVenta'>;
+  tramites: Pick<TramitesFel, 'anotar' | 'vivoDeLaVenta'>;
   ajustes: AjustesDeNotasRechazadas;
 }

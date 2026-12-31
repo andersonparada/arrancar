@@ -1448,6 +1448,9 @@ factura electrónica no le cambia nada (probado).
 - La nota de una devolución rechazada solo se mantiene o se repite: la mercadería ya volvió.
 - «Mantener» se puede deshacer después emitiendo otra nota o volviendo a cobrar.
 - No se anula la venta con una rebaja rechazada sin resolver.
+- Tras la revisión: «Volver a cobrar» anula el abono de la primera nota de la cadena (las que reemplazan no rebajan la
+  cartera); al dejar de rebajar, las retenciones de la factura se recalculan; la rebaja rechazada sin resolver cuenta
+  para el tope y la segunda persona; y con un reemplazo en trámite no se pide otra nota ni devolución, ni al revés.
 
 **Pendientes**
 

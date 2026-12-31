@@ -10,6 +10,7 @@ import {
   ClientesDeFacturasDrizzle,
   EmisoresDeFacturasDrizzle,
 } from '../infraestructura/persistencia/emisores-de-facturas.drizzle.js';
+import { NotasRechazadasDrizzle } from '../infraestructura/persistencia/notas-rechazadas.drizzle.js';
 import { TramitesFelDrizzle } from '../infraestructura/persistencia/tramites-fel.drizzle.js';
 import { VentaPorCertificarDrizzle } from '../infraestructura/persistencia/venta-por-certificar.drizzle.js';
 import { VentasConCertificadorLeidasDrizzle } from '../infraestructura/persistencia/ventas-con-certificador-leidas.drizzle.js';
@@ -32,5 +33,6 @@ export function dependenciasDeDevolverConCertificador(
     anulaciones: new AnulacionesDelCertificadorEnMediador(),
     solicitudes: new SolicitudesDeNotasEnMediador(),
     certificacionesDelCertificador: new CertificacionesDeVentasDrizzle(),
+    rechazadasPorLaSat: new NotasRechazadasDrizzle(),
   };
 }

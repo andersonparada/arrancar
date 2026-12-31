@@ -18,6 +18,7 @@ const aNota = ({ monto, creadoEn, ...fila }: Fila): NotaDeVentaGuardada => ({
   ...{ clase: fila.clase, tipoDte: fila.tipoDte, conceptoDeIngresoId: fila.conceptoDeIngresoId },
   ...{ motivo: fila.motivo, interes: fila.interes, solicitudId: fila.solicitudId, lineaId: fila.lineaId },
   ...{ estado: fila.estado, rechazo: fila.rechazo, creadaEn: creadoEn, montoCentavos: aCentavos(monto) },
+  documentoId: fila.documentoId,
 });
 
 export class NotasDeVentaDrizzle implements NotasDeVenta {

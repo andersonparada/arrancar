@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import { DevolucionSeHaceAnulando, DevolucionYaPedida } from '../../../dominio/camino-de-devolucion.js';
 import { exigirMotivo } from '../../../dominio/motivo.js';
+import { OtraNotaEnTramite } from '../../../dominio/nota-rechazada-por-la-sat.js';
 import { AnulacionYaPedida } from '../../../dominio/tramite-fel.js';
 import { caminoDeLaVenta, ventaConCertificador } from '../../apoyo/devoluciones-de-venta/certificada/camino.js';
 import { cerrarLasNotasRechazadas } from '../../apoyo/devoluciones-de-venta/certificada/cerrar-las-notas-rechazadas.js';
@@ -13,6 +14,7 @@ import {
   type PedidoSinNota,
 } from '../../apoyo/devoluciones-de-venta/certificada/devolver-sin-nota.js';
 import { PedirLaNota } from '../../apoyo/devoluciones-de-venta/certificada/pedir-la-nota.js';
+import { hayReemplazoEnTramite } from '../../apoyo/notas-rechazadas/en-tramite.js';
 import { hashDelContenidoDeLaDevolucion } from '../../apoyo/devoluciones-de-venta/huella.js';
 import type {
   DevolucionCertificadaDto,
@@ -92,7 +94,8 @@ export class DevolverConCertificador extends CasoDeUsoConFuncion<
     const { operador, solicitud, venta } = pedido;
     const camino = await caminoDeLaVenta(this.dependencias, { operador, venta, certificada });
     if (camino === 'anular_y_facturar') throw new DevolucionSeHaceAnulando();
-    const { tramites, solicitudes } = this.dependencias;
+    const { tramites, solicitudes, rechazadasPorLaSat } = this.dependencias;
+    if (await hayReemplazoEnTramite(rechazadasPorLaSat, venta.id)) throw new OtraNotaEnTramite();
     await cerrarLasNotasRechazadas({ tramites, notas: solicitudes }, operador, venta.id);
     if (camino === 'extemporanea') return registrada(await this.sinNota.ejecutar(pedido));
     await this.pedir.ejecutar(operador, solicitud);

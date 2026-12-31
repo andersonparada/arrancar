@@ -13,6 +13,7 @@ import type {
   ControlDePeriodosParaVentas,
   RepositorioDeDocumentosDeVenta,
 } from '../../puertos/puertos-de-documentos.js';
+import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
@@ -21,6 +22,7 @@ interface Dependencias {
   auditoria: Auditoria;
   publicadorEventos: PublicadorEventos;
   reloj: Reloj;
+  retencionesDeLasBajas: Pick<RetencionesDeLasBajas, 'reajustarSiEsNotaDeCredito'>;
 }
 
 const eventoDe = (operador: Operador, ficha: DocumentoDeVentaFichaDto) =>
@@ -53,11 +55,12 @@ export class DejarNotaSinEfecto {
       const { declarado } = await control.estadoDe(periodo, true);
       const avisos = declarado ? [avisoDePeriodoDeclarado(periodo)] : [];
       if (declarado && !datos.motivoDelMesDeclarado) return { hecho: false, avisos };
-      await this.anular(operador, guardado.ficha, datos);
-      return { hecho: true, avisos };
+      const deRetenciones = await this.anular(operador, guardado.ficha, datos);
+      return { hecho: true, avisos: [...avisos, ...deRetenciones] };
     });
   }
 
+  /** @returns los avisos de las retenciones de la factura, que vuelven a contar sin la rebaja. */
   private async anular(operador: Operador, ficha: DocumentoDeVentaFichaDto, datos: NotaRechazadaSinEfecto) {
     const { repositorio, auditoria, publicadorEventos, reloj } = this.dependencias;
     const motivo = (datos.motivoDelMesDeclarado ?? datos.motivo).slice(0, 300);
@@ -70,5 +73,6 @@ export class DejarNotaSinEfecto {
       ...{ motivo, anterior: ficha },
     });
     await publicadorEventos.publicar([eventoDe(operador, ficha)]);
+    return this.dependencias.retencionesDeLasBajas.reajustarSiEsNotaDeCredito(ficha);
   }
 }

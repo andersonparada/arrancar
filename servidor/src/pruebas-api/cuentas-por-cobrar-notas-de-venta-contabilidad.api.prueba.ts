@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MotorDePrueba } from './facturacion-fel-motor.soporte.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { iniciarContabilidadDeVentas } from './soporte/contabilidad-de-ventas.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -99,5 +100,31 @@ describe('las notas de una venta certificada en la contabilidad', () => {
       clientes: rechazada.clientes + 5_600,
       devoluciones_por_regularizar: conRebaja.devoluciones_por_regularizar,
     });
+  });
+
+  it('rechazada también la que la reemplazó, volver a cobrar devuelve la deuda en la cartera y en la contabilidad', async () => {
+    const antes = await saldos();
+    const notaId = await pedirNota('rebaja', '56.00');
+    const ruta = `${VENTAS}/${ventaId}/notas-rechazadas`;
+    await rechazarEnLaSat(e, (await certificadaDe(notaId)).id);
+    const [primera] = (await e.cuenta.propietario.get(ruta)).cuerpo;
+    const emitida = await e.cuenta.propietario.post(`${ruta}/${primera.id}/emitir`, {});
+    expect(emitida.estado, JSON.stringify(emitida.cuerpo)).toBe(204);
+    await trabajar(motor);
+    await rechazarEnLaSat(e, (await certificadaDe(notaId)).id);
+
+    const [segunda] = (await e.cuenta.propietario.get(ruta)).cuerpo;
+    expect(segunda).toMatchObject({ decisiones: ['mantener', 'volver_a_cobrar'] });
+    const decision = { decision: 'volver_a_cobrar', motivo: 'El cliente paga completo' };
+    const decidida = await e.cuenta.propietario.post(`${ruta}/${segunda.id}/decidir`, decision);
+    expect(decidida.estado, JSON.stringify(decidida.cuerpo)).toBe(204);
+
+    expect(await saldos()).toEqual(antes);
+    const [abono] = await comoPropietario<{ estado: string }>(
+      `select d.estado from cuentas_por_cobrar.notas_de_venta n
+         join cuentas_por_cobrar.documentos d on d.id = n.documento_id where n.id = $1`,
+      [notaId],
+    );
+    expect(abono).toEqual({ estado: 'anulado' });
   });
 });

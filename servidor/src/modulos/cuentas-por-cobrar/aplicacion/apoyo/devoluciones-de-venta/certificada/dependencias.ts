@@ -14,6 +14,7 @@ import type { VentasConCertificadorLeidas } from '../../../puertos/puertos-de-fa
 import type { AnulacionesDelCertificador, TramitesFel } from '../../../puertos/puertos-de-tramites-fel.js';
 import type { CertificacionesDelCertificador } from '../../../puertos/puertos-de-venta-certificada.js';
 import type { DependenciasDeDevolverVenta } from '../dependencias.js';
+import type { NotasRechazadas } from '../../../puertos/puertos-de-notas-rechazadas.js';
 
 /** El recurso de la solicitud de una nota: su documento es el trámite que la pidió. */
 export const RECURSO_DE_LA_NOTA = 'cuentas-por-cobrar.devoluciones-de-venta';
@@ -47,5 +48,7 @@ export interface DependenciasDeDevolverConCertificador extends DependenciasDeDev
   ajustes: AjustesDeLaDevolucion;
   anulaciones: Pick<AnulacionesDelCertificador, 'revisarEnElLibro' | 'avisosDeLaNota'>;
   solicitudes: SolicitudesDeNotas;
+  /** Las notas que la SAT rechazó: con una pedida de nuevo no se devuelve. */
+  rechazadasPorLaSat: Pick<NotasRechazadas, 'deLaVenta'>;
   certificacionesDelCertificador: CertificacionesDelCertificador;
 }

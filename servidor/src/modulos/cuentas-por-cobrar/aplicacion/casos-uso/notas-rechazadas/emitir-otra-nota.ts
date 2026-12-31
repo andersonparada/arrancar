@@ -10,6 +10,7 @@ import {
   RECURSOS_DE_LAS_NOTAS,
   type DependenciasDeNotasRechazadas,
 } from '../../apoyo/notas-rechazadas/dependencias.js';
+import { hayReemplazoEnTramite } from '../../apoyo/notas-rechazadas/en-tramite.js';
 import { hechosDe } from '../../apoyo/notas-rechazadas/hechos.js';
 import { tomarNotaRechazada, type PedidoSobreNotaRechazada } from '../../apoyo/notas-rechazadas/tomar.js';
 import { ensayarEnElLibro } from '../../apoyo/ensayo-en-el-libro.js';
@@ -26,7 +27,8 @@ export class EmitirOtraNota extends CasoDeUsoConFuncion<PedidoSobreNotaRechazada
 
   /** @throws RecursoNoEncontrado, NoSePuedeEmitirOtraNota y las del Libro de ventas y de pedir una emisión. */
   protected async correr(operador: Operador, pedido: PedidoSobreNotaRechazada): Promise<void> {
-    const { nota } = await tomarNotaRechazada(this.dependencias, operador, pedido);
+    const { venta, nota } = await tomarNotaRechazada(this.dependencias, operador, pedido);
+    await this.exigirSinNadaEnCurso(venta.id);
     if (!sePuedeEmitirOtra(hechosDe(nota))) {
       throw new NoSePuedeEmitirOtraNota('Ahora no se puede emitir otra: vuelva a cargar la venta.');
     }
@@ -35,6 +37,19 @@ export class EmitirOtraNota extends CasoDeUsoConFuncion<PedidoSobreNotaRechazada
     if (esDeDebito(nota.tipoDte)) exigirDebitoATiempo(enElLibro.fechaDeLaFactura, hoy);
     else await this.ensayar(operador, { nota, enElLibro, hoy });
     await this.pedir(operador, nota, hoy);
+  }
+
+  /** Otra nota, devolución o anulación a medias cambiaría lo que cabe en la factura. */
+  private async exigirSinNadaEnCurso(ventaId: string): Promise<void> {
+    const { tramites, notas, rechazadas } = this.dependencias;
+    const enCurso =
+      (await tramites.vivoDeLaVenta(ventaId)) ||
+      (await notas.deLaVenta(ventaId)).some((una) => una.estado === 'en_tramite') ||
+      (await hayReemplazoEnTramite(rechazadas, ventaId));
+    if (!enCurso) return;
+    throw new NoSePuedeEmitirOtraNota(
+      'La venta tiene otra nota, devolución o anulación esperando al certificador: termínela antes.',
+    );
   }
 
   /** Que el Libro no la vaya a rechazar cuando ya esté certificada. */

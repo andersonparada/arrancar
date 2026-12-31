@@ -75,6 +75,22 @@ export class RebajaRechazadaSinResolver extends ReglaDeNegocioInfringida {
   }
 }
 
+export class RebajaSinAbonoEnLaCartera extends ReglaDeNegocioInfringida {
+  readonly codigo = 'rebaja_sin_abono_en_la_cartera';
+
+  constructor() {
+    super('No se encontró en la cartera la rebaja que se quiere volver a cobrar: revise el estado de cuenta.');
+  }
+}
+
+export class OtraNotaEnTramite extends ReglaDeNegocioInfringida {
+  readonly codigo = 'otra_nota_en_tramite';
+
+  constructor() {
+    super('Se pidió de nuevo una nota de esta venta y el certificador no ha respondido: espere su respuesta.');
+  }
+}
+
 export class MotivoDeLaDecisionRequerido extends DatoInvalido {
   readonly codigo = 'motivo_de_la_decision_requerido';
 

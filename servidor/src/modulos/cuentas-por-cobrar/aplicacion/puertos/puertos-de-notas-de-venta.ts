@@ -34,6 +34,8 @@ export interface NotaDeVentaGuardada extends Omit<
   estado: EstadoDeNotaDeVenta;
   rechazo: string | null;
   creadaEn: Date;
+  /** El cargo o el abono que dejó en la cartera; `null` mientras no se certifica. */
+  documentoId: string | null;
 }
 
 export interface CambiosDeLaNota {
@@ -68,6 +70,9 @@ export interface ConceptosDeIngresoActivos {
 }
 
 export interface NotasSobreLaFactura {
-  /** La factura del Libro con sus notas vigentes; con `claseFiscal`, solo lo de las líneas de esa clase. */
+  /**
+   * La factura del Libro con sus notas vigentes y las rebajas que la SAT rechazó y siguen descontadas al cliente; con
+   * `claseFiscal`, solo lo de las líneas de esa clase.
+   */
   sumas(documentoDeLaFacturaId: string, claseFiscal?: ClaseFiscalDeProducto): Promise<SumasDeLaFactura>;
 }
