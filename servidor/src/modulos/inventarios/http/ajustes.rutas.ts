@@ -4,6 +4,7 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import type { AjustesControlador } from './ajustes.controlador.js';
 import {
   esquemaAjuste,
+  esquemaAprobacionDeAjuste,
   esquemaFiltrosDeAjustes,
   esquemaMotivoDeAjuste,
   esquemaParamsAjuste,
@@ -23,7 +24,7 @@ function rutasDeLasAcciones(app: Aplicacion, controlador: AjustesControlador) {
     handler: controlador.registrar,
   });
   app.post('/inventarios/ajustes/:ajusteId/aprobar', {
-    schema: conId,
+    schema: { ...conId, body: esquemaAprobacionDeAjuste },
     preHandler: proteger({ permiso: 'inventarios.ajustes.aprobar' }),
     handler: controlador.aprobar,
   });

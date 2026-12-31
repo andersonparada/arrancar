@@ -1,32 +1,34 @@
 # Pendientes del recorrido de Producción (PRO-QA)
 
-Lo que no se corrigió en PRO-QA-R. El informe completo es `PRO-QA-INFORME.md`; lo demás, en `restos/PRO-5-a-PRO-QA.md`.
+Lo que queda después de PRO-7 (2026-12-31). El informe del recorrido es `PRO-QA-INFORME.md`; lo de revisiones
+anteriores que no se repite aquí, en `restos/PRO-5-a-PRO-QA.md`.
 
-## Del recorrido
-- En un negocio de una sola persona nadie puede aprobar su propia pérdida, y mientras siga pendiente bloquea el cierre.
-  Es una decisión de producto: preguntar al representante del usuario.
-- «Alcanza para» sigue empezando vacío (ahora con ayuda); el error sale al avanzar.
-- Por la API, sueldos `-5` responde «Escriba un monto con 2 decimales como máximo».
-- El «esperado» de un lote difiere entre la ficha (1,300.00) y el reporte esperado contra real (1,274.00).
-- Una compra del mismo día anotada después del lote le cambia el costo: es la regla de costeo por fecha; solo se aclaró
-  el texto.
+## Recorrido hecho en PRO-7 (390 px)
+Entrada inválida y «Se perdió todo»; aprobar la pérdida propia con motivo; devolver una venta certificada («se preparó y
+se perdió», «se lo comió») y anularla («ya se había preparado», merma); «Usar otro ingrediente» en Por descargar y en un
+lote; flete sobre una recepción usada por un lote, poner al día, anular el lote y anular el flete; tope del mes con
+sueldos en la contabilidad; exportar; cerrar el inventario de diciembre; cambiar la forma de una receta; apagar Ventas,
+Contabilidad y Producción. En computadora y en modo oscuro solo se miró la ficha de la receta.
 
 ## Sin recorrer
-- Anulación y devolución de una venta certificada (la ficha solo mostró Ver, Imprimir, Compartir y XML).
-- Devolución «se preparó y se perdió» o «se consumió»; «Se perdió todo»; cambiar la forma de venta, faltante con «otro
-  ingrediente» y cambiar el ingrediente en un lote.
-- Anular un lote sin ventas y el flete ya puesto al día; flete sobre una recepción usada por un lote.
-- Tope del mes con sueldos en la contabilidad; cerrar diciembre; exportar e imprimir los demás reportes.
-- Apagar los módulos uno por uno; recargar a mitad de un proceso; doble clic fuera de «Hice un lote».
+- Cerrar contablemente diciembre: el sistema lo permite desde el 1 de enero. Los avisos tienen prueba de API.
+- La impresión de los reportes (abre el diálogo del navegador) y sus exportaciones, salvo «Tope del mes».
+- El resto de las pantallas en computadora y en modo oscuro.
 
-## De las revisiones anteriores
-- Un producto del tipo «artículo» que ya existía no cambia al publicar su receta «al momento» (solo los platillos) ni se
-  avisa.
-- «Costos por poner al día»: si la carga falla no hay botón para reintentar; sin pendientes, quien no ve todas las
-  bodegas no ve «Deshacer» ni por qué.
-- «Usar otro ingrediente» no revisa que se vea la bodega de la caja, pasa todas las porciones y el botón no se
-  deshabilita mientras cambia.
-- El servidor acepta el mismo artículo repetido en una elección y descarta sin avisar opciones que no aplican.
-- El catálogo del Mostrador consulta receta por receta.
-- Anular un pedido sin entregar deja vigente su preparación guardada.
-- En una factura con muchas unidades cada porción es un toque.
+## Se deja así a propósito
+- «Alcanza para» empieza vacío: el error sale al avanzar, como en los demás formularios.
+- Una compra del mismo día anotada después del lote le cambia el costo: es la regla de costeo por fecha.
+- El servidor descarta sin avisar las opciones que no aplican; las pantallas nunca las mandan.
+- Anular un pedido sin entregar deja vigente su preparación guardada: no afecta ninguna cifra.
+- El impedimento para apagar Producción suma por lote y no por mes; se puede volver a encender.
+- Devolver exige autorización aunque trabaje una sola persona: escribe su usuario y contraseña (ya funciona).
+
+## Menores que quedan
+- «Usar otro ingrediente» pasa todas las porciones; en una factura con muchas unidades cada porción es un toque.
+- El catálogo del Mostrador consulta receta por receta (rendimiento).
+- Si la empresa enlaza la mano de obra de producción a la misma cuenta de los indirectos, el tope puede avisar de más.
+- Quien no ve todas las bodegas ve «PARCIAL» en el tope del mes, que es de toda la empresa, y su costo por bodega de lo
+  trasladado puede atribuirse a la bodega de entrada.
+- Un ingrediente comprado de lo hecho al vender: la parte de un flete sin salida asignada no entra en el reporte.
+- Un pedido anotado antes de que su receta tuviera opciones sale con lo principal.
+- En «Devolver mercadería», si el nombre del cliente termina en punto el encabezado queda con dos.

@@ -51,7 +51,7 @@ export function detallesDeCostos(costos: NonNullable<Lote['costos']>): DetalleDe
     { etiqueta: cambios.length ? 'Total al guardar' : 'Total', valor: formatearMonto(costos.costoTotal) },
     { etiqueta: cambios.length ? 'Cada uno al guardar' : 'Cada uno', valor: montoONada(costos.costoPorUnidad) },
     ...cambios,
-    { etiqueta: 'Lo normal habría sido', valor: formatearMonto(costos.costoEsperado) },
+    { etiqueta: 'Debió costar', valor: formatearMonto(costos.costoEsperado) },
   ];
 }
 

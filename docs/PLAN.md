@@ -9319,3 +9319,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Tras la revisión: a jornal, destajo y mixto se divide entre los días anotados como trabajados, y el recibo avisa
   `comision_asueto_por_periodo` cuando la comisión puede no ser del período de la planilla.
   Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md`, «PL-COM-c: cómo quedó».
+- **2026-12-31 · PRO-7 (pendientes del recorrido de Producción).** Quien tiene acceso total aprueba la pérdida que anotó,
+  con motivo y auditoría (permiso `inventarios.ajustes.aprobar-perdidas-propias`); la ficha del lote, la de la receta y
+  los reportes dan las mismas cifras; recorrido en el navegador a 390 px de lo que faltaba. Sin migraciones ni rutas
+  nuevas. Detalle en `PRODUCCION.md`, §31; lo que queda, en `docs/modulos/planes-2026-12-28/PRO-QA.md`.

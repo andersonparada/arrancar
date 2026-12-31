@@ -117,6 +117,27 @@ export function exigirOtroAprobador(datos: { creadoPor: string | null; aprobador
   exigirOtraPersona(datos, () => new AprobarLoPropio());
 }
 
+/** Lo que la empresa y la persona permiten sobre lo que ella misma registró. */
+export interface ReglasDeLoPropio {
+  aprobarLoPropio: boolean;
+  requiereAprobacion: boolean;
+  /** Tiene el permiso de aprobar las pérdidas de producción que anotó (el de acceso total lo tiene). */
+  aprobarSusPerdidas?: boolean;
+}
+
+const sinSegregacion = ({ aprobarLoPropio, requiereAprobacion }: ReglasDeLoPropio): boolean =>
+  aprobarLoPropio || !requiereAprobacion;
+
+export const permiteLoPropio = (reglas: ReglasDeLoPropio, origen: OrigenDeAjuste): boolean =>
+  sinSegregacion(reglas) || (origen === 'produccion' && reglas.aprobarSusPerdidas === true);
+
+/** Si aprobar es la excepción de quien trabaja solo: pide motivo y queda en la auditoría. */
+export const apruebaPorExcepcion = (
+  reglas: ReglasDeLoPropio,
+  { creadoPor, origen }: { creadoPor: string | null; origen: OrigenDeAjuste },
+  aprobador: string,
+): boolean => creadoPor === aprobador && !sinSegregacion(reglas) && permiteLoPropio(reglas, origen);
+
 /** La misma segregación para lo que se hace después de aprobar, con el error que corresponda a la acción. */
 export function exigirOtraPersona(
   datos: { creadoPor: string | null; aprobador: string; permitido: boolean },

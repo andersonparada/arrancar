@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { exigirOtraPersona } from '../../../dominio/ajuste.js';
+import { exigirOtraPersona, permiteLoPropio } from '../../../dominio/ajuste.js';
 import { textoObligatorio } from '../../../dominio/plan-de-documento.js';
 import { revisarFechaDeSoporte } from '../../../dominio/soporte-de-faltante.js';
 import type { AjusteDto } from '../../dto/ajuste.dto.js';
@@ -56,9 +56,9 @@ export class CorregirSoporteDeFaltante {
   }
 
   private async exigirOtra(operador: Operador, { ajuste }: Tomado): Promise<void> {
-    const { aprobarLoPropio, requiereAprobacion } = await this.dependencias.politica.paraEmpresa(operador);
+    const reglas = await this.dependencias.politica.paraEmpresa(operador);
     exigirOtraPersona(
-      { creadoPor: ajuste.creadoPor, aprobador: operador.usuarioId, permitido: aprobarLoPropio || !requiereAprobacion },
+      { creadoPor: ajuste.creadoPor, aprobador: operador.usuarioId, permitido: permiteLoPropio(reglas, ajuste.origen) },
       () => new SoporteDeLoPropio(),
     );
   }

@@ -498,7 +498,8 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-QA** | Recorrido a 390 px con cada módulo apagado | pruebas-qa | Todo | A a J; cambiar la forma; faltante con otro ingrediente; hacer lotes sin ver costos |
 | **PRO-QA-R** (hecho; §30) | Corregir lo que halló el recorrido | frontend y backend | QA | Producto al momento; ficha del lote puesta al día; traslado con cambio de costo posterior |
 | **PRO-1d** | Importar recetas | backend y frontend | QA | Todo o nada; círculo entre filas |
-| **PRO-7** | Lotes planeados, receta al vender dentro de otra, uso contra conteo, preparar sin vender | por diseñar | Un cliente que lo pida | — |
+| **PRO-7** (hecho; §31) | Cerrar los pendientes del recorrido que confunden, dan cifras distintas o dejan sin salida | backend y frontend | QA-R | Pérdida propia con motivo; misma cifra en ficha y reportes; módulos apagados |
+| **PRO-8** (antes PRO-7) | Lotes planeados, receta al vender dentro de otra, uso contra conteo, preparar sin vender | por diseñar | Un cliente que lo pida | — |
 
 - **PRO-4a y PRO-4b se unen juntos** [U]: no se puede vender por receta sin poder anular.
 - La rama no llega a `main` antes de PRO-3: así ninguna empresa con Contabilidad tiene lotes sin partida.
@@ -550,7 +551,7 @@ Si no contesta, se sigue con «No por ahora».
 > 9. Los costos que cambian se reparten sin umbral, en un mes abierto.
 > 10. Al anular se pregunta «¿Ya se había preparado?», sin respuesta marcada.
 > 11. Lo que se hace al vender no genera alertas de mínimo ni entra en conteos.
-> 12. Quedan para PRO-7 los lotes planeados, las recetas al vender dentro de otras y el uso contra conteo. Importar va en PRO-1d.
+> 12. Quedan para PRO-7 (hoy PRO-8) los lotes planeados, las recetas al vender dentro de otras y el uso contra conteo. Importar va en PRO-1d.
 > 13. PRO-4a y PRO-4b se unen juntos; las opciones van en PRO-4d. Una empresa con Contabilidad no enciende Producción antes de PRO-3.
 > 14. Un insumo que da varios productos queda para después, salvo que el dueño diga lo contrario.
 >
@@ -930,3 +931,20 @@ El informe es `PRO-QA-INFORME.md`; lo que no se corrigió está en `PRO-QA.md`.
 
 **Pendiente.** Ver en el navegador, a 390 px y en modo oscuro, lo corregido; y la revisión estricta de este paso.
 
+## 31. PRO-7: cómo quedó (cierre de pendientes, 2026-12-31)
+
+**Decisiones.**
+- Quien tiene `inventarios.ajustes.aprobar-perdidas-propias` (permiso nuevo; lo trae el acceso total y solo se ofrece
+  con Producción) aprueba la pérdida de producción que anotó, además de `ajustes.aprobar`. Se le pide motivo y la
+  auditoría guarda el motivo con la acción «autorizar». Los demás siguen necesitando a otra persona.
+- El «esperado» de la ficha del lote es el mismo de «Esperado contra real» (lo que salió) y se llama «Debió costar».
+- «Preparados y vendidos» y «Costo y margen» cuentan igual: lo que volvió a la bodega por una devolución se resta; lo
+  que el cliente ya había consumido sí se hizo. Lo devuelto de lo que iba dentro de un combo también se resta.
+- Una partida manual en la cuenta de variación de producción no cuenta como gasto indirecto del tope del mes.
+- El producto de tipo «artículo» cuya receta pasa a «al momento» cambia a platillo que saca los ingredientes, al
+  publicar y al reactivar. Si la receta rige a futuro, se avisa que hasta esa fecha no se vende.
+- «Usar otro ingrediente» exige ver la bodega de la caja, no se toca dos veces y solo dice «ya puede descargar» si alcanza.
+- Sin Ventas, la ficha de la receta no muestra «Preparados y vendidos» ni habla de vender.
+- Sin migraciones ni rutas nuevas.
+
+**Pendiente.** En `PRO-QA.md`.

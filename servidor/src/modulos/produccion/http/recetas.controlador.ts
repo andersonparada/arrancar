@@ -94,6 +94,7 @@ export class RecetasControlador {
       recetaId: solicitud.params.recetaId,
       activa,
       vista: vistaDe(solicitud),
+      puedeEditarProductos: contextoDe(solicitud).permisos.has('cuentas-por-cobrar.productos.editar'),
     });
   }
 }

@@ -26,7 +26,8 @@ const pasadoDeOtrosGastos = (llave: string) =>
   sql<boolean>`coalesce(bool_or(${cuentas.rubro} in ('gastos_de_administracion', 'gastos_de_venta')) filter (where ${l.rol} = ${PASADOS} and ${l.llave} = ${llave}), false)`;
 
 /** Lo que mueve una cuenta de producción sin ser gasto del mes: lo ya pasado a los lotes y las variaciones. */
-const noEsGasto = sql`coalesce(${l.rol}, '') in (${PASADOS}, ${VARIACION}, 'variacion_de_produccion_agricola')`;
+const noEsGasto = sql`(coalesce(${l.rol}, '') in (${PASADOS}, ${VARIACION}, 'variacion_de_produccion_agricola')
+  or ${manualEnCuentaDe(VARIACION)})`;
 
 /**
  * Se mide por cuenta, la haya movido quien la haya movido (Planilla, Bancos, Caja chica, Compras o una partida manual):

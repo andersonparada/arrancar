@@ -38,7 +38,9 @@ export interface IngredienteGastado {
  * Lo que debió costar lo que salió (bueno y dañado): el costo esperado de la tanda, en proporción a lo preparado. Con
  * el caso A1: 1,300.00 por 100 y salieron 98, es 1,274.00; si costó 1,340.00, la diferencia es 66.00.
  */
-export function esperadoDeLoQueSalio(lote: LoteHecho): number {
+export function esperadoDeLoQueSalio(
+  lote: Pick<LoteHecho, 'buenos' | 'danados' | 'preparada' | 'esperadoCentavos'>,
+): number {
   const salio = aDiezmilesimas(lote.buenos) + aDiezmilesimas(lote.danados);
   return Math.round((lote.esperadoCentavos * salio) / aDiezmilesimas(lote.preparada));
 }

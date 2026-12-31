@@ -69,16 +69,28 @@ export function diferenciaDe({ usada, perdida, esperada, unidad, enLaReceta }: U
 export const textoDeUso = ({ usada, perdida, unidad }: UsoDeArticulo): string =>
   perdida > 0 ? `${cantidadDe(usada, unidad)} y ${cantidadDe(perdida, unidad)} perdidas` : cantidadDe(usada, unidad);
 
-/** Mientras espera aprobación, se dice quién la puede dar: nadie aprueba lo que anotó. */
-export const textoDeLoPerdido = ({ perdidas }: Pick<Lote, 'perdidas'>): string =>
-  perdidas.some((perdida) => perdida.estado === 'por_aprobar')
-    ? 'Lo perdido quedó anotado. Falta que otra persona lo apruebe en Ajustes; mientras tanto no se puede vender.'
-    : 'Lo perdido quedó anotado.';
+const POR_APROBAR = 'Lo perdido quedó anotado. Falta aprobarlo en Ajustes; mientras tanto no se puede vender.';
+const POR_OTRA_PERSONA =
+  'Lo perdido quedó anotado. Falta que otra persona lo apruebe en Ajustes; mientras tanto no se puede vender.';
+
+/** Mientras espera aprobación, se dice quién la puede dar: quien anotó solo si tiene esa excepción. */
+export function textoDeLoPerdido({ perdidas }: Pick<Lote, 'perdidas'>, puedeAprobarla = false): string {
+  if (!perdidas.some((perdida) => perdida.estado === 'por_aprobar')) return 'Lo perdido quedó anotado.';
+  return puedeAprobarla ? POR_APROBAR : POR_OTRA_PERSONA;
+}
 
 export const tituloDelLote = ({ numero, recetaNombre }: LoteEnLista): string => `N.º ${numero} · ${recetaNombre}`;
 
 export const salieronDe = (lote: Pick<Lote, 'cantidadProducida' | 'cantidadDanada' | 'unidadNombre'>): string => {
   const buenos = `${formatearCantidadDeInventario(sinCeros(lote.cantidadProducida))} ${lote.unidadNombre}`;
-  if (aDiezmilesimas(lote.cantidadDanada) === 0) return buenos;
+  if (aDiezmilesimas(lote.cantidadDanada) === 0) {
+    return aDiezmilesimas(lote.cantidadProducida) === 0 ? 'nada' : buenos;
+  }
   return `${buenos} (con daño: ${formatearCantidadDeInventario(sinCeros(lote.cantidadDanada))})`;
+};
+
+/** La frase del lote recién guardado; si se perdió todo, no «salieron 0». */
+export const fraseDeLoQueSalio = (lote: Parameters<typeof salieronDe>[0]): string => {
+  const salieron = salieronDe(lote);
+  return salieron === 'nada' ? 'no salió nada' : `salieron ${salieron}`;
 };

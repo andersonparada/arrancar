@@ -1,6 +1,13 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { exigirOtroAprobador, exigirPorAprobar } from '../../../dominio/ajuste.js';
+import {
+  apruebaPorExcepcion,
+  exigirOtroAprobador,
+  exigirPorAprobar,
+  permiteLoPropio,
+} from '../../../dominio/ajuste.js';
+import { MotivoParaAprobarLoPropio } from '../../../dominio/errores-de-ajuste.js';
+import { textoOpcional } from '../../../dominio/plan-de-documento.js';
 import { ajusteSegunLaVista, type AjusteDto } from '../../dto/ajuste.dto.js';
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { AjusteGuardado } from '../../puertos/repositorio-de-ajustes.js';
@@ -15,6 +22,14 @@ export async function buscarBloqueando(dependencias: DependenciasDeAjustes, ajus
   return ajuste;
 }
 
+const MAXIMO_DEL_MOTIVO = 300;
+
+export interface PedidoDeAprobacion {
+  ajusteId: string;
+  /** Solo quien aprueba la pérdida que anotó. */
+  motivo?: string | undefined;
+}
+
 export class AprobarAjuste {
   private readonly aprobador: AprobadorDeAjuste;
 
@@ -24,27 +39,36 @@ export class AprobarAjuste {
 
   /**
    * Aprueba un ajuste por aprobar (§6.9, `ajustes.aprobar`): crea su documento del kardex y publica `ajuste_aprobado`
-   * al confirmar. Con `aprobar_lo_propio = false`, quien lo registró no lo aprueba, salvo que la empresa apague la aprobación (§6.9).
+   * al confirmar. Con `aprobar_lo_propio = false`, quien lo registró no lo aprueba, salvo que la empresa apague la
+   * aprobación (§6.9) o que sea una pérdida de producción y tenga `ajustes.aprobar-perdidas-propias`: entonces escribe
+   * el motivo y queda auditado.
    * @throws RecursoNoEncontrado si no existe o no se ve su bodega.
-   * @throws AjusteNoPorAprobar, AprobarLoPropio, MesCerrado, ExistenciaNegativa, CostoManualRequerido.
+   * @throws AjusteNoPorAprobar, AprobarLoPropio, MotivoParaAprobarLoPropio, MesCerrado, ExistenciaNegativa,
+   * CostoManualRequerido.
    */
-  async ejecutar(operador: Operador, ajusteId: string, vista: VistaDelKardex): Promise<AjusteDto> {
-    const { unidadDeTrabajo, publicadorEventos, consultasDeAjustes, politica } = this.dependencias;
+  async ejecutar(operador: Operador, pedido: PedidoDeAprobacion, vista: VistaDelKardex): Promise<AjusteDto> {
+    const { unidadDeTrabajo, publicadorEventos, consultasDeAjustes } = this.dependencias;
     const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const ajuste = await buscarBloqueando(this.dependencias, ajusteId);
+      const ajuste = await buscarBloqueando(this.dependencias, pedido.ajusteId);
       exigirPorAprobar(ajuste.estado);
-      const { aprobarLoPropio, requiereAprobacion } = await politica.paraEmpresa(operador);
-      exigirOtroAprobador({
-        creadoPor: ajuste.creadoPor,
-        aprobador: operador.usuarioId,
-        permitido: aprobarLoPropio || !requiereAprobacion,
-      });
-      const aprobado = await this.aprobador.aprobar(operador, ajuste);
-      const dto = await consultasDeAjustes.obtener(ajusteId);
+      const motivo = await this.motivoSiEsSuyo(operador, ajuste, pedido.motivo);
+      const aprobado = await this.aprobador.aprobar(operador, ajuste, { motivo });
+      const dto = await consultasDeAjustes.obtener(pedido.ajusteId);
       await publicadorEventos.publicar(aprobado.eventos);
       const facturado = await avisosDeLoYaFacturado(this.dependencias, ajuste.lineas);
       return { ...dto, avisos: [...aprobado.avisos, ...facturado] };
     });
     return ajusteSegunLaVista(dto, vista);
+  }
+
+  /** El motivo de quien aprueba lo suyo por excepción, que va a la auditoría; sin excepción no lo lleva. */
+  private async motivoSiEsSuyo(operador: Operador, ajuste: AjusteGuardado, escrito?: string) {
+    const reglas = await this.dependencias.politica.paraEmpresa(operador);
+    const { creadoPor, origen } = ajuste;
+    exigirOtroAprobador({ creadoPor, aprobador: operador.usuarioId, permitido: permiteLoPropio(reglas, origen) });
+    if (!apruebaPorExcepcion(reglas, ajuste, operador.usuarioId)) return undefined;
+    const motivo = textoOpcional(escrito ?? null, 'Motivo', MAXIMO_DEL_MOTIVO);
+    if (motivo === null) throw new MotivoParaAprobarLoPropio();
+    return motivo;
   }
 }

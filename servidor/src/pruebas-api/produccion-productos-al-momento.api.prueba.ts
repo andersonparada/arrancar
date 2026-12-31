@@ -21,11 +21,11 @@ beforeAll(async () => {
   e = await prepararVentaConReceta(entorno, 'Momento');
 });
 
-async function recetaSinPublicar() {
+async function recetaSinPublicar(tipoDeInventario = 'producto_terminado') {
   const { unidad } = e.unidades;
   const banano = await insumo(e, { cantidad: '10', costoTotal: '10.00', unidadBaseId: unidad });
   const articuloId = await crearArticulo(e.cuenta.propietario, e.referencias, {
-    ...{ unidadBaseId: unidad, tipoDeInventario: 'producto_terminado' },
+    ...{ unidadBaseId: unidad, tipoDeInventario },
   });
   const receta = await crearReceta(e.cuenta.propietario, {
     ...{ articuloId, nombre: `Licuado ${articuloId}`, unidadId: unidad, seHace: 'al_vender' },
@@ -95,6 +95,49 @@ describe('productos de lo que se hace al momento', () => {
 
     expect(publicada.cuerpo.avisos).toEqual([expect.stringContaining('se cambió cómo se descarga')]);
     expect((await delArticulo(articuloId)).descarga).toBe('receta');
+  });
+
+  it('también el de tipo artículo, aunque tenga ventas, al publicar y al reactivar la receta', async () => {
+    const { articuloId, recetaId } = await recetaSinPublicar();
+    const productoId = await crearProducto(e, { tipo: 'articulo', articuloId, descarga: null });
+    await ingresar(e, { articuloId, cantidad: 5 });
+    expect((await venderEnEfectivo(e, [{ productoId, precio: 10 }])).estado).toBe(201);
+    const ruta = `/api/produccion/recetas/${recetaId}`;
+
+    const publicada = await publicarReceta(e.cuenta.propietario, recetaId);
+    expect(publicada.cuerpo.avisos).toEqual([expect.stringContaining('se cambió cómo se descarga')]);
+    expect(await delArticulo(articuloId)).toMatchObject({ tipo: 'platillo', descarga: 'receta' });
+    await e.cuenta.propietario.post(`${ruta}/inactivar`, {});
+    await comoPropietario(
+      "update cuentas_por_cobrar.productos set tipo = 'articulo', descarga = 'existencia' where id = $1",
+      [productoId],
+    );
+    const reactivada = await e.cuenta.propietario.post(`${ruta}/reactivar`, {});
+
+    expect(reactivada.cuerpo.avisos).toEqual([expect.stringContaining('se cambió cómo se descarga')]);
+    expect(await delArticulo(articuloId)).toMatchObject({ tipo: 'platillo', descarga: 'receta' });
+  });
+
+  it('el artículo que no es producto terminado, ya convertido en platillo, se sigue pudiendo editar', async () => {
+    const { articuloId, recetaId } = await recetaSinPublicar('mercaderia');
+    const productoId = await crearProducto(e, { tipo: 'articulo', articuloId, descarga: null });
+    expect((await publicarReceta(e.cuenta.propietario, recetaId)).estado).toBe(200);
+    const convertido = producto(articuloId, { descarga: 'receta', precio: '18.00' });
+
+    const conPrecioNuevo = await e.cuenta.propietario.put(`${PRODUCTOS}/${productoId}`, convertido);
+    const inactivado = await e.cuenta.propietario.put(`${PRODUCTOS}/${productoId}`, { ...convertido, activo: false });
+
+    expect(conPrecioNuevo.estado, JSON.stringify(conPrecioNuevo.cuerpo)).toBe(200);
+    expect(conPrecioNuevo.cuerpo).toMatchObject({ tipo: 'platillo', precio: '18.00' });
+    expect(inactivado.estado, JSON.stringify(inactivado.cuerpo)).toBe(200);
+  });
+
+  it('si la receta rige más adelante, se avisa que mientras tanto no se vende', async () => {
+    const { recetaId } = await recetaSinPublicar();
+
+    const publicada = await publicarReceta(e.cuenta.propietario, recetaId, '2099-01-01');
+
+    expect(publicada.cuerpo.avisos).toEqual([expect.stringContaining('rige desde el 01/01/2099')]);
   });
 
   it('un producto sin existencia no se vincula a un artículo que se hace al momento', async () => {

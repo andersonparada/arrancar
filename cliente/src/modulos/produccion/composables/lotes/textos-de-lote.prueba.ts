@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Lote } from '../../servicios/lotes.api';
 import { avisoDePendiente, detallesDeCostos } from './detalles-de-lote';
-import { textoDeLoPerdido } from './textos-de-lote';
+import { fraseDeLoQueSalio, textoDeLoPerdido } from './textos-de-lote';
 
 const costos = {
   ...{ manoDeObra: '0.00', gastosIndirectos: '0.00', costoDeInsumos: '1340.00', costoTotal: '1340.00' },
@@ -32,5 +32,17 @@ describe('la ficha del lote', () => {
 
     expect(con('por_aprobar')).toContain('otra persona');
     expect(con('aprobado')).toBe('Lo perdido quedó anotado.');
+    const propia = textoDeLoPerdido({ perdidas: [{ estado: 'por_aprobar' }] } as Lote, true);
+    expect(propia).toContain('Falta aprobarlo');
+    expect(propia).not.toContain('otra persona');
+  });
+});
+
+describe('lo que salió del lote', () => {
+  const lote = { cantidadProducida: '0', cantidadDanada: '0', unidadNombre: 'Unidad' };
+
+  it('si se perdió todo no dice «salieron 0»', () => {
+    expect(fraseDeLoQueSalio(lote)).toBe('no salió nada');
+    expect(fraseDeLoQueSalio({ ...lote, cantidadProducida: '8' })).toContain('salieron 8');
   });
 });

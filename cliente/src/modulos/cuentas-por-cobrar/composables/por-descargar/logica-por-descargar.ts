@@ -87,3 +87,9 @@ export function resumenDeResultados(resultados: readonly ResultadoDeLinea[]) {
 
 export const errorDeCada = (resultados: readonly ResultadoDeLinea[]): Record<string, string> =>
   Object.fromEntries(resultados.flatMap((r) => (r.descargada ? [] : [[r.lineaId, r.mensaje ?? 'No se descargó.']])));
+
+/** Tras cambiar un ingrediente: solo se ofrece descargar si de todo hay. */
+export const avisoDelCambio = (linea: LineaPorDescargar | undefined): string =>
+  !linea || alcanzaHoy(linea)
+    ? 'Ingrediente cambiado. Ya puede descargar la línea.'
+    : 'Ingrediente cambiado, pero todavía falta existencia: revise la línea.';

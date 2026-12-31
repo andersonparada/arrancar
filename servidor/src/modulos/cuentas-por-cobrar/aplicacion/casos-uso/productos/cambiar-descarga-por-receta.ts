@@ -13,7 +13,7 @@ type Orden = OrdenesEntreModulos['cuentas-por-cobrar.cambiar_descarga_de_product
 interface Dependencias {
   guardia: GuardiaDeFunciones;
   auditoria: Auditoria;
-  repositorio: Pick<RepositorioProductos, 'platillosDe' | 'guardar' | 'buscar'>;
+  repositorio: Pick<RepositorioProductos, 'conArticulo' | 'guardar' | 'buscar'>;
   consultas: Pick<ConsultasProductos, 'obtener'>;
 }
 
@@ -27,8 +27,8 @@ export class CambiarDescargaPorReceta extends CasoDeUsoConFuncion<Orden['datos']
 
   protected async correr(_operador: Operador, datos: Orden['datos']): Promise<Orden['respuesta']> {
     const { articuloId, descarga, aplicar } = datos;
-    const platillos = await this.dependencias.repositorio.platillosDe(articuloId);
-    const porCambiar = platillos.filter((producto) => producto.instantanea().descarga !== descarga);
+    const candidatos = await this.dependencias.repositorio.conArticulo(articuloId);
+    const porCambiar = candidatos.filter((producto) => producto.instantanea().descarga !== descarga);
     if (aplicar) await unoPorUno(porCambiar, (producto) => this.cambiar(producto, descarga));
     return { productos: porCambiar.map((producto) => producto.instantanea().nombre) };
   }

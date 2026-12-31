@@ -12,6 +12,7 @@ import AyudaDeCausaEquivocada from '../componentes/ajustes/AyudaDeCausaEquivocad
 import SeccionDeFactura from '../componentes/ajustes/SeccionDeFactura.vue';
 import VentanasDelSoporte from '../componentes/ajustes/VentanasDelSoporte.vue';
 import AvisoDeTrabajando from '../componentes/compartido/AvisoDeTrabajando.vue';
+import VentanaDeAprobacionPropia from '../componentes/ajustes/VentanaDeAprobacionPropia.vue';
 import VentanaDeMotivo from '../componentes/compartido/VentanaDeMotivo.vue';
 import {
   avisoDeSoporteSinArchivo,
@@ -31,6 +32,7 @@ import { VENTANAS_INVENTARIOS } from '../textos';
 const props = defineProps<{ ajusteId: string }>();
 const ficha = usarFichaDeAjuste(props.ajusteId);
 const { ajuste, cargando, aprobando, aprobar, rechazo, anulacion, soportes, ventanas, accionDeLinea } = ficha;
+const { aprobacionPropia } = ficha;
 const imprimir = () => window.print();
 const volver = {
   texto: `Volver a ${VENTANAS_INVENTARIOS.ajustes.titulo}`,
@@ -91,6 +93,7 @@ const volver = {
     <AyudaDeCausaEquivocada :ajuste="ajuste" />
     <VentanasDelSoporte :ajuste="ajuste" :ventanas="ventanas" />
 
+    <VentanaDeAprobacionPropia :titulo="tituloDeAjuste(ajuste)" :aprobacion="aprobacionPropia" />
     <VentanaDeMotivo
       v-model="rechazo.edicion.value"
       :titulo="`Rechazar ${tituloDeAjuste(ajuste)}`"

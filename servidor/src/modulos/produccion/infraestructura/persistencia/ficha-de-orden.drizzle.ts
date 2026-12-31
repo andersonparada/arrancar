@@ -8,6 +8,7 @@ import { lotes } from '../../../inventarios/infraestructura/persistencia/lotes.t
 import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import type { ConsumoDto, OrdenDto, PerdidaDto } from '../../aplicacion/dto/orden.dto.js';
 import { aCantidad, aCentavos, deCentavos, dividir } from '../../dominio/decimales.js';
+import { esperadoDeLoQueSalio } from '../../dominio/reportes/esperado-contra-real.js';
 import { consumosDeOrden, perdidasDeOrden } from './consumos.tablas.js';
 import { ordenes } from './ordenes.tablas.js';
 import { recetas } from './recetas.tablas.js';
@@ -80,6 +81,14 @@ async function cambiosDe(ordenId: string): Promise<{ puestos: bigint; pendiente:
   return { puestos: aCentavos(rows[0]!.puestos), pendiente: aCentavos(rows[0]!.pendiente) };
 }
 
+const esperadoDe = (orden: typeof ordenes.$inferSelect): number =>
+  esperadoDeLoQueSalio({
+    buenos: orden.cantidadProducida ?? '0',
+    danados: orden.cantidadDanada,
+    preparada: orden.cantidadPreparada,
+    esperadoCentavos: Number(aCentavos(orden.costoEsperado ?? '0')),
+  });
+
 async function costosDe(orden: typeof ordenes.$inferSelect) {
   const total = orden.costoTotal ?? '0';
   const salieron = aCantidad(orden.cantidadProducida ?? '0') + aCantidad(orden.cantidadDanada);
@@ -91,7 +100,8 @@ async function costosDe(orden: typeof ordenes.$inferSelect) {
     gastosIndirectos: orden.gastosIndirectos,
     costoDeInsumos: orden.costoDeInsumos ?? '0',
     costoTotal: total,
-    costoEsperado: orden.costoEsperado ?? '0',
+    // Lo que debió costar lo que salió, como en el reporte «esperado contra real».
+    costoEsperado: deCentavos(BigInt(esperadoDe(orden))),
     costoPorUnidad: porUnidad(aCentavos(total)),
     cambiosPuestosAlDia: deCentavos(puestos),
     costoActual: deCentavos(actual),

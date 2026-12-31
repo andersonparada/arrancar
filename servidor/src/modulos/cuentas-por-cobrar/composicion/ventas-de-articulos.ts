@@ -5,7 +5,10 @@ import { configuracion } from '../../core/configuracion/contexto.js';
 import '../../core/contratos/produccion-reportes.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ventasPorArticulo } from '../dominio/reportes-de-ventas/por-articulo.js';
-import { lineasDevueltas } from '../infraestructura/persistencia/reportes-de-ventas/devoluciones.consulta.js';
+import {
+  componentesDevueltos,
+  lineasDevueltas,
+} from '../infraestructura/persistencia/reportes-de-ventas/devoluciones.consulta.js';
 import {
   componentesEntregados,
   lineasEntregadas,
@@ -22,7 +25,7 @@ async function deArticulos(operador: Operador, datos: { desde: string; hasta: st
   };
   const tasaDePequeno = await tasa(operador, 'libro-de-compras.retenciones_iva.pequeno_contribuyente');
   const sueltas = [...(await lineasEntregadas(filtro)), ...(await lineasDevueltas(filtro))];
-  const enCombos = await componentesEntregados(filtro);
+  const enCombos = [...(await componentesEntregados(filtro)), ...(await componentesDevueltos(filtro))];
   return ventasPorArticulo({ sueltas, enCombos }, { articuloIds: datos.articuloIds, tasaDePequeno });
 }
 

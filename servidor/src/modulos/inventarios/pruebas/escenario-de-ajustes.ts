@@ -81,7 +81,7 @@ export class EscenarioDeAjustes extends EscenarioDelKardex {
   }
 
   aprobarAjuste(ajusteId: string, operador: Operador = this.aprobador) {
-    return new AprobarAjuste(this.dependenciasDeAjustes).ejecutar(operador, ajusteId, this.vista);
+    return new AprobarAjuste(this.dependenciasDeAjustes).ejecutar(operador, { ajusteId }, this.vista);
   }
 
   rechazarAjuste(ajusteId: string, motivo = 'No procede') {

@@ -14,7 +14,7 @@ import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 const ventana = VENTANAS_CUENTAS_POR_COBRAR.porDescargar;
 const bandeja = usarPorDescargar();
 const { estado, datos, cargando, fallo, cargar, repartos, marcadas, listas, elegidas, errores, enviando } = bandeja;
-const { autorizacion, descargar, cambiarIngrediente } = bandeja;
+const { autorizacion, descargar, cambiarIngrediente, cambiando } = bandeja;
 </script>
 
 <template>
@@ -54,6 +54,7 @@ const { autorizacion, descargar, cambiarIngrediente } = bandeja;
             :autoriza="datos.loteVencido === 'autorizar'"
             :seleccionable="estado === 'pendiente'"
             :error="errores[linea.lineaId]"
+            :cambiando="cambiando"
             @cambiar="cambiarIngrediente"
           />
         </li>

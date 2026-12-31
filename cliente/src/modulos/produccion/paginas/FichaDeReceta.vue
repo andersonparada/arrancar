@@ -8,11 +8,14 @@ import AccionesDeReceta from '../componentes/recetas/AccionesDeReceta.vue';
 import PreparadosYVendidos from '../componentes/recetas/PreparadosYVendidos.vue';
 import VentanaDePublicacion from '../componentes/recetas/VentanaDePublicacion.vue';
 import VersionDeReceta from '../componentes/recetas/VersionDeReceta.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { detallesDeReceta } from '../composables/recetas/detalles-de-receta';
 import { usarFichaDeReceta } from '../composables/recetas/usar-ficha-de-receta';
 import { VENTANAS_PRODUCCION } from '../textos';
 
 const props = defineProps<{ recetaId: string }>();
+// Sin el módulo de ventas no hay nada vendido que contar ni que descargar.
+const seVende = usarSesion().moduloActivo('cuentas-por-cobrar');
 const { registro, cargando, preparados, acciones, publicacion } = usarFichaDeReceta(props.recetaId);
 const { publicando, vigenteDesde, enviando, errores } = publicacion;
 const conBorrador = computed(() => registro.value?.versiones.some((v) => v.estado === 'borrador') ?? false);
@@ -32,8 +35,8 @@ const volver = { texto: `Volver a ${VENTANAS_PRODUCCION.recetas.titulo}`, ruta: 
         @eliminar="acciones.eliminar"
       />
     </EncabezadoPagina>
-    <DatosDelRegistro :detalles="detallesDeReceta(registro)" />
-    <PreparadosYVendidos v-if="registro.seHace === 'al_vender' && preparados" :preparados="preparados" />
+    <DatosDelRegistro :detalles="detallesDeReceta(registro, seVende)" />
+    <PreparadosYVendidos v-if="registro.seHace === 'al_vender' && preparados && seVende" :preparados="preparados" />
     <VersionDeReceta v-for="version in registro.versiones" :key="version.id" :version="version" />
     <VentanaDePublicacion
       v-model="vigenteDesde"

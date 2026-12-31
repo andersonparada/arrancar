@@ -27,6 +27,7 @@ const veLotes = usarSesion().puede('produccion.ordenes.ver');
 </script>
 
 <template>
+  <p v-if="faltanBodegas && !pendientes.length" class="text-sm" role="note">{{ COMO_PODER_PONER_AL_DIA }}</p>
   <EstadoVacio
     v-if="!pendientes.length"
     :icono="CircleCheck"

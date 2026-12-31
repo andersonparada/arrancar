@@ -58,16 +58,25 @@ interface Parte {
 
 const principalDe = (renglon: Renglon): ArticuloDeRenglon => renglon.articulos.find((a) => a.principal)!;
 
+/** El mismo artículo escrito dos veces es una sola parte: «Usar otro ingrediente» la cambia entera. */
+function porArticulo(eleccion: EleccionDeRenglon | undefined): Map<string, bigint> {
+  const porciones = new Map<string, bigint>();
+  for (const { articuloId, veces } of eleccion?.articulos ?? []) {
+    porciones.set(articuloId, (porciones.get(articuloId) ?? 0n) + aCantidad(veces));
+  }
+  return porciones;
+}
+
 /** Lo elegido, o el principal; todo debe estar en la receta y sumar lo que el renglón lleva. */
 function elegidas(
   renglon: Renglon,
   pedido: PedidoDeIngredientes,
   { eleccion, quedan }: { eleccion: EleccionDeRenglon | undefined; quedan: bigint },
 ): Parte[] {
-  const suyas = (eleccion?.articulos ?? []).map(({ articuloId, veces }) => {
+  const suyas = [...porArticulo(eleccion)].map(([articuloId, porciones]) => {
     const articulo = renglon.articulos.find((a) => a.articuloId === articuloId);
     if (!articulo || !pideEleccion(renglon)) throw new EleccionNoPermitida(pedido.producto);
-    return { articulo, porciones: aCantidad(veces), quitado: false };
+    return { articulo, porciones, quitado: false };
   });
   const hayQuePreguntar = pideEleccion(renglon) && pedido.elecciones !== undefined;
   if (!hayQuePreguntar && suyas.length === 0) {

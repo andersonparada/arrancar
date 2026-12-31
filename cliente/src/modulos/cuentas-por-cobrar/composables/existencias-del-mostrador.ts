@@ -126,7 +126,7 @@ function estadoPorExistencia(contexto: Contexto): EstadoDeProducto {
     if (existencias.sinExistencia === 'bloquear') return faltaExistencia(`Sin existencia${apartado}.`, esPedido);
     return { ...LIBRE, nota: `Sin existencia${apartado}: quedará por descargar`, alerta: true };
   }
-  if (producto.tipo === 'combo') return { ...LIBRE, nota: `Alcanza para ${Math.floor(alcanza)}` };
+  if (producto.tipo === 'combo') return { ...LIBRE, nota: `Alcanza para ${Math.floor(alcanza)}${apartado}` };
   const unidad = articuloDe(existencias, requisitos[0]!.articuloId)?.unidad;
   return { ...LIBRE, nota: `Hay ${formatearCantidadDeInventario(alcanza, unidad)}${apartado}` };
 }

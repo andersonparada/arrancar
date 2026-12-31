@@ -14,6 +14,7 @@ import {
   pideLotes,
 } from '../../composables/devoluciones-de-venta/cuentas-de-devolucion';
 import type { EdicionDeLaDevolucion } from '../../composables/devoluciones-de-venta/edicion-de-devolucion-de-venta';
+import { avisoDeExcedida } from '../../composables/devoluciones-de-venta/errores-de-la-devolucion';
 import type { DatosParaDevolver, LineaParaDevolver } from '../../servicios/devoluciones-de-venta.api';
 import { preguntasDeLaLinea } from '../../composables/devoluciones-de-venta/lo-hecho-al-momento';
 import LotesQueVuelven from './LotesQueVuelven.vue';
@@ -28,11 +29,7 @@ const porLotes = computed(() =>
   componentesDe(props.datos, props.linea).filter((componente) => pideLotes(componente) && cantidad.value > 0),
 );
 const preguntas = computed(() => preguntasDeLaLinea(props.datos, props.linea, edicion.value));
-const excedida = computed(() =>
-  props.datos.certificador && cantidad.value > Number(props.linea.porDevolver)
-    ? `Solo quedan ${formatearCantidadDeInventario(props.linea.porDevolver)} por devolver.`
-    : undefined,
-);
+const excedida = computed(() => (props.datos.certificador ? avisoDeExcedida(props.linea, cantidad.value) : undefined));
 const escribir = (valor: string | null | undefined) => {
   edicion.value.cantidades = { ...edicion.value.cantidades, [props.linea.lineaId]: valor ?? '' };
 };

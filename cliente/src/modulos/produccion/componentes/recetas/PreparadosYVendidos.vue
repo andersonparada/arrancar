@@ -30,7 +30,8 @@ const periodos = computed<{ titulo: string; cifras: CifrasDePreparados }[]>(() =
       </div>
     </dl>
     <p class="text-xs text-tierra-600 dark:text-tierra-300">
-      Cuenta lo que ya salió de las bodegas que usted ve. No cuenta las ventas anuladas ni resta lo devuelto.
+      Cuenta lo que ya salió de las bodegas que usted ve. No cuenta las ventas anuladas ni lo que volvió a la bodega por
+      una devolución; lo que el cliente ya se había comido sí cuenta.
     </p>
   </TarjetaBase>
 </template>

@@ -20,7 +20,7 @@ export const permisosDeSoporte: PermisosDeSoporte = {
     'inventarios.traslados': ['crear', 'recibir', 'anular'],
     'inventarios.cierres': ['cerrar', 'reabrir'],
     'inventarios.salidas-especiales': ['crear', 'editar', 'anular'],
-    'inventarios.ajustes': ['crear', 'aprobar', 'anular', 'facturar'],
+    'inventarios.ajustes': ['crear', 'aprobar', 'aprobar-perdidas-propias', 'anular', 'facturar'],
     'inventarios.conteos': ['crear', 'contar', 'cerrar', 'anular'],
     'inventarios.deterioros': ['crear', 'anular'],
     'inventarios.devoluciones-de-obra': ['crear', 'anular'],

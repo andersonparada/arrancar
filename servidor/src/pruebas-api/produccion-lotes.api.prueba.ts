@@ -63,7 +63,7 @@ describe('guardar un lote', () => {
 
     const { orden } = await anotar(propietario(), lote(e, m, { consumos }));
 
-    expect(orden.costos).toMatchObject({ costoTotal: '1340.00', costoEsperado: '1300.00', costoPorUnidad: '13.67' });
+    expect(orden.costos).toMatchObject({ costoTotal: '1340.00', costoEsperado: '1274.00', costoPorUnidad: '13.67' });
     expect(orden).toMatchObject({ estado: 'terminada', venceEl: '2027-06-26', perdidas: [] });
     // El correlativo de lotes no reinicia por año: no se escribe un año 0.
     expect(orden.loteCodigo).toBe(`L-${orden.numero}`);

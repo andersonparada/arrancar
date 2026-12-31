@@ -37,6 +37,9 @@ export const esquemaReferenciaDeCosto = z.object({ articuloId: z.uuid(), fecha: 
 
 export const esquemaMotivoDeAjuste = z.object({ motivo: textoObligatorio(300) });
 
+/** El motivo solo lo pide aprobar la pérdida que uno mismo anotó: sin él, el cuerpo va vacío. */
+export const esquemaAprobacionDeAjuste = z.object({ motivo: textoOpcional(300) }).nullish();
+
 export const esquemaParamsAjuste = z.object({ ajusteId: z.uuid() });
 export const esquemaParamsLineaDeAjuste = z.object({ ajusteId: z.uuid(), lineaId: z.uuid() });
 
@@ -51,6 +54,7 @@ export const esquemaFiltrosDeAjustes = z.object({
 export type AjusteSolicitado = z.infer<typeof esquemaAjuste>;
 export type ReferenciaDeCostoSolicitada = z.infer<typeof esquemaReferenciaDeCosto>;
 export type MotivoDeAjusteSolicitado = z.infer<typeof esquemaMotivoDeAjuste>;
+export type AprobacionSolicitada = z.infer<typeof esquemaAprobacionDeAjuste>;
 export type ParamsAjuste = z.infer<typeof esquemaParamsAjuste>;
 export type ParamsLineaDeAjuste = z.infer<typeof esquemaParamsLineaDeAjuste>;
 export type FiltrosDeAjustesSolicitados = z.infer<typeof esquemaFiltrosDeAjustes>;

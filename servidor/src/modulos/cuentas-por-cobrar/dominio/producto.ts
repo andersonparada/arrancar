@@ -127,12 +127,15 @@ export class Producto extends Entidad<ProductoId> {
   }
 
   /**
-   * La receta de un platillo cambió de forma. Vale aunque tenga ventas: cada línea guardó la suya.
-   * @returns `false` si ya descargaba así o no es un platillo.
+   * La receta de un platillo cambió de forma. Vale aunque tenga ventas: cada línea guardó la suya. Un artículo cuya
+   * receta pasa a hacerse al momento queda como platillo: descontarlo de la bodega vendería sin sacar ingredientes.
+   * @returns `false` si ya descargaba así o no le toca la receta.
    */
   cambiarFormaDeHacer(descarga: 'existencia' | 'receta'): boolean {
-    if (this.propiedades.tipo !== 'platillo' || this.propiedades.descarga === descarga) return false;
-    this.propiedades = { ...this.propiedades, descarga };
+    const { tipo, descarga: actual } = this.propiedades;
+    const leToca = tipo === 'platillo' || (tipo === 'articulo' && descarga === 'receta');
+    if (!leToca || actual === descarga) return false;
+    this.propiedades = { ...this.propiedades, tipo: 'platillo', descarga };
     return true;
   }
 

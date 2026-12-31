@@ -16,6 +16,7 @@ import { DatosFiscalesParaIvaDrizzle } from '../infraestructura/persistencia/dat
 import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
 import { RepositorioDeSoporteYFacturaDrizzle } from '../infraestructura/persistencia/soporte-y-factura.drizzle.js';
 import { dependenciasDelKardex } from './movimientos.js';
+import { tienePermisoEnLaCuenta } from './permisos.js';
 
 export function dependenciasDeAjustes(): DependenciasDeAjustes {
   const fiscal = new DatosFiscalesParaIvaDrizzle();
@@ -25,7 +26,9 @@ export function dependenciasDeAjustes(): DependenciasDeAjustes {
     consultasDeAjustes: new ConsultasDeAjustesDrizzle(fiscal),
     correcciones: new ConsultasDeCorreccionesDrizzle(),
     fiscal,
-    politica: new PoliticaDeAjustesEnConfiguracion(),
+    politica: new PoliticaDeAjustesEnConfiguracion((operador) =>
+      tienePermisoEnLaCuenta(operador, 'inventarios.ajustes.aprobar-perdidas-propias'),
+    ),
     soportes: dependenciasCompartidas().documentos,
     soporteYFactura: new RepositorioDeSoporteYFacturaDrizzle(),
   };

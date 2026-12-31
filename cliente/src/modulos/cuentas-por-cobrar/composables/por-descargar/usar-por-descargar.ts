@@ -12,6 +12,7 @@ import {
   type ResultadoDeLinea,
 } from '../../servicios/por-descargar.api';
 import {
+  avisoDelCambio,
   errorDeCada,
   impedimento,
   lineasPorEnvio,
@@ -115,10 +116,12 @@ function usarCambioDeIngrediente(lista: ReturnType<typeof usarLista>) {
   const { enviando: cambiando, enviar } = usarFormulario();
 
   async function cambiarIngrediente(lineaId: string, cambio: CambioDeIngrediente): Promise<void> {
+    // Un doble toque mandaría el cambio dos veces y el segundo se vería como error.
+    if (cambiando.value) return;
     const cambiado = await enviar(async () => void (await apiPorDescargar.cambiarIngrediente(lineaId, cambio)));
     if (!cambiado) return;
-    avisos.exito('Ingrediente cambiado. Ya puede descargar la línea.');
     await lista.cargar();
+    avisos.exito(avisoDelCambio(lista.datos.value.lineas.find((linea) => linea.lineaId === lineaId)));
   }
 
   return { cambiando, cambiarIngrediente };

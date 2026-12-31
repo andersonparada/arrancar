@@ -16,12 +16,15 @@ export const detallesEnLista = (receta: RecetaEnLista): DetalleDeRegistro[] => [
   { etiqueta: 'Estado', valor: estadoDe(receta) },
 ];
 
-export const detallesDeReceta = (receta: Receta): DetalleDeRegistro[] => [
+/** La ayuda de lo que se hace al vender solo sirve si hay dónde venderlo. */
+export const detallesDeReceta = (receta: Receta, seVende = true): DetalleDeRegistro[] => [
   { etiqueta: 'Produce', valor: receta.articuloNombre },
   {
     etiqueta: 'Cómo',
     valor: SE_HACE[receta.seHace].corto,
-    ...(receta.seHace === 'al_vender' ? { ayuda: 'Cuente la bodega seguido: los ingredientes salen al vender.' } : {}),
+    ...(seVende && receta.seHace === 'al_vender'
+      ? { ayuda: 'Cuente la bodega seguido: los ingredientes salen al vender.' }
+      : {}),
   },
 ];
 

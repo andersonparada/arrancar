@@ -27,7 +27,16 @@ describe('lo vendido por artículo', () => {
         ...{ articuloId: 'a', cantidad: '1.0000', ventaCentavos: 3125, costoCentavos: 2183 },
         ...{ impuestoDePequenoCentavos: 0, cantidadSinCosto: '1.0000', ventaSinCostoCentavos: 3125 },
         ...{ cantidadEnCombos: '2.0000', costoEnCombosCentavos: 500 },
+        cantidadConsumida: '0.0000',
       },
+    ]);
+  });
+
+  it('lo devuelto que el cliente consumió se cuenta aparte: sí se hizo', () => {
+    const sueltas = [linea({}), linea({ cantidad: '-1.0000', costoCentavos: 0, consumida: '1.0000' })];
+
+    expect(ventasPorArticulo({ sueltas, enCombos: [] }, pedido)).toMatchObject([
+      { cantidad: '0.0000', cantidadConsumida: '1.0000' },
     ]);
   });
 

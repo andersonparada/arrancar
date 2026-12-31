@@ -39,7 +39,11 @@ export function usarAccionesDeReceta(registro: Ref<Receta | null>) {
   async function cambiarEstado(): Promise<void> {
     const { id, activa } = registro.value!;
     if (!(await avisos.confirmar(confirmacionDeCambio(registro.value!)))) return;
-    await enviar(async () => (registro.value = await apiRecetas.cambiarEstado(id, !activa)));
+    await enviar(async () => {
+      const receta = await apiRecetas.cambiarEstado(id, !activa);
+      registro.value = receta;
+      receta.avisos?.forEach((aviso) => avisos.info(aviso));
+    });
   }
 
   return { enviando, cambiarForma, cambiarEstado, eliminar: usarEliminacion(registro) };

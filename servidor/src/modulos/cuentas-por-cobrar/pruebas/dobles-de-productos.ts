@@ -35,10 +35,9 @@ export class ProductosEnMemoria implements RepositorioProductos, ConsultasProduc
     return this.registros.get(id.valor) ?? null;
   }
 
-  async platillosDe(articuloId: string): Promise<Producto[]> {
+  async conArticulo(articuloId: string): Promise<Producto[]> {
     return [...this.registros.values()].filter((producto) => {
-      const { tipo, articuloId: suyo } = producto.instantanea();
-      return tipo === 'platillo' && suyo === articuloId;
+      return producto.instantanea().articuloId === articuloId;
     });
   }
 

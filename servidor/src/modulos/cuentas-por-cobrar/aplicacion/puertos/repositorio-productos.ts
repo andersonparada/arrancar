@@ -11,5 +11,5 @@ export interface RepositorioProductos {
   /** Si alguna línea de venta ya lo usó (sin importar el estado de la venta). */
   tieneVentas(id: ProductoId): Promise<boolean>;
   /** Los platillos hechos de ese artículo. */
-  platillosDe(articuloId: string): Promise<Producto[]>;
+  conArticulo(articuloId: string): Promise<Producto[]>;
 }

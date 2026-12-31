@@ -44,7 +44,13 @@ interface Calculado {
 
 const SIN_VENTAS: VentasDeUnArticulo = {
   ...{ articuloId: '', cantidad: '0', ventaCentavos: 0, costoCentavos: 0, impuestoDePequenoCentavos: 0 },
-  ...{ cantidadSinCosto: '0', ventaSinCostoCentavos: 0, cantidadEnCombos: '0', costoEnCombosCentavos: 0 },
+  ...{
+    cantidadSinCosto: '0',
+    ventaSinCostoCentavos: 0,
+    cantidadEnCombos: '0',
+    costoEnCombosCentavos: 0,
+    cantidadConsumida: '0',
+  },
 };
 
 /** Cómo se hace solo se dice si hay dos formas: sin ventas todo es por lote. */
@@ -76,8 +82,9 @@ function calcularAlVender(producto: ProductoHecho, ventas: VentasDeUnArticulo | 
     cantidadSinCosto,
     costoCentavos,
     costoEnCombosCentavos,
+    cantidadConsumida,
   } = ventas ?? SIN_VENTAS;
-  const conCosto = aDiezmilesimas(suelto) + aDiezmilesimas(cantidadEnCombos);
+  const conCosto = [suelto, cantidadEnCombos, cantidadConsumida].reduce((suma, c) => suma + aDiezmilesimas(c), 0);
   const hecho = conCosto + aDiezmilesimas(cantidadSinCosto);
   return { producto, ventas, hecho, repartidoEntre: conCosto, costo: costoCentavos + costoEnCombosCentavos };
 }
