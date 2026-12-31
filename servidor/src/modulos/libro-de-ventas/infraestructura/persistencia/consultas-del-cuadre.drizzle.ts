@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, isNull, lt, max, ne, not, notExists, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, lt, max, ne, not, or, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDelCuadre, ResumenDeLaCarga } from '../../aplicacion/puertos/puertos-del-cuadre.js';
@@ -9,21 +9,18 @@ import type {
   SeccionDelCuadre,
 } from '../../dominio/cuadre/cuadre-del-periodo.js';
 import { sumarMeses } from '../../dominio/fechas-del-libro.js';
+import { aSeccion, enCentavos, FILAS_POR_LISTA_DEL_CUADRE, totalDeLaLista } from './cuadre-comun.drizzle.js';
+import { documentosSinDte } from './documentos-sin-dte.drizzle.js';
 import { documentos } from './documentos.tablas.js';
 import { facturasDeOtroMes } from './facturas-de-otro-mes.drizzle.js';
 import { dteEmitidos } from './dte-emitidos.tablas.js';
 import { lotesDeDte } from './lotes-de-dte.tablas.js';
-
-/** Las filas que se muestran por lista; el total real viaja aparte. */
-export const FILAS_POR_LISTA_DEL_CUADRE = 500;
 
 /** El día en que se subió el archivo, en hora de Guatemala. */
 const diaDeLaImportacion = sql<string>`to_char(${max(lotesDeDte.creadoEn)} at time zone 'America/Guatemala', 'YYYY-MM-DD')`;
 
 const delMes = (periodo: string) =>
   and(gte(dteEmitidos.fechaEmision, periodo), lt(dteEmitidos.fechaEmision, sumarMeses(periodo, 1)));
-
-const totalDeLaLista = sql<number>`count(*) over ()`.mapWith(Number);
 
 const columnasDelDte = {
   id: dteEmitidos.id,
@@ -40,38 +37,6 @@ const columnasDelDte = {
   motivoDeBloqueo: dteEmitidos.motivoDeBloqueo,
   anuladoEnLaSatEl: dteEmitidos.anuladoEnLaSatEl,
 };
-
-const columnasDelDocumento = {
-  id: documentos.id,
-  tipo: documentos.tipo,
-  tipoDte: documentos.tipoDte,
-  serie: documentos.serie,
-  numero: documentos.numero,
-  fechaEmision: documentos.fechaEmision,
-  nombreReceptor: documentos.nombreReceptor,
-  total: documentos.total,
-  iva: documentos.iva,
-};
-
-const enCentavos = <T extends { total: string; iva: string }>(fila: T) => ({
-  ...fila,
-  total: aCentavos(fila.total),
-  iva: aCentavos(fila.iva),
-});
-
-const aSeccion = <F, T>(filas: Array<F & { cantidad: number }>, convertir: (fila: F) => T): SeccionDelCuadre<T> => ({
-  filas: filas.map(({ cantidad: _, ...fila }) => convertir(fila as F)),
-  total: filas[0]?.cantidad ?? 0,
-});
-
-/** Una fila de la bandeja con la misma autorización FEL que el documento de la consulta de afuera. */
-const autorizacionEnLaBandeja = () =>
-  transaccionEnCurso()
-    .select({ uno: sql`1` })
-    .from(dteEmitidos)
-    .where(
-      and(eq(dteEmitidos.empresaId, documentos.empresaId), eq(dteEmitidos.autorizacionFel, documentos.autorizacionFel)),
-    );
 
 /** Cómo está el DTE frente al libro: sin registrar, con su registro anulado o registrado en el libro de otro mes. */
 const razonDeSinRegistrar = sql<DteSinRegistrar['razon']>`case
@@ -158,28 +123,8 @@ export class ConsultasDelCuadreDrizzle implements ConsultasDelCuadre {
     );
   }
 
-  async documentosSinDte(periodo: string): Promise<SeccionDelCuadre<DocumentoSinDte>> {
-    const filas = await transaccionEnCurso()
-      .select({
-        ...columnasDelDocumento,
-        cantidad: totalDeLaLista,
-      })
-      .from(documentos)
-      .where(
-        and(
-          eq(documentos.periodo, periodo),
-          eq(documentos.estado, 'vigente'),
-          // La bandeja solo recibe quetzales: un DTE en moneda extranjera no se puede comparar (revisar con el primer cliente).
-          eq(documentos.moneda, 'GTQ'),
-          sql`${documentos.autorizacionFel} is not null`,
-          isNull(documentos.sustitutaAutorizacionFel),
-          ne(documentos.tipo, 'factura_especial_recibida'),
-          notExists(autorizacionEnLaBandeja()),
-        ),
-      )
-      .orderBy(asc(documentos.fechaEmision), asc(documentos.serie), asc(documentos.numero))
-      .limit(FILAS_POR_LISTA_DEL_CUADRE);
-    return aSeccion(filas, enCentavos);
+  documentosSinDte(periodo: string): Promise<SeccionDelCuadre<DocumentoSinDte>> {
+    return documentosSinDte(periodo);
   }
 
   private async conDocumento(condicion: SQL | undefined, periodo: string): Promise<SeccionDelCuadre<DteConDocumento>> {

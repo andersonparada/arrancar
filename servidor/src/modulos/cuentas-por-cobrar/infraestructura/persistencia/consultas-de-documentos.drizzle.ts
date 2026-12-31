@@ -68,6 +68,18 @@ export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
     return filas.map(aFila);
   }
 
+  /** Cuenta el día en que entró el dinero (el del cobro), no el de la aplicación al cargo. */
+  async cobradoDespuesDelMes(documentoId: string, fecha: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute(sql`
+      select 1 from cuentas_por_cobrar.aplicaciones_de_cobros a
+        join cuentas_por_cobrar.cobros c on c.id = a.cobro_id
+        join cuentas_por_cobrar.documentos d on d.id = a.cargo_id
+       where d.documento_id = ${documentoId} and d.estado = 'vigente' and a.vigente
+         and c.fecha >= (date_trunc('month', ${fecha}::date) + interval '1 month')::date
+       limit 1`);
+    return rows.length > 0;
+  }
+
   async origenDeLoDevuelto(documentoId: string): Promise<OrigenDeLoDevuelto | null> {
     const { rows } = await transaccionEnCurso().execute<OrigenDeLoDevuelto & Record<string, unknown>>(
       origenDeLoDevueltoSql(documentoId),

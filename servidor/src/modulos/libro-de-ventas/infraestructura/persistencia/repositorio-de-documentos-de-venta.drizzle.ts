@@ -1,8 +1,7 @@
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 import { RecursoEnUso } from '../../../core/compartido/aplicacion/errores.js';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
-import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../../core/compartido/dominio/fecha-local.js';
 import { interpretarErrorDePostgres } from '../../../core/compartido/infraestructura/errores-de-postgres.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { liquidacionADto } from '../../aplicacion/dto/liquidacion.dto.js';
@@ -20,6 +19,7 @@ import { DocumentoConVenta } from '../../dominio/errores-de-baja.js';
 import type { DocumentoDeVenta } from '../../dominio/documento-de-venta.js';
 import { conceptosDeIngreso } from './conceptos-de-ingreso.tablas.js';
 import { mapeadorDeDocumentoDeVenta } from './documento-de-venta.mapeador.js';
+import { buscarRepetido, fechaDeUnRegistroAnuladoPorError } from './repetidos.drizzle.js';
 import { anotarSustituta, sustitutaDe } from './sustitutas.drizzle.js';
 import { documentos } from './documentos.tablas.js';
 import { fichaDe, type FilaDeDocumento } from './ficha-de-documento-de-venta.mapeador.js';
@@ -29,19 +29,6 @@ import { COLUMNAS_DE_RETENCION, retencionDeFila } from './retencion-recibida.map
 import { retencionesRecibidas } from './retenciones-recibidas.tablas.js';
 
 const cambioDeAutoria = () => ({ actualizadoEn: new Date(), actualizadoPor: deLaTransaccion.usuario() });
-
-/** Mismo tipo, serie y número, o la misma autorización FEL. */
-function conElMismoNumeroOAutorizacion(clave: ClaveDeDocumentoDeVenta) {
-  const mismoNumero = and(
-    sql`coalesce(${documentos.tipoDte}, ${documentos.tipo}) = ${clave.tipoOTipoDte}`,
-    sql`coalesce(${documentos.serie}, '') = ${clave.serie ?? ''}`,
-    eq(documentos.numero, clave.numero),
-  );
-  const misma = clave.autorizacionFel
-    ? sql`(${documentos.autorizacionFel} = ${clave.autorizacionFel} or ${documentos.sustitutaAutorizacionFel} = ${clave.autorizacionFel})`
-    : sql`false`;
-  return sql`((${mismoNumero}) or ${misma})`;
-}
 
 /** Las retenciones del documento (vigentes y anuladas), en el orden en que nacieron; las de IVA antes que las de ISR. */
 async function retencionesDe(documentoId: string): Promise<RetencionRecibidaDto[]> {
@@ -94,37 +81,12 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
     await transaccion.insert(lineasDeDocumento).values(filas.lineas);
   }
 
-  /**
-   * Ocupan su número lo vigente y lo anulado en la SAT (ese número no se reutiliza); lo anulado por error de captura o
-   * por no ser de la empresa no estorba al documento correcto. Es la misma condición de los índices únicos.
-   */
-  async buscarRepetido(clave: ClaveDeDocumentoDeVenta): Promise<{ id: string } | null> {
-    const [fila] = await transaccionEnCurso()
-      .select({ id: documentos.id })
-      .from(documentos)
-      .where(
-        and(
-          conElMismoNumeroOAutorizacion(clave),
-          sql`(${documentos.causaDeAnulacion} is null or ${documentos.causaDeAnulacion} in ('fel_anulada_en_la_sat', 'rechazada_por_la_sat'))`,
-        ),
-      )
-      .limit(1);
-    return fila ?? null;
+  buscarRepetido(clave: ClaveDeDocumentoDeVenta, exceptoId?: string) {
+    return buscarRepetido(clave, exceptoId);
   }
 
-  async fechaDeUnRegistroAnuladoPorError(clave: ClaveDeDocumentoDeVenta): Promise<string | null> {
-    const [fila] = await transaccionEnCurso()
-      .select({ anuladoEn: documentos.anuladoEn })
-      .from(documentos)
-      .where(
-        and(
-          conElMismoNumeroOAutorizacion(clave),
-          sql`${documentos.causaDeAnulacion} in ('error_de_captura', 'no_corresponde_a_la_empresa')`,
-        ),
-      )
-      .orderBy(desc(documentos.anuladoEn))
-      .limit(1);
-    return fila?.anuladoEn ? fechaLocalEn(fila.anuladoEn, ZONA_HORARIA_POR_OMISION) : null;
+  fechaDeUnRegistroAnuladoPorError(clave: ClaveDeDocumentoDeVenta) {
+    return fechaDeUnRegistroAnuladoPorError(clave);
   }
 
   async buscar(documentoId: string, bloquear: boolean): Promise<DocumentoGuardadoDeVenta | null> {

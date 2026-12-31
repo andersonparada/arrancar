@@ -1398,6 +1398,12 @@ conexión ni apagar el módulo. A quien factura por el portal o sin factura elec
 - Con notas o devoluciones vivas, la rechazada solo ofrece el cierre con motivo.
 - Cerrada, la venta no ofrece más acciones. La sustituida por fuera queda como factura transcrita.
 - El mes del impuesto es el de la entrega; los avisos piden revisar la declaración y entregar la nueva al cliente.
+- (Revisión) La sustituta no se anota si el Libro ya la tiene en otro documento: primero se anula ese registro. Un
+  candado por autorización cubre a dos personas a la vez.
+- (Revisión) La conciliación comprueba la sustituta contra lo importado: si no está vigente sale en «sin DTE» y no se
+  afirma que esté en la SAT. Al importar, la rechazada ya sustituida entra descartada.
+- (Revisión) Un servicio que no estaba cobrado del todo al terminar el mes de la entrega lo decide el contador, aunque
+  ya no se deba.
 
 **Pendientes**
 

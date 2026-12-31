@@ -11,7 +11,14 @@ export interface FacturaDeOtroMes {
   numero: string;
   fechaEmision: string;
   iva: number;
-  sustituta: { serie: string; numero: string; autorizacion: string; fecha: string } | null;
+  sustituta: {
+    serie: string;
+    numero: string;
+    autorizacion: string;
+    fecha: string;
+    /** Aparece vigente en lo importado de la SAT: sin verlo no se afirma que esté allá. */
+    enLaSat: boolean;
+  } | null;
 }
 
 const fecha = (iso: string) => iso.split('-').reverse().join('/');
@@ -37,14 +44,21 @@ export function notaDelLibro(factura: FacturaDeOtroMes, periodo: string): string
     : `Factura ${nueva}: sustituye a la rechazada ${original}. Su IVA (${quetzales(iva)}) es de ${mes(factura.periodo)}; no se suma en este mes.`;
 }
 
+/** De la sustituta que no se ha visto en la SAT solo se dice lo que se anotó. */
+function notaSinVerificar(factura: FacturaDeOtroMes, sustituta: { serie: string; numero: string; fecha: string }) {
+  return `La factura ${numeroDe(factura)} fue rechazada por la SAT y la sustituta ${numeroDe(sustituta)}, anotada en ${mes(sustituta.fecha)}, no aparece vigente en lo importado de la SAT: verifíquela.`;
+}
+
 /** Lo que explica la diferencia con la SAT en la conciliación del `periodo`. */
 export function notaDelCuadre(factura: FacturaDeOtroMes, periodo: string): string {
-  const vigente = factura.sustituta ?? { ...factura, fecha: factura.fechaEmision };
+  const { sustituta } = factura;
+  if (sustituta && !sustituta.enLaSat) return notaSinVerificar(factura, sustituta);
+  const vigente = sustituta ?? { ...factura, fecha: factura.fechaEmision };
   const iva = quetzales(factura.iva);
   if (!esDelImpuesto(factura, periodo)) {
     return `Sobra IVA ${iva} en la SAT: la factura ${numeroDe(vigente)} es de una venta cuyo IVA ya se declaró en ${mes(factura.periodo)}.`;
   }
-  return factura.sustituta
+  return sustituta
     ? `Falta IVA ${iva} en la SAT: la factura ${numeroDe(factura)} fue rechazada; la sustituta salió en ${mes(vigente.fecha)}.`
     : `Falta IVA ${iva} en la SAT de este mes: la factura ${numeroDe(factura)} salió en ${mes(vigente.fecha)}.`;
 }

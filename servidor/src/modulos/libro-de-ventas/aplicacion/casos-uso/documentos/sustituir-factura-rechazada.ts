@@ -4,13 +4,15 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { SustitucionDeFactura } from '../../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 import { DocumentoYaAnulado } from '../../../dominio/errores-de-baja.js';
-import { SustitutaAnteriorALaRechazada } from '../../../dominio/errores-de-una-venta.js';
+import { SustitutaAnteriorALaRechazada, SustitutaYaRegistrada } from '../../../dominio/errores-de-una-venta.js';
 import { primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
 import type { EnlaceConLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
 import type {
   ControlDePeriodosParaVentas,
+  NumeracionSustituta,
   RepositorioDeDocumentosDeVenta,
 } from '../../puertos/puertos-de-documentos.js';
+import type { DocumentoDeVentaFichaDto } from '../../dto/documento-de-venta.dto.js';
 import { dtoDeDteEmitido } from '../bandeja/dto-de-dte-emitido.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
 
@@ -29,7 +31,10 @@ interface Dependencias {
 export class SustituirFacturaRechazada {
   constructor(private readonly dependencias: Dependencias) {}
 
-  /** @throws RecursoNoEncontrado, DocumentoYaAnulado, SustitutaAnteriorALaRechazada, PeriodoDeclarado. */
+  /**
+   * @throws RecursoNoEncontrado, DocumentoYaAnulado, SustitutaAnteriorALaRechazada, SustitutaYaRegistrada,
+   *   PeriodoDeclarado.
+   */
   ejecutar(operador: Operador, datos: SustitucionDeFactura): Promise<{ serie: string; numero: string }> {
     const { unidadDeTrabajo, repositorio, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
@@ -40,6 +45,7 @@ export class SustituirFacturaRechazada {
         autorizacionFel: datos.autorizacionFel,
         fechaEmision: datos.fechaEmision,
       };
+      await this.exigirQueNoEsteYaRegistrada(ficha, numeracion);
       // En otro mes el documento no se toca: su mes ya pudo declararse y sus montos no cambian.
       if (enSuMes) await repositorio.sustituirNumeracion(datos.documentoId, numeracion);
       else await repositorio.anotarSustituta(datos.documentoId, numeracion);
@@ -50,6 +56,15 @@ export class SustituirFacturaRechazada {
       await this.cambiarEnLaBandeja(operador, sustituta?.autorizacion ?? ficha.autorizacionFel, datos);
       return { serie: numeracion.serie, numero: numeracion.numero };
     });
+  }
+
+  /** @throws SustitutaYaRegistrada */
+  private async exigirQueNoEsteYaRegistrada(ficha: DocumentoDeVentaFichaDto, numeracion: NumeracionSustituta) {
+    const { repositorio } = this.dependencias;
+    const clave = { tipoOTipoDte: ficha.tipoDte ?? ficha.tipo, ...numeracion };
+    const repetido = await repositorio.buscarRepetido(clave, ficha.id);
+    if (!repetido) return;
+    throw new SustitutaYaRegistrada((await repositorio.buscar(repetido.id, false))!.ficha);
   }
 
   private async cambiarEnLaBandeja(operador: Operador, anterior: string | null, datos: SustitucionDeFactura) {

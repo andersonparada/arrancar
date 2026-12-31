@@ -211,7 +211,7 @@ describe('emitir con la fecha de hoy', () => {
     const respuesta = await corregir(venta.id, { conFechaDeHoy: true });
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-    expect(respuesta.cuerpo.avisos).toEqual([expect.stringContaining('pudo nacer en el de la entrega')]);
+    expect(respuesta.cuerpo.avisos).toEqual([expect.stringContaining('el IVA queda en el mes de la entrega')]);
     const [anterior, nueva] = await solicitudesDe(venta.id);
     expect(anterior).toMatchObject({ estado: 'cancelada' });
     expect(nueva).toMatchObject({ estado: 'pendiente', reemplaza_a_id: anterior!.id, emitida: HOY });

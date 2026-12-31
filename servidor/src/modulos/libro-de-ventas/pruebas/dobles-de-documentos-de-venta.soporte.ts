@@ -127,8 +127,8 @@ export class RepositorioDeDocumentosDeVentaEnMemoria implements RepositorioDeDoc
     this.guardados.set(documento.id, { documento, estado: 'vigente', procesado: false, anulacion: null });
   }
 
-  async buscarRepetido(clave: ClaveDeDocumentoDeVenta): Promise<{ id: string } | null> {
-    const ocupan = [...this.guardados.values()].filter(ocupaSuNumero);
+  async buscarRepetido(clave: ClaveDeDocumentoDeVenta, exceptoId?: string): Promise<{ id: string } | null> {
+    const ocupan = [...this.guardados.values()].filter((g) => ocupaSuNumero(g) && g.documento.id !== exceptoId);
     const repetido = ocupan.find(({ documento }) => esElMismoDocumento(documento, clave));
     return repetido ? { id: repetido.documento.id } : null;
   }

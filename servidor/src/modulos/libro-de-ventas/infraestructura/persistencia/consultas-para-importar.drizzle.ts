@@ -1,8 +1,9 @@
-import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { ClientePorNit, ConsultasParaImportar } from '../../aplicacion/puertos/puertos-de-la-bandeja.js';
+import { ocupaSuNumero } from './documentos.restricciones-de-otro-mes.js';
 import { documentos } from './documentos.tablas.js';
 
 const TAMANO_DE_TANDA = 1000;
@@ -13,14 +14,17 @@ function tandas<T>(elementos: readonly T[]): T[][] {
   return resultado;
 }
 
-/** El documento ocupa la autorización suya y la de la factura que sustituyó a la rechazada. */
+/**
+ * El documento ocupa la autorización de la factura que vale: la sustituta o, sin ella, la suya. La rechazada que se
+ * sustituyó no se enlaza (una fila de la bandeja por documento): entra descartada (`sustituidasEnElLibro`).
+ */
 function anotarLasDeCadaUno(
   destino: Map<string, string>,
   filas: readonly { id: string; autorizacion: string | null; sustituta: string | null }[],
 ): void {
   for (const { id, autorizacion, sustituta } of filas) {
-    if (autorizacion) destino.set(autorizacion, id);
-    if (sustituta) destino.set(sustituta, id);
+    const vale = sustituta ?? autorizacion;
+    if (vale) destino.set(vale, id);
   }
 }
 
@@ -40,13 +44,32 @@ export class ConsultasParaImportarDrizzle implements ConsultasParaImportar {
         .where(
           and(
             or(inArray(documentos.autorizacionFel, tanda), inArray(documentos.sustitutaAutorizacionFel, tanda)),
-            or(
-              isNull(documentos.causaDeAnulacion),
-              inArray(documentos.causaDeAnulacion, ['fel_anulada_en_la_sat', 'rechazada_por_la_sat']),
-            ),
+            ocupaSuNumero(documentos),
           ),
         );
       anotarLasDeCadaUno(resultado, filas);
+    }
+    return resultado;
+  }
+
+  async sustituidasEnElLibro(autorizaciones: readonly string[]): Promise<Map<string, string>> {
+    const resultado = new Map<string, string>();
+    for (const tanda of tandas(autorizaciones)) {
+      const filas = await transaccionEnCurso()
+        .select({
+          autorizacion: documentos.autorizacionFel,
+          serie: documentos.sustitutaSerie,
+          numero: documentos.sustitutaNumero,
+        })
+        .from(documentos)
+        .where(
+          and(
+            inArray(documentos.autorizacionFel, tanda),
+            isNotNull(documentos.sustitutaAutorizacionFel),
+            ocupaSuNumero(documentos),
+          ),
+        );
+      for (const fila of filas) resultado.set(fila.autorizacion!, `${fila.serie}-${fila.numero}`);
     }
     return resultado;
   }

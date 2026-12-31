@@ -82,7 +82,7 @@ export class ServicioSinCobrar extends ReglaDeNegocioInfringida {
 
   constructor() {
     super(
-      'Es un servicio que todavía no se cobra y la factura sale en otro mes: consúltelo con su contador antes de emitirla.',
+      'Es un servicio que no se cobró en el mes en que se prestó y la factura sale en otro mes: consúltelo con su contador antes de emitirla.',
     );
   }
 }

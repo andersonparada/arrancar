@@ -59,7 +59,11 @@ export interface NumeracionSustituta {
 /** Guarda y recupera documentos con sus líneas; RLS limita todo a la empresa de la transacción. */
 export interface RepositorioDeDocumentosDeVenta {
   agregar(documento: DocumentoDeVenta): Promise<void>;
-  buscarRepetido(clave: ClaveDeDocumentoDeVenta): Promise<{ id: string } | null>;
+  /**
+   * El documento (distinto de `exceptoId`) que ocupa ese número o esa autorización FEL. Hasta el fin de la transacción
+   * nadie más puede preguntar por la misma autorización: registrar y anotar una sustituta no se cruzan.
+   */
+  buscarRepetido(clave: ClaveDeDocumentoDeVenta, exceptoId?: string): Promise<{ id: string } | null>;
   /** La fecha (AAAA-MM-DD) del último registro anulado por error interno que tuvo ese número o esa autorización FEL. */
   fechaDeUnRegistroAnuladoPorError(clave: ClaveDeDocumentoDeVenta): Promise<string | null>;
   /** Con `bloquear` toma la fila con `for update`: dos bajas o dos notas a la vez no se pisan. */

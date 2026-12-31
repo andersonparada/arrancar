@@ -56,3 +56,16 @@ export class CambioDeRegimenEntreMeses extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** La sustituta ya está en el Libro como otro documento (de la bandeja o a mano): sumarla aquí contaría doble. */
+export class SustitutaYaRegistrada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sustituta_ya_registrada';
+
+  constructor(documento: { serie: string | null; numero: string; fechaEmision: string }) {
+    const numero = [documento.serie, documento.numero].filter(Boolean).join('-');
+    const fecha = documento.fechaEmision.split('-').reverse().join('/');
+    super(
+      `Esa factura ya está en el Libro como el documento ${numero} del ${fecha}: anule primero ese registro y vuelva a intentarlo.`,
+    );
+  }
+}

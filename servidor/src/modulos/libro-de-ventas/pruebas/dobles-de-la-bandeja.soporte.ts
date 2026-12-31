@@ -100,10 +100,15 @@ export class RepositorioParaImportarEnMemoria implements RepositorioParaImportar
 export class ConsultasParaImportarEnMemoria implements ConsultasParaImportar {
   documentos = new Map<string, string>();
   fuera = new Set<string>();
+  sustituidas = new Map<string, string>();
   clientes = new Map<string, ClientePorNit>();
 
   async documentosQueOcupan(): Promise<Map<string, string>> {
     return this.documentos;
+  }
+
+  async sustituidasEnElLibro(): Promise<Map<string, string>> {
+    return this.sustituidas;
   }
 
   async registradasEnOtraEmpresa(): Promise<Set<string>> {

@@ -138,8 +138,15 @@ export class ImportarDteEmitidos {
       registradasEnOtraEmpresa: await consultas.registradasEnOtraEmpresa(nuevas),
       clientesPorNit: await consultas.clientesPorNit(nits),
       usuarioId: operador.usuarioId,
-      sustituidas: await this.dependencias.sustituidas.entre(operador, nuevas),
+      sustituidas: await this.sustituidasDe(operador, nuevas),
     };
+  }
+
+  /** Las que sustituyó el Libro y las que sabe Factura electrónica; la de esta última manda. */
+  private async sustituidasDe(operador: Operador, autorizaciones: string[]): Promise<Map<string, string>> {
+    const { consultas, sustituidas } = this.dependencias;
+    const delLibro = await consultas.sustituidasEnElLibro(autorizaciones);
+    return new Map([...delLibro, ...(await sustituidas.entre(operador, autorizaciones))]);
   }
 
   private async nitDeLaEmpresa(operador: Operador): Promise<string> {

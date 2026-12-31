@@ -10,7 +10,7 @@ import type { RevisionDelMes } from '../../../puertos/puertos-de-facturas.js';
 export interface DependenciasDelMes {
   porCertificar: VentasPorCertificar;
   revision: RevisionDelMes;
-  cargos: Pick<ConsultasDeDocumentos, 'cargosVigentesDelDocumento'>;
+  cargos: Pick<ConsultasDeDocumentos, 'cargosVigentesDelDocumento' | 'cobradoDespuesDelMes'>;
 }
 
 export interface EmisionPorRevisar {
@@ -41,13 +41,16 @@ export async function revisarMesDelImpuesto(
       ),
     });
     const sinCobrar = documentoDeLibroId
-      ? await debe(dependencias, documentoDeLibroId)
+      ? await noSeCobroEnElMes(dependencias, documentoDeLibroId, fechaDelImpuesto)
       : factura.pagadoCentavos < factura.totalCentavos;
     if (hayServicios && sinCobrar) throw new ServicioSinCobrar();
   }
   return avisosDeLaSustituta(fechaDelImpuesto, fechaDeEmision);
 }
 
-async function debe({ cargos }: DependenciasDelMes, documentoDeLibroId: string): Promise<boolean> {
-  return (await cargos.cargosVigentesDelDocumento(documentoDeLibroId)).some((cargo) => cargo.saldoCentavos > 0);
+/** Lo que todavía se debe o se cobró pasado el mes de la entrega. */
+async function noSeCobroEnElMes({ cargos }: DependenciasDelMes, documentoDeLibroId: string, fechaDeEntrega: string) {
+  const vigentes = await cargos.cargosVigentesDelDocumento(documentoDeLibroId);
+  if (vigentes.some((cargo) => cargo.saldoCentavos > 0)) return true;
+  return cargos.cobradoDespuesDelMes(documentoDeLibroId, fechaDeEntrega);
 }

@@ -8,15 +8,10 @@ import { CONEXIONES } from './facturacion-fel.soporte.js';
 import { MotorDePrueba, vaciarSolicitudes } from './facturacion-fel-motor.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { HOY, primerDiaDelMes } from './soporte/escenario-de-documentos.js';
-import {
-  certificadaDe,
-  rechazarEnLaSat,
-  sustituirFactura,
-  venderYCertificar,
-  type VentaCertificadaEnLaSat,
-} from './ventas-con-aceptacion.soporte.js';
+import { HOY } from './soporte/escenario-de-documentos.js';
+import { certificadaDe, sustituirFactura, type VentaCertificadaEnLaSat } from './ventas-con-aceptacion.soporte.js';
 import { trabajar } from './ventas-anular-certificada.soporte.js';
+import { MES_ANTERIOR, rechazadaDelMesPasado } from './ventas-rechazada-de-otro-mes.soporte.js';
 import { prepararConCertificador, type EscenarioConCertificador } from './ventas-con-certificador.soporte.js';
 import { crearPersona, darCaja } from './ventas-vcj8.soporte.js';
 import { autorizarVenta, VENTAS } from './ventas-y-cobros.soporte.js';
@@ -26,7 +21,6 @@ let e: EscenarioConCertificador;
 let motor: MotorDePrueba;
 let aprobador: Awaited<ReturnType<typeof crearPersona>>;
 
-const MES_ANTERIOR = primerDiaDelMes(-1);
 const PERIODO_ANTERIOR = MES_ANTERIOR.slice(0, 7);
 const PERIODO = HOY.slice(0, 7);
 const PDF = Buffer.from(
@@ -44,27 +38,6 @@ beforeAll(async () => {
   });
   await darCaja(entorno, e, { usuarioId: aprobador.id, cajaIds: [e.cajaId] });
 });
-
-/** Como si la venta se hubiera entregado y facturado el mes pasado (sin los disparadores que protegen esas fechas). */
-async function atrasarUnMes(ventaId: string): Promise<void> {
-  const certificacion = `select certificacion_id from cuentas_por_cobrar.ventas where id = '${ventaId}'`;
-  await comoPropietario(
-    `set session_replication_role = replica;
-     update libro_de_ventas.documentos set fecha_emision = '${MES_ANTERIOR}', periodo = '${MES_ANTERIOR}' where id =
-       (select documento_de_libro_id from cuentas_por_cobrar.certificaciones_fel where id = (${certificacion}));
-     update cuentas_por_cobrar.certificaciones_fel set fecha_de_emision = '${MES_ANTERIOR}',
-       emitido_en = '${MES_ANTERIOR}T12:00:00-06:00', certificado_en = '${MES_ANTERIOR}T12:00:00-06:00' where id = (${certificacion});
-     update cuentas_por_cobrar.ventas set fecha = '${MES_ANTERIOR}', fecha_de_entrega = '${MES_ANTERIOR}' where id = '${ventaId}';`,
-    [],
-  );
-}
-
-async function rechazadaDelMesPasado(): Promise<VentaCertificadaEnLaSat> {
-  const venta = await venderYCertificar(e, motor);
-  await atrasarUnMes(venta.ventaId);
-  await rechazarEnLaSat(e, venta.id);
-  return venta;
-}
 
 const libroDe = async (periodo: string) =>
   (await e.cuenta.propietario.get(`/api/libro-de-ventas/libro/${periodo}`)).cuerpo;
@@ -106,7 +79,7 @@ describe('sustituir en otro mes', () => {
   let venta: VentaCertificadaEnLaSat;
 
   it('emite la sustituta sin mover el documento del Libro ni sumar el IVA otra vez', async () => {
-    venta = await rechazadaDelMesPasado();
+    venta = await rechazadaDelMesPasado(e, motor);
     const antes = await libroDe(PERIODO);
 
     const respuesta = await sustituirFactura(e, venta.ventaId);
@@ -129,13 +102,14 @@ describe('sustituir en otro mes', () => {
     expect(actual.deOtroMes.join(' ')).toContain('no se suma en este mes');
     expect(actual.resumen).toEqual(antes.resumen);
     const cuadre = (await e.cuenta.propietario.get(`/api/libro-de-ventas/cuadre/${PERIODO}`)).cuerpo;
-    expect(cuadre.deOtroMes.join(' ')).toContain('Sobra IVA');
+    // La SAT todavía no se ha importado: no se afirma que la sustituta esté allá.
+    expect(cuadre.deOtroMes.join(' ')).toContain('no aparece vigente');
   });
 });
 
 describe('la sustituta hecha por fuera', () => {
   it('queda como factura transcrita y deja de pedir atención', async () => {
-    const venta = await rechazadaDelMesPasado();
+    const venta = await rechazadaDelMesPasado(e, motor);
     const autorizacion = randomUUID();
 
     const respuesta = await e.dueno.post(`${VENTAS}/${venta.ventaId}/sustituta-externa`, {
@@ -158,7 +132,7 @@ describe('la sustituta hecha por fuera', () => {
 
 describe('anular la venta rechazada', () => {
   it('con la mercadería de vuelta anula sin pedirle nada al certificador', async () => {
-    const venta = await rechazadaDelMesPasado();
+    const venta = await rechazadaDelMesPasado(e, motor);
     expect((await facturaDe(venta.ventaId)).acciones).toMatchObject({ anular: true, cerrarSinFactura: true });
     const autorizacionId = await autorizarVenta(
       { ...e, usuarioDelEncargado: aprobador.usuario },
@@ -190,7 +164,7 @@ describe('cerrar con motivo', () => {
   let venta: VentaCertificadaEnLaSat;
 
   it('nadie se lo autoriza solo si no es el dueño nombrado', async () => {
-    venta = await rechazadaDelMesPasado();
+    venta = await rechazadaDelMesPasado(e, motor);
     const sinNadie = await cerrar(venta.ventaId, undefined);
     expect(sinNadie.estado, JSON.stringify(sinNadie.cuerpo)).toBeGreaterThanOrEqual(400);
   });
