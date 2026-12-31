@@ -11,6 +11,7 @@ import { aCantidad, aCentavos, deCentavos, dividir } from '../../dominio/decimal
 import { esperadoDeLoQueSalio } from '../../dominio/reportes/esperado-contra-real.js';
 import { consumosDeOrden, perdidasDeOrden } from './consumos.tablas.js';
 import { productoDelLote } from './nombres-de-productos.consulta.js';
+import { productosDeLaFicha } from './productos-de-la-ficha.consulta.js';
 import { ordenes } from './ordenes.tablas.js';
 import { recetas } from './recetas.tablas.js';
 import { versiones } from './versiones.tablas.js';
@@ -90,6 +91,15 @@ const esperadoDe = (orden: typeof ordenes.$inferSelect): number =>
     esperadoCentavos: Number(aCentavos(orden.costoEsperado ?? '0')),
   });
 
+/** Con varios productos: si al guardar lo de poco valor ya valía más que todo el lote. */
+async function sobrantesSobreElCosto(orden: typeof ordenes.$inferSelect): Promise<boolean> {
+  if (orden.rinde !== 'varios') return false;
+  const { rows } = await transaccionEnCurso().execute<{ sobre: boolean }>(sql`
+    select coalesce(sum(valor_de_reparto), 0) > ${orden.costoTotal ?? '0'}::numeric as sobre
+      from produccion.productos_de_orden where orden_id = ${orden.id} and clase = 'subproducto'`);
+  return rows[0]!.sobre;
+}
+
 async function costosDe(orden: typeof ordenes.$inferSelect) {
   const total = orden.costoTotal ?? '0';
   const salieron = aCantidad(orden.cantidadProducida ?? '0') + aCantidad(orden.cantidadDanada);
@@ -102,13 +112,14 @@ async function costosDe(orden: typeof ordenes.$inferSelect) {
     costoDeInsumos: orden.costoDeInsumos ?? '0',
     costoTotal: total,
     // Lo que debió costar lo que salió, como en el reporte «esperado contra real».
-    costoEsperado: deCentavos(BigInt(esperadoDe(orden))),
+    costoEsperado: orden.rinde === 'varios' ? (orden.costoEsperado ?? '0') : deCentavos(BigInt(esperadoDe(orden))),
     costoPorUnidad: porUnidad(aCentavos(total)),
     cambiosPuestosAlDia: deCentavos(puestos),
     costoActual: deCentavos(actual),
     costoActualPorUnidad: porUnidad(actual),
     // Lo anulado deshizo sus movimientos: no queda nada que poner al día.
     porPonerAlDia: deCentavos(orden.estado === 'terminada' ? pendiente : 0n),
+    sobrantesValenMasQueElLote: await sobrantesSobreElCosto(orden),
   };
 }
 
@@ -122,6 +133,8 @@ export async function fichaDeOrden(id: string): Promise<OrdenDto | null> {
     ...receta,
     ...nombres,
     ...{ id: orden.id, anio: orden.anio, numero: orden.numero, fecha: orden.fecha, estado: orden.estado },
+    rinde: orden.rinde,
+    productos: await productosDeLaFicha(id),
     ...{ bodegaDeInsumosId: orden.bodegaDeInsumosId, bodegaDeProductoId: orden.bodegaDeProductoId },
     cantidadPreparada: orden.cantidadPreparada,
     cantidadProducida: orden.cantidadProducida ?? '0',

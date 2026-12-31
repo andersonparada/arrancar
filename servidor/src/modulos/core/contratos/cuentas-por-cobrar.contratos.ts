@@ -271,6 +271,14 @@ declare module './mediador.contratos.js' {
      * §7.5). Lo ya vendido no cambia: cada línea guardó la suya. Con `aplicar: false` (quien lo pide no puede editar
      * productos) solo responde cuáles faltan.
      */
+    /**
+     * El precio de venta de cada artículo que tiene **un solo** producto activo de precio fijo; los demás no vienen.
+     * Solo lee: Producción reparte con él el costo de lo que da varios productos.
+     */
+    'cuentas-por-cobrar.precios_de_articulos': {
+      datos: { articuloIds: string[] };
+      respuesta: { precios: Array<{ articuloId: string; precio: string; claseFiscal: 'gravada' | 'exenta' }> };
+    };
     'cuentas-por-cobrar.cambiar_descarga_de_producto': {
       datos: { articuloId: string; descarga: 'existencia' | 'receta'; aplicar: boolean };
       /** Los nombres de los que cambiaron o faltan por cambiar. */

@@ -11,6 +11,7 @@ import type { RepositorioDeCostos } from '../../puertos/repositorio-de-costos.js
 import type { ConsultasDeOrdenes } from '../../puertos/consultas-de-ordenes.js';
 import type { ConsultasDeRecetas } from '../../puertos/consultas-de-recetas.js';
 import type { InventarioParaOrdenes } from '../../puertos/inventario-para-ordenes.js';
+import type { MercadoDelLote } from '../../puertos/mercado-del-lote.js';
 import type { LectorDePoliticaDeProduccion } from '../../puertos/politica-de-produccion.js';
 import type { RepositorioDeOrdenes } from '../../puertos/repositorio-de-ordenes.js';
 
@@ -28,6 +29,7 @@ export interface DependenciasDeOrdenes {
   recetas: ConsultasDeRecetas;
   inventario: InventarioParaOrdenes;
   politica: LectorDePoliticaDeProduccion;
+  mercado: MercadoDelLote;
   costos: RepositorioDeCostos;
   fechas: FechasAbiertas;
   diferencias: RegistrarDiferenciasDeCosto;

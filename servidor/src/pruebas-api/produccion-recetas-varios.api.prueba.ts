@@ -117,7 +117,7 @@ describe('guardar y publicar', () => {
     expect((await propietario().delete(`${RECETAS}/${receta.id}`)).estado).toBe(204);
   });
 
-  it('no se hace al vender ni se cambia de forma, y todavía no se anota por lote', async () => {
+  it('no se hace al vender ni se cambia de forma, y se ofrece anotar su lote', async () => {
     const { receta, leche, productos } = await queseria();
     const alVender = { ...deVarios({ base: leche, productos }), seHace: 'al_vender' };
     expect((await propietario().post(RECETAS, alVender)).cuerpo.error.codigo).toBe('receta_invalida');
@@ -126,9 +126,13 @@ describe('guardar y publicar', () => {
     const forma = await propietario().post(`${RECETAS}/${receta.id}/cambiar-forma`);
     expect(forma.cuerpo.error.codigo).toBe('receta_de_varios_productos');
     const propuesta = `/api/produccion/ordenes/propuesta?recetaId=${receta.id}&fecha=2026-03-02`;
-    expect((await propietario().get(propuesta)).cuerpo.error.codigo).toBe('lote_de_varios_no_disponible');
+    const { cuerpo } = await propietario().get(propuesta);
+    expect(cuerpo).toMatchObject({ rinde: 'varios', preparada: '100.0000', venceEl: null });
+    expect(cuerpo.productos.map((p: { articuloId: string }) => p.articuloId)).toEqual(
+      productos.map((p) => p.articuloId),
+    );
     const paraAnotar = (await propietario().get('/api/produccion/ordenes/para-anotar')).cuerpo;
-    expect(paraAnotar.recetas.map((r: { id: string }) => r.id)).not.toContain(receta.id);
+    expect(paraAnotar.recetas.map((r: { id: string }) => r.id)).toContain(receta.id);
   });
 });
 

@@ -21,14 +21,14 @@ export function revisarTanda(tanda: SalidaDeLaTanda): void {
 }
 
 /** Con «Se perdió todo» nada va al costo; si salió algo, algo tuvo que usarse. */
-export function revisarLoGastado(tanda: SalidaDeLaTanda, consumos: readonly Consumo[]): void {
+export function revisarLoGastado(salioAlgo: boolean, consumos: readonly Consumo[]): void {
   if (consumos.length === 0) throw new LoteMalEscrito('Anote lo que se usó.');
   if (consumos.length > MAXIMO_DE_CONSUMOS) {
     throw new LoteMalEscrito(`Un lote admite hasta ${MAXIMO_DE_CONSUMOS} renglones de ingredientes.`);
   }
   const usoAlgo = consumos.some((consumo) => consumo.usada > 0n);
-  if (salieron(tanda) === 0n && usoAlgo) {
+  if (!salioAlgo && usoAlgo) {
     throw new LoteMalEscrito('Si se perdió todo, los ingredientes se anotan como perdidos.');
   }
-  if (salieron(tanda) > 0n && !usoAlgo) throw new LoteMalEscrito('Anote lo que se usó en lo que salió.');
+  if (salioAlgo && !usoAlgo) throw new LoteMalEscrito('Anote lo que se usó en lo que salió.');
 }

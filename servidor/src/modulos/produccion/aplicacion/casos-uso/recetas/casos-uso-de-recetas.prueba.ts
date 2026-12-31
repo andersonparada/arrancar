@@ -92,7 +92,7 @@ describe('crear y publicar una receta', () => {
     doble.inventario.medir = async (_o, renglones) =>
       renglones.map(({ articuloId }) => ({
         ...{ articuloId, unidadBaseId: 'base', manejaLotes: false, manejaVencimiento: false, hayExistencia: false },
-        ...{ cantidadBase: '0.0000', costoUnitario: '0' },
+        ...{ cantidadBase: '0.0000', costoUnitario: '0', masaEnLibras: null },
       }));
 
     await expect(crear({ version: diminuta })).rejects.toMatchObject({ codigo: 'ingrediente_muy_pequeno' });

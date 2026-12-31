@@ -12,6 +12,7 @@ import { CambiarDescargaPorReceta } from '../aplicacion/casos-uso/productos/camb
 import { CrearProducto } from '../aplicacion/casos-uso/productos/crear-producto.js';
 import { EliminarProducto } from '../aplicacion/casos-uso/productos/eliminar-producto.js';
 import { ListarProductos } from '../aplicacion/casos-uso/productos/listar-productos.js';
+import { PreciosDeArticulos } from '../aplicacion/casos-uso/productos/precios-de-articulos.js';
 import { ObtenerProducto } from '../aplicacion/casos-uso/productos/obtener-producto.js';
 import { VenderSinControlDeExistencia } from '../aplicacion/casos-uso/productos/vender-sin-control.js';
 import { VincularArticulo } from '../aplicacion/casos-uso/productos/vincular-articulo.js';
@@ -74,11 +75,20 @@ function atenderCambiosDeReceta(dependencias: Dependencias): void {
   );
 }
 
+/** Con lo que Producción reparte el costo de lo que da varios productos. */
+function atenderPreguntaDePrecios(dependencias: Dependencias): void {
+  const precios = new PreciosDeArticulos(dependencias);
+  mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.precios_de_articulos', (datos, operador) =>
+    precios.ejecutar(operador, datos),
+  );
+}
+
 /** Raíz de composición de los productos: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeProductos() {
   const dependencias = dependenciasDeProductos();
   const casos = casosDeUso(dependencias);
   atenderCambiosDeReceta(dependencias);
+  atenderPreguntaDePrecios(dependencias);
   const controlador = new ProductosControlador(casos, dependencias.recetasAlMomento);
   return rutasProductos(controlador, intercambioDeProductos(casos, dependencias));
 }

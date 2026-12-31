@@ -22,7 +22,6 @@ const aOrden = (fila: typeof ordenes.$inferSelect): Orden => {
   const { fechaDeAnulacion: _f, anuladoEn: _en, anuladoPor: _por, motivoDeAnulacion: _m, ...orden } = resto;
   return {
     ...orden,
-    cantidadProducida: orden.cantidadProducida ?? '0',
     costoDeInsumos: orden.costoDeInsumos ?? '0',
     costoTotal: orden.costoTotal ?? '0',
     costoEsperado: orden.costoEsperado ?? '0',
@@ -33,6 +32,7 @@ const aProducto = (fila: typeof productosDeOrden.$inferSelect): ProductoDeOrden 
   ...{ articuloId: fila.articuloId, unidadId: fila.unidadId, clase: fila.clase, costo: fila.costo },
   ...{ cantidadBuena: fila.cantidadBuena, cantidadDanada: fila.cantidadDanada },
   ...{ loteId: fila.loteId, venceEl: fila.venceEl, movimientoId: fila.movimientoId },
+  ...{ precioUsado: fila.precioUsado, origenDelPrecio: fila.origenDelPrecio, valorDeReparto: fila.valorDeReparto },
 });
 
 const aConsumo = (fila: FilaDeConsumo): ConsumoGuardado => ({

@@ -24,6 +24,16 @@ export const configuracionDeProduccion: DefinicionConfiguracion[] = [
     publica: false,
   }),
   definirConfiguracion({
+    clave: 'produccion.lotes.puntos_de_aprovechamiento',
+    descripcion:
+      'En un lote que da varios productos y todo se pesa, desde cuántos puntos de diferencia con lo que normalmente ' +
+      'se aprovecha se pregunta qué pasó. Con 0 se pregunta siempre; vacío, nunca.',
+    esquema: z.number().min(0).max(100).nullable(),
+    predeterminado: 3,
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+  }),
+  definirConfiguracion({
     clave: 'produccion.lotes.codigo_automatico',
     descripcion: 'Con sí, el código de cada lote se pone solo; con no, se escribe al anotarlo.',
     esquema: z.boolean(),

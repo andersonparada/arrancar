@@ -4,11 +4,8 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { PeriodoDeReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import type { ClaseDeProducto } from '../../dominio/productos.js';
 import { repartirDiferencia, type ProductoConCosto } from '../../dominio/reparto-de-diferencia.js';
+import { PUESTO_AL_DIA } from './costo-vigente.sql.js';
 import { filasDe, terminadosEn } from './filas-de-reporte.js';
-
-/** Lo que cambió el costo de lo que ya entró de `p` (los movimientos de valor sobre su entrada). */
-const PUESTO_AL_DIA = sql`coalesce((select sum(m.costo_total + m.monto_a_resultados) from inventarios.movimientos m
-    where m.movimiento_de_origen_id = p.movimiento_id and m.tipo = 'valor' and m.vigente), 0)`;
 
 /** Las diferencias del lote `o`; con `pendientes`, solo las que faltan por poner al día. */
 const diferencias = (pendientes: boolean) => sql`coalesce((select sum(d.monto) from produccion.diferencias_de_costo d

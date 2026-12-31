@@ -1,3 +1,5 @@
+import type { ClaseDeProducto } from '../../dominio/productos.js';
+import type { Rinde } from '../../dominio/receta.js';
 export interface BodegaDeCapturaDto {
   id: string;
   nombre: string;
@@ -13,6 +15,7 @@ export interface RecetaParaAnotarDto {
   id: string;
   nombre: string;
   articuloNombre: string;
+  rinde: Rinde;
 }
 
 /** Lo que se puede elegir al anotar un lote. */
@@ -34,15 +37,31 @@ export interface OpcionDeIngredienteDto {
   principal: boolean;
 }
 
+/** Un producto que suele salir de una receta que da varios. */
+export interface ProductoPropuestoDto {
+  articuloId: string;
+  articuloNombre: string;
+  unidadId: string;
+  unidadNombre: string;
+  clase: ClaseDeProducto;
+  llevaVencimiento: boolean;
+  venceEl: string | null;
+}
+
 export interface PropuestaDeLoteDto {
   recetaId: string;
+  rinde: Rinde;
   fecha: string;
   /** Para cuántos se calculó. */
   preparada: string;
   rendimiento: string;
   unidadNombre: string;
   preparacion: string | null;
-  ingredientes: { renglonId: string; nombre: string; opciones: OpcionDeIngredienteDto[] }[];
+  ingredientes: { renglonId: string; nombre: string; esBase: boolean; opciones: OpcionDeIngredienteDto[] }[];
+  /** Vacío con un solo producto. */
+  productos: ProductoPropuestoDto[];
+  /** Con varios productos y bodega elegida: lo que hay de la materia prima, en la unidad base de cada opción. */
+  enBodega: { articuloId: string; cantidad: string }[];
   /** Nulo si la empresa no suma sueldos ni gas, o si quien anota no ve costos. */
   gastos: { manoDeObra: string; gastosIndirectos: string } | null;
   pideCodigoDeLote: boolean;

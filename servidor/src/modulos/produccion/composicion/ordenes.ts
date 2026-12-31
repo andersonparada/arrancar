@@ -16,6 +16,7 @@ import { DeshacedorDeActualizaciones } from '../aplicacion/casos-uso/costos/desh
 import { RegistrarDiferenciasDeCosto } from '../aplicacion/casos-uso/costos/registrar-diferencias.js';
 import { PreguntaDeCostosEnConfiguracion } from '../infraestructura/pregunta-de-costos-en-configuracion.js';
 import { dependenciasDeCostos } from './costos.js';
+import { MercadoDelLoteEnMediador } from '../infraestructura/mercado-en-mediador.js';
 import { OrdenesControlador } from '../http/ordenes.controlador.js';
 import { rutasOrdenes } from '../http/ordenes.rutas.js';
 import { InventarioDeOrdenesEnMediador } from '../infraestructura/inventario-de-ordenes-en-mediador.js';
@@ -39,6 +40,7 @@ function dependenciasDeOrdenes(): DependenciasDeOrdenes {
     recetas: new ConsultasDeRecetasDrizzle(),
     inventario: new InventarioDeOrdenesEnMediador(),
     politica: new PoliticaDeProduccionEnConfiguracion(),
+    mercado: new MercadoDelLoteEnMediador(),
   };
 }
 

@@ -67,8 +67,8 @@ describe('lo del lote', () => {
   it('el producto dañado pide causa; si se perdió todo, nada va al costo', () => {
     expect(() => revisarTanda({ ...tanda, danada: 1n })).toThrow('por qué se dañó');
     expect(() => revisarTanda({ ...tanda, preparada: 0n })).toThrow('para cuántos');
-    expect(() => revisarLoGastado({ ...tanda, producida: 0n }, [consumo()])).toThrow('se anotan como perdidos');
-    expect(() => revisarLoGastado(tanda, [consumo({ usada: 0n, perdida: 1n })])).toThrow('lo que se usó');
-    expect(() => revisarLoGastado(tanda, [])).toThrow('lo que se usó');
+    expect(() => revisarLoGastado(false, [consumo()])).toThrow('se anotan como perdidos');
+    expect(() => revisarLoGastado(true, [consumo({ usada: 0n, perdida: 1n })])).toThrow('lo que se usó');
+    expect(() => revisarLoGastado(true, [])).toThrow('lo que se usó');
   });
 });

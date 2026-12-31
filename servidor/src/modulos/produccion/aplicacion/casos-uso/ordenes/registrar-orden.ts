@@ -1,15 +1,15 @@
 import { createHash } from 'node:crypto';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { deCantidad, deCentavos } from '../../../dominio/decimales.js';
 import { ClaveDeCapturaRepetida } from '../../errores.js';
 import type { OrdenDto, PermisosDePerdidas, SolicitudDeOrden, VistaDeOrdenes } from '../../dto/orden.dto.js';
-import type { Orden, ProductoDeOrden } from '../../puertos/repositorio-de-ordenes.js';
 import { anotarPerdidas } from './anotar-perdidas.js';
+import { ordenDe, productosDe, repartirElCosto } from './armar-la-orden.js';
 import { CORRELATIVO_DE_ORDENES, type DependenciasDeOrdenes } from './dependencias-de-ordenes.js';
 import { eventoDeOrdenTerminada } from './evento-de-orden-terminada.js';
-import { MovedorDeExistencias, type Entrada, type Movimientos, type Salida } from './mover-existencias.js';
-import { PreparadorDeLote, type LotePreparado, type PedidoDeLote } from './preparar-lote.js';
+import type { LotePreparado, PedidoDeLote } from './lote-preparado.js';
+import { MovedorDeExistencias, type Movimientos, type Salida } from './mover-existencias.js';
+import { PreparadorDeLote } from './preparar-lote.js';
 import { ordenParaVer } from './recortar-orden.js';
 
 export interface PedidoDeRegistro extends PedidoDeLote {
@@ -21,52 +21,10 @@ export interface OrdenRegistrada {
   avisos: string[];
 }
 
-interface Hecho {
-  movimientos: Movimientos;
-  salida: Salida;
-  entrada: Entrada | null;
-  huella: string;
-}
-
-const huellaDe = ({ claveDeCaptura: _clave, ...contenido }: SolicitudDeOrden) =>
-  createHash('sha256').update(JSON.stringify(contenido)).digest('hex');
-
-function ordenDe({ movimientos, salida, entrada, huella }: Hecho): Orden {
-  const { lote, ordenId, numero, anio } = movimientos;
-  const { solicitud, version, tanda, gastos } = lote;
-  return {
-    ...{ id: ordenId, anio, numero, claveDeCaptura: solicitud.claveDeCaptura, huellaDeCaptura: huella },
-    ...{ versionId: version.id, fecha: solicitud.fecha },
-    bodegaDeInsumosId: solicitud.bodegaDeInsumosId,
-    bodegaDeProductoId: solicitud.bodegaDeProductoId,
-    cantidadPreparada: deCantidad(tanda.preparada),
-    cantidadProducida: deCantidad(tanda.producida),
-    cantidadDanada: deCantidad(tanda.danada),
-    manoDeObra: deCentavos(gastos.manoDeObra),
-    gastosIndirectos: deCentavos(gastos.gastosIndirectos),
-    costoDeInsumos: deCentavos(salida.costo),
-    costoTotal: deCentavos(salida.costo + gastos.manoDeObra + gastos.gastosIndirectos),
-    costoEsperado: lote.costoEsperado,
-    loteId: entrada?.loteId ?? null,
-    venceEl: entrada?.venceEl ?? null,
-    documentoDeSalidaId: salida.documentoId,
-    documentoDeEntradaId: entrada?.documentoId ?? null,
-    diferenciaConfirmada: solicitud.diferenciaConfirmada,
-    notaDeDiferencia: solicitud.notaDeDiferencia,
-    estado: 'terminada',
-  };
-}
-
-/** Lo que dio el lote: nada si se perdió todo. */
-function productosDe({ receta, version }: LotePreparado, orden: Orden, entrada: Entrada | null): ProductoDeOrden[] {
-  if (!entrada) return [];
-  const { cantidadProducida: cantidadBuena, cantidadDanada, costoTotal: costo, loteId, venceEl } = orden;
-  return [
-    {
-      ...{ articuloId: receta.articuloId, unidadId: version.unidadId, clase: 'principal' as const },
-      ...{ cantidadBuena, cantidadDanada, costo, loteId, venceEl, movimientoId: entrada.movimientoId },
-    },
-  ];
+/** Sin productos en un lote de un solo producto el resumen es el de siempre. */
+function huellaDe({ claveDeCaptura: _clave, productos, ...contenido }: SolicitudDeOrden): string {
+  const enviado = productos?.length ? { ...contenido, productos } : contenido;
+  return createHash('sha256').update(JSON.stringify(enviado)).digest('hex');
 }
 
 export class RegistrarOrden {
@@ -97,29 +55,36 @@ export class RegistrarOrden {
 
   private async registrar(pedido: PedidoDeRegistro, huella: string): Promise<OrdenRegistrada> {
     const { correlativos, repositorio, publicadorDeEventos } = this.dependencias;
-    const { operador, vista, permisos } = pedido;
+    const { operador, vista } = pedido;
     const lote: LotePreparado = await this.preparador.preparar(pedido);
     const { numero, anio } = await correlativos.siguiente(CORRELATIVO_DE_ORDENES, lote.solicitud.fecha);
     const movimientos = { operador, lote, ordenId: Identificador.nuevo().valor, numero, anio };
-    const salida = await this.movedor.sacar(movimientos);
-    const costoTotal = salida.costo + lote.gastos.manoDeObra + lote.gastos.gastosIndirectos;
-    const entrada = await this.movedor.meter(movimientos, costoTotal);
-    const conLote = { loteId: entrada?.loteId ?? null, permisos };
-    const perdidas = await anotarPerdidas(this.dependencias, movimientos, conLote);
-    const orden = ordenDe({ movimientos, salida, entrada, huella });
+    const { salida, entrada, costoTotal, avisos: delReparto } = await this.mover(movimientos);
+    const conEntrada = { entrada, permisos: pedido.permisos };
+    const perdidas = await anotarPerdidas(this.dependencias, movimientos, conEntrada);
     const nueva = {
-      orden,
-      productos: productosDe(lote, orden, entrada),
+      orden: ordenDe({ movimientos, salida, costoTotal, entrada, huella }),
+      productos: productosDe(lote, entrada),
       consumos: salida.consumos,
       ajusteIds: perdidas.map((perdida) => perdida.ajusteId),
     };
     await repositorio.agregar(nueva, operador.empresaId);
     await publicadorDeEventos.publicar([eventoDeOrdenTerminada(operador, nueva, { salida, entrada })]);
     await this.anotarLoQueYaCambio(operador, salida);
-    // Los avisos de una pérdida hablan de IVA: quien no ve costos no los recibe.
-    const dePerdidas = vista.verCostos ? perdidas.flatMap((perdida) => perdida.avisos) : [];
-    const avisos = [...new Set([...lote.gastos.avisos, ...dePerdidas])];
+    // Los avisos del reparto y de una pérdida hablan de dinero: quien no ve costos no los recibe.
+    const deDinero = vista.verCostos ? [...delReparto, ...perdidas.flatMap((perdida) => perdida.avisos)] : [];
+    const avisos = [...new Set([...lote.gastos.avisos, ...deDinero])];
     return { orden: await this.ficha(nueva.orden.id, vista), avisos };
+  }
+
+  /** Sale lo usado, se reparte lo que costó y entra lo que se hizo. */
+  private async mover(movimientos: Movimientos) {
+    const salida = await this.movedor.sacar(movimientos);
+    const { gastos } = movimientos.lote;
+    const costoTotal = salida.costo + gastos.manoDeObra + gastos.gastosIndirectos;
+    const { costos, avisos } = repartirElCosto(movimientos.lote, costoTotal);
+    const entrada = await this.movedor.meter(movimientos, costos);
+    return { salida, entrada, costoTotal, avisos };
   }
 
   /** Un lote con fecha anterior puede llegar después de un flete que ya le toca su parte. */

@@ -95,6 +95,7 @@ export class InventarioDeRecetasEnMemoria {
       ...{ articuloId, unidadBaseId: 'base', manejaLotes: false, manejaVencimiento: false, hayExistencia: false },
       cantidadBase: cantidad,
       costoUnitario: this.costos.get(articuloId) ?? '0',
+      masaEnLibras: null as string | null,
     }));
   }
 

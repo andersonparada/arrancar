@@ -15,6 +15,10 @@ export class PoliticaDeProduccionEnConfiguracion implements LectorDePoliticaDePr
         'produccion.lotes.diferencia_que_pide_explicacion',
         destino,
       ),
+      puntosDeAprovechamiento: await lector.obtener<number | null>(
+        'produccion.lotes.puntos_de_aprovechamiento',
+        destino,
+      ),
       codigoAutomatico: await lector.obtener<boolean>('produccion.lotes.codigo_automatico', destino),
     };
   }

@@ -12,6 +12,8 @@ export interface ConsultasDeOrdenes {
   /** La receta y las bodegas del último lote anotado que se ve; `null` si no hay ninguno. */
   ultimaCaptura(): Promise<UltimaCapturaDto | null>;
   nombresDeArticulos(ids: readonly string[]): Promise<Map<string, string>>;
+  /** Lo que hay de un artículo en una bodega, en su unidad base. */
+  existenciaEn(bodegaId: string, articuloId: string): Promise<string>;
   loteDelMovimiento(movimientoId: string): Promise<string | null>;
   /** Los lotes sin anular hechos hasta esa fecha que tienen una pérdida rechazada. */
   conPerdidaRechazada(hasta: string): Promise<Array<{ numero: number; anio: number }>>;
