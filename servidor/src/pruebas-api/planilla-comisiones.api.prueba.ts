@@ -126,3 +126,67 @@ describe('sueldo por mes con comisión y la opción apagada (PL-COM-b)', () => {
     expect(JSON.stringify(reporte.cuerpo)).toContain('166.67');
   });
 });
+
+describe('el finiquito de quien gana comisión (DET-5B)', () => {
+  it('suma la sexta parte de la comisión anotada y, sin la historia completa, pide un motivo para aprobar', async () => {
+    const puesto = await cuenta.propietario.post('/api/planilla/puestos', datosDePuesto(4, SIN_SALARIO));
+    const persona = await prepararPlanilla(cuenta, { condicion: { puestoId: puesto.cuerpo.id } });
+    const aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Revisora',
+      apellidos: 'Finiquito',
+      permisos: [...PERMISOS_DE_PAGOS, 'planilla.planillas.aprobar', 'planilla.montos.ver'],
+    });
+    const calcularYAprobar = async (planillaId: string, motivos: object) => {
+      const calculo = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planillaId}/calcular`, {});
+      expect(calculo.estado, JSON.stringify(calculo.cuerpo)).toBe(200);
+      return aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, motivos);
+    };
+    const motivos = { motivoBajoMinimo: 'Acuerdo de prueba' };
+    // Entró en 2025 y el sistema solo tiene la semana de marzo: la historia de sus comisiones está incompleta.
+    await comoPropietario(
+      `update planilla.relaciones_laborales set fecha_de_inicio = '2025-06-02', antiguedad_desde = '2025-06-02'
+        where trabajador_id = $1`,
+      [persona.trabajadorId],
+    );
+    await anotar(comision('0'), persona.trabajadorId);
+    const ordinaria = await cuenta.propietario.post(RUTA_DE_PLANILLAS, {
+      grupoDePagoId: persona.grupoDePagoId,
+      ...semana(0),
+    });
+    const pagada = await calcularYAprobar(ordinaria.cuerpo.id, motivos);
+    expect(pagada.estado, JSON.stringify(pagada.cuerpo)).toBe(200);
+    await cuenta.propietario.post(`/api/planilla/trabajadores/${persona.trabajadorId}/terminar`, {
+      confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
+      fechaDeFin: '2026-03-06',
+      causaDeFin: 'renuncia',
+    });
+    await anotar(comision('400'), persona.trabajadorId);
+    const finiquito = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {
+      grupoDePagoId: persona.grupoDePagoId,
+      desde: '2026-03-06',
+      hasta: '2026-03-06',
+    });
+
+    const sinMotivo = await calcularYAprobar(finiquito.cuerpo.id, motivos);
+
+    expect(sinMotivo.cuerpo.error?.codigo, JSON.stringify(sinMotivo.cuerpo)).toBe('motivo_de_comision_requerido');
+    const lineas = await comoPropietario<{ clave: string; monto: number }>(
+      `select c.clave_de_sistema as clave, round(l.monto * 100)::int as monto
+         from planilla.lineas_de_recibo l join planilla.recibos r on r.id = l.recibo_id
+         join planilla.conceptos c on c.id = l.concepto_id where r.planilla_id = $1`,
+      [finiquito.cuerpo.id],
+    );
+    expect(lineas).toEqual(
+      expect.arrayContaining([
+        { clave: 'comision', monto: 60_000 },
+        { clave: 'septimo_de_comision', monto: 10_000 },
+      ]),
+    );
+    const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${finiquito.cuerpo.id}/aprobar`, {
+      ...motivos,
+      motivoComision: 'La persona entró hace poco al sistema',
+    });
+    expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+  });
+});

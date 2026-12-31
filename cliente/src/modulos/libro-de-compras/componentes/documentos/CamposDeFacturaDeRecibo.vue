@@ -16,7 +16,7 @@ const edicion = defineModel<EdicionDeFactura>({ required: true });
       :opciones="OPCIONES_DE_TIPO_DE_FACTURA"
       :error="errores.tipoDte"
     />
-    <CampoTexto v-model="edicion.serie" etiqueta="Serie" :error="errores.serie" sin-correccion />
+    <CampoTexto v-model="edicion.serie" etiqueta="Serie" requerido :error="errores.serie" sin-correccion />
     <CampoTexto v-model="edicion.numero" etiqueta="Número" requerido :error="errores.numero" sin-correccion />
     <CampoTexto
       v-model="edicion.autorizacionFel"

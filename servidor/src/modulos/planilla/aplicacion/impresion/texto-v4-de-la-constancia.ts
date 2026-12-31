@@ -63,7 +63,10 @@ function deAniosAnteriores({ diasGozadosDeAniosCumplidos: gozados, diasPendiente
 function deLasVacaciones(computo: ComputoDeFiniquitoDto): string {
   const derecho = `Por ese tiempo le tocan ${dias(computo.diasDeDerecho)} de vacaciones; de este año de servicio ya gozó ${dias(computo.diasGozados)}${deAniosAnteriores(computo)}.`;
   if (computo.diasPagados === null) return derecho;
-  return `${derecho} Se le pagan ${dias(computo.diasPagados)} a ${elValorPorDia(computo)}.`;
+  const pagados = `${derecho} Se le pagan ${dias(computo.diasPagados)}`;
+  // Con comisiones, cada año va con el promedio de la ventana de su aniversario (CT art. 134).
+  if (computo.cuentaPorAnio) return `${pagados}: ${computo.cuentaPorAnio}.`;
+  return `${pagados} a ${elValorPorDia(computo)}.`;
 }
 
 /** Los días que se cuentan y con qué salario. */

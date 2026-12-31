@@ -15,6 +15,7 @@ import {
 import { numeroDeTexto } from '../dinero.js';
 import { aniosAnteriores, repartirGoces, type RepartoDeVacaciones } from './anios-de-servicio.js';
 import { diasDelRango, ultimoAniversario } from './fechas.js';
+import { ganaComision } from './comisiones-de-la-ventana.js';
 import { huellaDeGoces } from './huella-de-goces.js';
 import { saldoQueCubre } from './saldo-inicial.js';
 import {
@@ -24,6 +25,7 @@ import {
   ventanaDeVacaciones,
   type SalarioDiario,
 } from './salario-de-vacaciones.js';
+import { diarioPromedio, valorarPorAniversario, type ValorDeLasVacaciones } from './vacaciones-por-aniversario.js';
 import type { ComputoDeFiniquito, EntradaDeFiniquito, SaldoInicialDeFiniquito } from './tipos.js';
 
 /** Lo que salió de calcular las vacaciones, para armar su cómputo. */
@@ -39,6 +41,9 @@ interface VacacionesCalculadas {
   ventana: Periodo;
   diario: SalarioDiario;
   calculado: number;
+  /** El diario que se guarda: el de la ventana o, repartido por año, el promedio de lo pagado. */
+  salarioUsado: Fraccion;
+  valor: ValorDeLasVacaciones | null;
   provisionado: number;
   /** Lo gozado por adelantado pasa del derecho de su año: el exceso no se cobra. */
   adelantoSobreElDerecho: boolean;
@@ -55,7 +60,7 @@ function computoArmado(entrada: EntradaDeFiniquito, v: VacacionesCalculadas): Co
     ventanaHasta: v.ventana.hasta,
     metodo: v.diario.metodo,
     baseDeLaVentana: aEntero(devengadoEnLaVentana(entrada, v.ventana)),
-    salarioUsado: aEntero(v.diario.elegido),
+    salarioUsado: aEntero(v.salarioUsado),
     salarioAlternativo: v.diario.alternativo === null ? null : aEntero(v.diario.alternativo),
     divisorAnual: entrada.configuracion.divisorAnual,
     diasDeDerecho: aTexto(v.derecho),
@@ -81,9 +86,18 @@ const parametrosDe = (entrada: EntradaDeFiniquito, v: VacacionesCalculadas): Com
     ...delSaldo,
     ...parametrosDeLaSuspension(entrada, v.ventana),
     ...parametrosDeLosGoces(entrada),
+    ...parametrosPorAnio(v.valor),
     ...(esCero(v.gozadosDeAniosCumplidos) ? {} : { diasGozadosDeAniosCumplidos: aTexto(v.gozadosDeAniosCumplidos) }),
   };
 };
+
+/** La cuenta año por año y si a algún año le faltó historia. */
+function parametrosPorAnio(valor: ValorDeLasVacaciones | null): ComputoDeFiniquito['parametros'] {
+  if (!valor?.cuenta) return {};
+  const cuenta: ComputoDeFiniquito['parametros'] = { cuentaPorAnio: valor.cuenta };
+  if (valor.sinHistoriaDeSuAnio) cuenta['sinHistoriaDeSuAnio'] = true;
+  return cuenta;
+}
 
 /** La huella de los goces registrados, solo si hubo alguno: la aprobación la compara. */
 function parametrosDeLosGoces(entrada: EntradaDeFiniquito): ComputoDeFiniquito['parametros'] {
@@ -145,9 +159,13 @@ export function computoDeVacaciones(entrada: EntradaDeFiniquito, provisionado: n
   const pagables = diasPagables({ derecho, gozados, pendientes });
   const ventana = ventanaDeVacaciones(entrada);
   const diario = salarioDiario(entrada, ventana);
-  const calculado = aEntero(por(diario.elegido, pagables));
+  const pedido = { anios: anteriores, pendientes, pagables, diarioDeFin: diario.elegido };
+  const valor = ganaComision(entrada) ? valorarPorAniversario(entrada, pedido) : null;
+  const calculado = aEntero(valor?.total ?? por(diario.elegido, pagables));
+  const salarioUsado = valor === null ? diario.elegido : diarioPromedio(valor.total, pagables, diario.elegido);
   const enDias = { desde, dias, derecho, gozados, pendientes, gozadosDeAniosCumplidos };
   const adelantoSobreElDerecho = adelantoNoCabe(reparto, derecho);
-  const datos = { ...enDias, ventana, diario, calculado, provisionado, adelantoSobreElDerecho };
+  const cuenta = { ventana, diario, calculado, salarioUsado, valor };
+  const datos = { ...enDias, ...cuenta, provisionado, adelantoSobreElDerecho };
   return computoArmado(entrada, datos);
 }

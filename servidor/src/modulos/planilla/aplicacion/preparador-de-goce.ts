@@ -45,6 +45,10 @@ export interface GocePreparado {
   politica: PoliticaDeGoce;
   recibos: ReciboHistorico[];
   finiquitado: boolean;
+  /** Con solo su sueldo faltaría el complemento de las comisiones. */
+  complementoDeComision: boolean;
+  /** Cobra solo comisión y no hay de qué sacar el promedio. */
+  sinPromedioDeComision: boolean;
   /** Las ordinarias calculadas o aprobadas que tocan esos días o ya pagaron algo de ellos. */
   ordinarias: OrdinariaDelGoce[];
   salarios: SalarioDeLaCondicion[];
@@ -86,6 +90,8 @@ export class PreparadorDeGoce {
       tipoDePago: condicionDelGoce(datos.relacion, dias.desde)?.tipoDePago,
       politica,
       recibos: datos.historial.recibos,
+      complementoDeComision: diario.complementoDeComision,
+      sinPromedioDeComision: diario.avisosDeComision.some(({ codigo }) => codigo === 'comision_sin_historia'),
       finiquitado: await this.dependencias.goces.finiquitado(solicitud.trabajadorId, dias.desde),
       ordinarias,
       salarios,

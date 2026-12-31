@@ -130,7 +130,12 @@ describe('una empresa sin Cultivos ni los otros módulos', () => {
 
     const propuestas = async () => (await propietario.get('/api/contabilidad/enlaces/propuestas')).cuerpo;
     expect(await propuestas()).toEqual([
+      expect.objectContaining({ llaveNombre: 'Anticipo a proveedores', cuentaCodigo: '1.1.19' }),
       expect.objectContaining({ llaveNombre: 'Aporte de socios', cuentaCodigo: '3.1.02' }),
+      expect.objectContaining({ llaveNombre: 'Comisiones bancarias', cuentaCodigo: '5.1.15' }),
+      expect.objectContaining({ llaveNombre: 'Intereses ganados', cuentaCodigo: '4.2.02' }),
+      expect.objectContaining({ llaveNombre: 'Pago de préstamo', cuentaCodigo: '2.1.20' }),
+      expect.objectContaining({ llaveNombre: 'Préstamo recibido', cuentaCodigo: '2.1.20' }),
       expect.objectContaining({ llaveNombre: 'Retiro de socios', cuentaCodigo: '3.1.04' }),
     ]);
 

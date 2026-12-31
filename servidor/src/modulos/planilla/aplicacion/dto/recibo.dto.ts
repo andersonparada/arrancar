@@ -151,6 +151,8 @@ export interface FichaDeAprobacion {
 export interface SolicitudDeAprobacionDto {
   motivoBajoMinimo?: string | null;
   motivoSinDocumento?: string | null;
+  /** Con el promedio de las comisiones provisional por falta de historia (vacaciones y finiquito). */
+  motivoComision?: string | null;
   /** Aprobar con jornadas de cuadrilla sin repartir, si la empresa lo permite (`avisar`). */
   motivoJornadasSinRepartir?: string | null;
   /** Aprobar con días sin anotar: un solo motivo para toda la planilla. */

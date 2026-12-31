@@ -8,6 +8,8 @@ import {
   GoceEnOrdinariaCalculada,
   GoceEnSueldoPagado,
   GoceSeCruza,
+  GoceSinComplementoDeComision,
+  GoceSinPromedioDeComision,
   GoceSinRebaja,
   GoceSinSueldoPagado,
   GoceTrasFiniquito,
@@ -48,6 +50,8 @@ export interface DatosParaRegistrarElGoce {
   asuetos: readonly string[];
   /** La relación que cubre el primer día ya tiene un finiquito aprobado o pagado. */
   finiquitado: boolean;
+  complementoDeComision?: boolean;
+  sinPromedioDeComision?: boolean;
   cruces: readonly { fecha: string; tipo: string }[];
   tipoDePago: string | undefined;
   /** Los recibos aprobados de la persona: cubren los días cuyo sueldo ya se pagó. */
@@ -119,6 +123,19 @@ function exigirSinPagarDosVeces(datos: DatosParaRegistrarElGoce): void {
   if (repetida) throw new GoceEnDiasPagados(repetida.numero);
 }
 
+/**
+ * Lo que las comisiones piden (DET-5B): con solo su sueldo faltaría el complemento, y a solo comisión sin historia no se
+ * le puede sacar un promedio; el salario mínimo no lo sustituye.
+ * @throws GoceSinComplementoDeComision o GoceSinPromedioDeComision
+ */
+function exigirPromedioDeLaComision({ pago, complementoDeComision, sinPromedioDeComision }: DatosParaRegistrarElGoce) {
+  if (pago === 'con_su_sueldo') {
+    if (complementoDeComision === true) throw new GoceSinComplementoDeComision();
+    return;
+  }
+  if (sinPromedioDeComision === true) throw new GoceSinPromedioDeComision();
+}
+
 /** @throws GoceTrasFiniquito, GoceSeCruza, GoceSinSueldoPagado, GocePartido o GoceInvalido. */
 export function exigirGoceRegistrable(datos: DatosParaRegistrarElGoce): void {
   if (datos.finiquitado) throw new GoceTrasFiniquito();
@@ -126,6 +143,7 @@ export function exigirGoceRegistrable(datos: DatosParaRegistrarElGoce): void {
   if (cruce) throw new GoceSeCruza(cruce);
   if (datos.pago === 'con_su_sueldo') exigirSueldoPagado(datos);
   exigirSinPagarDosVeces(datos);
+  exigirPromedioDeLaComision(datos);
   // «Ya pagado» deja a la persona sin pago en Arrancar: hay que decir cuándo se le pagó.
   if (datos.pago === 'ya_pagado' && !datos.observaciones) {
     throw new GoceInvalido('Escriba en observaciones cuándo y con qué se pagaron esas vacaciones.', EN_OBSERVACIONES);

@@ -12,6 +12,7 @@ export function notasDelBalance({ secciones }: Pick<BalanceGeneral, 'secciones'>
   return alReves.map(
     ({ nombre }) =>
       `Revise «${nombre}»: sale en negativo. Suele ser un movimiento que quedó en una cuenta por clasificar; búsquelo ` +
-      'en el Balance de comprobación y complete su enlace contable.',
+      'en el Balance de comprobación y complete su enlace contable. Lo ya contabilizado sigue ahí hasta que lo pase ' +
+      'a su cuenta con una partida manual.',
   );
 }

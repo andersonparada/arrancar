@@ -30,6 +30,7 @@ export const computoDePrueba = (cambios: Partial<ComputoDeFiniquitoDto> = {}): C
   diasDelSaldoInicial: '0.00',
   diasACuentaDelSaldoInicial: '5.00',
   diasPagados: '7.04',
+  cuentaPorAnio: null,
   diasSuspendidos: 21,
   diasDelPromedio: 293,
   suspendidosDelPeriodo: null,

@@ -67,6 +67,7 @@ const origenesDeLoPagado = (parametros: Record<string, unknown>) => ({
   diasACuentaDelSaldoInicial: textoOpcional(parametros['diasACuentaDelSaldoInicial']),
   diasGozadosDeAniosCumplidos: textoOpcional(parametros['diasGozadosDeAniosCumplidos']),
   diasPagados: textoOpcional(parametros['diasPagados']),
+  cuentaPorAnio: textoOpcional(parametros['cuentaPorAnio']),
 });
 
 /**

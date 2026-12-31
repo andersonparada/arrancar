@@ -33,6 +33,8 @@ export interface RevisionDeLaPlanillaDto {
   /** Quienes están calculados con los datos disponibles y qué les falta (solo en la de una prestación anual). */
   datosIncompletos: PersonaConDatosIncompletos[];
   exigeMotivoDatosIncompletos: boolean;
+  /** Vacaciones y finiquito: a quién le falta historia de comisiones; aprobar pide un motivo (DET-5B). */
+  comisionesProvisionales: string[];
   /** Asuetos pagados que todavía no llegan, con a cuántas personas. */
   asuetosPorVenir: { fecha: string; personas: number }[];
   reglaDeAsuetoPorVenir: 'avisar' | 'pedir_motivo' | 'impedir';

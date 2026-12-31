@@ -1,3 +1,4 @@
+import { montoLegible } from '../../core/compartido/dominio/monto-legible.js';
 import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 
 const AVISE_AL_CONTADOR = 'Guarde la factura y avise a su contador.';
@@ -25,7 +26,7 @@ export class TotalDistintoDelRecibo extends ReglaDeNegocioInfringida {
   constructor({ recibos, factura, diferencia, cuantos }: CifrasDelTotal) {
     const deQue = cuantos > 1 ? `la suma de los ${cuantos} recibos` : 'el recibo';
     super(
-      `La factura (Q${factura}) no es por el mismo total que ${deQue} (Q${recibos}): hay una diferencia de Q${diferencia}. Pida que la corrijan o avise a su contador.`,
+      `La factura (${montoLegible(factura)}) no es por el mismo total que ${deQue} (${montoLegible(recibos)}): hay una diferencia de ${montoLegible(diferencia)}. Pida que la corrijan o avise a su contador.`,
     );
   }
 }

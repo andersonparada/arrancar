@@ -107,6 +107,7 @@ export function entradaDeFiniquito(
     ...historialDeLaCadena(datos.historial, relacion),
     cadena: relacion.cadena,
     salarioPactado: salarioPactadoDe(relacion),
+    soloComision: relacion.tipoDePago === 'comision',
     configuracion: configuracionDe(politica, meses),
     cifras: paraElDominio,
   };

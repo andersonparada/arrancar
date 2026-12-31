@@ -1646,6 +1646,13 @@
       "when": 1798547991111,
       "tag": "0234_asp_ultimo_dia_pagado",
       "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1798738388670,
+      "tag": "0235_det5b_comision_en_el_historial",
+      "breakpoints": true
     }
   ]
 }

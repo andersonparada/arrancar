@@ -51,6 +51,7 @@ describe('lo que se escribe de la factura', () => {
 
   it('dice qué falta', () => {
     expect(Object.keys(erroresDeLaFactura(edicionVacia(recibo)))).toEqual([
+      'serie',
       'numero',
       'autorizacionFel',
       'fechaEmision',

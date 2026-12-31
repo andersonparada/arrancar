@@ -29,6 +29,8 @@ export interface ReciboHistorico {
   baseOrdinaria: number;
   /** Salario ordinario y extraordinario (base del promedio de las vacaciones), centavos. */
   baseVacaciones: number;
+  /** Lo ganado por comisiones (con su día de descanso y su asueto); sin él, el recibo no tiene. */
+  comision?: number;
   /** Lo pagado por goce de vacaciones en el recibo: está en la base ordinaria y no en la de vacaciones. */
   gozado?: number;
 }
@@ -173,6 +175,13 @@ export interface EntradaDeFiniquito {
   asuetos?: readonly string[];
   salarioPactado?: SalarioPactado | null;
   historial: readonly ReciboHistorico[];
+  /**
+   * Las comisiones que se anotaron en este finiquito, con su día de descanso: entran en los promedios según su fecha,
+   * pero no prueban que haya historia (no son recibos).
+   */
+  delFiniquito?: readonly ReciboHistorico[];
+  /** La última condición paga solo comisión. */
+  soloComision?: boolean;
   pagos: readonly PagoDePrestacion[];
   goces: readonly GoceDeVacaciones[];
   /** El saldo inicial de la relación, si la empresa lo cargó; solo cuenta cuando no hay recibos desde la antigüedad. */

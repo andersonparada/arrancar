@@ -3,10 +3,13 @@ import {
   devengadoEnLaVentana,
   salarioDiario,
   ventanaDeVacaciones,
+  ventanaNominalDeVacaciones,
   type SalarioDiario,
 } from '../calculo/finiquito/salario-de-vacaciones.js';
+import { avisosDeComisionDeLaVentana } from '../calculo/finiquito/comisiones-de-la-ventana.js';
 import { salarioOrdinarioMensual } from '../calculo/finiquito/salario-ordinario-mensual.js';
 import type { EntradaDeFiniquito } from '../calculo/finiquito/tipos.js';
+import type { AvisoDeRecibo } from '../calculo/salida.js';
 import type { Periodo } from '../periodos-de-planilla.js';
 
 const DIAS_DEL_MES = 30;
@@ -35,6 +38,10 @@ export interface DiarioDelGoce {
   vigente: Fraccion | null;
   /** La ventana no tiene recibos ni saldo inicial: vale el último salario ordinario. */
   sinHistorial: boolean;
+  /** Lo que hay que revisar de la historia de quien gana comisión (DET-5B). */
+  avisosDeComision: AvisoDeRecibo[];
+  /** Hay comisiones en la ventana y el promedio pasa de lo pactado: con solo su sueldo se le pagaría de menos. */
+  complementoDeComision: boolean;
 }
 
 export interface PedidoDeDiario {
@@ -85,6 +92,14 @@ function contextoDe({ entrada, conElMayor }: PedidoDeDiario): Contexto {
   return { entrada, ventana, vigente: esCero(diario) ? null : diario, sinHistorial, conElMayor };
 }
 
+/** ¿Ganó comisión en la ventana y el promedio de algún día pasa de su sueldo? */
+function faltaElComplemento(tramos: readonly TramoDelGoce[], { entrada, ventana, vigente }: Contexto): boolean {
+  const enLaVentana = entrada.historial.some(
+    ({ comision = 0, desde, hasta }) => comision > 0 && hasta >= ventana.desde && desde <= ventana.hasta,
+  );
+  return enLaVentana && vigente !== null && tramos.some(({ diario }) => esMenor(vigente, diario));
+}
+
 /** El pago de un goce (CT art. 134): el diario de la ventana del aniversario por sus días calendario. */
 export function diarioDelGoce(pedido: PedidoDeDiario): DiarioDelGoce {
   const contexto = contextoDe(pedido);
@@ -97,5 +112,7 @@ export function diarioDelGoce(pedido: PedidoDeDiario): DiarioDelGoce {
     metodo: diarioDe(pedido.fechas[0]?.piso ?? null, contexto).metodo,
     vigente: contexto.vigente,
     sinHistorial: contexto.sinHistorial,
+    avisosDeComision: avisosDeComisionDeLaVentana(contexto.entrada, ventanaNominalDeVacaciones(contexto.entrada)),
+    complementoDeComision: faltaElComplemento(tramos, contexto),
   };
 }

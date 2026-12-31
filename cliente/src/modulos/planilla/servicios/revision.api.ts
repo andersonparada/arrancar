@@ -160,6 +160,8 @@ export interface RevisionDeLaPlanilla {
   /** Personas de una de Bono 14 calculadas con datos incompletos, con los códigos de lo que les falta. */
   datosIncompletos?: { trabajadorId: string; nombre: string; avisos: string[] }[];
   exigeMotivoDatosIncompletos?: boolean;
+  /** A quién le falta historia de comisiones; aprobar pide un motivo. */
+  comisionesProvisionales?: string[];
   /** Asuetos que ya se pagan y todavía no llegan, con a cuántas personas. */
   asuetosPorVenir?: { fecha: string; personas: number }[];
   reglaDeAsuetoPorVenir?: 'avisar' | 'pedir_motivo' | 'impedir';
@@ -182,6 +184,7 @@ export interface RevisionDeLaPlanilla {
 export type DatosDeAprobacionConDias = DatosDeAprobacion & {
   motivoDiasSinAnotar?: string | null;
   motivoSinIgss?: string | null;
+  motivoComision?: string | null;
   motivoPrestacionDeMas?: string | null;
   motivoDatosIncompletos?: string | null;
   motivoAsuetoPorVenir?: string | null;

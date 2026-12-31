@@ -18,6 +18,7 @@ import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 import { datosIncompletosDe } from './revision-de-datos-incompletos.js';
 import { exigirAsuetoPorVenir } from './asueto-por-venir-al-aprobar.js';
+import { exigirPromedioDeComisiones } from './revision-de-comisiones.js';
 import { personasSinIgssDe } from './revision-sin-igss.js';
 
 /** El salario mínimo es de ley: sin saber cuál toca, no se aprueba. @throws LocalidadSinDepartamentoAlAprobar */
@@ -163,4 +164,5 @@ export async function exigirLaRevision(
   await exigirMotivoDePrestacionDeMas(dependencias, operador, datos);
   await exigirMotivoDeDatosIncompletos(dependencias, datos);
   await exigirAsuetoPorVenir(dependencias, operador, datos);
+  await exigirPromedioDeComisiones(dependencias, datos);
 }

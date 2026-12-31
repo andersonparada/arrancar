@@ -27,7 +27,38 @@ export const TEXTOS_DE_AVISOS_DE_COMISION: Record<string, TextoDeAviso> = {
   },
   comision_en_finiquito: {
     texto:
-      'El finiquito trae una comisión y no se le calculó la parte del día de descanso. Revísela y, si corresponde, anótela como un monto.',
+      'Las comisiones anotadas en este finiquito llevan su día de descanso y entran en los promedios de aguinaldo, Bono 14 y vacaciones. Una comisión que se gane después se liquida en otro finiquito.',
+    gravedad: 'informativo',
+  },
+  comision_historia_parcial: {
+    texto:
+      'No hay pagos de todos los meses que se promedian: se usaron solo los que hay y el promedio es provisional. Agregue lo que ganó antes, con comisiones y su día de descanso, en sus saldos iniciales.',
+    gravedad: 'revisar',
+  },
+  comision_sin_historia: {
+    texto: 'No hay comisiones anteriores para promediar. Escriba su promedio antes de pagar.',
+    gravedad: 'revisar',
+  },
+  comision_sin_historia_con_sueldo: {
+    texto: 'Faltan las comisiones de los meses anteriores: el promedio está incompleto.',
+    gravedad: 'revisar',
+  },
+  comision_meses_sin_comision: {
+    texto: 'Hay meses que se promedian y no tienen comisión anotada. Confirme si no hubo.',
+    gravedad: 'revisar',
+  },
+  comision_saldo_inicial: {
+    texto: 'Las cifras del saldo inicial, ¿incluyen las comisiones y su día de descanso? Confírmelo.',
+    gravedad: 'revisar',
+  },
+  vacaciones_sin_historia_de_su_anio: {
+    texto:
+      'Falta la historia de un año de vacaciones pendientes: sus días van con el promedio de la fecha de fin. Revíselo.',
+    gravedad: 'revisar',
+  },
+  indemnizacion_con_comisiones: {
+    texto:
+      'La indemnización se calcula con los últimos seis meses, incluidas las comisiones y su día de descanso. Si faltan meses en el sistema, súmelos al calcularla.',
     gravedad: 'revisar',
   },
 };

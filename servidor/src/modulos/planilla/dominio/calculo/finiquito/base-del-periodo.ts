@@ -1,5 +1,6 @@
 import { sumarDias, type Periodo } from '../../periodos-de-planilla.js';
 import { entre, fraccion, mayor, menor, por, sumar, type Fraccion } from '../fraccion.js';
+import { sumaDelFiniquito } from './comisiones-de-la-ventana.js';
 import { diasDelRango } from './fechas.js';
 import { sumaEnLaVentana } from './promedios.js';
 import { salarioOrdinarioMensual } from './salario-ordinario-mensual.js';
@@ -101,7 +102,8 @@ export function baseDelPeriodo(entrada: EntradaDeFiniquito, rangos: RangosDelPer
     cadena: entrada.cadena,
     suspendidas: suspendidasDe(entrada),
   });
-  const suma = sumar(recibos, fraccion(saldo?.base ?? 0));
+  const anotado = sumaDelFiniquito(entrada, { ventana: { desde, hasta }, base: 'baseOrdinaria' });
+  const suma = sumar(sumar(recibos, anotado), fraccion(saldo?.base ?? 0));
   const laborados = rangosLaborados(computo, entrada.cadena);
   const dias = diasDeLosRangos(laborados);
   const factor = factorDelPeriodo(dias, {

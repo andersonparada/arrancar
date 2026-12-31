@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { compararConLaFactura } from '../../composables/documentos/factura-de-recibo';
+import { compararConLaFactura, MAXIMO_DE_OTROS_RECIBOS } from '../../composables/documentos/factura-de-recibo';
 import type { DocumentoEnLista } from '../../servicios/documentos.api';
 import { FACTURA_DE_RECIBO as TEXTOS } from '../../textos-de-respaldo';
 
@@ -10,9 +10,11 @@ const props = defineProps<{ recibos: DocumentoEnLista[]; suma: string; total: st
 const escogidos = defineModel<string[]>({ required: true });
 
 const todos = computed({
-  get: () => escogidos.value.length === props.recibos.length,
-  set: (marcar) => (escogidos.value = marcar ? props.recibos.map(({ id }) => id) : []),
+  get: () => escogidos.value.length === Math.min(props.recibos.length, MAXIMO_DE_OTROS_RECIBOS),
+  set: (marcar) => (escogidos.value = marcar ? marcables.value : []),
 });
+const marcables = computed(() => props.recibos.slice(0, MAXIMO_DE_OTROS_RECIBOS).map(({ id }) => id));
+const lleno = computed(() => escogidos.value.length >= MAXIMO_DE_OTROS_RECIBOS);
 const comparacion = computed(() => compararConLaFactura(props.suma, props.total));
 const nombreDe = ({ serie, numero }: DocumentoEnLista) => (serie ? `${serie}-${numero}` : numero);
 const CASILLA = 'size-5 shrink-0 rounded border-tierra-300 text-campo-600 focus:ring-campo-500';
@@ -25,12 +27,18 @@ const CASILLA = 'size-5 shrink-0 rounded border-tierra-300 text-campo-600 focus:
     </summary>
     <label class="mt-3 flex items-center gap-2 font-medium">
       <input v-model="todos" type="checkbox" :class="CASILLA" />
-      {{ TEXTOS.todos }}
+      {{ recibos.length > MAXIMO_DE_OTROS_RECIBOS ? TEXTOS.primeros : TEXTOS.todos }}
     </label>
     <ul class="mt-2 max-h-56 space-y-2 overflow-y-auto">
       <li v-for="recibo in recibos" :key="recibo.id">
         <label class="flex items-center gap-2">
-          <input v-model="escogidos" type="checkbox" :value="recibo.id" :class="CASILLA" />
+          <input
+            v-model="escogidos"
+            type="checkbox"
+            :value="recibo.id"
+            :disabled="lleno && !escogidos.includes(recibo.id)"
+            :class="CASILLA"
+          />
           <span class="min-w-0 flex-1 break-words">
             {{ nombreDe(recibo) }} del {{ formatearFecha(recibo.fechaEmision) }}
           </span>

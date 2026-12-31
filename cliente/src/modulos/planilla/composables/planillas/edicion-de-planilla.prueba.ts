@@ -218,3 +218,16 @@ describe('la planilla de vacaciones', () => {
     expect(accionesDeLaPlanilla({ estado: 'borrador', tipo: 'vacaciones' }).capturarNovedades).toBe(false);
   });
 });
+
+describe('el motivo de las comisiones sin historia (DET-5B)', () => {
+  const revision = { comisionesProvisionales: ['Juana'] } as unknown as Parameters<typeof motivosPedidos>[2];
+
+  it('se pide solo si la revisión nombra a alguien, y viaja con la aprobación', () => {
+    const pedidos = motivosPedidos(null, null, revision);
+    const edicion = { ...aprobacionCerrada(), motivoComision: '  Entró hace poco al sistema  ' };
+
+    expect(motivosPedidos(null).comision).toBeUndefined();
+    expect(problemasDeAprobacion(aprobacionCerrada(), pedidos)).toHaveProperty('motivoComision');
+    expect(datosDeAprobacion(edicion, pedidos).motivoComision).toBe('Entró hace poco al sistema');
+  });
+});

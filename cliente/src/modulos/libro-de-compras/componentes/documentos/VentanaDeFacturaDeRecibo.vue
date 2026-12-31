@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { resumenDeLaFactura, textoDelDte, type EdicionDeFactura } from '../../composables/documentos/factura-de-recibo';
 import type { PreguntaFiscal, RespuestasFiscales } from '../../composables/documentos/preguntas-fiscales';
+import { usarRespuestaALaVista } from '../../composables/documentos/usar-respuesta-a-la-vista';
 import type { DocumentoEnLista } from '../../servicios/documentos.api';
 import type { DteRecibido } from '../../servicios/dte-recibidos.api';
 import type { FacturaDeReciboAnotada } from '../../servicios/respaldo-de-recibos.api';
@@ -42,6 +43,7 @@ function escoger(autorizacion?: string | null): void {
   const dte = props.dtes.find((uno) => uno.autorizacionFel === autorizacion);
   if (dte) emit('escoger', dte);
 }
+usarRespuestaALaVista(useTemplateRef<HTMLElement>('respuesta'), () => [props.problema, props.revision]);
 const enviar = () => (props.revision ? emit('confirmar') : emit('revisar'));
 </script>
 
@@ -67,21 +69,23 @@ const enviar = () => (props.revision ? emit('confirmar') : emit('revisar'));
       />
       <CamposDeFacturaDeRecibo v-model="edicion" :errores="errores" />
       <PreguntasDeDatosFiscales v-if="preguntas.length > 0" v-model="respuestas" :preguntas="preguntas" />
-      <p
-        v-if="problema"
-        role="alert"
-        class="rounded-lg bg-red-100 p-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-200"
-      >
-        {{ problema }}
-      </p>
-      <div v-if="revision" role="status" class="rounded-lg bg-campo-100 p-3 text-sm dark:bg-campo-900">
-        <p class="font-medium">Al confirmar:</p>
-        <ul class="mt-1 list-disc space-y-1 pl-5">
-          <li v-for="linea in resumenDeLaFactura(revision, 1 + edicion.otrosRecibos.length)" :key="linea">
-            {{ linea }}
-          </li>
-          <li v-for="aviso in revision.avisos" :key="aviso" class="font-medium">{{ aviso }}</li>
-        </ul>
+      <div ref="respuesta">
+        <p
+          v-if="problema"
+          role="alert"
+          class="rounded-lg bg-red-100 p-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-200"
+        >
+          {{ problema }}
+        </p>
+        <div v-if="revision" role="status" class="rounded-lg bg-campo-100 p-3 text-sm dark:bg-campo-900">
+          <p class="font-medium">Al confirmar:</p>
+          <ul class="mt-1 list-disc space-y-1 pl-5">
+            <li v-for="linea in resumenDeLaFactura(revision, 1 + edicion.otrosRecibos.length)" :key="linea">
+              {{ linea }}
+            </li>
+            <li v-for="aviso in revision.avisos" :key="aviso" class="font-medium">{{ aviso }}</li>
+          </ul>
+        </div>
       </div>
     </form>
     <template #pie>

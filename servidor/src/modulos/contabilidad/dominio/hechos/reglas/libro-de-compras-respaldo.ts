@@ -40,7 +40,7 @@ export class ReglaDeReciboRespaldado implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: fechaDeEfectoDeLaCompra(datos.fecha, contexto.inicioDeLaEmpresa),
-        glosa: glosaDe(`Factura ${numeroDeDocumento(datos.serie, datos.numero)} de un recibo`),
+        glosa: glosaDe(`Factura ${numeroDeDocumento(datos.serie, datos.numero)} que respalda recibos`),
         origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId: datos.documentoId },
         lineas: [
           { rol: 'iva_credito_fiscal', debe: iva, haber: 0 },

@@ -133,3 +133,28 @@ export class MontoDeVacaciones extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** Con solo su sueldo, a quien gana comisión le faltaría el promedio de las comisiones (CT art. 134). */
+export class GoceSinComplementoDeComision extends ReglaDeNegocioInfringida {
+  readonly codigo = 'goce_sin_complemento_de_comision';
+
+  constructor() {
+    const mensaje =
+      'Gana comisiones: sus vacaciones valen más que su sueldo de esos días y con «con su sueldo» se le pagarían de menos. ' +
+      'Regístrelas «en planilla»; si la ordinaria ya pagó esos días, anúlela (si está pagada, primero su pago), registre ' +
+      'el goce y vuelva a calcularla.';
+    super(mensaje, { campo: 'pago' });
+  }
+}
+
+/** Solo comisión y sin historia: no hay de qué sacar el promedio y el salario mínimo no lo sustituye. */
+export class GoceSinPromedioDeComision extends ReglaDeNegocioInfringida {
+  readonly codigo = 'goce_sin_promedio_de_comision';
+
+  constructor() {
+    super(
+      'No hay comisiones anteriores para promediar. Antes de pagar, escriba su promedio por día en sus saldos iniciales ' +
+        'o apruebe las planillas de los meses que ya trabajó.',
+    );
+  }
+}

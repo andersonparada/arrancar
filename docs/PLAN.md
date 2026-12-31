@@ -9293,3 +9293,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   corrigieron los dos hallazgos medios (la ficha se actualiza sola y las rechazadas resueltas salen de «Necesitan que
   usted haga algo») y los bajos cortos. Sin migraciones, permisos ni rutas nuevas. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/QA-FEL.md`.
+- **31/12/2026. DET-5B (comisiones en vacaciones y finiquito).** Según el dictamen laboral: sexta parte de la comisión del
+  finiquito y su entrada en los promedios, ventana por aniversario para los años pendientes, historia incompleta avisada
+  (con motivo al aprobar; solo comisión sin historia no se aprueba) y «con su sueldo» impedido a quien comisiona (el
+  complemento queda pendiente). A quien no gana comisión no le cambia ninguna cifra. Migración Planilla `0235`, sin
+  permisos ni rutas nuevas. Detalle y pendientes en `docs/modulos/diseno-planilla.md`, «DET-5B».
+- **31/12/2026. DET-5A (lo que nadie había visto de DET-4A y DET-4B).** Enlaces de fábrica de préstamos, comisiones,
+  intereses ganados y anticipo a proveedores, propuestos a las empresas ya configuradas sin cambiarlas; Excel contables
+  «Propuesta 7»; arreglos de «Ya me dieron la factura» vistos en el navegador. Sin migraciones, permisos ni rutas nuevas.
+  Detalle y pendientes en `docs/modulos/diseno-planilla.md`, «DET-5A».

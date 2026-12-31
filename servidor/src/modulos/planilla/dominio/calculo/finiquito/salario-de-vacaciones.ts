@@ -1,6 +1,7 @@
 import { sumarDias, type Periodo } from '../../periodos-de-planilla.js';
 import { CERO, entre, esMenor, fraccion, mayor, por, sumar, type Fraccion } from '../fraccion.js';
 import { diasDelRango, mesesDelRango, sumarMeses } from './fechas.js';
+import { sumaDelFiniquito, ventanaConDatos } from './comisiones-de-la-ventana.js';
 import { sumaEnLaVentana } from './promedios.js';
 import { salarioOrdinarioMensual } from './salario-ordinario-mensual.js';
 import { saldoQueCubre, sumaDelSaldoEnLaVentana } from './saldo-inicial.js';
@@ -63,7 +64,8 @@ function sumaDeLosRecibos(entrada: EntradaDeFiniquito, datos: BaseEnLaVentana): 
 
 /** Σ corregida más, con la base de vacaciones, la parte anterior al corte del saldo inicial (ya es un promedio). */
 function sumaDeLaVentana(entrada: EntradaDeFiniquito, datos: BaseEnLaVentana): Fraccion {
-  const recibos = sumaDeLosRecibos(entrada, datos);
+  // Lo anotado en el finiquito no se corrige por suspensiones: es un monto ganado, no días.
+  const recibos = sumar(sumaDeLosRecibos(entrada, datos), sumaDelFiniquito(entrada, datos));
   return datos.base === 'baseVacaciones' ? sumar(recibos, sumaDelSaldo(entrada, datos.ventana)) : recibos;
 }
 
@@ -73,7 +75,8 @@ const sumaDelSaldo = (entrada: EntradaDeFiniquito, ventana: Periodo): Fraccion =
 /** Lo devengado en la ventana, sin corregir: lo que la foto del cómputo guarda como base. */
 export function devengadoEnLaVentana(entrada: EntradaDeFiniquito, ventana: Periodo): Fraccion {
   const recibos = sumaDeRecibos(entrada, { ventana: ventanaDeLosRecibos(entrada, ventana), base: 'baseVacaciones' });
-  return sumar(recibos, sumaDelSaldo(entrada, ventana));
+  const anotado = sumaDelFiniquito(entrada, { ventana, base: 'baseVacaciones' });
+  return sumar(sumar(recibos, anotado), sumaDelSaldo(entrada, ventana));
 }
 
 /** D, S y G de lo que la ventana toma de los recibos, para la foto del cómputo. */
@@ -99,10 +102,14 @@ function promedioDiario(
  * La ventana del promedio: los meses (3 o 12, art. 134) anteriores a la fecha de fin; no empieza antes de la antigüedad
  * (§23.7.3 fila 7).
  */
-export function ventanaDeVacaciones(entrada: EntradaDeFiniquito): Periodo {
+export function ventanaNominalDeVacaciones(entrada: EntradaDeFiniquito): Periodo {
   const bruta = inicioNominalDeLaVentana(entrada);
   return { desde: bruta > entrada.antiguedadDesde ? bruta : entrada.antiguedadDesde, hasta: entrada.fechaDeFin };
 }
+
+/** La ventana que se promedia: a quien gana comisión y no tiene saldo inicial no se le divide entre meses sin datos. */
+export const ventanaDeVacaciones = (entrada: EntradaDeFiniquito): Periodo =>
+  ventanaConDatos(entrada, ventanaNominalDeVacaciones(entrada));
 
 export interface SalarioDiario {
   elegido: Fraccion;

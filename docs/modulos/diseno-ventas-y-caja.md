@@ -10815,7 +10815,7 @@ y `0051_vcj_15_auditoria`.
 > antes de que un cliente real encienda la mora. El dueño puede revertirlo.
 
 **Hecho en DET-4B** (migraciones CxC `0065_vcj15_reserva_del_recibo` y `0066_vcj15_reserva_fija`): el cobro nace con
-«sin reserva» y, con la mora encendida, se le fija al aplicarlo a los cargos, por la oficina, la caja o el mostrador
+«sin reserva» y, con la mora encendida, se le fija al terminar el registro (con retenciones y diferencias ya guardadas), por la oficina, la caja o el mostrador
 (`RepositorioDeCobrosConReserva`). El disparador `copiar_el_recibo` no deja cambiarla fuera de esa transacción. La
 pantalla la pide siempre, también con la mora ya apagada.
 

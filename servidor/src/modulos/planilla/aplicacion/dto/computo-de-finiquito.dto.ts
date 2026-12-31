@@ -38,6 +38,8 @@ export interface ComputoDeFiniquitoDto {
   diasGozadosDeAniosCumplidos?: string | null;
   /** En las vacaciones, los días que se pagan; `null` en aguinaldo y Bono 14. */
   diasPagados: string | null;
+  /** A quien gana comisión y tiene años pendientes: la cuenta año por año; nula si todo va con un solo diario. */
+  cuentaPorAnio: string | null;
   /** Los días suspendidos que se sacaron del promedio; `null` si no hubo o no se corrigió. */
   diasSuspendidos: number | null;
   /** De cuántos días de relación salieron los suspendidos; `null` cuando lo anterior lo es. */
@@ -61,6 +63,8 @@ const DINERO_DEL_COMPUTO = [
   'pendienteDelSaldoInicial',
   'monto',
   'provisionado',
+  // La cuenta año por año lleva los diarios.
+  'cuentaPorAnio',
 ] as const;
 
 type DineroDelComputo = (typeof DINERO_DEL_COMPUTO)[number];
