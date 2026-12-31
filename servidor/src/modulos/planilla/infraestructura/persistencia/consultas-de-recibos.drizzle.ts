@@ -17,9 +17,18 @@ import { columnasDeLaLinea, lineasDeRecibo } from './lineas-de-recibo.tablas.js'
 import { columnasDelRecibo, recibos, type FilaDeRecibo } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
+import { novedades } from './novedades.tablas.js';
 import { lineasParaElEventoDe } from './lineas-para-el-evento.drizzle.js';
 import { cuotaDelPlanDe } from './cuota-del-plan.drizzle.js';
 import { conExpediente, expedientesDeLosAvisos } from './expedientes-de-los-avisos.drizzle.js';
+
+/** Las líneas de un cálculo nacen en el mismo instante: sin la fecha y el id, una boleta reimpresa podría cambiar de orden. */
+const ordenDeLasLineas = [
+  asc(conceptos.ordenEnRecibo),
+  asc(lineasDeRecibo.creadoEn),
+  asc(sql`coalesce(${lineasDeRecibo.fecha}, ${novedades.fecha})`),
+  asc(lineasDeRecibo.id),
+];
 
 /** Lee los recibos con la seguridad por empresa, localidad y grupo (RLS): quien no ve un recibo no lo recibe. */
 export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
@@ -58,8 +67,9 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
       .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
       .leftJoin(descuentosProgramados, eq(descuentosProgramados.id, lineasDeRecibo.descuentoProgramadoId))
+      .leftJoin(novedades, eq(novedades.id, lineasDeRecibo.novedadId))
       .where(eq(recibos.planillaId, planillaId))
-      .orderBy(asc(conceptos.ordenEnRecibo), asc(lineasDeRecibo.creadoEn));
+      .orderBy(...ordenDeLasLineas);
   }
 
   cuotaDelPlan(descuentoId: string): Promise<number | null> {

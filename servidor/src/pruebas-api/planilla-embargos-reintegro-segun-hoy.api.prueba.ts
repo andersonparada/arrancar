@@ -29,8 +29,10 @@ const AYER = enGuatemala(Date.now() - UN_DIA);
 /** El finiquito pide la ordinaria de la semana del retiro ya aprobada. */
 async function aprobarLaSemanaDeHoy(base: EmbargoRetenido): Promise<void> {
   const semana = Math.floor((Date.parse(HOY) - Date.UTC(2026, 2, 2)) / (7 * UN_DIA));
+  // El día trabajado es el lunes de esa semana: hoy puede ser asueto o domingo, que se paga distinto y no viene al caso.
+  const lunes = new Date(Date.UTC(2026, 2, 2) + semana * 7 * UN_DIA).toISOString().slice(0, 10);
   const { id } = await crearPlanillaDeLaSemana(base.cuenta, base.escenario, semana);
-  const novedades = [novedadDeDias(base.escenario, HOY)];
+  const novedades = [novedadDeDias(base.escenario, lunes)];
   const registro = await base.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${id}/novedades`, { novedades });
   expect(registro.estado, JSON.stringify(registro.cuerpo)).toBe(201);
   const calculada = await calcular(base, id);

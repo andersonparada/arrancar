@@ -62,6 +62,7 @@ interface Linea {
   id: string;
   codigo: string;
   monto: string | null;
+  cantidad: string | null;
   fecha: string | null;
   tiempoPerdido: string | null;
 }
@@ -120,6 +121,19 @@ describe('complemento al salario mínimo por API', () => {
     expect(recibo.avisos.map(({ codigo }) => codigo)).not.toContain('salario_bajo_el_minimo');
     // Jornales Q150.00, complementos Q36.96 y el séptimo sobre los dos: Q31.16.
     expect([recibo.baseOrdinaria, recibo.baseIndemnizacion]).toEqual(['218.12', '218.12']);
+  });
+
+  it('las líneas iguales salen por fecha, aunque la base las devuelva en otro orden', async () => {
+    // Reescribir la del primer día la deja físicamente al final, que es como una boleta reimpresa salía en otro orden.
+    await comoPropietario(
+      `update planilla.lineas_de_recibo l set actualizado_en = now() from planilla.recibos r
+         where r.id = l.recibo_id and r.planilla_id = $1 and l.cantidad = 1`,
+      [ordinaria],
+    );
+
+    const jornales = (await reciboDe(ordinaria)).lineas.filter(({ codigo }) => codigo === 'JORNAL');
+
+    expect(jornales.map(({ cantidad }) => cantidad)).toEqual(['1.00', '0.50']);
   });
 
   it('quien no ve montos ve la fecha del complemento, no la cifra', async () => {
