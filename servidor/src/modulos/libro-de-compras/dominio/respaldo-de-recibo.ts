@@ -1,3 +1,4 @@
+import { montoLegible } from '../../core/compartido/dominio/monto-legible.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import {
   FacturaObligaARetener,
@@ -70,7 +71,7 @@ export function avisoDeRedondeo(diferenciaCentavos: number): string[] {
   if (diferenciaCentavos === 0) return [];
   const sentido = diferenciaCentavos > 0 ? 'más' : 'menos';
   return [
-    `La factura dice Q${deCentavos(Math.abs(diferenciaCentavos))} ${sentido} que los recibos. Se acepta como redondeo; lo que debe no cambia.`,
+    `La factura dice ${montoLegible(deCentavos(Math.abs(diferenciaCentavos)))} ${sentido} que los recibos. Se acepta como redondeo; lo que debe no cambia.`,
   ];
 }
 

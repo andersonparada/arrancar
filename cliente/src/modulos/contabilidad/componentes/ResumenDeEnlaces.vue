@@ -30,9 +30,8 @@ const falta = computed(() => props.pendientes.hacenFalta > 0 || props.esperando 
       <RouterLink
         :to="{ name: 'contabilidad.reportes.hechos', query: { codigo: 'falta_enlace' } }"
         class="text-campo-700 underline dark:text-campo-300"
-      >
-        Vea cuáles
-      </RouterLink>
+        >Vea cuáles</RouterLink
+      >.
       <span v-if="puedeReprocesar"> Con la cuenta ya elegida, pulse allí «Volver a procesar».</span>
     </p>
   </div>

@@ -50,11 +50,11 @@ describe('respaldo de un recibo', () => {
     expect(diferenciaDeRedondeo([56_000, 33_600, 22_400], 112_005)).toBe(5);
     expect(diferenciaDeRedondeo([112_000], 111_900)).toBe(-100);
     expect(() => diferenciaDeRedondeo([56_000, 56_000], 112_101)).toThrow(
-      /Q1121.01.*2 recibos \(Q1120.00\).*diferencia de Q1.01/,
+      /Q 1,121.01.*2 recibos \(Q 1,120.00\).*diferencia de Q 1.01/,
     );
     expect(avisoDeRedondeo(0)).toEqual([]);
-    expect(avisoDeRedondeo(5)[0]).toContain('Q0.05 más que los recibos');
-    expect(avisoDeRedondeo(-5)[0]).toContain('Q0.05 menos');
+    expect(avisoDeRedondeo(5)[0]).toContain('Q 0.05 más que los recibos');
+    expect(avisoDeRedondeo(-5)[0]).toContain('Q 0.05 menos');
   });
 
   it('suma la diferencia a la línea gravada mayor, o a la exenta si no hay gravadas', () => {

@@ -102,7 +102,7 @@ describe('la factura llega antes que la mercadería', () => {
       anotar(compra.libroId, factura('F-11', '2026-12-20', '627.20')),
       'total_distinto_del_recibo',
     );
-    expect(mensaje).toContain('Q560.00');
+    expect(mensaje).toContain('Q 560.00');
 
     const { rebaja } = await bien(anotar(compra.libroId, factura('F-11', '2026-12-20')));
     expect(rebaja).toMatchObject({ total: '60.00', sinRecibir: '60.00', enBodega: '0.00' });

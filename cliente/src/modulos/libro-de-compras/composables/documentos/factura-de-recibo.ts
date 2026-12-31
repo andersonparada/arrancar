@@ -109,6 +109,7 @@ export const edicionDesdeDte = (actual: EdicionDeFactura, dte: DteRecibido): Edi
 });
 
 const OBLIGATORIOS: [Exclude<keyof EdicionDeFactura, 'otrosRecibos'>, string][] = [
+  ['serie', 'Escriba la serie: la trae impresa la factura.'],
   ['numero', 'Escriba el número de la factura.'],
   ['autorizacionFel', 'Escriba la autorización: la trae impresa la factura.'],
   ['nitEmisor', 'Escriba el NIT de quien emitió la factura.'],
