@@ -13,6 +13,7 @@ const SIN_TRAMITES = {
   avisoDelPasado: { avisar: async () => {} },
   tramites: {} as DependenciasDeTramites['tramites'],
   anulaciones: {} as DependenciasDeTramites['anulaciones'],
+  notasDeDevolucion: {} as DependenciasDeTramites['notasDeDevolucion'],
   unidadDeTrabajo: {} as DependenciasDeTramites['unidadDeTrabajo'],
   ventasCertificadas: {} as DependenciasDeTramites['ventasCertificadas'],
   plazoDeAnulacion: {} as DependenciasDeTramites['plazoDeAnulacion'],

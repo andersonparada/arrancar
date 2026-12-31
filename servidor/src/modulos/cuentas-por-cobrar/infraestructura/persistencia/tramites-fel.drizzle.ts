@@ -61,6 +61,14 @@ export class TramitesFelDrizzle implements TramitesFel {
       .orderBy(asc(tramitesFel.creadoEn));
   }
 
+  rechazadasDeLaVenta(ventaId: string): Promise<{ id: string }[]> {
+    const rechazada = and(eq(tramitesFel.clase, 'devolver'), eq(tramitesFel.estado, 'rechazado'));
+    return transaccionEnCurso()
+      .select({ id: tramitesFel.id })
+      .from(tramitesFel)
+      .where(and(eq(tramitesFel.ventaId, ventaId), rechazada));
+  }
+
   async crear(nuevo: TramiteNuevo): Promise<string> {
     const [fila] = await transaccionEnCurso()
       .insert(tramitesFel)

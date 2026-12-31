@@ -51,6 +51,10 @@ export class SolicitudesDeNotasEnMediador implements SolicitudesDeNotas {
     return mediador.enviar(operador, 'facturacion-fel.estado_del_documento', dueno(ventaId));
   }
 
+  async cerrar(operador: Operador, tramiteId: string): Promise<void> {
+    await mediador.enviar(operador, 'facturacion-fel.cerrar_del_documento', duenoDeLaNota(tramiteId));
+  }
+
   /** La de la nota de un trámite de devolución. */
   deLaNota(operador: Operador, tramiteId: string) {
     return mediador.enviar(operador, 'facturacion-fel.estado_del_documento', duenoDeLaNota(tramiteId));

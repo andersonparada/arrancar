@@ -7,6 +7,7 @@ import type {
   AvisoDeAnulacionDelPasado,
   TramitesFel,
 } from '../../../puertos/puertos-de-tramites-fel.js';
+import type { SolicitudesDeNotas } from '../../devoluciones-de-venta/certificada/dependencias.js';
 import type { LiberadorDelCargo } from '../../avisos/liberador-del-cargo.js';
 import type { DependenciasDeAnularVenta } from '../dependencias-de-ventas.js';
 
@@ -17,6 +18,8 @@ export type DependenciasDeTramites = DependenciasDeAnularVenta & {
   tramites: TramitesFel;
   avisoDelPasado: AvisoDeAnulacionDelPasado;
   anulaciones: AnulacionesDelCertificador;
+  /** Las notas de devolución que rechazó el certificador: al anular la venta ya no se repiten. */
+  notasDeDevolucion: Pick<SolicitudesDeNotas, 'cerrar'>;
   unidadDeTrabajo: Pick<UnidadDeTrabajo, 'aislar'>;
   ventasCertificadas: VentasConCertificadorLeidas;
   plazoDeAnulacion: { diasParaConsumidorFinal(operador: Operador): Promise<number> };

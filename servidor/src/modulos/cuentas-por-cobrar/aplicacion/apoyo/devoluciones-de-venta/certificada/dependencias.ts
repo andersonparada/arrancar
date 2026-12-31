@@ -31,6 +31,8 @@ export interface SolicitudesDeNotas {
   pedir(operador: Operador, pedido: PedidoDeEmision): Promise<{ solicitudId: string }>;
   /** La solicitud de la factura de una venta: la nota sale por su misma conexión. */
   deLaVenta(operador: Operador, ventaId: string): Promise<SolicitudDelDocumento | null>;
+  /** La nota de un trámite rechazado deja de pedir atención. */
+  cerrar(operador: Operador, tramiteId: string): Promise<void>;
 }
 
 export interface DependenciasDeDevolverConCertificador extends DependenciasDeDevolverVenta {
