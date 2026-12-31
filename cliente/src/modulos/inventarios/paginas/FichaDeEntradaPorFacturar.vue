@@ -14,7 +14,8 @@ const volver = {
   ruta: { name: 'inventarios.por-facturar' },
 };
 const f = usarFichaPorFacturar(props.documentoId);
-const { entrada, cargando, datos, lineas, posteriores, senales, pendiente, motivo, precio, devolucion, baja } = f;
+const { entrada, cargando, datos, lineas, posteriores, senales, pendiente } = f;
+const { motivo, precio, devolucion, baja, sinFactura } = f;
 </script>
 
 <template>
@@ -30,12 +31,15 @@ const { entrada, cargando, datos, lineas, posteriores, senales, pendiente, motiv
         :subiendo="f.foto.subiendo.value"
         @precio="precio.abrir(entrada)"
         @devolver="devolucion.abrir(entrada)"
-        @sin-factura="f.sinFactura.consultar"
+        @sin-factura="sinFactura.abrir"
         @baja="baja.abrir(entrada)"
         @anular="f.anular"
         @ver-foto="f.foto.ver"
         @elegir-foto="f.foto.elegir"
       />
+      <p v-if="pendiente" class="text-sm text-tierra-600 dark:text-tierra-300">
+        Cuando llegue la factura, regístrela como cualquier compra y líguela desde Por recibir.
+      </p>
       <DatosDelRegistro :detalles="datos" />
       <ProductosYMovimientos :lineas="lineas" :posteriores="posteriores" @deshacer="f.deshacer" />
     </template>
@@ -44,8 +48,7 @@ const { entrada, cargando, datos, lineas, posteriores, senales, pendiente, motiv
       :precio="precio"
       :devolucion="devolucion"
       :baja="baja"
-      :salida="f.sinFactura.salida.value"
-      @cerrar-salida="f.sinFactura.cerrar"
+      :sin-factura="sinFactura"
     />
   </div>
 </template>

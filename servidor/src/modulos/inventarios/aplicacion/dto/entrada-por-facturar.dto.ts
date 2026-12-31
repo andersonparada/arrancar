@@ -72,6 +72,10 @@ export interface RenglonSinPrecioDto {
   cantidad: string;
   unidadBaseNombre: string;
   montoEscrito: string | null;
+  /** Lo demás que se dijo del precio al anotar, para no perderlo al completarlo. */
+  precioConIva: boolean;
+  combustibleId: string | null;
+  galones: string | null;
 }
 
 /** Un documento del libro ligado a la entrada; con él se desliga. */

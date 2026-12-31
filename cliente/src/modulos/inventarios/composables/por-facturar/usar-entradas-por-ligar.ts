@@ -7,8 +7,9 @@ import { estaPendiente } from './senales';
 /** Los proveedores que tienen algo anotado sin factura; sin permiso de ligar no se pregunta nada. */
 export function usarProveedoresPorLigar() {
   const sesion = usarSesion();
-  const puede =
-    sesion.puede('inventarios.entradas-por-facturar.ligar') && sesion.puede('inventarios.entradas-por-facturar.ver');
+  const puede = ['entradas-por-facturar.ligar', 'entradas-por-facturar.ver', 'costos.ver'].every((permiso) =>
+    sesion.puede(`inventarios.${permiso}`),
+  );
   const { datos } = usarCarga<EntradaPorFacturar[]>(
     async () => (puede ? apiPorFacturar.listar() : []),
     [],

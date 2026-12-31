@@ -10,7 +10,12 @@ import { NOMBRE_DE_CLASE } from '../../dominio/documento.js';
 import type { EntradaParaRepartir } from '../../dominio/rebaja.js';
 import { articulos } from './articulos.tablas.js';
 import { documentos } from './documentos.tablas.js';
-import { entradasLigadasA, ligadasDevolvibles, ligadasParaRepartir } from './ligadas-de-la-factura.consulta.js';
+import {
+  entradasLigadasA,
+  ligadasDevolvibles,
+  ligadasParaRepartir,
+  ligadoPorMovimiento,
+} from './ligadas-de-la-factura.consulta.js';
 import { movimientos } from './movimientos.tablas.js';
 
 /** Lo que ya se le devolvió a la entrada: Σ de las salidas vigentes que la citan, en positivo. */
@@ -157,6 +162,10 @@ export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
       .leftJoin(documentos, eq(documentos.id, movimientos.documentoId))
       .where(and(eq(origen.documentoId, documentoId), eq(movimientos.vigente, true)));
     return etiquetasDe(filas);
+  }
+
+  ligadoDeLaFactura(documentoDeCompraId: string) {
+    return ligadoPorMovimiento(documentoDeCompraId);
   }
 
   async documentosDeLaCompra(documentoDeCompraId: string): Promise<string[]> {

@@ -48,10 +48,11 @@ interface Contexto {
   lineas: () => LineaPorLigar[];
   motivo: () => string;
   clave: string;
+  todos: () => Cubrible[];
 }
 
 /** Primero el ensayo (el servidor calcula sin guardar), después la confirmación con lo que va a pasar. */
-function usarConfirmacionDeLiga(datos: () => DatosDeLiga) {
+function usarConfirmacionDeLiga(datos: () => DatosDeLiga, todos: () => Cubrible[]) {
   const avisos = usarAvisos();
   const router = useRouter();
   const avisoDeDiferencia = ref('');
@@ -65,7 +66,7 @@ function usarConfirmacionDeLiga(datos: () => DatosDeLiga) {
 
   async function intentar(): Promise<void> {
     const ensayo = await apiPorFacturar.ligar(datos(), true);
-    const pregunta = { titulo: 'Ligar la factura', mensaje: resumenDeLiga(ensayo), textoConfirmar: 'Ligar' };
+    const pregunta = { titulo: 'Ligar la factura', mensaje: resumenDeLiga(ensayo, todos()), textoConfirmar: 'Ligar' };
     if (await avisos.confirmar(pregunta)) await ligarDeVerdad();
   }
 
@@ -80,11 +81,12 @@ function usarConfirmacionDeLiga(datos: () => DatosDeLiga) {
   return { avisoDeDiferencia, intentar: () => intentar().catch(atender) };
 }
 
-function usarEnvioDeLiga({ documentoDeCompraId, lineas, motivo, clave }: Contexto) {
+function usarEnvioDeLiga({ documentoDeCompraId, lineas, motivo, clave, todos }: Contexto) {
   const enviando = ref(false);
   const errores = ref<Record<string, string>>({});
-  const { avisoDeDiferencia, intentar } = usarConfirmacionDeLiga(() =>
-    datosDeLiga(documentoDeCompraId, lineas(), { clave, motivo: motivo() }),
+  const { avisoDeDiferencia, intentar } = usarConfirmacionDeLiga(
+    () => datosDeLiga(documentoDeCompraId, lineas(), { clave, motivo: motivo() }),
+    todos,
   );
 
   const enviar = unaSolaVez<void>(async () => {
@@ -107,6 +109,7 @@ export function usarLiga(documentoDeCompraId: string) {
     lineas: () => datos.lineas.value,
     motivo: () => motivo.value,
     clave: crypto.randomUUID(),
+    todos: () => datos.todos.value,
   });
   const opciones = computed(() =>
     datos.lineas.value.map((linea) => ({

@@ -1,27 +1,33 @@
+import { sinCerosFinales } from '../compartido/cantidades';
 import type { EntradaPorFacturar, PrecioDelVale } from '../../servicios/por-facturar.api';
-import { esPrecio } from './edicion-de-me-llego';
+import { erroresDelPrecioEscrito, esPrecio, precioDe, type PrecioEscrito } from './edicion-de-me-llego';
 
-export interface EdicionDePrecio {
+export interface EdicionDePrecio extends PrecioEscrito {
   orden: number;
   nombre: string;
-  monto: string;
-  precioConIva: boolean;
 }
 
+/** Cada línea anotada, con lo que ya se había dicho de su precio: completarlo no debe perder el IVA ni los galones. */
 export const preciosNuevos = (entrada: EntradaPorFacturar): EdicionDePrecio[] =>
   entrada.sinPrecio.map((r) => ({
     orden: r.orden,
-    nombre: `${r.articuloNombre} (${Number(r.cantidad)} ${r.unidadBaseNombre})`,
+    nombre: `${r.articuloNombre} (${sinCerosFinales(r.cantidad)} ${r.unidadBaseNombre})`,
     monto: r.montoEscrito ?? '',
-    precioConIva: true,
+    precioConIva: r.precioConIva,
+    combustibleId: r.combustibleId,
+    galones: sinCerosFinales(r.galones),
   }));
 
+/** Los errores de cada línea, por `orden.campo`; aquí el monto sí es obligatorio. */
 export function erroresDelPrecio(precios: EdicionDePrecio[]): Record<string, string> {
   const errores: Record<string, string> = {};
-  for (const p of precios)
-    if (!esPrecio(p.monto)) errores[String(p.orden)] = 'Escriba el total de la línea en quetzales.';
+  for (const p of precios) {
+    const propios = erroresDelPrecioEscrito(p);
+    if (!esPrecio(p.monto)) propios.monto = 'Escriba el total de la línea en quetzales.';
+    for (const [campo, texto] of Object.entries(propios)) errores[`${p.orden}.${campo}`] = texto;
+  }
   return errores;
 }
 
 export const preciosSolicitados = (precios: EdicionDePrecio[]): (PrecioDelVale & { orden: number })[] =>
-  precios.map(({ orden, monto, precioConIva }) => ({ orden, monto: monto.trim(), precioConIva, combustible: null }));
+  precios.map((precio) => ({ orden: precio.orden, ...precioDe(precio)! }));

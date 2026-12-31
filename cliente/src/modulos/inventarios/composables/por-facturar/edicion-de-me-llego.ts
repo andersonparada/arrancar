@@ -1,17 +1,21 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeMeLlego, PrecioDelVale } from '../../servicios/por-facturar.api';
 
-export interface EdicionDeRenglonLlegado {
-  clave: number;
-  articuloId: string | null;
-  cantidad: string;
-  unidadId: string | null;
-  loteId: string | null;
+/** Lo que se dice del precio de una línea del vale. */
+export interface PrecioEscrito {
   /** El total de la línea como lo dice el vale; vacío si no trae precio. */
   monto: string;
   precioConIva: boolean;
   combustibleId: string | null;
   galones: string;
+}
+
+export interface EdicionDeRenglonLlegado extends PrecioEscrito {
+  clave: number;
+  articuloId: string | null;
+  cantidad: string;
+  unidadId: string | null;
+  loteId: string | null;
 }
 
 export interface EdicionDeMeLlego {
@@ -52,7 +56,7 @@ export const esCantidad = (valor: string): boolean => /^\d+(\.\d{1,4})?$/.test(v
 
 export const esPrecio = (valor: string): boolean => /^\d+(\.\d{1,2})?$/.test(valor.trim()) && Number(valor) > 0;
 
-export function precioDe(renglon: EdicionDeRenglonLlegado): PrecioDelVale | null {
+export function precioDe(renglon: PrecioEscrito): PrecioDelVale | null {
   const monto = renglon.monto.trim();
   if (!monto) return null;
   const { combustibleId, galones, precioConIva } = renglon;
@@ -62,7 +66,7 @@ export function precioDe(renglon: EdicionDeRenglonLlegado): PrecioDelVale | null
 
 type Errores = Record<string, string>;
 
-function erroresDelPrecioEscrito({ monto, combustibleId, galones }: EdicionDeRenglonLlegado): Errores {
+export function erroresDelPrecioEscrito({ monto, combustibleId, galones }: PrecioEscrito): Errores {
   if (!monto.trim()) return {};
   if (!esPrecio(monto)) return { monto: 'Escriba el total del vale en quetzales, o déjelo vacío.' };
   return combustibleId && !esCantidad(galones) ? { galones: 'Escriba los galones.' } : {};
@@ -106,14 +110,17 @@ interface Nombres {
   proveedor: string;
   bodega: string;
   articulos: (id: string | null) => string;
+  unidades: (articuloId: string | null, unidadId: string | null) => string;
 }
 
 /** Lo que va a pasar, para confirmarlo en una mirada. */
 export function resumenDeMeLlego(edicion: EdicionDeMeLlego, nombres: Nombres): string {
-  const lineas = edicion.renglones.map((r) => `${r.cantidad.trim()} de ${nombres.articulos(r.articuloId)}`);
+  const lineas = edicion.renglones.map(
+    (r) => `${nombres.articulos(r.articuloId)}: ${r.cantidad.trim()} ${nombres.unidades(r.articuloId, r.unidadId)}`,
+  );
   const sinPrecio = edicion.renglones.some((r) => !r.monto.trim());
   const destino = sinPrecio
     ? 'Sin precio en el vale, se usa el último precio que se conozca; si no hay ninguno, no entra a la bodega hasta que se escriba.'
     : `Entra a ${nombres.bodega} y queda por facturar.`;
-  return `${nombres.proveedor}: ${lineas.join(', ')}. ${destino}`;
+  return `${nombres.proveedor}. ${lineas.join('; ')}. ${destino}`;
 }

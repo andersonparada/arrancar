@@ -1,6 +1,6 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { EntradaPorFacturar } from '../../servicios/por-facturar.api';
+import type { EntradaPorFacturar, PendientePorFacturar } from '../../servicios/por-facturar.api';
 import { ETIQUETAS_DE_SITUACION } from './senales';
 import { OPCIONES_DE_BAJA } from './edicion-de-cierres';
 
@@ -27,13 +27,20 @@ export interface LineaDeLaEntrada {
 
 const conUnidad = (cantidad: string, unidad: string) => `${formatearCantidad(cantidad)} ${unidad}`.trim();
 
+const ORIGENES = { orden: 'de la orden', ultima_compra: 'según la última compra', promedio: 'al promedio' };
+
+const textoDelCosto = (costo: string, origen: PendientePorFacturar['origenDelCosto'] = 'escrito') =>
+  `costo ${formatearMonto(costo)}${origen === 'escrito' ? '' : ` (estimado ${ORIGENES[origen]})`}`;
+
 /** Lo que llegó: lo que ya está en la bodega (con lo que falta de factura) y lo que espera precio. */
-export function lineasDeLaEntrada(entrada: EntradaPorFacturar): LineaDeLaEntrada[] {
+export function lineasDeLaEntrada(entrada: EntradaPorFacturar, verCostos = false): LineaDeLaEntrada[] {
   const enBodega = entrada.renglones.map((r) => {
-    const pendiente = entrada.porFacturar.find((p) => p.movimientoId === r.movimientoId)?.porFacturar ?? '0';
-    const resto = Number(pendiente) > 0 ? ` · sin factura ${conUnidad(pendiente, r.unidadBaseNombre)}` : '';
-    const cantidad = conUnidad(r.cantidad, r.unidadBaseNombre);
-    return { clave: r.movimientoId, nombre: r.articuloNombre, texto: `${cantidad}${resto}` };
+    const saldo = entrada.porFacturar.find((p) => p.movimientoId === r.movimientoId);
+    const pendiente = saldo?.porFacturar ?? '0';
+    const partes = [conUnidad(r.cantidad, r.unidadBaseNombre)];
+    if (Number(pendiente) > 0) partes.push(`sin factura ${conUnidad(pendiente, r.unidadBaseNombre)}`);
+    if (verCostos && r.costoTotal) partes.push(textoDelCosto(r.costoTotal, saldo?.origenDelCosto));
+    return { clave: r.movimientoId, nombre: r.articuloNombre, texto: partes.join(' · ') };
   });
   const sinPrecio = entrada.sinPrecio.map((r) => ({
     clave: `sin-precio-${r.orden}`,

@@ -19,7 +19,7 @@ function alElegir(evento: Event): void {
 
 <template>
   <BotonBase v-if="tieneFoto" variante="secundario" :icono="Eye" @click="emit('ver')">Ver la foto</BotonBase>
-  <template v-if="puedeSubir">
+  <span v-if="puedeSubir" v-permiso="'inventarios.entradas-por-facturar.crear'" class="contents">
     <input :id="id" type="file" :accept="ACEPTAR_PDF_O_FOTO" class="peer sr-only" @change="alElegir" />
     <label
       :for="id"
@@ -28,5 +28,5 @@ function alElegir(evento: Event): void {
       <Camera class="size-4" aria-hidden="true" />
       {{ subiendo ? 'Subiendo…' : tieneFoto ? 'Cambiar la foto' : 'Subir la foto del vale' }}
     </label>
-  </template>
+  </span>
 </template>

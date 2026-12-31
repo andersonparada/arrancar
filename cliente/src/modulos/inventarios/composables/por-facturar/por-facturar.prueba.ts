@@ -5,7 +5,7 @@ import { posterioresDe, lineasDeLaEntrada } from './detalle-de-la-entrada';
 import { erroresDeBaja, erroresDeDevolucion, renglonesPendientes } from './edicion-de-cierres';
 import { alternarCubrible, cubribles, datosDeLiga, disponibles, erroresDeLiga } from './edicion-de-liga';
 import { datosDeMeLlego, erroresDeMeLlego, meLlegoNuevo, resumenDeMeLlego } from './edicion-de-me-llego';
-import { erroresDelPrecio, preciosNuevos } from './edicion-de-precio';
+import { erroresDelPrecio, preciosNuevos, preciosSolicitados } from './edicion-de-precio';
 import { resumenDeLiga } from './resumen-de-liga';
 import { filtrarEntradas, senalesDe } from './senales';
 
@@ -60,11 +60,12 @@ describe('me llegó', () => {
     Object.assign(edicion.renglones[0]!, { articuloId: 'a', cantidad: ' 40 ' });
 
     const datos = datosDeMeLlego(edicion, 'clave');
-    const resumen = resumenDeMeLlego(edicion, { proveedor: 'Agro', bodega: 'Central', articulos: () => 'Urea' });
+    const nombres = { proveedor: 'Agro', bodega: 'Central', articulos: () => 'Urea', unidades: () => 'qq' };
+    const resumen = resumenDeMeLlego(edicion, nombres);
 
     expect(datos).toMatchObject({ recibidoPor: null, numeroDeVale: null, claveDeIdempotencia: 'clave' });
     expect(datos.renglones[0]).toMatchObject({ cantidad: '40', precio: null });
-    expect(resumen).toContain('Agro: 40 de Urea.');
+    expect(resumen).toContain('Agro. Urea: 40 qq.');
     expect(resumen).toContain('Sin precio');
   });
 
@@ -93,13 +94,25 @@ describe('devolver, dar de baja y completar el precio', () => {
     expect(Object.keys(erroresDeBaja(baja))).toEqual(['renglones', 'claseDeBaja', 'motivo', 'soporte']);
   });
 
-  it('propone el monto que ya se había escrito', () => {
-    const sinPrecio = [{ orden: 1, articuloNombre: 'Urea', cantidad: '3', unidadBaseNombre: 'qq', montoEscrito: null }];
+  const anotada = { orden: 1, articuloNombre: 'Diésel', cantidad: '3.0000', unidadBaseNombre: 'gal' };
+
+  it('completar el precio pide el monto de cada línea', () => {
+    const sinPrecio = [{ ...anotada, montoEscrito: null, precioConIva: true, combustibleId: null, galones: null }];
 
     const precios = preciosNuevos(entrada({ sinPrecio: sinPrecio as never }));
 
-    expect(precios[0]).toMatchObject({ orden: 1, nombre: 'Urea (3 qq)', monto: '' });
-    expect(erroresDelPrecio(precios)['1']).toBeDefined();
+    expect(precios[0]).toMatchObject({ orden: 1, nombre: 'Diésel (3 gal)', monto: '' });
+    expect(erroresDelPrecio(precios)['1.monto']).toBeDefined();
+  });
+
+  it('completar el precio no pierde el IVA ni los galones que ya se habían dicho', () => {
+    const dicho = { montoEscrito: '84.00', precioConIva: false, combustibleId: 'c', galones: '3.0000' };
+
+    const precios = preciosNuevos(entrada({ sinPrecio: [{ ...anotada, ...dicho }] as never }));
+
+    expect(preciosSolicitados(precios)).toEqual([
+      { orden: 1, monto: '84.00', precioConIva: false, combustible: { combustibleId: 'c', galones: '3' } },
+    ]);
   });
 });
 
@@ -134,9 +147,30 @@ describe('ligar una factura', () => {
     );
     expect(resumenDeLiga({ ...resultado, ajuste: { enBodega: '5.00', yaSalido: '0.00' } })).toContain('bodega');
   });
+
+  it('el resumen dice el precio por unidad que resulta y los avisos', () => {
+    const renglon = { movimientoId: 'm1', cantidad: '40.0000', costoRecibido: '10000.00', costoFacturado: '10200.00' };
+    const ensayo = { ligaId: null, fecha: '2026-12-22', renglones: [renglon], avisos: ['Ojo.'] };
+
+    const resumen = resumenDeLiga({ ...ensayo, ajuste: { enBodega: '200.00', yaSalido: '0.00' } }, todos);
+
+    expect(resumen).toContain('Urea: se anotó a');
+    expect(resumen).toContain('250.00');
+    expect(resumen).toContain('255.00');
+    expect(resumen).toContain('Ojo.');
+  });
 });
 
 describe('ficha de la entrada', () => {
+  it('enseña el costo solo a quien ve costos y dice si es estimado', () => {
+    const renglon = { movimientoId: 'm1', articuloNombre: 'Urea', cantidad: '40', unidadBaseNombre: 'qq' };
+    const saldo = { movimientoId: 'm1', porFacturar: '40', origenDelCosto: 'ultima_compra' };
+    const una = entrada({ renglones: [{ ...renglon, costoTotal: '10000.00' }], porFacturar: [saldo] } as never);
+
+    expect(lineasDeLaEntrada(una)[0]!.texto).not.toContain('costo');
+    expect(lineasDeLaEntrada(una, true)[0]!.texto).toContain('estimado según la última compra');
+  });
+
   it('lista lo que está en bodega y lo que espera precio, y lo que se puede deshacer', () => {
     const ligas = [
       { ligaId: 'g', fecha: '2026-12-21' },

@@ -5,7 +5,7 @@ import type {
 } from '../../composables/por-facturar/usar-cierre-de-la-entrada';
 import type { usarMotivoDeLaFicha } from '../../composables/por-facturar/usar-motivo-de-la-ficha';
 import type { usarPrecioDeLaEntrada } from '../../composables/por-facturar/usar-precio-de-la-entrada';
-import type { SalidaSinFactura } from '../../servicios/por-facturar.api';
+import type { usarSalidaSinFactura } from '../../composables/por-facturar/usar-salida-sin-factura';
 import VentanaDeMotivo from '../compartido/VentanaDeMotivo.vue';
 import VentanaDeBaja from './VentanaDeBaja.vue';
 import VentanaDeDevolucionSinFactura from './VentanaDeDevolucionSinFactura.vue';
@@ -18,14 +18,14 @@ const props = defineProps<{
   precio: ReturnType<typeof usarPrecioDeLaEntrada>;
   devolucion: ReturnType<typeof usarDevolucionSinFactura>;
   baja: ReturnType<typeof usarBajaSinFactura>;
-  salida: SalidaSinFactura | null;
+  sinFactura: ReturnType<typeof usarSalidaSinFactura>;
 }>();
-const emit = defineEmits<{ cerrarSalida: [] }>();
 // Cada composable entrega sus refs y no cambia mientras la ficha está abierta.
 const { edicion: edicionDeMotivo, peticion, enviando: enviandoMotivo, errores: erroresDeMotivo } = props.motivo;
 const {
   edicion: edicionDePrecio,
   abierta: precioAbierto,
+  combustibles,
   errores: erroresDePrecio,
   enviando: enviandoPrecio,
 } = props.precio;
@@ -35,6 +35,7 @@ const {
   errores: erroresDeDevolucion,
   enviando: enviandoDevolucion,
 } = props.devolucion;
+const { abierta: sinFacturaAbierta, total, error: errorDelTotal, salida, consultando } = props.sinFactura;
 const { edicion: edicionDeBaja, abierta: bajaAbierta, errores: erroresDeBaja, enviando: enviandoBaja } = props.baja;
 </script>
 
@@ -52,6 +53,7 @@ const { edicion: edicionDeBaja, abierta: bajaAbierta, errores: erroresDeBaja, en
   <VentanaDePrecio
     v-model="edicionDePrecio"
     :abierta="precioAbierto"
+    :combustibles="combustibles"
     :errores="erroresDePrecio"
     :enviando="enviandoPrecio"
     @cerrar="precioAbierto = false"
@@ -73,5 +75,13 @@ const { edicion: edicionDeBaja, abierta: bajaAbierta, errores: erroresDeBaja, en
     @cerrar="bajaAbierta = false"
     @guardar="props.baja.guardar"
   />
-  <VentanaSinFactura :salida="salida" @cerrar="emit('cerrarSalida')" />
+  <VentanaSinFactura
+    v-model:total="total"
+    :abierta="sinFacturaAbierta"
+    :salida="salida"
+    :error="errorDelTotal"
+    :consultando="consultando"
+    @cerrar="props.sinFactura.cerrar"
+    @consultar="props.sinFactura.consultar"
+  />
 </template>

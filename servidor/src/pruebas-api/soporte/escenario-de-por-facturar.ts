@@ -13,7 +13,12 @@ export const PERMISOS_POR_FACTURAR = ['ver', 'crear', 'devolver', 'ligar', 'dar-
 /** Lo que manda la pantalla: cada renglón con su precio (el total de la línea, con IVA) o sin él. */
 export function cuerpoDeEntrada(
   e: EscenarioDeRecepciones,
-  renglones: { articuloId?: string; cantidad: string; monto?: string | null }[],
+  renglones: {
+    articuloId?: string;
+    cantidad: string;
+    monto?: string | null;
+    combustible?: { combustibleId: string; galones: string };
+  }[],
   cambios: Record<string, unknown> = {},
 ) {
   return {
@@ -21,10 +26,10 @@ export function cuerpoDeEntrada(
     bodegaId: e.bodegaId,
     proveedorId: e.proveedorId,
     claveDeIdempotencia: randomUUID(),
-    renglones: renglones.map(({ articuloId = e.articuloId, cantidad, monto }) => ({
+    renglones: renglones.map(({ articuloId = e.articuloId, cantidad, monto, combustible }) => ({
       articuloId,
       cantidad,
-      precio: monto ? { monto } : null,
+      precio: monto ? { monto, ...(combustible && { combustible }) } : null,
     })),
     ...cambios,
   };

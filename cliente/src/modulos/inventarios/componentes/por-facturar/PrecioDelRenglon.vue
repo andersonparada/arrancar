@@ -1,12 +1,12 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Precio extends PrecioEscrito">
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import type { EdicionDeRenglonLlegado } from '../../composables/por-facturar/edicion-de-me-llego';
+import type { PrecioEscrito } from '../../composables/por-facturar/edicion-de-me-llego';
 
 /** Lo que dice el vale del precio de una línea; los galones solo si es combustible. */
 defineProps<{ errorDeMonto?: string; errorDeGalones?: string; combustibles: OpcionDeRegistro[] }>();
-const renglon = defineModel<EdicionDeRenglonLlegado>({ required: true });
+const renglon = defineModel<Precio>({ required: true });
 </script>
 
 <template>
@@ -16,7 +16,6 @@ const renglon = defineModel<EdicionDeRenglonLlegado>({ required: true });
       etiqueta="Total de la línea en el vale (Q)"
       modo-de-entrada="decimal"
       :error="errorDeMonto"
-      ayuda="Si el vale no trae precio, déjelo vacío."
     />
     <label class="flex min-h-11 items-center gap-2 text-sm">
       <input v-model="renglon.precioConIva" type="checkbox" class="size-5" />

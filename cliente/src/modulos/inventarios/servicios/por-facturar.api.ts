@@ -23,6 +23,9 @@ export interface RenglonSinPrecio {
   cantidad: string;
   unidadBaseNombre: string;
   montoEscrito: string | null;
+  precioConIva: boolean;
+  combustibleId: string | null;
+  galones: string | null;
 }
 
 export interface LigaDeLaEntrada {

@@ -34,6 +34,18 @@ async function ligado(cambios: Record<string, unknown> = {}) {
 const desligar = (ligaId: string) => l.propietario.post(`${RUTA_LIGAS}/${ligaId}/anular`, { motivo: 'Era otra' });
 
 describe('lo ligado es de su factura', () => {
+  it('aparece entre lo que se puede devolver de la factura, por la cantidad ligada', async () => {
+    const { movimientoId, documento } = await ligado();
+
+    const recibido = await bien(
+      l.propietario.get(`/api/inventarios/recepciones?documentoDeCompraId=${documento.documentoId}`),
+    );
+
+    expect(recibido).toMatchObject([
+      { documentoDeCompraId: documento.documentoId, renglones: [{ movimientoId, cantidad: '40.0000' }] },
+    ]);
+  });
+
   it('se devuelve con la nota de crédito de esa factura, al costo que cobró, y entonces no se desliga', async () => {
     const { e, articuloId, movimientoId, documento, liga } = await ligado();
     const nota = await l.factura(e, ['1120.00'], {

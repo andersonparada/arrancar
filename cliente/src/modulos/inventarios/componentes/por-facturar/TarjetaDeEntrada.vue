@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
-import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { formatearCantidad, formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { Senal } from '../../composables/por-facturar/senales';
 import type { EntradaPorFacturar } from '../../servicios/por-facturar.api';
 import SenalesDeLaEntrada from './SenalesDeLaEntrada.vue';
 
 const props = defineProps<{ entrada: EntradaPorFacturar; senales: Senal[] }>();
 const detalles = computed(() => {
-  const articulos = [...props.entrada.renglones, ...props.entrada.sinPrecio].map((r) => r.articuloNombre);
+  const articulos = [...props.entrada.renglones, ...props.entrada.sinPrecio].map(
+    (r) => `${r.articuloNombre} (${formatearCantidad(r.cantidad)} ${r.unidadBaseNombre})`,
+  );
   return [
     { etiqueta: 'Llegó', valor: formatearFecha(props.entrada.fecha) },
     { etiqueta: 'Vale', valor: props.entrada.numeroDeVale ?? 'Sin vale' },

@@ -1,13 +1,39 @@
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ResultadoDeLiga } from '../../servicios/por-facturar.api';
+import type { Cubrible } from './edicion-de-liga';
 
-/** Lo que va a pasar al ligar, con la diferencia entre lo recibido y lo facturado si la hay. */
-export function resumenDeLiga({ renglones, ajuste }: ResultadoDeLiga): string {
-  const partes = [`La factura cubre ${renglones.length === 1 ? 'una entrada' : `${renglones.length} entradas`}.`];
-  const diferencias = [
-    Number(ajuste.enBodega) !== 0 && `${formatearMonto(ajuste.enBodega)} cambian el costo de lo que sigue en bodega`,
-    Number(ajuste.yaSalido) !== 0 && `${formatearMonto(ajuste.yaSalido)} van a lo que ya salió`,
+type Renglon = ResultadoDeLiga['renglones'][number];
+
+/** El precio de cada unidad como quedó anotado y como lo deja la factura, solo si cambia. */
+function precioQueResulta(renglon: Renglon, cubrible: Cubrible | undefined): string | null {
+  if (!cubrible || renglon.costoRecibido === renglon.costoFacturado) return null;
+  const porUnidad = (costo: string) => formatearMonto((Number(costo) / Number(renglon.cantidad)).toFixed(2));
+  return (
+    `${cubrible.articuloNombre}: se anotó a ${porUnidad(renglon.costoRecibido)} por ${cubrible.unidadNombre} ` +
+    `y la factura lo deja en ${porUnidad(renglon.costoFacturado)}.`
+  );
+}
+
+function diferenciaDe({ enBodega, yaSalido }: ResultadoDeLiga['ajuste']): string | null {
+  const partes = [
+    Number(enBodega) !== 0 && `${formatearMonto(enBodega)} cambian el costo de lo que sigue en bodega`,
+    Number(yaSalido) !== 0 && `${formatearMonto(yaSalido)} van a lo que ya salió`,
   ].filter(Boolean);
-  if (diferencias.length) partes.push(`Lo facturado no cuesta igual que lo anotado: ${diferencias.join(' y ')}.`);
-  return partes.join(' ');
+  return partes.length ? `De la diferencia, ${partes.join(' y ')}.` : null;
+}
+
+/** Lo que va a pasar al ligar: cuánto cubre, el precio que resulta, a dónde va la diferencia y los avisos. */
+export function resumenDeLiga(ensayo: ResultadoDeLiga, cubribles: Cubrible[] = []): string {
+  const { renglones, ajuste, fecha, avisos } = ensayo;
+  const cuantas = renglones.length === 1 ? 'una entrada' : `${renglones.length} entradas`;
+  const precios = renglones.map((r) =>
+    precioQueResulta(
+      r,
+      cubribles.find((c) => c.movimientoId === r.movimientoId),
+    ),
+  );
+  const conFecha = fecha ? ` con fecha ${formatearFecha(fecha)}` : '';
+  return [`La factura cubre ${cuantas}${conFecha}.`, ...precios, diferenciaDe(ajuste), ...avisos]
+    .filter(Boolean)
+    .join(' ');
 }

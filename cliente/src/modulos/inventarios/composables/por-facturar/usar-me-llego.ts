@@ -49,13 +49,18 @@ function faltantes({ edicion, foto, catalogo }: Contexto): Record<string, string
   return problema ? { ...errores, foto: problema } : errores;
 }
 
+const nombresDelCatalogo = (catalogo: CatalogoDeRenglones) => ({
+  articulos: (id: string | null) => catalogo.articuloDe(id)?.nombre ?? '',
+  unidades: (articuloId: string | null, unidadId: string | null) =>
+    (catalogo.opcionesDeUnidadesDe(articuloId).find((o) => o.valor === unidadId)?.texto ?? '').replace(' (base)', ''),
+});
+
 async function anotar(contexto: Contexto, clave: string): Promise<void> {
   const { edicion, catalogo, nombres, formulario, avisos, router } = contexto;
   avisos.cerrarErrores();
   formulario.errores.value = faltantes(contexto);
   if (Object.keys(formulario.errores.value).length) return avisos.error(REVISE_LOS_CAMPOS);
-  const articulos = (id: string | null) => catalogo.articuloDe(id)?.nombre ?? '';
-  const mensaje = resumenDeMeLlego(edicion.value, { ...nombres(), articulos });
+  const mensaje = resumenDeMeLlego(edicion.value, { ...nombres(), ...nombresDelCatalogo(catalogo) });
   if (!(await avisos.confirmar({ titulo: 'Anotar lo que llegó', mensaje, textoConfirmar: 'Anotar' }))) return;
   let entrada = null as EntradaPorFacturar | null;
   const datos = datosDeMeLlego(edicion.value, clave);

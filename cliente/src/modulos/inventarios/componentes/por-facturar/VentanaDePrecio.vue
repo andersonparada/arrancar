@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { EdicionDePrecio } from '../../composables/por-facturar/edicion-de-precio';
 import AvisoDeTrabajando from '../compartido/AvisoDeTrabajando.vue';
+import PrecioDelRenglon from './PrecioDelRenglon.vue';
 
-defineProps<{ abierta: boolean; errores: Record<string, string>; enviando: boolean }>();
+defineProps<{
+  abierta: boolean;
+  combustibles: OpcionDeRegistro[];
+  errores: Record<string, string>;
+  enviando: boolean;
+}>();
 const precios = defineModel<EdicionDePrecio[]>({ required: true });
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 </script>
@@ -13,18 +19,15 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 <template>
   <VentanaModal :abierta="abierta" titulo="Completar el precio" @cerrar="emit('cerrar')">
     <form id="form-de-precio" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
-      <fieldset v-for="precio in precios" :key="precio.orden" class="space-y-2">
-        <legend class="text-sm font-medium">{{ precio.nombre }}</legend>
-        <CampoTexto
-          v-model="precio.monto"
-          etiqueta="Total de la línea (Q)"
-          modo-de-entrada="decimal"
-          :error="errores[String(precio.orden)]"
+      <p class="text-sm" role="note">Con el precio de todas las líneas, lo anotado entra a la bodega con su fecha.</p>
+      <fieldset v-for="(precio, indice) in precios" :key="precio.orden" class="space-y-2">
+        <legend class="text-sm font-semibold">{{ precio.nombre }}</legend>
+        <PrecioDelRenglon
+          v-model="precios[indice]!"
+          :combustibles="combustibles"
+          :error-de-monto="errores[`${precio.orden}.monto`]"
+          :error-de-galones="errores[`${precio.orden}.galones`]"
         />
-        <label class="flex min-h-11 items-center gap-2 text-sm">
-          <input v-model="precio.precioConIva" type="checkbox" class="size-5" />
-          El precio incluye IVA
-        </label>
       </fieldset>
       <AvisoDeTrabajando :activo="enviando" />
     </form>

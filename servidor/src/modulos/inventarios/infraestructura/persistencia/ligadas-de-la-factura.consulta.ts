@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { documentos as documentosDelLibro } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
+import type { LigadoDeLaFactura } from '../../aplicacion/puertos/consultas-de-recepciones.js';
 import { aCentavosEnteros, aDiezmilesimas } from '../../dominio/decimales.js';
 import type { EntradaDevolvible } from '../../dominio/devolucion.js';
 import type { EntradaParaRepartir } from '../../dominio/rebaja.js';
@@ -44,6 +45,17 @@ export async function ligadasParaRepartir(facturaId: string): Promise<EntradaPar
     cantidad: aDiezmilesimas(cantidad),
     costoTotal: aCentavosEnteros(costo),
   }));
+}
+
+/** Lo ligado a la factura, por entrada y movimiento. */
+export async function ligadoPorMovimiento(facturaId: string): Promise<LigadoDeLaFactura[]> {
+  const filas = await deLaFactura(facturaId);
+  const porMovimiento = new Map<string, LigadoDeLaFactura>();
+  for (const { movimientoId, documentoId, cantidad } of filas) {
+    const previa = porMovimiento.get(movimientoId)?.cantidad ?? 0n;
+    porMovimiento.set(movimientoId, { movimientoId, documentoId, cantidad: previa + aDiezmilesimas(cantidad) });
+  }
+  return [...porMovimiento.values()];
 }
 
 /** Lo que ya se devolvió de cada movimiento con notas de crédito de esa factura. */

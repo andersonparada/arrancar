@@ -64,6 +64,9 @@ const anotados = (documentoId: string) =>
       cantidad: renglonesSinPrecio.cantidad,
       unidadBaseNombre: unidades.nombre,
       montoEscrito: renglonesSinPrecio.montoEscrito,
+      precioConIva: renglonesSinPrecio.precioConIva,
+      combustibleId: renglonesSinPrecio.combustibleId,
+      galones: renglonesSinPrecio.galones,
     })
     .from(renglonesSinPrecio)
     .innerJoin(articulos, eq(articulos.id, renglonesSinPrecio.articuloId))

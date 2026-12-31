@@ -4,13 +4,14 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { abrirArchivo } from '@/modulos/core/utilidades/archivos';
 import { PDF_O_FOTO, problemaDelDocumento } from '@/modulos/core/utilidades/documentos';
-import { apiPorFacturar, type EntradaPorFacturar, type SalidaSinFactura } from '../../servicios/por-facturar.api';
+import { apiPorFacturar, type EntradaPorFacturar } from '../../servicios/por-facturar.api';
 import { fechaDeHoy } from '../compartido/fechas';
 import { datosDeLaEntrada, lineasDeLaEntrada, posterioresDe, type Posterior } from './detalle-de-la-entrada';
 import { estaPendiente, senalesDe } from './senales';
 import { usarBajaSinFactura, usarDevolucionSinFactura } from './usar-cierre-de-la-entrada';
 import { usarMotivoDeLaFicha } from './usar-motivo-de-la-ficha';
 import { usarPrecioDeLaEntrada } from './usar-precio-de-la-entrada';
+import { usarSalidaSinFactura } from './usar-salida-sin-factura';
 import { peticionDeAnular, peticionDeCambiarFoto, peticionDeDeshacer } from './peticiones-de-la-ficha';
 
 type Motivo = ReturnType<typeof usarMotivoDeLaFicha> & { alTerminar: () => Promise<void> };
@@ -59,23 +60,6 @@ function usarFoto(entrada: () => EntradaPorFacturar | null, motivo: Motivo) {
   return { subiendo, elegir, ver };
 }
 
-/** «No me van a dar factura»: qué documento corresponde; lo decide el servidor. */
-function usarSalidaSinFactura(entrada: () => EntradaPorFacturar | null) {
-  const salida = ref<SalidaSinFactura | null>(null);
-  const avisos = usarAvisos();
-
-  async function consultar(): Promise<void> {
-    const actual = entrada();
-    if (!actual) return;
-    await apiPorFacturar.sinFactura(actual.id).then(
-      (respuesta) => (salida.value = respuesta),
-      (error: Error) => avisos.error(error.message),
-    );
-  }
-
-  return { salida, consultar, cerrar: () => (salida.value = null) };
-}
-
 function usarEntrada(id: string) {
   const verCostos = usarSesion().puede('inventarios.costos.ver');
   const { datos, cargando, cargar } = usarCarga<EntradaPorFacturar | null>(
@@ -89,7 +73,7 @@ function usarEntrada(id: string) {
     cargar,
     verCostos,
     datos: computed(() => (datos.value ? datosDeLaEntrada(datos.value, verCostos) : [])),
-    lineas: computed(() => (datos.value ? lineasDeLaEntrada(datos.value) : [])),
+    lineas: computed(() => (datos.value ? lineasDeLaEntrada(datos.value, verCostos) : [])),
     posteriores: computed(() => (datos.value ? posterioresDe(datos.value) : [])),
     senales: computed(() => (datos.value ? senalesDe(datos.value, fechaDeHoy()) : [])),
     pendiente: computed(() => !!datos.value && estaPendiente(datos.value)),

@@ -81,6 +81,26 @@ describe('anotar lo que llegó', () => {
     expect(entrada.avisos.join(' ')).toContain('No se sabe el régimen del proveedor');
   });
 
+  it('lo anotado sin precio conserva lo dicho de las otras líneas: el IVA y los galones', async () => {
+    const { cuerpo: opciones } = await propietario().get(`${RUTA_POR_FACTURAR}/opciones`);
+    const [diesel, otro] = [await nuevoArticulo(), await nuevoArticulo()];
+    const combustibleId = opciones.combustibles[0].id;
+    await propietario().post('/api/libro-de-compras/vigencias-de-combustible', {
+      ...{ combustibleId, idpPorGalon: '1.30', porcentajeDeEtanol: '0.00' },
+      ...{ vigenteDesde: '2026-01-01', vigenteHasta: null },
+    });
+
+    const pendiente = await anotar(e, [
+      { articuloId: diesel, cantidad: '10', monto: '280.00', combustible: { combustibleId, galones: '10' } },
+      { articuloId: otro, cantidad: '1' },
+    ]);
+
+    expect(pendiente.sinPrecio).toMatchObject([
+      { montoEscrito: '280.00', precioConIva: true, combustibleId, galones: expect.stringContaining('10') },
+      { montoEscrito: null, precioConIva: true, combustibleId: null, galones: null },
+    ]);
+  });
+
   it('sin precio propone la última compra; si nunca se compró, queda sin moverse hasta completarlo', async () => {
     const conocido = await nuevoArticulo();
     await anotar(e, [{ articuloId: conocido, cantidad: '10', monto: '2688.00' }]);
