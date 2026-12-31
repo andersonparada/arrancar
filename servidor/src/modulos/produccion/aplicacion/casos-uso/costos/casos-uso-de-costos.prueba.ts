@@ -15,7 +15,8 @@ const operador = operadorDePrueba();
 const todas = { veTodasLasBodegas: true };
 
 const lote = (ordenId: string, montos: number[]): LotePorActualizar => ({
-  ...{ ordenId, numero: 1, fecha: '2026-03-10', documentoDeEntradaId: 'e', movimientoDeEntradaId: 'm' },
+  ...{ ordenId, numero: 1, fecha: '2026-03-10', documentoDeEntradaId: 'e' },
+  productos: [{ articuloId: 'a', movimientoDeEntradaId: 'm', clase: 'principal', valorDeReparto: 0, costo: 1_000 }],
   diferencias: montos.map((montoCentavos, i) => ({ id: `d${i}`, fecha: '2026-03-02', montoCentavos })),
 });
 

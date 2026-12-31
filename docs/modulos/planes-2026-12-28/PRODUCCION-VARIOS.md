@@ -642,8 +642,8 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 |---|---|---|---|
 | **PRO-8a** (**hecho**) | Mudar el reparto a `core`; tablas, migraciones, RLS; los lotes de un producto escriben su fila; corregir los `not in` | backend | Reportes y costos iguales a hoy; otra empresa y sin una bodega no la ven |
 | **PRO-8b** (**hecho**) | Recetas de varios: guardar, publicar, círculos, «al vender», exportar | backend | Molida en canal y con receta propia; suero que vuelve a dar suero, rechazado |
-| **PRO-8c** | Guardar y anular lotes; precios, merma, «¿Qué pasó?»; partida | backend | A, B, C, E, F, G, H; doble toque; dos lotes a la vez; anular con lomo vendido |
-| **PRO-8d** | Poner al día y deshacer con varios productos | backend | D y F; rebaja que toca sobrantes; cadena tocino a chicharrón |
+| **PRO-8c** (**hecho**) | Guardar y anular lotes; precios, merma, «¿Qué pasó?»; partida | backend | A, B, C, E, F, G, H; doble toque; dos lotes a la vez; anular con lomo vendido |
+| **PRO-8d** (**hecho**) | Poner al día y deshacer con varios productos | backend | D y F; rebaja que toca sobrantes; cadena tocino a chicharrón |
 | **PRO-8e** | Pantallas de receta y «Hice un lote», ficha y plantillas | frontend | 390 px y modo oscuro; sin ver costos no hay precios |
 | **PRO-8f** | Reporte de rendimiento; costo y margen, y estado de costo con varios | backend y frontend | Cuadra con el kardex; vista parcial de bodegas |
 | **VENTA-MONTO** | Cobrar por monto en el mostrador | frontend | Q25 a 27.00 = 25.00; precio mayor de 100 |
@@ -670,6 +670,22 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 - PRO-8d: `RepositorioDeCostos.bloquear` toma una sola entrada.
 - PRO-8e: el cliente no conoce todavía `rinde`, `productos` ni `articuloId` nulo; una receta de varios creada por API no se puede editar en pantalla.
 - PRO-8f: enlazar «Esperado contra real» con el reporte nuevo.
+
+### 13.2 PRO-8CD: cómo quedó (2026-12-31; PRO-8c y PRO-8d **hechos**)
+
+- **Guardar:** el lote de varios escribe una fila por producto con su peso, precio usado y origen; `cantidad_producida` queda vacía. La respuesta y la ficha traen `rinde`, `productos` (con lo que hoy cuesta cada uno) y `sobrantesValenMasQueElLote`. «Hice un lote» ya ofrece estas recetas.
+- **Precio:** el de Ventas solo si el artículo tiene un único producto activo y no es «precio al vender»; «Usar siempre este precio» y lo demás, el de la receta. Un producto que no está en la receta se cuesta solo con el precio de Ventas. En régimen general se quita el IVA. Los precios se preguntan después de tomar los candados.
+- **Aviso de lo de poco valor (contador, E3):** se escribió sin nombrar hueso ni sebo, porque sirve a cualquier rubro: «… lo de poco valor vale más que lo que costó el lote. Revise el costo o páselo a productos buenos».
+- **Anular:** toma todos los candados antes de deshacer las puestas al día. Si algo ya se usó, dice qué falta, cuánto, y que se anota con un ajuste (el mensaje cambió también para los lotes de un producto).
+- **Poner al día:** cada lote va en su propia transacción; si uno falla, los anteriores quedan hechos. La parte de cada producto se lee del kardex y la reparte `reparto-de-diferencia.ts`; lo que queda en cero no lleva renglón.
+- **Fallo que ya existía, corregido:** la ficha de un lote cuyo costo puesto al día bajaba respondía `numero_invalido`.
+- **Configuración nueva:** `produccion.lotes.puntos_de_aprovechamiento` (3; 0 pregunta siempre; vacía, nunca), niveles empresa e instalación.
+- **Sin migraciones, permisos ni rutas nuevas.**
+
+**Pendientes:**
+
+- PRO-8e: el cliente no conoce todavía `rinde`, `productos` ni `articuloId` nulo, y «Hice un lote» ya recibe las recetas de varios: **no publicar sin PRO-8e**. Le tocan los textos de E2 («Se perdió») y de E3 en la ficha.
+- PRO-8f: el reporte de rendimiento y enlazarlo con «Esperado contra real».
 
 ### 14. Lo que falta responder
 

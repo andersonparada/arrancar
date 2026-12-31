@@ -1,11 +1,12 @@
 import { sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
 import { lotes } from '../../../inventarios/infraestructura/persistencia/lotes.tablas.js';
 import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import type { ProductoDeOrdenDto } from '../../aplicacion/dto/orden.dto.js';
-import { aCantidad, aCentavos, deCentavos, dividir } from '../../dominio/decimales.js';
+import { aCantidad } from '../../dominio/decimales.js';
 import { PUESTO_AL_DIA } from './costo-vigente.sql.js';
 import { productosDeOrden } from './productos.tablas.js';
 
@@ -32,8 +33,11 @@ const columnas = {
 type Cifras = Record<'costo' | 'cantidadBuena' | 'cantidadDanada', string>;
 
 /** El costo por cada unidad que salió, buena o dañada. */
-const porUnidad = ({ costo, cantidadBuena, cantidadDanada }: Cifras) =>
-  deCentavos(dividir(aCentavos(costo) * 10_000n, aCantidad(cantidadBuena) + aCantidad(cantidadDanada)));
+const porUnidad = ({ costo, cantidadBuena, cantidadDanada }: Cifras) => {
+  const centavos = aCentavos(costo);
+  const salio = Number(aCantidad(cantidadBuena) + aCantidad(cantidadDanada));
+  return deCentavos(Math.round((centavos * 10_000) / salio));
+};
 
 /** Lo que salió del lote, con lo que hoy cuesta cada cosa. */
 export async function productosDeLaFicha(ordenId: string): Promise<ProductoDeOrdenDto[]> {

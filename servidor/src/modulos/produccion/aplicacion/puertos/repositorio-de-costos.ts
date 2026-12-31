@@ -1,5 +1,6 @@
 import type { ContrapartidaDeDiferencia } from '../../../core/contratos/produccion-costos.contratos.js';
 import type { MontoConFecha } from '../../dominio/costos.js';
+import type { ProductoConCosto } from '../../dominio/reparto-de-diferencia.js';
 
 export interface PedidoDeDiferencias {
   /** Salidas de lotes cuyo costo pudo cambiar. */
@@ -44,7 +45,8 @@ export interface LotePorActualizar {
   numero: number;
   fecha: string;
   documentoDeEntradaId: string;
-  movimientoDeEntradaId: string;
+  /** Lo que salió del lote, en su orden, con lo que hoy cuesta cada cosa. */
+  productos: Array<ProductoConCosto & { movimientoDeEntradaId: string }>;
   diferencias: Array<MontoConFecha & { id: string }>;
 }
 

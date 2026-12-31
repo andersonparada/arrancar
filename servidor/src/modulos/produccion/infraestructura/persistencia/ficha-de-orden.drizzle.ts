@@ -1,5 +1,9 @@
 import { asc, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import {
+  aCentavos as aCentavosConSigno,
+  deCentavos as deCentavosConSigno,
+} from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { ajustes } from '../../../inventarios/infraestructura/persistencia/ajustes.tablas.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
@@ -73,6 +77,9 @@ const perdidasDe = (ordenId: string): Promise<PerdidaDto[]> =>
     .where(eq(perdidasDeOrden.ordenId, ordenId))
     .orderBy(asc(ajustes.numero));
 
+/** Centavos de un monto que puede ser negativo: un costo también baja. */
+const conSigno = (monto: string): bigint => BigInt(aCentavosConSigno(monto));
+
 /** Lo puesto al día y lo que falta: un cambio de costo posterior no reescribe la orden. */
 async function cambiosDe(ordenId: string): Promise<{ puestos: bigint; pendiente: bigint }> {
   const { rows } = await transaccionEnCurso().execute<{ puestos: string; pendiente: string }>(sql`
@@ -80,7 +87,7 @@ async function cambiosDe(ordenId: string): Promise<{ puestos: bigint; pendiente:
              where orden_id = ${ordenId} and estado = 'vigente')::text as puestos,
            (select coalesce(sum(monto), 0) from produccion.diferencias_de_costo
              where orden_id = ${ordenId} and actualizacion_id is null)::text as pendiente`);
-  return { puestos: aCentavos(rows[0]!.puestos), pendiente: aCentavos(rows[0]!.pendiente) };
+  return { puestos: conSigno(rows[0]!.puestos), pendiente: conSigno(rows[0]!.pendiente) };
 }
 
 const esperadoDe = (orden: typeof ordenes.$inferSelect): number =>
@@ -105,7 +112,8 @@ async function costosDe(orden: typeof ordenes.$inferSelect) {
   const salieron = aCantidad(orden.cantidadProducida ?? '0') + aCantidad(orden.cantidadDanada);
   const { puestos, pendiente } = await cambiosDe(orden.id);
   const actual = aCentavos(total) + puestos;
-  const porUnidad = (centavos: bigint) => (salieron > 0n ? deCentavos(dividir(centavos * 10_000n, salieron)) : null);
+  const porUnidad = (centavos: bigint) =>
+    salieron > 0n && centavos >= 0n ? deCentavos(dividir(centavos * 10_000n, salieron)) : null;
   return {
     manoDeObra: orden.manoDeObra,
     gastosIndirectos: orden.gastosIndirectos,
@@ -114,11 +122,11 @@ async function costosDe(orden: typeof ordenes.$inferSelect) {
     // Lo que debió costar lo que salió, como en el reporte «esperado contra real».
     costoEsperado: orden.rinde === 'varios' ? (orden.costoEsperado ?? '0') : deCentavos(BigInt(esperadoDe(orden))),
     costoPorUnidad: porUnidad(aCentavos(total)),
-    cambiosPuestosAlDia: deCentavos(puestos),
-    costoActual: deCentavos(actual),
+    cambiosPuestosAlDia: deCentavosConSigno(Number(puestos)),
+    costoActual: deCentavosConSigno(Number(actual)),
     costoActualPorUnidad: porUnidad(actual),
     // Lo anulado deshizo sus movimientos: no queda nada que poner al día.
-    porPonerAlDia: deCentavos(orden.estado === 'terminada' ? pendiente : 0n),
+    porPonerAlDia: deCentavosConSigno(orden.estado === 'terminada' ? Number(pendiente) : 0),
     sobrantesValenMasQueElLote: await sobrantesSobreElCosto(orden),
   };
 }
