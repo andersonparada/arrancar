@@ -167,6 +167,8 @@ const RUTA_DE_ANULACION: Record<Exclude<ClaseDeDocumento, ClaseSinAnulacionPropi
   salida_especial: 'salidas-especiales',
   costo_adicional: 'costos-adicionales',
   devolucion_de_obra: 'devoluciones-de-obra',
+  entrada_por_facturar: 'entradas-por-facturar',
+  devolucion_por_facturar: 'devoluciones-por-facturar',
 };
 
 /** La recepción de un traslado se anula por su salida (documento relacionado): el servidor solo acepta esa. */

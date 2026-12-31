@@ -50,6 +50,7 @@ import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { RECURSOS_SENSIBLES_DE_VENTAS } from './recursos-sensibles.js';
 import { respuestaDeSaldosDeVentasComponida } from './composicion/saldos-de-auxiliares.js';
 import { respuestaDeVentasDeArticulos } from './composicion/ventas-de-articulos.js';
+import { respuestaDeDineroDeVentasYCobros } from './composicion/dinero.js';
 // generador: importaciones
 
 responderActividadDePractica();
@@ -141,5 +142,6 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     respuestaDeSaldosDeVentasComponida(),
     respuestaDeVentasDeArticulos(),
     // generador: rutas
+    respuestaDeDineroDeVentasYCobros(),
   ]),
 };

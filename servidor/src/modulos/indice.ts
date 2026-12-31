@@ -18,6 +18,7 @@ import { moduloGanaderia } from './ganaderia/modulo.js';
 import { moduloCultivos } from './cultivos/modulo.js';
 import { moduloPlanilla } from './planilla/modulo.js';
 import { moduloFacturacionFel } from './facturacion-fel/modulo.js';
+import { moduloPresupuestos } from './presupuestos/modulo.js';
 import { moduloProduccion } from './produccion/modulo.js';
 // generador: importaciones
 
@@ -42,6 +43,7 @@ export const definicionesModulos: readonly DefinicionModulo[] = [
   moduloGanaderia,
   moduloCultivos,
   moduloPlanilla,
+  moduloPresupuestos,
   moduloProduccion,
   // generador: modulos
 ];

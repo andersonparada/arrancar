@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { FileCheck2, PackageMinus } from 'lucide-vue-next';
+import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -19,7 +20,12 @@ import type { LineaPorRecibir } from '../../servicios/recepciones.api';
  * Un documento del libro con sus líneas por recibir. Las de una factura se marcan para recibirlas juntas; las de una
  * nota de crédito se aplican respondiendo qué cubre la nota.
  */
-const props = defineProps<{ documento: DocumentoPorRecibir; seleccion: string[] }>();
+const props = defineProps<{
+  documento: DocumentoPorRecibir;
+  seleccion: string[];
+  /** El proveedor tiene algo anotado sin factura. */
+  yaHabiaLlegado?: boolean;
+}>();
 const emit = defineEmits<{
   alternar: [id: string];
   marcarTodo: [marcar: boolean];
@@ -58,6 +64,15 @@ const hayRecibibles = computed(() => recibiblesDe(props.documento).length > 0);
         Marcar todo
       </label>
     </div>
+    <p v-if="yaHabiaLlegado && !esNota" class="rounded-lg bg-trigo-300/30 px-3 py-2 text-sm dark:bg-trigo-500/20">
+      De este proveedor hay mercadería anotada sin factura.
+      <RouterLink
+        class="inline-flex min-h-11 items-center font-semibold underline"
+        :to="{ name: 'inventarios.por-facturar.ligar', params: { documentoDeCompraId: documento.documentoId } }"
+      >
+        ¿De qué entrada es?
+      </RouterLink>
+    </p>
     <ul class="divide-y divide-tierra-100 dark:divide-tierra-800">
       <li v-for="linea in documento.lineas" :key="linea.lineaId" class="flex flex-wrap items-start gap-3 py-3">
         <input

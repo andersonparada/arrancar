@@ -26,6 +26,22 @@ describe('con «todo a costo de ventas»', () => {
   });
 });
 
+describe('lo devuelto antes de la factura que cambia de costo (ME-LLEGO, §9)', () => {
+  const devuelto = salida({ clase: 'devolucion_por_facturar', destino: null, conceptoDeGastoId: null });
+
+  it('un recálculo lo lleva al costo de ventas', () => {
+    const partida = partidasDe(recalculo({ diferencias: [diferencia({ ...devuelto, residuoCentavos: 0 })] }))[0]!;
+
+    expect(lineas(partida)).toContain('costo_de_ventas:suministros 80/0');
+  });
+
+  it('la parte de un flete que le toca también', () => {
+    const partida = partidasDe(flete([{ ...devuelto, montoCentavos: 400 }]))[0]!;
+
+    expect(lineas(partida)).toContain('costo_de_ventas:suministros 400/0');
+  });
+});
+
 describe('la clave congelada en el evento', () => {
   const gasto = [{ ...salida(), montoCentavos: 400 }];
   const cuentaDe = (ajusteDeLoSalido: string | null) => lineas(partidasDe(flete(gasto, { ajusteDeLoSalido }))[0]!)[1];

@@ -15,7 +15,7 @@ const id = useId();
 
 const secciones = computed(() =>
   seccionesDe(modulosCliente, props.en, sesion.moduloActivo)
-    .filter(({ seccion }) => seccion.ficha)
+    .filter(({ seccion }) => seccion.ficha && (!seccion.permiso || sesion.puede(seccion.permiso)))
     .map(({ modulo, seccion }) => ({
       modulo,
       titulo: seccion.titulo,

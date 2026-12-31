@@ -12,6 +12,8 @@ const MODULOS_DE_LA_CLASE: Partial<Record<ClaseDeDocumento, string | string[]>> 
   salida_a_produccion: ['cultivos', 'produccion'],
   entrada_de_produccion: ['cultivos', 'produccion'],
   devolucion_de_obra: 'activos-fijos',
+  entrada_por_facturar: 'libro-de-compras',
+  devolucion_por_facturar: 'libro-de-compras',
 };
 
 /** Las clases por las que se ofrece filtrar. Los movimientos ya hechos se siguen viendo en «Todas las clases». */

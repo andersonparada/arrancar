@@ -1,6 +1,7 @@
 import { ArrowLeftRight, PackageCheck, PackageSearch, Scale, Truck } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
+import { ENTRADA_DE_POR_FACTURAR, RUTAS_DE_POR_FACTURAR } from './rutas-de-por-facturar';
 import { RUTAS_DE_TRASLADOS } from './rutas-de-traslados';
 import { VENTANAS_INVENTARIOS } from './textos';
 
@@ -64,6 +65,7 @@ export const RUTAS_DE_OPERACION: RouteRecordRaw[] = [
       titulo: VENTANAS_INVENTARIOS.porRecibir.titulo,
     },
   },
+  ...RUTAS_DE_POR_FACTURAR,
   ...RUTAS_DE_TRASLADOS,
 ];
 
@@ -99,6 +101,7 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
     permiso: 'inventarios.recepciones.ver',
     requiereModulo: 'libro-de-compras',
   },
+  ENTRADA_DE_POR_FACTURAR,
   {
     titulo: VENTANAS_INVENTARIOS.traslados.titulo,
     ruta: '/inventarios/traslados',

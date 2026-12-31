@@ -11,10 +11,15 @@ const definicion = (ruta: string) => definicionDeReporte(ruta)!;
 const iniciales = filtrosIniciales(new Date(2026, 10, 29));
 
 describe('definiciones de reportes', () => {
-  it('hay nueve reportes con direcciones distintas', () => {
+  it('los de lo recibido sin factura solo existen con Libro de compras', () => {
+    const conModulo = DEFINICIONES_DE_REPORTES.filter((d) => d.requiereModulo).map((d) => d.ruta);
+    expect(conModulo).toEqual(['recibido-sin-factura', 'consumido-sin-factura']);
+  });
+
+  it('hay once reportes con direcciones distintas', () => {
     const rutas = DEFINICIONES_DE_REPORTES.map((d) => d.ruta);
-    expect(rutas).toHaveLength(9);
-    expect(new Set(rutas).size).toBe(9);
+    expect(rutas).toHaveLength(11);
+    expect(new Set(rutas).size).toBe(11);
     expect(definicionDeReporte('no-existe')).toBeUndefined();
   });
 });

@@ -16,6 +16,7 @@ import AccionesDeLaPlanilla from '../componentes/planillas/AccionesDeLaPlanilla.
 import AvisosDeAnulacionYVacaciones from '../componentes/planillas/AvisosDeAnulacionYVacaciones.vue';
 import PanelesDeLaPlanilla from '../componentes/planillas/PanelesDeLaPlanilla.vue';
 import RevisionAntesDeAprobar from '../componentes/planillas/RevisionAntesDeAprobar.vue';
+import SeccionesDePrestacionAprobada from '../componentes/planillas/SeccionesDePrestacionAprobada.vue';
 import PestanasDeLaPlanilla from '../componentes/planillas/PestanasDeLaPlanilla.vue';
 import TotalesDeLaPlanilla from '../componentes/planillas/TotalesDeLaPlanilla.vue';
 import VentanasDeLaPlanilla from '../componentes/planillas/VentanasDeLaPlanilla.vue';
@@ -67,6 +68,7 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
       {{ ficha.sugerencia.value }}
     </p>
     <AvisoDePrestacionSinAprobar :planilla="planilla" />
+    <SeccionesDePrestacionAprobada :planilla="planilla" />
     <AdvertenciasDeLaPlanilla :advertencias="planilla.advertencias" />
     <DatosDelRegistro
       :detalles="detallesDeLaFicha(planilla, ficha.nombreDelGrupo(planilla.grupoDePagoId), ficha.recibos.value)"

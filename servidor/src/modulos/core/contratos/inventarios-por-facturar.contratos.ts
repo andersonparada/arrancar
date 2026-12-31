@@ -1,0 +1,90 @@
+/**
+ * Eventos de «Me llegó» (`docs/modulos/planes-2026-12-28/ME-LLEGO.md` §9): mercadería de un proveedor que entra antes
+ * de la factura. Contabilidad pone sus reglas en el paso B4. El dinero va en centavos de quetzal.
+ */
+import type { EventosDominio } from '../eventos/bus-eventos.js';
+import type { DatosComunes } from './inventarios.contratos.js';
+import './mediador.contratos.js';
+
+/** Lo que se liga o se desliga de una entrada a una línea de la factura. */
+export interface RenglonLigadoEnEvento {
+  entradaId: string;
+  movimientoId: string;
+  articuloId: string;
+  lineaDeCompraId: string;
+  /** La cantidad en la unidad base, como texto decimal. */
+  cantidad: string;
+  /** Lo que sale de «por facturar». */
+  costoRecibidoCentavos: number;
+  /** Lo que cobra la factura; la diferencia va en el ajuste, que publica `costo_ajustado`. */
+  costoFacturadoCentavos: number;
+}
+
+export interface DatosDeEntradaFacturada {
+  empresaId: string;
+  /** La liga. */
+  documentoId: string;
+  fecha: string;
+  documentoDeCompraId: string;
+  proveedorId: string;
+  renglones: RenglonLigadoEnEvento[];
+}
+
+export interface DatosDeBajaPorFacturar {
+  empresaId: string;
+  /** La baja. */
+  documentoId: string;
+  entradaId: string;
+  movimientoId: string;
+  articuloId: string;
+  proveedorId: string;
+  fecha: string;
+  claseDeBaja: 'bonificacion' | 'regalo' | 'deuda_perdonada';
+  /** La deuda que se quita. */
+  montoCentavos: number;
+  /** Solo en la bonificación: lo que bajó en bodega y en lo que ya había salido. */
+  enBodegaCentavos: number;
+  yaSalidoCentavos: number;
+  /**
+   * Solo en la bonificación registrada: a dónde fue su rebaja, como en `costo_ajustado` (que ella no publica). Su
+   * contrapartida es lo por facturar y no el puente.
+   */
+  ajuste: EventosDominio['inventarios.costo_ajustado'] | null;
+}
+
+declare module '../eventos/bus-eventos.js' {
+  interface EventosDominio {
+    /** Entró mercadería sin factura: el costo estimado de cada renglón queda por facturar a ese proveedor. */
+    'inventarios.entrada_por_facturar_registrada': DatosComunes & { proveedorId: string };
+    /**
+     * Se devolvió al proveedor mercadería que todavía no facturó. `costoCentavos` es lo que baja de lo por facturar;
+     * `residuoCentavos`, la diferencia con lo que salió del inventario, que va a costo de ventas.
+     */
+    'inventarios.devolucion_por_facturar': DatosComunes & { proveedorId: string; entradaId: string };
+    /** Se ligó una factura, recibo o factura especial a entradas por facturar. */
+    'inventarios.entrada_facturada': DatosDeEntradaFacturada;
+    /** Se deshizo una liga: lo ligado vuelve a estar por facturar. */
+    'inventarios.entrada_desligada': DatosDeEntradaFacturada;
+    'inventarios.baja_por_facturar': DatosDeBajaPorFacturar;
+    'inventarios.baja_por_facturar_deshecha': DatosDeBajaPorFacturar;
+  }
+}
+
+declare module './mediador.contratos.js' {
+  interface PreguntasEntreModulos {
+    /**
+     * De los documentos de un módulo que ordenaron salidas de bodega, los que a `fecha` seguían en proceso (una siembra
+     * sin cerrar, un lote sin terminar): su costo todavía no era gasto.
+     */
+    'inventarios.consumos_en_proceso': {
+      datos: { documentosDeOrigen: string[]; fecha: string };
+      respuesta: { documentosDeOrigen: string[] };
+    };
+  }
+  interface AvisosEntreModulos {
+    /** Antes de desligar una factura: quien ya autorizó o pagó el documento lanza su error y no queda nada. */
+    'inventarios.liga_por_deshacer': { documentoDeCompraId: string };
+  }
+}
+
+export {};

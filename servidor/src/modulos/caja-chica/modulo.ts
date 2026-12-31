@@ -16,6 +16,7 @@ import { rutasDeReportesDeCajaChicaComponidas } from './composicion/reportes.js'
 import { rutasDeReposicionesComponidas } from './composicion/reposiciones.js';
 import { rutasDeValesProvisionalesComponidas } from './composicion/vales-provisionales.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
+import { respuestaDeDineroDeCajaChica } from './composicion/dinero.js';
 // generador: importaciones
 
 /**
@@ -51,5 +52,6 @@ export const moduloCajaChica: DefinicionModulo = {
     rutasDeReportesDeCajaChicaComponidas(),
     respuestasAContabilidadComponidas(),
     // generador: rutas
+    respuestaDeDineroDeCajaChica(),
   ]),
 };

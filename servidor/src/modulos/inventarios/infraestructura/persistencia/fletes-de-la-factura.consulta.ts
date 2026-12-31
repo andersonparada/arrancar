@@ -25,5 +25,7 @@ export const fletesDeLaFacturaSql = (documentoDeCompraId: string): SQL => sql`
     and r.movimiento_de_entrada_id = m.movimiento_de_origen_id
   join inventarios.movimientos e on e.id = m.movimiento_de_origen_id
   where l.documento_id = ${documentoDeCompraId}
+    -- El ajuste de una liga sube o baja el costo de la mercadería: no es un flete que una nota pueda rebajar.
+    and not exists (select 1 from inventarios.renglones_de_facturas_de_entradas g where g.documento_de_ajuste_id = m.documento_id)
   group by l.id, l.numero, e.id, e.articulo_id, e.fecha, e.secuencia
   order by l.numero, e.fecha, e.secuencia`;

@@ -3,7 +3,10 @@ import type { MovimientoDelKardex } from '../../dominio/costeo/movimientos-del-k
 import { aCentavosEnteros, aDiezmilesimas, aMillonesimas } from '../../dominio/decimales.js';
 import { movimientos } from './movimientos.tablas.js';
 
-type FilaDeMovimiento = typeof movimientos.$inferSelect & { parteDeReparto?: string | null };
+type FilaDeMovimiento = typeof movimientos.$inferSelect & {
+  parteDeReparto?: string | null;
+  aCostoDeLaNota?: boolean;
+};
 
 /**
  * Las columnas del movimiento más lo que le toca de un reparto (nulo si no es de una rebaja o un costo adicional): el
@@ -16,6 +19,11 @@ export const columnasConReparto = () => ({
   parteDeReparto: sql<string | null>`(select r.monto from inventarios.repartos_de_costo as r
     where r.documento_id = inventarios.movimientos.documento_id
       and r.movimiento_de_entrada_id = inventarios.movimientos.movimiento_de_origen_id)`,
+  /** Si es la devolución con nota de algo que se ligó a una factura: sale a lo que ella cobró. */
+  aCostoDeLaNota: sql<boolean>`(inventarios.movimientos.monto_de_nota is not null
+    and inventarios.movimientos.linea_de_documento_de_compra_id is not null
+    and exists (select 1 from inventarios.renglones_de_facturas_de_entradas as l
+      where l.movimiento_id = inventarios.movimientos.movimiento_de_origen_id))`,
 });
 
 /** Lo que pasa de la fila al movimiento sin conversión. */
@@ -41,6 +49,7 @@ export function aMovimientoDelKardex(fila: FilaDeMovimiento): MovimientoDelKarde
     parteDeReparto: fila.parteDeReparto ? aCentavosEnteros(fila.parteDeReparto) : null,
     fechaDeCapa: fila.fechaDeCapa,
     montoDeNota: fila.montoDeNota === null ? null : aCentavosEnteros(fila.montoDeNota),
+    aCostoDeLaNota: fila.aCostoDeLaNota ?? false,
     vigente: fila.vigente,
   };
 }

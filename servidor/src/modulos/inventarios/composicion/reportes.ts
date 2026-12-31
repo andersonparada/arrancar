@@ -6,6 +6,8 @@ import { ReporteDeAjustesYFaltantes } from '../aplicacion/reportes/reporte-de-aj
 import { ReporteDeArticulosPorVencer } from '../aplicacion/reportes/reporte-de-articulos-por-vencer.js';
 import { ReporteDeConsumosPorDestino } from '../aplicacion/reportes/reporte-de-consumos-por-destino.js';
 import { ReporteDeCuadreDelKardex } from '../aplicacion/reportes/reporte-de-cuadre-del-kardex.js';
+import { ReporteDeLoConsumidoSinFactura } from '../aplicacion/reportes/reporte-de-lo-consumido-sin-factura.js';
+import { ReporteDeLoRecibidoSinFactura } from '../aplicacion/reportes/reporte-de-lo-recibido-sin-factura.js';
 import { ReporteDeExistenciasValuadas } from '../aplicacion/reportes/reporte-de-existencias-valuadas.js';
 import { ReporteDeKardex } from '../aplicacion/reportes/reporte-de-kardex.js';
 import { ReporteDeRotacion } from '../aplicacion/reportes/reporte-de-rotacion.js';
@@ -16,6 +18,10 @@ import type { ClaveDeReporteHttp } from '../http/reportes.esquemas-http.js';
 import { rutasDeReportes } from '../http/reportes.rutas.js';
 import { DiasDeAvisoEnConfiguracion } from '../infraestructura/dias-de-aviso-en-configuracion.js';
 import { EscritorDeReporteExceljs } from '../infraestructura/escritor-de-reporte.exceljs.js';
+import { AlmacenDelKardexDrizzle } from '../infraestructura/persistencia/almacen-del-kardex.drizzle.js';
+import { LecturasDeLoSinFacturaDrizzle } from '../infraestructura/persistencia/lecturas-de-lo-sin-factura.drizzle.js';
+import { RepositorioDeMetodosDrizzle } from '../infraestructura/persistencia/repositorio-de-metodos.drizzle.js';
+import { ProcesosEnMediador } from '../infraestructura/procesos-en-mediador.js';
 import { ConsultasDelKardexDrizzle } from '../infraestructura/persistencia/consultas-del-kardex.drizzle.js';
 import { LecturasDeCuadreDrizzle } from '../infraestructura/persistencia/lecturas-de-cuadre.drizzle.js';
 import { LecturasDeExistenciasValuadasDrizzle } from '../infraestructura/persistencia/lecturas-de-existencias-valuadas.drizzle.js';
@@ -50,6 +56,24 @@ function casosDe(reporte: CasoDeReporte<never>, escritor: EscritorDeReporteExcel
   return { ver: reporte, exportar: new ExportarReporte(reporte, escritor) };
 }
 
+function reportesDeLoSinFactura(): Pick<
+  Record<ClaveDeReporteHttp, CasoDeReporte<never>>,
+  'recibidoSinFactura' | 'consumidoSinFactura'
+> {
+  const { unidadDeTrabajo, reloj } = dependenciasCompartidas();
+  const dependencias = {
+    ...{ unidadDeTrabajo, reloj },
+    sinFactura: new LecturasDeLoSinFacturaDrizzle(),
+    almacen: new AlmacenDelKardexDrizzle(),
+    metodos: new RepositorioDeMetodosDrizzle(),
+    procesos: new ProcesosEnMediador(),
+  };
+  return {
+    recibidoSinFactura: new ReporteDeLoRecibidoSinFactura(dependencias),
+    consumidoSinFactura: new ReporteDeLoConsumidoSinFactura(dependencias),
+  };
+}
+
 function reportesDe(dependencias: DependenciasDeReportes): Record<ClaveDeReporteHttp, CasoDeReporte<never>> {
   const kardex = new KardexDelArticulo({
     unidadDeTrabajo: dependencias.unidadDeTrabajo,
@@ -65,6 +89,7 @@ function reportesDe(dependencias: DependenciasDeReportes): Record<ClaveDeReporte
     consumosPorDestino: new ReporteDeConsumosPorDestino(dependencias),
     ajustesYFaltantes: new ReporteDeAjustesYFaltantes(dependencias),
     cuadreDelKardex: new ReporteDeCuadreDelKardex(dependencias),
+    ...reportesDeLoSinFactura(),
   };
 }
 

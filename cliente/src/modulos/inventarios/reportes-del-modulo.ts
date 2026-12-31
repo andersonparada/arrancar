@@ -5,6 +5,8 @@ import {
   FileCheck,
   Flame,
   Hourglass,
+  PackageX,
+  Truck,
   Repeat,
   Scale,
   ScrollText,
@@ -24,15 +26,18 @@ const ICONOS: Record<ClaveDeReporte, Component> = {
   consumosPorDestino: Flame,
   ajustesYFaltantes: ClipboardList,
   cuadreDelKardex: CheckCheck,
+  recibidoSinFactura: Truck,
+  consumidoSinFactura: PackageX,
 };
 
-/** Los nueve reportes de §13 en la sección Reportes del menú; todos se ven con `reportes.ver`. */
+/** Los reportes en la sección Reportes del menú; todos se ven con `reportes.ver`. */
 export const ENTRADAS_DE_REPORTES: EntradaMenu[] = DEFINICIONES_DE_REPORTES.map((definicion) => ({
   titulo: definicion.titulo,
   ruta: `/inventarios/reportes/${definicion.ruta}`,
   icono: ICONOS[definicion.clave],
   seccion: 'reportes',
   permiso: 'inventarios.reportes.ver',
+  requiereModulo: definicion.requiereModulo,
 }));
 
 /** Una sola página arma cualquier reporte según la dirección (`/inventarios/reportes/:ruta`). */

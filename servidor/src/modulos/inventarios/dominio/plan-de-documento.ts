@@ -47,8 +47,17 @@ export interface OrigenDelDocumento {
   documentoId: string;
 }
 
+/** Lo que solo llevan «Me llegó» y su devolución: de quién es, el vale y la marca contra el doble envío. */
+export interface DatosPorFacturar {
+  proveedorId?: string | null;
+  cuentaId?: string | null;
+  numeroDeVale?: string | null;
+  claveDeIdempotencia?: string | null;
+  hashDelContenido?: string | null;
+}
+
 /** Todo lo que un documento nuevo del kardex necesita, ya revisado por el dominio. */
-export interface PlanDeDocumento {
+export interface PlanDeDocumento extends DatosPorFacturar {
   clase: ClaseDeDocumento;
   fecha: string;
   /** Nula solo en los documentos de solo valor (la rebaja). */

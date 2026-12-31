@@ -7,9 +7,11 @@ import type {
   ComprasSinRecibir,
   CorteDelPuente,
   CortesDeComprasSinRecibir,
+  EntradaPorFacturarAlCorte,
   LecturasParaContabilidad,
 } from '../../aplicacion/puertos/lecturas-para-contabilidad.js';
 import { aCentavosEnteros } from '../../dominio/decimales.js';
+import { entradasPorFacturarAl } from './por-facturar-al-corte.consulta.js';
 import { aplicadoAlCorteSql, costoDeLineaAlCorteSql, restoDeLineaAlCorteSql } from './sql-de-lineas-de-compra.js';
 
 const deLaConsulta = async <Fila extends Record<string, unknown>>(consulta: ReturnType<typeof sql>) =>
@@ -50,6 +52,19 @@ const emitidosHasta = (fecha: string) => sql`${documentos.fechaEmision} <= ${fec
 
 /** Lee toda la empresa activa (la seguridad por empresa limita), sin el alcance por bodega de los documentos. */
 export class LecturasParaContabilidadDrizzle implements LecturasParaContabilidad {
+  porFacturarAl(fecha: string): Promise<EntradaPorFacturarAlCorte[]> {
+    return entradasPorFacturarAl(fecha);
+  }
+
+  async proveedoresConPuentePendiente(corte: CorteDelPuente): Promise<string[]> {
+    const filas = await deLaConsulta<{ proveedor_id: string }>(sql`
+      select distinct de_la_compra.proveedor_id
+        from (${lineasDelPuente(corte, conEfectoHasta(corte))}) lineas
+        join ${documentos} as de_la_compra on de_la_compra.id = lineas.documento_id
+       where lineas.tipo <> 'nota_de_credito' and lineas.pendiente > 0`);
+    return filas.map((fila) => fila.proveedor_id);
+  }
+
   async valorPorTipo(fecha: string): Promise<{ tipoDeInventario: string; centavos: bigint }[]> {
     const filas = await deLaConsulta<{ tipo: string; valor: string }>(sql`
       with ultimo as (

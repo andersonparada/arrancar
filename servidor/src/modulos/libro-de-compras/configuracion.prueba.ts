@@ -5,6 +5,7 @@ import { moduloLibroDeCompras } from './modulo.js';
 
 const PREDETERMINADOS: Record<string, number | boolean | string> = {
   'libro-de-compras.iva.tasa': 12,
+  'libro-de-compras.iva.tasa_de_pequeno_contribuyente': 5,
   'libro-de-compras.retenciones_iva.exportador_agropecuario': 65,
   'libro-de-compras.retenciones_iva.exportador': 15,
   'libro-de-compras.retenciones_iva.contribuyente_especial': 15,
@@ -29,7 +30,7 @@ const PREDETERMINADOS: Record<string, number | boolean | string> = {
 };
 
 describe('configuración del libro de compras (§8)', () => {
-  it('declara las 17 variables de la sección 8, la del IDP en la base del ISR, el bloqueo de períodos declarados y la fecha de derogación con sus valores por omisión', () => {
+  it('declara las 17 variables de la sección 8, la tasa del pequeño contribuyente, la del IDP en la base del ISR, el bloqueo de períodos declarados y la fecha de derogación con sus valores por omisión', () => {
     const declaradas = Object.fromEntries(configuracionDelLibroDeCompras.map((c) => [c.clave, c.predeterminado]));
     expect(declaradas).toEqual(PREDETERMINADOS);
   });
@@ -72,9 +73,9 @@ describe('configuración del libro de compras (§8)', () => {
         ],
       },
     ]);
-    expect(registro.configuracionesDe(['libro-de-compras', 'caja-chica'])).toHaveLength(22);
+    expect(registro.configuracionesDe(['libro-de-compras', 'caja-chica'])).toHaveLength(23);
     // Sin un destino de pago, el umbral de bancarización no lo usa nadie.
-    expect(registro.configuracionesDe(['libro-de-compras'])).toHaveLength(21);
+    expect(registro.configuracionesDe(['libro-de-compras'])).toHaveLength(22);
     expect(registro.definicionConfiguracion('libro-de-compras.iva.tasa')?.predeterminado).toBe(12);
   });
 

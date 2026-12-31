@@ -1,6 +1,8 @@
 import type { TipoDeMovimientoGuardado } from '../movimiento.js';
 import type { MovimientoDeCantidad } from './cantidades-por-clave.js';
 import { CapaNoDisponible } from './errores.js';
+import { costoUnitarioDe } from './escalas.js';
+import { ordenarKardex } from './orden.js';
 import type { TipoDeInventario } from '../tipos-de-inventario.js';
 import type { MovimientoDeCosto, TipoDeMovimiento } from './tipos.js';
 
@@ -37,6 +39,8 @@ export interface MovimientoDelKardex {
   readonly parteDeReparto?: bigint | null;
   /** Solo en la devolución de saldo inicial: lo que aplica de la nota (es fijo; el recálculo no lo toca). */
   readonly montoDeNota?: bigint | null;
+  /** Solo en la devolución con nota de algo ligado: sale a lo que su factura cobró (`montoDeNota`), no al estimado. */
+  readonly aCostoDeLaNota?: boolean;
   /** Solo en un movimiento de saldo inicial: el día de la compra real, que ordena su capa con PEPS. */
   readonly fechaDeCapa?: string | null;
   /** Falso cuando se anuló su documento o se quitó el renglón. */
@@ -79,20 +83,52 @@ export const esDevolucionDeVenta = (m: MovimientoDelKardex): boolean =>
 /** Una salida que devuelve una entrada: sale a su costo, no al del método. */
 export const esDevolucion = (m: MovimientoDelKardex): boolean => m.tipo === 'salida' && !!m.movimientoDeOrigenId;
 
+/** Devolver antes de la factura: la salida apunta a su entrada y dice cuánta deuda quita, sin línea del libro. */
+const esDevolucionSinFactura = (m: MovimientoDelKardex): boolean =>
+  esDevolucion(m) && typeof m.montoDeNota === 'bigint' && !m.lineaDeCompraId;
+
+/** Por devolución antes de la factura, cuánto de su entrada se podía facturar todavía cuando se hizo. */
+function facturablesAlDevolver(porId: ReadonlyMap<string, MovimientoDelKardex>): Map<string, bigint> {
+  const devueltas = new Map<string, bigint>();
+  const facturables = new Map<string, bigint>();
+  const sinFactura = [...porId.values()].filter(esDevolucionSinFactura);
+  for (const m of ordenarKardex(sinFactura.map((d) => ({ ...d, tipo: tipoParaElMotor(d) })))) {
+    const entradaId = m.movimientoDeOrigenId!;
+    const antes = devueltas.get(entradaId) ?? 0n;
+    facturables.set(m.id, magnitud(porId.get(entradaId)?.cantidad ?? 0n) - antes);
+    devueltas.set(entradaId, antes + magnitud(m.cantidad));
+  }
+  return facturables;
+}
+
+function devolucionDe(m: MovimientoDelKardex, entrada: MovimientoDelKardex, quedaban: bigint | undefined) {
+  const costoUnitario = m.aCostoDeLaNota
+    ? costoUnitarioDe(m.montoDeNota!, magnitud(m.cantidad))
+    : entrada.costoUnitario;
+  const sinFactura = quedaban === undefined ? {} : { sinFactura: { quedaban } };
+  return { entradaId: entrada.id, costoUnitario, ...sinFactura };
+}
+
+interface LoGuardado {
+  porId: ReadonlyMap<string, MovimientoDelKardex>;
+  facturables: ReadonlyMap<string, bigint>;
+}
+
 /** Lo que el motor necesita de lo guardado: además de la posición y la cantidad, el reparto o la devolución. */
-function extrasDeCosto(m: MovimientoDelKardex, porId: ReadonlyMap<string, MovimientoDelKardex>) {
+function extrasDeCosto(m: MovimientoDelKardex, { porId, facturables }: LoGuardado) {
   if (esDeReparto(m)) return { reparto: { entradaId: m.movimientoDeOrigenId!, parte: m.parteDeReparto! } };
   if (esDevolucionDeVenta(m)) return { devolucionDeVenta: { salidaId: m.movimientoDeOrigenId! } };
   if (!esDevolucion(m)) return {};
   const entrada = porId.get(m.movimientoDeOrigenId!);
   if (!entrada) throw new CapaNoDisponible(m.movimientoDeOrigenId!);
-  return { devolucion: { entradaId: entrada.id, costoUnitario: entrada.costoUnitario } };
+  return { devolucion: devolucionDe(m, entrada, facturables.get(m.id)) };
 }
 
 /** Todos los movimientos vigentes del artículo, listos para el motor (con repartos y devoluciones). */
 export function aMovimientosDeCosto(guardados: readonly MovimientoDelKardex[]): MovimientoDeCosto[] {
   const porId = new Map(guardados.map((m) => [m.id, m]));
-  return guardados.map((m) => ({ ...aMovimientoDeCosto(m), ...extrasDeCosto(m, porId) }));
+  const loGuardado = { porId, facturables: facturablesAlDevolver(porId) };
+  return guardados.map((m) => ({ ...aMovimientoDeCosto(m), ...extrasDeCosto(m, loGuardado) }));
 }
 
 /** Lo que la revisión de cantidades por bodega y lote necesita; los de valor no tienen bodega y no cuentan. */

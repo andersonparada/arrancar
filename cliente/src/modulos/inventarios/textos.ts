@@ -77,6 +77,13 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Por recibir',
     descripcion: 'Compras del Libro de compras que todavía no han entrado a una bodega.',
   },
+  meLlego: {
+    titulo: 'Me llegó',
+    descripcion: 'Anote lo que llegó sin factura: quién, qué, cuánto y la foto del vale.',
+    lista: 'Llegó sin factura',
+    descripcionDeLaLista: 'Lo que ya está en la finca o negocio y todavía espera su factura.',
+  },
+  ligar: { titulo: '¿De qué entrada es?' },
   saldosIniciales: {
     titulo: 'Saldos iniciales de inventario',
     descripcion: 'Lo que la empresa ya tenía en sus bodegas el día anterior a su fecha de inicio.',

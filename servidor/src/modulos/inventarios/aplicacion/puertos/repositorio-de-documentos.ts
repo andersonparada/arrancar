@@ -6,9 +6,10 @@ import type {
   EstadoDeTraslado,
   UsoDeLaObra,
 } from '../../dominio/documento.js';
+import type { DatosPorFacturar } from '../../dominio/plan-de-documento.js';
 
 /** Un documento del kardex tal como se guarda (§5.9). */
-export interface DocumentoGuardado {
+export interface DocumentoGuardado extends DatosPorFacturar {
   id: string;
   clase: ClaseDeDocumento;
   numero: number;
