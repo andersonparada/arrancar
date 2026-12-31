@@ -45,7 +45,32 @@ describe('proponer los enlaces de fábrica que faltan', () => {
         cuentaId: aporte,
         cuentaCodigo: '3.1.02',
         cuentaNombre: 'Aportes del propietario',
+        advertencia: expect.stringContaining('sociedad'),
       },
+    ]);
+  });
+
+  it('propone también comisiones, sin advertencia y ordenadas por nombre', async () => {
+    const gastos = { esDeDetalle: false, rubro: null, tipo: 'resultados', naturaleza: 'deudora' } as const;
+    await e.crearDetalle({ codigo: '5', nombre: 'Gastos', ...gastos });
+    await e.crearDetalle({ codigo: '5.1', nombre: 'Gastos de operación', ...gastos });
+    await e.crearDetalle(
+      solicitudDeCuenta({
+        codigo: '5.1.15',
+        nombre: 'Comisiones y cargos del banco',
+        naturaleza: 'deudora',
+        tipo: 'resultados',
+        rubro: 'gastos_financieros',
+        claseDeFlujo: null,
+      }),
+    );
+    const comisiones = { llave: 'comisiones', nombre: 'Comisiones bancarias', activo: true };
+
+    const propuestas = await proponer(undefined, [comisiones, APORTE]);
+
+    expect(propuestas.map(({ llaveNombre, advertencia }) => [llaveNombre, advertencia === null])).toEqual([
+      ['Aporte de socios', false],
+      ['Comisiones bancarias', true],
     ]);
   });
 

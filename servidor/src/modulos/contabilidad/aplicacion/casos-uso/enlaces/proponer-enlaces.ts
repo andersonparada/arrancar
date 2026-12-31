@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ADVERTENCIAS_DE_CONCEPTOS } from '../../../sugeridos/enlaces-principales.js';
 import { ENLACES_SUGERIDOS } from '../../../sugeridos/enlaces.js';
 import { NOMENCLATURA_SUGERIDA } from '../../../sugeridos/nomenclatura.js';
 import type { PropuestaDeEnlaceDto } from '../../dto/enlace.dto.js';
@@ -42,10 +43,17 @@ export class ProponerEnlaces {
       const concepto = ofrecidas.find((ofrecida) => ofrecida.nombre === nombre);
       const cuenta = concepto ? await this.cuentaSugerida(codigo) : null;
       if (concepto && cuenta) {
-        propuestas.push({ rol: 'concepto_bancario', llave: concepto.llave, llaveNombre: nombre, ...cuenta });
+        const advertencia = ADVERTENCIAS_DE_CONCEPTOS[nombre] ?? null;
+        propuestas.push({
+          rol: 'concepto_bancario',
+          llave: concepto.llave,
+          llaveNombre: nombre,
+          ...cuenta,
+          advertencia,
+        });
       }
     }
-    return propuestas;
+    return propuestas.sort((a, b) => a.llaveNombre.localeCompare(b.llaveNombre, 'es'));
   }
 
   private async cuentaSugerida(codigo: string) {

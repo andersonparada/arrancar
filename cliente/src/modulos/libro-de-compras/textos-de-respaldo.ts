@@ -14,6 +14,7 @@ export const FACTURA_DE_RECIBO = {
   deudaIgualDeVarios: 'La deuda y el pago de cada recibo no cambian.',
   otrosRecibos: 'Agregar otros recibos de este proveedor',
   todos: 'Marcar todos',
+  primeros: 'Marcar los primeros 50 (el máximo por factura)',
   hecho: 'Factura anotada. El recibo quedó con su respaldo.',
 } as const;
 

@@ -25,7 +25,8 @@ const PUNTOS_POR_REVISAR = [
   '11. Con animales: el precio fijo por clase y cabezas por ese precio contra 1.1.29 y 1.2.11.',
   '12. Renta de tierra cobrada (4.2.08): si es renta de capital o de su giro, y cómo se declara su ISR.',
   '13. Si es sociedad, no importe estos enlaces sin cambiarlos: el aporte de un socio es 2.1.28 (no 3.1.02) y el retiro 1.1.30 (no 3.1.04).',
-  '14. Si renombró o borró los conceptos «Aporte de socios» o «Retiro de socios», o no usa Bancos, quite su fila antes de importar: si no, falla el archivo entero.',
+  '14. Si renombró o borró algún concepto de Bancos de estos enlaces («Aporte de socios», «Retiro de socios», «Préstamo recibido», «Pago de préstamo», «Comisiones bancarias», «Intereses ganados» o «Anticipo a proveedores»), o no usa Bancos, quite su fila antes de importar: si no, falla el archivo entero.',
+  '15. Préstamos van a 2.1.20: el contador pasa a 2.2.01 el largo plazo y separa en 5.1.16 los intereses de cada pago.',
 ];
 
 /** Lo que estos archivos no enlazan, porque su concepto lo crea cada empresa (`rol: concepto a cuenta`). */
@@ -48,7 +49,7 @@ export const HOJA_DE_FIRMA = [
   'NIT:',
   'Fecha:',
   'Firma:',
-  'Versión: Propuesta 6, 2026-12-29',
+  'Versión: Propuesta 7, 2026-12-31',
 ];
 
 const cuentas = (): string[][] => {

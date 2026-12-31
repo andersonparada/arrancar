@@ -23,6 +23,8 @@ export interface PropuestaDeEnlaceDto {
   cuentaId: string;
   cuentaCodigo: string;
   cuentaNombre: string;
+  /** Lo que conviene saber antes de aceptarlo. */
+  advertencia: string | null;
 }
 
 /** Un rol de sistema de los módulos activos, con lo que ya está enlazado. */

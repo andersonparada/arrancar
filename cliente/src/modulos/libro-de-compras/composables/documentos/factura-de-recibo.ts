@@ -30,6 +30,9 @@ export interface EdicionDeFactura {
 /** Lo más que se aparta el total de la factura de la suma de sus recibos (el servidor manda). */
 const REDONDEO_EN_CENTAVOS = 100;
 
+/** Cuántos recibos más caben en una factura (el servidor manda). */
+export const MAXIMO_DE_OTROS_RECIBOS = 50;
+
 const enCentavos = (monto: string): number => Math.round(Number(monto) * 100);
 
 export const edicionVacia = (recibo: Pick<FichaDeDocumento, 'nitEmisor' | 'totales'>): EdicionDeFactura => ({

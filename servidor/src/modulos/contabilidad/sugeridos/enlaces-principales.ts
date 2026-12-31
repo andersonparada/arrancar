@@ -30,6 +30,11 @@ cuenta_bancaria;;1.1.02
 concepto_bancario;;1.1.24
 concepto_bancario;Aporte de socios;3.1.02
 concepto_bancario;Retiro de socios;3.1.04
+concepto_bancario;Préstamo recibido;2.1.20
+concepto_bancario;Pago de préstamo;2.1.20
+concepto_bancario;Comisiones bancarias;5.1.15
+concepto_bancario;Intereses ganados;4.2.02
+concepto_bancario;Anticipo a proveedores;1.1.19
 isr_sobre_intereses;;6.1.02
 fondos_en_transito;;1.1.21
 clientes;;1.1.03
@@ -71,3 +76,14 @@ cuentas_por_cobrar_a_empleados;;1.1.17
 prestamos_y_deudas_de_empleados;;1.1.17
 recuperacion_de_danos;;4.2.01
 `;
+
+const DE_UNA_PERSONA =
+  'Es para una empresa de una persona: si es sociedad, no la acepte y elija la cuenta con su contador.';
+
+/** Lo que conviene saber antes de aceptar el enlace propuesto de un concepto de Bancos (por su nombre). */
+export const ADVERTENCIAS_DE_CONCEPTOS: Readonly<Record<string, string>> = {
+  'Aporte de socios': DE_UNA_PERSONA,
+  'Retiro de socios': DE_UNA_PERSONA,
+  'Préstamo recibido': 'Si el préstamo es a largo plazo, su contador lo pasa a la cuenta que corresponde.',
+  'Pago de préstamo': 'Los intereses y el préstamo a largo plazo los separa su contador con una partida.',
+};

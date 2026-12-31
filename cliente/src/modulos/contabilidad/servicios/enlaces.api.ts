@@ -67,6 +67,8 @@ export interface PropuestaDeEnlace {
   cuentaId: string;
   cuentaCodigo: string;
   cuentaNombre: string;
+  /** Lo que conviene saber antes de aceptarlo. */
+  advertencia: string | null;
 }
 
 /** Un registro de otro módulo con el que se puede enlazar un rol. */
