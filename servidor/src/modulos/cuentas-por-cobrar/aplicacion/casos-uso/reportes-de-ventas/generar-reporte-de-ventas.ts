@@ -1,4 +1,4 @@
-import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
+import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
@@ -35,6 +35,7 @@ export class GenerarReporteDeVentas extends CasoDeUsoConFuncion<SolicitudDeRepor
   }
 
   protected async correr(operador: Operador, solicitud: SolicitudDeReporte): Promise<ReporteDeVentasDto> {
+    await this.exigirElModulo(operador);
     const puede = await this.permisosDe(operador);
     const { permiso, armar, periodo } = this.definicion;
     if (permiso && !puede(permiso)) throw new AccesoDenegado();
@@ -45,6 +46,13 @@ export class GenerarReporteDeVentas extends CasoDeUsoConFuncion<SolicitudDeRepor
     const lineas = cuerpo.secciones.reduce((total, { filas }) => total + filas.length, 0);
     exigirQueQuepaEnPantalla(lineas, solicitud.sinTope ?? false);
     return this.presentar(operador, { cuerpo, solicitud, rango, puede });
+  }
+
+  private async exigirElModulo(operador: Operador): Promise<void> {
+    const { requiereModulo } = this.definicion;
+    if (requiereModulo && !(await this.estaEncendido(operador, requiereModulo))) {
+      throw new RecursoNoEncontrado('El reporte');
+    }
   }
 
   private async presentar(

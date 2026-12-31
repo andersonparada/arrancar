@@ -7,6 +7,7 @@ import type {
   ConsultarFacturaElectronica,
   DescargarFacturaElectronica,
 } from '../aplicacion/casos-uso/factura-electronica/consultar-factura-electronica.js';
+import type { ConsultarAnulacionesPasadas } from '../aplicacion/casos-uso/factura-electronica/consultar-anulaciones-pasadas.js';
 import type { DescargarNotaDeDevolucion } from '../aplicacion/casos-uso/factura-electronica/descargar-nota-de-devolucion.js';
 import type { ArchivoDeFactura } from '../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import type { ListarEscenariosDeExencion } from '../aplicacion/casos-uso/factura-electronica/listar-escenarios-de-exencion.js';
@@ -16,6 +17,7 @@ export interface CasosDeUsoDeFacturaElectronica {
   descargar: DescargarFacturaElectronica;
   descargarNota: DescargarNotaDeDevolucion;
   exenciones: ListarEscenariosDeExencion;
+  anulacionesPasadas: ConsultarAnulacionesPasadas;
 }
 
 const etiquetas = ['Ventas y cobros'];
@@ -72,6 +74,15 @@ function exenciones(app: Parameters<FastifyPluginAsyncZod>[0], casos: CasosDeUso
   });
 }
 
+/** El aviso al dueño de las anulaciones de ventas de días anteriores. */
+function anulacionesPasadas(app: Parameters<FastifyPluginAsyncZod>[0], casos: CasosDeUsoDeFacturaElectronica): void {
+  app.get('/cuentas-por-cobrar/factura-electronica/anulaciones-de-dias-anteriores', {
+    schema: { tags: etiquetas },
+    preHandler: proteger({ permiso: 'cuentas-por-cobrar.reportes-de-ventas.ver' }),
+    handler: (solicitud) => casos.anulacionesPasadas.ejecutar(operadorDe(solicitud)),
+  });
+}
+
 /** La ficha la lee con `ventas.ver`; el mostrador, con solo `ventas.crear`, la de lo que vendió quien pregunta. */
 export function rutasFacturaElectronica(casos: CasosDeUsoDeFacturaElectronica): FastifyPluginAsyncZod {
   return async (app) => {
@@ -79,6 +90,7 @@ export function rutasFacturaElectronica(casos: CasosDeUsoDeFacturaElectronica): 
     const vender = proteger({ permiso: 'cuentas-por-cobrar.ventas.crear' });
     exenciones(app, casos);
     notas(app, casos);
+    anulacionesPasadas(app, casos);
     app.get(`${DE_LA_VENTA}/:tipo`, {
       schema: { tags: etiquetas, params: conArchivo, querystring: comoSeAbre },
       preHandler: ver,

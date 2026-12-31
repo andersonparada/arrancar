@@ -25,6 +25,12 @@ import { NOMBRE_CUENTAS_POR_COBRAR, TITULO_SECCION_DE_CREDITO, VENTANAS_CUENTAS_
 export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
   clave: 'cuentas-por-cobrar',
   ...CONFIGURACION_DE_VENTAS,
+  avisosGenerales: [
+    {
+      permiso: 'cuentas-por-cobrar.reportes-de-ventas.ver',
+      componente: () => import('./componentes/factura-electronica/AvisoDeAnulacionesPasadas.vue'),
+    },
+  ],
   rutas: [
     {
       path: '/cuentas-por-cobrar/caja',

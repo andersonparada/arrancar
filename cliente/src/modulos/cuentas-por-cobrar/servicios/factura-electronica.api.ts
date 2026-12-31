@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { AnulacionesPasadas } from '../composables/factura-electronica/anulaciones-pasadas';
 import type { Venta, VentaPedida } from './ventas.api';
 
 export type EstadoDeFacturaElectronica =
@@ -75,6 +76,12 @@ export class ApiFacturaElectronica {
 
   registrar(venta: VentaPedida) {
     return this.http.crear<Venta>(`${VENTAS}/con-certificador`, venta);
+  }
+
+  anulacionesPasadas() {
+    return this.http.obtener<AnulacionesPasadas>(
+      '/cuentas-por-cobrar/factura-electronica/anulaciones-de-dias-anteriores',
+    );
   }
 
   delMostrador(ventaId: string) {

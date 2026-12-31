@@ -6,6 +6,7 @@ import { TramitesFelDrizzle } from '../infraestructura/persistencia/tramites-fel
 import { AnulacionesDelCertificadorEnMediador } from '../infraestructura/anulaciones-del-certificador-en-mediador.js';
 import { AjustesDeFacturasEnConfiguracion } from '../infraestructura/ajustes-de-facturas-en-configuracion.js';
 import { VentasConCertificadorLeidasDrizzle } from '../infraestructura/persistencia/ventas-con-certificador-leidas.drizzle.js';
+import { avisoDeAnulacionDelPasado } from './aviso-de-anulaciones.js';
 import { liberadorDelCargo } from './documentos.js';
 import type { DependenciasDeVentas } from '../aplicacion/apoyo/ventas/dependencias-de-ventas.js';
 import { OrdenesDeFacturaEnMediador } from '../infraestructura/ordenes-de-facturas-en-mediador.js';
@@ -38,6 +39,7 @@ export const dependenciasDeAnular = (dependencias: DependenciasDeVentas): Depend
   solicitudesDeFactura: new OrdenesDeCertificacionEnMediador(),
   facturaElectronica: lectorDeFacturaElectronica(),
   tramites: new TramitesFelDrizzle(),
+  avisoDelPasado: avisoDeAnulacionDelPasado(),
   anulaciones: new AnulacionesDelCertificadorEnMediador(),
   unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
   ventasCertificadas: new VentasConCertificadorLeidasDrizzle(),

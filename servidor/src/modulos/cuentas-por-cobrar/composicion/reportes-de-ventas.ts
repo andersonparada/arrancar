@@ -10,6 +10,7 @@ import {
 } from '../aplicacion/casos-uso/reportes-de-ventas/generar-reporte-de-ventas.js';
 import type { DefinicionDeReporte } from '../aplicacion/reportes-de-ventas/definicion-de-reporte.js';
 import { reportesDeAuditoria } from '../aplicacion/reportes-de-ventas/reportes-de-auditoria.js';
+import { reportesDeFacturas } from '../aplicacion/reportes-de-ventas/reportes-de-facturas.js';
 import { reportesDeCaja } from '../aplicacion/reportes-de-ventas/reportes-de-caja.js';
 import { reportesDeVentas } from '../aplicacion/reportes-de-ventas/reportes-de-ventas.js';
 import { rutasDeReportesDeVentas, type ReporteDeVentas } from '../http/reportes-de-ventas.rutas.js';
@@ -18,6 +19,7 @@ import {
   consultasDeCajaParaReportes,
   consultasDeVentasParaReportes,
 } from '../infraestructura/persistencia/reportes-de-ventas/consultas-de-reportes.drizzle.js';
+import { consultasDeFacturasParaReportes } from '../infraestructura/persistencia/reportes-de-ventas/facturas-electronicas.consulta.js';
 import { nombresDelFiltro } from '../infraestructura/persistencia/reportes-de-ventas/nombres-del-filtro.consulta.js';
 import { ventanasDeFunciones } from '../infraestructura/persistencia/reportes-de-ventas/ventanas-de-funciones.consulta.js';
 import { guardiaDeFunciones } from './funciones.js';
@@ -48,6 +50,7 @@ export function rutasDeReportesDeVentasComponidas(): FastifyPluginAsync {
   const definiciones = [
     ...reportesDeVentas(consultasDeVentasParaReportes(), tasaDeIva),
     ...reportesDeCaja(consultasDeCajaParaReportes()),
+    ...reportesDeFacturas(consultasDeFacturasParaReportes()),
     ...reportesDeAuditoria({ entradas: entradasDeAuditoria, ventanas: ventanasDeFunciones }),
   ];
   return rutasDeReportesDeVentas(definiciones.map((definicion) => reporte(definicion, dependencias)));

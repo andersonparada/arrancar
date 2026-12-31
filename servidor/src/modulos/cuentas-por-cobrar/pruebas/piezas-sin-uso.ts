@@ -10,6 +10,7 @@ const SIN_ANULACION_DIRECTA = {
 
 /** Lo de anular una factura del certificador. */
 const SIN_TRAMITES = {
+  avisoDelPasado: { avisar: async () => {} },
   tramites: {} as DependenciasDeTramites['tramites'],
   anulaciones: {} as DependenciasDeTramites['anulaciones'],
   unidadDeTrabajo: {} as DependenciasDeTramites['unidadDeTrabajo'],

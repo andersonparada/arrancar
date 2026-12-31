@@ -786,7 +786,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C12** (hecho) | `notas_de_venta`: débito y rebaja (`seguridad`, `contador-guatemala`) | C11 |
 | **C13** (hecho) | Aceptación: cruce con la bandeja, lista de rechazadas y sustitución (`contador-guatemala`) | C9 |
 | **C14** (hecho) | Cambio de certificador, volver al portal, impedimentos al apagar | C9 |
-| **C15** | Reportes: certificaciones y anulaciones por usuario, caja y tiempo desde la venta; aviso al dueño | C9 |
+| **C15** (hecho) | Reportes: certificaciones y anulaciones por usuario, caja y tiempo desde la venta; aviso al dueño | C9 |
 | **C16** | `pruebas-qa`: recorrido con el simulador, y la empresa del portal **sin ningún cambio** | C15 |
 
 Obligatorio en C: una venta certificada deja un ingreso, un IVA y una entrada de caja; las pruebas de «Venta con factura» pasan sin tocarlas; la autorización de un trámite no sirve en otra venta.
@@ -1272,6 +1272,29 @@ abono) con los mismos eventos de C6. Rechazada, no cambia nada.
 
 - Con Ventas y cobros apagado las acciones no se ofrecen; por la ruta, las formas no se moverían.
 - Falta la revisión de `seguridad` y del contador; las pantallas no se han visto en el navegador ni en un teléfono.
+
+#### FEL-C15 (FEL-15): hecho (31/12/2026), servidor y pantallas
+
+- **Reporte «Facturas certificadas y anuladas»** (Reportes de ventas y caja): por período, caja y usuario; tres partes:
+  resumen por usuario y caja (facturas que pidió, anulaciones que pidió, cuántas de días anteriores y cuánto tardó en
+  promedio), anulaciones (quién vendió, quién pidió, quién autorizó, tiempo desde la venta, estado, motivo y total) y
+  certificaciones, sin clientes ni montos (FEL-P4). Se imprime y se exporta. Sirve a FEL-P4 y a la medida 9 de `seguridad`.
+- Entran las anulaciones pedidas al certificador, también las que la SAT no aceptó, y lo anulado antes de certificarse.
+  Las anulaciones extemporáneas son devoluciones y siguen en «Devoluciones por regularizar».
+- **Aviso al dueño** al pedir anular una venta de un día anterior: correo a quienes tienen acceso total, menos a quien la
+  pidió, y aviso dentro de la aplicación (7 días, con «Entendido») para quien tiene acceso total. El correo que no sale
+  no impide anular.
+- Sin Factura electrónica no hay reporte, aviso ni correo (404). No depende de las funciones de Ventas: no se apaga.
+- Permisos: los de reportes de ventas (`reportes-de-ventas.ver` y `.exportar`); ninguno nuevo. Sin migraciones.
+- La fecha de certificación del simulador es inventada: para esas se usa la del registro.
+
+**Pendientes**
+
+- No se vio en el navegador ni en un teléfono; falta la revisión de `seguridad`.
+- «Entendido» se recuerda en cada aparato, no en la cuenta.
+- El representante no ha confirmado a quién se le avisa: quienes tienen acceso total, como al cambiar la credencial.
+- Sin correo configurado o sin dirección del dueño solo queda el aviso dentro de la aplicación.
+- Con Factura electrónica apagada el reporte no se ofrece, aunque haya historia certificada.
 
 ### Después: lo que abre la operación real
 
