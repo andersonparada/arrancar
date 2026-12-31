@@ -16,14 +16,13 @@ const EN_CAMINO: readonly string[] = ['pendiente', 'enviando', 'incierta', 'reci
 const rechazadaPorLaSat = (una: Solicitud) =>
   !una.sustituida && (una.aceptacion === 'rechazada' || una.motivoDeLaSat !== null);
 
-/** La emisión rechazada que nadie corrigió. La anulación rechazada solo informa: la factura sigue como estaba. */
-const porCorregir = ({ estado, operacion, atendida }: Solicitud) =>
-  estado === 'rechazada' && operacion === 'emitir' && !atendida;
+/** La factura, nota o anulación rechazada que nadie ha corregido, descartado ni marcado como vista. */
+const porAtender = ({ estado, atendida }: Solicitud) => estado === 'rechazada' && !atendida;
 
 const pideAlgo = (una: Solicitud) =>
   una.puede.esperaReanudar ||
   una.estado === 'en_revision' ||
-  (una.clase === 'documento' && (porCorregir(una) || una.errorDeEntrega !== null));
+  (una.clase === 'documento' && (porAtender(una) || una.errorDeEntrega !== null));
 
 export function grupoDe(una: Solicitud): GrupoDeSolicitud {
   if (rechazadaPorLaSat(una)) return 'sat';
@@ -68,6 +67,17 @@ function rechazoDeLaSat({ motivoDeLaSat, aceptacion, sustituida, recursoDueno }:
   return porSustituir ? `${motivoDeLaSat} Abra la venta para emitir la factura que la sustituye.` : motivoDeLaSat!;
 }
 
+const QUE_HACER: Record<string, string> = {
+  anular: 'La venta sigue vigente y su IVA se debe: ábrala y marque «Entendido» o vuelva a pedir la anulación.',
+  'cuentas-por-cobrar.notas-de-venta': 'Abra la venta para pedirla otra vez o marcar «No la voy a repetir».',
+  'cuentas-por-cobrar.devoluciones-de-venta': 'Abra la venta para repetirla o marcar «No la voy a repetir».',
+};
+
+function queHacerConLaRechazada({ operacion, recursoDueno, motivoDeRechazo }: Solicitud): string | null {
+  const paso = QUE_HACER[operacion === 'anular' ? 'anular' : (recursoDueno ?? '')];
+  return [motivoDeRechazo, paso].filter(Boolean).join(' ') || null;
+}
+
 /** Por qué está así, cuando hay algo que explicar. */
 export function explicacionDe(una: Solicitud): string | null {
   if (una.puede.esperaReanudar) return 'La conexión está detenida: reanúdela en Mi certificador.';
@@ -77,6 +87,7 @@ export function explicacionDe(una: Solicitud): string | null {
     return 'No se sabe si se anuló: busque la factura en el portal de su certificador.';
   }
   if (una.motivoDeRevision) return TEXTOS_DE_REVISION[una.motivoDeRevision];
+  if (porAtender(una)) return queHacerConLaRechazada(una);
   return una.motivoDeRechazo;
 }
 

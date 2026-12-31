@@ -153,9 +153,11 @@ describe('una anulación', () => {
 describe('lo rechazado que ya no pide nada', () => {
   const rechazada = solicitud({ estado: 'rechazada', errorDeEntrega: null });
 
-  it('la corregida o anulada pasa a terminadas, y la anulación rechazada solo informa', () => {
+  it('lo corregido o visto pasa a terminadas; la anulación rechazada pide atención hasta entonces', () => {
     expect(grupoDe(rechazada)).toBe('usted');
     expect(grupoDe({ ...rechazada, atendida: true })).toBe('terminadas');
-    expect(grupoDe({ ...rechazada, operacion: 'anular' })).toBe('terminadas');
+    expect(grupoDe({ ...rechazada, operacion: 'anular' })).toBe('usted');
+    expect(explicacionDe({ ...rechazada, operacion: 'anular' })).toContain('su IVA se debe');
+    expect(grupoDe({ ...rechazada, operacion: 'anular', atendida: true })).toBe('terminadas');
   });
 });

@@ -152,13 +152,39 @@ describe('pedir la anulación de una venta certificada', () => {
 
     expect(await comoQueda(venta.id)).toMatchObject({ estado: 'vigente', estado_sat: 'vigente', tramite: 'rechazado' });
     const vista = (await e.dueno.get(`${VENTAS}/${venta.id}`)).cuerpo;
-    expect(vista.facturaElectronica.anulacion).toEqual({ estado: 'rechazado', porQueFalta: 'La SAT no la admite.' });
+    expect(vista.facturaElectronica.anulacion).toEqual({
+      ...{ estado: 'rechazado', porQueFalta: 'La SAT no la admite.', porEntender: true },
+    });
     expect((await pedirAnular(venta)).estado).toBe(200);
     const [rechazada] = await comoPropietario<{ atendida_en: Date | null }>(
       'select atendida_en from facturacion_fel.solicitudes where id = $1',
       [(await anulaciones(venta.id))[0]!.id],
     );
     expect(rechazada!.atendida_en).not.toBeNull();
+  });
+});
+
+describe('«Entendido» de la anulación rechazada', () => {
+  it('la saca de lo pendiente y queda dicho quién la vio', async () => {
+    const venta = await venderCertificado();
+    expect((await pedirAnular(venta)).estado).toBe(200);
+    const entendido = () => e.dueno.post(`${VENTAS}/${venta.id}/anulacion-rechazada/entendido`, {});
+    expect((await entendido()).cuerpo.error.codigo).toBe('no_hay_rechazo_que_descartar');
+    motor.certificador.anular = async () => ({
+      resultado: 'rechazado',
+      ...{ codigo: 'SIM-RECHAZO', mensaje: 'La SAT no la admite.', respuesta: Buffer.from('{}') },
+    });
+    await trabajar(motor);
+
+    const respuesta = await entendido();
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(204);
+    const vista = (await e.dueno.get(`${VENTAS}/${venta.id}`)).cuerpo.facturaElectronica;
+    expect(vista.anulacion).not.toHaveProperty('porEntender');
+    const bandeja = (await e.dueno.get(SOLICITUDES)).cuerpo.solicitudes;
+    expect(bandeja).toContainEqual(expect.objectContaining({ operacion: 'anular', atendida: true }));
+    expect(await auditoria(venta.id)).toContainEqual(expect.objectContaining({ accion: 'cerrar' }));
+    expect((await entendido()).cuerpo.error.codigo).toBe('no_hay_rechazo_que_descartar');
   });
 });
 

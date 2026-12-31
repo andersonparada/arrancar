@@ -28,6 +28,7 @@ import AccionesDeLaFicha from './AccionesDeLaFicha.vue';
 import BotonesDeFactura from './BotonesDeFactura.vue';
 import ConstanciaDePago from './ConstanciaDePago.vue';
 import NotasDeDevolucion from './NotasDeDevolucion.vue';
+import RechazosDeLaFactura from './RechazosDeLaFactura.vue';
 import VentanaDeCorreccion from './VentanaDeCorreccion.vue';
 
 /** El bloque «Factura» de la ficha de una venta con factura electrónica, con la venta debajo. */
@@ -77,6 +78,7 @@ const imprimir = () => window.print();
       <p v-if="factura.explicacion" role="status" class="text-sm break-words">{{ factura.explicacion }}</p>
       <p v-if="anulacion" role="status" class="text-sm font-medium break-words">{{ anulacion }}</p>
       <p v-if="nota" role="status" class="text-sm font-medium break-words">{{ nota }}</p>
+      <RechazosDeLaFactura :venta-id="venta.id" :factura="factura" :al-cambiar="refrescar" />
       <RouterLink
         v-if="esperando && sesion.puede('facturacion-fel.solicitudes.ver')"
         class="block text-sm font-medium underline underline-offset-2"

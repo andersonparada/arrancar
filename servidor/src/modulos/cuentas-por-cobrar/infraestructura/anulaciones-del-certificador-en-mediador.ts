@@ -24,6 +24,11 @@ export class AnulacionesDelCertificadorEnMediador implements AnulacionesDelCerti
     return (await mediador.enviar(operador, 'facturacion-fel.solicitar_anulacion', pedido)).solicitudId;
   }
 
+  async atenderRechazadas(operador: Operador, ventaId: string): Promise<void> {
+    const dueno = { recurso: RECURSO_DE_LA_SOLICITUD, documentoId: ventaId, operacion: 'anular' as const };
+    await mediador.enviar(operador, 'facturacion-fel.cerrar_del_documento', dueno);
+  }
+
   async seCancelo(operador: Operador, solicitudId: string): Promise<boolean> {
     const { estado } = await mediador.enviar(operador, 'facturacion-fel.estado', { solicitudId });
     return estado === 'cancelada';

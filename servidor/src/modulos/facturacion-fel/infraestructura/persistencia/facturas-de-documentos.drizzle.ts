@@ -20,6 +20,7 @@ const COLUMNAS = {
   conexionDetenida: sql<boolean>`${conexiones.detenidaEn} is not null`,
   pdfArchivoId: s.pdfArchivoId,
   xmlArchivoId: s.xmlArchivoId,
+  atendida: sql<boolean>`${s.atendidaEn} is not null`,
 };
 
 export class FacturasDeDocumentosDrizzle implements FacturasDeDocumentos {

@@ -8,6 +8,8 @@ import type {
   TramitesFel,
 } from '../../../puertos/puertos-de-tramites-fel.js';
 import type { SolicitudesDeNotas } from '../../devoluciones-de-venta/certificada/dependencias.js';
+import type { FacturasDeLasNotas } from '../../notas-de-venta/dependencias.js';
+import type { NotasDeVenta } from '../../../puertos/puertos-de-notas-de-venta.js';
 import type { LiberadorDelCargo } from '../../avisos/liberador-del-cargo.js';
 import type { DependenciasDeAnularVenta } from '../dependencias-de-ventas.js';
 
@@ -20,6 +22,9 @@ export type DependenciasDeTramites = DependenciasDeAnularVenta & {
   anulaciones: AnulacionesDelCertificador;
   /** Las notas de devolución que rechazó el certificador: al anular la venta ya no se repiten. */
   notasDeDevolucion: Pick<SolicitudesDeNotas, 'cerrar'>;
+  /** Las notas de débito y rebajas rechazadas: también se cierran al anular la venta. */
+  notasDeVenta: Pick<NotasDeVenta, 'deLaVenta'>;
+  facturasDeLasNotas: Pick<FacturasDeLasNotas, 'cerrar'>;
   unidadDeTrabajo: Pick<UnidadDeTrabajo, 'aislar'>;
   ventasCertificadas: VentasConCertificadorLeidas;
   plazoDeAnulacion: { diasParaConsumidorFinal(operador: Operador): Promise<number> };

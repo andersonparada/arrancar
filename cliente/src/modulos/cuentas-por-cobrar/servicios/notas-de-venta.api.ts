@@ -16,6 +16,8 @@ export interface NotaDeVenta {
   documento: string | null;
   tienePdf: boolean;
   tieneXml: boolean;
+  /** Rechazada que todavía pide repetirse o decir que no. */
+  descartable?: boolean;
 }
 
 /** Las notas de una venta certificada y lo que el servidor deja pedir. */
@@ -66,6 +68,11 @@ export class ApiNotasDeVenta {
 
   pedir(ventaId: string, nota: NotaPedida) {
     return this.http.crear<{ id: string; avisos: string[]; repetida: boolean }>(rutaDe(ventaId), nota);
+  }
+
+  /** «No la voy a repetir». */
+  descartar(ventaId: string, notaId: string, motivo: string) {
+    return this.http.crear<void>(`${rutaDe(ventaId)}/${notaId}/descartar`, { motivo });
   }
 
   descargar(ventaId: string, notaId: string, tipo: TipoDeArchivo) {

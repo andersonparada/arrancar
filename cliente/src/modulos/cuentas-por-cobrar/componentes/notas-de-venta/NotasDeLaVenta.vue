@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Eye, FileCode, FilePlus2 } from 'lucide-vue-next';
+import { CircleSlash, Eye, FileCode, FilePlus2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -9,11 +9,16 @@ import {
   NOMBRE_DE_LA_NOTA,
 } from '../../composables/notas-de-venta/nota-de-venta';
 import { usarNotasDeVenta } from '../../composables/notas-de-venta/usar-notas-de-venta';
+import { resumenDelDescarteDeNota } from '../../composables/factura-electronica/descartes';
+import VentanaDeDescarte from '../factura-electronica/VentanaDeDescarte.vue';
 import VentanaDeNota from './VentanaDeNota.vue';
 
 /** Las notas de débito y rebajas de una venta certificada, en su ficha. */
 const props = defineProps<{ ventaId: string; alCambiar: () => Promise<void> }>();
-const { datos, cargar, peticion, notaEnCurso, bajar } = usarNotasDeVenta(props.ventaId, () => props.alCambiar());
+const { datos, cargar, peticion, notaEnCurso, bajar, descarte, elegida, descartarNota } = usarNotasDeVenta(
+  props.ventaId,
+  () => props.alCambiar(),
+);
 </script>
 
 <template>
@@ -51,6 +56,16 @@ const { datos, cargar, peticion, notaEnCurso, bajar } = usarNotasDeVenta(props.v
           >
             XML
           </BotonBase>
+          <BotonBase
+            v-if="nota.descartable"
+            v-permiso="'cuentas-por-cobrar.notas-de-venta.crear'"
+            variante="secundario"
+            pequeno
+            :icono="CircleSlash"
+            @click="descartarNota(nota)"
+          >
+            No la voy a repetir
+          </BotonBase>
         </div>
       </li>
     </ul>
@@ -76,6 +91,16 @@ const { datos, cargar, peticion, notaEnCurso, bajar } = usarNotasDeVenta(props.v
       :errores="peticion.errores.value"
       @pedir="peticion.pedir"
       @cerrar="peticion.abierta.value = false"
+    />
+    <VentanaDeDescarte
+      v-if="elegida"
+      v-model="descarte.edicion.value"
+      :abierta="descarte.abierta.value"
+      :resumen="resumenDelDescarteDeNota(elegida)"
+      :enviando="descarte.enviando.value"
+      :errores="descarte.faltas.value"
+      @cerrar="descarte.abierta.value = false"
+      @guardar="descarte.guardar"
     />
   </TarjetaBase>
 </template>

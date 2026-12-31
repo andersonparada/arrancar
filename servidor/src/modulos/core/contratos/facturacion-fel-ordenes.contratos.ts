@@ -60,6 +60,8 @@ export interface SolicitudDelDocumento {
   conexionDetenida: boolean;
   tienePdf: boolean;
   tieneXml: boolean;
+  /** Rechazada que ya se corrigió, se descartó o cuyo documento se anuló. */
+  atendida: boolean;
 }
 
 export interface ArchivoDeFactura {
@@ -135,7 +137,11 @@ declare module './mediador.contratos.js' {
      * Antes de corregir o anular un documento sin factura: cancela su solicitud de emisión si todavía no salió y da por
      * atendidas las rechazadas. Si ya salió, o el rechazo todavía no se le entregó al dueño, no deja.
      */
-    'facturacion-fel.cerrar_del_documento': { datos: DuenoDeSolicitud; respuesta: { reemplazaAId: string | null } };
+    'facturacion-fel.cerrar_del_documento': {
+      /** De emisión, si no se dice otra. */
+      datos: DuenoDeSolicitud & { operacion?: 'emitir' | 'anular' };
+      respuesta: { reemplazaAId: string | null };
+    };
     'facturacion-fel.estado': { datos: { solicitudId: string }; respuesta: EstadoDeLaSolicitudFel };
     /** La solicitud más nueva del documento (de emisión, si no se dice otra); `null` si nunca se pidió. */
     'facturacion-fel.estado_del_documento': {

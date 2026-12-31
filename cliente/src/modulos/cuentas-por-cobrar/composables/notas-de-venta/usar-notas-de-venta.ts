@@ -4,7 +4,13 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { abrirArchivo, guardarArchivo } from '@/modulos/core/utilidades/archivos';
 import type { TipoDeArchivo } from '../../servicios/factura-electronica.api';
-import { apiNotasDeVenta, type NotaPedida, type NotasDeLaVenta } from '../../servicios/notas-de-venta.api';
+import {
+  apiNotasDeVenta,
+  type NotaDeVenta,
+  type NotaPedida,
+  type NotasDeLaVenta,
+} from '../../servicios/notas-de-venta.api';
+import { usarDescarte } from '../factura-electronica/usar-descarte';
 import { usarEsperaDeLaAnulacion } from '../factura-electronica/usar-espera-de-la-anulacion';
 import { confirmacionDeLaNota, hayNotaEnEspera } from './nota-de-venta';
 
@@ -51,6 +57,20 @@ function usarPeticionDeNota(ventaId: string, alPedir: () => Promise<void>) {
   return { abierta, pedir, ...formulario };
 }
 
+/** «No la voy a repetir» sobre una nota rechazada. */
+function usarDescarteDeNota(ventaId: string, alDescartar: () => Promise<void>) {
+  const elegida = ref<NotaDeVenta | null>(null);
+  const descarte = usarDescarte({
+    descartar: ({ motivo }) => apiNotasDeVenta.descartar(ventaId, elegida.value!.id, motivo),
+    alDescartar,
+  });
+  const descartarNota = (nota: NotaDeVenta) => {
+    elegida.value = nota;
+    descarte.abrir();
+  };
+  return { descarte, elegida, descartarNota };
+}
+
 /** Las notas de una venta certificada; `alCambiar` vuelve a leer la venta cuando una termina o se pide. */
 export function usarNotasDeVenta(ventaId: string, alCambiar: () => Promise<void>) {
   const { datos, cargar } = usarCarga<NotasDeLaVenta | null>(
@@ -68,5 +88,5 @@ export function usarNotasDeVenta(ventaId: string, alCambiar: () => Promise<void>
     await alCambiar();
   });
 
-  return { datos, cargar, peticion, ...usarArchivosDeNotas(ventaId) };
+  return { datos, cargar, peticion, ...usarDescarteDeNota(ventaId, cargar), ...usarArchivosDeNotas(ventaId) };
 }

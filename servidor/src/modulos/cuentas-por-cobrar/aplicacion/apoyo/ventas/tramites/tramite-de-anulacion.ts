@@ -40,10 +40,19 @@ export class TramiteDeAnulacion {
       return this.terminar({ operador, solicitud, asignaciones, tramite });
     }
     if (tramite) await this.soltarElAbandonado(operador, tramite);
-    const { tramites, notasDeDevolucion } = this.dependencias;
-    await cerrarLasNotasRechazadas({ tramites, notas: notasDeDevolucion }, operador, solicitud.ventaId);
+    await this.cerrarLoRechazado(operador, solicitud.ventaId);
     const pedido = await prepararLaCertificada(this.dependencias, operador, solicitud);
     return this.pedido.pedir(pedido, asignaciones);
+  }
+
+  /** Con la venta por anular ya no se repiten sus notas rechazadas, y la anulación anterior se pide otra vez. */
+  private async cerrarLoRechazado(operador: Operador, ventaId: string): Promise<void> {
+    const { tramites, notasDeDevolucion, notasDeVenta, facturasDeLasNotas, anulaciones } = this.dependencias;
+    await cerrarLasNotasRechazadas({ tramites, notas: notasDeDevolucion }, operador, ventaId);
+    for (const nota of await notasDeVenta.deLaVenta(ventaId)) {
+      if (nota.estado === 'rechazada') await facturasDeLasNotas.cerrar(operador, nota.id);
+    }
+    await anulaciones.atenderRechazadas(operador, ventaId);
   }
 
   /** La solicitud que se canceló sin salir no contesta: el trámite se cierra y se puede pedir otro. */

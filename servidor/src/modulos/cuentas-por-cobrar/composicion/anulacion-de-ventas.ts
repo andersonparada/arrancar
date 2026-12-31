@@ -7,6 +7,8 @@ import { AnulacionesDelCertificadorEnMediador } from '../infraestructura/anulaci
 import { SolicitudesDeNotasEnMediador } from '../infraestructura/facturas-de-ventas-en-mediador.js';
 import { AjustesDeFacturasEnConfiguracion } from '../infraestructura/ajustes-de-facturas-en-configuracion.js';
 import { VentasConCertificadorLeidasDrizzle } from '../infraestructura/persistencia/ventas-con-certificador-leidas.drizzle.js';
+import { FacturasDeLasNotasEnMediador } from '../infraestructura/facturas-de-las-notas-en-mediador.js';
+import { NotasDeVentaDrizzle } from '../infraestructura/persistencia/notas-de-venta.drizzle.js';
 import { avisoDeAnulacionDelPasado } from './aviso-de-anulaciones.js';
 import { liberadorDelCargo } from './documentos.js';
 import type { DependenciasDeVentas } from '../aplicacion/apoyo/ventas/dependencias-de-ventas.js';
@@ -22,6 +24,13 @@ import { PartidasDelTurnoDrizzle } from '../infraestructura/persistencia/partida
 import { RepositorioDeMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-de-movimientos.drizzle.js';
 import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repositorio-de-turnos.drizzle.js';
 import { RepositorioDeDevolucionesDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones-de-venta.drizzle.js';
+
+/** Las notas rechazadas que ya no se repiten cuando se anula la venta. */
+const notasQueSeCierran = () => ({
+  notasDeDevolucion: new SolicitudesDeNotasEnMediador(),
+  notasDeVenta: new NotasDeVentaDrizzle(),
+  facturasDeLasNotas: new FacturasDeLasNotasEnMediador(),
+});
 
 /** Anular una venta puede sacar dinero del turno de hoy y, con certificador, se pide y se espera a la SAT. */
 export const dependenciasDeAnular = (dependencias: DependenciasDeVentas): DependenciasDeTramites => ({
@@ -42,7 +51,7 @@ export const dependenciasDeAnular = (dependencias: DependenciasDeVentas): Depend
   tramites: new TramitesFelDrizzle(),
   avisoDelPasado: avisoDeAnulacionDelPasado(),
   anulaciones: new AnulacionesDelCertificadorEnMediador(),
-  notasDeDevolucion: new SolicitudesDeNotasEnMediador(),
+  ...notasQueSeCierran(),
   unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
   ventasCertificadas: new VentasConCertificadorLeidasDrizzle(),
   plazoDeAnulacion: new AjustesDeFacturasEnConfiguracion(),

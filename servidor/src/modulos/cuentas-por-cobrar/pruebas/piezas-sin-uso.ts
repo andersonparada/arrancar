@@ -14,6 +14,8 @@ const SIN_TRAMITES = {
   tramites: {} as DependenciasDeTramites['tramites'],
   anulaciones: {} as DependenciasDeTramites['anulaciones'],
   notasDeDevolucion: {} as DependenciasDeTramites['notasDeDevolucion'],
+  notasDeVenta: {} as DependenciasDeTramites['notasDeVenta'],
+  facturasDeLasNotas: {} as DependenciasDeTramites['facturasDeLasNotas'],
   unidadDeTrabajo: {} as DependenciasDeTramites['unidadDeTrabajo'],
   ventasCertificadas: {} as DependenciasDeTramites['ventasCertificadas'],
   plazoDeAnulacion: {} as DependenciasDeTramites['plazoDeAnulacion'],
