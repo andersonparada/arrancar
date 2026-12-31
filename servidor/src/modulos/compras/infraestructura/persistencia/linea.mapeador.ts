@@ -19,7 +19,7 @@ export const mapeadorDeLinea = {
   },
 
   /** Sin lo recibido: lo agrega quien lo sabe. */
-  aDto(fila: Fila, unidadNombre: string | null = null): Omit<LineaDeOrdenDto, 'recibida' | 'pendiente'> {
+  aDto(fila: Fila, unidadNombre: string | null = null): Omit<LineaDeOrdenDto, 'recibida' | 'facturada' | 'pendiente'> {
     const {
       empresaId: _e,
       ordenId: _o,

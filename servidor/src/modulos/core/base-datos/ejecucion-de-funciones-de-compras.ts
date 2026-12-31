@@ -8,4 +8,11 @@ export const DE_LA_APLICACION_DE_COMPRAS: readonly string[] = [
   'compras.ordenes_para_bodega_de_la_cuenta(uuid)',
   // Cantidades devueltas antes de la factura de las órdenes de la empresa de la transacción, de todas las bodegas.
   'compras.devuelto_de_las_ordenes(uuid[])',
+  // ORD-C4, todas de la empresa de la transacción: sumas ligadas por línea del Libro, soltar al anular la factura
+  // (solo dice cuántas), contar para no eliminar, lo recibido directo y las cifras del cotejo por línea.
+  'compras.ligado_de_lineas_de_compra(uuid[])',
+  'compras.soltar_ligas_del_documento(uuid,text)',
+  'compras.ligas_del_documento(uuid)',
+  'compras.recibido_directo_de_las_ordenes(uuid[])',
+  'compras.cifras_para_cotejar(uuid[])',
 ];

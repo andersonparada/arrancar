@@ -6,5 +6,6 @@ export const permisosDeSoporte: PermisosDeSoporte = {
   soloEmpresa: {
     'compras.ordenes': ['crear', 'editar', 'eliminar', 'enviar', 'cerrar', 'anular'],
     'compras.recepciones': ['crear', 'anular'],
+    'compras.facturas': ['ligar', 'aceptar-diferencias'],
   },
 };

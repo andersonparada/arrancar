@@ -1,3 +1,4 @@
+import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import type { LectorDePoliticaDeAjustes } from '../../puertos/entorno-de-ajustes.js';
 import type {
   BajasPorFacturar,
@@ -18,6 +19,7 @@ export interface DependenciasDeLigas extends DependenciasDeEntradasPorFacturar {
   bajas: BajasPorFacturar;
   vecinos: VecinosDeLaLiga;
   politicaDeLigas: PoliticaDeLigas;
+  modulosActivos: ModulosActivosDeLaCuenta;
   /** «Sobre lo propio» sigue la regla de los ajustes. */
   politicaDeAjustes: LectorDePoliticaDeAjustes;
 }

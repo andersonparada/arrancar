@@ -66,7 +66,7 @@ export async function escenarioDeRecepciones(cambios: Partial<LineaPedida> = {})
   const ordenId = await ordenEnviada(base, cambios);
   const recibos = recibosEnMemoria();
   const { bodega, entradas, anuladas } = bodegaDeMentira();
-  const dependencias: DependenciasDeRecepciones = {
+  const dependencias: DependenciasDeRecepciones & Base['dependencias'] = {
     ...base.dependencias,
     recepciones: recibos.repositorio,
     consultasDeRecepciones: recibos.consultas,

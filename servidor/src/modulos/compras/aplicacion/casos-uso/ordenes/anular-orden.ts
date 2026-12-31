@@ -21,8 +21,8 @@ export class AnularOrden {
       const orden = await ordenBloqueada(this.dependencias, ordenId);
       exigirRevisionVista(orden, revision);
       const anterior = await ordenLeida(this.dependencias, ordenId);
-      const { vigentes } = await repositorio.referenciasDeRecepciones(ordenId);
-      orden.anular({ usuarioId: operador.usuarioId, en: ahora(), motivo }, vigentes);
+      const { vigentes, conFacturas } = await repositorio.referenciasDeRecepciones(ordenId);
+      orden.anular({ usuarioId: operador.usuarioId, en: ahora(), motivo }, vigentes, conFacturas);
       await repositorio.guardar(orden);
       // Un correo que todavía no salió ya no debe salir.
       await cancelarCorreos(this.dependencias, operador, { ordenId, motivo: 'La orden se anuló.' });

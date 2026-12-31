@@ -1,5 +1,7 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
+import { configuracionDeCompras } from './configuracion.js';
+import { rutasDeFacturas } from './composicion/facturas.js';
 import { rutasDeLasPantallas } from './composicion/pantallas.js';
 import { rutasDeOrdenes } from './composicion/ordenes.js';
 import { rutasDeRecepciones } from './composicion/recepciones.js';
@@ -19,8 +21,11 @@ export const moduloCompras: DefinicionModulo = {
   recursosSensibles: [
     { recurso: 'compras.ordenes', permisoParaVer: VER_PRECIOS },
     { recurso: 'compras.recepciones', permisoParaVer: VER_PRECIOS },
+    { recurso: 'compras.facturas', permisoParaVer: VER_PRECIOS },
+    { recurso: 'compras.excepciones', permisoParaVer: VER_PRECIOS },
   ],
   permisosDeSoporte,
+  configuracion: configuracionDeCompras,
   permisos: [
     ...PERMISOS_DE_COMPRAS,
     // generador: permisos
@@ -29,6 +34,7 @@ export const moduloCompras: DefinicionModulo = {
     rutasDeOrdenes(),
     rutasDeLasPantallas(),
     rutasDeRecepciones(),
+    rutasDeFacturas(),
     // generador: rutas
   ]),
 };

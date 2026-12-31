@@ -19,4 +19,13 @@ export const PERMISOS_DE_COMPRAS: DefinicionPermiso[] = [
   { clave: 'compras.recepciones.ver', descripcion: 'Ver los recibos de lo que llegó de las órdenes' },
   { clave: 'compras.recepciones.crear', descripcion: 'Anotar lo que llegó de una orden y dar la conformidad' },
   { clave: 'compras.recepciones.anular', descripcion: 'Anular recibos de órdenes de compra' },
+  { clave: 'compras.facturas.ver', descripcion: 'Ver las facturas ligadas a las órdenes y su cotejo' },
+  {
+    clave: 'compras.facturas.ligar',
+    descripcion: 'Ligar facturas y notas a las órdenes y desligarlas (además pide ver precios)',
+  },
+  {
+    clave: 'compras.facturas.aceptar-diferencias',
+    descripcion: 'Aceptar con motivo las diferencias entre lo pedido, lo recibido y lo facturado',
+  },
 ];

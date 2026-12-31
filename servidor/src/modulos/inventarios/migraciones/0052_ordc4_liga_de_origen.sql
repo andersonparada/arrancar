@@ -1,0 +1,1 @@
+ALTER TABLE "inventarios"."facturas_de_entradas" ADD COLUMN "modulo_de_origen" text;

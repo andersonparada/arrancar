@@ -25,7 +25,9 @@ export class CerrarOrden {
   ejecutar(operador: Operador, { ordenId, motivo, revision }: PedidoConMotivo): Promise<OrdenDto> {
     const { unidadDeTrabajo, repositorio, auditoria, ahora } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      const seguirIgual = await this.dependencias.loFacturado.tomar(operador, ordenId);
       const orden = await ordenBloqueada(this.dependencias, ordenId);
+      await seguirIgual();
       exigirRevisionVista(orden, revision);
       const anterior = await ordenLeida(this.dependencias, ordenId);
       orden.cerrar({ usuarioId: operador.usuarioId, en: ahora(), motivo });

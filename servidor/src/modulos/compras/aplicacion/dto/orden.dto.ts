@@ -30,6 +30,8 @@ export interface LineaDeOrdenDto extends LineaPedida {
   motivoDeCierre: string | null;
   /** Lo que ya llegó, menos lo devuelto antes de la factura. */
   recibida: string;
+  /** Lo que cobran las facturas ligadas, menos las notas de crédito. */
+  facturada: string;
   /** Lo que todavía se espera. */
   pendiente: string;
 }

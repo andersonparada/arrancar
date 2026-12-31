@@ -52,6 +52,23 @@ export class DiferenciaPideMotivo extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Lo mismo para quien no ve costos: sin las cifras. */
+export class DiferenciaPideMotivoSinCostos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'diferencia_pide_motivo';
+
+  constructor() {
+    super('El precio de la factura no es el que se estimó: revísela y escriba el motivo.');
+  }
+}
+
+export class OrdenadaPorOtroModulo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'liga_de_otro_modulo';
+
+  constructor() {
+    super('Lo que se recibió de una orden se liga y se desliga desde la orden.');
+  }
+}
+
 export class LigaDeOtraPersona extends ReglaDeNegocioInfringida {
   readonly codigo = 'liga_de_otra_persona';
 

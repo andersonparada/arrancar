@@ -33,7 +33,9 @@ export class CorregirOrden {
   ejecutar(operador: Operador, { ordenId, solicitud }: PedidoDeCorreccion): Promise<OrdenDto> {
     const { unidadDeTrabajo, repositorio, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      const seguirIgual = await this.dependencias.loFacturado.tomar(operador, ordenId);
       const orden = await ordenBloqueada(this.dependencias, ordenId);
+      await seguirIgual();
       const { revision, ...pedida } = solicitud;
       orden.exigirCorregible();
       exigirRevisionVista(orden, revision);

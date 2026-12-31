@@ -1,5 +1,6 @@
 import type { AvanceDeOrden, LineaDeOrdenDto } from '../../aplicacion/dto/orden.dto.js';
-import { deDiezmilesimas } from '../../dominio/cantidades.js';
+import { aDiezmilesimas, deDiezmilesimas } from '../../dominio/cantidades.js';
+import { efectoDeLasNotas, SIN_FACTURAR, type Facturado } from '../../dominio/cotejo.js';
 import { pendienteDe } from '../../dominio/lo-recibido.js';
 import { mapeadorDeLinea } from './linea.mapeador.js';
 import type { lineasDeOrdenes } from './lineas.tablas.js';
@@ -9,11 +10,20 @@ export interface LineaLeida {
   unidadNombre: string | null;
 }
 
-/** La línea con lo que ha llegado de ella y lo que todavía se espera. */
-export function lineaConRecibido({ linea, unidadNombre }: LineaLeida, recibido: bigint): LineaDeOrdenDto {
-  const recibida = deDiezmilesimas(recibido);
-  const dto = mapeadorDeLinea.aDto(linea, unidadNombre);
-  return { ...dto, recibida, pendiente: deDiezmilesimas(pendienteDe({ ...linea, recibida })) };
+/** La línea con lo que ha llegado de ella, lo facturado y lo que todavía se espera, contadas las notas. */
+export function lineaConRecibido(
+  { linea, unidadNombre }: LineaLeida,
+  recibido: bigint,
+  facturado: Facturado = SIN_FACTURAR,
+): LineaDeOrdenDto {
+  const efecto = efectoDeLasNotas(recibido, facturado);
+  const recibida = deDiezmilesimas(efecto.recibidaDeLaOrden);
+  const cerradaDeHecho = deDiezmilesimas(aDiezmilesimas(linea.cantidadCerrada) + efecto.noEsperada);
+  const pendiente = pendienteDe({ cantidad: linea.cantidad, cantidadCerrada: cerradaDeHecho, recibida });
+  return {
+    ...mapeadorDeLinea.aDto(linea, unidadNombre),
+    ...{ recibida, facturada: deDiezmilesimas(efecto.facturada), pendiente: deDiezmilesimas(pendiente) },
+  };
 }
 
 /** «25 de 40 Quintal» solo se dice de una orden de una sola cosa. */

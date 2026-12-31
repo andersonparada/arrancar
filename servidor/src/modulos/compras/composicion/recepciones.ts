@@ -9,7 +9,7 @@ import { rutasRecepciones } from '../http/recepciones.rutas.js';
 import { BodegaEnMediador } from '../infraestructura/bodega-en-mediador.js';
 import { ConsultasDeRecepcionesDrizzle } from '../infraestructura/persistencia/consultas-de-recepciones.drizzle.js';
 import { RepositorioDeRecepcionesDrizzle } from '../infraestructura/persistencia/repositorio-de-recepciones.drizzle.js';
-import { dependenciasDeOrdenes } from './ordenes.js';
+import { dependenciasDeOrdenes, proteccionDeLoFacturado } from './ordenes.js';
 
 /** Raíz de composición de lo recibido contra las órdenes. */
 export function rutasDeRecepciones() {
@@ -18,6 +18,7 @@ export function rutasDeRecepciones() {
     recepciones: new RepositorioDeRecepcionesDrizzle(),
     consultasDeRecepciones: new ConsultasDeRecepcionesDrizzle(),
     bodega: new BodegaEnMediador(),
+    loFacturado: proteccionDeLoFacturado(),
   };
   return rutasRecepciones(
     new RecepcionesControlador({

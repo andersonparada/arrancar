@@ -27,6 +27,8 @@ export interface LigaGuardada {
   fecha: string;
   estado: 'vigente' | 'anulado';
   motivoDeLaDiferencia: string | null;
+  /** El módulo que la ordenó: solo él la deshace. */
+  moduloDeOrigen?: string | null;
   renglones: RenglonDeLiga[];
 }
 
@@ -59,7 +61,10 @@ export interface LigasPorFacturar {
   agregar(liga: LigaGuardada, envio: EnvioDeLiga): Promise<void>;
   /** Toma el candado de la clave y devuelve lo que este usuario ya guardó con ella. */
   reservarClave(clave: string): Promise<(EnvioDeLiga & { ligaId: string }) | null>;
-  buscar(ligaId: string): Promise<LigaGuardada | null>;
+  /** Con candado, salvo que se pida solo para saber qué documentos hay que tomar antes. */
+  buscar(ligaId: string, sinCandado?: boolean): Promise<LigaGuardada | null>;
+  /** Los módulos que ordenaron esas entradas (vacío si todas se anotaron a mano). */
+  origenesDe(entradaIds: readonly string[]): Promise<string[]>;
   deshacer(ligaId: string, anulacion: { motivo: string; usuarioId: string; ahora: Date }): Promise<void>;
   tieneLigas(entradaId: string): Promise<boolean>;
   /** Si el documento del kardex es el costo adicional o la rebaja de una liga. */

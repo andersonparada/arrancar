@@ -7,6 +7,7 @@ import type { LineaDeOrdenDto, OrdenDto, OrdenResumenDto, VersionDeOrdenDto } fr
 import type { ConsultasOrdenes, FiltroDeOrdenes } from '../../aplicacion/puertos/consultas-ordenes.js';
 import { accionesDe } from '../../dominio/orden.js';
 import { renglonDe } from '../../dominio/texto-de-la-orden.js';
+import { facturadoPorLinea } from './facturado.consulta.js';
 import { avanceDe, lineaConRecibido, type LineaLeida } from './avance.js';
 import { lineasDeOrdenes } from './lineas.tablas.js';
 import type { FilaDeOrden } from './orden.mapeador.js';
@@ -80,9 +81,12 @@ async function lineasPorOrden(ordenIds: string[]): Promise<Map<string, LineasDeU
   for (const leida of ordenIds.length ? await lineasDe(ordenIds) : [])
     porOrden.set(leida.linea.ordenId, [...(porOrden.get(leida.linea.ordenId) ?? []), leida]);
   const recibido = await recibidoPorLinea(ordenIds);
+  const facturado = await facturadoPorLinea(ordenIds);
   return new Map(
     [...porOrden].map(([id, leidas]) => {
-      const lineas = leidas.map((leida) => lineaConRecibido(leida, recibido.get(leida.linea.id) ?? 0n));
+      const lineas = leidas.map(({ linea, unidadNombre }) =>
+        lineaConRecibido({ linea, unidadNombre }, recibido.get(linea.id) ?? 0n, facturado.get(linea.id)),
+      );
       return [id, { productos: resumenDeProductos(leidas), lineas }];
     }),
   );
@@ -121,7 +125,11 @@ export class ConsultasOrdenesDrizzle implements ConsultasOrdenes {
       ...delResumen(orden, nombre, leidas),
       ...delDetalle(orden),
       proveedorNit: nit,
-      acciones: accionesDe({ ...orden, conRecepciones: await conRecibosVigentes(id) }),
+      acciones: accionesDe({
+        ...orden,
+        conRecepciones: await conRecibosVigentes(id),
+        conFacturas: (await facturadoPorLinea([id])).size > 0,
+      }),
       lineas: leidas.lineas,
     };
   }

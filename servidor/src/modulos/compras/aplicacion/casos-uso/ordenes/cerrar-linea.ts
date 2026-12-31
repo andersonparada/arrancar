@@ -9,6 +9,7 @@ import {
   ordenBloqueada,
   ordenLeida,
   RECURSO_DE_ORDENES,
+  type DependenciasDeCorregir,
   type DependenciasDeEnvio,
 } from './dependencias.js';
 
@@ -20,7 +21,7 @@ export interface PedidoDeCierreDeLinea {
 }
 
 export class CerrarLinea {
-  constructor(private readonly dependencias: DependenciasDeEnvio) {}
+  constructor(private readonly dependencias: DependenciasDeEnvio & DependenciasDeCorregir) {}
 
   /**
    * Lo pendiente de una sola cosa ya no se espera; la orden sigue abierta por las demás.
@@ -30,7 +31,9 @@ export class CerrarLinea {
     const { unidadDeTrabajo, repositorio, auditoria, ahora } = this.dependencias;
     const { ordenId, revision } = pedido;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      const seguirIgual = await this.dependencias.loFacturado.tomar(operador, ordenId);
       const orden = await ordenBloqueada(this.dependencias, ordenId);
+      await seguirIgual();
       exigirRevisionVista(orden, revision);
       const { motivo } = exigirMotivo({ usuarioId: operador.usuarioId, en: ahora(), motivo: pedido.motivo });
       const anterior = await ordenLeida(this.dependencias, ordenId);

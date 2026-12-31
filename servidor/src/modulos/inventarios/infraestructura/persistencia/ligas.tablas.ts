@@ -45,6 +45,8 @@ const columnasDeCabecera = {
   /** Lo que el ajuste dejó en bodega y en lo ya salido, para repetir la respuesta. */
   ajusteEnBodega: numeric({ precision: 14, scale: 2 }).default('0').notNull(),
   ajusteYaSalido: numeric({ precision: 14, scale: 2 }).default('0').notNull(),
+  /** Qué módulo la ordenó: solo él la deshace. */
+  moduloDeOrigen: text(),
   ...marcasDeTiempo,
   ...autoria,
 };

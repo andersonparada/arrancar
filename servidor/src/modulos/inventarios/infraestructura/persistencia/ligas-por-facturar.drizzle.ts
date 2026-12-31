@@ -137,15 +137,21 @@ export class LigasPorFacturarDrizzle implements LigasPorFacturar {
       );
   }
 
-  async buscar(ligaId: string): Promise<LigaGuardada | null> {
-    const [fila] = await transaccionEnCurso()
-      .select()
-      .from(facturasDeEntradas)
-      .where(eq(facturasDeEntradas.id, ligaId))
-      .for('update');
+  async buscar(ligaId: string, sinCandado = false): Promise<LigaGuardada | null> {
+    const consulta = transaccionEnCurso().select().from(facturasDeEntradas).where(eq(facturasDeEntradas.id, ligaId));
+    const [fila] = await (sinCandado ? consulta : consulta.for('update'));
     if (!fila) return null;
-    const { id, documentoDeCompraId, fecha, estado, motivoDeLaDiferencia } = fila;
-    return { id, documentoDeCompraId, fecha, estado, motivoDeLaDiferencia, renglones: await renglonesDeLaLiga(id) };
+    const { id, documentoDeCompraId, fecha, estado, motivoDeLaDiferencia, moduloDeOrigen } = fila;
+    const cabecera = { id, documentoDeCompraId, fecha, estado, motivoDeLaDiferencia, moduloDeOrigen };
+    return { ...cabecera, renglones: await renglonesDeLaLiga(id) };
+  }
+
+  async origenesDe(entradaIds: readonly string[]): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ modulo: documentos.moduloDeOrigen })
+      .from(documentos)
+      .where(inArray(documentos.id, [...entradaIds]));
+    return filas.flatMap(({ modulo }) => (modulo ? [modulo] : []));
   }
 
   async deshacer(ligaId: string, { motivo, usuarioId, ahora }: Parameters<LigasPorFacturar['deshacer']>[1]) {

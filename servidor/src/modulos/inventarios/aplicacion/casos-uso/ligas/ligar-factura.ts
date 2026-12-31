@@ -11,6 +11,7 @@ import { huellaDe } from '../entradas-por-facturar/apoyo.js';
 import { CostosSinPermiso } from '../entradas-por-facturar/errores.js';
 import { AjustadorDeLaLiga, type AjusteRegistrado } from './ajustar-la-liga.js';
 import { exigirDeLaMap, primerDiaAbierto, saldosDe, tomarEntradas } from './apoyo.js';
+import { exigirSinOrdenante } from './ordenante.js';
 import { ArmadorDeLineas } from './armar-las-lineas.js';
 import { RECURSO_DE_LIGAS, type DependenciasDeLigas } from './dependencias.js';
 import { LigaYaGuardadaConOtrosDatos } from './errores.js';
@@ -23,6 +24,14 @@ export interface PedidoDeLiga {
   /** Revisa y calcula todo sin guardar nada. */
   ensayo: boolean;
   verCostos: boolean;
+  /** El módulo que la ordena; sin él, la pide una persona desde Inventarios. */
+  origen?: string;
+}
+
+/** La solicitud y quién la ordena. */
+interface PorLigar {
+  solicitud: SolicitudDeLiga;
+  origen: string | null;
 }
 
 interface LoQueSeGuarda {
@@ -52,7 +61,8 @@ export class LigarFactura {
     const envio = { claveDeIdempotencia: pedido.solicitud.claveDeIdempotencia, hashDelContenido };
     try {
       return await this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-        const liga = (await this.yaLigada(envio)) ?? (await this.ligar(operador, pedido.solicitud, envio));
+        const porLigar = { solicitud: pedido.solicitud, origen: pedido.origen ?? null };
+        const liga = (await this.yaLigada(envio)) ?? (await this.ligar(operador, porLigar, envio));
         if (pedido.ensayo) throw new FinDelEnsayo({ ...liga, ligaId: null });
         return liga;
       });
@@ -74,8 +84,9 @@ export class LigarFactura {
     return dtoDe((await ligas.buscar(previa.ligaId))!, previa);
   }
 
-  private async ligar(operador: Operador, solicitud: SolicitudDeLiga, envio: EnvioRepetible): Promise<LigaDto> {
+  private async ligar(operador: Operador, { solicitud, origen }: PorLigar, envio: EnvioRepetible): Promise<LigaDto> {
     const preparada = await this.preparar(operador, solicitud);
+    if (!origen) await exigirSinOrdenante(this.dependencias, operador, [...preparada.entradas.keys()]);
     const motivo = textoOpcional(solicitud.motivoDeLaDiferencia, 'Motivo', 300);
     exigirMotivo(preparada, motivo);
     const { factura, entradas, tramos, lineas } = preparada;
@@ -90,6 +101,7 @@ export class LigarFactura {
     const liga: LigaGuardada = {
       ...{ id: randomUUID(), documentoDeCompraId: factura.id, fecha, estado: 'vigente' as const },
       motivoDeLaDiferencia: motivo,
+      moduloDeOrigen: origen,
       renglones: ajuste.renglones,
     };
     await this.guardar(operador, liga, { proveedorId: factura.proveedorId, envio, ajuste });

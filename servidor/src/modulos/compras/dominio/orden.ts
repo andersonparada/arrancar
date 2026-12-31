@@ -24,9 +24,16 @@ interface Situacion {
   numero: number | null;
   /** Si tiene recibos vigentes: ya no se anula. */
   conRecepciones?: boolean;
+  /** Si tiene facturas ligadas vigentes: tampoco se anula. */
+  conFacturas?: boolean;
 }
 
-export function accionesDe({ estado, numero, conRecepciones = false }: Situacion): AccionesDeOrden {
+export function accionesDe({
+  estado,
+  numero,
+  conRecepciones = false,
+  conFacturas = false,
+}: Situacion): AccionesDeOrden {
   const borrador = estado === 'borrador';
   const vigente = estado === 'vigente';
   return {
@@ -34,7 +41,7 @@ export function accionesDe({ estado, numero, conRecepciones = false }: Situacion
     enviar: borrador,
     compartir: vigente,
     cerrar: vigente,
-    anular: estado !== 'cerrada' && estado !== 'anulada' && !conRecepciones,
+    anular: estado !== 'cerrada' && estado !== 'anulada' && !conRecepciones && !conFacturas,
     recibir: vigente,
     eliminar: borrador && numero === null,
   };
@@ -172,12 +179,16 @@ export class Orden extends Entidad<OrdenId> {
   }
 
   /** Con algo ya recibido no se anula: se cierra lo que no va a llegar. */
-  anular(anulacion: Desenlace, conRecepciones = false): void {
+  anular(anulacion: Desenlace, conRecepciones = false, conFacturas = false): void {
     const { estado } = this.propiedades;
     if (estado === 'cerrada' || estado === 'anulada') throw new OrdenNoEditable('Esta orden ya no se puede anular.');
     if (conRecepciones)
       throw new OrdenNoEditable(
         'Ya se anotó que llegó algo de esta orden: anule primero esos recibos o cierre lo que no va a llegar.',
+      );
+    if (conFacturas)
+      throw new OrdenNoEditable(
+        'Esta orden tiene facturas ligadas: desligue primero esas facturas o cierre lo pendiente.',
       );
     this.cambiar({ estado: 'anulada', anulacion: exigirMotivo(anulacion) });
   }
@@ -186,6 +197,17 @@ export class Orden extends Entidad<OrdenId> {
   anotarMovimiento(): void {
     if (this.propiedades.estado !== 'vigente') throw new OrdenNoEditable('Solo se recibe de una orden enviada.');
     this.cambiar({});
+  }
+
+  /**
+   * Se ligó o desligó una factura, que también llega después de cerrada. Lo cerrado ya no se reescribe.
+   * @throws OrdenNoEditable si nunca estuvo en firme.
+   */
+  anotarFactura(): void {
+    const { estado } = this.propiedades;
+    if (estado !== 'vigente' && estado !== 'cerrada')
+      throw new OrdenNoEditable('Solo se liga la factura de una orden enviada.');
+    if (estado === 'vigente') this.cambiar({});
   }
 
   /** @throws OrdenNoEditable si ya tiene número: eso se anula. */

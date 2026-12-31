@@ -7,6 +7,10 @@ export interface LineaConRecibido {
   cantidad: string;
   cantidadCerrada: string;
   recibida: string;
+  /** Lo que cobran las facturas ligadas. */
+  facturada?: string;
+  precioUnitario?: string | null;
+  precioConIva?: boolean;
   articuloId: string | null;
   unidadId: string | null;
   tipo: string;
@@ -17,6 +21,9 @@ export interface LineaConRecibido {
 export interface ReferenciasDeRecepciones {
   lineas: ReadonlySet<string>;
   vigentes: boolean;
+  /** Las que tienen una factura ligada vigente, y las que tuvieron alguna. */
+  facturadas?: ReadonlySet<string>;
+  conFacturas?: boolean;
 }
 
 type Cantidades = Pick<LineaConRecibido, 'cantidad' | 'cantidadCerrada' | 'recibida'>;
@@ -38,7 +45,7 @@ interface Encabezado {
 
 interface Correccion {
   anterior: Encabezado & { lineas: readonly (LineaConRecibido & { id: string })[] };
-  nueva: Encabezado & { lineas: readonly Omit<LineaConRecibido, 'recibida' | 'cantidadCerrada'>[] };
+  nueva: Encabezado & { lineas: readonly Omit<LineaConRecibido, 'recibida' | 'cantidadCerrada' | 'facturada'>[] };
   recepciones: ReferenciasDeRecepciones;
 }
 
@@ -52,6 +59,15 @@ function exigirIdsPropios({ anterior, nueva }: Correccion): void {
   const citadas = nueva.lineas.flatMap((linea) => (linea.id ? [linea.id] : []));
   if (citadas.some((id) => !propias.has(id)) || new Set(citadas).size !== citadas.length)
     throw new OrdenInvalida('Las líneas no son de esta orden: vuelva a abrirla.');
+}
+
+/** Lo ya facturado no cambia de precio: cambiaría el cotejo. */
+function exigirElMismoPrecio(antes: Anterior, despues: Nueva): void {
+  const mismo =
+    Number(antes.precioUnitario ?? -1) === Number(despues.precioUnitario ?? -1) &&
+    antes.precioConIva === despues.precioConIva;
+  if (!mismo || aDiezmilesimas(despues.cantidad) < aDiezmilesimas(antes.facturada ?? '0'))
+    throw new OrdenNoEditable('De algo ya facturado no se cambia el precio ni se pide menos de lo facturado.');
 }
 
 /** No baja de lo que ya llegó ni de lo cerrado; dejarla como estaba siempre vale, aunque haya llegado de más. */
@@ -78,12 +94,20 @@ function exigirLaMismaCosa(antes: Anterior, despues: Nueva | undefined): void {
 export function exigirCorreccionCompatible(correccion: Correccion): void {
   const { anterior, nueva, recepciones } = correccion;
   exigirIdsPropios(correccion);
-  if (recepciones.vigentes && (anterior.proveedorId !== nueva.proveedorId || anterior.moneda !== nueva.moneda))
+  if (
+    (recepciones.vigentes || recepciones.conFacturas) &&
+    (anterior.proveedorId !== nueva.proveedorId || anterior.moneda !== nueva.moneda)
+  )
     throw new OrdenNoEditable('Ya llegó algo de esta orden: no se cambia el proveedor ni la moneda.');
+  exigirLasLineas(correccion);
+}
+
+function exigirLasLineas({ anterior, nueva, recepciones }: Correccion): void {
   const porId = new Map(nueva.lineas.map((linea) => [linea.id, linea]));
   for (const antes of anterior.lineas) {
     const despues = porId.get(antes.id);
     if (recepciones.lineas.has(antes.id)) exigirLaMismaCosa(antes, despues);
     if (despues) exigirCantidad(antes, despues);
+    if (despues && recepciones.facturadas?.has(antes.id)) exigirElMismoPrecio(antes, despues);
   }
 }

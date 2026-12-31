@@ -22,11 +22,21 @@ async function devuelto(ordenIds: string[]) {
   return rows;
 }
 
+/** Lo recibido directo de la factura en «Por recibir», de las líneas ligadas a una sola cosa de una orden. */
+async function directo(ordenIds: string[]) {
+  const { rows } = await transaccionEnCurso().execute<{ linea_id: string; cantidad: string }>(
+    sql`select linea_id, cantidad::text from compras.recibido_directo_de_las_ordenes(${`{${ordenIds.join(',')}}`}::uuid[])`,
+  );
+  return rows;
+}
+
 /** Lo que ha llegado de cada línea de las órdenes dadas, en diezmilésimas y en la unidad en que se pidió. */
 export async function recibidoPorLinea(ordenIds: string[]): Promise<Map<string, bigint>> {
   const recibido = new Map<string, bigint>();
   if (ordenIds.length === 0) return recibido;
   for (const { lineaId, cantidad } of await anotado(ordenIds)) recibido.set(lineaId, aDiezmilesimas(cantidad));
+  for (const { linea_id: id, cantidad } of await directo(ordenIds))
+    recibido.set(id, (recibido.get(id) ?? 0n) + aDiezmilesimas(cantidad));
   for (const { linea_id: id, cantidad } of await devuelto(ordenIds))
     recibido.set(id, (recibido.get(id) ?? 0n) - aDiezmilesimas(cantidad));
   return recibido;

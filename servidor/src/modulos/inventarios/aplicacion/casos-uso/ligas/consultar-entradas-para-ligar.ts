@@ -3,6 +3,7 @@ import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { EntradasParaLigar } from '../../dto/entrada-por-facturar.dto.js';
 import { entradaSegunLaVista } from '../entradas-por-facturar/apoyo.js';
 import type { DependenciasDeLigas } from './dependencias.js';
+import { sinLoOrdenado } from './ordenante.js';
 import { exigirLigable } from './revisar-la-factura.js';
 
 export class ConsultarEntradasParaLigar {
@@ -17,7 +18,9 @@ export class ConsultarEntradasParaLigar {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { proveedorId } = exigirLigable(await ligas.documento(documentoDeCompraId));
       const vigentes = await consultasPorFacturar.listar({ proveedorId, soloPendientes: true });
-      const entradas = vigentes.filter((entrada) => entrada.situacion === 'por_facturar');
+      const porFacturar = vigentes.filter((entrada) => entrada.situacion === 'por_facturar');
+      // Lo que se recibió de una orden se liga desde ella: aquí no se ofrece.
+      const entradas = await sinLoOrdenado(this.dependencias, operador, porFacturar);
       return { documentoDeCompraId, proveedorId, entradas: entradas.map((e) => entradaSegunLaVista(e, vista)) };
     });
   }

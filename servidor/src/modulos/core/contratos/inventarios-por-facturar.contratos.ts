@@ -137,3 +137,33 @@ declare module './mediador.contratos.js' {
     };
   }
 }
+
+/** La factura que otro módulo (Órdenes de compra) liga a lo que él recibió. */
+export interface LigaOrdenada {
+  origen: { modulo: string };
+  claveDeIdempotencia: string;
+  documentoDeCompraId: string;
+  motivoDeLaDiferencia: string | null;
+  /** Si quien lo pide ve costos: sin eso, el error no lleva cifras. */
+  verCostos: boolean;
+  lineas: {
+    lineaId: string;
+    cantidadFacturada: string;
+    unidadId: string | null;
+    entradas: { movimientoId: string; cantidad: string | null }[];
+  }[];
+}
+
+declare module './mediador.contratos.js' {
+  interface OrdenesEntreModulos {
+    /** Liga sin responder costos; `ligaId` es nulo si de esas entradas ya no quedaba nada por facturar. */
+    'inventarios.ligar_factura_a_entrada': {
+      datos: LigaOrdenada;
+      respuesta: { ligaId: string | null; avisos: string[] };
+    };
+    'inventarios.desligar_factura_de_entrada': {
+      datos: { origen: { modulo: string }; ligaId: string; motivo: string };
+      respuesta: { ligaId: string };
+    };
+  }
+}

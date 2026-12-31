@@ -5,12 +5,15 @@ import { EntradaDesligada } from '../../../dominio/eventos-por-facturar.js';
 import { AnularDocumento, motivoValido } from '../movimientos/anular-documento.js';
 import type { DocumentoPorLigar, LigaGuardada } from '../../puertos/ligas-por-facturar.js';
 import { exigirMesAbierto, saldosDe, tomarEntradas } from './apoyo.js';
+import { exigirModuloApagado } from './ordenante.js';
 import { RECURSO_DE_LIGAS, type DependenciasDeLigas } from './dependencias.js';
 import { datosDeLaLiga } from './eventos-de-la-liga.js';
 
 export interface PedidoDeDesligar {
   ligaId: string;
   motivo: string;
+  /** El módulo que la ordenó, cuando es él quien la deshace. */
+  origen?: string;
 }
 
 export class DesligarFactura {
@@ -25,7 +28,7 @@ export class DesligarFactura {
   async ejecutar(operador: Operador, pedido: PedidoDeDesligar): Promise<void> {
     const motivo = motivoValido(pedido.motivo);
     await this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const { liga, factura } = await this.revisar(operador, pedido.ligaId);
+      const { liga, factura } = await this.revisar(operador, pedido);
       await exigirMesAbierto(this.dependencias, operador, liga.fecha);
       const anulacion = { motivo, usuarioId: operador.usuarioId, ahora: new Date() };
       await this.dependencias.ligas.deshacer(liga.id, anulacion);
@@ -43,12 +46,15 @@ export class DesligarFactura {
   }
 
   /** Toma los candados en el orden de §8 y revisa que nada dependa de la liga. */
-  private async revisar(operador: Operador, ligaId: string) {
+  private async revisar(operador: Operador, { ligaId, origen }: PedidoDeDesligar) {
     const { ligas, lineas, almacen, vecinos } = this.dependencias;
-    const liga = await ligas.buscar(ligaId);
-    if (!liga) throw new RecursoNoEncontrado('La liga');
+    // Primero la factura y después la liga: el mismo orden de quien liga desde otro módulo.
+    const vista = await ligas.buscar(ligaId, true);
+    if (!vista) throw new RecursoNoEncontrado('La liga');
+    await lineas.bloquear(vista.renglones.map((r) => r.lineaId));
+    const liga = (await ligas.buscar(ligaId))!;
     if (liga.estado === 'anulado') throw new LigaYaDeshecha();
-    await lineas.bloquear(liga.renglones.map((r) => r.lineaId));
+    if (!origen && liga.moduloDeOrigen) await exigirModuloApagado(this.dependencias, operador, liga.moduloDeOrigen);
     const entradas = await tomarEntradas(
       this.dependencias,
       liga.renglones.map((r) => r.entradaId),

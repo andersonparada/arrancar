@@ -1,0 +1,134 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { LigaOrdenada } from '../../../core/contratos/inventarios-por-facturar.contratos.js';
+import type { ClaseDeDiferencia, Facturado } from '../../dominio/cotejo.js';
+import type { FacturaLigadaDto } from '../dto/factura.dto.js';
+
+export interface LineaDeDocumento {
+  lineaId: string;
+  numero: number;
+  descripcion: string;
+  /** Centavos de quetzal. */
+  total: bigint;
+  costo: bigint;
+  /** Centavos de la moneda del documento; nulo en quetzales. */
+  totalEnMoneda: bigint | null;
+}
+
+/** El documento del Libro de compras que se liga. */
+export interface DocumentoDeCompra {
+  id: string;
+  tipo: string;
+  numero: string;
+  fecha: string;
+  vigente: boolean;
+  proveedorId: string;
+  moneda: string;
+  documentoAfectadoId: string | null;
+  /** La factura de un recibo: allá está el recibo, que es lo que se liga. */
+  respaldaRecibos: boolean;
+  lineas: LineaDeDocumento[];
+}
+
+export interface FilaDeLiga {
+  ligaId: string;
+  ordenId: string;
+  lineaDeOrdenId: string;
+  documentoDeCompraId: string;
+  lineaDeDocumentoId: string;
+  cantidad: string;
+  total: bigint;
+  costo: bigint;
+  totalEnMoneda: bigint | null;
+  signo: 1 | -1;
+  repone: boolean | null;
+  vigente: boolean;
+  facturaDeEntradaId: string | null;
+}
+
+export interface EnvioDeLigaDeFactura {
+  claveDeIdempotencia: string;
+  hashDelContenido: string;
+}
+
+export interface Ligado {
+  total: bigint;
+  costo: bigint;
+  totalEnMoneda: bigint;
+}
+
+/** Lo que se sabe de una línea de orden para cotejarla, vea o no el usuario la orden. */
+export interface CifrasDeLinea {
+  ordenId: string;
+  lineaId: string;
+  moneda: string;
+  tipoOficial: string;
+  pedida: bigint;
+  pactado: bigint | null;
+  recibida: bigint;
+  facturado: Facturado;
+  otraMoneda: boolean;
+  porRepartir: boolean;
+  documentos: string[];
+}
+
+export interface Excepcion {
+  ordenId: string;
+  documentoDeCompraId: string;
+  clase: ClaseDeDiferencia;
+  monto: bigint;
+}
+
+/** Un movimiento de la entrada a bodega que dejó un recibo de la línea. */
+export interface EntradaDeRecibo {
+  lineaDeOrdenId: string;
+  movimientoId: string;
+}
+
+export interface RepositorioDeFacturas {
+  /** Toma el candado de la clave y devuelve lo que ya se ligó con ella. */
+  porClave(clave: string): Promise<(EnvioDeLigaDeFactura & { ligaId: string }) | null>;
+  documento(documentoId: string): Promise<DocumentoDeCompra | null>;
+  /** `for update`, por id: el primer candado de todo lo que cambia un cotejo. */
+  bloquearDocumentos(documentoIds: readonly string[]): Promise<void>;
+  /** Lo ligado de cada línea del Libro en todas las órdenes; se llama con el documento tomado. */
+  ligado(lineaDeDocumentoIds: readonly string[]): Promise<Map<string, Ligado>>;
+  agregar(filas: readonly FilaDeLiga[], envio: EnvioDeLigaDeFactura): Promise<void>;
+  deLaLiga(ligaId: string): Promise<FilaDeLiga[]>;
+  soltarLiga(ligaId: string, soltada: { usuarioId: string; en: Date; motivo: string }): Promise<void>;
+  /** Las líneas de orden que esa factura tiene ligadas. */
+  lineasDeLaFactura(documentoId: string): Promise<Set<string>>;
+  /** Las notas de crédito o débito que sobre esa factura están ligadas a esas líneas. */
+  hayNotasLigadas(documentoId: string, lineaDeOrdenIds: readonly string[]): Promise<boolean>;
+  documentosDeLaOrden(ordenId: string): Promise<string[]>;
+  facturasDeLaOrden(ordenId: string): Promise<FacturaLigadaDto[]>;
+  /** Los documentos vigentes del proveedor que se pueden ligar, los más nuevos primero. */
+  delProveedor(proveedorId: string): Promise<DocumentoDeCompra[]>;
+  entradasDeRecibos(lineaDeOrdenIds: readonly string[]): Promise<EntradaDeRecibo[]>;
+  cifras(documentoIds: readonly string[]): Promise<CifrasDeLinea[]>;
+  excepciones(ordenIds: readonly string[]): Promise<Excepcion[]>;
+  aceptar(excepcion: Excepcion & { motivo: string; aceptadaPor: string; propia: boolean }): Promise<void>;
+  apagarExcepciones(documentoId: string): Promise<void>;
+  /** Si el usuario creó, corrigió o envió la orden. */
+  esPropia(ordenId: string, usuarioId: string): Promise<boolean>;
+  /** Al anularse el documento: suelta todas sus ligas y dice cuántas. */
+  soltarDelDocumento(documentoId: string, motivo: string): Promise<number>;
+  ligasDelDocumento(documentoId: string): Promise<number>;
+}
+
+/** La liga de la factura con lo que ya entró a bodega la hace quien lleva las existencias. */
+export interface BodegaDeFacturas {
+  ligar(operador: Operador, liga: Omit<LigaOrdenada, 'origen'>): Promise<{ ligaId: string | null; avisos: string[] }>;
+  desligar(operador: Operador, pedido: { ligaId: string; motivo: string }): Promise<void>;
+}
+
+export interface VecinosDeLaFactura {
+  /** @throws el error de quien ya autorizó o pagó el documento. */
+  exigirLibre(operador: Operador, documentoId: string): Promise<void>;
+}
+
+export interface PoliticaDeCotejo {
+  /** En centésimas de punto y en centavos de quetzal. */
+  tolerancias(
+    operador: Operador,
+  ): Promise<{ porcentajeDePrecio: bigint; porLinea: bigint; porOrden: bigint; porcentajeDeCantidad: bigint }>;
+}

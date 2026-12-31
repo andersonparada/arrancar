@@ -1,4 +1,5 @@
 import { mediador } from '../../core/mediador/contexto.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import '../../core/contratos/inventarios-por-facturar.contratos.js';
 import { ConsultarEntradasParaLigar } from '../aplicacion/casos-uso/ligas/consultar-entradas-para-ligar.js';
 import { ConsultarSalidaSinFactura } from '../aplicacion/casos-uso/ligas/consultar-salida-sin-factura.js';
@@ -16,8 +17,9 @@ import { PoliticaDeAjustesEnConfiguracion } from '../infraestructura/politica-de
 import { PoliticaDeLigasEnConfiguracion } from '../infraestructura/politica-de-ligas-en-configuracion.js';
 import { dependenciasDeEntradasPorFacturar } from './entradas-por-facturar.js';
 
-function dependencias(): DependenciasDeLigas {
+export function dependenciasDeLigas(): DependenciasDeLigas {
   return {
+    modulosActivos: new ModulosActivosDeLaCuentaEnRegistro(),
     ...dependenciasDeEntradasPorFacturar(),
     lineas: new LineasDeCompraDrizzle(),
     ligas: new LigasPorFacturarDrizzle(),
@@ -33,7 +35,7 @@ function dependencias(): DependenciasDeLigas {
 
 /** Raíz de composición de ligar, desligar y dar de baja lo que llegó antes de la factura. */
 export function rutasDeLigas() {
-  const d = dependencias();
+  const d = dependenciasDeLigas();
   return rutasLigas(
     new LigasControlador({
       ligar: new LigarFactura(d),

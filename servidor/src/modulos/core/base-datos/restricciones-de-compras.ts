@@ -49,4 +49,10 @@ export const RESTRICCIONES_DE_COMPRAS: Readonly<Record<string, RestriccionDePriv
     actualizarSolo: ['estado', 'anulada_por', 'anulada_en', 'motivo_de_anulacion', ...MARCAS],
   },
   'compras.lineas_de_recepciones': { sin: ['update', 'delete'] },
+  // Lo facturado no se borra ni se cambia: se suelta.
+  'compras.facturas_de_ordenes': {
+    sin: ['delete'],
+    actualizarSolo: ['vigente', 'soltada_por', 'soltada_en', 'motivo_de_soltar', ...MARCAS],
+  },
+  'compras.excepciones': { sin: ['delete'], actualizarSolo: ['vigente', ...MARCAS] },
 };

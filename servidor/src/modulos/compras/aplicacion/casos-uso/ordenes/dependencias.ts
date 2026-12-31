@@ -9,6 +9,7 @@ import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicac
 import type { Orden } from '../../../dominio/orden.js';
 import type { OrdenDto } from '../../dto/orden.dto.js';
 import { OrdenCambiada } from '../../errores.js';
+import type { ProteccionDeLoFacturado } from '../facturas/proteger-lo-facturado.js';
 import type { CatalogoDeCompras } from '../../puertos/catalogo-de-compras.js';
 import type { ConsultasOrdenes } from '../../puertos/consultas-ordenes.js';
 import type { RepositorioOrdenes } from '../../puertos/repositorio-ordenes.js';
@@ -41,6 +42,8 @@ export interface DependenciasDeEnvio extends DependenciasDeArmado {
 export interface DependenciasDeCorregir extends DependenciasDeArmado {
   /** La cola de correos: lo que dejó de valer no debe salir. */
   bandeja: Pick<BandejaDeSalida, 'cancelarPendientesDe'>;
+  /** Lo que ya se autorizó o pagó no se deja cambiar por debajo. */
+  loFacturado: ProteccionDeLoFacturado;
 }
 
 export async function cancelarCorreos(

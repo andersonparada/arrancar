@@ -13,6 +13,9 @@ import { CrearOrden } from '../aplicacion/casos-uso/ordenes/crear-orden.js';
 import type { DependenciasDeEnvio } from '../aplicacion/casos-uso/ordenes/dependencias.js';
 import { EliminarOrden } from '../aplicacion/casos-uso/ordenes/eliminar-orden.js';
 import { EnviarOrden } from '../aplicacion/casos-uso/ordenes/enviar-orden.js';
+import { ProtegerLoFacturado } from '../aplicacion/casos-uso/facturas/proteger-lo-facturado.js';
+import { VecinosDeLaFacturaEnMediador } from '../infraestructura/facturas-en-mediador.js';
+import { RepositorioDeFacturasDrizzle } from '../infraestructura/persistencia/repositorio-de-facturas.drizzle.js';
 import { OrdenesControlador } from '../http/ordenes.controlador.js';
 import { rutasOrdenes } from '../http/ordenes.rutas.js';
 import { CatalogoDeComprasDrizzle } from '../infraestructura/persistencia/catalogo-de-compras.drizzle.js';
@@ -37,9 +40,17 @@ export function dependenciasDeOrdenes(): DependenciasDeEnvio {
   };
 }
 
+export function proteccionDeLoFacturado(): ProtegerLoFacturado {
+  return new ProtegerLoFacturado(new RepositorioDeFacturasDrizzle(), new VecinosDeLaFacturaEnMediador());
+}
+
 /** Raíz de composición de las órdenes: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeOrdenes() {
-  const dependencias = { ...dependenciasDeOrdenes(), bandeja: dependenciasCompartidas().bandeja };
+  const dependencias = {
+    ...dependenciasDeOrdenes(),
+    bandeja: dependenciasCompartidas().bandeja,
+    loFacturado: proteccionDeLoFacturado(),
+  };
   return rutasOrdenes(
     new OrdenesControlador({
       listar: new ListarOrdenes(dependencias),

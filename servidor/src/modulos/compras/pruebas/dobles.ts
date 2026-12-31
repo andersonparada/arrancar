@@ -85,6 +85,7 @@ function lineaLeida({ total, costo, ...linea }: LineaDeOrden, recibida: string) 
     total: deCentavos(total),
     costo: deCentavos(costo),
     recibida,
+    facturada: '0',
     pendiente: deDiezmilesimas(pendienteDe({ ...linea, recibida })),
   };
 }
@@ -140,6 +141,9 @@ const SOLICITUD: SolicitudDeOrden = {
   lineas: [LINEA],
 };
 
+/** Sin facturas ligadas no hay nada que proteger. */
+const SIN_NADA_FACTURADO = { tomar: async () => async () => {} };
+
 /** Empresa y proveedor del régimen general. */
 const estimacion: DependenciasDeEnvio['estimacion'] = {
   consultar: async () => ({
@@ -151,7 +155,14 @@ const estimacion: DependenciasDeEnvio['estimacion'] = {
   }),
 };
 
+const solicitudCon = (cambios: Partial<SolicitudDeOrden> = {}): SolicitudDeOrden => ({ ...SOLICITUD, ...cambios });
+
 const relojes = () => ({ reloj: new RelojFijo('2027-03-10'), ahora: () => new Date('2027-03-10T12:00:00Z') });
+
+type DependenciasDePrueba = DependenciasDeEnvio & {
+  bandeja: { cancelarPendientesDe: (_: unknown, _origen: unknown, motivo: string) => Promise<number> };
+  loFacturado: typeof SIN_NADA_FACTURADO;
+};
 
 export function escenarioDeOrdenes(modulos: string[] = ['terceros', 'libro-de-compras', 'compras']) {
   const memoria = new OrdenesEnMemoria();
@@ -162,19 +173,16 @@ export function escenarioDeOrdenes(modulos: string[] = ['terceros', 'libro-de-co
   const bandeja = {
     cancelarPendientesDe: async (_: unknown, _origen: unknown, motivo: string) => cancelados.push(motivo),
   };
-  const dependencias: DependenciasDeEnvio & { bandeja: typeof bandeja } = {
+  const dependencias: DependenciasDePrueba = {
     bandeja,
+    loFacturado: SIN_NADA_FACTURADO,
     ...relojes(),
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
-    repositorio: memoria,
-    consultas: memoria,
-    catalogo,
-    auditoria,
+    ...{ repositorio: memoria, consultas: memoria, catalogo, auditoria, estimacion },
     correlativos: new CorrelativosEnMemoria(),
     modulosActivos: { activosPara: async () => new Set(modulos) },
     monedas: { disponibles: async () => monedas.extranjeras, tipoOficial: async () => monedas.tipo },
-    estimacion,
   };
-  const solicitud = (cambios: Partial<SolicitudDeOrden> = {}): SolicitudDeOrden => ({ ...SOLICITUD, ...cambios });
-  return { operador: operadorDePrueba(), dependencias, memoria, catalogo, auditoria, monedas, solicitud, cancelados };
+  const operador = operadorDePrueba();
+  return { operador, dependencias, memoria, catalogo, auditoria, monedas, solicitud: solicitudCon, cancelados };
 }

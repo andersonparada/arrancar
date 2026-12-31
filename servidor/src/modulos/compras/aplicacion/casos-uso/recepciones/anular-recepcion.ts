@@ -20,8 +20,11 @@ export class AnularRecepcion {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { motivo } = exigirMotivo({ usuarioId: operador.usuarioId, en: ahora(), motivo: pedido.motivo });
       const anterior = await this.vigente(recepcionId);
+      // Primero las facturas ligadas a la orden: su candado va antes que los de la bodega y la orden.
+      const seguirIgual = await this.dependencias.loFacturado.tomar(operador, anterior.ordenId);
       if (anterior.documentoDeInventarioId) await bodega.anularEntrada(operador, { recepcionId, motivo });
       await this.avisarALaOrden(anterior.ordenId);
+      await seguirIgual();
       await this.vigente(recepcionId);
       await recepciones.anular(recepcionId, { usuarioId: operador.usuarioId, en: ahora(), motivo });
       const registro = { recurso: RECURSO_DE_RECEPCIONES, registroId: recepcionId, accion: 'anular' as const };
