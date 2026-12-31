@@ -1,3 +1,4 @@
+import { tieneIdentificacion } from '../../../../dominio/identificacion-del-saldo.js';
 import type { Operador } from '../../../../../core/compartido/aplicacion/operador.js';
 import type { AsignacionesDelUsuario } from '../../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import { tipoDeNotaDe, type CaminoDeDevolucion } from '../../../../dominio/camino-de-devolucion.js';
@@ -41,6 +42,14 @@ async function sinClienteParaElSaldo(
   return camino === 'extemporanea' && fichaDeLaVentaSinNombre(dependencias, venta);
 }
 
+async function fichaSinIdentificacion(
+  { clientes }: DependenciasDeDevolverConCertificador,
+  { clienteId }: VentaPorEncaminar['venta'],
+): Promise<boolean> {
+  const ficha = clienteId ? await clientes.ficha(clienteId) : null;
+  return ficha !== null && !tieneIdentificacion(ficha);
+}
+
 /** Lo que la pantalla de devolución necesita saber de una venta que facturó el certificador. */
 export async function devolverConCertificadorDe(
   dependencias: DependenciasDeDevolverConCertificador,
@@ -61,6 +70,7 @@ export async function devolverConCertificadorDe(
     avisos: porPedir ? await avisosAntesDePedirla(dependencias, datos.operador, nota) : [],
     puedeEntregarDinero: tienePermiso(asignaciones, PERMISO_DE_DINERO_FUERA_DE_PLAZO),
     sinCliente: await sinClienteParaElSaldo(dependencias, venta, camino),
+    fichaSinIdentificacion: await fichaSinIdentificacion(dependencias, venta),
     porCompletar: porCompletarDe(tramite),
     esperando: tramite?.estado === 'en_tramite',
   };

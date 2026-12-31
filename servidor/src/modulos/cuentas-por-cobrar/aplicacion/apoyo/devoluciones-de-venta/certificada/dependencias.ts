@@ -23,6 +23,7 @@ export const PERMISO_DE_DINERO_FUERA_DE_PLAZO = 'cuentas-por-cobrar.ventas.devol
 export interface AjustesDeLaDevolucion extends Pick<AjustesDeFacturas, 'topeDeConsumidorFinalCentavos'> {
   diasParaConsumidorFinal(operador: Operador): Promise<number>;
   notasAConsumidorFinal(operador: Operador): Promise<boolean>;
+  identificacionDelSaldo(operador: Operador): Promise<'avisar' | 'exigir'>;
 }
 
 /** Las notas en Factura electrónica; corren en la transacción de la devolución. */

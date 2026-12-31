@@ -67,7 +67,8 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   // FEL-C9: cuántas anulaciones pedidas siguen sin terminar en el mes, para avisar antes de declarar; solo un número.
   'cuentas_por_cobrar.anulaciones_en_tramite(date,date)',
   // FEL-C11: si un saldo viene de una devolución fuera de plazo o de una nota sin terminar; solo responden sí o no.
-  'cuentas_por_cobrar.abonos_por_regularizar(uuid[])',
+  'cuentas_por_cobrar.marcas_de_abonos(uuid[])',
+  'cuentas_por_cobrar.saldo_marcado_de_la_venta(uuid)',
   'cuentas_por_cobrar.abono_de_nota_por_completar(uuid)',
   'empresas.nombres_de_departamentos(uuid[])',
   'empresas.nombres_de_localidades(uuid[])',

@@ -90,7 +90,8 @@ export class EscenarioDeSaldos {
     return {
       saldosDeDevoluciones: {
         deNotaPorCompletar: async (abonoId: string) => this.abonosDeNotaPorCompletar.has(abonoId),
-        porRegularizar: async (ids: readonly string[]) => ids.some((id) => this.abonosPorRegularizar.has(id)),
+        marcadoDeAbonos: async (ids: readonly string[]) =>
+          new Map(ids.filter((id) => this.abonosPorRegularizar.has(id)).map((id) => [id, Number.MAX_SAFE_INTEGER])),
       },
       permisosDeUsuario: { enCuenta: async () => ({ roles: [], directos: this.permisos }) } as never,
       entorno: {

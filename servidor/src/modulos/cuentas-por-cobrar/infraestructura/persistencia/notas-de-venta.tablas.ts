@@ -107,6 +107,8 @@ export const notasDeVenta = esquemaCuentasPorCobrar.table(
     certificacionId: uuid(),
     /** El cargo (débito) o el abono (rebaja) que dejó en la cartera. */
     documentoId: uuid(),
+    /** En una rebaja, lo que dejó a favor de una venta pagada con saldo de una devolución fuera de plazo. */
+    saldoHeredado: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     estado: text().$type<EstadoDeNotaDeVenta>().notNull().default('en_tramite'),
     rechazo: text(),
     ...marcasDeTiempo,

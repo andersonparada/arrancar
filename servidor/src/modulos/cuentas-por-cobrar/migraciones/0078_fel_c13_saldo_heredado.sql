@@ -1,0 +1,3 @@
+ALTER TABLE "cuentas_por_cobrar"."devoluciones_de_venta" ADD COLUMN "saldo_heredado" numeric(14, 2) DEFAULT '0' NOT NULL;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."notas_de_venta" ADD COLUMN "saldo_heredado" numeric(14, 2) DEFAULT '0' NOT NULL;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."devoluciones_de_venta" ADD CONSTRAINT "devoluciones_de_venta_saldo_heredado_dentro_del_favor" CHECK ("cuentas_por_cobrar"."devoluciones_de_venta"."saldo_heredado" >= 0 and "cuentas_por_cobrar"."devoluciones_de_venta"."saldo_heredado" <= "cuentas_por_cobrar"."devoluciones_de_venta"."a_favor");

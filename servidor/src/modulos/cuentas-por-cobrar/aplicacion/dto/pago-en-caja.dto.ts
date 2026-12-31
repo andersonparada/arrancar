@@ -51,6 +51,8 @@ export interface ClienteParaCobrarEnCajaDto {
   id: string;
   nombre: string;
   identificador: string | null;
+  /** Sin NIT ni DPI: se avisa antes de dejar un saldo a su nombre. */
+  sinIdentificacion?: boolean;
 }
 
 export interface CargoPendienteDto {

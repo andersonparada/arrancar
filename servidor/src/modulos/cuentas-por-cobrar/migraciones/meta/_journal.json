@@ -547,6 +547,20 @@
       "when": 1798567877646,
       "tag": "0077_fel_c13_certificacion_de_venta",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798724547745,
+      "tag": "0078_fel_c13_saldo_heredado",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1798724549452,
+      "tag": "0079_fel_c13_marca_del_saldo",
+      "breakpoints": true
     }
   ]
 }

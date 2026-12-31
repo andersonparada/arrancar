@@ -48,6 +48,8 @@ export interface DevolucionDeVentaNueva {
   motivo: string;
   certificacionId: string | null;
   porRegularizar?: boolean;
+  /** La parte de `aFavor` que conserva la marca de una devolución fuera de plazo. */
+  saldoHeredado?: string;
   autorizacionId: string | null;
 }
 

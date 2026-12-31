@@ -42,6 +42,8 @@ export interface CambiosDeLaNota {
   certificacionId?: string;
   /** El cargo (débito) o el abono (rebaja) que dejó en la cartera. */
   documentoId?: string;
+  /** En una rebaja, lo que dejó a favor con la marca de una devolución fuera de plazo. */
+  saldoHeredado?: string;
 }
 
 export interface NotasDeVenta {

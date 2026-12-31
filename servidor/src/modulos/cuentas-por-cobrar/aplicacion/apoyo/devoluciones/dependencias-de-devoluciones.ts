@@ -29,7 +29,7 @@ export interface DependenciasDeDevolver {
   lecturas: ConsultasDeDevoluciones;
   numerador: NumeradorDeDevoluciones;
   saldos: SaldosDeCobros;
-  saldosDeDevoluciones: SaldosDeDevolucionesDeVenta;
+  saldosDeDevoluciones: Pick<SaldosDeDevolucionesDeVenta, 'deNotaPorCompletar' | 'marcadoDeAbonos'>;
   permisosDeUsuario: PermisosDeUsuario;
   liberaciones: LiberacionesDeSaldo;
   documentos: RepositorioDeDocumentos;

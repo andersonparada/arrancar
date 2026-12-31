@@ -1,3 +1,4 @@
+import { tocaElSaldoMarcado } from '../../../dominio/saldo-marcado.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
@@ -74,16 +75,27 @@ export class RevisionDeLaDevolucion {
     exigirOrigenesValidos(origenes);
     const clienteNombre = await clientes.nombreDelCliente(pedido.clienteId);
     if (clienteNombre === null) throw new RecursoNoEncontrado('El cliente');
-    const { cobros, fechas, notas, hayInicial } = await this.procedencia.revisar(pedido.clienteId, origenes);
+    const { cobros, fechas, notas, libres, hayInicial } = await this.procedencia.revisar(pedido.clienteId, origenes);
     const entrega = await this.medio(operador, pedido, { origenes, cobros });
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDeSaldo(fecha, hoy, { hechos: fechas, documentos: notas });
     exigirDineroYaLibre(fecha, await this.dependencias.liberaciones.ultima(origenes));
     await exigirDesdeElInicio(this.dependencias.cargaInicial, operador, { fecha, favorInicial: hayInicial });
-    const abonoIds = notas.map(({ id }) => id);
-    const fueraDePlazo = await this.dependencias.saldosDeDevoluciones.porRegularizar(abonoIds);
+    const fueraDePlazo = await this.tocaLoMarcado(origenes, libres);
     return { fecha, clienteNombre, motivo, recibidoPor, origenes, cobros, fueraDePlazo, ...entrega };
+  }
+
+  /** Algo de lo que sale viene de una devolución fuera de plazo, directa o heredada. */
+  private async tocaLoMarcado(
+    origenes: DevolucionRevisada['origenes'],
+    libres: ReadonlyMap<string, number>,
+  ): Promise<boolean> {
+    const marcados = await this.dependencias.saldosDeDevoluciones.marcadoDeAbonos([...libres.keys()]);
+    return origenes.some(({ abonoId, montoCentavos }) => {
+      const marcado = abonoId ? (marcados.get(abonoId) ?? 0) : 0;
+      return marcado > 0 && tocaElSaldoMarcado(montoCentavos, libres.get(abonoId!)!, marcado);
+    });
   }
 
   private async medio(operador: Operador, pedido: PeticionDeDevolucion, procedencia: Procedencia) {

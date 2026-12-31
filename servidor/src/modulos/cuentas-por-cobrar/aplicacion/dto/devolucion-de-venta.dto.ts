@@ -104,6 +104,8 @@ export interface DatosParaDevolverDto {
   retenido: string;
   /** Lo más que se puede devolver: la deuda más lo que el cliente pagó y no se le ha devuelto. */
   maximoPorDevolver: string;
+  /** De eso, lo pagado con saldo de una devolución fuera de plazo: solo puede volver como saldo a favor. */
+  soloAFavor: string;
   lineas: Array<{
     lineaId: string;
     lineaDeComboId: string | null;
@@ -140,6 +142,8 @@ export interface DevolverConCertificadorDto {
   puedeEntregarDinero: boolean;
   /** La venta no tiene cliente: para dejar saldo a favor hay que escoger una ficha. */
   sinCliente: boolean;
+  /** La ficha de la venta no tiene NIT ni DPI: se avisa si queda saldo a su nombre. */
+  fichaSinIdentificacion: boolean;
   /** La nota ya salió y falta el dinero o la mercadería: se devuelve exactamente esto. */
   porCompletar: {
     porQueFalta: string | null;

@@ -4,6 +4,7 @@ import type { DatosParaDevolver, DevolverConCertificador } from '../../servicios
 import type { FacturaElectronica } from '../../servicios/factura-electronica.api';
 import {
   avisosDelCamino,
+  avisosDelSaldo,
   estadoDeLaNota,
   escritoDeLaNota,
   notasDeLaDevolucion,
@@ -12,7 +13,7 @@ import {
   prologoDeLaConfirmacion,
   textoDelBotonDeDevolver,
 } from './devolucion-certificada';
-import { destinosDe } from './dinero-de-la-devolucion';
+import { destinosDe, repartoDe } from './dinero-de-la-devolucion';
 import { devolucionPedida, edicionInicial, resumenDeLaDevolucion } from './edicion-de-devolucion-de-venta';
 import { erroresDeLaDevolucion } from './errores-de-la-devolucion';
 
@@ -131,5 +132,29 @@ describe('devolver de una factura del certificador', () => {
     expect(estadoDeLaNota(factura({ estado: 'rechazado', porQueFalta: 'NIT no existe' }))).toContain('NIT no existe.');
     const hecha = { porRegularizar: true } as Parameters<typeof notasDeLaDevolucion>[0];
     expect(notasDeLaDevolucion(hecha)).toHaveLength(1);
+  });
+});
+
+describe('el saldo de una devolución fuera de plazo', () => {
+  const comprada = { ...datos(), maximoPorDevolver: '336.00', soloAFavor: '224.00' };
+  const escrito = { destino: 'entregar' as const, chequeConfirmado: false, medioId: null };
+
+  it('entrega solo lo pagado con dinero real y deja lo demás a favor', () => {
+    expect(repartoDe(comprada, 22400, escrito)).toMatchObject({ entregado: 11200, aFavor: 11200, marcado: 11200 });
+    expect(repartoDe(comprada, 11200, escrito)).toMatchObject({ entregado: 11200, aFavor: 0, marcado: 0 });
+    expect(repartoDe({ ...comprada, soloAFavor: '0.00' }, 22400, escrito)).toMatchObject({ entregado: 22400 });
+  });
+
+  it('explica por qué parte no se entrega', () => {
+    expect(avisosDelSaldo(comprada, { aFavor: 11200, marcado: 11200 }, null)[0]).toContain('fuera de plazo');
+  });
+
+  it('avisa si la ficha no tiene NIT ni DPI, solo en una venta con certificador', () => {
+    const reparto = { aFavor: 11200, marcado: 0 };
+    const conAviso = avisosDelSaldo(datos({ fichaSinIdentificacion: true }), reparto, null);
+
+    expect(conAviso).toEqual([expect.stringContaining('no tiene NIT ni DPI')]);
+    expect(avisosDelSaldo(datos({ fichaSinIdentificacion: true }), reparto, { sinIdentificacion: false })).toEqual([]);
+    expect(avisosDelSaldo(datos(), reparto, { sinIdentificacion: true })).toEqual([]);
   });
 });

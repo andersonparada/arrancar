@@ -22,6 +22,8 @@ import {
   ConceptosDeIngresoActivosDrizzle,
   NotasDeVentaDrizzle,
 } from '../infraestructura/persistencia/notas-de-venta.drizzle.js';
+import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
+import { SaldosDeDevolucionesDeVentaDrizzle } from '../infraestructura/persistencia/saldos-de-devoluciones-de-venta.drizzle.js';
 import { NotasSobreLaFacturaDrizzle } from '../infraestructura/persistencia/notas-sobre-la-factura.drizzle.js';
 import { RepositorioDeDevolucionesDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones-de-venta.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
@@ -29,6 +31,12 @@ import { TramitesFelDrizzle } from '../infraestructura/persistencia/tramites-fel
 import { VentaPorCertificarDrizzle } from '../infraestructura/persistencia/venta-por-certificar.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 import { dependenciasDeIntereses } from './intereses.js';
+
+const cartera = () => ({
+  documentos: new RepositorioDeDocumentosDrizzle(),
+  consultasDeDocumentos: new ConsultasDeDocumentosDrizzle(),
+  saldoMarcado: new SaldosDeDevolucionesDeVentaDrizzle(),
+});
 
 function dependencias(): DependenciasDeNotasDeVenta {
   const { auditoria, reloj, unidadDeTrabajo } = dependenciasCompartidas();
@@ -49,7 +57,7 @@ function dependencias(): DependenciasDeNotasDeVenta {
     ajustes: new AjustesDeFacturasEnConfiguracion(),
     facturas: new FacturasDeLasNotasEnMediador(),
     libro: new OrdenesDeFacturaEnMediador(),
-    documentos: new RepositorioDeDocumentosDrizzle(),
+    ...cartera(),
     conceptos: new ConceptosDeIngresoActivosDrizzle(),
     intereses: dependenciasDeIntereses(),
   };

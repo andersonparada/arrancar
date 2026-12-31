@@ -88,6 +88,10 @@ describe('la SAT rechaza una factura certificada', () => {
     expect((await e.dueno.get(`${VENTAS}/${venta.ventaId}/factura-electronica/pdf`)).estado).toBe(422);
     const anulacion = await e.dueno.get(`${VENTAS}/${venta.ventaId}/anulacion`);
     expect(JSON.stringify(anulacion.cuerpo)).toContain('La SAT rechazó la factura');
+    const anulada = await e.dueno.post(`${VENTAS}/${venta.ventaId}/anular`, {
+      ...{ motivo: 'Error de registro', autorizacionId: crypto.randomUUID(), mercaderia: { volvio: true } },
+    });
+    expect(anulada.cuerpo.error?.codigo, JSON.stringify(anulada.cuerpo)).toBe('factura_rechazada_por_la_sat');
 
     const respuesta = await sustituir(venta.ventaId);
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);

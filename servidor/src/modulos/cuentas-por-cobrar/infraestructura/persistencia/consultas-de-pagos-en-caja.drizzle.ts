@@ -1,3 +1,4 @@
+import { tieneIdentificacion } from '../../dominio/identificacion-del-saldo.js';
 import { and, asc, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -60,13 +61,18 @@ export class ConsultasDePagosEnCajaDrizzle implements ConsultasDePagosEnCaja {
   async buscarClientes(texto: string, limite: number): Promise<ClienteParaCobrarEnCajaDto[]> {
     const nombre = sql`core.nombre_normalizado(${terceros.nombreMostrar}) like core.nombre_normalizado(${patron(texto)})`;
     const filas = await transaccionEnCurso()
-      .select({ id: clientes.id, nombre: terceros.nombreMostrar, nit: terceros.nit })
+      .select({ id: clientes.id, nombre: terceros.nombreMostrar, nit: terceros.nit, dpi: terceros.dpi })
       .from(clientes)
       .innerJoin(terceros, eq(terceros.id, clientes.terceroId))
       .where(and(eq(clientes.activo, true), or(nombre, sql`${terceros.nit} ilike ${patron(texto)}`)))
       .orderBy(asc(terceros.nombreMostrar))
       .limit(limite);
-    return filas.map(({ nit, ...fila }) => ({ ...fila, identificador: identificadorParcial(nit) }));
+    return filas.map(({ nit, dpi, ...fila }) => ({
+      ...fila,
+      identificador: identificadorParcial(nit),
+      // Solo cuando falta: se avisa antes de dejar un saldo a su nombre.
+      ...(!tieneIdentificacion({ nit, dpi }) && { sinIdentificacion: true }),
+    }));
   }
 
   async delPagoConClave(claveDeIdempotencia: string): Promise<PagoConClave | null> {

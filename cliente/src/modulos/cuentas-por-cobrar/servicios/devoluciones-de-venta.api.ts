@@ -55,6 +55,8 @@ export interface DevolverConCertificador {
   puedeEntregarDinero: boolean;
   /** Para dejar saldo a favor hay que escoger una ficha. */
   sinCliente: boolean;
+  /** La ficha de la venta no tiene NIT ni DPI. */
+  fichaSinIdentificacion?: boolean;
   /** La nota ya salió: se devuelve exactamente esto. */
   porCompletar: {
     porQueFalta: string | null;
@@ -74,6 +76,8 @@ export interface DatosParaDevolver {
   deudaDeLaVenta: string;
   retenido: string;
   maximoPorDevolver: string;
+  /** De eso, lo pagado con saldo de una devolución fuera de plazo: solo vuelve como saldo a favor. */
+  soloAFavor?: string;
   lineas: LineaParaDevolver[];
   destinosPosibles: DestinoDelSobrante[];
   pagadaConCheque: boolean;

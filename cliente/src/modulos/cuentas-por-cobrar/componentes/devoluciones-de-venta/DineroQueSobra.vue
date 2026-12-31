@@ -7,7 +7,12 @@ import type { Reparto } from '../../composables/devoluciones-de-venta/dinero-de-
 import type { EdicionDeLaDevolucion } from '../../composables/devoluciones-de-venta/edicion-de-devolucion-de-venta';
 
 /** A dónde va el dinero: primero la deuda de la venta; lo que sobra se entrega o queda a favor. */
-const props = defineProps<{ reparto: Reparto; pagadaConCheque: boolean; errores: Record<string, string> }>();
+const props = defineProps<{
+  reparto: Reparto;
+  pagadaConCheque: boolean;
+  errores: Record<string, string>;
+  avisos?: string[] | undefined;
+}>();
 const edicion = defineModel<EdicionDeLaDevolucion>({ required: true });
 /** El aviso de lo que falta elegir se quita al elegir. */
 const errorDelDestino = computed(() => (props.reparto.destino ? undefined : props.errores.destino));
@@ -60,6 +65,14 @@ const OPCIONES = {
         </span>
       </label>
     </fieldset>
+    <p
+      v-for="aviso in avisos"
+      :key="aviso"
+      class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100"
+      role="status"
+    >
+      {{ aviso }}
+    </p>
     <p v-if="errorDelDestino" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ errorDelDestino }}</p>
   </TarjetaBase>
 </template>

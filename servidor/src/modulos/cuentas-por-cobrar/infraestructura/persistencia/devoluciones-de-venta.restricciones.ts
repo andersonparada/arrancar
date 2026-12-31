@@ -28,6 +28,7 @@ export type ColumnasDeDevolucionDeVenta = Cols<
   | 'motivo'
   | 'certificacionId'
   | 'porRegularizar'
+  | 'saldoHeredado'
   | 'origenDeCertificacion'
   | 'autorizacionId'
   | 'autorizacionDeAnulacionId'
@@ -106,6 +107,10 @@ export const restriccionesDeDevolucionDeVenta = (t: T) => [...checksDeImportes(t
 const checksDeImportes = (t: T) => [
   check('devoluciones_de_venta_clase_valida', sql`${t.clase} in ('formal', 'control')`),
   check('devoluciones_de_venta_total_positivo', sql`${t.total} > 0`),
+  check(
+    'devoluciones_de_venta_saldo_heredado_dentro_del_favor',
+    sql`${t.saldoHeredado} >= 0 and ${t.saldoHeredado} <= ${t.aFavor}`,
+  ),
   check(
     'devoluciones_de_venta_reparto',
     sql`${t.aLaDeuda} >= 0 and ${t.entregado} >= 0 and ${t.aFavor} >= 0 and ${t.total} = ${t.aLaDeuda} + ${t.entregado} + ${t.aFavor}`,

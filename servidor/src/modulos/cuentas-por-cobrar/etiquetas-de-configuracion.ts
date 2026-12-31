@@ -7,6 +7,10 @@ export const ETIQUETAS_DE_CUENTAS_POR_COBRAR: EtiquetasDeConfiguracion = {
     no_mostrar: 'No mostrarlo',
     obligar: 'Pedirlo siempre',
   },
+  'cuentas-por-cobrar.devoluciones.identificacion_del_saldo': {
+    avisar: 'Avisar y dejar seguir',
+    exigir: 'Exigirlo',
+  },
   'cuentas-por-cobrar.fel.constancia_de_pago': {
     ofrecer: 'Ofrecerla',
     no_ofrecer: 'No ofrecerla',

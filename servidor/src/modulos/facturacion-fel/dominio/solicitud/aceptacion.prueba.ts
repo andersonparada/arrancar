@@ -18,6 +18,10 @@ describe('cruce con la SAT', () => {
     expect(cruzar([una()]).aceptadas).toHaveLength(1);
   });
 
+  it('no distingue mayúsculas en la serie transcrita', () => {
+    expect(cruzar([una({ serie: 'a' })]).aceptadas).toHaveLength(1);
+  });
+
   it('no dice nada de la reciente que todavía no aparece', () => {
     expect(cruzar([una()], [])).toEqual({ aceptadas: [], porRevisar: [] });
   });

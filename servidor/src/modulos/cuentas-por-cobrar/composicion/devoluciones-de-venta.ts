@@ -39,6 +39,7 @@ import { PartidasDelTurnoDrizzle } from '../infraestructura/persistencia/partida
 import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
 import { RepositorioDeAnulacionDeDevolucionDrizzle } from '../infraestructura/persistencia/repositorio-de-anulacion-de-devolucion.drizzle.js';
 import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-aplicaciones.drizzle.js';
+import { SaldosDeDevolucionesDeVentaDrizzle } from '../infraestructura/persistencia/saldos-de-devoluciones-de-venta.drizzle.js';
 import { RepositorioDeDevolucionesDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones-de-venta.drizzle.js';
 import { RepositorioDeDevolucionesDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
@@ -84,6 +85,7 @@ export function dependenciasDeDevolverVenta(): DependenciasDeDevolverVenta {
     guardia: guardiaDeFunciones(),
     controles: new ControlesEnConfiguracion(),
     devolucionesDeVenta: new RepositorioDeDevolucionesDeVentaDrizzle(),
+    saldoMarcado: new SaldosDeDevolucionesDeVentaDrizzle(),
     ventas: new RepositorioDeVentasDrizzle(),
     paraVender: new ConsultasParaVenderDrizzle(),
     ordenes: new OrdenesDeVentaEnMediador(unidadDeTrabajo),

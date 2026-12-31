@@ -1,4 +1,6 @@
 /** Devolver de una venta que facturó el certificador: qué se muestra y qué se dice según el camino. Sin Vue. */
+import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DatosParaDevolver, DevolucionDeVenta } from '../../servicios/devoluciones-de-venta.api';
 import type { FacturaElectronica } from '../../servicios/factura-electronica.api';
 
@@ -32,6 +34,26 @@ export const puedeSalirDinero = ({ certificador }: DatosParaDevolver): boolean =
 /** El saldo a favor de una venta sin cliente necesita la ficha de quien devuelve. */
 export const pideClienteDelSaldo = ({ certificador }: DatosParaDevolver, aFavor: number): boolean =>
   !!certificador?.sinCliente && aFavor > 0;
+
+const SIN_IDENTIFICACION = 'Esta ficha no tiene NIT ni DPI. Anótelo para saber a quién se le debe este saldo.';
+
+/** Lo que hay que saber del saldo que va a quedar, antes de registrar. */
+export function avisosDelSaldo(
+  { certificador }: DatosParaDevolver,
+  { aFavor, marcado }: { aFavor: number; marcado: number },
+  cliente: { sinIdentificacion?: boolean } | null,
+): string[] {
+  const falta = cliente ? cliente.sinIdentificacion : certificador?.fichaSinIdentificacion;
+  return [
+    ...(marcado > 0
+      ? [
+          `${formatearMonto(centavosATexto(marcado))} se pagaron con saldo de una devolución fuera de plazo: ` +
+            'vuelven como saldo a favor. Para sacarlos en dinero se pide desde «Devolver saldo», con permiso y otra persona.',
+        ]
+      : []),
+    ...(certificador && aFavor > 0 && falta ? [SIN_IDENTIFICACION] : []),
+  ];
+}
 
 const nombreDeLaNota = (tipo: 'NCRE' | 'NABN') => (tipo === 'NABN' ? 'nota de abono' : 'nota de crédito');
 
