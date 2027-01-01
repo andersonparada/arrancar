@@ -31,3 +31,17 @@
 - cliente/src/modulos/produccion/componentes/lotes/CompararConOtrosLotes.vue: el enlace no lleva `print:hidden` y sale al imprimir la ficha del lote.
 - cliente/src/modulos/produccion/componentes/reportes/TarjetasDeRendimiento.vue: sin `produccion.ordenes.ver` se pinta un `span` que recibe `:to` con un objeto y deja el atributo `to="[object Object]"` en el HTML. En `ResumenDeRendimiento` ya se evita.
 - La ruta acepta `recetaId` en todos los reportes, pero solo el de rendimiento lo usa; en los demás se ignora sin avisar.
+
+## PRO-8F-C (2026-12-31): criterio del experto ganadero
+
+1. Piso de «Lo normal»: en despiece («% aprovechado»), hasta 1 punto; en materia por unidad (queso), hasta 3 % de lo normal. Si la empresa puso una tolerancia menor que esos pisos, el piso baja a 1 punto o 1 %, nunca a cero. Los valores de fábrica (3 puntos y 10 %) no cambian.
+2. Tolerancia vacía: «no me pregunte al anotar», no «todo está mal». El reporte juzga con los de fábrica y pone la nota «Su empresa no fijó cuánta diferencia acepta; aquí se usó 3 puntos y 10 %». En 0 es una decisión expresa de ser estricto y se respeta, después del piso. El juicio usa las cifras exactas y no contradice a la ficha del lote. (Decidido con la recomendación del experto; el dueño puede cambiarlo.)
+3. Etiquetas: «Rindió menos de lo normal», «Rindió un poco menos», «Lo normal», «Rindió más de lo normal», «Se perdió todo». En queso la diferencia se dice con palabras: «usó 0.50 litros más por libra».
+4. «Rindió más de lo normal» por encima de la tolerancia: color de aviso y «Revise que lo que entró y lo que salió esté bien medido y anotado» (texto neutro, para cualquier rubro). Dentro de la tolerancia puede seguir en verde.
+5. Nota del despiece: «Cuenta todo lo que se pesó, también hueso y sebo. Para saber si salió más carne, vea lo que salió de cada lote». Lo que se mide por un principal: «Solo mide el queso; si sacó más crema, es normal que rinda menos queso», con los nombres reales.
+6. En la tarjeta del lote: «de eso, 20 libras dañadas», sin cambiar el cálculo.
+7. Titular: «1 de 4 lotes que se pueden comparar».
+
+Para después: el % de los productos principales; avisar cuando lo normal de la receta ya no es ese; «24 de 30 lotes rindieron menos» junto al promedio.
+
+Hecho en PRO-8F-C (§13.8 del diseño): los siete puntos y, de los restos de arriba, el mensaje sin veredicto, el filtro de receta, los totales en el celular, la respuesta vieja de «Recibirla en la bodega» y la tolerancia vacía.
