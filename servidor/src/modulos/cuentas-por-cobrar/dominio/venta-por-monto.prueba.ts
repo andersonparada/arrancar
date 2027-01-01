@@ -29,6 +29,12 @@ const porMonto = (cantidad: string, monto: string, descuento: LineaPedida['descu
 const calcular = (producto: ProductoParaVender, ...lineas: LineaPedida[]) =>
   new CalculoDeLineas({ topes: TOPES, controlaExistencias: false }).calcular(lineas, new Map([['queso', producto]]));
 
+const calcularSinTope = (producto: ProductoParaVender, pedida: LineaPedida) =>
+  new CalculoDeLineas({
+    topes: { sinPermisoEnCentesimas: 10_000, maximoEnCentesimas: 10_000 },
+    controlaExistencias: false,
+  }).calcular([pedida], new Map([['queso', producto]]));
+
 describe('venta por monto', () => {
   it('Q25 a Q27.00: la cantidad ya da el monto y no se guarda nada aparte', () => {
     const [linea] = calcular(queso(2700), porMonto('0.9259', '25.00')).lineas;
@@ -84,6 +90,28 @@ describe('venta por monto', () => {
     const pedida = porMonto('2.7778', '25.00', { tipo: 'porcentaje', valor: '66.67' });
 
     expect(() => calcular(queso(2700), pedida)).toThrow(DescuentoSobreElMaximo);
+  });
+
+  it.each(['99.99', '99.90', '99.50', '99', '50'])(
+    'el monto más grande con %s % de descuento se rechaza sin quedarse calculando',
+    (valor) => {
+      const pedida = porMonto('1', '999999999999.99', { tipo: 'porcentaje', valor });
+
+      expect(() => calcular(queso(2700), pedida)).toThrow(valor === '50' ? VentaInvalida : DescuentoSobreElMaximo);
+      expect(() => calcularSinTope(queso(2700), pedida)).toThrow('demasiado grande');
+    },
+  );
+
+  it('un monto grande con el descuento casi entero todavía se cobra al centavo', () => {
+    const pedida = porMonto('370370370.3704', '1000000.00', { tipo: 'porcentaje', valor: '99.99' });
+
+    expect(calcularSinTope(queso(2700), pedida).totalEnCentavos).toBe(100_000_000);
+  });
+
+  it('un descuento en dinero que saca el importe de lo que se puede guardar se rechaza', () => {
+    const pedida = porMonto('1', '999999999999.99', { tipo: 'monto', valor: '0.01' });
+
+    expect(() => calcular(queso(2700), pedida)).toThrow('demasiado grande');
   });
 
   it.each([

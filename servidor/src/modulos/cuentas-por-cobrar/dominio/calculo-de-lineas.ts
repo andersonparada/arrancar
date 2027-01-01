@@ -152,10 +152,12 @@ function lineaDe(producto: ProductoParaVender, cantidad: number, totalEnCentavos
 }
 
 /** Lo que vale la línea antes del descuento: cantidad por precio o, vendida por monto, el que ese monto fija. */
-function brutoDe({ precioEnCentavos }: ProductoParaVender, cantidad: number, pedida: LineaPedida) {
-  const { monto, descuento } = pedida;
-  if (!monto) return { bruto: importeBruto(precioEnCentavos, cantidad), importePorMonto: null };
-  return importeDeVentaPorMonto({ monto, cantidadEnDiezmilesimas: cantidad, precioEnCentavos, descuento });
+function brutoDe(producto: ProductoParaVender, pedida: LineaPedida, { maximoEnCentesimas }: TopesDeDescuento) {
+  const cantidad = cantidadEnDiezmilesimas(pedida.cantidad);
+  const [{ precioEnCentavos }, { monto, descuento }] = [producto, pedida];
+  if (!monto) return { cantidad, bruto: importeBruto(precioEnCentavos, cantidad), importePorMonto: null };
+  const venta = { monto, cantidadEnDiezmilesimas: cantidad, precioEnCentavos, descuento, maximoEnCentesimas };
+  return { cantidad, ...importeDeVentaPorMonto(venta) };
 }
 
 /** Los componentes de un combo reparten su total en proporción a lo que valen (CV-15); el residuo va al de mayor valor. */
@@ -222,8 +224,7 @@ export class CalculoDeLineas {
     exigirVendible(delDia, this.opciones);
     const { producto, referenciaEnCentavos, pactado } = this.precioCobrado(delDia, pedida);
     if (producto.precioEnCentavos <= 0) throw new LineaSinPrecio(`«${producto.nombre}» no tiene precio.`);
-    const cantidad = cantidadEnDiezmilesimas(pedida.cantidad);
-    const { bruto, importePorMonto } = brutoDe(producto, cantidad, pedida);
+    const { cantidad, bruto, importePorMonto } = brutoDe(producto, pedida, this.opciones.topes);
     const { enCentavos, sobreElTope } = descuentoDeLinea(pedida.descuento, bruto, this.opciones.topes);
     const rebaja = rebajaDeLinea(
       { nombre: producto.nombre, referenciaEnCentavos, bruto, cantidadEnDiezmilesimas: cantidad },

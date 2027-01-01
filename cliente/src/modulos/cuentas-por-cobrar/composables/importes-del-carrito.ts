@@ -34,17 +34,24 @@ export function descuentoSobre(bruto: number, descuento: DescuentoEnEdicion | nu
   return centesimas === null ? 0 : porcentajeDe(bruto, centesimas);
 }
 
+/**
+ * La misma fórmula del servidor, en enteros y sin acercarse de centavo en centavo: pasado 2^53 eso no termina y congela
+ * la pestaña.
+ */
+function brutoConPorcentaje(monto: number, centesimas: number): number {
+  const queda = BigInt(10_000 - centesimas);
+  const dividido = (BigInt(monto) * 10_000n) / queda;
+  const primero = (BigInt(monto) * 10_000n - 5000n) / queda + 1n;
+  return Number(dividido > primero ? dividido : primero);
+}
+
 /** El importe antes del descuento con el que, ya descontado, se cobra exactamente lo pedido. */
 export function brutoParaCobrar(monto: number, descuento: DescuentoEnEdicion | null): number {
   if (!descuento) return monto;
   if (descuento.tipo === 'monto') return monto + descuentoSobre(monto, descuento);
   const centesimas = porcentajeEnCentesimas(descuento.valor);
   if (centesimas === null || centesimas >= 10_000) return monto;
-  const cobrado = (bruto: number) => bruto - porcentajeDe(bruto, centesimas);
-  let bruto = Number((BigInt(monto) * 10_000n) / BigInt(10_000 - centesimas));
-  while (cobrado(bruto) > monto) bruto -= 1;
-  while (cobrado(bruto) < monto) bruto += 1;
-  return bruto;
+  return brutoConPorcentaje(monto, centesimas);
 }
 
 /** La cantidad, en diezmilésimas, más cercana a lo que compra el importe; el medio, hacia arriba. */

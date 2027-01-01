@@ -70,6 +70,12 @@ describe('ponerMonto', () => {
     expect(totalesDelCarrito(lineas).total).toBe(2500);
   });
 
+  it.each(['99.99', '99.90', '99.50', '99'])('el monto más grande con %s % de descuento no congela', (valor) => {
+    const lineas = ponerDescuento(pedir([], 99_999_999_999_999), 'queso', { tipo: 'porcentaje', valor });
+
+    expect(totalesDelCarrito(lineas).total).toBeGreaterThan(0);
+  });
+
   it('al escribir otro precio la cantidad se vuelve a sacar del dinero', () => {
     const lineas = ponerPrecio(pedir([], 2500), 'queso', '25.00');
 
