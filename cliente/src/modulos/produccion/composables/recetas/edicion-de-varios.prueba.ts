@@ -55,14 +55,24 @@ describe('receta de varios productos', () => {
       leche: { nombre: 'Litro', magnitud: 'volumen' },
       queso: { nombre: 'Libra', magnitud: 'masa' },
     };
-    const catalogos = { nombreDe, unidadBaseDe: (id: string | null) => unidades[id ?? ''] as never };
+    const catalogos = {
+      ...{ nombreDe, unidadBaseDe: (id: string | null) => unidades[id ?? ''] as never },
+      nombreDeUnidad: (id: string | null) => ({ lt: 'Litro', lb: 'Libra', gal: 'Galón', kg: 'Kilogramo' })[id!] ?? '',
+    };
 
     expect(preguntaDeLoNormal(despiece(), catalogos).etiqueta).toBe('¿Cuánto aprovecha normalmente? (%)');
     const queso = despiece();
     queso.materia.articulos[0]!.articuloId = 'leche';
+    queso.unidadId = 'lt';
     queso.productos = [{ ...queso.productos[0]!, articuloId: 'queso' }];
     expect(preguntaDeLoNormal(queso, catalogos).etiqueta).toBe(
       '¿Cuánta materia prima usa por cada Libra de Queso? (Litro)',
+    );
+    // La tanda en galones y el queso anotado en kilos: se pregunta en lo mismo que se compara.
+    queso.unidadId = 'gal';
+    queso.productos = [{ ...queso.productos[0]!, unidadId: 'kg' }];
+    expect(preguntaDeLoNormal(queso, catalogos).etiqueta).toBe(
+      '¿Cuánta materia prima usa por cada Kilogramo de Queso? (Galón)',
     );
   });
 });

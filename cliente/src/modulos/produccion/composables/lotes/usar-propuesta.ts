@@ -76,8 +76,10 @@ export function usarPropuesta(edicion: Ref<EdicionDeLote>) {
   };
 
   const loPedido = computed(() => {
-    const { recetaId, fecha, preparada, bodegaDeInsumosId } = edicion.value;
-    return `${recetaId}|${fecha}|${preparada}|${bodegaDeInsumosId}`;
+    const { recetaId, fecha, preparada, bodegaDeInsumosId, sePerdioTodo, filas } = edicion.value;
+    // Lo derramado de la materia prima también cambia para cuánto se pide lo demás.
+    const perdido = filas.map((fila) => fila.perdida).join(',');
+    return `${recetaId}|${fecha}|${preparada}|${bodegaDeInsumosId}|${sePerdioTodo}|${perdido}`;
   });
   alDejarDeEscribir(loPedido, actualizar);
   return {

@@ -2,6 +2,7 @@ import { formatearCantidad, formatearCantidadDeInventario } from '@/modulos/core
 import type { Lote } from '../../servicios/lotes.api';
 import { sinCeros } from '../cantidades';
 import type { Cuadre } from './lote-de-varios';
+import { usosDe } from './textos-de-lote';
 import type { Aprovechamiento } from './que-paso';
 
 /** Con los decimales de la empresa, como el resto de las cantidades. */
@@ -54,16 +55,28 @@ function enLibras({ entraron, salieron }: NonNullable<Lote['pesos']>): Resumen {
   };
 }
 
+/** La materia prima usada, sumando sus lotes de bodega; nulo si no la hay o viene en unidades que no se suman. */
+function materiaUsada(consumos: Lote['consumos']) {
+  const suyos = usosDe(consumos.filter((c) => c.esBase));
+  const [primera] = suyos;
+  if (!primera || suyos.some((uso) => uso.unidad !== primera.unidad)) return null;
+  const usadas = suyos.filter((uso) => uso.usada > 0);
+  return {
+    cantidad: usadas.reduce((suma, uso) => suma + uso.usada, 0) / 10_000,
+    unidad: primera.unidad,
+    nombres: (usadas.length ? usadas : suyos).map((uso) => uso.nombre).join(' y '),
+  };
+}
+
 /** Con materia que no se pesa: cuánta llevó una unidad del primer producto principal. */
 function porUnidad({ productos, consumos }: Lote): Resumen | null {
   const primero = productos?.find((p) => p.clase === 'principal');
-  const materia = consumos.find((c) => c.esBase);
+  const materia = materiaUsada(consumos);
   if (!primero || !materia) return null;
   const salieron = Number(primero.cantidadBuena) + Number(primero.cantidadDanada);
-  const usada = cantidadCon(materia.cantidadUsada, materia.unidadNombre);
   return {
-    grande: `${cifra(Number(materia.cantidadUsada) / salieron)} ${materia.unidadNombre} por cada ${primero.unidadNombre} de ${primero.articuloNombre}`,
-    detalle: `Se usaron ${usada} de ${materia.articuloNombre}.`,
+    grande: `${cifra(materia.cantidad / salieron)} ${materia.unidad} por cada ${primero.unidadNombre} de ${primero.articuloNombre}`,
+    detalle: `Se usaron ${cantidadCon(String(materia.cantidad), materia.unidad)} de ${materia.nombres}.`,
   };
 }
 

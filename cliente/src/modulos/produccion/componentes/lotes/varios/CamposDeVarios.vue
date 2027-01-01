@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { conProductos } from '../../../composables/lotes/cambios-de-varios';
 import type { EdicionDeLote } from '../../../composables/lotes/edicion-de-lote';
 import { materiaDe } from '../../../composables/lotes/lote-de-varios';
 import type { DiferenciasPorExplicar } from '../../../composables/lotes/que-paso';
@@ -46,9 +47,10 @@ const tituloDelRendimiento = computed(() => {
     />
     <ProductosDelLote
       v-if="!edicion.sePerdioTodo"
-      v-model="edicion.productos"
+      :model-value="edicion.productos"
       :otros="propuesta.otrosArticulos ?? []"
       :errores="errores"
+      @update:model-value="edicion = conProductos(edicion, $event!)"
     />
     <PreguntasQuePaso
       v-if="preguntas && !edicion.sePerdioTodo"

@@ -1,5 +1,6 @@
 import type { PropuestaDeLote } from '../../servicios/lotes.api';
 import { esCantidad, esPositiva, sinCeros } from '../cantidades';
+import { paraCuantos } from './cambios-de-varios';
 import type { EdicionDeLote } from './edicion-de-lote';
 
 export interface PedidoDePropuesta {
@@ -20,7 +21,7 @@ function deLaMisma(edicion: EdicionDeLote, actual: PropuestaDeLote, pedido: Pedi
     const { bodega: _, ...sinBodega } = pedido;
     return escrita(preparada) ? { ...sinBodega, preparada } : null;
   }
-  if (escrita(preparada)) return { ...pedido, preparada };
+  if (escrita(preparada)) return { ...pedido, preparada: paraCuantos(edicion, actual) };
   // Lo usado empieza vacío y aun así se puede cambiar de fecha o de bodega.
   return preparada === '' ? pedido : null;
 }

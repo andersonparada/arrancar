@@ -40,6 +40,7 @@ export function usarCatalogosDeReceta() {
     ...{ datos, cargando, fallo, traerEmpaques, articulo },
     nombreDe: (id: string): string => articulo(id)?.nombre ?? '',
     unidadBaseDe: (id: string | null) => unidadBaseEn(datos.value, id),
+    nombreDeUnidad: (id: string | null): string => datos.value.unidades.find((u) => u.id === id)?.nombre ?? '',
     articulos: (elegido: string | null): OpcionDeRegistro[] => opcionesDeArticulos(datos.value.articulos, elegido),
     unidadesDe: (id: string | null): OpcionDeRegistro[] =>
       unidadesDe(articulo(id), datos.value.unidades, conversiones.value.get(id ?? '') ?? []),

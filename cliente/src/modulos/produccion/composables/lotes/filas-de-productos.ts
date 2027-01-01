@@ -9,12 +9,13 @@ export const ventaEsperada = ({ precioUsado, cantidadEnBase }: ProductoDeLote): 
   precioUsado ? Math.round(Number(precioUsado) * Number(cantidadEnBase) * 100) / 100 : null;
 
 function dineroDe(producto: ProductoDeLote): DetalleDeRegistro[] {
-  const { costo, costoPorUnidad, unidadBaseNombre } = producto;
+  // El servidor divide entre lo que salió en la unidad anotada, no en la de la bodega.
+  const { costo, costoPorUnidad, unidadNombre } = producto;
   if (costo === undefined) return [];
   const venta = ventaEsperada(producto);
   return [
     { etiqueta: 'Costo', valor: formatearMonto(costo) },
-    { etiqueta: `Costo por ${unidadBaseNombre}`, valor: costoPorUnidad ? formatearCostoUnitario(costoPorUnidad) : '—' },
+    { etiqueta: `Costo por ${unidadNombre}`, valor: costoPorUnidad ? formatearCostoUnitario(costoPorUnidad) : '—' },
     ...(venta === null ? [] : [{ etiqueta: 'Venta esperada', valor: formatearMonto(venta) }]),
   ];
 }
