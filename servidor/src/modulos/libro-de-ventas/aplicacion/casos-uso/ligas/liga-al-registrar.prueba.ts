@@ -112,4 +112,26 @@ describe('la factura de una venta ya anotada sin factura', () => {
       'es_otra_venta: 2 ventas sin factura de ese día',
     );
   });
+
+  const linea = ventaLigada().lineas[0]!;
+
+  it.each([
+    ['de bienes pagada', 'bien', false],
+    ['con servicios y saldo', 'servicio', true],
+  ] as const)('de otra caja y %s, el mes del impuesto responde siempre lo mismo', async (_caso, tipo, conSaldo) => {
+    const venta = hallar(ventaLigada({ fecha: '2026-02-20', oculta: true, lineas: [{ ...linea, tipo }] }));
+    e.ventasAnotadas.preparada.serviciosSinCobrar = conSaldo;
+    const ligada = { ventasAnotadas: [venta.ventaId] };
+    const rechazos = [{}, { fechaDelImpuesto: '2026-03-15' }, { fechaDelImpuesto: '2026-01-15' }];
+
+    for (const cambios of rechazos) {
+      await expect(registrar({ ...ligada, ...cambios })).rejects.toMatchObject({
+        codigo: 'mes_del_impuesto_por_elegir',
+        message: expect.stringMatching(/^Es de una caja que usted no ve/),
+      });
+    }
+    const conMotivo = { fechaDelImpuesto: '2026-03-15', motivoDelImpuesto: 'Lo dijo el contador' };
+    const { documento } = await registrar({ ...ligada, ...conMotivo });
+    expect(documento.periodo).toBe('2026-03-01');
+  });
 });

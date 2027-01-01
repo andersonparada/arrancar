@@ -17,7 +17,7 @@ const AJUSTE = {
   estado: 'vigente',
 };
 
-function armar(conCastigo = false) {
+function armar(conCastigo = false, finDeTramo: string | null = null) {
   const documentos = new DocumentosEnMemoria();
   const auditoria = new AuditoriaEnMemoria();
   const traslados: unknown[] = [];
@@ -30,7 +30,7 @@ function armar(conCastigo = false) {
     sustituidosPor: async () => [],
     ajustesHeredados: async () => [],
     deshacer: async () => {},
-    finDelUltimoTramo: async () => null,
+    finDelUltimoTramo: async () => finDeTramo,
   };
   const traslado = new TrasladoDeLaDeuda({ documentos, traslados: puerto, auditoria });
   const cargo = documentos.sembrar({
@@ -64,6 +64,15 @@ describe('regularizar comprobantes de control con una factura (§6.4)', () => {
       expect.objectContaining({ registroId: cargo.id, accion: 'corregir' }),
       expect.objectContaining({ recurso: 'cuentas-por-cobrar.ajustes', registroId: 'ajuste', anterior: AJUSTE }),
     ]);
+  });
+
+  it('si los comprobantes ya habían estado en otra factura, entra cuando terminó ese tramo', async () => {
+    const { traslado, factura } = armar(false, '2026-05-20');
+
+    const preparado = await traslado.preparar({ ...factura, fechaEmision: '2026-05-01' });
+    const posterior = await traslado.preparar({ ...factura, fechaEmision: '2026-06-01' });
+
+    expect([preparado!.entrada, posterior!.entrada]).toEqual(['2026-05-20', '2026-06-01']);
   });
 
   it('con un castigo vigente no se traslada y el mensaje solo pide anular el castigo', async () => {

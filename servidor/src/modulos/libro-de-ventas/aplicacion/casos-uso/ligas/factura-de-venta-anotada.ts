@@ -4,15 +4,23 @@ import type { VentasPorLigar } from '../../../../core/contratos/cuentas-por-cobr
 
 const MAXIMO_EN_LA_PREGUNTA = 10;
 
+export const CODIGO_DE_LA_PREGUNTA = 'factura_de_venta_anotada';
+
+/** Sin el monto cuando hay ventas de cajas que quien registra no ve (VCJ-9). */
 function avisoDelDia({ cuantas, totalCentavos }: NonNullable<VentasPorLigar['delDia']>): string {
-  const cuanto =
-    totalCentavos === null ? ', algunas de cajas que usted no ve' : ` por Q${deCentavosConMiles(totalCentavos)}`;
-  return `Hay ${cuantas} ventas de ese día sin factura${cuanto}. Si esta factura las cubre, no la registre todavía.`;
+  if (totalCentavos === null) {
+    return (
+      `Hay ${cuantas} ventas de ese día sin factura, algunas de cajas que usted no ve. Si esta factura las cubre, ` +
+      'no la registre: pida que lo haga alguien que vea esas cajas.'
+    );
+  }
+  const monto = deCentavosConMiles(totalCentavos);
+  return `Hay ${cuantas} ventas de ese día sin factura por Q${monto}. Si esta factura las cubre, no la registre todavía.`;
 }
 
 /** Hay ventas anotadas sin factura que pueden ser las de esta factura y nadie contestó. */
 export class FacturaDeVentaAnotada extends RecursoDuplicado {
-  override readonly codigo = 'factura_de_venta_anotada';
+  override readonly codigo = CODIGO_DE_LA_PREGUNTA;
 
   constructor({ ventas, delDia }: VentasPorLigar) {
     const dia = delDia?.cuantas ? ` ${avisoDelDia(delDia)}` : '';

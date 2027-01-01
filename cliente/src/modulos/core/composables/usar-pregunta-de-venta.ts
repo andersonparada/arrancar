@@ -1,7 +1,8 @@
-import { computed, ref } from 'vue';
+import { computed, ref, type Ref } from 'vue';
 import {
   AVISO_DE_MEZCLA,
   faltaParaLigar,
+  hayDeOtraCaja,
   ligables,
   mesDeLasVentas,
   mezclaFiadasYContado,
@@ -45,6 +46,12 @@ function impedimento(abierta: Abierta | null, elegido: LoElegido, meses: MesDeLa
   return mezcla ? AVISO_DE_MEZCLA : faltaParaLigar(elegido, meses);
 }
 
+/** El valor de cada cosa elegida, para las reglas sin Vue. */
+const leido = (de: { [Clave in keyof LoElegido]-?: Readonly<Ref<LoElegido[Clave]>> }): LoElegido => ({
+  ...{ ids: de.ids.value, mes: de.mes.value, motivo: de.motivo.value },
+  ...{ hayQueElegir: de.hayQueElegir.value, deOtraCaja: de.deOtraCaja.value },
+});
+
 /** Lo que se elige en la ventana y lo que se deriva de ello. */
 function usarEleccion() {
   const abierta = ref<Abierta | null>(null);
@@ -57,7 +64,8 @@ function usarEleccion() {
     if (!abierta.value) return null;
     return mesDeLasVentas(abierta.value.halladas.ventas, ids.value, abierta.value.factura.fecha);
   });
-  const loElegido = () => ({ ids: ids.value, mes: mes.value, motivo: motivo.value, hayQueElegir: hayQueElegir.value });
+  const deOtraCaja = computed(() => hayDeOtraCaja(abierta.value?.halladas.ventas ?? [], ids.value));
+  const loElegido = () => leido({ ids, mes, motivo, hayQueElegir, deOtraCaja });
   const falta = computed(() => impedimento(abierta.value, loElegido(), meses.value));
 
   function empezar(nueva: Abierta, elegidas: string[]): void {
@@ -69,7 +77,7 @@ function usarEleccion() {
     error.value = null;
   }
 
-  return { abierta, ids, mes, motivo, hayQueElegir, error, meses, falta, loElegido, empezar };
+  return { abierta, ids, mes, motivo, hayQueElegir, deOtraCaja, error, meses, falta, loElegido, empezar };
 }
 
 type Eleccion = ReturnType<typeof usarEleccion>;

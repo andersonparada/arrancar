@@ -23,7 +23,10 @@ export interface DocumentoNuevo {
   devolucionDeSaldoId?: string;
   /** Solo la rebaja interna de una venta que se devolvió. */
   devolucionDeVentaId?: string;
-  /** El día del ingreso; va junto con el origen `sin_auxiliar`. */
+  /**
+   * Desde qué día cuenta si no es el de su emisión: el del ingreso (origen `sin_auxiliar`) o, en la factura que volvió a
+   * cubrir comprobantes, el fin del tramo de la anterior.
+   */
   ingresadoEl?: string;
   id?: string;
 }

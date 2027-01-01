@@ -9460,3 +9460,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   guardar por minuto y usuario; de una caja que no se ve no se dice la condición, el motivo ni el monto del día; ligar,
   anular y volver a ligar ya no cuenta dos veces la deuda. Detalle y pendientes:
   `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
+- 2027-01-01 — **VCJ-9-D, cierre de las revisiones de D1 y D4.** Ligar, anular y volver a ligar probado por el camino
+  real; descontar del límite ya no borra intentos ajenos y la bandeja de la SAT suma al mismo contador; de una caja que no
+  se ve el mes del impuesto responde con un texto genérico; reenviar un «sí» guardado dice que el documento ya está
+  registrado. Guía y hoja de firma («Propuesta 9») corregidas por el contador. D1-i sigue pendiente. Detalle en
+  `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.

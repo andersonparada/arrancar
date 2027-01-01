@@ -33,17 +33,28 @@ const mesesDeEntrega = (ventas: readonly VentaLigada[]): string[] => [
 const llevaServicios = (ventas: readonly VentaLigada[]): boolean =>
   ventas.some((venta) => venta.lineas.some(({ tipo }) => tipo === 'servicio'));
 
+/**
+ * De una venta de una caja que el usuario no ve, el mes del impuesto se rechaza siempre con el mismo texto y código: así
+ * no se sabe si lleva servicios ni si tiene saldo (VCJ-9).
+ */
+const DE_OTRA_CAJA =
+  'Es de una caja que usted no ve: elija el mes del IVA y del ISR y, si queda en el mes de la factura, escriba el motivo. Si no le deja, pida ayuda a quien la maneja.';
+
+const deOtraCaja = (ventas: readonly VentaLigada[]): boolean => ventas.some(({ oculta }) => oculta);
+
 const AVISO_DE_SERVICIO =
   'Si ya cobró completo el servicio, el IVA es del mes del cobro: elija el mes del IVA y del ISR.';
 
 /**
  * El mes que se propone si no se dijo ninguno: el de la entrega, solo si son bienes de un mismo mes anterior.
- * @throws ElijaElMesDelImpuesto si hay servicios entregados en un mes anterior.
+ * @throws ElijaElMesDelImpuesto si hay servicios entregados en un mes anterior, o si la venta es de una caja que el
+ *   usuario no ve.
  */
 export function mesPropuesto(ventas: readonly VentaLigada[], fechaEmision: string): string | null {
   const meses = mesesDeEntrega(ventas);
   const anterior = meses.length === 1 && meses[0]! < primerDiaDelMes(fechaEmision);
   if (!anterior) return null;
+  if (deOtraCaja(ventas)) throw new ElijaElMesDelImpuesto(DE_OTRA_CAJA);
   if (llevaServicios(ventas)) throw new ElijaElMesDelImpuesto(AVISO_DE_SERVICIO);
   return meses[0]!;
 }
@@ -79,7 +90,10 @@ function exigirQueSalgaDeLasVentas({ periodo, motivo, ligadas }: MesPorRevisar):
 function exigirMotivoDelMesDeLaFactura({ fechaEmision, motivo, ligadas }: MesPorRevisar): void {
   const meses = ligadas ? mesesDeEntrega(ligadas.ventas) : [];
   const deAntes = meses.length === 1 && meses[0]! < primerDiaDelMes(fechaEmision);
-  if (!deAntes || llevaServicios(ligadas!.ventas) || ligadas!.serviciosSinCobrar || motivo) return;
+  if (!deAntes || motivo) return;
+  // De otra caja el motivo se pide lleve lo que lleve: pedirlo solo con mercadería lo delataría.
+  if (deOtraCaja(ligadas!.ventas)) throw new ElijaElMesDelImpuesto(DE_OTRA_CAJA);
+  if (llevaServicios(ligadas!.ventas) || ligadas!.serviciosSinCobrar) return;
   throw new MesDelImpuestoNoValido(
     'El IVA de bienes se debe en el mes de la entrega: para dejarlo en el mes de la factura diga el motivo. Si ya lo declaró en el otro mes, no lo pague otra vez.',
   );
@@ -93,7 +107,17 @@ export function exigirMesDelImpuesto(datos: MesPorRevisar): void {
   if (fechaDeInicio && periodo < primerDiaDelMes(fechaDeInicio)) {
     throw new MesDelImpuestoNoValido('El mes del impuesto es anterior al mes de inicio del libro.');
   }
-  exigirQueSalgaDeLasVentas(datos);
+  exigirQueSalgaDeLasVentasSinDelatar(datos);
+}
+
+/** El mismo rechazo para cualquier venta de otra caja, sea cual sea la razón. */
+function exigirQueSalgaDeLasVentasSinDelatar(datos: MesPorRevisar): void {
+  try {
+    exigirQueSalgaDeLasVentas(datos);
+  } catch (error) {
+    if (datos.ligadas && deOtraCaja(datos.ligadas.ventas)) throw new ElijaElMesDelImpuesto(DE_OTRA_CAJA);
+    throw error;
+  }
 }
 
 /** El IVA que las ventas dejaron pendiente de documentar (solo el régimen general lo separa). */

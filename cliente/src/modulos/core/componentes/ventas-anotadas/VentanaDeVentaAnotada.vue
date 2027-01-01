@@ -57,6 +57,7 @@ const textoDeNo = computed(() => {
         v-model:motivo="motivo"
         :meses="pregunta.meses.value"
         :hay-que-elegir="pregunta.hayQueElegir.value"
+        :de-otra-caja="pregunta.deOtraCaja.value"
       />
       <p v-if="pregunta.error.value" role="alert" class="text-sm text-red-700 dark:text-red-300">
         {{ pregunta.error.value }}

@@ -6,8 +6,8 @@ import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 
 /**
- * Los tramos en que un comprobante estuvo sustituido por una factura que después se anuló (VCJ-9): desde la emisión de
- * la factura (`desde`) hasta el día de la anulación (`hasta`, sin contarlo). En un corte dentro del tramo cuenta la
+ * Los tramos en que un comprobante estuvo sustituido por una factura que después se anuló (VCJ-9): desde el día en que
+ * la factura entró a la cartera (`desde`) hasta el día de la anulación (`hasta`, sin contarlo). En un corte dentro del tramo cuenta la
  * factura y no el comprobante. Ligar, anular y volver a ligar deja un tramo por cada vez. Nunca cambian ni se borran.
  */
 export const sustitucionesAnuladas = esquemaCuentasPorCobrar.table(

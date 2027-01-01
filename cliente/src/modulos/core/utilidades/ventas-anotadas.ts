@@ -64,7 +64,7 @@ const RAZONES: Record<MotivoParaNoLigar, string> = {
   entrega_posterior: 'se entregó después de la fecha de la factura',
   ya_ligada: 'ya tiene factura',
   no_disponible: 'está anulada o todavía no se ha entregado',
-  otra_caja: 'pregunte a quien lleva esa caja',
+  otra_caja: 'es de una caja que usted no ve; pida ayuda a quien la maneja',
 };
 
 export const razonParaNoLigar = (motivo: MotivoParaNoLigar): string => RAZONES[motivo];
@@ -97,9 +97,15 @@ export const tituloDeLaPregunta = (ventas: readonly VentaPorLigar[]): string => 
 
 export function avisoDelDia({ cuantas, totalCentavos }: NonNullable<VentasPorLigar['delDia']>): string {
   const ventas = cuantas === 1 ? '1 venta' : `${cuantas} ventas`;
-  const cuanto = totalCentavos === null ? ', algunas de cajas que usted no ve' : ` por ${montoDe(totalCentavos)}`;
+  if (totalCentavos === null) {
+    const deOtras = cuantas === 1 ? 'de una caja que usted no ve' : 'algunas de cajas que usted no ve';
+    return (
+      `Hay ${ventas} de ese día sin factura, ${deOtras}. Si esta factura las cubre, no la registre: ` +
+      'pida que lo haga alguien que vea esas cajas.'
+    );
+  }
   return (
-    `Ese día hay ${ventas} sin factura${cuanto}. ` +
+    `Ese día hay ${ventas} sin factura por ${montoDe(totalCentavos)}. ` +
     'Si esta factura las cubre, no la registre todavía: el ingreso quedaría dos veces.'
   );
 }
@@ -144,15 +150,24 @@ export interface LoElegido {
   motivo: string;
   /** El sistema no propuso el mes (hay servicios): se elige, y dejar el de la factura no pide motivo. */
   hayQueElegir: boolean;
+  /** Alguna es de una caja que el usuario no ve: el mes de la factura pide motivo, lleve lo que lleve. */
+  deOtraCaja?: boolean;
 }
 
+/** De una caja que no se ve, el servidor no dice la condición. */
+export const hayDeOtraCaja = (ventas: readonly VentaPorLigar[], ids: readonly string[]): boolean =>
+  ventas.some((venta) => ids.includes(venta.ventaId) && venta.condicion === null);
+
+export const mesDeLaFacturaPideMotivo = ({ mes, hayQueElegir, deOtraCaja }: Omit<LoElegido, 'ids' | 'motivo'>) =>
+  mes === 'factura' && (!hayQueElegir || deOtraCaja === true);
+
 /** Lo que falta para poder ligar, o `null`. */
-export function faltaParaLigar({ ids, mes, motivo, hayQueElegir }: LoElegido, meses: MesDeLasVentas): string | null {
+export function faltaParaLigar(elegido: LoElegido, meses: MesDeLasVentas): string | null {
+  const { ids, mes, motivo } = elegido;
   if (ids.length === 0) return 'Elija la venta.';
   if (meses?.clase !== 'elegir') return null;
   if (!mes) return 'Elija el mes del IVA y del ISR.';
-  const pideMotivo = mes === 'factura' && !hayQueElegir;
-  return pideMotivo && !motivo.trim() ? 'Escriba por qué queda en el mes de la factura.' : null;
+  return mesDeLaFacturaPideMotivo(elegido) && !motivo.trim() ? 'Escriba por qué queda en el mes de la factura.' : null;
 }
 
 export function respuestaDeSi({ ids, mes, motivo }: LoElegido, meses: MesDeLasVentas): RespuestaSobreLasVentas {

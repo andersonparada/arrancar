@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  hayDeOtraCaja,
   avisoDelDia,
   textoDeLaVenta,
   razonParaNoLigar,
@@ -97,6 +98,13 @@ describe('el mes del impuesto', () => {
     expect(respuestaDeSi(elegido({ mes: 'entrega', hayQueElegir: true }), meses).fechaDelImpuesto).toBe('2027-01-01');
   });
 
+  it('con una venta de otra caja el de la factura pide motivo, aunque haya que elegir', () => {
+    const elegidoAsi = elegido({ mes: 'factura', hayQueElegir: true, deOtraCaja: true });
+
+    expect(faltaParaLigar(elegidoAsi, meses)).toContain('Escriba por qué');
+    expect(faltaParaLigar({ ...elegidoAsi, motivo: 'Lo dijo el contador' }, meses)).toBeNull();
+  });
+
   it('sin venta elegida no se liga', () => {
     expect(faltaParaLigar(elegido({ ids: [] }), null)).toBe('Elija la venta.');
   });
@@ -107,7 +115,8 @@ describe('lo de una caja que no ve', () => {
     const ajena = { ventaId: 'v', numero: '7', fecha: '2027-01-03', totalCentavos: 11200 };
 
     expect(textoDeLaVenta({ ...ajena, condicion: null, motivo: null })).not.toMatch(/fiada|contado/);
-    expect(razonParaNoLigar('otra_caja')).toBe('pregunte a quien lleva esa caja');
+    expect(razonParaNoLigar('otra_caja')).toContain('es de una caja que usted no ve');
+    expect(hayDeOtraCaja([{ ...ajena, condicion: null, motivo: null }], ['v'])).toBe(true);
     expect(avisoDelDia({ cuantas: 3, totalCentavos: null })).toContain('algunas de cajas que usted no ve');
   });
 });

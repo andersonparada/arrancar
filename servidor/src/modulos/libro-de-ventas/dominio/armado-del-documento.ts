@@ -85,7 +85,7 @@ export interface DocumentoArmado {
 const SIN_ESPACIOS = /\s/;
 
 /** Serie y número en mayúsculas, sin espacios dentro (como exige la base). */
-function identificadorLimpio(valor: string | null, campo: string): string | null {
+export function identificadorLimpio(valor: string | null, campo: string): string | null {
   const limpio = valor?.trim().toUpperCase() ?? '';
   if (limpio.length === 0) return null;
   if (limpio.length > 40 || SIN_ESPACIOS.test(limpio)) {

@@ -281,6 +281,16 @@ Caso de uso `RegularizarVentas` (permiso `regularizaciones.crear`):
 importar la bandeja de DTE emitidos aparece esa autorización en una venta de control, el Libro **no crea otro documento**: la fila se
 marca «Corresponde a una venta de control» y se resuelve con `RegularizarVentas`. Así no nacen un segundo cargo ni un segundo ingreso.
 
+**Respuesta del representante del usuario (2027-01-01), sujeta a revisión del dueño.** (1) El monto de las ventas del día
+se calla si hay cajas que la persona no ve, salvo que sea justo el total; la venta de otra caja da un motivo genérico,
+también en el mes del impuesto; 30 intentos sin guardar por minuto y usuario, y las filas de la bandeja suman. (2) D1-i,
+factura diaria: solo pequeño contribuyente y consumidor final; ventas sin cliente, pagadas, sin devolución, del mismo día y
+de una caja, cada una menor de Q50 (parámetro con vigencia), hasta 500; nunca liga sola; exige ver la caja. (3) D1-i,
+«Registrar su factura» desde la ficha, con `regularizaciones.crear` y ver la venta. (4) Fuera: certificar, varias cajas,
+recordatorio, reporte, Excel. Nada se escala al dueño. El contador propone cambios a (2) (fiadas, todas las cajas del
+establecimiento, registrar con diferencia) que el representante contesta antes de programar D1-i:
+`planes-2026-12-28/restos/VCJ-9.md`.
+
 ### 3.8 Salvaguardas (dictamen §2.2)
 
 | Salvaguarda | Cómo queda |
@@ -1522,6 +1532,7 @@ _**La tabla vigente de VCJ-\* y CXC-\* está en §24.5.** Esta se conserva por t
 | **CXC-A** | Adenda A-2 **dentro** de CXC-1 a CXC-3 (dependencias, origen `venta_de_control`, forma `caja`, recibo de pago, `sustituido`); se llama **CXC-3b** lo que completa cobro en caja y recibo | backend | CXC-1 a CXC-3 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos de pago **y su anulación por grupo**, pedidos con anticipo y entrega con cambio de motivo; búsqueda de clientes de Mostrador | backend + frontend | CXC-3b, VCJ-5 | VJ-P7, VJ-P17 |
 | **VCJ-9** | Forma formal `transcrito`, `dte_de_ventas`, tope de CF, `registrar_documento`, regularización con sus reglas de agrupación y traslado de deuda; conciliación completa | backend + frontend | VCJ-8, LV-3, LV-4, CXC-4 | VJ-P2, VJ-P11 |
+| **VCJ-9-D** | **Hecho (2027-01-01).** Cierre de las revisiones de D1 y D4: pruebas por el camino real, búsqueda con muchas ventas, límite de intentos (también la bandeja), mensajes genéricos de otra caja, reenvío, módulos apagados y guía. Decisiones: de otra caja el mes no se propone y el de la factura pide motivo; las ventas pagadas antes del inicio cuentan desde el día de entrada. Pendiente: D1-i (factura diaria y «Registrar su factura»), la fecha de la partida al volver a ligar y el régimen exacto del aviso diario (`planes-2026-12-28/restos/VCJ-9.md`) | backend + frontend | VCJ-9 | — |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | — |
 | **CXC-FE** | **Pendiente.** Fechas improbables (puntos 3 y 4 de «segunda revisión de CXC-8»): tope de antigüedad de un saldo inicial de clientes (`cuentas-por-cobrar.saldos_iniciales.anios_maximos`) y aviso en Libro de ventas (`libro-de-ventas.emision.anios_de_aviso`), con pruebas de los límites justos, del Excel y de otro valor configurado. Sin migración ni permisos. Después de la demo y antes de la primera empresa en producción. **Después:** hacer configurable el tope de los saldos iniciales de Cuentas por pagar | backend + frontend | CXC-6 | — | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | — |

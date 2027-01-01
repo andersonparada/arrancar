@@ -43,6 +43,6 @@ describe('la venta de una caja que el usuario no ve', () => {
     ['con motivo', venta({ oculta: true, motivo: 'con_castigo' })],
     ['de otro cliente', venta({ oculta: true, clienteId: 'otro' })],
   ])('%s: el rechazo no dice por qué', (_caso, ajena) => {
-    expect(ligar(ajena)).toThrow('La venta n.º 1 no se puede ligar; pregunte a quien lleva esa caja.');
+    expect(ligar(ajena)).toThrow('La venta n.º 1 es de una caja que usted no ve. Pida ayuda a quien la maneja.');
   });
 });

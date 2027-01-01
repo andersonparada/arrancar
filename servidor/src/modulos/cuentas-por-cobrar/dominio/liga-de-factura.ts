@@ -13,7 +13,7 @@ const POR_QUE: Record<MotivoParaNoLigar, string> = {
   entrega_posterior: 'se entregó después de la fecha de la factura',
   ya_ligada: 'ya está ligada a otra factura',
   no_disponible: 'está anulada, sin entregar o ya lleva factura',
-  otra_caja: 'pregunte a quien lleva esa caja',
+  otra_caja: 'es de una caja que usted no ve; pida ayuda a quien la maneja',
 };
 
 export interface VentaQueSeLiga {
@@ -30,7 +30,7 @@ export interface VentaQueSeLiga {
 const noSePuede = ({ numero, oculta }: VentaQueSeLiga, porque: string) =>
   new VentaNoSePuedeLigar(
     oculta
-      ? `La venta n.º ${numero} no se puede ligar; pregunte a quien lleva esa caja.`
+      ? `La venta n.º ${numero} es de una caja que usted no ve. Pida ayuda a quien la maneja.`
       : `La venta n.º ${numero} ${porque}`,
   );
 
