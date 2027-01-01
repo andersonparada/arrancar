@@ -10406,7 +10406,7 @@ curso. A diciembre el mayor diferirá del auxiliar en ese monto.
 
 **Decisiones al programar**
 - A-2 (aviso con su migración), A-3 y la respuesta 2 del contador se aplicaron sin la respuesta del
-  `representante-del-usuario`, que el dictamen pide en su sección 6. Confirmado el 2026-12-31 por.
+  `representante-del-usuario`, que el dictamen pide en su sección 6. Confirmado el 2026-12-31 (al final de este documento).
 - El aviso cuenta hechos (registros y anulaciones), no costos: un alta con dos costos manuales cuenta una vez.
 - La anulación de un bien de control que ya iba a ajustes por la partida original (CT-ORI-g) no deja aviso; la
   anterior al inicio, sí.
