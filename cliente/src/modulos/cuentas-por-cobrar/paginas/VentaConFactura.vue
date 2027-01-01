@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import AvisoDeVentaYaAnotada from '@/modulos/core/componentes/AvisoDeVentaYaAnotada.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import AvisoDeVentaSinConfirmar from '../componentes/AvisoDeVentaSinConfirmar.vue';
@@ -15,7 +16,6 @@ import { usarVentaConFactura } from '../composables/venta-con-factura/usar-venta
 import type { AccionConMonto } from '../servicios/autorizaciones.api';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
-const textos = VENTANAS_CUENTAS_POR_COBRAR.ventaConFactura;
 const venta = usarVentaConFactura();
 const {
   catalogo,
@@ -40,7 +40,8 @@ const { sinPermisoDeDirecta, sinTurno } = usarBloqueosDeLaFactura(puesto);
 
 <template>
   <div class="mx-auto max-w-4xl space-y-4">
-    <EncabezadoPagina :titulo="textos.titulo" :descripcion="textos.descripcion" />
+    <EncabezadoPagina v-bind="VENTANAS_CUENTAS_POR_COBRAR.ventaConFactura" />
+    <AvisoDeVentaYaAnotada />
     <AvisoDeVentaSinConfirmar :cobro="cobro" @soltada="venta.limpiar" />
     <EstadoDeLaFactura
       :cargando="catalogo.cargando.value"

@@ -27,7 +27,7 @@ const PUNTOS_POR_REVISAR = [
   '13. Si es sociedad, no importe estos enlaces sin cambiarlos: el aporte de un socio es 2.1.28 (no 3.1.02) y el retiro 1.1.30 (no 3.1.04).',
   '14. Si renombró o borró algún concepto de Bancos de estos enlaces («Aporte de socios», «Retiro de socios», «Préstamo recibido», «Pago de préstamo», «Comisiones bancarias», «Intereses ganados» o «Anticipo a proveedores»), o no usa Bancos, quite su fila antes de importar: si no, falla el archivo entero.',
   '15. Préstamos van a 2.1.20: el contador pasa a 2.2.01 el largo plazo y separa en 5.1.16 los intereses de cada pago.',
-  '16. Ventas sin factura en el régimen general de IVA: su IVA queda en 2.1.30 IVA pendiente de documentar; confirme la cuenta.',
+  '16. Ventas sin factura en el régimen general de IVA: su IVA queda en 2.1.30 IVA pendiente de documentar; confirme la cuenta. Ese saldo no es un impuesto aplazado: si la entrega fue en el mes, se declara en ese mes, y el Libro de ventas y los datos del ISR mensual solo traen lo facturado (lo vendido sin factura se suma aparte). Si después se factura, registre la factura como «Sin cartera» y, con su misma fecha, asiente a mano Debe Ventas y Debe IVA pendiente de documentar contra Haber Clientes por el total (Clientes es cuenta de control: hace falta el permiso «Mover a mano cuentas de control»). Si no, el ingreso sale dos veces.',
 ];
 
 /** Lo que estos archivos no enlazan, porque su concepto lo crea cada empresa (`rol: concepto a cuenta`). */

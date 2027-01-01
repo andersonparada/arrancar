@@ -9951,7 +9951,7 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 1. **Un hecho, una fuente.** Si el pago tiene recibo, el dinero sale solo de su `cobro_registrado`. El anticipo de un pedido sale solo de `saldo_a_favor_aplicado`.
 2. Los roles van separados (`valores_por_depositar`, `caja_general_de_planilla`, `efectivo_para_pagos` y los demás). El Excel inicial los enlaza todos a una sola cuenta «Caja», y cada empresa puede separarlos. Si las dos líneas de un hecho caen en la misma cuenta, queda sin partida y sin error.
 3. **Todo evento de ventas, cobros o Libro de ventas sin regla queda «con error», a la vista,** y admite «Marcar como resuelto» con motivo. Vale para cheque rechazado, castigos, retenciones, devoluciones de saldo a favor, diferencias menores, permutas, ventas sin contraprestación, tarjeta, combos y dólares. Una venta que sí tiene regla y falla por un enlace **no** se marca resuelta: se corrige y se vuelve a procesar.
-4. Régimen vacío: con error, sin adivinar. Venta sin factura en régimen general: con error, hasta programar «IVA pendiente». Si la finca es de régimen general, esa línea entra en este paso.
+4. Régimen vacío: con error, sin adivinar. Venta sin factura en régimen general: ya genera partida con «IVA pendiente de documentar» (CARN-C, 2027-01-01; antes quedaba con error).
 5. Ventas y cobros responde el saldo de Clientes en `contabilidad.saldos_de_auxiliares`, para la apertura y la revisión del cierre.
 6. El cierre pide motivo, no bloquea.
 
@@ -9983,7 +9983,7 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 
 **Decisiones al programar**
 
-- Venta sin factura de empresa inscrita sin régimen, o en régimen general («IVA pendiente» sin programar), con combo o pagada con tarjeta o sin dinero: sin partida, con su explicación. Cobro con tarjeta, con cuenta de apertura o con una retención que no dice su impuesto: igual.
+- Venta sin factura de empresa inscrita sin régimen, con combo o pagada con tarjeta o sin dinero: sin partida, con su explicación. Cobro con tarjeta, con cuenta de apertura o con una retención que no dice su impuesto: igual.
 - El evento del cobro y el de la retención quitada suman `impuesto` (`iva` o `isr`). Los guardados antes no lo traen y quedan «con error».
 - El efectivo cobrado en un turno va a «Caja de los turnos de venta»; la empresa puede enlazarlo a la misma cuenta que el dinero guardado.
 - Clientes, Anticipos y dinero guardado todavía no son cuentas de auxiliar ni se informan en la apertura (commit 6).
@@ -9992,7 +9992,7 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 **Pendiente**
 
 - Commits 4 (Libro de ventas), 5 (depósitos, salidas y ajustes) y 6 (saldo de Clientes en apertura y cierre). Hasta el 4, el ingreso de la venta con factura y los documentos del Libro quedan «con error», y Clientes muestra los cobros sin su cargo. No asentar a mano esas ventas si el commit 4 va antes del primer cierre.
-- En régimen general, «IVA pendiente» (regla 4): hasta entonces el costo se asienta y el ingreso de la venta sin factura espera.
+- En régimen general, «IVA pendiente» (regla 4): **hecho** en CARN-C (2027-01-01); la venta sin factura asienta su ingreso y su IVA pendiente. Falta regularizarla al facturar (VCJ-9).
 - Cobro por banco sin cuenta identificada: el contador enlaza su cuenta a una de tránsito y, si luego anota la nota en Bancos, usa un concepto que apunte a ella. Lo define `contador-guatemala`.
 - La partida a mano de un movimiento sin regla no se reversa sola si después se anula. Al anular una venta o un recibo cuya alta no tiene regla, la anulación queda «con error» (`sin_regla_contable`) y pide reversarla; se marca como resuelta.
 - Una anulación que ya deshizo algo (lo aplicado de un recibo) sigue esperando al alta del mismo origen que aún no se contabiliza.
@@ -10034,8 +10034,8 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 - Una nota de crédito mayor que la deuda deja saldo a favor sin pasarlo de Clientes a Anticipos; la cuadratura lo
   muestra y el contador lo reclasifica.
 - El conteo de saldo inicial fechado antes del inicio y registrado antes de armar la apertura no entra: se asienta a mano.
-- Venta sin factura en régimen general («IVA pendiente»), cheque rechazado, castigos y devoluciones de saldo a favor:
-  siguen manuales.
+- Cheque rechazado, castigos y devoluciones de saldo a favor: siguen manuales. La venta sin factura en régimen general
+  ya asienta su partida (CARN-C, 2027-01-01).
 - Revisión de `contador-guatemala` (commits 2 a 6) y de Opus.
 
 #### VCJ-12-RESTOS (hecho, 2026-12-25)
@@ -10068,8 +10068,8 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 
 **Anotado, no programado**
 
-- **El primer cierre sale correcto si:** no hay ventas sin factura en régimen general («IVA pendiente» sin programar);
-  el tipo de persona está declarado; el efectivo se contó el primer día y no antes del inicio; los enlaces están
+- **El primer cierre sale correcto si:** las ventas sin factura en régimen general tienen la cuenta 2.1.30 y su enlace
+  (y las que se facturaron después llevan su salida manual); el tipo de persona está declarado; el efectivo se contó el primer día y no antes del inicio; los enlaces están
   completos; el contador pasó la puente de apertura a capital, y no quedan hechos «con error». El cierre solo pide
   motivo, no bloquea: hay que leer las diferencias antes de cerrar.
 - **Venta sin caja anulada y devuelta por transferencia:** el efectivo sigue guardado para el módulo, pero la partida

@@ -557,7 +557,15 @@ Si la apertura se vuelve a armar al instalar VCJ-12, `inicio.editar` sigue hasta
 
 El cierre pide un motivo, pero no bloquea: leer las diferencias antes de cerrar.
 
-1. Si la finca es del régimen general del IVA, las ventas sin factura no hacen su partida de ingreso: asentarlas a mano.
+1. Si la finca es del régimen general del IVA, las ventas sin factura **ya hacen su partida sola** (ingreso, y el IVA en
+   2.1.30 IVA pendiente de documentar): **no asentarlas a mano**, saldrían dos veces. Hace falta la cuenta 2.1.30 y su
+   enlace; ese saldo no es un impuesto aplazado: si la entrega fue en el mes, se declara en ese mes. Si una de esas
+   ventas se factura después, registre la factura con destino «Sin cartera» (la partida automática es Clientes contra
+   Ventas e IVA débito) y asiente a mano, **con la misma fecha de la factura**, Debe Ventas e IVA pendiente / Haber
+   Clientes por el total (con el permiso «Mover a mano cuentas de control»). Si ya se registró a la cartera y el mes
+   sigue abierto, elimine el documento y regístrelo de nuevo «Sin cartera». Después, no anule ni devuelva esa venta
+   desde Ventas sin el contador. En otro mes o año, el ingreso es de la fecha de la entrega (en otro año no se usa
+   3.1.07 si la venta ya se asentó; si nunca se asentó, sí) y el contador revisa la rectificación del impuesto.
    Si la finca está inscrita y vende sin factura, el contador suma el Libro de ventas y el reporte «Ventas de control» y
    lo compara con las ventas de la contabilidad antes de declarar: anotarlas aquí no reemplaza la factura.
 2. El tipo de persona (individual o jurídica) está declarado en los datos fiscales.
@@ -770,7 +778,7 @@ En la pantalla las filas dicen «Ingreso: …» y «Gasto: …». «Gasto por co
 5. Oficina calcula una planilla de prueba. En «Avisos» no debe salir «no se pudo comparar con el mínimo», ni labores que no van a ninguna siembra. Con un solo día anotado saldrán los demás de la semana como sin anotar: es normal. Al aprobar, escriba «Prueba del alta».
 6. La dueña aprueba, y el costo aparece en la siembra.
 7. Se anula todo lo de prueba **antes** del paso 16 y en este orden: la venta, la cosecha, la planilla y el día. La venta la anula la dueña y la **autoriza la segunda persona** con acceso total, con su usuario y contraseña: habiendo otra persona, la dueña no la anula sola. El día lo anula la dueña en «El día de la cuadrilla»: abre esa fecha y pulsa **«Anular el día»** (el botón sale cuando la planilla ya está anulada). No use «Nadie trabajó». Al final, en Ciclos, Costos, la siembra ya no debe mostrar «Mano de obra estimada, por confirmar» de la prueba.
-8. Solo si la finca es del régimen general del IVA: después del paso 15, la venta de prueba y su anulación salen «Con error» en «Hechos sin partida». El contador pulsa «Marcar resuelto» en cada una, con el motivo «Prueba del alta: venta anulada», sin hacer partida. Las ventas reales sin factura sí llevan su partida a mano.
+8. Solo si la finca es del régimen general del IVA: la venta de prueba y su anulación hacen sus partidas solas (la segunda reversa la primera); no hay que marcar ni asentar nada. Si salen «Con error», falta la cuenta 2.1.30 o su enlace: se crea, se enlaza y se pulsa «Volver a procesar».
 
 **Comprar y pagar con el dinero guardado.** Todo el mismo día y antes de contar.
 1. Oficina registra la factura y pulsa «Completar».
