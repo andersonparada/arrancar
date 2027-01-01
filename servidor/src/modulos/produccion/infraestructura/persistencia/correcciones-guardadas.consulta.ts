@@ -6,7 +6,8 @@ type Fila = Omit<CorreccionGuardada, 'creadoEn'> & { creadoEn: Date | string };
 
 const RENGLONES = sql`(select coalesce(json_agg(json_build_object(
       'productoDeOrdenId', pc.producto_de_orden_id, 'articuloId', p.articulo_id, 'nombre', a.nombre,
-      'unidadNombre', un.nombre, 'cantidadAnterior', pc.cantidad_anterior::text,
+      'unidadNombre', un.nombre, 'cantidadOriginal', p.cantidad_buena::text,
+      'cantidadAnterior', pc.cantidad_anterior::text,
       'cantidadCorrecta', pc.cantidad_correcta::text, 'diferenciaEnBase', pc.diferencia_en_base::text,
       'costoAnterior', pc.costo_anterior::text, 'costoNuevo', pc.costo_nuevo::text) order by p.orden), '[]')
     from produccion.productos_de_correccion pc
@@ -21,6 +22,10 @@ export async function correccionesDonde(condicion: SQL): Promise<CorreccionGuard
     select c.id, c.orden_id as "ordenId", o.numero as "ordenNumero", c.numero, c.estado, c.motivo, c.comprobacion,
            c.boleta_archivo_id as "boletaArchivoId", c.creado_por as "creadoPor", c.creado_en as "creadoEn",
            c.lote_anotado_por as "loteAnotadoPor", c.fecha_de_aplicacion::text as "fechaDeAplicacion",
+           o.fecha::text as "fechaDelLote",
+           (select count(*)::int from produccion.correcciones_de_peso x
+             where x.orden_id = c.orden_id and x.id <> c.id and x.documento_de_inventario_id is not null
+               and (c.resuelta_en is null or x.resuelta_en < c.resuelta_en)) as "correccionesAnteriores",
            c.documento_de_inventario_id as "documentoDeInventarioId", c.resuelta_por as "resueltaPor",
            c.motivo_de_resolucion as "motivoDeResolucion", c.aprobada_por_el_dueno as "aprobadaPorElDueno",
            c.autoaprobada, c.huella_de_captura as "huellaDeCaptura", c.avisos, ${RENGLONES} as renglones

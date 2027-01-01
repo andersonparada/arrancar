@@ -25,3 +25,9 @@ export const VALOR_DE_REPARTO_VIGENTE = sql`coalesce(${deLaUltimaCorreccion('val
 export const CAMBIO_EN_BASE = sql`coalesce((select sum(pc.diferencia_en_base) from produccion.productos_de_correccion pc
     join produccion.correcciones_de_peso c on c.id = pc.correccion_id
    where pc.producto_de_orden_id = p.id and c.estado = 'aprobada'), 0)`;
+
+/** Lo bueno que hoy dice un lote de un solo producto; con varios, lo que guarda la cabecera (nada). */
+export const PRODUCIDA_VIGENTE = sql<string | null>`coalesce((select ${CANTIDAD_BUENA_VIGENTE}
+    from produccion.productos_de_orden p
+   where p.orden_id = produccion.ordenes.id and produccion.ordenes.rinde <> 'varios'),
+  produccion.ordenes.cantidad_producida)::numeric(14,4)::text`;

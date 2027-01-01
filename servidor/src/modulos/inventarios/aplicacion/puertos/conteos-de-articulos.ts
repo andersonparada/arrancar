@@ -19,4 +19,6 @@ export interface ConteosDeArticulos {
   conteoQueImpide(pedido: PedidoDeConteos, articuloId: string): Promise<ConteoQueImpide | null>;
   anuladosConCantidades(pedido: PedidoDeConteos, articuloId: string): Promise<ConteoAnuladoConCantidades[]>;
   tieneAjustes(pedido: PedidoDeConteos, articuloId: string, sentido: 1 | -1): Promise<boolean>;
+  /** Los artículos de esas entradas con una salida posterior (faltante, retiro o donación) ya facturada. */
+  facturadosDespuesDe(entradaIds: readonly string[]): Promise<string[]>;
 }

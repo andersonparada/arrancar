@@ -47,8 +47,14 @@ declare module './mediador.contratos.js' {
         /** Los ajustes por lo dañado del propio lote: no cuentan como otra pérdida. */
         ajustesDelLote: string[];
         bloquear: boolean;
+        /** Las entradas del lote cuyo costo cambiaría: se mira si algo que salió de ellas ya se facturó. */
+        entradasConCambioDeCosto?: string[];
       };
-      respuesta: { conteosAnulados: ConteoAnuladoConCantidades[]; articulosConAjustes: string[] };
+      respuesta: {
+        conteosAnulados: ConteoAnuladoConCantidades[];
+        articulosConAjustes: string[];
+        articulosYaFacturados: string[];
+      };
     };
     'inventarios.corregir_entrada_de_produccion': {
       datos: {

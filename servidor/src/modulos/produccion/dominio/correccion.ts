@@ -15,6 +15,7 @@ export type CodigoDeAviso =
   | 'cambia_entre_productos'
   | 'sin_boleta'
   | 'anoto_el_lote'
+  | 'salida_facturada'
   | 'corte_semestral';
 
 export interface AvisoDeCorreccion {
@@ -27,6 +28,12 @@ export interface ConfirmacionesDeCorreccion {
   noEsLaMismaDiferencia?: boolean;
   vioElConteoAnulado?: boolean;
 }
+
+/** Hablan de conteos, ajustes o salidas que pueden ser de bodegas que quien mira no ve. */
+const AVISOS_DE_OTRAS_BODEGAS: readonly CodigoDeAviso[] = ['ajustes_posteriores', 'conteo_anulado', 'salida_facturada'];
+
+export const avisosVisibles = (avisos: readonly AvisoDeCorreccion[], veTodasLasBodegas: boolean): AvisoDeCorreccion[] =>
+  avisos.filter(({ codigo }) => veTodasLasBodegas || !AVISOS_DE_OTRAS_BODEGAS.includes(codigo));
 
 const CONFIRMACION_DE: Partial<Record<CodigoDeAviso, keyof ConfirmacionesDeCorreccion>> = {
   baja_el_peso: 'errorDePeso',

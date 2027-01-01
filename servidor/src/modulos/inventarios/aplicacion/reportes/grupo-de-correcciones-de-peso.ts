@@ -14,7 +14,7 @@ const boletaDe = (tieneBoleta: boolean | null): string => {
 const filaDeLaCorreccion = (c: CorreccionDePesoDelReporte): FilaDeReporte =>
   filaDe(
     {
-      ...{ ajuste: c.numero, fecha: c.fecha, estado: `Lote n.º ${c.lote}` },
+      ...{ ajuste: c.numero, fecha: c.fecha, estado: `Lote n.º ${c.lote}${c.anulada ? ' (corrección anulada)' : ''}` },
       ...{ articulo: c.articulo, cantidad: c.cantidad, soporte: boletaDe(c.tieneBoleta), autorizo: c.quien },
       ...(c.efectoCentavos === null ? {} : { efectoEnCosto: deCentavosEnteros(BigInt(c.efectoCentavos)) }),
     },

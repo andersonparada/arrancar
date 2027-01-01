@@ -1,4 +1,9 @@
-import type { AvisoDeCorreccion, ConfirmacionesDeCorreccion, EstadoDeCorreccion } from '../../dominio/correccion.js';
+import {
+  avisosVisibles,
+  type AvisoDeCorreccion,
+  type ConfirmacionesDeCorreccion,
+  type EstadoDeCorreccion,
+} from '../../dominio/correccion.js';
 import type { CorreccionGuardada } from '../puertos/repositorio-de-correcciones.js';
 
 export interface SolicitudDeCorreccion {
@@ -27,6 +32,8 @@ export interface RenglonDeCorreccionDto {
   articuloId: string;
   nombre: string;
   unidadNombre: string;
+  /** Lo bueno que se anotó al hacer el lote, antes de cualquier corrección. */
+  cantidadOriginal: string;
   cantidadAnterior: string;
   cantidadCorrecta: string;
   costoAnterior?: string | null;
@@ -45,6 +52,11 @@ export interface CorreccionDto {
   pedidaPor: string;
   pedidaEn: string;
   loteAnotadoPor: string;
+  fechaDelLote: string;
+  /** Las del mismo lote que se aplicaron antes de esta. */
+  correccionesAnteriores: number;
+  /** Solo en la ficha: del día del lote a hoy. */
+  diasDesdeElLote?: number;
   fechaDeAplicacion: string | null;
   motivoDeResolucion: string | null;
   aprobadaPorElDueno: boolean;
@@ -57,18 +69,25 @@ export interface CorreccionDto {
 
 const conCostos = (verCostos: boolean, renglon: CorreccionGuardada['renglones'][number]) => ({
   ...{ articuloId: renglon.articuloId, nombre: renglon.nombre, unidadNombre: renglon.unidadNombre },
-  ...{ cantidadAnterior: renglon.cantidadAnterior, cantidadCorrecta: renglon.cantidadCorrecta },
+  ...{ cantidadOriginal: renglon.cantidadOriginal, cantidadAnterior: renglon.cantidadAnterior },
+  cantidadCorrecta: renglon.cantidadCorrecta,
   ...(verCostos ? { costoAnterior: renglon.costoAnterior, costoNuevo: renglon.costoNuevo } : {}),
 });
 
-/** Sin `produccion.costos.ver` no viaja ningún monto. */
-export function correccionSegunLaVista(c: CorreccionGuardada, { verCostos }: { verCostos: boolean }): CorreccionDto {
+/**
+ * Sin `produccion.costos.ver` no viaja ningún monto; sin ver todas las bodegas, ningún aviso que hable de conteos,
+ * ajustes o salidas, aunque se haya guardado al aprobar.
+ */
+export function correccionSegunLaVista(c: CorreccionGuardada, vista: VistaDeCorrecciones): CorreccionDto {
+  const { verCostos, veTodasLasBodegas } = vista;
   return {
     ...{ id: c.id, ordenId: c.ordenId, ordenNumero: c.ordenNumero, numero: c.numero, estado: c.estado },
     ...{ motivo: c.motivo, comprobacion: c.comprobacion, tieneBoleta: c.boletaArchivoId !== null },
     ...{ pedidaPor: c.creadoPor, pedidaEn: c.creadoEn, loteAnotadoPor: c.loteAnotadoPor },
+    ...{ fechaDelLote: c.fechaDelLote, correccionesAnteriores: c.correccionesAnteriores },
     ...{ fechaDeAplicacion: c.fechaDeAplicacion, motivoDeResolucion: c.motivoDeResolucion },
-    ...{ aprobadaPorElDueno: c.aprobadaPorElDueno, autoaprobada: c.autoaprobada, avisos: c.avisos ?? [] },
+    ...{ aprobadaPorElDueno: c.aprobadaPorElDueno, autoaprobada: c.autoaprobada },
+    avisos: avisosVisibles(c.avisos ?? [], veTodasLasBodegas),
     renglones: c.renglones.map((renglon) => conCostos(verCostos, renglon)),
   };
 }

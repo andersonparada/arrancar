@@ -6,6 +6,11 @@ import type { CorreccionGuardada } from '../../puertos/repositorio-de-correccion
 import type { DependenciasDeCorrecciones } from './dependencias-de-correcciones.js';
 import { pedidasDe, RevisorDeCorrecciones } from './revisar-correccion.js';
 
+const MILISEGUNDOS_DE_UN_DIA = 86_400_000;
+
+const diasEntre = (desde: string, hasta: string) =>
+  Math.round((Date.parse(hasta) - Date.parse(desde)) / MILISEGUNDOS_DE_UN_DIA);
+
 export class ListarCorrecciones {
   constructor(private readonly dependencias: DependenciasDeCorrecciones) {}
 
@@ -38,7 +43,8 @@ export class ObtenerCorreccion {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const correccion = await correcciones.buscar(correccionId);
       if (!correccion) throw new CorreccionNoEncontrada();
-      const dto = correccionSegunLaVista(correccion, vista);
+      const diasDesdeElLote = diasEntre(correccion.fechaDelLote, await this.dependencias.reloj.hoy(operador));
+      const dto = { ...correccionSegunLaVista(correccion, vista), diasDesdeElLote };
       if (correccion.estado !== 'pedida' || !vista.veTodasLasBodegas) return dto;
       return { ...dto, ...(await this.revisada(operador, correccion)) };
     });

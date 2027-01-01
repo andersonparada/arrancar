@@ -64,4 +64,21 @@ export class ArticulosYaContadosDrizzle implements ConteosDeArticulos {
        limit 1`);
     return rows.length > 0;
   }
+
+  async facturadosDespuesDe(entradaIds: readonly string[]): Promise<string[]> {
+    const entradas = sql.join(
+      entradaIds.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    );
+    const { rows } = await transaccionEnCurso().execute<{ articulo: string }>(sql`
+      select distinct e.articulo_id as articulo from inventarios.movimientos e
+        join inventarios.movimientos s on s.articulo_id = e.articulo_id and s.vigente and s.tipo = 'salida'
+         and (s.fecha, s.secuencia) > (e.fecha, e.secuencia)
+        join inventarios.documentos d on d.id = s.documento_id
+       where e.id in (${entradas})
+         and ((d.clase = 'salida_especial' and d.numero_fel is not null)
+           or exists (select 1 from inventarios.lineas_de_ajuste l
+                       where l.movimiento_id = s.id and l.factura_resolucion = 'facturado'))`);
+    return rows.map((fila) => fila.articulo);
+  }
 }

@@ -6,7 +6,8 @@ export interface DatosDeLosAvisos {
   lineas: readonly LineaCalculada[];
   conteos: ConteosRevisados;
   fechaDelLote: string;
-  fecha: string;
+  /** La de hoy: lo informado a la SAT al corte se mira entre el lote y hoy, sea cual sea la fecha de aplicación. */
+  hoy: string;
   tieneBoleta: boolean;
   /** Quien mira anotó el lote. */
   anotoElLote: boolean;
@@ -45,12 +46,20 @@ function deLosConteos({ conteos, lineas }: DatosDeLosAvisos): [CodigoDeAviso, st
   return avisos;
 }
 
+/** Lo facturado no se toca: quien aprueba sabe que quedó calculado con el costo anterior (J7). */
+function deLoFacturado({ conteos, lineas }: DatosDeLosAvisos): [CodigoDeAviso, string][] {
+  const facturados = lineas.filter((l) => conteos.articulosYaFacturados.includes(l.articuloId));
+  if (!facturados.length) return [];
+  const texto = `Ya se facturó un faltante, retiro o donación de ${nombres(facturados)} con el costo anterior. Consulte a su contador.`;
+  return [['salida_facturada', texto]];
+}
+
 /** Lo que ve quien aprueba antes de decidir; ningún texto lleva montos. */
 export function avisosDeLaCorreccion(datos: DatosDeLosAvisos): AvisoDeCorreccion[] {
-  const avisos = [...deLosPesos(datos.lineas), ...deLosConteos(datos)];
+  const avisos = [...deLosPesos(datos.lineas), ...deLosConteos(datos), ...deLoFacturado(datos)];
   if (!datos.tieneBoleta) avisos.push(['sin_boleta', 'Sin boleta: lea cómo se comprobó el peso.']);
   if (datos.anotoElLote) avisos.push(['anoto_el_lote', 'Usted anotó este lote.']);
-  if (cruzaUnCorteSemestral(datos.fechaDelLote, datos.fecha)) {
+  if (cruzaUnCorteSemestral(datos.fechaDelLote, datos.hoy)) {
     avisos.push(['corte_semestral', 'Puede cambiar lo ya informado a la SAT. Consulte a su contador.']);
   }
   return avisos.map(([codigo, texto]) => ({ codigo, texto }));

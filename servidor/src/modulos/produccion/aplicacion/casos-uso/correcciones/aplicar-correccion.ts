@@ -58,12 +58,12 @@ type Respuesta = Awaited<ReturnType<typeof aplicarEnInventarios>>;
 export function datosDelEvento(
   operador: Operador,
   { correccion, lote, revision }: Aplicada,
-  { documentoId: _documento, movimientos: _movimientos, repartos, ...politica }: Respuesta,
+  { documentoId: documentoDeInventarioId, movimientos: _movimientos, repartos, ...politica }: Respuesta,
 ): DatosDePesoCorregido {
   const costos = new Map(revision.lineas.map((l) => [l.producto.movimientoId, l.costoDeLaCantidad]));
   return {
     ...{ empresaId: operador.empresaId, correccionId: correccion.id, ordenId: lote.ordenId },
-    ...{ numero: lote.numero, fecha: revision.fecha, ...politica },
+    ...{ numero: lote.numero, fecha: revision.fecha, documentoDeInventarioId, ...politica },
     entradas: repartos.map((reparto) => ({
       ...reparto,
       costoDeLaCantidadCentavos: costos.get(reparto.movimientoDeEntradaId) ?? 0,

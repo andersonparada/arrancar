@@ -20,21 +20,26 @@ const deLasCorrecciones = ({ desde, hasta }: Periodo) => sql`
            || case when c.aprobada_por_el_dueno then ' (dueño, sin otra persona)'
                    when c.autoaprobada then ' (autoaprobada)' else '' end
            || case when c.resuelta_por = c.lote_anotado_por then '. La aprobó quien anotó el lote' else '' end
+           || case when c.estado = 'anulada' then '. Anulada el ' || to_char(c.fecha_de_anulacion, 'DD/MM/YYYY')
+                || ' por ' || ${nombreDe('c.anulado_por')} || ': ' || c.motivo_de_anulacion else '' end
            as quien,
-         round((pc.costo_nuevo - pc.costo_anterior) * 100)::int as "efectoCentavos"
+         case when c.estado = 'aprobada' then round((pc.costo_nuevo - pc.costo_anterior) * 100)::int end
+           as "efectoCentavos",
+         c.estado = 'anulada' as anulada
     from produccion.correcciones_de_peso c
     join produccion.ordenes o on o.id = c.orden_id
     join produccion.productos_de_correccion pc on pc.correccion_id = c.id
     join produccion.productos_de_orden p on p.id = pc.producto_de_orden_id
     join inventarios.articulos a on a.id = p.articulo_id
-   where c.estado = 'aprobada' and c.fecha_de_aplicacion between ${desde} and ${hasta}
+   where c.documento_de_inventario_id is not null and c.estado in ('aprobada', 'anulada')
+     and c.fecha_de_aplicacion between ${desde} and ${hasta}
      and pc.cantidad_anterior <> pc.cantidad_correcta`;
 
 /** Anular y volver a anotar también cambia un peso: los lotes anulados salen a la vista (O1). */
 const deLosAnulados = ({ desde, hasta }: Periodo) => sql`
   select 'lote_anulado', o.numero, o.numero, o.fecha_de_anulacion::text, a.nombre,
          trim_scale(p.cantidad_buena)::text, null,
-         'Anuló ' || ${nombreDe('o.anulado_por')} || ': ' || o.motivo_de_anulacion, null
+         'Anuló ' || ${nombreDe('o.anulado_por')} || ': ' || o.motivo_de_anulacion, null, false
     from produccion.ordenes o
     join produccion.productos_de_orden p on p.orden_id = o.id
     join inventarios.articulos a on a.id = p.articulo_id

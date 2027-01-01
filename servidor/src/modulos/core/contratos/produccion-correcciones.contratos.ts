@@ -16,6 +16,8 @@ export interface DatosDePesoCorregido extends PoliticaDelCostoEnEvento {
   numero: number;
   /** La del documento del kardex. */
   fecha: string;
+  /** El documento del kardex: lo usa quien reparte su ajuste a lo que ya consumió esas entradas. */
+  documentoDeInventarioId: string;
   entradas: RepartoDeCorreccion[];
 }
 
@@ -47,7 +49,9 @@ export interface CorreccionDePesoDelReporte {
   tieneBoleta: boolean | null;
   /** Quién la pidió y quién la aprobó, o quién anuló el lote, con sus marcas y su motivo. */
   quien: string;
-  /** Lo que cambió el costo del corte, en centavos; solo si quien pregunta ve costos. */
+  /** La corrección que se deshizo al anular el lote. */
+  anulada: boolean;
+  /** Lo que cambió el costo del corte, en centavos; solo si quien pregunta ve costos y la corrección sigue vigente. */
   efectoCentavos: number | null;
 }
 

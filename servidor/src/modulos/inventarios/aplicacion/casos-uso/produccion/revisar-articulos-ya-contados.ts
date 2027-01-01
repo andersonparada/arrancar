@@ -22,7 +22,9 @@ export class RevisarArticulosYaContados {
       // Los candados van antes de leer los conteos, en consultas nuevas: ven lo que confirmó quien los tenía.
       if (datos.bloquear) await conteos.bloquearTodasLasBodegas();
       const porArticulo = await unoPorUno(datos.articulos, (articulo) => this.deUno(datos, articulo));
+      const entradas = datos.entradasConCambioDeCosto ?? [];
       return {
+        articulosYaFacturados: entradas.length ? await conteos.facturadosDespuesDe(entradas) : [],
         conteosAnulados: porArticulo.flatMap((uno) => uno.anulados),
         articulosConAjustes: porArticulo.flatMap((uno) => (uno.conAjustes ? [uno.articuloId] : [])),
       };

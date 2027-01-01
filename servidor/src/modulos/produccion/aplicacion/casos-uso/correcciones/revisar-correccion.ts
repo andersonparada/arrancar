@@ -52,10 +52,12 @@ export class RevisorDeCorrecciones {
         .filter((l) => l.diferencia !== 0n)
         .map((l) => ({ articuloId: l.articuloId, sentido: l.diferencia > 0n ? 1 : -1 })),
       ...{ ajustesDelLote: lote.ajusteIds, bloquear },
+      entradasConCambioDeCosto: lineas.filter((l) => l.costoNuevo !== l.costo).map((l) => l.producto.movimientoId),
     });
-    const fecha = await this.fechaDe(operador, lote);
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    const fecha = await this.fechaDe(operador, lote, hoy);
     const avisos = avisosDeLaCorreccion({
-      ...{ lineas, conteos, fechaDelLote: lote.fecha, fecha, tieneBoleta: boletaArchivoId !== null },
+      ...{ lineas, conteos, fechaDelLote: lote.fecha, hoy, tieneBoleta: boletaArchivoId !== null },
       anotoElLote: lote.anotadoPor === operador.usuarioId,
     });
     const revision = { lineas, avisos, fecha };
@@ -63,12 +65,12 @@ export class RevisorDeCorrecciones {
   }
 
   /** Con el mes del lote abierto, su fecha; cerrado, hoy. Sin nada usado y abierto, se anula y se anota de nuevo. */
-  private async fechaDe(operador: Operador, lote: LoteCorregible): Promise<string> {
-    const { fechas, reloj } = this.dependencias;
+  private async fechaDe(operador: Operador, lote: LoteCorregible, hoy: string): Promise<string> {
+    const { fechas } = this.dependencias;
     const mesAbierto = (await fechas.primerDiaAbierto(operador, lote.fecha)) === null;
     if (mesAbierto && lote.sinUsar) {
       throw new LoteNoSePuedeCorregir('Nada de este lote se ha usado todavía: anúlelo y anótelo de nuevo.');
     }
-    return fechaDeAplicacion({ fechaDelLote: lote.fecha, hoy: await reloj.hoy(operador), mesAbierto });
+    return fechaDeAplicacion({ fechaDelLote: lote.fecha, hoy, mesAbierto });
   }
 }

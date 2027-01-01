@@ -9,11 +9,14 @@ import { ordenes } from './ordenes.tablas.js';
 
 type Cabecera = Omit<LoteCorregible, 'productos' | 'anotadoEn'> & { anotadoEn: Date | string };
 
-/** Nada de lo que dio ha salido: ninguna salida vigente de esos artículos desde que entraron. */
+/**
+ * Nada de lo que dio ha salido: ni una salida ni un traslado vigente de esos artículos, en ninguna bodega, desde que
+ * entraron. Lo trasladado ya impide anular el lote, así que tiene que poder corregirse.
+ */
 const SIN_USAR = sql`not exists (select 1 from produccion.productos_de_orden u
     join inventarios.movimientos e on e.id = u.movimiento_id
-    join inventarios.movimientos s on s.articulo_id = e.articulo_id and s.bodega_id = e.bodega_id and s.vigente
-   where u.orden_id = o.id and s.tipo = 'salida' and (s.fecha, s.secuencia) > (e.fecha, e.secuencia))`;
+    join inventarios.movimientos s on s.articulo_id = e.articulo_id and s.vigente
+   where u.orden_id = o.id and s.tipo in ('salida', 'traslado') and (s.fecha, s.secuencia) > (e.fecha, e.secuencia))`;
 
 async function cabecera(ordenId: string, bloquear: boolean): Promise<Cabecera | null> {
   const transaccion = transaccionEnCurso();

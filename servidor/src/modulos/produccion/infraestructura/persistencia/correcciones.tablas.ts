@@ -187,7 +187,11 @@ export const productosDeCorreccion = esquemaProduccion.table(
     }).onDelete('cascade'),
     unique('productos_de_correccion_unico').on(t.correccionId, t.productoDeOrdenId),
     index('productos_de_correccion_producto_idx').on(t.productoDeOrdenId),
-    check('productos_de_correccion_cantidad', sql`${t.cantidadCorrecta} > 0`),
+    // Cero solo en el producto que ya había salido todo dañado: se anota al aprobar porque puede cambiar de costo.
+    check(
+      'productos_de_correccion_cantidad',
+      sql`${t.cantidadCorrecta} > 0 or (${t.cantidadCorrecta} = 0 and ${t.cantidadAnterior} = 0)`,
+    ),
     politicaPorEmpresa(),
     politicaPorPadreConAlcance({
       padre: 'produccion.correcciones_de_peso',

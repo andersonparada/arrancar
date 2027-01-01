@@ -543,11 +543,18 @@ Migraciones: Inventarios `0052`, Producción `0010` y `0011`. Contabilidad, ning
 - La ficha solo calcula avisos y `huella` para quien ve todas las bodegas.
 - El reporte mira los permisos de la cuenta de quien pregunta (soporte no ve el grupo).
 
+**Correcciones de la revisión de PRO-PESO-A (2027-01-01).** Migraciones: Producción `0012` y Cultivos `0087`.
+- El corte semestral se mira entre el lote y hoy (J12) y se avisa si un faltante, retiro o donación ya se facturó (J7).
+- Sin ver todas las bodegas no viajan los avisos de conteos, ajustes ni facturas, tampoco los ya guardados.
+- La ficha dice la fecha del lote, los días, las correcciones anteriores y el peso original (O7).
+- Un traslado cuenta como uso; un corte todo dañado ya no impide aprobar; un lote de un producto muestra lo corregido.
+- El reporte conserva, como anuladas y sin efecto en costo, las correcciones de un lote que se anuló.
+- La corrección llega al costo del ciclo de lo ya aplicado a una siembra, también con el mes cerrado.
+
 **Pendiente** (para D2-7, D2-8 o una revisión):
 - Pantallas y listas por clase del cliente (`clases-de-documento.ts`, `clases-ofrecidas.ts`, `etiquetas.ts`), con el contador de pendientes en el menú.
 - No hay permiso `.exportar` propio: el grupo sale en el Excel de Inventarios con `correcciones-de-peso.ver` (O8 pedía además `.exportar`).
-- Aviso J7 de salida ya facturada por faltante; aviso J13 en la guía.
-- La ficha no muestra aún «peso original», número de correcciones ni días transcurridos (O7).
+- Aviso J13 en la guía.
 - Pruebas por agregar: conteos (O2 a O4), mes cerrado de punta a punta, lote hijo, boleta, RLS por empresa y bodega, concurrencia.
 - Opcionales de seguridad P1 a P5 sin hacer.
 - Revisión estricta de D2-1, D2-3 y D2-5, y `seguridad` sobre D2-2 y D2-3.

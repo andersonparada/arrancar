@@ -85,6 +85,13 @@
       "when": 1798790524221,
       "tag": "0011_d2_funciones_de_correcciones",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798792964372,
+      "tag": "0012_d2_cantidad_en_cero",
+      "breakpoints": true
     }
   ]
 }

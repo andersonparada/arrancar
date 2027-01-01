@@ -38,6 +38,7 @@ export interface RenglonGuardado {
   articuloId: string;
   nombre: string;
   unidadNombre: string;
+  cantidadOriginal: string;
   cantidadAnterior: string;
   cantidadCorrecta: string;
   diferenciaEnBase: string;
@@ -57,6 +58,8 @@ export interface CorreccionGuardada {
   creadoPor: string;
   creadoEn: string;
   loteAnotadoPor: string;
+  fechaDelLote: string;
+  correccionesAnteriores: number;
   fechaDeAplicacion: string | null;
   documentoDeInventarioId: string | null;
   resueltaPor: string | null;
@@ -79,7 +82,10 @@ export interface CorreccionPorAgregar {
   claveDeCaptura: string;
   huellaDeCaptura: string;
   loteAnotadoPor: string;
-  renglones: Omit<RenglonGuardado, 'articuloId' | 'nombre' | 'unidadNombre' | 'costoAnterior' | 'costoNuevo'>[];
+  renglones: Omit<
+    RenglonGuardado,
+    'articuloId' | 'nombre' | 'unidadNombre' | 'cantidadOriginal' | 'costoAnterior' | 'costoNuevo'
+  >[];
 }
 
 export interface RenglonAplicado {
