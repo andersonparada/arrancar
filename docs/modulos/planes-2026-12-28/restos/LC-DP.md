@@ -46,16 +46,23 @@ escribieron). Lo marcado «ESCALA» no se programa.
   mismo movimiento por las filas anteriores); para varias filas a la vez no se acepta «Banco» con Bancos activo ni «no le
   retuve».
 - A un corte, la factura o nota de crédito anulada después todavía cuenta, como en Cuentas por pagar.
-- Quitar un pago que la apertura ya había recogido devuelve la deuda a Proveedores contra «Apertura por regularizar». Para
-  Contabilidad esa baja es retroactiva: el libro no cuenta el pago quitado en ningún corte. **Revisa el contador.**
+- Quitar un pago que la apertura ya había recogido devuelve la deuda a Proveedores contra «Apertura por regularizar».
+  Para Contabilidad esa baja es retroactiva (el libro no cuenta el pago quitado en ningún corte) y la contraria va con la
+  fecha del inicio. **Revisa el contador.**
+- La baja de un pago (quitar, corregir o anular con «Nunca se pagó») lleva la fecha de ese pago, no la de hoy. Con el mes
+  cerrado cae en el primer día abierto desde ella, la misma que el pago que lo corrige si no se cambió la fecha, y los
+  cortes cerrados se explican con la conciliatoria de baja asentada después. El auxiliar sigue sin contar el pago
+  quitado en ningún corte.
+- La factura y el pago anteriores al inicio de la empresa, con la contabilidad iniciada desde la carga: la partida del
+  pago va con la fecha del inicio contra «Apertura por regularizar», con cualquier forma de pago (validación, caso 15).
+  Si la compra no tiene partida, el pago tampoco (caso 16).
 
 ### Pendientes
 
-- **Saldo equivocado:** una factura emitida y pagada antes del inicio de la empresa, registrada con la contabilidad ya
-  iniciada desde la carga, deja su partida de compra (fechada en el inicio) sin la del pago (`anterior_al_inicio`):
-  Proveedores queda con esa deuda en el Mayor y no en el auxiliar (la cuadratura lo muestra). Decide el contador.
-- Quitar un pago de un mes cerrado o ya recogido por la apertura: la contraria lleva la fecha de hoy y el auxiliar olvida
-  el pago en todos los cortes, así que las cuadraturas de los cortes anteriores muestran esa diferencia.
+- La devolución a Proveedores de la retención absorbida se sigue deshaciendo con la fecha de hoy (se asentó al anular la
+  factura): si entre la anulación y el día en que se quita el pago se cerró un mes, ese corte muestra la diferencia.
+- Si el mes del inicio ya cerró, la contraria de un pago recogido por la apertura cae en un mes posterior y los cortes
+  cerrados muestran la diferencia: las conciliatorias no cubren lo recogido.
 - La bandeja no pregunta qué pasó con el dinero de una nota de crédito sobre una factura pagada: la vista previa lo dice y
   esa nota se registra en el formulario.
 - Cliente: todas las pantallas, y que Cuentas por pagar no ofrezca facturas nuevas con la variable encendida (LC-DP-8).

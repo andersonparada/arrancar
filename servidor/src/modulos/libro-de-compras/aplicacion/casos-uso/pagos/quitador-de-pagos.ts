@@ -18,7 +18,11 @@ export interface BajaDePago {
   accion: 'quitar' | 'corregir' | 'anular';
 }
 
-/** Deja un pago anulado (con rastro) y revierte sus partidas; si venía de una aclaración, también la del pago aclarado. */
+/**
+ * Deja un pago anulado (con rastro) y revierte sus partidas; si venía de una aclaración, también la del pago aclarado. La
+ * baja de cada partida lleva la fecha de su pago, no la de hoy: el libro olvida el pago en todos los cortes y, con el mes
+ * cerrado, Contabilidad la lleva al primer día abierto desde esa fecha (como el pago que lo corrige) y la concilia.
+ */
 export class QuitadorDePagos {
   constructor(private readonly dependencias: DependenciasDelQuitador) {}
 
@@ -32,14 +36,15 @@ export class QuitadorDePagos {
       anterior: pago,
       motivo,
     });
-    const fecha = await reloj.hoy(operador);
-    const bajas = (await this.conSusAclarados(pago)).map((pagoId) => ({
+    const bajas = (await this.conSusAclarados(pago)).map(({ id: pagoId, fecha }) => ({
       ...{ pagoId, empresaId: operador.empresaId, documentoId: pago.documentoId, fecha },
     }));
+    // La devolución de lo absorbido se asentó al anular la factura, no al pagar: se deshace con la fecha de hoy.
+    const hoy = await reloj.hoy(operador);
     const revertida = await this.tieneReversionDeLoAbsorbido({ pago, motivo, accion });
     await publicadorEventos.publicar([
       ...bajas.map((baja) => new PagoDeCompraAnulado(baja)),
-      ...(revertida ? bajas.map((baja) => new RetencionAbsorbidaAnulada(baja)) : []),
+      ...(revertida ? bajas.map((baja) => new RetencionAbsorbidaAnulada({ ...baja, fecha: hoy })) : []),
     ]);
   }
 
@@ -53,9 +58,9 @@ export class QuitadorDePagos {
   }
 
   /** El pago y, si es una aclaración, los que aclaró: cada uno tiene su partida. */
-  private async conSusAclarados(pago: PagoGuardado): Promise<string[]> {
-    if (!pago.esAclaracion || pago.corrigeAId === null) return [pago.id];
+  private async conSusAclarados(pago: PagoGuardado): Promise<PagoGuardado[]> {
+    if (!pago.esAclaracion || pago.corrigeAId === null) return [pago];
     const aclarado = await this.dependencias.pagos.buscar(pago.corrigeAId);
-    return aclarado ? [pago.id, ...(await this.conSusAclarados(aclarado))] : [pago.id];
+    return aclarado ? [pago, ...(await this.conSusAclarados(aclarado))] : [pago];
   }
 }

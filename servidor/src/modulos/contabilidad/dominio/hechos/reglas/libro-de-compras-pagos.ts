@@ -69,30 +69,42 @@ const glosaDelPago = (datos: Pago) =>
 const origenDelPago = (pagoId: string) => ({ modulo: RECURSO_DE_PAGOS_DE_COMPRA, documentoId: pagoId });
 
 /**
+ * La factura y el pago anteriores al inicio de la empresa, cuando la compra se asienta igual en él (contabilidad iniciada
+ * desde la carga): el pago también, o Proveedores quedaría debiendo lo ya pagado (LC-DP, caso 15).
+ */
+function pagadaAntesDelInicio(datos: Pago, { inicioDeLaEmpresa, fechaDeInicio }: ContextoDeReglas): string | null {
+  if (inicioDeLaEmpresa === null || inicioDeLaEmpresa < fechaDeInicio) return null;
+  const antes = datos.fecha < inicioDeLaEmpresa && datos.fechaDeEmision < inicioDeLaEmpresa;
+  return antes ? inicioDeLaEmpresa : null;
+}
+
+function partidaDelPago(datos: Pago, contexto: ContextoDeReglas): PartidaPlanificada {
+  const ladoDeuda: Lado = datos.sentido === 'pago' ? 'debe' : 'haber';
+  const ladoDinero = opuesto(ladoDeuda);
+  const deuda = deLaDeuda(datos, ladoDeuda);
+  const comun = { glosa: glosaDelPago(datos), origen: origenDelPago(datos.pagoId) };
+  const apertura = { rol: 'apertura_por_regularizar' as const, ...en(ladoDinero, datos.montoCentavos) };
+  const alInicio = pagadaAntesDelInicio(datos, contexto);
+  if (alInicio) return { ...comun, fechaDelHecho: alInicio, lineas: [...deuda, apertura] };
+  return {
+    ...comun,
+    fechaDelHecho: datos.fecha,
+    lineas: [...deuda, { ...cuentaDelDinero(datos, contexto), ...en(ladoDinero, datos.montoCentavos) }],
+    lineasSiLlegaTarde: [...deuda, apertura],
+    ...segunElMovimiento(datos, ladoDinero),
+  };
+}
+
+/**
  * Un pago de una compra ya registrada (D Proveedores / H lo que pagó) o su devolución (al revés). Siempre es una partida
- * aparte de la compra, aunque sean del mismo día. Lo anterior al inicio que llega tarde va contra la apertura.
+ * aparte de la compra, aunque sean del mismo día. Lo anterior al inicio que llega tarde, o cuya compra se asienta en el
+ * inicio, va contra la apertura.
  */
 export class ReglaDePagoDeCompra implements ReglaDeHecho {
   readonly nombres = ['libro-de-compras.pago_registrado'] as const;
 
   planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
-    const datos = datosDelEvento<Pago>(evento);
-    const ladoDeuda: Lado = datos.sentido === 'pago' ? 'debe' : 'haber';
-    const ladoDinero = opuesto(ladoDeuda);
-    const deuda = deLaDeuda(datos, ladoDeuda);
-    const dinero = { ...cuentaDelDinero(datos, contexto), ...en(ladoDinero, datos.montoCentavos) };
-    const apertura = { rol: 'apertura_por_regularizar' as const, ...en(ladoDinero, datos.montoCentavos) };
-    return {
-      tipo: 'partida',
-      partida: {
-        fechaDelHecho: datos.fecha,
-        glosa: glosaDelPago(datos),
-        origen: origenDelPago(datos.pagoId),
-        lineas: [...deuda, dinero],
-        lineasSiLlegaTarde: [...deuda, apertura],
-        ...segunElMovimiento(datos, ladoDinero),
-      },
-    };
+    return { tipo: 'partida', partida: partidaDelPago(datosDelEvento<Pago>(evento), contexto) };
   }
 }
 

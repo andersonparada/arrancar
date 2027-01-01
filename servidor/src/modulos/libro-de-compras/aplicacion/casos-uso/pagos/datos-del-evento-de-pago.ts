@@ -18,6 +18,7 @@ export function datosDelEvento(operador: Operador, { pago, documento, movimiento
     proveedorId: documento.proveedorId,
     serie: documento.serie,
     numero: documento.numero,
+    fechaDeEmision: documento.fechaEmision,
     sentido: pago.sentido,
     forma: pago.forma,
     fecha: pago.fecha,

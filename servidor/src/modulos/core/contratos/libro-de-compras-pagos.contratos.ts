@@ -7,6 +7,8 @@ export interface DatosDePagoDeCompra {
   proveedorId: string;
   serie: string | null;
   numero: string;
+  /** `AAAA-MM-DD`: la emisión de la factura, que dice si su partida se asentó en el inicio de la empresa. */
+  fechaDeEmision: string;
   sentido: 'pago' | 'devolucion';
   forma: 'efectivo' | 'banco' | 'propietario' | 'por_aclarar' | 'contador';
   /** `AAAA-MM-DD`: el día en que se entregó o se recibió el dinero. */
@@ -27,7 +29,7 @@ export interface DatosDeBajaDePagoDeCompra {
   pagoId: string;
   empresaId: string;
   documentoId: string;
-  /** La fecha contable de la baja (hoy en la zona de la empresa). */
+  /** Desde qué día cuenta la baja: el del pago que se quita (la de la devolución de lo absorbido, hoy). */
   fecha: string;
 }
 
