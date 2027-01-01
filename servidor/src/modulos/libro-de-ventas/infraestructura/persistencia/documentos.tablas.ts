@@ -76,6 +76,8 @@ export const documentos = esquemaLibroDeVentas.table(
     moduloDeOrigen: text().$type<DestinoDeDocumentoDeVenta>(),
     /** Cubre ventas ya anotadas sin factura (VCJ-9): no le falta cobro que aclarar y no se elimina. */
     ligaVentas: boolean().notNull().default(false),
+    /** Se registró con su mes ya cerrado en Contabilidad: el primer día abierto, donde quedó la partida. */
+    partidaEn: date(),
     procesadoEnDestinoEn: timestamp({ withTimezone: true }),
     muestraEnReportesSat: boolean().notNull().default(true),
     moneda: char({ length: 3 })

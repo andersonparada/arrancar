@@ -1,5 +1,5 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import { formatearFecha, formatearMonto, formatearNit } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto, formatearNit, formatearMes } from '@/modulos/core/utilidades/formato';
 import type {
   DocumentoEnLista,
   EstadoDeDocumento,
@@ -122,4 +122,17 @@ export function totalesConValor(ficha: FichaDeDocumento): { etiqueta: string; va
     { etiqueta: 'Otros impuestos', valor: totales.otrosImpuestos },
   ];
   return columnas.filter(({ valor }) => Number(valor) !== 0);
+}
+
+/** Lo que la ficha sigue diciendo del documento registrado con su mes ya cerrado; `null` si no fue así. */
+export function notaDeMesCerrado({
+  fechaEmision,
+  partidaEn,
+}: {
+  fechaEmision: string;
+  partidaEn?: string | null;
+}): string | null {
+  if (!partidaEn) return null;
+  const mes = (fecha: string) => formatearMes(fecha).split(' ')[0];
+  return `Registrada con ${mes(fechaEmision)} ya cerrado. Su partida está en ${mes(partidaEn)}.`;
 }

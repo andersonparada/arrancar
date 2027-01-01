@@ -7,6 +7,8 @@ export interface TiposDelRegimen {
   motivoSinTipos: string | null;
   /** Por cada código que no cabe pero se admite confirmándolo. */
   avisos: Record<string, string>;
+  /** El mes de la fecha ya cerró en Contabilidad: se pide confirmar antes de registrar. */
+  avisoDeMesCerrado?: string;
 }
 
 export class ApiTiposDelRegimen {

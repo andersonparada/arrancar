@@ -1,3 +1,4 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { DocumentoDeVenta } from '../../../dominio/documento-de-venta.js';
 import type { LiquidacionDeDocumento } from '../../../dominio/liquidacion/liquidacion-de-documento.js';
@@ -5,8 +6,9 @@ import type { RepositorioDeDocumentosDeVenta } from '../../puertos/puertos-de-do
 import type { EnlaceConLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
 import type { RetencionesAlRegistrar, RetencionesPreparadas } from '../retenciones/retenciones-al-registrar.js';
 import type { LiquidacionesDelDocumento } from './liquidaciones-del-documento.js';
+import { partidaDeUnMesCerrado, type DependenciasDelMesCerrado } from './mes-cerrado-en-contabilidad.js';
 
-interface Dependencias {
+interface Dependencias extends DependenciasDelMesCerrado {
   repositorio: RepositorioDeDocumentosDeVenta;
   bandeja: EnlaceConLaBandeja;
   retencionesAlRegistrar: RetencionesAlRegistrar;
@@ -41,6 +43,12 @@ export class GuardadoDelDocumento {
     await this.auditarLaConfirmacion(documento.id, tipoFueraDelRegimen);
     const { motivoDelMesDeclarado: mes } = preparado;
     await this.auditarLaConfirmacion(documento.id, mes ? `mes_declarado: ${mes}` : null);
+  }
+
+  /** Con el mes ya cerrado en Contabilidad, la ficha dirá siempre dónde quedó la partida. */
+  async anotarElMesCerrado(documento: DocumentoDeVenta, operador: Operador): Promise<void> {
+    const partidaEn = await partidaDeUnMesCerrado(this.dependencias, operador, documento.fechaEmision);
+    if (partidaEn) await this.dependencias.repositorio.marcarPartidaEn(documento.id, partidaEn);
   }
 
   /** Un documento con FEL deja `registrado` la fila de la bandeja de la SAT con esa autorización, si la hay. */

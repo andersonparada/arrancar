@@ -91,6 +91,7 @@ function encabezadoDe(fila: FilaDeDocumento) {
     facturaAnterior: facturaAnteriorDe(fila),
     deUnaVenta: fila.moduloDeOrigen !== null,
     ligaVentas: fila.ligaVentas,
+    partidaEn: fila.partidaEn,
     moneda: fila.moneda,
     observaciones: fila.observaciones,
     totales: totalesDe(fila),

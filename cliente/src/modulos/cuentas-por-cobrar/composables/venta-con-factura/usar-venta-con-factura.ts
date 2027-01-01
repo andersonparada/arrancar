@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { confirmarElMesCerrado } from '@/modulos/core/utilidades/confirmar-mes-cerrado';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiVentas, type Venta, type VentaConFacturaPedida, type VentaPedida } from '../../servicios/ventas.api';
@@ -185,6 +186,7 @@ async function confirmarYRegistrar(
     enMonto: formatearMonto,
     puedeEstarAnotada,
   });
+  if (!(await confirmarElMesCerrado(tipo.avisoDeMesCerrado))) return;
   const pregunta = preguntaDeRegistro(factura.value.tipoDte, tipo.aviso, mensaje);
   if (!(await usarAvisos().confirmar(pregunta))) return;
   await cobro.cobrar({

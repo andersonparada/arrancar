@@ -9,6 +9,7 @@ import {
   textoDeEstado,
   tonoDeEstado,
   totalesConValor,
+  notaDeMesCerrado,
 } from './detalles-de-documento';
 import { documentoEnLista, fichaDeDocumento } from './documentos.soporte';
 
@@ -109,5 +110,14 @@ describe('ficha de un documento', () => {
 
   it('la línea dice si es bien o servicio y su clase fiscal', () => {
     expect(clasificacionDeLinea(fichaDeDocumento().lineas[0]!)).toBe('Bien · Gravada (con IVA)');
+  });
+});
+
+describe('la nota del documento registrado con su mes cerrado', () => {
+  it('dice qué mes estaba cerrado y dónde quedó la partida', () => {
+    expect(notaDeMesCerrado({ fechaEmision: '2026-12-20', partidaEn: '2027-01-01' })).toBe(
+      'Registrada con diciembre ya cerrado. Su partida está en enero.',
+    );
+    expect(notaDeMesCerrado({ fechaEmision: '2026-12-20', partidaEn: null })).toBeNull();
   });
 });

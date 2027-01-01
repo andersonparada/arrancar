@@ -1,5 +1,6 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { confirmarElMesCerrado } from '@/modulos/core/utilidades/confirmar-mes-cerrado';
 import type { TipoDeDocumento } from '../../servicios/documentos.api';
 import { apiTiposDelRegimen, type TiposDelRegimen } from '../../servicios/tipos-del-regimen';
 import { conTipo, type EdicionDeDocumento } from './edicion-de-documento';
@@ -45,7 +46,8 @@ export function usarTiposDelRegistro(edicion: EdicionDeDocumento) {
     opciones: computed(() => opcionesSegunRegimen(tipos.value)),
     motivo: computed(() => tipos.value?.motivoSinTipos ?? null),
     aviso,
-    confirmar: () => confirmarElTipo(aviso.value),
+    confirmar: async () =>
+      (await confirmarElMesCerrado(tipos.value?.avisoDeMesCerrado)) && confirmarElTipo(aviso.value),
     elegir(tipo: TipoDeDocumento): void {
       aMano.value = true;
       Object.assign(edicion, conTipo(edicion, tipo));

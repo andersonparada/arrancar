@@ -1,3 +1,4 @@
+import { confirmarElMesCerrado } from '@/modulos/core/utilidades/confirmar-mes-cerrado';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import type { Venta } from '../../servicios/ventas.api';
 import type { VentaLigadaSinAcceso } from '../../servicios/tipos-de-venta-con-factura';
@@ -58,7 +59,8 @@ export function usarLigaEnElFormulario(formulario: Formulario, envio: Envio) {
     clienteId: () => formulario.cliente.cliente.value?.id ?? null,
     donde: () => ({ cajaId: formulario.puesto.cajaId.value ?? '', tipoConfirmado: !!formulario.tipo.aviso }),
     enlace: envio.enlace,
-    confirmarElTipo: () => confirmarElTipo(formulario),
+    confirmarElTipo: async () =>
+      (await confirmarElMesCerrado(formulario.tipo.avisoDeMesCerrado)) && confirmarElTipo(formulario),
     repetir: () => envio.cobro.cobrar(datosDelCobro(formulario)),
     alLigar: (registrada) => despuesDeLigar(formulario, envio, registrada),
   });

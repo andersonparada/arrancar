@@ -47,6 +47,8 @@ export interface TiposDeFactura {
   motivoSinTipos: string | null;
   /** Por cada tipo que no cabe pero se admite confirmándolo. */
   avisos: Partial<Record<TipoDeFactura, string>>;
+  /** El mes de la fecha ya cerró en Contabilidad: se pide confirmar antes de registrar. */
+  avisoDeMesCerrado?: string;
 }
 
 /** Lo que responde ligar una venta de una caja que quien factura no puede abrir. */

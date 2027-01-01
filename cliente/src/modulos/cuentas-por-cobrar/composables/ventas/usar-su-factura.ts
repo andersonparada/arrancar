@@ -1,3 +1,4 @@
+import { confirmarElMesCerrado } from '@/modulos/core/utilidades/confirmar-mes-cerrado';
 import { computed, reactive, ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
@@ -56,7 +57,8 @@ export function usarSuFactura(venta: () => Venta, alGuardar: () => void) {
   const falta = computed(() => faltaDeSuFactura(escrito.factura.value, escrito.porLigar.value, escrito.conElMes()));
 
   async function guardar(): Promise<void> {
-    if (falta.value || enviando.value || !(await confirmarElTipo(tipo.aviso))) return;
+    if (falta.value || enviando.value || !(await confirmarElMesCerrado(tipo.avisoDeMesCerrado))) return;
+    if (!(await confirmarElTipo(tipo.aviso))) return;
     const datos = datosDeSuFactura(escrito.factura.value, escrito.conElMes());
     await enviar(async () => {
       await registrar(venta().id, { ...datos, ...(tipo.aviso && { tipoConfirmado: true }) }, escrito.escogido);
