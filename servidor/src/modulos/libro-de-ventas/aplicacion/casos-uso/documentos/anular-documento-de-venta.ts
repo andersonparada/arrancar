@@ -34,7 +34,7 @@ import {
 import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
 import type { VentasAnotadas } from '../../puertos/puertos-de-ligas.js';
-import { LigaNoValida } from '../../../dominio/liga-con-ventas.js';
+import { LigaNoValida, NO_SE_PUEDE_SOLTAR } from '../../../dominio/liga-con-ventas.js';
 
 /** La anulación pedida, con la causa y el motivo ya validados y la fecha de la SAT si la hay. */
 interface BajaPedida {
@@ -159,7 +159,7 @@ export class AnularDocumentoDeVenta {
   /** Sin Ventas y cobros las ventas ligadas seguirían con factura. */
   private async exigirQueSePuedaSoltar(operador: Operador, { hechos }: DocumentoGuardadoDeVenta): Promise<void> {
     if (!hechos.ligaVentas || (await this.dependencias.ventasAnotadas.activo(operador))) return;
-    throw new LigaNoValida('Active Ventas y cobros para anularla: cubre ventas anotadas allí.');
+    throw new LigaNoValida(NO_SE_PUEDE_SOLTAR);
   }
 
   /** Escribe la contrapartida de la liquidación del documento (§24.10-L6); sin elección, lo recibido queda «por clasificar». */

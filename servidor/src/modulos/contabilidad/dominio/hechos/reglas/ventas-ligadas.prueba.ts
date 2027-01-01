@@ -66,6 +66,17 @@ describe('la factura que cubre ventas ya anotadas sin factura', () => {
     expect(planear(900, dos).tipo).toBe('sin_regla');
   });
 
+  it('de un combo cuenta el IVA pendiente una sola vez', () => {
+    const lineas = [
+      { ...linea, tipo: 'combo', totalCentavos: 10_000 },
+      { ...linea, totalCentavos: 10_000, esComponenteDeCombo: true },
+    ];
+
+    const plan = planear(1_071, [venta(10_000, { lineas })]);
+
+    expect(JSON.stringify(plan)).toContain('IVA pendiente de las ventas: Q10.71');
+  });
+
   it('una venta que no tiene partida propia deja la factura a la vista', () => {
     const conTarjeta = [venta(10_000, { pagos: [{ destinoDelDinero: 'por_liquidar', cobroId: null }] })];
 

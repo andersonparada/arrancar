@@ -6,8 +6,9 @@ import type { VentaLigada } from '../../../../../core/contratos/cuentas-por-cobr
 import { VentaNoSePuedeLigar } from '../../../../dominio/liga-de-factura.js';
 import type { BuscarVentasPorLigar } from '../../../casos-uso/ligas/buscar-ventas-por-ligar.js';
 import type { PrepararLiga } from '../../../casos-uso/ligas/preparar-liga.js';
-import type { SolicitudDeVentaConFactura } from '../../../dto/venta-con-factura.dto.js';
+import type { SolicitudDeVentaConFactura, VentaLigadaSinAcceso } from '../../../dto/venta-con-factura.dto.js';
 import type { OrdenesDeFactura } from '../../../puertos/puertos-de-facturas.js';
+import type { RepositorioDeLigas } from '../../../puertos/puertos-de-ligas.js';
 
 const MAXIMO_EN_LA_PREGUNTA = 10;
 const YA_ANOTADA = 'La mercadería y el pago ya se anotaron; no se vuelven a registrar.';
@@ -21,12 +22,17 @@ export interface DependenciasDeLaLigaDesdeLaVenta {
   buscarPorLigar: BuscarVentasPorLigar;
   prepararLiga: PrepararLiga;
   facturas: Pick<OrdenesDeFactura, 'registrar'>;
+  ligas: Pick<RepositorioDeLigas, 'visibles'>;
 }
 
-/** Los renglones de la factura salen de lo vendido, juntos por concepto y clase fiscal. */
+/** La primera venta ligada; `sinAcceso` viene si quien factura no la puede abrir. */
+export type VentaRecienLigada = Omit<VentaLigadaSinAcceso, 'sinAcceso'> & { visible: boolean };
+
+/** Los renglones de la factura salen de lo vendido, juntos por concepto y clase fiscal; de un combo, sus componentes. */
 function lineasDe(ventas: readonly VentaLigada[]): FacturaDeUnaVenta['lineas'] {
   const juntas = new Map<string, FacturaDeUnaVenta['lineas'][number]>();
-  for (const linea of ventas.flatMap((venta) => venta.lineas)) {
+  // La línea del combo repite el total que ya reparten sus componentes.
+  for (const linea of ventas.flatMap((venta) => venta.lineas).filter(({ tipo }) => tipo !== 'combo')) {
     const { conceptoDeIngresoId, claseFiscal, totalCentavos } = linea;
     if (!conceptoDeIngresoId) {
       throw new VentaNoSePuedeLigar('La venta no dice el concepto de ingreso: registre la factura en el Libro.');
@@ -66,7 +72,7 @@ export class LigaDesdeLaVenta {
   }
 
   /** «Sí»: anota la factura en el libro ligada a esas ventas; no crea venta, cobro ni salida. */
-  async ligar(operador: Operador, factura: SolicitudDeVentaConFactura): Promise<{ ventaId: string; avisos: string[] }> {
+  async ligar(operador: Operador, factura: SolicitudDeVentaConFactura): Promise<VentaRecienLigada> {
     const ventaIds = factura.ventasAnotadas!;
     const { clienteId, fechaDeEmision: fecha } = factura;
     const { ventas } = await this.dependencias.prepararLiga.ejecutar(operador, { ventaIds, clienteId, fecha });
@@ -83,6 +89,9 @@ export class LigaDesdeLaVenta {
       lineas: lineasDe(ventas),
       ventasAnotadas: ventaIds,
     });
-    return { ventaId: ventas[0]!.ventaId, avisos: [YA_ANOTADA, ...registrada.avisos] };
+    const { ventaId: id, numero } = ventas[0]!;
+    const visible = (await this.dependencias.ligas.visibles([id])).has(id);
+    const avisos = [YA_ANOTADA, ...registrada.avisos];
+    return { id, numero, documentoDeLibroId: registrada.documentoId, visible, avisos };
   }
 }

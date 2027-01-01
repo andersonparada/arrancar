@@ -75,6 +75,15 @@ describe('la factura de una venta ya anotada sin factura', () => {
     await expect(registrar()).resolves.toBeDefined();
   });
 
+  it('el IVA de una venta con combo se cuenta una sola vez: sin aviso de diferencia', async () => {
+    const linea = ventaLigada().lineas[0]!;
+    const venta = hallar(ventaLigada({ lineas: [{ ...linea, tipo: 'combo' }, linea] }));
+
+    const { avisos } = await registrar({ ventasAnotadas: [venta.ventaId] });
+
+    expect(avisos.join(' ')).not.toContain('no coincide');
+  });
+
   it('un mes anterior sin venta ligada pide motivo', async () => {
     await expect(registrar({ fechaDelImpuesto: '2026-02-10' })).rejects.toMatchObject({
       codigo: 'mes_del_impuesto_no_valido',

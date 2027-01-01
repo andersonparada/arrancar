@@ -19,6 +19,7 @@ export function casosParaLigar() {
   return {
     buscarPorLigar: new BuscarVentasPorLigar({ guardia, ligas, plazo: new PlazoParaLigarEnConfiguracion() }),
     prepararLiga: new PrepararLiga({ guardia, ligas, paraVender: new ConsultasParaVenderDrizzle() }),
+    ligas,
   };
 }
 

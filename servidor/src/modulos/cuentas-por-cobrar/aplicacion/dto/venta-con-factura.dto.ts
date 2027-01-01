@@ -23,6 +23,15 @@ export interface FacturaEscrita {
   motivoDelImpuesto?: string | null;
 }
 
+/** Lo único que se responde al ligar una venta que quien factura no puede abrir (la de otra caja). */
+export interface VentaLigadaSinAcceso {
+  id: string;
+  numero: string;
+  documentoDeLibroId: string;
+  sinAcceso: true;
+  avisos: string[];
+}
+
 /** La venta de lo que ampara esa factura: cliente, líneas con su precio, condición y pagos. */
 export type SolicitudDeVentaConFactura = FacturaEscrita &
   Pick<

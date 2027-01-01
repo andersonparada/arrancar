@@ -7,7 +7,7 @@ import type { DependenciasDeLaLigaDesdeLaVenta } from './liga-desde-la-venta.js'
 
 /** Lo que además usa la venta con factura hecha en otro sistema (VCJ-9). */
 export type DependenciasDeVentasConFactura = DependenciasDeVentas &
-  Pick<DependenciasDeLaLigaDesdeLaVenta, 'buscarPorLigar' | 'prepararLiga'> & {
+  Pick<DependenciasDeLaLigaDesdeLaVenta, 'buscarPorLigar' | 'prepararLiga' | 'ligas'> & {
     certificaciones: CertificacionesDeVentas;
     formasDeFactura: FormasDeFactura;
     facturas: OrdenesDeFactura;

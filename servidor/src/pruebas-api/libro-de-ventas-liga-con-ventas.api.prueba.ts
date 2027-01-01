@@ -15,7 +15,9 @@ import {
   type EscenarioConFactura,
 } from './ventas-con-factura.soporte.js';
 import { vender } from './ventas-vcj8.soporte.js';
+import { P } from './ventas-y-cobros.soporte.js';
 
+const CAJAS = `/api/${P}/cajas`;
 const entorno = usarEntornoApi();
 let e: EscenarioConFactura;
 let conceptoId: string;
@@ -136,7 +138,72 @@ describe('ligar la factura con la venta fiada', () => {
   });
 });
 
+/** El pedido de «Venta con factura» de un quintal pagado de contado. */
+const pedidoDeUnQuintal = (cambios: Record<string, unknown> = {}) =>
+  conFactura(e, {
+    total: '112.00',
+    condicion: 'contado',
+    pagos: [{ medioId: e.medios.efectivo, monto: '112.00' }],
+    lineas: [{ productoId: e.productoId, cantidad: '1', precioUnitario: '112.00' }],
+    ...cambios,
+  });
+
+/**
+ * Pasa a Sofía a otra caja y le deja transcribir. Va por la base porque otro inicio de sesión pasa el límite de diez por
+ * minuto del archivo.
+ */
+async function personaDeOtraCaja() {
+  const caja = await e.dueno.post(CAJAS, { nombre: 'Caja dos', localidadId: null, bodegaId: null, activa: true });
+  expect(caja.estado, JSON.stringify(caja.cuerpo)).toBe(201);
+  const { id } = (await e.sinTranscribir.get('/api/sesion')).cuerpo.usuario;
+  await comoPropietario(
+    `insert into core.rol_permisos (rol_id, permiso)
+     select rol_id, $2 from core.usuario_roles where usuario_id = $1`,
+    [id, `${P}.dte.transcribir`],
+  );
+  await comoPropietario('update cuentas_por_cobrar.accesos_a_cajas set caja_id = $2 where usuario_id = $1', [
+    id,
+    caja.cuerpo.id,
+  ]);
+  await comoPropietario(
+    'insert into empresas.accesos_a_localidades (empresa_id, usuario_id, localidad_id) values ($1, $2, $3)',
+    [e.cuenta.empresaId, id, e.localidadId],
+  );
+  return { cliente: e.sinTranscribir, cajaId: caja.cuerpo.id as string };
+}
+
 describe('«Venta con factura» de una venta ya anotada', () => {
+  it('de una caja que quien factura no ve, liga y responde solo número, id y documento', async () => {
+    const sofia = await personaDeOtraCaja();
+    for (const fiada of [false, true]) {
+      const venta = await unQuintal(fiada);
+      const pedido = pedidoDeUnQuintal({ cajaId: sofia.cajaId, ventasAnotadas: [venta.id] });
+
+      const ligada = await sofia.cliente.post(REGISTRAR_CON_FACTURA, pedido);
+
+      expect(ligada.estado, JSON.stringify(ligada.cuerpo)).toBe(201);
+      expect(ligada.cuerpo).toMatchObject({ id: venta.id, sinAcceso: true, documentoDeLibroId: expect.any(String) });
+      expect(ligada.cuerpo.lineas).toBeUndefined();
+      expect(await regularizacionesDe(venta.id)).toEqual([{ vigente: true }]);
+    }
+  });
+
+  it('con «es otra venta» la registra y lo deja en la auditoría', async () => {
+    const anotada = await unQuintal(false);
+    const pedido = pedidoDeUnQuintal({ esOtraVenta: true });
+
+    const otra = await e.dueno.post(REGISTRAR_CON_FACTURA, pedido);
+
+    expect(otra.estado, JSON.stringify(otra.cuerpo)).toBe(201);
+    expect(otra.cuerpo.id).not.toBe(anotada.id);
+    const motivos = await comoPropietario<{ motivo: string }>(
+      `select a.motivo from core.auditoria a join libro_de_ventas.documentos d on d.id::text = a.registro_id::text
+       where d.autorizacion_fel = $1`,
+      [pedido.autorizacion],
+    );
+    expect(motivos.map(({ motivo }) => motivo)).toContainEqual(expect.stringMatching(/^es_otra_venta/));
+  });
+
   it('pregunta antes de mover la bodega y, con «sí», no crea otra venta', async () => {
     const venta = await unQuintal(false);
     const existencia = await existenciaDe(e.articuloId);

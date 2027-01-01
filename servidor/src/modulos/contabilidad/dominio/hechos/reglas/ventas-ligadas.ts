@@ -14,9 +14,15 @@ type Ligadas = NonNullable<Registrado['regulariza']>['ventas'];
 /** Los centavos que admite de redondeo la factura frente a sus ventas: los del libro más uno por venta (contador). */
 const tolerancia = (lineas: number, ventas: number): number => Math.max(5, lineas) + ventas;
 
+/** La línea del combo repite el total de sus componentes: se cuenta una sola vez. */
+const sinLineaDeCombo = (venta: Ligadas[number]) => ({
+  ...venta,
+  lineas: venta.lineas.filter(({ tipo }) => tipo !== 'combo'),
+});
+
 const ivaPendiente = (ventas: Ligadas): number =>
   ventas
-    .flatMap((venta) => ingresosSinFactura(venta, 'haber'))
+    .flatMap((venta) => ingresosSinFactura(sinLineaDeCombo(venta), 'haber'))
     .filter(({ rol }) => rol === 'iva_pendiente_de_documentar')
     .reduce((suma, { haber }) => suma + haber, 0);
 

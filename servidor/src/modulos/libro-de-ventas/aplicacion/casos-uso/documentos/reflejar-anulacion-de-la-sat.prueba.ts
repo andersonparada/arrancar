@@ -6,6 +6,7 @@ import {
   solicitudDeVenta,
   type EscenarioDeVentas,
 } from '../../../pruebas/escenario-de-ventas.soporte.js';
+import { ventaLigada } from '../../../pruebas/ventas-anotadas.soporte.js';
 
 let e: EscenarioDeVentas;
 
@@ -93,6 +94,26 @@ describe('reflejar la anulación de la SAT', () => {
     await expect(e.reflejarAnulacion.ejecutar(e.operador, { documentoId: documento.id })).rejects.toMatchObject({
       codigo: 'documento_ya_anulado',
     });
+  });
+
+  it('la que cubre ventas anotadas no se refleja: no habría quién suelte la liga', async () => {
+    e.destinos.activosDeLaCuenta = ['cuentas-por-cobrar'];
+    const venta = ventaLigada();
+    e.ventasAnotadas.preparada = { ventas: [venta], cargoIds: ['cargo'], serviciosSinCobrar: false };
+    const { documento } = await e.registrar.ejecutar(
+      e.operador,
+      solicitudDeVenta({
+        ...{ tipoDte: 'FACT', autorizacionFel: AUTORIZACION, ventasAnotadas: [venta.ventaId] },
+        motivoDelImpuesto: 'Así se declara',
+      }),
+    );
+    e.destinos.activosDeLaCuenta = [];
+    await bandejaConLaAnulacion();
+
+    await expect(e.reflejarAnulacion.ejecutar(e.operador, { documentoId: documento.id })).rejects.toMatchObject({
+      codigo: 'liga_no_valida',
+    });
+    expect(e.auditoria.entradas.map(({ accion }) => accion)).not.toContain('anular');
   });
 
   it('la anulación de la SAT no puede ser anterior a la emisión ni futura', async () => {

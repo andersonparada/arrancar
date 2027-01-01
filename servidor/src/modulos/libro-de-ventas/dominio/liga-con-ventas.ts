@@ -11,6 +11,8 @@ export class LigaNoValida extends ReglaDeNegocioInfringida {
   readonly codigo = 'liga_no_valida';
 }
 
+export const NO_SE_PUEDE_SOLTAR = 'Active Ventas y cobros para anularla: cubre ventas anotadas allí.';
+
 export class MesDelImpuestoNoValido extends ReglaDeNegocioInfringida {
   readonly codigo = 'mes_del_impuesto_no_valido';
 }
@@ -99,10 +101,13 @@ export function ivaPendienteDe(ventas: readonly VentaLigada[]): number {
   return ventas.reduce((suma, { inscrita, regimenIva, lineas }) => {
     const conIva = inscrita && regimenIva === 'general';
     const { ivaCentavos } = sinIvaPorLlave(
-      lineas.map(({ totalCentavos, claseFiscal }) => ({
-        ...{ llave: '', totalCentavos },
-        gravado: conIva && claseFiscal === 'gravada',
-      })),
+      // La línea del combo repite el total de sus componentes: se cuenta una sola vez.
+      lineas
+        .filter(({ tipo }) => tipo !== 'combo')
+        .map(({ totalCentavos, claseFiscal }) => ({
+          ...{ llave: '', totalCentavos },
+          gravado: conIva && claseFiscal === 'gravada',
+        })),
     );
     return suma + ivaCentavos;
   }, 0);
