@@ -17,11 +17,12 @@ export interface LoteAnotado {
   pendiente: boolean;
   /** Lo usado; `unidadId` es la de la bodega. */
   consumos: { articuloId: string; unidadId: string; usada: string; esBase: boolean }[];
-  /** `buena` y `danada`, como se anotaron; `enBase`, las dos juntas según el kardex. */
+  /** `buena` y `danada`, como se anotaron, en `unidadId`; `enBase`, las dos juntas según el kardex. */
   productos: {
     articuloId: string;
     nombre: string;
     unidad: string;
+    unidadId: string;
     buena: string;
     danada: string;
     enBase: string;

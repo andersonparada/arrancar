@@ -1,3 +1,4 @@
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { LoteRendido, ProductoRendido } from '../../../dominio/reportes/rendimiento-de-lote.js';
 import { aDiezmilesimas } from '../../../dominio/reportes/reporte.js';
@@ -31,7 +32,6 @@ const pedidosDe = (lote: LoteAnotado): RenglonDeReporte[] => [
   ...lote.consumos.map(usado),
   ...lote.productos.map(salido),
   ...[lote.materiaId, ...lote.enLaReceta].map((id) => muestra(id)),
-  ...(lote.principal ? [muestra(lote.principal.articuloId, lote.principal.unidadId)] : []),
 ];
 
 type Medir = (renglon: RenglonDeReporte) => Medida;
@@ -53,13 +53,24 @@ function normalDe(lote: LoteAnotado, medir: Medir, enPeso: boolean): number | nu
   return lote.normal === null || recetaEnPeso !== enPeso ? null : Number(lote.normal);
 }
 
-function principalDe({ principal, productos }: LoteAnotado, medir: Medir): LoteRendido['principal'] {
-  if (!principal) return null;
-  const { articuloId, unidadId, nombre, unidad } = principal;
-  const deUna = medir(muestra(articuloId, unidadId)).enBase;
-  const enBase = productos.find((p) => p.articuloId === articuloId)?.enBase ?? '0';
-  // En la unidad de la receta, aunque el lote se haya anotado en otra.
-  return { nombre, unidad, salio: Math.round((aDiezmilesimas(enBase) * MUESTRA * 10_000) / deUna) };
+/** La muestra para pasar a la unidad de la receta un principal que se anotó en otra; nula si no hace falta. */
+function muestraDelPrincipal({ principal, productos }: LoteAnotado): RenglonDeReporte | null {
+  const producto = productos.find((p) => p.articuloId === principal?.articuloId);
+  if (!principal || !producto || producto.unidadId === principal.unidadId) return null;
+  return muestra(principal.articuloId, principal.unidadId);
+}
+
+/**
+ * Lo que salió del principal en la unidad de la receta: lo anotado, si se anotó en ella; si no, por la conversión de
+ * hoy (`deUna` es lo que vale la muestra), y nulo si el artículo ya no la tiene.
+ */
+function salioDe({ principal, productos }: LoteAnotado, deUna: number | null): number | null {
+  const producto = productos.find((p) => p.articuloId === principal!.articuloId);
+  if (!producto) return 0;
+  if (producto.unidadId === principal!.unidadId) {
+    return aDiezmilesimas(producto.buena) + aDiezmilesimas(producto.danada);
+  }
+  return deUna === null ? null : Math.round((aDiezmilesimas(producto.enBase) * MUESTRA * 10_000) / deUna);
 }
 
 function productoRendido(producto: LoteAnotado['productos'][number], medir: Medir): ProductoRendido {
@@ -79,10 +90,45 @@ function rendido(lote: LoteAnotado, medir: Medir): LoteRendido {
   return {
     ...{ numero, fecha, recetaId, receta, unidad, pesos },
     preparada: aDiezmilesimas(lote.preparada),
-    principal: principalDe(lote, medir),
+    principal: null,
     normal: normalDe(lote, medir, pesos !== null),
     productos: lote.productos.map((producto) => productoRendido(producto, medir)),
   };
+}
+
+const sinConversion = (error: unknown): boolean =>
+  error instanceof Error && (error as { codigo?: string }).codigo === 'unidad_sin_conversion';
+
+type Fuentes = { ajenos: DatosAjenosDeReportes; operador: Operador };
+
+/** Lo que vale cada muestra en la unidad de la bodega; una por una, para que la que no se convierte no tumbe las demás. */
+async function medirPrincipales({ ajenos, operador }: Fuentes, muestras: RenglonDeReporte[]) {
+  const unicas = [...new Map(muestras.map((m) => [clave(m), m])).values()];
+  const medidas = await unoPorUno(unicas, async (pedido) => {
+    try {
+      const [medido] = await ajenos.medir(operador, [pedido]);
+      return [clave(pedido), aDiezmilesimas(medido!.cantidadBase)] as const;
+    } catch (error) {
+      if (!sinConversion(error)) throw error;
+      return [clave(pedido), null] as const;
+    }
+  });
+  return new Map(medidas);
+}
+
+/** Lo que rindió por unidad del principal solo hace falta en los lotes que no se miden en peso. */
+async function conSusPrincipales(fuentes: Fuentes, anotados: readonly LoteAnotado[], lotes: LoteRendido[]) {
+  const sinPeso = anotados.filter((anotado, i) => anotado.principal && !lotes[i]!.pesos);
+  const muestras = sinPeso.map(muestraDelPrincipal).filter((m) => m !== null);
+  const deUna = await medirPrincipales(fuentes, muestras);
+  return lotes.map((lote, i): LoteRendido => {
+    const anotado = anotados[i]!;
+    if (!anotado.principal || lote.pesos) return lote;
+    const pedido = muestraDelPrincipal(anotado);
+    const { nombre, unidad } = anotado.principal;
+    const salio = salioDe(anotado, pedido && deUna.get(clave(pedido))!);
+    return { ...lote, principal: { nombre, unidad, salio } };
+  });
 }
 
 /** Pregunta a Inventarios, de una vez, cuánto pesa y cuánto es en la bodega cada cosa de los lotes. */
@@ -99,5 +145,6 @@ export async function medirLotes(
     const libras = masaEnLibras === null ? null : aDiezmilesimas(masaEnLibras);
     return { enBase: aDiezmilesimas(cantidadBase), libras };
   };
-  return lotes.map((lote) => rendido(lote, medir));
+  const medidosSinPrincipal = lotes.map((lote) => rendido(lote, medir));
+  return conSusPrincipales({ ajenos, operador }, lotes, medidosSinPrincipal);
 }

@@ -9,6 +9,7 @@ import {
   CANAL,
   comprarBase,
   loteDeVarios,
+  ponerConversiones,
   prepararDespiece,
   type Despiece,
 } from './soporte/escenario-de-lotes-de-varios.js';
@@ -176,5 +177,38 @@ describe('lo que no cuenta, lo que no se ve y el Excel', () => {
     expect(esperado.filas).toHaveLength(3);
     expect(esperado.filas.at(-1)).toMatchObject({ esperado: '0.00', real: '0.00' });
     expect(seccion(esperado, 'ingredientes')).toHaveLength(2);
+  });
+});
+
+describe('un principal en unidad de empaque', () => {
+  it('quitar o cambiar la conversión no tumba el reporte ni cambia lo anotado en la unidad de la receta', async () => {
+    const unidades = (await propietario().get('/api/inventarios/unidades')).cuerpo;
+    const idDe = (nombre: string): string => unidades.find((u: { nombre: string }) => u.nombre === nombre).id;
+    const [litro, caja] = [idDe('Litro'), idDe('Caja')];
+    const salen = [{ nombre: 'queso', precio: '22', empaque: { unidadId: caja, factor: '2' } }];
+    const d = await prepararDespiece(e, { salen, tanda: '100', unidadId: litro, normal: '5' });
+    await comprarBase(e, d, { cantidad: '200', costoTotal: '760.00' });
+    const base = { usada: '100', cambios: { diferenciaConfirmada: true } };
+    await anotar(propietario(), loteDeVarios(e, d, { ...base, salieron: { queso: '20' } }));
+    const enLibras = loteDeVarios(e, d, { ...base, salieron: { queso: '40' } });
+    const productos = [{ ...enLibras.productos[0]!, unidadId: e.unidades.libra }];
+    await anotar(propietario(), { ...enLibras, productos });
+    const suyos = async () => {
+      const reporte = await ver();
+      const filas = reporte.filas.filter((f: Fila) => String(f.medida).includes('por caja'));
+      return { reales: filas.map((f: Fila) => f.real), notas: reporte.notas.join(' ') as string };
+    };
+    expect((await suyos()).reales).toEqual(['5', '5']);
+
+    await ponerConversiones(e, d.ids.queso!, [{ unidadId: caja, factor: '2.5' }]);
+    expect((await suyos()).reales).toEqual(['5', '6.25']);
+
+    await ponerConversiones(e, d.ids.queso!, []);
+    const sin = await suyos();
+    expect(sin.reales).toEqual(['5', null]);
+    expect(sin.notas).toContain('ya no tiene la conversión de Caja');
+    const grupo = seccion(await ver(), 'recetas').find((f) => String(f.medida).includes('por caja'));
+    expect(grupo).toMatchObject({ lotes: 2, entro: '200', real: '5', normal: '5' });
+    expect((await propietario().get(`${REPORTES}/rendimiento/exportar?${PERIODO}`)).estado).toBe(200);
   });
 });

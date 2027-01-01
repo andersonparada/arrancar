@@ -53,7 +53,7 @@ type Producto = Omit<LoteAnotado['productos'][number], 'costoCentavos' | 'ventaC
 const productos = (periodo: PeriodoDeReporte) =>
   filasDe<Producto>(sql`
     select p.orden_id as "ordenId", p.articulo_id as "articuloId", a.nombre, u.nombre as unidad,
-      p.cantidad_buena::text as buena, p.cantidad_danada::text as danada,
+      p.unidad_id as "unidadId", p.cantidad_buena::text as buena, p.cantidad_danada::text as danada,
       coalesce((select e.cantidad from inventarios.movimientos e where e.id = p.movimiento_id), 0)::text as "enBase",
       (p.costo + ${PUESTO_AL_DIA})::text as costo, coalesce(p.valor_de_reparto, 0)::text as venta
       from produccion.productos_de_orden p

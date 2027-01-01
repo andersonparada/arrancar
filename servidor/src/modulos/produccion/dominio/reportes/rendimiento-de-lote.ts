@@ -23,8 +23,11 @@ export interface LoteRendido {
   unidad: string;
   /** Lo que entró y salió en diezmilésimas de libra; nulo si algo no se pesa. */
   pesos: { entrada: number; salida: number } | null;
-  /** El primer producto principal de la receta, con lo que salió en la unidad de la receta. */
-  principal: { nombre: string; unidad: string; salio: number } | null;
+  /**
+   * El primer producto principal de la receta, con lo que salió en la unidad de la receta; `salio` nulo si ya no se
+   * puede pasar a esa unidad. Nulo si no hace falta (el lote se mide en peso).
+   */
+  principal: { nombre: string; unidad: string; salio: number | null } | null;
   /** Lo normal de la receta, ya en la misma forma en que se mide este lote; nulo si no lo tiene. */
   normal: number | null;
   /** Vacío: se perdió todo. */
@@ -66,6 +69,14 @@ function normalDe(lotes: readonly LoteRendido[], enPeso: boolean): number | null
     : total / suma(conNormal, (lote) => entrada(lote) / lote.normal!);
 }
 
+/** La materia prima por unidad del principal; no cuentan los lotes de los que no se sabe cuánto salió. */
+function porUnidadDe(lotes: readonly LoteRendido[]): Pick<Rendimiento, 'real' | 'normal'> {
+  const sabidos = lotes.filter((lote) => lote.principal?.salio !== null);
+  const salieron = suma(sabidos, (lote) => lote.principal?.salio ?? 0);
+  const real = salieron > 0 ? suma(sabidos, (lote) => lote.preparada) / salieron : null;
+  return { real, normal: normalDe(sabidos.length ? sabidos : lotes, false) };
+}
+
 /** El de uno o varios lotes de la misma medida. */
 export function rendimientoDe(lotes: readonly LoteRendido[]): Rendimiento {
   const primero = lotes[0]!;
@@ -75,11 +86,7 @@ export function rendimientoDe(lotes: readonly LoteRendido[]): Rendimiento {
   const base = { entro, unidad: enPeso ? 'libras' : primero.unidad, medida };
   const nada = { salio: null, merma: null, real: null, normal: null };
   if (medida === SE_PERDIO_TODO) return { ...base, ...nada };
-  if (!enPeso) {
-    const salieron = suma(lotes, (lote) => lote.principal?.salio ?? 0);
-    const real = salieron > 0 ? entro / salieron : null;
-    return { ...base, ...nada, real, normal: normalDe(lotes, false) };
-  }
+  if (!enPeso) return { ...base, ...nada, ...porUnidadDe(lotes) };
   const salio = suma(lotes, (lote) => lote.pesos!.salida);
   return { ...base, salio, merma: entro - salio, real: (salio * 100) / entro, normal: normalDe(lotes, true) };
 }

@@ -42,6 +42,17 @@ function seccionPorReceta(lotes: readonly LoteRendido[], columnas: ColumnaDeRepo
   return { clave: 'recetas', titulo: 'Por receta', columnas: propias, filas, totales };
 }
 
+/** De qué artículo falta la conversión, para quien quiera ver lo que rindieron esos lotes. */
+function notasSinConversion(lotes: readonly LoteRendido[]): string[] {
+  const faltan = lotes.flatMap(({ principal }) => (principal?.salio === null ? [principal] : []));
+  const notas = faltan.map(
+    ({ nombre, unidad }) =>
+      `Hay lotes sin «Rindió» y fuera de su promedio: «${nombre}» ya no tiene la conversión de ${unidad}. ` +
+      'Agréguela en la ficha del artículo.',
+  );
+  return [...new Set(notas)];
+}
+
 function notasDe({ lotes, hayPendiente }: DatosDeRendimiento, verCostos: boolean): string[] {
   const medidas = new Set(lotes.map(medidaDe));
   const porUnidad = [...medidas].some((medida) => medida !== APROVECHADO && medida !== SE_PERDIO_TODO);
@@ -53,6 +64,7 @@ function notasDe({ lotes, hayPendiente }: DatosDeRendimiento, verCostos: boolean
     ...(porUnidad
       ? ['En lo que se mide «por» unidad (litros por libra), menos es mejor. No se suman litros con libras.']
       : []),
+    ...notasSinConversion(lotes),
     ...(medidas.has(SE_PERDIO_TODO) ? ['Los lotes en que se perdió todo no entran en los promedios.'] : []),
     ...(verCostos ? ['«Venta esperada»: al precio del día del lote, con el que se repartió el costo.'] : []),
     ...(verCostos && hayPendiente
