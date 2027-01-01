@@ -9308,7 +9308,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   sustituta en otro mes sin sumar el IVA otra vez (o registrada si se hizo por fuera), anulación de la venta sin
   enviarla, y cierre sin factura válida con permiso propio, constancia y otra persona (el dueño puede solo). El Libro y
   la conciliación la muestran fuera de los totales. A quien no usa certificador no le cambia nada. Migraciones Libro de
-  ventas `0013`, Factura electrónica `0010` y Ventas `0082`. Detalle y pendientes en
+  ventas `0013` y `0014`, Factura electrónica `0010` y Ventas `0082`. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C18A».
 - **31/12/2026. DET-5B (comisiones en vacaciones y finiquito).** Según el dictamen laboral: sexta parte de la comisión del
   finiquito y su entrada en los promedios, ventana por aniversario para los años pendientes, historia incompleta avisada
@@ -9357,3 +9357,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   se pague después (la de una semana paga el de la siguiente), entre los días trabajados y menos lo ya pagado; el finiquito
   lo incluye y las vacaciones «con su sueldo» se impiden también por horas extra. Migración Planilla `0236`. Queda el
   complemento de vacaciones. Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md`, «PL-COM-d: cómo quedó».
+- **31/12/2026. Factura electrónica C18C (FEL-18C).** Remates antes del primer cliente que certifique de verdad: quien
+  decide una nota rechazada ve lo que queda por revisar (retenciones, mes declarado); cerrar la conexión y apagar el
+  módulo recuerdan las notas sin decidir, sin impedirlo; una cadena con dos rechazos cuenta una vez; la conciliación dice
+  el monto de la SAT y muestra la original vigente de una venta anulada. A quien no usa certificador no le cambia nada.
+  Migraciones Ventas `0084` y Factura electrónica `0013`; sin permisos ni rutas nuevas. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C18C».

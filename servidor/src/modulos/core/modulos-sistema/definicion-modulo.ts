@@ -176,6 +176,11 @@ export interface DefinicionModulo {
    * puede leer filas de otras empresas: va por una función `security definer` que devuelva un conteo.
    */
   impedimentosAlDesactivar?: Readonly<Record<string, (cuentaId: string) => Promise<string | null>>>;
+  /**
+   * Como `impedimentosAlDesactivar`, pero no impide: devuelve lo que conviene saber antes de apagar esta cuenta, que se
+   * suma a `avisoAlDesactivar`.
+   */
+  avisosAlDesactivar?: Readonly<Record<string, (cuentaId: string) => Promise<string | null>>>;
   permisos: readonly DefinicionPermiso[];
   /** Qué puede escribir soporte (`core/compartido/http/guardias.ts`). */
   permisosDeSoporte?: PermisosDeSoporte;

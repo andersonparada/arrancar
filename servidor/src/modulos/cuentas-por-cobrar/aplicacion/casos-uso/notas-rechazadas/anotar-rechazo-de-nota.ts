@@ -42,7 +42,8 @@ export class AnotarRechazoDeNota extends CasoDeUsoConFuncion<AceptacionResuelta,
 
   private async dejarDeRebajar(operador: Operador, id: string, documentoId: string): Promise<void> {
     const { ordenes, rechazadas, ahora } = this.dependencias;
-    const { hecho } = await ordenes.dejarSinEfecto(operador, { documentoId, motivo: MOTIVO });
-    if (hecho) await rechazadas.anotar(id, { sinRebajarEn: ahora() });
+    const { hecho, avisos } = await ordenes.dejarSinEfecto(operador, { documentoId, motivo: MOTIVO });
+    // Nadie mira este aviso de la SAT: lo que quede por revisar se guarda para quien decida.
+    if (hecho) await rechazadas.anotar(id, { sinRebajarEn: ahora(), avisos });
   }
 }

@@ -41,6 +41,11 @@ export const notasRechazadasPorLaSat = esquemaCuentasPorCobrar.table(
     nuevaCertificacionId: uuid(),
     /** Por qué el certificador rechazó la última que se pidió de nuevo. */
     errorDeLaNueva: text(),
+    /** Lo que hay que revisar a mano al dejar de rebajar (retenciones, mes declarado): quien decide lo ve. */
+    avisos: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     ...marcasDeTiempo,
     ...autoria,
   },

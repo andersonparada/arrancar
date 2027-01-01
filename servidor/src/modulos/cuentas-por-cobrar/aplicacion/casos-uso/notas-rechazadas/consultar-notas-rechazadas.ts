@@ -32,6 +32,7 @@ async function dtoDe(
     enTramite: hechos.enTramite,
     errorDeLaNueva: nota.errorDeLaNueva,
     reemplazadaPor: nueva ? `${nueva.serie}-${nueva.numero}` : null,
+    avisos: nota.avisos,
   };
 }
 

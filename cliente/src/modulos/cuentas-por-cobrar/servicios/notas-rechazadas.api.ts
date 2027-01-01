@@ -18,6 +18,8 @@ export interface NotaRechazada {
   enTramite: boolean;
   errorDeLaNueva: string | null;
   reemplazadaPor: string | null;
+  /** Lo que hay que revisar a mano (una retención que no se pudo reajustar, un mes declarado). */
+  avisos: string[];
 }
 
 export interface DecisionEscrita {

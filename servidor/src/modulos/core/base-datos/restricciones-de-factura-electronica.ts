@@ -32,6 +32,7 @@ export const RESTRICCIONES_DE_FACTURA_ELECTRONICA: Readonly<Record<string, Restr
       'nueva_solicitud_id',
       'nueva_certificacion_id',
       'error_de_la_nueva',
+      'avisos',
       ...SELLO,
     ],
   },

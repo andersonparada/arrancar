@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, countDistinct, eq, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { SolicitudesDeUnaConexion } from '../../aplicacion/puertos/cambio-de-certificador.js';
 import { TIPOS_DE_NOTA } from '../../dominio/conexion.js';
@@ -38,6 +38,16 @@ const rechazadaSinResolver = and(
   ),
 );
 
+const notaSinDecidir = and(
+  eq(solicitudes.operacion, 'emitir'),
+  eq(solicitudes.clase, 'documento'),
+  inArray(solicitudes.tipoDte, [...TIPOS_DE_NOTA]),
+  eq(solicitudes.aceptacion, 'rechazada'),
+  isNull(solicitudes.anuladoEn),
+  isNull(solicitudes.rechazoResuelto),
+  sql`not ${hayPosterior(sql`n.estado = 'certificada' and n.aceptacion is distinct from 'rechazada'`)}`,
+);
+
 export class SolicitudesDeUnaConexionDrizzle
   extends RepositorioDeSolicitudesDrizzle
   implements SolicitudesDeUnaConexion
@@ -56,6 +66,15 @@ export class SolicitudesDeUnaConexionDrizzle
       .select({ total: count() })
       .from(solicitudes)
       .where(and(eq(solicitudes.conexionId, conexionId), rechazadaSinResolver));
+    return fila!.total;
+  }
+
+  async contarNotasSinDecidir(conexionId: string): Promise<number> {
+    const documento = sql`(${solicitudes.recursoDueno}, ${solicitudes.documentoDuenoId})`;
+    const [fila] = await transaccionEnCurso()
+      .select({ total: countDistinct(documento) })
+      .from(solicitudes)
+      .where(and(eq(solicitudes.conexionId, conexionId), notaSinDecidir));
     return fila!.total;
   }
 

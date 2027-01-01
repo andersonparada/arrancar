@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { admiteFacturaDePrueba, type Conexion } from '../../../dominio/conexion.js';
 import type { CertificadorFel } from '../../puertos/certificador-fel.js';
-import type { FormasDeLasConexiones } from '../../puertos/cambio-de-certificador.js';
+import type { FormasDeLasConexiones, SolicitudesDeUnaConexion } from '../../puertos/cambio-de-certificador.js';
 import type { CredencialGuardada, RepositorioDeConexiones } from '../../puertos/repositorio-de-conexiones.js';
 import type { CertificadoresDisponibles } from '../../puertos/servicios-de-conexion.js';
 
@@ -20,6 +20,8 @@ export type ConexionDto = Conexion & {
   admiteFacturaDePrueba: boolean;
   /** Hay formas de venta activas que certifican con ella: se puede cambiar de certificador o volver al portal. */
   certificaVentas?: boolean;
+  /** Notas que la SAT rechazó por ella y nadie ha decidido: se avisan antes de cerrarla. */
+  notasSinDecidir?: number;
 };
 
 function estadoDe(campo: string, guardadas: readonly CredencialGuardada[]): EstadoDeCredencial {
@@ -51,6 +53,7 @@ interface Dependencias {
   repositorio: RepositorioDeConexiones;
   certificadores: CertificadoresDisponibles;
   formas?: Pick<FormasDeLasConexiones, 'de'>;
+  solicitudes?: Pick<SolicitudesDeUnaConexion, 'contarNotasSinDecidir'>;
 }
 
 export class ListarConexiones {
@@ -63,7 +66,8 @@ export class ListarConexiones {
       const lista: ConexionDto[] = [];
       for (const una of await repositorio.listar()) {
         const dto = conexionDto(una, certificadores.de(una.certificador), guardadas);
-        lista.push({ ...dto, certificaVentas: await this.certificaVentas(operador, una) });
+        const notasSinDecidir = await this.dependencias.solicitudes?.contarNotasSinDecidir(una.id);
+        lista.push({ ...dto, certificaVentas: await this.certificaVentas(operador, una), notasSinDecidir });
       }
       return lista;
     });

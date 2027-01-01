@@ -18,4 +18,6 @@ export interface SolicitudesDeUnaConexion {
   contarSinResolver(conexionId: string): Promise<number>;
   /** Facturas de venta que el certificador o la SAT rechazaron y nadie corrigió, sustituyó ni anuló. */
   contarRechazadasSinResolver(conexionId: string): Promise<number>;
+  /** Notas que la SAT rechazó y nadie ha decidido; solo se avisan. Una cadena con varios rechazos cuenta una vez. */
+  contarNotasSinDecidir(conexionId: string): Promise<number>;
 }

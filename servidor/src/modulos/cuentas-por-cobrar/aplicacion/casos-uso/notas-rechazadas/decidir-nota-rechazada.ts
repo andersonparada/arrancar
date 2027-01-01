@@ -48,27 +48,34 @@ export class DecidirNotaRechazada extends CasoDeUsoConFuncion<DecisionSobreNotaR
     if (motivo.length < 5) throw new MotivoDeLaDecisionRequerido();
     const tomada = await tomarNotaRechazada(this.dependencias, operador, pedido);
     if (!decisionesDe(hechosDe(tomada.nota)).includes(pedido.decision)) throw new DecisionNoAdmitida();
-    await this.confirmarElMes(operador, tomada.nota, motivo);
-    const autorizadorId = await this.aplicar(operador, tomada, { ...pedido, motivo });
-    await this.anotar(operador, tomada.nota, { decision: pedido.decision, motivo, autorizadorId });
+    const delMes = await this.confirmarElMes(operador, tomada.nota, motivo);
+    const { autorizadorId, avisos } = await this.aplicar(operador, tomada, { ...pedido, motivo });
+    await this.anotar(operador, tomada.nota, {
+      ...{ decision: pedido.decision, motivo, autorizadorId },
+      avisos: [...new Set([...tomada.nota.avisos, ...delMes, ...avisos])],
+    });
   }
 
-  /** La de crédito de un mes declarado deja de rebajar cuando alguien lo confirma, en su mes. */
-  private async confirmarElMes(operador: Operador, nota: NotaRechazadaGuardada, motivo: string): Promise<void> {
-    if (esDeDebito(nota.tipoDte) || nota.sinRebajarEn) return;
+  /**
+   * La de crédito de un mes declarado deja de rebajar cuando alguien lo confirma, en su mes.
+   * @returns lo que queda por revisar a mano.
+   */
+  private async confirmarElMes(operador: Operador, nota: NotaRechazadaGuardada, motivo: string): Promise<string[]> {
+    if (esDeDebito(nota.tipoDte) || nota.sinRebajarEn) return [];
     const { ordenes, rechazadas, ahora } = this.dependencias;
     const documentoId = nota.documentoDeLibroId;
-    await ordenes.dejarSinEfecto(operador, { documentoId, motivo, motivoDelMesDeclarado: motivo });
+    const { avisos } = await ordenes.dejarSinEfecto(operador, { documentoId, motivo, motivoDelMesDeclarado: motivo });
     await rechazadas.anotar(nota.id, { sinRebajarEn: ahora() });
+    return avisos;
   }
 
   private async aplicar(
     operador: Operador,
     { venta, nota }: Tomada,
     { decision, motivo, autorizacionId }: DecisionSobreNotaRechazada,
-  ): Promise<string | null> {
+  ): Promise<{ autorizadorId: string | null; avisos: string[] }> {
     if (decision === 'volver_a_cobrar') await volverACobrar(this.dependencias, operador, { nota, motivo });
-    if (decision !== 'sin_efecto') return null;
+    if (decision !== 'sin_efecto') return { autorizadorId: null, avisos: [] };
     const pedido = { venta, nota, motivo, autorizacionId: autorizacionId ?? null };
     return dejarSinEfectoElCobro(this.dependencias, operador, pedido);
   }
@@ -76,7 +83,7 @@ export class DecidirNotaRechazada extends CasoDeUsoConFuncion<DecisionSobreNotaR
   private async anotar(
     operador: Operador,
     nota: NotaRechazadaGuardada,
-    datos: { decision: DecisionDeNotaRechazada; motivo: string; autorizadorId: string | null },
+    datos: { decision: DecisionDeNotaRechazada; motivo: string; autorizadorId: string | null; avisos: string[] },
   ): Promise<void> {
     const { rechazadas, ordenes, auditoria, ahora } = this.dependencias;
     const recurso = RECURSOS_DE_LAS_NOTAS[nota.origen];
