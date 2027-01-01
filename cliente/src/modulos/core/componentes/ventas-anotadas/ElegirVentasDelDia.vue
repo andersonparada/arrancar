@@ -87,7 +87,7 @@ function sumarOtroDia(dia: string | null | undefined): void {
     </template>
     <p
       role="status"
-      class="sticky -bottom-4 border-t border-tierra-100 bg-white py-2 font-semibold dark:border-tierra-800 dark:bg-tierra-900"
+      class="sticky -bottom-4 -mx-5 px-5 border-t border-tierra-100 bg-white py-2 font-semibold dark:border-tierra-800 dark:bg-tierra-900"
     >
       Suma {{ montoDe(suma) }} de {{ montoDe(factura.totalCentavos) }} · {{ ids.length }} marcadas
       <span v-if="cuadra" class="text-campo-700 dark:text-campo-300">(cuadra)</span>

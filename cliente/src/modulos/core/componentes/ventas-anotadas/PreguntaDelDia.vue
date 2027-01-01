@@ -46,7 +46,7 @@ const pregunta = computed(() =>
     <p v-if="demasiadas" role="alert" class="font-medium text-trigo-800 dark:text-trigo-300">
       Son más de {{ MAXIMO_DE_VENTAS_DEL_DIA }} ventas. No registre todavía la factura y pida ayuda a soporte.
     </p>
-    <fieldset v-if="!cargando && opciones.length > 1" class="space-y-2">
+    <fieldset v-if="!cargando && (opciones.length > 1 || (sueltas.length && !grupo))" class="space-y-2">
       <legend class="font-semibold">¿De cuáles es esta factura?</legend>
       <label
         v-for="opcion in opciones"

@@ -60,7 +60,7 @@ const idDelFormulario = useId();
       </div>
       <CampoTexto
         v-model="factura.autorizacion"
-        etiqueta="Autorización"
+        etiqueta="Número de autorización"
         ayuda="Los 36 caracteres; puede pegarlos."
         :error="errorDeAutorizacion(factura.autorizacion) ?? errores.autorizacion"
         sin-correccion

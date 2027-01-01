@@ -152,13 +152,22 @@ function usarRespuestas(eleccion: Eleccion, delDia: VentasDelDia, contestar: Con
   return { si, siDelDia, opcionDelDia };
 }
 
+/** Lo del día ya no tiene nada marcado (la respuesta del servidor era de antes): queda la pregunta de siempre. */
+async function preguntarPorElDia(eleccion: Eleccion, delDia: VentasDelDia, halladas: VentasPorLigar): Promise<void> {
+  await delDia.abrir(eleccion.abierta.value!.factura, halladas);
+  const sinNada = !delDia.fallo.value && !delDia.grupos.value.length && !delDia.resumen.value?.deOtraCaja;
+  if (!sinNada || eleccion.abierta.value?.paso !== 'dia') return;
+  eleccion.abierta.value = { ...eleccion.abierta.value, paso: 'pregunta' };
+  eleccion.ids.value = ELEGIBLE_POR_SI_SOLA(halladas);
+}
+
 function abrirPregunta(eleccion: Eleccion, delDia: VentasDelDia) {
   return (halladas: VentasPorLigar, factura: FacturaQuePregunta): void => {
     const conElDia = !!halladas.delDia?.cuantas;
     const paso = conElDia ? 'dia' : 'pregunta';
     const elegidas = conElDia ? [] : ELEGIBLE_POR_SI_SOLA(halladas);
     eleccion.empezar({ paso, conPregunta: true, factura, halladas }, elegidas);
-    if (conElDia) void delDia.abrir(factura, halladas);
+    if (conElDia) void preguntarPorElDia(eleccion, delDia, halladas);
   };
 }
 

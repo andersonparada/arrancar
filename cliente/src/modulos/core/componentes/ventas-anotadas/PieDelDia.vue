@@ -7,11 +7,11 @@ import { MAXIMO_DE_VENTAS_DEL_DIA } from '../../utilidades/ventas-del-dia';
 /** Las respuestas de la factura del día, una bajo otra. */
 const props = defineProps<{ pregunta: PreguntaDeVenta }>();
 const { delDia, abierta, ids, enviando, buscando, falta } = props.pregunta;
-const { eleccion, cuadra, cargando, resumen, sueltas, grupos } = delDia;
+const { eleccion, cuadra, cargando, resumen, sueltas, ventas } = delDia;
 const eligiendo = computed(() => abierta.value?.paso === 'elegirDia');
 const deSuelta = computed(() => eleccion.value.startsWith('venta:') && ids.value.length === 1);
 const demasiadas = computed(() => (resumen.value?.cuantas ?? 0) > MAXIMO_DE_VENTAS_DEL_DIA);
-const sePuedeElegir = computed(() => grupos.value.length > 0 && !demasiadas.value);
+const sePuedeElegir = computed(() => ventas.value.length > 0 && !demasiadas.value);
 /** Si no cuadra, lo primero es revisar cuáles van. */
 const elegirPrimero = computed(() => !deSuelta.value && !!eleccion.value && !cuadra.value && !cargando.value);
 const sePuede = computed(() => (deSuelta.value ? !falta.value : cuadra.value && !demasiadas.value));

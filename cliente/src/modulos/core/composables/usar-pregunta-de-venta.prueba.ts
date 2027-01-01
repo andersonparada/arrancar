@@ -149,4 +149,15 @@ describe('la factura de las ventas del día', () => {
 
     expect(responder).toHaveBeenCalledWith({ ventasAnotadas: ['z'] }, false);
   });
+
+  it('si al abrir ya no quedan ventas del día, hace la pregunta de siempre con la suelta', async () => {
+    const vacio: VentasPorLigar = { ...halladas, delDia: { ...delDia, cuantas: 0, ventas: [] } };
+    const pregunta = usarPreguntaDeVenta({ buscar: async () => vacio, responder: async () => {} });
+    const suelta = { ...venta('z', 'contado'), totalCentavos: 6000 };
+
+    pregunta.preguntar({ ...delUno, ventas: [suelta] }, { totalCentavos: 6000, fecha: '2027-01-01' });
+
+    await vi.waitFor(() => expect(pregunta.abierta.value?.paso).toBe('pregunta'));
+    expect(pregunta.ids.value).toEqual(['z']);
+  });
 });
