@@ -11,7 +11,8 @@ Mandan, en este orden: el representante del usuario, el contador y el diseño.
 | D1-h (**VCJ-9-B**) | Recorrido a 390 px, guías y documentos | **Hecho** (bandeja de la SAT sin recorrer en el navegador) |
 | D1-i | Factura diaria de pequeño contribuyente y «Registrar su factura» desde la ficha | Pendiente |
 
-D1-a a D1-h se unen juntos (D1-g ya está; falta la aprobación de `seguridad`, ver pendientes).
+D1-a a D1-h se unen juntos (D1-g ya está; las condiciones de `seguridad` y de `arquitecto-de-datos` están corregidas en
+VCJ-9-C, que falta que revisen).
 
 ### Decisiones de VCJ-9-B (pantallas, 2027-01-01)
 
@@ -30,8 +31,6 @@ D1-a a D1-h se unen juntos (D1-g ya está; falta la aprobación de `seguridad`, 
 
 ### Pendientes de VCJ-9-B
 
-- En «Elegir otras ventas», marcar fiadas y de contado deja el botón activo y es el servidor quien lo rechaza, con su
-  mensaje.
 - La ventana «Contestar» de la bandeja no se recorrió en el navegador (pide un archivo de la SAT); es la misma ventana
   de los otros dos caminos.
 
@@ -52,20 +51,46 @@ D1-a a D1-h se unen juntos (D1-g ya está; falta la aprobación de `seguridad`, 
 
 ### Pendientes de VCJ-9-A
 
-- `seguridad` no ha aprobado las funciones `security definer` nuevas (`ventas_por_ligar`, `ventas_del_dia_sin_factura`,
-  `ventas_para_ligar`, `guardar_regularizacion`, `soltar_regularizacion`): es requisito antes de unir (representante).
-  Los tramos (A2) tampoco pasaron por `arquitecto-de-datos`.
 - El aviso de las ventas del día (pequeño contribuyente) cuenta todas las ventas sin cliente ni factura: falta el
   parámetro de ley de Q50 con vigencia y el tope técnico de 500 ventas.
-- La devolución de una venta ligada se rechaza, pero su mensaje no nombra la factura.
-- Falta el número de la factura en el reporte «Ventas de control» (en la ficha de la venta y «Ventas que cubre», hecho en B).
-- Reintentar «Venta con factura» con «sí» después de guardada responde que la venta ya está ligada, no la respuesta
-  anterior.
-- Pruebas del §13 que faltan por la API: bandeja de varias filas, dos registros a la vez, otra empresa y usuario sin caja,
-  saldo a una fecha antes, durante y después de un traslado deshecho, y módulos apagados.
+- Pruebas del §13 que faltan por la API: módulos apagados.
 - Falta que el contador coteje los artículos citados con el texto oficial y la guía: avisos de apertura e IVA ya pagado.
 - Del dueño, no es una decisión: preguntar a la finca si está inscrita en IVA y su régimen, cada cuánto factura y si junta
   entregas fiadas y pagadas.
+
+### VCJ-9-C: correcciones de `seguridad` y de `arquitecto-de-datos` (2027-01-01)
+
+Hecho:
+
+- **Tantear totales:** el número repetido se revisa antes de buscar ventas, y las dos rutas que registran (Libro de ventas
+  y «Venta con factura») comparten un contador por usuario de 30 por minuto, con auditoría al pasarse.
+- **Cajas que no ve:** no se dice si la venta fue fiada o de contado ni por qué no se puede ligar (`otra_caja`), y el monto
+  de las ventas del día solo se da si las ve todas o si es justo el total de la factura.
+- **Religar:** la factura nueva con fecha anterior a la anulación de la primera entra el día en que terminó el último tramo,
+  y las consultas de saldo y de liberaciones no cuentan la copia vieja.
+- **Búsqueda:** `ventas_por_ligar` lleva el tope como quinto parámetro (`uuid,numeric,date,integer,integer`), tiene índice
+  para las ventas sin cliente y aplica el alcance de caja antes del tope. `seguridad` debe ver la firma nueva.
+  `mas` pasa a querer decir «hay más» (no es la cuenta exacta) y la pantalla ya no dice el número.
+- Restos: reintentar «sí» devuelve el resultado anterior, el mes del impuesto sin ligar se rechaza, un grupo en Q0.00 no
+  impide ligar, la devolución y la anulación nombran la factura, «Ventas de control» muestra su número, y las pantallas
+  corrigen los cinco detalles de la revisión.
+- Migraciones de Cuentas por cobrar `0091` y `0092`.
+
+Decisión que se aparta de lo pedido, para `seguridad`: el límite de 30 por minuto cuenta **solo los intentos que no
+guardaron** (respuesta 300 o mayor). Contar también los que guardan frenaría la captura seguida, y tantear nunca guarda.
+
+Para el `representante-del-usuario`: confirmar que se calle el monto del día (matiza su decisión 8), el motivo genérico de
+la venta de otra caja y los 30 por minuto.
+
+No hecho (opcional o anterior a este paso):
+
+- El mismo límite en las consultas de ventas por ligar (O5).
+- Posible bloqueo cruzado entre anular una factura y quitar una aplicación (ya existía).
+- Quitar los valores por omisión de `clase_de_forma` y `origen_de_certificacion`, y tomar `hasta` y `anulado_en` del mismo
+  instante.
+- `dineroAFavor` de los movimientos anteriores al inicio suma original y copias.
+- Para el `contador-guatemala`: en un período traslapado, el total de la cartera debe cuadrar con el contable; el reparto
+  entre control y formal puede diferir si el asiento de la segunda factura lleva su fecha de emisión.
 
 ## Texto 1: respuesta del representante del usuario
 

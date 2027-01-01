@@ -9455,3 +9455,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   faltantes» y aviso al cerrar el mes. El aviso de merma alta es una variable de la empresa. Faltan las pantallas y la
   revisión. Detalle en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md`, §16.1.
 - **2027-01-01 · Producción PRO-PESO-B (pantallas de «Corrección de peso del lote»).** Se pide desde la ficha del lote, otra persona la revisa y la aprueba o la rechaza, y se ve en la ficha, las listas y «Ajustes y faltantes»; quien corta no ve costos. Recorrido a 390 px, claro y oscuro, con la carnicería de ejemplo, y guía `docs/guias/corregir-el-peso-de-un-lote.md`. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md` §16.2.
+- 2027-01-01 — **VCJ-9-C, correcciones de seguridad y de datos.** Registrar una factura tiene límite de 30 intentos sin
+  guardar por minuto y usuario; de una caja que no se ve no se dice la condición, el motivo ni el monto del día; ligar,
+  anular y volver a ligar ya no cuenta dos veces la deuda. Detalle y pendientes:
+  `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
