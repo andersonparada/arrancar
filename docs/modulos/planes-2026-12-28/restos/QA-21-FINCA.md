@@ -152,3 +152,7 @@ Leí los documentos y parte del código; no corrí pruebas. Todo queda **decidid
 - El código del ciclo nuevo que sale de dividir otro y el código de la plantación no se proponen.
 - Confirmar si «Cosecha anterior» debe proponerse también fuera de productos terminados; si la finca registra el maíz como Mercadería, no se propondrá.
 - Quedan para después, sin tocar: 7, 11 («Pagar de contado»), 12 («Hechos sin partida») y 14, 15, 16 y 21.
+
+## Respuesta del contador: el IVA en la nota de la renta (2027-01-01)
+
+La renta en dinero también causa IVA (Ley del IVA, art. 3, numeral 4), así que la nota sale con cualquier renta pactada, en los dos lados, sin afirmar tasa ni régimen; sin renta no sale. La de especie queda solo con el valor de lo entregado y la permuta (numeral 1). Corregido en `servidor/src/modulos/parcelas/dominio/notas-de-contrato.ts`. Falta que una persona confirme los numerales 1 y 4 en el texto oficial: el contador los vio en copias no oficiales que coinciden. No se investigó el IVA de la aparcería ni el del usufructo.

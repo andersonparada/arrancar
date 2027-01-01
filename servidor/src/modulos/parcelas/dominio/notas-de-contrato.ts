@@ -1,11 +1,16 @@
 import type { FormaDeRenta, LadoDeContrato, QuienPagaElIusi } from './datos-de-contrato.js';
 
 /** La nota fiscal fija de la ficha (dictamen §5, V-7 y C-10): Parcelas informa, no calcula ni declara. */
-export const NOTA_FISCAL_DE_RENTA = 'Parcelas no calcula impuestos. En ISR la renta se grava en dinero o en especie.';
+export const NOTA_FISCAL_DE_RENTA =
+  'Parcelas no calcula impuestos. La renta, en dinero o en especie, puede causar ISR a quien la cobra.';
 
-/** Solo si la renta se paga en especie: el IVA y la permuta. */
+/** Con cualquier renta pactada: la ley no distingue cómo se paga. No afirma tasa ni régimen. */
+export const NOTA_DEL_IVA_DE_LA_RENTA =
+  'Arrendar un inmueble está entre las operaciones que grava la Ley del IVA (art. 3, numeral 4), se pague en dinero o en especie. Si se paga IVA, cuánto y con qué factura depende del régimen de quien cobra la renta; consulte a su contador.';
+
+/** Solo si la renta se paga en especie: el valor de lo entregado y la permuta. */
 export const NOTA_DE_RENTA_EN_ESPECIE =
-  'La renta en especie sí tiene efecto fiscal: el arrendamiento es hecho generador del IVA por el valor de lo recibido (Ley del IVA, art. 3) y, si la empresa entrega producto como renta, esa entrega es una permuta (art. 3, inc. 1).';
+  'Como la renta se paga en especie, cuenta el valor de lo que se entrega. Quien entrega su producto como renta hace una permuta, que la Ley del IVA también grava (art. 3, numeral 1).';
 
 /** Solo si la renta es un porcentaje de la cosecha. */
 export const NOTA_DE_RENTA_CONTINGENTE =
@@ -25,9 +30,10 @@ type ContratoConNotas = {
   formaDeRenta: FormaDeRenta | null;
 };
 
-/** La nota de siempre, con lo de la renta en especie solo si el contrato se paga así. */
+/** La nota de siempre, con el IVA si hay renta y lo de la especie solo si el contrato se paga así. */
 function notaFiscal(formaDeRenta: FormaDeRenta | null): string {
   const notas = [NOTA_FISCAL_DE_RENTA];
+  if (formaDeRenta !== null) notas.push(NOTA_DEL_IVA_DE_LA_RENTA);
   if (formaDeRenta?.startsWith('especie')) notas.push(NOTA_DE_RENTA_EN_ESPECIE);
   if (formaDeRenta === 'especie_porcentaje') notas.push(NOTA_DE_RENTA_CONTINGENTE);
   return notas.join(' ');

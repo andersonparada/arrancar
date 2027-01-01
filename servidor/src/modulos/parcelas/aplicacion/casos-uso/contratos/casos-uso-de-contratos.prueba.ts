@@ -51,7 +51,7 @@ describe('registrar un contrato', () => {
     expect(otorgado.notas).toHaveLength(1);
   });
 
-  it('la nota de permuta sale solo si la renta se paga en especie', () => {
+  it('la nota de permuta sale solo si la renta se paga en especie, y la del IVA con cualquier renta', () => {
     const notaFiscal = (formaDeRenta: 'dinero' | 'especie_cantidad' | 'especie_porcentaje' | null) =>
       notasDeContrato({ lado: 'otorgado', iusiACargoDe: 'arrendador', formaDeRenta })[0];
 
@@ -60,6 +60,8 @@ describe('registrar un contrato', () => {
     expect(notaFiscal('especie_cantidad')).toContain('permuta');
     expect(notaFiscal('especie_cantidad')).not.toContain('contingente');
     expect(notaFiscal('especie_porcentaje')).toMatch(/permuta.*contingente/);
+    expect(notaFiscal('dinero')).toContain('grava la Ley del IVA (art. 3, numeral 4)');
+    expect(notaFiscal(null)).not.toContain('IVA');
   });
 
   it('con el IUSI a cargo del arrendatario agrega la nota de la mayor renta', async () => {
