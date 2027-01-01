@@ -21,4 +21,6 @@ export interface AvisosPendientesDto {
   avisos: AvisoDeLaCuentaDto[];
   /** Solo para quien hoy tiene acceso total y tiene algo pendiente. */
   personas: PersonasDeLaCuentaDto | null;
+  /** Hay en la cuenta alguien además de quien mira; sin él no se habla de «los demás usuarios». */
+  hayOtrosUsuarios: boolean;
 }

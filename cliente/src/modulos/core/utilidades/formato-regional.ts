@@ -39,10 +39,16 @@ export class FormatoRegional {
     return porFormato[this.ajustes.formatoFecha];
   }
 
-  fechaHora(valor: Instante): string {
+  /** Solo la hora, en la zona de la empresa. */
+  hora(valor: Instante): string {
     if (!valor) return SIN_VALOR;
     const hora = new Intl.DateTimeFormat(IDIOMA, { timeStyle: 'short', timeZone: this.ajustes.zonaHoraria });
-    return `${this.fecha(valor)} ${hora.format(new Date(valor))}`;
+    return hora.format(new Date(valor));
+  }
+
+  fechaHora(valor: Instante): string {
+    if (!valor) return SIN_VALOR;
+    return `${this.fecha(valor)} ${this.hora(valor)}`;
   }
 
   /** Recibe texto para no perder precisión en los decimales que manda el servidor. */

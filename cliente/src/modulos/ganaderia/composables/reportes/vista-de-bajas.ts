@@ -39,7 +39,11 @@ export function vistaDeBajas(datos: BajasConSoporte): VistaDeReporte {
   return {
     avisos: [
       ...avisosDeAlcance(datos.soloFincasAsignadas),
-      ...(hayIva ? ['Las bajas marcadas con posible IVA por faltante conviene revisarlas con su contador.'] : []),
+      ...(hayIva
+        ? [
+            'Las bajas marcadas con posible IVA por faltante conviene revisarlas con su contador (Ley del IVA, art. 3 num. 7).',
+          ]
+        : []),
     ],
     cifras: [
       { etiqueta: 'Bajas', valor: enteroTexto(datos.bajas.length) },

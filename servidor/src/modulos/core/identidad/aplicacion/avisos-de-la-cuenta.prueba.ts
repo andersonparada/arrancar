@@ -28,6 +28,7 @@ function aviso(conAccesoTotal: Usuario[]) {
     avisos: {
       conAccesoTotal: async () => [...todos.keys()],
       registrar: async (_cuenta, _aviso, ids) => void dentro.push([...ids]),
+      hayOtrosUsuarios: async () => false,
       pendientesDe: async () => [],
       entender: async () => false,
     },
@@ -77,6 +78,7 @@ describe('«Entendido» y la lista de personas', () => {
       avisos: {
         pendientesDe: async () => avisos,
         conAccesoTotal: async () => conAccesoTotal,
+        hayOtrosUsuarios: async () => true,
         registrar: async () => undefined,
         entender: async () => true,
       },
@@ -88,6 +90,11 @@ describe('«Entendido» y la lista de personas', () => {
     expect((await lista([operador.usuarioId], [])).personas).toBeNull();
     const marcado = { ...pendiente, entendidoEn: new Date() };
     expect((await lista([operador.usuarioId], [marcado])).personas).toBeNull();
+  });
+
+  it('solo dice que hay otros usuarios mientras quede algo sin marcar', async () => {
+    expect((await lista([], [pendiente])).hayOtrosUsuarios).toBe(true);
+    expect((await lista([], [{ ...pendiente, entendidoEn: new Date() }])).hayOtrosUsuarios).toBe(false);
   });
 
   it('soporte no marca nada, y nadie marca el de otro', async () => {

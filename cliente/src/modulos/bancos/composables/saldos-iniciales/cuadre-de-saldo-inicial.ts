@@ -38,7 +38,7 @@ export function situacionDelCuadre(
 
 export const ROTULO_DE_SITUACION: Record<SituacionDelCuadre, string> = {
   sin_saldo: 'Sin saldo inicial',
-  sin_dato: 'Falta el saldo de los libros anteriores',
+  sin_dato: 'Sin libros anteriores. Si nunca los llevó, déjelo así; se confirma al cerrar la carga.',
   cuadra: 'Cuadra',
   no_cuadra: 'No cuadra',
 };
