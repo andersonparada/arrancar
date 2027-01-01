@@ -122,7 +122,10 @@ export class ReporteDeAjustesYFaltantes implements CasoDeReporte<FiltrosDePeriod
     const { unidadDeTrabajo, ajustes, correccionesDePeso } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const lineas = await ajustes.lineasDeAjustes(filtros);
-      const correcciones = await correccionesDePeso.delPeriodo(operador, filtros);
+      const correcciones = await correccionesDePeso.delPeriodo(operador, {
+        ...filtros,
+        paraExportar: vista.paraExportar,
+      });
       const reporte: ReporteDto = {
         clave: 'ajustes-y-faltantes',
         titulo: 'Ajustes y faltantes',

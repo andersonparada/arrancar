@@ -5,7 +5,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { sinAviso, usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { PDF_O_FOTO, problemaDelDocumento } from '@/modulos/core/utilidades/documentos';
-import { apiCorrecciones, type Correccion } from '../../servicios/correcciones.api';
+import { apiCorrecciones, type Correccion, type PosibilidadDeCorregir } from '../../servicios/correcciones.api';
 import { apiLotes, type Lote } from '../../servicios/lotes.api';
 import {
   datosDeCorreccion,
@@ -71,6 +71,17 @@ function usarLotePorCorregir(ordenId: string) {
   return { lote, cargando, edicion, puedeCorregirse };
 }
 
+/** Antes de llenar nada: si hoy no se puede (por ejemplo, porque conviene anular el lote), se dice. */
+function usarPosibilidad(ordenId: string) {
+  const obtener = () => apiCorrecciones.posibilidad(ordenId);
+  const { datos: posibilidad, cargando: revisando } = usarCarga<PosibilidadDeCorregir | null>(
+    obtener,
+    null,
+    'No se pudo revisar si el lote se puede corregir.',
+  );
+  return { posibilidad, revisando };
+}
+
 /** Pedir que se corrija el peso de un lote: se escribe solo lo que estaba mal. */
 export function usarPedirCorreccion(ordenId: string) {
   const delLote = usarLotePorCorregir(ordenId);
@@ -92,5 +103,5 @@ export function usarPedirCorreccion(ordenId: string) {
     await enviar(async () => despues(await mandar()));
   }
 
-  return { ...delLote, errores, enviando, rechazo, boleta, elegirBoleta, pedir };
+  return { ...delLote, ...usarPosibilidad(ordenId), errores, enviando, rechazo, boleta, elegirBoleta, pedir };
 }

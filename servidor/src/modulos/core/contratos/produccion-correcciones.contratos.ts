@@ -58,7 +58,8 @@ export interface CorreccionDePesoDelReporte {
 declare module './mediador.contratos.js' {
   interface PreguntasEntreModulos {
     'inventarios.correcciones_de_peso': {
-      datos: { desde: string; hasta: string };
+      /** `paraExportar`: va a un Excel, que pide además el permiso de exportar de quien las tiene. */
+      datos: { desde: string; hasta: string; paraExportar?: boolean };
       respuesta: CorreccionDePesoDelReporte[];
     };
   }

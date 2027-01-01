@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { exigirConfirmaciones, exigirPedida, marcasDeAprobacion } from '../../../dominio/correccion.js';
+import { avisosVisibles, exigirConfirmaciones, exigirPedida, marcasDeAprobacion } from '../../../dominio/correccion.js';
 import { FaltaLaBoleta } from '../../../dominio/errores-de-correccion.js';
 import { PesoCorregido } from '../../../dominio/eventos.js';
 import {
@@ -89,7 +89,8 @@ export class AprobarCorreccion {
     });
     await auditoria.registrar({
       ...{ recurso: RECURSO_DE_CORRECCIONES, registroId: correccion.id, accion: 'autorizar' as const },
-      anterior: { ...correccion, avisos: revision.avisos, ...marcas },
+      // Sin los avisos de conteos y ajustes: la auditoría no se filtra por bodega. Quedan en la corrección.
+      anterior: { ...correccion, avisos: avisosVisibles(revision.avisos, false), ...marcas },
     });
     await publicadorDeEventos.publicar([new PesoCorregido(datosDelEvento(operador, aprobada, respuesta))]);
     // Lo que cambió el costo de lo que ya consumió otro lote queda por poner al día.

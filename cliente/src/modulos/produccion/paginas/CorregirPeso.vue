@@ -11,6 +11,7 @@ import { VENTANAS_PRODUCCION } from '../textos';
 const props = defineProps<{ ordenId: string }>();
 const p = usarPedirCorreccion(props.ordenId);
 const { lote, cargando, edicion, errores, enviando, rechazo, boleta, puedeCorregirse } = p;
+const { posibilidad, revisando } = p;
 const ventana = VENTANAS_PRODUCCION.corregirPeso;
 const volver = computed(() => ({
   texto: 'Volver al lote',
@@ -26,8 +27,12 @@ const volver = computed(() => ({
       :volver="volver"
       :ayuda="AYUDA_PRODUCCION.corregirPeso"
     />
+    <p v-if="!puedeCorregirse" class="text-sm">Este lote está anulado o no dio nada que corregir.</p>
+    <p v-else-if="revisando" class="text-sm text-tierra-500" role="status">Cargando…</p>
+    <p v-else-if="posibilidad?.impedimento" class="text-sm" role="alert">{{ posibilidad.impedimento }}</p>
+    <p v-if="puedeCorregirse && posibilidad?.nota" class="mb-3 text-sm">{{ posibilidad.nota }}</p>
     <FormularioDeCorreccion
-      v-if="puedeCorregirse"
+      v-if="puedeCorregirse && !revisando && !posibilidad?.impedimento"
       v-model="edicion"
       :errores="errores"
       :enviando="enviando"
@@ -36,7 +41,6 @@ const volver = computed(() => ({
       @elegir-boleta="p.elegirBoleta"
       @pedir="p.pedir"
     />
-    <p v-else class="text-sm">Este lote está anulado o no dio nada que corregir.</p>
   </div>
   <p v-else-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
   <FichaNoEncontrada v-else titulo="Lote" :volver="volver" />

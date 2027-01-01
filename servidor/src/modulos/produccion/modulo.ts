@@ -1,3 +1,4 @@
+import { conEtiquetas } from '../core/modulos-sistema/etiquetas-de-configuracion.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { respuestaDeLlavesDeEnlace } from './composicion/llaves-de-enlace.js';
@@ -47,9 +48,15 @@ export const moduloProduccion: DefinicionModulo = {
     { clave: 'produccion.correcciones-de-peso.ver', descripcion: 'Ver las correcciones de peso de los lotes' },
     { clave: 'produccion.correcciones-de-peso.crear', descripcion: 'Pedir que se corrija el peso de un lote' },
     { clave: 'produccion.correcciones-de-peso.aprobar', descripcion: 'Aprobar o rechazar correcciones de peso' },
+    {
+      clave: 'produccion.correcciones-de-peso.exportar',
+      descripcion: 'Llevarse a Excel las correcciones de peso del reporte de ajustes y faltantes',
+    },
     // generador: permisos
   ],
-  configuracion: configuracionDeProduccion,
+  configuracion: conEtiquetas(configuracionDeProduccion, {
+    'produccion.correcciones.foto_de_boleta': { avisar: 'Avisar', obligatoria: 'Obligatoria' },
+  }),
   rutas: rutasDelModulo([
     rutasDeRecetas(),
     rutasDeOrdenes(),

@@ -22,7 +22,10 @@ defineProps<{ renglon: RenglonDeKardex; unidad: string }>();
   >
     <div class="flex flex-wrap items-baseline justify-between gap-x-3">
       <p class="font-medium">
-        {{ ETIQUETAS_DE_CLASE[renglon.clase as ClaseDeDocumento] ?? renglon.clase }} n.º {{ renglon.numeroDeDocumento }}
+        {{
+          renglon.nombreDelDocumento ??
+          `${ETIQUETAS_DE_CLASE[renglon.clase as ClaseDeDocumento] ?? renglon.clase} n.º ${renglon.numeroDeDocumento}`
+        }}
       </p>
       <p class="text-sm text-tierra-500">{{ formatearFecha(renglon.fecha) }}</p>
     </div>

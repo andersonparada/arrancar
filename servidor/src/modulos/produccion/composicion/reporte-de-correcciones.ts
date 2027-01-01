@@ -18,8 +18,12 @@ export function responderReporteDeCorrecciones(): void {
   mediador.responder('produccion', 'inventarios.correcciones_de_peso', async (periodo, operador) => {
     const puede = await permisosDe(operador);
     if (!puede('produccion.correcciones-de-peso.ver')) return [];
+    // Ver no da derecho a llevárselo (O8).
+    if (periodo.paraExportar && !puede('produccion.correcciones-de-peso.exportar')) return [];
     const verCostos = puede('produccion.costos.ver') && puede('inventarios.costos.ver');
-    const filas = await unidadDeTrabajo.ejecutar(operador, () => correccionesDelReporte(periodo));
+    const filas = await unidadDeTrabajo.ejecutar(operador, () =>
+      correccionesDelReporte({ desde: periodo.desde, hasta: periodo.hasta }),
+    );
     return verCostos ? filas : filas.map((fila) => ({ ...fila, efectoCentavos: null }));
   });
 }

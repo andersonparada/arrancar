@@ -29,6 +29,8 @@ export interface LoteCorregible {
   anotadoEn: string;
   /** Nada de lo que dio ha salido de la bodega. */
   sinUsar: boolean;
+  /** Se toma como usado porque, sin número de lote, no se puede saber de cuál salió lo vendido. */
+  usadoSinSaberlo?: boolean;
   ajusteIds: string[];
   productos: ProductoDelLoteCorregible[];
 }

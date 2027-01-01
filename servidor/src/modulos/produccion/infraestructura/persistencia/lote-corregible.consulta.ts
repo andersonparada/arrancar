@@ -10,13 +10,20 @@ import { ordenes } from './ordenes.tablas.js';
 type Cabecera = Omit<LoteCorregible, 'productos' | 'anotadoEn'> & { anotadoEn: Date | string };
 
 /**
- * Nada de lo que dio ha salido: ni una salida ni un traslado vigente de esos artículos, en ninguna bodega, desde que
- * entraron. Lo trasladado ya impide anular el lote, así que tiene que poder corregirse.
+ * Las salidas y traslados vigentes de lo que dio, en cualquier bodega, desde que entró. Lo que entró con número de lote
+ * propio solo se da por usado con lo que salió de ese número; sin número (promedio móvil) no se puede saber de cuál salió
+ * y se toma como usado. Lo trasladado ya impide anular el lote, así que tiene que poder corregirse.
  */
-const SIN_USAR = sql`not exists (select 1 from produccion.productos_de_orden u
+const USOS = sql`from produccion.productos_de_orden u
     join inventarios.movimientos e on e.id = u.movimiento_id
     join inventarios.movimientos s on s.articulo_id = e.articulo_id and s.vigente
-   where u.orden_id = o.id and s.tipo in ('salida', 'traslado') and (s.fecha, s.secuencia) > (e.fecha, e.secuencia))`;
+     and (e.lote_id is null or coalesce(s.lote_id, e.lote_id) = e.lote_id)
+   where u.orden_id = o.id and s.tipo in ('salida', 'traslado') and (s.fecha, s.secuencia) > (e.fecha, e.secuencia)`;
+
+const SIN_USAR = sql`not exists (select 1 ${USOS})`;
+
+/** Se da por usado, pero ninguna de esas salidas es segura de este lote. */
+const USADO_SIN_SABERLO = sql`exists (select 1 ${USOS}) and not exists (select 1 ${USOS} and e.lote_id is not null)`;
 
 async function cabecera(ordenId: string, bloquear: boolean): Promise<Cabecera | null> {
   const transaccion = transaccionEnCurso();
@@ -26,7 +33,7 @@ async function cabecera(ordenId: string, bloquear: boolean): Promise<Cabecera | 
   const { rows } = await transaccion.execute<Cabecera>(sql`
     select o.id as "ordenId", o.numero, o.fecha::text, o.estado, o.bodega_de_producto_id as "bodegaDeProductoId",
            o.documento_de_entrada_id as "documentoDeEntradaId", o.creado_por as "anotadoPor",
-           o.creado_en as "anotadoEn", ${SIN_USAR} as "sinUsar",
+           o.creado_en as "anotadoEn", ${SIN_USAR} as "sinUsar", ${USADO_SIN_SABERLO} as "usadoSinSaberlo",
            array(select pe.ajuste_id::text from produccion.perdidas_de_orden pe where pe.orden_id = o.id) as "ajusteIds"
       from produccion.ordenes o where o.id = ${ordenId}`);
   return rows[0] ?? null;

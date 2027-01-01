@@ -85,3 +85,14 @@ export class ArticuloYaContado extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** El mismo impedimento cuando el conteo es de una bodega que quien anula no ve: no se le revela cuál es. */
+export class ContadoEnOtraBodega extends ReglaDeNegocioInfringida {
+  readonly codigo = 'articulo_ya_contado';
+
+  constructor() {
+    super(
+      'Lo que dio este lote ya se contó y no se puede anular así. Pídale a quien vea todas las bodegas que lo revise.',
+    );
+  }
+}

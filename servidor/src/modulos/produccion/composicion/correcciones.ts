@@ -5,6 +5,7 @@ import { AbrirBoleta, SubirBoleta } from '../aplicacion/casos-uso/correcciones/b
 import { ListarCorrecciones, ObtenerCorreccion } from '../aplicacion/casos-uso/correcciones/consultar-correcciones.js';
 import type { DependenciasDeCorrecciones } from '../aplicacion/casos-uso/correcciones/dependencias-de-correcciones.js';
 import { PedirCorreccion } from '../aplicacion/casos-uso/correcciones/pedir-correccion.js';
+import { PosibilidadDeCorregir } from '../aplicacion/casos-uso/correcciones/posibilidad-de-corregir.js';
 import { RechazarCorreccion, RetirarCorreccion } from '../aplicacion/casos-uso/correcciones/resolver-correccion.js';
 import { RegistrarDiferenciasDeCosto } from '../aplicacion/casos-uso/costos/registrar-diferencias.js';
 import { CorreccionesControlador } from '../http/correcciones.controlador.js';
@@ -42,6 +43,7 @@ export function rutasDeCorrecciones(): FastifyPluginAsync {
       listar: new ListarCorrecciones(dependencias),
       obtener: new ObtenerCorreccion(dependencias),
       pedir: new PedirCorreccion(dependencias),
+      posibilidad: new PosibilidadDeCorregir(dependencias),
       aprobar: new AprobarCorreccion(dependencias),
       rechazar: new RechazarCorreccion(dependencias),
       retirar: new RetirarCorreccion(dependencias),

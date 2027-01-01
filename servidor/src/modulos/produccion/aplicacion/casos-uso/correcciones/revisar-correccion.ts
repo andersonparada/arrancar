@@ -64,6 +64,11 @@ export class RevisorDeCorrecciones {
     return { ...revision, huella: huellaDe(revision, boletaArchivoId) };
   }
 
+  /** La fecha que llevaría corregir hoy el lote. @throws LoteNoSePuedeCorregir */
+  async fechaDeAplicacion(operador: Operador, lote: LoteCorregible): Promise<string> {
+    return this.fechaDe(operador, lote, await this.dependencias.reloj.hoy(operador));
+  }
+
   /** Con el mes del lote abierto, su fecha; cerrado, hoy. Sin nada usado y abierto, se anula y se anota de nuevo. */
   private async fechaDe(operador: Operador, lote: LoteCorregible, hoy: string): Promise<string> {
     const { fechas } = this.dependencias;

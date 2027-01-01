@@ -208,5 +208,8 @@ export interface LecturasDeFaltantesEnConteos {
 }
 
 export interface CorreccionesDePesoDelPeriodo {
-  delPeriodo(operador: Operador, periodo: { desde: string; hasta: string }): Promise<CorreccionDePesoDelReporte[]>;
+  delPeriodo(
+    operador: Operador,
+    periodo: { desde: string; hasta: string; paraExportar?: boolean },
+  ): Promise<CorreccionDePesoDelReporte[]>;
 }

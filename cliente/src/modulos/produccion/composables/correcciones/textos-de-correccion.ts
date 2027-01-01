@@ -54,7 +54,7 @@ export const anotadoAlPrincipio = ({
     ? null
     : `Al hacer el lote se anotó ${cantidadCon(cantidadOriginal, unidadNombre)}.`;
 
-/** Ya aprobada, trae también los productos que solo cambiaron de costo. */
+/** La corrección trae también los productos que solo cambian de costo: esos no cambian de peso. */
 export const cambioDePeso = ({ cantidadAnterior, cantidadCorrecta }: CambioDePeso): boolean =>
   aDiezmilesimas(cantidadAnterior) !== aDiezmilesimas(cantidadCorrecta);
 

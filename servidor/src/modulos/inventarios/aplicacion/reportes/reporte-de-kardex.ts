@@ -36,7 +36,9 @@ const COLUMNAS = [
 const filaDelRenglon = (renglon: RenglonDeKardexDto) =>
   filaDe({
     fecha: renglon.fecha,
-    documento: `${etiquetaDe(ETIQUETA_DE_CLASE_DE_DOCUMENTO, renglon.clase)} n.º ${renglon.numeroDeDocumento}`,
+    documento:
+      renglon.nombreDelDocumento ??
+      `${etiquetaDe(ETIQUETA_DE_CLASE_DE_DOCUMENTO, renglon.clase)} n.º ${renglon.numeroDeDocumento}`,
     bodega: renglon.bodegaNombre,
     lote: renglon.loteCodigo,
     entrada: renglon.entrada,
