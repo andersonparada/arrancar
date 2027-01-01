@@ -9363,3 +9363,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   el monto de la SAT y muestra la original vigente de una venta anulada. A quien no usa certificador no le cambia nada.
   Migraciones Ventas `0084` y Factura electrónica `0013`; sin permisos ni rutas nuevas. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C18C».
+- **2026-12-31, CT-ORI-l: costo manual de un año anterior en un activo fijo.** Con la contrapartida de resultados va a
+  ajustes de ejercicios anteriores, al registrar y al anular, también en bienes de control; los eventos de costos pasan a
+  la versión 3 con la fecha del costo y el cierre del mes lo avisa. Lo ya contabilizado no cambia. Migración de
+  Contabilidad `0049`. Faltan confirmaciones del representante. Detalle en `docs/modulos/diseno-contabilidad.md`,
+  «CT-ORI-l hecho».
