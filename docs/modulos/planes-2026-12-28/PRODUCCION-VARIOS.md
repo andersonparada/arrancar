@@ -669,7 +669,8 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 | **PRO-8c** (**hecho**) | Guardar y anular lotes; precios, merma, «¿Qué pasó?»; partida | backend | A, B, C, E, F, G, H; doble toque; dos lotes a la vez; anular con lomo vendido |
 | **PRO-8d** (**hecho**) | Poner al día y deshacer con varios productos | backend | D y F; rebaja que toca sobrantes; cadena tocino a chicharrón |
 | **PRO-8e** (**hecho**) | Pantallas de receta y «Hice un lote» y ficha (las plantillas salieron por el recorte del representante) | frontend | 390 px y modo oscuro; sin ver costos no hay precios |
-| **PRO-8f** | Reporte de rendimiento; costo y margen, y estado de costo con varios | backend y frontend | Cuadra con el kardex; vista parcial de bodegas |
+| **PRO-8F-A** (**hecho**) | Reporte de rendimiento y «Esperado contra real» con varios (costo y margen y estado de costo quedaron en 8a) | backend | Cuadra con el kardex; vista parcial de bodegas |
+| **PRO-8F-B** (**hecho**) | Pantalla del rendimiento: qué lote rindió menos, filtros, impresión, Excel y enlaces (§13.7) | frontend | 390 px, oscuro e impreso |
 | **VENTA-MONTO** (**hecho**) | Cobrar por monto en el mostrador | frontend y backend | Q25 a 27.00 = 25.00; precio mayor de 100 |
 | **INV-MERMA** (**hecho**) | Merma normal al contar y su partida | backend y frontend | I; sin porcentaje, igual que hoy |
 | **PRO-8g** | Recorrido completo con cada módulo apagado | pruebas-qa | Un día de carnicería y uno de quesería |
@@ -750,6 +751,32 @@ Cotejo del contador, plan de datos y decisiones: `restos/INV-MERMA.md`.
 - Contador: ¿la cuenta 5.1.24 lleva «Deducible»?
 - Sin verificar, ya existía: posible abrazo mortal entre cerrar un conteo, anular un movimiento y cerrar el mes.
 - No se probaron en el navegador registrar un dictamen hasta el final, anular un porcentaje, «Volver a calcular» ni completar el acta (hay pruebas del servidor de lo último y del recálculo).
+
+### 13.6 PRO-8F-A: cómo quedó (2026-12-31; **hecho**)
+
+- **Reporte «Rendimiento de los lotes»** (`/produccion/reportes/rendimiento` y su Excel). No dice «despiece» porque también sirve a una quesería. Sin permisos ni migraciones nuevas: `produccion.reportes.ver` y `.exportar`.
+- **Cuatro partes:** por lote (lo que entró, salió, merma y lo que rindió contra lo normal); lo que salió de cada lote, producto por producto; por receta; y el promedio de cada producto.
+- **Cómo se mide, como la ficha del lote:** si toda la materia prima usada y todos los productos se pesan, en libras y en «% aprovechado». Si no, en la unidad de la receta y en «litro por libra de Queso» (el primer principal de la versión). Lo de distinta medida no se junta ni se suma.
+- **Lo normal** es el de la versión con que se hizo cada lote. En un grupo se pesa cada lote por lo que le entró y solo cuentan los que lo tienen. No se compara si el lote se midió de otra forma que la receta (por ejemplo, se agregó algo que no se pesa).
+- **Cifras:** las cantidades de los productos son las de la entrada del kardex, en la unidad de la bodega; el costo es el que hoy tiene la ficha (con lo puesto al día). Lo pendiente de poner al día no se reparte aquí: se avisa.
+- **«Venta esperada»** es el valor con que se repartió el costo. Sin `produccion.costos.ver` no viaja ningún monto.
+- **«Se perdió todo»** sale en la lista de lotes y no entra en los promedios. Lo dañado cuenta como salido. Los anulados no salen.
+- **«Esperado contra real»** incluye los lotes de varios: la fila lleva el nombre de la receta, la materia prima usada y el dinero (lo esperado sin prorratear), sin cantidad buena ni dañada; sus ingredientes se suman con los demás.
+- **Cliente:** solo la tarjeta del reporte; lo arma la pantalla de reportes que ya había.
+
+**Pendiente:** verlo en el navegador a 390 px, en oscuro e impreso; la merma de lo derramado antes de entrar al lote no tiene columna propia (sale como «Perdido aparte» en «Esperado contra real»); no hay filtro por receta.
+
+### 13.7 PRO-8F-B: cómo quedó (2026-12-31; **hecho**)
+
+- **Vistazo.** Arriba del reporte: «1 de 12 lotes rindió menos de lo normal», con cada lote enlazado a su ficha. Después, lote por lote (tarjetas en el celular, tabla en pantalla ancha y en papel); «Lo que salió de cada lote», «Por receta» y «Promedio de cada producto» se abren al pedirlos y en papel salen siempre.
+- **El juicio lo da el servidor** (columna «Resultado», también en Excel): «Menos de lo normal» si se pasa de lo que la empresa acepta sin preguntar (`produccion.lotes.puntos_de_aprovechamiento` o `diferencia_que_pide_explicacion`; vacío, cualquier diferencia cuenta); «Un poco menos»; «Lo normal» si difiere menos del 1 % de lo normal; «Más de lo normal»; «Se perdió todo» cuenta como alerta. En litros por libra, usar más es rendir menos.
+- **Filtros:** período y receta (`recetaId`); van en la dirección. La receta solo se ofrece si hay más de una.
+- **Enlaces:** del reporte a la ficha del lote, de la ficha al reporte de su receta en ese año, y entre «Rendimiento» y «Esperado contra real» con las mismas fechas.
+- La medida se dice en plural («litros por libra de queso fresco»).
+- **De los restos:** «faltan 20.5 litros»; «vendido por monto» en el comprobante y la ficha de la venta; «Recibirla en la bodega» solo si queda algo por recibir; el reporte vacío ya no repite «Pruebe con otras fechas». Sin migraciones, permisos ni rutas.
+- **Visto en el navegador** (quesería de ejemplo, puertos 3197 y 5197, base `arrancar_nav_pro8f`, borrada): reporte a 390 px en claro y oscuro, a 1280 px y en PDF; ficha y enlaces; lote nuevo (incluido el faltante), documento de compra, ajuste, costo adicional, enlaces contables y una venta por monto.
+
+**Pendiente:** el Excel de recetas sigue sin las de varios; la merma de lo derramado antes de entrar al lote no tiene columna propia; en el ajuste y en la lista de entradas del costo adicional la unidad sale en singular («14.00 Libra», «100.00 Litro»).
 
 ### 14. Lo que falta responder
 

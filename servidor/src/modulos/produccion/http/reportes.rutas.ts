@@ -13,7 +13,11 @@ const EXPORTACIONES_POR_MINUTO = 10;
 const TIPO_EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /** Sin fechas, del primero de enero de este año a hoy. */
-const esquemaConsulta = z.object({ desde: z.iso.date().optional(), hasta: z.iso.date().optional() });
+const esquemaConsulta = z.object({
+  desde: z.iso.date().optional(),
+  hasta: z.iso.date().optional(),
+  recetaId: z.uuid().optional(),
+});
 
 export class DemasiadosReportesDeProduccion extends DemasiadasSolicitudes {
   readonly codigo = 'demasiados_reportes_de_produccion';

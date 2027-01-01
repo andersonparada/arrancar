@@ -144,6 +144,7 @@ export interface ConsumoDeLote {
 }
 
 export interface Lote extends LoteEnLista {
+  recetaId: string;
   bodegaDeInsumosNombre: string;
   bodegaDeProductoNombre: string;
   cantidadPreparada: string;

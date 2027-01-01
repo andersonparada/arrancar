@@ -7,7 +7,10 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/AccionesDeIntercambio.vue';
 import FiltroDePeriodo from '@/modulos/core/componentes/reportes/FiltroDePeriodo.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import FiltroDeReceta from '../componentes/reportes/FiltroDeReceta.vue';
+import RendimientoArmado from '../componentes/reportes/RendimientoArmado.vue';
 import ReporteArmado from '../componentes/reportes/ReporteArmado.vue';
+import ReporteRelacionado from '../componentes/reportes/ReporteRelacionado.vue';
 import { puedeVerElReporte, reporteDe } from '../composables/reportes/catalogo-de-reportes';
 import { usarReporteDeProduccion } from '../composables/reportes/usar-reporte-de-produccion';
 import { VENTANAS_PRODUCCION } from '../textos';
@@ -18,7 +21,7 @@ const sesion = usarSesion();
 const definicion = computed(() => reporteDe(props.clave, sesion));
 const disponible = computed(() => !!definicion.value && puedeVerElReporte(definicion.value, sesion));
 const r = usarReporteDeProduccion(toRef(props, 'clave'), disponible);
-const { periodo, reporte, cargando, error, errorDeFechas } = r;
+const { periodo, recetaId, reporte, cargando, error, errorDeFechas } = r;
 const volver = { texto: VENTANAS_PRODUCCION.reportes.titulo, ruta: '/produccion/reportes' };
 const imprimir = (): void => window.print();
 </script>
@@ -56,9 +59,16 @@ const imprimir = (): void => window.print();
         @generar="r.generar"
         @elegir="r.elegirPeriodo"
       />
+      <FiltroDeReceta :recetas="reporte?.recetas ?? []" :elegida="recetaId" @elegir="r.elegirReceta" />
+      <ReporteRelacionado :clave="clave" :periodo="periodo" />
       <p v-if="cargando && !reporte" class="text-sm text-tierra-500" role="status">Armando el reporte…</p>
       <p v-if="error" role="alert" class="text-sm text-red-700 dark:text-red-300">{{ error }}</p>
-      <ReporteArmado v-if="reporte" :reporte="reporte" :aria-busy="cargando" />
+      <component
+        :is="reporte.clave === 'rendimiento' ? RendimientoArmado : ReporteArmado"
+        v-if="reporte"
+        :reporte="reporte"
+        :aria-busy="cargando"
+      />
     </template>
   </div>
 </template>

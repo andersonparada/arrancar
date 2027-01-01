@@ -121,6 +121,8 @@ export interface LineaDeVenta {
   precioDeReferencia?: string | null;
   /** El precio se pactó en la venta. */
   precioPactado?: boolean;
+  /** Se pidió por monto: cantidad por precio no da justo el total. */
+  porMonto?: boolean;
   descuento: string;
   total: string;
   /** `pendiente`: se vendió sin existencia y está por descargar. */

@@ -40,7 +40,8 @@ describe('vender por monto', () => {
     const respuesta = await e.vendedor.post(VENTAS, venta([linea('0.1667', '25.00')], '25.00'));
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
-    expect(respuesta.cuerpo).toMatchObject({ total: '25.00' });
+    // Con `porMonto` el comprobante dice «vendido por monto»: cantidad por precio da un centavo más.
+    expect(respuesta.cuerpo).toMatchObject({ total: '25.00', lineas: [{ porMonto: true }] });
     expect(await guardadas(respuesta.cuerpo.id)).toEqual([
       { cantidad: '0.1667', total: '25.00', importe_por_monto: '25.00' },
     ]);
