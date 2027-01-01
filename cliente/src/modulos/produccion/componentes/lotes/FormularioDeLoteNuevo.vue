@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import type { EdicionDeLote } from '../../composables/lotes/edicion-de-lote';
 import { cuadreDe } from '../../composables/lotes/lote-de-varios';
 import { resumenDeLote } from '../../composables/lotes/resumen-de-lote';
+import { salidaImposible } from '../../composables/lotes/salida-imposible';
 import { textoDeExceso, textoDelCuadre } from '../../composables/lotes/textos-de-varios';
 import type { HiceUnLote } from '../../composables/lotes/usar-hice-un-lote';
 import CamposDeLote from './CamposDeLote.vue';
@@ -18,9 +19,10 @@ const errores = computed((): Record<string, string> =>
 );
 const error = computed(() => props.lote.errorDePropuesta.value ?? errores.value.general);
 const cuadre = computed(() => (propuesta.value?.rinde === 'varios' ? cuadreDe(edicion.value, propuesta.value) : null));
-const exceso = computed(() =>
-  cuadre.value?.forma === 'peso' && cuadre.value.exceso ? textoDeExceso(cuadre.value) : null,
-);
+const exceso = computed(() => {
+  if (cuadre.value?.forma === 'peso') return cuadre.value.exceso ? textoDeExceso(cuadre.value) : null;
+  return cuadre.value ? salidaImposible(edicion.value, propuesta.value) : null;
+});
 const resumen = computed(() => {
   if (cuadre.value) return textoDelCuadre(cuadre.value);
   return propuesta.value ? resumenDeLote(edicion.value, propuesta.value, props.lote.opciones.value) : null;

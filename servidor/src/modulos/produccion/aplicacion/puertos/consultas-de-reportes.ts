@@ -19,6 +19,8 @@ export interface ConsultasDeReportes {
   productos(periodo: PeriodoDeReporte): Promise<ProductoHecho[]>;
   lotes(periodo: PeriodoDeReporte): Promise<LoteHecho[]>;
   ingredientes(periodo: PeriodoDeReporte): Promise<IngredienteGastado[]>;
+  /** Si en el período hubo lotes de recetas que dan varios productos. */
+  hayLotesDeVarios(periodo: PeriodoDeReporte): Promise<boolean>;
   estadoDeCosto(
     periodo: PeriodoDeReporte,
     alcance: AlcanceDelEstadoDeCosto,

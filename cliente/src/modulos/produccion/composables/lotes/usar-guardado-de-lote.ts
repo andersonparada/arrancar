@@ -13,6 +13,7 @@ import {
   sinPregunta,
   type DiferenciasPorExplicar,
 } from './que-paso';
+import { salidaImposible } from './salida-imposible';
 
 interface Contexto {
   edicion: Ref<EdicionDeLote>;
@@ -27,6 +28,13 @@ const CONFIRMAR_TODO_PERDIDO = {
   textoConfirmar: 'Sí, se perdió todo',
   peligroso: true,
 };
+
+/** Lo que conviene confirmar antes de mandar: que se perdió todo, o una salida que no parece posible. */
+function dudaAntesDeGuardar(edicion: EdicionDeLote, propuesta: PropuestaDeLote | null) {
+  if (edicion.sePerdioTodo) return CONFIRMAR_TODO_PERDIDO;
+  const imposible = propuesta?.rinde === 'varios' ? salidaImposible(edicion, propuesta) : null;
+  return imposible && { titulo: '¿Están bien las cantidades?', mensaje: imposible, textoConfirmar: 'Sí, así salió' };
+}
 
 /** Manda el lote; si falta explicar una diferencia, deja las preguntas en vez de un error. */
 async function mandar(
@@ -98,7 +106,8 @@ export function usarGuardadoDeLote({ edicion, propuesta, actualizar, alDia }: Co
     await actualizar();
     // Sin la propuesta de lo pedido no se guarda; el porqué ya está junto al botón.
     if (enviando.value || !alDia() || frenar()) return;
-    if (edicion.value.sePerdioTodo && !(await avisos.confirmar(CONFIRMAR_TODO_PERDIDO))) return;
+    const duda = dudaAntesDeGuardar(edicion.value, propuesta.value);
+    if (duda && !(await avisos.confirmar(duda))) return;
     await enviar(async () => {
       guardado.value = await mandar(edicion.value, propuesta.value!, preguntas);
     });

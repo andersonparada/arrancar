@@ -21,6 +21,7 @@ const filaDeProducto = (p: Propuesto): ProductoEditado => ({
   ...{ articuloId: p.articuloId, nombre: p.articuloNombre, unidadId: p.unidadId, unidadNombre: p.unidadNombre },
   ...{ clase: p.clase, extra: false, ...SIN_ESCRIBIR, venceElPropuesto: p.venceEl },
   ...{ llevaVencimiento: p.llevaVencimiento, librasPorUnidad: p.librasPorUnidad ?? null },
+  litrosPorUnidad: p.litrosPorUnidad ?? null,
 });
 
 /** Algo que salió y no estaba en la receta. */
