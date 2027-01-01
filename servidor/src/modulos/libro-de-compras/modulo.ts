@@ -56,6 +56,7 @@ export const moduloLibroDeCompras: DefinicionModulo = {
   nombre: 'Libro de compras',
   descripcion: 'Registro fiscal de las compras: facturas, notas de credito, IDP y retenciones.',
   dependeDe: ['terceros'],
+  usaTablasDe: ['bancos'],
   permisosDeSoporte,
   permisos: [
     { clave: 'libro-de-compras.conceptos-de-gasto.ver', descripcion: 'Ver conceptos de gasto' },

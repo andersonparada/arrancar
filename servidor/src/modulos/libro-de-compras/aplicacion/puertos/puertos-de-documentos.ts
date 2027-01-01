@@ -121,8 +121,16 @@ export interface ConsultasDeDocumentos {
 
 /** Destinos de los documentos: Cuentas por pagar y los demás módulos que los reciben (por el mediador). */
 export interface DestinosDeDocumentos {
-  /** Los destinos cuyo módulo está activo en la cuenta del operador. */
+  /**
+   * Los destinos que se ofrecen a un documento **nuevo**: los módulos activos en la cuenta y, si la empresa anota aquí
+   * sus compras ya pagadas, el propio libro en lugar de Cuentas por pagar.
+   */
   activos(operador: Operador): Promise<DestinoDeDocumento[]>;
+  /**
+   * Si el destino puede seguir atendiendo lo que ya tiene (notas y bajas): su módulo está activo en la cuenta, aunque
+   * la empresa ya no lo ofrezca. El propio libro atiende siempre.
+   */
+  atiende(operador: Operador, destino: DestinoDeDocumento): Promise<boolean>;
   /** Orden `<destino>.recibir_documento`, dentro de la transacción en curso; devuelve los avisos que el destino quiere dar. */
   recibir(operador: Operador, destino: DestinoDeDocumento, documento: DocumentoParaDestino): Promise<string[]>;
   /** Aviso `documento_por_anular`, antes de anular: el destino revierte lo suyo o lanza su error. */

@@ -358,6 +358,20 @@
       "when": 1798543167227,
       "tag": "0050_fac_varios_recibos",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798797878534,
+      "tag": "0051_lc_dp_destino_y_pagos",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798798009664,
+      "tag": "0052_lc_dp_borrador_de_pago",
+      "breakpoints": true
     }
   ]
 }

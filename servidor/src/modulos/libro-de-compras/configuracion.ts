@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import { alCambiarLasComprasPagadas } from './infraestructura/cambio-de-compras-pagadas.js';
+import { CLAVE_DE_COMPRAS_PAGADAS } from './infraestructura/compras-pagadas-en-configuracion.js';
 
 const porcentaje = z.number().min(0).max(100).multipleOf(0.01);
 const monto = z.number().nonnegative().multipleOf(0.01);
@@ -155,11 +157,22 @@ export const configuracionDelLibroDeCompras: DefinicionConfiguracion[] = [
     clave: 'libro-de-compras.bancarizacion.umbral',
     descripcion:
       'Total (en quetzales) desde el cual un pago a un proveedor debe bancarizarse (Decreto 20-2006, art. 20): lo usan Cuentas por pagar, Caja chica y Cuentas por liquidar.',
-    conAlgunModulo: ['cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar'],
+    conAlgunModulo: ['cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar', 'libro-de-compras'],
     esquema: z.number().positive().multipleOf(0.01),
     predeterminado: 30000,
     niveles: ['instalacion'],
     publica: false,
+  }),
+  definirConfiguracion({
+    clave: CLAVE_DE_COMPRAS_PAGADAS,
+    descripcion:
+      'Anotar aquí cómo se pagó cada compra. Para empresas que no llevan lo que deben en Cuentas por pagar. Cada factura dice si ya se pagó y con qué. No se puede usar junto con Cuentas por pagar.',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: ['empresa'],
+    publica: true,
+    auditada: true,
+    alCambiar: alCambiarLasComprasPagadas,
   }),
   definirConfiguracion({
     clave: 'libro-de-compras.regimenes.fecha_de_derogacion',

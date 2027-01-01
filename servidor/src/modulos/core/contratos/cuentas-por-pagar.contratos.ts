@@ -41,6 +41,13 @@ export interface DetalleDeEgresoDeCuentasPorPagar {
  * al registrar un documento y el evento de después de anular uno.
  */
 declare module './mediador.contratos.js' {
+  interface PreguntasEntreModulos {
+    /**
+     * Libro de compras lo pregunta antes de encender «Compras ya pagadas»: documentos con saldo y notas de Bancos sin
+     * aplicar de la empresa. Se responde aunque el módulo esté apagado (son datos guardados).
+     */
+    'cuentas-por-pagar.abiertos_de_la_empresa': { datos: null; respuesta: { abiertos: number } };
+  }
   interface OrdenesEntreModulos {
     /**
      * Recibe el documento registrado en el libro, dentro de su misma transacción; si lanza, no se registra nada.

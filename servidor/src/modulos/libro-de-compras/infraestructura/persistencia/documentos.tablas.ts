@@ -22,6 +22,7 @@ import {
 } from './documentos.restricciones.js';
 import { restriccionesDeFamilia, restriccionesDeNotas } from './documentos.restricciones-de-familia.js';
 import { restriccionesDeMotivo, restriccionesDeRegimen } from './documentos.restricciones-de-regimen.js';
+import type { DestinoDeDocumento } from '../../dominio/destinos-de-documento.js';
 import type { ClaseDeCargo } from '../../dominio/reglas-de-notas-de-debito.js';
 import type { RegimenDeIva } from '../../dominio/datos-fiscales-de-empresa.js';
 import type { TipoDeDocumento, TipoDte } from '../../dominio/tipos-de-documento.js';
@@ -67,7 +68,7 @@ export const documentos = esquemaLibroDeCompras.table(
     facturaAnteriorId: uuid(),
     /** Solo en la nota de débito: qué cobra (precio, intereses u otros). Los intereses no cuentan como compra. */
     claseDeCargo: text().$type<ClaseDeCargo>(),
-    destino: text().$type<'cuentas-por-pagar' | 'caja-chica' | 'cuentas-por-liquidar'>().notNull(),
+    destino: text().$type<DestinoDeDocumento>().notNull(),
     procesadoEnDestinoEn: timestamp({ withTimezone: true }),
     /** Moneda de la factura; los montos fiscales de abajo siguen en quetzales al tipo de la emisión. */
     moneda: char({ length: 3 })

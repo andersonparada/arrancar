@@ -14,6 +14,7 @@ import { rutasDeDocumentos } from '../http/documentos.rutas.js';
 import { CalendarioDeFeriados } from '../infraestructura/calendario-de-feriados.js';
 import { ConfiguracionFiscalEnConfiguracion } from '../infraestructura/configuracion-fiscal-en-configuracion.js';
 import { AvisosDeMarcaEnMediador } from '../infraestructura/avisos-de-marca-en-mediador.js';
+import { ComprasPagadasEnConfiguracion } from '../infraestructura/compras-pagadas-en-configuracion.js';
 import { DestinosDeDocumentosEnMediador } from '../infraestructura/destinos-de-documentos-en-mediador.js';
 import { CatalogosParaDocumentosDrizzle } from '../infraestructura/persistencia/catalogos-para-documentos.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
@@ -58,7 +59,12 @@ const vecinosDelDocumento = () => ({
 /** Los destinos y el puente de inventario dependen de qué módulos tiene activos la cuenta. */
 const destinosSegunLosModulos = () => {
   const modulosActivos = new ModulosActivosDeLaCuentaEnRegistro();
-  return { modulosActivos, destinos: new DestinosDeDocumentosEnMediador(modulosActivos) };
+  const comprasPagadas = new ComprasPagadasEnConfiguracion();
+  return {
+    modulosActivos,
+    comprasPagadas,
+    destinos: new DestinosDeDocumentosEnMediador(modulosActivos, comprasPagadas),
+  };
 };
 
 /** El recibo y su factura: sus líneas y lo que hacen Inventarios, Cultivos y Ganadería con su costo. */

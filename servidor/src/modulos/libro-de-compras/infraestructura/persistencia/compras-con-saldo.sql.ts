@@ -1,0 +1,49 @@
+import { sql, type SQL } from 'drizzle-orm';
+
+/** Los pagos y devoluciones vigentes de cada documento, hasta el corte si lo hay. */
+function movidos(corte: string | null): SQL {
+  const hasta = corte === null ? sql`` : sql`and p.fecha <= ${corte}::date`;
+  return sql`
+    select coalesce(sum(p.monto) filter (where p.sentido = 'pago'), 0) as entregado,
+           coalesce(sum(p.retencion_no_practicada) filter (where p.trato_de_la_retencion = 'absorbida'), 0) as absorbido,
+           coalesce(sum(p.monto) filter (where p.sentido = 'devolucion'), 0) as devuelto,
+           bool_or(p.sentido = 'pago') as tiene_pago,
+           bool_or(p.forma = 'por_aclarar') as por_aclarar,
+           bool_or(p.sin_bancarizar) as sin_bancarizar,
+           max(p.forma) filter (where p.sentido = 'pago') as forma,
+           max(p.fecha) filter (where p.sentido = 'pago') as fecha,
+           max(p.creado_por::text) filter (where p.sentido = 'pago') as usuario_id
+      from libro_de_compras.pagos_de_documentos p
+     where p.documento_id = d.id and p.estado = 'vigente' ${hasta}`;
+}
+
+/** Lo retenido y lo rebajado por notas de crédito vigentes. */
+function rebajas(corte: string | null): SQL {
+  const hasta = corte === null ? sql`` : sql`and n.fecha_emision <= ${corte}::date`;
+  return sql`
+    select coalesce((select sum(r.monto) from libro_de_compras.retenciones r where r.documento_id = d.id), 0) as retenido,
+           coalesce((select sum(n.total) from libro_de_compras.documentos n
+                      where n.documento_afectado_id = d.id and n.tipo = 'nota_de_credito' and n.estado = 'vigente' ${hasta}), 0) as notas`;
+}
+
+/**
+ * `compras(id, …, saldo)`: cada documento del destino propio que genera deuda (no las notas de crédito ni la factura que
+ * respalda recibos). Saldo = neto − notas de crédito − (entregado − retención absorbida) + devoluciones; anulado, el neto
+ * y las notas cuentan cero y no se resta la pérdida (LC-DP, ajuste 3 del contador). Positivo se debe; negativo, el
+ * proveedor debe. RLS limita a la empresa de la transacción.
+ */
+export function comprasConSaldo(corte: string | null = null): SQL {
+  const hasta = corte === null ? sql`` : sql`and d.fecha_emision <= ${corte}::date`;
+  return sql`compras as (
+    select d.id, d.proveedor_id, d.tipo, d.serie, d.numero, d.nombre_emisor, d.fecha_emision, d.estado, d.total,
+           d.total - x.retenido as neto, x.notas, m.entregado, m.devuelto, m.absorbido,
+           coalesce(m.tiene_pago, false) as tiene_pago, coalesce(m.por_aclarar, false) as por_aclarar,
+           coalesce(m.sin_bancarizar, false) as sin_bancarizar, m.forma, m.fecha as fecha_de_pago, m.usuario_id,
+           case when d.estado = 'anulado' then m.devuelto - m.entregado
+                else d.total - x.retenido - x.notas - (m.entregado - m.absorbido) + m.devuelto end as saldo
+      from libro_de_compras.documentos d
+     cross join lateral (${rebajas(corte)}) x
+     cross join lateral (${movidos(corte)}) m
+     where d.destino = 'libro-de-compras' and d.tipo <> 'nota_de_credito' ${hasta}
+       and not exists (select 1 from libro_de_compras.recibos_de_factura f where f.factura_id = d.id))`;
+}
