@@ -111,8 +111,8 @@ describe('configuración de inventarios (§10.4)', () => {
     expect(moduloInventarios.dependeDe).toEqual([]);
     expect(moduloInventarios.usaTablasDe).toEqual(['libro-de-compras', 'terceros']);
     const conTodos = ['inventarios', 'libro-de-compras', 'activos-fijos', 'contabilidad'];
-    expect(registro.configuracionesDe(conTodos)).toHaveLength(15);
-    // Seis solo sirven con otro módulo y sin él no se ofrecen.
+    expect(registro.configuracionesDe(conTodos)).toHaveLength(16);
+    // Siete solo sirven con otro módulo y sin él no se ofrecen.
     expect(registro.configuracionesDe(['inventarios'])).toHaveLength(9);
     expect(registro.definicionConfiguracion('inventarios.codigos.prefijo')?.predeterminado).toBe('ART-');
   });

@@ -84,9 +84,9 @@ describe('configuración del libro de compras (§8)', () => {
         ],
       },
     ]);
-    expect(registro.configuracionesDe(['libro-de-compras', 'caja-chica'])).toHaveLength(23);
+    expect(registro.configuracionesDe(['libro-de-compras', 'caja-chica'])).toHaveLength(24);
     // Sin un destino de pago, el umbral de bancarización no lo usa nadie.
-    expect(registro.configuracionesDe(['libro-de-compras'])).toHaveLength(22);
+    expect(registro.configuracionesDe(['libro-de-compras'])).toHaveLength(23);
     expect(registro.definicionConfiguracion('libro-de-compras.iva.tasa')?.predeterminado).toBe(12);
   });
 
