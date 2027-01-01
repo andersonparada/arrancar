@@ -2988,7 +2988,8 @@ El dueño puede revisarla y cambiarla. Sale de los dictámenes de `abogado-labor
 | PL-COM-a | «Solo comisión» con su sexta parte | **Hecho (2026-12-28)**, ver «PL-COM: cómo quedó» |
 | PL-COM-b | Sexta parte de la comisión con sueldo mensual | **Hecho (2026-12-28)**, ver «PL-COM: cómo quedó» |
 | PL-COM-c | Asueto sobre la comisión de quien tiene sueldo o jornal, si la empresa lo enciende | **Hecho (2026-12-31)**, ver «PL-COM-c: cómo quedó» |
-| PL-COM-d | El asueto de la comisión con los días en que se ganó, su divisor, el finiquito y el bloqueo de las vacaciones | **Hecho (2026-12-31)**, ver «PL-COM-d: cómo quedó»; queda el complemento de vacaciones |
+| PL-COM-d | El asueto de la comisión con los días en que se ganó, su divisor, el finiquito y el bloqueo de las vacaciones | **Hecho (2026-12-31)**, ver «PL-COM-d: cómo quedó»; el complemento de vacaciones se hizo en PL-COM-e |
+| PL-COM-e | Complemento de las vacaciones «con su sueldo», en la planilla de vacaciones y en el finiquito | **Hecho (2026-12-31)**, ver «PL-COM-e: cómo quedó» |
 
 Solo PL-DESC-a entra a la lista cerrada: da cifras malas a todo jornalero en cada asueto. Lo demás pide activar la comida, agregar «Sueldo ordinario» a mano a un mixto, pagar comisiones o trabajar en dos departamentos. **El guion de la demo evita esos cuatro casos.** Si el dueño quiere enseñar la comida, PL-DESC-b entra antes.
 
@@ -3295,15 +3296,38 @@ Dictamen del abogado en `planes-2026-12-28/restos/PL-COM-d.md`. Las preguntas qu
 
 **Pendiente**
 
-- Complemento de las vacaciones «con su sueldo» (punto 3 del dictamen): segunda parte. Mientras tanto queda el bloqueo.
-- El código y el mensaje del bloqueo siguen hablando de comisión (`goce_sin_complemento_de_comision`) aunque alcance ya a las horas extra.
+- Complemento de las vacaciones «con su sueldo» (punto 3 del dictamen): hecho en PL-COM-e, que quita el bloqueo.
 - La complementaria o el finiquito no vuelven a calcular el asueto de comisiones pagadas antes si no traen una comisión ni el asueto cae en sus fechas; en el finiquito se avisan.
 - El aviso de pocos días no sale si además se declaran los días.
 - Los días declarados se validan contra el largo del período al anotar; contra lo posible, solo al calcular (se recortan sin aviso).
 - Ajustar a mano una línea de comisión no recalcula su asueto.
 - Liquidación complementaria de una comisión conocida después de aprobar el finiquito: sin modelar.
 - Abogado: sueldo mensual, solo comisión liquidada por mes, divisor, mes ganado en lugar de la semana anterior y cotejo de artículos. Contador: IGSS, ISR y cuenta del asueto pagado en el finiquito.
-- Recorrido en navegador de la ventana «Anotar comisión», los avisos y el motivo.
+- Recorrido en navegador de la ventana «Anotar comisión», los avisos y el motivo: hecho en PL-COM-e.
+
+### PL-COM-e: cómo quedó (2026-12-31)
+
+Punto 3 del dictamen laboral (`planes-2026-12-28/restos/PL-COM-d.md`) y dictamen contable en `planes-2026-12-28/restos/PL-COM-e.md`.
+
+**Decisiones**
+
+- Quien tiene sueldo fijo y goza «con su sueldo» cobra la diferencia entre el promedio (comisiones u horas extra) y el sueldo ya pagado de esos días, en una línea «Complemento de vacaciones» (`COMPL_VACACIONES`, naturaleza `vacaciones_gozadas`), enlazada al goce, sin cantidad, sin días y sin bonificación. Se redondea una sola vez.
+- El sueldo ya pagado sale de las líneas de sueldo y bonificación voluntaria de los recibos aprobados que cubren esos días, con tope en el sueldo entero.
+- Sale en la planilla de vacaciones. El goce queda tomado por ella (`planilla_id`), así que se paga una sola vez y no se anula sin devolver su pago. Sin diferencia no hay recibo y el goce queda libre.
+- Si la relación termina con el complemento pendiente, entra en el finiquito: cotiza al IGSS, cuenta en los promedios con las fechas del goce y no resta días otra vez.
+- Se quitó el bloqueo `goce_sin_complemento_de_comision`, con su código y su mensaje: el complemento resuelve todos los casos que impedía. Al registrar el goce se avisa el monto (`goce_con_complemento`). Sigue exigiéndose el promedio cuando no hay comisiones que promediar y se paga en planilla.
+- Los días de un goce «con su sueldo», con su sueldo, salen de la ventana de las vacaciones siguientes, como los de un goce en planilla.
+- Avisos: revisar la retención de ISR (no se retiene aquí) y, en el finiquito, que incluye un complemento.
+- Migración `0238_plcome_complemento_de_vacaciones`: `planilla.goces_por_completar` y `planilla.historial_para_finiquito` con el sueldo y los días de cada recibo.
+- Prueba de control: «con su sueldo» más complemento da lo mismo que «en planilla» en los tres ejemplos.
+
+**Pendiente**
+
+- Ajuste de la provisión por el sueldo de los días gozados (GOCE-2), antes del cierre de 2027.
+- La constancia del goce «con su sueldo» no menciona el complemento.
+- La planilla ordinaria no avisa de un complemento sin pagar (el aviso `vacaciones_sin_pagar` es solo de los goces en planilla).
+- Un complemento pagado en un finiquito no entra en el historial de un reingreso.
+- Abogado externo: la parte de horas extra en aguinaldo y Bono 14. Contador: criterio escrito del IGSS sobre el mes y cotejo de artículos.
 
 ## 25. PL-DESC-a, hecho (2026-12-23)
 
