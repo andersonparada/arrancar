@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { FichaDeVentaDto, FiltroDeVentas, VentaDto } from '../../dto/venta.dto.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 import { fichaDeVenta, ventaConSituacion } from './fichas-de-ventas.js';
+import { conDocumentoLigado } from './documento-ligado.js';
 
 export class ListarVentas {
   constructor(private readonly dependencias: DependenciasDeVentas) {}
@@ -26,8 +27,9 @@ export class ObtenerVenta {
 
   /** @throws RecursoNoEncontrado si no existe o es de una finca que el operador no ve. */
   ejecutar(operador: Operador, ventaId: string): Promise<FichaDeVentaDto> {
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
-      fichaDeVenta(this.dependencias, operador, ventaId),
-    );
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const ficha = await fichaDeVenta(this.dependencias, operador, ventaId);
+      return conDocumentoLigado(this.dependencias, operador, ficha);
+    });
   }
 }

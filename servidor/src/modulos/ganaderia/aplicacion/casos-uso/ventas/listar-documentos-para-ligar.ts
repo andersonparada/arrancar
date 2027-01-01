@@ -5,16 +5,11 @@ import { sumarDias } from '../../../dominio/edad.js';
 import type { ModuloDeDocumentoDeVenta } from '../../../dominio/tipos-de-salida.js';
 import type { DocumentosParaLigarDto } from '../../dto/venta.dto.js';
 import { ventaExistente, type DependenciasDeVentas } from './dependencias-de-ventas.js';
+import { PERMISO_DE_LOS_MONTOS } from './permiso-de-los-montos.js';
 
 /** De otros clientes, solo los documentos de estos días antes de la venta de ganado en adelante. */
 export const DIAS_DE_DOCUMENTOS_RECIENTES = 60;
 export const MAXIMO_DE_DOCUMENTOS_PARA_LIGAR = 30;
-
-/** Lo que hay que poder ver en el módulo dueño para que la lista lleve los montos. */
-const PERMISO_DE_LOS_MONTOS: Record<ModuloDeDocumentoDeVenta, string> = {
-  'libro-de-ventas': 'libro-de-ventas.documentos.ver',
-  'cuentas-por-cobrar': 'cuentas-por-cobrar.ventas.ver',
-};
 
 interface Pedido {
   ventaId: string;

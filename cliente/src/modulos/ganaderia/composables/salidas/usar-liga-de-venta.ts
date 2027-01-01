@@ -4,7 +4,14 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiVentas, type ModuloDeDocumentoDeVenta, type Venta } from '../../servicios/ventas.api';
 import { tituloDeVenta } from './detalles-de-salidas';
-import { datosDeLiga, erroresDeLiga, ligaCerrada, type EdicionDeLiga } from './edicion-de-liga';
+import {
+  datosDeLiga,
+  erroresDeLiga,
+  ligaCerrada,
+  preguntaSiNoCoincide,
+  type EdicionDeLiga,
+  type VentaPorComparar,
+} from './edicion-de-liga';
 import { NOMBRES_DE_MODULO_DE_VENTA } from './textos-de-salidas';
 
 const MODULOS: ModuloDeDocumentoDeVenta[] = ['libro-de-ventas', 'cuentas-por-cobrar'];
@@ -52,18 +59,39 @@ function usarListaDeDocumentos(edicion: Ref<EdicionDeLiga>) {
   watch([() => edicion.value.abierta, () => edicion.value.modulo, () => edicion.value.ventaId], traer);
 }
 
+/** Un documento de otro comprador o de otro monto se confirma antes de ligarlo; no se impide. */
+async function esElCorrecto(edicion: EdicionDeLiga, venta: VentaPorComparar | null): Promise<boolean> {
+  const mensaje = venta && preguntaSiNoCoincide(edicion, venta);
+  return (
+    !mensaje ||
+    usarAvisos().confirmar({
+      titulo: 'El documento no coincide con la venta',
+      mensaje,
+      textoConfirmar: 'Sí, ligarla',
+      textoCancelar: 'Elegir otra',
+    })
+  );
+}
+
+/** Solo se ofrecen los módulos que la empresa tiene activos; el servidor decide si el documento existe. */
+function usarModulosDeLaVenta() {
+  const sesion = usarSesion();
+  const activos = MODULOS.filter((modulo) => sesion.moduloActivo(modulo));
+  return computed(() => activos.map((valor) => ({ valor, texto: NOMBRES_DE_MODULO_DE_VENTA[valor] })));
+}
+
 /** Ligar el documento de una venta (la factura o la venta de control) y desligarlo con confirmación. */
 export function usarLigaDeVenta(recargar: () => Promise<void>) {
-  const sesion = usarSesion();
   const { enviando, errores, enviar } = usarFormulario();
   const edicion = ref<EdicionDeLiga>(ligaCerrada());
   usarListaDeDocumentos(edicion);
 
-  /** Solo se ofrecen los módulos que la empresa tiene activos; el servidor decide si el documento existe. */
-  const activos = MODULOS.filter((modulo) => sesion.moduloActivo(modulo));
-  const modulos = computed(() => activos.map((valor) => ({ valor, texto: NOMBRES_DE_MODULO_DE_VENTA[valor] })));
+  const modulos = usarModulosDeLaVenta();
 
-  function abrir(venta: VentaParaLigar): void {
+  let porComparar: VentaPorComparar | null = null;
+
+  function abrir(venta: VentaParaLigar & VentaPorComparar): void {
+    porComparar = venta;
     const modulo = modulos.value[0]?.valor ?? 'libro-de-ventas';
     const ventaTitulo = tituloDeVenta(venta);
     edicion.value = { ...ligaCerrada(), abierta: true, ventaId: venta.id, ventaTitulo, modulo };
@@ -74,6 +102,7 @@ export function usarLigaDeVenta(recargar: () => Promise<void>) {
     const datos = datosDeLiga(edicion.value);
     const { ventaId, ventaTitulo } = edicion.value;
     if (!datos || !ventaId) return void (errores.value = erroresDeLiga(edicion.value));
+    if (!(await esElCorrecto(edicion.value, porComparar))) return;
     if (!(await enviar(() => apiVentas.ligar(ventaId, datos)))) return;
     usarAvisos().exito(`Documento ligado a la ${ventaTitulo.toLowerCase()}.`);
     edicion.value.abierta = false;
