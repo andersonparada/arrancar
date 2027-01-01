@@ -13,17 +13,27 @@ export function despuesDeArmar(
   return ocurridoEn >= aperturaArmadaEn || aperturaVista?.getTime() === aperturaArmadaEn.getTime();
 }
 
+/** El alta de lo que se anula: cuándo ocurrió y cuándo armar otra vez anuló su partida (`null` si nunca tuvo). */
+export interface AltaDeLoAnulado {
+  ocurridoEn: Date;
+  partidaAnuladaEn: Date | null;
+}
+
 /**
- * Si lo que se anula se registró tarde y el contador nunca lo puso en su partida: armar otra vez anuló la partida de su
- * alta y entre eso y la anulación del documento no hubo ningún armado, que es cuando él la agrega a la suya. Solo cuenta
- * con la anulación anterior al armado vigente; la de después se asienta como siempre (CT-ORI-p).
+ * Si lo que se anula se registró tarde y el contador nunca lo puso en su partida: desde que dejó de tenerla no hubo
+ * ningún armado hasta la anulación del documento, que es cuando él la agrega a la suya. Sin partida anulada se cuenta
+ * desde el alta, y solo si ya había un armado anterior (la que se registró con la carga reabierta). Solo vale con la
+ * anulación anterior al armado vigente; la de después se asienta como siempre (CT-ORI-p).
  */
 export function registradoTarde(
-  partidaDelAltaAnuladaEn: Date | null,
+  { ocurridoEn, partidaAnuladaEn }: AltaDeLoAnulado,
   anulacion: Pick<EventoParaRegla, 'ocurridoEn' | 'aperturaVista'>,
   contexto: Pick<ContextoDeReglas, 'aperturaArmadaEn' | 'armadosDeLaApertura'>,
 ): boolean {
-  if (!partidaDelAltaAnuladaEn || despuesDeArmar(anulacion, contexto)) return false;
+  if (despuesDeArmar(anulacion, contexto)) return false;
   const { armadosDeLaApertura = [] } = contexto;
-  return !armadosDeLaApertura.some((armado) => armado >= partidaDelAltaAnuladaEn && armado <= anulacion.ocurridoEn);
+  const yaSeHabiaArmado = armadosDeLaApertura.some((armado) => armado < ocurridoEn);
+  const desde = partidaAnuladaEn ?? (yaSeHabiaArmado ? ocurridoEn : null);
+  if (!desde) return false;
+  return !armadosDeLaApertura.some((armado) => armado >= desde && armado <= anulacion.ocurridoEn);
 }
