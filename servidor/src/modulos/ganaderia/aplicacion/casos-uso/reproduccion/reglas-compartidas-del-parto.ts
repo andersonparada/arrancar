@@ -51,12 +51,16 @@ export async function revisarContraLosPartosPrevios(
   return [{ codigo: 'parto_muy_seguido', mensaje }];
 }
 
-/** La primera vez que pare, el dominio propone `vaca` o `cerda`; no la cambia: el usuario confirma. */
+/**
+ * La primera vez que pare, el dominio propone `vaca` o `cerda`; no la cambia: el usuario confirma. Un aborto no es un
+ * parto: no propone nada, ni siquiera por la edad.
+ */
 export async function categoriaPropuestaDeLaMadre(
   { partos, configuracion, reloj }: Pick<DependenciasDeReproduccion, 'partos' | 'configuracion' | 'reloj'>,
   operador: Operador,
-  madre: Animal,
+  { madre, tipo }: { madre: Animal; tipo: TipoDeParto },
 ): Promise<string | null> {
+  if (!cuentaComoParto(tipo)) return null;
   const { id, ...datos } = madre.instantanea();
   const vigentes = await partos.vigentesDeLaMadre(id.valor);
   const umbrales = await umbralesDeLaEspecie(configuracion, operador, datos.especie);

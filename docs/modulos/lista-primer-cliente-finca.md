@@ -358,6 +358,7 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 | Paso | Estado | Decisiones | Pendiente |
 |---|---|---|---|
 | QA-21-C | Hecho (2027-01-01) | **13:** los conceptos de Bancos se crean al preguntar por las llaves de enlace. **2:** nunca se supone cero: el mes anterior sin declarar se avisa, con lo anotado a favor, y el primer mes también pregunta. **1:** no se impide; se confirma antes de registrar (Libro de ventas, «Venta con factura» y «Registrar su factura») y el documento guarda dónde quedó la partida (`libro-de-ventas` 0016), que la ficha del libro dice siempre. **4:** la categoría no propone tipo. **3:** el recibo se recibe en bodega. **17:** el parto basta para proponer la categoría. **18:** se compara el total del documento, con IVA, contra el precio de la venta; se confirma y la ficha dice cuál es. **5:** Oficina suma `cuentas-por-cobrar.regularizaciones.crear` en la guía (107 y 114 permisos). **12 y 20:** con el mes cerrado se nombra el mes en lugar del año. **6, 8, 19, 22, 23 y 10 (parte):** textos; la muerte sin respaldo da un solo aviso, sin citar la ley (va en el reporte del contador) | Ver abajo |
+| QA-21-D | Hecho (2027-01-01) | **`seguridad`:** Oficina puede tener `regularizaciones.crear` (sin `.anular` ni anular documentos del Libro); el aviso de contraseña vuelve a decir cuándo se marcó y que alguien ya entró, y el del fin del alta dice qué hacer. **`experto-ganadero`:** un aborto no propone categoría (ni por edad); anular el parto advierte que la categoría no cambia sola; si la fecha no sirve para cambiarla se dice que el parto sí quedó. **Contador:** el aviso del año solo sin Contabilidad; los impuestos según el régimen (también exento de IVA); crédito fiscal y retenciones por separado; «acta notarial». La liga de ganado compara la moneda, la ficha de la venta dice el mes cerrado y van los puntos bajos de texto, código muerto y TSDoc. Sin migraciones ni permisos nuevos | Ver abajo |
 
 **Pendiente de QA-21-C**
 
@@ -368,6 +369,14 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 - La nota de mes cerrado está en la ficha del documento del Libro de ventas, no en la ficha de la venta de Ventas y cobros. Una factura escrita a mano al ligarla (18) no se confirma antes: solo avisa la ficha.
 - El rol Oficina de la demo no cambió (su finca es pequeño contribuyente y no sigue la lista de la guía).
 - Para «después», como decidió el representante: 7, 9, el resto de 10, 11, 12 («Hechos sin partida») y 14, 15, 16 y 21 (antes de encender «Compras ya pagadas» a un cliente real).
+- Los cambios de pantalla no se vieron en un navegador.
+
+**Pendiente de QA-21-D**
+
+- Reemplaza, de lo pendiente de QA-21-C: las confirmaciones de `contador-guatemala`, `seguridad` y `experto-ganadero`, los puntos 12 y 20 y la nota en la ficha de la venta.
+- Cambiar la categoría el mismo día en que empezó la actual (parto del día del alta) sigue pidiendo una fecha posterior: la opción (b) del ganadero, corregirla sin abrir otra, queda para después.
+- Una factura escrita a mano al ligarla (18) sigue avisando solo en la ficha.
+- Puntos bajos que no son de texto y quedan: `visibilitychange` en el movimiento del banco, la consulta de existencia de la venta en los tipos de factura, las pruebas de singulares y el recorrido a 390 px, y la fecha de presentación de la cuota de C en la demo.
 - Los cambios de pantalla no se vieron en un navegador.
 
 ## Diez preguntas para el papá

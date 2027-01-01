@@ -43,4 +43,4 @@ debe.
 
 **El filtro no deja ver las facturas anuladas.** Si anuló una factura pagada y el proveedor todavía no le devuelve el
 dinero, **no sale** en «El proveedor le debe», ni en el filtro de la lista ni en el reporte. En la lista de facturas, que
-abre sin las anuladas, escoja en los filtros el estado «Anulado» y el mes de la factura: en su ficha siguen la deuda del proveedor y el botón **«Ya me lo devolvió»**.
+abre sin las anuladas, escoja en los filtros el estado «Anulados» y el mes de la factura: en su ficha siguen la deuda del proveedor y el botón **«Ya me lo devolvió»**.

@@ -24,6 +24,12 @@ describe('el documento que no coincide con la venta', () => {
     expect(preguntaSiNoCoincide(edicion, suya)).toBeNull();
   });
 
+  it('el mismo número en otra moneda también se pregunta', () => {
+    const enDolares = { ...venta, cliente: 'Pedro Ruiz', precioTotal: '1500', moneda: 'USD' };
+
+    expect(preguntaSiNoCoincide(edicion, enDolares)).toContain('¿Es la correcta?');
+  });
+
   it('la ficha dice cuál es y en qué no coincide', () => {
     const ligado = { ...deOtro, total: '1500.00', moneda: 'GTQ', otroComprador: true, otroMonto: false };
     const ficha = { moduloDelDocumento: 'libro-de-ventas' as const, documentoLigado: ligado };

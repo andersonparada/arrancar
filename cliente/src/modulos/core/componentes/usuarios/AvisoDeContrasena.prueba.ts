@@ -27,11 +27,27 @@ describe('el aviso de la contraseña', () => {
     expect(await textoDe({}, true)).toContain('demás usuarios');
   });
 
-  it('ya visto dice quién, cuándo y qué hacer si no fue usted', async () => {
-    const texto = await textoDe({ entendidoEn: '2027-01-01T17:00:00Z' });
+  it('ya visto dice cuándo se cambió, cuándo se marcó y qué hacer si no fue usted', async () => {
+    const texto = await textoDe({ entendidoEn: '2027-01-02T17:00:00Z' });
 
     expect(texto).toContain('La contraseña de Marta López (martalopez) se cambió el 01/01/2027 a las 10:15');
-    expect(texto).toContain('al terminar el alta. Ya se marcó como visto.');
-    expect(texto).toContain('cambie su contraseña y avise a soporte');
+    expect(texto).toContain('al terminar el alta. Se marcó como visto el 02/01/2027');
+    expect(texto).toContain('Si usted no lo marcó');
+    expect(texto).toContain('no se le pidió poner una contraseña nueva');
+    expect(texto).toContain('a quien le instaló la aplicación');
+  });
+
+  it('ya vista la de soporte, lo dice', async () => {
+    const texto = await textoDe({ suceso: 'recuperacion', entendidoEn: '2027-01-02T17:00:00Z' });
+
+    expect(texto).toContain(', por soporte. Se marcó como visto el');
+    expect(texto).toContain('alguien ya entró');
+  });
+
+  it('el fin del alta sin marcar dice qué hacer aunque no haya otros usuarios', async () => {
+    const texto = await textoDe({});
+
+    expect(texto).toContain('Si nadie de la empresa hizo este cambio');
+    expect(texto).toContain('avise a quien le instaló la aplicación');
   });
 });

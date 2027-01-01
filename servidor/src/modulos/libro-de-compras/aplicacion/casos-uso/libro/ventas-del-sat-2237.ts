@@ -7,7 +7,7 @@ import {
 } from '../../../dominio/periodos/remanentes-de-retenciones.js';
 import type { CifrasDeVentas } from '../../puertos/cifras-de-ventas.js';
 import type { RepositorioDePeriodos } from '../../puertos/puertos-de-periodos.js';
-import { remanenteAnteriorDelPeriodo } from '../periodos/remanentes-del-periodo.js';
+import { remanenteAnteriorDelPeriodo, type SaldosDeInicioAnotados } from '../periodos/remanentes-del-periodo.js';
 
 /** Lo que la pantalla de datos para el SAT-2237 y el SAT-2046 muestra de ventas. */
 export interface VentasDelFormulario {
@@ -28,7 +28,7 @@ export interface PedidoDeVentasDelFormulario {
   formulario: FormularioConRemanente | null;
   creditoCentavos: number;
   /** Lo que el mes previo sin declarar dejaría a favor, para el aviso. */
-  loAnotadoDelMesPrevio?: ((formulario: FormularioConRemanente) => Promise<number | null>) | undefined;
+  loAnotadoDelMesPrevio?: ((formulario: FormularioConRemanente) => Promise<SaldosDeInicioAnotados | null>) | undefined;
 }
 
 /**

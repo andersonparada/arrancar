@@ -160,6 +160,8 @@ export interface FacturaDeVentaDto {
   /** `sin_verificar`: transcrita, todavía sin comparar con la SAT. */
   verificacion: string;
   estadoSat: 'vigente' | 'anulado' | 'rechazado';
+  /** En la ficha: su mes ya estaba cerrado en Contabilidad al registrarla y la partida quedó aquí. */
+  partidaEn?: string | null;
 }
 
 /** Una venta tal como la ve el usuario; el dinero viaja como texto. */

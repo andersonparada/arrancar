@@ -3,7 +3,7 @@ import type { Operador } from './operador.js';
 /** Si una fecha todavía admite cambios en la contabilidad de la empresa. */
 export interface EstadoContableDeLaFecha {
   abierta: boolean;
-  /** El primer día en que se puede escribir desde la fecha. */
+  /** El primer día en que se puede escribir desde la fecha (ella misma si está abierta); `null` sin Contabilidad. */
   primerDiaAbierto: string | null;
   /** El mes ya no se reabre (se imprimió en definitivo o cerró el ejercicio). */
   definitiva: boolean;

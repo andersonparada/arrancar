@@ -9516,3 +9516,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   categoría sin tipo propuesto, «Vaca» al primer parto, factura ligada que no coincide, Oficina con «Registrar su factura»
   y los textos. Recorridos en `docs/modulos/planes-2026-12-28/QA-21.md`; decisiones y pendientes (contador, seguridad,
   experto ganadero) en `docs/modulos/lista-primer-cliente-finca.md`.
+- **2027-01-01 · QA-21-D (remates del recorrido de la finca).** El aviso del año de una factura solo sale sin
+  Contabilidad (con ella, el mes abierto no avisa y el cerrado se nombra); el aviso de mes cerrado nombra los impuestos del
+  régimen y la ficha de la venta también lo dice; el remanente separa crédito fiscal y retenciones; un aborto ya no
+  propone categoría para la madre; el aviso de contraseña vuelve a advertir que alguien ya entró. `seguridad` confirmó
+  `cuentas-por-cobrar.regularizaciones.crear` para Oficina. Sin migraciones ni permisos nuevos.

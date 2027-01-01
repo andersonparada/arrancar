@@ -12,6 +12,7 @@ const ABIERTA: EstadoContableDeLaFecha = { abierta: true, primerDiaAbierto: null
 export class PeriodosContablesEnMediador implements PeriodosContables {
   async estadoDe(operador: Operador, fecha: string): Promise<EstadoContableDeLaFecha> {
     const respuestas = await mediador.preguntarATodos(operador, 'contabilidad.estado_de_la_fecha', { fecha });
-    return respuestas.find(({ respuesta }) => !respuesta.abierta)?.respuesta ?? ABIERTA;
+    const cerrada = respuestas.find(({ respuesta }) => !respuesta.abierta);
+    return (cerrada ?? respuestas[0])?.respuesta ?? ABIERTA;
   }
 }
