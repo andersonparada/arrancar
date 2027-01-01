@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import {
+  anchoDe,
   columnasDeLaTarjeta,
   esNumerica,
   filasDeVista,
@@ -53,14 +54,18 @@ const titular = (celdas: Record<string, unknown>, esTotal: boolean): string =>
           :key="numero"
           :class="fila.esTotal ? 'bg-tierra-100 font-semibold dark:bg-tierra-700' : 'bg-white dark:bg-tierra-800'"
         >
-          <th scope="row" class="sticky left-0 bg-inherit px-3 py-2 text-left font-medium print:static print:px-1">
+          <th
+            scope="row"
+            class="sticky left-0 bg-inherit px-3 py-2 text-left font-medium print:static print:px-1"
+            :class="primera && anchoDe(primera)"
+          >
             {{ titular(fila.celdas, fila.esTotal) }}
           </th>
           <td
             v-for="columna in datos.columnas.slice(1)"
             :key="columna.clave"
             class="px-3 py-2 align-top print:px-1"
-            :class="esNumerica(columna) ? 'text-right whitespace-nowrap tabular-nums' : 'text-left'"
+            :class="[esNumerica(columna) ? 'text-right whitespace-nowrap tabular-nums' : 'text-left', anchoDe(columna)]"
           >
             <CeldaDelReporte
               v-if="!fila.esTotal || fila.celdas[columna.clave] != null"

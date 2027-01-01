@@ -90,6 +90,15 @@ describe('si un lote rindió menos de lo normal', () => {
     ]);
   });
 
+  it('lo que difiere menos del 1 % es lo normal', () => {
+    const salida = (cuanto: number) => res({ pesos: { entrada: libras(1000), salida: libras(cuanto) } });
+
+    expect(filas([salida(947), salida(953)])).toEqual([
+      ['Lo normal', 'igual'],
+      ['Lo normal', 'igual'],
+    ]);
+  });
+
   it('sin lo normal no se juzga, y si se perdió todo se dice', () => {
     const perdido = res({ pesos: null, productos: [] });
 
