@@ -16,6 +16,15 @@ const tags = ['Inventarios'];
 const conId = { tags, params: esquemaParamsAjuste };
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
+/** Antes de aprobar un ajuste de conteo: bajar la merma a lo que hoy se permite. */
+function rutaDeLaMerma(app: Aplicacion, controlador: AjustesControlador) {
+  app.post('/inventarios/ajustes/:ajusteId/recalcular-merma', {
+    schema: conId,
+    preHandler: proteger({ permiso: 'inventarios.ajustes.aprobar' }),
+    handler: controlador.recalcularMerma,
+  });
+}
+
 /** Registrar, aprobar, rechazar y anular: cada acción con su permiso (rechazar es parte de aprobar). */
 function rutasDeLasAcciones(app: Aplicacion, controlador: AjustesControlador) {
   app.post('/inventarios/ajustes', {
@@ -23,6 +32,7 @@ function rutasDeLasAcciones(app: Aplicacion, controlador: AjustesControlador) {
     preHandler: proteger({ permiso: 'inventarios.ajustes.crear' }),
     handler: controlador.registrar,
   });
+  rutaDeLaMerma(app, controlador);
   app.post('/inventarios/ajustes/:ajusteId/aprobar', {
     schema: { ...conId, body: esquemaAprobacionDeAjuste },
     preHandler: proteger({ permiso: 'inventarios.ajustes.aprobar' }),

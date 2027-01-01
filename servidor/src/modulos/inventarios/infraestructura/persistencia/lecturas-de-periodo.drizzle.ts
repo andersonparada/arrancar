@@ -1,3 +1,4 @@
+import { TARIFA_DE_IVA } from '../../../core/compartido/dominio/iva-de-la-factura.js';
 import { sql, type SQL } from 'drizzle-orm';
 import type { EstadoDeAjuste } from '../../dominio/ajuste.js';
 import {
@@ -5,7 +6,7 @@ import {
   type RazonSinFactura,
   type ResolucionDeFactura,
 } from '../../dominio/factura-del-faltante.js';
-import { CORREGIDO_POR_COMPLETO, COSTO_POR_FACTURAR } from './factura-pendiente.sql.js';
+import { CORREGIDO_POR_COMPLETO, COSTO_POR_FACTURAR, MERMA_POR_CONFIRMAR } from './factura-pendiente.sql.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   ConsumoPorDestino,
@@ -116,6 +117,7 @@ type FilaDeAjuste = {
   sin_factura_por: RazonSinFactura | null;
   corregido: boolean;
   sin_costo: boolean;
+  iva_por_confirmar: string | null;
   factura_numero: string;
   origen: string;
   aprobado_por_nombre: string | null;
@@ -130,6 +132,8 @@ const consultaDeAjustes = ({ desde, hasta, bodegaId }: FiltrosDePeriodo): SQL =>
     l.factura_resolucion as resolucion, l.sin_factura_por,
     coalesce(${CORREGIDO_POR_COMPLETO}, false) as corregido,
     coalesce(${COSTO_POR_FACTURAR} = 0, false) as sin_costo,
+    case when ${MERMA_POR_CONFIRMAR}
+      then round(${COSTO_POR_FACTURAR} * ${sql.raw(String(TARIFA_DE_IVA))} / 100, 2) end as iva_por_confirmar,
     concat_ws('-', l.serie_fel, l.numero_fel) as factura_numero,
     a.origen, nullif(btrim(concat_ws(' ', u.nombres, u.apellidos)), '') as aprobado_por_nombre,
     a.aprobado_por_el_dueno,
@@ -143,6 +147,16 @@ const consultaDeAjustes = ({ desde, hasta, bodegaId }: FiltrosDePeriodo): SQL =>
   where a.fecha between ${desde}::date and ${hasta}::date ${y(bodegaDe(sql`a.bodega_id`, bodegaId))}
   order by l.causa, a.fecha, a.numero, l.orden`;
 
+const facturaDeLaFila = (fila: FilaDeAjuste) =>
+  estadoDeLaFactura({
+    estadoDelAjuste: fila.estado,
+    requiereFactura: fila.requiere_factura,
+    resolucion: fila.resolucion,
+    sinFacturaPor: fila.sin_factura_por,
+    corregidoPorCompleto: fila.corregido,
+    sinCostoPorFacturar: fila.sin_costo,
+  });
+
 const aLineaDeAjuste = (fila: FilaDeAjuste): LineaDeAjusteDelReporte => ({
   numeroDeAjuste: fila.numero,
   fecha: fila.fecha,
@@ -154,19 +168,13 @@ const aLineaDeAjuste = (fila: FilaDeAjuste): LineaDeAjusteDelReporte => ({
   cantidad: aDiezmilesimas(fila.cantidad),
   tieneSoporte: fila.con_soporte,
   requiereFactura: fila.requiere_factura,
-  factura: estadoDeLaFactura({
-    estadoDelAjuste: fila.estado,
-    requiereFactura: fila.requiere_factura,
-    resolucion: fila.resolucion,
-    sinFacturaPor: fila.sin_factura_por,
-    corregidoPorCompleto: fila.corregido,
-    sinCostoPorFacturar: fila.sin_costo,
-  }),
+  factura: facturaDeLaFila(fila),
   facturaNumero: fila.factura_numero,
   origen: fila.origen,
   aprobadoPorNombre: fila.aprobado_por_nombre,
   autoaprobada: fila.autoaprobada,
   aprobadoPorElDueno: fila.aprobado_por_el_dueno,
+  ivaPorConfirmar: fila.iva_por_confirmar === null ? null : aCentavosEnteros(fila.iva_por_confirmar),
 });
 
 /** Las líneas de los ajustes del período, unidas a su ajuste (la seguridad por bodega las protege). */

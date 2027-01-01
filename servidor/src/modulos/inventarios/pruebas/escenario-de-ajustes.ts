@@ -1,3 +1,4 @@
+import { CalculadorDeMerma } from '../aplicacion/casos-uso/mermas/calculador-de-merma.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { AprobarAjuste } from '../aplicacion/casos-uso/ajustes/aprobar-ajuste.js';
 import { CompletarSoporteDeAjuste } from '../aplicacion/casos-uso/soporte-y-factura/completar-soporte-de-ajuste.js';
@@ -11,6 +12,7 @@ import type { DependenciasDeSoporteYFactura } from '../aplicacion/casos-uso/sopo
 import type { DependenciasDeSalidasEspeciales } from '../aplicacion/casos-uso/movimientos/registrar-salida-especial.js';
 import type { LineaDeAjusteSolicitada, SolicitudDeAjuste, VistaDelAjuste } from '../aplicacion/dto/ajuste.dto.js';
 import type { ClaseDeDocumento } from '../dominio/documento.js';
+import { CalculosDeMermaEnMemoria } from './dobles-de-mermas.js';
 import { AjustesEnMemoria, CorreccionesEnMemoria } from './dobles-de-ajustes.js';
 import { FiscalFijo, PoliticaFija, SoportesEnMemoria } from './dobles-del-entorno-de-ajustes.js';
 import { ArchivosDeSoporteEnMemoria, SoporteYFacturaEnMemoria } from './dobles-de-soporte-y-factura.js';
@@ -26,6 +28,10 @@ export class EscenarioDeAjustes extends EscenarioDelKardex {
   readonly correcciones = new CorreccionesEnMemoria(this.kardex, this.ajustes);
   readonly politica = new PoliticaFija();
   readonly soportes = new SoportesEnMemoria();
+  readonly calculosDeMerma = new CalculosDeMermaEnMemoria();
+  readonly mermas = new CalculadorDeMerma(this.calculosDeMerma, {
+    regimenesEn: async () => ({ iva: null, isr: null }),
+  });
   readonly vistaDelAjuste: VistaDelAjuste = { ...this.vista, puedeAprobar: true };
   readonly aprobador: Operador = { ...this.operador, usuarioId: OTRO_USUARIO };
 
@@ -39,6 +45,7 @@ export class EscenarioDeAjustes extends EscenarioDelKardex {
       politica: this.politica,
       soportes: this.soportes,
       soporteYFactura: this.soporteYFactura,
+      mermas: this.mermas,
     };
   }
 

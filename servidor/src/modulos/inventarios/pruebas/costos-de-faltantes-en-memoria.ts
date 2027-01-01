@@ -86,6 +86,7 @@ export function lineaDtoEnMemoria(
     conSoporte: conSoporteDeLaLinea(l),
     costoTotal: l.costoTotal === null ? null : deCentavosEnteros(l.costoTotal),
     requiereFactura: l.requiereFactura,
+    ivaPorConfirmar: false,
     observacion: l.observacion,
   };
 }

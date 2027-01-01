@@ -1,0 +1,1 @@
+CREATE INDEX "documentos_ventas_anuladas_idx" ON "inventarios"."documentos" USING btree ("bodega_id","anulado_en") WHERE "inventarios"."documentos"."estado" = 'anulado' and "inventarios"."documentos"."clase" in ('salida_por_venta', 'devolucion_de_venta');

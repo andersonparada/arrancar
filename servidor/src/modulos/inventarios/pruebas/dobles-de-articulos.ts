@@ -13,7 +13,14 @@ import type { Magnitud } from '../dominio/magnitudes.js';
 
 function aDto(articulo: Articulo): ArticuloDto {
   const { id, empresaId, ...datos } = articulo.instantanea();
-  return { ...datos, id: id.valor, categoriaNombre: null, unidadBaseNombre: null, conceptoDeGastoNombre: null };
+  return {
+    ...datos,
+    id: id.valor,
+    esPerecedero: datos.esPerecedero ?? false,
+    categoriaNombre: null,
+    unidadBaseNombre: null,
+    conceptoDeGastoNombre: null,
+  };
 }
 
 /** Guarda los artículos en memoria y responde tanto de repositorio como de consultas. */

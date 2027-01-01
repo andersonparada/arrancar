@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { leerDocumentoDeSolicitud } from '../../core/archivos/http/leer-documento.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { RecalcularMerma } from '../aplicacion/casos-uso/ajustes/recalcular-merma.js';
 import type { AprobarAjuste } from '../aplicacion/casos-uso/ajustes/aprobar-ajuste.js';
 import type { ListarAjustes, ObtenerAjuste } from '../aplicacion/casos-uso/ajustes/obtener-y-listar-ajustes.js';
 import type { RechazarAjuste, AnularAjuste } from '../aplicacion/casos-uso/ajustes/rechazar-y-anular-ajuste.js';
@@ -25,6 +26,7 @@ import { vistaDe, vistaDelAjusteDe } from './vista-de-la-solicitud.js';
 export interface CasosDeUsoDeAjustes {
   registrar: RegistrarAjuste;
   aprobar: AprobarAjuste;
+  recalcularMerma: RecalcularMerma;
   rechazar: RechazarAjuste;
   anular: AnularAjuste;
   listar: ListarAjustes;
@@ -65,6 +67,9 @@ export class AjustesControlador {
       { ajusteId: solicitud.params.ajusteId, motivo: solicitud.body?.motivo ?? undefined },
       vistaDe(solicitud),
     );
+
+  recalcularMerma = (solicitud: FastifyRequest<{ Params: ParamsAjuste }>) =>
+    this.casosDeUso.recalcularMerma.ejecutar(operadorDe(solicitud), solicitud.params.ajusteId, vistaDe(solicitud));
 
   rechazar = (solicitud: FastifyRequest<{ Params: ParamsAjuste; Body: MotivoDeAjusteSolicitado }>) =>
     this.casosDeUso.rechazar.ejecutar(

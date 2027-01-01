@@ -9384,3 +9384,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lo es, y «Anoté mal» lleva a los pesos. La versión de la receta trae `sePesaTodo`; sin migraciones, permisos ni rutas.
   Después se corrigieron también Libro de compras, Inventarios y Contabilidad (migración `0086_cxc_usa_turnos` de Ventas). La factura de la leche sin Cuentas por pagar queda en LC-DP. Detalle en
   `docs/modulos/planes-2026-12-28/restos/PRO-8G.md`.
+- **31/12/2026. Inventarios INV-MERMA (merma normal al contar).** Con el dictamen de un experto, lo que falta en un
+  conteo se separa hasta un porcentaje de lo vendido y va a su cuenta del costo de ventas; el IVA de un perecedero queda
+  «por confirmar» hasta tener acta. Sin porcentaje escrito nada cambia. Reporte «Lo que faltó en los conteos».
+  Migraciones Inventarios `0046` a `0049` y Contabilidad `0050`; permisos `inventarios.mermas.ver/.crear/.anular`. Antes
+  de venderlo a una carnicería del régimen general falta comparar el art. 14 del reglamento del ISR en la SAT. Detalle y
+  pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.4.

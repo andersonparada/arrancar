@@ -7,6 +7,7 @@ import type {
   DatosFiscalesParaIva,
   LectorDePoliticaDeAjustes,
 } from '../../puertos/entorno-de-ajustes.js';
+import type { CalculadorDeMerma } from '../mermas/calculador-de-merma.js';
 import type { RepositorioDeAjustes } from '../../puertos/repositorio-de-ajustes.js';
 import type { RepositorioDeSoporteYFactura } from '../../puertos/soporte-y-factura.js';
 
@@ -25,4 +26,5 @@ export interface DependenciasDeAjustes extends DependenciasDelKardex {
   politica: LectorDePoliticaDeAjustes;
   soportes: DocumentosProtegidos;
   soporteYFactura: RepositorioDeSoporteYFactura;
+  mermas: CalculadorDeMerma;
 }

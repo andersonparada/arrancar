@@ -32,6 +32,7 @@ export class CatalogosDelKardexDrizzle implements CatalogosDelKardex {
         unidadBaseId: articulos.unidadBaseId,
         manejaLotes: articulos.manejaLotes,
         manejaVencimiento: articulos.manejaVencimiento,
+        esPerecedero: articulos.esPerecedero,
         conceptoDeGastoId: articulos.conceptoDeGastoId,
         activo: articulos.activo,
         llevaExistencia: articulos.llevaExistencia,

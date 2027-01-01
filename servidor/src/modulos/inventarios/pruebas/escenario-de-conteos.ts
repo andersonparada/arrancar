@@ -32,6 +32,7 @@ export class EscenarioDeConteos extends EscenarioDeAjustes {
       conteos: this.conteos,
       consultasDeConteos: this.conteos,
       politicaDeConteos: this.politicaDeConteos,
+      mermas: this.mermas,
     };
   }
 

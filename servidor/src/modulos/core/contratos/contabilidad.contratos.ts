@@ -103,6 +103,7 @@ export const ROLES_DE_CUENTA = [
   'retiros_del_propietario',
   'donaciones_y_muestras',
   'faltantes_de_inventario',
+  'merma_normal',
   'deterioro_de_inventarios',
   'estimacion_de_deterioro_de_inventarios',
   'clientes',

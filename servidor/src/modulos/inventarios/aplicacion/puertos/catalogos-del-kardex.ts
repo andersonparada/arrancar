@@ -12,6 +12,8 @@ export interface ArticuloParaMovimiento {
   manejaLotes: boolean;
   /** Opcional en las pruebas: sin dato se toma como que no lo maneja. */
   manejaVencimiento?: boolean;
+  /** Sin dato se toma como no perecedero. */
+  esPerecedero?: boolean;
   conceptoDeGastoId: string | null;
   activo: boolean;
   /** Opcional en las pruebas: sin dato se toma como que la lleva. */

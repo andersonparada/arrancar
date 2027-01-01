@@ -14,7 +14,13 @@ export const CAUSAS_DE_SOBRANTE = ['sobrante', 'error_de_registro'] as const;
 
 export const CAUSAS_DE_AJUSTE = [...CAUSAS_DE_FALTANTE, ...CAUSAS_DE_SOBRANTE] as const;
 
-export type CausaDeAjuste = (typeof CAUSAS_DE_AJUSTE)[number];
+/** La merma normal que el sistema separa al cerrar un conteo (INV-MERMA): es un faltante y nadie la elige a mano. */
+export const CAUSA_DE_MERMA = 'merma_normal';
+
+/** Las que admite la base: las que se escriben y la merma. */
+export const CAUSAS_GUARDADAS = [...CAUSAS_DE_AJUSTE, CAUSA_DE_MERMA] as const;
+
+export type CausaDeAjuste = (typeof CAUSAS_GUARDADAS)[number];
 
 /** Las causas que la ley del IVA exceptúa cuando hay soporte (art. 3 num. 7): perecederos, caso fortuito y delitos. */
 export const CAUSAS_EXCEPTUADAS = ['perecedero_o_vencimiento', 'caso_fortuito', 'robo_o_hurto'] as const;
@@ -83,7 +89,8 @@ function exigirOrigenSegunLaCausa({ causa, movimientoDeOrigenId, costoManual }: 
  */
 export function revisarLineaDeAjuste(linea: LineaDeAjusteEscrita): LineaDeAjusteEscrita {
   if (linea.cantidad === 0n) throw new AjusteInvalido('La cantidad de cada línea no puede ser cero.');
-  if (!CAUSAS_DE_AJUSTE.includes(linea.causa)) throw new AjusteInvalido('La causa del ajuste no es válida.');
+  if (!(CAUSAS_DE_AJUSTE as readonly string[]).includes(linea.causa))
+    throw new AjusteInvalido('La causa del ajuste no es válida.');
   exigirCausaSegunElSigno(linea);
   exigirOrigenSegunLaCausa(linea);
   if (linea.soporteFecha && linea.cantidad > 0n) throw new AjusteInvalido('Un sobrante no lleva fecha de soporte.');
@@ -173,6 +180,17 @@ export interface CorreccionDeLineaDeAjuste {
   costoTotal: bigint | null;
 }
 
+/** La merma normal solo se conserva en la línea que ya lo es; se puede pasar a faltante, nunca al revés. */
+function exigirCausaDeFaltante(antes: CausaDeAjuste | undefined, despues: CausaDeAjuste): void {
+  if (despues === CAUSA_DE_MERMA) {
+    if (antes === CAUSA_DE_MERMA) return;
+    throw new AjusteInvalido('La merma normal la calcula el sistema: no se elige a mano.');
+  }
+  if (!(CAUSAS_DE_FALTANTE as readonly string[]).includes(despues)) {
+    throw new AjusteInvalido('Un faltante lleva una de las causas de faltante.');
+  }
+}
+
 /**
  * Revisa el cambio de una línea de un ajuste de conteo: un faltante cambia entre las causas de faltante (su costo es el
  * del método, no se escribe) y un sobrante solo lleva `sobrante` (el `error_de_registro` pide la salida que corrige) y
@@ -180,7 +198,7 @@ export interface CorreccionDeLineaDeAjuste {
  * @throws AjusteInvalido si no se cumple.
  */
 export function revisarCorreccionDeLinea(
-  linea: Pick<LineaDeAjusteEscrita, 'cantidad'>,
+  linea: Pick<LineaDeAjusteEscrita, 'cantidad'> & { causa?: CausaDeAjuste },
   cambio: CorreccionDeLineaDeAjuste,
 ): CorreccionDeLineaDeAjuste {
   const soporteNumero = textoOpcional(cambio.soporteNumero, 'Número del soporte', 60);
@@ -190,9 +208,7 @@ export function revisarCorreccionDeLinea(
       throw new AjusteInvalido('El costo no puede ser negativo.');
     return { causa: 'sobrante', soporteNumero, costoTotal: cambio.costoTotal };
   }
-  if (!(CAUSAS_DE_FALTANTE as readonly string[]).includes(cambio.causa)) {
-    throw new AjusteInvalido('Un faltante lleva una de las causas de faltante.');
-  }
+  exigirCausaDeFaltante(linea.causa, cambio.causa);
   if (cambio.costoTotal !== null) throw new AjusteInvalido('El costo de un faltante lo da el método de costeo.');
   return { causa: cambio.causa, soporteNumero, costoTotal: null };
 }

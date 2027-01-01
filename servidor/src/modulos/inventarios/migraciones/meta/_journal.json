@@ -323,6 +323,34 @@
       "when": 1798752652798,
       "tag": "0045_inv_dueno_aprobado_por_el_dueno",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798773366864,
+      "tag": "0046_inv_merma_ventas_anuladas",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798773667506,
+      "tag": "0047_inv_merma_perecedero",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798774258058,
+      "tag": "0048_inv_merma_margenes",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798774665931,
+      "tag": "0049_inv_merma_calculos",
+      "breakpoints": true
     }
   ]
 }

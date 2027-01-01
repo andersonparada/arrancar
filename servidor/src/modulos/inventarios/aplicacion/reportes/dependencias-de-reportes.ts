@@ -8,6 +8,7 @@ import type {
   LecturasDeConsumos,
   LecturasDeCuadre,
   LecturasDeExistenciasValuadas,
+  LecturasDeFaltantesEnConteos,
   LecturasDeLibroYSemestral,
   LecturasDeRotacion,
   LecturasDeVencimientos,
@@ -29,6 +30,7 @@ export interface DependenciasDeReportes {
   rotacion: LecturasDeRotacion;
   consumos: LecturasDeConsumos;
   ajustes: LecturasDeAjustesDelReporte;
+  faltantesEnConteos: LecturasDeFaltantesEnConteos;
   cuadre: LecturasDeCuadre;
   libro: LecturasDeLibroYSemestral;
   diasDeAviso: LectorDeDiasDeAviso;

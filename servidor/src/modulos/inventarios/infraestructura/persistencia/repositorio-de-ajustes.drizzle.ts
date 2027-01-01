@@ -9,6 +9,7 @@ import type {
   CorreccionDeLinea,
   CostoDeLinea,
   LineaDeAjusteGuardada,
+  RepartoDeMerma,
   RepositorioDeAjustes,
 } from '../../aplicacion/puertos/repositorio-de-ajustes.js';
 import { aCentavosEnteros, aDiezmilesimas, deCentavosEnteros, deDiezmilesimas } from '../../dominio/decimales.js';
@@ -125,6 +126,19 @@ export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
       .where(and(eq(lineasDeAjuste.ajusteId, ajusteId), eq(lineasDeAjuste.id, lineaId)))
       .returning({ id: lineasDeAjuste.id });
     if (cambiadas.length === 0) throw new RecursoNoEncontrado('La línea del ajuste');
+  }
+
+  async repartirMerma(ajusteId: string, { cambios, nuevas }: RepartoDeMerma): Promise<void> {
+    for (const { id, cantidad, causa } of cambios) {
+      await transaccionEnCurso()
+        .update(lineasDeAjuste)
+        .set({ cantidad: deDiezmilesimas(cantidad), causa })
+        .where(and(eq(lineasDeAjuste.ajusteId, ajusteId), eq(lineasDeAjuste.id, id)));
+    }
+    if (nuevas.length === 0) return;
+    await transaccionEnCurso()
+      .insert(lineasDeAjuste)
+      .values(nuevas.map((linea) => filaDeLinea(ajusteId, linea)));
   }
 
   async documentoDelAjuste(ajusteId: string): Promise<string | null> {

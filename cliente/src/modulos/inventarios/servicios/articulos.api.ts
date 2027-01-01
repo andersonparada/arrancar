@@ -21,6 +21,7 @@ export interface Articulo {
   unidadBaseId: string;
   manejaLotes: boolean;
   manejaVencimiento: boolean;
+  esPerecedero: boolean;
   codigoDeBarras: string | null;
   conceptoDeGastoId: string | null;
   existenciaMinima: string | null;

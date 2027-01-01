@@ -149,6 +149,9 @@ const indicesDeBusqueda = (t: Columnas) => [
   index('documentos_departamento_idx').on(t.departamentoId).where(conValor(t.departamentoId)),
   index('documentos_relacionado_idx').on(t.documentoRelacionadoId).where(conValor(t.documentoRelacionadoId)),
   index('documentos_bodega_destino_idx').on(t.bodegaDeDestinoId).where(conValor(t.bodegaDeDestinoId)),
+  index('documentos_ventas_anuladas_idx')
+    .on(t.bodegaId, t.anuladoEn)
+    .where(sql`${t.estado} = 'anulado' and ${t.clase} in ('salida_por_venta', 'devolucion_de_venta')`),
 ];
 
 const indicesUnicos = (t: Columnas) => [

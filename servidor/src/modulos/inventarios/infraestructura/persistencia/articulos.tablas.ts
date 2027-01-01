@@ -33,6 +33,8 @@ const columnas = {
   unidadBaseId: uuid().notNull(),
   manejaLotes: boolean().default(false).notNull(),
   manejaVencimiento: boolean().default(false).notNull(),
+  /** Se echa a perder; de eso depende el IVA de su merma (INV-MERMA). */
+  esPerecedero: boolean().default(false).notNull(),
   codigoDeBarras: text(),
   conceptoDeGastoId: uuid(),
   existenciaMinima: numeric({ precision: 14, scale: 4 }),

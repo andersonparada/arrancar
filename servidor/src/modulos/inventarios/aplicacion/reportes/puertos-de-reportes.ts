@@ -110,6 +110,8 @@ export interface LineaDeAjusteDelReporte {
   /** Una sola persona anuló y autorizó la venta (solo en los ajustes por venta anulada). */
   autoaprobada: boolean;
   aprobadoPorElDueno: boolean;
+  /** Centavos de IVA de la merma normal de un perecedero sin acta; nulo o ausente si no hay nada que confirmar. */
+  ivaPorConfirmar?: bigint | null;
 }
 
 export interface LecturasDeAjustesDelReporte {
@@ -172,4 +174,33 @@ export interface LecturasDeLibroYSemestral {
   comprasEnTransito(fin: string): Promise<LineaEnTransito[]>;
   /** La autorización más reciente de la fecha o anterior, o `null` si no hay ninguna registrada. */
   autorizacionVigenteAl(fecha: string): Promise<AutorizacionDelLibroVigente | null>;
+}
+
+/** Un conteo por su número y su fecha. */
+export interface ConteoDelReporte {
+  numero: number;
+  fecha: string;
+}
+
+/** Lo que faltó de un artículo en un conteo cerrado, con lo vendido desde el conteo anterior (INV-MERMA §9). */
+export interface FaltanteEnConteo {
+  bodegaNombre: string;
+  articuloCodigo: string;
+  articuloNombre: string;
+  unidadNombre: string;
+  conteo: ConteoDelReporte;
+  /** Nulo si no hay un conteo anterior que sirva. */
+  anterior: ConteoDelReporte | null;
+  /** Diezmilésimas de la unidad base. */
+  vendido: bigint;
+  /** Neto de los lotes, nunca negativo. */
+  falto: bigint;
+  /** Nulo si el conteo no dejó ajuste. */
+  estadoDelAjuste: string | null;
+  /** Centavos; nulo hasta que el ajuste se aprueba. */
+  costo: bigint | null;
+}
+
+export interface LecturasDeFaltantesEnConteos {
+  faltantesEnConteos(filtros: FiltrosDePeriodo): Promise<FaltanteEnConteo[]>;
 }

@@ -14,6 +14,7 @@ import { PoliticaDeConteosEnConfiguracion } from '../infraestructura/politica-de
 import { ConsultasDeConteosDrizzle } from '../infraestructura/persistencia/consultas-de-conteos.drizzle.js';
 import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
 import { RepositorioDeConteosDrizzle } from '../infraestructura/persistencia/repositorio-de-conteos.drizzle.js';
+import { calculadorDeMerma } from './mermas.js';
 import { dependenciasDelKardex } from './movimientos.js';
 
 function dependenciasDeConteos(): DependenciasDeConteos {
@@ -23,6 +24,7 @@ function dependenciasDeConteos(): DependenciasDeConteos {
     consultasDeConteos: new ConsultasDeConteosDrizzle(),
     ajustes: new RepositorioDeAjustesDrizzle(),
     politicaDeConteos: new PoliticaDeConteosEnConfiguracion(),
+    mermas: calculadorDeMerma(),
   };
 }
 

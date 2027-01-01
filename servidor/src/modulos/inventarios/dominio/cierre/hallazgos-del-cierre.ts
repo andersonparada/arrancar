@@ -43,6 +43,8 @@ export interface DatosParaHallazgos {
   lotesVencidos: number;
   /** Líneas marcadas «Requiere factura» que siguen «Pendiente», con fecha de este mes o anterior. */
   faltantesPorFacturar: GrupoDeReferencias;
+  /** Líneas de merma normal de un perecedero, sin acta, con fecha de este mes. */
+  mermasPorConfirmar?: GrupoDeReferencias;
 }
 
 const concordar = (cantidad: number, uno: string, varios: string): string =>
@@ -109,6 +111,14 @@ function avisoDeFacturas({ cantidad, referencias }: GrupoDeReferencias): Hallazg
   return [{ nivel: 'aviso', codigo: 'faltantes_por_facturar', mensaje, cantidad, detalle: referencias }];
 }
 
+/** La merma normal de un perecedero sin acta: no frena el cierre; el contador dice qué IVA se declara. */
+function avisoDeMermas({ cantidad, referencias }: GrupoDeReferencias): Hallazgo[] {
+  if (cantidad === 0) return [];
+  const lineas = concordar(cantidad, 'línea de merma normal tiene', 'líneas de merma normal tienen');
+  const mensaje = `${lineas} el IVA por confirmar este mes: consulte a su contador. El monto está en el reporte «Ajustes y faltantes».`;
+  return [{ nivel: 'aviso', codigo: 'iva_de_merma_por_confirmar', mensaje, cantidad, detalle: referencias }];
+}
+
 /** Lo que espera una decisión de quien cierra: la bandeja y los ajustes por aprobar. */
 function avisosPendientes(datos: DatosParaHallazgos): Hallazgo[] {
   const { lineasEnLaBandeja: lineas, ajustesPorAprobar: ajustes, conteosEnCurso: conteos } = datos;
@@ -143,6 +153,7 @@ function avisos(datos: DatosParaHallazgos): Hallazgo[] {
   return [
     ...avisosPendientes(datos),
     ...avisoDeFacturas(datos.faltantesPorFacturar),
+    ...avisoDeMermas(datos.mermasPorConfirmar ?? { cantidad: 0, referencias: [] }),
     ...aviso('sin_conteo_en_el_ano', sinConteoDelAno ? 1 : 0, mensajeSinConteo(datos.regimenIsr)),
     ...aviso(
       'traslados_en_transito',

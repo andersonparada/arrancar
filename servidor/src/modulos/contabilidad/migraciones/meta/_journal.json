@@ -351,6 +351,13 @@
       "when": 1798771410254,
       "tag": "0049_ct_ori_l_aviso_de_costo_de_activo",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798778030447,
+      "tag": "0050_inv_merma_cuenta",
+      "breakpoints": true
     }
   ]
 }

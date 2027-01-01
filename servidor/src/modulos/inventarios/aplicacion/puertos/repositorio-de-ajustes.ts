@@ -69,8 +69,16 @@ export interface CostoDeLinea {
   conSoporte: boolean | null;
   /** El movimiento del kardex que creó la línea. */
   movimientoId: string;
+  /** Solo en la merma normal de un perecedero. */
+  ivaPorConfirmar?: boolean;
   /** Solo en un error de registro que corrige un faltante: el soporte que este tenía al aprobarse (INV-SF). */
   origenConSoporte: boolean | null;
+}
+
+export interface RepartoDeMerma {
+  cambios: readonly { id: string; cantidad: bigint; causa: CausaDeAjuste }[];
+  /** Líneas nuevas al final del ajuste. */
+  nuevas: readonly LineaDeAjusteGuardada[];
 }
 
 /** Guarda los ajustes y sus líneas. La seguridad por bodega (RLS) limita lo que cada usuario encuentra. */
@@ -91,6 +99,8 @@ export interface RepositorioDeAjustes {
    * @throws RecursoNoEncontrado si la línea no es del ajuste.
    */
   corregirLinea(destino: { ajusteId: string; lineaId: string }, cambio: CorreccionDeLinea): Promise<void>;
+  /** Vuelve a repartir entre merma y faltante las líneas de un ajuste que espera aprobación. */
+  repartirMerma(ajusteId: string, reparto: RepartoDeMerma): Promise<void>;
   /** El documento del kardex que generó el ajuste al aprobarse. */
   documentoDelAjuste(ajusteId: string): Promise<string | null>;
 }

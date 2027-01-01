@@ -671,7 +671,7 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 | **PRO-8e** (**hecho**) | Pantallas de receta y «Hice un lote» y ficha (las plantillas salieron por el recorte del representante) | frontend | 390 px y modo oscuro; sin ver costos no hay precios |
 | **PRO-8f** | Reporte de rendimiento; costo y margen, y estado de costo con varios | backend y frontend | Cuadra con el kardex; vista parcial de bodegas |
 | **VENTA-MONTO** (**hecho**) | Cobrar por monto en el mostrador | frontend y backend | Q25 a 27.00 = 25.00; precio mayor de 100 |
-| **INV-MERMA** | Merma normal al contar y su partida | backend y frontend | I; sin porcentaje, igual que hoy |
+| **INV-MERMA** (**hecho**) | Merma normal al contar y su partida | backend y frontend | I; sin porcentaje, igual que hoy |
 | **PRO-8g** | Recorrido completo con cada módulo apagado | pruebas-qa | Un día de carnicería y uno de quesería |
 | **PRO-8G-C** (**hecho**) | Correcciones de pantalla de Recetas y producción tras el recorrido de quesería | frontend | Unidades como se habla; 390 px |
 | **PRO-8h, PRO-8i** | Animal y leche propios | backend y frontend | J; retiro; anular |
@@ -728,6 +728,28 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 - «Se acabó: usar las 300» es el texto aprobado, pensado para libras; con litros el género no concuerda.
 - No se probaron en el navegador «Se perdió todo», agregar un producto con precio de Ventas ni anular con algo ya usado (hay pruebas del servidor de lo segundo y lo tercero).
 - PRO-8g: recorrido completo con cada módulo apagado.
+
+### 13.4 INV-MERMA: cómo quedó (2026-12-31; **hecho**)
+
+Cotejo del contador, plan de datos y decisiones: `restos/INV-MERMA.md`.
+
+- **Marca «Perecedero»** en el artículo (formulario y Excel). Sin marcar, no es perecedero.
+- **Merma normal** (Inventario): el dictamen de un experto (con su PDF) o un porcentaje de control, por artículo y bodega, siempre sobre lo vendido. No se edita: se anula. Sin fecha de fin se pone a un año y la pantalla lo dice. El de control solo sirve sin débito de IVA ni ISR sobre utilidades.
+- **Al cerrar el conteo** el faltante se separa hasta el porcentaje de lo vendido desde el conteo anterior; el exceso queda como siempre. No hay merma sin conteo anterior, sin ventas, con el dictamen fuera de fecha ni con otro faltante por aprobar del artículo. Al aprobar se revisa; si lo permitido bajó, «Volver a calcular la merma». Nadie la elige a mano; sí se puede pasar a faltante.
+- **IVA:** perecedero, «IVA por confirmar con su contador» hasta completar el acta (aun con el mes cerrado); no perecedero, «Requiere factura». Columna en «Ajustes y faltantes» (con `costos.ver`) y aviso sin bloqueo en la revisión del cierre. Nunca se dice «deducible» ni «sin IVA».
+- **Partida:** cuenta «Merma normal de inventario» del costo de ventas (5.1.24), también para la parte del flete que llega tarde.
+- **Reporte** «Lo que faltó en los conteos».
+- **Sin porcentaje escrito** todo queda como antes (probado).
+- **Migraciones:** Inventarios `0046` a `0049`; Contabilidad `0050`. **Permisos:** `inventarios.mermas.ver`, `.crear` y `.anular`. Quien une una segunda rama con esos números vuelve a generar.
+- **Visto en el navegador** a 390 px, con quien ve costos y con quien no.
+
+**Pendientes:**
+
+- Antes de venderlo al primer carnicero del régimen general: comparar el art. 14 del AG 213-2013 en la SAT y que el representante acepte haber programado con una copia privada.
+- El contador de cada carnicería confirma el IVA de la merma; conviene la consulta escrita a la SAT.
+- Contador: ¿la cuenta 5.1.24 lleva «Deducible»?
+- Sin verificar, ya existía: posible abrazo mortal entre cerrar un conteo, anular un movimiento y cerrar el mes.
+- No se probaron en el navegador registrar un dictamen hasta el final, anular un porcentaje, «Volver a calcular» ni completar el acta (hay pruebas del servidor de lo último y del recálculo).
 
 ### 14. Lo que falta responder
 

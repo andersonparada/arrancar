@@ -14,6 +14,7 @@ const articulo = (codigo: string, nombre: string, codigoDeBarras: string | null 
   unidadBaseId: 'u',
   manejaLotes: false,
   manejaVencimiento: false,
+  esPerecedero: false,
   codigoDeBarras,
   conceptoDeGastoId: null,
   existenciaMinima: null,
