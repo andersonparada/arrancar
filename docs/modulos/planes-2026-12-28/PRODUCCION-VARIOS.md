@@ -676,7 +676,7 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 | **INV-MERMA** (**hecho**) | Merma normal al contar y su partida | backend y frontend | I; sin porcentaje, igual que hoy |
 | **PRO-8g** | Recorrido completo con cada módulo apagado | pruebas-qa | Un día de carnicería y uno de quesería |
 | **PRO-8G-C** (**hecho**) | Correcciones de pantalla de Recetas y producción tras el recorrido de quesería | frontend | Unidades como se habla; 390 px |
-| **CARN-C** (**hecho**) | Correcciones del recorrido de carnicería y restos de INV-MERMA (§13.8) | backend y frontend | 390 px; la ficha dice por qué no hubo merma |
+| **CARN-C** (**hecho**) | Correcciones del recorrido de carnicería y restos de INV-MERMA (§13.9) | backend y frontend | 390 px; la ficha dice por qué no hubo merma |
 | **PRO-8h, PRO-8i** | Animal y leche propios | backend y frontend | J; retiro; anular |
 
 - Van en este orden y **PRO-8a a 8d se unen juntos**: un lote no puede existir sin poder anularse ni ponerse al día.
@@ -1283,7 +1283,7 @@ El carnicero tiene las manos sucias y no va a llenar 20 campos. Hace falta una p
   registra la factura de la leche, depende de LC-DP y el perfil de quesería lleva Cuentas por pagar); probar «Se perdió todo» aprobado en el navegador (hay prueba de su texto); el recorrido de
   carnicería; y PRO-8f.
 
-### 13.8 CARN-C: cómo quedó (2027-01-01; **hecho**)
+### 13.9 CARN-C: cómo quedó (2027-01-01; **hecho**)
 
 - **Recorrido, correcciones y lo anotado:** `restos/CARNICERIA.md`.
 - **Decisiones:** la ficha distingue dictamen vencido de porcentaje anulado (se guarda el cálculo aunque no separe);
