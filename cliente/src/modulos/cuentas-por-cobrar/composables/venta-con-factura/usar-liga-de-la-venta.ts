@@ -28,6 +28,8 @@ interface Partes {
   enlace: EnlaceDeLiga;
   /** Vuelve a enviar lo de la pantalla como una venta nueva. */
   repetir: () => Promise<unknown>;
+  /** La misma confirmación del tipo de factura que al registrar; `false` si prefiere corregirlo. */
+  confirmarElTipo: () => Promise<boolean>;
   alLigar: (registrada: Venta | VentaLigadaSinAcceso) => unknown;
 }
 
@@ -49,31 +51,41 @@ async function ligar(partes: Partes, respuesta: RespuestaSobreLasVentas): Promis
 /** Las ventas sin factura del cliente elegido, para avisarlo antes de que escriba los renglones. */
 function usarVentasDelCliente(partes: Partes) {
   const cuantas = ref(0);
+  /** Solo vale la respuesta de la última búsqueda. */
+  let ultima = 0;
   watch(
     () => [partes.clienteId(), partes.factura().fechaDeEmision] as const,
     async ([clienteId, fecha]) => {
+      const propia = ++ultima;
       cuantas.value = 0;
       if (!clienteId || !fecha) return;
       const halladas = await apiLigas.porLigar(clienteId, fecha).catch(() => null);
-      if (!halladas || clienteId !== partes.clienteId()) return;
+      if (!halladas || propia !== ultima) return;
       cuantas.value = halladas.delCliente ?? 0;
     },
   );
   return cuantas;
 }
 
+/** «Es otra venta» se contestó sobre esos datos: si cambian, se vuelve a preguntar. */
+function olvidarLoContestado({ factura, clienteId, enlace }: Partes): void {
+  const datos = [() => factura().numero, () => factura().total, () => factura().fechaDeEmision, clienteId];
+  watch(datos, () => (enlace.otra.value = {}));
+}
+
 /** La pregunta de la venta ya anotada en «Venta con factura»: con «sí» no se crea venta ni se cobra. */
 export function usarLigaDeLaVenta(partes: Partes) {
   const pregunta = usarPreguntaDeVenta({
     buscar: () => apiLigas.porLigar(partes.clienteId()!, partes.factura().fechaDeEmision),
-    responder: async (respuesta) => {
+    responder: async (respuesta, desdeElAviso) => {
+      if (desdeElAviso && !(await partes.confirmarElTipo())) return false;
       if (!respuesta.esOtraVenta) return ligar(partes, respuesta);
       partes.enlace.otra.value = respuesta;
       void partes.repetir();
     },
   });
   partes.enlace.preguntar = (halladas) => pregunta.preguntar(halladas, facturaQuePregunta(partes.factura()));
-  watch([() => partes.factura().numero, partes.clienteId], () => (partes.enlace.otra.value = {}));
+  olvidarLoContestado(partes);
   const falta = computed(() => {
     const mensaje = faltaParaElegirVentas(partes.factura(), partes.donde().cajaId);
     return mensaje && `${mensaje} Para elegirlas no hace falta llenar renglones ni pago.`;

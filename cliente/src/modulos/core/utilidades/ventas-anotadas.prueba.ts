@@ -2,6 +2,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   avisoDelDia,
+  textoDeLaVenta,
+  razonParaNoLigar,
   cuadra,
   faltaParaLigar,
   mesDeLasVentas,
@@ -97,5 +99,15 @@ describe('el mes del impuesto', () => {
 
   it('sin venta elegida no se liga', () => {
     expect(faltaParaLigar(elegido({ ids: [] }), null)).toBe('Elija la venta.');
+  });
+});
+
+describe('lo de una caja que no ve', () => {
+  it('no dice si fue fiada ni el motivo, y el monto del día se calla', () => {
+    const ajena = { ventaId: 'v', numero: '7', fecha: '2027-01-03', totalCentavos: 11200 };
+
+    expect(textoDeLaVenta({ ...ajena, condicion: null, motivo: null })).not.toMatch(/fiada|contado/);
+    expect(razonParaNoLigar('otra_caja')).toBe('pregunte a quien lleva esa caja');
+    expect(avisoDelDia({ cuantas: 3, totalCentavos: null })).toContain('algunas de cajas que usted no ve');
   });
 });

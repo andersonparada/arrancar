@@ -20,6 +20,8 @@ const facturaDe = ({ lineas, fechaEmision }: EdicionDeDocumento): FacturaQuePreg
 function usarVentasDelCliente(edicion: EdicionDeDocumento) {
   const delCliente = ref<VentasPorLigar | null>(null);
   const sesion = usarSesion();
+  /** Solo vale la respuesta de la última búsqueda. */
+  let ultima = 0;
   const consultable = () =>
     !!edicion.clienteId &&
     !!edicion.fechaEmision &&
@@ -29,10 +31,11 @@ function usarVentasDelCliente(edicion: EdicionDeDocumento) {
   watch(
     () => [edicion.clienteId, edicion.fechaEmision, edicion.tipo] as const,
     async ([clienteId, fecha]) => {
+      const propia = ++ultima;
       delCliente.value = null;
       if (!consultable()) return;
       const halladas = await apiLigas.porLigar(clienteId, fecha).catch(() => null);
-      if (clienteId === edicion.clienteId) delCliente.value = halladas;
+      if (propia === ultima) delCliente.value = halladas;
     },
     { immediate: true },
   );
@@ -43,7 +46,7 @@ function usarVentasDelCliente(edicion: EdicionDeDocumento) {
 /** La pregunta de la venta ya anotada en el formulario del Libro de ventas. */
 export function usarLigaDelRegistro(
   edicion: EdicionDeDocumento,
-  responder: (respuesta: RespuestaSobreLasVentas) => Promise<unknown>,
+  responder: (respuesta: RespuestaSobreLasVentas, desdeElAviso: boolean) => Promise<unknown>,
 ) {
   const pregunta = usarPreguntaDeVenta({
     buscar: () => apiLigas.porLigar(edicion.clienteId, edicion.fechaEmision),

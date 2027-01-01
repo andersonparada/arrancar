@@ -1,11 +1,15 @@
 import { computed, ref } from 'vue';
 import {
+  AVISO_DE_MEZCLA,
   faltaParaLigar,
   ligables,
   mesDeLasVentas,
+  mezclaFiadasYContado,
   respuestaDeSi,
   type EleccionDeMes,
   type FacturaQuePregunta,
+  type LoElegido,
+  type MesDeLasVentas,
   type RespuestaSobreLasVentas,
   type VentasPorLigar,
 } from '../utilidades/ventas-anotadas';
@@ -13,8 +17,11 @@ import {
 export interface Origen {
   /** Las ventas sin factura del cliente (o sin cliente) que se pueden juntar, para «Elegir otras ventas». */
   buscar: () => Promise<VentasPorLigar>;
-  /** Registra con la respuesta; lo que falle se dice en la ventana, sin perder lo elegido. */
-  responder: (respuesta: RespuestaSobreLasVentas) => Promise<unknown>;
+  /**
+   * Registra con la respuesta; lo que falle se dice en la ventana, sin perder lo elegido. Con `desdeElAviso` nadie pulsó
+   * «Registrar», así que falta confirmar lo que allí se confirma; `false` deja la ventana abierta.
+   */
+  responder: (respuesta: RespuestaSobreLasVentas, desdeElAviso: boolean) => Promise<unknown>;
 }
 
 interface Abierta {
@@ -32,6 +39,12 @@ const ELEGIBLE_POR_SI_SOLA = ({ ventas }: VentasPorLigar): string[] => {
 
 const mensajeDe = (error: unknown): string => (error instanceof Error ? error.message : 'No se pudo registrar.');
 
+/** Lo que impide ligar con lo elegido. */
+function impedimento(abierta: Abierta | null, elegido: LoElegido, meses: MesDeLasVentas): string | null {
+  const mezcla = mezclaFiadasYContado(abierta?.halladas.ventas ?? [], elegido.ids);
+  return mezcla ? AVISO_DE_MEZCLA : faltaParaLigar(elegido, meses);
+}
+
 /** Lo que se elige en la ventana y lo que se deriva de ello. */
 function usarEleccion() {
   const abierta = ref<Abierta | null>(null);
@@ -45,7 +58,7 @@ function usarEleccion() {
     return mesDeLasVentas(abierta.value.halladas.ventas, ids.value, abierta.value.factura.fecha);
   });
   const loElegido = () => ({ ids: ids.value, mes: mes.value, motivo: motivo.value, hayQueElegir: hayQueElegir.value });
-  const falta = computed(() => faltaParaLigar(loElegido(), meses.value));
+  const falta = computed(() => impedimento(abierta.value, loElegido(), meses.value));
 
   function empezar(nueva: Abierta, elegidas: string[]): void {
     abierta.value = nueva;
@@ -76,8 +89,8 @@ function usarContestar(eleccion: Eleccion, origen: Origen) {
     enviando.value = true;
     eleccion.error.value = null;
     try {
-      await origen.responder(respuesta);
-      eleccion.abierta.value = null;
+      const desdeElAviso = !eleccion.abierta.value?.conPregunta;
+      if ((await origen.responder(respuesta, desdeElAviso)) !== false) eleccion.abierta.value = null;
     } catch (error) {
       anotarRechazo(eleccion, error);
     } finally {
@@ -85,7 +98,9 @@ function usarContestar(eleccion: Eleccion, origen: Origen) {
     }
   }
   const cerrar = (): void => {
-    if (!enviando.value) eleccion.abierta.value = null;
+    if (enviando.value) return;
+    eleccion.abierta.value = null;
+    eleccion.error.value = null;
   };
   return { enviando, contestar, cerrar };
 }
@@ -94,6 +109,7 @@ function usarListaDeOtras(eleccion: Eleccion, origen: Origen) {
   const buscando = ref(false);
   async function traer(factura: FacturaQuePregunta, conPregunta: boolean): Promise<void> {
     buscando.value = true;
+    eleccion.error.value = null;
     try {
       const halladas = await origen.buscar();
       eleccion.empezar({ paso: 'elegir', conPregunta, factura, halladas }, []);

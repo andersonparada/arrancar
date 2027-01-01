@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import BotonBase from '../BotonBase.vue';
 
 /** Va en el formulario de la factura cuando el cliente tiene ventas sin factura: pueden ser las de esta. */
-const props = defineProps<{ cuantas: number; falta: string | null; cargando?: boolean }>();
+const props = defineProps<{ cuantas: number; falta: string | null; cargando?: boolean; error?: string | null }>();
 const emit = defineEmits<{ elegir: [] }>();
 const texto = computed(() =>
   props.cuantas === 1
@@ -20,6 +20,7 @@ const texto = computed(() =>
   >
     <p class="font-medium">{{ texto }}</p>
     <p v-if="falta">{{ falta }}</p>
+    <p v-if="error" role="alert" class="text-red-700 dark:text-red-300">{{ error }}</p>
     <BotonBase variante="secundario" pequeno :deshabilitado="!!falta" :cargando="cargando" @click="emit('elegir')">
       Elegir las ventas
     </BotonBase>

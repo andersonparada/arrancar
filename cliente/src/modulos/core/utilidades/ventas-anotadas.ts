@@ -6,7 +6,13 @@ import { formatearFecha, formatearMes, formatearMonto } from './formato';
 import { centavosATexto } from './conversion-de-montos';
 
 export type MotivoParaNoLigar =
-  'con_devolucion' | 'con_castigo' | 'antes_de_la_inscripcion' | 'entrega_posterior' | 'ya_ligada' | 'no_disponible';
+  | 'con_devolucion'
+  | 'con_castigo'
+  | 'antes_de_la_inscripcion'
+  | 'entrega_posterior'
+  | 'ya_ligada'
+  | 'no_disponible'
+  | 'otra_caja';
 
 export interface VentaPorLigar {
   ventaId: string;
@@ -14,7 +20,8 @@ export interface VentaPorLigar {
   /** El día de la entrega, `AAAA-MM-DD`. */
   fecha: string;
   totalCentavos: number;
-  condicion: 'contado' | 'fiada';
+  /** Nula en la de una caja que el usuario no ve. */
+  condicion: 'contado' | 'fiada' | null;
   motivo: MotivoParaNoLigar | null;
 }
 
@@ -23,7 +30,7 @@ export interface VentasPorLigar {
   /** Cuántas hay en cajas que el usuario no ve. */
   enOtraCaja: number;
   /** Lo vendido sin factura ese día (pequeño contribuyente y consumidor final). */
-  delDia: { cuantas: number; totalCentavos: number } | null;
+  delDia: { cuantas: number; totalCentavos: number | null } | null;
   /** Cuántas más no vienen en la lista. */
   mas?: number;
   /** Cuántas son del cliente pedido y se pueden ligar; las de mostrador no cuentan. */
@@ -57,6 +64,7 @@ const RAZONES: Record<MotivoParaNoLigar, string> = {
   entrega_posterior: 'se entregó después de la fecha de la factura',
   ya_ligada: 'ya tiene factura',
   no_disponible: 'está anulada o todavía no se ha entregado',
+  otra_caja: 'pregunte a quien lleva esa caja',
 };
 
 export const razonParaNoLigar = (motivo: MotivoParaNoLigar): string => RAZONES[motivo];
@@ -74,8 +82,8 @@ export const ligables = (ventas: readonly VentaPorLigar[]): VentaPorLigar[] =>
 
 /** «n.º 12 del 3/01/2027 · Q112.00 · fiada». */
 export function textoDeLaVenta({ numero, fecha, totalCentavos, condicion }: VentaPorLigar): string {
-  const como = condicion === 'fiada' ? 'fiada' : 'de contado';
-  return `n.º ${numero} del ${formatearFecha(fecha)} · ${montoDe(totalCentavos)} · ${como}`;
+  const como = condicion && (condicion === 'fiada' ? 'fiada' : 'de contado');
+  return [`n.º ${numero} del ${formatearFecha(fecha)}`, montoDe(totalCentavos), como].filter(Boolean).join(' · ');
 }
 
 export const montoDe = (centavos: number): string => formatearMonto(centavosATexto(centavos));
@@ -87,15 +95,26 @@ export const tituloDeLaPregunta = (ventas: readonly VentaPorLigar[]): string => 
     : '¿Es la factura de una venta ya anotada?';
 };
 
-export const avisoDelDia = ({ cuantas, totalCentavos }: NonNullable<VentasPorLigar['delDia']>): string =>
-  `Ese día hay ${cuantas === 1 ? '1 venta' : `${cuantas} ventas`} sin factura por ${montoDe(totalCentavos)}. ` +
-  'Si esta factura las cubre, no la registre todavía: el ingreso quedaría dos veces.';
+export function avisoDelDia({ cuantas, totalCentavos }: NonNullable<VentasPorLigar['delDia']>): string {
+  const ventas = cuantas === 1 ? '1 venta' : `${cuantas} ventas`;
+  const cuanto = totalCentavos === null ? ', algunas de cajas que usted no ve' : ` por ${montoDe(totalCentavos)}`;
+  return (
+    `Ese día hay ${ventas} sin factura${cuanto}. ` +
+    'Si esta factura las cubre, no la registre todavía: el ingreso quedaría dos veces.'
+  );
+}
 
 const elegidasDe = (ventas: readonly VentaPorLigar[], ids: readonly string[]): VentaPorLigar[] =>
   ventas.filter((venta) => ids.includes(venta.ventaId));
 
 export const sumaElegida = (ventas: readonly VentaPorLigar[], ids: readonly string[]): number =>
   elegidasDe(ventas, ids).reduce((suma, venta) => suma + venta.totalCentavos, 0);
+
+/** Una factura cubre solo ventas fiadas o solo de contado. */
+export const mezclaFiadasYContado = (ventas: readonly VentaPorLigar[], ids: readonly string[]): boolean =>
+  new Set(elegidasDe(ventas, ids).map((venta) => venta.condicion)).size > 1;
+
+export const AVISO_DE_MEZCLA = 'Marcó ventas fiadas y de contado: una factura cubre solo unas u otras.';
 
 /** «Ligar» se activa cuando lo elegido suma exactamente la factura. */
 export const cuadra = (ventas: readonly VentaPorLigar[], ids: readonly string[], totalCentavos: number): boolean =>

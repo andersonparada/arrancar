@@ -81,7 +81,9 @@ function usarReenvioConMotivo(envio: Envio, acciones: ReturnType<typeof usarAcci
   }
 
   /** Registra con lo contestado y sigue como con el botón que se usó. */
-  async function responder(respuesta: RespuestaSobreLasVentas): Promise<void> {
+  async function responder(respuesta: RespuestaSobreLasVentas, desdeElAviso: boolean): Promise<boolean | void> {
+    // Desde el aviso nadie pasó por «Registrar»: el tipo que no es del régimen se confirma aquí.
+    if (desdeElAviso && !(await envio.tipos.confirmar())) return false;
     const creado = await envio.contestar(respuesta);
     if (ultima === 'registrar') await acciones.irALaFicha(creado);
     else acciones.seguirConOtro(creado);

@@ -1,3 +1,4 @@
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import type { Venta } from '../../servicios/ventas.api';
 import type { VentaLigadaSinAcceso } from '../../servicios/tipos-de-venta-con-factura';
 import type { DatosDelCobro } from '../cobro-en-curso';
@@ -40,12 +41,24 @@ function despuesDeLigar(formulario: Formulario, { salidas }: Envio, registrada: 
   return salidas.seguirAqui({ documento, avisos, titulo });
 }
 
+/** Desde el aviso nadie pasó por «Registrar»: el tipo que no es del régimen se confirma aquí. */
+async function confirmarElTipo({ tipo, factura }: Formulario): Promise<boolean> {
+  if (!tipo.aviso) return true;
+  return usarAvisos().confirmar({
+    titulo: 'El tipo de factura no es el de su régimen',
+    mensaje: tipo.aviso,
+    textoConfirmar: `La factura dice ${factura.value.tipoDte}: registrarla así`,
+    textoCancelar: 'Corregir el tipo',
+  });
+}
+
 export function usarLigaEnElFormulario(formulario: Formulario, envio: Envio) {
   return usarLigaDeLaVenta({
     factura: () => formulario.factura.value,
     clienteId: () => formulario.cliente.cliente.value?.id ?? null,
     donde: () => ({ cajaId: formulario.puesto.cajaId.value ?? '', tipoConfirmado: !!formulario.tipo.aviso }),
     enlace: envio.enlace,
+    confirmarElTipo: () => confirmarElTipo(formulario),
     repetir: () => envio.cobro.cobrar(datosDelCobro(formulario)),
     alLigar: (registrada) => despuesDeLigar(formulario, envio, registrada),
   });

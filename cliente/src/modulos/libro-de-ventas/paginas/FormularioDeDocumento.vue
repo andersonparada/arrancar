@@ -62,6 +62,7 @@ function alPresionarEnter(evento: KeyboardEvent): void {
           :cuantas="registro.liga.ventasDelCliente.value"
           :falta="registro.pendientes.value.length ? 'Complete primero el documento y sus líneas.' : null"
           :cargando="registro.liga.pregunta.buscando.value"
+          :error="registro.liga.pregunta.error.value"
           @elegir="registro.liga.elegir"
         />
       </TarjetaBase>

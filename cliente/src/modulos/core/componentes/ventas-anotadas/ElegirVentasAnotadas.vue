@@ -2,13 +2,21 @@
 import { computed } from 'vue';
 import { Inbox } from 'lucide-vue-next';
 import EstadoVacio from '../EstadoVacio.vue';
-import { montoDe, sumaElegida, type FacturaQuePregunta, type VentasPorLigar } from '../../utilidades/ventas-anotadas';
+import {
+  AVISO_DE_MEZCLA,
+  mezclaFiadasYContado,
+  montoDe,
+  sumaElegida,
+  type FacturaQuePregunta,
+  type VentasPorLigar,
+} from '../../utilidades/ventas-anotadas';
 import ListaDeVentasAnotadas from './ListaDeVentasAnotadas.vue';
 
 /** Varias ventas en una factura: casillas y cuánto llevan de lo que dice la factura. */
 const props = defineProps<{ halladas: VentasPorLigar; elegidas: string[]; factura: FacturaQuePregunta }>();
 const emit = defineEmits<{ marcar: [ventaId: string] }>();
 const suma = computed(() => sumaElegida(props.halladas.ventas, props.elegidas));
+const mezcla = computed(() => mezclaFiadasYContado(props.halladas.ventas, props.elegidas));
 const deOtraCaja = computed(() =>
   props.halladas.enOtraCaja === 1 ? '1 venta más de una caja' : `${props.halladas.enOtraCaja} ventas más de cajas`,
 );
@@ -29,10 +37,13 @@ const deOtraCaja = computed(() =>
       @marcar="(id) => emit('marcar', id)"
     />
     <p v-if="halladas.mas" class="text-sm text-tierra-600 dark:text-tierra-300">
-      No se muestran {{ halladas.mas }} más, las más antiguas. Si la factura es de una de ellas, avise a su contador.
+      Hay más ventas, las más antiguas, que no se muestran. Si la factura es de una de ellas, avise a su contador.
     </p>
     <p v-if="halladas.enOtraCaja" class="text-sm text-tierra-600 dark:text-tierra-300">
       Hay {{ deOtraCaja }} que usted no ve.
+    </p>
+    <p v-if="mezcla" role="alert" class="text-sm font-medium text-trigo-800 dark:text-trigo-300">
+      {{ AVISO_DE_MEZCLA }}
     </p>
     <p
       role="status"
