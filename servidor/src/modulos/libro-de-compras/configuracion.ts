@@ -166,10 +166,10 @@ export const configuracionDelLibroDeCompras: DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: CLAVE_DE_AL_CERRAR_EL_ANIO,
-    descripcion:
-      'Qué pasa al cerrar el año si hay compras pagadas sin decir con qué: «impide» no deja cerrar; «pide_motivo» deja cerrar escribiendo la razón.',
+    descripcion: 'Qué pasa al cerrar el año si hay compras pagadas sin decir con qué.',
     requiereModulo: 'contabilidad',
     esquema: z.enum(['impide', 'pide_motivo']),
+    etiquetas: { impide: 'No deja cerrar el año', pide_motivo: 'Deja cerrar si se escribe el motivo' },
     predeterminado: 'impide',
     niveles: ['empresa'],
     publica: true,

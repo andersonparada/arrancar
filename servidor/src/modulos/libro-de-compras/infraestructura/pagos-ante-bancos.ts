@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { UnidadDeTrabajo } from '../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import '../../core/contratos/bancos-movimientos-ligados.contratos.js';
@@ -9,6 +9,7 @@ import { pagosDeDocumentos as pagos } from './persistencia/pagos-de-documentos.t
 
 const IMPIDE = ['anular', 'blanquear', 'corregir', 'eliminar', 'reclasificar'] as const;
 
+/** Los ids van en un solo arreglo: un parámetro por movimiento no cabe en el protocolo pasados los 65,535. */
 const ligados = (movimientoIds: readonly string[]) =>
   transaccionEnCurso()
     .select({
@@ -19,7 +20,12 @@ const ligados = (movimientoIds: readonly string[]) =>
     })
     .from(pagos)
     .innerJoin(documentos, eq(documentos.id, pagos.documentoId))
-    .where(and(inArray(pagos.movimientoBancarioId, [...movimientoIds]), eq(pagos.estado, 'vigente')));
+    .where(
+      and(
+        sql`${pagos.movimientoBancarioId} = any(${sql.param([...movimientoIds])}::uuid[])`,
+        eq(pagos.estado, 'vigente'),
+      ),
+    );
 
 const numeroDe = ({ serie, numero }: { serie: string | null; numero: string }) =>
   [serie, numero].filter(Boolean).join('-');
