@@ -40,6 +40,7 @@ export const esquemasDeReportes = {
   consumosPorDestino: periodo.refine(alReves, MENSAJE_DEL_PERIODO),
   ajustesYFaltantes: periodo.refine(alReves, MENSAJE_DEL_PERIODO),
   cuadreDelKardex: z.object({}),
+  faltantesEnConteos: periodo.refine(alReves, MENSAJE_DEL_PERIODO),
 };
 
 export type ClaveDeReporteHttp = keyof typeof esquemasDeReportes;

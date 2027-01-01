@@ -2,6 +2,7 @@ import {
   BookOpen,
   CheckCheck,
   ClipboardList,
+  ClipboardMinus,
   FileCheck,
   Flame,
   Hourglass,
@@ -24,9 +25,10 @@ const ICONOS: Record<ClaveDeReporte, Component> = {
   consumosPorDestino: Flame,
   ajustesYFaltantes: ClipboardList,
   cuadreDelKardex: CheckCheck,
+  faltantesEnConteos: ClipboardMinus,
 };
 
-/** Los nueve reportes de §13 en la sección Reportes del menú; todos se ven con `reportes.ver`. */
+/** Los reportes de §13 y de INV-MERMA en la sección Reportes del menú; todos se ven con `reportes.ver`. */
 export const ENTRADAS_DE_REPORTES: EntradaMenu[] = DEFINICIONES_DE_REPORTES.map((definicion) => ({
   titulo: definicion.titulo,
   ruta: `/inventarios/reportes/${definicion.ruta}`,

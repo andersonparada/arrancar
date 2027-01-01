@@ -11,10 +11,10 @@ const definicion = (ruta: string) => definicionDeReporte(ruta)!;
 const iniciales = filtrosIniciales(new Date(2026, 10, 29));
 
 describe('definiciones de reportes', () => {
-  it('hay nueve reportes con direcciones distintas', () => {
+  it('hay diez reportes con direcciones distintas', () => {
     const rutas = DEFINICIONES_DE_REPORTES.map((d) => d.ruta);
-    expect(rutas).toHaveLength(9);
-    expect(new Set(rutas).size).toBe(9);
+    expect(rutas).toHaveLength(10);
+    expect(new Set(rutas).size).toBe(10);
     expect(definicionDeReporte('no-existe')).toBeUndefined();
   });
 });

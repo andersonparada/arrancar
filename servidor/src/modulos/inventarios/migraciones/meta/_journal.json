@@ -323,6 +323,13 @@
       "when": 1798752652798,
       "tag": "0045_inv_dueno_aprobado_por_el_dueno",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798773366864,
+      "tag": "0046_inv_merma_ventas_anuladas",
+      "breakpoints": true
     }
   ]
 }

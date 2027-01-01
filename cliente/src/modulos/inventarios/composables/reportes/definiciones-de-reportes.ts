@@ -39,7 +39,8 @@ export type ClaveDeReporte =
   | 'rotacion'
   | 'consumosPorDestino'
   | 'ajustesYFaltantes'
-  | 'cuadreDelKardex';
+  | 'cuadreDelKardex'
+  | 'faltantesEnConteos';
 
 export interface DefinicionDeReporte {
   clave: ClaveDeReporte;
@@ -113,6 +114,13 @@ export const DEFINICIONES_DE_REPORTES: DefinicionDeReporte[] = [
     titulo: 'Cuadre del kardex',
     descripcion: 'Control técnico: las existencias contra la suma de los movimientos. Debe salir vacío.',
     campos: [],
+  },
+  {
+    clave: 'faltantesEnConteos',
+    ruta: 'faltantes-en-conteos',
+    titulo: 'Lo que faltó en los conteos',
+    descripcion: 'Por artículo, lo vendido entre dos conteos, lo que faltó y su porcentaje.',
+    campos: ['bodegaId', 'desde', 'hasta'],
   },
 ];
 

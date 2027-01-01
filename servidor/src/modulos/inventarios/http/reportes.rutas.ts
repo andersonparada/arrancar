@@ -17,6 +17,7 @@ export const REPORTES_DE_INVENTARIOS: ReadonlyArray<{ clave: ClaveDeReporteHttp;
   { clave: 'consumosPorDestino', ruta: 'consumos-por-destino' },
   { clave: 'ajustesYFaltantes', ruta: 'ajustes-y-faltantes' },
   { clave: 'cuadreDelKardex', ruta: 'cuadre-del-kardex' },
+  { clave: 'faltantesEnConteos', ruta: 'faltantes-en-conteos' },
 ];
 
 /** Los reportes se ven con `reportes.ver` y se llevan a Excel con `reportes.exportar` (ver no da derecho a llevárselo). */
