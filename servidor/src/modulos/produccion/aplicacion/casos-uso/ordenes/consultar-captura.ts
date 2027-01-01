@@ -6,7 +6,8 @@ import type { VistaDeOrdenes } from '../../dto/orden.dto.js';
 import type { VersionDto } from '../../dto/receta.dto.js';
 import type { DependenciasDeOrdenes } from './dependencias-de-ordenes.js';
 import { versionParaLote } from './preparar-receta.js';
-import { enBodegaDe, salidasDe, type DatosDePropuesta } from './salidas-propuestas.js';
+import { datosDeVarios } from './propuesta-de-varios.js';
+import { salidasDe, type DatosDePropuesta } from './salidas-propuestas.js';
 
 /** Las recetas y bodegas que se ofrecen al anotar un lote, con lo último que se usó. */
 export class ConsultarParaAnotar {
@@ -79,15 +80,21 @@ export class ProponerLote {
     const tanda = { preparada, rendimiento };
     const salen = await salidasDe(this.dependencias, operador, datos);
     const conVencimiento = salen.filter((uno) => uno.llevaVencimiento);
+    const deUno = receta.articuloId !== null;
+    const propuesta = {
+      ingredientes: ingredientesDe(version, tanda),
+      productos: deUno ? [] : salen.map(({ llevaLotes: _, ...producto }) => producto),
+    };
+    const deVarios = deUno
+      ? { ...propuesta, enBodega: [], otrosArticulos: [] }
+      : await datosDeVarios(this.dependencias, operador, { version, propuesta, bodegaId: pedido.bodegaDeInsumosId });
     return {
       ...{ recetaId: receta.id, rinde: receta.rinde, fecha: pedido.fecha, preparada, rendimiento },
-      ...{ unidadNombre, preparacion, ingredientes: ingredientesDe(version, tanda) },
-      productos: receta.articuloId === null ? salen.map(({ llevaLotes: _, ...producto }) => producto) : [],
-      enBodega: await enBodegaDe(this.dependencias, version, pedido.bodegaDeInsumosId),
+      ...{ unidadNombre, preparacion, ...deVarios },
       gastos: gastosDe(version, tanda, { ...politica, ...pedido.vista }),
       pideCodigoDeLote: salen.some((uno) => uno.llevaLotes) && !politica.codigoAutomatico,
       llevaVencimiento: conVencimiento.length > 0,
-      venceEl: receta.articuloId === null ? null : (conVencimiento[0]?.venceEl ?? null),
+      venceEl: deUno ? (conVencimiento[0]?.venceEl ?? null) : null,
     };
   }
 }

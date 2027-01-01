@@ -1,4 +1,4 @@
-import type { BodegaDeCapturaDto, UltimaCapturaDto } from '../dto/captura.dto.js';
+import type { BodegaDeCapturaDto, OtroArticuloDto, UltimaCapturaDto } from '../dto/captura.dto.js';
 import type { FiltrosDeOrdenes, OrdenDto, OrdenEnListaDto } from '../dto/orden.dto.js';
 
 export interface ConsultasDeOrdenes {
@@ -12,6 +12,8 @@ export interface ConsultasDeOrdenes {
   /** La receta y las bodegas del último lote anotado que se ve; `null` si no hay ninguno. */
   ultimaCaptura(): Promise<UltimaCapturaDto | null>;
   nombresDeArticulos(ids: readonly string[]): Promise<Map<string, string>>;
+  /** Los artículos activos que llevan existencia, por nombre, con su unidad base. */
+  articulosConExistencia(): Promise<OtroArticuloDto[]>;
   /** Lo que hay de un artículo en una bodega, en su unidad base. */
   existenciaEn(bodegaId: string, articuloId: string): Promise<string>;
   loteDelMovimiento(movimientoId: string): Promise<string | null>;

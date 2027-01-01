@@ -1,4 +1,13 @@
-import type { DatosDeReceta, Receta, Renglon, SeHace, Version } from '../../servicios/recetas.api';
+import type {
+  ClaseDeProducto,
+  DatosDeReceta,
+  ProductoDeReceta,
+  Receta,
+  Renglon,
+  Rinde,
+  SeHace,
+  Version,
+} from '../../servicios/recetas.api';
 import { sinCeros } from '../cantidades';
 import { diezDesdeMerma, mermaDesdeDiez } from './merma';
 
@@ -33,6 +42,13 @@ export interface EdicionDeReceta {
   diasDeVida: string;
   preparacion: string;
   renglones: RenglonEditado[];
+  /** Lo demás solo cuenta cuando la receta da varios productos. */
+  rinde: Rinde;
+  /** La materia prima y sus sustitutos; su cantidad y unidad son las de la tanda (`rendimiento`, `unidadId`). */
+  materia: RenglonEditado;
+  productos: ProductoDeRecetaEditado[];
+  /** El % que se aprovecha o, con materia que no se pesa, cuánta lleva una unidad del primer producto. */
+  rendimientoNormal: string;
 }
 
 let siguiente = 0;
@@ -47,7 +63,25 @@ export const renglonNuevo = (): RenglonEditado => ({
   articulos: [articuloNuevo()],
 });
 
+export interface ProductoDeRecetaEditado {
+  clave: number;
+  articuloId: string | null;
+  unidadId: string | null;
+  clase: ClaseDeProducto;
+  precio: string;
+  sinIva: boolean;
+  usarSiemprePrecio: boolean;
+  diasDeVida: string;
+}
+
+export const productoDeRecetaNuevo = (clase: ClaseDeProducto = 'principal'): ProductoDeRecetaEditado => ({
+  ...{ clave: nuevaClave(), articuloId: null, unidadId: null, clase, precio: '' },
+  ...{ sinIva: false, usarSiemprePrecio: false, diasDeVida: '' },
+});
+
 export const recetaNueva = (): EdicionDeReceta => ({
+  ...{ rinde: 'un_producto' as const, materia: renglonNuevo(), productos: [productoDeRecetaNuevo()] },
+  rendimientoNormal: '',
   ...{ articuloId: null, nombre: '', seHace: 'por_lote', rendimiento: '', unidadId: null },
   ...{ manoDeObra: '', gastosIndirectos: '', diasDeVida: '', preparacion: '', renglones: [renglonNuevo()] },
 });
@@ -68,12 +102,37 @@ function renglonEditado(renglon: Version['renglones'][number]): RenglonEditado {
   };
 }
 
-export function edicionDe(receta: Receta): EdicionDeReceta {
-  const version = versionParaEditar(receta);
-  const base = { ...recetaNueva(), articuloId: receta.articuloId, nombre: receta.nombre, seHace: receta.seHace };
-  if (!version) return base;
+/** Cambiar qué sale: lo escrito se conserva; el ingrediente en blanco sobra cuando ya hay materia prima. */
+export function conRinde(edicion: EdicionDeReceta, rinde: Rinde): EdicionDeReceta {
+  const enBlanco = ({ articulos }: RenglonEditado) => articulos.every((a) => !a.articuloId && !a.cantidad);
+  if (rinde === 'varios') {
+    const renglones = edicion.renglones.filter((r) => !enBlanco(r));
+    return { ...edicion, rinde, seHace: 'por_lote', renglones };
+  }
+  return { ...edicion, rinde, renglones: edicion.renglones.length ? edicion.renglones : [renglonNuevo()] };
+}
+
+const productoEditado = (p: NonNullable<Version['productos']>[number]): ProductoDeRecetaEditado => ({
+  ...{ clave: nuevaClave(), articuloId: p.articuloId, unidadId: p.unidadId, clase: p.clase },
+  precio: p.precioDeReferencia ? sinCeros(p.precioDeReferencia) : '',
+  ...{ sinIva: p.sinIva, usarSiemprePrecio: p.usarSiemprePrecio },
+  diasDeVida: p.diasDeVida === null ? '' : String(p.diasDeVida),
+});
+
+/** La materia prima, los demás ingredientes y los productos de una versión de varios. */
+function deVariosEditado(version: Version) {
+  const base = version.renglones.find((r) => r.esBase);
   return {
-    ...base,
+    materia: base ? renglonEditado(base) : renglonNuevo(),
+    renglones: version.renglones.filter((r) => !r.esBase).map(renglonEditado),
+    productos: (version.productos ?? []).map(productoEditado),
+    rendimientoNormal: version.rendimientoNormal ? sinCeros(version.rendimientoNormal) : '',
+  };
+}
+
+/** Los campos de la versión sobre la que se trabaja. */
+function versionEditada(version: Version) {
+  return {
     rendimiento: sinCeros(version.rendimiento),
     unidadId: version.unidadId,
     manoDeObra: version.manoDeObra && Number(version.manoDeObra) ? version.manoDeObra : '',
@@ -82,6 +141,17 @@ export function edicionDe(receta: Receta): EdicionDeReceta {
     preparacion: version.preparacion ?? '',
     renglones: version.renglones.map(renglonEditado),
   };
+}
+
+export function edicionDe(receta: Receta): EdicionDeReceta {
+  const version = versionParaEditar(receta);
+  const base = {
+    ...{ ...recetaNueva(), rinde: receta.rinde ?? 'un_producto', articuloId: receta.articuloId },
+    ...{ nombre: receta.nombre, seHace: receta.seHace },
+  };
+  if (!version) return base;
+  const deVarios = base.rinde === 'varios' ? deVariosEditado(version) : {};
+  return { ...base, ...versionEditada(version), ...deVarios };
 }
 
 function renglonDe(renglon: RenglonEditado, seHace: SeHace, nombreDe: (id: string) => string): Renglon {
@@ -98,20 +168,62 @@ function renglonDe(renglon: RenglonEditado, seHace: SeHace, nombreDe: (id: strin
   };
 }
 
+/** La materia prima es la tanda misma: con su cantidad y unidad, y sin merma. */
+function renglonDeMateria(edicion: EdicionDeReceta, nombreDe: (id: string) => string): Renglon {
+  const { materia, rendimiento, unidadId } = edicion;
+  return {
+    nombre: materia.nombre.trim() || nombreDe(materia.articulos[0]!.articuloId!),
+    ...{ veces: 1, seEligeAlVender: false, sePuedeQuitar: false, esBase: true },
+    articulos: materia.articulos.map((a, posicion) => ({
+      ...{ articuloId: a.articuloId!, cantidad: rendimiento, unidadId: unidadId!, principal: posicion === 0 },
+      mermaPorcentaje: '0',
+    })),
+  };
+}
+
+const productoDe = (p: ProductoDeRecetaEditado): ProductoDeReceta => ({
+  ...{ articuloId: p.articuloId!, unidadId: p.unidadId!, clase: p.clase },
+  precioDeReferencia: p.precio || null,
+  ...{ sinIva: p.sinIva, usarSiemprePrecio: p.usarSiemprePrecio },
+  diasDeVida: p.diasDeVida ? Number(p.diasDeVida) : null,
+});
+
+function datosDeVarios(edicion: EdicionDeReceta, nombreDe: (id: string) => string): DatosDeReceta {
+  const comunes = comunesDe(edicion);
+  const renglones = edicion.renglones.map((renglon) => renglonDe(renglon, 'por_lote', nombreDe));
+  return {
+    ...{ articuloId: null, rinde: 'varios', seHace: 'por_lote' },
+    nombre: edicion.nombre.trim() || `Despiece de ${nombreDe(edicion.materia.articulos[0]!.articuloId!)}`,
+    version: {
+      ...comunes,
+      diasDeVida: null,
+      rendimientoNormal: edicion.rendimientoNormal || null,
+      renglones: [renglonDeMateria(edicion, nombreDe), ...renglones],
+      productos: edicion.productos.map(productoDe),
+    },
+  };
+}
+
+/** Lo que llevan las versiones de una y de varias cosas. */
+const comunesDe = (edicion: EdicionDeReceta) => ({
+  rendimiento: edicion.rendimiento,
+  unidadId: edicion.unidadId!,
+  manoDeObra: edicion.manoDeObra || '0',
+  gastosIndirectos: edicion.gastosIndirectos || '0',
+  preparacion: edicion.preparacion.trim() || null,
+});
+
 /** Lo que se manda al servidor; solo se llama cuando no falta nada. */
 export function datosDeReceta(edicion: EdicionDeReceta, nombreDe: (id: string) => string): DatosDeReceta {
+  if (edicion.rinde === 'varios') return datosDeVarios(edicion, nombreDe);
   const { articuloId, seHace } = edicion;
   return {
     articuloId: articuloId!,
     nombre: edicion.nombre.trim() || nombreDe(articuloId!),
     seHace,
     version: {
-      rendimiento: edicion.rendimiento,
-      unidadId: edicion.unidadId!,
-      manoDeObra: edicion.manoDeObra || '0',
-      gastosIndirectos: edicion.gastosIndirectos || '0',
+      ...comunesDe(edicion),
       diasDeVida: edicion.diasDeVida ? Number(edicion.diasDeVida) : null,
-      preparacion: edicion.preparacion.trim() || null,
       renglones: edicion.renglones.map((renglon) => renglonDe(renglon, seHace, nombreDe)),
     },
   };

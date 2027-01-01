@@ -1,4 +1,10 @@
-import type { CausaDePerdida, ConsumoAnotado, DatosDeLote, PropuestaDeLote } from '../../servicios/lotes.api';
+import type {
+  CausaDePerdida,
+  ClaseDeProducto,
+  ConsumoAnotado,
+  DatosDeLote,
+  PropuestaDeLote,
+} from '../../servicios/lotes.api';
 import { esMayor, restar, sinCeros, sumar } from '../cantidades';
 
 /** Lo que respondió quien anota a «¿Qué pasó?». */
@@ -29,17 +35,45 @@ export interface EdicionDeLote {
   respuestaDelRendimiento: Respuesta;
   sePerdioTodo: boolean;
   filas: FilaDeLote[];
+  /** Lo que salió de una receta que da varios productos; vacío con un solo producto. */
+  productos: ProductoEditado[];
   manoDeObra: string;
   gastosIndirectos: string;
   codigoDeLote: string;
   venceEl: string;
 }
 
+export interface ProductoEditado {
+  articuloId: string;
+  nombre: string;
+  unidadId: string;
+  unidadNombre: string;
+  clase: ClaseDeProducto;
+  /** No está en la receta: su clase la dice quien anota. */
+  extra: boolean;
+  buena: string;
+  danada: string;
+  causa: CausaDePerdida | null;
+  /** Vacío toma el que propone la receta. */
+  venceEl: string;
+  venceElPropuesto: string | null;
+  llevaVencimiento: boolean;
+  librasPorUnidad: string | null;
+}
+
 export function loteNuevo(claveDeCaptura: string, fecha: string): EdicionDeLote {
   return {
     ...{ claveDeCaptura, fecha, recetaId: null, bodegaDeInsumosId: null, bodegaDeProductoId: null },
     ...{ preparada: '', producida: '', danada: '', causaDelDanado: null, respuestaDelRendimiento: null },
-    ...{ sePerdioTodo: false, filas: [], manoDeObra: '', gastosIndirectos: '', codigoDeLote: '', venceEl: '' },
+    ...{
+      sePerdioTodo: false,
+      filas: [],
+      productos: [],
+      manoDeObra: '',
+      gastosIndirectos: '',
+      codigoDeLote: '',
+      venceEl: '',
+    },
   };
 }
 
@@ -128,7 +162,7 @@ export const usadaDe = (fila: FilaDeLote, sePerdioTodo: boolean): string =>
 const perdidaDe = (fila: FilaDeLote, sePerdioTodo: boolean): string =>
   sePerdioTodo ? fila.cantidad || '0' : fila.perdida || '0';
 
-function consumoDe(fila: FilaDeLote, sePerdioTodo: boolean): ConsumoAnotado {
+export function consumoDe(fila: FilaDeLote, sePerdioTodo: boolean): ConsumoAnotado {
   const perdida = perdidaDe(fila, sePerdioTodo);
   return {
     ...{ renglonId: fila.renglonId, articuloId: fila.articuloId, unidadId: opcionDe(fila).unidadId },
@@ -140,7 +174,7 @@ function consumoDe(fila: FilaDeLote, sePerdioTodo: boolean): ConsumoAnotado {
 }
 
 /** Sueldos y gas: nulo si no se pueden escribir o quedaron como se propusieron (el servidor pone lo propuesto). */
-function gasto(escrito: string, propuesto: string | undefined, sePerdioTodo: boolean): string | null {
+export function gasto(escrito: string, propuesto: string | undefined, sePerdioTodo: boolean): string | null {
   if (propuesto === undefined || sePerdioTodo) return null;
   return escrito === '' || Number(escrito) === Number(propuesto) ? null : escrito;
 }

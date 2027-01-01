@@ -4,6 +4,7 @@ import type { ProductoPropuestoDto, PropuestaDeLoteDto } from '../../dto/captura
 import type { RecetaDto, VersionDto } from '../../dto/receta.dto.js';
 import type { PoliticaDeProduccion } from '../../puertos/politica-de-produccion.js';
 import type { DependenciasDeOrdenes } from './dependencias-de-ordenes.js';
+import { enUnidadDe, medidaDeUnaUnidad } from './pesos-del-lote.js';
 
 export interface DatosDePropuesta {
   receta: RecetaDto;
@@ -40,16 +41,19 @@ export async function salidasDe(
   });
 }
 
+/** Lo que hay de la materia prima, en la unidad de la receta. */
 export async function enBodegaDe(
-  { consultas }: DependenciasDeOrdenes,
-  version: VersionDto,
-  bodegaId: string | undefined,
+  { consultas, inventario }: DependenciasDeOrdenes,
+  operador: Operador,
+  { version, bodegaId }: { version: VersionDto; bodegaId: string | undefined },
 ): Promise<PropuestaDeLoteDto['enBodega']> {
   const base = version.renglones.find((renglon) => renglon.esBase);
   if (!base || !bodegaId) return [];
+  const medidas = await medidaDeUnaUnidad(inventario, operador, base.articulos);
   const enBodega: PropuestaDeLoteDto['enBodega'] = [];
-  for (const { articuloId } of base.articulos) {
-    enBodega.push({ articuloId, cantidad: await consultas.existenciaEn(bodegaId, articuloId) });
+  for (const [i, { articuloId }] of base.articulos.entries()) {
+    const existencia = await consultas.existenciaEn(bodegaId, articuloId);
+    enBodega.push({ articuloId, cantidad: enUnidadDe(existencia, medidas[i]!.enBase) });
   }
   return enBodega;
 }

@@ -10,6 +10,7 @@ import DatosDelLoteNuevo from './DatosDelLoteNuevo.vue';
 import IngredientesDelLote from './IngredientesDelLote.vue';
 import ProductoDanado from './ProductoDanado.vue';
 import PreguntasQuePaso from './PreguntasQuePaso.vue';
+import CamposDeVarios from './varios/CamposDeVarios.vue';
 
 /** Todo lo que se llena al anotar un lote, de arriba abajo en el orden en que se piensa. */
 const props = defineProps<{
@@ -42,7 +43,16 @@ const cambiar = (datos: Partial<EdicionDeLote>): void => void (edicion.value = {
       :error="errores.recetaId"
       texto-vacio="Elija la receta"
     />
-    <template v-if="propuesta">
+    <CamposDeVarios
+      v-if="propuesta?.rinde === 'varios'"
+      v-model="edicion"
+      :opciones="opciones"
+      :propuesta="propuesta"
+      :preguntas="preguntas"
+      :errores="errores"
+      @anote-mal="emit('anoteMal', $event)"
+    />
+    <template v-else-if="propuesta">
       <CampoTexto
         :model-value="edicion.preparada"
         :etiqueta="`¿Para cuántos preparó? (${propuesta.unidadNombre})`"

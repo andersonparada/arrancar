@@ -65,7 +65,35 @@ export function ingredienteDe({ articulos, veces, seEligeAlVender, sePuedeQuitar
   return partes.join(' o ') + (veces > 1 ? ` · ${veces} veces` : '') + marcasDe(seEligeAlVender, sePuedeQuitar);
 }
 
-export const costoDe = ({ costoEsperado }: Version): string | null =>
-  costoEsperado
-    ? `Costo esperado: ${formatearMonto(costoEsperado.total)} (${formatearMonto(costoEsperado.porUnidad)} cada uno)`
-    : null;
+export function costoDe({ costoEsperado, productos }: Version): string | null {
+  if (!costoEsperado) return null;
+  // Con varios productos no hay «cada uno»: el costo se reparte al anotar el lote.
+  const cadaUno = productos?.length ? '' : ` (${formatearMonto(costoEsperado.porUnidad)} cada uno)`;
+  return `Costo esperado: ${formatearMonto(costoEsperado.total)}${cadaUno}`;
+}
+
+/** Los productos de una versión, primero los principales, y lo que lleva además de la materia prima. */
+export function varioDeVersion({ renglones, productos = [], rendimientoNormal }: Version) {
+  const materia = renglones.find((r) => r.esBase);
+  return {
+    materia: materia ? ingredienteDe(materia) : '',
+    demas: renglones.filter((r) => !r.esBase).map((r) => ({ id: r.id, texto: ingredienteDe(r) })),
+    productos: productos.map((p) => ({
+      id: p.articuloId,
+      nombre: p.articuloNombre,
+      texto: textoDeProducto(p),
+    })),
+    normal: rendimientoNormal ? sinCeros(rendimientoNormal) : null,
+  };
+}
+
+function textoDeProducto(p: NonNullable<Version['productos']>[number]): string {
+  return [
+    p.unidadNombre,
+    p.clase === 'subproducto' ? 'de poco valor' : null,
+    p.precioDeReferencia ? `a ${formatearMonto(p.precioDeReferencia)}` : null,
+    p.diasDeVida ? `dura ${p.diasDeVida} días` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}

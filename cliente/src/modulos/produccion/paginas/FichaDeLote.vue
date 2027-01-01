@@ -11,7 +11,7 @@ import { usarFichaDeLote } from '../composables/lotes/usar-ficha-de-lote';
 import { VENTANAS_PRODUCCION } from '../textos';
 
 const props = defineProps<{ ordenId: string }>();
-const { registro, cargando, anulando, motivo, enviando, errores, anular } = usarFichaDeLote(props.ordenId);
+const { registro, cargando, anulando, motivo, yaUsado, enviando, errores, anular } = usarFichaDeLote(props.ordenId);
 const volver = { texto: `Volver a ${VENTANAS_PRODUCCION.lotes.titulo}`, ruta: { name: 'produccion.lotes' } };
 </script>
 
@@ -30,6 +30,7 @@ const volver = { texto: `Volver a ${VENTANAS_PRODUCCION.lotes.titulo}`, ruta: { 
       :lote="registro"
       :enviando="enviando"
       :error="errores.motivo"
+      :ya-usado="yaUsado"
       @cerrar="anulando = false"
       @guardar="anular"
     />

@@ -4,6 +4,7 @@ import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiLotes, type PropuestaDeLote } from '../../servicios/lotes.api';
 import type { EdicionDeLote } from './edicion-de-lote';
 import { conPropuesta } from './edicion-de-lote';
+import { conPropuestaDeVarios } from './lote-de-varios';
 import { llaveDe, llaveDeLaRespuesta, pedidoDe, type PedidoDePropuesta } from './pedido-de-propuesta';
 
 /** Lo que se sabe de la propuesta que está a la vista. */
@@ -22,10 +23,12 @@ async function traer(estado: Estado, edicion: Ref<EdicionDeLote>, pedido: Pedido
   // Se quita mientras se pide: si vuelve a fallar con el mismo texto, el campo lo muestra de nuevo.
   estado.fallo.value = null;
   try {
-    const nueva = await apiLotes.proponer(pedido.recetaId, pedido.fecha, pedido.preparada);
+    const { recetaId, fecha, preparada, bodega } = pedido;
+    const nueva = await apiLotes.proponer(recetaId, fecha, { preparada, bodega });
     if (mio !== estado.turno) return;
     estado.traida = llaveDeLaRespuesta(pedido, nueva);
-    edicion.value = conPropuesta(edicion.value, nueva, anterior);
+    const traer = nueva.rinde === 'varios' ? conPropuestaDeVarios : conPropuesta;
+    edicion.value = traer(edicion.value, nueva, anterior);
     estado.propuesta.value = nueva;
     estado.fallo.value = null;
   } catch (error) {
@@ -72,7 +75,10 @@ export function usarPropuesta(edicion: Ref<EdicionDeLote>) {
     return !pedido || llaveDe(pedido) === estado.traida;
   };
 
-  const loPedido = computed(() => `${edicion.value.recetaId}|${edicion.value.fecha}|${edicion.value.preparada}`);
+  const loPedido = computed(() => {
+    const { recetaId, fecha, preparada, bodegaDeInsumosId } = edicion.value;
+    return `${recetaId}|${fecha}|${preparada}|${bodegaDeInsumosId}`;
+  });
   alDejarDeEscribir(loPedido, actualizar);
   return {
     propuesta: estado.propuesta,

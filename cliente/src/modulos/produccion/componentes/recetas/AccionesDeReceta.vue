@@ -18,9 +18,9 @@ const editar = () => router.push({ name: 'produccion.recetas.editar', params: { 
     </span>
     <span v-permiso="'produccion.recetas.editar'" class="contents">
       <BotonBase variante="secundario" :icono="Pencil" @click="editar">Editar</BotonBase>
-      <BotonBase variante="fantasma" :icono="Repeat" @click="emit('cambiarForma')"
-        >Cambiar la forma de hacerlo</BotonBase
-      >
+      <BotonBase v-if="receta.rinde !== 'varios'" variante="fantasma" :icono="Repeat" @click="emit('cambiarForma')">
+        Cambiar la forma de hacerlo
+      </BotonBase>
     </span>
   </template>
   <span v-permiso="'produccion.recetas.editar'" class="contents">

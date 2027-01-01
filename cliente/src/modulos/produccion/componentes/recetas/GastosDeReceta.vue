@@ -32,6 +32,7 @@ const entranAlCosto = sesion.config('produccion.costos.incluir_mano_de_obra', fa
       />
     </div>
     <CampoTexto
+      v-if="edicion.rinde !== 'varios'"
       :model-value="edicion.diasDeVida"
       etiqueta="¿Cuántos días dura? (opcional)"
       ayuda="Sirve para poner la fecha de vencimiento sola."

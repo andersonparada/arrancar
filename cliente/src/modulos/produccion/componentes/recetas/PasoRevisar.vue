@@ -17,7 +17,17 @@ const avisos = computed(() => avisosDeReceta(props.edicion, props.catalogos.dato
   <div class="space-y-3">
     <TarjetaBase class="space-y-2">
       <h2 class="font-semibold break-words">{{ resumen.titulo }}</h2>
-      <p class="text-sm">{{ SE_HACE[edicion.seHace].corto }} · alcanza para {{ resumen.alcanza }}</p>
+      <p class="text-sm">
+        {{ edicion.rinde === 'varios' ? 'Para' : `${SE_HACE[edicion.seHace].corto} · alcanza para` }}
+        {{ resumen.alcanza }}
+      </p>
+      <template v-if="resumen.productos.length">
+        <h3 class="text-sm font-medium">Sale</h3>
+        <ul class="list-inside list-disc text-sm">
+          <li v-for="linea in resumen.productos" :key="linea">{{ linea }}</li>
+        </ul>
+        <h3 v-if="resumen.ingredientes.length" class="text-sm font-medium">Lleva además</h3>
+      </template>
       <ul class="list-inside list-disc text-sm">
         <li v-for="linea in resumen.ingredientes" :key="linea">{{ linea }}</li>
       </ul>

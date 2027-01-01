@@ -1,6 +1,7 @@
 import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
 import type { CausaDePerdida, ConsumoDeLote, Lote, LoteEnLista } from '../../servicios/lotes.api';
 import { aDiezmilesimas, deDiezmilesimas, sinCeros } from '../cantidades';
+import { productosEnUnaLinea } from './textos-de-varios';
 
 /** En las palabras de quien cocina: sin IVA ni «ajuste». */
 export const CAUSAS: Record<CausaDePerdida, string> = {
@@ -83,7 +84,14 @@ export function textoDeLoPerdido(lote: Pick<Lote, 'perdidas'>, puedeAprobarla = 
 
 export const tituloDelLote = ({ numero, recetaNombre }: LoteEnLista): string => `N.º ${numero} · ${recetaNombre}`;
 
-export const salieronDe = (lote: Pick<Lote, 'cantidadProducida' | 'cantidadDanada' | 'unidadNombre'>): string => {
+type LoQueSalio = Pick<Lote, 'cantidadProducida' | 'cantidadDanada' | 'unidadNombre'> & {
+  rinde?: Lote['rinde'];
+  productos?: Lote['productos'];
+};
+
+/** Con varios productos: la lista de lo que salió; en la lista de lotes, sin ella, se dice lo usado en otro dato. */
+export const salieronDe = (lote: LoQueSalio): string => {
+  if (lote.rinde === 'varios') return lote.productos?.length ? productosEnUnaLinea(lote.productos) : 'nada';
   const buenos = `${formatearCantidadDeInventario(sinCeros(lote.cantidadProducida))} ${lote.unidadNombre}`;
   if (aDiezmilesimas(lote.cantidadDanada) === 0) {
     return aDiezmilesimas(lote.cantidadProducida) === 0 ? 'nada' : buenos;
@@ -92,7 +100,7 @@ export const salieronDe = (lote: Pick<Lote, 'cantidadProducida' | 'cantidadDanad
 };
 
 /** La frase del lote recién guardado; si se perdió todo, no «salieron 0». */
-export const fraseDeLoQueSalio = (lote: Parameters<typeof salieronDe>[0]): string => {
+export const fraseDeLoQueSalio = (lote: LoQueSalio): string => {
   const salieron = salieronDe(lote);
   return salieron === 'nada' ? 'no salió nada' : `salieron ${salieron}`;
 };

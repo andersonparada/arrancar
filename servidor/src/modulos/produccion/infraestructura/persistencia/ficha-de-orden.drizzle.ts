@@ -18,6 +18,7 @@ import { productoDelLote } from './nombres-de-productos.consulta.js';
 import { productosDeLaFicha } from './productos-de-la-ficha.consulta.js';
 import { ordenes } from './ordenes.tablas.js';
 import { recetas } from './recetas.tablas.js';
+import { renglones } from './renglones.tablas.js';
 import { versiones } from './versiones.tablas.js';
 
 const deInsumos = alias(bodegas, 'bodega_de_insumos');
@@ -59,6 +60,8 @@ const consumosDe = (ordenId: string): Promise<ConsumoDto[]> =>
       cantidadEsperada: consumosDeOrden.cantidadEsperada,
       cantidadUsada: consumosDeOrden.cantidadUsada,
       cantidadPerdida: consumosDeOrden.cantidadPerdida,
+      unidadId: consumosDeOrden.unidadId,
+      esBase: sql<boolean>`coalesce(${renglones.esBase}, false)`,
       nota: consumosDeOrden.nota,
       costo: consumosDeOrden.costo,
     })
@@ -66,6 +69,7 @@ const consumosDe = (ordenId: string): Promise<ConsumoDto[]> =>
     .innerJoin(articulos, eq(articulos.id, consumosDeOrden.articuloId))
     .innerJoin(unidades, eq(unidades.id, consumosDeOrden.unidadId))
     .leftJoin(lotes, eq(lotes.id, consumosDeOrden.loteId))
+    .leftJoin(renglones, eq(renglones.id, consumosDeOrden.renglonId))
     .where(eq(consumosDeOrden.ordenId, ordenId))
     .orderBy(asc(articulos.nombre), asc(lotes.codigo));
 

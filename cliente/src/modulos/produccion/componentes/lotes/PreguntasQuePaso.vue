@@ -26,6 +26,8 @@ const props = defineProps<{
   errores: Record<string, string>;
   /** Tocó «Algo se echó a perder». */
   algoSePerdio?: boolean;
+  /** Con varios productos: el título de la pregunta por lo aprovechado. */
+  deVarios?: string | undefined;
 }>();
 const edicion = defineModel<EdicionDeLote>({ required: true });
 /** «Anoté mal»: el renglón, o `null` si es la del rendimiento. */
@@ -89,7 +91,20 @@ watch(
       <PerdidaDeIngrediente :model-value="fila" @update:model-value="poner($event!)" />
     </PreguntaQuePaso>
     <PreguntaQuePaso
-      v-if="por.rendimiento"
+      v-if="por.rendimiento && deVarios"
+      :titulo="deVarios"
+      :elegida="edicion.respuestaDelRendimiento"
+      puede-haber-perdida
+      :pidio-anotar="algoSePerdio"
+      ayuda-normal="Así quedó este lote."
+      @contestar="contestarSalida"
+    >
+      <p class="text-sm">
+        Toque el nombre del producto y anote la parte que se dañó, o anote lo que se derramó de la materia prima.
+      </p>
+    </PreguntaQuePaso>
+    <PreguntaQuePaso
+      v-else-if="por.rendimiento"
       v-bind="ayudasDeRendimiento(edicion, unidad)"
       :titulo="tituloDeRendimiento(edicion, unidad)"
       :elegida="edicion.respuestaDelRendimiento"

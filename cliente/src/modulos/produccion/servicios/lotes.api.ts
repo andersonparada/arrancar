@@ -1,10 +1,13 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 
+export type Rinde = 'un_producto' | 'varios';
+export type ClaseDeProducto = 'principal' | 'subproducto';
+
 export type CausaDePerdida = 'perecedero_o_vencimiento' | 'caso_fortuito' | 'robo_o_hurto' | 'sin_causa_exceptuada';
 
 export interface ParaAnotar {
   hoy: string;
-  recetas: { id: string; nombre: string; articuloNombre: string }[];
+  recetas: { id: string; nombre: string; articuloNombre: string; rinde: Rinde }[];
   bodegas: { id: string; nombre: string }[];
   ultima: { recetaId: string; bodegaDeInsumosId: string; bodegaDeProductoId: string } | null;
 }
@@ -16,7 +19,23 @@ export interface OpcionDeIngrediente {
   unidadId: string;
   unidadNombre: string;
   principal: boolean;
+  librasPorUnidad?: string | null;
 }
+
+/** Algo que suele salir de una receta que da varios productos. */
+export interface ProductoPropuesto {
+  articuloId: string;
+  articuloNombre: string;
+  unidadId: string;
+  unidadNombre: string;
+  clase: ClaseDeProducto;
+  llevaVencimiento: boolean;
+  venceEl: string | null;
+  librasPorUnidad?: string | null;
+}
+
+/** Algo que no está en la receta y se puede anotar como salido. */
+export type OtroArticulo = Omit<ProductoPropuesto, 'clase' | 'venceEl'>;
 
 export interface PropuestaDeLote {
   recetaId: string;
@@ -25,7 +44,11 @@ export interface PropuestaDeLote {
   rendimiento: string;
   unidadNombre: string;
   preparacion: string | null;
-  ingredientes: { renglonId: string; nombre: string; opciones: OpcionDeIngrediente[] }[];
+  rinde?: Rinde;
+  ingredientes: { renglonId: string; nombre: string; esBase?: boolean; opciones: OpcionDeIngrediente[] }[];
+  productos?: ProductoPropuesto[];
+  enBodega?: { articuloId: string; cantidad: string }[];
+  otrosArticulos?: OtroArticulo[];
   gastos: { manoDeObra: string; gastosIndirectos: string } | null;
   pideCodigoDeLote: boolean;
   llevaVencimiento: boolean;
@@ -43,14 +66,24 @@ export interface ConsumoAnotado {
   nota: string | null;
 }
 
+export interface ProductoAnotado {
+  articuloId: string;
+  unidadId: string;
+  clase: ClaseDeProducto | null;
+  cantidadBuena: string;
+  cantidadDanada: string;
+  causaDelDanado: CausaDePerdida | null;
+  venceEl: string | null;
+}
+
 export interface DatosDeLote {
   claveDeCaptura: string;
   recetaId: string;
   fecha: string;
   bodegaDeInsumosId: string;
   bodegaDeProductoId: string;
-  cantidadPreparada: string;
-  cantidadProducida: string;
+  cantidadPreparada: string | null;
+  cantidadProducida: string | null;
   cantidadDanada: string;
   causaDelDanado: CausaDePerdida | null;
   manoDeObra: string | null;
@@ -60,6 +93,7 @@ export interface DatosDeLote {
   diferenciaConfirmada: boolean;
   notaDeDiferencia: string | null;
   consumos: ConsumoAnotado[];
+  productos?: ProductoAnotado[];
 }
 
 export interface LoteEnLista {
@@ -73,6 +107,24 @@ export interface LoteEnLista {
   unidadNombre: string;
   cantidadProducida: string;
   cantidadDanada: string;
+  rinde?: Rinde;
+  cantidadPreparada?: string;
+}
+
+export interface ProductoDeLote {
+  articuloId: string;
+  articuloNombre: string;
+  unidadNombre: string;
+  unidadBaseNombre: string;
+  clase: ClaseDeProducto;
+  cantidadBuena: string;
+  cantidadDanada: string;
+  cantidadEnBase: string;
+  loteCodigo: string | null;
+  venceEl: string | null;
+  costo?: string;
+  costoPorUnidad?: string;
+  precioUsado?: string | null;
 }
 
 export interface ConsumoDeLote {
@@ -86,6 +138,7 @@ export interface ConsumoDeLote {
   cantidadPerdida: string;
   nota: string | null;
   costo?: string;
+  esBase?: boolean;
 }
 
 export interface Lote extends LoteEnLista {
@@ -97,6 +150,8 @@ export interface Lote extends LoteEnLista {
   notaDeDiferencia: string | null;
   motivoDeAnulacion: string | null;
   consumos: ConsumoDeLote[];
+  productos?: ProductoDeLote[];
+  pesos?: { entraron: string; salieron: string } | null;
   perdidas: { ajusteId: string; numero: number; estado: 'por_aprobar' | 'aprobado' | 'rechazado' | 'anulado' }[];
   perdidaRechazada: boolean;
   costos?: {
@@ -110,6 +165,7 @@ export interface Lote extends LoteEnLista {
     costoActual?: string;
     costoActualPorUnidad?: string | null;
     porPonerAlDia?: string;
+    sobrantesValenMasQueElLote?: boolean;
   };
 }
 
@@ -119,6 +175,11 @@ export interface FiltrosDeLotes {
 
 const RUTA = '/produccion/ordenes';
 
+export interface PedidoExtra {
+  preparada?: string | undefined;
+  bodega?: string | undefined;
+}
+
 export class ApiLotes {
   constructor(private readonly http: ClienteHttp) {}
 
@@ -127,8 +188,9 @@ export class ApiLotes {
   }
 
   /** Lo que debería salir de la bodega; sin `preparada`, para lo que alcanza la receta. */
-  proponer(recetaId: string, fecha: string, preparada?: string) {
-    return this.http.obtener<PropuestaDeLote>(`${RUTA}/propuesta`, { recetaId, fecha, preparada });
+  proponer(recetaId: string, fecha: string, { preparada, bodega }: PedidoExtra = {}) {
+    const consulta = { recetaId, fecha, preparada, bodegaDeInsumosId: bodega };
+    return this.http.obtener<PropuestaDeLote>(`${RUTA}/propuesta`, consulta);
   }
 
   anotar(datos: DatosDeLote) {

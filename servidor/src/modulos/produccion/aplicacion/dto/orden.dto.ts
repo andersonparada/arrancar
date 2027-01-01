@@ -78,6 +78,9 @@ export interface ConsumoDto {
   cantidadPerdida: string;
   nota: string | null;
   costo?: string;
+  unidadId: string;
+  /** La materia prima de una receta que da varios productos. */
+  esBase: boolean;
 }
 
 export interface PerdidaDto {
@@ -156,6 +159,8 @@ export interface OrdenDto extends OrdenEnListaDto {
   motivoDeAnulacion: string | null;
   consumos: ConsumoDto[];
   productos: ProductoDeOrdenDto[];
+  /** Solo en la ficha de un lote de varios productos en que todo se pesa, en libras. */
+  pesos?: { entraron: string; salieron: string } | null;
   perdidas: PerdidaDto[];
   /** Alguna pérdida se rechazó y lo apartado volvió a contar como existente. */
   perdidaRechazada: boolean;

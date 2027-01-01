@@ -2,6 +2,25 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 
 export type SeHace = 'por_lote' | 'al_vender';
+export type Rinde = 'un_producto' | 'varios';
+export type ClaseDeProducto = 'principal' | 'subproducto';
+
+export interface ProductoDeReceta {
+  articuloId: string;
+  unidadId: string;
+  clase: ClaseDeProducto;
+  /** Por unidad base. Falta sin permiso de ver costos. */
+  precioDeReferencia?: string | null;
+  sinIva: boolean;
+  usarSiemprePrecio: boolean;
+  diasDeVida: number | null;
+}
+
+export interface ProductoDeRecetaVisto extends ProductoDeReceta {
+  articuloCodigo: string;
+  articuloNombre: string;
+  unidadNombre: string;
+}
 
 export interface ArticuloDeRenglon {
   articuloId: string;
@@ -22,6 +41,8 @@ export interface Renglon {
   veces: number;
   seEligeAlVender: boolean;
   sePuedeQuitar: boolean;
+  /** La materia prima de una receta que da varios productos. */
+  esBase?: boolean;
   articulos: ArticuloDeRenglon[];
 }
 
@@ -39,9 +60,11 @@ export interface DatosDeVersion {
   diasDeVida: number | null;
   preparacion: string | null;
   renglones: Renglon[];
+  rendimientoNormal?: string | null;
+  productos?: ProductoDeReceta[];
 }
 
-export interface Version extends Omit<DatosDeVersion, 'renglones' | 'manoDeObra' | 'gastosIndirectos'> {
+export interface Version extends Omit<DatosDeVersion, 'renglones' | 'manoDeObra' | 'gastosIndirectos' | 'productos'> {
   id: string;
   numero: number;
   estado: 'borrador' | 'publicada';
@@ -51,11 +74,14 @@ export interface Version extends Omit<DatosDeVersion, 'renglones' | 'manoDeObra'
   manoDeObra?: string;
   gastosIndirectos?: string;
   renglones: RenglonVisto[];
+  productos?: ProductoDeRecetaVisto[];
   costoEsperado?: { total: string; porUnidad: string };
 }
 
 export interface DatosDeReceta {
-  articuloId: string;
+  /** Nulo cuando da varios productos. */
+  articuloId: string | null;
+  rinde?: Rinde;
   nombre: string;
   seHace: SeHace;
   version: DatosDeVersion;
@@ -63,7 +89,8 @@ export interface DatosDeReceta {
 
 export interface Receta {
   id: string;
-  articuloId: string;
+  articuloId: string | null;
+  rinde?: Rinde;
   articuloNombre: string;
   nombre: string;
   seHace: SeHace;

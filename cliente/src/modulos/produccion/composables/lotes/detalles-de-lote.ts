@@ -1,30 +1,33 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import {
-  formatearCantidadDeInventario,
-  formatearFecha,
-  formatearMonto,
-  formatearTexto,
-} from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import type { Lote, LoteEnLista } from '../../servicios/lotes.api';
-import { sinCeros } from '../cantidades';
 import { salieronDe } from './textos-de-lote';
+import { cantidadCon } from './textos-de-varios';
+
+/** Con varios productos la lista no trae lo que salió: se dice cuánto se usó de la materia prima. */
+function loPrincipal(lote: LoteEnLista): DetalleDeRegistro {
+  if (lote.rinde !== 'varios') return { etiqueta: 'Salieron', valor: salieronDe(lote) };
+  return { etiqueta: 'Usó', valor: cantidadCon(lote.cantidadPreparada ?? '0', lote.unidadNombre) };
+}
 
 export const detallesEnLista = (lote: LoteEnLista): DetalleDeRegistro[] => [
   { etiqueta: 'Fecha', valor: formatearFecha(lote.fecha) },
-  { etiqueta: 'Salieron', valor: salieronDe(lote) },
+  loPrincipal(lote),
+];
+
+/** Con un solo producto; con varios, cada producto lleva su código y vencimiento en su propia fila. */
+const deUnProducto = (lote: Lote): DetalleDeRegistro[] => [
+  { etiqueta: 'Preparado para', valor: cantidadCon(lote.cantidadPreparada, lote.unidadNombre) },
+  { etiqueta: 'Código de lote', valor: formatearTexto(lote.loteCodigo) },
+  { etiqueta: 'Vence', valor: lote.venceEl ? formatearFecha(lote.venceEl) : '—' },
 ];
 
 export function detallesDeLote(lote: Lote): DetalleDeRegistro[] {
   return [
     ...detallesEnLista(lote),
-    {
-      etiqueta: 'Preparado para',
-      valor: `${formatearCantidadDeInventario(sinCeros(lote.cantidadPreparada))} ${lote.unidadNombre}`,
-    },
+    ...(lote.rinde === 'varios' ? [] : deUnProducto(lote)),
     { etiqueta: 'Ingredientes de', valor: lote.bodegaDeInsumosNombre },
     { etiqueta: 'Entró a', valor: lote.bodegaDeProductoNombre },
-    { etiqueta: 'Código de lote', valor: formatearTexto(lote.loteCodigo) },
-    { etiqueta: 'Vence', valor: lote.venceEl ? formatearFecha(lote.venceEl) : '—' },
     ...(lote.motivoDeAnulacion ? [{ etiqueta: 'Anulado porque', valor: lote.motivoDeAnulacion }] : []),
   ];
 }
@@ -42,14 +45,17 @@ function detallesDelCambio(costos: NonNullable<Lote['costos']>): DetalleDeRegist
   ];
 }
 
-export function detallesDeCostos(costos: NonNullable<Lote['costos']>): DetalleDeRegistro[] {
-  const cambios = detallesDelCambio(costos);
+export function detallesDeCostos(costos: NonNullable<Lote['costos']>, deVarios = false): DetalleDeRegistro[] {
+  const cambios = detallesDelCambio(costos).filter((d) => !deVarios || d.etiqueta !== 'Cada uno ahora');
   return [
     { etiqueta: 'Ingredientes', valor: formatearMonto(costos.costoDeInsumos) },
     { etiqueta: 'Sueldos', valor: formatearMonto(costos.manoDeObra) },
     { etiqueta: 'Gas y otros', valor: formatearMonto(costos.gastosIndirectos) },
     { etiqueta: cambios.length ? 'Total al guardar' : 'Total', valor: formatearMonto(costos.costoTotal) },
-    { etiqueta: cambios.length ? 'Cada uno al guardar' : 'Cada uno', valor: montoONada(costos.costoPorUnidad) },
+    // Con varios productos, el costo de cada uno va en su fila.
+    ...(deVarios
+      ? []
+      : [{ etiqueta: cambios.length ? 'Cada uno al guardar' : 'Cada uno', valor: montoONada(costos.costoPorUnidad) }]),
     ...cambios,
     { etiqueta: 'Debió costar', valor: formatearMonto(costos.costoEsperado) },
   ];

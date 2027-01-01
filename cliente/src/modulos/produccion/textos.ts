@@ -35,3 +35,14 @@ export const SE_HACE = {
     ayuda: 'Un licuado o un helado preparado: los ingredientes salen al cobrar.',
   },
 } as const;
+
+/** En las palabras de la carnicería y la quesería: «sobrante» ya significa otra cosa en la bodega. */
+export const CLASES_DE_PRODUCTO = {
+  principal: 'Cortes o productos buenos',
+  subproducto: 'Hueso, sebo y otros de poco valor',
+} as const;
+
+export const QUE_SALE = {
+  un_producto: { titulo: 'Un solo producto', ayuda: 'Mermelada, chorizo, molida.' },
+  varios: { titulo: 'Varios productos', ayuda: 'Una res en cortes; la leche en queso, crema y suero.' },
+} as const;

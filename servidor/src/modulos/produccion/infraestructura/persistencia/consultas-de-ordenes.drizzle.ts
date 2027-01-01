@@ -93,6 +93,25 @@ export class ConsultasDeOrdenesDrizzle implements ConsultasDeOrdenes {
     return new Map(filas.map((fila) => [fila.id, fila.nombre]));
   }
 
+  articulosConExistencia() {
+    return transaccionEnCurso()
+      .select({
+        articuloId: articulos.id,
+        articuloNombre: articulos.nombre,
+        unidadId: unidades.id,
+        unidadNombre: unidades.nombre,
+        llevaVencimiento: articulos.manejaVencimiento,
+        // El factor de las unidades de masa está en libras.
+        librasPorUnidad: sql<
+          string | null
+        >`case when ${unidades.magnitud} = 'masa' then ${unidades.factorALaReferencia}::text end`,
+      })
+      .from(articulos)
+      .innerJoin(unidades, eq(unidades.id, articulos.unidadBaseId))
+      .where(and(eq(articulos.activo, true), eq(articulos.llevaExistencia, true)))
+      .orderBy(asc(articulos.nombre), asc(articulos.id));
+  }
+
   async existenciaEn(bodegaId: string, articuloId: string): Promise<string> {
     const [fila] = await transaccionEnCurso()
       .select({ cantidad: sql<string>`coalesce(sum(${existencias.cantidad}), 0)::numeric(14,4)::text` })
