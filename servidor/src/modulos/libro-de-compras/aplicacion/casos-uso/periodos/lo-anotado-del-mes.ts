@@ -7,7 +7,7 @@ import {
 import type { CifrasDeVentas } from '../../puertos/cifras-de-ventas.js';
 import type { RepositorioDePeriodos } from '../../puertos/puertos-de-periodos.js';
 import { armarLibro, type DependenciasParaArmarElLibro } from '../libro/consultar-libro.js';
-import { remanenteAnteriorDelPeriodo } from './remanentes-del-periodo.js';
+import { remanenteAnteriorDelPeriodo, type SaldosDeInicioAnotados } from './remanentes-del-periodo.js';
 
 export interface DependenciasDeLoAnotado extends DependenciasParaArmarElLibro {
   periodos: RepositorioDePeriodos;
@@ -21,14 +21,14 @@ export interface MesAnotado {
 }
 
 /**
- * Lo que el mes dejaría a favor (crédito y retenciones, en centavos) con lo que hay anotado hoy; lo que no se sabe de
+ * Lo que el mes dejaría a favor (crédito y retenciones, en centavos y por separado) con lo que hay anotado hoy; lo que no se sabe de
  * meses anteriores cuenta como cero. `null` si el mes no tiene compras ni ventas. Solo sirve para avisar.
  */
 export async function loAnotadoDelMes(
   dependencias: DependenciasDeLoAnotado,
   operador: Operador,
   { periodo, formulario }: MesAnotado,
-): Promise<number | null> {
+): Promise<SaldosDeInicioAnotados | null> {
   const { libro } = await armarLibro(dependencias, operador, periodo);
   const ventas = await dependencias.cifrasDeVentas.delPeriodo(operador, periodo);
   const hayVentas = ventas.some((respuesta) => respuesta.cifras.some((cifra) => Number(cifra.valor) !== 0));
@@ -43,5 +43,13 @@ export async function loAnotadoDelMes(
       creditoCentavos: anterior.creditoCentavos ?? 0,
     },
   });
-  return calculo ? aCentavos(calculo.creditoAlSiguiente ?? '0.00') + aCentavos(calculo.remanenteAlSiguiente) : 0;
+  return saldosAlSiguiente(calculo);
+}
+
+/** Los dos saldos con que cierra el cálculo; sin cálculo no queda nada a favor. */
+function saldosAlSiguiente(calculo: ReturnType<typeof calcularRemanentesDeRetenciones>): SaldosDeInicioAnotados {
+  return {
+    creditoCentavos: aCentavos(calculo?.creditoAlSiguiente ?? '0.00'),
+    retencionesCentavos: aCentavos(calculo?.remanenteAlSiguiente ?? '0.00'),
+  };
 }

@@ -191,7 +191,7 @@ describe('el mes previo con movimientos y sin declarar', () => {
 
     expect(pantalla.cuerpo.remanentes).toBeNull();
     expect(pantalla.cuerpo.avisoDeSaldos).toBe(
-      `Falta declarar ${nombreDelPeriodo(PREVIO)}. Según lo anotado, ese mes deja Q120.00 a su favor. ` +
+      `Falta declarar ${nombreDelPeriodo(PREVIO)}. Según lo anotado, ese mes deja a su favor Q120.00 de crédito fiscal. ` +
         'Márquelo como declarado o escriba aquí el saldo de su formulario.',
     );
   });

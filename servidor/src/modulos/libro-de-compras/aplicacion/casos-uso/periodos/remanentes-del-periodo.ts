@@ -16,16 +16,22 @@ export interface PedidoDeRemanenteAnterior {
   /** Lo que el usuario escribió al declarar; solo vale si el mes previo no dejó un cierre calculado. */
   escrito?: SaldosEscritos | undefined;
   /**
-   * Lo que, según lo anotado, dejaría a favor el mes previo que nadie declaró (en centavos); `null` si ese mes no tiene
-   * movimientos. Solo sirve para el aviso: ningún cálculo lo toma como saldo.
+   * Lo que, según lo anotado, dejaría a favor el mes previo que nadie declaró; `null` si ese mes no tiene movimientos.
+   * Solo sirve para el aviso: ningún cálculo lo toma como saldo.
    */
-  loAnotadoDelMesPrevio?: (() => Promise<number | null>) | undefined;
+  loAnotadoDelMesPrevio?: (() => Promise<SaldosDeInicioAnotados | null>) | undefined;
 }
 
 /** Lo que el usuario escribió: cada saldo que dejó vacío conserva el de la declaración anterior del período. */
 export interface SaldosEscritos {
   retencionesCentavos?: number | undefined;
   creditoCentavos?: number | undefined;
+}
+
+/** Los dos saldos a favor del formulario, en centavos: se escriben en casillas separadas. */
+export interface SaldosDeInicioAnotados {
+  retencionesCentavos: number;
+  creditoCentavos: number;
 }
 
 type SaldosDeInicio = Pick<SaldosAnteriores, 'retencionesCentavos' | 'creditoCentavos'>;

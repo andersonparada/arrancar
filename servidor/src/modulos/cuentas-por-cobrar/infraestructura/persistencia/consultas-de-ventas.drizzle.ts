@@ -15,6 +15,7 @@ import { simbolosDeLoPesado } from './unidades-de-las-lineas.consulta.js';
 import { ventas } from './ventas.tablas.js';
 import { admiteSuFactura } from '../../dominio/liga-de-factura.js';
 import { facturaLigadaDe } from './factura-ligada.consulta.js';
+import { documentos } from '../../../libro-de-ventas/infraestructura/persistencia/documentos.tablas.js';
 
 type Fila = typeof ventas.$inferSelect;
 
@@ -72,8 +73,10 @@ async function facturaDeLaVenta(certificacionId: string): Promise<FacturaDeVenta
       fechaDeEmision: certificacionesFel.fechaDeEmision,
       verificacion: certificacionesFel.verificacion,
       estadoSat: certificacionesFel.estadoSat,
+      partidaEn: documentos.partidaEn,
     })
     .from(certificacionesFel)
+    .leftJoin(documentos, eq(documentos.id, certificacionesFel.documentoDeLibroId))
     .where(eq(certificacionesFel.id, certificacionId));
   return fila ?? null;
 }

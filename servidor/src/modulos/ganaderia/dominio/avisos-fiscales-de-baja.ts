@@ -28,7 +28,7 @@ const MENSAJES = {
   extravio_gravado:
     'El extravío no es caso fortuito ni delito: puede estar gravado con IVA por faltante. Soporte: acta notarial de lo ocurrido (aun así es dudoso).',
   muerte_sin_respaldo:
-    'La baja quedó anotada. Guarde lo que tenga de respaldo (fotos, nota del veterinario, acta) y avise a su contador: sin respaldo, esta pérdida puede pagar impuesto.',
+    'La baja quedó anotada. Guarde lo que tenga de respaldo (fotos, nota del veterinario, acta notarial) y avise a su contador: sin respaldo, esta pérdida puede pagar impuesto.',
   consumo_gravado: 'Retiro para uso del dueño, socios o empleados: gravado con IVA (Ley del IVA, art. 3 num. 6).',
   donacion_gravada:
     'La donación puede estar gravada con IVA (Ley del IVA, art. 3 num. 9); hay una exención entre parientes cercanos (Decreto 6-2026, por confirmar).',

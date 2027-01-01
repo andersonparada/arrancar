@@ -91,18 +91,20 @@ const solicitudBase = (cambios: Partial<SolicitudSinResolver>): SolicitudSinReso
   ...cambios,
 });
 
-/** Todo lo que necesitan los casos de uso de documentos, con dobles en memoria y un proveedor sin NIT. */
-/** Contabilidad en memoria: sin decir nada, todo mes está abierto. */
+/** Contabilidad en memoria: sin decir nada, no la hay y todo mes está abierto. */
 class PeriodosContablesEnMemoria implements PeriodosContables {
-  /** Con una fecha, todo lo anterior está cerrado y ése es el primer día abierto. */
+  /** Con una fecha hay Contabilidad: todo lo anterior está cerrado y ése es el primer día abierto. */
   abiertoDesde: string | null = null;
 
   async estadoDe(_operador: unknown, fecha: string): Promise<EstadoContableDeLaFecha> {
     const abierta = this.abiertoDesde === null || fecha >= this.abiertoDesde;
-    return { abierta, primerDiaAbierto: abierta ? fecha : this.abiertoDesde, definitiva: false };
+    const sinContabilidad = this.abiertoDesde === null;
+    const primerDiaAbierto = sinContabilidad ? null : abierta ? fecha : this.abiertoDesde;
+    return { abierta, primerDiaAbierto, definitiva: false };
   }
 }
 
+/** Todo lo que necesitan los casos de uso de documentos, con dobles en memoria y un proveedor sin NIT. */
 export function crearEscenario() {
   const proveedores = new ProveedoresEnMemoria();
   proveedores.filas.set(proveedorId, {

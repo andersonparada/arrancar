@@ -23,6 +23,12 @@ describe('la lista de notas o transferencias sin nada', () => {
     });
   });
 
+  it('con cuenta y fechas puestas puede haberlas de otra cuenta', () => {
+    const filtros = { ...sinFechas, desde: '2027-01-01', cuentaBancariaId: 'c' };
+
+    expect(listaSinMovimientos(filtros, 'notas').descripcion).toContain('de otras fechas o de otra cuenta.');
+  });
+
   it('sin filtros, todavía no hay', () => {
     expect(listaSinMovimientos(sinFechas, 'notas')).toEqual({ titulo: 'Todavía no hay notas', porFechas: false });
   });

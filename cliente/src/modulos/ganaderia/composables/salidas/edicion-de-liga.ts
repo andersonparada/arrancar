@@ -70,8 +70,9 @@ const limpio = (nombre: string) => nombre.trim().replace(/\s+/g, ' ').toLocaleLo
 const esOtroComprador = (documento: DocumentoParaLigar, venta: VentaPorComparar) =>
   !documento.delCliente && limpio(documento.cliente) !== limpio(venta.cliente);
 
-const esOtroMonto = ({ total }: DocumentoParaLigar, { precioTotal }: VentaPorComparar) =>
-  total !== null && !!precioTotal && Number(total) !== Number(precioTotal);
+/** El mismo número en otra moneda es otro monto, como lo compara el servidor. */
+const esOtroMonto = ({ total, moneda }: DocumentoParaLigar, venta: VentaPorComparar) =>
+  total !== null && !!venta.precioTotal && (Number(total) !== Number(venta.precioTotal) || moneda !== venta.moneda);
 
 const conMonto = (cliente: string, monto: string | null | undefined, moneda: string | null | undefined) =>
   monto ? `${cliente} por ${formatearMonto(monto, moneda ?? undefined)}` : cliente;

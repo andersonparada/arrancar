@@ -5,6 +5,7 @@ import type { AnticipoSolicitado, ReciboDeCobro } from './tipos-de-cobros';
 import type { AnulacionPedida, DatosParaAnularVenta } from './tipos-de-anulacion-de-venta';
 import type {
   FacturaDeVenta,
+  LigaDeLaVenta,
   TiposDeFactura,
   VentaConFacturaPedida,
   VentaLigadaSinAcceso,
@@ -162,11 +163,7 @@ export interface NumeroDeTurno {
   anioDeNumero: number;
 }
 
-export interface Venta {
-  /** La factura con la que se ligó una venta anotada sin factura; `delDia`, la de las ventas pequeñas del día. */
-  facturaLigada?: { documentoId: string; serie: string | null; numero: string; fecha: string; delDia?: boolean } | null;
-  /** Solo en la ficha: si admite «Registrar su factura», desde qué día se entregó. */
-  suFactura?: { entregadaEl: string } | null;
+export interface Venta extends LigaDeLaVenta {
   id: string;
   cajaId: string;
   turnoId: string | null;

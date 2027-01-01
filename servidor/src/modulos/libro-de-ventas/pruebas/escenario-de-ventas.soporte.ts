@@ -62,7 +62,6 @@ export const CLIENTE = '44444444-4444-4444-8444-444444444444';
 export const CONCEPTO = '22222222-2222-4222-8222-222222222222';
 export const NIT_DEL_CLIENTE = '576937K';
 
-/** Todo lo que necesitan los casos de uso de documentos de venta, en memoria, con un cliente y un concepto dados de alta. */
 /** Contabilidad en memoria: sin decir nada, todo mes está abierto. */
 export class PeriodosContablesEnMemoria implements PeriodosContables {
   /** Con una fecha, todo lo anterior está cerrado y ése es el primer día abierto. */
@@ -74,6 +73,7 @@ export class PeriodosContablesEnMemoria implements PeriodosContables {
   }
 }
 
+/** Todo lo que necesitan los casos de uso de documentos de venta, en memoria, con un cliente y un concepto dados de alta. */
 export function armarEscenarioDeVentas() {
   const operador = operadorDePrueba();
   const repositorio = new RepositorioDeDocumentosDeVentaEnMemoria();

@@ -13,8 +13,9 @@ const hora = (instante: string) => conPuntoFinal(formatearFechaHora(instante));
   <p v-if="aviso.entendidoEn">
     La contraseña de {{ aviso.sobre }} se cambió el {{ formatearFecha(aviso.ocurridoEn) }} a las
     {{ formatearHora(aviso.ocurridoEn)
-    }}{{ aviso.suceso === 'fin_del_alta' ? ', al terminar el alta' : ', por soporte' }}. Ya se marcó como visto. Si no
-    fue usted, cambie su contraseña y avise a soporte.
+    }}{{ aviso.suceso === 'fin_del_alta' ? ', al terminar el alta' : ', por soporte' }}. Se marcó como visto el
+    {{ hora(aviso.entendidoEn) }} Si usted no lo marcó, o si es su usuario y al entrar no se le pidió poner una
+    contraseña nueva, alguien ya entró: cambie su contraseña y avise a quien le instaló la aplicación.
   </p>
   <div v-else-if="aviso.suceso === 'fin_del_alta'">
     <p class="font-semibold">Terminó el alta de su cuenta el {{ formatearFechaHora(aviso.ocurridoEn) }}</p>
@@ -24,6 +25,10 @@ const hora = (instante: string) => conPuntoFinal(formatearFechaHora(instante));
         Revise que conozca a cada persona. Las contraseñas de los demás usuarios dejaron de servir. No le ponga
         contraseña a quien no conozca: quítele el acceso.
       </template>
+    </p>
+    <p>
+      Si nadie de la empresa hizo este cambio, o si es su usuario y al entrar no se le pidió poner una contraseña nueva,
+      alguien ya entró: cambie su contraseña y avise a quien le instaló la aplicación.
     </p>
   </div>
   <div v-else>

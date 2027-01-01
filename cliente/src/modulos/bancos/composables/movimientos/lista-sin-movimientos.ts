@@ -23,7 +23,7 @@ export function listaSinMovimientos(
   que: 'notas' | 'transferencias',
 ): ListaSinMovimientos {
   if (filtros.desde || filtros.hasta) {
-    const otraCuenta = filtros.cuentaBancariaId ? ' o de cuenta' : '';
+    const otraCuenta = filtros.cuentaBancariaId ? ' o de otra cuenta' : '';
     return {
       titulo: `No hay ${que} ${entre(filtros)}`,
       descripcion: `Puede haberlas de otras fechas${otraCuenta}. Cambie los filtros o vea todas las fechas.`,

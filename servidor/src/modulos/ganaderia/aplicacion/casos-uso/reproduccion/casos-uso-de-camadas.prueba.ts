@@ -87,3 +87,14 @@ describe('registrar la camada', () => {
     expect((await libro()).map((m) => m.estado)).toEqual(['anulado']);
   });
 });
+
+describe('el aborto de una primeriza', () => {
+  it('no es un parto: no se propone pasarla a «cerda»', async () => {
+    const momias = { tipo: 'aborto', criasVivas: 0, criasMuertas: 0, loteId: null, pesoTotalKg: null } as const;
+
+    const anotado = await registrar.ejecutar(operador, camada(momias));
+    const otraVez = await registrar.ejecutar(operador, camada(momias));
+
+    expect([anotado.categoriaPropuestaDeLaMadre, otraVez.categoriaPropuestaDeLaMadre]).toEqual([null, null]);
+  });
+});

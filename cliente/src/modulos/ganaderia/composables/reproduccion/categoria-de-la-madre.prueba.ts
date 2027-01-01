@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it, vi } from 'vitest';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiAnimales } from '../../servicios/animales.api';
 import { proponerCategoriaDeLaMadre } from './categoria-de-la-madre';
 
@@ -21,5 +22,22 @@ describe('pasar a la madre de categoría', () => {
     expect(pregunta.mensaje).toContain('desde el 02/02/2027');
     expect([pregunta.textoConfirmar, pregunta.textoCancelar]).toEqual(['Sí, pasarla a Vaca', 'Dejarla como Novilla']);
     expect(reclasificar).not.toHaveBeenCalled();
+  });
+
+  it('con una fecha que la categoría no admite dice que el parto sí quedó', async () => {
+    setActivePinia(createPinia());
+    vi.spyOn(usarSesion(), 'puede').mockReturnValue(true);
+    vi.spyOn(usarAvisos(), 'confirmar').mockResolvedValue(true);
+    const error = vi.spyOn(usarAvisos(), 'error');
+    vi.spyOn(apiAnimales, 'obtener').mockResolvedValue({ arete: 'SA-002', categoria: 'novilla' } as never);
+    const rechazo = new ErrorApi(400, {
+      codigo: 'fecha_anterior_a_la_vigente',
+      mensaje: 'La fecha debe ser posterior.',
+    });
+    vi.spyOn(apiAnimales, 'reclasificar').mockRejectedValue(rechazo);
+
+    await proponerCategoriaDeLaMadre('c1', '2027-02-02', 'vaca');
+
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('El parto quedó anotado.'));
   });
 });

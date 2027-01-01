@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import type { FichaDeDocumento } from '../../servicios/documentos.api';
-import { notaDeMesCerrado } from '../../composables/documentos/detalles-de-documento';
+import { notaDeMesCerrado } from '@/modulos/core/utilidades/mes-cerrado';
 import { explicacionesDeAcciones } from '../../composables/documentos/reglas-de-baja-de-documento';
 
 /** Bajo el encabezado: qué se puede hacer con el documento y, si se registró con su mes cerrado, dónde quedó. */

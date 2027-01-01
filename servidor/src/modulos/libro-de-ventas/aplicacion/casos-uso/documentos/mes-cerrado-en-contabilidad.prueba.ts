@@ -45,4 +45,17 @@ describe('el aviso del mes cerrado', () => {
     expect(aviso).toContain('cambia el IVA de ese mes');
     expect(aviso).not.toContain('ISR');
   });
+
+  it('a la exenta de IVA le nombra solo el ISR', () => {
+    const aviso = avisoDeMesCerrado({ ...mes, regimenIva: 'no_afiliado', regimenIsr: 'utilidades' });
+
+    expect(aviso).toContain('cambia el ISR de ese mes');
+    expect(aviso).not.toContain('IVA');
+  });
+
+  it('sin IVA ni ISR no nombra impuestos', () => {
+    const aviso = avisoDeMesCerrado({ ...mes, regimenIva: 'no_afiliado', regimenIsr: 'exento' });
+
+    expect(aviso).toContain('Libro de ventas de diciembre; su partida queda en enero. Avise a su contador.');
+  });
 });

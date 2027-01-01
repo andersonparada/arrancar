@@ -10,17 +10,25 @@ export interface MesCerrado {
   regimenIsr: RegimenDeIsr | null;
 }
 
-/** Solo se nombran los impuestos del régimen de la empresa. */
-const impuestosDe = ({ regimenIva, regimenIsr }: MesCerrado) =>
-  regimenIva === 'general' && regimenIsr && regimenIsr !== 'exento' ? 'el IVA y el ISR' : 'el IVA';
+/**
+ * Solo se nombran los impuestos que paga la empresa: el no afiliado no paga IVA, y el ISR va con el régimen general del
+ * IVA o sin IVA. Vacío si no hay ninguno.
+ */
+function impuestosDe({ regimenIva, regimenIsr }: MesCerrado): string {
+  const conIva = regimenIva !== 'no_afiliado';
+  const conIsr = !!regimenIsr && regimenIsr !== 'exento' && (regimenIva === 'general' || !conIva);
+  return [conIva && 'el IVA', conIsr && 'el ISR'].filter(Boolean).join(' y ');
+}
 
 const enMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 export function avisoDeMesCerrado(mes: MesCerrado): string {
   const { fechaEmision, partidaEn } = mes;
+  const impuestos = impuestosDe(mes);
+  const cambia = impuestos ? ` y cambia ${impuestos} de ese mes` : '';
   return (
     `${enMayuscula(mesEnLetras(fechaEmision))} ya está cerrado en Contabilidad. Esta factura entra al Libro de ventas ` +
-    `de ${nombreDelMes(fechaEmision)} y cambia ${impuestosDe(mes)} de ese mes; su partida queda en ` +
-    `${nombreDelMes(partidaEn)}. Avise a su contador antes de declarar.`
+    `de ${nombreDelMes(fechaEmision)}${cambia}; su partida queda en ` +
+    `${nombreDelMes(partidaEn)}. Avise a su contador${impuestos ? ' antes de declarar' : ''}.`
   );
 }

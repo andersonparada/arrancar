@@ -14,17 +14,19 @@ function avisoDeGastoEnMesCerrado(fechaDeEmision: string, partidaEn: string): st
 }
 
 /**
- * Con el mes de la factura ya cerrado en Contabilidad se dice el mes y dónde quedará el gasto, en lugar del aviso del
- * año, que solo suponía. La nota de crédito no es un gasto y se queda como está.
+ * Lo que Contabilidad sabe del mes de la factura reemplaza al aviso del año, que solo suponía: abierto, la partida queda
+ * en su propio mes y no hay nada que avisar; cerrado, se dice el mes y dónde quedará el gasto (la nota de crédito no es
+ * un gasto y se queda como está). Sin Contabilidad no se sabe y el aviso del año se queda.
  */
 export async function conElMesCerrado(
   periodos: PeriodosContables,
   operador: Operador,
   { solicitud, avisos }: { solicitud: Pick<SolicitudDeDocumento, 'tipo' | 'fechaEmision'>; avisos: string[] },
 ): Promise<string[]> {
+  const { abierta, primerDiaAbierto } = await periodos.estadoDe(operador, solicitud.fechaEmision);
+  if (!primerDiaAbierto) return avisos;
+  const sinElDelAnio = avisos.filter((aviso) => !DEL_ANIO.includes(aviso));
+  if (abierta) return sinElDelAnio;
   if (solicitud.tipo === 'nota_de_credito') return avisos;
-  const estado = await periodos.estadoDe(operador, solicitud.fechaEmision);
-  if (estado.abierta || !estado.primerDiaAbierto) return avisos;
-  const cerrado = avisoDeGastoEnMesCerrado(solicitud.fechaEmision, estado.primerDiaAbierto);
-  return [cerrado, ...avisos.filter((aviso) => !DEL_ANIO.includes(aviso))];
+  return [avisoDeGastoEnMesCerrado(solicitud.fechaEmision, primerDiaAbierto), ...sinElDelAnio];
 }

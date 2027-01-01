@@ -3,6 +3,7 @@
  * factura entra al Libro de ventas con su único cargo y lo pagado deja su recibo.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { hacerAgenteElCliente } from './soporte/escenario-de-retenciones-de-venta.js';
@@ -50,6 +51,18 @@ describe('la venta con factura', () => {
     const { cuerpo } = await e.dueno.get(`/api/libro-de-ventas/documentos/${documento!.id}`);
 
     expect(cuerpo.deUnaVenta).toBe(true);
+  });
+
+  it('la ficha de la venta dice que se registró con su mes ya cerrado', async () => {
+    const venta = await vender({ serie: 'CER' });
+    const [documento] = (await estadoDe(venta.factura.autorizacion)).documentos;
+    await comoPropietario(`update libro_de_ventas.documentos set partida_en = '2030-01-01' where id = $1`, [
+      documento!.id,
+    ]);
+
+    const { cuerpo } = await e.dueno.get(`/api/${P}/ventas/${venta.id}`);
+
+    expect(cuerpo.factura.partidaEn).toBe('2030-01-01');
   });
 
   it('al crédito deja un documento en el libro, un cargo y la existencia bajada', async () => {

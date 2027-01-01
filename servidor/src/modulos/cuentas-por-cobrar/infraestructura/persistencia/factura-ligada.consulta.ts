@@ -18,6 +18,7 @@ export async function facturaLigadaDe(ventaId: string): Promise<FacturaLigadaDto
       serie: documentos.serie,
       numero: documentos.numero,
       fecha: documentos.fechaEmision,
+      partidaEn: documentos.partidaEn,
       delDia: sql<boolean>`${regularizaciones.diaDeLasVentas} is not null`,
     })
     .from(regularizacionVentas)
