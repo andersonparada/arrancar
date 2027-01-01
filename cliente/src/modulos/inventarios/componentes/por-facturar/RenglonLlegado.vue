@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Trash2 } from 'lucide-vue-next';
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -61,7 +62,7 @@ function alElegir(elegido: string | null | undefined): void {
       :pide-vencimiento="pideVencimiento"
       :errores="{ lote: error('loteId'), codigo: error('loteCodigo'), vence: error('loteVencimiento') }"
     />
-    <details v-if="verCostos" class="rounded-lg" :open="!!(error('monto') || error('galones'))">
+    <DetallePlegable v-if="verCostos" class="rounded-lg" :abrir="!!(error('monto') || error('galones'))">
       <summary class="min-h-11 cursor-pointer py-2 text-sm font-medium">Precio del vale (opcional)</summary>
       <PrecioDelRenglon
         v-model="renglon"
@@ -69,7 +70,7 @@ function alElegir(elegido: string | null | undefined): void {
         :error-de-monto="error('monto')"
         :error-de-galones="error('galones')"
       />
-    </details>
+    </DetallePlegable>
     <div v-if="sePuedeQuitar" class="flex justify-end">
       <BotonBase variante="fantasma" pequeno :icono="Trash2" @click="emit('quitar')">Quitar producto</BotonBase>
     </div>

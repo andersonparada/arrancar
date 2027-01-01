@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
@@ -33,7 +34,7 @@ const edicion = defineModel<EdicionDeMeLlego>({ required: true });
       />
       <CampoTexto v-model="edicion.numeroDeVale" etiqueta="Número de vale o envío" :error="errores.numeroDeVale" />
     </div>
-    <details :open="!!(errores.fecha || errores.recibidoPor)">
+    <DetallePlegable :abrir="!!(errores.fecha || errores.recibidoPor)">
       <summary class="min-h-11 cursor-pointer py-2 text-sm font-medium">Fecha, quién lo recibió y notas</summary>
       <div class="grid gap-3 sm:grid-cols-2">
         <CampoTexto v-model="edicion.fecha" etiqueta="Fecha en que llegó" tipo="date" :error="errores.fecha" />
@@ -46,6 +47,6 @@ const edicion = defineModel<EdicionDeMeLlego>({ required: true });
           :error="errores.observaciones"
         />
       </div>
-    </details>
+    </DetallePlegable>
   </div>
 </template>

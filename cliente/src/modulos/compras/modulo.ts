@@ -67,6 +67,7 @@ export const moduloCompras: DefinicionModuloCliente = {
           icono: ClipboardList,
           seccion: 'operacion',
           permiso: 'compras.ordenes.ver',
+          destacada: 1,
         },
         {
           titulo: VENTANAS_COMPRAS.reportes.titulo,
