@@ -10444,7 +10444,7 @@ Pruebas mínimas: enlace cambiado y anulado en el mismo año y en otro; pasado a
 ## CT-ORI-p hecho (2026-12-31)
 
 Representante, contador y diseño: `planes-2026-12-28/restos/CT-ORI-P.md`. Sin permisos ni configuración nuevos. Migración
-de Planilla `0239` (`planilla.planillas_aprobadas_antes_de`).
+de Planilla `0239` (`planilla.planillas_aprobadas_antes_de`) y de Contabilidad `0050` (`inicios.armadas_en`).
 
 **Decisiones**
 
@@ -10460,9 +10460,11 @@ de Planilla `0239` (`planilla.planillas_aprobadas_antes_de`).
 - **Cheque o transferencia sin inverso:** después de armar, Debe banco; de F a armar y al rearmar, transitoria; antes de
   F, nada (A-1).
 - **Registrado tarde, anulado y rearmado:** con movimiento de Bancos con inverso, solo banco contra la transitoria; sin
-  él, ninguna partida (`sin_partida`). Es «registrado tarde» solo si la partida del alta seguía viva al anular el
-  documento y el rearme la anuló después (A-2): la que un rearme anuló antes ya está en la partida del contador y sigue
-  la regla normal. Vale también para el anticipo en efectivo anulado por error: no asienta nada ni deja pendiente.
+  él, ninguna partida (`sin_partida`). Es «registrado tarde» si un rearme anuló la partida del alta y entre esa anulación y
+  la del documento no hubo ningún armado, que es cuando el contador la agrega a la suya (A-2). Cubre anular con la carga
+  inicial reabierta. Si hubo un armado en medio, sigue la regla normal. Vale también para el anticipo en efectivo anulado
+  por error: no asienta nada ni deja pendiente. El inicio contable guarda cada armado (`armadas_en`, migración `0050`),
+  también el que no dejó ninguna línea. Falta que `contador-guatemala` confirme este criterio junto con A-1 y A-2.
 - **Deuda por daños:** se quitan ella y sus aumentos. Una entrega marcada por error antes de F rebaja el pago.
 - **Provisiones como roles:** dejan de ser «de un paso pendiente» y las informa Planilla.
 - El aviso al armar pide también lo que deben los trabajadores, el efectivo sin pagar ni liquidar, las cuotas omitidas,

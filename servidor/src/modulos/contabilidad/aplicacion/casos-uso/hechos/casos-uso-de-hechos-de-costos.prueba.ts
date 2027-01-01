@@ -143,7 +143,7 @@ describe('las accesorias de un origen', () => {
       origenes: {
         vigentesDe: async () => e.partidasAutomaticas(),
         vigentesDeVarios: async () => [],
-        tuvoPartidaAnulada: async () => false,
+        partidaAnuladaEn: async () => null,
       },
       pendientes: {
         porIds: async () => [alta, despues],

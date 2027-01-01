@@ -26,6 +26,7 @@ export async function cargarContextoDeReglas(
     fechaDeInicio: inicio.fecha,
     inicioDeLaEmpresa: carga.fechaDeInicio,
     aperturaArmadaEn: inicio.armadaEn,
+    armadosDeLaApertura: inicio.armados,
     ejerciciosCerrados: await dependencias.calendario.ejerciciosCerrados(),
     comisionesConFactura: await dependencias.politicas.comisionesConFactura(operador),
     ajusteDeLoSalido: await dependencias.politicas.ajusteDeLoSalido(operador),

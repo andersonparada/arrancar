@@ -45,7 +45,7 @@ const plan = {
 function cancelar(registrada: EventoConEstado, { tardia = false, cuando = '2026-07-01T18:00:00Z' } = {}) {
   const evento = { id: 'e2', nombre: 'planilla.anticipo_anulado', ocurridoEn: new Date(cuando) } as EventoParaRegla;
   const dependencias = {
-    origenes: { tuvoPartidaAnulada: async () => tardia },
+    origenes: { partidaAnuladaEn: async () => (tardia ? new Date('2026-06-15T18:00:00Z') : null) },
     pendientes: { conDato: async () => [registrada] },
     catalogo: { de: () => new ReglaDeAnticipoDePlanillaPagado() },
   } as unknown as Parameters<typeof partidaPorLaApertura>[0];

@@ -148,3 +148,26 @@ describe('un anticipo registrado tarde, anulado y con la apertura armada otra ve
     }
   });
 });
+
+describe('un anticipo registrado tarde y anulado con la carga inicial reabierta', () => {
+  const aLas = (hora: string) => vi.setSystemTime(new Date(`2026-07-16T${hora}:00Z`));
+
+  it('no asienta la caja contra lo que el contador nunca puso en su partida', async () => {
+    const { propietario } = empresa.cuenta;
+    aLas('18:00');
+    const [a, b] = [await otraPersona(empresa), await otraPersona(empresa)];
+    const deA = await entregarAnticipo(empresa, a, { fecha: '2026-05-20' });
+
+    aLas('19:00');
+    ok(await propietario.post(rutaDeCarga(empresa.cuenta, 'reabrir'), { motivo: 'Corregir la apertura' }));
+    aLas('20:00');
+    const correcto = { trabajadorId: b, monto: '400.00', fecha: '2026-05-20' };
+    ok(await anularPorError(propietario, { descuentoId: deA, a: correcto }));
+    aLas('21:00');
+    await cerrarLaCarga(empresa.cuenta);
+    ok(await propietario.post('/api/contabilidad/hechos/reprocesar', {}));
+
+    expect(await saldosDe(empresa, [deA], [a])).toEqual({ porCobrar: [0], caja: 0, otrasCuentas: 0 });
+    expect((await hechoDe('planilla.anticipo_anulado', deA))[0]!.estado).toBe('sin_partida');
+  });
+});

@@ -1,6 +1,6 @@
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import { REAPERTURA_DE_ANTICIPO } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
-import { despuesDeArmar } from '../../../dominio/hechos/momento-de-la-apertura.js';
+import { despuesDeArmar, registradoTarde } from '../../../dominio/hechos/momento-de-la-apertura.js';
 import {
   mismoOrigen,
   partidasDeAlta,
@@ -26,7 +26,7 @@ const ANULACION_DE_DEUDA = 'planilla.deuda_anulada';
 export interface Recogido {
   evento: EventoParaRegla;
   partidas: PartidaPlanificada[];
-  /** De Planilla: todo se registró con la apertura ya armada y seguía con su partida al anularlo (CT-ORI-p). */
+  /** De Planilla: todo se registró con la apertura ya armada y el contador no llegó a ponerlo en la suya (CT-ORI-p). */
   registradoTarde?: boolean;
 }
 
@@ -61,15 +61,16 @@ export class LoRecogidoPorLaApertura {
     const recogidos = ultimos.filter((estado) => quedoEnLaApertura(estado, contexto));
     if (recogidos.length === 0) return null;
     const ajustes = previos.flatMap(({ evento }) => this.ajusteRecogido(evento, { origen, contexto }));
-    return this.recogido(pedido.evento, { recogidos, ajustes });
+    return this.recogido(pedido, { recogidos, ajustes });
   }
 
   /** Lo de Planilla que se registró tarde no se quita: el contador nunca lo puso en su partida. */
   private async recogido(
-    { nombre, ocurridoEn }: EventoParaRegla,
+    pedido: Pedido,
     { recogidos, ajustes }: { recogidos: EstadoDelDocumento[]; ajustes: PartidaPlanificada[] },
   ): Promise<Recogido> {
-    const aTiempo = nombre.startsWith('planilla.') ? await this.sinLasTardias(recogidos, ocurridoEn) : recogidos;
+    const dePlanilla = pedido.evento.nombre.startsWith('planilla.');
+    const aTiempo = dePlanilla ? await this.sinLasTardias(recogidos, pedido) : recogidos;
     const quedan = aTiempo.length > 0 ? aTiempo : recogidos;
     return {
       evento: quedan.at(-1)!.registrado.evento,
@@ -78,11 +79,14 @@ export class LoRecogidoPorLaApertura {
     };
   }
 
-  private async sinLasTardias(estados: EstadoDelDocumento[], anulado: Date): Promise<EstadoDelDocumento[]> {
+  private async sinLasTardias(
+    estados: EstadoDelDocumento[],
+    { evento, contexto }: Pedido,
+  ): Promise<EstadoDelDocumento[]> {
     const aTiempo: EstadoDelDocumento[] = [];
     for (const estado of estados) {
-      const alta = estado.registrado.evento.id;
-      if (!(await this.dependencias.origenes.tuvoPartidaAnulada(alta, anulado))) aTiempo.push(estado);
+      const anuladaEn = await this.dependencias.origenes.partidaAnuladaEn(estado.registrado.evento.id);
+      if (!registradoTarde(anuladaEn, evento, contexto)) aTiempo.push(estado);
     }
     return aTiempo;
   }

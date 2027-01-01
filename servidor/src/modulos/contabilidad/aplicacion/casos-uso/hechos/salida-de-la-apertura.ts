@@ -1,6 +1,6 @@
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
-import { despuesDeArmar } from '../../../dominio/hechos/momento-de-la-apertura.js';
+import { registradoTarde } from '../../../dominio/hechos/momento-de-la-apertura.js';
 import {
   type CancelacionPlanificada,
   type ContextoDeReglas,
@@ -61,13 +61,12 @@ async function altaRecogida(
   });
 }
 
-/** Solo cuando la anulación quedó antes del armado vigente: la de después se asienta como siempre. */
 async function seRegistroTarde(
   { origenes }: Dependencias,
   { evento: alta }: EventoConEstado,
   { evento, contexto }: Cancelado,
 ): Promise<boolean> {
-  return !despuesDeArmar(evento, contexto) && origenes.tuvoPartidaAnulada(alta.id, evento.ocurridoEn);
+  return registradoTarde(await origenes.partidaAnuladaEn(alta.id), evento, contexto);
 }
 
 /** Con la regla del reproceso; si el alta no se puede evaluar, no se sabe y la cancelación espera. */

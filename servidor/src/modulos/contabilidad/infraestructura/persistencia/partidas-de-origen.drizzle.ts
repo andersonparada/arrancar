@@ -1,5 +1,5 @@
 import { alias } from 'drizzle-orm/pg-core';
-import { and, asc, eq, gte, isNull, ne, notExists, or } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, ne, notExists, or } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PartidasDeOrigen } from '../../aplicacion/puertos/puertos-de-hechos.js';
 import type { OrigenDePartida } from '../../dominio/hechos/plan-de-hecho.js';
@@ -29,20 +29,14 @@ export class PartidasDeOrigenDrizzle implements PartidasDeOrigen {
     return encontradas;
   }
 
-  async tuvoPartidaAnulada(eventoId: string, desde: Date): Promise<boolean> {
-    const filas = await transaccionEnCurso()
-      .select({ id: partidas.id })
+  async partidaAnuladaEn(eventoId: string): Promise<Date | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ anuladaEn: partidas.anuladaEn })
       .from(partidas)
-      .where(
-        and(
-          eq(partidas.hechoEventoId, eventoId),
-          eq(partidas.estado, 'anulada'),
-          gte(partidas.anuladaEn, desde),
-          isNull(partidas.reversaDeId),
-        ),
-      )
+      .where(and(eq(partidas.hechoEventoId, eventoId), eq(partidas.estado, 'anulada'), isNull(partidas.reversaDeId)))
+      .orderBy(desc(partidas.anuladaEn))
       .limit(1);
-    return filas.length > 0;
+    return fila?.anuladaEn ?? null;
   }
 
   private async idsVigentes(origenes: readonly OrigenDePartida[]): Promise<string[]> {
