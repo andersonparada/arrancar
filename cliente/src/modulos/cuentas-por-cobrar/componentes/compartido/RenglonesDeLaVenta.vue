@@ -15,7 +15,8 @@ defineProps<{ venta: Venta }>();
         <span class="min-w-0 break-words">
           {{ linea.descripcion }}
           <span class="block text-xs text-tierra-600 dark:text-tierra-300">
-            {{ formatearCantidadDeInventario(linea.cantidad) }} x {{ formatearMonto(linea.precioUnitario) }}
+            {{ formatearCantidadDeInventario(linea.cantidad, linea.unidad) }} x
+            {{ formatearMonto(linea.precioUnitario) }}
             <template v-if="linea.porMonto"> · vendido por monto</template>
             <template v-if="Number(linea.descuento) > 0"> · descuento {{ formatearMonto(linea.descuento) }}</template>
           </span>

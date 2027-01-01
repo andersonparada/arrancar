@@ -1,7 +1,7 @@
 import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
 import type { CausaDePerdida, ConsumoDeLote, Lote, LoteEnLista } from '../../servicios/lotes.api';
 import { aDiezmilesimas, deDiezmilesimas, sinCeros } from '../cantidades';
-import { losDe } from '../unidades';
+import { losDe } from '@/modulos/core/utilidades/unidades';
 import { cantidadCon, productosEnUnaLinea } from './textos-de-varios';
 
 /** En las palabras de quien cocina: sin IVA ni «ajuste». */

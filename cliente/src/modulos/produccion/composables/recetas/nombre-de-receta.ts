@@ -1,4 +1,4 @@
-import { enFrase } from '../unidades';
+import { enFrase } from '@/modulos/core/utilidades/unidades';
 import type { EdicionDeReceta } from './edicion-de-receta';
 import { sePesaTodo } from './pregunta-de-lo-normal';
 import type { CatalogosDeReceta } from './usar-catalogos-de-receta';

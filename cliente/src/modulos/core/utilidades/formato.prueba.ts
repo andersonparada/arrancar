@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { formatearMes, formatearNit, formatearTipoDeCambio } from './formato';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { formatearCantidadDeInventario, formatearMes, formatearNit, formatearTipoDeCambio } from './formato';
 
 describe('formatearTipoDeCambio', () => {
   it('muestra al menos 5 decimales y quita los ceros sobrantes', () => {
@@ -44,5 +45,20 @@ describe('formatearMes', () => {
   it('lo que no es fecha da una raya', () => {
     expect(formatearMes(null)).toBe('—');
     expect(formatearMes('2026-13-01')).toBe('—');
+  });
+});
+
+describe('formatearCantidadDeInventario', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('dice el nombre de la unidad como se habla', () => {
+    expect(formatearCantidadDeInventario('121.6071', 'Libra')).toBe('121.6071 libras');
+    expect(formatearCantidadDeInventario('1.0000', 'Libra')).toBe('1.00 libra');
+  });
+
+  it('deja el símbolo como está, y sin unidad solo la cifra', () => {
+    expect(formatearCantidadDeInventario('2.5', 'lb')).toBe('2.50 lb');
+    expect(formatearCantidadDeInventario('3', 'gal')).toBe('3.00 gal');
+    expect(formatearCantidadDeInventario('3')).toBe('3.00');
   });
 });

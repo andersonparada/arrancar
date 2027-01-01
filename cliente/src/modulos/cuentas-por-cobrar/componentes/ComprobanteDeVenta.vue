@@ -93,7 +93,8 @@ async function compartir(): Promise<void> {
           <span class="min-w-0 break-words">
             {{ linea.descripcion }}
             <span class="block text-xs opacity-70">
-              {{ formatearCantidadDeInventario(linea.cantidad) }} x {{ formatearMonto(linea.precioUnitario) }}
+              {{ formatearCantidadDeInventario(linea.cantidad, linea.unidad) }} x
+              {{ formatearMonto(linea.precioUnitario) }}
               <template v-if="linea.porMonto"> · vendido por monto</template>
             </span>
           </span>

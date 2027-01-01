@@ -1,5 +1,5 @@
 import { esMayor, esPositiva, sinCeros, sumar } from '../cantidades';
-import { unidadSegun } from '../unidades';
+import { unidadSegun } from '@/modulos/core/utilidades/unidades';
 import {
   conCantidad,
   cuadraElRendimiento,

@@ -41,7 +41,7 @@ describe('vender por monto', () => {
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
     // Con `porMonto` el comprobante dice «vendido por monto»: cantidad por precio da un centavo más.
-    expect(respuesta.cuerpo).toMatchObject({ total: '25.00', lineas: [{ porMonto: true }] });
+    expect(respuesta.cuerpo).toMatchObject({ total: '25.00', lineas: [{ porMonto: true, unidad: 'lb' }] });
     expect(await guardadas(respuesta.cuerpo.id)).toEqual([
       { cantidad: '0.1667', total: '25.00', importe_por_monto: '25.00' },
     ]);

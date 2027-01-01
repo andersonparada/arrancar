@@ -1,5 +1,5 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { unidadEnPlural, unidadSegun } from '../unidades';
+import { unidadEnPlural, unidadSegun } from '@/modulos/core/utilidades/unidades';
 import { extrasDe, marcasDe } from './detalles-de-receta';
 import type { EdicionDeReceta, ProductoDeRecetaEditado, RenglonEditado } from './edicion-de-receta';
 import { nombrePorOmision } from './nombre-de-receta';

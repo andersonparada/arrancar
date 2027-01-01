@@ -28,7 +28,8 @@ export interface FormatosDelComprobante {
 const sinCero = (texto: string): boolean => Number(texto) > 0;
 
 function lineaDeDetalle(linea: Venta['lineas'][number], formato: FormatosDelComprobante): string {
-  const importe = `${formato.cantidad(linea.cantidad)} x ${formato.monto(linea.precioUnitario)} = ${formato.monto(linea.total)}`;
+  const unidad = linea.unidad ? ` ${linea.unidad}` : '';
+  const importe = `${formato.cantidad(linea.cantidad)}${unidad} x ${formato.monto(linea.precioUnitario)} = ${formato.monto(linea.total)}`;
   const descuento = sinCero(linea.descuento) ? ` (descuento ${formato.monto(linea.descuento)})` : '';
   const porMonto = linea.porMonto ? ' (vendido por monto)' : '';
   return `${linea.descripcion}: ${importe}${porMonto}${descuento}`;

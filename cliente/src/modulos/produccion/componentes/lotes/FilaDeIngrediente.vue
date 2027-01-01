@@ -9,7 +9,7 @@ import {
   propuestaDe,
   type FilaDeLote,
 } from '../../composables/lotes/edicion-de-lote';
-import { unidadEnPlural } from '../../composables/unidades';
+import { unidadEnPlural } from '@/modulos/core/utilidades/unidades';
 import CantidadConBotones from './CantidadConBotones.vue';
 import PerdidaDeIngrediente from './PerdidaDeIngrediente.vue';
 import SelectorDeCausa from './SelectorDeCausa.vue';

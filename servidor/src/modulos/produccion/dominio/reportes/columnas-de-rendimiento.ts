@@ -1,7 +1,7 @@
 import type { Tolerancias } from '../aprovechamiento.js';
 import { unidadEnPlural } from '../../../core/compartido/dominio/unidades-en-frase.js';
 import { diferenciaEnPalabras, resultadoDe, type Resultado } from './juicio-de-rendimiento.js';
-import { APROVECHADO, SE_PERDIO_TODO, type Rendimiento } from './rendimiento-de-lote.js';
+import { SE_PERDIO_TODO, type Rendimiento } from './rendimiento-de-lote.js';
 import {
   cantidad,
   columna,
@@ -12,9 +12,8 @@ import {
   type FilaDeReporte,
 } from './reporte.js';
 
-/** Con una cifra decimal lo aprovechado y con dos la materia por unidad, como en la ficha del lote. */
-const redondeo = (valor: number | null, medida: string): number | null =>
-  valor === null ? null : Number(valor.toFixed(medida === APROVECHADO ? 1 : 2));
+/** Con dos cifras decimales, como en la ficha del lote: 94.79 % no puede salir 94.80 % en el reporte. */
+const redondeo = (valor: number | null): number | null => (valor === null ? null : Number(valor.toFixed(2)));
 
 const RESULTADOS: Record<Resultado, string> = {
   menos: 'Rindió menos de lo normal',
@@ -45,8 +44,8 @@ function celdasDeResultado(rendido: Rendimiento, tolerancias: Tolerancias): Fila
 
 export function celdasDeRendimiento(rendido: Rendimiento, tolerancias: Tolerancias): FilaDeReporte {
   const { entro, salio, merma, unidad, medida } = rendido;
-  const real = redondeo(rendido.real, medida);
-  const normal = redondeo(rendido.normal, medida);
+  const real = redondeo(rendido.real);
+  const normal = redondeo(rendido.normal);
   const texto = (valor: number | null) => (valor === null ? null : String(valor));
   const diezmilesimas = (valor: number | null) => (valor === null ? null : comoCantidad(valor));
   return {
