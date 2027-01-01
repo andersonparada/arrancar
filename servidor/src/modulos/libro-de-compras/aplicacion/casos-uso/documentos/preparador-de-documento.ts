@@ -17,8 +17,7 @@ import type {
 } from '../../puertos/puertos-de-documentos.js';
 import type { RepositorioDeFacturasAnteriores } from '../../puertos/puertos-de-facturas-anteriores.js';
 import { armarDocumento, retencionesDelDocumento, type DocumentoResuelto } from './armado-del-documento.js';
-import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
-import { conElMesCerrado } from './aviso-de-mes-cerrado.js';
+import { conElMesCerrado, type ContabilidadDelMes } from './aviso-de-mes-cerrado.js';
 import { avisosDelDocumento } from './avisos-del-documento.js';
 import {
   CargadorDeContextoFiscal,
@@ -46,12 +45,12 @@ import {
   type DependenciasDelResolutorDeMoneda,
 } from './resolutor-de-moneda.js';
 
-export interface DependenciasDelPreparador extends DependenciasDelCargador, DependenciasDelResolutorDeMoneda {
+export interface DependenciasDelPreparador
+  extends DependenciasDelCargador, DependenciasDelResolutorDeMoneda, ContabilidadDelMes {
   catalogos: CatalogosParaDocumentos;
   consultas: ConsultasDeDocumentos;
   destinos: DestinosDeDocumentos;
   facturasAnteriores: RepositorioDeFacturasAnteriores;
-  periodosContables: PeriodosContables;
 }
 
 export interface OpcionesDePreparacion {
@@ -157,7 +156,7 @@ export class PreparadorDeDocumento {
     const { solicitud, contexto, resuelto, declarado } = datos;
     const propios = avisosDelDocumento(solicitud, contexto, resuelto);
     const avisos = declarado ? sinElAvisoGenerico(propios) : propios;
-    return conElMesCerrado(this.dependencias.periodosContables, operador, { solicitud, avisos });
+    return conElMesCerrado(this.dependencias, operador, { solicitud, avisos });
   }
 
   /** Encabezado, líneas, factura de la nota, cálculo y retenciones, en ese orden. */

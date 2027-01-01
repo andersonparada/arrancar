@@ -47,9 +47,20 @@ describe('la factura de un año anterior', () => {
 
   it('con Contabilidad y su mes abierto no avisa: la partida queda en su mes', async () => {
     escenario.periodosContables.abiertoDesde = '2025-01-01';
+    escenario.inicioDeLaContabilidad.desde = '2025-01-01';
 
     expect(await avisosDelAnio()).toEqual([]);
   });
+
+  it.each([null, '2026-01-01'])(
+    'con Contabilidad que empieza en %s no lleva ese mes y avisa del año',
+    async (inicio) => {
+      escenario.periodosContables.abiertoDesde = '2025-01-01';
+      escenario.inicioDeLaContabilidad.desde = inicio;
+
+      expect(await avisosDelAnio()).toHaveLength(1);
+    },
+  );
 
   it('con su mes cerrado nombra el mes en lugar del año', async () => {
     escenario.periodosContables.abiertoDesde = '2026-01-01';

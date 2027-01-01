@@ -104,6 +104,15 @@ class PeriodosContablesEnMemoria implements PeriodosContables {
   }
 }
 
+/** La fecha de inicio que da Contabilidad; `null` mientras no la tenga. */
+class InicioDeLaContabilidadEnMemoria {
+  desde: string | null = null;
+
+  async fecha(): Promise<string | null> {
+    return this.desde;
+  }
+}
+
 /** Todo lo que necesitan los casos de uso de documentos, con dobles en memoria y un proveedor sin NIT. */
 export function crearEscenario() {
   const proveedores = new ProveedoresEnMemoria();
@@ -144,6 +153,7 @@ export function crearEscenario() {
   const monedas = new MonedasEnMemoria();
   const tiposDeCambio = new TiposDeCambioEnMemoria();
   const periodosContables = new PeriodosContablesEnMemoria();
+  const inicioDeLaContabilidad = new InicioDeLaContabilidadEnMemoria();
   const dependencias: DependenciasDelPreparador & {
     unidadDeTrabajo: UnidadDeTrabajoEnMemoria;
     repositorio: RepositorioDeDocumentos;
@@ -172,6 +182,7 @@ export function crearEscenario() {
     tiposDeCambio,
     control,
     periodosContables,
+    inicioDeLaContabilidad,
     repositorio,
     completadorDeNit,
     completadorDeDpi,
@@ -204,6 +215,7 @@ export function crearEscenario() {
     monedas,
     tiposDeCambio,
     periodosContables,
+    inicioDeLaContabilidad,
     dependencias,
   };
 }
