@@ -4,6 +4,7 @@ export const AVISOS_DEL_HECHO = [
   'soporte_de_ejercicio_anterior',
   'soporte_retirado_de_ejercicio_anterior',
   'reclasificacion_de_ejercicio_anterior',
+  'costo_de_activo_de_ejercicio_anterior',
 ] as const;
 
 export type AvisoDelHecho = (typeof AVISOS_DEL_HECHO)[number];

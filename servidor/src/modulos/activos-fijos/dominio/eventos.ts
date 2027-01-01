@@ -26,7 +26,7 @@ export type DatosDeDepreciacionReabierta = EventosDominio['activos-fijos.depreci
 export class ActivoCapitalizado extends EventoDominio<DatosDeActivoCapitalizado> {
   readonly nombre = 'activos-fijos.activo_capitalizado';
 
-  override readonly version = 2;
+  override readonly version = 3;
 
   constructor(datos: DatosDeActivoCapitalizado) {
     super(datos);
@@ -37,7 +37,7 @@ export class ActivoCapitalizado extends EventoDominio<DatosDeActivoCapitalizado>
 export class CostoAnulado extends EventoDominio<DatosDeCostoAnulado> {
   readonly nombre = 'activos-fijos.costo_anulado';
 
-  override readonly version = 2;
+  override readonly version = 3;
 
   constructor(datos: DatosDeCostoAnulado) {
     super(datos);
@@ -66,7 +66,7 @@ export class DepreciacionReabierta extends EventoDominio<DatosDeDepreciacionReab
 export class MejoraCapitalizada extends EventoDominio<DatosDeMejoraCapitalizada> {
   readonly nombre = 'activos-fijos.mejora_capitalizada';
 
-  override readonly version = 2;
+  override readonly version = 3;
 
   constructor(datos: DatosDeMejoraCapitalizada) {
     super(datos);

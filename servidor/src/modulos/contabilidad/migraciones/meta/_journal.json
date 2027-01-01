@@ -344,6 +344,13 @@
       "when": 1798558257835,
       "tag": "0048_fel_c11_devoluciones_por_regularizar",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798771410254,
+      "tag": "0049_ct_ori_l_aviso_de_costo_de_activo",
+      "breakpoints": true
     }
   ]
 }

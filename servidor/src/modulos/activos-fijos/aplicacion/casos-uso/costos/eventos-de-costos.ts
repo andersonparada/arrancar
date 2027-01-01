@@ -40,6 +40,7 @@ function costoDeEvento(costo: Costo, compra: CompraDelCosto | null): CostoDeEven
   const c = costo.instantanea();
   return {
     costoId: c.id.valor,
+    fechaDelCosto: c.fecha,
     origen: c.origen,
     claseDeCosto: c.claseDeCosto,
     documentoDeCompraId: c.documentoDeCompraId,
@@ -112,11 +113,12 @@ export function eventoDeCostoAnulado(
   costo: Costo,
   { hoy, linea, raiz = costo, esReclasificacion = false }: DatosDeLaAnulacion,
 ) {
-  const { id, origen, montoCentavos, conceptoDeGastoId, contrapartida } = costo.instantanea();
+  const { id, fecha, origen, montoCentavos, conceptoDeGastoId, contrapartida } = costo.instantanea();
   const antes = linea ? linea.capitalizadoCentavos : 0;
   return new CostoAnulado({
     ...datosDelActivo(contexto, hoy),
     costoId: id.valor,
+    fechaDelCosto: fecha,
     origen,
     montoCentavos,
     enConstruccion: contexto.activo.instantanea().estado === 'en_construccion',

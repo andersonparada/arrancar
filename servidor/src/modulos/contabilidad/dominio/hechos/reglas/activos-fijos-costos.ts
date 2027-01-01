@@ -38,11 +38,16 @@ const planDe = (partidas: PartidaPlanificada[], fechaDelHecho: string): PlanDeHe
 };
 
 /** El costo de un bien de control es gasto: una partida por cada costo, de la compra o manual. */
-function partidaDeControl(costo: CostoDeEvento, fecha: string): PartidaPlanificada[] {
+function partidaDeControl(
+  costo: CostoDeEvento,
+  { fecha, esReclasificacion }: DatosDeCapitalizacion,
+): PartidaPlanificada[] {
+  const fechaDelCosto = esReclasificacion ? undefined : costo.fechaDelCosto;
   const { compra, clasificacionId: clave, conceptoDeGastoId: concepto, contrapartida } = costo;
   const vuelta = { evento: 'activos-fijos.costo_anulado', llave: 'clasificacionId', valor: clave } as const;
   if (contrapartida) {
-    const manual = { clave, fecha, monto: costo.montoCentavos, contrapartida, concepto, vuelta };
+    const monto = costo.montoCentavos;
+    const manual = { clave, fecha, monto, contrapartida, concepto, vuelta, fechaDelCosto };
     return [partidaDeManualDeControl(manual)];
   }
   if (!compra?.enPuente) return [];
@@ -81,7 +86,7 @@ export class ReglaDeActivoCapitalizado implements ReglaDeHecho {
     exigirVersionDeCostos(evento);
     const datos = datosDelEvento<DatosDeCapitalizacion>(evento);
     if (datos.tipoDeRegistro !== 'bien_de_control') return planDe(partidasDelActivo(datos), datos.fecha);
-    const partidas = evento.version < 2 ? [] : datos.costos.flatMap((costo) => partidaDeControl(costo, datos.fecha));
+    const partidas = evento.version < 2 ? [] : datos.costos.flatMap((costo) => partidaDeControl(costo, datos));
     return planDe(partidas, datos.fecha);
   }
 }

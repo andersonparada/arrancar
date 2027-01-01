@@ -9366,3 +9366,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **31/12/2026. Planilla PL-COM-e (complemento de vacaciones).** Quien goza «con su sueldo» y tiene comisiones u horas extra cobra la
   diferencia en la planilla de vacaciones o, si la relación termina, en el finiquito; se quita el bloqueo que lo impedía.
   Migración Planilla `0238`. Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md`, «PL-COM-e: cómo quedó».
+- **2026-12-31, CT-ORI-l: costo manual de un año anterior en un activo fijo.** Con la contrapartida de resultados va a
+  ajustes de ejercicios anteriores, al registrar y al anular, también en bienes de control; los eventos de costos pasan a
+  la versión 3 con la fecha del costo y el cierre del mes lo avisa. Lo ya contabilizado no cambia. Migración de
+  Contabilidad `0049`. Faltan confirmaciones del representante. Detalle en `docs/modulos/diseno-contabilidad.md`,
+  «CT-ORI-l hecho».
