@@ -1,3 +1,4 @@
+import { ejercicioDe } from '../../../dominio/hechos/costo-con-fecha.js';
 import type { LineaPlanificada, PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { VueltaDePuente } from '../../../dominio/hechos/salidas-de-la-puente.js';
 import type { EventoConEstado } from '../../puertos/puertos-de-hechos.js';
@@ -11,9 +12,8 @@ export interface Vuelta {
   hecho: Hecho;
 }
 
-const ejercicioDe = (fecha: string) => Number(fecha.slice(0, 4));
-
-async function esDeResultados(dependencias: DependenciasDeHechos, linea: LineaPlanificada): Promise<boolean> {
+/** @throws FaltaEnlace si el rol de la línea no tiene cuenta. */
+export async function esDeResultados(dependencias: DependenciasDeHechos, linea: LineaPlanificada): Promise<boolean> {
   const { enlaces, proveedores, cuentas } = dependencias;
   const cuentaId = await new ArmadorDeLineas(enlaces, proveedores).cuentaDeLinea(linea);
   const [cuenta] = await cuentas.buscarVarias([cuentaId]);

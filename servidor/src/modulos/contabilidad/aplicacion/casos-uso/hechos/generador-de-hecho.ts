@@ -9,6 +9,7 @@ import type { EventoParaRegla, PartidaPlanificada } from '../../../dominio/hecho
 import type { HallazgoDeSalida } from '../../../dominio/hechos/salidas-de-la-puente.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
 import { CorrectorDelRecalculo } from './corrector-del-recalculo.js';
+import { costoManualDeOtroAnio } from './costo-manual-de-otro-anio.js';
 import { CuentasDelOrigen } from './cuentas-del-origen.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
@@ -135,7 +136,8 @@ export class GeneradorDeHecho {
     if (plan.reclasificaElMovimiento) return this.movimientos.completar(plan, hecho);
     await this.esperarLosCambiosDelOrigen(plan, hecho);
     const corregida = await corrector.completar(plan);
-    return { partida: await this.cuentasDelOrigen.aplicar(await this.resolutor.completar(corregida, hecho)) };
+    const delOrigen = await this.cuentasDelOrigen.aplicar(await this.resolutor.completar(corregida, hecho));
+    return { partida: await costoManualDeOtroAnio(this.dependencias, delOrigen) };
   }
 
   /**

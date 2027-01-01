@@ -102,6 +102,20 @@ export function hallazgoDeReclasificaciones(cantidad: number): HallazgoDeCierre[
   ];
 }
 
+export function hallazgoDeCostosDeActivos(cantidad: number): HallazgoDeCierre[] {
+  if (cantidad === 0) return [];
+  return [
+    {
+      codigo: 'costos_de_activos_de_ejercicio_anterior',
+      nivel: 'aviso',
+      mensaje:
+        `${plural(cantidad, 'costo de activos de un año anterior se registró o anuló', 'costos de activos de un año anterior se registraron o anularon')} ` +
+        'este mes contra «Ajustes de ejercicios anteriores». Revise con su contador si debe rectificar el ISR de ese ' +
+        'año. Esta partida no corrige la declaración.',
+    },
+  ];
+}
+
 export function hallazgoDeReversas(cantidad: number): HallazgoDeCierre[] {
   if (cantidad === 0) return [];
   return [
