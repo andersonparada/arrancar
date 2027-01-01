@@ -97,33 +97,59 @@ export class ReglaDePagoDeCompra implements ReglaDeHecho {
 }
 
 /**
- * Sacar de «por aclarar» lo que ya se sabe con qué se pagó. Si el contador ya hizo su partida, no hay otra. Lo pagado
- * antes del inicio nunca estuvo en «por aclarar»: no lleva partida, salvo que el movimiento del banco sea posterior y
- * entonces se salda contra la apertura.
+ * Sacar de «por aclarar» lo que ya se sabe con qué se pagó. Si el contador ya hizo su partida, no hay otra. Manda la
+ * fecha del «No sé todavía»: si es anterior al inicio nunca estuvo en «por aclarar», y solo lleva partida (contra la
+ * apertura) cuando el movimiento del banco es posterior; si es del inicio en adelante, se saca de «por aclarar» aunque
+ * el movimiento sea anterior (un cheque en circulación), contra la apertura y con la fecha del pago.
  */
 export class ReglaDePagoAclarado implements ReglaDeHecho {
   readonly nombres = ['libro-de-compras.pago_aclarado'] as const;
 
   planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
     const datos = datosDelEvento<Pago>(evento);
-    if (datos.forma === 'contador' || datos.fecha < contexto.fechaDeInicio) {
+    const original = datos.fechaDelPagoAclarado ?? datos.fecha;
+    const anterior = original < contexto.fechaDeInicio;
+    const movimientoAnterior = datos.fecha < contexto.fechaDeInicio;
+    if (datos.forma === 'contador' || (anterior && movimientoAnterior)) {
       return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     }
-    const anterior = (datos.fechaDelPagoAclarado ?? datos.fecha) < contexto.fechaDeInicio;
-    const lado: Lado = datos.sentido === 'pago' ? 'haber' : 'debe';
-    const rol = anterior ? ('apertura_por_regularizar' as const) : ('compras_pagadas_por_aclarar' as const);
-    const transitoria = { rol, ...en(opuesto(lado), datos.montoCentavos) };
     return {
       tipo: 'partida',
-      partida: {
-        fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Aclaración del pago de factura ${numeroDeDocumento(datos.serie, datos.numero)}`),
-        origen: origenDelPago(datos.pagoId),
-        lineas: [transitoria, { ...cuentaDelDinero(datos, contexto), ...en(lado, datos.montoCentavos) }],
-        ...segunElMovimiento(datos, lado),
-      },
+      partida: movimientoAnterior ? contraLaApertura(datos, original) : segunElPago(datos, anterior, contexto),
     };
   }
+}
+
+const aclaracionDe = (datos: Pago) => ({
+  glosa: glosaDe(`Aclaración del pago de factura ${numeroDeDocumento(datos.serie, datos.numero)}`),
+  origen: origenDelPago(datos.pagoId),
+});
+
+/** El dinero salió antes del inicio y la apertura ya lo trae: solo queda vaciar «por aclarar». */
+function contraLaApertura(datos: Pago, fechaDelHecho: string): PartidaPlanificada {
+  const lado: Lado = datos.sentido === 'pago' ? 'haber' : 'debe';
+  return {
+    ...aclaracionDe(datos),
+    fechaDelHecho,
+    lineas: [
+      { rol: 'compras_pagadas_por_aclarar', ...en(opuesto(lado), datos.montoCentavos) },
+      { rol: 'apertura_por_regularizar', ...en(lado, datos.montoCentavos) },
+    ],
+  };
+}
+
+function segunElPago(datos: Pago, anterior: boolean, contexto: ContextoDeReglas): PartidaPlanificada {
+  const lado: Lado = datos.sentido === 'pago' ? 'haber' : 'debe';
+  const rol = anterior ? ('apertura_por_regularizar' as const) : ('compras_pagadas_por_aclarar' as const);
+  return {
+    ...aclaracionDe(datos),
+    fechaDelHecho: datos.fecha,
+    lineas: [
+      { rol, ...en(opuesto(lado), datos.montoCentavos) },
+      { ...cuentaDelDinero(datos, contexto), ...en(lado, datos.montoCentavos) },
+    ],
+    ...segunElMovimiento(datos, lado),
+  };
 }
 
 /** Un pago que se quita: su partida se anula, o se reversa si el mes ya cerró. */

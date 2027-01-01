@@ -1,8 +1,15 @@
 import { sql, type SQL } from 'drizzle-orm';
 
+/**
+ * El día en que el pago bajó Proveedores: al aclarar, el pago nuevo toma la fecha del movimiento, pero la partida que
+ * bajó la deuda sigue siendo la del «No sé todavía» (que nunca es, a su vez, una aclaración).
+ */
+const fechaEnProveedores = sql`coalesce(
+  (select o.fecha from libro_de_compras.pagos_de_documentos o where p.es_aclaracion and o.id = p.corrige_a_id), p.fecha)`;
+
 /** Los pagos y devoluciones vigentes de cada documento, hasta el corte si lo hay. */
 function movidos(corte: string | null): SQL {
-  const hasta = corte === null ? sql`` : sql`and p.fecha <= ${corte}::date`;
+  const hasta = corte === null ? sql`` : sql`and ${fechaEnProveedores} <= ${corte}::date`;
   return sql`
     select count(*) > 0 as con_movimiento,
            coalesce(sum(p.monto) filter (where p.sentido = 'pago'), 0) as entregado,
