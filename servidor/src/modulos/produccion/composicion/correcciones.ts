@@ -15,6 +15,7 @@ import { ConsultasDeOrdenesDrizzle } from '../infraestructura/persistencia/consu
 import { RepositorioDeCorreccionesDrizzle } from '../infraestructura/persistencia/repositorio-de-correcciones.drizzle.js';
 import { PoliticaDeCorreccionesEnConfiguracion } from '../infraestructura/politica-de-correcciones-en-configuracion.js';
 import { dependenciasDeCostos } from './costos.js';
+import { responderReporteDeCorrecciones } from './reporte-de-correcciones.js';
 
 export function dependenciasDeCorrecciones(): DependenciasDeCorrecciones {
   const { unidadDeTrabajo, auditoria, reloj, correlativos, publicadorDeEventos, documentos } =
@@ -35,6 +36,7 @@ export function dependenciasDeCorrecciones(): DependenciasDeCorrecciones {
 /** Raíz de composición de las correcciones de peso de un lote. */
 export function rutasDeCorrecciones(): FastifyPluginAsync {
   const dependencias = dependenciasDeCorrecciones();
+  responderReporteDeCorrecciones();
   return rutasCorrecciones(
     new CorreccionesControlador({
       listar: new ListarCorrecciones(dependencias),

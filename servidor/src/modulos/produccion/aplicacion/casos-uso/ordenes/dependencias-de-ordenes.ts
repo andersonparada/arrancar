@@ -39,7 +39,7 @@ export interface DependenciasDeOrdenes {
   diferencias: RegistrarDiferenciasDeCosto;
   deshacedor: DeshacedorDeActualizaciones;
   pregunta: Pick<PreguntaDeCostos, 'llevaContabilidad'>;
-  correcciones: Pick<RepositorioDeCorrecciones, 'lote' | 'cambiosVigentesDelLote'>;
+  correcciones: Pick<RepositorioDeCorrecciones, 'lote' | 'cambiosVigentesDelLote' | 'listar'>;
   deCorrecciones: Pick<InventarioParaCorrecciones, 'revisarConteos'>;
   deshacedorDeCorrecciones: DeshacedorDeCorrecciones;
 }

@@ -126,4 +126,21 @@ describe('corrección de peso de un lote', () => {
     const rechazada = await h.e.cuenta.propietario.post(`${CORRECCIONES}/${pedida}/rechazar`, { motivo: 'No' });
     expect(rechazada.cuerpo.estado).toBe('rechazada');
   });
+
+  it('el reporte de ajustes y faltantes las lista aparte, con el lote anulado', async () => {
+    const ruta = '/api/inventarios/reportes/ajustes-y-faltantes?desde=2026-01-01&hasta=2027-12-31';
+    const { cuerpo, estado } = await h.e.cuenta.propietario.get(ruta);
+    expect(estado, JSON.stringify(cuerpo)).toBe(200);
+    const grupos = new Set(cuerpo.filas.map((fila: { grupo: string }) => fila.grupo));
+    expect(grupos).toEqual(new Set(['Correcciones de peso', 'Lotes de producción anulados']));
+  });
+
+  it('las pendientes salen al revisar el cierre del mes', async () => {
+    await comprarBase(h.e, d);
+    const otro = (await anotar(cortador, loteDeVarios(h.e, d))).orden;
+    await anotarSalida('5', '2026-12-29');
+    expect((await pedir(cortador, otro.id, { lomos: '40' })).estado).toBe(201);
+    const { cuerpo } = await h.e.cuenta.propietario.get('/api/inventarios/cierres/2026-01-01/revision');
+    expect(JSON.stringify(cuerpo)).toContain('correcciones_de_peso_pendientes');
+  });
 });

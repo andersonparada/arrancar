@@ -1,3 +1,5 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { CorreccionDePesoDelReporte } from '../../../core/contratos/produccion-correcciones.contratos.js';
 import type { EstadoDeFactura } from '../../dominio/factura-del-faltante.js';
 import type { TipoDeInventario } from '../../dominio/tipos-de-inventario.js';
 
@@ -203,4 +205,8 @@ export interface FaltanteEnConteo {
 
 export interface LecturasDeFaltantesEnConteos {
   faltantesEnConteos(filtros: FiltrosDePeriodo): Promise<FaltanteEnConteo[]>;
+}
+
+export interface CorreccionesDePesoDelPeriodo {
+  delPeriodo(operador: Operador, periodo: { desde: string; hasta: string }): Promise<CorreccionDePesoDelReporte[]>;
 }

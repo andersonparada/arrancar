@@ -33,3 +33,29 @@ declare module '../eventos/bus-eventos.js' {
     'produccion.correccion_de_peso_anulada': DatosDeCorreccionDePesoAnulada;
   }
 }
+
+/** Una línea del grupo «Correcciones de peso» del reporte «Ajustes y faltantes»: un corte o un lote anulado. */
+export interface CorreccionDePesoDelReporte {
+  tipo: 'correccion' | 'lote_anulado';
+  /** El de la corrección, o el del lote anulado. */
+  numero: number;
+  lote: number;
+  fecha: string;
+  articulo: string;
+  cantidad: string;
+  /** Nulo al anular un lote, que no lleva boleta. */
+  tieneBoleta: boolean | null;
+  /** Quién la pidió y quién la aprobó, o quién anuló el lote, con sus marcas y su motivo. */
+  quien: string;
+  /** Lo que cambió el costo del corte, en centavos; solo si quien pregunta ve costos. */
+  efectoCentavos: number | null;
+}
+
+declare module './mediador.contratos.js' {
+  interface PreguntasEntreModulos {
+    'inventarios.correcciones_de_peso': {
+      datos: { desde: string; hasta: string };
+      respuesta: CorreccionDePesoDelReporte[];
+    };
+  }
+}

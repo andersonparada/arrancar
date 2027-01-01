@@ -56,6 +56,7 @@ function dobles({
     ...{ auditoria, publicadorDeEventos, inventario, costos, deshacedor },
     correcciones: {
       lote: async () => null,
+      listar: async () => [],
       cambiosVigentesDelLote: async () => puestasAlDia.map((id) => ({ tipo: 'puesta', id })),
     },
     deshacedorDeCorrecciones: { retirarPendiente: async () => undefined },

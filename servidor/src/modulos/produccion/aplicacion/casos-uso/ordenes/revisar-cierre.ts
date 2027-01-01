@@ -38,6 +38,7 @@ export class RevisarCierreDeProduccion {
         ...(await this.deLasPerdidas(periodo)),
         ...(await this.deLosCostos(operador, periodo)),
         ...(await this.deLosSueldos(operador, periodo)),
+        ...(await this.deLasCorrecciones(periodo)),
       ];
       return hallazgos.length === 0 ? null : { nombreDelModulo: 'Recetas y producción', hallazgos };
     });
@@ -49,6 +50,21 @@ export class RevisarCierreDeProduccion {
     const numeros = lotes.map(({ numero }) => `n.º ${numero}`).join(', ');
     const mensaje = `Hay pérdidas rechazadas en los lotes ${numeros}. Si de verdad se perdió, anule el lote y anótelo de nuevo.`;
     return [{ codigo: 'perdida_rechazada_de_lote', nivel: 'aviso', mensaje }];
+  }
+
+  /** Las pendientes avisan; en diciembre no dejan cerrar: después ya no se pueden aprobar (D2 §14). */
+  private async deLasCorrecciones(periodo: string): Promise<HallazgoDeOtroModuloEnElCierre[]> {
+    const pendientes = await this.dependencias.correcciones.listar({ estado: 'pedida' });
+    if (!pendientes.length) return [];
+    const numeros = pendientes.map(({ numero }) => `n.º ${numero}`).join(', ');
+    return [
+      {
+        codigo: 'correcciones_de_peso_pendientes',
+        nivel: periodo.slice(5, 7) === DICIEMBRE ? 'bloquea' : 'aviso',
+        mensaje: `Hay correcciones de peso sin resolver (${numeros}). Apruébelas o rechácelas.`,
+        enlace: { texto: 'Ver los lotes', ruta: '/produccion/lotes' },
+      },
+    ];
   }
 
   private async deLosCostos(operador: Operador, periodo: string): Promise<HallazgoDeOtroModuloEnElCierre[]> {
