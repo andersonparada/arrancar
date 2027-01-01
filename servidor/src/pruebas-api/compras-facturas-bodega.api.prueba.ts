@@ -109,25 +109,92 @@ describe('una línea de la factura repartida entre dos órdenes de bodega', () =
   });
 });
 
+/** La línea del libro, lo que de ella va por la orden y lo que se recibió directo en «Por recibir». */
+interface Caso {
+  ejemplo: string;
+  total: string;
+  ordenada: string;
+  porOrden: string;
+  precio: string;
+  directos?: { cantidad: string; monto: string };
+  escrita: string;
+  recibido: string;
+  facturado: string;
+}
+
+// 40 sacos facturados en Q11,424.00 con IVA: Q10,200.00 de costo, Q255.00 por saco.
+const SACOS = { total: '11424.00', ordenada: '40', precio: '280' };
+const A = { ...SACOS, porOrden: '24', directos: { cantidad: '16', monto: '4080.00' } };
+const B = { ...SACOS, porOrden: '20', directos: { cantidad: '20', monto: '5100.00' } };
+const D = { ...SACOS, porOrden: '24', directos: { cantidad: '16', monto: '4200.00' } };
+// 300 lb en Q1,200.00 con IVA: Q1,071.43 de costo.
+const E = { total: '1200.00', ordenada: '100', porOrden: '100', precio: '4' };
+
+const CASOS: Caso[] = [
+  { ejemplo: 'a', ...A, escrita: '40', recibido: '6000.00', facturado: '6120.00' },
+  { ejemplo: 'a', ...A, escrita: '24', recibido: '6000.00', facturado: '6120.00' },
+  { ejemplo: 'b', ...B, escrita: '40', recibido: '5000.00', facturado: '5100.00' },
+  { ejemplo: 'b', ...B, escrita: '20', recibido: '5000.00', facturado: '5100.00' },
+  { ejemplo: 'd', ...D, escrita: '40', recibido: '6000.00', facturado: '6000.00' },
+  { ejemplo: 'd', ...D, escrita: '24', recibido: '6000.00', facturado: '6000.00' },
+  ...['300', '100'].map((escrita) => ({
+    ...{ ejemplo: 'e', ...E, escrita, directos: { cantidad: '200', monto: '714.29' } },
+    ...{ recibido: '357.14', facturado: '357.14' },
+  })),
+];
+
+/** La situación de las entradas a bodega que quedaron ligadas a esa línea de la factura. */
+async function situaciones(lineaId: string): Promise<string[]> {
+  const entradas = await consultar<{ id: string }>(
+    `select distinct m.documento_id as id from inventarios.renglones_de_facturas_de_entradas r
+       join inventarios.movimientos m on m.id = r.movimiento_id
+     where r.linea_de_documento_id = $1 and r.vigente`,
+    [lineaId],
+  );
+  const detalles = entradas.map(({ id }) => bien(propietario().get(`/api/inventarios/entradas-por-facturar/${id}`)));
+  return (await Promise.all(detalles)).map((detalle) => detalle.situacion as string);
+}
+
+async function facturaDe(total: string) {
+  const factura = await registrarDocumento(e, { nitEmisor: c.nit, lineas: [lineaDeInventario(e, total)] });
+  return { ...factura, lineaId: factura.lineaIds[0]! };
+}
+
 describe('una línea de la factura de la que algo se recibió directo en «Por recibir»', () => {
-  // 40 sacos facturados en Q11,424.00 con IVA: Q10,200.00 de costo, Q255.00 por saco.
-  it.each([
-    { porOrden: '24', precio: '280', directos: '16', monto: '4080.00', recibido: '6000.00', facturado: '6120.00' },
-    { porOrden: '20', precio: '280', directos: '20', monto: '5100.00', recibido: '5000.00', facturado: '5100.00' },
-  ])('con $porOrden por la orden y $directos directos, la entrada toma su costo completo', async (caso) => {
+  it.each(CASOS)('ejemplo $ejemplo, escribiendo $escrita: la entrada queda facturada entera', async (caso) => {
     const antes = [await c.deuda(), await c.h.saldo('puente')];
-    const orden = await ordenRecibida('40', caso.precio, { recibida: caso.porOrden });
-    const factura = await registrarDocumento(e, { nitEmisor: c.nit, lineas: [lineaDeInventario(e, '11424.00')] });
-    const lineaId = factura.lineaIds[0]!;
-    const renglon = renglonDeRecepcion(e, lineaId, { cantidad: caso.directos, monto: caso.monto });
+    const orden = await ordenRecibida(caso.ordenada, caso.precio, { recibida: caso.porOrden });
+    const factura = await facturaDe(caso.total);
+    const renglon = renglonDeRecepcion(e, factura.lineaId, caso.directos!);
     const directa = await recibirDeLaFactura(e, [renglon], { motivoDeOtraEntrega: 'Es otra entrega' });
     expect(directa.estado, JSON.stringify(directa.cuerpo)).toBe(201);
 
-    await ligar(factura.documentoId, orden, { lineaDeDocumentoId: lineaId, cantidad: '40' });
+    await ligar(factura.documentoId, orden, { lineaDeDocumentoId: factura.lineaId, cantidad: caso.escrita });
 
-    expect(await facturadoEnBodega(lineaId)).toEqual([
+    expect(await facturadoEnBodega(factura.lineaId)).toEqual([
       { cantidad: caso.porOrden, recibido: caso.recibido, facturado: caso.facturado },
     ]);
+    expect(await situaciones(factura.lineaId)).toEqual(['facturada']);
+    expect(await c.h.hechosConError()).toEqual([]);
+    expect([await c.deuda(), await c.h.saldo('puente')]).toEqual(antes);
+  });
+
+  it('ejemplo c: en mitades entre dos órdenes, la segunda toma hasta donde alcanza la línea', async () => {
+    const antes = [await c.deuda(), await c.h.saldo('puente')];
+    const ordenes = [await ordenRecibida('10', '5'), await ordenRecibida('10', '5')];
+    // 20 unidades en Q100.00 con IVA: Q89.29 de costo.
+    const factura = await facturaDe('100.00');
+
+    for (const orden of ordenes) {
+      const datos = { lineaDeDocumentoId: factura.lineaId, cantidad: '10', total: '50.00' };
+      await ligar(factura.documentoId, orden, datos);
+    }
+
+    expect(await facturadoEnBodega(factura.lineaId)).toEqual([
+      { cantidad: '10', recibido: '44.64', facturado: '44.65' },
+      { cantidad: '10', recibido: '44.64', facturado: '44.64' },
+    ]);
+    expect(await situaciones(factura.lineaId)).toEqual(['facturada', 'facturada']);
     expect(await c.h.hechosConError()).toEqual([]);
     expect([await c.deuda(), await c.h.saldo('puente')]).toEqual(antes);
   });

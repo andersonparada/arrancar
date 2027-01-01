@@ -54,6 +54,28 @@ describe('ligar una factura a sus entradas', () => {
     expect(tramos.map((t) => t.costoFacturado)).toEqual([3_000n, 3_000n, 3_000n]);
   });
 
+  describe('las partes que liga otro módulo', () => {
+    const parte = (movimientoId: string, costo: bigint, tope: bigint): LineaPorLigar => ({
+      ...linea(10n, costo, [saldo(movimientoId, 10n, 4_464n)]),
+      topeCentavos: tope,
+    });
+
+    it('lo pendiente de la línea es el tope de las dos juntas: 10 por Q44.65 y 10 por Q44.64', () => {
+      const partes = [parte('m1', 4_465n, 8_929n), parte('m2', 4_465n, 8_929n)];
+
+      expect(tramosDeLaLiga(partes).map((t) => t.costoFacturado)).toEqual([4_465n, 4_464n]);
+    });
+
+    it('el tope se descuenta con lo tomado, no con lo que pide la parte', () => {
+      const partes = [
+        { ...parte('m1', 10_000n, 10_000n), cantidadLibre: 200_000n },
+        { ...parte('m2', 5_000n, 10_000n), cantidadLibre: 100_000n },
+      ];
+
+      expect(tramosDeLaLiga(partes).map((t) => t.costoFacturado)).toEqual([5_000n, 5_000n]);
+    });
+  });
+
   it('sin nada pendiente de un lado, no hay liga', () => {
     expect(() => tramosDeLaLiga([linea(10n, 0n, [saldo('m1', 10n, 100n)])])).toThrow(NadaPorLigar);
     expect(() => tramosDeLaLiga([linea(0n, 100n, [saldo('m1', 10n, 100n)])])).toThrow(NadaPorLigar);

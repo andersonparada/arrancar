@@ -1,4 +1,3 @@
-import { proporcion } from '../../../dominio/costeo/escalas.js';
 import { aCentavosEnteros } from '../../../dominio/decimales.js';
 import type { SaldoDeEntrada } from '../../../dominio/devolucion-por-facturar.js';
 import { LineaQueNoSeLiga } from '../../../dominio/errores-de-ligas.js';
@@ -31,26 +30,23 @@ function exigirUnProductoPorLinea({ solicitadas, saldos }: DatosDeLasLineas): vo
 interface DeLaLinea {
   facturada: bigint;
   yaAplicada: bigint;
-  /** Centavos de cada línea que aún no toma ninguna parte; se va descontando. */
-  sinRepartir: Map<string, bigint>;
+  pendiente: bigint;
 }
 
 /**
- * Toda la línea cuando la liga una persona aquí. Cuando otro módulo liga una parte, solo el costo y la cantidad de esa
- * parte: lo aplicado por otras partes ya no cuenta contra su cantidad. Si a la línea le falta menos que la parte (algo
- * se recibió directo de la factura), la cantidad se recorta en la misma proporción y el costo por unidad no cambia.
+ * Toda la línea cuando la liga una persona aquí. Cuando otro módulo liga una parte, el costo de esa parte en la cantidad
+ * que cobra, con lo pendiente de la línea como tope: la cantidad no se recorta, aunque algo se haya recibido directo.
  */
 function loQueSeReparte(
-  { lineaId, costoDeLaParte }: LineaPorLigarSolicitada,
-  { facturada, yaAplicada, sinRepartir }: DeLaLinea,
-): Pick<LineaPorLigar, 'pendienteCentavos' | 'cantidadLibre'> {
-  const pendiente = sinRepartir.get(lineaId)!;
+  { costoDeLaParte }: LineaPorLigarSolicitada,
+  { facturada, yaAplicada, pendiente }: DeLaLinea,
+): Pick<LineaPorLigar, 'pendienteCentavos' | 'cantidadLibre' | 'topeCentavos'> {
   if (costoDeLaParte === undefined) return { pendienteCentavos: pendiente, cantidadLibre: facturada - yaAplicada };
-  const parte = aCentavosEnteros(costoDeLaParte);
-  const pendienteCentavos = parte < pendiente ? parte : pendiente;
-  sinRepartir.set(lineaId, pendiente - pendienteCentavos);
-  const cantidadLibre = parte > pendiente ? proporcion(facturada, pendiente, parte) : facturada;
-  return { pendienteCentavos, cantidadLibre };
+  return {
+    pendienteCentavos: aCentavosEnteros(costoDeLaParte),
+    cantidadLibre: facturada,
+    topeCentavos: pendiente,
+  };
 }
 
 /** Cada línea pedida con lo que le falta y sus entradas, ya en la unidad base del artículo. */
@@ -64,15 +60,15 @@ export class ArmadorDeLineas {
   async armar(datos: DatosDeLasLineas): Promise<LineaPorLigar[]> {
     exigirUnProductoPorLinea(datos);
     const aplicadas = await this.dependencias.ligas.cantidadAplicada(datos.solicitadas.map((l) => l.lineaId));
-    const sinRepartir = new Map([...datos.lineas].map(([id, linea]) => [id, pendienteDeLinea(linea)]));
     const armadas: LineaPorLigar[] = [];
     for (const solicitada of datos.solicitadas) {
-      const { lineaId } = exigirDeLaMap(datos.lineas, solicitada.lineaId, 'La línea');
+      const linea = exigirDeLaMap(datos.lineas, solicitada.lineaId, 'La línea');
+      const { lineaId } = linea;
       const { facturada, pedidas } = await this.cantidades(solicitada, datos);
       const yaAplicada = aplicadas.get(lineaId) ?? 0n;
       armadas.push({
         lineaId,
-        ...loQueSeReparte(solicitada, { facturada, yaAplicada, sinRepartir }),
+        ...loQueSeReparte(solicitada, { facturada, yaAplicada, pendiente: pendienteDeLinea(linea) }),
         entradas: solicitada.entradas.map(({ movimientoId }, indice) => ({
           entradaId: exigirDeLaMap(datos.entradaDe, movimientoId, 'La entrada').entradaId,
           saldo: exigirDeLaMap(datos.saldos, movimientoId, 'La entrada'),

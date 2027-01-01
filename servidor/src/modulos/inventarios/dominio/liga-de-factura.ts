@@ -13,8 +13,12 @@ export interface EntradaPorLigar {
 /** Una línea de la factura con lo que le falta aplicar. */
 export interface LineaPorLigar {
   lineaId: string;
-  /** Centavos de costo de la línea que todavía no tienen entrada. */
+  /** Centavos de costo que se reparten en `cantidadLibre`: lo pendiente de la línea o el costo de la parte. */
   pendienteCentavos: bigint;
+  /**
+   * Solo en una parte: lo que a la línea le falta por aplicar, que es el tope de lo que toman todas sus partes juntas.
+   */
+  topeCentavos?: bigint;
   /** Lo que factura la línea y todavía no tiene entrada, en diezmilésimas de la unidad base. */
   cantidadLibre: bigint;
   entradas: readonly EntradaPorLigar[];
@@ -43,7 +47,7 @@ function conLoLigado(saldo: SaldoDeEntrada, cantidad: bigint, costo: bigint): Sa
  * pendiente en la línea (nunca es «costó más»); si llegó más, sigue por facturar. Lo facturado se reparte por
  * acumulado, así el último tramo cierra al centavo.
  */
-function tramosDeLaLinea(linea: LineaPorLigar, saldos: Map<string, SaldoDeEntrada>): TramoLigado[] {
+function tramosDeLaLinea(linea: LineaPorLigar, saldos: Map<string, SaldoDeEntrada>, tope: bigint): TramoLigado[] {
   const tramos: TramoLigado[] = [];
   let ligada = 0n;
   let facturado = 0n;
@@ -53,7 +57,7 @@ function tramosDeLaLinea(linea: LineaPorLigar, saldos: Map<string, SaldoDeEntrad
     const cantidad = menor(disponible, pedida ?? disponible);
     if (cantidad <= 0n) continue;
     ligada += cantidad;
-    const hasta = proporcion(linea.pendienteCentavos, ligada, linea.cantidadLibre);
+    const hasta = menor(proporcion(linea.pendienteCentavos, ligada, linea.cantidadLibre), tope);
     const costoRecibido = costoDelTramo(saldo, cantidad);
     const { movimientoId, articuloId } = saldo;
     const tramo = { entradaId, movimientoId, articuloId, lineaId: linea.lineaId, cantidad, costoRecibido };
@@ -64,12 +68,24 @@ function tramosDeLaLinea(linea: LineaPorLigar, saldos: Map<string, SaldoDeEntrad
   return tramos;
 }
 
-/** @throws NadaPorLigar si ninguna línea y entrada tienen algo que juntar. */
+/**
+ * El tope de cada línea se descuenta con lo que de verdad toman sus partes, no con lo que piden.
+ * @throws NadaPorLigar si ninguna línea y entrada tienen algo que juntar.
+ */
 export function tramosDeLaLiga(lineas: readonly LineaPorLigar[]): TramoLigado[] {
   const saldos = new Map<string, SaldoDeEntrada>();
-  const tramos = lineas.flatMap((linea) =>
-    linea.cantidadLibre > 0n && linea.pendienteCentavos > 0n ? tramosDeLaLinea(linea, saldos) : [],
-  );
+  const tomado = new Map<string, bigint>();
+  const tramos = lineas.flatMap((linea) => {
+    const ya = tomado.get(linea.lineaId) ?? 0n;
+    const tope = (linea.topeCentavos ?? linea.pendienteCentavos + ya) - ya;
+    if (linea.cantidadLibre <= 0n || linea.pendienteCentavos <= 0n || tope <= 0n) return [];
+    const suyos = tramosDeLaLinea(linea, saldos, tope);
+    tomado.set(
+      linea.lineaId,
+      suyos.reduce((suma, tramo) => suma + tramo.costoFacturado, ya),
+    );
+    return suyos;
+  });
   if (tramos.length === 0) throw new NadaPorLigar();
   return tramos;
 }
