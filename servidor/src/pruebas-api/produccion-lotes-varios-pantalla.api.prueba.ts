@@ -92,7 +92,7 @@ describe('las medidas de volumen y el reporte', () => {
     expect(propuesta.productos[0].litrosPorUnidad).toBeNull();
   });
 
-  it('«Esperado contra real» avisa que los lotes de varios productos todavía no salen', async () => {
+  it('«Esperado contra real» los lista sin cantidad buena y manda al reporte de rendimiento', async () => {
     const d = await canal();
     await anotar(propietario(), loteDeVarios(e, d, { salieron: PESOS }));
 
@@ -100,7 +100,9 @@ describe('las medidas de volumen y el reporte', () => {
       await propietario().get(`/api/produccion/reportes/esperado-contra-real?desde=${FECHA}&hasta=${FECHA}`)
     ).cuerpo;
 
-    expect(reporte.notas.join(' ')).toContain('Todavía no salen');
+    expect(reporte.notas.join(' ')).toContain('«Rendimiento de los lotes»');
+    expect(reporte.filas.length).toBeGreaterThan(0);
+    expect(reporte.filas.at(-1)).toMatchObject({ preparada: '480', buenos: null, danados: null, unidad: 'Libra' });
   });
 });
 

@@ -50,7 +50,7 @@ export const aDto = (venta: VentaParaGuardar, anulada: DatosDeAnulacion | null):
   ...importes(venta),
   ...(anulada ? anulacionDe(anulada) : SIN_ANULAR),
   documentosDeInventario: [],
-  lineas: venta.lineas.map((linea) => ({ ...linea })),
+  lineas: venta.lineas.map((linea) => ({ ...linea, porMonto: !!linea.importePorMonto })),
   pagos: venta.pagos.map((pago) => ({
     ...pago,
     medio: 'Medio',

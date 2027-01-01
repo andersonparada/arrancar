@@ -1,4 +1,5 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
+import { unidadSegun } from '../../../core/compartido/dominio/unidades-en-frase.js';
 
 /** De dónde viene el faltante: el movimiento que no alcanza y, cuando se sabe, su artículo. */
 export interface OrigenDelFaltante {
@@ -19,7 +20,9 @@ const enUnidades = (diezmilesimas: bigint): string => String(Number(diezmilesima
 
 function mensajeDelFaltante(fecha: string, faltante: bigint, articulo?: ArticuloDeUnError): string {
   if (!articulo) return `La existencia quedaría negativa el ${fecha}.`;
-  const cuanto = `el ${enDias(fecha)} faltan ${enUnidades(faltante)} (${articulo.unidad})`;
+  const numero = enUnidades(faltante);
+  const verbo = numero === '1' ? 'falta' : 'faltan';
+  const cuanto = `el ${enDias(fecha)} ${verbo} ${numero} ${unidadSegun(Number(numero), articulo.unidad)}`;
   return `No alcanza la existencia de «${articulo.nombre}»: ${cuanto}. Anote primero lo que entró o corrija la cantidad.`;
 }
 

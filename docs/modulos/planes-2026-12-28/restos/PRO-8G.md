@@ -69,29 +69,38 @@ su pregunta, aviso de vaciado, «Revisar», ficha, poner en uso dos veces el mis
 
 | Caso | Salida |
 |---|---|
-| El lote acepta 285 lb de queso de 100 L si la receta no tiene lo normal | Anotar lo normal en la receta (así pregunta) o anular el lote |
+| El lote acepta cifras altas si la receta no tiene lo normal (la pantalla solo avisa de lo que a todas luces no cabe, como 285 lb de 100 L) | Anotar lo normal en la receta (así pregunta) o anular el lote |
 | Receta corregida el mismo día que se publicó | Rige desde mañana; hoy se usa la anterior |
 | Con «Guardar y poner en uso» sobre una receta ya publicada hoy, sale el error del servidor | El borrador queda guardado: abrir la ficha y usar «Poner en uso» |
 | La ficha de la receta dice «Produce: Queso fresco, Crema» sin el suero | Son los principales; el suero está en «Lo que sale» |
 | El pie de «Hice un lote» habla del primer producto que salió | Solo cambia si no salió el primero de la receta; la pregunta al guardar usa el correcto |
 | Un artículo con base no pesada y conversión a libras: la receta pregunta por unidades y el servidor compara en % | Llevar el artículo en libras |
-| Excel de recetas no incluye las de varios; «Esperado contra real» sale vacío | PRO-8f |
+| Excel de recetas no incluye las de varios («Esperado contra real» ya las cuenta desde PRO-8f) | Ver la receta en su ficha |
 | Anular un lote con producto vendido abre el ajuste en blanco | Elegir artículo, lote y cantidad que dice el mensaje |
 
-## 4. Pendiente, de otros módulos
+## 4. De otros módulos (al día el 2026-12-31)
+
+Corregido después del recorrido, en PRO-8g y PRO-8f:
+
+| Hallazgo | Corrección |
+|---|---|
+| La factura proponía FACT a un pequeño contribuyente | Propone el tipo del proveedor (FPEQ) y el error sale junto al campo |
+| Al guardar la factura no se podía ir a recibirla | «Recibirla en la bodega», solo mientras quede algo por recibir |
+| El ajuste ofrecía lotes agotados, sin cuánto queda | En un faltante, solo lotes con existencia y cuánto queda |
+| Costo adicional: entradas iguales y «Q 0.00 por Litro» | Dicen proveedor y factura; se quitó el «Q 0.00» |
+| «La existencia quedaría negativa» sin decir qué ni cuánto | Dice el artículo y «faltan 20.5 litros» |
+| Párrafo legal largo tras una pérdida pequeña | Aviso corto sin débito de IVA |
+| Art. 42 de la Ley del ISR al cerrar un mes | Solo se cita con el régimen sobre utilidades (falta el visto bueno del contador) |
+| «Caja de los turnos de venta» no figuraba como faltante | Sale en «Enlaces contables» como «Hace falta» |
+| Venta por monto con un centavo de diferencia a la vista | Dice «vendido por monto» |
+
+Sigue pendiente:
 
 | Gravedad | Hallazgo | Módulo |
 |---|---|---|
-| **Alta** | Sin Cuentas por pagar, Caja chica ni Cuentas por liquidar no se puede registrar la compra de leche con factura. **Sigue abierto: depende de LC-DP** (abajo) | Libro de compras (LC-DP) |
-| Media | La factura propone FACT a un pequeño contribuyente y el error sale lejos del campo | Libro de compras |
-| Media | Al guardar la factura no hay botón para recibirla en bodega | Libro de compras e Inventarios |
-| Media | El ajuste ofrece lotes vencidos o agotados, sin cuánto queda | Inventarios |
-| Media | Costo adicional: entradas sin proveedor ni número; «Q 0.00 por Litro» | Inventarios |
-| Media | «La existencia quedaría negativa» sin decir qué artículo ni cuánto | Inventarios |
-| Media | Párrafo legal largo tras una pérdida pequeña de un pequeño contribuyente | Inventarios |
-| Media | Al cerrar un mes se cita el art. 42 de la Ley del ISR y «antes de cerrar el año» (confirmar con el contador) | Inventarios |
-| Media | «Caja de los turnos de venta» no figura como enlace faltante | Contabilidad |
+| **Alta** | Sin Cuentas por pagar, Caja chica ni Cuentas por liquidar no se puede registrar la compra de leche con factura. **Depende de LC-DP** (abajo) | Libro de compras |
 | Baja | El comprobante dice «1.1364 x Q 22.00» sin unidad | Ventas |
+| Baja | El ajuste y el costo adicional dicen «14.00 Libra» y «100.00 Litro» | Inventarios |
 | Baja | Palabras contables o fiscales: kardex, caso fortuito, «se capitaliza», IDP, DUCA… | Varios |
 | Baja | El mes cerrado se dice «2026-12» | Ventas |
 | Baja | Comprar leche después de un lote genera partidas de recálculo de Q0.01 | Inventarios y Contabilidad |

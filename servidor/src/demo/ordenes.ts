@@ -21,6 +21,8 @@ export interface Orden {
   dia?: string | undefined;
   /** `--queseria`: además de las tres empresas, la quesería de ejemplo. */
   queseria?: boolean | undefined;
+  /** `--carniceria`: la quesería y, en su misma cuenta, la carnicería. */
+  carniceria?: boolean | undefined;
   avisar: Avisar;
 }
 
@@ -43,9 +45,10 @@ async function basesRevisadas({ bases }: RecursosDeDemo): Promise<BasesDeDemo> {
   return bases;
 }
 
-function calendarioDeLaOrden({ dia, queseria }: Orden): CalendarioDeLaDemo {
+function calendarioDeLaOrden({ dia, queseria, carniceria }: Orden): CalendarioDeLaDemo {
   const hoy = fechaLocalEn(new Date(), ZONA_HORARIA_POR_OMISION);
   const calendario = calendarioDeLaDemo(dia ?? hoy, hoy);
+  if (carniceria) return { ...calendario, conQueseria: true, conCarniceria: true };
   return queseria ? { ...calendario, conQueseria: true } : calendario;
 }
 

@@ -22,11 +22,16 @@ async function faltantes(dueno: ClienteDeDemo, empresa: string, opcionales: stri
     .map(({ clave }) => `${empresa}: la guía de Inicio no tiene hecho el paso ${clave}.`);
 }
 
+function opcionalesDe({ empleados }: CuentaDeDemo, empresa: number): string[] {
+  const alguienMas = empleados.some(({ empresas }) => empresas.includes(empresa));
+  return alguienMas ? OPCIONALES : [...OPCIONALES, ...DE_QUIEN_TRABAJA_SOLA];
+}
+
 async function faltantesDe(cuenta: CuentaDeDemo, sesiones: SesionesDeDemo): Promise<string[]> {
   const dueno = await sesiones.de(cuenta.propietario.usuario);
-  const opcionales = cuenta.empleados.length > 0 ? OPCIONALES : [...OPCIONALES, ...DE_QUIEN_TRABAJA_SOLA];
   const lista: string[] = [];
-  for (const { nombre } of cuenta.empresas) {
+  for (const [i, { nombre }] of cuenta.empresas.entries()) {
+    const opcionales = opcionalesDe(cuenta, i);
     lista.push(...(await enPaso(cuenta.nombre, `guía de ${nombre}`, () => faltantes(dueno, nombre, opcionales))));
   }
   return lista;

@@ -1,12 +1,18 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import '../../core/contratos/contabilidad.contratos.js';
 import '../../core/contratos/empresas.contratos.js';
+import '../../core/contratos/inventarios-produccion.contratos.js';
 import '../../core/contratos/produccion-reportes.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import type { PeriodoDeReporte } from '../aplicacion/puertos/consultas-de-reportes.js';
-import type { DatosAjenosDeReportes } from '../aplicacion/puertos/datos-ajenos-de-reportes.js';
+import type { DatosAjenosDeReportes, RenglonDeReporte } from '../aplicacion/puertos/datos-ajenos-de-reportes.js';
 
 export class DatosAjenosDeReportesEnMediador implements DatosAjenosDeReportes {
+  async medir(operador: Operador, renglones: RenglonDeReporte[]) {
+    const datos = { renglones, aceptarInactivos: true };
+    return (await mediador.enviar(operador, 'inventarios.medir_renglones', datos)).renglones;
+  }
+
   async ventas(operador: Operador, { desde, hasta }: PeriodoDeReporte, articuloIds: string[]) {
     const datos = { desde, hasta, articuloIds };
     const [respuesta] = await mediador.preguntarATodos(operador, 'produccion.ventas_de_articulos', datos);

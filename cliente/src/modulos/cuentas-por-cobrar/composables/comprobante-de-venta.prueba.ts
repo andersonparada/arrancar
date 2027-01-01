@@ -175,3 +175,13 @@ describe('el comprobante de un precio escrito', () => {
     expect(texto).not.toContain('31.75');
   });
 });
+
+describe('el comprobante de una venta por monto', () => {
+  it('lo dice cuando cantidad por precio no da justo el total', () => {
+    const lineas = [{ ...venta.lineas[0]!, cantidad: '0.1667', porMonto: true }];
+    const texto = textoDelComprobante({ ...datos, venta: { ...venta, lineas } }, formato).join('\n');
+
+    expect(texto).toContain('(vendido por monto)');
+    expect(textoDelComprobante(datos, formato).join('\n')).not.toContain('por monto');
+  });
+});

@@ -98,6 +98,12 @@ export const NOMBRES_EN_PANTALLA: Readonly<Record<string, readonly string[]>> = 
   'produccion/componentes/lotes/LoteGuardado.vue': ['Aprobar ahora'],
   'produccion/componentes/costos/CostosPendientes.vue': ['Poner al día'],
   'inventarios/paginas/ListaDeMovimientos.vue': ['Costo adicional'],
+  'inventarios/paginas/ListaDeConteos.vue': ['Abrir inventario físico'],
+  'inventarios/componentes/conteos/VentanaDeNuevoConteo.vue': ['Bodega', 'Categoría', 'Abrir y empezar a contar'],
+  'inventarios/componentes/conteos/PanelDeLectura.vue': ['Anotar'],
+  'inventarios/paginas/PantallaDeConteo.vue': ['Cerrar'],
+  'inventarios/componentes/conteos/VentanaDeCierreDeConteo.vue': ['Cerrar el inventario'],
+  'inventarios/paginas/FichaDeAjuste.vue': ['Aprobar'],
   'inventarios/componentes/costos-adicionales/CamposDeCostoAdicional.vue': [
     ...['Monto (Q)', 'Otro documento (DUCA, póliza)', 'Documento que lo respalda'],
   ],

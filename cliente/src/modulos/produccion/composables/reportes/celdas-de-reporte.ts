@@ -19,6 +19,15 @@ export function textoDeCelda({ tipo }: ColumnaDeReporte, celda: CeldaDeReporte |
 
 export const esNumerica = ({ tipo }: ColumnaDeReporte): boolean => !['texto', 'fecha', 'mes'].includes(tipo);
 
+/** Para que las frases no se partan palabra por palabra al deslizar la tabla; en papel se acomodan solas. */
+const ANCHOS: Record<string, string> = {
+  receta: 'min-w-40 print:min-w-0',
+  medida: 'min-w-40 print:min-w-0',
+  resultado: 'whitespace-nowrap print:whitespace-normal',
+};
+
+export const anchoDe = ({ clave }: ColumnaDeReporte): string => ANCHOS[clave] ?? '';
+
 export interface FilaDeVista {
   celdas: FilaDeReporte;
   esTotal: boolean;

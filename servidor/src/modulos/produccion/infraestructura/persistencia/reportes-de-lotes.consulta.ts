@@ -62,17 +62,23 @@ const PERDIDO = sql`coalesce((select -sum(m.costo_total) from produccion.perdida
     join inventarios.movimientos m on m.documento_id = d.id and m.vigente
    where p.orden_id = o.id), 0)`;
 
+/** Con varios productos no se prorratea; si no salió nada (se perdió todo), nada debió costar. */
+const ESPERADO = sql`case when o.rinde = 'varios'
+    and not exists (select 1 from produccion.productos_de_orden q where q.orden_id = o.id)
+    then 0 else coalesce(o.costo_esperado, 0) end`;
+
 export async function lotesHechos(periodo: PeriodoDeReporte): Promise<LoteHecho[]> {
   const filas = await filasDe<Record<string, unknown>>(sql`
-    select o.numero, o.fecha::text as fecha, a.nombre as producto, u.nombre as unidad,
-      o.cantidad_preparada::text as preparada, o.cantidad_producida::text as buenos, o.cantidad_danada::text as danados,
-      coalesce(o.costo_esperado, 0)::text as esperado, o.costo_total::text as real, ${PERDIDO}::text as perdido
+    select o.numero, o.fecha::text as fecha, coalesce(a.nombre, r.nombre) as producto, u.nombre as unidad,
+      o.rinde, o.cantidad_preparada::text as preparada, o.cantidad_producida::text as buenos,
+      o.cantidad_danada::text as danados, o.costo_total::text as real, ${PERDIDO}::text as perdido,
+      ${ESPERADO}::text as esperado
       from produccion.ordenes o
       join produccion.versiones v on v.id = o.version_id
       join produccion.recetas r on r.id = v.receta_id
-      join inventarios.articulos a on a.id = r.articulo_id
+      left join inventarios.articulos a on a.id = r.articulo_id
       join inventarios.unidades u on u.id = v.unidad_id
-     where ${terminadosEn(periodo)} and o.rinde = 'un_producto'
+     where ${terminadosEn(periodo)}
      order by o.fecha, o.anio, o.numero`);
   return filas.map(({ esperado, real, perdido, ...fila }) => ({
     ...(fila as unknown as LoteHecho),
@@ -90,17 +96,11 @@ export async function ingredientesGastados(periodo: PeriodoDeReporte): Promise<I
       join produccion.ordenes o on o.id = c.orden_id
       join inventarios.articulos a on a.id = c.articulo_id
       join inventarios.unidades u on u.id = c.unidad_id
-     where ${terminadosEn(periodo)} and o.rinde = 'un_producto'
+     where ${terminadosEn(periodo)}
      group by a.id, a.nombre, u.nombre
      order by a.nombre`);
   return filas.map(({ costo, ...fila }) => ({
     ...(fila as unknown as Omit<IngredienteGastado, 'costoCentavos'>),
     costoCentavos: aCentavos(costo!),
   }));
-}
-
-export async function hayLotesDeVarios(periodo: PeriodoDeReporte): Promise<boolean> {
-  const filas = await filasDe<{ hay: boolean }>(sql`
-    select exists (select 1 from produccion.ordenes o where ${terminadosEn(periodo)} and o.rinde = 'varios') as hay`);
-  return filas[0]!.hay;
 }

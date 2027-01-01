@@ -132,6 +132,7 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas, ListaDeVenta
       precioUnitario: fila.precioUnitario,
       precioDeReferencia: fila.precioPactado ? null : fila.precioDeReferencia,
       precioPactado: fila.precioPactado,
+      porMonto: fila.importePorMonto !== null,
       descuento: fila.descuento,
       total: fila.total,
       claseFiscal: fila.claseFiscal,

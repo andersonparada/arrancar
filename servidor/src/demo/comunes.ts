@@ -22,3 +22,10 @@ export interface Hecho<Contexto> {
 
 export const enOrdenDeFecha = <Contexto>(hechos: Hecho<Contexto>[]): Hecho<Contexto>[] =>
   [...hechos].sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+/** Para quien entra a varias empresas: deja activa la que lleva ese nombre. */
+export async function entrarEn(cliente: ClienteDeDemo, empresa: string): Promise<void> {
+  const empresas = await cliente.get<{ id: string; nombre: string }[]>('/api/empresas');
+  const empresaId = empresas.find(({ nombre }) => nombre === empresa)!.id;
+  await cliente.put('/api/sesion/empresa-activa', { empresaId });
+}

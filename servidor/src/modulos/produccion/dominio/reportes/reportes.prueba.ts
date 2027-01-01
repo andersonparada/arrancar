@@ -47,6 +47,7 @@ describe('costo y margen (caso C)', () => {
 });
 
 const loteA1 = {
+  rinde: 'un_producto' as const,
   ...{ numero: 1, fecha: '2026-12-28', producto: 'Mermelada', unidad: 'Unidad' },
   ...{ preparada: '100.0000', buenos: '98.0000', danados: '0.0000' },
   ...{ esperadoCentavos: 130_000, realCentavos: 134_000, perdidoCentavos: 0 },

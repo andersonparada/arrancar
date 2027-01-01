@@ -118,3 +118,15 @@ export const AUXILIAR_DE_LA_OFICINA = [
   'libro-de-ventas.libro.ver',
   'libro-de-ventas.retenciones.ver',
 ];
+
+/** Quien corta en la carnicería: anota los despieces, sin ver costos. */
+export const CORTE = de('produccion.ordenes', 'ver', 'crear');
+
+/** La cajera de la carnicería: el mostrador y los conteos de vitrina, sin ver costos. */
+export const CAJERA_DE_CARNICERIA = [
+  ...CAJERA,
+  ...de('inventarios.conteos', 'ver', 'crear', 'contar', 'cerrar'),
+  'inventarios.bodegas.ver',
+  'inventarios.categorias.ver',
+  'inventarios.articulos.ver',
+];

@@ -9395,3 +9395,19 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   anular planillas, pagos, abonos, deudas, declaraciones y lo demás que la apertura traía asienta su contraria. Migración
   de Planilla `0239`. Antes de unir: revisar la demo y que el contador relea A-1 y A-2. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-p hecho».
+- **2026-12-31 · PRO-8F-A (rendimiento de los lotes de varios productos).** Reporte nuevo «Rendimiento de los lotes» con
+  su Excel: lo que entró, lo que salió de cada producto, la merma y lo normal de la receta contra lo real, por lote, por
+  receta y por producto. Cuadra con el kardex y con la ficha del lote, y no suma libras con litros. «Esperado contra
+  real» ya incluye esos lotes. Sin migraciones ni permisos nuevos. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.6.
+- **2026-12-31 · PRO-8F-B (pantalla del rendimiento).** El reporte dice arriba qué lotes rindieron menos de lo normal y
+  lleva a su ficha; filtro por receta, tarjetas en el celular, impresión y Excel, enlazado con «Esperado contra real».
+  El resultado frente a lo normal lo decide el servidor con las mismas tolerancias que al anotar el lote (menos del 1 %
+  es lo normal). De los restos de PRO-8g y PRO-9: «faltan 20.5 litros», «vendido por monto», «Recibirla en la bodega»
+  solo si queda algo y sin la nota repetida. Sin migraciones ni permisos. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.7.
+- **2026-12-31 (EJ-CARNICERIA)**: la Carnicería El Potrerito de ejemplo queda en la misma cuenta que la quesería y se
+  carga con `demo:cargar -- --carniceria`: canales de res y de cerdo, despieces sin ver costos, ventas por libra y por
+  monto, dos conteos de vitrina con la merma normal separada por un dictamen de ejemplo (dice que no sirve ante la SAT)
+  y su exceso como faltante, y aprobación por otra persona. Las tres empresas de la demo y la quesería no cambian. Sin
+  migraciones ni permisos. Detalle en `docs/modulos/diseno-empresas-de-ejemplo.md`, fila EJ-CARNICERIA.

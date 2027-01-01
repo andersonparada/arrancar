@@ -2,8 +2,9 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import type { ClienteDeDemo } from '../cliente.js';
+import { entrarEn } from '../comunes.js';
 import { COSTOS_CON_FLETE, COSTOS_DEL_CASO_F } from './comprobar.js';
-import { CASO_F, FLETE, QUESO_DANADO, RECETA, VENTA_POR_MONTO } from './datos.js';
+import { CASO_F, EMPRESA_DE_LA_QUESERIA, FLETE, QUESO_DANADO, RECETA, VENTA_POR_MONTO } from './datos.js';
 import { articulosDeLaQueseria, tinasAnotadas } from './lecturas.js';
 import { lotesPorVencer, type LoteConExistencia } from './lotes.js';
 
@@ -70,6 +71,7 @@ async function elFlete(duena: ClienteDeDemo, fecha: string): Promise<void> {
 }
 
 export async function hacerEnVivo(duena: ClienteDeDemo, dia: string): Promise<void> {
+  await entrarEn(duena, EMPRESA_DE_LA_QUESERIA);
   await laTina(duena, dia);
   expect((await tinasAnotadas(duena)).at(-1)!.costos).toEqual(COSTOS_DEL_CASO_F);
   await laVentaPorMonto(duena);

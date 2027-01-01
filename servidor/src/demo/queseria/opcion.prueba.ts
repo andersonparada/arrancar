@@ -47,3 +47,35 @@ describe('con --queseria', () => {
     expect(cuenta!.modulos).toEqual(expect.arrayContaining(['libro-de-compras', 'cuentas-por-pagar']));
   });
 });
+
+describe('con --carniceria', () => {
+  const conCarniceria = { ...conOpcion, conCarniceria: true as const };
+  const [cuenta] = cuentasDeLaCarga(true, true).slice(-1);
+
+  it('suma al final la carga y la hoja de la carnicería, sin quitar la quesería', () => {
+    expect(cuentasDeLaCarga(true, true).map(({ nombre }) => nombre)).toEqual([...TRES, POTRERITO]);
+    expect(nombresDe(cargasDeEmpresas(conCarniceria))).toEqual([
+      ...['comercio', 'finca', 'oficina', 'queseria', 'carniceria'],
+    ]);
+    expect(nombresDe(seccionesDeLaHoja(conCarniceria))).toEqual([
+      ...['finca', 'comercio', 'oficina', 'queseria', 'carniceria'],
+    ]);
+  });
+
+  it('es la misma cuenta, con la quesería igual y tres personas en la carnicería', () => {
+    const [soloQueseria] = cuentasDeLaCarga(true).slice(-1);
+    expect(cuenta!.modulos).toEqual(soloQueseria!.modulos);
+    expect(cuenta!.empresas[0]).toEqual(soloQueseria!.empresas[0]);
+    expect(cuenta!.empresas.map(({ nombre }) => nombre)).toEqual([
+      ...['Quesería El Potrerito (ejemplo)', 'Carnicería El Potrerito (ejemplo)'],
+    ]);
+    expect(cuenta!.empresas[1]!.fiscal.regimenIva).toBe('general');
+    expect(cuenta!.empresas[1]!.direccion).toContain('Precios y rendimientos de ejemplo');
+    expect(cuenta!.empleados.map(({ empresas }) => empresas)).toEqual([[1], [1], [1]]);
+  });
+
+  it('quien corta y la cajera no ven costos', () => {
+    const [, corte, cajera] = cuenta!.roles;
+    expect([...corte!.permisos, ...cajera!.permisos].filter((permiso) => permiso.includes('costos'))).toEqual([]);
+  });
+});

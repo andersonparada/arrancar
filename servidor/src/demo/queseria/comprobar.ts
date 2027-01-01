@@ -3,6 +3,7 @@ import { aCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
 import type { CalendarioDeLaDemo } from '../calendario.js';
 import type { ClienteDeDemo } from '../cliente.js';
 import { Diferencias, sumar } from '../comparar.js';
+import { entrarEn } from '../comunes.js';
 import { saldosPorDia } from '../cuadres.js';
 import * as leer from '../lecturas.js';
 import { enPaso } from '../paso.js';
@@ -71,6 +72,8 @@ export async function comprobarQueseria(duena: ClienteDeDemo, calendario: Calend
   const plan = planDeLaQueseria(calendario);
   const d = new Diferencias(EMPRESA_DE_LA_QUESERIA);
   const contexto = { duena, plan, cifras: cifrasDeLaQueseria(plan), d };
+  // Con la carnicería en la misma cuenta, la dueña puede venir de la otra empresa.
+  await entrarEn(duena, EMPRESA_DE_LA_QUESERIA);
   const revisiones = [comprobarCostos, comprobarInventario, comprobarDinero, comprobarElCierre];
   for (const revisar of revisiones) {
     await enPaso(EMPRESA_DE_LA_QUESERIA, revisar.name, () => revisar(contexto));
