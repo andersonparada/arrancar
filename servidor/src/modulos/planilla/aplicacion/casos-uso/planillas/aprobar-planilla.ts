@@ -50,7 +50,7 @@ export class AprobarPlanilla {
    * `planilla.planilla_aprobada` dentro de la misma transacción. Avisa (`retencion_sin_beneficiario`) de lo retenido sin
    * beneficiario, sin bloquear.
    * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado, PrestacionPorRecalcular, VacacionesPorRecalcular, ComplementoSinSueldoPagado, AsuetosCambiadosDesdeElCalculo, MotivoDePrestacionDeMasRequerido,
-   *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido, MotivoSinDocumentoRequerido, LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido o MotivoSinIgssRequerido.
+   *   IntervinienteNoPuedeAprobar, PeriodoAnteriorAlInicio, MotivoBajoMinimoRequerido, MotivoSinDocumentoRequerido, LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido o MotivoSinIgssRequerido.
    */
   ejecutar(
     operador: Operador,
@@ -109,6 +109,8 @@ export class AprobarPlanilla {
    */
   private async exigirAprobable(operador: Operador, planilla: Planilla, vista: VistaDeMontos): Promise<void> {
     planilla.exigirCalculada();
+    // Un borrador pudo crearse antes de fijar o mover el inicio de la empresa.
+    await this.dependencias.desdeElInicio.exigir(operador, planilla.instantanea());
     await this.dependencias.asuetos.exigirAlDia(planilla.instantanea());
     await exigirPrestacionCerrada(this.dependencias, operador, planilla.instantanea());
     await this.dependencias.loPagado.bloquearPersonas(planilla.id.valor);

@@ -22,6 +22,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.condonaciones_sin_planilla(date,date)',
   'planilla.contar_documentos_repetidos(text,text,text,uuid)',
   'planilla.contar_saldos_iniciales_desde(date)',
+  'planilla.planillas_aprobadas_antes_de(date)',
   'planilla.contar_saldos_y_faltantes(date)',
   'planilla.costo_estimado_de_labores(uuid,date,date,boolean)',
   'planilla.cruces_del_goce(uuid,date,date)',

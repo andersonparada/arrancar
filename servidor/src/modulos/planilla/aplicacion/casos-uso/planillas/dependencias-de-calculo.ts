@@ -1,4 +1,5 @@
 import type { CostoEnCultivos } from '../../puertos/costo-en-cultivos.js';
+import type { PeriodosDesdeElInicio } from '../../periodos-desde-el-inicio.js';
 import type { RetencionesDeLaPlanilla } from '../../puertos/puertos-de-retenciones-de-la-planilla.js';
 import type { DependenciasDeRemedida } from './retenciones-al-aprobar.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
@@ -41,6 +42,8 @@ import type { DependenciasDePlanillas } from './dependencias-de-planillas.js';
 
 /** Lo que usan los casos de uso que calculan, ajustan, aprueban y anulan una planilla. */
 export interface DependenciasDeCalculo extends DependenciasDePlanillas {
+  /** Que no se cree ni se apruebe una planilla de antes del inicio de la empresa (CT-ORI-p). */
+  desdeElInicio: Pick<PeriodosDesdeElInicio, 'exigir'>;
   calculador: CalculadorDeLaPlanilla;
   /** A qué tarjetas y destinos va cada línea de cada recibo (PL-11a). */
   repartidor: RepartidorDeCostos;

@@ -17,6 +17,7 @@ import { RUTA_DE_PAGOS_DE_RETENCIONES as PAGOS, pagarPorApi } from './planilla-r
 import { HOY } from './soporte/escenario-de-documentos.js';
 
 const entorno = usarEntornoApi();
+/** La contabilidad empieza después que la empresa: lo aprobado antes de ella queda recogido. */
 const INICIO = '2026-05-01';
 let base: RetencionContable;
 let semana = 1;
@@ -27,7 +28,10 @@ const apagar = async (modulo: string) => {
 };
 
 beforeAll(async () => {
-  base = await prepararRetencionContable(entorno, 'Retenciones sin banco', { inicio: INICIO });
+  base = await prepararRetencionContable(entorno, 'Retenciones sin banco', {
+    inicio: INICIO,
+    inicioDeLaEmpresa: '2026-01-01',
+  });
   await apagar('bancos');
 });
 

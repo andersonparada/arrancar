@@ -127,6 +127,17 @@ export function avisoDeLaPrimera(edicion: EdicionDePlanillaNueva): string | null
   return `Es la primera planilla de este grupo y la empresa empezó el ${formatearFecha(inicioDeLaEmpresa)}. Si falta pagar días de antes, escriba en «Del» el día en que empieza ese período.`;
 }
 
+/** Con el inicio a mitad de mes, la primera planilla no trae lo que se pagó fuera antes de ese día. */
+export function avisoDelMesPartido({
+  hasta,
+  inicioDeLaEmpresa,
+  primeraDelGrupo,
+}: EdicionDePlanillaNueva): string | null {
+  if (!primeraDelGrupo || !inicioDeLaEmpresa || inicioDeLaEmpresa.endsWith('-01')) return null;
+  if (hasta.slice(0, 7) !== inicioDeLaEmpresa.slice(0, 7)) return null;
+  return 'La declaración del IGSS y el ISR de este mes se completan con lo pagado fuera de Arrancar.';
+}
+
 const primerDiaDelMes = (fecha: string): string => (fecha ? `${fecha.slice(0, 7)}-01` : '');
 
 /**

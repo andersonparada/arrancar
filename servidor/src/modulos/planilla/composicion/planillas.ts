@@ -8,6 +8,7 @@ import { LaboresEnCultivosPorMediador } from '../infraestructura/labores-en-cult
 import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
 import { deLosDias } from './dias-sin-anotar.js';
+import { periodosDesdeElInicio } from './periodos-desde-el-inicio.js';
 import { VerRevisionDeLaPlanilla } from '../aplicacion/casos-uso/planillas/ver-revision-de-la-planilla.js';
 import { rutasDeRevisionDeLaPlanilla } from '../http/revision-de-la-planilla.rutas.js';
 import { ConsultarJornadasDeLaPlanilla } from '../aplicacion/casos-uso/planillas/consultar-jornadas-de-la-planilla.js';
@@ -177,7 +178,7 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
   const politicas = new PoliticasDeLaPlanillaEnConfiguracion();
   return {
     ...compartidas,
-    planillas,
+    ...{ planillas, desdeElInicio: periodosDesdeElInicio() },
     grupos,
     consultas: new ConsultasDePlanillasDrizzle(),
     comisionesGuardadas: new LectorDeComisionesGuardadasDrizzle(),
