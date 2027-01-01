@@ -4,7 +4,7 @@ import { fechaDeAplicacion, type AvisoDeCorreccion } from '../../../dominio/corr
 import { LoteNoSePuedeCorregir } from '../../../dominio/errores-de-correccion.js';
 import type { CorreccionGuardada, LoteCorregible } from '../../puertos/repositorio-de-correcciones.js';
 import { avisosDeLaCorreccion } from './avisos-de-correccion.js';
-import { CalculadoraDeCorrecciones, type LineaCalculada } from './calcular-correccion.js';
+import { CalculadoraDeCorrecciones, cambiaAlgo, type LineaCalculada } from './calcular-correccion.js';
 import type { DependenciasDeCorrecciones } from './dependencias-de-correcciones.js';
 
 export interface PorRevisar {
@@ -52,7 +52,7 @@ export class RevisorDeCorrecciones {
         .filter((l) => l.diferencia !== 0n)
         .map((l) => ({ articuloId: l.articuloId, sentido: l.diferencia > 0n ? 1 : -1 })),
       ...{ ajustesDelLote: lote.ajusteIds, bloquear },
-      entradasConCambioDeCosto: lineas.filter((l) => l.costoNuevo !== l.costo).map((l) => l.producto.movimientoId),
+      entradasConCambioDeCosto: lineas.filter(cambiaAlgo).map((l) => l.producto.movimientoId),
     });
     const hoy = await this.dependencias.reloj.hoy(operador);
     const fecha = await this.fechaDe(operador, lote, hoy);

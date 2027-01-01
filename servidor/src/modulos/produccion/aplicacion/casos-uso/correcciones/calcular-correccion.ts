@@ -14,6 +14,9 @@ export interface LineaCalculada extends ProductoCorregido {
   buenaNueva: string;
 }
 
+/** Cambia su cantidad o su costo (con la misma cantidad, la parte es la diferencia de costos). */
+export const cambiaAlgo = (linea: LineaCalculada) => linea.diferencia !== 0n || linea.parte !== 0;
+
 /** @throws CorreccionMalEscrita si algo pedido no es del lote, se repite o no queda mayor que cero. */
 function cantidadesPedidas(lote: LoteCorregible, pedidas: readonly { articuloId: string; cantidadCorrecta: string }[]) {
   const porArticulo = new Map(pedidas.map((p) => [p.articuloId, p.cantidadCorrecta]));

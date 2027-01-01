@@ -48,6 +48,21 @@ async function pedida(ordenId: string, articuloId: string, cantidadCorrecta: str
   return respuesta.cuerpo.id;
 }
 
+/** Un faltante de `cantidad` aprobado; al llamar lo que devuelve, se anota su factura. */
+async function faltante(articuloId: string, cantidad: string, loteId?: string) {
+  const lineas = [{ articuloId, cantidad: `-${cantidad}`, loteId }];
+  const registrado = await registrarAjuste(dueno(), { bodegaId: h.e.bodegaId, fecha: '2026-12-29', lineas });
+  const aprobado = await aprobarAjuste(h.aprobador, registrado.cuerpo.id);
+  expect(aprobado.estado, JSON.stringify(aprobado.cuerpo)).toBe(200);
+  return async () => {
+    const facturado = await dueno().put(`${AJUSTES}/${registrado.cuerpo.id}/factura`, {
+      ...{ serieFel: 'A', numeroFel: '123', autorizacionFel: randomUUID(), motivo: null },
+      lineas: aprobado.cuerpo.lineas.map((l: { id: string }) => l.id),
+    });
+    expect(facturado.estado, JSON.stringify(facturado.cuerpo)).toBe(200);
+  };
+}
+
 async function aprobar(id: string) {
   const { huella } = await ficha(dueno(), id);
   const confirmaciones = { errorDePeso: true, noEsLaMismaDiferencia: true };
@@ -80,18 +95,11 @@ describe('lo que ve quien aprueba', () => {
 
   it('un faltante pendiente de factura no avisa; ya facturado, sí (J7)', async () => {
     orden = await loteUsado();
-    const lineas = [{ articuloId: d.ids.lomos!, cantidad: '-2' }];
-    const registrado = await registrarAjuste(dueno(), { bodegaId: h.e.bodegaId, fecha: '2026-12-29', lineas });
-    const aprobado = await aprobarAjuste(h.aprobador, registrado.cuerpo.id);
-    expect(aprobado.estado, JSON.stringify(aprobado.cuerpo)).toBe(200);
+    const facturar = await faltante(d.ids.lomos!, '2');
     id = await pedida(orden.id, d.ids.lomos!, '40');
     expect(codigos(await ficha(dueno(), id))).not.toContain('salida_facturada');
 
-    const facturado = await dueno().put(`${AJUSTES}/${registrado.cuerpo.id}/factura`, {
-      ...{ serieFel: 'A', numeroFel: '123', autorizacionFel: randomUUID(), motivo: null },
-      lineas: aprobado.cuerpo.lineas.map((l: { id: string }) => l.id),
-    });
-    expect(facturado.estado, JSON.stringify(facturado.cuerpo)).toBe(200);
+    await facturar();
     const { avisos } = await ficha(dueno(), id);
 
     expect(avisos.find((a: { codigo: string }) => a.codigo === 'salida_facturada')?.texto).toContain(
@@ -124,6 +132,22 @@ describe('lo que ve quien aprueba', () => {
       ...{ cantidadOriginal: `${PESOS.lomos}.0000`, cantidadAnterior: '40.0000', cantidadCorrecta: '38.0000' },
     });
     expect((await ficha(dueno(), id)).correccionesAnteriores).toBe(0);
+  });
+});
+
+describe('un lote de un solo producto', () => {
+  it('con un faltante ya facturado avisa, aunque el costo total del lote no cambie (J7)', async () => {
+    const m = await prepararMermelada(h.e);
+    const orden = (await anotar(cortador, loteDeUno(h.e, m))).orden;
+    const [delLote] = await comoPropietario<{ id: string }>('select id from inventarios.lotes where articulo_id = $1', [
+      m.producto,
+    ]);
+    const facturar = await faltante(m.producto, '10', delLote!.id);
+    await facturar();
+
+    const id = await pedida(orden.id, m.producto, '90');
+
+    expect(codigos(await ficha(dueno(), id))).toContain('salida_facturada');
   });
 });
 

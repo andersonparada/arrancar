@@ -3,7 +3,7 @@ import type { DatosDePesoCorregido } from '../../../../core/contratos/produccion
 import type { PedidoDeAprobacion } from '../../dto/correccion.dto.js';
 import type { InventarioParaCorrecciones } from '../../puertos/entorno-de-correcciones.js';
 import type { CorreccionGuardada, LoteCorregible, RenglonAplicado } from '../../puertos/repositorio-de-correcciones.js';
-import type { LineaCalculada } from './calcular-correccion.js';
+import { cambiaAlgo, type LineaCalculada } from './calcular-correccion.js';
 import { deCantidadConSigno } from './pedir-correccion.js';
 import type { Revision } from './revisar-correccion.js';
 
@@ -14,8 +14,6 @@ export interface Aplicada {
   pedido: PedidoDeAprobacion;
   marcas: { aprobadaPorElDueno: boolean; autoaprobada: boolean; boletaEraObligatoria: boolean };
 }
-
-const cambiaAlgo = (linea: LineaCalculada) => linea.diferencia !== 0n || linea.parte !== 0;
 
 /** El documento único del kardex: las cantidades a costo fijo y el valor que hace que el total no cambie. */
 export function aplicarEnInventarios(

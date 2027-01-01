@@ -18,7 +18,7 @@ const lote: LoteCorregible = {
 };
 
 /** El mes del lote sigue abierto: la corrección lleva la fecha del lote. */
-function revisorCon(hoy: string) {
+function revisorCon(hoy: string, pedidos: { entradasConCambioDeCosto?: string[] }[] = []) {
   const dependencias = {
     inventario: {
       medir: async (_operador: unknown, renglones: { cantidad: string }[]) =>
@@ -26,7 +26,10 @@ function revisorCon(hoy: string) {
     },
     ordenes: { obtener: async () => null },
     deCorrecciones: {
-      revisarConteos: async () => ({ conteosAnulados: [], articulosConAjustes: [], articulosYaFacturados: [] }),
+      revisarConteos: async (_operador: unknown, pedido: { entradasConCambioDeCosto?: string[] }) => {
+        pedidos.push(pedido);
+        return { conteosAnulados: [], articulosConAjustes: [], articulosYaFacturados: [] };
+      },
     },
     fechas: { primerDiaAbierto: async () => null },
     reloj: new RelojFijo(hoy),
@@ -34,8 +37,8 @@ function revisorCon(hoy: string) {
   return new RevisorDeCorrecciones(dependencias as unknown as DependenciasDeCorrecciones);
 }
 
-const revisar = (hoy: string) =>
-  revisorCon(hoy).revisar(operadorDePrueba(), {
+const revisar = (hoy: string, pedidos?: { entradasConCambioDeCosto?: string[] }[]) =>
+  revisorCon(hoy, pedidos).revisar(operadorDePrueba(), {
     ...{ lote, pedidas: [{ articuloId: 'lomos', cantidadCorrecta: '45' }] },
     ...{ boletaArchivoId: 'boleta', bloquear: false },
   });
@@ -52,5 +55,15 @@ describe('el corte semestral al revisar con el mes abierto (J12)', () => {
     const revision = await revisar('2026-12-30');
 
     expect(revision.avisos.map((a) => a.codigo)).not.toContain('corte_semestral');
+  });
+});
+
+describe('las facturas al revisar (J7)', () => {
+  it('con un solo producto revisa su entrada: el costo total no cambia, pero sí el de la libra', async () => {
+    const pedidos: { entradasConCambioDeCosto?: string[] }[] = [];
+
+    await revisar('2026-12-30', pedidos);
+
+    expect(pedidos[0]!.entradasConCambioDeCosto).toEqual(['movimiento']);
   });
 });
