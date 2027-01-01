@@ -37,4 +37,15 @@ describe('factura de otro mes', () => {
     expect(notaDelLibro(tarde, '2026-12-01')).toContain('se declara allí');
     expect(notaDelCuadre(tarde, '2026-11-01')).toContain('salió en 12/2026');
   });
+
+  it('con montos distintos usa el de la SAT para lo que sobra y dice los dos', () => {
+    const distinta = { ...rechazada, ivaEnLaSat: 72_000 };
+
+    expect(notaDelCuadre(distinta, '2026-12-01')).toContain('Sobra IVA Q720.00 en la SAT');
+    expect(notaDelCuadre(distinta, '2026-11-01')).toContain('Falta IVA Q12.00');
+    for (const periodo of ['2026-11-01', '2026-12-01']) {
+      expect(notaDelCuadre(distinta, periodo)).toContain('lleva IVA Q720.00 y en el libro Q12.00');
+    }
+    expect(notaDelCuadre({ ...rechazada, ivaEnLaSat: 1200 }, '2026-12-01')).not.toContain('revise los montos');
+  });
 });

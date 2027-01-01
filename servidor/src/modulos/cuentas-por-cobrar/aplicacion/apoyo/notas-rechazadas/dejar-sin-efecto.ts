@@ -43,18 +43,19 @@ async function soltarLoCobrado(
 /**
  * La nota de débito que no va a tener documento: se quitan el cargo, la base y el IVA. Nunca se quita el IVA y se deja
  * el cobro.
+ * @returns la autorización gastada y lo que el Libro deja por revisar.
  */
 export async function dejarSinEfectoElCobro(
   dependencias: DependenciasDeNotasRechazadas,
   operador: Operador,
   pedido: CobroPorDejarSinEfecto,
-): Promise<string | null> {
+): Promise<{ autorizadorId: string | null; avisos: string[] }> {
   const autorizadorId = await segundaPersona(dependencias, operador, pedido);
   await soltarLoCobrado(dependencias, operador, pedido);
   const { nota, motivo } = pedido;
-  await dependencias.libro.anular(operador, {
+  const { avisos } = await dependencias.libro.anular(operador, {
     ...{ documentoId: nota.documentoDeLibroId, causa: 'rechazada_por_la_sat', motivo },
     ...{ fechaDeAnulacion: null, motivoDelMesDeclarado: motivo },
   });
-  return autorizadorId;
+  return { autorizadorId, avisos };
 }

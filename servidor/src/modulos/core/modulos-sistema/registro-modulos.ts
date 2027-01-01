@@ -193,6 +193,16 @@ export class RegistroModulos {
     }
   }
 
+  /** Lo que los módulos instalados avisan, con los datos de la cuenta, sobre apagar `clave`. */
+  async avisosDeDatosAlDesactivar(clave: string, cuentaId: string): Promise<string[]> {
+    const avisos: string[] = [];
+    for (const modulo of this.listar()) {
+      const aviso = await modulo.avisosAlDesactivar?.[clave]?.(cuentaId);
+      if (aviso) avisos.push(aviso);
+    }
+    return avisos;
+  }
+
   private ofrecidos<T extends RequisitoDeModulos>(
     clavesModulos: Iterable<string>,
     de: (modulo: DefinicionModulo) => readonly T[],

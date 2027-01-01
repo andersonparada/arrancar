@@ -26,9 +26,12 @@ export interface NotaRechazadaGuardada extends NotaRechazadaNueva {
   nuevaSolicitudId: string | null;
   nuevaCertificacionId: string | null;
   errorDeLaNueva: string | null;
+  /** Lo que quedó por revisar a mano al dejar de rebajar. */
+  avisos: string[];
 }
 
 export interface CambiosDeNotaRechazada {
+  avisos?: string[];
   sinRebajarEn?: Date;
   decision?: DecisionDeNotaRechazada;
   motivo?: string;

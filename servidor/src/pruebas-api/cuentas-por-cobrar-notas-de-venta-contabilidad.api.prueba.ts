@@ -32,6 +32,15 @@ const saldos = async () => {
   return leidos;
 };
 
+/** Lo que cada documento vigente del cliente tiene pendiente en la cartera. */
+async function saldosEnLaCartera(): Promise<string[]> {
+  const ruta = `/api/cuentas-por-cobrar/documentos?clienteId=${e.clienteId}&limite=200`;
+  const { elementos } = (await e.cuenta.propietario.get(ruta)).cuerpo as {
+    elementos: { id: string; clase: string; saldo: string }[];
+  };
+  return elementos.filter((d) => d.saldo !== '0.00').map((d) => `${d.clase} ${d.id} ${d.saldo}`);
+}
+
 async function pedirNota(clase: 'debito' | 'rebaja', monto: string) {
   const { conceptoSugeridoId } = (await e.cuenta.propietario.get(notasDe(ventaId))).cuerpo;
   const respuesta = await e.cuenta.propietario.post(notasDe(ventaId), {
@@ -104,6 +113,7 @@ describe('las notas de una venta certificada en la contabilidad', () => {
 
   it('rechazada también la que la reemplazó, volver a cobrar devuelve la deuda en la cartera y en la contabilidad', async () => {
     const antes = await saldos();
+    const carteraAntes = await saldosEnLaCartera();
     const notaId = await pedirNota('rebaja', '56.00');
     const ruta = `${VENTAS}/${ventaId}/notas-rechazadas`;
     await rechazarEnLaSat(e, (await certificadaDe(notaId)).id);
@@ -120,6 +130,7 @@ describe('las notas de una venta certificada en la contabilidad', () => {
     expect(decidida.estado, JSON.stringify(decidida.cuerpo)).toBe(204);
 
     expect(await saldos()).toEqual(antes);
+    expect(await saldosEnLaCartera()).toEqual(carteraAntes);
     const [abono] = await comoPropietario<{ estado: string }>(
       `select d.estado from cuentas_por_cobrar.notas_de_venta n
          join cuentas_por_cobrar.documentos d on d.id = n.documento_id where n.id = $1`,

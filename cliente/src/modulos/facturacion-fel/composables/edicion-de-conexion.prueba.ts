@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Certificador, Conexion } from '../servicios/conexiones.api';
-import { accionesDe, credencialesEscritas, edicionDe, nuevaEdicion, pasoTrasElegir } from './edicion-de-conexion';
+import {
+  accionesDe,
+  confirmacionDe,
+  credencialesEscritas,
+  edicionDe,
+  nuevaEdicion,
+  pasoTrasElegir,
+} from './edicion-de-conexion';
 
 const conLlave: Certificador = {
   clave: 'uno',
@@ -57,5 +64,13 @@ describe('asistente de conexión', () => {
 
     expect(accionesDe(detenida)).toEqual(['reanudar', 'configurar', 'retirar', 'cerrar', 'factura_de_prueba']);
     expect(accionesDe(conexion({ estado: 'cerrada', detenidaEn: '2026-12-28T15:00:00Z' }))).toEqual([]);
+  });
+});
+
+describe('la confirmación del cambio de estado', () => {
+  it('al cerrar recuerda las notas sin decidir y solo entonces', () => {
+    expect(confirmacionDe(conexion({ notasSinDecidir: 2 }), 'cerrar').mensaje).toContain('Hay 2 notas');
+    expect(confirmacionDe(conexion({ notasSinDecidir: 2 }), 'retirar').mensaje).not.toContain('nota');
+    expect(confirmacionDe(conexion(), 'cerrar').mensaje).not.toContain('nota');
   });
 });

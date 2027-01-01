@@ -791,6 +791,7 @@ un dueño de prueba. La pantalla (B7) queda pendiente.
 | **C17** (hecho en parte; FEL-17) | Restos de C11 a C16 que se pueden cerrar con el simulador, según el dictamen y las decisiones del 31/12; lo que falta está en «FEL-C17» | C16 |
 | **C18A** (hecho; FEL-18A) | La factura rechazada por la SAT de un mes anterior: mes del impuesto aparte de la emisión, sustituta sin sumar el IVA otra vez (también por fuera), anulación sin enviarla y cierre con motivo | C17 |
 | **C18B** (hecho; FEL-18B) | La nota que la SAT rechaza después de certificada (deja de rebajar, partida por regularizar, decisión con motivo, emitir otra), segunda persona en la rebaja sin devolver, aviso al declarar y los bajos de C17 | C18A |
+| **C18C** (hecho; FEL-18C) | Remates de C18A y C18B: avisos a quien decide, notas sin decidir al cerrar y apagar, conciliación con los montos de la SAT, llaves del cierre y las pruebas que faltaban | C18B |
 
 Obligatorio en C: una venta certificada deja un ingreso, un IVA y una entrada de caja; las pruebas de «Venta con factura» pasan sin tocarlas; la autorización de un trámite no sirve en otra venta.
 
@@ -1392,7 +1393,7 @@ conexión ni apagar el módulo. A quien factura por el portal o sin factura elec
 - Anular la venta rechazada con la mercadería devuelta, con la autorización de siempre y sin enviar anulación.
 - «Cerrar sin factura válida»: permiso `cuentas-por-cobrar.ventas.cerrar-sin-factura` (solo con Factura electrónica),
   motivo, constancia y otra persona; el dueño puede solo. El IVA no se quita.
-- Migraciones `libro-de-ventas` 0013, `facturacion-fel` 0010 y `cuentas-por-cobrar` 0082.
+- Migraciones `libro-de-ventas` 0013 y 0014, `facturacion-fel` 0010 y `cuentas-por-cobrar` 0082.
 
 **Decisiones al programar**
 
@@ -1462,6 +1463,40 @@ factura electrónica no le cambia nada (probado).
 - Si la nota de reemplazo también se rechaza, el aviso al declarar cuenta las dos hasta que se decidan.
 - De FEL-C17 siguen: escoger la próxima respuesta del simulador, ofrecer la ficha con el NIT o CUI de la factura y
   llenar la venta nueva al anular y facturar otra vez.
+
+#### FEL-C18C (FEL-18C): hecho (31/12/2026), servidor y pantallas
+
+Remates de lo anotado al aprobar C18A y C18B. A la empresa que factura por el portal o sin factura electrónica no le
+cambia nada: sin notas rechazadas no aparece ningún aviso ni texto nuevo.
+
+**Hecho**
+
+- La nota rechazada guarda lo que quedó por revisar (retención, mes declarado) y la ficha de la venta lo muestra, tanto
+  si dejó de rebajar sola como si fue al decidir.
+- Al cerrar la conexión la confirmación cuenta las notas sin decidir; al apagar Factura electrónica, Ventas o el Libro de
+  ventas, Plataforma lo avisa junto al aviso fijo. Ninguno de los dos impide.
+- Al declarar, una cadena con varios rechazos cuenta un documento.
+- La línea de otro mes de la conciliación usa el IVA de la SAT en «Sobra» y, si los montos difieren, dice los dos.
+- Anulada la venta, la original que la SAT aún da por vigente sale en «sin registrar».
+- `cierres_sin_factura` tiene llaves hacia `core.archivos` y `autorizaciones_de_caja`.
+- Pruebas: rechazo en un mes declarado, quién puede autorizarse solo, cartera tras el segundo rechazo y certificada
+  tarde con montos distintos.
+- Migraciones `cuentas-por-cobrar` 0084 y `facturacion-fel` 0013; sin permisos ni rutas nuevas.
+
+**Decisiones al programar**
+
+- Los avisos se guardan en la nota (no solo se devuelven al decidir): el rechazo automático no tiene a quién mostrarlos.
+- El aviso al apagar es un mecanismo general (`avisosAlDesactivar` del módulo), que solo informa.
+- En «Falta IVA» se mantiene el IVA del libro, que es lo que falta en ese mes en la SAT.
+
+**Pendientes**
+
+- Con certificador real: confirmar si la SAT puede dar por vigente una factura que rechazó y ya se sustituyó (hoy solo
+  se señala si la venta se anuló) y lo demás anotado en C18A y C18B.
+- Los avisos de retenciones al registrar la nota que reemplaza a la rechazada todavía no se muestran.
+- La auditoría del cierre no repite quién autorizó ni la constancia (están en el cierre y en la autorización).
+- La condición «rechazada sin resolver» sigue escrita en SQL y en el dominio.
+- Ver las pantallas en el navegador.
 
 ### Después: lo que abre la operación real
 

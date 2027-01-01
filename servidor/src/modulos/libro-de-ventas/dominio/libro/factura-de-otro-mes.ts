@@ -11,6 +11,8 @@ export interface FacturaDeOtroMes {
   numero: string;
   fechaEmision: string;
   iva: number;
+  /** El de la factura que vale según lo importado de la SAT; nulo o ausente si no se ha visto vigente. */
+  ivaEnLaSat?: number | null;
   sustituta: {
     serie: string;
     numero: string;
@@ -49,16 +51,25 @@ function notaSinVerificar(factura: FacturaDeOtroMes, sustituta: { serie: string;
   return `La factura ${numeroDe(factura)} fue rechazada por la SAT y la sustituta ${numeroDe(sustituta)}, anotada en ${mes(sustituta.fecha)}, no aparece vigente en lo importado de la SAT: verifíquela.`;
 }
 
+/** Con montos distintos, la nota dice los dos: la diferencia no es solo de mes. */
+function montosDistintos({ iva, ivaEnLaSat }: FacturaDeOtroMes): string {
+  if (ivaEnLaSat === null || ivaEnLaSat === undefined || ivaEnLaSat === iva) return '';
+  return ` En la SAT esa factura lleva IVA ${quetzales(ivaEnLaSat)} y en el libro ${quetzales(iva)}: revise los montos.`;
+}
+
 /** Lo que explica la diferencia con la SAT en la conciliación del `periodo`. */
 export function notaDelCuadre(factura: FacturaDeOtroMes, periodo: string): string {
   const { sustituta } = factura;
   if (sustituta && !sustituta.enLaSat) return notaSinVerificar(factura, sustituta);
   const vigente = sustituta ?? { ...factura, fecha: factura.fechaEmision };
-  const iva = quetzales(factura.iva);
+  const distintos = montosDistintos(factura);
   if (!esDelImpuesto(factura, periodo)) {
-    return `Sobra IVA ${iva} en la SAT: la factura ${numeroDe(vigente)} es de una venta cuyo IVA ya se declaró en ${mes(factura.periodo)}.`;
+    const sobra = quetzales(factura.ivaEnLaSat ?? factura.iva);
+    return `Sobra IVA ${sobra} en la SAT: la factura ${numeroDe(vigente)} es de una venta cuyo IVA ya se declaró en ${mes(factura.periodo)}.${distintos}`;
   }
-  return sustituta
+  const iva = quetzales(factura.iva);
+  const falta = sustituta
     ? `Falta IVA ${iva} en la SAT: la factura ${numeroDe(factura)} fue rechazada; la sustituta salió en ${mes(vigente.fecha)}.`
     : `Falta IVA ${iva} en la SAT de este mes: la factura ${numeroDe(factura)} salió en ${mes(vigente.fecha)}.`;
+  return falta + distintos;
 }

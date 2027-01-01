@@ -92,6 +92,24 @@ export function accionesDe(conexion: Conexion): AccionDeConexion[] {
   return [...reanudar, ...delEstado, ...prueba, ...dejar];
 }
 
+const CONFIRMACIONES: Record<CambioDeEstado, { mensaje: string; peligroso: boolean }> = {
+  activar: { mensaje: 'La conexión quedará activa, con el NIT actual de la empresa.', peligroso: false },
+  retirar: { mensaje: 'Quedará solo para consultar lo ya certificado.', peligroso: true },
+  cerrar: { mensaje: 'Se borran sus credenciales y no se puede volver a usar.', peligroso: true },
+};
+
+function avisoDeNotas(total: number): string {
+  const notas = total === 1 ? 'Hay 1 nota' : `Hay ${total} notas`;
+  return ` ${notas} que la SAT rechazó sin decidir: conviene decidir en la ficha de la venta.`;
+}
+
+/** Lo que se pregunta antes de cambiar el estado; al cerrar recuerda las notas sin decidir, sin impedirlo. */
+export function confirmacionDe({ notasSinDecidir = 0 }: Conexion, accion: CambioDeEstado) {
+  const base = CONFIRMACIONES[accion];
+  if (accion !== 'cerrar' || notasSinDecidir === 0) return base;
+  return { ...base, mensaje: `${base.mensaje}${avisoDeNotas(notasSinDecidir)}` };
+}
+
 /** Por qué está detenida una conexión, en palabras del operador. */
 export const TEXTOS_DE_DETENCION: Record<CausaDeDetencion, string> = {
   credencial: 'El certificador no aceptó la clave. Cámbiela en «Configurar y probar».',

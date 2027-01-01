@@ -15,6 +15,18 @@ export class ListarModulos {
   async ejecutar(cuentaId?: string): Promise<EstadoDeModuloDto[]> {
     const { repositorio, catalogo } = this.dependencias;
     const contratados = cuentaId ? await repositorio.modulosContratados(Identificador.desde(cuentaId)) : [];
-    return catalogo.estados(catalogo.activos(contratados));
+    const estados = catalogo.estados(catalogo.activos(contratados));
+    if (!cuentaId) return estados;
+    const conAvisos: EstadoDeModuloDto[] = [];
+    for (const estado of estados) conAvisos.push(await this.conLosAvisosDeLaCuenta(estado, cuentaId));
+    return conAvisos;
+  }
+
+  private async conLosAvisosDeLaCuenta(estado: EstadoDeModuloDto, cuentaId: string): Promise<EstadoDeModuloDto> {
+    if (!estado.activo) return estado;
+    const avisos = await this.dependencias.catalogo.avisosDeDatosAlDesactivar(estado.clave, cuentaId);
+    if (!avisos.length) return estado;
+    const fijo = estado.avisoAlDesactivar ? [estado.avisoAlDesactivar] : [];
+    return { ...estado, avisoAlDesactivar: [...avisos, ...fijo].join(' ') };
   }
 }

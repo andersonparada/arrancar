@@ -52,14 +52,14 @@ const sinRegistrarEnElMes = (periodo: string) =>
   );
 
 /**
- * La fila que no falta registrar: la rechazada que se sustituyó en otro mes, o la factura de este mes cuyo IVA es de
- * uno anterior en un documento vigente. Con montos distintos la explica solo si está enlazada a él, porque entonces sale
+ * La fila que no falta registrar, explicada por un documento vigente: la rechazada que se sustituyó en otro mes, o la
+ * factura de este mes cuyo IVA es de uno anterior. Con montos distintos la explica solo si está enlazada a él, porque entonces sale
  * en «montos distintos».
  */
 const explicadaPorOtroMes = (periodo: string) =>
-  sql`exists (select 1 from ${documentos} o where o.empresa_id = ${dteEmitidos.empresaId} and (
+  sql`exists (select 1 from ${documentos} o where o.empresa_id = ${dteEmitidos.empresaId} and o.estado = 'vigente' and (
     (o.autorizacion_fel = ${dteEmitidos.autorizacionFel} and o.sustituta_autorizacion_fel is not null)
-    or (o.estado = 'vigente' and o.periodo < ${periodo}::date
+    or (o.periodo < ${periodo}::date
       and ${dteEmitidos.autorizacionFel} in (o.autorizacion_fel, o.sustituta_autorizacion_fel)
       and (o.id = ${dteEmitidos.documentoId} or (o.total = ${dteEmitidos.total} and o.iva = ${dteEmitidos.iva})))))`;
 

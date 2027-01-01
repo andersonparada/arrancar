@@ -37,13 +37,16 @@ const SIN_RESOLVER = sql`s.estado = 'certificada' and s.aceptacion = 'rechazada'
     where otra.recurso_dueno = s.recurso_dueno and otra.documento_dueno_id = s.documento_dueno_id
       and otra.operacion = 'emitir' and otra.estado = 'certificada' and otra.aceptacion is distinct from 'rechazada')`;
 
+/** Una cadena con dos rechazos es un solo documento por resolver. */
+const CADENA = sql`(s.recurso_dueno, s.documento_dueno_id)`;
+
 async function pendientesDelMes(mes: string): Promise<PendientesDeLaSat> {
   const { rows } = await transaccionEnCurso().execute<Record<keyof PendientesDeLaSat, number>>(sql`
     select count(*) filter (where s.estado = 'certificada' and s.aceptacion = 'sin_confirmar')::int as "sinConfirmar",
-           count(*) filter (where ${SIN_RESOLVER} and not ${ES_NOTA})::int as rechazadas,
+           count(distinct ${CADENA}) filter (where ${SIN_RESOLVER} and not ${ES_NOTA})::int as rechazadas,
            count(*) filter (where ${ES_NOTA}
              and s.estado in ('pendiente', 'enviando', 'incierta', 'recibida', 'en_revision'))::int as "notasEnTramite",
-           count(*) filter (where ${SIN_RESOLVER} and ${ES_NOTA})::int as "notasSinDecidir"
+           count(distinct ${CADENA}) filter (where ${SIN_RESOLVER} and ${ES_NOTA})::int as "notasSinDecidir"
     from facturacion_fel.solicitudes s
     where s.operacion = 'emitir' and s.clase = 'documento' and s.anulado_en is null
       and to_char(s.emitido_en at time zone 'America/Guatemala', 'YYYY-MM') = ${mes}`);

@@ -19,15 +19,19 @@ const sustitutaDe = (d: Fila, enLaSat: boolean): FacturaDeOtroMes['sustituta'] =
       }
     : null;
 
-/** La sustituta aparece vigente en lo importado de la SAT. */
-const sustitutaEnLaSat = sql<boolean>`exists (select 1 from ${dteEmitidos} where ${dteEmitidos.empresaId} = ${documentos.empresaId}
-  and ${dteEmitidos.autorizacionFel} = ${documentos.sustitutaAutorizacionFel} and ${dteEmitidos.estadoSat} = 'vigente')`;
+/** Lo importado de la SAT sobre la factura que vale, si allá está vigente. */
+const vigenteEnLaSat = and(
+  eq(dteEmitidos.empresaId, documentos.empresaId),
+  eq(dteEmitidos.estadoSat, 'vigente'),
+  sql`${dteEmitidos.autorizacionFel} = coalesce(${documentos.sustitutaAutorizacionFel}, ${documentos.autorizacionFel})`,
+);
 
 /** Las vigentes que tocan el `periodo` desde un lado u otro: su IVA es de él y la factura no, o al revés. */
 export async function facturasDeOtroMes(periodo: string): Promise<FacturaDeOtroMes[]> {
   const filas = await transaccionEnCurso()
-    .select({ ...getTableColumns(documentos), sustitutaEnLaSat })
+    .select({ ...getTableColumns(documentos), ivaEnLaSat: dteEmitidos.iva })
     .from(documentos)
+    .leftJoin(dteEmitidos, vigenteEnLaSat)
     .where(
       and(
         eq(documentos.estado, 'vigente'),
@@ -41,6 +45,7 @@ export async function facturasDeOtroMes(periodo: string): Promise<FacturaDeOtroM
     .orderBy(asc(documentos.fechaEmision), asc(documentos.serie), asc(documentos.numero));
   return filas.map((d) => ({
     ...{ periodo: d.periodo, serie: d.serie, numero: d.numero, fechaEmision: d.fechaEmision },
-    ...{ iva: aCentavos(d.iva), sustituta: sustitutaDe(d, d.sustitutaEnLaSat) },
+    ...{ iva: aCentavos(d.iva), sustituta: sustitutaDe(d, d.ivaEnLaSat !== null) },
+    ivaEnLaSat: d.ivaEnLaSat === null ? null : aCentavos(d.ivaEnLaSat),
   }));
 }

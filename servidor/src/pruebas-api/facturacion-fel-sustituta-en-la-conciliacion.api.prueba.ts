@@ -5,11 +5,12 @@
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MotorDePrueba, vaciarSolicitudes } from './facturacion-fel-motor.soporte.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
-import type { VentaCertificadaEnLaSat } from './ventas-con-aceptacion.soporte.js';
+import { venderYCertificar, type VentaCertificadaEnLaSat } from './ventas-con-aceptacion.soporte.js';
 import { prepararConCertificador, type EscenarioConCertificador } from './ventas-con-certificador.soporte.js';
-import { rechazadaDelMesPasado } from './ventas-rechazada-de-otro-mes.soporte.js';
+import { MES_ANTERIOR, rechazadaDelMesPasado } from './ventas-rechazada-de-otro-mes.soporte.js';
 import { cuadreDelMes, filaDe, importar, nitDelEmisor, sustitutaPorFuera } from './ventas-sustituta-y-sat.soporte.js';
 import { crearPersona, darCaja } from './ventas-vcj8.soporte.js';
 import { autorizarVenta, VENTAS } from './ventas-y-cobros.soporte.js';
@@ -84,6 +85,39 @@ describe('la sustituta de otro mes en la conciliación', () => {
     expect(cuadre.sinRegistrar.filas, JSON.stringify(cuadre)).toContainEqual(
       expect.objectContaining({ numero: caso.numero, razon: caso.razon }),
     );
+    expect(cuadre.cuadra).toBe(false);
+  });
+
+  it('anulada la venta, la original que la SAT aún da por vigente también sale sin registrar', async () => {
+    const { venta } = await sustituidaPorFueraEImportada('705');
+    const original = { autorizacion: venta.autorizacion, serie: venta.serie, numero: venta.numero };
+    await importar(e, filaDe(nit, original));
+    const conElNumero = expect.objectContaining({ numero: venta.numero.toUpperCase() });
+    expect((await cuadreDelMes(e)).sinRegistrar.filas).not.toContainEqual(conElNumero);
+
+    await anular(venta, 'error_de_captura');
+
+    const cuadre = await cuadreDelMes(e);
+    expect(cuadre.sinRegistrar.filas, JSON.stringify(cuadre)).toContainEqual(conElNumero);
+  });
+
+  it('certificada tarde con otros montos en la SAT, la nota dice los de la SAT', async () => {
+    const venta = await venderYCertificar(e, motor);
+    await comoPropietario(
+      `set session_replication_role = replica;
+       update libro_de_ventas.documentos set periodo = '${MES_ANTERIOR}' where autorizacion_fel = '${venta.autorizacion}';`,
+      [],
+    );
+    const montos = { 'Gran Total (Moneda Original)': '11200', 'IVA (monto de este impuesto)': '1200' };
+    await importar(e, filaDe(nit, venta, montos));
+
+    const cuadre = await cuadreDelMes(e);
+
+    expect(cuadre.montosDistintos.filas, JSON.stringify(cuadre)).toContainEqual(
+      expect.objectContaining({ total: '11200.00', totalDelLibro: '1120.00' }),
+    );
+    expect(cuadre.deOtroMes.join(' ')).toContain('Sobra IVA Q1200.00 en la SAT');
+    expect(cuadre.deOtroMes.join(' ')).toContain('en el libro Q120.00');
     expect(cuadre.cuadra).toBe(false);
   });
 

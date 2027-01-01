@@ -1,0 +1,3 @@
+ALTER TABLE "cuentas_por_cobrar"."notas_rechazadas_por_la_sat" ADD COLUMN "avisos" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."cierres_sin_factura" ADD CONSTRAINT "cierres_sin_factura_constancia_fk" FOREIGN KEY ("constancia_archivo_id","empresa_id") REFERENCES "core"."archivos"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."cierres_sin_factura" ADD CONSTRAINT "cierres_sin_factura_autorizacion_fk" FOREIGN KEY ("autorizacion_id","empresa_id") REFERENCES "cuentas_por_cobrar"."autorizaciones_de_caja"("id","empresa_id") ON DELETE no action ON UPDATE no action;
