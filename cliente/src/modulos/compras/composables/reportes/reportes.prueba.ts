@@ -45,6 +45,6 @@ describe('las celdas y las tarjetas', () => {
       notas: [],
     });
 
-    expect(tarjeta).toEqual({ titulo: 'Agro', detalle: '3', datos: [{ titulo: 'Unidad', valor: 'Quintal' }] });
+    expect(tarjeta).toEqual({ titulo: 'Agro', detalle: 'Orden 3', datos: [{ titulo: 'Unidad', valor: 'Quintal' }] });
   });
 });

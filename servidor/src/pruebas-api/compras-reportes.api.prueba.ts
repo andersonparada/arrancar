@@ -9,7 +9,7 @@ import { HOY } from './soporte/escenario-de-documentos.js';
 import { facturasDeOrdenes, FACTURAS } from './soporte/escenario-de-facturas-de-ordenes.js';
 import { bien } from './soporte/escenario-de-ligas.js';
 import { prepararRecepciones, type EscenarioDeRecepciones } from './soporte/escenario-de-recepciones.js';
-import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta } from './soporte/escenarios.js';
 import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 
 const REPORTES = '/api/compras/reportes';
@@ -192,5 +192,26 @@ describe('lo pedido que aún no llega', () => {
     expect(respuesta!.respuesta.filas).toEqual([
       { articuloId: e.articuloId, unidadId: e.referencias.unidadBaseId, cantidad: '27.0000' },
     ]);
+  });
+});
+
+describe('según los módulos de la cuenta', () => {
+  const cuentaCon = (nombre: string, modulos: string[]) =>
+    darDeAltaCuenta(entorno, { nombre, usuario: nombre, modulos: ['terceros', 'libro-de-compras', ...modulos] });
+
+  it('sin Órdenes de compra no hay reportes ni ligas que ofrecer', async () => {
+    const { propietario: ajeno } = await cuentaCon('reportessinordenes', []);
+
+    expect((await ajeno.get(`${REPORTES}/ordenes`)).estado).toBe(403);
+    expect((await ajeno.get(`${REPORTES}/ordenes/exportar`)).estado).toBe(403);
+  });
+
+  it('sin Inventarios, «recibido sin factura» no lo nombra', async () => {
+    const { propietario: sinBodega } = await cuentaCon('reportessinbodega', ['compras']);
+
+    const respuesta = await sinBodega.get(`${REPORTES}/sin-factura`);
+
+    expect(respuesta.estado).toBe(200);
+    expect(JSON.stringify(respuesta.cuerpo)).not.toContain('Inventarios');
   });
 });

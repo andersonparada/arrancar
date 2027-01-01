@@ -53,9 +53,15 @@ describe('recibido sin factura fuera de bodega', () => {
       linea({ orden: '3', entraABodega: false, facturada: '5.0000' }),
     ];
 
-    const { filas } = reporteSinFactura(lineas, { hoy: '2027-01-15', conPrecios: false });
+    const { filas } = reporteSinFactura(lineas, { hoy: '2027-01-15', conPrecios: false, bodegaAparte: true });
 
     expect(filas.map((f) => [f[1], f[5], f.at(-1)])).toEqual([['3', '7', '20.0000']]);
+  });
+
+  it('sin reporte de bodega aparte, lo de bodega también sale', () => {
+    const { filas } = reporteSinFactura([linea()], { hoy: '2027-01-15', conPrecios: false, bodegaAparte: false });
+
+    expect(filas.map((f) => f.at(-1))).toEqual(['25.0000']);
   });
 });
 

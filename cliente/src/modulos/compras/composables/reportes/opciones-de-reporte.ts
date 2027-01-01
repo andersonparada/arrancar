@@ -18,7 +18,7 @@ interface ReporteOfrecido {
 
 const REPORTES: readonly ReporteOfrecido[] = [
   { valor: 'ordenes', texto: 'Pedido, recibido y facturado' },
-  { valor: 'sin-factura', texto: 'Recibido sin factura (servicios y gastos)' },
+  { valor: 'sin-factura', texto: 'Recibido sin factura' },
   { valor: 'diferencias', texto: 'Diferencias aceptadas', permiso: 'compras.facturas.ver' },
   { valor: 'sin-orden', texto: 'Compras sin orden', permiso: 'libro-de-compras.documentos.ver' },
 ];
@@ -73,9 +73,11 @@ export interface TarjetaDeFila {
 
 /** En el celular cada fila es una tarjeta: las dos primeras columnas la nombran y lo vacío no se pinta. */
 export function tarjetasDe({ columnas, filas }: ReporteDeCompras): TarjetaDeFila[] {
+  // El número de orden suelto no dice qué es.
+  const prefijo = columnas[1]?.titulo === 'Orden' ? 'Orden ' : '';
   return filas.map((fila) => ({
     titulo: fila[0] ?? '—',
-    detalle: fila[1] ?? '',
+    detalle: fila[1] ? `${prefijo}${fila[1]}` : '',
     datos: columnas.slice(2).flatMap((columna, i) => {
       const valor = fila[i + 2] ?? null;
       return valor === null ? [] : [{ titulo: columna.titulo, valor: textoDeCelda(valor, columna) }];

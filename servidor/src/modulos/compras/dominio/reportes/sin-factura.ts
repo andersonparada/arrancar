@@ -28,13 +28,17 @@ function fila(linea: LineaDeReporte, hoy: string, conPrecios: boolean): CeldaDeR
   return conPrecios ? [...base, linea.moneda, valorDe(linea, resto)] : base;
 }
 
-/** Lo que llegó y nadie ha facturado de lo que no entra a bodega (lo de bodega lo dice Inventarios). */
-export function reporteSinFactura(
-  lineas: readonly LineaDeReporte[],
-  { hoy, conPrecios }: { hoy: string; conPrecios: boolean },
-) {
+interface Pedido {
+  hoy: string;
+  conPrecios: boolean;
+  /** Lo de bodega se ve en otro reporte (el de Inventarios). */
+  bodegaAparte: boolean;
+}
+
+/** Lo que llegó y nadie ha facturado. */
+export function reporteSinFactura(lineas: readonly LineaDeReporte[], { hoy, conPrecios, bodegaAparte }: Pedido) {
   const elegidas = lineas
-    .filter((linea) => !linea.entraABodega && sinFacturaDe(linea) > 0n)
+    .filter((linea) => !(bodegaAparte && linea.entraABodega) && sinFacturaDe(linea) > 0n)
     .sort((a, b) => (a.recibidaDesde ?? hoy).localeCompare(b.recibidaDesde ?? hoy));
   return {
     columnas: conPrecios ? [...COLUMNAS, ...DE_PRECIOS] : COLUMNAS,
