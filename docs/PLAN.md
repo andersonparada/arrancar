@@ -9413,3 +9413,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Tras la revisión: cada parte lleva a bodega solo su costo, los montos en otra moneda se escriben en ella, un precio
   menor no rebaja lo que no llegó, una liga solo la desliga quien ve todas sus órdenes, desligar una nota respeta la
   factura autorizada y cerrar una orden ya no lo impide la factura autorizada o pagada.
+- **2026-12-31 · ORD-C5 (Órdenes de compra: reportes, rama `presupuestos`).** Pantalla «Reportes de órdenes» con
+  impresión y Excel (pedido, recibido y facturado; recibido sin factura; diferencias aceptadas; compras sin orden), con
+  permisos `compras.reportes.ver` y `.exportar`. Lo que llega después de ligar la factura ya se liga en bodega sin
+  desligar. «Hay que comprar» no existe: queda la consulta `compras.pedido_por_llegar`. Migraciones `compras` 0011 y
+  0012. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15. No va a `main` antes
+  del 15-02-2027.

@@ -24,9 +24,29 @@ programado. Depende de `terceros` y `libro-de-compras`; usa las tablas de `inven
 | Facturas por ligar, ligar y desligar | `GET /api/compras/facturas/por-ligar`, `POST /api/compras/facturas/:documentoId/ligas`, `POST /api/compras/facturas/ligas/:ligaId/anular` | `compras.facturas.ligar` y `ver-precios` |
 | Cotejo de un documento | `GET /api/compras/facturas/:documentoId/cotejo` | `compras.facturas.ver` |
 | Aceptar diferencias con motivo | `POST /api/compras/facturas/:documentoId/aceptar-diferencias` | `compras.facturas.aceptar-diferencias` y `ver-precios` |
+| Ligar en bodega lo que llegó después de ligar la factura | `POST /api/compras/facturas/ligas/:ligaId/bodega` | `compras.facturas.ligar` y `ver-precios` |
+| Reportes y su Excel (`ordenes`, `sin-factura`, `diferencias`, `sin-orden`) | `GET /api/compras/reportes/:reporte`, `GET …/:reporte/exportar` | `compras.reportes.ver`, `.exportar` |
 
 Pantallas (cliente, menú «Órdenes de compra», en Operación): lista, «Pedir a un proveedor» (también corregir y «Pedir
-otra vez»), ficha, «Enviar al proveedor», «Anotar lo que llegó» y «Llegó la factura».
+otra vez»), ficha, «Enviar al proveedor», «Anotar lo que llegó» y «Llegó la factura»; en Reportes, «Reportes de
+órdenes» (pantalla, impresión y Excel).
+
+### Reportes
+
+| Reporte | Qué trae | Además pide |
+|---|---|---|
+| Pedido, recibido y facturado | Una fila por cosa pedida: lo que falta por llegar, lo atrasado o todas las órdenes por fecha | |
+| Recibido sin factura | Lo recibido que ninguna factura ligada cobra. Con Inventarios, sin lo de bodega (lo dicen sus reportes) | |
+| Diferencias aceptadas | Por fecha de aceptación, con motivo, quién y si era de su propia orden | `compras.facturas.ver` |
+| Compras sin orden | Documentos del Libro, por fecha de emisión, sin orden o con solo una parte | `libro-de-compras.documentos.ver` |
+
+Los montos solo salen para quien tiene `compras.ordenes.ver-precios`. Lo que se ve respeta la localidad de quien
+pregunta.
+
+### Lo que otros módulos preguntan
+
+`compras.pedido_por_llegar` (mediador): lo de las órdenes enviadas que aún no llega, sumado por producto y unidad en que
+se pidió. Es lo que restará «Hay que comprar» cuando exista; nadie lo pregunta todavía.
 
 La `revision` sube con cada escritura (también en borrador y al enviar) y no es la `version`, que numera las copias
 de lo enviado. Con una revisión vieja se responde 409 `orden_cambiada`.

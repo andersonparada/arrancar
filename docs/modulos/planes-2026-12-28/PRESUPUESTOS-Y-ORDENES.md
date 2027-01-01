@@ -604,7 +604,7 @@ que paga IVA; otro régimen: cualquiera) y el concepto no pide datos de interese
 | C2 | **Hecho (31-12-2026, `ORD-C2`).** Pantallas, PDF y envío | C1 | Bajo |
 | C3 | **Hecho (31-12-2026, `ORD-C3`).** Recepciones y conformidad, en partes | B5 | Medio |
 | C4 | **Hecho (31-12-2026, `ORD-C4`).** Ligar facturas y notas, cotejo y funciones que miran toda la empresa | C3 | Alto |
-| C5 | Reportes, y restar lo pedido en «Hay que comprar» | C4 | Bajo |
+| C5 | **Hecho (31-12-2026, `ORD-C5`).** Reportes, y restar lo pedido en «Hay que comprar» (queda lista la consulta; la pantalla no existe) | C4 | Bajo |
 | C6 | Pedido en Presupuestos y en Dinero por mes, solo con aviso | A7, C4 | Medio |
 | | **D. Control** | | |
 | D1 | Autorización, topes, acumulado con candado y bandeja; niveles compartidos con Bancos | C2 | Alto |
@@ -1134,6 +1134,41 @@ cambia nada: las pruebas existentes de Libro de compras, Inventarios y Cuentas p
 - Faltan pruebas de dos conexiones para autorizar contra corregir la orden y para desligar por las dos rutas
   (`compras-facturas-a-la-vez` cubre autorizar contra anular recibo, recibo directo contra ligar y nota contra
   anulación).
+
+### ORD-C5: cómo quedó (31-12-2026)
+
+Cuatro reportes de órdenes (pantalla «Reportes de órdenes», impresión y Excel), la consulta de lo pedido que aún no
+llega y el botón «Ligar en bodega lo que llegó». Migraciones `compras` 0011 y 0012; ninguna en `inventarios`. Vive en
+la rama `presupuestos`; no va a `main` antes del 15-02-2027. Con Órdenes de compra apagado no cambia nada (ver
+[compras.md](../compras.md)).
+
+**Decisiones tomadas al programar** (se pueden cambiar)
+
+- Reportes: «Pedido, recibido y facturado» (lo que falta, lo atrasado o todas por fecha), «Recibido sin factura»,
+  «Diferencias aceptadas» y «Compras sin orden». Atrasada es la que tiene fecha esperada ya pasada y algo por llegar.
+- `compras.reportes.ver` y `.exportar` son nuevos. Los montos piden además `ver-precios`; «Diferencias» pide
+  `compras.facturas.ver` y «Compras sin orden», `libro-de-compras.documentos.ver`.
+- Lo pendiente y lo atrasado es a hoy; las fechas solo acotan «todas», «Diferencias» y «Compras sin orden».
+- Con Inventarios, «Recibido sin factura» deja lo de bodega a sus reportes; sin él, lo incluye y no lo nombra.
+- En «Compras sin orden» no salen las notas ni la factura que solo cubre recibos (se ligan por el recibo). Lo ligado se
+  mira en todas las órdenes de la empresa, las vea o no quien pregunta.
+- Un reporte toma como máximo las 1,000 órdenes (o 2,000 documentos) más recientes y, si hay más, lo dice.
+- «Hay que comprar» no existe: queda `compras.pedido_por_llegar` en el mediador, probada, sin quien la pregunte. Suma
+  por producto y unidad en que se pidió; quien la use convierte las unidades.
+- Lo que llega después de ligar la factura se liga en bodega con un botón en la factura ligada, sin desligar nada y sin
+  cambiar el diseño: la liga de la orden guarda las ligas de bodega posteriores, y desligar las suelta todas. Sirve con
+  la factura autorizada o pagada, porque lo ya ligado y sus montos no cambian. El motivo solo se pide si el precio se
+  apartó de lo estimado.
+
+**Pendiente**
+
+- La ligada en bodega no es automática al anotar el recibo: la persona toca el botón.
+- Una factura en otra moneda sigue sin ligarse en bodega (como en C4).
+- «Hay que comprar»: la pantalla y restar `compras.pedido_por_llegar`. La consulta solo toma las 1,000 órdenes vigentes
+  más recientes; quien la use debe quitar ese tope o avisar, y las órdenes completas sin cerrar cuentan para él.
+- «Excesos», «órdenes partidas o justo bajo el nivel» y «misma persona en varios pasos» llegan con el bloque D.
+- «Consumido sin factura» y el cuadre con Contabilidad son de los reportes de Inventarios (bloque B).
+- La tabla ancha de «Pedido, recibido y facturado» se desplaza de lado en pantallas medianas.
 
 ## 16. Respuesta del representante
 
