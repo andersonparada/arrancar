@@ -6,6 +6,7 @@ import {
   AVISO_DE_EJEMPLO,
   codigos,
   DESPIECES,
+  LIMITE_DEL_COMEDOR,
   precioDe,
   PRECIO_DEL_TOCINO,
   TOPE_DEL_COBRO_DIRECTO,
@@ -133,5 +134,12 @@ export async function encenderLaCaja({ actores, bodegaId }: Carniceria): Promise
   await dueno.put(`${VENTAS}/funciones`, {
     ...{ caja: true, credito: true, cartera: true, controlDeExistencias: true },
     motivo: 'La carnicería empieza a vender con turnos de caja',
+  });
+}
+
+/** El comedor queda con límite escrito: sin él se le fiaría sin tope. */
+export async function ponerElLimiteDelComedor({ actores, comedorId }: Carniceria): Promise<void> {
+  await actores.dueno.put(`${VENTAS}/clientes/${comedorId}/condiciones-de-credito`, {
+    limiteDeCredito: q(LIMITE_DEL_COMEDOR),
   });
 }

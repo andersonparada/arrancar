@@ -16,7 +16,7 @@ function laTina(usuario: string, cifras: string[]): Minuto {
     ...{ minutos: '0–3', usuario, titulo: 'De la leche al queso' },
     pasos: [
       `Vaya a ${menu('hiceUnLote')} y elija la receta de queso, crema y suero.`,
-      'En la leche, toque el botón «Se acabó: usar los 100.00 litros».',
+      'En la leche, toque el botón «Se acabó: usar», el de los 100 litros.',
       `Escriba ${CASO_F.QUESO - QUESO_DANADO} de queso, ${CASO_F.CREMA} de crema y ${CASO_F.SUERO} de suero.`,
       `Toque el nombre del queso y en «Se dañó una parte» ponga ${QUESO_DANADO}; elija por qué. Toque «Guardar lote».`,
     ],
@@ -37,7 +37,7 @@ const laPerdida = (usuario: string): Minuto => ({
 });
 
 const laVenta = (usuario: string): Minuto => ({
-  ...{ minutos: '4–7', usuario, titulo: `«Deme ${quetzales(VENTA_POR_MONTO)} de queso»` },
+  ...{ minutos: '4–7', usuario, titulo: `“Deme ${quetzales(VENTA_POR_MONTO)} de queso”` },
   pasos: [
     `Vaya a ${menu('turnos')}, toque «Abrir turno», elija la «Caja» de la quesería y ponga Q100 de «Fondo inicial».`,
     `Vaya a ${menu('mostrador')}. Bajo el queso toque «Por monto (Q)», ponga 25 en «¿Cuánto dinero? (Q)» y toque «Agregar».`,

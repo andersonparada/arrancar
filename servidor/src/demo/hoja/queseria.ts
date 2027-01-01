@@ -24,27 +24,32 @@ export async function cifrasDeHoy(duena: ClienteDeDemo, dia: string): Promise<st
   ];
 }
 
+/** Lo que se dice de la quesería sin mirar la base. */
+export function aManoDeLaQueseria(calendario: CalendarioDeLaDemo): string[] {
+  const { fechaDeInicio, tinas } = planDeLaQueseria(calendario);
+  return [
+    `Todo lo de la quesería son ${AVISO_DE_EJEMPLO}: dígalo al empezar.`,
+    `Trae ${tinas.length} tinas anotadas desde el ${fechaCorta(tinas[0]!.fecha)}. El mes que empezó el ${fechaCorta(fechaDeInicio)} está cerrado.`,
+    ...(calendario.conCarniceria
+      ? [
+          'La dueña trabaja sola: la guía de Inicio propone crear usuarios, y no hace falta.',
+          `La cuenta tiene también la carnicería: al entrar, en «Empresa activa» elija ${EMPRESA_DE_LA_QUESERIA}.`,
+        ]
+      : ['La dueña trabaja sola: la guía de Inicio propone crear roles y usuarios, y no hace falta.']),
+    'Los impuestos se dejaron fuera: no hay pagos del 5 %. La factura se emite aparte mientras se conecta el certificador.',
+    'Sirve cualquier día: sus cuatro semanas terminan el día anterior al de la carga.',
+  ];
+}
+
 export async function seccionDeLaQueseria(
   duena: ClienteDeDemo,
   calendario: CalendarioDeLaDemo,
 ): Promise<SeccionDeLaHoja> {
-  const { fechaDeInicio, tinas } = planDeLaQueseria(calendario);
   await entrarEn(duena, EMPRESA_DE_LA_QUESERIA);
   return {
     titulo: `Quesería (10 minutos) · ${AVISO_DE_EJEMPLO}`,
     usuarios: usuariosDe(CUENTA_DE_LA_QUESERIA),
     minutos: minutosDeLaQueseria(await cifrasDeHoy(duena, calendario.dia), DUENA_DE_LA_QUESERIA),
-    aMano: [
-      `Todo lo de la quesería son ${AVISO_DE_EJEMPLO}: dígalo al empezar.`,
-      `Trae ${tinas.length} tinas anotadas desde el ${fechaCorta(tinas[0]!.fecha)}. El mes que empezó el ${fechaCorta(fechaDeInicio)} está cerrado.`,
-      ...(calendario.conCarniceria
-        ? [
-            'La dueña trabaja sola: la guía de Inicio propone crear usuarios, y no hace falta.',
-            `La cuenta tiene también la carnicería: al entrar, en «Empresa activa» elija ${EMPRESA_DE_LA_QUESERIA}.`,
-          ]
-        : ['La dueña trabaja sola: la guía de Inicio propone crear roles y usuarios, y no hace falta.']),
-      'Los impuestos se dejaron fuera: no hay pagos del 5 %. La factura se emite aparte mientras se conecta el certificador.',
-      'Sirve cualquier día: sus cuatro semanas terminan el día anterior al de la carga.',
-    ],
+    aMano: aManoDeLaQueseria(calendario),
   };
 }

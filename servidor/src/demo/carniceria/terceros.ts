@@ -37,7 +37,7 @@ export async function crearTercerosDeLaCarniceria(
 ): Promise<Pick<CatalogosDeLaCarniceria, 'proveedores' | 'comedorId'>> {
   return {
     proveedores: {
-      canales: await proveedor(dueno, 71, 'Rastro Barranco'),
+      canales: await proveedor(dueno, 71, 'Destace Barranco'),
       insumos: await proveedor(dueno, 72, 'Empaques Cafetal'),
     },
     comedorId: await cliente(dueno, 73, 'Fonda Madrugada'),

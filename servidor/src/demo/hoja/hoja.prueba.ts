@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { calendarioDeLaDemo } from '../calendario.js';
 import { planDelComercio } from '../comercio/plan.js';
 import { planDeLaFinca } from '../finca/plan.js';
+import { aManoDeLaCarniceria } from './carniceria.js';
+import { minutosDeLaCarniceria } from './carniceria-minutos.js';
+import { aManoDeLaQueseria } from './queseria.js';
+import { minutosDeLaQueseria } from './queseria-minutos.js';
 import * as ejemplo from './cifras-de-ejemplo.soporte.js';
 import { aManoDelComercio } from './comercio-a-mano.js';
 import { minutosDelComercio } from './comercio-minutos.js';
@@ -16,7 +20,7 @@ import { hojaEnTexto, type SeccionDeLaHoja } from './seccion.js';
 const conocidos = new Set<string>([...Object.values(PANTALLAS).flat(), ...Object.values(NOMBRES_EN_PANTALLA).flat()]);
 
 function hojaDe(dia: string): string {
-  const calendario = calendarioDeLaDemo(dia, dia);
+  const calendario = { ...calendarioDeLaDemo(dia, dia), conQueseria: true, conCarniceria: true } as const;
   const [finca, comercio] = [planDeLaFinca(calendario), planDelComercio(calendario)];
   const { nomina } = ejemplo.CIFRAS_DE_EJEMPLO_DE_LA_FINCA;
   const secciones: SeccionDeLaHoja[] = [
@@ -35,6 +39,14 @@ function hojaDe(dia: string): string {
     {
       ...{ titulo: 'Oficina', usuarios: [], aMano: aManoDeLaOficina(ejemplo.CIFRAS_DE_EJEMPLO_DE_LA_OFICINA) },
       minutos: minutosDeLaOficina(ejemplo.CIFRAS_DE_EJEMPLO_DE_LA_OFICINA),
+    },
+    {
+      ...{ titulo: 'Quesería', usuarios: [], aMano: aManoDeLaQueseria(calendario) },
+      minutos: minutosDeLaQueseria(['Hay leche.'], 'queseriaduena'),
+    },
+    {
+      ...{ titulo: 'Carnicería', usuarios: [], aMano: aManoDeLaCarniceria(calendario) },
+      minutos: minutosDeLaCarniceria({ hay: () => 10, cifras: ['Hay canal.'] }),
     },
   ];
   return hojaEnTexto(calendario, secciones);

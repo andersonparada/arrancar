@@ -9,6 +9,7 @@ import {
   codigos,
   DESPIECES,
   FALTA_EN_VIVO,
+  FIADO_EN_VIVO,
   MOLIDA_DANADA,
   precioDe,
   VENTA_DE_CHICHARRON,
@@ -84,6 +85,32 @@ async function venderPorMonto(cajera: ClienteDeDemo, dueno: ClienteDeDemo): Prom
   expect(venta.total).toBe(monto);
 }
 
+/** La cajera fía dentro del límite del comedor; pasado el límite, la venta pide que otra persona la autorice. */
+async function fiar(cajera: ClienteDeDemo, dueno: ClienteDeDemo): Promise<void> {
+  const cajas = await cajera.get<Registro[]>(`${VENTAS}/cajas`);
+  const cajaId = cajas.find((caja) => caja.nombre === 'Caja de la carnicería')!.id;
+  const formas = await cajera.get<Registro[]>(`${VENTAS}/formas`);
+  const productos = await dueno.get<Registro[]>(`${VENTAS}/productos`);
+  const terceros = await dueno.get<{ nombreMostrar: string; cliente: { id: string } | null }[]>('/api/terceros');
+  const clienteId = terceros.find(({ nombreMostrar }) => nombreMostrar.startsWith('Fonda Madrugada'))!.cliente!.id;
+  const vender = (centavos: number) => {
+    const monto = (centavos / 100).toFixed(2);
+    return cajera.post<{ total: string }>(`${VENTAS}/ventas`, {
+      ...{ cajaId, formaId: formas.find((forma) => forma.nombre === 'Mostrador')!.id, condicion: 'credito' },
+      ...{ claveDeIdempotencia: randomUUID(), clienteId, motivoDeControl: 'pendiente_de_fel', pagos: [] },
+      lineas: [
+        {
+          productoId: productos.find((p) => p.codigo === 'CHICHARRON')!.id,
+          cantidad: String(librasDeUnMonto(centavos, precioDe('CHICHARRON'))),
+          monto,
+        },
+      ],
+    });
+  };
+  expect((await vender(FIADO_EN_VIVO.cabe)).total).toBe((FIADO_EN_VIVO.cabe / 100).toFixed(2));
+  await expect(vender(FIADO_EN_VIVO.pasa)).rejects.toThrow('limite_de_credito_excedido');
+}
+
 /** La cajera cuenta los cortes de res con una libra menos de molida, y el dueño aprueba. */
 async function contarLaVitrina(actores: ActoresDeLaCarniceria, dia: string): Promise<void> {
   const { dueno } = actores;
@@ -113,5 +140,6 @@ export async function hacerEnVivo(actores: ActoresDeLaCarniceria, dia: string): 
   await despiezar(actores, 'chicharron', dia);
   expect((await lotesAnotados(dueno)).map(({ costos }) => costos)).toContainEqual(COSTOS_DEL_CHICHARRON);
   await venderPorMonto(cajera, dueno);
+  await fiar(cajera, dueno);
   await contarLaVitrina(actores, dia);
 }

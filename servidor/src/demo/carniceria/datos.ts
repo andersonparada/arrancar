@@ -11,6 +11,12 @@ export const CAJERA_DE_LA_CARNICERIA = 'carniceriacajera';
 /** Lo que debe ver todo el que la use: en las recetas, la dirección (sale en el comprobante) y la hoja. */
 export const AVISO_DE_EJEMPLO = 'precios y rendimientos de ejemplo';
 export const AVISO_DEL_DICTAMEN = 'Dictamen de ejemplo: no sirve ante la SAT';
+/** Quién «emite» el dictamen: la pantalla le antepone «Dictamen de». */
+export const EMISOR_DEL_DICTAMEN = 'institución de ejemplo (no sirve ante la SAT)';
+/** Lo más que se le fía al comedor, en centavos: le queda poco margen sobre lo que ya debe, para verlo pasarse. */
+export const LIMITE_DEL_COMEDOR = 250_000;
+/** Lo que se le fía en vivo, por monto: lo primero cabe en el límite y lo segundo ya no. */
+export const FIADO_EN_VIVO = { cabe: 24_000, pasa: 28_800 } as const;
 
 /** Chiquimula: la Virgen del Tránsito. */
 export const FIESTAS_DE_LA_CARNICERIA: readonly FiestaLocal[] = [{ mes: 8, dia: 15 }];

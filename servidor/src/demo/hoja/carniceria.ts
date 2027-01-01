@@ -30,21 +30,26 @@ async function cifrasDeHoy(dueno: ClienteDeDemo, dia: string): Promise<{ hay: Ha
   };
 }
 
+/** Lo que se dice de la carnicería sin mirar la base. */
+export function aManoDeLaCarniceria(calendario: CalendarioDeLaDemo): string[] {
+  const { fechaDeInicio, semanas } = planDeLaCarniceria(calendario);
+  return [
+    `Todo lo de la carnicería son ${AVISO_DE_EJEMPLO}: dígalo al empezar.`,
+    `${AVISO_DEL_DICTAMEN}. Se ve en ${menu('mermas')}; cada carnicería consigue el suyo y consulta a su contador.`,
+    `Trae dos canales de res y una de cerdo desde el ${fechaCorta(semanas[0]!.primero)} y dos conteos de vitrina. El mes que empezó el ${fechaCorta(fechaDeInicio)} está cerrado.`,
+    'Los impuestos se dejaron fuera: no hay pagos de IVA ni de ISR. La factura se emite aparte mientras se conecta el certificador.',
+  ];
+}
+
 export async function seccionDeLaCarniceria(
   dueno: ClienteDeDemo,
   calendario: CalendarioDeLaDemo,
 ): Promise<SeccionDeLaHoja> {
-  const { fechaDeInicio, semanas } = planDeLaCarniceria(calendario);
   const { hay, cifras } = await cifrasDeHoy(dueno, calendario.dia);
   return {
     titulo: `Carnicería (10 minutos) · ${AVISO_DE_EJEMPLO}`,
     usuarios: usuariosDe(CUENTA_DE_LACTEOS_Y_CARNES).slice(-USUARIOS_DE_LA_CARNICERIA),
     minutos: minutosDeLaCarniceria({ hay, cifras }),
-    aMano: [
-      `Todo lo de la carnicería son ${AVISO_DE_EJEMPLO}: dígalo al empezar.`,
-      `${AVISO_DEL_DICTAMEN}. Se ve en ${menu('mermas')}; cada carnicería consigue el suyo y consulta a su contador.`,
-      `Trae dos canales de res y una de cerdo desde el ${fechaCorta(semanas[0]!.primero)} y dos conteos de vitrina. El mes que empezó el ${fechaCorta(fechaDeInicio)} está cerrado.`,
-      'Los impuestos se dejaron fuera: no hay pagos de IVA ni de ISR. La factura se emite aparte mientras se conecta el certificador.',
-    ],
+    aMano: aManoDeLaCarniceria(calendario),
   };
 }

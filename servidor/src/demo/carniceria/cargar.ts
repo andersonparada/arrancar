@@ -3,7 +3,14 @@ import type { CalendarioDeLaDemo } from '../calendario.js';
 import { q } from '../comunes.js';
 import { enPaso } from '../paso.js';
 import { crearCatalogos } from './catalogos.js';
-import { configurarVentas, crearRecetas, darLaBodega, encenderLaCaja, nombrarAlDueno } from './configuracion.js';
+import {
+  configurarVentas,
+  crearRecetas,
+  darLaBodega,
+  encenderLaCaja,
+  nombrarAlDueno,
+  ponerElLimiteDelComedor,
+} from './configuracion.js';
 import { EMPRESA_DE_LA_CARNICERIA, SALDO_INICIAL_DEL_BANCO } from './datos.js';
 import { registrarElDictamen } from './dictamen.js';
 import { comprarCanal } from './hechos.js';
@@ -48,4 +55,5 @@ export async function cargarCarniceria(actores: ActoresDeLaCarniceria, calendari
     actores.dueno.post(`/api/inventarios/cierres/${plan.fechaDeInicio}/cerrar`, {}),
   );
   await paso('caja del mostrador', () => encenderLaCaja(carniceria));
+  await paso('límite del comedor', () => ponerElLimiteDelComedor(carniceria));
 }
