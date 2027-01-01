@@ -254,7 +254,7 @@ describe('H10: reclasificar un movimiento bancario', () => {
   });
 
   it('en el mismo año sale de la cuenta que se usó, aunque el enlace del concepto haya cambiado', async () => {
-    const movimientoId = await notaDe(haceDias(2));
+    const movimientoId = await notaDe(haceDias(diasDelEjercicio(2)));
     const original = banco.cuentaX;
     const nueva = await crearCuentaDeDetalle(h.propietario, { codigo: '6.7.06', nombre: 'X nueva', resultados: true });
     ok(await enlazar(h.propietario, 'concepto_bancario', { cuentaId: nueva, llave: banco.x }));

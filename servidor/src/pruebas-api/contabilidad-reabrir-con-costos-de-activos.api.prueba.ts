@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { crearCuentaDeDetalle } from './soporte/contabilidad-de-modulos.js';
 import { consultar, HOY, instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { cerrarAnio, cerrarLosMeses, RUTA_DE_EJERCICIOS } from './soporte/escenario-de-cierre-del-ejercicio.js';
 import {
   anularCosto,
@@ -46,9 +47,9 @@ async function enlazarLoDelCierre(): Promise<void> {
   await enlazar(p, 'resultados_acumulados', { cuentaId: await cuenta('7', 'resultados_acumulados') });
 }
 
-beforeAll(async () => {
-  instalarDestinoFalso();
-  p = await prepararPuente(entorno, 'reabrirconcostos', { inicioContable: `${ANIO - 1}-01-01` });
+/** Deja en `p` una empresa nueva con un activo del año pasado y ese año cerrado. */
+async function prepararAnioCerrado(usuario: string): Promise<void> {
+  p = await prepararPuente(entorno, usuario, { inicioContable: `${ANIO - 1}-01-01` });
   await enlazarAjustesYRecuperacion(p);
   await enlazarLoDelCierre();
   const sueldos = { codigo: '2.5', nombre: 'Sueldos', resultados: true };
@@ -61,6 +62,11 @@ beforeAll(async () => {
   ({ activoId } = await capitalizarLinea(p, { lineaId, monto: '10000.00' }));
   await cerrarLosMeses(p.e.cuenta.propietario, ANIO - 1);
   expect((await cerrarAnio(p.e.cuenta.propietario, ANIO - 1)).estado).toBe(200);
+}
+
+beforeAll(async () => {
+  instalarDestinoFalso();
+  await prepararAnioCerrado('reabrirconcostos');
 }, 120_000);
 
 describe('reabrir un año con costos anotados en el siguiente', () => {
@@ -77,4 +83,34 @@ describe('reabrir un año con costos anotados en el siguiente', () => {
     expect(listadas.map(({ total }) => total)).toEqual(['1000.00', '1000.00']);
     expect(listadas.map(({ glosa }) => glosa).join(' | ')).toMatch(/Capitalización.*\|.*anulado/);
   });
+
+  it('a quien solo puede reabrir no le muestra montos ni glosas', async () => {
+    expect((await cerrarAnio(p.e.cuenta.propietario, ANIO - 1)).estado).toBe(200);
+    const usuario = await crearUsuarioConPermisos(entorno, p.e.cuenta, {
+      nombres: 'Mario',
+      apellidos: 'Lopez',
+      permisos: ['contabilidad.ejercicios.reabrir'],
+    });
+
+    const reapertura = await usuario.post(`${RUTA_DE_EJERCICIOS}/${ANIO - 1}/reabrir`, { motivo: 'Corregir el año' });
+
+    expect(reapertura.estado, JSON.stringify(reapertura.cuerpo)).toBe(200);
+    const listadas = reapertura.cuerpo.reversasEnAjustes as { glosa: string | null; total: string | null }[];
+    expect(listadas.map(({ glosa, total }) => [glosa, total])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
+    expect(JSON.stringify(reapertura.cuerpo)).not.toContain('1000.00');
+  });
+
+  it('no lista los costos de otra empresa', async () => {
+    await prepararAnioCerrado('reabrirotraempresa');
+
+    const reapertura = await p.e.cuenta.propietario.post(`${RUTA_DE_EJERCICIOS}/${ANIO - 1}/reabrir`, {
+      motivo: 'Corregir el año',
+    });
+
+    expect(reapertura.estado, JSON.stringify(reapertura.cuerpo)).toBe(200);
+    expect(reapertura.cuerpo.reversasEnAjustes).toEqual([]);
+  }, 120_000);
 });
