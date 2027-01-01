@@ -10,6 +10,7 @@ import {
   motivoDeAnulacionValido,
   type CausaDeAnulacion,
 } from '../../../dominio/baja-de-documento.js';
+import type { RespuestaDelDinero } from '../../../dominio/solicitud-de-pago.js';
 import type { DestinoDeDocumento } from '../../../dominio/destinos-de-documento.js';
 import { DocumentoAnulado } from '../../../dominio/eventos.js';
 import type { AnulacionDeDocumentoDto } from '../../dto/documento-ficha.dto.js';
@@ -28,6 +29,7 @@ import { declaracionDe } from './declaracion-del-documento.js';
 import { dejarRetencionesPorResolver, type DependenciasDeRetencionesDeLaBaja } from './retenciones-de-la-baja.js';
 import { COMO_SEGUIR_CON_UNA_FEL_ANULADA } from '../../errores-de-periodos.js';
 import { exigirPeriodoAbierto } from './guardia-del-periodo.js';
+import type { PagosDelDocumento } from '../pagos/pagos-del-documento.js';
 import { dtoDeFicha } from './dto-de-ficha.js';
 import { exigirQueLaBajaRespeteElTope, type DependenciasDelTopeDeLaBaja } from './tope-de-la-baja.js';
 
@@ -42,6 +44,7 @@ interface Dependencias extends DependenciasDeRetencionesDeLaBaja, DependenciasDe
   publicadorEventos: PublicadorEventos;
   reloj: Reloj;
   datosFiscalesDeEmpresa: RepositorioDeDatosFiscalesDeEmpresa;
+  pagos?: PagosDelDocumento;
 }
 
 export interface PeticionDeAnulacion {
@@ -50,6 +53,8 @@ export interface PeticionDeAnulacion {
   motivo: string;
   /** El destino que pide la anulación (orden `anular_documento`): ya hizo lo suyo, así que no se le avisa. */
   origen?: DestinoDeDocumento;
+  /** Qué pasó con el dinero, si la factura tiene pagos. */
+  dinero?: RespuestaDelDinero | null;
 }
 
 /** Si el emisor ya anuló la FEL, el rechazo por período declarado explica cómo seguir. */
@@ -98,7 +103,7 @@ export class AnularDocumento {
 
   private async anular(
     operador: Operador,
-    { documentoId, causa, motivo, origen }: PeticionDeAnulacion,
+    { documentoId, causa, motivo, origen, dinero = null }: PeticionDeAnulacion,
   ): Promise<AnulacionDeDocumentoDto & { declarado: boolean }> {
     const { repositorio, control } = this.dependencias;
     const guardado = await repositorio.buscar(documentoId, true);
@@ -107,9 +112,10 @@ export class AnularDocumento {
     await exigirQueLaBajaRespeteElTope(this.dependencias, guardado);
     await exigirPeriodoAbierto(control, guardado.documento.periodo, comoSeguirSegunLaCausa(causa));
     await this.avisarAlDestino(operador, guardado, { documentoId, causa, motivo, origen });
-    await repositorio.anular(documentoId, { anuladoPor: operador.usuarioId, motivo, causa });
+    const pagados = await this.marcarAnulado(operador, { documentoId, motivo, causa });
     await this.dependencias.bandeja.soltar(documentoId);
     await this.auditar(guardado, `${causa}: ${motivo}`);
+    await this.dependencias.pagos?.despuesDeAnular(operador, { documentoId, motivo, dinero }, pagados);
     await quitarElRespaldo(this.dependencias, operador, { guardado, motivo });
     const avisosDeRetenciones = await dejarRetencionesPorResolver(this.dependencias, documentoId);
     const anulado = (await repositorio.buscar(documentoId, false)) ?? guardado;
@@ -137,6 +143,16 @@ export class AnularDocumento {
     const esNotaDeCredito = tipo === 'nota_de_credito';
     const avisos = avisosDeBajaPorPeriodo({ ...baja, declaracion, esNotaDeCredito }, await reloj.hoy(operador));
     return { declaracion, avisos };
+  }
+
+  /** Deja el documento anulado; devuelve los pagos que tenía, para resolver después su dinero. */
+  private async marcarAnulado(
+    operador: Operador,
+    { documentoId, motivo, causa }: Pick<PeticionDeAnulacion, 'documentoId' | 'motivo' | 'causa'>,
+  ) {
+    const pagados = (await this.dependencias.pagos?.antesDeAnular(documentoId)) ?? [];
+    await this.dependencias.repositorio.anular(documentoId, { anuladoPor: operador.usuarioId, motivo, causa });
+    return pagados;
   }
 
   private auditar(guardado: DocumentoGuardado, motivo: string): Promise<void> {

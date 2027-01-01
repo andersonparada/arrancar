@@ -13,6 +13,7 @@ import { usarCatalogosDelRegistro } from './usar-catalogos-del-registro';
 import { referenciaDeLaRuta } from './referencia-de-destino';
 import { errorDeRegimenEnElTipo } from './tipo-propuesto';
 import { usarEnvioDeDocumento } from './usar-envio-de-documento';
+import { usarPagoDelRegistro } from '../pagos/usar-pago-del-registro';
 import { usarPrecargaDesdeDte } from './usar-precarga-desde-dte';
 import { usarProveedorDelDocumento } from './usar-proveedor-del-documento';
 import { usarSugerenciasDeFacturasAnteriores } from './usar-sugerencias-de-facturas-anteriores';
@@ -70,13 +71,15 @@ interface DatosDeLasCondiciones {
   edicion: EdicionDeDocumento;
   retenciones: Ref<RetencionDeDocumento[]>;
   catalogos: ReturnType<typeof usarCatalogosDelRegistro>;
+  /** Lo que falta contestar del pago. */
+  delPago: Ref<string[]>;
   /** Enviando el registro o trayendo los datos del DTE. */
   ocupado: Ref<boolean>;
 }
 
 /** Lo que falta para poder registrar, en palabras del usuario. */
 function usarPendientes(
-  { edicion, retenciones }: DatosDeLasCondiciones,
+  { edicion, retenciones, delPago }: DatosDeLasCondiciones,
   sinDestinos: Ref<boolean>,
   tipo: Ref<TipoVigenteDeLaOperacion | null>,
 ) {
@@ -84,6 +87,7 @@ function usarPendientes(
     const faltan = [
       ...pendientesDelRegistro(edicion),
       ...pendientesDeMoneda(edicion.moneda, tipo.value, edicion.confirmarTipoAnterior),
+      ...delPago.value,
     ];
     if (!edicion.destino && !sinDestinos.value) faltan.push('elegir el destino');
     if (ajustesIncompletos(edicion.ajustes, retenciones.value)) faltan.push('corregir el ajuste de retenciones');
@@ -127,19 +131,29 @@ function usarProblemaDelFormulario(
   return { problema, delRegimen };
 }
 
+/** Las preguntas del pago, que nombran al proveedor escogido. */
+function usarPagoConProveedor(
+  edicion: EdicionDeDocumento,
+  catalogos: ReturnType<typeof usarCatalogosDelRegistro>,
+  previa: ReturnType<typeof usarVistaPreviaDeDocumento>['respuesta'],
+) {
+  const proveedor = () => catalogos.proveedores.value.find(({ id }) => id === edicion.proveedorId)?.nombre ?? '';
+  return usarPagoDelRegistro({ edicion, previa, proveedor });
+}
+
 /** Todo el formulario de «Registrar factura»: lo escrito, los catálogos, la vista previa y el envío. */
 export function usarRegistroDeDocumento() {
   const edicion = reactive(edicionVacia(new Date()));
   const catalogos = usarCatalogosDelRegistro();
   const previa = usarVistaPreviaDeDocumento(edicion);
   const envio = usarEnvioDeDocumento(edicion, previa.retenciones);
-  const alSalir = preguntarAntesDeSalir(edicion, envio.registrado);
-  const precarga = usarPrecargaDesdeDte(edicion, alSalir);
+  const precarga = usarPrecargaDesdeDte(edicion, preguntarAntesDeSalir(edicion, envio.registrado));
   const { documentos } = usarProveedorDelDocumento({ edicion, ...catalogos, saltos: precarga.saltos });
-
   const { problema, delRegimen } = usarProblemaDelFormulario(edicion, envio, previa);
   const ocupado = computed(() => envio.enviando.value || precarga.cargando.value);
-  const condiciones = usarCondiciones({ edicion, retenciones: previa.retenciones, catalogos, ocupado });
+  const pago = usarPagoConProveedor(edicion, catalogos, previa.respuesta);
+  const delPago = pago.pendientes;
+  const condiciones = usarCondiciones({ edicion, retenciones: previa.retenciones, catalogos, ocupado, delPago });
   return {
     ...usarErroresDelFormulario(edicion, previa.errores, envio.errores, delRegimen),
     edicion,
@@ -149,8 +163,7 @@ export function usarRegistroDeDocumento() {
     previa,
     ...condiciones,
     propuestas: usarPropuestas(edicion, previa.respuesta),
-    ...{ problema, precarga, enviando: envio.enviando },
-    // Enter en un campo o un clic con algo pendiente no registran nada.
+    ...{ problema, precarga, enviando: envio.enviando, pago, erroresDelEnvio: envio.errores },
     registrar: () => (condiciones.puedeRegistrar.value ? envio.registrar() : undefined),
   };
 }

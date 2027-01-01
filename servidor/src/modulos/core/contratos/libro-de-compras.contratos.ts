@@ -15,7 +15,7 @@ import type {
 } from './cifras-para-la-declaracion.contratos.js';
 
 /** Los módulos a donde puede ir un documento del libro. */
-export type DestinoDeDocumento = 'cuentas-por-pagar' | 'caja-chica' | 'cuentas-por-liquidar';
+export type DestinoDeDocumento = 'cuentas-por-pagar' | 'caja-chica' | 'cuentas-por-liquidar' | 'libro-de-compras';
 
 /** Por qué se anula el registro de un documento (no la FEL: solo su emisor la anula en la SAT). */
 export type CausaDeAnulacionDeDocumento =

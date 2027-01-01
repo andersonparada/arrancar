@@ -8,7 +8,11 @@ import type { SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
 import type { CondicionesDeProveedores, PlazoPorOmision } from '../../puertos/puertos-de-documentos.js';
 import type { MonedasDelSaldo, TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
 import { ResolutorDeMonedaDelSaldo } from './resolutor-de-moneda-del-saldo.js';
-import type { ProveedoresParaSaldos, SaldoInicialAGuardar } from '../../puertos/puertos-de-saldos-iniciales.js';
+import type {
+  ComprasDelLibroParaSaldos,
+  ProveedoresParaSaldos,
+  SaldoInicialAGuardar,
+} from '../../puertos/puertos-de-saldos-iniciales.js';
 
 interface Dependencias {
   proveedores: ProveedoresParaSaldos;
@@ -16,6 +20,8 @@ interface Dependencias {
   plazo: PlazoPorOmision;
   monedas: MonedasDelSaldo;
   tiposDeCambio: TiposDeCambioPorPagar;
+  /** Rechaza lo que ya está en el libro y, con «Compras ya pagadas», las facturas nuevas. */
+  comprasDelLibro?: ComprasDelLibroParaSaldos;
 }
 
 /**
@@ -35,6 +41,7 @@ export class PreparadorDeSaldoInicial {
   ): Promise<SaldoInicialAGuardar> {
     const datos = prepararSaldoInicial(datosDeSolicitud(solicitud), fechaDeInicio);
     if (!(await this.dependencias.proveedores.estaDisponible(datos.proveedorId))) throw new ProveedorNoDisponible();
+    await this.dependencias.comprasDelLibro?.exigirSaldoAdmitido(operador, datos);
     const conversion = await new ResolutorDeMonedaDelSaldo(this.dependencias).resolver(
       operador,
       solicitud,

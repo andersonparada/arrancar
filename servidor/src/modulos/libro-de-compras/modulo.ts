@@ -5,6 +5,7 @@ import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeDatosFiscalesComponidas } from './composicion/datos-fiscales.js';
 import { rutasDeDisputasComponidas } from './composicion/disputas.js';
 import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
+import { rutasDePagosComponidas } from './composicion/pagos.js';
 import { rutasDeRespaldoComponidas } from './composicion/respaldo.js';
 import { rutasDeDteRecibidosComponidas } from './composicion/dte-recibidos.js';
 import { rutasDeConceptosDeGasto } from './composicion/conceptos-de-gasto.js';
@@ -33,6 +34,7 @@ function componerRutas() {
     rutasDeCombustibles(),
     rutasDeVigenciasDeCombustible(),
     rutasDeDocumentosComponidas(),
+    rutasDePagosComponidas(),
     rutasDeRespaldoComponidas(),
     rutasDeDisputasComponidas(),
     rutasDeDteRecibidosComponidas(),
@@ -56,6 +58,7 @@ export const moduloLibroDeCompras: DefinicionModulo = {
   nombre: 'Libro de compras',
   descripcion: 'Registro fiscal de las compras: facturas, notas de credito, IDP y retenciones.',
   dependeDe: ['terceros'],
+  usaTablasDe: ['bancos'],
   permisosDeSoporte,
   permisos: [
     { clave: 'libro-de-compras.conceptos-de-gasto.ver', descripcion: 'Ver conceptos de gasto' },
@@ -157,6 +160,15 @@ export const moduloLibroDeCompras: DefinicionModulo = {
     {
       clave: 'libro-de-compras.analisis-de-compras.exportar',
       descripcion: 'Exportar a Excel los análisis de compras',
+    },
+    {
+      clave: 'libro-de-compras.pagos.corregir',
+      descripcion: 'Aclarar, corregir y quitar el pago anotado de una compra ya pagada',
+    },
+    { clave: 'libro-de-compras.compras-pagadas.ver', descripcion: 'Ver la lista de compras ya pagadas' },
+    {
+      clave: 'libro-de-compras.compras-pagadas.exportar',
+      descripcion: 'Exportar a Excel la lista de compras ya pagadas',
     },
     // generador: permisos
   ],

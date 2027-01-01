@@ -1,3 +1,4 @@
+import type { RespuestaDePago, RespuestaDelDinero } from '../../dominio/solicitud-de-pago.js';
 import type { DatosFiscalesPedidos } from '../../dominio/datos-fiscales-del-documento.js';
 import type { DestinoDeDocumento } from '../../dominio/destinos-de-documento.js';
 import type { MotivoFueraDelLibro } from '../../dominio/fuera-del-libro.js';
@@ -56,6 +57,10 @@ export interface FacturaAnteriorSolicitada {
 
 /** Lo que llega al calcular o registrar un documento de compra, con su tipo ya resuelto. */
 export interface SolicitudDeDocumento {
+  /** «¿Ya se pagó?»; obligatorio cuando el destino es el propio libro y el documento se debe. */
+  pago?: RespuestaDePago | null;
+  /** Lo que pasó con el dinero, en una nota de crédito sobre una factura ya pagada. */
+  dinero?: RespuestaDelDinero | null;
   /** La familia fiscal: la que dice `tipo` o la que se deduce de `tipoDte`. */
   tipo: TipoDeDocumento;
   /** El código de la SAT (`FACT`, `FPEQ`, `NCRE`...); obligatorio con FEL y `null` sin ella. */

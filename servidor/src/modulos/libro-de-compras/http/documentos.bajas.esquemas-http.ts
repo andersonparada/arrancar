@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CAUSAS_DE_ANULACION } from '../dominio/baja-de-documento.js';
 import { DESTINOS_DE_DOCUMENTO } from '../dominio/destinos-de-documento.js';
 import { TIPOS_DE_DOCUMENTO } from '../dominio/tipos-de-documento.js';
+import { esquemaRespuestaDelDinero } from './pagos.esquemas-http.js';
 
 const LIMITE_POR_OMISION = 50;
 const LIMITE_MAXIMO = 200;
@@ -30,6 +31,8 @@ export const esquemaFiltroDeDocumentos = z.object({
 export const esquemaAnulacionDeDocumento = z.object({
   causa: z.enum(CAUSAS_DE_ANULACION),
   motivo: z.string().trim().min(1, 'Campo obligatorio.'),
+  /** Obligatorio si la factura tiene pagos anotados. */
+  dinero: esquemaRespuestaDelDinero.nullish(),
 });
 
 export type ParamsDeDocumento = z.infer<typeof esquemaParamsDeDocumento>;

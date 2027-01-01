@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import type { AccionesDelDinero } from '../../composables/dinero-guardado/usar-acciones-del-dinero';
+import { usarPagoDesdeLasDeudas } from '../../composables/dinero-guardado/paga-desde-las-deudas';
 import VentanaDeMotivo from '../VentanaDeMotivo.vue';
 import VentanaDeAjuste from './VentanaDeAjuste.vue';
 import VentanaDeConteo from './VentanaDeConteo.vue';
@@ -10,6 +11,7 @@ import VentanaDeSalida from './VentanaDeSalida.vue';
 const props = defineProps<{ acciones: AccionesDelDinero }>();
 const { salida, conteo, ajuste, anulacion } = props.acciones;
 const sesion = usarSesion();
+const { pagaDesdeLasDeudas } = usarPagoDesdeLasDeudas();
 const conDepositos = sesion.moduloActivo('bancos') && sesion.puede('cuentas-por-cobrar.cobros.depositar-efectivo');
 </script>
 
@@ -23,7 +25,7 @@ const conDepositos = sesion.moduloActivo('bancos') && sesion.puede('cuentas-por-
     :conceptos="salida.conceptos.value"
     :motivo-obligatorio="salida.motivoObligatorio.value"
     :con-libro-de-compras="sesion.moduloActivo('libro-de-compras')"
-    :con-cuentas-por-pagar="sesion.moduloActivo('cuentas-por-pagar')"
+    :con-cuentas-por-pagar="pagaDesdeLasDeudas()"
     :con-depositos="conDepositos"
     @cerrar="salida.cerrar"
     @guardar="salida.guardar"

@@ -1,7 +1,7 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { fechasDeClave, mesesAtrasados, mesesDesdeElInicio } from '../../../dominio/cierre/calendario-de-cierre.js';
-import type { CifraDeCierre, RevisionDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
+import type { CifraDeCierre, HallazgoDeCierre, RevisionDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
 import { exigeMotivo } from '../../../dominio/cierre/revision-de-cierre.js';
 import { hallazgoDeDiciembreAbierto } from '../../../dominio/cierre/ejercicios-pendientes.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
@@ -78,6 +78,14 @@ export class ArmadorDeRevision {
     this.cuentas = new RevisorDeCuentas(dependencias);
   }
 
+  private async deLosModulos(
+    operador: Operador,
+    { clave, fechaDeInicio }: { clave: ClaveDePeriodo; fechaDeInicio: string },
+  ): Promise<HallazgoDeCierre[]> {
+    const rango = { ...fechasDeLosAvisos(clave), fechaDeInicio };
+    return hallazgosDeAvisos(await this.dependencias.avisosDeModulos.delMes(operador, rango));
+  }
+
   /** @throws ContabilidadSinIniciar si la empresa aún no tiene fecha de inicio. */
   async armar(operador: Operador, clave: ClaveDePeriodo): Promise<RevisionArmada> {
     const inicio = await this.dependencias.inicios.obtener('compartido');
@@ -88,7 +96,7 @@ export class ArmadorDeRevision {
       hallazgos: [
         ...(await this.delMes(clave)),
         ...(await this.deProduccion(operador, clave)),
-        ...hallazgosDeAvisos(await this.dependencias.avisosDeModulos.delMes(operador, fechasDeLosAvisos(clave))),
+        ...(await this.deLosModulos(operador, { clave, fechaDeInicio: inicio.fecha })),
         ...(await this.cuentas.revisar(operador, clave)),
         ...(await this.delCalendario(operador, { clave, inicio })),
         ...(await this.deLaApertura(clave, inicio)),

@@ -12,8 +12,10 @@ import MasDatosDelDocumento from '../componentes/registro/MasDatosDelDocumento.v
 import MonedaDelDocumento from '../componentes/registro/MonedaDelDocumento.vue';
 import ProblemaDelRegistro from '../componentes/registro/ProblemaDelRegistro.vue';
 import SoloConDestinos from '../componentes/registro/SoloConDestinos.vue';
+import PagoDelFormulario from '../componentes/pagos/PagoDelFormulario.vue';
 import VistaPreviaDelDocumento from '../componentes/registro/VistaPreviaDelDocumento.vue';
 import { usarRegistroDeDocumento } from '../composables/documentos/usar-registro-de-documento';
+import { alPresionarEnter } from '../composables/documentos/no-registrar-con-enter';
 import { tituloDelRegistro } from '../composables/documentos/tipos-de-documento-sat';
 import { usarEncabezadoDeOrigen } from '../composables/documentos/usar-encabezado-de-origen';
 import { usarProblemaALaVista } from '../composables/documentos/usar-problema-a-la-vista';
@@ -24,10 +26,6 @@ const registro = usarRegistroDeDocumento();
 const { edicion, catalogos, previa, propuestas, precarga } = registro;
 const encabezado = usarEncabezadoDeOrigen(precarga.volver);
 const zonaDelProblema = usarProblemaALaVista(registro.problema);
-/** Enter en un campo de texto no registra: se registra con el botón, así un Enter de más no guarda a medias. */
-function alPresionarEnter(evento: KeyboardEvent): void {
-  if (evento.target instanceof HTMLInputElement) evento.preventDefault();
-}
 </script>
 
 <template>
@@ -103,6 +101,7 @@ function alPresionarEnter(evento: KeyboardEvent): void {
             />
           </TarjetaBase>
           <MasDatosDelDocumento v-model="edicion" :errores="registro.erroresDelEncabezado.value" />
+          <PagoDelFormulario v-model="edicion" :registro="registro" />
         </div>
 
         <div class="min-w-0 xl:sticky xl:top-4">

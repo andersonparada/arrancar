@@ -36,6 +36,7 @@ const causas = computed(() => opcionesDeCausa(props.tipo));
         <span>{{ AYUDA_DE_ANULAR }}</span>
       </p>
       <p class="text-sm">{{ resumen }}</p>
+      <slot />
       <CampoSelector v-model="edicion.causa" etiqueta="Causa" requerido :opciones="causas" :error="errores.causa" />
       <CampoTexto
         v-model="edicion.motivo"

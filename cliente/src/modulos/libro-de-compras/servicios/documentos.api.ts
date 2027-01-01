@@ -2,6 +2,7 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 import type { DocumentoQueModifica, FacturaAnteriorDeLaFicha } from './facturas-anteriores.api';
 import type { RespaldoEnFicha, RespaldoEnLista } from './respaldo-de-recibos.api';
 import type { ClaseDeCargo } from './registro-de-documentos.api';
+import type { ConDinero, ConPago } from './pagos.api';
 
 export type TipoDeDocumento =
   | 'factura'
@@ -13,7 +14,7 @@ export type TipoDeDocumento =
   | 'nota_de_credito'
   | 'nota_de_debito'
   | 'recibo';
-export type DestinoDeDocumento = 'cuentas-por-pagar' | 'caja-chica' | 'cuentas-por-liquidar';
+export type DestinoDeDocumento = 'cuentas-por-pagar' | 'caja-chica' | 'cuentas-por-liquidar' | 'libro-de-compras';
 export type EstadoDeDocumento = 'vigente' | 'anulado';
 export type EstadoBuscado = EstadoDeDocumento | 'todos';
 export type CausaDeAnulacion = 'error_de_captura' | 'fel_anulada_por_el_emisor' | 'no_corresponde_a_la_empresa';
@@ -30,7 +31,7 @@ export type MotivoSinCredito =
 export type MotivoFueraDelLibro = 'sin_fel' | 'fel_a_consumidor_final' | 'fel_a_otro_nit' | 'recibo_fel';
 
 /** Una fila de la lista; el dinero viaja como texto con dos decimales. */
-export interface DocumentoEnLista extends RespaldoEnLista {
+export interface DocumentoEnLista extends RespaldoEnLista, ConPago {
   id: string;
   tipo: TipoDeDocumento;
   /** El código DTE de la FEL («FACT», «FAPE»…); opcional mientras el servidor no lo envíe en la lista. */
@@ -187,7 +188,7 @@ export interface FichaDeDocumento extends RespaldoEnFicha {
   puedeEliminar: boolean;
 }
 
-export interface DatosDeAnulacion {
+export interface DatosDeAnulacion extends ConDinero {
   causa: CausaDeAnulacion;
   motivo: string;
 }
@@ -206,10 +207,7 @@ export interface ProveedorParaFiltro {
   nombre: string;
 }
 
-interface TerceroConProveedor {
-  nombreMostrar: string;
-  proveedor: { id: string } | null;
-}
+type TerceroConProveedor = { nombreMostrar: string; proveedor: { id: string } | null };
 
 const RUTA = '/libro-de-compras/documentos';
 

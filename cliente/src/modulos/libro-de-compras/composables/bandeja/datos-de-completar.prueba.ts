@@ -1,3 +1,4 @@
+import { edicionDePagoVacia } from '../pagos/edicion-de-pago';
 import { describe, expect, it } from 'vitest';
 import { filaDte, propuesta } from './bandeja.soporte';
 import {
@@ -7,6 +8,7 @@ import {
   hayAlgoQueCompletar,
   notaPorCompletar,
   peticionDeCompletar,
+  preguntaElPago,
 } from './datos-de-completar';
 
 describe('completar filas de la bandeja', () => {
@@ -49,5 +51,21 @@ describe('completar filas de la bandeja', () => {
     const agente = filaDte({ propuesta: propuesta({ recepcionObligatoria: true }) });
     expect(algunaPideLaRecepcion([filaDte(), agente])).toBe(true);
     expect(algunaPideLaRecepcion([filaDte()])).toBe(false);
+  });
+});
+
+describe('el pago en «Completar»', () => {
+  const pago = edicionDePagoVacia({ situacion: 'pendiente' });
+
+  it('se pregunta si se escoge «Compras ya pagadas» o es el único destino', () => {
+    expect(preguntaElPago('libro-de-compras', [], [null])).toBe(true);
+    expect(preguntaElPago(null, [], [null, 'libro-de-compras'])).toBe(true);
+    expect(preguntaElPago('caja-chica', [], [null, 'libro-de-compras'])).toBe(false);
+  });
+
+  it('no se manda si la fila se envía a otro destino', () => {
+    const edicion = { ...edicionDeCompletarVacia(), pago };
+    expect(cambiosDeCompletar(edicion).pago).toEqual({ situacion: 'pendiente' });
+    expect(cambiosDeCompletar({ ...edicion, destino: 'caja-chica' }).pago).toBeUndefined();
   });
 });

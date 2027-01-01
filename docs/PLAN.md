@@ -9475,3 +9475,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   En la ficha de una venta sin factura se escribe la que se hizo fuera; la de la factura del día permite devolver.
   Recorrido a 390 px en oscuro. Pendiente de revisión; queda anotado que una factura hecha al día siguiente puede no
   preguntar. Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+- **2027-01-01 · Compras LC-DP-A (servidor de «Compras ya pagadas»).** Destino propio del Libro de compras para empresas
+  sin Cuentas por pagar (variable por empresa, apagada de fábrica y excluyente con ese módulo): «¿Ya se pagó?», pagar
+  después, aclarar, corregir, quitar, devoluciones, enlace con Bancos, bancarización, lista de control, partidas propias
+  y bloqueo del cierre anual por lo que quedó en «No sé todavía». Faltan las pantallas, la demo y la revisión. Detalle y
+  pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
+- **2027-01-01 · Compras LC-DP-B (pantallas de «Compras ya pagadas»).** «¿Ya se pagó?» en el registro y en «Completar» de
+  la bandeja, el pago en la lista y la ficha con «Ya se pagó», aclarar, corregir, quitar y devolver, la pregunta del dinero
+  al anular, el reporte con Excel, y Cuentas por pagar y Dinero guardado según la variable. Quedan la demo y las guías de
+  LC-DP-8. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.

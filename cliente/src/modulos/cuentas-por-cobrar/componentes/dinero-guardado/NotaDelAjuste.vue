@@ -1,18 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { usarPagoDesdeLasDeudas } from '../../composables/dinero-guardado/paga-desde-las-deudas';
 import type { TipoDeAjuste } from '../../servicios/tipos-de-dinero-guardado';
 import { TEXTOS_DE_AJUSTE, textoAntesDeFaltante } from '../../textos-de-dinero-guardado';
 
 /** Lo que conviene saber de cada explicación antes de guardarla. */
 defineProps<{ tipo: TipoDeAjuste }>();
-const sesion = usarSesion();
+const { pagaDesdeLasDeudas } = usarPagoDesdeLasDeudas();
 const notas = computed<Record<TipoDeAjuste, string[]>>(() => ({
-  faltante: [
-    textoAntesDeFaltante(sesion.moduloActivo('cuentas-por-pagar')),
-    TEXTOS_DE_AJUSTE.faltante,
-    TEXTOS_DE_AJUSTE.perdida,
-  ],
+  faltante: [textoAntesDeFaltante(pagaDesdeLasDeudas()), TEXTOS_DE_AJUSTE.faltante, TEXTOS_DE_AJUSTE.perdida],
   sobrante: [TEXTOS_DE_AJUSTE.sobrante],
   dinero_del_dueno: [TEXTOS_DE_AJUSTE.dineroDelDueno],
   saldo_inicial: [TEXTOS_DE_AJUSTE.saldoInicial],

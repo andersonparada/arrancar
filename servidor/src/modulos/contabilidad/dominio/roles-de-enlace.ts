@@ -99,7 +99,11 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   caja_chica: rol('Caja chica', [CAJA], { llave: 'Fondo', auxiliar: true, generalObligatoria: true }),
   anticipos_por_liquidar: rol('Anticipos por liquidar', [LIQUIDAR, PAGAR, CAJA], { auxiliar: true }),
   cuentas_por_cobrar_a_empleados: rol('Cuentas por cobrar a empleados', [LIQUIDAR, PAGAR, CAJA, PLANILLA]),
+  efectivo_de_compras_pagadas: rol('Efectivo de compras ya pagadas', [COMPRAS], { segunOperacion: true }),
+  banco_de_compras_pagadas: rol('Banco de compras ya pagadas', [COMPRAS], { segunOperacion: true }),
+  compras_pagadas_por_aclarar: rol('Compras pagadas por aclarar', [COMPRAS], { segunOperacion: true }),
   perdidas_no_deducibles: rol('Pérdidas no deducibles', [
+    COMPRAS,
     'cuentas-por-cobrar',
     CAJA,
     LIQUIDAR,

@@ -9,6 +9,7 @@ import type {
   ConsultasDelCierre,
   NumeracionDelDiario,
   PeriodosDelCierre,
+  PoliticasDelCierre,
   SaldosDePeriodo,
 } from '../../puertos/puertos-de-cierre.js';
 import type { ModulosActivosDeLaCuentaActual } from '../../puertos/enlaces.js';
@@ -40,6 +41,7 @@ export interface DependenciasDeCierre {
   modulos: SaldosDeLosModulos;
   /** Lo que cada módulo tiene pendiente en el mes. */
   avisosDeModulos: AvisosDeLosModulos;
+  politicas: PoliticasDelCierre;
   enlaces: ResolutorDeEnlaces;
   cuentas: CuentasParaPartidas;
   reprocesador: Reprocesador;

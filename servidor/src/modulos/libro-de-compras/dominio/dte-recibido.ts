@@ -1,3 +1,5 @@
+import type { DestinoDeDocumento } from './destinos-de-documento.js';
+import type { RespuestaDePago } from './solicitud-de-pago.js';
 import { DatoInvalido } from '../../core/compartido/dominio/errores.js';
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
@@ -34,7 +36,9 @@ export interface DatosDelDte {
 export interface BorradorDelDte {
   proveedorId: string | null;
   conceptoId: string | null;
-  destino: 'cuentas-por-pagar' | 'caja-chica' | 'cuentas-por-liquidar' | null;
+  destino: DestinoDeDocumento | null;
+  /** Lo contestado de «¿Ya se pagó?» cuando el destino es el propio libro. */
+  pago: RespuestaDePago | null;
   fechaRecepcion: string | null;
   periodo: string | null;
   noVinculado: boolean;
@@ -72,6 +76,7 @@ const BORRADOR_VACIO: BorradorDelDte = {
   proveedorId: null,
   conceptoId: null,
   destino: null,
+  pago: null,
   fechaRecepcion: null,
   periodo: null,
   noVinculado: false,

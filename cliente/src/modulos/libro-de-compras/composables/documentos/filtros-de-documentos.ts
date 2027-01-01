@@ -129,11 +129,14 @@ const porNombre = <T extends string>(textos: Record<T, string>, todos: string): 
 ];
 
 /** Solo los destinos que la cuenta tiene activos; lo que fue a otro se sigue viendo con «Todos los destinos». */
-export const opcionesDeDestino = (moduloActivo: (clave: string) => boolean) =>
-  porNombre(
-    Object.fromEntries(Object.entries(DESTINOS_DE_DOCUMENTO).filter(([clave]) => moduloActivo(clave))),
+export const opcionesDeDestino = (moduloActivo: (clave: string) => boolean, conComprasPagadas = false) => {
+  // «Compras ya pagadas» no es un módulo: depende de la variable de la empresa.
+  const seOfrece = (clave: string) => (clave === 'libro-de-compras' ? conComprasPagadas : moduloActivo(clave));
+  return porNombre(
+    Object.fromEntries(Object.entries(DESTINOS_DE_DOCUMENTO).filter(([clave]) => seOfrece(clave))),
     'Todos los destinos',
   );
+};
 export const opcionesDeTipo = () => porNombre(TIPOS_DE_DOCUMENTO, 'Todos los tipos');
 
 /** «Todos los proveedores» y luego cada uno por nombre. */

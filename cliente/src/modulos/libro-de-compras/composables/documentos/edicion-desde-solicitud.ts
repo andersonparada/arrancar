@@ -3,6 +3,7 @@ import { textoDeEdicion } from '@/modulos/core/utilidades/edicion';
 import type { LineaDeSolicitudDeDte, SolicitudDeDte } from '../../servicios/dte-recibidos.api';
 import { edicionVacia, type EdicionDeDocumento } from './edicion-de-documento';
 import { lineaVacia, type LineaEnEdicion } from './lineas-del-documento';
+import { edicionDesdeRespuesta } from '../pagos/edicion-de-pago';
 import { CODIGO_DE_RECIBO, TIPOS_SAT } from './tipos-de-documento-sat';
 
 /** El código del selector: el de la SAT si lo trae; si solo trae la familia, el primero de ella (o `RECIBO`). */
@@ -35,6 +36,11 @@ export function lineaDesdeSolicitud(linea: LineaDeSolicitudDeDte): LineaEnEdicio
   };
 }
 
+const monedaYPago = ({ moneda, pago }: SolicitudDeDte) => ({
+  moneda: moneda ?? MONEDA_BASE,
+  pago: edicionDesdeRespuesta(pago),
+});
+
 /**
  * El formulario de registro lleno con la solicitud que el servidor propone para una fila de la bandeja de la SAT.
  * Lo que la solicitud no trae (proveedor, destino, concepto) queda vacío para que el usuario lo elija.
@@ -60,7 +66,7 @@ export function edicionDesdeSolicitud(solicitud: SolicitudDeDte, hoy: Date): Edi
     noVinculado: solicitud.noVinculado,
     ivaDeLaFel: textoDeEdicion(solicitud.ivaDeLaFel),
     observaciones: textoDeEdicion(solicitud.observaciones),
-    moneda: solicitud.moneda ?? MONEDA_BASE,
+    ...monedaYPago(solicitud),
     lineas: solicitud.lineas.length ? solicitud.lineas.map(lineaDesdeSolicitud) : [lineaVacia()],
   };
 }

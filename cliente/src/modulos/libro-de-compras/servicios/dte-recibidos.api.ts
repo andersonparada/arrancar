@@ -1,3 +1,4 @@
+import type { RespuestaDePago } from './pagos.api';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { DestinoDeDocumento } from './documentos.api';
 import type {
@@ -20,6 +21,8 @@ export interface BorradorDeDte {
   periodo: string | null;
   noVinculado: boolean;
   documentoAfectadoId: string | null;
+  /** «¿Ya se pagó?», solo en las filas de «Compras ya pagadas». */
+  pago: RespuestaDePago | null;
 }
 
 /** Lo que se usaría si el usuario no cambia nada; solo en las filas pendientes. */

@@ -8,6 +8,7 @@ import { movimientos as movimientosDeInventario } from '../../../inventarios/inf
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { recibosDeFactura } from '../../../libro-de-compras/infraestructura/persistencia/recibos-de-factura.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
+import { pagosDeDocumentos } from '../../../libro-de-compras/infraestructura/persistencia/pagos-de-documentos.tablas.js';
 
 /**
  * Lo que costó la línea: `total − iva + iva no acreditable` (el IVA que no se acredita va al costo), menos lo que la
@@ -50,13 +51,16 @@ export const sinFacturaSql = sql<boolean>`(${documentos.tipo} = 'recibo' and not
  * Egreso de Bancos sin factura: un débito o cheque vigente que no es una transferencia, un saldo inicial, el inverso
  * de otro movimiento ni un pago que viene de otro módulo (esos ya tienen su documento). Tampoco lo es el de un
  * concepto de sistema (pago a proveedor, anticipos, caja chica, devoluciones, consumo por documentar…): su costo ya
- * está en otro documento o no es costo. Solo se deja el «sin clasificar». Requiere `conceptos` unido a la consulta.
+ * está en otro documento o no es costo. Solo se deja el «sin clasificar». El que paga una factura del libro («Compras ya
+ * pagadas») tampoco: el costo ya está en la línea de esa factura. Requiere `conceptos` unido a la consulta.
  */
 export const egresoAsignableSql = sql<boolean>`(${movimientosBancarios.tipo} in ('debito', 'cheque')
   and ${movimientosBancarios.anuladoEn} is null and ${movimientosBancarios.revertidoEn} is null
   and ${movimientosBancarios.revierteAId} is null and ${movimientosBancarios.transferenciaId} is null
   and not ${movimientosBancarios.saldoInicial} and ${movimientosBancarios.parteDeApertura} is null
   and ${movimientosBancarios.moduloDeOrigen} is null
+  and not exists (select 1 from ${pagosDeDocumentos}
+    where ${pagosDeDocumentos.movimientoBancarioId} = ${movimientosBancarios.id} and ${pagosDeDocumentos.estado} = 'vigente')
   and (${conceptos.claveDeSistema} is null or ${conceptos.claveDeSistema} = 'sin_clasificar'))`;
 
 /**

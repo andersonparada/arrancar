@@ -19,6 +19,7 @@ import {
 } from './decisiones-del-dte.js';
 import type { ProponedorDeDte } from './proponedor-de-dte.js';
 import type { ProveedorDeLaFila, ProveedorNuevoDeLaFila } from './proveedor-de-la-fila.js';
+import type { ApartadosDeMovimientos, RevisorDePagoDeLaFila } from './revisor-de-pago-de-la-fila.js';
 import { MARCA_DE_MONTOS_DE_LA_SAT, type DecisionesDelDte } from './solicitud-desde-el-dte.js';
 
 interface Dependencias {
@@ -28,6 +29,7 @@ interface Dependencias {
   previsualizar: PrevisualizarDocumento;
   facturasAnteriores: RepositorioDeFacturasAnteriores;
   proveedorDeLaFila: ProveedorDeLaFila;
+  revisorDePago: RevisorDePagoDeLaFila;
   crearProponedor: (operador: Operador) => ProponedorDeDte;
 }
 
@@ -42,6 +44,7 @@ export interface PeticionDeVistaPrevia {
 
 interface OpcionesDeVistaPrevia extends Omit<PeticionDeVistaPrevia, 'ids'> {
   proponedor: ProponedorDeDte;
+  apartados: ApartadosDeMovimientos;
 }
 
 export type ResultadoDeVistaPrevia =
@@ -69,7 +72,8 @@ export class VistaPreviaDeDteRecibidos {
     peticion: PeticionDeVistaPrevia,
   ): Promise<{ resultados: ResultadoDeVistaPrevia[] }> {
     const { ids, ...resto } = peticion;
-    const opciones = { proponedor: this.dependencias.crearProponedor(operador), ...resto };
+    const apartados: ApartadosDeMovimientos = new Map();
+    const opciones = { proponedor: this.dependencias.crearProponedor(operador), apartados, ...resto };
     const resultados: ResultadoDeVistaPrevia[] = [];
     for (const id of new Set(ids)) resultados.push(await this.deUna(operador, id, opciones));
     return { resultados };
@@ -107,7 +111,9 @@ export class VistaPreviaDeDteRecibidos {
     await this.exigirQueNoSeaDelSistemaAnterior(completa);
     const peticion = { solicitud: completa, puedeAjustarRetenciones: false };
     const { documento, avisos: delCalculo } = await this.dependencias.previsualizar.ejecutar(operador, peticion);
-    const resultado = { id, documento, avisos: [MARCA_DE_MONTOS_DE_LA_SAT, ...avisos, ...delCalculo] };
+    const revision = { solicitud: completa, documento, apartados: opciones.apartados };
+    const delPago = await this.dependencias.revisorDePago.revisar(operador, revision);
+    const resultado = { id, documento, avisos: [MARCA_DE_MONTOS_DE_LA_SAT, ...avisos, ...delCalculo, ...delPago] };
     return nuevo ? { ...resultado, proveedorNuevo: nuevo } : resultado;
   }
 

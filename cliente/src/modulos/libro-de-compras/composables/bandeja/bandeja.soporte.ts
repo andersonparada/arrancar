@@ -48,6 +48,7 @@ export function filaDte(cambios: Partial<DteRecibido> = {}): DteRecibido {
       periodo: null,
       noVinculado: false,
       documentoAfectadoId: null,
+      pago: null,
     },
     propuesta: propuesta(),
     anteriorALaFechaDeInicio: false,

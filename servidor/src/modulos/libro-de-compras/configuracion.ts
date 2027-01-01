@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import { alCambiarLasComprasPagadas } from './infraestructura/cambio-de-compras-pagadas.js';
+import { CLAVE_DE_AL_CERRAR_EL_ANIO } from './infraestructura/cierre-de-compras-pagadas.js';
+import { CLAVE_DE_COMPRAS_PAGADAS } from './infraestructura/compras-pagadas-en-configuracion.js';
 
 const porcentaje = z.number().min(0).max(100).multipleOf(0.01);
 const monto = z.number().nonnegative().multipleOf(0.01);
@@ -160,6 +163,28 @@ export const configuracionDelLibroDeCompras: DefinicionConfiguracion[] = [
     predeterminado: 30000,
     niveles: ['instalacion'],
     publica: false,
+  }),
+  definirConfiguracion({
+    clave: CLAVE_DE_AL_CERRAR_EL_ANIO,
+    descripcion:
+      'Qué pasa al cerrar el año si hay compras pagadas sin decir con qué: «impide» no deja cerrar; «pide_motivo» deja cerrar escribiendo la razón.',
+    requiereModulo: 'contabilidad',
+    esquema: z.enum(['impide', 'pide_motivo']),
+    predeterminado: 'impide',
+    niveles: ['empresa'],
+    publica: true,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: CLAVE_DE_COMPRAS_PAGADAS,
+    descripcion:
+      'Anotar aquí cómo se pagó cada compra. Para empresas que no llevan aparte lo que deben: cada factura dice si ya se pagó y con qué.',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: ['empresa'],
+    publica: true,
+    auditada: true,
+    alCambiar: alCambiarLasComprasPagadas,
   }),
   definirConfiguracion({
     clave: 'libro-de-compras.regimenes.fecha_de_derogacion',

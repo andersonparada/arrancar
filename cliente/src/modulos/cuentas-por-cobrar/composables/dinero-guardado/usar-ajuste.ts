@@ -1,6 +1,5 @@
 import { ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { apiDineroGuardado } from '../../servicios/dinero-guardado.api';
 import type { ConteoDeDinero } from '../../servicios/tipos-de-dinero-guardado';
 import { usarVentanaDeAccion } from '../usar-ventana-de-accion';
@@ -11,6 +10,7 @@ import {
   solicitudDeAjuste,
   type EdicionDeAjuste,
 } from './edicion-de-ajuste';
+import { usarPagoDesdeLasDeudas } from './paga-desde-las-deudas';
 
 function usarVentanaDeAjuste(alTerminar: () => unknown) {
   const conteo = ref<ConteoDeDinero | null>(null);
@@ -30,7 +30,7 @@ function usarVentanaDeAjuste(alTerminar: () => unknown) {
 /** «Explicar la diferencia» de un conteo, con su pregunta antes de guardar. */
 export function usarAjuste(alTerminar: () => unknown) {
   const avisos = usarAvisos();
-  const sesion = usarSesion();
+  const { pagaDesdeLasDeudas } = usarPagoDesdeLasDeudas();
   const ventana = usarVentanaDeAjuste(alTerminar);
 
   async function guardar(): Promise<void> {
@@ -38,7 +38,7 @@ export function usarAjuste(alTerminar: () => unknown) {
     if (!actual) return;
     ventana.errores.value = erroresDeAjuste(ventana.edicion.value, actual);
     if (Object.keys(ventana.errores.value).length > 0) return;
-    const conDeudas = sesion.moduloActivo('cuentas-por-pagar');
+    const conDeudas = pagaDesdeLasDeudas();
     const { cierraSiNo, ...pregunta } = preguntaDelAjuste(ventana.edicion.value, actual, conDeudas);
     if (await avisos.confirmar(pregunta)) await ventana.guardar();
     else if (cierraSiNo) ventana.cerrar();

@@ -14,6 +14,7 @@ import type {
   RepositorioDeDocumentos,
 } from '../../puertos/puertos-de-documentos.js';
 import type { EnlaceConLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
+import type { PagosDelDocumento } from '../pagos/pagos-del-documento.js';
 import { dtoDeDocumento } from './dto-de-documento.js';
 import { GuardadorDeDocumentos } from './guardador-de-documentos.js';
 import {
@@ -32,6 +33,8 @@ interface Dependencias extends DependenciasDelPreparador {
   auditoria: Auditoria;
   publicadorEventos: PublicadorEventos;
   modulosActivos: ModulosActivosDeLaCuenta;
+  /** «¿Ya se pagó?» con el destino propio. */
+  pagos?: PagosDelDocumento;
 }
 
 export interface PeticionDeRegistro {
@@ -71,9 +74,18 @@ export class RegistrarDocumento {
       const { avisosDelDestino, lineas } = await this.guardar(operador, preparado, peticion.solicitud);
       const datos = datosDelEventoDeRegistro(preparado.documento, preparado.contextoDelEvento, lineas);
       await publicadorEventos.publicar([new DocumentoRegistrado(datos)]);
-      return { ...preparado, avisos: [...preparado.avisos, ...avisosDelDestino] };
+      const dePagos = await this.anotarPago(operador, preparado.documento, peticion.solicitud);
+      return { ...preparado, avisos: [...preparado.avisos, ...avisosDelDestino, ...dePagos] };
     });
     return { documento: dtoDeDocumento(documento, true), avisos };
+  }
+
+  private async anotarPago(operador: Operador, documento: DocumentoDeCompra, solicitud: SolicitudSinResolver) {
+    const { id: documentoId, destino, tipo } = documento;
+    const documentoAfectadoId = solicitud.documentoAfectadoId ?? null;
+    const { pago = null, dinero = null } = solicitud;
+    const guardado = { documentoId, destino, tipo, documentoAfectadoId, pago, dinero };
+    return (await this.dependencias.pagos?.alRegistrar(operador, guardado)) ?? [];
   }
 
   /** Guarda el documento, enlaza la bandeja, audita y lo manda al destino; devuelve los avisos del destino. */
