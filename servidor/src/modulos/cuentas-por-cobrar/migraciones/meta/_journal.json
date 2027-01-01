@@ -589,6 +589,13 @@
       "when": 1798757619559,
       "tag": "0083_fel_c18b_notas_rechazadas",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798764553815,
+      "tag": "0084_venta_por_monto",
+      "breakpoints": true
     }
   ]
 }

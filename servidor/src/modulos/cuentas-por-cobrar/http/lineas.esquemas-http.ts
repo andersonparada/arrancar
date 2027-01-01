@@ -39,6 +39,8 @@ export const esquemaDeLinea = z.object({
   cantidad: decimalObligatorio(4),
   /** Se llama distinto que el `precioUnitario` de la factura, que no pide permiso. */
   precioAlVender: decimalOpcional(2),
+  /** «Deme Q25»: lo que se cobra por la línea; `cantidad` debe ser la de ese monto. */
+  monto: decimalOpcional(2),
   descuento: z
     .object({ tipo: z.enum(['monto', 'porcentaje']), valor: decimalObligatorio(2) })
     .nullish()

@@ -9353,3 +9353,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lista puesta y solo los pesos por escribir, y su ficha, en celular, computadora y modo oscuro. La propuesta ofrece como
   «otro producto» solo lo que tiene precio en Ventas. Sin migraciones, permisos ni rutas nuevas. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.3.
+- **2026-12-31 · VENTA-MONTO (vender por monto en el mostrador).** «Deme Q25 de queso»: en lo que se vende por peso o
+  volumen se escribe el dinero, el sistema pone la cantidad y cobra exactamente eso, también con precios mayores de Q100
+  (la línea guarda el importe; migración `0084` de Ventas). Varios montos del mismo producto se suman en quetzales. Sin
+  permisos ni rutas nuevas. Detalle y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.4.

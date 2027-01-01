@@ -13,13 +13,14 @@ import PrecioDeLaFila from './PrecioDeLaFila.vue';
 import LotesDeLaParte from './lotes/LotesDeLaParte.vue';
 
 /** Una línea del carrito: cantidad con + y −, también escrita (para libras o litros), descuento y quitar. */
-defineProps<{ linea: LineaDelCarrito; detalle?: DetalleDeLinea }>();
+defineProps<{ linea: LineaDelCarrito; detalle?: DetalleDeLinea; admiteMonto?: boolean }>();
 defineEmits<{
   sumar: [delta: number];
   cantidad: [texto: string];
   precio: [texto: string];
   descuento: [];
   quitar: [];
+  monto: [];
   lotes: [productoId: string, cambio: CambioDeLotes];
 }>();
 
@@ -86,6 +87,19 @@ const botonDeCantidad =
         <Trash2 class="size-5" aria-hidden="true" />
       </button>
     </div>
+    <button
+      v-if="admiteMonto"
+      type="button"
+      class="flex min-h-11 items-center text-sm font-medium text-campo-800 underline underline-offset-2 dark:text-campo-300"
+      :aria-label="`Vender ${linea.nombre} por monto`"
+      @click="$emit('monto')"
+    >
+      {{
+        linea.montoEnCentavos === undefined
+          ? 'Vender por monto'
+          : `Por monto: ${enMonto(totalDeLinea(linea))} · Cambiar`
+      }}
+    </button>
     <ul v-if="linea.preparados" class="text-sm text-tierra-700 dark:text-tierra-200">
       <li v-for="texto in resumenDePreparados(linea.preparados)" :key="texto" class="break-words">{{ texto }}</li>
     </ul>

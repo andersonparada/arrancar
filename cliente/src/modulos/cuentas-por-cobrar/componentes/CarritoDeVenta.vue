@@ -7,6 +7,7 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { textoDelTotal, type LineaDelCarrito, type TotalesDelCarrito } from '../composables/edicion-de-venta';
 import type { CambioDeLotes } from '../composables/lotes-de-la-linea';
 import type { DetalleDeLinea } from '../composables/lotes-en-pantalla';
+import type { OfertaPorMonto } from '../composables/venta-por-monto';
 import FilaDelCarrito from './FilaDelCarrito.vue';
 
 /** La venta en curso: sus líneas, el total y el botón grande de cobrar. Si algo está mal, dice qué corregir. */
@@ -16,6 +17,7 @@ defineProps<{
   totales: TotalesDelCarrito;
   problema: string | null;
   puedeCobrar: boolean;
+  porMonto: ReadonlyMap<string, OfertaPorMonto>;
 }>();
 defineEmits<{
   sumar: [productoId: string, delta: number];
@@ -23,6 +25,7 @@ defineEmits<{
   precio: [productoId: string, texto: string];
   descuento: [productoId: string];
   quitar: [productoId: string];
+  monto: [productoId: string];
   lotes: [productoId: string, parte: string, cambio: CambioDeLotes];
   vaciar: [];
   cobrar: [];
@@ -47,6 +50,8 @@ const conDescuento = ({ descuento, porRevisar }: TotalesDelCarrito) => !porRevis
           :key="linea.productoId"
           :linea="linea"
           :detalle="detalles[linea.productoId]"
+          :admite-monto="porMonto.has(linea.productoId)"
+          @monto="$emit('monto', linea.productoId)"
           @lotes="(parte, cambio) => $emit('lotes', linea.productoId, parte, cambio)"
           @sumar="$emit('sumar', linea.productoId, $event)"
           @cantidad="$emit('cantidad', linea.productoId, $event)"
