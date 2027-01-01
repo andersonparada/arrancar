@@ -61,7 +61,7 @@ export interface MovimientosParaPagar {
 
 /** Los módulos activos de la cuenta que cambian cómo se anota un pago. */
 export interface ModulosDelPago {
-  activos(operador: Operador): Promise<{ bancos: boolean; ventas: boolean }>;
+  activos(operador: Operador): Promise<{ bancos: boolean; ventas: boolean; cuentasPorPagar: boolean }>;
 }
 
 export interface ComprasPagadasDelMes {
@@ -126,12 +126,19 @@ export interface ListaDeMovimientosDisponibles {
   hayMas: boolean;
 }
 
+export interface BusquedaDeDisponibles {
+  sentido: 'pago' | 'devolucion';
+  buscar?: string | undefined;
+  /** Si la cuenta usa Cuentas por pagar: «Pago a proveedores» no se ofrece. */
+  conCuentasPorPagar: boolean;
+}
+
 export interface MovimientosDisponibles {
   /**
    * Del más reciente al más antiguo: salidas para pagar, créditos para las devoluciones. `buscar` acota por número,
    * beneficiario o monto. No revisa permisos: quien llama decide si el usuario puede ver Bancos.
    */
-  listar(sentido: 'pago' | 'devolucion', buscar?: string): Promise<ListaDeMovimientosDisponibles>;
+  listar(busqueda: BusquedaDeDisponibles): Promise<ListaDeMovimientosDisponibles>;
   /** Los movimientos que unos pagos ya tienen, quede o no algo de ellos: `disponible` es el monto entero. */
   porIds(ids: readonly string[]): Promise<MovimientoDisponibleDto[]>;
 }

@@ -58,6 +58,8 @@ export interface PagoDeCompra {
   conMovimientoGuardado: boolean;
   /** El movimiento enlazado, si quien consulta puede ver Bancos. */
   movimiento?: MovimientoDisponible;
+  /** Pago en efectivo anterior al primer conteo del dinero guardado. */
+  antesDelPrimerConteo?: boolean;
   observacion: string | null;
 }
 
@@ -88,7 +90,7 @@ export interface OpcionesDePago {
   /** Bancos está activo, pero el usuario no puede ver sus movimientos. */
   sinAccesoAlBanco: boolean;
   /** Para el efectivo: si la empresa lleva dinero guardado, si además tiene turnos y si este usuario puede sacarlo. */
-  dineroGuardado: { lleva: boolean; conCajas: boolean; puedeSacar: boolean };
+  dineroGuardado: { lleva: boolean; conCajas: boolean; puedeSacar: boolean; antesDelPrimerConteo?: boolean };
 }
 
 export interface CompraPagada {

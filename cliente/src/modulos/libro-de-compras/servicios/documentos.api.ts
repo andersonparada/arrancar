@@ -187,6 +187,8 @@ export interface FichaDeDocumento extends RespaldoEnFicha {
   notas: NotaDeFactura[];
   puedeAnular: boolean;
   puedeEliminar: boolean;
+  /** Alguna vez tuvo pago: se anula, no se elimina. */
+  tuvoPagos?: boolean;
 }
 
 export interface DatosDeAnulacion extends ConDinero {

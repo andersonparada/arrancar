@@ -13,7 +13,8 @@ function sirveParaTodos(concepto: Concepto, tipos: readonly TipoDeMovimiento[]):
 
 /**
  * Concepto de sistema de Caja chica, Cuentas por liquidar, Cuentas por cobrar o Planilla → su módulo (como `CONCEPTOS_RESERVADOS_POR_MODULO` del
- * servidor). «Pago a proveedores» no está aquí: solo lo eligen los cheques (`opcionesDeConceptoDeCheque`).
+ * servidor). «Pago a proveedores» no está aquí: lo eligen los cheques (`opcionesDeConceptoDeCheque`) y, con las compras
+ * ya pagadas sin Cuentas por pagar, también las notas de débito (`conPagoDeCompras`).
  */
 const MODULO_DE_CONCEPTO_RESERVADO: Readonly<Record<string, string>> = {
   fondo_de_caja_chica: 'caja-chica',
@@ -47,10 +48,14 @@ const MODULO_DE_CONCEPTO_RESERVADO: Readonly<Record<string, string>> = {
 export function liberarReservados(
   conceptos: readonly Concepto[],
   moduloActivo: (modulo: string) => boolean,
+  conPagoDeCompras = false,
 ): Concepto[] {
   return conceptos.map((concepto) => {
     const modulo = concepto.claveDeSistema ? MODULO_DE_CONCEPTO_RESERVADO[concepto.claveDeSistema] : undefined;
-    return modulo !== undefined && !moduloActivo(modulo) ? { ...concepto, claveDeSistema: null } : concepto;
+    const libre =
+      (modulo !== undefined && !moduloActivo(modulo)) ||
+      (conPagoDeCompras && concepto.claveDeSistema === CLAVE_DE_PAGO_A_PROVEEDORES);
+    return libre ? { ...concepto, claveDeSistema: null } : concepto;
   });
 }
 

@@ -33,6 +33,12 @@ export class DineroGuardadoDrizzle implements DineroGuardado {
     }));
   }
 
+  async antesDelPrimerConteo(fecha: string): Promise<boolean> {
+    const [fila] = await filasDe(sql`select (exists (select 1 from cuentas_por_cobrar.ajustes_de_conteo a
+      where a.tipo = 'saldo_inicial' and a.estado = 'vigente' and a.fecha > ${fecha}::date))::text as antes`);
+    return fila!['antes'] === 'true';
+  }
+
   async seLlevaAl(fecha: string): Promise<boolean> {
     const [fila] = await filasDe(sql`${renglonesHasta(fecha)} select (exists (select 1 from renglones)
       and not exists (select 1 from cuentas_por_cobrar.ajustes_de_conteo a

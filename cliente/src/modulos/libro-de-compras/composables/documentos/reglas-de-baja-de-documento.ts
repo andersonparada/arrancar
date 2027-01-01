@@ -5,7 +5,7 @@ import type {
   FichaDeDocumento,
   TipoDeDocumento,
 } from '../../servicios/documentos.api';
-import { CAUSAS_DE_ANULACION, textoDeCausa } from '../../textos-de-documentos';
+import { CAUSAS_DE_ANULACION, textoDeCausa, YA_TUVO_UN_PAGO } from '../../textos-de-documentos';
 import { AVISO_AL_ANULAR_LA_FACTURA, AVISO_AL_ANULAR_LA_FACTURA_DE_VARIOS } from '../../textos-de-respaldo';
 import { tituloDeDocumento } from './detalles-de-documento';
 import {
@@ -76,7 +76,8 @@ export function resumenDeAnulacion(ficha: FichaDeDocumento): string {
   const retenido = ficha.retenciones.length > 0 ? ' Sus retenciones quedan guardadas en el registro anulado.' : '';
   const delRecibo = avisoDeSusRecibos(ficha.recibosRespaldados?.length ?? 0);
   const rastro = 'Quedará como rastro en el libro y no se podrá deshacer.';
-  return `Se anulará el registro de ${documento}. ${rastro}${retenido}${delRecibo}`;
+  const yaPagada = ficha.tuvoPagos ? ` ${YA_TUVO_UN_PAGO}` : '';
+  return `Se anulará el registro de ${documento}. ${rastro}${retenido}${delRecibo}${yaPagada}`;
 }
 
 /** El primer motivo que explica por qué no se puede eliminar (o anular, si es un recibo con factura). */
@@ -85,6 +86,7 @@ function porQueNoSeElimina(ficha: FichaDeDocumento): string | null {
     return `Para anular este recibo, primero anule su factura ${ficha.facturaDelRecibo.etiqueta}.`;
   if (ficha.recibosRespaldados?.length) return 'Esta factura no se elimina: si está mal anotada, anule el registro.';
   if (ficha.puedeEliminar) return null;
+  if (ficha.tuvoPagos) return YA_TUVO_UN_PAGO;
   if (ficha.procesadoEnDestinoEn) {
     const cuando = formatearFecha(ficha.procesadoEnDestinoEn);
     return `No se puede eliminar: el destino ya la procesó el ${cuando}. Si hace falta, anule el registro.`;

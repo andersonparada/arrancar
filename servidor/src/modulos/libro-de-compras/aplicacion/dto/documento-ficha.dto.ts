@@ -42,6 +42,8 @@ export interface DocumentoFichaDto extends DocumentoDto {
   puedeAnular: boolean;
   /** Lo calcula el servidor: vigente, pendiente en el destino y sin notas (ni anuladas). */
   puedeEliminar: boolean;
+  /** Alguna vez tuvo pago: se anula y queda en el historial, no se elimina. */
+  tuvoPagos: boolean;
   /** Solo en una nota (de crédito o de débito): el motivo sin crédito de su factura (derivado, no se guarda); `null` en los demás. */
   motivoDeLaFactura: MotivoSinCredito | null;
   /** Solo en una nota (de crédito o de débito): la factura que corrige; `null` en los demás. */

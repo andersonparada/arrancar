@@ -6,6 +6,9 @@ Al anotar una factura pagada con «Efectivo de la empresa», Arrancar saca solo 
 proveedor. No anote además una salida: se contaría dos veces. Si el proveedor devuelve efectivo, entra solo.
 
 - Si el día del pago ya se contó, o su mes ya cerró, la factura queda pagada ese día y la salida va con fecha de hoy.
+- Lo pagado **antes de contar el dinero por primera vez** no baja del dinero guardado: ese conteo ya lo tomó en cuenta. La
+  pantalla lo avisa antes de guardar y en la ficha de la factura. La partida contable sí abona Caja o la puente: la
+  revisa el contador.
 - Si no alcanza el efectivo guardado, no se guarda nada.
 - Si la salida de un pago se anotó a mano (antes de este cambio), anúlela y use «Corregir el pago». El reporte «Compras ya
   pagadas» los marca como «Efectivo sin salida ligada».

@@ -55,6 +55,8 @@ export interface DocumentoGuardado {
   /** Solo en una nota: la factura que corrige (del libro o del sistema anterior). */
   documentoQueModifica: DocumentoQueModificaDto | null;
   respaldo: RespaldoDelDocumento;
+  /** Alguna vez tuvo un pago o una devolución, aunque esté quitado: no se elimina. */
+  tuvoPagos: boolean;
 }
 
 export interface AnulacionDeDocumento {

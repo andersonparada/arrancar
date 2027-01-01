@@ -1,5 +1,5 @@
 import type { CambioDeMovimiento } from '../../core/contratos/bancos.contratos.js';
-import { moduloQueMarca } from '../dominio/conceptos-reservados.js';
+import { MODULO_CUENTAS_POR_PAGAR, moduloQueMarca } from '../dominio/conceptos-reservados.js';
 import type { ParteDeApertura } from '../dominio/partes-de-apertura.js';
 
 /** Lo que se sabe de un movimiento para decidir qué se puede hacer con él. */
@@ -17,6 +17,8 @@ export interface HechosDeUnMovimiento {
   esDeOtroModulo: boolean;
   /** La clave de su concepto si es de sistema; con las demás condiciones de `moduloMarcado`, decide si es una nota marcada. */
   claveDelConcepto: string | null;
+  /** «Pago a proveedores» no la marca: la empresa paga sus compras sin Cuentas por pagar, o la nota ya paga una. */
+  sinMarcaDeProveedores?: boolean;
   /** Su fecha cae en un mes ya conciliado (autorizado) de su cuenta. */
   mesConciliado: boolean;
   /** Su cuenta tiene alguna conciliación, de cualquier estado. */
@@ -55,8 +57,10 @@ export const esVigente = (hechos: HechosDeUnMovimiento): boolean => !hechos.anul
  * (`CONCEPTO_QUE_MARCA_PARA_MODULO`: «Pago a proveedores» → Cuentas por pagar; «Cobros a clientes» → Cuentas por cobrar).
  * Solo marca en la dirección que le toca (débito de pago, crédito de cobro). Una nota anulada o revertida conserva su concepto y sigue siendo «marcada». Nulo si no lo está.
  */
-export const moduloMarcado = (hechos: HechosDeUnMovimiento): string | null =>
-  esNotaSuelta(hechos) ? moduloQueMarca(hechos.claveDelConcepto, hechos.tipo) : null;
+export const moduloMarcado = (hechos: HechosDeUnMovimiento): string | null => {
+  const marca = esNotaSuelta(hechos) ? moduloQueMarca(hechos.claveDelConcepto, hechos.tipo) : null;
+  return marca === MODULO_CUENTAS_POR_PAGAR && hechos.sinMarcaDeProveedores ? null : marca;
+};
 
 export const estaMarcada = (hechos: HechosDeUnMovimiento): boolean => moduloMarcado(hechos) !== null;
 

@@ -7,7 +7,7 @@ import { MovimientoPagaUnaFactura } from '../dominio/errores-de-pagos.js';
 import { documentos } from './persistencia/documentos.tablas.js';
 import { pagosDeDocumentos as pagos } from './persistencia/pagos-de-documentos.tablas.js';
 
-const IMPIDE = ['anular', 'blanquear', 'corregir', 'eliminar', 'reclasificar'] as const;
+const IMPIDE = ['anular', 'blanquear', 'corregir', 'desmarcar', 'eliminar', 'reclasificar'] as const;
 
 /** Los ids van en un solo arreglo: un parámetro por movimiento no cabe en el protocolo pasados los 65,535. */
 const ligados = (movimientoIds: readonly string[]) =>
@@ -46,7 +46,6 @@ export function responderALosVecinosDeBancos(unidadDeTrabajo: UnidadDeTrabajo): 
     }));
   });
   mediador.escuchar('libro-de-compras', 'bancos.movimiento_por_cambiar', async (aviso, operador) => {
-    if (aviso.cambio === 'desmarcar') return;
     await unidadDeTrabajo.ejecutar(operador, async () => {
       const [fila] = await ligados([aviso.movimientoId]);
       if (fila) throw new MovimientoPagaUnaFactura(numeroDe(fila));

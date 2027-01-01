@@ -4,6 +4,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { situacionDePago, type SituacionDePago } from '../../../dominio/calculo-de-pago.js';
 import type { PagoDeDocumento } from '../../../dominio/pago-de-documento.js';
+import type { EfectivoDelPago } from './efectivo-del-pago.js';
 import type {
   MovimientoDisponibleDto,
   MovimientosDisponibles,
@@ -18,6 +19,8 @@ export interface PagosDeUnDocumentoDto {
     retencionNoPracticada: string;
     /** El cheque, transferencia o crédito enlazado; solo para quien puede ver los movimientos. */
     movimiento?: MovimientoDisponibleDto;
+    /** Pago en efectivo anterior al primer conteo del dinero guardado: no bajó de él. */
+    antesDelPrimerConteo?: boolean;
   })[];
 }
 
@@ -34,6 +37,7 @@ export class ConsultarPagos {
       unidadDeTrabajo: UnidadDeTrabajo;
       pagos: RepositorioDePagos;
       disponibles: MovimientosDisponibles;
+      efectivo: Pick<EfectivoDelPago, 'paraPreguntar'>;
     },
   ) {}
 
@@ -45,6 +49,7 @@ export class ConsultarPagos {
       const vigentes = await pagos.vigentes(documentoId);
       const porAclarar = vigentes.some((pago) => pago.forma === 'por_aclarar');
       const movimientos = verMovimientos ? await this.movimientosDe(vigentes) : new Map();
+      const anteriores = await this.anterioresAlConteo(operador, vigentes);
       return {
         situacion: situacionDePago({ saldo: documento.saldo, porAclarar }),
         saldo: deCentavos(documento.saldo),
@@ -53,9 +58,22 @@ export class ConsultarPagos {
           monto: deCentavos(monto),
           retencionNoPracticada: deCentavos(retencionNoPracticada),
           movimiento: movimientos.get(pago.movimientoBancarioId),
+          ...(anteriores.has(pago.id) ? { antesDelPrimerConteo: true } : {}),
         })),
       };
     });
+  }
+
+  private async anterioresAlConteo(operador: Operador, pagos: readonly PagoDeDocumento[]): Promise<Set<string>> {
+    const enEfectivo = pagos.filter(
+      ({ forma, sentido, conMovimientoGuardado }) =>
+        forma === 'efectivo' && sentido === 'pago' && !conMovimientoGuardado,
+    );
+    const anteriores = new Set<string>();
+    for (const { id, fecha } of enEfectivo) {
+      if ((await this.dependencias.efectivo.paraPreguntar(operador, fecha)).antesDelPrimerConteo) anteriores.add(id);
+    }
+    return anteriores;
   }
 
   private async movimientosDe(pagos: readonly Pick<PagoDeDocumento, 'movimientoBancarioId'>[]) {

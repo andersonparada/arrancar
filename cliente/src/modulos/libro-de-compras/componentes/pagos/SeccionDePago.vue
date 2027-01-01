@@ -13,6 +13,7 @@ import {
   FORMAS,
   nombreDeLaAccion,
   SITUACIONES,
+  TEXTOS_DEL_PAGO,
   TONOS_DE_SITUACION,
 } from '../../textos-de-compras-pagadas';
 
@@ -55,7 +56,7 @@ const titulo = (pago: PagoDeCompra) =>
       </BotonBase>
       <BotonBase
         v-if="porAclarar"
-        v-permiso="'libro-de-compras.pagos.corregir'"
+        v-permiso="'libro-de-compras.pagos.aclarar'"
         @click="emit('abrir', 'aclarar', porAclarar)"
       >
         {{ acciones.aclarar }}
@@ -83,6 +84,9 @@ const titulo = (pago: PagoDeCompra) =>
         </p>
         <p v-if="procedencia(pago)" class="text-sm break-words text-tierra-600 dark:text-tierra-300">
           {{ procedencia(pago) }}
+        </p>
+        <p v-if="pago.antesDelPrimerConteo" class="mt-1 text-sm text-tierra-600 dark:text-tierra-300">
+          {{ TEXTOS_DEL_PAGO.antesDelPrimerConteo }}
         </p>
         <p v-if="pago.sinBancarizar" class="mt-1">
           <InsigniaBase tono="trigo">Efectivo sin bancarizar</InsigniaBase>

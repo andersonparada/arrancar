@@ -16,6 +16,7 @@ export class ResponderGuardadoDeLaEmpresa extends CasoDeUsoConFuncion<{ fecha: s
     return {
       llevaDineroGuardado: await this.dependencias.dinero.seLlevaAl(fecha),
       conCajasDeTurno: funciones?.caja === true,
+      antesDelPrimerConteo: await this.dependencias.dinero.antesDelPrimerConteo(fecha),
     };
   }
 }
