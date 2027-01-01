@@ -14,16 +14,19 @@ export function usarEnlaceParaRecibir(ficha: () => FichaDeDocumento) {
   );
   const queda = ref(false);
 
-  watchEffect(async () => {
+  watchEffect(async (alLimpiar) => {
+    // Si la ficha cambia con la petición en curso, la respuesta vieja ya no cuenta.
+    let vigente = true;
+    alLimpiar(() => (vigente = false));
     queda.value = false;
     if (!posible.value) return;
     const { id } = ficha();
     try {
       const { lineas } = await apiPorRecibirEnBodega.listar();
-      queda.value = quedaPorRecibir(lineas, id);
+      if (vigente) queda.value = quedaPorRecibir(lineas, id);
     } catch {
       // Sin saberlo se ofrece igual: la bandeja dirá si no hay nada.
-      queda.value = true;
+      if (vigente) queda.value = true;
     }
   });
 

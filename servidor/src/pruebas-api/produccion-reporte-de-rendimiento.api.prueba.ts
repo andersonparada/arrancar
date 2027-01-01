@@ -86,7 +86,7 @@ describe('rendimiento por lote, por receta y por producto', () => {
         resultado: 'Lo normal',
         real: '94.8',
         normal: '95',
-        diferencia: '-0.2',
+        diferencia: '0.2 puntos menos',
       },
       {
         entro: '100',
@@ -96,7 +96,7 @@ describe('rendimiento por lote, por receta y por producto', () => {
         resultado: 'Lo normal',
         real: '3.51',
         normal: '3.5',
-        diferencia: '0.01',
+        diferencia: 'usó 0.01 litros más por libra',
       },
     ]);
     expect(reporte.filas.map((f: Fila) => f.medida)).toEqual([

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { normalDe, resumenDeRendimiento, rindioDe, tonoDe } from './resumen-de-rendimiento';
+import { AVISO_DE_MAS, avisoDe, normalDe, resumenDeRendimiento, rindioDe, tonoDe } from './resumen-de-rendimiento';
 import type { FilaDeReporte } from '../../servicios/reportes.api';
 
 const fila = (cambios: FilaDeReporte = {}): FilaDeReporte => ({
@@ -15,7 +15,7 @@ describe('el vistazo del rendimiento', () => {
   it('dice cuántos lotes rindieron menos y cuáles, con sus cifras', () => {
     const resumen = resumenDeRendimiento([fila(), fila({ semaforo: 'igual' }), fila({ semaforo: 'un_poco_menos' })]);
 
-    expect(resumen.titular).toBe('1 de 3 lotes rindió menos de lo normal');
+    expect(resumen.titular).toBe('1 de 3 lotes que se pueden comparar rindió menos de lo normal');
     expect(resumen.tono).toBe('rojo');
     expect(resumen.alertas).toEqual([
       {
@@ -25,9 +25,7 @@ describe('el vistazo del rendimiento', () => {
         texto: '4.00 litros por libra de queso. Lo normal: 3.50',
       },
     ]);
-    expect(resumen.aclaraciones).toEqual([
-      '1 lote rindió un poco menos, dentro de lo que su empresa acepta sin preguntar.',
-    ]);
+    expect(resumen.aclaraciones).toEqual(['1 lote rindió un poco menos, dentro de lo que se acepta sin preguntar.']);
   });
 
   it('lo perdido también alerta, y sin lo normal no se juzga', () => {
@@ -50,5 +48,38 @@ describe('el vistazo del rendimiento', () => {
       'Lo normal: 95.00 %',
       'trigo',
     ]);
+  });
+
+  it('cuenta solo sobre los que se pueden comparar', () => {
+    const sinNormal = fila({ semaforo: null, normal: null, sinJuicio: 'sin_normal' });
+    const filas = [fila(), fila({ semaforo: 'igual' }), sinNormal, sinNormal];
+
+    expect(resumenDeRendimiento(filas).titular).toBe('1 de 2 lotes que se pueden comparar rindió menos de lo normal');
+    expect(resumenDeRendimiento([fila(), sinNormal]).titular).toBe(
+      'El único lote que se puede comparar rindió menos de lo normal',
+    );
+  });
+
+  it('no manda a la receta cuando falta una conversión o se midió de otra forma', () => {
+    const resumen = resumenDeRendimiento([
+      fila({ semaforo: null, real: null, sinJuicio: 'sin_conversion' }),
+      fila({ semaforo: null, normal: null, sinJuicio: 'otra_medida' }),
+    ]);
+
+    expect(resumen.titular).toBe('Ningún lote se puede comparar con lo normal');
+    expect(resumen.aclaraciones).toEqual([
+      '1 lote no se puede comparar: se midió de otra forma que su receta.',
+      '1 lote no se puede comparar: a un artículo le falta la conversión de unidad (vea las notas).',
+    ]);
+  });
+
+  it('rendir mucho más pide revisar, en color de aviso', () => {
+    const demas = fila({ semaforo: 'mucho_mas', real: '3', diferencia: 'usó 0.50 litros menos por libra' });
+    const resumen = resumenDeRendimiento([demas, fila({ semaforo: 'igual' })]);
+
+    expect([resumen.tono, tonoDe(demas), avisoDe(demas)]).toEqual(['trigo', 'trigo', AVISO_DE_MAS]);
+    expect(resumen.titular).toBe('Ningún lote rindió menos de lo normal');
+    expect(resumen.revisar[0]!.texto).toContain('Usó 0.50 litros menos por libra');
+    expect(avisoDe(fila({ semaforo: 'mas' }))).toBeNull();
   });
 });

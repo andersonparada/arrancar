@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { CircleCheck, Info, TriangleAlert } from 'lucide-vue-next';
-import { RouterLink } from 'vue-router';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import type { ResumenDeRendimiento } from '../../composables/reportes/resumen-de-rendimiento';
+import { AVISO_DE_MAS, type ResumenDeRendimiento } from '../../composables/reportes/resumen-de-rendimiento';
+import ListaDeLotes from './ListaDeLotes.vue';
 
 /** Lo primero que se lee: si algún lote rindió menos de lo normal y cuál. */
 const props = defineProps<{ resumen: ResumenDeRendimiento }>();
-const sesion = usarSesion();
 const ESTILOS = {
   rojo: {
     caja: 'bg-red-50 ring-red-300 dark:bg-red-950/40 dark:ring-red-800',
     icono: TriangleAlert,
     color: 'text-red-700 dark:text-red-300',
+  },
+  trigo: {
+    caja: 'bg-trigo-100/60 ring-trigo-400 dark:bg-trigo-900/30 dark:ring-trigo-700',
+    icono: TriangleAlert,
+    color: 'text-trigo-800 dark:text-trigo-200',
   },
   campo: {
     caja: 'bg-campo-100/60 ring-campo-300 dark:bg-campo-900/30 dark:ring-campo-700',
@@ -26,7 +29,6 @@ const ESTILOS = {
   },
 };
 const estilo = computed(() => ESTILOS[props.resumen.tono]);
-const conFicha = computed(() => sesion.puede('produccion.ordenes.ver'));
 </script>
 
 <template>
@@ -35,19 +37,13 @@ const conFicha = computed(() => sesion.puede('produccion.ordenes.ver'));
       <component :is="estilo.icono" class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
       {{ resumen.titular }}
     </h2>
-    <ul v-if="resumen.alertas.length" class="space-y-2">
-      <li v-for="alerta in resumen.alertas" :key="alerta.ordenId" class="text-sm break-words">
-        <component
-          :is="conFicha ? RouterLink : 'span'"
-          :to="conFicha ? { name: 'produccion.lotes.ficha', params: { ordenId: alerta.ordenId } } : undefined"
-          class="font-semibold focus-visible:outline-2 focus-visible:outline-campo-500"
-          :class="conFicha ? 'underline underline-offset-2' : ''"
-          >{{ alerta.titulo }}</component
-        >
-        · {{ alerta.receta }}
-        <span class="block">{{ alerta.texto }}</span>
-      </li>
-    </ul>
+    <ListaDeLotes v-if="resumen.alertas.length" :lotes="resumen.alertas" />
+    <template v-if="resumen.revisar.length">
+      <p class="text-sm font-semibold text-trigo-800 dark:text-trigo-200">
+        Rindieron más de lo normal. {{ AVISO_DE_MAS }}
+      </p>
+      <ListaDeLotes :lotes="resumen.revisar" />
+    </template>
     <p v-for="aclaracion in resumen.aclaraciones" :key="aclaracion" class="text-sm">{{ aclaracion }}</p>
   </section>
 </template>
