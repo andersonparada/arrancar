@@ -9,6 +9,8 @@ export interface PedidoDeMovimiento {
   movimientoId: string | null;
   sentido: SentidoDelPago;
   montoCentavos: number;
+  /** Lo tomado por filas que todavía no se guardan (la vista previa de una tanda). */
+  apartadoCentavos?: number;
 }
 
 const REGLAS: readonly [(m: MovimientoParaPagar) => boolean, string][] = [
@@ -37,12 +39,13 @@ export class MovimientoDelPago {
     return movimiento;
   }
 
-  private exigirSentidoYMonto(movimiento: MovimientoParaPagar, { sentido, montoCentavos }: PedidoDeMovimiento) {
+  private exigirSentidoYMonto(movimiento: MovimientoParaPagar, pedido: PedidoDeMovimiento) {
+    const { sentido, montoCentavos, apartadoCentavos = 0 } = pedido;
     if ((movimiento.tipo === 'credito') !== (sentido === 'devolucion')) {
       const pide = sentido === 'pago' ? 'un cheque o una salida' : 'un crédito (dinero que entró)';
       throw new MovimientoNoSirveParaElPago(`Elija ${pide}.`);
     }
-    if (movimiento.monto - movimiento.aplicado < montoCentavos) {
+    if (movimiento.monto - movimiento.aplicado - apartadoCentavos < montoCentavos) {
       throw new MovimientoNoSirveParaElPago('El monto del movimiento no alcanza para esta factura.');
     }
   }

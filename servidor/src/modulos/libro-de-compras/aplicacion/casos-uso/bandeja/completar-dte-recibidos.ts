@@ -5,12 +5,14 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { cambiosDefinidos, exigirBorradorValido, type CambiosAlBorrador } from '../../../dominio/borrador-del-dte.js';
 import type { DteRecibido } from '../../../dominio/dte-recibido.js';
 import { CatalogoInactivo, ProveedorInactivo } from '../../../dominio/errores-de-documento.js';
+import { NoRetenidoVaPorFactura, PagoPorBancoVaPorFactura } from '../../../dominio/errores-de-pagos.js';
 import type { DteRecibidoDto, PropuestaDeDteDto } from '../../dto/dte-recibido.dto.js';
 import type {
   CatalogosParaDocumentos,
   ConsultasDeDocumentos,
   ProveedoresParaDocumentos,
 } from '../../puertos/puertos-de-documentos.js';
+import type { ModulosDelPago } from '../../puertos/puertos-de-pagos.js';
 import type { RepositorioDeDteRecibidos } from '../../puertos/repositorio-de-dte-recibidos.js';
 import { dtoDeDteRecibido } from './dto-de-dte-recibido.js';
 import type { ProponedorDeDte } from './proponedor-de-dte.js';
@@ -33,6 +35,7 @@ interface Dependencias {
   catalogos: CatalogosParaDocumentos;
   consultas: ConsultasDeDocumentos;
   crearProponedor: (operador: Operador) => ProponedorDeDte;
+  modulosDelPago: ModulosDelPago;
 }
 
 const SIN_PROPUESTA = (propuesta: PropuestaDeDteDto, campo: CampoConPropuesta): CambiosAlBorrador => {
@@ -55,6 +58,7 @@ export class CompletarDteRecibidos {
   ejecutar(operador: Operador, peticion: PeticionDeCompletar): Promise<DteRecibidoDto[]> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const cambios = cambiosDefinidos(peticion.cambios);
+      await this.exigirPagoDeTanda(operador, cambios, new Set(peticion.ids).size);
       await this.exigirCatalogos(cambios);
       const proponedor = this.dependencias.crearProponedor(operador);
       const resultado: DteRecibidoDto[] = [];
@@ -65,6 +69,14 @@ export class CompletarDteRecibidos {
       }
       return resultado;
     });
+  }
+
+  /** Con qué cheque se pagó y lo que no se retuvo son de cada factura: no se contestan para varias. */
+  private async exigirPagoDeTanda(operador: Operador, { pago }: CambiosAlBorrador, filas: number): Promise<void> {
+    if (filas < 2 || pago?.situacion !== 'pagada') return;
+    if (pago.sinRetener.length > 0) throw new NoRetenidoVaPorFactura();
+    if (pago.forma !== 'banco') return;
+    if ((await this.dependencias.modulosDelPago.activos(operador)).bancos) throw new PagoPorBancoVaPorFactura();
   }
 
   private async completar(fila: DteRecibido, peticion: PeticionDeCompletar, proponedor: ProponedorDeDte) {

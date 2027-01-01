@@ -44,6 +44,8 @@ export interface PeticionDePago {
   corregido?: MontoDelPago;
   /** Aclara un «No sé todavía»: conserva su monto; `porElContador` no genera partida. */
   aclaracion?: { monto: MontoDelPago; porElContador: boolean; fechaOriginal: string };
+  /** Al ensayar una tanda: lo que las filas anteriores ya tomaron de ese movimiento. */
+  apartadoDelMovimiento?: number;
 }
 
 export interface PagoAnotado {
@@ -51,7 +53,7 @@ export interface PagoAnotado {
   avisos: string[];
 }
 
-interface Preparado {
+export interface Preparado {
   nuevo: PagoNuevo;
   documento: DocumentoPagable;
   movimiento: MovimientoParaPagar | null;
@@ -63,7 +65,9 @@ export class AnotadorDePagos {
   constructor(private readonly dependencias: DependenciasDelAnotador) {}
 
   async anotar(operador: Operador, peticion: PeticionDePago): Promise<PagoAnotado> {
-    const preparado = await this.preparar(operador, peticion);
+    const guardado = await this.dependencias.pagos.bloquearDocumento(peticion.documentoId);
+    if (!guardado) throw new DocumentoSinPagos();
+    const preparado = await this.preparar(operador, peticion, guardado);
     const { nuevo, documento, movimiento, avisos } = preparado;
     const pagoId = await this.dependencias.pagos.agregar(nuevo);
     const datos = datosDelEvento(operador, { pago: { ...nuevo, id: pagoId }, documento, movimiento });
@@ -73,15 +77,24 @@ export class AnotadorDePagos {
     return { pagoId, avisos };
   }
 
-  private async preparar(operador: Operador, peticion: PeticionDePago): Promise<Preparado> {
-    const documento = await this.dependencias.pagos.bloquearDocumento(peticion.documentoId);
-    if (!documento) throw new DocumentoSinPagos();
+  /** Las mismas reglas de `anotar` sobre un documento que aún no se guarda; no escribe nada. */
+  ensayar(operador: Operador, peticion: PeticionDePago, documento: DocumentoPagable): Promise<Preparado> {
+    return this.preparar(operador, peticion, documento);
+  }
+
+  private async preparar(
+    operador: Operador,
+    peticion: PeticionDePago,
+    documento: DocumentoPagable,
+  ): Promise<Preparado> {
     const { sentido = 'pago', datos } = peticion;
     const monto = montoDe(documento, peticion);
     const modulos = await this.dependencias.modulosDelPago.activos(operador);
     const pedido = { documento, sentido, montoCentavos: monto.monto, movimientoId: datos.movimientoBancarioId };
+    const apartadoCentavos = peticion.apartadoDelMovimiento;
     const movimiento = await this.movimientoDe(operador, {
       ...pedido,
+      apartadoCentavos,
       pide: datos.forma === 'banco' && modulos.bancos,
     });
     const fecha = await this.fechaDe(operador, { documento, sentido, datos, movimiento });

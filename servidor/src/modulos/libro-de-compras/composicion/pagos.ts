@@ -35,7 +35,7 @@ import { RepositorioDeDatosFiscalesDeEmpresaDrizzle } from '../infraestructura/p
 import { RepositorioDePagosDrizzle } from '../infraestructura/persistencia/repositorio-de-pagos.drizzle.js';
 import { SaldosDeComprasPagadasDrizzle } from '../infraestructura/persistencia/saldos-de-compras-pagadas.drizzle.js';
 
-const modulosDelPago = {
+export const modulosDelPago = {
   async activos({ cuentaId }: { cuentaId: string }) {
     const activos = await new ModulosActivosDeLaCuentaEnRegistro().activosPara(cuentaId);
     return { bancos: activos.has('bancos'), ventas: activos.has('cuentas-por-cobrar') };

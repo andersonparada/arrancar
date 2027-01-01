@@ -67,6 +67,20 @@ export class FaltaElMedioDelPago extends DatoInvalido {
   }
 }
 
+export class PagoPorBancoVaPorFactura extends DatoInvalido {
+  readonly codigo = 'pago_por_banco_va_por_factura';
+  constructor() {
+    super('El cheque o la transferencia se elige en cada factura, no para varias a la vez.', { campo: 'pago' });
+  }
+}
+
+export class NoRetenidoVaPorFactura extends DatoInvalido {
+  readonly codigo = 'no_retenido_va_por_factura';
+  constructor() {
+    super('«No le retuve» se contesta en cada factura, no para varias a la vez.', { campo: 'pago' });
+  }
+}
+
 export class NoHayNadaQuePagar extends ReglaDeNegocioInfringida {
   readonly codigo = 'no_hay_nada_que_pagar';
   constructor() {
