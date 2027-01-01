@@ -1094,7 +1094,7 @@ como conformidad, sin movimiento. Migraciones: `compras` 0003 y 0004, `inventari
 ### ORD-C4: cómo quedó (31-12-2026)
 
 Facturas, recibos y notas de crédito o débito del Libro se ligan a las líneas de una orden enviada del mismo proveedor
-(«Llegó la factura», en la ficha), y la orden dice lo facturado y el cotejo. Migraciones `compras` 0006 a 0008,
+(«Llegó la factura», en la ficha), y la orden dice lo facturado y el cotejo. Migraciones `compras` 0006 a 0010,
 `inventarios` 0052. Vive en la rama `presupuestos`; no va a `main` antes del 15-02-2027. Con Órdenes de compra apagado no
 cambia nada: las pruebas existentes de Libro de compras, Inventarios y Cuentas por pagar pasan sin él.
 
@@ -1112,6 +1112,10 @@ cambia nada: las pruebas existentes de Libro de compras, Inventarios y Cuentas p
   corrige la orden. Cerrar la orden o una línea sí se puede: no cambia el cotejo.
 - Cada parte ligada lleva a bodega solo su costo; una línea de factura puede repartirse entre varias órdenes. Si no hay
   nada que ligar allá, se avisa.
+- El costo de lo ligado de una parte es el de la parte por lo ligado entre lo facturado, con lo que le falta a la línea
+  como tope: la cantidad no se recorta aunque algo se haya recibido directo.
+- La cantidad sugerida suma lo recibido directo que aún no se liga; si no se puede saber (otra unidad, o la línea ya
+  ligada a otra cosa), queda vacía. Junto a la factura se ve el precio que resulta.
 - En una factura en otra moneda, los montos se ven y se escriben en esa moneda; el servidor los pasa a quetzales.
 - Lo cobrado que no llegó se calcula al precio facturado; un precio menor que el pactado no lo rebaja.
 - Una liga con partes de órdenes que el usuario no ve solo la desliga quien las ve todas.
@@ -1126,8 +1130,9 @@ cambia nada: las pruebas existentes de Libro de compras, Inventarios y Cuentas p
   está en la API (`GET /api/compras/facturas/:id/cotejo`).
 - Autorizar en lote en Cuentas por pagar toma las facturas en otro orden que Compras (H7): en un cruce raro la base aborta
   una de las dos y se repite.
-- Faltan pruebas de dos conexiones para autorizar contra anular recibo o corregir, recibo directo contra ligar, desligar
-  por las dos rutas y nota contra anulación.
+- Faltan pruebas de dos conexiones para autorizar contra corregir la orden y para desligar por las dos rutas
+  (`compras-facturas-a-la-vez` cubre autorizar contra anular recibo, recibo directo contra ligar y nota contra
+  anulación).
 
 ## 16. Respuesta del representante
 
