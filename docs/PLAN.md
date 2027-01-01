@@ -9357,3 +9357,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   volumen se escribe el dinero, el sistema pone la cantidad y cobra exactamente eso, también con precios mayores de Q100
   (la línea guarda el importe; migración `0084` de Ventas). Varios montos del mismo producto se suman en quetzales. Sin
   permisos ni rutas nuevas. Detalle y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.4.
+- **2026-12-31 · EJ-QUESERIA (quesería de ejemplo).** «Quesería El Potrerito (ejemplo)», pequeño contribuyente, con cuatro
+  semanas de tinas y precios y rendimientos de ejemplo. Se carga solo con `demo:cargar -- --queseria`; sin la opción las
+  tres empresas de la demo no cambian. Sin migraciones, permisos ni rutas nuevas. Corregida la cifra del plan (quedan
+  Q354.92 después del 5 %). Detalle y pendientes en `docs/modulos/diseno-empresas-de-ejemplo.md`, §13.

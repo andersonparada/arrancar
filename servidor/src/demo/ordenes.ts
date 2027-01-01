@@ -1,6 +1,6 @@
 import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../modulos/core/compartido/dominio/fecha-local.js';
 import { BasesDeDemo } from './bases.js';
-import { calendarioDeLaDemo } from './calendario.js';
+import { calendarioDeLaDemo, type CalendarioDeLaDemo } from './calendario.js';
 import { borrarCarpeta, leerCalendario, prepararCarpeta } from './carpeta.js';
 import { NOMBRES_DE_CUENTAS_DE_DEMO } from './cuentas-datos.js';
 import {
@@ -19,6 +19,8 @@ export interface Orden {
   entorno: EntornoDeDemo;
   /** `--dia`: el día en que se enseña. */
   dia?: string | undefined;
+  /** `--queseria`: además de las tres empresas, la quesería de ejemplo. */
+  queseria?: boolean | undefined;
   avisar: Avisar;
 }
 
@@ -41,10 +43,16 @@ async function basesRevisadas({ bases }: RecursosDeDemo): Promise<BasesDeDemo> {
   return bases;
 }
 
-/** Crea la base, la llena por la API, la comprueba y, solo si pasa, guarda su copia. */
-export async function cargar({ entorno, dia, avisar }: Orden, recursos = recursosDe(entorno)): Promise<void> {
+function calendarioDeLaOrden({ dia, queseria }: Orden): CalendarioDeLaDemo {
   const hoy = fechaLocalEn(new Date(), ZONA_HORARIA_POR_OMISION);
   const calendario = calendarioDeLaDemo(dia ?? hoy, hoy);
+  return queseria ? { ...calendario, conQueseria: true } : calendario;
+}
+
+/** Crea la base, la llena por la API, la comprueba y, solo si pasa, guarda su copia. */
+export async function cargar(orden: Orden, recursos = recursosDe(orden.entorno)): Promise<void> {
+  const { entorno, avisar } = orden;
+  const calendario = calendarioDeLaOrden(orden);
   const bases = await basesRevisadas(recursos);
   const inicio = Date.now();
   if (calendario.aviso) avisar(`AVISO: ${calendario.aviso}`);

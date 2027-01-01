@@ -136,7 +136,7 @@ Un paso y un agente a la vez, como pidió el dueño. PRO-8g incluye Contabilidad
 - **Cierre:** el mes anterior queda cerrado y el actual abierto, sin errores que haya que explicar.
 
 **Lo que se enseña, 10 minutos cada una:**
-1. **Quesería (caso F):** 100 litros que costaron Q380.00 dan 28.5 lb de queso, 6.5 de crema y 83 litros de suero. Se ven 3.51 litros por libra y el queso a Q10.56 la libra. A los precios del ejemplo (22.00, 20.00 y 0.20) se venderían Q773.60 y quedarían **Q393.60 antes de otros gastos**.
+1. **Quesería (caso F):** 100 litros que costaron Q380.00 dan 28.5 lb de queso, 6.5 de crema y 83 litros de suero. Se ven 3.51 litros por libra y el queso a Q10.56 la libra. A los precios del ejemplo (22.00, 20.00 y 0.20) se venderían Q773.60; menos la leche (Q380.00) y el 5 % del pequeño contribuyente sobre lo vendido (Q38.68) quedan **Q354.92 antes de otros gastos** (contador, E5 de `restos/PRO-8.md`).
 2. Se daña 1 libra de queso y la dueña sola la aprueba.
 3. Se vende «deme Q25» de queso.
 4. Sube el flete de la leche y se pone al día el costo.

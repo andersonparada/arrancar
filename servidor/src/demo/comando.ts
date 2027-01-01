@@ -13,10 +13,11 @@ const ORDENES: Record<string, (orden: Orden) => Promise<void>> = { cargar, compr
 const avisar = (mensaje: string): void => void process.stdout.write(`${mensaje}\n`);
 
 async function ejecutar(): Promise<void> {
-  const { values, positionals } = parseArgs({ options: { dia: { type: 'string' } }, allowPositionals: true });
+  const opciones = { dia: { type: 'string' }, queseria: { type: 'boolean' } } as const;
+  const { values, positionals } = parseArgs({ options: opciones, allowPositionals: true });
   const orden = ORDENES[positionals[0] ?? ''];
   if (!orden) throw new Error(`Diga la orden: ${Object.keys(ORDENES).join(', ')}.`);
-  await orden({ entorno: leerEntorno(process.env), dia: values.dia, avisar });
+  await orden({ entorno: leerEntorno(process.env), dia: values.dia, queseria: values.queseria, avisar });
 }
 
 try {
