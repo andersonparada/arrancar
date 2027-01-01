@@ -16,6 +16,7 @@ import {
   inscribirEnElIgss,
   planillaDeMarzo,
 } from './planilla-declaraciones.soporte.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 /** PL-10: el ISR retenido de marzo de 2026 (Q400 de una persona) se paga a la SAT una sola vez por mes. */
 const entorno = usarEntornoApi();
@@ -132,7 +133,7 @@ describe('pagar el ISR retenido', () => {
     const lista = (await pagador.get(RUTA_DEL_ISR)).cuerpo as Array<{ id: string; movimientoId: string }>;
     const intento = await cuenta.propietario.post(`/api/bancos/notas/${lista[0]!.movimientoId}/anular`, {
       motivo: 'Intento desde Bancos',
-      fecha: new Date().toISOString().slice(0, 10),
+      fecha: hoyEnGuatemala(),
     });
     await esperarLigaDeOrigen(cuenta.propietario, lista[0]!.movimientoId, { modulo: 'planilla' });
     const anulado = await pagador.post(`${RUTA_DEL_ISR}/${pagoId}/anular`, { motivo: 'Se pagó con otra cuenta' });
@@ -256,7 +257,7 @@ describe('un recibo con neto 0 y con ISR (compensado con un anticipo) con el cri
 
 describe('pagar el ISR de un mes que todavía no termina', () => {
   it('se bloquea por omisión con mes_no_cerrado (la opción avisar se prueba en los casos de uso)', async () => {
-    const mesEnCurso = `${new Date().toISOString().slice(0, 7)}-01`;
+    const mesEnCurso = `${hoyEnGuatemala().slice(0, 7)}-01`;
     await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
       clave: 'planilla.isr.mes_de_retencion',
       valor: 'devengo',

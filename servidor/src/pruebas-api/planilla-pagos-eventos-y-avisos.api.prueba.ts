@@ -15,6 +15,7 @@ import {
   planillaAprobada,
   fijarTopeDeRetiros,
 } from './planilla-pagos.soporte.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 /** PL-9: los eventos de pagos y retiros salen en la misma transacción y Bancos no cambia lo que Planilla respalda. */
 const entorno = usarEntornoApi();
@@ -172,7 +173,7 @@ describe('lo que Bancos no puede cambiar de un pago o un retiro vigente', () => 
       cuentaBancariaId,
     });
     const retiro = await abrirRetiro('nota_de_debito');
-    const anular = { motivo: 'Intento desde Bancos', fecha: new Date().toISOString().slice(0, 10) };
+    const anular = { motivo: 'Intento desde Bancos', fecha: hoyEnGuatemala() };
 
     const notaDelPago = await cuenta.propietario.post(`/api/bancos/notas/${pago.cuerpo.movimientoId}/anular`, anular);
     const nota = await cuenta.propietario.post(`/api/bancos/notas/${retiro.movimientoId}/anular`, anular);

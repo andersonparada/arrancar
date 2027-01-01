@@ -17,6 +17,7 @@ import {
 } from './planilla-descuentos.soporte.js';
 import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const entorno = usarEntornoApi();
 const MOTIVO = { motivo: 'La condonación se registró en la persona equivocada' };
@@ -188,10 +189,8 @@ describe('cuando no se puede anular una condonación', () => {
 
 describe('el cierre del mes con condonaciones sin planilla (A4)', () => {
   const avisoDelMes = async () => {
-    const hoy = new Date();
-    const revision = await cuenta.propietario.post(
-      `/api/contabilidad/periodos/${hoy.getUTCFullYear()}/${hoy.getUTCMonth() + 1}/revision`,
-    );
+    const [anio, mes] = hoyEnGuatemala().split('-');
+    const revision = await cuenta.propietario.post(`/api/contabilidad/periodos/${anio}/${Number(mes)}/revision`);
     expect(revision.estado, JSON.stringify(revision.cuerpo)).toBe(200);
     const hallazgos = revision.cuerpo.hallazgos as { codigo: string; nivel: string; mensaje: string }[];
     return hallazgos.find(({ codigo }) => codigo === 'condonaciones_sin_planilla');

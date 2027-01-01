@@ -19,6 +19,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { consultar } from './soporte/escenario-de-documentos.js';
 import { conceptoGeneral } from './soporte/escenarios-de-bancos.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDePagos;
@@ -152,7 +153,7 @@ describe('pagos sustitutos que no sirven', () => {
     const credito = await e.propietario().post('/api/bancos/notas', {
       cuentaBancariaId: e.cuentaBancariaId,
       tipo: 'credito',
-      fecha: new Date().toISOString().slice(0, 10),
+      fecha: hoyEnGuatemala(),
       monto: '500.00',
       referencia: 'Deposito',
       beneficiario: 'Proveedor Uno',
@@ -173,7 +174,7 @@ describe('pagos sustitutos que no sirven', () => {
   it('un pago anulado no sirve', async () => {
     const { movimientoId } = await chequeAnulado(e);
     const pagoId = await notaDeDebito(e);
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = hoyEnGuatemala();
     expect(
       (await e.propietario().post(`/api/bancos/notas/${pagoId}/anular`, { motivo: 'Error', fecha: hoy })).estado,
     ).toBe(200);

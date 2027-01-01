@@ -20,6 +20,7 @@ import {
   reintegrarEmbargo,
   type EmbargoRetenido,
 } from './planilla-embargos-reintegro.soporte.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const entorno = usarEntornoApi();
 
@@ -51,7 +52,7 @@ async function escribirReintegro(descuentoId: string, cambios: Record<string, un
       tipo: 'reintegro',
       forma: 'por_banco',
       estado: 'por_pagar',
-      fecha: new Date().toISOString().slice(0, 10),
+      fecha: hoyEnGuatemala(),
       monto: '10.00',
       motivo: MOTIVO_DE_DEVOLUCION,
       ...cambios,

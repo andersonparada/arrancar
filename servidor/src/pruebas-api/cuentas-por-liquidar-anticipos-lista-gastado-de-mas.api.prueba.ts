@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { EscenarioDeAnticipos, RUTA_DE_ANTICIPOS } from './soporte/cuentas-por-liquidar-anticipos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeAnticipos;
@@ -33,7 +34,7 @@ describe('el total por justificar de la lista', () => {
   });
 
   it('con corte, tampoco resta', async () => {
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = hoyEnGuatemala();
     const pagina = await pedir(`?corte=${hoy}`);
 
     expect(pagina.total).toBe(2);

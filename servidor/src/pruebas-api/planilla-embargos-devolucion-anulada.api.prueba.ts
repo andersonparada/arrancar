@@ -8,6 +8,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { comoUsuario, insertar } from './soporte/transaccion-de-embargos.js';
 import { autorizarDevolver, prepararEmbargoRetenido } from './planilla-embargos-reintegro.soporte.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const entorno = usarEntornoApi();
 const ANULAR = `update planilla.abonos_y_reintegros set estado = 'anulado', fecha_de_anulacion = fecha,
@@ -22,7 +23,7 @@ it('quien lo registró no lo anula; otra persona sí', async () => {
   );
   const usuarioId = orden!.creado_por;
   const quien = { cuenta: base.cuenta, usuarioId };
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyEnGuatemala();
   const reintegro = await comoUsuario(quien, (sql) =>
     insertar<{ id: string }>(sql, 'abonos_y_reintegros', {
       empresa_id: base.cuenta.empresaId,

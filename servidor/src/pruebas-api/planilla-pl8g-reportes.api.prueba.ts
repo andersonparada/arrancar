@@ -16,6 +16,7 @@ import {
 } from './planilla-descuentos.soporte.js';
 import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import { RUTA_DE_PLANILLAS, prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const NOTA_DE_RESERVA = 'Este reporte no incluye descuentos reservados; el total puede ser parcial.';
 
@@ -208,10 +209,8 @@ describe('las novedades sin tomar de quien ya se fue', () => {
 
 describe('la revisión del cierre', () => {
   it('dice cuántos reintegros siguen por pagar, sin montos ni personas', async () => {
-    const hoy = new Date();
-    const revision = await cuenta.propietario.post(
-      `/api/contabilidad/periodos/${hoy.getUTCFullYear()}/${hoy.getUTCMonth() + 1}/revision`,
-    );
+    const [anio, mes] = hoyEnGuatemala().split('-');
+    const revision = await cuenta.propietario.post(`/api/contabilidad/periodos/${anio}/${Number(mes)}/revision`);
     ok(revision);
 
     expect(revision.cuerpo.hallazgos).toContainEqual(

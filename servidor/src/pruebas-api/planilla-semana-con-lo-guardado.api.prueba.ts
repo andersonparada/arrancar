@@ -30,6 +30,7 @@ import { auditoriaDe } from './soporte/ordenes-de-bancos.js';
 import { REGISTRAR_CON_FACTURA } from './ventas-con-factura.soporte.js';
 import { funciones, prepararVcj8, type EscenarioVcj8 } from './ventas-vcj8.soporte.js';
 import { fijarTopeDeCobroDirecto, P } from './ventas-y-cobros.soporte.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const DIA = 86_400_000;
 const PRIMER_LUNES = Date.parse('2026-03-02');
@@ -125,7 +126,7 @@ async function venderConFactura(localidadId: string, numero: string): Promise<st
     e.dueno.post(REGISTRAR_CON_FACTURA, {
       ...{ cajaId: e.cajaDirectaId, claveDeIdempotencia: randomUUID(), clienteId, localidadId, condicion: 'credito' },
       ...{ tipoDte: 'FACT', serie: 'FIN', numero, autorizacion: randomUUID(), total: '11200.00', pagos: [] },
-      ...{ fechaDeEmision: new Date().toISOString().slice(0, 10) },
+      ...{ fechaDeEmision: hoyEnGuatemala() },
       lineas: [{ productoId, cantidad: '100', precioUnitario: '112.00' }],
     }),
   );

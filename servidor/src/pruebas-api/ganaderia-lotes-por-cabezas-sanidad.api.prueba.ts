@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { EscenarioDeLotesPorCabezas, LOTES } from './soporte/escenario-de-lotes-por-cabezas.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const entorno = usarEntornoApi();
 const e = new EscenarioDeLotesPorCabezas(entorno);
@@ -22,7 +23,7 @@ beforeAll(async () => {
 
 const aplicar = (loteId: string, cambios: Record<string, unknown> = {}) =>
   e.propietario.post(`${LOTES}/${loteId}/aplicaciones`, {
-    fecha: new Date().toISOString().slice(0, 8) + '01',
+    fecha: hoyEnGuatemala().slice(0, 8) + '01',
     productoId,
     cabezas: 10,
     diasDeRetiroDeCarne: 60,
@@ -62,7 +63,7 @@ describe('sanidad de un lote por cabezas', () => {
 
     await e.propietario.post(`${LOTES}/${origen}/pasos`, {
       loteDestinoId: destino,
-      fecha: new Date().toISOString().slice(0, 8) + '01',
+      fecha: hoyEnGuatemala().slice(0, 8) + '01',
       categoria: 'oveja',
       cabezas: 30,
       claveDeCaptura: randomUUID(),

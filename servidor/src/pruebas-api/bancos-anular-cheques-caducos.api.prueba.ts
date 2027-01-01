@@ -3,6 +3,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { conceptoGeneral, crearCuentaBancaria, inversosDe, saldoDe } from './soporte/escenarios-de-bancos.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const RUTA_LOTE = '/api/bancos/cheques/anular-en-lote';
 const entorno = usarEntornoApi();
@@ -10,7 +11,7 @@ let cuenta: CuentaDePrueba;
 let cuentaBancariaId: string;
 let conceptoId = '';
 
-const hoy = (): string => new Date().toISOString().slice(0, 10);
+const hoy = (): string => hoyEnGuatemala();
 
 async function emitir(fecha: string, beneficiario: string): Promise<string> {
   const siguiente = await cuenta.propietario.get(`/api/bancos/cuentas-bancarias/${cuentaBancariaId}/siguiente-cheque`);

@@ -16,6 +16,7 @@ import {
   inscribirEnElIgss,
   planillaDeMarzo,
 } from './planilla-declaraciones.soporte.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 /**
  * PL-10: la declaración del IGSS de marzo de 2026 con una persona afiliada (sueldo Q4,000: base Q4,000, laboral Q193.20,
@@ -200,7 +201,7 @@ describe('pagar y anular', () => {
   it('Bancos no anula la nota de una declaración pagada', async () => {
     const intento = await cuenta.propietario.post(`/api/bancos/notas/${movimientoId}/anular`, {
       motivo: 'Intento desde Bancos',
-      fecha: new Date().toISOString().slice(0, 10),
+      fecha: hoyEnGuatemala(),
     });
 
     expect(intento.cuerpo.error.codigo).toBe('movimiento_de_planilla');

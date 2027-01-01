@@ -9,6 +9,7 @@ import { crearUbicaciones } from './soporte/escenario-de-activos.js';
 import * as auxiliar from './soporte/escenario-de-apertura-de-activos.js';
 import * as apertura from './soporte/escenario-de-hechos-de-la-apertura.js';
 import { recibirDeOrigen } from './soporte/orden-de-activos-de-origen.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const entorno = usarEntornoApi();
 const { exigir, saldoAl, diferencias } = auxiliar;
@@ -117,7 +118,7 @@ describe('una puesta en uso registrada tarde y quitada con su mes ya cerrado', (
     await apertura.reabrirCarga(empresa);
     await apertura.cerrarCarga(empresa);
 
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = hoyEnGuatemala();
     expect(await diferencias(empresa, hoy)).toEqual([]);
     expect(await saldoAl(empresa.cuentas.obra, hoy)).toBe(100_000);
     expect(await saldoAl(empresa.cuentas.activo, hoy)).toBe(0);

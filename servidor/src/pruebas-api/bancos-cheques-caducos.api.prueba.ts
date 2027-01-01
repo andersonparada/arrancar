@@ -3,6 +3,7 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { conceptoGeneral, crearCuentaBancaria, terminarConciliacionConSaldo } from './soporte/escenarios-de-bancos.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const RUTA_CHEQUES = '/api/bancos/cheques';
 const RUTA_REPORTE = '/api/bancos/cheques-caducos';
@@ -24,7 +25,7 @@ interface FilaDelReporte {
   monto: string;
 }
 
-const hoy = (): string => new Date().toISOString().slice(0, 10);
+const hoy = (): string => hoyEnGuatemala();
 
 /** Una fecha de hace `meses` meses, sin salirse del rango que Bancos acepta (después del saldo inicial). */
 function haceMeses(meses: number): string {

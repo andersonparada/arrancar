@@ -4,6 +4,7 @@ import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { AyudantesDeSanidad, RUTA_DE_ANIMALES, RUTA_DE_APLICACIONES } from './soporte/ayudantes-de-sanidad.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const RUTA = RUTA_DE_APLICACIONES;
 const ANIMALES = RUTA_DE_ANIMALES;
@@ -12,7 +13,7 @@ let cuenta: CuentaDePrueba;
 let otraCuenta: CuentaDePrueba;
 let s: AyudantesDeSanidad;
 let productoInactivoId: string;
-const AYER = sumarDias(new Date().toISOString().slice(0, 10), -1);
+const AYER = sumarDias(hoyEnGuatemala(), -1);
 
 const nuevoAnimal = (cambios: Record<string, unknown> = {}) => s.nuevoAnimal(cambios);
 const aplicacion = (animalId: string, cambios: Record<string, unknown> = {}) => s.aplicacion(animalId, cambios);

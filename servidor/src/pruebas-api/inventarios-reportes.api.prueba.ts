@@ -24,6 +24,7 @@ import {
   salida,
   type EscenarioDeKardex,
 } from './soporte/escenario-de-kardex.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const entorno = usarEntornoApi();
 const REPORTES = '/api/inventarios/reportes';
@@ -36,7 +37,7 @@ const totales = (reporte: any) => reporte.filas.filter((f: any) => f.esTotal);
 beforeAll(async () => {
   e = await prepararKardex(entorno, 'reportesinv');
   suministro = await crearArticulo(propietario(), e.referencias, { tipoDeInventario: 'suministros' });
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyEnGuatemala();
   const conLote = await crearArticulo(propietario(), e.referencias, { manejaLotes: true, manejaVencimiento: true });
   const lote = (codigo: string, dias: number) =>
     propietario().post(`/api/inventarios/articulos/${conLote}/lotes`, {

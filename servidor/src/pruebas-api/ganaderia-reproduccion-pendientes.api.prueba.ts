@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { hoyEnGuatemala } from './soporte/hoy.js';
 
 const PENDIENTES = '/api/ganaderia/reproduccion/pendientes';
 const ANIMALES = '/api/ganaderia/animales';
@@ -66,7 +67,7 @@ describe('pendientes de la reproducción por API', () => {
     const servida = await nuevaVaca();
     await servir(servida, '2026-01-10');
     const reciente = await nuevaVaca();
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = hoyEnGuatemala();
     await servir(reciente, hoy);
     const lactante = await nuevaVaca();
     expect((await parir(lactante, '2025-06-01')).estado).toBe(201);
