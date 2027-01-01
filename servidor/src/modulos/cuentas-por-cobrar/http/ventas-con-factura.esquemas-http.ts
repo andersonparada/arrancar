@@ -5,6 +5,7 @@ import {
   idObligatorio,
   idOpcional,
   textoObligatorio,
+  textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { TIPOS_DTE_DE_UNA_VENTA } from '../dominio/tipos-dte-de-una-venta.js';
 import { esquemaDeLinea } from './lineas.esquemas-http.js';
@@ -37,6 +38,10 @@ export const esquemaRegistrarVentaConFactura = z.object({
   autorizacionDeCobroDirectoId: idOpcional(),
   /** Confirma un tipo de factura que no es el del régimen del mes. */
   tipoConfirmado: z.boolean().optional(),
+  ventasAnotadas: z.array(z.uuid()).min(1).max(50).nullish(),
+  esOtraVenta: z.boolean().optional(),
+  fechaDelImpuesto: z.iso.date().nullish(),
+  motivoDelImpuesto: textoOpcional(200),
   ...camposDeLoteVencido,
 });
 

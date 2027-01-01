@@ -24,6 +24,7 @@ import type {
   RepositorioDeLotesDeDte,
 } from '../../puertos/puertos-de-la-bandeja.js';
 import type { RegistrarDocumentoDeVenta } from '../documentos/registrar-documento-de-venta.js';
+import type { RespuestaSobreLasVentas } from '../../dto/solicitud-de-documento.js';
 import { ProponedorDeDte } from './proponedor-de-dte.js';
 import { decisionesDe, exigirCompleto, solicitudDesdeElDte } from './solicitud-desde-el-dte.js';
 
@@ -43,6 +44,7 @@ export interface OpcionesDelConfirmador {
   clientesNuevos: ClientesNuevosPorNit;
   /** El usuario tiene `clientes.crear`. */
   puedeCrearClientes: boolean;
+  respuesta?: RespuestaSobreLasVentas;
 }
 
 const AVISO_DE_MONTOS = 'El total, el IVA y la fecha son los de la SAT; el DTE se registró con una sola línea.';
@@ -66,7 +68,8 @@ export class ConfirmadorDeFila {
     const motivo = await unidadDeTrabajo.ejecutar(operador, () => this.sincronizarBloqueo(operador, id));
     if (motivo) throw ERRORES_DE_BLOQUEO[motivo]();
     const preparada = await unidadDeTrabajo.ejecutar(operador, () => this.preparar(operador, id, opciones));
-    const registrado = await registrar.ejecutar(operador, preparada.solicitud, { deLaSat: true });
+    const solicitud = { ...preparada.solicitud, ...opciones.respuesta };
+    const registrado = await registrar.ejecutar(operador, solicitud, { deLaSat: true });
     return { documentoId: registrado.documento.id!, avisos: [...new Set([...preparada.avisos, ...registrado.avisos])] };
   }
 

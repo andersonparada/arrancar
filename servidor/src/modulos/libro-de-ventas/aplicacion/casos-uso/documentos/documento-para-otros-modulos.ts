@@ -8,6 +8,7 @@ import type { DocumentoDeVenta } from '../../../dominio/documento-de-venta.js';
 import { DocumentoDeVentaAnulado, type DatosDelDocumentoRegistrado } from '../../../dominio/eventos.js';
 import type { LiquidacionDeDocumento } from '../../../dominio/liquidacion/liquidacion-de-documento.js';
 import { claseDeDocumento } from '../../../dominio/tipos-de-documento.js';
+import type { LigaPreparada } from '../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
 
 import type { DocumentoDeVentaFichaDto } from '../../dto/documento-de-venta.dto.js';
 import type { ContrapartidaDeAnulacion } from './liquidaciones-del-documento.js';
@@ -18,8 +19,12 @@ const MONEDA_DE_LOS_LIBROS = 'GTQ';
  * Lo que recibe la cartera. Solo un documento con cliente va a ella (el dominio lo garantiza), así que `clienteId` no
  * es nulo aquí.
  */
-export function paraElDestino(documento: DocumentoDeVenta, tieneVentaDeActivo: boolean): DocumentoDeVentaParaDestino {
+export function paraElDestino(
+  documento: DocumentoDeVenta,
+  { tieneVentaDeActivo, sustituyeCargos }: { tieneVentaDeActivo: boolean; sustituyeCargos?: string[] | undefined },
+): DocumentoDeVentaParaDestino {
   return {
+    ...(sustituyeCargos?.length ? { sustituyeCargos } : {}),
     documentoId: documento.id,
     tipo: documento.tipo,
     clase: claseDeDocumento(documento.tipo),
@@ -72,6 +77,8 @@ interface LoQueNacioConElDocumento {
   retenciones: ReadonlyArray<{ monto: number }>;
   /** El dinero de la venta certificada sin ficha. */
   opciones?: { cobradoEnLaVenta?: CobradoEnLaVenta[] | undefined; yaEnLaCartera?: boolean | undefined };
+  /** Las ventas ya anotadas que la factura cubre. */
+  preparada?: LigaPreparada | null;
 }
 
 /**
@@ -80,9 +87,10 @@ interface LoQueNacioConElDocumento {
  */
 export function paraElEvento(
   documento: DocumentoDeVenta,
-  { liquidaciones, tieneVentaDeActivo, retenciones, opciones }: LoQueNacioConElDocumento,
+  { liquidaciones, tieneVentaDeActivo, retenciones, opciones, preparada }: LoQueNacioConElDocumento,
 ): DatosDelDocumentoRegistrado {
   return {
+    ...(preparada ? { regulariza: { ventas: preparada.ventas } } : {}),
     ...(opciones?.cobradoEnLaVenta?.length ? { cobradoEnLaVenta: opciones.cobradoEnLaVenta } : {}),
     ...(opciones?.yaEnLaCartera ? { contraPorRegularizar: true } : {}),
     tieneVentaDeActivo,

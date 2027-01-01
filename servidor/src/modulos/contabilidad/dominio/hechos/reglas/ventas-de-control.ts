@@ -1,5 +1,8 @@
 import '../../../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
-import type { PagoDeVentaEnEvento } from '../../../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
+import type {
+  LineaDeVentaEnEvento,
+  PagoDeVentaEnEvento,
+} from '../../../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import {
   datosDelEvento,
@@ -14,17 +17,25 @@ import { ingresosSinFactura, porQueNoSeSeparaElIva } from './ventas-ingresos.js'
 import { planDeLaVentaPendiente, planDeLaAnulacionPendiente } from './ventas-por-certificar.js';
 import { planSinRegla } from './ventas-sin-regla.js';
 
+type DestinoDelPago = PagoDeVentaEnEvento['destinoDelDinero'];
+
 type Vendida =
   EventosDominio['cuentas-por-cobrar.venta_registrada'] | EventosDominio['cuentas-por-cobrar.venta_entregada'];
 
+/** Lo que decide si una venta sin factura tiene partida propia; la usa también la factura que después la cubre. */
+export type VendidaParaLaRegla = Pick<Vendida, 'inscrita' | 'regimenIva' | 'condicion'> & {
+  lineas: readonly LineaDeVentaEnEvento[];
+  pagos: readonly { destinoDelDinero: string; cobroId: string | null }[];
+};
+
 /** Por qué una venta sin factura todavía no tiene partida; `null` si la tiene. */
-function porQueSinRegla(vendida: Vendida): string | null {
+export function porQueSinRegla(vendida: VendidaParaLaRegla): string | null {
   const { inscrita, regimenIva, lineas, pagos } = vendida;
   if (inscrita && !regimenIva) return 'La venta no dice el régimen de IVA de la empresa.';
   if (lineas.some((linea) => linea.tipo === 'combo' || linea.esComponenteDeCombo)) {
     return 'La venta lleva un combo, que todavía no se registra solo.';
   }
-  const sinCuenta = pagos.some((pago) => !pago.cobroId && !rolDelDinero(pago.destinoDelDinero));
+  const sinCuenta = pagos.some((pago) => !pago.cobroId && !rolDelDinero(pago.destinoDelDinero as DestinoDelPago));
   if (sinCuenta) return 'La venta se pagó con tarjeta o sin dinero, que todavía no se registra solo.';
   return porQueNoSeSeparaElIva(vendida);
 }

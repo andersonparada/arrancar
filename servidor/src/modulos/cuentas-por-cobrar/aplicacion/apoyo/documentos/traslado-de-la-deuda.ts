@@ -34,6 +34,7 @@ export class TrasladoDeLaDeuda {
   async preparar(documento: DocumentoDeVentaParaDestino): Promise<CargosPorTrasladar | null> {
     const pedidos = documento.sustituyeCargos ?? [];
     if (pedidos.length === 0) return null;
+    await this.dependencias.traslados.bloquearCobros(pedidos);
     const cargos = await this.dependencias.documentos.buscarVarios(pedidos);
     exigirCargosTrasladables(documento, { pedidos, cargos });
     if (await this.dependencias.traslados.tienenCastigos(pedidos)) throw new RegularizacionConCastigo();

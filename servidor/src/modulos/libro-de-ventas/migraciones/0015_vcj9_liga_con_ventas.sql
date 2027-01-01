@@ -1,0 +1,5 @@
+ALTER TABLE "libro_de_ventas"."documentos" DROP CONSTRAINT "documentos_periodo_es_el_mes_de_emision";--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."documentos" ADD COLUMN "liga_ventas" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."documentos" ADD CONSTRAINT "documentos_periodo_es_el_mes_de_emision" CHECK ("libro_de_ventas"."documentos"."periodo" = date_trunc('month', "libro_de_ventas"."documentos"."fecha_emision")::date
+      or (("libro_de_ventas"."documentos"."modulo_de_origen" is not null or ("libro_de_ventas"."documentos"."tipo" like 'factura%' and "libro_de_ventas"."documentos"."tipo" <> 'factura_especial_recibida'))
+        and "libro_de_ventas"."documentos"."periodo" < date_trunc('month', "libro_de_ventas"."documentos"."fecha_emision")::date));

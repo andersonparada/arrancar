@@ -1,0 +1,62 @@
+import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type {
+  LigaPreparada,
+  PeticionDeLiga,
+  VentaLigada,
+} from '../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
+import { exigirVentasLigables, VentaNoSePuedeLigar } from '../../../dominio/liga-de-factura.js';
+import { pagosDelEvento } from '../../apoyo/ventas/pagos-de-los-eventos.js';
+import type { RepositorioDeLigas, VentaParaLigar } from '../../puertos/puertos-de-ligas.js';
+import type { ConsultasParaVender } from '../../puertos/puertos-de-ventas.js';
+
+interface Dependencias {
+  unidadDeTrabajo: Pick<UnidadDeTrabajo, 'ejecutar'>;
+  ligas: RepositorioDeLigas;
+  paraVender: ConsultasParaVender;
+}
+
+/** Bloquea las ventas que se van a ligar, comprueba que caben en una misma factura y dice qué cargos sustituye. */
+export class PrepararLiga {
+  constructor(private readonly dependencias: Dependencias) {}
+
+  /** @throws RecursoNoEncontrado, VentaNoSePuedeLigar */
+  ejecutar(operador: Operador, peticion: PeticionDeLiga): Promise<LigaPreparada> {
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const ventas = await this.bloquear(peticion.ventaIds);
+      exigirVentasLigables(ventas, peticion);
+      return {
+        ventas: await unoPorUno(ventas, (venta) => this.ligada(venta)),
+        cargoIds: ventas.flatMap(({ cargoId }) => (cargoId ? [cargoId] : [])),
+        serviciosSinCobrar: ventas.some((v) => v.conSaldo && v.lineas.some(({ tipo }) => tipo === 'servicio')),
+      };
+    });
+  }
+
+  /** Varias se eligen de lo que el usuario ve; una sola puede ser la de otra caja que coincidió con la factura. */
+  private async bloquear(ventaIds: readonly string[]): Promise<VentaParaLigar[]> {
+    const { ligas } = this.dependencias;
+    const ids = [...new Set(ventaIds)];
+    const ventas = await ligas.paraLigar(ids);
+    if (ventas.length !== ids.length) throw new RecursoNoEncontrado('La venta');
+    if (ids.length > 1 && (await ligas.visibles(ids)).size !== ids.length) {
+      throw new VentaNoSePuedeLigar('Solo puede juntar ventas de las cajas que usted ve.');
+    }
+    return ventas;
+  }
+
+  private async ligada(venta: VentaParaLigar): Promise<VentaLigada> {
+    const recibos = venta.pagos.flatMap(({ id, cobroId, montoCentavos }) =>
+      cobroId ? [{ pagoId: id, cobroId, montoCentavos, destinoDelDinero: 'caja' as const }] : [],
+    );
+    const pagos = await pagosDelEvento(this.dependencias.paraVender, {
+      pagos: venta.pagos,
+      recibos,
+      esDirecta: venta.esDirecta,
+    });
+    const { ventaId, numero, fecha, totalCentavos, inscrita, regimenIva, condicion, lineas } = venta;
+    return { ventaId, numero, fecha, totalCentavos, inscrita, regimenIva, condicion, lineas, pagos };
+  }
+}

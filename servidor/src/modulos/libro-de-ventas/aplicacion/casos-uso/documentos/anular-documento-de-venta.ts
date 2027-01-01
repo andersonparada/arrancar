@@ -33,6 +33,8 @@ import {
 } from './liquidaciones-del-documento.js';
 import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
+import type { VentasAnotadas } from '../../puertos/puertos-de-ligas.js';
+import { LigaNoValida } from '../../../dominio/liga-con-ventas.js';
 
 /** La anulación pedida, con la causa y el motivo ya validados y la fecha de la SAT si la hay. */
 interface BajaPedida {
@@ -56,6 +58,7 @@ interface Dependencias extends DependenciasDeLiquidaciones {
   reloj: Reloj;
   calendario: FuenteDeCalendario;
   retencionesDeLasBajas: RetencionesDeLasBajas;
+  ventasAnotadas: Pick<VentasAnotadas, 'activo'>;
 }
 
 /**
@@ -115,17 +118,21 @@ export class AnularDocumentoDeVenta {
     await this.dependencias.publicadorEventos.publicar([evento]);
   }
 
-  private async bloqueadoYAnulable({ documentoId, desdeLaVenta }: BajaPedida): Promise<DocumentoGuardadoDeVenta> {
+  private async bloqueadoYAnulable(
+    { documentoId, desdeLaVenta }: BajaPedida,
+    operador: Operador,
+  ): Promise<DocumentoGuardadoDeVenta> {
     const guardado = await this.dependencias.repositorio.buscar(documentoId, true);
     if (!guardado) throw new RecursoNoEncontrado('El documento');
     exigirBajaDesdeSuOrigen(guardado.hechos, desdeLaVenta);
     exigirAnulable(guardado.hechos);
+    await this.exigirQueSePuedaSoltar(operador, guardado);
     return guardado;
   }
 
   private async anular(operador: Operador, peticion: BajaPedida) {
     const { repositorio, destinos, control, reloj } = this.dependencias;
-    const guardado = await this.bloqueadoYAnulable(peticion);
+    const guardado = await this.bloqueadoYAnulable(peticion, operador);
     const { ficha } = guardado;
     const hoy = await reloj.hoy(operador);
     const fecha = fechaDeAnulacionValida(peticion, { emision: ficha.fechaEmision, hoy });
@@ -147,6 +154,12 @@ export class AnularDocumentoDeVenta {
     const avisos = [...avisosDelPeriodo, ...delDestino.avisos, ...avisosDeRetenciones, ...avisosDelPlazo];
     const { quedoDineroAFavor } = delDestino;
     return { contrapartida, salida: { documento: anulado!.ficha, avisos, quedoDineroAFavor } };
+  }
+
+  /** Sin Ventas y cobros las ventas ligadas seguirían con factura. */
+  private async exigirQueSePuedaSoltar(operador: Operador, { hechos }: DocumentoGuardadoDeVenta): Promise<void> {
+    if (!hechos.ligaVentas || (await this.dependencias.ventasAnotadas.activo(operador))) return;
+    throw new LigaNoValida('Active Ventas y cobros para anularla: cubre ventas anotadas allí.');
   }
 
   /** Escribe la contrapartida de la liquidación del documento (§24.10-L6); sin elección, lo recibido queda «por clasificar». */

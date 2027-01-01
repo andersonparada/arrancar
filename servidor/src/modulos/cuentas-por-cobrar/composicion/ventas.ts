@@ -13,6 +13,7 @@ import { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
 import { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
 import { ObtenerTiposDeFacturaDeLaVenta } from '../aplicacion/casos-uso/ventas/obtener-tipos-de-factura-de-la-venta.js';
 import { RegistrarVentaConFactura } from '../aplicacion/casos-uso/ventas/registrar-venta-con-factura.js';
+import { casosParaLigar } from './ligas.js';
 import { OrdenesDeFacturaEnMediador } from '../infraestructura/ordenes-de-facturas-en-mediador.js';
 import { CertificacionesDeVentasDrizzle } from '../infraestructura/persistencia/certificaciones-de-ventas.drizzle.js';
 import { FormasDeFacturaDrizzle } from '../infraestructura/persistencia/formas-de-factura.drizzle.js';
@@ -146,6 +147,7 @@ const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({
   facturas: new OrdenesDeFacturaEnMediador(),
   moduloDeFacturas: new ModuloDeFacturasEnRegistro(),
   documentosDeCartera: new RepositorioDeDocumentosDrizzle(),
+  ...casosParaLigar(),
 });
 
 function atenderLasCertificadas(dependencias: DependenciasDeVentas): void {

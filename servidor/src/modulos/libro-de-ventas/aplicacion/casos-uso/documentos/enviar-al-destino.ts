@@ -15,14 +15,15 @@ export async function enviarAlDestino(
     tieneVentaDeActivo: boolean;
     destinosActivos: readonly string[];
     yaEnLaCartera?: boolean | undefined;
+    sustituyeCargos?: string[] | undefined;
   },
 ): Promise<string[]> {
-  const { documento, tieneVentaDeActivo, destinosActivos, yaEnLaCartera } = datos;
+  const { documento, destinosActivos, yaEnLaCartera } = datos;
   if (!documento.destino || !destinosActivos.includes(documento.destino)) return [];
   // Su abono ya está: enviarla, ahora o al reactivar la cartera, rebajaría dos veces.
   if (yaEnLaCartera) {
     await repositorio.marcarProcesado(documento.id, true);
     return [];
   }
-  return destinos.recibir(operador, documento.destino, paraElDestino(documento, tieneVentaDeActivo));
+  return destinos.recibir(operador, documento.destino, paraElDestino(documento, datos));
 }

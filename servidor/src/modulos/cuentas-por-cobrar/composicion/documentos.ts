@@ -4,6 +4,8 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import '../../core/contratos/cuentas-por-cobrar.contratos.js';
 import '../../core/contratos/libro-de-ventas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
+import { atenderLigas } from './ligas.js';
+import { DeshacerElTraslado } from '../aplicacion/apoyo/documentos/deshacer-el-traslado.js';
 import { LiberadorDelCargo } from '../aplicacion/apoyo/avisos/liberador-del-cargo.js';
 import { AnularPorAviso } from '../aplicacion/casos-uso/avisos/anular-por-aviso.js';
 import { EliminarPorAviso } from '../aplicacion/casos-uso/avisos/eliminar-por-aviso.js';
@@ -49,6 +51,7 @@ export function rutasDeDocumentosComponidas(): FastifyPluginAsync {
   const documentos = new RepositorioDeDocumentosDrizzle();
   const consultas = new ConsultasDeDocumentosDrizzle();
   atenderOrdenesYAvisos({ guardia, documentos, consultas, auditoria });
+  atenderLigas();
   const paraEditar = { guardia, documentos, consultas, reloj, auditoria };
   return rutasDeDocumentos(
     new DocumentosControlador({
@@ -110,7 +113,12 @@ export function anulacionPorAviso(auditoria: Auditoria): AnularPorAviso {
     funciones: new FuncionesDeLaCarteraDrizzle(),
     documentos: new RepositorioDeDocumentosDrizzle(),
     movimientos: new MovimientosDeDocumentosDrizzle(),
-    traslados: new TrasladosDeDeudaDrizzle(),
+    deshacer: new DeshacerElTraslado({
+      documentos: new RepositorioDeDocumentosDrizzle(),
+      traslados: new TrasladosDeDeudaDrizzle(),
+      reloj: dependenciasCompartidas().reloj,
+      auditoria,
+    }),
     auditoria,
   });
 }

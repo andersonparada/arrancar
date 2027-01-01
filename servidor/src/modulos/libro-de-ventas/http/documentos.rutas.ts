@@ -5,6 +5,7 @@ import {
   esquemaAnulacionDeDocumento,
   esquemaDocumento,
   esquemaFechaDeTipos,
+  esquemaVentasPorLigar,
   esquemaFiltroDeDocumentos,
   esquemaParamsDeDocumento,
   esquemaReflejoDeAnulacion,
@@ -57,6 +58,11 @@ function rutasDeConsulta(app: Parameters<FastifyPluginAsyncZod>[0], controlador:
     schema: { tags, querystring: esquemaFechaDeTipos },
     preHandler: proteger({ permiso: 'libro-de-ventas.documentos.crear' }),
     handler: controlador.tiposDeFactura,
+  });
+  app.get(`${RUTA}/ventas-por-ligar`, {
+    schema: { tags, querystring: esquemaVentasPorLigar },
+    preHandler: proteger({ permiso: 'libro-de-ventas.documentos.crear' }),
+    handler: controlador.ventasPorLigar,
   });
   app.get(`${RUTA}/:documentoId`, { schema: { tags, params }, preHandler: ver, handler: controlador.obtener });
 }

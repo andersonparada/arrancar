@@ -6,6 +6,7 @@ import type {
   DestinoDeDocumentoDeVenta,
   LineaDeVentaRegistrada,
   LiquidacionEnEvento,
+  RegularizacionEnEvento,
   TipoDeDocumentoDeVenta,
 } from '../../core/contratos/libro-de-ventas.contratos.js';
 
@@ -29,6 +30,8 @@ export interface DatosDelDocumentoRegistrado {
   cobradoEnLaVenta?: CobradoEnLaVenta[];
   /** La nota que reemplaza a una rechazada por la SAT. */
   contraPorRegularizar?: boolean;
+  /** La factura cubre ventas ya anotadas sin factura. */
+  regulariza?: RegularizacionEnEvento;
 }
 
 /** Un documento quedó registrado en el libro de ventas (lo escucha Contabilidad, cuando exista). Se publica tras confirmar. */

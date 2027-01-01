@@ -1,0 +1,39 @@
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import '../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
+import '../../core/contratos/libro-de-ventas.contratos.js';
+import { mediador } from '../../core/mediador/contexto.js';
+import { BuscarVentasPorLigar } from '../aplicacion/casos-uso/ligas/buscar-ventas-por-ligar.js';
+import { GuardarLiga, SoltarLiga } from '../aplicacion/casos-uso/ligas/guardar-y-soltar-liga.js';
+import { PrepararLiga } from '../aplicacion/casos-uso/ligas/preparar-liga.js';
+import { ConsultasParaVenderDrizzle } from '../infraestructura/persistencia/consultas-para-vender.drizzle.js';
+import { LigasDrizzle } from '../infraestructura/persistencia/ligas.drizzle.js';
+import { PlazoParaLigarEnConfiguracion } from '../infraestructura/plazo-para-ligar-en-configuracion.js';
+
+const MODULO = 'cuentas-por-cobrar';
+
+/** Buscar y preparar una liga; los usan las órdenes del Libro y «Venta con factura». */
+export function casosParaLigar() {
+  const { unidadDeTrabajo } = dependenciasCompartidas();
+  const ligas = new LigasDrizzle();
+  return {
+    buscarPorLigar: new BuscarVentasPorLigar({ unidadDeTrabajo, ligas, plazo: new PlazoParaLigarEnConfiguracion() }),
+    prepararLiga: new PrepararLiga({ unidadDeTrabajo, ligas, paraVender: new ConsultasParaVenderDrizzle() }),
+  };
+}
+
+/** Lo que el Libro de ventas pide para ligar una factura con ventas ya anotadas (VCJ-9). */
+export function atenderLigas(): void {
+  const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
+  const ligas = new LigasDrizzle();
+  const { buscarPorLigar: buscar, prepararLiga: preparar } = casosParaLigar();
+  const guardar = new GuardarLiga({ unidadDeTrabajo, ligas, auditoria });
+  const soltar = new SoltarLiga({ unidadDeTrabajo, ligas, auditoria });
+  mediador.atender(MODULO, 'cuentas-por-cobrar.ventas_por_ligar', (datos, operador) =>
+    buscar.ejecutar(operador, datos),
+  );
+  mediador.atender(MODULO, 'cuentas-por-cobrar.preparar_liga', (datos, operador) => preparar.ejecutar(operador, datos));
+  mediador.atender(MODULO, 'cuentas-por-cobrar.guardar_liga', (datos, operador) => guardar.ejecutar(operador, datos));
+  mediador.escuchar(MODULO, 'libro-de-ventas.documento_por_anular', (aviso, operador) =>
+    soltar.ejecutar(operador, aviso),
+  );
+}

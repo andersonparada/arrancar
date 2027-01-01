@@ -96,17 +96,19 @@ function movimientosDeUnCargo(corte: CorteSql): SQL {
   return sql`(${cobros} + ${notas} + ${retenciones} + ${ajustes} + ${castigos} - ${recuperaciones})`;
 }
 
-/** La aplicación que se trasladó a la factura ya cuenta allí: en el abono no se suma dos veces (§6.4). */
-const SIN_TRASLADAR = sql.raw(
-  'not exists (select 1 from cuentas_por_cobrar.aplicaciones_de_abonos n where n.trasladada_de_id = a.id)',
-);
+/**
+ * La aplicación que se trasladó a la factura cuenta allí mientras su copia cuente al corte: en el abono no se suma dos
+ * veces (§6.4), y si la factura se anuló la copia deja de contar y vuelve la original (VCJ-9).
+ */
+const sinTrasladar = (corte: CorteSql): SQL => sql`not exists (select 1 from cuentas_por_cobrar.aplicaciones_de_abonos n
+  where n.trasladada_de_id = a.id and ${vigenteAlCorte({ alias: 'n', fecha: 'n.fecha' }, corte)})`;
 
 /** Lo que consume el saldo libre de un abono: lo aplicado a cargos y lo devuelto al cliente. */
 function usosDeUnAbono(corte: CorteSql): SQL {
   const aplicado = sumaDe({
     desde: DE('aplicaciones_de_abonos'),
     llave: 'a.abono_id',
-    cuenta: sql`${vigenteAlCorte({ alias: 'a', fecha: 'a.fecha' }, corte)} and ${SIN_TRASLADAR}`,
+    cuenta: sql`${vigenteAlCorte({ alias: 'a', fecha: 'a.fecha' }, corte)} and ${sinTrasladar(corte)}`,
   });
   const devuelto = sumaDe({
     desde: `${DE('devoluciones_de_saldo')} join cuentas_por_cobrar.devoluciones d on d.id = a.devolucion_id`,
@@ -139,7 +141,14 @@ export function documentoCuentaAlCorte(corte: string | SQL | null): SQL {
   if (corte === null) return sql`${documentos.estado} = 'vigente'`;
   return sql`${desdeCuando} <= ${corte}::date and (${documentos.estado} = 'vigente'
     or (${documentos.estado} = 'anulado' and (${documentos.anuladoEn} at time zone ${sql.raw(ZONA)})::date > ${corte}::date)
-    or (${documentos.estado} = 'sustituido' and ${documentos.sustituidoEl} > ${corte}::date))`;
+    or (${documentos.estado} = 'sustituido' and ${documentos.sustituidoEl} > ${corte}::date))
+    and ${fueraDeUnTramoSustituido(sql`${corte}::date`)}`;
+}
+
+/** El comprobante no cuenta entre que una factura lo sustituyó y el día en que esa factura se anuló (VCJ-9). */
+export function fueraDeUnTramoSustituido(corte: SQL): SQL {
+  return sql`not exists (select 1 from cuentas_por_cobrar.sustituciones_anuladas s
+    where s.documento_id = ${documentos.id} and s.desde <= ${corte} and s.hasta > ${corte})`;
 }
 
 /** Un `select` de los días (con nulos) en que un movimiento de `desde` ligado a `id` por `llave` puede cambiar un saldo. */

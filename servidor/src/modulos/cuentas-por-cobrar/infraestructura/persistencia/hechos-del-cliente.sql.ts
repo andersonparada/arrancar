@@ -33,7 +33,13 @@ const documentos = (clienteId: string): SQL => sql`
     ${sql.raw(CLASE_DEL_DOCUMENTO('d'))}, -${sql.raw(BASE)}, null::date
   from cuentas_por_cobrar.documentos d
   where d.cliente_id = ${clienteId} and d.clase = 'cargo' and d.estado = 'sustituido'
-    and d.origen <> 'cheque_rechazado'`;
+    and d.origen <> 'cheque_rechazado'
+  union all
+  select 'u' || s.id, s.desde, 'sustitucion', ${sql.raw(ETIQUETA('d'))},
+    ${sql.raw(CLASE_DEL_DOCUMENTO('d'))}, -${sql.raw(BASE)}, s.hasta
+  from cuentas_por_cobrar.sustituciones_anuladas s
+  join cuentas_por_cobrar.documentos d on d.id = s.documento_id
+  where d.cliente_id = ${clienteId}`;
 
 const BAJA_DEL_COBRO = 'coalesce(c.fecha_de_anulacion, c.fecha_de_rechazo)';
 
@@ -96,7 +102,9 @@ const ajustes = (clienteId: string): SQL => sql`
   join cuentas_por_cobrar.documentos n
     on n.id = coalesce(t.documento_id, j.documento_id) and n.cliente_id = ${clienteId}
   where d.cliente_id = ${clienteId} and d.clase = 'cargo'
-    and not exists (select 1 from cuentas_por_cobrar.ajustes_de_saldo s where s.trasladado_de_id = j.id)`;
+    and not exists (select 1 from cuentas_por_cobrar.ajustes_de_saldo s
+      where s.trasladado_de_id = j.id and s.estado = 'vigente')
+    and not (j.estado = 'anulado' and j.trasladado_de_id is not null and t.estado = 'vigente')`;
 
 const castigos = (clienteId: string): SQL => sql`
   select 'k' || k.id, k.fecha, 'castigo', ${sql.raw(ETIQUETA('d'))}, ${sql.raw(CLASE_DEL_DOCUMENTO('d'))}, -k.monto,

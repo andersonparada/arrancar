@@ -30,12 +30,18 @@ import { paraElEvento } from './documento-para-otros-modulos.js';
 import { claveDe, solicitudArmada } from './solicitud-armada.js';
 import { LiquidacionesDelDocumento, type DependenciasDeLiquidaciones } from './liquidaciones-del-documento.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
+import { LigaDelDocumento, type DependenciasDeLaLiga, type LigaDeUnRegistro } from '../ligas/liga-del-documento.js';
+import { GuardadoDelDocumento } from './guardado-del-documento.js';
 import type { OpcionesDeRegistro } from './opciones-de-registro.js';
 
 export type { OpcionesDeRegistro };
 import { resolverLineas } from './resolutor-de-lineas.js';
 
-interface Dependencias extends DependenciasDelCargador, DependenciasDeLiquidaciones {
+interface Dependencias
+  extends
+    DependenciasDelCargador,
+    DependenciasDeLiquidaciones,
+    Omit<DependenciasDeLaLiga, 'historial' | 'repositorio'> {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioDeDocumentosDeVenta;
   catalogos: CatalogosParaDocumentos;
@@ -56,13 +62,27 @@ interface Dependencias extends DependenciasDelCargador, DependenciasDeLiquidacio
  * Si tiene FEL, deja registrada la fila de la bandeja de la SAT con esa autorización. Tras confirmar publica
  * `documento_registrado`. Un documento no se edita: se anula o se elimina.
  */
+interface LoQueFaltaTrasGuardar {
+  documento: DocumentoDeVenta;
+  liquidaciones: readonly LiquidacionDeDocumento[];
+  contexto: { tieneVentaDeActivo: boolean; destinosActivos: readonly string[] };
+  opciones: OpcionesDeRegistro;
+  liga: LigaDeUnRegistro;
+}
+
+const ligadaDe = ({ preparada }: LigaDeUnRegistro) => ({ ligada: preparada !== null });
+
 export class RegistrarDocumentoDeVenta {
   private readonly cargador: CargadorDeContexto;
   private readonly liquidaciones: LiquidacionesDelDocumento;
+  private readonly liga: LigaDelDocumento;
+  private readonly guardado: GuardadoDelDocumento;
 
   constructor(private readonly dependencias: Dependencias) {
+    this.liga = new LigaDelDocumento(dependencias);
     this.cargador = new CargadorDeContexto(dependencias);
     this.liquidaciones = new LiquidacionesDelDocumento(dependencias);
+    this.guardado = new GuardadoDelDocumento(dependencias, this.liquidaciones);
   }
 
   /**
@@ -82,49 +102,44 @@ export class RegistrarDocumentoDeVenta {
     });
   }
 
-  private async registrar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
-    const avisosDelPeriodo = await this.revisarElMes(solicitud, opciones);
+  private async registrar(operador: Operador, pedida: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
+    const liga = await this.liga.preparar(operador, pedida);
+    const { solicitud } = liga,
+      avisosDelPeriodo = await this.revisarElMes(liga.solicitud, opciones);
     const contexto = await this.armar(operador, solicitud, opciones.deLaSat ?? false);
-    const { armado, regimen } = contexto;
-    const { documento } = armado;
+    const { armado, regimen } = contexto,
+      { documento } = armado;
+    const avisosDeLaLiga = await this.liga.revisar(operador, documento, { ...liga, ...contexto });
     const claveRepetida = claveDe(documento);
     await this.exigirQueNoEsteRepetido(claveRepetida);
     const retenciones = await this.dependencias.retencionesAlRegistrar.preparar(operador, documento, regimen);
     const liquidaciones = await this.armarLiquidaciones(operador, { documento, solicitud, retenciones, opciones });
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);
-    await this.guardar(documento, { ...contexto, ...opciones, retenciones, liquidaciones });
-    const avisosDeLasNotas = await this.ajustarLaFacturaDeLaNota(documento, liquidaciones);
-    const delDestino = await enviarAlDestino(this.dependencias, operador, { documento, ...contexto, ...opciones });
+    await this.guardado.guardar(documento, { ...contexto, ...opciones, retenciones, liquidaciones, ...ligadaDe(liga) });
+    const despues = await this.llevarASusDestinos(operador, { documento, liquidaciones, contexto, opciones, liga });
     const guardado = await this.dependencias.repositorio.buscar(documento.id, false);
     const avisos = [
-      ...avisosDelPeriodo,
-      ...armado.avisos,
-      ...retenciones.avisos,
-      ...avisoDeReregistro,
-      ...avisosDeLasNotas,
-      ...delDestino,
+      ...[...avisosDelPeriodo, ...armado.avisos, ...avisosDeLaLiga, ...retenciones.avisos],
+      ...[...avisoDeReregistro, ...despues],
     ];
-    const evento = paraElEvento(documento, { ...contexto, ...retenciones, liquidaciones, opciones });
-    return { evento, salida: { documento: guardado!.ficha, avisos } };
+    const datosDelEvento = { ...contexto, ...retenciones, liquidaciones, opciones, preparada: liga.preparada };
+    return { evento: paraElEvento(documento, datosDelEvento), salida: { documento: guardado!.ficha, avisos } };
+  }
+
+  /** La factura de la nota, el destino y las ventas ligadas, con el documento ya guardado. Devuelve los avisos. */
+  private async llevarASusDestinos(operador: Operador, datos: LoQueFaltaTrasGuardar): Promise<string[]> {
+    const { documento, liquidaciones, contexto, opciones, liga } = datos;
+    const avisosDeLasNotas = await this.ajustarLaFacturaDeLaNota(documento, liquidaciones);
+    const destino = { documento, ...contexto, ...opciones, sustituyeCargos: liga.preparada?.cargoIds };
+    const delDestino = await enviarAlDestino(this.dependencias, operador, destino);
+    await this.liga.cerrar(operador, documento, liga);
+    return [...avisosDeLasNotas, ...delDestino];
   }
 
   private revisarElMes({ fechaEmision, fechaDelImpuesto }: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
     const { control } = this.dependencias;
     const periodo = periodoDelImpuesto(fechaEmision, fechaDelImpuesto);
     return revisarElPeriodo(control, periodo, opciones.motivoDelMesDeclarado);
-  }
-
-  /** Lo que se registró contra una advertencia deja constancia de quién lo confirmó y por qué. */
-  private async auditarLaConfirmacion(documentoId: string, motivo: string | null): Promise<void> {
-    if (motivo === null) return;
-    const guardado = await this.dependencias.repositorio.buscar(documentoId, false);
-    await this.dependencias.auditoria.registrar({
-      recurso: 'libro-de-ventas.documentos',
-      registroId: documentoId,
-      accion: 'confirmar',
-      anterior: guardado!.ficha,
-      motivo,
-    });
   }
 
   /** Cómo se liquida el documento sin destino: la clase, el reparto y lo que suman las retenciones de esta transacción. */
@@ -144,33 +159,6 @@ export class RegistrarDocumentoDeVenta {
       puedeLiquidarSinDinero: opciones.puedeLiquidarSinDinero ?? false,
       conTurno: opciones.conTurno ?? false,
     });
-  }
-
-  /** El documento con sus líneas, el enlace con la bandeja, sus retenciones y su liquidación, en ese orden (las llaves lo exigen). */
-  private async guardar(
-    documento: DocumentoDeVenta,
-    preparado: {
-      retenciones: RetencionesPreparadas;
-      liquidaciones: readonly LiquidacionDeDocumento[];
-      confirmacion: string | null;
-      tipoFueraDelRegimen: string | null;
-      motivoDelMesDeclarado?: string | null | undefined;
-    },
-  ): Promise<void> {
-    await this.dependencias.repositorio.agregar(documento);
-    await this.enlazarConLaBandeja(documento);
-    await this.dependencias.retencionesAlRegistrar.guardar(preparado.retenciones);
-    await this.liquidaciones.guardar(preparado.liquidaciones);
-    const { confirmacion, tipoFueraDelRegimen } = preparado;
-    await this.auditarLaConfirmacion(documento.id, confirmacion && `fesp_a_persona_juridica: ${confirmacion}`);
-    await this.auditarLaConfirmacion(documento.id, tipoFueraDelRegimen);
-    const { motivoDelMesDeclarado: mes } = preparado;
-    await this.auditarLaConfirmacion(documento.id, mes ? `mes_declarado: ${mes}` : null);
-  }
-
-  /** Un documento con FEL deja `registrado` la fila de la bandeja de la SAT con esa autorización, si la hay. */
-  private async enlazarConLaBandeja(documento: DocumentoDeVenta): Promise<void> {
-    if (documento.autorizacionFel) await this.dependencias.bandeja.enlazar(documento.autorizacionFel, documento.id);
   }
 
   /**
@@ -206,7 +194,8 @@ export class RegistrarDocumentoDeVenta {
     const tipoFueraDelRegimen = exigirTipoDelRegimen(armado.documento, {
       ...{ regimen: regimen.regimenIva, confirmado: solicitud.tipoConfirmado ?? false, deLaSat },
     });
-    return { armado, tieneVentaDeActivo, regimen, destinosActivos, confirmacion, tipoFueraDelRegimen };
+    const { fechaDeInicio } = contexto;
+    return { armado, tieneVentaDeActivo, regimen, destinosActivos, confirmacion, tipoFueraDelRegimen, fechaDeInicio };
   }
 
   private async exigirQueNoEsteRepetido(clave: ClaveDeDocumentoDeVenta): Promise<void> {

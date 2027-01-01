@@ -117,11 +117,3 @@ export class RegularizacionConCastigo extends ReglaDeNegocioInfringida {
     super('Anule primero el castigo, con su motivo.');
   }
 }
-
-export class CargoRegularizado extends ReglaDeNegocioInfringida {
-  readonly codigo = 'cargo_regularizado';
-
-  constructor(documento: string) {
-    super(`La factura ${documento} reemplazó comprobantes de control: anule primero la regularización.`);
-  }
-}

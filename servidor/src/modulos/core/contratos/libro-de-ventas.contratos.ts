@@ -1,3 +1,4 @@
+import type { RegularizacionEnEvento } from './cuentas-por-cobrar-ligas.contratos.js';
 /**
  * Órdenes, avisos y eventos de `libro-de-ventas` (ver `mediador.contratos.ts`; diseño en
  * `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md` §10). Las órdenes las llaman los módulos de destino (Cuentas por
@@ -274,6 +275,8 @@ declare module '../eventos/bus-eventos.js' {
        * pasa por Clientes (suma el total).
        */
       cobradoEnLaVenta?: CobradoEnLaVenta[];
+      /** Cubre ventas que ya estaban anotadas sin factura. */
+      regulariza?: RegularizacionEnEvento;
     };
     'libro-de-ventas.documento_anulado': {
       documentoId: string;
@@ -292,3 +295,5 @@ declare module '../eventos/bus-eventos.js' {
     };
   }
 }
+
+export type { RegularizacionEnEvento };
