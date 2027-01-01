@@ -9434,3 +9434,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fía con límite; el comprobante dice la unidad de lo vendido por peso, los nombres de unidad salen en plural y el
   rendimiento, igual en ficha y reporte. Sin migraciones ni permisos nuevos. Después: ligar la factura con la venta (D1),
   corrección de peso del lote (D2) y D3 a D6, en `docs/modulos/planes-2026-12-28/restos/CARNICERIA.md`.
+- 2027-01-01 — **VCJ-9-A (servidor de D1 y D4).** Al registrar una factura del Libro de ventas, en la bandeja de la SAT
+  y en «Venta con factura», el sistema pregunta si es de una venta ya anotada sin factura; con «sí» la liga (traslada la
+  deuda si era fiada, solo pasa el IVA pendiente a débito) y anular la factura lo deshace. El IVA y el ISR pueden ir a un
+  mes anterior de la entrega o con motivo. **Sin pantallas todavía (D1-g): no unir a `main` sin ellas**, y `seguridad`
+  debe aprobar antes las funciones nuevas. Decisiones y pendientes: `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
