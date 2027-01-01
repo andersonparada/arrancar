@@ -226,6 +226,9 @@ Pasa igual en los demás regímenes, donde ya existía el defecto: ventas dobles
 
 **Salida manual mientras tanto**
 
+> VCJ-9 ya liga la factura con la venta (2027-01-01) y permite elegir el mes del impuesto (D4). Esta salida queda solo
+> para lo que no se puede ligar (`restos/VCJ-9.md` §5).
+
 1. Registrar la factura con destino **«Sin cartera»**. La partida automática será Clientes 112.00 / Ventas 100.00 e IVA
    débito 12.00.
 2. El contador asienta, **con la misma fecha de la factura**: **Debe Ventas 100.00 e IVA pendiente 12.00 / Haber
