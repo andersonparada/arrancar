@@ -103,7 +103,7 @@ const ajustes = (clienteId: string): SQL => sql`
     on n.id = coalesce(t.documento_id, j.documento_id) and n.cliente_id = ${clienteId}
   where d.cliente_id = ${clienteId} and d.clase = 'cargo'
     and not exists (select 1 from cuentas_por_cobrar.ajustes_de_saldo s
-      where s.trasladado_de_id = j.id and s.estado = 'vigente')
+      where s.trasladado_de_id = j.id and (s.estado = 'vigente' or j.estado <> 'vigente'))
     and not (j.estado = 'anulado' and j.trasladado_de_id is not null and t.estado = 'vigente')`;
 
 const castigos = (clienteId: string): SQL => sql`

@@ -1,38 +1,40 @@
 import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type {
   LigaPreparada,
   PeticionDeLiga,
   VentaLigada,
 } from '../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
 import { exigirVentasLigables, VentaNoSePuedeLigar } from '../../../dominio/liga-de-factura.js';
+import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import { pagosDelEvento } from '../../apoyo/ventas/pagos-de-los-eventos.js';
 import type { RepositorioDeLigas, VentaParaLigar } from '../../puertos/puertos-de-ligas.js';
 import type { ConsultasParaVender } from '../../puertos/puertos-de-ventas.js';
 
 interface Dependencias {
-  unidadDeTrabajo: Pick<UnidadDeTrabajo, 'ejecutar'>;
+  guardia: GuardiaDeFunciones;
   ligas: RepositorioDeLigas;
   paraVender: ConsultasParaVender;
 }
 
 /** Bloquea las ventas que se van a ligar, comprueba que caben en una misma factura y dice qué cargos sustituye. */
-export class PrepararLiga {
-  constructor(private readonly dependencias: Dependencias) {}
+export class PrepararLiga extends CasoDeUsoConFuncion<PeticionDeLiga, LigaPreparada> {
+  readonly requisito = exento('Ligar una venta de contado no usa la cartera; la fiada la exige quien recibe el cargo');
+
+  constructor(private readonly dependencias: Dependencias) {
+    super(dependencias.guardia);
+  }
 
   /** @throws RecursoNoEncontrado, VentaNoSePuedeLigar */
-  ejecutar(operador: Operador, peticion: PeticionDeLiga): Promise<LigaPreparada> {
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const ventas = await this.bloquear(peticion.ventaIds);
-      exigirVentasLigables(ventas, peticion);
-      return {
-        ventas: await unoPorUno(ventas, (venta) => this.ligada(venta)),
-        cargoIds: ventas.flatMap(({ cargoId }) => (cargoId ? [cargoId] : [])),
-        serviciosSinCobrar: ventas.some((v) => v.conSaldo && v.lineas.some(({ tipo }) => tipo === 'servicio')),
-      };
-    });
+  protected async correr(_operador: Operador, peticion: PeticionDeLiga): Promise<LigaPreparada> {
+    const ventas = await this.bloquear(peticion.ventaIds);
+    exigirVentasLigables(ventas, peticion);
+    return {
+      ventas: await unoPorUno(ventas, (venta) => this.ligada(venta)),
+      cargoIds: ventas.flatMap(({ cargoId }) => (cargoId ? [cargoId] : [])),
+      serviciosSinCobrar: ventas.some((v) => v.conSaldo && v.lineas.some(({ tipo }) => tipo === 'servicio')),
+    };
   }
 
   /** Varias se eligen de lo que el usuario ve; una sola puede ser la de otra caja que coincidió con la factura. */

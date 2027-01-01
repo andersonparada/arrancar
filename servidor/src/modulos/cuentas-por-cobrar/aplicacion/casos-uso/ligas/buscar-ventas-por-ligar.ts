@@ -1,9 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type {
   BusquedaDeVentasPorLigar,
   VentasPorLigar,
 } from '../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
+import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type { RepositorioDeLigas } from '../../puertos/puertos-de-ligas.js';
 
 export interface PlazoParaLigar {
@@ -12,7 +12,7 @@ export interface PlazoParaLigar {
 }
 
 interface Dependencias {
-  unidadDeTrabajo: Pick<UnidadDeTrabajo, 'ejecutar'>;
+  guardia: GuardiaDeFunciones;
   ligas: RepositorioDeLigas;
   plazo: PlazoParaLigar;
 }
@@ -21,21 +21,23 @@ interface Dependencias {
  * Las ventas anotadas sin factura que pueden ser las de una factura. Con total, es la pregunta automática: van las de
  * todas las cajas con lo mínimo. Sin total, son para elegirlas: solo las que el usuario ve, y cuántas hay en otra caja.
  */
-export class BuscarVentasPorLigar {
-  constructor(private readonly dependencias: Dependencias) {}
+export class BuscarVentasPorLigar extends CasoDeUsoConFuncion<BusquedaDeVentasPorLigar, VentasPorLigar> {
+  readonly requisito = exento('Solo lee ventas ya anotadas');
 
-  ejecutar(operador: Operador, busqueda: BusquedaDeVentasPorLigar): Promise<VentasPorLigar> {
-    const { unidadDeTrabajo, ligas, plazo } = this.dependencias;
+  constructor(private readonly dependencias: Dependencias) {
+    super(dependencias.guardia);
+  }
+
+  protected async correr(operador: Operador, busqueda: BusquedaDeVentasPorLigar): Promise<VentasPorLigar> {
+    const { ligas, plazo } = this.dependencias;
     const { clienteId, totalCentavos, fecha, conLoDelDia } = busqueda;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      // Al elegirlas a mano no hay plazo: allí se buscan las más viejas.
-      const dias = totalCentavos === null ? null : await plazo.dias(operador);
-      const halladas = await ligas.porLigar({ clienteId, totalCentavos, fecha, dias });
-      const delDia = conLoDelDia ? await ligas.delDia(fecha) : null;
-      if (totalCentavos !== null) return { ventas: halladas, enOtraCaja: 0, delDia };
-      const visibles = await ligas.visibles(halladas.map(({ ventaId }) => ventaId));
-      const ventas = halladas.filter(({ ventaId }) => visibles.has(ventaId));
-      return { ventas, enOtraCaja: halladas.length - ventas.length, delDia };
-    });
+    // Al elegirlas a mano no hay plazo: allí se buscan las más viejas.
+    const dias = totalCentavos === null ? null : await plazo.dias(operador);
+    const halladas = await ligas.porLigar({ clienteId, totalCentavos, fecha, dias });
+    const delDia = conLoDelDia ? await ligas.delDia(fecha) : null;
+    if (totalCentavos !== null) return { ventas: halladas, enOtraCaja: 0, delDia };
+    const visibles = await ligas.visibles(halladas.map(({ ventaId }) => ventaId));
+    const ventas = halladas.filter(({ ventaId }) => visibles.has(ventaId));
+    return { ventas, enOtraCaja: halladas.length - ventas.length, delDia };
   }
 }

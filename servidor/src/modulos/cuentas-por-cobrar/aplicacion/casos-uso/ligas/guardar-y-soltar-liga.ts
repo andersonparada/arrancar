@@ -1,46 +1,56 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type { RepositorioDeLigas } from '../../puertos/puertos-de-ligas.js';
 
 const RECURSO = 'cuentas-por-cobrar.regularizaciones';
 
 interface Dependencias {
-  unidadDeTrabajo: Pick<UnidadDeTrabajo, 'ejecutar'>;
+  guardia: GuardiaDeFunciones;
   ligas: RepositorioDeLigas;
   auditoria: Auditoria;
 }
 
-/** Deja la regularización de las ventas ligadas, con su rastro, en la transacción del registro de la factura. */
-export class GuardarLiga {
-  constructor(private readonly dependencias: Dependencias) {}
+interface LigaPorGuardar {
+  documentoId: string;
+  ventaIds: string[];
+  fecha: string;
+}
 
-  ejecutar(operador: Operador, datos: { documentoId: string; ventaIds: string[]; fecha: string }) {
-    const { unidadDeTrabajo, ligas, auditoria } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const id = await ligas.guardar(datos.documentoId, [...new Set(datos.ventaIds)], datos.fecha);
-      await auditoria.registrar({ recurso: RECURSO, registroId: id, accion: 'confirmar', anterior: datos });
-      return {};
-    });
+/** Deja la regularización de las ventas ligadas, con su rastro, en la transacción del registro de la factura. */
+export class GuardarLiga extends CasoDeUsoConFuncion<LigaPorGuardar, Record<string, never>> {
+  readonly requisito = exento('Anota que una venta ya tiene factura; no mueve caja, crédito ni cartera');
+
+  constructor(private readonly dependencias: Dependencias) {
+    super(dependencias.guardia);
+  }
+
+  protected async correr(_operador: Operador, datos: LigaPorGuardar): Promise<Record<string, never>> {
+    const { ligas, auditoria } = this.dependencias;
+    const id = await ligas.guardar(datos.documentoId, [...new Set(datos.ventaIds)], datos.fecha);
+    await auditoria.registrar({ recurso: RECURSO, registroId: id, accion: 'confirmar', anterior: datos });
+    return {};
   }
 }
 
-/** Al anular la factura, las ventas vuelven a quedar sin factura. Sin liga, no hace nada. */
-export class SoltarLiga {
-  constructor(private readonly dependencias: Dependencias) {}
+interface LigaPorSoltar {
+  documentoId: string;
+  motivo: string;
+}
 
-  ejecutar(operador: Operador, { documentoId, motivo }: { documentoId: string; motivo: string }): Promise<void> {
-    const { unidadDeTrabajo, ligas, auditoria } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const suelta = await ligas.soltar(documentoId, motivo.trim() || 'Factura anulada en el Libro de ventas');
-      if (!suelta) return;
-      await auditoria.registrar({
-        recurso: RECURSO,
-        registroId: suelta.id,
-        accion: 'anular',
-        anterior: suelta.anterior,
-        motivo,
-      });
-    });
+/** Al anular la factura, las ventas vuelven a quedar sin factura. Sin liga, no hace nada. */
+export class SoltarLiga extends CasoDeUsoConFuncion<LigaPorSoltar, void> {
+  readonly requisito = exento('Deshacer una liga siempre se puede, también con la cartera apagada');
+
+  constructor(private readonly dependencias: Dependencias) {
+    super(dependencias.guardia);
+  }
+
+  protected async correr(_operador: Operador, { documentoId, motivo }: LigaPorSoltar): Promise<void> {
+    const { ligas, auditoria } = this.dependencias;
+    const suelta = await ligas.soltar(documentoId, motivo.trim() || 'Factura anulada en el Libro de ventas');
+    if (!suelta) return;
+    const { id: registroId, anterior } = suelta;
+    await auditoria.registrar({ recurso: RECURSO, registroId, accion: 'anular', anterior, motivo });
   }
 }

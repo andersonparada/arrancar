@@ -6,6 +6,7 @@ import { BuscarVentasPorLigar } from '../aplicacion/casos-uso/ligas/buscar-venta
 import { GuardarLiga, SoltarLiga } from '../aplicacion/casos-uso/ligas/guardar-y-soltar-liga.js';
 import { PrepararLiga } from '../aplicacion/casos-uso/ligas/preparar-liga.js';
 import { ConsultasParaVenderDrizzle } from '../infraestructura/persistencia/consultas-para-vender.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 import { LigasDrizzle } from '../infraestructura/persistencia/ligas.drizzle.js';
 import { PlazoParaLigarEnConfiguracion } from '../infraestructura/plazo-para-ligar-en-configuracion.js';
 
@@ -13,21 +14,22 @@ const MODULO = 'cuentas-por-cobrar';
 
 /** Buscar y preparar una liga; los usan las órdenes del Libro y «Venta con factura». */
 export function casosParaLigar() {
-  const { unidadDeTrabajo } = dependenciasCompartidas();
+  const guardia = guardiaDeFunciones();
   const ligas = new LigasDrizzle();
   return {
-    buscarPorLigar: new BuscarVentasPorLigar({ unidadDeTrabajo, ligas, plazo: new PlazoParaLigarEnConfiguracion() }),
-    prepararLiga: new PrepararLiga({ unidadDeTrabajo, ligas, paraVender: new ConsultasParaVenderDrizzle() }),
+    buscarPorLigar: new BuscarVentasPorLigar({ guardia, ligas, plazo: new PlazoParaLigarEnConfiguracion() }),
+    prepararLiga: new PrepararLiga({ guardia, ligas, paraVender: new ConsultasParaVenderDrizzle() }),
   };
 }
 
 /** Lo que el Libro de ventas pide para ligar una factura con ventas ya anotadas (VCJ-9). */
 export function atenderLigas(): void {
-  const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
+  const { auditoria } = dependenciasCompartidas();
+  const guardia = guardiaDeFunciones();
   const ligas = new LigasDrizzle();
   const { buscarPorLigar: buscar, prepararLiga: preparar } = casosParaLigar();
-  const guardar = new GuardarLiga({ unidadDeTrabajo, ligas, auditoria });
-  const soltar = new SoltarLiga({ unidadDeTrabajo, ligas, auditoria });
+  const guardar = new GuardarLiga({ guardia, ligas, auditoria });
+  const soltar = new SoltarLiga({ guardia, ligas, auditoria });
   mediador.atender(MODULO, 'cuentas-por-cobrar.ventas_por_ligar', (datos, operador) =>
     buscar.ejecutar(operador, datos),
   );
