@@ -34,6 +34,8 @@ const AVISOS: Record<string, (detalle: string | null) => string> = {
   comision_saldo_inicial: () =>
     'Las cifras del saldo inicial, ¿incluyen las comisiones y su día de descanso? Confírmelo.',
   diario_subido_al_minimo: () => 'El pago por día se subió al salario mínimo.',
+  goce_con_complemento: (detalle) =>
+    `Con su sueldo no alcanza: por sus comisiones u horas extra se le deben además ${formatearMonto(detalle)}. Págueselos en una planilla de vacaciones antes de que salga; si ya salió, de inmediato.`,
 };
 
 const CRUCES: Record<string, string> = {

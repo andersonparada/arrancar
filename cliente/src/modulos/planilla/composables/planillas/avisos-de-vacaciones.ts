@@ -25,6 +25,16 @@ export const TEXTOS_DE_VACACIONES: Record<string, TextoDeAviso> = {
       'El promedio es menor que su salario de hoy repartido por día (descansos incluidos). Revise cuál corresponde.',
     gravedad: 'revisar',
   },
+  complemento_revise_isr: {
+    texto:
+      'El complemento de las vacaciones sube lo que esta persona gana en el año: revise su retención de ISR. Aquí no se retiene.',
+    gravedad: 'revisar',
+  },
+  complemento_en_finiquito: {
+    texto:
+      'Incluye el complemento de unas vacaciones que se gozaron «con su sueldo» y no se habían completado. Revise también su retención de ISR.',
+    gravedad: 'informativo',
+  },
   diario_subido_al_minimo: {
     texto: 'El promedio no llegaba al salario mínimo: se pagó el mínimo.',
     gravedad: 'informativo',

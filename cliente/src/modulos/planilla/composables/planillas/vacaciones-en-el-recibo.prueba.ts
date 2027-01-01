@@ -5,6 +5,7 @@ import type { Novedad } from '../../servicios/novedades.api';
 import type { Recibo } from '../../servicios/planillas.api';
 import {
   detallesDeVacaciones,
+  esReciboDeComplemento,
   fechasDelRecibo,
   etiquetaDeLaConstancia,
   etiquetasDeConstancia,
@@ -39,6 +40,22 @@ describe('las vacaciones en el recibo', () => {
     expect(idDeLaConstancia('finiquito', recibos[0])).toBe('t');
     expect(idDeLaConstancia('vacaciones')).toBeUndefined();
     expect(idDeLaConstancia('finiquito')).toBeUndefined();
+  });
+});
+
+describe('el recibo del complemento', () => {
+  const complemento = { ...linea, id: 'c', cantidad: null, valor: null };
+  const recibo = { trabajadorId: 't', periodoDesde: '2027-03-01', lineas: [complemento] } as unknown as Recibo;
+
+  it('se distingue del que paga días y no inventa fechas ni cuenta de días', () => {
+    expect(esReciboDeComplemento(recibo)).toBe(true);
+    expect(esReciboDeComplemento(recibos[0]!)).toBe(false);
+    expect(fechasDelRecibo(recibo)).toBeNull();
+    expect(detallesDeVacaciones([recibo], [goce]).c).toContain('Lo que faltaba a sus 15 días de vacaciones');
+  });
+
+  it('su constancia es la del goce', () => {
+    expect(idDeLaConstancia('vacaciones', recibo)).toBe('g');
   });
 });
 
