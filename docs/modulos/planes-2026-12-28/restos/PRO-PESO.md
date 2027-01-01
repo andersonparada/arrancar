@@ -527,8 +527,8 @@ No hay datos que convertir: un lote sin correcciones da las mismas cifras. Los p
 | D2-4 (hecho) | Lote hijo, anular lote corregido, poner al día y cierre | D2-3 |
 | D2-5 (hecho) | Contabilidad: regla, anulación y listas | D2-3 |
 | D2-6 (hecho) | Reporte «Ajustes y faltantes» y Excel | D2-3 |
-| D2-7 | Pantallas | D2-3 |
-| D2-8 | Recorrido en el navegador a 390 px y guía | todos |
+| D2-7 (hecho) | Pantallas | D2-3 |
+| D2-8 (hecho) | Recorrido en el navegador a 390 px y guía | todos |
 
 ### 16.1 Hecho: PRO-PESO-A (servidor, D2-0 a D2-6), 2027-01-01
 
@@ -560,6 +560,23 @@ Migraciones: Inventarios `0052`, Producción `0010` y `0011`. Contabilidad, ning
 - Revisión estricta de D2-1, D2-3 y D2-5, y `seguridad` sobre D2-2 y D2-3.
 
 D2-1 a D2-5 se unen juntos: separados dejarían kardex sin partida. D2-1, D2-3 y D2-5 llevan revisión estricta; `seguridad` revisa D2-2 y D2-3, y el contador, las cifras de D2-5.
+
+### 16.2 Hecho: PRO-PESO-B (pantallas y recorrido, D2-7 y D2-8), 2027-01-01
+
+Pantallas: «Corregir el peso» desde la ficha del lote, ficha de la corrección (aprobar, rechazar, retirar, boleta), lista «Correcciones de peso», aviso en «Lotes» e insignias, las correcciones en la ficha del lote y el botón en la ventana de anular un lote ya usado. Guía: `docs/guias/corregir-el-peso-de-un-lote.md`. Sin migraciones.
+
+**Decisiones:**
+- No hay contador en el menú (el núcleo no tiene cómo): «Lotes» avisa cuántas hay por aprobar.
+- La ficha del servidor ahora trae nombres, qué confirmar de cada aviso, quién puede aprobar y, si hoy no se puede aprobar, por qué.
+- No hay revisión previa al pedir: lo que impide corregir se dice al enviar, junto al formulario.
+- «Corregir el peso» se ofrece en todo lote terminado sin otra pendiente; el servidor explica el rechazo.
+- El rol «Corte» de las cuentas de ejemplo puede ver y pedir correcciones.
+- En el reporte, el cambio de peso va junto al artículo («Lomos (45 → 40)»): la columna «Cantidad» solo admite un número.
+
+**Pendiente** (además de lo de PRO-PESO-A que sigue):
+- Un producto «se usó» aunque lo vendido venga de otro lote del mismo artículo (`lote-corregible.consulta.ts`): puede rechazar una corrección que cabría.
+- En el kárdex la clase no nombra el número de lote.
+- Sin permiso `.exportar` (O8).
 
 ### 17. Pruebas
 

@@ -9440,3 +9440,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (de fábrica avisa si falta), control de conteo también al anular el lote, partida contable, grupo en «Ajustes y
   faltantes» y aviso al cerrar el mes. El aviso de merma alta es una variable de la empresa. Faltan las pantallas y la
   revisión. Detalle en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md`, §16.1.
+- **2027-01-01 · Producción PRO-PESO-B (pantallas de «Corrección de peso del lote»).** Se pide desde la ficha del lote, otra persona la revisa y la aprueba o la rechaza, y se ve en la ficha, las listas y «Ajustes y faltantes»; quien corta no ve costos. Recorrido a 390 px, claro y oscuro, con la carnicería de ejemplo, y guía `docs/guias/corregir-el-peso-de-un-lote.md`. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md` §16.2.

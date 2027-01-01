@@ -1,6 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { anotadoAlPrincipio, antesYDespues, faltaParaAprobar, marcasDe } from './textos-de-correccion';
+import {
+  anotadoAlPrincipio,
+  antesYDespues,
+  faltaParaAprobar,
+  marcasDe,
+  resumenDeLaCorreccion,
+} from './textos-de-correccion';
 
 const renglon = { nombre: 'Lomos', unidadNombre: 'Libra', cantidadAnterior: '45.0000', cantidadCorrecta: '40.0000' };
 
@@ -9,6 +15,12 @@ describe('textos de la corrección de peso', () => {
 
   it('muestra antes y después', () => {
     expect(antesYDespues(renglon)).toBe('45.00 libras → 40.00 libras');
+  });
+
+  it('resume solo los productos cuyo peso cambia, no los que solo cambian de costo', () => {
+    const igual = { ...renglon, nombre: 'Sebo', cantidadAnterior: '30', cantidadCorrecta: '30.0000' };
+    const correccion = { renglones: [renglon, igual] } as Parameters<typeof resumenDeLaCorreccion>[0];
+    expect(resumenDeLaCorreccion(correccion)).toBe('Lomos: 5.00 libras menos');
   });
 
   it('recuerda el peso original solo si ya se había corregido', () => {

@@ -34,10 +34,12 @@ const volver = {
       :descripcion="registro.recetaNombre"
       :volver="volver"
     >
-      <InsigniaBase :tono="textos.TONOS_DE_CORRECCION[registro.estado]">
-        {{ textos.ESTADOS_DE_CORRECCION[registro.estado] }}
-      </InsigniaBase>
-      <InsigniaBase v-for="marca in textos.marcasDe(registro)" :key="marca" tono="rojo">{{ marca }}</InsigniaBase>
+      <div class="flex flex-wrap items-center gap-2">
+        <InsigniaBase :tono="textos.TONOS_DE_CORRECCION[registro.estado]">
+          {{ textos.ESTADOS_DE_CORRECCION[registro.estado] }}
+        </InsigniaBase>
+        <InsigniaBase v-for="marca in textos.marcasDe(registro)" :key="marca" tono="rojo">{{ marca }}</InsigniaBase>
+      </div>
       <span v-if="registro.estado === 'pedida' && esMia" v-permiso="'produccion.correcciones-de-peso.crear'">
         <BotonBase variante="fantasma" :icono="Undo2" @click="cerrando = 'retirar'">Retirar</BotonBase>
       </span>
@@ -58,7 +60,7 @@ const volver = {
     >
       Ver el lote n.º {{ registro.ordenNumero }}
     </RouterLink>
-    <div v-if="registro.estado === 'pedida'" v-permiso="'produccion.correcciones-de-peso.aprobar'">
+    <div v-if="registro.estado === 'pedida'" v-permiso="'produccion.correcciones-de-peso.aprobar'" class="contents">
       <DecisionDeCorreccion
         v-model="decision"
         :correccion="registro"

@@ -1,16 +1,19 @@
-import { ref, type Ref } from 'vue';
+import { ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
-import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { sinAviso, usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import type { Correccion } from '../../servicios/correcciones.api';
 import { apiCorrecciones } from '../../servicios/correcciones.api';
-import { antesYDespues, faltaParaAprobar, type Decision } from './textos-de-correccion';
+import { antesYDespues, cambioDePeso, faltaParaAprobar, type Decision } from './textos-de-correccion';
 
 export type FormaDeCerrar = 'rechazar' | 'retirar';
 
 const confirmacionDe = (correccion: Correccion) => ({
   titulo: `¿Aprobar la corrección del lote n.º ${correccion.ordenNumero}?`,
   mensaje:
-    `${correccion.renglones.map((r) => `${r.nombre}: ${antesYDespues(r)}`).join('. ')}. ` +
+    `${correccion.renglones
+      .filter(cambioDePeso)
+      .map((r) => `${r.nombre}: ${antesYDespues(r)}`)
+      .join('. ')}. ` +
     'Cambia lo que hay en bodega y el costo por unidad. No se puede deshacer: para volver atrás se pide otra corrección.',
   textoConfirmar: 'Sí, aprobar',
 });
@@ -60,11 +63,14 @@ export function usarDecisionDeCorreccion(registro: Ref<Correccion | null>, carga
   const decision = ref<Decision>({ confirmaciones: {}, motivo: '' });
   const { enviando, errores, enviar } = usarFormulario();
   const { rechazo, mandar } = usarAprobacion(decision, cargar);
+  // Lo que se corrige deja de mostrar su error.
+  watch(decision, () => (errores.value = sinAviso({})), { deep: true });
 
   async function aprobar(): Promise<void> {
     const correccion = registro.value;
     if (!correccion?.huella || enviando.value) return;
     rechazo.value = '';
+    avisos.cerrarErrores();
     const falta = faltaParaAprobar(correccion, decision.value);
     if (falta) {
       errores.value = { [falta.campo]: falta.mensaje };

@@ -11,11 +11,16 @@ const boletaDe = (tieneBoleta: boolean | null): string => {
   return tieneBoleta ? 'Sí' : 'Sin boleta';
 };
 
+/** El cambio de peso es un texto («45 → 40»): va junto al nombre; la columna de cantidad solo admite un número. */
+const articuloYCantidad = ({ tipo, articulo, cantidad }: CorreccionDePesoDelReporte): Record<string, string> =>
+  tipo === 'correccion' ? { articulo: `${articulo} (${cantidad})` } : { articulo, cantidad };
+
 const filaDeLaCorreccion = (c: CorreccionDePesoDelReporte): FilaDeReporte =>
   filaDe(
     {
       ...{ ajuste: c.numero, fecha: c.fecha, estado: `Lote n.º ${c.lote}${c.anulada ? ' (corrección anulada)' : ''}` },
-      ...{ articulo: c.articulo, cantidad: c.cantidad, soporte: boletaDe(c.tieneBoleta), autorizo: c.quien },
+      ...articuloYCantidad(c),
+      ...{ soporte: boletaDe(c.tieneBoleta), autorizo: c.quien },
       ...(c.efectoCentavos === null ? {} : { efectoEnCosto: deCentavosEnteros(BigInt(c.efectoCentavos)) }),
     },
     GRUPOS[c.tipo],
@@ -29,7 +34,7 @@ export function filasDeCorrecciones(correcciones: readonly CorreccionDePesoDelRe
     const grupo = GRUPOS[tipo];
     return [
       ...delTipo.map(filaDeLaCorreccion),
-      filaDeTotales({ articulo: `${grupo}: ${delTipo.length} líneas` }, grupo),
+      filaDeTotales({ articulo: `${grupo}: ${delTipo.length} ${delTipo.length === 1 ? 'línea' : 'líneas'}` }, grupo),
     ];
   });
 }

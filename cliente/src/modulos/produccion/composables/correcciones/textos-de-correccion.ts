@@ -54,8 +54,12 @@ export const anotadoAlPrincipio = ({
     ? null
     : `Al hacer el lote se anotó ${cantidadCon(cantidadOriginal, unidadNombre)}.`;
 
+/** Ya aprobada, trae también los productos que solo cambiaron de costo. */
+export const cambioDePeso = ({ cantidadAnterior, cantidadCorrecta }: CambioDePeso): boolean =>
+  aDiezmilesimas(cantidadAnterior) !== aDiezmilesimas(cantidadCorrecta);
+
 export const resumenDeLaCorreccion = (correccion: Pick<Correccion, 'renglones'>): string =>
-  correccion.renglones.map(resumenDeCambio).join(', ');
+  correccion.renglones.filter(cambioDePeso).map(resumenDeCambio).join(', ');
 
 export const tituloDeCorreccion = ({ numero, ordenNumero }: Pick<Correccion, 'numero' | 'ordenNumero'>): string =>
   `Corrección n.º ${numero} · lote n.º ${ordenNumero}`;

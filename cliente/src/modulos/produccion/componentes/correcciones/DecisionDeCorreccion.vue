@@ -27,6 +27,7 @@ const porQueNo = computed(() => {
 </script>
 
 <template>
+  <!-- La barra es hermana del resto de la ficha para que quede fija sin tapar lo que se confirma. -->
   <div class="space-y-3">
     <fieldset v-if="puedeAprobar && porConfirmar.length" class="space-y-2" :aria-invalid="!!errores.confirmaciones">
       <legend class="text-sm font-semibold">Antes de aprobar, confirme</legend>
@@ -52,19 +53,19 @@ const porQueNo = computed(() => {
     >
       {{ errores.confirmaciones || errores.general || rechazo }}
     </p>
-    <div class="sticky bottom-0 -mx-2 flex gap-2 bg-tierra-50/95 px-2 py-3 dark:bg-tierra-900/95">
-      <BotonBase
-        v-if="puedeAprobar"
-        class="flex-1 sm:flex-none"
-        :icono="Check"
-        :cargando="enviando"
-        @click="emit('aprobar')"
-      >
-        Aprobar
-      </BotonBase>
-      <BotonBase variante="secundario" class="flex-1 sm:flex-none" :icono="X" @click="emit('rechazar')">
-        Rechazar
-      </BotonBase>
-    </div>
+  </div>
+  <div class="sticky bottom-0 -mx-2 flex gap-2 bg-tierra-50/95 px-2 py-3 dark:bg-tierra-900/95">
+    <BotonBase
+      v-if="puedeAprobar"
+      class="flex-1 sm:flex-none"
+      :icono="Check"
+      :cargando="enviando"
+      @click="emit('aprobar')"
+    >
+      Aprobar
+    </BotonBase>
+    <BotonBase variante="secundario" class="flex-1 sm:flex-none" :icono="X" @click="emit('rechazar')">
+      Rechazar
+    </BotonBase>
   </div>
 </template>

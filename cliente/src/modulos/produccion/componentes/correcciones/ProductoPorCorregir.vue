@@ -17,7 +17,7 @@ const correcto = defineModel<string>({ required: true });
     </p>
     <CampoTexto
       :model-value="correcto"
-      :etiqueta="`Correcto (${props.fila.unidadNombre}): ${props.fila.nombre}`"
+      :etiqueta="`Cantidad correcta de ${props.fila.nombre}`"
       modo-de-entrada="decimal"
       autocompletar="off"
       placeholder="Déjelo vacío si está bien"
