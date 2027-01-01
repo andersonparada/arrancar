@@ -1,0 +1,155 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import {
+  exigirPagoPosible,
+  montoDelPago,
+  type DocumentoPagable,
+  type MontoDelPago,
+} from '../../../dominio/calculo-de-pago.js';
+import { DocumentoSinPagos, NoHayNadaQueDevolver } from '../../../dominio/errores-de-pagos.js';
+import { PagoDeCompraAclarado, PagoDeCompraRegistrado } from '../../../dominio/eventos-de-pago.js';
+import type { SentidoDelPago } from '../../../dominio/pago-de-documento.js';
+import type { DatosDelPago } from '../../../dominio/solicitud-de-pago.js';
+import type {
+  ModulosDelPago,
+  MovimientoParaPagar,
+  PagoNuevo,
+  RepositorioDePagos,
+} from '../../puertos/puertos-de-pagos.js';
+import type { RepositorioDeDatosFiscalesDeEmpresa } from '../../puertos/repositorios-de-datos-fiscales.js';
+import type { BancarizacionDelPago } from './bancarizacion-del-pago.js';
+import { datosDelEvento } from './datos-del-evento-de-pago.js';
+import type { MovimientoDelPago } from './movimiento-del-pago.js';
+
+export interface DependenciasDelAnotador {
+  pagos: RepositorioDePagos;
+  modulosDelPago: ModulosDelPago;
+  movimiento: MovimientoDelPago;
+  bancarizacion: BancarizacionDelPago;
+  datosFiscalesDeEmpresa: RepositorioDeDatosFiscalesDeEmpresa;
+  reloj: Reloj;
+  publicadorEventos: PublicadorEventos;
+}
+
+export interface PeticionDePago {
+  documentoId: string;
+  datos: DatosDelPago;
+  sentido?: SentidoDelPago;
+  notaId?: string;
+  /** El pago que se corrige. */
+  corrigeAId?: string;
+  /** Aclara un «No sé todavía»: conserva su monto; `porElContador` no genera partida. */
+  aclaracion?: { monto: MontoDelPago; porElContador: boolean };
+}
+
+export interface PagoAnotado {
+  pagoId: string;
+  avisos: string[];
+}
+
+interface Preparado {
+  nuevo: PagoNuevo;
+  documento: DocumentoPagable;
+  movimiento: MovimientoParaPagar | null;
+  avisos: string[];
+}
+
+/** Anota un pago o una devolución dentro de la transacción en curso y avisa a Contabilidad con su evento. */
+export class AnotadorDePagos {
+  constructor(private readonly dependencias: DependenciasDelAnotador) {}
+
+  async anotar(operador: Operador, peticion: PeticionDePago): Promise<PagoAnotado> {
+    const preparado = await this.preparar(operador, peticion);
+    const { nuevo, documento, movimiento, avisos } = preparado;
+    const pagoId = await this.dependencias.pagos.agregar(nuevo);
+    const evento = datosDelEvento(operador, { pago: { ...nuevo, id: pagoId }, documento, movimiento });
+    const Evento = peticion.aclaracion ? PagoDeCompraAclarado : PagoDeCompraRegistrado;
+    await this.dependencias.publicadorEventos.publicar([new Evento(evento)]);
+    return { pagoId, avisos };
+  }
+
+  private async preparar(operador: Operador, peticion: PeticionDePago): Promise<Preparado> {
+    const documento = await this.dependencias.pagos.bloquearDocumento(peticion.documentoId);
+    if (!documento) throw new DocumentoSinPagos();
+    const { sentido = 'pago', datos } = peticion;
+    const monto = montoDe(documento, peticion);
+    const modulos = await this.dependencias.modulosDelPago.activos(operador);
+    const pedido = { documento, sentido, montoCentavos: monto.monto, movimientoId: datos.movimientoBancarioId };
+    const movimiento = await this.movimientoDe(operador, {
+      ...pedido,
+      pide: datos.forma === 'banco' && modulos.bancos,
+    });
+    const fecha = await this.fechaDe(operador, { documento, sentido, datos, movimiento });
+    const banco = await this.mirarBanco(operador, peticion, { documento, fecha });
+    const nuevo = filaDelPago(peticion, {
+      ...{ ...monto, fecha, conDineroGuardado: datos.forma === 'efectivo' && modulos.ventas },
+      movimientoBancarioId: movimiento?.movimientoId ?? null,
+      sinBancarizar: banco?.sinBancarizar === true,
+    });
+    return { nuevo, documento, movimiento, avisos: avisosDe(banco) };
+  }
+
+  /** Ni las devoluciones ni lo que ya partió el contador cuentan para la bancarización. */
+  private async mirarBanco(
+    operador: Operador,
+    { sentido = 'pago', datos, aclaracion }: PeticionDePago,
+    pagado: { documento: DocumentoPagable; fecha: string },
+  ) {
+    if (sentido !== 'pago' || aclaracion?.porElContador) return null;
+    const mirada = { ...pagado, forma: datos.forma, medio: datos.medioDelTercero };
+    return this.dependencias.bancarizacion.mirar(operador, mirada);
+  }
+
+  private async movimientoDe(
+    operador: Operador,
+    { pide, ...pedido }: Parameters<MovimientoDelPago['exigir']>[1] & { pide: boolean },
+  ): Promise<MovimientoParaPagar | null> {
+    return pide ? this.dependencias.movimiento.exigir(operador, pedido) : null;
+  }
+
+  /** Con movimiento enlazado manda su fecha; una devolución sin fecha es de hoy. */
+  private async fechaDe(
+    operador: Operador,
+    entrada: Pick<Preparado, 'documento' | 'movimiento'> & { sentido: SentidoDelPago; datos: DatosDelPago },
+  ): Promise<string> {
+    const { documento, movimiento, sentido, datos } = entrada;
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    const propia = datos.fecha ?? (sentido === 'devolucion' ? hoy : null);
+    const vigencia = await this.dependencias.datosFiscalesDeEmpresa.vigenteEn(operador.empresaId, documento.periodo);
+    return exigirPagoPosible(
+      documento,
+      { ...datos, fecha: movimiento?.fecha ?? propia },
+      { hoy, tipoDePersona: vigencia?.instantanea().tipoDePersona ?? null },
+    );
+  }
+}
+
+function montoDe(documento: DocumentoPagable, { sentido = 'pago', datos, aclaracion }: PeticionDePago): MontoDelPago {
+  if (aclaracion) return aclaracion.monto;
+  return sentido === 'pago' ? montoDelPago(documento, datos) : devolucionDe(documento);
+}
+
+const avisosDe = (banco: { aviso: string | null } | null): string[] => (banco?.aviso ? [banco.aviso] : []);
+
+type Calculado = MontoDelPago &
+  Pick<PagoNuevo, 'fecha' | 'conDineroGuardado' | 'movimientoBancarioId' | 'sinBancarizar'>;
+
+function filaDelPago(peticion: PeticionDePago, calculado: Calculado): PagoNuevo {
+  const { datos, documentoId, sentido = 'pago', aclaracion } = peticion;
+  return {
+    ...calculado,
+    ...{ documentoId, sentido, observacion: datos.observacion },
+    forma: aclaracion?.porElContador ? 'contador' : datos.forma,
+    medioDelTercero: datos.forma === 'propietario' ? datos.medioDelTercero : null,
+    notaId: peticion.notaId ?? null,
+    corrigeAId: peticion.corrigeAId ?? null,
+    esAclaracion: aclaracion !== undefined,
+  };
+}
+
+/** Se devuelve completo lo que el proveedor debe. */
+function devolucionDe(documento: DocumentoPagable): MontoDelPago {
+  if (documento.saldo >= 0) throw new NoHayNadaQueDevolver();
+  return { monto: -documento.saldo, retencionNoPracticada: 0, tratoDeLaRetencion: null };
+}

@@ -1,6 +1,96 @@
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { DocumentoPagable, SituacionDePago } from '../../dominio/calculo-de-pago.js';
+import type { PagadoAlProveedorEnElMes } from '../../../core/contratos/libro-de-compras.contratos.js';
+import type { FormaGuardada, PagoDeDocumento } from '../../dominio/pago-de-documento.js';
 
 /** Si la empresa anota en el libro cómo se pagó cada compra (`libro-de-compras.compras_pagadas.activas`). */
 export interface ComprasPagadas {
   activas(contexto: ContextoEmpresa): Promise<boolean>;
+}
+
+export interface PagoGuardado extends PagoDeDocumento {
+  vigente: boolean;
+  creadoEn: Date;
+}
+
+export type PagoNuevo = Omit<PagoDeDocumento, 'id'>;
+
+export interface RepositorioDePagos {
+  /** El documento del destino propio con su saldo, bloqueado hasta el fin de la transacción; `null` si no genera deuda. */
+  bloquearDocumento(documentoId: string): Promise<DocumentoPagable | null>;
+  /** Los pagos y devoluciones vigentes del documento, del más antiguo al más nuevo. */
+  vigentes(documentoId: string): Promise<PagoGuardado[]>;
+  buscar(pagoId: string): Promise<PagoGuardado | null>;
+  agregar(pago: PagoNuevo): Promise<string>;
+  anular(pagoId: string, baja: { anuladoPor: string; motivo: string }): Promise<void>;
+  /** Si el documento tuvo alguna vez un pago o devolución (aunque se anulara), o es la nota de una devolución. */
+  tuvoPagos(documentoId: string): Promise<boolean>;
+  /** Si el documento es una nota de crédito con una devolución vigente o que un pago posterior ya descontó. */
+  dependeUnPagoDeLaNota(notaId: string): Promise<boolean>;
+}
+
+/** Un movimiento de Bancos con lo que importa para pagar con él. */
+export interface MovimientoParaPagar {
+  movimientoId: string;
+  fecha: string;
+  tipo: 'cheque' | 'debito' | 'credito';
+  monto: number;
+  /** Lo que ya aplican los pagos o devoluciones vigentes del libro. */
+  aplicado: number;
+  conceptoId: string;
+  terceroId: string | null;
+  moneda: string;
+  /** Anulado o revertido. */
+  anulado: boolean;
+  /** Lo generó otro módulo, es transferencia o saldo inicial. */
+  deOtroOrigen: boolean;
+  repartido: boolean;
+  marcadoParaCuentasPorPagar: boolean;
+}
+
+export interface MovimientosParaPagar {
+  /** Bloquea el movimiento; `null` si no existe en la empresa o el usuario no ve su cuenta. */
+  bloquear(movimientoId: string): Promise<MovimientoParaPagar | null>;
+  /** Si otro módulo lo tiene ligado (cobros, costos de Cultivos…). */
+  ligadoFuera(operador: Operador, movimientoId: string): Promise<boolean>;
+}
+
+/** Los módulos activos de la cuenta que cambian cómo se anota un pago. */
+export interface ModulosDelPago {
+  activos(operador: Operador): Promise<{ bancos: boolean; ventas: boolean }>;
+}
+
+export interface ComprasPagadasDelMes {
+  /** `mes` es el primer día (`AAAA-MM-01`); cuenta cada factura por su total menos notas, según la fecha de su pago. */
+  delProveedor(proveedorId: string, mes: string): Promise<PagadoAlProveedorEnElMes>;
+}
+
+export interface FiltroDeCompras {
+  mes?: string;
+  forma?: FormaGuardada;
+  usuarioId?: string;
+  situacion?: SituacionDePago;
+  sinBancarizar?: boolean;
+}
+
+export interface CompraPagadaDto {
+  documentoId: string;
+  proveedorId: string;
+  proveedorNombre: string;
+  serie: string | null;
+  numero: string;
+  fechaEmision: string;
+  fechaDePago: string | null;
+  forma: FormaGuardada | null;
+  usuarioId: string | null;
+  total: string;
+  saldo: string;
+  situacion: SituacionDePago;
+  sinBancarizar: boolean;
+}
+
+export interface ListaDeComprasPagadas {
+  /** Las compras vigentes del destino propio, de la más reciente a la más antigua. */
+  listar(filtro: FiltroDeCompras): Promise<CompraPagadaDto[]>;
 }

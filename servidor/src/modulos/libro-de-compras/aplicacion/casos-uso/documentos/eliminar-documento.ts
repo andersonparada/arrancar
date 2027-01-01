@@ -27,6 +27,8 @@ import { exigirQueLaBajaRespeteElTope, type DependenciasDelTopeDeLaBaja } from '
 
 import { exigirSinRespaldoParaEliminar } from './respaldo-en-la-baja.js';
 
+import type { PagosDelDocumento } from '../pagos/pagos-del-documento.js';
+
 interface Dependencias extends DependenciasDeRetencionesDeLaBaja, DependenciasDelTopeDeLaBaja {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioDeDocumentosGuardados;
@@ -40,6 +42,7 @@ interface Dependencias extends DependenciasDeRetencionesDeLaBaja, DependenciasDe
   datosFiscalesDeEmpresa: RepositorioDeDatosFiscalesDeEmpresa;
   /** Pregunta a Contabilidad si el mes del documento ya cerró; sin ella (o sin Contabilidad) no se revisa. */
   guardiaContable?: GuardiaContableDeLaBaja;
+  pagos?: PagosDelDocumento;
 }
 
 export interface PeticionDeEliminacion {
@@ -104,6 +107,7 @@ export class EliminarDocumento {
     const { id, periodo, fechaEmision } = guardado.documento;
     exigirSinRespaldoParaEliminar(guardado);
     exigirEliminable(hechosDe(guardado));
+    await this.dependencias.pagos?.antesDeEliminar(id);
     await exigirQueLaBajaRespeteElTope(this.dependencias, guardado);
     await exigirPeriodoAbierto(control, periodo);
     const baja = await bajaDelPeriodo(datosFiscalesDeEmpresa, operador.empresaId, periodo);

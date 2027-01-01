@@ -372,6 +372,13 @@
       "when": 1798798009664,
       "tag": "0052_lc_dp_borrador_de_pago",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798798432345,
+      "tag": "0053_lc_dp_permisos",
+      "breakpoints": true
     }
   ]
 }

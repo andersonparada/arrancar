@@ -4,6 +4,7 @@ export type FormaDePago = (typeof FORMAS_DE_PAGO)[number];
 
 /** Con qué se puede aclarar un pago que quedó en «No sé todavía». */
 export const FORMAS_DE_ACLARAR = ['efectivo', 'banco', 'propietario', 'contador'] as const;
+export type FormaDeAclarar = (typeof FORMAS_DE_ACLARAR)[number];
 export type FormaGuardada = FormaDePago | 'contador';
 
 export type SentidoDelPago = 'pago' | 'devolucion';

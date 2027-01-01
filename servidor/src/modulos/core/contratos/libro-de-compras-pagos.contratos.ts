@@ -1,0 +1,48 @@
+/** Los eventos de «Compras ya pagadas» (LC-DP). Todo en centavos de quetzal. */
+
+export interface DatosDePagoDeCompra {
+  pagoId: string;
+  empresaId: string;
+  documentoId: string;
+  proveedorId: string;
+  serie: string | null;
+  numero: string;
+  sentido: 'pago' | 'devolucion';
+  forma: 'efectivo' | 'banco' | 'propietario' | 'por_aclarar' | 'contador';
+  /** `AAAA-MM-DD`: el día en que se entregó o se recibió el dinero. */
+  fecha: string;
+  montoCentavos: number;
+  /** De `montoCentavos`, lo que era retención y no se practicó. */
+  retencionNoPracticadaCentavos: number;
+  tratoDeLaRetencion: 'absorbida' | 'por_cobrar' | null;
+  /** El movimiento de Bancos que paga o devuelve, con el concepto y el tercero que tenía al enlazarlo. */
+  movimientoBancario: { movimientoId: string; conceptoId: string; terceroId: string | null } | null;
+  /** Efectivo de una empresa con Ventas y cobros: sale del dinero guardado. */
+  conDineroGuardado: boolean;
+}
+
+export interface DatosDeBajaDePagoDeCompra {
+  pagoId: string;
+  empresaId: string;
+  documentoId: string;
+  /** La fecha contable de la baja (hoy en la zona de la empresa). */
+  fecha: string;
+}
+
+/** La factura anulada ya no deja la pérdida de la retención que se absorbió: vuelve a Proveedores. */
+export interface DatosDeRetencionAbsorbidaRevertida extends DatosDeBajaDePagoDeCompra {
+  proveedorId: string;
+  montoCentavos: number;
+}
+
+declare module '../eventos/bus-eventos.js' {
+  interface EventosDominio {
+    'libro-de-compras.pago_registrado': DatosDePagoDeCompra;
+    /** El pago que quedó en «No sé todavía» se aclaró: la partida lo saca de la transitoria. */
+    'libro-de-compras.pago_aclarado': DatosDePagoDeCompra;
+    'libro-de-compras.pago_anulado': DatosDeBajaDePagoDeCompra;
+    'libro-de-compras.retencion_absorbida_revertida': DatosDeRetencionAbsorbidaRevertida;
+  }
+}
+
+export {};

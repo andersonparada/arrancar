@@ -42,6 +42,7 @@ import { RepositorioDeDteRecibidosDrizzle } from '../infraestructura/persistenci
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { GuardiaContableDeLaBaja } from '../aplicacion/casos-uso/documentos/guardia-contable-de-la-baja.js';
 import { controlDePeriodos } from './control-de-periodos.js';
+import { pagosDelDocumento } from './pagos.js';
 import { atenderOrdenesDeDocumentos } from './ordenes-de-documentos.js';
 
 /** Las retenciones y los enteros que miran la baja y los avisos del documento, y la bandeja de DTE que enlaza o suelta su fila. */
@@ -73,6 +74,11 @@ const piezasDelRespaldo = () => ({
   vecinosDelRespaldo: new VecinosDelRespaldoEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
 });
 
+const completadores = () => ({
+  completadorDeNit: new CompletadorDeNitEnMediador(),
+  completadorDeDpi: new CompletadorDeDpiEnMediador(),
+});
+
 /** Lo que usan el registro y las bajas de documentos; también lo usa la bandeja de DTE para confirmar con el mismo registro. */
 export function dependenciasDeDocumentos() {
   const compartidas = dependenciasCompartidas();
@@ -94,9 +100,9 @@ export function dependenciasDeDocumentos() {
     repositorio: new RepositorioDeDocumentosDrizzle(),
     guardados: new RepositorioDeDocumentosGuardadosDrizzle(),
     consultasDeLista: new ConsultasDeListaDeDocumentosDrizzle(),
-    completadorDeNit: new CompletadorDeNitEnMediador(),
-    completadorDeDpi: new CompletadorDeDpiEnMediador(),
+    ...completadores(),
     ...vecinosDelDocumento(),
+    pagos: pagosDelDocumento(),
   };
 }
 
