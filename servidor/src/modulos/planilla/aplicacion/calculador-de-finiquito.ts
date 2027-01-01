@@ -69,8 +69,19 @@ export class CalculadorDeFiniquito {
     const descuentos = await this.descuentos(operador, planilla, { relaciones: liquidables, catalogo });
     const leidos = await this.propios(planilla, { todas: lista, liquidables, descuentos });
     const porAgregar = { relaciones: liquidables, propios: leidos, catalogo };
-    const propios = await this.dependencias.asuetoDeComision.agregar(operador, planilla, porAgregar);
+    const propios = await this.conLoQueSeDebe(operador, planilla, porAgregar);
     return { recibos: liquidarEnOrden(liquidables, { contexto, propios }), sinRecibo };
+  }
+
+  /** El asueto de las comisiones y los complementos de vacaciones pendientes de cada relación. */
+  private async conLoQueSeDebe(
+    operador: Operador,
+    planilla: PlanillaParaLeer,
+    datos: { relaciones: RelacionPorLiquidar[]; propios: DatosPorRelacion; catalogo: ConceptoDeCalculo[] },
+  ): Promise<DatosPorRelacion> {
+    const { asuetoDeComision, complementos } = this.dependencias;
+    const propios = await asuetoDeComision.agregar(operador, planilla, datos);
+    return complementos.agregar(operador, planilla.planillaId, { relaciones: datos.relaciones, propios });
   }
 
   /**

@@ -1,5 +1,6 @@
 import type { ReciboAnterior } from '../dominio/calculo/finiquito/descuentos-ya-tomados.js';
 import type { AsuetoDeComisionDelFiniquito } from './asueto-de-comision-del-finiquito.js';
+import type { ComplementosDelFiniquito } from './complementos-del-finiquito.js';
 import type { LectorDeConceptosDeCalculo } from './puertos/puertos-de-calculo.js';
 import type {
   LectorDeHistorialDeFiniquito,
@@ -34,4 +35,6 @@ export interface DependenciasDelCalculadorDeFiniquito extends FuentesDelPiso {
   reloj: Reloj;
   /** El asueto de las comisiones anotadas en el finiquito (PL-COM-d). */
   asuetoDeComision: Pick<AsuetoDeComisionDelFiniquito, 'agregar'>;
+  /** Los complementos de vacaciones que ninguna planilla pagó (PL-COM-e). */
+  complementos: Pick<ComplementosDelFiniquito, 'agregar'>;
 }

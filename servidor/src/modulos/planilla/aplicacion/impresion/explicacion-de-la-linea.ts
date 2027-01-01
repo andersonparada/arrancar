@@ -78,10 +78,18 @@ function delGoce(linea: LineaConCantidad, goce: GoceDeLaLinea): Explicacion {
   return { detalle: `${cuantos}; ${habiles} de trabajo`, nota: `Vacaciones del ${fechas}` };
 }
 
+/** El complemento de un goce «con su sueldo»: sin días, que ya van en el sueldo. */
+const delComplemento = (goce: GoceDeLaLinea): Explicacion => ({
+  detalle: '',
+  nota: `Lo que falta a las vacaciones del ${ddmmaaaaConBarras(goce.primerDia)} al ${ddmmaaaaConBarras(goce.ultimoDia)}`,
+});
+
 /** Qué se escribe junto al importe de una línea que no se agrupa. */
 export function explicarLinea(linea: LineaImprimible, horasSemanales: string | null): Explicacion {
   if (linea.motivoDeAjuste !== null) return { detalle: '', nota: AJUSTADO };
-  if (linea.cantidad === null) return explicacionDeLaComision(linea) ?? { detalle: '' };
+  if (linea.cantidad === null) {
+    return linea.goce ? delComplemento(linea.goce) : (explicacionDeLaComision(linea) ?? { detalle: '' });
+  }
   if (linea.goce) return delGoce(linea as LineaConCantidad, linea.goce);
   return segunSuClase(linea as LineaConCantidad, horasSemanales);
 }

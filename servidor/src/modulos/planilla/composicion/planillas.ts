@@ -68,7 +68,7 @@ import { loAnotadoEnDescanso, resolverDiasEnDescanso } from './dias-en-descanso.
 import { rutasDeDiasEnDescanso } from '../http/dias-en-descanso.rutas.js';
 import { rutasDeNovedadesEnExcelComponidas } from './novedades-excel.js';
 import { controlDePrestaciones, rutasDeAvisosDelPago } from './prestaciones.js';
-import { calculoDeGoces, rutasDelGoceDeVacaciones } from './vacaciones.js';
+import { calculoDeGoces, complementosDelFiniquito, rutasDelGoceDeVacaciones } from './vacaciones.js';
 import { lectorDeHistorialDeFiniquito } from './historial-de-finiquito.js';
 
 /** Raíz de composición de las planillas y sus novedades: el único lugar donde se eligen las implementaciones concretas. */
@@ -136,6 +136,7 @@ const calculadorDeFiniquito = (conceptos: LectorDeConceptosDeCalculoDrizzle) =>
       politicas: new PoliticasDeLaPlanillaEnConfiguracion(),
       grupos: new RepositorioGruposDePagoDrizzle(),
     }),
+    complementos: complementosDelFiniquito(),
   });
 
 /** El cálculo: lee personas, conceptos y la ley y corre el motor puro. */

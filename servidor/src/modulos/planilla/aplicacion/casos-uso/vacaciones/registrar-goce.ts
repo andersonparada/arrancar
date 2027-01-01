@@ -26,7 +26,7 @@ export class RegistrarGoce {
   /**
    * Guarda el goce como una ausencia con motivo «vacaciones», con el candado de la persona, y lo deja en la auditoría.
    * @throws TrabajadorSinCondicionEnLaFecha, GoceTrasFiniquito, GoceInvalido, GoceSeCruza, GoceSinSueldoPagado, GocePartido,
-   *   GoceSinPromedioDeComision, GoceSinComplementoDeComision, GoceSinRebaja, GoceEnOrdinariaCalculada, GoceEnSueldoPagado o GoceEnDiasPagados.
+   *   GoceSinPromedioDeComision, GoceSinRebaja, GoceEnOrdinariaCalculada, GoceEnSueldoPagado o GoceEnDiasPagados.
    */
   ejecutar(operador: Operador, { solicitud, vista }: PeticionDeGoce): Promise<GoceRegistradoDto> {
     const { unidadDeTrabajo, novedades, preparador, constancia } = this.dependencias;
@@ -50,7 +50,6 @@ export class RegistrarGoce {
       tipoDePago,
       recibos,
       finiquitado: preparado.finiquitado,
-      complementoDeComision: preparado.complementoDeComision,
       sinPromedioDeComision: preparado.sinPromedioDeComision,
       fechas: goce.dias.map(({ fecha }) => fecha),
       asuetos: goce.dias.filter(({ tipo }) => tipo === 'asueto' || tipo === 'medio_asueto').map(({ fecha }) => fecha),

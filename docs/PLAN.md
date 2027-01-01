@@ -9363,3 +9363,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   el monto de la SAT y muestra la original vigente de una venta anulada. A quien no usa certificador no le cambia nada.
   Migraciones Ventas `0084` y Factura electrónica `0013`; sin permisos ni rutas nuevas. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C18C».
+- **31/12/2026. Planilla PL-COM-e (complemento de vacaciones).** Quien goza «con su sueldo» y tiene comisiones u horas extra cobra la
+  diferencia en la planilla de vacaciones o, si la relación termina, en el finiquito; se quita el bloqueo que lo impedía.
+  Migración Planilla `0238`. Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md`, «PL-COM-e: cómo quedó».

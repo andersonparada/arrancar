@@ -42,8 +42,15 @@ export function etiquetasDeConstancia(recibos: Recibo[], novedades: Novedad[], d
   );
 }
 
+/** El complemento de un goce «con su sueldo» es una línea sin días: ya van en el sueldo. */
+const esComplemento = (linea: LineaDeRecibo): boolean => esDeGoce(linea) && linea.cantidad === null;
+
+export const esReciboDeComplemento = ({ lineas }: Recibo): boolean =>
+  lineas.some(esComplemento) && lineas.filter(esDeGoce).every(esComplemento);
+
 /** «17 días × Q129.42 · 15 días de trabajo»; sin montos, solo los días. */
 function detalleDe(linea: LineaDeRecibo, goce: Novedad): string {
+  if (esComplemento(linea)) return `Lo que faltaba a sus ${dias(goce.diasHabiles ?? 0)} de vacaciones con su sueldo`;
   const porDia = linea.valor === null ? '' : ` × ${formatearMonto(linea.valor)}`;
   return `${dias(linea.cantidad ?? 0)}${porDia} · ${dias(goce.diasHabiles ?? 0)} de trabajo`;
 }

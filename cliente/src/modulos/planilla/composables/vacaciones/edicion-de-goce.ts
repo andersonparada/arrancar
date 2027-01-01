@@ -7,7 +7,7 @@ const SABADO = 6;
 
 export const OPCIONES_DE_PAGO: { valor: PagoDeVacaciones; texto: string }[] = [
   { valor: 'planilla', texto: 'Aparte, antes de salir (lo normal)' },
-  { valor: 'con_su_sueldo', texto: 'Con su sueldo de esos días (ya pagado completo)' },
+  { valor: 'con_su_sueldo', texto: 'Con su sueldo de esos días' },
   { valor: 'ya_pagado', texto: 'Ya se le habían pagado' },
 ];
 

@@ -9,7 +9,7 @@ import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calcu
 import { lista, pendientesParaFiniquito, type Fila } from './pendientes-para-finiquito.js';
 import { anotarAnotaciones } from './anotaciones-para-finiquito.js';
 import { leerSaldosParaFiniquito } from './lector-de-saldos-para-finiquito.js';
-import { leerGoces } from './consultas-de-goces.drizzle.js';
+import { anotarGoces } from './goces-del-historial.js';
 import { recibos } from './recibos.tablas.js';
 import { RepositorioDeProvisionesDrizzle } from './repositorio-de-provisiones.drizzle.js';
 import type {
@@ -24,12 +24,6 @@ const historialVacio = (): HistorialDeLaPersona => ({
   goces: [],
   provisiones: [],
 });
-
-async function anotarGoces(historiales: Map<string, HistorialDeLaPersona>): Promise<void> {
-  for (const fila of await leerGoces([...historiales.keys()])) {
-    historiales.get(String(fila['trabajador_id']))?.goces.push(goceDe(fila));
-  }
-}
 
 /** Los días de una línea de vacaciones; las que pagan un goce registrado ya se cuentan por el goce. */
 function goceDeLaLinea(fila: Fila): { hasta: string; dias: string; relacionId: string } | null {
@@ -54,15 +48,10 @@ const reciboHistorico = (fila: Fila) => ({
   baseVacaciones: aCentavos(String(fila['base_vacaciones'])),
   ...(Number(fila['comision']) > 0 && { comision: aCentavos(String(fila['comision'])) }),
   ...(Number(fila['gozado']) > 0 && { gozado: aCentavos(String(fila['gozado'])) }),
-});
-
-/** El goce registrado: sus días hábiles restan del derecho y, salvo que lo cubra el sueldo, sale del promedio. */
-const goceDe = (fila: Fila) => ({
-  desde: String(fila['primer_dia']),
-  hasta: String(fila['ultimo_dia']),
-  dias: String(fila['dias_habiles']),
-  saleDeLaVentana: fila['pago'] !== 'con_su_sueldo',
-  noRestaDelDerecho: fila['pago'] === 'ya_pagado',
+  ...(Number(fila['sueldo']) > 0 && {
+    sueldo: aCentavos(String(fila['sueldo'])),
+    diasPagados: String(fila['dias_pagados']),
+  }),
 });
 
 /**

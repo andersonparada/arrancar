@@ -53,12 +53,11 @@ const codigoDe = (cambios: Partial<DatosParaRegistrarElGoce>) => {
 };
 
 describe('lo que piden las comisiones (DET-5B)', () => {
-  it('con solo su sueldo faltaría el complemento', () => {
+  it('con solo su sueldo ya no se impide: lo que falte lo paga el complemento', () => {
     const recibos = [{ desde: '2027-03-01', hasta: '2027-03-31', baseOrdinaria: 1, baseVacaciones: 1 }];
     const conSueldo = { pago: 'con_su_sueldo' as const, recibos, fechas: ['2027-03-02'] };
 
-    expect(codigoDe(conSueldo)).toBeNull();
-    expect(codigoDe({ ...conSueldo, complementoDeComision: true })).toBe('goce_sin_complemento_de_comision');
+    expect(codigoDe({ ...conSueldo, sinPromedioDeComision: true })).toBeNull();
   });
 
   it('a solo comisión sin historia no se le paga sin un promedio declarado', () => {

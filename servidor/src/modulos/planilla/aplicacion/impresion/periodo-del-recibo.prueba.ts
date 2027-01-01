@@ -16,6 +16,12 @@ describe('el período de un recibo de vacaciones', () => {
     });
   });
 
+  it('un finiquito con el complemento de un goce conserva su propio período', () => {
+    const goce = { primerDia: '2027-01-04', ultimoDia: '2027-01-20', diasHabiles: '15' };
+
+    expect(periodoCon(lineaDePrueba({ naturaleza: 'vacaciones_gozadas', cantidad: null, goce }))).toBeUndefined();
+  });
+
   it('en los demás recibos se usa el de la planilla', () => {
     expect(periodoCon(lineaDePrueba({ naturaleza: 'salario_ordinario' }))).toBeUndefined();
   });

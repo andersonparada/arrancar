@@ -6,7 +6,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { gravedadDeAviso, textoDeAvisoDeRecibo } from '../../composables/planillas/avisos-de-recibo';
 import { textoDelReparto } from '../../composables/planillas/reparto-por-fuente';
-import { fechasDelRecibo } from '../../composables/planillas/vacaciones-en-el-recibo';
+import { esReciboDeComplemento, fechasDelRecibo } from '../../composables/planillas/vacaciones-en-el-recibo';
 import { lineasPorTipo, sePuedeAjustar } from '../../composables/planillas/edicion-de-ajuste';
 import { fechaConDias } from '../../composables/faltas/justificacion-de-falta';
 import type { Novedad } from '../../servicios/novedades.api';
@@ -38,6 +38,11 @@ const abierto = ref(false);
 const idDelDetalle = useId();
 const grupos = computed(() => lineasPorTipo(props.recibo));
 const vacaciones = computed(() => fechasDelRecibo(props.recibo));
+const diasPagados = computed(() => {
+  if (props.sinDias) return '';
+  if (esReciboDeComplemento(props.recibo)) return ' · complemento de vacaciones';
+  return ` · ${formatearCantidad(props.recibo.diasPagados, 'días', 2)} pagados`;
+});
 const porRevisar = computed(
   () => props.recibo.avisos.filter((a) => gravedadDeAviso(a.codigo) !== 'informativo').length,
 );
@@ -54,10 +59,7 @@ const porRevisar = computed(
     >
       <span class="min-w-0 flex-1">
         <span class="block break-words font-medium">{{ recibo.nombreDelTrabajador }}</span>
-        <span class="block text-xs text-tierra-500">
-          Recibo {{ recibo.numero
-          }}{{ sinDias ? '' : ` · ${formatearCantidad(recibo.diasPagados, 'días', 2)} pagados` }}
-        </span>
+        <span class="block text-xs text-tierra-500"> Recibo {{ recibo.numero }}{{ diasPagados }} </span>
         <span v-if="vacaciones" class="block text-xs text-tierra-500">
           Vacaciones del {{ formatearFecha(vacaciones.desde) }} al {{ formatearFecha(vacaciones.hasta) }}
         </span>

@@ -41,10 +41,10 @@ export interface DiarioDelGoce {
   /** Lo que hay que revisar de la historia de quien gana comisión (DET-5B). */
   avisosDeComision: AvisoDeRecibo[];
   /**
-   * Hay comisiones u horas extra en la ventana y el promedio pasa de lo pactado: con solo su sueldo se le pagaría de
-   * menos (CT art. 134).
+   * Hay comisiones u horas extra en la ventana y el promedio pasa de lo pactado: a quien goza «con su sueldo» se le debe
+   * el complemento (CT art. 134).
    */
-  complementoDeComision: boolean;
+  elPromedioSuperaElSueldo: boolean;
 }
 
 export interface PedidoDeDiario {
@@ -96,7 +96,7 @@ function contextoDe({ entrada, conElMayor }: PedidoDeDiario): Contexto {
 }
 
 /** ¿Ganó comisión u horas extra en la ventana y el promedio de algún día pasa de su sueldo? */
-function faltaElComplemento(tramos: readonly TramoDelGoce[], { entrada, ventana, vigente }: Contexto): boolean {
+function superaElSueldo(tramos: readonly TramoDelGoce[], { entrada, ventana, vigente }: Contexto): boolean {
   const enLaVentana = entrada.historial
     .filter(({ desde, hasta }) => hasta >= ventana.desde && desde <= ventana.hasta)
     // Lo extraordinario está en la base de vacaciones y no en la ordinaria; lo gozado, al revés.
@@ -119,6 +119,6 @@ export function diarioDelGoce(pedido: PedidoDeDiario): DiarioDelGoce {
     vigente: contexto.vigente,
     sinHistorial: contexto.sinHistorial,
     avisosDeComision: avisosDeComisionDeLaVentana(contexto.entrada, ventanaNominalDeVacaciones(contexto.entrada)),
-    complementoDeComision: faltaElComplemento(tramos, contexto),
+    elPromedioSuperaElSueldo: superaElSueldo(tramos, contexto),
   };
 }

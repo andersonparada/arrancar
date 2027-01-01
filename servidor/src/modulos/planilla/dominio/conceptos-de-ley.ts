@@ -115,6 +115,14 @@ const DEFINICIONES: Record<string, Definicion> = {
     'sistema',
     { ordenEnRecibo: 63 },
   ],
+  // PL-COM-e: lo que falta a quien goza «con su sueldo»; lo calcula el sistema, sin días.
+  complemento_de_vacaciones: [
+    'COMPL_VACACIONES',
+    'Complemento de vacaciones',
+    'vacaciones_gozadas',
+    'sistema',
+    { ...SIN_PRORRATEO, ordenEnRecibo: 115 },
+  ],
 };
 
 function datosDe([codigo, nombre, naturaleza, forma, extra]: Definicion, indice: number): DatosDeConcepto {

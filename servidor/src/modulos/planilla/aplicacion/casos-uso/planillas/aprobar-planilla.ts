@@ -49,7 +49,7 @@ export class AprobarPlanilla {
    * contable abierto. Queda en la auditoría como `autorizar` con los totales y los motivos, y publica
    * `planilla.planilla_aprobada` dentro de la misma transacción. Avisa (`retencion_sin_beneficiario`) de lo retenido sin
    * beneficiario, sin bloquear.
-   * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado, PrestacionPorRecalcular, VacacionesPorRecalcular, AsuetosCambiadosDesdeElCalculo, MotivoDePrestacionDeMasRequerido,
+   * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado, PrestacionPorRecalcular, VacacionesPorRecalcular, ComplementoSinSueldoPagado, AsuetosCambiadosDesdeElCalculo, MotivoDePrestacionDeMasRequerido,
    *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido, MotivoSinDocumentoRequerido, LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido o MotivoSinIgssRequerido.
    */
   ejecutar(
@@ -112,6 +112,7 @@ export class AprobarPlanilla {
     await this.dependencias.asuetos.exigirAlDia(planilla.instantanea());
     await exigirPrestacionCerrada(this.dependencias, operador, planilla.instantanea());
     await this.dependencias.loPagado.bloquearPersonas(planilla.id.valor);
+    await this.dependencias.sueldoDeLosComplementos.exigirEnLaPlanilla(planilla.id.valor);
     await exigirOriginalVigente(this.dependencias.planillas, planilla.instantanea());
     await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea());
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
