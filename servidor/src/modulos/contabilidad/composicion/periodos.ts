@@ -23,7 +23,15 @@ import { AvisosDeLosModulosEnMediador } from '../infraestructura/avisos-de-modul
 import { RepositorioIniciosDrizzle } from '../infraestructura/persistencia/repositorio-inicios.drizzle.js';
 import { ResolutorDeEnlacesDrizzle } from '../infraestructura/persistencia/resolutor-de-enlaces.drizzle.js';
 import { SaldosDePeriodoDrizzle } from '../infraestructura/persistencia/saldos-de-periodo.drizzle.js';
+import { VentasSinFacturaEnMediador } from '../infraestructura/ventas-sin-factura-en-mediador.js';
 import { dependenciasDeHechos } from './hechos.js';
+
+/** Lo que el cierre pregunta a los demás módulos. */
+const lecturasDeOtrosModulos = () => ({
+  modulos: new SaldosDeLosModulosEnMediador(),
+  avisosDeModulos: new AvisosDeLosModulosEnMediador(),
+  ventasSinFactura: new VentasSinFacturaEnMediador(),
+});
 
 export function dependenciasDeCierre() {
   const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
@@ -37,8 +45,7 @@ export function dependenciasDeCierre() {
     saldos: new SaldosDePeriodoDrizzle(),
     diario: new NumeracionDelDiarioDrizzle(),
     consultas: new ConsultasDelCierreDrizzle(),
-    modulos: new SaldosDeLosModulosEnMediador(),
-    avisosDeModulos: new AvisosDeLosModulosEnMediador(),
+    ...lecturasDeOtrosModulos(),
     enlaces: new ResolutorDeEnlacesDrizzle(),
     cuentas: new CuentasParaPartidasDrizzle(),
     reprocesador: new ReprocesarHechos(hechos),

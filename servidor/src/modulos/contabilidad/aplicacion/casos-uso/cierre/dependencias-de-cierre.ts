@@ -13,6 +13,7 @@ import type {
 } from '../../puertos/puertos-de-cierre.js';
 import type { ModulosActivosDeLaCuentaActual } from '../../puertos/enlaces.js';
 import type { ConfiguracionDeMarco, RepositorioDeMarcos } from '../../puertos/puertos-de-marcos.js';
+import type { VentasSinFacturaDelMes } from '../../puertos/puertos-de-ventas-sin-factura.js';
 import type { ResolutorDeEnlaces } from '../../puertos/puertos-de-hechos.js';
 import type { CuentasParaPartidas } from '../../puertos/puertos-de-partidas.js';
 import type { RepositorioInicios } from '../../puertos/repositorio-inicios.js';
@@ -40,6 +41,8 @@ export interface DependenciasDeCierre {
   modulos: SaldosDeLosModulos;
   /** Lo que cada módulo tiene pendiente en el mes. */
   avisosDeModulos: AvisosDeLosModulos;
+  /** D3: lo que queda sin factura al terminar el mes. */
+  ventasSinFactura: VentasSinFacturaDelMes;
   enlaces: ResolutorDeEnlaces;
   cuentas: CuentasParaPartidas;
   reprocesador: Reprocesador;

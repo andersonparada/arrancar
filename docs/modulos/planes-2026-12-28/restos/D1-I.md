@@ -625,6 +625,8 @@ Las demás dudas del contador (texto oficial de los arts. 49 y 55, FPEQ a CF des
 |---|---|---|
 | D1-I-A | Servidor (S1 a S4 del diseño) | **Hecho (2027-01-01)**, pendiente de revisión |
 | D1-I-B | Pantallas (P1 a P3) | **Hecho (2027-01-01)**, pendiente de revisión |
+| D1-I-C | Cierre de D1-i y D6 | **Hecho (2027-01-01)**, pendiente de revisión |
+| D3-A | Servidor de D3: reporte, Excel y aviso al cerrar | **Hecho (2027-01-01)**, pendiente de revisión |
 
 ## Decisiones al programar D1-I-A
 
@@ -1153,3 +1155,34 @@ Con Ventas y cobros apagado no se nombra el reporte. En su lugar: «Revise los m
 - D3 (reporte «Ventas pendientes de factura» y aviso al cerrar): no entró en este paso. D6 sí.
 - Antes de la primera tienda: cotejar los arts. 4, 47 y 49 de la ley y 55 del reglamento con el texto oficial.
 - No se recorrió en el navegador.
+
+## Decisiones al programar D3-A
+
+Nada escala.
+
+1. **El reporte** es `cuentas-por-cobrar/reportes/ventas-pendientes-de-factura` (con `/exportar`). Permisos
+   `reportes-de-ventas.ver` y `ver-control`; el Excel, además, `exportar`. Una sola fecha (`hasta`, hoy si no se manda).
+2. **Manda la fecha de la partida.** Contabilidad responde `contabilidad.ventas_sin_factura` con los movimientos de las
+   cuentas del IVA pendiente (la enlazada y las que lo tuvieron) y lo que quedó con error. Sin partida, o con
+   Contabilidad apagada, cuenta la fecha del documento.
+3. **«Todavía no están en Contabilidad»** sale de los hechos «sin regla» de Contabilidad (combo, tarjeta, servicio al
+   crédito): Ventas no repite esas reglas. Con Contabilidad apagada no hay lista aparte y todo suma.
+4. **Quien no ve todas las cajas** no recibe la comparación, ni las facturas del día, ni el resumen: la factura del día
+   suma varias cajas.
+5. **Con el Libro de ventas apagado** no salen «falta en el Libro», las facturas del día ni el resumen.
+6. **Aviso al cerrar:** códigos `ventas_sin_factura_al_cierre`, `iva_sin_factura_al_reves` e
+   `iva_sin_factura_no_coincide`. Solo si hay cuenta de «IVA pendiente de documentar». Con Ventas y cobros apagado, o si
+   quien cierra no ve todas las cajas, no cuenta ventas: avisa «Hay IVA de ventas sin factura al …» (texto propio, que el
+   representante puede cambiar).
+7. **«Facturado» del resumen:** los documentos del mes que no juntan ventas anotadas, más lo que las facturas ligadas
+   cubren de las ventas del mes (la del día puede emitirse el mes siguiente). Las notas de crédito y de abono restan.
+8. **D6** ya venía hecho en D1-I-C; D3 no lo tocó.
+
+## Pendientes de D3-A
+
+- **Pantalla (D3-B):** el catálogo de reportes del cliente es fijo, así que el reporte todavía no aparece en el menú.
+  Falta su entrada (descripción del representante), «Ver cómo estaba al» con el último día del mes por omisión, las
+  tarjetas del celular y el enlace desde el aviso de cierre.
+- El reporte y el aviso leen todas las ventas sin factura desde el inicio; con muchos años convendrá acotar la consulta.
+- `seguridad`: que `ver-control` con todas las cajas muestra las glosas de los movimientos manuales de esa cuenta.
+- Siguen sin cotejar los arts. 4 y 47 con el texto oficial.

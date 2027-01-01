@@ -25,6 +25,7 @@ import {
   hallazgosDeAvisos,
 } from './hallazgos-del-mes.js';
 import { hallazgoDeAperturaSinArmar } from './hallazgo-de-apertura-sin-armar.js';
+import { hallazgosDeVentasSinFactura } from './hallazgos-de-ventas-sin-factura.js';
 import { hallazgoDeLineasSinTercero } from './hallazgo-de-lineas-sin-tercero.js';
 import { hallazgoDeResultadosDeApertura } from './hallazgo-de-resultados-de-apertura.js';
 import {
@@ -90,12 +91,18 @@ export class ArmadorDeRevision {
         ...(await this.deProduccion(operador, clave)),
         ...hallazgosDeAvisos(await this.dependencias.avisosDeModulos.delMes(operador, fechasDeLosAvisos(clave))),
         ...(await this.cuentas.revisar(operador, clave)),
+        ...(await this.deLasVentasSinFactura(operador, clave)),
         ...(await this.delCalendario(operador, { clave, inicio })),
         ...(await this.deLaApertura(clave, inicio)),
       ],
       cifras: await this.cifras(clave),
     };
     return { revision, huella: huellaDeLaRevision(revision), exigeMotivo: exigeMotivo(revision.hallazgos), reproceso };
+  }
+
+  private async deLasVentasSinFactura(operador: Operador, clave: ClaveDePeriodo) {
+    const datos = await this.dependencias.ventasSinFactura.leer(operador, fechasDeLosAvisos(clave).hasta);
+    return datos ? hallazgosDeVentasSinFactura(datos) : [];
   }
 
   /** Con Producción apagada no se revisa ni se nombra. */

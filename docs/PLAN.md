@@ -9480,3 +9480,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   que no se ven no se registra con diferencia; no se anula una devolución que dejaría ventas sin factura; cada devolución
   guarda el IVA que rebajó (D6, migración 0096 de Ventas y cobros); textos del representante. D3 sigue pendiente.
   Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+- 2027-01-01 — **Ventas D3-A, servidor de «Ventas pendientes de factura».** Reporte con Excel del IVA pendiente de
+  documentar por venta y mes, comparado con la cuenta de Contabilidad, y de las facturas del día que no suman igual que
+  sus ventas; el cierre del mes avisa sin bloquear. Sin migraciones ni permisos nuevos. Falta la pantalla (D3-B).
+  Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
