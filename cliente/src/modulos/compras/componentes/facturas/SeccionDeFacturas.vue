@@ -19,6 +19,8 @@ const puedeAceptar = sesion.puede('compras.facturas.aceptar-diferencias') && con
 const { datos, pidiendo, confirmar, enviando, errores } = usarFacturasDeLaOrden(props.ordenId, () => emit('cambio'));
 const queCobra = computed(() => facturaQueCobra(datos.value.facturas));
 const conBoton = computed(() => puedeLigar && props.sePuedeLigar);
+const ligarEnBodega = ({ ligaId }: { ligaId: string }) =>
+  (pidiendo.value = { accion: 'bodega', ligaId, clave: crypto.randomUUID() });
 const aceptar = () => (pidiendo.value = { accion: 'aceptar', documentoId: queCobra.value!.documentoId });
 </script>
 
@@ -37,6 +39,7 @@ const aceptar = () => (pidiendo.value = { accion: 'aceptar', documentoId: queCob
         :facturas="datos.facturas"
         :se-puede-desligar="puedeLigar"
         @desligar="(factura) => (pidiendo = { accion: 'desligar', ligaId: factura.ligaId })"
+        @ligar-en-bodega="ligarEnBodega"
       />
       <RouterLink
         v-if="conBoton"

@@ -5,13 +5,28 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiFacturas, type FacturasDeLaOrden } from '../../servicios/facturas.api';
 
-export type PedidoSobreFacturas = { accion: 'desligar'; ligaId: string } | { accion: 'aceptar'; documentoId: string };
+export type PedidoSobreFacturas =
+  | { accion: 'desligar'; ligaId: string }
+  | { accion: 'aceptar'; documentoId: string }
+  /** La clave se toma al abrir la ventana: con mala señal el reintento no liga dos veces. */
+  | { accion: 'bodega'; ligaId: string; clave: string };
 
 const NADA: FacturasDeLaOrden = { facturas: [], cotejo: null };
 
-const HECHO = { desligar: 'Se desligó de la orden.', aceptar: 'Diferencias aceptadas.' } as const;
+const HECHO = {
+  desligar: 'Se desligó de la orden.',
+  aceptar: 'Diferencias aceptadas.',
+  bodega: 'Se ligó en bodega.',
+} as const;
 
-/** Lo facturado de una orden, su cotejo, desligar y aceptar diferencias. */
+async function hacer(ordenId: string, pedido: PedidoSobreFacturas, motivo: string): Promise<unknown> {
+  if (pedido.accion === 'desligar') return apiFacturas.desligar(pedido.ligaId, motivo);
+  if (pedido.accion === 'aceptar') return apiFacturas.aceptar(pedido.documentoId, { ordenId, motivo });
+  const datos = { claveDeIdempotencia: pedido.clave, motivoDeLaDiferencia: motivo.trim() || null };
+  return apiFacturas.ligarEnBodega(pedido.ligaId, datos);
+}
+
+/** Lo facturado de una orden, su cotejo, desligar, aceptar diferencias y ligar en bodega lo que llegó después. */
 export function usarFacturasDeLaOrden(ordenId: string, alCambiar: () => void) {
   const puedeVer = usarSesion().puede('compras.facturas.ver');
   const avisos = usarAvisos();
@@ -23,14 +38,9 @@ export function usarFacturasDeLaOrden(ordenId: string, alCambiar: () => void) {
     'No se pudo abrir lo facturado.',
   );
 
-  const hacer = (pedido: PedidoSobreFacturas, motivo: string) =>
-    pedido.accion === 'desligar'
-      ? apiFacturas.desligar(pedido.ligaId, motivo)
-      : apiFacturas.aceptar(pedido.documentoId, { ordenId, motivo });
-
   async function confirmar(motivo: string): Promise<void> {
     const pedido = pidiendo.value;
-    if (!pedido || !(await enviar(() => hacer(pedido, motivo)))) return;
+    if (!pedido || !(await enviar(() => hacer(ordenId, pedido, motivo)))) return;
     pidiendo.value = null;
     avisos.exito(HECHO[pedido.accion]);
     await cargar();

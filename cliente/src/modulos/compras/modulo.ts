@@ -1,4 +1,4 @@
-import { ClipboardList } from 'lucide-vue-next';
+import { ChartColumn, ClipboardList } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_COMPRAS, VENTANAS_COMPRAS } from './textos';
 // generador: importaciones
@@ -47,6 +47,12 @@ export const moduloCompras: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'compras.facturas.ligar', titulo: VENTANAS_COMPRAS.ordenes.facturar },
     },
+    {
+      path: '/compras/reportes',
+      name: 'compras.reportes',
+      component: () => import('./paginas/ReportesDeCompras.vue'),
+      meta: { permiso: 'compras.reportes.ver', titulo: VENTANAS_COMPRAS.reportes.titulo },
+    },
     // generador: rutas
   ],
   menu: [
@@ -61,6 +67,13 @@ export const moduloCompras: DefinicionModuloCliente = {
           icono: ClipboardList,
           seccion: 'operacion',
           permiso: 'compras.ordenes.ver',
+        },
+        {
+          titulo: VENTANAS_COMPRAS.reportes.titulo,
+          ruta: '/compras/reportes',
+          icono: ChartColumn,
+          seccion: 'reportes',
+          permiso: 'compras.reportes.ver',
         },
         // generador: menu
       ],

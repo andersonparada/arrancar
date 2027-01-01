@@ -34,6 +34,15 @@ export const AYUDA_COMPRAS = {
       'Toque «Ligar a la orden». Las diferencias se ven en la orden.',
     ],
   },
+  reportes: {
+    para: 'Vea lo que falta por llegar, lo atrasado, lo recibido sin factura y lo comprado sin orden.',
+    pasos: [
+      'Elija el reporte.',
+      'Si lleva fechas, cámbielas; se arma solo.',
+      'Toque «Imprimir» o «Exportar» para llevárselo.',
+      'Los montos solo salen para quien puede ver precios.',
+    ],
+  },
   // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
 

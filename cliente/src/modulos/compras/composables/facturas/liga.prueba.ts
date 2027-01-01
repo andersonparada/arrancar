@@ -86,7 +86,15 @@ describe('lo que dice el cotejo', () => {
   });
 
   it('acepta con la factura, no con la nota', () => {
-    const deNota = { ligaId: '1', documentoId: 'n', tipo: 'nota_de_credito', numero: 'N-1', fecha: '', partes: [] };
+    const deNota = {
+      ligaId: '1',
+      documentoId: 'n',
+      tipo: 'nota_de_credito',
+      numero: 'N-1',
+      fecha: '',
+      partes: [],
+      porLigarEnBodega: false,
+    };
     const deFactura = { ...deNota, documentoId: 'f', tipo: 'factura', numero: 'A-1' };
 
     expect(facturaQueCobra([deNota, deFactura])?.documentoId).toBe('f');

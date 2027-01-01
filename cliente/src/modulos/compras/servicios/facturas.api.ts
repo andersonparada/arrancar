@@ -45,6 +45,8 @@ export interface FacturaLigada {
     total: string | null;
     repone: boolean | null;
   }[];
+  /** Algo de lo que cobra entró a bodega después de ligarla. */
+  porLigarEnBodega: boolean;
 }
 
 export interface FacturasDeLaOrden {
@@ -98,6 +100,10 @@ export class ApiFacturas {
     this.http.crear(`${this.ruta}/${documentoId}/ligas`, datos);
   desligar = (ligaId: string, motivo: string): Promise<void> =>
     this.http.crear(`${this.ruta}/ligas/${ligaId}/anular`, { motivo });
+  ligarEnBodega = (
+    ligaId: string,
+    datos: { claveDeIdempotencia: string; motivoDeLaDiferencia: string | null },
+  ): Promise<{ ligaId: string; avisos: string[] }> => this.http.crear(`${this.ruta}/ligas/${ligaId}/bodega`, datos);
   aceptar = (documentoId: string, datos: { ordenId: string; motivo: string }): Promise<void> =>
     this.http.crear(`${this.ruta}/${documentoId}/aceptar-diferencias`, datos);
 }

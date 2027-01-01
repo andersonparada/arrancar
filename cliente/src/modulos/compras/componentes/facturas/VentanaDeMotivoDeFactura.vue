@@ -8,8 +8,23 @@ import type { PedidoSobreFacturas } from '../../composables/facturas/usar-factur
 const props = defineProps<{ pedido: PedidoSobreFacturas | null; enviando: boolean; error?: string }>();
 const emit = defineEmits<{ guardar: [motivo: string]; cerrar: [] }>();
 const motivo = ref('');
-const desligar = computed(() => props.pedido?.accion === 'desligar');
-const titulo = computed(() => (desligar.value ? 'Desligar de la orden' : 'Aceptar las diferencias'));
+const TEXTOS = {
+  desligar: {
+    titulo: 'Desligar de la orden',
+    explicacion: 'Deja de contar para esta orden. La factura sigue en el libro.',
+  },
+  aceptar: {
+    titulo: 'Aceptar las diferencias',
+    explicacion: 'Quedan anotadas con su motivo. Si después crecen, vuelven a avisar.',
+  },
+  bodega: {
+    titulo: 'Ligar en bodega',
+    explicacion: 'Lo que llegó después queda facturado con esta factura. Lo ya ligado no cambia.',
+  },
+} as const;
+const textos = computed(() => TEXTOS[props.pedido?.accion ?? 'aceptar']);
+/** Al ligar en bodega el motivo solo hace falta si el precio se apartó de lo estimado. */
+const opcional = computed(() => props.pedido?.accion === 'bodega');
 
 watch(
   () => props.pedido,
@@ -18,21 +33,26 @@ watch(
 </script>
 
 <template>
-  <VentanaModal :abierta="pedido !== null" :titulo="titulo" @cerrar="emit('cerrar')">
+  <VentanaModal :abierta="pedido !== null" :titulo="textos.titulo" @cerrar="emit('cerrar')">
     <form id="motivo-de-factura" class="flex flex-col gap-3" @submit.prevent="emit('guardar', motivo)">
-      <p class="text-sm">
-        {{
-          desligar
-            ? 'Deja de contar para esta orden. La factura sigue en el libro.'
-            : 'Quedan anotadas con su motivo. Si después crecen, vuelven a avisar.'
-        }}
-      </p>
-      <CampoTexto v-model="motivo" etiqueta="Motivo" requerido :longitud-maxima="300" :error="error" />
+      <p class="text-sm">{{ textos.explicacion }}</p>
+      <CampoTexto
+        v-model="motivo"
+        :etiqueta="opcional ? 'Motivo, si el precio cambió' : 'Motivo'"
+        :requerido="!opcional"
+        :longitud-maxima="300"
+        :error="error"
+      />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Volver</BotonBase>
-      <BotonBase tipo="submit" form="motivo-de-factura" :cargando="enviando" :deshabilitado="!motivo.trim()">
-        {{ titulo }}
+      <BotonBase
+        tipo="submit"
+        form="motivo-de-factura"
+        :cargando="enviando"
+        :deshabilitado="!opcional && !motivo.trim()"
+      >
+        {{ textos.titulo }}
       </BotonBase>
     </template>
   </VentanaModal>

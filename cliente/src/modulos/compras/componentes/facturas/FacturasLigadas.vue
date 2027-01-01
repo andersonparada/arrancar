@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Unlink } from 'lucide-vue-next';
+import { PackageCheck, Unlink } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { cantidad } from '../../composables/ordenes/detalles-de-orden';
@@ -7,7 +7,7 @@ import { nombreDeDocumento } from '../../composables/facturas/textos-del-cotejo'
 import type { FacturaLigada } from '../../servicios/facturas.api';
 
 defineProps<{ facturas: FacturaLigada[]; sePuedeDesligar: boolean }>();
-defineEmits<{ desligar: [factura: FacturaLigada] }>();
+defineEmits<{ desligar: [factura: FacturaLigada]; ligarEnBodega: [factura: FacturaLigada] }>();
 </script>
 
 <template>
@@ -21,6 +21,15 @@ defineEmits<{ desligar: [factura: FacturaLigada] }>();
           <template v-if="parte.total"> · {{ formatearMonto(parte.total) }}</template>
         </li>
       </ul>
+      <BotonBase
+        v-if="sePuedeDesligar && factura.porLigarEnBodega"
+        variante="secundario"
+        pequeno
+        :icono="PackageCheck"
+        @click="$emit('ligarEnBodega', factura)"
+      >
+        Ligar en bodega lo que llegó
+      </BotonBase>
       <BotonBase v-if="sePuedeDesligar" variante="fantasma" pequeno :icono="Unlink" @click="$emit('desligar', factura)">
         Desligar de la orden
       </BotonBase>
