@@ -4,6 +4,8 @@ import { unidades } from '../../../inventarios/infraestructura/persistencia/unid
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { FiltroDeLineas, LineasLeidas } from '../../aplicacion/puertos/reportes.js';
+import { deDiezmilesimas } from '../../dominio/cantidades.js';
+import { efectoDeLasNotas, SIN_FACTURAR } from '../../dominio/cotejo.js';
 import { entraABodega } from '../../dominio/recepcion.js';
 import type { LineaDeReporte } from '../../dominio/reportes/linea-de-reporte.js';
 import { numeroDeOrden } from '../../dominio/texto-de-la-orden.js';
@@ -66,16 +68,23 @@ type Avance = Awaited<ReturnType<typeof avanceDeLas>>;
 type Leida = Awaited<ReturnType<typeof lineasDe>>[number];
 
 function lineaDe({ linea, unidadNombre }: Leida, { orden, proveedor }: Cabecera, avance: Avance): LineaDeReporte {
-  const dto = lineaConRecibido(
-    { linea, unidadNombre },
-    avance.recibido.get(linea.id) ?? 0n,
-    avance.facturado.get(linea.id),
-  );
+  const recibido = avance.recibido.get(linea.id) ?? 0n;
+  const facturado = avance.facturado.get(linea.id) ?? SIN_FACTURAR;
+  const dto = lineaConRecibido({ linea, unidadNombre }, recibido, facturado);
+  const recibidaNeta = deDiezmilesimas(efectoDeLasNotas(recibido, facturado).recibida);
   const { fecha, fechaEsperada, moneda } = orden;
   const { descripcion, articuloId, unidadId, recibida, facturada, pendiente } = dto;
   return {
     ...{ orden: numeroDeOrden(orden), proveedor, fecha, fechaEsperada, moneda, descripcion, articuloId, unidadId },
-    ...{ unidad: unidadNombre, entraABodega: entraABodega(dto), pedida: dto.cantidad, recibida, facturada, pendiente },
+    ...{
+      unidad: unidadNombre,
+      entraABodega: entraABodega(dto),
+      pedida: dto.cantidad,
+      recibida,
+      recibidaNeta,
+      facturada,
+      pendiente,
+    },
     total: dto.precioUnitario === null ? null : dto.total,
     recibidaDesde: avance.desde.get(linea.id) ?? null,
   };

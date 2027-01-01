@@ -23,7 +23,7 @@ function fila(linea: LineaDeReporte, hoy: string, conPrecios: boolean): CeldaDeR
   const dias = linea.recibidaDesde === null ? null : String(diasEntre(linea.recibidaDesde, hoy));
   const base = [
     ...[linea.proveedor, linea.orden, linea.descripcion, linea.unidad],
-    ...[linea.recibidaDesde, dias, linea.recibida, linea.facturada, cantidadDe(resto)],
+    ...[linea.recibidaDesde, dias, linea.recibidaNeta, linea.facturada, cantidadDe(resto)],
   ];
   return conPrecios ? [...base, linea.moneda, valorDe(linea, resto)] : base;
 }

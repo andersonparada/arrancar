@@ -8,7 +8,11 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { facturasDeOrdenes, FACTURAS } from './soporte/escenario-de-facturas-de-ordenes.js';
 import { bien } from './soporte/escenario-de-ligas.js';
-import { prepararRecepciones, type EscenarioDeRecepciones } from './soporte/escenario-de-recepciones.js';
+import {
+  prepararRecepciones,
+  registrarDocumento,
+  type EscenarioDeRecepciones,
+} from './soporte/escenario-de-recepciones.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta } from './soporte/escenarios.js';
 import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 
@@ -119,6 +123,24 @@ describe('lo recibido sin factura fuera de bodega', () => {
 
     const factura = await facturaDeServicio();
     await bien(ligar(factura.documentoId, cuerpoDe([parte(flete, factura.lineaIds[0]!, { cantidad: '1' })])));
+
+    expect(await reporte('sin-factura')).toEqual([]);
+  });
+});
+
+describe('lo devuelto que no se repone', () => {
+  it('no queda como recibido sin factura', async () => {
+    const linea = { ...lineaDeServicio(), cantidad: '4', precioUnitario: '125' };
+    const orden = await ordenEnviada(linea);
+    await recibido(orden, '4');
+    const factura = await facturaDeServicio();
+    await bien(ligar(factura.documentoId, cuerpoDe([parte(orden, factura.lineaIds[0]!, { cantidad: '4' })])));
+    const nota = await registrarDocumento(e, {
+      ...{ tipo: 'nota_de_credito', serie: 'N', documentoAfectadoId: factura.documentoId },
+      lineas: [{ conceptoId: e.conceptoId, total: '125.00' }],
+    });
+    const devuelta = parte(orden, nota.lineaIds[0]!, { cantidad: '1', repone: false });
+    await bien(ligar(nota.documentoId, cuerpoDe([devuelta])));
 
     expect(await reporte('sin-factura')).toEqual([]);
   });

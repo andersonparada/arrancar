@@ -5,12 +5,13 @@ import { atrasoDe, reporteDeOrdenes } from './reportes/ordenes.js';
 import { reporteSinFactura } from './reportes/sin-factura.js';
 import { reporteSinOrden } from './reportes/sin-orden.js';
 
-const linea = (cambios: Partial<LineaDeReporte> = {}): LineaDeReporte => ({
+const linea = ({ recibidaNeta, ...cambios }: Partial<LineaDeReporte> = {}): LineaDeReporte => ({
   ...{ orden: '1', proveedor: 'Agro', fecha: '2027-01-02', fechaEsperada: '2027-01-10', moneda: 'GTQ' },
   ...{ descripcion: 'Urea', articuloId: 'urea', unidadId: 'qq', unidad: 'Quintal', entraABodega: true },
   ...{ pedida: '40.0000', recibida: '25.0000', facturada: '0.0000', pendiente: '15.0000' },
   ...{ total: '11200.00', recibidaDesde: '2027-01-08' },
   ...cambios,
+  recibidaNeta: recibidaNeta ?? cambios.recibida ?? '25.0000',
 });
 
 const pedido = { cuales: 'todas', hoy: '2027-01-15', conPrecios: true } as const;
@@ -56,6 +57,16 @@ describe('recibido sin factura fuera de bodega', () => {
     const { filas } = reporteSinFactura(lineas, { hoy: '2027-01-15', conPrecios: false, bodegaAparte: true });
 
     expect(filas.map((f) => [f[1], f[5], f.at(-1)])).toEqual([['3', '7', '20.0000']]);
+  });
+
+  it('lo devuelto con nota de crédito que no se repone no espera factura', () => {
+    const devuelta = { entraABodega: false, recibida: '40.0000', recibidaNeta: '30.0000', facturada: '30.0000' };
+    const pedido = { hoy: '2027-01-15', conPrecios: false, bodegaAparte: true };
+
+    expect(reporteSinFactura([linea(devuelta)], pedido).filas).toEqual([]);
+
+    const { filas } = reporteSinFactura([linea({ ...devuelta, facturada: '20.0000' })], pedido);
+    expect(filas.map((f) => f.slice(-3))).toEqual([['30.0000', '20.0000', '10.0000']]);
   });
 
   it('sin reporte de bodega aparte, lo de bodega también sale', () => {

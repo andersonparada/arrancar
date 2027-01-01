@@ -15,6 +15,8 @@ export interface LineaDeReporte {
   entraABodega: boolean;
   pedida: string;
   recibida: string;
+  /** Lo que llegó y no regresó; `recibida` todavía cuenta lo devuelto que no se repone. */
+  recibidaNeta: string;
   facturada: string;
   /** Lo que todavía se espera que llegue. */
   pendiente: string;
@@ -31,8 +33,8 @@ export function valorDe({ total, pedida }: LineaDeReporte, cantidad: bigint): st
 }
 
 /** Lo recibido que ninguna factura ligada cobra todavía, en diezmilésimas. */
-export function sinFacturaDe({ recibida, facturada }: LineaDeReporte): bigint {
-  const resto = aDiezmilesimas(recibida) - aDiezmilesimas(facturada);
+export function sinFacturaDe({ recibidaNeta, facturada }: LineaDeReporte): bigint {
+  const resto = aDiezmilesimas(recibidaNeta) - aDiezmilesimas(facturada);
   return resto > 0n ? resto : 0n;
 }
 

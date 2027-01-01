@@ -36,7 +36,7 @@ otra vez»), ficha, «Enviar al proveedor», «Anotar lo que llegó» y «Llegó
 | Reporte | Qué trae | Además pide |
 |---|---|---|
 | Pedido, recibido y facturado | Una fila por cosa pedida: lo que falta por llegar, lo atrasado o todas las órdenes por fecha | |
-| Recibido sin factura | Lo recibido que ninguna factura ligada cobra. Con Inventarios, sin lo de bodega (lo dicen sus reportes) | |
+| Recibido sin factura | Lo recibido, sin lo devuelto con nota de crédito, que ninguna factura ligada cobra. Con Inventarios, sin lo de bodega (lo dicen sus reportes) | |
 | Diferencias aceptadas | Por fecha de aceptación, con motivo, quién y si era de su propia orden | `compras.facturas.ver` |
 | Compras sin orden | Documentos del Libro, por fecha de emisión, sin orden o con solo una parte | `libro-de-compras.documentos.ver` |
 
