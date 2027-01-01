@@ -59,7 +59,10 @@ describe('remanente de retenciones en varios meses seguidos (SAT-2237)', () => {
   it('el primer mes usa el remanente que escribe el usuario y deja el suyo para el siguiente', async () => {
     responder(ANTERIOR, { debito: '0.00', retenciones_de_iva: '100.00' });
 
-    const declarada = await declarar(propietario(), ANTERIOR, { remanenteDeRetencionesAnterior: '25.00' });
+    const declarada = await declarar(propietario(), ANTERIOR, {
+      remanenteDeRetencionesAnterior: '25.00',
+      remanenteDeCreditoAnterior: '0.00',
+    });
 
     expect(declarada.estado, JSON.stringify(declarada.cuerpo)).toBe(200);
     expect(declarada.cuerpo.declaracion.foto.remanentes).toEqual({
@@ -71,7 +74,6 @@ describe('remanente de retenciones en varios meses seguidos (SAT-2237)', () => {
       creditoAlSiguiente: deCentavos(creditoDe(declarada)),
       impuestoAPagar: '0.00',
       remanenteAlSiguiente: '125.00',
-      supuestos: { credito: true },
     });
   });
 
@@ -225,7 +227,10 @@ describe('saldo de constancias del SAT-2046', () => {
   it('la declaración guarda el 5 % de los ingresos, las constancias y el saldo', async () => {
     responder(ANTERIOR, { ingresos: '1000.00', retenciones_de_iva: '80.00' });
 
-    const declarada = await declarar(pequeno.cuenta.propietario, ANTERIOR, { formulario: 'SAT-2046' });
+    const declarada = await declarar(pequeno.cuenta.propietario, ANTERIOR, {
+      formulario: 'SAT-2046',
+      remanenteDeRetencionesAnterior: '0.00',
+    });
 
     expect(declarada.estado, JSON.stringify(declarada.cuerpo)).toBe(200);
     expect(declarada.cuerpo.declaracion.foto.remanentes).toEqual({
@@ -237,7 +242,6 @@ describe('saldo de constancias del SAT-2046', () => {
       creditoAlSiguiente: '0.00',
       impuestoAPagar: '0.00',
       remanenteAlSiguiente: '30.00',
-      supuestos: { retenciones: true },
     });
   });
 

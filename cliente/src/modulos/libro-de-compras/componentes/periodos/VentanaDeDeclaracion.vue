@@ -28,6 +28,8 @@ const props = defineProps<{
   formularioVigente?: FormularioDeDeclaracion | null;
   /** Lo pendiente de factura electrónica en el mes; con algo aquí se pide el motivo. */
   pendientes?: string[];
+  /** Lo que falta saber del saldo del mes anterior; se pregunta junto a sus campos. */
+  avisoDeSaldos?: string | null;
 }>();
 const edicion = defineModel<DeclaracionEnEdicion>({ required: true });
 defineEmits<{ guardar: []; cerrar: [] }>();
@@ -73,6 +75,13 @@ const pideCredito = computed(() => !sinCreditoFiscal(edicion.value.formulario ||
         :ayuda="textos.fechaAyuda"
         :error="errores.fechaDePresentacion"
       />
+      <p
+        v-if="avisoDeSaldos"
+        class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+        role="status"
+      >
+        {{ avisoDeSaldos }}
+      </p>
       <CampoNumero
         v-model="edicion.remanenteAnterior"
         :etiqueta="textos.remanente"

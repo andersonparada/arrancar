@@ -24,11 +24,9 @@ export interface SaldosAnteriores {
   creditoCentavos: number | null;
   /** Por qué falta algún saldo y qué hacer; solo cuando falta. */
   aviso?: string | undefined;
-  /** Los saldos que son un cero supuesto del primer mes en Arrancar, no un dato: no se guardan como si lo fueran. */
-  supuestos?: SaldosSupuestos | undefined;
 }
 
-/** Cuáles saldos de apertura se supusieron en cero por ser el primer mes en Arrancar. */
+/** Saldos que versiones anteriores suponían en cero en el primer mes: ya no se producen, pero hay fotos que los traen. */
 export interface SaldosSupuestos {
   retenciones?: true;
   credito?: true;
@@ -63,7 +61,7 @@ export interface RemanentesDeRetenciones {
   formulario: FormularioConRemanente;
   retencionesDelPeriodo: string;
   remanenteAnterior: string;
-  /** Los saldos de apertura que eran un cero supuesto (primer mes): una rectificación los vuelve a evaluar. */
+  /** Solo en fotos anteriores: los saldos de apertura que eran un cero supuesto; no cuentan como dato. */
   supuestos?: SaldosSupuestos;
   /** El remanente del crédito fiscal con que empezó el mes (SAT-2237; cero en el SAT-2046). Ausente en fotos viejas. */
   creditoAnterior?: string;
@@ -123,10 +121,7 @@ export function calcularRemanentesDeRetenciones(
   entrada: Omit<EntradaDeRemanentes, 'anterior'> & { anterior: SaldosAnteriores },
 ): RemanentesDeRetenciones | null {
   const anterior = saldosConocidos(entrada.formulario, entrada.anterior);
-  if (!anterior) return null;
-  const calculado = calcularConSaldos({ ...entrada, anterior });
-  const supuestos = entrada.anterior.supuestos;
-  return calculado && supuestos ? { ...calculado, supuestos } : calculado;
+  return anterior ? calcularConSaldos({ ...entrada, anterior }) : null;
 }
 
 function calcularConSaldos(entrada: EntradaDeRemanentes): RemanentesDeRetenciones | null {

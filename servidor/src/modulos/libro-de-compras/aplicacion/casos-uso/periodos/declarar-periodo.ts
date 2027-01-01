@@ -18,8 +18,10 @@ import {
 import { dtoDeDeclaracion, dtoDePeriodo, type ResultadoDeCambioDePeriodoDto } from '../../dto/periodo.dto.js';
 import type { DeclaracionGuardada } from '../../puertos/puertos-de-periodos.js';
 import type { RepositorioDeDatosFiscalesDeEmpresa } from '../../puertos/repositorios-de-datos-fiscales.js';
+import { sumarMeses } from '../../../dominio/periodo-del-libro.js';
 import { periodoDelLibro } from '../libro/consultar-libro.js';
 import { fotoDelPeriodoDeHoy, type DependenciasDePeriodos } from './dependencias-de-periodos.js';
+import { loAnotadoDelMes } from './lo-anotado-del-mes.js';
 import { remanenteAnteriorDelPeriodo, type SaldosEscritos } from './remanentes-del-periodo.js';
 import { motivoDeLosPendientes } from './motivo-de-los-pendientes.js';
 import { revisionDelPeriodo } from './revision-del-periodo.js';
@@ -146,7 +148,7 @@ export class DeclararPeriodo {
     const { periodos } = this.dependencias;
     const foto = await fotoDelPeriodoDeHoy(this.dependencias, operador, {
       periodo,
-      remanentes: sinCalculo ? undefined : await this.remanentes(periodo, datos.formulario, escrito),
+      remanentes: sinCalculo ? undefined : await this.remanentes(operador, { periodo, ...datos }, escrito),
     });
     const previas = (await periodos.historial(periodo)).filter((declaracion) => declaracion.evento !== 'reapertura');
     const evento = eventoDeLaDeclaracion(previas.length);
@@ -163,9 +165,19 @@ export class DeclararPeriodo {
   }
 
   /** Solo el SAT-2237 y el SAT-2046 llevan remanente de retenciones; el anterior sale de la foto del mes previo. */
-  private async remanentes(periodo: string, formulario: FormularioDeDeclaracion, escrito?: SaldosEscritos) {
+  private async remanentes(
+    operador: Operador,
+    { periodo, formulario }: { periodo: string; formulario: FormularioDeDeclaracion },
+    escrito: SaldosEscritos | undefined,
+  ) {
     if (!esFormularioConRemanente(formulario)) return undefined;
-    const anterior = await remanenteAnteriorDelPeriodo(this.dependencias.periodos, { periodo, formulario, escrito });
+    const previo = { periodo: sumarMeses(periodo, -1), formulario };
+    const anterior = await remanenteAnteriorDelPeriodo(this.dependencias.periodos, {
+      periodo,
+      formulario,
+      escrito,
+      loAnotadoDelMesPrevio: () => loAnotadoDelMes(this.dependencias, operador, previo),
+    });
     return { formulario, anterior };
   }
 
