@@ -29,9 +29,11 @@ export class PrepararLiga extends CasoDeUsoConFuncion<PeticionDeLiga, LigaPrepar
   /** @throws RecursoNoEncontrado, VentaNoSePuedeLigar */
   protected async correr(_operador: Operador, peticion: PeticionDeLiga): Promise<LigaPreparada> {
     const ventas = await this.bloquear(peticion.ventaIds);
-    exigirVentasLigables(ventas, peticion);
+    const visibles = await this.dependencias.ligas.visibles(ventas.map(({ ventaId }) => ventaId));
+    const conSuAlcance = ventas.map((venta) => ({ ...venta, oculta: !visibles.has(venta.ventaId) }));
+    exigirVentasLigables(conSuAlcance, peticion);
     return {
-      ventas: await unoPorUno(ventas, (venta) => this.ligada(venta)),
+      ventas: await unoPorUno(conSuAlcance, (venta) => this.ligada(venta)),
       cargoIds: ventas.flatMap(({ cargoId }) => (cargoId ? [cargoId] : [])),
       serviciosSinCobrar: ventas.some((v) => v.conSaldo && v.lineas.some(({ tipo }) => tipo === 'servicio')),
     };
@@ -49,7 +51,7 @@ export class PrepararLiga extends CasoDeUsoConFuncion<PeticionDeLiga, LigaPrepar
     return ventas;
   }
 
-  private async ligada(venta: VentaParaLigar): Promise<VentaLigada> {
+  private async ligada(venta: VentaParaLigar & { oculta: boolean }): Promise<VentaLigada> {
     const recibos = venta.pagos.flatMap(({ id, cobroId, montoCentavos }) =>
       cobroId ? [{ pagoId: id, cobroId, montoCentavos, destinoDelDinero: 'caja' as const }] : [],
     );
@@ -59,6 +61,7 @@ export class PrepararLiga extends CasoDeUsoConFuncion<PeticionDeLiga, LigaPrepar
       esDirecta: venta.esDirecta,
     });
     const { ventaId, numero, fecha, totalCentavos, inscrita, regimenIva, condicion, lineas } = venta;
-    return { ventaId, numero, fecha, totalCentavos, inscrita, regimenIva, condicion, lineas, pagos };
+    const { oculta } = venta;
+    return { ventaId, numero, fecha, totalCentavos, inscrita, regimenIva, condicion, lineas, pagos, oculta };
   }
 }

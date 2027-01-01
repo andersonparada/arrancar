@@ -93,4 +93,23 @@ describe('la factura de una venta ya anotada sin factura', () => {
 
     expect(documento.periodo).toBe('2026-02-01');
   });
+
+  it('un número repetido responde «repetido», nunca la pregunta', async () => {
+    await registrar({ numero: '900' });
+    hallar();
+
+    await expect(registrar({ numero: '900' })).rejects.toMatchObject({ codigo: 'documento_repetido' });
+  });
+
+  it('con solo ventas del día, «es otra venta» queda en la auditoría y la pregunta calla el monto', async () => {
+    const delDia = { cuantas: 2, totalCentavos: null };
+    e.ventasAnotadas.halladas = { ventas: [], enOtraCaja: 0, delCliente: 0, delDia };
+
+    await expect(registrar()).rejects.toThrow('algunas de cajas que usted no ve');
+    await registrar({ esOtraVenta: true });
+
+    expect(e.auditoria.entradas.map(({ motivo }) => motivo)).toContain(
+      'es_otra_venta: 2 ventas sin factura de ese día',
+    );
+  });
 });

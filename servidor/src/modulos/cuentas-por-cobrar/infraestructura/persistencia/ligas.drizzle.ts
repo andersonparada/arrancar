@@ -1,4 +1,4 @@
-import { inArray, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, notExists, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { VentaPorLigar } from '../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
 import type {
@@ -7,6 +7,7 @@ import type {
   VentaHallada,
   VentaParaLigar,
 } from '../../aplicacion/puertos/puertos-de-ligas.js';
+import { regularizacionVentas } from './regularizaciones.tablas.js';
 import { ventas } from './ventas.tablas.js';
 
 interface FilaPorLigar extends Record<string, unknown> {
@@ -27,11 +28,13 @@ const arreglo = (ids: readonly string[]) =>
 
 /** Buscar, bloquear y escribir van por funciones `security definer`: quien registra en el libro puede no tener la caja. */
 export class LigasDrizzle implements RepositorioDeLigas {
-  async porLigar({ clienteId, totalCentavos, fecha, dias }: FiltroDeVentasPorLigar): Promise<VentaHallada[]> {
+  async porLigar(filtro: FiltroDeVentasPorLigar): Promise<VentaHallada[]> {
+    const { clienteId, totalCentavos, fecha, dias, maximo } = filtro;
     const total = totalCentavos === null ? null : (totalCentavos / 100).toFixed(2);
     const { rows } = await transaccionEnCurso().execute<FilaPorLigar>(sql`
       select venta_id, numero, fecha::text as fecha, total_centavos, fiada, motivo, del_cliente
-      from cuentas_por_cobrar.ventas_por_ligar(${clienteId}::uuid, ${total}::numeric, ${fecha}::date, ${dias}::integer)`);
+      from cuentas_por_cobrar.ventas_por_ligar(
+        ${clienteId}::uuid, ${total}::numeric, ${fecha}::date, ${dias}::integer, ${maximo}::integer)`);
     return rows.map((fila) => ({
       ventaId: fila.venta_id,
       numero: fila.numero,
@@ -48,8 +51,30 @@ export class LigasDrizzle implements RepositorioDeLigas {
     const filas = await transaccionEnCurso()
       .select({ id: ventas.id })
       .from(ventas)
-      .where(inArray(ventas.id, [...ventaIds]));
+      // Un solo parámetro con el arreglo: PostgreSQL no admite más de 65,535 en una consulta.
+      .where(sql`${ventas.id} = any(${sql.param([...ventaIds])}::uuid[])`);
     return new Set(filas.map(({ id }) => id));
+  }
+
+  async delDiaVisibles(fecha: string): Promise<number> {
+    const tx = transaccionEnCurso();
+    const ligada = tx
+      .select({ id: regularizacionVentas.id })
+      .from(regularizacionVentas)
+      .where(and(eq(regularizacionVentas.ventaId, ventas.id), eq(regularizacionVentas.vigente, true)));
+    const [fila] = await tx
+      .select({ cuantas: count() })
+      .from(ventas)
+      .where(
+        and(
+          eq(ventas.clase, 'control'),
+          eq(ventas.estado, 'vigente'),
+          isNull(ventas.clienteId),
+          eq(ventas.fechaDeEntrega, fecha),
+          notExists(ligada),
+        ),
+      );
+    return fila!.cuantas;
   }
 
   async delDia(fecha: string): Promise<{ cuantas: number; totalCentavos: number }> {

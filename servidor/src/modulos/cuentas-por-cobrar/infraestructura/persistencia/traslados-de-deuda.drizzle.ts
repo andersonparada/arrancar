@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, type InferSelectModel } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, max, type InferSelectModel } from 'drizzle-orm';
 import {
   contextoEnCurso,
   transaccionEnCurso,
@@ -11,6 +11,7 @@ import { castigos } from './castigos.tablas.js';
 import { cobros } from './cobros.tablas.js';
 import { deshacerElTraslado } from './deshacer-traslado.consulta.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
+import { sustitucionesAnuladas } from './sustituciones-anuladas.tablas.js';
 
 type AplicacionDeCobro = InferSelectModel<typeof aplicacionesDeCobros>;
 type AplicacionDeAbono = InferSelectModel<typeof aplicacionesDeAbonos>;
@@ -94,6 +95,14 @@ export class TrasladosDeDeudaDrizzle implements TrasladosDeDeuda {
         actualizadoEn: new Date(),
       })
       .where(inArray(documentosDeCartera.id, [...traslado.cargoIds]));
+  }
+
+  async finDelUltimoTramo(cargoIds: readonly string[]): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ hasta: max(sustitucionesAnuladas.hasta) })
+      .from(sustitucionesAnuladas)
+      .where(inArray(sustitucionesAnuladas.documentoId, [...cargoIds]));
+    return fila?.hasta ?? null;
   }
 
   async sustituyeCargos(documentoId: string): Promise<boolean> {

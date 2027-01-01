@@ -133,10 +133,12 @@ export function avisosDeLaLiga(
 ): string[] {
   const pendiente = ivaPendienteDe(ventas);
   const tolerancia = Math.max(5, documento.lineas) + ventas.length;
+  // De una venta que el usuario no ve no se repite el monto.
+  const deLasVentas = ventas.some(({ oculta }) => oculta) ? '' : ` (Q${deCentavosConMiles(pendiente)})`;
   const distinto =
     Math.abs(documento.ivaCentavos - pendiente) > tolerancia
       ? [
-          `El IVA de la factura (Q${deCentavosConMiles(documento.ivaCentavos)}) no coincide con el de las ventas (Q${deCentavosConMiles(pendiente)}). La venta queda ligada; lo resuelve su contador.`,
+          `El IVA de la factura (Q${deCentavosConMiles(documento.ivaCentavos)}) no coincide con el de las ventas${deLasVentas}. La venta queda ligada; lo resuelve su contador.`,
         ]
       : [];
   return [...avisoDeVariosMeses(ventas), ...distinto];

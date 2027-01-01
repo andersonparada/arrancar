@@ -98,10 +98,14 @@ function movimientosDeUnCargo(corte: CorteSql): SQL {
 
 /**
  * La aplicación que se trasladó a la factura cuenta allí mientras su copia cuente al corte: en el abono no se suma dos
- * veces (§6.4), y si la factura se anuló la copia deja de contar y vuelve la original (VCJ-9).
+ * veces (§6.4), y si la factura se anuló la copia deja de contar y vuelve la original (VCJ-9). De dos copias de la misma
+ * original (se ligó dos veces) cuenta la más nueva.
  */
 const sinTrasladar = (corte: CorteSql): SQL => sql`not exists (select 1 from cuentas_por_cobrar.aplicaciones_de_abonos n
-  where n.trasladada_de_id = a.id and ${vigenteAlCorte({ alias: 'n', fecha: 'n.fecha' }, corte)})`;
+  where n.trasladada_de_id = a.id and ${vigenteAlCorte({ alias: 'n', fecha: 'n.fecha' }, corte)})
+  and not exists (select 1 from cuentas_por_cobrar.aplicaciones_de_abonos h
+    where h.trasladada_de_id = a.trasladada_de_id and (h.creado_en, h.id) > (a.creado_en, a.id)
+      and ${vigenteAlCorte({ alias: 'h', fecha: 'h.fecha' }, corte)})`;
 
 /** Lo que consume el saldo libre de un abono: lo aplicado a cargos y lo devuelto al cliente. */
 function usosDeUnAbono(corte: CorteSql): SQL {
@@ -132,7 +136,8 @@ export function saldoSql(corte: CorteSql = null): SQL {
 
 /**
  * Desde qué día existe el documento en la cartera (`diaDeEntrada`): su emisión, salvo el que vino de «Clientes sin
- * auxiliar», que hasta el día en que se ingresó contaba allá (si no, un corte anterior lo sumaría dos veces).
+ * auxiliar», que hasta el día en que se ingresó contaba allá, y la factura que volvió a cubrir comprobantes, que entra
+ * cuando termina el tramo de la anterior (si no, un corte anterior lo sumaría dos veces).
  */
 export const desdeCuando = sql`coalesce(${documentos.ingresadoEl}, ${documentos.fechaEmision})`;
 

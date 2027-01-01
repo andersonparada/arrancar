@@ -100,6 +100,8 @@ export interface TrasladosDeDeuda {
   ajustesVigentes(cargoIds: readonly string[]): Promise<AjustePorTrasladar[]>;
   /** Las aplicaciones y los ajustes vigentes pasan al destino con su fecha y los cargos quedan `sustituido`. */
   trasladar(traslado: { cargoIds: readonly string[]; destinoId: string; sustituidoEl: string }): Promise<void>;
+  /** El día en que terminó el último tramo en que alguno de esos cargos estuvo sustituido; nulo si nunca lo estuvo. */
+  finDelUltimoTramo(cargoIds: readonly string[]): Promise<string | null>;
   /** Si el documento reemplazó a otros cargos. */
   sustituyeCargos(documentoId: string): Promise<boolean>;
   /** Bloquea, en orden de id, los cobros aplicados a esos cargos: van antes que los cargos. */

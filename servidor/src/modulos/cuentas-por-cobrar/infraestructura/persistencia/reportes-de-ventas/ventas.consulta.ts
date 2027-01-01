@@ -14,6 +14,10 @@ export const columnasDeVenta = sql`v.id, v.fecha::text as fecha, v.fecha_de_entr
   c.nombre as caja, ${nombreDeUsuario('v.vendida_por')} as vendedor, v.nombre_del_cliente as cliente,
   v.total::text as total, v.motivo_de_control as "motivoDeControl",
   exists (select 1 from cuentas_por_cobrar.regularizacion_ventas rv where rv.venta_id = v.id and rv.vigente) as regularizada,
+  (select concat_ws('-', nullif(d.serie, ''), d.numero) from cuentas_por_cobrar.regularizacion_ventas rv
+    join cuentas_por_cobrar.regularizaciones r on r.id = rv.regularizacion_id
+    join libro_de_ventas.documentos d on d.id = r.documento_de_libro_id
+    where rv.venta_id = v.id and rv.vigente limit 1) as factura,
   coalesce((select sum(dv.total) from cuentas_por_cobrar.devoluciones_de_venta dv
     where dv.venta_id = v.id and dv.estado = 'vigente'), 0)::text as devuelto`;
 

@@ -1,0 +1,6 @@
+ALTER TABLE "cuentas_por_cobrar"."documentos" DROP CONSTRAINT "documentos_ingresado_segun_origen";--> statement-breakpoint
+CREATE INDEX "ventas_sin_cliente_por_ligar_idx" ON "cuentas_por_cobrar"."ventas" USING btree ("empresa_id","fecha_de_entrega","numero") WHERE "cuentas_por_cobrar"."ventas"."clase" = 'control' and "cuentas_por_cobrar"."ventas"."estado" = 'vigente' and "cuentas_por_cobrar"."ventas"."cliente_id" is null;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."sustituciones_anuladas" ADD CONSTRAINT "sustituciones_anuladas_una_por_factura" UNIQUE("documento_id","sustituido_por_id");--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."documentos" ADD CONSTRAINT "documentos_ingresado_segun_origen" CHECK (case "cuentas_por_cobrar"."documentos"."origen" when 'sin_auxiliar' then "cuentas_por_cobrar"."documentos"."ingresado_el" is not null
+      when 'libro_de_ventas' then "cuentas_por_cobrar"."documentos"."ingresado_el" is null or "cuentas_por_cobrar"."documentos"."ingresado_el" > "cuentas_por_cobrar"."documentos"."fecha_emision"
+      else "cuentas_por_cobrar"."documentos"."ingresado_el" is null end);

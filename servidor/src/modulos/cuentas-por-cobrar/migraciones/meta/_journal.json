@@ -638,6 +638,20 @@
       "when": 1798795196714,
       "tag": "0090_vcj9_ventas_del_cliente",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1798796406990,
+      "tag": "0091_vcj9_tramos_y_busqueda",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1798796410034,
+      "tag": "0092_vcj9_funciones_corregidas",
+      "breakpoints": true
     }
   ]
 }

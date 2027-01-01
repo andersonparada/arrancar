@@ -104,7 +104,9 @@ const ajustes = (clienteId: string): SQL => sql`
   where d.cliente_id = ${clienteId} and d.clase = 'cargo'
     and not exists (select 1 from cuentas_por_cobrar.ajustes_de_saldo s
       where s.trasladado_de_id = j.id and (s.estado = 'vigente' or j.estado <> 'vigente'))
-    and not (j.estado = 'anulado' and j.trasladado_de_id is not null and t.estado = 'vigente')`;
+    and not (j.estado = 'anulado' and j.trasladado_de_id is not null and t.estado = 'vigente')
+    and not exists (select 1 from cuentas_por_cobrar.ajustes_de_saldo h
+      where h.trasladado_de_id = j.trasladado_de_id and (h.creado_en, h.id) > (j.creado_en, j.id))`;
 
 const castigos = (clienteId: string): SQL => sql`
   select 'k' || k.id, k.fecha, 'castigo', ${sql.raw(ETIQUETA('d'))}, ${sql.raw(CLASE_DEL_DOCUMENTO('d'))}, -k.monto,

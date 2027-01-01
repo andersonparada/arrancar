@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, date, foreignKey, index, uuid } from 'drizzle-orm/pg-core';
+import { check, date, foreignKey, index, unique, uuid } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
@@ -35,6 +35,8 @@ export const sustitucionesAnuladas = esquemaCuentasPorCobrar.table(
       columns: [t.sustituidoPorId, t.empresaId],
       foreignColumns: [documentosDeCartera.id, documentosDeCartera.empresaId],
     }),
+    // Una factura se deshace una sola vez.
+    unique('sustituciones_anuladas_una_por_factura').on(t.documentoId, t.sustituidoPorId),
     index('sustituciones_anuladas_documento_idx').on(t.documentoId, t.empresaId),
     index('sustituciones_anuladas_factura_idx').on(t.sustituidoPorId, t.empresaId),
     check('sustituciones_anuladas_tramo_valido', sql`${t.hasta} >= ${t.desde}`),

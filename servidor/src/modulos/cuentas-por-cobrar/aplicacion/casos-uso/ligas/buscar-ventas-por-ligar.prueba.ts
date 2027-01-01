@@ -14,13 +14,16 @@ const venta = (ventaId: string, cambios: Partial<VentaHallada> = {}): VentaHalla
   ...cambios,
 });
 
-function buscar(halladas: VentaHallada[], ocultas: string[] = []) {
+function buscar(halladas: VentaHallada[], ocultas: string[] = [], cambios: Record<string, unknown> = {}) {
   const ligas = {
     porLigar: async () => halladas,
     visibles: async (ids: readonly string[]) => new Set(ids.filter((id) => !ocultas.includes(id))),
+    delDia: async () => ({ cuantas: 3, totalCentavos: 30_000 }),
+    delDiaVisibles: async () => 3 - ocultas.length,
   } as unknown as RepositorioDeLigas;
   const caso = new BuscarVentasPorLigar({ guardia, ligas, plazo: { dias: async () => 31 } });
-  const pedido = { clienteId: 'cliente', totalCentavos: null, fecha: '2026-03-31', conLoDelDia: false };
+  const base = { clienteId: 'cliente', totalCentavos: null, fecha: '2026-03-31', conLoDelDia: false };
+  const pedido = { ...base, ...cambios };
   return caso.ejecutar({} as Operador, pedido);
 }
 
@@ -48,5 +51,36 @@ describe('ventas por ligar para elegirlas', () => {
 
     expect(resultado.ventas).toHaveLength(MAXIMO_PARA_ELEGIR);
     expect(resultado).toMatchObject({ mas: 7, delCliente: 0 });
+  });
+});
+
+describe('la pregunta automática a quien no tiene la caja', () => {
+  const conTotal = { totalCentavos: 11200 };
+
+  it('de una venta ajena no dice la condición ni el motivo', async () => {
+    const halladas = [venta('propia'), venta('ajena'), venta('castigada', { motivo: 'con_castigo' })];
+
+    const { ventas } = await buscar(halladas, ['ajena', 'castigada'], conTotal);
+
+    expect(ventas.map(({ condicion, motivo }) => [condicion, motivo])).toEqual([
+      ['contado', null],
+      [null, null],
+      [null, 'otra_caja'],
+    ]);
+  });
+
+  it.each([
+    { caso: 've todas las del día', ocultas: [], totalCentavos: 11200, esperado: 30_000 },
+    { caso: 'no las ve todas', ocultas: ['ajena'], totalCentavos: 11200, esperado: null },
+    {
+      caso: 'no las ve todas, pero factura justo su suma',
+      ocultas: ['ajena'],
+      totalCentavos: 30_000,
+      esperado: 30_000,
+    },
+  ])('el monto del día, si $caso', async ({ ocultas, totalCentavos, esperado }) => {
+    const { delDia } = await buscar([], ocultas, { totalCentavos, conLoDelDia: true });
+
+    expect(delDia).toEqual({ cuantas: 3, totalCentavos: esperado });
   });
 });

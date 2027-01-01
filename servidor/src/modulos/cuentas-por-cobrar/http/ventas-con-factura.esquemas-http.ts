@@ -46,7 +46,20 @@ const camposDeLaVentaConFactura = z.object({
   ...camposDeLoteVencido,
 });
 
+type VentaConFactura = z.infer<typeof camposDeLaVentaConFactura>;
+
+/** El mes del impuesto solo se elige al ligar; en una venta nueva se ignoraría sin decirlo. */
+function exigirLigaParaElMes(factura: VentaConFactura, contexto: z.RefinementCtx): void {
+  if (factura.ventasAnotadas?.length) return;
+  for (const campo of ['fechaDelImpuesto', 'motivoDelImpuesto'] as const) {
+    if (!factura[campo]) continue;
+    const message = 'El mes del impuesto solo se elige al ligar la factura con ventas ya anotadas.';
+    contexto.addIssue({ code: 'custom', path: [campo], message });
+  }
+}
+
 export const esquemaRegistrarVentaConFactura = camposDeLaVentaConFactura.superRefine((factura, contexto) => {
+  exigirLigaParaElMes(factura, contexto);
   if (factura.lineas.length > 0 || factura.ventasAnotadas?.length) return;
   contexto.addIssue({ code: 'custom', path: ['lineas'], message: 'Agregue al menos un producto.' });
 });

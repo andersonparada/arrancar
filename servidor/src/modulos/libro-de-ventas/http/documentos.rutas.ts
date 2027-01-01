@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
+import { limiteDeRegistrosDeFacturas } from '../../core/compartido/composicion/limite-de-registros-de-facturas.js';
 import type { DocumentosControlador } from './documentos.controlador.js';
 import {
   esquemaAnulacionDeDocumento,
@@ -22,11 +23,7 @@ const RUTA = '/libro-de-ventas/documentos';
 export function rutasDeDocumentos(controlador: DocumentosControlador): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDeConsulta(app, controlador);
-    app.post(RUTA, {
-      schema: { tags, body: esquemaDocumento },
-      preHandler: proteger({ permiso: 'libro-de-ventas.documentos.crear' }),
-      handler: controlador.registrar,
-    });
+    rutaDeRegistro(app, controlador);
     app.post(`${RUTA}/:documentoId/anular`, {
       schema: { tags, params: esquemaParamsDeDocumento, body: esquemaAnulacionDeDocumento },
       preHandler: proteger({ permiso: 'libro-de-ventas.documentos.anular' }),
@@ -43,6 +40,17 @@ export function rutasDeDocumentos(controlador: DocumentosControlador): FastifyPl
       handler: controlador.eliminar,
     });
   };
+}
+
+/** Registrar tiene límite de intentos sin guardar, porque responde si hay una venta con ese total (VCJ-9). */
+function rutaDeRegistro(app: Parameters<FastifyPluginAsyncZod>[0], controlador: DocumentosControlador): void {
+  const limite = limiteDeRegistrosDeFacturas(app);
+  app.post(RUTA, {
+    schema: { tags, body: esquemaDocumento },
+    preHandler: [proteger({ permiso: 'libro-de-ventas.documentos.crear' }), limite.contar],
+    onSend: limite.descontar,
+    handler: controlador.registrar,
+  });
 }
 
 /** La lista y la ficha exigen `documentos.ver`. */

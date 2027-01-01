@@ -13,6 +13,11 @@ export interface VentaPorRevisarParaDevolver {
   entregada: boolean;
 }
 
+function exigirFacturaVigente({ clase, estadoFiscal }: VentaPorRevisarParaDevolver, delCertificador: boolean): void {
+  if (clase !== 'formal' || estadoFiscal === (delCertificador ? 'certificado' : 'transcrito')) return;
+  throw new VentaNoSeDevuelve('Solo se devuelve de una factura transcrita y vigente.');
+}
+
 /**
  * Solo se devuelve lo de una venta vigente, ya entregada, que no se regularizó. La factura transcrita se devuelve
  * anotando su nota; la del certificador (`delCertificador`), pidiéndola.
@@ -20,18 +25,17 @@ export interface VentaPorRevisarParaDevolver {
  */
 export function exigirDevolvible(
   venta: VentaPorRevisarParaDevolver,
-  regularizada: boolean,
+  regularizada: { factura: string | null } | null,
   delCertificador = false,
 ): void {
   if (venta.estado === 'anulada') throw new VentaNoSeDevuelve('La venta está anulada.');
   if (!venta.entregada) {
     throw new VentaNoSeDevuelve('El pedido no se ha entregado: anúlelo o entréguelo primero.');
   }
-  if (venta.clase === 'formal' && venta.estadoFiscal !== (delCertificador ? 'certificado' : 'transcrito')) {
-    throw new VentaNoSeDevuelve('Solo se devuelve de una factura transcrita y vigente.');
-  }
+  exigirFacturaVigente(venta, delCertificador);
   if (regularizada) {
-    throw new VentaNoSeDevuelve('La venta se regularizó con una factura: anule primero la regularización.');
+    const cual = regularizada.factura ?? 'que la cubre';
+    throw new VentaNoSeDevuelve(`Anule primero la factura ${cual} en el Libro de ventas.`);
   }
 }
 

@@ -52,7 +52,7 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'cuentas_por_cobrar.soltar_regularizacion(uuid,text)',
   'cuentas_por_cobrar.ventas_del_dia_sin_factura(date)',
   'cuentas_por_cobrar.ventas_para_ligar(uuid[])',
-  'cuentas_por_cobrar.ventas_por_ligar(uuid,numeric,date,integer)',
+  'cuentas_por_cobrar.ventas_por_ligar(uuid,numeric,date,integer,integer)',
   // VCJ-6: ven las ventas de todas las cajas y devuelven un número o un sí o no. Las dos «empresas_con_…» cuentan entre
   // empresas de la cuenta de la transacción, para no desactivar un módulo con ventas por salir en otra de ellas.
   'cuentas_por_cobrar.descargas_pendientes_hasta(date)',

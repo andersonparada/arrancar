@@ -9,6 +9,8 @@ export const MOTIVOS_PARA_NO_LIGAR = [
   'entrega_posterior',
   'ya_ligada',
   'no_disponible',
+  /** De una caja que el usuario no ve: no se dice por qué. */
+  'otra_caja',
 ] as const;
 export type MotivoParaNoLigar = (typeof MOTIVOS_PARA_NO_LIGAR)[number];
 
@@ -20,7 +22,8 @@ export interface VentaPorLigar {
   fecha: string;
   /** El neto de lo devuelto. */
   totalCentavos: number;
-  condicion: 'contado' | 'fiada';
+  /** Nula en la de una caja que el usuario no ve. */
+  condicion: 'contado' | 'fiada' | null;
   /** Por qué no se puede ligar; nulo si se puede. */
   motivo: MotivoParaNoLigar | null;
 }
@@ -43,7 +46,8 @@ export interface VentasPorLigar {
   delCliente: number;
   /** Cuántas más, de las que el usuario ve, no caben en la lista para elegir. */
   mas?: number;
-  delDia: { cuantas: number; totalCentavos: number } | null;
+  /** Lo vendido sin factura ese día; el monto es nulo si hay ventas de cajas que el usuario no ve. */
+  delDia: { cuantas: number; totalCentavos: number | null } | null;
 }
 
 export interface LineaVendidaPorLigar {
@@ -66,6 +70,8 @@ export interface VentaLigada {
   condicion: 'contado' | 'credito' | 'mixto';
   lineas: LineaVendidaPorLigar[];
   pagos: { destinoDelDinero: string; cobroId: string | null; medioId: string; montoCentavos: number }[];
+  /** De una caja que el usuario no ve: sus montos no se repiten en los avisos. */
+  oculta?: boolean;
 }
 
 export interface PeticionDeLiga {
@@ -90,7 +96,14 @@ declare module './mediador.contratos.js' {
     'cuentas-por-cobrar.preparar_liga': { datos: PeticionDeLiga; respuesta: LigaPreparada };
     /** Deja la regularización y su auditoría, con el documento ya guardado. */
     'cuentas-por-cobrar.guardar_liga': {
-      datos: { documentoId: string; ventaIds: string[]; fecha: string };
+      datos: {
+        documentoId: string;
+        ventaIds: string[];
+        fecha: string;
+        /** «A-123» y su total, para la auditoría. */
+        factura: string;
+        totalCentavos: number;
+      };
       respuesta: Record<string, never>;
     };
   }

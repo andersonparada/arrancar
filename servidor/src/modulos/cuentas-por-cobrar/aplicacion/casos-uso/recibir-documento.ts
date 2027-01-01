@@ -138,6 +138,7 @@ export class RecibirDocumento extends CasoDeUsoConFuncion<DocumentoDeVentaParaDe
       numero,
       documentoAfectadoId: factura.id,
       fechaEmision: documento.fechaEmision,
+      ...(traslado && traslado.entrada > documento.fechaEmision ? { ingresadoEl: traslado.entrada } : {}),
       vencimiento,
       totalCentavos: documento.totalCentavos,
     });

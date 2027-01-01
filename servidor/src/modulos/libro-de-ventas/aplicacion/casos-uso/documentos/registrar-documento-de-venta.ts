@@ -109,9 +109,10 @@ export class RegistrarDocumentoDeVenta {
     const contexto = await this.armar(operador, solicitud, opciones.deLaSat ?? false);
     const { armado, regimen } = contexto,
       { documento } = armado;
-    const avisosDeLaLiga = await this.liga.revisar(operador, documento, { ...liga, ...contexto });
+    // Antes de preguntar por ventas: un número repetido nunca sirve para tantear totales (VCJ-9).
     const claveRepetida = claveDe(documento);
     await this.exigirQueNoEsteRepetido(claveRepetida);
+    const avisosDeLaLiga = await this.liga.revisar(operador, documento, { ...liga, ...contexto });
     const retenciones = await this.dependencias.retencionesAlRegistrar.preparar(operador, documento, regimen);
     const liquidaciones = await this.armarLiquidaciones(operador, { documento, solicitud, retenciones, opciones });
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);

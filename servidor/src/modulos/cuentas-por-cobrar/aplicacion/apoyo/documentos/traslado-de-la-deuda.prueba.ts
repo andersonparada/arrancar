@@ -30,6 +30,7 @@ function armar(conCastigo = false) {
     sustituidosPor: async () => [],
     ajustesHeredados: async () => [],
     deshacer: async () => {},
+    finDelUltimoTramo: async () => null,
   };
   const traslado = new TrasladoDeLaDeuda({ documentos, traslados: puerto, auditoria });
   const cargo = documentos.sembrar({

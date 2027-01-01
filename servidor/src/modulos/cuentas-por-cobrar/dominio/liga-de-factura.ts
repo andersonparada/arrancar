@@ -13,6 +13,7 @@ const POR_QUE: Record<MotivoParaNoLigar, string> = {
   entrega_posterior: 'se entregó después de la fecha de la factura',
   ya_ligada: 'ya está ligada a otra factura',
   no_disponible: 'está anulada, sin entregar o ya lleva factura',
+  otra_caja: 'pregunte a quien lleva esa caja',
 };
 
 export interface VentaQueSeLiga {
@@ -22,14 +23,23 @@ export interface VentaQueSeLiga {
   clienteId: string | null;
   cargoId: string | null;
   motivo: MotivoParaNoLigar | null;
+  /** De una caja que el usuario no ve: el rechazo no dice por qué. */
+  oculta?: boolean;
 }
+
+const noSePuede = ({ numero, oculta }: VentaQueSeLiga, porque: string) =>
+  new VentaNoSePuedeLigar(
+    oculta
+      ? `La venta n.º ${numero} no se puede ligar; pregunte a quien lleva esa caja.`
+      : `La venta n.º ${numero} ${porque}`,
+  );
 
 const exigirCadaUna = (ventas: readonly VentaQueSeLiga[], factura: { clienteId: string | null; fecha: string }) => {
   for (const venta of ventas) {
     const motivo = venta.motivo ?? (venta.fecha > factura.fecha ? 'entrega_posterior' : null);
-    if (motivo) throw new VentaNoSePuedeLigar(`La venta n.º ${venta.numero} no se puede ligar: ${POR_QUE[motivo]}.`);
+    if (motivo) throw noSePuede(venta, `no se puede ligar: ${POR_QUE[motivo]}.`);
     if (venta.clienteId !== null && venta.clienteId !== factura.clienteId) {
-      throw new VentaNoSePuedeLigar(`La venta n.º ${venta.numero} es de otro cliente.`);
+      throw noSePuede(venta, 'es de otro cliente.');
     }
   }
 };

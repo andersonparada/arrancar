@@ -26,7 +26,7 @@ interface Dependencias {
 /**
  * Las ventas anotadas sin factura que pueden ser las de una factura. Con total, es la pregunta automática: van las de
  * todas las cajas con lo mínimo. Sin total, son para elegirlas: solo las que el usuario ve, hasta el máximo (primero
- * las del cliente), cuántas más hay y cuántas en otra caja.
+ * las del cliente), cuántas más hay (de las de mostrador, al menos una) y cuántas del cliente en otra caja.
  */
 export class BuscarVentasPorLigar extends CasoDeUsoConFuncion<BusquedaDeVentasPorLigar, VentasPorLigar> {
   readonly requisito = exento('Solo lee ventas ya anotadas');
@@ -40,11 +40,29 @@ export class BuscarVentasPorLigar extends CasoDeUsoConFuncion<BusquedaDeVentasPo
     const { clienteId, totalCentavos, fecha, conLoDelDia } = busqueda;
     // Al elegirlas a mano no hay plazo: allí se buscan las más viejas.
     const dias = totalCentavos === null ? null : await plazo.dias(operador);
-    const halladas = await ligas.porLigar({ clienteId, totalCentavos, fecha, dias });
-    const delDia = conLoDelDia ? await ligas.delDia(fecha) : null;
+    const maximo = MAXIMO_PARA_ELEGIR + 1;
+    const halladas = await ligas.porLigar({ clienteId, totalCentavos, fecha, dias, maximo });
+    const delDia = conLoDelDia ? await this.delDia(fecha, totalCentavos) : null;
     const delCliente = halladas.filter((venta) => venta.delCliente && venta.motivo === null).length;
-    if (totalCentavos !== null) return { ventas: halladas.map(sinLaMarca), enOtraCaja: 0, delCliente, delDia };
+    if (totalCentavos !== null) return { ventas: await this.conLoMinimo(halladas), enOtraCaja: 0, delCliente, delDia };
     return { ...(await this.paraElegir(halladas)), delCliente, delDia };
+  }
+
+  /** De una caja que el usuario no ve solo salen número, fecha y total, y si se puede ligar. */
+  private async conLoMinimo(halladas: VentaHallada[]): Promise<VentaPorLigar[]> {
+    const visibles = await this.dependencias.ligas.visibles(halladas.map(({ ventaId }) => ventaId));
+    return halladas.map(sinLaMarca).map((venta) => {
+      if (visibles.has(venta.ventaId)) return venta;
+      return { ...venta, condicion: null, motivo: venta.motivo === null ? null : ('otra_caja' as const) };
+    });
+  }
+
+  /** El monto del día solo lo ve quien ve todas esas ventas, o si la factura es justo por esa suma (VCJ-9). */
+  private async delDia(fecha: string, totalCentavos: number | null): Promise<VentasPorLigar['delDia']> {
+    const { ligas } = this.dependencias;
+    const todas = await ligas.delDia(fecha);
+    if (totalCentavos === todas.totalCentavos || (await ligas.delDiaVisibles(fecha)) >= todas.cuantas) return todas;
+    return { cuantas: todas.cuantas, totalCentavos: null };
   }
 
   private async paraElegir(halladas: VentaHallada[]) {

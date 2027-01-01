@@ -110,7 +110,8 @@ export class SaldosDeCobrosDrizzle implements SaldosDeCobros {
   async bloquearCobrosDelDocumento(documentoDeLibroId: string): Promise<void> {
     const aplicados = sql`(select a.cobro_id from ${aplicacionesDeCobros} a
       join ${documentosDeCartera} d on d.id = a.cargo_id
-      where a.vigente and d.origen = 'sin_auxiliar' and d.documento_id = ${documentoDeLibroId})`;
+      where a.vigente and d.documento_id = ${documentoDeLibroId} and (d.origen = 'sin_auxiliar'
+        or exists (select 1 from ${documentosDeCartera} s where s.sustituido_por_id = d.id)))`;
     await transaccionEnCurso()
       .select({ id: cobros.id })
       .from(cobros)

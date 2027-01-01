@@ -15,6 +15,8 @@ export interface VentaLeida {
   totalCentavos: number;
   motivoDeControl: string | null;
   regularizada: boolean;
+  /** «A-123»: la factura del libro ligada con la venta; nula si no tiene. */
+  factura?: string | null;
   /** Lo devuelto de la venta y todavía vigente, de cualquier fecha. */
   devueltoCentavos?: number;
 }

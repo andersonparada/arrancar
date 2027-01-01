@@ -4,14 +4,18 @@ import type { VentasPorLigar } from '../../../../core/contratos/cuentas-por-cobr
 
 const MAXIMO_EN_LA_PREGUNTA = 10;
 
+function avisoDelDia({ cuantas, totalCentavos }: NonNullable<VentasPorLigar['delDia']>): string {
+  const cuanto =
+    totalCentavos === null ? ', algunas de cajas que usted no ve' : ` por Q${deCentavosConMiles(totalCentavos)}`;
+  return `Hay ${cuantas} ventas de ese día sin factura${cuanto}. Si esta factura las cubre, no la registre todavía.`;
+}
+
 /** Hay ventas anotadas sin factura que pueden ser las de esta factura y nadie contestó. */
 export class FacturaDeVentaAnotada extends RecursoDuplicado {
   override readonly codigo = 'factura_de_venta_anotada';
 
   constructor({ ventas, delDia }: VentasPorLigar) {
-    const dia = delDia?.cuantas
-      ? ` Hay ${delDia.cuantas} ventas de ese día sin factura por Q${deCentavosConMiles(delDia.totalCentavos)}. Si esta factura las cubre, no la registre todavía.`
-      : '';
+    const dia = delDia?.cuantas ? ` ${avisoDelDia(delDia)}` : '';
     const pregunta = ventas.length
       ? 'Puede ser la factura de una venta ya anotada: diga si lo es o si es otra venta.'
       : '';

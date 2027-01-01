@@ -15,6 +15,9 @@ interface LigaPorGuardar {
   documentoId: string;
   ventaIds: string[];
   fecha: string;
+  /** La factura y su total quedan en la auditoría. */
+  factura: string;
+  totalCentavos: number;
 }
 
 /** Deja la regularización de las ventas ligadas, con su rastro, en la transacción del registro de la factura. */

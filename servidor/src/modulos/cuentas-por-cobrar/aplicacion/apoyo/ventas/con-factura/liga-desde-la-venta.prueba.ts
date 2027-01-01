@@ -16,7 +16,14 @@ const conCombo = {
   ventaId: 'v1',
   numero: 'V-1',
   totalCentavos: 11_200,
-  lineas: [linea('combo', 11_200, null), linea('articulo', 7_000, 'maiz'), linea('articulo', 4_200, 'maiz')],
+  lineas: [
+    linea('combo', 11_200, null),
+    linea('articulo', 7_000, 'maiz'),
+    linea('articulo', 4_200, 'maiz'),
+    // Un obsequio: su grupo suma cero y no va en la factura ni la impide.
+    linea('articulo', 0, null),
+    linea('articulo', 0, 'sacos'),
+  ],
 } as unknown as VentaLigada;
 
 const armar = (visibles: string[]) => {
@@ -29,7 +36,7 @@ const armar = (visibles: string[]) => {
         return { documentoId: 'd1', avisos: [] };
       },
     },
-    ligas: { visibles: async () => new Set(visibles) },
+    ligas: { visibles: async () => new Set(visibles), paraLigar: async () => [] },
   } as unknown as DependenciasDeLaLigaDesdeLaVenta);
   return { liga, facturas };
 };

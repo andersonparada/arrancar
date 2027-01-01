@@ -31,6 +31,16 @@ export interface LigaDeUnRegistro {
   preparada: LigaPreparada | null;
 }
 
+/** Lo que quien contestó «es otra venta» tenía a la vista; nulo si no se había encontrado nada. */
+function queSeHabiaEncontrado({ ventas, delDia }: VentasPorLigar): string | null {
+  if (ventas.length === 0) {
+    return delDia?.cuantas ? `es_otra_venta: ${delDia.cuantas} ventas sin factura de ese día` : null;
+  }
+  const ningunaSePuede = ventas.every(({ motivo }) => motivo !== null);
+  const motivo = ningunaSePuede ? 'corresponde a ventas que no se pueden ligar' : 'es_otra_venta';
+  return `${motivo}: ${ventas.map(({ numero }) => numero).join(', ')}`;
+}
+
 const conservar = (solicitud: SolicitudDeDocumentoDeVenta): LigaDeUnRegistro => ({ solicitud, preparada: null });
 
 /**
@@ -130,11 +140,8 @@ export class LigaDelDocumento {
   ) {
     if (!solicitud.esOtraVenta) return;
     const halladas = await this.buscar(operador, documento);
-    if (!halladas || halladas.ventas.length === 0) return;
-    const ningunaSePuede = halladas.ventas.every(({ motivo }) => motivo !== null);
-    const numeros = halladas.ventas.map(({ numero }) => numero).join(', ');
-    const motivo = ningunaSePuede ? 'corresponde a ventas que no se pueden ligar' : 'es_otra_venta';
-    await this.auditar(documento.id, `${motivo}: ${numeros}`.slice(0, 300));
+    const motivo = halladas && queSeHabiaEncontrado(halladas);
+    if (motivo) await this.auditar(documento.id, motivo.slice(0, 300));
   }
 
   /**
@@ -147,6 +154,8 @@ export class LigaDelDocumento {
         documentoId: documento.id,
         ventaIds: preparada.ventas.map(({ ventaId }) => ventaId),
         fecha: documento.fechaEmision,
+        factura: [documento.serie, documento.numero].filter(Boolean).join('-'),
+        totalCentavos: documento.totales.total,
       });
     } else {
       await this.auditarQueEsOtra(operador, documento, solicitud);
