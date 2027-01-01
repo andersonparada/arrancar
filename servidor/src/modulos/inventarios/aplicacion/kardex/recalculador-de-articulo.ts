@@ -25,7 +25,7 @@ import {
   aMovimientosDeCosto,
   type MovimientoDelKardex,
 } from '../../dominio/costeo/movimientos-del-kardex.js';
-import { recalcularPorTramos, type TramoDeMetodo } from '../../dominio/costeo/tramos-de-metodo.js';
+import { recalcularPorTramos } from '../../dominio/costeo/tramos-de-metodo.js';
 import type { CausaDeRecalculo } from '../../dominio/costeo/recalculo.js';
 import type { Capa, MetodoDeCosteo, ResultadoDeMovimiento } from '../../dominio/costeo/tipos.js';
 import type { AlmacenDelKardex } from '../puertos/almacen-del-kardex.js';
@@ -91,8 +91,10 @@ export class RecalculadorDeArticulo {
     const guardados = await this.almacen.movimientosVigentes(articuloId);
     const historia = this.metodos ? await this.metodos.listar() : [];
     const tramos = tramosDelMetodo(historia, pedido.metodo);
-    await this.revisarExistencia(pedido, guardados);
-    const { resultados, capas } = this.calcular({ guardados, tramos, articuloId });
+    const { resultados, capas } = await this.nombrandoLoQueFalta(articuloId, async () => {
+      await this.revisarExistencia(pedido, guardados);
+      return recalcularPorTramos(aMovimientosDeCosto(guardados), tramos);
+    });
     const diferencias = diferenciasDeSalidas(guardados, resultados, pedido.movimientosNuevos);
     await this.rechazarSiTocaUnaSalidaDeObra(diferencias);
     const desglose = await this.guardarPorSalida(articuloId, guardados, resultados);
@@ -147,16 +149,14 @@ export class RecalculadorDeArticulo {
     });
   }
 
-  private calcular(datos: {
-    guardados: readonly MovimientoDelKardex[];
-    tramos: readonly TramoDeMetodo[];
-    articuloId: string;
-  }): Calculado {
-    const { guardados, tramos, articuloId } = datos;
+  /** Si algo no alcanza, el error dice de qué artículo y cuánto. */
+  private async nombrandoLoQueFalta(articuloId: string, calcular: () => Promise<Calculado>): Promise<Calculado> {
     try {
-      return recalcularPorTramos(aMovimientosDeCosto(guardados), tramos);
+      return await calcular();
     } catch (error) {
-      throw error instanceof ExistenciaNegativa ? error.paraElArticulo(articuloId) : error;
+      if (!(error instanceof ExistenciaNegativa)) throw error;
+      const articulo = await this.almacen.articuloParaUnError(articuloId);
+      throw error.paraElArticulo(articuloId, articulo ?? undefined);
     }
   }
 

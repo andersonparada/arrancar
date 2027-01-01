@@ -73,6 +73,8 @@ export class KardexEnMemoria
   readonly destinosDeMovimientos = async (ids: readonly string[]): Promise<DestinoDeMovimiento[]> =>
     this.movimientos.filter((m) => ids.includes(m.id)).map((m) => destinoEnMemoria(m, this.documentosGuardados));
 
+  readonly articuloParaUnError = async () => null;
+
   readonly documentosVisibles = async (ids: readonly string[]): Promise<string[]> => [...ids];
 
   readonly repartosPorSalida = async (articuloId: string): Promise<RepartoPorSalida[]> =>
