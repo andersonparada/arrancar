@@ -9371,3 +9371,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la versión 3 con la fecha del costo y el cierre del mes lo avisa. Lo ya contabilizado no cambia. Migración de
   Contabilidad `0049`. Faltan confirmaciones del representante. Detalle en `docs/modulos/diseno-contabilidad.md`,
   «CT-ORI-l hecho».
+- **2026-12-31, CT-ORI-p: Planilla y lo que recogió la apertura.** Planilla rechaza lo terminado antes del inicio de la
+  empresa (al crear, al aprobar y al mover la fecha); al aprobar pide recalcular si el complemento de vacaciones cambió; y
+  anular planillas, pagos, abonos, deudas, declaraciones y lo demás que la apertura traía asienta su contraria. Migración
+  de Planilla `0239`. Antes de unir: revisar la demo y que el contador relea A-1 y A-2. Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-p hecho».
