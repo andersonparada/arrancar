@@ -60,7 +60,9 @@ Corregidos después de la revisión (2027-01-01), sin consultar todavía al cont
 
 - **Venta sin factura en el régimen general.** Ya genera partida: Caja o Clientes contra ingresos (gravado ÷ 1.12 más
   exento) e IVA pendiente de documentar, según `diseno-ventas-y-caja.md` §17; su anulación la reversa y su devolución
-  rebaja ingresos e IVA pendiente. El rol «IVA pendiente de documentar» se ofrece sin Factura electrónica. Quedan a la
+  rebaja ingresos e IVA pendiente. El rol «IVA pendiente de documentar» se ofrece sin Factura electrónica. La propuesta de cuentas y enlaces
+  («Propuesta 8») trae 2.1.30 IVA pendiente de documentar y su enlace; `contador-guatemala` todavía no confirma esa
+  cuenta. Una empresa ya configurada no cambia sola: crea la cuenta, la enlaza y pulsa «Volver a procesar». Quedan a la
   vista, sin partida: el servicio al crédito (P-4), el combo y la tarjeta. Lo que ya estaba pendiente de antes no se
   vuelve a procesar solo.
 - **Lote del que ya se usó algo.** La ventana ya no manda a un ajuste: dice qué no hacer si se anotó de más o de menos

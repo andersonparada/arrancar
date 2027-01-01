@@ -41,6 +41,7 @@ clientes;;1.1.03
 anticipos_de_clientes;;2.1.18
 ingresos_por_ventas;;4.1.01
 iva_debito_fiscal;;2.1.13
+iva_pendiente_de_documentar;;2.1.30
 valores_por_depositar;;1.1.01
 caja_de_ventas;;1.1.11
 banco_sin_modulo;;1.1.28
