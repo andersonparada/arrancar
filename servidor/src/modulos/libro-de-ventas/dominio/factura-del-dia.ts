@@ -30,6 +30,17 @@ function noCuadra(totalCentavos: number, diferencia: number): string {
 }
 
 /**
+ * Si hay ventas en cajas que no se ven, la diferencia podría ser de ellas: de más, hasta la fecha de la factura; de
+ * menos, solo entre los días que cubre. @throws LigaNoValida
+ */
+function exigirVerLasCajas({ delDia }: LigaPreparada, diferencia: number): void {
+  const { entreLasVentas = false, hastaLaFactura = false } = delDia!.deOtraCaja ?? {};
+  if ((diferencia > 0 && hastaLaFactura) || (diferencia < 0 && entreLasVentas)) {
+    throw new LigaNoValida('Hay ventas de cajas que usted no ve: pida que registre la factura alguien que las vea.');
+  }
+}
+
+/**
  * Sin tolerancia: lo que no cuadre, por un centavo, se registra solo con su motivo. Devuelve los avisos.
  * @throws LigaNoValida
  */
@@ -42,6 +53,7 @@ export function revisarLaFacturaDelDia(factura: FacturaPorCubrirElDia, preparada
   if (diferencia !== 0 && !motivo) {
     throw new LigaNoValida(`${noCuadra(factura.totalCentavos, diferencia)} Para registrarla así, escriba el motivo.`);
   }
+  exigirVerLasCajas(preparada, diferencia);
   const otroDia =
     factura.fechaEmision === hasta ? [] : ['La factura del día debe hacerse ese mismo día. Consulte a su contador.'];
   const conDiferencia =

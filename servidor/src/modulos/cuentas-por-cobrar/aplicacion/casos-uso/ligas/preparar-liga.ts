@@ -1,3 +1,4 @@
+import { sumarDias } from '../../../../core/calendario/dominio/fecha-iso.js';
 import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
@@ -6,13 +7,17 @@ import type {
   PeticionDeLiga,
   VentaLigada,
 } from '../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
-import { exigirVentasDelDia } from '../../../dominio/factura-del-dia.js';
+import { exigirVentasDelDia, topeDeVentaMenorEn, type TopeDeVentaMenor } from '../../../dominio/factura-del-dia.js';
+import { diasEntre } from '../../../dominio/vencimiento.js';
 import { exigirVentasLigables, VentaNoSePuedeLigar } from '../../../dominio/liga-de-factura.js';
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import { pagosDelEvento } from '../../apoyo/ventas/pagos-de-los-eventos.js';
 import type { LimiteDeLaVentaMenor } from './buscar-ventas-por-ligar.js';
 import type { RepositorioDeLigas, VentaParaLigar } from '../../puertos/puertos-de-ligas.js';
 import type { ConsultasParaVender } from '../../puertos/puertos-de-ventas.js';
+
+/** Tope técnico: una factura se hace a lo sumo unas semanas después de sus ventas. */
+const DIAS_QUE_SE_REVISAN = 62;
 
 interface Dependencias {
   guardia: GuardiaDeFunciones;
@@ -67,9 +72,27 @@ export class PrepararLiga extends CasoDeUsoConFuncion<PeticionDeLiga, LigaPrepar
       ventas: ventas.map((venta) => ({ ...datosDe(venta), pagos: [] })),
       cargoIds: [],
       serviciosSinCobrar: false,
-      delDia: cubiertas,
+      delDia: { ...cubiertas, deOtraCaja: await this.deOtraCaja(ventas, { ...cubiertas, fecha, tope }) },
       soltadaEl: ultimaAnulacion(ventas),
     };
+  }
+
+  /** Entre los días que cubre, y desde el primero hasta la factura: sin ver esas cajas no hay diferencia que valga. */
+  private async deOtraCaja(
+    ventas: readonly VentaParaLigar[],
+    { desde, hasta, fecha, tope }: { desde: string; hasta: string; fecha: string; tope: TopeDeVentaMenor },
+  ) {
+    // Ya se comprobó que todas son del mismo establecimiento.
+    const localidadId = ventas[0]?.localidadId ?? null;
+    const dias = Array.from({ length: diasEntre(desde, fecha) + 1 }, (_, i) => sumarDias(desde, i));
+    const filas = await this.dependencias.ligas.deVariosDias(
+      dias.slice(0, DIAS_QUE_SE_REVISAN).flatMap((dia) => {
+        const limiteCentavos = topeDeVentaMenorEn(tope, dia);
+        return limiteCentavos === null ? [] : [{ dia, limiteCentavos }];
+      }),
+    );
+    const ocultas = filas.filter((f) => !f.visible && f.entra && f.marcada && f.localidadId === localidadId);
+    return { entreLasVentas: ocultas.some(({ dia }) => dia <= hasta), hastaLaFactura: ocultas.length > 0 };
   }
 
   /** Varias se eligen de lo que el usuario ve; una sola puede ser la de otra caja que coincidió con la factura. */

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import BotonBase from '../BotonBase.vue';
 import type { PreguntaDeVenta } from '../../composables/usar-pregunta-de-venta';
-import { MAXIMO_DE_VENTAS_DEL_DIA } from '../../utilidades/ventas-del-dia';
+import { MAXIMO_DE_VENTAS_DEL_DIA, textoDeVentaAparte } from '../../utilidades/ventas-del-dia';
 
 /** Las respuestas de la factura del día, una bajo otra. */
 const props = defineProps<{ pregunta: PreguntaDeVenta }>();
@@ -33,7 +33,7 @@ const responderSi = () => (deSuelta.value ? props.pregunta.si() : props.pregunta
       <BotonBase v-else :deshabilitado="!sePuede" :cargando="enviando" @click="responderSi">{{ textoDeSi }}</BotonBase>
       <BotonBase variante="secundario" :deshabilitado="enviando" @click="pregunta.no">No, es otra venta</BotonBase>
       <p v-if="resumen?.cuantas" class="text-center text-xs text-tierra-500 dark:text-tierra-400">
-        Con «No», se anotará como una venta aparte de estas {{ resumen.cuantas }}.
+        {{ textoDeVentaAparte(resumen.cuantas) }}
       </p>
       <BotonBase
         v-if="sePuedeElegir && !elegirPrimero"

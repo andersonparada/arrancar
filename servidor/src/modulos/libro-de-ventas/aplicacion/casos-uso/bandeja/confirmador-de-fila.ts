@@ -45,7 +45,11 @@ export interface OpcionesDelConfirmador {
   /** El usuario tiene `clientes.crear`. */
   puedeCrearClientes: boolean;
   respuesta?: RespuestaSobreLasVentas;
+  /** Aparta un intento del límite de registros sin guardar; lo que devuelve lo libera si la fila se guardó. */
+  apartarCupo?: ApartarCupo;
 }
+
+export type ApartarCupo = () => Promise<() => void>;
 
 const AVISO_DE_MONTOS = 'El total, el IVA y la fecha son los de la SAT; el DTE se registró con una sola línea.';
 const AVISO_DE_TIPO = 'La SAT no dice si es un bien o un servicio: se usó el tipo del concepto de ingreso.';
@@ -69,7 +73,10 @@ export class ConfirmadorDeFila {
     if (motivo) throw ERRORES_DE_BLOQUEO[motivo]();
     const preparada = await unidadDeTrabajo.ejecutar(operador, () => this.preparar(operador, id, opciones));
     const solicitud = { ...preparada.solicitud, ...opciones.respuesta };
+    // Antes de buscar ventas anotadas: sin cupo, la fila ni se procesa y sigue pendiente (CWE-799).
+    const liberar = await opciones.apartarCupo?.();
     const registrado = await registrar.ejecutar(operador, solicitud, { deLaSat: true });
+    liberar?.();
     return { documentoId: registrado.documento.id!, avisos: [...new Set([...preparada.avisos, ...registrado.avisos])] };
   }
 

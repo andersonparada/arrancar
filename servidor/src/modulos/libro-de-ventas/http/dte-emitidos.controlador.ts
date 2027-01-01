@@ -7,6 +7,7 @@ import type {
   DescartarDteEmitidos,
   RestaurarDteEmitido,
 } from '../aplicacion/casos-uso/bandeja/descartar-y-restaurar-dte-emitidos.js';
+import type { ApartarCupo } from '../aplicacion/casos-uso/bandeja/confirmador-de-fila.js';
 import type { ImportarDteEmitidos } from '../aplicacion/casos-uso/bandeja/importar-dte-emitidos.js';
 import type { ListarDteEmitidos } from '../aplicacion/casos-uso/bandeja/listar-dte-emitidos.js';
 import type { RegistrarDteEmitidos } from '../aplicacion/casos-uso/bandeja/registrar-dte-emitidos.js';
@@ -42,8 +43,9 @@ export class DteEmitidosControlador {
     elementos: await this.casosDeUso.completar.ejecutar(operadorDe(solicitud), solicitud.body),
   });
 
-  registrar = (solicitud: FastifyRequest<{ Body: RegistrarDteEmitidosSolicitado }>) =>
+  registrar = (solicitud: FastifyRequest<{ Body: RegistrarDteEmitidosSolicitado }>, apartarCupo: ApartarCupo) =>
     this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), {
+      apartarCupo,
       ...solicitud.body,
       puedeCrearClientes: contextoDe(solicitud).permisos.has(PERMISO_DE_CREAR_CLIENTES),
     });

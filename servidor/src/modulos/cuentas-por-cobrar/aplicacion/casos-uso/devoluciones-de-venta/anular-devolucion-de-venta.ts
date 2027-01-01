@@ -7,6 +7,7 @@ import {
   type AnulacionDeFactura,
 } from '../../../dominio/anulacion-de-venta-con-factura.js';
 import { NotaDelCertificadorNoSeAnula } from '../../../dominio/camino-de-devolucion.js';
+import { exigirQueLaFacturaDelDiaCubra } from '../../../dominio/factura-del-dia.js';
 import { DevolucionDeVentaYaAnulada } from '../../../dominio/errores-de-devolucion-de-venta.js';
 import { DevolucionDeVentaAnulada } from '../../../dominio/eventos-de-devolucion-de-venta.js';
 import { autorizarAnulacion } from '../../apoyo/autorizaciones/autorizar-anulacion.js';
@@ -69,6 +70,7 @@ export class AnularDevolucionDeVenta extends CasoDeUsoConFuncion<
     const venta = (await devolucionesDeVenta.bloquearVenta(anterior.ventaId))!;
     const devolucion = (await anulaciones.bloquear(anterior.id))!;
     if (devolucion.estado === 'anulada') throw new DevolucionDeVentaYaAnulada();
+    await this.exigirQueLaFacturaLoCubra(venta.id, anterior);
     const motivo = motivoDeAnulacionDeVenta(solicitud);
     const hoy = await reloj.hoy(operador);
     const comoVenta = {
@@ -82,6 +84,16 @@ export class AnularDevolucionDeVenta extends CasoDeUsoConFuncion<
     const autorizacionId = await this.segundaPersona(operador, devolucion, solicitud);
     const movido = await anulaciones.loMovido(devolucion.id);
     return { operador, devolucion, venta, movido, anterior, factura, motivo, hoy, autorizacionId };
+  }
+
+  private async exigirQueLaFacturaLoCubra(ventaId: string, { total }: DevolucionDeVentaDto): Promise<void> {
+    const { ventas, devolucionesDeVenta } = this.dependencias;
+    const ligadoCentavos = await ventas.montoEnFacturaDelDia(ventaId);
+    if (ligadoCentavos === null) return;
+    const vendidas = await devolucionesDeVenta.lineasVendidas(ventaId);
+    const neto = vendidas.reduce((suma, linea) => suma + linea.totalCentavos - linea.devueltaCentavos, 0);
+    const factura = await ventas.facturaQueLaCubre(ventaId);
+    exigirQueLaFacturaDelDiaCubra({ factura, ligadoCentavos }, neto + aCentavos(total));
   }
 
   /** Siempre la pide: quién anula no es quien dice que está bien. */

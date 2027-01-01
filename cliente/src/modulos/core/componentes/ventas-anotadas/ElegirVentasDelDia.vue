@@ -8,16 +8,19 @@ import {
   buscarEnElDia,
   preguntaDelMotivo,
   textoDeDiferencia,
+  textoDeMarcadas,
   type VentaElegible,
 } from '../../utilidades/ventas-del-dia';
 import { formatearFecha } from '../../utilidades/formato';
 import AvisosDelDia from './AvisosDelDia.vue';
+import FalloAlCargarElDia from './FalloAlCargarElDia.vue';
 
 const DE_A = 50;
 
 /** Las ventas del día con casillas: se quitan las que no van y, si hace falta, se suman las de otro día. */
 const props = defineProps<{ delDia: VentasDelDia }>();
-const { ventas, ids, motivo, factura, suma, marcado, falta, cargando, fallo, marcar, cargar } = props.delDia;
+const { ventas, ids, motivo, factura, suma, marcado, falta, cargando, fallo, marcar, cargar, reintentar } =
+  props.delDia;
 const texto = ref('');
 const cuantasALaVista = ref(DE_A);
 const otroDia = ref('');
@@ -49,7 +52,7 @@ function sumarOtroDia(dia: string | null | undefined): void {
     </div>
     <AvisosDelDia :del-dia="delDia" />
     <p v-if="cargando" role="status">Cargando las ventas…</p>
-    <p v-if="fallo" role="alert" class="text-red-700 dark:text-red-300">{{ fallo }}</p>
+    <FalloAlCargarElDia v-if="fallo" :mensaje="fallo" @reintentar="reintentar" />
     <p v-if="!halladas.length && !cargando">No hay ventas que coincidan.</p>
     <ul class="divide-y divide-tierra-100 dark:divide-tierra-800">
       <li v-for="venta in aLaVista" :key="venta.ventaId">
@@ -80,8 +83,9 @@ function sumarOtroDia(dia: string | null | undefined): void {
     />
     <template v-if="porque">
       <p v-if="!cuadra" role="alert" class="font-medium text-trigo-800 dark:text-trigo-300">
-        {{ textoDeDiferencia(suma, factura.totalCentavos) }} Anote la venta que falte o quite las que no van. Si no se
-        puede, regístrela con la diferencia: no se anota ingreso ni deuda por ella y la revisa su contador.
+        {{ textoDeDiferencia(suma, factura.totalCentavos, ids.length) }} Anote la venta que falte o quite las que no
+        van. Si no se puede, regístrela con la diferencia: no se anota ingreso ni deuda por ella y la revisa su
+        contador.
       </p>
       <CampoTexto v-model="motivo" :etiqueta="porque" :longitud-maxima="300" requerido />
     </template>
@@ -89,7 +93,7 @@ function sumarOtroDia(dia: string | null | undefined): void {
       role="status"
       class="sticky -bottom-4 -mx-5 px-5 border-t border-tierra-100 bg-white py-2 font-semibold dark:border-tierra-800 dark:bg-tierra-900"
     >
-      Suma {{ montoDe(suma) }} de {{ montoDe(factura.totalCentavos) }} · {{ ids.length }} marcadas
+      Suma {{ montoDe(suma) }} de {{ montoDe(factura.totalCentavos) }} · {{ textoDeMarcadas(ids.length) }}
       <span v-if="cuadra" class="text-campo-700 dark:text-campo-300">(cuadra)</span>
       <span v-if="falta && ids.length && !cargando" class="block text-xs font-normal">{{ falta }}</span>
     </p>

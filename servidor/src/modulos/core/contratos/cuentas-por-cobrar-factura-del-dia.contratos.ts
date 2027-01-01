@@ -63,4 +63,6 @@ export interface FacturaDelDiaPreparada {
   desde: string;
   hasta: string;
   motivo: string | null;
+  /** Hay ventas pequeñas sin factura, de ese establecimiento, en cajas que quien registra no ve. */
+  deOtraCaja?: { entreLasVentas: boolean; hastaLaFactura: boolean };
 }

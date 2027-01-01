@@ -68,3 +68,8 @@ export class SaldoDeLaDevolucionUsado extends ReglaDeNegocioInfringida {
 export class FaltaElDestinoDeLoHecho extends DatoInvalido {
   readonly codigo = 'falta_destino_de_receta';
 }
+
+/** Anular la devolución dejaría sin factura lo que la del día no incluyó (D1-i). */
+export class DevolucionEnFacturaDelDia extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_en_factura_del_dia';
+}

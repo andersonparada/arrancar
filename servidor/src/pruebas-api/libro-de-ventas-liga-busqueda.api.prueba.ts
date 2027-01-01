@@ -117,7 +117,11 @@ describe('las filas de la bandeja que responden con la pregunta', () => {
     const otraTanda = await registrarEmitidos(e.dueno, ids.slice(0, 1));
 
     const codigos = registro.cuerpo.resultados.map((uno: { error?: { codigo: string } }) => uno.error?.codigo);
-    expect(codigos, JSON.stringify(registro.cuerpo)).toEqual(Array(31).fill('factura_de_venta_anotada'));
+    // Las pruebas de arriba ya gastaron algunos intentos del minuto: ni una fila más de las 30 llega a preguntar.
+    const preguntas = codigos.filter((codigo: string) => codigo === 'factura_de_venta_anotada').length;
+    expect(preguntas, JSON.stringify(codigos)).toBeGreaterThanOrEqual(25);
+    expect(preguntas).toBeLessThan(31);
+    expect(codigos.slice(preguntas)).toEqual(Array(31 - preguntas).fill('demasiados_registros_de_facturas'));
     expect([enElFormulario.estado, otraTanda.estado]).toEqual([429, 429]);
     expect(enElFormulario.cuerpo.error.codigo).toBe('demasiados_registros_de_facturas');
   });

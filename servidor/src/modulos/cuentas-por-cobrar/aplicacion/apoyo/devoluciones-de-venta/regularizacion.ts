@@ -5,9 +5,9 @@ import type { RepositorioDeVentas } from '../../puertos/puertos-de-ventas.js';
  * devolvió el dinero; se mueven caja, existencia y ventas, y el Libro no cambia (D1-i).
  */
 export async function regularizacionDe(
-  ventas: Pick<RepositorioDeVentas, 'estaRegularizada' | 'estaEnUnaFacturaDelDia' | 'facturaQueLaCubre'>,
+  ventas: Pick<RepositorioDeVentas, 'estaRegularizada' | 'montoEnFacturaDelDia' | 'facturaQueLaCubre'>,
   ventaId: string,
 ): Promise<{ factura: string | null } | null> {
-  if (!(await ventas.estaRegularizada(ventaId)) || (await ventas.estaEnUnaFacturaDelDia(ventaId))) return null;
+  if (!(await ventas.estaRegularizada(ventaId)) || (await ventas.montoEnFacturaDelDia(ventaId)) !== null) return null;
   return { factura: await ventas.facturaQueLaCubre(ventaId) };
 }

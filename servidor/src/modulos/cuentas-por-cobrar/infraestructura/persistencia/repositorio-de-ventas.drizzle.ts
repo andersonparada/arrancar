@@ -15,7 +15,7 @@ import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { lotesDeLineaDeVenta } from './lotes-de-linea-de-venta.tablas.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { regularizacionVentas } from './regularizaciones.tablas.js';
-import { esDeUnaFacturaDelDia, facturaQueCubre } from './factura-que-cubre.consulta.js';
+import { montoEnFacturaDelDia, facturaQueCubre } from './factura-que-cubre.consulta.js';
 import { turnos } from './turnos.tablas.js';
 import { ventas } from './ventas.tablas.js';
 
@@ -210,8 +210,8 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
     return fila !== undefined;
   }
 
-  estaEnUnaFacturaDelDia(ventaId: string): Promise<boolean> {
-    return esDeUnaFacturaDelDia(ventaId);
+  montoEnFacturaDelDia(ventaId: string): Promise<number | null> {
+    return montoEnFacturaDelDia(ventaId);
   }
 
   facturaQueLaCubre(ventaId: string): Promise<string | null> {

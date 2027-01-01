@@ -7,7 +7,7 @@ import { esNota, FAMILIA_DEL_TIPO_DTE } from '../../../dominio/tipos-de-document
 import type { ResultadoDeRegistroDeDte, ResultadosDeRegistroDeDteDto } from '../../dto/dte-emitido.dto.js';
 import type { RespuestaSobreLasVentas } from '../../dto/solicitud-de-documento.js';
 import type { ClientesNuevosPorNit, RepositorioDeDteEmitidos } from '../../puertos/puertos-de-la-bandeja.js';
-import type { ConfirmadorDeFila } from './confirmador-de-fila.js';
+import type { ApartarCupo, ConfirmadorDeFila } from './confirmador-de-fila.js';
 
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
@@ -24,6 +24,8 @@ export interface PeticionDeRegistroDeDte {
   puedeCrearClientes: boolean;
   /** Lo contestado por fila sobre las ventas ya anotadas sin factura. */
   respuestas?: readonly (RespuestaSobreLasVentas & { id: string })[];
+  /** El límite de registros sin guardar, fila por fila. */
+  apartarCupo?: ApartarCupo;
 }
 
 const esNotaDelDte = (dte: DteEmitido): boolean => esNota(FAMILIA_DEL_TIPO_DTE[dte.instantanea().tipoDte]);
@@ -65,13 +67,14 @@ export class RegistrarDteEmitidos {
   }
 
   private async registrarUna(operador: Operador, id: string, peticion: PeticionDeRegistroDeDte) {
-    const { clientesNuevos, puedeCrearClientes, respuestas = [] } = peticion;
+    const { clientesNuevos, puedeCrearClientes, respuestas = [], apartarCupo } = peticion;
     const { id: _id, ...respuesta } = respuestas.find((una) => una.id === id) ?? { id };
     try {
       const { documentoId, avisos } = await this.dependencias.confirmador.confirmar(operador, id, {
         clientesNuevos,
         puedeCrearClientes,
         respuesta,
+        ...(apartarCupo && { apartarCupo }),
       });
       return { id, documentoId, avisos };
     } catch (error) {

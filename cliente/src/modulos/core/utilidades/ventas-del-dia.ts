@@ -3,7 +3,7 @@
  * Qué ventas entran, cuáles vienen marcadas y el límite lo dice el servidor.
  */
 import { centavosATexto } from './conversion-de-montos';
-import { formatearFecha, formatearMes, formatearMonto } from './formato';
+import { formatearFecha, formatearFechaEscrita, formatearMes, formatearMonto } from './formato';
 import type { RespuestaSobreLasVentas } from './ventas-anotadas';
 
 export const MAXIMO_DE_VENTAS_DEL_DIA = 500;
@@ -90,21 +90,64 @@ export function establecimientoPropuesto(
 
 const ventasPequenas = (cuantas: number): string => (cuantas === 1 ? '1 venta pequeña' : `${cuantas} ventas pequeñas`);
 
-function comparacion(suma: number, factura: number): string {
-  if (suma === factura) return `Suman ${monto(suma)}, igual que esta factura.`;
-  return textoDeDiferencia(suma, factura);
+/** «La venta pequeña del día en Caja 1 · Q20.00»; con varias, «Las 38 ventas pequeñas…». */
+export function textoDeLaOpcionDelDia({ ids, cajas, totalCentavos }: Establecimiento): string {
+  const cuales = ids.length === 1 ? 'La venta pequeña' : `Las ${ids.length} ventas pequeñas`;
+  return `${cuales} del día en ${cajas} · ${monto(totalCentavos)}`;
+}
+
+function comparacion(suma: number, factura: number, cuantas: number): string {
+  if (suma !== factura) return textoDeDiferencia(suma, factura, cuantas);
+  return `${cuantas === 1 ? 'Suma' : 'Suman'} ${monto(suma)}, igual que esta factura.`;
 }
 
 /** «Hay 38 ventas pequeñas del 1/01/2027 sin factura, en Caja 1. Suman Q612.00, igual que esta factura.» */
 export function textoDeLaPreguntaDelDia(grupo: Establecimiento, dia: string, factura: number): string {
-  const cuantas = ventasPequenas(grupo.ids.length);
-  return `Hay ${cuantas} del ${formatearFecha(dia)} sin factura, en ${grupo.cajas}. ${comparacion(grupo.totalCentavos, factura)}`;
+  const cuantas = grupo.ids.length;
+  const cuales = `Hay ${ventasPequenas(cuantas)} del ${formatearFecha(dia)} sin factura, en ${grupo.cajas}.`;
+  return `${cuales} ${comparacion(grupo.totalCentavos, factura, cuantas)}`;
 }
 
-export function textoDeDiferencia(suma: number, factura: number): string {
+export function textoDeDiferencia(suma: number, factura: number, cuantas: number): string {
   const sobran = suma > factura ? 'Sobran' : 'Faltan';
-  return `Las ventas suman ${monto(suma)} y la factura es de ${monto(factura)}. ${sobran} ${monto(Math.abs(suma - factura))}.`;
+  const ventas = cuantas === 1 ? 'La venta suma' : 'Las ventas suman';
+  return `${ventas} ${monto(suma)} y la factura es de ${monto(factura)}. ${sobran} ${monto(Math.abs(suma - factura))}.`;
 }
+
+export const textoDeMarcadas = (cuantas: number): string => (cuantas === 1 ? '1 marcada' : `${cuantas} marcadas`);
+
+export const textoDeVentaAparte = (cuantas: number): string =>
+  `Con «No», se anotará como una venta aparte de ${cuantas === 1 ? 'esa' : `estas ${cuantas}`}.`;
+
+/** «4 de enero», sin el año. */
+const diaEscrito = (fecha: string): string => formatearFechaEscrita(fecha).replace(/ de \d{4}$/, '');
+
+/** Por qué la pregunta propone sola un día anterior al de la factura. */
+export const textoDelDiaPropuesto = (diaDeLaFactura: string, dia: string): string =>
+  `El día de la factura (${diaEscrito(diaDeLaFactura)}) no hay ventas pequeñas sin factura. ` +
+  `Estas son del ${diaEscrito(dia)}. Si no son, cambie el día.`;
+
+/** De varios días: lo que no va marcado y lo que está en cajas que no se ven. */
+export function juntarLoDelDia(principal: LoDelDia, otros: readonly LoDelDia[]): LoDelDia {
+  return otros.reduce(
+    (junto, uno) => ({
+      ...junto,
+      noEntran: junto.noEntran + uno.noEntran,
+      sinMarcar: junto.sinMarcar + uno.sinMarcar,
+      deOtraCaja: junto.deOtraCaja + uno.deOtraCaja,
+    }),
+    principal,
+  );
+}
+
+/** Las que se marcan al sumar otro día: solo las del establecimiento escogido; sin ninguno, todas las marcadas. */
+export function marcadasDelEstablecimiento(ventas: readonly VentaDelDia[], clave: string | null): string[] {
+  return ventas
+    .filter(({ marcada, localidadId }) => marcada && (clave === null || (localidadId ?? '') === clave))
+    .map(({ ventaId }) => ventaId);
+}
+
+export const ERROR_AL_CARGAR = 'No se pudieron cargar las ventas.';
 
 /** Lo que conviene saber de las que no vienen marcadas. */
 export function avisosDeLasQueNoVan({ noEntran, limiteCentavos, sinMarcar }: LoDelDia): string[] {

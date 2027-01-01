@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { VentaPorLigar } from '../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
 import type {
+  DiaConSuLimite,
   FilaDelDia,
   FiltroDeVentasPorLigar,
   RepositorioDeLigas,
@@ -31,6 +32,14 @@ interface FilaDeUnDia extends Record<string, unknown> {
   marcada: boolean;
   visible: boolean;
 }
+
+const aFilaDelDia = ({ venta_id, caja_id, localidad_id, total_centavos, ...fila }: FilaDeUnDia): FilaDelDia => ({
+  ...fila,
+  ventaId: venta_id,
+  cajaId: caja_id,
+  localidadId: localidad_id,
+  totalCentavos: Number(total_centavos),
+});
 
 const arreglo = (ids: readonly string[]) =>
   sql`array[${sql.join(
@@ -73,26 +82,19 @@ export class LigasDrizzle implements RepositorioDeLigas {
     const { rows } = await transaccionEnCurso().execute<FilaDeUnDia>(sql`
       select venta_id, numero, caja_id, caja, localidad_id, total_centavos, entra, marcada, visible
       from cuentas_por_cobrar.ventas_del_dia_sin_factura(${dia}::date, ${limite}::numeric)`);
-    return rows.map(({ venta_id, caja_id, localidad_id, total_centavos, ...fila }) => ({
-      ...fila,
-      ventaId: venta_id,
-      cajaId: caja_id,
-      localidadId: localidad_id,
-      totalCentavos: Number(total_centavos),
-    }));
+    return rows.map(aFilaDelDia);
   }
 
-  async diasPorFacturar(filtro: { antesDe: string; dias: number; limiteCentavos: number }): Promise<string[]> {
-    const { antesDe, dias } = filtro;
-    const limite = (filtro.limiteCentavos / 100).toFixed(2);
-    const { rows } = await transaccionEnCurso().execute<{ dia: string }>(sql`
-      select serie.dia::date::text as dia
-      from generate_series(${antesDe}::date - ${dias}::integer, ${antesDe}::date - 1, interval '1 day') as serie(dia)
-      where exists (select 1
-        from cuentas_por_cobrar.ventas_del_dia_sin_factura(serie.dia::date, ${limite}::numeric) v
-        where v.entra and v.marcada)
-      order by serie.dia desc`);
-    return rows.map(({ dia }) => dia);
+  async deVariosDias(dias: readonly DiaConSuLimite[]): Promise<(FilaDelDia & { dia: string })[]> {
+    if (dias.length === 0) return [];
+    const fechas = sql.param(dias.map(({ dia }) => dia));
+    const limites = sql.param(dias.map(({ limiteCentavos }) => (limiteCentavos / 100).toFixed(2)));
+    const { rows } = await transaccionEnCurso().execute<FilaDeUnDia & { dia: string }>(sql`
+      select pedido.dia::text as dia, v.venta_id, v.numero, v.caja_id, v.caja, v.localidad_id, v.total_centavos,
+        v.entra, v.marcada, v.visible
+      from unnest(${fechas}::date[], ${limites}::numeric[]) as pedido(dia, limite)
+      cross join lateral cuentas_por_cobrar.ventas_del_dia_sin_factura(pedido.dia, pedido.limite) v`);
+    return rows.map(({ dia, ...fila }) => ({ dia, ...aFilaDelDia(fila) }));
   }
 
   async paraLigar(ventaIds: readonly string[]): Promise<VentaParaLigar[]> {

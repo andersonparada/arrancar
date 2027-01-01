@@ -114,8 +114,8 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
     return false;
   }
 
-  async estaEnUnaFacturaDelDia(): Promise<boolean> {
-    return false;
+  async montoEnFacturaDelDia(): Promise<number | null> {
+    return null;
   }
 
   async estaRegularizada(ventaId: string): Promise<boolean> {

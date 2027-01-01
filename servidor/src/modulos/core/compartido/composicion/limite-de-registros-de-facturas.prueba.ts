@@ -4,6 +4,12 @@ import { limiteDeRegistrosDeFacturas, REGISTROS_SIN_GUARDAR_POR_MINUTO } from '.
 
 const limiteNuevo = () => limiteDeRegistrosDeFacturas({ server: {} } as unknown as FastifyInstance);
 
+type Limite = ReturnType<typeof limiteNuevo>;
+
+const apartarVarios = async (limite: Limite, cuantos: number): Promise<void> => {
+  for (let i = 0; i < cuantos; i += 1) await limite.apartar(solicitud());
+};
+
 /** Lo que el límite lee de una solicitud ya protegida. */
 const solicitud = () =>
   ({
@@ -27,7 +33,7 @@ describe('el límite de registros de facturas sin guardar', () => {
     const lenta = solicitud();
     await limite.contar(lenta);
     vi.setSystemTime(Date.now() + 61_000);
-    limite.sumar(solicitud(), REGISTROS_SIN_GUARDAR_POR_MINUTO - 1);
+    await apartarVarios(limite, REGISTROS_SIN_GUARDAR_POR_MINUTO - 1);
     await limite.contar(solicitud());
 
     await limite.descontar(lenta, guardada, null);
@@ -37,12 +43,21 @@ describe('el límite de registros de facturas sin guardar', () => {
 
   it('lo guardado se descuenta', async () => {
     const limite = limiteNuevo();
-    limite.sumar(solicitud(), REGISTROS_SIN_GUARDAR_POR_MINUTO - 1);
+    await apartarVarios(limite, REGISTROS_SIN_GUARDAR_POR_MINUTO - 1);
     const una = solicitud();
     await limite.contar(una);
 
     await limite.descontar(una, guardada, null);
 
     await expect(limite.exigirCupo(solicitud())).resolves.toBeUndefined();
+  });
+
+  it('lo apartado a la vez comparte el cupo: solo pasan los que caben', async () => {
+    const limite = limiteNuevo();
+
+    const intentos = Array.from({ length: REGISTROS_SIN_GUARDAR_POR_MINUTO + 20 }, () => limite.apartar(solicitud()));
+    const resultados = await Promise.allSettled(intentos);
+
+    expect(resultados.filter(({ status }) => status === 'fulfilled')).toHaveLength(REGISTROS_SIN_GUARDAR_POR_MINUTO);
   });
 });

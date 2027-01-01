@@ -42,7 +42,7 @@ const DE_VENTAS: DefinicionDeReporte[] = [
   ventas({
     clave: 'ventas-de-control',
     titulo: 'Ventas de control',
-    descripcion: 'Las ventas sin factura: motivo, antigüedad y si ya se regularizaron.',
+    descripcion: 'Las ventas hechas sin factura: motivo, días que llevan y si ya la tienen.',
     campos: [...DE_LA_VENTA, 'estado'],
     permisos: [VER_VENTAS, 'reportes-de-ventas.ver-control'],
   }),

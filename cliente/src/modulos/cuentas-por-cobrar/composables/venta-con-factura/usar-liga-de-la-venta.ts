@@ -57,6 +57,8 @@ async function ligar(partes: Partes, respuesta: RespuestaSobreLasVentas): Promis
 /** Las ventas sin factura del cliente elegido, para avisarlo antes de que escriba los renglones. */
 function usarVentasDelCliente(partes: Partes) {
   const cuantas = ref(0);
+  /** Alguna, del cliente o sin cliente, puede ser la de esta factura. */
+  const hayAlguna = ref(false);
   /** Solo vale la respuesta de la última búsqueda. */
   let ultima = 0;
   watch(
@@ -64,13 +66,15 @@ function usarVentasDelCliente(partes: Partes) {
     async ([clienteId, fecha]) => {
       const propia = ++ultima;
       cuantas.value = 0;
+      hayAlguna.value = false;
       if (!clienteId || !fecha) return;
       const halladas = await apiLigas.porLigar(clienteId, fecha).catch(() => null);
       if (!halladas || propia !== ultima) return;
       cuantas.value = halladas.delCliente ?? 0;
+      hayAlguna.value = halladas.ventas.length > 0;
     },
   );
-  return cuantas;
+  return { cuantas, hayAlguna };
 }
 
 /** «Es otra venta» se contestó sobre esos datos: si cambian, se vuelve a preguntar. */
@@ -99,13 +103,15 @@ export function usarLigaDeLaVenta(partes: Partes) {
   });
   partes.enlace.preguntar = (halladas) => pregunta.preguntar(halladas, facturaQuePregunta(partes.factura()));
   olvidarLoContestado(partes);
+  const delCliente = usarVentasDelCliente(partes);
   const falta = computed(() => {
     const mensaje = faltaParaElegirVentas(partes.factura(), partes.donde().cajaId);
     return mensaje && `${mensaje} Para elegirlas no hace falta llenar renglones ni pago.`;
   });
   return {
     pregunta,
-    ventasDelCliente: usarVentasDelCliente(partes),
+    ventasDelCliente: delCliente.cuantas,
+    puedeEstarAnotada: delCliente.hayAlguna,
     falta,
     elegir: () => pregunta.elegir(facturaQuePregunta(partes.factura())),
   };

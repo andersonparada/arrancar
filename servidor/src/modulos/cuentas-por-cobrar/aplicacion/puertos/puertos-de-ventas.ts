@@ -167,7 +167,7 @@ export interface RepositorioDeVentas {
   /** Si la venta ya forma parte de una regularización vigente. */
   estaRegularizada(ventaId: string): Promise<boolean>;
   /** Si la cubre la factura del día: a diferencia de las demás ligadas, admite devoluciones (D1-i). */
-  estaEnUnaFacturaDelDia(ventaId: string): Promise<boolean>;
+  montoEnFacturaDelDia(ventaId: string): Promise<number | null>;
   /** «A-123»: la factura del libro ligada con la venta; nulo si no tiene. */
   facturaQueLaCubre(ventaId: string): Promise<string | null>;
   estaRechazadaPorLaSat(ventaId: string): Promise<boolean>;

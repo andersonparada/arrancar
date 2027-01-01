@@ -77,9 +77,11 @@ describe('sin Ventas y cobros', () => {
       const sinPreguntar = await e.dueno.post(LIBRO, facturaDeUnQuintal(e, conceptoId));
       const anular = await anularFactura(e, ligada.documentoId);
 
-      expect(lista.cuerpo.ventas ?? []).toEqual([]);
-      expect(conSi.estado, JSON.stringify(conSi.cuerpo)).toBeGreaterThanOrEqual(400);
-      expect(conSi.estado).toBeLessThan(500);
+      expect([lista.estado, lista.cuerpo.ventas], JSON.stringify(lista.cuerpo)).toEqual([200, []]);
+      expect([conSi.estado, conSi.cuerpo.error?.codigo], JSON.stringify(conSi.cuerpo)).toEqual([
+        422,
+        'modulo_no_disponible',
+      ]);
       expect(sinPreguntar.estado, JSON.stringify(sinPreguntar.cuerpo)).toBe(201);
       expect(anular.cuerpo.error.mensaje, JSON.stringify(anular.cuerpo)).toContain('Active Ventas y cobros');
     });
