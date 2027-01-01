@@ -16,10 +16,11 @@ import { fechaParaMover } from './fecha-del-dinero.js';
 export async function prepararSalidaDeCompra(
   dependencias: DependenciasDeCompras,
   operador: Operador,
-  { fecha: real, montoCentavos, reemplazaAPagoId, apartadoCentavos }: RevisionDeSalidaParaCompra,
+  pedido: RevisionDeSalidaParaCompra,
 ): Promise<DineroMovidoPorCompra & { fecha: string }> {
+  const { fecha: real, montoCentavos, reemplazaAPagoId, apartadoCentavos } = pedido;
   await exigirPermisoDeSacar(dependencias.permisosDeUsuario, operador);
-  const { fecha, hoy, causa } = await fechaParaMover(dependencias, operador, real);
+  const { fecha, hoy, causa } = await fechaParaMover(dependencias, operador, pedido);
   const menor = await dependencias.dinero.menorSaldo(fecha, hoy, reemplazaAPagoId);
   if (montoCentavos + apartadoCentavos > menor) throw new EfectivoGuardadoInsuficiente();
   const ajustes = await dependencias.ajustesDeConteo.desde(real);

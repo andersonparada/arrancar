@@ -8,6 +8,7 @@ import type { ModulosDelPago, PagoGuardado } from '../../puertos/puertos-de-pago
 import type { RepositorioDePagos } from '../../puertos/puertos-de-pagos.js';
 import type { AnotadorDePagos, PagoAnotado } from './anotador-de-pagos.js';
 import { exigirMotivo, pagoVigenteBloqueado } from './pago-vigente.js';
+import type { DineroDeshecho, EfectivoDelPago } from './efectivo-del-pago.js';
 import type { QuitadorDePagos } from './quitador-de-pagos.js';
 import { reversionesDeLoAbsorbido } from './retencion-absorbida.js';
 
@@ -19,6 +20,7 @@ interface Dependencias {
   reloj: Reloj;
   publicadorEventos: PublicadorEventos;
   modulosDelPago: ModulosDelPago;
+  efectivo: EfectivoDelPago;
 }
 
 export interface PeticionDeCorregir {
@@ -40,19 +42,35 @@ export class CorregirPago {
       const motivo = exigirMotivo(peticion.motivo);
       const pago = await pagoVigenteBloqueado(pagos, peticion.pagoId);
       await this.exigirSalidaAManoAnulada(operador, pago, peticion);
-      const deLaBaja = await quitador.quitar(operador, { pago, motivo, accion: 'corregir' });
-      const anotado = await this.anotarDeNuevo(operador, pago, peticion.datos);
+      await this.tomarTurno(operador, pago, peticion.datos);
+      const fechaDelReemplazo = await this.fechaDelReemplazo(operador, pago, peticion.datos);
+      const baja = { pago, motivo, accion: 'corregir' as const, fechaDelReemplazo };
+      const deLaBaja = await quitador.quitar(operador, baja);
+      const anotado = await this.anotarDeNuevo(operador, { pago, datos: peticion.datos, deLaBaja });
       await this.revertirLoAbsorbido(operador, anotado.pagoId);
-      return { ...anotado, avisos: [...deLaBaja, ...anotado.avisos] };
+      return { ...anotado, avisos: [...deLaBaja.avisos, ...anotado.avisos] };
     });
   }
 
-  private anotarDeNuevo(operador: Operador, pago: PagoGuardado, datos: DatosDelPago): Promise<PagoAnotado> {
+  private async tomarTurno(operador: Operador, pago: PagoGuardado, { forma }: DatosDelPago): Promise<void> {
+    if (pago.conMovimientoGuardado || forma === 'efectivo') await this.dependencias.efectivo.tomarTurno(operador);
+  }
+
+  private async fechaDelReemplazo(operador: Operador, pago: PagoGuardado, datos: DatosDelPago) {
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    return this.dependencias.efectivo.fechaDelReemplazo(operador, { pago, datos, hoy });
+  }
+
+  private anotarDeNuevo(
+    operador: Operador,
+    { pago, datos, deLaBaja }: { pago: PagoGuardado; datos: DatosDelPago; deLaBaja: DineroDeshecho },
+  ): Promise<PagoAnotado> {
     const { documentoId, sentido, id: corrigeAId, monto, retencionNoPracticada, tratoDeLaRetencion } = pago;
     return this.dependencias.anotador.anotar(operador, {
       ...{ documentoId, sentido, corrigeAId, notaId: pago.notaId ?? undefined, datos },
       corregido: { monto, retencionNoPracticada, tratoDeLaRetencion },
       movimientoYaElegido: datos.movimientoBancarioId === pago.movimientoBancarioId,
+      causaDeHoy: deLaBaja.causaDeHoy,
     });
   }
 

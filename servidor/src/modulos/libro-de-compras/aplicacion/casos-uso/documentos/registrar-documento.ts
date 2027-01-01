@@ -67,6 +67,7 @@ export class RegistrarDocumento {
   async ejecutar(operador: Operador, peticion: PeticionDeRegistro): Promise<DocumentoConAvisosDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     const { documento, avisos } = await unidadDeTrabajo.ejecutar(operador, async () => {
+      await this.dependencias.pagos?.tomarTurnoDelDinero(operador, peticion.solicitud);
       const preparado = await this.preparador.preparar(operador, peticion.solicitud, {
         bloquearFactura: true,
         puedeAjustarRetenciones: peticion.puedeAjustarRetenciones,

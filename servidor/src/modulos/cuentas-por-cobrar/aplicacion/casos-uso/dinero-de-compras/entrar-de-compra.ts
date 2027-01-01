@@ -26,8 +26,9 @@ export class EntrarDeCompra extends CasoDeUsoConFuncion<EntradaPorCompra, Dinero
     const { permisosDeUsuario, ajustesDeConteo } = this.dependencias;
     await exigirPermisoDeSacar(permisosDeUsuario, operador);
     const avisos = avisosDelDineroRecibido(pedido.fecha, await ajustesDeConteo.desde(pedido.fecha));
-    const { fecha, causa } = await fechaParaMover(this.dependencias, operador, pedido.fecha);
-    await this.anotar(operador, { ...pedido, fecha });
+    const { fecha, causa } = await fechaParaMover(this.dependencias, operador, pedido);
+    const { causaDeHoy: _causa, ...datos } = pedido;
+    await this.anotar(operador, { ...datos, fecha });
     return { causa, faltanteAjustado: false, avisos };
   }
 

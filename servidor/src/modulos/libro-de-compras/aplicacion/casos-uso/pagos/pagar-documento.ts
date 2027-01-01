@@ -3,6 +3,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import type { SentidoDelPago } from '../../../dominio/pago-de-documento.js';
 import type { DatosDelPago } from '../../../dominio/solicitud-de-pago.js';
 import type { AnotadorDePagos, PagoAnotado } from './anotador-de-pagos.js';
+import type { EfectivoDelPago } from './efectivo-del-pago.js';
 
 export interface PeticionDePagar {
   documentoId: string;
@@ -11,12 +12,20 @@ export interface PeticionDePagar {
   sentido: SentidoDelPago;
 }
 
+interface Dependencias {
+  unidadDeTrabajo: UnidadDeTrabajo;
+  anotador: AnotadorDePagos;
+  efectivo: EfectivoDelPago;
+}
+
 export class PagarDocumento {
-  constructor(private readonly dependencias: { unidadDeTrabajo: UnidadDeTrabajo; anotador: AnotadorDePagos }) {}
+  constructor(private readonly dependencias: Dependencias) {}
 
   ejecutar(operador: Operador, peticion: PeticionDePagar): Promise<PagoAnotado> {
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
-      this.dependencias.anotador.anotar(operador, peticion),
-    );
+    const { unidadDeTrabajo, anotador, efectivo } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      if (peticion.datos.forma === 'efectivo') await efectivo.tomarTurno(operador);
+      return anotador.anotar(operador, peticion);
+    });
   }
 }

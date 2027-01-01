@@ -13,11 +13,13 @@ import {
   registrarProveedor,
   RUTA_DOCUMENTOS,
 } from './soporte/escenario-de-documentos.js';
+import { guardadoAl } from './soporte/escenario-de-dinero-guardado.js';
 import {
   bien,
   ComprasConLoGuardado,
   conceptoDeGasto,
   EFECTIVO,
+  entradaDe,
   PAGOS,
   salidaDe,
   PAGADA,
@@ -79,6 +81,10 @@ describe('con cajas de turno además del dinero guardado', () => {
 });
 
 describe('las fechas', () => {
+  const guardadoEl = async (fecha: string) => Number((await guardadoAl(c.g, fecha)).efectivo);
+  const corregir = (pagoId: string, fecha: string) =>
+    c.g.dueno.post(`${PAGOS}/${pagoId}/corregir`, { datos: { ...EFECTIVO, fecha }, motivo: 'Era otro día' });
+
   it('lo pagado el día del conteo o antes queda con su día; la salida de un día contado, con hoy', async () => {
     await c.irA('2027-01-12');
     const conteo = await bien(c.g.dueno.post(CONTEOS, { efectivo: (await c.guardado()).toFixed(2) }));
@@ -98,6 +104,51 @@ describe('las fechas', () => {
     const delCatorce = await c.registrar({ fecha: '2027-01-14' });
     await bien(c.quitar(delCatorce.pagoId));
     expect(await salidaDe(delCatorce.pagoId)).toMatchObject({ anulacion: '2027-01-14' });
+  });
+
+  it('corregir un pago ya contado mueve las dos fechas a hoy: el dinero no sale dos veces', async () => {
+    const antes = { el13: await guardadoEl('2027-01-13'), el14: await guardadoEl('2027-01-14') };
+    const { pagoId } = await c.registrar({ fecha: '2027-01-12' });
+
+    const corregido = await bien(corregir(pagoId, '2027-01-13'));
+
+    expect(await salidaDe(pagoId)).toMatchObject({ fecha: '2027-01-12', anulacion: '2027-01-15' });
+    expect(await salidaDe(corregido.pagoId)).toMatchObject({ fecha: '2027-01-15', estado: 'vigente' });
+    expect(corregido.avisos.join(' ')).toContain(
+      'La factura queda pagada el 13 de enero y la salida, con fecha de hoy.',
+    );
+    expect({ el13: await guardadoEl('2027-01-13'), el14: await guardadoEl('2027-01-14') }).toEqual({
+      el13: antes.el13 - 1_120,
+      el14: antes.el14 - 1_120,
+    });
+    await bien(c.quitar(corregido.pagoId));
+  });
+
+  it('sin conteo desde la menor, cada una lleva su fecha', async () => {
+    const { pagoId } = await c.registrar({ fecha: '2027-01-14' });
+
+    const corregido = await bien(corregir(pagoId, '2027-01-13'));
+
+    expect(await salidaDe(pagoId)).toMatchObject({ anulacion: '2027-01-14' });
+    expect(await salidaDe(corregido.pagoId)).toMatchObject({ fecha: '2027-01-13' });
+    await bien(c.quitar(corregido.pagoId));
+  });
+
+  it('corregir una devolución ya contada tampoco la mete dos veces', async () => {
+    const { id } = await c.registrar({ fecha: '2027-01-12' });
+    const devolucion = { ...EFECTIVO, fecha: '2027-01-12' };
+    await bien(c.nota(id, '336.00', { respuesta: 'devuelto', devolucion }));
+    const [entrada] = await entradaDe(id);
+    const el14 = await guardadoEl('2027-01-14');
+
+    await bien(corregir(entrada!.pago, '2027-01-13'));
+
+    const entradas = await entradaDe(id);
+    expect(entradas.map(({ fecha, anulacion }) => [fecha, anulacion]).sort()).toEqual([
+      ['2027-01-12', '2027-01-15'],
+      ['2027-01-15', null],
+    ]);
+    expect(await guardadoEl('2027-01-14')).toBe(el14);
   });
 
   it('con enero cerrado el pago queda en enero y la salida, en febrero, con la puente en cero', async () => {

@@ -27,3 +27,14 @@ export function fechaDeLaReversa({ fecha, hoy, ultimoConteo, mesAbierto }: DiaPo
   const contado = ultimoConteo !== null && ultimoConteo >= fecha;
   return contado || !mesAbierto ? hoy : fecha;
 }
+
+/**
+ * Al corregir, la reversa y el movimiento nuevo se deciden juntos: cada uno lleva su fecha si nadie contó desde la menor
+ * de las dos (inclusive) y los dos meses siguen abiertos; si no, los dos van con la de hoy. Por separado, el dinero
+ * saldría dos veces entre una fecha y la otra.
+ */
+export function causaDeHoyAlCorregir(dias: readonly Omit<DiaPorRevisar, 'hoy'>[]): CausaDeFechaDeHoy | null {
+  const contado = dias.some(({ fecha, ultimoConteo }) => ultimoConteo !== null && ultimoConteo >= fecha);
+  if (contado) return 'dia_contado';
+  return dias.every(({ mesAbierto }) => mesAbierto) ? null : 'mes_cerrado';
+}

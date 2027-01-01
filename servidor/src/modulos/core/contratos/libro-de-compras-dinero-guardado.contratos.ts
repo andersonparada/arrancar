@@ -18,6 +18,8 @@ export interface SalidaParaCompra {
   motivo: string;
   /** Al corregir: el pago anterior, cuya salida no cuenta para el saldo. */
   reemplazaAPagoId?: string | undefined;
+  /** Al corregir: la reversa del anterior fue a hoy, así que esta salida también. */
+  causaDeHoy?: CausaDeFechaDeHoy | null | undefined;
 }
 
 /** La vista previa: lo que las filas anteriores de una tanda ya tomaron. */
@@ -41,14 +43,20 @@ export interface EntradaPorCompra {
   fecha: string;
   montoCentavos: number;
   motivo: string;
+  /** Al corregir: la reversa de la anterior fue a hoy, así que esta entrada también. */
+  causaDeHoy?: CausaDeFechaDeHoy | null | undefined;
 }
 
 export interface ReversaDePagoDeCompra {
   pagoDeCompraId: string;
   motivo: string;
+  /** Al corregir: el día real del pago nuevo que también moverá el dinero. */
+  fechaDelReemplazo?: string | undefined;
 }
 
-export interface ReversaDeSalidaDeCompra {
+export interface ReversaDeMovimientoDeCompra {
+  /** Al corregir: las dos fechas van juntas a hoy; el movimiento nuevo recibe esta causa. */
+  causaDeHoy: CausaDeFechaDeHoy | null;
   /** Hay un sobrante ajustado desde el día de la salida. */
   sobranteAjustado: boolean;
 }
@@ -63,9 +71,12 @@ declare module './mediador.contratos.js' {
       datos: RevisionDeSalidaParaCompra;
       respuesta: DineroMovidoPorCompra;
     };
-    'cuentas-por-cobrar.devolver_de_compra': { datos: ReversaDePagoDeCompra; respuesta: ReversaDeSalidaDeCompra };
+    'cuentas-por-cobrar.devolver_de_compra': { datos: ReversaDePagoDeCompra; respuesta: ReversaDeMovimientoDeCompra };
     'cuentas-por-cobrar.entrar_de_compra': { datos: EntradaPorCompra; respuesta: DineroMovidoPorCompra };
-    'cuentas-por-cobrar.anular_entrada_de_compra': { datos: ReversaDePagoDeCompra; respuesta: void };
+    'cuentas-por-cobrar.anular_entrada_de_compra': {
+      datos: ReversaDePagoDeCompra;
+      respuesta: ReversaDeMovimientoDeCompra;
+    };
   }
 }
 

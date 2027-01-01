@@ -4,7 +4,7 @@ import type {
   EntradaPorCompra,
   GuardadoDeLaEmpresa,
   ReversaDePagoDeCompra,
-  ReversaDeSalidaDeCompra,
+  ReversaDeMovimientoDeCompra,
   RevisionDeSalidaParaCompra,
   SalidaParaCompra,
 } from '../../../core/contratos/libro-de-compras-dinero-guardado.contratos.js';
@@ -14,9 +14,16 @@ export interface DineroGuardadoDeVentas {
   estadoDe(operador: Operador, fecha: string): Promise<GuardadoDeLaEmpresa | null>;
   sacar(operador: Operador, pedido: SalidaParaCompra): Promise<DineroMovidoPorCompra>;
   revisarSalida(operador: Operador, pedido: RevisionDeSalidaParaCompra): Promise<DineroMovidoPorCompra>;
-  devolver(operador: Operador, pedido: ReversaDePagoDeCompra): Promise<ReversaDeSalidaDeCompra>;
+  devolver(operador: Operador, pedido: ReversaDePagoDeCompra): Promise<ReversaDeMovimientoDeCompra>;
   entrar(operador: Operador, pedido: EntradaPorCompra): Promise<DineroMovidoPorCompra>;
-  anularEntrada(operador: Operador, pedido: ReversaDePagoDeCompra): Promise<void>;
+  anularEntrada(operador: Operador, pedido: ReversaDePagoDeCompra): Promise<ReversaDeMovimientoDeCompra>;
+  /** Toma el candado del dinero hasta que termine la transacción. */
+  tomarTurno(operador: Operador): Promise<void>;
+}
+
+/** Desde cuándo lleva la empresa su contabilidad; `null` si no la lleva o no ha empezado. */
+export interface InicioDeLaContabilidad {
+  fecha(operador: Operador): Promise<string | null>;
 }
 
 /** Los permisos de otro módulo que un pago necesita además del de su ruta. */

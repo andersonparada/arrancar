@@ -50,6 +50,8 @@ export interface PeticionDePago {
   apartadoDelMovimiento?: number;
   /** Al ensayar una tanda: lo que las filas anteriores ya sacan del dinero guardado. */
   apartadoDelGuardado?: number;
+  /** Al corregir: la reversa del pago anterior fue a hoy, y el dinero del nuevo va igual. */
+  causaDeHoy?: EfectivoPorMover['causaDeHoy'];
   /** El movimiento ya lo eligió alguien que puede ver Bancos (confirmar la bandeja, corregir sin cambiarlo). */
   movimientoYaElegido?: boolean;
 }
@@ -176,6 +178,6 @@ const avisosDe = (banco: { aviso: string | null } | null): string[] => (banco?.a
 function porMover(peticion: PeticionDePago, { nuevo, documento, tipoDePersona }: Preparado): EfectivoPorMover {
   const { sentido, fecha, monto: montoCentavos } = nuevo;
   const como = peticion.aclaracion || peticion.corrigeAId ? 'cambiar' : 'registrar';
-  const reemplazaAPagoId = peticion.corrigeAId;
-  return { sentido, documento, fecha, montoCentavos, como, tipoDePersona, reemplazaAPagoId };
+  const { corrigeAId: reemplazaAPagoId, causaDeHoy } = peticion;
+  return { sentido, documento, fecha, montoCentavos, como, tipoDePersona, reemplazaAPagoId, causaDeHoy };
 }

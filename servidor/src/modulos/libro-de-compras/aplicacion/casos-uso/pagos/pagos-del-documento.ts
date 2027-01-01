@@ -10,6 +10,7 @@ import {
 import type { RespuestaDePago, RespuestaDelDinero } from '../../../dominio/solicitud-de-pago.js';
 import type { PagoGuardado, RepositorioDePagos } from '../../puertos/puertos-de-pagos.js';
 import type { AnotadorDePagos } from './anotador-de-pagos.js';
+import type { EfectivoDelPago } from './efectivo-del-pago.js';
 import type { QuitadorDePagos } from './quitador-de-pagos.js';
 import { reversionesDeLoAbsorbido } from './retencion-absorbida.js';
 
@@ -19,6 +20,7 @@ interface Dependencias {
   quitador: QuitadorDePagos;
   reloj: Reloj;
   publicadorEventos: PublicadorEventos;
+  efectivo: EfectivoDelPago;
 }
 
 export interface DocumentoRecienGuardado {
@@ -38,9 +40,27 @@ export interface DocumentoPorAnular {
   dinero: RespuestaDelDinero | null;
 }
 
+/** «Nunca se pagó» cuenta: puede devolver la salida de los pagos que se quitan. */
+function moveriaEfectivo(pago?: RespuestaDePago | null, dinero?: RespuestaDelDinero | null): boolean {
+  if (pago?.situacion === 'pagada' && pago.forma === 'efectivo') return true;
+  if (dinero?.respuesta === 'devuelto') return dinero.devolucion.forma === 'efectivo';
+  return dinero?.respuesta === 'nunca_se_pago';
+}
+
 /** Lo que el registro, la anulación y la eliminación de un documento hacen con sus pagos, en su misma transacción. */
 export class PagosDelDocumento {
   constructor(private readonly dependencias: Dependencias) {}
+
+  /**
+   * Al empezar el registro o la anulación, antes de que publiquen nada: el candado del dinero si lo que se contestó lo
+   * puede mover.
+   */
+  async tomarTurnoDelDinero(
+    operador: Operador,
+    { pago, dinero }: { pago?: RespuestaDePago | null; dinero?: RespuestaDelDinero | null },
+  ): Promise<void> {
+    if (moveriaEfectivo(pago, dinero)) await this.dependencias.efectivo.tomarTurno(operador);
+  }
 
   /** @throws FaltaContestarSiSePago, FaltaDecirQuePasoConElDinero. */
   async alRegistrar(operador: Operador, documento: DocumentoRecienGuardado): Promise<string[]> {
@@ -110,7 +130,7 @@ export class PagosDelDocumento {
     const { pagos, quitador } = this.dependencias;
     const avisos: string[] = [];
     for (const pago of await pagos.vigentes(documentoId)) {
-      avisos.push(...(await quitador.quitar(operador, { pago, motivo, accion: 'anular' })));
+      avisos.push(...(await quitador.quitar(operador, { pago, motivo, accion: 'anular' })).avisos);
     }
     return avisos;
   }

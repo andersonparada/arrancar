@@ -25,6 +25,7 @@ function efectivo({ ventas = true, puede = true } = {}) {
     permisos: { tiene: async () => puede },
     modulosDelPago: { activos: async () => ({ bancos: false, ventas }) },
     empresa: { fechaDeInicio: async () => null },
+    contabilidad: { fecha: async () => null },
   });
 }
 
@@ -38,13 +39,13 @@ describe('el efectivo de un pago', () => {
   });
 
   it('con Ventas y cobros apagado no se quita lo que movió el dinero guardado', async () => {
-    await expect(efectivo({ ventas: false }).deshacer(operador, pago, 'Mal')).rejects.toMatchObject({
+    await expect(efectivo({ ventas: false }).deshacer(operador, { pago, motivo: 'Mal' })).rejects.toMatchObject({
       codigo: 'dinero_guardado_no_disponible',
     });
   });
 
   it('una devolución cuyo dinero ya salió no se quita', async () => {
-    await expect(efectivo().deshacer(operador, pago, 'Mal')).rejects.toMatchObject({
+    await expect(efectivo().deshacer(operador, { pago, motivo: 'Mal' })).rejects.toMatchObject({
       codigo: 'devolucion_ya_gastada',
     });
   });

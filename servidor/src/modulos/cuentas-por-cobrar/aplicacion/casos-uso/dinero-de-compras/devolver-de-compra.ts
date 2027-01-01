@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type {
   ReversaDePagoDeCompra,
-  ReversaDeSalidaDeCompra,
+  ReversaDeMovimientoDeCompra,
 } from '../../../../core/contratos/libro-de-compras-dinero-guardado.contratos.js';
 import { SalidaDelPagoNoCoincide } from '../../../dominio/salidas/errores-de-salidas.js';
 import type { DependenciasDeCompras } from '../../apoyo/compras/dependencias-de-entradas.js';
@@ -14,7 +14,7 @@ import { bajandoElDinero, CasoDeUsoConFuncion, segunLaOperacion } from '../../gu
  * El Libro de compras quitó o corrigió un pago: su salida se anula y el dinero vuelve a estar guardado, con la fecha
  * original si nadie ha contado desde ese día. No pide permiso propio: basta el de quitar el pago.
  */
-export class DevolverDeCompra extends CasoDeUsoConFuncion<ReversaDePagoDeCompra, ReversaDeSalidaDeCompra> {
+export class DevolverDeCompra extends CasoDeUsoConFuncion<ReversaDePagoDeCompra, ReversaDeMovimientoDeCompra> {
   readonly requisito = bajandoElDinero(segunLaOperacion('Anular una salida no pide ninguna función'));
 
   constructor(private readonly dependencias: DependenciasDeCompras) {
@@ -22,13 +22,14 @@ export class DevolverDeCompra extends CasoDeUsoConFuncion<ReversaDePagoDeCompra,
   }
 
   /** @throws SalidaDelPagoNoCoincide, MesDeSalidaCerrado */
-  protected async correr(operador: Operador, pedido: ReversaDePagoDeCompra): Promise<ReversaDeSalidaDeCompra> {
+  protected async correr(operador: Operador, pedido: ReversaDePagoDeCompra): Promise<ReversaDeMovimientoDeCompra> {
     const salida = await this.dependencias.salidas.bloquearVigenteDeCompra(pedido.pagoDeCompraId);
     if (!salida) throw new SalidaDelPagoNoCoincide();
-    const { fecha } = await fechaParaRevertir(this.dependencias, operador, salida.fecha);
+    const dias = { original: salida.fecha, reemplazo: pedido.fechaDelReemplazo };
+    const { fecha, causaDeHoy } = await fechaParaRevertir(this.dependencias, operador, dias);
     const motivo = motivoRotulado('Anulado desde el Libro de compras', pedido.motivo);
     await anularLaSalida(this.dependencias, operador, { salida, motivo, fecha });
     const ajustes = await this.dependencias.ajustesDeConteo.desde(salida.fecha);
-    return { sobranteAjustado: ajustes.some(({ tipo }) => tipo === 'sobrante') };
+    return { causaDeHoy, sobranteAjustado: ajustes.some(({ tipo }) => tipo === 'sobrante') };
   }
 }

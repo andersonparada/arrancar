@@ -7,6 +7,7 @@ const caso = (cambios: Partial<EfectivoPorDecidir> = {}, lleva = true, cajas = f
   origen: null,
   fecha: '2027-01-11',
   fechaDeInicio: '2027-01-01',
+  fechaDeInicioContable: null,
   estado: { llevaDineroGuardado: lleva, conCajasDeTurno: cajas },
   ...cambios,
 });
@@ -16,6 +17,17 @@ describe('si el efectivo de un pago mueve el dinero guardado', () => {
     expect(decidirElEfectivo(caso()).mueve).toBe(true);
     expect(decidirElEfectivo(caso({}, false)).mueve).toBe(false);
     expect(decidirElEfectivo(caso({ fecha: '2026-12-31' }))).toEqual({ mueve: false, avisos: [] });
+  });
+
+  it('lo de antes de la contabilidad, si empezó después que la empresa, no mueve nada y lo dice', () => {
+    const tarde = { fechaDeInicioContable: '2027-01-12' };
+
+    expect(decidirElEfectivo(caso(tarde))).toMatchObject({
+      mueve: false,
+      avisos: [expect.stringContaining('Se pagó antes')],
+    });
+    expect(decidirElEfectivo(caso({ ...tarde, sentido: 'devolucion' })).mueve).toBe(false);
+    expect(decidirElEfectivo(caso({ ...tarde, fecha: '2027-01-12' })).mueve).toBe(true);
   });
 
   it('con cajas de turno además, hay que decir de dónde salió', () => {

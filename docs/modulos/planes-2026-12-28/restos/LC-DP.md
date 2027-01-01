@@ -78,6 +78,16 @@ escribieron). Lo marcado «ESCALA» no se programa.
   cheque o la transferencia y vuelva…», con el enlace «Ir a anotarlo». **Revisa el representante.**
 - La compra de inventario (la leche) no necesitó código: la ficha ofrece «Recibirla en la bodega».
 
+### Correcciones de la revisión de LC-DP-9
+
+- Lo pagado o devuelto antes del inicio **de la contabilidad** (aunque la empresa ya llevara dinero guardado) no mueve el
+  dinero: se decide con la fecha del pago y se avisa.
+- Al corregir un pago o una devolución que movió el dinero guardado por otro que también lo mueve, las dos fechas se
+  deciden juntas, como en Planilla: sin conteo desde la menor (inclusive) y con los meses abiertos, cada una la suya; si
+  no, las dos con la de hoy.
+- Registrar, anular, «Ya se pagó», aclarar, corregir y quitar toman el candado del dinero guardado al empezar, antes de
+  publicar a Contabilidad (y antes del de bancarización), en el mismo orden que Ventas y cobros.
+
 ### Pendientes de LC-DP-B
 
 - En el navegador (390 px, oscuro) se probaron: registro en efectivo, lista, ficha, reporte, quitar, «Ya se pagó»,

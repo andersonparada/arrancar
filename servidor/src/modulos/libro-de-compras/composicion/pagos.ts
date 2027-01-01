@@ -41,6 +41,7 @@ import {
   DineroGuardadoEnMediador,
   PermisosDelOperadorEnCuenta,
 } from '../infraestructura/dinero-guardado-en-mediador.js';
+import { InicioDeLaContabilidadEnMediador } from '../infraestructura/inicio-de-la-contabilidad-en-mediador.js';
 import { EfectivoDelPago } from '../aplicacion/casos-uso/pagos/efectivo-del-pago.js';
 import { RepositorioDePagosDrizzle } from '../infraestructura/persistencia/repositorio-de-pagos.drizzle.js';
 import { SaldosDeComprasPagadasDrizzle } from '../infraestructura/persistencia/saldos-de-compras-pagadas.drizzle.js';
@@ -67,7 +68,11 @@ export function piezasDePagos() {
   const pagos = new RepositorioDePagosDrizzle();
   const dinero = new DineroGuardadoEnMediador();
   const permisos = new PermisosDelOperadorEnCuenta();
-  const efectivo = new EfectivoDelPago({ dinero, permisos, modulosDelPago, empresa: new DatosDeLaEmpresaEnMediador() });
+  const efectivo = new EfectivoDelPago({
+    ...{ dinero, permisos, modulosDelPago },
+    empresa: new DatosDeLaEmpresaEnMediador(),
+    contabilidad: new InicioDeLaContabilidadEnMediador(),
+  });
   const anotador = new AnotadorDePagos({
     ...comunes,
     ...{ pagos, modulosDelPago, efectivo, permisos },
@@ -76,7 +81,7 @@ export function piezasDePagos() {
     datosFiscalesDeEmpresa: new RepositorioDeDatosFiscalesDeEmpresaDrizzle(),
   });
   const quitador = new QuitadorDePagos({ ...comunes, pagos, efectivo });
-  return { ...comunes, pagos, anotador, quitador, dinero, permisos };
+  return { ...comunes, pagos, anotador, quitador, efectivo, dinero, permisos };
 }
 
 export const pagosDelDocumento = () => new PagosDelDocumento(piezasDePagos());

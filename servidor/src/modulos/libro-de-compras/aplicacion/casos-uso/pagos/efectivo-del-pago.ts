@@ -1,6 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
-import type { DineroMovidoPorCompra } from '../../../../core/contratos/libro-de-compras-dinero-guardado.contratos.js';
+import type {
+  CausaDeFechaDeHoy,
+  DineroMovidoPorCompra,
+  ReversaDePagoDeCompra,
+} from '../../../../core/contratos/libro-de-compras-dinero-guardado.contratos.js';
 import type { DocumentoPagable } from '../../../dominio/calculo-de-pago.js';
 import {
   avisoDeLaReversa,
@@ -12,7 +16,11 @@ import { decidirElEfectivo, type DecisionDelEfectivo } from '../../../dominio/ef
 import * as errores from '../../../dominio/errores-del-dinero-guardado.js';
 import type { PagoDeDocumento, SentidoDelPago } from '../../../dominio/pago-de-documento.js';
 import type { DatosDelPago } from '../../../dominio/solicitud-de-pago.js';
-import type { DineroGuardadoDeVentas, PermisosDelOperador } from '../../puertos/puertos-del-dinero-guardado.js';
+import type {
+  DineroGuardadoDeVentas,
+  InicioDeLaContabilidad,
+  PermisosDelOperador,
+} from '../../puertos/puertos-del-dinero-guardado.js';
 import type { DatosDeLaEmpresaParaDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { ModulosDelPago } from '../../puertos/puertos-de-pagos.js';
 
@@ -33,6 +41,27 @@ export interface EfectivoPorMover {
   tipoDePersona: 'individual' | 'juridica' | null;
   /** El pago que se corrige: su salida no cuenta para el saldo. */
   reemplazaAPagoId?: string | undefined;
+  /** La reversa del pago que se corrige fue a hoy: este movimiento va igual. */
+  causaDeHoy?: CausaDeFechaDeHoy | null | undefined;
+}
+
+/** Lo que dejó deshacer el movimiento de un pago. */
+export interface DineroDeshecho {
+  avisos: string[];
+  causaDeHoy: CausaDeFechaDeHoy | null;
+}
+
+export interface PagoPorDeshacer {
+  pago: PagoDeDocumento;
+  motivo: string;
+  /** Al corregir: el día real del pago nuevo, si también moverá el dinero. */
+  fechaDelReemplazo?: string | undefined;
+}
+
+export interface CorreccionPorPlanear {
+  pago: PagoDeDocumento;
+  datos: DatosDelPago;
+  hoy: string;
 }
 
 interface Dependencias {
@@ -40,13 +69,16 @@ interface Dependencias {
   permisos: PermisosDelOperador;
   modulosDelPago: ModulosDelPago;
   empresa: Pick<DatosDeLaEmpresaParaDocumentos, 'fechaDeInicio'>;
+  contabilidad: InicioDeLaContabilidad;
 }
 
 const facturaDe = ({ serie, numero }: DocumentoPagable) => (serie ? `${serie}-${numero}` : numero);
 
+const fechaEscrita = (fecha: string) => `${diaEscrito(fecha)} de ${fecha.slice(0, 4)}`;
+
 const textosDe = (documento: DocumentoPagable, fecha: string) => ({
   entregadoA: documento.nombreEmisor.slice(0, 150),
-  motivo: `Pago de la factura ${facturaDe(documento)}. Se pagó el ${diaEscrito(fecha)} de ${fecha.slice(0, 4)}.`,
+  motivo: `Pago de la factura ${facturaDe(documento)}. Se pagó el ${fechaEscrita(fecha)}.`,
 });
 
 /** Los rechazos de Ventas y cobros, dichos con las palabras de un pago. */
@@ -70,16 +102,34 @@ export class EfectivoDelPago {
 
   /** @throws FaltaDeDondeSalio, SinPermisoDeSacarElGuardado */
   async planear(operador: Operador, { sentido, datos, fecha }: EfectivoPorPlanear): Promise<DecisionDelEfectivo> {
-    const { dinero, empresa, permisos } = this.dependencias;
+    const { dinero, empresa, contabilidad, permisos } = this.dependencias;
     const estado = datos.forma === 'efectivo' ? await dinero.estadoDe(operador, fecha) : null;
     if (!estado) return { mueve: false, avisos: [] };
     const fechaDeInicio = await empresa.fechaDeInicio(operador);
+    const fechaDeInicioContable = await contabilidad.fecha(operador);
     const origen = datos.origenDelEfectivo ?? null;
-    const decision = decidirElEfectivo({ sentido, origen, fecha, fechaDeInicio, estado });
+    const decision = decidirElEfectivo({ sentido, origen, fecha, fechaDeInicio, fechaDeInicioContable, estado });
     if (decision.mueve && !(await permisos.tiene(operador, PERMISO_DE_SACAR))) {
       throw new errores.SinPermisoDeSacarElGuardado(sentido);
     }
     return decision;
+  }
+
+  /**
+   * Antes de publicar nada a Contabilidad: quien mueve el dinero guardado toma su candado primero y el de contabilizar
+   * después, como las ventas y sus salidas; al revés, dos operaciones a la vez se traban.
+   */
+  async tomarTurno(operador: Operador): Promise<void> {
+    const { dinero, modulosDelPago } = this.dependencias;
+    if ((await modulosDelPago.activos(operador)).ventas) await dinero.tomarTurno(operador);
+  }
+
+  /** El día real del pago que reemplaza a otro, si los dos mueven el dinero guardado: sus fechas se deciden juntas. */
+  async fechaDelReemplazo(operador: Operador, { pago, datos, hoy }: CorreccionPorPlanear): Promise<string | undefined> {
+    const { sentido } = pago;
+    const fecha = datos.fecha ?? (sentido === 'devolucion' ? hoy : null);
+    if (!pago.conMovimientoGuardado || fecha === null) return undefined;
+    return (await this.planear(operador, { sentido, datos, fecha })).mueve ? fecha : undefined;
   }
 
   /** Saca o mete el dinero del pago ya guardado. @returns los avisos. */
@@ -104,32 +154,34 @@ export class EfectivoDelPago {
   private ordenar(
     operador: Operador,
     pagoDeCompraId: string,
-    { sentido, documento, fecha, montoCentavos, reemplazaAPagoId }: EfectivoPorMover,
+    { sentido, documento, fecha, montoCentavos, reemplazaAPagoId, causaDeHoy }: EfectivoPorMover,
   ): Promise<DineroMovidoPorCompra> {
     const { dinero } = this.dependencias;
-    const comun = { pagoDeCompraId, fecha, montoCentavos };
+    const comun = { pagoDeCompraId, fecha, montoCentavos, causaDeHoy };
     if (sentido === 'devolucion') {
-      const motivo = `Devolución de la factura ${facturaDe(documento)}.`;
+      const motivo = `Devolución de la factura ${facturaDe(documento)}. Se devolvió el ${fechaEscrita(fecha)}.`;
       return dinero.entrar(operador, { ...comun, motivo });
     }
     return dinero.sacar(operador, { ...comun, ...textosDe(documento, fecha), reemplazaAPagoId });
   }
 
   /**
-   * Deshace la salida o la entrada que el sistema hizo por un pago que se quita. @returns los avisos.
+   * Deshace la salida o la entrada que el sistema hizo por un pago que se quita.
    * @throws DineroGuardadoNoDisponible, DevolucionYaGastada, MesDeHoyCerrado
    */
-  async deshacer(operador: Operador, pago: PagoDeDocumento, motivo: string): Promise<string[]> {
-    const { dinero, modulosDelPago } = this.dependencias;
+  async deshacer(operador: Operador, { pago, motivo, fechaDelReemplazo }: PagoPorDeshacer): Promise<DineroDeshecho> {
+    const { modulosDelPago } = this.dependencias;
     if (!(await modulosDelPago.activos(operador)).ventas) throw new errores.DineroGuardadoNoDisponible();
-    const pedido = { pagoDeCompraId: pago.id, motivo };
+    const pedido = { pagoDeCompraId: pago.id, motivo, fechaDelReemplazo };
+    const { causaDeHoy, sobranteAjustado } = await this.reversar(operador, pago.sentido, pedido);
     const vuelve = avisoDeLaReversa(pago.sentido, pago.monto);
-    if (pago.sentido === 'devolucion') {
-      await dinero.anularEntrada(operador, pedido).catch(rechazoDeLaReversa);
-      return [vuelve];
-    }
-    const { sobranteAjustado } = await dinero.devolver(operador, pedido).catch(rechazoDeLaReversa);
-    return sobranteAjustado ? [vuelve, SOBRANTE_QUE_PUDO_SER] : [vuelve];
+    return { causaDeHoy, avisos: sobranteAjustado ? [vuelve, SOBRANTE_QUE_PUDO_SER] : [vuelve] };
+  }
+
+  private reversar(operador: Operador, sentido: SentidoDelPago, pedido: ReversaDePagoDeCompra) {
+    const { dinero } = this.dependencias;
+    const orden = sentido === 'devolucion' ? dinero.anularEntrada : dinero.devolver;
+    return orden.call(dinero, operador, pedido).catch(rechazoDeLaReversa);
   }
 }
 

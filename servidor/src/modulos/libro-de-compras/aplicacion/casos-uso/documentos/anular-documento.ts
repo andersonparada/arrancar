@@ -83,6 +83,7 @@ export class AnularDocumento {
     const motivo = motivoDeAnulacionValido(peticion.motivo);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await this.dependencias.pagos?.tomarTurnoDelDinero(operador, { dinero: peticion.dinero });
       const { declarado, ...resultado } = await this.anular(operador, { ...peticion, causa, motivo });
       const datos = { documento: resultado.documento, causa, periodoDeclarado: declarado };
       await publicadorEventos.publicar([await this.evento(operador, datos)]);

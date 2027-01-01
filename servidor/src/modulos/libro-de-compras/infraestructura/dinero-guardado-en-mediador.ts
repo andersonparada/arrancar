@@ -1,6 +1,7 @@
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import '../../core/contratos/libro-de-compras-dinero-guardado.contratos.js';
+import '../../core/contratos/planilla-dinero-guardado.contratos.js';
 import type {
   EntradaPorCompra,
   GuardadoDeLaEmpresa,
@@ -35,6 +36,10 @@ export class DineroGuardadoEnMediador implements DineroGuardadoDeVentas {
 
   anularEntrada(operador: Operador, pedido: ReversaDePagoDeCompra) {
     return mediador.enviar(operador, 'cuentas-por-cobrar.anular_entrada_de_compra', pedido);
+  }
+
+  async tomarTurno(operador: Operador): Promise<void> {
+    await mediador.enviar(operador, 'cuentas-por-cobrar.tomar_dinero_guardado', {});
   }
 }
 

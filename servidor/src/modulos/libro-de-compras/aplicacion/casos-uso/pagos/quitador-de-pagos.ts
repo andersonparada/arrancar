@@ -5,7 +5,7 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import { PagoDeCompraAnulado, RetencionAbsorbidaAnulada } from '../../../dominio/eventos-de-pago.js';
 import { ANULE_LA_SALIDA_A_MANO } from '../../../dominio/avisos-del-dinero-guardado.js';
 import type { PagoGuardado, RepositorioDePagos } from '../../puertos/puertos-de-pagos.js';
-import type { EfectivoDelPago } from './efectivo-del-pago.js';
+import type { DineroDeshecho, EfectivoDelPago } from './efectivo-del-pago.js';
 
 export interface DependenciasDelQuitador {
   pagos: RepositorioDePagos;
@@ -19,6 +19,8 @@ export interface BajaDePago {
   pago: PagoGuardado;
   motivo: string;
   accion: 'quitar' | 'corregir' | 'anular';
+  /** Al corregir: el día real del pago nuevo, si también moverá el dinero guardado. */
+  fechaDelReemplazo?: string | undefined;
 }
 
 /**
@@ -30,7 +32,8 @@ export class QuitadorDePagos {
   constructor(private readonly dependencias: DependenciasDelQuitador) {}
 
   /** @returns lo que pasa con el dinero guardado, o lo que queda por hacer a mano. */
-  async quitar(operador: Operador, { pago, motivo, accion }: BajaDePago): Promise<string[]> {
+  async quitar(operador: Operador, baja: BajaDePago): Promise<DineroDeshecho> {
+    const { pago, motivo, accion } = baja;
     const { pagos, auditoria, publicadorEventos, reloj } = this.dependencias;
     await pagos.anular(pago.id, { anuladoPor: operador.usuarioId, motivo });
     await auditoria.registrar({
@@ -50,13 +53,15 @@ export class QuitadorDePagos {
       ...bajas.map((baja) => new PagoDeCompraAnulado(baja)),
       ...(revertida ? bajas.map((baja) => new RetencionAbsorbidaAnulada({ ...baja, fecha: hoy })) : []),
     ]);
-    return this.delGuardado(operador, pago, motivo);
+    return this.delGuardado(operador, baja);
   }
 
   /** Lo que el sistema sacó (o metió) se deshace solo; lo anotado a mano se recuerda. */
-  private delGuardado(operador: Operador, pago: PagoGuardado, motivo: string): Promise<string[]> {
-    if (pago.conMovimientoGuardado) return this.dependencias.efectivo.deshacer(operador, pago, motivo);
-    return Promise.resolve(pago.conDineroGuardado ? [ANULE_LA_SALIDA_A_MANO] : []);
+  private delGuardado(operador: Operador, baja: BajaDePago): Promise<DineroDeshecho> {
+    const { pago } = baja;
+    if (pago.conMovimientoGuardado) return this.dependencias.efectivo.deshacer(operador, baja);
+    const avisos = pago.conDineroGuardado ? [ANULE_LA_SALIDA_A_MANO] : [];
+    return Promise.resolve({ avisos, causaDeHoy: null });
   }
 
   /**
