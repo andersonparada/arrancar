@@ -1,5 +1,6 @@
 import type { MovimientoDto } from '../../aplicacion/dto/movimiento.dto.js';
 import { moduloMarcado } from '../../aplicacion/acciones-posibles.js';
+import { MODULO_CUENTAS_POR_PAGAR } from '../../dominio/conceptos-reservados.js';
 import type { LigasDeMovimientos } from '../../aplicacion/puertos/ligas-de-movimientos.js';
 import { hechosDeLaFila } from './hechos-de-movimiento.js';
 import { mapeadorDeMovimiento } from './movimiento.mapeador.js';
@@ -20,6 +21,13 @@ export const sinMarcaDeLaEmpresa: SinMarcaDeProveedores = () =>
 /** Una nota que ya paga una factura del libro de compras no espera en Cuentas por pagar. */
 const pagaUnaCompra = (ligas: MovimientoDto['ligas'] | undefined): boolean =>
   ligas?.some(({ modulo }) => modulo === 'libro-de-compras') === true;
+
+/**
+ * La que tiene un pago vigente en Cuentas por pagar conserva su marca aunque esa empresa ya no la ponga: con el módulo
+ * apagado, la marca es lo que hace rechazar sus cambios (nadie revisaría el pago).
+ */
+const pagaEnCuentasPorPagar = (ligas: MovimientoDto['ligas'] | undefined): boolean =>
+  ligas?.some(({ modulo, situacion }) => modulo === MODULO_CUENTAS_POR_PAGAR && situacion !== 'anulada') === true;
 
 interface FuentesDeLaLista {
   ligas: LigasDeMovimientos;
@@ -44,7 +52,8 @@ export async function aDtosDeMovimientos(
     const suyas = reunidas.get(fila.id);
     return mapeadorDeMovimiento.aDto({
       ...{ ...fila, impedidos: suyas?.impide, ligas: suyas?.ligas },
-      sinMarcaDeProveedores: sinMarcaDeProveedores || pagaUnaCompra(suyas?.ligas),
+      sinMarcaDeProveedores:
+        !pagaEnCuentasPorPagar(suyas?.ligas) && (sinMarcaDeProveedores || pagaUnaCompra(suyas?.ligas)),
     });
   });
 }
