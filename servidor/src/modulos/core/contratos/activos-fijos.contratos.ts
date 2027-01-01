@@ -45,6 +45,8 @@ declare module '../eventos/bus-eventos.js' {
       fecha: string;
       periodo: string;
       costoId: string;
+      /** La fecha propia del costo anulado (versión 3), no la del día en que se anula. */
+      fechaDelCosto: string;
       /** De dónde venía el costo: Contabilidad solo deshace lo que contabilizó (línea de compra o manual). */
       origen: string;
       montoCentavos: number;

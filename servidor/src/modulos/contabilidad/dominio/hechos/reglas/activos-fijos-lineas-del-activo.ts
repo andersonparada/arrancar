@@ -5,9 +5,12 @@ import { partidaDeNotaSinMarca } from './activos-fijos-clasificacion.js';
 import { contrario, enElLado, type Lado } from './activos-fijos-gasto.js';
 import { lineaDeContrapartida } from './activos-fijos-costos-manuales.js';
 
-/** La versión 2 de los eventos de costos dice de qué compra o de qué procedencia viene cada uno (CT-ORI-g). */
+/**
+ * La versión 2 de los eventos de costos dice de qué compra o de qué procedencia viene cada uno (CT-ORI-g); la 3 agrega la
+ * fecha propia del costo (CT-ORI-l).
+ */
 export function exigirVersionDeCostos({ nombre, version }: EventoParaRegla): void {
-  if (version > 2) throw new VersionNoSoportada(nombre, version);
+  if (version > 3) throw new VersionNoSoportada(nombre, version);
 }
 
 /** Solo los costos de una línea de compra o manuales llevan partida; los demás orígenes los asienta otro módulo o ninguno. */
