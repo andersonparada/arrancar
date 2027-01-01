@@ -34,6 +34,10 @@ describe('merma normal', () => {
     expect(motivo({ respaldo: 'control' }, false)).toBeNull();
     expect(motivo({ porcentaje: null }, false)).toBe('falta_dictamen');
     expect(motivo({ ajustePendiente: true })).toBe('ajuste_pendiente');
+    expect(motivo({ margenPerdido: 'vencido' })).toBe('margen_vencido');
+    expect(motivo({ margenPerdido: 'anulado' })).toBe('margen_anulado');
+    // Un control vencido no es la razón si de todos modos hacía falta el dictamen.
+    expect(motivo({ margenPerdido: 'vencido', respaldo: 'control' })).toBe('falta_dictamen');
     expect(motivo({ vendido: 0n })).toBe('sin_ventas');
   });
 

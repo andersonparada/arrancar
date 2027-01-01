@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { crearBodega, prepararKardex, type EscenarioDeKardex } from './soporte/escenario-de-kardex.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { pdf } from './soporte/escenarios-de-estado-de-cuenta.js';
@@ -57,6 +58,27 @@ describe('porcentajes de merma normal', () => {
     expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
     expect(creado.cuerpo).toMatchObject({ emisor: null, archivoId: null, estado: 'por_empezar' });
     expect(creado.cuerpo.avisos).toHaveLength(1);
+  });
+
+  it('avisa sin impedirlo de un porcentaje muy alto y de un dictamen posterior a su vigencia', async () => {
+    const fechas = { valeDesde: '2030-01-01', fechaDelDictamen: '2030-02-01' };
+    const articulos = [{ articuloId: e.articuloId, porcentaje: '25' }];
+    const creado = await e.cuenta.propietario.post(
+      MERMAS,
+      dictamen({ ...fechas, articulos, archivoId: await subir() }),
+    );
+
+    expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+    expect(creado.cuerpo.avisos).toHaveLength(2);
+    expect(creado.cuerpo.avisos.join(' ')).toMatch(/Revise el porcentaje.*fecha posterior/);
+  });
+
+  it('su auditoría no se depura', async () => {
+    const permanentes = await comoPropietario(
+      `select recurso from core.recursos_de_auditoria_permanente where recurso = 'inventarios.mermas'`,
+      [],
+    );
+    expect(permanentes).toHaveLength(1);
   });
 
   it('exige los permisos y ver todas las bodegas', async () => {

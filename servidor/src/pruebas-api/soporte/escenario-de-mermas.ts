@@ -41,12 +41,15 @@ export async function prepararCasoDeMerma(
   return { bodegaId, articuloId };
 }
 
-/** Registra para el artículo un dictamen del 2 % o, con `respaldo: 'control'`, un porcentaje sin dictamen. */
+/**
+ * Registra para el artículo un dictamen del 2 % o, con `respaldo: 'control'`, un porcentaje sin dictamen. Devuelve su
+ * id; `cambios` permite otras fechas.
+ */
 export async function dictaminarCaso(
   c: EscenarioDeConteosApi,
   { articuloId }: CasoDeMerma,
-  respaldo: 'dictamen' | 'control' = 'dictamen',
-) {
+  { respaldo = 'dictamen', ...cambios }: { respaldo?: 'dictamen' | 'control'; valeHasta?: string } = {},
+): Promise<string> {
   const dueno = c.e.cuenta.propietario;
   const datos = { respaldo, valeDesde: '2026-02-01', articulos: [{ articuloId, porcentaje: '2' }] };
   const dictamen =
@@ -58,6 +61,7 @@ export async function dictaminarCaso(
           fechaDelDictamen: '2026-01-15',
           archivoId: (await dueno.subirImagen('POST', `${MERMAS}/dictamenes`, pdf('dictamen.pdf'))).cuerpo.archivoId,
         };
-  const creado = await dueno.post(MERMAS, { ...datos, ...dictamen });
+  const creado = await dueno.post(MERMAS, { ...datos, ...dictamen, ...cambios });
   expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+  return creado.cuerpo.id;
 }

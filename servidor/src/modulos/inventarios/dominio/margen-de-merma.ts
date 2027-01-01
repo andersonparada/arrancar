@@ -133,3 +133,18 @@ export function revisarMargen(datos: DatosDeMargen): MargenRevisado {
     articulos: articulosRevisados(datos.articulos),
   };
 }
+
+/** Desde aquí un porcentaje llama la atención: la merma natural suele ser de unos pocos puntos. */
+export const PORCENTAJE_DE_MERMA_ALTO = 10;
+
+export const AVISO_DE_PORCENTAJE_ALTO = `Revise el porcentaje: más de ${PORCENTAJE_DE_MERMA_ALTO} % de lo vendido es mucho para una merma normal. Si está mal escrito, anúlelo y registre otro.`;
+
+export const AVISO_DE_DICTAMEN_POSTERIOR =
+  'El dictamen tiene fecha posterior al día desde el que vale. Confirme con su contador que respalda también esos días.';
+
+/** Lo que conviene revisar en un porcentaje sin impedir registrarlo. */
+export function avisosDelMargen({ articulos, fechaDelDictamen, valeDesde }: MargenRevisado): string[] {
+  const alto = articulos.some((uno) => Number(uno.porcentaje) > PORCENTAJE_DE_MERMA_ALTO);
+  const posterior = fechaDelDictamen !== null && fechaDelDictamen > valeDesde;
+  return [...(alto ? [AVISO_DE_PORCENTAJE_ALTO] : []), ...(posterior ? [AVISO_DE_DICTAMEN_POSTERIOR] : [])];
+}

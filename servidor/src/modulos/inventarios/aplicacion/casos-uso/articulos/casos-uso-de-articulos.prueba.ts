@@ -175,6 +175,14 @@ describe('artículos', () => {
     expect(auditoria.acciones()).toEqual(['inventarios.articulos:inactivar']);
   });
 
+  it('cambiar «Es perecedero» queda en la auditoría', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+
+    await casos.actualizar.ejecutar(operador, { articuloId: creado.id, solicitud: solicitud({ esPerecedero: true }) });
+
+    expect(auditoria.acciones()).toEqual(['inventarios.articulos:corregir']);
+  });
+
   it('se elimina y queda en la auditoría con cómo estaba', async () => {
     const creado = await casos.crear.ejecutar(operador, solicitud());
 

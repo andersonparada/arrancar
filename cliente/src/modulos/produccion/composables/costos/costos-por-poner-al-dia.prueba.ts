@@ -15,10 +15,10 @@ describe('costos por poner al día', () => {
 
   it('dice cuántos lotes, en singular y en plural', () => {
     expect(fraseDePendientes(1)).toBe(
-      'Cambió el costo de lo ya usado en 1 lote (una compra anotada después, un flete o una rebaja).',
+      'Cambió el costo de lo ya usado en 1 lote (una compra anotada después, un flete, una rebaja u otro lote anotado con la misma fecha).',
     );
     expect(fraseDePendientes(3)).toBe(
-      'Cambió el costo de lo ya usado en 3 lotes (una compra anotada después, un flete o una rebaja).',
+      'Cambió el costo de lo ya usado en 3 lotes (una compra anotada después, un flete, una rebaja u otro lote anotado con la misma fecha).',
     );
   });
 

@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { MargenDeMermaTraslapado, MermaSinAlcanceTotal } from '../../../dominio/errores-de-merma.js';
-import { chocan, revisarMargen, type DatosDeMargen, type MargenRevisado } from '../../../dominio/margen-de-merma.js';
+import {
+  avisosDelMargen,
+  chocan,
+  revisarMargen,
+  type DatosDeMargen,
+  type MargenRevisado,
+} from '../../../dominio/margen-de-merma.js';
 import { exigeDictamen } from '../../../dominio/merma.js';
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { MargenDeMermaDto } from '../../dto/margen-de-merma.dto.js';
@@ -39,10 +45,11 @@ export class RegistrarMargenDeMerma {
     if (choque) throw new MargenDeMermaTraslapado(choque.articuloNombre);
   }
 
-  private async avisosDe({ respaldo, valeDesde }: MargenRevisado): Promise<string[]> {
-    if (respaldo === 'dictamen') return [];
-    const { iva, isr } = await this.dependencias.regimenes.regimenesEn(valeDesde);
-    return exigeDictamen(iva, isr) ? [AVISO_DE_CONTROL_SIN_DICTAMEN] : [];
+  private async avisosDe(margen: MargenRevisado): Promise<string[]> {
+    const avisos = avisosDelMargen(margen);
+    if (margen.respaldo === 'dictamen') return avisos;
+    const { iva, isr } = await this.dependencias.regimenes.regimenesEn(margen.valeDesde);
+    return exigeDictamen(iva, isr) ? [AVISO_DE_CONTROL_SIN_DICTAMEN, ...avisos] : avisos;
   }
 
   private auditar(dto: MargenDeMermaDto): Promise<void> {

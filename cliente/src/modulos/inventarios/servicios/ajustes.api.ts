@@ -42,7 +42,17 @@ export interface CalculoDeMerma {
   vendido: string;
   falto: string;
   tope: string;
-  sinMermaPor: 'sin_conteo_anterior' | 'falta_dictamen' | 'ajuste_pendiente' | 'sin_ventas' | null;
+  sinMermaPor:
+    | 'sin_conteo_anterior'
+    | 'falta_dictamen'
+    | 'margen_vencido'
+    | 'margen_anulado'
+    | 'ajuste_pendiente'
+    | 'sin_ventas'
+    | null;
+  /** El dictamen o porcentaje de control usado, y hasta cuándo valía. */
+  respaldo: 'dictamen' | 'control';
+  valeHasta: string;
 }
 
 export type OrigenDeAjuste = 'manual' | 'conteo' | 'venta_anulada' | 'produccion';

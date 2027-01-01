@@ -12,8 +12,12 @@ export const ETIQUETAS_DE_ESTADO_DE_MARGEN: Record<EstadoDeMargen, string> = {
 export const tituloDeMargen = ({ respaldo, emisor }: Pick<MargenDeMerma, 'respaldo' | 'emisor'>): string =>
   respaldo === 'dictamen' ? `Dictamen de ${emisor}` : 'Porcentaje de control';
 
-const articuloEnTexto = ({ articuloNombre, porcentaje, bodegaNombre }: MargenDeMerma['articulos'][number]) =>
-  `${articuloNombre}: ${Number(porcentaje)} % de lo vendido (${bodegaNombre ?? 'todas las bodegas'})`;
+/** Una bodega sin nombre es una que la persona no ve: no es lo mismo que valer para todas. */
+const bodegaEnTexto = ({ bodegaId, bodegaNombre }: MargenDeMerma['articulos'][number]): string =>
+  bodegaId === null ? 'todas las bodegas' : (bodegaNombre ?? 'una bodega que usted no ve');
+
+const articuloEnTexto = (articulo: MargenDeMerma['articulos'][number]) =>
+  `${articulo.articuloNombre}: ${Number(articulo.porcentaje)} % de lo vendido (${bodegaEnTexto(articulo)})`;
 
 export function detallesDeMargen(margen: MargenDeMerma): DetalleDeRegistro[] {
   const fin = margen.finPuestoPorLaEmpresa ? ' (la puso la empresa)' : '';
