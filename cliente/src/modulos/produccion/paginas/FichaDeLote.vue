@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import CompararConOtrosLotes from '../componentes/lotes/CompararConOtrosLotes.vue';
 import DetalleDeLote from '../componentes/lotes/DetalleDeLote.vue';
 import VentanaDeAnulacionDeLote from '../componentes/lotes/VentanaDeAnulacionDeLote.vue';
 import { tituloDelLote } from '../composables/lotes/textos-de-lote';
@@ -23,6 +24,7 @@ const volver = { texto: `Volver a ${VENTANAS_PRODUCCION.lotes.titulo}`, ruta: { 
         <BotonBase variante="fantasma" :icono="Ban" @click="anulando = true">Anular</BotonBase>
       </span>
     </EncabezadoPagina>
+    <CompararConOtrosLotes :lote="registro" />
     <DetalleDeLote :lote="registro" />
     <VentanaDeAnulacionDeLote
       v-model="motivo"

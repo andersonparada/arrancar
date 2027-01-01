@@ -1,5 +1,6 @@
 /** Un lote de varios productos como quedó guardado, antes de saber cuánto pesa cada cosa. */
 export interface LoteAnotado {
+  ordenId: string;
   numero: number;
   fecha: string;
   recetaId: string;

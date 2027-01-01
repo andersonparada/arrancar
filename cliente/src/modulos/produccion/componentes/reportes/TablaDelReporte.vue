@@ -7,12 +7,14 @@ import {
   textoDeCelda,
 } from '../../composables/reportes/celdas-de-reporte';
 import type { ColumnaDeReporte, TablaDeReporte } from '../../servicios/reportes.api';
+import CeldaDelReporte from './CeldaDelReporte.vue';
 
 /**
  * Una tabla con las columnas que manda el servidor. En pantallas anchas y en papel es una tabla que se desliza dentro
- * de su tarjeta, con la primera columna fija; en el celular cada fila es una tarjeta.
+ * de su tarjeta, con la primera columna fija; en el celular cada fila es una tarjeta (con `sinTarjetas` las pone
+ * quien la usa).
  */
-const props = defineProps<{ titulo: string; datos: TablaDeReporte }>();
+const props = defineProps<{ titulo: string; datos: TablaDeReporte; sinTarjetas?: boolean }>();
 const filas = computed(() => filasDeVista(props.datos));
 const primera = computed<ColumnaDeReporte | undefined>(() => props.datos.columnas[0]);
 const titular = (celdas: Record<string, unknown>, esTotal: boolean): string =>
@@ -60,17 +62,17 @@ const titular = (celdas: Record<string, unknown>, esTotal: boolean): string =>
             class="px-3 py-2 align-top print:px-1"
             :class="esNumerica(columna) ? 'text-right whitespace-nowrap tabular-nums' : 'text-left'"
           >
-            {{
-              fila.esTotal && fila.celdas[columna.clave] == null
-                ? ''
-                : textoDeCelda(columna, fila.celdas[columna.clave])
-            }}
+            <CeldaDelReporte
+              v-if="!fila.esTotal || fila.celdas[columna.clave] != null"
+              :columna="columna"
+              :celdas="fila.celdas"
+            />
           </td>
         </tr>
       </tbody>
     </table>
   </div>
-  <ul class="space-y-2 sm:hidden print:hidden" :aria-label="titulo">
+  <ul v-if="!sinTarjetas" class="space-y-2 sm:hidden print:hidden" :aria-label="titulo">
     <li
       v-for="(fila, numero) in filas"
       :key="numero"
@@ -81,7 +83,9 @@ const titular = (celdas: Record<string, unknown>, esTotal: boolean): string =>
       <dl class="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
         <template v-for="columna in columnasDeLaTarjeta(datos.columnas, fila)" :key="columna.clave">
           <dt class="text-tierra-600 dark:text-tierra-300">{{ columna.titulo }}</dt>
-          <dd class="text-right break-words tabular-nums">{{ textoDeCelda(columna, fila.celdas[columna.clave]) }}</dd>
+          <dd class="text-right break-words tabular-nums">
+            <CeldaDelReporte :columna="columna" :celdas="fila.celdas" />
+          </dd>
         </template>
       </dl>
     </li>

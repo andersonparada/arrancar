@@ -7,6 +7,8 @@ import type { CuerpoDeReporte } from '../../../dominio/reportes/reporte.js';
 import { armarTopeDelMes, type MesConGasto } from '../../../dominio/reportes/tope-del-mes.js';
 import type { ConsultasDeReportes, PeriodoDeReporte } from '../../puertos/consultas-de-reportes.js';
 import type { DatosAjenosDeReportes } from '../../puertos/datos-ajenos-de-reportes.js';
+import type { LectorDePoliticaDeProduccion } from '../../puertos/politica-de-produccion.js';
+import { deLaReceta, recetasDe } from './filtro-de-receta.js';
 import { medirLotes } from './medir-lotes.js';
 
 /** Quién mira: define columnas, avisos de alcance y lo que existe para su empresa. */
@@ -22,12 +24,15 @@ export interface VistaDeReporte {
 export interface FuentesDeReporte {
   consultas: ConsultasDeReportes;
   ajenos: DatosAjenosDeReportes;
+  politica: LectorDePoliticaDeProduccion;
 }
 
 export interface Pedido {
   operador: Operador;
   periodo: PeriodoDeReporte;
   vista: VistaDeReporte;
+  /** Solo los lotes de esa receta (rendimiento). */
+  recetaId?: string;
 }
 
 export interface DefinicionDeReporte {
@@ -77,11 +82,17 @@ const rendimiento: DefinicionDeReporte = {
   clave: 'rendimiento',
   titulo: 'Rendimiento de los lotes',
   conMontos: false,
-  async leer({ consultas, ajenos }, { operador, periodo, vista }) {
-    const anotados = await consultas.lotesDeVarios(periodo);
+  async leer({ consultas, ajenos, politica }, { operador, periodo, vista, recetaId }) {
+    const todos = await consultas.lotesDeVarios(periodo);
+    const anotados = deLaReceta(todos, recetaId);
     const lotes = await medirLotes(ajenos, operador, anotados);
     const hayPendiente = anotados.some((lote) => lote.pendiente);
-    return armarRendimiento({ lotes, hayPendiente }, { verCostos: vista.verCostos });
+    const { puntosDeAprovechamiento: puntos, diferenciaQuePideExplicacion: porcentaje } =
+      await politica.paraEmpresa(operador);
+    const tolerancias = { puntos, porcentaje };
+    const cuerpo = armarRendimiento({ lotes, hayPendiente }, { verCostos: vista.verCostos, tolerancias });
+    const solo = recetaId && anotados[0] ? [`Solo los lotes de «${anotados[0].receta}».`] : [];
+    return { ...cuerpo, notas: [...solo, ...cuerpo.notas], recetas: recetasDe(todos) };
   },
 };
 

@@ -9,6 +9,7 @@ import {
 import { rutasDeReportes } from '../http/reportes.rutas.js';
 import { DatosAjenosDeReportesEnMediador } from '../infraestructura/datos-ajenos-de-reportes-en-mediador.js';
 import { consultasDeReportes } from '../infraestructura/persistencia/consultas-de-reportes.drizzle.js';
+import { PoliticaDeProduccionEnConfiguracion } from '../infraestructura/politica-en-configuracion.js';
 
 /** Raíz de composición de los reportes (PRO-6). */
 export function rutasDeLosReportesDeProduccion(): FastifyPluginAsyncZod {
@@ -17,6 +18,7 @@ export function rutasDeLosReportesDeProduccion(): FastifyPluginAsyncZod {
     ...{ unidadDeTrabajo, reloj, auditoria },
     consultas: consultasDeReportes(),
     ajenos: new DatosAjenosDeReportesEnMediador(),
+    politica: new PoliticaDeProduccionEnConfiguracion(),
     excel: crearLibroDeExcel(),
   };
   return rutasDeReportes({

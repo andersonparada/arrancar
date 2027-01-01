@@ -9,7 +9,7 @@ import { filasDe, terminadosEn } from './filas-de-reporte.js';
 /** Los lotes `o` de varios productos del período que ve quien pregunta. */
 const deVarios = (periodo: PeriodoDeReporte): SQL => sql`${terminadosEn(periodo)} and o.rinde = 'varios'`;
 
-type Cabecera = Omit<LoteAnotado, 'consumos' | 'productos'> & { ordenId: string };
+type Cabecera = Omit<LoteAnotado, 'consumos' | 'productos'>;
 
 const cabeceras = (periodo: PeriodoDeReporte) =>
   filasDe<Cabecera>(sql`
@@ -67,10 +67,10 @@ export async function lotesAnotados(periodo: PeriodoDeReporte): Promise<LoteAnot
   const lotes = await cabeceras(periodo);
   const usados = agruparPor(await consumos(periodo), (consumo) => consumo.ordenId);
   const salidos = agruparPor(await productos(periodo), (producto) => producto.ordenId);
-  return lotes.map(({ ordenId, ...lote }) => ({
+  return lotes.map((lote) => ({
     ...lote,
-    consumos: usados.get(ordenId) ?? [],
-    productos: (salidos.get(ordenId) ?? []).map(({ costo, venta, ...producto }) => ({
+    consumos: usados.get(lote.ordenId) ?? [],
+    productos: (salidos.get(lote.ordenId) ?? []).map(({ costo, venta, ...producto }) => ({
       ...producto,
       costoCentavos: aCentavos(costo),
       ventaCentavos: aCentavos(venta),

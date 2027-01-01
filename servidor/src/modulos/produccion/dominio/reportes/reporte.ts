@@ -28,6 +28,8 @@ export interface CuerpoDeReporte {
   totales: FilaDeReporte | null;
   secciones: SeccionDeReporte[];
   notas: string[];
+  /** Las recetas con lotes en el período, para filtrar; solo en el de rendimiento. */
+  recetas?: { id: string; nombre: string }[];
 }
 
 export interface ReporteDeProduccion extends CuerpoDeReporte {

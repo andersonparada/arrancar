@@ -1,4 +1,5 @@
 import { agruparPor } from '../../../core/compartido/dominio/agrupar.js';
+import { enFrase, unidadEnPlural } from '../../../core/compartido/dominio/unidades-en-frase.js';
 import { celdasDeMontos, columnasDeMontos } from './columnas-de-rendimiento.js';
 import { APROVECHADO, medidaDe, rendimientoDe, type LoteRendido, type ProductoRendido } from './rendimiento-de-lote.js';
 import {
@@ -26,7 +27,7 @@ const porUnidad = (centavos: number, salio: number) => comoDinero(Math.round((ce
 function filaDeLoQueSalio(lote: LoteRendido, producto: ProductoRendido, verCostos: boolean): FilaDeReporte {
   const { nombre, unidad, buena, danada, costoCentavos } = producto;
   return {
-    ...{ producto: nombre, lote: lote.numero, fecha: lote.fecha, receta: lote.receta, unidad },
+    ...{ ordenId: lote.ordenId, producto: nombre, lote: lote.numero, fecha: lote.fecha, receta: lote.receta, unidad },
     ...{ buenos: comoCantidad(buena), danados: comoCantidad(danada) },
     ...celdasDeMontos([producto], verCostos),
     ...(verCostos && { unitario: porUnidad(costoCentavos, buena + danada) }),
@@ -64,7 +65,7 @@ function filaDePromedio(
   return {
     ...{ producto: nombre, receta: delGrupo[0]!.receta, salio: comoCantidad(salio), unidad },
     rinde: String(Number(rinde)),
-    medida: enPeso ? '% de lo que entró' : `${deEntrada.toLowerCase()} por ${unidad.toLowerCase()}`,
+    medida: enPeso ? '% de lo que entró' : `${unidadEnPlural(deEntrada)} por ${enFrase(unidad)}`,
     ...celdasDeMontos(suyos, verCostos),
     ...(verCostos && {
       unitario: porUnidad(

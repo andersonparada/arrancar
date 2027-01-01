@@ -1,4 +1,6 @@
 /** Cuánto rindió un lote de varios productos, o varios juntos, contra lo normal de su receta. */
+import { enFrase, unidadEnPlural } from '../../../core/compartido/dominio/unidades-en-frase.js';
+import { aprovechamientoSeAparta, type Aprovechamiento, type Tolerancias } from '../aprovechamiento.js';
 
 /** Algo que salió de un lote: cantidades en diezmilésimas de la unidad de la bodega, como en el kardex. */
 export interface ProductoRendido {
@@ -14,6 +16,7 @@ export interface ProductoRendido {
 }
 
 export interface LoteRendido {
+  ordenId: string;
   numero: number;
   fecha: string;
   recetaId: string;
@@ -37,12 +40,12 @@ export interface LoteRendido {
 export const APROVECHADO = '% aprovechado';
 export const SE_PERDIO_TODO = 'Se perdió todo';
 
-/** En qué se dice cuánto rindió: «% aprovechado» o «litro por libra de Queso». Lo de distinta medida no se junta. */
+/** En qué se dice cuánto rindió: «% aprovechado» o «litros por libra de queso». Lo de distinta medida no se junta. */
 export function medidaDe({ pesos, productos, principal, unidad }: LoteRendido): string {
   if (!productos.length) return SE_PERDIO_TODO;
   if (pesos) return APROVECHADO;
   if (!principal) return '';
-  return `${unidad.toLowerCase()} por ${principal.unidad.toLowerCase()} de ${principal.nombre}`;
+  return `${unidadEnPlural(unidad)} por ${enFrase(principal.unidad)} de ${enFrase(principal.nombre)}`;
 }
 
 export interface Rendimiento {
@@ -89,4 +92,26 @@ export function rendimientoDe(lotes: readonly LoteRendido[]): Rendimiento {
   if (!enPeso) return { ...base, ...nada, ...porUnidadDe(lotes) };
   const salio = suma(lotes, (lote) => lote.pesos!.salida);
   return { ...base, salio, merma: entro - salio, real: (salio * 100) / entro, normal: normalDe(lotes, true) };
+}
+
+/** Frente a lo normal; «menos» es rendir menos, fuera de lo que la empresa acepta sin preguntar qué pasó. */
+export type Resultado = 'menos' | 'un_poco_menos' | 'igual' | 'mas';
+
+/** Si lo que rindió menos se sale de lo que la empresa acepta; sin tolerancia anotada, cualquier cosa cuenta. */
+function seSale({ forma, obtenido, normal }: Aprovechamiento, tolerancias: Tolerancias): boolean {
+  const exigentes = { puntos: tolerancias.puntos ?? 0, porcentaje: tolerancias.porcentaje ?? 0 };
+  return aprovechamientoSeAparta({ forma, obtenido, normal }, exigentes);
+}
+
+/** Nulo si no hay con qué comparar. En «% aprovechado» más es mejor; en materia por unidad, menos. */
+export function resultadoDe({ real, normal, medida }: Rendimiento, tolerancias: Tolerancias): Resultado | null {
+  if (real === null || normal === null) return null;
+  const enPeso = medida === APROVECHADO;
+  // En las mismas cifras que se ven, para no marcar una diferencia que en pantalla es cero.
+  const decimales = enPeso ? 1 : 2;
+  const diferencia = Number(real.toFixed(decimales)) - Number(normal.toFixed(decimales));
+  if (diferencia === 0) return 'igual';
+  if (diferencia > 0 === enPeso) return 'mas';
+  const forma = enPeso ? 'porcentaje' : 'materia_por_unidad';
+  return seSale({ forma, obtenido: real, normal }, tolerancias) ? 'menos' : 'un_poco_menos';
 }

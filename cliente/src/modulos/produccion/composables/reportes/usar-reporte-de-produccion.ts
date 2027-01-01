@@ -1,8 +1,10 @@
 import { computed, onMounted, reactive, ref, watch, type Ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { guardarArchivo } from '@/modulos/core/utilidades/archivos';
-import { errorDelPeriodo, periodoPorOmision, type Periodo } from '@/modulos/core/utilidades/periodos-de-reporte';
-import { apiReportesDeProduccion, type ReporteDeProduccion } from '../../servicios/reportes.api';
+import { errorDelPeriodo, type Periodo } from '@/modulos/core/utilidades/periodos-de-reporte';
+import { apiReportesDeProduccion, type FiltrosDeReporte, type ReporteDeProduccion } from '../../servicios/reportes.api';
+import { consultaDe, filtrosDe } from './filtros-en-la-direccion';
 
 /** Lo que dijo el servidor, que ya explica cómo corregir. */
 const textoDelFallo = (error: unknown): string =>
@@ -13,15 +15,19 @@ function usarPeticion() {
   const reporte = ref<ReporteDeProduccion | null>(null);
   const cargando = ref(false);
   const error = ref('');
+  /** Lo que se pidió para armar lo que se ve: el Excel sale igual. */
+  const visto = ref<FiltrosDeReporte | null>(null);
   let pedido = 0;
 
-  async function pedir(clave: string, periodo: Periodo): Promise<void> {
+  async function pedir(clave: string, filtros: FiltrosDeReporte): Promise<void> {
     const mio = ++pedido;
     cargando.value = true;
     error.value = '';
     try {
-      const traido = await apiReportesDeProduccion.obtener(clave, periodo);
-      if (mio === pedido) reporte.value = traido;
+      const traido = await apiReportesDeProduccion.obtener(clave, filtros);
+      if (mio !== pedido) return;
+      reporte.value = traido;
+      visto.value = filtros;
     } catch (fallo) {
       if (mio !== pedido) return;
       reporte.value = null;
@@ -31,50 +37,87 @@ function usarPeticion() {
     }
   }
 
-  return { reporte, cargando, error, pedir };
+  return { reporte, cargando, error, visto, pedir };
 }
 
-/** El Excel de lo que se está viendo, con su período. */
-function usarExcel(reporte: Ref<ReporteDeProduccion | null>) {
+/** El Excel de lo que se está viendo, con sus filtros. */
+function usarExcel({ reporte, visto }: Pick<ReturnType<typeof usarPeticion>, 'reporte' | 'visto'>) {
   const avisos = usarAvisos();
   return async function exportar(): Promise<void> {
-    const visto = reporte.value;
-    if (!visto) return;
+    if (!reporte.value || !visto.value) return;
     try {
-      const periodo = { desde: visto.desde, hasta: visto.hasta };
-      guardarArchivo(await apiReportesDeProduccion.exportar(visto.clave, periodo));
+      guardarArchivo(await apiReportesDeProduccion.exportar(reporte.value.clave, visto.value));
     } catch (fallo) {
       avisos.error(textoDelFallo(fallo));
     }
   };
 }
 
-/** Un reporte por su clave y período: se arma al abrir (si se puede ver) y cada vez que se pide. */
+/** El período y la receta, leídos de la dirección y vueltos a escribir en ella al pedir el reporte. */
+function usarFiltros() {
+  const ruta = useRoute();
+  const router = useRouter();
+  const periodo = reactive<Periodo>(filtrosDe(ruta.query, new Date()).periodo);
+  const recetaId = ref('');
+
+  function leer(): void {
+    const leidos = filtrosDe(ruta.query, new Date());
+    Object.assign(periodo, leidos.periodo);
+    recetaId.value = leidos.recetaId;
+  }
+
+  function escribir(): FiltrosDeReporte {
+    const consulta = consultaDe(periodo, recetaId.value);
+    void router.replace({ query: { ...consulta } });
+    return consulta;
+  }
+
+  return { periodo, recetaId, leer, escribir };
+}
+
+/** Un período frecuente o una receta arman el reporte de un toque. */
+function alElegir({ periodo, recetaId }: { periodo: Periodo; recetaId: Ref<string> }, generar: () => unknown) {
+  return {
+    elegirPeriodo: (nuevo: Periodo): void => {
+      Object.assign(periodo, nuevo);
+      void generar();
+    },
+    elegirReceta: (id: string): void => {
+      recetaId.value = id;
+      void generar();
+    },
+  };
+}
+
+/** Al abrir la pantalla y al pasar a otro reporte. */
+function alEmpezar(clave: Ref<string>, empezar: () => void): void {
+  onMounted(empezar);
+  watch(clave, empezar);
+}
+
+/** Un reporte por su clave y sus filtros: se arma al abrir (si se puede ver) y cada vez que se pide. */
 export function usarReporteDeProduccion(clave: Ref<string>, disponible: Ref<boolean>) {
-  const periodo = reactive<Periodo>(periodoPorOmision(new Date()));
-  const { reporte, cargando, error, pedir } = usarPeticion();
+  const { periodo, recetaId, leer, escribir } = usarFiltros();
+  const peticion = usarPeticion();
   const intentado = ref(false);
   const errorDeFechas = computed(() => (intentado.value ? errorDelPeriodo(periodo) : null));
 
   async function generar(): Promise<void> {
     intentado.value = true;
-    if (!errorDelPeriodo(periodo)) await pedir(clave.value, { ...periodo });
-  }
-
-  function elegirPeriodo(nuevo: Periodo): void {
-    Object.assign(periodo, nuevo);
-    void generar();
+    if (!errorDelPeriodo(periodo)) await peticion.pedir(clave.value, escribir());
   }
 
   function empezar(): void {
-    reporte.value = null;
-    error.value = '';
+    peticion.reporte.value = null;
+    peticion.error.value = '';
     intentado.value = false;
+    leer();
     if (disponible.value) void generar();
   }
 
-  onMounted(empezar);
-  watch(clave, empezar);
-  const exportar = usarExcel(reporte);
-  return { periodo, reporte, cargando, error, errorDeFechas, generar, elegirPeriodo, exportar };
+  alEmpezar(clave, empezar);
+  const { reporte, cargando, error } = peticion;
+  const exportar = usarExcel(peticion);
+  const filtros = { periodo, recetaId, errorDeFechas, generar, ...alElegir({ periodo, recetaId }, generar) };
+  return { ...filtros, reporte, cargando, error, exportar };
 }

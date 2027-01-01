@@ -78,12 +78,30 @@ describe('rendimiento por lote, por receta y por producto', () => {
     const reporte = await ver();
 
     expect(reporte.filas).toMatchObject([
-      { entro: '480', salio: '455', merma: '25', unidad: 'libras', real: '94.8', normal: '95', diferencia: '-0.2' },
-      { entro: '100', salio: null, merma: null, unidad: 'Litro', real: '3.51', normal: '3.5', diferencia: '0.01' },
+      {
+        entro: '480',
+        salio: '455',
+        merma: '25',
+        unidad: 'libras',
+        resultado: 'Un poco menos',
+        real: '94.8',
+        normal: '95',
+        diferencia: '-0.2',
+      },
+      {
+        entro: '100',
+        salio: null,
+        merma: null,
+        unidad: 'litros',
+        resultado: 'Un poco menos',
+        real: '3.51',
+        normal: '3.5',
+        diferencia: '0.01',
+      },
     ]);
     expect(reporte.filas.map((f: Fila) => f.medida)).toEqual([
       '% aprovechado',
-      'litro por libra de ' + (await queso()),
+      'litros por libra de ' + (await queso()).toLowerCase(),
     ]);
     expect(reporte.filas.map((f: Fila) => [f.costo, f.venta])).toEqual([
       ['8640.00', '10895.00'],
@@ -96,6 +114,19 @@ describe('rendimiento por lote, por receta y por producto', () => {
     ]);
   });
 
+  it('dice qué recetas hay, filtra por una y lleva a la ficha de cada lote', async () => {
+    const todo = await ver();
+    const [primera] = todo.recetas.filter((r: { id: string }) => r.id);
+    const respuesta = await propietario().get(`${REPORTES}/rendimiento?${PERIODO}&recetaId=${primera.id}`);
+
+    expect(todo.recetas).toHaveLength(2);
+    expect(todo.filas.map((f: Fila) => f.ordenId)).toEqual([deLaCanal, deLaLeche]);
+    expect(respuesta.cuerpo.filas).toHaveLength(1);
+    expect(respuesta.cuerpo.filas[0].receta).toBe(primera.nombre);
+    expect(respuesta.cuerpo.recetas).toHaveLength(2);
+    expect(respuesta.cuerpo.notas.join(' ')).toContain(`Solo los lotes de «${primera.nombre}»`);
+  });
+
   it('cada producto sale en su unidad, con su promedio, y cuadra con el kardex y con la ficha del lote', async () => {
     const reporte = await ver();
     const salidas = seccion(reporte, 'salidas');
@@ -103,7 +134,7 @@ describe('rendimiento por lote, por receta y por producto', () => {
 
     expect(salidas).toHaveLength(9);
     expect(promedios.map((f) => f.rinde)).toContain('9.4');
-    expect(promedios.map((f) => f.medida)).toContain('litro por libra');
+    expect(promedios.map((f) => f.medida)).toContain('litros por libra');
     const total = salidas.reduce((suma, f) => suma + centavos(f.costo), 0);
     expect(total).toBe(await kardexDeLotes());
     const fichas = [await ficha(e, deLaCanal), await ficha(e, deLaLeche)];

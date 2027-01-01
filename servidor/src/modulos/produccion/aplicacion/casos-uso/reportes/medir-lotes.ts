@@ -85,10 +85,10 @@ function productoRendido(producto: LoteAnotado['productos'][number], medir: Medi
 }
 
 function rendido(lote: LoteAnotado, medir: Medir): LoteRendido {
-  const { numero, fecha, recetaId, receta, unidad } = lote;
+  const { ordenId, numero, fecha, recetaId, receta, unidad } = lote;
   const pesos = pesosDe(lote, medir);
   return {
-    ...{ numero, fecha, recetaId, receta, unidad, pesos },
+    ...{ ordenId, numero, fecha, recetaId, receta, unidad, pesos },
     preparada: aDiezmilesimas(lote.preparada),
     principal: null,
     normal: normalDe(lote, medir, pesos !== null),

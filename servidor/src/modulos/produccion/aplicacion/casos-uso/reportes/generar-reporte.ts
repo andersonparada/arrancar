@@ -31,6 +31,7 @@ export interface SolicitudDeReporte {
   /** Sin fechas: del primero de enero del año de hoy a hoy. */
   desde?: string;
   hasta?: string;
+  recetaId?: string;
   vista: VistaDeReporte;
 }
 
@@ -69,10 +70,10 @@ async function armar(
   solicitud: SolicitudDeReporte,
 ): Promise<ReporteDeProduccion> {
   const definicion = definicionDe(solicitud);
-  const { vista, clave } = solicitud;
+  const { vista, clave, recetaId } = solicitud;
   if (definicion.conMontos && !vista.verCostos) throw new SinPermisoDeCostos();
   const periodo = await periodoDe(dependencias.reloj, operador, solicitud);
-  const cuerpo = await definicion.leer(dependencias, { operador, periodo, vista });
+  const cuerpo = await definicion.leer(dependencias, { operador, periodo, vista, recetaId });
   const empresa = await dependencias.ajenos.empresa(operador);
   const notas = [...notasDeAlcance(definicion, vista), ...cuerpo.notas];
   return { ...cuerpo, ...periodo, clave, titulo: definicion.titulo, empresa, notas };
