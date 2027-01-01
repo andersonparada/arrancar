@@ -7,7 +7,7 @@ import {
   type AnulacionDeFactura,
 } from '../../../dominio/anulacion-de-venta-con-factura.js';
 import { NotaDelCertificadorNoSeAnula } from '../../../dominio/camino-de-devolucion.js';
-import { exigirQueLaFacturaDelDiaCubra } from '../../../dominio/factura-del-dia.js';
+import { exigirQueLaFacturaDelDiaCubra, netoDeLaVenta } from '../../../dominio/factura-del-dia.js';
 import { DevolucionDeVentaYaAnulada } from '../../../dominio/errores-de-devolucion-de-venta.js';
 import { DevolucionDeVentaAnulada } from '../../../dominio/eventos-de-devolucion-de-venta.js';
 import { autorizarAnulacion } from '../../apoyo/autorizaciones/autorizar-anulacion.js';
@@ -91,9 +91,8 @@ export class AnularDevolucionDeVenta extends CasoDeUsoConFuncion<
     const ligadoCentavos = await ventas.montoEnFacturaDelDia(ventaId);
     if (ligadoCentavos === null) return;
     const vendidas = await devolucionesDeVenta.lineasVendidas(ventaId);
-    const neto = vendidas.reduce((suma, linea) => suma + linea.totalCentavos - linea.devueltaCentavos, 0);
     const factura = await ventas.facturaQueLaCubre(ventaId);
-    exigirQueLaFacturaDelDiaCubra({ factura, ligadoCentavos }, neto + aCentavos(total));
+    exigirQueLaFacturaDelDiaCubra({ factura, ligadoCentavos }, netoDeLaVenta(vendidas) + aCentavos(total));
   }
 
   /** Siempre la pide: quién anula no es quien dice que está bien. */

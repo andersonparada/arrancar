@@ -117,6 +117,22 @@ export interface VentaEnLaFacturaDelDia {
   ligadoCentavos: number;
 }
 
+/** Lo que hace falta de una línea vendida para saber cuánto queda de la venta. */
+interface LineaConDevuelto {
+  lineaDeComboId: string | null;
+  totalCentavos: number;
+  devueltaCentavos: number;
+}
+
+/**
+ * Lo vendido menos lo devuelto. Los componentes de un combo no cuentan: repiten el total de su línea, y lo devuelto va
+ * entero en ella.
+ */
+export const netoDeLaVenta = (lineas: readonly LineaConDevuelto[]): number =>
+  lineas
+    .filter(({ lineaDeComboId }) => lineaDeComboId === null)
+    .reduce((suma, linea) => suma + linea.totalCentavos - linea.devueltaCentavos, 0);
+
 /**
  * Anular una devolución se permite si lo que queda de la venta no pasa del monto incluido en su factura del día: con una
  * devolución posterior a la factura, sí; con una anterior, no.

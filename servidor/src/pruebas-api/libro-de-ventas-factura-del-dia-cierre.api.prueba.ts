@@ -7,8 +7,8 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { configurarEmpresa } from './soporte/escenario-de-documentos.js';
 import { anularDevolucion, devolucionesDe, devolver, pedidoDeDevolucion } from './ventas-con-devolucion.soporte.js';
-import { ponerBodegaEnLaCaja, type EscenarioConDescarga } from './ventas-con-descarga.soporte.js';
-import { sofiaEnOtraCaja } from './ventas-ligadas.soporte.js';
+import { crearProducto, ponerBodegaEnLaCaja, type EscenarioConDescarga } from './ventas-con-descarga.soporte.js';
+import { conceptoDelMaiz, sofiaEnOtraCaja } from './ventas-ligadas.soporte.js';
 import { prepararFacturaDelDia, type EscenarioDelDia } from './ventas-del-dia.soporte.js';
 import { AUTORIZACIONES, TURNOS } from './ventas-y-cobros.soporte.js';
 import { CONTRASENA_DE_PRUEBA } from './soporte/escenarios.js';
@@ -94,6 +94,55 @@ describe('anular una devolución de una venta que va en la factura del día', ()
 
     expect(laDeVeinte.cuerpo.error.codigo, JSON.stringify(laDeVeinte.cuerpo)).toBe('devolucion_en_factura_del_dia');
     expect(laDeDiez.estado, JSON.stringify(laDeDiez.cuerpo)).toBe(200);
+  });
+});
+
+/** Un combo de Q20.00 con dos componentes de Q10.00; devuelve su id. */
+async function crearCombo(): Promise<string> {
+  const escenario = e as unknown as EscenarioConDescarga;
+  const conceptoDeIngresoId = await conceptoDelMaiz(e);
+  const componente = () =>
+    crearProducto(escenario, {
+      ...{ tipo: 'bien_sin_existencia', fueraDeBodega: true, precio: '10.00', conceptoDeIngresoId },
+    });
+  const componentes = [await componente(), await componente()].map((productoId) => ({ productoId, cantidad: '1' }));
+  return crearProducto(escenario, { tipo: 'combo', precio: '20.00', componentes });
+}
+
+describe('anular la devolución de un combo que va en la factura del día', () => {
+  let comboId: string;
+
+  beforeAll(async () => {
+    comboId = await crearCombo();
+  });
+
+  /** Dos combos de Q20.00: una venta de Q40.00. */
+  const ventaDeDosCombos = () =>
+    e.venta('20.00', {
+      lineas: [{ productoId: comboId, cantidad: '2' }],
+      pagos: [{ medioId: e.medios.efectivo, monto: '40.00' }],
+    });
+
+  it('la devuelta después de la factura sí: los componentes no cuentan otra vez', async () => {
+    await apartar();
+    const venta = await ventaDeDosCombos();
+    await facturar(venta, '40.00');
+
+    const anulada = await anular(await devolverUnidades(venta, '1'));
+
+    expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
+  });
+
+  it('la devuelta antes no, y dice lo que de verdad quedaría sin factura', async () => {
+    await apartar();
+    const venta = await ventaDeDosCombos();
+    const antes = await devolverUnidades(venta, '1');
+    await facturar(venta, '20.00');
+
+    const rechazo = await anular(antes);
+
+    expect(rechazo.cuerpo.error.codigo, JSON.stringify(rechazo.cuerpo)).toBe('devolucion_en_factura_del_dia');
+    expect(rechazo.cuerpo.error.mensaje).toContain('Q20.00 quedarían sin factura');
   });
 });
 
