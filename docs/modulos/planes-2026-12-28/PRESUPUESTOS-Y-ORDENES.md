@@ -1113,7 +1113,8 @@ cambia nada: las pruebas existentes de Libro de compras, Inventarios y Cuentas p
 - Cada parte ligada lleva a bodega solo su costo; una línea de factura puede repartirse entre varias órdenes. Si no hay
   nada que ligar allá, se avisa.
 - El costo de lo ligado de una parte es el de la parte por lo ligado entre lo facturado, con lo que le falta a la línea
-  como tope: la cantidad no se recorta aunque algo se haya recibido directo.
+  como tope: la cantidad no se recorta aunque algo se haya recibido directo. Con varias partes se calcula por
+  acumulado y la que cierra la línea se lleva el costo restante, para que cuadren al centavo.
 - La cantidad sugerida suma lo recibido directo que aún no se liga; si no se puede saber (otra unidad, o la línea ya
   ligada a otra cosa), queda vacía. Junto a la factura se ve el precio que resulta.
 - En una factura en otra moneda, los montos se ven y se escriben en esa moneda; el servidor los pasa a quetzales.

@@ -132,3 +132,46 @@ describe('ligar la factura y cotejarla', () => {
     expect((await leer(orden.id)).lineas[0]).toMatchObject({ recibida: '40.0000', pendiente: '0.0000' });
   });
 });
+
+describe('una factura consolidada de varias entregas iguales', () => {
+  /** Lo que quedó ligado de la línea y su costo en el Libro, sin el IVA acreditable. */
+  const costos = async (lineaId: string) =>
+    (
+      await consultar<{ ligado: string; de_la_linea: string }>(
+        `select (select sum(costo)::text from compras.facturas_de_ordenes
+             where linea_de_documento_id = l.id and vigente) as ligado,
+           (l.total - l.iva + l.iva_no_acreditable)::text as de_la_linea
+         from libro_de_compras.lineas_de_documento l where l.id = $1`,
+        [lineaId],
+      )
+    )[0]!;
+
+  async function entregas(total: string, cuantas: number) {
+    const deCadaUna = String(Number(total) / cuantas);
+    const ordenes = [];
+    for (let i = 0; i < cuantas; i++)
+      ordenes.push(await ordenEnviada(lineaDeBodega({ cantidad: '1', precioUnitario: deCadaUna })));
+    const factura = await facturaDeBodega(total);
+    const partes = ordenes.map((o) => parte(o, factura.lineaIds[0]!, { cantidad: '1', total: `${deCadaUna}.00` }));
+    return { ...factura, lineaId: factura.lineaIds[0]!, partes };
+  }
+
+  it('Q1,000 entre 4 órdenes en una sola liga: el disparador la acepta y el costo cuadra', async () => {
+    const { documentoId, lineaId, partes } = await entregas('1000.00', 4);
+
+    await bien(ligar(documentoId, cuerpoDe(partes)));
+
+    expect(await costos(lineaId)).toEqual({ ligado: '892.86', de_la_linea: '892.86' });
+  });
+
+  it.each([
+    { total: '500.00', cuantas: 5, costo: '446.43' },
+    { total: '200.00', cuantas: 4, costo: '178.57' },
+  ])('Q$total en $cuantas ligas sucesivas suma el costo de la línea', async ({ total, cuantas, costo }) => {
+    const { documentoId, lineaId, partes } = await entregas(total, cuantas);
+
+    for (const una of partes) await bien(ligar(documentoId, cuerpoDe([una])));
+
+    expect(await costos(lineaId)).toEqual({ ligado: costo, de_la_linea: costo });
+  });
+});

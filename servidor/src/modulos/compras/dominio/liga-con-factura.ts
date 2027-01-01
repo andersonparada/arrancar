@@ -68,6 +68,25 @@ function enQuetzales(linea: LineaDisponible, montos: readonly bigint[]): bigint[
 }
 
 /**
+ * El costo de cada parte, por acumulado: lo que toca a todo lo ligado hasta ella menos lo ya repartido, para que el
+ * redondeo de varias partes no se pase ni deje centavos. La que cierra la línea se lleva el costo que falta.
+ */
+function costosDe(linea: LineaDisponible, totales: readonly bigint[]): bigint[] {
+  let { total: acumulado, costo: repartido } = linea.ligado;
+  return totales.map((total) => {
+    acumulado += total;
+    const hastaAqui = acumulado === linea.total ? linea.costo : enParte(linea.costo, acumulado, linea.total);
+    // Al desligar pueden quedar centavos sueltos: la parte no baja de cero ni cuesta más que su total.
+    const costo = entre(0n, hastaAqui - repartido, total);
+    repartido += costo;
+    return costo;
+  });
+}
+
+const entre = (minimo: bigint, valor: bigint, maximo: bigint): bigint =>
+  valor < minimo ? minimo : valor > maximo ? maximo : valor;
+
+/**
  * Los montos de cada parte de una misma línea del libro. Lo que no dice su total se reparte lo que queda según la
  * cantidad (la última se lleva el resto); nunca se pasa de la línea.
  * @throws OrdenInvalida, OrdenNoEditable.
@@ -79,9 +98,11 @@ export function repartirLinea(linea: LineaDisponible, partes: readonly ParteSoli
   const montos = totalesDe(libre, partes);
   if (montos.some((monto) => monto <= 0n)) throw new OrdenInvalida('Cada cosa ligada lleva un monto mayor que cero.');
   if (montos.reduce((a, b) => a + b, 0n) > libre) throw new OrdenNoEditable(NO_CABE);
-  return enQuetzales(linea, montos).map((total, i) => ({
+  const totales = enQuetzales(linea, montos);
+  const costos = costosDe(linea, totales);
+  return totales.map((total, i) => ({
     total,
-    costo: enParte(linea.costo, total, linea.total),
+    costo: costos[i]!,
     totalEnMoneda: linea.totalEnMoneda === null ? null : montos[i]!,
   }));
 }
