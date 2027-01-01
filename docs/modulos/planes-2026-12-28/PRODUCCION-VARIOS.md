@@ -92,7 +92,7 @@ La crítica acierta solo en parte. `inventarios.ajustes.aprobar_lo_propio` ya ex
 | 4 | PRO-8e: pantallas | |
 | 5 | VENTA-MONTO | |
 | 6 | Ejemplo de quesería y PRO-8g | **Se puede ofrecer a queserías** |
-| 7 | Contador, INV-MERMA, ejemplo de carnicería y su recorrido | **Se puede ofrecer a carnicerías** |
+| 7 | Ejemplo de carnicería y su recorrido, con el faltante como hoy; «Lo que faltó en los conteos». **INV-MERMA espera al dueño** (ver «INV-MERMA» más abajo) | **Se puede ofrecer a carnicerías** |
 | 8 | PRO-8f: reporte de rendimiento | Después de vender |
 
 **INV-DUENO, cómo quedó (2026-12-31).**
@@ -169,6 +169,18 @@ El precio del módulo es decisión suya y no hace falta ahora.
 > 8. Orden: INV-DUENO, contador, PRO-8a a 8d, PRO-8e, VENTA-MONTO, ejemplo y recorrido de quesería (se ofrece a queserías), INV-MERMA, ejemplo y recorrido de carnicería (se ofrece a carnicerías), PRO-8f.
 > 9. No se ofrece a puestos de mercado municipal ni a quien destaza animales propios con Ganadería encendida hasta tener esos diseños.
 > 10. Ejemplo: cuenta nueva «Lácteos y Carnes El Potrerito (ejemplo)», con una quesería (pequeño contribuyente, solo la dueña) y una carnicería (IVA general, tres personas), 4 semanas de historia y precios marcados como ejemplo.
+
+---
+
+> ### Respuesta del representante del usuario (2026-12-31): INV-MERMA' in o: return o
+    if isinstance(o,dict): o=list(o.values())
+    if isinstance(o,list):
+      for x in o:
+        r=busca(x)
+        if r: return r
+  txt=busca(json.loads(l))
+  if txt: break
+a=txt.index('> ### Respuesta del representante'); b=txt.index('
 
 ---
 
