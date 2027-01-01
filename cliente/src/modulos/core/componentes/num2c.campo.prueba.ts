@@ -54,6 +54,7 @@ describe('ningún total ni aviso sale de una cifra mal escrita', () => {
     const { texto } = montar(CarritoDeVenta, {
       lineas,
       detalles: {},
+      porMonto: new Map(),
       totales: totalesDelCarrito(lineas),
       problema: 'x',
       puedeCobrar: true,

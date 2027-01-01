@@ -1,4 +1,5 @@
 import { ROLES_DE_CERTIFICACION } from './cuentas-por-cobrar-certificacion.contratos.js';
+import { ROLES_DE_INVENTARIO } from './inventarios-roles.contratos.js';
 import { ROLES_DE_PRODUCCION } from './produccion-contabilidad.contratos.js';
 import { ROLES_DE_SOCIOS } from './socios-contabilidad.contratos.js';
 import type { AvisoDeCierreDeModulo } from './aviso-de-cierre.contratos.js';
@@ -94,18 +95,7 @@ export const ROLES_DE_CUENTA = [
   'prestamos_y_deudas_de_empleados',
   'cuota_laboral_asumida_por_el_patrono',
   'recuperacion_de_danos',
-  // Inventarios (`docs/modulos/diseno-contabilidad.md` §CT-INV.4)
-  'inventario',
-  'costo_de_ventas',
-  'puente_compras_de_inventario',
-  'entradas_sin_compra',
-  'consumo_sin_concepto',
-  'retiros_del_propietario',
-  'donaciones_y_muestras',
-  'faltantes_de_inventario',
-  'merma_normal',
-  'deterioro_de_inventarios',
-  'estimacion_de_deterioro_de_inventarios',
+  ...ROLES_DE_INVENTARIO,
   'clientes',
   'anticipos_de_clientes',
   'ingresos_por_ventas',
