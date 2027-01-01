@@ -7,12 +7,33 @@ Mandan, en este orden: el representante del usuario, el contador y el diseño.
 | Paso | Qué es | Estado (2027-01-01) |
 |---|---|---|
 | **VCJ-9-A** | Servidor: D1-a a D1-f (sin la ruta desde la ficha de la venta, que pasa a D1-i) y D4 | **Hecho**, pendiente de revisión |
-| D1-g | Pantallas y retiro de `AvisoDeVentaYaAnotada.vue` | Pendiente |
-| D1-h | Recorrido a 390 px, guías y documentos | Pendiente |
+| D1-g (**VCJ-9-B**) | Pantallas y retiro de `AvisoDeVentaYaAnotada.vue` | **Hecho**, pendiente de revisión |
+| D1-h (**VCJ-9-B**) | Recorrido a 390 px, guías y documentos | **Hecho** (bandeja de la SAT sin recorrer en el navegador) |
 | D1-i | Factura diaria de pequeño contribuyente y «Registrar su factura» desde la ficha | Pendiente |
 
-**No unir a `main` sin D1-g:** el servidor ya pregunta (`409 factura_de_venta_anotada`) y pide el motivo del mes
-anterior, y las pantallas de hoy todavía no saben contestar.
+D1-a a D1-h se unen juntos (D1-g ya está; falta la aprobación de `seguridad`, ver pendientes).
+
+### Decisiones de VCJ-9-B (pantallas, 2027-01-01)
+
+- La misma ventana en los tres caminos (Libro, bandeja de la SAT y «Venta con factura»): «Sí, es la misma venta»,
+  «No, es otra venta», «Elegir otras ventas» (con «Suma X de Y») y «Cancelar», que conserva lo escrito.
+- Mes del impuesto: viene elegido el de la entrega (mercadería); elegir el de la factura pide motivo. Si hay servicios,
+  no viene ninguno elegido.
+- En «Venta con factura», un aviso dice cuántas ventas sin factura tiene el cliente, para elegirlas sin escribir
+  renglones ni pago. La petición de «sí» va sin renglones (el servidor los exige solo sin `ventasAnotadas`).
+- En la bandeja, las filas con pregunta quedan en «Falta contestar» y se contestan una por una.
+- No hay botón «Desligar»: se anula la factura. La ficha de la venta muestra «Factura A-123» y no ofrece anular ni
+  devolver; la ficha del documento muestra «Ventas que cubre».
+- Lecturas nuevas en Ventas y cobros: `GET …/ventas/por-ligar` y `GET …/ventas/de-la-factura/:documentoId`.
+- Guías, hoja de firma del contador (punto 16) y plantillas Excel: la factura se liga; el asiento a mano queda solo
+  para lo que no se puede ligar (§5).
+
+### Pendientes de VCJ-9-B
+
+- En «Elegir otras ventas», marcar fiadas y de contado deja el botón activo y es el servidor quien lo rechaza, con su
+  mensaje.
+- La ventana «Contestar» de la bandeja no se recorrió en el navegador (pide un archivo de la SAT); es la misma ventana
+  de los otros dos caminos.
 
 ### Decisiones de VCJ-9-A
 
@@ -37,8 +58,7 @@ anterior, y las pantallas de hoy todavía no saben contestar.
 - El aviso de las ventas del día (pequeño contribuyente) cuenta todas las ventas sin cliente ni factura: falta el
   parámetro de ley de Q50 con vigencia y el tope técnico de 500 ventas.
 - La devolución de una venta ligada se rechaza, pero su mensaje no nombra la factura.
-- Falta el número de la factura en el reporte «Ventas de control» y en la ficha de la venta, y «Ventas que cubre» en la
-  ficha del documento.
+- Falta el número de la factura en el reporte «Ventas de control» (en la ficha de la venta y «Ventas que cubre», hecho en B).
 - Reintentar «Venta con factura» con «sí» después de guardada responde que la venta ya está ligada, no la respuesta
   anterior.
 - Pruebas del §13 que faltan por la API: bandeja de varias filas, dos registros a la vez, otra empresa y usuario sin caja,

@@ -9439,3 +9439,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   deuda si era fiada, solo pasa el IVA pendiente a débito) y anular la factura lo deshace. El IVA y el ISR pueden ir a un
   mes anterior de la entrega o con motivo. **Sin pantallas todavía (D1-g): no unir a `main` sin ellas**, y `seguridad`
   debe aprobar antes las funciones nuevas. Decisiones y pendientes: `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
+- 2027-01-01 — **VCJ-9-B (pantallas de D1 y D4).** «¿Es la factura de la venta n.º X?» en el Libro de ventas, la bandeja
+  de la SAT y «Venta con factura»; elegir varias ventas, mes del impuesto, y cada ficha (venta y factura) dice a qué está
+  ligada. Se desliga anulando la factura. Salen los avisos provisionales de CARN-D y las guías que mandaban asentar a
+  mano. Antes de unir sigue faltando que `seguridad` apruebe las funciones de VCJ-9-A. Detalle:
+  `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.

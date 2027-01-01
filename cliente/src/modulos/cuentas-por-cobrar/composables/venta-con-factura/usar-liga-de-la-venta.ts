@@ -41,7 +41,8 @@ async function ligar(partes: Partes, respuesta: RespuestaSobreLasVentas): Promis
   const donde = { ...partes.donde(), clienteId, claveDeIdempotencia: crypto.randomUUID() };
   const pedida = facturaDeVentasAnotadas(partes.factura(), donde, respuesta);
   const registrada = await apiVentas.registrarConFactura(pedida);
-  usarAvisos().exito(`Factura ligada a la venta n.º ${registrada.numero}.`);
+  const numero = ('numeroImpreso' in registrada && registrada.numeroImpreso) || registrada.numero;
+  usarAvisos().exito(`Factura ligada a la venta n.º ${numero}.`);
   await partes.alLigar(registrada);
 }
 
