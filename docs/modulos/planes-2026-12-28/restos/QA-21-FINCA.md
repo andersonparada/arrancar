@@ -1,0 +1,126 @@
+# QA-21 de la finca desde cero (1 de enero de 2027): lo que queda
+
+Recorrido de la primera finca con todo lo nuevo; lo corregido está en `docs/PLAN.md` y la tabla de pasos en `docs/modulos/lista-primer-cliente-finca.md`. No es el QA-21 del 29 de diciembre, aunque comparten número.
+
+## Decisión del representante del usuario
+
+**Hallazgos del recorrido de la finca: decisión del representante del dueño (2027-01-01)**
+
+**Regla aplicada** (`docs/modulos/lista-primer-cliente-finca.md`): entra «ahora» lo que, en el uso normal de esta finca, impide trabajar, da cifras malas, pierde datos, incumple la ley o abre un hueco. Sumo textos cortos que asustan o mandan al lugar equivocado. Números según el orden de la lista. El 20 repite parte del 12.
+
+Leí los documentos y parte del código; no corrí pruebas. Todo queda **decidido**. Nada se escala al dueño.
+
+### 1. Ahora (antes del 1 de febrero)
+
+**Primero: impiden trabajar o dan cifras malas**
+
+| # | Decisión | Palabras en pantalla |
+|---|---|---|
+| 13 | Los conceptos de Bancos existen desde que la empresa tiene Bancos, sin abrir ninguna pantalla. El archivo del contador importa a la primera, también en empresas ya creadas. | Sin texto nuevo. |
+| 2 **CONTADOR** | El mes anterior con movimientos y sin declarar **no** se toma como «primer mes»: el remanente queda sin dato, nunca Q0.00. Se avisa y se deja escribir el saldo. En el verdadero primer mes también se pregunta: la finca puede traer remanente de enero. | «Falta declarar diciembre de 2026. Según lo anotado, ese mes deja Q74.57 a su favor. Márquelo como declarado o escriba aquí el saldo de su formulario.» Primer mes: «¿Le quedó saldo a favor del mes anterior? Cópielo de su última declaración. Si no le quedó, escriba 0.» |
+| 1 **CONTADOR** | Avisa y pide confirmar; no bloquea. El aviso queda también en la ficha. Nombra solo los impuestos del régimen de la empresa. Si el mes ya se declaró, sigue la regla actual. | «Diciembre de 2026 ya está cerrado en Contabilidad. Esta factura entra al Libro de ventas de diciembre y cambia el IVA y el ISR de ese mes; su partida queda en enero. Avise a su contador antes de declarar.» Botones: «Revisar la fecha» y «Registrar de todos modos». Ficha: «Registrada con diciembre ya cerrado. Su partida está en enero.» |
+| 4 **CONTADOR** | La categoría nueva sale sin tipo marcado y hay que elegirlo: proponer «Mercadería» supone un comercio. La hoja dice: «Insumos», tipo **«Suministros»**. El contador confirma «Suministros» o «Materia prima» para abono, semilla y medicina. | «¿Para qué es?»: «Elija». Ayudas: Mercadería, «Lo que compra para vender igual». Suministros, «Lo que usa en el trabajo: abono, medicina, combustible». Producto terminado, «Lo que usted produce o cosecha». |
+| 3 | El recibo marcado como inventario ofrece el mismo botón que la factura. | «Recibirla en la bodega». Mientras no se reciba: «Todavía no está en la bodega». |
+| 17 | El parto registrado basta para proponer el cambio, aunque falte la fecha de nacimiento. Propone; la persona confirma. Lo valida `experto-ganadero`, también de «Primeriza» a «Cerda». | «SA-002 ya parió. ¿Pasarla de Novilla a Vaca?» Botones: «Sí, pasarla a Vaca» y «Dejarla como Novilla». |
+| 18 **CONTADOR** | Avisa si difiere el comprador o el monto; no bloquea, porque una factura puede cubrir más animales. La lista y la ficha muestran número, fecha, comprador y total. El contador dice si se compara con IVA. | «Esta factura es de Pedro Ruiz por Q1,500.00. La venta es a Juan Morales por Q6,000.00. ¿Es la correcta?» Botones: «Elegir otra» y «Sí, ligarla». Ficha: «Factura F-503, Pedro Ruiz, Q1,500.00». |
+| 5 **CONTADOR**, solo la partida | La hoja deja de mandar a anular: se abre la venta y se pulsa «Registrar su factura». **Oficina recibe** `cuentas-por-cobrar.regularizaciones.crear`: ya anota facturas y aquí no se mueve dinero (D1-i, sin segunda persona). Pasa de 106 a 107 permisos; con animales, de 113 a 114. Antes, `seguridad` confirma qué más abre ese permiso. Solo si la factura es por otro monto o cubre varias ventas se sigue el camino largo. | Hoja: «Haga la factura en el portal de la SAT. Después abra la venta en “Ventas” y toque “Registrar su factura”. La hace Oficina. No anule la venta ni la anote otra vez.» |
+
+**Después: un solo paso de textos**
+
+| # | Decisión | Palabras en pantalla |
+|---|---|---|
+| 12 y 20 **CONTADOR** | El aviso del año sale **solo si ese año está cerrado de verdad**. Si solo está cerrado el mes, nombra el mes. Si nada está cerrado, no sale. Se dice una vez, no dos. | «Diciembre de 2026 ya está cerrado. El gasto se anotará en enero. Avise a su contador.» / «El año 2026 ya está cerrado. Avise a su contador antes de guardar.» |
+| 6 | Se conservan los 30 días y su lugar en Inicio (decisión anterior, por seguridad). Cambian el texto, y el ámbar por un tono neutro una vez marcado. Sin otros usuarios, no se nombran «los demás». `seguridad` lo confirma. | «La contraseña de Marta López se cambió el 01/01/2027 a las 10:15, al terminar el alta. Ya se marcó como visto. Si no fue usted, cambie su contraseña y avise a soporte.» |
+| 8 | No es un error: deja de decir «Falta». El cierre de la carga sigue preguntando. | «Sin libros anteriores. Si nunca los llevó, déjelo así; se confirma al cerrar la carga.» |
+| 19 | El mensaje sugiere la causa, sin decir cuántos animales hay. | «No hay animales que usted pueda ver. Si en la finca sí hay, pida a la dueña o al administrador acceso a esa localidad.» |
+| 22 **CONTADOR** | Primero qué hacer; el artículo de la ley queda solo en el reporte del contador. El contador dice qué papel vale. | «La baja quedó anotada. Guarde lo que tenga de respaldo (fotos, nota del veterinario, acta) y avise a su contador: sin respaldo, esta pérdida puede pagar impuesto.» |
+| 23 | Se corrige en los tres lugares donde aparece. | Venta: «(si no está en Clientes)». Compra: «(si no está en Proveedores)». Dueño de un lote: «(si no está en Clientes ni en Proveedores)». |
+| 10, solo una parte | «¿Lleva contabilidad completa?» no sale vacía. | «Elija»: «Sí», «No». Ayuda: «Si no sabe, pregunte a su contador.» |
+
+### 2. Después
+
+| # | Cuándo | Decisión |
+|---|---|---|
+| 7 **CONTADOR** | Antes del primer cierre de mes | Sin trabajadores ni movimientos de Planilla no se muestran sus párrafos ni sus montos. Basta un trabajador o un saldo para que vuelvan. La cifra negativa se explica: «Falta pasar Q24,240.00 a capital. Lo hace su contador.» |
+| 12, «Hechos sin partida» **CONTADOR** | Antes del primer cierre | El saldo inicial de bodega no debe contar como caso pendiente. Mientras tanto vale la hoja: «Volver a procesar». |
+| 11 | Primer mes, si compra con efectivo cada semana | «Pagar de contado» en un solo paso, ya anotado. La autorización de la dueña **no** se quita. Por ahora, los cinco pasos de la hoja. |
+| 9 **CONTADOR** | Primer mes | Explicar o unir los dos recibos y mandar los regímenes derogados al final, en «Ya no se usan». En el recibo: «Total del recibo», no «Total con IVA». La hoja ya dice cuál elegir. |
+| 10, el resto **CONTADOR**, solo las notas legales | Primer mes | Código de localidad y de ciclo propuesto solo y editable. Lote del saldo inicial propuesto: «Cosecha anterior». Título «Datos para los impuestos». Notas del contrato plegadas en «Para su contador»; la permuta, solo si paga en especie. |
+| 14, 15, 16 y 21 | **Antes de encender «Compras ya pagadas» a un cliente real** | La finca usa Cuentas por pagar, que no convive con esa opción. Si se le enciende, **suben a «ahora»**. |
+
+**Lo ya decidido para «Compras ya pagadas»**
+- **14:** si alguna vez tuvo pago, no se ofrece «Eliminar» en la ficha ni al anular. Texto: «Esta compra ya tuvo un pago: se anula y queda en el historial. Después puede registrarla otra vez con el mismo número.»
+- **15 CONTADOR:** avisar antes de guardar y en la ficha, y corregir la guía. Texto: «Se pagó antes de contar el dinero por primera vez. No baja del dinero guardado, porque ese conteo ya lo tomó en cuenta. Si en realidad se pagó después, corrija la fecha.»
+- **16 CONTADOR:** ofrecer «Pago a proveedores» en la nota de débito y en la transferencia cuando la opción esté encendida. El contador confirma que no quede doble en Proveedores.
+- **21:** Oficina **ve** la lista y puede aclarar un «No sé todavía». **Corregir y quitar un pago quedan en la dueña.** Hoy es un solo permiso: se separa «aclarar». La hoja lo dice.
+
+### 3. No se hace
+- Quitar el aviso de contraseña al tocar «Entendido» (6): avisa si alguien entró primero.
+- Permitir eliminar una compra que tuvo pago (14): se conserva la historia.
+- Bloquear la venta en mes cerrado (1) o la factura de otro comprador (18): basta avisar y confirmar.
+- Quitar la autorización de la dueña para acortar el pago (11): es la segunda persona donde hay dinero.
+
+### 4. Orden y configuración
+- **Orden:** 13, 2, 1, 4, 3, 17, 18, 5; después, el paso único de textos.
+- **Antes de programar,** `contador-guatemala` contesta juntos 1, 2, 4, 5, 12/20, 18 y 22.
+- **Si el 13 no sale a tiempo:** la hoja dice «Abra Bancos, “Conceptos”, antes de importar los enlaces».
+- **Configuración:** ninguna variable nueva. Son avisos y correcciones, no elecciones de negocio.
+
+### 5. Texto para pegar en el diseño
+
+> **Respuesta del representante del usuario (2027-01-01): hallazgos del recorrido de la primera finca.** _El dueño puede revisarla y cambiarla._
+> 1. **Antes del 1 de febrero:** conceptos de Bancos creados sin abrir su pantalla; remanente del IVA sin dato, y nunca cero, si el mes anterior no se ha declarado; aviso al registrar una venta con factura de un mes cerrado; categoría de bodega sin tipo propuesto; «Recibirla en la bodega» también en el recibo sin FEL; proponer «Vaca» al primer parto aunque falte la fecha de nacimiento; aviso y datos a la vista al ligar la factura de una venta de ganado; y «Registrar su factura» en la hoja, en lugar de anular.
+> 2. Oficina suma `cuentas-por-cobrar.regularizaciones.crear` (107 permisos; 114 con animales), si `seguridad` lo confirma.
+> 3. En un solo paso de textos: año o mes cerrado solo si de verdad lo está, aviso de contraseña, libros anteriores, lista de animales vacía, muerte sin respaldo, «Terceros» y «Elija» en contabilidad completa.
+> 4. **Antes del primer cierre:** ocultar lo de Planilla sin trabajadores y no contar el saldo inicial de bodega como hecho pendiente. **Primer mes:** tipos de recibo, códigos propuestos, notas del contrato y, si compra seguido con efectivo, «Pagar de contado».
+> 5. Los cuatro puntos de «Compras ya pagadas» van antes de encenderla a un cliente real; la finca usa Cuentas por pagar. Oficina podrá aclarar; corregir y quitar pagos, solo la dueña.
+> 6. No cambia: los 30 días del aviso de contraseña, no eliminar una compra que tuvo pago, avisar sin bloquear y la autorización de la dueña al pagar.
+> 7. Lo de ley y partidas (1, 2, 4, 5, 7, 9, 10, 12/20, 15, 16, 18 y 22) lo confirma `contador-guatemala`. Nada se escala al dueño.
+
+## Puntos bajos de REMATES-1
+
+- cliente/src/modulos/core/utilidades/ventas-del-dia.ts (avisosDeLasQueNoVan): código muerto. Dentro de `if (noEntran > 1)` se pregunta `noEntran === 1`, y lo mismo con `sinMarcar`; esas ramas nunca corren, porque el singular ya estaba resuelto en la línea anterior. Conviene dejar el archivo como en union-c.
+- cliente/src/modulos/bancos/composables/movimientos/lista-sin-movimientos.ts: con cuenta y fechas puestas el texto sale «Puede haberlas de otras fechas o de cuenta.»; debería decir «de otras fechas o de otra cuenta». La prueba solo revisa el caso sin cuenta.
+- docs/guias/registrar-compras-ya-pagadas.md: dice escoger el estado «Anulado», pero la opción del filtro se llama «Anulados» (filtros-de-documentos.ts).
+- cliente/src/modulos/libro-de-compras/componentes/pagos/MovimientoDelBanco.vue: con `visibilitychange` en vez de `focus`, la lista no se vuelve a pedir si el movimiento se anotó en otra ventana del navegador que no tapa a esta; con pestañas, que es como abre el enlace, sí funciona.
+- servidor/src/modulos/cuentas-por-cobrar/aplicacion/casos-uso/ventas/obtener-tipos-de-factura-de-la-venta.ts: para saber si la venta existe se arma la ficha entera (líneas, pagos, devoluciones, documentos). Es una sola venta y no pesa, pero bastaría una consulta de existencia.
+- Pruebas: los singulares cambiados en cada pantalla (cierre de conteo, anulación en lote, periodos, bandeja) no tienen prueba propia, solo la de `contar`. Tampoco hay prueba de que el botón «Ver todas las fechas» recargue la lista, ni recorrido a 390 px de `texto-completo` (el recorrido ya está anotado como pendiente en LC-DP.md).
+- Revisión solo por lectura del código: no se corrieron pruebas ni tipos.
+
+## Puntos bajos y respuestas del contador en QA-21-C
+
+- RESUELTO, por lectura del código (no corrí pruebas ni la carga de la demo). La carga declara en orden todos los meses menos el último, y el primero lleva retenciones y crédito en 0.00 (servidor/src/demo/oficina/declaraciones.ts, llamado desde cargar.ts:62, antes de la bandeja y del cierre contable). Así el mes del guion arranca del cierre calculado del mes previo y el SAT-2237 de A debe dar Q2,640.00. También quedan cubiertos B (Q960.00) y el SAT-2046 de C (Q900.00). La contadora es la propietaria de la cuenta y tiene el permiso de declarar.
+- PRUEBAS del arreglo: declaraciones.prueba.ts exige las rutas, el orden, los saldos en cero y que el último mes quede sin declarar. comprobarImpuestoAPagar (comprobar-libros.ts) lee /libro/sat-2237 en todos los meses de A, B y C, y falla si la pantalla diría «Por confirmar» o si la cifra difiere. Límite: si alguien quita la llamada de cargar.ts, la suite común no lo nota; solo lo detectan la comprobación de la demo y carga-completa.prueba.ts con DEMO_COMPLETA=1. Conviene correrla una vez al integrar.
+- Demo, detalle de fechas: la cuota de pequeño contribuyente de C se paga desde el día 12 (impuestos.ts:43), pero su declaración se fecha desde el 24. En la práctica el SAT-2046 se presenta y se paga junto. No cambia ninguna cifra; bastaría usar la misma fecha.
+- CONTADOR, punto 2 (remanente del IVA): CORRECTO. Un saldo desconocido no es cero. El crédito fiscal que sobra pasa al mes siguiente, y solo vale el de la declaración presentada. El código deja el saldo sin dato, avisa y pregunta también en el primer mes. Ajuste de texto opcional: el crédito fiscal y las retenciones de IVA son dos saldos distintos del formulario, y el aviso «deja Q74.57 a su favor» los suma; convendría decir cuánto es de cada uno, porque se escriben en casillas separadas.
+- CONTADOR, punto 1 (venta en mes cerrado): CORRECTO. El impuesto sigue la fecha de la factura, y la partida va al primer día abierto. Avisar sin bloquear es buena práctica, no exigencia legal. Detalle: impuestosDe (libro-de-ventas/dominio/mes-cerrado.ts) dice «el IVA» para todo régimen que no sea el general; una empresa exenta de IVA pero sujeta a ISR leería el impuesto equivocado. No afecta a esta finca.
+- CONTADOR, punto 4 (abono, semilla y medicina): usar «Suministros». Es opinión técnica: se consumen en el trabajo y su costo llega a la siembra al aplicarlos. «Materia prima» queda para lo que se transforma en un producto, como la leche en una quesería. La hoja ya lo dice así. La contabilidad de la finca no queda mal con esta elección.
+- CONTADOR, punto 5 (Registrar su factura): CORRECTO por lo ya resuelto en CT-P4 = A y D1-i. No se anula la venta ni se anota otra vez: se pasa el IVA pendiente de documentar (2.1.30) a débito fiscal, sin duplicar ingreso, deuda ni salida de bodega. Si es mercadería, el mes del impuesto es el de la entrega; si ese mes ya se declaró, el contador ve si rectifica. Falta la confirmación de `seguridad` sobre el permiso.
+- CONTADOR, puntos 12 y 20 (aviso del año): correcto lo hecho con el mes cerrado. Para el resto preciso mi pedido anterior: si Contabilidad está activa y el mes de la factura sigue abierto, el aviso «un año que puede estar cerrado» debe quitarse, porque la partida queda en su propio mes. Si Contabilidad está apagada, debe quedarse, porque el sistema no puede saberlo. No hace falta el texto «El año 2026 ya está cerrado»: basta nombrar el mes. El cambio va en conElMesCerrado (libro-de-compras/aplicacion/casos-uso/documentos/aviso-de-mes-cerrado.ts). Es un texto de más, no una cifra mala; puede ir en el siguiente paso.
+- CONTADOR, punto 18 (ligar la factura de ganado): comparar CON IVA, total de la factura contra total acordado con el comprador, que es lo que hace el código. Comparar sin IVA daría diferencias falsas en el régimen general. Debe seguir como aviso, porque una factura puede cubrir varios animales. Queda anotado que la factura escrita a mano solo avisa en la ficha, no antes de guardar.
+- CONTADOR, punto 22 (muerte de animales): texto aceptable. Ley: el art. 3 num. 7 de la Ley del IVA (Decreto 27-92) grava el faltante de inventario, salvo perecederos, caso fortuito, fuerza mayor o delitos contra el patrimonio; según el fragmento del reglamento que encontré, la fuerza mayor se hace constar en acta notarial. Papel que vale: acta notarial, hecha cuanto antes; en robo, la denuncia certificada. Las fotos y la nota del veterinario ayudan como prueba, pero por sí solas no bastan. Sugiero decir «acta notarial» en vez de «acta» en avisos-fiscales-de-baja.ts:31. El soporte para deducir la pérdida en el ISR (Decreto 10-2012, art. 21) no lo pude cotejar en el texto oficial: lo confirma el contador de la finca. Fuentes: https://gt.vlex.com/vid/ley-impuesto-valor-agregado-1075701258 (consultada solo en el resumen de la búsqueda).
+- CONTADOR, puntos para después (7, 9, 10, 15 y 16): ninguno impide unir. 7: ocultar Planilla sin trabajadores ni saldos es correcto; basta un saldo para que vuelva. 9: «Total del recibo» es correcto, porque un recibo sin factura electrónica no da crédito fiscal. 10: plegar las notas legales es correcto si siguen a la vista del contador. 15: correcto, el conteo inicial ya trae ese pago. 16: correcto solo si la nota o transferencia carga Proveedores y esa compra no tiene otra salida anotada; debe probarse antes de encender «Compras ya pagadas».
+- Sin defecto: el hallazgo de la demo quedó corregido en su causa. `declararMesesPresentados` (servidor/src/demo/oficina/declaraciones.ts) declara por la API, con la contadora y en orden, todos los meses menos el último; el primero lleva los dos remanentes en 0.00. Así el mes del guion parte de un cierre calculado. La contadora es propietaria y tiene `periodos.declarar`. El bloqueo de declarados viene apagado, y la bandeja y el cierre de meses van después, así que no chocan. `comprobarImpuestoAPagar` compara `remanentes.impuestoAPagar` de A (2,640.00), B (960.00) y C (900.00, SAT-2046) en cada mes y falla si queda «Por confirmar»; corre en cada carga de la demo (servidor/src/demo/carga.ts).
+- No corrí pruebas (así lo pedía el encargo). La prueba que siempre corre (declaraciones.prueba.ts) solo revisa qué se envía, con un doble: no falla si alguien quita la llamada en cargar.ts. Eso lo detecta carga-completa.prueba.ts, que se salta sin DEMO_COMPLETA=1, o la propia carga de la demo. Conviene correrla una vez al integrar.
+- servidor/src/demo/oficina/declaraciones.ts: la empresa C paga su cuota desde el día 12, pero la declaración queda con fecha de presentación desde el 24. Es solo una incoherencia visible en el historial de períodos; ninguna cifra cambia.
+- Las otras demos con Libro de ventas (ferretería y quesería) no declaran meses: si alguien abre allí «Datos para el SAT-2237» puede ver «Saldos por confirmar». Sus guiones no abren esa pantalla.
+- cliente/src/modulos/ganaderia/composables/salidas/edicion-de-liga.ts: `esOtroMonto` compara solo el número y el servidor (diferencias-del-documento.ts) también compara la moneda. Con igual monto en otra moneda no se pregunta antes de ligar, aunque la ficha sí lo avisa después.
+- En escenario-de-documentos-en-memoria.soporte.ts y escenario-de-ventas.soporte.ts, `PeriodosContablesEnMemoria` se insertó entre el comentario «Todo lo que necesitan…» y su función: el TSDoc quedó sobre la clase equivocada.
+
+## Pendientes de las entregas
+
+- Recorrer en el navegador a 390 px, en claro y oscuro, la opción del movimiento del banco en varias líneas y 'Ver todas las fechas' en Notas y Transferencias.
+- Confirmar en la demo que las notas de débito del recorrido tenían fecha fuera del filtro; la causa de 'Todavía no hay notas' se dedujo del código.
+- Confirmar que «no deja» claro en la guía se refería al filtro 'El proveedor le debe' con las facturas anuladas.
+- Quedan posibles '1 ...s' en Libro de ventas y en avisos de cartera, que no se tocaron.
+- El reporte de movimientos de Bancos no se revisó para su texto de lista vacía.
+- Coordinador: correr la suite completa al integrar y borrar las bases con prefijo t_rem1.
+- Contador: confirmar los textos del remanente (2), «Suministros» o «Materia prima» para abono, semilla y medicina (4), si el monto de la factura ligada se compara con IVA (18) y qué papel respalda una muerte (22).
+- 12 y 20 sin terminar: sin nada cerrado sigue saliendo «un año que puede estar cerrado». Quitarlo contradice lo pedido antes por el contador (validacion-h7-h11-retenciones.md y diseno-datos-libro-de-compras.md §4.2), y Contabilidad no dice si el año está cerrado.
+- Seguridad: confirmar qué más abre cuentas-por-cobrar.regularizaciones.crear (5) y el texto nuevo del aviso de contraseña (6), que ya no dice que, si no se pidió contraseña nueva, alguien entró.
+- Experto ganadero: validar la propuesta de «Vaca» y «Cerda» al primer parto (17).
+- La nota de mes cerrado no está en la ficha de la venta de Ventas y cobros, solo en la del Libro de ventas. Una factura escrita a mano al ligarla no se confirma antes; solo avisa la ficha.
+- El rol Oficina de la demo no se cambió.
+- Para después, según el representante: 7, 9, el resto de 10, 11, «Hechos sin partida» de 12, y 14, 15, 16 y 21 antes de encender «Compras ya pagadas» a un cliente real.
+- La quesería (demo opcional, pequeño contribuyente con Libro de ventas) tampoco declara sus meses, así que su SAT-2046 diría «Por confirmar» si alguien lo abre. No vi que su guion lo use, y no la cambié.
+- No corrí `demo/hoja/carga-completa.prueba.ts`: la hoja y el guion no cambiaron.
