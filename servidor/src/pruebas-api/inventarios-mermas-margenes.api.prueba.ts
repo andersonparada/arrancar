@@ -70,7 +70,22 @@ describe('porcentajes de merma normal', () => {
 
     expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
     expect(creado.cuerpo.avisos).toHaveLength(2);
-    expect(creado.cuerpo.avisos.join(' ')).toMatch(/Revise el porcentaje.*fecha posterior/);
+    expect(creado.cuerpo.avisos.join(' ')).toMatch(/Más de 10 % de lo vendido no es común.*fecha posterior/);
+  });
+
+  it('el umbral del aviso es de la empresa: vacío no avisa nunca', async () => {
+    const clave = 'inventarios.mermas.porcentaje_que_avisa';
+    await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
+    const cambio = { nivel: 'empresa', valor: null, motivo: 'Producto que se seca' };
+    expect((await entorno.soporte.put(`/api/configuracion/${clave}`, cambio)).estado).toBe(204);
+    const articulos = [{ articuloId: e.articuloId, porcentaje: '90' }];
+    const creado = await e.cuenta.propietario.post(
+      MERMAS,
+      dictamen({ respaldo: 'control', articulos, valeDesde: '2031-01-01' }),
+    );
+
+    expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+    expect(creado.cuerpo.avisos.join(' ')).not.toContain('no es común');
   });
 
   it('su auditoría no se depura', async () => {

@@ -7,6 +7,7 @@ import type {
   ConsultasDeMargenes,
   RegimenesDeLaEmpresa,
   RepositorioDeMargenes,
+  UmbralDelAvisoDeMerma,
 } from '../../puertos/margenes-de-merma.js';
 
 /** El recurso de la auditoría y el dueño de los archivos de los dictámenes. */
@@ -21,4 +22,5 @@ export interface DependenciasDeMermas {
   archivos: ArchivosDeDictamen;
   documentos: DocumentosProtegidos;
   regimenes: RegimenesDeLaEmpresa;
+  umbralDelAviso: UmbralDelAvisoDeMerma;
 }

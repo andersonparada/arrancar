@@ -134,17 +134,28 @@ export function revisarMargen(datos: DatosDeMargen): MargenRevisado {
   };
 }
 
-/** Desde aquí un porcentaje llama la atención: la merma natural suele ser de unos pocos puntos. */
-export const PORCENTAJE_DE_MERMA_ALTO = 10;
-
-export const AVISO_DE_PORCENTAJE_ALTO = `Revise el porcentaje: más de ${PORCENTAJE_DE_MERMA_ALTO} % de lo vendido es mucho para una merma normal. Si está mal escrito, anúlelo y registre otro.`;
+/** De fábrica; cada empresa lo cambia en `inventarios.mermas.porcentaje_que_avisa`. */
+export const PORCENTAJE_DE_MERMA_QUE_AVISA = 10;
 
 export const AVISO_DE_DICTAMEN_POSTERIOR =
   'El dictamen tiene fecha posterior al día desde el que vale. Confirme con su contador que respalda también esos días.';
 
-/** Lo que conviene revisar en un porcentaje sin impedir registrarlo. */
-export function avisosDelMargen({ articulos, fechaDelDictamen, valeDesde }: MargenRevisado): string[] {
-  const alto = articulos.some((uno) => Number(uno.porcentaje) > PORCENTAJE_DE_MERMA_ALTO);
+/**
+ * Lo que se pide confirmar de un porcentaje que pasa del umbral. Con umbral 0 se pide siempre y no se nombra; uno de
+ * control no tiene dictamen que mirar.
+ */
+export function avisoDePorcentaje(umbral: number, respaldo: RespaldoDeMargen): string {
+  const confirme =
+    respaldo === 'dictamen'
+      ? 'Confirme que el dictamen dice ese porcentaje y sobre qué base'
+      : 'Confirme ese porcentaje y sobre qué base lo calculó';
+  return umbral === 0 ? `${confirme}.` : `Más de ${umbral} % de lo vendido no es común. ${confirme}.`;
+}
+
+/** Lo que conviene revisar en un porcentaje sin impedir registrarlo. Con el umbral nulo no se avisa del porcentaje. */
+export function avisosDelMargen(margen: MargenRevisado, umbral: number | null): string[] {
+  const { articulos, fechaDelDictamen, valeDesde, respaldo } = margen;
+  const alto = umbral !== null && articulos.some((uno) => Number(uno.porcentaje) > umbral);
   const posterior = fechaDelDictamen !== null && fechaDelDictamen > valeDesde;
-  return [...(alto ? [AVISO_DE_PORCENTAJE_ALTO] : []), ...(posterior ? [AVISO_DE_DICTAMEN_POSTERIOR] : [])];
+  return [...(alto ? [avisoDePorcentaje(umbral, respaldo)] : []), ...(posterior ? [AVISO_DE_DICTAMEN_POSTERIOR] : [])];
 }

@@ -10,6 +10,7 @@ const PREDETERMINADOS: Record<string, boolean | number | string> = {
   'inventarios.ajustes.requiere_aprobacion': true,
   'inventarios.ajustes.aprobar_lo_propio': false,
   'inventarios.ajustes.destino_del_sobrante': 'otros_ingresos',
+  'inventarios.mermas.porcentaje_que_avisa': 10,
   'inventarios.conteos.bloquear_bodega': true,
   'inventarios.vencimientos.dias_de_aviso': 30,
   'inventarios.salidas.exigir_uso_de_la_obra': true,
@@ -24,7 +25,7 @@ const PREDETERMINADOS: Record<string, boolean | number | string> = {
 const definicion = (clave: string) => configuracionDeInventarios.find((c) => c.clave === clave)!;
 
 describe('configuración de inventarios (§10.4)', () => {
-  it('declara las catorce variables del diseño con sus valores por omisión', () => {
+  it('declara las quince variables del diseño con sus valores por omisión', () => {
     const declaradas = Object.fromEntries(configuracionDeInventarios.map((c) => [c.clave, c.predeterminado]));
 
     expect(declaradas).toEqual(PREDETERMINADOS);
@@ -62,6 +63,7 @@ describe('configuración de inventarios (§10.4)', () => {
       'inventarios.ajustes.requiere_aprobacion',
       'inventarios.ajustes.aprobar_lo_propio',
       'inventarios.ajustes.destino_del_sobrante',
+      'inventarios.mermas.porcentaje_que_avisa',
       'inventarios.conteos.bloquear_bodega',
     ]);
     expect(auditadas.map((c) => c.niveles)).toEqual([['empresa'], ['empresa'], ['empresa'], ['empresa']]);
@@ -102,9 +104,9 @@ describe('configuración de inventarios (§10.4)', () => {
     expect(moduloInventarios.dependeDe).toEqual([]);
     expect(moduloInventarios.usaTablasDe).toEqual(['libro-de-compras']);
     const conTodos = ['inventarios', 'libro-de-compras', 'activos-fijos', 'contabilidad'];
-    expect(registro.configuracionesDe(conTodos)).toHaveLength(14);
+    expect(registro.configuracionesDe(conTodos)).toHaveLength(15);
     // Cinco solo sirven con otro módulo y sin él no se ofrecen.
-    expect(registro.configuracionesDe(['inventarios'])).toHaveLength(8);
+    expect(registro.configuracionesDe(['inventarios'])).toHaveLength(9);
     expect(registro.definicionConfiguracion('inventarios.codigos.prefijo')?.predeterminado).toBe('ART-');
   });
 });

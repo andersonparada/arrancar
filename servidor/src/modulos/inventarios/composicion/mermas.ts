@@ -11,6 +11,7 @@ import { CalculosDeMermaDrizzle } from '../infraestructura/persistencia/calculos
 import { ArchivosDeDictamenDrizzle } from '../infraestructura/persistencia/archivos-de-dictamen.drizzle.js';
 import { MargenesDeMermaDrizzle } from '../infraestructura/persistencia/margenes-de-merma.drizzle.js';
 import { RegimenesDeLaEmpresaDrizzle } from '../infraestructura/persistencia/regimenes-de-la-empresa.drizzle.js';
+import { UmbralDelAvisoDeMermaEnConfiguracion } from '../infraestructura/umbral-del-aviso-de-merma-en-configuracion.js';
 
 function dependenciasDeMermas(): DependenciasDeMermas {
   const compartidas = dependenciasCompartidas();
@@ -24,6 +25,7 @@ function dependenciasDeMermas(): DependenciasDeMermas {
     consultasDeMargenes: margenes,
     archivos: new ArchivosDeDictamenDrizzle(),
     regimenes: new RegimenesDeLaEmpresaDrizzle(),
+    umbralDelAviso: new UmbralDelAvisoDeMermaEnConfiguracion(),
   };
 }
 
