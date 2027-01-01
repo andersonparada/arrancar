@@ -123,3 +123,51 @@ describe('el asueto de la comisión por semana y el orden de las planillas (PL-C
     expect([antes, await sinAsueto()]).toEqual([true, false]);
   });
 });
+
+/** Un grupo quincenal con su vendedor de solo comisión. */
+async function vendedorQuincenal(): Promise<{ trabajadorId: string; grupoDePagoId: string }> {
+  const grupo = await cuenta.propietario.post('/api/planilla/grupos-de-pago', {
+    codigo: 'QUI-COM',
+    nombre: 'Quincenal comisiones',
+    periodicidad: 'quincenal',
+    fechaAncla: '2026-01-05',
+    localidadId: null,
+    activo: true,
+  });
+  const puesto = await cuenta.propietario.post(
+    '/api/planilla/puestos',
+    datosDePuesto(2, { ...SIN_SALARIO, periodicidad: 'quincenal' }),
+  );
+  const condicion = { puestoId: puesto.cuerpo.id, grupoDePagoId: grupo.cuerpo.id };
+  const { trabajadorId } = await prepararPlanilla(cuenta, { condicion });
+  return { trabajadorId, grupoDePagoId: grupo.cuerpo.id };
+}
+
+describe('la comisión de todo el mes pagada en dos quincenas (PL-COM-d)', () => {
+  it('la segunda, calculada antes de aprobar la primera, se recalcula y suma las dos', async () => {
+    const quincenal = await vendedorQuincenal();
+    const calculadaDe = async (desde: string, hasta: string, bruta: string): Promise<string> => {
+      const ganada = { ganadaDesde: '2026-06-01', ganadaHasta: '2026-06-30', por: 'venta' };
+      const comision = { bruta, devoluciones: '0', netaPorContrato: false, ...ganada };
+      const novedad = { trabajadorId: quincenal.trabajadorId, fecha: hasta, clase: 'monto', conceptoId: comisionId };
+      await cuenta.propietario.post(`${RUTA_DE_NOVEDADES}/campo`, { novedades: [{ ...novedad, comision }] });
+      const { grupoDePagoId } = quincenal;
+      const planilla = await cuenta.propietario.post(RUTA_DE_PLANILLAS, { grupoDePagoId, desde, hasta });
+      await calcular(planilla.cuerpo.id);
+      return planilla.cuerpo.id;
+    };
+    const primera = await calculadaDe('2026-06-01', '2026-06-15', '1000');
+    const segunda = await calculadaDe('2026-06-16', '2026-06-30', '2000');
+    const sola = await asuetosDe(segunda);
+    expect((await aprobar(primera)).estado).toBe(200);
+
+    const rechazada = await aprobar(segunda);
+    await calcular(segunda);
+
+    // Junio de 2026: 26 laborables menos el asueto del 29.
+    expect(sola).toEqual([8_000]);
+    expect(rechazada.cuerpo.error?.codigo, JSON.stringify(rechazada.cuerpo)).toBe('asueto_de_comision_por_recalcular');
+    expect(await asuetosDe(segunda)).toEqual([12_000]);
+    expect((await aprobar(segunda)).estado).toBe(200);
+  });
+});
