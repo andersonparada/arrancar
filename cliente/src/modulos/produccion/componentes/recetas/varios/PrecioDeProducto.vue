@@ -18,8 +18,8 @@ const hayVentas = usarSesion().moduloActivo('cuentas-por-cobrar');
       :model-value="producto.precio"
       :etiqueta="`¿A cómo lo vende? (por ${unidad ?? 'unidad'})`"
       :ayuda="
-        'Con IVA si lo cobra. Sirve para repartir el costo. Si le falta terminarlo, ponga el precio ya rebajado.' +
-        (hayVentas ? ' Si tiene un precio en Ventas, se usa ese.' : '')
+        'Hace falta para poner la receta en uso. Con IVA si lo cobra. Si le falta terminarlo, ponga el precio ya rebajado.' +
+        (hayVentas ? ' Aunque ya tenga precio en Ventas, escríbalo; al anotar el lote se usa el de Ventas.' : '')
       "
       modo-de-entrada="decimal"
       @update:model-value="cambiar({ precio: $event ?? '' })"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { unidadEnPlural } from '../../composables/unidades';
 import { computed, ref } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -55,7 +56,7 @@ const cambiar = (datos: Partial<EdicionDeLote>): void => void (edicion.value = {
     <template v-else-if="propuesta">
       <CampoTexto
         :model-value="edicion.preparada"
-        :etiqueta="`¿Para cuántos preparó? (${propuesta.unidadNombre})`"
+        :etiqueta="`¿Para cuántos preparó? (${unidadEnPlural(propuesta.unidadNombre)})`"
         modo-de-entrada="decimal"
         :error="errores.preparada"
         @update:model-value="cambiar({ preparada: $event ?? '', respuestaDelRendimiento: null })"
@@ -63,7 +64,7 @@ const cambiar = (datos: Partial<EdicionDeLote>): void => void (edicion.value = {
       <CampoTexto
         v-if="!edicion.sePerdioTodo"
         :model-value="edicion.producida"
-        :etiqueta="`¿Cuántos salieron buenos? (${propuesta.unidadNombre})`"
+        :etiqueta="`¿Cuántos salieron buenos? (${unidadEnPlural(propuesta.unidadNombre)})`"
         modo-de-entrada="decimal"
         :error="errores.producida"
         @update:model-value="cambiar({ producida: $event ?? '', respuestaDelRendimiento: null })"

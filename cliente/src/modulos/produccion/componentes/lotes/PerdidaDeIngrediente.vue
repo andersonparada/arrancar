@@ -2,6 +2,7 @@
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { esPositiva } from '../../composables/cantidades';
 import { opcionDe, usadaDe, type FilaDeLote } from '../../composables/lotes/edicion-de-lote';
+import { unidadSegun } from '../../composables/unidades';
 import SelectorDeCausa from './SelectorDeCausa.vue';
 
 /** De lo que se sacó de un ingrediente, cuánto se echó a perder y por qué. */
@@ -14,7 +15,9 @@ const fila = defineModel<FilaDeLote>({ required: true });
       :model-value="fila.perdida"
       :etiqueta="`De eso, ¿cuánto se echó a perder? (${fila.nombre})`"
       :ayuda="
-        esPositiva(fila.perdida) ? `Al producto van ${usadaDe(fila, false)} ${opcionDe(fila).unidadNombre}.` : undefined
+        esPositiva(fila.perdida)
+          ? `Al producto van ${usadaDe(fila, false)} ${unidadSegun(usadaDe(fila, false), opcionDe(fila).unidadNombre)}.`
+          : undefined
       "
       modo-de-entrada="decimal"
       @update:model-value="fila = { ...fila, perdida: $event ?? '' }"

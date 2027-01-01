@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Lote } from '../../servicios/lotes.api';
 import { avisoDePendiente, detallesDeCostos } from './detalles-de-lote';
-import { fraseDeLoQueSalio, textoDeLoPerdido } from './textos-de-lote';
+import { diferenciaDe, fraseDeLoQueSalio, textoDeLoPerdido, textoDeUso, usosDe } from './textos-de-lote';
 
 const costos = {
   ...{ manoDeObra: '0.00', gastosIndirectos: '0.00', costoDeInsumos: '1340.00', costoTotal: '1340.00' },
@@ -39,11 +39,33 @@ describe('la ficha del lote', () => {
   });
 });
 
+describe('la materia prima derramada', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const leche = {
+    ...{ renglonId: 'base', articuloId: 'leche', articuloNombre: 'Leche', unidadNombre: 'Litro', esBase: true },
+    ...{ cantidadEsperada: '80', cantidadUsada: '80', cantidadPerdida: '20', loteCodigo: null, nota: null },
+  };
+
+  it('no dice «usó de más» en la tanda exacta', () => {
+    const [uso] = usosDe([leche]);
+
+    expect(diferenciaDe(uso!)).toBeNull();
+    expect(textoDeUso(uso!)).toBe('80.00 litros y 20.00 litros perdidos');
+  });
+
+  it('sin nada que haya salido no habla de vender', () => {
+    const lote = { perdidas: [{ estado: 'por_aprobar' }] } as Lote;
+
+    expect(textoDeLoPerdido(lote, true, false)).toBe('Falta aprobar esta pérdida.');
+  });
+});
+
 describe('lo que salió del lote', () => {
   const lote = { cantidadProducida: '0', cantidadDanada: '0', unidadNombre: 'Unidad' };
 
   it('si se perdió todo no dice «salieron 0»', () => {
     expect(fraseDeLoQueSalio(lote)).toBe('no salió nada');
-    expect(fraseDeLoQueSalio({ ...lote, cantidadProducida: '8' })).toContain('salieron 8');
+    expect(fraseDeLoQueSalio({ ...lote, cantidadProducida: '8' })).toContain('salieron 8.00 unidades');
   });
 });

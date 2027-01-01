@@ -139,7 +139,7 @@ describe('lote de varios productos', () => {
   it('pregunta por lo aprovechado en palabras', () => {
     const porcentaje = { forma: 'porcentaje' as const, obtenido: 88.04, normal: 95 };
 
-    expect(tituloDeAprovechamiento(porcentaje, { materia: '', producto: '' })).toBe(
+    expect(tituloDeAprovechamiento(porcentaje, { unidad: '', materia: '', unidadDeProducto: '', producto: '' })).toBe(
       'Aprovechó 88.04 %; lo normal es 95.00 %',
     );
   });

@@ -1,4 +1,5 @@
 import { esMayor, esPositiva, sinCeros, sumar } from '../cantidades';
+import { unidadSegun } from '../unidades';
 import {
   conCantidad,
   cuadraElRendimiento,
@@ -73,6 +74,13 @@ const seCorrigio = (antes: FilaDeLote | undefined, ahora: FilaDeLote | undefined
 
 const pesosDe = ({ productos }: EdicionDeLote): string => productos.map((p) => p.buena).join('|');
 
+/** Lo dañado y lo derramado también cambian lo aprovechado; con «se perdió» anotarlos es justo lo pedido. */
+function cambioLoAprovechado(antes: EdicionDeLote, ahora: EdicionDeLote): boolean {
+  const perdido = (e: EdicionDeLote) => [...e.productos.map((p) => p.danada), ...e.filas.map((f) => f.perdida)].join();
+  if (pesosDe(antes) !== pesosDe(ahora)) return true;
+  return ahora.respuestaDelRendimiento !== 'perdio' && !!ahora.productos.length && perdido(antes) !== perdido(ahora);
+}
+
 /** Lo que se corrigió ya no se pregunta: al guardar, el servidor vuelve a decidir. */
 export function preguntasVigentes(
   por: DiferenciasPorExplicar,
@@ -84,7 +92,7 @@ export function preguntasVigentes(
     .map((i) => i.renglonId)
     .filter((id) => seCorrigio(fila(antes, id), fila(ahora, id)));
   if (antes.producida !== ahora.producida || antes.preparada !== ahora.preparada) corregidos.push(null);
-  if (pesosDe(antes) !== pesosDe(ahora)) corregidos.push(null);
+  if (cambioLoAprovechado(antes, ahora)) corregidos.push(null);
   return corregidos.reduce<DiferenciasPorExplicar | null>((quedan, id) => quedan && sinPregunta(quedan, id), por);
 }
 
@@ -123,7 +131,8 @@ export function preguntasPendientes(edicion: EdicionDeLote, por: DiferenciasPorE
   return deFilas || delRendimiento;
 }
 
-const textoDeLaTanda = (cantidad: string, unidad: string): string => `${sinCeros(cantidad || '0')} ${unidad}`;
+const textoDeLaTanda = (cantidad: string, unidad: string): string =>
+  `${sinCeros(cantidad || '0')} ${unidadSegun(cantidad || '0', unidad)}`;
 
 /** Con algo dañado anotado, el título dice el total y sus dos partes: nada de lo escrito queda sin verse. */
 export function tituloDeRendimiento(edicion: EdicionDeLote, unidad: string): string {

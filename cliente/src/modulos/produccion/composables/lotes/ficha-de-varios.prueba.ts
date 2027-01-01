@@ -22,8 +22,8 @@ describe('la ficha de un lote de varios productos', () => {
   it('el costo por unidad va con la unidad en que se anotó, no con la de la bodega', () => {
     const etiquetas = detallesDeProducto(queso).map((d) => d.etiqueta);
 
-    expect(etiquetas).toContain('Costo por Kilogramo');
-    expect(etiquetas).not.toContain('Costo por Libra');
+    expect(etiquetas).toContain('Costo por kilogramo');
+    expect(etiquetas).not.toContain('Costo por libra');
   });
 
   it('suma la materia prima que salió de varios lotes de bodega', () => {
@@ -34,7 +34,7 @@ describe('la ficha de un lote de varios productos', () => {
 
     const resumen = resumenDeAprovechamiento(lote)!;
 
-    expect(resumen.grande).toBe('3.57 Litro por cada Libra de Queso');
-    expect(resumen.detalle).toMatch(/^Se usaron 100(\.00)? Litro de Leche\.$/);
+    expect(resumen.grande).toBe('3.57 litros de leche por cada libra de queso');
+    expect(resumen.detalle).toMatch(/^Se usaron 100(\.00)? litros de leche\.$/);
   });
 });

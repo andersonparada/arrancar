@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { esPositiva } from '../../composables/cantidades';
+import { conFilaCambiada } from '../../composables/lotes/cambios-de-varios';
 import { cuadraElRendimiento, type EdicionDeLote, type FilaDeLote } from '../../composables/lotes/edicion-de-lote';
 import {
   contestarIngrediente,
@@ -28,6 +29,7 @@ const props = defineProps<{
   algoSePerdio?: boolean;
   /** Con varios productos: el título de la pregunta por lo aprovechado. */
   deVarios?: string | undefined;
+  materiaId?: string | undefined;
 }>();
 const edicion = defineModel<EdicionDeLote>({ required: true });
 /** «Anoté mal»: el renglón, o `null` si es la del rendimiento. */
@@ -51,12 +53,8 @@ function contestarSalida(contestacion: Contestacion): void {
   if (contestacion === 'anote_mal') emit('anoteMal', null);
 }
 
-const poner = (nueva: FilaDeLote): void => {
-  edicion.value = {
-    ...edicion.value,
-    filas: edicion.value.filas.map((f) => (f.renglonId === nueva.renglonId ? nueva : f)),
-  };
-};
+const poner = (nueva: FilaDeLote): void =>
+  void (edicion.value = conFilaCambiada(edicion.value, nueva, props.materiaId));
 
 const acercar = (): void => {
   panel.value?.focus({ preventScroll: true });

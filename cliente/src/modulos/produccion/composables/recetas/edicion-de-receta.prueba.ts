@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ArticuloParaReceta, UnidadParaReceta } from '../../servicios/catalogos.api';
-import { datosDeReceta, recetaNueva, type EdicionDeReceta } from './edicion-de-receta';
+import { recetaNueva, type EdicionDeReceta } from './edicion-de-receta';
+import { datosDeReceta } from './datos-de-receta';
 import { faltaDelPaso, primerPasoIncompleto } from './falta-en-la-receta';
 import { diezDesdeMerma, mermaDesdeDiez, mermaValida } from './merma';
 import { avisosDeReceta, unidadesDe } from './opciones-de-receta';

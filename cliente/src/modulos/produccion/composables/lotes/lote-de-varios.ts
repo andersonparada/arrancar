@@ -4,6 +4,7 @@ import {
   consumoDe,
   conPropuesta,
   gasto,
+  opcionDe,
   type EdicionDeLote,
   type FilaDeLote,
   type ProductoEditado,
@@ -45,6 +46,22 @@ export const materiaDe = ({ filas }: EdicionDeLote, propuesta: PropuestaDeLote):
   const base = propuesta.ingredientes.find((i) => i.esBase);
   return filas.find((fila) => fila.renglonId === base?.renglonId);
 };
+
+/** Con qué se dice lo aprovechado: el primer principal de la receta, que es con el que compara el servidor. */
+export function nombresDeAprovechamiento({ productos }: EdicionDeLote, materia: FilaDeLote | undefined) {
+  const opcion = materia && opcionDe(materia);
+  const primero = productos.find((p) => p.clase === 'principal' && !p.extra);
+  return {
+    ...nombresDeMateria(opcion),
+    unidadDeProducto: primero ? primero.unidadNombre : 'unidad',
+    producto: primero ? primero.nombre : 'producto',
+  };
+}
+
+const nombresDeMateria = (opcion: ReturnType<typeof opcionDe> | undefined) =>
+  opcion
+    ? { unidad: opcion.unidadNombre, materia: opcion.articuloNombre }
+    : { unidad: 'unidad', materia: 'materia prima' };
 
 /** Lo usado de la materia prima es lo que manda: de él salen las cantidades de lo demás. */
 export function conMateria(edicion: EdicionDeLote, renglonId: string, cantidad: string): EdicionDeLote {
@@ -149,7 +166,14 @@ export function pendientesDeVarios(edicion: EdicionDeLote, por: DiferenciasPorEx
 /** Lo que entró y lo que salió, en libras, o cuánta materia prima llevó una unidad del primer principal. */
 export type Cuadre =
   | { forma: 'peso'; entro: number; salio: number; merma: number; porcentaje: number; exceso: boolean }
-  | { forma: 'materia'; porUnidad: number; materia: string; unidad: string; producto: string };
+  | {
+      forma: 'materia';
+      porUnidad: number;
+      materia: string;
+      materiaNombre: string;
+      unidad: string;
+      producto: string;
+    };
 
 const librasDe = (cantidad: string, porUnidad: string | null | undefined): number =>
   (aDiezmilesimas(cantidad) / 10_000) * Number(porUnidad ?? 0);
@@ -172,10 +196,11 @@ function porPeso(edicion: EdicionDeLote, salieron: ProductoEditado[]): Cuadre {
 function porMateria(edicion: EdicionDeLote, materia: FilaDeLote): Cuadre | null {
   const primero = edicion.productos.find((p) => p.clase === 'principal' && salio(p));
   if (!primero) return null;
-  const unidad = materia.opciones.find((o) => o.articuloId === materia.articuloId)?.unidadNombre ?? '';
+  const opcion = materia.opciones.find((o) => o.articuloId === materia.articuloId);
   const usada = aDiezmilesimas(materia.cantidad) - aDiezmilesimas(materia.perdida);
   return {
-    ...{ forma: 'materia', materia: unidad, unidad: primero.unidadNombre, producto: primero.nombre },
+    ...{ forma: 'materia', materia: opcion?.unidadNombre ?? '', materiaNombre: opcion?.articuloNombre ?? '' },
+    ...{ unidad: primero.unidadNombre, producto: primero.nombre },
     porUnidad: usada / aDiezmilesimas(salidaDeProducto(primero)),
   };
 }

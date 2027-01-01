@@ -9,6 +9,7 @@ import {
   type ArticuloEditado,
   type EdicionDeReceta,
 } from '../../../composables/recetas/edicion-de-receta';
+import { sePesaTodo } from '../../../composables/recetas/pregunta-de-lo-normal';
 import type { CatalogosDeReceta } from '../../../composables/recetas/usar-catalogos-de-receta';
 
 /** La materia prima: de qué sale, cuánto y en qué unidad. Lo demás se calcula sobre esa cantidad. */
@@ -17,6 +18,12 @@ const edicion = defineModel<EdicionDeReceta>({ required: true });
 const cambiar = (datos: Partial<EdicionDeReceta>): void => void (edicion.value = { ...edicion.value, ...datos });
 const articulos = computed(() => edicion.value.materia.articulos);
 const unidades = computed(() => props.catalogos.unidadesDe(articulos.value[0]!.articuloId));
+const ayudaDelNombre = computed(() => {
+  const materia = articulos.value[0]!.articuloId;
+  return materia && sePesaTodo(edicion.value, props.catalogos.unidadBaseDe)
+    ? `Si lo deja vacío, se llama «Despiece de ${props.catalogos.nombreDe(materia)}».`
+    : 'Si lo deja vacío, toma el nombre de lo que salga, por ejemplo «Queso y crema».';
+});
 const materiaCon = (nuevos: ArticuloEditado[]) => ({ ...edicion.value.materia, articulos: nuevos });
 const ponerArticulos = (nuevos: ArticuloEditado[]): void => cambiar({ materia: materiaCon(nuevos) });
 
@@ -72,7 +79,7 @@ onMounted(() => articulos.value.forEach((a) => a.articuloId && void props.catalo
     <CampoTexto
       :model-value="edicion.nombre"
       etiqueta="Nombre de la receta"
-      ayuda="Si lo deja vacío, se llama «Despiece de» y la materia prima."
+      :ayuda="ayudaDelNombre"
       :error="error"
       :longitud-maxima="120"
       @update:model-value="cambiar({ nombre: $event ?? '' })"

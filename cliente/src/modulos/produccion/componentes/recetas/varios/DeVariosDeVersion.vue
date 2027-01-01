@@ -24,6 +24,6 @@ const datos = computed(() => varioDeVersion(props.version));
         <li v-for="renglon in datos.demas" :key="renglon.id" class="break-words">{{ renglon.texto }}</li>
       </ul>
     </template>
-    <p v-if="datos.normal">Rendimiento normal anotado: {{ datos.normal }}</p>
+    <p v-if="datos.normal">{{ datos.normal }}</p>
   </div>
 </template>
