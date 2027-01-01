@@ -55,4 +55,6 @@ export interface DatosDelDinero {
   ajustes: readonly AjusteDeImpuesto[];
   parametros: Parametros;
   permisos: ReadonlySet<string>;
+  /** Solo con Órdenes de compra. */
+  avisosDeLoPedido?: readonly string[];
 }

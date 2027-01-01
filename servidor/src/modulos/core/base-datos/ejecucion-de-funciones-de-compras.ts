@@ -18,4 +18,6 @@ export const DE_LA_APLICACION_DE_COMPRAS: readonly string[] = [
   // Lo mismo, de las líneas del Libro que se van a ligar a una orden: solo cantidades.
   'compras.recibido_directo_por_ligar(uuid,uuid[])',
   'compras.cifras_para_cotejar(uuid[])',
+  // ORD-C6: cantidades y montos por línea pedida de la empresa de la transacción, para Presupuestos.
+  'compras.pedido_para_presupuesto()',
 ];

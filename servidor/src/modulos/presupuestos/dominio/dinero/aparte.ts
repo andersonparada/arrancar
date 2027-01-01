@@ -42,7 +42,7 @@ const hayImpuestoAnotadoAMano = ({ rubros, renglones }: DatosDelDinero) =>
   );
 
 function avisosDe(datos: DatosDelDinero, deImpuestos: readonly AvisoDeImpuestos[]): string[] {
-  const avisos: string[] = [...deImpuestos];
+  const avisos: string[] = [...deImpuestos, ...(datos.avisosDeLoPedido ?? [])];
   if (datos.parametros.calcularImpuestos && !datos.impuestos) avisos.push('impuestos_a_mano');
   if (datos.parametros.calcularImpuestos && datos.impuestos && hayImpuestoAnotadoAMano(datos))
     avisos.push('impuesto_anotado_a_mano');

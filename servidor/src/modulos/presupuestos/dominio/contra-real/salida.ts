@@ -1,4 +1,5 @@
 /** El presupuesto contra lo real, como se entrega. El dinero va como texto con dos decimales. */
+import type { AvisoDeLoPedido } from '../pedido/lo-pedido.js';
 import type { MedidaDeRubro } from '../rubro.js';
 
 export type MotivoSinComparar = 'solo_dinero' | 'sin_contabilidad' | 'sin_cuenta' | 'sin_concepto' | 'sin_fuente';
@@ -8,7 +9,9 @@ export type AvisoDelReporte =
   | 'gasto_del_libro_por_aprobacion'
   | 'compras_sin_documento'
   | 'incluye_compras_de_siembras'
-  | 'jornales_de_siembra_aparte';
+  | 'jornales_de_siembra_aparte'
+  | 'pedido_con_provision'
+  | AvisoDeLoPedido;
 
 /** Lo que va fuera de los meses de un ejercicio, en su columna aparte. */
 export interface MontoDeUnAnio {
@@ -23,6 +26,8 @@ export interface MesDeFila {
   presupuesto: string;
   /** `null` si no se compara. */
   real: string | null;
+  /** Solo con Órdenes de compra. */
+  pedido?: string;
 }
 
 export interface RealDeFila {
@@ -32,6 +37,8 @@ export interface RealDeFila {
   /** Lo que trajo la apertura contable hecha a media anualidad: suma solo si el presupuesto incluye enero. */
   traidoAlIniciar: MontoDeUnAnio[];
   real: string | null;
+  /** Lo pedido que aún no es real (resta disponible). Solo con Órdenes de compra. */
+  pedido?: string;
 }
 
 export interface FilaDelReporte extends RealDeFila {
@@ -42,7 +49,7 @@ export interface FilaDelReporte extends RealDeFila {
   original: string;
   vigente: string;
   facturadoSinContabilizar: string;
-  /** Vigente menos lo real y lo facturado sin contabilizar; `null` si no se compara. */
+  /** Vigente menos lo real, lo facturado sin contabilizar y lo pedido; `null` si no se compara. */
   disponible: string | null;
 }
 

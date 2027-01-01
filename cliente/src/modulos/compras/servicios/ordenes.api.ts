@@ -182,6 +182,7 @@ export class ApiOrdenes {
   opciones = (): Promise<OpcionesDeOrden> => this.http.obtener(`${this.ruta}/opciones`);
   anteriores = (proveedorId: string): Promise<PedidoAnterior[]> =>
     this.http.obtener(`${this.ruta}/anteriores`, { proveedorId });
+  presupuesto = (id: string): Promise<{ avisos: string[] }> => this.http.obtener(`${this.ruta}/${id}/presupuesto`);
   pdf = (id: string): Promise<ArchivoDescargado> => this.http.descargar(`${this.ruta}/${id}/pdf`);
   envio = (id: string): Promise<EnvioDeOrden> => this.http.obtener(`${this.ruta}/${id}/envio`);
   enviarCorreo = (id: string, destinatarios: Pick<Destinatario, 'origen' | 'origenId'>[]): Promise<void> =>

@@ -1,10 +1,11 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, lte, ne, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { LecturaDelPlan } from '../../aplicacion/puertos/lecturas-del-reporte.js';
 import type { RenglonDelReporte, RubroDelReporte } from '../../dominio/contra-real/entrada.js';
 import { montoVigente } from './montos-de-renglones.sql.js';
 import { origenesDeRubros } from './origenes.tablas.js';
+import { presupuestos } from './presupuestos.tablas.js';
 import { renglones } from './renglones.tablas.js';
 import { rubros } from './rubros.tablas.js';
 
@@ -42,5 +43,20 @@ export class PlanDelReporteDrizzle implements LecturaDelPlan {
       originalCentavos: aCentavos(original),
       vigenteCentavos: aCentavos(vigente),
     }));
+  }
+
+  async principalDel(mes: string): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: presupuestos.id })
+      .from(presupuestos)
+      .where(
+        and(
+          eq(presupuestos.esPrincipal, true),
+          ne(presupuestos.estado, 'borrador'),
+          lte(presupuestos.mesInicial, mes),
+          sql`${presupuestos.mesInicial} + make_interval(months => ${presupuestos.meses}) > ${mes}::date`,
+        ),
+      );
+    return fila?.id ?? null;
   }
 }

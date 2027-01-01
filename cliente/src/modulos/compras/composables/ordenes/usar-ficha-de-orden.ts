@@ -5,6 +5,7 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiOrdenes, type LineaDeOrden, type Orden } from '../../servicios/ordenes.api';
 import { numeroDeOrden } from './detalles-de-orden';
+import { usarAvisoDePresupuesto } from './usar-aviso-de-presupuesto';
 
 export type AccionConMotivo = 'cerrar' | 'anular';
 
@@ -43,8 +44,12 @@ function usarAccionesConMotivo(orden: { value: Orden | null }) {
   return { pidiendo, confirmarMotivo, enviando, errores };
 }
 
+/** Lo que se va a enviar y, antes de confirmar, lo que Presupuestos tiene que decir. */
+const mensajeDeEnvio = (orden: Orden, avisos: string[]): string =>
+  [`Se enviará la orden a ${orden.proveedorNombre}: ${orden.productos}.`, ...avisos].join(' ');
+
 /** Enviar un borrador o eliminarlo, siempre preguntando antes. */
-function usarAccionesDelBorrador(orden: { value: Orden | null }, id: string) {
+function usarAccionesDelBorrador(orden: { value: Orden | null }, id: string, presupuesto: { value: string[] }) {
   const avisos = usarAvisos();
   const router = useRouter();
   const { enviar } = usarFormulario();
@@ -52,7 +57,7 @@ function usarAccionesDelBorrador(orden: { value: Orden | null }, id: string) {
   async function enviarOrden(): Promise<boolean> {
     const actual = orden.value;
     if (!actual) return false;
-    const mensaje = `Se enviará la orden a ${actual.proveedorNombre}: ${actual.productos}.`;
+    const mensaje = mensajeDeEnvio(actual, presupuesto.value);
     if (!(await avisos.confirmar({ titulo: 'Enviar la orden', mensaje, textoConfirmar: 'Enviar' }))) return false;
     return enviar(async () => {
       orden.value = await apiOrdenes.enviar(id, actual.revision);
@@ -79,11 +84,13 @@ export function usarFichaDeOrden(ordenId: string) {
     cargando,
     cargar,
   } = usarCarga<Orden | null>(() => apiOrdenes.obtener(ordenId), null, 'No se pudo abrir la orden.');
+  const { avisosDePresupuesto } = usarAvisoDePresupuesto(orden);
   return {
     orden,
     cargando,
     cargar,
-    ...usarAccionesDelBorrador(orden, ordenId),
+    avisosDePresupuesto,
+    ...usarAccionesDelBorrador(orden, ordenId, avisosDePresupuesto),
     ...usarAccionesConMotivo(orden),
   };
 }

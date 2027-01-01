@@ -54,6 +54,7 @@ const TONOS = {
           <span class="block tabular-nums">
             {{ avance.palabras.hecho }} {{ formatearMonto(m.real) }} de {{ formatearMonto(m.presupuestado) }}
           </span>
+          <span v-if="Number(m.pedido)" class="block tabular-nums">Pedido {{ formatearMonto(m.pedido!) }}</span>
         </li>
       </ul>
     </details>

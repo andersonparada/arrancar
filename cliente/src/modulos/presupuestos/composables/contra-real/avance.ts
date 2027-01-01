@@ -6,6 +6,7 @@ export interface MesDeAvance {
   mes: string;
   presupuestado: string;
   real: string;
+  pedido?: string;
 }
 
 /** Una tarjeta de «cómo va»: cuánto se presupuestó, cuánto va y cuánto queda. */
@@ -62,6 +63,6 @@ export function avance(datos: DatosDeAvance): Avance {
 
 /** «enero 2027: presupuestado Q1, gastado Q2», solo los meses con algo. */
 export const conMovimiento = (meses: readonly MesDeAvance[]): MesDeAvance[] =>
-  meses.filter((m) => aCentavos(m.presupuestado) !== 0 || aCentavos(m.real) !== 0);
+  meses.filter((m) => aCentavos(m.presupuestado) !== 0 || aCentavos(m.real) !== 0 || aCentavos(m.pedido ?? '0') !== 0);
 
 export const nombreDeMes = (mes: string): string => formatearMes(mes);

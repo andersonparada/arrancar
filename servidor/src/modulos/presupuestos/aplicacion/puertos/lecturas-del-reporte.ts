@@ -19,6 +19,8 @@ export interface LecturaDelPlan {
   /** Todos, con sus cuentas y conceptos, en su orden. */
   rubros(): Promise<RubroDelReporte[]>;
   renglones(presupuestoId: string): Promise<RenglonDelReporte[]>;
+  /** El presupuesto principal que cubre ese mes (`AAAA-MM-01`), o `null`. */
+  principalDel(mes: string): Promise<string | null>;
 }
 
 /** Lo que dice Contabilidad. */

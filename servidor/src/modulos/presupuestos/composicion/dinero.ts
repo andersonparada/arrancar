@@ -16,6 +16,7 @@ import { ComprasParaDineroDrizzle } from '../infraestructura/persistencia/compra
 import { EnlacesContablesDrizzle } from '../infraestructura/persistencia/enlaces-contables.drizzle.js';
 import { PlanDelDineroDrizzle } from '../infraestructura/persistencia/plan-del-dinero.drizzle.js';
 import { RepositorioDeDineroDrizzle } from '../infraestructura/persistencia/repositorio-de-dinero.drizzle.js';
+import { LoPedidoEnMediador } from '../infraestructura/lo-pedido-en-mediador.js';
 import { VecinosDelDineroEnMediador } from '../infraestructura/vecinos-del-dinero.js';
 
 function exportador(consultar: ConsultarDinero) {
@@ -37,6 +38,7 @@ export function rutasDeDinero() {
     compras: new ComprasParaDineroDrizzle(),
     contabilidad: new EnlacesContablesDrizzle(),
     vecinos: new VecinosDelDineroEnMediador(),
+    pedido: new LoPedidoEnMediador(),
     configuracion: new ConfiguracionDelDineroEnConfiguracion(),
   });
   const marcas = { unidadDeTrabajo, auditoria, repositorio: new RepositorioDeDineroDrizzle(), lector };

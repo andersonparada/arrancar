@@ -34,4 +34,10 @@ export const TEXTOS_DE_AVISO: Record<AvisoDelReporte, string> = {
   compras_sin_documento: 'Si compró sin factura y no lo anotó como Recibo, aquí no aparece.',
   incluye_compras_de_siembras: 'Incluye compras asignadas a siembras.',
   jornales_de_siembra_aparte: 'Los insumos y jornales de las siembras no están en Gastos: se ven en «Siembras».',
+  pedido_con_provision:
+    'Si anotó a mano una provisión de un servicio que tiene orden de compra, sale dos veces hasta que la revierta.',
+  pedido_sin_precio: 'Hay cosas pedidas sin precio ni estimado: no se pudieron sumar a lo pedido.',
+  entregas_sin_precio: 'Hay entregas anotadas sin precio: no se pudieron sumar.',
+  posible_repetido:
+    'Hay facturas sin ligar de proveedores con algo pendiente: podrían contarse dos veces. Líguelas a su orden o entrega.',
 };

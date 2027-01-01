@@ -8,7 +8,11 @@ export type AvisoDelReporte =
   | 'gasto_del_libro_por_aprobacion'
   | 'compras_sin_documento'
   | 'incluye_compras_de_siembras'
-  | 'jornales_de_siembra_aparte';
+  | 'jornales_de_siembra_aparte'
+  | 'pedido_con_provision'
+  | 'pedido_sin_precio'
+  | 'entregas_sin_precio'
+  | 'posible_repetido';
 
 /** Lo que va fuera de los meses de un año: ajustes del cierre o lo traído al iniciar la contabilidad. */
 export interface MontoDeUnAnio {
@@ -21,6 +25,8 @@ export interface MesDelReporte {
   mes: string;
   presupuesto: string;
   real: string | null;
+  /** Solo con Órdenes de compra: lo pedido que no ha llegado. */
+  pedido?: string;
 }
 
 interface RealDeFila {
@@ -28,6 +34,7 @@ interface RealDeFila {
   ajustes: MontoDeUnAnio[];
   traidoAlIniciar: MontoDeUnAnio[];
   real: string | null;
+  pedido?: string;
   facturadoSinContabilizar: string;
 }
 

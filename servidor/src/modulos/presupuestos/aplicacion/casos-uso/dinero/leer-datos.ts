@@ -5,6 +5,7 @@ import type { DatosDelDinero, EnlacesContables, ImpuestosDeLaEmpresa } from '../
 import type { RenglonPrevisto } from '../../../dominio/dinero/previsto.js';
 import type { Seguimiento } from '../../../dominio/dinero/seguimiento.js';
 import { desplazarMes } from '../../../dominio/meses.js';
+import { conLoPedido } from '../../../dominio/pedido/en-el-dinero.js';
 import type {
   ComprasParaDinero,
   ConfiguracionDelDinero,
@@ -12,6 +13,7 @@ import type {
   LecturaDelPlanDeDinero,
   VecinosDelDinero,
 } from '../../puertos/lecturas-del-dinero.js';
+import type { LecturaDeLoPedido } from '../../puertos/lo-pedido.js';
 
 export interface DependenciasDeLectura {
   reloj: Reloj;
@@ -21,6 +23,7 @@ export interface DependenciasDeLectura {
   contabilidad: LecturaDeEnlacesContables;
   vecinos: VecinosDelDinero;
   configuracion: ConfiguracionDelDinero;
+  pedido: LecturaDeLoPedido;
 }
 
 export interface Consulta {
@@ -61,7 +64,7 @@ export class LectorDeDatosDelDinero {
     };
     const desde = desdeCuando(mesActual, guardado);
     const enlaces = activos.has('contabilidad') ? await contabilidad.enlaces() : null;
-    return {
+    const datos: DatosDelDinero = {
       ...{ hoy, meses, permisos, ...guardado, contabilidad: enlaces },
       conVentas: activos.has('libro-de-ventas') || activos.has('cuentas-por-cobrar'),
       conInventarios: activos.has('inventarios'),
@@ -71,6 +74,7 @@ export class LectorDeDatosDelDinero {
       aportes: await vecinos.aportes(operador, { hoy, desde, permisos }),
       ...(await this.delLibro(activos, { desde, enlaces })),
     };
+    return conLoPedido(datos, await this.dependencias.pedido.leer(operador));
   }
 
   /** Sin el Libro de compras no hay compras que consuman, ni retenciones, ni de dónde saber el régimen. */

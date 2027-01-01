@@ -3,6 +3,7 @@ import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDeCompras } from './configuracion.js';
 import { rutasDeFacturas } from './composicion/facturas.js';
 import { rutasDeLasPantallas } from './composicion/pantallas.js';
+import { rutasDeComprasYPresupuesto } from './composicion/presupuesto.js';
 import { rutasDeOrdenes } from './composicion/ordenes.js';
 import { rutasDeRecepciones } from './composicion/recepciones.js';
 import { rutasDeReportesDeCompras } from './composicion/reportes.js';
@@ -37,6 +38,7 @@ export const moduloCompras: DefinicionModulo = {
     rutasDeRecepciones(),
     rutasDeFacturas(),
     rutasDeReportesDeCompras(),
+    rutasDeComprasYPresupuesto(),
     // generador: rutas
   ]),
 };

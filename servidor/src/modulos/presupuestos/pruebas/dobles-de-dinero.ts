@@ -92,6 +92,7 @@ function dependenciasDe(empresa: EmpresaDePrueba, repositorio: DineroEnMemoria, 
       regimenEn: async () => ({ iva: 'general', isr: null }),
     },
     configuracion: CONFIGURACION,
+    pedido: { leer: async () => null },
   };
   return dependencias;
 }

@@ -1,12 +1,14 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { EntradaPorFacturarOrdenada } from '../../core/contratos/inventarios-por-facturar.contratos.js';
+import '../../core/contratos/presupuestos-pedido.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AnularPorFacturar } from '../aplicacion/casos-uso/entradas-por-facturar/anular-por-facturar.js';
 import { RegistrarEntradaPorFacturar } from '../aplicacion/casos-uso/entradas-por-facturar/registrar-entrada-por-facturar.js';
 import { BajasPorFacturarDrizzle } from '../infraestructura/persistencia/bajas-por-facturar.drizzle.js';
 import { ConsultasDeRecepcionesDrizzle } from '../infraestructura/persistencia/consultas-de-recepciones.drizzle.js';
 import { LigasPorFacturarDrizzle } from '../infraestructura/persistencia/ligas-por-facturar.drizzle.js';
+import { recibidoParaPresupuesto } from '../infraestructura/persistencia/recibido-para-presupuesto.consulta.js';
 import { dependenciasDeEntradasPorFacturar } from './entradas-por-facturar.js';
 
 async function anotar(registrar: RegistrarEntradaPorFacturar, datos: EntradaPorFacturarOrdenada, operador: Operador) {
@@ -42,5 +44,6 @@ export function atenderOrdenesPorFacturar(): FastifyPluginAsync {
   mediador.atender('inventarios', 'inventarios.anular_entrada_por_facturar', async (datos, operador) => ({
     documentoId: await anular.ejecutarPorOrden(operador, datos),
   }));
+  mediador.responder('inventarios', 'inventarios.recibido_sin_factura', () => recibidoParaPresupuesto());
   return async () => {};
 }

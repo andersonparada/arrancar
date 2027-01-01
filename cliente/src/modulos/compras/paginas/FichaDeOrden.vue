@@ -18,8 +18,9 @@ import { VENTANAS_COMPRAS } from '../textos';
 const props = defineProps<{ ordenId: string }>();
 const router = useRouter();
 const sesion = usarSesion();
-const { orden, cargando, cargar, enviarOrden, eliminar, pidiendo, confirmarMotivo, enviando, errores } =
-  usarFichaDeOrden(props.ordenId);
+const ficha = usarFichaDeOrden(props.ordenId);
+const { orden, cargando, cargar, avisosDePresupuesto, enviarOrden, eliminar } = ficha;
+const { pidiendo, confirmarMotivo, enviando, errores } = ficha;
 const { verPdf } = usarPdfDeOrden(props.ordenId);
 const compartiendo = ref(useRoute().query.compartir === '1' && sesion.puede('compras.ordenes.enviar'));
 const volver = computed(() => ({ texto: VENTANAS_COMPRAS.ordenes.titulo, ruta: { name: 'compras.ordenes' } }));
@@ -45,6 +46,9 @@ const enviar = async () => (compartiendo.value = await enviarOrden());
       @anular="pidiendo = { accion: 'anular' }"
       @eliminar="eliminar"
     />
+    <ul v-if="avisosDePresupuesto.length" class="space-y-1 text-sm font-medium" role="status">
+      <li v-for="aviso in avisosDePresupuesto" :key="aviso">{{ aviso }}</li>
+    </ul>
     <DatosDelRegistro :detalles="detallesDeLaFicha(orden)" />
     <LineasDeLaFicha
       :lineas="orden.lineas"

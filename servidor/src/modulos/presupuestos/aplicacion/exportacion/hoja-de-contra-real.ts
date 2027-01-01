@@ -1,7 +1,7 @@
 /** El presupuesto contra lo real, puesto en hojas. Sin Excel: solo qué va en cada columna. */
 import type { MedidaDeRubro } from '../../dominio/rubro.js';
 import type { AvisoDelReporte, ContraRealDto, MotivoSinComparar } from '../../dominio/contra-real/salida.js';
-import { filasPorMes, filasResumen } from './filas-de-contra-real.js';
+import { filasPorMes, filasResumen, llevaPedido } from './filas-de-contra-real.js';
 
 export type CeldaDeContraReal = string | number | null;
 
@@ -45,21 +45,30 @@ const AVISOS: Record<AvisoDelReporte, string> = {
   compras_sin_documento: 'Si compró sin factura y no lo anotó como Recibo, aquí no aparece.',
   incluye_compras_de_siembras: 'Incluye compras asignadas a siembras.',
   jornales_de_siembra_aparte: 'Los insumos y jornales de las siembras no están en Gastos: van en «Siembras».',
+  pedido_con_provision:
+    'Si anotó a mano una provisión de un servicio que tiene orden de compra, sale dos veces hasta que la revierta.',
+  pedido_sin_precio: 'Hay cosas pedidas sin precio ni estimado: no se pudieron sumar a lo pedido.',
+  entregas_sin_precio: 'Hay entregas anotadas sin precio: no se pudieron sumar.',
+  posible_repetido:
+    'Hay facturas sin ligar de proveedores con algo pendiente: podrían contarse dos veces. Líguelas a su orden o entrega.',
 };
 
 const texto = (titulo: string, ancho: number): ColumnaDeContraReal => ({ titulo, tipo: 'texto', ancho });
 const monto = (titulo: string): ColumnaDeContraReal => ({ titulo, tipo: 'monto', ancho: 18 });
 
-const COLUMNAS_DEL_RESUMEN = [
+/** «Pedido» solo sale con Órdenes de compra. */
+const columnaDePedido = (conPedido: boolean) => (conPedido ? [monto('Pedido')] : []);
+
+const columnasDelResumen = (conPedido: boolean) => [
   ...[texto('Sección', 22), texto('Rubro', 28), texto('Grupo', 18)],
   ...[monto('Al aprobar'), monto('Presupuestado'), monto('Gastado o recibido')],
-  ...[monto('Sin contabilizar'), monto('Disponible o falta'), monto('Ajustes de cierre')],
-  ...[monto('Traído al iniciar'), texto('Observación', 60)],
+  ...[monto('Sin contabilizar'), ...columnaDePedido(conPedido), monto('Disponible o falta')],
+  ...[monto('Ajustes de cierre'), monto('Traído al iniciar'), texto('Observación', 60)],
 ];
 
-const COLUMNAS_POR_MES = [
+const columnasPorMes = (conPedido: boolean) => [
   ...[texto('Sección', 22), texto('Rubro', 28), texto('Mes', 24)],
-  ...[monto('Presupuestado'), monto('Gastado o recibido')],
+  ...[monto('Presupuestado'), monto('Gastado o recibido'), ...columnaDePedido(conPedido)],
 ];
 
 const notasDe = ({ avisos, notasDeComprasAnteriores }: ContraRealDto): string[] => [
@@ -83,6 +92,7 @@ export interface DatosDelLibro {
 /** Dos hojas: el total de cada rubro y lo de cada mes. */
 export function libroDeContraReal({ empresa, presupuesto, reporte, generado }: DatosDelLibro): LibroDeContraReal {
   const { meses } = reporte;
+  const conPedido = llevaPedido(reporte);
   return {
     encabezado: [
       [empresa.nombre],
@@ -93,8 +103,8 @@ export function libroDeContraReal({ empresa, presupuesto, reporte, generado }: D
       ['Generado el', generado],
     ],
     hojas: [
-      { nombre: 'Resumen', columnas: COLUMNAS_DEL_RESUMEN, filas: filasResumen(reporte) },
-      { nombre: 'Por mes', columnas: COLUMNAS_POR_MES, filas: filasPorMes(reporte) },
+      { nombre: 'Resumen', columnas: columnasDelResumen(conPedido), filas: filasResumen(reporte) },
+      { nombre: 'Por mes', columnas: columnasPorMes(conPedido), filas: filasPorMes(reporte) },
     ],
     notas: notasDe(reporte),
   };

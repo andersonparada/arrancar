@@ -38,6 +38,12 @@ const yaRestado = (monto: string) => siHay(monto, (q) => `Ya se restaron ${q} en
 const sinRestar = (monto: string) =>
   siHay(monto, (q) => `Hay ${q} en facturas sin contabilizar que no se han restado.`);
 
+/** Lo pedido que no ha llegado; `queda` de una cifra comparada ya lo descuenta. */
+export const notaDePedido = (pedido: string | undefined, comparado = true): string[] =>
+  siHay(pedido ?? '0', (q) =>
+    comparado ? `Además hay ${q} pedidos que no han llegado: ya se restaron.` : `Hay ${q} pedidos que no han llegado.`,
+  );
+
 /** En un solo mes no se sabe cuánto de lo no contabilizado es suyo: se avisa para que no se dé por disponible. */
 export const notasDelMes = (filas: readonly { facturadoSinContabilizar: string }[]): string[] =>
   hay(sumar(filas.map((f) => f.facturadoSinContabilizar)))
@@ -53,6 +59,7 @@ export function notasDeFila(fila: FilaDelReporte, { hecho }: Palabras): string[]
   return [
     ...aprobado,
     ...(comparado ? yaRestado : sinRestar)(fila.facturadoSinContabilizar),
+    ...notaDePedido(fila.pedido, comparado),
     ...notasDeAnios(fila, hecho, comparado),
   ];
 }
@@ -63,6 +70,7 @@ export const notasDeSinRubro = (fila: RealSinRubro, { hecho }: Palabras): string
     fila.facturadoSinContabilizar,
     (q) => `Además hay ${q} en facturas sin contabilizar: no están en esa cifra, pero ya se restaron en el total.`,
   ),
+  ...notaDePedido(fila.pedido),
   ...notasDeAnios(fila, hecho),
 ];
 
@@ -88,6 +96,7 @@ export function notasDeSeccion(
   return [
     ...(hay(suelto) ? [`Incluye ${formatearMonto(suelto)} sin rubro.`] : []),
     ...yaRestado(pendiente),
+    ...notaDePedido(sumar(conPendiente.map((f) => f.pedido ?? '0'))),
     ...siHay(
       pendienteAparte,
       (q) => `En rubros que no se comparan hay ${q} en facturas sin contabilizar: no se han restado.`,

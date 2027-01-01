@@ -1,4 +1,11 @@
-import type { CuentaDeResultados, DatosDelReporte, MedidaDelLibro, Movimiento, MovimientoDeCompra } from './entrada.js';
+import type {
+  CuentaDeResultados,
+  DatosDelReporte,
+  MedidaDelLibro,
+  Movimiento,
+  MovimientoDeCompra,
+  MovimientoDePedido,
+} from './entrada.js';
 import { Acumulado, sumarEn, type Meses } from './acumulado.js';
 
 const INGRESOS = ['ingresos_ordinarios', 'otros_ingresos', 'ingresos_financieros'];
@@ -28,6 +35,8 @@ export class BolsaSinRubro {
   readonly acumulado = new Acumulado();
   readonly detalle = new Map<string, { nombre: string; acumulado: Acumulado }>();
   facturadoSinContabilizar = 0;
+  /** Lo pedido sin rubro, por mes. */
+  readonly pedido = new Map<string, number>();
 
   agregar({ id, nombre }: { id: string; nombre: string }, movimiento: Movimiento): void {
     this.acumulado.agregar(movimiento);
@@ -43,6 +52,8 @@ export class Reparto {
   readonly sinRubro = new Map<GrupoSinRubro, BolsaSinRubro>();
   readonly pendiente = new Map<string, number>();
   readonly notasAnteriores = new Map<MedidaDelLibro, number>();
+  /** Lo pedido de cada rubro, por mes. */
+  readonly pedido = new Map<string, Map<string, number>>();
 
   constructor(private readonly datos: DatosDelReporte) {}
 
@@ -101,7 +112,11 @@ export class Reparto {
    * Sin Inventarios, el gasto de un concepto que lleva un rubro de compra cuenta como compra; y deja de ser gasto sin
    * rubro cuando ningún rubro de gasto lo lleva.
    */
-  private medidasDelMovimiento({ medida, conceptoId, sinMarcas }: MovimientoDeCompra): MedidaDelLibro[] {
+  private medidasDelMovimiento({
+    medida,
+    conceptoId,
+    sinMarcas,
+  }: Pick<MovimientoDeCompra, 'medida' | 'conceptoId' | 'sinMarcas'>): MedidaDelLibro[] {
     const paraGuardar = !this.datos.conInventarios && sinMarcas && medida === 'gasto';
     if (!paraGuardar || !this.rubroDeConcepto(conceptoId, 'compra')) return [medida];
     return this.rubroDeConcepto(conceptoId, 'gasto') ? ['gasto', 'compra'] : ['compra'];
@@ -113,6 +128,30 @@ export class Reparto {
     if (anterior) sumarEn(this.notasAnteriores, medida, -centavos);
     else if (rubro) this.de(rubro.id).agregar({ ...movimiento, columna: 'mes' });
     else this.bolsa(medida).agregar({ id: conceptoId, nombre: concepto }, { ...movimiento, columna: 'mes' });
+  }
+
+  /** El rubro donde contará lo pedido cuando llegue o lo facturen. */
+  rubroDelPedido({ conceptoId, cuentaId }: MovimientoDePedido, medida: MedidaDelLibro) {
+    const porCuenta = medida === 'gasto' && this.datos.fuentes.gasto === 'contabilidad';
+    return (porCuenta ? this.rubroDeCuenta(cuentaId) : undefined) ?? this.rubroDeConcepto(conceptoId, medida);
+  }
+
+  /** Lo pedido solo cuenta en los meses del presupuesto y donde hay con qué compararlo. */
+  pedidos(meses: Meses): this {
+    for (const movimiento of this.datos.pedido?.movimientos ?? []) {
+      if (!meses.lista.includes(movimiento.mes)) continue;
+      for (const medida of this.medidasDelMovimiento(movimiento)) {
+        if (this.datos.fuentes[medida]) this.asentarPedido(movimiento, medida);
+      }
+    }
+    return this;
+  }
+
+  private asentarPedido(movimiento: MovimientoDePedido, medida: MedidaDelLibro): void {
+    const rubro = this.rubroDelPedido(movimiento, medida);
+    const porMes = rubro ? (this.pedido.get(rubro.id) ?? new Map<string, number>()) : this.bolsa(medida).pedido;
+    if (rubro) this.pedido.set(rubro.id, porMes);
+    sumarEn(porMes, movimiento.mes, movimiento.centavos);
   }
 
   /** Va al rubro de la cuenta a la que se contabilizará y, sin eso, al del concepto. */

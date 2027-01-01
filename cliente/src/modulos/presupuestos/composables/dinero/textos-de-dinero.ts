@@ -17,6 +17,10 @@ export const TEXTOS_DE_AVISO: Record<string, string> = {
   impuestos_a_mano: 'Los impuestos no se calculan: anótelos en un rubro «Solo dinero».',
   impuesto_anotado_a_mano:
     'Tiene un impuesto anotado en un rubro y otro calculado. Revise que no se esté contando dos veces.',
+  pedido_sin_precio: 'Hay cosas pedidas sin precio ni estimado: no se sumaron.',
+  entregas_sin_precio: 'Hay entregas anotadas sin precio: no se sumaron.',
+  posible_repetido:
+    'Hay facturas sin ligar de proveedores con algo pendiente: podrían contarse dos veces. Líguelas a su orden o entrega.',
 };
 
 export const textoDeAviso = (aviso: string): string => TEXTOS_DE_AVISO[aviso] ?? aviso;

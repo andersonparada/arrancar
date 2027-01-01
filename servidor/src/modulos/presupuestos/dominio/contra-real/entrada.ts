@@ -1,4 +1,5 @@
 /** Lo que se lee para armar el presupuesto contra lo real. El dinero va en centavos enteros y los meses como `AAAA-MM-01`. */
+import type { AvisoDeLoPedido } from '../pedido/lo-pedido.js';
 import type { MedidaDeRubro } from '../rubro.js';
 
 /** De dónde sale lo real de cada medida; `null` si no hay con qué compararla. */
@@ -77,6 +78,17 @@ export interface GastoSinContabilizar {
 
 export type ClaseDeSiembra = 'insumos' | 'mano_de_obra' | 'otros';
 
+/** Lo de una orden de compra que todavía no es factura ni entrega, sin el IVA que da crédito. */
+export interface MovimientoDePedido {
+  medida: MedidaDelLibro;
+  conceptoId: string;
+  /** La cuenta a la que irá, según los enlaces de Contabilidad. */
+  cuentaId: string | null;
+  mes: string;
+  centavos: number;
+  sinMarcas: boolean;
+}
+
 /** Lo que Cultivos llevó a las siembras y no está en los gastos. */
 export interface MovimientoDeSiembra {
   mes: string;
@@ -97,4 +109,6 @@ export interface DatosDelReporte {
   siembras: readonly MovimientoDeSiembra[] | null;
   conCultivos: boolean;
   conInventarios: boolean;
+  /** Solo con Órdenes de compra: lo pedido y sus avisos. */
+  pedido?: { movimientos: readonly MovimientoDePedido[]; avisos: readonly AvisoDeLoPedido[] };
 }

@@ -18,6 +18,9 @@ function lineasDe({ secciones, costoDeLoVendido }: ContraRealDto): Linea[] {
   return [...lineas, { seccion: 'Costo de lo vendido', nombre: 'Costo de lo vendido', fila: costoDeLoVendido }];
 }
 
+export const llevaPedido = (reporte: ContraRealDto): boolean =>
+  lineasDe(reporte).some(({ fila }) => fila.pedido !== undefined);
+
 const sumaDe = (montos: readonly MontoDeUnAnio[]) =>
   montos.length ? montos.reduce((suma, { monto }) => suma + Math.round(Number(monto) * 100), 0) / 100 : null;
 
@@ -31,19 +34,23 @@ const observacionDe = ({ fila }: Linea): string => {
 const delRubro = (fila: Linea['fila']): [string | null, string | null, string | null, string | null] =>
   'rubroId' in fila ? [fila.grupo, fila.original, fila.vigente, fila.disponible] : [null, null, null, null];
 
-function filaResumen(linea: Linea): CeldaDeContraReal[] {
+/** La celda de lo pedido, solo cuando el reporte la lleva. */
+const celdaDePedido = (conPedido: boolean, pedido: string | undefined) => (conPedido ? [pedido ?? null] : []);
+
+function filaResumen(linea: Linea, conPedido: boolean): CeldaDeContraReal[] {
   const { seccion, nombre, fila } = linea;
   const [grupo, original, vigente, disponible] = delRubro(fila);
   return [
     ...[seccion, nombre, grupo],
     ...[original, vigente, fila.real],
-    ...[fila.facturadoSinContabilizar, disponible],
+    ...[fila.facturadoSinContabilizar, ...celdaDePedido(conPedido, fila.pedido), disponible],
     ...[sumaDe(fila.ajustes), sumaDe(fila.traidoAlIniciar), observacionDe(linea)],
   ];
 }
 
 export function filasResumen(reporte: ContraRealDto): CeldaDeContraReal[][] {
   const siembras = reporte.siembras;
+  const conPedido = llevaPedido(reporte);
   const aparte = siembras
     ? [
         ['Siembras (no resta)', 'Insumos', siembras.insumos],
@@ -52,14 +59,18 @@ export function filasResumen(reporte: ContraRealDto): CeldaDeContraReal[][] {
       ]
     : [];
   return [
-    ...lineasDe(reporte).map(filaResumen),
+    ...lineasDe(reporte).map((linea) => filaResumen(linea, conPedido)),
     ...aparte.map(([seccion, nombre, real]) => [seccion!, nombre!, null, null, null, real!]),
   ];
 }
 
 export function filasPorMes(reporte: ContraRealDto): CeldaDeContraReal[][] {
+  const conPedido = llevaPedido(reporte);
   const lineas = lineasDe(reporte).flatMap(({ seccion, nombre, fila }) => [
-    ...fila.porMes.map((mes) => [seccion, nombre, mes.mes.slice(0, 7), mes.presupuesto, mes.real]),
+    ...fila.porMes.map((mes) => [
+      ...[seccion, nombre, mes.mes.slice(0, 7), mes.presupuesto, mes.real],
+      ...celdaDePedido(conPedido, mes.pedido),
+    ]),
     ...fila.ajustes.map(({ anio, monto }) => [seccion, nombre, `Ajustes de cierre ${anio}`, null, monto]),
     ...fila.traidoAlIniciar.map(({ anio, monto }) => [seccion, nombre, `Traído al iniciar ${anio}`, null, monto]),
   ]);

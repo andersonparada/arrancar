@@ -97,6 +97,10 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'inventarios.destinos_de_movimientos(uuid[])',
   'inventarios.entradas_del_articulo(uuid)',
   'inventarios.entradas_por_facturar_pendientes(uuid)',
+  // ORD-C6: lo recibido sin factura de la empresa de la transacción, para Presupuestos.
+  'inventarios.entregas_para_presupuesto()',
+  'inventarios.ligas_para_presupuesto()',
+  'inventarios.avisos_de_entregas_para_presupuesto()',
   'inventarios.nombres_de_bodegas(uuid[])',
   // MLL-B4: lo que se debe por «Me llegó» a una fecha, de la empresa activa y de todas sus bodegas.
   'inventarios.por_facturar_al(date)',

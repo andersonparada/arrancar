@@ -12,3 +12,10 @@ export function desplazarMes(fecha: string, meses: number): string {
 }
 
 export const esPrimerDiaDeMes = (fecha: string): boolean => /^\d{4}-(0[1-9]|1[0-2])-01$/.test(fecha);
+
+/** La fecha `AAAA-MM-DD` corrida esos días. */
+export function sumarDias(fecha: string, dias: number): string {
+  const instante = new Date(`${fecha}T00:00:00Z`);
+  instante.setUTCDate(instante.getUTCDate() + dias);
+  return instante.toISOString().slice(0, 10);
+}

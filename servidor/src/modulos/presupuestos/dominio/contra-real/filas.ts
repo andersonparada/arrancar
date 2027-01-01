@@ -3,7 +3,7 @@ import { sumarEn, type Meses } from './acumulado.js';
 import type { DatosDelReporte, RubroDelReporte } from './entrada.js';
 import { motivoSinComparar } from './fuentes.js';
 import type { BolsaSinRubro, Reparto } from './reparto.js';
-import type { FilaDelReporte, RealSinRubro } from './salida.js';
+import type { FilaDelReporte, RealDeFila, RealSinRubro } from './salida.js';
 
 interface Contexto {
   datos: DatosDelReporte;
@@ -24,15 +24,30 @@ function presupuestoDe(rubroId: string, { datos, meses }: Contexto) {
   return { porMes, original, vigente, renglones: suyos.length };
 }
 
-/** La fila de un rubro, o `null` si no tiene nada presupuestado ni real que mostrar. */
+const sumaDe = (porMes: ReadonlyMap<string, number>) => [...porMes.values()].reduce((suma, monto) => suma + monto, 0);
+
+/** Con Órdenes de compra, la fila lleva lo pedido en total y en cada mes; sin ellas, queda como estaba. */
+function conPedido(real: RealDeFila, porMes: ReadonlyMap<string, number>, { datos }: Contexto): RealDeFila {
+  if (!datos.pedido) return real;
+  return {
+    ...real,
+    pedido: deCentavos(sumaDe(porMes)),
+    porMes: real.porMes.map((mes) => ({ ...mes, pedido: deCentavos(porMes.get(mes.mes) ?? 0) })),
+  };
+}
+
+const SIN_PEDIDO: ReadonlyMap<string, number> = new Map();
+
+/** La fila de un rubro, o `null` si no tiene nada presupuestado, real ni pedido que mostrar. */
 export function filaDeRubro(rubro: RubroDelReporte, contexto: Contexto): FilaDelReporte | null {
   const { meses, reparto, datos } = contexto;
   const plan = presupuestoDe(rubro.id, contexto);
   const acumulado = reparto.de(rubro.id);
   const pendiente = reparto.pendiente.get(rubro.id) ?? 0;
-  if (plan.renglones === 0 && acumulado.vacio && pendiente === 0) return null;
+  const pedido = reparto.pedido.get(rubro.id) ?? SIN_PEDIDO;
+  if (plan.renglones === 0 && acumulado.vacio && pendiente === 0 && pedido.size === 0) return null;
   const motivo = motivoSinComparar(rubro, datos.fuentes);
-  const disponible = plan.vigente - acumulado.total(meses) - pendiente;
+  const disponible = plan.vigente - acumulado.total(meses) - pendiente - sumaDe(pedido);
   return {
     rubroId: rubro.id,
     nombre: rubro.nombre,
@@ -40,16 +55,20 @@ export function filaDeRubro(rubro: RubroDelReporte, contexto: Contexto): FilaDel
     motivoSinComparar: motivo,
     original: deCentavos(plan.original),
     vigente: deCentavos(plan.vigente),
-    ...acumulado.aSalida(meses, plan.porMes, motivo === null),
+    ...conPedido(acumulado.aSalida(meses, plan.porMes, motivo === null), pedido, contexto),
     facturadoSinContabilizar: deCentavos(pendiente),
     disponible: motivo === null ? deCentavos(disponible) : null,
   };
 }
 
-export function filaSinRubro(bolsa: BolsaSinRubro | undefined, meses: Meses): RealSinRubro | null {
-  if (!bolsa || (bolsa.acumulado.vacio && bolsa.facturadoSinContabilizar === 0)) return null;
+const sinNada = ({ acumulado, facturadoSinContabilizar, pedido }: BolsaSinRubro) =>
+  acumulado.vacio && facturadoSinContabilizar === 0 && pedido.size === 0;
+
+export function filaSinRubro(bolsa: BolsaSinRubro | undefined, contexto: Contexto): RealSinRubro | null {
+  const { meses } = contexto;
+  if (!bolsa || sinNada(bolsa)) return null;
   return {
-    ...bolsa.acumulado.aSalida(meses, new Map(), true),
+    ...conPedido(bolsa.acumulado.aSalida(meses, new Map(), true), bolsa.pedido, contexto),
     facturadoSinContabilizar: deCentavos(bolsa.facturadoSinContabilizar),
     detalle: [...bolsa.detalle]
       .filter(([, parte]) => !parte.acumulado.vacio)

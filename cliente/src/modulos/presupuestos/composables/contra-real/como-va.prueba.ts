@@ -131,3 +131,23 @@ describe('presupuestado y gastado en pantalla', () => {
     expect(presupuestoPorOmision([], '2027-03-01')).toBeNull();
   });
 });
+
+describe('con Órdenes de compra', () => {
+  const conPedido = fila({ pedido: '15.00', disponible: '5.00' });
+  conPedido.porMes[0]!.pedido = '15.00';
+  const pantalla = reporte({ secciones: [{ mide: 'gasto', rubros: [conPedido], sinRubro: null }] });
+
+  it('lo pedido resta del total y del mes, y se dice', () => {
+    for (const periodo of ['todo', ENERO]) {
+      const [gastos] = seccionesDeComoVa(pantalla, periodo);
+
+      expect(gastos!.resumen!.frase).toMatch(/Le quedan Q\s?5\.00/);
+      expect(gastos!.rubros[0]!.frase).toMatch(/Le quedan Q\s?5\.00/);
+      expect(gastos!.rubros[0]!.notas.join()).toContain('pedidos que no han llegado');
+    }
+  });
+
+  it('sin él no se nombra', () => {
+    expect(JSON.stringify(seccionesDeComoVa(reporte(), 'todo'))).not.toContain('pedido');
+  });
+});
