@@ -45,9 +45,9 @@ describe('DET-5B: el promedio de las vacaciones gozadas lleva las comisiones', (
   });
 
   it('a quien tiene sueldo le falta el complemento si solo se le paga su sueldo', () => {
-    expect(goce(alAniversario(A, 12)).complementoDeComision).toBe(true);
+    expect(goce(alAniversario(A, 12)).elPromedioSuperaElSueldo).toBe(true);
     const sinComision = { ...alAniversario(A, 12), historial: meses(A, false) };
-    expect(goce(sinComision).complementoDeComision).toBe(false);
+    expect(goce(sinComision).elPromedioSuperaElSueldo).toBe(false);
   });
 });
 

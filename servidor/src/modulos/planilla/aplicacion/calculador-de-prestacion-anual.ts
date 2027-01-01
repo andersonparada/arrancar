@@ -11,7 +11,8 @@ import { DATOS_PATRONALES_POR_OMISION, empresaDeCalculo } from '../dominio/datos
 import { PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import type { ArmadorDeDescuentosDelFiniquito } from './armador-de-descuentos-del-finiquito.js';
 import type { Calculados, PersonaSinRecibo, ReciboDeLaPersona } from './calculados.js';
-import { personaDe, type ContextoDeLiquidacion } from './liquidacion-de-la-relacion.js';
+import type { ContextoDeLiquidacion } from './liquidacion-de-la-relacion.js';
+import { personaDe } from './persona-del-finiquito.js';
 import type { CalculoDeLasPersonas, PersonaDePrestacion } from './prestacion-anual/calculo-de-las-personas.js';
 import type { PlanillaParaLeer } from './puertos/puertos-de-calculo.js';
 import type { PoliticasDeDescuentosDelFiniquito } from './puertos/puertos-de-descuentos-del-finiquito.js';

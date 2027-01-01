@@ -32,6 +32,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.fecha_minima_de_devolucion(uuid)',
   'planilla.devuelto_de_la_linea(uuid,uuid)',
   'planilla.goces_con_su_sueldo(date)',
+  'planilla.goces_por_completar(uuid,uuid[])',
   'planilla.goces_por_pagar(uuid,date,date,uuid)',
   'planilla.goces_sin_pagar(uuid[],date,date)',
   'planilla.ordinarias_que_saltaron_el_goce(uuid)',

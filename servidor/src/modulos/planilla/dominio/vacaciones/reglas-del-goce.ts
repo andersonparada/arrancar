@@ -8,7 +8,6 @@ import {
   GoceEnOrdinariaCalculada,
   GoceEnSueldoPagado,
   GoceSeCruza,
-  GoceSinComplementoDeComision,
   GoceSinPromedioDeComision,
   GoceSinRebaja,
   GoceSinSueldoPagado,
@@ -50,7 +49,6 @@ export interface DatosParaRegistrarElGoce {
   asuetos: readonly string[];
   /** La relación que cubre el primer día ya tiene un finiquito aprobado o pagado. */
   finiquitado: boolean;
-  complementoDeComision?: boolean;
   sinPromedioDeComision?: boolean;
   cruces: readonly { fecha: string; tipo: string }[];
   tipoDePago: string | undefined;
@@ -124,16 +122,12 @@ function exigirSinPagarDosVeces(datos: DatosParaRegistrarElGoce): void {
 }
 
 /**
- * Lo que las comisiones piden (DET-5B): con solo su sueldo faltaría el complemento, y a solo comisión sin historia no se
- * le puede sacar un promedio; el salario mínimo no lo sustituye.
- * @throws GoceSinComplementoDeComision o GoceSinPromedioDeComision
+ * A solo comisión sin historia no se le puede sacar un promedio y el salario mínimo no lo sustituye (DET-5B). «Con su
+ * sueldo» no aplica: es de sueldo fijo y lo que le falte lo paga el complemento (PL-COM-e).
+ * @throws GoceSinPromedioDeComision
  */
-function exigirPromedioDeLaComision({ pago, complementoDeComision, sinPromedioDeComision }: DatosParaRegistrarElGoce) {
-  if (pago === 'con_su_sueldo') {
-    if (complementoDeComision === true) throw new GoceSinComplementoDeComision();
-    return;
-  }
-  if (sinPromedioDeComision === true) throw new GoceSinPromedioDeComision();
+function exigirPromedioDeLaComision({ pago, sinPromedioDeComision }: DatosParaRegistrarElGoce) {
+  if (pago !== 'con_su_sueldo' && sinPromedioDeComision === true) throw new GoceSinPromedioDeComision();
 }
 
 /** @throws GoceTrasFiniquito, GoceSeCruza, GoceSinSueldoPagado, GocePartido o GoceInvalido. */

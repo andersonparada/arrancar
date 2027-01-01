@@ -1,4 +1,4 @@
-import { and, asc, between, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, between, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type {
@@ -96,18 +96,34 @@ export class ConsultasDeGocesDrizzle
         trabajadorId: novedades.trabajadorId,
         fecha: novedades.fecha,
         dias: novedades.cantidad,
+        pago: novedades.pagoDeVacaciones,
         registradoEn: novedades.creadoEn,
       })
       .from(novedades)
       .where(porPagarEn(planilla))
       .orderBy(asc(novedades.fecha), asc(novedades.id));
-    return filas.map(({ id, trabajadorId, fecha, dias, registradoEn }) => ({
+    return filas.map(({ id, trabajadorId, fecha, dias, pago, registradoEn }) => ({
       registradoEn,
       novedadId: id,
       trabajadorId,
       primerDia: fecha,
       ultimoDia: sumarDias(fecha, Number(dias) - 1),
-      pago: 'planilla',
+      pago: pago as PagoDeVacaciones,
+    }));
+  }
+
+  async porCompletar(planillaId: string, trabajadorIds: readonly string[]): Promise<GoceRegistrado[]> {
+    if (trabajadorIds.length === 0) return [];
+    const { rows } = await transaccionEnCurso().execute<Fila>(
+      sql`select trabajador_id, novedad_id, primer_dia::text as primer_dia, ultimo_dia::text as ultimo_dia
+            from planilla.goces_por_completar(${planillaId}::uuid, ${lista(trabajadorIds, 'uuid')})`,
+    );
+    return rows.map((fila) => ({
+      novedadId: String(fila['novedad_id']),
+      trabajadorId: String(fila['trabajador_id']),
+      primerDia: String(fila['primer_dia']),
+      ultimoDia: String(fila['ultimo_dia']),
+      pago: 'con_su_sueldo',
     }));
   }
 
@@ -144,12 +160,12 @@ const ordinariaDe = (fila: Fila): OrdinariaDelGoce => ({
 
 const TODA_LA_HISTORIA: Periodo = { desde: '1900-01-01', hasta: '9999-12-31' };
 
-/** Los goces que se pagan en planilla, empiezan en su rango y ninguna otra planilla tomó. */
+/** Los goces que se pagan en planilla o pueden pedir complemento, empiezan en su rango y ninguna otra planilla tomó. */
 const porPagarEn = ({ planillaId, grupoDePagoId, desde, hasta }: PlanillaParaLeer) =>
   and(
     eq(novedades.estado, 'vigente'),
     eq(novedades.motivoDeAusencia, 'vacaciones'),
-    eq(novedades.pagoDeVacaciones, 'planilla'),
+    inArray(novedades.pagoDeVacaciones, ['planilla', 'con_su_sueldo']),
     eq(novedades.grupoDePagoId, grupoDePagoId),
     between(novedades.fecha, desde, hasta),
     or(isNull(novedades.planillaId), eq(novedades.planillaId, planillaId)),
