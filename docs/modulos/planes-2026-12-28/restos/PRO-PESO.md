@@ -529,6 +529,7 @@ No hay datos que convertir: un lote sin correcciones da las mismas cifras. Los p
 | D2-6 (hecho) | Reporte «Ajustes y faltantes» y Excel | D2-3 |
 | D2-7 (hecho) | Pantallas | D2-3 |
 | D2-8 (hecho) | Recorrido en el navegador a 390 px y guía | todos |
+| PRO-PESO-C (hecho) | Pruebas de punta a punta con las cifras del dictamen y restos chicos | D2-1 a D2-8 |
 
 ### 16.1 Hecho: PRO-PESO-A (servidor, D2-0 a D2-6), 2027-01-01
 
@@ -577,6 +578,37 @@ Pantallas: «Corregir el peso» desde la ficha del lote, ficha de la corrección
 - Un producto «se usó» aunque lo vendido venga de otro lote del mismo artículo (`lote-corregible.consulta.ts`): puede rechazar una corrección que cabría.
 - En el kárdex la clase no nombra el número de lote.
 - Sin permiso `.exportar` (O8).
+
+### 16.3 Hecho: PRO-PESO-C (pruebas de punta a punta y restos), 2027-01-01
+
+Sin migraciones ni funciones `security definer`.
+
+**Lo que las pruebas encontraron y se corrigió:**
+- Anular un lote contado en una bodega que quien anula no ve **sí se podía** (la RLS le ocultaba el conteo; O1 y O3).
+  Al aprobar y al anular ahora se mira en todas las bodegas (la misma transacción con más alcance); a quien no las ve
+  solo se le dice que ya se contó, sin el número del conteo.
+- La auditoría de la corrección guardaba los avisos de conteos, ajustes y facturas. Ya no los guarda: quedan en la
+  corrección, donde se filtran por bodega. Ninguna pantalla lee hoy esas entradas de la auditoría.
+
+**Decisiones:**
+- **La canal da 44.73 y no 44.72.** El 44.72 sale de repartir la diferencia del lomo (34.84 × 20/45 = 15.48). Con J1
+  («como si el peso correcto hubiera estado desde el día del lote») la venta queda en 1,444.21 × 20/40 = 722.105, o sea
+  722.11 igual que con el mes abierto: 15.49 + 29.24. El dictamen ya daba por aceptable ese centavo; no se cambió el
+  motor. Las demás cifras (15.79, 26.66, 38.46 a 42.55) salen al centavo.
+- Un lote se da por usado solo con salidas de su número de lote. Sin número (promedio móvil) no se puede saber: se toma
+  como usado y «Corregir el peso» lo dice.
+- «Corregir el peso» pregunta antes (`GET …/ordenes/:id/correcciones/posibilidad`) y, si hoy no se puede, lo dice sin
+  mostrar el formulario.
+- Permiso nuevo `produccion.correcciones-de-peso.exportar` (O8): sin él, el Excel de «Ajustes y faltantes» no trae las
+  correcciones; en pantalla sí. No se reparte solo a los roles.
+- El kardex y su Excel dicen «Corrección de peso del lote n.º X».
+
+**Pendiente:**
+- Que el contador confirme el 44.73.
+- Con una sola bodega a la vista, «Corregir el peso» puede decir que el lote no se ha usado cuando lo vendido salió de
+  otra bodega (al aprobar y anular sí se mira todo lo que toca a conteos; el uso se mira con lo visible).
+- Opcionales de seguridad P1 a P5; revisiones estrictas de D2-1, D2-3 y D2-5 y de `seguridad` sobre D2-2 y D2-3 (ahora
+  también sobre la comprobación de conteos en todas las bodegas).
 
 ### 17. Pruebas
 

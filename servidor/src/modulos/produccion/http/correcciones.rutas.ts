@@ -52,6 +52,20 @@ function rutasDeResolucion(app: Aplicacion, controlador: CorreccionesControlador
   });
 }
 
+function rutasDelLote(app: Aplicacion, controlador: CorreccionesControlador) {
+  const delLote = { tags, params: esquemaParamsLoteACorregir };
+  app.get('/produccion/ordenes/:ordenId/correcciones/posibilidad', {
+    schema: delLote,
+    preHandler: puede('crear'),
+    handler: controlador.posibilidad,
+  });
+  app.post('/produccion/ordenes/:ordenId/correcciones', {
+    schema: { ...delLote, body: esquemaSolicitudDeCorreccion },
+    preHandler: puede('crear'),
+    handler: controlador.pedir,
+  });
+}
+
 export function rutasCorrecciones(controlador: CorreccionesControlador): FastifyPluginAsyncZod {
   return async (app) => {
     app.get(RUTA, {
@@ -60,11 +74,7 @@ export function rutasCorrecciones(controlador: CorreccionesControlador): Fastify
       handler: controlador.listar,
     });
     app.get(`${RUTA}/:correccionId`, { schema: conId, preHandler: puede('ver'), handler: controlador.obtener });
-    app.post('/produccion/ordenes/:ordenId/correcciones', {
-      schema: { tags, params: esquemaParamsLoteACorregir, body: esquemaSolicitudDeCorreccion },
-      preHandler: puede('crear'),
-      handler: controlador.pedir,
-    });
+    rutasDelLote(app, controlador);
     rutasDeResolucion(app, controlador);
     rutasDeLaBoleta(app, controlador);
   };

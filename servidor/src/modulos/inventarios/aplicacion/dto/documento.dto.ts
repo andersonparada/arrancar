@@ -81,6 +81,8 @@ export interface DocumentoDto {
 export interface VistaDelKardex {
   verCostos: boolean;
   veTodasLasBodegas: boolean;
+  /** El reporte va a un Excel: lo de otro módulo puede pedir su propio permiso de exportar. */
+  paraExportar?: boolean;
 }
 
 export interface FiltrosDeDocumentos {

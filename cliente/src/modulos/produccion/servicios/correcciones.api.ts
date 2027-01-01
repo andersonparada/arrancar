@@ -57,6 +57,13 @@ export interface Correccion {
   impedimento?: string;
 }
 
+/** Lo que conviene saber antes de llenar el formulario. */
+export interface PosibilidadDeCorregir {
+  /** Por qué hoy no se puede corregir el lote. */
+  impedimento: string | null;
+  nota: string | null;
+}
+
 export interface DatosDeCorreccion {
   claveDeCaptura: string;
   motivo: string;
@@ -82,6 +89,10 @@ export class ApiCorrecciones {
 
   obtener(id: string) {
     return this.http.obtener<Correccion>(`${RUTA}/${id}`);
+  }
+
+  posibilidad(ordenId: string) {
+    return this.http.obtener<PosibilidadDeCorregir>(`/produccion/ordenes/${ordenId}/correcciones/posibilidad`);
   }
 
   pedir(ordenId: string, datos: DatosDeCorreccion) {

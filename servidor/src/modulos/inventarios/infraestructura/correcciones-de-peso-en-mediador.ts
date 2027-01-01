@@ -5,9 +5,12 @@ import type { CorreccionesDePesoDelPeriodo } from '../aplicacion/reportes/puerto
 
 /** Las correcciones de peso viven en Producción; apagada, lo que hizo sigue saliendo en el reporte. */
 export class CorreccionesDePesoEnMediador implements CorreccionesDePesoDelPeriodo {
-  async delPeriodo(operador: Operador, { desde, hasta }: { desde: string; hasta: string }) {
+  async delPeriodo(
+    operador: Operador,
+    { desde, hasta, paraExportar }: { desde: string; hasta: string; paraExportar?: boolean },
+  ) {
     const respuestas = await mediador.preguntarATodosLosInstalados(operador, 'inventarios.correcciones_de_peso', {
-      ...{ desde, hasta },
+      ...{ desde, hasta, paraExportar },
     });
     return respuestas.flatMap(({ respuesta }) => respuesta);
   }

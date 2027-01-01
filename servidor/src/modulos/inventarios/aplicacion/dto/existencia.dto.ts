@@ -35,6 +35,8 @@ export interface RenglonDeKardexDto {
   documentoId: string;
   clase: string;
   numeroDeDocumento: number;
+  /** Si la clase no basta para nombrarlo: «Corrección de peso del lote n.º 3». */
+  nombreDelDocumento?: string | null;
   fecha: string;
   bodegaId: string | null;
   bodegaNombre: string | null;

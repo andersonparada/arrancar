@@ -29,6 +29,12 @@ export interface VistaDeCorrecciones {
   veTodasLasBodegas: boolean;
 }
 
+export interface PosibilidadDeCorregirDto {
+  /** Por qué hoy no se puede corregir el lote; se dice antes de llenar nada. */
+  impedimento: string | null;
+  nota: string | null;
+}
+
 export interface RenglonDeCorreccionDto {
   articuloId: string;
   nombre: string;

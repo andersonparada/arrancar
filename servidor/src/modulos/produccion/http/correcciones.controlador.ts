@@ -9,6 +9,7 @@ import type {
   ObtenerCorreccion,
 } from '../aplicacion/casos-uso/correcciones/consultar-correcciones.js';
 import type { PedirCorreccion } from '../aplicacion/casos-uso/correcciones/pedir-correccion.js';
+import type { PosibilidadDeCorregir } from '../aplicacion/casos-uso/correcciones/posibilidad-de-corregir.js';
 import type {
   RechazarCorreccion,
   RetirarCorreccion,
@@ -27,6 +28,7 @@ export interface CasosDeUsoDeCorrecciones {
   listar: ListarCorrecciones;
   obtener: ObtenerCorreccion;
   pedir: PedirCorreccion;
+  posibilidad: PosibilidadDeCorregir;
   aprobar: AprobarCorreccion;
   rechazar: RechazarCorreccion;
   retirar: RetirarCorreccion;
@@ -58,6 +60,9 @@ export class CorreccionesControlador {
 
   obtener = (solicitud: ConId) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.correccionId, vista(solicitud));
+
+  posibilidad = (solicitud: FastifyRequest<{ Params: ParamsLoteACorregir }>) =>
+    this.casosDeUso.posibilidad.ejecutar(operadorDe(solicitud), solicitud.params.ordenId);
 
   pedir = async (
     solicitud: FastifyRequest<{ Params: ParamsLoteACorregir; Body: SolicitudDeCorreccionHttp }>,

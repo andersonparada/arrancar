@@ -30,6 +30,7 @@ function renglon(fila: FilaDeKardex, saldoCantidad: bigint, opciones: OpcionesDe
     documentoId: fila.documentoId,
     clase: fila.clase,
     numeroDeDocumento: fila.numeroDeDocumento,
+    nombreDelDocumento: fila.nombreDelDocumento,
     fecha: fila.fecha,
     bodegaId: fila.bodegaId,
     bodegaNombre: fila.bodegaNombre,

@@ -16,6 +16,6 @@ export class ExportarReporte<Filtros> {
   ) {}
 
   async ejecutar(operador: Operador, filtros: Filtros, vista: VistaDelKardex): Promise<Buffer> {
-    return this.escritor.escribir(await this.reporte.ejecutar(operador, filtros, vista));
+    return this.escritor.escribir(await this.reporte.ejecutar(operador, filtros, { ...vista, paraExportar: true }));
   }
 }

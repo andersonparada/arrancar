@@ -45,6 +45,7 @@ const volver = { texto: `Volver a ${VENTANAS_PRODUCCION.lotes.titulo}`, ruta: { 
       :enviando="enviando"
       :error="errores.motivo"
       :ya-usado="yaUsado"
+      :hay-pendiente="pendientes.length > 0"
       @cerrar="anulando = false"
       @guardar="anular"
       @corregir="corregir"
