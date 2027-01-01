@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { abrirArchivo } from '@/modulos/core/utilidades/archivos';
@@ -13,12 +14,18 @@ import { tituloDeMargen } from './detalles-de-margen';
 
 /** Los artículos y las bodegas que el usuario ve, para elegirlos en el formulario. */
 export function usarCatalogosDeMargen() {
+  // Solo quien registra los necesita: sin el permiso no se piden (el servidor los negaría).
+  const puedeRegistrar = usarSesion().puede('inventarios.mermas.crear');
   const { datos: articulos } = usarCarga(
-    () => apiArticulos.listar(),
+    async () => (puedeRegistrar ? apiArticulos.listar() : []),
     [] as Articulo[],
     'No se pudieron cargar los artículos.',
   );
-  const { datos: bodegas } = usarCarga(() => apiBodegas.listar(), [] as Bodega[], 'No se pudieron cargar las bodegas.');
+  const { datos: bodegas } = usarCarga(
+    async () => (puedeRegistrar ? apiBodegas.listar() : []),
+    [] as Bodega[],
+    'No se pudieron cargar las bodegas.',
+  );
   return {
     opcionesDeArticulos: computed(() => opcionesDeFiltro(articulos.value, 'Elija un artículo')),
     opcionesDeBodegas: computed(() => opcionesDeFiltro(bodegas.value, 'Todas las bodegas')),

@@ -18,7 +18,11 @@ const articuloEnTexto = ({ articuloNombre, porcentaje, bodegaNombre }: MargenDeM
 export function detallesDeMargen(margen: MargenDeMerma): DetalleDeRegistro[] {
   const fin = margen.finPuestoPorLaEmpresa ? ' (la puso la empresa)' : '';
   return [
-    { etiqueta: 'Vale', valor: `${formatearFecha(margen.valeDesde)} al ${formatearFecha(margen.valeHasta)}${fin}` },
+    {
+      etiqueta: 'Vale',
+      valor: `${formatearFecha(margen.valeDesde)} al ${formatearFecha(margen.valeHasta)}${fin}`,
+      largo: true,
+    },
     { etiqueta: 'Artículos', valor: margen.articulos.map(articuloEnTexto).join('; '), largo: true },
     ...(margen.motivoDeAnulacion
       ? [{ etiqueta: 'Motivo de la anulación', valor: margen.motivoDeAnulacion, largo: true }]
