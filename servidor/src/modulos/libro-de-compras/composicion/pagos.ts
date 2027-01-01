@@ -27,6 +27,7 @@ import {
 } from '../infraestructura/bancarizacion-compartida.js';
 import { responderAlCierre } from '../infraestructura/cierre-de-compras-pagadas.js';
 import { responderALosVecinosDeBancos } from '../infraestructura/pagos-ante-bancos.js';
+import { DatosDeLaEmpresaEnMediador } from '../infraestructura/vecinos-en-mediador.js';
 import { ComprasPagadasDelMesDrizzle } from '../infraestructura/persistencia/compras-pagadas-del-mes.drizzle.js';
 import { EfectosFiscalesDeDocumentosDrizzle } from '../infraestructura/persistencia/efectos-fiscales-de-documentos.drizzle.js';
 import { ListaDeComprasPagadasDrizzle } from '../infraestructura/persistencia/lista-de-compras-pagadas.drizzle.js';
@@ -72,6 +73,7 @@ function responderSaldosAContabilidad(unidadDeTrabajo: UnidadDeTrabajo): void {
   const saldos = new ResponderSaldosDeComprasPagadas({
     unidadDeTrabajo,
     consulta: new SaldosDeComprasPagadasDrizzle(),
+    empresa: new DatosDeLaEmpresaEnMediador(),
   });
   mediador.responder('libro-de-compras', 'contabilidad.saldos_de_auxiliares', (datos, operador) =>
     saldos.ejecutar(operador, datos),

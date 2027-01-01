@@ -103,7 +103,13 @@ export interface SaldoDeProveedorDelLibro {
   netoCentavos: number;
 }
 
+/** El corte de los saldos y desde cuándo cuenta la empresa (`null` si no tiene fecha de inicio). */
+export interface CorteDeComprasPagadas {
+  fecha: string;
+  fechaDeInicio: string | null;
+}
+
 export interface SaldosDeComprasPagadas {
   /** Lo que se debe a cada proveedor a la fecha; `hayCompras` dice si alguna vez se usó el destino propio. */
-  alCorte(fecha: string): Promise<{ hayCompras: boolean; saldos: SaldoDeProveedorDelLibro[] }>;
+  alCorte(corte: CorteDeComprasPagadas): Promise<{ hayCompras: boolean; saldos: SaldoDeProveedorDelLibro[] }>;
 }

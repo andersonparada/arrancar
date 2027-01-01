@@ -5,11 +5,13 @@ import type {
   PropositoDeSaldos,
   SaldosDeAuxiliares,
 } from '../../../../core/contratos/contabilidad.contratos.js';
+import type { DatosDeLaEmpresaParaDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { SaldosDeComprasPagadas } from '../../puertos/puertos-de-pagos.js';
 
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
   consulta: SaldosDeComprasPagadas;
+  empresa: Pick<DatosDeLaEmpresaParaDocumentos, 'fechaDeInicio'>;
 }
 
 /**
@@ -23,9 +25,10 @@ export class ResponderSaldosDeComprasPagadas {
     operador: Operador,
     { fecha, proposito }: { fecha: string; proposito: PropositoDeSaldos },
   ): Promise<SaldosDeAuxiliares> {
-    const { unidadDeTrabajo, consulta } = this.dependencias;
+    const { unidadDeTrabajo, consulta, empresa } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { hayCompras, saldos } = await consulta.alCorte(fecha);
+      const fechaDeInicio = await empresa.fechaDeInicio(operador);
+      const { hayCompras, saldos } = await consulta.alCorte({ fecha, fechaDeInicio });
       const conSaldo = saldos.map(({ netoCentavos, categoriaId, terceroId, nombre }): LineaDeSaldoDeAuxiliar => {
         const montoCentavos = -netoCentavos;
         return { rol: 'proveedores', llave: categoriaId, terceroId, montoCentavos, etiqueta: nombre };

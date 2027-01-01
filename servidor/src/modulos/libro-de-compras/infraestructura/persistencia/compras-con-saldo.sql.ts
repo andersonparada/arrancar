@@ -1,4 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
+import type { CorteDeComprasPagadas } from '../../aplicacion/puertos/puertos-de-pagos.js';
 
 /**
  * El día en que el pago bajó Proveedores: al aclarar, el pago nuevo toma la fecha del movimiento, pero la partida que
@@ -7,9 +8,21 @@ import { sql, type SQL } from 'drizzle-orm';
 const fechaEnProveedores = sql`coalesce(
   (select o.fecha from libro_de_compras.pagos_de_documentos o where p.es_aclaracion and o.id = p.corrige_a_id), p.fecha)`;
 
+/**
+ * Desde qué día cuenta un documento, como su partida: su emisión o, si es anterior, el inicio de la empresa (`greatest`
+ * salta el nulo de la empresa sin fecha).
+ */
+const fechaDeEfecto = (alias: 'd' | 'n', { fechaDeInicio }: CorteDeComprasPagadas): SQL =>
+  sql`greatest(${sql.raw(`${alias}.fecha_emision`)}, ${fechaDeInicio}::date)`;
+
+/** El pago de una factura anterior al inicio, hecho también antes, cuenta en él: así se asienta (LC-DP, caso 15). */
+const efectoDelPago = ({ fechaDeInicio }: CorteDeComprasPagadas): SQL =>
+  sql`(case when d.fecha_emision < ${fechaDeInicio}::date then greatest(${fechaEnProveedores}, ${fechaDeInicio}::date)
+        else ${fechaEnProveedores} end)`;
+
 /** Los pagos y devoluciones vigentes de cada documento, hasta el corte si lo hay. */
-function movidos(corte: string | null): SQL {
-  const hasta = corte === null ? sql`` : sql`and ${fechaEnProveedores} <= ${corte}::date`;
+function movidos(corte: CorteDeComprasPagadas | null): SQL {
+  const hasta = corte === null ? sql`` : sql`and ${efectoDelPago(corte)} <= ${corte.fecha}::date`;
   return sql`
     select count(*) > 0 as con_movimiento,
            coalesce(sum(p.monto) filter (where p.sentido = 'pago'), 0) as entregado,
@@ -29,16 +42,16 @@ function movidos(corte: string | null): SQL {
  * Si el documento (`alias`) cuenta: sin corte, el vigente; a un corte, también el que se anuló después de él, como en
  * Cuentas por pagar (su partida es de otra fecha o se canceló y Contabilidad la explica).
  */
-function cuentaAl(alias: 'd' | 'n', corte: string | null): SQL {
+function cuentaAl(alias: 'd' | 'n', corte: CorteDeComprasPagadas | null): SQL {
   const vigente = sql.raw(`${alias}.estado = 'vigente'`);
   if (corte === null) return vigente;
   const anulado = sql.raw(`(${alias}.anulado_en at time zone 'America/Guatemala')::date`);
-  return sql`(${vigente} or ${anulado} > ${corte}::date)`;
+  return sql`(${vigente} or ${anulado} > ${corte.fecha}::date)`;
 }
 
 /** Lo retenido y lo rebajado por notas de crédito vigentes. */
-function rebajas(corte: string | null): SQL {
-  const hasta = corte === null ? sql`` : sql`and n.fecha_emision <= ${corte}::date`;
+function rebajas(corte: CorteDeComprasPagadas | null): SQL {
+  const hasta = corte === null ? sql`` : sql`and ${fechaDeEfecto('n', corte)} <= ${corte.fecha}::date`;
   return sql`
     select coalesce((select sum(r.monto) from libro_de_compras.retenciones r where r.documento_id = d.id), 0) as retenido,
            coalesce((select sum(n.total) from libro_de_compras.documentos n
@@ -50,11 +63,12 @@ function rebajas(corte: string | null): SQL {
  * respalda recibos). Saldo = neto − notas de crédito − (entregado − retención absorbida) + devoluciones; anulado, el neto
  * y las notas cuentan cero y no se resta la pérdida (LC-DP, ajuste 3 del contador). Positivo se debe; negativo, el
  * proveedor debe. Con corte, lo anulado después de él todavía cuenta y la factura emitida después entra solo por sus pagos hasta esa fecha (pagada antes de la
- * factura). RLS limita a la empresa de la transacción.
+ * factura). A un corte, cada documento y cada pago cuentan desde su fecha de efecto, la de su partida: la deuda anterior
+ * al inicio de la empresa la pone esa partida y no la apertura. RLS limita a la empresa de la transacción.
  */
-export function comprasConSaldo(corte: string | null = null): SQL {
+export function comprasConSaldo(corte: CorteDeComprasPagadas | null = null): SQL {
   // Emitida después del corte pero pagada antes: a la fecha solo cuenta lo entregado (el proveedor debe).
-  const posterior = corte === null ? sql`false` : sql`d.fecha_emision > ${corte}::date`;
+  const posterior = corte === null ? sql`false` : sql`${fechaDeEfecto('d', corte)} > ${corte.fecha}::date`;
   return sql`compras as (
     select d.id, d.proveedor_id, d.tipo, d.serie, d.numero, d.nombre_emisor, d.fecha_emision, d.estado, d.total,
            case when ${posterior} then 0 else d.total - x.retenido end as neto,

@@ -56,6 +56,9 @@ escribieron). Lo marcado «ESCALA» no se programa.
 - La factura y el pago anteriores al inicio de la empresa, con la contabilidad iniciada desde la carga: la partida del
   pago va con la fecha del inicio contra «Apertura por regularizar», con cualquier forma de pago (validación, caso 15).
   Si la compra no tiene partida, el pago tampoco (caso 16).
+- Los saldos que el libro responde a Contabilidad usan la fecha de efecto de cada partida: la factura y sus notas desde la
+  mayor entre su emisión y el inicio de la empresa, y el pago de una factura anterior al inicio, hecho también antes,
+  desde el inicio. Así la apertura no vuelve a poner en Proveedores lo que ya asentó la compra.
 
 ### Pendientes
 
