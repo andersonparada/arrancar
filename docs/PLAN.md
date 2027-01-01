@@ -9406,3 +9406,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   es lo normal). De los restos de PRO-8g y PRO-9: «faltan 20.5 litros», «vendido por monto», «Recibirla en la bodega»
   solo si queda algo y sin la nota repetida. Sin migraciones ni permisos. Detalle en
   `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.7.
+- **2026-12-31 · PRO-8F-C (qué es normal en el rendimiento).** «Lo normal» hasta 1 punto o 3 %; tolerancia vacía juzga
+  con la de fábrica (3 puntos y 10 %) y lo dice (decisión que el dueño puede cambiar); «más de lo normal» fuera de
+  tolerancia va de aviso; diferencias con palabras, notas con los nombres reales y los restos del reporte. Sin
+  migraciones ni permisos. Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.8.

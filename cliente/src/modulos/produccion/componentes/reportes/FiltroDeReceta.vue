@@ -10,7 +10,7 @@ const nombreDe = usarNombresDeRecetas(() => props.recetas);
 /** La elegida sigue a la vista aunque en estas fechas no tenga lotes: si no, el selector quedaría en blanco. */
 const ausente = computed(() =>
   props.elegida && !props.recetas.some(({ id }) => id === props.elegida)
-    ? [{ valor: props.elegida, texto: `${nombreDe(props.elegida)} (sin lotes en estas fechas)` }]
+    ? [{ valor: props.elegida, texto: `${nombreDe(props.elegida)} (sin lotes)` }]
     : [],
 );
 const opciones = computed(() => [
