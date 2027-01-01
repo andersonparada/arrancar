@@ -6,6 +6,7 @@ import {
   AVISO_DE_EJEMPLO,
   codigos,
   DESPIECES,
+  LIMITE_DE_OTRO_CLIENTE,
   LIMITE_DEL_COMEDOR,
   precioDe,
   PRECIO_DEL_TOCINO,
@@ -137,9 +138,20 @@ export async function encenderLaCaja({ actores, bodegaId }: Carniceria): Promise
   });
 }
 
-/** El comedor queda con límite escrito: sin él se le fiaría sin tope. */
-export async function ponerElLimiteDelComedor({ actores, comedorId }: Carniceria): Promise<void> {
-  await actores.dueno.put(`${VENTAS}/clientes/${comedorId}/condiciones-de-credito`, {
-    limiteDeCredito: q(LIMITE_DEL_COMEDOR),
-  });
+/** Los clientes son de la cuenta: aquí se ofrecen también los de las otras empresas. */
+export async function clientesDeLaCuenta(dueno: ClienteDeDemo): Promise<{ id: string; nombre: string }[]> {
+  type Tercero = { nombreMostrar: string; cliente: { id: string } | null };
+  const terceros = await dueno.get<Tercero[]>('/api/terceros');
+  return terceros.flatMap(({ nombreMostrar, cliente }) => (cliente ? [{ id: cliente.id, nombre: nombreMostrar }] : []));
+}
+
+export const condicionesDeCreditoDe = (clienteId: string): string =>
+  `${VENTAS}/clientes/${clienteId}/condiciones-de-credito`;
+
+/** Las condiciones son de cada empresa: el cliente que quede sin límite aquí recibe fiado sin tope. */
+export async function ponerLosLimitesDeCredito({ actores, comedorId }: Carniceria): Promise<void> {
+  for (const { id } of await clientesDeLaCuenta(actores.dueno)) {
+    const limite = id === comedorId ? LIMITE_DEL_COMEDOR : LIMITE_DE_OTRO_CLIENTE;
+    await actores.dueno.put(condicionesDeCreditoDe(id), { limiteDeCredito: q(limite) });
+  }
 }

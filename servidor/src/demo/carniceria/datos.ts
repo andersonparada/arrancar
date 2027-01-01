@@ -15,6 +15,8 @@ export const AVISO_DEL_DICTAMEN = 'Dictamen de ejemplo: no sirve ante la SAT';
 export const EMISOR_DEL_DICTAMEN = 'institución de ejemplo (no sirve ante la SAT)';
 /** Lo más que se le fía al comedor, en centavos: le queda poco margen sobre lo que ya debe, para verlo pasarse. */
 export const LIMITE_DEL_COMEDOR = 250_000;
+/** El de los demás clientes de la cuenta (los de la quesería), que la cajera también puede elegir. */
+export const LIMITE_DE_OTRO_CLIENTE = 100_000;
 /** Lo que se le fía en vivo, por monto: lo primero cabe en el límite y lo segundo ya no. */
 export const FIADO_EN_VIVO = { cabe: 24_000, pasa: 28_800 } as const;
 

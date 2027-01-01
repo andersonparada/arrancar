@@ -7,6 +7,7 @@ import { saldosPorDia } from '../cuadres.js';
 import * as leer from '../lecturas.js';
 import { lotesAnotados } from '../lotes-anotados.js';
 import { enPaso } from '../paso.js';
+import { clientesDeLaCuenta, condicionesDeCreditoDe } from './configuracion.js';
 import { costoDeLaCanal, EMPRESA_DE_LA_CARNICERIA, FALTA_EN_EL_CONTEO } from './datos.js';
 import { cifrasDeLaCarniceria, type CifrasDeLaCarniceria } from './dinero.js';
 import { planDeLaCarniceria, type PlanDeLaCarniceria } from './plan.js';
@@ -95,6 +96,13 @@ async function comprobarDinero({ dueno, plan, cifras, d }: Contexto): Promise<vo
   d.exigir('el banco queda en negativo en alguna fecha', Math.min(...saldos) >= 0);
 }
 
+async function comprobarLosLimites({ dueno, d }: Contexto): Promise<void> {
+  for (const { id, nombre } of await clientesDeLaCuenta(dueno)) {
+    const { limiteDeCredito } = await dueno.get<{ limiteDeCredito: string | null }>(condicionesDeCreditoDe(id));
+    d.exigir(`a ${nombre} se le puede fiar sin tope`, limiteDeCredito !== null);
+  }
+}
+
 async function comprobarElCierre({ dueno, plan, d }: Contexto): Promise<void> {
   const cierres = await dueno.get<unknown>('/api/inventarios/cierres');
   d.exigir('el mes anterior no quedó cerrado', JSON.stringify(cierres).includes(plan.fechaDeInicio));
@@ -105,7 +113,10 @@ export async function comprobarCarniceria(dueno: ClienteDeDemo, calendario: Cale
   const plan = planDeLaCarniceria(calendario);
   const d = new Diferencias(EMPRESA_DE_LA_CARNICERIA);
   const contexto = { dueno, plan, cifras: cifrasDeLaCarniceria(plan), d };
-  const revisiones = [comprobarCostos, comprobarLaMerma, comprobarInventario, comprobarDinero, comprobarElCierre];
+  const revisiones = [
+    ...[comprobarCostos, comprobarLaMerma, comprobarInventario],
+    ...[comprobarDinero, comprobarLosLimites, comprobarElCierre],
+  ];
   for (const revisar of revisiones) {
     await enPaso(EMPRESA_DE_LA_CARNICERIA, revisar.name, () => revisar(contexto));
   }

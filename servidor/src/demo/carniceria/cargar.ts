@@ -9,7 +9,7 @@ import {
   darLaBodega,
   encenderLaCaja,
   nombrarAlDueno,
-  ponerElLimiteDelComedor,
+  ponerLosLimitesDeCredito,
 } from './configuracion.js';
 import { EMPRESA_DE_LA_CARNICERIA, SALDO_INICIAL_DEL_BANCO } from './datos.js';
 import { registrarElDictamen } from './dictamen.js';
@@ -55,5 +55,5 @@ export async function cargarCarniceria(actores: ActoresDeLaCarniceria, calendari
     actores.dueno.post(`/api/inventarios/cierres/${plan.fechaDeInicio}/cerrar`, {}),
   );
   await paso('caja del mostrador', () => encenderLaCaja(carniceria));
-  await paso('límite del comedor', () => ponerElLimiteDelComedor(carniceria));
+  await paso('límites de crédito', () => ponerLosLimitesDeCredito(carniceria));
 }
