@@ -4,6 +4,7 @@ import type { DestinoDelDineroDeUnCobro } from './cuentas-por-cobrar.contratos.j
 export interface LineaDevueltaDeUnaVenta {
   conceptoDeIngresoId: string | null;
   tipo: string;
+  claseFiscal: string;
   totalCentavos: number;
 }
 
@@ -17,6 +18,8 @@ export interface DevolucionDeVentaRegistrada {
   clienteId: string | null;
   inscrita: boolean;
   regimenIva: string | null;
+  /** La de la venta que se devuelve. */
+  condicion: 'contado' | 'credito' | 'mixto';
   totalCentavos: number;
   lineas: LineaDevueltaDeUnaVenta[];
   /** Sin nota de crédito (no se pudo): el libro no bajó y el valor queda por regularizar. */

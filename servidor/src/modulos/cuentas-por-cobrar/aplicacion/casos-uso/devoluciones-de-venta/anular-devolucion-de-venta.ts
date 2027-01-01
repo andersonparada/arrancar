@@ -149,15 +149,15 @@ export class AnularDevolucionDeVenta extends CasoDeUsoConFuncion<
   private async evento({ operador, devolucion, venta, movido, anterior, hoy }: Autorizada) {
     const vendidas = await this.dependencias.devolucionesDeVenta.lineasVendidas(venta.id);
     const lineas = anterior.lineas.flatMap(({ lineaDeVentaId, monto }) => {
-      const { conceptoDeIngresoId, tipo } = vendidas.find((linea) => linea.lineaId === lineaDeVentaId)!;
+      const { conceptoDeIngresoId, tipo, claseFiscal } = vendidas.find((linea) => linea.lineaId === lineaDeVentaId)!;
       const totalCentavos = aCentavos(monto);
-      return totalCentavos ? [{ conceptoDeIngresoId, tipo, totalCentavos }] : [];
+      return totalCentavos ? [{ conceptoDeIngresoId, tipo, claseFiscal, totalCentavos }] : [];
     });
     const sinCartera = devolucion.entregadoCentavos > 0 && !movido.saldo;
     return new DevolucionDeVentaAnulada({
       ...{ empresaId: operador.empresaId, devolucionId: devolucion.id, ventaId: venta.id, clase: venta.clase },
       ...{ fecha: devolucion.fecha, fechaDeAnulacion: hoy, clienteId: venta.clienteId, inscrita: venta.inscrita },
-      ...{ regimenIva: venta.regimenIva, totalCentavos: devolucion.totalCentavos, lineas },
+      ...{ regimenIva: venta.regimenIva, condicion: venta.condicion, totalCentavos: devolucion.totalCentavos, lineas },
       directo: sinCartera ? { montoCentavos: devolucion.entregadoCentavos, destinoDelDinero: 'caja' } : null,
     });
   }

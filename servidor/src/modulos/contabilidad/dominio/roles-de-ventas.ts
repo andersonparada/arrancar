@@ -41,6 +41,6 @@ export const ROLES_DE_VENTAS = {
   ventas_por_certificar: rol('Ventas por certificar', COBRAR, DE_FEL),
   clientes_por_facturar: rol('Clientes por facturar', COBRAR, { ...DE_FEL, auxiliar: true }),
   tarjeta_por_liquidar: rol('Tarjeta por liquidar', COBRAR, DE_FEL),
-  iva_pendiente_de_documentar: rol('IVA pendiente de documentar', COBRAR, DE_FEL),
+  iva_pendiente_de_documentar: rol('IVA pendiente de documentar', COBRAR, AL_USARSE),
   devoluciones_por_regularizar: rol('Devoluciones por regularizar', COBRAR, DE_FEL),
 } as const satisfies Partial<Record<RolDeCuenta, DefinicionDeRol>>;

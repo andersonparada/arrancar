@@ -9414,5 +9414,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2027-01-01 · CARN-C (correcciones del recorrido de carnicería).** La ficha del ajuste dice si el dictamen venció o
   el porcentaje se anuló, y «Se permite hasta» solo con merma separada; avisos por porcentaje muy alto o dictamen
   posterior a su vigencia; se auditan «Es perecedero» y, de forma permanente, las mermas; el aviso de costos menciona
-  los lotes del mismo día. Inventarios `0050` y `0051`. Pendiente de decisión: la venta sin factura en régimen general
-  sin partida y corregir un peso ya vendido. Detalle en `docs/modulos/planes-2026-12-28/restos/CARNICERIA.md`.
+  los lotes del mismo día. Inventarios `0050` y `0051`. Contabilidad ya asienta la venta sin factura del régimen general
+  (y su devolución) con el IVA pendiente (§17 de ventas y caja); falta la revisión del contador. Pendiente: la
+  regularización (VCJ-9), el servicio al crédito (P-4) y corregir un peso ya vendido. Detalle en `docs/modulos/planes-2026-12-28/restos/CARNICERIA.md`.

@@ -37,12 +37,29 @@ describe('la devolución sin factura', () => {
     ]);
   });
 
+  it('en el régimen general rebaja también el IVA pendiente de lo gravado', () => {
+    const plan = devolucion({
+      ...{ inscrita: true, regimenIva: 'general', condicion: 'contado' },
+      lineas: [{ conceptoDeIngresoId: 'maiz', tipo: 'articulo', claseFiscal: 'gravada', totalCentavos: 33600 }],
+    });
+
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'ingresos_por_ventas', debe: 30000 },
+      { rol: 'iva_pendiente_de_documentar', debe: 3600, haber: 0 },
+      { rol: 'clientes', haber: 33600 },
+    ]);
+    expect(descuadre(plan)).toBe(0);
+  });
+
+  it('en el régimen general, sin decir qué parte es gravada queda a la vista', () => {
+    expect(devolucion({ inscrita: true, regimenIva: 'general' })).toMatchObject({ tipo: 'sin_regla' });
+  });
+
   it('con factura no lleva partida propia: la hace la nota', () => {
     expect(devolucion({ clase: 'formal' }).tipo).toBe('sin_partida');
   });
 
   it.each([
-    ['del régimen general', { inscrita: true, regimenIva: 'general' }, 'IVA pendiente'],
     ['de un combo', { lineas: [{ conceptoDeIngresoId: null, tipo: 'combo', totalCentavos: 1 }] }, 'combo'],
     ['con tarjeta', { directo: { montoCentavos: 1, destinoDelDinero: 'tarjeta_por_liquidar' } }, 'tarjeta'],
   ])('%s queda a la vista, sin adivinar', (_caso, cambios, texto) => {

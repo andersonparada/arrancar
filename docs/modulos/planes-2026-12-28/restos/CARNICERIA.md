@@ -30,7 +30,7 @@ estimados a partir de toques y campos; no se midió a una persona.
 | Sin dictamen vigente | Bien: dice que no se separó | 3 |
 | Módulos apagados (Libro de ventas, Cuentas por pagar, Libro de compras, Ventas y cobros, Producción) | Bien en prueba corta | — |
 | Bancos apagado | No se pudo: lo impide la caja, con mensaje claro | — |
-| Contabilidad encendida | Cuadra; las ventas sin factura no generan partida | — |
+| Contabilidad encendida | Cuadra; las ventas sin factura no generaban partida (corregido después, §3) | — |
 
 **Sin probar:** minutos con una persona; modo oscuro y escritorio; impresión en papel y comprobante térmico; Bancos y
 Terceros apagados; conteo y merma con módulos apagados; receta propia para moler; cobrar lo fiado y anular venta o
@@ -56,16 +56,24 @@ porcentaje y ya no vale, cada conteo con faltante suyo lo dice hasta que se regi
 
 ## 3. Anotado, no programado
 
+Corregidos después de la revisión (2027-01-01), sin consultar todavía al contador:
+
+- **Venta sin factura en el régimen general.** Ya genera partida: Caja o Clientes contra ingresos (gravado ÷ 1.12 más
+  exento) e IVA pendiente de documentar, según `diseno-ventas-y-caja.md` §17; su anulación la reversa y su devolución
+  rebaja ingresos e IVA pendiente. El rol «IVA pendiente de documentar» se ofrece sin Factura electrónica. Quedan a la
+  vista, sin partida: el servicio al crédito (P-4), el combo y la tarjeta. Lo que ya estaba pendiente de antes no se
+  vuelve a procesar solo.
+- **Lote del que ya se usó algo.** La ventana ya no manda a un ajuste: dice qué no hacer si se anotó de más o de menos
+  y que se pregunte al contador.
+
 Piden decisión del contador o del dueño:
 
-1. **Alto. Contabilidad, régimen general: ninguna venta sin factura genera partida** («IVA pendiente» sin programar), y
-   como cobros y depósitos sí entran, Caja y Clientes quedan acreedores. Ya está en `diseno-ventas-y-caja.md` como
-   condición del primer cierre correcto. Es del paso que programe «IVA pendiente» (Ventas y Contabilidad). Mientras
-   tanto, no ofrecer Contabilidad encendida a una carnicería de régimen general que venda sin factura.
-2. **Alto. Corregir un peso cuando ya se vendió algo no tiene salida propia:** las causas del faltante son caso
-   fortuito, perecedero, robo u otra pérdida, y esta queda «Requiere factura». Falta que el contador diga si un error de
+1. **Alto. Regularizar una venta sin factura** (pasar el IVA pendiente a IVA débito): la regularización todavía no
+   existe en Ventas (VCJ-9), así que no hay hecho que contabilizar. El paso que la programe debe asentar solo IVA
+   pendiente contra IVA débito (§17). Falta además la revisión del contador de la partida de la venta.
+2. **Alto. Corregir un peso cuando ya se vendió algo no tiene salida propia:** falta que el contador diga si un error de
    anotación de lo producido es una causa sin efecto fiscal (hoy `error_de_registro` solo corrige salidas anotadas de
-   más), y qué hacer si se anotó de menos. Es corrección con salida manual: se anota.
+   más), y cómo se anota si fue de menos.
 3. **Medio. La cajera no puede fiar.** El rol del ejemplo no trae `cuentas-por-cobrar.ventas.credito`, igual que la
    cajera de la tienda. Decide el dueño si la de la carnicería debe tenerlo.
 4. **Medio. Costos por poner al día sin ninguna compra:** lo que entra en un día se promedia antes que lo que sale, así
