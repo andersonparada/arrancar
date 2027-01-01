@@ -1,0 +1,10 @@
+ALTER TABLE "inventarios"."cierres_de_entradas_por_facturar" ADD COLUMN "clave_de_idempotencia" uuid;--> statement-breakpoint
+ALTER TABLE "inventarios"."cierres_de_entradas_por_facturar" ADD COLUMN "hash_del_contenido" text;--> statement-breakpoint
+ALTER TABLE "inventarios"."facturas_de_entradas" ADD COLUMN "clave_de_idempotencia" uuid;--> statement-breakpoint
+ALTER TABLE "inventarios"."facturas_de_entradas" ADD COLUMN "hash_del_contenido" text;--> statement-breakpoint
+ALTER TABLE "inventarios"."facturas_de_entradas" ADD COLUMN "ajuste_en_bodega" numeric(14, 2) DEFAULT '0' NOT NULL;--> statement-breakpoint
+ALTER TABLE "inventarios"."facturas_de_entradas" ADD COLUMN "ajuste_ya_salido" numeric(14, 2) DEFAULT '0' NOT NULL;--> statement-breakpoint
+CREATE INDEX "cierres_por_facturar_clave_idx" ON "inventarios"."cierres_de_entradas_por_facturar" USING btree ("empresa_id","creado_por","clave_de_idempotencia") WHERE "inventarios"."cierres_de_entradas_por_facturar"."clave_de_idempotencia" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX "facturas_de_entradas_clave_unica" ON "inventarios"."facturas_de_entradas" USING btree ("empresa_id","creado_por","clave_de_idempotencia") WHERE "inventarios"."facturas_de_entradas"."clave_de_idempotencia" is not null;--> statement-breakpoint
+ALTER TABLE "inventarios"."cierres_de_entradas_por_facturar" ADD CONSTRAINT "cierres_por_facturar_clave_con_huella" CHECK (("inventarios"."cierres_de_entradas_por_facturar"."clave_de_idempotencia" is null) = ("inventarios"."cierres_de_entradas_por_facturar"."hash_del_contenido" is null));--> statement-breakpoint
+ALTER TABLE "inventarios"."facturas_de_entradas" ADD CONSTRAINT "facturas_de_entradas_clave_con_huella" CHECK (("inventarios"."facturas_de_entradas"."clave_de_idempotencia" is null) = ("inventarios"."facturas_de_entradas"."hash_del_contenido" is null));

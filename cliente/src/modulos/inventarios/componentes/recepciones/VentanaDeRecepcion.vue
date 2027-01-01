@@ -5,6 +5,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { EdicionDeRecepcion } from '../../composables/recepciones/edicion-de-recepcion';
+import type { OtraEntrega } from '../../composables/recepciones/usar-recepcion';
 import type { CatalogoDeRenglones } from '../../composables/documentos/usar-catalogo-de-renglones';
 import AvisoDeReferencias from '../compartido/AvisoDeReferencias.vue';
 import FilaDeRenglonRecibido from './FilaDeRenglonRecibido.vue';
@@ -19,6 +20,7 @@ defineProps<{
   enviando: boolean;
 }>();
 const edicion = defineModel<EdicionDeRecepcion>({ required: true });
+const otraEntrega = defineModel<OtraEntrega>('otraEntrega', { required: true });
 const emit = defineEmits<{
   cerrar: [];
   guardar: [];
@@ -69,6 +71,13 @@ const emit = defineEmits<{
         </li>
       </ul>
       <CampoTexto v-model="edicion.observaciones" etiqueta="Observaciones" multilinea :error="errores.observaciones" />
+      <CampoTexto
+        v-if="otraEntrega.mensaje"
+        v-model="otraEntrega.motivo"
+        etiqueta="Es otra entrega porque"
+        :longitud-maxima="150"
+        :ayuda="otraEntrega.mensaje"
+      />
       <AvisoDeTrabajando :activo="enviando" />
     </form>
     <template #pie>

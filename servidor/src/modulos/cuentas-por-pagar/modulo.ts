@@ -31,6 +31,7 @@ import { rutasDeSaldosInicialesComponidas } from './composicion/saldos-iniciales
 import { configuracionDeCuentasPorPagar } from './configuracion.js';
 import { PERMISOS_DE_CUENTAS_POR_PAGAR } from './permisos.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
+import { respuestaDeDineroDeCuentasPorPagar } from './composicion/dinero.js';
 // generador: importaciones
 
 /**
@@ -74,5 +75,6 @@ export const moduloCuentasPorPagar: DefinicionModulo = {
     respuestaDeSaldosDeAuxiliaresComponida(),
     respuestasDeMultimonedaComponidas(),
     // generador: rutas
+    respuestaDeDineroDeCuentasPorPagar(),
   ]),
 };

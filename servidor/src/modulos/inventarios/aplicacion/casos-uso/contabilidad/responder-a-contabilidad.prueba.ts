@@ -9,6 +9,8 @@ const cortes: unknown[] = [];
 const cortesDelPuente: unknown[] = [];
 
 const lecturas: LecturasParaContabilidad = {
+  porFacturarAl: async () => [],
+  proveedoresConPuentePendiente: async () => [],
   valorPorTipo: async () => [
     { tipoDeInventario: 'mercaderia', centavos: 5_000n },
     { tipoDeInventario: 'repuestos', centavos: 0n },

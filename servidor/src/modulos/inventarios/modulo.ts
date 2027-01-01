@@ -39,6 +39,12 @@ import { atenderOrdenesDeVenta } from './composicion/ventas.js';
 import { atenderPreguntasDeContabilidad } from './composicion/contabilidad.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { valoresDeSesionDeAjustes } from './composicion/sesion.js';
+import { rutasDeEntradasPorFacturar } from './composicion/entradas-por-facturar.js';
+import { rutasDeLigas } from './composicion/ligas.js';
+import { impedimentoPorFacturar } from './infraestructura/impedimentos-al-desactivar.js';
+import { permisosDeEntradasPorFacturar, recursosSensiblesPorFacturar } from './permisos-de-entradas-por-facturar.js';
+import { atenderOrdenesPorFacturar } from './composicion/ordenes-por-facturar.js';
+import { atenderOrdenesDeLigas } from './composicion/ordenes-de-ligas.js';
 // generador: importaciones
 
 /** Existencias, kardex y costeo de la mercadería, materias primas y suministros de la empresa Ver `docs/modulos/inventarios.md`. */
@@ -47,7 +53,9 @@ export const moduloInventarios: DefinicionModulo = {
   nombre: 'Inventarios',
   descripcion: 'Existencias, kardex y costeo de la mercadería, materias primas y suministros de la empresa',
   dependeDe: [],
-  usaTablasDe: ['libro-de-compras'],
+  usaTablasDe: ['libro-de-compras', 'terceros'],
+  impedimentosAlDesactivar: { 'libro-de-compras': impedimentoPorFacturar, terceros: impedimentoPorFacturar },
+  recursosSensibles: recursosSensiblesPorFacturar,
   permisosDeSoporte,
   permisos: [
     { clave: 'inventarios.unidades.ver', descripcion: 'Ver unidades de medida' },
@@ -102,6 +110,7 @@ export const moduloInventarios: DefinicionModulo = {
     { clave: 'inventarios.salidas.crear', descripcion: 'Registrar salidas de mercadería por consumo' },
     { clave: 'inventarios.salidas.anular', descripcion: 'Anular salidas de mercadería por consumo' },
     ...permisosDeRecepciones,
+    ...permisosDeEntradasPorFacturar,
     { clave: 'inventarios.traslados.crear', descripcion: 'Trasladar mercadería entre bodegas de la empresa' },
     {
       clave: 'inventarios.traslados.recibir',
@@ -166,6 +175,8 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeAccesosABodegas(),
     rutasDeMovimientos(),
     rutasDeRecepciones(),
+    rutasDeEntradasPorFacturar(),
+    rutasDeLigas(),
     rutasDeCostosAdicionales(),
     rutasDeTraslados(),
     rutasDeSaldosIniciales(),
@@ -180,6 +191,8 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeAutorizacionesDelLibro(),
     atenderPreguntasDeContabilidad(),
     atenderOrdenesDeVenta(),
+    atenderOrdenesPorFacturar(),
+    atenderOrdenesDeLigas(),
     atenderOrdenesParaOtrosModulos(),
     atenderOrdenesDeProduccion(),
     atenderPerdidasDeProduccion(),

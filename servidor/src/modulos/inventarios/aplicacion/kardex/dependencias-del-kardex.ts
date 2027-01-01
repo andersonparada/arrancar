@@ -4,6 +4,7 @@ import type { Correlativos } from '../../../core/compartido/aplicacion/correlati
 import type { PublicadorEventos } from '../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { GuardiaDeCierres } from './guardia-de-cierres.js';
 import type { ActivosFijosDeInventarios } from '../puertos/activos-fijos-de-inventarios.js';
 import type { AlmacenDelKardex } from '../puertos/almacen-del-kardex.js';
 import type { CatalogosDelKardex } from '../puertos/catalogos-del-kardex.js';
@@ -48,4 +49,6 @@ export interface DependenciasDelKardex {
   activosFijos: ActivosFijosDeInventarios;
   /** Lo que Contabilidad decidió sobre el costo ya salido; va congelado en los eventos de costo. */
   politicaContable: PoliticaContableDeInventarios;
+  /** Solo en las órdenes sobre lo recibido sin factura: nada de un mes cerrado puede cambiar. */
+  guardiaDeCierres?: GuardiaDeCierres;
 }

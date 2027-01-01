@@ -13,6 +13,10 @@ export function sumarDias(fecha: string, dias: number): string {
   return resultado.toISOString().slice(0, 10);
 }
 
+/** Los días que van de `desde` a `hasta`. */
+export const diasEntre = (desde: string, hasta: string): number =>
+  Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / DIA_EN_MILISEGUNDOS);
+
 /** `aaaa-mm-dd` como se lee en Guatemala: `dd/mm/aaaa`. */
 export const fechaLegible = (fecha: string): string => fecha.split('-').reverse().join('/');
 

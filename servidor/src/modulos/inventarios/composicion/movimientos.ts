@@ -26,6 +26,7 @@ import {
 } from '../infraestructura/entorno-del-kardex.js';
 import { ActivosFijosEnMediador } from '../infraestructura/activos-fijos-en-mediador.js';
 import { PoliticaContableEnMediador } from '../infraestructura/politica-contable-en-mediador.js';
+import { EntradasSinFacturaDrizzle } from '../infraestructura/persistencia/entradas-sin-factura.drizzle.js';
 import { AlmacenDelKardexDrizzle } from '../infraestructura/persistencia/almacen-del-kardex.drizzle.js';
 import { CatalogosDelKardexDrizzle } from '../infraestructura/persistencia/catalogos-del-kardex.drizzle.js';
 import { ConsultasDeCorreccionesDrizzle } from '../infraestructura/persistencia/consultas-de-correcciones.drizzle.js';
@@ -69,7 +70,7 @@ export function rutasDeMovimientos() {
   const dependencias = dependenciasDelKardex();
   return rutasMovimientos(
     new MovimientosControlador({
-      registrarEntrada: new RegistrarEntradaManual(dependencias),
+      registrarEntrada: new RegistrarEntradaManual(dependencias, new EntradasSinFacturaDrizzle()),
       registrarSalida: new RegistrarSalida(dependencias),
       anularEntrada: new AnularDocumento(dependencias, 'entrada_manual'),
       anularSalida: new AnularDocumento(

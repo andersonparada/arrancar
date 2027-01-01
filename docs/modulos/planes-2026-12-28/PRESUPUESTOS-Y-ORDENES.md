@@ -163,7 +163,8 @@ Solo nivel empresa, `auditada` y con motivo. **La cambia Soporte**; la ayuda deb
 - **Vigente = original + Σ cambios**, y nunca baja de cero.
 
 **`seguimientos_de_lo_previsto`** (para «Dinero por mes»)
-- `renglon_id`; `accion` (`ya_se_hizo`, `mover`, `quitar`); `monto` > 0; `mes_nuevo` date nulo, solo en `mover`; `vigente` boolean.
+- `renglon_id`; `accion` (`ya_se_hizo`, `mover`, `quitar`); `monto` > 0; `mes_origen` date (el mes del renglón del que sale);
+  `mes_nuevo` date nulo, solo en `mover`; `vigente` boolean.
 - No cambia el presupuesto: solo dice cuándo se espera el dinero.
 
 ### 5.2 Esquema `compras`
@@ -426,6 +427,33 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 6. **Siembras:** se suman solo si el agrónomo valida cómo no repetir insumos en bodega y planilla. Si no, se muestran aparte sin sumar.
 7. Si la persona no ve algún fondo o cuenta, la pantalla dice «incompleto».
 
+### Impuesto de la venta prevista (`PRES-A6S`)
+
+Regla: una venta prevista que deja de estar pendiente paga su impuesto una vez, salvo que se quite. «Módulo de ventas» es
+Libro de ventas o Ventas y cobros.
+
+| Cómo deja de estar pendiente | Sin módulo de ventas | Con módulo de ventas |
+|---|---|---|
+| 1. Documento de venta | No hay | Paga lo que dice el documento; lo que consume ya no paga como previsto |
+| 2. Anticipo sin aplicar | No hay (es de Ventas y cobros) | Paga por el mes de entrega pactado, o el actual si ya pasó. No vuelve a entrar como dinero |
+| 3. Depósito de venta (ver abajo) | Es la venta: paga por su mes | Sin Contabilidad no cuenta (la venta la dice su documento). Con Contabilidad, igual que sin módulo |
+| 4. Otro depósito (intereses, préstamo) | No es venta: no paga. Con Contabilidad, a una cuenta de ingresos, consume solo el rubro **sin IVA** que lleve esa cuenta | Igual |
+| 5. «Ya se hizo» | Paga por lo que la marca **de verdad sacó**, en el mes de origen (o el de la marca, si es anterior). No entra como dinero | No paga aparte: paga su documento |
+| 6. Mover | Sigue pendiente: paga como previsto en el mes nuevo | Igual |
+| 7. Quitar | La venta no ocurrió: no paga | Igual |
+
+**Depósito de venta.** Sin Contabilidad, el de un concepto de «Cobros a clientes». Con Contabilidad, el que va a una
+cuenta de ingresos y además es de «Cobros a clientes», o su cuenta está en un rubro de ingreso que tributa (general: el
+que paga IVA; otro régimen: cualquiera) y el concepto no pide datos de intereses ni es cargo del banco.
+
+| Régimen | Pendiente y «Ya se hizo» | Anticipo y depósito de venta (traen el IVA adentro) |
+|---|---|---|
+| General | IVA solo si el rubro paga IVA | Se separa siempre, salvo que haya rubros de ingreso y **ninguno** pague IVA; tengan o no renglones |
+| Pequeño contribuyente | 5 % del total, pague o no IVA el rubro | 5 % |
+| Primario o pecuario | ICT del total, cualquier rubro | ICT |
+| ISR opcional simplificado | Sobre el monto sin IVA | Sobre el monto sin IVA |
+| Sin Libro de compras (no hay régimen) o sin regla | No se calcula | No se calcula |
+
 **A mano (montos con IVA; Q12,000 de abono previsto en mayo y pagado en agosto):**
 
 | | Mayo | Junio | Julio | Agosto |
@@ -557,24 +585,25 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 | # | Paso | Antes hace falta | Riesgo |
 |---|---|---|---|
 | | **A. Presupuestos** | Aprobación del dueño | |
-| A1 | Servidor: tablas, RLS, permisos, rubros y orígenes con cuentas de resultados | — | Bajo |
-| A2 | Servidor: presupuesto, renglones, aprobar, cambios, copiar, Excel y disparador | A1 | Bajo |
-| A3 | Pantallas de rubros y presupuesto | A2 | Bajo |
-| A4 | Servidor: presupuesto contra real, con período 13 y «Sin rubro» | A2 | Medio |
-| A5 | Pantalla, impresión y Excel | A4 | Bajo |
-| A6 | Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
-| A7 | Pantalla de dinero por mes | A6 | Bajo |
+| A1 | **Hecho (28-12-2026, `PRES-A1`).** Servidor: tablas, RLS, permisos, rubros y orígenes con cuentas de resultados | — | Bajo |
+| A2 | **Hecho (28-12-2026, `PRES-A2`).** Servidor: presupuesto, renglones, aprobar, cambios, copiar, Excel y disparador | A1 | Bajo |
+| A3 | **Hecho (28-12-2026, `PRES-A3`).** Pantallas de rubros y presupuesto | A2 | Bajo |
+| A4 | **Hecho (28-12-2026, `PRES-A4`).** Servidor: presupuesto contra real, con período 13 y «Sin rubro» | A2 | Medio |
+| A5 | **Hecho (28-12-2026, `PRES-A5`).** Pantalla, impresión y Excel | A4 | Bajo |
+| A6 | **Hecho (28-12-2026, `PRES-A6`; cálculo rehecho el 29-12-2026, `PRES-A6R`; impuestos de la venta prevista, `PRES-A6S`).** Servidor: dinero por mes, con consumo, arrastre, IVA y retenciones | Agrónomo, por las siembras | Alto |
+| A7 | **Hecho (29-12-2026, `PRES-A7`).** Pantalla, impresión y Excel de dinero por mes | A6 | Bajo |
+| QA-20-R | **Hecho (29-12-2026).** Arreglos de la pasada de QA de Presupuestos ([QA-20.md](QA-20.md)) | A7 | Bajo |
 | | **B. Me llegó** (se publica junto) | | |
-| B1 | Diseño detallado: vales comunes con FIN, orden de candados, salida sin factura | Contador y seguridad | — |
-| B2 | Servidor: entrada, estimación según régimen y devolución antes de la factura | B1 | Alto |
+| B1 | **Hecho (29-12-2026, `MLL-B1`).** Diseño detallado: [ME-LLEGO.md](ME-LLEGO.md) | Contador y seguridad | — |
+| B2 | Servidor: entrada, estimación según régimen y devolución antes de la factura. **Hecho (29-12-2026, `MLL-B2`)**; ver [ME-LLEGO.md](ME-LLEGO.md) §13 | B1 | Alto |
 | B3 | Servidor: ligar, desligar, capacidad de línea, ajuste en ambos sentidos y baja | B2 | Alto |
 | B4 | Contabilidad: rol, reglas y revisión del cierre | B3 | Alto |
 | B5 | Pantallas y reportes | B4 | Medio |
 | | **C. Órdenes de compra** | | |
-| C1 | Servidor: tablas, versiones, equivalente en quetzales, crear, corregir, cerrar y anular | — | Medio |
-| C2 | Pantallas, PDF y envío | C1 | Bajo |
-| C3 | Recepciones y conformidad | B5 | Medio |
-| C4 | Ligar facturas y notas, cotejo y funciones que miran toda la empresa | C3 | Alto |
+| C1 | **Hecho (31-12-2026, `ORD-C1`).** Servidor: tablas, versiones, equivalente en quetzales, crear, corregir, cerrar y anular | — | Medio |
+| C2 | **Hecho (31-12-2026, `ORD-C2`).** Pantallas, PDF y envío | C1 | Bajo |
+| C3 | **Hecho (31-12-2026, `ORD-C3`).** Recepciones y conformidad, en partes | B5 | Medio |
+| C4 | **Hecho (31-12-2026, `ORD-C4`).** Ligar facturas y notas, cotejo y funciones que miran toda la empresa | C3 | Alto |
 | C5 | Reportes, y restar lo pedido en «Hay que comprar» | C4 | Bajo |
 | C6 | Pedido en Presupuestos y en Dinero por mes, solo con aviso | A7, C4 | Medio |
 | | **D. Control** | | |
@@ -614,7 +643,531 @@ La nota es Q1,035.71 de base y Q124.29 de IVA. El precio sube 5.36 % y Q570 pasa
 9. Aislamiento entre empresas y cuentas en cada tabla nueva.
 10. Todos los ejemplos a mano de §8 a §11, incluidos corte de mes, factura más barata y empresa sin crédito.
 
+### PRES-A1 y PRES-A2: cómo quedó (28-12-2026)
+
+Solo servidor. El módulo está apagado de fábrica; sus permisos y su configuración quedan **en preparación** hasta A3.
+No va a `main` antes del 15-02-2027.
+
+**Decisiones tomadas al programar** (el diseño no las decía; se pueden cambiar)
+
+- `gasto` e `ingreso` admiten cualquier cuenta de resultados, pero solo de **detalle** y activa, para que una cuenta y
+  la que la contiene no caigan en dos rubros. `ingreso` no admite conceptos; `compra` e `inversion`, solo conceptos;
+  `solo_dinero`, nada.
+- Con algún presupuesto aprobado, cambiar las cuentas o conceptos de un rubro pide motivo.
+- Un rubro que ya tiene renglones no cambia lo que mide. Los rubros no se eliminan: se inactivan.
+- Ampliar, reducir, trasladar y marcar el principal piden el permiso `aprobar`.
+- Un traslado va entre renglones del mismo presupuesto y de rubros que miden lo mismo.
+- Al aprobar queda como principal si ningún otro cubre sus meses; cambiarlo pide motivo.
+- Copiar lleva lo vigente, corre los meses y omite (y cuenta) lo de rubros inactivos y lo reducido a cero.
+- El Excel de renglones agrega (no reemplaza), solo a un borrador; al exportar suma la columna «Monto vigente».
+- Soporte configura rubros; no crea, edita, aprueba ni importa presupuestos.
+- `presupuestos.presupuestos.ver` y `.exportar` son reservados; su auditoría solo la lee quien tiene `.ver`.
+
+**Pendiente**
+
+- **Cerrar un presupuesto:** la base admite `cerrado`, pero no hay acción que lo ponga; no está en ningún paso.
+- **Gasto no previsto en un aprobado:** no se agregan renglones; solo cabe ampliando uno que ya exista (puede dejarse
+  en Q0 antes de aprobar). Preguntar al representante antes de A3.
+- `presupuestos.presupuestos.exceder` y `presupuestos.control.*` van con D3; `seguimientos_de_lo_previsto` y
+  `presupuestos.dinero`, con A6. El reporte «Sin rubro», con A4.
+- **Dato nuevo del dueño: «hay agroservicios que no dan factura electrónica como tal».** A1 y A2 no cambian. Para A4:
+  sin Contabilidad, el real sale del Libro de compras, así que una compra sin documento registrado no se vería. Para B3
+  («No me van a dar factura»): preguntarle qué papel entregan y que el contador diga cómo se registra.
+
+### PRES-A3: cómo quedó (28-12-2026)
+
+Pantallas de **Rubros** y **Presupuestos** (lista, nombre y meses, ficha). Sus permisos y su configuración ya no están
+en preparación. El módulo sigue apagado de fábrica y no va a `main` antes del 15-02-2027.
+
+**Decisiones de pantalla** (se pueden cambiar)
+
+- Para quien empieza: un presupuesto nuevo viene llenado (empieza el mes que viene, 12 meses); se escribe una vez
+  «cada mes» o «una vez» y antes de guardar se dice cuánto se anotará; «Nuevo rubro» se abre dentro del presupuesto y
+  solo pide nombre y «¿Qué es?».
+- Celular: un rubro a la vez, se toca para ver sus meses. Computadora (desde 768 px): cuadrícula de 12 meses. En
+  borrador cada casilla se guarda sola; en uso, tocarla abre ampliar, reducir o trasladar.
+- Las secciones (gastos, compras, inversiones, ingresos, solo dinero) tienen cada una su total y nunca se suman.
+- «Cambiar» una línea la carga en el formulario si sus meses son seguidos e iguales; si no, se corrige por casilla.
+- «Guardar y usar» aprueba, con el resumen de los totales por sección.
+- En el menú, las dos opciones van en «Administración», que es donde se importa y exporta por Excel.
+- El botón de cuentas y conceptos de un rubro nombra solo lo que la cuenta tiene.
+
+**Lo que se agregó en el servidor**
+
+- `POST …/:id/renglones/lote` (quitar y agregar en una transacción, hasta 500 de cada uno): lo de «cada mes» entra
+  entero o no entra.
+- `GET …/rubros/:id/origenes` dice qué admite el rubro (`admite`), para no repetir la regla en el cliente.
+- `presupuestos.cambios.exigir_motivo` llega en la sesión, para marcar el motivo como obligatorio.
+
+**Pendiente**
+
+- Sigue sin preguntarse al representante el **gasto no previsto en un aprobado**: la pantalla no agrega renglones y la
+  ayuda dice de anotar en 0 lo que aún no se sabe.
+- El Excel lleva una fila por mes (no tiene «cada mes»).
+- No se probó subir un Excel desde el navegador (lo cubren las pruebas de la API) ni con un usuario de permisos
+  parciales. Falta que alguien que nunca hizo un presupuesto lo intente.
+- Quien tiene presupuestos pero no `presupuestos.rubros.ver` ve un aviso al abrir la ficha y no puede elegir rubro.
+
+### PRES-A4: cómo quedó (28-12-2026)
+
+Solo servidor, en dos commits: primero los restos de A1 a A3 y después el reporte.
+
+**Restos corregidos**
+
+- Toda ruta que devuelve el presupuesto o sus renglones (crear, editar, aprobar, principal, copiar, cambios, renglones
+  y lote) exige además `ver`. El Excel sigue con `exportar`.
+- `POST …/cambios` acepta `claveDeIdempotencia` (repetida no anota otra vez; con otro contenido, 409). Es opcional
+  hasta que la pantalla la envíe.
+- La suma que pasa del máximo lo dice; un cambio lee y audita solo los renglones que toca.
+- El rubro se bloquea al editarlo y al guardar sus cuentas; todo cambio se audita y «mueve dinero» o «paga IVA» de un
+  rubro en un aprobado piden `motivo`.
+- `presupuestos.presupuestos` y `presupuestos.rubros` son auditoría permanente; quitar un renglón se audita como
+  `presupuestos.renglones` (sensible con `ver`); exportar y el historial leen sin candado.
+
+**El reporte:** `GET /presupuestos/presupuestos/:id/contra-real`, con permiso `ver`. Se calcula al consultar.
+
+**Decisiones tomadas al programar** (el diseño no las decía; se pueden cambiar)
+
+- Lo aprobado compara contra la fuente que fijó mientras su módulo siga encendido; si no (o en un borrador, o si se
+  aprobó sin ninguna), contra lo que la cuenta tenga hoy. Compras e inversiones salen siempre del Libro de compras.
+- Lo que no se puede comparar va con `real` y `disponible` en `null` y su motivo (`sin_cuenta`, `sin_concepto`,
+  `sin_contabilidad`, `sin_fuente`, `solo_dinero`), nunca en Q0.
+- «Sin rubro» separa gasto e ingreso por el rubro contable de la cuenta (el diferencial cambiario y el valor razonable,
+  por su naturaleza) y trae el detalle por cuenta o concepto.
+- «Facturado sin contabilizar» va al rubro de la cuenta que dicen los enlaces de Contabilidad y, sin eso, al del
+  concepto. No cuenta lo emitido antes del inicio contable.
+- Las notas de compras anteriores al presupuesto se suman para toda la empresa, por sección.
+- «Siembras» sale de lo que Cultivos llevó a «en proceso», «en formación» o la bolsa (sin cosechas ni cierres),
+  separado en insumos, mano de obra y otros. No va por rubro.
+- El reporte no trae totales por sección: los arma la pantalla (A5).
+
+**Corregido en la revisión de A4**
+
+- Lo traído por la apertura resta solo si el presupuesto incluye enero de ese año; `traidoAlIniciar` va por año, con
+  `sumaEnElTotal`.
+- «Siembras» tampoco descuenta el paso de una plantación a producción.
+- El detalle de «Sin rubro» y del costo de lo vendido exige el permiso del módulo de donde sale (`detalleOculto`). Los
+  totales se entregan con solo `ver`.
+- Lo fijado al aprobar es la fuente del gasto: el ingreso sale de Contabilidad siempre que esté encendida (aviso
+  `gasto_del_libro_por_aprobacion`).
+
+**Pendiente**
+
+- **«Agregar algo no previsto»** (renglón en Q0 en un aprobado, con su migración) no entró en A4: falta su paso, antes
+  de A6. La clave de idempotencia debe cubrirlo.
+- **A5 (pantalla):** enviar `claveDeIdempotencia` al ampliar, reducir o trasladar; ocultar copiar, crear, editar y
+  aprobar a quien no tiene `ver`, con su mensaje; pedir el motivo al cambiar «mueve dinero» o «paga IVA» de un rubro
+  aprobado (hoy el formulario no lo tiene y el servidor lo rechaza); los textos de `avisos` y de los motivos; y avisar al
+  ligar una cuenta de gasto en una finca con Cultivos.
+- **A5 y restos del cliente:** `usar-celdas.ts` (recarga fallida y «Quitar») y la ficha sin `presupuestos.rubros.ver`.
+- El contador confirma que los ajustes del período 13 de un presupuesto que no cubre el año no resten disponible.
+- El aviso de «posible repetido» (§9, regla 3) espera a «Me llegó» (bloque B).
+- No se midieron las consultas con datos de varios años.
+
+### PRES-A5: cómo quedó (28-12-2026)
+
+**Restos de pantalla (commit aparte)**
+
+- Si la lectura posterior a un guardado falla, antes de escribir otra vez se vuelve a leer; si tampoco se puede, no se
+  escribe y se dice.
+- «Quitar» espera las casillas pendientes, resume lo que de verdad hay y se lleva lo que hayan creado.
+- Ampliar, reducir y trasladar envían `claveDeIdempotencia` (una por ventana abierta).
+
+**La pantalla «Presupuestado y gastado»** (`/presupuestos/como-va`): en «Reportes» y con «Cómo va» desde la ficha.
+
+- Se elige el presupuesto (abre el principal de hoy) y «Todo el presupuesto» o un mes.
+- Cada sección (gastos, compras, inversiones, ingresos, solo dinero) tiene su total y una tarjeta por rubro: en grande
+  «Le quedan…» o «Se pasó por…» (ingresos: «Faltan…»), la barra, «Gastado X de Y» y, al tocar, mes por mes. Las
+  secciones nunca se suman entre sí.
+- El total de la sección resta también lo que no tiene rubro y lo facturado sin contabilizar. Lo que no se compara no se
+  muestra en cero y queda fuera del total, con su monto dicho aparte.
+- En un mes solo se compara lo de ese mes; si hay facturas sin contabilizar, se avisa que ahí no se restan.
+- Costo de lo vendido y «Siembras» van debajo y no restan presupuesto.
+- El Excel (permiso `exportar`) lleva «Resumen» y «Por mes» de todo el presupuesto, con el mismo detalle reservado.
+- Imprimir saca lo que está en pantalla; «Mes por mes» sale solo si está abierto.
+
+**Pendientes de A4 resueltos:** motivo al cambiar «mueve dinero» o «paga IVA»; la ficha sin `rubros.ver` abre y lo
+explica; el alta sin `ver` lo dice antes de guardar; aviso de siembras al ligar cuentas de un rubro de gasto.
+
+**Probado** en el navegador a 390 px (claro, oscuro, un mes, impresión y Excel) y a 1280 px, con datos del Libro de
+compras. No se vio en el navegador con Contabilidad ni Cultivos encendidos, ni con permisos parciales.
+
+**Pendiente**
+
+- «Agregar algo no previsto» (renglón en Q0 en un aprobado, con su migración), antes de A6; con él se corrige la ayuda
+  que hoy pide anotar en 0.
+- La pasada de QA acordada después de A5 (Excel desde el navegador, permisos parciales, conexión lenta y alguien que
+  nunca hizo un presupuesto, en celular), antes de unir a `main`.
+- «Agregar» en lote no lleva clave de idempotencia: si se pierde la respuesta, la pantalla relee para que se vea antes
+  de repetir.
+- El contador confirma los ajustes del período 13 de un presupuesto que no cubre el año.
+- La rama no va a `main` antes del 15-02-2027.
+
+### PRES-A6: cómo quedó (28-12-2026)
+
+**Rutas** (bajo `/api/presupuestos/dinero`; no se guarda el reporte, se calcula al consultar):
+`GET ?meses=` (1 a 24, 12 por omisión), `POST marcas` («Ya se hizo», mover o quitar), `POST marcas/quitar-atrasados`,
+`DELETE marcas/:id` (vuelve a esperarse) y `PUT` / `DELETE impuestos` (cambiar y «Volver al calculado»).
+
+**Decisiones**
+
+- Permisos `presupuestos.dinero.ver` (reservado) y `.editar` (exige además `ver`; soporte no lo usa). Siguen
+  **en preparación**, igual que sus dos variables de empresa, hasta que A7 ponga la pantalla. La exportación es de A7.
+- Cada módulo responde lo suyo por el mediador (`presupuestos.dinero`): Bancos, Caja chica, Cuentas por pagar, Ventas y
+  cobros, Libro de ventas, Planilla y Cultivos. Sin el permiso del módulo se ve el total y no el detalle; sin
+  `cultivos.costos.ver` no salen las siembras. Las compras se leen del Libro de compras, como en el reporte.
+- Consume lo previsto el **documento**, nunca el saldo de una cuenta: compra del libro (por concepto o por la cuenta
+  enlazada a su concepto), venta (formal o de control: consume el total de ingresos previstos, por orden de rubro) y
+  planilla ordinaria o complementaria aprobada (consume los rubros marcados «Es el de la planilla», que pueden ser
+  varios, por su orden). Primero el mismo mes, después lo arrastrado; nunca un mes futuro (salvo el anticipo, ver
+  PRES-A6R). Se compara sin IVA. La cuota
+  patronal consume solo lo previsto de su mes: si no se presupuestó, no toca lo atrasado.
+- La nota de abono rebaja lo vendido y no la base del impuesto; la factura especial consume y no paga; el recibo solo
+  cuenta si la empresa no está afiliada al IVA (como el libro y el ISR).
+- Las cuentas en otra moneda entran convertidas al último tipo publicado.
+- Cada marca dice **de qué mes sale** (`mes`, el que trae cada pendiente) y se descuenta solo de lo que ahí falta. El
+  orden entre hechos y marcas es el de su registro (PRES-A6R).
+- El rubro de «solo dinero» dice si **entra o sale**; los ya registrados quedaron en «sale».
+- Lo atrasado de gasto se suma en el mes actual y queda en «por responder»; el ingreso atrasado queda «sin confirmar» y
+  no suma. «Sí, todavía lo espero» es mover a este mes. Las marcas no se borran; «Ya se hizo», quitar y deshacer se
+  auditan (`presupuestos.dinero`), igual que cambiar un impuesto.
+- Impuestos, pagados el mes siguiente: general (débito menos crédito, remanente y retenido), pequeño contribuyente
+  (5 %), primario o pecuario (ICT) e ISR opcional simplificado (5 % y 7 %, que el contador ya definió; antes se iba a
+  anotar a mano). ISR sobre utilidades, ISO e IUSI no se calculan. El IVA se suma a lo previsto solo en régimen general
+  y en rubro que paga IVA. Sin Libro de compras no hay régimen: no se calcula y se avisa. Las tasas son las variables de
+  instalación de los libros (nueva: `libro-de-compras.iva.tasa_de_pequeno_contribuyente`).
+- Si hay meses declarados, el cálculo sigue desde el primero sin declarar, arrastrando el remanente; lo vencido se paga
+  en el mes actual y se avisa (`meses_sin_declarar`).
+- Las retenciones que nos hacen se restan de lo que falta cobrar y bajan el impuesto; las hechas a proveedores salen el
+  mes siguiente. IGSS e ISR de planilla, el 20 del mes siguiente.
+
+**Pendiente**
+
+- A7: pantalla, impresión y Excel; quitar `enPreparacion`; ofrecer «Ya se hizo» al aprobar aguinaldo o bono 14; la
+  casilla «Es el de la planilla» y su ayuda (los jornales de siembra en «Solo dinero» también se marcan); el texto de
+  los avisos.
+- Un impuesto cambiado a mano en un mes de pago que ya pasó sin declararse no se conserva: vuelve el calculado.
+- Los rubros de «solo dinero» se marcan «Ya se hizo». El efectivo de un turno de caja abierto no entra en «Empieza».
+- Las tasas no tienen vigencias por fecha (se usa la actual).
+- Proponer «no mueve dinero» en una cuenta de costo de ventas (dictamen del agrónomo).
+- Órdenes y «recibido sin factura» (§10) entran con B y C.
+
+### PRES-A6R: cómo quedó (29-12-2026)
+
+**El orden de consumo** (decisión del coordinador): se repasan hechos y marcas en el orden en que se registraron
+(desempate por identificador). Lo registrado antes de una marca consume primero; la marca se aplica sobre lo que en ese
+momento de verdad faltaba; luego siguen los hechos posteriores. Cada hecho consume lo de su mes y después lo atrasado,
+de lo más viejo a lo más nuevo. Ya no importa si una parte es original o movida.
+
+- El momento de un hecho es el de registro del documento (la planilla, al aprobarse). Corregirlo no lo cambia.
+- **Anular un hecho anterior a una marca:** el documento desaparece y la marca conserva su monto. Lo que ese hecho había
+  cubierto y la marca no toca vuelve a faltar en su mes de origen (el ingreso, «sin confirmar»).
+- Un documento del libro de ventas no se edita: anularlo y registrarlo de nuevo es un hecho nuevo, con momento nuevo.
+- Ampliar o reducir el presupuesto no es un suceso: cada renglón entra con su monto vigente.
+- La nota de crédito o de abono rebaja lo que consumió su documento; si ese no está, lo del mismo mes y destino; lo que
+  sobre se descarta.
+- El resto pequeño se da por terminado justo después del hecho que lo deja. Ya no recibe hechos de otros meses, y una
+  marca que deje poco no lo termina.
+
+**Lo pagado o cobrado sin documento** (§10, regla 1) consume solo:
+
+- **Caja chica:** los vales de gasto, por su concepto del libro. Los documentos ya van por el libro.
+- **Bancos:** cheques y notas sin módulo de origen, con concepto propio (no del sistema) y que no lleve factura. Un
+  pago necesita Contabilidad: la cuenta enlazada al concepto debe estar en el rubro. Los depósitos y sus impuestos, en
+  la tabla de §10 (`PRES-A6S`).
+- **Anticipos de clientes:** lo que queda sin aplicar consume la venta prevista desde el mes pactado de entrega (o el
+  del recibo), también de meses siguientes. Su IVA, en la tabla de §10. Si su factura ya está en el libro de ventas,
+  cuenta solo la venta.
+
+**Algo no previsto** (respuesta del representante): `POST /presupuestos/presupuestos/:id/renglones/no-previsto`, permiso
+`aprobar`. Renglón con original en Q0 y su monto como ampliación o como traslado desde otro renglón que mida lo mismo,
+con motivo si la empresa lo exige y clave de idempotencia. La base solo deja entrar a un aprobado renglones en cero.
+
+**Las migraciones** 0004 a 0006 quedaron en `0004_pres_a6_dinero`; la de lo no previsto es la 0005.
+
+**Pendiente**
+
+- Si se marca «Ya se hizo» y **después** se registra el vale o el cheque de ese mismo gasto, el segundo consume otro
+  atraso del rubro. A7 debe decirlo o proponer deshacer la marca.
+- No se reconocen: el pago directo de Bancos sin Contabilidad, o a un rubro de compra o inversión (solo tienen
+  conceptos del libro), y los gastos sin documento de Cuentas por liquidar.
+- El contador no ha revisado qué movimientos de Bancos cuentan ni el IVA que se le quita al anticipo y al depósito.
+- La ventana «Agregar algo no previsto» no se probó en el navegador.
+
+### PRES-A6S: cómo quedó (29-12-2026)
+
+Los dos hallazgos de impuestos que quedaban de A6, con la regla escrita en §10 («Impuesto de la venta prevista») y una
+prueba por fila (`dominio/dinero/venta-hecha.prueba.ts`).
+
+**Decisiones**
+
+- «Ya se hizo» en un rubro de ingreso, sin módulo de ventas, suma la venta a lo que paga impuestos (base, IVA si el
+  rubro lo paga y total) por lo que la marca sacó de verdad, no por el monto escrito. Con módulo de ventas, no.
+- El IVA del anticipo y del depósito de venta ya no se pierde porque un rubro de ingreso no lo pague (antes bastaba uno,
+  aun sin renglones). Con ventas mezcladas puede salir de más; se cambia a mano en el mes.
+- El contador pidió que solo fuera venta el depósito de «Cobros a clientes». Con Contabilidad se amplió, porque el grupo
+  del concepto es texto libre y opcional y una venta real dejaba de pagar: también lo es el que cae en un rubro que
+  tributa, salvo intereses y cargos del banco. Falta que el contador lo confirme. Lo que no es venta y va a una cuenta de
+  ingresos consume únicamente el rubro sin IVA que tenga esa cuenta.
+- El mes que propone «Agregar algo no previsto» sale de la hora de la empresa (Guatemala) y no de UTC.
+
+**Pendiente**
+
+- A7: decir junto a «Ya se hizo» qué pasa con el impuesto, y que un rubro de intereses debe tener «Paga IVA» apagado
+  (nace encendido; encendido, los intereses no lo consumen y lo previsto suma IVA).
+- Sin módulo de ventas, lo depositado que no consume nada previsto se descuenta de lo marcado «Ya se hizo», antes o
+  después de la marca: es la misma venta y paga una sola vez. Cada depósito solo alcanza lo marcado de su mes o de un
+  mes vecino (primero el suyo; en régimen general, antes lo que lleva IVA). Límites, que se cambian a mano en el mes: un
+  depósito de una venta no presupuestada en ese margen también descuenta, y lo marcado paga de menos; uno hecho dos o
+  más meses después de la venta no descuenta, y paga dos veces.
+- Para el contador: una venta de control (sin factura) paga el 5 % o el ICT, pero en régimen general no paga IVA y lo
+  previsto que consume deja de pagarlo. También si un rubro de ingreso sin IVA (intereses) debe pagar el 5 %, el ICT o
+  el ISR mientras está previsto: hoy los paga.
+
+### PRES-A7: cómo quedó (29-12-2026)
+
+**La pantalla «Dinero por mes»** (`/presupuestos/dinero`, en «Reportes»).
+
+- Arriba, la respuesta: «Le falta dinero en …» (y cuánto) o «Le alcanza hasta …» (y el mes más bajo), lo que tiene hoy
+  y las salvedades. Sin presupuesto principal o con cifras incompletas no se pinta como buena.
+- Después, «¿Todavía lo va a gastar?» y «¿Todavía lo espera?»: «Sí, este mes» de un toque, «Ya lo pagué» o «No», y
+  «Quitar todos» con resumen. Con plazo de pago, cada atrasado, la ventana y el aviso dicen el mes en que sale o entra
+  el dinero (mover conserva el plazo). Lo «solo dinero» que entra se trata como entrada y no habla de impuesto.
+- Una tarjeta por mes, cerrada salvo el primero en que falta. Abierta: lo previsto con «Marcar», lo que ya se debe o le
+  deben y los impuestos con «Cambiar». Aparte: lo que tiene hoy, lo vencido por cobrar, las siembras, lo marcado (con
+  «Deshacer») y los avisos.
+- La ventana de marcar dice antes de guardar qué va a pasar, con el monto; en un gasto advierte que anotar después el
+  documento descuenta otra vez, y en un ingreso, qué pasa con el impuesto.
+- Se ven 6, 12 o 24 meses. Imprimir saca la respuesta, la tabla de meses y todo el detalle, aunque esté cerrado.
+
+**Servidor**
+
+- La respuesta trae `previsto` (renglón, mes, mes de pago y monto) y `conVentas`: sin eso no se podía marcar lo de este
+  mes ni lo futuro.
+- `GET /presupuestos/dinero/exportar`, con el permiso nuevo `presupuestos.dinero.exportar` (reservado; además pide
+  `ver`), y el mismo detalle reservado que la pantalla.
+- Los permisos y las dos variables del dinero salieron de «en preparación».
+
+**Fuera de la pantalla**
+
+- Rubros: «¿El dinero entra o sale?» en «solo dinero», «Es el de la planilla» (solo con ese módulo encendido) y la nota
+  de «Paga IVA» para intereses.
+- Al aprobar un aguinaldo o un Bono 14, su ficha ofrece ir a marcarlo (sección aportada `prestacion-aprobada`, solo con
+  `presupuestos.dinero.editar`).
+
+**Visto** en el navegador a 390 px (claro y oscuro) y a 1280 px, e impresión, con Bancos, Libro de compras,
+Contabilidad (sin iniciar) y Cultivos encendidos (sin siembras).
+
+**Pendiente**
+
+- No se vio en el navegador: las siembras, los impuestos cambiados a mano, la ficha del aguinaldo, el archivo de Excel
+  ni un usuario con permisos parciales. Falta la pasada de QA con alguien que nunca hizo un presupuesto.
+- El ofrecimiento del aguinaldo lleva a la pantalla: no propone el renglón ni el monto.
+- Siguen los de A6: lo pagado directo sin documento que no se reconoce, anticipos, tasas sin vigencias y «no mueve
+  dinero» en el costo de ventas. Órdenes y «recibido sin factura» entran con B y C.
+- La rama no va a `main` antes del 15-02-2027.
+
+### QA-20-R: cómo quedó (29-12-2026)
+
+Los fallos altos y medios y los bajos cortos de [QA-20.md](QA-20.md), con lo que quedó de cada uno.
+
+**Decisiones** (se pueden cambiar)
+
+- Sin Inventarios, lo que dice que una compra es «para guardar» es el rubro de compra que lleva su concepto: la línea sin
+  marca de activo, de bodega ni de intereses cuenta ahí. Si además lo lleva un rubro de gasto, sale en las dos secciones
+  (que no se suman); si no, no sale «Sin rubro» en gastos. Con Inventarios manda la marca de la línea, como antes.
+- Las facturas de la bandeja de Caja chica son dinero que falta pagar en el mes en curso (neto de retención y de notas de
+  crédito), aunque todavía no bajen ningún fondo.
+- «Agregar» en lote lleva clave de idempotencia, guardada en los renglones (`0006_qa20_envio_de_renglones`). La pantalla
+  repite la clave mientras repita el mismo envío sin saber que entró.
+- El principal ocupado se revisa en la aplicación para nombrarlo; la base sigue impidiéndolo.
+
+**Pendiente**
+
+- Decir qué rubro tiene ya una cuenta o un concepto (C4) y el mes en el error de una casilla (C8).
+- Nombres repetidos de presupuesto (C5): sin regla.
+- Los documentos con destino Cuentas por liquidar que nadie ha recogido no salen en «Dinero por mes»; no se probó ni se
+  decidió si ese dinero ya salió con el anticipo.
+- Ver los arreglos en el navegador y lo que QA-20 no alcanzó a probar.
+- La rama no va a `main` antes del 15-02-2027.
+
+### ORD-C1: cómo quedó (31-12-2026)
+
+Solo servidor, en `servidor/src/modulos/compras` (ver [compras.md](../compras.md)). El módulo está apagado de fábrica y
+sus permisos quedan **en preparación** hasta C2. No va a `main` antes del 15-02-2027.
+
+**Decisiones tomadas al programar** (el diseño no las decía; se pueden cambiar)
+
+- Solo se crean las tablas que C1 usa: `ordenes`, `lineas_de_ordenes` y `versiones_de_ordenes`. Recepciones, facturas,
+  excepciones, autorizaciones y topes llegan con C3, C4 y D1. Migraciones: `compras` 0000 a 0002.
+- «Enviar» (`compras.ordenes.enviar`) es la acción que saca del borrador: da número, pone `enviada_en` y deja vigente.
+- Toda corrección de una vigente sube la versión y guarda su copia; en borrador no sube. Corregir y enviar exigen la
+  `revision` que se vio (409 si cambió): sube con cada escritura, también en borrador y al enviar, sin tocar la
+  numeración de las copias (columna añadida, migración 0002).
+- Cerrar es de toda la orden («ya no se espera»): marca cerrada la cantidad de cada línea. Cerrar por línea llega con C3.
+- El equivalente en quetzales usa el tipo oficial (referencia) de **hoy**, no el de la fecha escrita; se recalcula al
+  crear, corregir y enviar, y se guarda en `tipo_de_cambio_oficial` (columna añadida).
+- Columnas añadidas en las líneas: `monto_estimado` (para «sin precio pactado»), `exento`, `combustible_id` y `galones`
+  (sin ellas no se puede sacar el IDP). El IVA y el costo se calculan con lo que responde
+  `libro-de-compras.datos_para_estimar_compra`; la cuenta es la misma de «Me llegó» y pasó a
+  `core/compartido/dominio/iva-estimado-de-compra.ts`. `total` es con IVA.
+- Sin Inventarios no se acepta destino «inventario», producto ni unidad; sin Multimoneda, solo quetzales.
+- La localidad es obligatoria si la empresa tiene localidades activas y quien la escribe no las alcanza todas.
+- Escribir (crear y corregir) pide además `ver-precios`. Soporte puede ver precios, pero no pide, corrige ni anula.
+- El módulo no se apaga con órdenes vigentes o por autorizar (los borradores no cuentan).
+
+**Pendiente**
+
+- C3 y C4: no anular con recepciones o facturas vigentes, y no bajar la cantidad de lo ya recibido.
+- D1: el estado `por_autorizar` ya está en la base y nada lo produce; una orden devuelta a borrador tendrá que subir de
+  versión para poder reescribirse, porque su versión ya tiene copia.
+- No hay clave de idempotencia al crear: un doble envío deja dos borradores, que se eliminan.
+- Apagar Inventarios con órdenes para bodega abiertas no se impide todavía (C3).
+
+### ORD-C2: cómo quedó (31-12-2026)
+
+Pantallas en `cliente/src/modulos/compras` (lista, nueva o corregir, ficha y ventana «Enviar al proveedor») y lo que
+piden en el servidor. No hubo migraciones. Los permisos dejaron de estar en preparación. No va a `main` antes del
+15-02-2027.
+
+**Decisiones tomadas al programar** (se pueden cambiar)
+
+- La pantalla no dice «bien», «servicio» ni «gasto»: se elige el producto, o «Otra cosa» y «¿Para qué es?»; de ahí salen
+  el tipo y el destino. Con un producto y un solo concepto de bodega no se pregunta nada más.
+- «Lo que ya le ha pedido»: hasta 12 cosas distintas de las órdenes enviadas o cerradas de ese proveedor; un toque las
+  agrega con su cantidad y su último precio.
+- A la vista quedan proveedor, qué, cuánto, unidad, precio y «para cuándo»; lo demás va en «Más datos» y en «Más de esta
+  cosa». La localidad sale afuera solo cuando es obligatoria.
+- «Guardar y enviar» confirma con cuántas cosas, a quién y por cuánto; si el envío falla queda el borrador. Corregir una
+  enviada guarda la versión nueva y abre la ventana para mandarla otra vez.
+- Mandar al proveedor: WhatsApp (abre `wa.me` con el texto, a los números del proveedor y sus contactos), compartir o
+  ver el PDF, copiar el texto y, con servidor de correo, correo a las direcciones guardadas. Solo lo vigente; nunca se
+  escribe una dirección.
+- El PDF se puede ver en cualquier estado: borrador «SIN AUTORIZAR», anulada y cerrada marcadas, y desde la versión 2
+  dice que reemplaza las anteriores. Sin `ver-precios` no lleva precios, tampoco el mensaje.
+- El correo exige `enviar` y `ver-precios` (el adjunto lleva precios). Anular cancela los correos aún pendientes.
+- Las acciones de la ficha las dice el servidor (`acciones`) y cada una pide además su permiso.
+- Sin Excel (operación). La tarjeta dice qué se pidió, número, fecha esperada, total y «Atrasada».
+
+**Pendiente**
+
+- «25 de 40» en la tarjeta: llega con las recepciones (C3).
+- El enlace de WhatsApp supone Guatemala (502) para los números de ocho dígitos.
+- El correo de la orden tiene un texto fijo; no hay plantilla que la empresa pueda cambiar.
+- La lista trae todas las órdenes y filtra en el teléfono; con muchas habrá que paginar.
+- «Copiar» no trae el último precio como ayuda; sí lo trae como precio de la línea.
+
+### ORD-C3: cómo quedó (31-12-2026)
+
+Lo que llegó se anota contra la orden, en partes (`compras.recepciones` y sus líneas). Un producto pedido para bodega
+entra como «Me llegó» (orden del mediador a Inventarios, con el precio de la orden como origen `orden`); lo demás queda
+como conformidad, sin movimiento. Migraciones: `compras` 0003 y 0004, `inventarios` 0052. No va a `main` antes del
+15-02-2027.
+
+**Decisiones tomadas al programar** (se pueden cambiar)
+
+- Se puede recibir de más; la pantalla pregunta antes. La orden no se cierra sola al completarse.
+- Lo devuelto antes de la factura vuelve a quedar pendiente (lo cuenta la base, sin mostrar bodegas ni costos).
+- Con recibos vigentes la orden no se anula, no cambia de proveedor ni moneda, y de una línea recibida no se cambia la
+  cosa, la unidad ni el destino, ni se baja de lo llegado. «Ya no se espera el resto» cierra una línea.
+- Cerrar, anular y eliminar exigen la revisión que se vio.
+- En otra moneda no se le pasa precio a Inventarios: la entrada queda con su estimación o sin precio.
+- La entrada nacida de una orden solo se anula desde la orden (anulando el recibo).
+- Una línea para bodega sin producto del catálogo se anota como recibida y no entra a bodega.
+- El mapeo entrada-recibo va por `documento_de_inventario_id` y `linea_de_origen_id`; no hay `movimiento_id` ni
+  `registrada_por` aparte (la autoría).
+- «La recibió quien la pidió» se marca y no se impide.
+- El estado muestra «Recibida en parte» o «Recibida»; no se guarda.
+- Precio sin IVA: el mensaje, el PDF, la ficha y la ayuda dicen «más IVA». Al cambiar de producto se limpian precio e
+  impuestos. Corregir, cerrar o anular saca de la cola el correo pendiente de la versión anterior.
+- Con órdenes para bodega sin terminar no se apaga Inventarios.
+
+**Pendiente**
+
+- Foto en el recibo: hoy se sube en la entrada de bodega; una conformidad de servicio no lleva adjunto.
+- Si Compras se apagara, una entrada nacida de una orden no podría anularse desde Inventarios (apagar exige órdenes
+  terminadas, pero los recibos quedan).
+- Lo que se cerró de una línea sigue cerrado aunque después se anule un recibo.
+- Recibir a ciegas y exigir otra persona quedan para D4; ligar facturas, para C4.
+- Los avisos de Inventarios al anotar (p. ej. «el costo se estimó…») los ve también quien no ve costos; no llevan montos.
+
+### ORD-C4: cómo quedó (31-12-2026)
+
+Facturas, recibos y notas de crédito o débito del Libro se ligan a las líneas de una orden enviada del mismo proveedor
+(«Llegó la factura», en la ficha), y la orden dice lo facturado y el cotejo. Migraciones `compras` 0006 a 0010,
+`inventarios` 0053. Vive en la rama `presupuestos`; no va a `main` antes del 15-02-2027. Con Órdenes de compra apagado no
+cambia nada: las pruebas existentes de Libro de compras, Inventarios y Cuentas por pagar pasan sin él.
+
+**Decisiones tomadas al programar** (se pueden cambiar)
+
+- Ligar pide `compras.facturas.ligar` y ver precios; no pide el permiso de ligar de Inventarios. Lo nacido de una orden
+  solo se liga y desliga desde la orden.
+- Lo recibido directo de la factura en «Por recibir» cuenta para la orden si la línea está ligada a una sola cosa; con
+  varias queda «por repartir» y el cotejo no dice que coincide.
+- Tolerancias de fábrica: 2 % y Q100 por línea (lo menor), Q1 se ignora, Q300 por orden y 0 % de cantidad. Se configuran
+  por empresa y quedan auditadas. En otra moneda se pasan con el tipo oficial de la orden.
+- Las diferencias se aceptan por orden y clase, con motivo; si crecen, vuelven a avisar. Aceptar las propias se marca y
+  no se impide (la regla llega con D1).
+- Con la factura autorizada o pagada no se desliga (tampoco una nota que la corrige), no se anula el recibo ni se
+  corrige la orden. Cerrar la orden o una línea sí se puede: no cambia el cotejo.
+- Cada parte ligada lleva a bodega solo su costo; una línea de factura puede repartirse entre varias órdenes. Si no hay
+  nada que ligar allá, se avisa.
+- El costo de lo ligado de una parte es el de la parte por lo ligado entre lo facturado, con lo que le falta a la línea
+  como tope: la cantidad no se recorta aunque algo se haya recibido directo. Con varias partes se calcula por
+  acumulado y la que cierra la línea se lleva el costo restante, para que cuadren al centavo.
+- La cantidad sugerida suma lo recibido directo que aún no se liga; si no se puede saber (otra unidad, o la línea ya
+  ligada a otra cosa), queda vacía. Junto a la factura se ve el precio que resulta.
+- En una factura en otra moneda, los montos se ven y se escriben en esa moneda; el servidor los pasa a quetzales.
+- Lo cobrado que no llegó se calcula al precio facturado; un precio menor que el pactado no lo rebaja.
+- Una liga con partes de órdenes que el usuario no ve solo la desliga quien las ve todas.
+- Anular el documento suelta sus ligas; eliminarlo con ligas se rechaza («anúlelo en su lugar»).
+- Una factura en otra moneda se liga solo en Compras: la entrada de bodega sigue «por facturar», y se avisa.
+
+**Pendiente**
+
+- Si la factura se ligó antes de anotar el recibo, la entrada no se liga sola a ella: hay que desligar y volver a ligar.
+- `compras.cotejo.accion` (avisar, pedir motivo o detener) queda para D2.
+- No hay sección en la ficha de la factura del Libro (los módulos no se importan en el cliente); el cotejo por documento
+  está en la API (`GET /api/compras/facturas/:id/cotejo`).
+- Autorizar en lote en Cuentas por pagar toma las facturas en otro orden que Compras (H7): en un cruce raro la base aborta
+  una de las dos y se repite.
+- Faltan pruebas de dos conexiones para autorizar contra corregir la orden y para desligar por las dos rutas
+  (`compras-facturas-a-la-vez` cubre autorizar contra anular recibo, recibo directo contra ligar y nota contra
+  anulación).
+
 ## 16. Respuesta del representante
+
+> **Respuesta del representante del usuario (2026-12-28): Presupuestos A4 a A7.** **Período 13:** en columna aparte,
+> sumado en el total del año; si el presupuesto no cubre el año completo, se muestra sin restar disponible (lo confirma
+> el contador). **Compras sin factura electrónica:** el «Recibo (sin FEL)» cuenta como gastado por su total.
+> **Dinero por mes:** lo previsto sin gastar se arrastra y pregunta en una sola lista; si ya hubo gasto y sobran hasta
+> Q100, se da por terminado (`presupuestos.dinero.resto_que_se_ignora`). El ingreso esperado que no llegó no suma hasta
+> que la persona lo confirme. El IVA se calcula según el régimen, con tasas por vigencia, y se puede cambiar cada mes
+> (`presupuestos.dinero.calcular_iva`, encendida); sin régimen o sin regla no se calcula y se avisa. El ISR propio se
+> anota a mano hasta que el contador lo defina. Las siembras van aparte, sin sumar. **Gasto no previsto:** en un
+> aprobado se agrega un renglón con original Q0 y su monto entra como ampliación o traslado, con permiso `aprobar`.
+> **Cerrar:** no hay acción de cerrar; el presupuesto termina con su último mes. **Permisos:** copiar, y toda acción
+> que devuelva el presupuesto o sus renglones, exige también `ver`. **Tope:** 5,000 renglones, fijo. **Restos:** antes
+> de A4 se corrige lo que puede duplicar montos, mostrar datos reservados o perder el rastro. El dueño puede cambiarlo.
+
+> **Dictamen del agrónomo (2026-12-28): siembras en «Dinero por mes».** No se suman: se muestran aparte, mes por mes y
+> sin arrastre. El dinero de la siembra se anota en el presupuesto (jornales, compras, renta y venta, cada uno en el mes
+> en que se paga o se cobra). Para A6: consume el documento original y nunca el saldo de la cuenta (asignar una factura a
+> la siembra no debe revivir lo previsto); antes, el rubro `solo_dinero` debe decir si entra o sale; la labor no consume
+> (lo hace el pago); una cuenta de costo de ventas propone `mueve_dinero = false`; el ingreso atrasado queda «sin
+> confirmar» y se muestra también el resultado sin él.
+
+> **Validación del contador (2026-12-28): A4 y A6.** A4 (aplicado): costo de línea `total − iva + iva_no_acreditable`
+> por fecha de emisión; `gasto` del libro es lo que no es activo fijo ni está en el puente; intereses son gasto;
+> anulada por el emisor resta en el mes de la anulación; disponible = vigente − real − facturado sin contabilizar;
+> período 13 y apertura en columnas aparte; costo de lo vendido aparte; «Sin rubro» cuadra con la utilidad del Estado de
+> resultados. Para A6: la provisión no consume dinero; las ventas consumen el total de ingresos previstos y hay que
+> saber el rubro de la planilla; impuestos por régimen (general, pequeño contribuyente 5 %, primario 1.5 %, ISR opcional
+> 5 % y 7 %; ISR sobre utilidades, ISO e IUSI a mano) con las retenciones que nos hacen; tabla de ajustes de lo calculado
+> (empresa, mes, clase, monto, motivo); lo vencido por cobrar aparte y sin sumar; 12 % solo en régimen general y rubro
+> que paga IVA. No leyó el texto de los decretos: cotejar artículos y plazos antes de llevarlos a la ayuda.
+
+### Respuesta anterior (diseño)
 
 > **Respuesta del representante del usuario (2026-12-28): Presupuestos y Órdenes de compra.** El dueño dijo que cree que hacen falta; el alcance espera su aprobación y no se programa antes. Propuesto: dos módulos independientes y apagados de fábrica. Orden: Presupuestos, recibir antes de la factura, órdenes y control; recibir pasa primero si la finca saca al crédito y le facturan después. Nada entra en la demo ni en el arranque del 1 de febrero; a `main`, desde el 15 de febrero y después de COMP. El cierre anual tiene prioridad: si CA-8 no está el 30 de junio, órdenes y control esperan. Se llama «Órdenes de compra», porque «Pedidos» ya son los de clientes. De fábrica: sin autorización, sin exigir orden, y avisa sin bloquear al pasarse del presupuesto o si la factura no calza (2 % y Q100 por línea, el menor; hasta Q1 se ignora); todo por empresa. La factura siempre se registra y se sigue autorizando antes de pagar. Correcciones obligatorias: lo ya pagado o cobrado también consume lo previsto; salida «No me van a dar factura»; un solo registro de vales con la siembra financiada; captura única para la empresa chica. Las siembras se suman en «Dinero por mes» solo si el agrónomo valida cómo no repetir. Solicitudes, cotizaciones, presupuesto por localidad y anticipos quedan fuera. El aviso de existencia mínima se hace suelto: ya estaba en el diseño de Inventarios. Principios: no dar cifras malas, no anotar dos veces, no arriesgar al primer cliente y dejar configurable lo que varía entre empresas. El dueño puede cambiarlo.
 

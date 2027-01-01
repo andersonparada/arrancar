@@ -27,9 +27,13 @@ const esDevolucionDeVenta = (documento: DocumentoGuardado): boolean =>
 const ordenDelDiaDe = (documento: DocumentoGuardado, esEntrada: boolean): 0 | 2 =>
   esEntrada && !esDevolucionDeVenta(documento) ? ORDEN_DEL_DIA.entrada : ORDEN_DEL_DIA.salida;
 
-/** Lo que calcula el método: las salidas (menos la devolución a proveedor, que sale al costo de su entrada) y la devolución de venta. */
+/** Las devoluciones al proveedor, con factura o sin ella: salen al costo de su entrada. */
+const esDevolucionAlProveedor = (documento: DocumentoGuardado): boolean =>
+  documento.clase === 'devolucion_a_proveedor' || documento.clase === 'devolucion_por_facturar';
+
+/** Lo que calcula el método: las salidas (menos las devoluciones al proveedor) y la devolución de venta. */
 const calculaElMetodo = (documento: DocumentoGuardado, esEntrada: boolean): boolean =>
-  esDevolucionDeVenta(documento) || (!esEntrada && documento.clase !== 'devolucion_a_proveedor');
+  esDevolucionDeVenta(documento) || (!esEntrada && !esDevolucionAlProveedor(documento));
 
 /** Si el renglón suma a su bodega: las entradas y la mitad de destino de un traslado; las demás restan. */
 const sumaALaBodega = (documento: DocumentoGuardado, renglon: RenglonDePlan): boolean =>

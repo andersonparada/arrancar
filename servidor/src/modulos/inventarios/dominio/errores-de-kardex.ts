@@ -58,7 +58,7 @@ export class MesCerradoDeLoOrdenado extends ReglaDeNegocioInfringida {
   }
 }
 
-function nombreDelMes(periodo: string): string {
+export function nombreDelMes(periodo: string): string {
   const mes = MESES[Number(periodo.slice(5, 7)) - 1]!;
   return `${mes[0]!.toUpperCase()}${mes.slice(1)}`;
 }

@@ -27,6 +27,8 @@ export const ETIQUETAS_DE_CLASE: Record<ClaseDeDocumento, string> = {
   salida_a_produccion: 'Salida a producción',
   entrada_de_produccion: 'Entrada de producción',
   devolucion_de_obra: 'Devolución de obra',
+  entrada_por_facturar: 'Me llegó (sin factura)',
+  devolucion_por_facturar: 'Devolución sin factura',
 };
 
 export const ETIQUETAS_DE_CAUSA_DE_ENTRADA: Record<CausaDeEntrada, string> = {

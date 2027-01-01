@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { respuestaDeDineroDePlanilla } from './dinero.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import '../../core/contratos/contabilidad.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
@@ -50,12 +51,14 @@ function responderLaRevisionDelMes(): void {
   });
 }
 
-/** Los saldos iniciales (sus rutas) y lo que Planilla responde a Contabilidad: las dos raíces de la carga inicial juntas. */
+/** Los saldos iniciales (sus rutas) y lo que Planilla responde a Contabilidad y a Presupuestos, juntos. */
 export function rutasDeSaldosYContabilidad(): FastifyPluginAsync {
   const saldos = rutasDeSaldosIniciales();
   const respuestas = respuestasAContabilidadComponidas();
+  const dinero = respuestaDeDineroDePlanilla();
   return async (app) => {
     await app.register(saldos);
     await app.register(respuestas);
+    await app.register(dinero);
   };
 }

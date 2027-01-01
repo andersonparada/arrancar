@@ -1,14 +1,14 @@
-import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { lotePermitido } from '../../../dominio/lote.js';
 import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
+import { HayEntradasSinFactura } from './errores.js';
 import type { LineaDeCompra } from '../../../dominio/linea-de-compra.js';
 import type { PlanDeDocumento } from '../../../dominio/plan-de-documento.js';
 import { planesDeRecepcion, type RenglonRecibido } from '../../../dominio/recepcion.js';
 import type { DocumentoDto, RenglonSolicitado, VistaDelKardex } from '../../dto/documento.dto.js';
-import type { RenglonDeRecepcionSolicitado, SolicitudDeRecepcion } from '../../dto/por-recibir.dto.js';
+import type { SolicitudDeRecepcion } from '../../dto/por-recibir.dto.js';
 import { AvisadorDelUmbral } from '../../kardex/avisador-del-umbral.js';
 import { eventoDeRecepcion } from '../../kardex/eventos-de-recepciones.js';
+import { loteDelRenglon } from '../../kardex/lote-nuevo.js';
 import { RegistradorDeDocumento, type ResultadoDeRegistro } from '../../kardex/registrador-de-documento.js';
 import { ResolutorDeRenglones, type RenglonesResueltos } from '../../kardex/resolutor-de-renglones.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
@@ -61,9 +61,11 @@ export class RecibirLineas {
     const lineaIds = [...new Set(solicitud.renglones.map((renglon) => renglon.lineaId))];
     await lineas.bloquear(lineaIds);
     await almacen.bloquear(solicitud.renglones.map((renglon) => renglon.articuloId));
+    const otraEntrega = await this.exigirNoAnotada(solicitud, lineaIds);
     const resueltos = await this.resolver(operador, solicitud);
     const recibidos = await this.recibidos(solicitud, resueltos);
-    const planes = planesDeRecepcion({ ...solicitud, renglones: recibidos });
+    const observaciones = otraEntrega ?? solicitud.observaciones;
+    const planes = planesDeRecepcion({ ...solicitud, observaciones, renglones: recibidos });
     const registros: ResultadoDeRegistro[] = [];
     for (const plan of planes) {
       registros.push(await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos }));
@@ -71,6 +73,21 @@ export class RecibirLineas {
     const dtos = await this.documentosDe(operador, { registros, planes, articulos: resueltos.articulos });
     const lineasDeCompra = new Map(recibidos.map(({ linea }) => [linea.lineaId, linea]));
     return { registros, articulos: resueltos.articulos, dtos, lineasDeCompra };
+  }
+
+  /**
+   * Con mercadería del mismo proveedor y artículo anotada sin factura, recibir podría duplicarla: pide confirmar que es
+   * otra entrega y lo deja en las observaciones.
+   * @returns las observaciones con la confirmación, si hacía falta.
+   * @throws HayEntradasSinFactura.
+   */
+  private async exigirNoAnotada(solicitud: SolicitudDeRecepcion, lineaIds: string[]): Promise<string | null> {
+    const articulos = solicitud.renglones.map((renglon) => renglon.articuloId);
+    const pendientes = await this.dependencias.sinFactura.delMismoArticulo(lineaIds, articulos);
+    if (pendientes.length === 0) return null;
+    const motivo = solicitud.motivoDeOtraEntrega?.trim();
+    if (!motivo) throw new HayEntradasSinFactura(pendientes);
+    return [solicitud.observaciones, `Es otra entrega: ${motivo}`].filter(Boolean).join(' · ').slice(0, 500);
   }
 
   /** Cada renglón ya resuelto, junto con su línea del libro. */
@@ -110,24 +127,12 @@ export class RecibirLineas {
     for (const renglon of solicitud.renglones) {
       solicitados.push({
         articuloId: renglon.articuloId,
-        loteId: await this.loteDe(operador, renglon),
+        loteId: await loteDelRenglon(this.dependencias, operador, renglon),
         cantidad: renglon.cantidad,
         unidadId: renglon.unidadId,
         costoTotal: renglon.monto,
       });
     }
     return this.resolutor.resolver(solicitados);
-  }
-
-  private async loteDe(operador: Operador, renglon: RenglonDeRecepcionSolicitado): Promise<string | null> {
-    if (!renglon.loteNuevo) return renglon.loteId;
-    const { catalogos, lotes } = this.dependencias;
-    const [articulo] = await catalogos.articulos([renglon.articuloId]);
-    if (!articulo) throw new RecursoNoEncontrado('El artículo');
-    const datos = lotePermitido(
-      { manejaLotes: articulo.manejaLotes, manejaVencimiento: articulo.manejaVencimiento ?? false },
-      { ...renglon.loteNuevo, observaciones: null },
-    );
-    return (await lotes.agregar(operador.empresaId, articulo.id, datos)).id;
   }
 }

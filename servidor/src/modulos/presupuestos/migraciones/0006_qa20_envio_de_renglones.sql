@@ -1,0 +1,4 @@
+ALTER TABLE "presupuestos"."renglones" ADD COLUMN "clave_de_idempotencia" uuid;--> statement-breakpoint
+ALTER TABLE "presupuestos"."renglones" ADD COLUMN "hash_del_contenido" text;--> statement-breakpoint
+CREATE INDEX "renglones_idempotencia_idx" ON "presupuestos"."renglones" USING btree ("empresa_id","clave_de_idempotencia") WHERE "presupuestos"."renglones"."clave_de_idempotencia" is not null;--> statement-breakpoint
+ALTER TABLE "presupuestos"."renglones" ADD CONSTRAINT "renglones_idempotencia_completa" CHECK (("presupuestos"."renglones"."clave_de_idempotencia" is null) = ("presupuestos"."renglones"."hash_del_contenido" is null));

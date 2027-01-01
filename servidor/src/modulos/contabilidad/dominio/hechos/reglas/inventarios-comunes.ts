@@ -16,6 +16,8 @@ export const ORIGENES_DE_INVENTARIOS = {
   documentos: 'inventarios.documentos',
   saldosIniciales: 'inventarios.saldos-iniciales',
   deterioros: 'inventarios.deterioros',
+  ligas: 'inventarios.facturas-de-entradas',
+  bajas: 'inventarios.bajas-por-facturar',
 } as const;
 
 /**

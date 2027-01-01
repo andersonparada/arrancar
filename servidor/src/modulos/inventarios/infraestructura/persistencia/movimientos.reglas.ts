@@ -18,7 +18,8 @@ type Columnas = Record<
   | 'documentoDeCompraId'
   | 'fecha'
   | 'fechaDeCapa'
-  | 'montoDeNota',
+  | 'montoDeNota'
+  | 'movimientoDeOrigenId',
   AnyPgColumn
 >;
 
@@ -27,11 +28,14 @@ const tiposDeInventario = sql.raw(TIPOS_DE_INVENTARIO.map((tipo) => `'${tipo}'`)
 const reglaDelTipo = (t: Columnas) =>
   check('movimientos_tipo_de_inventario', sql`${t.tipoDeInventario} in (${tiposDeInventario})`);
 
-/** Solo una devolución a proveedor aplica de la nota un monto distinto de su costo (INV-5e). */
+/**
+ * Solo una devolución al proveedor aplica un monto distinto de su costo: de la nota (INV-5e) o, sin factura, de la
+ * deuda por facturar de su entrada.
+ */
 const reglaDelMontoDeNota = (t: Columnas) =>
   check(
     'movimientos_monto_de_nota',
-    sql`${t.montoDeNota} is null or (${t.montoDeNota} >= 0 and ${t.tipo} = 'salida' and ${t.lineaDeDocumentoDeCompraId} is not null)`,
+    sql`${t.montoDeNota} is null or (${t.montoDeNota} >= 0 and ${t.tipo} = 'salida' and (${t.lineaDeDocumentoDeCompraId} is not null or ${t.movimientoDeOrigenId} is not null))`,
   );
 
 const reglasDeLoQueLlevaElRenglon = (t: Columnas) => [

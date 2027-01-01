@@ -14,6 +14,7 @@ export interface LineaPorRecibir {
   documentoAfectadoId: string | null;
   documento: string;
   fechaEmision: string;
+  proveedorId: string;
   proveedorNombre: string;
   conceptoId: string;
   conceptoNombre: string;
@@ -121,6 +122,8 @@ export interface DatosDeRecepcion {
   bodegaId: string;
   observaciones: string | null;
   renglones: RenglonDeRecepcion[];
+  /** Por qué es otra entrega, cuando hay mercadería del proveedor anotada sin factura. */
+  motivoDeOtraEntrega?: string;
 }
 
 export interface DatosDeDevolucion {

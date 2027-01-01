@@ -48,6 +48,11 @@ export interface PorSalidaDelReparto {
 export interface DevolucionAProveedor {
   readonly entradaId: string;
   readonly costoUnitario: bigint;
+  /**
+   * Solo al devolver antes de la factura: cuánto de la entrada se podía facturar todavía. Lo devuelto no se compra, así
+   * que no absorbe ningún reparto posterior de su entrada.
+   */
+  readonly sinFactura?: { readonly quedaban: bigint };
 }
 
 /**
@@ -125,6 +130,8 @@ export interface Capa {
   readonly cantidadInicial: bigint;
   readonly cantidadRestante: bigint;
   readonly valorRestante: bigint;
+  /** Lo devuelto de esta entrada antes de su factura; solo vive en el recorrido. */
+  readonly devueltaSinFactura?: bigint;
 }
 
 /** Resultado de recorrer una secuencia: lo calculado y cómo queda el artículo al final. */

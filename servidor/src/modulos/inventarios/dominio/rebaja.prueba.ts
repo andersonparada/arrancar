@@ -87,3 +87,14 @@ describe('plan de una rebaja de costo', () => {
     );
   });
 });
+
+describe('una entrada ligada a dos líneas de la factura', () => {
+  it('se reparte una sola vez y la suma de las partes es el monto', () => {
+    const dosLineas = [
+      entrada('e1', { cantidad: 25_0000n, costoTotal: 637_500n }),
+      entrada('e1', { cantidad: 15_0000n, costoTotal: 367_500n }),
+    ];
+
+    expect(partes({ montoCentavos: 10_000n, entradas: dosLineas })).toEqual([['e1', -10_000n]]);
+  });
+});

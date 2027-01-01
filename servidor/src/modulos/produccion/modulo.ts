@@ -6,6 +6,7 @@ import { rutasDeOrdenes } from './composicion/ordenes.js';
 import { rutasDePreguntaDeCostos } from './composicion/pregunta-de-costos.js';
 import { rutasDeRecetas } from './composicion/recetas.js';
 import { rutasDeLosReportesDeProduccion } from './composicion/reportes.js';
+import { atenderLosConsumosEnProceso } from './composicion/consumos-en-proceso.js';
 import { atenderVentas } from './composicion/ventas.js';
 import { configuracionDeProduccion } from './configuracion.js';
 import { impedimentoDeCostos } from './infraestructura/impedimentos-al-desactivar.js';
@@ -54,6 +55,7 @@ export const moduloProduccion: DefinicionModulo = {
     respuestaDeLlavesDeEnlace(),
     atenderVentas(),
     rutasDeLosReportesDeProduccion(),
+    atenderLosConsumosEnProceso(),
     // generador: rutas
   ]),
 };

@@ -66,12 +66,15 @@ export class GuardiaModulo extends Guardia {
 }
 
 export class GuardiaPermiso extends Guardia {
-  constructor(private readonly permiso: string) {
+  constructor(
+    private readonly permiso: string,
+    private readonly mensaje?: string,
+  ) {
     super();
   }
 
   protected async verificar(solicitud: FastifyRequest): Promise<void> {
-    if (!solicitud.contexto?.permisos.has(this.permiso)) throw new AccesoDenegado();
+    if (!solicitud.contexto?.permisos.has(this.permiso)) throw new AccesoDenegado(this.mensaje);
   }
 }
 
@@ -81,6 +84,11 @@ export interface OpcionesProteccion {
   soloSuperacceso?: boolean;
   /** Permiso requerido; el módulo se deduce del permiso. */
   permiso?: string;
+  /**
+   * Un segundo permiso del mismo módulo, para la ruta cuya respuesta muestra lo que ese otro protege (por ejemplo,
+   * copiar un presupuesto, que además pide verlo), con lo que se le dice a quien no lo tiene.
+   */
+  ademas?: { permiso: string; mensaje: string };
   /**
    * Módulo que además debe estar activo, para la ruta de un módulo que pide el permiso de otro (por ejemplo, la
    * sección fiscal de Empresas, que es de Libro de compras pero se lee con `empresas.ver`).
@@ -120,11 +128,12 @@ function guardiasEnOrden(opciones: OpcionesProteccion): [Guardia, ...Guardia[]] 
 }
 
 /** El módulo del permiso, la regla de soporte y el permiso, en ese orden. */
-function guardiasDeAcceso({ permiso, modulo, soporte, soloSuperacceso }: OpcionesProteccion): Guardia[] {
+function guardiasDeAcceso({ permiso, ademas, modulo, soporte, soloSuperacceso }: OpcionesProteccion): Guardia[] {
   const delPermiso = permiso ? moduloDe(permiso) : undefined;
   const guardias: Guardia[] = delPermiso ? [new GuardiaModulo(delPermiso)] : [];
   if (!soloSuperacceso && (delPermiso ?? modulo)) guardias.push(new GuardiaDeSoporte({ permiso, soporte }));
   if (permiso) guardias.push(new GuardiaPermiso(permiso));
+  if (ademas) guardias.push(new GuardiaPermiso(ademas.permiso, ademas.mensaje));
   return guardias;
 }
 

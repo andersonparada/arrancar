@@ -1,0 +1,83 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798750553990,
+      "tag": "0000_ordc1_ordenes",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798750554923,
+      "tag": "0001_ordc1_protecciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798751438428,
+      "tag": "0002_ordc1_revision",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798755342154,
+      "tag": "0003_ordc3_recepciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798755344033,
+      "tag": "0004_ordc3_protecciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798757509423,
+      "tag": "0005_ordc3_lo_devuelto",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798758162546,
+      "tag": "0006_ordc4_facturas",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798758168613,
+      "tag": "0007_ordc4_protecciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798760737564,
+      "tag": "0008_ordc4_partes_de_la_liga",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798762083996,
+      "tag": "0009_ordc4_avisos_de_la_liga",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798762085664,
+      "tag": "0010_ordc4_directo_por_ligar",
+      "breakpoints": true
+    }
+  ]
+}

@@ -15,7 +15,9 @@ export type ClaseDeDocumento =
   | 'devolucion_de_venta'
   | 'salida_a_produccion'
   | 'entrada_de_produccion'
-  | 'devolucion_de_obra';
+  | 'devolucion_de_obra'
+  | 'entrada_por_facturar'
+  | 'devolucion_por_facturar';
 
 /**
  * Las clases que no se anulan desde Inventarios: el saldo inicial se corrige en su pantalla, el documento de un ajuste se anula anulando el ajuste, y los de una

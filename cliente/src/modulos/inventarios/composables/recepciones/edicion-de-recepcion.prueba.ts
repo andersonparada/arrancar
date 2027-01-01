@@ -18,6 +18,7 @@ const linea = (datos: Partial<LineaPorRecibir> = {}): LineaPorRecibir => ({
   documentoAfectadoId: null,
   documento: 'FAC-1',
   fechaEmision: '2026-11-10',
+  proveedorId: 'p1',
   proveedorNombre: 'Agro Insumos',
   conceptoId: 'c1',
   conceptoNombre: 'Concentrado',

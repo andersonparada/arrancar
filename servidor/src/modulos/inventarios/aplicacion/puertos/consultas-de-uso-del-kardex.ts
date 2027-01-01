@@ -1,7 +1,7 @@
 /** Si el kardex ya usa un artículo o una bodega: de eso dependen qué datos se pueden cambiar o inactivar. */
 export interface ConsultasDeUsoDelKardex {
   /**
-   * Si el artículo tiene movimientos (vigentes o anulados). Toma el candado del artículo del kardex hasta el fin de la
+   * Si el artículo tiene movimientos o renglones anotados sin precio (vigentes o anulados). Toma el candado del artículo del kardex hasta el fin de la
    * transacción. Los casos de uso que registran toman ese mismo candado antes de leer el artículo, así que un movimiento
    * en camino lee el artículo ya con lo que confirmó quien lo cambió, y no se cuela después de la revisión.
    */

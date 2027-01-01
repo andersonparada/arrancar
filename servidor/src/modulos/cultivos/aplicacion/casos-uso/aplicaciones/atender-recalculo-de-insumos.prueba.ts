@@ -84,6 +84,19 @@ describe('AtenderRecalculoDeInsumos', () => {
     });
   });
 
+  it('con la bonificación de «Me llegó» revisa su rebaja, no la baja; una baja sin rebaja no revisa nada', async () => {
+    const recalculos = new RecalculosEnMemoria([pendiente({ documentoDeCostoId: 'rebaja' })]);
+    const { publicador, atender } = armar(recalculos);
+    const baja = (ajuste: object | null) => aviso('inventarios.baja_por_facturar', { documentoId: 'baja', ajuste });
+
+    await atender.ejecutar(operadorDePrueba(), [baja(null)]);
+    expect(recalculos.pedidos).toEqual([]);
+
+    await atender.ejecutar(operadorDePrueba(), [baja({ documentoId: 'rebaja' })]);
+    expect(recalculos.pedidos).toMatchObject([{ movimientos: [], documentos: ['rebaja'] }]);
+    expect(publicador.publicados[0]?.datos).toMatchObject({ renglones: [{ documentoDeCostoId: 'rebaja' }] });
+  });
+
   it('con el mes cerrado lo registra el primer día abierto', async () => {
     const propio = pendiente();
     const recalculos = new RecalculosEnMemoria([propio]);

@@ -16,8 +16,8 @@ import {
 } from './escenario-de-ciclos.js';
 import { crearBodega, entrada } from './escenario-de-kardex.js';
 
-export async function armarProduccionContable(entorno: EntornoApi, sufijo: string) {
-  const e = await armarEscenarioDeSiembras(entorno, sufijo, ['activos-fijos', 'contabilidad']);
+export async function armarProduccionContable(entorno: EntornoApi, sufijo: string, otros: string[] = []) {
+  const e = await armarEscenarioDeSiembras(entorno, sufijo, ['activos-fijos', 'contabilidad', ...otros]);
   const propietario = e.cuenta.propietario;
   let contador = 0;
   const cuentas = {} as Record<'enProceso' | 'formacion' | 'materia' | 'producto' | 'activo', string>;

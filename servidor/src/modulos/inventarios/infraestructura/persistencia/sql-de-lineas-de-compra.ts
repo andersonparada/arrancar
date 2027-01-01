@@ -8,6 +8,7 @@ import { documentos } from '../../../libro-de-compras/infraestructura/persistenc
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import { recibosDeFactura } from '../../../libro-de-compras/infraestructura/persistencia/recibos-de-factura.tablas.js';
 import { descartesDeLineas } from './descartes.tablas.js';
+import { facturasDeEntradas, renglonesDeFacturasDeEntradas } from './ligas.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 import { repartosDeCosto } from './repartos-de-costo.tablas.js';
 import { restosDescartados } from './restos.tablas.js';
@@ -104,6 +105,12 @@ const repartidoSql = ({ id }: ColumnasDeLinea, corte?: string) =>
   where ${movimientos.lineaDeDocumentoDeCompraId} = ${id} and ${movimientos.vigente}
     and ${movimientos.tipo} = 'valor' ${hasta(corte)})`;
 
+/** Lo que cubren de la línea las entradas por facturar ligadas a ella: su costo recibido; la diferencia ya va en los repartos. */
+const ligadoSql = ({ id }: ColumnasDeLinea, corte?: string) =>
+  sql`(select coalesce(sum(ligado.costo_recibido), 0) from ${renglonesDeFacturasDeEntradas} as ligado
+  join ${facturasDeEntradas} as liga on liga.id = ligado.factura_de_entrada_id
+  where ligado.linea_de_documento_id = ${id} and ligado.vigente ${corte ? sql`and liga.fecha <= ${corte}::date` : sql``})`;
+
 /**
  * Lo recibido de una línea de factura: Σ del costo de sus entradas vigentes, más lo que se repartió de ella como costo
  * adicional (una línea de flete facturado se aplica repartiéndola, no recibiéndola).
@@ -111,7 +118,7 @@ const repartidoSql = ({ id }: ColumnasDeLinea, corte?: string) =>
 const recibidoSql = (linea: ColumnasDeLinea, corte?: string) =>
   sql`((select coalesce(sum(${movimientos.costoTotal}), 0) from ${movimientos}
   where ${movimientos.lineaDeDocumentoDeCompraId} = ${linea.id} and ${movimientos.vigente}
-    and ${movimientos.tipo} = 'entrada' ${hasta(corte)}) + ${repartidoSql(linea, corte)})`;
+    and ${movimientos.tipo} = 'entrada' ${hasta(corte)}) + ${repartidoSql(linea, corte)} + ${ligadoSql(linea, corte)})`;
 
 /** Lo que una nota de crédito aplicó a su línea: el costo de sus devoluciones más sus rebajas, vigentes y en positivo. */
 const aplicadoDeNotaSql = (
@@ -141,9 +148,11 @@ export const descartadaSql = sql<boolean>`exists (select 1 from ${descartesDeLin
   where ${descartesDeLineas.lineaDeDocumentoId} = ${lineasDeDocumento.id} and ${descartesDeLineas.vigente})`;
 
 /** La factura que corrige una nota ya tiene entradas de recepciones vigentes (la nota entra a la bandeja por eso). */
-export const facturaConEntradasSql = sql<boolean>`exists (select 1 from ${movimientos}
+export const facturaConEntradasSql = sql<boolean>`(exists (select 1 from ${movimientos}
   where ${movimientos.documentoDeCompraId} = ${documentos.documentoAfectadoId} and ${movimientos.vigente}
-    and ${movimientos.tipo} = 'entrada')`;
+    and ${movimientos.tipo} = 'entrada')
+  or exists (select 1 from ${renglonesDeFacturasDeEntradas} as ligado
+    where ligado.documento_de_compra_id = ${documentos.documentoAfectadoId} and ligado.vigente))`;
 
 const esNota = sql`${documentos.tipo} = 'nota_de_credito'`;
 

@@ -39,7 +39,9 @@ export type ClaveDeReporte =
   | 'rotacion'
   | 'consumosPorDestino'
   | 'ajustesYFaltantes'
-  | 'cuadreDelKardex';
+  | 'cuadreDelKardex'
+  | 'recibidoSinFactura'
+  | 'consumidoSinFactura';
 
 export interface DefinicionDeReporte {
   clave: ClaveDeReporte;
@@ -48,6 +50,8 @@ export interface DefinicionDeReporte {
   titulo: string;
   descripcion: string;
   campos: CampoDeFiltro[];
+  /** Solo se ofrece con ese módulo activo. */
+  requiereModulo?: string;
 }
 
 export const DEFINICIONES_DE_REPORTES: DefinicionDeReporte[] = [
@@ -113,6 +117,22 @@ export const DEFINICIONES_DE_REPORTES: DefinicionDeReporte[] = [
     titulo: 'Cuadre del kardex',
     descripcion: 'Control técnico: las existencias contra la suma de los movimientos. Debe salir vacío.',
     campos: [],
+  },
+  {
+    clave: 'recibidoSinFactura',
+    ruta: 'recibido-sin-factura',
+    titulo: 'Recibido sin factura',
+    descripcion: 'Lo que había llegado y seguía sin factura en una fecha.',
+    campos: ['corte'],
+    requiereModulo: 'libro-de-compras',
+  },
+  {
+    clave: 'consumidoSinFactura',
+    ruta: 'consumido-sin-factura',
+    titulo: 'Consumido sin factura al 31 de diciembre',
+    descripcion: 'De lo que no tiene factura: cuánto ya se gastó, cuánto está en proceso y cuánto sigue en bodega.',
+    campos: ['anio'],
+    requiereModulo: 'libro-de-compras',
   },
 ];
 

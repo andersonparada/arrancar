@@ -7,6 +7,7 @@ export interface DocumentoPorRecibir {
   documento: string;
   tipoDeDocumento: string;
   fechaEmision: string;
+  proveedorId: string;
   proveedorNombre: string;
   lineas: LineaPorRecibir[];
   pendiente: string;
@@ -44,6 +45,7 @@ export function agruparPorDocumento(lineas: LineaPorRecibir[]): DocumentoPorReci
         documento: primera.documento,
         tipoDeDocumento: primera.tipoDeDocumento,
         fechaEmision: primera.fechaEmision,
+        proveedorId: primera.proveedorId,
         proveedorNombre: primera.proveedorNombre,
         lineas: ordenadas,
         pendiente: sumarDecimales(

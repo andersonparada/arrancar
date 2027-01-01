@@ -10,6 +10,12 @@ import { NOMBRE_DE_CLASE } from '../../dominio/documento.js';
 import type { EntradaParaRepartir } from '../../dominio/rebaja.js';
 import { articulos } from './articulos.tablas.js';
 import { documentos } from './documentos.tablas.js';
+import {
+  entradasLigadasA,
+  ligadasDevolvibles,
+  ligadasParaRepartir,
+  ligadoPorMovimiento,
+} from './ligadas-de-la-factura.consulta.js';
 import { movimientos } from './movimientos.tablas.js';
 
 /** Lo que ya se le devolvió a la entrada: Σ de las salidas vigentes que la citan, en positivo. */
@@ -41,8 +47,11 @@ const columnasDeEntrada = {
   clase: documentos.clase,
 };
 
-/** A qué entradas se les devuelve mercadería o se les reparte un costo: las recepciones y el saldo inicial. */
+/** A qué entradas se les devuelve mercadería: las recepciones y el saldo inicial (lo ligado, aparte). */
 const RECIBEN = ['recepcion_de_compra', 'saldo_inicial'] as const;
+
+/** A cuáles se les reparte un costo adicional: también lo que llegó antes de la factura. */
+const RECIBEN_COSTOS = [...RECIBEN, 'entrada_por_facturar'] as const;
 
 const columnasConPeso = {
   movimientoId: movimientos.id,
@@ -56,8 +65,14 @@ const columnasConPeso = {
 };
 
 /** Las entradas de las recepciones y los documentos que dependen de ellas, para devoluciones, rebajas y avisos del libro. */
+const paraRepartir = <T extends { cantidad: string; costoTotal: string }>(fila: T) => ({
+  ...fila,
+  cantidad: aDiezmilesimas(fila.cantidad),
+  costoTotal: aCentavosEnteros(fila.costoTotal),
+});
+
 export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
-  async entradasDevolvibles(movimientoIds: readonly string[]): Promise<EntradaDevolvible[]> {
+  async entradasDevolvibles(movimientoIds: readonly string[], facturaId?: string | null): Promise<EntradaDevolvible[]> {
     if (movimientoIds.length === 0) return [];
     const filas = await transaccionEnCurso()
       .select(columnasDeEntrada)
@@ -71,7 +86,8 @@ export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
           inArray(documentos.clase, [...RECIBEN]),
         ),
       );
-    return filas.map(({ cantidad, costoTotal, devuelta, bodegaId, clase, ...fila }) => ({
+    const ligadas = facturaId ? await ligadasDevolvibles(facturaId, movimientoIds) : [];
+    const recibidas = filas.map(({ cantidad, costoTotal, devuelta, bodegaId, clase, ...fila }) => ({
       ...fila,
       deSaldoInicial: clase === 'saldo_inicial',
       costoCentavos: aCentavosEnteros(costoTotal),
@@ -79,6 +95,7 @@ export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
       cantidad: aDiezmilesimas(cantidad),
       devuelta: aDiezmilesimas(devuelta),
     }));
+    return [...recibidas, ...ligadas];
   }
 
   async entradasDeRecepciones(movimientoIds: readonly string[]): Promise<EntradaPesable[]> {
@@ -93,7 +110,7 @@ export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
           inArray(movimientos.id, [...movimientoIds]),
           eq(movimientos.vigente, true),
           eq(movimientos.tipo, 'entrada'),
-          inArray(documentos.clase, [...RECIBEN]),
+          inArray(documentos.clase, [...RECIBEN_COSTOS]),
         ),
       );
     return filas.map(({ pesoKg, clase, ...fila }) => ({
@@ -125,11 +142,7 @@ export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
         ),
       )
       .orderBy(asc(movimientos.fecha), asc(movimientos.secuencia));
-    return filas.map((fila) => ({
-      ...fila,
-      cantidad: aDiezmilesimas(fila.cantidad),
-      costoTotal: aCentavosEnteros(fila.costoTotal),
-    }));
+    return [...filas.map(paraRepartir), ...(await ligadasParaRepartir(documentoDeCompraId))];
   }
 
   async lineasMarcadas(documentoDeCompraId: string): Promise<string[]> {
@@ -151,12 +164,16 @@ export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
     return etiquetasDe(filas);
   }
 
+  ligadoDeLaFactura(documentoDeCompraId: string) {
+    return ligadoPorMovimiento(documentoDeCompraId);
+  }
+
   async documentosDeLaCompra(documentoDeCompraId: string): Promise<string[]> {
     const filas = await transaccionEnCurso()
       .selectDistinct({ clase: documentos.clase, numero: documentos.numero })
       .from(movimientos)
       .leftJoin(documentos, eq(documentos.id, movimientos.documentoId))
       .where(and(eq(movimientos.documentoDeCompraId, documentoDeCompraId), eq(movimientos.vigente, true)));
-    return etiquetasDe(filas);
+    return etiquetasDe([...filas, ...(await entradasLigadasA(documentoDeCompraId))]);
   }
 }
