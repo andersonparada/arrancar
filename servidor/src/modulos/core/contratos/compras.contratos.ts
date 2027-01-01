@@ -9,6 +9,16 @@ declare module './mediador.contratos.js' {
      */
     'compras.factura_ligada_por_cambiar': { documentoDeCompraId: string };
   }
+  interface PreguntasEntreModulos {
+    /**
+     * Lo de las órdenes enviadas que aún no llega, por producto y en la unidad en que se pidió. La usará «Hay que
+     * comprar» para restarlo.
+     */
+    'compras.pedido_por_llegar': {
+      datos: Record<string, never>;
+      respuesta: { filas: { articuloId: string; unidadId: string | null; cantidad: string }[] };
+    };
+  }
 }
 
 export {};

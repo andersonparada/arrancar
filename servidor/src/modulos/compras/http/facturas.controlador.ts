@@ -7,6 +7,7 @@ import type {
   CotejarDocumento,
 } from '../aplicacion/casos-uso/facturas/consultar-facturas.js';
 import type { DesligarFacturaDeOrden } from '../aplicacion/casos-uso/facturas/desligar-factura.js';
+import type { LigarEnBodegaLoQueLlego } from '../aplicacion/casos-uso/facturas/ligar-lo-que-llego.js';
 import type { LigarFacturaAOrden } from '../aplicacion/casos-uso/facturas/ligar-factura.js';
 import type { ListarFacturasPorLigar } from '../aplicacion/casos-uso/facturas/listar-por-ligar.js';
 import { VER_PRECIOS } from '../permisos.js';
@@ -19,6 +20,7 @@ export interface CasosDeUsoDeFacturas {
   ligar: LigarFacturaAOrden;
   desligar: DesligarFacturaDeOrden;
   aceptar: AceptarDiferencias;
+  enBodega: LigarEnBodegaLoQueLlego;
 }
 
 const vePrecios = (solicitud: FastifyRequest) => contextoDe(solicitud).permisos.has(VER_PRECIOS);
@@ -47,6 +49,13 @@ export class FacturasControlador {
       verCostos: veCostos(solicitud),
     };
     return respuesta.status(201).send(await this.casosDeUso.ligar.ejecutar(operadorDe(solicitud), pedido));
+  };
+
+  enBodega = (
+    solicitud: FastifyRequest<{ Params: Solicitado.ParamsDeLaLiga; Body: Solicitado.EnBodegaSolicitado }>,
+  ) => {
+    const pedido = { ...solicitud.body, ligaId: solicitud.params.ligaId, verCostos: veCostos(solicitud) };
+    return this.casosDeUso.enBodega.ejecutar(operadorDe(solicitud), pedido);
   };
 
   desligar = async (

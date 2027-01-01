@@ -28,4 +28,9 @@ export const PERMISOS_DE_COMPRAS: DefinicionPermiso[] = [
     clave: 'compras.facturas.aceptar-diferencias',
     descripcion: 'Aceptar con motivo las diferencias entre lo pedido, lo recibido y lo facturado',
   },
+  {
+    clave: 'compras.reportes.ver',
+    descripcion: 'Ver los reportes de órdenes de compra (los montos piden además ver precios)',
+  },
+  { clave: 'compras.reportes.exportar', descripcion: 'Llevar los reportes de órdenes de compra a Excel' },
 ];

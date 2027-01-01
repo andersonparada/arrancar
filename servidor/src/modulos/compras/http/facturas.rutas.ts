@@ -48,6 +48,11 @@ export function rutasFacturas(controlador: FacturasControlador): FastifyPluginAs
       preHandler: conPrecios('ligar'),
       handler: controlador.desligar,
     });
+    app.post('/compras/facturas/ligas/:ligaId/bodega', {
+      schema: { tags, params: esquemas.esquemaDeLaLiga, body: esquemas.esquemaEnBodega },
+      preHandler: conPrecios('ligar'),
+      handler: controlador.enBodega,
+    });
     app.post(`${DEL_DOCUMENTO}/aceptar-diferencias`, {
       schema: { ...conDocumento, body: esquemas.esquemaAceptar },
       preHandler: conPrecios('aceptar-diferencias'),

@@ -50,6 +50,11 @@ const columnas = {
   vigente: boolean().notNull().default(true),
   /** La liga que dejó en Inventarios, si la mercadería ya había entrado. */
   facturaDeEntradaId: uuid(),
+  /** Las de lo que llegó después de ligar: se desligan junto con la primera. */
+  ligasDeBodegaPosteriores: uuid()
+    .array()
+    .notNull()
+    .default(sql`'{}'::uuid[]`),
   claveDeIdempotencia: uuid().notNull(),
   hashDelContenido: text().notNull(),
   /** Lo que se le dijo a quien ligó: repetir la solicitud lo vuelve a decir. */

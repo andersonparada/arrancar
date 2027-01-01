@@ -51,6 +51,8 @@ export interface FacturaLigadaDto {
   numero: string;
   fecha: string;
   partes: ParteLigadaDto[];
+  /** Algo de lo que cobra entró a bodega después de ligarla y allá sigue por facturar. */
+  porLigarEnBodega: boolean;
 }
 
 export interface DiferenciaDto {

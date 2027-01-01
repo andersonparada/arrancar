@@ -5,6 +5,7 @@ import { rutasDeFacturas } from './composicion/facturas.js';
 import { rutasDeLasPantallas } from './composicion/pantallas.js';
 import { rutasDeOrdenes } from './composicion/ordenes.js';
 import { rutasDeRecepciones } from './composicion/recepciones.js';
+import { rutasDeReportesDeCompras } from './composicion/reportes.js';
 import { impedimentoDeOrdenes, impedimentoDeOrdenesParaBodega } from './infraestructura/impedimentos-al-desactivar.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { PERMISOS_DE_COMPRAS, VER_PRECIOS } from './permisos.js';
@@ -35,6 +36,7 @@ export const moduloCompras: DefinicionModulo = {
     rutasDeLasPantallas(),
     rutasDeRecepciones(),
     rutasDeFacturas(),
+    rutasDeReportesDeCompras(),
     // generador: rutas
   ]),
 };

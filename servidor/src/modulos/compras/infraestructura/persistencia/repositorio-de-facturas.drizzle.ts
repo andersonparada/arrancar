@@ -11,6 +11,7 @@ import { apagarExcepcionesDe, esPropiaDe, excepcionesDe, guardarExcepcion } from
 import { facturasDeLaOrden } from './facturas-de-la-orden.consulta.js';
 import { aFila, aLiga } from './filas-de-liga.js';
 import { facturasDeOrdenes } from './facturas.tablas.js';
+import { anotarLigaDeBodega, ligasPorLigarEnBodega } from './por-ligar-en-bodega.consulta.js';
 import { recepciones } from './recepciones.tablas.js';
 
 const arreglo = (ids: readonly string[]) => `{${ids.join(',')}}`;
@@ -34,6 +35,8 @@ export class RepositorioDeFacturasDrizzle implements RepositorioDeFacturas {
   aceptar = guardarExcepcion;
   apagarExcepciones = apagarExcepcionesDe;
   esPropia = esPropiaDe;
+  ligasPorLigarEnBodega = ligasPorLigarEnBodega;
+  anotarLigaDeBodega = anotarLigaDeBodega;
 
   async porClave(clave: string) {
     await transaccionEnCurso().execute(

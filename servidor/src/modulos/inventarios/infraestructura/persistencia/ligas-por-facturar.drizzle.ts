@@ -9,6 +9,7 @@ import { documentos } from './documentos.tablas.js';
 import { renglonesDeLaLiga, respaldaRecibos } from './lecturas-de-ligas.js';
 import { facturasDeEntradas, renglonesDeFacturasDeEntradas as ligados } from './ligas.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
+import { ligadoDeLosMovimientos } from './ligado-de-movimientos.consulta.js';
 
 export class LigasPorFacturarDrizzle implements LigasPorFacturar {
   async documento(documentoDeCompraId: string) {
@@ -75,6 +76,8 @@ export class LigasPorFacturarDrizzle implements LigasPorFacturar {
       .where(eq(documentos.id, entradaId));
     return fila?.creadoPor ?? null;
   }
+
+  ligadoDe = ligadoDeLosMovimientos;
 
   async cantidadAplicada(lineaIds: readonly string[]): Promise<Map<string, bigint>> {
     const transaccion = transaccionEnCurso();

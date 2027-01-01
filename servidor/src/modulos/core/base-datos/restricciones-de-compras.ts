@@ -52,7 +52,16 @@ export const RESTRICCIONES_DE_COMPRAS: Readonly<Record<string, RestriccionDePriv
   // Lo facturado no se borra ni se cambia: se suelta.
   'compras.facturas_de_ordenes': {
     sin: ['delete'],
-    actualizarSolo: ['vigente', 'soltada_por', 'soltada_en', 'motivo_de_soltar', ...MARCAS],
+    actualizarSolo: [
+      'vigente',
+      'soltada_por',
+      'soltada_en',
+      'motivo_de_soltar',
+      // Solo se apuntan: la liga de bodega de lo que llegó después de ligar.
+      'factura_de_entrada_id',
+      'ligas_de_bodega_posteriores',
+      ...MARCAS,
+    ],
   },
   'compras.excepciones': { sin: ['delete'], actualizarSolo: ['vigente', ...MARCAS] },
 };

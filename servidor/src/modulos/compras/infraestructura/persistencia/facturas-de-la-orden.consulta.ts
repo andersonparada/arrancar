@@ -29,6 +29,7 @@ const cabeceraDe = ({ liga, documento }: Fila): FacturaLigadaDto => ({
   numero: documento.serie ? `${documento.serie}-${documento.numero}` : documento.numero,
   fecha: documento.fechaEmision,
   partes: [],
+  porLigarEnBodega: false,
 });
 
 /** Lo ligado a la orden, agrupado como se ligó; lo de documentos anulados no cuenta. */

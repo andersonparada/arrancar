@@ -31,20 +31,22 @@ interface DeLaLinea {
   facturada: bigint;
   yaAplicada: bigint;
   pendiente: bigint;
+  deLaParte: { cantidad: bigint; centavos: bigint };
 }
 
 /**
  * Toda la línea cuando la liga una persona aquí. Cuando otro módulo liga una parte, el costo de esa parte en la cantidad
  * que cobra, con lo pendiente de la línea como tope: la cantidad no se recorta, aunque algo se haya recibido directo.
+ * Si de la parte ya se ligó algo a esas entradas (lo que llegó después se liga aparte), solo queda el resto.
  */
 function loQueSeReparte(
   { costoDeLaParte }: LineaPorLigarSolicitada,
-  { facturada, yaAplicada, pendiente }: DeLaLinea,
+  { facturada, yaAplicada, pendiente, deLaParte }: DeLaLinea,
 ): Pick<LineaPorLigar, 'pendienteCentavos' | 'cantidadLibre' | 'topeCentavos'> {
   if (costoDeLaParte === undefined) return { pendienteCentavos: pendiente, cantidadLibre: facturada - yaAplicada };
   return {
-    pendienteCentavos: aCentavosEnteros(costoDeLaParte),
-    cantidadLibre: facturada,
+    pendienteCentavos: aCentavosEnteros(costoDeLaParte) - deLaParte.centavos,
+    cantidadLibre: facturada - deLaParte.cantidad,
     topeCentavos: pendiente,
   };
 }
@@ -66,9 +68,13 @@ export class ArmadorDeLineas {
       const { lineaId } = linea;
       const { facturada, pedidas } = await this.cantidades(solicitada, datos);
       const yaAplicada = aplicadas.get(lineaId) ?? 0n;
+      const deLaParte = await this.dependencias.ligas.ligadoDe(
+        lineaId,
+        solicitada.entradas.map((e) => e.movimientoId),
+      );
       armadas.push({
         lineaId,
-        ...loQueSeReparte(solicitada, { facturada, yaAplicada, pendiente: pendienteDeLinea(linea) }),
+        ...loQueSeReparte(solicitada, { facturada, yaAplicada, pendiente: pendienteDeLinea(linea), deLaParte }),
         entradas: solicitada.entradas.map(({ movimientoId }, indice) => ({
           entradaId: exigirDeLaMap(datos.entradaDe, movimientoId, 'La entrada').entradaId,
           saldo: exigirDeLaMap(datos.saldos, movimientoId, 'La entrada'),

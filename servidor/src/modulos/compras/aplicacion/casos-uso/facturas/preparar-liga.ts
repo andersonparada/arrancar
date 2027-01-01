@@ -91,6 +91,7 @@ async function filasDeLaLinea(
       signo: signoDe(documento.tipo),
       vigente: true,
       facturaDeEntradaId: null,
+      ligasDeBodegaPosteriores: [],
     };
     return { fila, orden, linea };
   });

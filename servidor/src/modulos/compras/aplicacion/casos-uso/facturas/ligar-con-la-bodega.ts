@@ -28,7 +28,10 @@ export interface LigadoEnBodega {
 }
 
 /** Cada parte que ya entró a bodega, con su cantidad, su costo y las entradas de los recibos de su línea de orden. */
-function lineaParaLaBodega({ fila, linea }: ParteArmada, entradas: readonly EntradaDeRecibo[]) {
+export function lineaParaLaBodega(
+  { fila, linea }: Pick<ParteArmada, 'fila' | 'linea'>,
+  entradas: readonly EntradaDeRecibo[],
+) {
   return {
     lineaId: fila.lineaDeDocumentoId,
     unidadId: linea.unidadId,

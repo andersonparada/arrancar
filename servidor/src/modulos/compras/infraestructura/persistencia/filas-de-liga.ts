@@ -26,4 +26,5 @@ export const aLiga = (fila: typeof facturasDeOrdenes.$inferSelect): FilaDeLiga =
   repone: fila.repone,
   vigente: fila.vigente,
   facturaDeEntradaId: fila.facturaDeEntradaId,
+  ligasDeBodegaPosteriores: fila.ligasDeBodegaPosteriores,
 });

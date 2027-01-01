@@ -45,7 +45,9 @@ export class DesligarFacturaDeOrden {
   }
 
   private async deshacerEnBodega(operador: Operador, filas: readonly FilaDeLiga[], motivo: string): Promise<void> {
-    const ligas = new Set(filas.flatMap((f) => (f.facturaDeEntradaId ? [f.facturaDeEntradaId] : [])));
+    const ligas = new Set(
+      filas.flatMap((f) => [...f.ligasDeBodegaPosteriores, ...(f.facturaDeEntradaId ? [f.facturaDeEntradaId] : [])]),
+    );
     for (const ligaId of ligas) await this.dependencias.bodegaDeFacturas.desligar(operador, { ligaId, motivo });
   }
 

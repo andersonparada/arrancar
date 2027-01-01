@@ -58,6 +58,8 @@ export interface LigasPorFacturar {
   creadorDe(entradaId: string): Promise<string | null>;
   /** Por línea, las diezmilésimas que ya tienen entrada: lo recibido y lo ligado. */
   cantidadAplicada(lineaIds: readonly string[]): Promise<Map<string, bigint>>;
+  /** Lo que esos movimientos ya tienen ligado a la línea: cantidad en la unidad base y centavos facturados. */
+  ligadoDe(lineaId: string, movimientoIds: readonly string[]): Promise<{ cantidad: bigint; centavos: bigint }>;
   agregar(liga: LigaGuardada, envio: EnvioDeLiga): Promise<void>;
   /** Toma el candado de la clave y devuelve lo que este usuario ya guardó con ella. */
   reservarClave(clave: string): Promise<(EnvioDeLiga & { ligaId: string }) | null>;

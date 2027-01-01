@@ -24,6 +24,11 @@ export const esquemaLigaDeFactura = z.object({
   partes: z.array(parte).min(1, 'Elija al menos una cosa de la factura.').max(MAXIMO_DE_LINEAS),
 });
 
+export const esquemaEnBodega = z.object({
+  claveDeIdempotencia: z.uuid(),
+  motivoDeLaDiferencia: textoOpcional(LARGO_DEL_MOTIVO),
+});
+
 export const esquemaAceptar = z.object({ ordenId: idObligatorio(), motivo: textoObligatorio(LARGO_DEL_MOTIVO) });
 
 export const esquemaDesligar = z.object({ motivo: textoObligatorio(LARGO_DEL_MOTIVO) });
@@ -34,6 +39,7 @@ export const esquemaDeLaLiga = z.object({ ligaId: z.uuid().toLowerCase() });
 export const esquemaDeLasPorLigar = z.object({ ordenId: z.uuid().toLowerCase() });
 
 export type LigaDeFacturaSolicitada = z.infer<typeof esquemaLigaDeFactura>;
+export type EnBodegaSolicitado = z.infer<typeof esquemaEnBodega>;
 export type AceptarSolicitado = z.infer<typeof esquemaAceptar>;
 export type DesligarSolicitado = z.infer<typeof esquemaDesligar>;
 export type ParamsDeLaOrden = z.infer<typeof esquemaDeLaOrden>;

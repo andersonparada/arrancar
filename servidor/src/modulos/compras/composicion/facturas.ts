@@ -5,6 +5,7 @@ import { AtenderBajaDeFactura } from '../aplicacion/casos-uso/facturas/atender-b
 import { ConsultarFacturasDeOrden, CotejarDocumento } from '../aplicacion/casos-uso/facturas/consultar-facturas.js';
 import type { DependenciasDeFacturas } from '../aplicacion/casos-uso/facturas/dependencias.js';
 import { DesligarFacturaDeOrden } from '../aplicacion/casos-uso/facturas/desligar-factura.js';
+import { LigarEnBodegaLoQueLlego } from '../aplicacion/casos-uso/facturas/ligar-lo-que-llego.js';
 import { LigarFacturaAOrden } from '../aplicacion/casos-uso/facturas/ligar-factura.js';
 import { ListarFacturasPorLigar } from '../aplicacion/casos-uso/facturas/listar-por-ligar.js';
 import { FacturasControlador } from '../http/facturas.controlador.js';
@@ -43,6 +44,7 @@ export function rutasDeFacturas() {
       ligar: new LigarFacturaAOrden(dependencias),
       desligar: new DesligarFacturaDeOrden(dependencias),
       aceptar: new AceptarDiferencias(dependencias),
+      enBodega: new LigarEnBodegaLoQueLlego(dependencias),
     }),
   );
 }

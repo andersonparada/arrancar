@@ -43,6 +43,7 @@ export interface FilaDeLiga {
   repone: boolean | null;
   vigente: boolean;
   facturaDeEntradaId: string | null;
+  ligasDeBodegaPosteriores: string[];
 }
 
 export interface EnvioDeLigaDeFactura {
@@ -120,6 +121,10 @@ export interface RepositorioDeFacturas {
   /** Lo recibido directo en «Por recibir» de esas líneas del Libro, que la orden todavía no cuenta como recibido. */
   directoPorLigar(ordenId: string, lineaDeDocumentoIds: readonly string[]): Promise<RecibidoDirecto[]>;
   entradasDeRecibos(lineaDeOrdenIds: readonly string[]): Promise<EntradaDeRecibo[]>;
+  /** Las ligas de la orden que cobran algo que entró a bodega y todavía no está ligado allá. */
+  ligasPorLigarEnBodega(ordenId: string): Promise<Set<string>>;
+  /** Apunta en esas partes la liga de bodega recién hecha; repetirlo no la duplica. */
+  anotarLigaDeBodega(partes: readonly FilaDeLiga[], ligaDeBodegaId: string): Promise<void>;
   cifras(documentoIds: readonly string[]): Promise<CifrasDeLinea[]>;
   excepciones(ordenIds: readonly string[]): Promise<Excepcion[]>;
   aceptar(excepcion: Excepcion & { motivo: string; aceptadaPor: string; propia: boolean }): Promise<void>;

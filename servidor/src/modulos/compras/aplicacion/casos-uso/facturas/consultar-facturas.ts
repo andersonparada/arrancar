@@ -7,6 +7,7 @@ import type {
   CotejoDeDocumentoDto,
   CotejoDeOrdenDto,
   DiferenciaDto,
+  FacturaLigadaDto,
   FacturasDeLaOrdenDto,
   LineaCotejadaDto,
 } from '../../dto/factura.dto.js';
@@ -57,6 +58,11 @@ function cotejoDeOrden(
   };
 }
 
+const sinMontos = (f: FacturaLigadaDto): FacturaLigadaDto => ({
+  ...f,
+  partes: f.partes.map((p) => ({ ...p, total: null })),
+});
+
 export class ConsultarFacturasDeOrden {
   constructor(private readonly dependencias: DependenciasDeFacturas) {}
 
@@ -73,10 +79,10 @@ export class ConsultarFacturasDeOrden {
       );
       const cotejada = cotejadas.find((c) => c.ordenId === ordenId);
       const excepciones = await facturas.excepciones([ordenId]);
+      const porLigar = await facturas.ligasPorLigarEnBodega(ordenId);
+      const vistas = ligadas.map((f) => ({ ...f, porLigarEnBodega: porLigar.has(f.ligaId) }));
       return {
-        facturas: verPrecios
-          ? ligadas
-          : ligadas.map((f) => ({ ...f, partes: f.partes.map((p) => ({ ...p, total: null })) })),
+        facturas: verPrecios ? vistas : vistas.map(sinMontos),
         cotejo: cotejada ? cotejoDeOrden(orden, cotejada, { excepciones, conMontos: verPrecios }) : null,
       };
     });
