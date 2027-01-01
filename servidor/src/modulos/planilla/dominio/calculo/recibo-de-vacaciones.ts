@@ -132,7 +132,8 @@ export function lineaDeComplemento(
   concepto: ConceptoDeCalculo,
   { monto, novedadId }: Pick<ComplementoAPagar, 'monto' | 'novedadId'>,
 ): LineaCalculada {
-  return lineaDe(concepto, { monto, origen: 'novedad', novedadId });
+  // La base guarda lo medido: al aprobar se compara con lo que se mediría hoy, aunque el monto se haya ajustado a mano.
+  return lineaDe(concepto, { monto, base: monto, origen: 'novedad', novedadId });
 }
 
 /**

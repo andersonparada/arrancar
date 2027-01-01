@@ -18,6 +18,7 @@ async function rangoLeido(periodo: Periodo): Promise<Periodo> {
       porPagar: async () => [],
       porCompletar: async () => [],
       completadosEn: async () => [],
+      complementosMedidosEn: async () => new Map(),
       contarPorPagar: async () => 0,
     },
     valorador: {} as never,

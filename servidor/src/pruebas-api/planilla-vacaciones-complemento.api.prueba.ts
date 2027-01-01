@@ -122,7 +122,8 @@ const anularLaOrdinaria = async () => {
   expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBeLessThan(300);
 };
 
-const rehacerLaOrdinaria = async () => {
+/** Con `sueldoAjustado`, la ordinaria rehecha paga otro sueldo por esa semana. */
+const rehacerLaOrdinaria = async (sueldoAjustado?: string) => {
   const creada = await cuenta.propietario.post(RUTA_DE_PLANILLAS, {
     grupoDePagoId: escenario.grupoDePagoId,
     tipo: 'ordinaria',
@@ -131,8 +132,21 @@ const rehacerLaOrdinaria = async () => {
   expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
   ordinariaDelGoceId = creada.cuerpo.id;
   expect((await calcular(ordinariaDelGoceId)).estado).toBe(200);
+  if (sueldoAjustado) await ajustarElSueldo(ordinariaDelGoceId, sueldoAjustado);
   await aprobar(ordinariaDelGoceId);
 };
+
+async function ajustarElSueldo(planillaId: string, monto: string) {
+  const ruta = `${RUTA_DE_PLANILLAS}/${planillaId}/recibos`;
+  const [recibo] = (await cuenta.propietario.get(ruta)).cuerpo;
+  const sueldo = recibo.lineas.find(({ codigo }: { codigo: string }) => codigo === 'SUELDO');
+  expect(sueldo, JSON.stringify(recibo.lineas)).toBeDefined();
+  const ajustada = await cuenta.propietario.patch(`${ruta}/${recibo.id}/lineas/${sueldo.id}`, {
+    monto,
+    motivo: 'Se corrige el sueldo de la semana',
+  });
+  expect(ajustada.estado, JSON.stringify(ajustada.cuerpo)).toBeLessThan(300);
+}
 
 beforeAll(async () => {
   const modulos = ['terceros', 'planilla'];
@@ -195,6 +209,21 @@ describe('el complemento de las vacaciones «con su sueldo»', () => {
       monto: complemento,
       novedad: goceId,
     });
+  });
+
+  it('con la ordinaria rehecha con otro sueldo no se aprueba la cifra vieja: pide recalcular', async () => {
+    await anularLaOrdinaria();
+    await rehacerLaOrdinaria('900.00');
+
+    const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${vacacionesId}/aprobar`, {});
+
+    expect(aprobada.cuerpo.error?.codigo, JSON.stringify(aprobada.cuerpo)).toBe('complemento_por_recalcular');
+    expect((await calcular(vacacionesId)).estado).toBe(200);
+    const recalculado = (await lineasDe(vacacionesId)).find(({ codigo }) => codigo === 'COMPL_VACACIONES');
+    expect(recalculado?.monto).not.toBe(complemento);
+    await anularLaOrdinaria();
+    await rehacerLaOrdinaria();
+    expect((await calcular(vacacionesId)).estado).toBe(200);
   });
 
   it('se paga una sola vez: otra planilla no lo encuentra y el goce no se anula sin devolver su pago', async () => {
