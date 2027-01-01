@@ -5,7 +5,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { cantidadDeLinea } from '../../composables/ordenes/detalles-de-orden';
-import { etiquetaDelMonto, type RenglonDeLiga } from '../../composables/facturas/edicion-de-liga';
+import { etiquetaDelMonto, precioQueResulta, type RenglonDeLiga } from '../../composables/facturas/edicion-de-liga';
 import type { FacturaPorLigar } from '../../servicios/facturas.api';
 import type { LineaDeOrden } from '../../servicios/ordenes.api';
 
@@ -21,6 +21,10 @@ const opciones = computed(() => [
   { valor: '', texto: 'No es de esta orden' },
   ...props.deLaOrden.map((l) => ({ valor: l.id, texto: `${l.descripcion} · pidió ${cantidadDeLinea(l)}` })),
 ]);
+const precio = computed(() => precioQueResulta(renglon.value.total || props.linea.libre, renglon.value.cantidad));
+const unidad = computed(
+  () => props.deLaOrden.find((l) => l.id === renglon.value.lineaDeOrdenId)?.unidadNombre ?? 'unidad',
+);
 const REPONE = [
   { valor: 'si', texto: 'Sí, se lo van a mandar' },
   { valor: 'no', texto: 'No, ya no se espera' },
@@ -58,6 +62,9 @@ const REPONE = [
           modo-de-entrada="decimal"
           ayuda="Déjelo vacío si es todo lo de esta línea."
         />
+        <p v-if="precio !== null" class="text-sm font-medium">
+          Precio que resulta: {{ formatearMonto(precio, moneda) }} por {{ unidad }}
+        </p>
       </template>
     </fieldset>
   </TarjetaBase>

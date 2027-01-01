@@ -5,10 +5,10 @@ import type { AceptarDiferencias } from '../aplicacion/casos-uso/facturas/acepta
 import type {
   ConsultarFacturasDeOrden,
   CotejarDocumento,
-  ListarFacturasPorLigar,
 } from '../aplicacion/casos-uso/facturas/consultar-facturas.js';
 import type { DesligarFacturaDeOrden } from '../aplicacion/casos-uso/facturas/desligar-factura.js';
 import type { LigarFacturaAOrden } from '../aplicacion/casos-uso/facturas/ligar-factura.js';
+import type { ListarFacturasPorLigar } from '../aplicacion/casos-uso/facturas/listar-por-ligar.js';
 import { VER_PRECIOS } from '../permisos.js';
 import type * as Solicitado from './facturas.esquemas-http.js';
 

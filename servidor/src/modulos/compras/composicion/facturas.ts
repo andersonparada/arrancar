@@ -2,14 +2,11 @@ import { mediador } from '../../core/mediador/contexto.js';
 import '../../core/contratos/libro-de-compras.contratos.js';
 import { AceptarDiferencias } from '../aplicacion/casos-uso/facturas/aceptar-diferencias.js';
 import { AtenderBajaDeFactura } from '../aplicacion/casos-uso/facturas/atender-baja-de-factura.js';
-import {
-  ConsultarFacturasDeOrden,
-  CotejarDocumento,
-  ListarFacturasPorLigar,
-} from '../aplicacion/casos-uso/facturas/consultar-facturas.js';
+import { ConsultarFacturasDeOrden, CotejarDocumento } from '../aplicacion/casos-uso/facturas/consultar-facturas.js';
 import type { DependenciasDeFacturas } from '../aplicacion/casos-uso/facturas/dependencias.js';
 import { DesligarFacturaDeOrden } from '../aplicacion/casos-uso/facturas/desligar-factura.js';
 import { LigarFacturaAOrden } from '../aplicacion/casos-uso/facturas/ligar-factura.js';
+import { ListarFacturasPorLigar } from '../aplicacion/casos-uso/facturas/listar-por-ligar.js';
 import { FacturasControlador } from '../http/facturas.controlador.js';
 import { rutasFacturas } from '../http/facturas.rutas.js';
 import { BodegaDeFacturasEnMediador, VecinosDeLaFacturaEnMediador } from '../infraestructura/facturas-en-mediador.js';

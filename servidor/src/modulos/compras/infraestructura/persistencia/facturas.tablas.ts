@@ -52,6 +52,11 @@ const columnas = {
   facturaDeEntradaId: uuid(),
   claveDeIdempotencia: uuid().notNull(),
   hashDelContenido: text().notNull(),
+  /** Lo que se le dijo a quien ligó: repetir la solicitud lo vuelve a decir. */
+  avisos: text()
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   soltadaPor: uuid(),
   soltadaEn: timestamp({ withTimezone: true }),
   motivoDeSoltar: text(),

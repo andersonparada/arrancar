@@ -168,8 +168,12 @@ describe('una línea de la factura de la que algo se recibió directo en «Por r
     const renglon = renglonDeRecepcion(e, factura.lineaId, caso.directos!);
     const directa = await recibirDeLaFactura(e, [renglon], { motivoDeOtraEntrega: 'Es otra entrega' });
     expect(directa.estado, JSON.stringify(directa.cuerpo)).toBe(201);
+    const porLigar = await bien(propietario().get(`${FACTURAS}/por-ligar?ordenId=${orden.id}`));
+    const { lineas } = porLigar.find((d: { documentoId: string }) => d.documentoId === factura.documentoId);
 
     await ligar(factura.documentoId, orden, { lineaDeDocumentoId: factura.lineaId, cantidad: caso.escrita });
+
+    expect(lineas[0].recibidoDirecto).toEqual({ [orden.lineas[0].id]: `${caso.directos!.cantidad}.0000` });
 
     expect(await facturadoEnBodega(factura.lineaId)).toEqual([
       { cantidad: caso.porOrden, recibido: caso.recibido, facturado: caso.facturado },
@@ -210,11 +214,15 @@ describe('una factura en dólares', () => {
     });
     const porLigar = await bien(propietario().get(`${FACTURAS}/por-ligar?ordenId=${orden.id}`));
 
-    await ligar(factura.documentoId, orden, {
-      lineaDeDocumentoId: factura.lineaIds[0]!,
-      cantidad: '20',
-      total: '760.00',
-    });
+    const parte = { ordenId: orden.id, lineaDeOrdenId: orden.lineas[0].id, cantidad: '20', total: '760.00' };
+    const envio = {
+      claveDeIdempotencia: crypto.randomUUID(),
+      motivoDeLaDiferencia: null,
+      partes: [{ ...parte, lineaDeDocumentoId: factura.lineaIds[0]! }],
+    };
+    const ruta = `${FACTURAS}/${factura.documentoId}/ligas`;
+    const hecha = await bien(propietario().post(ruta, envio));
+    const repetida = await bien(propietario().post(ruta, envio));
     const resto = await bien(propietario().get(`${FACTURAS}/por-ligar?ordenId=${orden.id}`));
     const [guardada] = await consultar<{ total: string; total_en_moneda: string }>(
       'select total::text, total_en_moneda::text from compras.facturas_de_ordenes where orden_id = $1 and vigente',
@@ -222,6 +230,8 @@ describe('una factura en dólares', () => {
     );
     const { cotejo } = await bien(propietario().get(`${ORDENES}/${orden.id}/facturas`));
 
+    expect(hecha.avisos).toHaveLength(1);
+    expect(repetida).toEqual(hecha);
     expect(porLigar[0].lineas[0]).toMatchObject({ total: '1520.00', libre: '1520.00' });
     expect(resto[0].lineas[0]).toMatchObject({ total: '1520.00', libre: '760.00' });
     expect(guardada).toEqual({ total: '5852.00', total_en_moneda: '760.00' });

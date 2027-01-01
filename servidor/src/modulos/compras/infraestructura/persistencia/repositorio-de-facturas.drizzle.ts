@@ -2,14 +2,10 @@ import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { movimientos } from '../../../inventarios/infraestructura/persistencia/movimientos.tablas.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
-import type {
-  EnvioDeLigaDeFactura,
-  FilaDeLiga,
-  Ligado,
-  RepositorioDeFacturas,
-} from '../../aplicacion/puertos/facturas.js';
+import type { EnvioConAvisos, FilaDeLiga, Ligado, RepositorioDeFacturas } from '../../aplicacion/puertos/facturas.js';
 import { aCentavos } from '../../dominio/liga-con-factura.js';
 import { cifrasParaCotejar } from './cifras-para-cotejar.consulta.js';
+import { directoPorLigar } from './directo-por-ligar.consulta.js';
 import { documentosDeCompra } from './documentos-de-compra.consulta.js';
 import { apagarExcepcionesDe, esPropiaDe, excepcionesDe, guardarExcepcion } from './excepciones.consulta.js';
 import { facturasDeLaOrden } from './facturas-de-la-orden.consulta.js';
@@ -34,6 +30,7 @@ export class RepositorioDeFacturasDrizzle implements RepositorioDeFacturas {
   cifras = cifrasParaCotejar;
   facturasDeLaOrden = facturasDeLaOrden;
   excepciones = excepcionesDe;
+  directoPorLigar = directoPorLigar;
   aceptar = guardarExcepcion;
   apagarExcepciones = apagarExcepcionesDe;
   esPropia = esPropiaDe;
@@ -43,7 +40,11 @@ export class RepositorioDeFacturasDrizzle implements RepositorioDeFacturas {
       sql`select pg_advisory_xact_lock(hashtextextended(${`compras.liga:${clave}`}, 0))`,
     );
     const [fila] = await transaccionEnCurso()
-      .select({ ligaId: facturasDeOrdenes.ligaId, hashDelContenido: facturasDeOrdenes.hashDelContenido })
+      .select({
+        ligaId: facturasDeOrdenes.ligaId,
+        hashDelContenido: facturasDeOrdenes.hashDelContenido,
+        avisos: facturasDeOrdenes.avisos,
+      })
       .from(facturasDeOrdenes)
       .where(eq(facturasDeOrdenes.claveDeIdempotencia, clave))
       .limit(1);
@@ -54,10 +55,9 @@ export class RepositorioDeFacturasDrizzle implements RepositorioDeFacturas {
     return (await documentosDeCompra(eq(documentos.id, documentoId)))[0] ?? null;
   }
 
-  delProveedor(proveedorId: string) {
-    return documentosDeCompra(and(eq(documentos.proveedorId, proveedorId), eq(documentos.estado, 'vigente'))!).then(
-      (lista) => lista.filter((d) => !d.respaldaRecibos),
-    );
+  delProveedor(proveedorId: string, saltar: number) {
+    const condicion = and(eq(documentos.proveedorId, proveedorId), eq(documentos.estado, 'vigente'))!;
+    return documentosDeCompra(condicion, { saltar });
   }
 
   async bloquearDocumentos(documentoIds: readonly string[]): Promise<void> {
@@ -84,7 +84,7 @@ export class RepositorioDeFacturasDrizzle implements RepositorioDeFacturas {
     );
   }
 
-  async agregar(filas: readonly FilaDeLiga[], envio: EnvioDeLigaDeFactura): Promise<void> {
+  async agregar(filas: readonly FilaDeLiga[], envio: EnvioConAvisos): Promise<void> {
     // De una en una: el disparador de la base suma lo ya guardado.
     for (const fila of filas) await transaccionEnCurso().insert(facturasDeOrdenes).values(aFila(fila, envio));
   }

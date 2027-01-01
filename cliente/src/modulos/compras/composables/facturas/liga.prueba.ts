@@ -2,13 +2,20 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { LineaDeOrden } from '../../servicios/ordenes.api';
 import type { FacturaPorLigar } from '../../servicios/facturas.api';
-import { cantidadSugerida, datosDeLiga, etiquetaDelMonto, faltantesDeLiga, ligaNueva } from './edicion-de-liga';
+import {
+  cantidadSugerida,
+  datosDeLiga,
+  etiquetaDelMonto,
+  faltantesDeLiga,
+  ligaNueva,
+  precioQueResulta,
+} from './edicion-de-liga';
 import { facturaQueCobra, hayPorAceptar, nombreDeDocumento, textoDeDiferencia } from './textos-del-cotejo';
 
 const linea = { id: 'urea', cantidad: '40.0000', recibida: '38.0000', facturada: '0.0000' } as LineaDeOrden;
 const documento: FacturaPorLigar = {
   ...{ documentoId: 'f', tipo: 'factura', numero: 'A-1', fecha: '2027-03-10', moneda: 'GTQ' },
-  lineas: [{ lineaId: 'l', numero: 1, descripcion: 'Urea', total: '11800.00', libre: '11800.00' }],
+  lineas: [{ lineaId: 'l', numero: 1, descripcion: 'Urea', total: '11800.00', libre: '11800.00', recibidoDirecto: {} }],
 };
 const nota = { ...documento, tipo: 'nota_de_credito' };
 const contexto = { ordenId: 'o', claveDeIdempotencia: 'c' };
@@ -18,6 +25,21 @@ describe('ligar una factura', () => {
     expect(cantidadSugerida(linea)).toBe('38');
     expect(cantidadSugerida({ ...linea, recibida: '0.0000' })).toBe('40');
     expect(cantidadSugerida({ ...linea, facturada: '40.0000' })).toBe('');
+  });
+
+  it('suma lo recibido directo que aún no se liga: 24 por la orden y 16 directos son 40', () => {
+    const conDirecto = { ...linea, recibida: '24.0000' };
+    const directa = { ...documento, lineas: [{ ...documento.lineas[0]!, recibidoDirecto: { urea: '16.0000' } }] };
+
+    expect(ligaNueva(directa, [conDirecto]).renglones[0]!.cantidad).toBe('40');
+    expect(cantidadSugerida(conDirecto, null)).toBe('');
+  });
+
+  it('dice el precio que resulta de repartir el monto entre la cantidad', () => {
+    expect(precioQueResulta('11424.00', '40')).toBe(285.6);
+    expect(precioQueResulta('100.00', '3')).toBe(33.33);
+    expect(precioQueResulta('100.00', '')).toBeNull();
+    expect(precioQueResulta('abc', '3')).toBeNull();
   });
 
   it('dice en qué moneda va el monto cuando la factura no es en quetzales', () => {

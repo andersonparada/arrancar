@@ -21,8 +21,8 @@ export async function exigirSinOrdenante(
   operador: Operador,
   entradaIds: readonly string[],
 ): Promise<void> {
-  for (const modulo of await dependencias.ligas.origenesDe(entradaIds))
-    await exigirModuloApagado(dependencias, operador, modulo);
+  const ordenantes = await dependencias.ligas.ordenantesDe(entradaIds);
+  for (const modulo of new Set(ordenantes.values())) await exigirModuloApagado(dependencias, operador, modulo);
 }
 
 /** Las entradas que una persona puede ligar desde Inventarios. */
@@ -32,10 +32,6 @@ export async function sinLoOrdenado<Entrada extends { id: string }>(
   entradas: readonly Entrada[],
 ): Promise<Entrada[]> {
   const activos = await dependencias.modulosActivos.activosPara(operador.cuentaId);
-  const libres: Entrada[] = [];
-  for (const entrada of entradas) {
-    const origenes = await dependencias.ligas.origenesDe([entrada.id]);
-    if (!origenes.some((modulo) => activos.has(modulo))) libres.push(entrada);
-  }
-  return libres;
+  const ordenantes = await dependencias.ligas.ordenantesDe(entradas.map((entrada) => entrada.id));
+  return entradas.filter((entrada) => !activos.has(ordenantes.get(entrada.id) ?? ''));
 }

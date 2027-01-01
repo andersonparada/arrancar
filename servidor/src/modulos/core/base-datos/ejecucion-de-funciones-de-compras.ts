@@ -15,5 +15,7 @@ export const DE_LA_APLICACION_DE_COMPRAS: readonly string[] = [
   'compras.ligas_del_documento(uuid)',
   'compras.partes_vigentes_de_la_liga(uuid)',
   'compras.recibido_directo_de_las_ordenes(uuid[])',
+  // Lo mismo, de las líneas del Libro que se van a ligar a una orden: solo cantidades.
+  'compras.recibido_directo_por_ligar(uuid,uuid[])',
   'compras.cifras_para_cotejar(uuid[])',
 ];

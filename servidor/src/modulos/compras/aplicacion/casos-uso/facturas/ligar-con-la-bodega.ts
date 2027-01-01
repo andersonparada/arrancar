@@ -9,13 +9,6 @@ import type { ParteArmada } from './preparar-liga.js';
 const OTRA_MONEDA =
   'Lo que entró a bodega sin factura se estimó en quetzales: la entrada queda por facturar, porque la factura es en otra moneda.';
 
-export interface PorLigarABodega {
-  documento: DocumentoDeCompra;
-  solicitud: SolicitudDeLigaDeFactura;
-  partes: readonly ParteArmada[];
-  verCostos: boolean;
-}
-
 const NADA_EN_BODEGA =
   'En bodega no se ligó nada: ya no quedaba nada por facturar de lo recibido, o de esa línea de la factura. Revise «Por facturar» en Inventarios.';
 

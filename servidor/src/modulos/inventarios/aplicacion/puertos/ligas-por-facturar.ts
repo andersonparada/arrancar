@@ -63,8 +63,8 @@ export interface LigasPorFacturar {
   reservarClave(clave: string): Promise<(EnvioDeLiga & { ligaId: string }) | null>;
   /** Con candado, salvo que se pida solo para saber qué documentos hay que tomar antes. */
   buscar(ligaId: string, sinCandado?: boolean): Promise<LigaGuardada | null>;
-  /** Los módulos que ordenaron esas entradas (vacío si todas se anotaron a mano). */
-  origenesDe(entradaIds: readonly string[]): Promise<string[]>;
+  /** El módulo que ordenó cada entrada; las anotadas a mano no vienen. */
+  ordenantesDe(entradaIds: readonly string[]): Promise<Map<string, string>>;
   deshacer(ligaId: string, anulacion: { motivo: string; usuarioId: string; ahora: Date }): Promise<void>;
   tieneLigas(entradaId: string): Promise<boolean>;
   /** Si el documento del kardex es el costo adicional o la rebaja de una liga. */

@@ -146,12 +146,13 @@ export class LigasPorFacturarDrizzle implements LigasPorFacturar {
     return { ...cabecera, renglones: await renglonesDeLaLiga(id) };
   }
 
-  async origenesDe(entradaIds: readonly string[]): Promise<string[]> {
+  async ordenantesDe(entradaIds: readonly string[]): Promise<Map<string, string>> {
+    if (entradaIds.length === 0) return new Map();
     const filas = await transaccionEnCurso()
-      .selectDistinct({ modulo: documentos.moduloDeOrigen })
+      .select({ id: documentos.id, modulo: documentos.moduloDeOrigen })
       .from(documentos)
       .where(inArray(documentos.id, [...entradaIds]));
-    return filas.flatMap(({ modulo }) => (modulo ? [modulo] : []));
+    return new Map(filas.flatMap(({ id, modulo }) => (modulo ? [[id, modulo] as const] : [])));
   }
 
   async deshacer(ligaId: string, { motivo, usuarioId, ahora }: Parameters<LigasPorFacturar['deshacer']>[1]) {

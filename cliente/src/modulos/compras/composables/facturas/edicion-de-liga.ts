@@ -1,3 +1,4 @@
+import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { LineaDeOrden } from '../../servicios/ordenes.api';
 import type { DatosDeLiga, FacturaPorLigar, ParteDeLiga } from '../../servicios/facturas.api';
 
@@ -23,19 +24,34 @@ export const esNotaDeCredito = (tipo: string): boolean => tipo === 'nota_de_cred
 export const etiquetaDelMonto = (moneda: string): string =>
   moneda === 'GTQ' ? 'Monto que le toca, con IVA' : `Monto que le toca, con IVA, en ${moneda}`;
 
-/** Lo que llegó y no se ha facturado; si no ha llegado nada, lo pedido que falta facturar. */
-export function cantidadSugerida({ cantidad, recibida, facturada }: LineaDeOrden): string {
-  const delRecibido = Number(recibida) - Number(facturada);
+/**
+ * Lo que llegó y no se ha facturado, con lo recibido directo que aún no se liga; si no ha llegado nada, lo pedido que
+ * falta facturar. Vacío si lo recibido directo no se puede saber (`null`).
+ */
+export function cantidadSugerida(
+  { cantidad, recibida, facturada }: LineaDeOrden,
+  directo: string | null = '0',
+): string {
+  if (directo === null) return '';
+  const delRecibido = Number(recibida) + Number(directo) - Number(facturada);
   const delPedido = Number(cantidad) - Number(facturada);
   const sugerida = delRecibido > 0 ? delRecibido : delPedido;
   return sugerida > 0 ? String(Number(sugerida.toFixed(4))) : '';
+}
+
+/** El precio que sale de repartir el monto entre la cantidad, en la moneda del documento; nulo si falta alguno. */
+export function precioQueResulta(monto: string, cantidad: string): number | null {
+  const centavos = aCentavos(monto.trim());
+  const unidades = Number(cantidad);
+  return centavos !== null && unidades > 0 ? Math.round(centavos / unidades) / 100 : null;
 }
 
 /** Con una sola cosa de cada lado ya viene puesta; en una nota la cantidad se deja para que la diga. */
 export function ligaNueva(documento: FacturaPorLigar | undefined, lineas: LineaDeOrden[]): FormularioDeLiga {
   if (!documento) return { documentoId: '', renglones: [], motivo: '' };
   const unica = lineas.length === 1 && documento.lineas.length === 1 ? lineas[0] : undefined;
-  const cantidad = unica && !esNotaDeCredito(documento.tipo) ? cantidadSugerida(unica) : '';
+  const directo = unica ? documento.lineas[0]!.recibidoDirecto[unica.id] : undefined;
+  const cantidad = unica && !esNotaDeCredito(documento.tipo) ? cantidadSugerida(unica, directo) : '';
   return {
     documentoId: documento.documentoId,
     motivo: '',

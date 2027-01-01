@@ -50,6 +50,18 @@ export interface EnvioDeLigaDeFactura {
   hashDelContenido: string;
 }
 
+/** El envío y lo que se le avisó a quien ligó. */
+export interface EnvioConAvisos extends EnvioDeLigaDeFactura {
+  avisos: string[];
+}
+
+export interface RecibidoDirecto {
+  lineaDeDocumentoId: string;
+  lineaDeOrdenId: string;
+  /** En la unidad de la orden; nulo si no se puede saber. */
+  cantidad: string | null;
+}
+
 export interface Ligado {
   total: bigint;
   costo: bigint;
@@ -86,13 +98,13 @@ export interface EntradaDeRecibo {
 
 export interface RepositorioDeFacturas {
   /** Toma el candado de la clave y devuelve lo que ya se ligó con ella. */
-  porClave(clave: string): Promise<(EnvioDeLigaDeFactura & { ligaId: string }) | null>;
+  porClave(clave: string): Promise<(EnvioConAvisos & { ligaId: string }) | null>;
   documento(documentoId: string): Promise<DocumentoDeCompra | null>;
   /** `for update`, por id: el primer candado de todo lo que cambia un cotejo. */
   bloquearDocumentos(documentoIds: readonly string[]): Promise<void>;
   /** Lo ligado de cada línea del Libro en todas las órdenes; se llama con el documento tomado. */
   ligado(lineaDeDocumentoIds: readonly string[]): Promise<Map<string, Ligado>>;
-  agregar(filas: readonly FilaDeLiga[], envio: EnvioDeLigaDeFactura): Promise<void>;
+  agregar(filas: readonly FilaDeLiga[], envio: EnvioConAvisos): Promise<void>;
   deLaLiga(ligaId: string): Promise<FilaDeLiga[]>;
   /** Cuántas partes vigentes tiene la liga en toda la empresa, las vea o no el usuario. */
   partesVigentesDeLaLiga(ligaId: string): Promise<number>;
@@ -103,8 +115,10 @@ export interface RepositorioDeFacturas {
   hayNotasLigadas(documentoId: string, lineaDeOrdenIds: readonly string[]): Promise<boolean>;
   documentosDeLaOrden(ordenId: string): Promise<string[]>;
   facturasDeLaOrden(ordenId: string): Promise<FacturaLigadaDto[]>;
-  /** Los documentos vigentes del proveedor que se pueden ligar, los más nuevos primero. */
-  delProveedor(proveedorId: string): Promise<DocumentoDeCompra[]>;
+  /** Una página de los documentos vigentes del proveedor, los más nuevos primero; vacía al terminar. */
+  delProveedor(proveedorId: string, saltar: number): Promise<DocumentoDeCompra[]>;
+  /** Lo recibido directo en «Por recibir» de esas líneas del Libro, que la orden todavía no cuenta como recibido. */
+  directoPorLigar(ordenId: string, lineaDeDocumentoIds: readonly string[]): Promise<RecibidoDirecto[]>;
   entradasDeRecibos(lineaDeOrdenIds: readonly string[]): Promise<EntradaDeRecibo[]>;
   cifras(documentoIds: readonly string[]): Promise<CifrasDeLinea[]>;
   excepciones(ordenIds: readonly string[]): Promise<Excepcion[]>;

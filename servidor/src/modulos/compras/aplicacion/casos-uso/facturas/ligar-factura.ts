@@ -35,7 +35,7 @@ export class LigarFacturaAOrden {
       const previa = await this.dependencias.facturas.porClave(envio.claveDeIdempotencia);
       if (!previa) return this.ligar(operador, pedido, envio);
       if (previa.hashDelContenido !== envio.hashDelContenido) throw new RecepcionYaGuardadaConOtrosDatos();
-      return { ligaId: previa.ligaId, avisos: [] };
+      return { ligaId: previa.ligaId, avisos: previa.avisos };
     });
   }
 
@@ -60,7 +60,7 @@ export class LigarFacturaAOrden {
       ...parte.fila,
       facturaDeEntradaId: bodega.partes.has(parte) ? bodega.ligaId : null,
     }));
-    await facturas.agregar(filas, envio);
+    await facturas.agregar(filas, { ...envio, avisos: bodega.avisos });
     await this.auditar(ligaId, documento, partes);
     return { ligaId, avisos: bodega.avisos };
   }

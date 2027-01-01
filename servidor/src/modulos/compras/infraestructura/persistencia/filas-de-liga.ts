@@ -1,9 +1,9 @@
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
-import type { EnvioDeLigaDeFactura, FilaDeLiga } from '../../aplicacion/puertos/facturas.js';
+import type { EnvioConAvisos, FilaDeLiga } from '../../aplicacion/puertos/facturas.js';
 import { aCentavos, deCentavos } from '../../dominio/liga-con-factura.js';
 import type { facturasDeOrdenes } from './facturas.tablas.js';
 
-export const aFila = ({ total, costo, totalEnMoneda, ...fila }: FilaDeLiga, envio: EnvioDeLigaDeFactura) => ({
+export const aFila = ({ total, costo, totalEnMoneda, ...fila }: FilaDeLiga, envio: EnvioConAvisos) => ({
   ...fila,
   ...envio,
   empresaId: deLaTransaccion.empresa(),

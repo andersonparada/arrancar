@@ -2,12 +2,11 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { estadoDelCotejo, type Diferencia, type MotivoSinComprobar } from '../../../dominio/cotejo.js';
 import { deDiezmilesimas } from '../../../dominio/cantidades.js';
-import { deCentavos, enLaMonedaDelDocumento } from '../../../dominio/liga-con-factura.js';
+import { deCentavos } from '../../../dominio/liga-con-factura.js';
 import type {
   CotejoDeDocumentoDto,
   CotejoDeOrdenDto,
   DiferenciaDto,
-  FacturaPorLigarDto,
   FacturasDeLaOrdenDto,
   LineaCotejadaDto,
 } from '../../dto/factura.dto.js';
@@ -80,31 +79,6 @@ export class ConsultarFacturasDeOrden {
           : ligadas.map((f) => ({ ...f, partes: f.partes.map((p) => ({ ...p, total: null })) })),
         cotejo: cotejada ? cotejoDeOrden(orden, cotejada, { excepciones, conMontos: verPrecios }) : null,
       };
-    });
-  }
-}
-
-export class ListarFacturasPorLigar {
-  constructor(private readonly dependencias: DependenciasDeFacturas) {}
-
-  /** Los documentos del proveedor de la orden que todavía tienen algo sin ligar. @throws RecursoNoEncontrado. */
-  ejecutar(operador: Operador, ordenId: string): Promise<FacturaPorLigarDto[]> {
-    const { unidadDeTrabajo, facturas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { proveedorId } = await ordenLeida(this.dependencias, ordenId);
-      const documentos = await facturas.delProveedor(proveedorId);
-      const ligado = await facturas.ligado(documentos.flatMap((d) => d.lineas.map((l) => l.lineaId)));
-      return documentos.flatMap((documento) => {
-        const lineas = documento.lineas.flatMap((linea) => {
-          const { lineaId, numero, descripcion } = linea;
-          const { total, libre } = enLaMonedaDelDocumento(linea, ligado.get(lineaId));
-          return libre > 0n
-            ? [{ lineaId, numero, descripcion, total: deCentavos(total), libre: deCentavos(libre) }]
-            : [];
-        });
-        const { id: documentoId, tipo, numero, fecha, moneda } = documento;
-        return lineas.length > 0 ? [{ documentoId, tipo, numero, fecha, moneda, lineas }] : [];
-      });
     });
   }
 }

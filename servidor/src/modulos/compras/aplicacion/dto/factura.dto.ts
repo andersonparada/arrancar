@@ -24,7 +24,15 @@ export interface FacturaPorLigarDto {
   fecha: string;
   moneda: string;
   /** Lo que todavía no está ligado, en la moneda del documento. */
-  lineas: { lineaId: string; numero: number; descripcion: string; total: string; libre: string }[];
+  lineas: {
+    lineaId: string;
+    numero: number;
+    descripcion: string;
+    total: string;
+    libre: string;
+    /** Por línea de la orden, lo recibido directo y sin ligar, en su unidad; nulo si no se puede saber. */
+    recibidoDirecto: Record<string, string | null>;
+  }[];
 }
 
 export interface ParteLigadaDto {

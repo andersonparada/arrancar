@@ -64,6 +64,20 @@
       "when": 1798760737564,
       "tag": "0008_ordc4_partes_de_la_liga",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798762083996,
+      "tag": "0009_ordc4_avisos_de_la_liga",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798762085664,
+      "tag": "0010_ordc4_directo_por_ligar",
+      "breakpoints": true
     }
   ]
 }
