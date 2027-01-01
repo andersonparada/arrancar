@@ -26,6 +26,7 @@ describe('filtros iniciales', () => {
       destino: '',
       tipo: '',
       sinFactura: false,
+      situacionDePago: '',
     });
   });
 
@@ -63,12 +64,14 @@ describe('consultaDeDocumentos', () => {
       destino: 'caja-chica' as const,
       tipo: 'recibo' as const,
       sinFactura: false,
+      situacionDePago: 'sin_pagar' as const,
     };
     expect(consultaDeDocumentos(filtros, 2)).toMatchObject({
       proveedorId: 'p-1',
       estado: 'todos',
       destino: 'caja-chica',
       tipo: 'recibo',
+      situacionDePago: 'sin_pagar',
     });
   });
 });

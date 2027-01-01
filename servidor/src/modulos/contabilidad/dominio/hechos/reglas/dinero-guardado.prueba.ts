@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ReglaDeDineroGuardadoAnulado } from './dinero-guardado-anulado.js';
-import { ReglaDeAjusteDeConteoRegistrado, ReglaDeSalidaRegistrada } from './dinero-guardado.js';
+import {
+  ReglaDeAjusteDeConteoRegistrado,
+  ReglaDeEntradaRegistrada,
+  ReglaDeSalidaRegistrada,
+} from './dinero-guardado.js';
 import { descuadre, evento, lineasDe } from './pruebas-de-reglas.soporte.js';
 
 const salida = {
@@ -24,6 +28,30 @@ describe('salida del dinero guardado a un proveedor', () => {
       { rol: 'valores_por_depositar', haber: 336_000 },
     ]);
     expect(descuadre(plan)).toBe(0);
+  });
+});
+
+describe('el dinero guardado de una compra ya pagada', () => {
+  const puente = 'salidas_por_clasificar';
+
+  it('sale contra la puente y la devolución vuelve por ella', () => {
+    const compra = { ...salida, destino: 'compra', pagoDeCompraId: 'pago-2' };
+    const sale = new ReglaDeSalidaRegistrada().planear(
+      evento('cuentas-por-cobrar.salida_de_valores_registrada', compra),
+      {} as never,
+    );
+    const entra = new ReglaDeEntradaRegistrada().planear(
+      evento('cuentas-por-cobrar.entrada_de_valores_registrada', { ...salida, entradaId: 'entrada-1' }),
+    );
+
+    expect(lineasDe(sale)).toMatchObject([
+      { rol: puente, debe: 336_000 },
+      { rol: 'valores_por_depositar', haber: 336_000 },
+    ]);
+    expect(lineasDe(entra)).toMatchObject([
+      { rol: 'valores_por_depositar', debe: 336_000 },
+      { rol: puente, haber: 336_000 },
+    ]);
   });
 });
 

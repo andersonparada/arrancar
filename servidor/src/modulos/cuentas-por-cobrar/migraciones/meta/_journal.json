@@ -680,6 +680,20 @@
       "when": 1798804770261,
       "tag": "0096_d6_iva_rebajado",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1798814893542,
+      "tag": "0097_lc_dp_dinero_de_compras",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1798814894542,
+      "tag": "0098_lc_dp_entradas_se_anulan",
+      "breakpoints": true
     }
   ]
 }

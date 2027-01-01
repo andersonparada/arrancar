@@ -29,6 +29,8 @@ export interface RepositorioDePagos {
   tuvoPagos(documentoId: string): Promise<boolean>;
   /** Si el documento es una nota de crédito con una devolución vigente o que un pago posterior ya descontó. */
   dependeUnPagoDeLaNota(notaId: string): Promise<boolean>;
+  /** Bloquea la factura de una nota de crédito; con otro documento no hace nada. */
+  bloquearFacturaDeLaNota(notaId: string): Promise<void>;
 }
 
 /** Un movimiento de Bancos con lo que importa para pagar con él. */
@@ -91,6 +93,8 @@ export interface CompraPagadaDto {
   saldo: string;
   situacion: SituacionDePago;
   sinBancarizar: boolean;
+  /** Pago en efectivo cuya salida del dinero guardado se anotó a mano. */
+  efectivoSinSalida: boolean;
 }
 
 export interface ListaDeComprasPagadas {
@@ -128,6 +132,8 @@ export interface MovimientosDisponibles {
    * beneficiario o monto. No revisa permisos: quien llama decide si el usuario puede ver Bancos.
    */
   listar(sentido: 'pago' | 'devolucion', buscar?: string): Promise<ListaDeMovimientosDisponibles>;
+  /** Los movimientos que unos pagos ya tienen, quede o no algo de ellos: `disponible` es el monto entero. */
+  porIds(ids: readonly string[]): Promise<MovimientoDisponibleDto[]>;
 }
 
 export interface SaldoDeProveedorDelLibro {

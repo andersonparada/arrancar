@@ -6,9 +6,9 @@ import { TEXTOS_DE_AJUSTE, textoAntesDeFaltante } from '../../textos-de-dinero-g
 
 /** Lo que conviene saber de cada explicación antes de guardarla. */
 defineProps<{ tipo: TipoDeAjuste }>();
-const { pagaDesdeLasDeudas } = usarPagoDesdeLasDeudas();
+const { facturas } = usarPagoDesdeLasDeudas();
 const notas = computed<Record<TipoDeAjuste, string[]>>(() => ({
-  faltante: [textoAntesDeFaltante(pagaDesdeLasDeudas()), TEXTOS_DE_AJUSTE.faltante, TEXTOS_DE_AJUSTE.perdida],
+  faltante: [textoAntesDeFaltante(facturas()), TEXTOS_DE_AJUSTE.faltante, TEXTOS_DE_AJUSTE.perdida],
   sobrante: [TEXTOS_DE_AJUSTE.sobrante],
   dinero_del_dueno: [TEXTOS_DE_AJUSTE.dineroDelDueno],
   saldo_inicial: [TEXTOS_DE_AJUSTE.saldoInicial],

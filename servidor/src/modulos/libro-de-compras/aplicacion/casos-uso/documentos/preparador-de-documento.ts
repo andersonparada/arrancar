@@ -67,6 +67,7 @@ interface EntornoDeResolucion {
   contexto: ContextoFiscal;
   opciones: OpcionesDePreparacion;
   conversion: ConversionDelDocumento;
+  operador: Operador;
 }
 
 /** El documento calculado, listo para guardar, con sus avisos y lo que falta hacerle al proveedor. */
@@ -129,7 +130,7 @@ export class PreparadorDeDocumento {
     });
     const periodo = await this.periodos.revisar(operador, { solicitud, ...contexto }, opciones.bloquearPeriodo);
     const conversion = await this.moneda.resolver(operador, solicitud);
-    const resuelto = await this.resolver(solicitud, { contexto, opciones, conversion });
+    const resuelto = await this.resolver(solicitud, { contexto, opciones, conversion, operador });
     const documento = armarDocumento(operador, solicitud, { contexto, ...resuelto });
     const avisosDelCalculo = avisosDelDocumento(solicitud, contexto, resuelto);
     const avisos = periodo.declarado ? sinElAvisoGenerico(avisosDelCalculo) : avisosDelCalculo;
@@ -143,7 +144,7 @@ export class PreparadorDeDocumento {
   /** Encabezado, líneas, factura de la nota, cálculo y retenciones, en ese orden. */
   private async resolver(
     solicitud: SolicitudDeDocumento,
-    { contexto, opciones, conversion }: EntornoDeResolucion,
+    { contexto, opciones, conversion, operador }: EntornoDeResolucion,
   ): Promise<DocumentoResuelto> {
     const encabezado = resolverEncabezado(solicitud, contexto);
     const lineas = convertirLineas(await this.resolverLineas(solicitud), conversion);
@@ -162,7 +163,7 @@ export class PreparadorDeDocumento {
       calculado,
       anulado,
     });
-    exigirPermisoDeAjuste(retenciones, opciones.puedeAjustarRetenciones);
+    exigirPermisoDeAjuste(retenciones, opciones.puedeAjustarRetenciones, operador);
     return { encabezado, lineas, factura, anterior, calculado, retenciones, practicada, conversion };
   }
 

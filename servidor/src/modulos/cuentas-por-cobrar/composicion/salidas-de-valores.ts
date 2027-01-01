@@ -36,6 +36,7 @@ import { RepositorioConceptosDeCajaDrizzle } from '../infraestructura/persistenc
 import { ConsultasDeSalidasDeValoresDrizzle } from '../infraestructura/persistencia/consultas-de-salidas-de-valores.drizzle.js';
 import { DineroGuardadoDrizzle } from '../infraestructura/persistencia/dinero-guardado.drizzle.js';
 import { RepositorioDeSalidasDeValoresDrizzle } from '../infraestructura/persistencia/repositorio-de-salidas-de-valores.drizzle.js';
+import { atenderAlLibroDeCompras } from './dinero-de-compras.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 /** Lo que necesita dar o anular una salida. */
@@ -123,6 +124,7 @@ export function rutasDeSalidasDeValoresComponidas(): FastifyPluginAsync {
   const dependencias = dependenciasDeSalidas();
   atenderAPlanilla(dependencias);
   atenderACuentasPorPagar(dependencias);
+  atenderAlLibroDeCompras(dependencias);
   responderLlavesDeEnlace();
   return rutasDeSalidasDeValores(
     new SalidasDeValoresControlador({

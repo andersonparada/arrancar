@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MovimientoDisponible } from '../../servicios/pagos.api';
 import {
   avisoDeMovimientos,
+  dondeAnotar,
   opcionesDeForma,
   opcionesDeMovimiento,
   type ContextoDeLasFormas,
@@ -56,5 +57,18 @@ describe('la lista de movimientos', () => {
     expect(avisoDeMovimientos({ buscado: 'x', cantidad: 100, hayMas: true })).toContain('Escriba más');
     expect(avisoDeMovimientos({ buscado: 'x', cantidad: 0, hayMas: false })).toContain('coincide');
     expect(avisoDeMovimientos({ buscado: '', cantidad: 3, hayMas: false })).toBeNull();
+  });
+});
+
+describe('dónde anotar el movimiento que falta', () => {
+  it('al pagar, la transferencia o el cheque, cada uno con su permiso', () => {
+    expect(dondeAnotar(false).map(({ to, permiso }) => [to, permiso])).toEqual([
+      ['/bancos/notas', 'bancos.notas.crear'],
+      ['/bancos/cheques', 'bancos.cheques.emitir'],
+    ]);
+  });
+
+  it('al devolver, solo el crédito', () => {
+    expect(dondeAnotar(true).map(({ to }) => to)).toEqual(['/bancos/notas']);
   });
 });

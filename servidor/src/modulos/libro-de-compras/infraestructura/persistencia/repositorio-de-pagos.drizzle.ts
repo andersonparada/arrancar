@@ -54,6 +54,8 @@ export class RepositorioDePagosDrizzle implements RepositorioDePagos {
       .insert(pagos)
       .values({
         ...pago,
+        // La hora del reloj y no la del inicio de la transacción: ya con la factura bloqueada, dice qué fue primero.
+        creadoEn: sql`clock_timestamp()`,
         empresaId: sql`nullif(current_setting('app.empresa_id', true), '')::uuid`,
         monto: deCentavos(monto),
         retencionNoPracticada: deCentavos(retencionNoPracticada),
@@ -76,6 +78,12 @@ export class RepositorioDePagosDrizzle implements RepositorioDePagos {
       .where(or(eq(pagos.documentoId, documentoId), eq(pagos.notaId, documentoId)))
       .limit(1);
     return filas.length > 0;
+  }
+
+  async bloquearFacturaDeLaNota(notaId: string): Promise<void> {
+    await transaccionEnCurso().execute(sql`
+      select 1 from libro_de_compras.documentos where id = (select documento_afectado_id
+        from libro_de_compras.documentos where id = ${notaId} and tipo = 'nota_de_credito') for update`);
   }
 
   async dependeUnPagoDeLaNota(notaId: string): Promise<boolean> {

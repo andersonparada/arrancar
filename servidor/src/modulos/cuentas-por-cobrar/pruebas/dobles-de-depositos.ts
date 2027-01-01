@@ -152,6 +152,7 @@ export class DineroGuardadoEnMemoria implements DineroGuardado {
   saldosAl = async () => ({ efectivoCentavos: this.saldo, chequesCentavos: 0 });
   porConcepto = async () => [];
   menorSaldo = async () => this.saldo;
+  seLlevaAl = async () => true;
   ventasEnEfectivoPorDia = async () => [];
   restoAl = async () => this.resto;
   restosDeDepositosPosteriores = async () => this.posteriores;

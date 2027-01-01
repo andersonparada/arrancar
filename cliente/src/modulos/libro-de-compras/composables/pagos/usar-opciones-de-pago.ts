@@ -1,7 +1,14 @@
-import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue';
+import { computed, getCurrentScope, onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import { apiPagos, type OpcionesDePago, type SentidoDelPago } from '../../servicios/pagos.api';
+import {
+  apiPagos,
+  type MovimientoDisponible,
+  type OpcionesDePago,
+  type SentidoDelPago,
+} from '../../servicios/pagos.api';
 import { VARIABLE_DE_AL_CERRAR_EL_ANIO } from '../../textos-de-compras-pagadas';
+
+export const ESPERA_AL_BUSCAR = 300;
 
 /** Los módulos de la sesión que cambian las preguntas del pago. */
 export function usarModulosDelPago() {
@@ -15,58 +22,83 @@ export function usarModulosDelPago() {
 }
 
 /** Lo que las preguntas necesitan de la empresa, con el estado de haberlo pedido y cómo volver a pedirlo. */
-export interface OpcionesDelPago extends Omit<OpcionesDePago, 'tipoDePersona'> {
+export interface OpcionesDelPago extends Omit<OpcionesDePago, 'tipoDePersona' | 'dineroGuardado'> {
   /** `undefined` mientras no se sepa; `null`, que la empresa no lo ha indicado. */
   tipoDePersona: OpcionesDePago['tipoDePersona'] | undefined;
-  /** No se pudo traer del servidor. */
+  dineroGuardado?: OpcionesDePago['dineroGuardado'] | undefined;
+  /** No se pudo traer nada del servidor. */
   fallo: boolean;
+  /** Falló la última búsqueda: se conserva lo que ya se había traído. */
+  falloDeBusqueda: boolean;
   /** Lo que se buscó para la lista de movimientos que se ve. */
   buscado: string;
   buscar: (texto: string) => void;
   reintentar: () => void;
+  /** El movimiento que el pago que se corrige ya tiene: no sale entre los disponibles. */
+  yaTiene?: MovimientoDisponible | undefined;
 }
 
 const SIN_DATOS = { tipoDePersona: undefined, movimientos: [], hayMas: false, sinAccesoAlBanco: false };
 
+export interface ConsultaDeLasOpciones {
+  sentido: MaybeRefOrGetter<SentidoDelPago>;
+  /** El día del pago; decide si la empresa ya llevaba dinero guardado. */
+  fecha?: MaybeRefOrGetter<string>;
+}
+
 /** Una respuesta atrasada no pisa a una petición más nueva. */
-function usarPeticionDeOpciones(sentido: MaybeRefOrGetter<SentidoDelPago>) {
+function usarPeticionDeOpciones({ sentido, fecha }: ConsultaDeLasOpciones) {
   const datos = ref<OpcionesDePago | null>(null);
   const fallo = ref(false);
   const buscado = ref('');
+  let texto = '';
   let ultima = 0;
 
-  async function pedir(texto: string): Promise<void> {
+  async function pedir(nuevo = texto): Promise<void> {
+    texto = nuevo;
     const peticion = ++ultima;
-    const respuesta = await apiPagos.opciones(toValue(sentido), texto).catch(() => null);
+    const respuesta = await apiPagos.opciones(toValue(sentido), nuevo, toValue(fecha) ?? '').catch(() => null);
     if (peticion !== ultima) return;
     fallo.value = !respuesta;
     if (!respuesta) return;
     datos.value = respuesta;
-    buscado.value = texto;
+    buscado.value = nuevo;
   }
   const olvidar = (): void => {
     datos.value = null;
     fallo.value = false;
     buscado.value = '';
+    texto = '';
   };
   return { datos, fallo, buscado, pedir, olvidar };
 }
 
+/** Busca cuando se deja de escribir, no con cada tecla. */
+function usarBusquedaConEspera(pedir: (texto: string) => Promise<void>) {
+  let espera: ReturnType<typeof setTimeout> | undefined;
+  if (getCurrentScope()) onScopeDispose(() => clearTimeout(espera));
+  return (texto: string): void => {
+    clearTimeout(espera);
+    espera = setTimeout(() => void pedir(texto), ESPERA_AL_BUSCAR);
+  };
+}
+
 /** Solo se pide cuando `activas` es verdadero. */
-export function usarOpcionesDePago(activas: MaybeRefOrGetter<boolean>, sentido: MaybeRefOrGetter<SentidoDelPago>) {
-  const { datos, fallo, buscado, pedir, olvidar } = usarPeticionDeOpciones(sentido);
+export function usarOpcionesDePago(activas: MaybeRefOrGetter<boolean>, consulta: ConsultaDeLasOpciones) {
+  const { datos, fallo, buscado, pedir, olvidar } = usarPeticionDeOpciones(consulta);
   watch(
-    () => [toValue(activas), toValue(sentido)] as const,
+    () => [toValue(activas), toValue(consulta.sentido), toValue(consulta.fecha)] as const,
     async ([pedirlas, cual], anterior) => {
-      if (anterior?.[1] !== cual) olvidar();
-      if (pedirlas) await pedir('');
+      if (anterior && anterior[1] !== cual) olvidar();
+      if (pedirlas) await pedir();
     },
     { immediate: true },
   );
-  const buscar = (texto: string) => void pedir(texto);
-  const reintentar = () => void pedir('');
+  const buscar = usarBusquedaConEspera(pedir);
+  const reintentar = () => void pedir();
   return computed<OpcionesDelPago>(() => ({
     ...(datos.value ?? SIN_DATOS),
-    ...{ fallo: fallo.value, buscado: buscado.value, buscar, reintentar },
+    ...{ fallo: fallo.value && !datos.value, falloDeBusqueda: fallo.value && !!datos.value },
+    ...{ buscado: buscado.value, buscar, reintentar },
   }));
 }

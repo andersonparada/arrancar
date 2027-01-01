@@ -131,16 +131,6 @@ function usarProblemaDelFormulario(
   return { problema, delRegimen };
 }
 
-/** Las preguntas del pago, que nombran al proveedor escogido. */
-function usarPagoConProveedor(
-  edicion: EdicionDeDocumento,
-  catalogos: ReturnType<typeof usarCatalogosDelRegistro>,
-  previa: ReturnType<typeof usarVistaPreviaDeDocumento>['respuesta'],
-) {
-  const proveedor = () => catalogos.proveedores.value.find(({ id }) => id === edicion.proveedorId)?.nombre ?? '';
-  return usarPagoDelRegistro({ edicion, previa, proveedor });
-}
-
 /** Todo el formulario de «Registrar factura»: lo escrito, los catálogos, la vista previa y el envío. */
 export function usarRegistroDeDocumento() {
   const edicion = reactive(edicionVacia(new Date()));
@@ -151,7 +141,7 @@ export function usarRegistroDeDocumento() {
   const { documentos } = usarProveedorDelDocumento({ edicion, ...catalogos, saltos: precarga.saltos });
   const { problema, delRegimen } = usarProblemaDelFormulario(edicion, envio, previa);
   const ocupado = computed(() => envio.enviando.value || precarga.cargando.value);
-  const pago = usarPagoConProveedor(edicion, catalogos, previa.respuesta);
+  const pago = usarPagoDelRegistro({ edicion, previa: previa.respuesta });
   const delPago = pago.pendientes;
   const condiciones = usarCondiciones({ edicion, retenciones: previa.retenciones, catalogos, ocupado, delPago });
   return {

@@ -37,6 +37,12 @@ import { EfectosFiscalesDeDocumentosDrizzle } from '../infraestructura/persisten
 import { ListaDeComprasPagadasDrizzle } from '../infraestructura/persistencia/lista-de-compras-pagadas.drizzle.js';
 import { MovimientosParaPagarDrizzle } from '../infraestructura/persistencia/movimientos-para-pagar.drizzle.js';
 import { RepositorioDeDatosFiscalesDeEmpresaDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-fiscales-de-empresa.drizzle.js';
+import {
+  DineroGuardadoEnMediador,
+  PermisosDelOperadorEnCuenta,
+} from '../infraestructura/dinero-guardado-en-mediador.js';
+import { InicioDeLaContabilidadEnMediador } from '../infraestructura/inicio-de-la-contabilidad-en-mediador.js';
+import { EfectivoDelPago } from '../aplicacion/casos-uso/pagos/efectivo-del-pago.js';
 import { RepositorioDePagosDrizzle } from '../infraestructura/persistencia/repositorio-de-pagos.drizzle.js';
 import { SaldosDeComprasPagadasDrizzle } from '../infraestructura/persistencia/saldos-de-compras-pagadas.drizzle.js';
 
@@ -60,15 +66,22 @@ export function piezasDePagos() {
   const { unidadDeTrabajo, publicadorDeEventos, auditoria, reloj } = dependenciasCompartidas();
   const comunes = { unidadDeTrabajo, auditoria, reloj, publicadorEventos: publicadorDeEventos };
   const pagos = new RepositorioDePagosDrizzle();
+  const dinero = new DineroGuardadoEnMediador();
+  const permisos = new PermisosDelOperadorEnCuenta();
+  const efectivo = new EfectivoDelPago({
+    ...{ dinero, permisos, modulosDelPago },
+    empresa: new DatosDeLaEmpresaEnMediador(),
+    contabilidad: new InicioDeLaContabilidadEnMediador(),
+  });
   const anotador = new AnotadorDePagos({
     ...comunes,
-    ...{ pagos, modulosDelPago },
+    ...{ pagos, modulosDelPago, efectivo, permisos },
     movimiento: new MovimientoDelPago(new MovimientosParaPagarDrizzle()),
     bancarizacion: bancarizacion(),
     datosFiscalesDeEmpresa: new RepositorioDeDatosFiscalesDeEmpresaDrizzle(),
   });
-  const quitador = new QuitadorDePagos({ ...comunes, pagos });
-  return { ...comunes, pagos, anotador, quitador };
+  const quitador = new QuitadorDePagos({ ...comunes, pagos, efectivo });
+  return { ...comunes, pagos, anotador, quitador, efectivo, dinero, permisos };
 }
 
 export const pagosDelDocumento = () => new PagosDelDocumento(piezasDePagos());
@@ -97,20 +110,22 @@ export function rutasDePagosComponidas() {
 }
 
 function casosDeUsoDePagos(piezas: ReturnType<typeof piezasDePagos>) {
+  const disponibles = new MovimientosDisponiblesDrizzle();
   const listar = new ListarComprasPagadas({ ...piezas, consulta: new ListaDeComprasPagadasDrizzle() });
   return {
-    consultar: new ConsultarPagos(piezas),
+    consultar: new ConsultarPagos({ ...piezas, disponibles }),
     pagar: new PagarDocumento(piezas),
     aclarar: new AclararPago(piezas),
-    corregir: new CorregirPago(piezas),
+    corregir: new CorregirPago({ ...piezas, modulosDelPago }),
     quitar: new QuitarPago(piezas),
     listar,
     exportar: new ExportarComprasPagadas({ listar, excel: crearLibroDeExcel() }),
     opciones: new ConsultarOpcionesDePago({
       ...piezas,
       modulosDelPago,
+      dinero: piezas.dinero,
       datosFiscalesDeEmpresa: new RepositorioDeDatosFiscalesDeEmpresaDrizzle(),
-      disponibles: new MovimientosDisponiblesDrizzle(),
+      disponibles,
     }),
   };
 }

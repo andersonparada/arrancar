@@ -73,6 +73,12 @@ describe('pagar por banco con Bancos activo', () => {
 
     const { cuerpo } = await e.cuenta.propietario.get(`${RUTA_DOCUMENTOS}/${id}/pagos`);
     expect(cuerpo.pagos).toMatchObject([{ fecha: '2026-12-15', movimientoBancarioId: movimientoId }]);
+    expect(cuerpo.pagos[0].movimiento).toMatchObject({ id: movimientoId, cuenta: 'Principal', monto: '1120.00' });
+    const sinVerBancos = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      ...{ nombres: 'Auxiliar', apellidos: 'Compras', permisos: ['libro-de-compras.documentos.ver'] },
+    });
+    const oculto = await sinVerBancos.get(`${RUTA_DOCUMENTOS}/${id}/pagos`);
+    expect(oculto.cuerpo.pagos[0].movimiento).toBeUndefined();
     expect((await pagarCon(movimientoId)).cuerpo.error.codigo).toBe('movimiento_no_sirve_para_el_pago');
 
     const anulado = await e.cuenta.propietario.post(`/api/bancos/notas/${movimientoId}/anular`, { motivo: 'Intento' });

@@ -41,6 +41,8 @@ export interface PeticionDeRegistro {
   solicitud: SolicitudSinResolver;
   /** El usuario tiene `libro-de-compras.retenciones.ajustar`. */
   puedeAjustarRetenciones: boolean;
+  /** Al confirmar la bandeja: el movimiento del banco ya lo eligió alguien que puede ver Bancos. */
+  movimientoYaElegido?: boolean;
 }
 
 /**
@@ -65,6 +67,7 @@ export class RegistrarDocumento {
   async ejecutar(operador: Operador, peticion: PeticionDeRegistro): Promise<DocumentoConAvisosDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     const { documento, avisos } = await unidadDeTrabajo.ejecutar(operador, async () => {
+      await this.dependencias.pagos?.tomarTurnoDelDinero(operador, peticion.solicitud);
       const preparado = await this.preparador.preparar(operador, peticion.solicitud, {
         bloquearFactura: true,
         puedeAjustarRetenciones: peticion.puedeAjustarRetenciones,
@@ -74,17 +77,21 @@ export class RegistrarDocumento {
       const { avisosDelDestino, lineas } = await this.guardar(operador, preparado, peticion.solicitud);
       const datos = datosDelEventoDeRegistro(preparado.documento, preparado.contextoDelEvento, lineas);
       await publicadorEventos.publicar([new DocumentoRegistrado(datos)]);
-      const dePagos = await this.anotarPago(operador, preparado.documento, peticion.solicitud);
+      const dePagos = await this.anotarPago(operador, preparado.documento, peticion);
       return { ...preparado, avisos: [...preparado.avisos, ...avisosDelDestino, ...dePagos] };
     });
     return { documento: dtoDeDocumento(documento, true), avisos };
   }
 
-  private async anotarPago(operador: Operador, documento: DocumentoDeCompra, solicitud: SolicitudSinResolver) {
+  private async anotarPago(
+    operador: Operador,
+    documento: DocumentoDeCompra,
+    { solicitud, movimientoYaElegido }: PeticionDeRegistro,
+  ) {
     const { id: documentoId, destino, tipo } = documento;
     const documentoAfectadoId = solicitud.documentoAfectadoId ?? null;
     const { pago = null, dinero = null } = solicitud;
-    const guardado = { documentoId, destino, tipo, documentoAfectadoId, pago, dinero };
+    const guardado = { documentoId, destino, tipo, documentoAfectadoId, pago, dinero, movimientoYaElegido };
     return (await this.dependencias.pagos?.alRegistrar(operador, guardado)) ?? [];
   }
 

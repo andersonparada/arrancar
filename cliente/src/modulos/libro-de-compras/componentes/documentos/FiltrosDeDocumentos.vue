@@ -12,6 +12,7 @@ import {
   opcionesDeDestino,
   opcionesDePeriodo,
   opcionesDeProveedor,
+  opcionesDeSituacionDePago,
   OPCIONES_DE_ESTADO,
   opcionesDeTipo,
   type FiltrosDeDocumentos,
@@ -26,7 +27,9 @@ defineEmits<{ quitar: [] }>();
 const periodos = computed(() => opcionesDePeriodo(new Date(), filtros.value.periodo));
 const opcionesDeProveedores = computed(() => opcionesDeProveedor(props.proveedores));
 const sesion = usarSesion();
-const destinos = opcionesDeDestino(sesion.moduloActivo, sesion.config(VARIABLE_DE_COMPRAS_PAGADAS, false));
+const conComprasPagadas = sesion.config(VARIABLE_DE_COMPRAS_PAGADAS, false);
+const destinos = opcionesDeDestino(sesion.moduloActivo, conComprasPagadas);
+const situaciones = opcionesDeSituacionDePago();
 const tipos = opcionesDeTipo();
 </script>
 
@@ -38,6 +41,12 @@ const tipos = opcionesDeTipo();
       <CampoSelector v-model="filtros.estado" etiqueta="Estado" :opciones="OPCIONES_DE_ESTADO" />
       <CampoSelector v-if="destinos.length > 1" v-model="filtros.destino" etiqueta="Destino" :opciones="destinos" />
       <CampoSelector v-model="filtros.tipo" etiqueta="Tipo" :opciones="tipos" />
+      <CampoSelector
+        v-if="conComprasPagadas"
+        v-model="filtros.situacionDePago"
+        etiqueta="Pago"
+        :opciones="situaciones"
+      />
     </div>
     <CampoInterruptor
       :model-value="filtros.sinFactura"

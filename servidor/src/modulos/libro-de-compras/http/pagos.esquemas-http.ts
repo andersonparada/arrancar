@@ -3,6 +3,7 @@ import {
   FORMAS_DE_ACLARAR,
   FORMAS_DE_PAGO,
   MEDIOS_DEL_TERCERO,
+  ORIGENES_DEL_EFECTIVO,
   TRATOS_DE_LA_RETENCION,
 } from '../dominio/pago-de-documento.js';
 
@@ -13,6 +14,7 @@ const delMovimiento = {
   movimientoBancarioId: opcional(z.uuid()),
   medioDelTercero: opcional(z.enum(MEDIOS_DEL_TERCERO)),
   observacion: opcional(z.string().trim().max(300)),
+  origenDelEfectivo: opcional(z.enum(ORIGENES_DEL_EFECTIVO)),
 };
 
 /** Lo que se contesta de un pago; el monto lo calcula el servidor. */
@@ -41,6 +43,8 @@ export const esquemaRespuestaDelDinero = z.discriminatedUnion('respuesta', [
 export const esquemaOpcionesDePago = z.object({
   sentido: z.enum(['pago', 'devolucion']).default('pago'),
   buscar: z.string().trim().max(100).optional(),
+  /** El día del pago, para saber si la empresa ya llevaba dinero guardado; hoy si falta. */
+  fecha: z.iso.date().optional(),
 });
 
 export const esquemaParamsDePago = z.object({ pagoId: z.uuid() });
@@ -53,7 +57,12 @@ export const esquemaAclarar = z.strictObject({
   ...delMovimiento,
 });
 
-export const esquemaCorregir = z.strictObject({ datos: esquemaDatosDelPago, motivo });
+/** `salidaAManoAnulada` solo se pide al corregir un pago cuya salida se anotó a mano. */
+export const esquemaCorregir = z.strictObject({
+  datos: esquemaDatosDelPago,
+  motivo,
+  salidaAManoAnulada: z.boolean().optional(),
+});
 
 export const esquemaQuitar = z.strictObject({ motivo });
 

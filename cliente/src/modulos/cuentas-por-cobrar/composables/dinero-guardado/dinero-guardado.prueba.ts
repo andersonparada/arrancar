@@ -188,6 +188,13 @@ describe('compra con factura pagada con el dinero guardado (§20 A-4 y §30)', (
     expect(ayudaDelMotivoDeOtra(conDeudas)).not.toContain('Pago de la factura');
   });
 
+  it('con «Compras ya pagadas» la salida nace de la factura y no se anota a mano', () => {
+    const pagadas = { conLibroDeCompras: true, conComprasPagadas: true };
+
+    expect(ayudaDelGasto(pagadas)).toContain('la salida queda anotada sola');
+    expect(ayudaDelMotivoDeOtra(pagadas)).toBe('Si es el pago de una factura, anótelo en la factura.');
+  });
+
   it('sin dónde registrar facturas no se habla de ellas', () => {
     expect(ayudaDelGasto({})).not.toContain('factura');
     expect(ayudaDelMotivoDeOtra({})).toBeUndefined();
@@ -199,9 +206,11 @@ describe('compra con factura pagada con el dinero guardado (§20 A-4 y §30)', (
   });
 
   it('la pregunta del faltante no deja fuera el gasto con factura', () => {
-    expect(textoAntesDeFaltante(false)).toContain('tenga o no factura');
-    expect(textoAntesDeFaltante(true)).toContain('con el dinero guardado');
-    expect(textoAntesDeFaltante(true)).not.toContain('tenga o no factura');
+    const conDeudas = { conCuentasPorPagar: true };
+    expect(textoAntesDeFaltante()).toContain('tenga o no factura');
+    expect(textoAntesDeFaltante(conDeudas)).toContain('con el dinero guardado');
+    expect(textoAntesDeFaltante(conDeudas)).not.toContain('tenga o no factura');
+    expect(textoAntesDeFaltante({ conComprasPagadas: true })).toContain('pagada en efectivo');
   });
 });
 

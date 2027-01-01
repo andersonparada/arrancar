@@ -9,7 +9,7 @@ import OpcionesDeRadio from '../pagos/OpcionesDeRadio.vue';
 /** «¿Ya se pagó?» en «Completar»: una vez para las marcadas; cada fila se puede cambiar después. */
 const props = defineProps<{ cantidad: number; errores: Record<string, string> }>();
 const pago = defineModel<EdicionDePago>({ required: true });
-const opciones = usarOpcionesDePago(true, 'pago');
+const opciones = usarOpcionesDePago(true, { sentido: 'pago', fecha: () => pago.value.fecha });
 const respuestas = [
   { valor: 'pagada' as const, texto: textos.yaSePago },
   { valor: 'pendiente' as const, texto: textos.todaviaNo, ayuda: textos.todaviaNoAyuda },

@@ -15,6 +15,7 @@ import {
 import {
   RECURSO_DE_AJUSTES,
   RECURSO_DE_DEPOSITOS,
+  RECURSO_DE_ENTRADAS,
   RECURSO_DE_SALIDAS,
 } from '../../../dominio/hechos/reglas/dinero-guardado.js';
 import { RECURSO_DE_DOCUMENTOS_DE_VENTA } from '../../../dominio/hechos/reglas/ventas-del-libro.js';
@@ -35,6 +36,7 @@ const ALTAS: Record<string, readonly string[]> = {
   [RECURSO_DE_DOCUMENTOS_DE_VENTA]: ['libro-de-ventas.documento_registrado'],
   [RECURSO_DE_DEPOSITOS]: ['cuentas-por-cobrar.deposito_de_efectivo_registrado'],
   [RECURSO_DE_SALIDAS]: ['cuentas-por-cobrar.salida_de_valores_registrada'],
+  [RECURSO_DE_ENTRADAS]: ['cuentas-por-cobrar.entrada_de_valores_registrada'],
   [RECURSO_DE_AJUSTES]: ['cuentas-por-cobrar.ajuste_de_conteo_registrado'],
 };
 

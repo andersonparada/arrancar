@@ -8,6 +8,7 @@ export type SentidoDelPago = 'pago' | 'devolucion';
 export type TratoDeLaRetencion = 'absorbida' | 'por_cobrar';
 export type MedioDelTercero = 'banco' | 'efectivo';
 export type ImpuestoRetenido = 'iva' | 'isr';
+export type OrigenDelEfectivo = 'guardado' | 'turno';
 
 /** Lo que se contesta de un pago; el monto lo calcula el servidor. */
 export interface DatosDelPago {
@@ -17,6 +18,8 @@ export interface DatosDelPago {
   tratoDeLaRetencion: TratoDeLaRetencion | null;
   movimientoBancarioId: string | null;
   medioDelTercero: MedioDelTercero | null;
+  /** Solo se pregunta si la empresa lleva dinero guardado y además cajas con turno. */
+  origenDelEfectivo?: OrigenDelEfectivo | null;
   observacion: string | null;
 }
 
@@ -51,6 +54,10 @@ export interface PagoDeCompra {
   movimientoBancarioId: string | null;
   sinBancarizar: boolean;
   conDineroGuardado: boolean;
+  /** La salida o la entrada la hizo el sistema; sin ella, con `conDineroGuardado`, se anotó a mano. */
+  conMovimientoGuardado: boolean;
+  /** El movimiento enlazado, si quien consulta puede ver Bancos. */
+  movimiento?: MovimientoDisponible;
   observacion: string | null;
 }
 
@@ -80,6 +87,8 @@ export interface OpcionesDePago {
   hayMas: boolean;
   /** Bancos está activo, pero el usuario no puede ver sus movimientos. */
   sinAccesoAlBanco: boolean;
+  /** Para el efectivo: si la empresa lleva dinero guardado, si además tiene turnos y si este usuario puede sacarlo. */
+  dineroGuardado: { lleva: boolean; conCajas: boolean; puedeSacar: boolean };
 }
 
 export interface CompraPagada {
@@ -141,16 +150,16 @@ export class ApiPagos {
     return this.http.crear<Anotado>(`${PAGOS}/${pagoId}/aclarar`, datos);
   }
 
-  corregir(pagoId: string, datos: DatosDelPago, motivo: string) {
-    return this.http.crear<Anotado>(`${PAGOS}/${pagoId}/corregir`, { datos, motivo });
+  corregir(pagoId: string, cuerpo: { datos: DatosDelPago; motivo: string; salidaAManoAnulada?: true }) {
+    return this.http.crear<Anotado>(`${PAGOS}/${pagoId}/corregir`, cuerpo);
   }
 
   quitar(pagoId: string, motivo: string) {
     return this.http.crear<{ avisos: string[] }>(`${PAGOS}/${pagoId}/quitar`, { motivo });
   }
 
-  opciones(sentido: SentidoDelPago, buscar = '') {
-    const consulta = { sentido, buscar: buscar || undefined };
+  opciones(sentido: SentidoDelPago, buscar = '', fecha = '') {
+    const consulta = { sentido, buscar: buscar || undefined, fecha: fecha || undefined };
     return this.http.obtener<OpcionesDePago>('/libro-de-compras/opciones-de-pago', consulta);
   }
 

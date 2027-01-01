@@ -5,6 +5,7 @@ import type { FormaDeAclarar } from '../../../dominio/pago-de-documento.js';
 import type { DatosDelPago } from '../../../dominio/solicitud-de-pago.js';
 import type { RepositorioDePagos } from '../../puertos/puertos-de-pagos.js';
 import type { AnotadorDePagos, PagoAnotado } from './anotador-de-pagos.js';
+import type { EfectivoDelPago } from './efectivo-del-pago.js';
 import { exigirMotivo, pagoVigenteBloqueado } from './pago-vigente.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 
@@ -13,6 +14,7 @@ interface Dependencias {
   pagos: RepositorioDePagos;
   anotador: AnotadorDePagos;
   auditoria: Auditoria;
+  efectivo: EfectivoDelPago;
 }
 
 export interface PeticionDeAclarar {
@@ -29,12 +31,13 @@ export class AclararPago {
 
   /** @throws PagoNoAclarable, FaltaElMotivoDelPago. */
   ejecutar(operador: Operador, peticion: PeticionDeAclarar): Promise<PagoAnotado> {
-    const { unidadDeTrabajo, pagos, anotador, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, pagos, anotador, auditoria, efectivo } = this.dependencias;
     const porElContador = peticion.forma === 'contador';
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const motivo = porElContador ? exigirMotivo(peticion.motivo) : (peticion.motivo ?? 'Aclarado');
       const original = await pagoVigenteBloqueado(pagos, peticion.pagoId);
       if (original.forma !== 'por_aclarar') throw new PagoNoAclarable();
+      if (peticion.forma === 'efectivo') await efectivo.tomarTurno(operador);
       await pagos.anular(original.id, { anuladoPor: operador.usuarioId, motivo });
       const rastro = { recurso: 'libro-de-compras.pagos', registroId: original.id, anterior: original, motivo };
       await auditoria.registrar({ ...rastro, accion: 'corregir' });

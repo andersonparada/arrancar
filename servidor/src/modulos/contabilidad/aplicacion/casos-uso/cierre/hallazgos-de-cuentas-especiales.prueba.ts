@@ -87,15 +87,16 @@ describe('la cuenta sin enlace que quedó con saldo (H6)', () => {
 });
 
 describe('las salidas del dinero guardado por clasificar', () => {
-  const motivo = (comprasPagadas: boolean) => {
+  const motivo = (comprasPagadas: boolean, saldo = 112_000) => {
     const datos = { especiales: { ...especiales, porRegularizar: null, salidasPorClasificar: 's' }, viejas: [] };
-    const libroDe = { ...datos, mayor: new Map([['s', 112_000]]), etiquetas, comprasPagadas };
+    const libroDe = { ...datos, mayor: new Map([['s', saldo]]), etiquetas, comprasPagadas };
     return hallazgosDeCuentasEspeciales(libroDe)[0]!.mensaje;
   };
 
   it('con las compras ya pagadas no mandan a pasarlas a Proveedores', () => {
     expect(motivo(false)).toContain('va contra Proveedores');
-    expect(motivo(true)).toContain('se salda solo con el pago');
+    expect(motivo(true)).toContain('falta clasificar. No lo pase a Proveedores.');
     expect(motivo(true)).not.toContain('contra Proveedores');
+    expect(motivo(true, -112_000)).toContain('pago de factura sin su salida del dinero guardado');
   });
 });

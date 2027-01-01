@@ -2,10 +2,9 @@
  * CXC-DG-G: quien saca el dinero guardado toma primero su candado y después el de contabilizar. Planilla pide el primero
  * antes de publicar a Contabilidad; al revés, una salida y un pago a la vez se trababan (`40P01`).
  */
-import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { configuracion } from '../configuracion.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
+import { cruzarConUnaSalida } from './soporte/candado-del-guardado.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { iniciarContabilidadDeVentas } from './soporte/contabilidad-de-ventas.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -48,46 +47,7 @@ const anticipo = () =>
     ...{ constancia: 'firma', delDineroGuardado: true },
   });
 const ok = (respuesta: Respuesta) => expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBeLessThan(300);
-
-/** Cuántas transacciones esperan el candado del dinero guardado de la empresa. */
-async function esperandoElDinero(): Promise<number> {
-  const [fila] = await comoPropietario<{ n: number }>(
-    `select count(*)::int as n from pg_locks l
-       join pg_database d on d.oid = l.database and d.datname = current_database()
-      where l.locktype = 'advisory' and not l.granted
-        and ((l.classid::bigint << 32) | l.objid::bigint)
-          = hashtextextended('cuentas-por-cobrar.dinero-guardado:' || $1::text, 0)`,
-    [e.cuenta.empresaId],
-  );
-  return fila!.n;
-}
-
-/**
- * Hace de salida a medias: tiene el candado del dinero y después quiere el de contabilizar. La operación de Planilla
- * debe estar esperando el primero sin tener el segundo.
- */
-async function cruzarCon(operacion: () => Promise<Respuesta>): Promise<void> {
-  const salida = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
-  await salida.connect();
-  try {
-    await salida.query('begin');
-    await salida.query(`select pg_advisory_xact_lock(hashtextextended($1::text, 0))`, [
-      `cuentas-por-cobrar.dinero-guardado:${e.cuenta.empresaId}`,
-    ]);
-    const enCurso = operacion().then((respuesta) => respuesta);
-    await expect.poll(esperandoElDinero, { timeout: 10_000 }).toBe(1);
-    const contabilizar = await salida.query<{ libre: boolean }>(
-      `select pg_try_advisory_xact_lock(hashtextextended($1::text, 0)) as libre`,
-      [`contabilidad.contabilizar:${e.cuenta.empresaId}`],
-    );
-    await salida.query('commit');
-
-    expect(contabilizar.rows[0]!.libre).toBe(true);
-    ok(await enCurso);
-  } finally {
-    await salida.end();
-  }
-}
+const cruzarCon = (operacion: () => Promise<Respuesta>) => cruzarConUnaSalida(e.cuenta.empresaId, operacion);
 
 beforeAll(async () => {
   e = await prepararPagoConLoGuardado(entorno, {
