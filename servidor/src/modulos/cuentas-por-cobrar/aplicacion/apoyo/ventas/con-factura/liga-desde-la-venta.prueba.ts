@@ -26,10 +26,10 @@ const conCombo = {
   ],
 } as unknown as VentaLigada;
 
-const armar = (visibles: string[]) => {
+const armar = (visibles: string[], venta: VentaLigada = conCombo) => {
   const facturas: FacturaDeUnaVenta[] = [];
   const liga = new LigaDesdeLaVenta({
-    prepararLiga: { ejecutar: async () => ({ ventas: [conCombo], cargoIds: [], serviciosSinCobrar: false }) },
+    prepararLiga: { ejecutar: async () => ({ ventas: [venta], cargoIds: [], serviciosSinCobrar: false }) },
     facturas: {
       registrar: async (_operador: Operador, factura: FacturaDeUnaVenta) => {
         facturas.push(factura);
@@ -50,6 +50,14 @@ describe('ligar desde «Venta con factura»', () => {
     await liga.ligar({} as Operador, pedido);
 
     expect(facturas[0]!.lineas).toMatchObject([{ conceptoDeIngresoId: 'maiz', totalCentavos: 11_200 }]);
+  });
+
+  it('no registra renglones que no sumen la factura', async () => {
+    const descuadrada = { ...conCombo, lineas: [linea('articulo', 22_400, 'maiz')] } as unknown as VentaLigada;
+    const { liga, facturas } = armar(['v1'], descuadrada);
+
+    await expect(liga.ligar({} as Operador, pedido)).rejects.toMatchObject({ codigo: 'venta_no_se_puede_ligar' });
+    expect(facturas).toEqual([]);
   });
 
   it('dice si quien factura puede abrir la venta ligada', async () => {

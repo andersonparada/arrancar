@@ -69,15 +69,14 @@ function peticionDe(factura: FacturaPorLigar): PeticionDeLiga {
   };
 }
 
-/** La factura debe sumar lo vendido; la del día puede no cuadrar, con su motivo, y lo distinto va al renglón mayor. */
-function renglonesDe(factura: FacturaPorLigar, { ventas, delDia }: LigaPreparada): FacturaDeUnaVenta['lineas'] {
-  const total = ventas.reduce((suma, venta) => suma + venta.totalCentavos, 0);
-  const diferencia = aCentavos(factura.total) - total;
-  const lineas = lineasDe(ventas);
+/** La diferencia de la factura del día, que pide su motivo, va al renglón mayor. */
+function conLaDiferencia(
+  lineas: FacturaDeUnaVenta['lineas'],
+  diferencia: number,
+  motivo: string | null | undefined,
+): FacturaDeUnaVenta['lineas'] {
   if (diferencia === 0) return lineas;
-  if (!delDia?.motivo) {
-    throw new VentaNoSePuedeLigar('El total de la factura no es la suma de las ventas elegidas.');
-  }
+  if (!motivo) throw new VentaNoSePuedeLigar('El total de la factura no es la suma de las ventas elegidas.');
   const mayor = [...lineas].sort((a, b) => b.totalCentavos - a.totalCentavos)[0]!;
   if (mayor.totalCentavos + diferencia <= 0) {
     throw new VentaNoSePuedeLigar('La diferencia es muy grande: registre la factura desde el Libro de ventas.');
@@ -85,6 +84,17 @@ function renglonesDe(factura: FacturaPorLigar, { ventas, delDia }: LigaPreparada
   return lineas.map((linea) =>
     linea === mayor ? { ...linea, totalCentavos: linea.totalCentavos + diferencia } : linea,
   );
+}
+
+/** La factura debe sumar lo vendido; al Libro nunca llegan renglones que sumen otra cosa que su total. */
+function renglonesDe(factura: FacturaPorLigar, { ventas, delDia }: LigaPreparada): FacturaDeUnaVenta['lineas'] {
+  const total = aCentavos(factura.total);
+  const vendido = ventas.reduce((suma, venta) => suma + venta.totalCentavos, 0);
+  const lineas = conLaDiferencia(lineasDe(ventas), total - vendido, delDia?.motivo);
+  if (lineas.reduce((suma, linea) => suma + linea.totalCentavos, 0) !== total) {
+    throw new VentaNoSePuedeLigar('Lo vendido por línea no suma la factura: regístrela desde el Libro de ventas.');
+  }
+  return lineas;
 }
 
 function facturaDeLoAnotado(factura: FacturaPorLigar, preparada: LigaPreparada): FacturaDeUnaVenta {

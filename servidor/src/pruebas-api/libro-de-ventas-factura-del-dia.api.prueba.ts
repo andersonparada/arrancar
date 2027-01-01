@@ -8,8 +8,9 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { RUTA_DOCUMENTOS_DE_VENTA as LIBRO } from './soporte/escenario-de-ventas.js';
 import { devolver, pedidoDeDevolucion } from './ventas-con-devolucion.soporte.js';
+import { crearProducto, type EscenarioConDescarga } from './ventas-con-descarga.soporte.js';
 import { conFactura, REGISTRAR_CON_FACTURA } from './ventas-con-factura.soporte.js';
-import { anularFactura, sofiaEnOtraCaja } from './ventas-ligadas.soporte.js';
+import { anularFactura, conceptoDelMaiz, sofiaEnOtraCaja } from './ventas-ligadas.soporte.js';
 import {
   copiarVenta,
   prepararFacturaDelDia,
@@ -166,6 +167,70 @@ describe('desde «Venta con factura»', () => {
     expect(sinMotivo.estado).toBeGreaterThanOrEqual(400);
     expect(ligada.estado, JSON.stringify(ligada.cuerpo)).toBe(201);
     expect(await regularizacionDe(ventas[1]!.id)).toMatchObject({ diferencia: '1.00', monto: '20.00' });
+  });
+});
+
+/** Dos combos de Q20.00 (tres componentes, para que haya centavos que repartir) y vuelve uno: quedan Q20.00. */
+async function dosCombosYVuelveUno(comboId: string) {
+  const venta = await e.venta('20.00', {
+    lineas: [{ productoId: comboId, cantidad: '2' }],
+    pagos: [{ medioId: e.medios.efectivo, monto: '40.00' }],
+  });
+  const devolucion = await devolver(
+    e,
+    venta.id,
+    pedidoDeDevolucion([{ lineaId: venta.lineas[0]!.id, cantidad: '1' }], {
+      ...{ medioId: e.medios.efectivo, recibidoPor: 'Juan Pérez', quien: e.dueno },
+    }),
+  );
+  expect(devolucion.estado, JSON.stringify(devolucion.cuerpo)).toBe(201);
+  return venta;
+}
+
+async function crearCombo(): Promise<string> {
+  const conceptoDeIngresoId = await conceptoDelMaiz(e);
+  const escenario = e as unknown as EscenarioConDescarga;
+  const datos = { tipo: 'bien_sin_existencia', fueraDeBodega: true, precio: '7.00', conceptoDeIngresoId };
+  const componentes = [];
+  for (let n = 0; n < 3; n += 1) {
+    componentes.push({ productoId: await crearProducto(escenario, datos), cantidad: '1' });
+  }
+  return crearProducto(escenario, { tipo: 'combo', precio: '20.00', componentes });
+}
+
+const enElLibro = async (ventaId: string) => {
+  const [fila] = await comoPropietario<{ total: string; diferencia: string }>(
+    `select d.total::text as total, r.diferencia
+     from cuentas_por_cobrar.regularizacion_ventas rv
+     join cuentas_por_cobrar.regularizaciones r on r.id = rv.regularizacion_id
+     join libro_de_ventas.documentos d on d.id = r.documento_de_libro_id
+     where rv.venta_id = $1 and rv.vigente`,
+    [ventaId],
+  );
+  return fila;
+};
+
+describe('un combo devuelto en parte', () => {
+  it('desde «Venta con factura» llega al Libro por su neto, sin motivo y con motivo', async () => {
+    await apartar();
+    const comboId = await crearCombo();
+    const registrar = async (total: string, cambios: Record<string, unknown> = {}) => {
+      const venta = await dosCombosYVuelveUno(comboId);
+      const respuesta = await e.dueno.post(
+        REGISTRAR_CON_FACTURA,
+        conFactura(e, {
+          ...{ tipoDte: 'FPEQ', clienteId: e.sinNit, total, condicion: 'contado', lineas: [] },
+          ...{ ventasAnotadas: [venta.id], facturaDelDia: true, ...cambios },
+        }),
+      );
+      expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+      return enElLibro(venta.id);
+    };
+    const motivo = { motivoDeLaFacturaDelDia: 'Falta anotar una venta' };
+
+    expect(await registrar('20.00')).toEqual({ total: '20.00', diferencia: '0.00' });
+    expect(await registrar('20.00', motivo)).toEqual({ total: '20.00', diferencia: '0.00' });
+    expect(await registrar('21.00', motivo)).toEqual({ total: '21.00', diferencia: '1.00' });
   });
 });
 
