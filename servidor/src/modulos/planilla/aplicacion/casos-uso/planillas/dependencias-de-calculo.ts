@@ -14,6 +14,7 @@ import type { DiasComunesEnDescanso } from '../../dias-comunes-en-descanso.js';
 import type { PendientesDeDestajo } from '../../pendientes-de-destajo.js';
 import type { RecargosEnDiaComun } from '../../recargos-en-dia-comun.js';
 import type { PrestacionesDeMas } from '../../prestaciones-de-mas.js';
+import type { LectorDeComisionesGuardadas } from '../../puertos/puertos-de-comisiones.js';
 import type { RepartidorDeCostos } from '../../repartidor-de-costos.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { DiasAlAprobar } from '../../puertos/puertos-de-dias-al-aprobar.js';
@@ -67,6 +68,8 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
     'bloquearPersonas' | 'exigirAlDia' | 'exigirNadieLoResto' | 'avisosAlAnular' | 'topeDeLaPrestacion'
   >;
   prestacionesDeMas: Pick<PrestacionesDeMas, 'de'>;
+  /** Que el asueto de una comisión no se pague dos veces ni se quede sin pagar (PL-COM-d). */
+  comisionesGuardadas: Pick<LectorDeComisionesGuardadas, 'conComisionesCambiadas' | 'asuetosDeLaPlanilla'>;
   /** Las jornadas de cuadrilla que la planilla todavía no paga (PL-CU). */
   jornadas: JornadasAlAprobar;
   /** Lo que los días de cuadrilla todavía deben (PL-DIA). */

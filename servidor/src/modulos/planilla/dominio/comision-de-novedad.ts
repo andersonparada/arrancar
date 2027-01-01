@@ -15,6 +15,11 @@ export interface DetalleDeComision {
   netaPorContrato: boolean;
   /** `AAAA-MM`. */
   ganadaEn: string | null;
+  /** Los días en que se ganó (PL-COM-d): las anotaciones viejas no los traen y valen por su mes. */
+  ganadaDesde?: string | null;
+  ganadaHasta?: string | null;
+  /** Los días trabajados en ese tiempo, de quien no los anota: de ellos sale su asueto. */
+  diasTrabajados?: string | null;
   por: (typeof COMISION_POR)[number];
 }
 
@@ -43,6 +48,36 @@ function neta({ bruta, devoluciones, netaPorContrato }: DetalleDeComision): numb
   return ganado - devuelto;
 }
 
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const DIAS = /^\d{1,3}(\.\d{1,2})?$/;
+
+/** Los días del período en que se ganó; con un solo mes, los de ese mes. */
+function diasDelTiempoGanado({ ganadaDesde, ganadaHasta }: DetalleDeComision): number {
+  if (!ganadaDesde || !ganadaHasta) return 31;
+  return (Date.parse(ganadaHasta) - Date.parse(ganadaDesde)) / 86_400_000 + 1;
+}
+
+const esFecha = (texto: string | null | undefined): boolean =>
+  Boolean(texto) && FECHA.test(texto!) && !Number.isNaN(Date.parse(texto!));
+
+/** @throws NovedadInvalida si solo dice un extremo, no son fechas o van al revés. */
+function exigirFechasDeLoGanado({ ganadaDesde: desde, ganadaHasta: hasta }: DetalleDeComision): void {
+  if (!desde && !hasta) return;
+  if (!esFecha(desde) || !esFecha(hasta) || desde! > hasta!) {
+    throw new NovedadInvalida('Escriba desde y hasta qué día se ganó la comisión.');
+  }
+}
+
+/** @throws NovedadInvalida si los días en que se ganó o los trabajados no se entienden. */
+function exigirCuandoSeGano(detalle: DetalleDeComision): void {
+  exigirFechasDeLoGanado(detalle);
+  const dias = detalle.diasTrabajados;
+  if (!dias) return;
+  if (!DIAS.test(dias) || Number(dias) <= 0 || Number(dias) > diasDelTiempoGanado(detalle)) {
+    throw new NovedadInvalida('Los días trabajados deben ser más de cero y no pasar de los días en que se ganó.');
+  }
+}
+
 /**
  * La novedad con su monto ya calculado cuando trae el detalle de una comisión; sin detalle, tal cual.
  * @throws NovedadInvalida si el detalle no cumple o no es un monto.
@@ -54,6 +89,7 @@ export function conMontoDeLaComision(datos: DatosDeNovedad): DatosDeNovedad {
   if (detalle.ganadaEn !== null && !MES.test(detalle.ganadaEn)) {
     throw new NovedadInvalida('Escriba el mes en que se ganó la comisión (AAAA-MM).');
   }
+  exigirCuandoSeGano(detalle);
   const bruta = deCentavos(centavos(detalle.bruta, 'Comisión antes de devoluciones'));
   const devoluciones = deCentavos(centavos(detalle.devoluciones, 'Devoluciones'));
   return { ...datos, monto: deCentavos(neta(detalle)), comision: { ...detalle, bruta, devoluciones } };

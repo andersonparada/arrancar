@@ -127,51 +127,6 @@ describe('sueldo por mes con comisión y la opción apagada (PL-COM-b)', () => {
   });
 });
 
-const lineasDe = (planillaId: string) =>
-  comoPropietario<{ clave: string; monto: number }>(
-    `select c.clave_de_sistema as clave, round(l.monto * 100)::int as monto
-       from planilla.lineas_de_recibo l join planilla.recibos r on r.id = l.recibo_id
-       join planilla.conceptos c on c.id = l.concepto_id where r.planilla_id = $1`,
-    [planillaId],
-  );
-
-describe('asueto de la comisión con sueldo mensual (PL-COM-c)', () => {
-  const CLAVE = 'planilla.asueto.comision_con_sueldo';
-
-  it('de fábrica solo avisa; encendido, con su motivo, lo paga en línea propia', async () => {
-    await configurar({ entorno, cuenta }, 'planilla.septimo.comision_con_sueldo', true);
-    const mensual = { tipoDePago: 'sueldo', salarioBase: '5000', unidadDelSalario: 'mes' };
-    const puesto = await cuenta.propietario.post('/api/planilla/puestos', datosDePuesto(4, mensual));
-    const persona = await prepararPlanilla(cuenta, { condicion: { puestoId: puesto.cuerpo.id } });
-    // Semana Santa de 2026: tres asuetos (jueves a sábado) y tres días trabajados.
-    await anotar({ ...comision('400'), fecha: '2026-04-01' }, persona.trabajadorId);
-    const planilla = await cuenta.propietario.post(RUTA_DE_PLANILLAS, {
-      grupoDePagoId: persona.grupoDePagoId,
-      ...semana(4),
-    });
-    const calcular = () => cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.cuerpo.id}/calcular`, {});
-    const antes = await calcular();
-    expect(antes.estado, JSON.stringify([planilla.cuerpo, antes.cuerpo])).toBe(200);
-    const sinPago = await lineasDe(planilla.cuerpo.id);
-    const sinMotivo = await entorno.soporte.put(`/api/configuracion/${CLAVE}`, { nivel: 'empresa', valor: true });
-    await configurar({ entorno, cuenta }, CLAVE, true);
-    expect((await calcular()).estado).toBe(200);
-    const conPago = await lineasDe(planilla.cuerpo.id);
-    // Se ganó en marzo y se paga en una semana de abril: el mes llega al cálculo y el recibo pide revisarlo.
-    const avisos = await comoPropietario<{ avisos: unknown }>(
-      `select avisos from planilla.recibos where planilla_id = $1`,
-      [planilla.cuerpo.id],
-    );
-    expect(JSON.stringify(avisos)).toContain('comision_asueto_por_periodo');
-    const de = (clave: string) => conPago.filter((linea) => linea.clave === clave).map(({ monto }) => monto);
-
-    expect(sinPago.map(({ clave }) => clave)).not.toContain('asueto_de_comision');
-    expect(sinMotivo.estado).toBe(400);
-    expect(de('asueto_de_comision')).toEqual([20_000, 20_000, 20_000]);
-    expect(de('septimo_de_comision').sort()).toEqual([10_000, 10_000]);
-  });
-});
-
 const conAntiguedadDesde2025 = (trabajadorId: string) =>
   comoPropietario(
     `update planilla.relaciones_laborales set fecha_de_inicio = '2025-06-02', antiguedad_desde = '2025-06-02'

@@ -23,12 +23,12 @@ const edicion = defineModel<EdicionDeAprobacion>({ required: true });
     <CampoTexto
       v-if="pedidos.comision"
       v-model="edicion.motivoComision"
-      etiqueta="Por qué aprueba con comisiones sin la historia completa"
+      etiqueta="Por qué aprueba con comisiones por confirmar"
       multilinea
       requerido
       :longitud-maxima="300"
       :error="errores.motivoComision"
-      ayuda="Mínimo 10 letras. Falta lo ganado antes de entrar al sistema y el promedio es provisional. Si lo tiene, cárguelo en sus saldos iniciales y vuelva a calcular."
+      ayuda="Mínimo 10 letras. Falta historia para su promedio o el asueto se repartió entre pocos días anotados. Mire los avisos del recibo; si completa los datos, vuelva a calcular."
     />
     <CampoTexto
       v-if="pedidos.datosIncompletos"

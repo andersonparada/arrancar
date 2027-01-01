@@ -2,7 +2,7 @@ import type { Recibo } from '../../servicios/planillas.api';
 import type { AvisoDeRecibo, LineaDeRecibo } from '../../servicios/planillas.tipos';
 import { notaDelSeptimo, TEXTOS_DEL_SEPTIMO, textoDelSeptimo } from '../faltas/septimo-con-falta';
 import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-saldo-ajustado';
-import { TEXTOS_DE_AVISOS_DE_COMISION } from './avisos-de-comision';
+import { TEXTOS_DE_AVISOS_DE_COMISION, textoDeLaComision } from './avisos-de-comision';
 import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
 import { textoDeLaCuota, textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
 import { textoDeLoQueFalta } from './avisos-de-datos-incompletos';
@@ -136,7 +136,7 @@ const textoConExpediente = (codigo: string, { expediente }: Pick<AvisoDeRecibo, 
 
 /** Los avisos que dicen la fecha: la del asueto o el primer día de incapacidad, y la de la falta que quita el séptimo. */
 const textoConFecha = (codigo: string, aviso: { detalle?: string | null; monto?: string | undefined }) =>
-  textoDelDescanso(codigo, aviso) ?? textoDelSeptimo(codigo, aviso);
+  textoDelDescanso(codigo, aviso) ?? textoDelSeptimo(codigo, aviso) ?? textoDeLaComision(codigo, aviso.detalle);
 
 /** El texto que depende de los datos del aviso: la cuota que paga la empresa, el faltante de la cuota del mes o un saldo; `null` si rige el general. */
 function textoPropio(

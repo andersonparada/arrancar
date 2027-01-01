@@ -16,6 +16,7 @@ import {
   type DerivadosDeLaLiquidacion,
   type FilaDeRelacion,
 } from './fuentes-de-las-relaciones.drizzle.js';
+import { cuandoSeGano } from './novedades-de-calculo.drizzle.js';
 import { novedades } from './novedades.tablas.js';
 import { lista } from './pendientes-para-finiquito.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
@@ -85,6 +86,7 @@ const novedadDeFiniquito = (fila: typeof novedades.$inferSelect): NovedadDeFiniq
   cantidad: null,
   monto: fila.monto,
   periodoDePrestacion: fila.periodoDePrestacion,
+  ...cuandoSeGano(fila),
   registradaPor: fila.creadoPor,
 });
 

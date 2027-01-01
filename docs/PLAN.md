@@ -9353,3 +9353,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lista puesta y solo los pesos por escribir, y su ficha, en celular, computadora y modo oscuro. La propuesta ofrece como
   «otro producto» solo lo que tiene precio en Ventas. Sin migraciones, permisos ni rutas nuevas. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.3.
+- **31/12/2026. Planilla PL-COM-d (asueto de la comisión).** El asueto sale de los días en que se ganó la comisión, aunque
+  se pague después (la de una semana paga el de la siguiente), entre los días trabajados y menos lo ya pagado; el finiquito
+  lo incluye y las vacaciones «con su sueldo» se impiden también por horas extra. Migración Planilla `0236`. Queda el
+  complemento de vacaciones. Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md`, «PL-COM-d: cómo quedó».

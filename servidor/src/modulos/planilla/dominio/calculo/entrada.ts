@@ -11,6 +11,7 @@ import type { ClaseDeDescuento, FormaDeDescuento, MedidaEnLaLiquidacion } from '
 import type { ActividadDeSalarioMinimo } from '../salario-minimo.js';
 import type { YaPagado } from './ya-pagado.js';
 import type { Fraccion } from './fraccion.js';
+import type { HistoriaDeComisiones } from './periodo-ganado.js';
 
 /**
  * Todo lo que el motor necesita para calcular un recibo, ya leído y puesto en datos planos (el dominio no consulta
@@ -92,6 +93,11 @@ export interface NovedadDeCalculo {
   actividadesDeLabor?: readonly (ActividadDeSalarioMinimo | null)[];
   /** De una comisión: el mes (`AAAA-MM`) en que se ganó. */
   ganadaEn?: string | null;
+  /** De una comisión: los días en que se ganó (PL-COM-d). */
+  ganadaDesde?: string | null;
+  ganadaHasta?: string | null;
+  /** De una comisión: los días trabajados que se declararon para sacar su asueto. */
+  diasTrabajados?: string | null;
   /** Con un monto de aguinaldo o Bono 14: el primer día del período que paga. */
   periodoDePrestacion?: string | null;
 }
@@ -307,4 +313,6 @@ export interface EntradaDeCalculo {
    * goce (CT art. 134). Un goce «con su sueldo» no está: esos días los paga esta planilla.
    */
   goces?: ReadonlyMap<string, Fraccion>;
+  /** Lo del período en que se ganaron las comisiones (PL-COM-d); sin él, solo lo de esta entrada. */
+  historiaDeComisiones?: HistoriaDeComisiones | undefined;
 }

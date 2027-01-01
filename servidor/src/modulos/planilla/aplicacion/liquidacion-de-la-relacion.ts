@@ -7,8 +7,10 @@ import {
   lineaDeNovedadDeMonto,
   reciboDeFiniquito,
 } from '../dominio/calculo/finiquito/recibo-de-finiquito.js';
+import { devengadoDelAsueto } from '../dominio/calculo/finiquito/comisiones-del-finiquito.js';
 import { SEPTIMO_DE_COMISION } from '../dominio/calculo/comision.js';
 import type { DatosDeCuotasDeFiniquito } from '../dominio/calculo/finiquito/cuotas-de-finiquito.js';
+import type { AsuetoDelFiniquito } from './asueto-de-comision-del-finiquito.js';
 import { avisosDeComisionDelFiniquito, comisionesDe } from './comisiones-de-la-liquidacion.js';
 import type { ComputoDeFiniquito, EntradaDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
 import type { DatosDeDescuentosDelFiniquito } from '../dominio/calculo/finiquito/tipos-de-descuentos.js';
@@ -49,6 +51,8 @@ export interface DatosDeLaRelacion {
   descuentos?: DatosDeDescuentosDelFiniquito | undefined;
   /** El mínimo diario de la persona a su fecha de fin: las vacaciones no se pagan por debajo. */
   pisoDeVacaciones?: Fraccion | null;
+  /** El asueto de las comisiones anotadas y lo que hay que decir de él (PL-COM-d). */
+  asueto?: AsuetoDelFiniquito | undefined;
 }
 
 function conceptoDeSistema(catalogo: readonly ConceptoDeCalculo[], clave: string): ConceptoDeCalculo {
@@ -58,7 +62,7 @@ function conceptoDeSistema(catalogo: readonly ConceptoDeCalculo[], clave: string
 }
 
 /** Las líneas de unas novedades de monto. */
-function lineasDeNovedades(
+export function lineasDeNovedades(
   novedades: readonly NovedadDeFiniquito[],
   catalogo: readonly ConceptoDeCalculo[],
 ): LineaCalculada[] {
@@ -155,7 +159,7 @@ export function entradaDeLaRelacion(
   relacion: RelacionPorLiquidar,
   datos: {
     contexto: ContextoDeLaEntrada;
-    propios: Pick<DatosDeLaRelacion, 'historial' | 'novedades' | 'aCuentaDeOtras' | 'pisoDeVacaciones'>;
+    propios: Pick<DatosDeLaRelacion, 'historial' | 'novedades' | 'aCuentaDeOtras' | 'pisoDeVacaciones' | 'asueto'>;
   },
 ) {
   const { contexto, propios } = datos;
@@ -167,7 +171,9 @@ export function entradaDeLaRelacion(
     politica: contexto.politica,
     cifras: contexto.cifras,
   });
-  const { devengado } = comisionesAnotadas(relacion, { novedades: propios.novedades, contexto });
+  const anotadas = comisionesAnotadas(relacion, { novedades: propios.novedades, contexto });
+  const delAsueto = devengadoDelAsueto(propios.asueto?.lineas ?? [], relacion.relacionId);
+  const devengado = [...anotadas.devengado, ...delAsueto];
   const conLoDelFiniquito = devengado.length === 0 ? entrada : { ...entrada, delFiniquito: devengado };
   const { pisoDeVacaciones } = propios;
   return pisoDeVacaciones ? { ...conLoDelFiniquito, pisoDeVacaciones } : conLoDelFiniquito;
@@ -209,11 +215,15 @@ export function liquidarLaRelacion(
   const novedades = lineasDeNovedades(delRecibo(propios.novedades, relacion.fechaDeFin), contexto.catalogo);
   const recibo = reciboDeFiniquito({
     cuotas: { ...contexto.cuotas, afiliadoIgss: relacion.afiliadoIgss, conceptos: contexto.catalogo },
-    lineas: [...delFiniquito, ...novedades, ...anotadas.sextas],
+    lineas: [...delFiniquito, ...novedades, ...anotadas.sextas, ...(propios.asueto?.lineas ?? [])],
     ...(propios.descuentos && {
       descuentos: { ...propios.descuentos, fechaDeNovedad: fechasDeNovedades(propios.novedades) },
     }),
-    avisos: [...avisos, ...avisosDelRecibo(relacion, { contexto, computos, entrada, anotadas })],
+    avisos: [
+      ...avisos,
+      ...avisosDelRecibo(relacion, { contexto, computos, entrada, anotadas }),
+      ...(propios.asueto?.avisos ?? []),
+    ],
   });
   const periodo = { desde: relacion.fechaDeFin, hasta: relacion.fechaDeFin };
   return { persona: personaDe(relacion, propios.novedades), recibo, computos, periodo };

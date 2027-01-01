@@ -5,6 +5,12 @@ import { avisosDeQuienQuedaFuera, exigirAlguienPorLiquidar, type FueraDelFiniqui
 import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import { leerCifrasDeFiniquito } from './armador-de-finiquito.js';
 import type { Calculados } from './calculados.js';
+import type {
+  DependenciasDelCalculadorDeFiniquito,
+  ReciboDelFiniquitoPorRecalcular,
+} from './dependencias-del-finiquito.js';
+
+export type { DependenciasDelCalculadorDeFiniquito, ReciboDelFiniquitoPorRecalcular };
 import type { ContextoDeLiquidacion, DatosDeLaRelacion } from './liquidacion-de-la-relacion.js';
 import {
   aCuentaDeOtras,
@@ -15,51 +21,17 @@ import {
   novedadesPorRelacion,
   type DatosPorRelacion,
 } from './liquidacion-de-las-relaciones.js';
-import {
-  descontandoLoAnterior,
-  sinSaldosQueSiguen,
-  type ReciboAnterior,
-} from '../dominio/calculo/finiquito/descuentos-ya-tomados.js';
+import { descontandoLoAnterior, sinSaldosQueSiguen } from '../dominio/calculo/finiquito/descuentos-ya-tomados.js';
 import { porTurnos } from './relaciones-por-turnos.js';
-import type { LectorDeConceptosDeCalculo, PlanillaParaLeer } from './puertos/puertos-de-calculo.js';
-import type {
-  LectorDeHistorialDeFiniquito,
-  LectorDeRelacionesPorLiquidar,
-  PoliticasDeFiniquito,
-  RelacionPorLiquidar,
-} from './puertos/puertos-de-finiquito.js';
+import type { PlanillaParaLeer } from './puertos/puertos-de-calculo.js';
+import type { RelacionPorLiquidar } from './puertos/puertos-de-finiquito.js';
 import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../core/compartido/dominio/fecha-local.js';
-import { conPisosDeVacaciones, type FuentesDelPiso } from './pisos-del-finiquito.js';
+import { conPisosDeVacaciones } from './pisos-del-finiquito.js';
 import type { ArmadorDeDescuentosDelFiniquito } from './armador-de-descuentos-del-finiquito.js';
-import type { PoliticasDeDescuentosDelFiniquito } from './puertos/puertos-de-descuentos-del-finiquito.js';
-import type { RepositorioDeDatosPatronales } from './puertos/repositorio-de-datos-patronales.js';
 import { DATOS_PATRONALES_POR_OMISION, empresaDeCalculo } from '../dominio/datos-patronales.js';
 import { recalcularCuotasDeFiniquito } from '../dominio/calculo/finiquito/cuotas-de-finiquito.js';
-import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 import type { ConceptoDeCalculo } from '../dominio/calculo/entrada.js';
 import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
-
-/** El recibo de finiquito que se vuelve a medir: su relación y los otros recibos de la persona en la planilla. */
-export interface ReciboDelFiniquitoPorRecalcular {
-  relacionId: string;
-  calculadaEn: Date | null;
-  anteriores: readonly ReciboAnterior[];
-  /** Las relaciones de los recibos que van después de este. */
-  posteriores: readonly string[];
-}
-
-export interface DependenciasDelCalculadorDeFiniquito extends FuentesDelPiso {
-  relaciones: LectorDeRelacionesPorLiquidar;
-  historial: LectorDeHistorialDeFiniquito;
-  conceptos: LectorDeConceptosDeCalculo;
-  politicas: PoliticasDeFiniquito;
-  datosPatronales: Pick<RepositorioDeDatosPatronales, 'obtener'>;
-  /** Mide los descuentos programados de cada persona (PL-8f). */
-  descuentos: ArmadorDeDescuentosDelFiniquito;
-  politicasDeDescuentos: PoliticasDeDescuentosDelFiniquito;
-  /** El día del cálculo: un embargo notificado hasta ese día se retiene en el finiquito. */
-  reloj: Reloj;
-}
 
 /**
  * Calcula los recibos de una planilla de finiquito (§23.4): lee a quienes terminaron en el rango, deja fuera a quien aún
@@ -95,7 +67,9 @@ export class CalculadorDeFiniquito {
       cuotas: await this.cuotas(planilla.hasta),
     };
     const descuentos = await this.descuentos(operador, planilla, { relaciones: liquidables, catalogo });
-    const propios = await this.propios(planilla, { todas: lista, liquidables, descuentos });
+    const leidos = await this.propios(planilla, { todas: lista, liquidables, descuentos });
+    const porAgregar = { relaciones: liquidables, propios: leidos, catalogo };
+    const propios = await this.dependencias.asuetoDeComision.agregar(operador, planilla, porAgregar);
     return { recibos: liquidarEnOrden(liquidables, { contexto, propios }), sinRecibo };
   }
 

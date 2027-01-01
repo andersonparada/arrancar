@@ -35,6 +35,7 @@ export function usarComision(planilla: Ref<Planilla | null>, listas: Listas, rec
   );
   const puede = computed(() => sesion.puede('planilla.montos.ver') && sesion.puede('planilla.novedades.crear'));
   const porPagar = computed(() => comisionPorPagar(accion.edicion.value));
-  const abrir = () => accion.abrir(comisionNueva(planilla.value?.hasta ?? '', conceptos.value));
+  const periodo = () => ({ desde: planilla.value?.desde ?? '', hasta: planilla.value?.hasta ?? '' });
+  const abrir = () => accion.abrir(comisionNueva(periodo(), conceptos.value));
   return { ...accion, conceptos, personas, puede, porPagar, abrir };
 }

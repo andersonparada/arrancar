@@ -1,5 +1,5 @@
 import { cierreDeDescuentos } from './cierre-de-descuentos.js';
-import { armadorDeEntradas } from './armador-de-entradas.js';
+import { armadorDeEntradas, historiaDeLasComisiones } from './armador-de-entradas.js';
 import { controladorDePlanillas } from './controlador-de-planillas.js';
 import { RepartidorDeCostos } from '../aplicacion/repartidor-de-costos.js';
 import { LecturasDelRepartoDrizzle } from '../infraestructura/persistencia/lecturas-del-reparto.drizzle.js';
@@ -52,6 +52,8 @@ import { RepositorioDeProvisionesDrizzle } from '../infraestructura/persistencia
 import { RepositorioDeRecibosDrizzle } from '../infraestructura/persistencia/repositorio-de-recibos.drizzle.js';
 import { RepositorioGruposDePagoDrizzle } from '../infraestructura/persistencia/repositorio-grupos-de-pago.drizzle.js';
 import { VigenciasDeProvisionesDrizzle } from '../infraestructura/persistencia/repositorio-de-vigencias-de-provisiones.drizzle.js';
+import { AsuetoDeComisionDelFiniquito } from '../aplicacion/asueto-de-comision-del-finiquito.js';
+import { LectorDeComisionesGuardadasDrizzle } from '../infraestructura/persistencia/lector-de-comisiones-guardadas.drizzle.js';
 import { PoliticasContablesEnConfiguracion } from '../infraestructura/politicas-contables-en-configuracion.js';
 import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
 import { PoliticasDeLaPlanillaEnConfiguracion } from '../infraestructura/politicas-de-la-planilla-en-configuracion.js';
@@ -129,6 +131,11 @@ const calculadorDeFiniquito = (conceptos: LectorDeConceptosDeCalculoDrizzle) =>
     descuentos: armadorDeDescuentosDelFiniquito(),
     politicasDeDescuentos: new PoliticasDeDescuentosDelFiniquitoEnConfiguracion(),
     reloj: dependenciasCompartidas().reloj,
+    asuetoDeComision: new AsuetoDeComisionDelFiniquito({
+      historia: historiaDeLasComisiones(),
+      politicas: new PoliticasDeLaPlanillaEnConfiguracion(),
+      grupos: new RepositorioGruposDePagoDrizzle(),
+    }),
   });
 
 /** El cálculo: lee personas, conceptos y la ley y corre el motor puro. */
@@ -172,6 +179,7 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
     planillas,
     grupos,
     consultas: new ConsultasDePlanillasDrizzle(),
+    comisionesGuardadas: new LectorDeComisionesGuardadasDrizzle(),
     ...calculoYReparto(grupos, politicas),
     politicas,
     ...loAnotadoEnDescanso(),
