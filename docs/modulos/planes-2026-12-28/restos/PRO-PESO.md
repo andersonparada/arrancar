@@ -520,15 +520,37 @@ No hay datos que convertir: un lote sin correcciones da las mismas cifras. Los p
 
 | Paso | Contenido | Depende de |
 |---|---|---|
-| D2-0 | Variable del aviso de merma alta | nada; puede unirse ya |
-| D2-1 | Inventarios: clase, salida a costo fijo, orden, anulación, controles de conteo y negativos | |
-| D2-2 | Producción: tablas, permisos, pedir, rechazar, retirar, boleta y auditoría | |
-| D2-3 | Aprobar, dueño, expresión común y consultas | D2-1, D2-2 |
-| D2-4 | Lote hijo, anular lote corregido, poner al día y cierre | D2-3 |
-| D2-5 | Contabilidad: regla, anulación y listas | D2-3 |
-| D2-6 | Reporte «Ajustes y faltantes» y Excel | D2-3 |
+| D2-0 (hecho) | Variable del aviso de merma alta | nada; puede unirse ya |
+| D2-1 (hecho) | Inventarios: clase, salida a costo fijo, orden, anulación, controles de conteo y negativos | |
+| D2-2 (hecho) | Producción: tablas, permisos, pedir, rechazar, retirar, boleta y auditoría | |
+| D2-3 (hecho) | Aprobar, dueño, expresión común y consultas | D2-1, D2-2 |
+| D2-4 (hecho) | Lote hijo, anular lote corregido, poner al día y cierre | D2-3 |
+| D2-5 (hecho) | Contabilidad: regla, anulación y listas | D2-3 |
+| D2-6 (hecho) | Reporte «Ajustes y faltantes» y Excel | D2-3 |
 | D2-7 | Pantallas | D2-3 |
 | D2-8 | Recorrido en el navegador a 390 px y guía | todos |
+
+### 16.1 Hecho: PRO-PESO-A (servidor, D2-0 a D2-6), 2027-01-01
+
+Migraciones: Inventarios `0052`, Producción `0010` y `0011`. Contabilidad, ninguna.
+
+**Decisiones** (donde había duda se tomó la recomendación escrita o lo más estricto):
+- Preguntas 1 y 2 de seguridad: anular un lote ya contado se rechaza, y aprobar la corrección de un lote que uno anotó es «lo propio». Pregunta 3 del contador y 8 del representante: con la recomendación.
+- El evento se llama `produccion.correccion_de_peso_aprobada` (no `peso_corregido`): el nombre anterior parecía una anulación a Contabilidad.
+- «Cómo se comprobó el peso» se pide siempre al pedir, también con boleta; la boleta obligatoria se exige al aprobar (se adjunta después de pedir).
+- Se pide confirmar «fue error de peso» siempre que algún corte baja, sin comparar con la merma normal de la receta.
+- La solicitud manda `articuloId` y la cantidad buena correcta; `productos_de_correccion` guarda además los cortes que solo cambian de costo al aprobar.
+- La ficha solo calcula avisos y `huella` para quien ve todas las bodegas.
+- El reporte mira los permisos de la cuenta de quien pregunta (soporte no ve el grupo).
+
+**Pendiente** (para D2-7, D2-8 o una revisión):
+- Pantallas y listas por clase del cliente (`clases-de-documento.ts`, `clases-ofrecidas.ts`, `etiquetas.ts`), con el contador de pendientes en el menú.
+- No hay permiso `.exportar` propio: el grupo sale en el Excel de Inventarios con `correcciones-de-peso.ver` (O8 pedía además `.exportar`).
+- Aviso J7 de salida ya facturada por faltante; aviso J13 en la guía.
+- La ficha no muestra aún «peso original», número de correcciones ni días transcurridos (O7).
+- Pruebas por agregar: conteos (O2 a O4), mes cerrado de punta a punta, lote hijo, boleta, RLS por empresa y bodega, concurrencia.
+- Opcionales de seguridad P1 a P5 sin hacer.
+- Revisión estricta de D2-1, D2-3 y D2-5, y `seguridad` sobre D2-2 y D2-3.
 
 D2-1 a D2-5 se unen juntos: separados dejarían kardex sin partida. D2-1, D2-3 y D2-5 llevan revisión estricta; `seguridad` revisa D2-2 y D2-3, y el contador, las cifras de D2-5.
 
