@@ -46,7 +46,6 @@ escribieron). Lo marcado «ESCALA» no se programa.
 
 - Factura anulada después de un corte ya pasado: el auxiliar del libro la cuenta como anulada también en ese corte,
   aunque su reversa tenga fecha posterior. Revisar con el contador.
-
 - Cliente: todas las pantallas, y que Cuentas por pagar no ofrezca facturas nuevas con la variable encendida (LC-DP-8).
 - Excel del reporte «Compras ya pagadas» y su permiso `compras-pagadas.exportar`.
 - La vista previa del registro no adelanta el aviso de bancarización ni propone «sin crédito»; tampoco se pide motivo al
