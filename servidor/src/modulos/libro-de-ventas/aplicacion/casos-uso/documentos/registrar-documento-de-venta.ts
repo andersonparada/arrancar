@@ -27,7 +27,7 @@ import { CargadorDeContexto, type DependenciasDelCargador } from './cargador-de-
 import type { LiquidacionDeDocumento } from '../../../dominio/liquidacion/liquidacion-de-documento.js';
 import { enviarAlDestino } from './enviar-al-destino.js';
 import { paraElEvento } from './documento-para-otros-modulos.js';
-import { claveDe, solicitudArmada } from './solicitud-armada.js';
+import { claveDe, claveDeLaSolicitud, solicitudArmada } from './solicitud-armada.js';
 import { LiquidacionesDelDocumento, type DependenciasDeLiquidaciones } from './liquidaciones-del-documento.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
 import { LigaDelDocumento, type DependenciasDeLaLiga, type LigaDeUnRegistro } from '../ligas/liga-del-documento.js';
@@ -103,6 +103,8 @@ export class RegistrarDocumentoDeVenta {
   }
 
   private async registrar(operador: Operador, pedida: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
+    // Un «sí» que ya se guardó y se reenvía es un documento repetido, no una venta ligada a otra factura (VCJ-9).
+    if (pedida.ventasAnotadas?.length) await this.exigirQueNoEsteRepetido(claveDeLaSolicitud(pedida));
     const liga = await this.liga.preparar(operador, pedida);
     const { solicitud } = liga,
       avisosDelPeriodo = await this.revisarElMes(liga.solicitud, opciones);

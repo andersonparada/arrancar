@@ -245,7 +245,7 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 
 **Tarea sin código nueva, antes del primer día: Excel de cuentas y enlaces** (reemplaza CT-1p). Lo propone `contador-guatemala` y lo firma el contador de la finca.
 
-**Los Excel ya están (CIERRE-MARCAS, 2026-12-25).** Son la «Propuesta 8» (2027-01-01) de `contador-guatemala`: nada está firmado.
+**Los Excel ya están (CIERRE-MARCAS, 2026-12-25).** Son la «Propuesta 9» (2027-01-01) de `contador-guatemala`: nada está firmado.
 
 | Archivo de `docs/plantillas/` | Qué trae | Cuándo se importa |
 |---|---|---|
@@ -559,19 +559,28 @@ El cierre pide un motivo, pero no bloquea: leer las diferencias antes de cerrar.
 
 1. Si la finca es del régimen general del IVA, las ventas sin factura **ya hacen su partida sola** (ingreso, y el IVA en
    2.1.30 IVA pendiente de documentar): **no asentarlas a mano**, saldrían dos veces. Hace falta la cuenta 2.1.30 y su
-   enlace; ese saldo no es un impuesto aplazado: si la entrega fue en el mes, se declara en ese mes. Si una de esas
-   ventas se factura después, **lígela**: al registrar la factura (en el Libro, en la bandeja o en «Venta con factura»)
-   el sistema pregunta si es esa venta; conteste «Sí». La partida, la deuda y la bodega quedan bien solas: **no asiente
-   nada a mano**. Para desligarla, anule la factura. Solo lo que no se puede ligar va con destino «Sin cartera»
-   (Clientes contra Ventas e IVA débito) y este asiento, **con la misma fecha de la factura**, Haber Clientes por el
-   total (permiso «Mover a mano cuentas de control»): pagadas y fiadas juntas o de varias cajas, Debe Ventas e IVA
-   pendiente; con devolución, lo mismo solo por lo facturado; anterior a la inscripción, Debe Ventas por el total. Esas
-   ventas no se anulan ni se devuelven desde Ventas sin el contador. Si una factura quedó registrada sin ligar, anúlela
-   por error al registrarlo y regístrela de nuevo contestando «Sí». Si el contador ya había pagado ese IVA desde 2.1.30,
-   corrige con Debe 2.1.13 / Haber 2.1.30; si la venta es anterior al arranque de Contabilidad, comprueba que la
-   apertura traiga ese IVA en 2.1.30.
-   Si la finca está inscrita y vende sin factura, el contador suma el Libro de ventas y el reporte «Ventas de control» y
-   lo compara con las ventas de la contabilidad antes de declarar: anotarlas aquí no reemplaza la factura.
+   enlace; ese saldo no es un impuesto aplazado: la mercadería se declara en el mes de la entrega y, si es un servicio,
+   en el mes en que se factura o, sin factura, en el que se cobra. Si una de esas ventas se factura después, **lígela**:
+   al registrar la factura (en el Libro, en la bandeja o en «Venta con factura») el sistema pregunta si es esa venta;
+   conteste «Sí». La partida, la deuda y la bodega quedan bien solas: **no asiente nada a mano**. El pequeño
+   contribuyente también liga, contestando «Sí»; no lleva partida. Para desligarla, anule la factura.
+   - **Factura de un mes posterior a la entrega:** si es mercadería, deje como mes del impuesto el de la entrega; si ese
+     mes ya se declaró, el contador ve si rectifica.
+   - **La partida no siempre se hace sola:** revise los hechos «Con error»; si el IVA no coincide, o si la venta fue de
+     combo o con tarjeta, lo resuelve el contador.
+   - **Lo que no se puede ligar** va con destino «Sin cartera» (Clientes contra Ventas e IVA débito) y este asiento,
+     **con la misma fecha de la factura**, Haber Clientes por el total (permiso «Mover a mano cuentas de control»):
+     pagadas y fiadas juntas, de varias cajas o con una cuenta castigada, Debe Ventas e IVA pendiente; con devolución, lo
+     mismo solo por lo facturado; anterior a la inscripción, Debe Ventas por el total. Esas ventas no se anulan ni se
+     devuelven desde Ventas sin el contador.
+   - **Entregada después de la factura:** anule la venta y use «Venta con factura»; **no** va «Sin cartera».
+   - **Factura registrada sin ligar:** si ya tiene cobros, quítelos primero. Si el mes sigue abierto y sin declarar, es
+     mejor eliminarla que anularla (si no, anúlela por error al registrarlo); después regístrela contestando «Sí».
+
+   Si el contador ya había pagado ese IVA desde 2.1.30, corrige con Debe 2.1.13 / Haber 2.1.30; si la venta es anterior
+   al arranque de Contabilidad, comprueba que la apertura traiga ese IVA en 2.1.30. Si la finca está inscrita y vende
+   sin factura, el contador suma el Libro de ventas y el reporte «Ventas de control» y lo compara con las ventas de la
+   contabilidad antes de declarar: anotarlas aquí no reemplaza la factura.
 2. El tipo de persona (individual o jurídica) está declarado en los datos fiscales.
 3. El efectivo se contó el primer día, no antes de la fecha de inicio (Contar, Explicar la diferencia, Saldo inicial).
    Contado en el mes en que empieza la contabilidad, entra con la fecha de inicio al inventario inicial y al efectivo al

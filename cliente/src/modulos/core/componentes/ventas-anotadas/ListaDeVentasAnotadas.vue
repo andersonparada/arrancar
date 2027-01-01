@@ -33,7 +33,7 @@ const marcada = (ventaId: string) => props.elegidas.includes(ventaId);
       <div v-else class="rounded-xl border border-dashed border-tierra-300 p-3 text-sm dark:border-tierra-600">
         <p class="wrap-break-word">Venta {{ textoDeLaVenta(venta) }}</p>
         <p class="font-medium text-trigo-800 dark:text-trigo-300">
-          No se puede ligar: {{ razonParaNoLigar(venta.motivo) }}.
+          No se puede usar: {{ razonParaNoLigar(venta.motivo) }}.
         </p>
       </div>
     </li>

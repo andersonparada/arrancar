@@ -110,10 +110,11 @@ export class ConsultasParaVenderDrizzle implements ConsultasParaVender {
 
   async cliente(clienteId: string): Promise<ClienteParaVender | null> {
     const [fila] = await transaccionEnCurso()
-      .select({ nombre: terceros.nombreMostrar })
+      .select({ nombre: terceros.nombreMostrar, nit: terceros.nit, dpi: terceros.dpi })
       .from(clientes)
       .innerJoin(terceros, eq(terceros.id, clientes.terceroId))
       .where(eq(clientes.id, clienteId));
-    return fila ?? null;
+    if (!fila) return null;
+    return { nombre: fila.nombre, consumidorFinal: fila.nit === 'CF' || (!fila.nit && !fila.dpi) };
   }
 }

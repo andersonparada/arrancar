@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarPreguntaDeVenta } from '@/modulos/core/composables/usar-pregunta-de-venta';
+import { textoDeListo } from '@/modulos/core/utilidades/ventas-del-dia';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { RespuestaSobreLasVentas, VentasPorLigar } from '@/modulos/core/utilidades/ventas-anotadas';
@@ -36,6 +37,7 @@ interface Partes {
 const facturaQuePregunta = (factura: FacturaEnEdicion) => ({
   totalCentavos: aCentavos(sinMiles(factura.total).trim()) ?? 0,
   fecha: factura.fechaDeEmision,
+  localidadId: factura.localidadId,
 });
 
 async function ligar(partes: Partes, respuesta: RespuestaSobreLasVentas): Promise<void> {
@@ -44,7 +46,11 @@ async function ligar(partes: Partes, respuesta: RespuestaSobreLasVentas): Promis
   const pedida = facturaDeVentasAnotadas(partes.factura(), donde, respuesta);
   const registrada = await apiVentas.registrarConFactura(pedida);
   const numero = ('numeroImpreso' in registrada && registrada.numeroImpreso) || registrada.numero;
-  usarAvisos().exito(`Factura ligada a la venta n.º ${numero}.`);
+  const factura = `${pedida.serie}-${pedida.numero}`;
+  const listo = pedida.facturaDelDia
+    ? textoDeListo(pedida.ventasAnotadas!.length, factura)
+    : `Listo. La venta n.º ${numero} quedó con su factura ${factura}.`;
+  usarAvisos().exito(listo);
   await partes.alLigar(registrada);
 }
 
@@ -73,10 +79,17 @@ function olvidarLoContestado({ factura, clienteId, enlace }: Partes): void {
   watch(datos, () => (enlace.otra.value = {}));
 }
 
+const buscarPara =
+  ({ clienteId, factura }: Partes) =>
+  (dia?: string) => {
+    const { fechaDeEmision, localidadId } = factura();
+    return apiLigas.porLigar(clienteId()!, fechaDeEmision, { dia, localidadId });
+  };
+
 /** La pregunta de la venta ya anotada en «Venta con factura»: con «sí» no se crea venta ni se cobra. */
 export function usarLigaDeLaVenta(partes: Partes) {
   const pregunta = usarPreguntaDeVenta({
-    buscar: () => apiLigas.porLigar(partes.clienteId()!, partes.factura().fechaDeEmision),
+    buscar: buscarPara(partes),
     responder: async (respuesta, desdeElAviso) => {
       if (desdeElAviso && !(await partes.confirmarElTipo())) return false;
       if (!respuesta.esOtraVenta) return ligar(partes, respuesta);

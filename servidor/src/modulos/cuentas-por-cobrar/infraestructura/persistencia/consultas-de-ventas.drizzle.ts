@@ -13,6 +13,7 @@ import { devueltoDe, listarVentas } from './lista-de-ventas.consulta.js';
 import { leerPagosDeLaVenta } from './pagos-de-la-venta.drizzle.js';
 import { simbolosDeLoPesado } from './unidades-de-las-lineas.consulta.js';
 import { ventas } from './ventas.tablas.js';
+import { admiteSuFactura } from '../../dominio/liga-de-factura.js';
 import { facturaLigadaDe } from './factura-ligada.consulta.js';
 
 type Fila = typeof ventas.$inferSelect;
@@ -86,6 +87,10 @@ async function devolucionesDeLaFicha(ventaId: string): Promise<{ devuelto: strin
   return { devuelto, neto: deCentavos(aCentavos(total) - aCentavos(devuelto)) };
 }
 
+function suFacturaDe(venta: typeof ventas.$inferSelect, ficha: { conFactura: boolean; devuelto: string }) {
+  return admiteSuFactura({ ...venta, ...ficha }) ? { entregadaEl: venta.fechaDeEntrega ?? venta.fecha } : null;
+}
+
 /** Un renglón como se muestra; `unidad`, solo si se vendió por peso o volumen. */
 const lineaDto = (fila: typeof lineasDeVenta.$inferSelect, unidad: string | undefined): LineaDeVentaDto => ({
   id: fila.id,
@@ -115,11 +120,14 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas, ListaDeVenta
     const [venta] = await transaccionEnCurso().select().from(ventas).where(eq(ventas.id, ventaId));
     if (!venta) throw new RecursoNoEncontrado('La venta');
     const vendedor = await this.nombreDeQuienVendio(venta.vendidaPor);
+    const devoluciones = await devolucionesDeLaFicha(ventaId);
+    const facturaLigada = venta.clase === 'control' ? await facturaLigadaDe(ventaId) : null;
     return {
       ...cabecera(venta, vendedor),
-      ...(await devolucionesDeLaFicha(ventaId)),
+      ...devoluciones,
       factura: venta.certificacionId ? await facturaDeLaVenta(venta.certificacionId) : null,
-      facturaLigada: venta.clase === 'control' ? await facturaLigadaDe(ventaId) : null,
+      facturaLigada,
+      suFactura: suFacturaDe(venta, { conFactura: !!facturaLigada, devuelto: devoluciones.devuelto }),
       ...(venta.estadoFiscal === 'por_certificar' && venta.estado === 'vigente'
         ? { pendienteDeCertificar: true as const }
         : {}),

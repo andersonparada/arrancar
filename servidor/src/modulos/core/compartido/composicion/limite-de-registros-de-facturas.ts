@@ -19,7 +19,7 @@ export class DemasiadosRegistrosDeFacturas extends DemasiadasSolicitudes {
   readonly codigo = 'demasiados_registros_de_facturas';
 
   constructor() {
-    super('Intentó registrar demasiadas facturas sin guardar ninguna. Espere un minuto e intente de nuevo.');
+    super('Hizo muchos intentos seguidos. Espere un minuto; lo escrito no se pierde.');
   }
 }
 
@@ -29,30 +29,47 @@ class LimiteDeRegistrosDeFacturas {
   private readonly deCadaSolicitud = new WeakMap<FastifyRequest, { en: number }>();
   private readonly anotadas = new Map<string, number>();
 
-  /** Guardia: va después de `proteger`. */
+  /** Guardia: va después de `proteger`. Cuenta la solicitud como un intento hasta que se sepa que guardó. */
   readonly contar = async (solicitud: FastifyRequest): Promise<void> => {
-    const usuarioId = contextoDe(solicitud).usuario.id;
-    const ahora = Date.now();
-    const recientes = (this.intentos.get(usuarioId) ?? []).filter(({ en }) => ahora - en < VENTANA_EN_MS);
-    this.intentos.set(usuarioId, recientes);
-    if (recientes.length >= REGISTROS_SIN_GUARDAR_POR_MINUTO) {
-      await this.dejarRastro(solicitud);
-      throw new DemasiadosRegistrosDeFacturas();
-    }
-    const intento = { en: ahora };
-    recientes.push(intento);
+    await this.exigirCupo(solicitud);
+    const intento = { en: Date.now() };
+    this.recientesDe(solicitud).push(intento);
     this.deCadaSolicitud.set(solicitud, intento);
   };
+
+  /** Guardia de lo que no cuenta por solicitud sino por fila (la bandeja de la SAT): solo exige que queden intentos. */
+  readonly exigirCupo = async (solicitud: FastifyRequest): Promise<void> => {
+    if (this.recientesDe(solicitud).length < REGISTROS_SIN_GUARDAR_POR_MINUTO) return;
+    await this.dejarRastro(solicitud);
+    throw new DemasiadosRegistrosDeFacturas();
+  };
+
+  /** Suma `cuantos` intentos: las filas de la bandeja que respondieron con la pregunta. */
+  sumar(solicitud: FastifyRequest, cuantos: number): void {
+    const en = Date.now();
+    this.recientesDe(solicitud).push(...Array.from({ length: cuantos }, () => ({ en })));
+  }
 
   /** Gancho `onSend`: lo que se guardó se descuenta. */
   readonly descontar = async (solicitud: FastifyRequest, respuesta: FastifyReply, cuerpo: unknown) => {
     const intento = this.deCadaSolicitud.get(solicitud);
     if (intento && respuesta.statusCode < 300) {
-      const recientes = this.intentos.get(contextoDe(solicitud).usuario.id) ?? [];
-      recientes.splice(recientes.indexOf(intento), 1);
+      const recientes = this.recientesDe(solicitud);
+      // Si tardó más de un minuto, otra solicitud ya lo depuró: no se borra el intento de nadie más.
+      const posicion = recientes.indexOf(intento);
+      if (posicion >= 0) recientes.splice(posicion, 1);
     }
     return cuerpo;
   };
+
+  /** Los intentos del usuario en el último minuto; los más viejos se olvidan. */
+  private recientesDe(solicitud: FastifyRequest): { en: number }[] {
+    const usuarioId = contextoDe(solicitud).usuario.id;
+    const ahora = Date.now();
+    const recientes = (this.intentos.get(usuarioId) ?? []).filter(({ en }) => ahora - en < VENTANA_EN_MS);
+    this.intentos.set(usuarioId, recientes);
+    return recientes;
+  }
 
   /** Si no se puede escribir, queda en el registro y responde 429 igual. */
   private async dejarRastro(solicitud: FastifyRequest): Promise<void> {

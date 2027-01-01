@@ -208,6 +208,8 @@ export interface VentaDto {
   factura?: FacturaDeVentaDto | null;
   /** La factura del Libro de ventas con la que se ligó la venta anotada sin factura; nulo si no tiene. */
   facturaLigada?: FacturaLigadaDto | null;
+  /** Solo en la ficha: si admite «Registrar su factura», desde qué día se entregó; nulo si no. */
+  suFactura?: { entregadaEl: string } | null;
   /** Solo en la ficha de una venta con certificador. */
   facturaElectronica?: FacturaElectronicaDto;
   /** Certificada, con Factura electrónica apagada: solo se baja su XML. */

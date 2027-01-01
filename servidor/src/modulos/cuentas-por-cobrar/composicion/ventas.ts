@@ -11,6 +11,7 @@ import { ControlDeExistenciasDrizzle } from '../infraestructura/persistencia/con
 import { ListarVentas } from '../aplicacion/casos-uso/ventas/listar-ventas.js';
 import { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
 import { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
+import { rutasDeFacturaDeLaVenta } from './factura-de-la-venta.js';
 import { ObtenerTiposDeFacturaDeLaVenta } from '../aplicacion/casos-uso/ventas/obtener-tipos-de-factura-de-la-venta.js';
 import { RegistrarVentaConFactura } from '../aplicacion/casos-uso/ventas/registrar-venta-con-factura.js';
 import { casosParaLigar, rutasDeLecturaDeLigas } from './ligas.js';
@@ -173,6 +174,7 @@ const conLasRechazadas =
   async (app) => {
     await app.register(ventas);
     await app.register(rutasDeLecturaDeLigas());
+    await app.register(rutasDeFacturaDeLaVenta(dependenciasConFactura(dependencias)));
     await app.register(rutasDeRechazadas(casosDeRechazada(dependencias)));
   };
 

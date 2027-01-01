@@ -1,7 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  avisoDelDia,
+  hayDeOtraCaja,
+  avisoDeOtrasCajas,
   textoDeLaVenta,
   razonParaNoLigar,
   cuadra,
@@ -52,11 +53,6 @@ describe('la pregunta de la venta ya anotada', () => {
     );
     expect(tituloDeLaPregunta(dos)).toBe('¿Es la factura de una venta ya anotada?');
   });
-
-  it('avisa lo del día en singular y plural', () => {
-    expect(avisoDelDia({ cuantas: 1, totalCentavos: 2500 })).toContain('hay 1 venta sin factura');
-    expect(avisoDelDia({ cuantas: 3, totalCentavos: 2500 })).toContain('hay 3 ventas sin factura');
-  });
 });
 
 describe('elegir varias ventas', () => {
@@ -97,6 +93,13 @@ describe('el mes del impuesto', () => {
     expect(respuestaDeSi(elegido({ mes: 'entrega', hayQueElegir: true }), meses).fechaDelImpuesto).toBe('2027-01-01');
   });
 
+  it('con una venta de otra caja el de la factura pide motivo, aunque haya que elegir', () => {
+    const elegidoAsi = elegido({ mes: 'factura', hayQueElegir: true, deOtraCaja: true });
+
+    expect(faltaParaLigar(elegidoAsi, meses)).toContain('Escriba por qué');
+    expect(faltaParaLigar({ ...elegidoAsi, motivo: 'Lo dijo el contador' }, meses)).toBeNull();
+  });
+
   it('sin venta elegida no se liga', () => {
     expect(faltaParaLigar(elegido({ ids: [] }), null)).toBe('Elija la venta.');
   });
@@ -107,7 +110,9 @@ describe('lo de una caja que no ve', () => {
     const ajena = { ventaId: 'v', numero: '7', fecha: '2027-01-03', totalCentavos: 11200 };
 
     expect(textoDeLaVenta({ ...ajena, condicion: null, motivo: null })).not.toMatch(/fiada|contado/);
-    expect(razonParaNoLigar('otra_caja')).toBe('pregunte a quien lleva esa caja');
-    expect(avisoDelDia({ cuantas: 3, totalCentavos: null })).toContain('algunas de cajas que usted no ve');
+    expect(razonParaNoLigar('otra_caja')).toContain('es de una caja que usted no ve');
+    expect(hayDeOtraCaja([{ ...ajena, condicion: null, motivo: null }], ['v'])).toBe(true);
+    expect(avisoDeOtrasCajas(3)).toContain('Hay 3 ventas de ese día sin factura, algunas de cajas que usted no ve');
+    expect(avisoDeOtrasCajas(1)).toContain('Hay 1 venta de ese día sin factura, de una caja');
   });
 });

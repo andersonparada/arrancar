@@ -9,6 +9,7 @@ import { ventasDeLaFactura } from '../infraestructura/persistencia/factura-ligad
 import { GuardarLiga, SoltarLiga } from '../aplicacion/casos-uso/ligas/guardar-y-soltar-liga.js';
 import { PrepararLiga } from '../aplicacion/casos-uso/ligas/preparar-liga.js';
 import { ConsultasParaVenderDrizzle } from '../infraestructura/persistencia/consultas-para-vender.drizzle.js';
+import { LimiteDeLaVentaMenorEnConfiguracion } from '../infraestructura/limite-de-venta-menor-en-configuracion.js';
 import { guardiaDeFunciones } from './funciones.js';
 import { LigasDrizzle } from '../infraestructura/persistencia/ligas.drizzle.js';
 import { PlazoParaLigarEnConfiguracion } from '../infraestructura/plazo-para-ligar-en-configuracion.js';
@@ -19,9 +20,10 @@ const MODULO = 'cuentas-por-cobrar';
 export function casosParaLigar() {
   const guardia = guardiaDeFunciones();
   const ligas = new LigasDrizzle();
+  const limite = new LimiteDeLaVentaMenorEnConfiguracion();
   return {
-    buscarPorLigar: new BuscarVentasPorLigar({ guardia, ligas, plazo: new PlazoParaLigarEnConfiguracion() }),
-    prepararLiga: new PrepararLiga({ guardia, ligas, paraVender: new ConsultasParaVenderDrizzle() }),
+    buscarPorLigar: new BuscarVentasPorLigar({ guardia, ligas, plazo: new PlazoParaLigarEnConfiguracion(), limite }),
+    prepararLiga: new PrepararLiga({ guardia, ligas, paraVender: new ConsultasParaVenderDrizzle(), limite }),
     ligas,
   };
 }

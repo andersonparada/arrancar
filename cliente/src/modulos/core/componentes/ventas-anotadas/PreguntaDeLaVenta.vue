@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { avisoDelDia, ligables, textoDeLaVenta, type VentasPorLigar } from '../../utilidades/ventas-anotadas';
+import { ligables, textoDeLaVenta, type VentasPorLigar } from '../../utilidades/ventas-anotadas';
 import ListaDeVentasAnotadas from './ListaDeVentasAnotadas.vue';
 
-/** Lo que se encontró: una venta, varias para escoger una, las que no se pueden ligar o lo vendido ese día. */
+/** Lo que se encontró: una venta, varias para escoger una o las que no se pueden usar. */
 const props = defineProps<{ halladas: VentasPorLigar; elegidas: string[] }>();
 const emit = defineEmits<{ marcar: [ventaId: string] }>();
 const candidatas = computed(() => ligables(props.halladas.ventas));
@@ -12,9 +12,6 @@ const unica = computed(() => (props.halladas.ventas.length === 1 ? (candidatas.v
 
 <template>
   <div class="space-y-3">
-    <p v-if="halladas.delDia?.cuantas" role="alert" class="text-sm text-trigo-800 dark:text-trigo-300">
-      {{ avisoDelDia(halladas.delDia) }}
-    </p>
     <p v-if="unica" class="rounded-xl border border-tierra-200 p-4 font-medium wrap-break-word dark:border-tierra-700">
       Venta {{ textoDeLaVenta(unica) }}
     </p>

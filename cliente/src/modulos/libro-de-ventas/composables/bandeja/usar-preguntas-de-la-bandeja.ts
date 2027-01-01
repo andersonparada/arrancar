@@ -1,8 +1,10 @@
 import type { Ref } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarPreguntaDeVenta } from '@/modulos/core/composables/usar-pregunta-de-venta';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import { preguntaDe, type RespuestaSobreLasVentas } from '@/modulos/core/utilidades/ventas-anotadas';
+import { textoDeListo } from '@/modulos/core/utilidades/ventas-del-dia';
 import { apiDteEmitidos, type DteEmitido, type PeticionDeRegistro } from '../../servicios/dte-emitidos.api';
 import { apiLigas } from '../../servicios/ligas.api';
 import type { ResultadoDelRegistro } from './usar-registro-de-filas';
@@ -16,6 +18,11 @@ export interface DatosDeLasPreguntas {
 }
 
 type Registrada = ResultadoDelRegistro['registradas'][number];
+
+function avisarDelDia(filas: readonly DteEmitido[], id: string, { ventasAnotadas }: RespuestaSobreLasVentas): void {
+  const { serie, numero } = filas.find((fila) => fila.id === id)!;
+  usarAvisos().exito(textoDeListo(ventasAnotadas!.length, `${serie}-${numero}`));
+}
 
 /** La fila deja de estar por contestar y pasa a las registradas. */
 function darPorRegistrada(resultado: ResultadoDelRegistro, registrada: Registrada): ResultadoDelRegistro {
@@ -32,6 +39,7 @@ async function registrarUna(datos: DatosDeLasPreguntas, id: string, respuesta: R
   const sinRespuesta = { codigo: 'sin_respuesta', mensaje: 'No se registró.' };
   if (!fila || 'error' in fila) throw new ErrorApi(409, fila?.error ?? sinRespuesta);
   if (datos.resultado.value) datos.resultado.value = darPorRegistrada(datos.resultado.value, fila);
+  if (respuesta.facturaDelDia) avisarDelDia(datos.filas.value, id, respuesta);
   await datos.alRegistrar(id);
 }
 
@@ -40,9 +48,11 @@ export function usarPreguntasDeLaBandeja(datos: DatosDeLasPreguntas) {
   let actual = '';
   const filaDe = (id: string) => datos.filas.value.find((fila) => fila.id === id);
   const pregunta = usarPreguntaDeVenta({
-    buscar: () => {
+    buscar: (dia) => {
       const fila = filaDe(actual)!;
-      return apiLigas.porLigar(fila.borrador.clienteId ?? fila.propuesta?.clienteId ?? null, fila.fechaEmision);
+      const cliente = fila.borrador.clienteId ?? fila.propuesta?.clienteId ?? null;
+      const localidadId = fila.propuesta?.localidadId;
+      return apiLigas.porLigar(cliente, fila.fechaEmision, { dia, localidadId });
     },
     responder: (respuesta) => registrarUna(datos, actual, respuesta),
   });
@@ -52,7 +62,8 @@ export function usarPreguntasDeLaBandeja(datos: DatosDeLasPreguntas) {
     const halladas = preguntaDe(datos.resultado.value?.porContestar.find((una) => una.id === id)?.error);
     if (!fila || !halladas) return;
     actual = id;
-    pregunta.preguntar(halladas, { totalCentavos: aCentavos(fila.total) ?? 0, fecha: fila.fechaEmision });
+    const localidadId = fila.propuesta?.localidadId;
+    pregunta.preguntar(halladas, { totalCentavos: aCentavos(fila.total) ?? 0, fecha: fila.fechaEmision, localidadId });
   }
 
   return { pregunta, contestar };

@@ -1,4 +1,5 @@
 /** Qué ventas anotadas sin factura puede cubrir juntas una factura (VCJ-9, D1). */
+import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import type { MotivoParaNoLigar } from '../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
 
@@ -6,14 +7,14 @@ export class VentaNoSePuedeLigar extends ReglaDeNegocioInfringida {
   readonly codigo = 'venta_no_se_puede_ligar';
 }
 
-const POR_QUE: Record<MotivoParaNoLigar, string> = {
+export const POR_QUE: Record<MotivoParaNoLigar, string> = {
   con_devolucion: 'tiene una devolución',
   con_castigo: 'tiene una cuenta castigada',
   antes_de_la_inscripcion: 'se hizo antes de que la empresa se inscribiera',
   entrega_posterior: 'se entregó después de la fecha de la factura',
   ya_ligada: 'ya está ligada a otra factura',
   no_disponible: 'está anulada, sin entregar o ya lleva factura',
-  otra_caja: 'pregunte a quien lleva esa caja',
+  otra_caja: 'es de una caja que usted no ve; pida ayuda a quien la maneja',
 };
 
 export interface VentaQueSeLiga {
@@ -27,10 +28,10 @@ export interface VentaQueSeLiga {
   oculta?: boolean;
 }
 
-const noSePuede = ({ numero, oculta }: VentaQueSeLiga, porque: string) =>
+export const noSePuede = ({ numero, oculta }: VentaQueSeLiga, porque: string) =>
   new VentaNoSePuedeLigar(
     oculta
-      ? `La venta n.º ${numero} no se puede ligar; pregunte a quien lleva esa caja.`
+      ? `La venta n.º ${numero} es de una caja que usted no ve. Pida ayuda a quien la maneja.`
       : `La venta n.º ${numero} ${porque}`,
   );
 
@@ -66,3 +67,23 @@ export function exigirVentasLigables(
   exigirCadaUna(ventas, factura);
   exigirElGrupo(ventas);
 }
+
+export interface VentaQuePuedeRegistrarSuFactura {
+  clase: 'formal' | 'control';
+  estado: 'vigente' | 'anulada';
+  entrega: 'entregada' | 'pendiente';
+  inscritaAlVender: boolean;
+  motivoDeControl: string | null;
+  conFactura: boolean;
+  devuelto: string;
+}
+
+/** Si a la venta se le puede registrar la factura que se hizo fuera (D1-i): lo que decide el botón de su ficha. */
+export const admiteSuFactura = (venta: VentaQuePuedeRegistrarSuFactura): boolean =>
+  venta.clase === 'control' &&
+  venta.estado === 'vigente' &&
+  venta.entrega === 'entregada' &&
+  venta.inscritaAlVender &&
+  venta.motivoDeControl !== 'fel_externa' &&
+  !venta.conFactura &&
+  aCentavos(venta.devuelto) === 0;

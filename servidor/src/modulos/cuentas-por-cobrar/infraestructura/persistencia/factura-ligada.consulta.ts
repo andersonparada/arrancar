@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { documentos } from '../../../libro-de-ventas/infraestructura/persistencia/documentos.tablas.js';
 import type { FacturaLigadaDto, VentaCubiertaDto } from '../../aplicacion/dto/liga.dto.js';
@@ -18,6 +18,7 @@ export async function facturaLigadaDe(ventaId: string): Promise<FacturaLigadaDto
       serie: documentos.serie,
       numero: documentos.numero,
       fecha: documentos.fechaEmision,
+      delDia: sql<boolean>`${regularizaciones.diaDeLasVentas} is not null`,
     })
     .from(regularizacionVentas)
     .innerJoin(regularizaciones, conSuRegularizacion)
@@ -34,7 +35,8 @@ export async function ventasDeLaFactura(documentoId: string): Promise<VentaCubie
       numero: ventas.numero,
       numeroImpreso: ventas.numeroImpreso,
       fecha: ventas.fechaDeEntrega,
-      total: ventas.total,
+      // Lo que cubre de ella: su neto en la factura del día.
+      total: regularizacionVentas.monto,
     })
     .from(regularizacionVentas)
     .innerJoin(regularizaciones, conSuRegularizacion)

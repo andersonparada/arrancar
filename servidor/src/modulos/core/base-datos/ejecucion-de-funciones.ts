@@ -47,10 +47,11 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'cuentas_por_cobrar.cargos_con_interes_en_nota(uuid[])',
   'cuentas_por_cobrar.continuidad_de_numeracion(uuid,integer)',
   'cuentas_por_cobrar.depositos_de_caja_con_nota(uuid)',
-  // VCJ-9: ligar la factura del libro con ventas de cualquier caja; dan y escriben lo de la empresa de la transacción.
+  // VCJ-9 y D1-i: ligar la factura del libro con ventas de cualquier caja; dan y escriben lo de la empresa de la transacción.
   'cuentas_por_cobrar.guardar_regularizacion(uuid,uuid[],date)',
   'cuentas_por_cobrar.soltar_regularizacion(uuid,text)',
-  'cuentas_por_cobrar.ventas_del_dia_sin_factura(date)',
+  'cuentas_por_cobrar.ventas_del_dia_sin_factura(date,numeric)',
+  'cuentas_por_cobrar.guardar_factura_del_dia(uuid,uuid[],date,text)',
   'cuentas_por_cobrar.ventas_para_ligar(uuid[])',
   'cuentas_por_cobrar.ventas_por_ligar(uuid,numeric,date,integer,integer)',
   // VCJ-6: ven las ventas de todas las cajas y devuelven un número o un sí o no. Las dos «empresas_con_…» cuentan entre

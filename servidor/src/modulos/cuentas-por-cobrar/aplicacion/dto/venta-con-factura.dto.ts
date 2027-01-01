@@ -16,6 +16,9 @@ export interface FacturaEscrita {
   tipoConfirmado?: boolean;
   /** «Sí, es de estas ventas ya anotadas»: la factura las cubre y no se crea otra venta. */
   ventasAnotadas?: string[] | null;
+  /** Son las ventas pequeñas del día (D1-i), y por qué no cuadra o cubre varios días. */
+  facturaDelDia?: boolean;
+  motivoDeLaFacturaDelDia?: string | null;
   /** «No, es otra venta». */
   esOtraVenta?: boolean;
   /** El mes del IVA y del ISR de lo ya anotado, y su porqué. */
@@ -31,6 +34,12 @@ export interface VentaLigadaSinAcceso {
   sinAcceso: true;
   avisos: string[];
 }
+
+/** Lo de una factura que cubre ventas ya anotadas: sin cliente si la venta no lo tenía. */
+export type FacturaPorLigar = Omit<FacturaEscrita, 'localidadId' | 'esOtraVenta'> & {
+  clienteId: string | null;
+  localidadId: string | null;
+};
 
 /** La venta de lo que ampara esa factura: cliente, líneas con su precio, condición y pagos. */
 export type SolicitudDeVentaConFactura = FacturaEscrita &

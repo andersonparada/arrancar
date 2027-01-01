@@ -22,6 +22,7 @@ import { armarEscenario, comoPropietario, contextoDe, limpiarEscenario, type Esc
 import { LiberacionesDeSaldoDrizzle } from './liberaciones-de-saldo.drizzle.js';
 import { netoSegunElEstado, netoSegunLaCartera } from './reportes-de-cartera.soporte.js';
 import { TrasladosDeDeudaDrizzle } from './traslados-de-deuda.drizzle.js';
+import { ventasPagadasAntesDe } from './ventas-pagadas-antes-del-inicio.sql.js';
 
 let e: Escenario;
 
@@ -132,5 +133,33 @@ describe('ligar dos veces la misma deuda', () => {
     await anular(otra, '2026-04-10');
     expect(await netos(deuda.clienteId)).toEqual(antes);
     expect(await ultimaLiberacion(deuda)).toBeNull();
+  });
+});
+
+/** Las ventas que la revisión de la fecha de inicio ve ya pagadas el día anterior a `fechaDeInicio`. */
+const pagadasAntesDe = (fechaDeInicio: string) =>
+  enTransaccionSegura(contextoDe(e, e.usuarioA), async (tx) => {
+    const { rows } = await tx.execute<{ total: number }>(ventasPagadasAntesDe(fechaDeInicio));
+    return rows[0]!.total;
+  });
+
+describe('las ventas pagadas antes de la fecha de inicio, con una factura que volvió a ligar', () => {
+  it('cuentan una sola vez con cualquier fecha', async () => {
+    const clienteId = await crearClienteDeCartera(e, 'Pagada entera');
+    const cargoId = await comprobante(e, { clienteId, total: '100.00', fecha: '2025-01-05' });
+    const pago = { clienteId, fecha: '2025-01-08', monto: '100.00' };
+    await aplicar(e, { ...pago, cobroId: await recibo(e, { ...pago, clase: 'pago_de_control' }), cargoId });
+    const deuda = { clienteId, cargoId } as Deuda;
+    const fechas = ['2025-01-15', '2025-02-16', '2025-03-06', '2025-05-01'];
+    const contadas = () => Promise.all(fechas.map(pagadasAntesDe));
+    const antes = await contadas();
+
+    const primera = await ligar(deuda, '2025-01-20');
+    await anular(primera, '2025-03-01');
+    // Fechada antes que la primera: sin su día de entrada se contaría además del comprobante.
+    await ligar(deuda, '2025-01-10');
+
+    // Las de las demás pruebas del archivo no están pagadas: cada fecha ve solo esta venta, una vez.
+    expect([antes, await contadas()]).toEqual([fechas.map(() => 1), fechas.map(() => 1)]);
   });
 });

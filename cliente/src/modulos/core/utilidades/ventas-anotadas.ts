@@ -2,8 +2,9 @@
  * La pregunta «¿Es la factura de la venta n.º X?» (VCJ-9), sin Vue: la usan el Libro de ventas, la bandeja de la SAT y
  * «Venta con factura». Qué venta se puede ligar lo dice el servidor; aquí solo se escribe y se arma la respuesta.
  */
-import { formatearFecha, formatearMes, formatearMonto } from './formato';
 import { centavosATexto } from './conversion-de-montos';
+import { formatearFecha, formatearMes, formatearMonto } from './formato';
+import type { LoDelDia } from './ventas-del-dia';
 
 export type MotivoParaNoLigar =
   | 'con_devolucion'
@@ -30,7 +31,7 @@ export interface VentasPorLigar {
   /** Cuántas hay en cajas que el usuario no ve. */
   enOtraCaja: number;
   /** Lo vendido sin factura ese día (pequeño contribuyente y consumidor final). */
-  delDia: { cuantas: number; totalCentavos: number | null } | null;
+  delDia: LoDelDia | null;
   /** Cuántas más no vienen en la lista. */
   mas?: number;
   /** Cuántas son del cliente pedido y se pueden ligar; las de mostrador no cuentan. */
@@ -43,6 +44,9 @@ export interface RespuestaSobreLasVentas {
   esOtraVenta?: boolean;
   fechaDelImpuesto?: string;
   motivoDelImpuesto?: string;
+  /** Las ventas anotadas son las pequeñas del día (D1-i). */
+  facturaDelDia?: boolean;
+  motivoDeLaFacturaDelDia?: string;
 }
 
 /** De la factura que se está registrando. */
@@ -50,6 +54,8 @@ export interface FacturaQuePregunta {
   totalCentavos: number;
   /** `AAAA-MM-DD`. */
   fecha: string;
+  /** El establecimiento de la factura, si lo dice. */
+  localidadId?: string | null;
 }
 
 /** `corresponde`: lo decide el sistema (el mes de la entrega si es mercadería). */
@@ -64,7 +70,7 @@ const RAZONES: Record<MotivoParaNoLigar, string> = {
   entrega_posterior: 'se entregó después de la fecha de la factura',
   ya_ligada: 'ya tiene factura',
   no_disponible: 'está anulada o todavía no se ha entregado',
-  otra_caja: 'pregunte a quien lleva esa caja',
+  otra_caja: 'es de una caja que usted no ve; pida ayuda a quien la maneja',
 };
 
 export const razonParaNoLigar = (motivo: MotivoParaNoLigar): string => RAZONES[motivo];
@@ -95,12 +101,13 @@ export const tituloDeLaPregunta = (ventas: readonly VentaPorLigar[]): string => 
     : '¿Es la factura de una venta ya anotada?';
 };
 
-export function avisoDelDia({ cuantas, totalCentavos }: NonNullable<VentasPorLigar['delDia']>): string {
+/** De las ventas del día que están en cajas que el usuario no ve: cuántas, nunca cuánto. */
+export function avisoDeOtrasCajas(cuantas: number): string {
   const ventas = cuantas === 1 ? '1 venta' : `${cuantas} ventas`;
-  const cuanto = totalCentavos === null ? ', algunas de cajas que usted no ve' : ` por ${montoDe(totalCentavos)}`;
+  const deOtras = cuantas === 1 ? 'de una caja que usted no ve' : 'algunas de cajas que usted no ve';
   return (
-    `Ese día hay ${ventas} sin factura${cuanto}. ` +
-    'Si esta factura las cubre, no la registre todavía: el ingreso quedaría dos veces.'
+    `Hay ${ventas} de ese día sin factura, ${deOtras}. Si esta factura las cubre, no la registre: ` +
+    'pida que lo haga alguien que vea esas cajas.'
   );
 }
 
@@ -144,15 +151,24 @@ export interface LoElegido {
   motivo: string;
   /** El sistema no propuso el mes (hay servicios): se elige, y dejar el de la factura no pide motivo. */
   hayQueElegir: boolean;
+  /** Alguna es de una caja que el usuario no ve: el mes de la factura pide motivo, lleve lo que lleve. */
+  deOtraCaja?: boolean;
 }
 
+/** De una caja que no se ve, el servidor no dice la condición. */
+export const hayDeOtraCaja = (ventas: readonly VentaPorLigar[], ids: readonly string[]): boolean =>
+  ventas.some((venta) => ids.includes(venta.ventaId) && venta.condicion === null);
+
+export const mesDeLaFacturaPideMotivo = ({ mes, hayQueElegir, deOtraCaja }: Omit<LoElegido, 'ids' | 'motivo'>) =>
+  mes === 'factura' && (!hayQueElegir || deOtraCaja === true);
+
 /** Lo que falta para poder ligar, o `null`. */
-export function faltaParaLigar({ ids, mes, motivo, hayQueElegir }: LoElegido, meses: MesDeLasVentas): string | null {
+export function faltaParaLigar(elegido: LoElegido, meses: MesDeLasVentas): string | null {
+  const { ids, mes, motivo } = elegido;
   if (ids.length === 0) return 'Elija la venta.';
   if (meses?.clase !== 'elegir') return null;
   if (!mes) return 'Elija el mes del IVA y del ISR.';
-  const pideMotivo = mes === 'factura' && !hayQueElegir;
-  return pideMotivo && !motivo.trim() ? 'Escriba por qué queda en el mes de la factura.' : null;
+  return mesDeLaFacturaPideMotivo(elegido) && !motivo.trim() ? 'Escriba por qué queda en el mes de la factura.' : null;
 }
 
 export function respuestaDeSi({ ids, mes, motivo }: LoElegido, meses: MesDeLasVentas): RespuestaSobreLasVentas {

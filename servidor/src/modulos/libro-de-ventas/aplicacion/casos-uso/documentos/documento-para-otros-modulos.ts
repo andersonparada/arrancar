@@ -8,7 +8,10 @@ import type { DocumentoDeVenta } from '../../../dominio/documento-de-venta.js';
 import { DocumentoDeVentaAnulado, type DatosDelDocumentoRegistrado } from '../../../dominio/eventos.js';
 import type { LiquidacionDeDocumento } from '../../../dominio/liquidacion/liquidacion-de-documento.js';
 import { claseDeDocumento } from '../../../dominio/tipos-de-documento.js';
-import type { LigaPreparada } from '../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
+import type {
+  LigaPreparada,
+  RegularizacionEnEvento,
+} from '../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
 
 import type { DocumentoDeVentaFichaDto } from '../../dto/documento-de-venta.dto.js';
 import type { ContrapartidaDeAnulacion } from './liquidaciones-del-documento.js';
@@ -81,6 +84,12 @@ interface LoQueNacioConElDocumento {
   preparada?: LigaPreparada | null;
 }
 
+/** La factura del día no lleva ventas: ya están contadas y sin IVA pendiente, así que queda sin partida. */
+const regularizacionDe = ({ ventas, delDia, soltadaEl }: LigaPreparada): RegularizacionEnEvento => ({
+  ventas: delDia ? [] : ventas,
+  ...(soltadaEl ? { noAntesDe: soltadaEl } : {}),
+});
+
 /**
  * Lo que cuenta el evento de que el documento quedó registrado: líneas con su concepto, clase fiscal, base e IVA, cómo
  * se liquidó si no va a la cartera (§24.8-B) y cuánto suman sus retenciones.
@@ -90,7 +99,7 @@ export function paraElEvento(
   { liquidaciones, tieneVentaDeActivo, retenciones, opciones, preparada }: LoQueNacioConElDocumento,
 ): DatosDelDocumentoRegistrado {
   return {
-    ...(preparada ? { regulariza: { ventas: preparada.ventas } } : {}),
+    ...(preparada ? { regulariza: regularizacionDe(preparada) } : {}),
     ...(opciones?.cobradoEnLaVenta?.length ? { cobradoEnLaVenta: opciones.cobradoEnLaVenta } : {}),
     ...(opciones?.yaEnLaCartera ? { contraPorRegularizar: true } : {}),
     tieneVentaDeActivo,

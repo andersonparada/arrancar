@@ -2,14 +2,23 @@ import { RecursoDuplicado } from '../../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../../core/compartido/dominio/centavos.js';
 import type { FacturaDeUnaVenta } from '../../../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
-import type { VentaLigada } from '../../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
+import type {
+  LigaPreparada,
+  PeticionDeLiga,
+  VentaLigada,
+} from '../../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
 import { VentaNoSePuedeLigar } from '../../../../dominio/liga-de-factura.js';
 import type { BuscarVentasPorLigar } from '../../../casos-uso/ligas/buscar-ventas-por-ligar.js';
 import type { PrepararLiga } from '../../../casos-uso/ligas/preparar-liga.js';
-import type { SolicitudDeVentaConFactura, VentaLigadaSinAcceso } from '../../../dto/venta-con-factura.dto.js';
+import type {
+  FacturaPorLigar,
+  SolicitudDeVentaConFactura,
+  VentaLigadaSinAcceso,
+} from '../../../dto/venta-con-factura.dto.js';
 import { ligaYaGuardada } from './liga-ya-guardada.js';
 import type { OrdenesDeFactura } from '../../../puertos/puertos-de-facturas.js';
 import type { RepositorioDeLigas } from '../../../puertos/puertos-de-ligas.js';
+import type { ConsultasParaVender } from '../../../puertos/puertos-de-ventas.js';
 
 const MAXIMO_EN_LA_PREGUNTA = 10;
 const YA_ANOTADA = 'La mercadería y el pago ya se anotaron; no se vuelven a registrar.';
@@ -24,6 +33,7 @@ export interface DependenciasDeLaLigaDesdeLaVenta {
   prepararLiga: PrepararLiga;
   facturas: Pick<OrdenesDeFactura, 'registrar'>;
   ligas: Pick<RepositorioDeLigas, 'visibles' | 'paraLigar'>;
+  paraVender: Pick<ConsultasParaVender, 'cliente'>;
 }
 
 /** La primera venta ligada; `sinAcceso` viene si quien factura no la puede abrir. */
@@ -51,6 +61,57 @@ function lineasDe(ventas: readonly VentaLigada[]): FacturaDeUnaVenta['lineas'] {
   return [...juntas.values()];
 }
 
+function peticionDe(factura: FacturaPorLigar): PeticionDeLiga {
+  const { ventasAnotadas, clienteId, fechaDeEmision, localidadId, facturaDelDia } = factura;
+  return {
+    ...{ ventaIds: ventasAnotadas!, clienteId, fecha: fechaDeEmision },
+    ...(facturaDelDia && { delDia: { motivo: factura.motivoDeLaFacturaDelDia ?? null, localidadId } }),
+  };
+}
+
+/** La diferencia de la factura del día, que pide su motivo, va al renglón mayor. */
+function conLaDiferencia(
+  lineas: FacturaDeUnaVenta['lineas'],
+  diferencia: number,
+  motivo: string | null | undefined,
+): FacturaDeUnaVenta['lineas'] {
+  if (diferencia === 0) return lineas;
+  if (!motivo) throw new VentaNoSePuedeLigar('El total de la factura no es la suma de las ventas elegidas.');
+  const mayor = [...lineas].sort((a, b) => b.totalCentavos - a.totalCentavos)[0]!;
+  if (mayor.totalCentavos + diferencia <= 0) {
+    throw new VentaNoSePuedeLigar('La diferencia es muy grande: registre la factura desde el Libro de ventas.');
+  }
+  return lineas.map((linea) =>
+    linea === mayor ? { ...linea, totalCentavos: linea.totalCentavos + diferencia } : linea,
+  );
+}
+
+/** La factura debe sumar lo vendido; al Libro nunca llegan renglones que sumen otra cosa que su total. */
+function renglonesDe(factura: FacturaPorLigar, { ventas, delDia }: LigaPreparada): FacturaDeUnaVenta['lineas'] {
+  const total = aCentavos(factura.total);
+  const vendido = ventas.reduce((suma, venta) => suma + venta.totalCentavos, 0);
+  const lineas = conLaDiferencia(lineasDe(ventas), total - vendido, delDia?.motivo);
+  if (lineas.reduce((suma, linea) => suma + linea.totalCentavos, 0) !== total) {
+    throw new VentaNoSePuedeLigar('Lo vendido por línea no suma la factura: regístrela desde el Libro de ventas.');
+  }
+  return lineas;
+}
+
+function facturaDeLoAnotado(factura: FacturaPorLigar, preparada: LigaPreparada): FacturaDeUnaVenta {
+  const { tipoDte, serie, numero, autorizacion, fechaDeEmision, clienteId, localidadId } = factura;
+  return {
+    ...{ tipoDte, serie, numero, clienteId, localidadId },
+    ...{ autorizacionFel: autorizacion, fechaEmision: fechaDeEmision },
+    tipoConfirmado: factura.tipoConfirmado ?? false,
+    fechaDelImpuesto: factura.fechaDelImpuesto ?? null,
+    motivoDelImpuesto: factura.motivoDelImpuesto ?? null,
+    lineas: renglonesDe(factura, preparada),
+    ventasAnotadas: factura.ventasAnotadas!,
+    facturaDelDia: factura.facturaDelDia ?? false,
+    motivoDeLaFacturaDelDia: factura.motivoDeLaFacturaDelDia ?? null,
+  };
+}
+
 /** «¿Es la factura de una venta ya anotada?» en «Venta con factura»: se pregunta antes de mover nada (VCJ-9). */
 export class LigaDesdeLaVenta {
   constructor(private readonly dependencias: DependenciasDeLaLigaDesdeLaVenta) {}
@@ -58,44 +119,37 @@ export class LigaDesdeLaVenta {
   /** @throws FacturaDeVentaAnotadaAlVender si hay ventas que pueden ser las de la factura y nadie contestó. */
   async preguntar(operador: Operador, factura: SolicitudDeVentaConFactura): Promise<void> {
     if (factura.ventasAnotadas?.length || factura.esOtraVenta) return;
-    const { ventas } = await this.dependencias.buscarPorLigar.ejecutar(operador, {
+    const { ventas, delDia } = await this.dependencias.buscarPorLigar.ejecutar(operador, {
       clienteId: factura.clienteId,
+      localidadId: factura.localidadId,
       totalCentavos: aCentavos(factura.total),
       fecha: factura.fechaDeEmision,
-      conLoDelDia: false,
+      diaDeLasVentas: (await this.puedeSerLaDelDia(factura)) ? factura.fechaDeEmision : null,
     });
-    if (ventas.length === 0) return;
+    if (ventas.length === 0 && !delDia?.cuantas) return;
     throw new FacturaDeVentaAnotadaAlVender(
       'Puede ser la factura de una venta ya anotada: diga si lo es o si es otra venta.',
       {
         ventas: ventas.slice(0, MAXIMO_EN_LA_PREGUNTA),
         mas: Math.max(ventas.length - MAXIMO_EN_LA_PREGUNTA, 0),
-        delDia: null,
+        delDia,
       },
     );
   }
 
+  /** La de pequeño contribuyente a un cliente sin NIT ni CUI puede ser la de las ventas del día (D1-i). */
+  private async puedeSerLaDelDia({ tipoDte, clienteId }: SolicitudDeVentaConFactura): Promise<boolean> {
+    if (tipoDte !== 'FPEQ') return false;
+    return (await this.dependencias.paraVender.cliente(clienteId))?.consumidorFinal === true;
+  }
+
   /** «Sí»: anota la factura en el libro ligada a esas ventas; no crea venta, cobro ni salida. */
-  async ligar(operador: Operador, factura: SolicitudDeVentaConFactura): Promise<VentaRecienLigada> {
-    const ventaIds = factura.ventasAnotadas!;
+  async ligar(operador: Operador, factura: FacturaPorLigar): Promise<VentaRecienLigada> {
     const guardada = await ligaYaGuardada(this.dependencias.ligas, factura);
     if (guardada) return this.recienLigada(guardada.venta, guardada.documentoId, []);
-    const { clienteId, fechaDeEmision: fecha } = factura;
-    const { ventas } = await this.dependencias.prepararLiga.ejecutar(operador, { ventaIds, clienteId, fecha });
-    const total = ventas.reduce((suma, venta) => suma + venta.totalCentavos, 0);
-    if (total !== aCentavos(factura.total)) {
-      throw new VentaNoSePuedeLigar('El total de la factura no es la suma de las ventas elegidas.');
-    }
-    const registrada = await this.dependencias.facturas.registrar(operador, {
-      ...{ tipoDte: factura.tipoDte, serie: factura.serie, numero: factura.numero },
-      ...{ autorizacionFel: factura.autorizacion, fechaEmision: fecha, clienteId },
-      ...{ localidadId: factura.localidadId, tipoConfirmado: factura.tipoConfirmado ?? false },
-      fechaDelImpuesto: factura.fechaDelImpuesto ?? null,
-      motivoDelImpuesto: factura.motivoDelImpuesto ?? null,
-      lineas: lineasDe(ventas),
-      ventasAnotadas: ventaIds,
-    });
-    return this.recienLigada(ventas[0]!, registrada.documentoId, registrada.avisos);
+    const preparada = await this.dependencias.prepararLiga.ejecutar(operador, peticionDe(factura));
+    const registrada = await this.dependencias.facturas.registrar(operador, facturaDeLoAnotado(factura, preparada));
+    return this.recienLigada(preparada.ventas[0]!, registrada.documentoId, registrada.avisos);
   }
 
   private async recienLigada(

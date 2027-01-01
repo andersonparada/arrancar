@@ -83,3 +83,22 @@ describe('la factura que cubre ventas ya anotadas sin factura', () => {
     expect(planear(1_071, conTarjeta).tipo).toBe('sin_regla');
   });
 });
+
+describe('la factura que vuelve a ligar las mismas ventas', () => {
+  const fechaDe = (plan: PlanDeHecho) => (plan.tipo === 'partida' ? plan.partida.fechaDelHecho : plan.tipo);
+
+  it.each([
+    // El ejemplo del contador: F2 es del 20-ene y F1 se anuló el 1-mar, así que 2.1.30 y 2.1.13 no se mueven antes.
+    ['anulada la anterior después de su emisión', '2027-03-01', '2027-03-01'],
+    ['anulada la anterior antes de su emisión', '2027-01-15', '2027-02-05'],
+    ['sin factura anterior', null, '2027-02-05'],
+  ])('%s, la partida lleva la mayor de las dos fechas', (_caso, noAntesDe, esperada) => {
+    const plan = planear(1_071, [venta(10_000)], { regulariza: { ventas: [venta(10_000)], noAntesDe } });
+
+    expect(fechaDe(plan)).toBe(esperada);
+  });
+
+  it('la factura del día no lleva ventas y queda sin partida', () => {
+    expect(planear(0, []).tipo).toBe('sin_partida');
+  });
+});

@@ -3,6 +3,7 @@ import { computed, reactive, ref, type Ref } from 'vue';
 import { onBeforeRouteLeave, useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import type { RespuestaSobreLasVentas } from '@/modulos/core/utilidades/ventas-anotadas';
+import { textoDeListo } from '@/modulos/core/utilidades/ventas-del-dia';
 import type { RegistroDeDocumento } from '../../servicios/documentos.api';
 import { dejarAvisosDelRegistro } from './avisos-del-registro';
 import { edicionParaOtro, edicionVacia, erroresDeEdicion, type EdicionDeDocumento } from './edicion-de-documento';
@@ -32,15 +33,15 @@ function usarSalidas(edicion: EdicionDeDocumento, envio: Envio, registrado: Ref<
   const avisos = usarAvisos();
   const reiniciarCambios = preguntarAntesDeSalir(edicion, registrado);
 
-  async function irALaFicha(creado: RegistroDeDocumento): Promise<void> {
+  async function irALaFicha(creado: RegistroDeDocumento, listo = 'Documento registrado.'): Promise<void> {
     registrado.value = true;
     dejarAvisosDelRegistro(creado.documento.id, creado.avisos);
-    avisos.exito('Documento registrado.');
+    avisos.exito(listo);
     await router.push({ name: 'libro-de-ventas.documentos.ficha', params: { documentoId: creado.documento.id } });
   }
 
-  function seguirConOtro(creado: RegistroDeDocumento): void {
-    avisos.exito(`Documento ${creado.documento.numero} registrado. Siga con el próximo.`);
+  function seguirConOtro(creado: RegistroDeDocumento, listo?: string): void {
+    avisos.exito(listo ?? `Documento ${creado.documento.numero} registrado. Siga con el próximo.`);
     creado.avisos.forEach((aviso) => avisos.info(aviso));
     Object.assign(edicion, edicionParaOtro(edicion));
     envio.intentado.value = false;
@@ -67,6 +68,12 @@ function usarAcciones(edicion: EdicionDeDocumento, envio: Envio, registrado: Ref
   return { registrar, registrarYOtro, ...salidas };
 }
 
+/** Con la factura del día se dice cuántas ventas quedaron con ella. */
+function listoDelDia({ facturaDelDia, ventasAnotadas }: RespuestaSobreLasVentas, { documento }: RegistroDeDocumento) {
+  if (!facturaDelDia) return undefined;
+  return textoDeListo(ventasAnotadas!.length, [documento.serie, documento.numero].filter(Boolean).join('-'));
+}
+
 /** Si el servidor pide confirmar la factura especial, reenvía con el motivo por el mismo botón con el que se intentó. */
 function usarReenvioConMotivo(envio: Envio, acciones: ReturnType<typeof usarAcciones>) {
   let ultima: 'registrar' | 'registrarYOtro' = 'registrar';
@@ -85,8 +92,9 @@ function usarReenvioConMotivo(envio: Envio, acciones: ReturnType<typeof usarAcci
     // Desde el aviso nadie pasó por «Registrar»: el tipo que no es del régimen se confirma aquí.
     if (desdeElAviso && !(await envio.tipos.confirmar())) return false;
     const creado = await envio.contestar(respuesta);
-    if (ultima === 'registrar') await acciones.irALaFicha(creado);
-    else acciones.seguirConOtro(creado);
+    const listo = listoDelDia(respuesta, creado);
+    if (ultima === 'registrar') await acciones.irALaFicha(creado, listo);
+    else acciones.seguirConOtro(creado, listo);
   }
 
   return {

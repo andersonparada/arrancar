@@ -1,10 +1,10 @@
 import { aCentavos } from '../../../../../core/compartido/dominio/centavos.js';
-import type { SolicitudDeVentaConFactura } from '../../../dto/venta-con-factura.dto.js';
+import type { FacturaPorLigar } from '../../../dto/venta-con-factura.dto.js';
 import type { FacturaQueYaCubre, RepositorioDeLigas, VentaParaLigar } from '../../../puertos/puertos-de-ligas.js';
 
 const igual = (a: string | null, b: string) => (a ?? '').toUpperCase() === b.trim().toUpperCase();
 
-const esLaMisma = (guardada: FacturaQueYaCubre, factura: SolicitudDeVentaConFactura): boolean =>
+const esLaMisma = (guardada: FacturaQueYaCubre, factura: FacturaPorLigar): boolean =>
   igual(guardada.autorizacion, factura.autorizacion) &&
   igual(guardada.serie, factura.serie) &&
   igual(guardada.numero, factura.numero) &&
@@ -12,7 +12,7 @@ const esLaMisma = (guardada: FacturaQueYaCubre, factura: SolicitudDeVentaConFact
   guardada.totalCentavos === aCentavos(factura.total) &&
   guardada.clienteId === factura.clienteId;
 
-const cubiertaPor = (venta: VentaParaLigar, factura: SolicitudDeVentaConFactura, cuantas: number) =>
+const cubiertaPor = (venta: VentaParaLigar, factura: FacturaPorLigar, cuantas: number) =>
   venta.ligadaA?.ventas === cuantas && esLaMisma(venta.ligadaA, factura);
 
 /**
@@ -21,7 +21,7 @@ const cubiertaPor = (venta: VentaParaLigar, factura: SolicitudDeVentaConFactura,
  */
 export async function ligaYaGuardada(
   ligas: Pick<RepositorioDeLigas, 'paraLigar'>,
-  factura: SolicitudDeVentaConFactura,
+  factura: FacturaPorLigar,
 ): Promise<{ venta: VentaParaLigar; documentoId: string } | null> {
   const ids = [...new Set(factura.ventasAnotadas)];
   const ventas = await ligas.paraLigar(ids);

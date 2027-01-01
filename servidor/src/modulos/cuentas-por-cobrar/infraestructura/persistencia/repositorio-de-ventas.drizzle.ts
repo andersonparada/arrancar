@@ -15,7 +15,7 @@ import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { lotesDeLineaDeVenta } from './lotes-de-linea-de-venta.tablas.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
 import { regularizacionVentas } from './regularizaciones.tablas.js';
-import { facturaQueCubre } from './factura-que-cubre.consulta.js';
+import { esDeUnaFacturaDelDia, facturaQueCubre } from './factura-que-cubre.consulta.js';
 import { turnos } from './turnos.tablas.js';
 import { ventas } from './ventas.tablas.js';
 
@@ -208,6 +208,10 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
       .where(and(eq(regularizacionVentas.ventaId, ventaId), eq(regularizacionVentas.vigente, true)))
       .limit(1);
     return fila !== undefined;
+  }
+
+  estaEnUnaFacturaDelDia(ventaId: string): Promise<boolean> {
+    return esDeUnaFacturaDelDia(ventaId);
   }
 
   facturaQueLaCubre(ventaId: string): Promise<string | null> {

@@ -9,7 +9,8 @@ Mandan, en este orden: el representante del usuario, el contador y el diseño.
 | **VCJ-9-A** | Servidor: D1-a a D1-f (sin la ruta desde la ficha de la venta, que pasa a D1-i) y D4 | **Hecho**, pendiente de revisión |
 | D1-g (**VCJ-9-B**) | Pantallas y retiro de `AvisoDeVentaYaAnotada.vue` | **Hecho**, pendiente de revisión |
 | D1-h (**VCJ-9-B**) | Recorrido a 390 px, guías y documentos | **Hecho** (bandeja de la SAT sin recorrer en el navegador) |
-| D1-i | Factura diaria de pequeño contribuyente y «Registrar su factura» desde la ficha | Pendiente |
+| **VCJ-9-D** | Cierre de lo que dejaron las revisiones: pruebas por el camino real, búsqueda, límite, otra caja, reenvío, módulos apagados y guía | **Hecho**, pendiente de revisión |
+| D1-i | Factura diaria de pequeño contribuyente y «Registrar su factura» desde la ficha | Pendiente: antes, el representante contesta las seis preguntas del contador |
 
 D1-a a D1-h se unen juntos (D1-g ya está; las condiciones de `seguridad` y de `arquitecto-de-datos` están corregidas en
 VCJ-9-C, que falta que revisen).
@@ -91,6 +92,90 @@ No hecho (opcional o anterior a este paso):
 - `dineroAFavor` de los movimientos anteriores al inicio suma original y copias.
 - Para el `contador-guatemala`: en un período traslapado, el total de la cartera debe cuadrar con el contable; el reparto
   entre control y formal puede diferir si el asiento de la segunda factura lleva su fecha de emisión.
+
+### VCJ-9-D: lo que quedaba de las revisiones (2027-01-01)
+
+Hecho:
+
+- **Camino real** (`libro-de-ventas-liga-religar.api.prueba.ts`): venta fiada ligada, anulada y vuelta a ligar con una
+  factura anterior a la anulación; saldo, estado de cuenta, antigüedad y Contabilidad en ocho fechas. Falla si se quita la
+  entrada en `TrasladoDeLaDeuda.preparar` o `ingresadoEl` en `recibir-documento.ts` (comprobado quitándolos).
+- **Búsqueda:** probada contra PostgreSQL con 105 ventas de mostrador de otra caja.
+- **Límite:** descontar ya no borra el intento de otra solicitud; cada fila de la bandeja que responde con la pregunta suma
+  al mismo contador, y con el contador lleno la bandeja responde 429. Textos del representante.
+- **Otra caja:** el mes del impuesto se rechaza siempre con el mismo texto y código. Nunca se propone solo y el de la
+  factura pide motivo, lleve lo que lleve; la ventana calla las frases de servicio y de mercadería.
+- **Reenvío de un «sí»:** responde `documento_repetido`.
+- **Ventas pagadas antes del inicio:** cada documento cuenta desde su día de entrada; además, una factura anulada cuenta en
+  las fechas en que todavía cubría la venta (sin esto, el cambio dejaba esa venta sin contar).
+- **Guía y hoja de firma:** los siete textos del contador; hoja «Propuesta 9» y Excel regenerados. Sin migraciones.
+
+Decisiones para quien revise:
+
+- `seguridad`: el contador se mira antes de cada tanda de la bandeja, no fila por fila: en el peor caso son 30 intentos
+  más una tanda de 100 filas por minuto (antes, 2,000).
+- `seguridad`: de otra caja, elegir el mes de la **entrega** se sigue rechazando si es un servicio sin cobrar (es la regla
+  fiscal). El texto no lo dice, pero quien pruebe los dos meses puede inferir que no es mercadería simple.
+- Con Libro de ventas apagado, anular una venta ligada sigue nombrando la factura y el Libro, porque es donde se resuelve.
+
+Pendiente, para D1-i:
+
+- Contador §1: la partida de una factura que vuelve a ligar debe llevar la mayor entre su emisión y la reversa de la
+  anterior. Hoy, en los cortes intermedios, 2.1.30 sale deudora y 2.1.13 doble (la suma de las dos no cambia, y la guía lo
+  advierte). Al corregirlo, quitar esa viñeta de la guía.
+- Contador §3: `liga-del-documento.ts` usa `startsWith('pequeno_contribuyente')` y toma también el electrónico; debe ser
+  igualdad exacta, con el régimen del día de las ventas.
+- El aviso de las ventas del día sigue sin el tope de Q50 con vigencia ni el de 500.
+
+### Respuesta del representante del usuario (2027-01-01), sujeta a revisión del dueño
+
+Nada se escala al dueño.
+
+1. **Se confirma VCJ-9-C:** el monto de las ventas del día se calla si hay cajas que la persona no ve, salvo que sea justo
+   el total; el aviso y el número salen siempre. Motivo genérico para la venta de otra caja, también en los mensajes del
+   mes del impuesto. Límite fijo de 30 intentos sin guardar por minuto y usuario; las filas de la bandeja con pregunta
+   también suman. (Hecho.)
+2. **D1-i, factura diaria:** solo pequeño contribuyente y consumidor final, en los tres caminos, con la misma ventana.
+   Ventas sin factura, vigentes, entregadas ese día, de una caja, sin cliente, pagadas, sin devoluciones, sin
+   `fel_externa`, cada una menor de Q50 (parámetro de ley con vigencia), hasta 500. Nunca liga sola. Suma exacta: «Sí»;
+   si no cuadra: diferencia y «Elegir las ventas» con todas marcadas, y solo liga si cuadra; si también cuadra una suelta:
+   las dos opciones sin elegir; otro día: «Día de las ventas» anterior, con aviso, sin bloquear; con ventas de Q50 o más:
+   decir que llevan su factura. Sin partida, cartera ni inventario; anularla suelta todas. Textos: «¿Es la factura de las
+   ventas de este día?», «Sí, es la factura del día», «No, es otra venta», «Elegir las ventas», «Cancelar», «Listo. N
+   ventas quedaron con su factura A-123.» y «Factura del día A-123». Sin «regularizar», «ligar», «consolidar» ni «control».
+3. **D1-i, «Registrar su factura»:** en la ficha de una venta entregada, sin factura, sin anular ni devolver, con la
+   empresa inscrita y Libro de ventas activo, en cualquier régimen. Pide serie, número, autorización y fecha; cliente,
+   renglones y total vienen de la venta. Textos: «Escriba los datos de la factura que ya hizo. La mercadería y el pago ya
+   están anotados; no se repiten.», «Guardar factura», «Esto no emite la factura en la SAT». Ruta delgada sobre el caso de
+   uso de «Venta con factura», con idempotencia. Permiso `cuentas-por-cobrar.regularizaciones.crear` y ver la venta.
+4. **Fuera:** certificar, una factura para varias cajas, recordatorio de cierre, reporte nuevo, Excel y varias ventas desde
+   la ficha.
+5. **Pruebas mínimas de D1-i:** Q49.99 y Q50.00; suma exacta y que no cuadra; régimen general; otra caja; dos registros a
+   la vez; anular; 500 ventas; el botón sin permiso, ya facturada y reintento; recorrido a 390 px.
+6. **Antes de la primera tienda de pequeño contribuyente con datos reales:** D1-i unido y el contador coteja los arts. 49
+   (ley) y 55 (reglamento), incluido si la factura puede ser por caja.
+
+### Dictamen del `contador-guatemala` (2027-01-01)
+
+- **Período traslapado:** la cartera está bien; en Contabilidad el IVA queda doble en los cortes intermedios (§1, arriba).
+  No frena; debe estar antes de que una empresa de régimen general cierre meses con Contabilidad.
+- **Guía y punto 16:** correctos con los ajustes de texto, ya hechos.
+- **Arts. 4, 34, 47 y 49 del IVA y 85 y 106 del Código Tributario:** comparados con una copia consolidada no oficial; lo
+  dicho se sostiene. Se da por cotejado para programar y el contador de cada cliente lo confirma al firmar.
+- **D1-i (art. 49):** solo pequeño contribuyente (igualdad exacta); `total < límite`, y Q50.00 exactos no entra; reutilizar
+  `cuentas-por-cobrar.control.tope_de_venta_menor` con vigencia `2012-02-25`; permitir más de una factura el mismo día con
+  ventas distintas; no bloquear al registrar desde Q2,500.
+- **Se aparta del representante y de su criterio anterior:** entran las fiadas de bienes (sin trasladar su deuda), las de
+  cliente sin NIT ni CUI (con NIT, sin marcar), las devueltas en parte por el neto y **todas las cajas del
+  establecimiento**. Si no cuadra: «Registrar con diferencia», con motivo, sin ingreso ni partida. Devolver una venta ya
+  incluida se permite (mueve caja o deuda e inventario, no el Libro). Una factura de varios días del mismo mes se acepta
+  con motivo.
+- **Preguntas al representante antes de programar D1-i** (recomienda «sí» a las seis): fiadas; registrar con diferencia;
+  devolver una venta incluida; varios días del mismo mes; todas las cajas del establecimiento; el ajuste de fecha dentro de
+  D1-i.
+- **A `seguridad`:** ligar por total exacto ventas de cajas que el usuario no ve.
+- **Por confirmar con la SAT o el certificador antes de la primera tienda:** FPEQ a consumidor final desde Q2,500, plazo
+  para anularla y nota de crédito a CF.
 
 ## Texto 1: respuesta del representante del usuario
 

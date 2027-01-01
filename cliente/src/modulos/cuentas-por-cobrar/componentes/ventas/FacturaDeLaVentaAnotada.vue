@@ -5,7 +5,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { Venta } from '../../servicios/ventas.api';
 
-/** La venta anotada sin factura que ya la tiene: cuál es, cómo verla y qué hacer para anular o devolver. */
+/** La venta anotada sin factura que ya la tiene: cuál es, cómo verla y qué se puede hacer con ella. */
 const props = defineProps<{ venta: Venta }>();
 const sesion = usarSesion();
 const factura = computed(() => props.venta.facturaLigada!);
@@ -15,8 +15,14 @@ const conLibro = computed(() => sesion.moduloActivo('libro-de-ventas'));
 
 <template>
   <TarjetaBase class="print:hidden">
-    <h2 class="font-semibold">Factura {{ nombre }} del {{ formatearFecha(factura.fecha) }}</h2>
-    <p class="mt-1 text-sm text-tierra-600 dark:text-tierra-300">
+    <h2 class="font-semibold">
+      {{ factura.delDia ? 'Factura del día' : 'Factura' }} {{ nombre }} del {{ formatearFecha(factura.fecha) }}
+    </h2>
+    <p v-if="factura.delDia" class="mt-1 text-sm text-tierra-600 dark:text-tierra-300">
+      Esta venta va en la factura de las ventas del día. Puede devolver mercadería: la factura no cambia. Para anular la
+      venta, primero anule la factura.
+    </p>
+    <p v-else class="mt-1 text-sm text-tierra-600 dark:text-tierra-300">
       Esta venta ya tiene factura. Para anularla o devolver mercadería, primero anule la factura: la venta vuelve a
       quedar sin factura.
     </p>

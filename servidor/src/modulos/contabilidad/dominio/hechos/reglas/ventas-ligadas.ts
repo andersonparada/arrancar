@@ -66,10 +66,12 @@ function glosaDeLaLiga({ periodo, fechaEmision }: Registrado): string {
  * IVA pendiente / Haber IVA débito; el redondeo, a las ventas). Anularla reversa por el mismo origen (VCJ-9).
  */
 export function planDeLaFacturaLigada(evento: EventoParaRegla, datos: Registrado, modulo: string): PlanDeHecho {
-  const { ventas } = datos.regulariza!;
+  const { ventas, noAntesDe } = datos.regulariza!;
+  // La que vuelve a ligar no queda antes de la reversa de la anterior: el IVA no se vería dos veces entre las dos.
+  const fechaDelHecho = noAntesDe && noAntesDe > datos.fechaEmision ? noAntesDe : datos.fechaEmision;
   const iva = datos.lineas.reduce((suma, linea) => suma + linea.ivaCentavos, 0);
   const pendiente = ivaPendiente(ventas);
-  if (iva === 0 && pendiente === 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fechaEmision };
+  if (iva === 0 && pendiente === 0) return { tipo: 'sin_partida', fechaDelHecho };
   const porQue = porQueNoSeAsienta(datos, ventas, iva - pendiente);
   if (porQue) {
     const montos = `IVA de la factura: Q${deCentavos(iva)}. IVA pendiente de las ventas: Q${deCentavos(pendiente)}.`;
@@ -78,7 +80,7 @@ export function planDeLaFacturaLigada(evento: EventoParaRegla, datos: Registrado
   return {
     tipo: 'partida',
     partida: {
-      fechaDelHecho: datos.fechaEmision,
+      fechaDelHecho,
       glosa: glosaDeLaLiga(datos),
       origen: { modulo, documentoId: datos.documentoId },
       lineas: lineasDeLaLiga(datos, iva, pendiente),
