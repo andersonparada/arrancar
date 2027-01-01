@@ -47,19 +47,25 @@ function rangoDe({ especie, sexo }: Pick<DatosParaProponerCategoria, 'especie' |
 }
 
 /**
+ * Lo que se evalúa en las reglas; `null` si no hay con qué. Sin fecha de nacimiento (como entran los animales del
+ * inventario inicial) solo basta el parto: la hembra que ya parió es adulta, sin importar la edad.
+ */
+function evaluadoDe(animal: DatosParaProponerCategoria, umbrales: UmbralesDeCategoria): Evaluado | null {
+  const { fechaDeNacimiento, hoy, sexo, partos } = animal;
+  if (fechaDeNacimiento === null)
+    return sexo === 'hembra' && partos > 0 ? { animal, dias: 0, meses: 0, umbrales } : null;
+  return { animal, dias: diasEntre(fechaDeNacimiento, hoy), meses: mesesCumplidos(fechaDeNacimiento, hoy), umbrales };
+}
+
+/**
  * La categoría que el dominio propone para el animal hoy, o `null` si no hay nada que proponer: no tiene fecha de
- * nacimiento, su especie no tiene reglas o la actual ya es igual o más alta (la categoría nunca baja en silencio).
- * Propone; nunca cambia nada: el usuario confirma.
+ * nacimiento ni partos, su especie no tiene reglas o la actual ya es igual o más alta (la categoría nunca baja en
+ * silencio). Propone; nunca cambia nada: el usuario confirma.
  */
 export function proponerCategoria(animal: DatosParaProponerCategoria, umbrales: UmbralesDeCategoria): string | null {
   const reglas = REGLAS_DE_CATEGORIA[animal.especie];
-  if (!reglas || animal.fechaDeNacimiento === null) return null;
-  const evaluado: Evaluado = {
-    animal,
-    dias: diasEntre(animal.fechaDeNacimiento, animal.hoy),
-    meses: mesesCumplidos(animal.fechaDeNacimiento, animal.hoy),
-    umbrales,
-  };
+  const evaluado = evaluadoDe(animal, umbrales);
+  if (!reglas || !evaluado) return null;
   const regla = reglas.find((candidata) => candidata.sexo === animal.sexo && candidata.cuando(evaluado));
   if (!regla || rangoDe(animal, regla.categoria) <= rangoDe(animal, animal.categoriaActual)) return null;
   return regla.categoria;

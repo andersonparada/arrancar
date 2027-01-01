@@ -6,7 +6,7 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { textosDeCatalogo } from '../compartido/textos-de-catalogo';
 import { usarAccionesDeCatalogo } from '../compartido/usar-acciones-de-catalogo';
 import { apiCategorias, type Categoria } from '../../servicios/categorias.api';
-import { datosDeCategoria, edicionDe, type EdicionDeCategoria } from './edicion-de-categoria';
+import { datosDeCategoria, edicionDe, erroresDeCategoria, type EdicionDeCategoria } from './edicion-de-categoria';
 
 const SIN_REGISTROS: Categoria[] = [];
 
@@ -40,6 +40,8 @@ function usarVentanaDeCategorias(cargar: () => Promise<void>) {
   }
 
   async function guardar(): Promise<void> {
+    const faltan = erroresDeCategoria(edicion.value);
+    if (Object.keys(faltan).length) return void (errores.value = faltan);
     const esNuevo = edicion.value.id === null;
     if (!(await enviar(() => guardarCategoria(edicion.value)))) return;
     avisos.exito(esNuevo ? 'Categoría registrada.' : 'Categoría actualizada.');

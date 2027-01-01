@@ -14,6 +14,13 @@ describe('ir a recibir en bodega desde la ficha de la factura', () => {
     expect(rutaParaRecibirEnBodega(ficha())).toEqual({ name: 'inventarios.por-recibir', query: { buscar: '123' } });
   });
 
+  it('un recibo con mercadería ofrece el mismo botón', () => {
+    expect(rutaParaRecibirEnBodega(ficha({ tipo: 'recibo' }))).toEqual({
+      name: 'inventarios.por-recibir',
+      query: { buscar: '123' },
+    });
+  });
+
   it('ya recibida completa, Inventarios no la tiene entre lo pendiente', () => {
     expect(quedaPorRecibir([{ documentoId: 'otra' }], 'esta')).toBe(false);
     expect(quedaPorRecibir([{ documentoId: 'esta' }], 'esta')).toBe(true);

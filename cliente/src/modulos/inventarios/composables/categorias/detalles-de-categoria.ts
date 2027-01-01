@@ -6,7 +6,7 @@ import type { Categoria } from '../../servicios/categorias.api';
 /** Lo que muestra la tarjeta de la categoría además de nombre, ya con formato. */
 export const detallesDeCategoria = (registro: Categoria): DetalleDeRegistro[] => [
   {
-    etiqueta: 'Tipo de inventario por omisión',
+    etiqueta: 'Para qué es',
     valor: formatearOpcion(OPCIONES_DE_TIPO_DE_INVENTARIO_POR_OMISION, registro.tipoDeInventarioPorOmision),
   },
 ];
