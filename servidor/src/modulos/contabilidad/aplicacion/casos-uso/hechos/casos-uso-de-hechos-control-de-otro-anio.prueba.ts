@@ -100,3 +100,37 @@ describe('un bien de control anterior al inicio contable, anulado después', () 
     expect(e.ultima()).toEqual([debe(e.c.sueldos), haber(e.cuentas.transitoria)]);
   });
 });
+
+describe('al anular un bien de control, el aviso sale solo si la vuelta toca ajustes (CT-ORI-v)', () => {
+  const avisoAlAnular = async (envios: { alta: typeof EN_2026; baja: typeof EN_2026 }, costo: object) => {
+    const baja = anulacion(envios.baja, costo);
+    await e.avisar(registro(envios.alta, costo), baja);
+    return e.hechos.avisos.get(baja.id);
+  };
+
+  it.each([
+    { caso: 'concepto de balance y sueldos', concepto: 'concepto-balance', contrapartida: 'planilla_de_obra' },
+    { caso: 'concepto de resultados y sueldos', concepto: 'concepto-1', contrapartida: 'planilla_de_obra' },
+  ])('de 2026 anulado en 2027, $caso: avisa', async ({ concepto, contrapartida }) => {
+    expect(await avisoAlAnular({ alta: EN_2026, baja: EN_2027 }, { concepto, contrapartida })).toBe(AVISO);
+  });
+
+  it.each(['concepto-1', 'concepto-balance'])('de 2026 anulado en 2027, con deuda y %s no avisa', async (concepto) => {
+    const costo = { concepto, contrapartida: 'compra_sin_factura' };
+
+    expect(await avisoAlAnular({ alta: EN_2026, baja: EN_2027 }, costo)).toBeUndefined();
+  });
+
+  it.each(['2027-04-01', '2028-02-01'])('registrado en 2027 contra ajustes y anulado el %s, avisa', async (fecha) => {
+    const envios = { alta: EN_2027, baja: { ...CONTROL, fecha } };
+
+    expect(await avisoAlAnular(envios, { concepto: 'concepto-balance' })).toBe(AVISO);
+    expect(e.ultima()).toEqual([haber(e.c.conceptoDeBalance), debe(e.c.ajustes)]);
+  });
+
+  it('anulado en el mismo año no avisa', async () => {
+    const envios = { alta: EN_2026, baja: { ...CONTROL, fecha: '2026-12-01' } };
+
+    expect(await avisoAlAnular(envios, {})).toBeUndefined();
+  });
+});
