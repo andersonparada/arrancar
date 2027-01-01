@@ -41,25 +41,33 @@ escribieron). Lo marcado «ESCALA» no se programa.
 - Lo pagado antes del inicio no cuenta como «por aclarar» ni genera partida al aclararse.
 - El Proveedores de una compra ya pagada lo informa en la apertura el Libro de compras.
 - El pago en efectivo desde el límite queda marcado aunque el régimen no pierda nada.
+- Dos pagos a la vez con el mismo movimiento: el candado va en una sentencia y la suma en otra.
+- La vista previa de la bandeja revisa «¿Ya se pagó?» por fila con las reglas del registro a mano (y suma lo tomado del
+  mismo movimiento por las filas anteriores); para varias filas a la vez no se acepta «Banco» con Bancos activo ni «no le
+  retuve».
+- A un corte, la factura o nota de crédito anulada después todavía cuenta, como en Cuentas por pagar.
+- Quitar un pago que la apertura ya había recogido devuelve la deuda a Proveedores contra «Apertura por regularizar». Para
+  Contabilidad esa baja es retroactiva: el libro no cuenta el pago quitado en ningún corte. **Revisa el contador.**
 
 ### Pendientes
 
-- Factura anulada después de un corte ya pasado: el auxiliar del libro la cuenta como anulada también en ese corte,
-  aunque su reversa tenga fecha posterior. Revisar con el contador.
+- **Saldo equivocado:** una factura emitida y pagada antes del inicio de la empresa, registrada con la contabilidad ya
+  iniciada desde la carga, deja su partida de compra (fechada en el inicio) sin la del pago (`anterior_al_inicio`):
+  Proveedores queda con esa deuda en el Mayor y no en el auxiliar (la cuadratura lo muestra). Decide el contador.
+- Quitar un pago de un mes cerrado o ya recogido por la apertura: la contraria lleva la fecha de hoy y el auxiliar olvida
+  el pago en todos los cortes, así que las cuadraturas de los cortes anteriores muestran esa diferencia.
+- La bandeja no pregunta qué pasó con el dinero de una nota de crédito sobre una factura pagada: la vista previa lo dice y
+  esa nota se registra en el formulario.
 - Cliente: todas las pantallas, y que Cuentas por pagar no ofrezca facturas nuevas con la variable encendida (LC-DP-8).
 - Excel del reporte «Compras ya pagadas» y su permiso `compras-pagadas.exportar`.
 - La vista previa del registro no adelanta el aviso de bancarización ni propone «sin crédito»; tampoco se pide motivo al
   quitar esa propuesta (validación, ajuste 8, y definición).
-- La bandeja acepta `pago` por tanda sin restricciones propias: «Banco» con Bancos activo falla recién al confirmar y
-  «no le retuve» no se impide en la tanda.
 - Sin respuesta propia a `presupuestos.dinero` ni a `inventarios.liga_por_deshacer` y `compras.factura_ligada_por_cambiar`
   para las compras ya pagadas (diseño, «revisar»).
 - «Pérdidas no deducibles» figura como «hace falta» también en una empresa que solo tiene el Libro de compras (ajuste 11
   pide exigirla solo al usarse).
-- Anular un pago que la apertura ya había recogido no tiene su partida contraria propia ni prueba; revisar con el
-  contador.
-- De la lista de 16 grupos de pruebas del diseño faltan, entre otras: dos pagos a la vez, dos empresas de una cuenta,
-  permisos por ruta, apertura y cuadratura de Proveedores con el libro, moneda extranjera y la devolución por banco.
+- De la lista de 16 grupos de pruebas del diseño faltan, entre otras: apertura y cuadratura de Proveedores con el libro,
+  moneda extranjera y la devolución por banco.
 
 ---
 
