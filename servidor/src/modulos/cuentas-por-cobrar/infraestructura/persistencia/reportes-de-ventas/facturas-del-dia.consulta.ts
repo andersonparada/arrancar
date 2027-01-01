@@ -30,18 +30,32 @@ export async function facturasDelDia(hasta: string): Promise<FacturaDelDiaLeida[
   );
 }
 
+/** La entrega de la venta que se certificó con ese documento; nula si no se conoce. */
+const ENTREGA_DEL_DOCUMENTO = sql`(select min(v.fecha_de_entrega) from cuentas_por_cobrar.certificaciones_fel f
+  join cuentas_por_cobrar.ventas v on v.certificacion_id = f.id where f.documento_de_libro_id = d.id)`;
+
 /**
- * Lo facturado en el Libro por las ventas del mes: los documentos de ese mes que no juntan ventas ya anotadas, más lo
+ * Los documentos con mes del impuesto en ese mes que no juntan ventas ya anotadas. Con el corte en fin de mes cuentan
+ * todos, aunque se emitieran después; a medio mes, por el día de la entrega o, sin él, el de emisión.
+ */
+const documentosDelMes = (hasta: string) => {
+  const mes = sql`${inicioDelMes(hasta)}::date`;
+  return sql`select sum(case when d.tipo in ('nota_de_credito', 'nota_de_abono') then -d.total else d.total end)
+    from libro_de_ventas.documentos d
+   where d.estado = 'vigente' and d.tipo <> 'recibo' and not d.liga_ventas and d.periodo = ${mes}
+     and (${hasta}::date = (${mes} + interval '1 month - 1 day')::date
+       or coalesce(${ENTREGA_DEL_DOCUMENTO}, d.fecha_emision) <= ${hasta}::date)`;
+};
+
+/**
+ * Lo facturado en el Libro por las ventas del mes: sus documentos, más lo
  * que las facturas ligadas cubren de las ventas del mes (la del día puede ser del mes siguiente).
  */
 export async function facturadoDelMes(hasta: string): Promise<number> {
   const mes = sql`${inicioDelMes(hasta)}::date`;
   const [fila] = await filasDe<{ total: string }>(sql`
     select (
-      coalesce((select sum(case when d.tipo in ('nota_de_credito', 'nota_de_abono') then -d.total else d.total end)
-        from libro_de_ventas.documentos d
-       where d.estado = 'vigente' and d.tipo <> 'recibo' and not d.liga_ventas
-         and d.periodo = ${mes} and d.fecha_emision <= ${hasta}::date), 0)
+      coalesce((${documentosDelMes(hasta)}), 0)
       + coalesce((select sum(r.total) from cuentas_por_cobrar.regularizaciones r
        where r.estado = 'vigente' and r.documento_de_libro_id is not null
          and r.dia_de_las_ventas between ${mes} and ${hasta}::date), 0)

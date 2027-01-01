@@ -22,6 +22,14 @@ const FACTURAS = sql`(select coalesce(json_agg(json_build_object('documentoId', 
   join libro_de_ventas.documentos doc on doc.id = r.documento_de_libro_id
  where rv.venta_id = v.id)`;
 
+/** El mes del impuesto es el de su documento del Libro. */
+const CERTIFICADA = sql`(select json_build_object('documentoId', f.documento_de_libro_id,
+    'factura', concat_ws('-', nullif(f.serie, ''), f.numero), 'fecha', f.fecha_de_emision::text,
+    'periodo', coalesce(doc.periodo, date_trunc('month', v.fecha_de_entrega)::date)::text, 'anulada', null)
+  from cuentas_por_cobrar.certificaciones_fel f
+  left join libro_de_ventas.documentos doc on doc.id = f.documento_de_libro_id
+ where f.id = v.certificacion_id)`;
+
 interface Fila extends Record<string, unknown> {
   total: string;
   lineas: { id: string; tipo: string; claseFiscal: string; total: string }[];
@@ -58,12 +66,11 @@ export async function ventasSinFacturaHasta(hasta: string): Promise<VentaSinFact
     select v.id, v.fecha_de_entrega::text as entregada, ${NUMERO_DE_VENTA} as numero, c.nombre as caja,
            v.nombre_del_cliente as cliente, v.total::text as total, v.clase, v.motivo_de_control as "motivoDeControl",
            v.regimen_iva as "regimenIva", v.fecha_de_anulacion::text as anulada, a.fecha::text as ajustada,
-           f.fecha_de_emision::text as certificada, ${LINEAS} as lineas, ${DEVOLUCIONES} as devoluciones,
+           ${CERTIFICADA} as certificada, ${LINEAS} as lineas, ${DEVOLUCIONES} as devoluciones,
            ${FACTURAS} as facturas
       from cuentas_por_cobrar.ventas v
       join cuentas_por_cobrar.cajas c on c.id = v.caja_id
       left join cuentas_por_cobrar.ajustes_sin_factura a on a.venta_id = v.id
-      left join cuentas_por_cobrar.certificaciones_fel f on f.id = v.certificacion_id
      where v.inscrita_al_vender and v.fecha_de_entrega <= ${hasta}::date
        and (v.regimen_iva = 'general' or v.regimen_iva like 'pequeno_contribuyente%')
        and (v.clase = 'control' or v.certificacion_id is null or a.venta_id is not null)

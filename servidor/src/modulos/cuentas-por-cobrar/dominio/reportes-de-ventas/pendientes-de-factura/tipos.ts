@@ -12,7 +12,8 @@ export interface VentaSinFacturaLeida {
   anulada: string | null;
   /** El fin de mes con que se ajustó la que esperaba su certificación. */
   ajustada: string | null;
-  certificada: string | null;
+  /** La factura con que se certificó la venta formal, aunque fuera después del corte. */
+  certificada: FacturaDeLaVenta | null;
   lineas: LineaParaElIva[];
   devoluciones: DevolucionParaElIva[];
   /** Las facturas del Libro de ventas con que se ha ligado, también las anuladas. */

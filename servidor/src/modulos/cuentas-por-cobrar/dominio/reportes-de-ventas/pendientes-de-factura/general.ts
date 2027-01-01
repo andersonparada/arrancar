@@ -50,13 +50,13 @@ export function ventasConIvaPendiente(ventas: readonly VentaSinFacturaLeida[], c
 const delMes = (fecha: string, mes: string): boolean => fecha.slice(0, 7) === mes.slice(0, 7);
 
 /**
- * Lo que falta en el Libro del mes de la entrega, con lo registrado hoy: sin factura vigente y restando solo lo
+ * Lo que falta en el Libro del mes de la entrega, con lo registrado hoy: sin certificar, sin factura vigente y restando solo lo
  * devuelto o anulado ese mismo mes. Lo de meses posteriores va aparte: lo decide el contador.
  */
 export function enElLibro({ venta, ivaCentavos }: VentaConIvaPendiente): { falta: number; despues: number } {
-  const { entregada, anulada, facturas, devoluciones } = venta;
+  const { entregada, anulada, certificada, facturas, devoluciones } = venta;
   const nada = { falta: 0, despues: 0 };
-  if (facturas.some((factura) => factura.anulada === null)) return nada;
+  if (certificada || facturas.some((factura) => factura.anulada === null)) return nada;
   if (anulada && delMes(anulada, entregada)) return nada;
   const vigentes = devoluciones.filter((d) => d.anulada === null && rebajaElIva(venta, d));
   const [mismas, posteriores] = [true, false].map((mismo) =>

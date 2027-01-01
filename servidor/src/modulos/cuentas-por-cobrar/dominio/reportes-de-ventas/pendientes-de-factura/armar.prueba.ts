@@ -138,6 +138,22 @@ describe('Ventas pendientes de factura, régimen general', () => {
     expect(apagada.notas?.join(' ')).not.toContain('Contabilidad');
   });
 
+  it('la certificada después del corte ya está en el Libro: no falta y dice con qué factura', () => {
+    const certificada = factura('2027-02-05', '2027-01-01');
+    const ventas = [venta('F1', { clase: 'formal', motivoDeControl: null, ajustada: '2027-01-31', certificada })];
+    const cambios = { ventas, contabilidad: null };
+    const enero = armarPendientesDeFactura(datos('2027-01-31', cambios));
+
+    expect(totales(enero)).toEqual({ iva: '12.00', falta: '0.00' });
+    expect(seccion(enero, 'ventas')).toMatchObject([
+      {
+        ...{ estado: 'Facturada después: A-45 del 5 de febrero', factura: 'A-45' },
+        ...{ fechaDeLaFactura: '2027-02-05', mesDelImpuesto: 'enero de 2027' },
+      },
+    ]);
+    expect(estados(armarPendientesDeFactura(datos('2027-02-28', cambios)))).toEqual([]);
+  });
+
   it('sin nada pendiente lo dice', () => {
     const cuerpo = armarPendientesDeFactura(datos('2027-01-31', { ventas: [], contabilidad: null }));
 

@@ -17,7 +17,7 @@ const primera = (...fechas: (string | null)[]): string | null =>
 function vigenciaDeLaVenta(venta: VentaSinFacturaLeida, libro: LibroDeContabilidad): Vigencia {
   const delDocumento = {
     alta: venta.ajustada ?? venta.entregada,
-    baja: primera(venta.certificada, venta.anulada),
+    baja: primera(venta.certificada?.fecha ?? null, venta.anulada),
   };
   return vigencia(libro, { id: venta.id, signo: 1 }, delDocumento);
 }
@@ -75,21 +75,23 @@ export interface EstadoAlCorte {
 
 const conFactura = (estado: string, factura: FacturaDeLaVenta): EstadoAlCorte => ({ estado, factura });
 
+const facturadaDespues = (factura: FacturaDeLaVenta): EstadoAlCorte =>
+  conFactura(`Facturada después: ${factura.factura} del ${fechaEnPalabras(factura.fecha)}`, factura);
+
 /** El estado según sus facturas; nulo si ninguna dice nada a esa fecha. */
 function porSuFactura(venta: VentaSinFacturaLeida, { libro, hasta }: Corte): EstadoAlCorte | null {
   const vivas = venta.facturas.filter(({ anulada }) => anulada === null);
   const conError = vivas.find((f) => quedoEnError(libro, f.documentoId) && f.fecha <= hasta);
   if (conError) return conFactura('Su factura tiene un error en Contabilidad', conError);
   const despues = vivas.find((f) => vigenciaDeLaFactura(f, libro).alta > hasta);
-  if (despues) {
-    const estado = `Facturada después: ${despues.factura} del ${fechaEnPalabras(despues.fecha)}`;
-    return conFactura(estado, despues);
-  }
+  if (despues) return facturadaDespues(despues);
   const anulada = venta.facturas.find((f) => (vigenciaDeLaFactura(f, libro).baja ?? '9999') <= hasta);
   return anulada ? conFactura('Factura anulada', anulada) : null;
 }
 
 export function estadoAlCorte(venta: VentaSinFacturaLeida, corte: Corte): EstadoAlCorte {
+  // La certificada que sigue pendiente al corte se certificó después de él.
+  if (venta.certificada) return facturadaDespues(venta.certificada);
   const porFactura = porSuFactura(venta, corte);
   if (porFactura) return porFactura;
   const falta = venta.motivoDeControl === 'fel_externa' ? 'Falta registrar su factura' : 'Sin factura';
