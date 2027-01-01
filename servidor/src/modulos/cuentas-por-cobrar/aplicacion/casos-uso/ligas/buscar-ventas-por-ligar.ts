@@ -12,6 +12,9 @@ import type { RepositorioDeLigas, VentaHallada } from '../../puertos/puertos-de-
 /** Cuántas ventas se ofrecen como máximo para elegirlas a mano. */
 export const MAXIMO_PARA_ELEGIR = 100;
 
+/** Sin plazo configurado, hasta dónde atrás se busca el día de las ventas pequeñas. */
+const DIAS_ATRAS_SIN_PLAZO = 366;
+
 const sinLaMarca = ({ delCliente: _, ...venta }: VentaHallada): VentaPorLigar => venta;
 
 export interface PlazoParaLigar {
@@ -49,7 +52,7 @@ export class BuscarVentasPorLigar extends CasoDeUsoConFuncion<BusquedaDeVentasPo
     const dias = totalCentavos === null ? null : await plazo.dias(operador);
     const maximo = MAXIMO_PARA_ELEGIR + 1;
     const halladas = await ligas.porLigar({ clienteId, totalCentavos, fecha, dias, maximo });
-    const delDia = await this.delDia(operador, busqueda);
+    const delDia = await this.delDiaDeLaFactura(operador, busqueda);
     const delCliente = halladas.filter((venta) => venta.delCliente && venta.motivo === null).length;
     if (totalCentavos !== null) return { ventas: await this.conLoMinimo(halladas), enOtraCaja: 0, delCliente, delDia };
     return { ...(await this.paraElegir(halladas)), delCliente, delDia };
@@ -62,6 +65,30 @@ export class BuscarVentasPorLigar extends CasoDeUsoConFuncion<BusquedaDeVentasPo
       if (visibles.has(venta.ventaId)) return venta;
       return { ...venta, condicion: null, motivo: venta.motivo === null ? null : ('otra_caja' as const) };
     });
+  }
+
+  /**
+   * Al preguntar, si el día de la factura no tiene qué ofrecer, va el último anterior que sí: se factura también a la
+   * mañana siguiente y, sin preguntar, el ingreso quedaría dos veces.
+   */
+  private async delDiaDeLaFactura(operador: Operador, busqueda: BusquedaDeVentasPorLigar) {
+    const delDia = await this.delDia(operador, busqueda);
+    const seBuscaAntes = busqueda.totalCentavos !== null && !busqueda.conLista && !delDia?.cuantas;
+    if (!busqueda.diaDeLasVentas || !seBuscaAntes) return delDia;
+    return (await this.delUltimoDiaConVentas(operador, busqueda, busqueda.diaDeLasVentas)) ?? delDia;
+  }
+
+  private async delUltimoDiaConVentas(operador: Operador, busqueda: BusquedaDeVentasPorLigar, antesDe: string) {
+    const { ligas, limite, plazo } = this.dependencias;
+    const limiteCentavos = topeDeVentaMenorEn(await limite.vigencias(operador), antesDe);
+    if (limiteCentavos === null) return null;
+    const dias = (await plazo.dias(operador)) ?? DIAS_ATRAS_SIN_PLAZO;
+    // El establecimiento de la factura se mira día por día.
+    for (const dia of await ligas.diasPorFacturar({ antesDe, dias, limiteCentavos })) {
+      const delDia = await this.delDia(operador, { ...busqueda, diaDeLasVentas: dia });
+      if (delDia?.cuantas) return delDia;
+    }
+    return null;
   }
 
   private async delDia(operador: Operador, busqueda: BusquedaDeVentasPorLigar): Promise<VentasPorLigar['delDia']> {

@@ -677,10 +677,15 @@ Recorrido a 390 px en oscuro (puertos 3199 y 5199): la pregunta desde el Libro, 
 sin diferencia, las dos opciones, «Elegir otras ventas», «Contestar» con un `.xls` de prueba, la ficha de la venta del día,
 la del documento y «Registrar su factura».
 
+## Correcciones de la revisión de D1-I-B (2027-01-01)
+
+- **Volver de «Elegir las ventas»** deshace lo cambiado allí (marcas, motivo y días sumados): la pregunta y el «Sí»
+  hablan de las mismas ventas. Si falla la carga al cambiar de día, no queda la lista del día anterior.
+- **Factura hecha otro día:** si el día de la factura no tiene ventas pequeñas marcadas, se pregunta por el último día
+  anterior que sí, dentro de `dias_para_ligar_sin_cliente` (sin valor, 366 días).
+
 ## Pendientes de D1-I-B
 
-- La pregunta sale solo si el día **de la factura** tiene algo que ofrecer. Una factura hecha al día siguiente, antes de la
-  primera venta de ese día, no pregunta y el ingreso quedaría dos veces. Corregirlo es del servidor.
 - Sin recorrer en el navegador: una caja que el usuario no ve, más de 500 ventas, dos establecimientos y el mes del
   impuesto (las pruebas usan el día de hoy, 1 de enero). Los cubren las pruebas de lógica y del servidor.
 - La confirmación previa de «Venta con factura» todavía dice que se descarga bodega y se cobra, aunque luego se conteste

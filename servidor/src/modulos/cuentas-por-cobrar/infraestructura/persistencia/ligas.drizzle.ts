@@ -82,6 +82,19 @@ export class LigasDrizzle implements RepositorioDeLigas {
     }));
   }
 
+  async diasPorFacturar(filtro: { antesDe: string; dias: number; limiteCentavos: number }): Promise<string[]> {
+    const { antesDe, dias } = filtro;
+    const limite = (filtro.limiteCentavos / 100).toFixed(2);
+    const { rows } = await transaccionEnCurso().execute<{ dia: string }>(sql`
+      select serie.dia::date::text as dia
+      from generate_series(${antesDe}::date - ${dias}::integer, ${antesDe}::date - 1, interval '1 day') as serie(dia)
+      where exists (select 1
+        from cuentas_por_cobrar.ventas_del_dia_sin_factura(serie.dia::date, ${limite}::numeric) v
+        where v.entra and v.marcada)
+      order by serie.dia desc`);
+    return rows.map(({ dia }) => dia);
+  }
+
   async paraLigar(ventaIds: readonly string[]): Promise<VentaParaLigar[]> {
     const { rows } = await transaccionEnCurso().execute<{ venta: Record<string, unknown> }>(
       sql`select venta from cuentas_por_cobrar.ventas_para_ligar(${arreglo(ventaIds)})`,

@@ -112,7 +112,7 @@ describe('la factura de una venta ya anotada sin factura', () => {
     await registrar({ esOtraVenta: true });
 
     expect(e.auditoria.entradas.map(({ motivo }) => motivo)).toContain(
-      'es_otra_venta: 2 ventas sin factura de ese día',
+      'es_otra_venta: 2 ventas sin factura del 2026-03-10',
     );
   });
 

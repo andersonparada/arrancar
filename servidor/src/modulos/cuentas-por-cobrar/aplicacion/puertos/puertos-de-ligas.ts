@@ -76,6 +76,8 @@ export interface RepositorioDeLigas {
   visibles(ventaIds: readonly string[]): Promise<Set<string>>;
   /** Las ventas sin factura de ese día que pueden ir en la factura del día, con el límite de ley en centavos. */
   delDia(dia: string, limiteCentavos: number): Promise<FilaDelDia[]>;
+  /** Los días de los `dias` anteriores a `antesDe` con alguna venta de esas marcada, del más reciente al más viejo. */
+  diasPorFacturar(filtro: { antesDe: string; dias: number; limiteCentavos: number }): Promise<string[]>;
   /** Bloquea las ventas en orden de id; las que no son de la empresa no vienen. */
   paraLigar(ventaIds: readonly string[]): Promise<VentaParaLigar[]>;
   guardar(documentoId: string, ventaIds: readonly string[], fecha: string): Promise<string>;

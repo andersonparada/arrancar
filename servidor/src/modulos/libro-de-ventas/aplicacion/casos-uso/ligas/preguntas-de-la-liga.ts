@@ -51,7 +51,7 @@ export const hayQuePreguntar = ({ ventas, delDia }: VentasPorLigar): boolean =>
 /** Lo que quien contestó «es otra venta» tenía a la vista; nulo si no se había encontrado nada. */
 export function queSeHabiaEncontrado({ ventas, delDia }: VentasPorLigar): string | null {
   if (ventas.length === 0) {
-    return delDia?.cuantas ? `es_otra_venta: ${delDia.cuantas} ventas sin factura de ese día` : null;
+    return delDia?.cuantas ? `es_otra_venta: ${delDia.cuantas} ventas sin factura del ${delDia.dia}` : null;
   }
   const ningunaSePuede = ventas.every(({ motivo }) => motivo !== null);
   const motivo = ningunaSePuede ? 'corresponde a ventas que no se pueden ligar' : 'es_otra_venta';

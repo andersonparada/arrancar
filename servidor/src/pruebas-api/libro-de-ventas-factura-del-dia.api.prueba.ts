@@ -99,6 +99,41 @@ describe('cuando no cuadra', () => {
   });
 });
 
+/** La venta se anotó y entregó hace tantos días. */
+const haceDias = (ventaId: string, dias: number) =>
+  comoPropietario(
+    `update cuentas_por_cobrar.ventas set fecha = fecha - $2::int, fecha_de_entrega = fecha_de_entrega - $2::int
+     where id = $1`,
+    [ventaId, dias],
+  );
+
+describe('la factura hecha otro día', () => {
+  it('sin ventas ese día pregunta por el último anterior, y no más allá del plazo', async () => {
+    await apartar();
+    const vieja = await e.venta('10.00');
+    await haceDias(vieja.id, 40);
+    const conConsumidorFinal = () =>
+      conFactura(e, {
+        ...{ tipoDte: 'FPEQ', clienteId: e.sinNit, total: '12.00', condicion: 'contado' },
+        lineas: [{ productoId: e.productoId, cantidad: '1', precioUnitario: '12.00' }],
+      });
+    const fueraDePlazo = await e.factura('12.00');
+    expect(fueraDePlazo.estado, JSON.stringify(fueraDePlazo.cuerpo)).toBe(201);
+
+    await haceDias((await e.venta('10.00')).id, 2);
+    await haceDias((await e.venta('12.00')).id, 1);
+
+    const enElLibro = await e.factura('12.00');
+    const alVender = await e.dueno.post(REGISTRAR_CON_FACTURA, conConsumidorFinal());
+
+    for (const { cuerpo } of [enElLibro, alVender]) {
+      expect(cuerpo.error?.codigo, JSON.stringify(cuerpo)).toBe('factura_de_venta_anotada');
+      expect(cuerpo.error.detalles.delDia).toMatchObject({ cuantas: 1, totalCentavos: 1200 });
+      expect(cuerpo.error.detalles.delDia.dia < HOY).toBe(true);
+    }
+  });
+});
+
 describe('devolver una venta incluida', () => {
   it('se permite, no cambia el Libro y al volver a ligar entra por su neto', async () => {
     await apartar();
