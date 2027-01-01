@@ -49,6 +49,7 @@ const ALTAS_DE_CADA_ANULACION: Record<string, readonly string[]> = {
   'inventarios.deterioro_anulado': ['inventarios.deterioro_registrado', 'inventarios.deterioro_revertido'],
   'produccion.orden_anulada': ['produccion.orden_terminada', 'produccion.insumos_recalculados'],
   'produccion.actualizacion_anulada': ['produccion.costos_actualizados'],
+  'produccion.correccion_de_peso_anulada': ['produccion.correccion_de_peso_aprobada'],
   // La condonación no está: nunca tuvo partida.
   'planilla.planilla_anulada': ['planilla.planilla_aprobada'],
   'planilla.pago_anulado': ['planilla.pago_registrado'],

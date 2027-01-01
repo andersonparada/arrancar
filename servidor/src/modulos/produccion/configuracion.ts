@@ -16,6 +16,17 @@ export const configuracionDeProduccion: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'produccion.correcciones.foto_de_boleta',
+    descripcion:
+      'La foto de la boleta al corregir el peso de un lote: «avisar» si falta, u «obligatoria» para aprobarla (conviene ' +
+      'si la báscula imprime).',
+    esquema: z.enum(['avisar', 'obligatoria']),
+    predeterminado: 'avisar',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'produccion.lotes.diferencia_que_pide_explicacion',
     descripcion:
       'Desde qué porcentaje de diferencia con la receta se pregunta qué pasó. Con 0 se pregunta siempre; vacío, nunca.',

@@ -7,5 +7,10 @@ export const permisosDeSoporte: PermisosDeSoporte = {
   },
   // Anotar o anular un lote mueve existencias, y decidir qué entra al costo es de la empresa (soporte lo cambia en
   // Configuración, con su motivo).
-  soloEmpresa: { 'produccion.ordenes': ['crear', 'anular'], 'produccion.costos': ['actualizar'] },
+  soloEmpresa: {
+    'produccion.ordenes': ['crear', 'anular'],
+    'produccion.costos': ['actualizar'],
+    // Corregir un peso mueve existencias y costos.
+    'produccion.correcciones-de-peso': ['crear', 'aprobar'],
+  },
 };

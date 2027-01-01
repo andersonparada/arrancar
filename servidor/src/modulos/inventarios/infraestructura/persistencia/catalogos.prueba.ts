@@ -282,6 +282,7 @@ describe('migraciones de datos', () => {
       'inventarios.ajustes',
       'inventarios.cierres',
       'inventarios.configuracion',
+      'inventarios.mermas',
       'inventarios.metodos-de-costeo',
     ]);
     expect(filas.map((fila) => fila.motivo).join(' ')).toContain('art. 41');

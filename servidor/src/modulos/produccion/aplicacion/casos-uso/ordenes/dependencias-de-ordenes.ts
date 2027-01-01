@@ -15,6 +15,10 @@ import type { MercadoDelLote } from '../../puertos/mercado-del-lote.js';
 import type { LectorDePoliticaDeProduccion } from '../../puertos/politica-de-produccion.js';
 import type { RepositorioDeOrdenes } from '../../puertos/repositorio-de-ordenes.js';
 
+import type { InventarioParaCorrecciones } from '../../puertos/entorno-de-correcciones.js';
+import type { RepositorioDeCorrecciones } from '../../puertos/repositorio-de-correcciones.js';
+import type { DeshacedorDeCorrecciones } from '../correcciones/deshacer-correccion.js';
+
 export const RECURSO_DE_ORDENES = 'produccion.ordenes';
 export const CORRELATIVO_DE_ORDENES = 'produccion.ordenes';
 
@@ -35,4 +39,7 @@ export interface DependenciasDeOrdenes {
   diferencias: RegistrarDiferenciasDeCosto;
   deshacedor: DeshacedorDeActualizaciones;
   pregunta: Pick<PreguntaDeCostos, 'llevaContabilidad'>;
+  correcciones: Pick<RepositorioDeCorrecciones, 'lote' | 'cambiosVigentesDelLote'>;
+  deCorrecciones: Pick<InventarioParaCorrecciones, 'revisarConteos'>;
+  deshacedorDeCorrecciones: DeshacedorDeCorrecciones;
 }

@@ -86,7 +86,7 @@ const inventarioDe = ({ desde, hasta, ...alcance }: ConsultaDelEstado, grupo: SQ
       and d.clase in ('salida_por_venta', 'devolucion_de_venta')), 0)::text as vendido,
     coalesce(-sum(${VALOR}) filter (where ${enElPeriodo} and m.tipo = 'traslado'), 0)::text as traslados,
     coalesce(-sum(${VALOR}) filter (where ${enElPeriodo}
-      and m.tipo <> 'valor' and d.clase not in ('entrada_de_produccion', 'salida_a_produccion')), 0)::text as otras
+      and m.tipo <> 'valor' and d.clase not in ('entrada_de_produccion', 'salida_a_produccion', 'correccion_de_produccion')), 0)::text as otras
   from ${movimientosDe(grupo, alcance)}`;
 };
 

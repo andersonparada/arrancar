@@ -1,0 +1,129 @@
+/** D2: la corrección de peso de un lote, de punta a punta (canal de res, lomos de 45 a 40 libras). */
+import { randomUUID } from 'node:crypto';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { ClienteApi } from './soporte/cliente-api.js';
+import { usarEntornoApi } from './soporte/entorno-api.js';
+import { armarHechosDeLotes } from './soporte/escenario-de-hechos-de-lotes.js';
+import { salida } from './soporte/escenario-de-kardex.js';
+import { anotar, anular, usuarioConBodegas } from './soporte/escenario-de-lotes.js';
+import {
+  CANAL,
+  comprarBase,
+  costosDe,
+  loteDeVarios,
+  prepararDespiece,
+  valorDe,
+  type Despiece,
+} from './soporte/escenario-de-lotes-de-varios.js';
+
+const CORRECCIONES = '/api/produccion/correcciones';
+const entorno = usarEntornoApi();
+
+let h: Awaited<ReturnType<typeof armarHechosDeLotes>>;
+let d: Despiece;
+let cortador: ClienteApi;
+let lote: { id: string };
+
+async function anotarSalida(cantidad: string, fecha: string) {
+  const renglones = [{ articuloId: d.ids.lomos!, cantidad }];
+  const respuesta = await salida(h.e.cuenta.propietario, h.e, { bodegaId: h.e.bodegaId, fecha, renglones });
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+}
+
+const pedir = (cliente: ClienteApi, ordenId: string, { lomos = '40', clave = randomUUID() as string } = {}) =>
+  cliente.post(`/api/produccion/ordenes/${ordenId}/correcciones`, {
+    ...{ claveDeCaptura: clave, motivo: 'La báscula se leyó mal', comprobacion: 'Se volvió a pesar' },
+    productos: [{ articuloId: d.ids.lomos, cantidadCorrecta: lomos }],
+  });
+
+const ficha = async (cliente: ClienteApi, id: string) => (await cliente.get(`${CORRECCIONES}/${id}`)).cuerpo;
+
+const aprobar = (cliente: ClienteApi, id: string, { huella = '', errorDePeso = true }) =>
+  cliente.post(`${CORRECCIONES}/${id}/aprobar`, { huella, confirmaciones: { errorDePeso } });
+
+const costos = async () => costosDe(d, (await h.e.cuenta.propietario.get(`/api/produccion/ordenes/${lote.id}`)).cuerpo);
+
+const COSTOS_ANTES = { lomos: '1589.90', primera: '3069.88', segunda: '2543.84', costilla: '1036.38' };
+const COSTOS_DESPUES = { lomos: '1444.21', primera: '3137.14', segunda: '2599.57', costilla: '1059.08' };
+
+beforeAll(async () => {
+  h = await armarHechosDeLotes(entorno, 'peso');
+  d = await prepararDespiece(h.e, { salen: CANAL, normal: null });
+  await comprarBase(h.e, d);
+  const permisos = ['ver', 'crear'].map((a) => `produccion.correcciones-de-peso.${a}`);
+  cortador = await usuarioConBodegas(entorno, h.e, {
+    ...{ nombres: 'Carlos', bodegaIds: [h.e.bodegaId] },
+    permisos: [...permisos, 'produccion.ordenes.crear', 'produccion.ordenes.ver'],
+  });
+  lote = (await anotar(cortador, loteDeVarios(h.e, d))).orden;
+  await anotarSalida('20', '2026-12-29');
+}, 120_000);
+
+describe('corrección de peso de un lote', () => {
+  let id: string;
+
+  it('quien corta la pide sin ver ningún monto, y repetirla no crea otra', async () => {
+    expect(await costos()).toMatchObject(COSTOS_ANTES);
+    const clave = randomUUID();
+    const pedida = await pedir(cortador, lote.id, { lomos: '40', clave });
+    expect(pedida.estado, JSON.stringify(pedida.cuerpo)).toBe(201);
+    id = pedida.cuerpo.id;
+    expect((await pedir(cortador, lote.id, { lomos: '40', clave })).cuerpo.id).toBe(id);
+    expect((await pedir(cortador, lote.id, { lomos: '39', clave })).estado).toBe(409);
+    expect((await pedir(cortador, lote.id, { lomos: '39' })).cuerpo.error.codigo).toBe('ya_hay_correccion_pendiente');
+    expect(JSON.stringify(pedida.cuerpo)).not.toMatch(/costo/i);
+    expect(await costos()).toMatchObject(COSTOS_ANTES);
+  });
+
+  it('no se aprueba sin confirmar, con una huella vieja ni sin permiso', async () => {
+    const { huella, avisos } = await ficha(h.e.cuenta.propietario, id);
+    expect(avisos.map((a: { codigo: string }) => a.codigo)).toContain('baja_el_peso');
+    expect((await aprobar(cortador, id, { huella })).estado).toBe(403);
+    const vieja = await aprobar(h.e.cuenta.propietario, id, { huella: '0'.repeat(64) });
+    expect([vieja.estado, vieja.cuerpo.error.codigo]).toEqual([409, 'cambio_lo_revisado']);
+    const sinConfirmar = await aprobar(h.e.cuenta.propietario, id, { huella, errorDePeso: false });
+    expect(sinConfirmar.cuerpo.error.codigo).toBe('falta_confirmar_aviso');
+    expect(await costos()).toMatchObject(COSTOS_ANTES);
+  });
+
+  it('aprobada: los cortes quedan con las cifras del diseño, la venta se recalcula y la contabilidad cuadra', async () => {
+    const { huella } = await ficha(h.e.cuenta.propietario, id);
+    const aprobada = await aprobar(h.e.cuenta.propietario, id, { huella });
+    expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+    expect(aprobada.cuerpo).toMatchObject({ estado: 'aprobada', fechaDeAplicacion: '2026-12-28' });
+    expect(await costos()).toMatchObject(COSTOS_DESPUES);
+    expect(await valorDe(d.ids.lomos!)).toBe('722.10');
+    expect(await h.hechosSinContabilizar()).toEqual([]);
+  });
+
+  it('con lo que salió ya vendido el lote no se anula, y la corrección sigue aprobada', async () => {
+    const anulada = await anular(h.e.cuenta.propietario, lote.id);
+    expect([anulada.estado, anulada.cuerpo.error.codigo]).toEqual([422, 'producto_ya_usado']);
+    expect((await ficha(h.e.cuenta.propietario, id)).estado).toBe('aprobada');
+  });
+
+  it('un lote sin vender de este se anula: lo pendiente se retira y lo aprobado se revierte', async () => {
+    await comprarBase(h.e, d);
+    const otro = (await anotar(cortador, loteDeVarios(h.e, d))).orden;
+    await anotarSalida('5', '2026-12-29');
+    const primera = (await pedir(cortador, otro.id, { lomos: '40' })).cuerpo.id;
+    const { huella } = await ficha(h.e.cuenta.propietario, primera);
+    expect((await aprobar(h.e.cuenta.propietario, primera, { huella })).estado).toBe(200);
+    const anulado = await anular(h.e.cuenta.propietario, otro.id);
+    expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
+    expect((await ficha(h.e.cuenta.propietario, primera)).estado).toBe('anulada');
+    expect(await h.hechosSinContabilizar()).toEqual([]);
+  });
+
+  it('quien anotó el lote no aprueba la corrección que pidió otro', async () => {
+    await comprarBase(h.e, d);
+    const propio = (await anotar(h.e.cuenta.propietario, loteDeVarios(h.e, d))).orden;
+    await anotarSalida('5', '2026-12-29');
+    const pedida = (await pedir(cortador, propio.id, { lomos: '40' })).cuerpo.id;
+    const { huella } = await ficha(h.e.cuenta.propietario, pedida);
+    const respuesta = await aprobar(h.e.cuenta.propietario, pedida, { huella });
+    expect(respuesta.cuerpo.error.codigo).toContain('aprobar_lo_propio');
+    const rechazada = await h.e.cuenta.propietario.post(`${CORRECCIONES}/${pedida}/rechazar`, { motivo: 'No' });
+    expect(rechazada.cuerpo.estado).toBe('rechazada');
+  });
+});

@@ -7,7 +7,7 @@ import { lotes } from '../../../inventarios/infraestructura/persistencia/lotes.t
 import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import type { ProductoDeOrdenDto } from '../../aplicacion/dto/orden.dto.js';
 import { aCantidad } from '../../dominio/decimales.js';
-import { PUESTO_AL_DIA } from './costo-vigente.sql.js';
+import { CAMBIO_EN_BASE, CANTIDAD_BUENA_VIGENTE, PUESTO_AL_DIA } from './costo-vigente.sql.js';
 import { productosDeOrden } from './productos.tablas.js';
 
 const unidadBase = alias(unidades, 'unidad_base');
@@ -18,10 +18,10 @@ const columnas = {
   unidadNombre: unidades.nombre,
   unidadBaseNombre: unidadBase.nombre,
   clase: sql<ProductoDeOrdenDto['clase']>`p.clase`,
-  cantidadBuena: sql<string>`p.cantidad_buena::text`,
+  cantidadBuena: sql<string>`${CANTIDAD_BUENA_VIGENTE}::text`,
   cantidadDanada: sql<string>`p.cantidad_danada::text`,
-  cantidadEnBase: sql<string>`coalesce((select e.cantidad from inventarios.movimientos e
-    where e.id = p.movimiento_id), 0)::numeric(14,4)::text`,
+  cantidadEnBase: sql<string>`(coalesce((select e.cantidad from inventarios.movimientos e
+    where e.id = p.movimiento_id), 0) + ${CAMBIO_EN_BASE})::numeric(14,4)::text`,
   loteId: sql<string | null>`p.lote_id`,
   loteCodigo: lotes.codigo,
   venceEl: sql<string | null>`p.vence_el::text`,

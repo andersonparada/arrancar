@@ -54,6 +54,11 @@ function dobles({
   const dependencias = {
     ...{ unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), reloj: new RelojFijo('2026-03-28') },
     ...{ auditoria, publicadorDeEventos, inventario, costos, deshacedor },
+    correcciones: {
+      lote: async () => null,
+      cambiosVigentesDelLote: async () => puestasAlDia.map((id) => ({ tipo: 'puesta', id })),
+    },
+    deshacedorDeCorrecciones: { retirarPendiente: async () => undefined },
     fechas: { primerDiaAbierto: async () => null },
     pregunta: { llevaContabilidad: async () => contabilidad },
     politica: { paraEmpresa: async () => ({ incluirManoDeObra: false }) },

@@ -71,6 +71,20 @@
       "when": 1798754643973,
       "tag": "0009_pro8_datos_y_disparador",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798790522989,
+      "tag": "0010_d2_correcciones_de_peso",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798790524221,
+      "tag": "0011_d2_funciones_de_correcciones",
+      "breakpoints": true
     }
   ]
 }
