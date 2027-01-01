@@ -66,7 +66,10 @@ describe('configuración de inventarios (§10.4)', () => {
       'inventarios.mermas.porcentaje_que_avisa',
       'inventarios.conteos.bloquear_bodega',
     ]);
-    expect(auditadas.map((c) => c.niveles)).toEqual([['empresa'], ['empresa'], ['empresa'], ['empresa']]);
+    // Solo el umbral del aviso de merma se puede fijar también para toda la instalación.
+    const deInstalacion = auditadas.filter((variable) => variable.niveles.includes('instalacion'));
+    expect(deInstalacion.map((c) => c.clave)).toEqual(['inventarios.mermas.porcentaje_que_avisa']);
+    expect(auditadas.every((c) => !c.niveles.includes('cuenta'))).toBe(true);
   });
 
   it('valida los valores de cada variable', () => {
