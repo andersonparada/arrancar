@@ -42,6 +42,20 @@ const pagarCon = (movimientoBancarioId: string | null) =>
   );
 
 describe('pagar por banco con Bancos activo', () => {
+  it('ofrece los débitos con lo que les queda y quita el que ya se usó', async () => {
+    const movimientoId = await debito('1500.00');
+    const disponibles = async () =>
+      (await e.cuenta.propietario.get('/api/libro-de-compras/opciones-de-pago')).cuerpo.movimientos;
+
+    expect(await disponibles()).toContainEqual(
+      expect.objectContaining({ id: movimientoId, disponible: '1500.00', cuenta: 'Principal' }),
+    );
+    expect((await pagarCon(movimientoId)).estado).toBe(201);
+    expect(await disponibles()).toContainEqual(expect.objectContaining({ id: movimientoId, disponible: '380.00' }));
+    const creditos = await e.cuenta.propietario.get('/api/libro-de-compras/opciones-de-pago?sentido=devolucion');
+    expect(creditos.cuerpo.movimientos).not.toContainEqual(expect.objectContaining({ id: movimientoId }));
+  });
+
   it('exige el movimiento y que alcance', async () => {
     expect((await pagarCon(null)).cuerpo.error.codigo).toBe('falta_el_movimiento_del_banco');
     const corto = await debito('100.00');

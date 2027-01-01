@@ -172,6 +172,7 @@ export const configuracionDelLibroDeCompras: DefinicionConfiguracion[] = [
     esquema: z.enum(['impide', 'pide_motivo']),
     predeterminado: 'impide',
     niveles: ['empresa'],
+    publica: true,
     auditada: true,
   }),
   definirConfiguracion({

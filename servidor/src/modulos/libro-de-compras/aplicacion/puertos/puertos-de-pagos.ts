@@ -2,6 +2,7 @@ import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contex
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { DocumentoPagable, SituacionDePago } from '../../dominio/calculo-de-pago.js';
 import type { PagadoAlProveedorEnElMes } from '../../../core/contratos/libro-de-compras.contratos.js';
+import type { PagoEnLaLista } from '../dto/documento-listado.dto.js';
 import type { FormaGuardada, PagoDeDocumento } from '../../dominio/pago-de-documento.js';
 
 /** Si la empresa anota en el libro cómo se pagó cada compra (`libro-de-compras.compras_pagadas.activas`). */
@@ -84,6 +85,8 @@ export interface CompraPagadaDto {
   fechaDePago: string | null;
   forma: FormaGuardada | null;
   usuarioId: string | null;
+  /** Quién anotó el pago; `null` sin pago o si ese usuario ya no se puede leer. */
+  usuarioNombre: string | null;
   total: string;
   saldo: string;
   situacion: SituacionDePago;
@@ -93,6 +96,30 @@ export interface CompraPagadaDto {
 export interface ListaDeComprasPagadas {
   /** Las compras vigentes del destino propio, de la más reciente a la más antigua. */
   listar(filtro: FiltroDeCompras): Promise<CompraPagadaDto[]>;
+}
+
+/** La situación de pago de unos documentos, para la lista de documentos. */
+export interface ResumenDePagos {
+  deDocumentos(documentoIds: readonly string[]): Promise<Map<string, PagoEnLaLista>>;
+}
+
+/** Un cheque o una salida (o un crédito, para las devoluciones) con que se puede pagar. */
+export interface MovimientoDisponibleDto {
+  id: string;
+  fecha: string;
+  tipo: 'cheque' | 'debito' | 'credito';
+  numero: string | null;
+  cuenta: string;
+  beneficiario: string | null;
+  concepto: string;
+  monto: string;
+  /** Lo que todavía no paga otra factura. */
+  disponible: string;
+}
+
+export interface MovimientosDisponibles {
+  /** Los que ve el usuario, del más reciente al más antiguo: salidas para pagar, créditos para las devoluciones. */
+  listar(sentido: 'pago' | 'devolucion'): Promise<MovimientoDisponibleDto[]>;
 }
 
 export interface SaldoDeProveedorDelLibro {

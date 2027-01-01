@@ -37,6 +37,8 @@ export const esquemaRespuestaDelDinero = z.discriminatedUnion('respuesta', [
   z.strictObject({ respuesta: z.literal('nunca_se_pago') }),
 ]);
 
+export const esquemaOpcionesDePago = z.object({ sentido: z.enum(['pago', 'devolucion']).default('pago') });
+
 export const esquemaParamsDePago = z.object({ pagoId: z.uuid() });
 
 const motivo = z.string().trim().min(1, 'Campo obligatorio.').max(300);

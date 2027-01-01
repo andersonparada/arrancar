@@ -6,6 +6,10 @@ import '../../core/contratos/bancos-movimientos-ligados.contratos.js';
 import '../../core/contratos/contabilidad.contratos.js';
 import '../../core/contratos/libro-de-compras.contratos.js';
 import { AclararPago } from '../aplicacion/casos-uso/pagos/aclarar-pago.js';
+import { ConsultarOpcionesDePago } from '../aplicacion/casos-uso/pagos/consultar-opciones-de-pago.js';
+import { ExportarComprasPagadas } from '../aplicacion/casos-uso/pagos/exportar-compras-pagadas.js';
+import { crearLibroDeExcel } from '../../core/intercambio/contexto.js';
+import { MovimientosDisponiblesDrizzle } from '../infraestructura/persistencia/movimientos-disponibles.drizzle.js';
 import { AnotadorDePagos } from '../aplicacion/casos-uso/pagos/anotador-de-pagos.js';
 import { BancarizacionDelPago } from '../aplicacion/casos-uso/pagos/bancarizacion-del-pago.js';
 import { ConsultarPagos } from '../aplicacion/casos-uso/pagos/consultar-pagos.js';
@@ -89,14 +93,24 @@ export function rutasDePagosComponidas() {
   responderALosVecinosDeBancos(piezas.unidadDeTrabajo);
   responderSaldosAContabilidad(piezas.unidadDeTrabajo);
   responderAlCierre(piezas.unidadDeTrabajo);
-  return rutasDePagos(
-    new PagosControlador({
-      consultar: new ConsultarPagos(piezas),
-      pagar: new PagarDocumento(piezas),
-      aclarar: new AclararPago(piezas),
-      corregir: new CorregirPago(piezas),
-      quitar: new QuitarPago(piezas),
-      listar: new ListarComprasPagadas({ ...piezas, consulta: new ListaDeComprasPagadasDrizzle() }),
+  return rutasDePagos(new PagosControlador(casosDeUsoDePagos(piezas)));
+}
+
+function casosDeUsoDePagos(piezas: ReturnType<typeof piezasDePagos>) {
+  const listar = new ListarComprasPagadas({ ...piezas, consulta: new ListaDeComprasPagadasDrizzle() });
+  return {
+    consultar: new ConsultarPagos(piezas),
+    pagar: new PagarDocumento(piezas),
+    aclarar: new AclararPago(piezas),
+    corregir: new CorregirPago(piezas),
+    quitar: new QuitarPago(piezas),
+    listar,
+    exportar: new ExportarComprasPagadas({ listar, excel: crearLibroDeExcel() }),
+    opciones: new ConsultarOpcionesDePago({
+      ...piezas,
+      modulosDelPago,
+      datosFiscalesDeEmpresa: new RepositorioDeDatosFiscalesDeEmpresaDrizzle(),
+      disponibles: new MovimientosDisponiblesDrizzle(),
     }),
-  );
+  };
 }

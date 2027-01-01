@@ -43,6 +43,7 @@ import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructu
 import { GuardiaContableDeLaBaja } from '../aplicacion/casos-uso/documentos/guardia-contable-de-la-baja.js';
 import { controlDePeriodos } from './control-de-periodos.js';
 import { pagosDelDocumento } from './pagos.js';
+import { ListaDeComprasPagadasDrizzle } from '../infraestructura/persistencia/lista-de-compras-pagadas.drizzle.js';
 import { atenderOrdenesDeDocumentos } from './ordenes-de-documentos.js';
 
 /** Las retenciones y los enteros que miran la baja y los avisos del documento, y la bandeja de DTE que enlaza o suelta su fila. */
@@ -139,7 +140,11 @@ export function rutasDeDocumentosComponidas() {
         dteAnteriores: new DteAnterioresParaSugerirDrizzle(),
       }),
       destinos: new ListarDestinos(dependencias),
-      listar: new ListarDocumentos({ ...dependencias, consultas: dependencias.consultasDeLista }),
+      listar: new ListarDocumentos({
+        ...dependencias,
+        consultas: dependencias.consultasDeLista,
+        resumenDePagos: new ListaDeComprasPagadasDrizzle(),
+      }),
       obtener: new ObtenerDocumento(bajas),
       anular,
       eliminar,

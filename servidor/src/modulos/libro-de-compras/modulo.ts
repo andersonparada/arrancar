@@ -166,6 +166,10 @@ export const moduloLibroDeCompras: DefinicionModulo = {
       descripcion: 'Aclarar, corregir y quitar el pago anotado de una compra ya pagada',
     },
     { clave: 'libro-de-compras.compras-pagadas.ver', descripcion: 'Ver la lista de compras ya pagadas' },
+    {
+      clave: 'libro-de-compras.compras-pagadas.exportar',
+      descripcion: 'Exportar a Excel la lista de compras ya pagadas',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDelLibroDeCompras,

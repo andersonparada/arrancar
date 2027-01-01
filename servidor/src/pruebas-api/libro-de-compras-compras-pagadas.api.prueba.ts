@@ -135,6 +135,32 @@ describe('con «Anotar aquí cómo se pagó cada compra» encendida', () => {
   });
 });
 
+describe('lo que piden las pantallas', () => {
+  it('la lista de documentos y la de control dicen cómo va el pago y quién lo anotó', async () => {
+    const id = await registrar({ pago: { situacion: 'pendiente' } });
+
+    const documentos = await exito(e.cuenta.propietario.get(`${RUTA_DOCUMENTOS}?destino=libro-de-compras&limite=200`));
+    const fila = documentos.elementos.find((d: { id: string }) => d.id === id);
+    expect(fila.pago).toEqual({ situacion: 'sin_pagar', forma: null });
+
+    await exito(e.cuenta.propietario.post(`${RUTA_DOCUMENTOS}/${id}/pagos`, EFECTIVO));
+    const control = await exito(e.cuenta.propietario.get('/api/libro-de-compras/compras-pagadas'));
+    const pagado = control.filas.find((f: { documentoId: string }) => f.documentoId === id);
+    expect(pagado).toMatchObject({ situacion: 'pagada', forma: 'efectivo' });
+    expect(control.usuarios).toContainEqual({ id: pagado.usuarioId, nombre: pagado.usuarioNombre });
+    const deOtro = '/api/libro-de-compras/compras-pagadas?usuarioId=00000000-0000-4000-8000-000000000000';
+    expect(await exito(e.cuenta.propietario.get(deOtro))).toMatchObject({ filas: [], total: '0.00' });
+  });
+
+  it('las opciones del pago sin Bancos no traen movimientos y la lista se exporta', async () => {
+    const opciones = await exito(e.cuenta.propietario.get('/api/libro-de-compras/opciones-de-pago'));
+    expect(opciones.movimientos).toEqual([]);
+
+    const archivo = await e.cuenta.propietario.get('/api/libro-de-compras/compras-pagadas/exportar');
+    expect(archivo.estado).toBe(200);
+  });
+});
+
 describe('las notas de crédito sobre una factura pagada', () => {
   const nota = (facturaId: string, extra: Record<string, unknown>) =>
     documentoDePrueba(e, {

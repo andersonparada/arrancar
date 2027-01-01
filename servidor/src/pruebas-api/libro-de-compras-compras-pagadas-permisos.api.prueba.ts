@@ -39,6 +39,7 @@ beforeAll(async () => {
     ['Crear', ['libro-de-compras.documentos.crear']],
     ['Corregir', ['libro-de-compras.pagos.corregir']],
     ['Reporte', ['libro-de-compras.compras-pagadas.ver']],
+    ['Exportar', ['libro-de-compras.compras-pagadas.exportar']],
   ] as const) {
     usuarios[nombres] = await crearUsuarioConPermisos(entorno, e.cuenta, {
       ...{ nombres, apellidos: 'Pagadas' },
@@ -95,6 +96,8 @@ const RUTAS: Ruta[] = [
   { con: 'Corregir', metodo: 'post', url: `${PAGO}/corregir`, cuerpo: { datos: EFECTIVO, motivo: 'x' } },
   { con: 'Corregir', metodo: 'post', url: `${PAGO}/quitar`, cuerpo: { motivo: 'x' } },
   { con: 'Reporte', metodo: 'get', url: '/api/libro-de-compras/compras-pagadas' },
+  { con: 'Crear', metodo: 'get', url: '/api/libro-de-compras/opciones-de-pago' },
+  { con: 'Exportar', metodo: 'get', url: '/api/libro-de-compras/compras-pagadas/exportar' },
 ];
 
 describe('permisos de las rutas de compras ya pagadas', () => {

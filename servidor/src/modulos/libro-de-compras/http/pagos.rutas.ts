@@ -7,6 +7,7 @@ import {
   esquemaCorregir,
   esquemaDatosDelPago,
   esquemaFiltroDeComprasPagadas,
+  esquemaOpcionesDePago,
   esquemaParamsDePago,
   esquemaQuitar,
 } from './pagos.esquemas-http.js';
@@ -29,12 +30,27 @@ export function rutasDePagos(controlador: PagosControlador): FastifyPluginAsyncZ
     app.post(`${DOCUMENTO}/pagos`, { ...anotacion, handler: controlador.anotar('pago') });
     app.post(`${DOCUMENTO}/devoluciones`, { ...anotacion, handler: controlador.anotar('devolucion') });
     rutasDeCambios(app, controlador);
-    app.get('/libro-de-compras/compras-pagadas', {
-      schema: { tags, querystring: esquemaFiltroDeComprasPagadas },
-      preHandler: proteger({ permiso: 'libro-de-compras.compras-pagadas.ver' }),
-      handler: controlador.listar,
+    app.get('/libro-de-compras/opciones-de-pago', {
+      schema: { tags, querystring: esquemaOpcionesDePago },
+      preHandler: crear,
+      handler: controlador.opciones,
     });
+    rutasDeLaLista(app, controlador);
   };
+}
+
+function rutasDeLaLista(app: Parameters<FastifyPluginAsyncZod>[0], controlador: PagosControlador): void {
+  const schema = { tags, querystring: esquemaFiltroDeComprasPagadas };
+  app.get('/libro-de-compras/compras-pagadas', {
+    schema,
+    preHandler: proteger({ permiso: 'libro-de-compras.compras-pagadas.ver' }),
+    handler: controlador.listar,
+  });
+  app.get('/libro-de-compras/compras-pagadas/exportar', {
+    schema,
+    preHandler: proteger({ permiso: 'libro-de-compras.compras-pagadas.exportar' }),
+    handler: controlador.exportar,
+  });
 }
 
 function rutasDeCambios(app: Parameters<FastifyPluginAsyncZod>[0], controlador: PagosControlador): void {
