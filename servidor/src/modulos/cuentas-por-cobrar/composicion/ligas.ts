@@ -3,6 +3,9 @@ import '../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
 import '../../core/contratos/libro-de-ventas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { BuscarVentasPorLigar } from '../aplicacion/casos-uso/ligas/buscar-ventas-por-ligar.js';
+import { ListarVentasDeLaFactura } from '../aplicacion/casos-uso/ligas/listar-ventas-de-la-factura.js';
+import { rutasDeLigas } from '../http/ligas.rutas.js';
+import { ventasDeLaFactura } from '../infraestructura/persistencia/factura-ligada.consulta.js';
 import { GuardarLiga, SoltarLiga } from '../aplicacion/casos-uso/ligas/guardar-y-soltar-liga.js';
 import { PrepararLiga } from '../aplicacion/casos-uso/ligas/preparar-liga.js';
 import { ConsultasParaVenderDrizzle } from '../infraestructura/persistencia/consultas-para-vender.drizzle.js';
@@ -22,6 +25,13 @@ export function casosParaLigar() {
     ligas,
   };
 }
+
+/** Lo que las pantallas leen de las ligas. */
+export const rutasDeLecturaDeLigas = () =>
+  rutasDeLigas({
+    porLigar: casosParaLigar().buscarPorLigar,
+    deLaFactura: new ListarVentasDeLaFactura({ guardia: guardiaDeFunciones(), ventasDeLaFactura }),
+  });
 
 /** Lo que el Libro de ventas pide para ligar una factura con ventas ya anotadas (VCJ-9). */
 export function atenderLigas(): void {

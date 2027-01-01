@@ -121,7 +121,7 @@ const DATOS_OBLIGATORIOS: [keyof FacturaEnEdicion, string][] = [
 ];
 
 /** Lo primero que falta de la factura. */
-function problemaDeLosDatos(factura: FacturaEnEdicion): string | null {
+export function problemaDeLosDatos(factura: FacturaEnEdicion): string | null {
   const falta = DATOS_OBLIGATORIOS.find(([campo]) => !String(factura[campo] ?? '').trim());
   if (falta) return `Escriba ${falta[1]}.`;
   return errorDeAutorizacion(factura.autorizacion) ?? errorDeMonto(factura.total);

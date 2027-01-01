@@ -2,7 +2,6 @@
 import { ref } from 'vue';
 import { Plus, Upload } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
-import AvisoDeVentaYaAnotada from '@/modulos/core/componentes/AvisoDeVentaYaAnotada.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import PanelDeLaBandeja from '../componentes/bandeja/PanelDeLaBandeja.vue';
@@ -51,7 +50,6 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-ve
       {{ importar.ayuda }}
     </p>
 
-    <AvisoDeVentaYaAnotada class="mb-4" />
     <PestanasDeLaBandeja v-model="pestana" />
     <PanelDeLaBandeja :key="`${pestana}-${recarga}`" :estado="pestana" />
 

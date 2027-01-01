@@ -93,6 +93,7 @@ const descripcion = (ficha: FichaDeDocumento): string =>
  * cobros se sueltan solos y quedan a favor.
  */
 function efectoEnLaCartera(ficha: FichaDeDocumento): string {
+  if (ficha.ligaVentas) return SE_SUELTAN_LAS_VENTAS;
   if (!ficha.destino) return '';
   if (ficha.tipo === 'nota_de_credito') return ' Su abono en la cartera también se anula.';
   if (ficha.liquidaciones.length === 0) {
@@ -104,6 +105,10 @@ function efectoEnLaCartera(ficha: FichaDeDocumento): string {
     'deshágalos. Si la venta sí se hizo, emita la factura que sustituye a esta.'
   );
 }
+
+const SE_SUELTAN_LAS_VENTAS =
+  ' Las ventas que cubre vuelven a quedar sin factura: lo vendido, lo cobrado y lo que deban no cambian, y después puede ' +
+  'ligarlas con la factura correcta. Si la factura ya tiene cobros propios, primero quítelos o anúlelos.';
 
 /** Lo que va a pasar al anular, para que el usuario lo lea antes de confirmar. */
 export function resumenDeAnulacion(ficha: FichaDeDocumento): string {
@@ -133,6 +138,11 @@ export function explicacionesDeAcciones(ficha: FichaDeDocumento, conVentas: bool
 /** Las de un documento registrado en el libro. */
 function explicacionesDelLibro(ficha: FichaDeDocumento): string[] {
   const explicaciones: string[] = [];
+  if (ficha.ligaVentas) {
+    explicaciones.push(
+      'Para desligarla de sus ventas, anule el registro; si la ligó por error, elija «Error al registrarlo» y vuelva a registrarla.',
+    );
+  }
   const vigentes = ficha.notas.filter((nota) => nota.estado === 'vigente');
   if (!ficha.puedeAnular && vigentes.length > 0) {
     explicaciones.push('Para anular esta factura, primero anule las notas que la corrigen.');

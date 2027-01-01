@@ -1,3 +1,4 @@
+import type { RespuestaSobreLasVentas } from '@/modulos/core/utilidades/ventas-anotadas';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { ClaseFiscal, DestinoDeDocumento, TipoDeIdentificacion, TipoDeLinea } from './documentos.api';
 
@@ -97,6 +98,8 @@ export interface PeticionDeRegistro {
   ids: string[];
   /** Por NIT del receptor, tal como viene en la fila. */
   clientesNuevos: Record<string, ClienteNuevoPedido>;
+  /** Lo contestado sobre las ventas ya anotadas sin factura. */
+  respuestas?: (RespuestaSobreLasVentas & { id: string })[];
 }
 
 export interface ErrorDeFila {

@@ -20,7 +20,7 @@ const lineaConPrecio = esquemaDeLinea
   .extend({ precioUnitario: decimalObligatorio(2) });
 
 /** La factura escrita y lo que se vende: aquí sí viaja el precio, porque copia un documento ya emitido (VCJ-9). */
-export const esquemaRegistrarVentaConFactura = z.object({
+const camposDeLaVentaConFactura = z.object({
   cajaId: idObligatorio(),
   claveDeIdempotencia: z.uuid(),
   clienteId: idObligatorio(),
@@ -31,7 +31,8 @@ export const esquemaRegistrarVentaConFactura = z.object({
   autorizacion: z.guid('La autorización es el código de 36 caracteres de la factura.'),
   fechaDeEmision: fechaObligatoria(),
   total: decimalObligatorio(2),
-  lineas: z.array(lineaConPrecio).min(1, 'Agregue al menos un producto.').max(MAXIMO_DE_LINEAS_CON_FACTURA),
+  /** Vacías solo si la factura es de ventas ya anotadas: lo vendido sale de ellas. */
+  lineas: z.array(lineaConPrecio).max(MAXIMO_DE_LINEAS_CON_FACTURA).default([]),
   pagos: z.array(esquemaDePago).max(MAXIMO_DE_PAGOS_POR_VENTA).default([]),
   condicion: z.enum(['contado', 'credito', 'mixto']).default('contado'),
   autorizacionDeLimiteId: idOpcional(),
@@ -43,6 +44,11 @@ export const esquemaRegistrarVentaConFactura = z.object({
   fechaDelImpuesto: z.iso.date().nullish(),
   motivoDelImpuesto: textoOpcional(200),
   ...camposDeLoteVencido,
+});
+
+export const esquemaRegistrarVentaConFactura = camposDeLaVentaConFactura.superRefine((factura, contexto) => {
+  if (factura.lineas.length > 0 || factura.ventasAnotadas?.length) return;
+  contexto.addIssue({ code: 'custom', path: ['lineas'], message: 'Agregue al menos un producto.' });
 });
 
 export const esquemaFechaDeTipos = z.object({ fecha: z.iso.date() });

@@ -224,3 +224,32 @@ describe('«Venta con factura» de una venta ya anotada', () => {
     expect(await regularizacionesDe(venta.id)).toEqual([{ vigente: true }]);
   });
 });
+
+describe('lo que leen las pantallas de una venta ligada', () => {
+  const VENTAS = `/api/${P}/ventas`;
+
+  it('elige las ventas, las liga sin renglones ni pago y las dos fichas dicen a qué están ligadas', async () => {
+    const venta = await unQuintal(false);
+    const porLigar = await e.dueno.get(`${VENTAS}/por-ligar?clienteId=${e.clienteId}&fecha=${HOY}`);
+    expect(porLigar.cuerpo.ventas.map(({ ventaId }: { ventaId: string }) => ventaId)).toContain(venta.id);
+
+    const pedido = pedidoDeUnQuintal({ ventasAnotadas: [venta.id], lineas: [], pagos: [] });
+    const ligada = await e.dueno.post(REGISTRAR_CON_FACTURA, pedido);
+    expect(ligada.estado, JSON.stringify(ligada.cuerpo)).toBe(201);
+
+    const ficha = await e.dueno.get(`${VENTAS}/${venta.id}`);
+    const { documentoId } = ficha.cuerpo.facturaLigada;
+    expect(ficha.cuerpo.facturaLigada).toMatchObject({ serie: 'FIN', numero: pedido.numero, fecha: HOY });
+    const cubiertas = await e.dueno.get(`${VENTAS}/de-la-factura/${documentoId}`);
+    expect(cubiertas.cuerpo).toEqual([expect.objectContaining({ ventaId: venta.id, total: '112.00' })]);
+
+    await anular(documentoId);
+    expect((await e.dueno.get(`${VENTAS}/${venta.id}`)).cuerpo.facturaLigada).toBeNull();
+    expect((await e.dueno.get(`${VENTAS}/de-la-factura/${documentoId}`)).cuerpo).toEqual([]);
+  });
+
+  it('sin ventas anotadas, «Venta con factura» sigue pidiendo los renglones', async () => {
+    const sinRenglones = await e.dueno.post(REGISTRAR_CON_FACTURA, pedidoDeUnQuintal({ lineas: [] }));
+    expect(sinRenglones.estado).toBe(400);
+  });
+});

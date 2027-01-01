@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import AvisoDeVentaYaAnotada from '@/modulos/core/componentes/AvisoDeVentaYaAnotada.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import AvisoDeVentaSinConfirmar from '../componentes/AvisoDeVentaSinConfirmar.vue';
 import VentanaDeAutorizacion from '../componentes/VentanaDeAutorizacion.vue';
 import CuadreDeFactura from '../componentes/venta-con-factura/CuadreDeFactura.vue';
 import EstadoDeLaFactura from '../componentes/venta-con-factura/EstadoDeLaFactura.vue';
+import LigaEnVentaConFactura from '../componentes/venta-con-factura/LigaEnVentaConFactura.vue';
 import PagoDeFactura from '../componentes/venta-con-factura/PagoDeFactura.vue';
 import RenglonesDeFactura from '../componentes/venta-con-factura/RenglonesDeFactura.vue';
 import RequisitosDeLaFactura from '../componentes/venta-con-factura/RequisitosDeLaFactura.vue';
@@ -41,7 +41,6 @@ const { sinPermisoDeDirecta, sinTurno } = usarBloqueosDeLaFactura(puesto);
 <template>
   <div class="mx-auto max-w-4xl space-y-4">
     <EncabezadoPagina v-bind="VENTANAS_CUENTAS_POR_COBRAR.ventaConFactura" />
-    <AvisoDeVentaYaAnotada />
     <AvisoDeVentaSinConfirmar :cobro="cobro" @soltada="venta.limpiar" />
     <EstadoDeLaFactura
       :cargando="catalogo.cargando.value"
@@ -74,6 +73,7 @@ const { sinPermisoDeDirecta, sinTurno } = usarBloqueosDeLaFactura(puesto);
           :tipo="tipo"
           :caja-fija="cobro.sinConfirmar.value"
         />
+        <LigaEnVentaConFactura :liga="venta.liga" />
         <TarjetaBase>
           <h2 class="mb-3 font-semibold">Lo que dice la factura</h2>
           <RenglonesDeFactura

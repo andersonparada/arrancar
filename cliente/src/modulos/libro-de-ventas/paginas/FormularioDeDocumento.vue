@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import AvisoDeVentaYaAnotada from '@/modulos/core/componentes/AvisoDeVentaYaAnotada.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import AvisoDeVentasDelCliente from '@/modulos/core/componentes/ventas-anotadas/AvisoDeVentasDelCliente.vue';
+import VentanaDeVentaAnotada from '@/modulos/core/componentes/ventas-anotadas/VentanaDeVentaAnotada.vue';
 import BarraDeRegistro from '../componentes/registro/BarraDeRegistro.vue';
 import CamposDeLaFel from '../componentes/registro/CamposDeLaFel.vue';
 import CamposDelEncabezado from '../componentes/registro/CamposDelEncabezado.vue';
@@ -40,7 +41,6 @@ function alPresionarEnter(evento: KeyboardEvent): void {
       :titulo="ventana.tituloDelRegistro"
       :volver="{ texto: ventana.titulo, ruta: { name: 'libro-de-ventas.documentos' } }"
     />
-    <AvisoDeVentaYaAnotada class="mb-4" />
     <div v-if="registro.problema.value" ref="zonaDelProblema" class="mb-4">
       <ProblemaDelRegistro :mensaje="registro.problema.value" />
     </div>
@@ -56,6 +56,13 @@ function alPresionarEnter(evento: KeyboardEvent): void {
           :pide-el-iva="registro.pideElIva.value"
           :tipos="registro.tipos"
           @buscar-facturas="catalogos.buscarFacturas"
+        />
+        <AvisoDeVentasDelCliente
+          class="mt-4"
+          :cuantas="registro.liga.ventasDelCliente.value"
+          :falta="registro.pendientes.value.length ? 'Complete primero el documento y sus líneas.' : null"
+          :cargando="registro.liga.pregunta.buscando.value"
+          @elegir="registro.liga.elegir"
         />
       </TarjetaBase>
       <TarjetaBase>
@@ -86,6 +93,7 @@ function alPresionarEnter(evento: KeyboardEvent): void {
       @cancelar="router.back()"
       @registrar-otro="registro.registrarYOtro"
     />
+    <VentanaDeVentaAnotada :pregunta="registro.liga.pregunta" />
     <VentanaDeFespAPersonaJuridica
       v-model:motivo="registro.confirmacion.motivo.value"
       :abierta="registro.confirmacion.abierta.value"

@@ -13,6 +13,7 @@ import { MAXIMO_POR_REGISTRO, resumenDeLaSeleccion, tieneClienteNuevo, tituloDeL
 import { seRegistraSegunLaSat } from './criterio-de-registro';
 import { registrarPorTandas, textoDelAvance, type CorteDeTandas } from './registrar-por-tandas';
 import { separarResultados } from './resultados-del-registro';
+import { usarPreguntasDeLaBandeja } from './usar-preguntas-de-la-bandeja';
 
 /** Lo que pasó al registrar: lo registrado, lo que quedó pendiente con su error y, si el envío se cortó, dónde. */
 export type ResultadoDelRegistro = ReturnType<typeof separarResultados> & { corte: CorteDeTandas | null };
@@ -66,19 +67,27 @@ const idsPorSoltar = ({ registradas, corte }: ResultadoDelRegistro): string[] =>
   ...(corte?.deLaTandaQueFallo ?? []),
 ];
 
+/** La solicitud de esas filas, con lo confirmado de sus clientes nuevos. */
+function peticionDe(ventana: Ventana, ids: string[]) {
+  const pedidos = clientesNuevosParaEnviar(ventana.clientes.value);
+  return { ids, clientesNuevos: clientesNuevosDelLote(pedidos, ventana.aRegistrar.value, ids) };
+}
+
 /** Envía las filas en tandas de 100, con lo que el usuario confirmó de los clientes nuevos. */
 function enviarLoAceptado(ventana: Ventana, alAvanzar: (texto: string) => void) {
   const ids = ventana.aRegistrar.value.map(({ id }) => id);
-  const pedidos = clientesNuevosParaEnviar(ventana.clientes.value);
-  const enviarTanda = async (lote: string[]) =>
-    (
-      await apiDteEmitidos.registrar({
-        ids: lote,
-        clientesNuevos: clientesNuevosDelLote(pedidos, ventana.aRegistrar.value, lote),
-      })
-    ).resultados;
+  const enviarTanda = async (lote: string[]) => (await apiDteEmitidos.registrar(peticionDe(ventana, lote))).resultados;
   return registrarPorTandas(ids, enviarTanda, (avance) => alAvanzar(textoDelAvance(avance)));
 }
+
+/** «Contestar» las filas que pueden ser de una venta ya anotada. */
+const usarContestadas = (ventana: Ventana, alTerminar: (ids: string[]) => unknown) =>
+  usarPreguntasDeLaBandeja({
+    filas: ventana.filas,
+    resultado: ventana.resultado,
+    peticionDe: (id) => peticionDe(ventana, [id]),
+    alRegistrar: (id) => alTerminar([id]),
+  });
 
 /**
  * La ventana «Registrar»: primero el resumen de lo marcado, con los clientes que se crearán; luego los resultados fila
@@ -104,5 +113,6 @@ export function usarRegistroDeFilas(alTerminar: (ids: string[]) => unknown) {
   }
 
   const titulos = computed(() => new Map(ventana.filas.value.map((fila) => [fila.id, tituloDeLaFila(fila)])));
-  return { ...ventana, enviando, avance, titulos, puedeCrearClientes, registrar };
+  const contestadas = usarContestadas(ventana, alTerminar);
+  return { ...ventana, ...contestadas, enviando, avance, titulos, puedeCrearClientes, registrar };
 }

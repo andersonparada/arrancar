@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import type { EdicionDeDocumento } from '../../composables/documentos/edicion-de-documento';
+import { admiteOtroMes, type EdicionDeDocumento } from '../../composables/documentos/edicion-de-documento';
 import { DESTINOS_DE_DOCUMENTO, TIPOS_DE_IDENTIFICACION } from '../../textos-de-documentos';
 
 /** Lo que casi nunca se toca: el receptor tal como salió en el DTE, el destino, el IVA del DTE y las observaciones. */
@@ -24,7 +24,9 @@ const destinos = computed(() => [
 <template>
   <TarjetaBase>
     <DetallePlegable :abrir="Object.keys(errores).length > 0">
-      <summary class="cursor-pointer font-semibold">Más datos (receptor, destino, IVA del DTE y observaciones)</summary>
+      <summary class="cursor-pointer font-semibold">
+        Más datos (receptor, destino, IVA, mes del impuesto y observaciones)
+      </summary>
       <div class="mt-4 space-y-4">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <CampoSelector
@@ -56,6 +58,22 @@ const destinos = computed(() => [
             modo-de-entrada="decimal"
             ayuda="Solo si el DTE trae un IVA distinto del calculado (por centavos)."
             :error="errores.ivaDelDte"
+          />
+        </div>
+        <div v-if="admiteOtroMes(edicion.tipo)" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <CampoTexto
+            v-model="edicion.mesDelImpuesto"
+            etiqueta="Mes del IVA y del ISR"
+            tipo="month"
+            ayuda="Solo si lo vendido se entregó en un mes anterior al de la factura."
+            :error="errores.fechaDelImpuesto"
+          />
+          <CampoTexto
+            v-if="edicion.mesDelImpuesto"
+            v-model="edicion.motivoDelImpuesto"
+            etiqueta="¿Por qué en ese mes?"
+            :longitud-maxima="200"
+            :error="errores.motivoDelImpuesto"
           />
         </div>
         <CampoTexto

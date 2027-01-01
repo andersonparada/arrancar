@@ -20,7 +20,8 @@ defineEmits<{ reintentarCatalogo: []; reintentarBodega: [] }>();
       role="status"
       class="rounded-xl bg-campo-100 p-4 text-sm font-medium text-campo-900 dark:bg-campo-900 dark:text-campo-100"
     >
-      Venta registrada con la factura {{ registrada.documento }}. Puede escribir la siguiente.
+      {{ registrada.titulo ?? 'Venta registrada' }} con la factura {{ registrada.documento }}. Puede escribir la
+      siguiente.
     </p>
     <AvisosDelCobro :avisos="registrada.avisos" />
     <CobrarAhora v-if="registrada.cobrar" :ruta="registrada.cobrar" />

@@ -36,6 +36,9 @@ export interface EdicionDeDocumento {
   /** Vacío: lo decide el sistema según la configuración. */
   destino: '' | DestinoDeDocumento | 'ninguno';
   ivaDelDte: string;
+  /** `AAAA-MM`: el mes del IVA y del ISR si no es el de la emisión; vacío, como corresponde. */
+  mesDelImpuesto: string;
+  motivoDelImpuesto: string;
   observaciones: string;
   lineas: LineaEnEdicion[];
 }
@@ -64,6 +67,8 @@ export function edicionVacia(hoy: Date): EdicionDeDocumento {
     facturaAnterior: { serie: '', numero: '', fecha: '' },
     destino: '',
     ivaDelDte: '',
+    mesDelImpuesto: '',
+    motivoDelImpuesto: '',
     observaciones: '',
     lineas: [lineaVacia()],
   };
@@ -120,6 +125,19 @@ function datosDeLaNota(edicion: EdicionDeDocumento): Pick<DatosDeDocumento, 'doc
   return { documentoAfectadoId: null, facturaAnterior: { serie: textoONulo(serie), numero: numero.trim(), fecha } };
 }
 
+/** Solo una factura de venta puede declarar el IVA en un mes anterior. */
+export const admiteOtroMes = (tipo: TipoDeDocumento): boolean =>
+  tipo.startsWith('factura') && tipo !== 'factura_especial_recibida';
+
+const vaAOtroMes = ({ tipo, mesDelImpuesto, fechaEmision }: EdicionDeDocumento): boolean =>
+  admiteOtroMes(tipo) && mesDelImpuesto !== '' && mesDelImpuesto !== fechaEmision.slice(0, 7);
+
+function datosDelMes(edicion: EdicionDeDocumento): Pick<DatosDeDocumento, 'fechaDelImpuesto' | 'motivoDelImpuesto'> {
+  if (!vaAOtroMes(edicion)) return {};
+  const motivo = edicion.motivoDelImpuesto.trim();
+  return { fechaDelImpuesto: `${edicion.mesDelImpuesto}-01`, ...(motivo && { motivoDelImpuesto: motivo }) };
+}
+
 /** Lo que se manda al servidor: lo vacío como `null`, sin destino si lo decide el sistema, y nada calculado. */
 export function datosDeDocumento(edicion: EdicionDeDocumento): DatosDeDocumento {
   const destino = edicion.destino ? { destino: edicion.destino } : {};
@@ -136,6 +154,7 @@ export function datosDeDocumento(edicion: EdicionDeDocumento): DatosDeDocumento 
     fechaEmision: edicion.fechaEmision,
     ...datosDeLaNota(edicion),
     ...destino,
+    ...datosDelMes(edicion),
     ivaDelDte: textoONulo(edicion.ivaDelDte),
     observaciones: textoONulo(edicion.observaciones),
     lineas: edicion.lineas.map(datosDeLinea),
@@ -167,6 +186,7 @@ export function pendientesDeEdicion(edicion: EdicionDeDocumento): string[] {
     edicion.fechaEmision ? '' : 'la fecha de emisión',
     !tieneFel(edicion) || edicion.tipoDte ? '' : 'el código de la SAT del documento electrónico',
     Object.keys(erroresDeEdicion(edicion)).length === 0 ? '' : 'corregir el IVA del DTE',
+    !vaAOtroMes(edicion) || edicion.motivoDelImpuesto.trim() ? '' : 'por qué el IVA queda en otro mes',
   ];
   return [...propios.filter(Boolean), ...pendientesDeLaNota(edicion), ...pendientesDeLineas(edicion.lineas)];
 }

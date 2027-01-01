@@ -9,6 +9,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import AvisosDeLaVenta from '../componentes/AvisosDeLaVenta.vue';
 import AccionesDeLaVenta from '../componentes/ventas/AccionesDeLaVenta.vue';
 import BloqueDeFactura from '../componentes/factura-electronica/BloqueDeFactura.vue';
+import FacturaDeLaVentaAnotada from '../componentes/ventas/FacturaDeLaVentaAnotada.vue';
 import DevolucionesDeLaVenta from '../componentes/devoluciones-de-venta/DevolucionesDeLaVenta.vue';
 import PreciosEscritosDeLaVenta from '../componentes/ventas/PreciosEscritosDeLaVenta.vue';
 import EnlaceANuevaVenta from '../componentes/ventas/EnlaceANuevaVenta.vue';
@@ -46,6 +47,7 @@ const titulo = computed(() => (venta.value ? tituloDeVenta(venta.value, forma.va
     <EncabezadoPagina class="print:hidden" :titulo="titulo" :descripcion="descripcion" :volver="volver" />
     <AvisosDeLaVenta :venta="venta" />
     <DestinoDeLaVenta :venta="venta" />
+    <FacturaDeLaVentaAnotada v-if="venta.facturaLigada" :venta="venta" />
     <PreciosEscritosDeLaVenta :venta="venta" />
     <BloqueDeFactura
       v-if="venta.facturaElectronica"
