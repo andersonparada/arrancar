@@ -68,6 +68,16 @@ describe('ReclasificarCosto (U-7)', () => {
     expect(e.publicador.nombres()).toEqual(['activos-fijos.costo_anulado', 'activos-fijos.activo_capitalizado']);
   });
 
+  it('los dos eventos llevan la fecha del costo raíz', async () => {
+    const { fecha } = (await e.costos.vigentesDeActivo(origenId))[0]!.instantanea();
+
+    await reclasificar.ejecutar(operador, await pedido());
+
+    const [baja, alta] = e.publicador.publicados;
+    expect(baja!.datos).toMatchObject({ fechaDelCosto: fecha });
+    expect(alta!.datos).toMatchObject({ costos: [{ fechaDelCosto: fecha }] });
+  });
+
   it('rechaza el mismo activo, el destino que no está en construcción y el motivo vacío', async () => {
     await expect(reclasificar.ejecutar(operador, await pedido({ activoDestinoId: origenId }))).rejects.toBeInstanceOf(
       CostoNoReclasificable,
