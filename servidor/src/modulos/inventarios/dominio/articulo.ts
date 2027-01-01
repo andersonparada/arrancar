@@ -15,6 +15,8 @@ export interface DatosDeArticulo {
   unidadBaseId: string;
   manejaLotes: boolean;
   manejaVencimiento: boolean;
+  /** Se echa a perder; de eso depende el IVA de su merma (INV-MERMA). Falso o sin dato: no perecedero. */
+  esPerecedero?: boolean;
   codigoDeBarras: string | null;
   /** El concepto de gasto de Libro de compras que proponen las salidas a gasto. */
   conceptoDeGastoId: string | null;

@@ -43,6 +43,7 @@ const solicitud = (cambios: Partial<SolicitudDeArticulo> = {}): SolicitudDeArtic
   tipoDeInventario: 'mercaderia',
   unidadBaseId: LIBRA,
   manejaLotes: false,
+  esPerecedero: false,
   manejaVencimiento: false,
   codigoDeBarras: null,
   conceptoDeGastoId: null,

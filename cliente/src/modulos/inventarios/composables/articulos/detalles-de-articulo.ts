@@ -11,6 +11,7 @@ export const detallesDeArticulo = (registro: Articulo, conLibroDeCompras = true)
   { etiqueta: 'Unidad base', valor: formatearTexto(registro.unidadBaseNombre) },
   { etiqueta: 'Maneja lotes', valor: formatearSiNo(registro.manejaLotes) },
   { etiqueta: 'Maneja vencimiento', valor: formatearSiNo(registro.manejaVencimiento) },
+  { etiqueta: 'Es perecedero', valor: formatearSiNo(registro.esPerecedero) },
   { etiqueta: 'Código de barras', valor: formatearTexto(registro.codigoDeBarras) },
   ...(conLibroDeCompras
     ? [{ etiqueta: 'Concepto de gasto', valor: formatearTexto(registro.conceptoDeGastoNombre) }]

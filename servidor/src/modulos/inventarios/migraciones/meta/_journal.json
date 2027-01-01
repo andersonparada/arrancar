@@ -330,6 +330,13 @@
       "when": 1798773366864,
       "tag": "0046_inv_merma_ventas_anuladas",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798773667506,
+      "tag": "0047_inv_merma_perecedero",
+      "breakpoints": true
     }
   ]
 }

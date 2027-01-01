@@ -21,6 +21,7 @@ export const esquemaArticulo = z.object({
   unidadBaseId: idObligatorio(),
   manejaLotes: z.boolean().default(false),
   manejaVencimiento: z.boolean().default(false),
+  esPerecedero: z.boolean().default(false),
   codigoDeBarras: textoOpcional(60),
   conceptoDeGastoId: idOpcional(),
   existenciaMinima: decimalOpcional(4),
