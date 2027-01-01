@@ -69,6 +69,12 @@ interface Calculado {
   capas: readonly Capa[] | null;
 }
 
+const quitadosDelArticulo = ({ movimientosQuitados, articuloId }: PedidoDeRecalculo) =>
+  (movimientosQuitados ?? []).filter((m) => m.articuloId === articuloId);
+
+const hayCambiosEn = (cambios: Omit<CambiosDelRecalculo, 'recalculoId'>): boolean =>
+  cambios.diferencias.length > 0 || cambios.repartos.length > 0 || cambios.arrastres.length > 0;
+
 /**
  * Vuelve a recorrer el kardex de un artículo (§7.3) con el método de la empresa: calcula el costo de las salidas, lo
  * absorbido de los repartos (rebajas) y los saldos de todos los movimientos vigentes y guarda **solo** lo que cambió,
@@ -112,11 +118,9 @@ export class RecalculadorDeArticulo {
     await this.almacen.actualizarMovimientos(cambiados);
     if (capas) await this.almacen.reemplazarCapas(articuloId, capasDelRecorrido(guardados, resultados, capas));
     await this.almacen.guardarSaldo(articuloId, saldoDelRecorrido(resultados));
-    const quitados = (pedido.movimientosQuitados ?? []).filter((m) => m.articuloId === articuloId);
-    const arrastres = arrastresDelRecorrido({ guardados, resultados, nuevos, quitados });
-    const hayCambios = diferencias.length > 0 || repartos.length > 0 || arrastres.length > 0;
+    const arrastres = arrastresDelRecorrido({ guardados, resultados, nuevos, quitados: quitadosDelArticulo(pedido) });
     const cambios = { diferencias, repartos, arrastres };
-    return { ...cambios, recalculoId: hayCambios ? await this.guardarRastro(pedido, cambios) : null };
+    return { ...cambios, recalculoId: hayCambiosEn(cambios) ? await this.guardarRastro(pedido, cambios) : null };
   }
 
   /**
