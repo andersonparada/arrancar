@@ -9411,3 +9411,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   monto, dos conteos de vitrina con la merma normal separada por un dictamen de ejemplo (dice que no sirve ante la SAT)
   y su exceso como faltante, y aprobación por otra persona. Las tres empresas de la demo y la quesería no cambian. Sin
   migraciones ni permisos. Detalle en `docs/modulos/diseno-empresas-de-ejemplo.md`, fila EJ-CARNICERIA.
+- **2027-01-01 · CARN-C (correcciones del recorrido de carnicería).** La ficha del ajuste dice si el dictamen venció o
+  el porcentaje se anuló, y «Se permite hasta» solo con merma separada; avisos por porcentaje muy alto o dictamen
+  posterior a su vigencia; se auditan «Es perecedero» y, de forma permanente, las mermas; el aviso de costos menciona
+  los lotes del mismo día. Inventarios `0050` y `0051`. Pendiente de decisión: la venta sin factura en régimen general
+  sin partida y corregir un peso ya vendido. Detalle en `docs/modulos/planes-2026-12-28/restos/CARNICERIA.md`.
