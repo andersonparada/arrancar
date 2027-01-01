@@ -134,3 +134,23 @@ describe('con «Anotar aquí cómo se pagó cada compra» encendida', () => {
     expect(lista).toMatchObject({ total: '1120.00', filas: [{ documentoId: id, fechaDePago: HOY }] });
   });
 });
+
+describe('las notas de crédito sobre una factura pagada', () => {
+  const nota = (facturaId: string, extra: Record<string, unknown>) =>
+    documentoDePrueba(e, {
+      ...{ tipo: 'nota_de_credito', destino: 'libro-de-compras', documentoAfectadoId: facturaId },
+      lineas: [{ conceptoId: e.conceptoId, total: '112.00' }],
+      ...extra,
+    });
+
+  it('preguntan por el dinero y no se anulan mientras haya una devolución', async () => {
+    const id = await registrar();
+    await rechazo(e.cuenta.propietario.post(RUTA_DOCUMENTOS, nota(id, {})), 'falta_que_paso_con_el_dinero');
+
+    const dinero = { respuesta: 'devuelto', devolucion: EFECTIVO };
+    const creada = await exito(e.cuenta.propietario.post(RUTA_DOCUMENTOS, nota(id, { dinero })));
+
+    expect(await pagosDe(id)).toMatchObject({ saldo: '0.00' });
+    await rechazo(anular(creada.documento.id), 'quite_primero_el_pago');
+  });
+});
