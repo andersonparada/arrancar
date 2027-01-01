@@ -163,8 +163,10 @@ export interface NumeroDeTurno {
 }
 
 export interface Venta {
-  /** La factura con la que se ligó una venta anotada sin factura. */
-  facturaLigada?: { documentoId: string; serie: string | null; numero: string; fecha: string } | null;
+  /** La factura con la que se ligó una venta anotada sin factura; `delDia`, la de las ventas pequeñas del día. */
+  facturaLigada?: { documentoId: string; serie: string | null; numero: string; fecha: string; delDia?: boolean } | null;
+  /** Solo en la ficha: si admite «Registrar su factura», desde qué día se entregó. */
+  suFactura?: { entregadaEl: string } | null;
   id: string;
   cajaId: string;
   turnoId: string | null;

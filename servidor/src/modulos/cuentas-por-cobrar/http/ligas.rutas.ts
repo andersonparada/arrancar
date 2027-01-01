@@ -13,6 +13,8 @@ const esquemaPorLigar = z.object({
   fecha: z.iso.date(),
   /** Con un día, trae además sus ventas para la factura del día. */
   dia: z.iso.date().optional(),
+  /** El establecimiento de la factura: sin él, las ventas del día de todos. */
+  localidadId: z.uuid().optional(),
 });
 const esquemaDeLaFactura = z.object({ documentoId: z.uuid() });
 
@@ -28,8 +30,9 @@ export function rutasDeLigas({ porLigar, deLaFactura }: CasosDeUsoDeLigas): Fast
       schema: { tags: etiquetas, querystring: esquemaPorLigar },
       preHandler: proteger({ permiso: 'cuentas-por-cobrar.dte.transcribir' }),
       handler: (solicitud) => {
-        const { clienteId = null, fecha, dia = null } = solicitud.query;
-        const busqueda = { clienteId, fecha, totalCentavos: null, diaDeLasVentas: dia, conLista: dia !== null };
+        const { clienteId = null, fecha, dia = null, localidadId = null } = solicitud.query;
+        const delDia = { diaDeLasVentas: dia, localidadId, conLista: dia !== null };
+        const busqueda = { clienteId, fecha, totalCentavos: null, ...delDia };
         return porLigar.ejecutar(operadorDe(solicitud), busqueda);
       },
     });

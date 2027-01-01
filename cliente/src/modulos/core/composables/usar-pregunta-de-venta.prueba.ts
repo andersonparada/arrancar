@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import type { VentasPorLigar } from '../utilidades/ventas-anotadas';
 import { usarPreguntaDeVenta } from './usar-pregunta-de-venta';
 
-const halladas: VentasPorLigar = { ventas: [], enOtraCaja: 0, delDia: { cuantas: 1, totalCentavos: 11200 } };
+const delDia = {
+  ...{ dia: '2027-01-01', cuantas: 1, totalCentavos: 11200 },
+  ...{ sinMarcar: 0, noEntran: 0, limiteCentavos: 20000, deOtraCaja: 0 },
+};
+const halladas: VentasPorLigar = { ventas: [], enOtraCaja: 0, delDia };
 const factura = { totalCentavos: 11200, fecha: '2027-01-01' };
 
 function preparar() {
@@ -83,5 +87,66 @@ describe('elegir varias ventas', () => {
     await pregunta.elegir(factura);
 
     expect(pregunta.error.value).toBeNull();
+  });
+});
+
+const pequena = (ventaId: string, totalCentavos: number, marcada = true) => ({
+  ...{ ventaId, numero: ventaId, cajaId: 'c', caja: 'Caja 1', localidadId: null },
+  ...{ totalCentavos, marcada },
+});
+const delUno: VentasPorLigar = {
+  ...halladas,
+  delDia: { ...delDia, cuantas: 2, ventas: [pequena('a', 2000), pequena('b', 3000), pequena('c', 100, false)] },
+};
+
+describe('la factura de las ventas del día', () => {
+  async function abrir(totalCentavos: number) {
+    const responder = vi.fn(async () => {});
+    const buscar = vi.fn(async () => delUno);
+    const pregunta = usarPreguntaDeVenta({ buscar, responder });
+    pregunta.preguntar(delUno, { totalCentavos, fecha: '2027-01-01' });
+    await vi.waitFor(() => expect(pregunta.delDia.cargando.value).toBe(false));
+    return { pregunta, responder, buscar };
+  }
+
+  it('pide las ventas del día y, si cuadra, un «sí» manda las marcadas', async () => {
+    const { pregunta, responder, buscar } = await abrir(5000);
+
+    expect(buscar).toHaveBeenCalledWith('2027-01-01');
+    expect(pregunta.abierta.value?.paso).toBe('dia');
+    expect(pregunta.delDia.cuadra.value).toBe(true);
+    await pregunta.siDelDia();
+
+    expect(responder).toHaveBeenCalledWith({ ventasAnotadas: ['a', 'b'], facturaDelDia: true }, false);
+  });
+
+  it('si no cuadra, no registra sin elegir y escribir el motivo', async () => {
+    const { pregunta, responder } = await abrir(5500);
+
+    await pregunta.siDelDia();
+    expect(responder).not.toHaveBeenCalled();
+    pregunta.elegirDelDia();
+    pregunta.delDia.motivo.value = 'Faltó anotar una';
+    await pregunta.siDelDia();
+
+    expect(responder).toHaveBeenCalledWith(
+      { ventasAnotadas: ['a', 'b'], facturaDelDia: true, motivoDeLaFacturaDelDia: 'Faltó anotar una' },
+      false,
+    );
+  });
+
+  it('con una venta suelta de ese total no elige ninguna, y escogerla contesta como siempre', async () => {
+    const suelta = { ...venta('z', 'contado'), totalCentavos: 5000 };
+    const conSuelta = { ...delUno, ventas: [suelta] };
+    const responder = vi.fn(async () => {});
+    const pregunta = usarPreguntaDeVenta({ buscar: async () => delUno, responder });
+    pregunta.preguntar(conSuelta, { totalCentavos: 5000, fecha: '2027-01-01' });
+    await vi.waitFor(() => expect(pregunta.delDia.cargando.value).toBe(false));
+
+    expect(pregunta.delDia.eleccion.value).toBe('');
+    pregunta.opcionDelDia('venta:z');
+    await pregunta.si();
+
+    expect(responder).toHaveBeenCalledWith({ ventasAnotadas: ['z'] }, false);
   });
 });

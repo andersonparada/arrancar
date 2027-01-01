@@ -33,12 +33,15 @@ describe('«Registrar su factura»', () => {
   it('anota en el Libro la factura de una venta sin cliente, por su total, y reenviarla responde lo mismo', async () => {
     const venta = await e.venta('20.00');
     const factura = suFactura('1');
+    const antes = await e.dueno.get(`/api/${P}/ventas/${venta.id}`);
 
     const registrada = await e.dueno.post(ruta(venta.id), { ...factura, total: '999.00' });
     const reenviada = await e.dueno.post(ruta(venta.id), factura);
     const otra = await e.dueno.post(ruta(venta.id), suFactura('2'));
 
     expect(registrada.estado, JSON.stringify(registrada.cuerpo)).toBe(201);
+    expect(antes.cuerpo.suFactura).toEqual({ entregadaEl: HOY });
+    expect(registrada.cuerpo.suFactura).toBeNull();
     expect(registrada.cuerpo.facturaLigada).toMatchObject({ numero: '1', delDia: false });
     expect(reenviada.estado, JSON.stringify(reenviada.cuerpo)).toBe(201);
     expect(otra.estado).toBeGreaterThanOrEqual(400);

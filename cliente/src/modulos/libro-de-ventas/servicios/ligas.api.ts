@@ -14,8 +14,14 @@ export interface VentaCubierta {
 export class ApiLigas {
   constructor(private readonly http: ClienteHttp) {}
 
-  porLigar(clienteId: string | null, fecha: string) {
-    const consulta = { fecha, ...(clienteId ? { clienteId } : {}) };
+  /** Con un día, trae además sus ventas para la factura del día; con el establecimiento, solo las de él. */
+  porLigar(clienteId: string | null, fecha: string, delDia?: { dia?: string; localidadId?: string | null }) {
+    const consulta = {
+      fecha,
+      ...(clienteId ? { clienteId } : {}),
+      ...(delDia?.dia ? { dia: delDia.dia } : {}),
+      ...(delDia?.dia && delDia.localidadId ? { localidadId: delDia.localidadId } : {}),
+    };
     return this.http.obtener<VentasPorLigar>('/libro-de-ventas/documentos/ventas-por-ligar', consulta);
   }
 

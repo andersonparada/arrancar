@@ -14,10 +14,15 @@ import {
   type RespuestaSobreLasVentas,
   type VentasPorLigar,
 } from '../utilidades/ventas-anotadas';
+import { alternar, respuestaDelDia } from '../utilidades/ventas-del-dia';
+import { usarVentasDelDia, type VentasDelDia } from './usar-ventas-del-dia';
 
 export interface Origen {
-  /** Las ventas sin factura del cliente (o sin cliente) que se pueden juntar, para «Elegir otras ventas». */
-  buscar: () => Promise<VentasPorLigar>;
+  /**
+   * Las ventas sin factura del cliente (o sin cliente) que se pueden juntar, para «Elegir otras ventas»; con `dia`, trae
+   * además las de ese día para la factura del día.
+   */
+  buscar: (dia?: string) => Promise<VentasPorLigar>;
   /**
    * Registra con la respuesta; lo que falle se dice en la ventana, sin perder lo elegido. Con `desdeElAviso` nadie pulsó
    * «Registrar», así que falta confirmar lo que allí se confirma; `false` deja la ventana abierta.
@@ -26,7 +31,8 @@ export interface Origen {
 }
 
 interface Abierta {
-  paso: 'pregunta' | 'elegir';
+  /** `dia` y `elegirDia`: la pregunta y la lista de las ventas pequeñas del día. */
+  paso: 'pregunta' | 'elegir' | 'dia' | 'elegirDia';
   /** Se llegó al registrar: solo entonces «no» registra; abierta desde el aviso, solo se cierra. */
   conPregunta: boolean;
   factura: FacturaQuePregunta;
@@ -130,29 +136,55 @@ function usarListaDeOtras(eleccion: Eleccion, origen: Origen) {
   return { buscando, traer };
 }
 
-/** El estado de la ventana «¿Es la factura de la venta…?»: la pregunta, elegir otras y el mes del impuesto. */
+type Contestar = ReturnType<typeof usarContestar>['contestar'];
+
+/** Las dos salidas de «sí»: la de la venta de siempre y la de las ventas del día. */
+function usarRespuestas(eleccion: Eleccion, delDia: VentasDelDia, contestar: Contestar) {
+  const si = () =>
+    eleccion.falta.value ? undefined : contestar(respuestaDeSi(eleccion.loElegido(), eleccion.meses.value));
+  const siDelDia = () => (delDia.falta.value ? undefined : contestar(respuestaDelDia(delDia.marcado.value)));
+  /** En la pregunta del día, escoger una venta suelta vuelve a la respuesta de siempre. */
+  function opcionDelDia(valor: string): void {
+    delDia.elegir(valor);
+    eleccion.ids.value = valor.startsWith('venta:') ? [valor.slice('venta:'.length)] : [];
+    eleccion.mes.value = 'corresponde';
+  }
+  return { si, siDelDia, opcionDelDia };
+}
+
+function abrirPregunta(eleccion: Eleccion, delDia: VentasDelDia) {
+  return (halladas: VentasPorLigar, factura: FacturaQuePregunta): void => {
+    const conElDia = !!halladas.delDia?.cuantas;
+    const paso = conElDia ? 'dia' : 'pregunta';
+    const elegidas = conElDia ? [] : ELEGIBLE_POR_SI_SOLA(halladas);
+    eleccion.empezar({ paso, conPregunta: true, factura, halladas }, elegidas);
+    if (conElDia) void delDia.abrir(factura, halladas);
+  };
+}
+
+/** El estado de la ventana «¿Es la factura de la venta…?»: la pregunta, elegir otras, el día y el mes del impuesto. */
 export function usarPreguntaDeVenta(origen: Origen) {
   const eleccion = usarEleccion();
+  const delDia = usarVentasDelDia((dia) => origen.buscar(dia));
   const { buscando, traer } = usarListaDeOtras(eleccion, origen);
   const { enviando, contestar, cerrar } = usarContestar(eleccion, origen);
-  const { abierta, ids, falta, meses } = eleccion;
+  const { abierta, ids } = eleccion;
 
   return {
     ...eleccion,
+    ...usarRespuestas(eleccion, delDia, contestar),
+    delDia,
     buscando,
     enviando,
-    preguntar: (halladas: VentasPorLigar, factura: FacturaQuePregunta) =>
-      eleccion.empezar({ paso: 'pregunta', conPregunta: true, factura, halladas }, ELEGIBLE_POR_SI_SOLA(halladas)),
+    preguntar: abrirPregunta(eleccion, delDia),
     elegir: (factura: FacturaQuePregunta) => traer(factura, false),
     elegirOtras: () => traer(abierta.value!.factura, true),
+    elegirDelDia: () => (abierta.value = { ...abierta.value!, paso: 'elegirDia' }),
+    volverAlDia: () => (abierta.value = { ...abierta.value!, paso: 'dia' }),
     escoger: (ventaId: string) => (ids.value = [ventaId]),
-    si: () => (falta.value ? undefined : contestar(respuestaDeSi(eleccion.loElegido(), meses.value))),
     no: () => (abierta.value?.conPregunta ? contestar({ esOtraVenta: true }) : cerrar()),
     cerrar,
-    marcar: (ventaId: string) => {
-      const ya = ids.value.includes(ventaId);
-      ids.value = ya ? ids.value.filter((id) => id !== ventaId) : [...ids.value, ventaId];
-    },
+    marcar: (ventaId: string) => (ids.value = alternar(ids.value, ventaId)),
   };
 }
 

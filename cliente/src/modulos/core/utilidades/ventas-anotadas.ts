@@ -2,8 +2,9 @@
  * La pregunta «¿Es la factura de la venta n.º X?» (VCJ-9), sin Vue: la usan el Libro de ventas, la bandeja de la SAT y
  * «Venta con factura». Qué venta se puede ligar lo dice el servidor; aquí solo se escribe y se arma la respuesta.
  */
-import { formatearFecha, formatearMes, formatearMonto } from './formato';
 import { centavosATexto } from './conversion-de-montos';
+import { formatearFecha, formatearMes, formatearMonto } from './formato';
+import type { LoDelDia } from './ventas-del-dia';
 
 export type MotivoParaNoLigar =
   | 'con_devolucion'
@@ -30,7 +31,7 @@ export interface VentasPorLigar {
   /** Cuántas hay en cajas que el usuario no ve. */
   enOtraCaja: number;
   /** Lo vendido sin factura ese día (pequeño contribuyente y consumidor final). */
-  delDia: { cuantas: number; totalCentavos: number | null } | null;
+  delDia: LoDelDia | null;
   /** Cuántas más no vienen en la lista. */
   mas?: number;
   /** Cuántas son del cliente pedido y se pueden ligar; las de mostrador no cuentan. */
@@ -43,6 +44,9 @@ export interface RespuestaSobreLasVentas {
   esOtraVenta?: boolean;
   fechaDelImpuesto?: string;
   motivoDelImpuesto?: string;
+  /** Las ventas anotadas son las pequeñas del día (D1-i). */
+  facturaDelDia?: boolean;
+  motivoDeLaFacturaDelDia?: string;
 }
 
 /** De la factura que se está registrando. */
@@ -50,6 +54,8 @@ export interface FacturaQuePregunta {
   totalCentavos: number;
   /** `AAAA-MM-DD`. */
   fecha: string;
+  /** El establecimiento de la factura, si lo dice. */
+  localidadId?: string | null;
 }
 
 /** `corresponde`: lo decide el sistema (el mes de la entrega si es mercadería). */
@@ -95,18 +101,13 @@ export const tituloDeLaPregunta = (ventas: readonly VentaPorLigar[]): string => 
     : '¿Es la factura de una venta ya anotada?';
 };
 
-export function avisoDelDia({ cuantas, totalCentavos }: NonNullable<VentasPorLigar['delDia']>): string {
+/** De las ventas del día que están en cajas que el usuario no ve: cuántas, nunca cuánto. */
+export function avisoDeOtrasCajas(cuantas: number): string {
   const ventas = cuantas === 1 ? '1 venta' : `${cuantas} ventas`;
-  if (totalCentavos === null) {
-    const deOtras = cuantas === 1 ? 'de una caja que usted no ve' : 'algunas de cajas que usted no ve';
-    return (
-      `Hay ${ventas} de ese día sin factura, ${deOtras}. Si esta factura las cubre, no la registre: ` +
-      'pida que lo haga alguien que vea esas cajas.'
-    );
-  }
+  const deOtras = cuantas === 1 ? 'de una caja que usted no ve' : 'algunas de cajas que usted no ve';
   return (
-    `Ese día hay ${ventas} sin factura por ${montoDe(totalCentavos)}. ` +
-    'Si esta factura las cubre, no la registre todavía: el ingreso quedaría dos veces.'
+    `Hay ${ventas} de ese día sin factura, ${deOtras}. Si esta factura las cubre, no la registre: ` +
+    'pida que lo haga alguien que vea esas cajas.'
   );
 }
 

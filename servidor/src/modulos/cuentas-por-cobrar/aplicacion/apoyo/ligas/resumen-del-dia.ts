@@ -7,6 +7,7 @@ interface Pedido {
   totalCentavos: number | null;
   localidadId: string | null;
   conLista: boolean;
+  limiteCentavos: number;
 }
 
 const suma = (filas: readonly FilaDelDia[]): number => filas.reduce((total, fila) => total + fila.totalCentavos, 0);
@@ -31,8 +32,8 @@ function porCaja(marcadas: readonly FilaDelDia[]): CajaDelDia[] {
 const enLista = (filas: readonly FilaDelDia[]): NonNullable<LoDelDia['ventas']> =>
   filas
     .filter(({ visible }) => visible)
-    .map(({ ventaId, numero, cajaId, totalCentavos, marcada }) => ({
-      ...{ ventaId: ventaId!, numero: numero!, cajaId: cajaId! },
+    .map(({ ventaId, numero, cajaId, caja, localidadId, totalCentavos, marcada }) => ({
+      ...{ ventaId: ventaId!, numero: numero!, cajaId: cajaId!, caja: caja!, localidadId },
       ...{ totalCentavos, marcada },
     }));
 
@@ -52,6 +53,7 @@ export function resumenDelDia(filas: readonly FilaDelDia[], pedido: Pedido): LoD
     totalCentavos: deOtraCaja === 0 || total === pedido.totalCentavos ? total : null,
     sinMarcar: entran.length - marcadas.length,
     noEntran: propias.length - entran.length,
+    limiteCentavos: pedido.limiteCentavos,
     deOtraCaja,
     cajas: porCaja(marcadas),
     ...(pedido.conLista && { ventas: enLista(entran) }),

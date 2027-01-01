@@ -39,10 +39,13 @@ const conAlgoAntes = (venta: Venta | null) => !!venta?.facturaLigada || !!Number
 const sePuedeAnular = (venta: Venta | null) =>
   !conAlgoAntes(venta) && (!!venta?.facturaElectronica?.acciones.anular || vivaAqui(venta));
 
+/** La de la factura del día se puede devolver: la factura no cambia. Con otra factura, primero se anula. */
+const admiteDevolver = ({ facturaLigada }: Venta) => !facturaLigada || !!facturaLigada.delDia;
+
 const seOfreceDevolver = (venta: Venta): boolean =>
   venta.facturaElectronica
     ? !!venta.facturaElectronica.puedeDevolver
-    : !venta.facturaLigada && vivaAqui(venta) && venta.entrega === 'entregada';
+    : admiteDevolver(venta) && vivaAqui(venta) && venta.entrega === 'entregada';
 
 /** De la certificada lo dice el servidor; con la nota emitida, lo que falta es terminarla. */
 function textoDeLaDevolucion(venta: Venta | null): string | null {

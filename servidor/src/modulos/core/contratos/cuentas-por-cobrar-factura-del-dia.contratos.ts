@@ -15,6 +15,8 @@ export interface VentaDelDia {
   cajaId: string;
   /** El neto de lo devuelto. */
   totalCentavos: number;
+  caja: string;
+  localidadId: string | null;
   /** Viene marcada; no la del cliente con NIT o CUI, que lleva su propia factura si la pidió. */
   marcada: boolean;
 }
@@ -38,6 +40,8 @@ export interface LoDelDia {
   sinMarcar: number;
   /** De Q50 o más (parámetro de ley): llevan su propia factura. */
   noEntran: number;
+  /** El límite que rige ese día: desde ese monto, cada venta lleva su factura. */
+  limiteCentavos: number;
   /** Cuántas de las marcadas son de cajas que el usuario no ve. */
   deOtraCaja: number;
   /** Solo las cajas que el usuario ve. */

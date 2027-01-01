@@ -104,6 +104,8 @@ export const esquemaVentasPorLigar = z.object({
   fecha: z.iso.date().optional(),
   /** Con un día, trae además sus ventas para la factura del día. */
   dia: z.iso.date().optional(),
+  /** El establecimiento de la factura: sin él, las ventas del día de todos. */
+  localidadId: z.uuid().optional(),
 });
 export type VentasPorLigarSolicitadas = z.infer<typeof esquemaVentasPorLigar>;
 

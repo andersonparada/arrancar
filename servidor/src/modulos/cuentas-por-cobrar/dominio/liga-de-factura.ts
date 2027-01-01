@@ -1,4 +1,5 @@
 /** Qué ventas anotadas sin factura puede cubrir juntas una factura (VCJ-9, D1). */
+import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import type { MotivoParaNoLigar } from '../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
 
@@ -66,3 +67,23 @@ export function exigirVentasLigables(
   exigirCadaUna(ventas, factura);
   exigirElGrupo(ventas);
 }
+
+export interface VentaQuePuedeRegistrarSuFactura {
+  clase: 'formal' | 'control';
+  estado: 'vigente' | 'anulada';
+  entrega: 'entregada' | 'pendiente';
+  inscritaAlVender: boolean;
+  motivoDeControl: string | null;
+  conFactura: boolean;
+  devuelto: string;
+}
+
+/** Si a la venta se le puede registrar la factura que se hizo fuera (D1-i): lo que decide el botón de su ficha. */
+export const admiteSuFactura = (venta: VentaQuePuedeRegistrarSuFactura): boolean =>
+  venta.clase === 'control' &&
+  venta.estado === 'vigente' &&
+  venta.entrega === 'entregada' &&
+  venta.inscritaAlVender &&
+  venta.motivoDeControl !== 'fel_externa' &&
+  !venta.conFactura &&
+  aCentavos(venta.devuelto) === 0;

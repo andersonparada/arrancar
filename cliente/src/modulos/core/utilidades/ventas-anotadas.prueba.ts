@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   hayDeOtraCaja,
-  avisoDelDia,
+  avisoDeOtrasCajas,
   textoDeLaVenta,
   razonParaNoLigar,
   cuadra,
@@ -52,11 +52,6 @@ describe('la pregunta de la venta ya anotada', () => {
       '¿Es la factura de la venta n.º 12?',
     );
     expect(tituloDeLaPregunta(dos)).toBe('¿Es la factura de una venta ya anotada?');
-  });
-
-  it('avisa lo del día en singular y plural', () => {
-    expect(avisoDelDia({ cuantas: 1, totalCentavos: 2500 })).toContain('hay 1 venta sin factura');
-    expect(avisoDelDia({ cuantas: 3, totalCentavos: 2500 })).toContain('hay 3 ventas sin factura');
   });
 });
 
@@ -117,6 +112,7 @@ describe('lo de una caja que no ve', () => {
     expect(textoDeLaVenta({ ...ajena, condicion: null, motivo: null })).not.toMatch(/fiada|contado/);
     expect(razonParaNoLigar('otra_caja')).toContain('es de una caja que usted no ve');
     expect(hayDeOtraCaja([{ ...ajena, condicion: null, motivo: null }], ['v'])).toBe(true);
-    expect(avisoDelDia({ cuantas: 3, totalCentavos: null })).toContain('algunas de cajas que usted no ve');
+    expect(avisoDeOtrasCajas(3)).toContain('Hay 3 ventas de ese día sin factura, algunas de cajas que usted no ve');
+    expect(avisoDeOtrasCajas(1)).toContain('Hay 1 venta de ese día sin factura, de una caja');
   });
 });

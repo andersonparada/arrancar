@@ -82,9 +82,11 @@ const titulo = computed(() => (venta.value ? tituloDeVenta(venta.value, forma.va
       <template #acciones>
         <AccionesDeLaVenta
           :venta-id="venta.id"
+          :venta="venta"
           :por-entregar="porEntregar"
           :con-recibos="conRecibos"
           :devolver="devolver"
+          @registrada="ficha.cargar"
         />
         <EnlaceANuevaVenta />
         <BotonBase

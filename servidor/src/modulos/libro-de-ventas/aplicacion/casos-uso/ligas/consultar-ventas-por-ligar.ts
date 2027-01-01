@@ -21,7 +21,12 @@ export class ConsultarVentasPorLigar {
 
   ejecutar(
     operador: Operador,
-    pedido: { clienteId?: string | undefined; fecha?: string | undefined; dia?: string | undefined },
+    pedido: {
+      clienteId?: string | undefined;
+      fecha?: string | undefined;
+      dia?: string | undefined;
+      localidadId?: string | undefined;
+    },
   ) {
     const { unidadDeTrabajo, ventasAnotadas, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
@@ -31,6 +36,7 @@ export class ConsultarVentasPorLigar {
         totalCentavos: null,
         fecha: pedido.fecha ?? (await reloj.hoy(operador)),
         diaDeLasVentas: pedido.dia ?? null,
+        localidadId: pedido.localidadId ?? null,
         conLista: Boolean(pedido.dia),
       });
     });

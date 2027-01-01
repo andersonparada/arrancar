@@ -70,7 +70,7 @@ export class BuscarVentasPorLigar extends CasoDeUsoConFuncion<BusquedaDeVentasPo
     const limite = topeDeVentaMenorEn(await this.dependencias.limite.vigencias(operador), dia);
     if (limite === null) return null;
     const filas = await this.dependencias.ligas.delDia(dia, limite);
-    return resumenDelDia(filas, { dia, totalCentavos, localidadId, conLista });
+    return resumenDelDia(filas, { dia, totalCentavos, localidadId, conLista, limiteCentavos: limite });
   }
 
   private async paraElegir(halladas: VentaHallada[]) {

@@ -49,7 +49,7 @@ export function usarLigaDelRegistro(
   responder: (respuesta: RespuestaSobreLasVentas, desdeElAviso: boolean) => Promise<unknown>,
 ) {
   const pregunta = usarPreguntaDeVenta({
-    buscar: () => apiLigas.porLigar(edicion.clienteId, edicion.fechaEmision),
+    buscar: (dia) => apiLigas.porLigar(edicion.clienteId, edicion.fechaEmision, { dia }),
     responder,
   });
   const cuantas = usarVentasDelCliente(edicion);
