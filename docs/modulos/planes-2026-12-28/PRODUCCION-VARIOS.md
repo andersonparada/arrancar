@@ -673,6 +673,7 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 | **VENTA-MONTO** (**hecho**) | Cobrar por monto en el mostrador | frontend y backend | Q25 a 27.00 = 25.00; precio mayor de 100 |
 | **INV-MERMA** | Merma normal al contar y su partida | backend y frontend | I; sin porcentaje, igual que hoy |
 | **PRO-8g** | Recorrido completo con cada módulo apagado | pruebas-qa | Un día de carnicería y uno de quesería |
+| **PRO-8G-C** (**hecho**) | Correcciones de pantalla de Recetas y producción tras el recorrido de quesería | frontend | Unidades como se habla; 390 px |
 | **PRO-8h, PRO-8i** | Animal y leche propios | backend y frontend | J; retiro; anular |
 
 - Van en este orden y **PRO-8a a 8d se unen juntos**: un lote no puede existir sin poder anularse ni ponerse al día.
@@ -1200,3 +1201,15 @@ El carnicero tiene las manos sucias y no va a llenar 20 campos. Hace falta una p
 - [Reglamento de un rastro municipal](https://gt.vlex.com/vid/reglamento-administracion-funcionamiento-servicio-829405129) (fragmentos)
 - [RTCA de términos lecheros](https://mineco.gob.gt/images/viceministerio_integracion_comercio/direccion_administracion_comercio_exterior/tratados_vigentes/int_economica_centroamericana/reglamentos_tecnicos_alimentos/rtca_terminos_lecheros.pdf) (fragmentos)
 - Repositorio, en `/home/aparada/proyectos/arrancar/.claude/worktrees/union-c/`: `docs/modulos/planes-2026-12-28/PRODUCCION.md`, `docs/modulos/diseno-inventarios.md`, `docs/modulos/diseno-ganaderia.md`, `servidor/src/modulos/ganaderia/dominio/tipos-de-salida.ts`, `servidor/src/modulos/inventarios/dominio/unidades-iniciales.ts` y `servidor/src/modulos/cuentas-por-cobrar/dominio/importes-de-venta.ts`
+
+### 13.5 PRO-8G-C: cómo quedó (2026-12-31; **hecho**)
+
+- **Recorrido y correcciones:** `restos/PRO-8G.md`. Unidades en plural y minúscula; lo normal preguntado y mostrado en
+  «litros de leche por cada libra de queso» o en %; «usar los/las N» con su unidad; «Despiece de…» solo cuando todo se
+  pesa; lo normal se vacía al cambiar de unidad; lo derramado o dañado anula lo contestado; «Anoté mal» lleva a los
+  pesos; el precio se pide y se avisa; poner en uso propone una fecha posterior a la versión anterior. Resuelve los
+  pendientes de §13.3 sobre el rendimiento en la ficha y «usar las N».
+- **Servidor:** solo `sePesaTodo` en la versión de la receta. Sin migraciones, permisos ni rutas nuevas.
+- **Pendiente:** los hallazgos de otros módulos (§4 de `restos/PRO-8G.md`; el alto: sin Cuentas por pagar no se registra
+  la factura de la leche); probar «Se perdió todo» aprobado en el navegador (hay prueba de su texto); el recorrido de
+  carnicería; y PRO-8f.

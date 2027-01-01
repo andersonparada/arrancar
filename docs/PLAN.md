@@ -9361,3 +9361,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   semanas de tinas y precios y rendimientos de ejemplo. Se carga solo con `demo:cargar -- --queseria`; sin la opción las
   tres empresas de la demo no cambian. Sin migraciones, permisos ni rutas nuevas. Corregida la cifra del plan (quedan
   Q354.92 después del 5 %). Detalle y pendientes en `docs/modulos/diseno-empresas-de-ejemplo.md`, §13.
+- **2026-12-31 · PRO-8G-C (correcciones del recorrido de quesería).** Las pantallas de recetas y lotes escriben las
+  unidades como se habla, preguntan «¿cuántos litros de leche usa por cada libra de queso?», solo dicen «Despiece» cuando
+  lo es, y «Anoté mal» lleva a los pesos. La versión de la receta trae `sePesaTodo`; sin migraciones, permisos ni rutas.
+  Quedan hallazgos de otros módulos (alto: sin Cuentas por pagar no se registra la factura de la leche). Detalle en
+  `docs/modulos/planes-2026-12-28/restos/PRO-8G.md`.
