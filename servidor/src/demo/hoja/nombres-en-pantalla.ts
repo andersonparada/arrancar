@@ -93,7 +93,7 @@ export const NOMBRES_EN_PANTALLA: Readonly<Record<string, readonly string[]>> = 
   'inventarios/paginas/ListaDeExistencias.vue': ['valor total'],
   'bancos/componentes/saldos-por-cuenta/FiltrosDeSaldosPorCuenta.vue': ['Saldos a la fecha'],
   'produccion/componentes/lotes/FormularioDeLoteNuevo.vue': ['Guardar lote'],
-  'produccion/componentes/lotes/varios/MateriaDelLote.vue': ['Se acabó: usar las'],
+  'produccion/componentes/lotes/varios/MateriaDelLote.vue': ['Se acabó: usar'],
   'produccion/componentes/lotes/varios/ProductoDelLote.vue': ['Se dañó una parte'],
   'produccion/componentes/lotes/LoteGuardado.vue': ['Aprobar ahora'],
   'produccion/componentes/costos/CostosPendientes.vue': ['Poner al día'],
