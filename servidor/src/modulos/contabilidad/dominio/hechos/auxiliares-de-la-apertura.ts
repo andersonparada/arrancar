@@ -114,6 +114,7 @@ const DE_NADIE: readonly RolDeCuenta[] = [
   'retiros_del_propietario',
   'donaciones_y_muestras',
   'faltantes_de_inventario',
+  'merma_normal',
   'deterioro_de_inventarios',
   'ingresos_por_ventas',
   'caja_de_ventas',

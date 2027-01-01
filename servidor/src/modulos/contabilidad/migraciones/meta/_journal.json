@@ -344,6 +344,13 @@
       "when": 1798558257835,
       "tag": "0048_fel_c11_devoluciones_por_regularizar",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798775470335,
+      "tag": "0049_inv_merma_cuenta",
+      "breakpoints": true
     }
   ]
 }

@@ -26,6 +26,14 @@ describe('con «todo a costo de ventas»', () => {
   });
 });
 
+describe('el flete que encuentra ya salido lo que fue merma normal', () => {
+  const merma = salida({ ...DE_FALTANTE, causa: 'merma_normal', conSoporte: false });
+  it.each(['segun_destino', 'costo_de_ventas'])('va a la merma con «%s»', (ajusteDeLoSalido) => {
+    const partida = partidasDe(flete([{ ...merma, montoCentavos: 400 }], { ajusteDeLoSalido }))[0]!;
+    expect(lineas(partida)[1]).toBe('merma_normal: 400/0');
+  });
+});
+
 describe('la clave congelada en el evento', () => {
   const gasto = [{ ...salida(), montoCentavos: 400 }];
   const cuentaDe = (ajusteDeLoSalido: string | null) => lineas(partidasDe(flete(gasto, { ajusteDeLoSalido }))[0]!)[1];

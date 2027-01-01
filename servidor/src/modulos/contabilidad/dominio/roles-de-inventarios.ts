@@ -85,6 +85,7 @@ export const ROLES_DE_INVENTARIOS = {
       },
     },
   }),
+  merma_normal: rol('Merma normal de inventario', INVENTARIOS, { soloRubros: ['costo_de_ventas'], sinIngresos: true }),
   deterioro_de_inventarios: rol('Deterioro de inventarios (gasto)', INVENTARIOS, {
     soloRubros: DE_RESULTADOS,
     sinIngresos: true,

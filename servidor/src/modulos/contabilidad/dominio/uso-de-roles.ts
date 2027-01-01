@@ -103,6 +103,7 @@ export const USO_DE_ROLES: Readonly<Record<RolDeCuenta, UsoDeRol>> = {
   retiros_del_propietario: siLoUsa('el dueño se lleva dinero, o el dueño o un socio se lleva mercadería.'),
   donaciones_y_muestras: siLoUsa('regala mercadería o entrega muestras.'),
   faltantes_de_inventario: siLoUsa('al contar la bodega falta algo.'),
+  merma_normal: siLoUsa('al contar la bodega falta algo dentro de la merma normal.'),
   deterioro_de_inventarios: siLoUsa('lo guardado en bodega pierde valor.'),
   estimacion_de_deterioro_de_inventarios: siLoUsa('lo guardado en bodega pierde valor y se rebaja sin darle salida.'),
   costos_manuales_de_activos: siLoUsa('un bien tiene costos que no vienen de una factura del libro.'),

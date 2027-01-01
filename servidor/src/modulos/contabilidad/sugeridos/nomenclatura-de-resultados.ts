@@ -45,6 +45,7 @@ export const CUENTAS_DE_COSTOS_Y_GASTOS = `
 5.1.21;Mano de obra pasada a producción;Sí;Acreedora;Resultados;Costo de producción;No;;No;Deducible
 5.1.22;Gastos indirectos pasados a producción;Sí;Acreedora;Resultados;Costo de producción;No;;No;Deducible
 5.1.23;Variación de producción;Sí;Deudora;Resultados;Costo de producción;No;;No;Deducible
+5.1.24;Merma normal de inventario;Sí;Deudora;Resultados;Costo de ventas;No;;No;Deducible
 5.2;Costos y pérdidas de cultivos;No;Deudora;Resultados;;No;;No;No aplica
 5.2.01;Pérdidas agrícolas con acta;Sí;Deudora;Resultados;Otros gastos;No;;No;Deducible
 5.2.02;Pérdidas agrícolas sin acta;Sí;Deudora;Resultados;Otros gastos;No;;No;No deducible

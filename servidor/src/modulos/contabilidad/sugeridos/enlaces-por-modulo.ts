@@ -17,6 +17,7 @@ consumo_sin_concepto;;5.1.08
 donaciones_y_muestras;;5.1.11
 faltantes_de_inventario;Con soporte;5.1.09
 faltantes_de_inventario;Sin soporte;5.1.05
+merma_normal;;5.1.24
 deterioro_de_inventarios;;5.1.10
 estimacion_de_deterioro_de_inventarios;;1.1.14
 `;

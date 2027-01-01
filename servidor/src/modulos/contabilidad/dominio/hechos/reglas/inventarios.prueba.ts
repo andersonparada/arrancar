@@ -180,6 +180,18 @@ describe('Inventarios: ajustes, deterioro y anulación', () => {
     expect(partidaDe(plan).segunElOrigen?.origen.documentoId).toBe('o');
   });
 
+  it('la merma normal va a su cuenta, sin mirar el acta, y su corrección vuelve a ella', () => {
+    for (const conSoporte of [false, true]) {
+      expect(lineas(ajuste({ causa: 'merma_normal', conSoporte }))).toEqual([
+        'merma_normal: 1000/0',
+        'inventario:mercaderia 0/1000',
+      ]);
+    }
+    const destinoOriginal = { documentoId: 'o', clase: 'ajuste', causa: 'merma_normal', conSoporte: false };
+    const corregida = ajuste({ causa: 'error_de_registro', destinoOriginal });
+    expect(lineas(corregida)).toEqual(['inventario:mercaderia 1000/0', 'merma_normal: 0/1000']);
+  });
+
   it('dos documentos corregidos van en partidas separadas', () => {
     const original = (documentoId: string) => ({ documentoId, clase: 'ajuste', conSoporte: true });
     const plan = ajuste(

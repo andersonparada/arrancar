@@ -10,13 +10,13 @@ const DE_VENTA = sql`('salida_por_venta', 'devolucion_de_venta')`;
 
 /**
  * Lo que la empresa puede mandar al costo de ventas aunque no sea una venta: todo menos lo que siempre sigue su cuenta
- * (traslado, obra, otro módulo, retiro, donación y faltante sin soporte).
+ * (traslado, obra, otro módulo, retiro, donación, faltante sin soporte y merma normal).
  */
 const PUEDE_IR_AL_COSTO = sql`s.clase not in ('salida_por_venta', 'devolucion_de_venta', 'salida_de_traslado',
       'salida_a_produccion')
     and coalesce(s.destino, '') not in ('obra_de_activo_fijo', 'otro_modulo')
     and coalesce(s.causa, '') not in ('retiro_del_dueno', 'donacion')
-    and (s.clase <> 'ajuste' or coalesce(s.con_soporte, false))`;
+    and (s.clase <> 'ajuste' or (coalesce(s.con_soporte, false) and coalesce(s.causa, '') <> 'merma_normal'))`;
 
 /**
  * El documento de un movimiento de valor no lleva bodega y lo ve cualquiera: solo cuenta si se ve el documento de la
