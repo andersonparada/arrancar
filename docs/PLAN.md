@@ -9410,3 +9410,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   con la de fábrica (3 puntos y 10 %) y lo dice (decisión que el dueño puede cambiar); «más de lo normal» fuera de
   tolerancia va de aviso; diferencias con palabras, notas con los nombres reales y los restos del reporte. Sin
   migraciones ni permisos. Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.8.
+- **2027-01-01 · Contabilidad CT-ORI-v.** Anular un costo escrito a mano de un activo usa la cuenta con la que se
+  registró, aunque el enlace haya cambiado (la del activo sigue el enlace de hoy). Anular el de un bien de control de otro
+  año avisa, al reabrir un año salen los costos anotados después contra ajustes, Enlaces contables explica el costo de
+  diciembre registrado en enero (AY-14) y lo de Planilla registrado y anulado con la carga reabierta ya no asienta nada.
+  Sin migraciones ni permisos. Pendiente que el representante confirme las dos preguntas del contador (se siguió su
+  recomendación). Detalle en «CT-ORI-v hecho» de `docs/modulos/diseno-contabilidad.md`.

@@ -1353,7 +1353,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-REP** | **Hecho (2026-12-24; «CT-REP hecho» al final, con decisiones y pendientes).** Botón «Volver a procesar» en «Hechos sin partida»; el motivo de `falta_enlace` nombra el rol y el concepto y enlaza a «Enlaces contables»; los motivos que pedían volver a procesar nombran el botón. Sin migraciones | backend + frontend | CT-ORI-u | — |
 | **CT-ORI-m** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-m hecho», al final).** Reconocer lo ya contabilizado por la partida original y no por el enlace de hoy: (H1) una reclasificación de faltante o pérdida que se reprocesa ya en otro ejercicio no hace partida; (H2) el IVA ya declarado de una compra anulada va a `iva_por_rectificar` aunque el enlace haya cambiado; (H3) lo mismo con la nota de crédito que fue a «otros ingresos»; (H4) el soporte retirado vuelve desde la cuenta que lo recibió; (H5) el mensaje de cuenta inactiva dice cuál es y qué hacer; (H6) aviso de una cuenta sin enlace que quedó con saldo; (H8) el gasto reclasificado sale de la cuenta que lo recibió; (H9) el cierre sigue contando lo que quedó en la cuenta vieja; (H11) el recálculo de un costo corrige la cuenta que cargó la salida. Además, dos centros de costo de la misma cuenta ya no se juntan en una línea (es CT-LOC: se corrige una sola vez). Los centros de costo ya no se juntan en una línea: hecho en CT-LOC. Dictamen: «CT-ORI-m: dictamen (2026-12-23)»; diseño validado por `contador-guatemala`, con ajustes ya incorporados, y confirmado por el representante el 2026-12-23: «CT-ORI-m: diseño de datos (2026-12-23)», al final. **Se suma (2026-12-23, CT-ORI-h):** el enlace o la categoría del proveedor cambiados después de armar la apertura; la partida que anula algo recogido debe usar la cuenta que usó la apertura. Prueba: cambiar el enlace de la puente y el de Proveedores después de armar y anular la compra; las dos cuentas quedan en 0 | backend | CT-ORI-g, CT-FI, CT-ORI-h1 | — |
 | **CT-ORI-n** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-n hecho», al final).** Reclasificar un movimiento bancario (H10): en el mismo ejercicio sale de la cuenta que de verdad se usó; en otro, de resultados a resultados no hay partida y queda el aviso, y entre resultados y balance la parte de resultados va a `ajustes_de_ejercicios_anteriores`. Regla del contador en «CT-ORI-m: diseño de datos (2026-12-23)», sección 4; el momento, confirmado por el representante el 2026-12-23: no es condición de la primera demo. Con él van los arreglos de la revisión de CT-ORI-m (orden de H11, fecha de los cargos y lo usado por documento) | backend | CT-ORI-m | — |
-| **CT-ORI-v** | **Pendiente; obligatorio antes del primer cliente en producción que use Activos fijos con Contabilidad (respuesta del representante del 2026-12-31, con sus cuatro partes).** Anular un costo manual de un **activo del balance** usa el enlace de la procedencia de hoy y no la cuenta de la partida original: si el enlace cambió, queda un saldo falso en las dos cuentas, también en el mismo año. Leer la partida original, como en el bien de control y en CT-ORI-m. Dictamen: `planes-2026-12-28/restos/CT-ORI-L.md`, respuesta 3 | backend | CT-ORI-l | — |
+| **CT-ORI-v** | **Hecho (2027-01-01)**, ver «CT-ORI-v hecho» en `diseno-contabilidad.md`. Anular un costo manual de un activo del balance usa la cuenta de la partida que lo registró, aviso en los bienes de control, los costos salen al reabrir el año, ayuda AY-14 y el caso vecino de CT-ORI-p | backend | CT-ORI-l | — |
 | **CT-ORI-u** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-u hecho», al final).** Reprocesar una corrección (al regenerar un mes) ya no borra en silencio lo contabilizado después, en otro mes, sobre el mismo documento: esos hechos vuelven a pendientes y se rehacen en orden en la misma corrida. Antes del primer cliente en producción | backend | CT-ORI-n | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
@@ -10413,9 +10413,7 @@ curso. A diciembre el mayor diferirá del auxiliar en ese monto.
 
 **Pendientes**
 - El representante: preguntas 1 a 4 de la sección 6 del dictamen.
-- Aviso al reabrir 2026 cuando el hecho que fue a ajustes es de 2027.
-- CT-ORI-v (enlace de la procedencia cambiado).
-- Ayuda de Contabilidad (AY-14): el caso de enero con diciembre abierto y sus dos partidas.
+- ~~Aviso al reabrir 2026, CT-ORI-v y la ayuda AY-14.~~ Hechos; ver «CT-ORI-v hecho».
 - Mejora anotada: fechar en diciembre la partida de un costo de un año todavía abierto.
 - Ningún artículo de ley ni párrafo de la norma se cita en pantalla hasta cotejarlo con el texto oficial.
 
@@ -10498,3 +10496,54 @@ del enlace de hoy; política de provisiones cambiada entre el devengo y F.
 > 8. **Antes de unir la parte contable:** revisar la demo y que el contador relea A-1 y A-2 programados.
 >
 > Nada se escaló al dueño. Puede cambiar cualquiera de estas decisiones.
+
+## CT-ORI-v hecho (2027-01-01)
+
+Diseño corto y validación del contador, que manda, en `planes-2026-12-28/restos/CT-ORI-V.md`. Sin migración, permisos,
+rutas, variables, eventos ni pantallas nuevas.
+
+**Qué hace**
+- Al anular un costo manual de un activo del balance (eventos de la versión 3), la contrapartida sale de la cuenta de la
+  partida que registró el costo raíz, aunque el enlace haya cambiado, se haya quitado o el costo haya pasado de obra. La
+  cuenta del activo sigue el enlace de hoy (respuesta 1.1). Sin esa partida (anterior al inicio, reversada o con error),
+  el enlace de hoy. Las anulaciones de la versión 2 no cambian.
+- Si el costo era de un año anterior al de la partida que lo registró y allí fue a ajustes, vuelve a la cuenta de ajustes
+  de esa partida (V-1), con aviso.
+- Anular un costo manual de un bien de control deja el aviso cuando alguna línea va a ajustes.
+- Al reabrir un año salen también los registros y anulaciones de costos de ese año que se anotaron después contra ajustes.
+- Ayuda AY-14 en Enlaces contables («Costos de activos sin factura en el libro») y el texto de uso de «Ajustes de
+  ejercicios anteriores».
+- Caso vecino de CT-ORI-p: lo de Planilla registrado con la carga reabierta, después de un armado, y anulado antes del
+  siguiente no asienta nada, aunque nunca haya tenido partida.
+- Sin cambio de enlace salen las mismas partidas de antes: las pruebas de CT-ORI-g, l, m y p pasan sin cambiar cifras.
+
+**Decisiones al programar**
+- Pregunta 1 del dictamen al representante (se siguió la recomendación del contador; falta que él la confirme): al
+  cambiar o quitar «Activo fijo», «Depreciación acumulada» o «Construcciones en curso», el aviso dice además «Si la cuenta
+  anterior tiene saldo, trasládelo a la nueva con una partida.».
+- Pregunta 2 (igual): el aviso de costos anotados en el año siguiente **no** sale al cerrar el año; queda para después,
+  porque el cierre del mes en que se registró ya lo avisa.
+- El texto del uso de «Ajustes de ejercicios anteriores» es el del contador y dice «un activo» también con Activos fijos
+  apagado: no nombra el módulo.
+
+**Límites que quedan (la partida la hace el contador; Q1,000.00)**
+
+| Caso | Queda | Partida del contador |
+|---|---|---|
+| Regenerar el mes del registro después de anular | El registro pasa al enlace de hoy y la anulación conserva la cuenta anterior | Regenerar también el mes de la anulación |
+| Registro `con_error`, anulación ya contabilizada y enlace cambiado antes de reprocesar | Saldo en las dos cuentas | Pasarlo entre las dos |
+| Anterior al inicio, mismo año, con el enlace cambiado de Sueldos a mano de obra por asignar | Por asignar +1,000; Sueldos no baja | D Sueldos / H Por asignar |
+| Enlace quitado y el costo pasado de obra antes de anular: el paso queda `con_error` | Obra A +1,000, obra B −1,000 hasta enlazar y reprocesar | Ninguna; se ve en la bandeja |
+| Registro de la versión 2 con fecha de 2025, registrado en 2026 y anulado en 2027 | Sale al reabrir 2025, no 2026 | Solo falta el aviso |
+| Registro reversado a mano y después anulado el costo | El activo baja dos veces, como antes | Reversar una de las dos |
+
+- Al reabrir un año no salen las anulaciones de la versión 2 de bienes de control, que no traen la fecha del costo. Un
+  registro con costos de varios años puede salir también en un año cuyo costo no fue a ajustes. El monto que se muestra es
+  el total de la partida, no lo que fue a ajustes.
+- `armadas_en` solo conoce los armados desde la migración `0051` y el que estaba vigente entonces.
+
+**Pendientes**
+- El representante: confirmar las preguntas 1 y 2.
+- Mejora anotada: fechar en diciembre la partida de un costo de un año todavía abierto.
+- Sin prueba de API: lo registrado tarde con un pago cuyo inverso es posterior al inicio, la lista al reabrir sin
+  `partidas.ver` o sin reportes y con otra empresa (la limita RLS).
