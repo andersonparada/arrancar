@@ -1,6 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import type { OrigenDelDocumento, PlanDeDocumento } from '../../../dominio/plan-de-documento.js';
+import { CAUSA_DE_MERMA } from '../../../dominio/ajuste.js';
+import { MermaCambio } from '../../../dominio/errores-de-merma.js';
+import { avisosDeMerma, mermaDeLasLineas } from '../../../dominio/merma.js';
 import { avisosAlAprobar } from '../../../dominio/regla-de-iva.js';
 import { conSoporteDeLaLinea } from '../../../dominio/soporte-de-faltante.js';
 import { MetodoDeLaEmpresa } from '../../kardex/metodo-de-la-empresa.js';
@@ -61,6 +64,23 @@ function planDelAjuste(
   };
 }
 
+/** Los faltantes avisan por su causa y su soporte; la merma normal, por su artículo. */
+function avisosDelAjusteAprobado(
+  regimenDeIva: string | null,
+  lineas: AjusteGuardado['lineas'],
+  perecedero: (articuloId: string) => boolean,
+): string[] {
+  const faltantes = lineas.flatMap((linea) => {
+    const conSoporte = conSoporteDeLaLinea(linea);
+    return conSoporte === null ? [] : [{ causa: linea.causa, conSoporte, articuloId: linea.articuloId }];
+  });
+  const mermas = faltantes
+    .filter((linea) => linea.causa === CAUSA_DE_MERMA)
+    .map((linea) => ({ perecedero: perecedero(linea.articuloId), conSoporte: linea.conSoporte }));
+  const otros = faltantes.filter((linea) => linea.causa !== CAUSA_DE_MERMA);
+  return [...avisosAlAprobar(regimenDeIva, otros), ...avisosDeMerma(regimenDeIva, mermas)];
+}
+
 /** Lo que dejó aprobar un ajuste: su documento del kardex y los eventos por publicar tras confirmar. */
 export interface AjusteAprobadoEnElKardex {
   eventos: EventoDominio[];
@@ -97,6 +117,7 @@ export class AprobadorDeAjuste {
   ): Promise<AjusteAprobadoEnElKardex> {
     const { almacen, consultasDeAjustes } = this.dependencias;
     await almacen.bloquear(ajuste.lineas.map((linea) => linea.articuloId));
+    await this.exigirMermaVigente(ajuste);
     const anterior = await consultasDeAjustes.obtener(ajuste.id);
     const { armados, articulos, avisos } = await this.prepararRenglones(operador, ajuste);
     const plan = planDelAjuste(ajuste, armados, orden);
@@ -105,6 +126,15 @@ export class AprobadorDeAjuste {
     await this.dejarAprobado(operador, { ajuste, anterior, orden, motivo, porElDueno });
     const evento = await this.eventoDe(operador, { ajuste, armados, articulos, registro });
     return { eventos: [evento, ...registro.eventosDeRecalculo], avisos };
+  }
+
+  /** Con los artículos tomados: lo vendido o el dictamen pudo cambiar desde el cierre del conteo. */
+  private async exigirMermaVigente(ajuste: AjusteGuardado): Promise<void> {
+    const separada = mermaDeLasLineas(ajuste.lineas);
+    if (separada.size === 0) return;
+    const hoy = await this.dependencias.mermas.alAprobar(ajuste.id, ajuste.fecha);
+    const sobra = [...separada].some(([articulo, cantidad]) => cantidad > (hoy?.permitido.get(articulo) ?? 0n));
+    if (sobra) throw new MermaCambio();
   }
 
   private async eventoDe(
@@ -138,15 +168,13 @@ export class AprobadorDeAjuste {
     await this.resolutor.revisarCorrecciones(ajuste.lineas.map(comoEscrita), ajuste.bodegaId);
     const metodo = await this.metodo.usarParaMover(operador, ajuste.fecha);
     const regimenDeIva = await fiscal.regimenDeIvaEn(ajuste.fecha);
-    const armados = await this.armador.armar({ fecha: ajuste.fecha, lineas: ajuste.lineas, metodo, regimenDeIva });
     const articulos = new Map(
       (await catalogos.articulos(ajuste.lineas.map((linea) => linea.articuloId))).map((a) => [a.id, a]),
     );
-    const faltantes = ajuste.lineas.flatMap((linea) => {
-      const conSoporte = conSoporteDeLaLinea(linea);
-      return conSoporte === null ? [] : [{ causa: linea.causa, conSoporte }];
-    });
-    return { armados, articulos, avisos: avisosAlAprobar(regimenDeIva, faltantes) };
+    const perecedero = (articuloId: string) => articulos.get(articuloId)?.esPerecedero ?? false;
+    const pedido = { fecha: ajuste.fecha, lineas: ajuste.lineas, metodo, regimenDeIva, perecedero };
+    const armados = await this.armador.armar(pedido);
+    return { armados, articulos, avisos: avisosDelAjusteAprobado(regimenDeIva, ajuste.lineas, perecedero) };
   }
 
   /** El costo que el motor le dio a cada movimiento (el de una salida lo calcula al recorrer el kardex) pasa a su línea. */
@@ -158,6 +186,7 @@ export class AprobadorDeAjuste {
         requiereFactura: armado.requiereFactura,
         conSoporte: conSoporteDeLaLinea(armado.linea),
         movimientoId: final.id,
+        ...(armado.ivaPorConfirmar && { ivaPorConfirmar: true }),
         origenConSoporte: armado.salidaCorregida?.conSoporte ?? null,
       });
     }

@@ -1,4 +1,5 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { CalculadorDeMerma } from '../mermas/calculador-de-merma.js';
 import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex.js';
 import type { ConsultasDeConteos, LectorDePoliticaDeConteos } from '../../puertos/entorno-de-conteos.js';
 import type { ConteoGuardado, RepositorioDeConteos } from '../../puertos/repositorio-de-conteos.js';
@@ -17,6 +18,7 @@ export interface DependenciasDeConteos extends DependenciasDelKardex {
   /** El ajuste por aprobar que nace al cerrar un conteo con diferencias. */
   ajustes: RepositorioDeAjustes;
   politicaDeConteos: LectorDePoliticaDeConteos;
+  mermas: CalculadorDeMerma;
 }
 
 /**

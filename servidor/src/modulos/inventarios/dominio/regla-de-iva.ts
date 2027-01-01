@@ -1,4 +1,4 @@
-import { CAUSAS_EXCEPTUADAS } from './ajuste.js';
+import { CAUSA_DE_MERMA, CAUSAS_EXCEPTUADAS } from './ajuste.js';
 import type { CausaDeSalidaEspecial } from './documento.js';
 
 /**
@@ -12,10 +12,13 @@ export const REGIMENES_DE_IVA_CON_DEBITO: readonly string[] = ['general'];
 export type HechoDeIva =
   | { tipo: 'faltante'; causa: string; conSoporte: boolean }
   | { tipo: 'salida_especial'; causa: CausaDeSalidaEspecial }
+  | { tipo: 'merma_normal'; perecedero: boolean; conSoporte: boolean }
   | { tipo: 'sin_iva' };
 
 export interface ResultadoDeIva {
   requiereFactura: boolean;
+  /** Merma normal de un perecedero: el dictamen respalda ante el ISR, el IVA lo confirma el contador. */
+  porConfirmar?: boolean;
   avisos: string[];
 }
 
@@ -43,6 +46,9 @@ const esCausaExceptuada = (causa: string): boolean => (CAUSAS_EXCEPTUADAS as rea
 function exigeFactura(hecho: HechoDeIva): boolean {
   if (hecho.tipo === 'salida_especial') return true;
   if (hecho.tipo === 'sin_iva') return false;
+  if (hecho.tipo === 'merma_normal') return !hecho.perecedero;
+  // La merma que se revisa como faltante (al quitar su acta) no cambia de marca: la decidió el artículo.
+  if (hecho.causa === CAUSA_DE_MERMA) return false;
   return !esCausaExceptuada(hecho.causa) || !hecho.conSoporte;
 }
 
@@ -54,7 +60,8 @@ function exigeFactura(hecho: HechoDeIva): boolean {
 export function reglaDeIva(regimenDeIva: string | null, hecho: HechoDeIva): ResultadoDeIva {
   const avisos = regimenDeIva === null ? [AVISO_SIN_DATOS_FISCALES] : [];
   if (!REGIMENES_DE_IVA_CON_DEBITO.includes(regimenDeIva ?? 'general')) return { requiereFactura: false, avisos };
-  return { requiereFactura: exigeFactura(hecho), avisos };
+  const porConfirmar = hecho.tipo === 'merma_normal' && hecho.perecedero;
+  return { requiereFactura: exigeFactura(hecho), ...(porConfirmar && { porConfirmar }), avisos };
 }
 
 /** Un faltante como lo miran los avisos del ajuste. */

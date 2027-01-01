@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, type AnyPgColumn } from 'drizzle-orm/pg-core';
-import { CAUSAS_DE_AJUSTE, ESTADOS_DE_AJUSTE, ORIGENES_DE_AJUSTE } from '../../dominio/ajuste.js';
+import { CAUSAS_GUARDADAS, ESTADOS_DE_AJUSTE, ORIGENES_DE_AJUSTE } from '../../dominio/ajuste.js';
 
 type ColumnasDeAjuste = Record<
   | 'numero'
@@ -77,7 +77,7 @@ export function reglasDeLineaDeAjuste(t: ColumnasDeLinea) {
   return [
     check('lineas_de_ajuste_orden', sql`${t.orden} > 0`),
     check('lineas_de_ajuste_cantidad', sql`${t.cantidad} <> 0`),
-    check('lineas_de_ajuste_causa', sql`${t.causa} in (${enSql(CAUSAS_DE_AJUSTE)})`),
+    check('lineas_de_ajuste_causa', sql`${t.causa} in (${enSql(CAUSAS_GUARDADAS)})`),
     check(
       'lineas_de_ajuste_signo_segun_causa',
       sql`(${t.cantidad} > 0) = (${t.causa} in ('sobrante', 'error_de_registro'))`,

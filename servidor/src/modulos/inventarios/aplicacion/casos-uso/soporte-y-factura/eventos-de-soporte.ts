@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
+import { CAUSA_DE_MERMA } from '../../../dominio/ajuste.js';
 import { SoporteDeFaltanteCompletado, SoporteDeFaltanteRetirado } from '../../../dominio/eventos.js';
 import type { LineaConFactura } from '../../puertos/soporte-y-factura.js';
 import type { DependenciasDeAjustes } from '../ajustes/dependencias-de-ajustes.js';
@@ -45,7 +46,8 @@ export async function eventosDeSoporte(
   operador: Operador,
   cambio: CambioDeSoporteDeFaltantes,
 ) {
-  const conCosto = cambio.lineas.filter(({ costo }) => costo > 0n);
+  // La merma normal va a su propia cuenta con o sin acta: nada se reclasifica.
+  const conCosto = cambio.lineas.filter(({ linea, costo }) => costo > 0n && linea.causa !== CAUSA_DE_MERMA);
   if (conCosto.length === 0) return [];
   const { almacen, ajustes } = dependencias;
   const documentoId = (await ajustes.documentoDelAjuste(cambio.ajusteId))!;

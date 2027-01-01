@@ -15,6 +15,7 @@ type Columnas = Record<
   | 'soporteArchivoId'
   | 'soporteFecha'
   | 'requiereFactura'
+  | 'ivaPorConfirmar'
   | 'facturaResolucion'
   | 'serieFel'
   | 'numeroFel'
@@ -83,6 +84,13 @@ export function reglasDeFacturaDelFaltante(t: Columnas) {
     ...reglasDelSoporte(t),
     ...reglasDeLaRespuesta(t),
     ...reglasDeNoFacturar(t),
+    check(
+      nombre('iva_por_confirmar_solo_merma'),
+      sql`not ${t.ivaPorConfirmar} or (${t.causa} = 'merma_normal' and not ${t.requiereFactura})`,
+    ),
+    index(nombre('iva_por_confirmar_idx'))
+      .on(t.empresaId, t.ajusteId)
+      .where(sql`${t.ivaPorConfirmar} and ${t.conSoporte} is not true`),
     index(nombre('por_facturar_idx'))
       .on(t.empresaId, t.ajusteId)
       .where(sql`${t.requiereFactura} and (${t.facturaResolucion} is null or ${t.sinFacturaPor} = 'sin_costo')`),

@@ -30,6 +30,7 @@ export const ETIQUETA_DE_DESTINO: Readonly<Record<string, string>> = {
 };
 
 export const ETIQUETA_DE_CAUSA_DE_AJUSTE: Readonly<Record<string, string>> = {
+  merma_normal: 'Merma normal',
   perecedero_o_vencimiento: 'Perecedero o vencimiento',
   caso_fortuito: 'Caso fortuito',
   robo_o_hurto: 'Robo o hurto',

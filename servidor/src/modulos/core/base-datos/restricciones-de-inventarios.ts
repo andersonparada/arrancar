@@ -10,6 +10,11 @@ export const RESTRICCIONES_DE_INVENTARIOS: Readonly<Record<string, RestriccionDe
   'inventarios.ajustes': null,
   'inventarios.articulos': null,
   'inventarios.articulos_del_margen': { sin: ['update', 'delete'] },
+  // La constancia de cómo se separó la merma: al volver a calcular solo bajan sus cifras.
+  'inventarios.calculos_de_merma': {
+    sin: ['delete'],
+    actualizarSolo: ['vendido', 'tope', 'sin_merma_por', 'actualizado_en', 'actualizado_por'],
+  },
   'inventarios.autorizaciones_del_libro': null,
   'inventarios.bodegas': null,
   'inventarios.capas': null,

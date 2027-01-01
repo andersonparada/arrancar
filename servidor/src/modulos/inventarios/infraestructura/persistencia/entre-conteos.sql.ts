@@ -7,11 +7,11 @@ import { sql, type SQL } from 'drizzle-orm';
 
 const VENTAS = sql`('salida_por_venta', 'devolucion_de_venta')`;
 
-/** El mayor `contado_en` y lo que faltó (neto de sus lotes, nunca negativo) de cada artículo contado. */
+/** El mayor `contado_en` (lo no contado, cero a la hora del cierre) y lo que faltó (neto de sus lotes, nunca negativo) de cada artículo contado. */
 const lineas = (conteos: SQL) => sql`
   select c.id as conteo_id, c.bodega_id, c.numero, c.fecha, c.cerrado_en, l.articulo_id,
-         greatest(sum(l.existencia_al_cerrar - l.contado), 0) as falto,
-         max(l.contado_en) as hasta
+         greatest(sum(l.existencia_al_cerrar - coalesce(l.contado, 0)), 0) as falto,
+         coalesce(max(l.contado_en), c.cerrado_en) as hasta
     from inventarios.conteos c
     join inventarios.lineas_de_conteo l on l.conteo_id = c.id and l.empresa_id = c.empresa_id
    where c.estado = 'cerrado' and ${conteos}
@@ -22,7 +22,7 @@ const lineas = (conteos: SQL) => sql`
  * exista: si se rechazó o anuló, la existencia nunca se corrigió y el faltante viene desde antes.
  */
 const CONTEO_ANTERIOR = sql`
-  select p.id, p.numero, p.fecha, max(pl.contado_en) as desde, coalesce(aj.aprobado_en, p.cerrado_en) as asentado_en
+  select p.id, p.numero, p.fecha, coalesce(max(pl.contado_en), p.cerrado_en) as desde, coalesce(aj.aprobado_en, p.cerrado_en) as asentado_en
     from inventarios.conteos p
     join inventarios.lineas_de_conteo pl
       on pl.conteo_id = p.id and pl.empresa_id = p.empresa_id and pl.articulo_id = x.articulo_id

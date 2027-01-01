@@ -1,6 +1,7 @@
 import { duenosDeEmpresas } from '../../core/autorizacion/contexto.js';
 import type { ContextoEmpresa } from '../../core/compartido/aplicacion/contexto-empresa.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { RecalcularMerma } from '../aplicacion/casos-uso/ajustes/recalcular-merma.js';
 import { AprobarAjuste } from '../aplicacion/casos-uso/ajustes/aprobar-ajuste.js';
 import type { DependenciasDeAjustes } from '../aplicacion/casos-uso/ajustes/dependencias-de-ajustes.js';
 import { ListarAjustes, ObtenerAjuste } from '../aplicacion/casos-uso/ajustes/obtener-y-listar-ajustes.js';
@@ -17,6 +18,7 @@ import { ConsultasDeCorreccionesDrizzle } from '../infraestructura/persistencia/
 import { DatosFiscalesParaIvaDrizzle } from '../infraestructura/persistencia/datos-fiscales-para-iva.drizzle.js';
 import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
 import { RepositorioDeSoporteYFacturaDrizzle } from '../infraestructura/persistencia/soporte-y-factura.drizzle.js';
+import { calculadorDeMerma } from './mermas.js';
 import { dependenciasDelKardex } from './movimientos.js';
 import { tienePermisoEnLaCuenta } from './permisos.js';
 
@@ -40,6 +42,7 @@ export function dependenciasDeAjustes(): DependenciasDeAjustes {
     politica: politicaDeAjustes(),
     soportes: dependenciasCompartidas().documentos,
     soporteYFactura: new RepositorioDeSoporteYFacturaDrizzle(),
+    mermas: calculadorDeMerma(),
   };
 }
 
@@ -51,6 +54,7 @@ export function rutasDeAjustes() {
       registrar: new RegistrarAjuste(dependencias),
       referenciaDeCosto: new ConsultarReferenciaDeCosto(dependencias),
       aprobar: new AprobarAjuste(dependencias),
+      recalcularMerma: new RecalcularMerma(dependencias),
       rechazar: new RechazarAjuste(dependencias),
       anular: new AnularAjuste(dependencias),
       listar: new ListarAjustes(dependencias),
