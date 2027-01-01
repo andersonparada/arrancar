@@ -6,6 +6,7 @@ import type { ConsultasDeDescartadas } from '../../puertos/consultas-de-descarta
 import type { ConsultasPorRecibir } from '../../puertos/consultas-por-recibir.js';
 import type { LineasDeCompra } from '../../puertos/lineas-de-compra.js';
 import type { NotasDeLaFactura } from '../../puertos/notas-de-la-factura.js';
+import type { EntradasSinFactura, LigasPorFacturar } from '../../puertos/ligas-por-facturar.js';
 import type { ConsultasDeSaldosIniciales } from '../../puertos/consultas-de-saldos-iniciales.js';
 import type { ConsultasDeSaldosParaNotas } from '../../puertos/consultas-de-saldos-para-notas.js';
 import type { MarcaDeInventarioEnElLibro } from '../../puertos/marca-de-inventario-en-el-libro.js';
@@ -16,6 +17,10 @@ import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex
 /** Lo que usan los casos de uso de la bandeja «Por recibir», las recepciones, devoluciones, rebajas y descartes. */
 export interface DependenciasDeRecepciones extends DependenciasDelKardex {
   lineas: LineasDeCompra;
+  /** Lo que «Me llegó» ligó a facturas: sus ajustes solo se deshacen desligando. */
+  ligas: Pick<LigasPorFacturar, 'esDocumentoDeAjuste'>;
+  /** Para avisar al recibir lo que quizá ya se anotó sin factura. */
+  sinFactura: EntradasSinFactura;
   recepciones: ConsultasDeRecepciones;
   saldosParaNotas: ConsultasDeSaldosParaNotas;
   porRecibir: ConsultasPorRecibir;

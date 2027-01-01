@@ -9,6 +9,8 @@ import type {
   UsoDeLaObra,
 } from '../../dominio/documento.js';
 
+export type EstadoDeDocumentoFiltrado = EstadoDeDocumento;
+
 /** Un renglón de un documento. Sin `costos.ver`, los costos van en `null` (INV-A7). */
 export interface RenglonDeDocumentoDto {
   movimientoId: string;
@@ -82,6 +84,8 @@ export interface VistaDelKardex {
 }
 
 export interface FiltrosDeDocumentos {
+  /** Solo estos documentos, sin el tope de la lista: quien los pide ya sabe cuáles son. */
+  ids?: readonly string[];
   clase?: ClaseDeDocumento;
   bodegaId?: string;
   /** Para los traslados: la bodega a la que van (la lista «Por recibir» de quien recibe). */
@@ -89,6 +93,8 @@ export interface FiltrosDeDocumentos {
   articuloId?: string;
   /** Los documentos que nacen de una factura o nota del libro de compras (las recepciones de una factura). */
   documentoDeCompraId?: string;
+  /** Solo «Me llegó» y su devolución llevan proveedor. */
+  proveedorId?: string;
   estado?: EstadoDeDocumento;
   /** Los traslados `en_transito` son la lista «Por recibir» de la bodega de destino. */
   estadoDeTraslado?: EstadoDeTraslado;

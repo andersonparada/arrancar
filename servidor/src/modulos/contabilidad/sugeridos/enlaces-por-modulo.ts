@@ -8,6 +8,7 @@ inventario;Producto terminado;1.1.06
 inventario;Mercadería;1.1.12
 inventario;Producto en proceso;1.1.13
 puente_compras_de_inventario;;1.1.09
+mercaderia_recibida_por_facturar;;2.1.26
 costo_de_ventas;;5.1.01
 entradas_sin_compra;Existencia inicial;1.1.26
 entradas_sin_compra;Donación recibida;4.2.01

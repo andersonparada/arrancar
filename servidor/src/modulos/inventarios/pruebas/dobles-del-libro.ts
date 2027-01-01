@@ -93,6 +93,10 @@ export class LibroEnMemoria
       }));
   }
 
+  async ligadoDeLaFactura() {
+    return [];
+  }
+
   private devueltaDe(entradaId: string): bigint {
     return this.kardex.movimientos
       .filter((m) => m.vigente && m.tipo === 'salida' && m.movimientoDeOrigenId === entradaId)

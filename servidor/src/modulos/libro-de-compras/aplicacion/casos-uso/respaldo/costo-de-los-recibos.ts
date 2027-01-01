@@ -101,7 +101,7 @@ async function rebajarCadaRecibo(
   return reparto;
 }
 
-/** Saca el IVA acreditable del costo: avisa a quien ya lo costeó, anota el hecho contable y rebaja la bodega. */
+/** Saca el IVA acreditable del costo: avisa a quien ya lo costeó, rebaja la bodega y, al final, anota el hecho contable. */
 export async function rebajarElCosto(
   dependencias: DependenciasDelCosto,
   operador: Operador,
@@ -116,8 +116,9 @@ export async function rebajarElCosto(
     const lineaIds = conRebaja.filter((rebaja) => rebaja.reciboId === reciboId).map(({ lineaId }) => lineaId);
     await vecinosDelRespaldo.exigirCostoLibre(operador, { reciboId, lineaIds });
   }
-  await publicadorEventos.publicar([eventoDe(datos, conRebaja)]);
   const reparto = await rebajarCadaRecibo(dependencias, operador, { factura: datos.factura, rebajas: conRebaja });
   await respaldos.fijarRebajas(conRebaja);
+  // Contabilidad publica al final: sus candados van después de los de la línea, el artículo y la bodega.
+  await publicadorEventos.publicar([eventoDe(datos, conRebaja)]);
   return resumenDe(rebajas, reparto);
 }

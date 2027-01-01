@@ -52,8 +52,11 @@ export interface GrupoMenu {
   entradas: EntradaMenu[];
 }
 
-/** El formulario o la ficha que recibe la sección: el de una empresa o el de un proveedor. */
-export type DondeSeAporta = 'empresa' | 'cliente' | 'proveedor';
+/**
+ * El formulario o la ficha que recibe la sección: el de una empresa, un cliente o un proveedor, o la ficha de un pago de
+ * prestación (aguinaldo o Bono 14) ya aprobado.
+ */
+export type DondeSeAporta = 'empresa' | 'cliente' | 'proveedor' | 'prestacion-aprobada';
 
 /**
  * Sección que un módulo aporta al formulario de Empresas, de Clientes o de Proveedores (y a la ficha del cliente o del proveedor). Solo se
@@ -69,7 +72,10 @@ export interface SeccionAportada {
   titulo: string;
   /** Menor primero; entre módulos con el mismo número, el orden del índice de módulos. */
   orden: number;
-  formulario: () => Promise<{ default: Component }>;
+  /** Sin él, la sección solo sale en la ficha. */
+  formulario?: () => Promise<{ default: Component }>;
+  /** En la ficha, la sección solo sale a quien tiene este permiso. */
+  permiso?: string;
   ficha?: () => Promise<{ default: Component }>;
 }
 

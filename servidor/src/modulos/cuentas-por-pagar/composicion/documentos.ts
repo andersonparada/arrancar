@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AnularPorAviso } from '../aplicacion/casos-uso/bajas/anular-por-aviso.js';
 import { EliminarPorAviso } from '../aplicacion/casos-uso/bajas/eliminar-por-aviso.js';
+import { RevisarDesligue } from '../aplicacion/casos-uso/bajas/revisar-desligue.js';
 import { RecibirDocumento } from '../aplicacion/casos-uso/recibir-documento.js';
 import { DocumentosDeCompraDrizzle } from '../infraestructura/persistencia/documentos-de-compra.drizzle.js';
 import { REGLAS_PARA_ANULAR, REGLAS_PARA_ELIMINAR } from '../dominio/reglas-de-baja.js';
@@ -39,6 +40,7 @@ export function rutasDeDocumentosComponidas(): FastifyPluginAsync {
     }),
     anularPorAviso: new AnularPorAviso({ ...bajas, publicadorEventos, reglas: REGLAS_PARA_ANULAR }),
     eliminarPorAviso: new EliminarPorAviso({ ...bajas, reglas: REGLAS_PARA_ELIMINAR }),
+    revisarDesligue: new RevisarDesligue(bajas),
   });
   return async () => {};
 }

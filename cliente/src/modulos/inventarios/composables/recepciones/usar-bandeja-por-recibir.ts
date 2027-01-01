@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import { usarProveedoresPorLigar } from '../por-facturar/usar-entradas-por-ligar';
 import { esResto } from './notas-de-la-linea';
 import { usarAplicarNota } from './usar-aplicar-nota';
 import { usarDescartadas } from './usar-descartadas';
@@ -38,6 +39,7 @@ export function usarBandejaPorRecibir() {
   return {
     pestana,
     lista,
+    proveedoresPorLigar: usarProveedoresPorLigar(),
     recepcion: usarRecepcion(alTerminar),
     ...usarAccionesDeLinea(alTerminar),
     descartadas: usarDescartadas(

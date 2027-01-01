@@ -14,11 +14,27 @@ const sinNada: DatosParaHallazgos = {
   trasladosEnTransito: 0,
   lotesVencidos: 0,
   faltantesPorFacturar: { cantidad: 0, referencias: [] },
+  entradasSinPrecio: { cantidad: 0, referencias: [] },
+  entradasSinFactura: { cantidad: 0, referencias: [], diasDeLaMasAntigua: 0 },
 };
 
 describe('hallazgos del cierre', () => {
   it('un mes limpio no tiene hallazgos', () => {
     expect(hallazgosDelCierre(sinNada)).toEqual([]);
+  });
+
+  it('lo anotado sin precio bloquea y lo que sigue sin factura solo avisa, con su antigüedad', () => {
+    const hallazgos = hallazgosDelCierre({
+      ...sinNada,
+      entradasSinPrecio: { cantidad: 1, referencias: ['Me llegó 4'] },
+      entradasSinFactura: { cantidad: 2, referencias: ['Me llegó 1', 'Me llegó 3'], diasDeLaMasAntigua: 45 },
+    });
+
+    expect(hallazgos.map(({ codigo, nivel }) => [codigo, nivel])).toEqual([
+      ['entradas_sin_precio', 'bloquea'],
+      ['entradas_sin_factura', 'aviso'],
+    ]);
+    expect(hallazgos[1]!.mensaje).toContain('hace 45 días');
   });
 
   it('la carga inicial abierta solo bloquea si ya hay saldos iniciales', () => {

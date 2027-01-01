@@ -15,6 +15,7 @@ import { rutasDeRetencionesComponidas } from './composicion/retenciones.js';
 import { rutasDeDatosFiscalesDeClienteComponidas } from './composicion/datos-fiscales-de-cliente.js';
 import { configuracionDeLibroDeVentas } from './configuracion.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
+import { respuestaDeDineroDelLibroDeVentas } from './composicion/dinero.js';
 // generador: importaciones
 
 /** Ventas, retenciones recibidas y libro de ventas de la empresa Ver `docs/modulos/libro-de-ventas.md`. */
@@ -103,5 +104,6 @@ export const moduloLibroDeVentas: DefinicionModulo = {
     rutasDeReportesComponidas(),
     escuchasDeFechaDeInicioComponidas(),
     // generador: rutas
+    respuestaDeDineroDelLibroDeVentas(),
   ]),
 };

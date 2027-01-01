@@ -1,0 +1,1 @@
+ALTER TABLE "compras"."facturas_de_ordenes" ADD COLUMN "avisos" text[] DEFAULT '{}'::text[] NOT NULL;

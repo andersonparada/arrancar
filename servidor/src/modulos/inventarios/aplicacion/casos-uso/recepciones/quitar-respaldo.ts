@@ -19,7 +19,7 @@ export class QuitarRespaldo {
 
   /** @throws CostoDelReciboOcupado si se apartó una línea o hubo recepciones con el costo ya neto; MesCerrado si no se puede anular. */
   ejecutar(operador: Operador, { lineaIds, motivo }: Datos): Promise<void> {
-    const { unidadDeTrabajo, lineas, consultas, publicadorEventos } = this.dependencias;
+    const { unidadDeTrabajo, lineas, consultas, publicadorEventos, ligas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       // Antes de leer: que nadie reciba ni aparte una línea mientras se devuelve su IVA.
       await lineas.bloquear(lineaIds);
@@ -34,10 +34,13 @@ export class QuitarRespaldo {
           clase: 'rebaja_de_costo',
           estado: 'vigente',
         });
-        for (const rebaja of rebajas)
+        for (const rebaja of rebajas) {
+          // La rebaja de una liga es la diferencia de precio, no el IVA de esta factura: se deshace al desligar.
+          if (await ligas.esDocumentoDeAjuste(rebaja.id)) continue;
           await publicadorEventos.publicar(
             await this.anulador.anularEnLaTransaccion(operador, { documentoId: rebaja.id, motivo }),
           );
+        }
       }
       await this.exigirSinRecepcionesNetas(lineaIds);
     });

@@ -9138,6 +9138,48 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   faltante de un depósito, texto del depósito de otra fecha y mensajes de día común y medio asueto según el dictamen
   laboral (sin cambiar cálculos). Decisiones y pendientes en `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`,
   «CA-DET-3: cómo quedó».
+
+- **2026-12-28 · PRES-A1 y PRES-A2 (Presupuestos, servidor).** Módulo nuevo `presupuestos`, apagado de fábrica y sin
+  pantallas: rubros con sus cuentas y conceptos, presupuestos por mes con renglones, aprobación, ampliaciones,
+  reducciones, traslados, copia y Excel; lo aprobado lo protege la base. En su propia rama: no va a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A1 y
+  PRES-A2: cómo quedó».
+- **2026-12-28 · PRES-A3 (Presupuestos, pantallas).** Rubros y presupuestos en el celular (390 px, un rubro a la vez) y
+  en la computadora (cuadrícula de 12 meses): se escribe «cada mes» o «una vez», «Guardar y usar» aprueba y en uso se
+  amplía, reduce o traslada; Excel por presupuesto. En el servidor, renglones en lote y los permisos fuera de
+  preparación. En su propia rama: no va a `main` antes del 15-02-2027. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A3: cómo quedó».
+- **2026-12-28 · PRES-A4 (Presupuestos, servidor).** Presupuesto contra real por rubro y mes, con ajustes del período 13,
+  «Sin rubro», costo de lo vendido, facturado sin contabilizar y siembras aparte. Antes, los restos de A1 a A3: `ver`
+  para todo lo que devuelve montos, clave de idempotencia en los cambios, rubro bloqueado y auditado y auditoría
+  permanente. Falta su pantalla (A5) y «Agregar algo no previsto». En su propia rama: no va a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A4: cómo
+  quedó».
+- **2026-12-28 · PRES-A5 (Presupuestos, pantalla).** «Presupuestado y gastado» en Reportes y desde la ficha, con
+  impresión y Excel; antes, restos de pantalla que podían duplicar o perder un monto. Sin unir a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A5: cómo
+  quedó».
+- **2026-12-28 · PRES-A6 (Presupuestos, dinero por mes, servidor).** Empieza, entra, sale y termina por mes con saldos,
+  deudas, cobros, planilla, impuestos según el régimen y lo previsto que falta; siembras aparte y marcas auditadas.
+  Permisos en preparación hasta A7. Lo pagado directo sin documento aún se marca a mano. Sin unir a `main` antes del
+  15-02-2027. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A6: cómo
+  quedó».
+- **2026-12-29 · PRES-A6R (Presupuestos, cálculo).** El consumo de lo previsto se rehízo: hechos y marcas en el orden en
+  que se registraron, documento por documento; lo pagado o cobrado sin documento y los anticipos sin aplicar también
+  consumen; y «Agregar algo no previsto» en un presupuesto aprobado. En su rama: no va a `main` antes del 15-02-2027.
+  Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A6R: cómo quedó».
+- **2026-12-29 · PRES-A6S (Presupuestos, impuestos de la venta prevista).** «Ya se hizo» ya no borra el impuesto sin
+  módulo de ventas, un rubro de ingreso sin IVA no le quita el impuesto al anticipo ni al depósito, y solo es venta el
+  depósito de «Cobros a clientes». En su rama: no va a `main` antes del 15-02-2027. Regla, decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, §10 y «PRES-A6S: cómo quedó».
+- **2026-12-29 · PRES-A7 (Presupuestos, dinero por mes, pantalla).** Dice de un vistazo si alcanza el dinero y en qué mes
+  falta, deja responder lo atrasado y marcar lo previsto, imprime y exporta; rubros con «entra o sale» y «Es el de la
+  planilla». En su rama: no va a `main` antes del 15-02-2027. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «PRES-A7: cómo quedó».
+- **2026-12-29 · QA-20-R (Presupuestos, arreglos de QA).** Sin Inventarios las compras para bodega ya cuentan; Dinero por
+  mes suma como por pagar las facturas de la bandeja de Caja chica; no se pierde ni se duplica lo anotado con conexión
+  mala; la importación advierte que agrega. En su rama: no va a `main` antes del 15-02-2027. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md`, «QA-20-R: cómo quedó», e informe en `QA-20.md`.
 - **2026-12-28 · PA-6 v2 («Dibujo caminando», en parte).** Cada parcela se puede dibujar caminando con el teléfono (por
   esquinas y con lados curvos), usar esa área como una medición nueva y verse en el «Plano de la finca». Sin biblioteca de
   mapas ni servicios de fuera. Faltan el archivo KML y la tabla GTM/UTM (esperan la revisión de `seguridad`) y la prueba
@@ -9353,3 +9395,52 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lista puesta y solo los pesos por escribir, y su ficha, en celular, computadora y modo oscuro. La propuesta ofrece como
   «otro producto» solo lo que tiene precio en Ventas. Sin migraciones, permisos ni rutas nuevas. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.3.
+- **2026-12-29 · MLL-B1 y MLL-B2 (Me llegó: mercadería antes de la factura, rama `presupuestos`).** Diseño y servidor:
+  se anota lo que llegó con el costo estimado según el régimen (sin precio queda sin moverse hasta que alguien que vea
+  costos lo complete), foto del vale, devolución al costo de la entrada y anulación. Sin partidas hasta B4 y sin
+  pantallas hasta B5. Detalle en `docs/modulos/planes-2026-12-28/ME-LLEGO.md`.
+- **2026-12-29 · MLL-B0 y MLL-B3 (Me llegó: ligar la factura y dar de baja, rama `presupuestos`).** Servidor: la
+  factura, recibo o factura especial se liga a lo que llegó (la diferencia de precio va a lo que sigue en bodega y a lo
+  ya salido), se desliga, lo que nunca se facturará se da de baja, «No me van a dar factura» dice qué registrar y
+  «Recibir» avisa antes de duplicar. Sin partidas hasta B4 y sin pantallas hasta B5. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/ME-LLEGO.md` §13.2.
+- **2026-12-29 · MLL-B3R (Me llegó: los meses cerrados, rama `presupuestos`).** Anular una devolución sin factura podía
+  cambiar el mes, ya cerrado, de la liga que la descontó. Ahora ninguna orden de «Me llegó» cambia lo registrado en un
+  mes cerrado en Inventarios o en Contabilidad: se rechaza y dice qué hacer. Detalle en
+  `docs/modulos/planes-2026-12-28/ME-LLEGO.md` §13.3.
+- **2026-12-29 · MLL-B4 (Me llegó: Contabilidad, rama `presupuestos`).** Lo anotado, devuelto, ligado, desligado y dado
+  de baja hace su partida con el rol nuevo «Mercadería recibida por facturar» (sin cuenta enlazada, espera); el cuadre lo
+  compara por proveedor y el cierre del mes avisa, pide motivo o (en Inventarios, sin precio) bloquea. A quien no lo usa
+  no le cambia nada. Sin pantallas hasta B5. Decisiones en `docs/modulos/planes-2026-12-28/ME-LLEGO.md` §13.4.
+- **2026-12-31 · MLL-B5 (Me llegó: pantallas y reportes, rama `presupuestos`).** Anotar lo que llegó desde el celular con
+  la foto del vale, la lista con sus señales, completar precio, devolver, dar de baja, «No me van a dar factura», ligar la
+  factura desde «Por recibir» y los reportes de lo recibido y consumido sin factura. A quien no tiene Libro de compras no
+  le aparece nada. Con lo de `main` se renumeraron las migraciones de «Me llegó» (`inventarios` 0046 a 0051 y
+  `contabilidad` 0049). Decisiones y pendientes en `docs/modulos/planes-2026-12-28/ME-LLEGO.md` §13.5.
+- **2026-12-31 · ORD-C1 (Órdenes de compra, servidor, rama `presupuestos`).** Módulo nuevo `compras`, apagado de fábrica:
+  órdenes en borrador, envío con número y copia de cada versión, equivalente en quetzales con el tipo oficial, corregir,
+  cerrar, anular y eliminar borradores. Sin pantallas todavía. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15.
+- **2026-12-31 · ORD-C2 (Órdenes de compra: pantallas, PDF y envío, rama `presupuestos`).** Pedir desde el celular
+  eligiendo proveedor y producto, con lo ya pedido a un toque; ficha, PDF, WhatsApp, texto y correo a direcciones
+  guardadas. Antes, en su propio commit, los ajustes de campo de «Me llegó» (`ME-LLEGO.md` §13.6). Sin migraciones.
+  Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15.
+- **2026-12-31 · ORD-C3 (Órdenes de compra: recepciones y conformidad, rama `presupuestos`).** Lo que llega se anota
+  contra la orden, en partes: lo de bodega entra como «Me llegó» al precio de la orden y los servicios quedan como
+  conformidad; «25 de 40», cerrar por línea, sin anular ni bajar de lo recibido, y cerrar, anular y eliminar con la
+  revisión vista. Migraciones `compras` 0003 y 0004, `inventarios` 0052. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15.
+- **2026-12-31 · ORD-C4 (Órdenes de compra: facturas, notas y cotejo, rama `presupuestos`).** Facturas y notas de crédito
+  se ligan a la orden desde «Llegó la factura»; cotejo de lo pedido, recibido y facturado con tolerancias (tope de Q300
+  por orden, configurable), aceptar diferencias con motivo y funciones que miran toda la empresa sin entregar nada de
+  ella. Migraciones `compras` 0006 a 0008, `inventarios` 0053. Decisiones y pendientes en
+  `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15.
+  Tras la revisión: cada parte lleva a bodega solo su costo, los montos en otra moneda se escriben en ella, un precio
+  menor no rebaja lo que no llegó, una liga solo la desliga quien ve todas sus órdenes, desligar una nota respeta la
+  factura autorizada y cerrar una orden ya no lo impide la factura autorizada o pagada.
+- **2026-12-31 · ORD-C5 (Órdenes de compra: reportes, rama `presupuestos`).** Pantalla «Reportes de órdenes» con
+  impresión y Excel (pedido, recibido y facturado; recibido sin factura; diferencias aceptadas; compras sin orden), con
+  permisos `compras.reportes.ver` y `.exportar`. Lo que llega después de ligar la factura ya se liga en bodega sin
+  desligar. «Hay que comprar» no existe: queda la consulta `compras.pedido_por_llegar`. Migraciones `compras` 0011 y
+  0012. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15. No va a `main` antes
+  del 15-02-2027.

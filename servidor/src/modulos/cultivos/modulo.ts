@@ -31,6 +31,7 @@ import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacio
 import { rutasDeCargaInicial } from './composicion/carga-inicial.js';
 import { rutasDeLosReportesDeCultivos } from './composicion/reportes.js';
 import { atenderElDiaDeCuadrilla } from './composicion/dia-de-cuadrilla.js';
+import { atenderLosConsumosEnProceso } from './composicion/consumos-en-proceso.js';
 import { atenderElCostoDePlanilla } from './composicion/costo-de-planilla.js';
 import { configuracionDeCultivos } from './configuracion.js';
 import { valoresDeSesionDeJornales } from './composicion/valores-de-sesion.js';
@@ -40,6 +41,7 @@ import { PERMISOS_DE_PLANTACIONES } from './permisos-de-plantaciones.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { PERMISO_DE_CARGA_INICIAL } from './permisos-de-carga-inicial.js';
 import { RECURSOS_SENSIBLES_DE_CULTIVOS } from './recursos-sensibles.js';
+import { respuestaDeDineroDeCultivos } from './composicion/dinero.js';
 // generador: importaciones
 
 /** Siembras, ciclos, labores, cosechas y costos por cultivo Ver `docs/modulos/cultivos.md`. */
@@ -190,6 +192,8 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeLosReportesDeCultivos(),
     atenderElDiaDeCuadrilla(),
     atenderElCostoDePlanilla(),
+    atenderLosConsumosEnProceso(),
     // generador: rutas
+    respuestaDeDineroDeCultivos(),
   ]),
 };

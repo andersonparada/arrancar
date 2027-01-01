@@ -108,7 +108,13 @@ describe('menú y rutas con módulos apagados', () => {
         .map(({ clave }) => [clave, escondidas(activosCon(clave)).filter((ruta) => !aparte.includes(ruta))] as const)
         .filter(([, rutas]) => rutas.length > 0),
     );
-    const deInventarios = ['/inventarios/autorizaciones-del-libro', '/inventarios/por-recibir'];
+    const deInventarios = [
+      '/inventarios/autorizaciones-del-libro',
+      '/inventarios/me-llego',
+      '/inventarios/por-recibir',
+      '/inventarios/reportes/consumido-sin-factura',
+      '/inventarios/reportes/recibido-sin-factura',
+    ];
 
     expect(porModulo).toEqual({
       'cuentas-por-cobrar': [

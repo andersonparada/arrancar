@@ -8,6 +8,7 @@ import {
 } from '../../../dominio/anulacion-de-reclasificacion.js';
 import { TIPO_DE_MOVIMIENTO_POR_CLASE, type ClaseDeDocumento } from '../../../dominio/documento.js';
 import { DocumentoInvalido } from '../../../dominio/errores-de-kardex.js';
+import { AjusteDeUnaBaja } from '../../../dominio/errores-de-ligas.js';
 import { DocumentoDeOtroModulo } from '../../../dominio/errores-de-venta.js';
 import type { DocumentoDto, VistaDelKardex } from '../../dto/documento.dto.js';
 import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex.js';
@@ -39,6 +40,8 @@ const RECURSO_DE_AUDITORIA: Record<ClaseDeDocumento, string> = {
   salida_a_produccion: 'inventarios.salidas-a-produccion',
   entrada_de_produccion: 'inventarios.entradas-de-produccion',
   devolucion_de_obra: 'inventarios.devoluciones-de-obra',
+  entrada_por_facturar: 'inventarios.entradas-por-facturar',
+  devolucion_por_facturar: 'inventarios.devoluciones-por-facturar',
 };
 
 /** Revisión extra de una clase antes de anular (por ejemplo, que una recepción no tenga devoluciones vigentes). */
@@ -66,6 +69,8 @@ function exigirDelOrigen(documento: DocumentoGuardado, moduloDelOrigen: string |
   const { moduloDeOrigen } = documento;
   if (!moduloDeOrigen || moduloDeOrigen === moduloDelOrigen) return;
   if (!moduloDelOrigen && quedoDeUnaVentaAnulada(documento)) return;
+  // La rebaja de una bonificación es de Inventarios mismo: se deshace con su baja.
+  if (moduloDeOrigen === 'inventarios') throw new AjusteDeUnaBaja();
   throw new DocumentoDeOtroModulo(moduloDeOrigen);
 }
 
@@ -170,6 +175,7 @@ export class AnularDocumento {
         documentoCausaId: documento.id,
         movimientosNuevos: new Set(),
         movimientosQuitados: movimientos,
+        revisarCambios: this.dependencias.guardiaDeCierres?.(operador),
       });
       const { id: documentoId, fecha } = documento;
       const evento = await this.emisor.recalculo(operador, { causa: 'anulacion', documentoId, fecha, cambios });

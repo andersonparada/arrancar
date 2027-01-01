@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798513832249,
+      "tag": "0000_pres_a1_rubros_y_origenes",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798514409587,
+      "tag": "0001_pres_a2_presupuestos",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798514411154,
+      "tag": "0002_pres_a2_disparadores",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798517576656,
+      "tag": "0003_pres_a4_restos",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798526873201,
+      "tag": "0004_pres_a6_dinero",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798527571091,
+      "tag": "0005_pres_a6_no_previsto",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798536504931,
+      "tag": "0006_qa20_envio_de_renglones",
+      "breakpoints": true
+    }
+  ]
+}

@@ -98,6 +98,7 @@ export const ROLES_DE_CUENTA = [
   'inventario',
   'costo_de_ventas',
   'puente_compras_de_inventario',
+  'mercaderia_recibida_por_facturar',
   'entradas_sin_compra',
   'consumo_sin_concepto',
   'retiros_del_propietario',
@@ -125,7 +126,6 @@ export const ROLES_DE_CUENTA = [
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];
-
 /**
  * Los permisos que abren una lectura reservada de las líneas contables (P-14): una línea que un módulo marca con uno de
  * ellos muestra su tercero solo a quien lo tiene; los demás ven una referencia fija y los totales. La unidad de trabajo

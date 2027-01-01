@@ -19,6 +19,8 @@ export const CLASES_DE_DOCUMENTO = [
   'salida_a_produccion',
   'entrada_de_produccion',
   'devolucion_de_obra',
+  'entrada_por_facturar',
+  'devolucion_por_facturar',
 ] as const;
 
 export type ClaseDeDocumento = (typeof CLASES_DE_DOCUMENTO)[number];
@@ -100,6 +102,8 @@ export const TIPO_DE_MOVIMIENTO_POR_CLASE = {
   salida_a_produccion: 'salida',
   entrada_de_produccion: 'entrada',
   devolucion_de_obra: 'entrada',
+  entrada_por_facturar: 'entrada',
+  devolucion_por_facturar: 'salida',
 } as const satisfies Record<ClaseDeDocumento, 'entrada' | 'salida' | 'valor' | 'traslado' | 'mixto'>;
 
 /** Cómo se llama cada clase en los mensajes («Recepción 3»). */
@@ -120,6 +124,8 @@ export const NOMBRE_DE_CLASE: Record<ClaseDeDocumento, string> = {
   salida_a_produccion: 'Salida a producción',
   entrada_de_produccion: 'Entrada de producción',
   devolucion_de_obra: 'Devolución de obra',
+  entrada_por_facturar: 'Me llegó',
+  devolucion_por_facturar: 'Devolución sin factura',
 };
 
 /**
@@ -142,6 +148,8 @@ export const CLASES_CON_ORIGEN_OPCIONAL = [
   'rebaja_de_costo',
   'ajuste',
   'salida_especial',
+  // «Me llegó» nacido de una orden de compra: se anula desde ella.
+  'entrada_por_facturar',
 ] as const satisfies readonly ClaseDeDocumento[];
 
 /** Las clases que, con origen, reemplazan la salida de una venta anulada: un solo documento vigente por origen. */
@@ -152,6 +160,12 @@ export const tieneOrigen = (clase: ClaseDeDocumento): boolean =>
 
 /** La salida por consumo lleva origen solo cuando su destino es otro módulo (INV-GA). */
 export const llevaOrigenLaSalida = (destino: DestinoDeSalida | null): boolean => destino === DESTINO_DE_OTRO_MODULO;
+
+/** «Me llegó» y su devolución: mercadería de un proveedor que todavía no tiene documento en el Libro de compras. */
+export const CLASES_POR_FACTURAR = [
+  'entrada_por_facturar',
+  'devolucion_por_facturar',
+] as const satisfies readonly ClaseDeDocumento[];
 
 /** Las clases que nacen de una factura o nota del Libro de compras (llevan `documento_de_compra_id`). */
 export const CLASES_DEL_LIBRO = ['recepcion_de_compra', 'devolucion_a_proveedor', 'rebaja_de_costo'] as const;

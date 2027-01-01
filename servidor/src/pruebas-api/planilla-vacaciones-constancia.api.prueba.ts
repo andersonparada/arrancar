@@ -1,6 +1,6 @@
 /** GOCE-1c: la constancia de vacaciones para firma o huella, desde la planilla de vacaciones y desde el goce. */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { paginasDelPdf } from '../modulos/planilla/infraestructura/pdf/texto-del-pdf.soporte.js';
+import { paginasDelPdf } from '../modulos/core/impresion/pdf/texto-del-pdf.soporte.js';
 import { armarContabilidadDePlanilla, type ContabilidadDePlanilla } from './contabilidad-planilla.soporte.js';
 import { configurar } from './planilla-cuadrillas-revision.soporte.js';
 import {

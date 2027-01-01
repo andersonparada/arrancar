@@ -13,6 +13,7 @@ export interface LineaPorRecibirDto {
   documentoAfectadoId: string | null;
   documento: string;
   fechaEmision: string;
+  proveedorId: string;
   proveedorNombre: string;
   conceptoId: string;
   conceptoNombre: string;
@@ -86,6 +87,8 @@ export interface RenglonDeRecepcionSolicitado {
 export interface SolicitudDeRecepcion {
   fecha: string;
   bodegaId: string;
+  /** Confirma que no es la entrega que ya se anotó sin factura. */
+  motivoDeOtraEntrega?: string;
   observaciones: string | null;
   renglones: RenglonDeRecepcionSolicitado[];
 }

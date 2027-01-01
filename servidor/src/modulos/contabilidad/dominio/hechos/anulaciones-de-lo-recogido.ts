@@ -11,6 +11,8 @@ const FECHAN_EL_REGISTRO = new Set([
   'cuentas-por-liquidar.gasto_quitado',
   'inventarios.documento_anulado',
   'inventarios.deterioro_anulado',
+  'inventarios.entrada_desligada',
+  'inventarios.baja_por_facturar_deshecha',
   'produccion.orden_anulada',
   'produccion.actualizacion_anulada',
   'bancos.movimiento_eliminado',
@@ -24,6 +26,8 @@ const RETROACTIVOS = new Set([
   'bancos.movimiento_corregido',
   'inventarios.documento_anulado',
   'inventarios.deterioro_anulado',
+  'inventarios.entrada_desligada',
+  'inventarios.baja_por_facturar_deshecha',
   // Sus documentos de Inventarios se anulan con ellas, así que la apertura las olvida en todos los cortes.
   'produccion.orden_anulada',
   'produccion.actualizacion_anulada',
@@ -109,6 +113,8 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   ...['deterioro_anulado', 'documento_anulado', 'saldo_inicial_corregido', 'saldo_inicial_eliminado'].map(
     (nombre) => `inventarios.${nombre}`,
   ),
+  'inventarios.entrada_desligada',
+  'inventarios.baja_por_facturar_deshecha',
   ...['documento_anulado', 'documento_eliminado'].map((nombre) => `libro-de-compras.${nombre}`),
   'multimoneda.cierre_cambiario_anulado',
   'produccion.orden_anulada',

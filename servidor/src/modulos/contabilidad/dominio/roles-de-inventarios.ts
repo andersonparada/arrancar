@@ -49,6 +49,12 @@ export const ROLES_DE_INVENTARIOS = {
     auxiliar: true,
     soloRubros: ['inventarios', 'otros_activos'],
   }),
+  // Sin su cuenta el hecho espera: la deuda no facturada nunca cae callada al puente.
+  mercaderia_recibida_por_facturar: rol('Mercadería recibida por facturar', INVENTARIOS, {
+    exige: ['libro-de-compras'],
+    auxiliar: true,
+    soloRubros: ['proveedores', 'otras_cuentas_por_pagar', 'cuentas_por_pagar_partes_relacionadas'],
+  }),
   entradas_sin_compra: rol('Entradas de inventario sin compra', INVENTARIOS, {
     llave: 'Causa de la entrada',
     llaveObligatoria: true,

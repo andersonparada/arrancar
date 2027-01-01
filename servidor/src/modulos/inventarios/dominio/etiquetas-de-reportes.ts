@@ -19,6 +19,8 @@ export const ETIQUETA_DE_CLASE_DE_DOCUMENTO: Readonly<Record<ClaseDeDocumento, s
   salida_a_produccion: 'Salida a producción',
   entrada_de_produccion: 'Entrada de producción',
   devolucion_de_obra: 'Devolución de obra',
+  entrada_por_facturar: 'Me llegó (sin factura)',
+  devolucion_por_facturar: 'Devolución sin factura',
 };
 
 export const ETIQUETA_DE_DESTINO: Readonly<Record<string, string>> = {

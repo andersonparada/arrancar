@@ -13,7 +13,8 @@ import { usarBandejaPorRecibir } from '../composables/recepciones/usar-bandeja-p
 import { VENTANAS_INVENTARIOS } from '../textos';
 
 const ventana = VENTANAS_INVENTARIOS.porRecibir;
-const { pestana, lista, recepcion, devolucion, rebaja, descarte, descartadas, resto, nota } = usarBandejaPorRecibir();
+const bandeja = usarBandejaPorRecibir();
+const { pestana, lista, recepcion, devolucion, rebaja, descarte, descartadas, resto, nota } = bandeja;
 </script>
 
 <template>
@@ -34,6 +35,7 @@ const { pestana, lista, recepcion, devolucion, rebaja, descarte, descartadas, re
         :elegidas="lista.elegidas.value.length"
         :cargando="lista.cargando.value"
         :hay-lineas="lista.hayLineas.value"
+        :proveedores-por-ligar="bandeja.proveedoresPorLigar.value"
         @alternar="lista.alternar"
         @marcar-documento="lista.marcarDocumento"
         @descartar="descarte.abrir"
@@ -60,6 +62,7 @@ const { pestana, lista, recepcion, devolucion, rebaja, descarte, descartadas, re
 
     <VentanaDeRecepcion
       v-model="recepcion.edicion.value"
+      v-model:otra-entrega="recepcion.otraEntrega.value"
       :catalogo="recepcion.catalogo"
       :aviso-de-referencias="recepcion.avisoDeReferencias.value"
       :opciones-de-bodegas="recepcion.opcionesDeBodegas.value"

@@ -6,7 +6,8 @@ import type { LineaDeCompra } from '../../dominio/linea-de-compra.js';
  */
 export interface LineasDeCompra {
   /**
-   * Toma el candado de cada línea (`inventarios.linea:<id>`), en orden por id, hasta el fin de la transacción: dos
+   * Toma lectura compartida de sus documentos y después el candado de cada línea (`inventarios.linea:<id>`), en orden
+   * por id, hasta el fin de la transacción: dos
    * recepciones de la misma línea no se pasan del costo.
    */
   bloquear(lineaIds: readonly string[]): Promise<void>;

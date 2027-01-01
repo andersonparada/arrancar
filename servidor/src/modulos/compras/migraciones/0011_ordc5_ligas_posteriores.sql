@@ -1,0 +1,1 @@
+ALTER TABLE "compras"."facturas_de_ordenes" ADD COLUMN "ligas_de_bodega_posteriores" uuid[] DEFAULT '{}'::uuid[] NOT NULL;

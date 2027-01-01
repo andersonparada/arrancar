@@ -8,6 +8,7 @@ export const lineaDePrueba = (cambios: Partial<LineaPorRecibir> = {}): LineaPorR
   documentoAfectadoId: null,
   documento: 'A-1',
   fechaEmision: '2026-03-01',
+  proveedorId: 'p1',
   proveedorNombre: 'Agro',
   conceptoId: 'c1',
   conceptoNombre: 'Insumos',
