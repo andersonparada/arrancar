@@ -204,7 +204,7 @@ describe('después de corregir', () => {
     const anulado = await anular(dueno(), orden.id);
     expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
 
-    const ruta = '/api/inventarios/reportes/ajustes-y-faltantes?desde=2026-01-01&hasta=2027-12-31';
+    const ruta = '/api/inventarios/reportes/ajustes-y-faltantes?desde=2026-01-01&hasta=2099-12-31';
     const { cuerpo } = await dueno().get(ruta);
 
     const filas = cuerpo.filas

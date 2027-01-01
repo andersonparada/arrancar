@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { avisosVisibles } from '../../../dominio/correccion.js';
 import { CorreccionDePesoAnulada } from '../../../dominio/eventos.js';
 import { RECURSO_DE_CORRECCIONES, type DependenciasDeCorrecciones } from './dependencias-de-correcciones.js';
 
@@ -34,7 +35,8 @@ export class DeshacedorDeCorrecciones {
     await correcciones.anular(correccionId, resolucion);
     await auditoria.registrar({
       ...{ recurso: RECURSO_DE_CORRECCIONES, registroId: correccionId, accion: 'anular' as const },
-      ...{ anterior: anterior!, motivo },
+      // Como al aprobar: la auditoría no lleva los avisos que hablan de otras bodegas.
+      ...{ anterior: { ...anterior!, avisos: avisosVisibles(anterior!.avisos ?? [], false) }, motivo },
     });
   }
 }

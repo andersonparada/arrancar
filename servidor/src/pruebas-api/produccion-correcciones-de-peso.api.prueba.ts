@@ -146,7 +146,7 @@ describe('corrección de peso de un lote', () => {
   });
 
   it('el reporte de ajustes y faltantes las lista aparte, con el lote anulado', async () => {
-    const ruta = '/api/inventarios/reportes/ajustes-y-faltantes?desde=2026-01-01&hasta=2027-12-31';
+    const ruta = '/api/inventarios/reportes/ajustes-y-faltantes?desde=2026-01-01&hasta=2099-12-31';
     const { cuerpo, estado } = await h.e.cuenta.propietario.get(ruta);
     expect(estado, JSON.stringify(cuerpo)).toBe(200);
     const grupos = new Set(cuerpo.filas.map((fila: { grupo: string }) => fila.grupo));
