@@ -85,8 +85,9 @@ export class LoRecogidoPorLaApertura {
   ): Promise<EstadoDelDocumento[]> {
     const aTiempo: EstadoDelDocumento[] = [];
     for (const estado of estados) {
-      const anuladaEn = await this.dependencias.origenes.partidaAnuladaEn(estado.registrado.evento.id);
-      if (!registradoTarde(anuladaEn, evento, contexto)) aTiempo.push(estado);
+      const { id, ocurridoEn } = estado.registrado.evento;
+      const alta = { ocurridoEn, partidaAnuladaEn: await this.dependencias.origenes.partidaAnuladaEn(id) };
+      if (!registradoTarde(alta, evento, contexto)) aTiempo.push(estado);
     }
     return aTiempo;
   }

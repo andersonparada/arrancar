@@ -5,6 +5,7 @@ import type { CostoDeEvento } from '../../../../core/contratos/activos-fijos-pue
 import {
   datosDelEvento,
   type EventoParaRegla,
+  type OrigenDePartida,
   type PartidaPlanificada,
   type PlanDeHecho,
   type ReglaDeHecho,
@@ -28,6 +29,15 @@ import { glosaDe } from './glosas.js';
 export const RECURSO_DE_COSTOS_DE_ACTIVOS = 'activos-fijos.costos';
 export const RECURSO_DE_MEJORAS_DE_ACTIVOS = 'activos-fijos.mejoras';
 export const RECURSO_DE_PUESTAS_EN_USO = 'activos-fijos.puestas-en-uso';
+
+/** De qué documento cuelga la partida del lado del activo que asentó ese registro: la mejora o su primer costo. */
+export function origenDelRegistro({ nombre, datos }: Pick<EventoParaRegla, 'nombre' | 'datos'>): OrigenDePartida {
+  const { mejoraId, costos } = datos as { mejoraId?: string; costos: readonly CostoDeEvento[] };
+  if (nombre === 'activos-fijos.mejora_capitalizada')
+    return { modulo: RECURSO_DE_MEJORAS_DE_ACTIVOS, documentoId: mejoraId! };
+  const primero = costos.find(({ origen }) => contabilizaElCosto(origen))!;
+  return { modulo: RECURSO_DE_COSTOS_DE_ACTIVOS, documentoId: primero.costoId };
+}
 
 type DatosDeCapitalizacion = EventosDominio['activos-fijos.activo_capitalizado'];
 type DatosDeAnulacion = EventosDominio['activos-fijos.costo_anulado'];
@@ -65,7 +75,7 @@ function partidasDelActivo(datos: DatosDeCapitalizacion): PartidaPlanificada[] {
         {
           fechaDelHecho: datos.fecha,
           glosa: glosaDe('Capitalización de costos de un activo fijo'),
-          origen: { modulo: RECURSO_DE_COSTOS_DE_ACTIVOS, documentoId: propios[0]!.costoId },
+          origen: origenDelRegistro({ nombre: 'activos-fijos.activo_capitalizado', datos }),
           lineas,
         },
       ]

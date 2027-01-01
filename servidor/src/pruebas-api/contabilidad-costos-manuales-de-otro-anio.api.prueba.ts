@@ -38,16 +38,16 @@ beforeAll(async () => {
   exigir(await armar(p));
 });
 
-async function registrarCostoManual(activoId: string): Promise<string> {
+async function registrarCostoManual(activoId: string, fecha = DEL_ANIO_PASADO, soporte = 'Planilla 1') {
   const pedido = {
     ...{ contrapartida: 'planilla_de_obra', claseDeCosto: 'construccion', aplicaAlLibroFiscal: true },
-    ...{ fecha: DEL_ANIO_PASADO, monto: '1000.00', documentoDeSoporte: 'Planilla 1' },
+    ...{ fecha, monto: '1000.00', documentoDeSoporte: soporte },
   };
   const ruta = `/api/activos-fijos/activos/${activoId}/costos`;
   exigir(await p.e.cuenta.propietario.post(ruta, pedido), 201);
-  const filas = await consultar<{ id: string }>(
-    `select id from activos_fijos.costos where documento_de_soporte = 'Planilla 1'`,
-  );
+  const filas = await consultar<{ id: string }>(`select id from activos_fijos.costos where documento_de_soporte = $1`, [
+    soporte,
+  ]);
   return filas[0]!.id;
 }
 
@@ -81,5 +81,23 @@ describe('un costo manual del año pasado en un activo del balance', () => {
     expect(hallazgos.map((h: { codigo: string }) => h.codigo)).toContain('costos_de_activos_de_ejercicio_anterior');
     exigir(await p.e.cuenta.propietario.post(`/api/contabilidad/periodos/${ANIO}/${MES}/regenerar`));
     expect(await lineas()).toEqual(despues);
+  });
+});
+
+describe('el enlace de la procedencia cambió entre el registro y la anulación (CT-ORI-v)', () => {
+  it('anular vuelve a la cuenta que registró el costo', async () => {
+    const { lineaId } = await comprar(p, { fecha: `${ANIO - 1}-05-11`, total: '5600.00' });
+    const { activoId } = await capitalizarLinea(p, { lineaId, monto: '5000.00' });
+    const costoId = await registrarCostoManual(activoId, HOY, 'Planilla 2');
+    const otra = await crearCuentaDeDetalle(p.e.cuenta.propietario, {
+      codigo: '7',
+      nombre: 'Por asignar',
+      rubro: 'otros_activos',
+    });
+    await enlazar(p, 'costos_manuales_de_activos', { cuentaId: otra, llave: 'planilla_de_obra' });
+
+    await anularCosto(p, costoId);
+
+    expect([await saldoDeLaCuenta(sueldos), await saldoDeLaCuenta(otra)]).toEqual([0, 0]);
   });
 });

@@ -26,7 +26,7 @@ interface Cancelado {
 /**
  * La partida que la cancelación pide cuando no hubo nada que deshacer y al alta la recogió la apertura; `null` en lo
  * demás (también si la propia cancelación es anterior al inicio: la apertura ya la recoge) y si el alta se registró
- * tarde y el rearme anuló su partida: el contador nunca la puso en la suya (CT-ORI-p).
+ * tarde: el contador nunca la puso en la suya (CT-ORI-p).
  * @throws el pendiente de la regla, si lo que recogió la apertura lo tiene que revisar el contador; AltaPorContabilizar
  *   si el alta está con error o no se puede evaluar.
  */
@@ -66,7 +66,8 @@ async function seRegistroTarde(
   { evento: alta }: EventoConEstado,
   { evento, contexto }: Cancelado,
 ): Promise<boolean> {
-  return registradoTarde(await origenes.partidaAnuladaEn(alta.id), evento, contexto);
+  const { id, ocurridoEn } = alta;
+  return registradoTarde({ ocurridoEn, partidaAnuladaEn: await origenes.partidaAnuladaEn(id) }, evento, contexto);
 }
 
 /** Con la regla del reproceso; si el alta no se puede evaluar, no se sabe y la cancelación espera. */

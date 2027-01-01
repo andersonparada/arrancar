@@ -1,6 +1,6 @@
 import { AltaPorContabilizar, OrigenPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import { registraLaSalida } from '../../../dominio/hechos/movimientos-de-la-linea.js';
-import type { EventoParaRegla, PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
+import type { EventoParaRegla, LineaPlanificada, PartidaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { VueltaDePuente } from '../../../dominio/hechos/salidas-de-la-puente.js';
 import type { Partida } from '../../../dominio/partida.js';
 import type { EventoConEstado } from '../../puertos/puertos-de-hechos.js';
@@ -19,6 +19,10 @@ const momentoDe = ({ evento }: EventoConEstado): Pick<EventoParaRegla, 'ocurrido
 };
 
 const sinPartida = { omitida: 'sin_partida' } as const;
+
+/** En las líneas puestas al revés, el rol verdadero es el de la función que guardan. */
+const esDeAjustes = ({ funcion, rol }: LineaPlanificada) =>
+  (funcion?.rol ?? rol) === 'ajustes_de_ejercicios_anteriores';
 
 /**
  * Deshace una salida de la puente (CT-ORI-g, «La vuelta»): busca la partida que tuvo ese costo y la pone al revés; si no
@@ -75,7 +79,9 @@ export class InversorDeSalida {
     const conserva = deOtro && (await this.conserva(vuelta, evento));
     const lado = inversa.compra ? inversa.lado : 'ambos';
     const lineas = await lineasAlReves(this.dependencias, { partida, lado, conserva });
-    return { partida: { ...plan, lineas } };
+    // El costo manual de un bien de control que toca ajustes avisa, como el de un activo del balance (CT-ORI-v).
+    const avisa = !inversa.compra && lineas.some(esDeAjustes);
+    return { partida: { ...plan, lineas, ...(avisa && { aviso: 'costo_de_activo_de_ejercicio_anterior' }) } };
   }
 
   /** De otro ejercicio se conservan las cuentas, salvo en la transitoria de lo que recogió la apertura. */

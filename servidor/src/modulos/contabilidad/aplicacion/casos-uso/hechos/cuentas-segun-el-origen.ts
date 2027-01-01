@@ -75,7 +75,7 @@ export class CuentasSegunElOrigen {
   async completar(
     lineas: readonly LineaPlanificada[],
     partidas: readonly Partida[],
-    opciones: Pick<OrigenDeLasLineas, 'conLaCuentaOriginal'> = {},
+    opciones: Pick<OrigenDeLasLineas, 'conLaCuentaOriginal' | 'soloLaMismaFuncion'> = {},
   ): Promise<LineaPlanificada[]> {
     const origen = { ...(await this.de(partidas, new Map())), ...opciones };
     const completas: LineaPlanificada[] = [];

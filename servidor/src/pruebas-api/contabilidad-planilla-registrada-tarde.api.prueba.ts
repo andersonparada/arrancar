@@ -117,6 +117,18 @@ describe('lo registrado tarde y anulado con la carga inicial reabierta', () => {
     expect(await sinAsentar()).toEqual([]);
   });
 
+  it('la registrada y anulada con la carga reabierta, que nunca tuvo partida, tampoco', async () => {
+    const antes = { ...(await saldos()), transitoria: await saldoDeLaCuenta(transitoria) };
+    await carga('reabrir');
+    const { planillaId } = await registrarTarde(3);
+    await pedir(`${RUTA_DE_PLANILLAS}/${planillaId}/anular`, { motivo: 'Se registró por error' });
+
+    await cerrarYReprocesar();
+
+    expect({ ...(await saldos()), transitoria: await saldoDeLaCuenta(transitoria) }).toEqual(antes);
+    expect(await sinAsentar()).toEqual([]);
+  });
+
   it('la que un armado anterior ya pasó al contador lleva su contraria completa', async () => {
     const { planillaId, netoCentavos } = await registrarTarde(2);
     await armarOtraVez();
