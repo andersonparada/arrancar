@@ -1531,7 +1531,7 @@ el 1 de enero del año **siguiente** a la autorización.
 
 - **P-1 = a:** al autorizar la SAT un cambio de método, la existencia pasa al nuevo método con el mismo valor y **el contador hace
   el ajuste en Contabilidad**. INV-14 no registra ningún ajuste de valor.
-- *P-3 sigue vigente. Consulta al dueño abierta el 2026-12-31 (INV-MERMA, `planes-2026-12-28/PRODUCCION-VARIOS.md`).*
+- *P-3 cambia en parte: el dueño aceptó el 2026-12-31 separar la merma normal **solo con el dictamen vigente de un experto** (INV-MERMA, `planes-2026-12-28/PRODUCCION-VARIOS.md`). Sin él, sigue igual.*
 - **P-3 = a:** **sin causa propia de merma normal.** Un faltante entra como `sin_causa_exceptuada` (factura) o como
   `perecedero_o_vencimiento` con acta; las mermas dentro del proceso (NIIF 13.13) se registran como consumo.
 - **INV-A16 = a:** en v1 `error_de_registro` **no** corrige una salida a obra o uso propio: se anula la salida si el mes está abierto o

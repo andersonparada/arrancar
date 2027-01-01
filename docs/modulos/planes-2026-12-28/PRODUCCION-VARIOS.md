@@ -92,7 +92,7 @@ La crítica acierta solo en parte. `inventarios.ajustes.aprobar_lo_propio` ya ex
 | 4 | PRO-8e: pantallas | |
 | 5 | VENTA-MONTO | |
 | 6 | Ejemplo de quesería y PRO-8g | **Se puede ofrecer a queserías** |
-| 7 | Ejemplo de carnicería y su recorrido, con el faltante como hoy; «Lo que faltó en los conteos». **INV-MERMA espera al dueño** (ver «INV-MERMA» más abajo) | **Se puede ofrecer a carnicerías** |
+| 7 | Ejemplo de carnicería y su recorrido, con el faltante como hoy; «Lo que faltó en los conteos». después **INV-MERMA, con dictamen de experto** (decidido por el dueño; ver «INV-MERMA» más abajo) | **Se puede ofrecer a carnicerías** |
 | 8 | PRO-8f: reporte de rendimiento | Después de vender |
 
 **INV-DUENO, cómo quedó (2026-12-31).**
@@ -172,15 +172,27 @@ El precio del módulo es decisión suya y no hace falta ahora.
 
 ---
 
-> ### Respuesta del representante del usuario (2026-12-31): INV-MERMA' in o: return o
-    if isinstance(o,dict): o=list(o.values())
-    if isinstance(o,list):
-      for x in o:
-        r=busca(x)
-        if r: return r
-  txt=busca(json.loads(l))
-  if txt: break
-a=txt.index('> ### Respuesta del representante'); b=txt.index('
+## INV-MERMA: respuesta del representante y decisión del dueño (2026-12-31)
+
+> **Respuesta del dueño (2026-12-31): «Separar con estudio (Recomendado)».** Cambia P-3 solo para la merma con dictamen vigente de un experto independiente. Sin dictamen, todo sigue como antes: lo que falta es faltante.
+
+**Respuesta del representante del usuario (2026-12-31).** Corrige los puntos 5 y 7 del texto de PRO-8 y la frase «Nada se escala al dueño».
+
+1. **Carnicería pequeño contribuyente:** se puede ofrecer sin INV-MERMA, después de VENTA-MONTO y de su recorrido: no tiene débito de IVA ni deduce costos.
+2. **Carnicería en régimen general del IVA:** se ofrece cuando INV-MERMA esté hecha.
+3. **Quesería:** no cambia nada.
+4. **Se programa además** un reporte pequeño, «Lo que faltó en los conteos»: por artículo, lo vendido entre dos conteos, lo que faltó y su porcentaje. Solo informa: sin causa nueva, sin partida y sin cambiar la marca de factura. Los montos, solo a quien ve costos. Sirve a cualquier rubro y da datos al experto.
+
+**Ajustes del contador para INV-MERMA** (reemplazan lo que diga distinto el §9; dictamen completo en `restos/PRO-8.md`):
+
+- El porcentaje es por artículo, sobre lo vendido, y viene vacío. Vacío = como hoy.
+- En régimen general solo funciona con un dictamen vigente adjunto; sin él, o vencido, todo es faltante. El pequeño contribuyente puede usarlo sin dictamen, solo para control.
+- Dentro del porcentaje va a costo de ventas, en «Merma normal». El exceso es faltante.
+- Perecedero: «IVA por confirmar con su contador», con total mensual. No perecedero: sigue «Requiere factura».
+- Nadie la elige a mano. Quien aprueba puede pasarla a faltante, nunca al revés.
+- El texto dice «Guarde el dictamen de un experto independiente y el conteo firmado. Consulte a su contador». Nunca «deducible» ni «sin IVA».
+- No toca conteos ya aprobados ni meses cerrados.
+- **Antes de programar:** el contador coteja en la publicación oficial el art. 14 del reglamento del ISR y el art. 5 del reglamento del IVA. **Antes de vender a cada carnicería de régimen general:** su propio contador confirma el dictamen y el IVA.
 
 ---
 
