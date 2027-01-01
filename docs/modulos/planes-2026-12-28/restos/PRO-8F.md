@@ -45,3 +45,12 @@
 Para después: el % de los productos principales; avisar cuando lo normal de la receta ya no es ese; «24 de 30 lotes rindieron menos» junto al promedio.
 
 Hecho en PRO-8F-C (§13.8 del diseño): los siete puntos y, de los restos de arriba, el mensaje sin veredicto, el filtro de receta, los totales en el celular, la respuesta vieja de «Recibirla en la bodega» y la tolerancia vacía.
+
+## PRO-8F-C: lo que quedó anotado al aprobar (2026-12-31)
+
+- En §13.8 sigue el pendiente que no era parte de este hallazgo: en papel, la marca del resultado se parte en varias líneas.
+- El Excel y la tabla de escritorio dicen «Rindió más de lo normal» igual dentro y fuera de la tolerancia. El aviso de revisar sale solo en el resumen y la tarjeta, y el color solo en pantalla; en el Excel no se distinguen los dos casos.
+- Las pruebas no cubren los límites exactos 3.85 contra 3.50 (10 % justo) ni 98.1 contra 95. El código los resuelve bien, pero un cambio de > por >= en el porcentaje no lo detectaría rendimiento.prueba.ts.
+- servidor/src/modulos/produccion/dominio/reportes/danado-en-palabras.ts:10: la expresión 'dañad' + 'a' es rara y sin explicación; conviene escribir 'dañada' entera.
+- Un lote por unidad en que no salió nada del principal pero sí otros productos sale como «no se puede comparar: no salió el producto principal», mientras que al anotarlo sí se pregunta qué pasó (obtenido 0). Explica el motivo y no da un veredicto contrario, pero no queda entre las alertas.
+- Como ya anota §13.8, en papel la marca del resultado se parte en varias líneas.

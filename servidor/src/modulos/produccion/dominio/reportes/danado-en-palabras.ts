@@ -6,7 +6,7 @@ const FEMENINA = /^\S*(a|ad|ión)(\s|$)/i;
 
 function conDano(cuanto: number, unidad: string): string {
   const redondeado = Math.round(cuanto / 100) / 100;
-  const genero = FEMENINA.test(unidad) ? 'dañad' + 'a' : 'dañado';
+  const genero = FEMENINA.test(unidad) ? 'dañada' : 'dañado';
   const plural = redondeado === 1 ? '' : 's';
   return `${redondeado.toLocaleString('es-GT')} ${unidadSegun(redondeado, unidad)} ${genero}${plural}`;
 }
