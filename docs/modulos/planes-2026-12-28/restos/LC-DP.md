@@ -10,7 +10,8 @@ escribieron). Lo marcado «ESCALA» no se programa.
 |---|---|---|
 | **LC-DP-A** | Servidor (LC-DP-1 a 6 del diseño, sin el Excel del reporte) | **Hecho** |
 | LC-DP-7 | Pasar a Cuentas por pagar | Fuera (representante). El rechazo en el saldo inicial sí entró |
-| LC-DP-8 | Pantallas, demo de quesería y carnicería sin Cuentas por pagar, guías y recorrido | Pendiente |
+| **LC-DP-B** | Pantallas (parte de LC-DP-8): registro a mano y bandeja, ficha, lista, anulación, reporte con Excel e impresión, Cuentas por pagar y Dinero guardado | **Hecho** |
+| LC-DP-8 | Lo que queda: demo de quesería y carnicería sin Cuentas por pagar, guías y recorrido | Pendiente |
 | LC-DP-9 | Salida automática del dinero guardado y entrada por devolución en efectivo | Pendiente |
 
 ### Decisiones al programar LC-DP-A
@@ -60,6 +61,30 @@ escribieron). Lo marcado «ESCALA» no se programa.
   mayor entre su emisión y el inicio de la empresa, y el pago de una factura anterior al inicio, hecho también antes,
   desde el inicio. Así la apertura no vuelve a poner en Proveedores lo que ya asentó la compra.
 
+### Decisiones de LC-DP-B (pantallas)
+
+- Servidor que faltaba para las pantallas: el pago en la lista de documentos, `GET …/opciones-de-pago`, quién anotó cada
+  pago, el Excel del reporte con `libro-de-compras.compras-pagadas.exportar` (no se otorga solo) y
+  `al_cerrar_el_anio` pública.
+- Con un solo destino no se escoge. «¿Ya se pagó?» es una tarjeta del formulario, sin nada escogido de antemano; en una
+  nota de crédito que deja al proveedor debiendo, y al anular una factura con pagos, pregunta «¿Qué pasó con ese
+  dinero?».
+- En «Completar» de la bandeja se contesta una vez para las marcadas: con varias no se ofrece «Banco» (con Bancos) ni «no
+  le retuve»; eso va en «Abrir en el formulario».
+- Saldos iniciales de Cuentas por pagar: con la variable encendida solo ofrece el saldo de una nota de crédito y no
+  importa. Dinero guardado trata la factura como sin Cuentas por pagar.
+- Dos textos del representante cambiaron para no nombrar un módulo ajeno (MOD-VIS): «¿No aparece? Anote primero el
+  cheque o la transferencia y vuelva…», con el enlace «Ir a anotarlo». **Revisa el representante.**
+- La compra de inventario (la leche) no necesitó código: la ficha ofrece «Recibirla en la bodega».
+
+### Pendientes de LC-DP-B
+
+- En el navegador (390 px, oscuro) se probaron: registro en efectivo, lista, ficha, reporte, quitar, «Ya se pagó»,
+  aclarar, anular con devolución y «Completar» de dos DTE. Sin probar en navegador: banco con Bancos, socio, retenciones
+  no practicadas, nota de crédito, saldos iniciales y dinero guardado.
+- Si soporte registra con la variable encendida, el aviso del 403 habla de «ajustar retenciones» (así estaba antes).
+- La lista de documentos no filtra por situación del pago; eso está en el reporte.
+
 ### Pendientes
 
 - La devolución a Proveedores de la retención absorbida se sigue deshaciendo con la fecha de hoy (se asentó al anular la
@@ -68,8 +93,6 @@ escribieron). Lo marcado «ESCALA» no se programa.
   cerrados muestran la diferencia: las conciliatorias no cubren lo recogido.
 - La bandeja no pregunta qué pasó con el dinero de una nota de crédito sobre una factura pagada: la vista previa lo dice y
   esa nota se registra en el formulario.
-- Cliente: todas las pantallas, y que Cuentas por pagar no ofrezca facturas nuevas con la variable encendida (LC-DP-8).
-- Excel del reporte «Compras ya pagadas» y su permiso `compras-pagadas.exportar`.
 - La vista previa del registro no adelanta el aviso de bancarización ni propone «sin crédito»; tampoco se pide motivo al
   quitar esa propuesta (validación, ajuste 8, y definición).
 - Sin respuesta propia a `presupuestos.dinero` ni a `inventarios.liga_por_deshacer` y `compras.factura_ligada_por_cambiar`

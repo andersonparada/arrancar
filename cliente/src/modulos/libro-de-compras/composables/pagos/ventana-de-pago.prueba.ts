@@ -21,16 +21,23 @@ describe('la ventana del pago', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
   it('«Corregir» empieza con lo que ya dice el pago', () => {
-    const { edicion } = abrirVentana('corregir', pago, [{ impuesto: 'iva', monto: 20 }]);
+    const { edicion } = abrirVentana('corregir', pago, { retenciones: [{ impuesto: 'iva', monto: 20 }] });
     expect(edicion).toMatchObject({ forma: 'efectivo', noRetuve: true, sinRetener: ['iva'] });
   });
 
+  it('«Ya se pagó» propone el día de la factura', () => {
+    const factura = { retenciones: [], fechaEmision: '2027-01-03' };
+    expect(abrirVentana('yaSePago', null, factura).edicion.fecha).toBe('2027-01-03');
+  });
+
   it('corregir y quitar piden motivo', () => {
-    expect(pendientesDeLaVentana(abrirVentana('quitar', pago, []), false, [])).toEqual(['escribir el motivo']);
+    expect(pendientesDeLaVentana(abrirVentana('quitar', pago, { retenciones: [] }), false, [])).toEqual([
+      'escribir el motivo',
+    ]);
   });
 
   it('dice lo que va a pasar antes de confirmar', () => {
-    const resumen = resumenDeLaVentana(abrirVentana('quitar', pago, []), {
+    const resumen = resumenDeLaVentana(abrirVentana('quitar', pago, { retenciones: [] }), {
       situacion: 'pagada',
       saldo: '0.00',
       pagos: [pago],
@@ -39,6 +46,6 @@ describe('la ventana del pago', () => {
   });
 
   it('corregir una devolución pregunta como devolución', () => {
-    expect(esDevolucion(abrirVentana('corregir', { ...pago, sentido: 'devolucion' }, []))).toBe(true);
+    expect(esDevolucion(abrirVentana('corregir', { ...pago, sentido: 'devolucion' }, { retenciones: [] }))).toBe(true);
   });
 });

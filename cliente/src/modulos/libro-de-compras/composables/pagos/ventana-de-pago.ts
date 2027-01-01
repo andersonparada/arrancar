@@ -47,9 +47,11 @@ export function edicionDesdePago(pago: PagoDeCompra, retenciones: DatosDeLaFactu
 export function abrirVentana(
   accion: AccionDePago,
   pago: PagoDeCompra | null,
-  retenciones: DatosDeLaFactura['retenciones'],
+  factura: Pick<DatosDeLaFactura, 'retenciones'> & { fechaEmision?: string },
 ): VentanaDePago {
-  const edicion = accion === 'corregir' && pago ? edicionDesdePago(pago, retenciones) : edicionDePagoVacia();
+  // «Ya se pagó» propone el día de la factura; lo demás queda como estaba o vacío (hoy).
+  const propuesta = edicionDePagoVacia(accion === 'yaSePago' ? { fecha: factura.fechaEmision ?? '' } : {});
+  const edicion = accion === 'corregir' && pago ? edicionDesdePago(pago, factura.retenciones) : propuesta;
   return { abierta: true, accion, pago, edicion, motivo: '' };
 }
 

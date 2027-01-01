@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Ref } from 'vue';
 import type { EdicionDeDocumento } from '../../composables/documentos/edicion-de-documento';
 import type { PagoDelRegistro } from '../../composables/pagos/usar-pago-del-registro';
 import TarjetaDePago from './TarjetaDePago.vue';
@@ -20,6 +21,6 @@ const { pago, erroresDelEnvio } = props.registro;
     :pregunta-el-dinero="pago.preguntaElDinero.value"
     :opciones="pago.opciones.value"
     :factura="pago.factura.value"
-    :errores="erroresDelEnvio.value"
+    :errores="erroresDelEnvio"
   />
 </template>

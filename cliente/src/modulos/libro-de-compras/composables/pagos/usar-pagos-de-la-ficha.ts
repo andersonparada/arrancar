@@ -108,7 +108,9 @@ export function usarPagosDeLaFicha(ficha: Ficha) {
     () => (!ventana.value.abierta || esDevolucion(ventana.value) ? 'devolucion' : 'pago'),
   );
   const abrir = (accion: AccionDePago, pago: PagoDeCompra | null = null): void => {
-    ventana.value = abrirVentana(accion, pago, retencionesPorImpuesto(ficha()?.retenciones ?? []));
+    const actual = ficha();
+    const retenciones = retencionesPorImpuesto(actual?.retenciones ?? []);
+    ventana.value = abrirVentana(accion, pago, { retenciones, fechaEmision: actual?.fechaEmision.slice(0, 10) });
     envio.errores.value = {};
   };
   const pendientes = computed(() => {
