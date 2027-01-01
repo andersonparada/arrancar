@@ -40,6 +40,8 @@ export interface LineaPedida {
   cantidad: string;
   /** El precio escrito al vender, solo si no es el normal. */
   precioAlVender?: string;
+  /** «Deme Q25»: lo que se cobra por la línea; `cantidad` es la de ese monto. */
+  monto?: string;
   descuento: { tipo: TipoDeDescuento; valor: string } | null;
 }
 

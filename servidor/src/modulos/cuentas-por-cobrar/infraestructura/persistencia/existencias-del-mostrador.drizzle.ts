@@ -13,10 +13,18 @@ import { productos } from './productos.tablas.js';
 
 const cantidad = sql<string>`coalesce(sum(${existencias.cantidad}), 0)::numeric(16,4)::text`;
 
+/** Lo de la unidad base que el mostrador necesita: su símbolo y si se vende por peso o volumen (también por monto). */
+const DEL_ARTICULO = {
+  articuloId: articulos.id,
+  unidad: unidades.simbolo,
+  porPesoOVolumen: sql<boolean>`${unidades.magnitud} in ('masa', 'volumen')`,
+  manejaLotes: articulos.manejaLotes,
+};
+
 /** Los artículos de los productos activos que se venden, con su unidad base. */
 const articulosALaVenta = () =>
   transaccionEnCurso()
-    .selectDistinct({ articuloId: articulos.id, unidad: unidades.simbolo, manejaLotes: articulos.manejaLotes })
+    .selectDistinct(DEL_ARTICULO)
     .from(productos)
     .innerJoin(articulos, eq(articulos.id, productos.articuloId))
     .innerJoin(unidades, eq(unidades.id, articulos.unidadBaseId))
@@ -77,7 +85,7 @@ export async function existenciasDeArticulos(
 ): Promise<ArticuloDelMostradorDto[]> {
   if (articuloIds.length === 0) return [];
   const filas = await transaccionEnCurso()
-    .select({ articuloId: articulos.id, unidad: unidades.simbolo, manejaLotes: articulos.manejaLotes })
+    .select(DEL_ARTICULO)
     .from(articulos)
     .innerJoin(unidades, eq(unidades.id, articulos.unidadBaseId))
     .where(inArray(articulos.id, [...articuloIds]));

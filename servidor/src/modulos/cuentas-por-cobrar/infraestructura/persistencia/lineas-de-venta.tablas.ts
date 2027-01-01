@@ -34,6 +34,7 @@ export type ColumnasDeLinea = Cols<
   | 'articuloId'
   | 'cantidad'
   | 'precioUnitario'
+  | 'importePorMonto'
   | 'descuento'
   | 'total'
   | 'descuentoDadoPor'
@@ -85,18 +86,29 @@ const checksDeCopias = (t: T) => [
   check('lineas_de_venta_estado_de_descarga_valido', sql`${t.estadoDeDescarga} in (${lista(ESTADOS_DE_DESCARGA)})`),
 ];
 
+/** El importe antes del descuento: cantidad por precio, salvo el que fijó una venta por monto. */
+const brutoDeLaLinea = (t: T) => sql`coalesce(${t.importePorMonto}, round(${t.cantidad} * ${t.precioUnitario}, 2))`;
+
+/**
+ * El importe por monto solo se aparta del de cantidad por precio en lo que vale media diezmilésima de la unidad: la
+ * cantidad es la más cercana a ese importe.
+ */
+const checkDelImportePorMonto = (t: T) =>
+  check(
+    'lineas_de_venta_importe_por_monto_valido',
+    sql`${t.importePorMonto} is null or (${t.lineaDeComboId} is null
+      and abs(${t.cantidad} * ${t.precioUnitario} - ${t.importePorMonto}) <= ${t.precioUnitario} * 0.00005)`,
+  );
+
 /** El importe de la línea; en un componente de combo, `total` es su parte del combo y el precio es informativo (§4.3). */
 const checksDeImportes = (t: T) => [
   check('lineas_de_venta_cantidad_positiva', sql`${t.cantidad} > 0`),
   check('lineas_de_venta_precio_no_negativo', sql`${t.precioUnitario} >= 0`),
   check('lineas_de_venta_total_positivo', sql`${t.total} > 0`),
-  check(
-    'lineas_de_venta_descuento_acotado',
-    sql`${t.descuento} >= 0 and ${t.descuento} <= round(${t.cantidad} * ${t.precioUnitario}, 2)`,
-  ),
+  check('lineas_de_venta_descuento_acotado', sql`${t.descuento} >= 0 and ${t.descuento} <= ${brutoDeLaLinea(t)}`),
   check(
     'lineas_de_venta_total_cuadra',
-    sql`${t.lineaDeComboId} is not null or ${t.total} = round(${t.cantidad} * ${t.precioUnitario}, 2) - ${t.descuento}`,
+    sql`${t.lineaDeComboId} is not null or ${t.total} = ${brutoDeLaLinea(t)} - ${t.descuento}`,
   ),
   check('lineas_de_venta_descuento_con_autor', sql`${t.descuento} = 0 or ${t.descuentoDadoPor} is not null`),
 ];
@@ -146,6 +158,8 @@ export const lineasDeVenta = esquemaCuentasPorCobrar.table(
     articuloId: uuid(),
     cantidad: numeric({ precision: 14, scale: 4 }).notNull(),
     precioUnitario: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** Venta por monto: el importe pedido cuando cantidad por precio no lo da al centavo. */
+    importePorMonto: numeric({ precision: 14, scale: 2 }),
     descuento: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     total: numeric({ precision: 14, scale: 2 }).notNull(),
     descuentoDadoPor: uuid().references(() => usuarios.id),
@@ -167,6 +181,7 @@ export const lineasDeVenta = esquemaCuentasPorCobrar.table(
     ...unicosEIndices(t),
     ...checksDeCopias(t),
     ...checksDeImportes(t),
+    checkDelImportePorMonto(t),
     ...checksDePrecioEscrito(t),
     politicaPorEmpresa(),
     politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', SI_SE_VE_SU_VENTA),

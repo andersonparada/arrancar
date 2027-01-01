@@ -16,6 +16,7 @@ import {
 } from './edicion-de-venta';
 import type { CambioDeLotes } from './lotes-de-la-linea';
 import type { Preparado } from './opciones-de-venta';
+import { ponerMonto, type ModoDelMonto, type OfertaPorMonto } from './venta-por-monto';
 import type { Preguntar } from './usar-pregunta-de-opciones';
 
 /** El producto como entra al carrito: con su precio normal y, si es combo, sin poder cambiarlo. */
@@ -62,6 +63,8 @@ export function usarCarrito(preguntar?: Preguntar) {
     problema,
     unidades,
     ...sumadorDe(lineas, preguntar),
+    porMonto: (oferta: OfertaPorMonto, monto: number, modo: ModoDelMonto) =>
+      (lineas.value = ponerMonto(lineas.value, oferta, { monto, modo })),
     cambiarPrecio: (productoId: string, precio: string) =>
       (lineas.value = ponerPrecio(lineas.value, productoId, precio)),
     cambiarCantidad: (productoId: string, cantidad: string) =>

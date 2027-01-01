@@ -2,6 +2,7 @@
  * El menú del día en el mostrador, sin Vue: qué precio lleva cada producto, qué se ve al elegir un menú y qué avisar del
  * cupo. El precio lo pone siempre el servidor; aquí solo se muestra y se dice de qué menú sale.
  */
+import { conCantidadDelMonto } from './cantidad-del-monto';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { MenuDelMostrador, ProductoDelMostrador } from '../servicios/mostrador.api';
 import type { LineaDelCarrito } from './edicion-de-venta';
@@ -81,10 +82,8 @@ function sigueVigente(linea: LineaDelCarrito, menus: readonly MenuDelMostrador[]
   return !!renglon && aCentavos(renglon.precio) === linea.precioEnCentavos;
 }
 
-const conPrecio = (linea: LineaDelCarrito, precio: string | undefined): LineaDelCarrito => ({
-  ...linea,
-  precioEnCentavos: aCentavos(precio ?? '') ?? linea.precioEnCentavos,
-});
+const conPrecio = (linea: LineaDelCarrito, precio: string | undefined): LineaDelCarrito =>
+  conCantidadDelMonto({ ...linea, precioEnCentavos: aCentavos(precio ?? '') ?? linea.precioEnCentavos });
 
 /** La línea con el precio y el menú de hoy; si no está en ninguno, con el precio del producto. */
 function alDia(
