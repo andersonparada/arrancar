@@ -10,6 +10,8 @@ import { pagosDeEnero, type MesDeLaOficina, type PlanDeLaOficina } from './plan.
 const BANCOS_DE_A = [6_979_266, 7_760_032, 8_540_798, 9_321_564];
 const BANCOS_DE_B = [2_500_000, 3_300_000];
 export const BANCO_FINAL_DE_C = 3_310_000;
+/** El 5 % de las ventas de un mes. */
+export const IMPUESTO_DE_C = 90_000;
 
 export const SALDOS_DE_A = {
   clientes: 4_480_000,
