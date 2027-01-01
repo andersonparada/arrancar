@@ -9,6 +9,7 @@ import { PIDE_MOTIVO_PARA_APROBAR } from './textos-de-ajuste';
 import { usarCorreccionDeSoporte } from './usar-correccion-de-soporte';
 import type { AccionDeLinea } from './soporte-mientras-espera';
 import { usarAnotacionDeFactura, usarSinFactura } from './usar-factura-del-faltante';
+import { usarRecalculoDeMerma } from './usar-recalculo-de-merma';
 import { usarSoporteEnEspera } from './usar-soporte-en-espera';
 import { usarSoportePosterior } from './usar-soporte-posterior';
 import { usarSoportesDeAjuste } from './usar-soportes-de-ajuste';
@@ -117,6 +118,7 @@ export function usarFichaDeAjuste(ajusteId: string) {
     ...usarAprobacion(ajusteId, datos),
     ...usarCierresDelAjuste(ajusteId, datos),
     soportes: usarSoportesDeAjuste(datos),
+    merma: usarRecalculoDeMerma(ajusteId, datos),
     ...usarVentanasDelSoporte(datos),
   };
 }

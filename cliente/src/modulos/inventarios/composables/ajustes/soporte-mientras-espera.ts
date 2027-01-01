@@ -35,11 +35,14 @@ export const esperaDe = (linea: LineaDeAjuste, modo: EdicionEnEspera['modo']): E
   archivo: null,
 });
 
-export const opcionesDeCausaDeFaltante = () =>
-  CAUSAS_DE_FALTANTE.map((causa) => ({
-    valor: causa as string | null,
-    texto: ETIQUETAS_DE_CAUSA_DE_AJUSTE[causa],
-  })).sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+/** La merma normal solo se ofrece en la línea que ya lo es: se puede pasar a faltante, nunca al revés. */
+export const opcionesDeCausaDeFaltante = (linea?: Pick<LineaDeAjuste, 'causa'> | null) =>
+  [...CAUSAS_DE_FALTANTE, ...(linea?.causa === 'merma_normal' ? (['merma_normal'] as const) : [])]
+    .map((causa) => ({
+      valor: causa as string | null,
+      texto: ETIQUETAS_DE_CAUSA_DE_AJUSTE[causa],
+    }))
+    .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
 
 export function erroresEnEspera({ causa, fecha, numero, archivo }: EdicionEnEspera): Record<string, string> {
   const errores: Record<string, string> = {};

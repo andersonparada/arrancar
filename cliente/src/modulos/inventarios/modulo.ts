@@ -4,6 +4,7 @@ import { ENTRADAS_DE_ADMINISTRACION, RUTAS_DE_ADMINISTRACION } from './administr
 import { ENTRADAS_DE_CATALOGOS, RUTAS_DE_CATALOGOS } from './catalogos-del-modulo';
 import { entradasDeCierres, rutasDeCierres } from './cierres-del-modulo';
 import { entradasDeMenuDeDeterioros, rutasDeDeterioros } from './deterioros';
+import { entradasDeMenuDeMermas, rutasDeMermas } from './mermas';
 import { ENTRADAS_DE_OPERACION, RUTAS_DE_OPERACION } from './operacion-del-modulo';
 import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 import { rutasDeAjustes } from './rutas-de-ajustes';
@@ -27,6 +28,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
     ...rutasDeConteos,
 
     ...rutasDeDeterioros,
+    ...rutasDeMermas,
     ...RUTAS_DE_ADMINISTRACION,
     ...RUTAS_DE_REPORTES,
     // generador: rutas
@@ -47,6 +49,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
         entradaDeMenuDeConteos,
 
         ...entradasDeMenuDeDeterioros,
+        ...entradasDeMenuDeMermas,
         ...ENTRADAS_DE_ADMINISTRACION,
         ...ENTRADAS_DE_REPORTES,
         // generador: menu

@@ -3,7 +3,8 @@ import type { SoporteYFacturaDeAjuste, SoporteYFacturaDeLinea } from './soporte-
 
 export type CausaDeFaltante = 'perecedero_o_vencimiento' | 'caso_fortuito' | 'robo_o_hurto' | 'sin_causa_exceptuada';
 export type CausaDeSobrante = 'sobrante' | 'error_de_registro';
-export type CausaDeAjuste = CausaDeFaltante | CausaDeSobrante;
+/** La merma normal la separa el sistema al cerrar un conteo: no se elige. */
+export type CausaDeAjuste = CausaDeFaltante | CausaDeSobrante | 'merma_normal';
 export type EstadoDeAjuste = 'por_aprobar' | 'aprobado' | 'rechazado' | 'anulado';
 
 /** Una línea de un ajuste. Sin `costos.ver`, `costoTotal` llega en `null`. */
@@ -26,7 +27,22 @@ export interface LineaDeAjuste extends SoporteYFacturaDeLinea {
   conSoporte: boolean | null;
   costoTotal: string | null;
   requiereFactura: boolean;
+  /** Merma normal de un perecedero; con soporte, ya hay acta. */
+  ivaPorConfirmar?: boolean;
   observacion: string | null;
+}
+
+/** Con qué se separó la merma normal de un artículo. */
+export interface CalculoDeMerma {
+  articuloId: string;
+  articuloNombre: string;
+  unidadNombre: string;
+  porcentaje: string;
+  conteoAnterior: { numero: number; fecha: string } | null;
+  vendido: string;
+  falto: string;
+  tope: string;
+  sinMermaPor: 'sin_conteo_anterior' | 'falta_dictamen' | 'ajuste_pendiente' | 'sin_ventas' | null;
 }
 
 export type OrigenDeAjuste = 'manual' | 'conteo' | 'venta_anulada' | 'produccion';
@@ -55,6 +71,7 @@ export interface Ajuste extends SoporteYFacturaDeAjuste {
   requiereFactura: boolean;
   /** Recomendaciones del servidor que no impidieron guardar. */
   avisos: string[];
+  mermas?: CalculoDeMerma[];
   lineas: LineaDeAjuste[];
 }
 
@@ -113,6 +130,11 @@ export class ApiAjustes {
   /** Aprobar mueve el inventario: crea el documento del ajuste. */
   aprobar(id: string, motivo?: string) {
     return this.http.crear<Ajuste>(`${RUTA}/${id}/aprobar`, motivo ? { motivo } : undefined);
+  }
+
+  /** Baja la merma a lo que hoy se permite; el resto queda como faltante. */
+  recalcularMerma(id: string) {
+    return this.http.crear<Ajuste>(`${RUTA}/${id}/recalcular-merma`);
   }
 
   rechazar(id: string, motivo: string) {

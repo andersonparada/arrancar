@@ -8,6 +8,7 @@ export const ETIQUETAS_DE_CAUSA_DE_AJUSTE: Record<CausaDeAjuste, string> = {
   caso_fortuito: 'Caso fortuito (incendio, inundación…)',
   robo_o_hurto: 'Robo o hurto',
   sin_causa_exceptuada: 'Otra pérdida, sin causa que la exceptúe',
+  merma_normal: 'Merma normal',
   sobrante: 'Sobrante',
   error_de_registro: 'Error de registro (una salida de más)',
 };

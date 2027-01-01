@@ -36,7 +36,7 @@ const ayuda = computed(() =>
         <CampoSelector
           v-model="edicion.causa"
           etiqueta="Causa"
-          :opciones="opcionesDeCausaDeFaltante()"
+          :opciones="opcionesDeCausaDeFaltante(edicion.linea)"
           requerido
           :ayuda="ayuda"
           :error="errores.causa"
