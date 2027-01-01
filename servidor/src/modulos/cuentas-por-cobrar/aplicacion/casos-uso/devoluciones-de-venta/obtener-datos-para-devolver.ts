@@ -20,6 +20,7 @@ import { ingredientesSinRepetir } from '../../apoyo/por-descargar/ingredientes-s
 import type { OrdenesDeProduccion } from '../../puertos/puertos-de-produccion.js';
 import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-venta.js';
 import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
+import { regularizacionDe } from '../../apoyo/devoluciones-de-venta/regularizacion.js';
 
 /** De la unidad base de la salida a la unidad vendida, por la proporción entre lo que salió y lo vendido. */
 function salidasEnUnidadVendida(linea: LineaVendida): DatosParaDevolverDto['lineas'][number]['salidas'] {
@@ -104,7 +105,7 @@ export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<
     const venta = await devolucionesDeVenta.leerVenta(ventaId);
     if (!venta) throw new RecursoNoEncontrado('La venta');
     const certificada = await ventaConCertificador(this.dependencias, operador, ventaId);
-    exigirDevolvible(venta, await ventas.estaRegularizada(ventaId), certificada !== null);
+    exigirDevolvible(venta, await regularizacionDe(ventas, ventaId), certificada !== null);
     const nota = certificada ? await notaPorCompletarDe(this.dependencias, venta.id) : null;
     const datos = await this.datosDe(operador, venta, nota);
     if (!certificada) return datos;

@@ -3,7 +3,12 @@ import type { MotivoDeVencido } from '../composables/lotes-vencidos';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { AnticipoSolicitado, ReciboDeCobro } from './tipos-de-cobros';
 import type { AnulacionPedida, DatosParaAnularVenta } from './tipos-de-anulacion-de-venta';
-import type { FacturaDeVenta, TiposDeFactura, VentaConFacturaPedida } from './tipos-de-venta-con-factura';
+import type {
+  FacturaDeVenta,
+  TiposDeFactura,
+  VentaConFacturaPedida,
+  VentaLigadaSinAcceso,
+} from './tipos-de-venta-con-factura';
 import type { ConsultaDeVentas, PaginaDeVentas } from './tipos-de-lista-de-ventas';
 import type { DestinoDeLaMercaderia, DocumentoDeInventarioDeVenta } from './tipos-de-mercaderia';
 
@@ -158,6 +163,8 @@ export interface NumeroDeTurno {
 }
 
 export interface Venta {
+  /** La factura con la que se ligó una venta anotada sin factura. */
+  facturaLigada?: { documentoId: string; serie: string | null; numero: string; fecha: string } | null;
   id: string;
   cajaId: string;
   turnoId: string | null;
@@ -219,7 +226,7 @@ export class ApiVentas {
   }
 
   registrarConFactura(venta: VentaConFacturaPedida) {
-    return this.http.crear<Venta>(`${RUTA}/con-factura`, venta);
+    return this.http.crear<Venta | VentaLigadaSinAcceso>(`${RUTA}/con-factura`, venta);
   }
 
   recibos(ventaId: string) {

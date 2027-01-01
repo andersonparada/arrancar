@@ -5,11 +5,17 @@ import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tabla
 import { devoluciones, devolucionesDeSaldo } from './devoluciones.tablas.js';
 import { diaDeGuatemala } from './saldos.sql.js';
 
-/** El día en que se quitó la última aplicación de esos orígenes; la trasladada a una factura no libera dinero. */
+/**
+ * El día en que se quitó la última aplicación de esos orígenes. La trasladada a una factura no libera dinero, ni la
+ * copia que se deshizo al anularla y devolvió su original, ni la copia vieja de algo que se volvió a trasladar
+ * (VCJ-9).
+ */
 function quitadas(tabla: SQL, origen: 'cobro_id' | 'abono_id', ids: string[]): SQL {
   return sql`select ${sql.raw(diaDeGuatemala('a.actualizado_en'))} as dia from ${tabla} a
     where ${inArray(sql`a.${sql.identifier(origen)}`, ids)}
-      and not a.vigente and not exists (select 1 from ${tabla} n where n.trasladada_de_id = a.id)`;
+      and not a.vigente and not exists (select 1 from ${tabla} n where n.trasladada_de_id = a.id and n.vigente)
+      and not exists (select 1 from ${tabla} o where o.id = a.trasladada_de_id and o.vigente)
+      and not exists (select 1 from ${tabla} h where h.trasladada_de_id = a.trasladada_de_id and h.vigente)`;
 }
 
 /** La seguridad por empresa (RLS) limita las filas. */

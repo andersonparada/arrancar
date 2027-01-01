@@ -1,3 +1,4 @@
+import { preguntaDe } from '@/modulos/core/utilidades/ventas-anotadas';
 import type { ErrorDeFila, ResultadoDeRegistro } from '../../servicios/dte-emitidos.api';
 import { COMO_CORREGIR } from '../../textos-de-la-bandeja';
 
@@ -6,11 +7,13 @@ export type FilaConError = { id: string; error: ErrorDeFila };
 
 const esDeError = (resultado: ResultadoDeRegistro): resultado is FilaConError => 'error' in resultado;
 
-/** Separa lo que se registró de lo que quedó pendiente con su error. */
+/** Separa lo registrado, lo que espera saber si es de una venta ya anotada y lo que quedó pendiente con su error. */
 export function separarResultados(resultados: readonly ResultadoDeRegistro[]) {
+  const pendientes = resultados.filter(esDeError);
   return {
     registradas: resultados.filter((resultado): resultado is FilaRegistrada => !esDeError(resultado)),
-    conError: resultados.filter(esDeError),
+    porContestar: pendientes.filter(({ error }) => preguntaDe(error) !== null),
+    conError: pendientes.filter(({ error }) => preguntaDe(error) === null),
   };
 }
 

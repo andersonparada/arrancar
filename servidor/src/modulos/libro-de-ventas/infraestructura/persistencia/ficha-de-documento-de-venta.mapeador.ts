@@ -90,6 +90,7 @@ function encabezadoDe(fila: FilaDeDocumento) {
     regimenIsrDeLaEmpresa: fila.regimenIsrDeLaEmpresa,
     facturaAnterior: facturaAnteriorDe(fila),
     deUnaVenta: fila.moduloDeOrigen !== null,
+    ligaVentas: fila.ligaVentas,
     moneda: fila.moneda,
     observaciones: fila.observaciones,
     totales: totalesDe(fila),

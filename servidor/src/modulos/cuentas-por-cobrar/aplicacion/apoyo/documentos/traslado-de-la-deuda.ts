@@ -1,6 +1,6 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { DocumentoDeVentaParaDestino } from '../../../../core/contratos/libro-de-ventas.contratos.js';
-import type { DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
+import { diaDeEntrada, type DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import { RegularizacionConCastigo } from '../../../dominio/errores.js';
 import {
   exigirCargosTrasladables,
@@ -14,12 +14,17 @@ import type { RepositorioDeDocumentos, TrasladosDeDeuda } from '../../puertos/pu
 export interface CargosPorTrasladar {
   cargos: DocumentoPorCobrar[];
   vencimiento: string;
+  /**
+   * Desde cuándo la factura cuenta en la cartera: su emisión o, si los comprobantes ya habían estado en otra factura
+   * anulada, el día en que ese tramo terminó; así los tramos nunca se enciman (VCJ-9).
+   */
+  entrada: string;
 }
 
 /**
  * Traslada la deuda de los comprobantes de control a la factura que los regulariza (§6.4): se revisa y bloquea antes
  * de guardarla (para que nazca con el vencimiento más antiguo) y se mueve después. Cada comprobante queda
- * `sustituido` desde la emisión de la factura, con su rastro en la auditoría, en la misma transacción.
+ * `sustituido` desde que la factura entra a la cartera, con su rastro en la auditoría, en la misma transacción.
  */
 export class TrasladoDeLaDeuda {
   constructor(
@@ -34,10 +39,13 @@ export class TrasladoDeLaDeuda {
   async preparar(documento: DocumentoDeVentaParaDestino): Promise<CargosPorTrasladar | null> {
     const pedidos = documento.sustituyeCargos ?? [];
     if (pedidos.length === 0) return null;
+    await this.dependencias.traslados.bloquearCobros(pedidos);
     const cargos = await this.dependencias.documentos.buscarVarios(pedidos);
     exigirCargosTrasladables(documento, { pedidos, cargos });
     if (await this.dependencias.traslados.tienenCastigos(pedidos)) throw new RegularizacionConCastigo();
-    return { cargos, vencimiento: vencimientoMasAntiguo(cargos) };
+    const fin = await this.dependencias.traslados.finDelUltimoTramo(pedidos);
+    const entrada = fin !== null && fin > documento.fechaEmision ? fin : documento.fechaEmision;
+    return { cargos, vencimiento: vencimientoMasAntiguo(cargos), entrada };
   }
 
   async trasladar({ cargos }: CargosPorTrasladar, factura: DocumentoPorCobrar): Promise<void> {
@@ -47,7 +55,7 @@ export class TrasladoDeLaDeuda {
     await this.dependencias.traslados.trasladar({
       cargoIds,
       destinoId: factura.id,
-      sustituidoEl: factura.fechaEmision,
+      sustituidoEl: diaDeEntrada(factura),
     });
   }
 

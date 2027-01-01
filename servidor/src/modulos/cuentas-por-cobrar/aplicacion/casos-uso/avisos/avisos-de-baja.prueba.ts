@@ -48,7 +48,7 @@ beforeEach(() => {
     guardia: guardiaDePrueba(unidadDeTrabajo),
     documentos,
     movimientos,
-    traslados: { sustituyeCargos: async () => false },
+    deshacer: { ejecutar: async () => {} },
     auditoria,
   });
   eliminar = new EliminarPorAviso({ guardia: guardiaDePrueba(unidadDeTrabajo), documentos });

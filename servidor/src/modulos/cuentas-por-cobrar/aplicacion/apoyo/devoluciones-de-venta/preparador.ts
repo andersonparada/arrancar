@@ -23,6 +23,7 @@ import {
   type RepartoDelDinero,
   type SituacionDelDinero,
 } from './reparto-del-dinero.js';
+import { regularizacionDe } from './regularizacion.js';
 
 /** Todo lo que se sabe de la devolución antes de escribir nada. */
 export interface PlanDeDevolucion {
@@ -129,7 +130,7 @@ export class PreparadorDeLaDevolucion {
     if (!venta) throw new RecursoNoEncontrado('La venta');
     const { delCertificador, clienteDelSaldo } = opciones;
     if (!delCertificador && venta.estadoFiscal === 'certificado') throw new NotaLaPideElSistema();
-    exigirDevolvible(venta, await ventas.estaRegularizada(ventaId), delCertificador);
+    exigirDevolvible(venta, await regularizacionDe(ventas, ventaId), delCertificador);
     // Solo llega si la venta no tiene cliente o su ficha es genérica.
     if (!clienteDelSaldo) return venta;
     return { ...venta, clienteId: clienteDelSaldo.id, nombreDelCliente: clienteDelSaldo.nombre };

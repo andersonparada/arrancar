@@ -8,7 +8,7 @@ import { hechosDelClienteSql } from './hechos-del-cliente.sql.js';
 
 /** Las tablas de `cuentas_por_cobrar` con índice que empieza por `(empresa_id, cliente_id)`. */
 const CON_INDICE_POR_CLIENTE = ['cobros', 'documentos', 'devoluciones'];
-const FILTROS_POR_CLIENTE = 12;
+const FILTROS_POR_CLIENTE = 13;
 
 describe('consulta del estado de cuenta', () => {
   it('filtra el cliente solo en tablas que tienen índice por cliente, en cada parte', () => {

@@ -153,6 +153,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
     actualizarSolo: ['fecha_de_anulacion', ...ANULACION, ...SELLO],
   },
   'cuentas_por_cobrar.regularizacion_ventas': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },
+  'cuentas_por_cobrar.sustituciones_anuladas': { sin: ['update', 'delete'] },
   'cuentas_por_cobrar.cruces_de_saldo': { sin: ['delete'], actualizarSolo: [...ANULACION, ...SELLO] },
   // Libro de ventas (§24.10-S3): el esquema completo; solo las dos tablas nuevas restringen algo.
   'libro_de_ventas.liquidaciones_de_documento': { sin: ['update', 'delete'] },

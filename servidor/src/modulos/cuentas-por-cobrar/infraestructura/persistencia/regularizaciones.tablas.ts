@@ -12,15 +12,15 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
-import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import { cajas } from './cajas.tablas.js';
 import { certificacionesFel } from './certificaciones-fel.tablas.js';
+import { documentos as documentosDeLibro } from '../../../libro-de-ventas/infraestructura/persistencia/documentos.tablas.js';
 import { columnasDeAnulacion, restriccionesDeAnulacion, type Cols } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 import { formasDeVenta } from './formas-de-venta.tablas.js';
+import { politicasDeLaRegularizacion, politicasDeSusVentas } from './politicas-de-regularizaciones.js';
 import { ventas } from './ventas.tablas.js';
 
 export const ORIGENES_DE_CERTIFICACION_DE_REGULARIZACION = ['regularizacion', 'venta_de_control'] as const;
@@ -33,6 +33,7 @@ type T = Cols<
   | 'formaId'
   | 'claseDeForma'
   | 'certificacionId'
+  | 'documentoDeLibroId'
   | 'origenDeCertificacion'
   | 'anioDeNumero'
   | 'numero'
@@ -61,6 +62,11 @@ const llaves = (t: T) => [
     columns: [t.certificacionId, t.empresaId, t.origenDeCertificacion],
     foreignColumns: [certificacionesFel.id, certificacionesFel.empresaId, certificacionesFel.origen],
   }),
+  foreignKey({
+    name: 'regularizaciones_documento_de_libro_fk',
+    columns: [t.documentoDeLibroId, t.empresaId],
+    foreignColumns: [documentosDeLibro.id, documentosDeLibro.empresaId],
+  }),
 ];
 
 const unicosEIndices = (t: T) => [
@@ -71,10 +77,21 @@ const unicosEIndices = (t: T) => [
   index('regularizaciones_fecha_idx').on(t.empresaId, t.fecha),
   index('regularizaciones_caja_idx').on(t.cajaId),
   index('regularizaciones_forma_idx').on(t.formaId),
+  index('regularizaciones_documento_de_libro_idx').on(t.documentoDeLibroId, t.empresaId),
+  uniqueIndex('regularizaciones_documento_de_libro_vigente_unico')
+    .on(t.documentoDeLibroId)
+    .where(sql`${t.estado} = 'vigente'`),
 ];
 
 const restricciones = (t: T) => [
   check('regularizaciones_forma_formal', sql`${t.claseDeForma} = 'formal'`),
+  // La de una factura hecha fuera y registrada en el libro no tiene certificación ni forma de venta.
+  check('regularizaciones_con_factura', sql`num_nonnulls(${t.certificacionId}, ${t.documentoDeLibroId}) >= 1`),
+  check(
+    'regularizaciones_certificacion_completa',
+    sql`num_nonnulls(${t.certificacionId}, ${t.origenDeCertificacion}) in (0, 2)`,
+  ),
+  check('regularizaciones_forma_completa', sql`num_nonnulls(${t.formaId}, ${t.claseDeForma}) in (0, 2)`),
   check('regularizaciones_estado_valido', sql`${t.estado} in ('vigente', 'anulada')`),
   check('regularizaciones_total_positivo', sql`${t.total} > 0`),
   check(
@@ -90,7 +107,7 @@ const restricciones = (t: T) => [
 
 /**
  * Una regularización (§3.7, §9.11, §25.17): el DTE formal que cubre una o varias ventas de control de **una sola caja**.
- * Nace con su certificación (transcrita o del certificador), que puede ser la de una venta de control con DTE externo
+ * Nace con su documento del Libro de ventas (VCJ-9) o con su certificación (transcrita o del certificador), que puede ser la de una venta de control con DTE externo
  * pero nunca la de una venta formal (el `origen` entra en la llave). La certificación y su origen no se actualizan.
  * Nunca se borra: se anula completa, con motivo. Que la suma de las ventas cuadre con el total lo cuida el dominio.
  */
@@ -104,12 +121,13 @@ export const regularizaciones = esquemaCuentasPorCobrar.table(
     numero: integer().notNull(),
     anioDeNumero: integer().notNull(),
     cajaId: uuid().notNull(),
-    formaId: uuid().notNull(),
-    claseDeForma: text().$type<'formal'>().notNull().default('formal'),
+    formaId: uuid(),
+    claseDeForma: text().$type<'formal'>().default('formal'),
     fecha: date().notNull(),
     total: numeric({ precision: 14, scale: 2 }).notNull(),
-    certificacionId: uuid().notNull(),
-    origenDeCertificacion: text().$type<OrigenDeCertificacionDeRegularizacion>().notNull().default('regularizacion'),
+    certificacionId: uuid(),
+    origenDeCertificacion: text().$type<OrigenDeCertificacionDeRegularizacion>().default('regularizacion'),
+    documentoDeLibroId: uuid(),
     estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
     fechaDeAnulacion: date(),
     ...columnasDeAnulacion(),
@@ -121,7 +139,7 @@ export const regularizaciones = esquemaCuentasPorCobrar.table(
     ...unicosEIndices(t),
     ...restricciones(t),
     politicaPorEmpresa(),
-    politicaPorAlcance(ALCANCE_DE_CAJAS, 'caja_id'),
+    ...politicasDeLaRegularizacion(),
   ],
 );
 
@@ -169,6 +187,6 @@ export const regularizacionVentas = esquemaCuentasPorCobrar.table(
     index('regularizacion_ventas_venta_idx').on(t.ventaId),
     check('regularizacion_ventas_monto_positivo', sql`${t.monto} > 0`),
     politicaPorEmpresa(),
-    politicaPorAlcance(ALCANCE_DE_CAJAS, 'caja_id'),
+    ...politicasDeSusVentas(),
   ],
 );

@@ -1,6 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
-import { saldoSql } from './saldos.sql.js';
+import { fueraDeUnTramoSustituido, saldoSql } from './saldos.sql.js';
 
 /** La factura salió de regularizar una venta de control que al corte ya no se contaba aparte. */
 const regularizoUnaVenta = (corte: SQL): SQL => sql`exists (
@@ -17,7 +17,7 @@ export function ventasPagadasAntesDe(fechaDeInicio: string): SQL {
   const corte = sql`(${fechaDeInicio}::date - 1)`;
   return sql`select count(*)::int as total from ${documentos}
     where ${documentos.clase} = 'cargo' and ${documentos.fechaEmision} <= ${corte}
-      and ${saldoSql(corte)} <= 0
+      and ${saldoSql(corte)} <= 0 and ${fueraDeUnTramoSustituido(corte)}
       and ((${documentos.origen} = 'venta_de_control' and (${documentos.estado} = 'vigente'
           or (${documentos.estado} = 'sustituido' and ${documentos.sustituidoEl} > ${corte})))
         or (${documentos.origen} in ('libro_de_ventas', 'sin_auxiliar') and ${documentos.estado} = 'vigente'

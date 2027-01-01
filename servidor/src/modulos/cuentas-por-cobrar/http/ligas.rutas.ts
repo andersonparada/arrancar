@@ -1,0 +1,37 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { proteger } from '../../core/compartido/http/guardias.js';
+import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { BuscarVentasPorLigar } from '../aplicacion/casos-uso/ligas/buscar-ventas-por-ligar.js';
+import type { ListarVentasDeLaFactura } from '../aplicacion/casos-uso/ligas/listar-ventas-de-la-factura.js';
+
+const etiquetas = ['Ventas y cobros'];
+const RUTA = '/cuentas-por-cobrar/ventas';
+
+const esquemaPorLigar = z.object({ clienteId: z.uuid().optional(), fecha: z.iso.date() });
+const esquemaDeLaFactura = z.object({ documentoId: z.uuid() });
+
+export interface CasosDeUsoDeLigas {
+  porLigar: BuscarVentasPorLigar;
+  deLaFactura: ListarVentasDeLaFactura;
+}
+
+/** Lo que se lee de las ventas ligadas con facturas: para elegirlas en «Venta con factura» y en la ficha (VCJ-9). */
+export function rutasDeLigas({ porLigar, deLaFactura }: CasosDeUsoDeLigas): FastifyPluginAsyncZod {
+  return async (app) => {
+    app.get(`${RUTA}/por-ligar`, {
+      schema: { tags: etiquetas, querystring: esquemaPorLigar },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.dte.transcribir' }),
+      handler: (solicitud) => {
+        const { clienteId = null, fecha } = solicitud.query;
+        const busqueda = { clienteId, fecha, totalCentavos: null, conLoDelDia: false };
+        return porLigar.ejecutar(operadorDe(solicitud), busqueda);
+      },
+    });
+    app.get(`${RUTA}/de-la-factura/:documentoId`, {
+      schema: { tags: etiquetas, params: esquemaDeLaFactura },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.ventas.ver' }),
+      handler: (solicitud) => deLaFactura.ejecutar(operadorDe(solicitud), solicitud.params.documentoId),
+    });
+  };
+}

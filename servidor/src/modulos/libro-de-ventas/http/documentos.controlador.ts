@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { ConsultarVentasPorLigar } from '../aplicacion/casos-uso/ligas/consultar-ventas-por-ligar.js';
 import type { AnularDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/anular-documento-de-venta.js';
 import type {
   ListarDocumentosDeVenta,
@@ -13,6 +14,7 @@ import type { RegistrarDocumentoDeVenta } from '../aplicacion/casos-uso/document
 import type {
   AnulacionDeDocumentoSolicitada,
   DocumentoSolicitado,
+  VentasPorLigarSolicitadas,
   FiltroDeDocumentosSolicitado,
   ParamsDeDocumento,
   ReflejoDeAnulacionSolicitado,
@@ -26,6 +28,7 @@ export interface CasosDeUsoDeDocumentos {
   eliminar: EliminarDocumentoDeVenta;
   reflejarAnulacion: ReflejarAnulacionDeLaSat;
   tiposDeFactura: ConsultarTiposDeFactura;
+  ventasPorLigar: ConsultarVentasPorLigar;
 }
 
 const PERMISO_DE_LIQUIDAR_SIN_DINERO = 'libro-de-ventas.documentos.liquidar-sin-dinero';
@@ -49,6 +52,9 @@ export class DocumentosControlador {
 
   tiposDeFactura = (solicitud: FastifyRequest<{ Querystring: { fecha: string } }>) =>
     this.casosDeUso.tiposDeFactura.ejecutar(operadorDe(solicitud), solicitud.query.fecha);
+
+  ventasPorLigar = (solicitud: FastifyRequest<{ Querystring: VentasPorLigarSolicitadas }>) =>
+    this.casosDeUso.ventasPorLigar.ejecutar(operadorDe(solicitud), solicitud.query);
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsDeDocumento }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.documentoId);

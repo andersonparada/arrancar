@@ -33,7 +33,7 @@ function validar(alcance: AlcanceDeRegistros, columnaDeLaTabla?: string): void {
 }
 
 /** Condición: alcance total del recurso o registro asignado al usuario en la empresa activa. */
-function condicionDeAlcance(alcance: AlcanceDeRegistros, columna: string): string {
+export function condicionDeAlcance(alcance: AlcanceDeRegistros, columna: string): string {
   return `${alcanceTotalDelRecurso(alcance.recurso)}
     or ${columna} in (
       select a.${alcance.columna} from ${alcance.tablaDeAccesos} a

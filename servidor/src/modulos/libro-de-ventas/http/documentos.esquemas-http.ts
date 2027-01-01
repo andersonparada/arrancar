@@ -42,6 +42,15 @@ const esquemaLiquidacion = z.object({
   motivo: textoOpcional(300),
 });
 
+/** La respuesta a «¿es de una venta ya anotada?»: de cuáles, o que es otra venta (VCJ-9). */
+export const camposDeLaLiga = {
+  ventasAnotadas: z.array(z.uuid()).min(1).max(50).nullish(),
+  esOtraVenta: z.boolean().optional(),
+  /** El mes del IVA y del ISR, si no es el de la emisión: cualquier día de ese mes. */
+  fechaDelImpuesto: z.iso.date().nullish(),
+  motivoDelImpuesto: textoOpcional(200),
+};
+
 /** La factura del sistema anterior que corrige una nota: número y fecha van juntos. */
 const esquemaFacturaAnterior = z
   .object({ serie: textoOpcional(40), numero: textoObligatorio(40), fecha: fechaObligatoria() })
@@ -84,7 +93,11 @@ export const esquemaDocumento = z.object({
   liquidacion: z.array(esquemaLiquidacion).max(MAXIMO_DE_LIQUIDACIONES).nullish(),
   /** Confirmación expresa de la factura especial de una persona jurídica (§24.10-L2). */
   confirmar: z.object({ motivo: z.string().trim().min(1, 'Campo obligatorio.').max(300) }).nullish(),
+  ...camposDeLaLiga,
 });
+
+export const esquemaVentasPorLigar = z.object({ clienteId: z.uuid().optional(), fecha: z.iso.date().optional() });
+export type VentasPorLigarSolicitadas = z.infer<typeof esquemaVentasPorLigar>;
 
 export const esquemaParamsDeDocumento = z.object({ documentoId: z.uuid() });
 

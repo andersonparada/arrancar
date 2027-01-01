@@ -5,6 +5,7 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { exigirAnulable, fechaDeAnulacionValida, motivoDeAnulacionValido } from '../../../dominio/baja-de-documento.js';
+import { LigaNoValida, NO_SE_PUEDE_SOLTAR } from '../../../dominio/liga-con-ventas.js';
 import type { AnulacionDeDocumentoDeVentaDto, DocumentoDeVentaFichaDto } from '../../dto/documento-de-venta.dto.js';
 import { AnulacionNoConfirmadaPorLaSat, DestinoActivoParaReflejar } from '../../errores.js';
 import type {
@@ -55,7 +56,7 @@ export class ReflejarAnulacionDeLaSat {
 
   /**
    * @throws RecursoNoEncontrado, DocumentoYaAnulado, DocumentoConNotasVigentes, DestinoActivoParaReflejar,
-   *   AnulacionNoConfirmadaPorLaSat, MotivoDeAnulacionInvalido, FechaDeAnulacionInvalida, PeriodoDeclarado.
+   *   AnulacionNoConfirmadaPorLaSat, MotivoDeAnulacionInvalido, FechaDeAnulacionInvalida, PeriodoDeclarado, LigaNoValida.
    */
   async ejecutar(
     operador: Operador,
@@ -100,12 +101,14 @@ export class ReflejarAnulacionDeLaSat {
     return contrapartida;
   }
 
-  /** El documento bloqueado, anulable y con su destino desactivado. */
+  /** El documento bloqueado, anulable, con su destino desactivado y sin ventas ligadas que soltar allí. */
   private async cargar(operador: Operador, documentoId: string): Promise<DocumentoGuardadoDeVenta> {
     const guardado = await this.dependencias.repositorio.buscar(documentoId, true);
     if (!guardado) throw new RecursoNoEncontrado('El documento');
     exigirAnulable(guardado.hechos);
     await this.exigirDestinoDesactivado(operador, guardado.ficha);
+    // Con el destino apagado nadie soltaría la liga: la venta quedaría atada a una factura anulada.
+    if (guardado.hechos.ligaVentas) throw new LigaNoValida(NO_SE_PUEDE_SOLTAR);
     return guardado;
   }
 

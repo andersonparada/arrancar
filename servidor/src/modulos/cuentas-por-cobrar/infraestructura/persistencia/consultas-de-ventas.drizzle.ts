@@ -13,6 +13,7 @@ import { devueltoDe, listarVentas } from './lista-de-ventas.consulta.js';
 import { leerPagosDeLaVenta } from './pagos-de-la-venta.drizzle.js';
 import { simbolosDeLoPesado } from './unidades-de-las-lineas.consulta.js';
 import { ventas } from './ventas.tablas.js';
+import { facturaLigadaDe } from './factura-ligada.consulta.js';
 
 type Fila = typeof ventas.$inferSelect;
 
@@ -118,6 +119,7 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas, ListaDeVenta
       ...cabecera(venta, vendedor),
       ...(await devolucionesDeLaFicha(ventaId)),
       factura: venta.certificacionId ? await facturaDeLaVenta(venta.certificacionId) : null,
+      facturaLigada: venta.clase === 'control' ? await facturaLigadaDe(ventaId) : null,
       ...(venta.estadoFiscal === 'por_certificar' && venta.estado === 'vigente'
         ? { pendienteDeCertificar: true as const }
         : {}),

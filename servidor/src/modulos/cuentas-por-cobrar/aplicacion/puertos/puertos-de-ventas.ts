@@ -166,6 +166,8 @@ export interface RepositorioDeVentas {
   cerrarDescargas(ventaId: string): Promise<void>;
   /** Si la venta ya forma parte de una regularización vigente. */
   estaRegularizada(ventaId: string): Promise<boolean>;
+  /** «A-123»: la factura del libro ligada con la venta; nulo si no tiene. */
+  facturaQueLaCubre(ventaId: string): Promise<string | null>;
   estaRechazadaPorLaSat(ventaId: string): Promise<boolean>;
 }
 

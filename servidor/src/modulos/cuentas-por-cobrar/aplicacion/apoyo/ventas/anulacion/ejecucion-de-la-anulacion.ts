@@ -72,7 +72,8 @@ export async function bloquearVentaPorAnular(
   if (!venta) throw new RecursoNoEncontrado('La venta');
   revisar(venta);
   if (await ventas.estaRegularizada(venta.id)) {
-    throw new VentaRegularizada('Anule primero la regularización de esta venta.');
+    const factura = await ventas.facturaQueLaCubre(venta.id);
+    throw new VentaRegularizada(`Anule primero la factura ${factura ?? 'que la cubre'} en el Libro de ventas.`);
   }
   if (!admiteLaRechazada && (await ventas.estaRechazadaPorLaSat(venta.id))) throw new FacturaRechazadaPorLaSat();
   exigirSinDevoluciones(await devolucionesDeVenta.vigentesDeLaVenta(venta.id));

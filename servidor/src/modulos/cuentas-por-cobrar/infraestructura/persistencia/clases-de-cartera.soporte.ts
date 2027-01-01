@@ -42,7 +42,10 @@ export async function factura(e: Escenario, { clienteId, total, fecha, vencimien
 }
 
 /** Una factura de la cartera nacida de su documento del Libro de ventas: la que es de clase formal. */
-export async function facturaDelLibro(e: Escenario, { clienteId, total, fecha }: Cargo): Promise<string> {
+export async function facturaDelLibro(
+  e: Escenario,
+  { clienteId, total, fecha, ingresadoEl }: Cargo & { ingresadoEl?: string | undefined },
+): Promise<string> {
   const numero = `SA-${siguiente()}`;
   const [documento] = await comoPropietario<{ id: string }>(
     `insert into libro_de_ventas.documentos
@@ -55,7 +58,7 @@ export async function facturaDelLibro(e: Escenario, { clienteId, total, fecha }:
     [e.empresaId, clienteId, numero, fecha, total],
   );
   const datos = { origen: 'libro_de_ventas' as const, documentoId: documento!.id, clienteId, numero, total };
-  const cargo = { ...datos, saldoAlInicio: null, fechaEmision: fecha, vencimiento: '2026-12-20' };
+  const cargo = { ...datos, saldoAlInicio: null, fechaEmision: fecha, vencimiento: '2026-12-20', ingresadoEl };
   return (await insertarDocumento(e, documentoDeCartera(e, cargo)))[0]!.id;
 }
 

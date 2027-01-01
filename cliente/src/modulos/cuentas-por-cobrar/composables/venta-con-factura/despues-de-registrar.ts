@@ -6,6 +6,8 @@ export interface FacturaRegistrada {
   cobrar?: RutaDeCobrarAhora | null;
   documento: string;
   avisos: string[];
+  /** Si no fue una venta nueva, lo que se dice en vez de «Venta registrada». */
+  titulo?: string;
 }
 
 export interface Salidas {

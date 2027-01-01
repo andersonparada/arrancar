@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import VentanaDeVentaAnotada from '@/modulos/core/componentes/ventas-anotadas/VentanaDeVentaAnotada.vue';
 import { Inbox } from 'lucide-vue-next';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { cantidadDeFiltrosDeLaBandeja, FILAS_POR_PAGINA } from '../../composables/bandeja/datos-de-la-bandeja';
@@ -123,7 +124,9 @@ const vacio = computed(() =>
       :resultado="registro.resultado.value"
       @cerrar="registro.cerrar"
       @registrar="registro.registrar"
+      @contestar="registro.contestar"
     />
+    <VentanaDeVentaAnotada :pregunta="registro.pregunta" encima />
     <VentanaDeDescarteDeDte
       v-model="descarte.motivo.value"
       :abierta="descarte.abierta.value"

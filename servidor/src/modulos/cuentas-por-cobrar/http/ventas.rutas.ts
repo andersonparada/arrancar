@@ -6,6 +6,7 @@ import {
   esquemaRegistrarVentaConCertificador,
 } from './ventas-con-certificador.esquemas-http.js';
 import { esquemaFechaDeTipos, esquemaRegistrarVentaConFactura } from './ventas-con-factura.esquemas-http.js';
+import { limiteDeRegistrosDeFacturas } from '../../core/compartido/composicion/limite-de-registros-de-facturas.js';
 import type { VentasControlador } from './ventas.controlador.js';
 import {
   esquemaAnularVenta,
@@ -41,9 +42,11 @@ function conFactura(app: Parameters<FastifyPluginAsyncZod>[0], controlador: Vent
     preHandler: permiso('crear'),
     handler: controlador.tiposDeFactura,
   });
+  const limite = limiteDeRegistrosDeFacturas(app);
   app.post(`${RUTA}/con-factura`, {
     schema: { tags: etiquetas, body: esquemaRegistrarVentaConFactura },
-    preHandler: permiso('crear'),
+    preHandler: [permiso('crear'), limite.contar],
+    onSend: limite.descontar,
     handler: controlador.registrarConFactura,
   });
 }

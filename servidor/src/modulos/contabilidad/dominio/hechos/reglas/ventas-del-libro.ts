@@ -12,6 +12,7 @@ import {
 import { lineaDeLaNota } from './cobros-lineas.js';
 import { glosaDe } from './glosas.js';
 import { rolDelDineroAlCertificar } from './ventas-dinero.js';
+import { planDeLaFacturaLigada } from './ventas-ligadas.js';
 import { planSinRegla, type Explicacion } from './ventas-sin-regla.js';
 
 export const RECURSO_DE_DOCUMENTOS_DE_VENTA = 'libro-de-ventas.documentos';
@@ -139,6 +140,7 @@ export class ReglaDeDocumentoDeVentaRegistrado implements ReglaDeHecho {
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<Registrado>(evento);
+    if (datos.regulariza) return planDeLaFacturaLigada(evento, datos, RECURSO_DE_DOCUMENTOS_DE_VENTA);
     const sinRegla = sinReglaDe(datos);
     if (sinRegla) return planSinRegla(evento, sinRegla);
     return {

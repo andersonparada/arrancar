@@ -16,6 +16,7 @@ import NotasDelDocumento from '../componentes/documentos/NotasDelDocumento.vue';
 import SeccionDeFicha from '../componentes/documentos/SeccionDeFicha.vue';
 import TotalesDelDocumento from '../componentes/documentos/TotalesDelDocumento.vue';
 import VentanaDeAnulacion from '../componentes/documentos/VentanaDeAnulacion.vue';
+import VentasQueCubre from '../componentes/documentos/VentasQueCubre.vue';
 import { usarCarteraEncendida } from '../composables/cartera-encendida';
 import { tomarAvisosDelRegistro } from '../composables/documentos/avisos-del-registro';
 import {
@@ -29,6 +30,7 @@ import { detallesDeLiquidaciones, recibioDeContado } from '../composables/docume
 import { tituloDeDocumento } from '../composables/documentos/tipos-de-documento';
 import { usarBajaDeDocumento } from '../composables/documentos/usar-baja-de-documento';
 import { usarFichaDeDocumento } from '../composables/documentos/usar-ficha-de-documento';
+import { usarVentasCubiertas } from '../composables/documentos/usar-ventas-cubiertas';
 import { VENTANA_DE_DOCUMENTOS } from '../textos-de-documentos';
 
 /** La ficha de un documento de venta, con anular y eliminar. */
@@ -40,6 +42,7 @@ const conCartera = usarCarteraEncendida();
 // Si se llegó desde el registro, trae los avisos del servidor (se entregan una sola vez).
 const avisosDelRegistro = ref(tomarAvisosDelRegistro(props.documentoId));
 const { ficha, cargando, reemplazar } = usarFichaDeDocumento(() => props.documentoId);
+const cubiertas = usarVentasCubiertas(() => ficha.value);
 const baja = usarBajaDeDocumento(ficha, reemplazar, () => router.replace({ name: 'libro-de-ventas.documentos' }));
 const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-ventas.documentos' } };
 </script>
@@ -94,6 +97,9 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-ve
     /></SeccionDeFicha>
     <SeccionDeFicha v-if="ficha.liquidaciones.length" titulo="Cómo se liquidó">
       <DatosDelRegistro :detalles="detallesDeLiquidaciones(ficha)" />
+    </SeccionDeFicha>
+    <SeccionDeFicha v-if="cubiertas.visible.value" titulo="Ventas que cubre">
+      <VentasQueCubre :ventas="cubiertas.ventas.value" :faltan="cubiertas.faltan.value" />
     </SeccionDeFicha>
     <SeccionDeFicha v-if="ficha.notas.length" titulo="Notas que la corrigen">
       <NotasDelDocumento :notas="ficha.notas" />

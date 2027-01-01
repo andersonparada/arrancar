@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import FaltaContestar from './FaltaContestar.vue';
 import { CircleAlert, CircleCheck, OctagonX } from 'lucide-vue-next';
 import { textoDelCorte, type CorteDeTandas } from '../../composables/bandeja/registrar-por-tandas';
 import {
@@ -18,9 +19,11 @@ import {
 const props = defineProps<{
   titulos: ReadonlyMap<string, string>;
   registradas: FilaRegistrada[];
+  porContestar: FilaConError[];
   conError: FilaConError[];
   corte: CorteDeTandas | null;
 }>();
+const emit = defineEmits<{ contestar: [id: string] }>();
 const avisosAgrupados = computed(() => agruparAvisos(props.registradas, props.titulos));
 const titulosDe = (ids: readonly string[]): string => ids.map((id) => props.titulos.get(id) ?? id).join(', ');
 </script>
@@ -60,6 +63,12 @@ const titulosDe = (ids: readonly string[]): string => ids.map((id) => props.titu
         <p class="mt-1 wrap-break-word">{{ titulosDe(corte.sinConfirmar) }}</p>
       </details>
     </div>
+    <FaltaContestar
+      v-if="porContestar.length"
+      :titulos="titulos"
+      :filas="porContestar"
+      @contestar="(id) => emit('contestar', id)"
+    />
     <template v-if="conError.length">
       <p class="flex items-center gap-2 font-medium text-red-800 dark:text-red-300">
         <CircleAlert class="size-5 shrink-0" aria-hidden="true" />

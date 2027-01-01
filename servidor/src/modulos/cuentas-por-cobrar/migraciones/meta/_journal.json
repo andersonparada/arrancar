@@ -610,6 +610,48 @@
       "when": 1798775842474,
       "tag": "0086_cxc_usa_turnos",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798789286451,
+      "tag": "0087_vcj9_liga_de_la_factura",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1798789291049,
+      "tag": "0088_vcj9_ver_con_la_venta",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798789295327,
+      "tag": "0089_vcj9_funciones_de_la_liga",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1798795196714,
+      "tag": "0090_vcj9_ventas_del_cliente",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1798796406990,
+      "tag": "0091_vcj9_tramos_y_busqueda",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1798796410034,
+      "tag": "0092_vcj9_funciones_corregidas",
+      "breakpoints": true
     }
   ]
 }

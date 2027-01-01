@@ -14,6 +14,22 @@ export interface FacturaEscrita {
   total: string;
   /** Confirma un tipo que no es el del régimen del mes: así dice la factura. */
   tipoConfirmado?: boolean;
+  /** «Sí, es de estas ventas ya anotadas»: la factura las cubre y no se crea otra venta. */
+  ventasAnotadas?: string[] | null;
+  /** «No, es otra venta». */
+  esOtraVenta?: boolean;
+  /** El mes del IVA y del ISR de lo ya anotado, y su porqué. */
+  fechaDelImpuesto?: string | null;
+  motivoDelImpuesto?: string | null;
+}
+
+/** Lo único que se responde al ligar una venta que quien factura no puede abrir (la de otra caja). */
+export interface VentaLigadaSinAcceso {
+  id: string;
+  numero: string;
+  documentoDeLibroId: string;
+  sinAcceso: true;
+  avisos: string[];
 }
 
 /** La venta de lo que ampara esa factura: cliente, líneas con su precio, condición y pagos. */

@@ -34,6 +34,7 @@ import { RetencionesDeLasBajas } from '../aplicacion/casos-uso/retenciones/reten
 import { DatosFiscalesDeClienteEnMemoria } from './dobles-de-datos-fiscales-de-cliente.js';
 import { RepositorioDeDteEmitidosEnMemoria } from './dobles-de-la-bandeja.soporte.js';
 import { RepositorioDeDocumentosDeVentaEnMemoria } from './dobles-de-documentos-de-venta.soporte.js';
+import { VentasAnotadasEnMemoria } from './ventas-anotadas.soporte.js';
 import { BancosEnMemoria, RepositorioDeLiquidacionesEnMemoria } from './dobles-de-liquidaciones.soporte.js';
 import {
   ConfiguracionDeRetencionesEnMemoria,
@@ -86,6 +87,7 @@ export function armarEscenarioDeVentas() {
     liquidaciones: new RepositorioDeLiquidacionesEnMemoria(),
     bancos: new BancosEnMemoria(),
     calendario: new FuenteDeLunesAViernes(),
+    ventasAnotadas: new VentasAnotadasEnMemoria(),
     retencionesAlRegistrar: new RetencionesAlRegistrar({
       datosFiscales,
       configuracionDeRetenciones: new ConfiguracionDeRetencionesEnMemoria(),

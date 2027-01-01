@@ -9992,7 +9992,7 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 **Pendiente**
 
 - Commits 4 (Libro de ventas), 5 (depósitos, salidas y ajustes) y 6 (saldo de Clientes en apertura y cierre). Hasta el 4, el ingreso de la venta con factura y los documentos del Libro quedan «con error», y Clientes muestra los cobros sin su cargo. No asentar a mano esas ventas si el commit 4 va antes del primer cierre.
-- En régimen general, «IVA pendiente» (regla 4): **hecho** en CARN-C (2027-01-01); la venta sin factura asienta su ingreso y su IVA pendiente. Falta regularizarla al facturar (VCJ-9).
+- En régimen general, «IVA pendiente» (regla 4): **hecho** en CARN-C (2027-01-01); la venta sin factura asienta su ingreso y su IVA pendiente. Al facturarla después se liga (VCJ-9, hecho el 2027-01-01).
 - Cobro por banco sin cuenta identificada: el contador enlaza su cuenta a una de tránsito y, si luego anota la nota en Bancos, usa un concepto que apunte a ella. Lo define `contador-guatemala`.
 - La partida a mano de un movimiento sin regla no se reversa sola si después se anula. Al anular una venta o un recibo cuya alta no tiene regla, la anulación queda «con error» (`sin_regla_contable`) y pide reversarla; se marca como resuelta.
 - Una anulación que ya deshizo algo (lo aplicado de un recibo) sigue esperando al alta del mismo origen que aún no se contabiliza.
@@ -10069,7 +10069,7 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 **Anotado, no programado**
 
 - **El primer cierre sale correcto si:** las ventas sin factura en régimen general tienen la cuenta 2.1.30 y su enlace
-  (y las que se facturaron después llevan su salida manual); el tipo de persona está declarado; el efectivo se contó el primer día y no antes del inicio; los enlaces están
+  (las facturadas después se ligan; salida manual solo para lo que no se puede ligar); el tipo de persona está declarado; el efectivo se contó el primer día y no antes del inicio; los enlaces están
   completos; el contador pasó la puente de apertura a capital, y no quedan hechos «con error». El cierre solo pide
   motivo, no bloquea: hay que leer las diferencias antes de cerrar.
 - **Venta sin caja anulada y devuelta por transferencia:** el efectivo sigue guardado para el módulo, pero la partida

@@ -56,6 +56,14 @@ function condiciones(filtro: FiltroDeDocumentosDeVenta): SQL | undefined {
   );
 }
 
+const hechosDe = (fila: typeof documentos.$inferSelect, cuentas: { notasVigentes: number; notasEnTotal: number }) => ({
+  anulado: fila.estado === 'anulado',
+  procesadoEnElDestino: fila.procesadoEnDestinoEn !== null,
+  deUnaVenta: fila.moduloDeOrigen !== null,
+  ligaVentas: fila.ligaVentas,
+  ...cuentas,
+});
+
 /** Lecturas de la lista de documentos; la seguridad por empresa (RLS) limita lo que se ve. */
 export class ConsultasDeDocumentosDeVentaDrizzle implements ConsultasDeDocumentosDeVenta {
   async listar(
@@ -72,15 +80,7 @@ export class ConsultasDeDocumentosDeVentaDrizzle implements ConsultasDeDocumento
       .orderBy(desc(documentos.periodo), desc(documentos.fechaEmision), desc(documentos.creadoEn))
       .limit(limite)
       .offset((pagina - 1) * limite);
-    const elementos = filas.map(({ fila, notasVigentes, notasEnTotal }) =>
-      listadoDe(fila, {
-        anulado: fila.estado === 'anulado',
-        procesadoEnElDestino: fila.procesadoEnDestinoEn !== null,
-        deUnaVenta: fila.moduloDeOrigen !== null,
-        notasVigentes,
-        notasEnTotal,
-      }),
-    );
+    const elementos = filas.map(({ fila, ...cuentas }) => listadoDe(fila, hechosDe(fila, cuentas)));
     return { elementos, total: totales?.total ?? 0, pagina, limite };
   }
 }

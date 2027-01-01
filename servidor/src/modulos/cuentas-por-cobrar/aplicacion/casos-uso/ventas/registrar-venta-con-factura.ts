@@ -3,7 +3,7 @@ import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.j
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import { lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
-import type { SolicitudDeVentaConFactura } from '../../dto/venta-con-factura.dto.js';
+import type { SolicitudDeVentaConFactura, VentaLigadaSinAcceso } from '../../dto/venta-con-factura.dto.js';
 import type { VentaDto } from '../../dto/venta.dto.js';
 import { ClaveDeIdempotenciaReutilizada, ClaveYaGuardada } from '../../errores-de-ventas.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
@@ -12,6 +12,7 @@ import { recibosDeLaVenta } from '../../apoyo/ventas/cartera-de-venta.js';
 import { ResolutorDeCondicion } from '../../apoyo/ventas/condiciones-de-la-venta.js';
 import type { DependenciasDeVentasConFactura } from '../../apoyo/ventas/con-factura/dependencias-de-ventas-con-factura.js';
 import { GuardarVentaConFactura } from '../../apoyo/ventas/con-factura/guardar-venta-con-factura.js';
+import { LigaDesdeLaVenta } from '../../apoyo/ventas/con-factura/liga-desde-la-venta.js';
 import {
   PrepararVentaConFactura,
   type PreparacionConFactura,
@@ -27,15 +28,18 @@ import { tienePermiso } from '../../tiene-permiso.js';
 
 export const PERMISO_TRANSCRIBIR = 'cuentas-por-cobrar.dte.transcribir';
 
+type Registrada = VentaDto | VentaLigadaSinAcceso;
+
 export class RegistrarVentaConFactura extends CasoDeUsoConFuncion<
   SolicitudDeVentaConFactura,
-  VentaDto,
+  Registrada,
   AsignacionesDelUsuario
 > {
   readonly requisito = segunLaOperacion('La venta con factura decide qué exige de caja, cartera y crédito (§24.3)');
 
   private readonly preparador: PrepararVentaConFactura;
   private readonly guardado: GuardarVentaConFactura;
+  private readonly liga: LigaDesdeLaVenta;
 
   constructor(private readonly dependencias: DependenciasDeVentasConFactura) {
     super(dependencias.guardia);
@@ -45,14 +49,16 @@ export class RegistrarVentaConFactura extends CasoDeUsoConFuncion<
       condiciones: new ResolutorDeCondicion(dependencias, new CreditoDeVenta(dependencias, autorizaciones)),
     });
     this.guardado = new GuardarVentaConFactura(dependencias, autorizaciones);
+    this.liga = new LigaDesdeLaVenta(dependencias);
   }
 
   /**
    * Registra la venta de una factura hecha en otro sistema: baja la existencia, la anota en el Libro de ventas con su
-   * cargo y deja el recibo de lo pagado, todo en una sola transacción.
+   * cargo y deja el recibo de lo pagado, todo en una sola transacción. Si la factura es de ventas ya anotadas solo se
+   * anota en el libro, ligada a ellas, y responde la primera (solo número e id si es de una caja ajena).
    * @throws SuperaccesoNoVende, AccesoDenegado, TotalDeFacturaNoCuadra, CobroSobreElNetoDeRetencion y las del libro.
    */
-  override async ejecutar(operador: Operador, solicitud: SolicitudDeVentaConFactura): Promise<VentaDto> {
+  override async ejecutar(operador: Operador, solicitud: SolicitudDeVentaConFactura): Promise<Registrada> {
     try {
       return await super.ejecutar(operador, solicitud);
     } catch (error) {
@@ -75,17 +81,25 @@ export class RegistrarVentaConFactura extends CasoDeUsoConFuncion<
     operador: Operador,
     factura: SolicitudDeVentaConFactura,
     asignaciones: AsignacionesDelUsuario,
-  ): Promise<VentaDto> {
+  ): Promise<Registrada> {
     const entrada = await this.autorizar(operador, factura, asignaciones);
     const hashDelContenido = hashDeVentaConFactura(factura);
     const previa = await this.ventaPrevia(entrada, hashDelContenido);
     if (previa) return previa;
     await this.dependencias.moduloDeFacturas.exigirActivo(operador);
+    if (factura.ventasAnotadas?.length) return this.ligarConLoAnotado(operador, factura);
+    await this.liga.preguntar(operador, factura);
     const preparada = await this.preparador.preparar({ entrada, factura });
     await this.exigirInventarios(operador, preparada);
     const ventaId = randomUUID();
     const avisos = await this.guardado.guardar({ entrada, factura, preparada, ventaId, hashDelContenido });
     return { ...(await this.responder(ventaId)), avisos };
+  }
+
+  private async ligarConLoAnotado(operador: Operador, factura: SolicitudDeVentaConFactura): Promise<Registrada> {
+    const { visible, ...ligada } = await this.liga.ligar(operador, factura);
+    if (!visible) return { ...ligada, sinAcceso: true };
+    return { ...(await this.responder(ligada.id)), avisos: ligada.avisos };
   }
 
   private async autorizar(

@@ -9434,6 +9434,20 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fía con límite; el comprobante dice la unidad de lo vendido por peso, los nombres de unidad salen en plural y el
   rendimiento, igual en ficha y reporte. Sin migraciones ni permisos nuevos. Después: ligar la factura con la venta (D1),
   corrección de peso del lote (D2) y D3 a D6, en `docs/modulos/planes-2026-12-28/restos/CARNICERIA.md`.
+- 2027-01-01 — **VCJ-9-A (servidor de D1 y D4).** Al registrar una factura del Libro de ventas, en la bandeja de la SAT
+  y en «Venta con factura», el sistema pregunta si es de una venta ya anotada sin factura; con «sí» la liga (traslada la
+  deuda si era fiada, solo pasa el IVA pendiente a débito) y anular la factura lo deshace. El IVA y el ISR pueden ir a un
+  mes anterior de la entrega o con motivo. **Sin pantallas todavía (D1-g): no unir a `main` sin ellas**, y `seguridad`
+  debe aprobar antes las funciones nuevas. Decisiones y pendientes: `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
+- 2027-01-01 — **VCJ-9-B (pantallas de D1 y D4).** «¿Es la factura de la venta n.º X?» en el Libro de ventas, la bandeja
+  de la SAT y «Venta con factura»; elegir varias ventas, mes del impuesto, y cada ficha (venta y factura) dice a qué está
+  ligada. Se desliga anulando la factura. Salen los avisos provisionales de CARN-D y las guías que mandaban asentar a
+  mano. Antes de unir sigue faltando que `seguridad` apruebe las funciones de VCJ-9-A. Detalle:
+  `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
+- 2027-01-01 — **VCJ-9-B, correcciones de la revisión.** El aviso «Este cliente tiene N ventas sin factura» cuenta solo
+  las suyas que se pueden ligar (no las de mostrador sin cliente); la lista para elegir tiene tope de 100, primero las del
+  cliente. «No» en la ventana abierta desde el aviso solo la cierra: registrar sigue por su botón y su confirmación. La
+  función `ventas_por_ligar` cambió (migración 0090 de Ventas y cobros): entra en la revisión de `seguridad` pendiente.
 - **2027-01-01 · Producción PRO-PESO-A (servidor de «Corrección de peso del lote»).** Quien corta pide la corrección y
   otra persona la aprueba (lo propio, y lo del lote que uno anotó, solo el dueño o con «aprobar lo propio»). Inventarios
   registra un documento nuevo y recalcula como si se hubiera anotado bien; el costo total del lote no cambia. Con boleta
@@ -9442,3 +9456,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   revisión. Detalle en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md`, §16.1.
 - **2027-01-01 · Producción PRO-PESO-B (pantallas de «Corrección de peso del lote»).** Se pide desde la ficha del lote, otra persona la revisa y la aprueba o la rechaza, y se ve en la ficha, las listas y «Ajustes y faltantes»; quien corta no ve costos. Recorrido a 390 px, claro y oscuro, con la carnicería de ejemplo, y guía `docs/guias/corregir-el-peso-de-un-lote.md`. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md` §16.2.
 - **2027-01-01 · Producción PRO-PESO-C (pruebas de la corrección de peso donde toca dinero, y restos).** Mes cerrado, lote hijo, dañado, conteos, concurrencia, alcance, boleta, anulación y cambio de año probados por la API. Se corrigió que se pudiera anular un lote contado en una bodega que no se ve, y que la auditoría guardara avisos de conteos. Permiso propio para llevarse las correcciones a Excel, el kardex nombra el lote, y «Corregir el peso» avisa antes si hay que anular. La canal del dictamen da 44.73 (no 44.72) por un centavo de redondeo: falta que el contador lo confirme. Detalle en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md` §16.3.
+- 2027-01-01 — **VCJ-9-C, correcciones de seguridad y de datos.** Registrar una factura tiene límite de 30 intentos sin
+  guardar por minuto y usuario; de una caja que no se ve no se dice la condición, el motivo ni el monto del día; ligar,
+  anular y volver a ligar ya no cuenta dos veces la deuda. Detalle y pendientes:
+  `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.

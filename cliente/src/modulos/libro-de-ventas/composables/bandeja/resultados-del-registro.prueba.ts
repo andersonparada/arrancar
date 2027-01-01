@@ -20,6 +20,14 @@ describe('resultados del registro', () => {
     expect(textoDelError({ codigo: 'raro', mensaje: 'Algo pasó.' })).toBe('Algo pasó.');
   });
 
+  it('lo que espera respuesta sobre una venta ya anotada va aparte', () => {
+    const detalles = { ventas: [], mas: 0, delDia: null };
+    const pregunta = { id: 'd', error: { codigo: 'factura_de_venta_anotada', mensaje: '¿Es?', detalles } };
+    const { porContestar, conError } = separarResultados([...resultados, pregunta]);
+    expect(porContestar.map(({ id }) => id)).toEqual(['d']);
+    expect(conError.map(({ id }) => id)).toEqual(['b']);
+  });
+
   it('cuenta en singular y plural', () => {
     expect(textoDeRegistrados(1)).toBe('Se registró 1 documento.');
     expect(textoDeRegistrados(3)).toBe('Se registraron 3 documentos.');

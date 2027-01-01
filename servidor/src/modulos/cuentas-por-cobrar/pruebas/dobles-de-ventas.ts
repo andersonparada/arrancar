@@ -118,6 +118,10 @@ export class VentasEnMemoria implements RepositorioDeVentas, ConsultasDeVentas {
     return this.regularizadas.has(ventaId);
   }
 
+  async facturaQueLaCubre(ventaId: string): Promise<string | null> {
+    return this.regularizadas.has(ventaId) ? 'A-123' : null;
+  }
+
   async obtener(ventaId: string): Promise<VentaDto> {
     const venta = this.guardadas.find((v) => v.id === ventaId);
     if (!venta) throw new RecursoNoEncontrado('La venta');

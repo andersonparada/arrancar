@@ -28,7 +28,7 @@ const props = defineProps<{
   resultado: ResultadoDelRegistro | null;
 }>();
 const clientes = defineModel<EdicionPorNit>({ required: true });
-const emit = defineEmits<{ cerrar: []; registrar: [] }>();
+const emit = defineEmits<{ cerrar: []; registrar: []; contestar: [id: string] }>();
 const tandas = () => textoDeLasTandas(props.resumen.cantidad);
 </script>
 
@@ -38,8 +38,10 @@ const tandas = () => textoDeLasTandas(props.resumen.cantidad);
       v-if="resultado"
       :titulos="titulos"
       :registradas="resultado.registradas"
+      :por-contestar="resultado.porContestar"
       :con-error="resultado.conError"
       :corte="resultado.corte"
+      @contestar="(id) => emit('contestar', id)"
     />
     <div v-else class="space-y-4 text-sm">
       <p v-if="resumen.cantidad === 0" class="flex gap-2 text-amber-800 dark:text-amber-300" role="status">
