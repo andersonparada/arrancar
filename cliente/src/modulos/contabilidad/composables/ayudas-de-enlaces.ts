@@ -15,9 +15,31 @@ export const AYUDA_DE_ROL: Partial<Record<string, string | AyudaEnLista>> = {
     '«Con soporte» es el faltante con el número del acta o de la denuncia y su archivo. Qué es deducible lo confirma su contador.',
   costos_pasados_a_produccion:
     'La cuenta que resta del gasto de sueldos y gas lo que ya entró al costo de los productos. Confírmelo con su contador.',
-  costos_manuales_de_activos:
-    'La cuenta de donde sale cada costo escrito a mano: es la misma contra la que después se registra su pago. No use ' +
-    'una cuenta que ya cuadra otro módulo, como la de proveedores.',
+  costos_manuales_de_activos: {
+    entrada:
+      'La cuenta de donde sale cada costo escrito a mano: es la misma contra la que después se registra su pago. No use ' +
+      'una cuenta que ya cuadra otro módulo, como la de proveedores.',
+    puntos: [
+      {
+        caso: 'Costo de diciembre registrado en enero, con diciembre abierto',
+        que:
+          'si salió de una cuenta de gasto o de ingreso, la partida queda en enero contra «Ajustes de ejercicios ' +
+          'anteriores». Si los estados del año anterior ya se autorizaron, no haga otra partida. Si todavía no, su ' +
+          'contador puede hacer dos por el mismo monto: el 31 de diciembre, Debe la cuenta del activo y Haber la cuenta ' +
+          'de donde salió el costo; el 1 de enero, Debe «Ajustes de ejercicios anteriores» y Haber la cuenta del ' +
+          'activo. La cuenta del activo es «Construcciones en curso» si el bien aún no está en uso. A diciembre, la ' +
+          'contabilidad y el registro de activos diferirán en ese monto.',
+      },
+      {
+        caso: 'Costo del año anterior anulado en enero, con diciembre abierto',
+        que: 'las mismas dos partidas, al revés.',
+      },
+      {
+        caso: 'Declaración de impuestos',
+        que: 'estas partidas no la corrigen. Su contador revisa si hay que rectificarla.',
+      },
+    ],
+  },
 };
 
 /** Por `rol|llave`. */
@@ -47,9 +69,14 @@ const DE_PASO = new Set([
   'puente_compras_de_activos',
 ]);
 
+/** La corrección de un costo o una depreciación usa la cuenta de hoy: lo que haya en la anterior no se mueve solo. */
+const DEL_ACTIVO = new Set(['activo_fijo', 'depreciacion_acumulada', 'construcciones_en_curso']);
+
 /** Lo que conviene saber de la cuenta que se cambia o se quita de un rol (CT-ORI-m, H6 y H9). */
 export function avisoDeLaCuentaAnterior(rol: string, cuenta: { codigo: string; nombre: string }): string {
   const correcciones = ` Las correcciones de lo ya contabilizado pueden seguir usando la cuenta ${cuenta.codigo} ${cuenta.nombre}.`;
+  if (DEL_ACTIVO.has(rol))
+    return `${correcciones} Si la cuenta anterior tiene saldo de los activos que usaban este enlace, traslade esa parte a la nueva con una partida.`;
   if (!DE_PASO.has(rol)) return correcciones;
   return `${correcciones} Si la cuenta anterior tiene saldo pendiente, trasládelo a la nueva con una partida: el cierre podría dejar de avisarlo.`;
 }

@@ -1,3 +1,5 @@
+import type { ClaseDeProducto } from '../../dominio/productos.js';
+
 /** Un lote de varios productos como quedó guardado, antes de saber cuánto pesa cada cosa. */
 export interface LoteAnotado {
   ordenId: string;
@@ -24,6 +26,7 @@ export interface LoteAnotado {
     nombre: string;
     unidad: string;
     unidadId: string;
+    clase: ClaseDeProducto;
     buena: string;
     danada: string;
     enBase: string;

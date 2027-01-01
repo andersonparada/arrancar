@@ -23,6 +23,7 @@ export const esNumerica = ({ tipo }: ColumnaDeReporte): boolean => !['texto', 'f
 const ANCHOS: Record<string, string> = {
   receta: 'min-w-40 print:min-w-0',
   medida: 'min-w-40 print:min-w-0',
+  diferencia: 'min-w-36 print:min-w-0',
   resultado: 'whitespace-nowrap print:whitespace-normal',
 };
 

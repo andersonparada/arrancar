@@ -20,6 +20,9 @@ export interface Tolerancias {
   porcentaje: number | null;
 }
 
+/** Con lo que nace la configuración; el reporte juzga con ellas a quien dejó la suya vacía. */
+export const TOLERANCIAS_DE_FABRICA = { puntos: 3, porcentaje: 10 } as const;
+
 const enLibras = (peso: bigint) => (Number(peso) / 10_000).toLocaleString('es-GT', { maximumFractionDigits: 2 });
 
 /** 0.01 libras: cada renglón llega redondeado al pasarlo a la unidad base y a libras. */

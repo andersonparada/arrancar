@@ -4,7 +4,9 @@ import type { FilaDeReporte } from '../../servicios/reportes.api';
 
 export type Tono = 'rojo' | 'trigo' | 'campo' | 'tierra';
 
-const TONOS: Record<string, Tono> = { menos: 'rojo', perdido: 'rojo', un_poco_menos: 'trigo' };
+/** Rendir mucho más no es buena noticia hasta revisarlo: va de aviso, ni verde ni rojo. */
+const TONOS: Record<string, Tono> = { menos: 'rojo', perdido: 'rojo', un_poco_menos: 'trigo', mucho_mas: 'trigo' };
+export const AVISO_DE_MAS = 'Revise que lo que entró y lo que salió esté bien medido y anotado.';
 
 export const tonoDe = ({ semaforo }: FilaDeReporte): Tono =>
   semaforo ? (TONOS[String(semaforo)] ?? 'campo') : 'tierra';
@@ -27,6 +29,14 @@ export function normalDe(fila: FilaDeReporte): string | null {
   return enPeso(fila) ? `Lo normal: ${cifra(fila.normal)} %` : `Lo normal: ${cifra(fila.normal)}`;
 }
 
+/** «Usó 0.50 litros más por libra»; nulo si no hay diferencia que decir. */
+export function diferenciaDe({ diferencia }: FilaDeReporte): string | null {
+  const texto = typeof diferencia === 'string' && diferencia !== 'sin diferencia' ? diferencia : '';
+  return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : null;
+}
+
+export const avisoDe = ({ semaforo }: FilaDeReporte): string | null => (semaforo === 'mucho_mas' ? AVISO_DE_MAS : null);
+
 export const tituloDeFila = ({ lote, fecha }: FilaDeReporte): string =>
   `Lote ${lote} del ${formatearFecha(String(fecha))}`;
 
@@ -38,48 +48,91 @@ export interface AlertaDeLote {
 }
 
 export interface ResumenDeRendimiento {
-  tono: 'rojo' | 'campo' | 'tierra';
+  tono: Tono;
   titular: string;
   aclaraciones: string[];
   alertas: AlertaDeLote[];
+  /** Los que rindieron tanto de más que conviene revisarlos. */
+  revisar: AlertaDeLote[];
 }
 
 const alertaDe = (fila: FilaDeReporte): AlertaDeLote => ({
   ordenId: String(fila.ordenId),
   titulo: tituloDeFila(fila),
   receta: String(fila.receta),
-  texto: [rindioDe(fila), normalDe(fila)].filter(Boolean).join('. '),
+  texto: [rindioDe(fila), normalDe(fila), diferenciaDe(fila)].filter(Boolean).join('. '),
 });
 
 const lotes = (cuantos: number, uno: string, varios: string): string[] =>
   cuantos ? [`${cuantos} ${cuantos === 1 ? uno : varios}`] : [];
 
-function titularDe(alertas: number, comparados: number, total: number): Pick<ResumenDeRendimiento, 'tono' | 'titular'> {
-  if (alertas) {
-    const verbo = alertas === 1 ? 'rindió' : 'rindieron';
-    const cuales = total === 1 ? 'El lote rindió' : `${alertas} de ${total} lotes ${verbo}`;
-    return { tono: 'rojo', titular: `${cuales} menos de lo normal` };
+const SIN_COMPARAR = 'lote no se puede comparar';
+const SIN_COMPARAR_VARIOS = 'lotes no se pueden comparar';
+
+/** Por qué no se juzga un lote: solo si la receta no lo dice hay que ir a anotarlo en ella. */
+const MOTIVOS: Record<string, [string, string]> = {
+  sin_normal: ['su receta no dice cuánto sale normalmente', 'su receta no dice cuánto sale normalmente'],
+  otra_medida: ['se midió de otra forma que su receta', 'se midieron de otra forma que su receta'],
+  sin_conversion: [
+    'a un artículo le falta la conversión de unidad (vea las notas)',
+    'a un artículo le falta la conversión de unidad (vea las notas)',
+  ],
+  sin_principal: ['no salió el producto principal con que se mide', 'no salió el producto principal con que se mide'],
+};
+
+const motivoDe = ({ sinJuicio }: FilaDeReporte): string => String(sinJuicio ?? 'sin_normal');
+
+function aclaracionesSinComparar(filas: FilaDeReporte[]): string[] {
+  return Object.entries(MOTIVOS).flatMap(([motivo, [uno, varios]]) => {
+    const cuantos = filas.filter((fila) => motivoDe(fila) === motivo).length;
+    return lotes(cuantos, `${SIN_COMPARAR}: ${uno}.`, `${SIN_COMPARAR_VARIOS}: ${varios}.`);
+  });
+}
+
+/** Cuántos rindieron menos, sobre los que se pueden comparar y no sobre todos. */
+function titularDeAlertas(alertas: number, comparados: number, total: number): string {
+  if (total === 1) return 'El lote rindió menos de lo normal';
+  if (comparados === 1) return 'El único lote que se puede comparar rindió menos de lo normal';
+  const verbo = alertas === 1 ? 'rindió' : 'rindieron';
+  return `${alertas} de ${comparados} lotes que se pueden comparar ${verbo} menos de lo normal`;
+}
+
+function titularSinAlertas(filas: FilaDeReporte[], comparados: number): string {
+  if (comparados) return 'Ningún lote rindió menos de lo normal';
+  if (filas.every((fila) => motivoDe(fila) === 'sin_normal')) {
+    return 'No hay con qué comparar: anote en la receta cuánto sale normalmente';
   }
-  if (comparados) return { tono: 'campo', titular: 'Ningún lote rindió menos de lo normal' };
-  return { tono: 'tierra', titular: 'No hay con qué comparar: anote en la receta cuánto sale normalmente' };
+  return 'Ningún lote se puede comparar con lo normal';
+}
+
+function tonoDelResumen(alertas: number, revisar: number, comparados: number): Tono {
+  if (alertas) return 'rojo';
+  if (revisar) return 'trigo';
+  return comparados ? 'campo' : 'tierra';
+}
+
+function aclaracionesDe(filas: FilaDeReporte[], titular: string): string[] {
+  const pocos = filas.filter((fila) => fila.semaforo === 'un_poco_menos').length;
+  const sin = titular.startsWith('No hay con qué') ? [] : filas.filter((fila) => !fila.semaforo);
+  const dentro = lotes(pocos, 'lote rindió un poco menos', 'lotes rindieron un poco menos');
+  return [
+    ...dentro.map((texto) => `${texto}, dentro de lo que se acepta sin preguntar.`),
+    ...aclaracionesSinComparar(sin),
+  ];
 }
 
 export function resumenDeRendimiento(filas: FilaDeReporte[]): ResumenDeRendimiento {
   const alertas = filas.filter(esAlerta);
-  const comparados = filas.filter((fila) => !!fila.semaforo);
-  const titular = titularDe(alertas.length, comparados.length, filas.length);
-  const pocos = comparados.filter((fila) => fila.semaforo === 'un_poco_menos').length;
-  const sin = titular.tono === 'tierra' ? 0 : filas.length - comparados.length;
+  const revisar = filas.filter((fila) => fila.semaforo === 'mucho_mas');
+  const comparados = filas.filter((fila) => !!fila.semaforo).length;
+  const titular = alertas.length
+    ? titularDeAlertas(alertas.length, comparados, filas.length)
+    : titularSinAlertas(filas, comparados);
   return {
-    ...titular,
-    aclaraciones: [
-      ...lotes(pocos, 'lote rindió un poco menos', 'lotes rindieron un poco menos').map(
-        (texto) => `${texto}, dentro de lo que su empresa acepta sin preguntar.`,
-      ),
-      ...lotes(sin, 'lote no se puede comparar', 'lotes no se pueden comparar').map(
-        (texto) => `${texto}: su receta no dice cuánto sale normalmente.`,
-      ),
-    ],
+    tono: tonoDelResumen(alertas.length, revisar.length, comparados),
+    titular,
+    aclaraciones: aclaracionesDe(filas, titular),
     alertas: alertas.map(alertaDe),
+    revisar: revisar.map(alertaDe),
   };
 }

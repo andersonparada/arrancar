@@ -48,9 +48,10 @@ function pesosDe(lote: LoteAnotado, medir: Medir): LoteRendido['pesos'] {
 }
 
 /** Lo normal solo se compara si el lote se mide como la receta: las dos en peso, o las dos por unidad. */
-function normalDe(lote: LoteAnotado, medir: Medir, enPeso: boolean): number | null {
+function normalDe(lote: LoteAnotado, medir: Medir, enPeso: boolean): Pick<LoteRendido, 'normal' | 'sinNormal'> {
+  if (lote.normal === null) return { normal: null, sinNormal: 'sin_normal' };
   const recetaEnPeso = [lote.materiaId, ...lote.enLaReceta].every((id) => medir(muestra(id)).libras !== null);
-  return lote.normal === null || recetaEnPeso !== enPeso ? null : Number(lote.normal);
+  return recetaEnPeso === enPeso ? { normal: Number(lote.normal) } : { normal: null, sinNormal: 'otra_medida' };
 }
 
 /** La muestra para pasar a la unidad de la receta un principal que se anotó en otra; nula si no hace falta. */
@@ -74,12 +75,12 @@ function salioDe({ principal, productos }: LoteAnotado, deUna: number | null): n
 }
 
 function productoRendido(producto: LoteAnotado['productos'][number], medir: Medir): ProductoRendido {
-  const { articuloId, nombre, unidad, costoCentavos, ventaCentavos } = producto;
+  const { articuloId, nombre, unidad, clase, costoCentavos, ventaCentavos } = producto;
   const enBase = aDiezmilesimas(producto.enBase);
   const [buena, danada] = [aDiezmilesimas(producto.buena), aDiezmilesimas(producto.danada)];
   const danadaEnBase = Math.round((enBase * danada) / (buena + danada));
   return {
-    ...{ articuloId, nombre, unidad, costoCentavos, ventaCentavos },
+    ...{ articuloId, nombre, unidad, clase, costoCentavos, ventaCentavos },
     ...{ buena: enBase - danadaEnBase, danada: danadaEnBase, libras: medir(salido(producto)).libras },
   };
 }
@@ -91,7 +92,7 @@ function rendido(lote: LoteAnotado, medir: Medir): LoteRendido {
     ...{ ordenId, numero, fecha, recetaId, receta, unidad, pesos },
     preparada: aDiezmilesimas(lote.preparada),
     principal: null,
-    normal: normalDe(lote, medir, pesos !== null),
+    ...normalDe(lote, medir, pesos !== null),
     productos: lote.productos.map((producto) => productoRendido(producto, medir)),
   };
 }

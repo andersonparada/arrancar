@@ -8,7 +8,7 @@ import {
   type PlanDeHecho,
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
-import { RECURSO_DE_MEJORAS_DE_ACTIVOS } from './activos-fijos-costos.js';
+import { origenDelRegistro, RECURSO_DE_MEJORAS_DE_ACTIVOS } from './activos-fijos-costos.js';
 import {
   contabilizaElCosto,
   exigirVersionDeCostos,
@@ -94,7 +94,7 @@ export class ReglaDeMejoraCapitalizada implements ReglaDeHecho {
           {
             fechaDelHecho: datos.fecha,
             glosa: glosaDe(datos.clase === 'mejora' ? 'Mejora de un activo fijo' : 'Costo posterior de un activo fijo'),
-            origen: { modulo: RECURSO_DE_MEJORAS_DE_ACTIVOS, documentoId: datos.mejoraId },
+            origen: origenDelRegistro(evento),
             lineas,
           },
         ]

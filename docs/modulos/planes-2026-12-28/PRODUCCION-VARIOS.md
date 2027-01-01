@@ -671,6 +671,7 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 | **PRO-8e** (**hecho**) | Pantallas de receta y «Hice un lote» y ficha (las plantillas salieron por el recorte del representante) | frontend | 390 px y modo oscuro; sin ver costos no hay precios |
 | **PRO-8F-A** (**hecho**) | Reporte de rendimiento y «Esperado contra real» con varios (costo y margen y estado de costo quedaron en 8a) | backend | Cuadra con el kardex; vista parcial de bodegas |
 | **PRO-8F-B** (**hecho**) | Pantalla del rendimiento: qué lote rindió menos, filtros, impresión, Excel y enlaces (§13.7) | frontend | 390 px, oscuro e impreso |
+| **PRO-8F-C** (**hecho**) | Criterio del experto sobre qué es normal, menos y más; restos del reporte (§13.8) | backend y frontend | Tolerancia vacía, en 0, menor que el piso y de fábrica; 390 px, oscuro e impreso |
 | **VENTA-MONTO** (**hecho**) | Cobrar por monto en el mostrador | frontend y backend | Q25 a 27.00 = 25.00; precio mayor de 100 |
 | **INV-MERMA** (**hecho**) | Merma normal al contar y su partida | backend y frontend | I; sin porcentaje, igual que hoy |
 | **PRO-8g** | Recorrido completo con cada módulo apagado | pruebas-qa | Un día de carnicería y uno de quesería |
@@ -778,6 +779,24 @@ Cotejo del contador, plan de datos y decisiones: `restos/INV-MERMA.md`.
 - **Visto en el navegador** (quesería de ejemplo, puertos 3197 y 5197, base `arrancar_nav_pro8f`, borrada): reporte a 390 px en claro y oscuro, a 1280 px y en PDF; ficha y enlaces; lote nuevo (incluido el faltante), documento de compra, ajuste, costo adicional, enlaces contables y una venta por monto.
 
 **Pendiente:** el Excel de recetas sigue sin las de varios; la merma de lo derramado antes de entrar al lote no tiene columna propia; en el ajuste y en la lista de entradas del costo adicional la unidad sale en singular («14.00 Libra», «100.00 Litro»).
+
+### 13.8 PRO-8F-C: cómo quedó (2026-12-31; **hecho**)
+
+Con el criterio del experto ganadero (`restos/PRO-8F.md`). Reemplaza, de §13.7, el 1 % y «vacío, cualquier diferencia cuenta».
+
+- **«Lo normal»:** hasta 1 punto en «% aprovechado» y hasta 3 % en materia por unidad (1 % si la empresa acepta menos de 3 %). Los valores de fábrica (3 puntos y 10 %) no cambian.
+- **Decisión que el dueño puede cambiar (se tomó con la recomendación del experto):** la tolerancia **vacía** quiere decir «no me pregunte al anotar», no «todo está mal». El reporte juzga con la de fábrica y lo dice en una nota. En **0** se es estricto, después del piso.
+- **Cifras exactas**, como al anotar el lote: 92.04 contra 95 es «un poco menos» aunque se lea «3.0 puntos menos».
+- **Etiquetas:** «Rindió menos de lo normal», «Rindió un poco menos», «Lo normal», «Rindió más de lo normal» y «Se perdió todo». La diferencia va con palabras, también en «% aprovechado» y en Excel («usó 0.58 litros más por libra», «6.0 puntos menos»).
+- **Más de lo normal** fuera de la tolerancia: color de aviso y «Revise que lo que entró y lo que salió esté bien medido y anotado.»
+- **Notas** con los nombres reales de los productos (los sobrantes en «% aprovechado»; el principal y los demás en lo que se mide por unidad).
+- **Tarjeta del lote:** «de eso, 20 libras dañadas». **Titular:** «1 de 4 lotes que se pueden comparar».
+- **De los restos:** sin veredicto dice por qué (la receta no lo dice, falta una conversión, se midió de otra forma o no salió el principal); la receta elegida sigue en el filtro sin lotes; totales de costo en el celular; la respuesta vieja de «Recibirla en la bodega» ya no gana.
+- **Visto en el navegador** (quesería de ejemplo, base `arrancar_nav_pro8fc`, borrada): 390 px en claro y oscuro, 1280 px y PDF.
+
+**Para después, solo anotado:** el % de los productos principales; avisar cuando lo normal de la receta ya no es ese; «24 de 30 lotes rindieron menos» junto al promedio.
+
+**Pendiente:** en papel la marca del resultado se parte en varias líneas.
 
 ### 14. Lo que falta responder
 

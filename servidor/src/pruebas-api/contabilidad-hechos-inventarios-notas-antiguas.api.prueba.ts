@@ -98,9 +98,11 @@ describe('la nota de crédito y lo que la sigue en bodega', () => {
     const devuelta = await compraConNota(fecha);
     const rebajada = await compraConNota(fecha);
 
-    const alDevolver = await cambiosDe(async () => ok(await devolver(h.e, { ...devuelta, cantidad: '2', dias: 3 })));
+    const alDevolver = await cambiosDe(async () =>
+      ok(await devolver(h.e, { ...devuelta, cantidad: '2', dias: diasDelEjercicio(3) })),
+    );
     const alRebajar = await cambiosDe(async () =>
-      ok(await rebajar(h.e, { lineaId: rebajada.lineaId, monto: '200.00' })),
+      ok(await rebajar(h.e, { lineaId: rebajada.lineaId, monto: '200.00', dias: diasDelEjercicio(3) })),
     );
 
     // Q200.00 de cada nota, en centavos, y nada al gasto de este año.

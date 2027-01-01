@@ -4,11 +4,13 @@ import {
   contextoEnCurso,
   transaccionEnCurso,
 } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import { datosFiscalesDeEmpresa } from '../../../libro-de-compras/infraestructura/persistencia/datos-fiscales.tablas.js';
 import type { ConsultasDelEjercicio, PartidaDeOtroAnio } from '../../aplicacion/puertos/puertos-de-ejercicios.js';
 import type { EscalonFiscal } from '../../dominio/cierre/foto-fiscal-del-ejercicio.js';
 import { MES_DE_CIERRE } from '../../dominio/periodo.js';
 import { cierreDelEjercicio } from './condicion-de-cierre.js';
+import { hechos } from './hechos.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
 
@@ -27,14 +29,28 @@ async function saldosDe(condicion: SQL | undefined): Promise<Map<string, number>
   return new Map(filas.map((fila) => [fila.cuentaId, aCentavos(fila.saldo)]));
 }
 
-/** Registradas en un año posterior: hechos de ese año o reversas de sus partidas. */
-function delEjercicioPeroDespues(ejercicio: number): SQL {
+/**
+ * Los registros y anulaciones de costos de activos de ese año que fueron a ajustes (llevan su aviso): su hecho es del
+ * año en que se anotaron, así que el año lo dice la fecha del costo en el evento (CT-ORI-v).
+ */
+function deCostosDelAnio(ejercicio: number): SQL {
+  const delAnio = `${ejercicio}-%`;
+  return sql`exists (select 1 from ${hechos} inner join ${registroDeEventos} on ${registroDeEventos.id} = ${hechos.eventoId}
+    where ${hechos.eventoId} = ${partidas.hechoEventoId} and ${hechos.empresaId} = ${partidas.empresaId}
+      and ${hechos.avisoCodigo} = 'costo_de_activo_de_ejercicio_anterior'
+      and (${registroDeEventos.datos} ->> 'fechaDelCosto' like ${delAnio}
+        or exists (select 1 from jsonb_array_elements(${registroDeEventos.datos} -> 'costos') as costo
+          where costo ->> 'contrapartida' is not null and costo ->> 'fechaDelCosto' like ${delAnio})))`;
+}
+
+/** Registradas en un año posterior: hechos de ese año, reversas de sus partidas o lo que además se pida. */
+function delEjercicioPeroDespues(ejercicio: number, ...otras: SQL[]): SQL {
   const deSusPartidas = sql`${partidas.reversaDeId} in (select o.id from ${partidas} o where o.ejercicio = ${ejercicio})`;
   const deSusHechos = and(
     eq(partidas.tipo, 'automatica'),
     between(partidas.fechaDelHecho, `${ejercicio}-01-01`, `${ejercicio}-12-31`),
   );
-  return and(contabilizada, gt(partidas.ejercicio, ejercicio), or(deSusHechos, deSusPartidas))!;
+  return and(contabilizada, gt(partidas.ejercicio, ejercicio), or(deSusHechos, deSusPartidas, ...otras))!;
 }
 
 /**
@@ -107,7 +123,7 @@ export class ConsultasDelEjercicioDrizzle implements ConsultasDelEjercicio {
         .from(lineasDePartida)
         .where(and(eq(lineasDePartida.partidaId, partidas.id), laLinea)),
     );
-    return partidasDe(and(delEjercicioPeroDespues(ejercicio), conLinea)!);
+    return partidasDe(and(delEjercicioPeroDespues(ejercicio, deCostosDelAnio(ejercicio)), conLinea)!);
   }
 
   /** Las tablas de Libro de compras se leen aunque esté apagado (`usaTablasDe`). */
