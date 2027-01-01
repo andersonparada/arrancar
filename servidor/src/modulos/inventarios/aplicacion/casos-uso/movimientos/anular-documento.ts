@@ -39,6 +39,7 @@ const RECURSO_DE_AUDITORIA: Record<ClaseDeDocumento, string> = {
   salida_a_produccion: 'inventarios.salidas-a-produccion',
   entrada_de_produccion: 'inventarios.entradas-de-produccion',
   devolucion_de_obra: 'inventarios.devoluciones-de-obra',
+  correccion_de_produccion: 'inventarios.correcciones-de-produccion',
 };
 
 /** Revisión extra de una clase antes de anular (por ejemplo, que una recepción no tenga devoluciones vigentes). */
@@ -181,11 +182,13 @@ export class AnularDocumento {
   /** Lo que el documento sumó a las existencias, al revés (la cantidad de cada movimiento ya lleva su signo). */
   private reversa(documento: DocumentoGuardado, movimientos: readonly MovimientoDelKardex[]) {
     if (TIPO_DE_MOVIMIENTO_POR_CLASE[documento.clase] === 'valor') return [];
-    return movimientos.map((m) => ({
-      bodegaId: documento.bodegaId!,
-      articuloId: m.articuloId,
-      loteId: m.loteId,
-      cantidad: -m.cantidad,
-    }));
+    return movimientos
+      .filter((m) => m.cantidad !== 0n)
+      .map((m) => ({
+        bodegaId: documento.bodegaId!,
+        articuloId: m.articuloId,
+        loteId: m.loteId,
+        cantidad: -m.cantidad,
+      }));
   }
 }
