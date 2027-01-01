@@ -25,7 +25,7 @@ export interface CalculoDeMerma {
 }
 
 export interface RepositorioDeCalculosDeMerma {
-  /** Los artículos del conteo cerrado que tienen un porcentaje vigente en su fecha. */
+  /** Los artículos del conteo cerrado que tienen un porcentaje vigente en su fecha, o que lo tuvieron. */
   delConteo(conteoId: string): Promise<LecturaDeMerma[]>;
   /** Los mismos de un ajuste ya calculado, leídos hoy con el renglón de margen que se guardó. */
   delAjuste(ajusteId: string): Promise<LecturaDeMerma[]>;

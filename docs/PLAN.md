@@ -9406,6 +9406,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   es lo normal). De los restos de PRO-8g y PRO-9: «faltan 20.5 litros», «vendido por monto», «Recibirla en la bodega»
   solo si queda algo y sin la nota repetida. Sin migraciones ni permisos. Detalle en
   `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.7.
+- **2026-12-31 (EJ-CARNICERIA)**: la Carnicería El Potrerito de ejemplo queda en la misma cuenta que la quesería y se
+  carga con `demo:cargar -- --carniceria`: canales de res y de cerdo, despieces sin ver costos, ventas por libra y por
+  monto, dos conteos de vitrina con la merma normal separada por un dictamen de ejemplo (dice que no sirve ante la SAT)
+  y su exceso como faltante, y aprobación por otra persona. Las tres empresas de la demo y la quesería no cambian. Sin
+  migraciones ni permisos. Detalle en `docs/modulos/diseno-empresas-de-ejemplo.md`, fila EJ-CARNICERIA.
+- **2027-01-01 · CARN-C (correcciones del recorrido de carnicería).** La ficha del ajuste dice si el dictamen venció o
+  el porcentaje se anuló, y «Se permite hasta» solo con merma separada; avisos por porcentaje muy alto o dictamen
+  posterior a su vigencia; se auditan «Es perecedero» y, de forma permanente, las mermas; el aviso de costos menciona
+  los lotes del mismo día. Inventarios `0050` y `0051`. Contabilidad ya asienta la venta sin factura del régimen general
+  (y su devolución) con el IVA pendiente (§17 de ventas y caja); falta la revisión del contador. La propuesta de
+  cuentas y enlaces pasa a «Propuesta 8» con 2.1.30 IVA pendiente de documentar y su enlace. Pendiente: la
+  regularización (VCJ-9), el servicio al crédito (P-4) y corregir un peso ya vendido. Detalle en `docs/modulos/planes-2026-12-28/restos/CARNICERIA.md`.
 - **2026-12-31 · PRO-8F-C (qué es normal en el rendimiento).** «Lo normal» hasta 1 punto o 3 %; tolerancia vacía juzga
   con la de fábrica (3 puntos y 10 %) y lo dice (decisión que el dueño puede cambiar); «más de lo normal» fuera de
   tolerancia va de aviso; diferencias con palabras, notas con los nombres reales y los restos del reporte. Sin
@@ -9416,3 +9428,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   diciembre registrado en enero (AY-14) y lo de Planilla registrado y anulado con la carga reabierta ya no asienta nada.
   Sin migraciones ni permisos. Pendiente que el representante confirme las dos preguntas del contador (se siguió su
   recomendación). Detalle en «CT-ORI-v hecho» de `docs/modulos/diseno-contabilidad.md`.
+- **2027-01-01 · CARN-D (contador y representante sobre la carnicería).** Aviso al registrar una factura («si es de una
+  venta ya anotada sin factura, no la registre como nueva»), solo con Ventas y cobros; guías que mandaban asentar a mano
+  corregidas; punto 16 de la hoja de firma ampliado; partida y 2.1.30 confirmadas. La cajera de la carnicería de ejemplo
+  fía con límite; el comprobante dice la unidad de lo vendido por peso, los nombres de unidad salen en plural y el
+  rendimiento, igual en ficha y reporte. Sin migraciones ni permisos nuevos. Después: ligar la factura con la venta (D1),
+  corrección de peso del lote (D2) y D3 a D6, en `docs/modulos/planes-2026-12-28/restos/CARNICERIA.md`.

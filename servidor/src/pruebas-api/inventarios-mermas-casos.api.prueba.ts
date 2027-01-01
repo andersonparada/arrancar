@@ -8,6 +8,7 @@ import {
   contarYCerrarCaso,
   dictaminarCaso,
   prepararCasoDeMerma,
+  MERMAS,
   type CasoDeMerma,
 } from './soporte/escenario-de-mermas.js';
 import { crearImagenPng } from './soporte/imagenes.js';
@@ -39,12 +40,40 @@ const porAprobar = async ({ bodegaId }: CasoDeMerma) =>
 describe('merma normal: casos límite', () => {
   it('un porcentaje de control no separa cuando hace falta el dictamen', async () => {
     const caso = await prepararCasoDeMerma(c, { esPerecedero: true });
-    await dictaminarCaso(c, caso, 'control');
+    await dictaminarCaso(c, caso, { respaldo: 'control' });
     await venderYContar(caso, '99');
 
     const [ajuste] = await porAprobar(caso);
     expect(ajuste.mermas).toMatchObject([{ sinMermaPor: 'falta_dictamen' }]);
     expect(ajuste.lineas).toMatchObject([{ cantidad: '-1.0000', causa: 'sin_causa_exceptuada' }]);
+  });
+
+  it('dice que el dictamen venció antes del conteo', async () => {
+    const caso = await prepararCasoDeMerma(c, { esPerecedero: true });
+    await dictaminarCaso(c, caso, { valeHasta: '2026-03-07' });
+    await venderYContar(caso, '99');
+
+    const [ajuste] = await porAprobar(caso);
+    expect(ajuste.mermas).toMatchObject([{ sinMermaPor: 'margen_vencido', valeHasta: '2026-03-07' }]);
+    expect(ajuste.lineas).toMatchObject([{ cantidad: '-1.0000', causa: 'sin_causa_exceptuada' }]);
+  });
+
+  it('al volver a calcular dice que el porcentaje se anuló, y el conteo siguiente también', async () => {
+    const caso = await prepararCasoDeMerma(c, { esPerecedero: true });
+    const margenId = await dictaminarCaso(c, caso);
+    await venderYContar(caso, '99');
+    const [ajuste] = await porAprobar(caso);
+    await dueno().post(`${MERMAS}/${margenId}/anular`, { motivo: 'Mal escrito' });
+
+    const calculado = await dueno().post(`${AJUSTES}/${ajuste.id}/recalcular-merma`, {});
+
+    expect(calculado.cuerpo.mermas, JSON.stringify(calculado.cuerpo)).toMatchObject([
+      { sinMermaPor: 'margen_anulado' },
+    ]);
+    await aprobarAjuste(c.aprobador, ajuste.id);
+    await contarYCerrarCaso(c, caso, { contado: '98', fecha: '2026-03-12' });
+    const [siguiente] = await porAprobar(caso);
+    expect(siguiente.mermas).toMatchObject([{ sinMermaPor: 'margen_anulado' }]);
   });
 
   it('con otro faltante por aprobar del artículo no separa otra vez', async () => {

@@ -10,6 +10,7 @@ import {
 } from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
 import { RECURSO_DE_VENTAS, rolDelDinero } from './ventas-dinero.js';
+import { ingresosSinFactura, porQueNoSeSeparaElIva } from './ventas-ingresos.js';
 import { planDeLaVentaPendiente, planDeLaAnulacionPendiente } from './ventas-por-certificar.js';
 import { planSinRegla } from './ventas-sin-regla.js';
 
@@ -17,16 +18,15 @@ type Vendida =
   EventosDominio['cuentas-por-cobrar.venta_registrada'] | EventosDominio['cuentas-por-cobrar.venta_entregada'];
 
 /** Por qué una venta sin factura todavía no tiene partida; `null` si la tiene. */
-function porQueSinRegla({ inscrita, regimenIva, lineas, pagos }: Vendida): string | null {
+function porQueSinRegla(vendida: Vendida): string | null {
+  const { inscrita, regimenIva, lineas, pagos } = vendida;
   if (inscrita && !regimenIva) return 'La venta no dice el régimen de IVA de la empresa.';
-  if (inscrita && regimenIva === 'general') {
-    return 'La venta sin factura en el régimen general debe llevar el IVA pendiente, que todavía no se registra solo.';
-  }
   if (lineas.some((linea) => linea.tipo === 'combo' || linea.esComponenteDeCombo)) {
     return 'La venta lleva un combo, que todavía no se registra solo.';
   }
   const sinCuenta = pagos.some((pago) => !pago.cobroId && !rolDelDinero(pago.destinoDelDinero));
-  return sinCuenta ? 'La venta se pagó con tarjeta o sin dinero, que todavía no se registra solo.' : null;
+  if (sinCuenta) return 'La venta se pagó con tarjeta o sin dinero, que todavía no se registra solo.';
+  return porQueNoSeSeparaElIva(vendida);
 }
 
 /** El dinero sin recibo (con recibo lo dice el cobro); lo demás queda a cargo del cliente hasta que se cobre. */
@@ -39,15 +39,6 @@ function cargos({ clienteId, totalCentavos, pagos }: Vendida): LineaPlanificada[
   }));
   const debe = totalCentavos - enDinero.reduce((suma, linea) => suma + linea.debe, 0);
   return [...enDinero, { rol: 'clientes', clienteId, debe, haber: 0 }];
-}
-
-/** Las ventas por concepto de ingreso, que es la llave de su cuenta. */
-function ingresos({ lineas }: Vendida): LineaPlanificada[] {
-  const porConcepto = new Map<string | null, number>();
-  for (const { conceptoDeIngresoId, totalCentavos } of lineas) {
-    porConcepto.set(conceptoDeIngresoId, (porConcepto.get(conceptoDeIngresoId) ?? 0) + totalCentavos);
-  }
-  return [...porConcepto].map(([llave, haber]) => ({ rol: 'ingresos_por_ventas', llave, debe: 0, haber }));
 }
 
 function planDeLaVenta(evento: EventoParaRegla, datos: Vendida): PlanDeHecho {
@@ -64,7 +55,7 @@ function planDeLaVenta(evento: EventoParaRegla, datos: Vendida): PlanDeHecho {
       fechaDelHecho: datos.fecha,
       glosa: glosaDe('Venta sin factura'),
       origen: { modulo: RECURSO_DE_VENTAS, documentoId: datos.ventaId },
-      lineas: [...cargos(datos), ...ingresos(datos)],
+      lineas: [...cargos(datos), ...ingresosSinFactura(datos, 'haber')],
       soloSiCambiaDeCuenta: true,
     },
   };

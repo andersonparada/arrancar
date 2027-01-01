@@ -36,6 +36,17 @@ describe('la nomenclatura y los enlaces sugeridos', () => {
     expect(faltantes).toEqual([]);
   });
 
+  it('el IVA de lo vendido sin factura tiene su cuenta de pasivo, para que la venta no quede sin partida', () => {
+    const enlace = ENLACES_SUGERIDOS.principales.find(({ rol }) => rol === 'iva_pendiente_de_documentar');
+    const cuenta = NOMENCLATURA_SUGERIDA.find((sugerida) => sugerida['Código'] === enlace?.cuenta);
+
+    expect(cuenta).toMatchObject({
+      Nombre: 'IVA pendiente de documentar',
+      Naturaleza: 'Acreedora',
+      'Es de detalle': 'Sí',
+    });
+  });
+
   it('cada enlace apunta a una cuenta de detalle de la nomenclatura, cuyos códigos no se repiten', () => {
     const codigos = NOMENCLATURA_SUGERIDA.map((cuenta) => cuenta['Código']);
     const deDetalle = new Set(

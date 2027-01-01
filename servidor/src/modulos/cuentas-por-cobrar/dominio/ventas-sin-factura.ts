@@ -1,8 +1,5 @@
 /** Las ventas entregadas que al terminar su mes seguían sin factura (contador, C7). */
-import {
-  aCentavosDesdeMillonesimas,
-  ivaDeLaLineaEnMillonesimas,
-} from '../../core/compartido/dominio/iva-de-la-factura.js';
+import { sinIvaPorLlave } from '../../core/compartido/dominio/iva-de-la-factura.js';
 import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 
 export class MesSinTerminar extends ReglaDeNegocioInfringida {
@@ -50,24 +47,17 @@ export function rangoDelMes(mes: string): { inicio: string; fin: string } {
   return { inicio: `${mes}-01`, fin: `${mes}-${ultimo}` };
 }
 
-const ivaDe = (linea: LineaSinFactura): bigint =>
-  linea.conIva && linea.claseFiscal === 'gravada' ? ivaDeLaLineaEnMillonesimas(linea.lineaCentavos) : 0n;
-
-/** Lo vendido sin IVA por concepto; el redondeo se acumula para que todo sume el total exacto. */
 function montos(lineas: LineaSinFactura[]): Pick<VentaSinFactura, 'ingresos' | 'ivaCentavos'> {
-  const porConcepto = new Map<string | null, { total: number; iva: bigint }>();
-  for (const linea of lineas) {
-    const previo = porConcepto.get(linea.conceptoDeIngresoId) ?? { total: 0, iva: 0n };
-    const suma = { total: previo.total + linea.lineaCentavos, iva: previo.iva + ivaDe(linea) };
-    porConcepto.set(linea.conceptoDeIngresoId, suma);
-  }
-  let exacto = 0n;
-  const ingresos = [...porConcepto].map(([conceptoDeIngresoId, { total, iva }]) => {
-    const antes = aCentavosDesdeMillonesimas(exacto);
-    exacto += iva;
-    return { conceptoDeIngresoId, montoCentavos: total - (aCentavosDesdeMillonesimas(exacto) - antes) };
-  });
-  return { ingresos, ivaCentavos: aCentavosDesdeMillonesimas(exacto) };
+  const { ingresos, ivaCentavos } = sinIvaPorLlave(
+    lineas.map(({ conceptoDeIngresoId, lineaCentavos, conIva, claseFiscal }) => ({
+      ...{ llave: conceptoDeIngresoId, totalCentavos: lineaCentavos },
+      gravado: conIva && claseFiscal === 'gravada',
+    })),
+  );
+  return {
+    ivaCentavos,
+    ingresos: ingresos.map(({ llave, montoCentavos }) => ({ conceptoDeIngresoId: llave, montoCentavos })),
+  };
 }
 
 function ventaDe(lineas: LineaSinFactura[]): VentaSinFactura {

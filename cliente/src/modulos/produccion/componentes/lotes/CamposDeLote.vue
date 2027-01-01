@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { unidadEnPlural } from '../../composables/unidades';
+import { unidadEnPlural } from '@/modulos/core/utilidades/unidades';
 import { computed, ref } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';

@@ -61,7 +61,7 @@ function filaDePromedio(
   const libras = suyos.reduce((total, p) => total + (p.libras ?? 0), 0);
   const { entro, unidad: deEntrada, medida } = rendimientoDe(delGrupo);
   const enPeso = medida === APROVECHADO;
-  const rinde = enPeso ? ((libras * 100) / entro).toFixed(1) : (entro / salio).toFixed(2);
+  const rinde = enPeso ? ((libras * 100) / entro).toFixed(2) : (entro / salio).toFixed(2);
   return {
     ...{ producto: nombre, receta: delGrupo[0]!.receta, salio: comoCantidad(salio), unidad },
     rinde: String(Number(rinde)),

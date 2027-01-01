@@ -1,4 +1,5 @@
 import type { CausaDeAjuste, EstadoDeAjuste, OrigenDeAjuste } from '../../dominio/ajuste.js';
+import type { RespaldoDeMargen } from '../../dominio/margen-de-merma.js';
 import type { SinMermaPor } from '../../dominio/merma.js';
 import type { VistaDelKardex } from './documento.dto.js';
 import {
@@ -45,6 +46,9 @@ export interface CalculoDeMermaDto {
   falto: string;
   tope: string;
   sinMermaPor: SinMermaPor | null;
+  /** El margen usado: para decir qué venció y cuándo. */
+  respaldo: RespaldoDeMargen;
+  valeHasta: string;
 }
 
 export interface AjusteDto extends SoporteYFacturaDeAjusteDto {

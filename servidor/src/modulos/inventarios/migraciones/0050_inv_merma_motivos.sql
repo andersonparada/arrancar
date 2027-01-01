@@ -1,0 +1,2 @@
+ALTER TABLE "inventarios"."calculos_de_merma" DROP CONSTRAINT "calculos_de_merma_sin_merma_por";--> statement-breakpoint
+ALTER TABLE "inventarios"."calculos_de_merma" ADD CONSTRAINT "calculos_de_merma_sin_merma_por" CHECK ("inventarios"."calculos_de_merma"."sin_merma_por" in ('sin_conteo_anterior', 'falta_dictamen', 'margen_vencido', 'margen_anulado', 'ajuste_pendiente', 'sin_ventas'));

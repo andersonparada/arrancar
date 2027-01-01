@@ -7,7 +7,7 @@ import { conCeroAntesDelPunto, sinMiles } from '@/modulos/core/utilidades/numero
 import { esPositiva } from '../../../composables/cantidades';
 import type { ProductoEditado } from '../../../composables/lotes/edicion-de-lote';
 import { venceDe } from '../../../composables/lotes/lote-de-varios';
-import { unidadEnPlural } from '../../../composables/unidades';
+import { unidadEnPlural } from '@/modulos/core/utilidades/unidades';
 import SelectorDeCausa from '../SelectorDeCausa.vue';
 import ClaseDeExtra from './ClaseDeExtra.vue';
 

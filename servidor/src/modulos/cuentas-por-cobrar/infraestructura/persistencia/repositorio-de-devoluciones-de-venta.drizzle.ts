@@ -38,6 +38,7 @@ const COLUMNAS_DE_LA_VENTA = {
   numeroImpreso: sql<string | null>`coalesce(${ventas.numeroImpreso}, ${ventas.fotoFiscal}->>'numeroDeFactura')`,
   inscrita: ventas.inscritaAlVender,
   regimenIva: ventas.regimenIva,
+  condicion: ventas.condicion,
   certificacionId: ventas.certificacionId,
 };
 

@@ -1,7 +1,7 @@
 import type { ParaAnotar, PropuestaDeLote } from '../../servicios/lotes.api';
 import { esPositiva, sinCeros } from '../cantidades';
 import type { EdicionDeLote } from './edicion-de-lote';
-import { unidadSegun } from '../unidades';
+import { unidadSegun } from '@/modulos/core/utilidades/unidades';
 
 /** Lo que va a pasar al guardar, en una frase. */
 export function resumenDeLote(edicion: EdicionDeLote, propuesta: PropuestaDeLote, opciones: ParaAnotar): string {

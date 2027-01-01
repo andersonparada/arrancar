@@ -351,6 +351,20 @@
       "when": 1798774665931,
       "tag": "0049_inv_merma_calculos",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798784253762,
+      "tag": "0050_inv_merma_motivos",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798784255781,
+      "tag": "0051_inv_merma_auditoria_permanente",
+      "breakpoints": true
     }
   ]
 }

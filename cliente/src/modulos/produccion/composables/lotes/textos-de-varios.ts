@@ -1,7 +1,7 @@
 import { formatearCantidad, formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
 import type { Lote } from '../../servicios/lotes.api';
 import { sinCeros } from '../cantidades';
-import { enFrase, unidadEnSingular, unidadSegun } from '../unidades';
+import { enFrase, unidadEnSingular, unidadSegun } from '@/modulos/core/utilidades/unidades';
 import type { Cuadre } from './lote-de-varios';
 import { usosDe } from './textos-de-lote';
 import type { Aprovechamiento } from './que-paso';

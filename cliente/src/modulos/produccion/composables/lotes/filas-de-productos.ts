@@ -2,7 +2,7 @@ import { formatearCostoUnitario, formatearFecha, formatearMonto } from '@/modulo
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import type { ProductoDeLote } from '../../servicios/lotes.api';
 import { aDiezmilesimas } from '../cantidades';
-import { unidadEnSingular } from '../unidades';
+import { unidadEnSingular } from '@/modulos/core/utilidades/unidades';
 import { cantidadCon } from './textos-de-varios';
 
 /** Lo que se cobraría al precio del día del lote, con el que se repartió el costo. */

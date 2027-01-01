@@ -8,7 +8,7 @@ import { conFilaCambiada } from '../../../composables/lotes/cambios-de-varios';
 import { conArticulo, opcionDe, type EdicionDeLote, type FilaDeLote } from '../../../composables/lotes/edicion-de-lote';
 import { conMateria, enBodegaDe, materiaDe, quedaPoco } from '../../../composables/lotes/lote-de-varios';
 import { cifra } from '../../../composables/lotes/textos-de-varios';
-import { cuantos, enFrase, losDe, unidadEnPlural, unidadSegun } from '../../../composables/unidades';
+import { cuantos, enFrase, losDe, unidadEnPlural, unidadSegun } from '@/modulos/core/utilidades/unidades';
 import type { PropuestaDeLote } from '../../../servicios/lotes.api';
 import PerdidaDeIngrediente from '../PerdidaDeIngrediente.vue';
 

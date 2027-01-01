@@ -1937,7 +1937,7 @@ Supuestos: cifras inventadas; gente afiliada al IGSS; la planilla corta el viern
 
 **Notas**
 - La partida 1 es de pequeño contribuyente. En el régimen general con tarifa del 12 %: Ventas 10,714.29 e IVA débito 1,285.71. **El régimen de la finca está por confirmar.**
-- Una venta **sin factura en el régimen general** no hace partida sola (`ventas-de-control.ts`): la asienta el contador.
+- Una venta **sin factura en el régimen general** hace su partida sola, con el IVA en 2.1.30 IVA pendiente de documentar (`ventas-de-control.ts`, CARN-C): no se asienta a mano.
 - Faltan a propósito la cuota patronal, las prestaciones, el costo de la papaya vendida y el paso de 1.1.08 a la siembra. No mueven el efectivo.
 - El faltante normalmente se trata como no deducible. Lo confirma el contador de la finca.
 

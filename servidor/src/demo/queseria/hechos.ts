@@ -1,6 +1,6 @@
 /** Lo que pasa en la quesería, cada cosa por la misma ruta que su pantalla. */
 import { randomUUID } from 'node:crypto';
-import { aCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
+import { cobrarLoFiado as cobrar } from '../cobrar-lo-fiado.js';
 import { q } from '../comunes.js';
 import { MOTIVO_DE_RETROFECHA } from '../comercio/ventas.js';
 import { INSUMOS_DE_LA_SEMANA, LECHE_POR_LOTE, LITROS_POR_LOTE } from './datos.js';
@@ -85,27 +85,7 @@ export async function vender(queseria: Queseria, venta: VentaDeLaQueseria): Prom
   });
 }
 
-interface Cargo {
-  id: string;
-  saldo: string;
-  fechaEmision: string;
-}
-
-/** Cobra por transferencia, un recibo por cliente, lo que se le debía de antes de `antesDe`. */
-export async function cobrarLoFiado(
+export const cobrarLoFiado = (
   { actores, clientes, cuentaBancariaId }: Queseria,
-  { fecha, antesDe }: { fecha: string; antesDe: string },
-): Promise<void> {
-  for (const clienteId of clientes) {
-    const ruta = `/api/cuentas-por-cobrar/documentos?clienteId=${clienteId}&limite=200`;
-    const { elementos } = await actores.duena.get<{ elementos: Cargo[] }>(ruta);
-    const pendientes = elementos.filter((cargo) => cargo.fechaEmision < antesDe && aCentavos(cargo.saldo) > 0);
-    if (pendientes.length === 0) continue;
-    await actores.duena.post('/api/cuentas-por-cobrar/cobros', {
-      ...{ clienteId, forma: 'deposito', medio: 'transferencia', fecha, cuentaBancariaId },
-      ...{ referencia: `Transferencia del ${fecha}`, claveDeIdempotencia: randomUUID() },
-      monto: q(pendientes.reduce((total, { saldo }) => total + aCentavos(saldo), 0)),
-      aplicaciones: pendientes.map(({ id, saldo }) => ({ cargoId: id, monto: saldo })),
-    });
-  }
-}
+  periodo: { fecha: string; antesDe: string },
+): Promise<void> => cobrar({ cliente: actores.duena, cuentaBancariaId, clienteIds: clientes }, periodo);

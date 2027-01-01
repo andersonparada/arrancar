@@ -123,6 +123,8 @@ export interface LineaDeVenta {
   precioPactado?: boolean;
   /** Se pidió por monto: cantidad por precio no da justo el total. */
   porMonto?: boolean;
+  /** «lb», «l»: solo si se vendió por peso o volumen. */
+  unidad?: string;
   descuento: string;
   total: string;
   /** `pendiente`: se vendió sin existencia y está por descargar. */

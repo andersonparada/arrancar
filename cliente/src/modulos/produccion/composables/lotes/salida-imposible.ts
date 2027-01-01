@@ -1,6 +1,6 @@
 import type { PropuestaDeLote } from '../../servicios/lotes.api';
 import { esPositiva, sinCeros } from '../cantidades';
-import { enFrase, unidadSegun } from '../unidades';
+import { enFrase, unidadSegun } from '@/modulos/core/utilidades/unidades';
 import type { EdicionDeLote, FilaDeLote, ProductoEditado } from './edicion-de-lote';
 import { materiaDe, salidaDeProducto, salio } from './lote-de-varios';
 

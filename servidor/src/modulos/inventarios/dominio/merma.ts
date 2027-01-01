@@ -12,7 +12,14 @@ export function exigeDictamen(regimenDeIva: string | null, regimenDeIsr: string 
 }
 
 /** Por qué un artículo con porcentaje se quedó sin merma. */
-export const SIN_MERMA_POR = ['sin_conteo_anterior', 'falta_dictamen', 'ajuste_pendiente', 'sin_ventas'] as const;
+export const SIN_MERMA_POR = [
+  'sin_conteo_anterior',
+  'falta_dictamen',
+  'margen_vencido',
+  'margen_anulado',
+  'ajuste_pendiente',
+  'sin_ventas',
+] as const;
 
 export type SinMermaPor = (typeof SIN_MERMA_POR)[number];
 
@@ -20,11 +27,13 @@ export type SinMermaPor = (typeof SIN_MERMA_POR)[number];
 export interface HechosDeLaMerma {
   falto: bigint;
   vendido: bigint;
-  /** El del margen vigente, con hasta 3 decimales; nulo si el margen se anuló. */
+  /** El del margen del artículo, con hasta 3 decimales; nulo si no hay ninguno. */
   porcentaje: string | null;
   respaldo: RespaldoDeMargen | null;
   hayConteoAnterior: boolean;
   ajustePendiente: boolean;
+  /** El margen que tenía el artículo ya no vale en la fecha del conteo: venció o se anuló. */
+  margenPerdido?: 'vencido' | 'anulado' | null;
 }
 
 export interface ResultadoDeMerma {
@@ -37,6 +46,7 @@ export interface ResultadoDeMerma {
 function motivoSinMerma(hechos: HechosDeLaMerma, exige: boolean): SinMermaPor | null {
   if (!hechos.hayConteoAnterior) return 'sin_conteo_anterior';
   if (hechos.porcentaje === null || (exige && hechos.respaldo !== 'dictamen')) return 'falta_dictamen';
+  if (hechos.margenPerdido) return `margen_${hechos.margenPerdido}`;
   if (hechos.ajustePendiente) return 'ajuste_pendiente';
   return hechos.vendido > 0n ? null : 'sin_ventas';
 }

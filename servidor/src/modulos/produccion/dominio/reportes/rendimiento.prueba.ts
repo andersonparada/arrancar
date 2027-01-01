@@ -60,6 +60,13 @@ describe('el rendimiento de varios lotes de una receta', () => {
     ]);
   });
 
+  it('dice lo aprovechado con dos decimales, igual que la ficha del lote', () => {
+    const reporte = armar([res({ preparada: libras(480), pesos: { entrada: libras(480), salida: libras(455) } })]);
+
+    expect(seccion(reporte, 'recetas')).toMatchObject([{ real: '94.79' }]);
+    expect(seccion(reporte, 'productos')).toMatchObject([{ producto: 'Posta', rinde: '18.75' }]);
+  });
+
   it('sin ver costos no viaja ningún monto', () => {
     const reporte = armar([res()], false);
 

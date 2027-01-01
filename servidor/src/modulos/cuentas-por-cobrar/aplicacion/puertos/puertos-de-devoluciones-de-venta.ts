@@ -20,6 +20,7 @@ export interface VentaPorDevolver {
   numeroImpreso: string | null;
   inscrita: boolean;
   regimenIva: string | null;
+  condicion: 'contado' | 'credito' | 'mixto';
   certificacionId: string | null;
 }
 

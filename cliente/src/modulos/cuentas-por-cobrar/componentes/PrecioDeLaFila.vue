@@ -31,6 +31,11 @@ const editable = computed(
 const escribiendo = ref(false);
 const alEscribir = (texto: string): void => void (props.linea.pactado && emit('precio', texto));
 const unidad = computed(() => porUnidad(props.detalle?.unidad));
+/** Lo que se vende por peso se dice por su unidad; lo de pieza, «cada uno». */
+const porCuanto = computed(() => {
+  const simbolo = props.detalle?.unidad;
+  return simbolo && simbolo !== 'u' ? porUnidad(simbolo) : 'cada uno';
+});
 const aviso = computed(() => {
   if (props.linea.pactado && escribiendo.value) return null;
   const puedeDescontar = sesion.puede('cuentas-por-cobrar.ventas.descontar');
@@ -64,5 +69,5 @@ const aviso = computed(() => {
   <span v-else-if="linea.pactado" role="status" class="text-sm text-amber-800 dark:text-amber-300">
     No puede escribir precios. Pida a un encargado que registre esta venta.
   </span>
-  <span v-else>{{ formatearMonto(centavosATexto(linea.precioEnCentavos)) }} cada uno</span>
+  <span v-else>{{ formatearMonto(centavosATexto(linea.precioEnCentavos)) }} {{ porCuanto }}</span>
 </template>

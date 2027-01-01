@@ -3,7 +3,7 @@ import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/cor
 import type { Receta, RecetaEnLista, RenglonVisto, Version } from '../../servicios/recetas.api';
 import { SE_HACE } from '../../textos';
 import { sinCeros } from '../cantidades';
-import { enFrase, unidadEnPlural, unidadEnSingular, unidadSegun } from '../unidades';
+import { enFrase, unidadEnPlural, unidadEnSingular, unidadSegun } from '@/modulos/core/utilidades/unidades';
 import { diezDesdeMerma } from './merma';
 
 const estadoDe = ({ versionVigente, tieneBorrador }: RecetaEnLista): string => {

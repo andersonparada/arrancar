@@ -185,3 +185,19 @@ describe('el comprobante de una venta por monto', () => {
     expect(textoDelComprobante(datos, formato).join('\n')).not.toContain('por monto');
   });
 });
+
+describe('lo vendido por peso', () => {
+  const formato = {
+    ...{ monto: (t: string) => `Q${t}`, fechaHora: (t: string) => t, fecha: (t: string) => t.slice(0, 10) },
+    cantidad: (t: string) => t,
+  };
+
+  it('el comprobante dice en qué unidad va la cantidad', () => {
+    const [primera] = venta.lineas;
+    const pesada = { ...venta, lineas: [{ ...primera!, cantidad: '2.5', unidad: 'lb' }] };
+
+    const lineas = textoDelComprobante({ empresa: 'E', titulo: 'C', venta: pesada, reimpresion: false }, formato);
+
+    expect(lineas).toContain('Desayuno: 2.5 lb x Q27.50 = Q50.00 (descuento Q5.00)');
+  });
+});

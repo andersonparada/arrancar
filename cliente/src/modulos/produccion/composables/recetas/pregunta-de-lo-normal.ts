@@ -1,4 +1,4 @@
-import { cuantos, enFrase, unidadEnPlural, unidadEnSingular } from '../unidades';
+import { cuantos, enFrase, unidadEnPlural, unidadEnSingular } from '@/modulos/core/utilidades/unidades';
 import type { EdicionDeReceta } from './edicion-de-receta';
 import type { CatalogosDeReceta } from './usar-catalogos-de-receta';
 
