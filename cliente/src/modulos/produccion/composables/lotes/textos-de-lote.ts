@@ -22,7 +22,7 @@ export const QUE_HACER_CON_LOTE_YA_USADO = {
   deMas: 'Si anotó de más, no lo apunte como pérdida, robo ni accidente: eso nunca existió.',
   deMenos: 'Si anotó de menos, no anote otro lote por la diferencia: volvería a gastar los ingredientes.',
   siguiente:
-    'Todavía no hay una forma de corregirlo aquí. Apunte el número del lote y las cifras correctas, y pregunte a su contador cómo anotar la diferencia.',
+    'Si lo que está mal es un peso, pida corregirlo con «Corregir el peso»; lo aprueba otra persona. Un corte olvidado o que no existió pregúnteselo a su contador.',
 };
 
 export const ESTADOS_DE_PERDIDA = {

@@ -113,6 +113,7 @@ type ColumnasDeOrden = Record<keyof typeof columnasDeOrden, AnyPgColumn>;
 const reglasDeOrden = (t: ColumnasDeOrden) => [
   unique('productos_de_orden_orden_unico').on(t.ordenId, t.orden),
   unique('productos_de_orden_articulo_unico').on(t.ordenId, t.articuloId),
+  unique('productos_de_orden_id_empresa_unico').on(t.id, t.empresaId),
   index('productos_de_orden_articulo_idx').on(t.articuloId),
   index('productos_de_orden_unidad_idx').on(t.unidadId),
   index('productos_de_orden_movimiento_idx').on(t.movimientoId),

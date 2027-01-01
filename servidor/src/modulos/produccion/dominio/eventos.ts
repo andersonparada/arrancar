@@ -4,6 +4,10 @@ import type {
   DatosDeCostosActualizados,
   DatosDeInsumosDeLoteRecalculados,
 } from '../../core/contratos/produccion-costos.contratos.js';
+import type {
+  DatosDeCorreccionDePesoAnulada,
+  DatosDePesoCorregido,
+} from '../../core/contratos/produccion-correcciones.contratos.js';
 import type { DatosDeOrdenAnulada, DatosDeOrdenTerminada } from '../../core/contratos/produccion.contratos.js';
 
 export class OrdenTerminada extends EventoDominio<DatosDeOrdenTerminada> {
@@ -42,6 +46,22 @@ export class ActualizacionAnulada extends EventoDominio<DatosDeActualizacionAnul
   readonly nombre = 'produccion.actualizacion_anulada';
 
   constructor(datos: DatosDeActualizacionAnulada) {
+    super(datos);
+  }
+}
+
+export class PesoCorregido extends EventoDominio<DatosDePesoCorregido> {
+  readonly nombre = 'produccion.correccion_de_peso_aprobada';
+
+  constructor(datos: DatosDePesoCorregido) {
+    super(datos);
+  }
+}
+
+export class CorreccionDePesoAnulada extends EventoDominio<DatosDeCorreccionDePesoAnulada> {
+  readonly nombre = 'produccion.correccion_de_peso_anulada';
+
+  constructor(datos: DatosDeCorreccionDePesoAnulada) {
     super(datos);
   }
 }

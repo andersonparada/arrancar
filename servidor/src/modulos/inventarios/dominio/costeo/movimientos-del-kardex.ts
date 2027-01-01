@@ -37,6 +37,8 @@ export interface MovimientoDelKardex {
   readonly parteDeReparto?: bigint | null;
   /** Solo en la devolución de saldo inicial: lo que aplica de la nota (es fijo; el recálculo no lo toca). */
   readonly montoDeNota?: bigint | null;
+  /** Renglón de una corrección de peso: su costo es fijo y `movimientoDeOrigenId` es la entrada del lote. */
+  readonly deCorreccion?: boolean;
   /** Solo en un movimiento de saldo inicial: el día de la compra real, que ordena su capa con PEPS. */
   readonly fechaDeCapa?: string | null;
   /** Falso cuando se anuló su documento o se quitó el renglón. */
@@ -62,6 +64,7 @@ export function aMovimientoDeCosto(m: MovimientoDelKardex): MovimientoDeCosto {
     valor: m.tipo === 'entrada' || m.tipo === 'valor' ? m.costoTotal : 0n,
     fechaDeCapa: m.fechaDeCapa ?? null,
     ...(esDevolucionDeVenta(m) ? { enOrdenDeSalida: true } : {}),
+    ...(m.deCorreccion ? { deCorreccion: true } : {}),
   };
 }
 
@@ -77,11 +80,25 @@ export const esDevolucionDeVenta = (m: MovimientoDelKardex): boolean =>
   m.tipo === 'entrada' && m.costoDelMetodo && !!m.movimientoDeOrigenId;
 
 /** Una salida que devuelve una entrada: sale a su costo, no al del método. */
-export const esDevolucion = (m: MovimientoDelKardex): boolean => m.tipo === 'salida' && !!m.movimientoDeOrigenId;
+export const esDevolucion = (m: MovimientoDelKardex): boolean =>
+  m.tipo === 'salida' && !!m.movimientoDeOrigenId && !m.deCorreccion;
+
+/** El signo de la cantidad y del costo ya viene guardado: positivo si entra, negativo si sale. */
+function correccionDe(m: MovimientoDelKardex) {
+  const deValor = m.tipo === 'valor';
+  return {
+    documentoId: m.documentoId,
+    entradaId: m.movimientoDeOrigenId!,
+    cantidad: deValor ? 0n : m.cantidad,
+    costo: deValor ? 0n : m.costoTotal,
+  };
+}
 
 /** Lo que el motor necesita de lo guardado: además de la posición y la cantidad, el reparto o la devolución. */
 function extrasDeCosto(m: MovimientoDelKardex, porId: ReadonlyMap<string, MovimientoDelKardex>) {
-  if (esDeReparto(m)) return { reparto: { entradaId: m.movimientoDeOrigenId!, parte: m.parteDeReparto! } };
+  const reparto = { entradaId: m.movimientoDeOrigenId!, parte: m.parteDeReparto! };
+  if (esDeReparto(m)) return { reparto, ...(m.deCorreccion ? { correccion: correccionDe(m) } : {}) };
+  if (m.deCorreccion) return { correccion: correccionDe(m) };
   if (esDevolucionDeVenta(m)) return { devolucionDeVenta: { salidaId: m.movimientoDeOrigenId! } };
   if (!esDevolucion(m)) return {};
   const entrada = porId.get(m.movimientoDeOrigenId!);
@@ -102,8 +119,21 @@ export function aMovimientoDeCantidad(m: MovimientoDelKardex): MovimientoDeCanti
     fecha: m.fecha,
     secuencia: m.secuencia,
     tipo: tipoParaElMotor(m),
+    ...(m.deCorreccion ? { deCorreccion: true } : {}),
     clave: `${m.bodegaId ?? ''}|${m.loteId ?? ''}`,
     cantidad: magnitud(m.cantidad),
     ...(esDevolucionDeVenta(m) ? { enOrdenDeSalida: true } : {}),
   };
+}
+
+/** Los movimientos como si las entradas corregidas se hubieran anotado bien: sin los renglones de sus correcciones. */
+export function cantidadesCorregidas(guardados: readonly MovimientoDelKardex[]): MovimientoDelKardex[] {
+  const cambios = new Map<string, bigint>();
+  for (const m of guardados) {
+    if (!m.deCorreccion || m.tipo === 'valor') continue;
+    cambios.set(m.movimientoDeOrigenId!, (cambios.get(m.movimientoDeOrigenId!) ?? 0n) + m.cantidad);
+  }
+  return guardados
+    .filter((m) => !m.deCorreccion)
+    .map((m) => ({ ...m, cantidad: m.cantidad + (cambios.get(m.id) ?? 0n) }));
 }

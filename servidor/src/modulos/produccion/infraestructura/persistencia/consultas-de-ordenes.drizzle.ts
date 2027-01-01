@@ -9,6 +9,7 @@ import { unidades } from '../../../inventarios/infraestructura/persistencia/unid
 import type { ConsultasDeOrdenes } from '../../aplicacion/puertos/consultas-de-ordenes.js';
 import type { FiltrosDeOrdenes, OrdenDto, OrdenEnListaDto } from '../../aplicacion/dto/orden.dto.js';
 import { perdidasDeOrden } from './consumos.tablas.js';
+import { PRODUCIDA_VIGENTE } from './costo-vigente.sql.js';
 import { fichaDeOrden } from './ficha-de-orden.drizzle.js';
 import { productoDelLote } from './nombres-de-productos.consulta.js';
 import { ordenes } from './ordenes.tablas.js';
@@ -26,7 +27,7 @@ const enLista = {
   cantidadPreparada: ordenes.cantidadPreparada,
   articuloNombre: productoDelLote,
   unidadNombre: unidades.nombre,
-  cantidadProducida: ordenes.cantidadProducida,
+  cantidadProducida: PRODUCIDA_VIGENTE,
   cantidadDanada: ordenes.cantidadDanada,
 };
 

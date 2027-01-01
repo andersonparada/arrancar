@@ -610,6 +610,13 @@
       "when": 1798293175798,
       "tag": "0086_costo_anulado_cuadre",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798792968048,
+      "tag": "0087_d2_correccion_en_recalculos",
+      "breakpoints": true
     }
   ]
 }

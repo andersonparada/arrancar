@@ -35,7 +35,7 @@ export class RegistrarMargenDeMerma {
       await margenes.agregar({ ...margen, id });
       const dto = await consultasDeMargenes.obtener(id, await reloj.hoy(operador));
       await this.auditar(dto);
-      return { ...dto, avisos: await this.avisosDe(margen) };
+      return { ...dto, avisos: await this.avisosDe(operador, margen) };
     });
   }
 
@@ -45,8 +45,8 @@ export class RegistrarMargenDeMerma {
     if (choque) throw new MargenDeMermaTraslapado(choque.articuloNombre);
   }
 
-  private async avisosDe(margen: MargenRevisado): Promise<string[]> {
-    const avisos = avisosDelMargen(margen);
+  private async avisosDe(operador: Operador, margen: MargenRevisado): Promise<string[]> {
+    const avisos = avisosDelMargen(margen, await this.dependencias.umbralDelAviso.paraEmpresa(operador));
     if (margen.respaldo === 'dictamen') return avisos;
     const { iva, isr } = await this.dependencias.regimenes.regimenesEn(margen.valeDesde);
     return exigeDictamen(iva, isr) ? [AVISO_DE_CONTROL_SIN_DICTAMEN, ...avisos] : avisos;

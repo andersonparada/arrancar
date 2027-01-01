@@ -52,6 +52,7 @@ describe('clases de venta', () => {
       'devolucion_de_venta',
       'salida_a_produccion',
       'entrada_de_produccion',
+      'correccion_de_produccion',
     ]);
     expect(tieneOrigen('salida_por_venta')).toBe(true);
     expect(tieneOrigen('salida_por_consumo')).toBe(false);

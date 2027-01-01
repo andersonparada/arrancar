@@ -44,6 +44,7 @@ export type ClaseAnulablePorOrigen =
   | 'devolucion_de_venta'
   | 'salida_a_produccion'
   | 'entrada_de_produccion'
+  | 'correccion_de_produccion'
   | 'costo_adicional'
   | 'rebaja_de_costo';
 

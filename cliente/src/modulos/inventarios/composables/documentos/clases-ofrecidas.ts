@@ -11,6 +11,7 @@ const MODULOS_DE_LA_CLASE: Partial<Record<ClaseDeDocumento, string | string[]>> 
   devolucion_de_venta: 'cuentas-por-cobrar',
   salida_a_produccion: ['cultivos', 'produccion'],
   entrada_de_produccion: ['cultivos', 'produccion'],
+  correccion_de_produccion: 'produccion',
   devolucion_de_obra: 'activos-fijos',
 };
 

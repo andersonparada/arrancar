@@ -46,7 +46,7 @@ export const ajustesDeLoHecho = ({ desde, hasta }: PeriodoDeReporte, hechos: SQL
   join inventarios.articulos a on a.id = m.articulo_id
   left join lateral (${porSalida}) p on true
  where ${hechos} and m.vigente and m.tipo = 'valor' and d.estado = 'vigente'
-   and d.clase in ('costo_adicional', 'rebaja_de_costo') and ${SE_VE_SU_ENTRADA}
+   and d.clase in ('costo_adicional', 'rebaja_de_costo', 'correccion_de_produccion') and ${SE_VE_SU_ENTRADA}
    and m.fecha between ${desde}::date and ${hasta}::date`;
 
 /**

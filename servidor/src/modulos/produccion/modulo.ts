@@ -1,6 +1,7 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { respuestaDeLlavesDeEnlace } from './composicion/llaves-de-enlace.js';
+import { rutasDeCorrecciones } from './composicion/correcciones.js';
 import { rutasDeCostos } from './composicion/costos.js';
 import { rutasDeOrdenes } from './composicion/ordenes.js';
 import { rutasDePreguntaDeCostos } from './composicion/pregunta-de-costos.js';
@@ -43,6 +44,9 @@ export const moduloProduccion: DefinicionModulo = {
       clave: 'produccion.reportes.exportar',
       descripcion: 'Exportar los reportes a Excel (los de dinero también piden ver costos)',
     },
+    { clave: 'produccion.correcciones-de-peso.ver', descripcion: 'Ver las correcciones de peso de los lotes' },
+    { clave: 'produccion.correcciones-de-peso.crear', descripcion: 'Pedir que se corrija el peso de un lote' },
+    { clave: 'produccion.correcciones-de-peso.aprobar', descripcion: 'Aprobar o rechazar correcciones de peso' },
     // generador: permisos
   ],
   configuracion: configuracionDeProduccion,
@@ -54,6 +58,7 @@ export const moduloProduccion: DefinicionModulo = {
     respuestaDeLlavesDeEnlace(),
     atenderVentas(),
     rutasDeLosReportesDeProduccion(),
+    rutasDeCorrecciones(),
     // generador: rutas
   ]),
 };

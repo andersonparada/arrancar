@@ -73,6 +73,8 @@ describe('AtenderRecalculoDeInsumos', () => {
   it.each([
     ['un costo adicional o rebaja nuevo', 'inventarios.costo_ajustado', {}],
     ['su anulación', 'inventarios.documento_anulado', { clase: 'rebaja_de_costo' }],
+    ['una corrección de peso', 'produccion.correccion_de_peso_aprobada', { documentoDeInventarioId: 'flete' }],
+    ['su reversa', 'inventarios.documento_anulado', { clase: 'correccion_de_produccion' }],
   ])('con %s revisa ese documento y lo registra contra la variación', async (_nombre, evento, extra) => {
     const reparto = pendiente({ documentoDeCostoId: 'flete' });
     const { publicador, atender } = armar(new RecalculosEnMemoria([reparto]));

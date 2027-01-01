@@ -18,6 +18,7 @@ export const ETIQUETA_DE_CLASE_DE_DOCUMENTO: Readonly<Record<ClaseDeDocumento, s
   devolucion_de_venta: 'Devolución de venta',
   salida_a_produccion: 'Salida a producción',
   entrada_de_produccion: 'Entrada de producción',
+  correccion_de_produccion: 'Corrección de peso de un lote',
   devolucion_de_obra: 'Devolución de obra',
 };
 

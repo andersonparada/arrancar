@@ -9434,3 +9434,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   fía con límite; el comprobante dice la unidad de lo vendido por peso, los nombres de unidad salen en plural y el
   rendimiento, igual en ficha y reporte. Sin migraciones ni permisos nuevos. Después: ligar la factura con la venta (D1),
   corrección de peso del lote (D2) y D3 a D6, en `docs/modulos/planes-2026-12-28/restos/CARNICERIA.md`.
+- **2027-01-01 · Producción PRO-PESO-A (servidor de «Corrección de peso del lote»).** Quien corta pide la corrección y
+  otra persona la aprueba (lo propio, y lo del lote que uno anotó, solo el dueño o con «aprobar lo propio»). Inventarios
+  registra un documento nuevo y recalcula como si se hubiera anotado bien; el costo total del lote no cambia. Con boleta
+  (de fábrica avisa si falta), control de conteo también al anular el lote, partida contable, grupo en «Ajustes y
+  faltantes» y aviso al cerrar el mes. El aviso de merma alta es una variable de la empresa. Faltan las pantallas y la
+  revisión. Detalle en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md`, §16.1.
+- **2027-01-01 · Producción PRO-PESO-B (pantallas de «Corrección de peso del lote»).** Se pide desde la ficha del lote, otra persona la revisa y la aprueba o la rechaza, y se ve en la ficha, las listas y «Ajustes y faltantes»; quien corta no ve costos. Recorrido a 390 px, claro y oscuro, con la carnicería de ejemplo, y guía `docs/guias/corregir-el-peso-de-un-lote.md`. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md` §16.2.
