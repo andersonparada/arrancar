@@ -76,6 +76,15 @@ export function establecimientosDe(ventas: readonly VentaElegible[]): Establecim
     .sort((a, b) => a.cajas.localeCompare(b.cajas, 'es'));
 }
 
+/**
+ * Las ventas que ya son, ellas solas, una opción de la pregunta: la única del día (`cuantas`) o la única marcada de un
+ * establecimiento. No se ofrecen otra vez como venta suelta.
+ */
+export function ventasQueYaSonOpcion(ventas: readonly VentaElegible[], cuantas: number): Set<string> {
+  if (cuantas <= 1) return new Set(ventas.map(({ ventaId }) => ventaId));
+  return new Set(establecimientosDe(ventas).flatMap(({ ids }) => (ids.length === 1 ? ids : [])));
+}
+
 /** Viene elegido el único que hay, o el único que cuadra; si también hay una venta suelta con ese total, ninguno. */
 export function establecimientoPropuesto(
   grupos: readonly Establecimiento[],

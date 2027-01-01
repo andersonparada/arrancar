@@ -5,6 +5,7 @@ import {
   avisosDeLasQueNoVan,
   buscarEnElDia,
   establecimientoPropuesto,
+  ventasQueYaSonOpcion,
   establecimientosDe,
   faltaDeLoMarcado,
   respuestaDelDia,
@@ -72,6 +73,22 @@ describe('las ventas por establecimiento', () => {
       'Las ventas suman Q 612.00 y la factura es de Q 600.00. Sobran Q 12.00.',
     );
     expect(plano(textoDeDiferencia(100, 101, 2))).toContain('Faltan Q 0.01.');
+  });
+});
+
+describe('las que ya son una opción de la pregunta', () => {
+  const ventas = [
+    venta('a', { localidadId: 'l1' }),
+    venta('b', { localidadId: 'l1' }),
+    venta('c', { localidadId: 'l2' }),
+  ];
+
+  it('la única de un establecimiento no se ofrece otra vez como venta suelta', () => {
+    expect([...ventasQueYaSonOpcion(ventas, 3)]).toEqual(['c']);
+  });
+
+  it('la única del día tampoco, venga o no marcada', () => {
+    expect([...ventasQueYaSonOpcion([venta('a', { marcada: false })], 1)]).toEqual(['a']);
   });
 });
 

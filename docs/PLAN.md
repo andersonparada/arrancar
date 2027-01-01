@@ -9484,3 +9484,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   documentar por venta y mes, comparado con la cuenta de Contabilidad, y de las facturas del día que no suman igual que
   sus ventas; el cierre del mes avisa sin bloquear. Sin migraciones ni permisos nuevos. Falta la pantalla (D3-B).
   Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+- 2027-01-01 — **Ventas D3-B, pantalla de «Ventas pendientes de factura».** Reporte en Reportes de ventas con fecha de
+  corte, tarjetas en el celular, Excel, enlace desde el aviso del cierre de mes y guía corta. En la factura del día, la
+  única venta de un establecimiento ya no sale dos veces. Sin migraciones ni permisos nuevos.
+

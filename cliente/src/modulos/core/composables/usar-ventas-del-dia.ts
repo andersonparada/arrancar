@@ -10,6 +10,7 @@ import {
   juntarLoDelDia,
   marcadasDelEstablecimiento,
   sumaDe,
+  ventasQueYaSonOpcion,
   type LoDelDia,
   type LoMarcado,
   type VentaElegible,
@@ -30,7 +31,7 @@ function usarLoHallado() {
   const deTodos = computed(() => resumen.value && juntarLoDelDia(resumen.value, Object.values(otros.value)));
   /** Una venta que es toda la del día no se ofrece dos veces. */
   const sueltas = computed(() => {
-    const solas = (resumen.value?.cuantas ?? 0) <= 1 ? new Set(ventas.value.map(({ ventaId }) => ventaId)) : new Set();
+    const solas = ventasQueYaSonOpcion(ventas.value, resumen.value?.cuantas ?? 0);
     return ligables(halladas.value).filter(({ ventaId }) => !solas.has(ventaId));
   });
   return { factura, resumen, halladas, ventas, sueltas, otros, propuesto, deTodos };

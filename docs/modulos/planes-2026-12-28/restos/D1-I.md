@@ -1186,3 +1186,31 @@ Nada escala.
 - El reporte y el aviso leen todas las ventas sin factura desde el inicio; con muchos años convendrá acotar la consulta.
 - `seguridad`: que `ver-control` con todas las cajas muestra las glosas de los movimientos manuales de esa cuenta.
 - Siguen sin cotejar los arts. 4 y 47 con el texto oficial.
+
+## Decisiones al programar D3-B
+
+Nada escala.
+
+1. **La fecha** empieza en el último día del mes en curso; el enlace del cierre manda la del mes revisado (`?hasta=`).
+2. **En el celular** las listas de ventas muestran venta, fecha, estado y monto; las facturas del día, el resumen por mes
+   y el resumen del mes van completos.
+3. **Enlace del cierre:** solo en los avisos que nombran el reporte (sin factura y no coincide), con los dos permisos y
+   Ventas y cobros encendido. El cierre del ejercicio no lo muestra.
+4. **Factura del día:** la única venta de un establecimiento ya no se ofrece además como «Solo la venta…». Salía dos
+   veces la misma venta, con dos botones «Elegir las ventas» y «Elegir otras ventas».
+5. **Sin permisos, migraciones ni cambios del servidor.**
+
+Recorrido a 390 px en oscuro (puertos 3196 y 5196): la ventana de la factura del día con dos establecimientos y una caja
+que la persona no ve (pregunta, elegir, con y sin diferencia, y registrar), el reporte del pequeño contribuyente y del
+régimen general, con cajas que no se ven y vacío, el aviso del cierre con su enlace (con la fecha del navegador
+adelantada a febrero) y el reporte en claro y a 1,280 px. Ninguna pantalla se desborda.
+
+## Pendientes de D3-B
+
+- Revisión.
+- A quien no ve todas las cajas, un pequeño contribuyente no recibe la frase «Solo ve las ventas de sus cajas…»: el
+  servidor la manda solo con la sección del régimen general. Ve la marca PARCIAL.
+- Quien tiene `libro-de-ventas.documentos.crear` sin ver conceptos de ingreso ni clientes no puede llenar el formulario
+  del Libro: conviene que soporte lo tenga presente al armar roles (anterior a este paso).
+- El recorrido del cierre no usó el reloj del servidor: la revisión del mes se pidió sobre un mes sin terminar.
+
