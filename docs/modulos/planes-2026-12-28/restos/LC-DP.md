@@ -987,8 +987,8 @@ Revisar también, aunque git no marque conflicto:
 
 ## LC-DP-9: lo programado en el servidor (2027-01-01)
 
-Migraciones: Libro de compras `0054` (marca del pago que movió el dinero guardado) y Ventas y cobros `0096` (destino
-`compra` y entradas de valores) y `0097` (solo se anulan y auditoría permanente). Prueba de cada cifra en
+Migraciones: Libro de compras `0054` (marca del pago que movió el dinero guardado) y Ventas y cobros `0097` (destino
+`compra` y entradas de valores) y `0098` (solo se anulan y auditoría permanente). Prueba de cada cifra en
 `libro-de-compras-compras-pagadas-guardado*.api.prueba.ts`.
 
 Decisiones al programar:
