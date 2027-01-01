@@ -3,6 +3,9 @@ import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { procedenciaDelGuardado } from '../../composables/pagos/dinero-guardado-del-pago';
+import { textoDelMovimiento } from '../../composables/pagos/opciones-del-pago';
+import { usarModulosDelPago } from '../../composables/pagos/usar-opciones-de-pago';
 import type { AccionDePago } from '../../composables/pagos/ventana-de-pago';
 import type { PagoDeCompra, PagosDeUnDocumento } from '../../servicios/pagos.api';
 import {
@@ -16,6 +19,12 @@ import {
 const props = defineProps<{ pagos: PagosDeUnDocumento; anulado: boolean }>();
 const emit = defineEmits<{ abrir: [accion: AccionDePago, pago: PagoDeCompra | null] }>();
 
+const { conVentas } = usarModulosDelPago();
+/** De dónde salió el dinero, o el movimiento del banco que lo dice. */
+const procedencia = (pago: PagoDeCompra): string | null => {
+  if (pago.movimiento) return textoDelMovimiento(pago.movimiento);
+  return conVentas ? procedenciaDelGuardado(pago) : null;
+};
 const porAclarar = computed(() => props.pagos.pagos.find((pago) => pago.forma === 'por_aclarar') ?? null);
 const saldo = computed(() => Number(props.pagos.saldo));
 const frase = computed(() => {
@@ -70,6 +79,9 @@ const titulo = (pago: PagoDeCompra) =>
             }})
           </template>
           <template v-if="pago.observacion"> · {{ pago.observacion }}</template>
+        </p>
+        <p v-if="procedencia(pago)" class="text-sm break-words text-tierra-600 dark:text-tierra-300">
+          {{ procedencia(pago) }}
         </p>
         <p v-if="pago.sinBancarizar" class="mt-1">
           <InsigniaBase tono="trigo">Efectivo sin bancarizar</InsigniaBase>

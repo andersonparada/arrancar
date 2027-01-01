@@ -2,6 +2,7 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 import type { ImpuestoRetenido, PagoDeCompra, PagosDeUnDocumento } from '../../servicios/pagos.api';
 import { ACCIONES_DEL_PAGO, FORMAS } from '../../textos-de-compras-pagadas';
 import type { DatosDeLaFactura } from './datos-de-la-factura';
+import type { GuardadoDelPago } from './dinero-guardado-del-pago';
 import { edicionDePagoVacia, pendientesDeLosDatos, type EdicionDePago } from './edicion-de-pago';
 
 export type AccionDePago = 'yaSePago' | 'aclarar' | 'devolvio' | 'corregir' | 'quitar';
@@ -13,6 +14,8 @@ export interface VentanaDePago {
   pago: PagoDeCompra | null;
   edicion: EdicionDePago;
   motivo: string;
+  /** «¿Ya anuló la salida que anotó a mano?», al corregir un pago viejo. */
+  salidaAManoAnulada: 'si' | 'no' | null;
 }
 
 export const ventanaCerrada = (): VentanaDePago => ({
@@ -21,6 +24,7 @@ export const ventanaCerrada = (): VentanaDePago => ({
   pago: null,
   edicion: edicionDePagoVacia(),
   motivo: '',
+  salidaAManoAnulada: null,
 });
 
 /** Qué retenciones suman lo que quedó sin practicar (para reabrirlas al corregir). */
@@ -52,7 +56,7 @@ export function abrirVentana(
   // «Ya se pagó» propone el día de la factura; lo demás queda como estaba o vacío (hoy).
   const propuesta = edicionDePagoVacia(accion === 'yaSePago' ? { fecha: factura.fechaEmision ?? '' } : {});
   const edicion = accion === 'corregir' && pago ? edicionDesdePago(pago, factura.retenciones) : propuesta;
-  return { abierta: true, accion, pago, edicion, motivo: '' };
+  return { abierta: true, accion, pago, edicion, motivo: '', salidaAManoAnulada: null };
 }
 
 export const esDevolucion = ({ accion, pago }: VentanaDePago): boolean =>
@@ -66,26 +70,59 @@ export const tituloDeLaVentana = (ventana: VentanaDePago): string => ACCIONES_DE
 const describir = (pago: PagoDeCompra): string =>
   `${formatearMonto(pago.monto)} del ${formatearFecha(pago.fecha)} (${FORMAS[pago.forma].toLowerCase()})`;
 
+/** Un pago cuya salida se anotó a mano: corregirlo sin anularla bajaría dos veces el mismo dinero. */
+export const pideLaSalidaAMano = ({ accion, pago }: VentanaDePago, conVentas: boolean): boolean =>
+  conVentas &&
+  accion === 'corregir' &&
+  !!pago &&
+  pago.sentido === 'pago' &&
+  pago.conDineroGuardado &&
+  !pago.conMovimientoGuardado;
+
+/** Lo que quitar el pago hace con el dinero guardado, si fue el sistema quien lo movió. */
+function alQuitar(pago: PagoDeCompra): string {
+  if (!pago.conMovimientoGuardado) return '';
+  const monto = formatearMonto(pago.monto);
+  return pago.sentido === 'pago'
+    ? ` ${monto} vuelven al dinero guardado.`
+    : ` ${monto} vuelven a salir del dinero guardado.`;
+}
+
 /** Lo que va a pasar, dicho antes de confirmar. */
 export function resumenDeLaVentana(ventana: VentanaDePago, actual: PagosDeUnDocumento): string {
   const { accion, pago } = ventana;
   if (accion === 'yaSePago') return `Falta por pagar ${formatearMonto(actual.saldo)}.`;
   if (accion === 'devolvio') return `El proveedor le debe ${formatearMonto(-Number(actual.saldo))}.`;
   if (!pago) return '';
-  if (accion === 'quitar') return `Se quita ${describir(pago)}. La factura vuelve a deber ese dinero.`;
+  if (accion === 'quitar') return `Se quita ${describir(pago)}. La factura vuelve a deber ese dinero.${alQuitar(pago)}`;
   if (accion === 'aclarar') return `Se aclara con qué se pagaron ${describir(pago)}. El día no cambia.`;
   return `Se cambia ${describir(pago)}. Queda el historial con su motivo.`;
 }
 
+/** Lo que cambia las preguntas de la ventana según la empresa. */
+export interface CondicionesDeLaVentana {
+  conBancos: boolean;
+  retenidos?: ImpuestoRetenido[];
+  conVentas?: boolean;
+  guardado?: GuardadoDelPago | undefined;
+}
+
+/** Lo que falta de las preguntas del pago, que cambian según sea pago, devolución o aclaración. */
+function delPago(ventana: VentanaDePago, { conBancos, retenidos = [], guardado }: CondicionesDeLaVentana): string[] {
+  const devolucion = esDevolucion(ventana);
+  const conRetencion = !devolucion && ventana.accion !== 'aclarar';
+  return pendientesDeLosDatos(ventana.edicion, {
+    conBancos,
+    retenidos: conRetencion ? retenidos : [],
+    guardado: devolucion ? undefined : guardado,
+  });
+}
+
 /** Lo que falta para poder confirmar. */
-export function pendientesDeLaVentana(
-  ventana: VentanaDePago,
-  conBancos: boolean,
-  retenidos: ImpuestoRetenido[],
-): string[] {
+export function pendientesDeLaVentana(ventana: VentanaDePago, empresa: CondicionesDeLaVentana): string[] {
   const motivo = pideMotivo(ventana) && !ventana.motivo.trim() ? ['escribir el motivo'] : [];
   if (ventana.accion === 'quitar') return motivo;
-  const conRetencion = !esDevolucion(ventana) && ventana.accion !== 'aclarar';
-  const condiciones = { conBancos, retenidos: conRetencion ? retenidos : [] };
-  return [...pendientesDeLosDatos(ventana.edicion, condiciones), ...motivo];
+  const aMano = pideLaSalidaAMano(ventana, !!empresa.conVentas) && !ventana.salidaAManoAnulada;
+  const salida = aMano ? ['decir si ya anuló la salida que anotó a mano'] : [];
+  return [...delPago(ventana, empresa), ...salida, ...motivo];
 }

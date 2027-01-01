@@ -5,6 +5,8 @@ import type {
   ProveedorParaFiltro,
   TipoDeDocumento,
 } from '../../servicios/documentos.api';
+import type { SituacionDePago } from '../../servicios/pagos.api';
+import { SITUACIONES } from '../../textos-de-compras-pagadas';
 import { DESTINOS_DE_DOCUMENTO, TIPOS_DE_DOCUMENTO } from '../../textos-de-documentos';
 
 export const DOCUMENTOS_POR_PAGINA = 50;
@@ -33,6 +35,8 @@ export interface FiltrosDeDocumentos {
   tipo: TipoDeDocumento | '';
   /** «Recibos sin factura»: los que todavía la esperan. */
   sinFactura: boolean;
+  /** Cómo va el pago; solo con «Compras ya pagadas». */
+  situacionDePago: SituacionDePago | '';
 }
 
 export interface OpcionDeFiltro<T extends string> {
@@ -53,6 +57,7 @@ export const filtrosIniciales = (hoy: Date): FiltrosDeDocumentos => ({
   destino: '',
   tipo: '',
   sinFactura: false,
+  situacionDePago: '',
 });
 
 /** Con `?sinFactura=true` (desde la revisión del mes) se abre la lista de los recibos que la esperan. */
@@ -71,6 +76,7 @@ export const filtrosVacios = (): FiltrosDeDocumentos => ({
   destino: '',
   tipo: '',
   sinFactura: false,
+  situacionDePago: '',
 });
 
 /** Lo que se manda al servidor: el período como el primer día del mes y nada de lo que quedó en «todos». */
@@ -82,6 +88,7 @@ export function consultaDeDocumentos(filtros: FiltrosDeDocumentos, pagina: numbe
     destino: filtros.destino || undefined,
     tipo: filtros.tipo || undefined,
     sinFactura: filtros.sinFactura ? 'true' : undefined,
+    situacionDePago: filtros.situacionDePago || undefined,
     pagina,
     limite: DOCUMENTOS_POR_PAGINA,
   };
@@ -89,7 +96,14 @@ export function consultaDeDocumentos(filtros: FiltrosDeDocumentos, pagina: numbe
 
 /** Cuántos filtros distintos de «todos» hay (el estado cuenta solo si no es el de omisión). */
 export function cantidadDeFiltros(filtros: FiltrosDeDocumentos): number {
-  const puestos = [filtros.periodo, filtros.proveedorId, filtros.destino, filtros.tipo, filtros.sinFactura];
+  const puestos = [
+    filtros.periodo,
+    filtros.proveedorId,
+    filtros.destino,
+    filtros.tipo,
+    filtros.sinFactura,
+    filtros.situacionDePago,
+  ];
   return puestos.filter(Boolean).length + (filtros.estado === 'vigente' ? 0 : 1);
 }
 
@@ -138,6 +152,7 @@ export const opcionesDeDestino = (moduloActivo: (clave: string) => boolean, conC
   );
 };
 export const opcionesDeTipo = () => porNombre(TIPOS_DE_DOCUMENTO, 'Todos los tipos');
+export const opcionesDeSituacionDePago = () => porNombre(SITUACIONES, 'Cualquier pago');
 
 /** «Todos los proveedores» y luego cada uno por nombre. */
 export function opcionesDeProveedor(proveedores: ProveedorParaFiltro[]): OpcionDeFiltro<string>[] {

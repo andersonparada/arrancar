@@ -3,6 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import { apiRegistroDeDocumentos } from '../../servicios/registro-de-documentos.api';
+import { apiPagos } from '../../servicios/pagos.api';
 import { apiDteRecibidos, type DteRecibido } from '../../servicios/dte-recibidos.api';
 import { esNotaDeDebito } from '../documentos/tipos-de-documento-sat';
 import { opcionesDeFacturas } from '../documentos/reglas-del-formulario-de-documento';
@@ -16,6 +17,7 @@ import {
 } from './datos-de-completar';
 import { edicionDesdeRespuesta, pendientesDelPago } from '../pagos/edicion-de-pago';
 import { usarModulosDelPago } from '../pagos/usar-opciones-de-pago';
+import type { GuardadoDelPago } from '../pagos/dinero-guardado-del-pago';
 
 type Facturas = OpcionBuscable<string | null>[];
 const SIN_FACTURA = { valor: null, texto: 'Elija la factura' };
@@ -63,8 +65,16 @@ async function completarPorGrupos(
   }
 }
 
-function problemaDeCompletar(edicion: EdicionDeCompletar, conBancos: boolean): string | null {
-  const faltan = edicion.pago.situacion ? pendientesDelPago(edicion.pago, { conBancos }) : [];
+/** En efectivo hay que saber si la empresa tiene de dónde escoger; si no se puede saber, lo dirá la vista previa. */
+async function guardadoParaLaTanda({ pago }: EdicionDeCompletar): Promise<GuardadoDelPago | undefined> {
+  if (pago.situacion !== 'pagada' || pago.forma !== 'efectivo') return undefined;
+  const opciones = await apiPagos.opciones('pago', '', pago.fecha).catch(() => null);
+  return opciones?.dineroGuardado;
+}
+
+async function problemaDeCompletar(edicion: EdicionDeCompletar, conBancos: boolean): Promise<string | null> {
+  const guardado = await guardadoParaLaTanda(edicion);
+  const faltan = edicion.pago.situacion ? pendientesDelPago(edicion.pago, { conBancos, guardado }) : [];
   if (faltan.length) return `Del pago falta ${faltan.join(', ')}.`;
   return hayAlgoQueCompletar(edicion) ? null : 'Escoja al menos un dato para completar.';
 }
@@ -77,7 +87,7 @@ export function usarCompletarFilas(alCompletar: (filas: DteRecibido[]) => void) 
   const estado = usarEstadoDeCompletar(() => (errores.value = {}));
 
   async function guardar(): Promise<void> {
-    const problema = problemaDeCompletar(estado.edicion.value, modulos.conBancos);
+    const problema = await problemaDeCompletar(estado.edicion.value, modulos.conBancos);
     if (problema) {
       errores.value = { general: problema };
       return;

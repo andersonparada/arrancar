@@ -9,7 +9,11 @@ import { PERMISOS_DEL_DINERO } from '../../textos-de-dinero-guardado';
 /** Una salida; la que nació de un pago (a la gente o a un proveedor) se anula donde se hizo el pago. */
 defineProps<{ salida: SalidaDeDinero }>();
 const emit = defineEmits<{ anular: [] }>();
-const seAnulaEnElPago = ({ destino }: SalidaDeDinero): boolean => destino === 'planilla' || destino === 'proveedor';
+/** Por qué no se anula aquí; `null` si sí se puede. */
+function dondeSeAnula({ destino }: SalidaDeDinero): string | null {
+  if (destino === 'compra') return 'Esta salida pagó una factura: quite el pago en la factura.';
+  return destino === 'planilla' || destino === 'proveedor' ? 'Se anula donde se hizo el pago.' : null;
+}
 </script>
 
 <template>
@@ -23,7 +27,7 @@ const seAnulaEnElPago = ({ destino }: SalidaDeDinero): boolean => destino === 'p
   >
     <template #acciones-extra>
       <template v-if="salida.estado === 'vigente'">
-        <p v-if="seAnulaEnElPago(salida)" class="text-xs text-tierra-500">Se anula donde se hizo el pago.</p>
+        <p v-if="dondeSeAnula(salida)" class="text-xs text-tierra-500">{{ dondeSeAnula(salida) }}</p>
         <span v-else v-permiso="PERMISOS_DEL_DINERO.anularSalida" class="contents">
           <BotonBase variante="fantasma" pequeno :icono="Ban" @click="emit('anular')">Anular</BotonBase>
         </span>

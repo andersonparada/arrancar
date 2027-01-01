@@ -72,6 +72,23 @@ export const TEXTOS_DEL_PAGO = {
   sinAccesoPidaAQuienVe: 'Pida que lo anote quien sí los ve.',
   movimientoQueYaTiene: 'El movimiento que ya tiene',
   noSeTrajo: 'No se pudieron traer los datos para anotar el pago. Revise su conexión y reintente.',
+  bajaDelGuardado: 'Baja solo del dinero guardado. No anote otra salida.',
+  entraAlGuardado: 'Entra solo al dinero guardado.',
+  deDondeSalio: '¿De dónde salió?',
+  delGuardado: 'Del dinero guardado',
+  deLaCaja: 'De la caja de un turno',
+  anoteEnElTurno: 'Anótelo también en ese turno.',
+  sinPermisoAlPagar: 'No tiene permiso para sacar dinero guardado. Elija «No sé todavía» y lo aclara quien sí puede.',
+  sinPermisoAlAclarar: 'No tiene permiso para sacar dinero guardado. Pida que lo aclare quien sí puede.',
+  sinPermisoAlDevolver: 'Pida que lo anote quien lleva el dinero guardado.',
+  salidaAMano: '¿Ya anuló la salida que anotó a mano?',
+  salidaAManoSi: 'Sí, ya la anulé',
+  salidaAManoNo: 'Todavía no',
+  salidaAManoAnule: 'Anule esa salida en Dinero guardado y vuelva a «Corregir el pago». Así no se descuenta dos veces.',
+  cerrarSinGuardar: 'Cerrar sin guardar',
+  noSeBusco: 'No se pudo buscar. Revise su conexión y escriba de nuevo.',
+  seMantieneElMovimiento: 'Se mantiene el movimiento que ya tiene:',
+  irAAnotarlo: 'Ir a anotarlo (se abre en otra pestaña)',
   sinPartidaAMano: 'El pago ya queda en la contabilidad. No haga otra partida a mano.',
   otraMoneda: 'El tipo de cambio pudo variar. Elija «No sé todavía»; su contador termina de aclararla.',
   observacion: 'Nota (opcional)',
@@ -83,10 +100,6 @@ export const TEXTOS_DEL_PAGO = {
   tandaBanco: 'El cheque o la transferencia se elige en cada factura, no para varias a la vez.',
   tandaRetencion: 'Si no le retuvo a alguna, ábrala con «Abrir en el formulario».',
 } as const;
-
-/** Transición hasta que la salida del dinero guardado se anote sola (LC-DP-9). */
-export const pasoDelDineroGuardado = (monto: string, factura: string, proveedor: string): string =>
-  `Falta un paso: en Dinero guardado pulse «Anotar una salida», elija «Otra cosa» y ponga ${monto}. En el motivo escriba: Pago de la factura ${factura} de ${proveedor}.`;
 
 export const ACCIONES_DEL_PAGO = {
   yaSePago: 'Ya se pagó',

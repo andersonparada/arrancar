@@ -11,7 +11,7 @@ import VentanaDeSalida from './VentanaDeSalida.vue';
 const props = defineProps<{ acciones: AccionesDelDinero }>();
 const { salida, conteo, ajuste, anulacion } = props.acciones;
 const sesion = usarSesion();
-const { pagaDesdeLasDeudas } = usarPagoDesdeLasDeudas();
+const { pagaDesdeLasDeudas, comprasPagadas } = usarPagoDesdeLasDeudas();
 const conDepositos = sesion.moduloActivo('bancos') && sesion.puede('cuentas-por-cobrar.cobros.depositar-efectivo');
 </script>
 
@@ -26,6 +26,7 @@ const conDepositos = sesion.moduloActivo('bancos') && sesion.puede('cuentas-por-
     :motivo-obligatorio="salida.motivoObligatorio.value"
     :con-libro-de-compras="sesion.moduloActivo('libro-de-compras')"
     :con-cuentas-por-pagar="pagaDesdeLasDeudas()"
+    :con-compras-pagadas="comprasPagadas()"
     :con-depositos="conDepositos"
     @cerrar="salida.cerrar"
     @guardar="salida.guardar"

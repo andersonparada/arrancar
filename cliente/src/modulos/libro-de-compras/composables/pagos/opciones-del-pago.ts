@@ -1,5 +1,6 @@
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { MovimientoDisponible, OpcionesDePago } from '../../servicios/pagos.api';
+import { efectivoSegunElGuardado, type GuardadoDelPago } from './dinero-guardado-del-pago';
 import { FORMAS, TEXTOS_DEL_PAGO as textos } from '../../textos-de-compras-pagadas';
 
 export interface OpcionDeRadio<T extends string> {
@@ -18,6 +19,8 @@ export interface ContextoDeLasFormas {
   devolucion?: boolean;
   /** Al aclarar no cabe «No sé todavía», pero sí «Mi contador ya hizo la partida». */
   aclarar?: boolean;
+  /** Cómo está el dinero guardado de la empresa; sin saberlo, el efectivo se ofrece sin más. */
+  guardado?: GuardadoDelPago | undefined;
 }
 
 function delDueno(tipoDePersona: ContextoDeLasFormas['tipoDePersona']): OpcionDeRadio<'propietario'> {
@@ -43,7 +46,7 @@ export function opcionesDeForma(
   contexto: ContextoDeLasFormas,
 ): OpcionDeRadio<'efectivo' | 'banco' | 'propietario' | 'por_aclarar' | 'contador'>[] {
   const formas = [
-    { valor: 'efectivo' as const, texto: textos.efectivo },
+    { valor: 'efectivo' as const, texto: textos.efectivo, ...efectivoSegunElGuardado(contexto.guardado, contexto) },
     { valor: 'banco' as const, texto: textos.banco, ayuda: textos.bancoAyuda },
     delDueno(contexto.tipoDePersona),
   ];
@@ -56,7 +59,7 @@ export function opcionesDeForma(
 
 const TIPOS = { cheque: 'Cheque', debito: 'Nota de débito', credito: 'Nota de crédito' };
 
-function textoDelMovimiento(m: MovimientoDisponible): string {
+export function textoDelMovimiento(m: MovimientoDisponible): string {
   const quien = m.beneficiario ? ` · ${m.beneficiario}` : '';
   const queda = m.disponible === m.monto ? '' : ` (quedan ${formatearMonto(m.disponible)})`;
   const numero = m.numero ? ` ${m.numero}` : '';

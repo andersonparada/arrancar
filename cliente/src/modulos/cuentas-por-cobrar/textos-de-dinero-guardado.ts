@@ -24,7 +24,7 @@ export const VENTANAS_DEL_DINERO = {
   anularAjuste: 'Anular el ajuste',
 };
 
-export const DESTINOS_QUE_SE_ESCOGEN: Record<Exclude<DestinoDeSalida, 'planilla' | 'proveedor'>, string> = {
+export const DESTINOS_QUE_SE_ESCOGEN: Record<Exclude<DestinoDeSalida, 'planilla' | 'proveedor' | 'compra'>, string> = {
   gasto: 'Un gasto',
   dueno: 'Se lo llevó el dueño',
   banco: 'Al banco',
@@ -37,6 +37,7 @@ export const NOMBRES_DE_DESTINO: Record<DestinoDeSalida, string> = {
   banco: 'Banco',
   planilla: 'Pago a la gente',
   proveedor: 'Proveedor',
+  compra: 'Compra',
   otro: 'Otra salida',
 };
 
@@ -61,9 +62,16 @@ const COMPRA_CON_FACTURA =
 const SE_PAGA_DONDE_SE_DEBE =
   'regístrela en las facturas de compra y páguela «con el dinero guardado» desde su contraseña: la salida queda anotada sola, no la anote aquí.';
 
+/** Con «Compras ya pagadas», al anotar la factura como pagada en efectivo la salida nace sola (LC-DP-9). */
+const SE_ANOTA_EN_LA_FACTURA =
+  'regístrela en las facturas de compra y marque que se pagó con el efectivo de la empresa: la salida queda anotada sola, no la anote aquí.';
+
+const DE_UNA_FACTURA = 'Si es el pago de una factura, anótelo en la factura.';
+
 export interface DondeSeRegistranLasFacturas {
   conLibroDeCompras?: boolean;
   conCuentasPorPagar?: boolean;
+  conComprasPagadas?: boolean;
 }
 
 export const TEXTOS_DE_SALIDA = {
@@ -73,7 +81,12 @@ export const TEXTOS_DE_SALIDA = {
 };
 
 /** La ayuda de «Un gasto»: dónde va la compra que tiene factura. */
-export function ayudaDelGasto({ conLibroDeCompras = false, conCuentasPorPagar = false }: DondeSeRegistranLasFacturas) {
+export function ayudaDelGasto({
+  conLibroDeCompras = false,
+  conCuentasPorPagar = false,
+  conComprasPagadas = false,
+}: DondeSeRegistranLasFacturas) {
+  if (conComprasPagadas) return `Si tiene factura, ${SE_ANOTA_EN_LA_FACTURA}`;
   if (conCuentasPorPagar) return `Si tiene factura, ${SE_PAGA_DONDE_SE_DEBE}`;
   return conLibroDeCompras ? `Si tiene factura, ${COMPRA_CON_FACTURA}` : 'Anote aquí lo que se pagó con este dinero.';
 }
@@ -82,7 +95,9 @@ export function ayudaDelGasto({ conLibroDeCompras = false, conCuentasPorPagar = 
 export function ayudaDelMotivoDeOtra({
   conLibroDeCompras = false,
   conCuentasPorPagar = false,
+  conComprasPagadas = false,
 }: DondeSeRegistranLasFacturas): string | undefined {
+  if (conComprasPagadas) return DE_UNA_FACTURA;
   if (conCuentasPorPagar) return 'El pago de una factura no se anota aquí: hágalo desde lo que debe a sus proveedores.';
   if (!conLibroDeCompras) return undefined;
   return 'Si paga una factura, escriba «Pago de la factura [serie y número] de [proveedor]».';
@@ -95,11 +110,17 @@ export const TEXTOS_DE_CONTEO = {
   deOtro: 'Lo contó otra persona. El monto lo ve quien ajusta o ve los saldos.',
 };
 
-/** Lo que conviene preguntarse antes de anotar un faltante; con las deudas con proveedores, la factura no va como salida. */
-export const textoAntesDeFaltante = (conCuentasPorPagar: boolean): string =>
-  conCuentasPorPagar
-    ? '¿Lo tomó el dueño, pagó una compra con factura o fue un gasto que no se anotó? La factura páguela «con el dinero guardado» desde su contraseña; lo demás regístrelo como salida. No lo ajuste.'
-    : TEXTOS_DE_AJUSTE.antesDeFaltante;
+/** Lo que conviene preguntarse antes de anotar un faltante, según dónde se anote una compra con factura. */
+export function textoAntesDeFaltante({
+  conCuentasPorPagar = false,
+  conComprasPagadas = false,
+}: DondeSeRegistranLasFacturas = {}): string {
+  if (!conCuentasPorPagar && !conComprasPagadas) return TEXTOS_DE_AJUSTE.antesDeFaltante;
+  const factura = conComprasPagadas
+    ? 'Si fue una compra con factura, anótela como pagada en efectivo'
+    : 'La factura páguela «con el dinero guardado» desde su contraseña';
+  return `¿Lo tomó el dueño, pagó una compra con factura o fue un gasto que no se anotó? ${factura}; lo demás regístrelo como salida. No lo ajuste.`;
+}
 
 export const TEXTOS_DE_AJUSTE = {
   antesDeFaltante:
@@ -152,18 +173,22 @@ export const AYUDA_DEL_DINERO_GUARDADO: AyudaDePantalla = {
   ],
 };
 
+/** Con «Compras ya pagadas», las respuestas sobre facturas mandan a la factura. */
+const RESPUESTAS_CON_COMPRAS_PAGADAS: Record<string, string> = {
+  'libro-de-compras': `Primero ${SE_ANOTA_EN_LA_FACTURA} Si ya la había anotado aquí, anule esa salida y use «Corregir el pago» en la factura.`,
+};
+
 /**
  * La ayuda de la pantalla. Con las compras anotadas en el libro («Compras ya pagadas») no se paga desde las deudas con
- * proveedores: la factura sale siempre como «Otra cosa».
+ * proveedores: la factura se anota pagada y la salida nace sola.
  */
 export function ayudaDelDineroGuardado(conComprasPagadas: boolean): AyudaDePantalla {
   if (!conComprasPagadas) return AYUDA_DEL_DINERO_GUARDADO;
   const preguntas = AYUDA_DEL_DINERO_GUARDADO.preguntas
     ?.filter((pregunta) => pregunta.requiereModulo !== 'cuentas-por-pagar')
-    .map((pregunta) =>
-      pregunta.requiereModulo === 'libro-de-compras'
-        ? { ...pregunta, respuesta: `Primero ${COMPRA_CON_FACTURA}` }
-        : pregunta,
-    );
+    .map((pregunta) => ({
+      ...pregunta,
+      respuesta: RESPUESTAS_CON_COMPRAS_PAGADAS[String(pregunta.requiereModulo)] ?? pregunta.respuesta,
+    }));
   return { ...AYUDA_DEL_DINERO_GUARDADO, preguntas };
 }

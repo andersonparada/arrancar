@@ -5,10 +5,12 @@ import type {
   FormaDePago,
   ImpuestoRetenido,
   MedioDelTercero,
+  OrigenDelEfectivo,
   RespuestaDelDinero,
   RespuestaDePago,
   TratoDeLaRetencion,
 } from '../../servicios/pagos.api';
+import { preguntaDeDondeSalio, type GuardadoDelPago } from './dinero-guardado-del-pago';
 
 /** Las preguntas del pago tal como se van contestando; nada viene contestado salvo la retención completa. */
 export interface EdicionDePago {
@@ -22,6 +24,8 @@ export interface EdicionDePago {
   tratoDeLaRetencion: TratoDeLaRetencion | null;
   movimientoBancarioId: string | null;
   medioDelTercero: MedioDelTercero | null;
+  /** «¿De dónde salió?» el efectivo; nada marcado de antemano. */
+  origenDelEfectivo: OrigenDelEfectivo | null;
   observacion: string;
 }
 
@@ -34,6 +38,7 @@ export const edicionDePagoVacia = (cambios: Partial<EdicionDePago> = {}): Edicio
   tratoDeLaRetencion: null,
   movimientoBancarioId: null,
   medioDelTercero: null,
+  origenDelEfectivo: null,
   observacion: '',
   ...cambios,
 });
@@ -42,6 +47,10 @@ const retencionesNoPracticadas = (edicion: EdicionDePago, retenidos: readonly Im
   if (!edicion.noRetuve) return [];
   return retenidos.length === 1 ? [...retenidos] : edicion.sinRetener.filter((i) => retenidos.includes(i));
 };
+
+/** «¿De dónde salió?» solo viaja con el efectivo y si se contestó. */
+const origenEscogido = (forma: string, { origenDelEfectivo }: EdicionDePago) =>
+  forma === 'efectivo' && origenDelEfectivo ? { origenDelEfectivo } : {};
 
 /** Los datos del pago para el servidor; lo que no aplica a la forma escogida no se manda. */
 export function datosDelPago(edicion: EdicionDePago, retenidos: readonly ImpuestoRetenido[] = []): DatosDelPago {
@@ -54,6 +63,7 @@ export function datosDelPago(edicion: EdicionDePago, retenidos: readonly Impuest
     tratoDeLaRetencion: sinRetener.length ? edicion.tratoDeLaRetencion : null,
     movimientoBancarioId: forma === 'banco' ? edicion.movimientoBancarioId : null,
     medioDelTercero: forma === 'propietario' ? edicion.medioDelTercero : null,
+    ...origenEscogido(forma, edicion),
     observacion: textoONulo(edicion.observacion),
   };
 }
@@ -70,9 +80,12 @@ export function respuestaDePago(
 
 /** El cuerpo de «Aclarar», que no cambia ni el día ni lo entregado. */
 export function cuerpoDeAclarar(edicion: EdicionDePago, motivo: string) {
-  const { movimientoBancarioId, medioDelTercero, observacion } = datosDelPago(edicion);
+  const { movimientoBancarioId, medioDelTercero, observacion, origenDelEfectivo } = datosDelPago(edicion);
   const forma = edicion.forma as FormaDeAclarar;
-  return { forma, motivo: textoONulo(motivo), movimientoBancarioId, medioDelTercero, observacion };
+  return {
+    ...{ forma, motivo: textoONulo(motivo), movimientoBancarioId, medioDelTercero, observacion },
+    ...(origenDelEfectivo ? { origenDelEfectivo } : {}),
+  };
 }
 
 function faltaDeLaRetencion(edicion: EdicionDePago, retenidos: readonly ImpuestoRetenido[]): string[] {
@@ -88,6 +101,8 @@ export interface CondicionesDelPago {
   retenidos?: readonly ImpuestoRetenido[];
   /** Con Bancos, «Banco» pide elegir el movimiento. */
   conBancos: boolean;
+  /** Para un pago (no una devolución): si hay que decir de dónde salió el efectivo. */
+  guardado?: GuardadoDelPago | undefined;
 }
 
 /** Lo que falta contestar de los datos de un pago, en palabras del usuario. */
@@ -96,6 +111,9 @@ export function pendientesDeLosDatos(edicion: EdicionDePago, condiciones: Condic
   const faltan = faltaDeLaRetencion(edicion, condiciones.retenidos ?? []);
   if (edicion.forma === 'banco' && condiciones.conBancos && !edicion.movimientoBancarioId) {
     faltan.push('elegir el cheque o la transferencia');
+  }
+  if (preguntaDeDondeSalio(condiciones.guardado, edicion.forma) && !edicion.origenDelEfectivo) {
+    faltan.push('decir de dónde salió el efectivo');
   }
   return faltan;
 }
