@@ -3313,6 +3313,7 @@ Punto 3 del dictamen laboral (`planes-2026-12-28/restos/PL-COM-d.md`) y dictamen
 
 - Quien tiene sueldo fijo y goza «con su sueldo» cobra la diferencia entre el promedio (comisiones u horas extra) y el sueldo ya pagado de esos días, en una línea «Complemento de vacaciones» (`COMPL_VACACIONES`, naturaleza `vacaciones_gozadas`), enlazada al goce, sin cantidad, sin días y sin bonificación. Se redondea una sola vez.
 - El sueldo ya pagado sale de las líneas de sueldo y bonificación voluntaria de los recibos aprobados que cubren esos días, con tope en el sueldo entero.
+- Revisión: si algún día del goce se quedó sin sueldo en un recibo aprobado (la ordinaria se anuló), la planilla de vacaciones y el finiquito no se calculan ni se aprueban (`complemento_sin_sueldo_pagado`): el complemento saldría por el valor entero y la ordinaria rehecha pagaría otra vez ese sueldo.
 - Sale en la planilla de vacaciones. El goce queda tomado por ella (`planilla_id`), así que se paga una sola vez y no se anula sin devolver su pago. Sin diferencia no hay recibo y el goce queda libre.
 - Si la relación termina con el complemento pendiente, entra en el finiquito: cotiza al IGSS, cuenta en los promedios con las fechas del goce y no resta días otra vez.
 - Se quitó el bloqueo `goce_sin_complemento_de_comision`, con su código y su mensaje: el complemento resuelve todos los casos que impedía. Al registrar el goce se avisa el monto (`goce_con_complemento`). Sigue exigiéndose el promedio cuando no hay comisiones que promediar y se paga en planilla.

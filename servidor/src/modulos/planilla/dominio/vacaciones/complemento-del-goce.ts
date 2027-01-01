@@ -40,6 +40,13 @@ export const sueldoPagadoDeLosDias = (recibos: readonly ReciboHistorico[], fecha
   aEntero(pagadoDe(recibos, fechas));
 
 /**
+ * Si alguno de esos días no tiene su sueldo en un recibo vigente (la ordinaria se anuló): medir así el complemento
+ * pagaría otra vez ese sueldo cuando la ordinaria se rehaga.
+ */
+export const hayDiasSinSueldoPagado = (recibos: readonly ReciboHistorico[], fechas: readonly string[]): boolean =>
+  !fechas.every((fecha) => recibos.some(({ sueldo, desde, hasta }) => sueldo && desde <= fecha && fecha <= hasta));
+
+/**
  * Los recibos con el sueldo de los días gozados «con su sueldo» fuera de la base de vacaciones y dentro de lo gozado: así
  * quedan como los de un goce pagado en planilla y esos días no diluyen el promedio del año siguiente (CT art. 134).
  */

@@ -27,7 +27,12 @@ import {
 } from '../calculo/recibo-de-vacaciones.js';
 import type { ReciboCalculado } from '../calculo/salida.js';
 import { sumarDias } from '../periodos-de-planilla.js';
-import { complementoDelGoce, sinElSueldoDeLosGoces, sueldoPagadoDeLosDias } from './complemento-del-goce.js';
+import {
+  complementoDelGoce,
+  hayDiasSinSueldoPagado,
+  sinElSueldoDeLosGoces,
+  sueldoPagadoDeLosDias,
+} from './complemento-del-goce.js';
 import { diarioDelGoce } from './diario-del-goce.js';
 
 const FECHAS = Array.from({ length: 17 }, (_, i) => sumarDias('2026-08-03', i));
@@ -201,5 +206,15 @@ describe('prueba de control: «con su sueldo» más complemento da lo mismo que 
     // Un centavo de holgura: cada planilla redondea sus líneas por aparte.
     for (const cifra of cifras)
       expect(Math.abs(suma(conSuSueldo, cifra) - suma(enPlanilla, cifra))).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('los días sin su sueldo pagado', () => {
+  const recibo = { desde: '2027-03-01', hasta: '2027-03-07', baseOrdinaria: 1, baseVacaciones: 1, sueldo: 70_000 };
+
+  it('los hay si un día no tiene recibo vigente o su recibo no pagó sueldo', () => {
+    expect(hayDiasSinSueldoPagado([recibo], ['2027-03-07'])).toBe(false);
+    expect(hayDiasSinSueldoPagado([recibo], ['2027-03-07', '2027-03-08'])).toBe(true);
+    expect(hayDiasSinSueldoPagado([{ ...recibo, sueldo: 0 }], ['2027-03-02'])).toBe(true);
   });
 });

@@ -127,6 +127,32 @@ export class ConsultasDeGocesDrizzle
     }));
   }
 
+  async completadosEn(planillaId: string): Promise<GoceRegistrado[]> {
+    const filas = await transaccionEnCurso()
+      .select({
+        id: novedades.id,
+        trabajadorId: novedades.trabajadorId,
+        fecha: novedades.fecha,
+        dias: novedades.cantidad,
+      })
+      .from(novedades)
+      .where(
+        and(
+          eq(novedades.planillaId, planillaId),
+          eq(novedades.estado, 'vigente'),
+          eq(novedades.motivoDeAusencia, 'vacaciones'),
+          eq(novedades.pagoDeVacaciones, 'con_su_sueldo'),
+        ),
+      );
+    return filas.map(({ id, trabajadorId, fecha, dias }) => ({
+      novedadId: id,
+      trabajadorId,
+      primerDia: fecha,
+      ultimoDia: sumarDias(fecha, Number(dias) - 1),
+      pago: 'con_su_sueldo',
+    }));
+  }
+
   async contarPorPagar({ planillaId, grupoDePagoId, desde, hasta }: PlanillaParaLeer): Promise<number> {
     const { rows } = await transaccionEnCurso().execute<Fila>(
       sql`select planilla.goces_por_pagar(${grupoDePagoId}::uuid, ${desde}::date, ${hasta}::date, ${planillaId}::uuid) as total`,

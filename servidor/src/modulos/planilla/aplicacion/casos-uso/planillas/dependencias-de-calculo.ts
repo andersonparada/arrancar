@@ -35,6 +35,7 @@ import type {
   RepositorioDeRecibos,
 } from '../../puertos/puertos-de-recibos.js';
 import type { RevisionDeLaPlanilla } from '../../dias-sin-anotar/revision-de-la-planilla.js';
+import type { SueldoDeLosComplementos } from '../../sueldo-de-los-complementos.js';
 import type { AsuetosDeLaPlanilla } from '../../asuetos-de-la-planilla.js';
 import type { DependenciasDePlanillas } from './dependencias-de-planillas.js';
 
@@ -68,6 +69,8 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
     'bloquearPersonas' | 'exigirAlDia' | 'exigirNadieLoResto' | 'avisosAlAnular' | 'topeDeLaPrestacion'
   >;
   prestacionesDeMas: Pick<PrestacionesDeMas, 'de'>;
+  /** Que un complemento de vacaciones no se apruebe con la ordinaria de sus días anulada (PL-COM-e). */
+  sueldoDeLosComplementos: Pick<SueldoDeLosComplementos, 'exigirEnLaPlanilla'>;
   /** Que el asueto de una comisión no se pague dos veces ni se quede sin pagar (PL-COM-d). */
   comisionesGuardadas: Pick<LectorDeComisionesGuardadas, 'conComisionesCambiadas' | 'asuetosDeLaPlanilla'>;
   /** Las jornadas de cuadrilla que la planilla todavía no paga (PL-CU). */

@@ -26,6 +26,8 @@ let aprobador: Awaited<ReturnType<typeof crearUsuarioConPermisos>>;
 let goceId: string;
 let vacacionesId: string;
 let complemento: number;
+let ordinariaDelGoceId: string;
+let semanaDelGoce: { desde: string; hasta: string; fechaDePago: string };
 
 const goce = () => ({
   trabajadorId: escenario.trabajadorId,
@@ -99,8 +101,38 @@ async function aprobarDosSemanas() {
     }
     expect((await calcular(planilla.id)).estado).toBe(200);
     await aprobar(planilla.id);
+    if (semana === 1) await recordarLaOrdinaria(planilla.id);
   }
 }
+
+async function recordarLaOrdinaria(planillaId: string) {
+  ordinariaDelGoceId = planillaId;
+  const [fila] = await comoPropietario<typeof semanaDelGoce>(
+    `select desde::text as desde, hasta::text as hasta, fecha_de_pago::text as "fechaDePago"
+       from planilla.planillas where id = $1`,
+    [planillaId],
+  );
+  semanaDelGoce = fila!;
+}
+
+const anularLaOrdinaria = async () => {
+  const anulada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${ordinariaDelGoceId}/anular`, {
+    motivo: 'Se corrige',
+  });
+  expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBeLessThan(300);
+};
+
+const rehacerLaOrdinaria = async () => {
+  const creada = await cuenta.propietario.post(RUTA_DE_PLANILLAS, {
+    grupoDePagoId: escenario.grupoDePagoId,
+    tipo: 'ordinaria',
+    ...semanaDelGoce,
+  });
+  expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
+  ordinariaDelGoceId = creada.cuerpo.id;
+  expect((await calcular(ordinariaDelGoceId)).estado).toBe(200);
+  await aprobar(ordinariaDelGoceId);
+};
 
 beforeAll(async () => {
   const modulos = ['terceros', 'planilla'];
@@ -148,6 +180,23 @@ describe('el complemento de las vacaciones «con su sueldo»', () => {
     expect(await planillaDelGoce()).toBe(vacacionesId);
   });
 
+  it('con la ordinaria de esos días anulada no se calcula ni se aprueba: se pagaría dos veces', async () => {
+    await anularLaOrdinaria();
+
+    const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${vacacionesId}/aprobar`, {});
+    const calculada = await calcular(vacacionesId);
+
+    expect(aprobada.cuerpo.error?.codigo).toBe('complemento_sin_sueldo_pagado');
+    expect(calculada.cuerpo.error?.codigo).toBe('complemento_sin_sueldo_pagado');
+    await rehacerLaOrdinaria();
+    expect((await calcular(vacacionesId)).estado).toBe(200);
+    expect(await lineasDe(vacacionesId)).toContainEqual({
+      codigo: 'COMPL_VACACIONES',
+      monto: complemento,
+      novedad: goceId,
+    });
+  });
+
   it('se paga una sola vez: otra planilla no lo encuentra y el goce no se anula sin devolver su pago', async () => {
     const otra = await crearPlanillaDeVacaciones();
 
@@ -162,18 +211,26 @@ describe('el complemento de las vacaciones «con su sueldo»', () => {
   it('si la relación termina sin haberlo pagado, entra en el finiquito, con la misma cifra', async () => {
     const descartada = await cuenta.propietario.delete(`${RUTA_DE_PLANILLAS}/${vacacionesId}`);
     expect(descartada.estado, JSON.stringify(descartada.cuerpo)).toBeLessThan(300);
+    // La relación termina la semana siguiente: la del goce no es la de la fecha de fin.
+    const siguiente = await crearPlanillaDeLaSemana(cuenta, escenario, 2);
+    expect((await calcular(siguiente.id)).estado).toBe(200);
+    await aprobar(siguiente.id);
     const terminada = await cuenta.propietario.post(`/api/planilla/trabajadores/${escenario.trabajadorId}/terminar`, {
       confirmoSinInamovilidad: true,
-      fechaDeFin: '2026-03-15',
+      fechaDeFin: '2026-03-22',
       causaDeFin: 'fin_de_plazo_u_obra',
     });
     expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);
     const creada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {
       grupoDePagoId: escenario.grupoDePagoId,
-      desde: '2026-03-15',
-      hasta: '2026-03-15',
+      desde: '2026-03-22',
+      hasta: '2026-03-22',
     });
     expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
+    await anularLaOrdinaria();
+    const sinLaOrdinaria = await calcular(creada.cuerpo.id);
+    expect(sinLaOrdinaria.cuerpo.error?.codigo).toBe('complemento_sin_sueldo_pagado');
+    await rehacerLaOrdinaria();
 
     const calculada = await calcular(creada.cuerpo.id);
 

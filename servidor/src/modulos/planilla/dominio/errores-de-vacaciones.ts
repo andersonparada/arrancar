@@ -38,6 +38,18 @@ export class GoceSinSueldoPagado extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El complemento se mide restando el sueldo de esos días: sin él saldría de más y la ordinaria lo pagaría otra vez. */
+export class ComplementoSinSueldoPagado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'complemento_sin_sueldo_pagado';
+
+  constructor({ persona, desde, hasta }: { persona: string; desde: string; hasta: string }) {
+    super(
+      `${persona} gozó vacaciones «con su sueldo» del ${desde} al ${hasta} y no todos esos días tienen su planilla ` +
+        'aprobada: apruebe primero la ordinaria de esos días y vuelva a calcular.',
+    );
+  }
+}
+
 /** La ordinaria ya calculada pagó o midió esos días sin saber del goce. */
 export class GoceEnOrdinariaCalculada extends ReglaDeNegocioInfringida {
   readonly codigo = 'goce_en_ordinaria_calculada';

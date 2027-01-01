@@ -4,6 +4,7 @@ import {
 } from '../aplicacion/calculador-de-vacaciones.js';
 import { ComplementosDelFiniquito } from '../aplicacion/complementos-del-finiquito.js';
 import { MedidorDeComplementos } from '../aplicacion/medidor-de-complementos.js';
+import { SueldoDeLosComplementos } from '../aplicacion/sueldo-de-los-complementos.js';
 import { GocesDelCalculo } from '../aplicacion/goces-del-calculo.js';
 import { SeptimosDelGoce } from '../aplicacion/septimos-del-goce.js';
 import { LectorDeConceptosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-conceptos-de-calculo.drizzle.js';
@@ -58,11 +59,18 @@ function septimosDelGoce(comun: ComunDelCalculo, goces: ConsultasDeGocesDrizzle,
   return new SeptimosDelGoce({ ...lectores, ordinarias: goces, goces: delCalculo });
 }
 
+/** Que el sueldo de los días de un goce completado siga pagado: al medir el complemento y al aprobarlo. */
+export const sueldoDeLosComplementos = () =>
+  new SueldoDeLosComplementos({ goces: new ConsultasDeGocesDrizzle(), historial: lectorDeHistorialDeFiniquito() });
+
+const medidorDeComplementos = (valorador: ValoradorDelGoce) =>
+  new MedidorDeComplementos(valorador, sueldoDeLosComplementos());
+
 /** Los complementos de vacaciones que ninguna planilla pagó, para el finiquito (PL-COM-e). */
 export const complementosDelFiniquito = () =>
   new ComplementosDelFiniquito({
     goces: new ConsultasDeGocesDrizzle(),
-    medidor: new MedidorDeComplementos(valoradorDelGoce()),
+    medidor: medidorDeComplementos(valoradorDelGoce()),
   });
 
 /** Lo que el cálculo de las planillas necesita de los goces: los días que la ordinaria salta y la planilla que los paga. */
@@ -80,7 +88,7 @@ export function calculoDeGoces(comun: ComunDelCalculo) {
       valorador,
       acumulados,
       septimos,
-      medidor: new MedidorDeComplementos(valorador),
+      medidor: medidorDeComplementos(valorador),
     }),
   };
 }

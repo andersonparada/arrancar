@@ -59,6 +59,8 @@ export interface ConsultasDeGocesDelCalculo {
   sinPagar(trabajadorIds: readonly string[], rango: Periodo): Promise<Set<string>>;
   /** Los goces «con su sueldo» cuyo complemento ninguna otra planilla tomó, de toda la empresa (PL-COM-e). */
   porCompletar(planillaId: string, trabajadorIds: readonly string[]): Promise<GoceRegistrado[]>;
+  /** Los goces «con su sueldo» cuyo complemento tomó esta planilla. */
+  completadosEn(planillaId: string): Promise<GoceRegistrado[]>;
   /**
    * Los goces que la planilla de vacaciones mira: los de su grupo que empiezan en su rango y nadie más tomó. Los que se
    * pagan en planilla y los «con su sueldo», que solo dan recibo si les falta complemento.
