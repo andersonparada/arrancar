@@ -11,6 +11,7 @@ import type { PagoDeCompra, PagosDeUnDocumento } from '../../servicios/pagos.api
 import {
   ACCIONES_DEL_PAGO as acciones,
   FORMAS,
+  nombreDeLaAccion,
   SITUACIONES,
   TONOS_DE_SITUACION,
 } from '../../textos-de-compras-pagadas';
@@ -88,11 +89,11 @@ const titulo = (pago: PagoDeCompra) =>
         </p>
         <div v-permiso="'libro-de-compras.pagos.corregir'" class="mt-1 flex flex-wrap gap-1 print:hidden">
           <BotonBase variante="fantasma" pequeno @click="emit('abrir', 'corregir', pago)">
-            {{ acciones.corregir }}
+            {{ nombreDeLaAccion('corregir', pago.sentido) }}
           </BotonBase>
-          <BotonBase variante="fantasma" pequeno @click="emit('abrir', 'quitar', pago)">{{
-            acciones.quitar
-          }}</BotonBase>
+          <BotonBase variante="fantasma" pequeno @click="emit('abrir', 'quitar', pago)">
+            {{ nombreDeLaAccion('quitar', pago.sentido) }}
+          </BotonBase>
         </div>
       </li>
     </ul>

@@ -17,6 +17,9 @@ import { usarBusquedaParaElegir, type LimitesDeBusqueda } from '../../composable
  * Elegir animales sueltos: se escribe el arete (teclado numérico), se marcan en la lista y quedan a la vista abajo
  * para quitarlos. «Elegir los que se ven» sirve para mover un grupo que ya se filtró.
  */
+const SIN_ANIMALES_A_LA_VISTA =
+  'No hay animales que usted pueda ver. Si en la finca sí hay, pida a la dueña o al administrador acceso a esa localidad.';
+
 const props = defineProps<{ limites: LimitesDeBusqueda; error?: string | undefined }>();
 const elegidos = defineModel<AnimalElegible[]>({ required: true });
 
@@ -82,7 +85,7 @@ const ubicacion = (animal: AnimalElegible) =>
           </label>
         </li>
         <li v-if="!resultados.length && !cargando" class="px-3 py-6 text-center text-sm text-tierra-500">
-          Ningún animal coincide. Pruebe con otro arete.
+          {{ texto.trim() ? 'Ningún animal coincide. Pruebe con otro arete.' : SIN_ANIMALES_A_LA_VISTA }}
         </li>
       </ul>
     </div>

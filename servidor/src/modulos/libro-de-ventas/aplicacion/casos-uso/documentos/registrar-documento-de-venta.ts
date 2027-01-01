@@ -37,10 +37,13 @@ import type { OpcionesDeRegistro } from './opciones-de-registro.js';
 export type { OpcionesDeRegistro };
 import { resolverLineas } from './resolutor-de-lineas.js';
 
+import type { DependenciasDelMesCerrado } from './mes-cerrado-en-contabilidad.js';
+
 interface Dependencias
   extends
     DependenciasDelCargador,
     DependenciasDeLiquidaciones,
+    DependenciasDelMesCerrado,
     Omit<DependenciasDeLaLiga, 'historial' | 'repositorio'> {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioDeDocumentosDeVenta;
@@ -132,6 +135,7 @@ export class RegistrarDocumentoDeVenta {
   /** La factura de la nota, el destino y las ventas ligadas, con el documento ya guardado. Devuelve los avisos. */
   private async llevarASusDestinos(operador: Operador, datos: LoQueFaltaTrasGuardar): Promise<string[]> {
     const { documento, liquidaciones, contexto, opciones, liga } = datos;
+    await this.guardado.anotarElMesCerrado(documento, operador);
     const avisosDeLasNotas = await this.ajustarLaFacturaDeLaNota(documento, liquidaciones);
     const destino = { documento, ...contexto, ...opciones, sustituyeCargos: liga.preparada?.cargoIds };
     const delDestino = await enviarAlDestino(this.dependencias, operador, destino);

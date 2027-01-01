@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { contar } from '@/modulos/core/utilidades/contar';
 import { RouterLink } from 'vue-router';
 import { PESTANAS_DE_RETENCIONES as textos } from '../../textos-de-retenciones';
 
@@ -29,7 +30,7 @@ const secciones = [
       <span
         v-if="seccion.nombre.endsWith('por-resolver') && pendientes"
         class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800 dark:bg-red-950 dark:text-red-300"
-        :aria-label="`${pendientes} pendientes`"
+        :aria-label="contar(pendientes, 'pendiente', 'pendientes')"
       >
         {{ pendientes }}
       </span>

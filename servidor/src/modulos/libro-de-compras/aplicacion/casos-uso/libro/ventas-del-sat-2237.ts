@@ -27,6 +27,8 @@ export interface PedidoDeVentasDelFormulario {
   periodo: string;
   formulario: FormularioConRemanente | null;
   creditoCentavos: number;
+  /** Lo que el mes previo sin declarar dejaría a favor, para el aviso. */
+  loAnotadoDelMesPrevio?: ((formulario: FormularioConRemanente) => Promise<number | null>) | undefined;
 }
 
 /**
@@ -39,11 +41,12 @@ export async function ventasDelFormulario(
   pedido: PedidoDeVentasDelFormulario,
 ): Promise<VentasDelFormulario> {
   const ventas = await dependencias.cifrasDeVentas.delPeriodo(operador, pedido.periodo);
-  const { formulario, creditoCentavos } = pedido;
+  const { formulario, creditoCentavos, loAnotadoDelMesPrevio } = pedido;
   if (ventas.length === 0 || formulario === null) return { ventas, remanentes: null, avisoDeSaldos: null };
   const anterior = await remanenteAnteriorDelPeriodo(dependencias.periodos, {
     periodo: pedido.periodo,
     formulario,
+    loAnotadoDelMesPrevio: loAnotadoDelMesPrevio && (() => loAnotadoDelMesPrevio(formulario)),
   });
   const entrada = { formulario, ventas, creditoCentavos, anterior };
   return { ventas, remanentes: calcularRemanentesDeRetenciones(entrada), avisoDeSaldos: anterior.aviso ?? null };

@@ -104,6 +104,7 @@ function fichaDe(guardado: Guardado, notas: Guardado[]): DocumentoDeVentaFichaDt
     })),
     retenciones: [],
     liquidaciones: [],
+    partidaEn: null,
     anulacionPendienteEnDestinoEn: guardado.anulacion?.pendienteEnElDestino ? '2026-01-01T00:00:00.000Z' : null,
     anulacion: guardado.anulacion
       ? {
@@ -127,6 +128,13 @@ export class RepositorioDeDocumentosDeVentaEnMemoria implements RepositorioDeDoc
 
   async marcarLigaDeVentas(documentoId: string): Promise<void> {
     this.ligados.add(documentoId);
+  }
+
+  /** Dónde quedó la partida de los registrados con su mes ya cerrado. */
+  readonly partidas = new Map<string, string>();
+
+  async marcarPartidaEn(documentoId: string, partidaEn: string): Promise<void> {
+    this.partidas.set(documentoId, partidaEn);
   }
 
   async agregar(documento: DocumentoDeVenta): Promise<void> {

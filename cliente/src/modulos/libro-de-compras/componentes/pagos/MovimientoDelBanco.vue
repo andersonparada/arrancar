@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import {
   avisoDeMovimientos,
@@ -39,10 +40,15 @@ const conservado = computed(() =>
   props.opciones.yaTiene?.id === movimientoId.value ? props.opciones.yaTiene : undefined,
 );
 
+const sesion = usarSesion();
+const enlaces = computed(() => dondeAnotar(!!props.devolucion, (permiso) => sesion.puede(permiso)));
+
 // Al volver de anotarlo en la otra pestaña, la lista se pide de nuevo.
-const alVolver = () => props.opciones.reintentar();
-onMounted(() => window.addEventListener('focus', alVolver));
-onBeforeUnmount(() => window.removeEventListener('focus', alVolver));
+const alVolver = () => {
+  if (document.visibilityState === 'visible') props.opciones.reintentar();
+};
+onMounted(() => document.addEventListener('visibilitychange', alVolver));
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', alVolver));
 </script>
 
 <template>
@@ -59,6 +65,7 @@ onBeforeUnmount(() => window.removeEventListener('focus', alVolver));
       v-model="movimientoId"
       :etiqueta="devolucion ? textos.movimientoDevolucion : textos.movimiento"
       requerido
+      texto-completo
       busqueda-en-servidor
       :opciones="lista"
       :aviso-en-lista="aviso"
@@ -69,11 +76,10 @@ onBeforeUnmount(() => window.removeEventListener('focus', alVolver));
     <p class="text-sm text-tierra-600 dark:text-tierra-300">
       {{ textos.movimientoVacio }} <template v-if="admiteNoSe">{{ textos.movimientoONoSe }}</template>
     </p>
-    <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+    <p v-if="enlaces.length" class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       <RouterLink
-        v-for="enlace in dondeAnotar(!!devolucion)"
+        v-for="enlace in enlaces"
         :key="enlace.to"
-        v-permiso="enlace.permiso"
         class="font-medium underline"
         :to="enlace.to"
         target="_blank"

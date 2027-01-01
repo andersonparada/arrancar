@@ -1,6 +1,6 @@
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ImpuestoRetenido, PagoDeCompra, PagosDeUnDocumento } from '../../servicios/pagos.api';
-import { ACCIONES_DEL_PAGO, FORMAS } from '../../textos-de-compras-pagadas';
+import { FORMAS, nombreDeLaAccion } from '../../textos-de-compras-pagadas';
 import type { DatosDeLaFactura } from './datos-de-la-factura';
 import type { GuardadoDelPago } from './dinero-guardado-del-pago';
 import { edicionDePagoVacia, pendientesDeLosDatos, type EdicionDePago } from './edicion-de-pago';
@@ -62,10 +62,37 @@ export function abrirVentana(
 export const esDevolucion = ({ accion, pago }: VentanaDePago): boolean =>
   accion === 'devolvio' || (accion !== 'yaSePago' && pago?.sentido === 'devolucion');
 
+/** El día que decide lo del dinero guardado: al aclarar no se escribe otro, así que es el del pago que ya está. */
+export const fechaDeLaConsulta = ({ accion, pago, edicion }: VentanaDePago): string =>
+  accion === 'aclarar' && pago ? pago.fecha.slice(0, 10) : edicion.fecha;
+
 export const pideMotivo = ({ accion, edicion }: VentanaDePago): boolean =>
   accion === 'corregir' || accion === 'quitar' || (accion === 'aclarar' && edicion.forma === 'contador');
 
-export const tituloDeLaVentana = (ventana: VentanaDePago): string => ACCIONES_DEL_PAGO[ventana.accion];
+export const tituloDeLaVentana = (ventana: VentanaDePago): string =>
+  nombreDeLaAccion(ventana.accion, esDevolucion(ventana) ? 'devolucion' : 'pago');
+
+const EXITOS: Record<AccionDePago, string> = {
+  yaSePago: 'Pago anotado.',
+  devolvio: 'Devolución anotada.',
+  aclarar: 'Quedó aclarado con qué se pagó.',
+  corregir: 'Pago corregido.',
+  quitar: 'Pago quitado.',
+};
+const EXITOS_DE_LA_DEVOLUCION = { corregir: 'Devolución corregida.', quitar: 'Devolución quitada.' } as const;
+
+/** Lo que se dice al terminar, según fuera un pago o una devolución. */
+export function exitoDeLaVentana(ventana: VentanaDePago): string {
+  const { accion } = ventana;
+  const deDevolucion = esDevolucion(ventana) && (accion === 'corregir' || accion === 'quitar');
+  return deDevolucion ? EXITOS_DE_LA_DEVOLUCION[accion] : EXITOS[accion];
+}
+
+function alQuitarDeLaFactura(pago: PagoDeCompra): string {
+  const queda =
+    pago.sentido === 'pago' ? 'La factura vuelve a deber ese dinero.' : 'El proveedor vuelve a deber ese dinero.';
+  return `Se quita ${describir(pago)}. ${queda}${alQuitar(pago)}`;
+}
 
 const describir = (pago: PagoDeCompra): string =>
   `${formatearMonto(pago.monto)} del ${formatearFecha(pago.fecha)} (${FORMAS[pago.forma].toLowerCase()})`;
@@ -94,7 +121,7 @@ export function resumenDeLaVentana(ventana: VentanaDePago, actual: PagosDeUnDocu
   if (accion === 'yaSePago') return `Falta por pagar ${formatearMonto(actual.saldo)}.`;
   if (accion === 'devolvio') return `El proveedor le debe ${formatearMonto(-Number(actual.saldo))}.`;
   if (!pago) return '';
-  if (accion === 'quitar') return `Se quita ${describir(pago)}. La factura vuelve a deber ese dinero.${alQuitar(pago)}`;
+  if (accion === 'quitar') return alQuitarDeLaFactura(pago);
   if (accion === 'aclarar') return `Se aclara con qué se pagaron ${describir(pago)}. El día no cambia.`;
   return `Se cambia ${describir(pago)}. Queda el historial con su motivo.`;
 }

@@ -44,7 +44,7 @@ export function lineasDelResumen(lote: LoteDeDte): LineaDelResumen[] {
 export function titularDelResultado(lote: LoteDeDte): string {
   if (lote.filasLeidas === 0) return 'El archivo no tenía filas con datos.';
   const nuevos = lote.filasNuevas === 1 ? '1 DTE nuevo' : `${lote.filasNuevas} DTE nuevos`;
-  return `Se leyeron ${lote.filasLeidas} filas: ${nuevos}.`;
+  return `${lote.filasLeidas === 1 ? 'Se leyó 1 fila' : `Se leyeron ${lote.filasLeidas} filas`}: ${nuevos}.`;
 }
 
 /** `true` si algo no entró y el usuario debe revisarlo. */

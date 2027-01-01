@@ -56,7 +56,7 @@ const porCabezas = computed(() => esAve.value || edicion.value.manejo === 'por_c
           <CampoTexto
             v-if="!edicion.propietarioId"
             v-model="edicion.propietario"
-            etiqueta="Nombre (si no está en Terceros)"
+            etiqueta="Nombre (si no está en Clientes ni en Proveedores)"
             :longitud-maxima="150"
             :error="errores.propietario"
           />

@@ -113,6 +113,13 @@
       "when": 1798789263103,
       "tag": "0015_vcj9_liga_con_ventas",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798820497196,
+      "tag": "0016_qa21_mes_cerrado",
+      "breakpoints": true
     }
   ]
 }

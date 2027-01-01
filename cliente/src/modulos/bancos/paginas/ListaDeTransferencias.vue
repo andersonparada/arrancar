@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ArrowLeftRight, Inbox } from 'lucide-vue-next';
+import { ArrowLeftRight } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
-import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import VentanaDeMotivo from '../componentes/VentanaDeMotivo.vue';
 import FiltrosDeMovimientos from '../componentes/movimientos/FiltrosDeMovimientos.vue';
+import SinMovimientos from '../componentes/movimientos/SinMovimientos.vue';
 import TarjetaDeTransferencia from '../componentes/transferencias/TarjetaDeTransferencia.vue';
 import VentanaDeTransferencia from '../componentes/transferencias/VentanaDeTransferencia.vue';
 import { usarReferenciasDeCuenta } from '../composables/cuentas-bancarias/referencias-de-cuenta';
@@ -33,7 +33,7 @@ const { anulacion, eliminacion } = usarBajasDeTransferencia(cargar);
     <FiltrosDeMovimientos v-model="filtros" :opciones-de-cuenta="opcionesDeCuenta" />
 
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
-    <EstadoVacio v-else-if="!registros.length" :icono="Inbox" titulo="Todavía no hay transferencias" />
+    <SinMovimientos v-else-if="!registros.length" v-model="filtros" que="transferencias" />
     <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <li v-for="registro in registros" :key="registro.id" :class="registro.anuladaEn ? 'opacity-60' : ''">
         <TarjetaDeTransferencia

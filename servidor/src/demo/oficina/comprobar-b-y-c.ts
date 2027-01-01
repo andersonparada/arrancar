@@ -1,5 +1,5 @@
 /** B, con contabilidad y sin retenciones; C, solo libros y Bancos. */
-import { BANCO_FINAL_DE_C, bancoDeBAlCierre, SALDOS_DE_B } from './cifras.js';
+import { BANCO_FINAL_DE_C, bancoDeBAlCierre, IMPUESTO_DE_C, SALDOS_DE_B } from './cifras.js';
 import { comprobarClientes } from './comprobar-clientes.js';
 import { comprobarBanco } from './comprobar-comunes.js';
 import {
@@ -10,7 +10,7 @@ import {
   type Control,
   type SaldosEsperados,
 } from './comprobar-contabilidad.js';
-import { retencionesDe } from './comprobar-libros.js';
+import { comprobarImpuestoAPagar, retencionesDe } from './comprobar-libros.js';
 import { comprobarPartidasDeVentas } from './comprobar-partidas-de-ventas.js';
 import { EMPRESA_B } from './datos.js';
 import { utilidadNeta } from './lecturas.js';
@@ -45,6 +45,7 @@ export async function comprobarB(control: Control, plan: PlanDeLaOficina): Promi
     await comprobarFinDeMes(control, mes.hasta, saldosDelMes(mes));
     const retenido = await retencionesDe(control, mes.mes);
     control.diferencias.monto(`retenciones de ${mes.mes}`, retenido, 0);
+    await comprobarImpuestoAPagar(control, mes.mes, SALDOS_DE_B.ivaPorPagar);
   }
   await comprobarPartidasDeVentas(control, plan, EMPRESA_B);
   await comprobarClientes(control, plan, SALDOS_DE_B.clientes);
@@ -55,6 +56,7 @@ export async function comprobarB(control: Control, plan: PlanDeLaOficina): Promi
 
 export async function comprobarC(control: Control, plan: PlanDeLaOficina): Promise<void> {
   await comprobarBanco(control, { dia: plan.dia, banco: BANCO_FINAL_DE_C, porPagar: 0 });
+  for (const { mes } of plan.meses) await comprobarImpuestoAPagar(control, mes, IMPUESTO_DE_C);
   // Sin contabilidad iniciada la ruta responde «no encontrado».
   const sinContabilidad = await control.cliente.get('/api/contabilidad/inicio').then(
     () => false,

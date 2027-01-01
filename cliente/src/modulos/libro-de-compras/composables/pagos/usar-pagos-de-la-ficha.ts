@@ -9,6 +9,8 @@ import { usarModulosDelPago, usarOpcionesDePago } from './usar-opciones-de-pago'
 import {
   abrirVentana,
   esDevolucion,
+  exitoDeLaVentana,
+  fechaDeLaConsulta,
   pendientesDeLaVentana,
   ventanaCerrada,
   type AccionDePago,
@@ -49,14 +51,6 @@ function enviarAccion(documentoId: string, ventana: VentanaDePago, retenidos: Da
   return apiPagos.anotar(documentoId, accion === 'devolvio' ? 'devolucion' : 'pago', datos());
 }
 
-const EXITOS: Record<AccionDePago, string> = {
-  yaSePago: 'Pago anotado.',
-  devolvio: 'Devolución anotada.',
-  aclarar: 'Quedó aclarado con qué se pagó.',
-  corregir: 'Pago corregido.',
-  quitar: 'Pago quitado.',
-};
-
 function factura(actual: FichaDeDocumento, ventana: VentanaDePago, saldo: number): DatosDeLaFactura {
   const { pago, accion } = ventana;
   return {
@@ -81,14 +75,14 @@ function usarEnvio({ ficha, ventana, datos, alGuardar }: Envio) {
   async function guardar(): Promise<void> {
     const actual = ficha();
     if (!actual) return;
-    const accion = ventana.value.accion;
+    const exito = exitoDeLaVentana(ventana.value);
     const enviado = await formulario.enviar(async () => {
       const respuesta = await enviarAccion(actual.id, ventana.value, datos()?.retenciones ?? []);
       respuesta.avisos.forEach((aviso) => avisos.info(aviso));
     });
     if (!enviado) return;
     ventana.value.abierta = false;
-    avisos.exito(EXITOS[accion]);
+    avisos.exito(exito);
     await alGuardar();
   }
   return { ...formulario, guardar };
@@ -98,7 +92,7 @@ function usarEnvio({ ficha, ventana, datos, alGuardar }: Envio) {
 function usarOpcionesDeLaVentana(ventana: { value: VentanaDePago }, conPagos: () => boolean) {
   const opciones = usarOpcionesDePago(() => ventana.value.abierta || conPagos(), {
     sentido: () => (!ventana.value.abierta || esDevolucion(ventana.value) ? 'devolucion' : 'pago'),
-    fecha: () => ventana.value.edicion.fecha,
+    fecha: () => fechaDeLaConsulta(ventana.value),
   });
   return computed(() => ({ ...opciones.value, yaTiene: ventana.value.pago?.movimiento }));
 }

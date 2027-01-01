@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { AvisoDeLaCuenta } from '../../servicios/avisos-de-la-cuenta.api';
-import { formatearFechaHora } from '../../utilidades/formato';
+import { formatearFecha, formatearFechaHora, formatearHora } from '../../utilidades/formato';
 import { conPuntoFinal } from '../../utilidades/frases';
 
-defineProps<{ aviso: AvisoDeLaCuenta }>();
+defineProps<{ aviso: AvisoDeLaCuenta; hayOtrosUsuarios?: boolean }>();
 
 /** La hora cierra la frase: «p. m.» ya trae su punto. */
 const hora = (instante: string) => conPuntoFinal(formatearFechaHora(instante));
@@ -11,15 +11,19 @@ const hora = (instante: string) => conPuntoFinal(formatearFechaHora(instante));
 
 <template>
   <p v-if="aviso.entendidoEn">
-    {{ aviso.suceso === 'fin_del_alta' ? 'Terminó el alta de su cuenta' : 'Soporte restableció una contraseña' }} el
-    {{ hora(aviso.ocurridoEn) }} Usuario: {{ aviso.sobre }}. Marcado como entendido el {{ hora(aviso.entendidoEn) }} Si
-    usted no lo marcó, o al entrar no se le pidió poner una contraseña nueva, alguien ya entró: cámbiela.
+    La contraseña de {{ aviso.sobre }} se cambió el {{ formatearFecha(aviso.ocurridoEn) }} a las
+    {{ formatearHora(aviso.ocurridoEn)
+    }}{{ aviso.suceso === 'fin_del_alta' ? ', al terminar el alta' : ', por soporte' }}. Ya se marcó como visto. Si no
+    fue usted, cambie su contraseña y avise a soporte.
   </p>
   <div v-else-if="aviso.suceso === 'fin_del_alta'">
     <p class="font-semibold">Terminó el alta de su cuenta el {{ formatearFechaHora(aviso.ocurridoEn) }}</p>
     <p>
-      {{ aviso.sobre }} cambió la contraseña que le puso soporte. Revise que conozca a cada persona. Las contraseñas de
-      los demás usuarios dejaron de servir. No le ponga contraseña a quien no conozca: quítele el acceso.
+      {{ aviso.sobre }} cambió la contraseña que le puso soporte.
+      <template v-if="hayOtrosUsuarios">
+        Revise que conozca a cada persona. Las contraseñas de los demás usuarios dejaron de servir. No le ponga
+        contraseña a quien no conozca: quítele el acceso.
+      </template>
     </p>
   </div>
   <div v-else>

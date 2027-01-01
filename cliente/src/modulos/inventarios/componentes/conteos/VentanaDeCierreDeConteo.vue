@@ -37,7 +37,11 @@ const cifras = computed(() => [
       <div v-if="conteo.resumen.pendientes > 0" class="space-y-1">
         <CampoInterruptor
           v-model="edicion.confirmarNoContados"
-          :etiqueta="`Los ${conteo.resumen.pendientes} artículos sin contar valen 0`"
+          :etiqueta="
+            conteo.resumen.pendientes === 1
+              ? 'El artículo sin contar vale 0'
+              : `Los ${conteo.resumen.pendientes} artículos sin contar valen 0`
+          "
           descripcion="Si hay existencia de ellos, saldrán como faltantes en el ajuste. Si no está seguro, vuelva y cuéntelos."
         />
         <p v-if="errores.confirmarNoContados" role="alert" class="text-sm text-red-700 dark:text-red-400">

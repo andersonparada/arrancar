@@ -80,7 +80,7 @@ const plural = (cantidad: number, singular: string, pluralDe: string): string =>
 
 /** «Registrando la tanda 2 de 5: 100 de 480 documentos». */
 export const textoDelAvance = ({ tanda, tandas, respondidos, total }: AvanceDeTandas): string =>
-  `Registrando la tanda ${tanda} de ${tandas}: ${respondidos} de ${total} documentos.`;
+  `Registrando la tanda ${tanda} de ${tandas}: ${respondidos} de ${plural(total, 'documento', 'documentos')}.`;
 
 /** Cuántas tandas se enviarán, para avisarlo en el botón; `null` si cabe en una. */
 export const textoDeLasTandas = (documentos: number): string | null => {

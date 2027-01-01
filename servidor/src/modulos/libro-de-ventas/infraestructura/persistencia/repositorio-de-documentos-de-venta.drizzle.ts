@@ -85,6 +85,10 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
     await transaccionEnCurso().update(documentos).set({ ligaVentas: true }).where(eq(documentos.id, documentoId));
   }
 
+  async marcarPartidaEn(documentoId: string, partidaEn: string): Promise<void> {
+    await transaccionEnCurso().update(documentos).set({ partidaEn }).where(eq(documentos.id, documentoId));
+  }
+
   buscarRepetido(clave: ClaveDeDocumentoDeVenta, exceptoId?: string) {
     return buscarRepetido(clave, exceptoId);
   }

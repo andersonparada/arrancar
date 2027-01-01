@@ -123,7 +123,6 @@ function casosDeUsoDePagos(piezas: ReturnType<typeof piezasDePagos>) {
     opciones: new ConsultarOpcionesDePago({
       ...piezas,
       modulosDelPago,
-      dinero: piezas.dinero,
       datosFiscalesDeEmpresa: new RepositorioDeDatosFiscalesDeEmpresaDrizzle(),
       disponibles,
     }),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avisosDelDineroMovido, quetzales } from './avisos-del-dinero-guardado.js';
-import { decidirElEfectivo, type EfectivoPorDecidir } from './efectivo-guardado.js';
+import { cuentaElGuardado, decidirElEfectivo, type EfectivoPorDecidir } from './efectivo-guardado.js';
 
 const caso = (cambios: Partial<EfectivoPorDecidir> = {}, lleva = true, cajas = false): EfectivoPorDecidir => ({
   sentido: 'pago',
@@ -28,6 +28,16 @@ describe('si el efectivo de un pago mueve el dinero guardado', () => {
     });
     expect(decidirElEfectivo(caso({ ...tarde, sentido: 'devolucion' })).mueve).toBe(false);
     expect(decidirElEfectivo(caso({ ...tarde, fecha: '2027-01-12' })).mueve).toBe(true);
+  });
+
+  it('las preguntas del pago cuentan los inicios igual que al guardar', () => {
+    const tarde = { fechaDeInicioContable: '2027-01-12' };
+
+    expect(cuentaElGuardado(caso())).toBe(true);
+    expect(cuentaElGuardado(caso({ fecha: '2026-12-31' }))).toBe(false);
+    expect(cuentaElGuardado(caso(tarde))).toBe(false);
+    expect(cuentaElGuardado(caso({ ...tarde, fecha: '2027-01-12' }))).toBe(true);
+    expect(cuentaElGuardado(caso({}, false))).toBe(false);
   });
 
   it('con cajas de turno además, hay que decir de dónde salió', () => {

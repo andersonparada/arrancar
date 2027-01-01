@@ -64,7 +64,9 @@ describe('«Registrar su factura»', () => {
     const inexistente = await e.dueno.post(ruta(randomUUID()), suFactura('5'));
     const tipos = await e.dueno.get(`/api/${P}/ventas/${venta.id}/tipos-de-factura?fecha=${HOY}`);
 
-    expect([sinPermiso.estado, inexistente.estado]).toEqual([403, 404]);
+    const deNadie = await e.dueno.get(`/api/${P}/ventas/${randomUUID()}/tipos-de-factura?fecha=${HOY}`);
+
+    expect([sinPermiso.estado, inexistente.estado, deNadie.estado]).toEqual([403, 404, 404]);
     expect(tipos.cuerpo.ofrecidos, JSON.stringify(tipos.cuerpo)).toContain('FPEQ');
   });
 });

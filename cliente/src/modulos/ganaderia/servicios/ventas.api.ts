@@ -41,7 +41,19 @@ export interface Venta {
   enRojo: boolean;
 }
 
+/** El documento ligado y en qué no coincide con la venta; los montos son nulos sin permiso de verlos. */
+export interface DocumentoLigado {
+  numero: string;
+  fecha: string;
+  cliente: string;
+  total: string | null;
+  moneda: string | null;
+  otroComprador: boolean;
+  otroMonto: boolean;
+}
+
 export interface FichaDeVenta extends Venta {
+  documentoLigado?: DocumentoLigado;
   bajas: Baja[];
   documentos: DocumentoDeRespaldo[];
 }

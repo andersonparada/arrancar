@@ -38,33 +38,31 @@ beforeAll(async () => {
 
 afterAll(() => vi.restoreAllMocks());
 
-describe('un cero supuesto no llega como dato a meses más lejanos', () => {
-  it('febrero y marzo declarados, enero después: abril no hereda el cero supuesto y avisa', async () => {
-    const [ENERO, FEBRERO, MARZO, ABRIL] = [mesDe(-40), mesDe(-39), mesDe(-38), mesDe(-37)];
+describe('un saldo que nadie escribió no llega como cero a meses más lejanos', () => {
+  it('sin el saldo de febrero, marzo y abril quedan sin dato y avisan', async () => {
+    const [FEBRERO, MARZO, ABRIL] = [mesDe(-40), mesDe(-39), mesDe(-38)];
     const propia = escenario.cuenta.propietario;
     responder(FEBRERO, { debito: '0.00', retenciones_de_iva: '5.00' });
     responder(MARZO, { debito: '0.00', retenciones_de_iva: '1.00' });
     responder(ABRIL, { debito: '100.00', retenciones_de_iva: '0.00' });
     await declarar(propia, FEBRERO);
-    const marzo = await declarar(propia, MARZO);
-    expect(marzo.cuerpo.declaracion.foto.remanentes).toMatchObject({ remanenteAnterior: '5.00' });
-    await declarar(propia, ENERO, { remanenteDeRetencionesAnterior: '10.00', remanenteDeCreditoAnterior: '4.00' });
+    await declarar(propia, MARZO);
 
     const declarada = await declarar(propia, ABRIL);
 
     const foto = declarada.cuerpo.declaracion.foto;
     expect(foto.remanentes).toBeUndefined();
     expect(foto.saldosIniciales).toMatchObject({ retenciones: null, credito: null });
-    expect(foto.saldosIniciales.aviso).toContain('saldo supuesto en cero');
+    expect(foto.saldosIniciales.aviso).toContain('sin el saldo del mes anterior');
   });
 
-  it('sin enero, abril sí recibe el cierre de marzo (el cero supuesto es el primer mes)', async () => {
+  it('escrito el primero, los siguientes reciben el cierre del anterior', async () => {
     const [FEBRERO, MARZO, ABRIL] = [mesDe(-60), mesDe(-59), mesDe(-58)];
     const propia = escenario.cuenta.propietario;
     responder(FEBRERO, { debito: '0.00', retenciones_de_iva: '5.00' });
     responder(MARZO, { debito: '0.00', retenciones_de_iva: '1.00' });
     responder(ABRIL, { debito: '100.00', retenciones_de_iva: '0.00' });
-    await declarar(propia, FEBRERO);
+    await declarar(propia, FEBRERO, { remanenteDeRetencionesAnterior: '0.00', remanenteDeCreditoAnterior: '0.00' });
     await declarar(propia, MARZO);
 
     const declarada = await declarar(propia, ABRIL);

@@ -28,6 +28,7 @@ const respuesta = computed({
         v-model="respuesta"
         :etiqueta="T.preguntaContabilidad"
         :opciones="OPCIONES"
+        texto-vacio="Elija"
         requerido
         :error="error"
       />

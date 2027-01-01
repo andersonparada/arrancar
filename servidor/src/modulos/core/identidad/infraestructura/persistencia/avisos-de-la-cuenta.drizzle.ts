@@ -1,7 +1,8 @@
-import { and, desc, eq, isNull, max, or, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, max, ne, or, sql } from 'drizzle-orm';
 import { usuarioRoles } from '../../../autorizacion/infraestructura/persistencia/permisos-de-usuario.tablas.js';
 import { roles } from '../../../autorizacion/infraestructura/persistencia/roles.tablas.js';
 import { transaccionEnCurso } from '../../../compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { empresaUsuarios, empresas } from '../../../cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { cuentas } from '../../../cuentas/infraestructura/persistencia/cuentas.tablas.js';
 import type { AvisoDeLaCuentaDto } from '../../aplicacion/dto/aviso.dto.js';
 import type { AvisosDeLaCuenta, NuevoAviso } from '../../aplicacion/puertos/avisos-de-la-cuenta.js';
@@ -35,6 +36,16 @@ export class AvisosDeLaCuentaDrizzle implements AvisosDeLaCuenta {
       .innerJoin(roles, eq(roles.id, usuarioRoles.rolId))
       .where(and(eq(usuarioRoles.cuentaId, cuentaId), eq(roles.accesoTotal, true)));
     return filas.map((fila) => fila.id);
+  }
+
+  async hayOtrosUsuarios(cuentaId: string, usuarioId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: empresaUsuarios.usuarioId })
+      .from(empresaUsuarios)
+      .innerJoin(empresas, eq(empresas.id, empresaUsuarios.empresaId))
+      .where(and(eq(empresas.cuentaId, cuentaId), ne(empresaUsuarios.usuarioId, usuarioId)))
+      .limit(1);
+    return filas.length > 0;
   }
 
   pendientesDe(cuentaId: string, usuarioId: string): Promise<AvisoDeLaCuentaDto[]> {

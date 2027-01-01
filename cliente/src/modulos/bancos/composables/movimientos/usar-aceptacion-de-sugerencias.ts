@@ -1,3 +1,4 @@
+import { contar } from '@/modulos/core/utilidades/contar';
 import { ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiNotas } from '../../servicios/notas.api';
@@ -62,7 +63,7 @@ function usarLoteDeSugerencias(enviar: (asignaciones: LoteDeSugerencias['asignac
     const actual = lote.value;
     if (!actual || !confirmado.value) return;
     if (!(await enviar(actual.asignaciones))) return;
-    avisos.exito(`${actual.asignaciones.length} movimientos clasificados.`);
+    avisos.exito(`${contar(actual.asignaciones.length, 'movimiento clasificado', 'movimientos clasificados')}.`);
     lote.value = null;
   }
 

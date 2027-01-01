@@ -36,6 +36,7 @@ describe('definiciones de los reportes', () => {
     expect(consultaDeReporte(pendientes, filtrosDeEntrada(pendientes, hoy))).toEqual({ hasta: '2027-02-28' });
     expect(filtrosDeEntrada(pendientes, hoy, '2027-01-31').hasta).toBe('2027-01-31');
     expect(filtrosDeEntrada(pendientes, hoy, 'ayer').hasta).toBe('2027-02-28');
+    expect(filtrosDeEntrada(pendientes, hoy, '2027-02-31').hasta).toBe('2027-02-28');
     expect(filtrosDeEntrada(de('cierres-de-caja'), hoy, '2027-01-31').hasta).toBe('2027-02-03');
     expect(erroresDeReporte(pendientes, { ...iniciales, hasta: '' }).periodo).toContain('Ver cómo estaba al');
   });

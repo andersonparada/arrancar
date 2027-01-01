@@ -1,0 +1,1 @@
+ALTER TABLE "libro_de_ventas"."documentos" ADD COLUMN "partida_en" date;

@@ -1,3 +1,7 @@
+import type {
+  EstadoContableDeLaFecha,
+  PeriodosContables,
+} from '../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import { respaldosEnMemoria } from './dobles-de-respaldo.js';
 import type { ModulosActivosDeLaCuenta } from '../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import {
@@ -88,6 +92,17 @@ const solicitudBase = (cambios: Partial<SolicitudSinResolver>): SolicitudSinReso
 });
 
 /** Todo lo que necesitan los casos de uso de documentos, con dobles en memoria y un proveedor sin NIT. */
+/** Contabilidad en memoria: sin decir nada, todo mes está abierto. */
+class PeriodosContablesEnMemoria implements PeriodosContables {
+  /** Con una fecha, todo lo anterior está cerrado y ése es el primer día abierto. */
+  abiertoDesde: string | null = null;
+
+  async estadoDe(_operador: unknown, fecha: string): Promise<EstadoContableDeLaFecha> {
+    const abierta = this.abiertoDesde === null || fecha >= this.abiertoDesde;
+    return { abierta, primerDiaAbierto: abierta ? fecha : this.abiertoDesde, definitiva: false };
+  }
+}
+
 export function crearEscenario() {
   const proveedores = new ProveedoresEnMemoria();
   proveedores.filas.set(proveedorId, {
@@ -126,6 +141,7 @@ export function crearEscenario() {
   const retenciones = new RetencionesDeUnDocumentoEnMemoria();
   const monedas = new MonedasEnMemoria();
   const tiposDeCambio = new TiposDeCambioEnMemoria();
+  const periodosContables = new PeriodosContablesEnMemoria();
   const dependencias: DependenciasDelPreparador & {
     unidadDeTrabajo: UnidadDeTrabajoEnMemoria;
     repositorio: RepositorioDeDocumentos;
@@ -153,6 +169,7 @@ export function crearEscenario() {
     monedas,
     tiposDeCambio,
     control,
+    periodosContables,
     repositorio,
     completadorDeNit,
     completadorDeDpi,
@@ -184,6 +201,7 @@ export function crearEscenario() {
     retenciones,
     monedas,
     tiposDeCambio,
+    periodosContables,
     dependencias,
   };
 }

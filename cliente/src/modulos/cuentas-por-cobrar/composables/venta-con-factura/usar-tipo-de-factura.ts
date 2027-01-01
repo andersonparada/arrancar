@@ -66,6 +66,7 @@ export function usarTipoDeFactura(factura: Factura, pedir: PedirTipos = (fecha) 
   return reactive({
     opciones: computed(() => opcionesDelTipo(tipos.value, factura.value.tipoDte, conOtros.value)),
     aviso: computed(() => avisoDelTipo(tipos.value, factura.value.tipoDte)),
+    avisoDeMesCerrado: computed(() => tipos.value?.avisoDeMesCerrado ?? null),
     motivo: computed(() => tipos.value?.motivoSinTipos ?? null),
     puedeVerOtros: computed(() => !conOtros.value && !!tipos.value && tipos.value.ofrecidos.length > 0),
     fallo,

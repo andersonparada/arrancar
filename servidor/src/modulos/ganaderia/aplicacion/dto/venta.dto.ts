@@ -46,7 +46,21 @@ export type VentaResumidaDto = Pick<
   'id' | 'numero' | 'anioDeNumero' | 'fecha' | 'cliente' | 'cabezas' | 'precioPorKg' | 'precioTotal' | 'moneda'
 >;
 
+/** El documento ligado, como lo reconoce la persona, y en qué no coincide con la venta. */
+export interface DocumentoLigadoDto {
+  numero: string;
+  fecha: string;
+  cliente: string;
+  /** Nulos sin permiso de ver las ventas del módulo dueño. */
+  total: string | null;
+  moneda: string | null;
+  otroComprador: boolean;
+  otroMonto: boolean;
+}
+
 export interface FichaDeVentaDto extends VentaDto {
+  /** Solo si la venta tiene documento y se pudo leer. */
+  documentoLigado?: DocumentoLigadoDto;
   bajas: BajaDto[];
   documentos: DocumentoDeRespaldoDto[];
 }

@@ -88,6 +88,7 @@ const resumenDelDeclarar = computed(() =>
       :errores="declaracion.errores"
       :formulario-vigente="formularioDeLaUltimaDeclaracion(detalle.historial)"
       :pendientes="pendientesQuePidenMotivo(detalle.revision)"
+      :aviso-de-saldos="declaracion.avisoDeSaldos"
       @guardar="declaracion.guardar(acciones.esRectificacion)"
       @cerrar="declaracion.abierta = false"
     />

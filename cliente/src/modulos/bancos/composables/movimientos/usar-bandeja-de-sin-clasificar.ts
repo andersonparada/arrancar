@@ -1,3 +1,4 @@
+import { contar } from '@/modulos/core/utilidades/contar';
 import { computed, reactive, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -75,7 +76,7 @@ async function clasificarMarcados(estado: Seleccion): Promise<boolean> {
   const nombre = estado.nombreElegido.value;
   const aceptado = await avisos.confirmar({
     titulo: 'Clasificar movimientos',
-    mensaje: `Se clasificarán ${cantidad} movimientos (${montoDeEntradas} de entradas y ${montoDeSalidas} de salidas) como «${nombre}». Solo cambia el concepto, aunque el mes esté conciliado, y queda en la auditoría.`,
+    mensaje: `Se ${cantidad === 1 ? 'clasificará' : 'clasificarán'} ${contar(cantidad, 'movimiento', 'movimientos')} (${montoDeEntradas} de entradas y ${montoDeSalidas} de salidas) como «${nombre}». Solo cambia el concepto, aunque el mes esté conciliado, y queda en la auditoría.`,
     textoConfirmar: 'Clasificar',
   });
   const conceptoId = estado.conceptoElegido.value;
@@ -86,7 +87,7 @@ async function clasificarMarcados(estado: Seleccion): Promise<boolean> {
     avisos.error(error instanceof Error ? error.message : 'No se pudo clasificar.');
     return false;
   }
-  avisos.exito(`${cantidad} movimientos clasificados como «${nombre}».`);
+  avisos.exito(`${contar(cantidad, 'movimiento clasificado', 'movimientos clasificados')} como «${nombre}».`);
   return true;
 }
 

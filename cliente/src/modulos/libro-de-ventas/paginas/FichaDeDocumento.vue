@@ -2,12 +2,12 @@
 import { Ban, Trash2 } from 'lucide-vue-next';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EnlaceAPartida from '@/modulos/core/componentes/EnlaceAPartida.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import ExplicacionesDeLaFicha from '../componentes/documentos/ExplicacionesDeLaFicha.vue';
 import EnlaceASaldosAFavor from '../componentes/documentos/EnlaceASaldosAFavor.vue';
 import BotonReflejarAnulacion from '../componentes/documentos/BotonReflejarAnulacion.vue';
 import AvisosDelRegistro from '../componentes/documentos/AvisosDelRegistro.vue';
@@ -25,7 +25,7 @@ import {
   textoDeEstado,
   tonoDeEstado,
 } from '../composables/documentos/detalles-de-documento';
-import { explicacionesDeAcciones, resumenDeAnulacion } from '../composables/documentos/reglas-de-baja-de-documento';
+import { resumenDeAnulacion } from '../composables/documentos/reglas-de-baja-de-documento';
 import { detallesDeLiquidaciones, recibioDeContado } from '../composables/documentos/reglas-de-liquidacion';
 import { tituloDeDocumento } from '../composables/documentos/tipos-de-documento';
 import { usarBajaDeDocumento } from '../composables/documentos/usar-baja-de-documento';
@@ -37,7 +37,6 @@ import { VENTANA_DE_DOCUMENTOS } from '../textos-de-documentos';
 const props = defineProps<{ documentoId: string }>();
 
 const router = useRouter();
-const sesion = usarSesion();
 const conCartera = usarCarteraEncendida();
 // Si se llegó desde el registro, trae los avisos del servidor (se entregan una sola vez).
 const avisosDelRegistro = ref(tomarAvisosDelRegistro(props.documentoId));
@@ -77,13 +76,7 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-ve
 
     <AvisosDelRegistro :avisos="avisosDelRegistro" @cerrar="avisosDelRegistro = []" />
     <EnlaceASaldosAFavor v-if="baja.quedoDineroAFavor.value" />
-    <p
-      v-for="explicacion in explicacionesDeAcciones(ficha, sesion.moduloActivo('cuentas-por-cobrar'))"
-      :key="explicacion"
-      class="text-sm text-tierra-600 dark:text-tierra-300"
-    >
-      {{ explicacion }}
-    </p>
+    <ExplicacionesDeLaFicha :ficha="ficha" />
     <SeccionDeFicha v-if="ficha.estado === 'anulado'" titulo="Registro anulado">
       <DatosDelRegistro :detalles="detallesDeAnulacion(ficha)" />
     </SeccionDeFicha>

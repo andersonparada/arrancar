@@ -20,10 +20,13 @@ export class ListarAvisosDeLaCuenta {
     const { unidadDeTrabajo, avisos, personas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const pendientes = await avisos.pendientesDe(operador.cuentaId, operador.usuarioId);
-      const puedeVerlas =
-        pendientes.some((aviso) => !aviso.entendidoEn) &&
-        (await avisos.conAccesoTotal(operador.cuentaId)).includes(operador.usuarioId);
-      return { avisos: pendientes, personas: puedeVerlas ? await personas.de(operador) : null };
+      const sinMarcar = pendientes.some((aviso) => !aviso.entendidoEn);
+      const puedeVerlas = sinMarcar && (await avisos.conAccesoTotal(operador.cuentaId)).includes(operador.usuarioId);
+      return {
+        avisos: pendientes,
+        personas: puedeVerlas ? await personas.de(operador) : null,
+        hayOtrosUsuarios: sinMarcar && (await avisos.hayOtrosUsuarios(operador.cuentaId, operador.usuarioId)),
+      };
     });
   }
 }

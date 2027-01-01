@@ -8,13 +8,14 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { enlaceDelDocumentoDeVenta } from '../../composables/salidas/enlaces-de-salidas';
 import { NOMBRES_DE_MODULO_DE_VENTA } from '../../composables/salidas/textos-de-salidas';
-import type { Venta } from '../../servicios/ventas.api';
+import { resumenDelLigado, avisosDelLigado } from '../../composables/salidas/documento-ligado';
+import type { FichaDeVenta } from '../../servicios/ventas.api';
 
 /**
  * El documento que respalda la venta: la factura del Libro de ventas o la venta de control de Ventas y cobros. Sin él,
  * dice que la ley lo exige al entregar el ganado; con un documento anulado, que hay que ligar otro.
  */
-const props = defineProps<{ venta: Venta }>();
+const props = defineProps<{ venta: FichaDeVenta }>();
 const emit = defineEmits<{ ligar: []; desligar: [] }>();
 const sesion = usarSesion();
 
@@ -62,6 +63,10 @@ const vigente = computed(() => props.venta.estado === 'vigente');
 
     <template v-if="venta.documentoDeVentaId">
       <p class="text-sm">{{ NOMBRES_DE_MODULO_DE_VENTA[venta.moduloDelDocumento ?? 'libro-de-ventas'] }}</p>
+      <p v-if="venta.documentoLigado" class="mt-1 text-sm font-medium">{{ resumenDelLigado(venta) }}</p>
+      <p v-for="aviso in avisosDelLigado(venta)" :key="aviso" class="mt-1 text-sm text-amber-700 dark:text-amber-400">
+        {{ aviso }}
+      </p>
       <p v-if="venta.documentoAnulado" class="mt-1 text-sm font-medium text-red-700 dark:text-red-400" role="alert">
         El documento ligado se anuló. Ligue el documento que lo reemplaza.
       </p>

@@ -14,6 +14,7 @@ escribieron). Lo marcado «ESCALA» no se programa.
 | LC-DP-8 | Lo que queda: demo de quesería y carnicería sin Cuentas por pagar, guías y recorrido | Guía y recorrido **hechos**; el ejemplo de la quesería, después de la demo |
 | **LC-DP-9** | Salida automática del dinero guardado y entrada por devolución en efectivo | **Hecho** (servidor y pantallas) |
 | LC-DP-10 | Que el pago baje solo de la caja del turno (representante, 2027-01-01) | Pendiente, después de la demo |
+| **REMATES-1** | Puntos bajos de LC-DP y de D1-i, la lista vacía de notas de Bancos y los «1 …s» | **Hecho** (ver «REMATES-1») |
 
 ### Decisiones al programar LC-DP-A
 
@@ -115,6 +116,32 @@ Pendientes:
 - Ejemplo de la quesería (representante): no cambia antes de la demo; después, solo la quesería enciende «Compras ya
   pagadas».
 - LC-DP-10 (caja del turno), después de la demo.
+
+### REMATES-1 (2027-01-01)
+
+Sin migraciones ni permisos nuevos.
+
+- Al aclarar, las preguntas usan la fecha del pago. Las opciones del pago aplican la misma regla que al guardar
+  (inicio de la empresa y de la contabilidad).
+- «Completar»: un segundo toque no reenvía. Sin día escrito se pregunta por el dinero guardado con el de la factura más
+  nueva de las marcadas (se lleva desde un día en adelante: si alguna pide la pregunta, la más nueva también).
+- Los enlaces de Bancos exigen ver la pantalla y poder anotar. La lista se vuelve a pedir con `visibilitychange`.
+- `CampoSelector` tiene `texto-completo` y lo usa el movimiento del banco.
+- «Corregir la devolución» y «Quitar la devolución»; al quitarla se dice que el proveedor vuelve a deber.
+- La guía dice que «El proveedor le debe» no muestra las anuladas y cómo encontrarlas. «No deja» del encargo se leyó
+  como ese punto de las revisiones.
+- De D1-i: quien no ve todas las cajas recibe en pequeño contribuyente «Solo ve las ventas de sus cajas.» y por qué faltan
+  las facturas del día (sin nombrarlas con el Libro de ventas apagado); una fecha imposible en la dirección del reporte cae
+  en el fin de mes; `…/ventas/:ventaId/tipos-de-factura` responde 404 si la venta no existe o no se ve.
+- «Todavía no hay notas»: era el filtro por omisión (del 1 del mes a hoy). Ahora la lista vacía de notas y de
+  transferencias dice las fechas y ofrece «Ver todas las fechas».
+- «1 artículos» y otros iguales en Inventarios, Bancos, Libro de compras, Ventas y cobros y las ventas del día.
+
+Pendientes de REMATES-1:
+
+- Sin recorrido en el navegador (en especial la opción del movimiento y «Ver todas las fechas» a 390 px).
+- Quedan «1 …s» posibles en Libro de ventas y en avisos de cartera, que no se tocaron.
+- El reporte de movimientos de Bancos no se revisó para su texto vacío.
 
 ### Pendientes de LC-DP-B
 

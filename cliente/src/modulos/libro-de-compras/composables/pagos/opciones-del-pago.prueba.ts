@@ -61,14 +61,19 @@ describe('la lista de movimientos', () => {
 });
 
 describe('dónde anotar el movimiento que falta', () => {
-  it('al pagar, la transferencia o el cheque, cada uno con su permiso', () => {
-    expect(dondeAnotar(false).map(({ to, permiso }) => [to, permiso])).toEqual([
-      ['/bancos/notas', 'bancos.notas.crear'],
-      ['/bancos/cheques', 'bancos.cheques.emitir'],
-    ]);
+  const rutas = (devolucion: boolean, permisos: string[]) =>
+    dondeAnotar(devolucion, (permiso) => permisos.includes(permiso)).map(({ to }) => to);
+  const todos = ['bancos.notas.ver', 'bancos.notas.crear', 'bancos.cheques.ver', 'bancos.cheques.emitir'];
+
+  it('al pagar, la transferencia o el cheque; al devolver, solo el crédito', () => {
+    expect(rutas(false, todos)).toEqual(['/bancos/notas', '/bancos/cheques']);
+    expect(rutas(true, todos)).toEqual(['/bancos/notas']);
   });
 
-  it('al devolver, solo el crédito', () => {
-    expect(dondeAnotar(true).map(({ to }) => to)).toEqual(['/bancos/notas']);
+  it('solo a quien puede entrar y además anotar', () => {
+    expect(rutas(false, ['bancos.notas.crear', 'bancos.cheques.ver'])).toEqual([]);
+    expect(rutas(false, ['bancos.notas.ver', 'bancos.cheques.ver', 'bancos.cheques.emitir'])).toEqual([
+      '/bancos/cheques',
+    ]);
   });
 });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { contar } from '@/modulos/core/utilidades/contar';
 import { computed } from 'vue';
 import { ListOrdered } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -59,7 +60,7 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
     />
     <template v-else>
       <p class="text-sm" :class="totales.alertas ? 'font-medium text-red-700 dark:text-red-400' : 'text-tierra-600'">
-        {{ totales.huecos }} huecos en total; {{ totales.alertas }} sin auditoría.
+        {{ contar(totales.huecos, 'hueco', 'huecos') }} en total; {{ totales.alertas }} sin auditoría.
       </p>
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <TarjetaDeCorrelativo v-for="c in reporte.correlativos" :key="`${c.clave}-${c.anio}`" :correlativo="c" />

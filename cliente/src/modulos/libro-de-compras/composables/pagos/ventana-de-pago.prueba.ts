@@ -4,9 +4,12 @@ import type { PagoDeCompra } from '../../servicios/pagos.api';
 import {
   abrirVentana,
   esDevolucion,
+  exitoDeLaVentana,
+  fechaDeLaConsulta,
   pendientesDeLaVentana,
   pideLaSalidaAMano,
   resumenDeLaVentana,
+  tituloDeLaVentana,
 } from './ventana-de-pago';
 
 const pago: PagoDeCompra = {
@@ -78,5 +81,23 @@ describe('la ventana del pago', () => {
       'vuelven al dinero guardado',
     );
     expect(resumenDeLaVentana(abrirVentana('quitar', pago, { retenciones: [] }), actual)).not.toContain('guardado');
+  });
+});
+
+describe('la devolución y el día que decide el dinero guardado', () => {
+  const devolucion: PagoDeCompra = { ...pago, sentido: 'devolucion' };
+  const ventanaDe = (accion: 'corregir' | 'quitar' | 'aclarar', cual: PagoDeCompra) =>
+    abrirVentana(accion, cual, { retenciones: [] });
+
+  it('corregir y quitar nombran la devolución', () => {
+    expect(tituloDeLaVentana(ventanaDe('corregir', devolucion))).toBe('Corregir la devolución');
+    expect(tituloDeLaVentana(ventanaDe('quitar', devolucion))).toBe('Quitar la devolución');
+    expect(exitoDeLaVentana(ventanaDe('quitar', devolucion))).toBe('Devolución quitada.');
+    expect(tituloDeLaVentana(ventanaDe('quitar', pago))).toBe('Quitar el pago');
+  });
+
+  it('al aclarar se consulta con la fecha del pago, no con hoy', () => {
+    expect(fechaDeLaConsulta(ventanaDe('aclarar', pago))).toBe('2027-01-05');
+    expect(fechaDeLaConsulta(abrirVentana('devolvio', null, { retenciones: [] }))).toBe('');
   });
 });

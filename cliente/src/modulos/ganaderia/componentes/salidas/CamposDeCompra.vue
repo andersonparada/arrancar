@@ -101,7 +101,7 @@ const incluyeIva = computed<string | null>({
         <CampoTexto
           v-if="!edicion.proveedorId"
           v-model="edicion.proveedor"
-          etiqueta="Nombre del vendedor (si no está en Terceros)"
+          etiqueta="Nombre del vendedor (si no está en Proveedores)"
           :longitud-maxima="150"
           :error="errores.proveedor"
         />

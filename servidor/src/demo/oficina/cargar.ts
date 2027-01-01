@@ -6,6 +6,7 @@ import { importarLaBandeja } from './bandeja.js';
 import { crearCatalogos } from './catalogos.js';
 import { cerrarLaCargaInicial, cerrarMeses, iniciarContabilidad } from './contabilidad.js';
 import { EMPRESAS_DE_LA_OFICINA, type EmpresaDeLaOficina } from './datos.js';
+import { declararMesesPresentados } from './declaraciones.js';
 import { activar, type ActoresDeLaOficina, type Libros } from './empresa.js';
 import { cargarLosMeses } from './meses.js';
 import { planDeLaOficina } from './plan.js';
@@ -58,6 +59,7 @@ async function cargarEmpresa(carga: Carga, empresa: EmpresaDeLaOficina, en: EnSe
   if (empresa.llevaContabilidad) await iniciarContabilidad(libros);
   await cerrarLaCargaInicial(libros);
   await cargarLosMeses(libros, await personalDe(libros, carga.actores));
+  await declararMesesPresentados(libros);
   if (empresa.clave === 'A') await importarLaBandeja(libros, en.nit);
   if (empresa.llevaContabilidad) await cerrarMeses(libros, mesesPorCerrar(libros));
 }

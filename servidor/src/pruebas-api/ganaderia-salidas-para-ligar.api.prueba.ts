@@ -108,3 +108,22 @@ describe('elegir la factura de una lista', () => {
     expect(sinMontos.cuerpo.documentos).toMatchObject([{ total: null, moneda: null }]);
   });
 });
+
+describe('la ficha dice qué factura se ligó', () => {
+  it('con su número, comprador y total, y avisa de que el comprador es otro', async () => {
+    const ganado = await ventaDeGanado();
+    const { autorizacionFel } = await facturaDeVenta();
+
+    const ligada = await ligarFactura(ganado, autorizacionFel);
+    const ficha = await cuenta.propietario.get(`${VENTAS}/${ganado}`);
+
+    expect(ligada.estado, JSON.stringify(ligada.cuerpo)).toBeLessThan(300);
+    expect(ficha.cuerpo.documentoLigado).toMatchObject({
+      cliente: 'Distribuidora Quiroa',
+      total: '1120.00',
+      otroComprador: true,
+      otroMonto: false,
+    });
+    expect(ficha.cuerpo.documentoLigado.numero).toMatch(/^A-\d+$/);
+  });
+});

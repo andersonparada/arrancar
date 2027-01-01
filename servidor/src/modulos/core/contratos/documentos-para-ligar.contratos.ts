@@ -25,8 +25,28 @@ export interface DocumentoDeVentaParaLigar extends DocumentoDeVentaEncontrado {
   delCliente: boolean;
 }
 
+/** El documento ya ligado a una venta de ganado, para decir en su ficha cuál es. */
+export interface DocumentoLigadoDescrito {
+  numero: string;
+  fechaEmision: string;
+  cliente: string;
+  clienteId: string | null;
+  totalCentavos: number;
+  moneda: string;
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
+    /** La factura del Libro de ventas ligada a una venta de ganado; `null` si ya no está. */
+    'libro-de-ventas.describir_factura_ligada': {
+      datos: { documentoId: string };
+      respuesta: DocumentoLigadoDescrito | null;
+    };
+    /** La venta de Ventas y cobros ligada a una venta de ganado; `null` si no está o es de una caja que no se ve. */
+    'cuentas-por-cobrar.describir_venta_ligada': {
+      datos: { documentoId: string };
+      respuesta: DocumentoLigadoDescrito | null;
+    };
     /**
      * Las facturas de venta vigentes con autorización FEL que se pueden ofrecer para ligar: primero las del cliente y
      * después las recientes, de la más nueva a la más vieja.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { contar } from '@/modulos/core/utilidades/contar';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { Inbox } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -29,7 +30,7 @@ const conCompras = usarSesion().moduloActivo('libro-de-compras');
       :con-categorias="referencias.hayCategorias"
     />
     <p v-if="valorTotal !== null && visibles.length" class="mb-3 text-sm text-tierra-600 dark:text-tierra-300">
-      {{ visibles.length }} artículos · valor total {{ formatearMonto(valorTotal) }}
+      {{ contar(visibles.length, 'artículo', 'artículos') }} · valor total {{ formatearMonto(valorTotal) }}
     </p>
 
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>

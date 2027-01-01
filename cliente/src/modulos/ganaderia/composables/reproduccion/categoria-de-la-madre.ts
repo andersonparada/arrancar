@@ -1,7 +1,7 @@
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { apiAnimales } from '../../servicios/animales.api';
+import { apiAnimales, type FichaDeAnimal } from '../../servicios/animales.api';
 import { nombreDeCategoria } from '../animales/textos-de-animales';
 
 /**
@@ -15,18 +15,25 @@ export async function proponerCategoriaDeLaMadre(madreId: string, fecha: string,
     avisos.exito(`Falta pasar a la madre a «${nombre}»; pídalo a quien pueda editar animales.`);
     return;
   }
-  const confirmado = await avisos.confirmar({
-    titulo: `Pasar a la madre a «${nombre}»`,
-    mensaje: `Es su primer parto. ¿Cambiar su categoría a «${nombre}» desde el ${formatearFecha(fecha)}? Queda en su historia.`,
-    textoConfirmar: `Pasar a ${nombre}`,
-  });
-  if (!confirmado) return;
   try {
-    const ficha = await apiAnimales.obtener(madreId);
-    const cambio = { categoria, proposito: ficha.proposito, fecha, motivo: 'primer_parto' as const };
+    const madre = await apiAnimales.obtener(madreId);
+    if (!(await preguntar(madre, { fecha, nombre }))) return;
+    const cambio = { categoria, proposito: madre.proposito, fecha, motivo: 'primer_parto' as const };
     await apiAnimales.reclasificar(madreId, cambio);
     avisos.exito(`La madre pasó a «${nombre}».`);
   } catch (error) {
     avisos.error(error instanceof Error ? error.message : 'No se pudo cambiar la categoría de la madre.');
   }
+}
+
+/** «SA-002 ya parió. ¿Pasarla de Novilla a Vaca?»: con el arete y la categoría de hoy, para no confundirse de animal. */
+function preguntar(madre: FichaDeAnimal, { fecha, nombre }: { fecha: string; nombre: string }): Promise<boolean> {
+  const actual = nombreDeCategoria(madre.categoria);
+  const quien = madre.arete ?? madre.nombre ?? 'La madre';
+  return usarAvisos().confirmar({
+    titulo: `Pasarla a ${nombre}`,
+    mensaje: `${quien} ya parió. ¿Pasarla de ${actual} a ${nombre}? El cambio queda en su historia desde el ${formatearFecha(fecha)}.`,
+    textoConfirmar: `Sí, pasarla a ${nombre}`,
+    textoCancelar: `Dejarla como ${actual}`,
+  });
 }

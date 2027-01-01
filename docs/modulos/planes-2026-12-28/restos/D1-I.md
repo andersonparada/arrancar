@@ -626,6 +626,7 @@ Las demás dudas del contador (texto oficial de los arts. 49 y 55, FPEQ a CF des
 | D1-I-A | Servidor (S1 a S4 del diseño) | **Hecho (2027-01-01)**, pendiente de revisión |
 | D1-I-B | Pantallas (P1 a P3) | **Hecho (2027-01-01)**, pendiente de revisión |
 | D1-I-C | Cierre de D1-i y D6 | **Hecho (2027-01-01)**, pendiente de revisión |
+| REMATES-1 | La frase de las cajas en pequeño contribuyente, la fecha imposible del reporte y la venta en la ruta de tipos | **Hecho** (detalle en `LC-DP.md`, «REMATES-1») |
 | D3-A | Servidor de D3: reporte, Excel y aviso al cerrar | **Hecho (2027-01-01)**, pendiente de revisión |
 
 ## Decisiones al programar D1-I-A
