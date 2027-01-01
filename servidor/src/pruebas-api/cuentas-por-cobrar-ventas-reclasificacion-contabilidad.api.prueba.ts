@@ -16,7 +16,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { anularAjuste } from './soporte/escenario-de-ajustes.js';
-import { haceDias } from './soporte/escenario-de-documentos.js';
+import { diasDelEjercicio, haceDias } from './soporte/escenario-de-documentos.js';
 import { entrada } from './soporte/escenario-de-kardex.js';
 import { crearImagenPng } from './soporte/imagenes.js';
 
@@ -55,11 +55,11 @@ describe('las partidas de una venta anulada que se reclasifica', () => {
     const alAnular = await cambios([...nombres], async () => {
       creado = await anulada({ volvio: false, causa: 'merma' });
     });
-    // Una entrada con fecha anterior y más cara cambia el costo promedio de lo que salió hoy.
+    // Una entrada anterior (o de hoy, el 1 de enero) y más cara cambia el costo promedio de lo que salió hoy.
     const alRecalcular = await cambios([...nombres], () =>
       entrada(e.cuenta.propietario, {
         bodegaId: e.bodegaId,
-        fecha: haceDias(1),
+        fecha: haceDias(diasDelEjercicio(1)),
         renglones: [{ articuloId: creado.articuloId, cantidad: '10', costoTotal: '40.00' }],
       }),
     );
@@ -126,13 +126,14 @@ describe('cada causa en su cuenta, y nada en el costo de ventas', () => {
     const { articuloId, documento } = await anulada(mercaderia);
     const antes = (await lineasDelDocumento(documento)).map((linea) => linea.partidaId);
 
-    // Diez a Q4.00 con fecha de ayer: el promedio pasa de Q2.00 a Q3.00 y las dos que salieron cuestan Q2.00 más.
+    // Diez a Q4.00 con fecha de ayer (o de hoy, el 1 de enero): el promedio pasa de Q2.00 a Q3.00
+    // y las dos que salieron cuestan Q2.00 más.
     const registrada = await entrada(e.cuenta.propietario, {
       bodegaId: e.bodegaId,
-      fecha: haceDias(1),
+      fecha: haceDias(diasDelEjercicio(1)),
       renglones: [{ articuloId, cantidad: '10', costoTotal: '40.00' }],
     });
-    expect(registrada.estado).toBe(201);
+    expect(registrada.estado, JSON.stringify(registrada.cuerpo)).toBe(201);
     const nuevas = (await lineasDelDocumento(documento)).filter((linea) => !antes.includes(linea.partidaId));
 
     expect(nuevas).toEqual(partida(cuentas[cuenta], cuentas.inventario, 200));
