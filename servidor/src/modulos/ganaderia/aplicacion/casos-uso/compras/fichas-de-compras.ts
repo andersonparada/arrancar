@@ -1,4 +1,3 @@
-import { numeroConAnio } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import { DocumentoDeCompraAnulado, LineaDelLibroYaLigada } from '../../../dominio/errores-de-salidas.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
@@ -45,11 +44,4 @@ export async function ligarLineasDelLibro(
   if ((await lineas.yaLigadas(nuevas)).length > 0)
     throw new LineaDelLibroYaLigada('Una de las líneas del libro ya alimenta una compra de ganado.');
   await lineas.agregar(compraId, nuevas);
-}
-
-/** El mensaje cuando el documento del libro no se puede anular: el número solo se muestra si el operador ve la compra. */
-export function mensajeDeCompraLigada(compra: { numero: number; anioDeNumero: number } | null): string {
-  return compra
-    ? `Anule primero la compra de ganado ${numeroConAnio(compra.numero, compra.anioDeNumero, '/')}.`
-    : 'El documento está ligado a una compra de ganado de una finca que usted no tiene asignada.';
 }

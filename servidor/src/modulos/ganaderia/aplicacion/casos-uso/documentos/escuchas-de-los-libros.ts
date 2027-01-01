@@ -4,7 +4,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { CompraLigadaEnGanaderia } from '../../../dominio/errores-de-salidas.js';
 import type { ComprasLigadasAlLibro, MarcadorDeDocumentosAnulados } from '../../puertos/lineas-de-compras.js';
 import type { RepositorioCompras } from '../../puertos/repositorio-de-salidas.js';
-import { mensajeDeCompraLigada } from '../compras/fichas-de-compras.js';
+import { mensajeDeCompraLigada } from './mensaje-de-compra-ligada.js';
 
 /** Lo que traen los avisos `libro-de-compras.documento_por_anular` y `…_por_eliminar`. */
 export interface AvisoDeDocumentoDeCompra {
