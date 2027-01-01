@@ -44,6 +44,12 @@ export function instalarCarteraFalsa(): CarteraFalsa {
   mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.admite_documentos_nuevos', async () => ({
     admite: cartera.admite,
   }));
+  // La cartera falsa no tiene ventas anotadas sin factura: al registrar una factura no hay qué preguntar.
+  mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.ventas_por_ligar', async () => ({
+    ventas: [],
+    enOtraCaja: 0,
+    delDia: null,
+  }));
   mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.recibir_documento', async (documento) => {
     cartera.recibidos.push(documento);
     if (cartera.rechazar) throw new CarteraRechaza('La cartera rechazó el documento.');
