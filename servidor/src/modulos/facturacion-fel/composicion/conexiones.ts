@@ -69,6 +69,13 @@ function casosDeCambio(dependencias: Omit<DependenciasDeCambio, 'formas' | 'soli
   };
 }
 
+const listadoDeConexiones = (comunes: ConstructorParameters<typeof ListarConexiones>[0]) =>
+  new ListarConexiones({
+    ...comunes,
+    formas: new FormasDeLasConexionesEnMediador(),
+    solicitudes: new SolicitudesDeUnaConexionDrizzle(),
+  });
+
 const cierreDeConexion = (comunes: DependenciasDeConexion) =>
   new CerrarConexion({
     ...comunes,
@@ -88,7 +95,7 @@ export function controladorDeConexiones(compartidas: DependenciasCompartidas): C
   return new ConexionesControlador({
     ...casosDeCambio({ ...comunes, certificadores }),
     certificadores: new ListarCertificadores({ unidadDeTrabajo, certificadores, emisor }),
-    listar: new ListarConexiones({ ...conCertificadores, formas: new FormasDeLasConexionesEnMediador() }),
+    listar: listadoDeConexiones(conCertificadores),
     crear: new CrearConexion({ ...conCertificadores, emisor }),
     editar: new EditarConexion(comunes),
     credenciales: new GuardarCredenciales({ ...conCertificadores, confirmacion, aviso, cifrador }),

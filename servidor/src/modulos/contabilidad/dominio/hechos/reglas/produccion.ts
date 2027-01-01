@@ -10,6 +10,7 @@ import {
 import { reglasDeCultivos } from './cultivos-catalogo.js';
 import { glosaDe } from './glosas.js';
 import { inventario, planDePartida, tipoDe } from './inventarios-comunes.js';
+import { reglasDeCorreccionesDePeso } from './produccion-correcciones.js';
 import { reglasDeCostosDeProduccion } from './produccion-costos.js';
 
 type Terminada = EventosDominio['produccion.orden_terminada'];
@@ -81,4 +82,5 @@ export const reglasDeCultivosYProduccion = (): ReglaDeHecho[] => [
   new ReglaDeOrdenTerminada(),
   new ReglaDeOrdenAnulada(),
   ...reglasDeCostosDeProduccion(),
+  ...reglasDeCorreccionesDePeso(),
 ];

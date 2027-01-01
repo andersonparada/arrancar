@@ -147,6 +147,8 @@ export const lineasDeAjuste = esquemaInventarios.table(
     /** Solo en un error de registro que corrige un faltante: si este tenía soporte al aprobarlo. */
     origenConSoporte: boolean(),
     observacion: text(),
+    /** Merma normal de un perecedero: el IVA lo confirma el contador (INV-MERMA). */
+    ivaPorConfirmar: boolean().notNull().default(false),
     ...marcasDeTiempo,
     ...autoria,
   },

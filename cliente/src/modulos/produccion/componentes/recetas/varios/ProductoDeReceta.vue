@@ -9,6 +9,7 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { ProductoDeRecetaEditado } from '../../../composables/recetas/edicion-de-receta';
 import type { CatalogosDeReceta } from '../../../composables/recetas/usar-catalogos-de-receta';
 import { CLASES_DE_PRODUCTO } from '../../../textos';
+import { unidadEnSingular } from '@/modulos/core/utilidades/unidades';
 import PrecioDeProducto from './PrecioDeProducto.vue';
 
 /** Un corte o producto que suele salir, con su precio y cuánto dura. */
@@ -19,7 +20,10 @@ const cambiar = (datos: Partial<ProductoDeRecetaEditado>): void =>
   void (producto.value = { ...producto.value, ...datos });
 const veCostos = usarSesion().puede('produccion.costos.ver');
 const unidades = computed(() => props.catalogos.unidadesDe(producto.value.articuloId));
-const base = computed(() => props.catalogos.unidadBaseDe(producto.value.articuloId)?.nombre);
+const base = computed(() => {
+  const nombre = props.catalogos.unidadBaseDe(producto.value.articuloId)?.nombre;
+  return nombre && unidadEnSingular(nombre);
+});
 const clases = Object.entries(CLASES_DE_PRODUCTO).map(([valor, texto]) => ({ valor, texto }));
 
 function elegir(articuloId: string | null): void {

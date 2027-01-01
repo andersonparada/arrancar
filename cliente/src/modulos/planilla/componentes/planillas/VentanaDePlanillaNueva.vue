@@ -7,6 +7,7 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import {
   avisoDeLaPrimera,
   avisoDelInicio,
+  avisoDelMesPartido,
   conElTipo,
   type EdicionDePlanillaNueva,
 } from '../../composables/planillas/edicion-de-planilla';
@@ -26,7 +27,11 @@ const props = defineProps<{
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDePlanillaNueva>({ required: true });
 
-const aviso = computed(() => avisoDelInicio(edicion.value) ?? avisoDeLaPrimera(edicion.value));
+const avisos = computed(() =>
+  [avisoDelInicio(edicion.value) ?? avisoDeLaPrimera(edicion.value), avisoDelMesPartido(edicion.value)].filter(
+    (aviso): aviso is string => aviso !== null,
+  ),
+);
 
 const TIPOS: { valor: EdicionDePlanillaNueva['tipo']; texto: string }[] = [
   { valor: 'ordinaria', texto: 'Ordinaria (el pago de cada período)' },
@@ -67,7 +72,14 @@ const opcionesDeGrupo = computed(() =>
         :error="errores.grupoDePagoId"
       />
       <p v-if="sugiriendo" class="text-sm text-tierra-500" role="status">Buscando el período que sigue…</p>
-      <p v-if="aviso" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">{{ aviso }}</p>
+      <p
+        v-for="aviso in avisos"
+        :key="aviso"
+        class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10"
+        role="status"
+      >
+        {{ aviso }}
+      </p>
       <div class="grid gap-4 sm:grid-cols-2">
         <CampoTexto
           v-model="edicion.desde"

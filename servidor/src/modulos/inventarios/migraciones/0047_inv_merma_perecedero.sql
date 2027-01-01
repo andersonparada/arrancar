@@ -1,0 +1,1 @@
+ALTER TABLE "inventarios"."articulos" ADD COLUMN "es_perecedero" boolean DEFAULT false NOT NULL;

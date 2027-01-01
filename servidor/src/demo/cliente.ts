@@ -36,6 +36,7 @@ function fallo(ruta: string, { statusCode, body }: Respuesta): FalloDeDemo {
 }
 
 const TIPO_DE_EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const tipoDe = (nombre: string): string => (nombre.endsWith('.pdf') ? 'application/pdf' : TIPO_DE_EXCEL);
 const LIMITE = 'arrancar-demo-formulario';
 
 /** Un formulario con un solo archivo, ya armado. */
@@ -48,7 +49,7 @@ class Formulario {
 function comoFormulario(archivo: Buffer, nombre: string): Formulario {
   const cabecera =
     `--${LIMITE}\r\nContent-Disposition: form-data; name="archivo"; filename="${nombre}"\r\n` +
-    `Content-Type: ${TIPO_DE_EXCEL}\r\n\r\n`;
+    `Content-Type: ${tipoDe(nombre)}\r\n\r\n`;
   return new Formulario(Buffer.concat([Buffer.from(cabecera), archivo, Buffer.from(`\r\n--${LIMITE}--\r\n`)]));
 }
 
@@ -86,7 +87,7 @@ export class ClienteDeDemo {
     return this.enviar<Cuerpo>('PUT', url, cuerpo);
   }
 
-  /** Sube un libro de Excel como lo hace la pantalla (`multipart/form-data`). */
+  /** Sube un libro de Excel o un PDF como lo hace la pantalla (`multipart/form-data`). */
   subir<Cuerpo>(url: string, archivo: Buffer, nombre: string): Promise<Cuerpo> {
     return this.enviar<Cuerpo>('POST', url, comoFormulario(archivo, nombre));
   }

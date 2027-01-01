@@ -18,7 +18,9 @@ export interface LoteHecho {
   producto: string;
   unidad: string;
   preparada: string;
-  buenos: string;
+  /** Con varios productos no hay una cantidad que salió: `buenos` viene nulo y lo esperado no se prorratea. */
+  rinde: 'un_producto' | 'varios';
+  buenos: string | null;
   danados: string;
   esperadoCentavos: number;
   realCentavos: number;
@@ -39,7 +41,7 @@ export interface IngredienteGastado {
  * el caso A1: 1,300.00 por 100 y salieron 98, es 1,274.00; si costó 1,340.00, la diferencia es 66.00.
  */
 export function esperadoDeLoQueSalio(
-  lote: Pick<LoteHecho, 'buenos' | 'danados' | 'preparada' | 'esperadoCentavos'>,
+  lote: Pick<LoteHecho, 'danados' | 'preparada' | 'esperadoCentavos'> & { buenos: string },
 ): number {
   const salio = aDiezmilesimas(lote.buenos) + aDiezmilesimas(lote.danados);
   return Math.round((lote.esperadoCentavos * salio) / aDiezmilesimas(lote.preparada));
@@ -62,15 +64,19 @@ const columnasDeDinero = [
   dinero('perdido', 'Perdido aparte'),
 ];
 
+const esperadoDelLote = (lote: LoteHecho): number =>
+  lote.rinde === 'varios' ? lote.esperadoCentavos : esperadoDeLoQueSalio({ ...lote, buenos: lote.buenos ?? '0' });
+
 function filaDeLote(lote: LoteHecho, verCostos: boolean): FilaDeReporte {
+  const deUno = (texto: string | null) => (lote.rinde === 'varios' ? null : comoCantidad(aDiezmilesimas(texto ?? '0')));
   const fila: FilaDeReporte = {
     ...{ lote: lote.numero, fecha: lote.fecha, producto: lote.producto, unidad: lote.unidad },
     preparada: comoCantidad(aDiezmilesimas(lote.preparada)),
-    buenos: comoCantidad(aDiezmilesimas(lote.buenos)),
-    danados: comoCantidad(aDiezmilesimas(lote.danados)),
+    buenos: deUno(lote.buenos),
+    danados: deUno(lote.danados),
   };
   if (!verCostos) return fila;
-  const esperado = esperadoDeLoQueSalio(lote);
+  const esperado = esperadoDelLote(lote);
   return {
     ...fila,
     esperado: comoDinero(esperado),

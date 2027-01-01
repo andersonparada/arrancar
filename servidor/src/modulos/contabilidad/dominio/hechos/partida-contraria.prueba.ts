@@ -46,6 +46,11 @@ describe('partida contraria de una compra recogida por la apertura', () => {
     expect(contraria(compra(), { declarado: true })).toEqual([...base, 'iva_por_rectificar 0/1200']);
   });
 
+  it('la compra ya pagada se quita de Proveedores si el Libro de compras informó en la apertura', () => {
+    const datos = compra({ destino: 'libro-de-compras' });
+    expect(contraria(datos, { modulos: new Set(['libro-de-compras']) })[0]).toBe('proveedores 11200/0');
+  });
+
   it('sin crédito el costo lleva el IVA; en la puente, a la puente', () => {
     expect(contraria(compra(sinCredito))).toEqual(['proveedores 11200/0', 'apertura_por_regularizar 0/11200']);
     expect(contraria(compra(sinCredito), { enPuente: true })).toEqual([

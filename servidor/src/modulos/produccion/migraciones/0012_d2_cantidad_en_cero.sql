@@ -1,0 +1,2 @@
+ALTER TABLE "produccion"."productos_de_correccion" DROP CONSTRAINT "productos_de_correccion_cantidad";--> statement-breakpoint
+ALTER TABLE "produccion"."productos_de_correccion" ADD CONSTRAINT "productos_de_correccion_cantidad" CHECK ("produccion"."productos_de_correccion"."cantidad_correcta" > 0 or ("produccion"."productos_de_correccion"."cantidad_correcta" = 0 and "produccion"."productos_de_correccion"."cantidad_anterior" = 0));

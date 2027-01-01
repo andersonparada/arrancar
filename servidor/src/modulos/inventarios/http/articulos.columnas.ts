@@ -52,6 +52,7 @@ export const columnasDeArticulos = (
   porNombre({ clave: 'unidadBaseId', titulo: 'Unidad base', requerido: true }, opciones.unidadBaseId),
   { clave: 'manejaLotes', titulo: 'Maneja lotes', requerido: true, tipo: 'siNo' },
   { clave: 'manejaVencimiento', titulo: 'Maneja vencimiento', requerido: true, tipo: 'siNo' },
+  { clave: 'esPerecedero', titulo: 'Es perecedero', requerido: false, tipo: 'siNo' },
   { clave: 'codigoDeBarras', titulo: 'Código de barras', requerido: false, tipo: 'texto' },
   conceptoDeGasto(opciones.conceptoDeGastoId),
   { clave: 'existenciaMinima', titulo: 'Existencia mínima', requerido: false, tipo: 'decimal' },

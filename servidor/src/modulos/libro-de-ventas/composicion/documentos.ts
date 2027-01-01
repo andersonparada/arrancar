@@ -1,3 +1,5 @@
+import { ConsultarVentasPorLigar } from '../aplicacion/casos-uso/ligas/consultar-ventas-por-ligar.js';
+import { VentasAnotadasEnMediador } from '../infraestructura/ventas-anotadas-en-mediador.js';
 import { documentosPorRevisar } from '../infraestructura/persistencia/sin-aclarar.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import '../../core/contratos/libro-de-ventas.contratos.js';
@@ -65,6 +67,7 @@ export function dependenciasDeDocumentos() {
     liquidaciones: new RepositorioDeLiquidacionesDrizzle(),
     bancos: new BancosParaLiquidarEnRegistro(new ModulosActivosDeLaCuentaEnRegistro()),
     calendario: new CalendarioDeFeriados(),
+    ventasAnotadas: new VentasAnotadasEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
     ...retencionesDeLosDocumentos(dependenciasDeRetenciones()),
   };
 }
@@ -146,6 +149,23 @@ function atenderNotasDeVentas(nota: RegistrarNotaDeUnaVenta): void {
   );
 }
 
+/** Las órdenes de Ventas y cobros sobre las facturas y notas de sus ventas. */
+function atenderLoDeVentas(
+  dependencias: ReturnType<typeof dependenciasDeDocumentos>,
+  {
+    registrar,
+    anular,
+    tiposDeFactura,
+  }: { registrar: RegistrarDocumentoDeVenta; anular: AnularDocumentoDeVenta; tiposDeFactura: ConsultarTiposDeFactura },
+): void {
+  atenderFacturasDeVentas(
+    new RegistrarFacturaDeUnaVenta({ ...dependencias, registrar }),
+    new AnularFacturaDeUnaVenta({ ...dependencias, anular }),
+    tiposDeFactura,
+  );
+  atenderNotasDeVentas(new RegistrarNotaDeUnaVenta({ ...dependencias, registrar }));
+}
+
 /** Raíz de composición de los documentos de venta: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeDocumentosComponidas() {
   const dependencias = dependenciasDeDocumentos();
@@ -154,15 +174,11 @@ export function rutasDeDocumentosComponidas() {
   const registrar = new RegistrarDocumentoDeVenta(dependencias);
   const anular = new AnularDocumentoDeVenta(dependencias);
   const tiposDeFactura = new ConsultarTiposDeFactura(dependencias);
-  atenderFacturasDeVentas(
-    new RegistrarFacturaDeUnaVenta({ ...dependencias, registrar }),
-    new AnularFacturaDeUnaVenta({ ...dependencias, anular }),
-    tiposDeFactura,
-  );
-  atenderNotasDeVentas(new RegistrarNotaDeUnaVenta({ ...dependencias, registrar }));
+  atenderLoDeVentas(dependencias, { registrar, anular, tiposDeFactura });
   return rutasDeDocumentos(
     new DocumentosControlador({
       registrar,
+      ventasPorLigar: new ConsultarVentasPorLigar(dependencias),
       listar: new ListarDocumentosDeVenta(dependencias),
       obtener: new ObtenerDocumentoDeVenta(dependencias),
       anular,

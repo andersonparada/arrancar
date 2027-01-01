@@ -10,8 +10,10 @@ const claveDelRecuerdo = (empresaId: string) => `arrancar.venta-con-factura.tipo
 
 type Factura = Ref<FacturaEnEdicion>;
 
+export type PedirTipos = (fecha: string) => Promise<TiposDeFactura>;
+
 /** Lo que dice el servidor para la fecha de emisión; una respuesta atrasada no pisa a la siguiente. */
-function usarTiposDeLaFecha(factura: Factura) {
+function usarTiposDeLaFecha(factura: Factura, pedir: PedirTipos) {
   const tipos = ref<TiposDeFactura | null>(null);
   const fallo = ref(false);
   let pedido = 0;
@@ -21,7 +23,7 @@ function usarTiposDeLaFecha(factura: Factura) {
     fallo.value = false;
     if (!fecha) return;
     try {
-      const leidos = await apiVentas.tiposDeFactura(fecha);
+      const leidos = await pedir(fecha);
       if (propio === pedido) tipos.value = leidos;
     } catch {
       if (propio === pedido) [tipos.value, fallo.value] = [null, true];
@@ -57,8 +59,8 @@ function usarPropuesta(factura: Factura, tipos: Ref<TiposDeFactura | null>) {
  * El tipo de la factura: se propone según el régimen de la fecha mientras no se elija a mano; el elegido a mano no se
  * cambia solo (si deja de caber, se avisa).
  */
-export function usarTipoDeFactura(factura: Factura) {
-  const { tipos, fallo, cargar } = usarTiposDeLaFecha(factura);
+export function usarTipoDeFactura(factura: Factura, pedir: PedirTipos = (fecha) => apiVentas.tiposDeFactura(fecha)) {
+  const { tipos, fallo, cargar } = usarTiposDeLaFecha(factura, pedir);
   const conOtros = ref(false);
   const { elegir, reiniciar } = usarPropuesta(factura, tipos);
   return reactive({

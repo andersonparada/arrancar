@@ -1653,6 +1653,34 @@
       "when": 1798738388670,
       "tag": "0235_det5b_comision_en_el_historial",
       "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1798762260089,
+      "tag": "0236_plcomd_comisiones_pagadas",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1798767119585,
+      "tag": "0237_plcomd_cambios_de_comisiones",
+      "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1798769543816,
+      "tag": "0238_plcome_complemento_de_vacaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1798774411698,
+      "tag": "0239_ct_ori_p_planillas_anteriores_al_inicio",
+      "breakpoints": true
     }
   ]
 }

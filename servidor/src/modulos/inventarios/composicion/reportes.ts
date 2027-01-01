@@ -8,6 +8,7 @@ import { ReporteDeConsumosPorDestino } from '../aplicacion/reportes/reporte-de-c
 import { ReporteDeCuadreDelKardex } from '../aplicacion/reportes/reporte-de-cuadre-del-kardex.js';
 import { ReporteDeLoConsumidoSinFactura } from '../aplicacion/reportes/reporte-de-lo-consumido-sin-factura.js';
 import { ReporteDeLoRecibidoSinFactura } from '../aplicacion/reportes/reporte-de-lo-recibido-sin-factura.js';
+import { ReporteDeFaltantesEnConteos } from '../aplicacion/reportes/reporte-de-faltantes-en-conteos.js';
 import { ReporteDeExistenciasValuadas } from '../aplicacion/reportes/reporte-de-existencias-valuadas.js';
 import { ReporteDeKardex } from '../aplicacion/reportes/reporte-de-kardex.js';
 import { ReporteDeRotacion } from '../aplicacion/reportes/reporte-de-rotacion.js';
@@ -25,7 +26,9 @@ import { ProcesosEnMediador } from '../infraestructura/procesos-en-mediador.js';
 import { ConsultasDelKardexDrizzle } from '../infraestructura/persistencia/consultas-del-kardex.drizzle.js';
 import { LecturasDeCuadreDrizzle } from '../infraestructura/persistencia/lecturas-de-cuadre.drizzle.js';
 import { LecturasDeExistenciasValuadasDrizzle } from '../infraestructura/persistencia/lecturas-de-existencias-valuadas.drizzle.js';
+import { LecturasDeFaltantesEnConteosDrizzle } from '../infraestructura/persistencia/lecturas-de-faltantes-en-conteos.drizzle.js';
 import { LecturasDeLibroYSemestralDrizzle } from '../infraestructura/persistencia/lecturas-de-libro-y-semestral.drizzle.js';
+import { CorreccionesDePesoEnMediador } from '../infraestructura/correcciones-de-peso-en-mediador.js';
 import {
   LecturasDeAjustesDelReporteDrizzle,
   LecturasDeConsumosDrizzle,
@@ -45,9 +48,11 @@ function dependenciasDeReportes(): DependenciasDeReportes {
     rotacion: new LecturasDeRotacionDrizzle(),
     consumos: new LecturasDeConsumosDrizzle(),
     ajustes: new LecturasDeAjustesDelReporteDrizzle(),
+    faltantesEnConteos: new LecturasDeFaltantesEnConteosDrizzle(),
     cuadre: new LecturasDeCuadreDrizzle(),
     libro: new LecturasDeLibroYSemestralDrizzle(),
     diasDeAviso: new DiasDeAvisoEnConfiguracion(),
+    correccionesDePeso: new CorreccionesDePesoEnMediador(),
   };
 }
 
@@ -90,6 +95,7 @@ function reportesDe(dependencias: DependenciasDeReportes): Record<ClaveDeReporte
     ajustesYFaltantes: new ReporteDeAjustesYFaltantes(dependencias),
     cuadreDelKardex: new ReporteDeCuadreDelKardex(dependencias),
     ...reportesDeLoSinFactura(),
+    faltantesEnConteos: new ReporteDeFaltantesEnConteos(dependencias),
   };
 }
 

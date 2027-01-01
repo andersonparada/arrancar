@@ -1,3 +1,4 @@
+import { esquemaRespuestaDePago, esquemaRespuestaDelDinero } from './pagos.esquemas-http.js';
 import { z } from 'zod';
 import {
   decimalObligatorio,
@@ -90,6 +91,8 @@ export const esquemaDocumento = z.object({
   facturaAnterior: esquemaFacturaAnterior,
   /** Qué registro del destino lo recibe (el fondo de Caja chica…); no se guarda aquí, solo se pasa al destino. */
   referenciaDeDestino: idOpcional(),
+  pago: esquemaRespuestaDePago.nullish(),
+  dinero: esquemaRespuestaDelDinero.nullish(),
   /** Solo en facturas: no dio crédito por otra causa; exige explicarla en `observaciones`. */
   otraCausaSinCredito: z.boolean().default(false),
   /** Solo en la nota de débito; no se guarda. */

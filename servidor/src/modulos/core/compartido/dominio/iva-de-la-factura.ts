@@ -15,3 +15,33 @@ export function ivaDeLaLineaEnMillonesimas(totalCentavos: number): bigint {
 
 export const aCentavosDesdeMillonesimas = (millonesimas: bigint): number =>
   Number(redondear(millonesimas, MILLONESIMAS_POR_CENTAVO));
+
+export interface MontoVendido<Llave> {
+  llave: Llave;
+  totalCentavos: number;
+  gravado: boolean;
+}
+
+export interface VendidoSinIva<Llave> {
+  ingresos: { llave: Llave; montoCentavos: number }[];
+  ivaCentavos: number;
+}
+
+const ivaDe = ({ gravado, totalCentavos }: MontoVendido<unknown>): bigint =>
+  gravado ? ivaDeLaLineaEnMillonesimas(totalCentavos) : 0n;
+
+/** Lo vendido sin su IVA por llave; el redondeo se acumula para que todo sume el total exacto. */
+export function sinIvaPorLlave<Llave>(montos: readonly MontoVendido<Llave>[]): VendidoSinIva<Llave> {
+  const porLlave = new Map<Llave, { total: number; iva: bigint }>();
+  for (const monto of montos) {
+    const previo = porLlave.get(monto.llave) ?? { total: 0, iva: 0n };
+    porLlave.set(monto.llave, { total: previo.total + monto.totalCentavos, iva: previo.iva + ivaDe(monto) });
+  }
+  let exacto = 0n;
+  const ingresos = [...porLlave].map(([llave, { total, iva }]) => {
+    const antes = aCentavosDesdeMillonesimas(exacto);
+    exacto += iva;
+    return { llave, montoCentavos: total - (aCentavosDesdeMillonesimas(exacto) - antes) };
+  });
+  return { ingresos, ivaCentavos: aCentavosDesdeMillonesimas(exacto) };
+}

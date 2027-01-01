@@ -1,7 +1,7 @@
 /**
- * CXC-3b de punta a punta: una factura de Libro de ventas regulariza dos comprobantes de control ya abonados. Libro de
- * ventas todavía no envía `sustituyeCargos` (llega con VCJ-9), así que la prueba lo agrega a la orden que recibe la
- * cartera; todo lo demás es el camino real.
+ * CXC-3b de punta a punta: una factura de Libro de ventas regulariza dos comprobantes de control ya abonados. Son
+ * comprobantes sembrados, sin venta (ligar ventas se prueba en `libro-de-ventas-liga-con-ventas`), así que la prueba
+ * agrega `sustituyeCargos` a la orden que recibe la cartera; todo lo demás es el camino real.
  */
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -114,12 +114,18 @@ describe('una factura que regulariza comprobantes de control', () => {
     ]);
   });
 
-  it('esa factura no se anula mientras la regularización siga en pie', async () => {
+  it('al anular la factura el traslado se deshace: vuelven los comprobantes con sus pagos', async () => {
     const anulada = await propietario().post(`${RUTA_LIBRO}/${documentoId}/anular`, {
       causa: 'fel_anulada_en_la_sat',
       motivo: 'Anulado por el emisor (SAT o talonario)',
       fechaDeAnulacion: HOY,
     });
-    expect(anulada.cuerpo.error.codigo).toBe('cargo_regularizado');
+    expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
+    const vuelven = (await cargos()).filter(({ origen }) => origen === 'venta_de_control');
+    expect(vuelven.map(({ estado }) => estado)).toEqual(['vigente', 'vigente']);
+    const ficha = await propietario().get(`/api/${P}/cobros/${cobroId}`);
+    const vigentes = ficha.cuerpo.aplicaciones.filter(({ vigente }: { vigente: boolean }) => vigente);
+    expect(vigentes.map(({ documento }: { documento: string }) => documento)).not.toContain('R-12');
+    expect(vigentes).toHaveLength(2);
   });
 });

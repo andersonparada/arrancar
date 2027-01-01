@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CAUSAS_DE_DESCARTE_DE_COMPRA } from '../core/contratos/libro-de-compras-inventario.contratos.js';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import { PORCENTAJE_DE_MERMA_QUE_AVISA } from './dominio/margen-de-merma.js';
 
 /**
  * Los ajustes de Inventarios (`docs/modulos/diseno-inventarios.md` §10.4); en los niveles empresa e instalación, salvo
@@ -63,6 +64,16 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
     esquema: z.boolean(),
     predeterminado: false,
     niveles: ['empresa'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'inventarios.mermas.porcentaje_que_avisa',
+    descripcion:
+      'Al registrar un porcentaje de merma, avisa (sin bloquear) si pasa de este porcentaje de lo vendido. Con 0 avisa siempre; vacío, nunca.',
+    esquema: z.number().min(0).max(100).nullable(),
+    predeterminado: PORCENTAJE_DE_MERMA_QUE_AVISA,
+    niveles: ['empresa', 'instalacion'],
     publica: false,
     auditada: true,
   }),

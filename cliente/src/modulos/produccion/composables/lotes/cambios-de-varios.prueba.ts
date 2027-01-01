@@ -4,6 +4,7 @@ import { conFilaCambiada, conProductos } from './cambios-de-varios';
 import { conCantidad, loteNuevo, type EdicionDeLote } from './edicion-de-lote';
 import { conMateria, conPropuestaDeVarios, productoExtra } from './lote-de-varios';
 import { llaveDe, pedidoDe } from './pedido-de-propuesta';
+import { preguntasVigentes } from './que-paso';
 
 const litro = { unidadId: 'lt', unidadNombre: 'Litro' };
 const ingrediente = (articuloId: string, cantidad: string, esBase = false) => ({
@@ -23,8 +24,27 @@ function lote(usada: string): EdicionDeLote {
   return conMateria(conPropuestaDeVarios(inicial, PROPUESTA, null), 'base', usada);
 }
 
+const SUERO = { articuloId: 'suero', articuloNombre: 'Suero', ...litro, llevaVencimiento: false };
 const derramar = (edicion: EdicionDeLote, perdida: string) =>
   conFilaCambiada(edicion, { ...edicion.filas[0]!, perdida }, 'base');
+
+describe('lo contestado sobre lo aprovechado', () => {
+  it('no vale si después se cambia lo derramado, salvo «se perdió»', () => {
+    const contestada = { ...lote('100'), respuestaDelRendimiento: 'normal' as const };
+
+    expect(derramar(contestada, '20').respuestaDelRendimiento).toBeNull();
+    const perdida = { ...contestada, respuestaDelRendimiento: 'perdio' as const };
+    expect(derramar(perdida, '20').respuestaDelRendimiento).toBe('perdio');
+  });
+
+  it('la pregunta se quita al anotar lo derramado: su porcentaje ya es viejo', () => {
+    const por = { ingredientes: [], rendimiento: true };
+    const antes = { ...lote('100'), productos: [productoExtra(SUERO)] };
+
+    expect(preguntasVigentes(por, antes, derramar(antes, '20'))).toBeNull();
+    expect(preguntasVigentes(por, antes, antes)).toEqual(por);
+  });
+});
 
 describe('para cuánto se pide lo demás', () => {
   it('con 20 de 100 litros derramados se pide para 80 y lo cambiado a mano se conserva', () => {

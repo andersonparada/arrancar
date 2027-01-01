@@ -12,6 +12,7 @@ const signoDe = (tipo: 'entrada' | 'salida'): bigint => (tipo === 'entrada' ? 1n
 function tipoDelRenglon(documento: DocumentoGuardado, renglon: RenglonDePlan) {
   const tipo = TIPO_DE_MOVIMIENTO_POR_CLASE[documento.clase];
   if (tipo !== 'mixto') return tipo;
+  if (renglon.reparto) return 'valor';
   if (!renglon.sentido) throw new Error('Un renglón de ajuste debe decir si entra o sale.');
   return renglon.sentido;
 }
@@ -105,6 +106,7 @@ export function nuevoMovimiento(documento: DocumentoGuardado, renglon: RenglonDe
   if (tipo === 'valor') return movimientoDeValor(documento, renglon);
   if (tipo === 'traslado') return movimientoDeTraslado(documento, renglon);
   const esEntrada = tipo === 'entrada';
+  if (documento.clase === 'correccion_de_produccion') return movimientoDeCorreccion(documento, renglon, esEntrada);
   return {
     documentoId: documento.id,
     articuloId: renglon.articuloId,
@@ -124,16 +126,42 @@ export function nuevoMovimiento(documento: DocumentoGuardado, renglon: RenglonDe
   };
 }
 
+/**
+ * La cantidad que una corrección de peso mete o saca: con costo fijo, sin que el método la toque, y en el día junto a
+ * los valores (después de las entradas y antes de las salidas).
+ */
+function movimientoDeCorreccion(documento: DocumentoGuardado, renglon: RenglonDePlan, entra: boolean): NuevoMovimiento {
+  const signo = entra ? 1n : -1n;
+  return {
+    documentoId: documento.id,
+    articuloId: renglon.articuloId,
+    bodegaId: documento.bodegaId,
+    loteId: renglon.loteId,
+    fecha: documento.fecha,
+    ordenDelDia: ORDEN_DEL_DIA.valor,
+    tipo: entra ? 'entrada' : 'salida',
+    cantidad: signo * renglon.cantidad,
+    cantidadEscrita: renglon.cantidadEscrita,
+    unidadEscritaId: renglon.unidadEscritaId,
+    costoUnitario: costoUnitarioDe(renglon.costoTotal, renglon.cantidad),
+    costoTotal: signo * renglon.costoTotal,
+    costoDelMetodo: false,
+    ...referenciasDelLibro(documento, renglon),
+  };
+}
+
 /** Cuánto cambia la existencia de la bodega con el renglón; un documento de solo valor no mueve existencias. */
 export function cambiosDeExistencia(
   documento: DocumentoGuardado,
   renglones: readonly RenglonDePlan[],
 ): CambioDeExistencia[] {
   if (TIPO_DE_MOVIMIENTO_POR_CLASE[documento.clase] === 'valor' || documento.bodegaId === null) return [];
-  return renglones.map((renglon) => ({
-    bodegaId: documento.bodegaId!,
-    articuloId: renglon.articuloId,
-    loteId: renglon.loteId,
-    cantidad: (sumaALaBodega(documento, renglon) ? 1n : -1n) * renglon.cantidad,
-  }));
+  return renglones
+    .filter((renglon) => renglon.cantidad !== 0n)
+    .map((renglon) => ({
+      bodegaId: documento.bodegaId!,
+      articuloId: renglon.articuloId,
+      loteId: renglon.loteId,
+      cantidad: (sumaALaBodega(documento, renglon) ? 1n : -1n) * renglon.cantidad,
+    }));
 }

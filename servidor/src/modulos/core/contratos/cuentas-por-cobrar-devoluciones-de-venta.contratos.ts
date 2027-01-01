@@ -4,7 +4,10 @@ import type { DestinoDelDineroDeUnCobro } from './cuentas-por-cobrar.contratos.j
 export interface LineaDevueltaDeUnaVenta {
   conceptoDeIngresoId: string | null;
   tipo: string;
+  claseFiscal: string;
   totalCentavos: number;
+  /** El IVA que rebaja, ya calculado contra lo que queda de la venta (D6); Contabilidad no lo recalcula. */
+  ivaCentavos?: number;
 }
 
 /** La devolución de parte (o todo) de una venta. */
@@ -17,6 +20,8 @@ export interface DevolucionDeVentaRegistrada {
   clienteId: string | null;
   inscrita: boolean;
   regimenIva: string | null;
+  /** La de la venta que se devuelve. */
+  condicion: 'contado' | 'credito' | 'mixto';
   totalCentavos: number;
   lineas: LineaDevueltaDeUnaVenta[];
   /** Sin nota de crédito (no se pudo): el libro no bajó y el valor queda por regularizar. */

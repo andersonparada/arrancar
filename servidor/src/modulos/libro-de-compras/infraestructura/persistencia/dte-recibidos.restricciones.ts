@@ -8,7 +8,7 @@ import { documentos } from './documentos.tablas.js';
 import { lotesDeDte } from './lotes-de-dte.tablas.js';
 
 const comillas = (valores: readonly string[]) => valores.map((valor) => `'${valor}'`).join(', ');
-const DESTINOS = "'cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar'";
+const DESTINOS = "'cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar', 'libro-de-compras'";
 /** Mayúsculas, sin espacios y de 1 a 40 letras: lo mismo que pide `documentos` para serie y número. */
 const textoDeSerieONumero = (columna: AnyPgColumn) =>
   sql`char_length(btrim(${columna})) between 1 and 40 and btrim(${columna}) = upper(btrim(${columna})) and btrim(${columna}) !~ '\\s'`;

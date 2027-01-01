@@ -3,6 +3,7 @@ import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../../core/compartido
 import type { PendienteQueResuelve } from './pendiente-que-resuelve.js';
 import type { ReservaDeLecturaEnLinea, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import type { AvisoDelHecho } from './avisos-del-hecho.js';
+import type { CostoConFechaPropia } from './costo-con-fecha.js';
 import type { CostoDependiente } from './costo-dependiente.js';
 import type { DependenciaDelOrigen } from './dependencia-del-origen.js';
 import type { HallazgoDeSalida, SalidaDePuente, VueltaDePuente } from './salidas-de-la-puente.js';
@@ -51,6 +52,8 @@ export interface LineaPlanificada {
    * donde salió. `null`: la original no guardaba ninguno.
    */
   funcion?: FuncionDeLinea | null;
+  /** La contrapartida de un costo manual con su fecha: si es de un año anterior, va a ajustes (CT-ORI-l). */
+  costoConFecha?: CostoConFechaPropia;
 }
 
 /** El rol y la llave del enlace que dio la cuenta de una línea. */
@@ -196,6 +199,8 @@ export interface ContextoDeReglas {
    * ese momento no lo tenían, así que se contabiliza con fecha = inicio (§3.6); lo registrado antes lo recogió la apertura.
    */
   aperturaArmadaEn: Date | null;
+  /** Todas las veces que se armó, también las que ya se cancelaron. */
+  armadosDeLaApertura?: readonly Date[];
   /** Los ejercicios cuyo período 13 está cerrado o es definitivo. */
   ejerciciosCerrados: ReadonlySet<number>;
   /** CT-P15: cómo se contabiliza la comisión del banco que trae factura FEL (variable de empresa). */

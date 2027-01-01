@@ -8,7 +8,10 @@ const PESO_DEL_TIPO: Record<TipoDeMovimiento, number> = {
   traslado_de_salida: 2,
 };
 
-const pesoDelDia = (m: PosicionEnKardex): number => PESO_DEL_TIPO[m.enOrdenDeSalida ? 'salida' : m.tipo];
+function pesoDelDia(m: PosicionEnKardex): number {
+  if (m.deCorreccion) return PESO_DEL_TIPO.valor;
+  return PESO_DEL_TIPO[m.enOrdenDeSalida ? 'salida' : m.tipo];
+}
 
 /** Compara por `(fecha, entradas antes que valores antes que salidas, secuencia)`. */
 export function compararEnKardex(a: PosicionEnKardex, b: PosicionEnKardex): number {

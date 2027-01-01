@@ -16,10 +16,10 @@ describe('definiciones de reportes', () => {
     expect(conModulo).toEqual(['recibido-sin-factura', 'consumido-sin-factura']);
   });
 
-  it('hay once reportes con direcciones distintas', () => {
+  it('hay doce reportes con direcciones distintas', () => {
     const rutas = DEFINICIONES_DE_REPORTES.map((d) => d.ruta);
-    expect(rutas).toHaveLength(11);
-    expect(new Set(rutas).size).toBe(11);
+    expect(rutas).toHaveLength(12);
+    expect(new Set(rutas).size).toBe(12);
     expect(definicionDeReporte('no-existe')).toBeUndefined();
   });
 });

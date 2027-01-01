@@ -40,6 +40,10 @@ export interface CalendarioDeLaDemo {
   semanasDePlanilla: SemanaDePlanilla[];
   /** `AAAA-MM` de los cuatro meses completos antes del lunes base (comercio y oficina). */
   mesesCompletos: string[];
+  /** Solo con `--queseria`: se carga además la quesería de ejemplo. */
+  conQueseria?: true;
+  /** Solo con `--carniceria`: la carnicería, en la misma cuenta de la quesería (que entonces también se carga). */
+  conCarniceria?: true;
 }
 
 export class DiaDeDemoInvalido extends Error {}

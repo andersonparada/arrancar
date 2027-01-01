@@ -44,7 +44,7 @@ const cobroAnulado = () =>
 const venta = (nombre: 'venta_registrada' | 'venta_anulada') =>
   eventoRegistrado(`cuentas-por-cobrar.${nombre}`, {
     ...{ ventaId: 'venta', clienteId: 'cliente', clase: 'control', fecha: '2026-05-04', entregada: true },
-    ...{ entrega: 'entregada', inscrita: true, regimenIva: 'general', totalCentavos: 4_000, lineas: [], pagos: [] },
+    ...{ entrega: 'entregada', inscrita: true, regimenIva: null, totalCentavos: 4_000, lineas: [], pagos: [] },
   });
 const estadoDe = ({ id }: { id: string }) => e.hechos.de(id)?.estado;
 

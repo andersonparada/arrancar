@@ -180,3 +180,19 @@ export class EsUnSaldoInicial extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+export class ComprasAnotadasEnElLibro extends ReglaDeNegocioInfringida {
+  readonly codigo = 'compras_anotadas_en_el_libro';
+  constructor() {
+    super(
+      'Esta empresa anota en Libro de compras cómo se pagó cada compra: las facturas no se registran en Cuentas por pagar.',
+    );
+  }
+}
+
+export class FacturaYaEnElLibro extends ReglaDeNegocioInfringida {
+  readonly codigo = 'factura_ya_en_el_libro';
+  constructor() {
+    super('Esa factura ya está en Libro de compras: no se carga como saldo inicial.');
+  }
+}

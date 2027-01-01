@@ -168,6 +168,8 @@ export interface PartidasDeOrigen {
   vigentesDe(origen: OrigenDePartida): Promise<Partida[]>;
   /** Lo mismo de varios documentos en una sola consulta. */
   vigentesDeVarios(origenes: readonly OrigenDePartida[]): Promise<Partida[]>;
+  /** Cuándo se anuló, la última vez, una partida que asentó ese hecho; `null` si ninguna está anulada. */
+  partidaAnuladaEn(eventoId: string): Promise<Date | null>;
 }
 
 /** Las decisiones de la empresa que cambian cómo se contabiliza un hecho. */

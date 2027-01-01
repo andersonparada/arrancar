@@ -10,6 +10,7 @@ import type { PreparacionDeBono14Dto, SolicitudDePreparacion } from '../../dto/p
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { CalculoDeLasPersonas } from '../../prestacion-anual/calculo-de-las-personas.js';
 import type { ConsultasDePrestacionAnual, GrupoDelResumen } from '../../prestacion-anual/puertos.js';
+import type { PeriodosDesdeElInicio } from '../../periodos-desde-el-inicio.js';
 import type { CalcularPlanilla } from '../planillas/calcular-planilla.js';
 import { exigirMontos } from '../planillas/dependencias-de-calculo.js';
 import {
@@ -22,6 +23,7 @@ export type DependenciasDePrepararBono14 = DependenciasDePlanillas & {
   deLaPrestacion: Pick<ConsultasDePrestacionAnual, 'grupos' | 'planillas'>;
   calculo: Pick<CalculoDeLasPersonas, 'de'>;
   calcular: Pick<CalcularPlanilla, 'ejecutar'>;
+  desdeElInicio: Pick<PeriodosDesdeElInicio, 'exigir'>;
 };
 
 /** Quien prepara crea las planillas y además las calcula. */
@@ -77,6 +79,9 @@ export class PrepararBono14 {
     const hay = await this.hayPorPagar(operador, grupo.id, pedido);
     if (hay === null) resultado.gruposFueraDeAlcance.push(grupo.nombre);
     if (!hay) return;
+    const { fechaDePago } = pedido;
+    const fechas = { tipo: 'bono_14' as const, hasta: fechaDePago, fechaDeDevengo: fechaDePago };
+    await this.dependencias.desdeElInicio.exigir(operador, fechas);
     const planillaId = await this.planillaPorCalcular(operador, grupo.id, pedido);
     const calculada = await this.dependencias.calcular.ejecutar(operador, { planillaId, vista: pedido.vista });
     resultado.planillas.push(calculada);

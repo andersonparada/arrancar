@@ -55,7 +55,10 @@ export const documentosDeCartera = esquemaCuentasPorCobrar.table(
     /** El cargo que corrige un abono o una nota de débito, por su id de aquí. */
     documentoAfectadoId: uuid(),
     fechaEmision: date().notNull(),
-    /** El día en que entró desde «Por cobrar sin cartera» (origen `sin_auxiliar`); desde él cuenta en los cortes. */
+    /**
+     * Desde qué día cuenta en los cortes si no es el de su emisión: el de su ingreso desde «Por cobrar sin cartera»
+     * (origen `sin_auxiliar`) o, en la factura que volvió a cubrir comprobantes, el fin del tramo de la anterior.
+     */
     ingresadoEl: date(),
     vencimiento: date(),
     total: numeric({ precision: 14, scale: 2 }).notNull(),

@@ -16,7 +16,7 @@ describe('los reportes que se ofrecen', () => {
   });
 
   it('sin permiso de costos solo queda lo de cantidades', () => {
-    expect(claves(acceso(['produccion', 'contabilidad'], []))).toEqual(['esperado-contra-real']);
+    expect(claves(acceso(['produccion', 'contabilidad'], []))).toEqual(['esperado-contra-real', 'rendimiento']);
   });
 
   it('sin Ventas no se habla de vender', () => {

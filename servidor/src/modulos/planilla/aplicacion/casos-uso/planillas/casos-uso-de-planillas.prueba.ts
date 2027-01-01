@@ -15,8 +15,10 @@ import {
   PlanillaNoEditable,
   PlanillaYaExiste,
 } from '../../../dominio/errores-de-planilla.js';
+import { PeriodoAnteriorAlInicio } from '../../../dominio/periodo-anterior-al-inicio.js';
 import { PlanillasEnMemoria } from '../../../pruebas/dobles-de-planillas.js';
 import { GruposDePagoEnMemoria } from '../../../pruebas/dobles-de-grupos-de-pago.js';
+import { PeriodosDesdeElInicio } from '../../periodos-desde-el-inicio.js';
 import { CrearPlanilla } from './crear-planilla.js';
 import { DescartarPlanilla } from './descartar-planilla.js';
 import { ListarPlanillas, ObtenerPlanilla } from './listar-y-obtener-planillas.js';
@@ -46,7 +48,10 @@ async function nuevoGrupo(cambios: { periodicidad?: 'semanal' | 'quincenal'; act
 }
 
 function casos() {
+  const cargaInicial = { obtener: async () => ({ fechaDeInicio: inicioDeLaEmpresa, cerrada: false }) };
+  const modulos = { activosPara: async () => new Set(['planilla', 'contabilidad', 'bancos']) };
   const dependencias = {
+    desdeElInicio: new PeriodosDesdeElInicio({ cargaInicial, modulos }),
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria,
     reloj: new RelojFijo('2026-03-04'),
@@ -55,7 +60,7 @@ function casos() {
     consultas: planillas,
     grupos,
     pagoDeVacaciones: { proponer: async () => '2026-01-02' },
-    cargaInicial: { obtener: async () => ({ fechaDeInicio: inicioDeLaEmpresa, cerrada: false }) },
+    cargaInicial,
   };
   return {
     listar: new ListarPlanillas(dependencias),
@@ -183,6 +188,15 @@ describe('la primera planilla desde el inicio de la empresa', () => {
       conMontos,
     );
     expect(primera.desde).toBe('2026-03-04');
+  });
+
+  it('rechaza el período terminado antes del inicio y acepta el que lo cruza', async () => {
+    inicioDeLaEmpresa = '2026-03-11';
+    const antes = { grupoDePagoId: grupoId, desde: '2026-03-02', hasta: '2026-03-08' };
+    const cruza = { grupoDePagoId: grupoId, desde: '2026-03-09', hasta: '2026-03-15' };
+
+    await expect(usos.crear.ejecutar(operador, antes, conMontos)).rejects.toThrow(PeriodoAnteriorAlInicio);
+    expect((await usos.crear.ejecutar(operador, cruza, conMontos)).desde).toBe('2026-03-09');
   });
 });
 

@@ -14,6 +14,7 @@ describe('resúmenes de la declaración', () => {
     expect(consecuenciasDeAnularLaDeclaracion('preparada')).toHaveLength(1);
     expect(consecuenciasDeAnularLaDeclaracion('presentada')).toHaveLength(2);
     expect(consecuenciasDeAnularLaDeclaracion('pagada').join(' ')).toContain('en el banco');
+    expect(consecuenciasDeAnularLaDeclaracion('pagada').at(-1)).toContain('Esto no corrige lo presentado');
   });
 
   it('el resumen de presentar dice el mes y el número', () => {

@@ -137,6 +137,14 @@ export class ConsultasDeSaldosInicialesDrizzle implements ConsultasDeSaldosInici
     return rows[0]!.n;
   }
 
+  async planillasAprobadasAntesDe(fecha: string): Promise<{ cantidad: number; primera: string } | null> {
+    const { rows } = await transaccionEnCurso().execute<{ cantidad: number; primera: string | null }>(
+      sql`select cantidad, primera::text from planilla.planillas_aprobadas_antes_de(${fecha}::date)`,
+    );
+    const { cantidad, primera } = rows[0]!;
+    return primera === null ? null : { cantidad, primera };
+  }
+
   async conteoDeLaRevision(corte: string): Promise<{ saldos: number; sinSaldo: number }> {
     const { rows } = await transaccionEnCurso().execute<{ saldos: number; sin_saldo: number }>(
       sql`select * from planilla.contar_saldos_y_faltantes(${corte}::date)`,

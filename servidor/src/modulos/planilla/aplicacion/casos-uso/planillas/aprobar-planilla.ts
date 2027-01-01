@@ -28,6 +28,7 @@ import { exigirPrestacionCerrada } from './ajuste-de-prestacion.js';
 import { exigirDiasAlDia } from './dias-al-aprobar.js';
 import { exigirSinDiasComunes } from './dias-comunes-al-aprobar.js';
 import { exigirJornadasRepartidas } from './jornadas-al-aprobar.js';
+import { exigirAsuetoDeComisionAlDia } from './revision-de-comisiones.js';
 import { exigirLaRevision } from './revision-al-aprobar.js';
 import { exigirDevolucionesMedidas, exigirReintegrosConFecha } from './retenciones-al-aprobar.js';
 
@@ -48,8 +49,8 @@ export class AprobarPlanilla {
    * contable abierto. Queda en la auditoría como `autorizar` con los totales y los motivos, y publica
    * `planilla.planilla_aprobada` dentro de la misma transacción. Avisa (`retencion_sin_beneficiario`) de lo retenido sin
    * beneficiario, sin bloquear.
-   * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado, PrestacionPorRecalcular, VacacionesPorRecalcular, AsuetosCambiadosDesdeElCalculo, MotivoDePrestacionDeMasRequerido,
-   *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido, MotivoSinDocumentoRequerido, LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido o MotivoSinIgssRequerido.
+   * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado, PrestacionPorRecalcular, VacacionesPorRecalcular, ComplementoSinSueldoPagado, ComplementoPorRecalcular, AsuetosCambiadosDesdeElCalculo, MotivoDePrestacionDeMasRequerido,
+   *   IntervinienteNoPuedeAprobar, PeriodoAnteriorAlInicio, MotivoBajoMinimoRequerido, MotivoSinDocumentoRequerido, LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido o MotivoSinIgssRequerido.
    */
   ejecutar(
     operador: Operador,
@@ -108,12 +109,16 @@ export class AprobarPlanilla {
    */
   private async exigirAprobable(operador: Operador, planilla: Planilla, vista: VistaDeMontos): Promise<void> {
     planilla.exigirCalculada();
+    // Un borrador pudo crearse antes de fijar o mover el inicio de la empresa.
+    await this.dependencias.desdeElInicio.exigir(operador, planilla.instantanea());
     await this.dependencias.asuetos.exigirAlDia(planilla.instantanea());
     await exigirPrestacionCerrada(this.dependencias, operador, planilla.instantanea());
     await this.dependencias.loPagado.bloquearPersonas(planilla.id.valor);
+    await this.dependencias.complementosAlDia.exigir(operador, planilla.id.valor);
     await exigirOriginalVigente(this.dependencias.planillas, planilla.instantanea());
     await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea());
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
+    await exigirAsuetoDeComisionAlDia(this.dependencias, operador, { planilla: planilla.instantanea(), vista });
     await this.dependencias.loPagado.exigirAlDia(operador, planillaParaLeerDe(planilla.instantanea()));
     // Antes que el cambio de descuentos: registrar un reintegro también los cambia y este mensaje dice qué hacer.
     await this.exigirSinReintegrosPorPagar(planilla.instantanea());

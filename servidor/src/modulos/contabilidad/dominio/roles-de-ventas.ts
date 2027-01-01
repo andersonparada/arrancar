@@ -2,6 +2,8 @@ import type { RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js
 import { rol, type DefinicionDeRol } from './definicion-de-rol.js';
 
 const COBRAR = ['cuentas-por-cobrar'];
+/** Con «Compras ya pagadas» el libro también saca dinero guardado o anota el que puso el dueño o un socio. */
+const COBRAR_Y_COMPRAS = [...COBRAR, 'libro-de-compras'];
 const VENTAS = ['cuentas-por-cobrar', 'libro-de-ventas'];
 /** Solo se enlazan cuando llega un hecho que los usa. */
 const AL_USARSE = { segunOperacion: true };
@@ -28,7 +30,7 @@ export const ROLES_DE_VENTAS = {
   faltantes_de_caja: rol('Faltantes de caja', COBRAR, AL_USARSE),
   sobrantes_de_caja: rol('Sobrantes de caja', COBRAR, AL_USARSE),
   efectivo_en_transito_a_caja: rol('Efectivo en tránsito a caja', COBRAR, AL_USARSE),
-  salidas_por_clasificar: rol('Salidas de dinero por clasificar', COBRAR, AL_USARSE),
+  salidas_por_clasificar: rol('Salidas de dinero por clasificar', COBRAR_Y_COMPRAS, AL_USARSE),
   gastos_del_dinero_guardado: rol('Gastos pagados con el dinero guardado', COBRAR, {
     llave: 'Concepto de caja',
     opcional: true,
@@ -36,11 +38,11 @@ export const ROLES_DE_VENTAS = {
     sinIngresos: true,
   }),
   cuentas_por_cobrar_a_socios: rol('Cuentas por cobrar a los socios', COBRAR, AL_USARSE),
-  cuentas_por_pagar_a_socios: rol('Cuentas por pagar a los socios', COBRAR, AL_USARSE),
-  aportes_del_propietario: rol('Aportes de capital del propietario', COBRAR, AL_USARSE),
+  cuentas_por_pagar_a_socios: rol('Cuentas por pagar a los socios', COBRAR_Y_COMPRAS, AL_USARSE),
+  aportes_del_propietario: rol('Aportes de capital del propietario', COBRAR_Y_COMPRAS, AL_USARSE),
   ventas_por_certificar: rol('Ventas por certificar', COBRAR, DE_FEL),
   clientes_por_facturar: rol('Clientes por facturar', COBRAR, { ...DE_FEL, auxiliar: true }),
   tarjeta_por_liquidar: rol('Tarjeta por liquidar', COBRAR, DE_FEL),
-  iva_pendiente_de_documentar: rol('IVA pendiente de documentar', COBRAR, DE_FEL),
+  iva_pendiente_de_documentar: rol('IVA pendiente de documentar', COBRAR, AL_USARSE),
   devoluciones_por_regularizar: rol('Devoluciones por regularizar', COBRAR, DE_FEL),
 } as const satisfies Partial<Record<RolDeCuenta, DefinicionDeRol>>;

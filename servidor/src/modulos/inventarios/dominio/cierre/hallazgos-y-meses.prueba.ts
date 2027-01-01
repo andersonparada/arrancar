@@ -11,6 +11,7 @@ const sinNada: DatosParaHallazgos = {
   perdidasPorAprobar: { cantidad: 0, referencias: [] },
   conteosEnCurso: 0,
   sinConteoDelAno: false,
+  regimenIsr: 'utilidades',
   trasladosEnTransito: 0,
   lotesVencidos: 0,
   faltantesPorFacturar: { cantidad: 0, referencias: [] },
@@ -99,6 +100,16 @@ describe('el inventario físico en el cierre', () => {
     expect(hallazgos).toEqual([expect.objectContaining({ nivel: 'aviso', codigo: 'sin_conteo_en_el_ano' })]);
     expect(hallazgos[0]!.mensaje).toContain('art. 42 num. 3');
   });
+
+  it.each([null, 'opcional_simplificado', 'exento'])(
+    'con el régimen de ISR %s aconseja contar sin citar la ley',
+    (regimenIsr) => {
+      const [hallazgo] = hallazgosDelCierre({ ...sinNada, sinConteoDelAno: true, regimenIsr });
+
+      expect(hallazgo!.mensaje).toContain('31 de diciembre');
+      expect(hallazgo!.mensaje).not.toContain('art. 42');
+    },
+  );
 });
 
 describe('meses', () => {

@@ -25,6 +25,9 @@ const { datos, emitirOtra, emitiendo, decision } = usarNotasRechazadas(
         <p v-if="nota.errorDeLaNueva" class="break-words text-red-700 dark:text-red-400">
           La última no se emitió: {{ nota.errorDeLaNueva }}
         </p>
+        <ul v-if="nota.avisos.length" class="list-disc pl-5 text-amber-800 dark:text-amber-300">
+          <li v-for="aviso in nota.avisos" :key="aviso" class="break-words">{{ aviso }}</li>
+        </ul>
         <div class="flex flex-wrap gap-2">
           <BotonBase
             v-if="nota.decisiones.length"

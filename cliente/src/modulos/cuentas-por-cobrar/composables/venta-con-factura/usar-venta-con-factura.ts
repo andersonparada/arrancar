@@ -3,7 +3,7 @@ import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { apiVentas, type VentaConFacturaPedida, type VentaPedida } from '../../servicios/ventas.api';
+import { apiVentas, type Venta, type VentaConFacturaPedida, type VentaPedida } from '../../servicios/ventas.api';
 import { duenoDe } from '../dueno-de-la-venta';
 import { usarCobro } from '../usar-cobro';
 import { ventaPendienteDe } from '../venta-pendiente';
@@ -17,6 +17,9 @@ import { usarErroresDeFactura } from './usar-errores-de-factura';
 import { usarDatosDeFactura } from './usar-datos-de-factura';
 import { usarLineasDeFactura } from './usar-lineas-de-factura';
 import { usarPagoDeFactura } from './usar-pago-de-factura';
+import { crearEnlaceDeLiga, type EnlaceDeLiga } from './usar-liga-de-la-venta';
+import { usarLigaEnElFormulario } from './usar-liga-en-el-formulario';
+import { preguntaDe } from '@/modulos/core/utilidades/ventas-anotadas';
 
 interface Partes {
   factura: ReturnType<typeof usarDatosDeFactura>['factura'];
@@ -71,14 +74,16 @@ type Formulario = ReturnType<typeof usarFormularioDeFactura>;
 async function mandarConFactura(
   venta: VentaPedida,
   lineas: Formulario['lineas'],
-  errores: ReturnType<typeof usarErroresDeFactura>,
+  { errores, enlace }: { errores: ReturnType<typeof usarErroresDeFactura>; enlace: EnlaceDeLiga },
 ) {
   errores.limpiar();
   const claves = lineas.lineas.value.map((linea) => linea.clave);
   try {
-    return await apiVentas.registrarConFactura(venta as unknown as VentaConFacturaPedida);
+    return (await apiVentas.registrarConFactura(venta as unknown as VentaConFacturaPedida)) as Venta;
   } catch (error) {
-    errores.recibir(error, claves);
+    const halladas = preguntaDe(error);
+    if (halladas) enlace.preguntar(halladas);
+    else errores.recibir(error, claves);
     throw error;
   }
 }
@@ -86,24 +91,27 @@ async function mandarConFactura(
 /** El envío reutiliza el cobro del mostrador: misma clave al reintentar y las mismas autorizaciones. */
 function usarEnvio({ puesto, factura, tipo, lineas, problema }: Formulario) {
   const errores = usarErroresDeFactura();
+  const enlace = crearEnlaceDeLiga();
   const cobro = usarCobro({
     cajaId: () => puesto.cajaId.value,
     formaId: () => null,
     esDirecta: () => puesto.esDirecta.value,
     lineas: () => lineas.carrito.value,
     totales: () => lineas.totales.value,
-    huellaExtra: () => JSON.stringify([factura.value, lineas.lineas.value.map((linea) => linea.precio)]),
+    huellaExtra: () =>
+      JSON.stringify([factura.value, lineas.lineas.value.map((linea) => linea.precio), enlace.otra.value]),
     preparar: (venta) => ({
       ...venta,
       ...ventaConFactura(venta, factura.value, lineas.lineas.value),
       tipoConfirmado: !!tipo.aviso,
+      ...enlace.otra.value,
     }),
     pendiente: ventaPendienteDe('factura', duenoDe(usarSesion())),
     otraVenta: (pendiente) => otraFacturaSinConfirmar(pendiente, factura.value),
-    enviar: (venta) => mandarConFactura(venta, lineas, errores),
+    enviar: (venta) => mandarConFactura(venta, lineas, { errores, enlace }),
   });
   fijarLaCajaPendiente(puesto.cajaId, cobro);
-  return { cobro, errores, problema: problemaConLaPendiente(cobro, problema) };
+  return { cobro, errores, enlace, problema: problemaConLaPendiente(cobro, problema) };
 }
 
 type Cobro = ReturnType<typeof usarCobro>;
@@ -147,7 +155,7 @@ function usarDespuesDeRegistrar(formulario: Formulario, cobro: Cobro) {
     usarAvisos().exito('Venta registrada.');
     await despuesDeRegistrar(venta, formulario.factura.value, salidas);
   });
-  return { registrada, vuelta };
+  return { registrada, vuelta, salidas };
 }
 
 /** La pregunta antes de registrar; con un tipo que no es del régimen, decir que no es «corregirlo». */
@@ -162,7 +170,11 @@ function preguntaDeRegistro(tipoDte: string, aviso: string | null, mensaje: stri
 }
 
 /** Confirma con el resumen de lo que va a pasar y registra. */
-async function confirmarYRegistrar(formulario: Formulario, cobro: ReturnType<typeof usarCobro>): Promise<void> {
+async function confirmarYRegistrar(
+  formulario: Formulario,
+  cobro: ReturnType<typeof usarCobro>,
+  puedeEstarAnotada: boolean,
+): Promise<void> {
   const { factura, tipo, lineas, cliente, pago, catalogo } = formulario;
   const mensaje = resumenDelRegistro({
     factura: factura.value,
@@ -171,6 +183,7 @@ async function confirmarYRegistrar(formulario: Formulario, cobro: ReturnType<typ
     total: lineas.totales.value.total,
     pagado: pago.pagadoAhora.value,
     enMonto: formatearMonto,
+    puedeEstarAnotada,
   });
   const pregunta = preguntaDeRegistro(factura.value.tipoDte, tipo.aviso, mensaje);
   if (!(await usarAvisos().confirmar(pregunta))) return;
@@ -184,17 +197,21 @@ async function confirmarYRegistrar(formulario: Formulario, cobro: ReturnType<typ
 /** La pantalla «Venta con factura»: escribir la factura hecha en otro sistema y registrarla de una vez. */
 export function usarVentaConFactura() {
   const formulario = usarFormularioDeFactura();
-  const { cobro, errores, problema } = usarEnvio(formulario);
+  const { cobro, errores, enlace, problema } = usarEnvio(formulario);
   usarSalidaSinConfirmar(cobro.sinConfirmar, () => !!formulario.factura.value.numero && !cobro.venta.value);
+  const { salidas, ...despues } = usarDespuesDeRegistrar(formulario, cobro);
+  const liga = usarLigaEnElFormulario(formulario, { cobro, enlace, salidas });
 
   return {
     ...formulario,
-    ...usarDespuesDeRegistrar(formulario, cobro),
+    ...despues,
+    liga,
     problema,
     cobro,
     errores,
     registrar: async () => {
-      if (!problema.value && !cobro.cobrando.value) await confirmarYRegistrar(formulario, cobro);
+      if (!problema.value && !cobro.cobrando.value)
+        await confirmarYRegistrar(formulario, cobro, liga.puedeEstarAnotada.value);
     },
   };
 }

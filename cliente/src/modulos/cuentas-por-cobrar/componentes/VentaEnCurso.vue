@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
@@ -14,14 +14,16 @@ import type { EstadoDeProducto } from '../composables/existencias-del-mostrador'
 import type { CambioDeLotes } from '../composables/lotes-de-la-linea';
 import type { DetalleDeLinea } from '../composables/lotes-en-pantalla';
 import type { ProductoDelMostrador } from '../servicios/mostrador.api';
+import type { ModoDelMonto, OfertaPorMonto } from '../composables/venta-por-monto';
 import CarritoDeVenta from './CarritoDeVenta.vue';
+import VentanaDeMonto from './VentanaDeMonto.vue';
 import RejillaDeProductos from './RejillaDeProductos.vue';
 
 /**
  * La venta a la vista: productos a la izquierda y venta a la derecha en pantallas anchas; en el celular, productos con
  * una barra fija abajo (total y Cobrar) y la venta completa en una hoja que se abre con «Ver venta».
  */
-defineProps<{
+const props = defineProps<{
   productos: ProductoDelMostrador[];
   categorias: string[];
   hayProductos: boolean;
@@ -32,6 +34,7 @@ defineProps<{
   puedeCobrar: boolean;
   estados: ReadonlyMap<string, EstadoDeProducto>;
   detalles: Record<string, DetalleDeLinea>;
+  porMonto: ReadonlyMap<string, OfertaPorMonto>;
 }>();
 const texto = defineModel<string>('texto', { required: true });
 const categoria = defineModel<string | null>('categoria', { required: true });
@@ -46,9 +49,18 @@ const emit = defineEmits<{
   vaciar: [];
   cobrar: [];
   lotes: [productoId: string, parte: string, cambio: CambioDeLotes];
+  monto: [oferta: OfertaPorMonto, centavos: number, modo: ModoDelMonto];
 }>();
 
 const hojaAbierta = ref(false);
+/** El producto cuyo monto se está escribiendo. */
+const pidiendo = ref<{ productoId: string; modo: ModoDelMonto } | null>(null);
+const oferta = computed(() => (pidiendo.value && props.porMonto.get(pidiendo.value.productoId)) || null);
+const pedirMonto = (productoId: string, modo: ModoDelMonto) => (pidiendo.value = { productoId, modo });
+function ponerElMonto(centavos: number): void {
+  if (oferta.value && pidiendo.value) emit('monto', oferta.value, centavos, pidiendo.value.modo);
+  pidiendo.value = null;
+}
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(centavos));
 const cobrar = () => {
   hojaAbierta.value = false;
@@ -66,6 +78,8 @@ const cobrar = () => {
       :hay-productos="hayProductos"
       :pausado="pausado"
       :estados="estados"
+      :por-monto="porMonto"
+      @monto="pedirMonto($event, 'sumar')"
       @elegir="emit('elegir', $event)"
       @leido="emit('leido', $event)"
     />
@@ -78,6 +92,8 @@ const cobrar = () => {
         :totales="totales"
         :problema="problema"
         :puede-cobrar="puedeCobrar"
+        :por-monto="porMonto"
+        @monto="pedirMonto($event, 'poner')"
         @sumar="(id, delta) => emit('sumar', id, delta)"
         @cantidad="(id, valor) => emit('cantidad', id, valor)"
         @precio="(id, valor) => emit('precio', id, valor)"
@@ -111,6 +127,8 @@ const cobrar = () => {
         :totales="totales"
         :problema="problema"
         :puede-cobrar="puedeCobrar"
+        :por-monto="porMonto"
+        @monto="pedirMonto($event, 'poner')"
         @sumar="(id, delta) => emit('sumar', id, delta)"
         @cantidad="(id, valor) => emit('cantidad', id, valor)"
         @precio="(id, valor) => emit('precio', id, valor)"
@@ -121,5 +139,12 @@ const cobrar = () => {
         @cobrar="cobrar"
       />
     </VentanaModal>
+    <VentanaDeMonto
+      :oferta="oferta"
+      :linea="lineas.find((linea) => linea.productoId === oferta?.productoId)"
+      :modo="pidiendo?.modo ?? 'sumar'"
+      @guardar="ponerElMonto"
+      @cerrar="pidiendo = null"
+    />
   </div>
 </template>

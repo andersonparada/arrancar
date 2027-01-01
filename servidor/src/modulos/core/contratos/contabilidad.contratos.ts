@@ -1,8 +1,10 @@
 import { ROLES_DE_CERTIFICACION } from './cuentas-por-cobrar-certificacion.contratos.js';
+import { ROLES_DE_INVENTARIO } from './inventarios-roles.contratos.js';
 import { ROLES_DE_PRODUCCION } from './produccion-contabilidad.contratos.js';
 import { ROLES_DE_SOCIOS } from './socios-contabilidad.contratos.js';
 import type { AvisoDeCierreDeModulo } from './aviso-de-cierre.contratos.js';
 export type { AvisoDeCierreDeModulo };
+export type { PendienteDelEjercicio } from './cierre-de-ejercicio.contratos.js';
 /**
  * Contrato de Contabilidad con los demás módulos (ver `mediador.contratos.ts`; diseño en
  * `docs/modulos/diseno-contabilidad.md` §3.9 y §8). Contabilidad hace las preguntas y responde cada módulo activo
@@ -94,18 +96,7 @@ export const ROLES_DE_CUENTA = [
   'prestamos_y_deudas_de_empleados',
   'cuota_laboral_asumida_por_el_patrono',
   'recuperacion_de_danos',
-  // Inventarios (`docs/modulos/diseno-contabilidad.md` §CT-INV.4)
-  'inventario',
-  'costo_de_ventas',
-  'puente_compras_de_inventario',
-  'mercaderia_recibida_por_facturar',
-  'entradas_sin_compra',
-  'consumo_sin_concepto',
-  'retiros_del_propietario',
-  'donaciones_y_muestras',
-  'faltantes_de_inventario',
-  'deterioro_de_inventarios',
-  'estimacion_de_deterioro_de_inventarios',
+  ...ROLES_DE_INVENTARIO,
   'clientes',
   'anticipos_de_clientes',
   'ingresos_por_ventas',
@@ -123,6 +114,10 @@ export const ROLES_DE_CUENTA = [
   ...ROLES_DE_CERTIFICACION,
   'capital_del_propietario', // Cierre anual: a dónde va la ganancia de una empresa individual.
   ...ROLES_DE_PRODUCCION,
+  // «Compras ya pagadas» (LC-DP).
+  'efectivo_de_compras_pagadas',
+  'banco_de_compras_pagadas',
+  'compras_pagadas_por_aclarar',
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];
@@ -240,6 +235,11 @@ declare module './mediador.contratos.js' {
       datos: { conceptoIds: string[] };
       respuesta: { conceptoIds: string[] } | null;
     };
+    /** Los roles que la empresa ya usa por cómo trabaja (cajas con turno): su cuenta hace falta, no es «si la usa». */
+    'contabilidad.roles_en_uso': {
+      datos: Record<string, never>;
+      respuesta: RolDeCuenta[] | null;
+    };
     /** Las llaves de un rol que el módulo ofrece (sus cuentas bancarias, conceptos, clases…). */
     'contabilidad.llaves_de_enlace': {
       datos: { rol: RolDeCuenta };
@@ -268,7 +268,7 @@ declare module './mediador.contratos.js' {
      * aprobada). Avisa; con `pideMotivo`, además exige motivo para cerrar.
      */
     'contabilidad.revisar_cierre': {
-      datos: { desde: string; hasta: string };
+      datos: { desde: string; hasta: string; fechaDeInicio: string };
       respuesta: AvisoDeCierreDeModulo[] | null;
     };
     /** Fase 2: base contable y fiscal por activo a la fecha. */

@@ -1,3 +1,5 @@
+import type { DestinoDeDocumento } from '../../dominio/destinos-de-documento.js';
+import type { RespuestaDePago } from '../../dominio/solicitud-de-pago.js';
 import { boolean, char, date, jsonb, numeric, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import {
   autoria,
@@ -71,7 +73,9 @@ export const dteRecibidos = esquemaLibroDeCompras.table(
     motivoDeBloqueo: text().$type<MotivoDeBloqueo>(),
     proveedorId: uuid(),
     conceptoId: uuid(),
-    destino: text().$type<'cuentas-por-pagar' | 'caja-chica' | 'cuentas-por-liquidar'>(),
+    destino: text().$type<DestinoDeDocumento>(),
+    /** Con el destino propio, lo que se contestó de «¿Ya se pagó?»; se usa al confirmar la fila. */
+    pago: jsonb().$type<RespuestaDePago>(),
     fechaRecepcion: date(),
     periodo: date(),
     noVinculado: boolean().notNull().default(false),

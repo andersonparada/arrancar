@@ -76,6 +76,36 @@ describe('la propuesta de un lote de varios productos', () => {
   });
 });
 
+describe('las medidas de volumen y el reporte', () => {
+  it('la propuesta dice los litros de lo que se mide en volumen', async () => {
+    const litro = unidadPorNombre('Litro');
+    const leche = await articulo(e, litro);
+    const d = await prepararDespiece(e, {
+      ...{ salen: [{ nombre: 'queso', precio: '27' }], tanda: '100', unidadId: litro, base: leche, normal: null },
+    });
+    await comprarBase(e, d);
+
+    const propuesta = await propuestaDe(d);
+
+    expect(Number(propuesta.ingredientes[0].opciones[0].litrosPorUnidad)).toBe(1);
+    expect(propuesta.ingredientes[0].opciones[0].librasPorUnidad).toBeNull();
+    expect(propuesta.productos[0].litrosPorUnidad).toBeNull();
+  });
+
+  it('«Esperado contra real» los lista sin cantidad buena y manda al reporte de rendimiento', async () => {
+    const d = await canal();
+    await anotar(propietario(), loteDeVarios(e, d, { salieron: PESOS }));
+
+    const reporte = (
+      await propietario().get(`/api/produccion/reportes/esperado-contra-real?desde=${FECHA}&hasta=${FECHA}`)
+    ).cuerpo;
+
+    expect(reporte.notas.join(' ')).toContain('«Rendimiento de los lotes»');
+    expect(reporte.filas.length).toBeGreaterThan(0);
+    expect(reporte.filas.at(-1)).toMatchObject({ preparada: '480', buenos: null, danados: null, unidad: 'Libra' });
+  });
+});
+
 describe('la ficha de un lote de varios productos', () => {
   it('dice cuántas libras entraron y salieron', async () => {
     const d = await canal();

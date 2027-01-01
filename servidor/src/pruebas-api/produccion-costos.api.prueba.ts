@@ -114,7 +114,7 @@ describe('el cierre y el apagado', () => {
     const revision = await cliente.get('/api/inventarios/cierres/2026-12-01/revision');
 
     expect(revision.cuerpo.puedeCerrar).toBe(false);
-    expect(JSON.stringify(revision.cuerpo)).toContain('antes de cerrar el año');
+    expect(JSON.stringify(revision.cuerpo)).toContain('antes de cerrar diciembre');
   });
 
   it('no se apaga con costos pendientes; apagado, comprar no da error ni se ofrece nada', async () => {

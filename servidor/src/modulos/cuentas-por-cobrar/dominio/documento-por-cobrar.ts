@@ -25,7 +25,10 @@ export interface DocumentoPorCobrar {
   numero: string;
   documentoAfectadoId: string | null;
   fechaEmision: string;
-  /** El día en que entró desde la bandeja «Por cobrar sin cartera»; solo en lo de origen `sin_auxiliar`. */
+  /**
+   * Desde cuándo cuenta, si no es su emisión: lo que entró desde la bandeja «Por cobrar sin cartera» y la factura que
+   * volvió a cubrir comprobantes de otra factura anulada (VCJ-9).
+   */
   ingresadoEl: string | null;
   /** Solo los cargos vencen. */
   vencimiento: string | null;
@@ -42,7 +45,7 @@ export interface DocumentoPorCobrar {
 
 type EntradaDeDocumento = Pick<DocumentoPorCobrar, 'fechaEmision' | 'ingresadoEl'>;
 
-/** Desde qué día existe el documento en la cartera: su emisión o, si vino de la bandeja, el día en que se ingresó. */
+/** Desde qué día existe el documento en la cartera: su emisión o, si entró después, ese día. */
 export const diaDeEntrada = ({ fechaEmision, ingresadoEl }: EntradaDeDocumento): string => ingresadoEl ?? fechaEmision;
 
 /**
@@ -53,7 +56,7 @@ export function fechaDeEfecto(fechaDelHecho: string, ...documentos: readonly Ent
   return documentos.map(diaDeEntrada).reduce((mayor, dia) => (dia > mayor ? dia : mayor), fechaDelHecho);
 }
 
-/** Por qué no se puede antes de `minima`, si es el día en que algo entró desde la bandeja. */
+/** Por qué no se puede antes de `minima`, si es el día en que algo entró a la cartera después de emitido. */
 export function porqueNoAntes(
   minima: string,
   documentos: ReadonlyArray<EntradaDeDocumento & Pick<DocumentoPorCobrar, 'clase'>>,

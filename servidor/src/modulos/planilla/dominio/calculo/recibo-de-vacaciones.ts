@@ -8,12 +8,15 @@ import { bonificacionDelGoce } from './bonificacion-del-goce.js';
 import { crearContexto, type ContextoDeCalculo } from './contexto.js';
 import { cotizaAlIgss } from './cuotas.js';
 import { diasDeLosTramos } from './dias.js';
-import type { EntradaDeCalculo } from './entrada.js';
+import type { ConceptoDeCalculo, EntradaDeCalculo } from './entrada.js';
 import { aEntero, aTexto, fraccion, por, type Fraccion } from './fraccion.js';
+import { CONCEPTO_DE_COMPLEMENTO_DE_VACACIONES } from '../vacaciones/complemento-del-goce.js';
 import { lineaDe } from './lineas.js';
 import { lineasConDependientes } from './motor.js';
 import type { AvisoDeRecibo, LineaCalculada, ReciboCalculado } from './salida.js';
 import { totalesDe } from './totales.js';
+
+const SIN_DIAS = { tramos: [] };
 
 /** El goce que paga un recibo, con su salario diario ya calculado. */
 export interface GoceAPagar {
@@ -114,4 +117,44 @@ export function calcularReciboDeVacaciones(entrada: EntradaDeCalculo, goce: Goce
     ...avisosDeEmbargos(contexto, { dias, lineas }),
   ];
   return reciboDe(contexto, { lineas, avisos, pagados: fechas.length });
+}
+
+/** El complemento de un goce «con su sueldo»: solo la diferencia, sin días ni bonificación. */
+export interface ComplementoAPagar {
+  novedadId: string;
+  /** Centavos. */
+  monto: number;
+  primerDia: string;
+}
+
+/** La línea «Complemento de vacaciones», enlazada a su goce y sin cantidad: sus días ya restaron del derecho. */
+export function lineaDeComplemento(
+  concepto: ConceptoDeCalculo,
+  { monto, novedadId }: Pick<ComplementoAPagar, 'monto' | 'novedadId'>,
+): LineaCalculada {
+  // La base guarda lo medido: al aprobar se compara con lo que se mediría hoy, aunque el monto se haya ajustado a mano.
+  return lineaDe(concepto, { monto, base: monto, origen: 'novedad', novedadId });
+}
+
+/**
+ * El recibo de vacaciones de un goce «con su sueldo» (PL-COM-e): el complemento con sus cuotas, aportes, provisiones y
+ * embargos. El sueldo y la bonificación de esos días ya fueron en la planilla ordinaria.
+ */
+export function calcularReciboDeComplemento(
+  entrada: EntradaDeCalculo,
+  complemento: ComplementoAPagar & Pick<GoceAPagar, 'fechaDePago' | 'avisos'>,
+): ReciboCalculado {
+  const contexto = crearContexto(entradaDelReciboDeVacaciones(entrada, SIN_DIAS));
+  const dias = diasDeLosTramos(contexto);
+  const concepto = contexto.conceptoDeSistema(CONCEPTO_DE_COMPLEMENTO_DE_VACACIONES);
+  const fijas = [lineaDeComplemento(concepto, complemento)];
+  const lineas = lineasConDependientes(contexto, { dias, fijas, omitir: new Set() });
+  const codigos = [...complemento.avisos, 'complemento_revise_isr'];
+  if (complemento.fechaDePago >= complemento.primerDia) codigos.push('vacaciones_sin_pago_anticipado');
+  const avisos = [
+    ...avisosDelRecibo(contexto, 0),
+    ...codigos.map((codigo) => ({ codigo, detalle: complemento.primerDia })),
+    ...avisosDeEmbargos(contexto, { dias, lineas }),
+  ];
+  return reciboDe(contexto, { lineas, avisos, pagados: 0 });
 }

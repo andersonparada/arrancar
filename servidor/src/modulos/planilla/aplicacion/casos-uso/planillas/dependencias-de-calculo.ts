@@ -1,4 +1,5 @@
 import type { CostoEnCultivos } from '../../puertos/costo-en-cultivos.js';
+import type { PeriodosDesdeElInicio } from '../../periodos-desde-el-inicio.js';
 import type { RetencionesDeLaPlanilla } from '../../puertos/puertos-de-retenciones-de-la-planilla.js';
 import type { DependenciasDeRemedida } from './retenciones-al-aprobar.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
@@ -14,6 +15,7 @@ import type { DiasComunesEnDescanso } from '../../dias-comunes-en-descanso.js';
 import type { PendientesDeDestajo } from '../../pendientes-de-destajo.js';
 import type { RecargosEnDiaComun } from '../../recargos-en-dia-comun.js';
 import type { PrestacionesDeMas } from '../../prestaciones-de-mas.js';
+import type { LectorDeComisionesGuardadas } from '../../puertos/puertos-de-comisiones.js';
 import type { RepartidorDeCostos } from '../../repartidor-de-costos.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { DiasAlAprobar } from '../../puertos/puertos-de-dias-al-aprobar.js';
@@ -34,11 +36,14 @@ import type {
   RepositorioDeRecibos,
 } from '../../puertos/puertos-de-recibos.js';
 import type { RevisionDeLaPlanilla } from '../../dias-sin-anotar/revision-de-la-planilla.js';
+import type { ComplementosAlDia } from '../../complementos-al-dia.js';
 import type { AsuetosDeLaPlanilla } from '../../asuetos-de-la-planilla.js';
 import type { DependenciasDePlanillas } from './dependencias-de-planillas.js';
 
 /** Lo que usan los casos de uso que calculan, ajustan, aprueban y anulan una planilla. */
 export interface DependenciasDeCalculo extends DependenciasDePlanillas {
+  /** Que no se cree ni se apruebe una planilla de antes del inicio de la empresa (CT-ORI-p). */
+  desdeElInicio: Pick<PeriodosDesdeElInicio, 'exigir'>;
   calculador: CalculadorDeLaPlanilla;
   /** A qué tarjetas y destinos va cada línea de cada recibo (PL-11a). */
   repartidor: RepartidorDeCostos;
@@ -67,6 +72,10 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
     'bloquearPersonas' | 'exigirAlDia' | 'exigirNadieLoResto' | 'avisosAlAnular' | 'topeDeLaPrestacion'
   >;
   prestacionesDeMas: Pick<PrestacionesDeMas, 'de'>;
+  /** Que no se apruebe un complemento de vacaciones que ya no es el que se calculó (PL-COM-e). */
+  complementosAlDia: Pick<ComplementosAlDia, 'exigir'>;
+  /** Que el asueto de una comisión no se pague dos veces ni se quede sin pagar (PL-COM-d). */
+  comisionesGuardadas: Pick<LectorDeComisionesGuardadas, 'conComisionesCambiadas' | 'asuetosDeLaPlanilla'>;
   /** Las jornadas de cuadrilla que la planilla todavía no paga (PL-CU). */
   jornadas: JornadasAlAprobar;
   /** Lo que los días de cuadrilla todavía deben (PL-DIA). */

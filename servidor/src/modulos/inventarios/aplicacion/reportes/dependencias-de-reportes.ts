@@ -1,3 +1,4 @@
+import type { CorreccionesDePesoDelPeriodo } from './puertos-de-reportes.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { Reloj } from '../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../core/compartido/aplicacion/unidad-de-trabajo.js';
@@ -8,6 +9,7 @@ import type {
   LecturasDeConsumos,
   LecturasDeCuadre,
   LecturasDeExistenciasValuadas,
+  LecturasDeFaltantesEnConteos,
   LecturasDeLibroYSemestral,
   LecturasDeRotacion,
   LecturasDeVencimientos,
@@ -29,9 +31,11 @@ export interface DependenciasDeReportes {
   rotacion: LecturasDeRotacion;
   consumos: LecturasDeConsumos;
   ajustes: LecturasDeAjustesDelReporte;
+  faltantesEnConteos: LecturasDeFaltantesEnConteos;
   cuadre: LecturasDeCuadre;
   libro: LecturasDeLibroYSemestral;
   diasDeAviso: LectorDeDiasDeAviso;
+  correccionesDePeso: CorreccionesDePesoDelPeriodo;
 }
 
 /** Un reporte: con sus filtros y lo que ve quien lo pide, arma el reporte que se muestra, se imprime o se exporta. */

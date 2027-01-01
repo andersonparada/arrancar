@@ -23,6 +23,7 @@ import { consultasDeFacturasParaReportes } from '../infraestructura/persistencia
 import { nombresDelFiltro } from '../infraestructura/persistencia/reportes-de-ventas/nombres-del-filtro.consulta.js';
 import { ventanasDeFunciones } from '../infraestructura/persistencia/reportes-de-ventas/ventanas-de-funciones.consulta.js';
 import { guardiaDeFunciones } from './funciones.js';
+import { definicionesDePendientesDeFactura, responderVentasSinFacturaAlCerrar } from './pendientes-de-factura.js';
 
 function reporte(definicion: DefinicionDeReporte, dependencias: DependenciasDeReportesDeVentas): ReporteDeVentas {
   const caso = new GenerarReporteDeVentas(definicion, dependencias);
@@ -47,7 +48,9 @@ export function rutasDeReportesDeVentasComponidas(): FastifyPluginAsync {
     filtros: { nombres: nombresDelFiltro },
     modulos: new ModulosActivosDeLaCuentaEnRegistro(),
   };
+  responderVentasSinFacturaAlCerrar();
   const definiciones = [
+    ...definicionesDePendientesDeFactura(),
     ...reportesDeVentas(consultasDeVentasParaReportes(), tasaDeIva),
     ...reportesDeCaja(consultasDeCajaParaReportes()),
     ...reportesDeFacturas(consultasDeFacturasParaReportes()),

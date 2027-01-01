@@ -1,4 +1,6 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import { deCentavos } from '../../core/compartido/dominio/centavos.js';
+import { complementoDelGoce } from '../dominio/vacaciones/complemento-del-goce.js';
 import type { ReciboHistorico } from '../dominio/calculo/finiquito/tipos.js';
 import { aTexto } from '../dominio/calculo/fraccion.js';
 import type { TipoDePago } from '../dominio/datos-de-puesto.js';
@@ -45,8 +47,6 @@ export interface GocePreparado {
   politica: PoliticaDeGoce;
   recibos: ReciboHistorico[];
   finiquitado: boolean;
-  /** Con solo su sueldo faltaría el complemento de las comisiones. */
-  complementoDeComision: boolean;
   /** Cobra solo comisión y no hay de qué sacar el promedio. */
   sinPromedioDeComision: boolean;
   /** Las ordinarias calculadas o aprobadas que tocan esos días o ya pagaron algo de ellos. */
@@ -83,14 +83,14 @@ export class PreparadorDeGoce {
     const { cruces, ordinarias, salarios } = await this.loYaHecho(solicitud.trabajadorId, dias);
     const goce = diasYSaldo(solicitud, lectura);
     const delSeptimo = await this.faltaDelSeptimo(operador, { solicitud, dias, diario });
+    const delComplemento = avisoDelComplemento(solicitud.pago, { diario, datos, dias });
     return {
       goce: { ...goce, cruces, pago: pagoDto(diario) },
-      avisosDelPago: [...avisosDelDiario(diario), ...delSeptimo],
+      avisosDelPago: [...avisosDelDiario(diario), ...delSeptimo, ...delComplemento],
       condicion,
       tipoDePago: condicionDelGoce(datos.relacion, dias.desde)?.tipoDePago,
       politica,
       recibos: datos.historial.recibos,
-      complementoDeComision: diario.complementoDeComision,
       sinPromedioDeComision: diario.avisosDeComision.some(({ codigo }) => codigo === 'comision_sin_historia'),
       finiquitado: await this.dependencias.goces.finiquitado(solicitud.trabajadorId, dias.desde),
       ordinarias,
@@ -143,6 +143,17 @@ export class PreparadorDeGoce {
     });
     return { condicion, dias, datos, politica: await politicasDeGoce.leer(operador) };
   }
+}
+
+/** A quien goza «con su sueldo» y se le queda debiendo, cuánto es el complemento (PL-COM-e). */
+function avisoDelComplemento(
+  pago: SolicitudDeGoce['pago'],
+  { diario, datos, dias }: { diario: DiarioDelGoce; datos: DatosParaLaEntradaDelGoce; dias: DiasDelGoce },
+): GoceCalculadoDto['avisos'] {
+  if (pago !== 'con_su_sueldo') return [];
+  const fechas = dias.dias.map(({ fecha }) => fecha);
+  const monto = complementoDelGoce(diario, { recibos: datos.historial.recibos, fechas });
+  return monto === 0 ? [] : [{ codigo: 'goce_con_complemento', detalle: deCentavos(monto) }];
 }
 
 /** Los días, el saldo a la fecha, qué parte es y los avisos que no hablan de dinero. */

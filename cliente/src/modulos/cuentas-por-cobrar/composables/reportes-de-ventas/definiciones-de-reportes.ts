@@ -19,6 +19,8 @@ export interface DefinicionDeReporte {
   descripcion: string;
   /** Si pide desde y hasta; los demás son a hoy (o por año). */
   conPeriodo: boolean;
+  /** Pide una sola fecha de corte; empieza en el último día del mes. */
+  alCorte?: boolean;
   campos: CampoDeReporte[];
   /** Todos hacen falta para verlo, sin el prefijo del módulo. */
   permisos: string[];
@@ -73,9 +75,26 @@ export function filtrosInicialesDeReporte(hoy: Date): FiltrosDeReporte {
   };
 }
 
+/**
+ * Con lo que abre un reporte. Los de corte empiezan en la fecha pedida (la trae el enlace del cierre de mes) o, si no,
+ * en el último día del mes en curso.
+ */
+export function filtrosDeEntrada(
+  definicion: DefinicionDeReporte | undefined,
+  hoy: Date,
+  fechaPedida = '',
+): FiltrosDeReporte {
+  const filtros = filtrosInicialesDeReporte(hoy);
+  if (!definicion?.alCorte) return filtros;
+  const finDeMes = aFechaIso(new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0));
+  return { ...filtros, hasta: /^\d{4}-\d{2}-\d{2}$/.test(fechaPedida) ? fechaPedida : finDeMes };
+}
+
 /** Lo que se manda al servidor: solo lo que usa el reporte y no quedó en «todos». */
-export function consultaDeReporte({ campos, conPeriodo }: DefinicionDeReporte, filtros: FiltrosDeReporte): Consulta {
-  const usados = [...(conPeriodo ? (['desde', 'hasta'] as const) : []), ...campos];
+export function consultaDeReporte(definicion: DefinicionDeReporte, filtros: FiltrosDeReporte): Consulta {
+  const { campos, conPeriodo, alCorte } = definicion;
+  const fechas = conPeriodo ? (['desde', 'hasta'] as const) : alCorte ? (['hasta'] as const) : [];
+  const usados = [...fechas, ...campos];
   return Object.fromEntries(usados.flatMap((campo) => (filtros[campo] ? [[campo, filtros[campo]]] : [])));
 }
 
@@ -88,6 +107,7 @@ export function erroresDeReporte(definicion: DefinicionDeReporte, filtros: Filtr
   const errores: ErroresDeReporte = {};
   const periodo = definicion.conPeriodo ? errorDelPeriodo(filtros) : null;
   if (periodo) errores.periodo = periodo;
+  if (definicion.alCorte && !filtros.hasta) errores.periodo = 'Escriba la fecha en «Ver cómo estaba al».';
   if (definicion.campos.includes('anio') && !anioValido(filtros.anio))
     errores.anio = 'Escriba el año con cuatro cifras, por ejemplo 2026.';
   return errores;

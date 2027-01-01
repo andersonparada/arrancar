@@ -1,3 +1,4 @@
+import type { ArticuloDeUnError } from '../../dominio/costeo/errores.js';
 import type { CantidadApartada } from '../../dominio/apartado-por-perdida.js';
 import type {
   CambioDeMovimiento,
@@ -90,6 +91,8 @@ export interface AlmacenDelKardex {
   destinosDeMovimientos(movimientoIds: readonly string[]): Promise<DestinoDeMovimiento[]>;
   /** De esos documentos, los que el usuario puede ver. */
   documentosVisibles(documentoIds: readonly string[]): Promise<string[]>;
+  /** Cómo se llama un artículo y en qué unidad se lleva, para los errores que lo nombran. */
+  articuloParaUnError(articuloId: string): Promise<ArticuloDeUnError | null>;
   /** El desglose por salida de los repartos que recibieron las entradas del artículo. */
   repartosPorSalida(articuloId: string): Promise<RepartoPorSalida[]>;
   repartosPorSalidaDelDocumento(documentoId: string): Promise<RepartoPorSalida[]>;

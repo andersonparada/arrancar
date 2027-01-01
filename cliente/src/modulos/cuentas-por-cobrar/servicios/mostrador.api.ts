@@ -74,6 +74,8 @@ export interface ArticuloDelMostrador {
   /** Lo que ya se le restó por pérdidas de producción que esperan aprobación. */
   apartado?: string;
   manejaLotes: boolean;
+  /** Su unidad es de peso o de volumen: se puede vender por monto. */
+  porPesoOVolumen?: boolean;
   lotes: LoteDelMostrador[];
 }
 

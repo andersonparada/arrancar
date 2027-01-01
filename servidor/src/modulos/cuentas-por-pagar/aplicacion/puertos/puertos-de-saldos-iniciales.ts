@@ -1,4 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { TipoDeDocumento } from '../../dominio/tipos-de-documento.js';
 import type { DocumentoPorPagar } from '../../dominio/documento-por-pagar.js';
 import type { ConversionDelSaldo, DatosDeSaldoInicial } from '../../dominio/saldo-inicial.js';
 
@@ -31,4 +32,13 @@ export interface RepositorioDeSaldosIniciales {
   agregar(saldo: SaldoInicialAGuardar, registradoPor: string): Promise<DocumentoPorPagar>;
   /** Reemplaza lo cargado y deja `registrado_en/por` en quien corrige. */
   reemplazar(id: string, saldo: SaldoInicialAGuardar, registradoPor: string): Promise<void>;
+}
+
+/** Lo que Libro de compras dice de un saldo inicial que se quiere cargar (LC-DP). */
+export interface ComprasDelLibroParaSaldos {
+  /** @throws ComprasAnotadasEnElLibro o FacturaYaEnElLibro. */
+  exigirSaldoAdmitido(
+    operador: Operador,
+    saldo: { proveedorId: string; serie: string | null; numero: string; tipo: TipoDeDocumento },
+  ): Promise<void>;
 }

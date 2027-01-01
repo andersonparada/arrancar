@@ -9,6 +9,7 @@ import {
   propuestaDe,
   type FilaDeLote,
 } from '../../composables/lotes/edicion-de-lote';
+import { unidadEnPlural } from '@/modulos/core/utilidades/unidades';
 import CantidadConBotones from './CantidadConBotones.vue';
 import PerdidaDeIngrediente from './PerdidaDeIngrediente.vue';
 import SelectorDeCausa from './SelectorDeCausa.vue';
@@ -18,7 +19,7 @@ const props = defineProps<{ conPerdida: boolean; sePerdioTodo: boolean; pregunta
 const fila = defineModel<FilaDeLote>({ required: true });
 const opcion = computed(() => opcionDe(fila.value));
 const sustitutos = computed(() => fila.value.opciones.map((o) => ({ valor: o.articuloId, texto: o.articuloNombre })));
-const etiqueta = computed(() => `${fila.value.nombre} (${opcion.value.unidadNombre})`);
+const etiqueta = computed(() => `${fila.value.nombre} (${unidadEnPlural(opcion.value.unidadNombre)})`);
 /** Con una pregunta a la vista, lo perdido se escribe allí y no aquí. */
 const muestraPerdida = computed(() => !props.preguntado && (props.conPerdida || esPositiva(fila.value.perdida)));
 </script>

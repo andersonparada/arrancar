@@ -18,6 +18,7 @@ export const ETIQUETA_DE_CLASE_DE_DOCUMENTO: Readonly<Record<ClaseDeDocumento, s
   devolucion_de_venta: 'Devolución de venta',
   salida_a_produccion: 'Salida a producción',
   entrada_de_produccion: 'Entrada de producción',
+  correccion_de_produccion: 'Corrección de peso de un lote',
   devolucion_de_obra: 'Devolución de obra',
   entrada_por_facturar: 'Me llegó (sin factura)',
   devolucion_por_facturar: 'Devolución sin factura',
@@ -32,6 +33,7 @@ export const ETIQUETA_DE_DESTINO: Readonly<Record<string, string>> = {
 };
 
 export const ETIQUETA_DE_CAUSA_DE_AJUSTE: Readonly<Record<string, string>> = {
+  merma_normal: 'Merma normal',
   perecedero_o_vencimiento: 'Perecedero o vencimiento',
   caso_fortuito: 'Caso fortuito',
   robo_o_hurto: 'Robo o hurto',

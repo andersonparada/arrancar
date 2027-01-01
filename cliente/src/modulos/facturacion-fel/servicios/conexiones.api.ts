@@ -34,6 +34,8 @@ export interface Conexion {
   motivoDeDetencion: CausaDeDetencion | null;
   /** El servidor dice si esta conexión admite la factura de prueba. */
   admiteFacturaDePrueba: boolean;
+  /** Notas que la SAT rechazó por ella y nadie ha decidido. */
+  notasSinDecidir?: number;
   /** Se vende con ella: se puede cambiar de certificador o volver al portal. */
   certificaVentas?: boolean;
   /** El servidor nunca manda el valor. */

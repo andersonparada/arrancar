@@ -3,9 +3,11 @@ import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiRecetas, type DatosDeReceta, type Receta } from '../../servicios/recetas.api';
-import { datosDeReceta, edicionDe, recetaNueva, type EdicionDeReceta } from './edicion-de-receta';
+import { edicionDe, recetaNueva, type EdicionDeReceta } from './edicion-de-receta';
+import { datosDeReceta } from './datos-de-receta';
 import { faltaDelPaso, primerPasoIncompleto, TOTAL_DE_PASOS } from './falta-en-la-receta';
 import { hoyEnIso } from './fechas';
+import { conLoNormalVigente } from './pregunta-de-lo-normal';
 import { usarCatalogosDeReceta } from './usar-catalogos-de-receta';
 
 /** Avanzar y retroceder por los cuatro pasos, sin pasar de uno incompleto. */
@@ -63,6 +65,14 @@ const mensajeDeGuardado = (yPublicar: boolean, publicada: boolean): string => {
   return publicada ? 'Cambios guardados. Pulse «Poner en uso» para que rijan.' : 'Receta guardada sin publicar.';
 };
 
+/** Al cambiar en qué se anota, lo normal escrito deja de valer. */
+function vigilarLoNormal(edicion: Ref<EdicionDeReceta>, catalogos: ReturnType<typeof usarCatalogosDeReceta>): void {
+  watch(edicion, (ahora, antes) => {
+    const vigente = conLoNormalVigente(antes, ahora, catalogos);
+    if (vigente !== ahora) edicion.value = vigente;
+  });
+}
+
 /** La receta que se edita (o una nueva), sus artículos y cómo se guarda. */
 export function usarFormularioDeReceta(recetaId: string | undefined) {
   const edicion = ref<EdicionDeReceta>(recetaNueva());
@@ -70,19 +80,18 @@ export function usarFormularioDeReceta(recetaId: string | undefined) {
   const { enviando, errores, enviar } = usarFormulario();
   const pasos = usarPasos(edicion);
   const avisos = usarAvisos();
-  const escribir = usarEscritura(recetaId, avisos.info);
   const apertura = usarApertura(recetaId, edicion);
   const router = useRouter();
+  const escribir = usarEscritura(recetaId, avisos.info);
+  vigilarLoNormal(edicion, catalogos);
 
   /** Guarda el borrador y, si se pidió, lo pone en uso desde hoy. */
   async function guardar(yPublicar: boolean): Promise<void> {
     if (pasos.irAlIncompleto()) return;
+    const { nombreDe, unidadBaseDe } = catalogos;
+    const datos = () => datosDeReceta(edicion.value, nombreDe, unidadBaseDe);
     let id = '';
-    if (
-      !(await enviar(async () => (id = await escribir(datosDeReceta(edicion.value, catalogos.nombreDe), yPublicar))))
-    ) {
-      return;
-    }
+    if (!(await enviar(async () => (id = await escribir(datos(), yPublicar))))) return;
     avisos.exito(mensajeDeGuardado(yPublicar, apertura.publicada.value));
     await router.push({ name: 'produccion.recetas.ficha', params: { recetaId: id } });
   }

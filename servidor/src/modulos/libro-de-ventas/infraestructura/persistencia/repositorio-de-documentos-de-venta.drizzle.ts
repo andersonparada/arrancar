@@ -81,6 +81,10 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
     await transaccion.insert(lineasDeDocumento).values(filas.lineas);
   }
 
+  async marcarLigaDeVentas(documentoId: string): Promise<void> {
+    await transaccionEnCurso().update(documentos).set({ ligaVentas: true }).where(eq(documentos.id, documentoId));
+  }
+
   buscarRepetido(clave: ClaveDeDocumentoDeVenta, exceptoId?: string) {
     return buscarRepetido(clave, exceptoId);
   }
@@ -100,6 +104,7 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
       anulado: fila.estado === 'anulado',
       procesadoEnElDestino: fila.procesadoEnDestinoEn !== null,
       deUnaVenta: fila.moduloDeOrigen !== null,
+      ligaVentas: fila.ligaVentas,
       notasVigentes: notas.filter((nota) => nota.estado === 'vigente').length,
       notasEnTotal: notas.length,
     };

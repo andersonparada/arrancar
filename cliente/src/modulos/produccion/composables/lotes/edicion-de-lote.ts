@@ -59,6 +59,7 @@ export interface ProductoEditado {
   venceElPropuesto: string | null;
   llevaVencimiento: boolean;
   librasPorUnidad: string | null;
+  litrosPorUnidad?: string | null;
 }
 
 export function loteNuevo(claveDeCaptura: string, fecha: string): EdicionDeLote {

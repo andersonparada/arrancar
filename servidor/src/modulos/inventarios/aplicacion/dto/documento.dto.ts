@@ -40,6 +40,8 @@ export interface DocumentoDto {
   bodegaNombre: string | null;
   /** La factura o nota del Libro de compras de la que nace (recepción, devolución, rebaja). */
   documentoDeCompraId: string | null;
+  /** El proveedor y el número de esa factura o nota, para distinguir una entrada de otra. */
+  compra?: { proveedorNombre: string; numero: string } | null;
   documentoRelacionadoId: string | null;
   /** Solo en la salida de un traslado: a dónde va (nombre aunque el usuario no tenga asignada esa bodega) y si ya llegó. */
   bodegaDeDestinoId: string | null;
@@ -81,6 +83,8 @@ export interface DocumentoDto {
 export interface VistaDelKardex {
   verCostos: boolean;
   veTodasLasBodegas: boolean;
+  /** El reporte va a un Excel: lo de otro módulo puede pedir su propio permiso de exportar. */
+  paraExportar?: boolean;
 }
 
 export interface FiltrosDeDocumentos {

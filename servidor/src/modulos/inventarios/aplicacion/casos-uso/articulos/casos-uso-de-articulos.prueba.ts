@@ -43,6 +43,7 @@ const solicitud = (cambios: Partial<SolicitudDeArticulo> = {}): SolicitudDeArtic
   tipoDeInventario: 'mercaderia',
   unidadBaseId: LIBRA,
   manejaLotes: false,
+  esPerecedero: false,
   manejaVencimiento: false,
   codigoDeBarras: null,
   conceptoDeGastoId: null,
@@ -172,6 +173,14 @@ describe('artículos', () => {
 
     expect(inactivo).toEqual({ ...creado, activo: false });
     expect(auditoria.acciones()).toEqual(['inventarios.articulos:inactivar']);
+  });
+
+  it('cambiar «Es perecedero» queda en la auditoría', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+
+    await casos.actualizar.ejecutar(operador, { articuloId: creado.id, solicitud: solicitud({ esPerecedero: true }) });
+
+    expect(auditoria.acciones()).toEqual(['inventarios.articulos:corregir']);
   });
 
   it('se elimina y queda en la auditoría con cómo estaba', async () => {

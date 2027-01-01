@@ -4,6 +4,7 @@ import '../../core/contratos/libro-de-compras.contratos.js';
 import '../../core/contratos/inventarios-por-facturar.contratos.js';
 import '../../core/contratos/compras.contratos.js';
 import type { RevisarDesligue } from '../aplicacion/casos-uso/bajas/revisar-desligue.js';
+import { ComprasDelLibro } from '../infraestructura/compras-del-libro.js';
 import type { AnularPorAviso } from '../aplicacion/casos-uso/bajas/anular-por-aviso.js';
 import type { EliminarPorAviso } from '../aplicacion/casos-uso/bajas/eliminar-por-aviso.js';
 import type { RecibirDocumento } from '../aplicacion/casos-uso/recibir-documento.js';
@@ -26,10 +27,12 @@ export function atenderOrdenesDeDocumentos({
   eliminarPorAviso,
   revisarDesligue,
 }: CasosDeUsoDeLasOrdenes): void {
+  const comprasDelLibro = new ComprasDelLibro();
   const modulo = 'cuentas-por-pagar';
-  mediador.atender(modulo, 'cuentas-por-pagar.recibir_documento', (documento, operador) =>
-    recibir.ejecutar(operador, documento),
-  );
+  mediador.atender(modulo, 'cuentas-por-pagar.recibir_documento', async (documento, operador) => {
+    await comprasDelLibro.exigirQueLlegueAqui(operador, documento);
+    return recibir.ejecutar(operador, documento);
+  });
   mediador.escuchar(modulo, 'libro-de-compras.documento_por_anular', (aviso, operador) =>
     anularPorAviso.ejecutar(operador, aviso),
   );

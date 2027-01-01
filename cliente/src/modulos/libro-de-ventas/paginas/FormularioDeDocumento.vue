@@ -3,6 +3,8 @@ import { nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import AvisoDeVentasDelCliente from '@/modulos/core/componentes/ventas-anotadas/AvisoDeVentasDelCliente.vue';
+import VentanaDeVentaAnotada from '@/modulos/core/componentes/ventas-anotadas/VentanaDeVentaAnotada.vue';
 import BarraDeRegistro from '../componentes/registro/BarraDeRegistro.vue';
 import CamposDeLaFel from '../componentes/registro/CamposDeLaFel.vue';
 import CamposDelEncabezado from '../componentes/registro/CamposDelEncabezado.vue';
@@ -55,6 +57,14 @@ function alPresionarEnter(evento: KeyboardEvent): void {
           :tipos="registro.tipos"
           @buscar-facturas="catalogos.buscarFacturas"
         />
+        <AvisoDeVentasDelCliente
+          class="mt-4"
+          :cuantas="registro.liga.ventasDelCliente.value"
+          :falta="registro.pendientes.value.length ? 'Complete primero el documento y sus líneas.' : null"
+          :cargando="registro.liga.pregunta.buscando.value"
+          :error="registro.liga.pregunta.error.value"
+          @elegir="registro.liga.elegir"
+        />
       </TarjetaBase>
       <TarjetaBase>
         <h2 class="mb-4 font-semibold">Factura electrónica (FEL)</h2>
@@ -84,6 +94,7 @@ function alPresionarEnter(evento: KeyboardEvent): void {
       @cancelar="router.back()"
       @registrar-otro="registro.registrarYOtro"
     />
+    <VentanaDeVentaAnotada :pregunta="registro.liga.pregunta" />
     <VentanaDeFespAPersonaJuridica
       v-model:motivo="registro.confirmacion.motivo.value"
       :abierta="registro.confirmacion.abierta.value"

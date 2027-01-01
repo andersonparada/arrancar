@@ -5,5 +5,6 @@ export const CON_DESTINO_DE_COMPRA: RequisitoDeModulos = {
   conAlgunModulo: ['cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar'],
 };
 
-export const hayDestinosDeCompra = (moduloActivo: (clave: string) => boolean): boolean =>
-  cumpleModulos(CON_DESTINO_DE_COMPRA, moduloActivo);
+/** «Compras ya pagadas» encendida es por sí sola un destino: no depende de ningún otro módulo. */
+export const hayDestinosDeCompra = (moduloActivo: (clave: string) => boolean, conComprasPagadas = false): boolean =>
+  conComprasPagadas || cumpleModulos(CON_DESTINO_DE_COMPRA, moduloActivo);

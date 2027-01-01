@@ -1,0 +1,60 @@
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { MovimientoDisponible } from '../../servicios/pagos.api';
+import {
+  avisoDeMovimientos,
+  opcionesDeForma,
+  opcionesDeMovimiento,
+  type ContextoDeLasFormas,
+} from './opciones-del-pago';
+
+const contexto: ContextoDeLasFormas = { tipoDePersona: 'individual', conContabilidad: true, alCerrarElAnio: 'impide' };
+const valores = (cambios: Partial<ContextoDeLasFormas> = {}) =>
+  opcionesDeForma({ ...contexto, ...cambios }).map(({ valor }) => valor);
+
+describe('¿Con qué se pagó?', () => {
+  it('al pagar ofrece «No sé todavía»; al devolver no; al aclarar ofrece al contador', () => {
+    expect(valores()).toEqual(['efectivo', 'banco', 'propietario', 'por_aclarar']);
+    expect(valores({ devolucion: true })).toEqual(['efectivo', 'banco', 'propietario']);
+    expect(valores({ aclarar: true })).toEqual(['efectivo', 'banco', 'propietario', 'contador']);
+  });
+
+  it('a una sociedad le dice «socio» y sin tipo de persona deshabilita esa forma', () => {
+    const deSociedad = opcionesDeForma({ ...contexto, tipoDePersona: 'juridica' })[2];
+    expect(deSociedad?.texto).toContain('socio');
+    expect(opcionesDeForma({ ...contexto, tipoDePersona: null })[2]?.deshabilitada).toBe(true);
+  });
+});
+
+describe('lo que no se pudo traer', () => {
+  it('no afirma que falte el tipo de persona ni deshabilita al dueño', () => {
+    const dueno = opcionesDeForma({ ...contexto, tipoDePersona: undefined })[2];
+
+    expect(dueno?.deshabilitada).toBeFalsy();
+    expect(dueno?.ayuda).toBeUndefined();
+  });
+});
+
+const movimiento = (id: string): MovimientoDisponible => ({
+  ...{ id, fecha: '2026-12-15', tipo: 'cheque', numero: '10', cuenta: 'Principal' },
+  ...{ beneficiario: null, concepto: 'General', monto: '100.00', disponible: '100.00' },
+});
+
+describe('la lista de movimientos', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('conserva el elegido aunque la búsqueda ya no lo traiga, sin repetirlo', () => {
+    const valoresDe = (lista: MovimientoDisponible[]) =>
+      opcionesDeMovimiento(lista, movimiento('a')).map(({ valor }) => valor);
+
+    expect(valoresDe([movimiento('b')])).toEqual([null, 'a', 'b']);
+    expect(valoresDe([movimiento('a')])).toEqual([null, 'a']);
+  });
+
+  it('avisa cuando está cortada o la búsqueda no encuentra nada', () => {
+    expect(avisoDeMovimientos({ buscado: '', cantidad: 100, hayMas: true })).toContain('solo los 100 más recientes');
+    expect(avisoDeMovimientos({ buscado: 'x', cantidad: 100, hayMas: true })).toContain('Escriba más');
+    expect(avisoDeMovimientos({ buscado: 'x', cantidad: 0, hayMas: false })).toContain('coincide');
+    expect(avisoDeMovimientos({ buscado: '', cantidad: 3, hayMas: false })).toBeNull();
+  });
+});

@@ -13,9 +13,9 @@ function hallazgoDeCostos(lotes: number, esDiciembre: boolean): HallazgoDeOtroMo
     codigo: 'costos_de_lotes_por_poner_al_dia',
     nivel: esDiciembre ? 'bloquea' : 'aviso',
     mensaje:
-      `Cambió el costo de lo ya usado en ${cuantos} (una compra anotada después, un flete o una rebaja). ` +
+      `Cambió el costo de lo ya usado en ${cuantos} (una compra anotada después, un flete, una rebaja u otro lote anotado con la misma fecha). ` +
       'Ponga al día los costos' +
-      (esDiciembre ? ' antes de cerrar el año.' : '.'),
+      (esDiciembre ? ' antes de cerrar diciembre.' : '.'),
     enlace: { texto: 'Ver los costos por poner al día', ruta: '/produccion/costos' },
   };
 }
@@ -38,6 +38,7 @@ export class RevisarCierreDeProduccion {
         ...(await this.deLasPerdidas(periodo)),
         ...(await this.deLosCostos(operador, periodo)),
         ...(await this.deLosSueldos(operador, periodo)),
+        ...(await this.deLasCorrecciones(periodo)),
       ];
       return hallazgos.length === 0 ? null : { nombreDelModulo: 'Recetas y producción', hallazgos };
     });
@@ -49,6 +50,21 @@ export class RevisarCierreDeProduccion {
     const numeros = lotes.map(({ numero }) => `n.º ${numero}`).join(', ');
     const mensaje = `Hay pérdidas rechazadas en los lotes ${numeros}. Si de verdad se perdió, anule el lote y anótelo de nuevo.`;
     return [{ codigo: 'perdida_rechazada_de_lote', nivel: 'aviso', mensaje }];
+  }
+
+  /** Las pendientes avisan; en diciembre no dejan cerrar: después ya no se pueden aprobar (D2 §14). */
+  private async deLasCorrecciones(periodo: string): Promise<HallazgoDeOtroModuloEnElCierre[]> {
+    const pendientes = await this.dependencias.correcciones.listar({ estado: 'pedida' });
+    if (!pendientes.length) return [];
+    const numeros = pendientes.map(({ numero }) => `n.º ${numero}`).join(', ');
+    return [
+      {
+        codigo: 'correcciones_de_peso_pendientes',
+        nivel: periodo.slice(5, 7) === DICIEMBRE ? 'bloquea' : 'aviso',
+        mensaje: `Hay correcciones de peso sin resolver (${numeros}). Apruébelas o rechácelas.`,
+        enlace: { texto: 'Ver los lotes', ruta: '/produccion/lotes' },
+      },
+    ];
   }
 
   private async deLosCostos(operador: Operador, periodo: string): Promise<HallazgoDeOtroModuloEnElCierre[]> {

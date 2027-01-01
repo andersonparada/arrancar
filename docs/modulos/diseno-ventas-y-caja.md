@@ -281,6 +281,27 @@ Caso de uso `RegularizarVentas` (permiso `regularizaciones.crear`):
 importar la bandeja de DTE emitidos aparece esa autorización en una venta de control, el Libro **no crea otro documento**: la fila se
 marca «Corresponde a una venta de control» y se resuelve con `RegularizarVentas`. Así no nacen un segundo cargo ni un segundo ingreso.
 
+**Respuesta del representante del usuario (2027-01-01), sujeta a revisión del dueño.** (1) El monto de las ventas del día
+se calla si hay cajas que la persona no ve, salvo que sea justo el total; la venta de otra caja da un motivo genérico,
+también en el mes del impuesto; 30 intentos sin guardar por minuto y usuario, y las filas de la bandeja suman. (2) D1-i,
+factura diaria: solo pequeño contribuyente y consumidor final; ventas sin cliente, pagadas, sin devolución, del mismo día y
+de una caja, cada una menor de Q50 (parámetro con vigencia), hasta 500; nunca liga sola; exige ver la caja. (3) D1-i,
+«Registrar su factura» desde la ficha, con `regularizaciones.crear` y ver la venta. (4) Fuera: certificar, varias cajas,
+recordatorio, reporte, Excel. Nada se escala al dueño. El contador propone cambios a (2) (fiadas, todas las cajas del
+establecimiento, registrar con diferencia) que el representante contesta antes de programar D1-i:
+`planes-2026-12-28/restos/VCJ-9.md`.
+
+**Respuesta del representante del usuario (2027-01-01), sujeta a revisión del dueño.**
+
+1. **D1-i:** se confirman las seis decisiones del contador: fiadas, todas las cajas del establecimiento, diferencia con motivo, devolver una venta incluida, varios días del mismo mes y fecha de la partida. Quien no ve todas las cajas no registra, ni con total exacto, mientras `seguridad` no lo apruebe. Al sumar otro día cuentan también sus cajas no visibles, y lo valida el servidor.
+2. **Anular una devolución** de una venta en la factura del día: se permite si lo que queda no pasa del monto incluido; si pasa, se rechaza y se nombra la factura.
+3. **Búsqueda hacia atrás**, desde la fecha de la factura: el mismo día siempre; hasta 3 días antes aunque no cuadre (`cuentas-por-cobrar.facturas.dias_para_la_factura_del_dia`, por empresa, 0 a 31); hasta 31 días solo si suma exacto, y el día exacto tiene prioridad. Más atrás, solo cambiando el día a mano. Ya no usa `dias_para_ligar_sin_cliente`.
+4. **D3:** un reporte, «Ventas pendientes de factura», con una sección por régimen, comparación con Contabilidad sin tolerancia y aviso al cerrar que no bloquea ni pide motivo. Permisos `reportes-de-ventas.ver` y `ver-control`; la comparación y el resumen del mes, solo quien ve todas las cajas. Fuera: «ver todas» y hacer partidas desde el reporte.
+5. **D6** entra con D3, en un commit aparte y sin tocar devoluciones ya hechas.
+6. **Textos** de pantalla fijados en esta respuesta, sin tecnicismos.
+7. **Obligatorio:** el punto 2 y la sección de pequeño contribuyente, antes de la primera empresa de ese régimen; D3 general, antes de la primera de régimen general que venda sin factura y use Contabilidad. No frena la finca si empieza sin Contabilidad.
+8. Nada se escala al dueño.
+
 ### 3.8 Salvaguardas (dictamen §2.2)
 
 | Salvaguarda | Cómo queda |
@@ -1278,7 +1299,7 @@ no tiene `cajas.ver-todas` solo ve lo de sus cajas, con la marca PARCIAL.
 | `ventas-y-caja.cierre.tolerancia` | empresa | `0.00` | Diferencia sin motivo. Zod: máximo Q100 (S-23) |
 | `ventas-y-caja.fel.tope_consumidor_final` | instalación | `2500` | §3.5 paso 5 (CV-3) |
 | `ventas-y-caja.control.techo_pequeno_contribuyente` | instalación | `500285` | Acumulado anual (CV-20) |
-| `ventas-y-caja.control.tope_de_venta_menor` | instalación | `50` | Motivo `consolidar_al_cierre`: ventas menores a este monto en pequeño contribuyente (Ley del IVA art. 49) |
+| `cuentas-por-cobrar.control.tope_de_venta_menor` | instalación | `{ "2012-02-25": 50 }` | Factura del día (D1-i): venta de un pequeño contribuyente menor de este monto, vigente el día de la entrega (Ley del IVA art. 49) |
 | `ventas-y-caja.fel.horas_de_contingencia` | instalación | `null` | **No se programa fijo** (dictamen §2.4); se llena al confirmar la Documentación Técnica FEL. Con `null`, el sistema avisa y no calcula vencimiento |
 | `cuentas-por-cobrar.prescripcion.anios_de_aviso` | empresa, instalación | `2` | §6.5 |
 | `cuentas-por-cobrar.saldos_iniciales.anios_maximos` | empresa, instalación | `10` | Antigüedad máxima de un saldo inicial de clientes. Zod: 1–50 (CXC-FE) |
@@ -1522,6 +1543,12 @@ _**La tabla vigente de VCJ-\* y CXC-\* está en §24.5.** Esta se conserva por t
 | **CXC-A** | Adenda A-2 **dentro** de CXC-1 a CXC-3 (dependencias, origen `venta_de_control`, forma `caja`, recibo de pago, `sustituido`); se llama **CXC-3b** lo que completa cobro en caja y recibo | backend | CXC-1 a CXC-3 | — |
 | **VCJ-8** | Crédito y mixto, abonos en caja, recibos de pago **y su anulación por grupo**, pedidos con anticipo y entrega con cambio de motivo; búsqueda de clientes de Mostrador | backend + frontend | CXC-3b, VCJ-5 | VJ-P7, VJ-P17 |
 | **VCJ-9** | Forma formal `transcrito`, `dte_de_ventas`, tope de CF, `registrar_documento`, regularización con sus reglas de agrupación y traslado de deuda; conciliación completa | backend + frontend | VCJ-8, LV-3, LV-4, CXC-4 | VJ-P2, VJ-P11 |
+| **VCJ-9-D** | **Hecho (2027-01-01).** Cierre de las revisiones de D1 y D4: pruebas por el camino real, búsqueda con muchas ventas, límite de intentos (también la bandeja), mensajes genéricos de otra caja, reenvío, módulos apagados y guía. Decisiones: de otra caja el mes no se propone y el de la factura pide motivo; las ventas pagadas antes del inicio cuentan desde el día de entrada. Pendiente: D1-i (factura diaria y «Registrar su factura»), la fecha de la partida al volver a ligar y el régimen exacto del aviso diario (`planes-2026-12-28/restos/VCJ-9.md`) | backend + frontend | VCJ-9 | — |
+| **D1-I-A** | **Hecho (2027-01-01), pendiente de revisión.** Servidor de D1-i: factura del día (fiadas y clientes sin NIT marcados, con NIT sin marcar, cajas de un establecimiento, neto de lo devuelto, límite con vigencia sobre el total original, diferencia o varios días con motivo, hasta 500), devolver una venta incluida, «Registrar su factura» y la fecha de la partida al volver a ligar. Migraciones 0093, 0094 y 0095 de Ventas y cobros. Decisiones y pendientes en `planes-2026-12-28/restos/D1-I.md` | backend | VCJ-9 | `seguridad`: 0094, 0095 y la ruta del botón |
+| **D1-I-B** | **Hecho (2027-01-01), pendiente de revisión.** Pantallas de D1-i: la factura del día en los tres caminos (pregunta, elegir, otro día, diferencia con motivo), «Registrar su factura» en la ficha, devolver una venta incluida y «Ventas que cubre» con «Ver las N». Decisiones: una sola ventana, «Sí» solo si cuadra y el servidor dice el límite y si la ficha admite el botón. La factura hecha al día siguiente pregunta por el día anterior. En `planes-2026-12-28/restos/D1-I.md` | frontend | D1-I-A | Revisión |
+| **D1-I-C** | **Hecho (2027-01-01), pendiente de revisión.** Cierre de D1-i: cupo de la bandeja fila por fila, búsqueda hacia atrás con días configurables, cajas no visibles al facturar con diferencia, no se anula una devolución que dejaría ventas sin factura, D6 (IVA de las devoluciones, migración 0096), textos del representante y pruebas que faltaban. Decisiones: `iva_rebajado` por línea; la regla de cajas la valida el servidor. Pendiente: D3, puntos bajos de `seguridad`, cotejo legal y recorrido en navegador. En `planes-2026-12-28/restos/D1-I.md` | backend y frontend | D1-I-B | `seguridad` y revisión |
+| **D3-A** | **Hecho (2027-01-01), pendiente de revisión.** Servidor de D3: reporte «Ventas pendientes de factura» (IVA sin factura por venta y mes, lo que falta en el Libro, comparación con Contabilidad, facturas del día que no suman igual y resumen del mes), su Excel y el aviso al cerrar el mes, que no bloquea ni pide motivo. Sin migraciones ni permisos nuevos. Pendiente: pantalla (D3-B), revisión y `seguridad`. En `planes-2026-12-28/restos/D1-I.md` | backend | D1-I-C | Revisión |
+| **D3-B** | **Hecho (2027-01-01), pendiente de revisión.** Pantalla «Ventas pendientes de factura» en Reportes de ventas: «Ver cómo estaba al» (fin del mes en curso), tarjetas del celular con venta, fecha, estado y monto, Excel, enlace desde el aviso del cierre de mes y guía (`docs/guias/ventas-pendientes-de-factura.md`). Recorrido a 390 px en oscuro, también la factura del día con dos establecimientos y una caja que no se ve; se corrigió que la única venta de un establecimiento se ofrecía dos veces. En `planes-2026-12-28/restos/D1-I.md` | frontend | D3-A | Revisión |
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | — |
 | **CXC-FE** | **Pendiente.** Fechas improbables (puntos 3 y 4 de «segunda revisión de CXC-8»): tope de antigüedad de un saldo inicial de clientes (`cuentas-por-cobrar.saldos_iniciales.anios_maximos`) y aviso en Libro de ventas (`libro-de-ventas.emision.anios_de_aviso`), con pruebas de los límites justos, del Excel y de otro valor configurado. Sin migración ni permisos. Después de la demo y antes de la primera empresa en producción. **Después:** hacer configurable el tope de los saldos iniciales de Cuentas por pagar | backend + frontend | CXC-6 | — | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase | backend + frontend | VCJ-8, CXC-7 | — |
@@ -9951,7 +9978,7 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 1. **Un hecho, una fuente.** Si el pago tiene recibo, el dinero sale solo de su `cobro_registrado`. El anticipo de un pedido sale solo de `saldo_a_favor_aplicado`.
 2. Los roles van separados (`valores_por_depositar`, `caja_general_de_planilla`, `efectivo_para_pagos` y los demás). El Excel inicial los enlaza todos a una sola cuenta «Caja», y cada empresa puede separarlos. Si las dos líneas de un hecho caen en la misma cuenta, queda sin partida y sin error.
 3. **Todo evento de ventas, cobros o Libro de ventas sin regla queda «con error», a la vista,** y admite «Marcar como resuelto» con motivo. Vale para cheque rechazado, castigos, retenciones, devoluciones de saldo a favor, diferencias menores, permutas, ventas sin contraprestación, tarjeta, combos y dólares. Una venta que sí tiene regla y falla por un enlace **no** se marca resuelta: se corrige y se vuelve a procesar.
-4. Régimen vacío: con error, sin adivinar. Venta sin factura en régimen general: con error, hasta programar «IVA pendiente». Si la finca es de régimen general, esa línea entra en este paso.
+4. Régimen vacío: con error, sin adivinar. Venta sin factura en régimen general: ya genera partida con «IVA pendiente de documentar» (CARN-C, 2027-01-01; antes quedaba con error).
 5. Ventas y cobros responde el saldo de Clientes en `contabilidad.saldos_de_auxiliares`, para la apertura y la revisión del cierre.
 6. El cierre pide motivo, no bloquea.
 
@@ -9983,7 +10010,7 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 
 **Decisiones al programar**
 
-- Venta sin factura de empresa inscrita sin régimen, o en régimen general («IVA pendiente» sin programar), con combo o pagada con tarjeta o sin dinero: sin partida, con su explicación. Cobro con tarjeta, con cuenta de apertura o con una retención que no dice su impuesto: igual.
+- Venta sin factura de empresa inscrita sin régimen, con combo o pagada con tarjeta o sin dinero: sin partida, con su explicación. Cobro con tarjeta, con cuenta de apertura o con una retención que no dice su impuesto: igual.
 - El evento del cobro y el de la retención quitada suman `impuesto` (`iva` o `isr`). Los guardados antes no lo traen y quedan «con error».
 - El efectivo cobrado en un turno va a «Caja de los turnos de venta»; la empresa puede enlazarlo a la misma cuenta que el dinero guardado.
 - Clientes, Anticipos y dinero guardado todavía no son cuentas de auxiliar ni se informan en la apertura (commit 6).
@@ -9992,7 +10019,7 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 **Pendiente**
 
 - Commits 4 (Libro de ventas), 5 (depósitos, salidas y ajustes) y 6 (saldo de Clientes en apertura y cierre). Hasta el 4, el ingreso de la venta con factura y los documentos del Libro quedan «con error», y Clientes muestra los cobros sin su cargo. No asentar a mano esas ventas si el commit 4 va antes del primer cierre.
-- En régimen general, «IVA pendiente» (regla 4): hasta entonces el costo se asienta y el ingreso de la venta sin factura espera.
+- En régimen general, «IVA pendiente» (regla 4): **hecho** en CARN-C (2027-01-01); la venta sin factura asienta su ingreso y su IVA pendiente. Al facturarla después se liga (VCJ-9, hecho el 2027-01-01).
 - Cobro por banco sin cuenta identificada: el contador enlaza su cuenta a una de tránsito y, si luego anota la nota en Bancos, usa un concepto que apunte a ella. Lo define `contador-guatemala`.
 - La partida a mano de un movimiento sin regla no se reversa sola si después se anula. Al anular una venta o un recibo cuya alta no tiene regla, la anulación queda «con error» (`sin_regla_contable`) y pide reversarla; se marca como resuelta.
 - Una anulación que ya deshizo algo (lo aplicado de un recibo) sigue esperando al alta del mismo origen que aún no se contabiliza.
@@ -10034,8 +10061,8 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 - Una nota de crédito mayor que la deuda deja saldo a favor sin pasarlo de Clientes a Anticipos; la cuadratura lo
   muestra y el contador lo reclasifica.
 - El conteo de saldo inicial fechado antes del inicio y registrado antes de armar la apertura no entra: se asienta a mano.
-- Venta sin factura en régimen general («IVA pendiente»), cheque rechazado, castigos y devoluciones de saldo a favor:
-  siguen manuales.
+- Cheque rechazado, castigos y devoluciones de saldo a favor: siguen manuales. La venta sin factura en régimen general
+  ya asienta su partida (CARN-C, 2027-01-01).
 - Revisión de `contador-guatemala` (commits 2 a 6) y de Opus.
 
 #### VCJ-12-RESTOS (hecho, 2026-12-25)
@@ -10068,8 +10095,8 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 
 **Anotado, no programado**
 
-- **El primer cierre sale correcto si:** no hay ventas sin factura en régimen general («IVA pendiente» sin programar);
-  el tipo de persona está declarado; el efectivo se contó el primer día y no antes del inicio; los enlaces están
+- **El primer cierre sale correcto si:** las ventas sin factura en régimen general tienen la cuenta 2.1.30 y su enlace
+  (las facturadas después se ligan; salida manual solo para lo que no se puede ligar); el tipo de persona está declarado; el efectivo se contó el primer día y no antes del inicio; los enlaces están
   completos; el contador pasó la puente de apertura a capital, y no quedan hechos «con error». El cierre solo pide
   motivo, no bloquea: hay que leer las diferencias antes de cerrar.
 - **Venta sin caja anulada y devuelta por transferencia:** el efectivo sigue guardado para el módulo, pero la partida

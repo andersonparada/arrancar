@@ -38,6 +38,30 @@ export class GoceSinSueldoPagado extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El complemento se mide restando el sueldo de esos días: sin él saldría de más y la ordinaria lo pagaría otra vez. */
+export class ComplementoSinSueldoPagado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'complemento_sin_sueldo_pagado';
+
+  constructor({ persona, desde, hasta }: { persona: string; desde: string; hasta: string }) {
+    super(
+      `${persona} gozó vacaciones «con su sueldo» del ${desde} al ${hasta} y no todos esos días tienen su planilla ` +
+        'aprobada: apruebe primero la ordinaria de esos días y vuelva a calcular.',
+    );
+  }
+}
+
+/** El sueldo de esos días o el promedio cambiaron después de calcular: el recibo trae un complemento que ya no es. */
+export class ComplementoPorRecalcular extends ReglaDeNegocioInfringida {
+  readonly codigo = 'complemento_por_recalcular';
+
+  constructor(persona: string) {
+    super(
+      `El complemento de las vacaciones de ${persona} cambió desde que se calculó la planilla: vuelva a calcularla ` +
+        'antes de aprobar.',
+    );
+  }
+}
+
 /** La ordinaria ya calculada pagó o midió esos días sin saber del goce. */
 export class GoceEnOrdinariaCalculada extends ReglaDeNegocioInfringida {
   readonly codigo = 'goce_en_ordinaria_calculada';
@@ -131,19 +155,6 @@ export class MontoDeVacaciones extends ReglaDeNegocioInfringida {
     super(
       'Las vacaciones no se pagan como un monto: regístrelas como goce, con sus días. Solo se compensan en el finiquito (CT art. 133).',
     );
-  }
-}
-
-/** Con solo su sueldo, a quien gana comisión le faltaría el promedio de las comisiones (CT art. 134). */
-export class GoceSinComplementoDeComision extends ReglaDeNegocioInfringida {
-  readonly codigo = 'goce_sin_complemento_de_comision';
-
-  constructor() {
-    const mensaje =
-      'Gana comisiones: sus vacaciones valen más que su sueldo de esos días y con «con su sueldo» se le pagarían de menos. ' +
-      'Regístrelas «en planilla»; si la ordinaria ya pagó esos días, anúlela (si está pagada, primero su pago), registre ' +
-      'el goce y vuelva a calcularla.';
-    super(mensaje, { campo: 'pago' });
   }
 }
 

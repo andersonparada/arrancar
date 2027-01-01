@@ -26,6 +26,13 @@ describe('lo que dice la ventana de vacaciones', () => {
     expect(avisoDeDosMeses(goce, 'con_su_sueldo')).toBeNull();
   });
 
+  it('dice cuánto se le debe además a quien goza con su sueldo', () => {
+    const conComplemento = { ...goce, avisos: [{ codigo: 'goce_con_complemento', detalle: '1586.67' }] };
+    const [texto] = avisosDelGoce(conComplemento);
+    expect(texto).toContain('1,586.67');
+    expect(texto).toContain('planilla de vacaciones');
+  });
+
   it('explica las fechas y lo pendiente sin inventarlo', () => {
     const filas = Object.fromEntries(filasDelGoce(goce).map((f) => [f.etiqueta, f.valor]));
     expect(filas['Pendientes de años cumplidos']).toBe('No se sabe');

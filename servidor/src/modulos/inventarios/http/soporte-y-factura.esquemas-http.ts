@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CAUSAS_DE_AJUSTE, MAXIMO_DE_LINEAS_DE_AJUSTE } from '../dominio/ajuste.js';
+import { CAUSAS_GUARDADAS, MAXIMO_DE_LINEAS_DE_AJUSTE } from '../dominio/ajuste.js';
 import {
   decimalOpcional,
   opcionObligatoria,
@@ -51,7 +51,7 @@ export const esquemaFactura = z.object({
 
 /** Lo que quien aprueba cambia en una línea de un ajuste de conteo. */
 export const esquemaCorreccionDeLinea = z.object({
-  causa: opcionObligatoria(CAUSAS_DE_AJUSTE),
+  causa: opcionObligatoria(CAUSAS_GUARDADAS),
   soporteNumero: textoOpcional(60),
   soporteFecha: fechaOpcional().optional(),
   soporteArchivoId: idOpcional().optional(),

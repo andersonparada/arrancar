@@ -9,7 +9,7 @@ import type { Concepto } from '../../servicios/conceptos.api';
 import type { Trabajador } from '../../servicios/trabajadores.api';
 import type { EdicionDeComision } from '../../composables/novedades/edicion-de-comision';
 
-/** Anotar la comisión de una persona: lo ganado, lo devuelto y el mes en que se ganó. */
+/** Anotar la comisión de una persona: lo ganado, lo devuelto y los días en que se ganó. */
 const props = defineProps<{
   errores: Record<string, string>;
   enviando: boolean;
@@ -21,6 +21,10 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeComision>({ required: true });
 const personas = () => props.personas.map((p) => ({ valor: p.id, texto: p.nombre }));
 const conceptos = () => props.conceptos.map((c) => ({ valor: c.id, texto: c.nombre }));
+const DIAS = [
+  { valor: 'mes', texto: 'De todo un mes' },
+  { valor: 'planilla', texto: 'De los días de esta planilla' },
+];
 const MOMENTOS = [
   { valor: 'venta', texto: 'Al vender' },
   { valor: 'cobro', texto: 'Al cobrar' },
@@ -65,7 +69,27 @@ const MOMENTOS = [
         descripcion="Sin eso no se restan las devoluciones."
       />
       <div class="grid gap-4 sm:grid-cols-2">
-        <CampoTexto v-model="edicion.ganadaEn" etiqueta="Mes en que se ganó" tipo="month" :error="errores.ganadaEn" />
+        <CampoSelector
+          v-model="edicion.deQueDias"
+          etiqueta="¿De qué días es?"
+          requerido
+          :opciones="DIAS"
+          :error="errores.deQueDias"
+        />
+        <CampoTexto
+          v-if="edicion.deQueDias === 'mes'"
+          v-model="edicion.ganadaEn"
+          etiqueta="Mes en que se ganó"
+          tipo="month"
+          :error="errores.ganadaEn"
+        />
+        <CampoTexto
+          v-model="edicion.diasTrabajados"
+          etiqueta="Días trabajados en ese tiempo"
+          modo-de-entrada="decimal"
+          ayuda="Solo si no anota sus días: sirve para pagar el asueto de la comisión."
+          :error="errores.diasTrabajados"
+        />
         <CampoSelector v-model="edicion.por" etiqueta="Se gana" :opciones="MOMENTOS" :error="errores.por" />
       </div>
       <p v-if="porPagar !== null" class="text-sm font-medium" role="status">

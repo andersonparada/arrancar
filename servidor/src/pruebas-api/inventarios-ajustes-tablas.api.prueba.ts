@@ -115,7 +115,9 @@ describe('líneas de ajuste', () => {
     await rechaza(insertarLinea({ cantidad: '0', causa: 'sobrante' }), 'lineas_de_ajuste_cantidad');
     await rechaza(insertarLinea({ cantidad: '-1', causa: 'sobrante' }), 'lineas_de_ajuste_signo_segun_causa');
     await rechaza(insertarLinea({ cantidad: '1', causa: 'robo_o_hurto' }), 'lineas_de_ajuste_signo_segun_causa');
-    await rechaza(insertarLinea({ cantidad: '-1', causa: 'merma_normal' }), 'lineas_de_ajuste_causa');
+    await rechaza(insertarLinea({ cantidad: '-1', causa: 'inventada' }), 'lineas_de_ajuste_causa');
+    // La merma normal es un faltante: nunca entra mercadería con ella.
+    await rechaza(insertarLinea({ cantidad: '1', causa: 'merma_normal' }), 'lineas_de_ajuste_signo_segun_causa');
   });
 
   it('el error de registro lleva la salida que corrige y solo él', async () => {

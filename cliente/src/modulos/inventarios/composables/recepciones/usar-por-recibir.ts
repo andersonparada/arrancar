@@ -1,4 +1,5 @@
 import { computed, ref, watch, type ComputedRef } from 'vue';
+import { useRoute } from 'vue-router';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiRecepciones, type LineaPorRecibir } from '../../servicios/recepciones.api';
 import { agruparPorDocumento, filtrarLineas, lineasElegidas, type DocumentoPorRecibir } from './agrupar-lineas';
@@ -36,7 +37,9 @@ export function usarPorRecibir() {
     'No se pudo cargar la bandeja.',
   );
   watch(notasSinMarca, () => void cargar());
-  const busqueda = ref('');
+  // Quien viene de la ficha de una factura («Recibirla en la bodega») la encuentra ya buscada.
+  const { buscar } = useRoute().query;
+  const busqueda = ref(typeof buscar === 'string' ? buscar : '');
   const visibles = computed(() => filtrarLineas(respuesta.value.lineas, busqueda.value));
 
   return {

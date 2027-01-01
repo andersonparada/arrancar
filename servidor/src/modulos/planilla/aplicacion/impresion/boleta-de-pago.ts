@@ -100,9 +100,10 @@ function notasDelIgss(recibo: ReciboImprimible): string[] {
 
 const montoDe = (cifra: string | null): string => montoParaElPdf(aCentavos(cifra ?? '0'));
 
-/** Desde el primer día del goce que paga el recibo hasta el último. */
-function periodoDelGoce({ lineas }: ReciboImprimible): Pick<Boleta, 'periodo'> {
-  const goce = lineas.find((linea) => linea.goce)?.goce;
+/** Desde el primer día del goce que paga el recibo hasta el último. Un finiquito con un complemento guarda el suyo. */
+function periodoDelGoce({ lineas, periodoDesde }: ReciboImprimible): Pick<Boleta, 'periodo'> {
+  const suyo = ({ cantidad, goce }: LineaImprimible) => cantidad !== null || goce?.primerDia === periodoDesde;
+  const goce = lineas.find((linea) => linea.goce && suyo(linea))?.goce;
   return goce ? { periodo: { desde: goce.primerDia, hasta: goce.ultimoDia } } : {};
 }
 

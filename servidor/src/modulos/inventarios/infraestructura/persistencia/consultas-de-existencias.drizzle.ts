@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, or, type SQL } from 'drizzle-orm';
+import { sql, and, asc, eq, gt, or, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -40,6 +40,9 @@ const columnasDeKardex = {
   documentoId: movimientos.documentoId,
   clase: documentos.clase,
   numeroDeDocumento: documentos.numero,
+  // La corrección de peso nombra el lote que corrige.
+  nombreDelDocumento: sql<string | null>`case when ${documentos.clase} = 'correccion_de_produccion'
+    then ${documentos.observaciones} end`,
   fecha: movimientos.fecha,
   bodegaId: movimientos.bodegaId,
   bodegaNombre: bodegas.nombre,

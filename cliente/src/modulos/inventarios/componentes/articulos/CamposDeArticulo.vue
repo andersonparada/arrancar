@@ -61,6 +61,11 @@ const sesion = usarSesion();
     />
     <CampoInterruptor v-model="edicion.manejaLotes" etiqueta="Maneja lotes" />
     <CampoInterruptor v-model="edicion.manejaVencimiento" etiqueta="Maneja vencimiento" />
+    <CampoInterruptor
+      v-model="edicion.esPerecedero"
+      etiqueta="Es perecedero"
+      descripcion="Se echa a perder, como la carne, el queso o la leche."
+    />
     <CampoTexto
       v-model="edicion.codigoDeBarras"
       etiqueta="Código de barras"

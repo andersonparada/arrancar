@@ -50,6 +50,7 @@ import { rutasDeLotesVencidos } from './composicion/lotes-vencidos.js';
 import { responderElCierreDeInventarios, rutasDeLoPorDescargar } from './composicion/por-descargar.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { RECURSOS_SENSIBLES_DE_VENTAS } from './recursos-sensibles.js';
+import { respuestaDeRolesEnUsoComponida } from './composicion/roles-en-uso.js';
 import { respuestaDeSaldosDeVentasComponida } from './composicion/saldos-de-auxiliares.js';
 import { respuestaDeVentasDeArticulos } from './composicion/ventas-de-articulos.js';
 import { respuestaDeDineroDeVentasYCobros } from './composicion/dinero.js';
@@ -145,6 +146,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeReportesDeVentasComponidas(),
     respuestaDeSaldosDeVentasComponida(),
     respuestaDeVentasDeArticulos(),
+    respuestaDeRolesEnUsoComponida(),
     // generador: rutas
     respuestaDeDineroDeVentasYCobros(),
   ]),

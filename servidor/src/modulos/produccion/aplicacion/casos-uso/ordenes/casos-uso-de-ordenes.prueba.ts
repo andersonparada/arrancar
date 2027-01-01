@@ -54,6 +54,12 @@ function dobles({
   const dependencias = {
     ...{ unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), reloj: new RelojFijo('2026-03-28') },
     ...{ auditoria, publicadorDeEventos, inventario, costos, deshacedor },
+    correcciones: {
+      lote: async () => null,
+      listar: async () => [],
+      cambiosVigentesDelLote: async () => puestasAlDia.map((id) => ({ tipo: 'puesta', id })),
+    },
+    deshacedorDeCorrecciones: { retirarPendiente: async () => undefined },
     fechas: { primerDiaAbierto: async () => null },
     pregunta: { llevaContabilidad: async () => contabilidad },
     politica: { paraEmpresa: async () => ({ incluirManoDeObra: false }) },
@@ -96,7 +102,10 @@ describe('anular un lote', () => {
       Object.assign(new Error('La existencia quedaría negativa.'), { codigo: 'existencia_negativa' }),
     );
 
-    await expect(anular(doble.dependencias)).rejects.toMatchObject({ codigo: 'producto_ya_usado' });
+    await expect(anular(doble.dependencias)).rejects.toMatchObject({
+      codigo: 'producto_ya_usado',
+      message: expect.not.stringMatching(/ajuste|registre un faltante/i),
+    });
   });
 
   it('no anula dos veces', async () => {

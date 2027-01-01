@@ -1,5 +1,6 @@
 import { usarSesion } from '../almacenes/sesion';
 import { AJUSTES_REGIONALES_PREDETERMINADOS as PREDETERMINADOS, FormatoRegional } from './formato-regional';
+import { unidadSegun } from './unidades';
 
 /**
  * El único lugar desde donde las pantallas dan formato a fechas y números: toma
@@ -27,9 +28,17 @@ export const formatearMonto = (valor: Numero, moneda?: string) => formatoDeLaEmp
 export const formatearCantidad = (valor: Numero, unidad?: string, decimales?: number) =>
   formatoDeLaEmpresa().cantidad(valor, unidad, decimales);
 
-/** La cantidad de un artículo de inventario, con hasta 4 decimales (la unidad es opcional). */
-export const formatearCantidadDeInventario = (valor: Numero, unidad?: string) =>
-  formatoDeLaEmpresa().cantidadDeInventario(valor, unidad);
+/** El nombre del catálogo («Libra») lleva mayúscula inicial; el símbolo («lb», «gal») no y se deja como está. */
+const NOMBRE_DE_UNIDAD = /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/;
+
+/**
+ * La cantidad de un artículo de inventario, con hasta 4 decimales (la unidad es opcional). El nombre de la unidad va
+ * como se habla: «121.6071 libras», «1.00 libra».
+ */
+export function formatearCantidadDeInventario(valor: Numero, unidad?: string): string {
+  const dicha = unidad && NOMBRE_DE_UNIDAD.test(unidad) ? unidadSegun(valor ?? '', unidad) : unidad;
+  return formatoDeLaEmpresa().cantidadDeInventario(valor, dicha);
+}
 
 /** El costo de una unidad de inventario, con hasta 6 decimales. */
 export const formatearCostoUnitario = (valor: Numero, moneda?: string) =>

@@ -27,6 +27,10 @@ const DE_UN_MODULO: Partial<Record<RolDeCuenta, string>> = {
   costos_agricolas_por_distribuir: 'cultivos',
   clientes: 'cuentas-por-cobrar',
   anticipos_de_clientes: 'cuentas-por-cobrar',
+  provision_aguinaldo: 'planilla',
+  provision_bono_14: 'planilla',
+  provision_vacaciones: 'planilla',
+  provision_indemnizacion: 'planilla',
 };
 
 const DEL_CONTADOR: readonly RolDeCuenta[] = ['iva_credito_fiscal', 'iva_por_rectificar'];
@@ -37,10 +41,6 @@ const DE_UN_PASO_PENDIENTE: readonly RolDeCuenta[] = [
   'activo_fijo',
   'depreciacion_acumulada',
   'construcciones_en_curso',
-  'provision_aguinaldo',
-  'provision_bono_14',
-  'provision_vacaciones',
-  'provision_indemnizacion',
 ];
 
 /** Lo que ningún módulo informa en la apertura: su línea va a la transitoria. */
@@ -115,6 +115,7 @@ const DE_NADIE: readonly RolDeCuenta[] = [
   'retiros_del_propietario',
   'donaciones_y_muestras',
   'faltantes_de_inventario',
+  'merma_normal',
   'deterioro_de_inventarios',
   'ingresos_por_ventas',
   'caja_de_ventas',
@@ -137,6 +138,10 @@ const DE_NADIE: readonly RolDeCuenta[] = [
   'tarjeta_por_liquidar',
   'iva_pendiente_de_documentar',
   'devoluciones_por_regularizar',
+  // Lo de «Compras ya pagadas» es efectivo, banco sin módulo o transitoria: nadie lo lleva como auxiliar.
+  'efectivo_de_compras_pagadas',
+  'banco_de_compras_pagadas',
+  'compras_pagadas_por_aclarar',
 ];
 
 /** Un rol nuevo debe decir quién lo informa antes de poder corregir algo recogido por la apertura. */
@@ -157,4 +162,16 @@ export function informanteDe(rol: RolDeCuenta): Informante {
   if (DE_UN_PASO_PENDIENTE.includes(rol)) return { tipo: 'paso_pendiente' };
   if (DE_NADIE.includes(rol)) return { tipo: 'nadie' };
   throw new RolSinClaseEnLaApertura(rol);
+}
+
+/**
+ * El módulo que pone en la apertura el saldo del rol para un documento de ese destino; `null` si no es de un módulo.
+ * Proveedores lo lleva quien lleva la deuda: Cuentas por pagar o, en las compras ya pagadas, el Libro de compras.
+ * @throws RolSinClaseEnLaApertura
+ */
+export function moduloQueInforma(rol: RolDeCuenta, destino: string): string | null {
+  const informante = informanteDe(rol);
+  if (informante.tipo === 'destino') return destino;
+  if (informante.tipo !== 'modulo') return null;
+  return rol === 'proveedores' && destino === 'libro-de-compras' ? destino : informante.modulo;
 }

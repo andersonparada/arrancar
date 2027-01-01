@@ -4,10 +4,11 @@ import type { PedidoDeRecalculos } from '../../puertos/aplicaciones.js';
 import type { RegistradorDeRecalculos } from './registrador-de-recalculos.js';
 
 const MODULO = 'cultivos';
-const CLASES_QUE_REPARTEN = ['costo_adicional', 'rebaja_de_costo'];
+const CLASES_QUE_REPARTEN = ['costo_adicional', 'rebaja_de_costo', 'correccion_de_produccion'];
 
 interface DatosDeInventarios {
   documentoId: string;
+  documentoDeInventarioId?: string;
   clase?: string;
   diferencias?: Array<{ movimientoId: string; moduloDeOrigen?: string | null }>;
   repartos?: Array<{ documentoId: string }>;
@@ -26,6 +27,9 @@ const PEDIDOS: Record<string, (datos: DatosDeInventarios) => PedidoDeRecalculos 
   // La bonificación no publica `costo_ajustado`: su rebaja viaja dentro de la baja. Anularla sí se anuncia.
   'inventarios.baja_por_facturar': ({ ajuste }) =>
     ajuste ? { movimientos: [], documentos: [ajuste.documentoId] } : null,
+  // La corrección de peso de un lote no publica `costo_ajustado`: su documento llega por el hecho de Producción.
+  'produccion.correccion_de_peso_aprobada': ({ documentoDeInventarioId }) =>
+    documentoDeInventarioId ? { movimientos: [], documentos: [documentoDeInventarioId] } : null,
   'inventarios.documento_anulado': ({ documentoId, clase }) =>
     CLASES_QUE_REPARTEN.includes(clase ?? '') ? { movimientos: [], documentos: [documentoId] } : null,
 };

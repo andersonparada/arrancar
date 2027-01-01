@@ -84,9 +84,9 @@ export class ArmadorDelCierre {
     const { consultas } = this.dependencias;
     const renglones = valuarExistencias(await consultas.existenciasAl(ultimoDiaDelMes(periodo)));
     const totales = totalesDelCierre(renglones);
-    const hallazgos = await this.hallazgosDe(operador, periodo);
-    const metodo = await this.metodoDelMes(operador, periodo);
     const regimenIsr = await consultas.regimenIsr(periodo);
+    const hallazgos = await this.hallazgosDe(operador, periodo, regimenIsr);
+    const metodo = await this.metodoDelMes(operador, periodo);
     const huella = huellaDelCierre({ periodo, hallazgos, totales, metodo, regimenIsr, renglones });
     return { periodo, siguiente: periodo, porLlegar: false, hallazgos, renglones, totales, metodo, regimenIsr, huella };
   }
@@ -98,9 +98,10 @@ export class ArmadorDelCierre {
     return fila?.metodo ?? metodoInicial.paraEmpresa(operador);
   }
 
-  private async hallazgosDe(operador: Operador, periodo: string): Promise<Hallazgo[]> {
+  private async hallazgosDe(operador: Operador, periodo: string, regimenIsr: string | null): Promise<Hallazgo[]> {
     const { consultas, cargaInicial, preguntas } = this.dependencias;
     const propios = hallazgosDelCierre({
+      regimenIsr,
       ...(await consultas.hallazgosDeLaBase(periodo)),
       lineasEnLaBandeja: await this.lineasEnLaBandeja(operador, periodo),
       cargaInicialAbierta: !(await cargaInicial.obtener(operador)).cerrada,

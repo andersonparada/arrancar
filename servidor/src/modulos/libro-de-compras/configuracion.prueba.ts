@@ -27,22 +27,31 @@ const PREDETERMINADOS: Record<string, number | boolean | string> = {
   'libro-de-compras.bancarizacion.umbral': 30000,
   'libro-de-compras.regimenes.fecha_de_derogacion': '2025-07-09',
   'libro-de-compras.dte.encabezados_adicionales': '{}',
+  'libro-de-compras.compras_pagadas.al_cerrar_el_anio': 'impide',
+  'libro-de-compras.compras_pagadas.activas': false,
 };
 
 describe('configuración del libro de compras (§8)', () => {
-  it('declara las 17 variables de la sección 8, la tasa del pequeño contribuyente, la del IDP en la base del ISR, el bloqueo de períodos declarados y la fecha de derogación con sus valores por omisión', () => {
+  it('declara las 17 variables de la sección 8, la tasa del pequeño contribuyente, la del IDP en la base del ISR, el bloqueo de períodos declarados, la fecha de derogación y «Compras ya pagadas», con sus valores por omisión', () => {
     const declaradas = Object.fromEntries(configuracionDelLibroDeCompras.map((c) => [c.clave, c.predeterminado]));
     expect(declaradas).toEqual(PREDETERMINADOS);
   });
 
-  it('son de instalación (el IDP del ISR también de empresa; el bloqueo de períodos solo de empresa), no públicas salvo el bloqueo, y su omisión pasa su esquema', () => {
+  it('son de instalación (el IDP del ISR también de empresa; el bloqueo de períodos solo de empresa), no públicas salvo el bloqueo y las de «Compras ya pagadas», y su omisión pasa su esquema', () => {
     const niveles: Record<string, string[]> = {
       'libro-de-compras.retenciones_isr.incluye_idp': ['instalacion', 'empresa'],
       'libro-de-compras.periodos.control_de_declarados': ['empresa'],
+      'libro-de-compras.compras_pagadas.activas': ['empresa'],
+      'libro-de-compras.compras_pagadas.al_cerrar_el_anio': ['empresa'],
     };
+    const publicas = [
+      'libro-de-compras.periodos.control_de_declarados',
+      'libro-de-compras.compras_pagadas.al_cerrar_el_anio',
+      'libro-de-compras.compras_pagadas.activas',
+    ];
     for (const definicion of configuracionDelLibroDeCompras) {
       expect(definicion.niveles).toEqual(niveles[definicion.clave] ?? ['instalacion']);
-      expect(definicion.publica).toBe(definicion.clave === 'libro-de-compras.periodos.control_de_declarados');
+      expect(definicion.publica ?? false).toBe(publicas.includes(definicion.clave));
       expect(definicion.esquema.safeParse(definicion.predeterminado).success).toBe(true);
     }
   });
@@ -53,11 +62,13 @@ describe('configuración del libro de compras (§8)', () => {
     expect(auditadas).toEqual([
       'libro-de-compras.retenciones_isr.incluye_idp',
       'libro-de-compras.periodos.control_de_declarados',
+      'libro-de-compras.compras_pagadas.al_cerrar_el_anio',
+      'libro-de-compras.compras_pagadas.activas',
     ]);
   });
 
   it('el módulo las registra y el registro las encuentra por clave', () => {
-    const destinos = ['cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar'];
+    const destinos = ['cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar', 'bancos', 'contabilidad'];
     const registro = new RegistroModulos([
       moduloLibroDeCompras,
       ...destinos.map((clave) => ({ clave, nombre: clave, descripcion: '', permisos: [] })),

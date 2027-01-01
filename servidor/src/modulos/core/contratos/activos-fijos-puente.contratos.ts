@@ -25,9 +25,11 @@ export interface HallazgoDeSalida {
   valor: string;
 }
 
-/** Un costo dentro de `activo_capitalizado` y `mejora_capitalizada` (versión 2). */
+/** Un costo dentro de `activo_capitalizado` y `mejora_capitalizada` (versiones 2 y 3). */
 export interface CostoDeEvento {
   costoId: string;
+  /** La fecha propia del costo (versión 3), no la del día en que se registra: dice de qué año es. */
+  fechaDelCosto: string;
   origen: 'linea_de_compra' | 'manual' | 'saldo_inicial' | 'division' | 'de_otro_modulo' | 'inventario';
   claseDeCosto: string;
   documentoDeCompraId: string | null;

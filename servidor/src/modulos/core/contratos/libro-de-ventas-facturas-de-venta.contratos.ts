@@ -34,6 +34,16 @@ export interface FacturaDeUnaVenta {
   lineas: LineaDeFacturaDeUnaVenta[];
   /** Quien vende confirmó un tipo que no es el del régimen del mes. */
   tipoConfirmado?: boolean;
+  /**
+   * La factura es de ventas ya anotadas sin factura (VCJ-9): no nace de una venta nueva y se anula desde el libro.
+   */
+  ventasAnotadas?: string[] | null;
+  /** Quien vende dijo que es otra venta; queda en la auditoría. */
+  esOtraVenta?: boolean;
+  motivoDelImpuesto?: string | null;
+  /** Es la factura de las ventas pequeñas del día (D1-i), y por qué no cuadra o cubre varios días. */
+  facturaDelDia?: boolean;
+  motivoDeLaFacturaDelDia?: string | null;
   /** Lo que sigue solo lo manda la venta que se certifica: el receptor y el IVA que dice el DTE. */
   receptor?: ReceptorDelDte;
   /** Sin dato, el calculado. */

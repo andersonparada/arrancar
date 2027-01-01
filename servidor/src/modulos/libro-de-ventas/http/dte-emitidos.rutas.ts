@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
+import { limiteDeRegistrosDeFacturas } from '../../core/compartido/composicion/limite-de-registros-de-facturas.js';
 import { limitarImportaciones } from '../../core/intercambio/http/limite-de-importaciones.js';
 import type { DteEmitidosControlador } from './dte-emitidos.controlador.js';
 import {
@@ -36,12 +37,24 @@ function rutasDeLaBandeja(app: App, controlador: DteEmitidosControlador): void {
   });
 }
 
-/** Registrar lo de la bandeja es registrar documentos: `documentos.crear`. */
+/**
+ * Registrar lo de la bandeja es registrar documentos: `documentos.crear`. Cada fila aparta un intento del mismo contador
+ * que el formulario antes de procesarse, y lo recupera si se guardó (VCJ-9).
+ */
 function rutasDeRegistro(app: App, controlador: DteEmitidosControlador): void {
+  const limite = limiteDeRegistrosDeFacturas(app);
   app.post(`${RUTA}/registrar`, {
     schema: { tags, body: esquemaRegistrarDteEmitidos },
-    preHandler: [proteger({ permiso: 'libro-de-ventas.documentos.crear' }), limitarRegistrosDeDte(app)],
-    handler: controlador.registrar,
+    preHandler: [
+      proteger({ permiso: 'libro-de-ventas.documentos.crear' }),
+      limitarRegistrosDeDte(app),
+      limite.exigirCupo,
+    ],
+    handler: (solicitud) =>
+      controlador.registrar(solicitud, async () => {
+        const intento = await limite.apartar(solicitud);
+        return () => limite.devolver(solicitud, intento);
+      }),
   });
 }
 

@@ -1,6 +1,6 @@
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import { REAPERTURA_DE_ANTICIPO } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
-import { despuesDeArmar } from '../../../dominio/hechos/momento-de-la-apertura.js';
+import { despuesDeArmar, registradoTarde } from '../../../dominio/hechos/momento-de-la-apertura.js';
 import {
   mismoOrigen,
   partidasDeAlta,
@@ -17,11 +17,17 @@ import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 
 const RECALCULO = 'inventarios.costo_recalculado';
 const LIQUIDACION = 'cuentas-por-liquidar.anticipo_liquidado';
+/** No reemplazan al alta: le suman o le quitan (el costo recalculado y la entrega de un pago marcada por error). */
+const AJUSTAN_EL_ALTA: readonly string[] = [RECALCULO, 'planilla.entrega_de_pago_deshecha'];
+/** Una deuda por daños tiene varias altas (ella y sus aumentos) y anularla las quita todas. */
+const ANULACION_DE_DEUDA = 'planilla.deuda_anulada';
 
 /** El último estado de un documento que la apertura trajo: el evento que lo dejó así y sus partidas. */
 export interface Recogido {
   evento: EventoParaRegla;
   partidas: PartidaPlanificada[];
+  /** De Planilla: todo se registró con la apertura ya armada y el contador no llegó a ponerlo en la suya (CT-ORI-p). */
+  registradoTarde?: boolean;
 }
 
 interface Pedido {
@@ -42,18 +48,48 @@ interface EstadoDelDocumento {
  * armar, y manda el último estado. Es recogido si quedó antes del inicio y sin partida.
  */
 export class LoRecogidoPorLaApertura {
-  constructor(private readonly dependencias: Pick<DependenciasDeHechos, 'pendientes' | 'catalogo'>) {}
+  constructor(private readonly dependencias: Pick<DependenciasDeHechos, 'pendientes' | 'catalogo' | 'origenes'>) {}
 
   async de(origen: OrigenDePartida, pedido: Pedido): Promise<Recogido | null> {
     const previos = await this.previos(origen, pedido);
     const { contexto } = pedido;
     if (previos.some((previo) => this.yaSalio(previo, { origen, contexto }))) return null;
-    const ultimo = loQueDeshace(pedido.evento, previos)
-      .flatMap((registrado) => this.estadoQueDeja(registrado, { origen, contexto }) ?? [])
-      .at(-1);
-    if (!ultimo || !quedoEnLaApertura(ultimo, contexto)) return null;
-    const recalculos = previos.flatMap(({ evento }) => this.recalculoRecogido(evento, { origen, contexto }));
-    return { evento: ultimo.registrado.evento, partidas: [...ultimo.partidas, ...recalculos] };
+    const estados = loQueDeshace(pedido.evento, previos).flatMap(
+      (registrado) => this.estadoQueDeja(registrado, { origen, contexto }) ?? [],
+    );
+    const ultimos = pedido.evento.nombre === ANULACION_DE_DEUDA ? estados : estados.slice(-1);
+    const recogidos = ultimos.filter((estado) => quedoEnLaApertura(estado, contexto));
+    if (recogidos.length === 0) return null;
+    const ajustes = previos.flatMap(({ evento }) => this.ajusteRecogido(evento, { origen, contexto }));
+    return this.recogido(pedido, { recogidos, ajustes });
+  }
+
+  /** Lo de Planilla que se registró tarde no se quita: el contador nunca lo puso en su partida. */
+  private async recogido(
+    pedido: Pedido,
+    { recogidos, ajustes }: { recogidos: EstadoDelDocumento[]; ajustes: PartidaPlanificada[] },
+  ): Promise<Recogido> {
+    const dePlanilla = pedido.evento.nombre.startsWith('planilla.');
+    const aTiempo = dePlanilla ? await this.sinLasTardias(recogidos, pedido) : recogidos;
+    const quedan = aTiempo.length > 0 ? aTiempo : recogidos;
+    return {
+      evento: quedan.at(-1)!.registrado.evento,
+      partidas: [...quedan.flatMap(({ partidas }) => partidas), ...ajustes],
+      registradoTarde: aTiempo.length === 0,
+    };
+  }
+
+  private async sinLasTardias(
+    estados: EstadoDelDocumento[],
+    { evento, contexto }: Pedido,
+  ): Promise<EstadoDelDocumento[]> {
+    const aTiempo: EstadoDelDocumento[] = [];
+    for (const estado of estados) {
+      const { id, ocurridoEn } = estado.registrado.evento;
+      const alta = { ocurridoEn, partidaAnuladaEn: await this.dependencias.origenes.partidaAnuladaEn(id) };
+      if (!registradoTarde(alta, evento, contexto)) aTiempo.push(estado);
+    }
+    return aTiempo;
   }
 
   private async previos(origen: OrigenDePartida, { evento: actual }: Pedido): Promise<EventoConEstado[]> {
@@ -77,12 +113,12 @@ export class LoRecogidoPorLaApertura {
     return plan.partida.fechaDelHecho >= contexto.fechaDeInicio;
   }
 
-  /** Lo que un recálculo del costo, hecho antes de armar y anterior al inicio, cambió del documento. */
-  private recalculoRecogido(
+  /** Lo que un recálculo o una entrega deshecha, de antes de armar y anterior al inicio, cambió del documento. */
+  private ajusteRecogido(
     evento: EventoParaRegla,
     { origen, contexto }: { origen: OrigenDePartida; contexto: ContextoDeReglas },
   ): PartidaPlanificada[] {
-    if (evento.nombre !== RECALCULO || despuesDeArmar(evento, contexto)) return [];
+    if (!AJUSTAN_EL_ALTA.includes(evento.nombre) || despuesDeArmar(evento, contexto)) return [];
     const plan = this.planear(evento, contexto);
     return (plan ? partidasDelPlan(plan) : []).filter(
       (partida) => mismoOrigen(partida.origen, origen) && partida.fechaDelHecho < contexto.fechaDeInicio,

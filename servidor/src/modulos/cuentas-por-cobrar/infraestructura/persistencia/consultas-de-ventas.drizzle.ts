@@ -11,7 +11,10 @@ import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { documentosDeReemplazo } from './documentos-de-reemplazo.drizzle.js';
 import { devueltoDe, listarVentas } from './lista-de-ventas.consulta.js';
 import { leerPagosDeLaVenta } from './pagos-de-la-venta.drizzle.js';
+import { simbolosDeLoPesado } from './unidades-de-las-lineas.consulta.js';
 import { ventas } from './ventas.tablas.js';
+import { admiteSuFactura } from '../../dominio/liga-de-factura.js';
+import { facturaLigadaDe } from './factura-ligada.consulta.js';
 
 type Fila = typeof ventas.$inferSelect;
 
@@ -84,6 +87,31 @@ async function devolucionesDeLaFicha(ventaId: string): Promise<{ devuelto: strin
   return { devuelto, neto: deCentavos(aCentavos(total) - aCentavos(devuelto)) };
 }
 
+function suFacturaDe(venta: typeof ventas.$inferSelect, ficha: { conFactura: boolean; devuelto: string }) {
+  return admiteSuFactura({ ...venta, ...ficha }) ? { entregadaEl: venta.fechaDeEntrega ?? venta.fecha } : null;
+}
+
+/** Un renglón como se muestra; `unidad`, solo si se vendió por peso o volumen. */
+const lineaDto = (fila: typeof lineasDeVenta.$inferSelect, unidad: string | undefined): LineaDeVentaDto => ({
+  id: fila.id,
+  orden: fila.orden,
+  lineaDeComboId: fila.lineaDeComboId,
+  productoId: fila.productoId,
+  descripcion: fila.descripcion,
+  tipo: fila.tipo,
+  descarga: fila.descarga,
+  cantidad: fila.cantidad,
+  ...(unidad && { unidad }),
+  precioUnitario: fila.precioUnitario,
+  precioDeReferencia: fila.precioPactado ? null : fila.precioDeReferencia,
+  precioPactado: fila.precioPactado,
+  porMonto: fila.importePorMonto !== null,
+  descuento: fila.descuento,
+  total: fila.total,
+  claseFiscal: fila.claseFiscal,
+  estadoDeDescarga: fila.estadoDeDescarga,
+});
+
 /** La seguridad por alcance de la caja limita lo que se ve; en la caja directa, cada quien ve sus ventas. */
 export class ConsultasDeVentasDrizzle implements ConsultasDeVentas, ListaDeVentas {
   listar = listarVentas;
@@ -92,10 +120,14 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas, ListaDeVenta
     const [venta] = await transaccionEnCurso().select().from(ventas).where(eq(ventas.id, ventaId));
     if (!venta) throw new RecursoNoEncontrado('La venta');
     const vendedor = await this.nombreDeQuienVendio(venta.vendidaPor);
+    const devoluciones = await devolucionesDeLaFicha(ventaId);
+    const facturaLigada = venta.clase === 'control' ? await facturaLigadaDe(ventaId) : null;
     return {
       ...cabecera(venta, vendedor),
-      ...(await devolucionesDeLaFicha(ventaId)),
+      ...devoluciones,
       factura: venta.certificacionId ? await facturaDeLaVenta(venta.certificacionId) : null,
+      facturaLigada,
+      suFactura: suFacturaDe(venta, { conFactura: !!facturaLigada, devuelto: devoluciones.devuelto }),
       ...(venta.estadoFiscal === 'por_certificar' && venta.estado === 'vigente'
         ? { pendienteDeCertificar: true as const }
         : {}),
@@ -120,23 +152,8 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas, ListaDeVenta
       .from(lineasDeVenta)
       .where(eq(lineasDeVenta.ventaId, ventaId))
       .orderBy(asc(lineasDeVenta.orden));
-    return filas.map((fila) => ({
-      id: fila.id,
-      orden: fila.orden,
-      lineaDeComboId: fila.lineaDeComboId,
-      productoId: fila.productoId,
-      descripcion: fila.descripcion,
-      tipo: fila.tipo,
-      descarga: fila.descarga,
-      cantidad: fila.cantidad,
-      precioUnitario: fila.precioUnitario,
-      precioDeReferencia: fila.precioPactado ? null : fila.precioDeReferencia,
-      precioPactado: fila.precioPactado,
-      descuento: fila.descuento,
-      total: fila.total,
-      claseFiscal: fila.claseFiscal,
-      estadoDeDescarga: fila.estadoDeDescarga,
-    }));
+    const simbolos = await simbolosDeLoPesado(filas.map((fila) => fila.productoId));
+    return filas.map((fila) => lineaDto(fila, simbolos.get(fila.productoId)));
   }
 
   private async pagos(ventaId: string): Promise<PagoDeVentaDto[]> {

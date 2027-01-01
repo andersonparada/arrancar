@@ -4,6 +4,7 @@ import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centa
 import type { PagoPorAnular } from '../../../dominio/anulacion-de-venta.js';
 import { planearDevolucion, type FilaPorDevolver, type LineaVendida } from '../../../dominio/devolucion-de-venta.js';
 import { DevolucionDeVentaInvalida } from '../../../dominio/errores-de-devolucion-de-venta.js';
+import { conElIvaQueRebaja } from '../../../dominio/iva-de-la-devolucion.js';
 import { NotaLaPideElSistema } from '../../../dominio/camino-de-devolucion.js';
 import type { DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import type { Turno } from '../../../dominio/turno.js';
@@ -23,6 +24,7 @@ import {
   type RepartoDelDinero,
   type SituacionDelDinero,
 } from './reparto-del-dinero.js';
+import { regularizacionDe } from './regularizacion.js';
 
 /** Todo lo que se sabe de la devolución antes de escribir nada. */
 export interface PlanDeDevolucion {
@@ -98,7 +100,7 @@ export class PreparadorDeLaDevolucion {
     const funciones = await this.funcionesPara(venta);
     const turno = funciones.deTurno ? await this.salida.turnoDeLaCaja(venta.cajaId) : null;
     const vendidas = await this.dependencias.devolucionesDeVenta.lineasVendidas(venta.id);
-    const filas = planearDevolucion(vendidas, solicitud.lineas);
+    const filas = await this.filasDe(venta, vendidas, solicitud);
     const totalCentavos = filas.reduce((suma, fila) => suma + fila.montoCentavos, 0);
     if (totalCentavos <= 0) throw new DevolucionDeVentaInvalida('Lo que vuelve no llega a un centavo.');
     exigirTotalDeLaNota(solicitud, totalCentavos);
@@ -112,6 +114,18 @@ export class PreparadorDeLaDevolucion {
     const porRegularizar = opciones.porRegularizar ?? false;
     const plan = { venta, vendidas, filas, totalCentavos, cargo, turno, pagos };
     return { ...plan, reparto, retenidoCentavos, medio, porBancos, porRegularizar };
+  }
+
+  /** Lo que vuelve y, sin factura en el régimen general, el IVA que cada fila rebaja. */
+  private async filasDe(
+    venta: VentaPorDevolver,
+    vendidas: LineaVendida[],
+    { lineas }: SolicitudDeDevolucionDeVenta,
+  ): Promise<FilaPorDevolver[]> {
+    const filas = planearDevolucion(vendidas, lineas);
+    if (venta.clase !== 'control' || !venta.inscrita || venta.regimenIva !== 'general') return filas;
+    const previas = await this.dependencias.devolucionesDeVenta.filasYaDevueltas(venta.id);
+    return conElIvaQueRebaja(vendidas, previas, filas);
   }
 
   /** Con la caja apagada no hay turno que abrir: lo de una venta de turno sale del dinero guardado. */
@@ -129,7 +143,7 @@ export class PreparadorDeLaDevolucion {
     if (!venta) throw new RecursoNoEncontrado('La venta');
     const { delCertificador, clienteDelSaldo } = opciones;
     if (!delCertificador && venta.estadoFiscal === 'certificado') throw new NotaLaPideElSistema();
-    exigirDevolvible(venta, await ventas.estaRegularizada(ventaId), delCertificador);
+    exigirDevolvible(venta, await regularizacionDe(ventas, ventaId), delCertificador);
     // Solo llega si la venta no tiene cliente o su ficha es genérica.
     if (!clienteDelSaldo) return venta;
     return { ...venta, clienteId: clienteDelSaldo.id, nombreDelCliente: clienteDelSaldo.nombre };

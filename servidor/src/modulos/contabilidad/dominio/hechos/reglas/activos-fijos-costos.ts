@@ -5,6 +5,7 @@ import type { CostoDeEvento } from '../../../../core/contratos/activos-fijos-pue
 import {
   datosDelEvento,
   type EventoParaRegla,
+  type OrigenDePartida,
   type PartidaPlanificada,
   type PlanDeHecho,
   type ReglaDeHecho,
@@ -29,6 +30,15 @@ export const RECURSO_DE_COSTOS_DE_ACTIVOS = 'activos-fijos.costos';
 export const RECURSO_DE_MEJORAS_DE_ACTIVOS = 'activos-fijos.mejoras';
 export const RECURSO_DE_PUESTAS_EN_USO = 'activos-fijos.puestas-en-uso';
 
+/** De qué documento cuelga la partida del lado del activo que asentó ese registro: la mejora o su primer costo. */
+export function origenDelRegistro({ nombre, datos }: Pick<EventoParaRegla, 'nombre' | 'datos'>): OrigenDePartida {
+  const { mejoraId, costos } = datos as { mejoraId?: string; costos: readonly CostoDeEvento[] };
+  if (nombre === 'activos-fijos.mejora_capitalizada')
+    return { modulo: RECURSO_DE_MEJORAS_DE_ACTIVOS, documentoId: mejoraId! };
+  const primero = costos.find(({ origen }) => contabilizaElCosto(origen))!;
+  return { modulo: RECURSO_DE_COSTOS_DE_ACTIVOS, documentoId: primero.costoId };
+}
+
 type DatosDeCapitalizacion = EventosDominio['activos-fijos.activo_capitalizado'];
 type DatosDeAnulacion = EventosDominio['activos-fijos.costo_anulado'];
 
@@ -38,11 +48,16 @@ const planDe = (partidas: PartidaPlanificada[], fechaDelHecho: string): PlanDeHe
 };
 
 /** El costo de un bien de control es gasto: una partida por cada costo, de la compra o manual. */
-function partidaDeControl(costo: CostoDeEvento, fecha: string): PartidaPlanificada[] {
+function partidaDeControl(
+  costo: CostoDeEvento,
+  { fecha, esReclasificacion }: DatosDeCapitalizacion,
+): PartidaPlanificada[] {
+  const fechaDelCosto = esReclasificacion ? undefined : costo.fechaDelCosto;
   const { compra, clasificacionId: clave, conceptoDeGastoId: concepto, contrapartida } = costo;
   const vuelta = { evento: 'activos-fijos.costo_anulado', llave: 'clasificacionId', valor: clave } as const;
   if (contrapartida) {
-    const manual = { clave, fecha, monto: costo.montoCentavos, contrapartida, concepto, vuelta };
+    const monto = costo.montoCentavos;
+    const manual = { clave, fecha, monto, contrapartida, concepto, vuelta, fechaDelCosto };
     return [partidaDeManualDeControl(manual)];
   }
   if (!compra?.enPuente) return [];
@@ -60,7 +75,7 @@ function partidasDelActivo(datos: DatosDeCapitalizacion): PartidaPlanificada[] {
         {
           fechaDelHecho: datos.fecha,
           glosa: glosaDe('Capitalización de costos de un activo fijo'),
-          origen: { modulo: RECURSO_DE_COSTOS_DE_ACTIVOS, documentoId: propios[0]!.costoId },
+          origen: origenDelRegistro({ nombre: 'activos-fijos.activo_capitalizado', datos }),
           lineas,
         },
       ]
@@ -81,7 +96,7 @@ export class ReglaDeActivoCapitalizado implements ReglaDeHecho {
     exigirVersionDeCostos(evento);
     const datos = datosDelEvento<DatosDeCapitalizacion>(evento);
     if (datos.tipoDeRegistro !== 'bien_de_control') return planDe(partidasDelActivo(datos), datos.fecha);
-    const partidas = evento.version < 2 ? [] : datos.costos.flatMap((costo) => partidaDeControl(costo, datos.fecha));
+    const partidas = evento.version < 2 ? [] : datos.costos.flatMap((costo) => partidaDeControl(costo, datos));
     return planDe(partidas, datos.fecha);
   }
 }

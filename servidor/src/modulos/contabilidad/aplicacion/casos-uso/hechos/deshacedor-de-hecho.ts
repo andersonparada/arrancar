@@ -148,7 +148,7 @@ export class DeshacedorDeHecho {
     },
   ): Promise<Generado> {
     const { evento, plan, contexto, causa, deshechas } = datos;
-    const cancelado = { plan: plan.cancelacion, contexto, deshechas, nombre: evento.nombre };
+    const cancelado = { plan: plan.cancelacion, contexto, deshechas, evento };
     const partida = await partidaPorLaApertura(this.dependencias, cancelado);
     if (partida) return this.generadorDeHecho.generar(operador, { ...datos, partidas: [partida] });
     // La corrección quedó antes del inicio y sin partida nueva: el origen ya no tiene partida y sus costos cambian de Haber.

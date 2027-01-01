@@ -25,7 +25,7 @@ export interface SolicitudDeReporte {
 export interface PedidoDeReporte {
   operador: Operador;
   solicitud: SolicitudDeReporte;
-  /** En un reporte a la fecha, de hoy a hoy. */
+  /** En un reporte a la fecha, de hoy a hoy; al corte, esa fecha dos veces. */
   rango: Rango;
   hoy: string;
   /** Si quien pide tiene ese permiso de Ventas y cobros (sin el prefijo del módulo). */
@@ -47,7 +47,8 @@ export interface DefinicionDeReporte {
   /** El último tramo de su ruta. */
   ruta: string;
   titulo: string;
-  periodo: 'rango' | 'al-dia';
+  /** `al-corte`: una sola fecha, la de `hasta`. */
+  periodo: 'rango' | 'al-dia' | 'al-corte';
   /** El módulo sin el cual el reporte no existe. */
   requiereModulo?: string;
   /** Permiso que además pide el reporte entero. */

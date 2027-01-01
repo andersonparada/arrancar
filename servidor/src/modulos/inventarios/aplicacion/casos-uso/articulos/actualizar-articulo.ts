@@ -41,15 +41,22 @@ export class ActualizarArticulo {
       validarConversiones(solicitud.unidadBaseId, await conversiones.listar(articuloId));
       articulo.cambiarDatos(datosDeArticulo(solicitud));
       await repositorio.guardar(articulo);
-      await auditarCambioDeEstado(this.dependencias.auditoria, {
-        recurso: 'inventarios.articulos',
-        registroId: articuloId,
-        anterior,
-        activoAntes: anterior.activo,
-        activoDespues: solicitud.activo,
-      });
+      await this.auditar(anterior, solicitud);
       return consultas.obtener(articuloId);
     });
+  }
+
+  /** «Es perecedero» cambia qué pide el IVA al faltar: queda quién lo cambió y cómo estaba. */
+  private async auditar(anterior: ArticuloDto, solicitud: SolicitudDeArticulo): Promise<void> {
+    const { auditoria } = this.dependencias;
+    const entrada = { recurso: 'inventarios.articulos', registroId: anterior.id, anterior };
+    await auditarCambioDeEstado(auditoria, {
+      ...entrada,
+      activoAntes: anterior.activo,
+      activoDespues: solicitud.activo,
+    });
+    const perecedero = solicitud.esPerecedero ?? anterior.esPerecedero;
+    if (perecedero !== anterior.esPerecedero) await auditoria.registrar({ ...entrada, accion: 'corregir' });
   }
 
   private async exigirPermitido(

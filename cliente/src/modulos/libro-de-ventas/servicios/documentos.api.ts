@@ -1,5 +1,9 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { RespuestaSobreLasVentas } from '@/modulos/core/utilidades/ventas-anotadas';
 import type { DestinoDelDinero, LiquidacionDeVenta } from './liquidaciones.tipos';
+import type { NotaDeLaFactura, TotalesDeVenta } from './tipos-de-la-ficha';
+
+export type * from './tipos-de-la-ficha';
 
 export type TipoDeDocumento =
   | 'factura'
@@ -67,26 +71,6 @@ export interface LineaDeLaFicha {
   otrosImpuestos: string;
 }
 
-export interface TotalesDeVenta {
-  total: string;
-  gravadoBienes: string;
-  gravadoServicios: string;
-  exento: string;
-  exportacion: string;
-  iva: string;
-  otrosImpuestos: string;
-}
-
-export interface NotaDeLaFactura {
-  id: string;
-  tipo: TipoDeDocumento;
-  serie: string | null;
-  numero: string;
-  fechaEmision: string;
-  total: string;
-  estado: EstadoDeDocumento;
-}
-
 export interface AnulacionDeVenta {
   anuladoEn: string;
   anuladoPor: string;
@@ -109,6 +93,8 @@ export interface FichaDeDocumento extends DocumentoEnLista {
   localidadId: string | null;
   /** Nació de una venta: se anula desde ella y no desde el libro. */
   deUnaVenta: boolean;
+  /** Cubre ventas que ya estaban anotadas sin factura. */
+  ligaVentas?: boolean;
   regimenIsrDeLaEmpresa: string | null;
   regimenIvaDeLaEmpresa: string;
   facturaAnterior: FacturaAnterior | null;
@@ -134,7 +120,7 @@ export interface DatosDeLinea {
 }
 
 /** El documento tal como se manda a registrar; `destino` ausente deja que lo decida el sistema. */
-export interface DatosDeDocumento {
+export interface DatosDeDocumento extends RespuestaSobreLasVentas {
   tipo: TipoDeDocumento;
   tipoDte: string | null;
   clienteId: string | null;

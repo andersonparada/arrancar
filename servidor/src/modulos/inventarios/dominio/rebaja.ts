@@ -3,7 +3,10 @@ import { DocumentoInvalido } from './errores-de-kardex.js';
 import { SIN_DESTINO, textoOpcional, type PlanDeDocumento, type RenglonDePlan } from './plan-de-documento.js';
 
 /** Con qué se reparte un monto entre las entradas (§5.15); la rebaja usa el valor o la cantidad. */
-export const BASES_DE_REPARTO = ['valor', 'cantidad', 'peso', 'manual'] as const;
+export const BASES_DE_REPARTO = ['valor', 'cantidad', 'peso', 'manual', 'correccion'] as const;
+
+/** El reparto del renglón de valor de una corrección de peso de un lote: no se elige a mano. */
+export const BASE_DE_CORRECCION = 'correccion' satisfies BaseDeReparto;
 
 export type BaseDeReparto = (typeof BASES_DE_REPARTO)[number];
 

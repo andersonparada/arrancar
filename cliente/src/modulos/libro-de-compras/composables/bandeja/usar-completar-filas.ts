@@ -14,6 +14,8 @@ import {
   notaPorCompletar,
   peticionDeCompletar,
 } from './datos-de-completar';
+import { edicionDesdeRespuesta, pendientesDelPago } from '../pagos/edicion-de-pago';
+import { usarModulosDelPago } from '../pagos/usar-opciones-de-pago';
 
 type Facturas = OpcionBuscable<string | null>[];
 const SIN_FACTURA = { valor: null, texto: 'Elija la factura' };
@@ -34,7 +36,10 @@ function usarEstadoDeCompletar(limpiarErrores: () => void) {
 
   async function abrir(marcadas: DteRecibido[]): Promise<void> {
     filas.value = marcadas;
-    edicion.value = { ...edicionDeCompletarVacia(), abierta: true };
+    // Al completar una sola fila se ve lo que ya tenía contestado del pago.
+    const unica = marcadas.length === 1 ? marcadas[0] : undefined;
+    const pago = edicionDesdeRespuesta(unica?.borrador.pago);
+    edicion.value = { ...edicionDeCompletarVacia(), abierta: true, pago };
     limpiarErrores();
     const nota = notaPorCompletar(marcadas);
     facturas.value = nota ? [SIN_FACTURA, ...(await facturasDeLaNota(nota))] : [];
@@ -58,15 +63,23 @@ async function completarPorGrupos(
   }
 }
 
+function problemaDeCompletar(edicion: EdicionDeCompletar, conBancos: boolean): string | null {
+  const faltan = edicion.pago.situacion ? pendientesDelPago(edicion.pago, { conBancos }) : [];
+  if (faltan.length) return `Del pago falta ${faltan.join(', ')}.`;
+  return hayAlgoQueCompletar(edicion) ? null : 'Escoja al menos un dato para completar.';
+}
+
 /** La ventana «Completar»: lo escogido se aplica a todas las filas marcadas, y lo vacío no toca nada. */
 export function usarCompletarFilas(alCompletar: (filas: DteRecibido[]) => void) {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
+  const modulos = usarModulosDelPago();
   const estado = usarEstadoDeCompletar(() => (errores.value = {}));
 
   async function guardar(): Promise<void> {
-    if (!hayAlgoQueCompletar(estado.edicion.value)) {
-      errores.value = { general: 'Escoja al menos un dato para completar.' };
+    const problema = problemaDeCompletar(estado.edicion.value, modulos.conBancos);
+    if (problema) {
+      errores.value = { general: problema };
       return;
     }
     const ids = estado.filas.value.map(({ id }) => id);

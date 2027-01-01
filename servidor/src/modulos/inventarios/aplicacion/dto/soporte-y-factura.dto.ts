@@ -1,3 +1,4 @@
+import { CAUSA_DE_MERMA } from '../../dominio/ajuste.js';
 import { conSoporteDeLaLinea } from '../../dominio/soporte-de-faltante.js';
 import { deCentavosEnteros } from '../../dominio/decimales.js';
 import type { EstadoDeAjuste } from '../../dominio/ajuste.js';
@@ -128,7 +129,9 @@ export function soporteYFacturaDeAjuste(
 ): SoporteYFacturaDeAjusteDto {
   const { estadoDelAjuste, regimenDeIva, lineas } = contexto;
   const aprobado = estadoDelAjuste === 'aprobado' || estadoDelAjuste === 'anulado';
-  const soportes = lineas.map((l) => l.conSoporte ?? (aprobado ? conSoporteDeLaLinea(l) : null));
+  // La merma normal no pide acta: no cuenta como faltante con ni sin soporte.
+  const conSuSoporte = lineas.filter((l) => l.causa !== CAUSA_DE_MERMA);
+  const soportes = conSuSoporte.map((l) => l.conSoporte ?? (aprobado ? conSoporteDeLaLinea(l) : null));
   const cuantos = (valor: boolean) => (aprobado ? soportes.filter((s) => s === valor).length : null);
   return {
     generaDebitoFiscal: !sinDebitoFiscal(regimenDeIva),

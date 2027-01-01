@@ -16,6 +16,11 @@ export interface PosicionEnKardex {
    * que puede ser del mismo día), no con las entradas.
    */
   readonly enOrdenDeSalida?: boolean;
+  /**
+   * Movimiento de una corrección de peso de un lote: dentro del día va con los valores (después de las entradas y antes
+   * de las salidas), en el orden en que se registraron.
+   */
+  readonly deCorreccion?: boolean;
 }
 
 /** Reparto de un costo adicional o rebaja: la parte que le tocó a una entrada, que el motor divide en absorbido y a resultados. */
@@ -77,6 +82,18 @@ export interface MovimientoDeCosto extends PosicionEnKardex {
    * recalculado** de esa salida (A-15); `valor` solo cuenta si el recorrido no ve la salida (no cambió).
    */
   readonly devolucionDeVenta?: { readonly salidaId: string };
+  /** Solo en una corrección de peso: de qué entrada y cuánto le cambia. */
+  readonly correccion?: CorreccionDeEntrada;
+}
+
+/** Lo que un renglón de una corrección de peso le hace a la entrada del lote. */
+export interface CorreccionDeEntrada {
+  readonly documentoId: string;
+  readonly entradaId: string;
+  /** Diezmilésimas con signo: lo que de verdad entró menos lo anotado; cero en el renglón de solo valor. */
+  readonly cantidad: bigint;
+  /** El costo fijo con que entra (+) o sale (−) esa cantidad; cero en el renglón de solo valor. */
+  readonly costo: bigint;
 }
 
 /** De qué capa salió cuánto (PEPS). */

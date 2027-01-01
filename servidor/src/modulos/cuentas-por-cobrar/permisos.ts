@@ -75,7 +75,11 @@ const PERMISOS_DE_VENTA: DefinicionPermiso[] = [
   },
   { clave: `${P}.dte.verificar`, descripcion: 'Verificar los DTE contra la bandeja de la SAT' },
   { clave: `${P}.regularizaciones.ver`, descripcion: 'Ver las regularizaciones de ventas de control a formales' },
-  { clave: `${P}.regularizaciones.crear`, descripcion: 'Regularizar ventas de control con una factura' },
+  {
+    clave: `${P}.regularizaciones.crear`,
+    descripcion: 'Registrar la factura de una venta ya anotada; la anota en el Libro de ventas',
+    requiereModulo: 'libro-de-ventas',
+  },
   { clave: `${P}.regularizaciones.anular`, descripcion: 'Anular regularizaciones' },
 ];
 

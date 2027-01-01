@@ -1,4 +1,6 @@
 import type { CausaDeAjuste, EstadoDeAjuste, OrigenDeAjuste } from '../../dominio/ajuste.js';
+import type { RespaldoDeMargen } from '../../dominio/margen-de-merma.js';
+import type { SinMermaPor } from '../../dominio/merma.js';
 import type { VistaDelKardex } from './documento.dto.js';
 import {
   lineaSegunLosCostos,
@@ -26,7 +28,27 @@ export interface LineaDeAjusteDto extends SoporteYFacturaDeLineaDto {
   conSoporte: boolean | null;
   costoTotal: string | null;
   requiereFactura: boolean;
+  /** Merma normal de un perecedero; con soporte, ya hay acta. */
+  ivaPorConfirmar: boolean;
   observacion: string | null;
+}
+
+/** Con qué se separó la merma normal de un artículo; las cantidades, con 4 decimales. */
+export interface CalculoDeMermaDto {
+  articuloId: string;
+  articuloNombre: string;
+  unidadNombre: string;
+  /** Con 3 decimales, sobre lo vendido. */
+  porcentaje: string;
+  /** Nulo si no había conteo anterior. */
+  conteoAnterior: { numero: number; fecha: string } | null;
+  vendido: string;
+  falto: string;
+  tope: string;
+  sinMermaPor: SinMermaPor | null;
+  /** El margen usado: para decir qué venció y cuándo. */
+  respaldo: RespaldoDeMargen;
+  valeHasta: string;
 }
 
 export interface AjusteDto extends SoporteYFacturaDeAjusteDto {
@@ -56,6 +78,8 @@ export interface AjusteDto extends SoporteYFacturaDeAjusteDto {
   requiereFactura: boolean;
   /** Recomendaciones que no impiden guardar (por ejemplo, el faltante sin soporte). */
   avisos: string[];
+  /** Vacío si ningún artículo faltante tenía porcentaje. */
+  mermas: CalculoDeMermaDto[];
   lineas: LineaDeAjusteDto[];
 }
 

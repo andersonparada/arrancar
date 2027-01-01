@@ -7,6 +7,8 @@ export interface FilaDeKardex {
   documentoId: string;
   clase: string;
   numeroDeDocumento: number;
+  /** Cómo se llama este documento cuando la clase no basta (la corrección de peso dice qué lote). */
+  nombreDelDocumento?: string | null;
   fecha: string;
   bodegaId: string | null;
   bodegaNombre: string | null;

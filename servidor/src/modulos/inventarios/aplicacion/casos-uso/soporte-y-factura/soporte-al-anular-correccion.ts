@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
+import { CAUSA_DE_MERMA } from '../../../dominio/ajuste.js';
 import { avisoAlAnularCorreccionAntigua } from '../../../dominio/avisos-de-soporte.js';
 import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
 import type { FaltanteDeUnMovimiento, LineaConFactura } from '../../puertos/soporte-y-factura.js';
@@ -23,7 +24,10 @@ export interface SoporteAlAnular {
 
 /** El error abonó la cuenta que el faltante tenía al aprobarse: si su soporte cambió, ese monto se mueve. */
 const cambioDeCuenta = (error: LineaConFactura, faltante: LineaConFactura): boolean =>
-  error.origenConSoporte !== null && faltante.conSoporte !== null && error.origenConSoporte !== faltante.conSoporte;
+  faltante.causa !== CAUSA_DE_MERMA &&
+  error.origenConSoporte !== null &&
+  faltante.conSoporte !== null &&
+  error.origenConSoporte !== faltante.conSoporte;
 
 /**
  * Al anular un error de registro (§INV-SF G.5), después de anular su documento (que ya tomó el candado del artículo):

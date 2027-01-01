@@ -3,6 +3,7 @@ import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
+import { CODIGO_DE_LA_PREGUNTA } from '@/modulos/core/utilidades/ventas-anotadas';
 import type { AccionAAutorizar, AutorizacionConcedida } from '../servicios/autorizaciones.api';
 import type { Venta } from '../servicios/ventas.api';
 import type { CredencialesDeVencido } from './autorizacion-de-vencido';
@@ -38,8 +39,9 @@ function volverAPedir(contexto: Contexto, accion: AccionAAutorizar, error: unkno
  * La venta que ya estaba guardada, y la que en el primer corte no se sabe si quedó («No cobre de nuevo»), se dicen en su
  * propio aviso, que no se cierra solo; si «Comprobar» falla, sí se muestra el error.
  */
-const loDiceElAvisoDeLaPantalla = ({ cobro, sinConfirmar }: Contexto): boolean =>
-  !!cobro.intento.yaGuardada || (cobro.intento.enDuda && !sinConfirmar.value);
+const loDiceElAvisoDeLaPantalla = ({ cobro, sinConfirmar }: Contexto, codigo?: string): boolean =>
+  // La venta ya anotada sin factura se pregunta en su ventana.
+  codigo === CODIGO_DE_LA_PREGUNTA || !!cobro.intento.yaGuardada || (cobro.intento.enDuda && !sinConfirmar.value);
 
 /** Lo que el servidor respondió: pide una autorización, pide el motivo, o es un error para mostrar tal cual. */
 function reaccionar(contexto: Contexto, error: unknown): void {
@@ -50,7 +52,7 @@ function reaccionar(contexto: Contexto, error: unknown): void {
   const accion = autorizacionQuePide(codigo, contexto.entorno.esDirecta(), detalles);
   if (accion) return void (contexto.autorizacionPedida.value = accion);
   if (esMotivoDeControlPedido(codigo)) contexto.motivoPedido.value = true;
-  if (loDiceElAvisoDeLaPantalla(contexto)) return;
+  if (loDiceElAvisoDeLaPantalla(contexto, codigo)) return;
   contexto.avisar(error instanceof Error ? error.message : 'No se pudo registrar la venta.');
 }
 

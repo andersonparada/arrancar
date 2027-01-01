@@ -1,0 +1,14 @@
+ALTER TABLE "cuentas_por_cobrar"."regularizacion_ventas" DROP CONSTRAINT "regularizacion_ventas_regularizacion_fk";--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."regularizaciones" DROP CONSTRAINT "regularizaciones_id_caja_empresa_unico";--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."regularizaciones" ALTER COLUMN "caja_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."regularizaciones" ADD COLUMN "dia_de_las_ventas" date;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."regularizaciones" ADD COLUMN "ultimo_dia_de_las_ventas" date;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."regularizaciones" ADD COLUMN "diferencia" numeric(14, 2);--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."regularizaciones" ADD COLUMN "motivo_de_la_factura_del_dia" text;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."regularizacion_ventas" ADD CONSTRAINT "regularizacion_ventas_regularizacion_fk" FOREIGN KEY ("regularizacion_id","empresa_id") REFERENCES "cuentas_por_cobrar"."regularizaciones"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."regularizaciones" ADD CONSTRAINT "regularizaciones_con_caja" CHECK ("cuentas_por_cobrar"."regularizaciones"."caja_id" is not null or "cuentas_por_cobrar"."regularizaciones"."dia_de_las_ventas" is not null);--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."regularizaciones" ADD CONSTRAINT "regularizaciones_dias_completos" CHECK (num_nonnulls("cuentas_por_cobrar"."regularizaciones"."dia_de_las_ventas", "cuentas_por_cobrar"."regularizaciones"."ultimo_dia_de_las_ventas") in (0, 2));--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."regularizaciones" ADD CONSTRAINT "regularizaciones_dias_validos" CHECK ("cuentas_por_cobrar"."regularizaciones"."dia_de_las_ventas" <= "cuentas_por_cobrar"."regularizaciones"."ultimo_dia_de_las_ventas" and "cuentas_por_cobrar"."regularizaciones"."ultimo_dia_de_las_ventas" <= "cuentas_por_cobrar"."regularizaciones"."fecha"
+      and date_trunc('month', "cuentas_por_cobrar"."regularizaciones"."dia_de_las_ventas"::timestamp) = date_trunc('month', "cuentas_por_cobrar"."regularizaciones"."ultimo_dia_de_las_ventas"::timestamp));--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."regularizaciones" ADD CONSTRAINT "regularizaciones_solo_del_dia" CHECK ("cuentas_por_cobrar"."regularizaciones"."dia_de_las_ventas" is not null or num_nonnulls("cuentas_por_cobrar"."regularizaciones"."diferencia", "cuentas_por_cobrar"."regularizaciones"."motivo_de_la_factura_del_dia") = 0);--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."regularizaciones" ADD CONSTRAINT "regularizaciones_diferencia_con_motivo" CHECK (coalesce("cuentas_por_cobrar"."regularizaciones"."diferencia", 0) = 0 or "cuentas_por_cobrar"."regularizaciones"."motivo_de_la_factura_del_dia" is not null);

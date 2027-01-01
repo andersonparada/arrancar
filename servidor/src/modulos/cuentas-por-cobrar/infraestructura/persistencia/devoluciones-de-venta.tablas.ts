@@ -100,6 +100,8 @@ const columnasDeLineas = {
   lineaDeVentaId: uuid().notNull(),
   cantidad: numeric({ precision: 14, scale: 4 }).notNull(),
   monto: numeric({ precision: 14, scale: 2 }).notNull(),
+  /** El IVA que rebaja en una venta sin factura del régimen general (D6); nulo si no lleva o es de antes. */
+  ivaRebajado: numeric({ precision: 14, scale: 2 }),
   movimientoDeSalidaId: uuid(),
   documentoDeInventarioId: uuid(),
   costoAlRegistrar: numeric({ precision: 14, scale: 2 }),
@@ -156,6 +158,7 @@ const checksDeLinea = (t: TLinea) => [
   ),
   check('lineas_de_devolucion_cantidad_positiva', sql`${t.cantidad} > 0`),
   check('lineas_de_devolucion_monto_no_negativo', sql`${t.monto} >= 0`),
+  check('lineas_de_devolucion_iva_dentro_del_monto', sql`${t.ivaRebajado} between 0 and ${t.monto}`),
   check(
     'lineas_de_devolucion_kardex_completo',
     sql`num_nonnulls(${t.movimientoDeSalidaId}, ${t.documentoDeInventarioId}, ${t.costoAlRegistrar}) in (0, 3)`,

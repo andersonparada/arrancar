@@ -1,5 +1,12 @@
 import { nitDeDemo, personaDeDemo } from './identidades.js';
-import { AUXILIAR_DE_LA_OFICINA, CAJERA, CAPORAL, OFICINA_DE_LA_FINCA } from './permisos-de-roles.js';
+import {
+  AUXILIAR_DE_LA_OFICINA,
+  CAJERA,
+  CAJERA_DE_CARNICERIA,
+  CAPORAL,
+  CORTE,
+  OFICINA_DE_LA_FINCA,
+} from './permisos-de-roles.js';
 
 /** La sección fiscal de una empresa, como la manda el formulario de Empresas. */
 export interface FiscalDeDemo {
@@ -32,6 +39,8 @@ export interface RolDeDemo {
   nombre: string;
   descripcion: string;
   permisos: string[];
+  /** Todos los que la cuenta puede asignar (el dueño de un negocio). */
+  accesoTotal?: true;
 }
 
 export interface CuentaDeDemo {
@@ -57,6 +66,14 @@ const PEQUENO: FiscalDeDemo = {
   tipoDePersona: 'individual',
   regimenIva: 'pequeno_contribuyente',
   regimenIsr: null,
+  esAgenteDeRetencionIsr: false,
+};
+
+/** La carnicería: régimen general, persona individual, sin retener. */
+const CARNICERIA_FISCAL: FiscalDeDemo = {
+  tipoDePersona: 'individual',
+  regimenIva: 'general',
+  regimenIsr: 'opcional_simplificado',
   esAgenteDeRetencionIsr: false,
 };
 
@@ -142,4 +159,62 @@ const OFICINA: CuentaDeDemo = {
 };
 
 export const CUENTAS_DE_DEMO: readonly CuentaDeDemo[] = [FINCA, COMERCIO, OFICINA];
-export const NOMBRES_DE_CUENTAS_DE_DEMO = CUENTAS_DE_DEMO.map(({ nombre }) => nombre);
+
+/** Solo con `--queseria`: no es parte de la demo de las tres (EJ-QUESERIA). La dueña trabaja sola. */
+export const CUENTA_DE_LA_QUESERIA: CuentaDeDemo = {
+  nombre: 'Lácteos y Carnes El Potrerito (ejemplo)',
+  modulos: [
+    'terceros',
+    'inventarios',
+    'produccion',
+    'libro-de-compras',
+    'libro-de-ventas',
+    'cuentas-por-cobrar',
+    'cuentas-por-pagar',
+    'bancos',
+  ],
+  empresas: [
+    {
+      nombre: 'Quesería El Potrerito (ejemplo)',
+      nit: nitDeDemo(6),
+      direccion: 'Chiquimula. Precios y rendimientos de ejemplo',
+      fiscal: PEQUENO,
+    },
+  ],
+  propietario: persona('queseriaduena', 9),
+  roles: [],
+  empleados: [],
+};
+
+/** Solo con `--carniceria`: la cuenta de la quesería con su segunda empresa y sus tres personas (EJ-CARNICERIA). */
+export const CUENTA_DE_LACTEOS_Y_CARNES: CuentaDeDemo = {
+  ...CUENTA_DE_LA_QUESERIA,
+  empresas: [
+    ...CUENTA_DE_LA_QUESERIA.empresas,
+    {
+      nombre: 'Carnicería El Potrerito (ejemplo)',
+      nit: nitDeDemo(7),
+      direccion: 'Chiquimula. Precios y rendimientos de ejemplo',
+      fiscal: CARNICERIA_FISCAL,
+    },
+  ],
+  roles: [
+    { nombre: 'Dueño de la carnicería', descripcion: 'Lleva la carnicería.', permisos: [], accesoTotal: true },
+    { nombre: 'Corte', descripcion: 'Anota los despieces, sin ver costos.', permisos: CORTE },
+    { nombre: 'Cajera', descripcion: 'El mostrador, su caja y los conteos.', permisos: CAJERA_DE_CARNICERIA },
+  ],
+  empleados: [
+    { ...persona('carniceriadueno', 10), rol: 'Dueño de la carnicería', empresas: [1] },
+    { ...persona('carniceriacorte', 11), rol: 'Corte', empresas: [1] },
+    { ...persona('carniceriacajera', 12), rol: 'Cajera', empresas: [1] },
+  ],
+};
+
+/** Las cuentas que se cargan: las de siempre y, solo si se pidió, la de la quesería (con o sin carnicería). */
+export function cuentasDeLaCarga(conQueseria: boolean | undefined, conCarniceria?: boolean): readonly CuentaDeDemo[] {
+  if (!conQueseria) return CUENTAS_DE_DEMO;
+  return [...CUENTAS_DE_DEMO, conCarniceria ? CUENTA_DE_LACTEOS_Y_CARNES : CUENTA_DE_LA_QUESERIA];
+}
+
+/** Las que una base de la demo puede tener (barrera B4). */
+export const NOMBRES_DE_CUENTAS_DE_DEMO = cuentasDeLaCarga(true).map(({ nombre }) => nombre);

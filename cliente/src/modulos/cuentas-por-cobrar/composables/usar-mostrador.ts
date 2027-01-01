@@ -21,6 +21,7 @@ import { usarMenuDelMostrador } from './usar-menu-del-mostrador';
 import { admitePedido } from './ventas/condicion-de-venta';
 import { usarPermisosDeVenta } from './ventas/usar-permisos-de-venta';
 import { soltarLaFormaSoloAlCredito, usarPuestoDeVenta } from './usar-puesto-de-venta';
+import { usarOfertasPorMonto } from './usar-ofertas-por-monto';
 import { usarPreguntaDeOpciones } from './usar-pregunta-de-opciones';
 
 /** El cobro de la venta de este puesto: caja, forma y carrito se leen en el momento de cobrar. */
@@ -145,6 +146,7 @@ function ofertaDelDia(
     ),
     visibles: computed(() => menu.visibles(busqueda.visibles.value)),
     estados: computed(() => estadosConCupo(existencia.estados.value, menu.ofertas.value)),
+    porMonto: usarOfertasPorMonto(menu.productos, existencia, delPuesto.esPedido),
   };
 }
 

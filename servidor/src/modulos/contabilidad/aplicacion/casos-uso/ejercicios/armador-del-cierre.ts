@@ -1,3 +1,5 @@
+import type { PendienteDelEjercicio } from '../../../../core/contratos/contabilidad.contratos.js';
+import { PendienteDeUnModuloEnElEjercicio } from '../../../dominio/cierre/errores-de-ejercicio.js';
 import { createHash } from 'node:crypto';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
@@ -57,6 +59,14 @@ function huellaDe(armado: Omit<CierreArmado, 'huella' | 'exigeMotivo'>): string 
   return createHash('sha256').update(JSON.stringify(visto)).digest('hex');
 }
 
+const faltantesDeModulos = (pendientes: readonly PendienteDelEjercicio[]) =>
+  pendientes
+    .filter(({ impide }) => impide)
+    .map(({ codigo, mensaje }) => new PendienteDeUnModuloEnElEjercicio(codigo, mensaje));
+
+const hallazgosDeModulos = (pendientes: readonly PendienteDelEjercicio[]): HallazgoDeCierre[] =>
+  pendientes.filter(({ impide }) => !impide).map(({ codigo, mensaje }) => ({ codigo, mensaje, nivel: 'pide_motivo' }));
+
 /**
  * Arma el cierre de un año dentro de la transacción de quien revisa o cierra, con el candado de contabilizar tomado.
  * Primero reprocesa lo pendiente (la revisión de hoy, del período 13) y después calcula las partidas.
@@ -79,6 +89,8 @@ export class ArmadorDelCierre {
     if (faltantes.some((faltante) => faltante instanceof EjercicioYaCerrado)) {
       return this.terminar({ ...leidos, faltantes, hallazgos: [], cifras: [], calculo: null, foto: SIN_FOTO });
     }
+    const deModulos = await this.dependencias.avisosDeModulos.delEjercicio(operador, ejercicio, inicio.fecha);
+    faltantes.push(...faltantesDeModulos(deModulos));
     const { revision } = await this.revision.armar(operador, { ejercicio, mes: MES_DE_CIERRE });
     const foto = fotoFiscalDelEjercicio(await this.dependencias.delEjercicio.escalonesFiscales(), ejercicio);
     const sinEnlaces = faltantes.some((faltante) => faltante instanceof FaltanEnlacesDelCierre);
@@ -86,6 +98,7 @@ export class ArmadorDelCierre {
     const hallazgos = [
       ...hallazgosDelMesParaElAnio(revision.hallazgos, faltantes.some(esLaAperturaSinArmar)),
       ...(calculo ? await this.delAnio(ejercicio, { calculo, foto, leidos }) : []),
+      ...hallazgosDeModulos(deModulos),
       ...(await avisosDeBasesFiscales(this.dependencias, operador, { ejercicio, foto })),
     ];
     const cifras = calculo ? cifrasDelEjercicio(calculo, leidos, await this.porAcreditar(ejercicio)) : [];

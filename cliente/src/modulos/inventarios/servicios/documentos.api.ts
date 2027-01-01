@@ -38,6 +38,8 @@ export interface Documento {
   bodegaId: string | null;
   bodegaNombre: string | null;
   documentoDeCompraId: string | null;
+  /** El proveedor y el número de la factura de la que nace. */
+  compra?: { proveedorNombre: string; numero: string } | null;
   documentoRelacionadoId: string | null;
   /** Solo en la salida de un traslado: a dónde va y si ya llegó. */
   bodegaDeDestinoId: string | null;

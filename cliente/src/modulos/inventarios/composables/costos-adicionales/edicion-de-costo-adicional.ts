@@ -30,6 +30,8 @@ export interface EntradaARepartir {
   loteCodigo: string | null;
   bodegaNombre: string | null;
   fecha: string;
+  /** «Lácteos López · factura A-123»; nulo si no viene de una factura. */
+  deLaFactura: string | null;
   /** Lo que entró, en la unidad base. */
   cantidad: string;
   unidadBaseNombre: string;
@@ -64,6 +66,9 @@ export function entradasARepartir(recepciones: Documento[]): EntradaARepartir[] 
         loteCodigo: renglon.loteCodigo,
         bodegaNombre: recepcion.bodegaNombre,
         fecha: recepcion.fecha,
+        deLaFactura: recepcion.compra
+          ? `${recepcion.compra.proveedorNombre} · factura ${recepcion.compra.numero}`
+          : null,
         cantidad: renglon.cantidad,
         unidadBaseNombre: renglon.unidadBaseNombre,
         costoTotal: renglon.costoTotal,
@@ -84,7 +89,13 @@ export function filtrarEntradas(entradas: EntradaARepartir[], busqueda: string):
   const buscado = sinTildes(busqueda.trim());
   if (!buscado) return entradas;
   return entradas.filter((entrada) => {
-    const texto = `${entrada.articuloNombre} ${entrada.articuloCodigo} ${entrada.loteCodigo ?? ''} ${entrada.bodegaNombre ?? ''}`;
+    const texto = [
+      entrada.articuloNombre,
+      entrada.articuloCodigo,
+      entrada.deLaFactura,
+      entrada.loteCodigo,
+      entrada.bodegaNombre,
+    ].join(' ');
     return sinTildes(texto).includes(buscado);
   });
 }

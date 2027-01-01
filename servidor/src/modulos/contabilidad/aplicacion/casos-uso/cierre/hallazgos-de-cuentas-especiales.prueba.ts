@@ -85,3 +85,17 @@ describe('la cuenta sin enlace que quedó con saldo (H6)', () => {
     expect(hallazgosDeCuentasSinEnlace(datos)).toEqual([]);
   });
 });
+
+describe('las salidas del dinero guardado por clasificar', () => {
+  const motivo = (comprasPagadas: boolean) => {
+    const datos = { especiales: { ...especiales, porRegularizar: null, salidasPorClasificar: 's' }, viejas: [] };
+    const libroDe = { ...datos, mayor: new Map([['s', 112_000]]), etiquetas, comprasPagadas };
+    return hallazgosDeCuentasEspeciales(libroDe)[0]!.mensaje;
+  };
+
+  it('con las compras ya pagadas no mandan a pasarlas a Proveedores', () => {
+    expect(motivo(false)).toContain('va contra Proveedores');
+    expect(motivo(true)).toContain('se salda solo con el pago');
+    expect(motivo(true)).not.toContain('contra Proveedores');
+  });
+});

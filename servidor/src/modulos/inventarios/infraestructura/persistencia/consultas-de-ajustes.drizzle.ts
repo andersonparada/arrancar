@@ -16,6 +16,7 @@ import { lotes } from './lotes.tablas.js';
 import { unidades } from './unidades.tablas.js';
 import { aDiezmilesimas } from '../../dominio/decimales.js';
 import { conSoporteDeLaLinea } from '../../dominio/soporte-de-faltante.js';
+import { calculosDeLosAjustes } from './calculos-de-los-ajustes.consulta.js';
 import { costosDeFaltantes } from './costos-del-faltante.consulta.js';
 import { FACTURA_PENDIENTE } from './factura-pendiente.sql.js';
 import { aLineaConFactura } from './linea-con-factura.mapeador.js';
@@ -89,6 +90,7 @@ function datosDeLaLinea({ linea, resueltaPorNombre: _quien, ...nombres }: FilaDe
     conSoporte: conSoporteDeLaLinea({ ...linea, cantidad: aDiezmilesimas(linea.cantidad) }),
     costoTotal: linea.costoTotal,
     requiereFactura: linea.requiereFactura,
+    ivaPorConfirmar: linea.ivaPorConfirmar,
     observacion: linea.observacion,
   };
 }
@@ -127,7 +129,17 @@ function lineasDto({ ajuste }: Cabecera, filas: readonly FilaDeLinea[], datos: D
   return { lineas: dtos, delAjuste: soporteYFacturaDeAjuste(contexto, dtos) };
 }
 
-function aAjusteDto(cabecera: Cabecera, { lineas, delAjuste }: ReturnType<typeof lineasDto>): AjusteDto {
+/** Lo que dice cómo dejó de valer: rechazado o anulado. */
+const bajasDe = ({ rechazadoEn, motivoDeRechazo, motivoDeAnulacion }: Cabecera['ajuste']) => ({
+  rechazadoEn: rechazadoEn?.toISOString() ?? null,
+  motivoDeRechazo,
+  motivoDeAnulacion,
+});
+
+function aAjusteDto(
+  cabecera: Cabecera,
+  { lineas, delAjuste }: ReturnType<typeof lineasDto>,
+): Omit<AjusteDto, 'mermas'> {
   const { ajuste, bodegaNombre, documentoId } = cabecera;
   return {
     ...aprobacionDe(cabecera),
@@ -140,9 +152,7 @@ function aAjusteDto(cabecera: Cabecera, { lineas, delAjuste }: ReturnType<typeof
     conteoId: ajuste.conteoId,
     estado: ajuste.estado,
     observaciones: ajuste.observaciones,
-    rechazadoEn: ajuste.rechazadoEn?.toISOString() ?? null,
-    motivoDeRechazo: ajuste.motivoDeRechazo,
-    motivoDeAnulacion: ajuste.motivoDeAnulacion,
+    ...bajasDe(ajuste),
     documentoId,
     requiereFactura: lineas.some((linea) => linea.requiereFactura),
     avisos: [],
@@ -163,9 +173,12 @@ async function armar(filas: readonly Cabecera[], fiscal: DatosFiscalesParaIva): 
   }
   const porAjuste = new Map<string, FilaDeLinea[]>();
   for (const fila of todas) porAjuste.set(fila.linea.ajusteId, [...(porAjuste.get(fila.linea.ajusteId) ?? []), fila]);
+  const mermas = await calculosDeLosAjustes(filas.map((f) => f.ajuste.id));
   return filas.map((cabecera) => {
-    const datos = { regimenDeIva: regimenes.get(cabecera.ajuste.fecha)!, costos };
-    return aAjusteDto(cabecera, lineasDto(cabecera, porAjuste.get(cabecera.ajuste.id) ?? [], datos));
+    const { id, fecha } = cabecera.ajuste;
+    const datos = { regimenDeIva: regimenes.get(fecha)!, costos };
+    const dto = aAjusteDto(cabecera, lineasDto(cabecera, porAjuste.get(id) ?? [], datos));
+    return { ...dto, mermas: mermas.get(id) ?? [] };
   });
 }
 

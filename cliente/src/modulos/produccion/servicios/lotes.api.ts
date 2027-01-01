@@ -20,6 +20,7 @@ export interface OpcionDeIngrediente {
   unidadNombre: string;
   principal: boolean;
   librasPorUnidad?: string | null;
+  litrosPorUnidad?: string | null;
 }
 
 /** Algo que suele salir de una receta que da varios productos. */
@@ -32,6 +33,7 @@ export interface ProductoPropuesto {
   llevaVencimiento: boolean;
   venceEl: string | null;
   librasPorUnidad?: string | null;
+  litrosPorUnidad?: string | null;
 }
 
 /** Algo que no está en la receta y se puede anotar como salido. */
@@ -142,6 +144,7 @@ export interface ConsumoDeLote {
 }
 
 export interface Lote extends LoteEnLista {
+  recetaId: string;
   bodegaDeInsumosNombre: string;
   bodegaDeProductoNombre: string;
   cantidadPreparada: string;

@@ -3,7 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { OrdenesEntreModulos } from '../../../../core/contratos/mediador.contratos.js';
 import { planDeAjusteDeCostoDeOrigen } from '../../../dominio/ajuste-de-costo-de-origen.js';
 import { aMovimientosDeCosto, type MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
-import { recalcularPorTramos } from '../../../dominio/costeo/tramos-de-metodo.js';
+import { recalcularConCorrecciones } from '../../../dominio/costeo/correcciones-de-peso.js';
 import type { PlanDeDocumento, RenglonDePlan } from '../../../dominio/plan-de-documento.js';
 import { repartoAjustado } from '../../kardex/emisor-de-costos.js';
 import { tramosDelMetodo } from '../../kardex/tramos-del-metodo.js';
@@ -83,7 +83,7 @@ export class DesglosarPorSalida {
       .map((renglon, i) => movimientoSimulado(plan, renglon, ultima + 1 + i));
     const historia = await metodos.listar();
     const tramos = tramosDelMetodo(historia, historia.at(-1)?.metodo ?? 'promedio_ponderado');
-    const { resultados } = recalcularPorTramos(aMovimientosDeCosto([...guardados, ...simulados]), tramos);
+    const { resultados } = recalcularConCorrecciones(aMovimientosDeCosto([...guardados, ...simulados]), tramos);
     const porId = new Map(resultados.map((r) => [r.id, r]));
     const desglosados = simulados.map((m) => {
       const resultado = porId.get(m.id)!;

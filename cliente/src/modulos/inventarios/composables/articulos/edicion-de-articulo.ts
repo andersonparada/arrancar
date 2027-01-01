@@ -23,6 +23,7 @@ export interface EdicionDeArticulo {
   unidadBaseId: string | null;
   manejaLotes: boolean;
   manejaVencimiento: boolean;
+  esPerecedero: boolean;
   codigoDeBarras: string;
   conceptoDeGastoId: string | null;
   existenciaMinima: string | number;
@@ -39,6 +40,7 @@ const ARTICULO_NUEVO: Omit<EdicionDeArticulo, 'abierta' | 'id'> = {
   unidadBaseId: null,
   manejaLotes: false,
   manejaVencimiento: false,
+  esPerecedero: false,
   codigoDeBarras: '',
   conceptoDeGastoId: null,
   existenciaMinima: '',
@@ -60,6 +62,7 @@ export function edicionDe(articulo?: Articulo): EdicionDeArticulo {
     unidadBaseId: articulo.unidadBaseId,
     manejaLotes: articulo.manejaLotes,
     manejaVencimiento: articulo.manejaVencimiento,
+    esPerecedero: articulo.esPerecedero,
     codigoDeBarras: textoDeEdicion(articulo.codigoDeBarras),
     conceptoDeGastoId: articulo.conceptoDeGastoId,
     existenciaMinima: textoDeEdicion(articulo.existenciaMinima),
@@ -78,6 +81,7 @@ export const datosDeArticulo = (edicion: EdicionDeArticulo): DatosArticulo => ({
   unidadBaseId: edicion.unidadBaseId ?? '',
   manejaLotes: edicion.manejaLotes,
   manejaVencimiento: edicion.manejaVencimiento,
+  esPerecedero: edicion.esPerecedero,
   codigoDeBarras: textoONulo(edicion.codigoDeBarras),
   conceptoDeGastoId: edicion.conceptoDeGastoId,
   existenciaMinima: textoONulo(edicion.existenciaMinima),

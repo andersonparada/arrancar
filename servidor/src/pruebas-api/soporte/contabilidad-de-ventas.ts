@@ -18,6 +18,7 @@ export type RolDeVentas =
   | 'caja_de_ventas'
   | 'iva_retenido_por_acreditar'
   | 'iva_debito_fiscal'
+  | 'iva_pendiente_de_documentar'
   | 'devoluciones_por_regularizar'
   | 'faltantes_de_caja'
   | 'sobrantes_de_caja'
@@ -36,13 +37,13 @@ const DE_INGRESOS: readonly RolDeVentas[] = ['ingresos_por_ventas', 'concepto_ba
 /** Los que solo admiten ciertos rubros. */
 const DE_CAPITAL: readonly RolDeVentas[] = ['retiros_del_propietario'];
 
-/** Empieza la contabilidad el primer día del año y enlaza cada rol pedido a una cuenta propia. */
+/** Empieza la contabilidad (el primer día del año, o en `desde`) y enlaza cada rol pedido a una cuenta propia. */
 export async function iniciarContabilidadDeVentas<Rol extends RolDeVentas>(
   cuenta: CuentaDePrueba,
   roles: ReadonlyArray<readonly [Rol, string | null]>,
+  fecha: string = primeroDeEnero(),
 ): Promise<Record<Rol, string>> {
   const { propietario } = cuenta;
-  const fecha = primeroDeEnero();
   await fijarElInicioDeLaEmpresa(cuenta, fecha);
   const inicio = await propietario.put('/api/contabilidad/inicio', {
     ...{ fecha, caso: 'desde_la_carga', mascara: '9.9.99.99' },

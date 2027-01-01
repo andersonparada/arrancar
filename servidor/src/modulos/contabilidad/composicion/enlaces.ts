@@ -21,6 +21,7 @@ import {
   ModulosActivosEnRegistro,
   NombresDeModulosEnRegistro,
 } from '../infraestructura/modulos-activos-en-registro.js';
+import { RolesEnUsoEnMediador } from '../infraestructura/roles-en-uso-en-mediador.js';
 import { ConsultasCuentasDrizzle } from '../infraestructura/persistencia/consultas-cuentas.drizzle.js';
 import { ConsultasEnlacesDrizzle } from '../infraestructura/persistencia/consultas-enlaces.drizzle.js';
 import { RepositorioCuentasDrizzle } from '../infraestructura/persistencia/repositorio-cuentas.drizzle.js';
@@ -33,6 +34,7 @@ const dependenciasDeEnlaces = () => ({
   consultas: new ConsultasEnlacesDrizzle(),
   cuentas: new RepositorioCuentasDrizzle(),
   llaves: new LlavesDeEnlaceEnMediador(),
+  rolesEnUso: new RolesEnUsoEnMediador(),
   modulosActivos: new ModulosActivosEnRegistro(),
   nombres: new NombresDeModulosEnRegistro(),
 });

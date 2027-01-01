@@ -75,6 +75,11 @@ export interface DetalleDeComision {
   devoluciones: string;
   netaPorContrato: boolean;
   ganadaEn: string | null;
+  /** Los días en que se ganó; sin ellos vale el mes. */
+  ganadaDesde?: string | null;
+  ganadaHasta?: string | null;
+  /** Los días trabajados en ese tiempo, de quien no los anota. */
+  diasTrabajados?: string | null;
   por: 'venta' | 'cobro';
 }
 

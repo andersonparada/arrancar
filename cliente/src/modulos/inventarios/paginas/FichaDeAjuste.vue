@@ -9,6 +9,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import OrigenEnVentaAnulada from '../componentes/ajustes/OrigenEnVentaAnulada.vue';
 import DiferenciasDelAjuste from '../componentes/ajustes/DiferenciasDelAjuste.vue';
 import AyudaDeCausaEquivocada from '../componentes/ajustes/AyudaDeCausaEquivocada.vue';
+import MermaDelAjuste from '../componentes/ajustes/MermaDelAjuste.vue';
 import SeccionDeFactura from '../componentes/ajustes/SeccionDeFactura.vue';
 import VentanasDelSoporte from '../componentes/ajustes/VentanasDelSoporte.vue';
 import AvisoDeTrabajando from '../componentes/compartido/AvisoDeTrabajando.vue';
@@ -32,7 +33,7 @@ import { VENTANAS_INVENTARIOS } from '../textos';
 const props = defineProps<{ ajusteId: string }>();
 const ficha = usarFichaDeAjuste(props.ajusteId);
 const { ajuste, cargando, aprobando, aprobar, rechazo, anulacion, soportes, ventanas, accionDeLinea } = ficha;
-const { aprobacionPropia } = ficha;
+const { aprobacionPropia, merma } = ficha;
 const imprimir = () => window.print();
 const volver = {
   texto: `Volver a ${VENTANAS_INVENTARIOS.ajustes.titulo}`,
@@ -83,6 +84,7 @@ const volver = {
       Ver el documento del kardex que generó este ajuste
     </RouterLink>
     <SeccionDeFactura :ajuste="ajuste" @anotar="ventanas.factura.abrir" @sin-factura="ventanas.sinFactura.abrir" />
+    <MermaDelAjuste :ajuste="ajuste" :recalculando="merma.recalculando.value" @recalcular="merma.recalcular" />
     <DiferenciasDelAjuste
       :ajuste="ajuste"
       :linea-ocupada="soportes.lineaOcupada.value"

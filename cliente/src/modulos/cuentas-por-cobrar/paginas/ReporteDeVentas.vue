@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useRoute } from 'vue-router';
 import { FileX, Printer } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -13,6 +14,7 @@ import { usarReporteDeVentas } from '../composables/reportes-de-ventas/usar-repo
 const props = defineProps<{ reporte: string }>();
 const { definicion, filtros, errores, referencias, estado, generar, elegirPeriodo, exportar } = usarReporteDeVentas(
   computed(() => props.reporte),
+  String(useRoute().query.hasta ?? ''),
 );
 const volver = { texto: 'Reportes de ventas y caja', ruta: { name: 'cuentas-por-cobrar.reportes-de-ventas' } };
 const imprimir = (): void => window.print();
@@ -36,9 +38,10 @@ const imprimir = (): void => window.print();
     </EncabezadoPagina>
 
     <FiltrosDeReporte
-      v-if="definicion.conPeriodo || referencias.campos.value.length"
+      v-if="definicion.conPeriodo || definicion.alCorte || referencias.campos.value.length"
       v-model="filtros"
       :con-periodo="definicion.conPeriodo"
+      :al-corte="definicion.alCorte"
       :campos="referencias.campos.value"
       :opciones="referencias.opciones.value"
       :errores="errores"

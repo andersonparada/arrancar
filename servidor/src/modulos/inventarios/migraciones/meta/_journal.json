@@ -327,64 +327,113 @@
     {
       "idx": 46,
       "version": "7",
-      "when": 1798752653798,
-      "tag": "0046_me_llego",
+      "when": 1798773366864,
+      "tag": "0046_inv_merma_ventas_anuladas",
       "breakpoints": true
     },
     {
       "idx": 47,
       "version": "7",
-      "when": 1798752654798,
-      "tag": "0047_me_llego_permisos",
+      "when": 1798773667506,
+      "tag": "0047_inv_merma_perecedero",
       "breakpoints": true
     },
     {
       "idx": 48,
       "version": "7",
-      "when": 1798752655798,
-      "tag": "0048_mll_b3_ligas_y_bajas",
+      "when": 1798774258058,
+      "tag": "0048_inv_merma_margenes",
       "breakpoints": true
     },
     {
       "idx": 49,
       "version": "7",
-      "when": 1798752656798,
-      "tag": "0049_mll_b3_permisos_y_funcion",
+      "when": 1798774665931,
+      "tag": "0049_inv_merma_calculos",
       "breakpoints": true
     },
     {
       "idx": 50,
       "version": "7",
-      "when": 1798752657798,
-      "tag": "0050_mll_b3_envios_repetidos",
+      "when": 1798784253762,
+      "tag": "0050_inv_merma_motivos",
       "breakpoints": true
     },
     {
       "idx": 51,
       "version": "7",
-      "when": 1798752658798,
-      "tag": "0051_mll_b4_por_facturar_al",
+      "when": 1798784255781,
+      "tag": "0051_inv_merma_auditoria_permanente",
       "breakpoints": true
     },
     {
       "idx": 52,
       "version": "7",
-      "when": 1798755339847,
-      "tag": "0052_ordc3_recibir_desde_ordenes",
+      "when": 1798789939070,
+      "tag": "0052_d2_correccion_de_peso",
       "breakpoints": true
     },
     {
       "idx": 53,
       "version": "7",
-      "when": 1798758166225,
-      "tag": "0053_ordc4_liga_de_origen",
+      "when": 1798814063403,
+      "tag": "0053_me_llego",
       "breakpoints": true
     },
     {
       "idx": 54,
       "version": "7",
-      "when": 1798768473769,
-      "tag": "0054_ordc6_recibido_para_presupuesto",
+      "when": 1798814064403,
+      "tag": "0054_me_llego_permisos",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798814065403,
+      "tag": "0055_mll_b3_ligas_y_bajas",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798814066403,
+      "tag": "0056_mll_b3_permisos_y_funcion",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1798814067403,
+      "tag": "0057_mll_b3_envios_repetidos",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798814068403,
+      "tag": "0058_mll_b4_por_facturar_al",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798814069403,
+      "tag": "0059_ordc3_recibir_desde_ordenes",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798814070403,
+      "tag": "0060_ordc4_liga_de_origen",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798814071403,
+      "tag": "0061_ordc6_recibido_para_presupuesto",
       "breakpoints": true
     }
   ]

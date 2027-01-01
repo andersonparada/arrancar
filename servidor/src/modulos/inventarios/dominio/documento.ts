@@ -21,6 +21,7 @@ export const CLASES_DE_DOCUMENTO = [
   'devolucion_de_obra',
   'entrada_por_facturar',
   'devolucion_por_facturar',
+  'correccion_de_produccion',
 ] as const;
 
 export type ClaseDeDocumento = (typeof CLASES_DE_DOCUMENTO)[number];
@@ -104,6 +105,7 @@ export const TIPO_DE_MOVIMIENTO_POR_CLASE = {
   devolucion_de_obra: 'entrada',
   entrada_por_facturar: 'entrada',
   devolucion_por_facturar: 'salida',
+  correccion_de_produccion: 'mixto',
 } as const satisfies Record<ClaseDeDocumento, 'entrada' | 'salida' | 'valor' | 'traslado' | 'mixto'>;
 
 /** Cómo se llama cada clase en los mensajes («Recepción 3»). */
@@ -126,6 +128,7 @@ export const NOMBRE_DE_CLASE: Record<ClaseDeDocumento, string> = {
   devolucion_de_obra: 'Devolución de obra',
   entrada_por_facturar: 'Me llegó',
   devolucion_por_facturar: 'Devolución sin factura',
+  correccion_de_produccion: 'Corrección de peso',
 };
 
 /**
@@ -137,6 +140,7 @@ export const CLASES_CON_ORIGEN = [
   'devolucion_de_venta',
   'salida_a_produccion',
   'entrada_de_produccion',
+  'correccion_de_produccion',
 ] as const satisfies readonly ClaseDeDocumento[];
 
 /**

@@ -25,7 +25,7 @@ const vacio = computed(() => sinDatos(props.reporte));
       v-if="vacio"
       :icono="FileSearch"
       titulo="No hay datos en este período"
-      descripcion="Pruebe con otras fechas. Solo sale lo de las bodegas que usted tiene asignadas."
+      descripcion="Entre esas fechas no hay nada que mostrar. Solo sale lo de las bodegas que usted tiene asignadas."
     />
     <template v-else>
       <TablaDelReporte v-if="reporte.filas.length" :titulo="reporte.titulo" :datos="reporte" />

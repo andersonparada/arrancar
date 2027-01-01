@@ -2,23 +2,24 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { etiquetaDe, type DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import { alertaDeNotaConCarteraApagada, avisoDeDineroLiberado } from '../../../dominio/avisos.js';
-import { CargoConMovimientos, CargoIngresadoConMovimientos, CargoRegularizado } from '../../../dominio/errores.js';
+import { CargoConMovimientos, CargoIngresadoConMovimientos } from '../../../dominio/errores.js';
 import { datosDeDocumentoDto } from '../../dto/documento-por-cobrar.dto.js';
 import type {
   FuncionesDeLaCartera,
   MovimientosDeDocumentos,
   RepositorioDeDocumentos,
-  TrasladosDeDeuda,
 } from '../../puertos/puertos-de-documentos.js';
 import type { LiberadorDelCargo } from '../../apoyo/avisos/liberador-del-cargo.js';
 import { DESTINO_PROPIO } from '../../apoyo/avisos/destino-propio.js';
+import type { DeshacerElTraslado } from '../../apoyo/documentos/deshacer-el-traslado.js';
 import { CasoDeUsoConFuncion, segunLaOperacion, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 interface Dependencias {
   guardia: GuardiaDeFunciones;
   documentos: RepositorioDeDocumentos;
   movimientos: MovimientosDeDocumentos;
-  traslados: Pick<TrasladosDeDeuda, 'sustituyeCargos'>;
+  /** Devuelve a las ventas anotadas lo que la factura les había tomado. */
+  deshacer: Pick<DeshacerElTraslado, 'ejecutar'>;
   liberador: LiberadorDelCargo;
   funciones: FuncionesDeLaCartera;
   auditoria: Auditoria;
@@ -78,9 +79,7 @@ export class AnularPorAviso extends CasoDeUsoConFuncion<AvisoDeAnulacion, void> 
   /** @returns lo que quedó libre a favor del cliente, en centavos. */
   private async anularUno(operador: Operador, documento: DocumentoPorCobrar, motivo: string): Promise<number> {
     const { documentos, movimientos, auditoria } = this.dependencias;
-    if (await this.dependencias.traslados.sustituyeCargos(documento.id)) {
-      throw new CargoRegularizado(etiquetaDe(documento));
-    }
+    await this.dependencias.deshacer.ejecutar(operador, documento);
     const liberado = await this.soltarLoCobrado(operador, documento, motivo);
     if (await movimientos.tieneMovimientosVigentes(documento)) throw errorDeMovimientos(documento);
     if (documento.clase === 'abono') await movimientos.soltarAplicacionesDelAbono(documento.id);

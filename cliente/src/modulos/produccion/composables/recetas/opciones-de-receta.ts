@@ -31,10 +31,24 @@ export function unidadesDe(
     .sort(porTexto);
 }
 
+/** Sin precio se guarda el borrador, pero no se puede poner en uso. */
+const sinPrecio = (edicion: EdicionDeReceta, porId: Map<string, ArticuloParaReceta>): string[] =>
+  edicion.productos
+    .filter((p) => p.articuloId && !p.precio)
+    .map(
+      (p) =>
+        `Falta el precio de «${porId.get(p.articuloId!)?.nombre ?? 'un producto'}»: puede guardar sin publicar, ` +
+        'pero para ponerla en uso hace falta.',
+    );
+
 /** Lo que conviene revisar antes de guardar; no impide guardar. */
-export function avisosDeReceta(edicion: EdicionDeReceta, articulos: ArticuloParaReceta[]): string[] {
+export function avisosDeReceta(edicion: EdicionDeReceta, articulos: ArticuloParaReceta[], veCostos = false): string[] {
   const porId = new Map(articulos.map((a) => [a.id, a]));
-  if (edicion.rinde === 'varios') return [];
+  if (edicion.rinde === 'varios') return veCostos ? sinPrecio(edicion, porId) : [];
+  return avisosDeUnProducto(edicion, porId);
+}
+
+function avisosDeUnProducto(edicion: EdicionDeReceta, porId: Map<string, ArticuloParaReceta>): string[] {
   const producto = porId.get(edicion.articuloId ?? '');
   const avisos: string[] = [];
   if (producto && !['producto_terminado', 'producto_en_proceso'].includes(producto.tipoDeInventario)) {

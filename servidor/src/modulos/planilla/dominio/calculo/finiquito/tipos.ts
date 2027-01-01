@@ -33,6 +33,10 @@ export interface ReciboHistorico {
   comision?: number;
   /** Lo pagado por goce de vacaciones en el recibo: está en la base ordinaria y no en la de vacaciones. */
   gozado?: number;
+  /** El sueldo y la bonificación voluntaria de la condición que pagó el recibo: lo que bajaría con un goce. */
+  sueldo?: number;
+  /** Los días pagados del recibo, con los que se reparte ese sueldo. */
+  diasPagados?: string;
 }
 
 /** Lo que ya se pagó del aguinaldo o del Bono 14 de un período, por cualquier relación de la cadena. */

@@ -104,6 +104,11 @@ export const VENTANAS_INVENTARIOS = {
     descripcion: 'Estimación al cierre de lo que los artículos valen menos de lo que costaron, y su reversión.',
   },
 
+  mermas: {
+    titulo: 'Merma normal',
+    descripcion: 'Cuánto de lo que falta al contar es merma normal, según el dictamen de un experto.',
+  },
+
   autorizacionesDelLibro: {
     titulo: 'Autorizaciones del libro',
     descripcion: 'Las autorizaciones del libro de la empresa.',

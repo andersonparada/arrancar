@@ -76,6 +76,8 @@ export interface Version extends Omit<DatosDeVersion, 'renglones' | 'manoDeObra'
   renglones: RenglonVisto[];
   productos?: ProductoDeRecetaVisto[];
   costoEsperado?: { total: string; porUnidad: string };
+  /** Materia prima y productos se pesan: lo normal es un porcentaje. */
+  sePesaTodo?: boolean;
 }
 
 export interface DatosDeReceta {

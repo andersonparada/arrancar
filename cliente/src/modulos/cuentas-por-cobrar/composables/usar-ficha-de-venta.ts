@@ -33,14 +33,19 @@ function descripcionDeLaVenta(venta: Venta): string {
 const vivaAqui = (venta: Venta | null) =>
   venta?.estado === 'vigente' && !venta.facturaElectronica && (venta.clase === 'control' || !!venta.factura);
 
-/** Con mercadería devuelta se anulan primero las devoluciones. */
+/** Con mercadería devuelta o factura ligada hay que anular eso primero. */
+const conAlgoAntes = (venta: Venta | null) => !!venta?.facturaLigada || !!Number(venta?.devuelto ?? 0);
+
 const sePuedeAnular = (venta: Venta | null) =>
-  !Number(venta?.devuelto ?? 0) && (!!venta?.facturaElectronica?.acciones.anular || vivaAqui(venta));
+  !conAlgoAntes(venta) && (!!venta?.facturaElectronica?.acciones.anular || vivaAqui(venta));
+
+/** La de la factura del día se puede devolver: la factura no cambia. Con otra factura, primero se anula. */
+const admiteDevolver = ({ facturaLigada }: Venta) => !facturaLigada || !!facturaLigada.delDia;
 
 const seOfreceDevolver = (venta: Venta): boolean =>
   venta.facturaElectronica
     ? !!venta.facturaElectronica.puedeDevolver
-    : vivaAqui(venta) && venta.entrega === 'entregada';
+    : admiteDevolver(venta) && vivaAqui(venta) && venta.entrega === 'entregada';
 
 /** De la certificada lo dice el servidor; con la nota emitida, lo que falta es terminarla. */
 function textoDeLaDevolucion(venta: Venta | null): string | null {

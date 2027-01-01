@@ -1,4 +1,0 @@
-ALTER TABLE "inventarios"."documentos" DROP CONSTRAINT "documentos_origen_segun_clase";--> statement-breakpoint
-ALTER TABLE "inventarios"."renglones_sin_precio" ADD COLUMN "exento" boolean DEFAULT false NOT NULL;--> statement-breakpoint
-ALTER TABLE "inventarios"."renglones_sin_precio" ADD COLUMN "linea_de_origen_id" uuid;--> statement-breakpoint
-ALTER TABLE "inventarios"."documentos" ADD CONSTRAINT "documentos_origen_segun_clase" CHECK ("inventarios"."documentos"."clase" in ('costo_adicional', 'rebaja_de_costo', 'ajuste', 'salida_especial', 'entrada_por_facturar') or ("inventarios"."documentos"."clase" in ('salida_por_venta', 'devolucion_de_venta', 'salida_a_produccion', 'entrada_de_produccion') or coalesce("inventarios"."documentos"."destino" = 'otro_modulo', false)) = ("inventarios"."documentos"."modulo_de_origen" is not null));

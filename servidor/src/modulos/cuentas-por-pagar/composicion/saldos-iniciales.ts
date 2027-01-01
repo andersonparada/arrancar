@@ -8,6 +8,7 @@ import { ObtenerSaldoInicial } from '../aplicacion/casos-uso/saldos-iniciales/ob
 import { rutasDeExcelDeSaldosIniciales } from '../http/saldos-iniciales.excel.rutas.js';
 import { SaldosInicialesControlador } from '../http/saldos-iniciales.controlador.js';
 import { rutasDeSaldosIniciales } from '../http/saldos-iniciales.rutas.js';
+import { ComprasDelLibro } from '../infraestructura/compras-del-libro.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { CondicionesDeProveedoresDrizzle } from '../infraestructura/persistencia/condiciones-de-proveedores.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
@@ -34,6 +35,7 @@ function dependenciasDeSaldosIniciales() {
     plazo: new PlazoPorOmisionEnConfiguracion(),
     monedas: new MonedasEnMediador(),
     tiposDeCambio: new TiposDeCambioEnElNucleo(),
+    comprasDelLibro: new ComprasDelLibro(),
   };
 }
 

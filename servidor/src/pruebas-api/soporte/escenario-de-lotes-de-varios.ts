@@ -17,6 +17,8 @@ export interface Sale {
   precio: string;
   clase?: 'subproducto';
   unidadId?: string;
+  /** La receta lo da en esta unidad de empaque; el artículo va en libras. */
+  empaque?: { unidadId: string; factor: string };
   /** Lo que cambia del artículo (lotes, vencimiento). */
   articulo?: Record<string, unknown>;
   sinIva?: boolean;
@@ -54,6 +56,17 @@ export const PESOS: Record<string, string> = {
   ...{ lomos: '45', primera: '115', segunda: '120', costilla: '60', hueso: '85', sebo: '30' },
 };
 
+/** Reemplaza las conversiones del artículo, como en su ficha. */
+export async function ponerConversiones(
+  e: EscenarioDeProduccion,
+  articuloId: string,
+  conversiones: { unidadId: string; factor: string }[],
+) {
+  const ruta = `/api/inventarios/articulos/${articuloId}/conversiones`;
+  const respuesta = await e.cuenta.propietario.put(ruta, { conversiones });
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+}
+
 export async function prepararDespiece(e: EscenarioDeProduccion, pedido: Pedido): Promise<Despiece> {
   const { salen, tanda = '480', unidadId = e.unidades.libra, normal = '95' } = pedido;
   const base = pedido.base ?? (await articulo(e, unidadId));
@@ -63,9 +76,11 @@ export async function prepararDespiece(e: EscenarioDeProduccion, pedido: Pedido)
       ...{ tipoDeInventario: 'producto_terminado' },
       ...sale.articulo,
     });
+    if (sale.empaque) await ponerConversiones(e, ids[sale.nombre]!, [sale.empaque]);
   }
   const productos = salen.map((sale) => ({
-    ...{ articuloId: ids[sale.nombre]!, unidadId: sale.unidadId ?? e.unidades.libra, clase: sale.clase ?? 'principal' },
+    ...{ articuloId: ids[sale.nombre]!, clase: sale.clase ?? 'principal' },
+    unidadId: sale.empaque?.unidadId ?? sale.unidadId ?? e.unidades.libra,
     ...{ precioDeReferencia: sale.precio, sinIva: sale.sinIva ?? true, diasDeVida: sale.diasDeVida ?? null },
   }));
   const materia = { ...renglon({ articuloId: base, cantidad: tanda, unidadId }, 'Materia prima'), esBase: true };

@@ -18,6 +18,9 @@ iva_por_rectificar;;2.1.14
 retencion_por_pagar;;2.1.11
 retenciones_de_apertura;;2.1.12
 documentos_por_asignar;;2.1.19
+efectivo_de_compras_pagadas;;1.1.01
+banco_de_compras_pagadas;;1.1.02
+compras_pagadas_por_aclarar;;2.1.31
 puente_compras_de_activos;;1.2.10
 pagos_por_aplicar;;1.1.19
 saldos_por_regularizar;;1.1.25
@@ -41,6 +44,7 @@ clientes;;1.1.03
 anticipos_de_clientes;;2.1.18
 ingresos_por_ventas;;4.1.01
 iva_debito_fiscal;;2.1.13
+iva_pendiente_de_documentar;;2.1.30
 valores_por_depositar;;1.1.01
 caja_de_ventas;;1.1.11
 banco_sin_modulo;;1.1.28

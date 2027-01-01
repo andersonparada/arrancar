@@ -12,6 +12,7 @@ import { conElPrecioAlVender, rebajaDeLinea } from './precio-al-vender.js';
 import { descuentoDeLinea, sumas } from './totales-de-lineas.js';
 import { lotesDeLasFilas, type LotesDeFila, type LotesPedidos } from './lotes-de-linea.js';
 import { repartirCombo } from './reparto-de-combo.js';
+import { importeDeVentaPorMonto } from './venta-por-monto.js';
 import { conSusOpciones, type ConOpciones } from './opciones-de-linea.js';
 import type { ClaseFiscalDeProducto, DescargaDeProducto, TipoDeProducto } from './producto.js';
 
@@ -51,6 +52,8 @@ export interface LineaPedida extends LotesPedidos, ConOpciones {
   precioUnitario?: string | null;
   /** El precio escrito al vender sin factura; pide su permiso si no es el normal. */
   precioAlVender?: string | null;
+  /** «Deme Q25»: lo que se cobra por la línea; la cantidad es la de ese monto. */
+  monto?: string | null;
 }
 
 /** Los topes de descuento de la empresa, en centésimas de punto porcentual (10 % = 1000). */
@@ -72,6 +75,8 @@ export interface LineaCalculada extends LotesDeFila, ConOpciones {
   menuId: string | null;
   cantidad: string;
   precioUnitario: string;
+  /** El importe de una venta por monto cuando cantidad por precio no lo da al centavo. */
+  importePorMonto?: string | null;
   descuento: string;
   total: string;
   /** El descuento pasa del tope que se da sin permiso. */
@@ -146,6 +151,15 @@ function lineaDe(producto: ProductoParaVender, cantidad: number, totalEnCentavos
   };
 }
 
+/** Lo que vale la línea antes del descuento: cantidad por precio o, vendida por monto, el que ese monto fija. */
+function brutoDe(producto: ProductoParaVender, pedida: LineaPedida, { maximoEnCentesimas }: TopesDeDescuento) {
+  const cantidad = cantidadEnDiezmilesimas(pedida.cantidad);
+  const [{ precioEnCentavos }, { monto, descuento }] = [producto, pedida];
+  if (!monto) return { cantidad, bruto: importeBruto(precioEnCentavos, cantidad), importePorMonto: null };
+  const venta = { monto, cantidadEnDiezmilesimas: cantidad, precioEnCentavos, descuento, maximoEnCentesimas };
+  return { cantidad, ...importeDeVentaPorMonto(venta) };
+}
+
 /** Los componentes de un combo reparten su total en proporción a lo que valen (CV-15); el residuo va al de mayor valor. */
 function componentesDelCombo(combo: ProductoParaVender, cantidad: number, totalEnCentavos: number): DatosDeLinea[] {
   const cantidades = combo.componentes.map((c) => multiplicarCantidades(c.cantidadEnDiezmilesimas, cantidad));
@@ -210,8 +224,7 @@ export class CalculoDeLineas {
     exigirVendible(delDia, this.opciones);
     const { producto, referenciaEnCentavos, pactado } = this.precioCobrado(delDia, pedida);
     if (producto.precioEnCentavos <= 0) throw new LineaSinPrecio(`«${producto.nombre}» no tiene precio.`);
-    const cantidad = cantidadEnDiezmilesimas(pedida.cantidad);
-    const bruto = importeBruto(producto.precioEnCentavos, cantidad);
+    const { cantidad, bruto, importePorMonto } = brutoDe(producto, pedida, this.opciones.topes);
     const { enCentavos, sobreElTope } = descuentoDeLinea(pedida.descuento, bruto, this.opciones.topes);
     const rebaja = rebajaDeLinea(
       { nombre: producto.nombre, referenciaEnCentavos, bruto, cantidadEnDiezmilesimas: cantidad },
@@ -220,6 +233,7 @@ export class CalculoDeLineas {
     const total = bruto - enCentavos;
     const padre = {
       ...lineaDe(producto, cantidad, total),
+      importePorMonto,
       menuId: pedida.menuId ?? null,
       descuentoEnCentavos: enCentavos,
       precioDeReferencia: referenciaEnCentavos === null ? null : deCentavos(referenciaEnCentavos),

@@ -26,17 +26,17 @@ beforeAll(async () => {
 afterEach(desmontarCampos);
 afterAll(() => (vi.unstubAllGlobals(), vi.restoreAllMocks()));
 
-function montar(datos: Partial<LineaDelCarrito>) {
+function montar(datos: Partial<LineaDelCarrito>, detalle?: { partes: []; aviso: null; unidad: string }) {
   const linea = reactive({ productoId: 'r', nombre: 'Res', precioEnCentavos: 500_000, cantidad: '1', ...datos });
   const escritos: string[] = [];
   const nodos: CampoFalso[] = [];
   const poner = (texto: string) => void (escritos.push(texto), (linea.precioEscrito = texto));
   const [campo] = montarCampo(
-    { render: () => h(PrecioDeLaFila, { linea: linea as LineaDelCarrito, onPrecio: poner }) },
+    { render: () => h(PrecioDeLaFila, { linea: linea as LineaDelCarrito, detalle, onPrecio: poner }) },
     [],
     nodos,
   );
-  Object.assign(campo!, { select: () => undefined });
+  if (campo) Object.assign(campo, { select: () => undefined });
   return { campo: campo!, escritos, texto: () => textoEnPantalla(nodos) };
 }
 
@@ -64,5 +64,17 @@ describe('el precio pactado mientras se escribe', () => {
     await teclearPocoAPoco(campo, '90');
 
     expect(escritos).toEqual([]);
+  });
+});
+
+describe('sin casilla de precio', () => {
+  const unidad = (simbolo: string) => ({ partes: [] as [], aviso: null, unidad: simbolo });
+
+  it('lo que se vende por libra lo dice; lo de pieza, «cada uno»', () => {
+    const enCombo = { esCombo: true as const };
+
+    expect(montar(enCombo, unidad('lb')).texto()).toContain('por lb');
+    expect(montar(enCombo, unidad('u')).texto()).toContain('cada uno');
+    expect(montar(enCombo).texto()).toContain('cada uno');
   });
 });

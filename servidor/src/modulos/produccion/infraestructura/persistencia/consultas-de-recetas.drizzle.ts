@@ -11,7 +11,7 @@ import { recetas } from './recetas.tablas.js';
 import { versionesDe } from './versiones.drizzle.js';
 
 interface Nombres {
-  articulos: Map<string, { codigo: string; nombre: string }>;
+  articulos: Map<string, { codigo: string; nombre: string; magnitud: string }>;
   unidades: Map<string, string>;
 }
 
@@ -20,8 +20,9 @@ async function nombresDe(versiones: Version[], productoId: string | null): Promi
   const escritos = [...ingredientes, ...versiones.flatMap((v) => v.productos)];
   const transaccion = transaccionEnCurso();
   const filas = await transaccion
-    .select({ id: articulos.id, codigo: articulos.codigo, nombre: articulos.nombre })
+    .select({ id: articulos.id, codigo: articulos.codigo, nombre: articulos.nombre, magnitud: unidades.magnitud })
     .from(articulos)
+    .innerJoin(unidades, eq(unidades.id, articulos.unidadBaseId))
     .where(inArray(articulos.id, [...(productoId ? [productoId] : []), ...escritos.map((a) => a.articuloId)]));
   const unidadIds = [...versiones.map((v) => v.unidadId), ...escritos.map((a) => a.unidadId)];
   const deUnidades = unidadIds.length
@@ -44,9 +45,11 @@ const conNombres = <T extends { articuloId: string; unidadId: string }>(escrito:
   unidadNombre: nombres.unidades.get(escrito.unidadId) ?? '',
 });
 
-function aVersionDto({ recetaId: _r, renglones, productos, ...version }: Version, nombres: Nombres): VersionDto {
+function aVersionDto(escrita: Version, nombres: Nombres): VersionDto {
+  const { recetaId: _r, renglones, productos, ...version } = escrita;
   return {
     ...version,
+    sePesaTodo: sePesaTodo(escrita, nombres),
     productos: productos.map((producto) => conNombres(producto, nombres)),
     unidadNombre: nombres.unidades.get(version.unidadId) ?? '',
     renglones: renglones.map(({ id, articulos: suyos, ...renglon }, posicion) => ({
@@ -56,6 +59,13 @@ function aVersionDto({ recetaId: _r, renglones, productos, ...version }: Version
       articulos: suyos.map((articulo) => conNombres(articulo, nombres)),
     })),
   };
+}
+
+/** La materia prima y los productos se cuentan en peso: lo normal de la versión es un porcentaje. */
+function sePesaTodo({ renglones, productos }: Version, nombres: Nombres): boolean {
+  const materia = renglones.find((renglon) => renglon.esBase)?.articulos[0];
+  const escritos = [...(materia ? [materia] : []), ...productos];
+  return escritos.every(({ articuloId }) => nombres.articulos.get(articuloId)?.magnitud === 'masa');
 }
 
 /** Con varios productos no hay un artículo: se nombran los principales. */

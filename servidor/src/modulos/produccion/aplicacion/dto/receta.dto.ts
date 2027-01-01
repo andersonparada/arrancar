@@ -65,6 +65,8 @@ export interface VersionDto {
   diasDeVida: number | null;
   preparacion: string | null;
   rendimientoNormal: string | null;
+  /** La materia prima y los productos se cuentan en peso: lo normal es un porcentaje. */
+  sePesaTodo?: boolean;
   renglones: RenglonDto[];
   /** Vacío con un solo producto. */
   productos: ProductoDeVersionDto[];

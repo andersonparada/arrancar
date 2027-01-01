@@ -1,6 +1,6 @@
 {
-  "id": "8551701c-ecb8-410d-900a-bf39690e1319",
-  "prevId": "520adb49-d1fe-4073-9a07-d3f5e5117367",
+  "id": "2715499e-22ee-45c0-b7aa-7b0f059f7646",
+  "prevId": "9e807bee-4318-4300-8e7a-2ca2f23a7ba7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -67,57 +67,57 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "accesos_a_bodegas_empresa_id_empresas_id_fk": {
           "name": "accesos_a_bodegas_empresa_id_empresas_id_fk",
           "tableFrom": "accesos_a_bodegas",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "accesos_a_bodegas_bodega_fk": {
           "name": "accesos_a_bodegas_bodega_fk",
           "tableFrom": "accesos_a_bodegas",
+          "tableTo": "bodegas",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "bodega_id",
             "empresa_id"
           ],
-          "tableTo": "bodegas",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "accesos_a_bodegas_miembro_fk": {
           "name": "accesos_a_bodegas_miembro_fk",
           "tableFrom": "accesos_a_bodegas",
+          "tableTo": "empresa_usuarios",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id",
             "usuario_id"
           ],
-          "tableTo": "empresa_usuarios",
-          "schemaTo": "core",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -241,6 +241,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "aprobado_por_el_dueno": {
+          "name": "aprobado_por_el_dueno",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "rechazado_en": {
           "name": "rechazado_en",
           "type": "timestamp with time zone",
@@ -310,13 +317,6 @@
           "primaryKey": false,
           "notNull": false,
           "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "aprobado_por_el_dueno": {
-          "name": "aprobado_por_el_dueno",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {
@@ -331,10 +331,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"ajustes\".\"conteo_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "ajustes_bodega_fecha_idx": {
           "name": "ajustes_bodega_fecha_idx",
@@ -353,9 +353,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "ajustes_estado_idx": {
           "name": "ajustes_estado_idx",
@@ -380,9 +380,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "ajustes_perdidas_por_aprobar_idx": {
           "name": "ajustes_perdidas_por_aprobar_idx",
@@ -401,77 +401,77 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"ajustes\".\"origen\" = 'produccion' and \"inventarios\".\"ajustes\".\"estado\" = 'por_aprobar'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "ajustes_empresa_id_empresas_id_fk": {
           "name": "ajustes_empresa_id_empresas_id_fk",
           "tableFrom": "ajustes",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "ajustes_bodega_fk": {
           "name": "ajustes_bodega_fk",
           "tableFrom": "ajustes",
+          "tableTo": "bodegas",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "bodega_id",
             "empresa_id"
           ],
-          "tableTo": "bodegas",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "ajustes_conteo_fk": {
           "name": "ajustes_conteo_fk",
           "tableFrom": "ajustes",
+          "tableTo": "conteos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "conteo_id",
             "empresa_id"
           ],
-          "tableTo": "conteos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "ajustes_numero_unico": {
           "name": "ajustes_numero_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "numero"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "ajustes_id_empresa_unico": {
           "name": "ajustes_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -607,57 +607,57 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "archivos_desligados_empresa_id_empresas_id_fk": {
           "name": "archivos_desligados_empresa_id_empresas_id_fk",
           "tableFrom": "archivos_desligados",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "archivos_desligados_archivo_fk": {
           "name": "archivos_desligados_archivo_fk",
           "tableFrom": "archivos_desligados",
+          "tableTo": "archivos",
+          "schemaTo": "core",
           "columnsFrom": [
             "archivo_id",
             "empresa_id"
           ],
-          "tableTo": "archivos",
-          "schemaTo": "core",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "archivos_desligados_linea_fk": {
           "name": "archivos_desligados_linea_fk",
           "tableFrom": "archivos_desligados",
+          "tableTo": "lineas_de_ajuste",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "linea_de_ajuste_id",
             "empresa_id"
           ],
-          "tableTo": "lineas_de_ajuste",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -752,6 +752,13 @@
           "notNull": true,
           "default": false
         },
+        "es_perecedero": {
+          "name": "es_perecedero",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "codigo_de_barras": {
           "name": "codigo_de_barras",
           "type": "text",
@@ -831,15 +838,15 @@
             },
             {
               "expression": "upper(\"codigo\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "articulos_nombre_unico": {
           "name": "articulos_nombre_unico",
@@ -852,15 +859,15 @@
             },
             {
               "expression": "core.nombre_normalizado(\"nombre\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "articulos_codigo_de_barras_unico": {
           "name": "articulos_codigo_de_barras_unico",
@@ -879,10 +886,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"articulos\".\"codigo_de_barras\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "articulos_empresa_activo_categoria_idx": {
           "name": "articulos_empresa_activo_categoria_idx",
@@ -907,9 +914,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "articulos_categoria_idx": {
           "name": "articulos_categoria_idx",
@@ -922,9 +929,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "articulos_unidad_base_idx": {
           "name": "articulos_unidad_base_idx",
@@ -937,9 +944,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "articulos_concepto_de_gasto_idx": {
           "name": "articulos_concepto_de_gasto_idx",
@@ -952,85 +959,85 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"articulos\".\"concepto_de_gasto_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "articulos_empresa_id_empresas_id_fk": {
           "name": "articulos_empresa_id_empresas_id_fk",
           "tableFrom": "articulos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "articulos_categoria_fk": {
           "name": "articulos_categoria_fk",
           "tableFrom": "articulos",
+          "tableTo": "categorias",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "categoria_id",
             "empresa_id"
           ],
-          "tableTo": "categorias",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "articulos_unidad_base_fk": {
           "name": "articulos_unidad_base_fk",
           "tableFrom": "articulos",
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "unidad_base_id",
             "empresa_id"
           ],
-          "tableTo": "unidades",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "articulos_concepto_de_gasto_fk": {
           "name": "articulos_concepto_de_gasto_fk",
           "tableFrom": "articulos",
+          "tableTo": "conceptos_de_gasto",
+          "schemaTo": "libro_de_compras",
           "columnsFrom": [
             "concepto_de_gasto_id",
             "empresa_id"
           ],
-          "tableTo": "conceptos_de_gasto",
-          "schemaTo": "libro_de_compras",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "articulos_id_empresa_unico": {
           "name": "articulos_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -1156,16 +1163,16 @@
         "autorizaciones_del_libro_empresa_id_empresas_id_fk": {
           "name": "autorizaciones_del_libro_empresa_id_empresas_id_fk",
           "tableFrom": "autorizaciones_del_libro",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1186,269 +1193,6 @@
         "autorizaciones_del_libro_folios": {
           "name": "autorizaciones_del_libro_folios",
           "value": "\"inventarios\".\"autorizaciones_del_libro\".\"folio_desde\" >= 1 and \"inventarios\".\"autorizaciones_del_libro\".\"folio_desde\" <= \"inventarios\".\"autorizaciones_del_libro\".\"folio_hasta\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "inventarios.cierres_de_entradas_por_facturar": {
-      "name": "cierres_de_entradas_por_facturar",
-      "schema": "inventarios",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "movimiento_id": {
-          "name": "movimiento_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cantidad": {
-          "name": "cantidad",
-          "type": "numeric(14, 4)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "monto": {
-          "name": "monto",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "clase_de_baja": {
-          "name": "clase_de_baja",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "motivo": {
-          "name": "motivo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "soporte": {
-          "name": "soporte",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fecha": {
-          "name": "fecha",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "documento_de_ajuste_id": {
-          "name": "documento_de_ajuste_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "vigente": {
-          "name": "vigente",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "deshecho_en": {
-          "name": "deshecho_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deshecho_por": {
-          "name": "deshecho_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "motivo_de_deshacer": {
-          "name": "motivo_de_deshacer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "clave_de_idempotencia": {
-          "name": "clave_de_idempotencia",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "hash_del_contenido": {
-          "name": "hash_del_contenido",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "cierres_por_facturar_movimiento_idx": {
-          "name": "cierres_por_facturar_movimiento_idx",
-          "columns": [
-            {
-              "expression": "movimiento_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "where": "\"inventarios\".\"cierres_de_entradas_por_facturar\".\"vigente\"",
-          "concurrently": false
-        },
-        "cierres_por_facturar_clave_idx": {
-          "name": "cierres_por_facturar_clave_idx",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "creado_por",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "clave_de_idempotencia",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "where": "\"inventarios\".\"cierres_de_entradas_por_facturar\".\"clave_de_idempotencia\" is not null",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {
-        "cierres_de_entradas_por_facturar_empresa_id_empresas_id_fk": {
-          "name": "cierres_de_entradas_por_facturar_empresa_id_empresas_id_fk",
-          "tableFrom": "cierres_de_entradas_por_facturar",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "cierres_por_facturar_movimiento_fk": {
-          "name": "cierres_por_facturar_movimiento_fk",
-          "tableFrom": "cierres_de_entradas_por_facturar",
-          "columnsFrom": [
-            "movimiento_id",
-            "empresa_id"
-          ],
-          "tableTo": "movimientos",
-          "schemaTo": "inventarios",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "cierres_por_facturar_ajuste_fk": {
-          "name": "cierres_por_facturar_ajuste_fk",
-          "tableFrom": "cierres_de_entradas_por_facturar",
-          "columnsFrom": [
-            "documento_de_ajuste_id",
-            "empresa_id"
-          ],
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "cierres_por_facturar_montos": {
-          "name": "cierres_por_facturar_montos",
-          "value": "\"inventarios\".\"cierres_de_entradas_por_facturar\".\"cantidad\" > 0 and \"inventarios\".\"cierres_de_entradas_por_facturar\".\"monto\" >= 0"
-        },
-        "cierres_por_facturar_clase": {
-          "name": "cierres_por_facturar_clase",
-          "value": "\"inventarios\".\"cierres_de_entradas_por_facturar\".\"clase_de_baja\" in ('bonificacion', 'regalo', 'deuda_perdonada')"
-        },
-        "cierres_por_facturar_clave_con_huella": {
-          "name": "cierres_por_facturar_clave_con_huella",
-          "value": "(\"inventarios\".\"cierres_de_entradas_por_facturar\".\"clave_de_idempotencia\" is null) = (\"inventarios\".\"cierres_de_entradas_por_facturar\".\"hash_del_contenido\" is null)"
-        },
-        "cierres_por_facturar_textos": {
-          "name": "cierres_por_facturar_textos",
-          "value": "char_length(btrim(\"inventarios\".\"cierres_de_entradas_por_facturar\".\"motivo\")) between 1 and 300 and char_length(btrim(\"inventarios\".\"cierres_de_entradas_por_facturar\".\"soporte\")) between 1 and 150"
-        },
-        "cierres_por_facturar_deshecho_completo": {
-          "name": "cierres_por_facturar_deshecho_completo",
-          "value": "(not \"inventarios\".\"cierres_de_entradas_por_facturar\".\"vigente\") = (\"inventarios\".\"cierres_de_entradas_por_facturar\".\"deshecho_en\" is not null and \"inventarios\".\"cierres_de_entradas_por_facturar\".\"deshecho_por\" is not null and \"inventarios\".\"cierres_de_entradas_por_facturar\".\"motivo_de_deshacer\" is not null)"
         }
       },
       "isRLSEnabled": false
@@ -1548,15 +1292,15 @@
             },
             {
               "expression": "core.nombre_normalizado(\"nombre\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "bodegas_localidad_idx": {
           "name": "bodegas_localidad_idx",
@@ -1569,10 +1313,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"bodegas\".\"localidad_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "bodegas_responsable_idx": {
           "name": "bodegas_responsable_idx",
@@ -1585,75 +1329,75 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"bodegas\".\"responsable_usuario_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "bodegas_empresa_id_empresas_id_fk": {
           "name": "bodegas_empresa_id_empresas_id_fk",
           "tableFrom": "bodegas",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "bodegas_responsable_usuario_id_usuarios_id_fk": {
           "name": "bodegas_responsable_usuario_id_usuarios_id_fk",
           "tableFrom": "bodegas",
+          "tableTo": "usuarios",
+          "schemaTo": "core",
           "columnsFrom": [
             "responsable_usuario_id"
           ],
-          "tableTo": "usuarios",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "bodegas_localidad_fk": {
           "name": "bodegas_localidad_fk",
           "tableFrom": "bodegas",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "bodegas_codigo_unico": {
           "name": "bodegas_codigo_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "codigo"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "bodegas_id_empresa_unico": {
           "name": "bodegas_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -1708,6 +1452,258 @@
         "bodegas_responsable_largo": {
           "name": "bodegas_responsable_largo",
           "value": "\"inventarios\".\"bodegas\".\"responsable\" is null or char_length(btrim(\"inventarios\".\"bodegas\".\"responsable\")) between 1 and 150"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "inventarios.calculos_de_merma": {
+      "name": "calculos_de_merma",
+      "schema": "inventarios",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ajuste_id": {
+          "name": "ajuste_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "articulo_id": {
+          "name": "articulo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "articulo_del_margen_id": {
+          "name": "articulo_del_margen_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "porcentaje": {
+          "name": "porcentaje",
+          "type": "numeric(6, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conteo_anterior_id": {
+          "name": "conteo_anterior_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "desde": {
+          "name": "desde",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hasta": {
+          "name": "hasta",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vendido": {
+          "name": "vendido",
+          "type": "numeric(16, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "falto": {
+          "name": "falto",
+          "type": "numeric(16, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tope": {
+          "name": "tope",
+          "type": "numeric(16, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sin_merma_por": {
+          "name": "sin_merma_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "calculos_de_merma_ajuste_idx": {
+          "name": "calculos_de_merma_ajuste_idx",
+          "columns": [
+            {
+              "expression": "ajuste_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "calculos_de_merma_margen_idx": {
+          "name": "calculos_de_merma_margen_idx",
+          "columns": [
+            {
+              "expression": "articulo_del_margen_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "calculos_de_merma_empresa_id_empresas_id_fk": {
+          "name": "calculos_de_merma_empresa_id_empresas_id_fk",
+          "tableFrom": "calculos_de_merma",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "calculos_de_merma_ajuste_fk": {
+          "name": "calculos_de_merma_ajuste_fk",
+          "tableFrom": "calculos_de_merma",
+          "tableTo": "ajustes",
+          "schemaTo": "inventarios",
+          "columnsFrom": [
+            "ajuste_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "calculos_de_merma_articulo_fk": {
+          "name": "calculos_de_merma_articulo_fk",
+          "tableFrom": "calculos_de_merma",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
+          "columnsFrom": [
+            "articulo_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "calculos_de_merma_margen_fk": {
+          "name": "calculos_de_merma_margen_fk",
+          "tableFrom": "calculos_de_merma",
+          "tableTo": "articulos_del_margen",
+          "schemaTo": "inventarios",
+          "columnsFrom": [
+            "articulo_del_margen_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "calculos_de_merma_conteo_anterior_fk": {
+          "name": "calculos_de_merma_conteo_anterior_fk",
+          "tableFrom": "calculos_de_merma",
+          "tableTo": "conteos",
+          "schemaTo": "inventarios",
+          "columnsFrom": [
+            "conteo_anterior_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "calculos_de_merma_pk": {
+          "name": "calculos_de_merma_pk",
+          "columns": [
+            "empresa_id",
+            "ajuste_id",
+            "articulo_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "calculos_de_merma_cantidades": {
+          "name": "calculos_de_merma_cantidades",
+          "value": "\"inventarios\".\"calculos_de_merma\".\"vendido\" >= 0 and \"inventarios\".\"calculos_de_merma\".\"falto\" >= 0 and \"inventarios\".\"calculos_de_merma\".\"tope\" >= 0"
+        },
+        "calculos_de_merma_sin_merma_por": {
+          "name": "calculos_de_merma_sin_merma_por",
+          "value": "\"inventarios\".\"calculos_de_merma\".\"sin_merma_por\" in ('sin_conteo_anterior', 'falta_dictamen', 'margen_vencido', 'margen_anulado', 'ajuste_pendiente', 'sin_ventas')"
         }
       },
       "isRLSEnabled": false
@@ -1837,76 +1833,76 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"capas\".\"vigente\" and \"inventarios\".\"capas\".\"cantidad_restante\" > 0",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "capas_empresa_id_empresas_id_fk": {
           "name": "capas_empresa_id_empresas_id_fk",
           "tableFrom": "capas",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "capas_articulo_fk": {
           "name": "capas_articulo_fk",
           "tableFrom": "capas",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "articulo_id",
             "empresa_id"
           ],
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "capas_entrada_fk": {
           "name": "capas_entrada_fk",
           "tableFrom": "capas",
+          "tableTo": "movimientos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "movimiento_de_entrada_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "capas_id_empresa_unico": {
           "name": "capas_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "capas_entrada_unica": {
           "name": "capas_entrada_unica",
+          "nullsNotDistinct": false,
           "columns": [
             "movimiento_de_entrada_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -1980,57 +1976,57 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "consumos_de_capas_empresa_id_empresas_id_fk": {
           "name": "consumos_de_capas_empresa_id_empresas_id_fk",
           "tableFrom": "consumos_de_capas",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "consumos_de_capas_salida_fk": {
           "name": "consumos_de_capas_salida_fk",
           "tableFrom": "consumos_de_capas",
+          "tableTo": "movimientos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "movimiento_de_salida_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "consumos_de_capas_capa_fk": {
           "name": "consumos_de_capas_capa_fk",
           "tableFrom": "consumos_de_capas",
+          "tableTo": "capas",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "capa_id",
             "empresa_id"
           ],
-          "tableTo": "capas",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -2140,15 +2136,15 @@
             },
             {
               "expression": "core.nombre_normalizado(\"nombre\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "categorias_empresa_activo_idx": {
           "name": "categorias_empresa_activo_idx",
@@ -2167,36 +2163,36 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "categorias_empresa_id_empresas_id_fk": {
           "name": "categorias_empresa_id_empresas_id_fk",
           "tableFrom": "categorias",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "categorias_id_empresa_unico": {
           "name": "categorias_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -2333,16 +2329,16 @@
         "cierres_empresa_id_empresas_id_fk": {
           "name": "cierres_empresa_id_empresas_id_fk",
           "tableFrom": "cierres",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -2538,10 +2534,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"conteos\".\"estado\" = 'en_curso'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "conteos_bodega_fecha_idx": {
           "name": "conteos_bodega_fecha_idx",
@@ -2560,9 +2556,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "conteos_estado_idx": {
           "name": "conteos_estado_idx",
@@ -2587,76 +2583,76 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "conteos_empresa_id_empresas_id_fk": {
           "name": "conteos_empresa_id_empresas_id_fk",
           "tableFrom": "conteos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "conteos_bodega_fk": {
           "name": "conteos_bodega_fk",
           "tableFrom": "conteos",
+          "tableTo": "bodegas",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "bodega_id",
             "empresa_id"
           ],
-          "tableTo": "bodegas",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "conteos_categoria_fk": {
           "name": "conteos_categoria_fk",
           "tableFrom": "conteos",
+          "tableTo": "categorias",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "categoria_id",
             "empresa_id"
           ],
-          "tableTo": "categorias",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "conteos_numero_unico": {
           "name": "conteos_numero_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "numero"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "conteos_id_empresa_unico": {
           "name": "conteos_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -2789,10 +2785,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"conversiones\".\"para_compras\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "conversiones_unidad_idx": {
           "name": "conversiones_unidad_idx",
@@ -2805,57 +2801,57 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "conversiones_empresa_id_empresas_id_fk": {
           "name": "conversiones_empresa_id_empresas_id_fk",
           "tableFrom": "conversiones",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "conversiones_articulo_fk": {
           "name": "conversiones_articulo_fk",
           "tableFrom": "conversiones",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "articulo_id",
             "empresa_id"
           ],
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "conversiones_unidad_fk": {
           "name": "conversiones_unidad_fk",
           "tableFrom": "conversiones",
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "unidad_id",
             "empresa_id"
           ],
-          "tableTo": "unidades",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -3014,10 +3010,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"descartes_de_lineas\".\"vigente\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "descartes_de_lineas_documento_idx": {
           "name": "descartes_de_lineas_documento_idx",
@@ -3030,9 +3026,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "descartes_de_lineas_linea_fecha_idx": {
           "name": "descartes_de_lineas_linea_fecha_idx",
@@ -3051,9 +3047,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "descartes_de_lineas_recientes_idx": {
           "name": "descartes_de_lineas_recientes_idx",
@@ -3078,44 +3074,44 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"descartes_de_lineas\".\"vigente\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "descartes_de_lineas_empresa_id_empresas_id_fk": {
           "name": "descartes_de_lineas_empresa_id_empresas_id_fk",
           "tableFrom": "descartes_de_lineas",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "descartes_de_lineas_linea_fk": {
           "name": "descartes_de_lineas_linea_fk",
           "tableFrom": "descartes_de_lineas",
+          "tableTo": "lineas_de_documento",
+          "schemaTo": "libro_de_compras",
           "columnsFrom": [
             "linea_de_documento_id",
             "documento_de_compra_id",
             "empresa_id"
           ],
-          "tableTo": "lineas_de_documento",
-          "schemaTo": "libro_de_compras",
           "columnsTo": [
             "id",
             "documento_id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3289,52 +3285,52 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "deterioros_empresa_id_empresas_id_fk": {
           "name": "deterioros_empresa_id_empresas_id_fk",
           "tableFrom": "deterioros",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "deterioros_articulo_fk": {
           "name": "deterioros_articulo_fk",
           "tableFrom": "deterioros",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "articulo_id",
             "empresa_id"
           ],
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "deterioros_numero_unico": {
           "name": "deterioros_numero_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "numero"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -3551,42 +3547,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "proveedor_id": {
-          "name": "proveedor_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cuenta_id": {
-          "name": "cuenta_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "numero_de_vale": {
-          "name": "numero_de_vale",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "archivo_del_vale_id": {
-          "name": "archivo_del_vale_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "clave_de_idempotencia": {
-          "name": "clave_de_idempotencia",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "hash_del_contenido": {
-          "name": "hash_del_contenido",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "observaciones": {
           "name": "observaciones",
           "type": "text",
@@ -3671,9 +3631,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "documentos_bodega_fecha_idx": {
           "name": "documentos_bodega_fecha_idx",
@@ -3692,9 +3652,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "documentos_compra_idx": {
           "name": "documentos_compra_idx",
@@ -3707,10 +3667,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"documentos\".\"documento_de_compra_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "documentos_concepto_idx": {
           "name": "documentos_concepto_idx",
@@ -3723,10 +3683,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"documentos\".\"concepto_de_gasto_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "documentos_localidad_idx": {
           "name": "documentos_localidad_idx",
@@ -3739,10 +3699,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"documentos\".\"localidad_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "documentos_departamento_idx": {
           "name": "documentos_departamento_idx",
@@ -3755,10 +3715,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"documentos\".\"departamento_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "documentos_relacionado_idx": {
           "name": "documentos_relacionado_idx",
@@ -3771,10 +3731,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"documentos\".\"documento_relacionado_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "documentos_bodega_destino_idx": {
           "name": "documentos_bodega_destino_idx",
@@ -3787,10 +3747,32 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"documentos\".\"bodega_de_destino_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documentos_ventas_anuladas_idx": {
+          "name": "documentos_ventas_anuladas_idx",
+          "columns": [
+            {
+              "expression": "bodega_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "anulado_en",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"inventarios\".\"documentos\".\"estado\" = 'anulado' and \"inventarios\".\"documentos\".\"clase\" in ('salida_por_venta', 'devolucion_de_venta')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "documentos_ajuste_unico": {
           "name": "documentos_ajuste_unico",
@@ -3803,10 +3785,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"documentos\".\"ajuste_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "documentos_recepcion_de_traslado_unica": {
           "name": "documentos_recepcion_de_traslado_unica",
@@ -3819,10 +3801,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"documentos\".\"clase\" = 'entrada_de_traslado' and \"inventarios\".\"documentos\".\"estado\" = 'vigente'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "documentos_origen_unico": {
           "name": "documentos_origen_unico",
@@ -3853,10 +3835,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"documentos\".\"modulo_de_origen\" is not null and \"inventarios\".\"documentos\".\"estado\" = 'vigente'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "documentos_reclasificacion_unica": {
           "name": "documentos_reclasificacion_unica",
@@ -3881,10 +3863,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"documentos\".\"clase\" in ('ajuste', 'salida_especial') and \"inventarios\".\"documentos\".\"modulo_de_origen\" is not null and \"inventarios\".\"documentos\".\"estado\" = 'vigente'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "documentos_saldo_inicial_por_bodega_unico": {
           "name": "documentos_saldo_inicial_por_bodega_unico",
@@ -3903,290 +3885,174 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"documentos\".\"clase\" = 'saldo_inicial' and \"inventarios\".\"documentos\".\"estado\" = 'vigente'",
-          "concurrently": false
-        },
-        "documentos_vale_unico": {
-          "name": "documentos_vale_unico",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "proveedor_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"numero_de_vale\")",
-              "isExpression": true,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "where": "\"inventarios\".\"documentos\".\"numero_de_vale\" is not null and \"inventarios\".\"documentos\".\"estado\" = 'vigente'",
-          "concurrently": false
-        },
-        "documentos_clave_unica": {
-          "name": "documentos_clave_unica",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "creado_por",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "clave_de_idempotencia",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "with": {},
-          "method": "btree",
-          "where": "\"inventarios\".\"documentos\".\"clave_de_idempotencia\" is not null",
-          "concurrently": false
-        },
-        "documentos_por_facturar_idx": {
-          "name": "documentos_por_facturar_idx",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "proveedor_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "fecha",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "where": "\"inventarios\".\"documentos\".\"clase\" = 'entrada_por_facturar' and \"inventarios\".\"documentos\".\"estado\" = 'vigente'",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "documentos_empresa_id_empresas_id_fk": {
           "name": "documentos_empresa_id_empresas_id_fk",
           "tableFrom": "documentos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "documentos_relacionado_fk": {
           "name": "documentos_relacionado_fk",
           "tableFrom": "documentos",
+          "tableTo": "documentos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "documento_relacionado_id",
             "empresa_id"
           ],
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "documentos_bodega_fk": {
           "name": "documentos_bodega_fk",
           "tableFrom": "documentos",
+          "tableTo": "bodegas",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "bodega_id",
             "empresa_id"
           ],
-          "tableTo": "bodegas",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "documentos_bodega_destino_fk": {
           "name": "documentos_bodega_destino_fk",
           "tableFrom": "documentos",
+          "tableTo": "bodegas",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "bodega_de_destino_id",
             "empresa_id"
           ],
-          "tableTo": "bodegas",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "documentos_ajuste_fk": {
           "name": "documentos_ajuste_fk",
           "tableFrom": "documentos",
+          "tableTo": "ajustes",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "ajuste_id",
             "empresa_id"
           ],
-          "tableTo": "ajustes",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "documentos_compra_fk": {
           "name": "documentos_compra_fk",
           "tableFrom": "documentos",
+          "tableTo": "documentos",
+          "schemaTo": "libro_de_compras",
           "columnsFrom": [
             "documento_de_compra_id",
             "empresa_id"
           ],
-          "tableTo": "documentos",
-          "schemaTo": "libro_de_compras",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "documentos_concepto_fk": {
           "name": "documentos_concepto_fk",
           "tableFrom": "documentos",
+          "tableTo": "conceptos_de_gasto",
+          "schemaTo": "libro_de_compras",
           "columnsFrom": [
             "concepto_de_gasto_id",
             "empresa_id"
           ],
-          "tableTo": "conceptos_de_gasto",
-          "schemaTo": "libro_de_compras",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "documentos_localidad_fk": {
           "name": "documentos_localidad_fk",
           "tableFrom": "documentos",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "documentos_departamento_fk": {
           "name": "documentos_departamento_fk",
           "tableFrom": "documentos",
+          "tableTo": "departamentos",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "departamento_id",
             "empresa_id"
           ],
-          "tableTo": "departamentos",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "documentos_proveedor_fk": {
-          "name": "documentos_proveedor_fk",
-          "tableFrom": "documentos",
-          "columnsFrom": [
-            "proveedor_id",
-            "cuenta_id"
-          ],
-          "tableTo": "proveedores",
-          "schemaTo": "terceros",
-          "columnsTo": [
-            "id",
-            "cuenta_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "documentos_foto_del_vale_fk": {
-          "name": "documentos_foto_del_vale_fk",
-          "tableFrom": "documentos",
-          "columnsFrom": [
-            "archivo_del_vale_id",
-            "empresa_id"
-          ],
-          "tableTo": "archivos",
-          "schemaTo": "core",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "documentos_numero_unico": {
           "name": "documentos_numero_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "clase",
             "numero"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "documentos_id_empresa_unico": {
           "name": "documentos_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -4214,7 +4080,7 @@
       "checkConstraints": {
         "documentos_clase_valida": {
           "name": "documentos_clase_valida",
-          "value": "\"inventarios\".\"documentos\".\"clase\" in ('saldo_inicial', 'entrada_manual', 'salida_por_consumo', 'recepcion_de_compra', 'devolucion_a_proveedor', 'rebaja_de_costo', 'costo_adicional', 'salida_de_traslado', 'entrada_de_traslado', 'salida_especial', 'ajuste', 'salida_por_venta', 'devolucion_de_venta', 'salida_a_produccion', 'entrada_de_produccion', 'devolucion_de_obra', 'entrada_por_facturar', 'devolucion_por_facturar')"
+          "value": "\"inventarios\".\"documentos\".\"clase\" in ('saldo_inicial', 'entrada_manual', 'salida_por_consumo', 'recepcion_de_compra', 'devolucion_a_proveedor', 'rebaja_de_costo', 'costo_adicional', 'salida_de_traslado', 'entrada_de_traslado', 'salida_especial', 'ajuste', 'salida_por_venta', 'devolucion_de_venta', 'salida_a_produccion', 'entrada_de_produccion', 'devolucion_de_obra', 'correccion_de_produccion')"
         },
         "documentos_numero_positivo": {
           "name": "documentos_numero_positivo",
@@ -4314,7 +4180,7 @@
         },
         "documentos_origen_segun_clase": {
           "name": "documentos_origen_segun_clase",
-          "value": "\"inventarios\".\"documentos\".\"clase\" in ('costo_adicional', 'rebaja_de_costo', 'ajuste', 'salida_especial', 'entrada_por_facturar') or (\"inventarios\".\"documentos\".\"clase\" in ('salida_por_venta', 'devolucion_de_venta', 'salida_a_produccion', 'entrada_de_produccion') or coalesce(\"inventarios\".\"documentos\".\"destino\" = 'otro_modulo', false)) = (\"inventarios\".\"documentos\".\"modulo_de_origen\" is not null)"
+          "value": "\"inventarios\".\"documentos\".\"clase\" in ('costo_adicional', 'rebaja_de_costo', 'ajuste', 'salida_especial') or (\"inventarios\".\"documentos\".\"clase\" in ('salida_por_venta', 'devolucion_de_venta', 'salida_a_produccion', 'entrada_de_produccion', 'correccion_de_produccion') or coalesce(\"inventarios\".\"documentos\".\"destino\" = 'otro_modulo', false)) = (\"inventarios\".\"documentos\".\"modulo_de_origen\" is not null)"
         },
         "documentos_reclasificacion_ligada": {
           "name": "documentos_reclasificacion_ligada",
@@ -4351,30 +4217,6 @@
         "documentos_devolucion_de_obra_ligada": {
           "name": "documentos_devolucion_de_obra_ligada",
           "value": "\"inventarios\".\"documentos\".\"clase\" <> 'devolucion_de_obra' or \"inventarios\".\"documentos\".\"documento_relacionado_id\" is not null"
-        },
-        "documentos_proveedor_segun_clase": {
-          "name": "documentos_proveedor_segun_clase",
-          "value": "(\"inventarios\".\"documentos\".\"clase\" in ('entrada_por_facturar', 'devolucion_por_facturar')) = (\"inventarios\".\"documentos\".\"proveedor_id\" is not null)"
-        },
-        "documentos_proveedor_completo": {
-          "name": "documentos_proveedor_completo",
-          "value": "(\"inventarios\".\"documentos\".\"proveedor_id\" is null) = (\"inventarios\".\"documentos\".\"cuenta_id\" is null)"
-        },
-        "documentos_vale_solo_en_entrada": {
-          "name": "documentos_vale_solo_en_entrada",
-          "value": "(\"inventarios\".\"documentos\".\"numero_de_vale\" is null and \"inventarios\".\"documentos\".\"archivo_del_vale_id\" is null) or \"inventarios\".\"documentos\".\"clase\" = 'entrada_por_facturar'"
-        },
-        "documentos_vale_largo": {
-          "name": "documentos_vale_largo",
-          "value": "\"inventarios\".\"documentos\".\"numero_de_vale\" is null or char_length(btrim(\"inventarios\".\"documentos\".\"numero_de_vale\")) between 1 and 60"
-        },
-        "documentos_devolucion_sin_factura_con_entrada": {
-          "name": "documentos_devolucion_sin_factura_con_entrada",
-          "value": "\"inventarios\".\"documentos\".\"clase\" <> 'devolucion_por_facturar' or \"inventarios\".\"documentos\".\"documento_relacionado_id\" is not null"
-        },
-        "documentos_clave_con_huella": {
-          "name": "documentos_clave_con_huella",
-          "value": "(\"inventarios\".\"documentos\".\"clave_de_idempotencia\" is null) = (\"inventarios\".\"documentos\".\"hash_del_contenido\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -4511,10 +4353,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"existencias_al_cierre\".\"vigente\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "existencias_al_cierre_periodo_idx": {
           "name": "existencias_al_cierre_periodo_idx",
@@ -4533,10 +4375,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"existencias_al_cierre\".\"vigente\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "existencias_al_cierre_bodega_idx": {
           "name": "existencias_al_cierre_bodega_idx",
@@ -4549,9 +4391,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "existencias_al_cierre_articulo_idx": {
           "name": "existencias_al_cierre_articulo_idx",
@@ -4564,73 +4406,73 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "existencias_al_cierre_empresa_id_empresas_id_fk": {
           "name": "existencias_al_cierre_empresa_id_empresas_id_fk",
           "tableFrom": "existencias_al_cierre",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "existencias_al_cierre_cierre_fk": {
           "name": "existencias_al_cierre_cierre_fk",
           "tableFrom": "existencias_al_cierre",
+          "tableTo": "cierres",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "empresa_id",
             "periodo"
           ],
-          "tableTo": "cierres",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "empresa_id",
             "periodo"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "existencias_al_cierre_articulo_fk": {
           "name": "existencias_al_cierre_articulo_fk",
           "tableFrom": "existencias_al_cierre",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "articulo_id",
             "empresa_id"
           ],
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "existencias_al_cierre_bodega_fk": {
           "name": "existencias_al_cierre_bodega_fk",
           "tableFrom": "existencias_al_cierre",
+          "tableTo": "bodegas",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "bodega_id",
             "empresa_id"
           ],
-          "tableTo": "bodegas",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4751,10 +4593,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"existencias\".\"cantidad\" > 0",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "existencias_bodega_idx": {
           "name": "existencias_bodega_idx",
@@ -4767,9 +4609,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "existencias_lote_idx": {
           "name": "existencias_lote_idx",
@@ -4782,74 +4624,74 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"existencias\".\"lote_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "existencias_empresa_id_empresas_id_fk": {
           "name": "existencias_empresa_id_empresas_id_fk",
           "tableFrom": "existencias",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "existencias_bodega_fk": {
           "name": "existencias_bodega_fk",
           "tableFrom": "existencias",
+          "tableTo": "bodegas",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "bodega_id",
             "empresa_id"
           ],
-          "tableTo": "bodegas",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "existencias_articulo_fk": {
           "name": "existencias_articulo_fk",
           "tableFrom": "existencias",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "articulo_id",
             "empresa_id"
           ],
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "existencias_lote_fk": {
           "name": "existencias_lote_fk",
           "tableFrom": "existencias",
+          "tableTo": "lotes",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "lote_id",
             "empresa_id"
           ],
-          "tableTo": "lotes",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -4894,505 +4736,6 @@
         "existencias_clave_del_lote": {
           "name": "existencias_clave_del_lote",
           "value": "\"inventarios\".\"existencias\".\"lote_clave\" = coalesce(\"inventarios\".\"existencias\".\"lote_id\", '00000000-0000-0000-0000-000000000000'::uuid)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "inventarios.facturas_de_entradas": {
-      "name": "facturas_de_entradas",
-      "schema": "inventarios",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "documento_de_compra_id": {
-          "name": "documento_de_compra_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fecha": {
-          "name": "fecha",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "estado": {
-          "name": "estado",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'vigente'"
-        },
-        "motivo_de_la_diferencia": {
-          "name": "motivo_de_la_diferencia",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "anulado_en": {
-          "name": "anulado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "anulado_por": {
-          "name": "anulado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "motivo_de_anulacion": {
-          "name": "motivo_de_anulacion",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "clave_de_idempotencia": {
-          "name": "clave_de_idempotencia",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "hash_del_contenido": {
-          "name": "hash_del_contenido",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ajuste_en_bodega": {
-          "name": "ajuste_en_bodega",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'0'"
-        },
-        "ajuste_ya_salido": {
-          "name": "ajuste_ya_salido",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'0'"
-        },
-        "modulo_de_origen": {
-          "name": "modulo_de_origen",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "facturas_de_entradas_clave_unica": {
-          "name": "facturas_de_entradas_clave_unica",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "creado_por",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "clave_de_idempotencia",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "with": {},
-          "method": "btree",
-          "where": "\"inventarios\".\"facturas_de_entradas\".\"clave_de_idempotencia\" is not null",
-          "concurrently": false
-        },
-        "facturas_de_entradas_compra_idx": {
-          "name": "facturas_de_entradas_compra_idx",
-          "columns": [
-            {
-              "expression": "documento_de_compra_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {
-        "facturas_de_entradas_empresa_id_empresas_id_fk": {
-          "name": "facturas_de_entradas_empresa_id_empresas_id_fk",
-          "tableFrom": "facturas_de_entradas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "facturas_de_entradas_compra_fk": {
-          "name": "facturas_de_entradas_compra_fk",
-          "tableFrom": "facturas_de_entradas",
-          "columnsFrom": [
-            "documento_de_compra_id",
-            "empresa_id"
-          ],
-          "tableTo": "documentos",
-          "schemaTo": "libro_de_compras",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "facturas_de_entradas_id_empresa_unico": {
-          "name": "facturas_de_entradas_id_empresa_unico",
-          "columns": [
-            "id",
-            "empresa_id"
-          ],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "facturas_de_entradas_clave_con_huella": {
-          "name": "facturas_de_entradas_clave_con_huella",
-          "value": "(\"inventarios\".\"facturas_de_entradas\".\"clave_de_idempotencia\" is null) = (\"inventarios\".\"facturas_de_entradas\".\"hash_del_contenido\" is null)"
-        },
-        "facturas_de_entradas_estado": {
-          "name": "facturas_de_entradas_estado",
-          "value": "\"inventarios\".\"facturas_de_entradas\".\"estado\" in ('vigente', 'anulado')"
-        },
-        "facturas_de_entradas_anulacion_completa": {
-          "name": "facturas_de_entradas_anulacion_completa",
-          "value": "(\"inventarios\".\"facturas_de_entradas\".\"estado\" = 'anulado') = (\"inventarios\".\"facturas_de_entradas\".\"anulado_en\" is not null and \"inventarios\".\"facturas_de_entradas\".\"anulado_por\" is not null and \"inventarios\".\"facturas_de_entradas\".\"motivo_de_anulacion\" is not null)"
-        },
-        "facturas_de_entradas_motivos_largo": {
-          "name": "facturas_de_entradas_motivos_largo",
-          "value": "coalesce(char_length(\"inventarios\".\"facturas_de_entradas\".\"motivo_de_anulacion\"), 1) between 1 and 300 and coalesce(char_length(\"inventarios\".\"facturas_de_entradas\".\"motivo_de_la_diferencia\"), 1) between 1 and 300"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "inventarios.renglones_de_facturas_de_entradas": {
-      "name": "renglones_de_facturas_de_entradas",
-      "schema": "inventarios",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "factura_de_entrada_id": {
-          "name": "factura_de_entrada_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "movimiento_id": {
-          "name": "movimiento_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "linea_de_documento_id": {
-          "name": "linea_de_documento_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "documento_de_compra_id": {
-          "name": "documento_de_compra_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cantidad": {
-          "name": "cantidad",
-          "type": "numeric(14, 4)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "costo_recibido": {
-          "name": "costo_recibido",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "costo_facturado": {
-          "name": "costo_facturado",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "documento_de_ajuste_id": {
-          "name": "documento_de_ajuste_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "vigente": {
-          "name": "vigente",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "renglones_de_facturas_cabecera_idx": {
-          "name": "renglones_de_facturas_cabecera_idx",
-          "columns": [
-            {
-              "expression": "factura_de_entrada_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        },
-        "renglones_de_facturas_movimiento_idx": {
-          "name": "renglones_de_facturas_movimiento_idx",
-          "columns": [
-            {
-              "expression": "movimiento_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "where": "\"inventarios\".\"renglones_de_facturas_de_entradas\".\"vigente\"",
-          "concurrently": false
-        },
-        "renglones_de_facturas_linea_idx": {
-          "name": "renglones_de_facturas_linea_idx",
-          "columns": [
-            {
-              "expression": "linea_de_documento_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "where": "\"inventarios\".\"renglones_de_facturas_de_entradas\".\"vigente\"",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {
-        "renglones_de_facturas_de_entradas_empresa_id_empresas_id_fk": {
-          "name": "renglones_de_facturas_de_entradas_empresa_id_empresas_id_fk",
-          "tableFrom": "renglones_de_facturas_de_entradas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "renglones_de_facturas_cabecera_fk": {
-          "name": "renglones_de_facturas_cabecera_fk",
-          "tableFrom": "renglones_de_facturas_de_entradas",
-          "columnsFrom": [
-            "factura_de_entrada_id",
-            "empresa_id"
-          ],
-          "tableTo": "facturas_de_entradas",
-          "schemaTo": "inventarios",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "renglones_de_facturas_movimiento_fk": {
-          "name": "renglones_de_facturas_movimiento_fk",
-          "tableFrom": "renglones_de_facturas_de_entradas",
-          "columnsFrom": [
-            "movimiento_id",
-            "empresa_id"
-          ],
-          "tableTo": "movimientos",
-          "schemaTo": "inventarios",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "renglones_de_facturas_linea_fk": {
-          "name": "renglones_de_facturas_linea_fk",
-          "tableFrom": "renglones_de_facturas_de_entradas",
-          "columnsFrom": [
-            "linea_de_documento_id",
-            "documento_de_compra_id",
-            "empresa_id"
-          ],
-          "tableTo": "lineas_de_documento",
-          "schemaTo": "libro_de_compras",
-          "columnsTo": [
-            "id",
-            "documento_id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "renglones_de_facturas_ajuste_fk": {
-          "name": "renglones_de_facturas_ajuste_fk",
-          "tableFrom": "renglones_de_facturas_de_entradas",
-          "columnsFrom": [
-            "documento_de_ajuste_id",
-            "empresa_id"
-          ],
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "renglones_de_facturas_montos": {
-          "name": "renglones_de_facturas_montos",
-          "value": "\"inventarios\".\"renglones_de_facturas_de_entradas\".\"cantidad\" > 0 and \"inventarios\".\"renglones_de_facturas_de_entradas\".\"costo_recibido\" >= 0 and \"inventarios\".\"renglones_de_facturas_de_entradas\".\"costo_facturado\" >= 0"
-        },
-        "renglones_de_facturas_ajuste_solo_si_cambia": {
-          "name": "renglones_de_facturas_ajuste_solo_si_cambia",
-          "value": "(\"inventarios\".\"renglones_de_facturas_de_entradas\".\"costo_recibido\" = \"inventarios\".\"renglones_de_facturas_de_entradas\".\"costo_facturado\") = (\"inventarios\".\"renglones_de_facturas_de_entradas\".\"documento_de_ajuste_id\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -5565,6 +4908,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "iva_por_confirmar": {
+          "name": "iva_por_confirmar",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "creado_en": {
           "name": "creado_en",
           "type": "timestamp with time zone",
@@ -5606,9 +4956,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "lineas_de_ajuste_lote_idx": {
           "name": "lineas_de_ajuste_lote_idx",
@@ -5621,10 +4971,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"lineas_de_ajuste\".\"lote_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "lineas_de_ajuste_origen_idx": {
           "name": "lineas_de_ajuste_origen_idx",
@@ -5637,10 +4987,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"lineas_de_ajuste\".\"movimiento_de_origen_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "lineas_de_ajuste_movimiento_unico": {
           "name": "lineas_de_ajuste_movimiento_unico",
@@ -5653,10 +5003,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"lineas_de_ajuste\".\"movimiento_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "lineas_de_ajuste_soporte_unico": {
           "name": "lineas_de_ajuste_soporte_unico",
@@ -5669,10 +5019,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"lineas_de_ajuste\".\"soporte_archivo_id\" is not null and \"inventarios\".\"lineas_de_ajuste\".\"con_soporte\" is not true",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "lineas_de_ajuste_soporte_idx": {
           "name": "lineas_de_ajuste_soporte_idx",
@@ -5685,10 +5035,32 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"lineas_de_ajuste\".\"soporte_archivo_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lineas_de_ajuste_iva_por_confirmar_idx": {
+          "name": "lineas_de_ajuste_iva_por_confirmar_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ajuste_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"inventarios\".\"lineas_de_ajuste\".\"iva_por_confirmar\" and \"inventarios\".\"lineas_de_ajuste\".\"con_soporte\" is not true",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "lineas_de_ajuste_por_facturar_idx": {
           "name": "lineas_de_ajuste_por_facturar_idx",
@@ -5707,141 +5079,141 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"lineas_de_ajuste\".\"requiere_factura\" and (\"inventarios\".\"lineas_de_ajuste\".\"factura_resolucion\" is null or \"inventarios\".\"lineas_de_ajuste\".\"sin_factura_por\" = 'sin_costo')",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "lineas_de_ajuste_empresa_id_empresas_id_fk": {
           "name": "lineas_de_ajuste_empresa_id_empresas_id_fk",
           "tableFrom": "lineas_de_ajuste",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "lineas_de_ajuste_ajuste_fk": {
           "name": "lineas_de_ajuste_ajuste_fk",
           "tableFrom": "lineas_de_ajuste",
+          "tableTo": "ajustes",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "ajuste_id",
             "empresa_id"
           ],
-          "tableTo": "ajustes",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lineas_de_ajuste_articulo_fk": {
           "name": "lineas_de_ajuste_articulo_fk",
           "tableFrom": "lineas_de_ajuste",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "articulo_id",
             "empresa_id"
           ],
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lineas_de_ajuste_lote_fk": {
           "name": "lineas_de_ajuste_lote_fk",
           "tableFrom": "lineas_de_ajuste",
+          "tableTo": "lotes",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "lote_id",
             "empresa_id"
           ],
-          "tableTo": "lotes",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lineas_de_ajuste_origen_fk": {
           "name": "lineas_de_ajuste_origen_fk",
           "tableFrom": "lineas_de_ajuste",
+          "tableTo": "movimientos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "movimiento_de_origen_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lineas_de_ajuste_movimiento_fk": {
           "name": "lineas_de_ajuste_movimiento_fk",
           "tableFrom": "lineas_de_ajuste",
+          "tableTo": "movimientos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "movimiento_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lineas_de_ajuste_soporte_fk": {
           "name": "lineas_de_ajuste_soporte_fk",
           "tableFrom": "lineas_de_ajuste",
+          "tableTo": "archivos",
+          "schemaTo": "core",
           "columnsFrom": [
             "soporte_archivo_id",
             "empresa_id"
           ],
-          "tableTo": "archivos",
-          "schemaTo": "core",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "lineas_de_ajuste_orden_unico": {
           "name": "lineas_de_ajuste_orden_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "ajuste_id",
             "orden"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "lineas_de_ajuste_id_empresa_unico": {
           "name": "lineas_de_ajuste_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -5867,7 +5239,7 @@
         },
         "lineas_de_ajuste_causa": {
           "name": "lineas_de_ajuste_causa",
-          "value": "\"inventarios\".\"lineas_de_ajuste\".\"causa\" in ('perecedero_o_vencimiento', 'caso_fortuito', 'robo_o_hurto', 'sin_causa_exceptuada', 'sobrante', 'error_de_registro')"
+          "value": "\"inventarios\".\"lineas_de_ajuste\".\"causa\" in ('perecedero_o_vencimiento', 'caso_fortuito', 'robo_o_hurto', 'sin_causa_exceptuada', 'sobrante', 'error_de_registro', 'merma_normal')"
         },
         "lineas_de_ajuste_signo_segun_causa": {
           "name": "lineas_de_ajuste_signo_segun_causa",
@@ -5948,6 +5320,10 @@
         "lineas_de_ajuste_motivo_sin_factura_largo": {
           "name": "lineas_de_ajuste_motivo_sin_factura_largo",
           "value": "\"inventarios\".\"lineas_de_ajuste\".\"motivo_sin_factura\" is null or char_length(btrim(\"inventarios\".\"lineas_de_ajuste\".\"motivo_sin_factura\")) between 1 and 300"
+        },
+        "lineas_de_ajuste_iva_por_confirmar_solo_merma": {
+          "name": "lineas_de_ajuste_iva_por_confirmar_solo_merma",
+          "value": "not \"inventarios\".\"lineas_de_ajuste\".\"iva_por_confirmar\" or (\"inventarios\".\"lineas_de_ajuste\".\"causa\" = 'merma_normal' and not \"inventarios\".\"lineas_de_ajuste\".\"requiere_factura\")"
         }
       },
       "isRLSEnabled": false
@@ -6071,10 +5447,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"lineas_de_conteo\".\"contado\" is null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "lineas_de_conteo_articulo_idx": {
           "name": "lineas_de_conteo_articulo_idx",
@@ -6087,73 +5463,73 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "lineas_de_conteo_empresa_id_empresas_id_fk": {
           "name": "lineas_de_conteo_empresa_id_empresas_id_fk",
           "tableFrom": "lineas_de_conteo",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "lineas_de_conteo_conteo_fk": {
           "name": "lineas_de_conteo_conteo_fk",
           "tableFrom": "lineas_de_conteo",
+          "tableTo": "conteos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "conteo_id",
             "empresa_id"
           ],
-          "tableTo": "conteos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lineas_de_conteo_articulo_fk": {
           "name": "lineas_de_conteo_articulo_fk",
           "tableFrom": "lineas_de_conteo",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "articulo_id",
             "empresa_id"
           ],
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lineas_de_conteo_lote_fk": {
           "name": "lineas_de_conteo_lote_fk",
           "tableFrom": "lineas_de_conteo",
+          "tableTo": "lotes",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "lote_id",
             "empresa_id"
           ],
-          "tableTo": "lotes",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -6296,15 +5672,15 @@
             },
             {
               "expression": "upper(\"codigo\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "lotes_por_vencer_idx": {
           "name": "lotes_por_vencer_idx",
@@ -6323,53 +5699,53 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"lotes\".\"fecha_de_vencimiento\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "lotes_empresa_id_empresas_id_fk": {
           "name": "lotes_empresa_id_empresas_id_fk",
           "tableFrom": "lotes",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "lotes_articulo_fk": {
           "name": "lotes_articulo_fk",
           "tableFrom": "lotes",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "articulo_id",
             "empresa_id"
           ],
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "lotes_id_empresa_unico": {
           "name": "lotes_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -6392,6 +5768,498 @@
         "lotes_observaciones_largo": {
           "name": "lotes_observaciones_largo",
           "value": "char_length(\"inventarios\".\"lotes\".\"observaciones\") between 1 and 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "inventarios.articulos_del_margen": {
+      "name": "articulos_del_margen",
+      "schema": "inventarios",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "margen_id": {
+          "name": "margen_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "articulo_id": {
+          "name": "articulo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bodega_id": {
+          "name": "bodega_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "porcentaje": {
+          "name": "porcentaje",
+          "type": "numeric(6, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversion": {
+          "name": "conversion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "articulos_del_margen_articulo_idx": {
+          "name": "articulos_del_margen_articulo_idx",
+          "columns": [
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "articulos_del_margen_bodega_idx": {
+          "name": "articulos_del_margen_bodega_idx",
+          "columns": [
+            {
+              "expression": "bodega_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"inventarios\".\"articulos_del_margen\".\"bodega_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "articulos_del_margen_empresa_id_empresas_id_fk": {
+          "name": "articulos_del_margen_empresa_id_empresas_id_fk",
+          "tableFrom": "articulos_del_margen",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "articulos_del_margen_margen_fk": {
+          "name": "articulos_del_margen_margen_fk",
+          "tableFrom": "articulos_del_margen",
+          "tableTo": "margenes_de_merma",
+          "schemaTo": "inventarios",
+          "columnsFrom": [
+            "margen_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "articulos_del_margen_articulo_fk": {
+          "name": "articulos_del_margen_articulo_fk",
+          "tableFrom": "articulos_del_margen",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
+          "columnsFrom": [
+            "articulo_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "articulos_del_margen_bodega_fk": {
+          "name": "articulos_del_margen_bodega_fk",
+          "tableFrom": "articulos_del_margen",
+          "tableTo": "bodegas",
+          "schemaTo": "inventarios",
+          "columnsFrom": [
+            "bodega_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "articulos_del_margen_id_empresa_unico": {
+          "name": "articulos_del_margen_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        },
+        "articulos_del_margen_unico": {
+          "name": "articulos_del_margen_unico",
+          "nullsNotDistinct": true,
+          "columns": [
+            "margen_id",
+            "articulo_id",
+            "bodega_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "articulos_del_margen_porcentaje": {
+          "name": "articulos_del_margen_porcentaje",
+          "value": "\"inventarios\".\"articulos_del_margen\".\"porcentaje\" > 0 and \"inventarios\".\"articulos_del_margen\".\"porcentaje\" <= 100"
+        },
+        "articulos_del_margen_conversion_largo": {
+          "name": "articulos_del_margen_conversion_largo",
+          "value": "\"inventarios\".\"articulos_del_margen\".\"conversion\" is null or char_length(btrim(\"inventarios\".\"articulos_del_margen\".\"conversion\")) between 1 and 300"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "inventarios.margenes_de_merma": {
+      "name": "margenes_de_merma",
+      "schema": "inventarios",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "respaldo": {
+          "name": "respaldo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "emisor": {
+          "name": "emisor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipo_de_emisor": {
+          "name": "tipo_de_emisor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "profesion": {
+          "name": "profesion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "colegiado": {
+          "name": "colegiado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "es_independiente": {
+          "name": "es_independiente",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "fecha_del_dictamen": {
+          "name": "fecha_del_dictamen",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archivo_id": {
+          "name": "archivo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vale_desde": {
+          "name": "vale_desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vale_hasta": {
+          "name": "vale_hasta",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fin_puesto_por_la_empresa": {
+          "name": "fin_puesto_por_la_empresa",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "condiciones": {
+          "name": "condiciones",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulado_en": {
+          "name": "anulado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulado_por": {
+          "name": "anulado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_anulacion": {
+          "name": "motivo_de_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "margenes_de_merma_vigencia_idx": {
+          "name": "margenes_de_merma_vigencia_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "vale_desde",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "vale_hasta",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"inventarios\".\"margenes_de_merma\".\"anulado_en\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "margenes_de_merma_archivo_idx": {
+          "name": "margenes_de_merma_archivo_idx",
+          "columns": [
+            {
+              "expression": "archivo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"inventarios\".\"margenes_de_merma\".\"archivo_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "margenes_de_merma_empresa_id_empresas_id_fk": {
+          "name": "margenes_de_merma_empresa_id_empresas_id_fk",
+          "tableFrom": "margenes_de_merma",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "margenes_de_merma_archivo_fk": {
+          "name": "margenes_de_merma_archivo_fk",
+          "tableFrom": "margenes_de_merma",
+          "tableTo": "archivos",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "archivo_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "margenes_de_merma_id_empresa_unico": {
+          "name": "margenes_de_merma_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "margenes_de_merma_respaldo": {
+          "name": "margenes_de_merma_respaldo",
+          "value": "\"inventarios\".\"margenes_de_merma\".\"respaldo\" in ('dictamen', 'control')"
+        },
+        "margenes_de_merma_tipo_de_emisor": {
+          "name": "margenes_de_merma_tipo_de_emisor",
+          "value": "\"inventarios\".\"margenes_de_merma\".\"tipo_de_emisor\" in ('profesional_independiente', 'institucion')"
+        },
+        "margenes_de_merma_dictamen_completo": {
+          "name": "margenes_de_merma_dictamen_completo",
+          "value": "\"inventarios\".\"margenes_de_merma\".\"respaldo\" <> 'dictamen' or (\"inventarios\".\"margenes_de_merma\".\"emisor\" is not null and \"inventarios\".\"margenes_de_merma\".\"tipo_de_emisor\" is not null\n      and \"inventarios\".\"margenes_de_merma\".\"fecha_del_dictamen\" is not null and \"inventarios\".\"margenes_de_merma\".\"archivo_id\" is not null\n      and (\"inventarios\".\"margenes_de_merma\".\"tipo_de_emisor\" <> 'profesional_independiente' or \"inventarios\".\"margenes_de_merma\".\"es_independiente\"))"
+        },
+        "margenes_de_merma_vigencia": {
+          "name": "margenes_de_merma_vigencia",
+          "value": "\"inventarios\".\"margenes_de_merma\".\"vale_hasta\" >= \"inventarios\".\"margenes_de_merma\".\"vale_desde\""
+        },
+        "margenes_de_merma_anulacion_completa": {
+          "name": "margenes_de_merma_anulacion_completa",
+          "value": "num_nulls(\"inventarios\".\"margenes_de_merma\".\"anulado_en\", \"inventarios\".\"margenes_de_merma\".\"anulado_por\", \"inventarios\".\"margenes_de_merma\".\"motivo_de_anulacion\") in (0, 3)"
+        },
+        "margenes_de_merma_emisor_largo": {
+          "name": "margenes_de_merma_emisor_largo",
+          "value": "\"inventarios\".\"margenes_de_merma\".\"emisor\" is null or char_length(btrim(\"inventarios\".\"margenes_de_merma\".\"emisor\")) between 1 and 150"
+        },
+        "margenes_de_merma_condiciones_largo": {
+          "name": "margenes_de_merma_condiciones_largo",
+          "value": "\"inventarios\".\"margenes_de_merma\".\"condiciones\" is null or char_length(btrim(\"inventarios\".\"margenes_de_merma\".\"condiciones\")) between 1 and 500"
+        },
+        "margenes_de_merma_motivo_largo": {
+          "name": "margenes_de_merma_motivo_largo",
+          "value": "\"inventarios\".\"margenes_de_merma\".\"motivo_de_anulacion\" is null or char_length(btrim(\"inventarios\".\"margenes_de_merma\".\"motivo_de_anulacion\")) between 1 and 300"
         }
       },
       "isRLSEnabled": false
@@ -6496,44 +6364,44 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "metodos_de_costeo_empresa_id_empresas_id_fk": {
           "name": "metodos_de_costeo_empresa_id_empresas_id_fk",
           "tableFrom": "metodos_de_costeo",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "metodos_de_costeo_id_empresa_unico": {
           "name": "metodos_de_costeo_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "metodos_de_costeo_desde_unico": {
           "name": "metodos_de_costeo_desde_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "desde"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -6635,15 +6503,15 @@
           "primaryKey": false,
           "notNull": true,
           "identity": {
+            "type": "always",
             "name": "movimientos_secuencia_seq",
+            "schema": "inventarios",
             "increment": "1",
+            "startWith": "1",
             "minValue": "1",
             "maxValue": "9223372036854775807",
-            "startWith": "1",
             "cache": "1",
-            "cycle": false,
-            "schema": "inventarios",
-            "type": "always"
+            "cycle": false
           }
         },
         "tipo": {
@@ -6809,8 +6677,8 @@
             },
             {
               "expression": "coalesce(\"lote_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             },
             {
@@ -6821,10 +6689,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"movimientos\".\"fecha_de_capa\" is not null and \"inventarios\".\"movimientos\".\"vigente\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "movimientos_documento_idx": {
           "name": "movimientos_documento_idx",
@@ -6837,9 +6705,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "movimientos_kardex_idx": {
           "name": "movimientos_kardex_idx",
@@ -6870,10 +6738,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"movimientos\".\"vigente\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "movimientos_bodega_idx": {
           "name": "movimientos_bodega_idx",
@@ -6910,10 +6778,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"movimientos\".\"vigente\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "movimientos_fecha_idx": {
           "name": "movimientos_fecha_idx",
@@ -6932,10 +6800,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"movimientos\".\"vigente\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "movimientos_lote_idx": {
           "name": "movimientos_lote_idx",
@@ -6948,10 +6816,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"movimientos\".\"lote_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "movimientos_unidad_escrita_idx": {
           "name": "movimientos_unidad_escrita_idx",
@@ -6964,10 +6832,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"movimientos\".\"unidad_escrita_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "movimientos_linea_de_compra_idx": {
           "name": "movimientos_linea_de_compra_idx",
@@ -6980,10 +6848,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"movimientos\".\"linea_de_documento_de_compra_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "movimientos_saldo_inicial_idx": {
           "name": "movimientos_saldo_inicial_idx",
@@ -7002,10 +6870,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"movimientos\".\"fecha_de_capa\" is not null and \"inventarios\".\"movimientos\".\"vigente\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "movimientos_origen_idx": {
           "name": "movimientos_origen_idx",
@@ -7018,10 +6886,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"movimientos\".\"movimiento_de_origen_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "movimientos_linea_de_origen_idx": {
           "name": "movimientos_linea_de_origen_idx",
@@ -7034,151 +6902,151 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"movimientos\".\"linea_de_origen_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "movimientos_empresa_id_empresas_id_fk": {
           "name": "movimientos_empresa_id_empresas_id_fk",
           "tableFrom": "movimientos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "movimientos_documento_fk": {
           "name": "movimientos_documento_fk",
           "tableFrom": "movimientos",
+          "tableTo": "documentos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "documento_id",
             "empresa_id"
           ],
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "movimientos_articulo_fk": {
           "name": "movimientos_articulo_fk",
           "tableFrom": "movimientos",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "articulo_id",
             "empresa_id"
           ],
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "movimientos_bodega_fk": {
           "name": "movimientos_bodega_fk",
           "tableFrom": "movimientos",
+          "tableTo": "bodegas",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "bodega_id",
             "empresa_id"
           ],
-          "tableTo": "bodegas",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "movimientos_lote_fk": {
           "name": "movimientos_lote_fk",
           "tableFrom": "movimientos",
+          "tableTo": "lotes",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "lote_id",
             "empresa_id"
           ],
-          "tableTo": "lotes",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "movimientos_unidad_escrita_fk": {
           "name": "movimientos_unidad_escrita_fk",
           "tableFrom": "movimientos",
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "unidad_escrita_id",
             "empresa_id"
           ],
-          "tableTo": "unidades",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "movimientos_linea_de_compra_fk": {
           "name": "movimientos_linea_de_compra_fk",
           "tableFrom": "movimientos",
+          "tableTo": "lineas_de_documento",
+          "schemaTo": "libro_de_compras",
           "columnsFrom": [
             "linea_de_documento_de_compra_id",
             "documento_de_compra_id",
             "empresa_id"
           ],
-          "tableTo": "lineas_de_documento",
-          "schemaTo": "libro_de_compras",
           "columnsTo": [
             "id",
             "documento_id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "movimientos_origen_fk": {
           "name": "movimientos_origen_fk",
           "tableFrom": "movimientos",
+          "tableTo": "movimientos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "movimiento_de_origen_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "movimientos_id_empresa_unico": {
           "name": "movimientos_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -7240,545 +7108,11 @@
         },
         "movimientos_monto_de_nota": {
           "name": "movimientos_monto_de_nota",
-          "value": "\"inventarios\".\"movimientos\".\"monto_de_nota\" is null or (\"inventarios\".\"movimientos\".\"monto_de_nota\" >= 0 and \"inventarios\".\"movimientos\".\"tipo\" = 'salida' and (\"inventarios\".\"movimientos\".\"linea_de_documento_de_compra_id\" is not null or \"inventarios\".\"movimientos\".\"movimiento_de_origen_id\" is not null))"
+          "value": "\"inventarios\".\"movimientos\".\"monto_de_nota\" is null or (\"inventarios\".\"movimientos\".\"monto_de_nota\" >= 0 and \"inventarios\".\"movimientos\".\"tipo\" = 'salida' and \"inventarios\".\"movimientos\".\"linea_de_documento_de_compra_id\" is not null)"
         },
         "movimientos_fecha_de_capa": {
           "name": "movimientos_fecha_de_capa",
           "value": "\"inventarios\".\"movimientos\".\"fecha_de_capa\" is null or \"inventarios\".\"movimientos\".\"fecha_de_capa\" <= \"inventarios\".\"movimientos\".\"fecha\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "inventarios.entradas_por_facturar": {
-      "name": "entradas_por_facturar",
-      "schema": "inventarios",
-      "columns": {
-        "movimiento_id": {
-          "name": "movimiento_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "origen_del_costo": {
-          "name": "origen_del_costo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "monto_escrito": {
-          "name": "monto_escrito",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "precio_con_iva": {
-          "name": "precio_con_iva",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tratamiento_de_iva": {
-          "name": "tratamiento_de_iva",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "regimen_del_proveedor": {
-          "name": "regimen_del_proveedor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "regimen_de_la_empresa": {
-          "name": "regimen_de_la_empresa",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "iva_estimado": {
-          "name": "iva_estimado",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "entradas_por_facturar_empresa_id_empresas_id_fk": {
-          "name": "entradas_por_facturar_empresa_id_empresas_id_fk",
-          "tableFrom": "entradas_por_facturar",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "entradas_por_facturar_movimiento_fk": {
-          "name": "entradas_por_facturar_movimiento_fk",
-          "tableFrom": "entradas_por_facturar",
-          "columnsFrom": [
-            "movimiento_id",
-            "empresa_id"
-          ],
-          "tableTo": "movimientos",
-          "schemaTo": "inventarios",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "entradas_por_facturar_origen": {
-          "name": "entradas_por_facturar_origen",
-          "value": "\"inventarios\".\"entradas_por_facturar\".\"origen_del_costo\" in ('escrito', 'orden', 'ultima_compra', 'promedio')"
-        },
-        "entradas_por_facturar_tratamiento": {
-          "name": "entradas_por_facturar_tratamiento",
-          "value": "\"inventarios\".\"entradas_por_facturar\".\"tratamiento_de_iva\" in ('con_credito', 'empresa_sin_credito', 'proveedor_sin_credito', 'regimen_desconocido')"
-        },
-        "entradas_por_facturar_iva": {
-          "name": "entradas_por_facturar_iva",
-          "value": "\"inventarios\".\"entradas_por_facturar\".\"iva_estimado\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "inventarios.fotos_reemplazadas_de_vales": {
-      "name": "fotos_reemplazadas_de_vales",
-      "schema": "inventarios",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "documento_id": {
-          "name": "documento_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "archivo_id": {
-          "name": "archivo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "motivo": {
-          "name": "motivo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "fotos_reemplazadas_documento_idx": {
-          "name": "fotos_reemplazadas_documento_idx",
-          "columns": [
-            {
-              "expression": "documento_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {
-        "fotos_reemplazadas_de_vales_empresa_id_empresas_id_fk": {
-          "name": "fotos_reemplazadas_de_vales_empresa_id_empresas_id_fk",
-          "tableFrom": "fotos_reemplazadas_de_vales",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "fotos_reemplazadas_documento_fk": {
-          "name": "fotos_reemplazadas_documento_fk",
-          "tableFrom": "fotos_reemplazadas_de_vales",
-          "columnsFrom": [
-            "documento_id",
-            "empresa_id"
-          ],
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "fotos_reemplazadas_archivo_fk": {
-          "name": "fotos_reemplazadas_archivo_fk",
-          "tableFrom": "fotos_reemplazadas_de_vales",
-          "columnsFrom": [
-            "archivo_id",
-            "empresa_id"
-          ],
-          "tableTo": "archivos",
-          "schemaTo": "core",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "fotos_reemplazadas_motivo": {
-          "name": "fotos_reemplazadas_motivo",
-          "value": "char_length(btrim(\"inventarios\".\"fotos_reemplazadas_de_vales\".\"motivo\")) between 1 and 300"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "inventarios.renglones_sin_precio": {
-      "name": "renglones_sin_precio",
-      "schema": "inventarios",
-      "columns": {
-        "documento_id": {
-          "name": "documento_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "orden": {
-          "name": "orden",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "articulo_id": {
-          "name": "articulo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lote_id": {
-          "name": "lote_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cantidad": {
-          "name": "cantidad",
-          "type": "numeric(14, 4)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cantidad_escrita": {
-          "name": "cantidad_escrita",
-          "type": "numeric(14, 4)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unidad_escrita_id": {
-          "name": "unidad_escrita_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "monto_escrito": {
-          "name": "monto_escrito",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "precio_con_iva": {
-          "name": "precio_con_iva",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "combustible_id": {
-          "name": "combustible_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "galones": {
-          "name": "galones",
-          "type": "numeric(12, 4)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "exento": {
-          "name": "exento",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "linea_de_origen_id": {
-          "name": "linea_de_origen_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "renglones_sin_precio_empresa_id_empresas_id_fk": {
-          "name": "renglones_sin_precio_empresa_id_empresas_id_fk",
-          "tableFrom": "renglones_sin_precio",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "renglones_sin_precio_documento_fk": {
-          "name": "renglones_sin_precio_documento_fk",
-          "tableFrom": "renglones_sin_precio",
-          "columnsFrom": [
-            "documento_id",
-            "empresa_id"
-          ],
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "renglones_sin_precio_articulo_fk": {
-          "name": "renglones_sin_precio_articulo_fk",
-          "tableFrom": "renglones_sin_precio",
-          "columnsFrom": [
-            "articulo_id",
-            "empresa_id"
-          ],
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "renglones_sin_precio_lote_fk": {
-          "name": "renglones_sin_precio_lote_fk",
-          "tableFrom": "renglones_sin_precio",
-          "columnsFrom": [
-            "lote_id",
-            "empresa_id"
-          ],
-          "tableTo": "lotes",
-          "schemaTo": "inventarios",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "renglones_sin_precio_unidad_fk": {
-          "name": "renglones_sin_precio_unidad_fk",
-          "tableFrom": "renglones_sin_precio",
-          "columnsFrom": [
-            "unidad_escrita_id",
-            "empresa_id"
-          ],
-          "tableTo": "unidades",
-          "schemaTo": "inventarios",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "renglones_sin_precio_pk": {
-          "name": "renglones_sin_precio_pk",
-          "columns": [
-            "documento_id",
-            "orden"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "renglones_sin_precio_cantidad": {
-          "name": "renglones_sin_precio_cantidad",
-          "value": "\"inventarios\".\"renglones_sin_precio\".\"cantidad\" > 0 and \"inventarios\".\"renglones_sin_precio\".\"cantidad_escrita\" > 0"
-        },
-        "renglones_sin_precio_monto": {
-          "name": "renglones_sin_precio_monto",
-          "value": "\"inventarios\".\"renglones_sin_precio\".\"monto_escrito\" is null or \"inventarios\".\"renglones_sin_precio\".\"monto_escrito\" > 0"
         }
       },
       "isRLSEnabled": false
@@ -7903,9 +7237,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "recalculos_documento_idx": {
           "name": "recalculos_documento_idx",
@@ -7918,10 +7252,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"recalculos\".\"documento_causa_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "recalculos_metodo_idx": {
           "name": "recalculos_metodo_idx",
@@ -7934,74 +7268,74 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"recalculos\".\"metodo_de_costeo_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "recalculos_empresa_id_empresas_id_fk": {
           "name": "recalculos_empresa_id_empresas_id_fk",
           "tableFrom": "recalculos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "recalculos_articulo_fk": {
           "name": "recalculos_articulo_fk",
           "tableFrom": "recalculos",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "articulo_id",
             "empresa_id"
           ],
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "recalculos_documento_fk": {
           "name": "recalculos_documento_fk",
           "tableFrom": "recalculos",
+          "tableTo": "documentos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "documento_causa_id",
             "empresa_id"
           ],
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "recalculos_metodo_fk": {
           "name": "recalculos_metodo_fk",
           "tableFrom": "recalculos",
+          "tableTo": "metodos_de_costeo",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "metodo_de_costeo_id",
             "empresa_id"
           ],
-          "tableTo": "metodos_de_costeo",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -8133,9 +7467,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "repartos_de_costo_linea_rebajada_idx": {
           "name": "repartos_de_costo_linea_rebajada_idx",
@@ -8148,76 +7482,76 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"repartos_de_costo\".\"linea_rebajada_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "repartos_de_costo_empresa_id_empresas_id_fk": {
           "name": "repartos_de_costo_empresa_id_empresas_id_fk",
           "tableFrom": "repartos_de_costo",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "repartos_de_costo_documento_fk": {
           "name": "repartos_de_costo_documento_fk",
           "tableFrom": "repartos_de_costo",
+          "tableTo": "documentos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "documento_id",
             "empresa_id"
           ],
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "repartos_de_costo_entrada_fk": {
           "name": "repartos_de_costo_entrada_fk",
           "tableFrom": "repartos_de_costo",
+          "tableTo": "movimientos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "movimiento_de_entrada_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "repartos_de_costo_linea_rebajada_fk": {
           "name": "repartos_de_costo_linea_rebajada_fk",
           "tableFrom": "repartos_de_costo",
+          "tableTo": "lineas_de_documento",
+          "schemaTo": "libro_de_compras",
           "columnsFrom": [
             "linea_rebajada_id",
             "documento_de_linea_rebajada_id",
             "empresa_id"
           ],
-          "tableTo": "lineas_de_documento",
-          "schemaTo": "libro_de_compras",
           "columnsTo": [
             "id",
             "documento_id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8249,7 +7583,7 @@
         },
         "repartos_de_costo_base": {
           "name": "repartos_de_costo_base",
-          "value": "\"inventarios\".\"repartos_de_costo\".\"base_del_reparto\" in ('valor', 'cantidad', 'peso', 'manual')"
+          "value": "\"inventarios\".\"repartos_de_costo\".\"base_del_reparto\" in ('valor', 'cantidad', 'peso', 'manual', 'correccion')"
         },
         "repartos_de_costo_suma": {
           "name": "repartos_de_costo_suma",
@@ -8333,9 +7667,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "repartos_por_salida_salida_idx": {
           "name": "repartos_por_salida_salida_idx",
@@ -8348,89 +7682,89 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "repartos_por_salida_empresa_id_empresas_id_fk": {
           "name": "repartos_por_salida_empresa_id_empresas_id_fk",
           "tableFrom": "repartos_por_salida",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "repartos_por_salida_reparto_fk": {
           "name": "repartos_por_salida_reparto_fk",
           "tableFrom": "repartos_por_salida",
+          "tableTo": "repartos_de_costo",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "documento_id",
             "movimiento_de_entrada_id"
           ],
-          "tableTo": "repartos_de_costo",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "documento_id",
             "movimiento_de_entrada_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "repartos_por_salida_documento_fk": {
           "name": "repartos_por_salida_documento_fk",
           "tableFrom": "repartos_por_salida",
+          "tableTo": "documentos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "documento_id",
             "empresa_id"
           ],
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "repartos_por_salida_entrada_fk": {
           "name": "repartos_por_salida_entrada_fk",
           "tableFrom": "repartos_por_salida",
+          "tableTo": "movimientos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "movimiento_de_entrada_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "repartos_por_salida_salida_fk": {
           "name": "repartos_por_salida_salida_fk",
           "tableFrom": "repartos_por_salida",
+          "tableTo": "movimientos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "movimiento_de_salida_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -8605,9 +7939,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "restos_descartados_nota_fecha_idx": {
           "name": "restos_descartados_nota_fecha_idx",
@@ -8626,10 +7960,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"restos_descartados\".\"linea_de_nota_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "restos_descartados_documento_idx": {
           "name": "restos_descartados_documento_idx",
@@ -8642,9 +7976,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "restos_descartados_documento_de_nota_idx": {
           "name": "restos_descartados_documento_de_nota_idx",
@@ -8657,10 +7991,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"restos_descartados\".\"documento_de_nota_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "restos_descartados_recientes_idx": {
           "name": "restos_descartados_recientes_idx",
@@ -8685,62 +8019,62 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"inventarios\".\"restos_descartados\".\"vigente\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "restos_descartados_empresa_id_empresas_id_fk": {
           "name": "restos_descartados_empresa_id_empresas_id_fk",
           "tableFrom": "restos_descartados",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "restos_descartados_linea_fk": {
           "name": "restos_descartados_linea_fk",
           "tableFrom": "restos_descartados",
+          "tableTo": "lineas_de_documento",
+          "schemaTo": "libro_de_compras",
           "columnsFrom": [
             "linea_de_documento_id",
             "documento_de_compra_id",
             "empresa_id"
           ],
-          "tableTo": "lineas_de_documento",
-          "schemaTo": "libro_de_compras",
           "columnsTo": [
             "id",
             "documento_id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "restos_descartados_nota_fk": {
           "name": "restos_descartados_nota_fk",
           "tableFrom": "restos_descartados",
+          "tableTo": "lineas_de_documento",
+          "schemaTo": "libro_de_compras",
           "columnsFrom": [
             "linea_de_nota_id",
             "documento_de_nota_id",
             "empresa_id"
           ],
-          "tableTo": "lineas_de_documento",
-          "schemaTo": "libro_de_compras",
           "columnsTo": [
             "id",
             "documento_id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -8863,32 +8197,32 @@
         "saldos_de_articulos_empresa_id_empresas_id_fk": {
           "name": "saldos_de_articulos_empresa_id_empresas_id_fk",
           "tableFrom": "saldos_de_articulos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "saldos_de_articulos_articulo_fk": {
           "name": "saldos_de_articulos_articulo_fk",
           "tableFrom": "saldos_de_articulos",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
           "columnsFrom": [
             "articulo_id",
             "empresa_id"
           ],
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -9014,15 +8348,15 @@
             },
             {
               "expression": "core.nombre_normalizado(\"nombre\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "unidades_simbolo_unico": {
           "name": "unidades_simbolo_unico",
@@ -9035,15 +8369,15 @@
             },
             {
               "expression": "upper(\"simbolo\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "unidades_empresa_activo_idx": {
           "name": "unidades_empresa_activo_idx",
@@ -9062,36 +8396,36 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "unidades_empresa_id_empresas_id_fk": {
           "name": "unidades_empresa_id_empresas_id_fk",
           "tableFrom": "unidades",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "unidades_id_empresa_unico": {
           "name": "unidades_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -9135,10 +8469,10 @@
   "schemas": {
     "inventarios": "inventarios"
   },
-  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
+  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},

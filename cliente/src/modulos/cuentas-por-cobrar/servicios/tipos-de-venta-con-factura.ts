@@ -1,3 +1,4 @@
+import type { RespuestaSobreLasVentas } from '@/modulos/core/utilidades/ventas-anotadas';
 import type { PagoPedido, CondicionDeVenta, LineaPedida } from './ventas.api';
 
 /** Las facturas que se pueden registrar desde una venta. */
@@ -18,7 +19,7 @@ export interface FacturaDeVenta {
 }
 
 /** La venta de una factura hecha en otro sistema: aquí sí viaja el precio, porque la factura ya lo dice. */
-export interface VentaConFacturaPedida {
+export interface VentaConFacturaPedida extends RespuestaSobreLasVentas {
   cajaId: string;
   claveDeIdempotencia: string;
   clienteId: string;
@@ -46,4 +47,12 @@ export interface TiposDeFactura {
   motivoSinTipos: string | null;
   /** Por cada tipo que no cabe pero se admite confirmándolo. */
   avisos: Partial<Record<TipoDeFactura, string>>;
+}
+
+/** Lo que responde ligar una venta de una caja que quien factura no puede abrir. */
+export interface VentaLigadaSinAcceso {
+  id: string;
+  numero: string;
+  sinAcceso: true;
+  avisos: string[];
 }

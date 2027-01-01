@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { conRinde, datosDeReceta, productoDeRecetaNuevo, recetaNueva } from './edicion-de-receta';
+import { conRinde, productoDeRecetaNuevo, recetaNueva } from './edicion-de-receta';
+import { datosDeReceta } from './datos-de-receta';
 import { faltaDelPaso, primerPasoIncompleto } from './falta-en-la-receta';
 import { preguntaDeLoNormal } from './pregunta-de-lo-normal';
 
@@ -24,7 +25,7 @@ describe('receta de varios productos', () => {
   });
 
   it('manda la materia prima como la tanda misma, sin merma, y los productos', () => {
-    const datos = datosDeReceta(despiece(), nombreDe);
+    const datos = datosDeReceta(despiece(), nombreDe, () => ({ magnitud: 'masa' }) as never);
 
     expect(datos).toMatchObject({ articuloId: null, rinde: 'varios', nombre: 'Despiece de Canal de res' });
     expect(datos.version.renglones).toMatchObject([
@@ -65,14 +66,12 @@ describe('receta de varios productos', () => {
     queso.materia.articulos[0]!.articuloId = 'leche';
     queso.unidadId = 'lt';
     queso.productos = [{ ...queso.productos[0]!, articuloId: 'queso' }];
-    expect(preguntaDeLoNormal(queso, catalogos).etiqueta).toBe(
-      '¿Cuánta materia prima usa por cada Libra de Queso? (Litro)',
-    );
+    expect(preguntaDeLoNormal(queso, catalogos).etiqueta).toBe('¿Cuántos litros de leche usa por cada libra de queso?');
     // La tanda en galones y el queso anotado en kilos: se pregunta en lo mismo que se compara.
     queso.unidadId = 'gal';
     queso.productos = [{ ...queso.productos[0]!, unidadId: 'kg' }];
     expect(preguntaDeLoNormal(queso, catalogos).etiqueta).toBe(
-      '¿Cuánta materia prima usa por cada Kilogramo de Queso? (Galón)',
+      '¿Cuántos galones de leche usa por cada kilogramo de queso?',
     );
   });
 });

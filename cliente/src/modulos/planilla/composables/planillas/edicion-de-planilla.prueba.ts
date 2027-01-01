@@ -7,6 +7,7 @@ import {
   conElTipo,
   avisoDeLaPrimera,
   avisoDelInicio,
+  avisoDelMesPartido,
   conLaSugerencia,
   datosDeAprobacion,
   datosDePlanillaNueva,
@@ -229,5 +230,21 @@ describe('el motivo de las comisiones sin historia (DET-5B)', () => {
     expect(motivosPedidos(null).comision).toBeUndefined();
     expect(problemasDeAprobacion(aprobacionCerrada(), pedidos)).toHaveProperty('motivoComision');
     expect(datosDeAprobacion(edicion, pedidos).motivoComision).toBe('Entró hace poco al sistema');
+  });
+});
+
+describe('aviso del inicio a mitad de mes', () => {
+  const aviso = (hasta: string, inicioDeLaEmpresa: string | null, primeraDelGrupo = true) =>
+    avisoDelMesPartido({ ...planillaNuevaCerrada(), hasta, inicioDeLaEmpresa, primeraDelGrupo });
+
+  it('en la primera planilla de ese mes dice que la declaración se completa fuera', () => {
+    expect(aviso('2027-01-17', '2027-01-11')).toContain('se completan con lo pagado fuera de Arrancar');
+  });
+
+  it('calla con el inicio el día 1, en otro mes, sin inicio o con planillas anteriores', () => {
+    expect(aviso('2027-01-03', '2027-01-01')).toBeNull();
+    expect(aviso('2027-02-07', '2027-01-11')).toBeNull();
+    expect(aviso('2027-01-17', null)).toBeNull();
+    expect(aviso('2027-01-17', '2027-01-11', false)).toBeNull();
   });
 });

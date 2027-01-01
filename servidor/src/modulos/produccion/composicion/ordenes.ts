@@ -15,6 +15,8 @@ import {
 import { DeshacedorDeActualizaciones } from '../aplicacion/casos-uso/costos/deshacer-actualizacion.js';
 import { RegistrarDiferenciasDeCosto } from '../aplicacion/casos-uso/costos/registrar-diferencias.js';
 import { PreguntaDeCostosEnConfiguracion } from '../infraestructura/pregunta-de-costos-en-configuracion.js';
+import { DeshacedorDeCorrecciones } from '../aplicacion/casos-uso/correcciones/deshacer-correccion.js';
+import { dependenciasDeCorrecciones } from './correcciones.js';
 import { dependenciasDeCostos } from './costos.js';
 import { MercadoDelLoteEnMediador } from '../infraestructura/mercado-en-mediador.js';
 import { OrdenesControlador } from '../http/ordenes.controlador.js';
@@ -28,6 +30,7 @@ import { PoliticaDeProduccionEnConfiguracion } from '../infraestructura/politica
 function dependenciasDeOrdenes(): DependenciasDeOrdenes {
   const { unidadDeTrabajo, auditoria, reloj, correlativos, publicadorDeEventos } = dependenciasCompartidas();
   const deCostos = dependenciasDeCostos();
+  const deCorrecciones = dependenciasDeCorrecciones();
   return {
     ...{ unidadDeTrabajo, auditoria, reloj, correlativos, publicadorDeEventos },
     costos: deCostos.costos,
@@ -41,6 +44,9 @@ function dependenciasDeOrdenes(): DependenciasDeOrdenes {
     inventario: new InventarioDeOrdenesEnMediador(),
     politica: new PoliticaDeProduccionEnConfiguracion(),
     mercado: new MercadoDelLoteEnMediador(),
+    correcciones: deCorrecciones.correcciones,
+    deCorrecciones: deCorrecciones.deCorrecciones,
+    deshacedorDeCorrecciones: new DeshacedorDeCorrecciones(deCorrecciones),
   };
 }
 

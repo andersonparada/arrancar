@@ -57,6 +57,7 @@ export const DESTINOS_DE_DOCUMENTO: Record<DestinoDeDocumento, string> = {
   'caja-chica': 'Caja chica',
   'cuentas-por-liquidar': 'Cuentas por liquidar',
   'cuentas-por-pagar': 'Cuentas por pagar',
+  'libro-de-compras': 'Compras ya pagadas',
 };
 
 export const CAUSAS_DE_ANULACION: Record<CausaDeAnulacion, string> = {

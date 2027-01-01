@@ -8,6 +8,7 @@ import {
   type DiferenciaDeConteo,
   type LineaContable,
 } from '../../../dominio/conteo.js';
+import { separarMerma } from '../../../dominio/merma.js';
 import { ConteoConPendientes } from '../../../dominio/errores-de-conteo.js';
 import { MesCerrado } from '../../../dominio/errores-de-kardex.js';
 import { ConteoConPerdidasPorAprobar } from '../../../dominio/errores-de-perdida.js';
@@ -74,16 +75,15 @@ export class CerrarConteo {
     const mapa = new Map(existentes.map((existencia) => [claveDe(existencia), existencia.cantidad]));
     const alCerrar = (linea: Pick<LineaContable, 'articuloId' | 'loteId'>) => mapa.get(claveDe(linea)) ?? 0n;
     const diferencias = diferenciasDelConteo(lineas.map(comoContable), alCerrar);
-    if (diferencias.length > 0) {
-      await this.exigirMesAbierto(conteo.fecha);
-      await this.crearAjuste(operador, { conteo, diferencias });
-    }
+    if (diferencias.length > 0) await this.exigirMesAbierto(conteo.fecha);
     await this.dependencias.conteos.cerrar(conteo.id, {
       usuarioId: operador.usuarioId,
       ahora,
       participantes,
       lineas: lineas.map((linea) => ({ ...linea, existenciaAlCerrar: alCerrar(linea) })),
     });
+    // Después de cerrar: la merma mira las existencias de cierre que acaban de quedar guardadas.
+    if (diferencias.length > 0) await this.crearAjuste(operador, { conteo, diferencias });
   }
 
   /** El ajuste nace con la fecha del acta: si ese mes se cerró mientras se contaba, no se podría aprobar. */
@@ -96,11 +96,13 @@ export class CerrarConteo {
     operador: Operador,
     datos: { conteo: ConteoGuardado; diferencias: readonly DiferenciaDeConteo[] },
   ): Promise<void> {
-    const { correlativos, ajustes } = this.dependencias;
+    const { correlativos, ajustes, mermas } = this.dependencias;
     const { conteo, diferencias } = datos;
     const { numero } = await correlativos.siguiente(CORRELATIVO_DE_AJUSTES, conteo.fecha);
+    const { calculos, permitido } = await mermas.alCerrar(conteo.id, conteo.fecha);
+    const id = randomUUID();
     await ajustes.agregar({
-      id: randomUUID(),
+      id,
       numero,
       fecha: conteo.fecha,
       bodegaId: conteo.bodegaId,
@@ -109,8 +111,9 @@ export class CerrarConteo {
       estado: 'por_aprobar',
       creadoPor: operador.usuarioId,
       observaciones: `Inventario físico n.º ${conteo.numero}`,
-      lineas: diferencias.map(lineaDeAjuste),
+      lineas: separarMerma(diferencias, permitido).map(lineaDeAjuste),
     });
+    await mermas.repositorio.guardar(id, calculos);
   }
 }
 

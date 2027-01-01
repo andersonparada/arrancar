@@ -26,7 +26,9 @@ const { formulario, eliminacion, intercambio, situacion, cuadre } = pantalla;
 // Cargar o importar solo tiene sentido con la carga abierta; exportar se puede siempre.
 const permisos = computed(() => ({
   exportar: 'cuentas-por-pagar.saldos-iniciales.exportar',
-  ...(situacion.value?.puedeCargar ? { importar: 'cuentas-por-pagar.saldos-iniciales.importar' } : {}),
+  ...(situacion.value?.puedeCargar && !pantalla.soloNotas
+    ? { importar: 'cuentas-por-pagar.saldos-iniciales.importar' }
+    : {}),
 }));
 </script>
 
@@ -43,9 +45,9 @@ const permisos = computed(() => ({
         v-if="situacion?.puedeCargar"
         v-permiso="'cuentas-por-pagar.saldos-iniciales.crear'"
         :icono="Plus"
-        @click="formulario.cargar"
+        @click="pantalla.nuevo"
       >
-        {{ ventana.nuevo }}
+        {{ pantalla.soloNotas ? 'Nuevo saldo de nota de crédito' : ventana.nuevo }}
       </BotonBase>
     </EncabezadoPagina>
 

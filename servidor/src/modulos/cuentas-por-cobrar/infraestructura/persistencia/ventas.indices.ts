@@ -21,6 +21,10 @@ export const indices = (t: T) => [
   index('ventas_fecha_de_entrega_idx').on(t.empresaId, t.fechaDeEntrega, t.clase),
   index('ventas_turno_idx').on(t.turnoId),
   index('ventas_cliente_idx').on(t.empresaId, t.clienteId, t.fecha),
+  // Para ofrecer las de mostrador al ligar una factura, las más recientes primero (VCJ-9).
+  index('ventas_sin_cliente_por_ligar_idx')
+    .on(t.empresaId, t.fechaDeEntrega, t.numero)
+    .where(sql`${t.clase} = 'control' and ${t.estado} = 'vigente' and ${t.clienteId} is null`),
   index('ventas_por_certificar_idx')
     .on(t.empresaId, t.estadoFiscal)
     .where(sql`${t.estadoFiscal} in ('por_certificar', 'en_contingencia', 'rechazado')`),

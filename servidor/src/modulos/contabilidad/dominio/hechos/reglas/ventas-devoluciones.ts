@@ -12,6 +12,7 @@ import { lineaDeBanco } from './ayudas-de-reglas.js';
 import { delCliente } from './cobros-lineas.js';
 import { glosaDe } from './glosas.js';
 import { rolDelDinero } from './ventas-dinero.js';
+import { ingresosSinFactura, porQueNoSeSeparaElIva } from './ventas-ingresos.js';
 import { planSinRegla } from './ventas-sin-regla.js';
 
 export const RECURSO_DE_DEVOLUCIONES_DE_VENTA = 'cuentas-por-cobrar.devoluciones-de-venta';
@@ -21,26 +22,15 @@ type Devuelta = EventosDominio['cuentas-por-cobrar.devolucion_de_venta_registrad
 type SaldoDevuelto = EventosDominio['cuentas-por-cobrar.devolucion_registrada'];
 
 /** Por qué una devolución sin factura todavía no tiene partida (las mismas razones que su venta); `null` si la tiene. */
-function porQueSinRegla({ inscrita, regimenIva, lineas, directo }: Devuelta): string | null {
+function porQueSinRegla(devuelta: Devuelta): string | null {
+  const { inscrita, regimenIva, lineas, directo } = devuelta;
   if (inscrita && !regimenIva) return 'La venta no dice el régimen de IVA de la empresa.';
-  if (inscrita && regimenIva === 'general') {
-    return 'La venta sin factura en el régimen general debe llevar el IVA pendiente, que todavía no se registra solo.';
-  }
   if (lineas.some((linea) => linea.tipo === 'combo'))
     return 'La venta lleva un combo, que todavía no se registra solo.';
   if (directo && !rolDelDinero(directo.destinoDelDinero)) {
     return 'El dinero salió con tarjeta, que todavía no se registra solo.';
   }
-  return null;
-}
-
-/** Las ventas que se rebajan, por concepto de ingreso (la llave de su cuenta). */
-function ingresos({ lineas }: Devuelta): LineaPlanificada[] {
-  const porConcepto = new Map<string | null, number>();
-  for (const { conceptoDeIngresoId, totalCentavos } of lineas) {
-    porConcepto.set(conceptoDeIngresoId, (porConcepto.get(conceptoDeIngresoId) ?? 0) + totalCentavos);
-  }
-  return [...porConcepto].map(([llave, debe]) => ({ rol: 'ingresos_por_ventas', llave, debe, haber: 0 }));
+  return porQueNoSeSeparaElIva(devuelta);
 }
 
 /** El dinero que salió sin pasar por la cartera; el resto rebaja lo del cliente en Clientes. */
@@ -88,7 +78,7 @@ export class ReglaDeDevolucionDeVentaRegistrada implements ReglaDeHecho {
     if (datos.clase === 'formal') return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     const porQue = porQueSinRegla(datos);
     if (porQue) return planSinRegla(evento, { porQue });
-    return planDeLaDevolucion(datos, 'Devolución de venta sin factura', ingresos(datos));
+    return planDeLaDevolucion(datos, 'Devolución de venta sin factura', ingresosSinFactura(datos, 'debe'));
   }
 }
 

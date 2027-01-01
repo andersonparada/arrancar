@@ -1,6 +1,5 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import type { ConceptoDeCalculo, EntradaDeCalculo } from '../dominio/calculo/entrada.js';
-import { finDeLaSemana } from '../dominio/calculo/calendario-de-calculo.js';
+import type { EntradaDeCalculo } from '../dominio/calculo/entrada.js';
 import type { SeptimoPorCompletar } from '../dominio/calculo/septimo-por-completar.js';
 import { recalcularDependientes } from '../dominio/calculo/recalculo.js';
 import {
@@ -10,15 +9,24 @@ import {
 } from '../dominio/calculo/recibo-de-vacaciones.js';
 import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
 import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
-import { esNaturalezaDeEmbargo } from '../dominio/naturalezas.js';
 import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
 import { avisosDeLaFicha } from '../dominio/totales-de-planilla.js';
 import { bonificacionDeLosMeses } from './bonificacion-de-los-meses.js';
 import type { SeptimosDelGoce } from './septimos-del-goce.js';
+import type { MedidorDeComplementos } from './medidor-de-complementos.js';
 import type { ArmadorDeEntradas } from './armador-de-entradas.js';
 import type { Calculados, ReciboDeLaPersona } from './calculados.js';
 import { grupoExistente } from './casos-uso/planillas/dependencias-de-planillas.js';
 import { fechasDe } from './goces-del-calculo.js';
+import {
+  comoTramo,
+  complementoDe,
+  mesDelSeptimo,
+  mesesDe,
+  porPagarConCandado,
+  sinAsignados,
+  soloEmbargos,
+} from './piezas-del-recibo-de-vacaciones.js';
 import { avisosDelDiario } from './pago-del-goce.js';
 import type {
   LectorDeAcumulados,
@@ -28,7 +36,7 @@ import type {
   PlanillaParaLeer,
   PoliticasDeLaPlanilla,
 } from './puertos/puertos-de-calculo.js';
-import type { ConsultasDeGocesDelCalculo, GocePorPagar, GoceRegistrado } from './puertos/puertos-de-vacaciones.js';
+import type { ConsultasDeGocesDelCalculo, GocePorPagar } from './puertos/puertos-de-vacaciones.js';
 import type { RepositorioGruposDePago } from './puertos/repositorio-grupos-de-pago.js';
 import type { ValoradorDelGoce } from './valorador-del-goce.js';
 
@@ -42,6 +50,8 @@ export interface DependenciasDelCalculadorDeVacaciones {
   politicas: PoliticasDeLaPlanilla;
   acumulados: LectorDeAcumulados;
   septimos: Pick<SeptimosDelGoce, 'de'>;
+  /** Lo que falta a un goce «con su sueldo» (PL-COM-e). */
+  medidor: Pick<MedidorDeComplementos, 'medir'>;
 }
 
 /** La planilla que se calcula y sus datos de creación. */
@@ -56,27 +66,6 @@ interface GocePorCalcular {
   entrada: EntradaDeCalculo;
 }
 
-/** Los conceptos de la condición no van en el recibo de vacaciones: su sueldo y sus descuentos siguen en la ordinaria. */
-const sinAsignados = (persona: PersonaParaCalcular): PersonaParaCalcular => ({
-  ...persona,
-  novedades: [],
-  novedadesPrevias: [],
-  tramos: persona.tramos.map((tramo) => ({ ...tramo, asignados: [] })),
-});
-
-/** De los descuentos programados, solo los embargos alcanzan las vacaciones; las cuotas de préstamos y anticipos no. */
-function soloEmbargos(entrada: EntradaDeCalculo, conceptos: readonly ConceptoDeCalculo[]) {
-  const embargos = new Set(conceptos.filter((c) => esNaturalezaDeEmbargo(c.naturaleza)).map(({ id }) => id));
-  return entrada.descuentos.filter(({ conceptoId }) => embargos.has(conceptoId));
-}
-
-const mesesDe = (goce: GoceRegistrado): string[] => [...new Set(fechasDe(goce).map((fecha) => fecha.slice(0, 7)))];
-
-/** Los días del goce como un solo tramo: para la entrada del motor no importa su salario. */
-const comoTramo = (goce: GoceRegistrado) => ({ tramos: [{ desde: goce.primerDia, dias: fechasDe(goce).length }] });
-
-const mesDelSeptimo = ({ semanaDesde }: SeptimoPorCompletar): string => finDeLaSemana(semanaDesde).slice(0, 7);
-
 /** Calcula la planilla de vacaciones: un recibo por goce, con el período de sus días. */
 export class CalculadorDeVacaciones {
   constructor(private readonly dependencias: DependenciasDelCalculadorDeVacaciones) {}
@@ -89,29 +78,42 @@ export class CalculadorDeVacaciones {
   ): Promise<Calculados> {
     const { goces } = this.dependencias;
     const planilla = { paraLeer, propiedades };
-    const lista = await this.porPagarConCandado(paraLeer);
+    const lista = await porPagarConCandado(goces, paraLeer);
     if (lista.length !== (await goces.contarPorPagar(planilla.paraLeer))) throw new PlanillaFueraDeAlcance();
     if (lista.length === 0) throw new PlanillaSinRecibos();
     const recibos: ReciboDeLaPersona[] = [];
     for (const registrado of lista) {
-      const { persona, entrada } = await this.preparar(operador, { planilla, registrado });
-      const septimos = await this.septimosDe(operador, { planilla: paraLeer, registrado, previos: recibos });
-      const goce = await this.aPagar(operador, { planilla, registrado, previos: recibos, septimos });
-      const recibo = calcularReciboDeVacaciones(entrada, goce);
-
-      const avisos = [...recibo.avisos, ...avisosDeLaFicha(persona, entrada.periodicidad)];
-      const periodo = { desde: registrado.primerDia, hasta: registrado.ultimoDia };
-      recibos.push({ persona, recibo: { ...recibo, avisos }, periodo, novedadIds: [registrado.novedadId] });
+      const recibo = await this.reciboDe(operador, { planilla, registrado, previos: recibos });
+      if (recibo) recibos.push(recibo);
     }
+    // Los goces «con su sueldo» sin complemento no dan recibo y quedan libres.
+    if (recibos.length === 0) throw new PlanillaSinRecibos();
     return { recibos, sinRecibo: [] };
   }
 
-  /** Con el candado de sus personas y leídos otra vez: un goce anulado mientras se esperaba ya no se paga. */
-  private async porPagarConCandado(planilla: PlanillaParaLeer): Promise<GocePorPagar[]> {
-    const { goces } = this.dependencias;
-    const leidos = await goces.porPagar(planilla);
-    await goces.bloquearPersonas(leidos.map(({ trabajadorId }) => trabajadorId));
-    return goces.porPagar(planilla);
+  private async reciboDe(
+    operador: Operador,
+    datos: { planilla: PlanillaDeVacaciones; registrado: GocePorPagar; previos: readonly ReciboDeLaPersona[] },
+  ): Promise<ReciboDeLaPersona | null> {
+    const { planilla, registrado } = datos;
+    const { persona, entrada } = await this.preparar(operador, { planilla, registrado });
+    const recibo =
+      registrado.pago === 'con_su_sueldo'
+        ? await complementoDe(this.dependencias.medidor, { operador, planilla, registrado, entrada })
+        : calcularReciboDeVacaciones(entrada, await this.aPagar(operador, await this.conSusSeptimos(operador, datos)));
+    if (!recibo) return null;
+    const avisos = [...recibo.avisos, ...avisosDeLaFicha(persona, entrada.periodicidad)];
+    const periodo = { desde: registrado.primerDia, hasta: registrado.ultimoDia };
+    return { persona, recibo: { ...recibo, avisos }, periodo, novedadIds: [registrado.novedadId] };
+  }
+
+  private async conSusSeptimos(
+    operador: Operador,
+    datos: { planilla: PlanillaDeVacaciones; registrado: GocePorPagar; previos: readonly ReciboDeLaPersona[] },
+  ) {
+    const { planilla, registrado, previos } = datos;
+    const septimos = await this.septimosDe(operador, { planilla: planilla.paraLeer, registrado, previos });
+    return { ...datos, septimos };
   }
 
   /** Lo que recalcula el recibo de un goce después de ajustar una línea. @throws PlanillaSinRecibos */
@@ -143,7 +145,8 @@ export class CalculadorDeVacaciones {
     const persona = sinAsignados(leida);
     const entrada = await this.entradaDe(operador, { planilla, suya, persona });
     const sinLoDeLaOrdinaria = { ...entrada, descuentos: soloEmbargos(entrada, conceptos), asuetos: [] };
-    return { persona, entrada: entradaDelReciboDeVacaciones(sinLoDeLaOrdinaria, comoTramo(registrado)) };
+    const dias = registrado.pago === 'con_su_sueldo' ? { tramos: [] } : comoTramo(registrado);
+    return { persona, entrada: entradaDelReciboDeVacaciones(sinLoDeLaOrdinaria, dias) };
   }
 
   private async entradaDe(

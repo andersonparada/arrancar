@@ -20,6 +20,7 @@ export const REPORTES_DE_INVENTARIOS: ReadonlyArray<{ clave: ClaveDeReporteHttp;
   { clave: 'cuadreDelKardex', ruta: 'cuadre-del-kardex' },
   { clave: 'recibidoSinFactura', ruta: 'recibido-sin-factura' },
   { clave: 'consumidoSinFactura', ruta: 'consumido-sin-factura' },
+  { clave: 'faltantesEnConteos', ruta: 'faltantes-en-conteos' },
 ];
 
 /** Los de «Me llegó» solo existen con Libro de compras. */

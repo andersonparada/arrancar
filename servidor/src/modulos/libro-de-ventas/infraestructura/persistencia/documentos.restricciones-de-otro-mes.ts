@@ -15,11 +15,12 @@ export const ocupaSuNumero = (t: T) =>
 
 /** El período y la factura que sustituyó a la rechazada, cuando no son del mes de emisión (FEL-C18A). */
 export const restriccionesDeOtroMes = (t: T) => [
-  // Solo la factura de una venta certificada tarde queda en un mes anterior al de su emisión: el de la entrega.
+  // Solo queda en un mes anterior al de su emisión (el de la entrega) la de una venta y una factura emitida (VCJ-9).
   check(
     'documentos_periodo_es_el_mes_de_emision',
     sql`${t.periodo} = date_trunc('month', ${t.fechaEmision})::date
-      or (${t.moduloDeOrigen} is not null and ${t.periodo} < date_trunc('month', ${t.fechaEmision})::date)`,
+      or ((${t.moduloDeOrigen} is not null or (${t.tipo} like 'factura%' and ${t.tipo} <> 'factura_especial_recibida'))
+        and ${t.periodo} < date_trunc('month', ${t.fechaEmision})::date)`,
   ),
   check(
     'documentos_sustituta_completa',

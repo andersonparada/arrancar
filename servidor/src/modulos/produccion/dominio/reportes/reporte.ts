@@ -28,6 +28,8 @@ export interface CuerpoDeReporte {
   totales: FilaDeReporte | null;
   secciones: SeccionDeReporte[];
   notas: string[];
+  /** Las recetas con lotes en el período, para filtrar; solo en el de rendimiento. */
+  recetas?: { id: string; nombre: string }[];
 }
 
 export interface ReporteDeProduccion extends CuerpoDeReporte {
@@ -58,10 +60,10 @@ export const comoDinero = (centavos: number): string => deCentavos(centavos);
 export const porcentajeDe = (parte: number, total: number): string | null =>
   total === 0 ? null : ((parte * 100) / total).toFixed(1);
 
-/** La suma de las columnas de dinero; nulo sin filas. */
+/** La suma de las columnas de dinero; nulo sin filas o sin columnas de dinero. */
 export function totalesDeDinero(columnas: ColumnaDeReporte[], filas: FilaDeReporte[]): FilaDeReporte | null {
-  if (filas.length === 0) return null;
   const sumadas = columnas.filter((c) => c.tipo === 'dinero');
+  if (filas.length === 0 || sumadas.length === 0) return null;
   const suma = (clave: string) => filas.reduce((total, fila) => total + Math.round(Number(fila[clave] ?? 0) * 100), 0);
   return Object.fromEntries(sumadas.map((c) => [c.clave, comoDinero(suma(c.clave))]));
 }

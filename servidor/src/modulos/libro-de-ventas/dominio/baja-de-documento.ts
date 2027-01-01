@@ -1,3 +1,4 @@
+import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import type { CausaDeAnulacionDeVenta } from '../../core/contratos/libro-de-ventas.contratos.js';
 import {
   CausaDeAnulacionInvalida,
@@ -50,6 +51,8 @@ export interface HechosDeUnDocumento {
   notasVigentes: number;
   /** Todas las notas que lo corrigen, también las anuladas (la llave foránea las cuenta). */
   notasEnTotal: number;
+  /** Cubre ventas ya anotadas sin factura: se anula, no se elimina. */
+  ligaVentas?: boolean;
 }
 
 /** Lo que la pantalla puede ofrecer de un documento. */
@@ -64,7 +67,11 @@ export const sePuedeAnular = (hechos: HechosDeUnDocumento): boolean =>
 
 /** «Limpio» es lo que se puede eliminar de verdad: vigente, sin procesar en el destino y sin notas (ni anuladas). */
 export const sePuedeEliminar = (hechos: HechosDeUnDocumento): boolean =>
-  !hechos.anulado && !hechos.deUnaVenta && !hechos.procesadoEnElDestino && hechos.notasEnTotal === 0;
+  !hechos.anulado &&
+  !hechos.deUnaVenta &&
+  !hechos.ligaVentas &&
+  !hechos.procesadoEnElDestino &&
+  hechos.notasEnTotal === 0;
 
 export const accionesDeDocumento = (hechos: HechosDeUnDocumento): AccionesDeDocumento => ({
   puedeAnular: sePuedeAnular(hechos),
@@ -77,9 +84,16 @@ export function exigirAnulable(hechos: HechosDeUnDocumento): void {
   if (hechos.notasVigentes > 0) throw new DocumentoConNotasVigentes();
 }
 
-/** @throws DocumentoYaAnulado, DocumentoProcesado o DocumentoConNotas. */
+/** La factura de ventas ya anotadas se anula, para que deje rastro. */
+export class DocumentoConVentasLigadas extends ReglaDeNegocioInfringida {
+  readonly codigo = 'documento_con_ventas_ligadas';
+}
+
+/** @throws DocumentoYaAnulado, DocumentoConVentasLigadas, DocumentoProcesado o DocumentoConNotas. */
 export function exigirEliminable(hechos: HechosDeUnDocumento): void {
   if (hechos.anulado) throw new DocumentoYaAnulado();
+  if (hechos.ligaVentas)
+    throw new DocumentoConVentasLigadas('Anule la factura: cubre ventas ya anotadas y deja rastro.');
   if (hechos.procesadoEnElDestino) throw new DocumentoProcesado();
   if (hechos.notasEnTotal > 0) throw new DocumentoConNotas();
 }

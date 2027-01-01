@@ -79,6 +79,8 @@ export interface ConsultasDeSaldosIniciales {
   trabajadoresSinSaldo(fechaDeCorte: string): Promise<TrabajadorParaSaldo[]>;
   /** ¿Cuántos saldos de toda la empresa son de relaciones iniciadas desde la fecha (la de inicio propuesta)? Sin alcance. */
   saldosConRelacionDesde(fecha: string): Promise<number>;
+  /** Las aprobadas de toda la empresa terminadas antes de la fecha, sin alcance; `null` si no hay ninguna. */
+  planillasAprobadasAntesDe(fecha: string): Promise<{ cantidad: number; primera: string } | null>;
   /**
    * Una bandera por saldo de **toda la empresa** (sin el alcance del usuario): solo si cada cifra es o no cero, nunca el
    * dinero. `topeDeDias` es el de las vacaciones pendientes que ya se consideran altas.

@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { CAUSA_DE_MERMA } from '../../../dominio/ajuste.js';
 import { revisarFechaDeSoporte } from '../../../dominio/soporte-de-faltante.js';
 import { textoOpcional } from '../../../dominio/plan-de-documento.js';
 import type { AjusteDto } from '../../dto/ajuste.dto.js';
@@ -113,6 +114,7 @@ export class CompletarSoporteDeAjuste {
     const costo = (await this.dependencias.soporteYFactura.costosDeFaltantes([linea.id])).get(linea.id)!.costoQueFalta;
     const cambio = { ajusteId: ajuste.id, lineas: [{ linea, costo }], hoy, conSoporte: true };
     await this.dependencias.publicadorEventos.publicar(await eventosDeSoporte(this.dependencias, operador, cambio));
-    return costo > 0n && esDeUnAnioAnterior(ajuste.fecha, hoy) ? [AVISO_DE_EJERCICIO_ANTERIOR] : [];
+    const reclasifica = costo > 0n && linea.causa !== CAUSA_DE_MERMA;
+    return reclasifica && esDeUnAnioAnterior(ajuste.fecha, hoy) ? [AVISO_DE_EJERCICIO_ANTERIOR] : [];
   }
 }

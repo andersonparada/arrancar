@@ -50,7 +50,7 @@ const emit = defineEmits<{ cerrar: []; confirmar: [] }>();
         :faltantes="revision.faltantes"
         :ejercicio="revision.ejercicio"
       />
-      <ListaDeHallazgosDeCierre v-if="revision.hallazgos.length" :hallazgos="revision.hallazgos" />
+      <ListaDeHallazgosDeCierre v-if="revision.hallazgos.length" :hallazgos="revision.hallazgos" :periodo="revision" />
       <p
         v-else-if="!revision.faltantes.length"
         class="flex items-center gap-2 text-sm text-campo-800 dark:text-campo-300"

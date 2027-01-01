@@ -1,13 +1,21 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router';
+import { Scale } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import { salieronDe } from '../../composables/lotes/textos-de-lote';
+import { QUE_HACER_CON_LOTE_YA_USADO, salieronDe } from '../../composables/lotes/textos-de-lote';
 import type { Lote } from '../../servicios/lotes.api';
 
-defineProps<{ abierta: boolean; lote: Lote; enviando: boolean; error?: string; yaUsado?: string | null }>();
-const emit = defineEmits<{ guardar: []; cerrar: [] }>();
+defineProps<{
+  abierta: boolean;
+  lote: Lote;
+  enviando: boolean;
+  error?: string;
+  yaUsado?: string | null;
+  /** Ya hay una corrección esperando: no se ofrece pedir otra. */
+  hayPendiente?: boolean;
+}>();
+const emit = defineEmits<{ guardar: []; cerrar: []; corregir: [] }>();
 const motivo = defineModel<string>({ required: true });
 </script>
 
@@ -27,13 +35,15 @@ const motivo = defineModel<string>({ required: true });
     />
     <div v-if="yaUsado" class="mt-3 space-y-2 text-sm" role="alert">
       <p>{{ yaUsado }}</p>
-      <RouterLink
-        v-permiso="'inventarios.ajustes.crear'"
-        :to="{ name: 'inventarios.ajustes.nuevo' }"
-        class="font-medium text-campo-800 underline underline-offset-2 dark:text-campo-300"
-      >
-        Anotar un ajuste
-      </RouterLink>
+      <p v-if="hayPendiente" class="font-medium">Ya hay una corrección de peso esperando que la aprueben.</p>
+      <ul v-if="!hayPendiente" class="list-disc space-y-1 pl-5">
+        <li>{{ QUE_HACER_CON_LOTE_YA_USADO.deMas }}</li>
+        <li>{{ QUE_HACER_CON_LOTE_YA_USADO.deMenos }}</li>
+      </ul>
+      <p v-if="!hayPendiente" class="font-medium">{{ QUE_HACER_CON_LOTE_YA_USADO.siguiente }}</p>
+      <span v-if="!hayPendiente" v-permiso="'produccion.correcciones-de-peso.crear'" class="contents">
+        <BotonBase :icono="Scale" @click="emit('corregir')">Corregir el peso</BotonBase>
+      </span>
     </div>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

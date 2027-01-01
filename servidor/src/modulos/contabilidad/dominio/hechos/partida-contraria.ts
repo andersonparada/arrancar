@@ -1,4 +1,4 @@
-import { informanteDe } from './auxiliares-de-la-apertura.js';
+import { informanteDe, moduloQueInforma } from './auxiliares-de-la-apertura.js';
 import type { LineaPlanificada } from './plan-de-hecho.js';
 
 /**
@@ -25,6 +25,8 @@ export interface CandidataDeContraria {
   linea: LineaPlanificada;
   /** La apertura no la trajo ahí aunque su módulo haya informado. */
   fueraDeSuCuenta?: boolean;
+  /** El contador la puso en su cuenta en la apertura, aunque ningún módulo informe ese rol. */
+  enSuCuenta?: boolean;
   /** Cómo va a la transitoria: el concepto (con el origen y el monto, la llave para compensar) y qué dice. */
   porRegularizar: { concepto: string; descripcion: string; sinInformar?: string };
 }
@@ -43,18 +45,19 @@ interface Resuelta {
 }
 
 /** @throws RolSinClaseEnLaApertura si el rol no dice quién lo informa. */
-function vaASuCuenta({ linea, fueraDeSuCuenta }: CandidataDeContraria, informado: LoQueSeInformo): boolean {
+function vaASuCuenta(candidata: CandidataDeContraria, informado: LoQueSeInformo): boolean {
+  const { linea, fueraDeSuCuenta, enSuCuenta } = candidata;
+  if (enSuCuenta) return true;
   const informante = informanteDe(linea.rol);
   if (fueraDeSuCuenta || informante.tipo === 'nadie' || informante.tipo === 'paso_pendiente') return false;
   if (informante.tipo === 'contador') return true;
-  return informado.modulos.has(informante.tipo === 'destino' ? informado.destino : informante.modulo);
+  return informado.modulos.has(moduloQueInforma(linea.rol, informado.destino)!);
 }
 
 /** El módulo dueño del rol, si no informó en esa apertura. */
 function sinInformante({ linea }: CandidataDeContraria, { modulos, destino }: LoQueSeInformo): boolean {
-  const informante = informanteDe(linea.rol);
-  if (informante.tipo === 'destino') return !modulos.has(destino);
-  return informante.tipo === 'modulo' && !modulos.has(informante.modulo);
+  const modulo = moduloQueInforma(linea.rol, destino);
+  return modulo !== null && !modulos.has(modulo);
 }
 
 function porRegularizar(candidata: CandidataDeContraria, informado: LoQueSeInformo): Resuelta {

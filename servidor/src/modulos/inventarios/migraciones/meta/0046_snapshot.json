@@ -1,5 +1,5 @@
 {
-  "id": "e4ebc73d-a9b5-4671-bc92-dd9241b3e7cb",
+  "id": "39adde3b-8996-4ad8-ae6f-e61d640bf777",
   "prevId": "8578482e-8b34-4a59-abcd-00fb56a658dd",
   "version": "7",
   "dialect": "postgresql",
@@ -241,6 +241,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "aprobado_por_el_dueno": {
+          "name": "aprobado_por_el_dueno",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "rechazado_en": {
           "name": "rechazado_en",
           "type": "timestamp with time zone",
@@ -310,13 +317,6 @@
           "primaryKey": false,
           "notNull": false,
           "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "aprobado_por_el_dueno": {
-          "name": "aprobado_por_el_dueno",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {
@@ -3288,42 +3288,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "proveedor_id": {
-          "name": "proveedor_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cuenta_id": {
-          "name": "cuenta_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "numero_de_vale": {
-          "name": "numero_de_vale",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "archivo_del_vale_id": {
-          "name": "archivo_del_vale_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "clave_de_idempotencia": {
-          "name": "clave_de_idempotencia",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "hash_del_contenido": {
-          "name": "hash_del_contenido",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "observaciones": {
           "name": "observaciones",
           "type": "text",
@@ -3529,6 +3493,28 @@
           "method": "btree",
           "with": {}
         },
+        "documentos_ventas_anuladas_idx": {
+          "name": "documentos_ventas_anuladas_idx",
+          "columns": [
+            {
+              "expression": "bodega_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "anulado_en",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"inventarios\".\"documentos\".\"estado\" = 'anulado' and \"inventarios\".\"documentos\".\"clase\" in ('salida_por_venta', 'devolucion_de_venta')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "documentos_ajuste_unico": {
           "name": "documentos_ajuste_unico",
           "columns": [
@@ -3641,90 +3627,6 @@
           ],
           "isUnique": true,
           "where": "\"inventarios\".\"documentos\".\"clase\" = 'saldo_inicial' and \"inventarios\".\"documentos\".\"estado\" = 'vigente'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "documentos_vale_unico": {
-          "name": "documentos_vale_unico",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "proveedor_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"numero_de_vale\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"inventarios\".\"documentos\".\"numero_de_vale\" is not null and \"inventarios\".\"documentos\".\"estado\" = 'vigente'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "documentos_clave_unica": {
-          "name": "documentos_clave_unica",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "creado_por",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "clave_de_idempotencia",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"inventarios\".\"documentos\".\"clave_de_idempotencia\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "documentos_por_facturar_idx": {
-          "name": "documentos_por_facturar_idx",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "proveedor_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "fecha",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"inventarios\".\"documentos\".\"clase\" = 'entrada_por_facturar' and \"inventarios\".\"documentos\".\"estado\" = 'vigente'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3872,38 +3774,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "documentos_proveedor_fk": {
-          "name": "documentos_proveedor_fk",
-          "tableFrom": "documentos",
-          "tableTo": "proveedores",
-          "schemaTo": "terceros",
-          "columnsFrom": [
-            "proveedor_id",
-            "cuenta_id"
-          ],
-          "columnsTo": [
-            "id",
-            "cuenta_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "documentos_foto_del_vale_fk": {
-          "name": "documentos_foto_del_vale_fk",
-          "tableFrom": "documentos",
-          "tableTo": "archivos",
-          "schemaTo": "core",
-          "columnsFrom": [
-            "archivo_del_vale_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3951,7 +3821,7 @@
       "checkConstraints": {
         "documentos_clase_valida": {
           "name": "documentos_clase_valida",
-          "value": "\"inventarios\".\"documentos\".\"clase\" in ('saldo_inicial', 'entrada_manual', 'salida_por_consumo', 'recepcion_de_compra', 'devolucion_a_proveedor', 'rebaja_de_costo', 'costo_adicional', 'salida_de_traslado', 'entrada_de_traslado', 'salida_especial', 'ajuste', 'salida_por_venta', 'devolucion_de_venta', 'salida_a_produccion', 'entrada_de_produccion', 'devolucion_de_obra', 'entrada_por_facturar', 'devolucion_por_facturar')"
+          "value": "\"inventarios\".\"documentos\".\"clase\" in ('saldo_inicial', 'entrada_manual', 'salida_por_consumo', 'recepcion_de_compra', 'devolucion_a_proveedor', 'rebaja_de_costo', 'costo_adicional', 'salida_de_traslado', 'entrada_de_traslado', 'salida_especial', 'ajuste', 'salida_por_venta', 'devolucion_de_venta', 'salida_a_produccion', 'entrada_de_produccion', 'devolucion_de_obra')"
         },
         "documentos_numero_positivo": {
           "name": "documentos_numero_positivo",
@@ -4088,30 +3958,6 @@
         "documentos_devolucion_de_obra_ligada": {
           "name": "documentos_devolucion_de_obra_ligada",
           "value": "\"inventarios\".\"documentos\".\"clase\" <> 'devolucion_de_obra' or \"inventarios\".\"documentos\".\"documento_relacionado_id\" is not null"
-        },
-        "documentos_proveedor_segun_clase": {
-          "name": "documentos_proveedor_segun_clase",
-          "value": "(\"inventarios\".\"documentos\".\"clase\" in ('entrada_por_facturar', 'devolucion_por_facturar')) = (\"inventarios\".\"documentos\".\"proveedor_id\" is not null)"
-        },
-        "documentos_proveedor_completo": {
-          "name": "documentos_proveedor_completo",
-          "value": "(\"inventarios\".\"documentos\".\"proveedor_id\" is null) = (\"inventarios\".\"documentos\".\"cuenta_id\" is null)"
-        },
-        "documentos_vale_solo_en_entrada": {
-          "name": "documentos_vale_solo_en_entrada",
-          "value": "(\"inventarios\".\"documentos\".\"numero_de_vale\" is null and \"inventarios\".\"documentos\".\"archivo_del_vale_id\" is null) or \"inventarios\".\"documentos\".\"clase\" = 'entrada_por_facturar'"
-        },
-        "documentos_vale_largo": {
-          "name": "documentos_vale_largo",
-          "value": "\"inventarios\".\"documentos\".\"numero_de_vale\" is null or char_length(btrim(\"inventarios\".\"documentos\".\"numero_de_vale\")) between 1 and 60"
-        },
-        "documentos_devolucion_sin_factura_con_entrada": {
-          "name": "documentos_devolucion_sin_factura_con_entrada",
-          "value": "\"inventarios\".\"documentos\".\"clase\" <> 'devolucion_por_facturar' or \"inventarios\".\"documentos\".\"documento_relacionado_id\" is not null"
-        },
-        "documentos_clave_con_huella": {
-          "name": "documentos_clave_con_huella",
-          "value": "(\"inventarios\".\"documentos\".\"clave_de_idempotencia\" is null) = (\"inventarios\".\"documentos\".\"hash_del_contenido\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -6478,532 +6324,11 @@
         },
         "movimientos_monto_de_nota": {
           "name": "movimientos_monto_de_nota",
-          "value": "\"inventarios\".\"movimientos\".\"monto_de_nota\" is null or (\"inventarios\".\"movimientos\".\"monto_de_nota\" >= 0 and \"inventarios\".\"movimientos\".\"tipo\" = 'salida' and (\"inventarios\".\"movimientos\".\"linea_de_documento_de_compra_id\" is not null or \"inventarios\".\"movimientos\".\"movimiento_de_origen_id\" is not null))"
+          "value": "\"inventarios\".\"movimientos\".\"monto_de_nota\" is null or (\"inventarios\".\"movimientos\".\"monto_de_nota\" >= 0 and \"inventarios\".\"movimientos\".\"tipo\" = 'salida' and \"inventarios\".\"movimientos\".\"linea_de_documento_de_compra_id\" is not null)"
         },
         "movimientos_fecha_de_capa": {
           "name": "movimientos_fecha_de_capa",
           "value": "\"inventarios\".\"movimientos\".\"fecha_de_capa\" is null or \"inventarios\".\"movimientos\".\"fecha_de_capa\" <= \"inventarios\".\"movimientos\".\"fecha\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "inventarios.entradas_por_facturar": {
-      "name": "entradas_por_facturar",
-      "schema": "inventarios",
-      "columns": {
-        "movimiento_id": {
-          "name": "movimiento_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "origen_del_costo": {
-          "name": "origen_del_costo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "monto_escrito": {
-          "name": "monto_escrito",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "precio_con_iva": {
-          "name": "precio_con_iva",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tratamiento_de_iva": {
-          "name": "tratamiento_de_iva",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "regimen_del_proveedor": {
-          "name": "regimen_del_proveedor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "regimen_de_la_empresa": {
-          "name": "regimen_de_la_empresa",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "iva_estimado": {
-          "name": "iva_estimado",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "entradas_por_facturar_empresa_id_empresas_id_fk": {
-          "name": "entradas_por_facturar_empresa_id_empresas_id_fk",
-          "tableFrom": "entradas_por_facturar",
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "entradas_por_facturar_movimiento_fk": {
-          "name": "entradas_por_facturar_movimiento_fk",
-          "tableFrom": "entradas_por_facturar",
-          "tableTo": "movimientos",
-          "schemaTo": "inventarios",
-          "columnsFrom": [
-            "movimiento_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "entradas_por_facturar_origen": {
-          "name": "entradas_por_facturar_origen",
-          "value": "\"inventarios\".\"entradas_por_facturar\".\"origen_del_costo\" in ('escrito', 'orden', 'ultima_compra', 'promedio')"
-        },
-        "entradas_por_facturar_tratamiento": {
-          "name": "entradas_por_facturar_tratamiento",
-          "value": "\"inventarios\".\"entradas_por_facturar\".\"tratamiento_de_iva\" in ('con_credito', 'empresa_sin_credito', 'proveedor_sin_credito', 'regimen_desconocido')"
-        },
-        "entradas_por_facturar_iva": {
-          "name": "entradas_por_facturar_iva",
-          "value": "\"inventarios\".\"entradas_por_facturar\".\"iva_estimado\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "inventarios.fotos_reemplazadas_de_vales": {
-      "name": "fotos_reemplazadas_de_vales",
-      "schema": "inventarios",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "documento_id": {
-          "name": "documento_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "archivo_id": {
-          "name": "archivo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "motivo": {
-          "name": "motivo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "fotos_reemplazadas_documento_idx": {
-          "name": "fotos_reemplazadas_documento_idx",
-          "columns": [
-            {
-              "expression": "documento_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "fotos_reemplazadas_de_vales_empresa_id_empresas_id_fk": {
-          "name": "fotos_reemplazadas_de_vales_empresa_id_empresas_id_fk",
-          "tableFrom": "fotos_reemplazadas_de_vales",
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "fotos_reemplazadas_documento_fk": {
-          "name": "fotos_reemplazadas_documento_fk",
-          "tableFrom": "fotos_reemplazadas_de_vales",
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
-          "columnsFrom": [
-            "documento_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "fotos_reemplazadas_archivo_fk": {
-          "name": "fotos_reemplazadas_archivo_fk",
-          "tableFrom": "fotos_reemplazadas_de_vales",
-          "tableTo": "archivos",
-          "schemaTo": "core",
-          "columnsFrom": [
-            "archivo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "fotos_reemplazadas_motivo": {
-          "name": "fotos_reemplazadas_motivo",
-          "value": "char_length(btrim(\"inventarios\".\"fotos_reemplazadas_de_vales\".\"motivo\")) between 1 and 300"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "inventarios.renglones_sin_precio": {
-      "name": "renglones_sin_precio",
-      "schema": "inventarios",
-      "columns": {
-        "documento_id": {
-          "name": "documento_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "orden": {
-          "name": "orden",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "articulo_id": {
-          "name": "articulo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lote_id": {
-          "name": "lote_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cantidad": {
-          "name": "cantidad",
-          "type": "numeric(14, 4)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cantidad_escrita": {
-          "name": "cantidad_escrita",
-          "type": "numeric(14, 4)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unidad_escrita_id": {
-          "name": "unidad_escrita_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "monto_escrito": {
-          "name": "monto_escrito",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "precio_con_iva": {
-          "name": "precio_con_iva",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "combustible_id": {
-          "name": "combustible_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "galones": {
-          "name": "galones",
-          "type": "numeric(12, 4)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "renglones_sin_precio_empresa_id_empresas_id_fk": {
-          "name": "renglones_sin_precio_empresa_id_empresas_id_fk",
-          "tableFrom": "renglones_sin_precio",
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "renglones_sin_precio_documento_fk": {
-          "name": "renglones_sin_precio_documento_fk",
-          "tableFrom": "renglones_sin_precio",
-          "tableTo": "documentos",
-          "schemaTo": "inventarios",
-          "columnsFrom": [
-            "documento_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "renglones_sin_precio_articulo_fk": {
-          "name": "renglones_sin_precio_articulo_fk",
-          "tableFrom": "renglones_sin_precio",
-          "tableTo": "articulos",
-          "schemaTo": "inventarios",
-          "columnsFrom": [
-            "articulo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "renglones_sin_precio_lote_fk": {
-          "name": "renglones_sin_precio_lote_fk",
-          "tableFrom": "renglones_sin_precio",
-          "tableTo": "lotes",
-          "schemaTo": "inventarios",
-          "columnsFrom": [
-            "lote_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "renglones_sin_precio_unidad_fk": {
-          "name": "renglones_sin_precio_unidad_fk",
-          "tableFrom": "renglones_sin_precio",
-          "tableTo": "unidades",
-          "schemaTo": "inventarios",
-          "columnsFrom": [
-            "unidad_escrita_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "renglones_sin_precio_pk": {
-          "name": "renglones_sin_precio_pk",
-          "columns": [
-            "documento_id",
-            "orden"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "renglones_sin_precio_cantidad": {
-          "name": "renglones_sin_precio_cantidad",
-          "value": "\"inventarios\".\"renglones_sin_precio\".\"cantidad\" > 0 and \"inventarios\".\"renglones_sin_precio\".\"cantidad_escrita\" > 0"
-        },
-        "renglones_sin_precio_monto": {
-          "name": "renglones_sin_precio_monto",
-          "value": "\"inventarios\".\"renglones_sin_precio\".\"monto_escrito\" is null or \"inventarios\".\"renglones_sin_precio\".\"monto_escrito\" > 0"
         }
       },
       "isRLSEnabled": false

@@ -74,7 +74,7 @@ export const AYUDA_PLANILLA = {
       {
         pregunta: '¿Y el asueto de quien tiene sueldo o jornal y además comisión?',
         respuesta:
-          'Por omisión el recibo solo avisa. Si la empresa enciende en la configuración de Planilla el asueto sobre la comisión, sale en su propia línea con la cuenta: la comisión del período entre los días trabajados (a jornal, destajo y mixto, los anotados). La cuenta solo es correcta si la comisión es del mismo período de la planilla: con una comisión de todo el mes en una quincena o una semana el recibo avisa que la revise. El sueldo por mes o quincena ya incluye su asueto, así que ese no se paga dos veces. Cambiarlo pide el motivo y no toca lo ya aprobado.',
+          'Por omisión el recibo solo avisa. Si la empresa enciende en la configuración de Planilla el asueto sobre la comisión, sale en su propia línea con la cuenta: la comisión de los días en que se ganó entre los días trabajados en ellos (a jornal, destajo y mixto sin sueldo fijo, los anotados o los que declare al anotar la comisión), aunque se pague después. Por eso al anotarla se dice de qué días es. La de una semana paga el asueto de la semana siguiente. El sueldo por mes o quincena ya incluye su asueto, así que ese no se paga dos veces. Cambiarlo pide el motivo y no toca lo ya aprobado.',
       },
     ],
   },

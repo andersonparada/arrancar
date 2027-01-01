@@ -15,6 +15,7 @@ export type HallazgosDeLaBase = Pick<
   | 'faltantesPorFacturar'
   | 'entradasSinPrecio'
   | 'entradasSinFactura'
+  | 'mermasPorConfirmar'
 >;
 
 /**

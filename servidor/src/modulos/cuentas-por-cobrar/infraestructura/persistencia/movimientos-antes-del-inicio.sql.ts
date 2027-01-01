@@ -1,6 +1,13 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
-import { AJUSTES_CON_SU_COBRO, ajusteAlCorte, estadoAlCorte, saldoSql, vigenteAlCorte } from './saldos.sql.js';
+import {
+  AJUSTES_CON_SU_COBRO,
+  ajusteAlCorte,
+  estadoAlCorte,
+  fueraDeUnTramoSustituido,
+  saldoSql,
+  vigenteAlCorte,
+} from './saldos.sql.js';
 import { cobroContabaAl } from './vigencia-al-corte.sql.js';
 
 /**
@@ -35,7 +42,7 @@ function ventasConSaldo(corte: SQL): SQL {
       and ${documentos.fechaEmision} <= ${corte}
       and (${documentos.estado} = 'vigente'
         or (${documentos.estado} = 'sustituido' and ${documentos.sustituidoEl} > ${corte}))
-      and ${saldoSql(corte)} > 0`;
+      and ${fueraDeUnTramoSustituido(corte)} and ${saldoSql(corte)} > 0`;
 }
 
 const INICIALES = sql.raw(`(select id from cuentas_por_cobrar.documentos where origen = 'saldo_inicial'

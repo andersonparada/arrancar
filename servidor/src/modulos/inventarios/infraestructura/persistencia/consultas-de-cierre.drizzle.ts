@@ -8,7 +8,7 @@ import type { GrupoDeReferencias } from '../../dominio/cierre/hallazgos-del-cier
 import { ultimoDiaDelMes } from '../../dominio/cierre/meses.js';
 import { documentos } from './documentos.tablas.js';
 import { existenciasAlCorte } from './existencias-al-corte.drizzle.js';
-import { faltantesPorFacturar } from './faltantes-por-facturar.consulta.js';
+import { faltantesPorFacturar, mermasPorConfirmar } from './faltantes-por-facturar.consulta.js';
 import { movimientos } from './movimientos.tablas.js';
 import { entradasPorFacturarDelCierre } from './por-facturar-al-corte.consulta.js';
 import { perdidasPorAprobar } from './perdidas-por-aprobar.consulta.js';
@@ -44,6 +44,7 @@ export class ConsultasDeCierreDrizzle implements ConsultasDeCierre {
       sinConteoDelAno: await this.sinConteoDelAno(periodo),
       faltantesPorFacturar: await faltantesPorFacturar(fin, REFERENCIAS_QUE_SE_MUESTRAN),
       ...(await entradasPorFacturarDelCierre(fin, REFERENCIAS_QUE_SE_MUESTRAN)),
+      mermasPorConfirmar: await mermasPorConfirmar(fin, REFERENCIAS_QUE_SE_MUESTRAN),
     };
   }
 

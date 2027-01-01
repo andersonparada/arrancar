@@ -4,6 +4,7 @@ import { FileText, Paperclip } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearCantidadDeInventario, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { insigniaDeMerma } from '../../composables/ajustes/merma-del-ajuste';
 import { botonesDeSoporte, type AccionDeLinea } from '../../composables/ajustes/soporte-mientras-espera';
 import { ETIQUETAS_DE_CAUSA_DE_AJUSTE, TIPOS_DE_SOPORTE } from '../../composables/ajustes/textos-de-ajuste';
 import type { Ajuste, LineaDeAjuste } from '../../servicios/ajustes.api';
@@ -29,6 +30,7 @@ function alElegirArchivo(evento: Event): void {
   emit('subir', campo.files?.[0]);
   campo.value = '';
 }
+const deMerma = () => insigniaDeMerma(props.linea, props.ajuste.estado);
 const esFaltante = () => props.linea.cantidad.startsWith('-');
 const costoPorCalcular = () => props.ajuste.estado === 'por_aprobar' && props.linea.causa === 'sobrante';
 </script>
@@ -63,7 +65,11 @@ const costoPorCalcular = () => props.ajuste.estado === 'por_aprobar' && props.li
         Soporte n.º {{ linea.soporteNumero
         }}<template v-if="linea.soporteFecha"> del {{ formatearFecha(linea.soporteFecha) }}</template>
       </span>
-      <InsigniaBase v-if="linea.conSoporte !== null" :tono="linea.conSoporte ? 'campo' : 'trigo'">
+      <InsigniaBase v-if="deMerma()" :tono="deMerma()!.tono">{{ deMerma()!.texto }}</InsigniaBase>
+      <InsigniaBase
+        v-if="linea.conSoporte !== null && linea.causa !== 'merma_normal'"
+        :tono="linea.conSoporte ? 'campo' : 'trigo'"
+      >
         {{ linea.conSoporte ? 'Con soporte' : 'Sin soporte' }}
       </InsigniaBase>
       <InsigniaBase v-if="linea.soporteNumero && !linea.tieneArchivo" tono="trigo">Falta el archivo</InsigniaBase>
@@ -94,7 +100,13 @@ const costoPorCalcular = () => props.ajuste.estado === 'por_aprobar' && props.li
             :aria-label="`${linea.tieneArchivo ? 'Reemplazar' : 'Adjuntar'} el soporte de ${linea.articuloNombre}`"
             @click="entrada?.click()"
           >
-            {{ linea.tieneArchivo ? 'Reemplazar archivo' : 'Adjuntar acta o denuncia' }}
+            {{
+              linea.tieneArchivo
+                ? 'Reemplazar archivo'
+                : linea.causa === 'merma_normal'
+                  ? 'Adjuntar acta'
+                  : 'Adjuntar acta o denuncia'
+            }}
           </BotonBase>
           <input
             ref="entrada"

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import { TOLERANCIAS_DE_FABRICA } from './dominio/aprovechamiento.js';
 
 /** Los ajustes de este módulo (`PRODUCCION.md` §5), en los niveles empresa e instalación. */
 export const configuracionDeProduccion: DefinicionConfiguracion[] = [
@@ -15,11 +16,22 @@ export const configuracionDeProduccion: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'produccion.correcciones.foto_de_boleta',
+    descripcion:
+      'La foto de la boleta al corregir el peso de un lote: «avisar» si falta, u «obligatoria» para aprobarla (conviene ' +
+      'si la báscula imprime).',
+    esquema: z.enum(['avisar', 'obligatoria']),
+    predeterminado: 'avisar',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'produccion.lotes.diferencia_que_pide_explicacion',
     descripcion:
       'Desde qué porcentaje de diferencia con la receta se pregunta qué pasó. Con 0 se pregunta siempre; vacío, nunca.',
     esquema: z.number().min(0).max(100).nullable(),
-    predeterminado: 10,
+    predeterminado: TOLERANCIAS_DE_FABRICA.porcentaje,
     niveles: ['empresa', 'instalacion'],
     publica: false,
   }),
@@ -29,7 +41,7 @@ export const configuracionDeProduccion: DefinicionConfiguracion[] = [
       'En un lote que da varios productos y todo se pesa, desde cuántos puntos de diferencia con lo que normalmente ' +
       'se aprovecha se pregunta qué pasó. Con 0 se pregunta siempre; vacío, nunca.',
     esquema: z.number().min(0).max(100).nullable(),
-    predeterminado: 3,
+    predeterminado: TOLERANCIAS_DE_FABRICA.puntos,
     niveles: ['empresa', 'instalacion'],
     publica: false,
   }),

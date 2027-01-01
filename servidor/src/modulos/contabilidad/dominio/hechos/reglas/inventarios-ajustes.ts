@@ -11,6 +11,7 @@ import {
   tipoDe,
 } from './inventarios-comunes.js';
 import {
+  cuentaDeLaMerma,
   cuentaDeLaSalidaEspecial,
   cuentaDelConsumo,
   cuentaDelFaltante,
@@ -37,8 +38,9 @@ type DatosDeAjuste = Omit<DatosComunes, 'renglones'> & { numeroDeAjuste: number;
  * La cuenta donde había quedado la salida que un error de registro corrige. Sin la marca del faltante: el Haber corrige
  * a otro documento y el soporte posterior de este no debe restarlo de sus propios faltantes.
  */
-function cuentaDelOriginal(original: DestinoOriginal, evento: EventoParaRegla) {
+function cuentaDelOriginal(original: DestinoOriginal, evento: EventoParaRegla, tipo: string) {
   if (original.clase === 'salida_especial') return cuentaDeLaSalidaEspecial(original.causa);
+  if (original.clase === 'ajuste' && original.causa === 'merma_normal') return cuentaDeLaMerma(tipo);
   if (original.clase === 'ajuste') return { ...cuentaDelFaltante(original.conSoporte), descripcion: undefined };
   return cuentaDelConsumo(original, evento);
 }
@@ -56,10 +58,11 @@ function lineasDelRenglon(renglon: Renglon, evento: EventoParaRegla): LineaPlani
   const monto = renglon.costoCentavos;
   const original = renglon.destinoOriginal;
   if (original) {
-    return [inventario(tipo, { debe: monto }), { ...cuentaDelOriginal(original, evento), debe: 0, haber: monto }];
+    return [inventario(tipo, { debe: monto }), { ...cuentaDelOriginal(original, evento, tipo), debe: 0, haber: monto }];
   }
   if (renglon.causa === 'sobrante') return [inventario(tipo, { debe: monto }), abonoDelSobrante(renglon, tipo)];
-  return [{ ...cuentaDelFaltante(renglon.conSoporte), debe: monto, haber: 0 }, inventario(tipo, { haber: monto })];
+  const cuenta = renglon.causa === 'merma_normal' ? cuentaDeLaMerma(tipo) : cuentaDelFaltante(renglon.conSoporte);
+  return [{ ...cuenta, debe: monto, haber: 0 }, inventario(tipo, { haber: monto })];
 }
 
 /**

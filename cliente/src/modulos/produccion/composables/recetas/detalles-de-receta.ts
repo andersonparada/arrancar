@@ -3,6 +3,7 @@ import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/cor
 import type { Receta, RecetaEnLista, RenglonVisto, Version } from '../../servicios/recetas.api';
 import { SE_HACE } from '../../textos';
 import { sinCeros } from '../cantidades';
+import { enFrase, unidadEnPlural, unidadEnSingular, unidadSegun } from '@/modulos/core/utilidades/unidades';
 import { diezDesdeMerma } from './merma';
 
 const estadoDe = ({ versionVigente, tieneBorrador }: RecetaEnLista): string => {
@@ -34,7 +35,7 @@ export const vigenciaDe = ({ estado, vigenteDesde, numero }: Version): string =>
     : `Versión ${numero}, desde el ${formatearFecha(vigenteDesde)}`;
 
 export const rendimientoDe = ({ rendimiento, unidadNombre }: Version): string =>
-  `${formatearCantidad(sinCeros(rendimiento))} ${unidadNombre}`;
+  `${formatearCantidad(sinCeros(rendimiento))} ${unidadSegun(rendimiento, unidadNombre)}`;
 
 export function marcasDe(seElige: boolean, sePuedeQuitar: boolean): string {
   return (seElige ? ' · se elige al vender' : '') + (sePuedeQuitar ? ' · se puede quitar' : '');
@@ -60,7 +61,7 @@ export function ingredienteDe({ articulos, veces, seEligeAlVender, sePuedeQuitar
   const partes = articulos.map((a) => {
     const merma = diezDesdeMerma(a.mermaPorcentaje);
     const pierde = merma ? ` (de cada 10 se pierden ${merma})` : '';
-    return `${formatearCantidad(sinCeros(a.cantidad))} ${a.unidadNombre} de ${a.articuloNombre}${pierde}`;
+    return `${formatearCantidad(sinCeros(a.cantidad))} ${unidadSegun(a.cantidad, a.unidadNombre)} de ${a.articuloNombre}${pierde}`;
   });
   return partes.join(' o ') + (veces > 1 ? ` · ${veces} veces` : '') + marcasDe(seEligeAlVender, sePuedeQuitar);
 }
@@ -73,7 +74,7 @@ export function costoDe({ costoEsperado, productos }: Version): string | null {
 }
 
 /** Los productos de una versión, primero los principales, y lo que lleva además de la materia prima. */
-export function varioDeVersion({ renglones, productos = [], rendimientoNormal }: Version) {
+export function varioDeVersion({ renglones, productos = [], rendimientoNormal, sePesaTodo }: Version) {
   const materia = renglones.find((r) => r.esBase);
   return {
     materia: materia ? ingredienteDe(materia) : '',
@@ -83,13 +84,29 @@ export function varioDeVersion({ renglones, productos = [], rendimientoNormal }:
       nombre: p.articuloNombre,
       texto: textoDeProducto(p),
     })),
-    normal: rendimientoNormal ? sinCeros(rendimientoNormal) : null,
+    normal: textoDeLoNormal({ renglones, productos, rendimientoNormal, sePesaTodo }),
   };
+}
+
+type ConLoNormal = Pick<Version, 'renglones' | 'rendimientoNormal' | 'sePesaTodo'> & {
+  productos: NonNullable<Version['productos']>;
+};
+
+/** Lo normal con su «%» o en «litros de leche por cada libra de queso»; nulo si no se anotó. */
+function textoDeLoNormal({ renglones, productos, rendimientoNormal, sePesaTodo }: ConLoNormal): string | null {
+  if (!rendimientoNormal) return null;
+  const cuanto = formatearCantidad(sinCeros(rendimientoNormal));
+  if (sePesaTodo) return `Normalmente se aprovecha el ${cuanto} %`;
+  const materia = renglones.find((r) => r.esBase)?.articulos[0];
+  const primero = productos.find((p) => p.clase === 'principal');
+  if (!materia || !primero) return null;
+  const usada = `${cuanto} ${unidadSegun(rendimientoNormal, materia.unidadNombre)} de ${enFrase(materia.articuloNombre)}`;
+  return `Normalmente usa ${usada} por cada ${unidadEnSingular(primero.unidadNombre)} de ${enFrase(primero.articuloNombre)}`;
 }
 
 function textoDeProducto(p: NonNullable<Version['productos']>[number]): string {
   return [
-    p.unidadNombre,
+    `en ${unidadEnPlural(p.unidadNombre)}`,
     p.clase === 'subproducto' ? 'de poco valor' : null,
     p.precioDeReferencia ? `a ${formatearMonto(p.precioDeReferencia)}` : null,
     p.diasDeVida ? `dura ${p.diasDeVida} días` : null,

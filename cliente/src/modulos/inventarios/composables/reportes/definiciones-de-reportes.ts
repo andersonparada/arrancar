@@ -41,7 +41,8 @@ export type ClaveDeReporte =
   | 'ajustesYFaltantes'
   | 'cuadreDelKardex'
   | 'recibidoSinFactura'
-  | 'consumidoSinFactura';
+  | 'consumidoSinFactura'
+  | 'faltantesEnConteos';
 
 export interface DefinicionDeReporte {
   clave: ClaveDeReporte;
@@ -133,6 +134,13 @@ export const DEFINICIONES_DE_REPORTES: DefinicionDeReporte[] = [
     descripcion: 'De lo que no tiene factura: cuánto ya se gastó, cuánto está en proceso y cuánto sigue en bodega.',
     campos: ['anio'],
     requiereModulo: 'libro-de-compras',
+  },
+  {
+    clave: 'faltantesEnConteos',
+    ruta: 'faltantes-en-conteos',
+    titulo: 'Lo que faltó en los conteos',
+    descripcion: 'Por artículo, lo vendido entre dos conteos, lo que faltó y su porcentaje.',
+    campos: ['bodegaId', 'desde', 'hasta'],
   },
 ];
 

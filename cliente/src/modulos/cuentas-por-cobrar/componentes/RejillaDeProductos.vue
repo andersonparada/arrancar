@@ -16,10 +16,11 @@ defineProps<{
   hayProductos: boolean;
   pausado: boolean;
   estados: ReadonlyMap<string, EstadoDeProducto>;
+  porMonto: ReadonlyMap<string, unknown>;
 }>();
 const texto = defineModel<string>('texto', { required: true });
 const categoria = defineModel<string | null>('categoria', { required: true });
-defineEmits<{ elegir: [producto: ProductoDelMostrador]; leido: [codigo: string] }>();
+defineEmits<{ elegir: [producto: ProductoDelMostrador]; leido: [codigo: string]; monto: [productoId: string] }>();
 
 const escaneando = ref(false);
 const claseDeCategoria = (activa: boolean) =>
@@ -73,10 +74,10 @@ const claseDeCategoria = (activa: boolean) =>
     </div>
 
     <ul v-if="productos.length > 0" class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-      <li v-for="producto in productos" :key="producto.id">
+      <li v-for="producto in productos" :key="producto.id" class="flex flex-col gap-1">
         <button
           type="button"
-          class="flex min-h-20 w-full flex-col justify-between rounded-xl bg-white p-3 text-left ring-1 ring-tierra-200 transition active:scale-[0.98] hover:ring-campo-500 aria-disabled:bg-tierra-100 aria-disabled:hover:ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700 dark:aria-disabled:bg-tierra-900"
+          class="flex min-h-20 w-full flex-1 flex-col justify-between rounded-xl bg-white p-3 text-left ring-1 ring-tierra-200 transition active:scale-[0.98] hover:ring-campo-500 aria-disabled:bg-tierra-100 aria-disabled:hover:ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700 dark:aria-disabled:bg-tierra-900"
           :aria-disabled="!!estados.get(producto.id)?.bloqueo || undefined"
           @click="$emit('elegir', producto)"
         >
@@ -94,6 +95,15 @@ const claseDeCategoria = (activa: boolean) =>
             "
             >{{ estados.get(producto.id)?.bloqueo ?? estados.get(producto.id)?.nota }}</span
           >
+        </button>
+        <button
+          v-if="porMonto.has(producto.id)"
+          type="button"
+          class="min-h-11 w-full rounded-lg bg-tierra-100 text-sm font-medium hover:bg-tierra-200 dark:bg-tierra-700 dark:hover:bg-tierra-600"
+          :aria-label="`Vender ${producto.nombre} por monto`"
+          @click="$emit('monto', producto.id)"
+        >
+          Por monto (Q)
         </button>
       </li>
     </ul>

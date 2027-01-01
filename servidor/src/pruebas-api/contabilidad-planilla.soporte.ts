@@ -4,6 +4,7 @@ import type { EntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { cuentaConChequera } from './soporte/ordenes-de-bancos.js';
+import { rutaDeCarga } from './soporte/escenario-de-saldos-de-activos.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
 import { PERMISOS_DE_PAGOS } from './planilla-pagos.soporte.js';
 
@@ -63,12 +64,43 @@ async function crearElPlan(cuenta: CuentaDePrueba): Promise<RolesDePrueba> {
 }
 
 /**
+ * Fija el inicio de la empresa y el de la contabilidad, y deja el plan de cuentas y la cuenta con chequera. Con la
+ * contabilidad posterior, la chequera se crea antes, con la carga inicial abierta, que luego se cierra.
+ */
+async function iniciarLaContabilidad(cuenta: CuentaDePrueba, datos: DatosDelInicio) {
+  const desde = datos.inicio ?? '2026-01-01';
+  const empresaDesde = datos.inicioDeLaEmpresa ?? desde;
+  const posterior = empresaDesde !== desde;
+  await fijarElInicioDeLaEmpresa(cuenta, empresaDesde);
+  const chequera = () => cuentaConChequera(cuenta.propietario, datos.nombre, '50000.00');
+  const antes = posterior ? await chequera() : null;
+  if (posterior) {
+    const cierre = await cuenta.propietario.post(rutaDeCarga(cuenta, 'cerrar'), { motivo: 'Lista' });
+    expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBeLessThan(300);
+  }
+  const inicio = await cuenta.propietario.put('/api/contabilidad/inicio', {
+    fecha: desde,
+    caso: posterior ? 'posterior' : 'desde_la_carga',
+    mascara: '9.9.99.99',
+  });
+  expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
+  const cuentas = await crearElPlan(cuenta);
+  return { cuentas, ...(antes ?? (await chequera())) };
+}
+
+interface DatosDelInicio {
+  nombre: string;
+  inicio?: string;
+  inicioDeLaEmpresa?: string;
+}
+
+/**
  * Deja lista la empresa de las pruebas contables de planilla; el rol de deudas queda sin enlazar (cada prueba decide). La
  * persona empieza el 2 de marzo de 2026, salvo que se diga otro `ingreso`.
  */
 export async function prepararContabilidadDePlanilla(
   entorno: EntornoApi,
-  datos: { nombre: string; usuario: string; inicio?: string; ingreso?: string },
+  datos: { nombre: string; usuario: string; inicio?: string; inicioDeLaEmpresa?: string; ingreso?: string },
 ): Promise<ContabilidadDePlanilla> {
   const cuenta = await darDeAltaCuenta(entorno, {
     nombre: datos.nombre,
@@ -86,23 +118,14 @@ export async function prepararContabilidadDePlanilla(
 export async function armarContabilidadDePlanilla(
   entorno: EntornoApi,
   { cuenta, escenario }: Pick<ContabilidadDePlanilla, 'cuenta' | 'escenario'>,
-  datos: { nombre: string; inicio?: string },
+  datos: DatosDelInicio,
 ): Promise<ContabilidadDePlanilla> {
   const aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Aprobador',
     apellidos: datos.nombre,
     permisos: [...PERMISOS_DE_PAGOS, 'planilla.montos.ver', 'planilla.planillas.aprobar'],
   });
-  const desde = datos.inicio ?? '2026-01-01';
-  await fijarElInicioDeLaEmpresa(cuenta, desde);
-  const inicio = await cuenta.propietario.put('/api/contabilidad/inicio', {
-    fecha: desde,
-    caso: 'desde_la_carga',
-    mascara: '9.9.99.99',
-  });
-  expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
-  const cuentas = await crearElPlan(cuenta);
-  const { cuentaBancariaId, chequeraId } = await cuentaConChequera(cuenta.propietario, datos.nombre, '50000.00');
+  const { cuentas, cuentaBancariaId, chequeraId } = await iniciarLaContabilidad(cuenta, datos);
   const enlazar = async (rol: string, llave: string | null, cuentaId: string) => {
     const respuesta = await cuenta.propietario.put(`/api/contabilidad/enlaces/${rol}`, { llave, cuentaId });
     expect(respuesta.estado, `${rol}: ${JSON.stringify(respuesta.cuerpo)}`).toBe(200);

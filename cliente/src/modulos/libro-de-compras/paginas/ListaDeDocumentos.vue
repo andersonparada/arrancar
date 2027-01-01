@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { FileDown, Plus, ReceiptText } from 'lucide-vue-next';
 import { RouterLink, useRouter } from 'vue-router';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -10,13 +9,13 @@ import PaginacionDeLista from '../componentes/documentos/PaginacionDeLista.vue';
 import TarjetaDeDocumento from '../componentes/documentos/TarjetaDeDocumento.vue';
 import AvisoSinDestinos from '../componentes/registro/AvisoSinDestinos.vue';
 import { usarPendientesDeLaSat } from '../composables/bandeja/usar-pendientes-de-la-sat';
-import { hayDestinosDeCompra } from '../composables/documentos/destinos-de-compra';
+import { usarSeRegistranFacturas } from '../composables/documentos/usar-se-registran-facturas';
 import { usarListaDeDocumentos } from '../composables/documentos/usar-lista-de-documentos';
 import { VENTANA_DE_DOCUMENTOS as ventana } from '../textos-de-documentos';
 import { IMPORTAR_DE_LA_SAT } from '../textos-de-la-bandeja';
 
 const router = useRouter();
-const puedeHaberFacturas = hayDestinosDeCompra(usarSesion().moduloActivo);
+const puedeHaberFacturas = usarSeRegistranFacturas();
 const { documentos, total, pagina, paginas, cargando, filtros, proveedores, quitarFiltros, limite } =
   usarListaDeDocumentos();
 const pendientesDeLaSat = usarPendientesDeLaSat();

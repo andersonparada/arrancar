@@ -1,4 +1,13 @@
 import type { Fraccion } from '../dominio/calculo/fraccion.js';
+import { CONCEPTO_DE_COMPLEMENTO_DE_VACACIONES } from '../dominio/vacaciones/complemento-del-goce.js';
+import type { ComplementoDeUnGoce } from './complementos-del-finiquito.js';
+import {
+  avisosDeComplementos,
+  devengadoDeComplementos,
+  lineasDeComplementos,
+  novedadesTomadas,
+} from './complementos-en-el-recibo.js';
+import { personaDe } from './persona-del-finiquito.js';
 import { calcularFiniquito } from '../dominio/calculo/finiquito/finiquito.js';
 import { fechasDeNovedades } from '../dominio/calculo/orden-de-descuentos.js';
 import {
@@ -7,8 +16,10 @@ import {
   lineaDeNovedadDeMonto,
   reciboDeFiniquito,
 } from '../dominio/calculo/finiquito/recibo-de-finiquito.js';
+import { devengadoDelAsueto } from '../dominio/calculo/finiquito/comisiones-del-finiquito.js';
 import { SEPTIMO_DE_COMISION } from '../dominio/calculo/comision.js';
 import type { DatosDeCuotasDeFiniquito } from '../dominio/calculo/finiquito/cuotas-de-finiquito.js';
+import type { AsuetoDelFiniquito } from './asueto-de-comision-del-finiquito.js';
 import { avisosDeComisionDelFiniquito, comisionesDe } from './comisiones-de-la-liquidacion.js';
 import type { ComputoDeFiniquito, EntradaDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
 import type { DatosDeDescuentosDelFiniquito } from '../dominio/calculo/finiquito/tipos-de-descuentos.js';
@@ -22,7 +33,6 @@ import {
 } from './avisos-de-la-liquidacion.js';
 import { entradaDeFiniquito, type CifrasLeidasParaElFiniquito } from './armador-de-finiquito.js';
 import type { ReciboDeLaPersona } from './calculados.js';
-import type { PersonaParaCalcular } from './puertos/puertos-de-calculo.js';
 import type {
   HistorialDeLaPersona,
   NovedadDeFiniquito,
@@ -49,6 +59,10 @@ export interface DatosDeLaRelacion {
   descuentos?: DatosDeDescuentosDelFiniquito | undefined;
   /** El mínimo diario de la persona a su fecha de fin: las vacaciones no se pagan por debajo. */
   pisoDeVacaciones?: Fraccion | null;
+  /** El asueto de las comisiones anotadas y lo que hay que decir de él (PL-COM-d). */
+  asueto?: AsuetoDelFiniquito | undefined;
+  /** Lo que falta a los goces «con su sueldo» que nadie completó (PL-COM-e). */
+  complementos?: readonly ComplementoDeUnGoce[];
 }
 
 function conceptoDeSistema(catalogo: readonly ConceptoDeCalculo[], clave: string): ConceptoDeCalculo {
@@ -58,7 +72,7 @@ function conceptoDeSistema(catalogo: readonly ConceptoDeCalculo[], clave: string
 }
 
 /** Las líneas de unas novedades de monto. */
-function lineasDeNovedades(
+export function lineasDeNovedades(
   novedades: readonly NovedadDeFiniquito[],
   catalogo: readonly ConceptoDeCalculo[],
 ): LineaCalculada[] {
@@ -102,50 +116,30 @@ function pagosPorNovedades(
   });
 }
 
-/** Lo de la persona que el recibo guarda: afiliación y fechas de la relación. */
-const trabajadorDe = (relacion: RelacionPorLiquidar): PersonaParaCalcular['trabajador'] => ({
-  afiliadoIgss: relacion.afiliadoIgss,
-  numeroDeAfiliacion: null,
-  sinDocumento: false,
-  inicioDeLaRelacion: relacion.fechaDeInicio,
-  finDeLaRelacion: relacion.fechaDeFin,
-  antiguedadDesde: relacion.antiguedadDesde,
-  esMadre: relacion.esMadre,
-  tipoDeContrato: relacion.tipoDeContrato,
-});
-
-/** La persona del recibo: lo que `CalcularPlanilla` guarda del cálculo (relación, condición, destino y novedades tomadas). */
-export function personaDe(
-  relacion: RelacionPorLiquidar,
-  novedades: readonly NovedadDeFiniquito[],
-): PersonaParaCalcular {
-  return {
-    trabajadorId: relacion.trabajadorId,
-    relacionId: relacion.relacionId,
-    condicionId: relacion.condicionId,
-    grupoDePagoId: relacion.grupoDePagoId,
-    localidadId: relacion.localidadId,
-    departamentoId: relacion.departamentoId,
-    departamentoCodigo: null,
-    claseDeTrabajo: relacion.claseDeTrabajo,
-    destinoDelCosto: relacion.destinoDelCosto,
-    datosIncompletos: relacion.datosIncompletos,
-    tramos: [],
-    novedades: novedades.filter(({ fecha }) => fecha <= relacion.fechaDeFin),
-    novedadesPrevias: [],
-    novedadesYaTomadas: [],
-    trabajador: trabajadorDe(relacion),
-    novedadesDeMonto: novedades
-      .filter(({ fecha }) => fecha <= relacion.fechaDeFin)
-      .map(({ id, registradaPor }) => ({ id, registradaPor })),
-  };
-}
-
 /** Una línea por cada cómputo con monto. */
 const lineasDeLosComputos = (computos: ComputoDeFiniquito[], catalogo: ContextoDeLiquidacion['catalogo']) =>
   computos
     .filter(({ monto }) => monto > 0)
     .map((computo) => lineaDeComputo(computo, conceptoDeSistema(catalogo, claveDeConcepto(computo))));
+
+/** Lo que las comisiones, su asueto y los complementos suman a los promedios, cada uno en sus fechas. */
+function devengadoEnElFiniquito(
+  relacion: RelacionPorLiquidar,
+  {
+    propios,
+    contexto,
+  }: {
+    propios: Pick<DatosDeLaRelacion, 'novedades' | 'asueto' | 'complementos'>;
+    contexto: ContextoDeLaEntrada;
+  },
+) {
+  const { relacionId } = relacion;
+  return [
+    ...comisionesAnotadas(relacion, { novedades: propios.novedades, contexto }).devengado,
+    ...devengadoDelAsueto(propios.asueto?.lineas ?? [], relacionId),
+    ...devengadoDeComplementos(propios.complementos ?? [], relacionId),
+  ];
+}
 
 /**
  * La entrada del cálculo: el historial con lo que las novedades de monto ya pagaron a cuenta de cada período. La usa
@@ -155,7 +149,10 @@ export function entradaDeLaRelacion(
   relacion: RelacionPorLiquidar,
   datos: {
     contexto: ContextoDeLaEntrada;
-    propios: Pick<DatosDeLaRelacion, 'historial' | 'novedades' | 'aCuentaDeOtras' | 'pisoDeVacaciones'>;
+    propios: Pick<
+      DatosDeLaRelacion,
+      'historial' | 'novedades' | 'aCuentaDeOtras' | 'pisoDeVacaciones' | 'asueto' | 'complementos'
+    >;
   },
 ) {
   const { contexto, propios } = datos;
@@ -167,7 +164,7 @@ export function entradaDeLaRelacion(
     politica: contexto.politica,
     cifras: contexto.cifras,
   });
-  const { devengado } = comisionesAnotadas(relacion, { novedades: propios.novedades, contexto });
+  const devengado = devengadoEnElFiniquito(relacion, { propios, contexto });
   const conLoDelFiniquito = devengado.length === 0 ? entrada : { ...entrada, delFiniquito: devengado };
   const { pisoDeVacaciones } = propios;
   return pisoDeVacaciones ? { ...conLoDelFiniquito, pisoDeVacaciones } : conLoDelFiniquito;
@@ -192,9 +189,31 @@ function avisosDelRecibo(
   ];
 }
 
+/** Las líneas del recibo: los cómputos, las novedades de monto y lo que suman las comisiones y las vacaciones. */
+function lineasDelFiniquito(
+  relacion: RelacionPorLiquidar,
+  datos: {
+    catalogo: ContextoDeLiquidacion['catalogo'];
+    propios: DatosDeLaRelacion;
+    computos: ComputoDeFiniquito[];
+    sextas: LineaCalculada[];
+  },
+): LineaCalculada[] {
+  const { catalogo, propios, computos, sextas } = datos;
+  const complemento = () => conceptoDeSistema(catalogo, CONCEPTO_DE_COMPLEMENTO_DE_VACACIONES);
+  return [
+    ...lineasDeLosComputos(computos, catalogo),
+    ...lineasDeNovedades(delRecibo(propios.novedades, relacion.fechaDeFin), catalogo),
+    ...sextas,
+    ...(propios.asueto?.lineas ?? []),
+    ...lineasDeComplementos(propios.complementos ?? [], complemento),
+  ];
+}
+
 /**
  * El recibo de finiquito de una relación (§23.4.3): una línea por cada cómputo con monto, las novedades de monto que la
- * empresa agregó, las cuotas de lo que cotiza y los avisos. Sin bonificación ni provisiones: la relación terminó.
+ * empresa agregó, los complementos de vacaciones pendientes, las cuotas de lo que cotiza y los avisos. Sin bonificación
+ * ni provisiones: la relación terminó.
  * @throws ConceptoDeSistemaFaltante si falta el concepto de aguinaldo, Bono 14 o vacaciones compensadas.
  */
 export function liquidarLaRelacion(
@@ -205,16 +224,20 @@ export function liquidarLaRelacion(
   const entrada = entradaDeLaRelacion(relacion, datos);
   const { computos, avisos } = calcularFiniquito(entrada);
   const anotadas = comisionesAnotadas(relacion, { novedades: propios.novedades, contexto });
-  const delFiniquito = lineasDeLosComputos(computos, contexto.catalogo);
-  const novedades = lineasDeNovedades(delRecibo(propios.novedades, relacion.fechaDeFin), contexto.catalogo);
   const recibo = reciboDeFiniquito({
     cuotas: { ...contexto.cuotas, afiliadoIgss: relacion.afiliadoIgss, conceptos: contexto.catalogo },
-    lineas: [...delFiniquito, ...novedades, ...anotadas.sextas],
+    lineas: lineasDelFiniquito(relacion, { catalogo: contexto.catalogo, propios, computos, sextas: anotadas.sextas }),
     ...(propios.descuentos && {
       descuentos: { ...propios.descuentos, fechaDeNovedad: fechasDeNovedades(propios.novedades) },
     }),
-    avisos: [...avisos, ...avisosDelRecibo(relacion, { contexto, computos, entrada, anotadas })],
+    avisos: [
+      ...avisos,
+      ...avisosDelRecibo(relacion, { contexto, computos, entrada, anotadas }),
+      ...(propios.asueto?.avisos ?? []),
+      ...avisosDeComplementos(propios.complementos ?? []),
+    ],
   });
+  const persona = personaDe(relacion, propios.novedades);
   const periodo = { desde: relacion.fechaDeFin, hasta: relacion.fechaDeFin };
-  return { persona: personaDe(relacion, propios.novedades), recibo, computos, periodo };
+  return { persona, recibo, computos, periodo, ...novedadesTomadas(persona, propios.complementos ?? []) };
 }

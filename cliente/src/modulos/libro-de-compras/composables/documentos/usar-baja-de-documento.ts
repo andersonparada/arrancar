@@ -35,29 +35,39 @@ function mostrarAvisos(lista: string[]): void {
   lista.forEach((aviso) => avisos.info(aviso));
 }
 
-function usarAnulacion(ficha: FichaActual, { errores, pedir }: Peticion, alAnular: (f: FichaDeDocumento) => void) {
+/** Lo de los pagos que la anulación necesita saber: si hay que preguntar por el dinero. */
+export interface PagosAlAnular {
+  tienePagos: () => boolean;
+  conBancos: boolean;
+}
+
+function anunciarAnulacion(avisos: string[]): void {
+  usarAvisos().exito('Registro anulado. La factura sigue vigente en la SAT.');
+  mostrarAvisos(avisos);
+}
+
+function usarAnulacion(
+  ficha: FichaActual,
+  { errores, pedir }: Peticion,
+  { alAnular, pagos }: { alAnular: (f: FichaDeDocumento) => void; pagos: PagosAlAnular },
+) {
   const edicion = ref<EdicionDeAnulacion>(edicionDeAnulacionVacia());
 
   function abrir(): void {
-    edicion.value = { ...edicionDeAnulacionVacia(), abierta: true };
+    edicion.value = { ...edicionDeAnulacionVacia(), abierta: true, pideDinero: pagos.tienePagos() };
     errores.value = {};
   }
 
   async function anular(): Promise<void> {
     if (!ficha.value) return;
-    errores.value = erroresDeAnulacion(edicion.value);
+    errores.value = erroresDeAnulacion(edicion.value, pagos.conBancos);
     if (Object.keys(errores.value).length > 0) return;
     const { id } = ficha.value;
     const resultado = await pedir(() => apiDocumentos.anular(id, datosDeAnulacion(edicion.value)));
-    if (!resultado) {
-      // El período está declarado: el aviso con el enlace a Períodos queda en la ficha, no detrás de la ventana.
-      if (errores.value.periodo) edicion.value.abierta = false;
-      return;
-    }
-    edicion.value.abierta = false;
+    if (resultado || errores.value.periodo) edicion.value.abierta = false;
+    if (!resultado) return;
     alAnular(resultado.respuesta.documento);
-    usarAvisos().exito('Registro anulado. La factura sigue vigente en la SAT.');
-    mostrarAvisos(resultado.respuesta.avisos);
+    anunciarAnulacion(resultado.respuesta.avisos);
   }
 
   return { edicion, abrir, anular };
@@ -84,11 +94,12 @@ async function eliminarConConfirmacion(ficha: FichaDeDocumento, { pedir }: Petic
  */
 export function usarBajaDeDocumento(
   ficha: FichaActual,
-  alAnular: (ficha: FichaDeDocumento) => void,
-  alEliminar: () => void,
+  alTerminar: { anular: (ficha: FichaDeDocumento) => void; eliminar: () => void },
+  pagos: PagosAlAnular,
 ) {
   const peticion = usarPeticion();
-  const { edicion, abrir, anular } = usarAnulacion(ficha, peticion, alAnular);
+  const { edicion, abrir, anular } = usarAnulacion(ficha, peticion, { alAnular: alTerminar.anular, pagos });
+  const alEliminar = alTerminar.eliminar;
 
   function eliminar(): Promise<void> {
     // Si se pidió desde la ventana de anular, se cierra para que la confirmación quede a la vista.

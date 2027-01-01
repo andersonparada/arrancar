@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import {
-  claseDeLaAnulacion,
+  claseQueDecide,
   diaDeLaAnulacion,
   loCuidaSuModulo,
 } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
@@ -64,16 +64,17 @@ export class AnulacionDeLoRecogido {
       return this.correccion.procesar(operador, porAnular(anulando, recogido), recogido);
     const contraria = this.contrarias.de(anulando, recogido);
     if (!contraria) throw porRevisar(anulando, recogido);
-    await this.asentar(operador, anulando, { recogido, contraria });
-    return { estado: 'contabilizado', reprocesar: [] };
+    return this.asentar(operador, anulando, { recogido, contraria });
   }
 
+  /** Sin nada que quitar (lo de Planilla registrado tarde y sin banco) queda sin partida. */
   private async asentar(
     operador: Operador,
     anulando: Anulando,
     { recogido, contraria }: { recogido: Recogido; contraria: Contraria },
-  ): Promise<void> {
-    await this.asentador.asentar(operador, porAnular(anulando, recogido), contraria);
+  ): Promise<Generado> {
+    const asentada = await this.asentador.asentar(operador, porAnular(anulando, recogido), contraria);
+    return { estado: asentada ? 'contabilizado' : 'sin_partida', reprocesar: [] };
   }
 }
 
@@ -94,7 +95,7 @@ function laTraeTodavia({ evento, contexto, cancelacion, origenCorregido }: Anula
   const posterior = despuesDeArmar(evento, contexto);
   if (origenCorregido) return posterior;
   const desdeElInicio = diaDeLaAnulacion(evento, cancelacion.fechaDelHecho) >= contexto.fechaDeInicio;
-  return laAperturaLoTrae(claseDeLaAnulacion(evento), { desdeElInicio, despuesDeArmar: posterior });
+  return laAperturaLoTrae(claseQueDecide(evento), { desdeElInicio, despuesDeArmar: posterior });
 }
 
 /** Sin el monto si es de lectura reservada o de Planilla, que no lo muestra sin su permiso. */

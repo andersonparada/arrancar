@@ -33,6 +33,7 @@ const lineasCanonicas = ({ lineas }: SolicitudDeVenta) =>
     ...eleccionCanonica(linea),
     ...(linea.menuId ? [{ menu: linea.menuId }] : []),
     ...(linea.precioAlVender ? [{ precio: linea.precioAlVender.trim() }] : []),
+    ...(linea.monto ? [{ monto: linea.monto.trim() }] : []),
   ]);
 
 const pagosCanonicos = ({ pagos }: SolicitudDeVenta) =>

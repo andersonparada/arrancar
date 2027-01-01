@@ -15,6 +15,7 @@ export type ClaseDeDocumento =
   | 'devolucion_de_venta'
   | 'salida_a_produccion'
   | 'entrada_de_produccion'
+  | 'correccion_de_produccion'
   | 'devolucion_de_obra'
   | 'entrada_por_facturar'
   | 'devolucion_por_facturar';
@@ -29,7 +30,8 @@ export type ClaseSinAnulacionPropia =
   | 'salida_por_venta'
   | 'devolucion_de_venta'
   | 'salida_a_produccion'
-  | 'entrada_de_produccion';
+  | 'entrada_de_produccion'
+  | 'correccion_de_produccion';
 
 const CLASES_DE_OTRO_ORIGEN: readonly ClaseDeDocumento[] = [
   'saldo_inicial',
@@ -38,6 +40,7 @@ const CLASES_DE_OTRO_ORIGEN: readonly ClaseDeDocumento[] = [
   'devolucion_de_venta',
   'salida_a_produccion',
   'entrada_de_produccion',
+  'correccion_de_produccion',
 ];
 
 export const esDeOtroOrigen = (clase: ClaseDeDocumento): clase is ClaseSinAnulacionPropia =>

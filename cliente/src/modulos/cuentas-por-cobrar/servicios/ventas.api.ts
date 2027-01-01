@@ -3,7 +3,12 @@ import type { MotivoDeVencido } from '../composables/lotes-vencidos';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { AnticipoSolicitado, ReciboDeCobro } from './tipos-de-cobros';
 import type { AnulacionPedida, DatosParaAnularVenta } from './tipos-de-anulacion-de-venta';
-import type { FacturaDeVenta, TiposDeFactura, VentaConFacturaPedida } from './tipos-de-venta-con-factura';
+import type {
+  FacturaDeVenta,
+  TiposDeFactura,
+  VentaConFacturaPedida,
+  VentaLigadaSinAcceso,
+} from './tipos-de-venta-con-factura';
 import type { ConsultaDeVentas, PaginaDeVentas } from './tipos-de-lista-de-ventas';
 import type { DestinoDeLaMercaderia, DocumentoDeInventarioDeVenta } from './tipos-de-mercaderia';
 
@@ -40,6 +45,8 @@ export interface LineaPedida {
   cantidad: string;
   /** El precio escrito al vender, solo si no es el normal. */
   precioAlVender?: string;
+  /** «Deme Q25»: lo que se cobra por la línea; `cantidad` es la de ese monto. */
+  monto?: string;
   descuento: { tipo: TipoDeDescuento; valor: string } | null;
 }
 
@@ -119,6 +126,10 @@ export interface LineaDeVenta {
   precioDeReferencia?: string | null;
   /** El precio se pactó en la venta. */
   precioPactado?: boolean;
+  /** Se pidió por monto: cantidad por precio no da justo el total. */
+  porMonto?: boolean;
+  /** «lb», «l»: solo si se vendió por peso o volumen. */
+  unidad?: string;
   descuento: string;
   total: string;
   /** `pendiente`: se vendió sin existencia y está por descargar. */
@@ -152,6 +163,10 @@ export interface NumeroDeTurno {
 }
 
 export interface Venta {
+  /** La factura con la que se ligó una venta anotada sin factura; `delDia`, la de las ventas pequeñas del día. */
+  facturaLigada?: { documentoId: string; serie: string | null; numero: string; fecha: string; delDia?: boolean } | null;
+  /** Solo en la ficha: si admite «Registrar su factura», desde qué día se entregó. */
+  suFactura?: { entregadaEl: string } | null;
   id: string;
   cajaId: string;
   turnoId: string | null;
@@ -213,7 +228,7 @@ export class ApiVentas {
   }
 
   registrarConFactura(venta: VentaConFacturaPedida) {
-    return this.http.crear<Venta>(`${RUTA}/con-factura`, venta);
+    return this.http.crear<Venta | VentaLigadaSinAcceso>(`${RUTA}/con-factura`, venta);
   }
 
   recibos(ventaId: string) {

@@ -40,8 +40,11 @@ export interface DiarioDelGoce {
   sinHistorial: boolean;
   /** Lo que hay que revisar de la historia de quien gana comisión (DET-5B). */
   avisosDeComision: AvisoDeRecibo[];
-  /** Hay comisiones en la ventana y el promedio pasa de lo pactado: con solo su sueldo se le pagaría de menos. */
-  complementoDeComision: boolean;
+  /**
+   * Hay comisiones u horas extra en la ventana y el promedio pasa de lo pactado: a quien goza «con su sueldo» se le debe
+   * el complemento (CT art. 134).
+   */
+  elPromedioSuperaElSueldo: boolean;
 }
 
 export interface PedidoDeDiario {
@@ -92,11 +95,14 @@ function contextoDe({ entrada, conElMayor }: PedidoDeDiario): Contexto {
   return { entrada, ventana, vigente: esCero(diario) ? null : diario, sinHistorial, conElMayor };
 }
 
-/** ¿Ganó comisión en la ventana y el promedio de algún día pasa de su sueldo? */
-function faltaElComplemento(tramos: readonly TramoDelGoce[], { entrada, ventana, vigente }: Contexto): boolean {
-  const enLaVentana = entrada.historial.some(
-    ({ comision = 0, desde, hasta }) => comision > 0 && hasta >= ventana.desde && desde <= ventana.hasta,
-  );
+/** ¿Ganó comisión u horas extra en la ventana y el promedio de algún día pasa de su sueldo? */
+function superaElSueldo(tramos: readonly TramoDelGoce[], { entrada, ventana, vigente }: Contexto): boolean {
+  const enLaVentana = entrada.historial
+    .filter(({ desde, hasta }) => hasta >= ventana.desde && desde <= ventana.hasta)
+    // Lo extraordinario está en la base de vacaciones y no en la ordinaria; lo gozado, al revés.
+    .some(({ comision = 0, gozado = 0, baseVacaciones, baseOrdinaria }) =>
+      comision > 0 ? true : baseVacaciones + gozado > baseOrdinaria,
+    );
   return enLaVentana && vigente !== null && tramos.some(({ diario }) => esMenor(vigente, diario));
 }
 
@@ -113,6 +119,6 @@ export function diarioDelGoce(pedido: PedidoDeDiario): DiarioDelGoce {
     vigente: contexto.vigente,
     sinHistorial: contexto.sinHistorial,
     avisosDeComision: avisosDeComisionDeLaVentana(contexto.entrada, ventanaNominalDeVacaciones(contexto.entrada)),
-    complementoDeComision: faltaElComplemento(tramos, contexto),
+    elPromedioSuperaElSueldo: superaElSueldo(tramos, contexto),
   };
 }

@@ -43,6 +43,16 @@ export interface SolicitudDeDocumentoDeVenta {
   fechaEmision: string;
   /** El día de la entrega de la venta: si es de un mes anterior, el IVA queda en ese mes. */
   fechaDelImpuesto?: string | null;
+  /** Por qué el IVA queda en un mes que no es el que se esperaba. */
+  motivoDelImpuesto?: string | null;
+  /** «Sí, es de estas ventas ya anotadas sin factura». */
+  ventasAnotadas?: string[] | null;
+  /** «No, es otra venta». */
+  esOtraVenta?: boolean;
+  /** Las ventas anotadas son las pequeñas del día (D1-i). */
+  facturaDelDia?: boolean;
+  /** Por qué cubre varios días o no cuadra con las ventas. */
+  motivoDeLaFacturaDelDia?: string | null;
   documentoAfectadoId: string | null;
   facturaAnterior: FacturaAnteriorEscrita | null;
   destino: DestinoSolicitado;
@@ -61,6 +71,17 @@ export interface SolicitudDeDocumentoDeVenta {
   /** La venta que lo registra; solo la pone la orden del servidor, nunca el cliente. */
   moduloDeOrigen?: 'cuentas-por-cobrar' | null;
 }
+
+/** Lo contestado sobre las ventas ya anotadas sin factura, y el mes del impuesto. */
+export type RespuestaSobreLasVentas = Pick<
+  SolicitudDeDocumentoDeVenta,
+  | 'ventasAnotadas'
+  | 'esOtraVenta'
+  | 'facturaDelDia'
+  | 'motivoDeLaFacturaDelDia'
+  | 'fechaDelImpuesto'
+  | 'motivoDelImpuesto'
+>;
 
 export interface PeticionDeAnulacionDeVenta {
   documentoId: string;

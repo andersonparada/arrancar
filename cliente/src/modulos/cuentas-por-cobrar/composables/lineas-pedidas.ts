@@ -24,6 +24,9 @@ function precioPedidoDe(linea: LineaDelCarrito): Pick<LineaPedida, 'precioAlVend
   return centavos === null ? {} : { precioAlVender: centavosATexto(centavos) };
 }
 
+const montoPedidoDe = ({ montoEnCentavos }: LineaDelCarrito): Pick<LineaPedida, 'monto'> =>
+  montoEnCentavos === undefined ? {} : { monto: centavosATexto(montoEnCentavos) };
+
 /** Lo que se manda: producto, cantidad y descuento; el precio, solo el escrito. */
 export function lineasPedidas(lineas: readonly LineaDelCarrito[]): LineaPedida[] {
   return lineas.map((linea) => {
@@ -34,6 +37,7 @@ export function lineasPedidas(lineas: readonly LineaDelCarrito[]): LineaPedida[]
       ...opcionesPedidasDe(linea),
       ...(menuId ? { menuId } : {}),
       ...precioPedidoDe(linea),
+      ...montoPedidoDe(linea),
       cantidad: cantidad.trim(),
       descuento: descuento ? { tipo: descuento.tipo, valor: descuento.valor.trim() } : null,
     };

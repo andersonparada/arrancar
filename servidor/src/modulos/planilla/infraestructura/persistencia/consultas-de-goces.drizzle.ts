@@ -1,4 +1,5 @@
-import { and, asc, between, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, between, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type {
@@ -16,7 +17,9 @@ import type { PagoDeVacaciones } from '../../dominio/datos-de-novedad.js';
 import { sumarDias, type Periodo } from '../../dominio/periodos-de-planilla.js';
 import type { SalarioDeLaCondicion } from '../../dominio/vacaciones/reglas-del-goce.js';
 import { bloquearPersonas } from './bloquear-personas.js';
+import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { novedades } from './novedades.tablas.js';
+import { recibos } from './recibos.tablas.js';
 import { salariosDeLasCondiciones } from './salarios-de-la-condicion.drizzle.js';
 import { lista, type Fila } from './pendientes-para-finiquito.js';
 
@@ -96,19 +99,70 @@ export class ConsultasDeGocesDrizzle
         trabajadorId: novedades.trabajadorId,
         fecha: novedades.fecha,
         dias: novedades.cantidad,
+        pago: novedades.pagoDeVacaciones,
         registradoEn: novedades.creadoEn,
       })
       .from(novedades)
       .where(porPagarEn(planilla))
       .orderBy(asc(novedades.fecha), asc(novedades.id));
-    return filas.map(({ id, trabajadorId, fecha, dias, registradoEn }) => ({
+    return filas.map(({ id, trabajadorId, fecha, dias, pago, registradoEn }) => ({
       registradoEn,
       novedadId: id,
       trabajadorId,
       primerDia: fecha,
       ultimoDia: sumarDias(fecha, Number(dias) - 1),
-      pago: 'planilla',
+      pago: pago as PagoDeVacaciones,
     }));
+  }
+
+  async porCompletar(planillaId: string, trabajadorIds: readonly string[]): Promise<GoceRegistrado[]> {
+    if (trabajadorIds.length === 0) return [];
+    const { rows } = await transaccionEnCurso().execute<Fila>(
+      sql`select trabajador_id, novedad_id, primer_dia::text as primer_dia, ultimo_dia::text as ultimo_dia
+            from planilla.goces_por_completar(${planillaId}::uuid, ${lista(trabajadorIds, 'uuid')})`,
+    );
+    return rows.map((fila) => ({
+      novedadId: String(fila['novedad_id']),
+      trabajadorId: String(fila['trabajador_id']),
+      primerDia: String(fila['primer_dia']),
+      ultimoDia: String(fila['ultimo_dia']),
+      pago: 'con_su_sueldo',
+    }));
+  }
+
+  async completadosEn(planillaId: string): Promise<GoceRegistrado[]> {
+    const filas = await transaccionEnCurso()
+      .select({
+        id: novedades.id,
+        trabajadorId: novedades.trabajadorId,
+        fecha: novedades.fecha,
+        dias: novedades.cantidad,
+      })
+      .from(novedades)
+      .where(
+        and(
+          eq(novedades.planillaId, planillaId),
+          eq(novedades.estado, 'vigente'),
+          eq(novedades.motivoDeAusencia, 'vacaciones'),
+          eq(novedades.pagoDeVacaciones, 'con_su_sueldo'),
+        ),
+      );
+    return filas.map(({ id, trabajadorId, fecha, dias }) => ({
+      novedadId: id,
+      trabajadorId,
+      primerDia: fecha,
+      ultimoDia: sumarDias(fecha, Number(dias) - 1),
+      pago: 'con_su_sueldo',
+    }));
+  }
+
+  async complementosMedidosEn(planillaId: string): Promise<Map<string, number>> {
+    const filas = await transaccionEnCurso()
+      .select({ novedadId: lineasDeRecibo.novedadId, base: lineasDeRecibo.base, monto: lineasDeRecibo.monto })
+      .from(lineasDeRecibo)
+      .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
+      .where(and(eq(recibos.planillaId, planillaId), eq(lineasDeRecibo.naturaleza, 'vacaciones_gozadas')));
+    return new Map(filas.map(({ novedadId, base, monto }) => [String(novedadId), aCentavos(base ?? monto)]));
   }
 
   async contarPorPagar({ planillaId, grupoDePagoId, desde, hasta }: PlanillaParaLeer): Promise<number> {
@@ -144,12 +198,12 @@ const ordinariaDe = (fila: Fila): OrdinariaDelGoce => ({
 
 const TODA_LA_HISTORIA: Periodo = { desde: '1900-01-01', hasta: '9999-12-31' };
 
-/** Los goces que se pagan en planilla, empiezan en su rango y ninguna otra planilla tomó. */
+/** Los goces que se pagan en planilla o pueden pedir complemento, empiezan en su rango y ninguna otra planilla tomó. */
 const porPagarEn = ({ planillaId, grupoDePagoId, desde, hasta }: PlanillaParaLeer) =>
   and(
     eq(novedades.estado, 'vigente'),
     eq(novedades.motivoDeAusencia, 'vacaciones'),
-    eq(novedades.pagoDeVacaciones, 'planilla'),
+    inArray(novedades.pagoDeVacaciones, ['planilla', 'con_su_sueldo']),
     eq(novedades.grupoDePagoId, grupoDePagoId),
     between(novedades.fecha, desde, hasta),
     or(isNull(novedades.planillaId), eq(novedades.planillaId, planillaId)),

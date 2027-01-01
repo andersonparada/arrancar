@@ -6,6 +6,14 @@ export const VENTANAS_PRODUCCION = {
   hiceUnLote: { titulo: 'Hice un lote', descripcion: 'Anote lo que preparó: salen los ingredientes y entra lo hecho.' },
   lotes: { titulo: 'Lotes', descripcion: 'Lo que se ha preparado y lo que salió de cada vez.' },
   lote: { titulo: 'Lote' },
+  corregirPeso: {
+    titulo: 'Corregir el peso',
+    descripcion: 'Escriba solo lo que está mal. No cambia nada hasta que otra persona lo apruebe.',
+  },
+  correcciones: {
+    titulo: 'Correcciones de peso',
+    descripcion: 'Los pesos de un lote que se anotaron mal: quién pidió corregirlos y en qué quedó.',
+  },
   costos: {
     titulo: 'Costos por poner al día',
     descripcion: 'Cuando cambia el precio de una compra ya usada, aquí se actualiza el costo de lo que se hizo.',
@@ -36,10 +44,10 @@ export const SE_HACE = {
   },
 } as const;
 
-/** En las palabras de la carnicería y la quesería: «sobrante» ya significa otra cosa en la bodega. */
+/** Sirve a la carnicería y a la quesería: «sobrante» ya significa otra cosa en la bodega. */
 export const CLASES_DE_PRODUCTO = {
-  principal: 'Cortes o productos buenos',
-  subproducto: 'Hueso, sebo y otros de poco valor',
+  principal: 'Productos buenos',
+  subproducto: 'De poco valor (suero, hueso, sebo)',
 } as const;
 
 export const QUE_SALE = {

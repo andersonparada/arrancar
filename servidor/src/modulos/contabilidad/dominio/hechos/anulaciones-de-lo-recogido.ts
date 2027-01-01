@@ -15,9 +15,11 @@ const FECHAN_EL_REGISTRO = new Set([
   'inventarios.baja_por_facturar_deshecha',
   'produccion.orden_anulada',
   'produccion.actualizacion_anulada',
+  'produccion.correccion_de_peso_anulada',
   'bancos.movimiento_eliminado',
   'bancos.movimiento_corregido',
   'cuentas-por-pagar.ajuste_anulado',
+  'planilla.ajuste_minimo_anulado',
 ]);
 
 /** El módulo olvida el registro en todos los cortes, sea cual sea el dato del evento. */
@@ -28,9 +30,12 @@ const RETROACTIVOS = new Set([
   'inventarios.deterioro_anulado',
   'inventarios.entrada_desligada',
   'inventarios.baja_por_facturar_deshecha',
+  // El Libro de compras calcula su saldo solo con los pagos vigentes: el quitado no cuenta en ningún corte.
+  'libro-de-compras.pago_anulado',
   // Sus documentos de Inventarios se anulan con ellas, así que la apertura las olvida en todos los cortes.
   'produccion.orden_anulada',
   'produccion.actualizacion_anulada',
+  'produccion.correccion_de_peso_anulada',
 ]);
 
 interface DatosDeLaAnulacion {
@@ -79,9 +84,27 @@ export function claseDeLaLinea(
   evento: Pick<EventoParaRegla, 'nombre' | 'datos'>,
   rol: RolDeCuenta | undefined,
 ): ClaseDeAnulacion {
+  if (evento.nombre.startsWith('planilla.')) return claseDeLaLineaDePlanilla(evento, rol);
   const fueraDelBanco = rol !== undefined && rol !== 'cuenta_bancaria';
   return evento.nombre === REAPERTURA_DE_ANTICIPO && fueraDelBanco ? 'retroactiva' : claseDeLaAnulacion(evento);
 }
+
+/**
+ * Planilla también es mixta (CT-ORI-p): olvida las provisiones de la planilla anulada; las cuentas que puso el contador
+ * van siempre por fecha y solo el banco sin inverso se olvida.
+ */
+function claseDeLaLineaDePlanilla(
+  evento: Pick<EventoParaRegla, 'nombre' | 'datos'>,
+  rol: RolDeCuenta | undefined,
+): ClaseDeAnulacion {
+  if (rol === undefined || rol === 'cuenta_bancaria') return claseDeLaAnulacion(evento);
+  const provision = rol.startsWith('provision_') && rol !== 'provision_cuotas_omitidas';
+  return provision && evento.nombre === 'planilla.planilla_anulada' ? 'retroactiva' : 'por_fecha';
+}
+
+/** Con la que se decide si la apertura trae todavía algo: en Planilla las cuentas del contador van por fecha. */
+export const claseQueDecide = (evento: Pick<EventoParaRegla, 'nombre' | 'datos'>): ClaseDeAnulacion =>
+  evento.nombre.startsWith('planilla.') ? 'por_fecha' : claseDeLaAnulacion(evento);
 
 /** Activos fijos ya impide deshacer lo que recogió la apertura (CT-ORI-c): sus bajas siguen como siempre. */
 export const loCuidaSuModulo = (nombre: string): boolean => nombre.startsWith('activos-fijos.');
@@ -115,10 +138,13 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   ),
   'inventarios.entrada_desligada',
   'inventarios.baja_por_facturar_deshecha',
-  ...['documento_anulado', 'documento_eliminado'].map((nombre) => `libro-de-compras.${nombre}`),
+  ...['documento_anulado', 'documento_eliminado', 'pago_anulado', 'retencion_absorbida_anulada'].map(
+    (nombre) => `libro-de-compras.${nombre}`,
+  ),
   'multimoneda.cierre_cambiario_anulado',
   'produccion.orden_anulada',
   'produccion.actualizacion_anulada',
+  'produccion.correccion_de_peso_anulada',
   'cuentas-por-cobrar.venta_anulada',
   'cuentas-por-cobrar.devolucion_de_venta_anulada',
   'cuentas-por-cobrar.devolucion_anulada',

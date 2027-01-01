@@ -27,6 +27,7 @@ const PUNTOS_POR_REVISAR = [
   '13. Si es sociedad, no importe estos enlaces sin cambiarlos: el aporte de un socio es 2.1.28 (no 3.1.02) y el retiro 1.1.30 (no 3.1.04).',
   '14. Si renombró o borró algún concepto de Bancos de estos enlaces («Aporte de socios», «Retiro de socios», «Préstamo recibido», «Pago de préstamo», «Comisiones bancarias», «Intereses ganados» o «Anticipo a proveedores»), o no usa Bancos, quite su fila antes de importar: si no, falla el archivo entero.',
   '15. Préstamos van a 2.1.20: el contador pasa a 2.2.01 el largo plazo y separa en 5.1.16 los intereses de cada pago.',
+  '16. Ventas sin factura en el régimen general de IVA: su IVA queda en 2.1.30 IVA pendiente de documentar; confirme la cuenta. Ese saldo no es un impuesto aplazado: la mercadería se declara en el mes de la entrega y el servicio, en el mes en que se factura o, sin factura, en el que se cobra. El Libro de ventas y los datos del ISR mensual solo traen lo facturado (lo vendido sin factura se suma aparte). Si después se factura, lígela al registrar la factura (conteste que sí es esa venta): la partida se hace sola y no se asienta nada a mano. Si la factura de mercadería es de un mes posterior, deje como mes del impuesto el de la entrega; si ese mes ya se declaró, el contador ve si rectifica. Revise los hechos «Con error»: si el IVA no coincide, o si la venta fue de combo o con tarjeta, lo resuelve el contador. El pequeño contribuyente también liga, contestando «Sí»; no lleva partida. Solo lo que no se pueda ligar (pagadas y fiadas juntas, de varias cajas, con devolución, con una cuenta castigada o anterior a la inscripción) va «Sin cartera» y con asiento a mano; si no, el ingreso sale dos veces. Si se entregó después de la factura, no va «Sin cartera»: anule la venta y use «Venta con factura».',
 ];
 
 /** Lo que estos archivos no enlazan, porque su concepto lo crea cada empresa (`rol: concepto a cuenta`). */
@@ -49,7 +50,7 @@ export const HOJA_DE_FIRMA = [
   'NIT:',
   'Fecha:',
   'Firma:',
-  'Versión: Propuesta 7, 2026-12-31',
+  'Versión: Propuesta 9, 2027-01-01',
 ];
 
 const cuentas = (): string[][] => {

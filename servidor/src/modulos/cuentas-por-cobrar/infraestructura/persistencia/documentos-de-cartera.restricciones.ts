@@ -130,6 +130,15 @@ const indices = (t: T) => [
     .where(sql`${t.sustituidoPorId} is not null`),
 ];
 
+/** Lo del libro solo entra después de emitido si volvió a cubrir comprobantes de una factura anulada (VCJ-9). */
+const restriccionDeLaEntrada = (t: T) =>
+  check(
+    'documentos_ingresado_segun_origen',
+    sql`case ${t.origen} when 'sin_auxiliar' then ${t.ingresadoEl} is not null
+      when 'libro_de_ventas' then ${t.ingresadoEl} is null or ${t.ingresadoEl} > ${t.fechaEmision}
+      else ${t.ingresadoEl} is null end`,
+  );
+
 /** De dónde viene el documento y qué lleva según eso (§6.2, §12, §24.10-L1). */
 export const restriccionesDeOrigen = (t: T) => [
   check('documentos_origen_valido', sql`${t.origen} in (${lista(ORIGENES_DE_DOCUMENTO)})`),
@@ -137,7 +146,7 @@ export const restriccionesDeOrigen = (t: T) => [
     'documentos_libro_segun_origen',
     sql`(${t.origen} in ('libro_de_ventas', 'sin_auxiliar')) = (${t.documentoId} is not null)`,
   ),
-  check('documentos_ingresado_segun_origen', sql`(${t.origen} = 'sin_auxiliar') = (${t.ingresadoEl} is not null)`),
+  restriccionDeLaEntrada(t),
   check('documentos_venta_segun_origen', sql`(${t.origen} = 'venta_de_control') = (${t.ventaId} is not null)`),
   check('documentos_destino_de_cartera', sql`${t.destino} = 'cuentas-por-cobrar'`),
   check(

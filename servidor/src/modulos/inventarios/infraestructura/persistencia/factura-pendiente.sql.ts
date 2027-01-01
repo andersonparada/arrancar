@@ -36,3 +36,7 @@ export const FACTURA_PENDIENTE = sql`(l.requiere_factura and a.estado = 'aprobad
   and (l.factura_resolucion is null or l.sin_factura_por = 'sin_costo')
   and not coalesce(${CORREGIDO_POR_COMPLETO}, false)
   and (l.factura_resolucion is null or ${COSTO_POR_FACTURAR} <> 0))`;
+
+/** Merma normal de un perecedero, aprobada y sin acta: su IVA lo confirma el contador (INV-MERMA §7). */
+export const MERMA_POR_CONFIRMAR = sql`(l.iva_por_confirmar and l.con_soporte is not true and a.estado = 'aprobado'
+  and not coalesce(${CORREGIDO_POR_COMPLETO}, false))`;

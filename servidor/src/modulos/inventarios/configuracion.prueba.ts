@@ -11,6 +11,7 @@ const PREDETERMINADOS: Record<string, boolean | number | string> = {
   'inventarios.ajustes.aprobar_lo_propio': false,
   'inventarios.ajustes.destino_del_sobrante': 'otros_ingresos',
   'inventarios.entradas_por_facturar.liga_otra_persona': false,
+  'inventarios.mermas.porcentaje_que_avisa': 10,
   'inventarios.conteos.bloquear_bodega': true,
   'inventarios.vencimientos.dias_de_aviso': 30,
   'inventarios.salidas.exigir_uso_de_la_obra': true,
@@ -64,9 +65,13 @@ describe('configuración de inventarios (§10.4)', () => {
       'inventarios.ajustes.aprobar_lo_propio',
       'inventarios.ajustes.destino_del_sobrante',
       'inventarios.entradas_por_facturar.liga_otra_persona',
+      'inventarios.mermas.porcentaje_que_avisa',
       'inventarios.conteos.bloquear_bodega',
     ]);
-    expect(auditadas.map((c) => c.niveles)).toEqual([['empresa'], ['empresa'], ['empresa'], ['empresa'], ['empresa']]);
+    // Solo el umbral del aviso de merma se puede fijar también para toda la instalación.
+    const deInstalacion = auditadas.filter((variable) => variable.niveles.includes('instalacion'));
+    expect(deInstalacion.map((c) => c.clave)).toEqual(['inventarios.mermas.porcentaje_que_avisa']);
+    expect(auditadas.every((c) => !c.niveles.includes('cuenta'))).toBe(true);
   });
 
   it('valida los valores de cada variable', () => {
@@ -108,7 +113,7 @@ describe('configuración de inventarios (§10.4)', () => {
     const conTodos = ['inventarios', 'libro-de-compras', 'activos-fijos', 'contabilidad'];
     expect(registro.configuracionesDe(conTodos)).toHaveLength(15);
     // Seis solo sirven con otro módulo y sin él no se ofrecen.
-    expect(registro.configuracionesDe(['inventarios'])).toHaveLength(8);
+    expect(registro.configuracionesDe(['inventarios'])).toHaveLength(9);
     expect(registro.definicionConfiguracion('inventarios.codigos.prefijo')?.predeterminado).toBe('ART-');
   });
 });

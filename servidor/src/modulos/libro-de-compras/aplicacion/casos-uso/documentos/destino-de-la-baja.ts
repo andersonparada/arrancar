@@ -8,6 +8,7 @@ const NOMBRES_DE_DESTINO: Record<DestinoDeDocumento, string> = {
   'cuentas-por-pagar': 'Cuentas por pagar',
   'caja-chica': 'Caja chica',
   'cuentas-por-liquidar': 'Cuentas por liquidar',
+  'libro-de-compras': 'Libro de compras',
 };
 
 /**
@@ -18,7 +19,7 @@ const NOMBRES_DE_DESTINO: Record<DestinoDeDocumento, string> = {
 async function exigirDestinoActivo(destinos: DestinosDeDocumentos, operador: Operador, aviso: AvisoDeBaja) {
   const { destino, origen } = aviso;
   if (origen === destino) return;
-  if (!(await destinos.activos(operador)).includes(destino)) throw new DestinoInactivo(NOMBRES_DE_DESTINO[destino]);
+  if (!(await destinos.atiende(operador, destino))) throw new DestinoInactivo(NOMBRES_DE_DESTINO[destino]);
 }
 
 /** Avisa al destino que el documento se va a anular; si la pidió el propio destino (`origen`), él no la atiende otra vez pero los demás oyentes sí. */

@@ -35,6 +35,8 @@ export interface DatosParaHallazgos {
   conteosEnCurso: number;
   /** Solo en diciembre: no hay ningún inventario físico cerrado con fecha de ese año (art. 42 num. 3). */
   sinConteoDelAno: boolean;
+  /** El régimen de ISR vigente en el mes; `null` si no aplica o no hay datos fiscales. */
+  regimenIsr: string | null;
   /** Traslados que salieron y no se habían recibido al final del mes. */
   trasladosEnTransito: number;
   /** Lotes con existencia al final del mes cuyo vencimiento ya había pasado. */
@@ -45,6 +47,8 @@ export interface DatosParaHallazgos {
   entradasSinPrecio: GrupoDeReferencias;
   /** «Me llegó» que seguía sin factura al final del mes, con la antigüedad de la más vieja. */
   entradasSinFactura: GrupoDeReferencias & { diasDeLaMasAntigua: number };
+  /** Líneas de merma normal de un perecedero, sin acta, con fecha de este mes. */
+  mermasPorConfirmar?: GrupoDeReferencias;
 }
 
 const concordar = (cantidad: number, uno: string, varios: string): string =>
@@ -131,6 +135,14 @@ function avisoDeFacturas({ cantidad, referencias }: GrupoDeReferencias): Hallazg
   return [{ nivel: 'aviso', codigo: 'faltantes_por_facturar', mensaje, cantidad, detalle: referencias }];
 }
 
+/** La merma normal de un perecedero sin acta: no frena el cierre; el contador dice qué IVA se declara. */
+function avisoDeMermas({ cantidad, referencias }: GrupoDeReferencias): Hallazgo[] {
+  if (cantidad === 0) return [];
+  const lineas = concordar(cantidad, 'línea de merma normal tiene', 'líneas de merma normal tienen');
+  const mensaje = `${lineas} el IVA por confirmar este mes: consulte a su contador. El monto está en el reporte «Ajustes y faltantes».`;
+  return [{ nivel: 'aviso', codigo: 'iva_de_merma_por_confirmar', mensaje, cantidad, detalle: referencias }];
+}
+
 /** Lo que espera una decisión de quien cierra: la bandeja y los ajustes por aprobar. */
 function avisosPendientes(datos: DatosParaHallazgos): Hallazgo[] {
   const { lineasEnLaBandeja: lineas, ajustesPorAprobar: ajustes, conteosEnCurso: conteos } = datos;
@@ -153,17 +165,21 @@ function avisosPendientes(datos: DatosParaHallazgos): Hallazgo[] {
   ];
 }
 
+/** La ley solo pide el inventario de fin de año a quien tributa sobre utilidades; a los demás solo les conviene. */
+const mensajeSinConteo = (regimenIsr: string | null): string =>
+  'No hay ningún inventario físico cerrado este año: ' +
+  (regimenIsr === 'utilidades'
+    ? 'levante el inventario al 31 de diciembre (art. 42 num. 3 de la Ley del ISR).'
+    : 'conviene contar las bodegas al 31 de diciembre para saber lo que de verdad hay.');
+
 function avisos(datos: DatosParaHallazgos): Hallazgo[] {
   const { trasladosEnTransito: traslados, lotesVencidos: lotes, sinConteoDelAno } = datos;
   return [
     ...avisosPendientes(datos),
     ...avisoDeFacturas(datos.faltantesPorFacturar),
     ...avisoDeSinFactura(datos.entradasSinFactura),
-    ...aviso(
-      'sin_conteo_en_el_ano',
-      sinConteoDelAno ? 1 : 0,
-      'No hay ningún inventario físico cerrado este año: levante el inventario al 31 de diciembre (art. 42 num. 3 de la Ley del ISR).',
-    ),
+    ...avisoDeMermas(datos.mermasPorConfirmar ?? { cantidad: 0, referencias: [] }),
+    ...aviso('sin_conteo_en_el_ano', sinConteoDelAno ? 1 : 0, mensajeSinConteo(datos.regimenIsr)),
     ...aviso(
       'traslados_en_transito',
       traslados,

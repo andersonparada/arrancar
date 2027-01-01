@@ -18,6 +18,7 @@ import { PoliticaDePrestacionesEnConfiguracion } from '../infraestructura/politi
 import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
 import { lectorDeCifras } from './cifras.js';
 import { lectorDeHistorialDeFiniquito } from './historial-de-finiquito.js';
+import { complementosAlDia } from './vacaciones.js';
 
 /** Lo que hace falta para decir si un pago pasa de lo que corresponde. */
 export function loDebidoDeLaPrestacion() {
@@ -58,6 +59,7 @@ export function controlDePrestaciones() {
   const historial = lectorDeHistorialDeFiniquito();
   const relaciones = new LectorDeRelacionesSegunElTipo();
   return {
+    complementosAlDia: complementosAlDia(),
     loPagado: new ControlDeLoPagado({
       prestaciones,
       historial,

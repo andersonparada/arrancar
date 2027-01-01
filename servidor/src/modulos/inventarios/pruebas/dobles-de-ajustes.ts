@@ -14,12 +14,14 @@ import {
   respuestaEnMemoria,
   type ExtrasDeLinea,
 } from './costos-de-faltantes-en-memoria.js';
+import { repartirEnMemoria } from './dobles-de-mermas.js';
 import { FiscalFijo } from './dobles-del-entorno-de-ajustes.js';
 import type {
   AjusteGuardado,
   CambioDeEstadoDeAjuste,
   CorreccionDeLinea,
   CostoDeLinea,
+  RepartoDeMerma,
   RepositorioDeAjustes,
 } from '../aplicacion/puertos/repositorio-de-ajustes.js';
 import type { SalidaCorregible } from '../dominio/correccion-de-salida.js';
@@ -27,7 +29,13 @@ import type { EntradaParaSobrante, OrigenDeEntrada } from '../dominio/costeo/ult
 import type { KardexEnMemoria } from './dobles-del-kardex.js';
 
 /** Los ajustes en memoria: guardan y cambian de estado igual que la base, y arman su DTO con el kardex en memoria. */
-const SIN_APROBACION = { aprobadoEn: null, aprobadoPorNombre: null, autoaprobada: false, aprobadoPorElDueno: false };
+const SIN_APROBACION = {
+  mermas: [],
+  aprobadoEn: null,
+  aprobadoPorNombre: null,
+  autoaprobada: false,
+  aprobadoPorElDueno: false,
+};
 
 export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjustes {
   readonly guardados = new Map<string, AjusteGuardado>();
@@ -77,6 +85,10 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
 
   async ponerSoporte(lineaId: string, archivoId: string | null): Promise<void> {
     [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!.soporteArchivoId = archivoId;
+  }
+
+  async repartirMerma(ajusteId: string, reparto: RepartoDeMerma): Promise<void> {
+    repartirEnMemoria(this.guardados.get(ajusteId)!, reparto);
   }
 
   async corregirLinea(destino: { lineaId: string }, cambio: CorreccionDeLinea): Promise<void> {

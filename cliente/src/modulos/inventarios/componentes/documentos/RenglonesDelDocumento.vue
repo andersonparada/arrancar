@@ -37,7 +37,7 @@ defineProps<{ renglones: RenglonDeDocumento[] }>();
         </p>
         <p v-if="renglon.costoTotal !== null" class="mt-0.5 text-sm">
           {{ formatearMonto(renglon.costoTotal) }}
-          <span v-if="renglon.costoUnitario !== null" class="text-tierra-500">
+          <span v-if="renglon.costoUnitario !== null && Number(renglon.cantidad) !== 0" class="text-tierra-500">
             · {{ formatearCostoUnitario(renglon.costoUnitario) }} por {{ renglon.unidadBaseNombre }}
           </span>
         </p>

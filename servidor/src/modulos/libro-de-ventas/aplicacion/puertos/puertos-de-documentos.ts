@@ -59,6 +59,8 @@ export interface NumeracionSustituta {
 /** Guarda y recupera documentos con sus líneas; RLS limita todo a la empresa de la transacción. */
 export interface RepositorioDeDocumentosDeVenta {
   agregar(documento: DocumentoDeVenta): Promise<void>;
+  /** El documento cubre ventas ya anotadas sin factura. */
+  marcarLigaDeVentas(documentoId: string): Promise<void>;
   /**
    * El documento (distinto de `exceptoId`) que ocupa ese número o esa autorización FEL. Hasta el fin de la transacción
    * nadie más puede preguntar por la misma autorización: registrar y anotar una sustituta no se cruzan.

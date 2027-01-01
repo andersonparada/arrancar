@@ -5,7 +5,7 @@ import { estadoDeLaRechazada, motivoIncompleto, opcionesDeDecision } from './not
 const REBAJA: NotaRechazada = {
   ...{ id: 'r', origen: 'nota_de_venta', debito: false, documento: 'A-1', total: '112.00' },
   ...{ faltaConfirmarElMes: false, decision: null, decisiones: ['mantener', 'volver_a_cobrar'] },
-  ...{ puedeEmitirOtra: true, enTramite: false, errorDeLaNueva: null, reemplazadaPor: null },
+  ...{ puedeEmitirOtra: true, enTramite: false, errorDeLaNueva: null, reemplazadaPor: null, avisos: [] },
 };
 
 describe('la nota que la SAT rechazó', () => {

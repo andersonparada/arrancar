@@ -1,3 +1,4 @@
+import type { FilaYaDevuelta } from '../../dominio/iva-de-la-devolucion.js';
 import type { LineaVendida } from '../../dominio/devolucion-de-venta.js';
 import type { DestinoDeLoHecho } from '../../dominio/insumos-de-devolucion.js';
 import type { BajasDeLaDeuda } from '../../dominio/venta-por-devolver.js';
@@ -20,6 +21,7 @@ export interface VentaPorDevolver {
   numeroImpreso: string | null;
   inscrita: boolean;
   regimenIva: string | null;
+  condicion: 'contado' | 'credito' | 'mixto';
   certificacionId: string | null;
 }
 
@@ -63,6 +65,7 @@ export interface LineaDeDevolucionNueva {
   lineaDeVentaId: string;
   cantidad: string;
   monto: string;
+  ivaRebajado: string | null;
   movimientoDeSalidaId: string | null;
   documentoDeInventarioId: string | null;
   costoAlRegistrar: string | null;
@@ -106,6 +109,8 @@ export interface RepositorioDeDevolucionesDeVenta extends LecturasDeDevoluciones
   bajasDeLaDeuda(cargoId: string): Promise<BajasDeLaDeuda>;
   porClave(claveDeIdempotencia: string): Promise<{ id: string; hashDelContenido: string } | null>;
   agregar(devolucion: DevolucionDeVentaNueva): Promise<void>;
+  /** Las filas de las devoluciones vigentes de la venta, con el IVA que cada una rebajó. */
+  filasYaDevueltas(ventaId: string): Promise<FilaYaDevuelta[]>;
   agregarLineas(lineas: LineaDeDevolucionNueva[]): Promise<void>;
   agregarInsumos(insumos: InsumoDevueltoNuevo[]): Promise<void>;
   buscar(id: string): Promise<DevolucionDeVentaDto | null>;

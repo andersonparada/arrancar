@@ -77,6 +77,16 @@ describe('costo manual', () => {
     await expect(pedir(manual({ noEsEdificacion: true }))).rejects.toBeInstanceOf(CostoInvalido);
   });
 
+  it('los eventos van en la versión 3 con la fecha del costo, no la del día en que se registra o anula', async () => {
+    const costo = await e.registrarManual.ejecutar(operador, { activoId, solicitud: manual() });
+    await e.anular.ejecutar(operador, { costoId: costo.id, motivo: 'Mal puesto' });
+
+    const [alta, baja] = e.publicador.publicados;
+    expect(alta).toMatchObject({ version: 3, datos: { costos: [{ fechaDelCosto: '2026-11-05' }] } });
+    expect(baja).toMatchObject({ version: 3, datos: { fechaDelCosto: '2026-11-05' } });
+    expect((alta!.datos as { fecha: string }).fecha).not.toBe('2026-11-05');
+  });
+
   it('el activo debe existir', async () => {
     await expect(
       e.registrarManual.ejecutar(operador, { activoId: crypto.randomUUID(), solicitud: manual() }),

@@ -4,6 +4,7 @@ import type {
   AutorizacionDelLibroVigente,
   ConsumoPorDestino,
   DiferenciaDelCuadre,
+  FaltanteEnConteo,
   FiltrosDeExistenciasValuadas,
   FiltrosDePeriodo,
   FiltrosDeRotacionALeer,
@@ -30,6 +31,7 @@ export class LecturasDeReportesEnMemoria {
   consumos: ConsumoPorDestino[] = [];
   ajustes: LineaDeAjusteDelReporte[] = [];
   diferencias: DiferenciaDelCuadre[] = [];
+  faltantes: FaltanteEnConteo[] = [];
   saldosIniciales: SaldoInicialDelAnio[] = [];
   enTransito: LineaEnTransito[] = [];
   autorizacion: AutorizacionDelLibroVigente | null = null;
@@ -60,6 +62,10 @@ export class LecturasDeReportesEnMemoria {
 
   async lineasDeAjustes(_filtros: FiltrosDePeriodo) {
     return this.ajustes;
+  }
+
+  async faltantesEnConteos(_filtros: FiltrosDePeriodo) {
+    return this.faltantes;
   }
 
   async saldosInicialesDelAnio(_anio: number) {
@@ -94,8 +100,10 @@ export function escenarioDeReportes(hoy = '2026-09-29'): EscenarioDeReportes {
     rotacion: lecturas,
     consumos: lecturas,
     ajustes: lecturas,
+    faltantesEnConteos: lecturas,
     cuadre: { diferencias: async () => lecturas.diferencias },
     libro: lecturas,
+    correccionesDePeso: { delPeriodo: async () => [] },
     diasDeAviso: { paraEmpresa: async () => 30 },
   };
   return { dependencias, lecturas, cierres };

@@ -1,4 +1,4 @@
-import { and, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { CLASES_DE_CARGO, esClaseDeContado } from '../../dominio/liquidacion/clases-de-liquidacion.js';
@@ -34,7 +34,8 @@ export async function documentosPorRevisar(): Promise<DocumentoPorRevisar[]> {
   const cobradoDeContado = sql`exists (select 1 from libro_de_ventas.liquidaciones_de_documento l
     where l.documento_id = ${ID} and l.momento = 'registro' and l.clase in (${sql.raw(CONTADO)}))`;
   // La de una venta sin destino (consumidor final sin ficha) ya se cobró al vender: no falta aclarar nada.
-  const noSeCobroAlVender = isNull(documentos.moduloDeOrigen);
+  // La que cubre ventas ya anotadas tampoco: su dinero es el de la venta.
+  const noSeCobroAlVender = and(isNull(documentos.moduloDeOrigen), eq(documentos.ligaVentas, false));
   const filas = await transaccionEnCurso()
     .select(columnas)
     .from(documentos)

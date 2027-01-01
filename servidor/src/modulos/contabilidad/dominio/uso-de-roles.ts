@@ -16,6 +16,9 @@ const siLoUsa = (seUsaCuando: string): UsoDeRol => ({ haceFalta: false, seUsaCua
 
 export const USO_DE_ROLES: Readonly<Record<RolDeCuenta, UsoDeRol>> = {
   proveedores: falta('registra una factura de compra o le paga a un proveedor.'),
+  efectivo_de_compras_pagadas: siLoUsa('anota que una compra se pagó con efectivo.'),
+  banco_de_compras_pagadas: siLoUsa('anota que una compra se pagó por banco y no lleva sus cuentas de banco aquí.'),
+  compras_pagadas_por_aclarar: siLoUsa('anota una compra pagada sin saber todavía con qué.'),
   iva_credito_fiscal: siLoUsa('sus compras le dan crédito de IVA.'),
   iva_no_acreditable: siLoUsa('quiere ver aparte el IVA que no puede acreditar.'),
   retencion_por_pagar: siLoUsa('retiene impuesto a quien le vende.'),
@@ -57,7 +60,9 @@ export const USO_DE_ROLES: Readonly<Record<RolDeCuenta, UsoDeRol>> = {
   isr_diferido_pasivo: siLoUsa('su marco contable pide impuesto diferido.'),
   resultado_del_ejercicio: falta('se cierra el año.'),
   resultados_acumulados: falta('la ganancia o pérdida pasa al año siguiente.'),
-  ajustes_de_ejercicios_anteriores: falta('se cierra el año o se corrige uno ya cerrado.'),
+  ajustes_de_ejercicios_anteriores: falta(
+    'se cierra el año, se corrige uno ya cerrado o se registra o anula un costo de un activo de un año anterior.',
+  ),
   reserva_legal: siLoUsa('es una sociedad y aparta la reserva legal.'),
   capital_del_propietario: siLoUsa('la empresa es de una persona y la ganancia del año pasa a su capital.'),
   cultivos_en_proceso: falta('registra costos de una siembra.'),
@@ -104,6 +109,7 @@ export const USO_DE_ROLES: Readonly<Record<RolDeCuenta, UsoDeRol>> = {
   retiros_del_propietario: siLoUsa('el dueño se lleva dinero, o el dueño o un socio se lleva mercadería.'),
   donaciones_y_muestras: siLoUsa('regala mercadería o entrega muestras.'),
   faltantes_de_inventario: siLoUsa('al contar la bodega falta algo.'),
+  merma_normal: siLoUsa('al contar la bodega falta algo dentro de la merma normal.'),
   deterioro_de_inventarios: siLoUsa('lo guardado en bodega pierde valor.'),
   estimacion_de_deterioro_de_inventarios: siLoUsa('lo guardado en bodega pierde valor y se rebaja sin darle salida.'),
   costos_manuales_de_activos: siLoUsa('un bien tiene costos que no vienen de una factura del libro.'),
@@ -126,7 +132,7 @@ export const USO_DE_ROLES: Readonly<Record<RolDeCuenta, UsoDeRol>> = {
   ventas_por_certificar: siLoUsa('entrega una venta antes de que salga su factura.'),
   clientes_por_facturar: siLoUsa('entrega una venta al crédito antes de que salga su factura.'),
   tarjeta_por_liquidar: siLoUsa('le pagan con tarjeta una venta que certifica desde el sistema.'),
-  iva_pendiente_de_documentar: siLoUsa('entrega al terminar el mes ventas que todavía no tienen factura certificada.'),
+  iva_pendiente_de_documentar: siLoUsa('vende sin factura en el régimen general: el IVA queda pendiente.'),
   devoluciones_por_regularizar: siLoUsa(
     'recibe mercadería de una factura que ya no se puede anular ni rebajar con nota de crédito.',
   ),

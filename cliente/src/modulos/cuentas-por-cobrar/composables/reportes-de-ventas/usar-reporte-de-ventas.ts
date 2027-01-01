@@ -4,6 +4,7 @@ import {
   consultaDeReporte,
   definicionDeReporte,
   erroresDeReporte,
+  filtrosDeEntrada,
   filtrosInicialesDeReporte,
   type FiltrosDeReporte,
 } from './definiciones-de-reportes';
@@ -25,7 +26,7 @@ function usarFiltros(clave: Ref<string>) {
  * Un reporte: se arma solo al abrirlo (el mes en curso o a hoy); Enter o «Ver reporte» lo vuelve a armar y un período
  * frecuente lo arma con un toque.
  */
-export function usarReporteDeVentas(clave: Ref<string>) {
+export function usarReporteDeVentas(clave: Ref<string>, fechaPedida = '') {
   const { definicion, filtros, intentado, errores } = usarFiltros(clave);
   const referencias = usarOpcionesDeReporte(definicion);
   const { estado, pedir, exportar, olvidar } = usarPeticionDeReporte();
@@ -43,7 +44,7 @@ export function usarReporteDeVentas(clave: Ref<string>) {
   }
 
   function empezar(): void {
-    Object.assign(filtros, filtrosInicialesDeReporte(new Date()));
+    Object.assign(filtros, filtrosDeEntrada(definicion.value, new Date(), fechaPedida));
     olvidar();
     void generar();
   }

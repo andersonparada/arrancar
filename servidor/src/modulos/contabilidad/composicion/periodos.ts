@@ -19,26 +19,32 @@ import { CuentasParaPartidasDrizzle } from '../infraestructura/persistencia/cuen
 import { NumeracionDelDiarioDrizzle } from '../infraestructura/persistencia/numeracion-del-diario.drizzle.js';
 import { PartidasAutomaticasDelPeriodoDrizzle } from '../infraestructura/persistencia/partidas-automaticas-del-periodo.drizzle.js';
 import { PeriodosDelCierreDrizzle } from '../infraestructura/persistencia/periodos-del-cierre.drizzle.js';
+import { PoliticasDeContabilizacionEnConfiguracion } from '../infraestructura/politicas-de-contabilizacion-en-configuracion.js';
 import { AvisosDeLosModulosEnMediador } from '../infraestructura/avisos-de-modulos-en-mediador.js';
 import { RepositorioIniciosDrizzle } from '../infraestructura/persistencia/repositorio-inicios.drizzle.js';
 import { ResolutorDeEnlacesDrizzle } from '../infraestructura/persistencia/resolutor-de-enlaces.drizzle.js';
 import { SaldosDePeriodoDrizzle } from '../infraestructura/persistencia/saldos-de-periodo.drizzle.js';
+import { VentasSinFacturaEnMediador } from '../infraestructura/ventas-sin-factura-en-mediador.js';
 import { dependenciasDeHechos } from './hechos.js';
 
+/** Lo que el cierre pregunta a los demás módulos. */
+const lecturasDeOtrosModulos = () => ({
+  modulos: new SaldosDeLosModulosEnMediador(),
+  avisosDeModulos: new AvisosDeLosModulosEnMediador(),
+  ventasSinFactura: new VentasSinFacturaEnMediador(),
+});
+
 export function dependenciasDeCierre() {
-  const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
   const hechos = dependenciasDeHechos();
   const cierre: DependenciasDeCierre = {
-    unidadDeTrabajo,
-    auditoria,
-    reloj,
+    ...dependenciasCompartidas(),
     inicios: new RepositorioIniciosDrizzle(),
     periodos: new PeriodosDelCierreDrizzle(),
     saldos: new SaldosDePeriodoDrizzle(),
     diario: new NumeracionDelDiarioDrizzle(),
     consultas: new ConsultasDelCierreDrizzle(),
-    modulos: new SaldosDeLosModulosEnMediador(),
-    avisosDeModulos: new AvisosDeLosModulosEnMediador(),
+    politicas: new PoliticasDeContabilizacionEnConfiguracion(),
+    ...lecturasDeOtrosModulos(),
     enlaces: new ResolutorDeEnlacesDrizzle(),
     cuentas: new CuentasParaPartidasDrizzle(),
     reprocesador: new ReprocesarHechos(hechos),

@@ -9,7 +9,7 @@ import { controladorDelEmisor } from './composicion/emisor.js';
 import { atenderOrdenes } from './composicion/ordenes.js';
 import { responderImpedimentosDelNit } from './composicion/impedimentos-del-nit.js';
 import { CONFIGURACION_DE_FACTURACION_FEL } from './configuracion.js';
-import { impedimentoDeSolicitudes } from './infraestructura/impedimentos-al-desactivar.js';
+import { avisoDeNotasSinDecidir, impedimentoDeSolicitudes } from './infraestructura/impedimentos-al-desactivar.js';
 import { BandejaControlador } from './http/bandeja.controlador.js';
 import { rutasDeAceptacion } from './http/aceptacion.rutas.js';
 import { rutasDeLaBandeja } from './http/bandeja.rutas.js';
@@ -42,6 +42,11 @@ export const moduloFacturacionFel: DefinicionModulo = {
     'facturacion-fel': impedimentoDeSolicitudes,
     'cuentas-por-cobrar': impedimentoDeSolicitudes,
     'libro-de-ventas': impedimentoDeSolicitudes,
+  },
+  avisosAlDesactivar: {
+    'facturacion-fel': avisoDeNotasSinDecidir,
+    'cuentas-por-cobrar': avisoDeNotasSinDecidir,
+    'libro-de-ventas': avisoDeNotasSinDecidir,
   },
   avisoAlDesactivar:
     'Con Factura electrónica apagada, las facturas ya certificadas no se pueden anular ni llevar notas desde aquí. Su XML se sigue pudiendo descargar.',

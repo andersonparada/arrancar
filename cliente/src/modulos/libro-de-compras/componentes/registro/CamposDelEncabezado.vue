@@ -53,6 +53,8 @@ const opcionesDeDestino = computed(() => [
   { valor: null, texto: 'Elija el destino' },
   ...opcionesDeDestinos(props.destinos),
 ]);
+/** Con «Compras ya pagadas» como único destino no hay nada que escoger. */
+const soloComprasPagadas = computed(() => props.destinos.join() === 'libro-de-compras');
 const esDebito = computed(() => esNotaDeDebito(edicion.value.tipoDte));
 const facturasDeLaNota = computed(() => {
   const facturas = opcionesDeFacturas(props.facturas, esDebito.value);
@@ -106,7 +108,7 @@ const esNota = computed(() => llevaFacturaAfectada(edicion.value.tipoDte));
         :error="errores.proveedorId"
       />
       <CampoSelector
-        v-if="destinos.length > 0"
+        v-if="destinos.length > 0 && !soloComprasPagadas"
         v-model="edicion.destino"
         etiqueta="Destino"
         requerido

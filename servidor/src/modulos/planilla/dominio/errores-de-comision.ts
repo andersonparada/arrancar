@@ -6,7 +6,7 @@ export class MotivoDeComisionRequerido extends DatoInvalido {
 
   constructor(nombres: readonly string[]) {
     super(
-      `Falta historia de las comisiones de ${nombres.join(' y ')} y su promedio es provisional: escriba por qué aprueba así (de 10 a 300 caracteres).`,
+      `Hay comisiones por confirmar de ${nombres.join(' y ')} (falta historia para su promedio o hay pocos días anotados): escriba por qué aprueba así (de 10 a 300 caracteres).`,
       { campo: 'motivoComision' },
     );
   }
@@ -20,6 +20,17 @@ export class SinPromedioDeComision extends ReglaDeNegocioInfringida {
     super(
       `No hay comisiones anteriores para promediar a ${nombres.join(' y ')}: escriba su promedio por día en sus saldos iniciales y vuelva a calcular. ` +
         'Si ingresó hace poco y no tiene ninguna planilla aprobada, también puede aprobar antes su planilla ordinaria y volver a calcular.',
+    );
+  }
+}
+
+/** Otra planilla cambió el asueto de la comisión después de calcular esta (PL-COM-d). */
+export class AsuetoDeComisionPorRecalcular extends ReglaDeNegocioInfringida {
+  readonly codigo = 'asueto_de_comision_por_recalcular';
+
+  constructor(nombres: readonly string[]) {
+    super(
+      `Después de calcular esta planilla se aprobó o anuló otra que cambia el asueto de la comisión de ${nombres.join(' y ')}: vuelva a calcularla.`,
     );
   }
 }

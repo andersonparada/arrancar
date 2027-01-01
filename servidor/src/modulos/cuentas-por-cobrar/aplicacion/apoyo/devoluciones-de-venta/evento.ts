@@ -19,8 +19,10 @@ function lineasDe({ filas, vendidas }: PlanDeDevolucion) {
   return filas.flatMap((fila) => {
     const vendida = vendidas.find((linea) => linea.lineaId === fila.lineaId)!;
     if (fila.montoCentavos === 0) return [];
-    const { conceptoDeIngresoId, tipo } = vendida;
-    return [{ conceptoDeIngresoId, tipo, totalCentavos: fila.montoCentavos }];
+    const { conceptoDeIngresoId, tipo, claseFiscal } = vendida;
+    const { ivaCentavos } = fila;
+    const linea = { conceptoDeIngresoId, tipo, claseFiscal, totalCentavos: fila.montoCentavos };
+    return [{ ...linea, ...(ivaCentavos !== undefined && { ivaCentavos }) }];
   });
 }
 
@@ -31,6 +33,7 @@ export function eventoDeDevolucionDeVenta({ operador, plan, devolucionId, fecha 
   return new DevolucionDeVentaRegistrada({
     ...{ empresaId: operador.empresaId, devolucionId, ventaId: venta.id, clase: venta.clase, fecha },
     ...{ clienteId: venta.clienteId, inscrita: venta.inscrita, regimenIva: venta.regimenIva, totalCentavos },
+    ...{ condicion: venta.condicion },
     lineas: lineasDe(plan),
     ...(plan.porRegularizar && { porRegularizar: true }),
     directo: sinCartera ? { montoCentavos: reparto.entregadoCentavos, destinoDelDinero: destinoDelPlan(plan) } : null,

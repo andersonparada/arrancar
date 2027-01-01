@@ -10,24 +10,23 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import AvisoDePeriodoBloqueado from '../componentes/documentos/AvisoDePeriodoBloqueado.vue';
 import AvisosDelRegistro from '../componentes/documentos/AvisosDelRegistro.vue';
 import FacturaDeRecibo from '../componentes/documentos/FacturaDeRecibo.vue';
+import EnlaceParaRecibir from '../componentes/documentos/EnlaceParaRecibir.vue';
 import DocumentoQueModificaLaNota from '../componentes/documentos/DocumentoQueModificaLaNota.vue';
-import LineasDelDocumento from '../componentes/documentos/LineasDelDocumento.vue';
 import MotivosDelDocumento from '../componentes/documentos/MotivosDelDocumento.vue';
-import NotasDelDocumento from '../componentes/documentos/NotasDelDocumento.vue';
-import ResumenDeMoneda from '../componentes/documentos/ResumenDeMoneda.vue';
-import RetencionesDelDocumento from '../componentes/documentos/RetencionesDelDocumento.vue';
+import CuerpoDeLaFicha from '../componentes/documentos/CuerpoDeLaFicha.vue';
 import SeccionDeFicha from '../componentes/documentos/SeccionDeFicha.vue';
-import TotalesDelDocumento from '../componentes/documentos/TotalesDelDocumento.vue';
 import VentanaDeAnulacion from '../componentes/documentos/VentanaDeAnulacion.vue';
+import PreguntaDelDinero from '../componentes/pagos/PreguntaDelDinero.vue';
+import SeccionDePagoDeLaFicha from '../componentes/pagos/SeccionDePagoDeLaFicha.vue';
+import { usarPagosDeLaFicha } from '../composables/pagos/usar-pagos-de-la-ficha';
+import { usarModulosDelPago } from '../composables/pagos/usar-opciones-de-pago';
 import {
   detallesDeAnulacion,
-  detallesDeEncabezado,
   textoDeEstado,
   tituloDeDocumento,
   tonoDeEstado,
 } from '../composables/documentos/detalles-de-documento';
 import { tomarAvisosDelRegistro } from '../composables/documentos/avisos-del-registro';
-import { gruposDeNotas } from '../composables/documentos/notas-de-la-factura';
 import { explicacionesDeAcciones, resumenDeAnulacion } from '../composables/documentos/reglas-de-baja-de-documento';
 import { usarBajaDeDocumento } from '../composables/documentos/usar-baja-de-documento';
 import { usarFichaDeDocumento } from '../composables/documentos/usar-ficha-de-documento';
@@ -40,7 +39,12 @@ const router = useRouter();
 // Si se llegó desde el registro, trae los avisos del servidor (se entregan una sola vez).
 const avisosDelRegistro = ref(tomarAvisosDelRegistro(props.documentoId));
 const { ficha, cargando, conceptos, reemplazar } = usarFichaDeDocumento(() => props.documentoId);
-const baja = usarBajaDeDocumento(ficha, reemplazar, () => router.replace({ name: 'libro-de-compras.documentos' }));
+const pago = usarPagosDeLaFicha(() => ficha.value);
+const baja = usarBajaDeDocumento(
+  ficha,
+  { anular: reemplazar, eliminar: () => router.replace({ name: 'libro-de-compras.documentos' }) },
+  { tienePagos: () => !!pago.pagos.value?.pagos.length, conBancos: usarModulosDelPago().conBancos },
+);
 const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-compras.documentos' } };
 </script>
 
@@ -83,26 +87,13 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-co
     <SeccionDeFicha v-if="ficha.estado === 'anulado'" titulo="Registro anulado">
       <DatosDelRegistro :detalles="detallesDeAnulacion(ficha)" />
     </SeccionDeFicha>
+    <SeccionDePagoDeLaFicha :pago="pago" :anulado="ficha.estado === 'anulado'" />
+    <EnlaceParaRecibir :ficha="ficha" />
     <FacturaDeRecibo :key="ficha.id" :ficha="ficha" @anotada="reemplazar" />
     <MotivosDelDocumento :ficha="ficha" />
     <DocumentoQueModificaLaNota :ficha="ficha" />
 
-    <SeccionDeFicha titulo="Datos del documento">
-      <DatosDelRegistro :detalles="detallesDeEncabezado(ficha)" />
-    </SeccionDeFicha>
-    <SeccionDeFicha titulo="Totales">
-      <div class="space-y-3">
-        <ResumenDeMoneda :ficha="ficha" />
-        <TotalesDelDocumento :ficha="ficha" />
-      </div>
-    </SeccionDeFicha>
-    <SeccionDeFicha :titulo="`Líneas (${ficha.lineas.length})`">
-      <LineasDelDocumento :lineas="ficha.lineas" :conceptos="conceptos" />
-    </SeccionDeFicha>
-    <SeccionDeFicha titulo="Retenciones"><RetencionesDelDocumento :retenciones="ficha.retenciones" /></SeccionDeFicha>
-    <SeccionDeFicha v-for="grupo in gruposDeNotas(ficha.notas)" :key="grupo.titulo" :titulo="grupo.titulo">
-      <NotasDelDocumento :notas="grupo.notas" />
-    </SeccionDeFicha>
+    <CuerpoDeLaFicha :ficha="ficha" :conceptos="conceptos" />
 
     <VentanaDeAnulacion
       v-model="baja.edicion.value"
@@ -114,7 +105,14 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-co
       @cerrar="baja.edicion.value.abierta = false"
       @guardar="baja.anular"
       @eliminar="baja.eliminar"
-    />
+    >
+      <PreguntaDelDinero
+        v-if="baja.edicion.value.pideDinero"
+        v-model="baja.edicion.value.dinero"
+        :opciones="pago.opciones.value"
+        :errores="baja.errores.value"
+      />
+    </VentanaDeAnulacion>
   </div>
   <p v-else-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
 </template>

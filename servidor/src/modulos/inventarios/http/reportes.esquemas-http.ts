@@ -42,6 +42,7 @@ export const esquemasDeReportes = {
   cuadreDelKardex: z.object({}),
   recibidoSinFactura: z.object({ corte: fechaObligatoria() }),
   consumidoSinFactura: z.object({ anio: z.coerce.number().int().min(1900).max(9999) }),
+  faltantesEnConteos: periodo.refine(alReves, MENSAJE_DEL_PERIODO),
 };
 
 export type ClaveDeReporteHttp = keyof typeof esquemasDeReportes;

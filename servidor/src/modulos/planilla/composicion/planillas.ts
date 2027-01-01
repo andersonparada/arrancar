@@ -1,5 +1,5 @@
 import { cierreDeDescuentos } from './cierre-de-descuentos.js';
-import { armadorDeEntradas } from './armador-de-entradas.js';
+import { armadorDeEntradas, historiaDeLasComisiones } from './armador-de-entradas.js';
 import { controladorDePlanillas } from './controlador-de-planillas.js';
 import { RepartidorDeCostos } from '../aplicacion/repartidor-de-costos.js';
 import { LecturasDelRepartoDrizzle } from '../infraestructura/persistencia/lecturas-del-reparto.drizzle.js';
@@ -8,6 +8,7 @@ import { LaboresEnCultivosPorMediador } from '../infraestructura/labores-en-cult
 import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
 import { deLosDias } from './dias-sin-anotar.js';
+import { periodosDesdeElInicio } from './periodos-desde-el-inicio.js';
 import { VerRevisionDeLaPlanilla } from '../aplicacion/casos-uso/planillas/ver-revision-de-la-planilla.js';
 import { rutasDeRevisionDeLaPlanilla } from '../http/revision-de-la-planilla.rutas.js';
 import { ConsultarJornadasDeLaPlanilla } from '../aplicacion/casos-uso/planillas/consultar-jornadas-de-la-planilla.js';
@@ -52,6 +53,8 @@ import { RepositorioDeProvisionesDrizzle } from '../infraestructura/persistencia
 import { RepositorioDeRecibosDrizzle } from '../infraestructura/persistencia/repositorio-de-recibos.drizzle.js';
 import { RepositorioGruposDePagoDrizzle } from '../infraestructura/persistencia/repositorio-grupos-de-pago.drizzle.js';
 import { VigenciasDeProvisionesDrizzle } from '../infraestructura/persistencia/repositorio-de-vigencias-de-provisiones.drizzle.js';
+import { AsuetoDeComisionDelFiniquito } from '../aplicacion/asueto-de-comision-del-finiquito.js';
+import { LectorDeComisionesGuardadasDrizzle } from '../infraestructura/persistencia/lector-de-comisiones-guardadas.drizzle.js';
 import { PoliticasContablesEnConfiguracion } from '../infraestructura/politicas-contables-en-configuracion.js';
 import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
 import { PoliticasDeLaPlanillaEnConfiguracion } from '../infraestructura/politicas-de-la-planilla-en-configuracion.js';
@@ -66,7 +69,7 @@ import { loAnotadoEnDescanso, resolverDiasEnDescanso } from './dias-en-descanso.
 import { rutasDeDiasEnDescanso } from '../http/dias-en-descanso.rutas.js';
 import { rutasDeNovedadesEnExcelComponidas } from './novedades-excel.js';
 import { controlDePrestaciones, rutasDeAvisosDelPago } from './prestaciones.js';
-import { calculoDeGoces, rutasDelGoceDeVacaciones } from './vacaciones.js';
+import { calculoDeGoces, complementosDelFiniquito, rutasDelGoceDeVacaciones } from './vacaciones.js';
 import { lectorDeHistorialDeFiniquito } from './historial-de-finiquito.js';
 
 /** Raíz de composición de las planillas y sus novedades: el único lugar donde se eligen las implementaciones concretas. */
@@ -129,6 +132,12 @@ const calculadorDeFiniquito = (conceptos: LectorDeConceptosDeCalculoDrizzle) =>
     descuentos: armadorDeDescuentosDelFiniquito(),
     politicasDeDescuentos: new PoliticasDeDescuentosDelFiniquitoEnConfiguracion(),
     reloj: dependenciasCompartidas().reloj,
+    asuetoDeComision: new AsuetoDeComisionDelFiniquito({
+      historia: historiaDeLasComisiones(),
+      politicas: new PoliticasDeLaPlanillaEnConfiguracion(),
+      grupos: new RepositorioGruposDePagoDrizzle(),
+    }),
+    complementos: complementosDelFiniquito(),
   });
 
 /** El cálculo: lee personas, conceptos y la ley y corre el motor puro. */
@@ -169,9 +178,10 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
   const politicas = new PoliticasDeLaPlanillaEnConfiguracion();
   return {
     ...compartidas,
-    planillas,
+    ...{ planillas, desdeElInicio: periodosDesdeElInicio() },
     grupos,
     consultas: new ConsultasDePlanillasDrizzle(),
+    comisionesGuardadas: new LectorDeComisionesGuardadasDrizzle(),
     ...calculoYReparto(grupos, politicas),
     politicas,
     ...loAnotadoEnDescanso(),

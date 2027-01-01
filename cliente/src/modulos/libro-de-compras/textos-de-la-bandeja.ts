@@ -72,6 +72,7 @@ export const FALTANTES = {
   destino: 'el destino',
   recepcion: 'la fecha de recepción',
   factura: 'la factura que corrige',
+  pago: 'contestar si ya se pagó',
 } as const;
 
 /** La pestaña que no es un estado de la fila: la comparación de un mes contra la SAT. */

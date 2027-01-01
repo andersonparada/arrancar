@@ -6,6 +6,7 @@ const NOMBRES: Record<string, string> = {
   bancos: 'Bancos',
   inventarios: 'Inventarios',
   cultivos: 'Cultivos',
+  planilla: 'Planilla',
 };
 
 export const nombreDeModulo = (clave: string): string => NOMBRES[clave] ?? clave;

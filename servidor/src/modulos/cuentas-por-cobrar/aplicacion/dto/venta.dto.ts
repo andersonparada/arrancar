@@ -9,6 +9,7 @@ import type { AnticipoPedido } from '../../dominio/cobros/anticipos.js';
 import type { CondicionDeVenta, EntregaDeVenta } from '../../dominio/condicion-de-venta.js';
 import type { FacturaElectronicaDto } from '../../dominio/factura-electronica.js';
 import type { ReciboDeCobroDto } from './cobro.dto.js';
+import type { FacturaLigadaDto } from './liga.dto.js';
 
 /** Lo que se recibe para registrar una venta de control, ya validado en su forma. */
 export interface SolicitudDeVenta {
@@ -101,6 +102,10 @@ export interface LineaDeVentaDto {
   precioDeReferencia: string | null;
   /** El precio se pactó en la venta; el menor sin autorización no se muestra. */
   precioPactado: boolean;
+  /** Se pidió por monto: cantidad por precio no da justo el total. */
+  porMonto: boolean;
+  /** El símbolo de su unidad, solo si se vendió por peso o volumen. */
+  unidad?: string;
   descuento: string;
   total: string;
   claseFiscal: string;
@@ -201,6 +206,10 @@ export interface VentaDto {
   pagos: PagoDeVentaDto[];
   /** La factura de una venta formal; nulo en las de control. */
   factura?: FacturaDeVentaDto | null;
+  /** La factura del Libro de ventas con la que se ligó la venta anotada sin factura; nulo si no tiene. */
+  facturaLigada?: FacturaLigadaDto | null;
+  /** Solo en la ficha: si admite «Registrar su factura», desde qué día se entregó; nulo si no. */
+  suFactura?: { entregadaEl: string } | null;
   /** Solo en la ficha de una venta con certificador. */
   facturaElectronica?: FacturaElectronicaDto;
   /** Certificada, con Factura electrónica apagada: solo se baja su XML. */

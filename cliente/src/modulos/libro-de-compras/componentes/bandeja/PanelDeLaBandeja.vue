@@ -123,6 +123,7 @@ const vacio = computed(() =>
     <VentanaDeCompletarDte
       v-model="completar.edicion.value"
       :cantidad="completar.cantidad.value"
+      :filas="completar.filas.value"
       :conceptos="bandeja.opcionesDeConceptos.value"
       :destinos="bandeja.opcionesDeDestinos.value"
       :facturas="completar.facturas.value"

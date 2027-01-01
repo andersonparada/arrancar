@@ -589,6 +589,97 @@
       "when": 1798757619559,
       "tag": "0083_fel_c18b_notas_rechazadas",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798768146039,
+      "tag": "0084_fel_c18c_llaves_y_avisos",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1798775841474,
+      "tag": "0085_venta_por_monto",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798775842474,
+      "tag": "0086_cxc_usa_turnos",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798789286451,
+      "tag": "0087_vcj9_liga_de_la_factura",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1798789291049,
+      "tag": "0088_vcj9_ver_con_la_venta",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798789295327,
+      "tag": "0089_vcj9_funciones_de_la_liga",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1798795196714,
+      "tag": "0090_vcj9_ventas_del_cliente",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1798796406990,
+      "tag": "0091_vcj9_tramos_y_busqueda",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1798796410034,
+      "tag": "0092_vcj9_funciones_corregidas",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1798800160918,
+      "tag": "0093_d1i_factura_del_dia",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1798800224938,
+      "tag": "0094_d1i_funciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798801910304,
+      "tag": "0095_d1i_combo_devuelto",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798804770261,
+      "tag": "0096_d6_iva_rebajado",
+      "breakpoints": true
     }
   ]
 }

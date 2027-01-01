@@ -122,6 +122,12 @@ export class RepositorioDeDocumentosDeVentaEnMemoria implements RepositorioDeDoc
   readonly guardados = new Map<string, Guardado>();
   /** Con qué id y modo de bloqueo se leyó cada fila, para comprobar que las bajas y las notas bloquean la factura. */
   readonly lecturas: Array<{ id: string; bloquear: boolean }> = [];
+  /** Los que cubren ventas ya anotadas sin factura. */
+  readonly ligados = new Set<string>();
+
+  async marcarLigaDeVentas(documentoId: string): Promise<void> {
+    this.ligados.add(documentoId);
+  }
 
   async agregar(documento: DocumentoDeVenta): Promise<void> {
     this.guardados.set(documento.id, { documento, estado: 'vigente', procesado: false, anulacion: null });
@@ -153,6 +159,7 @@ export class RepositorioDeDocumentosDeVentaEnMemoria implements RepositorioDeDoc
       anulado: guardado.estado === 'anulado',
       procesadoEnElDestino: guardado.procesado,
       deUnaVenta: Boolean(guardado.documento.moduloDeOrigen),
+      ligaVentas: this.ligados.has(documentoId),
       notasVigentes: notas.filter((nota) => nota.estado === 'vigente').length,
       notasEnTotal: notas.length,
     };

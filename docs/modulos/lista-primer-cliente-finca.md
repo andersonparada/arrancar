@@ -245,11 +245,11 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 
 **Tarea sin código nueva, antes del primer día: Excel de cuentas y enlaces** (reemplaza CT-1p). Lo propone `contador-guatemala` y lo firma el contador de la finca.
 
-**Los Excel ya están (CIERRE-MARCAS, 2026-12-25).** Son la «Propuesta 7» (2026-12-31) de `contador-guatemala`: nada está firmado.
+**Los Excel ya están (CIERRE-MARCAS, 2026-12-25).** Son la «Propuesta 9» (2027-01-01) de `contador-guatemala`: nada está firmado.
 
 | Archivo de `docs/plantillas/` | Qué trae | Cuándo se importa |
 |---|---|---|
-| `contabilidad-nomenclatura-finca.xlsx` | 137 cuentas (con las de ganado, las de renta de tierra y 2.1.29 Gastos acumulados por pagar), para las máscaras `9.9.99.99` y `9.9.99.99.999` | Primero, en Nomenclatura |
+| `contabilidad-nomenclatura-finca.xlsx` | 138 cuentas (con las de ganado, las de renta de tierra, 2.1.29 Gastos acumulados por pagar y 2.1.30 IVA pendiente de documentar), para las máscaras `9.9.99.99` y `9.9.99.99.999` | Primero, en Nomenclatura |
 | `contabilidad-enlaces-finca.xlsx` | Enlaces con Cultivos | Después, en Enlaces contables |
 | `contabilidad-enlaces-finca-sin-cultivos.xlsx` | Lo mismo sin Cultivos | En lugar del anterior |
 | `contabilidad-enlaces-finca-otros-modulos.xlsx` | Caja chica, Activos fijos y Multimoneda | Solo si usa alguno: borrar antes las filas de los que no |
@@ -259,7 +259,7 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 1. El contador de la finca revisa los archivos y hace sus cambios **antes** de importar.
 2. Con la empresa, sus módulos y el inicio de la contabilidad puestos, se importa la nomenclatura («Revisar» y luego confirmar) y después los enlaces. La importación es todo o nada: una fila con un registro de un módulo apagado detiene el archivo entero. Las filas de Planilla, Bancos o Inventarios que no correspondan se borran.
 3. Después, a mano: la cuenta de cada concepto de Bancos que no venga en los archivos (un concepto por impuesto a 2.1.15, 2.1.16 o 2.1.17); el préstamo a largo plazo a 2.2.01 y los intereses de cada pago a 5.1.16; cada tarjeta de crédito a 2.1.02 (si no, cae en Bancos) y cada clase de activo a su cuenta, 1.2.01 a 1.2.06 (si no, todas caen en 1.2.03); y, solo de lo que use, los conceptos de ganado y de renta de tierra (tabla «Enlaces que se hacen a mano», en la hoja de alta).
-   «Aporte de socios» (3.1.02), «Retiro de socios» (3.1.04), «Préstamo recibido» y «Pago de préstamo» (2.1.20), «Comisiones bancarias» (5.1.15), «Intereses ganados» (4.2.02) y «Anticipo a proveedores» (1.1.19) ya van en los dos archivos principales de enlaces. **Si es sociedad, no los importe sin cambiarlos** (2.1.28 y 1.1.30); si renombró o borró alguno de esos conceptos, o no usa Bancos, quite su fila antes de importar. Una empresa ya configurada no cambia sola: en Enlaces contables le sale «Enlaces propuestos» y ella los acepta. Lo que ya cayó en 1.1.24 se corrige con una partida manual: aporte, Debe 1.1.24 / Haber 3.1.02; retiro, Debe 3.1.04 / Haber 1.1.24.
+   «Aporte de socios» (3.1.02), «Retiro de socios» (3.1.04), «Préstamo recibido» y «Pago de préstamo» (2.1.20), «Comisiones bancarias» (5.1.15), «Intereses ganados» (4.2.02) y «Anticipo a proveedores» (1.1.19) ya van en los dos archivos principales de enlaces. **Si es sociedad, no los importe sin cambiarlos** (2.1.28 y 1.1.30); si renombró o borró alguno de esos conceptos, o no usa Bancos, quite su fila antes de importar. Una empresa ya configurada no cambia sola: en Enlaces contables le sale «Enlaces propuestos» y ella los acepta. Lo que ya cayó en 1.1.24 se corrige con una partida manual: aporte, Debe 1.1.24 / Haber 3.1.02; retiro, Debe 3.1.04 / Haber 1.1.24. De los otros cinco: préstamo recibido, Debe 1.1.24 / Haber 2.1.20; pago de préstamo, Debe 2.1.20 / Haber 1.1.24 (los intereses de cada pago, además, Debe 5.1.16 / Haber 2.1.20); comisiones bancarias, Debe 5.1.15 / Haber 1.1.24; intereses ganados, Debe 1.1.24 / Haber 4.2.02 (con ISR retenido, el ingreso va por el bruto y el ISR a 6.1.02); anticipo a proveedores, Debe 1.1.19 / Haber 1.1.24.
 4. En Enlaces no debe quedar nada bajo «Hacen falta» (lo comprueba la prueba `contabilidad-sugeridos.api.prueba.ts`, que además cierra la carga y arma la apertura).
 5. La categoría de cada artículo de bodega decide su cuenta: abono y veneno, materia prima o suministros; la cosecha, producto terminado.
 
@@ -557,9 +557,30 @@ Si la apertura se vuelve a armar al instalar VCJ-12, `inicio.editar` sigue hasta
 
 El cierre pide un motivo, pero no bloquea: leer las diferencias antes de cerrar.
 
-1. Si la finca es del régimen general del IVA, las ventas sin factura no hacen su partida de ingreso: asentarlas a mano.
-   Si la finca está inscrita y vende sin factura, el contador suma el Libro de ventas y el reporte «Ventas de control» y
-   lo compara con las ventas de la contabilidad antes de declarar: anotarlas aquí no reemplaza la factura.
+1. Si la finca es del régimen general del IVA, las ventas sin factura **ya hacen su partida sola** (ingreso, y el IVA en
+   2.1.30 IVA pendiente de documentar): **no asentarlas a mano**, saldrían dos veces. Hace falta la cuenta 2.1.30 y su
+   enlace; ese saldo no es un impuesto aplazado: la mercadería se declara en el mes de la entrega y, si es un servicio,
+   en el mes en que se factura o, sin factura, en el que se cobra. Si una de esas ventas se factura después, **lígela**:
+   al registrar la factura (en el Libro, en la bandeja o en «Venta con factura») el sistema pregunta si es esa venta;
+   conteste «Sí». La partida, la deuda y la bodega quedan bien solas: **no asiente nada a mano**. El pequeño
+   contribuyente también liga, contestando «Sí»; no lleva partida. Para desligarla, anule la factura.
+   - **Factura de un mes posterior a la entrega:** si es mercadería, deje como mes del impuesto el de la entrega; si ese
+     mes ya se declaró, el contador ve si rectifica.
+   - **La partida no siempre se hace sola:** revise los hechos «Con error»; si el IVA no coincide, o si la venta fue de
+     combo o con tarjeta, lo resuelve el contador.
+   - **Lo que no se puede ligar** va con destino «Sin cartera» (Clientes contra Ventas e IVA débito) y este asiento,
+     **con la misma fecha de la factura**, Haber Clientes por el total (permiso «Mover a mano cuentas de control»):
+     pagadas y fiadas juntas, de varias cajas o con una cuenta castigada, Debe Ventas e IVA pendiente; con devolución, lo
+     mismo solo por lo facturado; anterior a la inscripción, Debe Ventas por el total. Esas ventas no se anulan ni se
+     devuelven desde Ventas sin el contador.
+   - **Entregada después de la factura:** anule la venta y use «Venta con factura»; **no** va «Sin cartera».
+   - **Factura registrada sin ligar:** si ya tiene cobros, quítelos primero. Si el mes sigue abierto y sin declarar, es
+     mejor eliminarla que anularla (si no, anúlela por error al registrarlo); después regístrela contestando «Sí».
+
+   Si el contador ya había pagado ese IVA desde 2.1.30, corrige con Debe 2.1.13 / Haber 2.1.30; si la venta es anterior
+   al arranque de Contabilidad, comprueba que la apertura traiga ese IVA en 2.1.30. Si la finca está inscrita y vende
+   sin factura, el contador suma el Libro de ventas y el reporte «Ventas de control» y lo compara con las ventas de la
+   contabilidad antes de declarar: anotarlas aquí no reemplaza la factura.
 2. El tipo de persona (individual o jurídica) está declarado en los datos fiscales.
 3. El efectivo se contó el primer día, no antes de la fecha de inicio (Contar, Explicar la diferencia, Saldo inicial).
    Contado en el mes en que empieza la contabilidad, entra con la fecha de inicio al inventario inicial y al efectivo al
@@ -658,7 +679,7 @@ Inicio: **1 de febrero de 2027** (1 de marzo si falta contador o RTU). El 31 de 
 
 **Vender el maíz y los animales (con IVA general, siempre con factura).** 1) Haga la factura en el portal de la SAT cuando entrega. 2) El mismo día anótela en **Ventas y cobros, «Venta con factura»**: tipo, serie, número, autorización y total tal como salieron, el comprador, el producto, la cantidad, el precio (con IVA) y cómo le pagaron. Ese solo registro la pone en el Libro de ventas, baja el maíz de la bodega y hace el cobro: **no la anote además en «Venta de campo» ni en el Libro**. 3) Si fue un animal: en **Ganadería, «Ventas de ganado»**, «Registrar una venta» (salen los animales del hato) y en su ficha **«Ligar documento»**, eligiendo esa factura en la lista. Si el cobro en efectivo pasa del tope del paso 5, lo autoriza otra persona que pueda cobrar, con su usuario. **Si le pagaron por depósito o transferencia, elija «Al crédito» y, el mismo día, «Cobrar», «Depósito en el banco»** (al registrar sale el botón «Cobrar ahora»), con la fecha real del depósito. La factura y el IVA no cambian. No lo anote además en Bancos.
 
-«Venta de campo» (venta sin factura) es solo para una contingencia; no hace falta crearla en el alta. Si la necesita, la dueña la crea en «Formas de venta», «Nueva forma de venta»: nombre «Venta de campo», prefijo «VC», lo demás como sale. Ojo: **con IVA general no hace la partida del ingreso ni entra al Libro de ventas**, y la factura igual se debe. **En cuanto pueda:** haga la factura en el portal, **anule la «Venta de campo»** (si fue de un animal ya ligado en Ganadería, desliga primero y después lo liga a la factura nueva; como en la prueba de salida, punto 5: la mercadería **volvió**, porque «Venta con factura» la vuelve a sacar y anota otra vez el cobro) y anótela en **«Venta con factura»**. El contador la asienta a mano **solo si al cerrar el mes aún no se ha hecho**, y revierte esa partida cuando se registre la factura.
+«Venta de campo» (venta sin factura) es solo para una contingencia; no hace falta crearla en el alta. Si la necesita, la dueña la crea en «Formas de venta», «Nueva forma de venta»: nombre «Venta de campo», prefijo «VC», lo demás como sale. Ojo: **no entra al Libro de ventas, y la factura igual se debe**. Con IVA general su partida sale sola (ingreso, y el IVA en 2.1.30 IVA pendiente de documentar): **no la asiente a mano**, saldría dos veces. **En cuanto pueda:** haga la factura en el portal, **anule la «Venta de campo»** (si fue de un animal ya ligado en Ganadería, desliga primero y después lo liga a la factura nueva; como en la prueba de salida, punto 5: la mercadería **volvió**, porque «Venta con factura» la vuelve a sacar y anota otra vez el cobro) y anótela en **«Venta con factura»**. Al anular la «Venta de campo» antes de anotar «Venta con factura», su partida se reversa sola.
 
 **Las rentas de tierra: la que cobra (dada).** Una vez:
 1. Parcelas, «Contratos de tenencia», «Nuevo contrato», lado **«Otorgado: la empresa cede la suya»**. Escriba si el precio **incluye IVA** y, en «Observaciones», de quién son los árboles. Deje marcado «Marcar las parcelas como «cedidas a terceros» desde el inicio»; si al guardar sale que la parcela ya tiene un uso, apáguelo.
@@ -770,7 +791,7 @@ En la pantalla las filas dicen «Ingreso: …» y «Gasto: …». «Gasto por co
 5. Oficina calcula una planilla de prueba. En «Avisos» no debe salir «no se pudo comparar con el mínimo», ni labores que no van a ninguna siembra. Con un solo día anotado saldrán los demás de la semana como sin anotar: es normal. Al aprobar, escriba «Prueba del alta».
 6. La dueña aprueba, y el costo aparece en la siembra.
 7. Se anula todo lo de prueba **antes** del paso 16 y en este orden: la venta, la cosecha, la planilla y el día. La venta la anula la dueña y la **autoriza la segunda persona** con acceso total, con su usuario y contraseña: habiendo otra persona, la dueña no la anula sola. El día lo anula la dueña en «El día de la cuadrilla»: abre esa fecha y pulsa **«Anular el día»** (el botón sale cuando la planilla ya está anulada). No use «Nadie trabajó». Al final, en Ciclos, Costos, la siembra ya no debe mostrar «Mano de obra estimada, por confirmar» de la prueba.
-8. Solo si la finca es del régimen general del IVA: después del paso 15, la venta de prueba y su anulación salen «Con error» en «Hechos sin partida». El contador pulsa «Marcar resuelto» en cada una, con el motivo «Prueba del alta: venta anulada», sin hacer partida. Las ventas reales sin factura sí llevan su partida a mano.
+8. Solo si la finca es del régimen general del IVA: la venta de prueba y su anulación hacen sus partidas solas (la segunda reversa la primera); no hay que marcar ni asentar nada. Si salen «Con error», falta la cuenta 2.1.30 o su enlace: se crea, se enlaza y se pulsa «Volver a procesar».
 
 **Comprar y pagar con el dinero guardado.** Todo el mismo día y antes de contar.
 1. Oficina registra la factura y pulsa «Completar».

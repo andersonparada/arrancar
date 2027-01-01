@@ -1335,7 +1335,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-f** | **Hecho (servidor, 2026-12-22; «CT-ORI-f hecho» en `diseno-contabilidad.md`, con decisiones y pendientes; migración de Contabilidad `0028`), con el paso 5 (P-5); obligatorio antes del primer cliente en producción.** Sin pantallas. Sin cambios en Cultivos. No se reabre la carga inicial con la apertura armada y Contabilidad apagada (P-2); no se elimina un activo con un costo anulado en un día distinto del que contó (P-3); no se cancela ni se rearma la apertura si un módulo que la tiene vigente está apagado (P-4). P-3 vale también al eliminar un saldo inicial y al anular una división (P-5), con los costos en la auditoría; los textos piden el módulo a soporte. Pruebas. P-2: rechazada con su mensaje sin que cambien la carga, la auditoría ni los eventos; permitida sin contabilidad iniciada, con la apertura cancelada y con Contabilidad activa; la salida completa cuadra; Contabilidad apagada con la carga ya reabierta y vuelta a activar. P-3: anulado el mismo día se elimina; anulado otro día se rechaza con la apertura armada, con la carga reabierta, sin contabilidad iniciada y con Contabilidad apagada; al rearmar, construcciones en curso queda en cero. P-4: rechazo que nombra el módulo al reabrir la carga y al cambiar la fecha o el caso del inicio; permitido con el módulo activo; aviso en el cierre si se apagó con la carga reabierta. Además, el borrado completo de una empresa sigue funcionando. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-c, P-1 a P-4, C-1 y C-2» y, en `diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8» | backend | CT-ORI-c | — |
 | **CT-ORI-g** | **Diseño validado por `contador-guatemala` (2026-12-23), correcto con ajustes; ver la respuesta del representante a C-1 a C-7 y P-1 a P-3. Hecho (2026-12-23), servidor y pantallas; obligatorio antes del primer cliente en producción.** Ver «CT-ORI-g: servidor programado (2026-12-23)». La puente de compras de activos se salda sola: aplicar a un activo una nota de crédito sin marca, descartar una línea, devolverla, llevarla a bien de control y deshacerlo llevan su partida (regla A/B/C); lo hecho antes de armar la apertura no, si ella recogió la compra; si la compra tiene partida propia, sí. Los eventos de capitalización, mejora y costo anulado dicen de qué documento y línea viene cada costo. Concepto de gasto en las ventanas de descarte y de bien de control; causa al descartar una compra emitida antes del inicio de la empresa, con su clave (`activos-fijos.bandeja.causa_al_descartar_compra_anterior`); aviso de la nota sin marca con su clave; procedencia obligatoria de los costos manuales; la mejora no va antes que su nota de crédito; el Libro de compras propone en la nota la marca de su factura; se retira el aviso al devolver. Definidos los costos manuales, la puente entra en la cuadratura mensual; al entrar, la puente cuenta el bien de control por sus fechas (`creado_en` y `anulado_en`); la apertura lo sigue contando como esté al armar. Pruebas: nota sin marca del mismo ejercicio, de otro, recogida por la apertura y pendiente; aplicar y anular la nota; descartar y devolver antes y después de armar, y con la apertura rearmada; bien de control que se deshace; ida y vuelta con cada cuenta en cero; sin crédito fiscal; IVA no acreditable con cuenta propia; aviso encendido y apagado; cuadratura sin diferencia con compras por capitalizar y con una diferencia real; Activos fijos apagado; Contabilidad apagada y reproceso. Además: con la contabilidad desde el inicio de la empresa, descartar antes de armar con cada causa (la puente queda en cero y, con «Ya está en los saldos iniciales», el gasto no cambia) y devolver (la cuenta que cargó el descarte vuelve a cero); nota de crédito con cada causa; los tres valores de la clave. Además: bien de control con un costo anulado en otro mes: no se elimina, y ni la puente ni el gasto de un mes pasado cambian. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Y las de la sección «Pruebas» del diseño: descartar, devolver y descartar dentro del año siguiente; fecha del sistema anterior al inicio contable; bien de control con dos compras. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-d, P-1, P-2, C-1 a C-3 y desviaciones», decisión 2. Ver también la respuesta sobre compras anteriores al inicio de la empresa, decisiones 3 y 4 («Respuesta del representante del usuario (2026-12-22): CT-ORI-d, prueba de la fecha de efecto y compras anteriores al inicio de la empresa»). Decide también, con `contador-guatemala`, si la causa se acepta en un bien de una compra posterior al inicio (`diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 3). Diseño: «CT-ORI-g: diseño de datos (2026-12-23)». Corregidos los hallazgos de la revisión con C-8, A-1 y A-2 (ver la respuesta del representante sobre ellos). Queda para AF-3d el aviso «Se puede aplicar a un activo desde…». | backend + frontend chico | CT-ORI-d | — |
 | **CT-ORI-h** | **CT-ORI-h1 hecho (2026-12-23)**, con sus decisiones y pruebas pendientes en «CT-ORI-h1 hecho (2026-12-23)», al final. **CT-ORI-h2 hecho (2026-12-23)**, en «CT-ORI-h2 hecho (2026-12-23)», al final. **CT-ORI-h3 hecho (2026-12-23)**, en «CT-ORI-h3 hecho (2026-12-23)», al final. **Los tres pasos son obligatorios antes del primer cliente en producción. Diseño validado con correcciones (2026-12-23):** «CT-ORI-h: diseño (2026-12-23)», al final, con la respuesta del representante; antes de cada paso, `contador-guatemala` relee lo que cambió (V-1 a V-4). Anular lo que recogió la apertura lleva su partida con la fecha de la anulación; al rearmar se anula y se vuelve a hacer, en todos los módulos. En una compra recogida, sus partidas de descarte, devolución o marca se reversan con esa fecha. Eliminarla se rechaza. **CT-ORI-h1:** motor, compras y notas, las dos puentes, rearme, rechazo al eliminar y detalle visible en todos los módulos, con «Marcar como resuelto» (servidor y pantalla). **CT-ORI-h2:** Cuentas por pagar, Caja chica, Cuentas por liquidar, recepciones y la diferencia explicada en la revisión del cierre. **CT-ORI-h3:** Bancos y labores de Cultivos, con las tres pruebas de CU-9d; la corrección de notas bancarias, en su propio commit. Migraciones previstas `0032` y `0033`. Pruebas en la sección 10 del diseño | backend + frontend | CT-ORI-f, CT-ORI-g | — |
-| **CT-ORI-p** | **Pendiente; antes del primer cliente que use Planilla con Contabilidad.** La partida automática al anular lo que recogió la apertura en Planilla: planilla, pago, abono, deuda, reintegro, retiro, condonación, declaración del IGSS, pago de ISR y anticipo anulado desde Bancos. Mientras tanto queda `con_error`, visible (CT-ORI-h1). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | CT-ORI-h1 | — |
+| **CT-ORI-p** | **Hecho (2026-12-31)**, ver «CT-ORI-p hecho» en `diseno-contabilidad.md`. Planilla rechaza lo terminado antes del inicio de la empresa y anular lo que recogió la apertura asienta su contraria. Al unir: la demo no anula documentos y `contador-guatemala` releyó A-1 y A-2 | backend | CT-ORI-h1 | — |
 | **CT-ORI-q** | **Hecho (2026-12-25) solo para quien empieza la contabilidad el mismo día que la empresa:** ahí no ocurre y queda la prueba (ver «CT-ORI-q hecho», al final). **Pendiente antes del primer cliente cuya contabilidad empiece después** (caso `posterior`): La partida automática al anular lo que recogió la apertura en Cultivos, salvo las labores (van en CT-ORI-h3): cargos, asignaciones, repartos, pérdidas, aplicaciones, cosechas, cierres y rentas. Mientras tanto queda `con_error`, visible. Lo anterior al inicio de la empresa sigue la regla de CU-9d. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | CT-ORI-h3 | — |
 | **CT-ORI-r1** | **Hecho (2026-12-27); ver «CT-ORI-r1 hecho», al final. `contador-guatemala` confirmó los textos.** Inventarios: anular salidas, entradas, ajustes, devoluciones, flete o rebaja de costo y deterioro que recogió la apertura lleva su partida contraria; el material de obra queda por revisar. Prueba del saldo inicial de Cuentas por pagar (no lleva código). «Marcar como resuelto» en lo no liquidado como «renta del trabajo», con aviso al reabrir el anticipo. Sin migraciones, permisos ni configuración | backend + un texto del cliente | CT-ORI-h1 | — |
 | **CT-ORI-r2a** | **Hecho (2026-12-27); ver «CT-ORI-r2a hecho», al final.** Caja chica y Cuentas por liquidar: anular la apertura de un fondo, un aumento, una reposición, un arqueo o un anticipo que recogió la apertura lleva su partida contraria, y lo registrado tarde y anulado vuelve a contar al rearmar. Sin migraciones, permisos, configuración ni pantallas | backend | CT-ORI-r1 | — |
@@ -1348,11 +1348,12 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-FI-b** | **Hecho (servidor, 2026-12-23; ver «CT-FI hecho», al final).** Contabilidad escucha `empresas.fecha_de_inicio_por_cambiar` y rechaza el cambio si ya hay partidas y su inicio no puede seguir a la fecha nueva, o si la contabilidad empieza en una fecha posterior y la nueva de la empresa la iguala o la pasa. El mensaje dice cómo salir. Su rechazo sale antes que el de los demás módulos, para que nadie anule un mes entero y hasta entonces lo sepa; hoy el mediador pregunta en el orden en que se registran los módulos, y cómo se logra lo define el diseño de este paso. De preferencia antes de CU-9c. Pruebas: con partidas, se rechaza; sin partidas, se acepta; empresa desde el 01/01/2027, contabilidad desde el 01/02/2027 sin partidas, carga reabierta y empresa al 01/03/2027, se rechaza (hoy cierra sin aviso); con Inventarios y Cultivos activos y con registros que también rechazarían, responde primero Contabilidad. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Diseño: «CT-FI: diseño de datos (2026-12-23)», al final; se programa junto con los otros dos. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | — | — |
 | **CT-FI-c** | **Hecho (servidor, 2026-12-23; ver «CT-FI hecho», al final).** Al reabrir la carga inicial, rechaza si hay cualquier mes no abierto desde el de la apertura (`ultimoNoAbierto`), y dice cuál. Hoy solo mira el mes de la apertura. De preferencia antes de CU-9c. Pruebas: inicio el 01/12/2026 con diciembre abierto y enero cerrado, se rechaza; con los dos abiertos, se reabre. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Diseño: «CT-FI: diseño de datos (2026-12-23)», al final; se programa junto con los otros dos. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | CT-ORI-f (mismo archivo) | — |
 | **CT-ORI-k** | **Hecho dentro de CT-FI (A6, 2026-12-23; validado por `contador-guatemala`, P-4).** Incluye la nota que sale de la puente de Activos fijos (descartada como gasto o llevada a bien de control). La nota de crédito de una compra anterior que está en el Libro de compras rebaja el gasto, y no va a otros ingresos, si el ejercicio de la factura no está cerrado (E-2). Compara la fecha de efecto de la factura (la mayor entre su emisión y el inicio de la empresa); si es del sistema anterior, su emisión; se compara el **año** con el del inicio contable (ya hecho en INV-5d). Vale para toda nota, no solo de inventario (`libro-de-compras-registrado.ts`, `libro-de-compras-marca.ts`). La prueba 9 de INV-5d cambia aquí: gasto 800.00 y otros ingresos 0.00. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver `diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 7. Falta un dato en el evento: `marca_de_inventario_cambiada` solo trae la emisión y no dice si la factura está en el Libro o es del sistema anterior (`diseno-inventarios.md`, «Respuesta del representante del usuario (2026-12-23): INV-5d, nota de una factura del sistema anterior del mismo año», punto 4). CT-ORI-i y CT-ORI-j son otros pasos | backend | INV-5d | — |
-| **CT-ORI-l** | **Pendiente; obligatorio antes del primer cliente en producción que use Activos fijos con Contabilidad.** Costo manual de un **activo del balance** con contrapartida de resultados (`planilla_de_obra`, `donacion_recibida`, `otra`) de un ejercicio anterior: anularlo carga `ajustes_de_ejercicios_anteriores`, no el gasto ni el ingreso de este año; registrarlo abona ajustes, para lo que el evento lleva la fecha propia del costo; pasarlo a otra obra no cambia. Registro y anulación, en el mismo paso. Pruebas: anulado en otro año; anulado y registrado otra vez, con fecha de cada año; pasado a otra obra en otro año y anulado después; en una mejora con varias procedencias; anterior al inicio contable; contrapartida de balance, sin cambio; versión 1, sin cambio. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-23): CT-ORI-g, costos manuales de un bien de control», punto 3 | backend | CT-ORI-g | — |
+| **CT-ORI-l** | **Hecho (2026-12-31, servidor; decisiones, límites y pendientes en «CT-ORI-l hecho», al final de `diseno-contabilidad.md`).** Costo manual de un **activo del balance** con contrapartida de resultados (`planilla_de_obra`, `donacion_recibida`, `otra`) de un ejercicio anterior: anularlo carga `ajustes_de_ejercicios_anteriores`, no el gasto ni el ingreso de este año; registrarlo abona ajustes, para lo que el evento lleva la fecha propia del costo; pasarlo a otra obra no cambia. Registro y anulación, en el mismo paso. Pruebas: anulado en otro año; anulado y registrado otra vez, con fecha de cada año; pasado a otra obra en otro año y anulado después; en una mejora con varias procedencias; anterior al inicio contable; contrapartida de balance, sin cambio; versión 1, sin cambio. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-23): CT-ORI-g, costos manuales de un bien de control», punto 3 | backend | CT-ORI-g | — |
 | **CT-LOC** | **Hecho (2026-12-23; «CT-LOC hecho» al final, con decisiones y pendientes).** Las líneas de distinta localidad o departamento ya no se juntan ni se compensan entre sí en las partidas automáticas y de apertura. Sin migración. Es el primer commit de CT-ORI-m | backend | — | — |
 | **CT-REP** | **Hecho (2026-12-24; «CT-REP hecho» al final, con decisiones y pendientes).** Botón «Volver a procesar» en «Hechos sin partida»; el motivo de `falta_enlace` nombra el rol y el concepto y enlaza a «Enlaces contables»; los motivos que pedían volver a procesar nombran el botón. Sin migraciones | backend + frontend | CT-ORI-u | — |
 | **CT-ORI-m** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-m hecho», al final).** Reconocer lo ya contabilizado por la partida original y no por el enlace de hoy: (H1) una reclasificación de faltante o pérdida que se reprocesa ya en otro ejercicio no hace partida; (H2) el IVA ya declarado de una compra anulada va a `iva_por_rectificar` aunque el enlace haya cambiado; (H3) lo mismo con la nota de crédito que fue a «otros ingresos»; (H4) el soporte retirado vuelve desde la cuenta que lo recibió; (H5) el mensaje de cuenta inactiva dice cuál es y qué hacer; (H6) aviso de una cuenta sin enlace que quedó con saldo; (H8) el gasto reclasificado sale de la cuenta que lo recibió; (H9) el cierre sigue contando lo que quedó en la cuenta vieja; (H11) el recálculo de un costo corrige la cuenta que cargó la salida. Además, dos centros de costo de la misma cuenta ya no se juntan en una línea (es CT-LOC: se corrige una sola vez). Los centros de costo ya no se juntan en una línea: hecho en CT-LOC. Dictamen: «CT-ORI-m: dictamen (2026-12-23)»; diseño validado por `contador-guatemala`, con ajustes ya incorporados, y confirmado por el representante el 2026-12-23: «CT-ORI-m: diseño de datos (2026-12-23)», al final. **Se suma (2026-12-23, CT-ORI-h):** el enlace o la categoría del proveedor cambiados después de armar la apertura; la partida que anula algo recogido debe usar la cuenta que usó la apertura. Prueba: cambiar el enlace de la puente y el de Proveedores después de armar y anular la compra; las dos cuentas quedan en 0 | backend | CT-ORI-g, CT-FI, CT-ORI-h1 | — |
 | **CT-ORI-n** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-n hecho», al final).** Reclasificar un movimiento bancario (H10): en el mismo ejercicio sale de la cuenta que de verdad se usó; en otro, de resultados a resultados no hay partida y queda el aviso, y entre resultados y balance la parte de resultados va a `ajustes_de_ejercicios_anteriores`. Regla del contador en «CT-ORI-m: diseño de datos (2026-12-23)», sección 4; el momento, confirmado por el representante el 2026-12-23: no es condición de la primera demo. Con él van los arreglos de la revisión de CT-ORI-m (orden de H11, fecha de los cargos y lo usado por documento) | backend | CT-ORI-m | — |
+| **CT-ORI-v** | **Hecho (2027-01-01)**, ver «CT-ORI-v hecho» en `diseno-contabilidad.md`. Anular un costo manual de un activo del balance usa la cuenta de la partida que lo registró, aviso en los bienes de control, los costos salen al reabrir el año, ayuda AY-14 y el caso vecino de CT-ORI-p | backend | CT-ORI-l | — |
 | **CT-ORI-u** | **Hecho (2026-12-24; decisiones y pendientes en «CT-ORI-u hecho», al final).** Reprocesar una corrección (al regenerar un mes) ya no borra en silencio lo contabilizado después, en otro mes, sobre el mismo documento: esos hechos vuelven a pendientes y se rehacen en orden en la misma corrida. Antes del primer cliente en producción | backend | CT-ORI-n | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
@@ -6278,7 +6279,7 @@ libro»), del módulo `activos-fijos`, llave «De dónde sale el costo», **obli
 - **`otra` no va a la puente**, al contrario que en Inventarios: la descuadraría sin una compra detrás.
 - **Partida:** Debe activo (o construcciones en curso) / Haber la contrapartida. En un **bien de control**, Debe gasto del concepto / Haber
   la contrapartida; no depende de ningún origen. Un evento con costos de varias procedencias lleva una línea por cada una.
-- **Anularlo** pone las mismas líneas al revés. En un activo del balance, la de otro ejercicio cambia en CT-ORI-l. En un bien de control cada costo manual lleva su propia partida y sigue la tabla de «La vuelta». La versión 1 (sin contrapartida) sigue contra la puente, al anotarla y al deshacerla.
+- **Anularlo** pone las mismas líneas al revés. En un activo del balance, si la contrapartida es de resultados y el costo es de un año anterior, esa línea va a ajustes de ejercicios anteriores, al anularlo y al registrarlo (CT-ORI-l; «CT-ORI-l hecho», al final). En un bien de control cada costo manual lleva su propia partida y sigue la tabla de «La vuelta». La versión 1 (sin contrapartida) sigue contra la puente, al anotarla y al deshacerla.
 - **En pantalla**, «De dónde sale este costo» es obligatorio, con Contabilidad activa o apagada. Se propone por la clase de costo:
   importación → `importacion`; construcción → `planilla_de_obra`; desmantelamiento → `desmantelamiento`; en las demás hay que elegir. La clave
   `activos-fijos.costos.procedencia_propuesta` puede quitar la propuesta, no la pregunta. Si se eligió mal, se anula el costo y se registra otra vez.
@@ -6981,7 +6982,7 @@ La confirmación de `contador-guatemala` que pedía el dictamen previo queda cum
 - Nada depende del rubro, del régimen de IVA o ISR ni de ser agente de retención. CT-ORI-g no lleva claves, permisos ni migraciones nuevos.
 
 **Resumen de los dictámenes**
-- **`contador-guatemala`: correcto con ajustes.** El hallazgo 1 acierta en el defecto, pero su corrección (Debe ajustes / Haber otros ingresos) crearía una utilidad falsa en el año y un ajuste falso. Propone ajustes en los dos lados. Encontró el mismo defecto en el costo anterior al inicio y en el activo del balance; recomendaba corregir los dos en este paso o, el segundo, en uno obligatorio antes del primer cliente en producción. Confirma los rubros. No pudo leer los textos oficiales de la NIIF para las PYMES (10.21) ni de la LAT (art. 23, literal f): **el cotejo sigue pendiente y ningún artículo se cita en pantalla.** Su recomendación no depende de ellos.
+- **`contador-guatemala`: correcto con ajustes.** El hallazgo 1 acierta en el defecto, pero su corrección (Debe ajustes / Haber otros ingresos) crearía una utilidad falsa en el año y un ajuste falso. Propone ajustes en los dos lados. Encontró el mismo defecto en el costo anterior al inicio y en el activo del balance; recomendaba corregir los dos en este paso o, el segundo, en uno obligatorio antes del primer cliente en producción. Confirma los rubros. No pudo leer los textos oficiales de la NIIF para las PYMES (10.21) ni de la LAT (art. 23, literal f; CT-ORI-l lo corrige: es el literal e, lo que no corresponde al período): **el cotejo sigue pendiente y ningún artículo se cita en pantalla.** Su recomendación no depende de ellos.
 - **`representante-del-usuario` (dictamen previo):** coincide en el costo anterior al inicio, en los rubros y en las pruebas. En el hallazgo 1 aplicaba la fila 2 a los dos lados y dejaba la presentación al contador; **esta respuesta lo reemplaza en ese punto.**
 
 #### 1. Anular en otro ejercicio un costo manual de un bien de control
@@ -7018,7 +7019,7 @@ Completa la frase de «La vuelta» sobre el costo manual:
 | De resultados, del mismo ejercicio que la vuelta | La contrapartida | Transitoria |
 | De resultados, de un ejercicio anterior al de la vuelta | **Ajustes** | Transitoria |
 
-El ejercicio del costo es el de la fecha del evento que lo registró; el de la vuelta, el del primer día abierto en que se asienta. La transitoria no cambia: el dueño ya decidió que ahí va lo que solo el contador puede clasificar (P-2 = a, 2026-11-29).
+El ejercicio del costo es el de la fecha del evento que lo registró; el de la vuelta, el del primer día abierto en que se asienta. La transitoria no cambia: el dueño ya decidió que ahí va lo que solo el contador puede clasificar (P-2 = a, 2026-11-29). Desde la versión 3 del evento manda la fecha propia del costo (respuesta del 2026-12-31).
 
 #### 3. Costo manual de un activo del balance: paso nuevo CT-ORI-l
 
@@ -9349,7 +9350,7 @@ Nada queda para el dueño. En lo contable se sigue a `contador-guatemala` y en l
 | **CT-ORI-h1** | Motor, compras y notas, puentes, rearme, rechazo al eliminar y **detalle visible en todos los módulos**, con «Marcar como resuelto» en servidor y pantalla | Antes del primer cliente en producción |
 | **CT-ORI-h2** | Cuentas por pagar, Caja chica, Cuentas por liquidar y recepciones | Igual |
 | **CT-ORI-h3** | Bancos y labores de Cultivos. La corrección de notas bancarias, en su propio commit | Igual |
-| **CT-ORI-p** | Planilla | Antes del primer cliente que use Planilla con Contabilidad |
+| **CT-ORI-p** | Planilla | Hecho (2026-12-31) |
 | **CT-ORI-q** | Lo demás de Cultivos | Antes de la primera empresa con Cultivos cuya contabilidad empiece después que la empresa |
 | **CT-ORI-r** | Multimoneda, Inventarios, fondos y anticipos, y saldos iniciales de Cuentas por pagar. Se puede partir por módulo | Antes del primer cliente que use cada módulo con Contabilidad |
 | **CT-ORI-s** | IVA de un mes declarado y reabierto (punto 4) | Antes del primer cliente en producción |
@@ -10369,3 +10370,191 @@ inverso, retroactiva sin inverso o sin movimiento).
 - Sin prueba de API: reapertura desde Bancos, reembolso con inverso, lo no liquidado «por cobrar», mes cerrado y otra
   empresa de la misma cuenta.
 - Antes de unir: que la demo no tenga partidas manuales de estos casos sin marcar como resueltas (se duplicarían).
+
+## CT-ORI-l hecho (2026-12-31, solo servidor)
+
+Costo manual de un activo del balance con la contrapartida en una cuenta de resultados. Diseño corto y validación del
+contador, que manda, en `planes-2026-12-28/restos/CT-ORI-L.md`.
+
+**Qué hace**
+- `activo_capitalizado`, `mejora_capitalizada` y `costo_anulado` pasan a la **versión 3**: llevan `fechaDelCosto`, la
+  fecha propia del costo. `fecha` y `periodo` no cambian. Las versiones 1 y 2 se contabilizan como antes.
+- Si el año del costo es menor que el del día en que cae la partida y la contrapartida es de resultados, esa línea va a
+  `ajustes_de_ejercicios_anteriores`, al registrar y al anular. Contrapartida de balance y pasar de obra: sin cambio.
+- Al anular manda el año del registro del costo raíz: su `fechaDelCosto` o, si es de la versión 2, el día en que se
+  registró.
+- Bien de control: el registro es el espejo de la anulación. Con el gasto del concepto también de resultados, ajustes
+  contra ajustes (A-3). Anterior al inicio, manda la fecha del costo si el registro es de la versión 3 (respuesta 2).
+- Aviso `costo_de_activo_de_ejercicio_anterior` en el hecho y en la revisión del cierre del mes (A-2). Migración `0049`
+  (solo el `check` de los avisos). Sin permisos, rutas, variables ni pantallas nuevas.
+
+**La regla supone que el gasto o el ingreso se contabilizó en el año de la fecha del costo.** Límites aceptados, porque
+no hay clientes (Q1,000.00; la partida la hace el contador):
+
+| Caso | Queda | Partida manual |
+|---|---|---|
+| Anulado en 2027 con la versión 2 y registrado otra vez con la 3 y fecha de 2026 | Resultado −1,000; ajustes −1,000 | D Ajustes / H Sueldos |
+| Mejora de la versión 2, de diciembre, cuya partida cayó en 2027 y se anula con la 3 | Resultado +1,000; ajustes +1,000 | D Sueldos / H Ajustes |
+| Planilla de diciembre de 2026 cuya propia partida cayó en 2027 por mes cerrado, y el costo de 2026 abona ajustes | Resultado −1,000; ajustes −1,000 | D Ajustes / H Sueldos |
+| Registro y anulación de la versión 2 en años distintos | D Sueldos / H Activo: resultado −1,000. Es el error de antes | D Ajustes / H Sueldos si no se registra otra vez |
+| Bien de control con el concepto de resultados y la contrapartida de balance | D gasto / H deuda en el año en que se registra | La decide el contador |
+
+**Costo de 2026 registrado (o anulado) en enero de 2027 con diciembre abierto.** La partida es de 2027 contra ajustes:
+no falsea 2027, pero 2026 queda Q1,000.00 corto. Si los estados de 2026 no se han autorizado, el contador lo corrige con
+dos partidas manuales: 31/12/2026, D Construcciones en curso / H Sueldos; 01/01/2027, D Ajustes / H Construcciones en
+curso. A diciembre el mayor diferirá del auxiliar en ese monto.
+
+**Decisiones al programar**
+- A-2 (aviso con su migración), A-3 y la respuesta 2 del contador se aplicaron sin la respuesta del
+  `representante-del-usuario`, que el dictamen pide en su sección 6. Confirmado el 2026-12-31 (al final de este documento).
+- El aviso cuenta hechos (registros y anulaciones), no costos: un alta con dos costos manuales cuenta una vez.
+- La anulación de un bien de control que ya iba a ajustes por la partida original (CT-ORI-g) no deja aviso; la
+  anterior al inicio, sí.
+
+**Pendientes**
+- El representante: preguntas 1 a 4 de la sección 6 del dictamen.
+- ~~Aviso al reabrir 2026, CT-ORI-v y la ayuda AY-14.~~ Hechos; ver «CT-ORI-v hecho».
+- Mejora anotada: fechar en diciembre la partida de un costo de un año todavía abierto.
+- Ningún artículo de ley ni párrafo de la norma se cita en pantalla hasta cotejarlo con el texto oficial.
+
+### Respuesta del representante del usuario (2026-12-31): CT-ORI-l, preguntas 1 a 4 del dictamen
+
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala.
+
+| # | Pregunta | Decisión |
+|---|---|---|
+| 1 | Aviso al cierre del mes, con su migración | **Sí, en este paso.** Se confirman el aviso `costo_de_activo_de_ejercicio_anterior` y la migración `0049`. Es aviso, no bloqueo |
+| 2 | Bien de control con las dos cuentas de resultados: ajustes en los dos lados al registrar | **Sí**, como está programado: una donación de 2026 inflaría los ingresos de 2027 |
+| 3 | Bien de control anterior al inicio: manda la fecha del costo | **Sí, solo si el registro es de la versión 3.** Con la versión 2 sigue mandando el día en que se registró |
+| 4 | CT-ORI-v, enlace cambiado entre el registro y la anulación | **Paso obligatorio**, antes de que el primer cliente en producción use Activos fijos con Contabilidad. No frena publicar CT-ORI-l |
+
+La regla no lleva variable: sin ella el resultado del año sale falso. Las cuentas se eligen por empresa en los enlaces. Se aceptan los límites de «CT-ORI-l hecho» con su partida manual.
+
+**CT-ORI-v incluye:**
+
+1. **Anular con la cuenta original.** La contrapartida sale de la partida que registró el costo raíz, aunque el enlace haya cambiado o el costo haya pasado a otra obra. Si era de resultados y de un año anterior, va a ajustes. Sin partida original (anterior al inicio) se usa el enlace de hoy. La versión 1 sigue contra la puente. `contador-guatemala` dice si vale también para la cuenta del activo cuando cambió el enlace de su clase.
+2. **Aviso que falta.** Anular en otro año un costo manual de un bien de control (CT-ORI-g) deja el mismo aviso cuando alguna línea va a ajustes. Sin migración.
+3. **Aviso al reabrir un año.** Al reabrir 2026 se listan también los costos de 2026 que fueron a ajustes en 2027.
+4. **Ayuda (AY-14).** El costo de diciembre registrado en enero con diciembre abierto, con sus dos partidas manuales y sin citar artículos.
+
+Pruebas mínimas: enlace cambiado y anulado en el mismo año y en otro; pasado a otra obra y luego anulado; anterior al inicio; sin cambio de enlace, las mismas partidas de hoy; aviso presente al anular un bien de control de otro año y ausente si la vuelta no toca ajustes; reabrir el año con un hecho del siguiente. Mejora sin fecha: fechar en diciembre la partida de un costo de un año todavía abierto.
+
+## CT-ORI-p hecho (2026-12-31)
+
+Representante, contador y diseño: `planes-2026-12-28/restos/CT-ORI-P.md`. Sin permisos ni configuración nuevos. Migración
+de Planilla `0239` (`planilla.planillas_aprobadas_antes_de`) y de Contabilidad `0051` (`inicios.armadas_en`).
+
+**Decisiones**
+
+- **Antes del inicio de la empresa:** no se crea ni se aprueba una planilla (ordinaria, de vacaciones, finiquito) que
+  termina antes (`planilla_anterior_al_inicio`); en Bono 14 y aguinaldo cuenta la fecha de devengo. Fijar o mover el
+  inicio dejando planillas aprobadas antes se rechaza (`planillas_anteriores_al_inicio`). A mitad de mes se avisa que el
+  IGSS y el ISR de ese mes se completan fuera.
+- **Complemento de vacaciones:** al aprobar se vuelve a medir y, si cambió, se pide recalcular.
+- **A dónde va cada línea al anular lo recogido:** banco y provisiones a su cuenta; sueldos, cuotas, ISR, retenciones,
+  cuotas omitidas, lo que deben los trabajadores y el efectivo para planilla, a la cuenta donde las puso el contador; caja
+  general, gasto, mano de obra y lo demás, a la transitoria. El embargo conserva tercero, descripción y reserva.
+- **Provisiones:** antes de armar, o al rearmar, van a la transitoria («Se salda contra Puente de apertura»).
+- **Cheque o transferencia sin inverso:** después de armar, Debe banco; de F a armar y al rearmar, transitoria; antes de
+  F, nada (A-1).
+- **Registrado tarde, anulado y rearmado:** con movimiento de Bancos con inverso, solo banco contra la transitoria; sin
+  él, ninguna partida (`sin_partida`). Es «registrado tarde» si un rearme anuló la partida del alta y entre esa anulación y
+  la del documento no hubo ningún armado, que es cuando el contador la agrega a la suya (A-2). Cubre anular con la carga
+  inicial reabierta. Si hubo un armado en medio, sigue la regla normal. Vale también para el anticipo en efectivo anulado
+  por error: no asienta nada ni deja pendiente. El inicio contable guarda cada armado (`armadas_en`, migración `0051`),
+  también el que no dejó ninguna línea. `contador-guatemala` confirmó este criterio y releyó A-1 y A-2 ya programados (2026-12-31).
+- **Deuda por daños:** se quitan ella y sus aumentos. Una entrega marcada por error antes de F rebaja el pago.
+- **Provisiones como roles:** dejan de ser «de un paso pendiente» y las informa Planilla.
+- El aviso al armar pide también lo que deben los trabajadores, el efectivo sin pagar ni liquidar, las cuotas omitidas,
+  los saldos del día anterior al inicio y lo registrado tarde si se rearma (A-4).
+- Al anular una declaración del IGSS o un pago de ISR se muestra la ayuda del representante, sin bloquear.
+
+**Salida manual** (confirmada): anticipo en efectivo que no salió; pago que salió del dinero guardado; reparto de cultivos
+de un período anterior al inicio ya existente; condonación resuelta a mano y luego anulada; cuenta de la apertura distinta
+del enlace de hoy; política de provisiones cambiada entre el devengo y F.
+
+**Pendientes**
+
+- Hecho al unir (2026-12-31): la demo no anula ningún documento y `contador-guatemala` releyó A-1 y A-2. El caso vecino (planilla anterior al inicio
+  registrada y anulada con la carga reabierta) se resolvió en CT-ORI-v.
+- Después: aviso en la bandeja de la condonación resuelta a mano y luego anulada; aviso al anular una ordinaria cuyo
+  complemento de vacaciones ya se aprobó.
+- Sin prueba propia (los cubre el motor común): deuda con aumento con el ejercicio cerrado, inicio contable en 2028 con
+  planilla de 2027, mes cerrado, un `con_error` anterior que se asienta al reprocesar, el reparto anterior que queda
+  `con_error` y se resuelve, y anticipos anteriores al inicio de la empresa (la deuda por daños se fecha el día en que se
+  registra).
+
+> **Respuesta del representante del usuario (2026-12-31): CT-ORI-p**
+>
+> 1. **Período anterior al inicio de la empresa (P-1):** Planilla lo rechaza si termina antes de E (en Bono 14 y aguinaldo, si se devengó antes), al crear y al aprobar. El que cruza E se acepta con aviso. Lo ya aprobado no se toca y se puede anular. Es fijo: permitirlo duplicaría lo que va en los saldos iniciales. Si E cae a mitad de mes, se avisa que el IGSS y el ISR de ese mes se completan con lo pagado fuera.
+> 2. **Fijar o mover E (P-2):** se rechaza si deja planillas aprobadas terminadas antes de la fecha nueva, también la primera vez. El mensaje dice cuántas son y cómo resolverlo. Los borradores no frenan.
+> 3. **Al anular una declaración del IGSS o un pago de ISR:** ayuda sin bloqueo: «Anule solo si el pago no salió del banco o el banco lo devolvió. Esto no corrige lo presentado en el IGSS ni en la SAT».
+> 4. **Contador:** se aceptan C-1, C-2 y A-1 a A-5. Son obligatorios antes de unir la parte contable.
+> 5. **Orden y plazo:** primero P-1 y P-2, que son lo que necesita la primera finca (su contabilidad empieza el mismo día que la empresa). La parte contable sigue enseguida y es obligatoria antes de la primera empresa con Planilla cuya contabilidad empiece después, incluida la que enciende Contabilidad más tarde.
+> 6. **Anticipos y deudas anteriores a E:** no se rechazan. Se prueba que, al anularlos, queden visibles en la bandeja.
+> 7. **Salida manual:** se confirma la lista de la sección 8, sin «pago sin banco registrado tarde», que resuelve A-2. El aviso en la bandeja de una condonación resuelta a mano y luego anulada va a «Después».
+> 8. **Antes de unir la parte contable:** revisar la demo y que el contador relea A-1 y A-2 programados.
+>
+> Nada se escaló al dueño. Puede cambiar cualquiera de estas decisiones.
+
+## CT-ORI-v hecho (2027-01-01)
+
+Diseño corto y validación del contador, que manda, en `planes-2026-12-28/restos/CT-ORI-V.md`. Sin migración, permisos,
+rutas, variables, eventos ni pantallas nuevas.
+
+**Qué hace**
+- Al anular un costo manual de un activo del balance (eventos de la versión 3), la contrapartida sale de la cuenta de la
+  partida que registró el costo raíz, aunque el enlace haya cambiado, se haya quitado o el costo haya pasado de obra. La
+  cuenta del activo sigue el enlace de hoy (respuesta 1.1). Sin esa partida (anterior al inicio, reversada o con error),
+  el enlace de hoy. Las anulaciones de la versión 2 no cambian.
+- Si el costo era de un año anterior al de la partida que lo registró y allí fue a ajustes, vuelve a la cuenta de ajustes
+  de esa partida (V-1), con aviso.
+- Anular un costo manual de un bien de control deja el aviso cuando alguna línea va a ajustes.
+- Al reabrir un año salen también los registros y anulaciones de costos de ese año que se anotaron después contra ajustes.
+- Ayuda AY-14 en Enlaces contables («Costos de activos sin factura en el libro») y el texto de uso de «Ajustes de
+  ejercicios anteriores».
+- Caso vecino de CT-ORI-p: lo de Planilla registrado con la carga reabierta, después de un armado, y anulado antes del
+  siguiente no asienta nada, aunque nunca haya tenido partida.
+- Sin cambio de enlace salen las mismas partidas de antes: las pruebas de CT-ORI-g, l, m y p pasan sin cambiar cifras.
+
+**Decisiones al programar**
+- Pregunta 1 del dictamen al representante (confirmada): al
+  cambiar o quitar «Activo fijo», «Depreciación acumulada» o «Construcciones en curso», el aviso dice además «Si la cuenta anterior tiene saldo de los activos que usaban este enlace, traslade esa parte a la nueva con una partida.».
+- Pregunta 2 (igual): el aviso de costos anotados en el año siguiente **no** sale al cerrar el año; queda para después,
+  porque el cierre del mes en que se registró ya lo avisa.
+- El texto del uso de «Ajustes de ejercicios anteriores» es el del contador y dice «un activo» también con Activos fijos
+  apagado: no nombra el módulo.
+
+**Límites que quedan (la partida la hace el contador; Q1,000.00)**
+
+| Caso | Queda | Partida del contador |
+|---|---|---|
+| Regenerar el mes del registro después de anular | El registro pasa al enlace de hoy y la anulación conserva la cuenta anterior | Regenerar también el mes de la anulación |
+| Registro `con_error`, anulación ya contabilizada y enlace cambiado antes de reprocesar | Saldo en las dos cuentas | Pasarlo entre las dos |
+| Anterior al inicio, mismo año, con el enlace cambiado de Sueldos a mano de obra por asignar | Por asignar +1,000; Sueldos no baja | D Sueldos / H Por asignar |
+| Enlace quitado y el costo pasado de obra antes de anular: el paso queda `con_error` | Obra A +1,000, obra B −1,000 hasta enlazar y reprocesar | Ninguna; se ve en la bandeja |
+| Registro de la versión 2 con fecha de 2025, registrado en 2026 y anulado en 2027 | Sale al reabrir 2025, no 2026 | Solo falta el aviso |
+| Registro reversado a mano y después anulado el costo | El activo baja dos veces, como antes | Reversar una de las dos |
+
+- Al reabrir un año no salen las anulaciones de la versión 2 de bienes de control, que no traen la fecha del costo. Un
+  registro con costos de varios años puede salir también en un año cuyo costo no fue a ajustes. El monto que se muestra es
+  el total de la partida, no lo que fue a ajustes.
+- `armadas_en` solo conoce los armados desde la migración `0051` y el que estaba vigente entonces.
+
+**Pendientes**
+- Aviso al cerrar el año de los costos anotados en el siguiente, antes del primer cierre anual de un cliente en producción
+  con Activos fijos y Contabilidad.
+- Mejora anotada: fechar en diciembre la partida de un costo de un año todavía abierto.
+- Sin prueba de API: lo registrado tarde con un pago cuyo inverso es posterior al inicio, la lista al reabrir sin
+  `partidas.ver` o sin reportes y con otra empresa (la limita RLS).
+
+### Respuesta del representante del usuario (2027-01-01): CT-ORI-v, preguntas 1 y 2 del dictamen
+
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala.
+
+| # | Pregunta | Decisión | Por qué |
+|---|---|---|---|
+| 1 | Al cambiar o quitar «Activo fijo», «Depreciación acumulada» o «Construcciones en curso», ¿se pide trasladar el saldo? | **Sí, solo como aviso**, y solo la parte de los activos que usaban ese enlace: la cuenta puede seguir en uso por otra clase | Lo recomienda el contador y ya se hace así con las cuentas de paso. Sin el traslado quedan saldos falsos en las dos cuentas |
+| 2 | ¿Avisar también, al cerrar un año, de los costos suyos anotados en el siguiente? | **No en este paso; queda anotado** para antes del primer cierre anual de un cliente en producción con Activos fijos y Contabilidad. Será aviso, sin bloquear | Ya avisan el cierre del mes en que se registró y la reapertura del año |
+
+Ninguna lleva variable: son avisos que no cambian cifras.

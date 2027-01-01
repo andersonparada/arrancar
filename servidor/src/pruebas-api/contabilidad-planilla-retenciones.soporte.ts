@@ -15,13 +15,13 @@ import { nuevaPersona } from './planilla-trabajadores.soporte.js';
 export async function prepararRetencionContable(
   entorno: EntornoApi,
   nombre: string,
-  { inicio, cuota = '100.00' }: { inicio?: string; cuota?: string } = {},
+  { cuota = '100.00', ...inicios }: { inicio?: string; inicioDeLaEmpresa?: string; cuota?: string } = {},
 ) {
   const usuario = nombre.toLowerCase().replaceAll(/[^a-z]/g, '');
   const contabilidad = await prepararContabilidadDePlanilla(entorno, {
     nombre,
     usuario,
-    ...(inicio ? { inicio } : {}),
+    ...inicios,
   });
   const { cuenta, escenario, enlazar } = contabilidad;
   const configurar = (clave: string, valor: unknown) =>

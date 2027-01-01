@@ -348,8 +348,36 @@
     {
       "idx": 49,
       "version": "7",
-      "when": 1798558258835,
-      "tag": "0049_mll_b4_rol_por_facturar",
+      "when": 1798771410254,
+      "tag": "0049_ct_ori_l_aviso_de_costo_de_activo",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798778030447,
+      "tag": "0050_inv_merma_cuenta",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798778061891,
+      "tag": "0051_ct_ori_p_historial_de_armados",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798799037941,
+      "tag": "0052_lc_dp_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798814063738,
+      "tag": "0053_mll_b4_rol_por_facturar",
       "breakpoints": true
     }
   ]

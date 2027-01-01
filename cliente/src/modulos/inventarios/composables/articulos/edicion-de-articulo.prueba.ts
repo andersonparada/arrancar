@@ -11,6 +11,7 @@ const datos: DatosArticulo = {
   unidadBaseId: '00000000-0000-4000-8000-000000000002',
   manejaLotes: true,
   manejaVencimiento: true,
+  esPerecedero: false,
   codigoDeBarras: '7401234',
   conceptoDeGastoId: '00000000-0000-4000-8000-000000000003',
   existenciaMinima: '12.5000',

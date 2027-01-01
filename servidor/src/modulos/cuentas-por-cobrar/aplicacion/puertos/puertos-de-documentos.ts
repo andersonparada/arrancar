@@ -23,7 +23,10 @@ export interface DocumentoNuevo {
   devolucionDeSaldoId?: string;
   /** Solo la rebaja interna de una venta que se devolvió. */
   devolucionDeVentaId?: string;
-  /** El día del ingreso; va junto con el origen `sin_auxiliar`. */
+  /**
+   * Desde qué día cuenta si no es el de su emisión: el del ingreso (origen `sin_auxiliar`) o, en la factura que volvió a
+   * cubrir comprobantes, el fin del tramo de la anterior.
+   */
   ingresadoEl?: string;
   id?: string;
 }
@@ -100,8 +103,21 @@ export interface TrasladosDeDeuda {
   ajustesVigentes(cargoIds: readonly string[]): Promise<AjustePorTrasladar[]>;
   /** Las aplicaciones y los ajustes vigentes pasan al destino con su fecha y los cargos quedan `sustituido`. */
   trasladar(traslado: { cargoIds: readonly string[]; destinoId: string; sustituidoEl: string }): Promise<void>;
+  /** El día en que terminó el último tramo en que alguno de esos cargos estuvo sustituido; nulo si nunca lo estuvo. */
+  finDelUltimoTramo(cargoIds: readonly string[]): Promise<string | null>;
   /** Si el documento reemplazó a otros cargos. */
   sustituyeCargos(documentoId: string): Promise<boolean>;
+  /** Bloquea, en orden de id, los cobros aplicados a esos cargos: van antes que los cargos. */
+  bloquearCobros(cargoIds: readonly string[]): Promise<void>;
+  /** Los comprobantes que la factura sustituye, bloqueados. */
+  sustituidosPor(facturaId: string): Promise<string[]>;
+  /** Los ajustes que la factura heredó de ellos y siguen vigentes. */
+  ajustesHeredados(facturaId: string): Promise<AjustePorTrasladar[]>;
+  /**
+   * Devuelve a los comprobantes lo que pasó a la factura y sigue allí (lo anulado después no revive), los deja vigentes
+   * y anota el tramo, hasta `hasta`, en que estuvieron sustituidos.
+   */
+  deshacer(traslado: { facturaId: string; hasta: string }): Promise<void>;
 }
 
 /** El interruptor de la cartera de la empresa activa (`funciones_de_empresa`). */

@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import type { Operador } from '../../../../../core/compartido/aplicacion/operador.js';
+import type { FacturaDeUnaVenta } from '../../../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
+import type { VentaLigada } from '../../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
+import type { SolicitudDeVentaConFactura } from '../../../dto/venta-con-factura.dto.js';
+import { LigaDesdeLaVenta, type DependenciasDeLaLigaDesdeLaVenta } from './liga-desde-la-venta.js';
+
+const linea = (tipo: string, totalCentavos: number, conceptoDeIngresoId: string | null) => ({
+  ...{ tipo, totalCentavos, conceptoDeIngresoId },
+  claseFiscal: 'gravada',
+  esComponenteDeCombo: tipo !== 'combo',
+});
+
+/** Un combo de Q112.00 que reparte Q70.00 y Q42.00 entre sus componentes; el combo no dice concepto. */
+const conCombo = {
+  ventaId: 'v1',
+  numero: 'V-1',
+  totalCentavos: 11_200,
+  lineas: [
+    linea('combo', 11_200, null),
+    linea('articulo', 7_000, 'maiz'),
+    linea('articulo', 4_200, 'maiz'),
+    // Un obsequio: su grupo suma cero y no va en la factura ni la impide.
+    linea('articulo', 0, null),
+    linea('articulo', 0, 'sacos'),
+  ],
+} as unknown as VentaLigada;
+
+const armar = (visibles: string[], venta: VentaLigada = conCombo) => {
+  const facturas: FacturaDeUnaVenta[] = [];
+  const liga = new LigaDesdeLaVenta({
+    prepararLiga: { ejecutar: async () => ({ ventas: [venta], cargoIds: [], serviciosSinCobrar: false }) },
+    facturas: {
+      registrar: async (_operador: Operador, factura: FacturaDeUnaVenta) => {
+        facturas.push(factura);
+        return { documentoId: 'd1', avisos: [] };
+      },
+    },
+    ligas: { visibles: async () => new Set(visibles), paraLigar: async () => [] },
+  } as unknown as DependenciasDeLaLigaDesdeLaVenta);
+  return { liga, facturas };
+};
+
+const pedido = { total: '112.00', ventasAnotadas: ['v1'] } as SolicitudDeVentaConFactura;
+
+describe('ligar desde «Venta con factura»', () => {
+  it('de un combo la factura lleva sus componentes, no además la línea del combo', async () => {
+    const { liga, facturas } = armar(['v1']);
+
+    await liga.ligar({} as Operador, pedido);
+
+    expect(facturas[0]!.lineas).toMatchObject([{ conceptoDeIngresoId: 'maiz', totalCentavos: 11_200 }]);
+  });
+
+  it('no registra renglones que no sumen la factura', async () => {
+    const descuadrada = { ...conCombo, lineas: [linea('articulo', 22_400, 'maiz')] } as unknown as VentaLigada;
+    const { liga, facturas } = armar(['v1'], descuadrada);
+
+    await expect(liga.ligar({} as Operador, pedido)).rejects.toMatchObject({ codigo: 'venta_no_se_puede_ligar' });
+    expect(facturas).toEqual([]);
+  });
+
+  it('dice si quien factura puede abrir la venta ligada', async () => {
+    const ajena = await armar([]).liga.ligar({} as Operador, pedido);
+
+    expect(ajena).toMatchObject({ id: 'v1', numero: 'V-1', documentoDeLibroId: 'd1', visible: false });
+  });
+});

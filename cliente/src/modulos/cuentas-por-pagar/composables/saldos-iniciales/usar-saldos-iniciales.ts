@@ -1,6 +1,7 @@
 import { computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { apiSaldosIniciales, type SaldoInicial } from '../../servicios/saldos-iniciales.api';
 import { diaDeCorte, situacionDeLaCarga } from './detalles-de-saldo-inicial';
@@ -42,7 +43,15 @@ export function usarSaldosIniciales() {
   const intercambioDelCuadre = usarIntercambio(apiSaldosIniciales.intercambioDelCuadre, recargar);
   usarCorreccionDesdeEnlace(formulario.corregir);
 
+  // Con las compras anotadas en el libro aquí no entran facturas: solo el saldo de una nota de crédito.
+  const soloNotas = usarSesion().config('libro-de-compras.compras_pagadas.activas', false);
+  const nuevo = (): void => {
+    formulario.cargar();
+    if (soloNotas) formulario.edicion.value.tipo = 'nota_de_credito';
+  };
+
   const situacion = computed(() => (lista.carga.value ? situacionDeLaCarga(lista.carga.value) : null));
   const fechaDeCorte = computed(() => diaDeCorte(lista.carga.value?.fechaDeInicio ?? null));
-  return { ...lista, cuadre, situacion, fechaDeCorte, formulario, eliminacion, intercambio, intercambioDelCuadre };
+  const acciones = { formulario, eliminacion, intercambio, intercambioDelCuadre, nuevo, soloNotas };
+  return { ...lista, cuadre, situacion, fechaDeCorte, ...acciones };
 }

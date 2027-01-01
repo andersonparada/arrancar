@@ -10,6 +10,7 @@ import {
   tonoDeEstado,
 } from '../../composables/documentos/detalles-de-documento';
 import type { DocumentoEnLista } from '../../servicios/documentos.api';
+import { textoDelPago, TONOS_DE_SITUACION } from '../../textos-de-compras-pagadas';
 
 const props = defineProps<{ documento: DocumentoEnLista }>();
 const sinFactura = computed(() => textoSinFactura(props.documento));
@@ -31,6 +32,12 @@ const destino = computed(() => ({
       <p class="truncate text-sm text-tierra-600 dark:text-tierra-300">{{ documento.nombreEmisor }}</p>
       <div class="mt-1.5 flex flex-wrap gap-1.5">
         <InsigniaBase :tono="tonoDeEstado(documento.estado)">{{ textoDeEstado(documento.estado) }}</InsigniaBase>
+        <InsigniaBase
+          v-if="documento.pago && documento.estado === 'vigente'"
+          :tono="TONOS_DE_SITUACION[documento.pago.situacion]"
+        >
+          {{ textoDelPago(documento.pago) }}
+        </InsigniaBase>
         <InsigniaBase v-if="!documento.muestraEnReportesSat" tono="trigo">Fuera de reportes SAT</InsigniaBase>
         <InsigniaBase v-if="documento.factura" tono="campo">Con factura {{ documento.factura }}</InsigniaBase>
         <InsigniaBase v-if="documento.respaldaUnRecibo" tono="campo">Factura de recibo</InsigniaBase>

@@ -120,6 +120,13 @@ export class SaldosInicialesEnMemoria implements RepositorioDeSaldosIniciales, C
       .map(({ id, nombre, codigo }) => ({ id, nombre, codigo }));
   }
 
+  /** Las aprobadas terminadas antes de la fecha que la prueba declara. */
+  anteriores: { cantidad: number; primera: string } | null = null;
+
+  async planillasAprobadasAntesDe() {
+    return this.anteriores;
+  }
+
   async conteoDeLaRevision(): Promise<{ saldos: number; sinSaldo: number }> {
     return { saldos: this.registros.size, sinSaldo: (await this.trabajadoresSinSaldo()).length };
   }

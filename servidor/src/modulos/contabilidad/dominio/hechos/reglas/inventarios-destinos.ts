@@ -58,6 +58,11 @@ export function cuentaDelFaltante(conSoporte: boolean | null | undefined): Omit<
   };
 }
 
+/** La merma normal va al costo de ventas, en su cuenta; sin enlace propio, a la de costo de ventas de su tipo. */
+export function cuentaDeLaMerma(tipo: string | null | undefined): Cuenta {
+  return { rol: 'merma_normal', alternativa: { rol: 'costo_de_ventas', llave: tipo ?? null } };
+}
+
 /** El rol donde queda el costo de lo que un módulo sin partida propia sacó sin decir su concepto. */
 const CUENTA_POR_MODULO: Readonly<Record<string, Cuenta['rol']>> = {
   cultivos: 'variacion_de_produccion_agricola',
@@ -107,6 +112,12 @@ function cuentaDelConcepto(salida: DestinoDeSalidaEnEvento, evento: EventoParaRe
 const esDeOtroModulo = (salida: DestinoDeSalidaEnEvento): boolean =>
   salida.destino === 'otro_modulo' || salida.clase === 'salida_a_produccion';
 
+/** La merma normal (que no necesita acta) y el faltante sin soporte. */
+function cuentaFijaDelAjuste({ causa, conSoporte, tipoDeInventario }: DestinoDeSalidaEnEvento): Cuenta | null {
+  if (causa === 'merma_normal') return cuentaDeLaMerma(tipoDeInventario);
+  return conSoporte ? null : cuentaDelFaltante(false);
+}
+
 /**
  * Lo que nunca cambia con la opción de la empresa: el retiro, la donación, el faltante sin soporte, la obra y el otro
  * módulo (ni son venta ni siempre se deducen).
@@ -116,8 +127,7 @@ function cuentaFija(salida: DestinoDeSalidaEnEvento, opciones: OpcionesDelDestin
   if (esDeOtroModulo(salida)) return cuentaDelOtroModulo(salida, opciones);
   if (salida.causa === 'retiro_del_dueno') return { rol: 'retiros_del_propietario' };
   if (salida.causa === 'donacion') return cuentaDeLaSalidaEspecial(salida.causa);
-  if (salida.clase === 'ajuste' && !salida.conSoporte) return cuentaDelFaltante(false);
-  return null;
+  return salida.clase === 'ajuste' ? cuentaFijaDelAjuste(salida) : null;
 }
 
 function cuentaPropia(salida: DestinoDeSalidaEnEvento, evento: EventoParaRegla): Cuenta {

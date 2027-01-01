@@ -1,4 +1,4 @@
-import { esSobrante, type LineaDeAjusteEscrita } from '../../../dominio/ajuste.js';
+import { CAUSA_DE_MERMA, esSobrante, type LineaDeAjusteEscrita } from '../../../dominio/ajuste.js';
 import { costoDeLaCorreccion, type SalidaCorregible } from '../../../dominio/correccion-de-salida.js';
 import { costoDelSobrante } from '../../../dominio/costo-del-sobrante.js';
 import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
@@ -14,6 +14,7 @@ export interface RenglonArmado {
   linea: LineaDeAjusteGuardada;
   renglon: RenglonDePlan;
   requiereFactura: boolean;
+  ivaPorConfirmar?: boolean;
   salidaCorregida: SalidaCorregible | null;
 }
 
@@ -23,6 +24,8 @@ export interface PedidoDeArmado {
   metodo: MetodoDeCosteo;
   /** El régimen de IVA de la empresa a la fecha del ajuste (nulo si no tiene datos fiscales). */
   regimenDeIva: string | null;
+  /** Si el artículo se echa a perder: decide el IVA de su merma normal. */
+  perecedero: (articuloId: string) => boolean;
 }
 
 type BaseDeRenglon = Pick<RenglonDePlan, 'articuloId' | 'loteId' | 'cantidad' | 'cantidadEscrita' | 'unidadEscritaId'>;
@@ -75,18 +78,24 @@ export class ArmadorDeRenglonesDeAjuste {
   }
 
   private async armarUna(linea: LineaDeAjusteGuardada, contexto: Contexto): Promise<RenglonArmado> {
-    if (!esSobrante(linea)) return this.deUnFaltante(linea, contexto.pedido.regimenDeIva);
+    if (!esSobrante(linea)) return this.deUnFaltante(linea, contexto.pedido);
     if (linea.causa === 'error_de_registro') return this.deUnaCorreccion(linea);
     const costoTotal = await this.costoDeUnSobrante(linea, contexto);
     const renglon: RenglonDePlan = { ...baseDe(linea), costoTotal, sentido: 'entrada' };
     return { linea, renglon, requiereFactura: false, salidaCorregida: null };
   }
 
-  private deUnFaltante(linea: LineaDeAjusteGuardada, regimenDeIva: string | null): RenglonArmado {
+  private deUnFaltante(linea: LineaDeAjusteGuardada, { regimenDeIva, perecedero }: PedidoDeArmado): RenglonArmado {
     const conSoporte = Boolean(linea.soporteNumero && linea.soporteArchivoId);
-    const iva = reglaDeIva(regimenDeIva, { tipo: 'faltante', causa: linea.causa, conSoporte });
+    const iva = reglaDeIva(
+      regimenDeIva,
+      linea.causa === CAUSA_DE_MERMA
+        ? { tipo: 'merma_normal', perecedero: perecedero(linea.articuloId), conSoporte }
+        : { tipo: 'faltante', causa: linea.causa, conSoporte },
+    );
     const renglon: RenglonDePlan = { ...baseDe(linea), costoTotal: 0n, sentido: 'salida' };
-    return { linea, renglon, requiereFactura: iva.requiereFactura, salidaCorregida: null };
+    const { requiereFactura, porConfirmar: ivaPorConfirmar } = iva;
+    return { linea, renglon, requiereFactura, ivaPorConfirmar, salidaCorregida: null };
   }
 
   private async deUnaCorreccion(linea: LineaDeAjusteGuardada): Promise<RenglonArmado> {

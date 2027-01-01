@@ -63,6 +63,8 @@ export class RegistrarFacturaDeLaVenta {
       ...{ autorizacionFel: factura.autorizacion, fechaEmision: factura.fechaDeEmision },
       ...{ clienteId: factura.clienteId, localidadId: factura.localidadId },
       tipoConfirmado: factura.tipoConfirmado ?? false,
+      // Con «es otra venta» el libro deja en la auditoría lo que había encontrado.
+      esOtraVenta: factura.esOtraVenta ?? false,
       lineas: lineasParaElLibro(
         lineas,
         lineas.map((linea) => aCentavos(linea.total)),

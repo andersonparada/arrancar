@@ -9350,7 +9350,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   sustituta en otro mes sin sumar el IVA otra vez (o registrada si se hizo por fuera), anulación de la venta sin
   enviarla, y cierre sin factura válida con permiso propio, constancia y otra persona (el dueño puede solo). El Libro y
   la conciliación la muestran fuera de los totales. A quien no usa certificador no le cambia nada. Migraciones Libro de
-  ventas `0013`, Factura electrónica `0010` y Ventas `0082`. Detalle y pendientes en
+  ventas `0013` y `0014`, Factura electrónica `0010` y Ventas `0082`. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C18A».
 - **31/12/2026. DET-5B (comisiones en vacaciones y finiquito).** Según el dictamen laboral: sexta parte de la comisión del
   finiquito y su entrada en los promedios, ventana por aniversario para los años pendientes, historia incompleta avisada
@@ -9449,3 +9449,147 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   presupuesto se pasa (solo avisa). Sin Órdenes de compra todo queda igual. Migraciones `compras` 0013 e `inventarios`
   0054. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15. No va a `main` antes
   del 15-02-2027.
+- **31/12/2026. Planilla PL-COM-d (asueto de la comisión).** El asueto sale de los días en que se ganó la comisión, aunque
+  se pague después (la de una semana paga el de la siguiente), entre los días trabajados y menos lo ya pagado; el finiquito
+  lo incluye y las vacaciones «con su sueldo» se impiden también por horas extra. Migración Planilla `0236`. Queda el
+  complemento de vacaciones. Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md`, «PL-COM-d: cómo quedó».
+- **31/12/2026. Factura electrónica C18C (FEL-18C).** Remates antes del primer cliente que certifique de verdad: quien
+  decide una nota rechazada ve lo que queda por revisar (retenciones, mes declarado); cerrar la conexión y apagar el
+  módulo recuerdan las notas sin decidir, sin impedirlo; una cadena con dos rechazos cuenta una vez; la conciliación dice
+  el monto de la SAT y muestra la original vigente de una venta anulada. A quien no usa certificador no le cambia nada.
+  Migraciones Ventas `0084` y Factura electrónica `0013`; sin permisos ni rutas nuevas. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C18C».
+- **31/12/2026. Planilla PL-COM-e (complemento de vacaciones).** Quien goza «con su sueldo» y tiene comisiones u horas extra cobra la
+  diferencia en la planilla de vacaciones o, si la relación termina, en el finiquito; se quita el bloqueo que lo impedía.
+  Migración Planilla `0238`. Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md`, «PL-COM-e: cómo quedó».
+- **2026-12-31, CT-ORI-l: costo manual de un año anterior en un activo fijo.** Con la contrapartida de resultados va a
+  ajustes de ejercicios anteriores, al registrar y al anular, también en bienes de control; los eventos de costos pasan a
+  la versión 3 con la fecha del costo y el cierre del mes lo avisa. Lo ya contabilizado no cambia. Migración de
+  Contabilidad `0049`. Faltan confirmaciones del representante. Detalle en `docs/modulos/diseno-contabilidad.md`,
+  «CT-ORI-l hecho».
+- **2026-12-31 · VENTA-MONTO (vender por monto en el mostrador).** «Deme Q25 de queso»: en lo que se vende por peso o
+  volumen se escribe el dinero, el sistema pone la cantidad y cobra exactamente eso, también con precios mayores de Q100
+  (la línea guarda el importe; migración `0085` de Ventas). Varios montos del mismo producto se suman en quetzales. Sin
+  permisos ni rutas nuevas. Detalle y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.4.
+- **2026-12-31 · EJ-QUESERIA (quesería de ejemplo).** «Quesería El Potrerito (ejemplo)», pequeño contribuyente, con cuatro
+  semanas de tinas y precios y rendimientos de ejemplo. Se carga solo con `demo:cargar -- --queseria`; sin la opción las
+  tres empresas de la demo no cambian. Sin migraciones, permisos ni rutas nuevas. Corregida la cifra del plan (quedan
+  Q354.92 después del 5 %). Detalle y pendientes en `docs/modulos/diseno-empresas-de-ejemplo.md`, §13.
+- **2026-12-31 · PRO-8G-C (correcciones del recorrido de quesería).** Las pantallas de recetas y lotes escriben las
+  unidades como se habla, preguntan «¿cuántos litros de leche usa por cada libra de queso?», solo dicen «Despiece» cuando
+  lo es, y «Anoté mal» lleva a los pesos. La versión de la receta trae `sePesaTodo`; sin migraciones, permisos ni rutas.
+  Después se corrigieron también Libro de compras, Inventarios y Contabilidad (migración `0086_cxc_usa_turnos` de Ventas). La factura de la leche sin Cuentas por pagar queda en LC-DP. Detalle en
+  `docs/modulos/planes-2026-12-28/restos/PRO-8G.md`.
+- **31/12/2026. Inventarios INV-MERMA (merma normal al contar).** Con el dictamen de un experto, lo que falta en un
+  conteo se separa hasta un porcentaje de lo vendido y va a su cuenta del costo de ventas; el IVA de un perecedero queda
+  «por confirmar» hasta tener acta. Sin porcentaje escrito nada cambia. Reporte «Lo que faltó en los conteos».
+  Migraciones Inventarios `0046` a `0049` y Contabilidad `0050`; permisos `inventarios.mermas.ver/.crear/.anular`. Antes
+  de venderlo a una carnicería del régimen general falta comparar el art. 14 del reglamento del ISR en la SAT. Detalle y
+  pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.4.
+- **2026-12-31, CT-ORI-p: Planilla y lo que recogió la apertura.** Planilla rechaza lo terminado antes del inicio de la
+  empresa (al crear, al aprobar y al mover la fecha); al aprobar pide recalcular si el complemento de vacaciones cambió; y
+  anular planillas, pagos, abonos, deudas, declaraciones y lo demás que la apertura traía asienta su contraria. Migración
+  de Planilla `0239`. Antes de unir: revisar la demo y que el contador relea A-1 y A-2. Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-p hecho».
+- **2026-12-31 · PRO-8F-A (rendimiento de los lotes de varios productos).** Reporte nuevo «Rendimiento de los lotes» con
+  su Excel: lo que entró, lo que salió de cada producto, la merma y lo normal de la receta contra lo real, por lote, por
+  receta y por producto. Cuadra con el kardex y con la ficha del lote, y no suma libras con litros. «Esperado contra
+  real» ya incluye esos lotes. Sin migraciones ni permisos nuevos. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.6.
+- **2026-12-31 · PRO-8F-B (pantalla del rendimiento).** El reporte dice arriba qué lotes rindieron menos de lo normal y
+  lleva a su ficha; filtro por receta, tarjetas en el celular, impresión y Excel, enlazado con «Esperado contra real».
+  El resultado frente a lo normal lo decide el servidor con las mismas tolerancias que al anotar el lote (menos del 1 %
+  es lo normal). De los restos de PRO-8g y PRO-9: «faltan 20.5 litros», «vendido por monto», «Recibirla en la bodega»
+  solo si queda algo y sin la nota repetida. Sin migraciones ni permisos. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.7.
+- **2026-12-31 (EJ-CARNICERIA)**: la Carnicería El Potrerito de ejemplo queda en la misma cuenta que la quesería y se
+  carga con `demo:cargar -- --carniceria`: canales de res y de cerdo, despieces sin ver costos, ventas por libra y por
+  monto, dos conteos de vitrina con la merma normal separada por un dictamen de ejemplo (dice que no sirve ante la SAT)
+  y su exceso como faltante, y aprobación por otra persona. Las tres empresas de la demo y la quesería no cambian. Sin
+  migraciones ni permisos. Detalle en `docs/modulos/diseno-empresas-de-ejemplo.md`, fila EJ-CARNICERIA.
+- **2027-01-01 · CARN-C (correcciones del recorrido de carnicería).** La ficha del ajuste dice si el dictamen venció o
+  el porcentaje se anuló, y «Se permite hasta» solo con merma separada; avisos por porcentaje muy alto o dictamen
+  posterior a su vigencia; se auditan «Es perecedero» y, de forma permanente, las mermas; el aviso de costos menciona
+  los lotes del mismo día. Inventarios `0050` y `0051`. Contabilidad ya asienta la venta sin factura del régimen general
+  (y su devolución) con el IVA pendiente (§17 de ventas y caja); falta la revisión del contador. La propuesta de
+  cuentas y enlaces pasa a «Propuesta 8» con 2.1.30 IVA pendiente de documentar y su enlace. Pendiente: la
+  regularización (VCJ-9), el servicio al crédito (P-4) y corregir un peso ya vendido. Detalle en `docs/modulos/planes-2026-12-28/restos/CARNICERIA.md`.
+- **2026-12-31 · PRO-8F-C (qué es normal en el rendimiento).** «Lo normal» hasta 1 punto o 3 %; tolerancia vacía juzga
+  con la de fábrica (3 puntos y 10 %) y lo dice (decisión que el dueño puede cambiar); «más de lo normal» fuera de
+  tolerancia va de aviso; diferencias con palabras, notas con los nombres reales y los restos del reporte. Sin
+  migraciones ni permisos. Detalle en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.8.
+- **2027-01-01 · Contabilidad CT-ORI-v.** Anular un costo escrito a mano de un activo usa la cuenta con la que se
+  registró, aunque el enlace haya cambiado (la del activo sigue el enlace de hoy). Anular el de un bien de control de otro
+  año avisa, al reabrir un año salen los costos anotados después contra ajustes, Enlaces contables explica el costo de
+  diciembre registrado en enero (AY-14) y lo de Planilla registrado y anulado con la carga reabierta ya no asienta nada.
+  Sin migraciones ni permisos. Pendiente que el representante confirme las dos preguntas del contador (se siguió su
+  recomendación). Detalle en «CT-ORI-v hecho» de `docs/modulos/diseno-contabilidad.md`.
+- **2027-01-01 · CARN-D (contador y representante sobre la carnicería).** Aviso al registrar una factura («si es de una
+  venta ya anotada sin factura, no la registre como nueva»), solo con Ventas y cobros; guías que mandaban asentar a mano
+  corregidas; punto 16 de la hoja de firma ampliado; partida y 2.1.30 confirmadas. La cajera de la carnicería de ejemplo
+  fía con límite; el comprobante dice la unidad de lo vendido por peso, los nombres de unidad salen en plural y el
+  rendimiento, igual en ficha y reporte. Sin migraciones ni permisos nuevos. Después: ligar la factura con la venta (D1),
+  corrección de peso del lote (D2) y D3 a D6, en `docs/modulos/planes-2026-12-28/restos/CARNICERIA.md`.
+- 2027-01-01 — **VCJ-9-A (servidor de D1 y D4).** Al registrar una factura del Libro de ventas, en la bandeja de la SAT
+  y en «Venta con factura», el sistema pregunta si es de una venta ya anotada sin factura; con «sí» la liga (traslada la
+  deuda si era fiada, solo pasa el IVA pendiente a débito) y anular la factura lo deshace. El IVA y el ISR pueden ir a un
+  mes anterior de la entrega o con motivo. **Sin pantallas todavía (D1-g): no unir a `main` sin ellas**, y `seguridad`
+  debe aprobar antes las funciones nuevas. Decisiones y pendientes: `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
+- 2027-01-01 — **VCJ-9-B (pantallas de D1 y D4).** «¿Es la factura de la venta n.º X?» en el Libro de ventas, la bandeja
+  de la SAT y «Venta con factura»; elegir varias ventas, mes del impuesto, y cada ficha (venta y factura) dice a qué está
+  ligada. Se desliga anulando la factura. Salen los avisos provisionales de CARN-D y las guías que mandaban asentar a
+  mano. Antes de unir sigue faltando que `seguridad` apruebe las funciones de VCJ-9-A. Detalle:
+  `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
+- 2027-01-01 — **VCJ-9-B, correcciones de la revisión.** El aviso «Este cliente tiene N ventas sin factura» cuenta solo
+  las suyas que se pueden ligar (no las de mostrador sin cliente); la lista para elegir tiene tope de 100, primero las del
+  cliente. «No» en la ventana abierta desde el aviso solo la cierra: registrar sigue por su botón y su confirmación. La
+  función `ventas_por_ligar` cambió (migración 0090 de Ventas y cobros): entra en la revisión de `seguridad` pendiente.
+- **2027-01-01 · Producción PRO-PESO-A (servidor de «Corrección de peso del lote»).** Quien corta pide la corrección y
+  otra persona la aprueba (lo propio, y lo del lote que uno anotó, solo el dueño o con «aprobar lo propio»). Inventarios
+  registra un documento nuevo y recalcula como si se hubiera anotado bien; el costo total del lote no cambia. Con boleta
+  (de fábrica avisa si falta), control de conteo también al anular el lote, partida contable, grupo en «Ajustes y
+  faltantes» y aviso al cerrar el mes. El aviso de merma alta es una variable de la empresa. Faltan las pantallas y la
+  revisión. Detalle en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md`, §16.1.
+- **2027-01-01 · Producción PRO-PESO-B (pantallas de «Corrección de peso del lote»).** Se pide desde la ficha del lote, otra persona la revisa y la aprueba o la rechaza, y se ve en la ficha, las listas y «Ajustes y faltantes»; quien corta no ve costos. Recorrido a 390 px, claro y oscuro, con la carnicería de ejemplo, y guía `docs/guias/corregir-el-peso-de-un-lote.md`. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md` §16.2.
+- **2027-01-01 · Producción PRO-PESO-C (pruebas de la corrección de peso donde toca dinero, y restos).** Mes cerrado, lote hijo, dañado, conteos, concurrencia, alcance, boleta, anulación y cambio de año probados por la API. Se corrigió que se pudiera anular un lote contado en una bodega que no se ve, y que la auditoría guardara avisos de conteos. Permiso propio para llevarse las correcciones a Excel, el kardex nombra el lote, y «Corregir el peso» avisa antes si hay que anular. La canal del dictamen da 44.73 (no 44.72) por un centavo de redondeo: falta que el contador lo confirme. Detalle en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md` §16.3.
+- 2027-01-01 — **VCJ-9-C, correcciones de seguridad y de datos.** Registrar una factura tiene límite de 30 intentos sin
+  guardar por minuto y usuario; de una caja que no se ve no se dice la condición, el motivo ni el monto del día; ligar,
+  anular y volver a ligar ya no cuenta dos veces la deuda. Detalle y pendientes:
+  `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
+- 2027-01-01 — **VCJ-9-D, cierre de las revisiones de D1 y D4.** Ligar, anular y volver a ligar probado por el camino
+  real; descontar del límite ya no borra intentos ajenos y la bandeja de la SAT suma al mismo contador; de una caja que no
+  se ve el mes del impuesto responde con un texto genérico; reenviar un «sí» guardado dice que el documento ya está
+  registrado. Guía y hoja de firma («Propuesta 9») corregidas por el contador. D1-i sigue pendiente. Detalle en
+  `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
+- 2027-01-01 — **Ventas D1-I-A, servidor de la factura del día y de «Registrar su factura».** El pequeño contribuyente
+  liga una factura a consumidor final con las ventas pequeñas del día (también fiadas, sin trasladar la deuda), la
+  registra con diferencia y motivo si no cuadra, y puede devolver una venta incluida sin cambiar el Libro. Una factura ya
+  hecha fuera se anota desde la venta (API). La partida de la que vuelve a ligar no queda antes de la reversa anterior.
+  Faltan las pantallas y la revisión. Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+- 2027-01-01 — **Ventas D1-I-B, pantallas de la factura del día y de «Registrar su factura».** La pregunta de los tres
+  caminos ofrece las ventas pequeñas del día, deja elegirlas, sumar otro día del mes y registrar con diferencia y motivo.
+  En la ficha de una venta sin factura se escribe la que se hizo fuera; la de la factura del día permite devolver.
+  Recorrido a 390 px en oscuro. Pendiente de revisión; la factura hecha al día siguiente pregunta
+  por el día anterior (corregido antes de unir). Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+- 2027-01-01 — **Ventas D1-I-C, cierre de la factura del día.** Los intentos de la bandeja se cuentan fila por fila; la
+  factura hecha después busca hasta 3 días atrás (configurable) y hasta 31 si un día suma exacto; con ventas de cajas
+  que no se ven no se registra con diferencia; no se anula una devolución que dejaría ventas sin factura; cada devolución
+  guarda el IVA que rebajó (D6, migración 0096 de Ventas y cobros); textos del representante. D3 sigue pendiente.
+  Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+- **2027-01-01 · Compras LC-DP-A (servidor de «Compras ya pagadas»).** Destino propio del Libro de compras para empresas
+  sin Cuentas por pagar (variable por empresa, apagada de fábrica y excluyente con ese módulo): «¿Ya se pagó?», pagar
+  después, aclarar, corregir, quitar, devoluciones, enlace con Bancos, bancarización, lista de control, partidas propias
+  y bloqueo del cierre anual por lo que quedó en «No sé todavía». Faltan las pantallas, la demo y la revisión. Detalle y
+  pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
+- **2027-01-01 · Compras LC-DP-B (pantallas de «Compras ya pagadas»).** «¿Ya se pagó?» en el registro y en «Completar» de
+  la bandeja, el pago en la lista y la ficha con «Ya se pagó», aclarar, corregir, quitar y devolver, la pregunta del dinero
+  al anular, el reporte con Excel, y Cuentas por pagar y Dinero guardado según la variable. Quedan la demo y las guías de
+  LC-DP-8. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
+- 2027-01-01 — **Ventas D3-A, servidor de «Ventas pendientes de factura».** Reporte con Excel del IVA pendiente de
+  documentar por venta y mes, comparado con la cuenta de Contabilidad, y de las facturas del día que no suman igual que
+  sus ventas; el cierre del mes avisa sin bloquear. Sin migraciones ni permisos nuevos. Falta la pantalla (D3-B).
+  Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+- 2027-01-01 — **Ventas D3-B, pantalla de «Ventas pendientes de factura».** Reporte en Reportes de ventas con fecha de
+  corte, tarjetas en el celular, Excel, enlace desde el aviso del cierre de mes y guía corta. En la factura del día, la
+  única venta de un establecimiento ya no sale dos veces. Sin migraciones ni permisos nuevos.
+

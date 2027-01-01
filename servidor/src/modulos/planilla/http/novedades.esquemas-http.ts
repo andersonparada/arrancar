@@ -28,6 +28,9 @@ const esquemaNovedad = z.object({
       devoluciones: z.string().trim().max(15).default('0'),
       netaPorContrato: z.boolean().default(false),
       ganadaEn: z.string().trim().max(7).nullable().default(null),
+      ganadaDesde: fechaOpcional(),
+      ganadaHasta: fechaOpcional(),
+      diasTrabajados: decimalOpcional(2),
       por: z.enum(COMISION_POR).default('venta'),
     })
     .nullish(),

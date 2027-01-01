@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, type InferSelectModel } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, max, type InferSelectModel } from 'drizzle-orm';
 import {
   contextoEnCurso,
   transaccionEnCurso,
@@ -8,7 +8,10 @@ import { MOTIVO_DEL_TRASLADO_DE_AJUSTE } from '../../dominio/traslado-de-deuda.j
 import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
 import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { castigos } from './castigos.tablas.js';
+import { cobros } from './cobros.tablas.js';
+import { deshacerElTraslado } from './deshacer-traslado.consulta.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
+import { sustitucionesAnuladas } from './sustituciones-anuladas.tablas.js';
 
 type AplicacionDeCobro = InferSelectModel<typeof aplicacionesDeCobros>;
 type AplicacionDeAbono = InferSelectModel<typeof aplicacionesDeAbonos>;
@@ -26,6 +29,11 @@ function ajusteEn(fila: InferSelectModel<typeof ajustesDeSaldo>, destinoId: stri
   return { ...datos, documentoId: destinoId, trasladadoDeId: id, empresaId: contextoEnCurso().empresaId };
 }
 
+const comoAjuste = (fila: InferSelectModel<typeof ajustesDeSaldo>): AjustePorTrasladar => {
+  const { id, documentoId, monto, fecha, causa, motivo, cobroId, estado } = fila;
+  return { id, documentoId, monto, fecha, causa, motivo, cobroId, estado };
+};
+
 /** La seguridad por empresa (RLS) limita las filas; los cargos ya vienen bloqueados. */
 export class TrasladosDeDeudaDrizzle implements TrasladosDeDeuda {
   async tienenCastigos(cargoIds: readonly string[]): Promise<boolean> {
@@ -38,17 +46,40 @@ export class TrasladosDeDeudaDrizzle implements TrasladosDeDeuda {
   }
 
   async ajustesVigentes(cargoIds: readonly string[]): Promise<AjustePorTrasladar[]> {
-    const filas = await this.filasDeAjustes(cargoIds);
-    return filas.map(({ id, documentoId, monto, fecha, causa, motivo, cobroId, estado }) => ({
-      id,
-      documentoId,
-      monto,
-      fecha,
-      causa,
-      motivo,
-      cobroId,
-      estado,
-    }));
+    return (await this.filasDeAjustes(cargoIds)).map(comoAjuste);
+  }
+
+  async ajustesHeredados(facturaId: string): Promise<AjustePorTrasladar[]> {
+    const filas = await this.filasDeAjustes([facturaId]);
+    return filas.filter(({ trasladadoDeId }) => trasladadoDeId !== null).map(comoAjuste);
+  }
+
+  async bloquearCobros(cargoIds: readonly string[]): Promise<void> {
+    const tx = transaccionEnCurso();
+    const aplicados = tx
+      .select({ id: aplicacionesDeCobros.cobroId })
+      .from(aplicacionesDeCobros)
+      .where(and(inArray(aplicacionesDeCobros.cargoId, [...cargoIds]), eq(aplicacionesDeCobros.vigente, true)));
+    await tx
+      .select({ id: cobros.id })
+      .from(cobros)
+      .where(inArray(cobros.id, aplicados))
+      .orderBy(asc(cobros.id))
+      .for('update');
+  }
+
+  async sustituidosPor(facturaId: string): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .select({ id: documentosDeCartera.id })
+      .from(documentosDeCartera)
+      .where(and(eq(documentosDeCartera.sustituidoPorId, facturaId), isNotNull(documentosDeCartera.sustituidoEl)))
+      .orderBy(asc(documentosDeCartera.id))
+      .for('update');
+    return filas.map(({ id }) => id);
+  }
+
+  deshacer(traslado: { facturaId: string; hasta: string }): Promise<void> {
+    return deshacerElTraslado(traslado);
   }
 
   async trasladar(traslado: Traslado): Promise<void> {
@@ -64,6 +95,14 @@ export class TrasladosDeDeudaDrizzle implements TrasladosDeDeuda {
         actualizadoEn: new Date(),
       })
       .where(inArray(documentosDeCartera.id, [...traslado.cargoIds]));
+  }
+
+  async finDelUltimoTramo(cargoIds: readonly string[]): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ hasta: max(sustitucionesAnuladas.hasta) })
+      .from(sustitucionesAnuladas)
+      .where(inArray(sustitucionesAnuladas.documentoId, [...cargoIds]));
+    return fila?.hasta ?? null;
   }
 
   async sustituyeCargos(documentoId: string): Promise<boolean> {

@@ -12,3 +12,9 @@ describe('destinos de una factura de compra', () => {
     expect(con('libro-de-compras', 'libro-de-ventas', 'activos-fijos')).toBe(false);
   });
 });
+
+describe('con «Compras ya pagadas»', () => {
+  it('es por sí sola un destino, sin ningún otro módulo', () => {
+    expect(hayDestinosDeCompra(() => false, true)).toBe(true);
+  });
+});

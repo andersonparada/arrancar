@@ -23,9 +23,10 @@ import {
 import {
   aMovimientoDeCantidad,
   aMovimientosDeCosto,
+  cantidadesCorregidas,
   type MovimientoDelKardex,
 } from '../../dominio/costeo/movimientos-del-kardex.js';
-import { recalcularPorTramos, type TramoDeMetodo } from '../../dominio/costeo/tramos-de-metodo.js';
+import { recalcularConCorrecciones } from '../../dominio/costeo/correcciones-de-peso.js';
 import type { CausaDeRecalculo } from '../../dominio/costeo/recalculo.js';
 import type { Capa, MetodoDeCosteo, ResultadoDeMovimiento } from '../../dominio/costeo/tipos.js';
 import type { AlmacenDelKardex } from '../puertos/almacen-del-kardex.js';
@@ -94,8 +95,10 @@ export class RecalculadorDeArticulo {
     const guardados = await this.almacen.movimientosVigentes(articuloId);
     const historia = this.metodos ? await this.metodos.listar() : [];
     const tramos = tramosDelMetodo(historia, pedido.metodo);
-    await this.revisarExistencia(pedido, guardados);
-    const { resultados, capas } = this.calcular({ guardados, tramos, articuloId });
+    const { resultados, capas } = await this.nombrandoLoQueFalta(articuloId, async () => {
+      await this.revisarExistencia(pedido, guardados);
+      return recalcularConCorrecciones(aMovimientosDeCosto(guardados), tramos);
+    });
     const diferencias = diferenciasDeSalidas(guardados, resultados, pedido.movimientosNuevos);
     await this.rechazarSiTocaUnaSalidaDeObra(diferencias);
     const cambiados = cambiosDelRecorrido(guardados, resultados);
@@ -155,23 +158,23 @@ export class RecalculadorDeArticulo {
   private async revisarExistencia(pedido: PedidoDeRecalculo, guardados: readonly MovimientoDelKardex[]): Promise<void> {
     const { articuloId, ajustePropio } = pedido;
     const apartadas = await this.almacen.cantidadesApartadas([articuloId]);
-    exigirExistencia({
-      articuloId,
-      movimientos: guardados.map(aMovimientoDeCantidad),
-      apartadas: apartadas.filter((apartada) => apartada.ajusteId !== ajustePropio),
-    });
+    const deOtros = apartadas.filter((apartada) => apartada.ajusteId !== ajustePropio);
+    const anotados = guardados.map(aMovimientoDeCantidad);
+    exigirExistencia({ articuloId, movimientos: anotados, apartadas: deOtros });
+    // Con una corrección de peso se revisa además cada fecha desde el día del lote, con la cantidad correcta.
+    if (!guardados.some((m) => m.deCorreccion)) return;
+    const movimientos = cantidadesCorregidas(guardados).map(aMovimientoDeCantidad);
+    exigirExistencia({ articuloId, movimientos, apartadas: deOtros });
   }
 
-  private calcular(datos: {
-    guardados: readonly MovimientoDelKardex[];
-    tramos: readonly TramoDeMetodo[];
-    articuloId: string;
-  }): Calculado {
-    const { guardados, tramos, articuloId } = datos;
+  /** Si algo no alcanza, el error dice de qué artículo y cuánto. */
+  private async nombrandoLoQueFalta(articuloId: string, calcular: () => Promise<Calculado>): Promise<Calculado> {
     try {
-      return recalcularPorTramos(aMovimientosDeCosto(guardados), tramos);
+      return await calcular();
     } catch (error) {
-      throw error instanceof ExistenciaNegativa ? error.paraElArticulo(articuloId) : error;
+      if (!(error instanceof ExistenciaNegativa)) throw error;
+      const articulo = await this.almacen.articuloParaUnError(articuloId);
+      throw error.paraElArticulo(articuloId, articulo ?? undefined);
     }
   }
 

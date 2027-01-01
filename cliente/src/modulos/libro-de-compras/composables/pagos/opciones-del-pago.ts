@@ -1,0 +1,87 @@
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { MovimientoDisponible, OpcionesDePago } from '../../servicios/pagos.api';
+import { FORMAS, TEXTOS_DEL_PAGO as textos } from '../../textos-de-compras-pagadas';
+
+export interface OpcionDeRadio<T extends string> {
+  valor: T;
+  texto: string;
+  ayuda?: string;
+  deshabilitada?: boolean;
+}
+
+export interface ContextoDeLasFormas {
+  /** `undefined` si no se ha podido saber: se ofrece sin afirmar que falte. */
+  tipoDePersona: OpcionesDePago['tipoDePersona'] | undefined;
+  conContabilidad: boolean;
+  /** «pide_motivo» cambia la ayuda de «No sé todavía». */
+  alCerrarElAnio: string;
+  devolucion?: boolean;
+  /** Al aclarar no cabe «No sé todavía», pero sí «Mi contador ya hizo la partida». */
+  aclarar?: boolean;
+}
+
+function delDueno(tipoDePersona: ContextoDeLasFormas['tipoDePersona']): OpcionDeRadio<'propietario'> {
+  if (tipoDePersona === undefined) return { valor: 'propietario', texto: FORMAS.propietario };
+  if (tipoDePersona === null) {
+    return { valor: 'propietario', texto: textos.dueno, ayuda: textos.faltaTipoDePersona, deshabilitada: true };
+  }
+  const socio = tipoDePersona === 'juridica';
+  return {
+    valor: 'propietario',
+    texto: socio ? textos.socio : textos.dueno,
+    ayuda: socio ? textos.socioAyuda : textos.duenoAyuda,
+  };
+}
+
+function ayudaDeNoSe({ conContabilidad, alCerrarElAnio }: ContextoDeLasFormas): string {
+  if (!conContabilidad) return textos.noSeSinContabilidad;
+  return alCerrarElAnio === 'pide_motivo' ? textos.noSePideMotivo : textos.noSeAyuda;
+}
+
+/** «¿Con qué se pagó?»: la devolución no admite «No sé todavía». */
+export function opcionesDeForma(
+  contexto: ContextoDeLasFormas,
+): OpcionDeRadio<'efectivo' | 'banco' | 'propietario' | 'por_aclarar' | 'contador'>[] {
+  const formas = [
+    { valor: 'efectivo' as const, texto: textos.efectivo },
+    { valor: 'banco' as const, texto: textos.banco, ayuda: textos.bancoAyuda },
+    delDueno(contexto.tipoDePersona),
+  ];
+  if (contexto.devolucion) return formas;
+  if (contexto.aclarar) {
+    return [...formas, { valor: 'contador' as const, texto: textos.contador, ayuda: textos.contadorAyuda }];
+  }
+  return [...formas, { valor: 'por_aclarar' as const, texto: textos.noSe, ayuda: ayudaDeNoSe(contexto) }];
+}
+
+const TIPOS = { cheque: 'Cheque', debito: 'Nota de débito', credito: 'Nota de crédito' };
+
+function textoDelMovimiento(m: MovimientoDisponible): string {
+  const quien = m.beneficiario ? ` · ${m.beneficiario}` : '';
+  const queda = m.disponible === m.monto ? '' : ` (quedan ${formatearMonto(m.disponible)})`;
+  const numero = m.numero ? ` ${m.numero}` : '';
+  return `${formatearFecha(m.fecha)} · ${TIPOS[m.tipo]}${numero} · ${formatearMonto(m.monto)}${queda}${quien} · ${m.cuenta}`;
+}
+
+/** Al buscar, la lista trae solo lo que coincide; el que ya se eligió no se pierde de las opciones. */
+export function opcionesDeMovimiento(
+  movimientos: readonly MovimientoDisponible[],
+  elegido: MovimientoDisponible | null = null,
+) {
+  const falta = elegido && !movimientos.some((m) => m.id === elegido.id);
+  const todos = falta ? [elegido, ...movimientos] : movimientos;
+  return [
+    { valor: null, texto: 'Elija el movimiento' },
+    ...todos.map((m) => ({ valor: m.id as string | null, texto: textoDelMovimiento(m) })),
+  ];
+}
+
+/** Lo que se dice al pie de la lista: que está cortada o que la búsqueda no encontró nada. */
+export function avisoDeMovimientos(lista: { buscado: string; cantidad: number; hayMas: boolean }): string | null {
+  const { buscado, cantidad, hayMas } = lista;
+  if (hayMas && buscado) return `Hay más de ${cantidad} que coinciden. Escriba más para acotar.`;
+  if (hayMas) {
+    return `Se muestran solo los ${cantidad} más recientes. Escriba el número, el beneficiario o el monto para buscar los demás.`;
+  }
+  return buscado && !cantidad ? 'Ningún movimiento disponible coincide.' : null;
+}

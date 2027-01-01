@@ -1,4 +1,4 @@
-import { informanteDe } from './auxiliares-de-la-apertura.js';
+import { moduloQueInforma } from './auxiliares-de-la-apertura.js';
 import { nombreDeModulo } from './modulos-que-informan.js';
 import type { CandidataDeContraria } from './partida-contraria.js';
 import type { LineaPlanificada, PartidaPlanificada } from './plan-de-hecho.js';
@@ -26,8 +26,13 @@ const DESCRIPCIONES: Partial<Record<LineaPlanificada['rol'], string>> = {
 
 const CONTRA_EL_GASTO = 'Se salda contra el gasto o, si es de otro ejercicio, contra ajustes de ejercicios anteriores';
 
+const DINERO_DE_LA_COMPRA = 'Se salda contra la cuenta donde el contador dejó el dinero de ese pago';
+
 /** Contra qué salda el contador lo que no fue un gasto (CT-ORI-r). */
 const SE_SALDA_CONTRA: Partial<Record<LineaPlanificada['rol'], string>> = {
+  efectivo_de_compras_pagadas: DINERO_DE_LA_COMPRA,
+  banco_de_compras_pagadas: DINERO_DE_LA_COMPRA,
+  compras_pagadas_por_aclarar: DINERO_DE_LA_COMPRA,
   retiros_del_propietario:
     'Se salda contra Retiros del propietario o, si es de otro ejercicio, contra la cuenta de capital donde se cerró',
   cuentas_por_cobrar_a_empleados: 'Se salda contra Cuentas por cobrar a empleados, donde el contador dejó ese saldo',
@@ -43,8 +48,7 @@ function descripcionDe(rol: LineaPlanificada['rol'], glosa: string): string {
 
 /** Lo que dice una línea cuyo saldo nadie puso en la apertura porque su módulo no informó. */
 function sinInformar(rol: LineaPlanificada['rol'], { destino }: SituacionDeLoRegistrado, glosa: string) {
-  const informante = informanteDe(rol);
-  const modulo = informante.tipo === 'destino' ? destino : informante.tipo === 'modulo' ? informante.modulo : null;
+  const modulo = moduloQueInforma(rol, destino);
   if (modulo === null) return undefined;
   return (
     `${glosa}: ${nombreDeModulo(modulo)} no informó este saldo en la apertura. ` +
@@ -85,10 +89,19 @@ export function candidatasDeLoRegistrado(
 
 const CONTRA_LA_PUENTE = 'Se salda contra Puente de apertura';
 
-/** La misma cantidad del banco, a la transitoria: la apertura puso su otra parte en la puente. */
-function contraLaPuente({ linea: banco }: CandidataDeContraria): CandidataDeContraria {
-  const linea: LineaPlanificada = { rol: 'apertura_por_regularizar', debe: banco.haber, haber: banco.debe };
-  const porRegularizar = { concepto: `${CONTRA_LA_PUENTE}:${banco.llave ?? ''}`, descripcion: CONTRA_LA_PUENTE };
+/** La misma cantidad, al otro lado y a la transitoria: la apertura puso su otra parte en la puente. */
+export function opuestaContraLaPuente(candidata: CandidataDeContraria): CandidataDeContraria {
+  const { linea } = candidata;
+  return contraLaPuente({ ...candidata, linea: { ...linea, debe: linea.haber, haber: linea.debe } });
+}
+
+/** La línea, en su mismo lado, a la transitoria: se salda contra Puente de apertura. */
+export function contraLaPuente({ linea: original }: CandidataDeContraria): CandidataDeContraria {
+  const linea: LineaPlanificada = { rol: 'apertura_por_regularizar', debe: original.debe, haber: original.haber };
+  const porRegularizar = {
+    concepto: `${CONTRA_LA_PUENTE}:${original.rol}:${original.llave ?? ''}`,
+    descripcion: CONTRA_LA_PUENTE,
+  };
   return { linea, porRegularizar };
 }
 
@@ -102,7 +115,7 @@ export function candidatasDelBancoAlReabrir(
 ): CandidataDeContraria[] {
   return candidatasDeLoRegistrado(partidas, situacion)
     .filter(({ linea }) => linea.rol === 'cuenta_bancaria')
-    .flatMap((banco) => [banco, contraLaPuente(banco)]);
+    .flatMap((banco) => [banco, opuestaContraLaPuente(banco)]);
 }
 
 const DIFERENCIA =

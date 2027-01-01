@@ -1,3 +1,5 @@
+import type { SituacionDePago } from '../../dominio/calculo-de-pago.js';
+import type { FormaGuardada } from '../../dominio/pago-de-documento.js';
 import type { RegimenDeIva } from '../../dominio/datos-fiscales-de-empresa.js';
 import type { DestinoDeDocumento } from '../../dominio/destinos-de-documento.js';
 import type { TipoDeDocumento, TipoDte } from '../../dominio/tipos-de-documento.js';
@@ -19,6 +21,12 @@ export interface FiltroDeDocumentos {
 export interface PaginacionDeDocumentos {
   pagina: number;
   limite: number;
+}
+
+/** Cómo va el pago de un documento del destino propio; `forma` es nula mientras no se haya pagado. */
+export interface PagoEnLaLista {
+  situacion: SituacionDePago;
+  forma: FormaGuardada | null;
 }
 
 /** Una fila de la lista; el dinero, como texto con dos decimales. */
@@ -55,6 +63,8 @@ export interface DocumentoListadoDto {
   factura: string | null;
   /** La factura que llegó después de un recibo. */
   respaldaUnRecibo: boolean;
+  /** Solo en «Compras ya pagadas»: si está pagada y con qué; ausente en los demás destinos y en las notas de crédito. */
+  pago?: PagoEnLaLista;
 }
 
 export interface PaginaDeDocumentosDto {

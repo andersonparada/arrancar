@@ -4,9 +4,11 @@ import { TriangleAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { conFilaCambiada } from '../../../composables/lotes/cambios-de-varios';
 import { conArticulo, opcionDe, type EdicionDeLote, type FilaDeLote } from '../../../composables/lotes/edicion-de-lote';
 import { conMateria, enBodegaDe, materiaDe, quedaPoco } from '../../../composables/lotes/lote-de-varios';
 import { cifra } from '../../../composables/lotes/textos-de-varios';
+import { cuantos, enFrase, losDe, unidadEnPlural, unidadSegun } from '@/modulos/core/utilidades/unidades';
 import type { PropuestaDeLote } from '../../../servicios/lotes.api';
 import PerdidaDeIngrediente from '../PerdidaDeIngrediente.vue';
 
@@ -23,14 +25,14 @@ const sustitutos = computed(() =>
 
 const usar = (cantidad: string): void =>
   void (edicion.value = conMateria(edicion.value, materia.value.renglonId, cantidad));
-const poner = (fila: FilaDeLote): void => {
-  const filas = edicion.value.filas.map((f) => (f.renglonId === fila.renglonId ? fila : f));
-  edicion.value = { ...edicion.value, filas };
-};
-const elegir = (articuloId: string): void => {
-  const cambiada = { ...conArticulo(materia.value, articuloId), cantidad: edicion.value.preparada };
-  poner(cambiada);
-};
+const poner = (fila: FilaDeLote): void =>
+  void (edicion.value = conFilaCambiada(edicion.value, fila, materia.value.renglonId));
+const elegir = (articuloId: string): void => poner(conArticulo(materia.value, articuloId));
+const pregunta = computed(() => {
+  const nombre = enFrase(opcionDe(materia.value).articuloNombre);
+  return `¿${cuantos(unidad.value)} ${unidadEnPlural(unidad.value)} de ${nombre} usó?`;
+});
+const usarTodo = computed(() => `${losDe(unidad.value)} ${cifra(hay.value!)} ${unidadSegun(hay.value!, unidad.value)}`);
 </script>
 
 <template>
@@ -44,19 +46,21 @@ const elegir = (articuloId: string): void => {
     />
     <CampoTexto
       :model-value="edicion.preparada"
-      :etiqueta="`¿Cuánto usó de ${opcionDe(materia).articuloNombre}? (${unidad})`"
+      :etiqueta="pregunta"
       modo-de-entrada="decimal"
       :error="error"
       @update:model-value="usar($event ?? '')"
     />
     <div v-if="hay && Number(hay) > 0" class="flex flex-wrap items-center gap-2 text-sm">
-      <span class="text-tierra-600 dark:text-tierra-300">Hay {{ cifra(hay) }} en bodega</span>
-      <BotonBase pequeno variante="secundario" @click="usar(hay)">Se acabó: usar las {{ cifra(hay) }}</BotonBase>
+      <span class="text-tierra-600 dark:text-tierra-300"
+        >Hay {{ cifra(hay) }} {{ unidadSegun(hay, unidad) }} en bodega</span
+      >
+      <BotonBase pequeno variante="secundario" @click="usar(hay)">Se acabó: usar {{ usarTodo }}</BotonBase>
     </div>
     <p v-else-if="hay" class="text-sm text-tierra-600 dark:text-tierra-300">No hay en esa bodega.</p>
     <p v-if="queda" class="flex gap-2 text-sm" role="status">
       <TriangleAlert class="size-4 shrink-0 text-trigo-500" aria-hidden="true" />
-      Quedarían {{ cifra(queda) }} {{ unidad }} en bodega. ¿Todavía las tiene?
+      Quedarían {{ cifra(queda) }} {{ unidadSegun(queda, unidad) }} en bodega. ¿Todavía {{ losDe(unidad) }} tiene?
     </p>
     <PerdidaDeIngrediente
       v-if="!preguntada && (conPerdida || Number(materia.perdida) > 0)"
