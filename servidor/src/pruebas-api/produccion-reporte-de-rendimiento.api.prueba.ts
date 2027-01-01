@@ -84,7 +84,7 @@ describe('rendimiento por lote, por receta y por producto', () => {
         merma: '25',
         unidad: 'libras',
         resultado: 'Lo normal',
-        real: '94.8',
+        real: '94.79',
         normal: '95',
         diferencia: '0.2 puntos menos',
       },
@@ -109,7 +109,7 @@ describe('rendimiento por lote, por receta y por producto', () => {
     ]);
     expect(reporte.totales).toEqual({ costo: '9020.00', venta: '11668.60' });
     expect(seccion(reporte, 'recetas')).toMatchObject([
-      { lotes: 1, entro: '480', salio: '455', real: '94.8', costo: '8640.00' },
+      { lotes: 1, entro: '480', salio: '455', real: '94.79', costo: '8640.00' },
       { lotes: 1, entro: '100', salio: null, real: '3.51', normal: '3.5', costo: '380.00' },
     ]);
   });
@@ -133,7 +133,7 @@ describe('rendimiento por lote, por receta y por producto', () => {
     const promedios = seccion(reporte, 'productos');
 
     expect(salidas).toHaveLength(9);
-    expect(promedios.map((f) => f.rinde)).toContain('9.4');
+    expect(promedios.map((f) => f.rinde)).toContain('9.38');
     expect(promedios.map((f) => f.medida)).toContain('litros por libra');
     const total = salidas.reduce((suma, f) => suma + centavos(f.costo), 0);
     expect(total).toBe(await kardexDeLotes());
@@ -177,7 +177,7 @@ describe('lo que no cuenta, lo que no se ve y el Excel', () => {
     expect(reporte.filas).toHaveLength(3);
     expect(reporte.filas.at(-1)).toMatchObject({ entro: '480', medida: 'Se perdió todo', real: null, costo: '0.00' });
     expect(seccion(reporte, 'recetas')).toHaveLength(2);
-    expect(seccion(reporte, 'recetas')[0]).toMatchObject({ lotes: 1, entro: '480', real: '94.8' });
+    expect(seccion(reporte, 'recetas')[0]).toMatchObject({ lotes: 1, entro: '480', real: '94.79' });
   });
 
   it('sin permiso de costos no viaja ningún monto, y quien no ve todas las bodegas ve solo lo suyo', async () => {
