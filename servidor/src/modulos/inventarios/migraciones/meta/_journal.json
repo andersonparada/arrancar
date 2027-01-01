@@ -337,6 +337,13 @@
       "when": 1798773667506,
       "tag": "0047_inv_merma_perecedero",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798774258058,
+      "tag": "0048_inv_merma_margenes",
+      "breakpoints": true
     }
   ]
 }
