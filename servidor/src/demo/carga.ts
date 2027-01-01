@@ -1,5 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { CalendarioDeLaDemo } from './calendario.js';
+import { cargarCarniceria } from './carniceria/cargar.js';
+import { comprobarCarniceria } from './carniceria/comprobar.js';
+import { CAJERA_DE_LA_CARNICERIA, CORTE_DE_LA_CARNICERIA, DUENO_DE_LA_CARNICERIA } from './carniceria/datos.js';
 import { ClienteDeDemo, FalloDeDemo, SesionesDeDemo } from './cliente.js';
 import { cargarComercio } from './comercio/cargar.js';
 import { comprobarComercio } from './comercio/comprobar.js';
@@ -31,7 +34,7 @@ export interface CredencialesDeCarga {
  */
 export async function comprobar(sesiones: SesionesDeDemo, calendario?: CalendarioDeLaDemo): Promise<void> {
   const diferencias: string[] = [];
-  const cuentas = cuentasDeLaCarga(calendario?.conQueseria);
+  const cuentas = cuentasDeLaCarga(calendario?.conQueseria, calendario?.conCarniceria);
   for (const cuenta of cuentas) diferencias.push(...(await comprobarCuenta(cuenta, sesiones)));
   if (calendario) {
     diferencias.push(...(await comprobarComercio(await sesiones.de(DUENO_DEL_COMERCIO), calendario)));
@@ -39,6 +42,9 @@ export async function comprobar(sesiones: SesionesDeDemo, calendario?: Calendari
     diferencias.push(...(await comprobarOficina(await sesiones.de(CONTADORA), calendario)));
     if (calendario.conQueseria) {
       diferencias.push(...(await comprobarQueseria(await sesiones.de(DUENA_DE_LA_QUESERIA), calendario)));
+    }
+    if (calendario.conCarniceria) {
+      diferencias.push(...(await comprobarCarniceria(await sesiones.de(DUENO_DE_LA_CARNICERIA), calendario)));
     }
     diferencias.push(...(await comprobarGuia(sesiones, cuentas)));
   }
@@ -76,12 +82,22 @@ const queseria: CargaDeEmpresa = async ({ sesiones, soporte }, calendario) => {
   await cargarQueseria({ duena: await sesiones.de(DUENA_DE_LA_QUESERIA), soporte }, calendario);
 };
 
-/** El comercio, la finca y la oficina, en ese orden; la quesería, solo si se pidió, al final. */
-export const cargasDeEmpresas = ({ conQueseria }: CalendarioDeLaDemo): [string, CargaDeEmpresa][] => [
+const carniceria: CargaDeEmpresa = async ({ sesiones, soporte }, calendario) => {
+  const actores = {
+    dueno: await sesiones.de(DUENO_DE_LA_CARNICERIA),
+    corte: await sesiones.de(CORTE_DE_LA_CARNICERIA),
+    cajera: await sesiones.de(CAJERA_DE_LA_CARNICERIA),
+  };
+  await cargarCarniceria({ ...actores, soporte }, calendario);
+};
+
+/** El comercio, la finca y la oficina, en ese orden; la quesería y la carnicería, solo si se pidieron, al final. */
+export const cargasDeEmpresas = ({ conQueseria, conCarniceria }: CalendarioDeLaDemo): [string, CargaDeEmpresa][] => [
   ['comercio', comercio],
   ['finca', finca],
   ['oficina', oficina],
   ...(conQueseria ? [['queseria', queseria] satisfies [string, CargaDeEmpresa]] : []),
+  ...(conCarniceria ? [['carniceria', carniceria] satisfies [string, CargaDeEmpresa]] : []),
 ];
 
 /**
@@ -96,7 +112,7 @@ export async function cargarDemo(
   const soporte = new ClienteDeDemo(app);
   await soporte.iniciarSesion(credenciales.soporte.usuario, credenciales.soporte.contrasena);
   const sesiones = new SesionesDeDemo(app, credenciales.contrasena);
-  for (const cuenta of cuentasDeLaCarga(calendario?.conQueseria)) {
+  for (const cuenta of cuentasDeLaCarga(calendario?.conQueseria, calendario?.conCarniceria)) {
     await cargarCuenta(cuenta, { soporte, sesiones, contrasena: credenciales.contrasena });
   }
   const cargadores = { sesiones, soporte, contrasena: credenciales.contrasena };

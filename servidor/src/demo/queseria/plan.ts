@@ -24,7 +24,7 @@ export interface PlanDeLaQueseria {
 /** El lunes de la semana de la fecha. */
 export const semanaDe = (fecha: string): string => sumarDias(fecha, -((diaDeLaSemana(fecha) + 6) % 7));
 
-function primerDiaDelMesAnterior(dia: string): string {
+export function primerDiaDelMesAnterior(dia: string): string {
   const [anio, mes] = [Number(dia.slice(0, 4)), Number(dia.slice(5, 7))];
   return new Date(Date.UTC(anio, mes - 2, 1)).toISOString().slice(0, 10);
 }

@@ -16,7 +16,7 @@ function laTina(usuario: string, cifras: string[]): Minuto {
     ...{ minutos: '0–3', usuario, titulo: 'De la leche al queso' },
     pasos: [
       `Vaya a ${menu('hiceUnLote')} y elija la receta de queso, crema y suero.`,
-      'En la leche, toque el botón «Se acabó: usar las 100».',
+      'En la leche, toque el botón «Se acabó: usar los 100 litros».',
       `Escriba ${CASO_F.QUESO - QUESO_DANADO} de queso, ${CASO_F.CREMA} de crema y ${CASO_F.SUERO} de suero.`,
       `Toque el nombre del queso y en «Se dañó una parte» ponga ${QUESO_DANADO}; elija por qué. Toque «Guardar lote».`,
     ],

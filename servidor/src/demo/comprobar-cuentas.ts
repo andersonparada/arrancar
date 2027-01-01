@@ -13,11 +13,16 @@ interface Esperado {
   usuario: string;
   rol: string;
   empresas: string[];
-  /** `null`: el propietario, que los tiene todos. */
+  /** `null`: quien los tiene todos. */
   permisos: string[] | null;
 }
 
 const SIEMPRE_ACTIVOS = ['core', 'empresas'];
+
+function permisosDe({ roles }: CuentaDeDemo, rol: string): string[] | null {
+  const { accesoTotal, permisos } = roles.find(({ nombre }) => nombre === rol)!;
+  return accesoTotal ? null : permisos;
+}
 
 function esperadosDe(cuenta: CuentaDeDemo): Esperado[] {
   const nombres = cuenta.empresas.map(({ nombre }) => nombre);
@@ -26,7 +31,7 @@ function esperadosDe(cuenta: CuentaDeDemo): Esperado[] {
     usuario,
     rol,
     empresas: empresas.map((i) => nombres[i]!),
-    permisos: cuenta.roles.find(({ nombre }) => nombre === rol)!.permisos,
+    permisos: permisosDe(cuenta, rol),
   }));
   return [dueno, ...empleados];
 }

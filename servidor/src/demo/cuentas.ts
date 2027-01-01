@@ -57,7 +57,8 @@ async function crearUsuarios(
 ): Promise<void> {
   const roles = new Map<string, string>();
   for (const rol of cuenta.roles) {
-    roles.set(rol.nombre, (await dueno.post<Creado>('/api/roles', { ...rol, accesoTotal: false })).id);
+    const nuevo = { ...rol, accesoTotal: rol.accesoTotal ?? false };
+    roles.set(rol.nombre, (await dueno.post<Creado>('/api/roles', nuevo)).id);
   }
   for (const { usuario, nombres, apellidos, rol, empresas: suyas } of cuenta.empleados) {
     const empresaIds = suyas.map((i) => empresas[i]!);
