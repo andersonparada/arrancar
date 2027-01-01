@@ -24,8 +24,10 @@ export interface VentasPorLigar {
   enOtraCaja: number;
   /** Lo vendido sin factura ese día (pequeño contribuyente y consumidor final). */
   delDia: { cuantas: number; totalCentavos: number } | null;
-  /** Cuántas más, con el mismo total, no vienen en la lista. */
+  /** Cuántas más no vienen en la lista. */
   mas?: number;
+  /** Cuántas son del cliente pedido y se pueden ligar; las de mostrador no cuentan. */
+  delCliente?: number;
 }
 
 /** Lo que se contesta; viaja junto con el documento o la factura. */

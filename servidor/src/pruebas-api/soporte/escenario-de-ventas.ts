@@ -48,6 +48,7 @@ export function instalarCarteraFalsa(): CarteraFalsa {
   mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.ventas_por_ligar', async () => ({
     ventas: [],
     enOtraCaja: 0,
+    delCliente: 0,
     delDia: null,
   }));
   mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.recibir_documento', async (documento) => {

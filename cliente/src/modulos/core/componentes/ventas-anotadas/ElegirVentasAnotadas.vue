@@ -28,6 +28,9 @@ const deOtraCaja = computed(() =>
       :elegidas="elegidas"
       @marcar="(id) => emit('marcar', id)"
     />
+    <p v-if="halladas.mas" class="text-sm text-tierra-600 dark:text-tierra-300">
+      No se muestran {{ halladas.mas }} más, las más antiguas. Si la factura es de una de ellas, avise a su contador.
+    </p>
     <p v-if="halladas.enOtraCaja" class="text-sm text-tierra-600 dark:text-tierra-300">
       Hay {{ deOtraCaja }} que usted no ve.
     </p>

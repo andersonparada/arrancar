@@ -4,6 +4,7 @@ import type { VentaPorLigar } from '../../../core/contratos/cuentas-por-cobrar-l
 import type {
   FiltroDeVentasPorLigar,
   RepositorioDeLigas,
+  VentaHallada,
   VentaParaLigar,
 } from '../../aplicacion/puertos/puertos-de-ligas.js';
 import { ventas } from './ventas.tablas.js';
@@ -15,6 +16,7 @@ interface FilaPorLigar extends Record<string, unknown> {
   total_centavos: string;
   fiada: boolean;
   motivo: VentaPorLigar['motivo'];
+  del_cliente: boolean;
 }
 
 const arreglo = (ids: readonly string[]) =>
@@ -25,10 +27,10 @@ const arreglo = (ids: readonly string[]) =>
 
 /** Buscar, bloquear y escribir van por funciones `security definer`: quien registra en el libro puede no tener la caja. */
 export class LigasDrizzle implements RepositorioDeLigas {
-  async porLigar({ clienteId, totalCentavos, fecha, dias }: FiltroDeVentasPorLigar): Promise<VentaPorLigar[]> {
+  async porLigar({ clienteId, totalCentavos, fecha, dias }: FiltroDeVentasPorLigar): Promise<VentaHallada[]> {
     const total = totalCentavos === null ? null : (totalCentavos / 100).toFixed(2);
     const { rows } = await transaccionEnCurso().execute<FilaPorLigar>(sql`
-      select venta_id, numero, fecha::text as fecha, total_centavos, fiada, motivo
+      select venta_id, numero, fecha::text as fecha, total_centavos, fiada, motivo, del_cliente
       from cuentas_por_cobrar.ventas_por_ligar(${clienteId}::uuid, ${total}::numeric, ${fecha}::date, ${dias}::integer)`);
     return rows.map((fila) => ({
       ventaId: fila.venta_id,
@@ -37,6 +39,7 @@ export class LigasDrizzle implements RepositorioDeLigas {
       totalCentavos: Number(fila.total_centavos),
       condicion: fila.fiada ? 'fiada' : 'contado',
       motivo: fila.motivo,
+      delCliente: fila.del_cliente,
     }));
   }
 

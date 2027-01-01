@@ -27,7 +27,10 @@ const sePuedeLigar = computed(() => {
   const { halladas, factura } = abierta.value;
   return !eligiendo.value || cuadra(halladas.ventas, ids.value, factura.totalCentavos);
 });
+/** Abierta desde el aviso no hay nada que registrar todavía: «no» solo vuelve al formulario. */
+const desdeElAviso = computed(() => !abierta.value?.conPregunta);
 const textoDeNo = computed(() => {
+  if (desdeElAviso.value) return 'Ninguna: volver al formulario';
   if (hayCandidatas.value) return 'No, es otra venta';
   return abierta.value?.halladas.delDia?.cuantas ? 'No las cubre: registrar' : 'Registrar aparte';
 });
@@ -80,7 +83,7 @@ const textoDeNo = computed(() => {
         >
           Elegir otras ventas
         </BotonBase>
-        <BotonBase variante="fantasma" @click="pregunta.cerrar">Cancelar</BotonBase>
+        <BotonBase v-if="!desdeElAviso" variante="fantasma" @click="pregunta.cerrar">Cancelar</BotonBase>
       </div>
     </template>
   </VentanaModal>

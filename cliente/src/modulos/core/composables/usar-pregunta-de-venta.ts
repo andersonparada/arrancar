@@ -19,7 +19,7 @@ export interface Origen {
 
 interface Abierta {
   paso: 'pregunta' | 'elegir';
-  /** Se abrió desde la pregunta: «elegir otras» se puede volver atrás. */
+  /** Se llegó al registrar: solo entonces «no» registra; abierta desde el aviso, solo se cierra. */
   conPregunta: boolean;
   factura: FacturaQuePregunta;
   halladas: VentasPorLigar;
@@ -84,7 +84,10 @@ function usarContestar(eleccion: Eleccion, origen: Origen) {
       enviando.value = false;
     }
   }
-  return { enviando, contestar };
+  const cerrar = (): void => {
+    if (!enviando.value) eleccion.abierta.value = null;
+  };
+  return { enviando, contestar, cerrar };
 }
 
 function usarListaDeOtras(eleccion: Eleccion, origen: Origen) {
@@ -107,7 +110,7 @@ function usarListaDeOtras(eleccion: Eleccion, origen: Origen) {
 export function usarPreguntaDeVenta(origen: Origen) {
   const eleccion = usarEleccion();
   const { buscando, traer } = usarListaDeOtras(eleccion, origen);
-  const { enviando, contestar } = usarContestar(eleccion, origen);
+  const { enviando, contestar, cerrar } = usarContestar(eleccion, origen);
   const { abierta, ids, falta, meses } = eleccion;
 
   return {
@@ -120,10 +123,8 @@ export function usarPreguntaDeVenta(origen: Origen) {
     elegirOtras: () => traer(abierta.value!.factura, true),
     escoger: (ventaId: string) => (ids.value = [ventaId]),
     si: () => (falta.value ? undefined : contestar(respuestaDeSi(eleccion.loElegido(), meses.value))),
-    no: () => contestar({ esOtraVenta: true }),
-    cerrar: () => {
-      if (!enviando.value) abierta.value = null;
-    },
+    no: () => (abierta.value?.conPregunta ? contestar({ esOtraVenta: true }) : cerrar()),
+    cerrar,
     marcar: (ventaId: string) => {
       const ya = ids.value.includes(ventaId);
       ids.value = ya ? ids.value.filter((id) => id !== ventaId) : [...ids.value, ventaId];

@@ -39,6 +39,10 @@ export interface VentasPorLigar {
   ventas: VentaPorLigar[];
   /** Cuántas no van en `ventas` porque son de cajas que el usuario no ve. */
   enOtraCaja: number;
+  /** Cuántas de las halladas son del cliente pedido y se pueden ligar, aunque no quepan en `ventas`. */
+  delCliente: number;
+  /** Cuántas más, de las que el usuario ve, no caben en la lista para elegir. */
+  mas?: number;
   delDia: { cuantas: number; totalCentavos: number } | null;
 }
 

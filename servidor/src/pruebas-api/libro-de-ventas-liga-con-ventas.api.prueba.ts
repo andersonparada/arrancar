@@ -248,6 +248,27 @@ describe('lo que leen las pantallas de una venta ligada', () => {
     expect((await e.dueno.get(`${VENTAS}/de-la-factura/${documentoId}`)).cuerpo).toEqual([]);
   });
 
+  it('la venta de mostrador se ofrece, pero no cuenta como venta del cliente', async () => {
+    const suya = await unQuintal(false);
+    const deMostrador = await vender(e, {
+      motivoDeControl: 'contingencia',
+      lineas: [{ productoId: e.productoId, cantidad: '1' }],
+      pagos: [{ medioId: e.medios.efectivo, monto: '112.00' }],
+    });
+
+    const { cuerpo } = await e.dueno.get(`${VENTAS}/por-ligar?clienteId=${e.clienteId}&fecha=${HOY}`);
+
+    const ids = cuerpo.ventas.map(({ ventaId }: { ventaId: string }) => ventaId);
+    expect(ids).toEqual(expect.arrayContaining([suya.id, deMostrador.id]));
+    expect(ids.indexOf(suya.id)).toBeLessThan(ids.indexOf(deMostrador.id));
+    const [delCliente] = await comoPropietario<{ cuantas: number }>(
+      `select count(*)::int as cuantas from cuentas_por_cobrar.ventas v where v.id = any ($1) and v.cliente_id = $2`,
+      [ids, e.clienteId],
+    );
+    expect(cuerpo.delCliente).toBe(delCliente!.cuantas);
+    expect(delCliente!.cuantas).toBeLessThan(ids.length);
+  });
+
   it('sin ventas anotadas, «Venta con factura» sigue pidiendo los renglones', async () => {
     const sinRenglones = await e.dueno.post(REGISTRAR_CON_FACTURA, pedidoDeUnQuintal({ lineas: [] }));
     expect(sinRenglones.estado).toBe(400);

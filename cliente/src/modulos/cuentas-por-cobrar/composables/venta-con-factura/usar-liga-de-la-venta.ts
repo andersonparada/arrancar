@@ -56,7 +56,7 @@ function usarVentasDelCliente(partes: Partes) {
       if (!clienteId || !fecha) return;
       const halladas = await apiLigas.porLigar(clienteId, fecha).catch(() => null);
       if (!halladas || clienteId !== partes.clienteId()) return;
-      cuantas.value = halladas.ventas.length + halladas.enOtraCaja;
+      cuantas.value = halladas.delCliente ?? 0;
     },
   );
   return cuantas;

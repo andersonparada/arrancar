@@ -37,8 +37,7 @@ function usarVentasDelCliente(edicion: EdicionDeDocumento) {
     { immediate: true },
   );
   // El aviso es solo del cliente: las ventas sin cliente se preguntan al registrar.
-  const cuantas = computed(() => (delCliente.value?.ventas.length ?? 0) + (delCliente.value?.enOtraCaja ?? 0));
-  return { delCliente, cuantas };
+  return computed(() => delCliente.value?.delCliente ?? 0);
 }
 
 /** La pregunta de la venta ya anotada en el formulario del Libro de ventas. */
@@ -50,7 +49,7 @@ export function usarLigaDelRegistro(
     buscar: () => apiLigas.porLigar(edicion.clienteId, edicion.fechaEmision),
     responder,
   });
-  const { cuantas } = usarVentasDelCliente(edicion);
+  const cuantas = usarVentasDelCliente(edicion);
   return {
     pregunta,
     ventasDelCliente: cuantas,

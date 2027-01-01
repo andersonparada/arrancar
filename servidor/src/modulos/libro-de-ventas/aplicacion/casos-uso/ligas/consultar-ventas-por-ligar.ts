@@ -4,7 +4,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import type { VentasPorLigar } from '../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
 import type { VentasAnotadas } from '../../puertos/puertos-de-ligas.js';
 
-const NADA: VentasPorLigar = { ventas: [], enOtraCaja: 0, delDia: null };
+const NADA: VentasPorLigar = { ventas: [], enOtraCaja: 0, delCliente: 0, delDia: null };
 
 /** «Elegir otras ventas»: las ventas sin factura del cliente (o sin cliente) que se pueden juntar en una factura. */
 export class ConsultarVentasPorLigar {

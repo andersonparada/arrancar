@@ -24,9 +24,14 @@ export interface FiltroDeVentasPorLigar {
   dias: number | null;
 }
 
+/** Lo hallado al buscar: además, si la venta es del cliente pedido (las de mostrador no lo son). */
+export interface VentaHallada extends VentaPorLigar {
+  delCliente: boolean;
+}
+
 export interface RepositorioDeLigas {
-  /** Las de todas las cajas, con lo mínimo de cada una. */
-  porLigar(filtro: FiltroDeVentasPorLigar): Promise<VentaPorLigar[]>;
+  /** Las de todas las cajas, con lo mínimo de cada una; primero las del cliente. */
+  porLigar(filtro: FiltroDeVentasPorLigar): Promise<VentaHallada[]>;
   /** De esas ventas, las que el usuario ve por sus cajas. */
   visibles(ventaIds: readonly string[]): Promise<Set<string>>;
   delDia(fecha: string): Promise<{ cuantas: number; totalCentavos: number }>;

@@ -9444,3 +9444,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ligada. Se desliga anulando la factura. Salen los avisos provisionales de CARN-D y las guías que mandaban asentar a
   mano. Antes de unir sigue faltando que `seguridad` apruebe las funciones de VCJ-9-A. Detalle:
   `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
+- 2027-01-01 — **VCJ-9-B, correcciones de la revisión.** El aviso «Este cliente tiene N ventas sin factura» cuenta solo
+  las suyas que se pueden ligar (no las de mostrador sin cliente); la lista para elegir tiene tope de 100, primero las del
+  cliente. «No» en la ventana abierta desde el aviso solo la cierra: registrar sigue por su botón y su confirmación. La
+  función `ventas_por_ligar` cambió (migración 0090 de Ventas y cobros): entra en la revisión de `seguridad` pendiente.

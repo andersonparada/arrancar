@@ -19,6 +19,7 @@ const hallar = (venta = ventaLigada()) => {
   e.ventasAnotadas.halladas = {
     ventas: [{ ...venta, motivo: null, condicion: 'contado' }],
     enOtraCaja: 0,
+    delCliente: 1,
     delDia: null,
   };
   e.ventasAnotadas.preparada = { ventas: [venta], cargoIds: [], serviciosSinCobrar: false };

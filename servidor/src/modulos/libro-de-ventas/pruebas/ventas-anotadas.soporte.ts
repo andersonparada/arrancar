@@ -10,7 +10,7 @@ import type { VentasAnotadas } from '../aplicacion/puertos/puertos-de-ligas.js';
 /** Las ventas sin factura de Cuentas por cobrar, dadas a mano por cada prueba. */
 export class VentasAnotadasEnMemoria implements VentasAnotadas {
   encendido = true;
-  halladas: VentasPorLigar = { ventas: [], enOtraCaja: 0, delDia: null };
+  halladas: VentasPorLigar = { ventas: [], enOtraCaja: 0, delCliente: 0, delDia: null };
   preparada: LigaPreparada = { ventas: [], cargoIds: [], serviciosSinCobrar: false };
   readonly guardadas: Array<{ documentoId: string; ventaIds: string[]; fecha: string }> = [];
   readonly busquedas: BusquedaDeVentasPorLigar[] = [];
