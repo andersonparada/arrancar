@@ -9470,3 +9470,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   registra con diferencia y motivo si no cuadra, y puede devolver una venta incluida sin cambiar el Libro. Una factura ya
   hecha fuera se anota desde la venta (API). La partida de la que vuelve a ligar no queda antes de la reversa anterior.
   Faltan las pantallas y la revisión. Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+- 2027-01-01 — **Ventas D1-I-B, pantallas de la factura del día y de «Registrar su factura».** La pregunta de los tres
+  caminos ofrece las ventas pequeñas del día, deja elegirlas, sumar otro día del mes y registrar con diferencia y motivo.
+  En la ficha de una venta sin factura se escribe la que se hizo fuera; la de la factura del día permite devolver.
+  Recorrido a 390 px en oscuro. Pendiente de revisión; queda anotado que una factura hecha al día siguiente puede no
+  preguntar. Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.

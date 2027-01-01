@@ -624,7 +624,7 @@ Las demás dudas del contador (texto oficial de los arts. 49 y 55, FPEQ a CF des
 | Paso | Qué | Estado |
 |---|---|---|
 | D1-I-A | Servidor (S1 a S4 del diseño) | **Hecho (2027-01-01)**, pendiente de revisión |
-| D1-I-B | Pantallas (P1 a P3) | Pendiente |
+| D1-I-B | Pantallas (P1 a P3) | **Hecho (2027-01-01)**, pendiente de revisión |
 
 ## Decisiones al programar D1-I-A
 
@@ -659,3 +659,31 @@ Nada venía marcado «ESCALA».
 - El motivo de control `consolidar_al_cierre` sigue sin admitirse al vender.
 - Antes de la primera tienda con datos reales: arts. 49 (ley) y 55 (reglamento) contra el texto oficial, factura a
   consumidor final desde Q2,500, plazo para anular y nota de crédito a consumidor final.
+
+## Decisiones al programar D1-I-B
+
+1. **Una sola ventana para los tres caminos.** Si la factura puede ser la del día, la pregunta de siempre cambia por la del
+   día; la venta suelta del mismo total sale como segunda opción, sin ninguna elegida. Si al abrirla ya no queda nada del
+   día (la respuesta del servidor era de antes), vuelve la pregunta de siempre.
+2. **«Sí» solo con lo que cuadra.** Si no, el botón principal es «Elegir las ventas»; allí está «Registrar con diferencia»,
+   con su motivo, y «¿Cubre también otro día?» para los varios días de un mes.
+3. **Con ventas en cajas que no se ven** no se registra con diferencia.
+4. **El servidor dice lo que la pantalla no debe adivinar:** el límite que rige (`limiteCentavos`), la caja y el
+   establecimiento de cada venta del día, el filtro por establecimiento de la factura (`localidadId` en las dos lecturas) y
+   si la ficha admite «Registrar su factura» (`suFactura`, con el día de la entrega).
+5. **«Devolver mercadería»** se ofrece en la venta que va en la factura del día; «Anular», no.
+
+Recorrido a 390 px en oscuro (puertos 3199 y 5199): la pregunta desde el Libro, la bandeja y «Venta con factura», con y
+sin diferencia, las dos opciones, «Elegir otras ventas», «Contestar» con un `.xls` de prueba, la ficha de la venta del día,
+la del documento y «Registrar su factura».
+
+## Pendientes de D1-I-B
+
+- La pregunta sale solo si el día **de la factura** tiene algo que ofrecer. Una factura hecha al día siguiente, antes de la
+  primera venta de ese día, no pregunta y el ingreso quedaría dos veces. Corregirlo es del servidor.
+- Sin recorrer en el navegador: una caja que el usuario no ve, más de 500 ventas, dos establecimientos y el mes del
+  impuesto (las pruebas usan el día de hoy, 1 de enero). Los cubren las pruebas de lógica y del servidor.
+- La confirmación previa de «Venta con factura» todavía dice que se descarga bodega y se cobra, aunque luego se conteste
+  que es una venta ya anotada (viene de VCJ-9).
+- La ficha del documento ligado todavía dice «desligarla» y «ligó» (texto de VCJ-9).
+- La guía de la finca no cambió: no usa la factura del día (es de pequeño contribuyente).
