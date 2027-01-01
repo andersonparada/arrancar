@@ -4,6 +4,7 @@
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { rutaDeCarga } from './soporte/escenario-de-saldos-de-activos.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import {
   anularPorError,
@@ -115,5 +116,35 @@ describe('un anticipo anterior al inicio registrado después de armar la apertur
       ['2026-07-15', 50_000],
     ]);
     expect((await hechoDe('planilla.anticipo_anulado', deA))[0]!.estado).toBe('contabilizado');
+  });
+});
+
+describe('un anticipo registrado tarde, anulado y con la apertura armada otra vez', () => {
+  async function armarOtraVez() {
+    const { propietario } = empresa.cuenta;
+    ok(await propietario.post(rutaDeCarga(empresa.cuenta, 'reabrir'), { motivo: 'Corregir la apertura' }));
+    await cerrarLaCarga(empresa.cuenta);
+    ok(await propietario.post('/api/contabilidad/hechos/reprocesar', {}));
+  }
+
+  it('no deja partida ni pendiente: el contador nunca lo puso en la suya', async () => {
+    vi.setSystemTime(new Date('2026-07-15T20:00:00Z'));
+    const [a, b, c] = [await otraPersona(empresa), await otraPersona(empresa), await otraPersona(empresa)];
+    const deA = await entregarAnticipo(empresa, a, { fecha: '2026-05-20' });
+    const deC = await entregarAnticipo(empresa, c, { fecha: '2026-05-20' });
+    const correcto = { trabajadorId: b, monto: '400.00', fecha: '2026-05-20' };
+    const { propietario } = empresa.cuenta;
+    const aOtra = await anularPorError(propietario, { descuentoId: deA, a: correcto });
+    ok(aOtra);
+    ok(await anularPorError(propietario, { descuentoId: deC }));
+
+    vi.setSystemTime(new Date('2026-07-15T21:00:00Z'));
+    await armarOtraVez();
+
+    const saldos = await saldosDe(empresa, [deA, deC], [a, c]);
+    expect(saldos).toEqual({ porCobrar: [0, 0], caja: 0, otrasCuentas: 0 });
+    for (const descuentoId of [deA, deC]) {
+      expect((await hechoDe('planilla.anticipo_anulado', descuentoId))[0]!.estado).toBe('sin_partida');
+    }
   });
 });

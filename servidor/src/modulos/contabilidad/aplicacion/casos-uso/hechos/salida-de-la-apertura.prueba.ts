@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ReglaDeAnticipoDePlanillaPagado } from '../../../dominio/hechos/reglas/planilla-anticipos.js';
-import type { CancelacionPlanificada, ContextoDeReglas } from '../../../dominio/hechos/plan-de-hecho.js';
+import type {
+  CancelacionPlanificada,
+  ContextoDeReglas,
+  EventoParaRegla,
+} from '../../../dominio/hechos/plan-de-hecho.js';
 import type { EventoConEstado } from '../../puertos/puertos-de-hechos.js';
 import { partidaPorLaApertura } from './salida-de-la-apertura.js';
 
@@ -37,12 +41,15 @@ const plan = {
   },
 } as unknown as CancelacionPlanificada;
 
-function cancelar(registrada: EventoConEstado) {
+/** La anulación llega antes del armado vigente, salvo que se diga otra hora. */
+function cancelar(registrada: EventoConEstado, { tardia = false, cuando = '2026-07-01T18:00:00Z' } = {}) {
+  const evento = { id: 'e2', nombre: 'planilla.anticipo_anulado', ocurridoEn: new Date(cuando) } as EventoParaRegla;
   const dependencias = {
+    origenes: { tuvoPartidaAnulada: async () => tardia },
     pendientes: { conDato: async () => [registrada] },
     catalogo: { de: () => new ReglaDeAnticipoDePlanillaPagado() },
   } as unknown as Parameters<typeof partidaPorLaApertura>[0];
-  return partidaPorLaApertura(dependencias, { plan, contexto, deshechas: 0, nombre: 'planilla.anticipo_anulado' });
+  return partidaPorLaApertura(dependencias, { plan, contexto, deshechas: 0, evento });
 }
 
 describe('cancelar un alta que recogió la apertura (§37.31, 3)', () => {
@@ -50,6 +57,13 @@ describe('cancelar un alta que recogió la apertura (§37.31, 3)', () => {
     expect(await cancelar(alta('anterior_al_inicio'))).toBe(salida);
     expect(await cancelar(alta(null))).toBe(salida);
     expect(await cancelar(alta('pendiente'))).toBe(salida);
+  });
+
+  it('no hace nada con la que se registró tarde, salvo que se anule después del armado vigente', async () => {
+    const registrada = alta('anterior_al_inicio');
+
+    expect(await cancelar(registrada, { tardia: true })).toBeNull();
+    expect(await cancelar(registrada, { tardia: true, cuando: '2026-07-20T18:00:00Z' })).toBe(salida);
   });
 
   it('no hace nada si el alta quedó sin partida', async () => {

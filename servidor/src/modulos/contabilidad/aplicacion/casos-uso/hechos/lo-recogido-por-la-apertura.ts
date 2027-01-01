@@ -26,7 +26,7 @@ const ANULACION_DE_DEUDA = 'planilla.deuda_anulada';
 export interface Recogido {
   evento: EventoParaRegla;
   partidas: PartidaPlanificada[];
-  /** De Planilla: todo se registró con la apertura ya armada y el rearme anuló su partida (CT-ORI-p). */
+  /** De Planilla: todo se registró con la apertura ya armada y seguía con su partida al anularlo (CT-ORI-p). */
   registradoTarde?: boolean;
 }
 
@@ -66,10 +66,10 @@ export class LoRecogidoPorLaApertura {
 
   /** Lo de Planilla que se registró tarde no se quita: el contador nunca lo puso en su partida. */
   private async recogido(
-    { nombre }: EventoParaRegla,
+    { nombre, ocurridoEn }: EventoParaRegla,
     { recogidos, ajustes }: { recogidos: EstadoDelDocumento[]; ajustes: PartidaPlanificada[] },
   ): Promise<Recogido> {
-    const aTiempo = nombre.startsWith('planilla.') ? await this.sinLasTardias(recogidos) : recogidos;
+    const aTiempo = nombre.startsWith('planilla.') ? await this.sinLasTardias(recogidos, ocurridoEn) : recogidos;
     const quedan = aTiempo.length > 0 ? aTiempo : recogidos;
     return {
       evento: quedan.at(-1)!.registrado.evento,
@@ -78,10 +78,11 @@ export class LoRecogidoPorLaApertura {
     };
   }
 
-  private async sinLasTardias(estados: EstadoDelDocumento[]): Promise<EstadoDelDocumento[]> {
+  private async sinLasTardias(estados: EstadoDelDocumento[], anulado: Date): Promise<EstadoDelDocumento[]> {
     const aTiempo: EstadoDelDocumento[] = [];
     for (const estado of estados) {
-      if (!(await this.dependencias.origenes.tuvoPartidaAnulada(estado.registrado.evento.id))) aTiempo.push(estado);
+      const alta = estado.registrado.evento.id;
+      if (!(await this.dependencias.origenes.tuvoPartidaAnulada(alta, anulado))) aTiempo.push(estado);
     }
     return aTiempo;
   }

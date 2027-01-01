@@ -38,6 +38,7 @@ async function saldos() {
   return {
     banco: await saldoDeLaCuenta(c.cuentas.banco),
     sueldos: await saldoDeLaCuenta(c.cuentas.sueldos),
+    cuotas: await saldoDeLaCuenta(c.cuentas.cuotas),
     gasto: await saldoDeLaCuenta(c.cuentas.gasto),
     provisiones: await saldoDeLaCuenta(provisiones),
     transitoria: await saldoDeLaCuenta(transitoria),
@@ -64,9 +65,9 @@ const sinAsentar = () =>
 const nueva = (semana: number) =>
   planillaAprobada(c.cuenta, { escenario: c.escenario, semana, aprobador: c.aprobador });
 
-const pagar = async (reciboId: string): Promise<string> => {
+const pagar = async (reciboId: string, fecha = '2026-03-09'): Promise<string> => {
   const cheques = [{ reciboId, chequeraId: c.chequeraId }];
-  const [pago] = await pedir(`${RUTA_DE_PAGOS}/cheques`, { cheques, fecha: '2026-03-09' });
+  const [pago] = await pedir(`${RUTA_DE_PAGOS}/cheques`, { cheques, fecha });
   return pago.id;
 };
 
@@ -93,6 +94,7 @@ async function crearLasCuentasDeLaApertura() {
 let pagoId: string;
 let planillaId: string;
 let neto: number;
+let planillaTardia: string;
 
 beforeAll(async () => {
   c = await prepararContabilidadDePlanilla(entorno, {
@@ -149,6 +151,35 @@ describe('anular lo de Planilla que recogió la apertura', () => {
     await armarOtraVez();
 
     expect(await saldos()).toEqual(antes);
+    expect(await sinAsentar()).toEqual([]);
+  });
+
+  /** El primer rearme anula su partida: desde ahí el contador la agrega a la suya. Anular y rearmar no la toca. */
+  async function saldosAlArmarOtraVez(ruta: string) {
+    await anular(ruta)();
+    await reprocesar();
+    const { transitoria: _, ...antes } = await saldos();
+    await armarOtraVez();
+    return { antes, despues: await saldos() };
+  }
+
+  it('lo registrado tarde que el rearme ya pasó a la partida del contador: el pago sigue con su contraria', async () => {
+    const tardia = await nueva(2);
+    const pagoTardio = await pagar(tardia.reciboId, '2026-03-23');
+    planillaTardia = tardia.planillaId;
+    await reprocesar();
+    await armarOtraVez();
+
+    const { antes, despues } = await saldosAlArmarOtraVez(`${RUTA_DE_PAGOS}/${pagoTardio}`);
+
+    expect(despues).toMatchObject(antes);
+    expect(await sinAsentar()).toEqual([]);
+  });
+
+  it('y su planilla, al anularla y armar otra vez, también', async () => {
+    const { antes, despues } = await saldosAlArmarOtraVez(`${RUTA_DE_PLANILLAS}/${planillaTardia}`);
+
+    expect(despues).toMatchObject(antes);
     expect(await sinAsentar()).toEqual([]);
   });
 });

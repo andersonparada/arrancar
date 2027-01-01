@@ -121,11 +121,11 @@ export class OrigenesEnMemoria implements PartidasDeOrigen {
     return (await Promise.all(origenes.map((origen) => this.vigentesDe(origen)))).flat();
   }
 
-  async tuvoPartidaAnulada(eventoId: string): Promise<boolean> {
+  async tuvoPartidaAnulada(eventoId: string, desde: Date): Promise<boolean> {
     return this.partidas
       .todas()
       .map((partida) => partida.instantanea())
-      .some(({ hechoEventoId, estado }) => hechoEventoId === eventoId && estado === 'anulada');
+      .some(({ hechoEventoId, anuladaEn }) => hechoEventoId === eventoId && anuladaEn !== null && anuladaEn >= desde);
   }
 
   async vigentesDe(origen: OrigenDePartida): Promise<Partida[]> {

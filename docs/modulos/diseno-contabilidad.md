@@ -10460,7 +10460,9 @@ de Planilla `0239` (`planilla.planillas_aprobadas_antes_de`).
 - **Cheque o transferencia sin inverso:** después de armar, Debe banco; de F a armar y al rearmar, transitoria; antes de
   F, nada (A-1).
 - **Registrado tarde, anulado y rearmado:** con movimiento de Bancos con inverso, solo banco contra la transitoria; sin
-  él, ninguna partida (`sin_partida`). Se reconoce porque el rearme anuló la partida del alta (A-2).
+  él, ninguna partida (`sin_partida`). Es «registrado tarde» solo si la partida del alta seguía viva al anular el
+  documento y el rearme la anuló después (A-2): la que un rearme anuló antes ya está en la partida del contador y sigue
+  la regla normal. Vale también para el anticipo en efectivo anulado por error: no asienta nada ni deja pendiente.
 - **Deuda por daños:** se quitan ella y sus aumentos. Una entrega marcada por error antes de F rebaja el pago.
 - **Provisiones como roles:** dejan de ser «de un paso pendiente» y las informa Planilla.
 - El aviso al armar pide también lo que deben los trabajadores, el efectivo sin pagar ni liquidar, las cuotas omitidas,
