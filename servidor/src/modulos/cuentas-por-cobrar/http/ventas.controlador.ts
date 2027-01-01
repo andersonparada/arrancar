@@ -56,7 +56,7 @@ export class VentasControlador {
   };
 
   tiposDeFactura = (solicitud: FastifyRequest<{ Querystring: { fecha: string } }>) =>
-    this.casosDeUso.tiposDeFactura.ejecutar(operadorDe(solicitud), solicitud.query.fecha);
+    this.casosDeUso.tiposDeFactura.ejecutar(operadorDe(solicitud), solicitud.query);
 
   registrarConFactura = async (
     solicitud: FastifyRequest<{ Body: RegistrarVentaConFacturaSolicitada }>,

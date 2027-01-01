@@ -12,7 +12,7 @@ import {
   diaEscrito,
   SOBRANTE_QUE_PUDO_SER,
 } from '../../../dominio/avisos-del-dinero-guardado.js';
-import { decidirElEfectivo, type DecisionDelEfectivo } from '../../../dominio/efectivo-guardado.js';
+import { cuentaElGuardado, decidirElEfectivo, type DecisionDelEfectivo } from '../../../dominio/efectivo-guardado.js';
 import * as errores from '../../../dominio/errores-del-dinero-guardado.js';
 import type { PagoDeDocumento, SentidoDelPago } from '../../../dominio/pago-de-documento.js';
 import type { DatosDelPago } from '../../../dominio/solicitud-de-pago.js';
@@ -101,15 +101,27 @@ export class EfectivoDelPago {
     return (await this.dependencias.dinero.estadoDe(operador, fecha))?.llevaDineroGuardado === true;
   }
 
+  /** Lo que se pregunta del efectivo de ese día: lo anterior a los inicios no cuenta, igual que al guardar. */
+  async paraPreguntar(operador: Operador, fecha: string): Promise<{ lleva: boolean; conCajas: boolean }> {
+    const estado = await this.dependencias.dinero.estadoDe(operador, fecha);
+    if (!estado) return { lleva: false, conCajas: false };
+    const lleva = cuentaElGuardado({ fecha, estado, ...(await this.inicios(operador)) });
+    return { lleva, conCajas: estado.conCajasDeTurno };
+  }
+
+  private async inicios(operador: Operador) {
+    const { empresa, contabilidad } = this.dependencias;
+    const fechaDeInicio = await empresa.fechaDeInicio(operador);
+    return { fechaDeInicio, fechaDeInicioContable: await contabilidad.fecha(operador) };
+  }
+
   /** @throws FaltaDeDondeSalio, SinPermisoDeSacarElGuardado */
   async planear(operador: Operador, { sentido, datos, fecha }: EfectivoPorPlanear): Promise<DecisionDelEfectivo> {
-    const { dinero, empresa, contabilidad, permisos } = this.dependencias;
+    const { dinero, permisos } = this.dependencias;
     const estado = datos.forma === 'efectivo' ? await dinero.estadoDe(operador, fecha) : null;
     if (!estado) return { mueve: false, avisos: [] };
-    const fechaDeInicio = await empresa.fechaDeInicio(operador);
-    const fechaDeInicioContable = await contabilidad.fecha(operador);
     const origen = datos.origenDelEfectivo ?? null;
-    const decision = decidirElEfectivo({ sentido, origen, fecha, fechaDeInicio, fechaDeInicioContable, estado });
+    const decision = decidirElEfectivo({ sentido, origen, fecha, estado, ...(await this.inicios(operador)) });
     if (decision.mueve && !(await permisos.tiene(operador, PERMISO_DE_SACAR))) {
       throw new errores.SinPermisoDeSacarElGuardado(sentido);
     }

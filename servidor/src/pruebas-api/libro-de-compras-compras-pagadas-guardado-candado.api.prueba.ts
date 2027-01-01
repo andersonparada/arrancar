@@ -78,6 +78,14 @@ describe('con la contabilidad empezada después que la empresa', () => {
     expect(await c.saldo('salidas_por_clasificar')).toBe(0);
   });
 
+  it('las opciones del pago preguntan por el dinero guardado solo desde ese día', async () => {
+    const lleva = async (fecha: string) =>
+      (await bien(c.g.dueno.get(`/api/libro-de-compras/opciones-de-pago?sentido=pago&fecha=${fecha}`))).dineroGuardado
+        .lleva;
+
+    expect([await lleva('2027-01-11'), await lleva('2027-01-12')]).toEqual([false, true]);
+  });
+
   it('lo devuelto antes tampoco entra; lo pagado desde ese día sí sale', async () => {
     const { id } = await c.registrar({ fecha: '2027-01-11' });
     const antes = await c.guardado();

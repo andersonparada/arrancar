@@ -128,9 +128,24 @@ export interface DatosDelPequeno {
   delDia: DelDia | null;
   /** Con el régimen general en el mismo reporte, los títulos dicen cuál es cuál. */
   junto: boolean;
+  verTodas: boolean;
+  conLibro: boolean;
+  /** La parte del régimen general ya dijo que solo se ven las ventas de sus cajas. */
+  yaDijoQueEsParcial: boolean;
 }
 
-export function cuerpoDePequeno({ ventas, corte, delDia, junto }: DatosDelPequeno): Parte {
+const SOLO_SUS_CAJAS = 'Solo ve las ventas de sus cajas.';
+const PIDE_VER_TODAS = 'Las facturas del día y el resumen del mes solo salen para quien ve todas las cajas.';
+
+/** Por qué falta una parte; con el Libro de ventas apagado no se nombra lo que sale de él. */
+function notasDeParcial({ verTodas, conLibro, yaDijoQueEsParcial }: DatosDelPequeno): string[] {
+  if (verTodas) return [];
+  const notas = [...(yaDijoQueEsParcial ? [] : [SOLO_SUS_CAJAS]), ...(conLibro ? [PIDE_VER_TODAS] : [])];
+  return notas.length ? [notas.join(' ')] : [];
+}
+
+export function cuerpoDePequeno(datos: DatosDelPequeno): Parte {
+  const { ventas, corte, delDia, junto } = datos;
   const pendientes = sinFacturaAl(ventas, corte);
   const titulo = junto ? 'Ventas sin factura (pequeño)' : 'Ventas sin factura';
   const distintas = delDia?.facturas.filter((factura) => diferenciaDe(factura) !== 0) ?? [];
@@ -146,6 +161,6 @@ export function cuerpoDePequeno({ ventas, corte, delDia, junto }: DatosDelPequen
         suma(pendientes, ({ neto }) => neto),
       ),
     ],
-    notas: [],
+    notas: notasDeParcial(datos),
   };
 }

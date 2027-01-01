@@ -1,3 +1,4 @@
+import { contar } from '@/modulos/core/utilidades/contar';
 import { computed, ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
@@ -14,7 +15,9 @@ import {
 } from './edicion-de-cambio-de-metodo';
 
 const avisoDeCambiado = (recalculados: number): string =>
-  recalculados > 0 ? `Método cambiado: se costearon de nuevo ${recalculados} artículos.` : 'Método cambiado.';
+  recalculados > 0
+    ? `Método cambiado: se costearon de nuevo ${contar(recalculados, 'artículo', 'artículos')}.`
+    : 'Método cambiado.';
 
 /** Revisa, confirma con lo que va a pasar, guarda y avisa si se costeó de nuevo. */
 function usarGuardadoDelCambio(

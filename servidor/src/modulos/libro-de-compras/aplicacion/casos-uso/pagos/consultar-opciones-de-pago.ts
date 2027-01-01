@@ -1,13 +1,13 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { EfectivoDelPago } from './efectivo-del-pago.js';
 import type { SentidoDelPago } from '../../../dominio/pago-de-documento.js';
 import type {
   ModulosDelPago,
   MovimientoDisponibleDto,
   MovimientosDisponibles,
 } from '../../puertos/puertos-de-pagos.js';
-import type { DineroGuardadoDeVentas } from '../../puertos/puertos-del-dinero-guardado.js';
 import type { RepositorioDeDatosFiscalesDeEmpresa } from '../../puertos/repositorios-de-datos-fiscales.js';
 
 export interface OpcionesDePagoDto {
@@ -40,7 +40,7 @@ interface Dependencias {
   modulosDelPago: ModulosDelPago;
   disponibles: MovimientosDisponibles;
   reloj: Reloj;
-  dinero: Pick<DineroGuardadoDeVentas, 'estadoDe'>;
+  efectivo: Pick<EfectivoDelPago, 'paraPreguntar'>;
 }
 
 /** Lo que las preguntas del pago necesitan saber de la empresa. */
@@ -69,8 +69,6 @@ export class ConsultarOpcionesDePago {
   }
 
   private async delGuardado(operador: Operador, { puedeSacar }: ConsultaDeOpcionesDePago, fecha: string) {
-    const estado = await this.dependencias.dinero.estadoDe(operador, fecha);
-    const lleva = estado?.llevaDineroGuardado === true;
-    return { lleva, conCajas: estado?.conCajasDeTurno === true, puedeSacar };
+    return { ...(await this.dependencias.efectivo.paraPreguntar(operador, fecha)), puedeSacar };
   }
 }

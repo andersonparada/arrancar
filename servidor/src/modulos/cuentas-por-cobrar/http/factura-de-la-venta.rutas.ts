@@ -45,7 +45,7 @@ export function rutasDeSuFactura({ registrar, tipos }: CasosDeSuFactura): Fastif
     app.get(`${RUTA}/tipos-de-factura`, {
       schema: { tags: etiquetas, params, querystring: esquemaFecha },
       preHandler,
-      handler: (solicitud) => tipos.ejecutar(operadorDe(solicitud), solicitud.query.fecha),
+      handler: (solicitud) => tipos.ejecutar(operadorDe(solicitud), { ...solicitud.query, ...solicitud.params }),
     });
   };
 }

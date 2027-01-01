@@ -195,4 +195,15 @@ describe('Ventas pendientes de factura, pequeño contribuyente', () => {
       ...['2072.00', '-28.00', '12.00', '50.00', '2106.00'],
     ]);
   });
+
+  it('sin ver todas las cajas dice por qué faltan las facturas del día, sin nombrarlas con el Libro apagado', () => {
+    const pequeno = { regimenIva: 'pequeno_contribuyente', ventas, contabilidad: null, verTodas: false };
+    const parcial = armarPendientesDeFactura(datos('2027-02-28', pequeno));
+    const sinLibro = armarPendientesDeFactura(datos('2027-02-28', { ...pequeno, conLibro: false }));
+
+    expect(parcial.notas).toEqual([
+      'Solo ve las ventas de sus cajas. Las facturas del día y el resumen del mes solo salen para quien ve todas las cajas.',
+    ]);
+    expect(sinLibro.notas).toEqual(['Solo ve las ventas de sus cajas.']);
+  });
 });

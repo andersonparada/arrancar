@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { contar } from '@/modulos/core/utilidades/contar';
 import { computed } from 'vue';
 import { TriangleAlert } from 'lucide-vue-next';
 import { formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
@@ -55,7 +56,7 @@ const filas = computed(() => ordenarPorCredito(props.detalle.filas));
       <tfoot class="bg-tierra-100 font-semibold dark:bg-tierra-800">
         <tr>
           <th scope="row" colspan="2" class="px-3 py-2 text-left">Total</th>
-          <td class="px-3 py-2">{{ detalle.total.cantidadDeFacturas }} facturas</td>
+          <td class="px-3 py-2">{{ contar(detalle.total.cantidadDeFacturas, 'factura', 'facturas') }}</td>
           <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(detalle.total.base) }}</td>
           <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(detalle.total.credito) }}</td>
         </tr>

@@ -163,11 +163,19 @@ export function avisosDeLasQueNoVan({ noEntran, limiteCentavos, sinMarcar }: LoD
   const avisos: string[] = [];
   if (noEntran === 1) avisos.push(`1 venta de ${monto(limiteCentavos)} o más no entra: lleva su propia factura.`);
   if (noEntran > 1) {
-    avisos.push(`${noEntran} ventas de ${monto(limiteCentavos)} o más no entran: cada una lleva su propia factura.`);
+    avisos.push(
+      noEntran === 1
+        ? `1 venta de ${monto(limiteCentavos)} o más no entra: lleva su propia factura.`
+        : `${noEntran} ventas de ${monto(limiteCentavos)} o más no entran: cada una lleva su propia factura.`,
+    );
   }
   if (sinMarcar === 1) avisos.push('1 venta de un cliente con NIT viene sin marcar: márquela si no pidió factura.');
   if (sinMarcar > 1) {
-    avisos.push(`${sinMarcar} ventas de clientes con NIT vienen sin marcar: márquelas si no pidieron factura.`);
+    avisos.push(
+      sinMarcar === 1
+        ? '1 venta de un cliente con NIT viene sin marcar: márquela si no pidió factura.'
+        : `${sinMarcar} ventas de clientes con NIT vienen sin marcar: márquelas si no pidieron factura.`,
+    );
   }
   return avisos;
 }

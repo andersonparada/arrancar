@@ -19,6 +19,11 @@ export interface DecisionDelEfectivo {
   avisos: string[];
 }
 
+export type FechasDelEfectivo = Pick<
+  EfectivoPorDecidir,
+  'fecha' | 'fechaDeInicio' | 'fechaDeInicioContable' | 'estado'
+>;
+
 const NADA: DecisionDelEfectivo = { mueve: false, avisos: [] };
 const ANTES_DE_LA_CONTABILIDAD = {
   pago: 'Se pagó antes de empezar la contabilidad en Arrancar. No baja la caja ni el banco; su contador lo revisa.',
@@ -33,15 +38,25 @@ const SI_SALIO_DEL_TURNO = 'Si salió de la caja de un turno, anótelo también 
  * @throws FaltaDeDondeSalio si la empresa tiene las dos cosas y no se dijo.
  */
 export function decidirElEfectivo(entrada: EfectivoPorDecidir): DecisionDelEfectivo {
-  const { sentido, origen, fecha, fechaDeInicio, estado } = entrada;
-  if (fechaDeInicio !== null && fecha < fechaDeInicio) return NADA;
+  const { sentido, origen, estado } = entrada;
+  if (anteriorAlInicio(entrada)) return NADA;
   if (anteriorALaContabilidad(entrada)) return { mueve: false, avisos: [ANTES_DE_LA_CONTABILIDAD[sentido]] };
   if (sentido === 'devolucion') return { mueve: estado.llevaDineroGuardado && origen !== 'turno', avisos: [] };
   return decidirElPago(entrada);
 }
 
+/**
+ * Si lo pagado ese día puede mover el dinero guardado: la misma regla que `decidirElEfectivo`, para preguntar solo lo
+ * que después se va a tomar en cuenta.
+ */
+export const cuentaElGuardado = (entrada: FechasDelEfectivo): boolean =>
+  entrada.estado.llevaDineroGuardado && !anteriorAlInicio(entrada) && !anteriorALaContabilidad(entrada);
+
+const anteriorAlInicio = ({ fecha, fechaDeInicio }: FechasDelEfectivo): boolean =>
+  fechaDeInicio !== null && fecha < fechaDeInicio;
+
 /** Lo pagado antes de la contabilidad va contra la apertura: una salida dejaría la puente sin con qué saldarse. */
-function anteriorALaContabilidad({ fecha, fechaDeInicioContable, estado }: EfectivoPorDecidir): boolean {
+function anteriorALaContabilidad({ fecha, fechaDeInicioContable, estado }: FechasDelEfectivo): boolean {
   return estado.llevaDineroGuardado && fechaDeInicioContable !== null && fecha < fechaDeInicioContable;
 }
 

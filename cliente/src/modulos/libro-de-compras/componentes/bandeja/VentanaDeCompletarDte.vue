@@ -52,7 +52,7 @@ const conPago = computed(() =>
       </p>
       <CampoSelector v-model="edicion.conceptoId" etiqueta="Concepto de gasto" :opciones="conceptos" />
       <CampoSelector v-model="edicion.destino" etiqueta="Destino" :opciones="destinos" />
-      <PagoDeLaTanda v-if="conPago" v-model="edicion.pago" :cantidad="cantidad" :errores="errores" />
+      <PagoDeLaTanda v-if="conPago" v-model="edicion.pago" :filas="filas" :cantidad="cantidad" :errores="errores" />
       <CampoSelector
         v-if="facturas.length"
         v-model="edicion.documentoAfectadoId"

@@ -1,6 +1,6 @@
 import type { DestinoDeDocumento } from '../../servicios/documentos.api';
 import type { CambiosAlBorrador, DteRecibido, PeticionDeCompletar } from '../../servicios/dte-recibidos.api';
-import { llevaFacturaAfectada } from '../documentos/tipos-de-documento-sat';
+import { familiaDelCodigo, llevaFacturaAfectada } from '../documentos/tipos-de-documento-sat';
 import { edicionDePagoVacia, respuestaDePago, type EdicionDePago } from '../pagos/edicion-de-pago';
 import { pideElPago } from './datos-de-la-bandeja';
 
@@ -65,6 +65,22 @@ export function preguntaElPago(
   if (destino) return destino === 'libro-de-compras';
   const elUnico = destinos.filter(Boolean).join() === 'libro-de-compras';
   return elUnico || (filas.length > 0 && filas.every(pideElPago));
+}
+
+/**
+ * El día con que se pregunta por el dinero guardado al completar: el escrito o, sin él, el de la factura más nueva.
+ * Quien lleva dinero guardado lo lleva desde un día en adelante: si alguna fila pide la pregunta, la más nueva también.
+ */
+export function fechaDelGuardadoDeLaTanda(fecha: string, filas: readonly DteRecibido[]): string {
+  const facturas = filas.filter((fila) => familiaDelCodigo(fila.tipoDte) !== 'nota_de_credito');
+  return (
+    fecha ||
+    (facturas
+      .map((fila) => fila.fechaEmision.slice(0, 10))
+      .sort()
+      .at(-1) ??
+      '')
+  );
 }
 
 /** La nota que se completa, si se marcó una sola: la factura que corrige es de cada nota y no se escoge en lote. */

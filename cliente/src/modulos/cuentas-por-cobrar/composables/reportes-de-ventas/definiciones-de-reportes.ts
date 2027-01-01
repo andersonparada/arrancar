@@ -75,6 +75,14 @@ export function filtrosInicialesDeReporte(hoy: Date): FiltrosDeReporte {
   };
 }
 
+/** Una fecha que existe: «2027-02-31», escrita a mano en la dirección, no lo es. */
+function esFecha(texto: string): boolean {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto);
+  if (!partes) return false;
+  const [, anio, mes, dia] = partes.map(Number);
+  return aFechaIso(new Date(anio!, mes! - 1, dia)) === texto;
+}
+
 /**
  * Con lo que abre un reporte. Los de corte empiezan en la fecha pedida (la trae el enlace del cierre de mes) o, si no,
  * en el último día del mes en curso.
@@ -87,7 +95,7 @@ export function filtrosDeEntrada(
   const filtros = filtrosInicialesDeReporte(hoy);
   if (!definicion?.alCorte) return filtros;
   const finDeMes = aFechaIso(new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0));
-  return { ...filtros, hasta: /^\d{4}-\d{2}-\d{2}$/.test(fechaPedida) ? fechaPedida : finDeMes };
+  return { ...filtros, hasta: esFecha(fechaPedida) ? fechaPedida : finDeMes };
 }
 
 /** Lo que se manda al servidor: solo lo que usa el reporte y no quedó en «todos». */

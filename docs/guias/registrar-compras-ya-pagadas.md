@@ -32,10 +32,15 @@ cuando lo devuelvan, en la factura pulse **«Ya me lo devolvió»**.
 
 ## Si se equivocó
 
-En la factura use **«Corregir el pago»** o **«Quitar el pago»** y escriba el motivo. Lo que había bajado del dinero
-guardado vuelve solo. No anule a mano una salida que hizo el sistema.
+En la factura use **«Corregir el pago»** o **«Quitar el pago»** (en una devolución dicen **«Corregir la devolución»** y
+**«Quitar la devolución»**) y escriba el motivo. Lo que había bajado del dinero guardado vuelve solo. No anule a mano una
+salida que hizo el sistema.
 
 ## Revisar
 
 En la lista de facturas, el filtro **Pago** muestra las que están sin pagar, por aclarar o con dinero que el proveedor le
 debe.
+
+**El filtro no deja ver las facturas anuladas.** Si anuló una factura pagada y el proveedor todavía no le devuelve el
+dinero, **no sale** en «El proveedor le debe», ni en el filtro de la lista ni en el reporte. En la lista de facturas, que
+abre sin las anuladas, escoja en los filtros el estado «Anulado» y el mes de la factura: en su ficha siguen la deuda del proveedor y el botón **«Ya me lo devolvió»**.

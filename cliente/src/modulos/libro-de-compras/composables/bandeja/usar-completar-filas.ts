@@ -10,6 +10,7 @@ import { opcionesDeFacturas } from '../documentos/reglas-del-formulario-de-docum
 import { enGrupos, FILAS_POR_SOLICITUD, valoresDeLaFila } from './datos-de-la-bandeja';
 import {
   edicionDeCompletarVacia,
+  fechaDelGuardadoDeLaTanda,
   type EdicionDeCompletar,
   hayAlgoQueCompletar,
   notaPorCompletar,
@@ -66,44 +67,67 @@ async function completarPorGrupos(
 }
 
 /** En efectivo hay que saber si la empresa tiene de dónde escoger; si no se puede saber, lo dirá la vista previa. */
-async function guardadoParaLaTanda({ pago }: EdicionDeCompletar): Promise<GuardadoDelPago | undefined> {
+async function guardadoParaLaTanda(
+  { pago }: EdicionDeCompletar,
+  filas: DteRecibido[],
+): Promise<GuardadoDelPago | undefined> {
   if (pago.situacion !== 'pagada' || pago.forma !== 'efectivo') return undefined;
-  const opciones = await apiPagos.opciones('pago', '', pago.fecha).catch(() => null);
+  const fecha = fechaDelGuardadoDeLaTanda(pago.fecha, filas);
+  const opciones = await apiPagos.opciones('pago', '', fecha).catch(() => null);
   return opciones?.dineroGuardado;
 }
 
-async function problemaDeCompletar(edicion: EdicionDeCompletar, conBancos: boolean): Promise<string | null> {
-  const guardado = await guardadoParaLaTanda(edicion);
+interface Tanda {
+  edicion: EdicionDeCompletar;
+  filas: DteRecibido[];
+}
+
+async function problemaDeCompletar({ edicion, filas }: Tanda, conBancos: boolean): Promise<string | null> {
+  const guardado = await guardadoParaLaTanda(edicion, filas);
   const faltan = edicion.pago.situacion ? pendientesDelPago(edicion.pago, { conBancos, guardado }) : [];
   if (faltan.length) return `Del pago falta ${faltan.join(', ')}.`;
   return hayAlgoQueCompletar(edicion) ? null : 'Escoja al menos un dato para completar.';
 }
 
-/** La ventana «Completar»: lo escogido se aplica a todas las filas marcadas, y lo vacío no toca nada. */
-export function usarCompletarFilas(alCompletar: (filas: DteRecibido[]) => void) {
-  const avisos = usarAvisos();
-  const { enviando, errores, enviar } = usarFormulario();
-  const modulos = usarModulosDelPago();
-  const estado = usarEstadoDeCompletar(() => (errores.value = {}));
+interface Envio {
+  estado: ReturnType<typeof usarEstadoDeCompletar>;
+  formulario: ReturnType<typeof usarFormulario>;
+  alCompletar: (filas: DteRecibido[]) => void;
+}
 
-  async function guardar(): Promise<void> {
-    const problema = await problemaDeCompletar(estado.edicion.value, modulos.conBancos);
-    if (problema) {
-      errores.value = { general: problema };
-      return;
-    }
-    const ids = estado.filas.value.map(({ id }) => id);
-    const guardado = await enviar(() => completarPorGrupos(ids, estado.edicion.value, alCompletar));
-    if (!guardado) return;
+/** Revisa lo escogido y lo envía; sabe cuándo está ocupado para no mandarlo dos veces. */
+function usarEnvioDeCompletar({ estado, formulario, alCompletar }: Envio) {
+  const avisos = usarAvisos();
+  const modulos = usarModulosDelPago();
+  const { enviando, errores, enviar } = formulario;
+  /** Revisar pregunta al servidor antes de enviar: mientras tanto un segundo toque no hace nada. */
+  const revisando = ref(false);
+
+  async function revisarYGuardar(): Promise<void> {
+    const tanda = { edicion: estado.edicion.value, filas: estado.filas.value };
+    const general = await problemaDeCompletar(tanda, modulos.conBancos);
+    if (general) return void (errores.value = { general });
+    const ids = tanda.filas.map(({ id }) => id);
+    if (!(await enviar(() => completarPorGrupos(ids, tanda.edicion, alCompletar)))) return;
     avisos.exito(ids.length === 1 ? 'Se completó el DTE.' : `Se completaron ${ids.length} DTE.`);
     estado.cerrar();
   }
 
-  return {
-    ...estado,
-    errores,
-    enviando,
-    cantidad: computed(() => estado.filas.value.length),
-    guardar,
-  };
+  async function guardar(): Promise<void> {
+    if (revisando.value) return;
+    revisando.value = true;
+    await revisarYGuardar().finally(() => (revisando.value = false));
+  }
+
+  return { guardar, ocupado: computed(() => revisando.value || enviando.value) };
+}
+
+/** La ventana «Completar»: lo escogido se aplica a todas las filas marcadas, y lo vacío no toca nada. */
+export function usarCompletarFilas(alCompletar: (filas: DteRecibido[]) => void) {
+  const formulario = usarFormulario();
+  const { errores } = formulario;
+  const estado = usarEstadoDeCompletar(() => (errores.value = {}));
+  const { guardar, ocupado } = usarEnvioDeCompletar({ estado, formulario, alCompletar });
+
+  return { ...estado, errores, enviando: ocupado, cantidad: computed(() => estado.filas.value.length), guardar };
 }

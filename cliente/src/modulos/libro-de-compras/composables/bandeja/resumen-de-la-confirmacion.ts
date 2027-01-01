@@ -48,7 +48,10 @@ export function fraseDelResumen(resumen: ResumenDeLoRegistrable): {
   if (resumen.registrables === 0) {
     return {
       hayQueRegistrar: false,
-      texto: `Ninguno de los ${resumen.marcadas} marcados se puede registrar todavía.`,
+      texto:
+        resumen.marcadas === 1
+          ? 'El marcado no se puede registrar todavía.'
+          : `Ninguno de los ${resumen.marcadas} marcados se puede registrar todavía.`,
       desglose: '',
     };
   }

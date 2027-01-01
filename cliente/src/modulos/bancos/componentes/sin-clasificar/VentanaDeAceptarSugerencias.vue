@@ -40,7 +40,11 @@ const dinero = (grupo: GrupoDeLote): string =>
         </li>
       </ul>
       <p v-if="lote.sinSugerencia" class="text-sm text-amber-700 dark:text-amber-400" role="status">
-        {{ lote.sinSugerencia }} marcados no tienen concepto sugerido y no se incluyen: quedan pendientes.
+        {{
+          lote.sinSugerencia === 1
+            ? '1 marcado no tiene concepto sugerido y no se incluye: queda pendiente.'
+            : `${lote.sinSugerencia} marcados no tienen concepto sugerido y no se incluyen: quedan pendientes.`
+        }}
       </p>
       <p class="text-xs text-tierra-600 dark:text-tierra-300">
         Solo cambia el concepto (aunque el mes esté conciliado) y queda en la auditoría como sugerencia aceptada. «Sin

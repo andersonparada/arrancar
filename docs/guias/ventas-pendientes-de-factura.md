@@ -16,7 +16,7 @@
    el estado y el monto.
 
 Hace falta ver los reportes de ventas y ver las ventas de control. Quien no ve todas las cajas solo ve las ventas de las
-suyas, sin la comparación con Contabilidad ni las facturas del día.
+suyas, sin la comparación con Contabilidad ni las facturas del día. El reporte lo dice en sus avisos.
 
 Al revisar el mes para cerrarlo, Arrancar avisa si quedó algo y ofrece «Ir a “Ventas pendientes de factura”». El aviso
 no impide cerrar.

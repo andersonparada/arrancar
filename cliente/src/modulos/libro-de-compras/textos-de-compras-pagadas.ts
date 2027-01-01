@@ -1,4 +1,4 @@
-import type { FormaGuardada, SituacionDePago } from './servicios/pagos.api';
+import type { FormaGuardada, SentidoDelPago, SituacionDePago } from './servicios/pagos.api';
 
 /** Las palabras de «Compras ya pagadas», como las fijó el representante del usuario (LC-DP). */
 
@@ -111,6 +111,14 @@ export const ACCIONES_DEL_PAGO = {
   corregir: 'Corregir el pago',
   quitar: 'Quitar el pago',
 } as const;
+
+const DE_LA_DEVOLUCION = { corregir: 'Corregir la devolución', quitar: 'Quitar la devolución' } as const;
+
+/** El nombre de la acción: corregir y quitar dicen si es un pago o una devolución. */
+export const nombreDeLaAccion = (accion: keyof typeof ACCIONES_DEL_PAGO, sentido: SentidoDelPago): string =>
+  sentido === 'devolucion' && (accion === 'corregir' || accion === 'quitar')
+    ? DE_LA_DEVOLUCION[accion]
+    : ACCIONES_DEL_PAGO[accion];
 
 export const VENTANA_DE_COMPRAS_PAGADAS = {
   titulo: NOMBRE_DE_COMPRAS_PAGADAS,

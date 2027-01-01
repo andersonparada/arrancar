@@ -1,3 +1,4 @@
+import { contar } from '@/modulos/core/utilidades/contar';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type {
   ControlDePeriodos,
@@ -160,7 +161,10 @@ export function resumenDeDeclarar(periodo: PeriodoDelLibro, control: ControlDePe
       ? `Se registra una rectificación de ${nombre} con el libro de hoy y la diferencia contra la declaración anterior.`
       : `Se declara ${nombre} con el libro tal como está hoy.`,
   ];
-  if (rectifica && cambios > 0) lineas.push(`Cambian ${cambios} cifras desde la declaración anterior.`);
+  if (rectifica && cambios > 0)
+    lineas.push(
+      `${cambios === 1 ? 'Cambia' : 'Cambian'} ${contar(cambios, 'cifra', 'cifras')} desde la declaración anterior.`,
+    );
   lineas.push(
     control.encendido
       ? 'Queda bloqueado: no se podrán registrar, anular ni eliminar facturas de ese mes sin reabrirlo.'

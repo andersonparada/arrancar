@@ -89,14 +89,17 @@ export function avisoDeMovimientos(lista: { buscado: string; cantidad: number; h
   return buscado && !cantidad ? 'Ningún movimiento disponible coincide.' : null;
 }
 
-const NOTAS = { to: '/bancos/notas', permiso: 'bancos.notas.crear' };
-const CHEQUES = { to: '/bancos/cheques', permiso: 'bancos.cheques.emitir' };
+// Los dos permisos: sin el de ver no se entra a la pantalla, y sin el otro no se puede anotar en ella.
+const NOTAS = { to: '/bancos/notas', permisos: ['bancos.notas.ver', 'bancos.notas.crear'] };
+const CHEQUES = { to: '/bancos/cheques', permisos: ['bancos.cheques.ver', 'bancos.cheques.emitir'] };
 
-/** Dónde se anota el movimiento que falta, según lo que se busca: cada enlace pide el permiso de anotarlo. */
-export function dondeAnotar(devolucion: boolean) {
-  if (devolucion) return [{ ...NOTAS, texto: textos.anotarElCredito }];
-  return [
-    { ...NOTAS, texto: textos.anotarElDebito },
-    { ...CHEQUES, texto: textos.emitirElCheque },
-  ];
+/** Dónde se anota el movimiento que falta, según lo que se busca; solo a donde este usuario puede entrar y anotar. */
+export function dondeAnotar(devolucion: boolean, puede: (permiso: string) => boolean) {
+  const enlaces = devolucion
+    ? [{ ...NOTAS, texto: textos.anotarElCredito }]
+    : [
+        { ...NOTAS, texto: textos.anotarElDebito },
+        { ...CHEQUES, texto: textos.emitirElCheque },
+      ];
+  return enlaces.filter(({ permisos }) => permisos.every(puede));
 }
