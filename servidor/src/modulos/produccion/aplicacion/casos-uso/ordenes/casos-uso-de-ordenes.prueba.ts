@@ -96,7 +96,10 @@ describe('anular un lote', () => {
       Object.assign(new Error('La existencia quedaría negativa.'), { codigo: 'existencia_negativa' }),
     );
 
-    await expect(anular(doble.dependencias)).rejects.toMatchObject({ codigo: 'producto_ya_usado' });
+    await expect(anular(doble.dependencias)).rejects.toMatchObject({
+      codigo: 'producto_ya_usado',
+      message: expect.not.stringMatching(/ajuste|registre un faltante/i),
+    });
   });
 
   it('no anula dos veces', async () => {

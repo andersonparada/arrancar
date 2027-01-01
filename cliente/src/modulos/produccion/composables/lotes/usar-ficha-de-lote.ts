@@ -22,7 +22,7 @@ export function usarFichaDeLote(loteId: string) {
   const avisos = usarAvisos();
   const anulando = ref(false);
   const motivo = ref('');
-  /** Ya se usó algo de lo que salió: la ventana lo dice y ofrece anotar el ajuste. */
+  /** Ya se usó algo de lo que salió: la ventana lo dice y explica qué hacer. */
   const yaUsado = ref<string | null>(null);
 
   async function anular(): Promise<void> {

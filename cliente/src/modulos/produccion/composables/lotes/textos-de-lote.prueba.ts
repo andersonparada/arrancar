@@ -2,7 +2,14 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Lote } from '../../servicios/lotes.api';
 import { avisoDePendiente, detallesDeCostos } from './detalles-de-lote';
-import { diferenciaDe, fraseDeLoQueSalio, textoDeLoPerdido, textoDeUso, usosDe } from './textos-de-lote';
+import {
+  diferenciaDe,
+  fraseDeLoQueSalio,
+  textoDeLoPerdido,
+  textoDeUso,
+  usosDe,
+  QUE_HACER_CON_LOTE_YA_USADO,
+} from './textos-de-lote';
 
 const costos = {
   ...{ manoDeObra: '0.00', gastosIndirectos: '0.00', costoDeInsumos: '1340.00', costoTotal: '1340.00' },
@@ -67,5 +74,16 @@ describe('lo que salió del lote', () => {
   it('si se perdió todo no dice «salieron 0»', () => {
     expect(fraseDeLoQueSalio(lote)).toBe('no salió nada');
     expect(fraseDeLoQueSalio({ ...lote, cantidadProducida: '8' })).toContain('salieron 8.00 unidades');
+  });
+});
+
+describe('un lote mal anotado del que ya se usó algo', () => {
+  it('dice qué no hacer si anotó de más y de menos, sin mandar a un ajuste', () => {
+    const { deMas, deMenos, siguiente } = QUE_HACER_CON_LOTE_YA_USADO;
+
+    expect(deMas).toMatch(/de más.*no lo apunte como pérdida, robo ni accidente/);
+    expect(deMenos).toMatch(/de menos.*no anote otro lote/);
+    expect(siguiente).toContain('contador');
+    expect(`${deMas} ${deMenos} ${siguiente}`).not.toMatch(/ajuste/i);
   });
 });
