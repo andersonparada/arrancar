@@ -3,13 +3,15 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { fijarVariable } from './soporte/escenario-de-ajustes.js';
 import { armarHechosDeLotes } from './soporte/escenario-de-hechos-de-lotes.js';
+import { HOY } from './soporte/escenario-de-documentos.js';
 import { crearBodega, salida } from './soporte/escenario-de-kardex.js';
 import { comprar as comprarConFactura, costoAdicional } from './soporte/escenario-de-notas.js';
 import { anotar, anular, lote, usuarioConBodegas } from './soporte/escenario-de-lotes.js';
 import { prepararMermelada, type Mermelada } from './soporte/escenario-de-mermelada.js';
 import { articulo, comprar, crearReceta, publicarReceta, renglon } from './soporte/escenario-de-produccion.js';
 
-const PERIODO = 'desde=2026-01-01&hasta=2026-12-31';
+/** Hasta hoy: el cambio de costo que llega tarde se cuenta en la fecha en que se anota. */
+const PERIODO = `desde=2026-01-01&hasta=${HOY}`;
 
 const entorno = usarEntornoApi();
 let h: Awaited<ReturnType<typeof armarHechosDeLotes>>;
