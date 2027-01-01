@@ -7,6 +7,7 @@ import {
   saldoVacio,
   vencimientoDelLote,
   vencimientoPropuesto,
+  lotePropuesto,
 } from './edicion-de-saldo';
 import { saldoDePrueba } from './saldos-de-prueba.soporte';
 
@@ -92,5 +93,20 @@ describe('edición de un renglón de saldo inicial', () => {
     expect(ayudaDeTipo('suministros')).toMatch(/bienes de la empresa/);
     expect(ayudaDeTipo('mercaderia')).toBeNull();
     expect(ayudaDeTipo(null)).toBeNull();
+  });
+});
+
+describe('lotePropuesto', () => {
+  const articulo = { manejaLotes: true, tipoDeInventario: 'producto_terminado' };
+
+  it('propone «Cosecha anterior» para un producto propio por lotes, con Cultivos', () => {
+    expect(lotePropuesto(articulo, true)).toBe('Cosecha anterior');
+  });
+
+  it('no propone sin Cultivos, sin lotes, para lo comprado ni sin artículo', () => {
+    expect(lotePropuesto(articulo, false)).toBe('');
+    expect(lotePropuesto({ ...articulo, manejaLotes: false }, true)).toBe('');
+    expect(lotePropuesto({ ...articulo, tipoDeInventario: 'suministros' }, true)).toBe('');
+    expect(lotePropuesto(null, true)).toBe('');
   });
 });

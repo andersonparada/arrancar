@@ -34,7 +34,7 @@ describe('tipos de documento por código de la SAT', () => {
     const opciones = opcionesDeTipoSat();
     expect(opciones).toHaveLength(TIPOS_SAT.length + 1);
     expect(opciones.every((opcion) => Object.values(GRUPOS_DE_TIPOS_SAT).includes(opcion.grupo))).toBe(true);
-    expect(opciones.at(-1)).toMatchObject({ valor: CODIGO_DE_RECIBO, texto: 'Recibo (sin FEL)' });
+    expect(opciones.filter((opcion) => opcion.valor === CODIGO_DE_RECIBO)).toHaveLength(1);
   });
 
   it('los textos llevan el código y el nombre del encabezado de la factura', () => {
@@ -51,14 +51,15 @@ describe('tipos de documento por código de la SAT', () => {
     expect(familiaDelCodigo('RDON')).toBe('recibo');
     const opciones = opcionesDeTipoSat();
     expect(opciones.find((opcion) => opcion.valor === 'RECI')).toMatchObject({
-      texto: 'RECI — Recibo',
+      texto: 'RECI — Recibo electrónico (FEL), con autorización de la SAT',
       grupo: 'Recibos',
     });
     expect(opciones.find((opcion) => opcion.valor === 'RDON')).toMatchObject({
       texto: 'RDON — Recibo por donación',
       grupo: 'Recibos',
     });
-    expect(opciones.at(-1)).toMatchObject({ valor: CODIGO_DE_RECIBO, grupo: 'Recibos' });
+    const sinFel = opciones.find((opcion) => opcion.valor === CODIGO_DE_RECIBO);
+    expect(sinFel).toMatchObject({ texto: 'Recibo (sin FEL): de papel, sin autorización de la SAT', grupo: 'Recibos' });
   });
 
   it('solo RECI y RDON son recibos FEL; el recibo sin FEL, las facturas y lo desconocido no', () => {
@@ -101,11 +102,14 @@ describe('tipos de documento por código de la SAT', () => {
     });
   });
 
-  it('los derogados lo dicen y la factura especial ya se puede elegir', () => {
+  it('los derogados van al final, en «Ya no se usan», y la factura especial ya se puede elegir', () => {
     const opciones = opcionesDeTipoSat();
     const de = (codigo: string) => opciones.find((opcion) => opcion.valor === codigo);
-    expect(de('FAPE')?.texto).toContain('(régimen derogado, solo antes de julio de 2025)');
-    expect(de('FACA')?.texto).toContain('régimen derogado');
+    expect(de('FAPE')?.texto).toContain('(solo antes de julio de 2025)');
+    const grupos = opciones.map((opcion) => opcion.grupo);
+    const alFinal = grupos.slice(grupos.indexOf('Ya no se usan'));
+    expect(alFinal).toHaveLength(6);
+    expect(new Set(alFinal)).toEqual(new Set(['Ya no se usan']));
     expect(de('FESP')).toMatchObject({ texto: 'FESP — Factura especial' });
     expect(opciones.some((opcion) => opcion.deshabilitada)).toBe(false);
     expect(esFacturaEspecial('FESP')).toBe(true);

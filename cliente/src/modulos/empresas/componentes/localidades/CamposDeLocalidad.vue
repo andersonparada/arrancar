@@ -21,7 +21,13 @@ const ayudaDelDepartamento = usarSesion().moduloActivo('planilla')
 
 <template>
   <div class="space-y-4">
-    <CampoTexto v-model="edicion.codigo" etiqueta="Código interno" requerido :error="errores.codigo" />
+    <CampoTexto
+      v-model="edicion.codigo"
+      etiqueta="Código interno"
+      requerido
+      ayuda="Para reconocerla en listas y reportes. No se repite."
+      :error="errores.codigo"
+    />
     <CampoTexto v-model="edicion.nombre" etiqueta="Nombre" requerido :error="errores.nombre" />
     <CampoSelector
       v-model="edicion.tipoId"

@@ -99,6 +99,7 @@ const esNota = computed(() => llevaFacturaAfectada(edicion.value.tipoDte));
         requerido
         :opciones="tipos"
         :error="errores.tipoDte"
+        texto-completo
       />
       <CampoSelector
         v-model="edicion.proveedorId"

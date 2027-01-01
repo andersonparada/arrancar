@@ -42,7 +42,7 @@ export const AYUDA_EMPRESAS = {
       {
         pregunta: '¿Dónde escribo el régimen de IVA y el de ISR?',
         respuesta:
-          'Al editar la empresa, en la sección «Datos fiscales del libro de compras», si su cuenta tiene activo ese módulo. Si no la ve, pida a soporte que lo active.',
+          'Al editar la empresa, en la sección «Datos para los impuestos», si su cuenta tiene activo ese módulo. Si no la ve, pida a soporte que lo active.',
       },
       {
         pregunta: '¿Cuándo está lista la empresa para registrar?',

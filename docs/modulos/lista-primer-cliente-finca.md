@@ -359,6 +359,7 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 |---|---|---|---|
 | QA-21-C | Hecho (2027-01-01) | **13:** los conceptos de Bancos se crean al preguntar por las llaves de enlace. **2:** nunca se supone cero: el mes anterior sin declarar se avisa, con lo anotado a favor, y el primer mes también pregunta. **1:** no se impide; se confirma antes de registrar (Libro de ventas, «Venta con factura» y «Registrar su factura») y el documento guarda dónde quedó la partida (`libro-de-ventas` 0016), que la ficha del libro dice siempre. **4:** la categoría no propone tipo. **3:** el recibo se recibe en bodega. **17:** el parto basta para proponer la categoría. **18:** se compara el total del documento, con IVA, contra el precio de la venta; se confirma y la ficha dice cuál es. **5:** Oficina suma `cuentas-por-cobrar.regularizaciones.crear` en la guía (107 y 114 permisos). **12 y 20:** con el mes cerrado se nombra el mes en lugar del año. **6, 8, 19, 22, 23 y 10 (parte):** textos; la muerte sin respaldo da un solo aviso, sin citar la ley (va en el reporte del contador) | Ver abajo |
 | QA-21-D | Hecho (2027-01-01) | **`seguridad`:** Oficina puede tener `regularizaciones.crear` (sin `.anular` ni anular documentos del Libro); el aviso de contraseña vuelve a decir cuándo se marcó y que alguien ya entró, y el del fin del alta dice qué hacer. **`experto-ganadero`:** un aborto no propone categoría (ni por edad); anular el parto advierte que la categoría no cambia sola; si la fecha no sirve para cambiarla se dice que el parto sí quedó. **Contador:** el aviso del año solo sin Contabilidad, sin su fecha de inicio o con la factura anterior a ella; los impuestos según el régimen (también exento de IVA); crédito fiscal y retenciones por separado; «acta notarial». La liga de ganado compara la moneda, la ficha de la venta dice el mes cerrado y van los puntos bajos de texto, código muerto y TSDoc. Sin migraciones ni permisos nuevos | Ver abajo |
+| QA-21-E | Hecho (2027-01-01) | **9:** en el tipo de documento de compra, cada recibo dice qué es (con FEL o de papel), lo derogado va al final en «Ya no se usan» y el recibo pide «Total del recibo». **10:** la localidad nueva propone `L-01`, `L-02`… y el ciclo, cultivo y año (`MAIZ-2027`); se pueden cambiar y, si otra persona tomó el propuesto, se guarda con el siguiente y se avisa (lo escrito a mano no se toca). El saldo inicial propone el lote «Cosecha anterior» solo con Cultivos y en un producto terminado por lotes; el título es «Datos para los impuestos»; las notas del contrato van plegadas en «Para su contador», la permuta solo si la renta es en especie y la renta contingente solo si es un porcentaje. **Ganadero, opción (b):** el parto del día del alta corrige la categoría del alta sin abrir otra. Sin migraciones ni permisos nuevos | Ver abajo |
 
 **Pendiente de QA-21-C**
 
@@ -374,9 +375,16 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 **Pendiente de QA-21-D**
 
 - Reemplaza, de lo pendiente de QA-21-C: las confirmaciones de `contador-guatemala`, `seguridad` y `experto-ganadero`, los puntos 12 y 20 y la nota en la ficha de la venta.
-- Cambiar la categoría el mismo día en que empezó la actual (parto del día del alta) sigue pidiendo una fecha posterior: la opción (b) del ganadero, corregirla sin abrir otra, queda para después.
+- La opción (b) del ganadero (parto del día del alta) quedó hecha en QA-21-E.
 - Una factura escrita a mano al ligarla (18) sigue avisando solo en la ficha.
 - Puntos bajos que no son de texto y quedan: `visibilitychange` en el movimiento del banco, la consulta de existencia de la venta en los tipos de factura, las pruebas de singulares y el recorrido a 390 px, y la fecha de presentación de la cuota de C en la demo.
+- Los cambios de pantalla no se vieron en un navegador.
+
+**Pendiente de QA-21-E**
+
+- Con esto quedan hechos los puntos 9 y 10 de lo de «después». Faltan 7, 11 («Pagar de contado»), 12 («Hechos sin partida») y 14, 15, 16 y 21.
+- El ciclo nuevo que sale de dividir otro («Código del ciclo nuevo») y el código de la plantación no se proponen.
+- La lista de localidades o de ciclos puede no traer las que el operador no ve: la propuesta se corrige al guardar.
 - Los cambios de pantalla no se vieron en un navegador.
 
 ## Diez preguntas para el papá

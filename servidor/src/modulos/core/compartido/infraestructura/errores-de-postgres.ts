@@ -147,6 +147,7 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
 const CAMPOS_POR_RESTRICCION: Readonly<Record<string, string>> = {
   documentos_numero_por_proveedor_unico: 'numero',
   activos_codigo_unico: 'codigo',
+  localidades_codigo_unico: 'codigo',
   ...CAMPOS_DE_UNICOS_DE_CATALOGOS,
 };
 
