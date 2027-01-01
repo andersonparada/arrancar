@@ -26,8 +26,13 @@ const DESCRIPCIONES: Partial<Record<LineaPlanificada['rol'], string>> = {
 
 const CONTRA_EL_GASTO = 'Se salda contra el gasto o, si es de otro ejercicio, contra ajustes de ejercicios anteriores';
 
+const DINERO_DE_LA_COMPRA = 'Se salda contra la cuenta donde el contador dejó el dinero de ese pago';
+
 /** Contra qué salda el contador lo que no fue un gasto (CT-ORI-r). */
 const SE_SALDA_CONTRA: Partial<Record<LineaPlanificada['rol'], string>> = {
+  efectivo_de_compras_pagadas: DINERO_DE_LA_COMPRA,
+  banco_de_compras_pagadas: DINERO_DE_LA_COMPRA,
+  compras_pagadas_por_aclarar: DINERO_DE_LA_COMPRA,
   retiros_del_propietario:
     'Se salda contra Retiros del propietario o, si es de otro ejercicio, contra la cuenta de capital donde se cerró',
   cuentas_por_cobrar_a_empleados: 'Se salda contra Cuentas por cobrar a empleados, donde el contador dejó ese saldo',

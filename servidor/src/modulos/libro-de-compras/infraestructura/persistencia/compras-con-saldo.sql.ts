@@ -25,20 +25,31 @@ function movidos(corte: string | null): SQL {
      where p.documento_id = d.id and p.estado = 'vigente' ${hasta}`;
 }
 
+/**
+ * Si el documento (`alias`) cuenta: sin corte, el vigente; a un corte, también el que se anuló después de él, como en
+ * Cuentas por pagar (su partida es de otra fecha o se canceló y Contabilidad la explica).
+ */
+function cuentaAl(alias: 'd' | 'n', corte: string | null): SQL {
+  const vigente = sql.raw(`${alias}.estado = 'vigente'`);
+  if (corte === null) return vigente;
+  const anulado = sql.raw(`(${alias}.anulado_en at time zone 'America/Guatemala')::date`);
+  return sql`(${vigente} or ${anulado} > ${corte}::date)`;
+}
+
 /** Lo retenido y lo rebajado por notas de crédito vigentes. */
 function rebajas(corte: string | null): SQL {
   const hasta = corte === null ? sql`` : sql`and n.fecha_emision <= ${corte}::date`;
   return sql`
     select coalesce((select sum(r.monto) from libro_de_compras.retenciones r where r.documento_id = d.id), 0) as retenido,
            coalesce((select sum(n.total) from libro_de_compras.documentos n
-                      where n.documento_afectado_id = d.id and n.tipo = 'nota_de_credito' and n.estado = 'vigente' ${hasta}), 0) as notas`;
+                      where n.documento_afectado_id = d.id and n.tipo = 'nota_de_credito' and ${cuentaAl('n', corte)} ${hasta}), 0) as notas`;
 }
 
 /**
  * `compras(id, …, saldo)`: cada documento del destino propio que genera deuda (no las notas de crédito ni la factura que
  * respalda recibos). Saldo = neto − notas de crédito − (entregado − retención absorbida) + devoluciones; anulado, el neto
  * y las notas cuentan cero y no se resta la pérdida (LC-DP, ajuste 3 del contador). Positivo se debe; negativo, el
- * proveedor debe. Con corte, la factura emitida después entra solo por sus pagos hasta esa fecha (pagada antes de la
+ * proveedor debe. Con corte, lo anulado después de él todavía cuenta y la factura emitida después entra solo por sus pagos hasta esa fecha (pagada antes de la
  * factura). RLS limita a la empresa de la transacción.
  */
 export function comprasConSaldo(corte: string | null = null): SQL {
@@ -51,7 +62,7 @@ export function comprasConSaldo(corte: string | null = null): SQL {
            coalesce(m.tiene_pago, false) as tiene_pago, coalesce(m.por_aclarar, false) as por_aclarar,
            coalesce(m.sin_bancarizar, false) as sin_bancarizar, m.forma, m.fecha as fecha_de_pago, m.usuario_id,
            case when ${posterior} then m.devuelto - (m.entregado - m.absorbido)
-                when d.estado = 'anulado' then m.devuelto - m.entregado
+                when not ${cuentaAl('d', corte)} then m.devuelto - m.entregado
                 else d.total - x.retenido - x.notas - (m.entregado - m.absorbido) + m.devuelto end as saldo
       from libro_de_compras.documentos d
      cross join lateral (${rebajas(corte)}) x
