@@ -11,6 +11,7 @@ import {
   type SolicitudDePlanilla,
   type VistaDeMontos,
 } from '../../dto/planilla.dto.js';
+import type { PeriodosDesdeElInicio } from '../../periodos-desde-el-inicio.js';
 import type { PoliticasDeFiniquito } from '../../puertos/puertos-de-finiquito.js';
 import { grupoExistente, type DependenciasDePlanillas } from '../planillas/dependencias-de-planillas.js';
 
@@ -19,6 +20,7 @@ export type PlanillaDeFiniquitoCreada = PlanillaDto;
 
 export interface DependenciasDeCrearFiniquito extends DependenciasDePlanillas {
   politicasDeFiniquito: PoliticasDeFiniquito;
+  desdeElInicio: Pick<PeriodosDesdeElInicio, 'exigir'>;
 }
 
 /** Los datos de un finiquito: el rango son las fechas de fin; la fecha de pago y de devengo salen del último día del rango. */
@@ -44,6 +46,7 @@ export class CrearPlanillaDeFiniquito {
    * dentro del rango (hasta 31 días). Todavía no tiene recibos: calcular los crea, uno por relación (§23.4.2).
    * @throws FiniquitoDeshabilitado si la empresa liquida fuera de Arrancar.
    * @throws RecursoNoEncontrado si el grupo no existe o el usuario no lo ve.
+   * @throws PeriodoAnteriorAlInicio si el rango termina antes del inicio de la empresa.
    * @throws GrupoDePagoInactivo o PlanillaInvalida si las fechas o el grupo no sirven.
    */
   ejecutar(
@@ -57,6 +60,7 @@ export class CrearPlanillaDeFiniquito {
       const grupo = (await grupoExistente(grupos, solicitud.grupoDePagoId)).instantanea();
       if (!grupo.activo) throw new GrupoDePagoInactivo();
       const datos = datosDeFiniquito(solicitud, grupo.localidadId);
+      await this.dependencias.desdeElInicio.exigir(operador, datos);
       const { numero, anio } = await correlativos.siguiente('planilla.planillas', datos.hasta);
       const planilla = Planilla.crear(Identificador.desde(operador.empresaId), {
         datos,

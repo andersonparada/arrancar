@@ -71,6 +71,20 @@ export const ALTAS_QUE_SE_ANULAN: readonly AltaQueSeAnula[] = [
     anulacion: 'planilla.reasignacion_de_retencion_quitada',
     llave: 'autorizacionId',
   },
+  // Planilla (CT-ORI-p): lo registrado tarde y anulado no deja nada en las cuentas del contador; se deshacen las dos.
+  ...[
+    ['planilla.planilla_aprobada', 'planilla.planilla_anulada', 'planillaId'],
+    ['planilla.pago_registrado', 'planilla.pago_anulado', 'pagoId'],
+    ['planilla.retiro_abierto', 'planilla.retiro_anulado', 'retiroId'],
+    ['planilla.anticipo_pagado', 'planilla.anticipo_anulado', 'descuentoId'],
+    ['planilla.abono_registrado', 'planilla.abono_anulado', 'movimientoDeDescuentoId'],
+    ['planilla.reintegro_registrado', 'planilla.reintegro_anulado', 'movimientoDeDescuentoId'],
+    ['planilla.deuda_registrada', 'planilla.deuda_anulada', 'descuentoId'],
+    ['planilla.declaracion_pagada', 'planilla.pago_de_declaracion_anulado', 'declaracionId'],
+    ['planilla.ajuste_minimo_registrado', 'planilla.ajuste_minimo_anulado', 'declaracionId'],
+    ['planilla.isr_retenido_pagado', 'planilla.pago_de_isr_anulado', 'pagoId'],
+    ['planilla.retencion_pagada', 'planilla.pago_de_retencion_anulado', 'pagoId'],
+  ].map(([alta, anulacion, llave]) => ({ alta: alta!, anulacion: anulacion!, llave: llave! })),
   // Caja chica y el anticipo cuentan hasta el inverso de Bancos; sin él olvidan el registro en todos los cortes.
   {
     alta: 'caja-chica.fondo_abierto',

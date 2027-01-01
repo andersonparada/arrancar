@@ -1674,6 +1674,13 @@
       "when": 1798769543816,
       "tag": "0238_plcome_complemento_de_vacaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1798774411698,
+      "tag": "0239_ct_ori_p_planillas_anteriores_al_inicio",
+      "breakpoints": true
     }
   ]
 }

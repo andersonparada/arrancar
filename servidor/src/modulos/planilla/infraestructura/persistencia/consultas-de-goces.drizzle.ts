@@ -1,4 +1,5 @@
 import { and, asc, between, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type {
@@ -16,7 +17,9 @@ import type { PagoDeVacaciones } from '../../dominio/datos-de-novedad.js';
 import { sumarDias, type Periodo } from '../../dominio/periodos-de-planilla.js';
 import type { SalarioDeLaCondicion } from '../../dominio/vacaciones/reglas-del-goce.js';
 import { bloquearPersonas } from './bloquear-personas.js';
+import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { novedades } from './novedades.tablas.js';
+import { recibos } from './recibos.tablas.js';
 import { salariosDeLasCondiciones } from './salarios-de-la-condicion.drizzle.js';
 import { lista, type Fila } from './pendientes-para-finiquito.js';
 
@@ -151,6 +154,15 @@ export class ConsultasDeGocesDrizzle
       ultimoDia: sumarDias(fecha, Number(dias) - 1),
       pago: 'con_su_sueldo',
     }));
+  }
+
+  async complementosMedidosEn(planillaId: string): Promise<Map<string, number>> {
+    const filas = await transaccionEnCurso()
+      .select({ novedadId: lineasDeRecibo.novedadId, base: lineasDeRecibo.base, monto: lineasDeRecibo.monto })
+      .from(lineasDeRecibo)
+      .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
+      .where(and(eq(recibos.planillaId, planillaId), eq(lineasDeRecibo.naturaleza, 'vacaciones_gozadas')));
+    return new Map(filas.map(({ novedadId, base, monto }) => [String(novedadId), aCentavos(base ?? monto)]));
   }
 
   async contarPorPagar({ planillaId, grupoDePagoId, desde, hasta }: PlanillaParaLeer): Promise<number> {

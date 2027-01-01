@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { despuesDeArmar } from './momento-de-la-apertura.js';
+import { despuesDeArmar, registradoTarde } from './momento-de-la-apertura.js';
 
 const armada = new Date('2027-01-20T10:00:00Z');
 const antes = new Date('2027-01-20T09:59:00Z');
@@ -16,5 +16,30 @@ describe('si algo pasó después de armar la apertura', () => {
     const rearmada = { aperturaArmadaEn: new Date('2027-02-01T10:00:00Z') };
     expect(despuesDeArmar({ ocurridoEn: antes, aperturaVista: armada }, rearmada)).toBe(false);
     expect(despuesDeArmar({ ocurridoEn: armada }, { aperturaArmadaEn: null })).toBe(false);
+  });
+});
+
+describe('lo registrado tarde y anulado (CT-ORI-p)', () => {
+  const en = (dia: string) => new Date(`2027-${dia}T10:00:00Z`);
+  const vigente = (...armados: Date[]) => ({ aperturaArmadaEn: armados.at(-1)!, armadosDeLaApertura: armados });
+  const anulacion = (dia: string) => ({ ocurridoEn: en(dia) });
+
+  it('lo es si su partida seguía viva al anular el documento y un armado la anuló después', () => {
+    expect(registradoTarde(en('03-01'), anulacion('02-15'), vigente(en('01-01'), en('03-02')))).toBe(true);
+  });
+
+  it('lo es si se anuló con la carga reabierta, sin ningún armado desde que se anuló su partida', () => {
+    expect(registradoTarde(en('02-01'), anulacion('02-02'), vigente(en('01-01'), en('02-03')))).toBe(true);
+  });
+
+  it('no lo es si entre las dos anulaciones se armó: el contador ya la puso en la suya', () => {
+    const armados = vigente(en('01-01'), en('02-02'), en('02-05'));
+
+    expect(registradoTarde(en('02-01'), anulacion('02-04'), armados)).toBe(false);
+  });
+
+  it('ni si se anula después del armado vigente, ni si su partida nunca se anuló', () => {
+    expect(registradoTarde(en('02-01'), anulacion('02-04'), vigente(en('01-01'), en('02-02')))).toBe(false);
+    expect(registradoTarde(null, anulacion('02-02'), vigente(en('03-01')))).toBe(false);
   });
 });

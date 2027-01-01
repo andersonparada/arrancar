@@ -271,6 +271,17 @@ describe('cambio de la fecha de inicio de la empresa', () => {
     expect(registros.corteReubicado).toBe('2026-04-09');
   });
 
+  it('rechaza la fecha que deja planillas aprobadas antes y no mueve el corte', async () => {
+    registros.anteriores = { cantidad: 2, primera: '2026-01-15' };
+
+    await expect(
+      casos.validarFecha.ejecutar(operador, { empresaId: operador.empresaId, fechaDeInicio: '2026-04-01' }),
+    ).rejects.toThrow(
+      'Hay 2 planillas aprobadas que terminan antes del 01/04/2026; la más antigua llega hasta el 15/01/2026',
+    );
+    expect(registros.corteReubicado).toBeNull();
+  });
+
   it('con una fecha válida pone el corte nuevo', async () => {
     await casos.crear.ejecutar(operador, solicitud());
 

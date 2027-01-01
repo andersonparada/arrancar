@@ -6,6 +6,7 @@ import {
   candidatasDelBancoAlReabrir,
 } from '../../../dominio/hechos/recogida-de-lo-registrado.js';
 import { candidatasDeLaCompra } from '../../../dominio/hechos/reglas/libro-de-compras-recogida.js';
+import { candidatasDePlanilla } from '../../../dominio/hechos/reglas/planilla-recogida.js';
 import type { Contraria, PorAnular } from './asentador-de-contraria.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { LineasEnLaPuente } from './lineas-en-la-puente.js';
@@ -48,6 +49,19 @@ const ALTAS_DE_CADA_ANULACION: Record<string, readonly string[]> = {
   'inventarios.deterioro_anulado': ['inventarios.deterioro_registrado', 'inventarios.deterioro_revertido'],
   'produccion.orden_anulada': ['produccion.orden_terminada', 'produccion.insumos_recalculados'],
   'produccion.actualizacion_anulada': ['produccion.costos_actualizados'],
+  // La condonación no está: nunca tuvo partida.
+  'planilla.planilla_anulada': ['planilla.planilla_aprobada'],
+  'planilla.pago_anulado': ['planilla.pago_registrado'],
+  'planilla.retiro_anulado': ['planilla.retiro_abierto'],
+  'planilla.anticipo_anulado': ['planilla.anticipo_pagado'],
+  'planilla.abono_anulado': ['planilla.abono_registrado'],
+  'planilla.reintegro_anulado': ['planilla.reintegro_registrado'],
+  'planilla.deuda_anulada': ['planilla.deuda_registrada'],
+  'planilla.pago_de_declaracion_anulado': ['planilla.declaracion_pagada'],
+  'planilla.ajuste_minimo_anulado': ['planilla.ajuste_minimo_registrado'],
+  'planilla.pago_de_isr_anulado': ['planilla.isr_retenido_pagado'],
+  'planilla.pago_de_retencion_anulado': ['planilla.retencion_pagada'],
+  'planilla.reasignacion_de_retencion_quitada': ['planilla.retencion_reasignada'],
 };
 
 const ALTA_DE_LA_COMPRA = 'libro-de-compras.documento_registrado';
@@ -65,6 +79,7 @@ export class ContrariasDeLoRecogido {
     if (nombre === 'libro-de-compras.documento_anulado' && recogido.evento.nombre === ALTA_DE_LA_COMPRA)
       return this.deLaCompra(anulando, recogido);
     if (!ALTAS_DE_CADA_ANULACION[nombre]?.includes(recogido.evento.nombre)) return null;
+    if (nombre.startsWith('planilla.')) return deLaPlanilla(anulando, recogido);
     // Reabierta antes de armar, la apertura no trae la liquidación: solo el movimiento del banco (CT-ORI-r2b).
     const soloElBanco = nombre === REAPERTURA_DE_ANTICIPO && !despuesDeArmar(anulando.evento, anulando.contexto);
     return soloElBanco ? delBancoAlReabrir(anulando, recogido) : deLoRegistrado(anulando, recogido);
@@ -82,6 +97,22 @@ export class ContrariasDeLoRecogido {
       },
     };
   }
+}
+
+function deLaPlanilla(
+  { evento, contexto, cancelacion }: Omit<PorAnular, 'fecha' | 'porRevisar'>,
+  recogido: Recogido,
+): Contraria {
+  const anulacion = {
+    evento,
+    despuesDeArmar: despuesDeArmar(evento, contexto),
+    registradoTarde: recogido.registradoTarde ?? false,
+  };
+  return {
+    glosa: `${cancelacion.motivo}; la apertura ya lo incluía: ${recogido.partidas[0]!.glosa}`,
+    destino: 'planilla',
+    candidatas: () => Promise.resolve(candidatasDePlanilla(recogido.partidas, anulacion)),
+  };
 }
 
 function deLoRegistrado(

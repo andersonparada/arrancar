@@ -9390,3 +9390,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Migraciones Inventarios `0046` a `0049` y Contabilidad `0050`; permisos `inventarios.mermas.ver/.crear/.anular`. Antes
   de venderlo a una carnicería del régimen general falta comparar el art. 14 del reglamento del ISR en la SAT. Detalle y
   pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.4.
+- **2026-12-31, CT-ORI-p: Planilla y lo que recogió la apertura.** Planilla rechaza lo terminado antes del inicio de la
+  empresa (al crear, al aprobar y al mover la fecha); al aprobar pide recalcular si el complemento de vacaciones cambió; y
+  anular planillas, pagos, abonos, deudas, declaraciones y lo demás que la apertura traía asienta su contraria. Migración
+  de Planilla `0239`. Antes de unir: revisar la demo y que el contador relea A-1 y A-2. Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-p hecho».

@@ -10,6 +10,7 @@ import {
 import type { GrupoDePago } from '../../../dominio/grupo-de-pago.js';
 import type { FechaDePagoDeVacaciones } from '../../fecha-de-pago-de-vacaciones.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
+import type { PeriodosDesdeElInicio } from '../../periodos-desde-el-inicio.js';
 import { Planilla } from '../../../dominio/planilla.js';
 import {
   proyectarMontosDePlanilla,
@@ -50,6 +51,7 @@ function datosDeVacaciones(
 
 export type DependenciasDeCrearPlanilla = DependenciasDePlanillas & {
   cargaInicial: CargaInicial;
+  desdeElInicio: Pick<PeriodosDesdeElInicio, 'exigir'>;
   pagoDeVacaciones: Pick<FechaDePagoDeVacaciones, 'proponer'>;
 };
 
@@ -61,6 +63,7 @@ export class CrearPlanilla {
    * inicio de la empresa), o una de vacaciones para los goces que empiezan en un rango del mismo mes, con su número
    * correlativo por empresa y año. Todavía no tiene recibos: el cálculo los crea.
    * @throws RecursoNoEncontrado si el grupo no existe o el usuario no lo ve.
+   * @throws PeriodoAnteriorAlInicio si el período terminó antes del inicio de la empresa.
    * @throws GrupoDePagoInactivo, PeriodoFueraDelGrupo, PlanillaInvalida o PlanillaYaExiste si no cumple las reglas.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDePlanilla, vista: VistaDeMontos): Promise<PlanillaDto> {
@@ -69,6 +72,7 @@ export class CrearPlanilla {
       const grupo = (await grupoExistente(grupos, solicitud.grupoDePagoId)).instantanea();
       if (!grupo.activo) throw new GrupoDePagoInactivo();
       const datos = await this.datos(operador, grupo, solicitud);
+      await this.dependencias.desdeElInicio.exigir(operador, datos);
       const planilla = Planilla.crear(Identificador.desde(operador.empresaId), {
         datos,
         numeracion: await this.numerar(datos.hasta),

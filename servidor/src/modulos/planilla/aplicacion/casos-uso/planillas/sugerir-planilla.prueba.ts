@@ -25,6 +25,7 @@ const dependencias = () => ({
   consultas: planillas,
   grupos,
   pagoDeVacaciones: { proponer: async () => '2026-01-02' },
+  desdeElInicio: { exigir: async () => {} },
   cargaInicial: { obtener: async () => ({ fechaDeInicio: '2026-02-02', cerrada: false }) },
 });
 

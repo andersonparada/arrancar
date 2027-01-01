@@ -25,6 +25,7 @@ function aEntidad(fila: Fila): InicioContable {
     iniciadaEn: fila.iniciadaEn,
     iniciadaPor: fila.iniciadaPor,
     modulosDeLaApertura: fila.modulosDeLaApertura,
+    armadasEn: fila.armadasEn,
   });
 }
 

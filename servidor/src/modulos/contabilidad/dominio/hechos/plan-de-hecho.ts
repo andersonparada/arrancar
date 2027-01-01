@@ -199,6 +199,8 @@ export interface ContextoDeReglas {
    * ese momento no lo tenían, así que se contabiliza con fecha = inicio (§3.6); lo registrado antes lo recogió la apertura.
    */
   aperturaArmadaEn: Date | null;
+  /** Todas las veces que se armó, también las que ya se cancelaron. */
+  armadosDeLaApertura?: readonly Date[];
   /** Los ejercicios cuyo período 13 está cerrado o es definitivo. */
   ejerciciosCerrados: ReadonlySet<number>;
   /** CT-P15: cómo se contabiliza la comisión del banco que trae factura FEL (variable de empresa). */

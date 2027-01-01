@@ -25,6 +25,11 @@ export const inicios = esquemaContabilidad.table(
     iniciadaPor: uuid(),
     /** Las claves de los módulos que respondieron al armar: solo su saldo está en la apertura (CT-ORI-h). */
     modulosDeLaApertura: text().array(),
+    /** Cada armado, también los cancelados: dice si el contador alcanzó a pasar a su partida lo registrado tarde. */
+    armadasEn: timestamp({ withTimezone: true })
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
     firmaRepresentante: text(),
     firmaContador: text(),
     registroDelContador: text(),

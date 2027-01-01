@@ -30,6 +30,8 @@ export interface ConstanciaDeApertura {
 }
 
 export interface PropiedadesDeInicio extends DatosDeInicio, ConstanciaDeApertura {
+  /** Cada vez que se armaron las aperturas; cancelarlas no lo borra. */
+  armadasEn: Date[];
   empresaId: Identificador<'Empresa'>;
 }
 
@@ -73,7 +75,7 @@ export class InicioContable {
 
   /** @throws InicioInvalido o MascaraInvalida si un dato no cumple. */
   static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeInicio): InicioContable {
-    return new InicioContable({ ...datosValidos(datos), empresaId, ...SIN_APERTURA });
+    return new InicioContable({ ...datosValidos(datos), empresaId, ...SIN_APERTURA, armadasEn: [] });
   }
 
   static reconstruir(propiedades: PropiedadesDeInicio): InicioContable {
@@ -88,7 +90,13 @@ export class InicioContable {
   /** Deja constancia de que las aperturas de los módulos ya están armadas. */
   marcarIniciada(constancia: { en: Date; por: string; modulos: readonly string[] }): void {
     const { en, por, modulos } = constancia;
-    this.propiedades = { ...this.propiedades, iniciadaEn: en, iniciadaPor: por, modulosDeLaApertura: [...modulos] };
+    this.propiedades = {
+      ...this.propiedades,
+      iniciadaEn: en,
+      iniciadaPor: por,
+      modulosDeLaApertura: [...modulos],
+      armadasEn: [...this.propiedades.armadasEn, en],
+    };
   }
 
   /** Las aperturas se cancelaron (se reabrió la carga o cambió el inicio): quedan por armar otra vez. */
@@ -103,6 +111,11 @@ export class InicioContable {
   /** Cuándo se armaron las aperturas; `null` si están por armar. */
   get armadaEn(): Date | null {
     return this.propiedades.iniciadaEn;
+  }
+
+  /** Todas las veces que se armaron, también las canceladas después. */
+  get armados(): readonly Date[] {
+    return this.propiedades.armadasEn;
   }
 
   /** Los módulos que respondieron al armar; vacío sin apertura armada. */

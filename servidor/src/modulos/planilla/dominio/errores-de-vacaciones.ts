@@ -50,6 +50,18 @@ export class ComplementoSinSueldoPagado extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El sueldo de esos días o el promedio cambiaron después de calcular: el recibo trae un complemento que ya no es. */
+export class ComplementoPorRecalcular extends ReglaDeNegocioInfringida {
+  readonly codigo = 'complemento_por_recalcular';
+
+  constructor(persona: string) {
+    super(
+      `El complemento de las vacaciones de ${persona} cambió desde que se calculó la planilla: vuelva a calcularla ` +
+        'antes de aprobar.',
+    );
+  }
+}
+
 /** La ordinaria ya calculada pagó o midió esos días sin saber del goce. */
 export class GoceEnOrdinariaCalculada extends ReglaDeNegocioInfringida {
   readonly codigo = 'goce_en_ordinaria_calculada';

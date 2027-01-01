@@ -26,6 +26,10 @@ const DE_UN_MODULO: Partial<Record<RolDeCuenta, string>> = {
   costos_agricolas_por_distribuir: 'cultivos',
   clientes: 'cuentas-por-cobrar',
   anticipos_de_clientes: 'cuentas-por-cobrar',
+  provision_aguinaldo: 'planilla',
+  provision_bono_14: 'planilla',
+  provision_vacaciones: 'planilla',
+  provision_indemnizacion: 'planilla',
 };
 
 const DEL_CONTADOR: readonly RolDeCuenta[] = ['iva_credito_fiscal', 'iva_por_rectificar'];
@@ -36,10 +40,6 @@ const DE_UN_PASO_PENDIENTE: readonly RolDeCuenta[] = [
   'activo_fijo',
   'depreciacion_acumulada',
   'construcciones_en_curso',
-  'provision_aguinaldo',
-  'provision_bono_14',
-  'provision_vacaciones',
-  'provision_indemnizacion',
 ];
 
 /** Lo que ningún módulo informa en la apertura: su línea va a la transitoria. */

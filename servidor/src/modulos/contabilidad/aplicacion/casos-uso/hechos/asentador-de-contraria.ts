@@ -116,7 +116,10 @@ export class AsentadorDeContraria {
   private async lineas(anulando: PorAnular, { candidatas, destino, neta }: Contraria): Promise<LineaPlanificada[]> {
     const inicio = await this.dependencias.inicios.obtener();
     const informado: LoQueSeInformo = { modulos: inicio?.modulosDeLaApertura ?? new Set<string>(), destino };
-    const contraria = partidaContraria(await candidatas(), informado);
+    const todas = await candidatas();
+    // Sin candidatas no hay nada que quitar (lo de Planilla registrado tarde y sin banco).
+    if (todas.length === 0) return [];
+    const contraria = partidaContraria(todas, informado);
     if (contraria.tipo === 'por_revisar') throw anulando.porRevisar();
     return neta ? netasPorCuenta(contraria.lineas) : contraria.lineas;
   }

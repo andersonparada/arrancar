@@ -25,6 +25,8 @@ export interface CandidataDeContraria {
   linea: LineaPlanificada;
   /** La apertura no la trajo ahí aunque su módulo haya informado. */
   fueraDeSuCuenta?: boolean;
+  /** El contador la puso en su cuenta en la apertura, aunque ningún módulo informe ese rol. */
+  enSuCuenta?: boolean;
   /** Cómo va a la transitoria: el concepto (con el origen y el monto, la llave para compensar) y qué dice. */
   porRegularizar: { concepto: string; descripcion: string; sinInformar?: string };
 }
@@ -43,7 +45,9 @@ interface Resuelta {
 }
 
 /** @throws RolSinClaseEnLaApertura si el rol no dice quién lo informa. */
-function vaASuCuenta({ linea, fueraDeSuCuenta }: CandidataDeContraria, informado: LoQueSeInformo): boolean {
+function vaASuCuenta(candidata: CandidataDeContraria, informado: LoQueSeInformo): boolean {
+  const { linea, fueraDeSuCuenta, enSuCuenta } = candidata;
+  if (enSuCuenta) return true;
   const informante = informanteDe(linea.rol);
   if (fueraDeSuCuenta || informante.tipo === 'nadie' || informante.tipo === 'paso_pendiente') return false;
   if (informante.tipo === 'contador') return true;

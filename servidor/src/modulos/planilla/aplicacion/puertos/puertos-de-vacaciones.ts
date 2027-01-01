@@ -61,6 +61,8 @@ export interface ConsultasDeGocesDelCalculo {
   porCompletar(planillaId: string, trabajadorIds: readonly string[]): Promise<GoceRegistrado[]>;
   /** Los goces «con su sueldo» cuyo complemento tomó esta planilla. */
   completadosEn(planillaId: string): Promise<GoceRegistrado[]>;
+  /** Lo que se midió, en centavos, del complemento de cada goce que lleva esta planilla, por su novedad. */
+  complementosMedidosEn(planillaId: string): Promise<Map<string, number>>;
   /**
    * Los goces que la planilla de vacaciones mira: los de su grupo que empiezan en su rango y nadie más tomó. Los que se
    * pagan en planilla y los «con su sueldo», que solo dan recibo si les falta complemento.
