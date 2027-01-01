@@ -6,7 +6,7 @@ export type Tono = 'rojo' | 'trigo' | 'campo' | 'tierra';
 
 /** Rendir mucho más no es buena noticia hasta revisarlo: va de aviso, ni verde ni rojo. */
 const TONOS: Record<string, Tono> = { menos: 'rojo', perdido: 'rojo', un_poco_menos: 'trigo', mucho_mas: 'trigo' };
-export const AVISO_DE_MAS = 'Revise los pesos o si el producto estaba bien escurrido.';
+export const AVISO_DE_MAS = 'Revise que lo que entró y lo que salió esté bien medido y anotado.';
 
 export const tonoDe = ({ semaforo }: FilaDeReporte): Tono =>
   semaforo ? (TONOS[String(semaforo)] ?? 'campo') : 'tierra';

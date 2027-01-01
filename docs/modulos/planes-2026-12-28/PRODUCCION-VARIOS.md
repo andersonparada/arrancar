@@ -787,7 +787,7 @@ Con el criterio del experto ganadero (`restos/PRO-8F.md`). Reemplaza, de §13.7,
 - **Decisión que el dueño puede cambiar (se tomó con la recomendación del experto):** la tolerancia **vacía** quiere decir «no me pregunte al anotar», no «todo está mal». El reporte juzga con la de fábrica y lo dice en una nota. En **0** se es estricto, después del piso.
 - **Cifras exactas**, como al anotar el lote: 92.04 contra 95 es «un poco menos» aunque se lea «3.0 puntos menos».
 - **Etiquetas:** «Rindió menos de lo normal», «Rindió un poco menos», «Lo normal», «Rindió más de lo normal» y «Se perdió todo». La diferencia va con palabras, también en «% aprovechado» y en Excel («usó 0.58 litros más por libra», «6.0 puntos menos»).
-- **Más de lo normal** fuera de la tolerancia: color de aviso y «Revise los pesos o si el producto estaba bien escurrido.»
+- **Más de lo normal** fuera de la tolerancia: color de aviso y «Revise que lo que entró y lo que salió esté bien medido y anotado.»
 - **Notas** con los nombres reales de los productos (los sobrantes en «% aprovechado»; el principal y los demás en lo que se mide por unidad).
 - **Tarjeta del lote:** «de eso, 20 libras dañadas». **Titular:** «1 de 4 lotes que se pueden comparar».
 - **De los restos:** sin veredicto dice por qué (la receta no lo dice, falta una conversión, se midió de otra forma o no salió el principal); la receta elegida sigue en el filtro sin lotes; totales de costo en el celular; la respuesta vieja de «Recibirla en la bodega» ya no gana.
@@ -795,7 +795,7 @@ Con el criterio del experto ganadero (`restos/PRO-8F.md`). Reemplaza, de §13.7,
 
 **Para después, solo anotado:** el % de los productos principales; avisar cuando lo normal de la receta ya no es ese; «24 de 30 lotes rindieron menos» junto al promedio.
 
-**Pendiente:** el texto de «más de lo normal» habla de «escurrido», que no calza en todo rubro; en papel la marca del resultado se parte en varias líneas.
+**Pendiente:** en papel la marca del resultado se parte en varias líneas.
 
 ### 14. Lo que falta responder
 

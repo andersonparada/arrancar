@@ -81,5 +81,7 @@ describe('el vistazo del rendimiento', () => {
     expect(resumen.titular).toBe('Ningún lote rindió menos de lo normal');
     expect(resumen.revisar[0]!.texto).toContain('Usó 0.50 litros menos por libra');
     expect(avisoDe(fila({ semaforo: 'mas' }))).toBeNull();
+    // Sirve a cualquier receta y rubro: no habla de la quesería.
+    expect(AVISO_DE_MAS).toBe('Revise que lo que entró y lo que salió esté bien medido y anotado.');
   });
 });

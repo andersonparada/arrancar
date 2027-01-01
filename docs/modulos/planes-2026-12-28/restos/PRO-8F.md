@@ -37,7 +37,7 @@
 1. Piso de «Lo normal»: en despiece («% aprovechado»), hasta 1 punto; en materia por unidad (queso), hasta 3 % de lo normal. Si la empresa puso una tolerancia menor que esos pisos, el piso baja a 1 punto o 1 %, nunca a cero. Los valores de fábrica (3 puntos y 10 %) no cambian.
 2. Tolerancia vacía: «no me pregunte al anotar», no «todo está mal». El reporte juzga con los de fábrica y pone la nota «Su empresa no fijó cuánta diferencia acepta; aquí se usó 3 puntos y 10 %». En 0 es una decisión expresa de ser estricto y se respeta, después del piso. El juicio usa las cifras exactas y no contradice a la ficha del lote. (Decidido con la recomendación del experto; el dueño puede cambiarlo.)
 3. Etiquetas: «Rindió menos de lo normal», «Rindió un poco menos», «Lo normal», «Rindió más de lo normal», «Se perdió todo». En queso la diferencia se dice con palabras: «usó 0.50 litros más por libra».
-4. «Rindió más de lo normal» por encima de la tolerancia: color de aviso y «Revise los pesos o si el producto estaba bien escurrido». Dentro de la tolerancia puede seguir en verde.
+4. «Rindió más de lo normal» por encima de la tolerancia: color de aviso y «Revise que lo que entró y lo que salió esté bien medido y anotado» (texto neutro, para cualquier rubro). Dentro de la tolerancia puede seguir en verde.
 5. Nota del despiece: «Cuenta todo lo que se pesó, también hueso y sebo. Para saber si salió más carne, vea lo que salió de cada lote». Lo que se mide por un principal: «Solo mide el queso; si sacó más crema, es normal que rinda menos queso», con los nombres reales.
 6. En la tarjeta del lote: «de eso, 20 libras dañadas», sin cambiar el cálculo.
 7. Titular: «1 de 4 lotes que se pueden comparar».
