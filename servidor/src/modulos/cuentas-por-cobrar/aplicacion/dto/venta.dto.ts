@@ -101,6 +101,8 @@ export interface LineaDeVentaDto {
   precioDeReferencia: string | null;
   /** El precio se pactó en la venta; el menor sin autorización no se muestra. */
   precioPactado: boolean;
+  /** Se pidió por monto: cantidad por precio no da justo el total. */
+  porMonto: boolean;
   descuento: string;
   total: string;
   claseFiscal: string;

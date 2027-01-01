@@ -30,7 +30,8 @@ const sinCero = (texto: string): boolean => Number(texto) > 0;
 function lineaDeDetalle(linea: Venta['lineas'][number], formato: FormatosDelComprobante): string {
   const importe = `${formato.cantidad(linea.cantidad)} x ${formato.monto(linea.precioUnitario)} = ${formato.monto(linea.total)}`;
   const descuento = sinCero(linea.descuento) ? ` (descuento ${formato.monto(linea.descuento)})` : '';
-  return `${linea.descripcion}: ${importe}${descuento}`;
+  const porMonto = linea.porMonto ? ' (vendido por monto)' : '';
+  return `${linea.descripcion}: ${importe}${porMonto}${descuento}`;
 }
 
 function lineaDePago(pago: Venta['pagos'][number], formato: FormatosDelComprobante): string {

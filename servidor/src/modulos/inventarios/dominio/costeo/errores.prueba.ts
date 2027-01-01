@@ -9,7 +9,7 @@ describe('la existencia que no alcanza', () => {
     });
 
     expect(error.message).toBe(
-      'No alcanza la existencia de «Leche»: el 31/12/2026 faltan 20.5 (Litro). Anote primero lo que entró o corrija ' +
+      'No alcanza la existencia de «Leche»: el 31/12/2026 faltan 20.5 litros. Anote primero lo que entró o corrija ' +
         'la cantidad.',
     );
     expect(error.detalles).toMatchObject({ articuloId: 'a1', faltante: '205000', fecha: '2026-12-31' });
