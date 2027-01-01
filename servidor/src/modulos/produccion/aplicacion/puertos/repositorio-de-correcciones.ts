@@ -58,6 +58,11 @@ export interface CorreccionGuardada {
   creadoPor: string;
   creadoEn: string;
   loteAnotadoPor: string;
+  recetaNombre: string;
+  pedidaPorNombre: string | null;
+  loteAnotadoPorNombre: string | null;
+  resueltaPorNombre: string | null;
+  resueltaEn: string | null;
   fechaDelLote: string;
   correccionesAnteriores: number;
   fechaDeAplicacion: string | null;

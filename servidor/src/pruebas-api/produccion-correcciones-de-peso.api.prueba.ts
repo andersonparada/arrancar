@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { armarHechosDeLotes } from './soporte/escenario-de-hechos-de-lotes.js';
+import { abrirConteo } from './soporte/escenario-de-conteos.js';
 import { salida } from './soporte/escenario-de-kardex.js';
 import { anotar, anular, usuarioConBodegas } from './soporte/escenario-de-lotes.js';
 import {
@@ -87,7 +88,14 @@ describe('corrección de peso de un lote', () => {
   });
 
   it('aprobada: los cortes quedan con las cifras del diseño, la venta se recalcula y la contabilidad cuadra', async () => {
-    const { huella } = await ficha(h.e.cuenta.propietario, id);
+    const vista = await ficha(h.e.cuenta.propietario, id);
+    const { huella } = vista;
+    expect(vista).toMatchObject({ boletaObligatoria: false, aprobacion: { propia: false, puede: true } });
+    expect(vista.recetaNombre).toBeTruthy();
+    expect(vista.pedidaPorNombre).toContain('Carlos');
+    expect(vista.renglones[0]).toMatchObject({ costoAnterior: COSTOS_ANTES.lomos, costoNuevo: COSTOS_DESPUES.lomos });
+    expect(vista.avisos).toContainEqual(expect.objectContaining({ codigo: 'baja_el_peso', confirma: 'errorDePeso' }));
+    expect(JSON.stringify(await ficha(cortador, id))).not.toMatch(/costo(Anterior|Nuevo)|huella/);
     const aprobada = await aprobar(h.e.cuenta.propietario, id, { huella });
     expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
     expect(aprobada.cuerpo).toMatchObject({ estado: 'aprobada', fechaDeAplicacion: '2026-12-28' });
@@ -120,7 +128,8 @@ describe('corrección de peso de un lote', () => {
     const propio = (await anotar(h.e.cuenta.propietario, loteDeVarios(h.e, d))).orden;
     await anotarSalida('5', '2026-12-29');
     const pedida = (await pedir(cortador, propio.id, { lomos: '40' })).cuerpo.id;
-    const { huella } = await ficha(h.e.cuenta.propietario, pedida);
+    const { huella, aprobacion } = await ficha(h.e.cuenta.propietario, pedida);
+    expect(aprobacion).toEqual({ propia: true, puede: false });
     const respuesta = await aprobar(h.e.cuenta.propietario, pedida, { huella });
     expect(respuesta.cuerpo.error.codigo).toContain('aprobar_lo_propio');
     const rechazada = await h.e.cuenta.propietario.post(`${CORRECCIONES}/${pedida}/rechazar`, { motivo: 'No' });
@@ -142,5 +151,16 @@ describe('corrección de peso de un lote', () => {
     expect((await pedir(cortador, otro.id, { lomos: '40' })).estado).toBe(201);
     const { cuerpo } = await h.e.cuenta.propietario.get('/api/inventarios/cierres/2026-01-01/revision');
     expect(JSON.stringify(cuerpo)).toContain('correcciones_de_peso_pendientes');
+  });
+
+  it('con un conteo abierto, la ficha dice por qué hoy no se aprueba y deja rechazarla', async () => {
+    const pendientes = (await h.e.cuenta.propietario.get(`${CORRECCIONES}?estado=pedida`)).cuerpo;
+    const abierto = await abrirConteo(h.e.cuenta.propietario, h.e.bodegaId, { fecha: '2026-12-29' });
+    expect(abierto.estado, JSON.stringify(abierto.cuerpo)).toBe(201);
+    const vista = await ficha(h.e.cuenta.propietario, pendientes[0].id);
+    expect(vista.impedimento).toBeTruthy();
+    expect(vista.huella).toBeUndefined();
+    const ruta = `${CORRECCIONES}/${pendientes[0].id}/rechazar`;
+    expect((await h.e.cuenta.propietario.post(ruta, { motivo: 'No' })).cuerpo.estado).toBe('rechazada');
   });
 });

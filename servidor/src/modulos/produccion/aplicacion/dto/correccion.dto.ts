@@ -1,5 +1,6 @@
 import {
   avisosVisibles,
+  CONFIRMACION_DE,
   type AvisoDeCorreccion,
   type ConfirmacionesDeCorreccion,
   type EstadoDeCorreccion,
@@ -40,10 +41,16 @@ export interface RenglonDeCorreccionDto {
   costoNuevo?: string | null;
 }
 
+/** `confirma` dice qué hay que marcar para aprobar, si el aviso pide algo. */
+export interface AvisoDeCorreccionDto extends AvisoDeCorreccion {
+  confirma?: keyof ConfirmacionesDeCorreccion;
+}
+
 export interface CorreccionDto {
   id: string;
   ordenId: string;
   ordenNumero: number;
+  recetaNombre: string;
   numero: number;
   estado: EstadoDeCorreccion;
   motivo: string;
@@ -52,6 +59,10 @@ export interface CorreccionDto {
   pedidaPor: string;
   pedidaEn: string;
   loteAnotadoPor: string;
+  pedidaPorNombre: string | null;
+  loteAnotadoPorNombre: string | null;
+  resueltaPorNombre: string | null;
+  resueltaEn: string | null;
   fechaDelLote: string;
   /** Las del mismo lote que se aplicaron antes de esta. */
   correccionesAnteriores: number;
@@ -61,11 +72,29 @@ export interface CorreccionDto {
   motivoDeResolucion: string | null;
   aprobadaPorElDueno: boolean;
   autoaprobada: boolean;
-  avisos: AvisoDeCorreccion[];
+  avisos: AvisoDeCorreccionDto[];
   renglones: RenglonDeCorreccionDto[];
   /** Solo en la ficha de una pendiente: se devuelve al aprobar. */
   huella?: string;
+  /** Solo en la ficha de una pendiente: sin boleta no se aprueba. */
+  boletaObligatoria?: boolean;
+  /** Solo en la ficha de una pendiente: si quien mira la pidió o anotó el lote, y si aun así puede aprobarla. */
+  aprobacion?: { propia: boolean; puede: boolean };
+  /** Solo en la ficha de una pendiente: lo que hoy no deja aprobarla, y cómo se arregla. */
+  impedimento?: string;
 }
+
+export const avisosConConfirmacion = (avisos: readonly AvisoDeCorreccion[]): AvisoDeCorreccionDto[] =>
+  avisos.map((aviso) => {
+    const confirma = CONFIRMACION_DE[aviso.codigo];
+    return confirma ? { ...aviso, confirma } : aviso;
+  });
+
+const deQuienes = (c: CorreccionGuardada) => ({
+  ...{ pedidaPor: c.creadoPor, pedidaPorNombre: c.pedidaPorNombre, pedidaEn: c.creadoEn },
+  ...{ loteAnotadoPor: c.loteAnotadoPor, loteAnotadoPorNombre: c.loteAnotadoPorNombre },
+  ...{ resueltaPorNombre: c.resueltaPorNombre, resueltaEn: c.resueltaEn },
+});
 
 const conCostos = (verCostos: boolean, renglon: CorreccionGuardada['renglones'][number]) => ({
   ...{ articuloId: renglon.articuloId, nombre: renglon.nombre, unidadNombre: renglon.unidadNombre },
@@ -82,12 +111,13 @@ export function correccionSegunLaVista(c: CorreccionGuardada, vista: VistaDeCorr
   const { verCostos, veTodasLasBodegas } = vista;
   return {
     ...{ id: c.id, ordenId: c.ordenId, ordenNumero: c.ordenNumero, numero: c.numero, estado: c.estado },
+    ...{ recetaNombre: c.recetaNombre },
     ...{ motivo: c.motivo, comprobacion: c.comprobacion, tieneBoleta: c.boletaArchivoId !== null },
-    ...{ pedidaPor: c.creadoPor, pedidaEn: c.creadoEn, loteAnotadoPor: c.loteAnotadoPor },
+    ...deQuienes(c),
     ...{ fechaDelLote: c.fechaDelLote, correccionesAnteriores: c.correccionesAnteriores },
     ...{ fechaDeAplicacion: c.fechaDeAplicacion, motivoDeResolucion: c.motivoDeResolucion },
     ...{ aprobadaPorElDueno: c.aprobadaPorElDueno, autoaprobada: c.autoaprobada },
-    avisos: avisosVisibles(c.avisos ?? [], veTodasLasBodegas),
+    avisos: avisosConConfirmacion(avisosVisibles(c.avisos ?? [], veTodasLasBodegas)),
     renglones: c.renglones.map((renglon) => conCostos(verCostos, renglon)),
   };
 }

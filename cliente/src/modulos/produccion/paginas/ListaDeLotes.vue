@@ -6,12 +6,15 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import { AYUDA_PRODUCCION } from '../ayuda';
 import AvisoDeCostosPendientes from '../componentes/costos/AvisoDeCostosPendientes.vue';
 import PreguntaDeCostos from '../componentes/costos/PreguntaDeCostos.vue';
+import AvisoDeCorreccionesPendientes from '../componentes/correcciones/AvisoDeCorreccionesPendientes.vue';
 import TarjetasDeLotes from '../componentes/lotes/TarjetasDeLotes.vue';
+import { usarCorreccionesVistas } from '../composables/correcciones/usar-correcciones-vistas';
 import { usarListaDeLotes } from '../composables/lotes/usar-lista-de-lotes';
 import { VENTANAS_PRODUCCION } from '../textos';
 
 const ventana = VENTANAS_PRODUCCION.lotes;
 const { estado, registros, cargando } = usarListaDeLotes();
+const { correcciones, pendientes } = usarCorreccionesVistas();
 const router = useRouter();
 const anotar = () => router.push({ name: 'produccion.lotes.nuevo' });
 const PESTANAS = [
@@ -27,6 +30,7 @@ const PESTANAS = [
         {{ VENTANAS_PRODUCCION.hiceUnLote.titulo }}
       </BotonBase>
     </EncabezadoPagina>
+    <AvisoDeCorreccionesPendientes :cuantas="pendientes.length" />
     <PreguntaDeCostos />
     <AvisoDeCostosPendientes />
     <div class="mb-4 flex gap-2" role="group" aria-label="Cuáles lotes ver">
@@ -41,6 +45,11 @@ const PESTANAS = [
         {{ pestana.texto }}
       </BotonBase>
     </div>
-    <TarjetasDeLotes :lotes="registros" :cargando="cargando" :anulados="estado === 'anulada'" />
+    <TarjetasDeLotes
+      :lotes="registros"
+      :cargando="cargando"
+      :anulados="estado === 'anulada'"
+      :correcciones="correcciones"
+    />
   </div>
 </template>

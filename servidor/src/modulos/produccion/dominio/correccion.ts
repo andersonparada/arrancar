@@ -35,7 +35,8 @@ const AVISOS_DE_OTRAS_BODEGAS: readonly CodigoDeAviso[] = ['ajustes_posteriores'
 export const avisosVisibles = (avisos: readonly AvisoDeCorreccion[], veTodasLasBodegas: boolean): AvisoDeCorreccion[] =>
   avisos.filter(({ codigo }) => veTodasLasBodegas || !AVISOS_DE_OTRAS_BODEGAS.includes(codigo));
 
-const CONFIRMACION_DE: Partial<Record<CodigoDeAviso, keyof ConfirmacionesDeCorreccion>> = {
+/** La confirmación que quien aprueba debe marcar por cada aviso que la pide. */
+export const CONFIRMACION_DE: Partial<Record<CodigoDeAviso, keyof ConfirmacionesDeCorreccion>> = {
   baja_el_peso: 'errorDePeso',
   ajustes_posteriores: 'noEsLaMismaDiferencia',
   conteo_anulado: 'vioElConteoAnulado',
