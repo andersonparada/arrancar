@@ -1,4 +1,4 @@
-import type { FormaDePago, MedioDelTercero, TratoDeLaRetencion } from './pago-de-documento.js';
+import type { FormaDePago, MedioDelTercero, OrigenDelEfectivo, TratoDeLaRetencion } from './pago-de-documento.js';
 import type { ImpuestoRetenido } from './retencion-propuesta.js';
 
 /** Lo que el usuario contesta de un pago; el monto lo calcula el servidor. */
@@ -12,6 +12,8 @@ export interface DatosDelPago {
   tratoDeLaRetencion: TratoDeLaRetencion | null;
   medioDelTercero: MedioDelTercero | null;
   observacion: string | null;
+  /** Solo en efectivo, con dinero guardado y cajas de turno a la vez. */
+  origenDelEfectivo?: OrigenDelEfectivo | null;
 }
 
 /** «¿Ya se pagó?»: sí (con sus datos) o todavía no. */

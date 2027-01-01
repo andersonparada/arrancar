@@ -3,13 +3,16 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import { PagoDeCompraAnulado, RetencionAbsorbidaAnulada } from '../../../dominio/eventos-de-pago.js';
+import { ANULE_LA_SALIDA_A_MANO } from '../../../dominio/avisos-del-dinero-guardado.js';
 import type { PagoGuardado, RepositorioDePagos } from '../../puertos/puertos-de-pagos.js';
+import type { EfectivoDelPago } from './efectivo-del-pago.js';
 
 export interface DependenciasDelQuitador {
   pagos: RepositorioDePagos;
   reloj: Reloj;
   auditoria: Auditoria;
   publicadorEventos: PublicadorEventos;
+  efectivo: EfectivoDelPago;
 }
 
 export interface BajaDePago {
@@ -26,7 +29,8 @@ export interface BajaDePago {
 export class QuitadorDePagos {
   constructor(private readonly dependencias: DependenciasDelQuitador) {}
 
-  async quitar(operador: Operador, { pago, motivo, accion }: BajaDePago): Promise<void> {
+  /** @returns lo que pasa con el dinero guardado, o lo que queda por hacer a mano. */
+  async quitar(operador: Operador, { pago, motivo, accion }: BajaDePago): Promise<string[]> {
     const { pagos, auditoria, publicadorEventos, reloj } = this.dependencias;
     await pagos.anular(pago.id, { anuladoPor: operador.usuarioId, motivo });
     await auditoria.registrar({
@@ -46,6 +50,13 @@ export class QuitadorDePagos {
       ...bajas.map((baja) => new PagoDeCompraAnulado(baja)),
       ...(revertida ? bajas.map((baja) => new RetencionAbsorbidaAnulada({ ...baja, fecha: hoy })) : []),
     ]);
+    return this.delGuardado(operador, pago, motivo);
+  }
+
+  /** Lo que el sistema sacó (o metió) se deshace solo; lo anotado a mano se recuerda. */
+  private delGuardado(operador: Operador, pago: PagoGuardado, motivo: string): Promise<string[]> {
+    if (pago.conMovimientoGuardado) return this.dependencias.efectivo.deshacer(operador, pago, motivo);
+    return Promise.resolve(pago.conDineroGuardado ? [ANULE_LA_SALIDA_A_MANO] : []);
   }
 
   /**

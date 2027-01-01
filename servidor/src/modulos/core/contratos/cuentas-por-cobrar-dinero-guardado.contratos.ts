@@ -41,7 +41,7 @@ export interface SalidaDeValoresEnEvento {
   anioDeNumero: number;
   numero: number;
   fecha: string;
-  destino: 'banco' | 'gasto' | 'dueno' | 'planilla' | 'proveedor' | 'otro';
+  destino: 'banco' | 'gasto' | 'dueno' | 'planilla' | 'proveedor' | 'compra' | 'otro';
   efectivoCentavos: number;
   /** Solo en `gasto`: su cuenta sale del concepto, y sin comprobante puede no ser deducible. */
   conceptoId: string | null;
@@ -53,6 +53,8 @@ export interface SalidaDeValoresEnEvento {
   anticipoDePlanillaId: string | null;
   /** Solo en `proveedor`. Falta en los eventos guardados antes de ese destino. */
   pagoDeProveedorId?: string | null;
+  /** Solo en `compra`. Falta en los eventos guardados antes de ese destino. */
+  pagoDeCompraId?: string | null;
   /** Solo en `banco` (empresa sin el módulo Bancos). */
   banco: string | null;
   cuenta: string | null;
@@ -60,6 +62,19 @@ export interface SalidaDeValoresEnEvento {
 }
 
 export interface SalidaDeValoresAnuladaEnEvento extends SalidaDeValoresEnEvento {
+  fechaDeAnulacion: string;
+}
+
+/** Lo que el proveedor devolvió en efectivo y vuelve a estar guardado (LC-DP-9). */
+export interface EntradaDeValoresEnEvento {
+  empresaId: string;
+  entradaId: string;
+  fecha: string;
+  efectivoCentavos: number;
+  pagoDeCompraId: string;
+}
+
+export interface EntradaDeValoresAnuladaEnEvento extends EntradaDeValoresEnEvento {
   fechaDeAnulacion: string;
 }
 
@@ -88,6 +103,9 @@ declare module '../eventos/bus-eventos.js' {
     /** La cuenta de su destino contra Dinero guardado. */
     'cuentas-por-cobrar.salida_de_valores_registrada': SalidaDeValoresEnEvento;
     'cuentas-por-cobrar.salida_de_valores_anulada': SalidaDeValoresAnuladaEnEvento;
+    /** Dinero guardado contra las salidas por clasificar. */
+    'cuentas-por-cobrar.entrada_de_valores_registrada': EntradaDeValoresEnEvento;
+    'cuentas-por-cobrar.entrada_de_valores_anulada': EntradaDeValoresAnuladaEnEvento;
     /** La cuenta de su tipo contra Dinero guardado. */
     'cuentas-por-cobrar.ajuste_de_conteo_registrado': AjusteDeConteoEnEvento;
     'cuentas-por-cobrar.ajuste_de_conteo_anulado': AjusteDeConteoAnuladoEnEvento;

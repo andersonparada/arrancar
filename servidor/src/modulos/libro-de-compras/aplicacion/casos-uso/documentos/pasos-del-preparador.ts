@@ -1,4 +1,5 @@
-import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { AccesoDenegado, SuperaccesoNoOpera } from '../../../../core/compartido/aplicacion/errores.js';
 import { retencionesAjustadas } from '../../../dominio/ajuste-de-retenciones.js';
 import type { DocumentoCalculado } from '../../../dominio/calculo-de-documento.js';
 import { normalizarSerieONumero, type RetencionDeDocumento } from '../../../dominio/documento-de-compra.js';
@@ -62,8 +63,13 @@ export function exigirLaFechaDeLaFamilia(
 export const sinElAvisoGenerico = (avisos: string[]): string[] =>
   avisos.filter((aviso) => aviso !== AVISO_DE_PERIODO_PASADO);
 
-export function exigirPermisoDeAjuste(retenciones: RetencionDeDocumento[], puedeAjustar: boolean): void {
-  if (retencionesAjustadas(retenciones).length > 0 && !puedeAjustar) {
-    throw new AccesoDenegado('No tiene permiso para cambiar o quitar retenciones.');
-  }
+/** A soporte se le quita el permiso por no operar (SOP-1): se le dice eso y no que le falta. */
+export function exigirPermisoDeAjuste(
+  retenciones: RetencionDeDocumento[],
+  puedeAjustar: boolean,
+  { esSuperacceso }: Pick<Operador, 'esSuperacceso'>,
+): void {
+  if (retencionesAjustadas(retenciones).length === 0 || puedeAjustar) return;
+  if (esSuperacceso) throw new SuperaccesoNoOpera();
+  throw new AccesoDenegado('No tiene permiso para cambiar o quitar retenciones.');
 }

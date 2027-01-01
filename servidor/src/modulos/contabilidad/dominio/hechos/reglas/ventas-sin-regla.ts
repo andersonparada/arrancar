@@ -47,6 +47,8 @@ const SIN_REGLA: Record<EventoDeVentas, true> = {
   'cuentas-por-cobrar.deposito_de_efectivo_anulado': true,
   'cuentas-por-cobrar.salida_de_valores_registrada': true,
   'cuentas-por-cobrar.salida_de_valores_anulada': true,
+  'cuentas-por-cobrar.entrada_de_valores_registrada': true,
+  'cuentas-por-cobrar.entrada_de_valores_anulada': true,
   'cuentas-por-cobrar.ajuste_de_conteo_registrado': true,
   'cuentas-por-cobrar.ajuste_de_conteo_anulado': true,
   'libro-de-ventas.documento_registrado': true,

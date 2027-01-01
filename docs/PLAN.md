@@ -9484,3 +9484,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la bandeja, el pago en la lista y la ficha con «Ya se pagó», aclarar, corregir, quitar y devolver, la pregunta del dinero
   al anular, el reporte con Excel, y Cuentas por pagar y Dinero guardado según la variable. Quedan la demo y las guías de
   LC-DP-8. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
+- **2027-01-01 · Compras LC-DP-9 (servidor: el efectivo baja solo del dinero guardado).** Pagar una compra en efectivo crea
+  la salida (destino «Compra») y la devolución en efectivo, la entrada, en la misma transacción; quitar o corregir las
+  deshace. Además: elegir un movimiento del banco exige poder verlos, la nota de crédito bloquea su factura y los dos casos
+  del contador quedaron en `docs/guias/compras-ya-pagadas.md`. **Faltan las pantallas** y queda LC-DP-10 (caja del turno).
+  Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.

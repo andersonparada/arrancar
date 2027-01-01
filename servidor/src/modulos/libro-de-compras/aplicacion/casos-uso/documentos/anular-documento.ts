@@ -1,3 +1,5 @@
+import type { DocumentoPorAnular } from '../pagos/pagos-del-documento.js';
+import type { PagoGuardado } from '../../puertos/puertos-de-pagos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
@@ -115,16 +117,25 @@ export class AnularDocumento {
     const pagados = await this.marcarAnulado(operador, { documentoId, motivo, causa });
     await this.dependencias.bandeja.soltar(documentoId);
     await this.auditar(guardado, `${causa}: ${motivo}`);
-    await this.dependencias.pagos?.despuesDeAnular(operador, { documentoId, motivo, dinero }, pagados);
+    const delDinero = await this.contestarPorElDinero(operador, { documentoId, motivo, dinero }, pagados);
     await quitarElRespaldo(this.dependencias, operador, { guardado, motivo });
     const avisosDeRetenciones = await dejarRetencionesPorResolver(this.dependencias, documentoId);
     const anulado = (await repositorio.buscar(documentoId, false)) ?? guardado;
     const { declaracion, avisos } = await this.avisosDelPeriodo(operador, guardado);
     return {
       documento: dtoDeFicha(anulado),
-      avisos: [...avisos, ...avisosDeRetenciones],
+      avisos: [...avisos, ...avisosDeRetenciones, ...delDinero],
       declarado: declaracion !== null,
     };
+  }
+
+  /** Lo que la respuesta sobre el dinero hace con los pagos de la factura anulada. */
+  private async contestarPorElDinero(
+    operador: Operador,
+    baja: DocumentoPorAnular,
+    pagados: PagoGuardado[],
+  ): Promise<string[]> {
+    return (await this.dependencias.pagos?.despuesDeAnular(operador, baja, pagados)) ?? [];
   }
 
   /** La factura de un recibo nunca se mandó a su destino (allá está el recibo): a él no se le avisa. */

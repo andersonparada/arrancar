@@ -7,6 +7,7 @@ import type {
   MovimientoDisponibleDto,
   MovimientosDisponibles,
 } from '../../puertos/puertos-de-pagos.js';
+import type { DineroGuardadoDeVentas } from '../../puertos/puertos-del-dinero-guardado.js';
 import type { RepositorioDeDatosFiscalesDeEmpresa } from '../../puertos/repositorios-de-datos-fiscales.js';
 
 export interface OpcionesDePagoDto {
@@ -18,6 +19,8 @@ export interface OpcionesDePagoDto {
   hayMas: boolean;
   /** Bancos está activo, pero este usuario no puede ver sus movimientos. */
   sinAccesoAlBanco: boolean;
+  /** Para el efectivo (LC-DP-9): si se pregunta de dónde salió y si este usuario puede sacarlo. */
+  dineroGuardado: { lleva: boolean; conCajas: boolean; puedeSacar: boolean };
 }
 
 export interface ConsultaDeOpcionesDePago {
@@ -25,6 +28,10 @@ export interface ConsultaDeOpcionesDePago {
   buscar?: string | undefined;
   /** Si el usuario tiene `bancos.movimientos.ver`. */
   verMovimientos: boolean;
+  /** Si el usuario tiene `cuentas-por-cobrar.salidas-de-valores.crear`. */
+  puedeSacar: boolean;
+  /** El día del pago; hoy si falta. */
+  fecha?: string | undefined;
 }
 
 interface Dependencias {
@@ -33,6 +40,7 @@ interface Dependencias {
   modulosDelPago: ModulosDelPago;
   disponibles: MovimientosDisponibles;
   reloj: Reloj;
+  dinero: Pick<DineroGuardadoDeVentas, 'estadoDe'>;
 }
 
 /** Lo que las preguntas del pago necesitan saber de la empresa. */
@@ -40,20 +48,29 @@ export class ConsultarOpcionesDePago {
   constructor(private readonly dependencias: Dependencias) {}
 
   ejecutar(operador: Operador, consulta: ConsultaDeOpcionesDePago): Promise<OpcionesDePagoDto> {
-    const { unidadDeTrabajo, datosFiscalesDeEmpresa, modulosDelPago, disponibles, reloj } = this.dependencias;
+    const { unidadDeTrabajo, datosFiscalesDeEmpresa, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const mes = `${(await reloj.hoy(operador)).slice(0, 7)}-01`;
-      const vigencia = await datosFiscalesDeEmpresa.vigenteEn(operador.empresaId, mes);
-      const { bancos } = await modulosDelPago.activos(operador);
-      const lista =
-        bancos && consulta.verMovimientos
-          ? await disponibles.listar(consulta.sentido, consulta.buscar)
-          : { movimientos: [], hayMas: false };
+      const hoy = await reloj.hoy(operador);
+      const vigencia = await datosFiscalesDeEmpresa.vigenteEn(operador.empresaId, `${hoy.slice(0, 7)}-01`);
       return {
         tipoDePersona: vigencia?.instantanea().tipoDePersona ?? null,
-        ...lista,
-        sinAccesoAlBanco: bancos && !consulta.verMovimientos,
+        ...(await this.delBanco(operador, consulta)),
+        dineroGuardado: await this.delGuardado(operador, consulta, consulta.fecha ?? hoy),
       };
     });
+  }
+
+  private async delBanco(operador: Operador, { sentido, buscar, verMovimientos }: ConsultaDeOpcionesDePago) {
+    const { modulosDelPago, disponibles } = this.dependencias;
+    const { bancos } = await modulosDelPago.activos(operador);
+    const lista =
+      bancos && verMovimientos ? await disponibles.listar(sentido, buscar) : { movimientos: [], hayMas: false };
+    return { ...lista, sinAccesoAlBanco: bancos && !verMovimientos };
+  }
+
+  private async delGuardado(operador: Operador, { puedeSacar }: ConsultaDeOpcionesDePago, fecha: string) {
+    const estado = await this.dependencias.dinero.estadoDe(operador, fecha);
+    const lleva = estado?.llevaDineroGuardado === true;
+    return { lleva, conCajas: estado?.conCajasDeTurno === true, puedeSacar };
   }
 }

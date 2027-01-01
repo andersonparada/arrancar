@@ -673,6 +673,20 @@
       "when": 1798801910304,
       "tag": "0095_d1i_combo_devuelto",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798809713363,
+      "tag": "0096_lc_dp_dinero_de_compras",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1798809718276,
+      "tag": "0097_lc_dp_entradas_se_anulan",
+      "breakpoints": true
     }
   ]
 }

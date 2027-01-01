@@ -40,11 +40,22 @@ const depositos = sql`
   select x.fecha_de_reversa, 'deposito_anulado', 'efectivo', x.total_de_recibos
     from cuentas_por_cobrar.depositos_de_efectivo x where x.fecha_de_reversa is not null`;
 
-const salidas = sql`
-  select s.fecha, 'salida', 'efectivo', -s.efectivo from cuentas_por_cobrar.salidas_de_valores s
+/** `sinPagoDeCompraId` deja fuera la salida (y su reversa) del pago que se está corrigiendo. */
+const salidas = (sinPagoDeCompraId?: string) => {
+  const cuenta = sinPagoDeCompraId ? sql`s.pago_de_compra_id is distinct from ${sinPagoDeCompraId}::uuid` : sql`true`;
+  return sql`
+  select s.fecha, 'salida', 'efectivo', -s.efectivo from cuentas_por_cobrar.salidas_de_valores s where ${cuenta}
   union all
   select s.fecha_de_anulacion, 'salida_anulada', 'efectivo', s.efectivo
-    from cuentas_por_cobrar.salidas_de_valores s where s.fecha_de_anulacion is not null`;
+    from cuentas_por_cobrar.salidas_de_valores s where s.fecha_de_anulacion is not null and ${cuenta}`;
+};
+
+/** Lo que un proveedor devolvió en efectivo de una compra ya pagada. */
+const entradas = sql`
+  select e.fecha, 'entrada', 'efectivo', e.efectivo from cuentas_por_cobrar.entradas_de_valores e
+  union all
+  select e.fecha_de_anulacion, 'entrada_anulada', 'efectivo', -e.efectivo
+    from cuentas_por_cobrar.entradas_de_valores e where e.fecha_de_anulacion is not null`;
 
 /** Los ajustes de conteo: el faltante baja el saldo; lo demás lo sube. */
 const ajustes = sql`
@@ -58,12 +69,16 @@ const ajustes = sql`
  * La tabla `renglones(fecha, concepto, medio, monto)` hasta una fecha, con signo. Las ventas sin caja salen de una función
  * `security definer`: quien no ve la caja directa también necesita el saldo completo.
  */
-export const renglonesHasta = (hasta: string): SQL => sql`with renglones(fecha, concepto, medio, monto) as (
+export const renglonesHasta = (
+  hasta: string,
+  sinPagoDeCompraId?: string,
+): SQL => sql`with renglones(fecha, concepto, medio, monto) as (
   select fecha, concepto, medio, monto from (
     ${recibos}
     union all ${devoluciones}
     union all ${depositos}
-    union all ${salidas}
+    union all ${salidas(sinPagoDeCompraId)}
+    union all ${entradas}
     union all ${ajustes}
     union all select fecha, concepto, medio, monto
       from cuentas_por_cobrar.ventas_del_dinero_guardado(null, ${hasta}::date)

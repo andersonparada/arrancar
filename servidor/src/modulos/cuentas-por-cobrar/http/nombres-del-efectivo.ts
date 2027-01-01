@@ -25,6 +25,8 @@ export const CONCEPTOS_DEL_DINERO: Record<string, string> = {
   deposito_anulado: 'Depósito anulado',
   salida: 'Salida de dinero',
   salida_anulada: 'Salida anulada',
+  entrada: 'Devolución de una compra',
+  entrada_anulada: 'Devolución de compra anulada',
   faltante: 'Faltante de un conteo',
   faltante_anulado: 'Faltante anulado',
   sobrante: 'Sobrante de un conteo',
@@ -41,6 +43,7 @@ export const DESTINOS = {
   dueno: 'Dueño',
   planilla: 'Planilla',
   proveedor: 'Proveedor',
+  compra: 'Compra',
   otro: 'Otro',
 };
 

@@ -34,6 +34,7 @@ import { ConsultasParaImportarDrizzle } from '../infraestructura/persistencia/co
 import { RepositorioParaImportarDrizzle } from '../infraestructura/persistencia/repositorio-para-importar.drizzle.js';
 import { CreadorDeProveedoresEnMediador } from '../infraestructura/vecinos-en-mediador.js';
 import { dependenciasDeDocumentos } from './documentos.js';
+import { PermisosDelOperadorEnCuenta } from '../infraestructura/dinero-guardado-en-mediador.js';
 import { modulosDelPago, piezasDePagos } from './pagos.js';
 
 type Documentos = ReturnType<typeof dependenciasDeDocumentos>;
@@ -110,6 +111,14 @@ function conciliador(bandeja: Bandeja, documentos: Documentos): ConciliarPeriodo
   });
 }
 
+const completador = (documentos: Documentos, bandeja: Bandeja) =>
+  new CompletarDteRecibidos({
+    ...documentos,
+    ...bandeja,
+    modulosDelPago,
+    permisos: new PermisosDelOperadorEnCuenta(),
+  });
+
 /** Raíz de composición de la bandeja de DTE recibidos: confirma con el mismo registro que usa el formulario. */
 export function rutasDeDteRecibidosComponidas() {
   const documentos = dependenciasDeDocumentos();
@@ -118,7 +127,7 @@ export function rutasDeDteRecibidosComponidas() {
   return rutasDeDteRecibidos(
     new DteRecibidosControlador({
       listar: new ListarDteRecibidos({ ...bandeja, datosDeLaEmpresa: documentos.empresa }),
-      completar: new CompletarDteRecibidos({ ...documentos, ...bandeja, modulosDelPago }),
+      completar: completador(documentos, bandeja),
       vistaPrevia: vistaPrevia(bandeja, previsualizar),
       confirmar: new ConfirmarDteRecibidos({
         ...bandeja,

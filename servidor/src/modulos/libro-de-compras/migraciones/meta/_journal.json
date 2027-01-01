@@ -379,6 +379,13 @@
       "when": 1798798432345,
       "tag": "0053_lc_dp_permisos",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798809707838,
+      "tag": "0054_lc_dp_movimiento_guardado",
+      "breakpoints": true
     }
   ]
 }

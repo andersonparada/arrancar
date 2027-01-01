@@ -29,6 +29,8 @@ export type TipoDeRegistroTardio =
   | 'deposito_anulado'
   | 'salida'
   | 'salida_anulada'
+  | 'entrada'
+  | 'entrada_anulada'
   | TipoDeRegistroDeAjuste;
 
 type TipoDeAjuste = 'faltante' | 'sobrante' | 'saldo_inicial' | 'dinero_del_dueno';

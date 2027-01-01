@@ -31,6 +31,7 @@ function movidos(corte: CorteDeComprasPagadas | null): SQL {
            bool_or(p.sentido = 'pago') as tiene_pago,
            bool_or(p.forma = 'por_aclarar') as por_aclarar,
            bool_or(p.sin_bancarizar) as sin_bancarizar,
+           bool_or(p.con_dinero_guardado and not p.con_movimiento_guardado and p.sentido = 'pago') as efectivo_sin_salida,
            max(p.forma) filter (where p.sentido = 'pago') as forma,
            max(p.fecha) filter (where p.sentido = 'pago') as fecha,
            max(p.creado_por::text) filter (where p.sentido = 'pago') as usuario_id
@@ -75,6 +76,7 @@ export function comprasConSaldo(corte: CorteDeComprasPagadas | null = null): SQL
            case when ${posterior} then 0 else x.notas end as notas, m.entregado, m.devuelto, m.absorbido,
            coalesce(m.tiene_pago, false) as tiene_pago, coalesce(m.por_aclarar, false) as por_aclarar,
            coalesce(m.sin_bancarizar, false) as sin_bancarizar, m.forma, m.fecha as fecha_de_pago, m.usuario_id,
+           coalesce(m.efectivo_sin_salida, false) as efectivo_sin_salida,
            case when ${posterior} then m.devuelto - (m.entregado - m.absorbido)
                 when not ${cuentaAl('d', corte)} then m.devuelto - m.entregado
                 else d.total - x.retenido - x.notas - (m.entregado - m.absorbido) + m.devuelto end as saldo

@@ -123,6 +123,7 @@ export class ConfirmadorDeFila {
       peticion: {
         solicitud: solicitudCompleta(solicitud, { ...completas, proveedorId }),
         puedeAjustarRetenciones: false,
+        movimientoYaElegido: true,
       },
       avisos: [MARCA_DE_MONTOS_DE_LA_SAT, ...avisos, ...avisoDeTipo],
     };

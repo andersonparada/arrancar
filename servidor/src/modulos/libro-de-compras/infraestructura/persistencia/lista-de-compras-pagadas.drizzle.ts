@@ -44,7 +44,8 @@ export class ListaDeComprasPagadasDrizzle implements ListaDeComprasPagadas, Resu
              c.numero, c.fecha_emision::text as "fechaEmision", c.fecha_de_pago::text as "fechaDePago", c.forma,
              c.usuario_id as "usuarioId", nullif(trim(concat(u.nombres, ' ', u.apellidos)), '') as "usuarioNombre",
              c.total::numeric(14,2)::text as total,
-             c.saldo::numeric(14,2)::text as saldo, ${situacion} as situacion, c.sin_bancarizar as "sinBancarizar"
+             c.saldo::numeric(14,2)::text as saldo, ${situacion} as situacion, c.sin_bancarizar as "sinBancarizar",
+             c.efectivo_sin_salida as "efectivoSinSalida"
         from compras c
         left join core.usuarios u on u.id = c.usuario_id::uuid
        where ${condiciones(filtro)}

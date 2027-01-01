@@ -117,6 +117,14 @@ export class SalidaDeProveedor extends ReglaDeNegocioInfringida {
   }
 }
 
+export class SalidaDeCompra extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_de_compra';
+
+  constructor() {
+    super('Esta salida pagó una factura: quite el pago en la factura.');
+  }
+}
+
 export class SalidaDePlanillaSeAnulaHoy extends ReglaDeNegocioInfringida {
   readonly codigo = 'salida_de_planilla_se_anula_hoy';
 

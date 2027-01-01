@@ -36,6 +36,13 @@ export class SalidasEnMemoria {
     return (await this.bloquearVigenteDePlanilla(documento)) !== null;
   }
 
+  async bloquearVigenteDeCompra(pagoDeCompraId: string) {
+    const suya = [...this.salidas.values()].find(
+      (fila) => fila.pagoDeCompraId === pagoDeCompraId && fila.estado === 'vigente',
+    );
+    return suya ?? null;
+  }
+
   async bloquearVigenteDeProveedor(pagoDeProveedorId: string) {
     const suya = [...this.salidas.values()].find(
       (fila) => fila.pagoDeProveedorId === pagoDeProveedorId && fila.estado === 'vigente',

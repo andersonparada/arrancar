@@ -17,6 +17,7 @@ type T = Record<
   | 'movimientoBancarioId'
   | 'medioDelTercero'
   | 'conDineroGuardado'
+  | 'conMovimientoGuardado'
   | 'observacion'
   | 'corrigeAId'
   | 'esAclaracion'
@@ -48,6 +49,7 @@ const coherencias = (t: T) => [
   ),
   check('pagos_de_documentos_movimiento_de_banco', sql`${t.movimientoBancarioId} is null or ${t.forma} = 'banco'`),
   check('pagos_de_documentos_dinero_guardado', sql`not ${t.conDineroGuardado} or ${t.forma} = 'efectivo'`),
+  check('pagos_de_documentos_movimiento_guardado', sql`not ${t.conMovimientoGuardado} or ${t.conDineroGuardado}`),
   check('pagos_de_documentos_medio_del_tercero', sql`${t.medioDelTercero} is null or ${t.forma} = 'propietario'`),
   check('pagos_de_documentos_nota_en_devolucion', sql`${t.notaId} is null or ${t.sentido} = 'devolucion'`),
   check('pagos_de_documentos_por_aclarar_es_pago', sql`${t.forma} <> 'por_aclarar' or ${t.sentido} = 'pago'`),

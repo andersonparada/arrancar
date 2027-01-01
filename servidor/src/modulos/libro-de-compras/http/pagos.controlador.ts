@@ -55,6 +55,7 @@ export class PagosControlador {
     this.casosDeUso.opciones.ejecutar(operadorDe(solicitud), {
       ...solicitud.query,
       verMovimientos: contextoDe(solicitud).permisos.has('bancos.movimientos.ver'),
+      puedeSacar: contextoDe(solicitud).permisos.has('cuentas-por-cobrar.salidas-de-valores.crear'),
     });
 
   anotar =

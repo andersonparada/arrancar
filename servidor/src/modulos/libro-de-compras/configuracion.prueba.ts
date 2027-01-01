@@ -43,7 +43,11 @@ describe('configuración del libro de compras (§8)', () => {
       'libro-de-compras.compras_pagadas.activas': ['empresa'],
       'libro-de-compras.compras_pagadas.al_cerrar_el_anio': ['empresa'],
     };
-    const publicas = ['libro-de-compras.periodos.control_de_declarados', 'libro-de-compras.compras_pagadas.activas'];
+    const publicas = [
+      'libro-de-compras.periodos.control_de_declarados',
+      'libro-de-compras.compras_pagadas.activas',
+      'libro-de-compras.compras_pagadas.al_cerrar_el_anio',
+    ];
     for (const definicion of configuracionDelLibroDeCompras) {
       expect(definicion.niveles).toEqual(niveles[definicion.clave] ?? ['instalacion']);
       expect(definicion.publica ?? false).toBe(publicas.includes(definicion.clave));

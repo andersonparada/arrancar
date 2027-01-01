@@ -19,6 +19,7 @@ export interface SalidaDeValores {
   pagoDePlanillaId: string | null;
   anticipoDePlanillaId: string | null;
   pagoDeProveedorId: string | null;
+  pagoDeCompraId: string | null;
   entregadoA: string;
   motivo: string | null;
   estado: EstadoDeSalida;
@@ -39,6 +40,7 @@ export interface DatosDeLaSalida {
   pagoDePlanillaId?: string | undefined;
   anticipoDePlanillaId?: string | undefined;
   pagoDeProveedorId?: string | undefined;
+  pagoDeCompraId?: string | undefined;
 }
 
 export type ContenidoDeSalida = Omit<SalidaDeValores, 'id' | 'anioDeNumero' | 'numero' | 'fecha' | 'estado'>;
@@ -104,6 +106,12 @@ function pagoDeProveedor({ destino, pagoDeProveedorId }: DatosDeLaSalida) {
   return { pagoDeProveedorId };
 }
 
+function pagoDeCompra({ destino, pagoDeCompraId }: DatosDeLaSalida) {
+  if (destino !== 'compra') return { pagoDeCompraId: null };
+  if (!pagoDeCompraId) throw new SalidaInvalida('destino', 'La salida de una compra paga uno de sus pagos.');
+  return { pagoDeCompraId };
+}
+
 /** La orden de otro módulo no pasa por el esquema HTTP. */
 function exigirTextosQueSeGuardan(datos: DatosDeLaSalida): void {
   const malo = Object.entries(datos).find(([, valor]) => typeof valor === 'string' && !laBaseLoGuarda(valor));
@@ -129,6 +137,7 @@ export function contenidoDeLaSalida(datos: DatosDeLaSalida): ContenidoDeSalida {
     ...datosDelGasto(datos),
     ...pagoDePlanilla(datos),
     ...pagoDeProveedor(datos),
+    ...pagoDeCompra(datos),
   };
 }
 

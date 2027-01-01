@@ -1,7 +1,12 @@
 import '../../../../core/contratos/cuentas-por-cobrar-dinero-guardado.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import { datosDelEvento, type EventoParaRegla, type PlanDeHecho, type ReglaDeHecho } from '../plan-de-hecho.js';
-import { RECURSO_DE_AJUSTES, RECURSO_DE_DEPOSITOS, RECURSO_DE_SALIDAS } from './dinero-guardado.js';
+import {
+  RECURSO_DE_AJUSTES,
+  RECURSO_DE_DEPOSITOS,
+  RECURSO_DE_ENTRADAS,
+  RECURSO_DE_SALIDAS,
+} from './dinero-guardado.js';
 
 interface DatosDeLaAnulacion {
   fechaDeAnulacion: string;
@@ -9,6 +14,7 @@ interface DatosDeLaAnulacion {
   fecha?: string;
   depositoId?: string;
   salidaId?: string;
+  entradaId?: string;
   ajusteId?: string;
   /** Solo en un ajuste de conteo. */
   tipo?: EventosDominio['cuentas-por-cobrar.ajuste_de_conteo_anulado']['tipo'];
@@ -22,6 +28,7 @@ const saldoInicialDelMismoMes = ({ tipo, fecha, fechaDeAnulacion }: DatosDeLaAnu
 const ANULACIONES = {
   'cuentas-por-cobrar.deposito_de_efectivo_anulado': [RECURSO_DE_DEPOSITOS, 'depositoId', 'Depósito anulado'],
   'cuentas-por-cobrar.salida_de_valores_anulada': [RECURSO_DE_SALIDAS, 'salidaId', 'Salida de dinero anulada'],
+  'cuentas-por-cobrar.entrada_de_valores_anulada': [RECURSO_DE_ENTRADAS, 'entradaId', 'Devolución de compra anulada'],
   'cuentas-por-cobrar.ajuste_de_conteo_anulado': [RECURSO_DE_AJUSTES, 'ajusteId', 'Ajuste de conteo anulado'],
 } as const;
 
