@@ -65,7 +65,7 @@ describe('régimen de ISR del castigo', () => {
     ]);
     const sinDatos = ok(await e.propietario.post(CASTIGOS, solicitud(cargoId)), 201);
     expect(sinDatos.regimenIsr).toBe('sin_datos');
-    expect(sinDatos.avisos[1]).toMatch(/No está registrado el régimen de ISR.*Datos fiscales del libro de compras/);
+    expect(sinDatos.avisos[1]).toMatch(/No está registrado el régimen de ISR.*Datos para los impuestos/);
 
     await configurarEmpresa(e.escenario.cuenta);
 

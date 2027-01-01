@@ -3,7 +3,7 @@ import { useRoute } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { apiCiclos, type Ciclo } from '../../servicios/ciclos.api';
+import { apiCiclos, type Ciclo, type DatosDeCiclo } from '../../servicios/ciclos.api';
 import { opcionesDeCultivos } from '../plantaciones/edicion-de-plantacion';
 import {
   opcionesDeCiclosPrincipales,
@@ -15,6 +15,7 @@ import {
 import { usarReferenciasDeCiclo } from '../siembra/usar-referencias-de-siembra';
 import { usarAjustesDeSuperficie } from '../superficie/usar-ajustes-de-superficie';
 import { modoDelDestino } from './campo-de-destino';
+import { usarCodigoDeCiclo } from './usar-codigo-de-ciclo';
 import {
   cambioDeCiclo,
   claseParaElCultivo,
@@ -55,7 +56,11 @@ function proponerElNombre(edicion: Ref<EdicionDeCiclo>, cultivoNombre: () => str
 }
 
 /** Guarda lo escrito: crea o actualiza según haya o no id, avisa y reparte los errores del servidor por campo. */
-function usarGuardadoDeCiclo(cicloId: string | null, edicion: Ref<EdicionDeCiclo>) {
+function usarGuardadoDeCiclo(
+  cicloId: string | null,
+  edicion: Ref<EdicionDeCiclo>,
+  crear: (datos: DatosDeCiclo) => Promise<Ciclo>,
+) {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
 
@@ -65,7 +70,7 @@ function usarGuardadoDeCiclo(cicloId: string | null, edicion: Ref<EdicionDeCiclo
     const aceptado = await enviar(async () => {
       guardado = cicloId
         ? await apiCiclos.actualizar(cicloId, cambioDeCiclo(edicion.value))
-        : await apiCiclos.crear(datosDeCiclo(edicion.value));
+        : await crear(datosDeCiclo(edicion.value));
     });
     if (aceptado) avisos.exito(cicloId ? 'Ciclo actualizado.' : 'Ciclo registrado.');
     return guardado;
@@ -93,6 +98,13 @@ function usarLoCondicionado(edicion: Ref<EdicionDeCiclo>, referencias: ReturnTyp
   return { modoDestino, conCampana, clasesAdmitidas };
 }
 
+/** Los nombres de los campos fijos al editar. */
+const nombresDe = (
+  { localidadId }: EdicionDeCiclo,
+  localidades: { id: string; nombre: string }[],
+  cultivo: string | null,
+) => ({ localidad: localidades.find(({ id }) => id === localidadId)?.nombre ?? '', cultivo: cultivo ?? '' });
+
 /** Lo que se ofrece en los selectores y los nombres que se ven cuando el registro ya existe (campos fijos). */
 function usarOpciones(edicion: Ref<EdicionDeCiclo>) {
   const eleccion = computed(() => ({ localidadId: edicion.value.localidadId, cultivoId: edicion.value.cultivoId }));
@@ -110,11 +122,14 @@ function usarOpciones(edicion: Ref<EdicionDeCiclo>) {
     plantaciones: opcionesDePlantaciones(referencias.plantaciones.value),
     principales: opcionesDeCiclosPrincipales(referencias.ciclos.value, edicion.value.id),
   }));
-  const nombres = computed(() => ({
-    localidad: referencias.localidades.value.find(({ id }) => id === edicion.value.localidadId)?.nombre ?? '',
-    cultivo: cultivoNombre() ?? '',
-  }));
-  return { opciones, nombres, parcelas: referencias.parcelas, ...usarLoCondicionado(edicion, referencias) };
+  const nombres = computed(() => nombresDe(edicion.value, referencias.localidades.value, cultivoNombre()));
+  return {
+    opciones,
+    nombres,
+    cultivoNombre,
+    parcelas: referencias.parcelas,
+    ...usarLoCondicionado(edicion, referencias),
+  };
 }
 
 /** Registrar un ciclo o editarlo en página completa; sin id es nuevo y puede venir con la localidad de la dirección. */
@@ -127,5 +142,7 @@ export function usarFormularioDeCiclo(cicloId: string | null) {
     inicial,
     'No se pudo cargar el ciclo.',
   );
-  return { edicion, cargando, ajustes, ...usarGuardadoDeCiclo(cicloId, edicion), ...usarOpciones(edicion) };
+  const opciones = usarOpciones(edicion);
+  const { crear } = usarCodigoDeCiclo(edicion, { esNuevo: !cicloId, cultivoNombre: opciones.cultivoNombre });
+  return { edicion, cargando, ajustes, ...usarGuardadoDeCiclo(cicloId, edicion, crear), ...opciones };
 }

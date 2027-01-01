@@ -19,7 +19,7 @@ export const VENTANAS_LIBRO_DE_COMPRAS = {
 } as const;
 
 /** Título de las secciones que este módulo aporta a Empresas y Proveedores. */
-export const TITULO_SECCION_FISCAL = 'Datos fiscales del libro de compras';
+export const TITULO_SECCION_FISCAL = 'Datos para los impuestos';
 
 // Las listas van en orden de nombre, con la opción «ninguno» primero.
 const DEROGADO = '(derogado, solo para períodos anteriores)';

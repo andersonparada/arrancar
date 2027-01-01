@@ -1,6 +1,7 @@
 import { REVISE_LOS_CAMPOS } from '../compartido/avisos-del-formulario';
 import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiSaldosIniciales, type DatosDeSaldoInicial, type SaldoInicial } from '../../servicios/saldos-iniciales.api';
 import { fechaDeHoy } from '../compartido/fechas';
@@ -12,6 +13,7 @@ import {
   datosDeSaldo,
   edicionDeSaldo,
   erroresDeSaldo,
+  lotePropuesto,
   saldoVacio,
   vencimientoPropuesto,
   type EdicionDeSaldo,
@@ -61,9 +63,21 @@ function proponerVencimiento(edicion: Ref<EdicionDeSaldo>, base: Base): () => vo
   return () => (propuesto = '');
 }
 
+/** Al elegir en un renglón nuevo un producto propio que se maneja por lotes, deja escrito el lote propuesto. */
+function proponerLote(edicion: Ref<EdicionDeSaldo>, base: Base): void {
+  const conCultivos = usarSesion().moduloActivo('cultivos');
+  watch(
+    () => [edicion.value.articuloId, lotePropuesto(base.articulo.value, conCultivos)] as const,
+    ([articuloId, propuesto]) => {
+      if (articuloId && !edicion.value.id && !edicion.value.loteCodigo) edicion.value.loteCodigo = propuesto;
+    },
+  );
+}
+
 /** Abrir la ventana vacía o con un renglón, y lo que cambia al elegir otro artículo o escribir un lote. */
 function usarEdicionDelSaldo(edicion: Ref<EdicionDeSaldo>, base: Base, limpiarErrores: () => void) {
   const olvidarPropuesta = proponerVencimiento(edicion, base);
+  proponerLote(edicion, base);
 
   function abrirNuevo(bodegaId: string | null = base.bodegaUnica.value): void {
     limpiarErrores();

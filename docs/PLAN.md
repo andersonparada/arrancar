@@ -9521,3 +9521,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   régimen y la ficha de la venta también lo dice; el remanente separa crédito fiscal y retenciones; un aborto ya no
   propone categoría para la madre; el aviso de contraseña vuelve a advertir que alguien ya entró. `seguridad` confirmó
   `cuentas-por-cobrar.regularizaciones.crear` para Oficina. Sin migraciones ni permisos nuevos.
+- **2027-01-01 · QA-21-E (lo del primer mes de la finca).** Los dos recibos explicados y los regímenes derogados al final
+  en el tipo de documento de compra, «Total del recibo», códigos de localidad y de ciclo propuestos sin repetirse, lote
+  «Cosecha anterior», «Datos para los impuestos», notas del contrato plegadas en «Para su contador» y el parto del día del
+  alta que corrige la categoría. Sin migraciones ni permisos nuevos. Decisiones y pendientes en
+  `docs/modulos/lista-primer-cliente-finca.md`.

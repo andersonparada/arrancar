@@ -130,6 +130,21 @@ export function vencimientoPropuesto(
   return estado;
 }
 
+/** El lote con que se propone lo que ya se había cosechado antes de empezar a usar la aplicación. */
+export const LOTE_DE_LO_YA_COSECHADO = 'Cosecha anterior';
+
+/**
+ * El código de lote que se propone al agregar un renglón: solo para un producto propio (terminado) que se maneja por
+ * lotes y con Cultivos activo; es una propuesta que se puede cambiar. En lo demás, vacío.
+ */
+export function lotePropuesto(
+  articulo: { manejaLotes: boolean; tipoDeInventario: string } | null | undefined,
+  conCultivos: boolean,
+): string {
+  if (!conCultivos || !articulo?.manejaLotes) return '';
+  return articulo.tipoDeInventario === 'producto_terminado' ? LOTE_DE_LO_YA_COSECHADO : '';
+}
+
 /** La ayuda de un artículo según su tipo: lo que parece de uso permanente va a Activos fijos (§8). */
 export function ayudaDeTipo(tipo: string | null): string | null {
   if (tipo !== 'repuestos' && tipo !== 'suministros') return null;

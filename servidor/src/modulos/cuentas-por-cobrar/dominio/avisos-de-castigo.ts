@@ -64,7 +64,7 @@ const AL_RECUPERAR = {
 
 const dondeSeRegistra = ({ libroDeComprasActivo }: DatosDelAviso): string =>
   libroDeComprasActivo
-    ? 'Regístrelo al editar la empresa, en «Datos fiscales del libro de compras».'
+    ? 'Regístrelo al editar la empresa, en «Datos para los impuestos».'
     : 'Se registra en Libro de compras; pida a soporte que lo active.';
 
 const deControl = ({ inscrita, tipo }: DatosDelAviso): string[] => [

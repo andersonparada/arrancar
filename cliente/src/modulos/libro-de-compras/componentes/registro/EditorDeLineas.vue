@@ -12,7 +12,7 @@ import {
 } from '../../composables/documentos/lineas-del-documento';
 import type { Combustible } from '../../servicios/combustibles.api';
 import type { ConceptoDeGasto } from '../../servicios/conceptos-de-gasto.api';
-import { esFacturaEspecial } from '../../composables/documentos/tipos-de-documento-sat';
+import { esFacturaEspecial, familiaDelCodigo } from '../../composables/documentos/tipos-de-documento-sat';
 import FilaDeLinea from './FilaDeLinea.vue';
 
 /** Las líneas del documento: agregar, quitar y editar cada una. */
@@ -48,6 +48,7 @@ async function agregar(): Promise<void> {
       :errores="{ ...erroresLocalesDeLinea(linea), ...errores[linea.clave] }"
       :con-montos-extra="!esFacturaEspecial(props.tipoDte)"
       :moneda="moneda"
+      :es-recibo="familiaDelCodigo(props.tipoDte) === 'recibo'"
       :puede-quitar="lineas.length > 1"
       @quitar="quitar(linea.clave)"
     />

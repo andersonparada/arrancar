@@ -69,6 +69,17 @@ describe('localidades por API', () => {
     expect(variante.cuerpo.error.mensaje).toContain('Ya existe una localidad con ese nombre');
   });
 
+  it('si dos personas guardan a la vez el mismo código, una entra y a la otra se le señala el código', async () => {
+    const dos = await Promise.all(
+      ['Una', 'Otra'].map((nombre, i) =>
+        cuenta.propietario.post(RUTA, datos({ codigo: 'A-LA-VEZ', nombre, codigoEstablecimientoSat: 90 + i })),
+      ),
+    );
+
+    expect(dos.map(({ estado }) => estado).sort()).toEqual([201, 409]);
+    expect(dos.find(({ estado }) => estado === 409)!.cuerpo.error.detalles).toEqual({ campo: 'codigo' });
+  });
+
   it('un código, nombre o establecimiento repetido avisa con 409', async () => {
     await cuenta.propietario.post(RUTA, datos({ codigo: 'REP-1', nombre: 'Repetida', codigoEstablecimientoSat: 5 }));
     const otra = { codigo: 'REP-2', nombre: 'Otra', codigoEstablecimientoSat: 6 };
