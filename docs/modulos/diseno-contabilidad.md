@@ -10475,8 +10475,8 @@ del enlace de hoy; política de provisiones cambiada entre el devengo y F.
 
 **Pendientes**
 
-- Hecho al unir (2026-12-31): la demo no anula ningún documento y `contador-guatemala` releyó A-1 y A-2. Falta el caso
-  vecino: una planilla anterior al inicio contable registrada y anulada con la carga reabierta tras un armado anterior.
+- Hecho al unir (2026-12-31): la demo no anula ningún documento y `contador-guatemala` releyó A-1 y A-2. El caso vecino (planilla anterior al inicio
+  registrada y anulada con la carga reabierta) se resolvió en CT-ORI-v.
 - Después: aviso en la bandeja de la condonación resuelta a mano y luego anulada; aviso al anular una ordinaria cuyo
   complemento de vacaciones ya se aprobó.
 - Sin prueba propia (los cubre el motor común): deuda con aumento con el ejercicio cerrado, inicio contable en 2028 con

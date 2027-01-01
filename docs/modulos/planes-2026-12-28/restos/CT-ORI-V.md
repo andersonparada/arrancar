@@ -382,3 +382,27 @@ Nada para el dueño.
 - Del proyecto: `docs/modulos/diseno-contabilidad.md` (CT-ORI-l, m y p) y `docs/modulos/planes-2026-12-28/restos/CT-ORI-L.md` y `CT-ORI-P.md` de la misma carpeta.
 
 **Veredicto: correcto con ajustes (V-1 a V-5).**
+
+## Lo que quedó anotado al aprobar (2027-01-01)
+
+- Pendiente: El representante debe confirmar las preguntas 1 y 2 del dictamen; se siguió la recomendación del contador.
+- Pendiente: El texto de uso de «ajustes de ejercicios anteriores» es el del contador y dice «un activo» también con Activos fijos apagado; no nombra el módulo.
+- Pendiente: Sin prueba de API: lo registrado tarde con un pago cuyo inverso es posterior al inicio; la lista al reabrir sin contabilidad.partidas.ver, sin reportes o con otra empresa (la limita RLS).
+- Pendiente: Límites de V-5 anotados en «CT-ORI-v hecho»; la partida la hace el contador.
+- Pendiente: Mejora anotada: fechar en diciembre la partida de un costo de un año todavía abierto.
+- Pendiente: No actualicé docs/DONDE-QUEDAMOS.md, que el diseño citaba en el commit 5.
+- Alcance: leí el código de la rama y rehíce las partidas a mano. No corrí pruebas ni pude ejecutar `git diff`; revisé los archivos en su estado final, no línea por línea contra `union-c`. Resultado: todas las filas del dictamen dan la partida esperada. Son estas: mismo año y otro año, de mano de obra por asignar a sueldos, paso de obra, alta mixta (500 y 1,000), donación, enlace quitado, anterior al inicio, mes cerrado, deuda C1 a C2, bien de control y caso vecino de CT-ORI-p. V-1, V-2, V-3 y V-5 están aplicados.
+- Prueba 4 del diseño: no la encontré en los archivos de prueba que revisé. Es la del enlace cambiado, el costo pasado a la obra B (o de vuelta a A) y luego anulado en 2026 y en 2027. Las pruebas de paso de obra de `servidor/src/modulos/contabilidad/aplicacion/casos-uso/hechos/casos-uso-de-hechos-costos-manuales-de-otro-anio.prueba.ts` no cambian el enlace. A mano el código da lo correcto, porque la raíz es el registro original y se descartan las reclasificaciones: D Sueldos / H obra B en 2026 y D Ajustes / H obra B en 2027. Conviene agregarla.
+- Prueba 20 (donación anulada en otro año con el enlace cambiado): solo está cubierta por partes. Hay una de donación en otro año sin cambio de enlace, y la de enlace quitado en 2027 comprueba la partida pero no el aviso. A mano, las dos dan D Ajustes con aviso.
+- Prueba 18 (obra ya puesta en uso): registra en construcción y anula en la cuenta de la clase, pero no asienta la puesta en uso ni comprueba que «Construcciones en curso» quede en 0. La cuenta que usa es la correcta.
+- Lista al reabrir un año: si un registro o una anulación de un costo se reversó después a mano, sale la partida original pero no su reversa. El contador podría compensar algo que ya está compensado. Basta anotarlo como límite en `docs/modulos/diseno-contabilidad.md`.
+- Límite «Regenerar el mes del registro después de anular»: la tabla no trae las cifras del dictamen (Sueldos +1,000 y mano de obra por asignar −1,000 hasta regenerar también el mes de la anulación). Conviene agregarlas.
+- Siguen sin confirmar por `representante-del-usuario` las preguntas 1 (texto para trasladar el saldo, ya programado) y 2 (no avisar al cerrar el año). El documento lo dice. Ninguna cambia partidas.
+- En «CT-ORI-p hecho» de `diseno-contabilidad.md`, los pendientes todavía dicen «Falta el caso vecino», que este paso ya resolvió. Conviene tacharlo.
+- Falta la prueba 4 del diseño: costo pasado a otra obra con el enlace cambiado y luego anulado (en el mismo año, en otro año y volviendo a la primera obra). Leyendo el código queda bien: la raíz apunta al registro de la primera obra y las dos partidas del traslado se compensan en la cuenta de hoy. Ninguna prueba nueva usa `raiz` ni `esReclasificacion` en casos-uso-de-hechos-costos-manuales-cuenta-original.prueba.ts.
+- Falta una prueba con el enlace cambiado dos veces (S1, S2, S3) y otra que regenere el mes de la anulación con el registro en otro mes. Por lectura, las dos salen bien, porque la cuenta se toma de la partida vigente del registro.
+- Si se regenera el mes del registro después de anular, el registro pasa al enlace de hoy y la anulación conserva la cuenta anterior hasta regenerar también su mes. Ya está anotado como límite en diseno-contabilidad.md, pero la pantalla no lo avisa.
+- consultas-del-ejercicio.drizzle.ts (deCostosDelAnio): `jsonb_array_elements(datos -> 'costos')` fallaría si algún evento trajera `costos` sin ser lista, porque PostgreSQL no garantiza evaluar antes el filtro del aviso. Hoy no puede pasar: solo lo declaran activo_capitalizado y mejora_capitalizada, y siempre como lista. Convendría filtrar por nombre de evento o comprobar `jsonb_typeof`.
+- Al reabrir un año, si la partida de un costo que fue a ajustes se reversó a mano en el año siguiente, sale la original y puede no salir su reversa, así que la lista mostraría algo ya compensado. Solo afecta al aviso informativo.
+- La prueba de API de la reapertura no cubre otra empresa ni el usuario sin `partidas.ver` o sin reportes. La limitación viene de RLS y del código anterior, que no cambió; ya figura como pendiente en el diseño.
+- contrapartidaDelCosto busca los eventos y las partidas una vez por cada línea con costo manual y crea un CuentasSegunElOrigen cada vez. En una anulación es una sola línea, así que el costo es despreciable.
