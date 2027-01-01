@@ -70,6 +70,7 @@ export class DocumentosControlador {
       documentoId: solicitud.params.documentoId,
       causa: solicitud.body.causa,
       motivo: solicitud.body.motivo,
+      dinero: solicitud.body.dinero,
     });
 
   /** Responde 200 con `{ avisos }` (no 204) para poder avisar que el período puede estar declarado. */

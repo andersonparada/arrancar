@@ -1,4 +1,4 @@
-import { informanteDe } from './auxiliares-de-la-apertura.js';
+import { informanteDe, moduloQueInforma } from './auxiliares-de-la-apertura.js';
 import type { LineaPlanificada } from './plan-de-hecho.js';
 
 /**
@@ -51,14 +51,13 @@ function vaASuCuenta(candidata: CandidataDeContraria, informado: LoQueSeInformo)
   const informante = informanteDe(linea.rol);
   if (fueraDeSuCuenta || informante.tipo === 'nadie' || informante.tipo === 'paso_pendiente') return false;
   if (informante.tipo === 'contador') return true;
-  return informado.modulos.has(informante.tipo === 'destino' ? informado.destino : informante.modulo);
+  return informado.modulos.has(moduloQueInforma(linea.rol, informado.destino)!);
 }
 
 /** El módulo dueño del rol, si no informó en esa apertura. */
 function sinInformante({ linea }: CandidataDeContraria, { modulos, destino }: LoQueSeInformo): boolean {
-  const informante = informanteDe(linea.rol);
-  if (informante.tipo === 'destino') return !modulos.has(destino);
-  return informante.tipo === 'modulo' && !modulos.has(informante.modulo);
+  const modulo = moduloQueInforma(linea.rol, destino);
+  return modulo !== null && !modulos.has(modulo);
 }
 
 function porRegularizar(candidata: CandidataDeContraria, informado: LoQueSeInformo): Resuelta {

@@ -9460,3 +9460,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   guardar por minuto y usuario; de una caja que no se ve no se dice la condición, el motivo ni el monto del día; ligar,
   anular y volver a ligar ya no cuenta dos veces la deuda. Detalle y pendientes:
   `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
+- **2027-01-01 · Compras LC-DP-A (servidor de «Compras ya pagadas»).** Destino propio del Libro de compras para empresas
+  sin Cuentas por pagar (variable por empresa, apagada de fábrica y excluyente con ese módulo): «¿Ya se pagó?», pagar
+  después, aclarar, corregir, quitar, devoluciones, enlace con Bancos, bancarización, lista de control, partidas propias
+  y bloqueo del cierre anual por lo que quedó en «No sé todavía». Faltan las pantallas, la demo y la revisión. Detalle y
+  pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.

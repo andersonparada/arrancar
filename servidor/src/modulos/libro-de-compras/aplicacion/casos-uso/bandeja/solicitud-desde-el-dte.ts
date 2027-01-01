@@ -79,6 +79,7 @@ function datosDelDocumento(dte: DteRecibido) {
     motivoFueraDelLibro: FAMILIA_DEL_TIPO_DTE[d.tipoDte] === 'recibo' ? ('recibo_fel' as const) : null,
     fechaEmision: d.fechaEmision,
     noVinculado: d.noVinculado,
+    pago: d.pago,
     documentoAfectadoId: d.documentoAfectadoId,
   };
 }

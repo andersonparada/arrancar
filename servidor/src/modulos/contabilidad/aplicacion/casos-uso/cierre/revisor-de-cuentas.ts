@@ -67,7 +67,7 @@ export class RevisorDeCuentas {
     const cuentas = { especiales, viejas, mayor, etiquetas };
     return [
       ...(await this.deLaCuadratura({ clave, saldos, mayor, etiquetas })),
-      ...hallazgosDeCuentasEspeciales(cuentas),
+      ...hallazgosDeCuentasEspeciales({ ...cuentas, comprasPagadas: await this.anotaComprasPagadas(operador) }),
       ...hallazgoDeReversas(await consultas.reversasEnCuentas(clave, delAjuste(especiales))),
       ...(await this.delEjercicio.revisar(operador, { clave, saldos })),
       ...puentes.hallazgos,
@@ -77,6 +77,13 @@ export class RevisorDeCuentas {
       ...hallazgosDeSaldosPorRevertir(respuestas, rolesConSaldo({ ...cuentas, porRevertir })),
       ...hallazgosDeCuentasSinEnlace({ ...cuentas, deBalance, yaDichas: puentes.cuentas }),
     ];
+  }
+
+  /** Con el Libro de compras apagado no se nombra. */
+  private async anotaComprasPagadas(operador: Operador): Promise<boolean> {
+    const { modulosActivos, politicas } = this.dependencias;
+    if (!(await modulosActivos.de(operador)).has('libro-de-compras')) return false;
+    return politicas.comprasPagadas(operador);
   }
 
   /** Las cuentas que hay que mirar en el mayor: las enlazadas y las que quedaron sin enlace, con sus saldos. */

@@ -41,9 +41,9 @@ function situacion(dte: DteRecibido): Situacion {
 }
 
 function borrador(dte: DteRecibido): BorradorDeDteDto {
-  const { proveedorId, conceptoId, destino, fechaRecepcion, periodo, noVinculado, documentoAfectadoId } =
+  const { proveedorId, conceptoId, destino, pago, fechaRecepcion, periodo, noVinculado, documentoAfectadoId } =
     dte.instantanea();
-  return { proveedorId, conceptoId, destino, fechaRecepcion, periodo, noVinculado, documentoAfectadoId };
+  return { proveedorId, conceptoId, destino, pago, fechaRecepcion, periodo, noVinculado, documentoAfectadoId };
 }
 
 type Marcas = Pick<DteRecibidoDto, 'anteriorALaFechaDeInicio' | 'enPlazoDeCredito'>;

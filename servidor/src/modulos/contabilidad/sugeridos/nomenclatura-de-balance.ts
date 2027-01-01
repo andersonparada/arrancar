@@ -79,6 +79,7 @@ export const CUENTAS_DE_PASIVO_Y_PATRIMONIO = `
 2.1.25;Renta de tierra en especie por pagar;Sí;Acreedora;Balance;Otras cuentas por pagar;Sí;Operación;No;No aplica
 2.1.29;Gastos acumulados por pagar;Sí;Acreedora;Balance;Otras cuentas por pagar;Sí;Operación;No;No aplica
 2.1.30;IVA pendiente de documentar;Sí;Acreedora;Balance;Impuestos por pagar;Sí;Operación;No;No aplica
+2.1.31;Compras pagadas por aclarar;Sí;Acreedora;Balance;Otras cuentas por pagar;Sí;Operación;No;No aplica
 2.2;Pasivo no corriente;No;Acreedora;Balance;;No;;No;No aplica
 2.2.01;Préstamos a largo plazo;Sí;Acreedora;Balance;Préstamos a largo plazo;No;Financiamiento;No;No aplica
 3;Patrimonio;No;Acreedora;Balance;;No;;No;No aplica

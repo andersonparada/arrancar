@@ -26,6 +26,8 @@ const RETROACTIVOS = new Set([
   'bancos.movimiento_corregido',
   'inventarios.documento_anulado',
   'inventarios.deterioro_anulado',
+  // El Libro de compras calcula su saldo solo con los pagos vigentes: el quitado no cuenta en ningún corte.
+  'libro-de-compras.pago_anulado',
   // Sus documentos de Inventarios se anulan con ellas, así que la apertura las olvida en todos los cortes.
   'produccion.orden_anulada',
   'produccion.actualizacion_anulada',
@@ -130,7 +132,9 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   ...['deterioro_anulado', 'documento_anulado', 'saldo_inicial_corregido', 'saldo_inicial_eliminado'].map(
     (nombre) => `inventarios.${nombre}`,
   ),
-  ...['documento_anulado', 'documento_eliminado'].map((nombre) => `libro-de-compras.${nombre}`),
+  ...['documento_anulado', 'documento_eliminado', 'pago_anulado', 'retencion_absorbida_anulada'].map(
+    (nombre) => `libro-de-compras.${nombre}`,
+  ),
   'multimoneda.cierre_cambiario_anulado',
   'produccion.orden_anulada',
   'produccion.actualizacion_anulada',

@@ -4,6 +4,7 @@ import { ROLES_DE_PRODUCCION } from './produccion-contabilidad.contratos.js';
 import { ROLES_DE_SOCIOS } from './socios-contabilidad.contratos.js';
 import type { AvisoDeCierreDeModulo } from './aviso-de-cierre.contratos.js';
 export type { AvisoDeCierreDeModulo };
+export type { PendienteDelEjercicio } from './cierre-de-ejercicio.contratos.js';
 /**
  * Contrato de Contabilidad con los demás módulos (ver `mediador.contratos.ts`; diseño en
  * `docs/modulos/diseno-contabilidad.md` §3.9 y §8). Contabilidad hace las preguntas y responde cada módulo activo
@@ -113,6 +114,10 @@ export const ROLES_DE_CUENTA = [
   ...ROLES_DE_CERTIFICACION,
   'capital_del_propietario', // Cierre anual: a dónde va la ganancia de una empresa individual.
   ...ROLES_DE_PRODUCCION,
+  // «Compras ya pagadas» (LC-DP).
+  'efectivo_de_compras_pagadas',
+  'banco_de_compras_pagadas',
+  'compras_pagadas_por_aclarar',
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];
@@ -264,7 +269,7 @@ declare module './mediador.contratos.js' {
      * aprobada). Avisa; con `pideMotivo`, además exige motivo para cerrar.
      */
     'contabilidad.revisar_cierre': {
-      datos: { desde: string; hasta: string };
+      datos: { desde: string; hasta: string; fechaDeInicio: string };
       respuesta: AvisoDeCierreDeModulo[] | null;
     };
     /** Fase 2: base contable y fiscal por activo a la fecha. */

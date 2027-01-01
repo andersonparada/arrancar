@@ -1,3 +1,4 @@
+import type { RespuestaDePago } from '../../dominio/solicitud-de-pago.js';
 import type { DestinoDeDocumento } from '../../dominio/destinos-de-documento.js';
 import type { EstadoDeDte, EstadoDeDteEnLaSat, MotivoDeBloqueo } from '../../dominio/estado-de-dte.js';
 import type { TipoDte } from '../../dominio/tipos-de-documento.js';
@@ -7,6 +8,7 @@ export interface BorradorDeDteDto {
   proveedorId: string | null;
   conceptoId: string | null;
   destino: DestinoDeDocumento | null;
+  pago: RespuestaDePago | null;
   fechaRecepcion: string | null;
   periodo: string | null;
   noVinculado: boolean;

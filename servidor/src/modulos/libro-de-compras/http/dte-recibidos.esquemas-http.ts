@@ -37,10 +37,13 @@ export const esquemaFiltroDeDteRecibidos = z.object({
 });
 
 /** Lo que cambia el borrador de las filas: lo que no viene no se toca y `null` lo deja sin completar. */
+import { esquemaRespuestaDePago } from './pagos.esquemas-http.js';
+
 const esquemaCambiosAlBorrador = z.strictObject({
   proveedorId: z.uuid().nullable().optional(),
   conceptoId: z.uuid().nullable().optional(),
   destino: z.enum(DESTINOS_DE_DOCUMENTO).nullable().optional(),
+  pago: esquemaRespuestaDePago.nullable().optional(),
   fechaRecepcion: z.iso.date().nullable().optional(),
   periodo: z.iso.date().nullable().optional(),
   noVinculado: z.boolean().optional(),

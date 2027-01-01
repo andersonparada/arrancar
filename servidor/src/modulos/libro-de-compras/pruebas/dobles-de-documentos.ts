@@ -121,6 +121,10 @@ export class DestinosEnMemoria implements DestinosDeDocumentos {
   falloAlAnular: Error | null = null;
   falloAlEliminar: Error | null = null;
 
+  async atiende(operador: Operador, destino: DestinoDeDocumento): Promise<boolean> {
+    return destino === 'libro-de-compras' || (await this.activos(operador)).includes(destino);
+  }
+
   async activos(_operador: Operador): Promise<DestinoDeDocumento[]> {
     return this.instalados;
   }

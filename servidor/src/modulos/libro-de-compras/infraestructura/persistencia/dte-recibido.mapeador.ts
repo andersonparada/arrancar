@@ -32,11 +32,11 @@ export const mapeadorDeDteRecibido = {
   /** Lo único que cambia después de importar: el estado en la bandeja, y el borrador. */
   aCambios(dte: DteRecibido): Partial<FilaNueva> {
     const { estado, documentoId, motivoDeDescarte, descartadoEn, descartadoPor, motivoDeBloqueo } = dte.instantanea();
-    const { proveedorId, conceptoId, destino, fechaRecepcion, periodo, noVinculado, documentoAfectadoId } =
+    const { proveedorId, conceptoId, destino, pago, fechaRecepcion, periodo, noVinculado, documentoAfectadoId } =
       dte.instantanea();
     return {
       ...{ estado, documentoId, motivoDeDescarte, descartadoEn, descartadoPor, motivoDeBloqueo },
-      ...{ proveedorId, conceptoId, destino, fechaRecepcion, periodo, noVinculado, documentoAfectadoId },
+      ...{ proveedorId, conceptoId, destino, pago, fechaRecepcion, periodo, noVinculado, documentoAfectadoId },
     };
   },
 

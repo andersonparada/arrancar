@@ -17,6 +17,7 @@ import { ListarDteRecibidos } from '../aplicacion/casos-uso/bandeja/listar-dte-r
 import { ObtenerSolicitudDeDte } from '../aplicacion/casos-uso/bandeja/obtener-solicitud-de-dte.js';
 import { ProponedorDeDte } from '../aplicacion/casos-uso/bandeja/proponedor-de-dte.js';
 import { ProveedorDeLaFila } from '../aplicacion/casos-uso/bandeja/proveedor-de-la-fila.js';
+import { RevisorDePagoDeLaFila } from '../aplicacion/casos-uso/bandeja/revisor-de-pago-de-la-fila.js';
 import { VistaPreviaDeDteRecibidos } from '../aplicacion/casos-uso/bandeja/vista-previa-de-dte-recibidos.js';
 import { GuardiaDelPeriodo } from '../aplicacion/casos-uso/documentos/guardia-del-periodo.js';
 import { PrevisualizarDocumento } from '../aplicacion/casos-uso/documentos/previsualizar-documento.js';
@@ -33,6 +34,7 @@ import { ConsultasParaImportarDrizzle } from '../infraestructura/persistencia/co
 import { RepositorioParaImportarDrizzle } from '../infraestructura/persistencia/repositorio-para-importar.drizzle.js';
 import { CreadorDeProveedoresEnMediador } from '../infraestructura/vecinos-en-mediador.js';
 import { dependenciasDeDocumentos } from './documentos.js';
+import { modulosDelPago, piezasDePagos } from './pagos.js';
 
 type Documentos = ReturnType<typeof dependenciasDeDocumentos>;
 
@@ -62,7 +64,9 @@ function proveedorDeLaFila(bandeja: Bandeja): ProveedorDeLaFila {
 
 /** La vista previa ensaya con el mismo `ProveedorDeLaFila` que confirma, sin guardar nada. */
 function vistaPrevia(bandeja: Bandeja, previsualizar: PrevisualizarDocumento): VistaPreviaDeDteRecibidos {
+  const { anotador, pagos } = piezasDePagos();
   return new VistaPreviaDeDteRecibidos({
+    revisorDePago: new RevisorDePagoDeLaFila({ anotador, pagos }),
     ...bandeja,
     previsualizar,
     facturasAnteriores: new RepositorioDeFacturasAnterioresDrizzle(),
@@ -114,7 +118,7 @@ export function rutasDeDteRecibidosComponidas() {
   return rutasDeDteRecibidos(
     new DteRecibidosControlador({
       listar: new ListarDteRecibidos({ ...bandeja, datosDeLaEmpresa: documentos.empresa }),
-      completar: new CompletarDteRecibidos({ ...documentos, ...bandeja }),
+      completar: new CompletarDteRecibidos({ ...documentos, ...bandeja, modulosDelPago }),
       vistaPrevia: vistaPrevia(bandeja, previsualizar),
       confirmar: new ConfirmarDteRecibidos({
         ...bandeja,

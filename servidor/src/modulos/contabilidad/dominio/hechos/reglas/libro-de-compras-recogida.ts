@@ -7,6 +7,7 @@ import { nombreDeModulo } from '../modulos-que-informan.js';
 import type { CandidataDeContraria } from '../partida-contraria.js';
 import type { LineaPlanificada } from '../plan-de-hecho.js';
 import { numeroDeDocumento } from './glosas.js';
+import { esDeudaDelProveedor } from './libro-de-compras-registrado.js';
 
 /** Lo que la contraria de una compra necesita saber además de su alta. */
 export interface SituacionDeLaCompra {
@@ -25,7 +26,7 @@ const nombreDe = (datos: DatosDeDocumentoRegistrado): string =>
 /** Lo que se quita de la deuda con el proveedor o de lo que quedó por asignar: el total menos lo retenido. */
 function deLaDeuda(datos: DatosDeDocumentoRegistrado, lado: Lado): CandidataDeContraria {
   const retenido = datos.retenciones.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
-  const esDeuda = datos.destino === 'cuentas-por-pagar';
+  const esDeuda = esDeudaDelProveedor(datos.destino);
   const base: Pick<LineaPlanificada, 'rol' | 'proveedorId' | 'documentoId'> = esDeuda
     ? { rol: 'proveedores', proveedorId: datos.proveedorId }
     : { rol: 'documentos_por_asignar', documentoId: datos.documentoId };

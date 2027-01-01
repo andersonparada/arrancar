@@ -14,6 +14,7 @@ import { rutasDeDocumentos } from '../http/documentos.rutas.js';
 import { CalendarioDeFeriados } from '../infraestructura/calendario-de-feriados.js';
 import { ConfiguracionFiscalEnConfiguracion } from '../infraestructura/configuracion-fiscal-en-configuracion.js';
 import { AvisosDeMarcaEnMediador } from '../infraestructura/avisos-de-marca-en-mediador.js';
+import { ComprasPagadasEnConfiguracion } from '../infraestructura/compras-pagadas-en-configuracion.js';
 import { DestinosDeDocumentosEnMediador } from '../infraestructura/destinos-de-documentos-en-mediador.js';
 import { CatalogosParaDocumentosDrizzle } from '../infraestructura/persistencia/catalogos-para-documentos.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
@@ -41,6 +42,7 @@ import { RepositorioDeDteRecibidosDrizzle } from '../infraestructura/persistenci
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { GuardiaContableDeLaBaja } from '../aplicacion/casos-uso/documentos/guardia-contable-de-la-baja.js';
 import { controlDePeriodos } from './control-de-periodos.js';
+import { pagosDelDocumento } from './pagos.js';
 import { atenderOrdenesDeDocumentos } from './ordenes-de-documentos.js';
 
 /** Las retenciones y los enteros que miran la baja y los avisos del documento, y la bandeja de DTE que enlaza o suelta su fila. */
@@ -58,13 +60,23 @@ const vecinosDelDocumento = () => ({
 /** Los destinos y el puente de inventario dependen de qué módulos tiene activos la cuenta. */
 const destinosSegunLosModulos = () => {
   const modulosActivos = new ModulosActivosDeLaCuentaEnRegistro();
-  return { modulosActivos, destinos: new DestinosDeDocumentosEnMediador(modulosActivos) };
+  const comprasPagadas = new ComprasPagadasEnConfiguracion();
+  return {
+    modulosActivos,
+    comprasPagadas,
+    destinos: new DestinosDeDocumentosEnMediador(modulosActivos, comprasPagadas),
+  };
 };
 
 /** El recibo y su factura: sus líneas y lo que hacen Inventarios, Cultivos y Ganadería con su costo. */
 const piezasDelRespaldo = () => ({
   respaldos: new RespaldoDeRecibosDrizzle(),
   vecinosDelRespaldo: new VecinosDelRespaldoEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
+});
+
+const completadores = () => ({
+  completadorDeNit: new CompletadorDeNitEnMediador(),
+  completadorDeDpi: new CompletadorDeDpiEnMediador(),
 });
 
 /** Lo que usan el registro y las bajas de documentos; también lo usa la bandeja de DTE para confirmar con el mismo registro. */
@@ -88,9 +100,9 @@ export function dependenciasDeDocumentos() {
     repositorio: new RepositorioDeDocumentosDrizzle(),
     guardados: new RepositorioDeDocumentosGuardadosDrizzle(),
     consultasDeLista: new ConsultasDeListaDeDocumentosDrizzle(),
-    completadorDeNit: new CompletadorDeNitEnMediador(),
-    completadorDeDpi: new CompletadorDeDpiEnMediador(),
+    ...completadores(),
     ...vecinosDelDocumento(),
+    pagos: pagosDelDocumento(),
   };
 }
 

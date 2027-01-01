@@ -23,14 +23,17 @@ const NOMBRES_DE_TIPO: Record<string, string> = {
   recibo: 'Recibo',
 };
 
+/** Con «Compras ya pagadas» también es deuda: la salda el pago, en su propia partida. */
+export const esDeudaDelProveedor = (destino: string): boolean =>
+  destino === 'cuentas-por-pagar' || destino === 'libro-de-compras';
+
 /** Lo que se le debe al proveedor (o lo que queda por asignar a un fondo o anticipo): el total menos lo retenido. */
 function contrapartida(datos: DatosDeDocumentoRegistrado, montoCentavos: number): LineaPlanificada {
   const lado = (esDebe: boolean) => (esDebe ? { debe: montoCentavos, haber: 0 } : { debe: 0, haber: montoCentavos });
   const esNota = datos.tipo === 'nota_de_credito';
-  const base =
-    datos.destino === 'cuentas-por-pagar'
-      ? { rol: 'proveedores' as const, proveedorId: datos.proveedorId }
-      : { rol: 'documentos_por_asignar' as const, documentoId: datos.documentoId };
+  const base = esDeudaDelProveedor(datos.destino)
+    ? { rol: 'proveedores' as const, proveedorId: datos.proveedorId }
+    : { rol: 'documentos_por_asignar' as const, documentoId: datos.documentoId };
   return { ...base, ...lado(esNota) };
 }
 
@@ -53,7 +56,7 @@ const facturaDe = ({ documentoAfectado }: DatosDeDocumentoRegistrado) =>
 
 /**
  * Una factura, recibo, nota de débito o nota de crédito del proveedor registrada en el libro (§7): provisiona el gasto,
- * el IVA y las retenciones el día de su emisión o, si es anterior, el del inicio vigente de la empresa. Va a Proveedores si el destino es Cuentas por pagar y a
+ * el IVA y las retenciones el día de su emisión o, si es anterior, el del inicio vigente de la empresa. Va a Proveedores si el destino es Cuentas por pagar o el propio libro y a
  * `documentos_por_asignar` si es Caja chica o Cuentas por liquidar.
  */
 export class ReglaDeDocumentoRegistrado implements ReglaDeHecho {

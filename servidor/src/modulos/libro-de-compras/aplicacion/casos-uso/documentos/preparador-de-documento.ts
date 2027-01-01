@@ -5,9 +5,7 @@ import type {
   DatosFiscalesDeProveedor,
   RegimenDeIvaDeProveedor,
 } from '../../../dominio/datos-fiscales-de-proveedor.js';
-import type { DestinoDeDocumento } from '../../../dominio/destinos-de-documento.js';
 import type { DocumentoDeCompra } from '../../../dominio/documento-de-compra.js';
-import { DestinoNoDisponible } from '../../../dominio/errores-de-documento.js';
 import { esNota } from '../../../dominio/tipos-de-documento.js';
 import { exigirOtraCausaCoherente } from '../../../dominio/otra-causa-sin-credito.js';
 import type { PropuestaEnCero } from '../../../dominio/retencion-practicada.js';
@@ -26,6 +24,7 @@ import {
   type DependenciasDelCargador,
 } from './cargador-de-contexto-fiscal.js';
 import { GuardiaDelPeriodo } from './guardia-del-periodo.js';
+import { revisarDestino } from './destino-del-registro.js';
 import { resolverEncabezado, type EncabezadoResuelto } from './encabezado-del-documento.js';
 import {
   calcularConTope,
@@ -124,7 +123,10 @@ export class PreparadorDeDocumento {
   ): Promise<DocumentoPreparado> {
     const solicitud = normalizar(pedida);
     const contexto = await this.cargador.cargar(operador, solicitud, { bloquear: opciones.bloquearFactura });
-    const avisoDelDestino = await this.revisarDestino(operador, solicitud.destino, opciones.exigirDestino);
+    const avisoDelDestino = await revisarDestino(this.dependencias.destinos, operador, {
+      solicitud,
+      exigir: opciones.exigirDestino,
+    });
     const periodo = await this.periodos.revisar(operador, { solicitud, ...contexto }, opciones.bloquearPeriodo);
     const conversion = await this.moneda.resolver(operador, solicitud);
     const resuelto = await this.resolver(solicitud, { contexto, opciones, conversion });
@@ -185,19 +187,6 @@ export class PreparadorDeDocumento {
       numero: solicitud.numero,
       autorizacionFel: solicitud.autorizacionFel,
     });
-  }
-
-  /** Registrar exige el destino activo; la vista previa sin destino no dice nada y con uno inactivo avisa. */
-  private async revisarDestino(
-    operador: Operador,
-    destino: DestinoDeDocumento | null,
-    exigir: boolean,
-  ): Promise<string[]> {
-    if (destino === null && !exigir) return [];
-    const activos = await this.dependencias.destinos.activos(operador);
-    if (destino !== null && activos.includes(destino)) return [];
-    if (exigir || destino === null) throw new DestinoNoDisponible(destino ?? 'sin elegir');
-    return [new DestinoNoDisponible(destino).message];
   }
 }
 

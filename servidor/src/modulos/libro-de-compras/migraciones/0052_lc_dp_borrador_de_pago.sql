@@ -1,0 +1,3 @@
+ALTER TABLE "libro_de_compras"."dte_recibidos" DROP CONSTRAINT "dte_recibidos_destino_valido";--> statement-breakpoint
+ALTER TABLE "libro_de_compras"."dte_recibidos" ADD COLUMN "pago" jsonb;--> statement-breakpoint
+ALTER TABLE "libro_de_compras"."dte_recibidos" ADD CONSTRAINT "dte_recibidos_destino_valido" CHECK ("libro_de_compras"."dte_recibidos"."destino" is null or "libro_de_compras"."dte_recibidos"."destino" in ('cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar', 'libro-de-compras'));

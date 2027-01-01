@@ -54,6 +54,14 @@ export const ALTAS_QUE_SE_ANULAN: readonly AltaQueSeAnula[] = [
     anulacion: 'libro-de-compras.documento_anulado',
     llave: 'documentoId',
   },
+  // Los pagos de «Compras ya pagadas», los normales y los de aclarar.
+  { alta: 'libro-de-compras.pago_registrado', anulacion: 'libro-de-compras.pago_anulado', llave: 'pagoId' },
+  { alta: 'libro-de-compras.pago_aclarado', anulacion: 'libro-de-compras.pago_anulado', llave: 'pagoId' },
+  {
+    alta: 'libro-de-compras.retencion_absorbida_revertida',
+    anulacion: 'libro-de-compras.retencion_absorbida_anulada',
+    llave: 'pagoId',
+  },
   {
     alta: 'caja-chica.comprobante_asignado',
     anulacion: 'caja-chica.comprobante_quitado',
