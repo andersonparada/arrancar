@@ -11,6 +11,7 @@ import { pendientesDeMoneda } from './moneda-del-documento';
 import { erroresDeLineas, erroresDelEncabezado } from './errores-del-registro';
 import { usarCatalogosDelRegistro } from './usar-catalogos-del-registro';
 import { referenciaDeLaRuta } from './referencia-de-destino';
+import { errorDeRegimenEnElTipo } from './tipo-propuesto';
 import { usarEnvioDeDocumento } from './usar-envio-de-documento';
 import { usarPrecargaDesdeDte } from './usar-precarga-desde-dte';
 import { usarProveedorDelDocumento } from './usar-proveedor-del-documento';
@@ -115,6 +116,17 @@ function usarErroresDelFormulario(edicion: EdicionDeDocumento, ...fuentes: Ref<R
   };
 }
 
+/** El problema a la vista, del envío o de la vista previa, y el error que deja en el campo del tipo. */
+function usarProblemaDelFormulario(
+  edicion: EdicionDeDocumento,
+  envio: ReturnType<typeof usarEnvioDeDocumento>,
+  previa: ReturnType<typeof usarVistaPreviaDeDocumento>,
+) {
+  const problema = computed(() => envio.problema.value ?? previa.problema.value);
+  const delRegimen = computed(() => errorDeRegimenEnElTipo(problema.value, edicion.confirmarCambioDeRegimen));
+  return { problema, delRegimen };
+}
+
 /** Todo el formulario de «Registrar factura»: lo escrito, los catálogos, la vista previa y el envío. */
 export function usarRegistroDeDocumento() {
   const edicion = reactive(edicionVacia(new Date()));
@@ -125,10 +137,11 @@ export function usarRegistroDeDocumento() {
   const precarga = usarPrecargaDesdeDte(edicion, alSalir);
   const { documentos } = usarProveedorDelDocumento({ edicion, ...catalogos, saltos: precarga.saltos });
 
+  const { problema, delRegimen } = usarProblemaDelFormulario(edicion, envio, previa);
   const ocupado = computed(() => envio.enviando.value || precarga.cargando.value);
   const condiciones = usarCondiciones({ edicion, retenciones: previa.retenciones, catalogos, ocupado });
   return {
-    ...usarErroresDelFormulario(edicion, previa.errores, envio.errores),
+    ...usarErroresDelFormulario(edicion, previa.errores, envio.errores, delRegimen),
     edicion,
     catalogos,
     documentos,
@@ -136,9 +149,7 @@ export function usarRegistroDeDocumento() {
     previa,
     ...condiciones,
     propuestas: usarPropuestas(edicion, previa.respuesta),
-    problema: computed(() => envio.problema.value ?? previa.problema.value),
-    precarga,
-    enviando: envio.enviando,
+    ...{ problema, precarga, enviando: envio.enviando },
     // Enter en un campo o un clic con algo pendiente no registran nada.
     registrar: () => (condiciones.puedeRegistrar.value ? envio.registrar() : undefined),
   };
