@@ -15,6 +15,7 @@ import type {
 /** Los filtros de un reporte: el período con sus atajos y solo los `campos` que usa. */
 defineProps<{
   conPeriodo: boolean;
+  alCorte?: boolean;
   campos: CampoDeReporte[];
   opciones: Partial<Record<CampoDeReporte, OpcionBuscable<string>[]>>;
   errores: ErroresDeReporte;
@@ -45,6 +46,7 @@ const ETIQUETAS: Record<CampoDeReporte, string> = {
         <CampoTexto v-model="filtros.desde" etiqueta="Desde" tipo="date" />
         <CampoTexto v-model="filtros.hasta" etiqueta="Hasta" tipo="date" />
       </template>
+      <CampoTexto v-if="alCorte" v-model="filtros.hasta" etiqueta="Ver cómo estaba al" tipo="date" />
       <template v-for="campo in campos" :key="campo">
         <CampoTexto
           v-if="campo === 'anio'"
