@@ -9363,3 +9363,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   el monto de la SAT y muestra la original vigente de una venta anulada. A quien no usa certificador no le cambia nada.
   Migraciones Ventas `0084` y Factura electrónica `0013`; sin permisos ni rutas nuevas. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C18C».
+- **31/12/2026. Inventarios INV-MERMA (merma normal al contar).** Con el dictamen de un experto, lo que falta en un
+  conteo se separa hasta un porcentaje de lo vendido y va a su cuenta del costo de ventas; el IVA de un perecedero queda
+  «por confirmar» hasta tener acta. Sin porcentaje escrito nada cambia. Reporte «Lo que faltó en los conteos».
+  Migraciones Inventarios `0046` a `0049` y Contabilidad `0049`; permisos `inventarios.mermas.ver/.crear/.anular`. Antes
+  de venderlo a una carnicería del régimen general falta comparar el art. 14 del reglamento del ISR en la SAT. Detalle y
+  pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.4.
