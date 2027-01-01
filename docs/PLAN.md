@@ -9384,3 +9384,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lo es, y «Anoté mal» lleva a los pesos. La versión de la receta trae `sePesaTodo`; sin migraciones, permisos ni rutas.
   Después se corrigieron también Libro de compras, Inventarios y Contabilidad (migración `0086_cxc_usa_turnos` de Ventas). La factura de la leche sin Cuentas por pagar queda en LC-DP. Detalle en
   `docs/modulos/planes-2026-12-28/restos/PRO-8G.md`.
+- **2026-12-31 · PRO-8F-A (rendimiento de los lotes de varios productos).** Reporte nuevo «Rendimiento de los lotes» con
+  su Excel: lo que entró, lo que salió de cada producto, la merma y lo normal de la receta contra lo real, por lote, por
+  receta y por producto. Cuadra con el kardex y con la ficha del lote, y no suma libras con litros. «Esperado contra
+  real» ya incluye esos lotes. Sin migraciones ni permisos nuevos. Detalle en
+  `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.6.

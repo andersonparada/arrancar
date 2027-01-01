@@ -164,12 +164,8 @@
           "tableFrom": "recetas",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -178,14 +174,8 @@
           "tableFrom": "recetas",
           "tableTo": "articulos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "articulo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["articulo_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -194,14 +184,8 @@
           "tableFrom": "recetas",
           "tableTo": "recetas",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "copiada_de_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["copiada_de_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -211,10 +195,7 @@
         "recetas_id_empresa_unico": {
           "name": "recetas_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         }
       },
       "policies": {
@@ -222,9 +203,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -379,12 +358,8 @@
           "tableFrom": "articulos_de_renglon",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -393,14 +368,8 @@
           "tableFrom": "articulos_de_renglon",
           "tableTo": "renglones",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "renglon_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["renglon_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -409,14 +378,8 @@
           "tableFrom": "articulos_de_renglon",
           "tableTo": "articulos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "articulo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["articulo_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -425,14 +388,8 @@
           "tableFrom": "articulos_de_renglon",
           "tableTo": "unidades",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "unidad_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["unidad_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -442,10 +399,7 @@
         "articulos_de_renglon_unico": {
           "name": "articulos_de_renglon_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "renglon_id",
-            "articulo_id"
-          ]
+          "columns": ["renglon_id", "articulo_id"]
         }
       },
       "policies": {
@@ -453,9 +407,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -564,12 +516,8 @@
           "tableFrom": "renglones",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -578,14 +526,8 @@
           "tableFrom": "renglones",
           "tableTo": "versiones",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "version_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["version_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -595,18 +537,12 @@
         "renglones_id_empresa_unico": {
           "name": "renglones_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         },
         "renglones_orden_unico": {
           "name": "renglones_orden_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "version_id",
-            "orden"
-          ]
+          "columns": ["version_id", "orden"]
         }
       },
       "policies": {
@@ -614,9 +550,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -781,12 +715,8 @@
           "tableFrom": "versiones",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -795,14 +725,8 @@
           "tableFrom": "versiones",
           "tableTo": "recetas",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "receta_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["receta_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -811,14 +735,8 @@
           "tableFrom": "versiones",
           "tableTo": "unidades",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "unidad_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["unidad_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -828,26 +746,17 @@
         "versiones_id_empresa_unico": {
           "name": "versiones_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         },
         "versiones_numero_unico": {
           "name": "versiones_numero_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "receta_id",
-            "numero"
-          ]
+          "columns": ["receta_id", "numero"]
         },
         "versiones_vigencia_unica": {
           "name": "versiones_vigencia_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "receta_id",
-            "vigente_desde"
-          ]
+          "columns": ["receta_id", "vigente_desde"]
         }
       },
       "policies": {
@@ -855,9 +764,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }

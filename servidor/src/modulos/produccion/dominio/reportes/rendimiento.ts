@@ -1,0 +1,77 @@
+import {
+  celdasDeMontos,
+  celdasDeRendimiento,
+  columnasDeMontos,
+  columnasDeRendimiento,
+} from './columnas-de-rendimiento.js';
+import { gruposDeLotes, seccionDeLoQueSalio, seccionDePromedios } from './productos-del-rendimiento.js';
+import { APROVECHADO, medidaDe, rendimientoDe, SE_PERDIO_TODO, type LoteRendido } from './rendimiento-de-lote.js';
+import {
+  columna,
+  totalesDeDinero,
+  type ColumnaDeReporte,
+  type CuerpoDeReporte,
+  type FilaDeReporte,
+  type SeccionDeReporte,
+} from './reporte.js';
+
+export interface DatosDeRendimiento {
+  lotes: readonly LoteRendido[];
+  /** Hay cambios de costo de esos lotes que todavía no se han puesto al día. */
+  hayPendiente: boolean;
+}
+
+const filaDeLote = (lote: LoteRendido, verCostos: boolean): FilaDeReporte => ({
+  ...{ receta: lote.receta, lote: lote.numero, fecha: lote.fecha },
+  ...celdasDeRendimiento(rendimientoDe([lote])),
+  ...celdasDeMontos(lote.productos, verCostos),
+});
+
+function seccionPorReceta(lotes: readonly LoteRendido[], columnas: ColumnaDeReporte[]): SeccionDeReporte {
+  const verCostos = columnas.some((c) => c.clave === 'costo');
+  const filas = gruposDeLotes(lotes).map((grupo) => ({
+    ...{ receta: grupo[0]!.receta, lotes: grupo.length },
+    ...celdasDeRendimiento(rendimientoDe(grupo)),
+    ...celdasDeMontos(
+      grupo.flatMap((lote) => lote.productos),
+      verCostos,
+    ),
+  }));
+  const propias = [columna('receta', 'Receta'), columna('lotes', 'Lotes', 'entero'), ...columnas];
+  const totales = totalesDeDinero(propias, filas);
+  return { clave: 'recetas', titulo: 'Por receta', columnas: propias, filas, totales };
+}
+
+function notasDe({ lotes, hayPendiente }: DatosDeRendimiento, verCostos: boolean): string[] {
+  const medidas = new Set(lotes.map(medidaDe));
+  const porUnidad = [...medidas].some((medida) => medida !== APROVECHADO && medida !== SE_PERDIO_TODO);
+  return [
+    'Salen los lotes de recetas que dan varios productos. Los anulados no cuentan.',
+    ...(medidas.has(APROVECHADO)
+      ? ['En «% aprovechado», más es mejor. La merma es lo que entró menos lo que salió.']
+      : []),
+    ...(porUnidad
+      ? ['En lo que se mide «por» unidad (litros por libra), menos es mejor. No se suman litros con libras.']
+      : []),
+    ...(medidas.has(SE_PERDIO_TODO) ? ['Los lotes en que se perdió todo no entran en los promedios.'] : []),
+    ...(verCostos ? ['«Venta esperada»: al precio del día del lote, con el que se repartió el costo.'] : []),
+    ...(verCostos && hayPendiente
+      ? ['Hay cambios de costo por poner al día: aquí sale lo que hoy cuesta cada lote, sin ellos.']
+      : []),
+  ];
+}
+
+/** Lo que entró, lo que salió y lo normal contra lo real: por lote, por receta y por producto. */
+export function armarRendimiento(datos: DatosDeRendimiento, { verCostos }: { verCostos: boolean }): CuerpoDeReporte {
+  const { lotes } = datos;
+  const deCifras = [...columnasDeRendimiento(lotes.some((lote) => lote.pesos)), ...columnasDeMontos(verCostos)];
+  const columnas = [
+    ...[columna('receta', 'Receta'), columna('lote', 'Lote', 'entero'), columna('fecha', 'Fecha', 'fecha')],
+    ...deCifras,
+  ];
+  const filas = lotes.map((lote) => filaDeLote(lote, verCostos));
+  const secciones = lotes.length
+    ? [seccionDeLoQueSalio(lotes, verCostos), seccionPorReceta(lotes, deCifras), seccionDePromedios(lotes, verCostos)]
+    : [];
+  return { columnas, filas, totales: totalesDeDinero(columnas, filas), secciones, notas: notasDe(datos, verCostos) };
+}

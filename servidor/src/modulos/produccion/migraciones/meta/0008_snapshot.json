@@ -130,12 +130,8 @@
           "tableFrom": "consumos_de_orden",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -144,14 +140,8 @@
           "tableFrom": "consumos_de_orden",
           "tableTo": "ordenes",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "orden_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["orden_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -160,14 +150,8 @@
           "tableFrom": "consumos_de_orden",
           "tableTo": "renglones",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "renglon_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["renglon_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -176,14 +160,8 @@
           "tableFrom": "consumos_de_orden",
           "tableTo": "articulos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "articulo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["articulo_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -192,14 +170,8 @@
           "tableFrom": "consumos_de_orden",
           "tableTo": "lotes",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "lote_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["lote_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -208,14 +180,8 @@
           "tableFrom": "consumos_de_orden",
           "tableTo": "unidades",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "unidad_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["unidad_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -225,11 +191,7 @@
         "consumos_articulo_y_lote_unico": {
           "name": "consumos_articulo_y_lote_unico",
           "nullsNotDistinct": true,
-          "columns": [
-            "orden_id",
-            "articulo_id",
-            "lote_id"
-          ]
+          "columns": ["orden_id", "articulo_id", "lote_id"]
         }
       },
       "policies": {
@@ -237,9 +199,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -247,9 +207,7 @@
           "name": "padre_orden_id",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "exists (select 1 from produccion.ordenes p where p.id = consumos_de_orden.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))",
           "withCheck": "exists (select 1 from produccion.ordenes p where p.id = consumos_de_orden.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))"
         }
@@ -331,12 +289,8 @@
           "tableFrom": "perdidas_de_orden",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -345,14 +299,8 @@
           "tableFrom": "perdidas_de_orden",
           "tableTo": "ordenes",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "orden_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["orden_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -361,14 +309,8 @@
           "tableFrom": "perdidas_de_orden",
           "tableTo": "ajustes",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "ajuste_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["ajuste_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -378,17 +320,12 @@
         "perdidas_de_orden_ajuste_unico": {
           "name": "perdidas_de_orden_ajuste_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "ajuste_id"
-          ]
+          "columns": ["ajuste_id"]
         },
         "perdidas_de_orden_unico": {
           "name": "perdidas_de_orden_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "orden_id",
-            "ajuste_id"
-          ]
+          "columns": ["orden_id", "ajuste_id"]
         }
       },
       "policies": {
@@ -396,9 +333,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -406,9 +341,7 @@
           "name": "padre_orden_id",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "exists (select 1 from produccion.ordenes p where p.id = perdidas_de_orden.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))",
           "withCheck": "exists (select 1 from produccion.ordenes p where p.id = perdidas_de_orden.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))"
         }
@@ -546,12 +479,8 @@
           "tableFrom": "actualizaciones_de_costo",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -560,14 +489,8 @@
           "tableFrom": "actualizaciones_de_costo",
           "tableTo": "ordenes",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "orden_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["orden_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -576,14 +499,8 @@
           "tableFrom": "actualizaciones_de_costo",
           "tableTo": "documentos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "documento_de_ajuste_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["documento_de_ajuste_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -593,10 +510,7 @@
         "actualizaciones_de_costo_id_empresa_unico": {
           "name": "actualizaciones_de_costo_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         }
       },
       "policies": {
@@ -604,9 +518,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -614,9 +526,7 @@
           "name": "padre_orden_id",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "exists (select 1 from produccion.ordenes p where p.id = actualizaciones_de_costo.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))",
           "withCheck": "exists (select 1 from produccion.ordenes p where p.id = actualizaciones_de_costo.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))"
         }
@@ -804,12 +714,8 @@
           "tableFrom": "diferencias_de_costo",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -818,14 +724,8 @@
           "tableFrom": "diferencias_de_costo",
           "tableTo": "ordenes",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "orden_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["orden_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -834,14 +734,8 @@
           "tableFrom": "diferencias_de_costo",
           "tableTo": "movimientos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "movimiento_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["movimiento_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -850,14 +744,8 @@
           "tableFrom": "diferencias_de_costo",
           "tableTo": "documentos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "documento_de_costo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["documento_de_costo_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -866,14 +754,8 @@
           "tableFrom": "diferencias_de_costo",
           "tableTo": "actualizaciones_de_costo",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "actualizacion_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["actualizacion_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -883,11 +765,7 @@
         "diferencias_de_costo_evento_unico": {
           "name": "diferencias_de_costo_evento_unico",
           "nullsNotDistinct": true,
-          "columns": [
-            "evento_id",
-            "movimiento_id",
-            "documento_de_costo_id"
-          ]
+          "columns": ["evento_id", "movimiento_id", "documento_de_costo_id"]
         }
       },
       "policies": {
@@ -895,9 +773,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1214,12 +1090,8 @@
           "tableFrom": "ordenes",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1228,14 +1100,8 @@
           "tableFrom": "ordenes",
           "tableTo": "versiones",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "version_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["version_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1244,14 +1110,8 @@
           "tableFrom": "ordenes",
           "tableTo": "bodegas",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "bodega_de_insumos_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["bodega_de_insumos_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1260,14 +1120,8 @@
           "tableFrom": "ordenes",
           "tableTo": "bodegas",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "bodega_de_producto_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["bodega_de_producto_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1276,14 +1130,8 @@
           "tableFrom": "ordenes",
           "tableTo": "lotes",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "lote_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["lote_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1292,14 +1140,8 @@
           "tableFrom": "ordenes",
           "tableTo": "documentos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "documento_de_salida_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["documento_de_salida_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1308,14 +1150,8 @@
           "tableFrom": "ordenes",
           "tableTo": "documentos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "documento_de_entrada_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["documento_de_entrada_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1325,41 +1161,27 @@
         "ordenes_id_empresa_unico": {
           "name": "ordenes_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         },
         "ordenes_numero_unico": {
           "name": "ordenes_numero_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "anio",
-            "numero"
-          ]
+          "columns": ["empresa_id", "anio", "numero"]
         },
         "ordenes_clave_unica": {
           "name": "ordenes_clave_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "clave_de_captura"
-          ]
+          "columns": ["empresa_id", "clave_de_captura"]
         },
         "ordenes_salida_unica": {
           "name": "ordenes_salida_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "documento_de_salida_id"
-          ]
+          "columns": ["documento_de_salida_id"]
         },
         "ordenes_entrada_unica": {
           "name": "ordenes_entrada_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "documento_de_entrada_id"
-          ]
+          "columns": ["documento_de_entrada_id"]
         }
       },
       "policies": {
@@ -1367,9 +1189,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -1377,9 +1197,7 @@
           "name": "alcance_inventarios_bodegas",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "('inventarios.bodegas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or bodega_de_insumos_id in (\n      select a.bodega_id from inventarios.accesos_a_bodegas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) and ('inventarios.bodegas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or bodega_de_producto_id in (\n      select a.bodega_id from inventarios.accesos_a_bodegas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    ))",
           "withCheck": "('inventarios.bodegas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or bodega_de_insumos_id in (\n      select a.bodega_id from inventarios.accesos_a_bodegas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) and ('inventarios.bodegas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or bodega_de_producto_id in (\n      select a.bodega_id from inventarios.accesos_a_bodegas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    ))"
         }
@@ -1563,12 +1381,8 @@
           "tableFrom": "preparaciones",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1577,14 +1391,8 @@
           "tableFrom": "preparaciones",
           "tableTo": "versiones",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "version_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["version_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1594,10 +1402,7 @@
         "preparaciones_id_empresa_unico": {
           "name": "preparaciones_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         }
       },
       "policies": {
@@ -1605,9 +1410,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1777,12 +1580,8 @@
           "tableFrom": "renglones_de_preparacion",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1791,14 +1590,8 @@
           "tableFrom": "renglones_de_preparacion",
           "tableTo": "preparaciones",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "preparacion_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["preparacion_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1807,14 +1600,8 @@
           "tableFrom": "renglones_de_preparacion",
           "tableTo": "renglones",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "renglon_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["renglon_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1823,14 +1610,8 @@
           "tableFrom": "renglones_de_preparacion",
           "tableTo": "articulos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "articulo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["articulo_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1839,14 +1620,8 @@
           "tableFrom": "renglones_de_preparacion",
           "tableTo": "unidades",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "unidad_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["unidad_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1858,9 +1633,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -2073,12 +1846,8 @@
           "tableFrom": "productos_de_orden",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2087,14 +1856,8 @@
           "tableFrom": "productos_de_orden",
           "tableTo": "ordenes",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "orden_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["orden_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2103,14 +1866,8 @@
           "tableFrom": "productos_de_orden",
           "tableTo": "lotes",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "lote_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["lote_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2119,14 +1876,8 @@
           "tableFrom": "productos_de_orden",
           "tableTo": "articulos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "articulo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["articulo_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2135,14 +1886,8 @@
           "tableFrom": "productos_de_orden",
           "tableTo": "unidades",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "unidad_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["unidad_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2152,18 +1897,12 @@
         "productos_de_orden_orden_unico": {
           "name": "productos_de_orden_orden_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "orden_id",
-            "orden"
-          ]
+          "columns": ["orden_id", "orden"]
         },
         "productos_de_orden_articulo_unico": {
           "name": "productos_de_orden_articulo_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "orden_id",
-            "articulo_id"
-          ]
+          "columns": ["orden_id", "articulo_id"]
         }
       },
       "policies": {
@@ -2171,9 +1910,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -2181,9 +1918,7 @@
           "name": "padre_orden_id",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "exists (select 1 from produccion.ordenes p where p.id = productos_de_orden.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))",
           "withCheck": "exists (select 1 from produccion.ordenes p where p.id = productos_de_orden.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))"
         }
@@ -2348,12 +2083,8 @@
           "tableFrom": "productos_de_version",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2362,14 +2093,8 @@
           "tableFrom": "productos_de_version",
           "tableTo": "versiones",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "version_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["version_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2378,14 +2103,8 @@
           "tableFrom": "productos_de_version",
           "tableTo": "articulos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "articulo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["articulo_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2394,14 +2113,8 @@
           "tableFrom": "productos_de_version",
           "tableTo": "unidades",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "unidad_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["unidad_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2411,18 +2124,12 @@
         "productos_de_version_orden_unico": {
           "name": "productos_de_version_orden_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "version_id",
-            "orden"
-          ]
+          "columns": ["version_id", "orden"]
         },
         "productos_de_version_articulo_unico": {
           "name": "productos_de_version_articulo_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "version_id",
-            "articulo_id"
-          ]
+          "columns": ["version_id", "articulo_id"]
         }
       },
       "policies": {
@@ -2430,9 +2137,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -2620,12 +2325,8 @@
           "tableFrom": "recetas",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2634,14 +2335,8 @@
           "tableFrom": "recetas",
           "tableTo": "articulos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "articulo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["articulo_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2650,14 +2345,8 @@
           "tableFrom": "recetas",
           "tableTo": "recetas",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "copiada_de_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["copiada_de_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2667,10 +2356,7 @@
         "recetas_id_empresa_unico": {
           "name": "recetas_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         }
       },
       "policies": {
@@ -2678,9 +2364,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -2847,12 +2531,8 @@
           "tableFrom": "articulos_de_renglon",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2861,14 +2541,8 @@
           "tableFrom": "articulos_de_renglon",
           "tableTo": "renglones",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "renglon_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["renglon_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2877,14 +2551,8 @@
           "tableFrom": "articulos_de_renglon",
           "tableTo": "articulos",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "articulo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["articulo_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2893,14 +2561,8 @@
           "tableFrom": "articulos_de_renglon",
           "tableTo": "unidades",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "unidad_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["unidad_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2910,10 +2572,7 @@
         "articulos_de_renglon_unico": {
           "name": "articulos_de_renglon_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "renglon_id",
-            "articulo_id"
-          ]
+          "columns": ["renglon_id", "articulo_id"]
         }
       },
       "policies": {
@@ -2921,9 +2580,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -3056,12 +2713,8 @@
           "tableFrom": "renglones",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3070,14 +2723,8 @@
           "tableFrom": "renglones",
           "tableTo": "versiones",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "version_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["version_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3087,18 +2734,12 @@
         "renglones_id_empresa_unico": {
           "name": "renglones_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         },
         "renglones_orden_unico": {
           "name": "renglones_orden_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "version_id",
-            "orden"
-          ]
+          "columns": ["version_id", "orden"]
         }
       },
       "policies": {
@@ -3106,9 +2747,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -3279,12 +2918,8 @@
           "tableFrom": "versiones",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3293,14 +2928,8 @@
           "tableFrom": "versiones",
           "tableTo": "recetas",
           "schemaTo": "produccion",
-          "columnsFrom": [
-            "receta_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["receta_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3309,14 +2938,8 @@
           "tableFrom": "versiones",
           "tableTo": "unidades",
           "schemaTo": "inventarios",
-          "columnsFrom": [
-            "unidad_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["unidad_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3326,26 +2949,17 @@
         "versiones_id_empresa_unico": {
           "name": "versiones_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         },
         "versiones_numero_unico": {
           "name": "versiones_numero_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "receta_id",
-            "numero"
-          ]
+          "columns": ["receta_id", "numero"]
         },
         "versiones_vigencia_unica": {
           "name": "versiones_vigencia_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "receta_id",
-            "vigente_desde"
-          ]
+          "columns": ["receta_id", "vigente_desde"]
         }
       },
       "policies": {
@@ -3353,9 +2967,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }

@@ -31,6 +31,12 @@ const CATALOGO: readonly ReporteOfrecido[] = [
     conMontos: false,
   },
   {
+    clave: 'rendimiento',
+    titulo: 'Rendimiento de los lotes',
+    descripcion: 'De los lotes que dan varios productos: lo que entró, lo que salió y la merma contra lo normal.',
+    conMontos: false,
+  },
+  {
     clave: 'estado-de-costo',
     titulo: 'Estado de costo de producción',
     descripcion: 'De los ingredientes, sueldos y gas al costo de lo que se hizo y lo que queda.',

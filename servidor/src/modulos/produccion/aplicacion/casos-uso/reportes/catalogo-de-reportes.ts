@@ -2,10 +2,12 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { armarCostoYMargen } from '../../../dominio/reportes/costo-y-margen.js';
 import { armarEsperadoContraReal } from '../../../dominio/reportes/esperado-contra-real.js';
 import { armarEstadoDeCosto } from '../../../dominio/reportes/estado-de-costo.js';
+import { armarRendimiento } from '../../../dominio/reportes/rendimiento.js';
 import type { CuerpoDeReporte } from '../../../dominio/reportes/reporte.js';
 import { armarTopeDelMes, type MesConGasto } from '../../../dominio/reportes/tope-del-mes.js';
 import type { ConsultasDeReportes, PeriodoDeReporte } from '../../puertos/consultas-de-reportes.js';
 import type { DatosAjenosDeReportes } from '../../puertos/datos-ajenos-de-reportes.js';
+import { medirLotes } from './medir-lotes.js';
 
 /** Quién mira: define columnas, avisos de alcance y lo que existe para su empresa. */
 export interface VistaDeReporte {
@@ -54,9 +56,9 @@ const costoYMargen: DefinicionDeReporte = {
   },
 };
 
-export const NOTA_SIN_LOS_DE_VARIOS =
-  'En este período hay lotes de recetas que dan varios productos (como queso, crema y suero). Todavía no salen en ' +
-  'este reporte: véalos en «Costo y margen».';
+export const NOTA_DE_LOS_DE_VARIOS =
+  'De los lotes que dan varios productos, «Preparó para» es la materia prima usada; lo que salió de cada producto está ' +
+  'en «Rendimiento de los lotes».';
 
 const esperadoContraReal: DefinicionDeReporte = {
   clave: 'esperado-contra-real',
@@ -66,8 +68,20 @@ const esperadoContraReal: DefinicionDeReporte = {
     const datos = { lotes: await consultas.lotes(periodo), ingredientes: await consultas.ingredientes(periodo) };
     const conVentas = vista.ventas !== 'modulo_apagado';
     const cuerpo = armarEsperadoContraReal(datos, { verCostos: vista.verCostos, conVentas });
-    const faltan = await consultas.hayLotesDeVarios(periodo);
-    return faltan ? { ...cuerpo, notas: [NOTA_SIN_LOS_DE_VARIOS, ...cuerpo.notas] } : cuerpo;
+    const deVarios = datos.lotes.some((lote) => lote.rinde === 'varios');
+    return deVarios ? { ...cuerpo, notas: [NOTA_DE_LOS_DE_VARIOS, ...cuerpo.notas] } : cuerpo;
+  },
+};
+
+const rendimiento: DefinicionDeReporte = {
+  clave: 'rendimiento',
+  titulo: 'Rendimiento de los lotes',
+  conMontos: false,
+  async leer({ consultas, ajenos }, { operador, periodo, vista }) {
+    const anotados = await consultas.lotesDeVarios(periodo);
+    const lotes = await medirLotes(ajenos, operador, anotados);
+    const hayPendiente = anotados.some((lote) => lote.pendiente);
+    return armarRendimiento({ lotes, hayPendiente }, { verCostos: vista.verCostos });
   },
 };
 
@@ -115,6 +129,7 @@ const topeDelMes: DefinicionDeReporte = {
 export const CATALOGO_DE_REPORTES: readonly DefinicionDeReporte[] = [
   costoYMargen,
   esperadoContraReal,
+  rendimiento,
   estadoDeCosto,
   topeDelMes,
 ];
