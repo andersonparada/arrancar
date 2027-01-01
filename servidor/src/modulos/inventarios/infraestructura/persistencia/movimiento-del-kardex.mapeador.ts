@@ -2,8 +2,13 @@ import { getTableColumns, sql } from 'drizzle-orm';
 import type { MovimientoDelKardex } from '../../dominio/costeo/movimientos-del-kardex.js';
 import { aCentavosEnteros, aDiezmilesimas, aMillonesimas } from '../../dominio/decimales.js';
 import { movimientos } from './movimientos.tablas.js';
+import { ORDEN_DEL_DIA } from '../../dominio/movimiento.js';
+import { BASE_DE_CORRECCION } from '../../dominio/rebaja.js';
 
-type FilaDeMovimiento = typeof movimientos.$inferSelect & { parteDeReparto?: string | null };
+type FilaDeMovimiento = typeof movimientos.$inferSelect & {
+  parteDeReparto?: string | null;
+  baseDelReparto?: string | null;
+};
 
 /**
  * Las columnas del movimiento más lo que le toca de un reparto (nulo si no es de una rebaja o un costo adicional): el
@@ -16,7 +21,17 @@ export const columnasConReparto = () => ({
   parteDeReparto: sql<string | null>`(select r.monto from inventarios.repartos_de_costo as r
     where r.documento_id = inventarios.movimientos.documento_id
       and r.movimiento_de_entrada_id = inventarios.movimientos.movimiento_de_origen_id)`,
+  /** El renglón de valor de una corrección de peso: su reparto lleva esa base (no depende del alcance de bodegas). */
+  baseDelReparto: sql<string | null>`(select r.base_del_reparto from inventarios.repartos_de_costo as r
+    where r.documento_id = inventarios.movimientos.documento_id
+      and r.movimiento_de_entrada_id = inventarios.movimientos.movimiento_de_origen_id)`,
 });
+
+/** Las corrientes entran (0) o salen (2); solo la corrección de peso mueve cantidad entre las dos (1). */
+const esDeCorreccion = (fila: FilaDeMovimiento): boolean =>
+  fila.tipo === 'valor'
+    ? fila.baseDelReparto === BASE_DE_CORRECCION
+    : fila.tipo !== 'traslado' && fila.ordenDelDia === ORDEN_DEL_DIA.valor;
 
 /** Lo que pasa de la fila al movimiento sin conversión. */
 function columnasTalCual(fila: FilaDeMovimiento) {
@@ -42,5 +57,6 @@ export function aMovimientoDelKardex(fila: FilaDeMovimiento): MovimientoDelKarde
     fechaDeCapa: fila.fechaDeCapa,
     montoDeNota: fila.montoDeNota === null ? null : aCentavosEnteros(fila.montoDeNota),
     vigente: fila.vigente,
+    ...(esDeCorreccion(fila) ? { deCorreccion: true } : {}),
   };
 }

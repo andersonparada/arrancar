@@ -3,7 +3,12 @@ import { agruparPor } from '../../../core/compartido/dominio/agrupar.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { PeriodoDeReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import type { LoteAnotado } from '../../aplicacion/puertos/lotes-anotados.js';
-import { PUESTO_AL_DIA } from './costo-vigente.sql.js';
+import {
+  CAMBIO_EN_BASE,
+  CANTIDAD_BUENA_VIGENTE,
+  PUESTO_AL_DIA,
+  VALOR_DE_REPARTO_VIGENTE,
+} from './costo-vigente.sql.js';
 import { filasDe, terminadosEn } from './filas-de-reporte.js';
 
 /** Los lotes `o` de varios productos del período que ve quien pregunta. */
@@ -53,9 +58,10 @@ type Producto = Omit<LoteAnotado['productos'][number], 'costoCentavos' | 'ventaC
 const productos = (periodo: PeriodoDeReporte) =>
   filasDe<Producto>(sql`
     select p.orden_id as "ordenId", p.articulo_id as "articuloId", a.nombre, u.nombre as unidad,
-      p.unidad_id as "unidadId", p.clase, p.cantidad_buena::text as buena, p.cantidad_danada::text as danada,
-      coalesce((select e.cantidad from inventarios.movimientos e where e.id = p.movimiento_id), 0)::text as "enBase",
-      (p.costo + ${PUESTO_AL_DIA})::text as costo, coalesce(p.valor_de_reparto, 0)::text as venta
+      p.unidad_id as "unidadId", p.clase, ${CANTIDAD_BUENA_VIGENTE}::text as buena, p.cantidad_danada::text as danada,
+      (coalesce((select e.cantidad from inventarios.movimientos e where e.id = p.movimiento_id), 0)
+        + ${CAMBIO_EN_BASE})::numeric(14,4)::text as "enBase",
+      (p.costo + ${PUESTO_AL_DIA})::text as costo, coalesce(${VALOR_DE_REPARTO_VIGENTE}, 0)::text as venta
       from produccion.productos_de_orden p
       join produccion.ordenes o on o.id = p.orden_id
       join inventarios.articulos a on a.id = p.articulo_id

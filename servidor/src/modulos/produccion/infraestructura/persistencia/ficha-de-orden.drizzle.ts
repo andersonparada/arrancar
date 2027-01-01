@@ -14,6 +14,7 @@ import type { ConsumoDto, OrdenDto, PerdidaDto } from '../../aplicacion/dto/orde
 import { aCantidad, aCentavos, deCentavos, dividir } from '../../dominio/decimales.js';
 import { esperadoDeLoQueSalio } from '../../dominio/reportes/esperado-contra-real.js';
 import { consumosDeOrden, perdidasDeOrden } from './consumos.tablas.js';
+import { PRODUCIDA_VIGENTE } from './costo-vigente.sql.js';
 import { productoDelLote } from './nombres-de-productos.consulta.js';
 import { productosDeLaFicha } from './productos-de-la-ficha.consulta.js';
 import { ordenes } from './ordenes.tablas.js';
@@ -28,6 +29,7 @@ async function cabeceraDe(id: string) {
   const [fila] = await transaccionEnCurso()
     .select({
       orden: ordenes,
+      producida: PRODUCIDA_VIGENTE,
       receta: { recetaId: recetas.id, recetaNombre: recetas.nombre, articuloId: recetas.articuloId },
       versionNumero: versiones.numero,
       articuloNombre: productoDelLote,
@@ -139,7 +141,9 @@ async function costosDe(orden: typeof ordenes.$inferSelect) {
 export async function fichaDeOrden(id: string): Promise<OrdenDto | null> {
   const fila = await cabeceraDe(id);
   if (!fila) return null;
-  const { orden, receta, ...nombres } = fila;
+  const { orden: anotada, producida, receta, ...nombres } = fila;
+  // Lo corregido manda sobre lo anotado, también en los costos por unidad.
+  const orden = { ...anotada, cantidadProducida: producida };
   const perdidas = await perdidasDe(id);
   return {
     ...receta,

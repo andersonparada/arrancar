@@ -16,7 +16,11 @@ export const AYUDA_PRODUCCION = {
   },
   lotes: {
     para: 'Para ver lo que se ha preparado y lo que salió de cada vez.',
-    pasos: ['Toque un lote para ver qué se usó.', 'Si se anotó mal, ábralo y pulse «Anular».'],
+    pasos: [
+      'Toque un lote para ver qué se usó.',
+      'Si se anotó mal y nada se ha usado, ábralo y pulse «Anular».',
+      'Si se anotó mal un peso y ya se usó o se vendió, ábralo y pulse «Corregir el peso».',
+    ],
   },
   hiceUnLote: {
     para: 'Para anotar lo que preparó: salen los ingredientes de la bodega y entra lo hecho.',
@@ -44,6 +48,33 @@ export const AYUDA_PRODUCCION = {
       'Pulse «Exportar» para llevarlo a Excel, o «Imprimir».',
     ],
   },
+  corregirPeso: {
+    para: 'Para pedir que se corrija un peso mal anotado en un lote que ya se usó.',
+    pasos: [
+      'Escriba el peso correcto solo en lo que está mal.',
+      'Diga qué pasó y cómo comprobó el peso; si tiene la boleta, tómele una foto.',
+      'Pulse «Pedir la corrección». Otra persona la revisa y la aprueba.',
+      'Revise los pesos antes de empezar a contar: lo que ya se contó no se puede corregir.',
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Y si olvidé un corte, o anoté mal lo dañado o el peso de lo que entró?',
+        respuesta: 'Eso no se corrige aquí: anule el lote y anótelo de nuevo, o pregunte a su contador.',
+      },
+      {
+        pregunta: '¿Y si se perdió producto?',
+        respuesta: 'No es un error de peso: anótelo como pérdida, no como corrección.',
+      },
+    ],
+  },
+  correcciones: {
+    para: 'Para revisar y aprobar las correcciones de peso que se han pedido.',
+    pasos: [
+      'Toque una corrección por aprobar.',
+      'Mire los avisos, quién anotó el lote y cómo se comprobó el peso.',
+      'Marque lo que se le pida y pulse «Aprobar», o «Rechazar» con su motivo.',
+    ],
+  },
   // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
 
@@ -57,6 +88,11 @@ export const VACIOS_PRODUCCION = {
     titulo: 'Todavía no hay lotes',
     descripcion: 'Cuando prepare algo, anótelo con «Hice un lote».',
     accion: 'Hice un lote',
+  },
+  correcciones: {
+    titulo: 'Todavía no hay correcciones de peso',
+    descripcion: 'Si se anota mal el peso de un lote que ya se usó, ábralo y pulse «Corregir el peso».',
+    accion: 'Ver los lotes',
   },
   // generador: vacios
 } satisfies Record<string, VacioDeLista>;

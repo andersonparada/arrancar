@@ -103,6 +103,7 @@ export function escenarioDeReportes(hoy = '2026-09-29'): EscenarioDeReportes {
     faltantesEnConteos: lecturas,
     cuadre: { diferencias: async () => lecturas.diferencias },
     libro: lecturas,
+    correccionesDePeso: { delPeriodo: async () => [] },
     diasDeAviso: { paraEmpresa: async () => 30 },
   };
   return { dependencias, lecturas, cierres };

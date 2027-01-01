@@ -6,10 +6,12 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import { VACIOS_PRODUCCION } from '../../ayuda';
 import { detallesEnLista } from '../../composables/lotes/detalles-de-lote';
+import { insigniaDelLote } from '../../composables/correcciones/textos-de-correccion';
 import { tituloDelLote } from '../../composables/lotes/textos-de-lote';
+import type { Correccion } from '../../servicios/correcciones.api';
 import type { LoteEnLista } from '../../servicios/lotes.api';
 
-defineProps<{ lotes: LoteEnLista[]; cargando: boolean; anulados: boolean }>();
+defineProps<{ lotes: LoteEnLista[]; cargando: boolean; anulados: boolean; correcciones: Correccion[] }>();
 const router = useRouter();
 const puedeAnotar = usarSesion().puede('produccion.ordenes.crear');
 </script>
@@ -31,7 +33,7 @@ const puedeAnotar = usarSesion().puede('produccion.ordenes.crear');
         :titulo="tituloDelLote(lote)"
         :detalles="detallesEnLista(lote)"
         permiso="produccion.ordenes.anular"
-        :insignia="lote.estado === 'anulada' ? 'Anulado' : undefined"
+        :insignia="lote.estado === 'anulada' ? 'Anulado' : insigniaDelLote(lote.id, correcciones)"
         :destino="{ name: 'produccion.lotes.ficha', params: { ordenId: lote.id } }"
       />
     </li>

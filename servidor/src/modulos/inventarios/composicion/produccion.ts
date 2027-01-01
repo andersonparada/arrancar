@@ -1,5 +1,9 @@
 import type { FastifyPluginAsync } from 'fastify';
+import '../../core/contratos/inventarios-correcciones.contratos.js';
 import '../../core/contratos/inventarios-produccion.contratos.js';
+import { CorregirEntradaDeProduccion } from '../aplicacion/casos-uso/produccion/corregir-entrada-de-produccion.js';
+import { RevisarArticulosYaContados } from '../aplicacion/casos-uso/produccion/revisar-articulos-ya-contados.js';
+import { ArticulosYaContadosDrizzle } from '../infraestructura/persistencia/articulos-ya-contados.consulta.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AjustarCostoDeOrigen } from '../aplicacion/casos-uso/produccion/ajustar-costo-de-origen.js';
 import { RepartosDeDocumentos } from '../aplicacion/casos-uso/produccion/repartos-de-documentos.js';
@@ -52,6 +56,18 @@ function atenderPedidosDeProduccion(dependencias: DependenciasDeProduccion): voi
   );
 }
 
+/** La corrección de peso de un lote (D2): la revisión de los conteos y el documento que la aplica. */
+function atenderCorreccionesDePeso(dependencias: DependenciasDeProduccion): void {
+  const revision = new RevisarArticulosYaContados({ ...dependencias, conteos: new ArticulosYaContadosDrizzle() });
+  mediador.atender(MODULO, 'inventarios.revisar_articulos_ya_contados', (datos, operador) =>
+    revision.ejecutar(operador, datos),
+  );
+  const correccion = new CorregirEntradaDeProduccion(dependencias);
+  mediador.atender(MODULO, 'inventarios.corregir_entrada_de_produccion', (datos, operador) =>
+    correccion.ejecutar(operador, datos),
+  );
+}
+
 /**
  * Atiende por el mediador las órdenes que Cultivos y Producción le piden a Inventarios (`docs/modulos/diseno-ventas-y-caja.md`
  * §7.1): la salida de insumos, la entrada de lo producido (con su lote), la propuesta de lotes, el ajuste de costo de origen y su desglose por salida. No tienen ruta HTTP ni piden permiso propio: lo exige la
@@ -74,6 +90,7 @@ export function atenderOrdenesDeProduccion(): FastifyPluginAsync {
   );
   atenderPedidosSobreArticulos(dependencias);
   atenderPedidosDeProduccion(dependencias);
+  atenderCorreccionesDePeso(dependencias);
   const desglose = new DesglosarPorSalida(dependencias);
   mediador.atender(MODULO, 'inventarios.desglosar_por_salida', (datos, operador) => desglose.ejecutar(operador, datos));
   const repartos = new RepartosDeDocumentos(dependencias);

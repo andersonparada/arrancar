@@ -1,4 +1,4 @@
-import { ChartColumn, ChefHat, CookingPot, NotebookText, RefreshCw, SquarePen } from 'lucide-vue-next';
+import { ChartColumn, ChefHat, CookingPot, NotebookText, RefreshCw, Scale, SquarePen } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PRODUCCION, VENTANAS_PRODUCCION } from './textos';
@@ -23,6 +23,33 @@ const RUTAS_DE_LOTES: RouteRecordRaw[] = [
     component: () => import('./paginas/FichaDeLote.vue'),
     props: true,
     meta: { permiso: 'produccion.ordenes.ver', titulo: VENTANAS_PRODUCCION.lote.titulo },
+  },
+];
+
+const RUTAS_DE_CORRECCIONES: RouteRecordRaw[] = [
+  {
+    path: '/produccion/lotes/:ordenId/corregir-peso',
+    name: 'produccion.correcciones.nueva',
+    component: () => import('./paginas/CorregirPeso.vue'),
+    props: true,
+    meta: {
+      permiso: 'produccion.correcciones-de-peso.crear',
+      ademasPermisos: ['produccion.ordenes.ver'],
+      titulo: VENTANAS_PRODUCCION.corregirPeso.titulo,
+    },
+  },
+  {
+    path: '/produccion/correcciones',
+    name: 'produccion.correcciones',
+    component: () => import('./paginas/ListaDeCorrecciones.vue'),
+    meta: { permiso: 'produccion.correcciones-de-peso.ver', titulo: VENTANAS_PRODUCCION.correcciones.titulo },
+  },
+  {
+    path: '/produccion/correcciones/:correccionId',
+    name: 'produccion.correcciones.ficha',
+    component: () => import('./paginas/FichaDeCorreccion.vue'),
+    props: true,
+    meta: { permiso: 'produccion.correcciones-de-peso.ver', titulo: VENTANAS_PRODUCCION.correcciones.titulo },
   },
 ];
 
@@ -85,6 +112,7 @@ export const moduloProduccion: DefinicionModuloCliente = {
   clave: 'produccion',
   rutas: [
     ...RUTAS_DE_LOTES,
+    ...RUTAS_DE_CORRECCIONES,
     ...RUTAS_DE_RECETAS,
     ...RUTAS_DE_COSTOS,
     ...RUTAS_DE_REPORTES,
@@ -112,6 +140,13 @@ export const moduloProduccion: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'produccion.ordenes.ver',
           destacada: 2,
+        },
+        {
+          titulo: VENTANAS_PRODUCCION.correcciones.titulo,
+          ruta: '/produccion/correcciones',
+          icono: Scale,
+          seccion: 'operacion',
+          permiso: 'produccion.correcciones-de-peso.ver',
         },
         {
           titulo: VENTANAS_PRODUCCION.costos.titulo,

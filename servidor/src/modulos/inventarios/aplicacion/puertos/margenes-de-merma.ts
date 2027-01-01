@@ -2,6 +2,11 @@ import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contex
 import type { ArticuloDelMargen, MargenRevisado } from '../../dominio/margen-de-merma.js';
 import type { MargenDeMermaDto } from '../dto/margen-de-merma.dto.js';
 
+/** El umbral del aviso de merma alta de la empresa; nulo si no quiere el aviso. */
+export interface UmbralDelAvisoDeMerma {
+  paraEmpresa(contexto: ContextoEmpresa): Promise<number | null>;
+}
+
 export type MargenGuardado = MargenRevisado & { id: string };
 
 /** Lo que ya cubren los márgenes sin anular en unas fechas. */

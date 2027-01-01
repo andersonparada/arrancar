@@ -13,6 +13,7 @@ const FECHAN_EL_REGISTRO = new Set([
   'inventarios.deterioro_anulado',
   'produccion.orden_anulada',
   'produccion.actualizacion_anulada',
+  'produccion.correccion_de_peso_anulada',
   'bancos.movimiento_eliminado',
   'bancos.movimiento_corregido',
   'cuentas-por-pagar.ajuste_anulado',
@@ -28,6 +29,7 @@ const RETROACTIVOS = new Set([
   // Sus documentos de Inventarios se anulan con ellas, así que la apertura las olvida en todos los cortes.
   'produccion.orden_anulada',
   'produccion.actualizacion_anulada',
+  'produccion.correccion_de_peso_anulada',
 ]);
 
 interface DatosDeLaAnulacion {
@@ -132,6 +134,7 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   'multimoneda.cierre_cambiario_anulado',
   'produccion.orden_anulada',
   'produccion.actualizacion_anulada',
+  'produccion.correccion_de_peso_anulada',
   'cuentas-por-cobrar.venta_anulada',
   'cuentas-por-cobrar.devolucion_de_venta_anulada',
   'cuentas-por-cobrar.devolucion_anulada',

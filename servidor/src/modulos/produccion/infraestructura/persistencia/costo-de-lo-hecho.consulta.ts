@@ -4,7 +4,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { PeriodoDeReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import type { ClaseDeProducto } from '../../dominio/productos.js';
 import { repartirDiferencia, type ProductoConCosto } from '../../dominio/reparto-de-diferencia.js';
-import { PUESTO_AL_DIA } from './costo-vigente.sql.js';
+import { PUESTO_AL_DIA, VALOR_DE_REPARTO_VIGENTE } from './costo-vigente.sql.js';
 import { filasDe, terminadosEn } from './filas-de-reporte.js';
 
 /** Las diferencias del lote `o`; con `pendientes`, solo las que faltan por poner al día. */
@@ -41,7 +41,7 @@ const conCosto = (fila: FilaPendiente): ProductoConCosto => ({
 export async function pendienteDeLosDeVarios(periodo: PeriodoDeReporte): Promise<Map<string, number>> {
   const filas = await filasDe<FilaPendiente>(sql`
     select o.id as "ordenId", p.articulo_id as "articuloId", p.clase,
-      coalesce(p.valor_de_reparto, 0)::text as valor, (p.costo + ${PUESTO_AL_DIA})::text as costo,
+      coalesce(${VALOR_DE_REPARTO_VIGENTE}, 0)::text as valor, (p.costo + ${PUESTO_AL_DIA})::text as costo,
       ${diferencias(true)}::text as pendiente
       from produccion.ordenes o
       join produccion.productos_de_orden p on p.orden_id = o.id

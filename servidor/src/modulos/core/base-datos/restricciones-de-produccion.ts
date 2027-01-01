@@ -34,6 +34,22 @@ export const RESTRICCIONES_DE_PRODUCCION: Readonly<Record<string, RestriccionDeP
     sin: ['insert', 'delete'],
     actualizarSolo: ['actualizacion_id', 'actualizado_en', 'actualizado_por'],
   },
+  'produccion.correcciones_de_peso': {
+    sin: ['delete'],
+    actualizarSolo: [
+      ...['estado', 'boleta_archivo_id', 'boleta_era_obligatoria', 'fecha_de_aplicacion', 'documento_de_inventario_id'],
+      ...['resuelta_por', 'resuelta_en', 'motivo_de_resolucion', 'aprobada_por_el_dueno', 'autoaprobada', 'avisos'],
+      ...['confirmaciones', 'fecha_de_anulacion', 'anulado_en', 'anulado_por', 'motivo_de_anulacion'],
+      ...['actualizado_en', 'actualizado_por'],
+    ],
+  },
+  'produccion.productos_de_correccion': {
+    sin: ['delete'],
+    actualizarSolo: [
+      ...['valor_de_reparto_anterior', 'valor_de_reparto_nuevo', 'costo_anterior', 'costo_nuevo'],
+      ...['costo_de_la_cantidad', 'movimiento_id', 'actualizado_en', 'actualizado_por'],
+    ],
+  },
   'produccion.actualizaciones_de_costo': {
     sin: ['delete'],
     actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],

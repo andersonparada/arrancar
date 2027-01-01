@@ -365,6 +365,13 @@
       "when": 1798784255781,
       "tag": "0051_inv_merma_auditoria_permanente",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798789939070,
+      "tag": "0052_d2_correccion_de_peso",
+      "breakpoints": true
     }
   ]
 }

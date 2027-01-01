@@ -9,6 +9,7 @@ import { deCentavosEnteros } from '../../dominio/decimales.js';
 import type { EstadoDeFactura } from '../../dominio/factura-del-faltante.js';
 import type { VistaDelKardex } from '../dto/documento.dto.js';
 import type { CasoDeReporte, DependenciasDeReportes } from './dependencias-de-reportes.js';
+import { COLUMNA_DEL_EFECTO_EN_COSTO, filasDeCorrecciones } from './grupo-de-correcciones-de-peso.js';
 import { siONo, textoDeCantidad } from './formatos-de-reporte.js';
 import type { FiltrosDePeriodo, LineaDeAjusteDelReporte } from './puertos-de-reportes.js';
 import {
@@ -22,7 +23,7 @@ import {
   type ReporteDto,
 } from './reporte.js';
 
-type Dependencias = Pick<DependenciasDeReportes, 'unidadDeTrabajo' | 'ajustes'>;
+type Dependencias = Pick<DependenciasDeReportes, 'unidadDeTrabajo' | 'ajustes' | 'correccionesDePeso'>;
 
 const COLUMNAS = [
   columnaDe('ajuste', 'Ajuste', 'entero'),
@@ -104,6 +105,12 @@ function filasDe(lineas: readonly LineaDeAjusteDelReporte[]): FilaDeReporte[] {
   });
 }
 
+const columnasDe = (lineas: readonly LineaDeAjusteDelReporte[], conCorrecciones: boolean) => [
+  ...COLUMNAS,
+  ...(hayIvaPorConfirmar(lineas) ? [COLUMNA_DE_IVA] : []),
+  ...(conCorrecciones ? [COLUMNA_DEL_EFECTO_EN_COSTO] : []),
+];
+
 /**
  * Ajustes y faltantes (§13): las líneas de los ajustes del período por causa, con soporte sí o no y si piden factura
  * (anotada, pendiente o que no se factura, línea por línea). Los `error_de_registro` salen en su propio grupo (R-14): se revisan aparte.
@@ -112,16 +119,17 @@ export class ReporteDeAjustesYFaltantes implements CasoDeReporte<FiltrosDePeriod
   constructor(private readonly dependencias: Dependencias) {}
 
   ejecutar(operador: Operador, filtros: FiltrosDePeriodo, vista: VistaDelKardex): Promise<ReporteDto> {
-    const { unidadDeTrabajo, ajustes } = this.dependencias;
+    const { unidadDeTrabajo, ajustes, correccionesDePeso } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const lineas = await ajustes.lineasDeAjustes(filtros);
+      const correcciones = await correccionesDePeso.delPeriodo(operador, filtros);
       const reporte: ReporteDto = {
         clave: 'ajustes-y-faltantes',
         titulo: 'Ajustes y faltantes',
         encabezado: [{ etiqueta: 'Período', valor: `${filtros.desde} al ${filtros.hasta}` }],
         avisos: avisosSegunLaVista(vista),
-        columnas: hayIvaPorConfirmar(lineas) ? [...COLUMNAS, COLUMNA_DE_IVA] : COLUMNAS,
-        filas: filasDe(lineas),
+        columnas: columnasDe(lineas, correcciones.length > 0),
+        filas: [...filasDe(lineas), ...filasDeCorrecciones(correcciones)],
         firmas: [],
       };
       return reporteSegunLaVista(reporte, vista);

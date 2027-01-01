@@ -3,7 +3,7 @@ import type { EventoRegistrado } from '../../../../core/contratos/core.contratos
 import type { PedidoDeDiferencias } from '../../puertos/repositorio-de-costos.js';
 import type { RegistrarDiferenciasDeCosto } from './registrar-diferencias.js';
 
-const CLASES_QUE_REPARTEN = ['costo_adicional', 'rebaja_de_costo'];
+const CLASES_QUE_REPARTEN = ['costo_adicional', 'rebaja_de_costo', 'correccion_de_produccion'];
 
 interface DatosDeInventarios {
   documentoId: string;

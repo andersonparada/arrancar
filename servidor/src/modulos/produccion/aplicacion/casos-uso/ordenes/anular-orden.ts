@@ -63,7 +63,8 @@ export class AnularOrden {
       if (!guardada || !anterior) throw new RecursoNoEncontrado('El lote');
       if (guardada.orden.estado === 'anulada') throw new LoteYaAnulado();
       await this.tomarCandados(operador, guardada, anterior.articuloId);
-      await this.deshacerCostos(operador, ordenId, guardada.orden.numero);
+      await this.exigirQueNoSeHayaContado(operador, guardada);
+      await this.deshacerCambios(operador, ordenId, guardada.orden.numero);
       // Anulado antes de mover nada: lo que cambie de aquí en adelante ya no es una diferencia de este lote.
       const hoy = await this.dependencias.reloj.hoy(operador);
       await repositorio.anular(ordenId, { usuarioId: operador.usuarioId, motivo, fecha: hoy });
@@ -86,11 +87,25 @@ export class AnularOrden {
     await inventario.tomarCandados(operador, { articuloIds, ajusteIds: guardada.ajusteIds });
   }
 
-  /** Primero las puestas al día, de la última a la primera (§7.4). */
-  private async deshacerCostos(operador: Operador, ordenId: string, numero: number): Promise<void> {
+  /** Anular y volver a anotar no puede saltarse la regla del conteo (D2, O1). */
+  private async exigirQueNoSeHayaContado(operador: Operador, { orden, ajusteIds }: OrdenPorAgregar) {
+    const lote = await this.dependencias.correcciones.lote(orden.id);
+    if (!lote?.productos.length) return;
+    await this.dependencias.deCorrecciones.revisarConteos(operador, {
+      ...{ fechaDelLote: lote.fecha, anotadoEn: lote.anotadoEn, bodegaDelLote: lote.bodegaDeProductoId },
+      articulos: lote.productos.map(({ articuloId }) => ({ articuloId, sentido: 0 as const })),
+      ...{ ajustesDelLote: ajusteIds, bloquear: true },
+    });
+  }
+
+  /** Puestas al día y correcciones de peso mezcladas, de la última a la primera (§7.4 y D2 §7). */
+  private async deshacerCambios(operador: Operador, ordenId: string, numero: number): Promise<void> {
     const motivo = `Se anuló el lote n.º ${numero}`;
-    for (const actualizacionId of await this.dependencias.costos.vigentesDe(ordenId)) {
-      await this.dependencias.deshacedor.deshacer(operador, { actualizacionId, motivo });
+    const { correcciones, deshacedor, deshacedorDeCorrecciones } = this.dependencias;
+    await deshacedorDeCorrecciones.retirarPendiente(operador, ordenId, motivo);
+    for (const { tipo, id } of await correcciones.cambiosVigentesDelLote(ordenId)) {
+      if (tipo === 'puesta') await deshacedor.deshacer(operador, { actualizacionId: id, motivo });
+      else await deshacedorDeCorrecciones.deshacer(operador, id, motivo);
     }
   }
 

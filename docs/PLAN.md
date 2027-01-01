@@ -9448,3 +9448,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   las suyas que se pueden ligar (no las de mostrador sin cliente); la lista para elegir tiene tope de 100, primero las del
   cliente. «No» en la ventana abierta desde el aviso solo la cierra: registrar sigue por su botón y su confirmación. La
   función `ventas_por_ligar` cambió (migración 0090 de Ventas y cobros): entra en la revisión de `seguridad` pendiente.
+- **2027-01-01 · Producción PRO-PESO-A (servidor de «Corrección de peso del lote»).** Quien corta pide la corrección y
+  otra persona la aprueba (lo propio, y lo del lote que uno anotó, solo el dueño o con «aprobar lo propio»). Inventarios
+  registra un documento nuevo y recalcula como si se hubiera anotado bien; el costo total del lote no cambia. Con boleta
+  (de fábrica avisa si falta), control de conteo también al anular el lote, partida contable, grupo en «Ajustes y
+  faltantes» y aviso al cerrar el mes. El aviso de merma alta es una variable de la empresa. Faltan las pantallas y la
+  revisión. Detalle en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md`, §16.1.
+- **2027-01-01 · Producción PRO-PESO-B (pantallas de «Corrección de peso del lote»).** Se pide desde la ficha del lote, otra persona la revisa y la aprueba o la rechaza, y se ve en la ficha, las listas y «Ajustes y faltantes»; quien corta no ve costos. Recorrido a 390 px, claro y oscuro, con la carnicería de ejemplo, y guía `docs/guias/corregir-el-peso-de-un-lote.md`. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/PRO-PESO.md` §16.2.

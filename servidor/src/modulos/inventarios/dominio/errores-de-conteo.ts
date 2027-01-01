@@ -71,3 +71,17 @@ export class ConteoConMovimientosPosteriores extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** Lo ya contado (o en conteo) no se corrige: la misma diferencia se ajustaría dos veces (D2 §7). */
+export class ArticuloYaContado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'articulo_ya_contado';
+
+  constructor({ numero, estado, articulo }: { numero: number; estado: string; articulo: string }) {
+    super(
+      estado === 'en_curso'
+        ? `«${articulo}» está en el conteo n.º ${numero}, que sigue en curso. Termínelo y resuelva su ajuste.`
+        : `«${articulo}» ya se contó en el conteo n.º ${numero}. Apruebe o resuelva su ajuste: la diferencia se ` +
+            'corrige ahí.',
+    );
+  }
+}

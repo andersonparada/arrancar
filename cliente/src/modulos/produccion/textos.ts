@@ -6,6 +6,14 @@ export const VENTANAS_PRODUCCION = {
   hiceUnLote: { titulo: 'Hice un lote', descripcion: 'Anote lo que preparó: salen los ingredientes y entra lo hecho.' },
   lotes: { titulo: 'Lotes', descripcion: 'Lo que se ha preparado y lo que salió de cada vez.' },
   lote: { titulo: 'Lote' },
+  corregirPeso: {
+    titulo: 'Corregir el peso',
+    descripcion: 'Escriba solo lo que está mal. No cambia nada hasta que otra persona lo apruebe.',
+  },
+  correcciones: {
+    titulo: 'Correcciones de peso',
+    descripcion: 'Los pesos de un lote que se anotaron mal: quién pidió corregirlos y en qué quedó.',
+  },
   costos: {
     titulo: 'Costos por poner al día',
     descripcion: 'Cuando cambia el precio de una compra ya usada, aquí se actualiza el costo de lo que se hizo.',

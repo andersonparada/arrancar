@@ -22,6 +22,7 @@ import { LecturasDeCuadreDrizzle } from '../infraestructura/persistencia/lectura
 import { LecturasDeExistenciasValuadasDrizzle } from '../infraestructura/persistencia/lecturas-de-existencias-valuadas.drizzle.js';
 import { LecturasDeFaltantesEnConteosDrizzle } from '../infraestructura/persistencia/lecturas-de-faltantes-en-conteos.drizzle.js';
 import { LecturasDeLibroYSemestralDrizzle } from '../infraestructura/persistencia/lecturas-de-libro-y-semestral.drizzle.js';
+import { CorreccionesDePesoEnMediador } from '../infraestructura/correcciones-de-peso-en-mediador.js';
 import {
   LecturasDeAjustesDelReporteDrizzle,
   LecturasDeConsumosDrizzle,
@@ -45,6 +46,7 @@ function dependenciasDeReportes(): DependenciasDeReportes {
     cuadre: new LecturasDeCuadreDrizzle(),
     libro: new LecturasDeLibroYSemestralDrizzle(),
     diasDeAviso: new DiasDeAvisoEnConfiguracion(),
+    correccionesDePeso: new CorreccionesDePesoEnMediador(),
   };
 }
 

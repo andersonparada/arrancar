@@ -3,6 +3,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { PeriodoDeReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import type { ProductoHecho } from '../../dominio/reportes/costo-y-margen.js';
 import type { IngredienteGastado, LoteHecho } from '../../dominio/reportes/esperado-contra-real.js';
+import { CAMBIO_EN_BASE, CANTIDAD_BUENA_VIGENTE } from './costo-vigente.sql.js';
 import { COSTO_DE_PRODUCTO, pendienteDeLosDeVarios } from './costo-de-lo-hecho.consulta.js';
 import { filasDe, terminadosEn } from './filas-de-reporte.js';
 
@@ -31,7 +32,7 @@ const RECETADOS = sql`select distinct on (x.articulo_id) x.articulo_id, x.se_hac
  * costo lleva lo que cambió después.
  */
 const hechoPorArticulo = (periodo: PeriodoDeReporte) => sql`select p.articulo_id,
-    sum(e.cantidad * p.cantidad_buena / (p.cantidad_buena + p.cantidad_danada)) as buenos,
+    sum(e.cantidad * p.cantidad_buena / (p.cantidad_buena + p.cantidad_danada) + ${CAMBIO_EN_BASE}) as buenos,
     sum(e.cantidad * p.cantidad_danada / (p.cantidad_buena + p.cantidad_danada)) as danados,
     sum(${COSTO_DE_PRODUCTO}) as costo
   from produccion.ordenes o
@@ -70,7 +71,8 @@ const ESPERADO = sql`case when o.rinde = 'varios'
 export async function lotesHechos(periodo: PeriodoDeReporte): Promise<LoteHecho[]> {
   const filas = await filasDe<Record<string, unknown>>(sql`
     select o.numero, o.fecha::text as fecha, coalesce(a.nombre, r.nombre) as producto, u.nombre as unidad,
-      o.rinde, o.cantidad_preparada::text as preparada, o.cantidad_producida::text as buenos,
+      o.rinde, o.cantidad_preparada::text as preparada, coalesce((select ${CANTIDAD_BUENA_VIGENTE} from produccion.productos_de_orden p
+         where p.orden_id = o.id and o.rinde <> 'varios'), o.cantidad_producida)::text as buenos,
       o.cantidad_danada::text as danados, o.costo_total::text as real, ${PERDIDO}::text as perdido,
       ${ESPERADO}::text as esperado
       from produccion.ordenes o
