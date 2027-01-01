@@ -48,6 +48,7 @@ import { atenderOrdenesDeDocumentos } from './ordenes-de-documentos.js';
 
 /** Las retenciones y los enteros que miran la baja y los avisos del documento, y la bandeja de DTE que enlaza o suelta su fila. */
 const vecinosDelDocumento = () => ({
+  periodosContables: new PeriodosContablesEnMediador(),
   ...piezasDelRespaldo(),
   facturasAnteriores: new RepositorioDeFacturasAnterioresDrizzle(),
   enteros: new ConsultasDeEnterosDrizzle(),

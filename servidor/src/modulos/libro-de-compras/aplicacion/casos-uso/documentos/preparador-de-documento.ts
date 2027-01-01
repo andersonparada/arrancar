@@ -17,6 +17,8 @@ import type {
 } from '../../puertos/puertos-de-documentos.js';
 import type { RepositorioDeFacturasAnteriores } from '../../puertos/puertos-de-facturas-anteriores.js';
 import { armarDocumento, retencionesDelDocumento, type DocumentoResuelto } from './armado-del-documento.js';
+import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
+import { conElMesCerrado } from './aviso-de-mes-cerrado.js';
 import { avisosDelDocumento } from './avisos-del-documento.js';
 import {
   CargadorDeContextoFiscal,
@@ -49,6 +51,7 @@ export interface DependenciasDelPreparador extends DependenciasDelCargador, Depe
   consultas: ConsultasDeDocumentos;
   destinos: DestinosDeDocumentos;
   facturasAnteriores: RepositorioDeFacturasAnteriores;
+  periodosContables: PeriodosContables;
 }
 
 export interface OpcionesDePreparacion {
@@ -132,13 +135,29 @@ export class PreparadorDeDocumento {
     const conversion = await this.moneda.resolver(operador, solicitud);
     const resuelto = await this.resolver(solicitud, { contexto, opciones, conversion, operador });
     const documento = armarDocumento(operador, solicitud, { contexto, ...resuelto });
-    const avisosDelCalculo = avisosDelDocumento(solicitud, contexto, resuelto);
-    const avisos = periodo.declarado ? sinElAvisoGenerico(avisosDelCalculo) : avisosDelCalculo;
+    const calculo = { solicitud, contexto, resuelto, declarado: periodo.declarado };
+    const avisos = await this.avisosDelCalculo(operador, calculo);
     return {
       ...datosPorCompletar(contexto, resuelto),
       documento,
       avisos: [...avisos, ...periodo.avisos, ...avisoDelDestino, ...conversion.avisos],
     };
+  }
+
+  /** Los del documento: sin el genérico del período si se sabe que se declaró, y con el mes cerrado si lo está. */
+  private avisosDelCalculo(
+    operador: Operador,
+    datos: {
+      solicitud: SolicitudDeDocumento;
+      contexto: ContextoFiscal;
+      resuelto: DocumentoResuelto;
+      declarado: boolean;
+    },
+  ): Promise<string[]> {
+    const { solicitud, contexto, resuelto, declarado } = datos;
+    const propios = avisosDelDocumento(solicitud, contexto, resuelto);
+    const avisos = declarado ? sinElAvisoGenerico(propios) : propios;
+    return conElMesCerrado(this.dependencias.periodosContables, operador, { solicitud, avisos });
   }
 
   /** Encabezado, líneas, factura de la nota, cálculo y retenciones, en ese orden. */

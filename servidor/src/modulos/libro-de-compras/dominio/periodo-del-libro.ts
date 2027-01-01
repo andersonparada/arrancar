@@ -58,7 +58,7 @@ export function periodoPropuesto(fechas: FechasDelDocumento): string {
 }
 
 export const AVISO_DE_PERIODO_PASADO = 'Ese período puede estar declarado: si ya lo presentó, tendrá que rectificar.';
-const AVISO_DE_ANIO_ANTERIOR = 'El gasto cae en un año que puede estar cerrado; consulte a su contador.';
+export const AVISO_DE_ANIO_ANTERIOR = 'El gasto cae en un año que puede estar cerrado; consulte a su contador.';
 export const AVISO_DE_ANIO_ANTERIOR_SIN_ISR =
   'El gasto corresponde a un año que puede estar cerrado en la contabilidad.';
 
