@@ -39,6 +39,12 @@ Sin Inventarios, una línea sin marca cuyo concepto lleva un rubro de `compra` c
 Lo que no tiene rubro sale en «Sin rubro»; el costo de lo vendido, en su grupo; lo de las siembras, informado aparte.
 Las reglas y decisiones están en el diseño, «PRES-A4: cómo quedó».
 
+### Con Órdenes de compra
+
+Disponible = vigente − real − pedido. Cada unidad cuenta una sola vez entre pedido, recibido sin factura y facturado, en
+la fecha de lo primero que ocurrió. «Dinero por mes» suma las órdenes y lo recibido sin factura, con IVA. Sin ese módulo,
+nada cambia ni se nombra. Detalle en `planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §9 y §15 (ORD-C6).
+
 ## Permisos y configuración
 
 `presupuestos.rubros.{ver,crear,editar,importar,exportar}` y

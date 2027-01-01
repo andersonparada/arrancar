@@ -9444,3 +9444,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   desligar. «Hay que comprar» no existe: queda la consulta `compras.pedido_por_llegar`. Migraciones `compras` 0011 y
   0012. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15. No va a `main` antes
   del 15-02-2027.
+- **2026-12-31 · ORD-C6 (lo pedido en Presupuestos y en Dinero por mes, rama `presupuestos`).** El disponible resta lo
+  pedido, lo recibido sin factura entra al llegar, «Dinero por mes» suma ambos y la ficha de la orden avisa si el
+  presupuesto se pasa (solo avisa). Sin Órdenes de compra todo queda igual. Migraciones `compras` 0013 e `inventarios`
+  0054. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/PRESUPUESTOS-Y-ORDENES.md` §15. No va a `main` antes
+  del 15-02-2027.

@@ -605,7 +605,7 @@ que paga IVA; otro régimen: cualquiera) y el concepto no pide datos de interese
 | C3 | **Hecho (31-12-2026, `ORD-C3`).** Recepciones y conformidad, en partes | B5 | Medio |
 | C4 | **Hecho (31-12-2026, `ORD-C4`).** Ligar facturas y notas, cotejo y funciones que miran toda la empresa | C3 | Alto |
 | C5 | **Hecho (31-12-2026, `ORD-C5`).** Reportes, y restar lo pedido en «Hay que comprar» (queda lista la consulta; la pantalla no existe) | C4 | Bajo |
-| C6 | Pedido en Presupuestos y en Dinero por mes, solo con aviso | A7, C4 | Medio |
+| C6 | **Hecho (31-12-2026, `ORD-C6`).** Pedido en Presupuestos y en Dinero por mes, solo con aviso | A7, C4 | Medio |
 | | **D. Control** | | |
 | D1 | Autorización, topes, acumulado con candado y bandeja; niveles compartidos con Bancos | C2 | Alto |
 | D2 | Revisión al autorizar en Cuentas por pagar y exigencia de orden | C4 | Alto |
@@ -1169,6 +1169,37 @@ la rama `presupuestos`; no va a `main` antes del 15-02-2027. Con Órdenes de com
 - «Excesos», «órdenes partidas o justo bajo el nivel» y «misma persona en varios pasos» llegan con el bloque D.
 - «Consumido sin factura» y el cuadre con Contabilidad son de los reportes de Inventarios (bloque B).
 - La tabla ancha de «Pedido, recibido y facturado» se desplaza de lado en pantallas medianas.
+
+### ORD-C6: cómo quedó (31-12-2026)
+
+Migraciones `compras` 0013 y `inventarios` 0054 (funciones que ven todas las bodegas y localidades de la empresa y
+entregan solo cantidades, montos, fechas, proveedor y concepto).
+
+**Qué se ve**
+
+- «Presupuestado y gastado» resta lo pedido (sin IVA acreditable) del disponible, por rubro y mes, y el Excel suma la
+  columna «Pedido». Lo recibido sin factura entra en lo real de los rubros de compra el día que llegó.
+- «Dinero por mes»: las órdenes salen con IVA en el mes de su pago (plazo del proveedor, o 30 días) y lo recibido sin
+  factura, aparte. Los dos consumen lo previsto.
+- La ficha de la orden avisa, antes y después de enviar, en qué rubro del presupuesto principal se pasa. El monto solo
+  lo ve quien tiene `presupuestos.presupuestos.ver`. No impide ni pide permiso (eso es D3).
+
+**Decisiones**
+
+- Sin Órdenes de compra todo queda como antes: tampoco se cuenta lo recibido sin factura, aunque haya Inventarios.
+- Si la factura ya está ligada a la orden y falta ligarla en bodega, esa parte de la entrega no se cuenta otra vez.
+- Lo dado por recibido sin precio sigue como pedido. Las órdenes cerradas cuentan por lo que quedó sin factura.
+- Lo recibido sin factura cuenta en el concepto de su línea de orden, no en el del artículo.
+- El aviso compara contra el disponible del rubro en todo el presupuesto, no solo el del mes.
+- Los avisos de «posible repetido» miran toda la empresa.
+
+**Pendiente**
+
+- Con Inventarios y sin Órdenes de compra, «Me llegó» sigue sin contar hasta que se factura (§9 diría que al llegar).
+- «Posible repetido» solo avisa; ofrecer ligar desde el reporte (regla 3) falta.
+- En «Dinero por mes», una marca «Ya se hizo» puesta entre la orden y su factura puede consumir dos veces lo previsto.
+- «Guardar y enviar» del formulario envía sin mostrar antes el aviso; se ve al llegar a la ficha.
+- Falta una prueba de API de lo pedido con Contabilidad encendida (las cuentas de sus conceptos).
 
 ## 16. Respuesta del representante
 

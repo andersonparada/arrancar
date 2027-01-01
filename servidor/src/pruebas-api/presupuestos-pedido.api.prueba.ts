@@ -69,10 +69,12 @@ describe('lo pedido contra el presupuesto', () => {
   });
 
   it('cada caja cuenta una vez entre pedido, recibido y facturado (el ejemplo a mano del diseño)', async () => {
-    const { conceptoId, fila } = await rubroConPlan('compra', '60000');
+    const { conceptoId, presupuestoId, fila } = await rubroConPlan('compra', '60000');
     await yaComprado(conceptoId, '4480.00');
     const orden = await ordenEnviada(cajas(conceptoId));
     expect(await fila()).toEqual({ real: '4000.00', pedido: '50000.00', disponible: '6000.00' });
+    const excel = await propietario().get(`${RUTA_DE_PRESUPUESTOS}/${presupuestoId}/contra-real/exportar`);
+    expect(excel.estado).toBe(200);
 
     await recibido(orden, '1200');
     expect(await fila()).toEqual({ real: '34000.00', pedido: '20000.00', disponible: '6000.00' });

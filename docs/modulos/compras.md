@@ -48,6 +48,10 @@ pregunta.
 `compras.pedido_por_llegar` (mediador): lo de las órdenes enviadas que aún no llega, sumado por producto y unidad en que
 se pidió. Es lo que restará «Hay que comprar» cuando exista; nadie lo pregunta todavía.
 
+`compras.pedido_por_rubro` (mediador): lo que sigue como pedido de cada línea enviada, para Presupuestos. Y con
+Presupuestos, `GET /ordenes/:ordenId/presupuesto` (`compras.ordenes.ver` y `ver-precios`) dice en qué rubro se pasa:
+solo avisa.
+
 La `revision` sube con cada escritura (también en borrador y al enviar) y no es la `version`, que numera las copias
 de lo enviado. Con una revisión vieja se responde 409 `orden_cambiada`.
 
