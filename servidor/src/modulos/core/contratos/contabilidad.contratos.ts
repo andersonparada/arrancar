@@ -4,6 +4,7 @@ import { ROLES_DE_PRODUCCION } from './produccion-contabilidad.contratos.js';
 import { ROLES_DE_SOCIOS } from './socios-contabilidad.contratos.js';
 import type { AvisoDeCierreDeModulo } from './aviso-de-cierre.contratos.js';
 export type { AvisoDeCierreDeModulo };
+export type { PendienteDelEjercicio } from './cierre-de-ejercicio.contratos.js';
 /**
  * Contrato de Contabilidad con los demás módulos (ver `mediador.contratos.ts`; diseño en
  * `docs/modulos/diseno-contabilidad.md` §3.9 y §8). Contabilidad hace las preguntas y responde cada módulo activo

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { avisoDeBancarizacion, type EntradaDeCompraPagada } from './bancarizacion-de-compra-pagada.js';
 import { exigirPagoPosible, montoDelPago, situacionDePago, type DocumentoPagable } from './calculo-de-pago.js';
+import { pendienteDelAnio } from './cierre-de-compras-pagadas.js';
 import { destinosOfrecidos } from './destinos-de-documento.js';
 import type { DatosDelPago } from './solicitud-de-pago.js';
 
@@ -98,5 +99,18 @@ describe('el destino «Compras ya pagadas»', () => {
   it('se ofrece solo con la variable de la empresa', () => {
     expect(destinosOfrecidos(new Set(), false)).not.toContain('libro-de-compras');
     expect(destinosOfrecidos(new Set(), true)).toContain('libro-de-compras');
+  });
+});
+
+describe('los «No sé todavía» al cerrar el año', () => {
+  const porAclarar = { cantidad: 1, montoCentavos: 112_000 };
+
+  it('impiden el cierre o piden motivo según la empresa; sin ellos no hay nada', () => {
+    expect(pendienteDelAnio(porAclarar, 'impide')[0]).toMatchObject({
+      impide: true,
+      mensaje: 'No se puede cerrar el año: falta aclarar con qué se pagaron Q1,120.00 en compras.',
+    });
+    expect(pendienteDelAnio(porAclarar, 'pide_motivo')[0]!.mensaje).toContain('Escriba el motivo');
+    expect(pendienteDelAnio({ cantidad: 0, montoCentavos: 0 }, 'impide')).toEqual([]);
   });
 });

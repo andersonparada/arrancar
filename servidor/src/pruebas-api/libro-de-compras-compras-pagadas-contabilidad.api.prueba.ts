@@ -104,3 +104,16 @@ describe('las partidas de una compra ya pagada', () => {
     expect(partidas.filter(({ estado }) => estado === 'vigente')).toEqual([]);
   });
 });
+
+describe('lo que quedó en «No sé todavía» al cerrar', () => {
+  it('avisa en el mes e impide cerrar el año', async () => {
+    await registrar({ situacion: 'pagada', forma: 'por_aclarar' });
+    const anio = HOY.slice(0, 4);
+
+    const ruta = `/api/contabilidad/ejercicios/${anio}/cierre/revision`;
+    const { estado, cuerpo } = await e.cuenta.propietario.post(ruta, {});
+
+    expect(estado, JSON.stringify(cuerpo)).toBe(200);
+    expect(JSON.stringify(cuerpo)).toContain('falta aclarar con qué se pagaron');
+  });
+});

@@ -25,6 +25,7 @@ import {
   PagadoAlProveedorEnMediador,
   UmbralDeBancarizacionEnConfiguracion,
 } from '../infraestructura/bancarizacion-compartida.js';
+import { responderAlCierre } from '../infraestructura/cierre-de-compras-pagadas.js';
 import { responderALosVecinosDeBancos } from '../infraestructura/pagos-ante-bancos.js';
 import { ComprasPagadasDelMesDrizzle } from '../infraestructura/persistencia/compras-pagadas-del-mes.drizzle.js';
 import { EfectosFiscalesDeDocumentosDrizzle } from '../infraestructura/persistencia/efectos-fiscales-de-documentos.drizzle.js';
@@ -85,6 +86,7 @@ export function rutasDePagosComponidas() {
   );
   responderALosVecinosDeBancos(piezas.unidadDeTrabajo);
   responderSaldosAContabilidad(piezas.unidadDeTrabajo);
+  responderAlCierre(piezas.unidadDeTrabajo);
   return rutasDePagos(
     new PagosControlador({
       consultar: new ConsultarPagos(piezas),

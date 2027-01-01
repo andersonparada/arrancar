@@ -26,6 +26,7 @@ const PREDETERMINADOS: Record<string, number | boolean | string> = {
   'libro-de-compras.bancarizacion.umbral': 30000,
   'libro-de-compras.regimenes.fecha_de_derogacion': '2025-07-09',
   'libro-de-compras.dte.encabezados_adicionales': '{}',
+  'libro-de-compras.compras_pagadas.al_cerrar_el_anio': 'impide',
   'libro-de-compras.compras_pagadas.activas': false,
 };
 
@@ -40,6 +41,7 @@ describe('configuración del libro de compras (§8)', () => {
       'libro-de-compras.retenciones_isr.incluye_idp': ['instalacion', 'empresa'],
       'libro-de-compras.periodos.control_de_declarados': ['empresa'],
       'libro-de-compras.compras_pagadas.activas': ['empresa'],
+      'libro-de-compras.compras_pagadas.al_cerrar_el_anio': ['empresa'],
     };
     const publicas = ['libro-de-compras.periodos.control_de_declarados', 'libro-de-compras.compras_pagadas.activas'];
     for (const definicion of configuracionDelLibroDeCompras) {
@@ -55,12 +57,13 @@ describe('configuración del libro de compras (§8)', () => {
     expect(auditadas).toEqual([
       'libro-de-compras.retenciones_isr.incluye_idp',
       'libro-de-compras.periodos.control_de_declarados',
+      'libro-de-compras.compras_pagadas.al_cerrar_el_anio',
       'libro-de-compras.compras_pagadas.activas',
     ]);
   });
 
   it('el módulo las registra y el registro las encuentra por clave', () => {
-    const destinos = ['cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar', 'bancos'];
+    const destinos = ['cuentas-por-pagar', 'caja-chica', 'cuentas-por-liquidar', 'bancos', 'contabilidad'];
     const registro = new RegistroModulos([
       moduloLibroDeCompras,
       ...destinos.map((clave) => ({ clave, nombre: clave, descripcion: '', permisos: [] })),

@@ -80,3 +80,12 @@ export class EjercicioNoEstaCerrado extends ReglaDeNegocioInfringida {
     super(`El año ${ejercicio} no está cerrado.`, { ejercicio });
   }
 }
+
+export class PendienteDeUnModuloEnElEjercicio extends ReglaDeNegocioInfringida {
+  constructor(
+    readonly codigo: string,
+    mensaje: string,
+  ) {
+    super(mensaje);
+  }
+}

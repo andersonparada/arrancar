@@ -1,3 +1,4 @@
+import type { PendienteDelEjercicio } from '../../../core/contratos/contabilidad.contratos.js';
 import type { Conciliatoria, CorteDeConciliatorias } from '../../dominio/cierre/conciliatorias.js';
 import type { CostosDeProduccionDelMes } from '../../dominio/cierre/costos-de-produccion.js';
 import type { ResultadosDeLaApertura } from '../../dominio/cierre/resultados-de-la-apertura.js';
@@ -158,6 +159,7 @@ export interface ConsultasDelCierre {
 /** Lo que los demás módulos activos quieren avisar de un mes (`contabilidad.revisar_cierre`). */
 export interface AvisosDeLosModulos {
   delMes(operador: Operador, fechas: { desde: string; hasta: string }): Promise<AvisoDeCierreDeModulo[]>;
+  delEjercicio(operador: Operador, ejercicio: number): Promise<PendienteDelEjercicio[]>;
 }
 
 /** Las partidas automáticas de un período, para regenerarlo. */

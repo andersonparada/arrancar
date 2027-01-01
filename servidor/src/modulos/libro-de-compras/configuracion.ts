@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { alCambiarLasComprasPagadas } from './infraestructura/cambio-de-compras-pagadas.js';
+import { CLAVE_DE_AL_CERRAR_EL_ANIO } from './infraestructura/cierre-de-compras-pagadas.js';
 import { CLAVE_DE_COMPRAS_PAGADAS } from './infraestructura/compras-pagadas-en-configuracion.js';
 
 const porcentaje = z.number().min(0).max(100).multipleOf(0.01);
@@ -162,6 +163,16 @@ export const configuracionDelLibroDeCompras: DefinicionConfiguracion[] = [
     predeterminado: 30000,
     niveles: ['instalacion'],
     publica: false,
+  }),
+  definirConfiguracion({
+    clave: CLAVE_DE_AL_CERRAR_EL_ANIO,
+    descripcion:
+      'Qué pasa al cerrar el año si hay compras pagadas sin decir con qué: «impide» no deja cerrar; «pide_motivo» deja cerrar escribiendo la razón.',
+    requiereModulo: 'contabilidad',
+    esquema: z.enum(['impide', 'pide_motivo']),
+    predeterminado: 'impide',
+    niveles: ['empresa'],
+    auditada: true,
   }),
   definirConfiguracion({
     clave: CLAVE_DE_COMPRAS_PAGADAS,
