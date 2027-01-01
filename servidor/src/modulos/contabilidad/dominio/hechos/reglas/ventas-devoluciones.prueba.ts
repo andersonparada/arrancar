@@ -51,6 +51,21 @@ describe('la devolución sin factura', () => {
     expect(descuadre(plan)).toBe(0);
   });
 
+  it('usa el IVA que Ventas ya calculó para cada línea, sin recalcularlo (D6)', () => {
+    const plan = devolucion({
+      ...{ inscrita: true, regimenIva: 'general', condicion: 'contado', totalCentavos: 500 },
+      lineas: [
+        { conceptoDeIngresoId: 'maiz', tipo: 'articulo', claseFiscal: 'gravada', totalCentavos: 500, ivaCentavos: 53 },
+      ],
+    });
+
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'ingresos_por_ventas', debe: 447 },
+      { rol: 'iva_pendiente_de_documentar', debe: 53 },
+      { rol: 'clientes', haber: 500 },
+    ]);
+  });
+
   it('en el régimen general, sin decir qué parte es gravada queda a la vista', () => {
     expect(devolucion({ inscrita: true, regimenIva: 'general' })).toMatchObject({ tipo: 'sin_regla' });
   });

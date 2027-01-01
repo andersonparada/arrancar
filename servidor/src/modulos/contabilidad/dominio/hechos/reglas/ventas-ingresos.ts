@@ -7,6 +7,8 @@ export interface LineaSinFacturaVendida {
   claseFiscal?: string;
   conceptoDeIngresoId: string | null;
   totalCentavos: number;
+  /** En una devolución, el IVA que Ventas ya calculó para esta línea (D6). */
+  ivaCentavos?: number;
 }
 
 export interface VendidoSinFactura {
@@ -32,18 +34,35 @@ export function porQueNoSeSeparaElIva(vendido: VendidoSinFactura): string | null
     : null;
 }
 
+/** Con el IVA de cada línea ya dicho, cada concepto lleva lo suyo menos ese IVA: no se vuelve a calcular. */
+function conElIvaDicho(lineas: readonly LineaSinFacturaVendida[]) {
+  const porLlave = new Map<string | null, number>();
+  for (const { conceptoDeIngresoId, totalCentavos, ivaCentavos = 0 } of lineas) {
+    porLlave.set(conceptoDeIngresoId, (porLlave.get(conceptoDeIngresoId) ?? 0) + totalCentavos - ivaCentavos);
+  }
+  return {
+    ingresos: [...porLlave].map(([llave, montoCentavos]) => ({ llave, montoCentavos })).filter((i) => i.montoCentavos),
+    ivaCentavos: lineas.reduce((suma, linea) => suma + (linea.ivaCentavos ?? 0), 0),
+  };
+}
+
+/** El mismo cálculo de la factura: gravado ÷ 1.12, con el redondeo acumulado. */
+const calculado = (lineas: readonly LineaSinFacturaVendida[], conIva: boolean) =>
+  sinIvaPorLlave(
+    lineas.map(({ conceptoDeIngresoId, totalCentavos, claseFiscal }) => ({
+      ...{ llave: conceptoDeIngresoId, totalCentavos },
+      gravado: conIva && claseFiscal === 'gravada',
+    })),
+  );
+
 /**
  * Los ingresos por concepto (la llave de su cuenta) y, en el régimen general, el IVA pendiente de documentar de lo
  * gravado: gravado ÷ 1.12 y exento a las ventas; el resto, al IVA (§17). `lado` es donde van: haber al vender.
  */
 export function ingresosSinFactura(vendido: VendidoSinFactura, lado: 'debe' | 'haber'): LineaPlanificada[] {
   const conIva = separaIva(vendido);
-  const { ingresos, ivaCentavos } = sinIvaPorLlave(
-    vendido.lineas.map(({ conceptoDeIngresoId, totalCentavos, claseFiscal }) => ({
-      ...{ llave: conceptoDeIngresoId, totalCentavos },
-      gravado: conIva && claseFiscal === 'gravada',
-    })),
-  );
+  const dicho = conIva && vendido.lineas.every(({ ivaCentavos }) => ivaCentavos !== undefined);
+  const { ingresos, ivaCentavos } = dicho ? conElIvaDicho(vendido.lineas) : calculado(vendido.lineas, conIva);
   const en = (monto: number) => (lado === 'debe' ? { debe: monto, haber: 0 } : { debe: 0, haber: monto });
   return [
     ...ingresos.map(({ llave, montoCentavos }) => ({

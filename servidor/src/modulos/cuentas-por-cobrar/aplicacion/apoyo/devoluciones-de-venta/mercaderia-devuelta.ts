@@ -47,6 +47,7 @@ async function lineaQueVuelve(
     lineaDeVentaId: fila.lineaId,
     cantidad: aTexto(fila.cantidad),
     monto: deCentavos(fila.montoCentavos),
+    ivaRebajado: fila.ivaCentavos === undefined ? null : deCentavos(fila.ivaCentavos),
     movimientoDeSalidaId,
     documentoDeInventarioId: regreso?.documentoId ?? null,
     costoAlRegistrar: regreso ? deCentavos(regreso.costoCentavos) : null,

@@ -9473,5 +9473,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - 2027-01-01 — **Ventas D1-I-B, pantallas de la factura del día y de «Registrar su factura».** La pregunta de los tres
   caminos ofrece las ventas pequeñas del día, deja elegirlas, sumar otro día del mes y registrar con diferencia y motivo.
   En la ficha de una venta sin factura se escribe la que se hizo fuera; la de la factura del día permite devolver.
-  Recorrido a 390 px en oscuro. Pendiente de revisión; queda anotado que una factura hecha al día siguiente puede no
-  preguntar. Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+  Recorrido a 390 px en oscuro. Pendiente de revisión; la factura hecha al día siguiente pregunta
+  por el día anterior (corregido antes de unir). Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+- 2027-01-01 — **Ventas D1-I-C, cierre de la factura del día.** Los intentos de la bandeja se cuentan fila por fila; la
+  factura hecha después busca hasta 3 días atrás (configurable) y hasta 31 si un día suma exacto; con ventas de cajas
+  que no se ven no se registra con diferencia; no se anula una devolución que dejaría ventas sin factura; cada devolución
+  guarda el IVA que rebajó (D6, migración 0096 de Ventas y cobros); textos del representante. D3 sigue pendiente.
+  Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.

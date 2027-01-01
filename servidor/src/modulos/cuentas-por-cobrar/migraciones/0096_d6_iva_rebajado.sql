@@ -1,0 +1,2 @@
+ALTER TABLE "cuentas_por_cobrar"."lineas_de_devolucion" ADD COLUMN "iva_rebajado" numeric(14, 2);--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."lineas_de_devolucion" ADD CONSTRAINT "lineas_de_devolucion_iva_dentro_del_monto" CHECK ("cuentas_por_cobrar"."lineas_de_devolucion"."iva_rebajado" between 0 and "cuentas_por_cobrar"."lineas_de_devolucion"."monto");

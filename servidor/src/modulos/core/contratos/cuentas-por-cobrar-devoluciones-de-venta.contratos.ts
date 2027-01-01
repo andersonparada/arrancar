@@ -6,6 +6,8 @@ export interface LineaDevueltaDeUnaVenta {
   tipo: string;
   claseFiscal: string;
   totalCentavos: number;
+  /** El IVA que rebaja, ya calculado contra lo que queda de la venta (D6); Contabilidad no lo recalcula. */
+  ivaCentavos?: number;
 }
 
 /** La devolución de parte (o todo) de una venta. */

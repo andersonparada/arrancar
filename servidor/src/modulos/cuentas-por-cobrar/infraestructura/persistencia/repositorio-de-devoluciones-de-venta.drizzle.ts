@@ -12,11 +12,13 @@ import type {
 import type { DevolucionDeVentaDto } from '../../aplicacion/dto/devolucion-de-venta.dto.js';
 import type { LineaVendida } from '../../dominio/devolucion-de-venta.js';
 import type { DestinoDeLoHecho } from '../../dominio/insumos-de-devolucion.js';
+import type { FilaYaDevuelta } from '../../dominio/iva-de-la-devolucion.js';
 import type { BajasDeLaDeuda } from '../../dominio/venta-por-devolver.js';
 import { bajasDeLaDeudaDe } from './bajas-de-la-deuda.consulta.js';
 import { aplicacionesDeAbonos } from './aplicaciones.tablas.js';
 import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { devolucionesDeVenta, lineasDeDevolucion } from './devoluciones-de-venta.tablas.js';
+import { filasYaDevueltasDe } from './filas-ya-devueltas.consulta.js';
 import { insumosDevueltos } from './insumos-devueltos.tablas.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { lineasVendidasDe } from './lineas-vendidas.consulta.js';
@@ -176,6 +178,10 @@ export class RepositorioDeDevolucionesDeVentaDrizzle implements RepositorioDeDev
 
   async agregar(devolucion: DevolucionDeVentaNueva): Promise<void> {
     await transaccionEnCurso().insert(devolucionesDeVenta).values(devolucion);
+  }
+
+  filasYaDevueltas(ventaId: string): Promise<FilaYaDevuelta[]> {
+    return filasYaDevueltasDe(ventaId);
   }
 
   async agregarLineas(lineas: LineaDeDevolucionNueva[]): Promise<void> {

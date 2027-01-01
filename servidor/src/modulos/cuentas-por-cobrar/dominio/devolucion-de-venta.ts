@@ -57,6 +57,8 @@ export interface FilaPorDevolver {
   montoCentavos: number;
   movimientoDeSalidaId: string | null;
   cantidadBase: number | null;
+  /** El IVA que rebaja (D6); solo en lo vendido sin factura en el régimen general. */
+  ivaCentavos?: number;
   /** Solo en lo hecho al momento: una fila sin salida propia, con sus insumos. */
   destinoDeReceta?: DestinoDeLoHecho;
   insumos?: InsumoPorDevolver[];

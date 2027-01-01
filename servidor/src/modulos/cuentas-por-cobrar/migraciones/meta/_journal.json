@@ -673,6 +673,13 @@
       "when": 1798801910304,
       "tag": "0095_d1i_combo_devuelto",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798804770261,
+      "tag": "0096_d6_iva_rebajado",
+      "breakpoints": true
     }
   ]
 }

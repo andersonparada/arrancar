@@ -112,8 +112,8 @@ Hecho:
 
 Decisiones para quien revise:
 
-- `seguridad`: el contador se mira antes de cada tanda de la bandeja, no fila por fila: en el peor caso son 30 intentos
-  más una tanda de 100 filas por minuto (antes, 2,000).
+- `seguridad`: el contador se miraba antes de cada tanda de la bandeja, así que varias tandas a la vez pasaban todas (hasta
+  2,000 filas por minuto). Corregido en D1-I-C: el cupo se aparta fila por fila y son 30 intentos sin guardar por minuto.
 - `seguridad`: de otra caja, elegir el mes de la **entrega** se sigue rechazando si es un servicio sin cobrar (es la regla
   fiscal). El texto no lo dice, pero quien pruebe los dos meses puede inferir que no es mercadería simple.
 - Con Libro de ventas apagado, anular una venta ligada sigue nombrando la factura y el Libro, porque es donde se resuelve.

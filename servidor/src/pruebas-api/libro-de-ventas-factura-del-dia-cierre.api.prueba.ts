@@ -5,6 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { configurarEmpresa } from './soporte/escenario-de-documentos.js';
 import { anularDevolucion, devolucionesDe, devolver, pedidoDeDevolucion } from './ventas-con-devolucion.soporte.js';
 import { ponerBodegaEnLaCaja, type EscenarioConDescarga } from './ventas-con-descarga.soporte.js';
 import { sofiaEnOtraCaja } from './ventas-ligadas.soporte.js';
@@ -168,5 +169,38 @@ describe('dos cajas y quien ve una', () => {
     });
 
     expect(devuelta.estado, JSON.stringify([autorizacion.cuerpo, devuelta.cuerpo])).toBe(201);
+  });
+});
+
+const ivaDeLasDevoluciones = async (ventaId: string) =>
+  (
+    await comoPropietario<{ iva: string; estado: string }>(
+      `select l.iva_rebajado::text as iva, d.estado from cuentas_por_cobrar.lineas_de_devolucion l
+       join cuentas_por_cobrar.devoluciones_de_venta d on d.id = l.devolucion_id
+       where l.venta_id = $1 order by d.numero`,
+      [ventaId],
+    )
+  ).map(({ iva, estado }) => [iva, estado]);
+
+describe('el IVA que rebaja cada devolución en el régimen general (D6)', () => {
+  it('las dos mitades suman el IVA de la venta, y al volver a devolver sale lo mismo', async () => {
+    await configurarEmpresa(e.cuenta, { regimenIva: 'general' });
+    const venta = await e.venta('5.00', {}, '2');
+
+    const primera = await devolverUnidades(venta, '1');
+    await devolverUnidades(venta, '1');
+    expect(await ivaDeLasDevoluciones(venta.id)).toEqual([
+      ['0.53', 'vigente'],
+      ['0.54', 'vigente'],
+    ]);
+
+    expect((await anular(primera)).estado).toBe(200);
+    await devolverUnidades(venta, '1');
+
+    expect(await ivaDeLasDevoluciones(venta.id)).toEqual([
+      ['0.53', 'anulada'],
+      ['0.54', 'vigente'],
+      ['0.53', 'vigente'],
+    ]);
   });
 });
