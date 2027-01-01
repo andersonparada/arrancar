@@ -1290,6 +1290,7 @@ El carnicero tiene las manos sucias y no va a llenar 20 campos. Hace falta una p
   «Se permite hasta» solo con merma separada; avisos sin bloqueo por más de 10 % o dictamen fechado después de «vale
   desde»; cambiar «Es perecedero» se audita; la auditoría de mermas es permanente.
 - **Migraciones:** Inventarios `0050` y `0051`. Sin permisos ni rutas nuevas.
-- **Pendiente (decisión contable o del dueño):** partida de la venta sin factura en régimen general («IVA pendiente»);
-  cómo se corrige un peso de un lote con algo ya vendido; si la cajera de la carnicería puede fiar; el orden del costeo
-  dentro del día.
+- **CARN-D (2027-01-01):** con la respuesta del contador y del representante: aviso de factura de una venta ya
+  anotada, guías corregidas, la cajera del ejemplo fía con límite y los restos de la hoja y las pantallas. La partida de
+  la venta sin factura quedó hecha y confirmada; el orden del costeo no cambia. Detalle en `restos/CARNICERIA.md`, §5.
+- **Pendiente:** ligar la factura con la venta (D1), la corrección de peso del lote (D2) y lo demás de esa tabla.
