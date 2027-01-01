@@ -3,6 +3,7 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../../core/compartido/dominio/errores.js';
 import { avisosConConfirmacion, type CorreccionDto, type VistaDeCorrecciones } from '../../dto/correccion.dto.js';
 import type { CorreccionGuardada } from '../../puertos/repositorio-de-correcciones.js';
+import { cambiaAlgo } from './calcular-correccion.js';
 import type { DependenciasDeCorrecciones } from './dependencias-de-correcciones.js';
 import { pedidasDe, RevisorDeCorrecciones, type Revision } from './revisar-correccion.js';
 
@@ -12,13 +13,31 @@ export interface PendientePorCompletar {
   vista: VistaDeCorrecciones;
 }
 
-/** El costo de cada producto hoy y como quedaría: todavía no está guardado, se calcula al mirar. */
+const costosDe = ({ costo, costoNuevo }: Revision['lineas'][number]) => ({
+  costoAnterior: deCentavos(costo),
+  costoNuevo: deCentavos(costoNuevo),
+});
+
+/** Un producto cuyo peso no se pidió corregir, pero que cambia de costo con el nuevo reparto. */
+const soloDeCosto = (linea: Revision['lineas'][number]) => {
+  const { articuloId, nombre, unidadNombre, buenaOriginal: cantidadOriginal, buena } = linea.producto;
+  return {
+    ...{ articuloId, nombre, unidadNombre, cantidadOriginal, cantidadAnterior: buena, cantidadCorrecta: buena },
+    ...costosDe(linea),
+  };
+};
+
+/**
+ * El costo de cada producto hoy y como quedaría (todavía no está guardado, se calcula al mirar), también de los que no
+ * cambian de peso: quien aprueba ve todo lo que va a cambiar antes de que sea irreversible.
+ */
 function conCostosPropuestos(renglones: CorreccionDto['renglones'], lineas: Revision['lineas']) {
-  return renglones.map((renglon) => {
+  const pedidos = renglones.map((renglon) => {
     const linea = lineas.find((l) => l.articuloId === renglon.articuloId);
-    if (!linea) return renglon;
-    return { ...renglon, costoAnterior: deCentavos(linea.costo), costoNuevo: deCentavos(linea.costoNuevo) };
+    return linea ? { ...renglon, ...costosDe(linea) } : renglon;
   });
+  const yaEstan = new Set(renglones.map((r) => r.articuloId));
+  return [...pedidos, ...lineas.filter((l) => !yaEstan.has(l.articuloId) && cambiaAlgo(l)).map(soloDeCosto)];
 }
 
 /**

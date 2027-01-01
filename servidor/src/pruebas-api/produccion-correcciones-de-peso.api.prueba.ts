@@ -93,9 +93,18 @@ describe('corrección de peso de un lote', () => {
     expect(vista).toMatchObject({ boletaObligatoria: false, aprobacion: { propia: false, puede: true } });
     expect(vista.recetaNombre).toBeTruthy();
     expect(vista.pedidaPorNombre).toContain('Carlos');
-    expect(vista.renglones[0]).toMatchObject({ costoAnterior: COSTOS_ANTES.lomos, costoNuevo: COSTOS_DESPUES.lomos });
+    // Antes de aprobar se ve todo lo que cambia, también los cortes que no cambian de peso.
+    for (const corte of ['lomos', 'primera', 'segunda', 'costilla'] as const) {
+      expect(vista.renglones).toContainEqual(
+        expect.objectContaining({
+          ...{ articuloId: d.ids[corte], costoAnterior: COSTOS_ANTES[corte], costoNuevo: COSTOS_DESPUES[corte] },
+        }),
+      );
+    }
     expect(vista.avisos).toContainEqual(expect.objectContaining({ codigo: 'baja_el_peso', confirma: 'errorDePeso' }));
-    expect(JSON.stringify(await ficha(cortador, id))).not.toMatch(/costo(Anterior|Nuevo)|huella/);
+    const delCortador = await ficha(cortador, id);
+    expect(delCortador.renglones.map((r: { articuloId: string }) => r.articuloId)).toEqual([d.ids.lomos]);
+    expect(JSON.stringify(delCortador)).not.toMatch(/costo(Anterior|Nuevo)|huella/);
     const aprobada = await aprobar(h.e.cuenta.propietario, id, { huella });
     expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
     expect(aprobada.cuerpo).toMatchObject({ estado: 'aprobada', fechaDeAplicacion: '2026-12-28' });
