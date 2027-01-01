@@ -9516,3 +9516,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   categoría sin tipo propuesto, «Vaca» al primer parto, factura ligada que no coincide, Oficina con «Registrar su factura»
   y los textos. Recorridos en `docs/modulos/planes-2026-12-28/QA-21.md`; decisiones y pendientes (contador, seguridad,
   experto ganadero) en `docs/modulos/lista-primer-cliente-finca.md`.
+- **2027-01-01 · LC-DP-11.** Lo decidido en QA-21-FINCA: no se elimina una compra que tuvo pago, aviso de lo pagado antes
+  del primer conteo, «Pago a proveedores» en la nota de débito sin Cuentas por pagar, permiso propio para aclarar, lo de
+  Planilla no sale sin trabajadores y el saldo inicial de bodega no cuenta en «Hechos sin partida». Decisiones y
+  pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
+

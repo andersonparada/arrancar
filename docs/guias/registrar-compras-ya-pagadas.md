@@ -20,6 +20,12 @@ En **Libro de compras > Ingreso de facturas > Registrar factura** escriba lo que
 
 Si a la factura le tocaba retención y pagó todo, dígalo: Arrancar pregunta quién pone lo que no se retuvo.
 
+### Pagar a un proveedor desde el banco
+
+El cheque o la transferencia a un proveedor se anota en Bancos con el concepto **«Pago a proveedores»** (la
+transferencia, como nota de débito) y después se elige en la factura con «Banco de la empresa». Proveedores baja una sola
+vez.
+
 ## Varias a la vez
 
 En **DTE de la SAT** marque las filas, pulse **Completar**, conteste **«¿Ya se pagó?»** una sola vez y luego

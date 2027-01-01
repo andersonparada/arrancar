@@ -15,6 +15,7 @@ escribieron). Lo marcado «ESCALA» no se programa.
 | **LC-DP-9** | Salida automática del dinero guardado y entrada por devolución en efectivo | **Hecho** (servidor y pantallas) |
 | LC-DP-10 | Que el pago baje solo de la caja del turno (representante, 2027-01-01) | Pendiente, después de la demo |
 | **REMATES-1** | Puntos bajos de LC-DP y de D1-i, la lista vacía de notas de Bancos y los «1 …s» | **Hecho** (ver «REMATES-1») |
+| **LC-DP-11** | Lo decidido en QA-21-FINCA: 7, «Hechos sin partida» de 12, 14, 15, 16 y 21 | **Hecho** (ver «LC-DP-11») |
 
 ### Decisiones al programar LC-DP-A
 
@@ -1429,3 +1430,29 @@ Se quita «Falta un paso…» (`pasoDelDineroGuardado`).
 - Pendiente: LC-DP-10 (pago desde la caja del turno) sigue pendiente, para después de la demo; no se marcó como hecho.
 - Pendiente: Fuera de este paso, sin investigar: en el recorrido Bancos > Notas se vio «Todavía no hay notas» aunque había notas de débito registradas por la API; conviene comprobar si es el filtro por omisión. Inventarios > Existencias dice «1 artículos».
 - Pendiente: El coordinador debe correr la suite completa al integrar y borrar las bases t_lcdp10.
+
+### LC-DP-11 (2027-01-01)
+
+Migraciones: Libro de compras `0055` (permiso de aclarar) y Planilla `0240` (`planilla.hay_trabajadores`).
+
+- **14:** no se ofrece «Eliminar» una compra que alguna vez tuvo pago; la ficha y la anulación dicen que se anula, queda
+  en el historial y se puede registrar otra vez con el mismo número.
+- **15:** el pago en efectivo anterior al primer conteo lo avisa antes de guardar y en la ficha.
+- **16:** con la opción encendida y sin Cuentas por pagar, la nota de débito admite «Pago a proveedores», no queda
+  marcada para nadie y Cuentas por pagar no la vuelve a ofrecer si ya paga una compra. La transferencia a un proveedor
+  es esa nota; «Transferencias» sigue siendo entre cuentas propias.
+- **21:** permiso `libro-de-compras.pagos.aclarar`; quien tenía `pagos.corregir` (por rol o directo) lo recibe.
+- **7:** sin ningún trabajador, Planilla no responde la revisión de la carga ni las cuadraturas; con uno, vuelve. Un
+  saldo o un movimiento siempre tienen trabajador, así que basta esa pregunta. La puente dice «Falta pasar Q… a capital.
+  Lo hace su contador.» y la cifra sale sin signo.
+- **12:** al armar la apertura se resuelven los saldos iniciales de bodega anotados antes de haber contabilidad.
+
+Pendientes de LC-DP-11:
+
+- El contador enlaza «Pago a proveedores» a Proveedores; las plantillas de enlaces no lo traen.
+- Una nota «Pago a proveedores» sin ligar a ninguna compra aparecería marcada para Cuentas por pagar si la empresa apaga
+  la opción y enciende ese módulo después: revisarlo antes de aplicarla.
+- Antes de armar la apertura, «Hechos sin partida» sigue contando el saldo de bodega anotado antes de iniciar la
+  contabilidad.
+- Los cambios de pantalla no se vieron en un navegador.
+

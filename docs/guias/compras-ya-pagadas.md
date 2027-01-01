@@ -17,6 +17,12 @@ proveedor. No anote además una salida: se contaría dos veces. Si el proveedor 
 Al cerrar, la cuenta puente de salidas por clasificar debe quedar en cero. Saldo deudor: salió dinero como «Otra cosa» y
 falta clasificarlo. Saldo acreedor: hay un pago sin su salida, o con la salida anotada otro día.
 
+## «Pago a proveedores»: enlácelo a Proveedores
+
+Con la opción encendida y sin Cuentas por pagar, la nota de débito y el cheque admiten el concepto «Pago a proveedores».
+Antes de usarlo, enlace ese concepto bancario a la cuenta de Proveedores (en las plantillas de enlaces no viene). La
+partida del banco carga Proveedores y la del pago de la factura entra y sale de Proveedores: la deuda baja una sola vez.
+
 ## Caso 1: el cheque es de septiembre y el pago se anotó en octubre
 
 Factura con cheque de septiembre anotada en octubre como «No sé todavía» y aclarada después.
