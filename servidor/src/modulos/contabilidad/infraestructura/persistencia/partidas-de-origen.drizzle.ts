@@ -29,6 +29,15 @@ export class PartidasDeOrigenDrizzle implements PartidasDeOrigen {
     return encontradas;
   }
 
+  async tuvoPartidaAnulada(eventoId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: partidas.id })
+      .from(partidas)
+      .where(and(eq(partidas.hechoEventoId, eventoId), eq(partidas.estado, 'anulada'), isNull(partidas.reversaDeId)))
+      .limit(1);
+    return filas.length > 0;
+  }
+
   private async idsVigentes(origenes: readonly OrigenDePartida[]): Promise<string[]> {
     const reversa = alias(partidas, 'reversa');
     const sinReversa = transaccionEnCurso()

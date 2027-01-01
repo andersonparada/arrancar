@@ -140,7 +140,11 @@ describe('las accesorias de un origen', () => {
     await e.avisar(despues);
 
     const buscador = new BuscadorDelOrigen({
-      origenes: { vigentesDe: async () => e.partidasAutomaticas(), vigentesDeVarios: async () => [] },
+      origenes: {
+        vigentesDe: async () => e.partidasAutomaticas(),
+        vigentesDeVarios: async () => [],
+        tuvoPartidaAnulada: async () => false,
+      },
       pendientes: {
         porIds: async () => [alta, despues],
         conDato: async () => [],

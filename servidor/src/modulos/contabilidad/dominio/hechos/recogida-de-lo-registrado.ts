@@ -85,10 +85,19 @@ export function candidatasDeLoRegistrado(
 
 const CONTRA_LA_PUENTE = 'Se salda contra Puente de apertura';
 
-/** La misma cantidad del banco, a la transitoria: la apertura puso su otra parte en la puente. */
-function contraLaPuente({ linea: banco }: CandidataDeContraria): CandidataDeContraria {
-  const linea: LineaPlanificada = { rol: 'apertura_por_regularizar', debe: banco.haber, haber: banco.debe };
-  const porRegularizar = { concepto: `${CONTRA_LA_PUENTE}:${banco.llave ?? ''}`, descripcion: CONTRA_LA_PUENTE };
+/** La misma cantidad, al otro lado y a la transitoria: la apertura puso su otra parte en la puente. */
+export function opuestaContraLaPuente(candidata: CandidataDeContraria): CandidataDeContraria {
+  const { linea } = candidata;
+  return contraLaPuente({ ...candidata, linea: { ...linea, debe: linea.haber, haber: linea.debe } });
+}
+
+/** La línea, en su mismo lado, a la transitoria: se salda contra Puente de apertura. */
+export function contraLaPuente({ linea: original }: CandidataDeContraria): CandidataDeContraria {
+  const linea: LineaPlanificada = { rol: 'apertura_por_regularizar', debe: original.debe, haber: original.haber };
+  const porRegularizar = {
+    concepto: `${CONTRA_LA_PUENTE}:${original.rol}:${original.llave ?? ''}`,
+    descripcion: CONTRA_LA_PUENTE,
+  };
   return { linea, porRegularizar };
 }
 
@@ -102,7 +111,7 @@ export function candidatasDelBancoAlReabrir(
 ): CandidataDeContraria[] {
   return candidatasDeLoRegistrado(partidas, situacion)
     .filter(({ linea }) => linea.rol === 'cuenta_bancaria')
-    .flatMap((banco) => [banco, contraLaPuente(banco)]);
+    .flatMap((banco) => [banco, opuestaContraLaPuente(banco)]);
 }
 
 const DIFERENCIA =
