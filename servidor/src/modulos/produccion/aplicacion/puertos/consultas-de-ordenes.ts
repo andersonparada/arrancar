@@ -14,6 +14,8 @@ export interface ConsultasDeOrdenes {
   nombresDeArticulos(ids: readonly string[]): Promise<Map<string, string>>;
   /** Los artículos activos que llevan existencia, por nombre, con su unidad base. */
   articulosConExistencia(): Promise<OtroArticuloDto[]>;
+  /** Los litros que caben en una de cada unidad de volumen; las demás no salen. */
+  litrosPorUnidad(unidadIds: readonly string[]): Promise<Map<string, string>>;
   /** Lo que hay de un artículo en una bodega, en su unidad base. */
   existenciaEn(bodegaId: string, articuloId: string): Promise<string>;
   loteDelMovimiento(movimientoId: string): Promise<string | null>;

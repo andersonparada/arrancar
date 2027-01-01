@@ -3,6 +3,7 @@ import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { conceptosDeGasto } from '../../../libro-de-compras/infraestructura/persistencia/conceptos-de-gasto.tablas.js';
+import { documentos as documentosDelLibro } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import type { DocumentoDto, FiltrosDeDocumentos, RenglonDeDocumentoDto } from '../../aplicacion/dto/documento.dto.js';
 import { aCentavosEnteros, deCentavosEnteros } from '../../dominio/decimales.js';
 import { articulos } from './articulos.tablas.js';
@@ -13,6 +14,8 @@ import { movimientos } from './movimientos.tablas.js';
 import { unidades } from './unidades.tablas.js';
 
 const LIMITE_DE_LISTA = 500;
+// Con alias: las dos tablas se llaman «documentos» y sin él el tipo de la unión se pierde.
+const documentosDeCompra = alias(documentosDelLibro, 'documento_de_compra');
 const unidadBase = alias(unidades, 'unidad_base');
 const unidadEscrita = alias(unidades, 'unidad_escrita');
 
@@ -56,10 +59,14 @@ const cabeceras = () =>
       bodegaNombre: sql<string | null>`coalesce(${bodegas.nombre}, ${nombreDe(documentos.bodegaId)})`,
       conceptoNombre: conceptosDeGasto.nombre,
       destinoNombre: nombreDe(documentos.bodegaDeDestinoId),
+      proveedorDeCompra: documentosDeCompra.nombreEmisor,
+      serieDeCompra: documentosDeCompra.serie,
+      numeroDeCompra: documentosDeCompra.numero,
     })
     .from(documentos)
     .leftJoin(bodegas, eq(bodegas.id, documentos.bodegaId))
-    .leftJoin(conceptosDeGasto, eq(conceptosDeGasto.id, documentos.conceptoDeGastoId));
+    .leftJoin(conceptosDeGasto, eq(conceptosDeGasto.id, documentos.conceptoDeGastoId))
+    .leftJoin(documentosDeCompra, eq(documentosDeCompra.id, documentos.documentoDeCompraId));
 
 type Cabecera = Awaited<ReturnType<typeof cabeceras>>[number];
 
@@ -113,7 +120,7 @@ async function renglonesDe(documentoIds: readonly string[]): Promise<Map<string,
 
 type DatosDelDocumento = Omit<
   DocumentoDto,
-  'bodegaNombre' | 'conceptoDeGastoNombre' | 'bodegaDeDestinoNombre' | 'avisos' | 'costoTotal' | 'renglones'
+  'bodegaNombre' | 'compra' | 'conceptoDeGastoNombre' | 'bodegaDeDestinoNombre' | 'avisos' | 'costoTotal' | 'renglones'
 >;
 
 /** Lo que identifica al documento y lo que lo ubica: nada de la autoría ni de las llaves internas. */
@@ -157,11 +164,18 @@ function datosDelDocumento(d: Cabecera['documento']): DatosDelDocumento {
   };
 }
 
+function compraDe({ proveedorDeCompra, serieDeCompra, numeroDeCompra }: Cabecera): DocumentoDto['compra'] {
+  if (proveedorDeCompra === null || numeroDeCompra === null) return null;
+  const numero = serieDeCompra ? `${serieDeCompra}-${numeroDeCompra}` : numeroDeCompra;
+  return { proveedorNombre: proveedorDeCompra, numero };
+}
+
 function aDocumento(cabecera: Cabecera, renglones: RenglonDeDocumentoDto[]): DocumentoDto {
   const total = renglones.reduce((suma, r) => suma + aCentavosEnteros(r.costoTotal ?? '0'), 0n);
   return {
     ...datosDelDocumento(cabecera.documento),
     bodegaNombre: cabecera.bodegaNombre,
+    compra: compraDe(cabecera),
     conceptoDeGastoNombre: cabecera.conceptoNombre,
     bodegaDeDestinoNombre: cabecera.destinoNombre,
     avisos: [],

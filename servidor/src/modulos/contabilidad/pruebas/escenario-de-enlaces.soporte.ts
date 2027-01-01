@@ -1,3 +1,4 @@
+import type { RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import {
   AuditoriaEnMemoria,
@@ -65,6 +66,7 @@ export async function armarEscenarioDeEnlaces() {
     llaves: new LlavesFijas({ cuenta_bancaria: [BANCO_2, BANCO_1] }),
     modulosActivos: new ModulosActivosFijos(['bancos', 'contabilidad']),
     nombres: { nombreDe: (clave: string) => clave.toUpperCase() },
+    rolesEnUso: { de: async () => new Set<RolDeCuenta>() },
     auditoria,
   };
   const dependenciasDeCuentas = { ...dependencias, repositorio: cuentas, consultas: cuentas, inicios };

@@ -98,3 +98,9 @@ export async function ingredientesGastados(periodo: PeriodoDeReporte): Promise<I
     costoCentavos: aCentavos(costo!),
   }));
 }
+
+export async function hayLotesDeVarios(periodo: PeriodoDeReporte): Promise<boolean> {
+  const filas = await filasDe<{ hay: boolean }>(sql`
+    select exists (select 1 from produccion.ordenes o where ${terminadosEn(periodo)} and o.rinde = 'varios') as hay`);
+  return filas[0]!.hay;
+}

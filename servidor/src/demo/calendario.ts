@@ -40,6 +40,8 @@ export interface CalendarioDeLaDemo {
   semanasDePlanilla: SemanaDePlanilla[];
   /** `AAAA-MM` de los cuatro meses completos antes del lunes base (comercio y oficina). */
   mesesCompletos: string[];
+  /** Solo con `--queseria`: se carga además la quesería de ejemplo. */
+  conQueseria?: true;
 }
 
 export class DiaDeDemoInvalido extends Error {}

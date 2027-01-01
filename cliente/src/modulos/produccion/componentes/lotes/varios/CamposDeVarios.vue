@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { conProductos } from '../../../composables/lotes/cambios-de-varios';
 import type { EdicionDeLote } from '../../../composables/lotes/edicion-de-lote';
-import { materiaDe } from '../../../composables/lotes/lote-de-varios';
+import { materiaDe, nombresDeAprovechamiento } from '../../../composables/lotes/lote-de-varios';
 import type { DiferenciasPorExplicar } from '../../../composables/lotes/que-paso';
 import { tituloDeAprovechamiento } from '../../../composables/lotes/textos-de-varios';
 import type { ParaAnotar, PropuestaDeLote } from '../../../servicios/lotes.api';
@@ -27,12 +27,16 @@ const preguntados = computed(() => props.preguntas?.ingredientes.map((i) => i.re
 const hayOtros = computed(() => edicion.value.filas.length > 1);
 const tituloDelRendimiento = computed(() => {
   const aprovechamiento = props.preguntas?.aprovechamiento;
-  const nombres = {
-    materia: materia.value?.opciones[0]?.unidadNombre ?? '',
-    producto: edicion.value.productos.find((p) => p.clase === 'principal' && p.buena)?.unidadNombre ?? 'unidad',
-  };
-  return aprovechamiento ? tituloDeAprovechamiento(aprovechamiento, nombres) : 'No coincide con lo normal';
+  if (!aprovechamiento) return 'No coincide con lo normal';
+  return tituloDeAprovechamiento(aprovechamiento, nombresDeAprovechamiento(edicion.value, materia.value));
 });
+/** Cuántas veces se tocó «Anoté mal»: lleva a los pesos hasta que se corrija algo. */
+const revisar = ref(0);
+watch([() => edicion.value.productos, () => edicion.value.preparada], () => (revisar.value = 0));
+function anoteMal(renglonId: string | null): void {
+  if (renglonId === null) revisar.value++;
+  emit('anoteMal', renglonId);
+}
 </script>
 
 <template>
@@ -50,6 +54,7 @@ const tituloDelRendimiento = computed(() => {
       :model-value="edicion.productos"
       :otros="propuesta.otrosArticulos ?? []"
       :errores="errores"
+      :revisar="revisar"
       @update:model-value="edicion = conProductos(edicion, $event!)"
     />
     <PreguntasQuePaso
@@ -60,7 +65,8 @@ const tituloDelRendimiento = computed(() => {
       :errores="errores"
       :algo-se-perdio="algoSePerdio"
       :de-varios="tituloDelRendimiento"
-      @anote-mal="emit('anoteMal', $event)"
+      :materia-id="materia?.renglonId"
+      @anote-mal="anoteMal"
     />
     <IngredientesDelLote
       v-model="edicion"

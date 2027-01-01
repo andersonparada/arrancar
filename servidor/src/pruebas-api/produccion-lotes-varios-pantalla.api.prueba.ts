@@ -76,6 +76,34 @@ describe('la propuesta de un lote de varios productos', () => {
   });
 });
 
+describe('las medidas de volumen y el reporte', () => {
+  it('la propuesta dice los litros de lo que se mide en volumen', async () => {
+    const litro = unidadPorNombre('Litro');
+    const leche = await articulo(e, litro);
+    const d = await prepararDespiece(e, {
+      ...{ salen: [{ nombre: 'queso', precio: '27' }], tanda: '100', unidadId: litro, base: leche, normal: null },
+    });
+    await comprarBase(e, d);
+
+    const propuesta = await propuestaDe(d);
+
+    expect(Number(propuesta.ingredientes[0].opciones[0].litrosPorUnidad)).toBe(1);
+    expect(propuesta.ingredientes[0].opciones[0].librasPorUnidad).toBeNull();
+    expect(propuesta.productos[0].litrosPorUnidad).toBeNull();
+  });
+
+  it('«Esperado contra real» avisa que los lotes de varios productos todavía no salen', async () => {
+    const d = await canal();
+    await anotar(propietario(), loteDeVarios(e, d, { salieron: PESOS }));
+
+    const reporte = (
+      await propietario().get(`/api/produccion/reportes/esperado-contra-real?desde=${FECHA}&hasta=${FECHA}`)
+    ).cuerpo;
+
+    expect(reporte.notas.join(' ')).toContain('Todavía no salen');
+  });
+});
+
 describe('la ficha de un lote de varios productos', () => {
   it('dice cuántas libras entraron y salieron', async () => {
     const d = await canal();

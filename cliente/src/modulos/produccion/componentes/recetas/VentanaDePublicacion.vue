@@ -3,7 +3,14 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 
-defineProps<{ abierta: boolean; nombre: string; alVender: boolean; enviando: boolean; error?: string }>();
+defineProps<{
+  abierta: boolean;
+  nombre: string;
+  alVender: boolean;
+  enviando: boolean;
+  error?: string;
+  ayuda?: string | undefined;
+}>();
 const emit = defineEmits<{ guardar: []; cerrar: [] }>();
 const vigenteDesde = defineModel<string>({ required: true });
 </script>
@@ -19,6 +26,7 @@ const vigenteDesde = defineModel<string>({ required: true });
       etiqueta="Desde cuándo"
       tipo="date"
       :error="error"
+      :ayuda="ayuda"
       requerido
       @update:model-value="vigenteDesde = $event ?? ''"
     />

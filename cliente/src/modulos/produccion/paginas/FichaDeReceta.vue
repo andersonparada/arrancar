@@ -17,7 +17,7 @@ const props = defineProps<{ recetaId: string }>();
 // Sin el módulo de ventas no hay nada vendido que contar ni que descargar.
 const seVende = usarSesion().moduloActivo('cuentas-por-cobrar');
 const { registro, cargando, preparados, acciones, publicacion } = usarFichaDeReceta(props.recetaId);
-const { publicando, vigenteDesde, enviando, errores } = publicacion;
+const { publicando, vigenteDesde, ayuda, enviando, errores } = publicacion;
 const conBorrador = computed(() => registro.value?.versiones.some((v) => v.estado === 'borrador') ?? false);
 const volver = { texto: `Volver a ${VENTANAS_PRODUCCION.recetas.titulo}`, ruta: { name: 'produccion.recetas' } };
 </script>
@@ -45,6 +45,7 @@ const volver = { texto: `Volver a ${VENTANAS_PRODUCCION.recetas.titulo}`, ruta: 
       :al-vender="registro.seHace === 'al_vender'"
       :enviando="enviando"
       :error="errores.vigenteDesde"
+      :ayuda="ayuda"
       @cerrar="publicando = false"
       @guardar="publicacion.publicar"
     />

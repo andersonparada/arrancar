@@ -30,6 +30,11 @@ export interface LlavesDeEnlaceDeLosModulos {
   de(operador: Operador, rol: RolDeCuenta): Promise<LlaveDeEnlace[]>;
 }
 
+/** Los roles que los módulos activos dicen que la empresa ya usa (pregunta `contabilidad.roles_en_uso`). */
+export interface RolesQueUsanLosModulos {
+  de(operador: Operador): Promise<ReadonlySet<RolDeCuenta>>;
+}
+
 /** El nombre con que el usuario conoce cada módulo. */
 export interface NombresDeModulos {
   nombreDe(clave: string): string;

@@ -67,6 +67,7 @@ export function sumarCantidad(
     const actual = leida ?? 0;
     const nueva = actual + delta * 10_000;
     if (nueva <= 0) return [];
-    return [{ ...linea, cantidad: cantidadComoTexto(nueva), ...preparadosQueQuedan(linea, delta) }];
+    const { montoEnCentavos: _monto, ...sinMonto } = linea;
+    return [{ ...sinMonto, cantidad: cantidadComoTexto(nueva), ...preparadosQueQuedan(linea, delta) }];
   });
 }

@@ -21,6 +21,8 @@ const poner = (clave: number, nuevo: ProductoDeRecetaEditado): void =>
 const quitar = (clave: number): void =>
   cambiar({ productos: edicion.value.productos.filter((p) => p.clave !== clave) });
 const normal = computed(() => preguntaDeLoNormal(edicion.value, props.catalogos));
+const borrado = computed(() => edicion.value.seBorroLoNormal && !edicion.value.rendimientoNormal);
+const AVISO_DE_BORRADO = 'Cambió la unidad o el artículo: escriba de nuevo lo normal, o déjelo vacío.';
 </script>
 
 <template>
@@ -44,7 +46,7 @@ const normal = computed(() => preguntaDeLoNormal(edicion.value, props.catalogos)
     <CampoTexto
       :model-value="edicion.rendimientoNormal"
       :etiqueta="normal.etiqueta"
-      :ayuda="normal.ayuda"
+      :ayuda="borrado ? AVISO_DE_BORRADO : normal.ayuda"
       modo-de-entrada="decimal"
       @update:model-value="cambiar({ rendimientoNormal: $event ?? '' })"
     />

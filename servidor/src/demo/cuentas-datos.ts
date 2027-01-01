@@ -142,4 +142,36 @@ const OFICINA: CuentaDeDemo = {
 };
 
 export const CUENTAS_DE_DEMO: readonly CuentaDeDemo[] = [FINCA, COMERCIO, OFICINA];
-export const NOMBRES_DE_CUENTAS_DE_DEMO = CUENTAS_DE_DEMO.map(({ nombre }) => nombre);
+
+/** Solo con `--queseria`: no es parte de la demo de las tres (EJ-QUESERIA). La dueña trabaja sola. */
+export const CUENTA_DE_LA_QUESERIA: CuentaDeDemo = {
+  nombre: 'Lácteos y Carnes El Potrerito (ejemplo)',
+  modulos: [
+    'terceros',
+    'inventarios',
+    'produccion',
+    'libro-de-compras',
+    'libro-de-ventas',
+    'cuentas-por-cobrar',
+    'cuentas-por-pagar',
+    'bancos',
+  ],
+  empresas: [
+    {
+      nombre: 'Quesería El Potrerito (ejemplo)',
+      nit: nitDeDemo(6),
+      direccion: 'Chiquimula. Precios y rendimientos de ejemplo',
+      fiscal: PEQUENO,
+    },
+  ],
+  propietario: persona('queseriaduena', 9),
+  roles: [],
+  empleados: [],
+};
+
+/** Las cuentas que se cargan: las de siempre y, solo si se pidió, la quesería. */
+export const cuentasDeLaCarga = (conQueseria: boolean | undefined): readonly CuentaDeDemo[] =>
+  conQueseria ? [...CUENTAS_DE_DEMO, CUENTA_DE_LA_QUESERIA] : CUENTAS_DE_DEMO;
+
+/** Las que una base de la demo puede tener (barrera B4). */
+export const NOMBRES_DE_CUENTAS_DE_DEMO = cuentasDeLaCarga(true).map(({ nombre }) => nombre);

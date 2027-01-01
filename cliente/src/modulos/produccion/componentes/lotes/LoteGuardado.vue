@@ -25,7 +25,9 @@ const porAprobar = computed(() =>
       <div>
         <h2 class="font-semibold">Lote n.º {{ lote.numero }} guardado</h2>
         <p class="text-sm">{{ lote.recetaNombre }}: {{ fraseDeLoQueSalio(lote) }}.</p>
-        <p v-if="lote.perdidas.length" class="text-sm">{{ textoDeLoPerdido(lote, apruebaLaSuya) }}</p>
+        <p v-if="lote.perdidas.length" class="text-sm">
+          {{ textoDeLoPerdido(lote, apruebaLaSuya, fraseDeLoQueSalio(lote) !== 'no salió nada') }}
+        </p>
       </div>
     </div>
     <p v-for="aviso in avisos" :key="aviso" class="flex items-start gap-2 text-sm">

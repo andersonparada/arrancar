@@ -194,6 +194,7 @@ describe('entradas manuales', () => {
     expect(conLote.estado).toBe(201);
     expect(sacadoDelLote.cuerpo.renglones[0]).toMatchObject({ loteCodigo: 'L-1', costoTotal: '8.00' });
     expect(demasiado.cuerpo.error.codigo).toBe('existencia_negativa');
+    expect(demasiado.cuerpo.error.mensaje).toMatch(/No alcanza la existencia de «.+»: el .+ faltan .+/);
     const existencias = (await propietario().get(`/api/inventarios/existencias?articuloId=${articulo}`)).cuerpo;
     expect(existencias.map((f: { loteCodigo: string; cantidad: string }) => [f.loteCodigo, f.cantidad])).toEqual([
       ['L-1', '6.0000'],

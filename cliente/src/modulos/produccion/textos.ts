@@ -36,10 +36,10 @@ export const SE_HACE = {
   },
 } as const;
 
-/** En las palabras de la carnicería y la quesería: «sobrante» ya significa otra cosa en la bodega. */
+/** Sirve a la carnicería y a la quesería: «sobrante» ya significa otra cosa en la bodega. */
 export const CLASES_DE_PRODUCTO = {
-  principal: 'Cortes o productos buenos',
-  subproducto: 'Hueso, sebo y otros de poco valor',
+  principal: 'Productos buenos',
+  subproducto: 'De poco valor (suero, hueso, sebo)',
 } as const;
 
 export const QUE_SALE = {

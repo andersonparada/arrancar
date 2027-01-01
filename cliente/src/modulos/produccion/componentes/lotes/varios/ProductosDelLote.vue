@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { Plus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -9,7 +9,12 @@ import type { PropuestaDeLote } from '../../../servicios/lotes.api';
 import ProductoDelLote from './ProductoDelLote.vue';
 
 /** «¿Qué salió?»: la lista ya puesta; con «siguiente» o Enter se pasa a la casilla de abajo. */
-const props = defineProps<{ otros: NonNullable<PropuestaDeLote['otrosArticulos']>; errores: Record<string, string> }>();
+const props = defineProps<{
+  otros: NonNullable<PropuestaDeLote['otrosArticulos']>;
+  errores: Record<string, string>;
+  /** Mayor que cero tras «Anoté mal»: se señalan los pesos para corregirlos. */
+  revisar?: number;
+}>();
 const productos = defineModel<ProductoEditado[]>({ required: true });
 const agregando = ref(false);
 const lista = ref<HTMLElement | null>(null);
@@ -32,6 +37,19 @@ function agregar(articuloId: string | null | undefined): void {
   agregando.value = false;
 }
 
+watch(
+  () => props.revisar,
+  async (veces) => {
+    if (!veces) return;
+    await nextTick();
+    const casillas = [...(lista.value?.querySelectorAll<HTMLInputElement>('input[data-peso]') ?? [])];
+    const primera = casillas.find((casilla) => casilla.value) ?? casillas[0];
+    primera?.focus({ preventScroll: true });
+    primera?.select();
+    lista.value?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  },
+);
+
 function siguiente(evento: KeyboardEvent): void {
   const casillas = [...(lista.value?.querySelectorAll<HTMLInputElement>('input[data-peso]') ?? [])];
   const actual = casillas.indexOf(evento.target as HTMLInputElement);
@@ -47,6 +65,9 @@ function siguiente(evento: KeyboardEvent): void {
   <section ref="lista" aria-labelledby="que-salio" @keydown.enter="siguiente">
     <h2 id="que-salio" class="font-semibold">¿Qué salió?</h2>
     <p class="text-xs text-tierra-600 dark:text-tierra-300">Lo que no salió, déjelo vacío.</p>
+    <p v-if="revisar" class="rounded-lg bg-trigo-300/25 p-2 text-sm ring-1 ring-trigo-500" role="alert">
+      Revise lo que pesó cada producto y cuánto usó arriba, y corrija lo que anotó mal.
+    </p>
     <p v-if="errores.productos" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ errores.productos }}</p>
     <ul class="divide-y divide-tierra-100 dark:divide-tierra-800">
       <ProductoDelLote

@@ -3,20 +3,22 @@
  * el servidor. Es una estimación para mostrar y para pedir el pago; el servidor vuelve a calcular todo con sus precios
  * (S-09) y es quien decide si la venta cumple las reglas.
  */
-import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { cantidadEnDiezmilesimas } from './unidades-del-carrito';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
-import type { TipoDeDescuento } from '../servicios/ventas.api';
+import { conCantidadDelMonto } from './cantidad-del-monto';
+import {
+  brutoParaCobrar,
+  descuentoSobre,
+  importeBruto,
+  porcentajeEnCentesimas,
+  type DescuentoEnEdicion,
+} from './importes-del-carrito';
 import { precioDistinto, precioPorRevisar, precioQueRige, type PrecioDeLaLinea } from './precio-escrito';
 import { cambiarEleccion, type CambioDeLotes, type EleccionDeLotes } from './lotes-de-la-linea';
 import type { Preparado } from './opciones-de-venta';
 
 export { agregarAlCarrito, cantidadComoTexto, cantidadEnDiezmilesimas, sumarCantidad } from './unidades-del-carrito';
-
-export interface DescuentoEnEdicion {
-  tipo: TipoDeDescuento;
-  valor: string;
-}
+export { importeBruto, type DescuentoEnEdicion };
 
 export interface LineaDelCarrito extends PrecioDeLaLinea {
   productoId: string;
@@ -24,6 +26,8 @@ export interface LineaDelCarrito extends PrecioDeLaLinea {
   /** Texto con hasta 4 decimales, tal como se manda al servidor. */
   cantidad: string;
   descuento: DescuentoEnEdicion | null;
+  /** «Deme Q25»: lo que se cobra por la línea; de él sale la cantidad. */
+  montoEnCentavos?: number;
   /** De qué lotes sale, si lleva: una elección por producto (el de la línea o los de su combo). */
   lotes?: EleccionDeLotes[];
   /** Lo elegido de cada unidad que se hace al momento. */
@@ -41,23 +45,9 @@ export interface ProductoParaAgregar {
   preparado?: Preparado;
 }
 
-const FORMATO_DE_PORCENTAJE = /^\d{1,3}(\.\d{1,2})?$/;
-
-/** `precio × cantidad` en centavos, con el medio centavo hacia arriba y sin punto flotante. */
-export function importeBruto(precioEnCentavos: number, cantidadEnDiez: number): number {
-  return Number((BigInt(precioEnCentavos) * BigInt(cantidadEnDiez) + 5000n) / 10_000n);
-}
-
-function porcentajeEnCentesimas(texto: string): number | null {
-  const limpio = sinMiles(texto).trim();
-  if (!FORMATO_DE_PORCENTAJE.test(limpio)) return null;
-  const [enteros = '0', decimales = ''] = limpio.split('.');
-  const centesimas = Number(enteros) * 100 + Number(decimales.padEnd(2, '0'));
-  return centesimas <= 10_000 ? centesimas : null;
-}
-
 /** Lo que vale la línea antes de descuentos; cero si la cantidad no es válida todavía. */
 export function brutoDeLinea(linea: LineaDelCarrito): number {
+  if (linea.montoEnCentavos !== undefined) return brutoParaCobrar(linea.montoEnCentavos, linea.descuento);
   const cantidad = cantidadEnDiezmilesimas(linea.cantidad);
   return cantidad === null ? 0 : importeBruto(precioQueRige(linea), cantidad);
 }
@@ -72,15 +62,8 @@ export function rebajaDeLinea(linea: LineaDelCarrito): number {
 }
 
 /** El descuento de la línea en centavos; cero si no lo hay o lo escrito no es válido. */
-export function descuentoDeLinea(linea: LineaDelCarrito): number {
-  const { descuento } = linea;
-  if (!descuento) return 0;
-  const bruto = brutoDeLinea(linea);
-  if (descuento.tipo === 'monto') return aCentavos(descuento.valor) ?? 0;
-  const centesimas = porcentajeEnCentesimas(descuento.valor);
-  if (centesimas === null) return 0;
-  return Number((BigInt(bruto) * BigInt(centesimas) + 5000n) / 10_000n);
-}
+export const descuentoDeLinea = (linea: LineaDelCarrito): number =>
+  descuentoSobre(brutoDeLinea(linea), linea.descuento);
 
 export const totalDeLinea = (linea: LineaDelCarrito): number => brutoDeLinea(linea) - descuentoDeLinea(linea);
 
@@ -116,7 +99,12 @@ export function ponerCantidad(
   productoId: string,
   cantidad: string,
 ): LineaDelCarrito[] {
-  return lineas.map((linea) => (linea.productoId === productoId ? { ...linea, cantidad } : linea));
+  // La cantidad escrita a mano deja de ser la de un monto.
+  return lineas.map((linea) => {
+    if (linea.productoId !== productoId) return linea;
+    const { montoEnCentavos: _monto, ...sinMonto } = linea;
+    return { ...sinMonto, cantidad };
+  });
 }
 
 export function ponerPrecio(
@@ -124,7 +112,9 @@ export function ponerPrecio(
   productoId: string,
   precioEscrito: string,
 ): LineaDelCarrito[] {
-  return lineas.map((linea) => (linea.productoId === productoId ? { ...linea, precioEscrito } : linea));
+  return lineas.map((linea) =>
+    linea.productoId === productoId ? conCantidadDelMonto({ ...linea, precioEscrito }) : linea,
+  );
 }
 
 export function ponerDescuento(
@@ -132,7 +122,9 @@ export function ponerDescuento(
   productoId: string,
   descuento: DescuentoEnEdicion | null,
 ): LineaDelCarrito[] {
-  return lineas.map((linea) => (linea.productoId === productoId ? { ...linea, descuento } : linea));
+  return lineas.map((linea) =>
+    linea.productoId === productoId ? conCantidadDelMonto({ ...linea, descuento }) : linea,
+  );
 }
 
 /** Lo que la persona toca en los lotes de una parte de la línea. */

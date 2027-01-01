@@ -1,8 +1,9 @@
 # VENTA-MONTO, quesería de ejemplo y PRO-8g: lo que quedó anotado al aprobar
 
+**Decisión al integrar (2026-12-31):** la factura de la leche sin Cuentas por pagar, Caja chica ni Cuentas por liquidar sale de PRO-8G-C y queda en LC-DP, «Factura pagada fuera del sistema». El comportamiento de hoy es el acordado (MOD-VIS-5, punto 6) y el perfil de quesería lleva Cuentas por pagar. Mientras no exista LC-DP, no se vende Libro de compras sin uno de los tres.
+
 ## VENTA-MONTO
 
-- Pendiente: Al unir: la migración 0084 de Ventas y su journal y snapshot pueden chocar con otra rama de Ventas o Factura electrónica; habría que renumerarla.
 - Pendiente: Solo el Mostrador: «Venta con factura» no lo tiene, y un producto sin artículo de bodega (o una empresa sin control de existencias, por ejemplo un combustible sin inventario) no lo ofrece.
 - Pendiente: La ficha y el comprobante muestran «0.1667 x Q 150.00 = Q 25.00», que a mano da un centavo más.
 - Pendiente: Balanza y lectura de etiquetas de peso no se programaron.
@@ -67,15 +68,11 @@
 - Pendiente: Contador: confirmar que el art. 42 num. 3 de la Ley del ISR solo se cite con el régimen sobre utilidades (hallazgo 10).
 - Pendiente: La comparación de salida imposible es aproximada (litro a 2.5 lb de entrada y 2.2 lb de salida cuando no todo se pesa); conviene que la revise el especialista de campo.
 - Pendiente: Falta el recorrido en el navegador de las pantallas cambiadas (lote nuevo, documento de compra, ajuste, costo adicional, enlaces contables).
-- Pendiente: Al integrar: la migración 0085 de cuentas por cobrar (cxc_usa_turnos) puede chocar de número con otras ramas.
 - Pendiente: El coordinador debe borrar las bases de pruebas con prefijo t_pro8g.
-- Pendiente: Hallazgo alto abierto: sin ningún destino de Libro de compras no se registra la factura de la leche. El coordinador decide si lo saca de PRO-8G-C y lo deja ligado a LC-DP, o si se hace LC-DP primero.
 - Pendiente: LC-DP: lo diseña arquitecto-de-datos; contador-guatemala define la contrapartida, la forma de pago y las retenciones.
 - Pendiente: Para el dueño: si se vende Libro de compras a quien no tenga Cuentas por pagar, Caja chica ni Cuentas por liquidar. El estudio recomienda no hacerlo antes de LC-DP.
 - Pendiente: La prueba nueva cubre solo la quesería de ejemplo; no impide que soporte active un cliente real sin ningún destino.
-- Al unir hay choque de migraciones de Ventas y cobros: esta rama trae 0084_venta_por_monto y 0085_cxc_usa_turnos, y union-c ya tiene 0084_fel_c18c_llaves_y_avisos. Hay que renumerar y rehacer _journal.json y los snapshots.
 - docs/modulos/planes-2026-12-28/restos/PRO-8G.md está atrasado: la sección 4 sigue dando como pendientes los hallazgos medios de Libro de compras, Inventarios y Contabilidad que esta rama ya corrigió, y la tabla anterior dice que el lote acepta 285 lb sin avisar.
-- docs/PLAN.md y PRODUCCION-VARIOS.md dicen «sin migraciones», pero la rama agrega la 0085 con la función cuentas_por_cobrar.usa_turnos_de_caja().
 - No consta que el contador haya confirmado que el art. 42 num. 3 de la Ley del ISR solo se cite a quien tributa sobre utilidades. El texto nuevo ya lo limita así; conviene su visto bueno.
 - «Guardar y poner en uso» sobre una receta ya publicada hoy sigue dando el error del servidor. El borrador queda guardado y desde la ficha se propone la fecha siguiente. Está anotado.
 - «Recibirla en la bodega» se sigue ofreciendo en la ficha cuando la factura ya se recibió completa; lleva a una bandeja sin resultados.

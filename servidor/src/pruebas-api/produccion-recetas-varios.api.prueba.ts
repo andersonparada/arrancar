@@ -95,7 +95,7 @@ describe('guardar y publicar', () => {
 
     expect(ficha).toMatchObject({ rinde: 'varios', articuloId: null });
     expect(ficha.articuloNombre).not.toBe('');
-    expect(ficha.versiones[0]).toMatchObject({ rendimientoNormal: '3.5000' });
+    expect(ficha.versiones[0]).toMatchObject({ rendimientoNormal: '3.5000', sePesaTodo: true });
     expect(ficha.versiones[0].renglones[0]).toMatchObject({ esBase: true });
     expect(ficha.versiones[0].productos[0]).toMatchObject({
       ...{ articuloId: queso, clase: 'principal', precioDeReferencia: '22.0000' },

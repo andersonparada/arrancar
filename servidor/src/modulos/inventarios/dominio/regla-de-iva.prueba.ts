@@ -56,6 +56,15 @@ describe('reglaDeIva', () => {
     expect(avisosAlAprobar(regimen, [{ causa: 'sin_causa_exceptuada', conSoporte: false }])).toEqual([]);
   });
 
+  it('sin débito el aviso del soporte es corto: no pide actas de auditor ni aseguradora', () => {
+    const [corto] = avisosAlRegistrar('pequeno_contribuyente', ['robo_o_hurto']);
+    const [largo] = avisosAlRegistrar('general', ['robo_o_hurto']);
+
+    expect(corto!.length).toBeLessThan(200);
+    expect(corto).not.toMatch(/auditor|aseguradora|Requiere factura/);
+    expect(largo).toMatch(/auditor de la SAT.*aseguradora.*Requiere factura/);
+  });
+
   it('un régimen que nadie conoce nace sin débito', () => {
     expect(reglaDeIva('regimen_nuevo', { tipo: 'salida_especial', causa: 'retiro_del_dueno' }).requiereFactura).toBe(
       false,

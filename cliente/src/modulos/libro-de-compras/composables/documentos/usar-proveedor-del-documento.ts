@@ -14,6 +14,7 @@ import { proponerConceptoDeIntereses } from './notas-de-debito';
 import { llevaFacturaAfectada } from './tipos-de-documento-sat';
 import { usarDestinoDeLaRuta } from './usar-destino-de-la-ruta';
 import { usarMarcaDeLaNota } from './usar-marca-de-la-nota';
+import { usarTipoPropuesto } from './usar-tipo-propuesto';
 import type { SaltosDeLaPrecarga } from './usar-precarga-desde-dte';
 
 interface Datos {
@@ -105,15 +106,17 @@ type Facturas = ReturnType<typeof usarFacturasDeLaNota>;
 function vigilarElProveedor(datos: Datos, facturas: Facturas): void {
   const { edicion, proveedores, destinos, saltos, destinoFijo } = datos;
   const proponerElDestino = crearProponedorDeDestino({ edicion, destinos, destinoFijo });
+  const proponerElTipo = usarTipoPropuesto(edicion);
   watch(
     () => edicion.proveedorId,
     async (proveedorId) => {
       const precargado = consumir(saltos, 'proveedor');
-      if (!precargado)
-        alElegirProveedor(
-          edicion,
-          proveedores.value.find(({ id }) => id === proveedorId),
-        );
+      if (!precargado) {
+        const elegido = proveedores.value.find(({ id }) => id === proveedorId);
+        alElegirProveedor(edicion, elegido);
+        // Lo traído de la SAT ya dice su tipo: solo se propone al escoger a mano.
+        if (proveedorId) await proponerElTipo(proveedorId);
+      }
       await facturas.traer(proveedorId);
       // Un destino que ya trajo la SAT no se cambia por el del último documento del proveedor.
       if (proveedorId && !(precargado && edicion.destino)) await proponerElDestino(proveedorId);

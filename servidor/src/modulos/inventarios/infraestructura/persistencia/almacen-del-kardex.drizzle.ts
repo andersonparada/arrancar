@@ -20,6 +20,7 @@ import type { CantidadApartada } from '../../dominio/apartado-por-perdida.js';
 import { reemplazarCapasDelArticulo } from './capas-del-kardex.js';
 import { aMovimientoDelKardex, columnasConReparto } from './movimiento-del-kardex.mapeador.js';
 import { agregarRepartosDe, sincronizarRepartosDe } from './repartos-del-kardex.js';
+import { articuloParaUnError } from './articulo-para-errores.consulta.js';
 import { destinosDeMovimientos } from './destinos-de-movimientos.consulta.js';
 import {
   guardarCambiosPorSalida,
@@ -100,6 +101,10 @@ export class AlmacenDelKardexDrizzle implements AlmacenDelKardex {
       .where(eq(movimientos.documentoId, documentoId))
       .orderBy(asc(movimientos.secuencia));
     return filas.map(aMovimientoDelKardex);
+  }
+
+  articuloParaUnError(articuloId: string) {
+    return articuloParaUnError(articuloId);
   }
 
   destinosDeMovimientos(movimientoIds: readonly string[]): Promise<DestinoDeMovimiento[]> {

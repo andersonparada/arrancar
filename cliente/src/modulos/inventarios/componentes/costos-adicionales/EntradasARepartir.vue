@@ -39,7 +39,12 @@ const estaElegida = (id: string): boolean => props.elegidas.includes(id);
       </p>
     </div>
     <div class="grid gap-3 sm:grid-cols-2" role="search">
-      <CampoTexto v-model="busqueda" etiqueta="Buscar" tipo="search" placeholder="Artículo, lote o bodega" />
+      <CampoTexto
+        v-model="busqueda"
+        etiqueta="Buscar"
+        tipo="search"
+        placeholder="Artículo, proveedor, factura, lote o bodega"
+      />
       <CampoTexto v-model="desde" etiqueta="Recepciones desde" tipo="date" />
     </div>
     <label class="flex min-h-11 items-center gap-2 text-sm">
@@ -90,6 +95,7 @@ const estaElegida = (id: string): boolean => props.elegidas.includes(id);
               </span>
               <span class="block text-sm text-tierra-600 dark:text-tierra-300">
                 <template v-if="entrada.deSaldoInicial">Saldo inicial · </template>
+                <template v-if="entrada.deLaFactura">{{ entrada.deLaFactura }} · </template>
                 {{ formatearFecha(entrada.fecha) }} ·
                 {{ formatearCantidadDeInventario(entrada.cantidad, entrada.unidadBaseNombre) }}
                 <template v-if="entrada.costoTotal !== null"> · {{ formatearMonto(entrada.costoTotal) }}</template>

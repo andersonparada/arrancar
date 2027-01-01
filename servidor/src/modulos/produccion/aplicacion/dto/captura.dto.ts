@@ -37,6 +37,8 @@ export interface OpcionDeIngredienteDto {
   principal: boolean;
   /** Libras que pesa una unidad; nulo si no se pesa. Solo con varios productos. */
   librasPorUnidad?: string | null;
+  /** Litros que caben en una unidad; nulo si no es de volumen. */
+  litrosPorUnidad?: string | null;
 }
 
 /** Un producto que suele salir de una receta que da varios. */
@@ -49,6 +51,8 @@ export interface ProductoPropuestoDto {
   llevaVencimiento: boolean;
   venceEl: string | null;
   librasPorUnidad?: string | null;
+  /** Litros que caben en una unidad; nulo si no es de volumen. */
+  litrosPorUnidad?: string | null;
 }
 
 /** Algo que no está en la receta y se puede anotar como salido. */
@@ -59,6 +63,7 @@ export interface OtroArticuloDto {
   unidadNombre: string;
   llevaVencimiento: boolean;
   librasPorUnidad: string | null;
+  litrosPorUnidad?: string | null;
 }
 
 export interface PropuestaDeLoteDto {

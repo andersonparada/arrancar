@@ -9371,3 +9371,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la versión 3 con la fecha del costo y el cierre del mes lo avisa. Lo ya contabilizado no cambia. Migración de
   Contabilidad `0049`. Faltan confirmaciones del representante. Detalle en `docs/modulos/diseno-contabilidad.md`,
   «CT-ORI-l hecho».
+- **2026-12-31 · VENTA-MONTO (vender por monto en el mostrador).** «Deme Q25 de queso»: en lo que se vende por peso o
+  volumen se escribe el dinero, el sistema pone la cantidad y cobra exactamente eso, también con precios mayores de Q100
+  (la línea guarda el importe; migración `0085` de Ventas). Varios montos del mismo producto se suman en quetzales. Sin
+  permisos ni rutas nuevas. Detalle y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.4.
+- **2026-12-31 · EJ-QUESERIA (quesería de ejemplo).** «Quesería El Potrerito (ejemplo)», pequeño contribuyente, con cuatro
+  semanas de tinas y precios y rendimientos de ejemplo. Se carga solo con `demo:cargar -- --queseria`; sin la opción las
+  tres empresas de la demo no cambian. Sin migraciones, permisos ni rutas nuevas. Corregida la cifra del plan (quedan
+  Q354.92 después del 5 %). Detalle y pendientes en `docs/modulos/diseno-empresas-de-ejemplo.md`, §13.
+- **2026-12-31 · PRO-8G-C (correcciones del recorrido de quesería).** Las pantallas de recetas y lotes escriben las
+  unidades como se habla, preguntan «¿cuántos litros de leche usa por cada libra de queso?», solo dicen «Despiece» cuando
+  lo es, y «Anoté mal» lleva a los pesos. La versión de la receta trae `sePesaTodo`; sin migraciones, permisos ni rutas.
+  Después se corrigieron también Libro de compras, Inventarios y Contabilidad (migración `0086_cxc_usa_turnos` de Ventas). La factura de la leche sin Cuentas por pagar queda en LC-DP. Detalle en
+  `docs/modulos/planes-2026-12-28/restos/PRO-8G.md`.

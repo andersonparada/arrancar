@@ -7,6 +7,7 @@ import { conCeroAntesDelPunto, sinMiles } from '@/modulos/core/utilidades/numero
 import { esPositiva } from '../../../composables/cantidades';
 import type { ProductoEditado } from '../../../composables/lotes/edicion-de-lote';
 import { venceDe } from '../../../composables/lotes/lote-de-varios';
+import { unidadEnPlural } from '../../../composables/unidades';
 import SelectorDeCausa from '../SelectorDeCausa.vue';
 import ClaseDeExtra from './ClaseDeExtra.vue';
 
@@ -46,12 +47,14 @@ watch(
         inputmode="decimal"
         enterkeyhint="next"
         autocomplete="off"
-        :aria-label="`${producto.nombre}, cuánto salió en ${producto.unidadNombre}`"
+        :aria-label="`${producto.nombre}, cuánto salió en ${unidadEnPlural(producto.unidadNombre)}`"
         :aria-invalid="!!error"
         class="h-12 w-24 shrink-0 rounded-lg border-0 bg-white px-3 text-right text-xl tabular-nums ring-1 ring-tierra-200 focus:ring-2 focus:ring-campo-500 aria-invalid:ring-red-500 dark:bg-tierra-800 dark:ring-tierra-700"
         @input="cambiar({ buena: numero($event) })"
       />
-      <span class="w-14 shrink-0 text-xs text-tierra-600 dark:text-tierra-300">{{ producto.unidadNombre }}</span>
+      <span class="w-14 shrink-0 text-xs break-words text-tierra-600 dark:text-tierra-300">{{
+        unidadEnPlural(producto.unidadNombre)
+      }}</span>
     </div>
     <p v-if="error" class="text-sm text-red-700 dark:text-red-400">{{ error }}</p>
     <div v-if="abierto" class="space-y-3 pt-2 pl-3">
@@ -63,7 +66,7 @@ watch(
       />
       <CampoTexto
         :model-value="producto.danada"
-        :etiqueta="`Se dañó una parte (${producto.unidadNombre})`"
+        :etiqueta="`Se dañó una parte (${unidadEnPlural(producto.unidadNombre)})`"
         ayuda="No la cuente entre lo bueno."
         modo-de-entrada="decimal"
         @update:model-value="cambiar({ danada: $event ?? '' })"

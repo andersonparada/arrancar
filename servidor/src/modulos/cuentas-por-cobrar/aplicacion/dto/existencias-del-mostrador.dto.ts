@@ -14,6 +14,8 @@ export interface ArticuloDelMostradorDto {
   /** Lo que ya se le restó por pérdidas de producción que esperan aprobación. */
   apartado?: string;
   manejaLotes: boolean;
+  /** Su unidad es de peso o de volumen: se puede vender por monto. */
+  porPesoOVolumen?: boolean;
   /** Solo de los artículos con lotes, y solo los que tienen existencia. */
   lotes: LoteDelMostradorDto[];
 }

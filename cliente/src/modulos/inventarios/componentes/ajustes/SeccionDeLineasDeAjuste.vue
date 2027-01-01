@@ -5,9 +5,11 @@ import type { EdicionDeLineaDeAjuste, TipoDeLinea } from '../../composables/ajus
 import type { usarSalidasCorregibles } from '../../composables/ajustes/usar-salidas-corregibles';
 import type { CatalogoDeRenglones } from '../../composables/documentos/usar-catalogo-de-renglones';
 import FilaDeLineaDeAjuste from './FilaDeLineaDeAjuste.vue';
+import { opcionesDeLotesDelAjuste } from '../../composables/ajustes/opciones-de-lotes-de-ajuste';
+import { fechaDeHoy } from '../../composables/compartido/fechas';
 
 /** Las líneas del ajuste: cada una, un artículo con su diferencia y su causa. */
-defineProps<{
+const props = defineProps<{
   lineas: EdicionDeLineaDeAjuste[];
   catalogo: CatalogoDeRenglones;
   salidas: ReturnType<typeof usarSalidasCorregibles>;
@@ -16,6 +18,13 @@ defineProps<{
   verCostos: boolean;
   conIva: boolean;
 }>();
+const opcionesDeLotesDe = (linea: EdicionDeLineaDeAjuste) =>
+  opcionesDeLotesDelAjuste({
+    lotes: props.catalogo.lotesDe(linea.articuloId),
+    cantidades: props.catalogo.existenciasDeLotes.cantidades(linea.articuloId, props.bodegaId),
+    ...{ tipo: linea.tipo, elegido: linea.loteId, hoy: fechaDeHoy() },
+    unidad: props.catalogo.articuloDe(linea.articuloId)?.unidadBaseNombre ?? '',
+  });
 const emit = defineEmits<{
   agregar: [];
   quitar: [indice: number];
@@ -37,7 +46,7 @@ const emit = defineEmits<{
           :errores="errores"
           :opciones-de-articulos="catalogo.opcionesDeArticulos.value"
           :opciones-de-unidades="catalogo.opcionesDeUnidadesDe(linea.articuloId)"
-          :opciones-de-lotes="catalogo.opcionesDeLotesDe(linea.articuloId)"
+          :opciones-de-lotes="opcionesDeLotesDe(linea)"
           :opciones-de-salidas="salidas.opciones(linea.articuloId, bodegaId, linea.loteId)"
           :maneja-lotes="catalogo.articuloDe(linea.articuloId)?.manejaLotes ?? false"
           :ver-costos="verCostos"

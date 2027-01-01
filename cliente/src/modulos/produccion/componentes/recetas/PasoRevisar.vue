@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { TriangleAlert } from 'lucide-vue-next';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { EdicionDeReceta } from '../../composables/recetas/edicion-de-receta';
 import { avisosDeReceta } from '../../composables/recetas/opciones-de-receta';
@@ -10,7 +11,8 @@ import { SE_HACE } from '../../textos';
 
 const props = defineProps<{ edicion: EdicionDeReceta; catalogos: CatalogosDeReceta }>();
 const resumen = computed(() => resumenDeEdicion(props.edicion, props.catalogos));
-const avisos = computed(() => avisosDeReceta(props.edicion, props.catalogos.datos.value.articulos));
+const veCostos = usarSesion().puede('produccion.costos.ver');
+const avisos = computed(() => avisosDeReceta(props.edicion, props.catalogos.datos.value.articulos, veCostos));
 </script>
 
 <template>

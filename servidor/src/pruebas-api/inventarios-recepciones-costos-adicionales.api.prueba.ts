@@ -151,6 +151,20 @@ describe('costos adicionales', () => {
     expect(libro.cuerpo.error?.codigo).toBe('documento_con_recepciones');
   });
 
+  it('la lista de recepciones dice de qué proveedor y de qué factura es cada una', async () => {
+    const compra = await comprar(e, await nuevoArticulo(), { cantidad: '10', costo: 20 });
+
+    const lista = await propietario().get('/api/inventarios/documentos?clase=recepcion_de_compra');
+
+    const recepcion = lista.cuerpo.find((d: { renglones: { movimientoId: string }[] }) =>
+      d.renglones.some((r) => r.movimientoId === compra.entradaId),
+    );
+    expect(recepcion.compra).toEqual({
+      proveedorNombre: expect.stringMatching(/\S/),
+      numero: expect.stringMatching(/\S/),
+    });
+  });
+
   it('reparte por la cantidad, por el peso (que el artículo debe tener) o a mano', async () => {
     const articulo = await nuevoArticulo();
     const a = await comprar(e, articulo, { cantidad: '100', costo: 200 });

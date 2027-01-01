@@ -90,7 +90,7 @@ La crítica acierta solo en parte. `inventarios.ajustes.aprobar_lo_propio` ya ex
 | 2 | Contador: producción conjunta y «gasto para vender» | Se puede programar |
 | 3 | PRO-8a a 8d, unidos juntos, con los dos reportes actuales corregidos | |
 | 4 | PRO-8e: pantallas | |
-| 5 | VENTA-MONTO | |
+| 5 | VENTA-MONTO (**hecho**, 2026-12-31) | |
 | 6 | Ejemplo de quesería y PRO-8g | **Se puede ofrecer a queserías** |
 | 7 | Ejemplo de carnicería y su recorrido, con el faltante como hoy; «Lo que faltó en los conteos». después **INV-MERMA, con dictamen de experto** (decidido por el dueño; ver «INV-MERMA» más abajo) | **Se puede ofrecer a carnicerías** |
 | 8 | PRO-8f: reporte de rendimiento | Después de vender |
@@ -136,7 +136,7 @@ Un paso y un agente a la vez, como pidió el dueño. PRO-8g incluye Contabilidad
 - **Cierre:** el mes anterior queda cerrado y el actual abierto, sin errores que haya que explicar.
 
 **Lo que se enseña, 10 minutos cada una:**
-1. **Quesería (caso F):** 100 litros que costaron Q380.00 dan 28.5 lb de queso, 6.5 de crema y 83 litros de suero. Se ven 3.51 litros por libra y el queso a Q10.56 la libra. A los precios del ejemplo (22.00, 20.00 y 0.20) se venderían Q773.60 y quedarían **Q393.60 antes de otros gastos**.
+1. **Quesería (caso F):** 100 litros que costaron Q380.00 dan 28.5 lb de queso, 6.5 de crema y 83 litros de suero. Se ven 3.51 litros por libra y el queso a Q10.56 la libra. A los precios del ejemplo (22.00, 20.00 y 0.20) se venderían Q773.60; menos la leche (Q380.00) y el 5 % del pequeño contribuyente sobre lo vendido (Q38.68) quedan **Q354.92 antes de otros gastos** (contador, E5 de `restos/PRO-8.md`).
 2. Se daña 1 libra de queso y la dueña sola la aprueba.
 3. Se vende «deme Q25» de queso.
 4. Sube el flete de la leche y se pone al día el costo.
@@ -550,7 +550,7 @@ Transformar no genera IVA [K]. El sobrante es ingreso cuando se vende, no al pro
 
 ### 9. Venta por peso y merma de vitrina
 
-**Vender por monto.** Cambio solo de pantalla: se escribe Q25 y se calcula la cantidad con 4 decimales. El servidor recibe cantidad y cobra como hoy. Sale exacto con precios menores de Q100 por libra. Con precios mayores se muestra el total real antes de agregar y puede variar un centavo.
+**Vender por monto** (lo construido cambió: ver §13.4). Cambio solo de pantalla: se escribe Q25 y se calcula la cantidad con 4 decimales. El servidor recibe cantidad y cobra como hoy. Sale exacto con precios menores de Q100 por libra. Con precios mayores se muestra el total real antes de agregar y puede variar un centavo.
 
 **Merma de vitrina** (Inventarios; sirve a cualquier rubro):
 - `articulos.merma_normal_porcentaje` numeric(5,2) nulo, de 0.01 a 99.99. Vacío = todo es faltante, como hoy. Cambiarlo queda auditado.
@@ -670,9 +670,10 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 | **PRO-8d** (**hecho**) | Poner al día y deshacer con varios productos | backend | D y F; rebaja que toca sobrantes; cadena tocino a chicharrón |
 | **PRO-8e** (**hecho**) | Pantallas de receta y «Hice un lote» y ficha (las plantillas salieron por el recorte del representante) | frontend | 390 px y modo oscuro; sin ver costos no hay precios |
 | **PRO-8f** | Reporte de rendimiento; costo y margen, y estado de costo con varios | backend y frontend | Cuadra con el kardex; vista parcial de bodegas |
-| **VENTA-MONTO** | Cobrar por monto en el mostrador | frontend | Q25 a 27.00 = 25.00; precio mayor de 100 |
+| **VENTA-MONTO** (**hecho**) | Cobrar por monto en el mostrador | frontend y backend | Q25 a 27.00 = 25.00; precio mayor de 100 |
 | **INV-MERMA** | Merma normal al contar y su partida | backend y frontend | I; sin porcentaje, igual que hoy |
 | **PRO-8g** | Recorrido completo con cada módulo apagado | pruebas-qa | Un día de carnicería y uno de quesería |
+| **PRO-8G-C** (**hecho**) | Correcciones de pantalla de Recetas y producción tras el recorrido de quesería | frontend | Unidades como se habla; 390 px |
 | **PRO-8h, PRO-8i** | Animal y leche propios | backend y frontend | J; retiro; anular |
 
 - Van en este orden y **PRO-8a a 8d se unen juntos**: un lote no puede existir sin poder anularse ni ponerse al día.
@@ -743,6 +744,33 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 
 **Al aprobar,** este texto entra en `docs/modulos/planes-2026-12-28/` y se actualizan `PRODUCCION.md` (§3, §15 y §16, punto 18), `docs/PLAN.md` y `docs/HOJA-DE-RUTA.md`.
 
+### 13.4 VENTA-MONTO: cómo quedó (2026-12-31; **hecho**)
+
+- **Dónde se ofrece:** en el Mostrador, en los productos que salen de bodega (`descarga` existencia) y cuyo artículo tiene
+  unidad de peso o de volumen. En lo que se cuenta por unidades, combos, lo que se prepara al momento, precios pactados
+  y lo que no se puede sumar (sin existencia con bloqueo, vencido) no aparece.
+- **Cómo se usa:** «Por monto (Q)» bajo el producto, o «Vender por monto» en la línea de la venta. Se escribe el dinero,
+  se ve «0.9259 lb · Q 25.00» y Enter agrega. Otro monto del mismo producto se suma en quetzales (Q5 + Q10 = Q15.00) y
+  se recalcula la cantidad; «Por monto: Q 25.00 · Cambiar» reemplaza. Descuento, precio escrito y cambio del menú
+  recalculan la cantidad sin mover lo cobrado (el descuento da más producto). Tocar +, − o el producto, o escribir la
+  cantidad, vuelve a vender por cantidad.
+- **Existencia:** si no alcanza y la empresa bloquea, no deja agregar y propone el mayor monto que sí cabe; si no
+  bloquea, avisa que quedará por descargar.
+- **Servidor (cambio mínimo, no era posible solo en pantalla):** con precio mayor de Q100 ninguna cantidad de 4
+  decimales da el monto (Q25 a Q150.00: 0.1667 libras son Q25.01). La línea manda además `monto`; el servidor comprueba
+  que la cantidad sea la de ese monto al precio que rige, cobra el monto y, solo si cantidad por precio no lo da,
+  guarda `lineas_de_venta.importe_por_monto` (migración `0085_venta_por_monto` de Ventas, con las restricciones de total
+  y descuento ajustadas y otra que no deja apartarse más de media diezmilésima de la unidad). El monto entra en la
+  huella de la venta. La factura electrónica ya saca el precio unitario de lo cobrado cuando no cuadra. La existencia
+  del mostrador trae `porPesoOVolumen`. Sin permisos ni rutas nuevas.
+- **Visto en el navegador** a 390 px, claro y oscuro, hasta el comprobante.
+
+**Pendientes:**
+
+- Solo el Mostrador: «Venta con factura» (copia una factura ya emitida) y quien vende sin control de existencias no lo
+  tienen; sin artículo de bodega no se sabe si el producto se vende por peso o volumen.
+- Balanza y lectura de etiquetas de peso: no se programaron.
+- La ficha y el comprobante muestran «0.1667 x Q 150.00 = Q 25.00», que a mano da un centavo más.
 
 ---
 
@@ -1173,3 +1201,15 @@ El carnicero tiene las manos sucias y no va a llenar 20 campos. Hace falta una p
 - [Reglamento de un rastro municipal](https://gt.vlex.com/vid/reglamento-administracion-funcionamiento-servicio-829405129) (fragmentos)
 - [RTCA de términos lecheros](https://mineco.gob.gt/images/viceministerio_integracion_comercio/direccion_administracion_comercio_exterior/tratados_vigentes/int_economica_centroamericana/reglamentos_tecnicos_alimentos/rtca_terminos_lecheros.pdf) (fragmentos)
 - Repositorio, en `/home/aparada/proyectos/arrancar/.claude/worktrees/union-c/`: `docs/modulos/planes-2026-12-28/PRODUCCION.md`, `docs/modulos/diseno-inventarios.md`, `docs/modulos/diseno-ganaderia.md`, `servidor/src/modulos/ganaderia/dominio/tipos-de-salida.ts`, `servidor/src/modulos/inventarios/dominio/unidades-iniciales.ts` y `servidor/src/modulos/cuentas-por-cobrar/dominio/importes-de-venta.ts`
+
+### 13.5 PRO-8G-C: cómo quedó (2026-12-31; **hecho**)
+
+- **Recorrido y correcciones:** `restos/PRO-8G.md`. Unidades en plural y minúscula; lo normal preguntado y mostrado en
+  «litros de leche por cada libra de queso» o en %; «usar los/las N» con su unidad; «Despiece de…» solo cuando todo se
+  pesa; lo normal se vacía al cambiar de unidad; lo derramado o dañado anula lo contestado; «Anoté mal» lleva a los
+  pesos; el precio se pide y se avisa; poner en uso propone una fecha posterior a la versión anterior. Resuelve los
+  pendientes de §13.3 sobre el rendimiento en la ficha y «usar las N».
+- **Servidor:** solo `sePesaTodo` en la versión de la receta. Sin migraciones, permisos ni rutas nuevas. La segunda tanda de correcciones sí trae una: `0086_cxc_usa_turnos` de Ventas, con la función `cuentas_por_cobrar.usa_turnos_de_caja()`.
+- **Pendiente:** los hallazgos de otros módulos (§4 de `restos/PRO-8G.md`; el alto: sin ningún destino de Libro de compras no se
+  registra la factura de la leche, depende de LC-DP y el perfil de quesería lleva Cuentas por pagar); probar «Se perdió todo» aprobado en el navegador (hay prueba de su texto); el recorrido de
+  carnicería; y PRO-8f.

@@ -7,10 +7,12 @@ import type { SesionesDeDemo } from '../cliente.js';
 import { DUENO_DEL_COMERCIO } from '../comercio/datos.js';
 import { DUENA_DE_LA_FINCA } from '../finca/datos.js';
 import { CONTADORA } from '../oficina/datos.js';
+import { DUENA_DE_LA_QUESERIA } from '../queseria/datos.js';
 import { enPaso } from '../paso.js';
 import { seccionDelComercio } from './comercio.js';
 import { seccionDeLaFinca } from './finca.js';
 import { seccionDeLaOficina } from './oficina.js';
+import { seccionDeLaQueseria } from './queseria.js';
 import { hojaEnTexto, type SeccionDeLaHoja } from './seccion.js';
 
 const SECCIONES = [
@@ -19,9 +21,15 @@ const SECCIONES = [
   ['oficina', CONTADORA, seccionDeLaOficina],
 ] as const;
 
+/** Solo con `--queseria`. */
+const DE_LA_QUESERIA = ['queseria', DUENA_DE_LA_QUESERIA, seccionDeLaQueseria] as const;
+
+export const seccionesDeLaHoja = ({ conQueseria }: CalendarioDeLaDemo) =>
+  conQueseria ? [...SECCIONES, DE_LA_QUESERIA] : SECCIONES;
+
 export async function armarHoja(sesiones: SesionesDeDemo, calendario: CalendarioDeLaDemo): Promise<string> {
   const secciones: SeccionDeLaHoja[] = [];
-  for (const [nombre, usuario, armar] of SECCIONES) {
+  for (const [nombre, usuario, armar] of seccionesDeLaHoja(calendario)) {
     const cliente = await sesiones.de(usuario);
     secciones.push(await enPaso(nombre, 'hoja de la reunión', () => armar(cliente, calendario, sesiones)));
   }

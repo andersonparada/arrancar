@@ -54,6 +54,10 @@ const costoYMargen: DefinicionDeReporte = {
   },
 };
 
+export const NOTA_SIN_LOS_DE_VARIOS =
+  'En este período hay lotes de recetas que dan varios productos (como queso, crema y suero). Todavía no salen en ' +
+  'este reporte: véalos en «Costo y margen».';
+
 const esperadoContraReal: DefinicionDeReporte = {
   clave: 'esperado-contra-real',
   titulo: 'Esperado contra real',
@@ -61,7 +65,9 @@ const esperadoContraReal: DefinicionDeReporte = {
   async leer({ consultas }, { periodo, vista }) {
     const datos = { lotes: await consultas.lotes(periodo), ingredientes: await consultas.ingredientes(periodo) };
     const conVentas = vista.ventas !== 'modulo_apagado';
-    return armarEsperadoContraReal(datos, { verCostos: vista.verCostos, conVentas });
+    const cuerpo = armarEsperadoContraReal(datos, { verCostos: vista.verCostos, conVentas });
+    const faltan = await consultas.hayLotesDeVarios(periodo);
+    return faltan ? { ...cuerpo, notas: [NOTA_SIN_LOS_DE_VARIOS, ...cuerpo.notas] } : cuerpo;
   },
 };
 

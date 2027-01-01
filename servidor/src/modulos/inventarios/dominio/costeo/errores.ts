@@ -6,6 +6,23 @@ export interface OrigenDelFaltante {
   articuloId?: string;
 }
 
+/** Cómo se llama lo que no alcanza. */
+export interface ArticuloDeUnError {
+  nombre: string;
+  unidad: string;
+}
+
+const enDias = (fecha: string): string => fecha.split('-').reverse().join('/');
+
+/** De diezmilésimas a como se escribe: `205000n` → «20.5». */
+const enUnidades = (diezmilesimas: bigint): string => String(Number(diezmilesimas) / 10_000);
+
+function mensajeDelFaltante(fecha: string, faltante: bigint, articulo?: ArticuloDeUnError): string {
+  if (!articulo) return `La existencia quedaría negativa el ${fecha}.`;
+  const cuanto = `el ${enDias(fecha)} faltan ${enUnidades(faltante)} (${articulo.unidad})`;
+  return `No alcanza la existencia de «${articulo.nombre}»: ${cuanto}. Anote primero lo que entró o corrija la cantidad.`;
+}
+
 /** En algún punto de la línea del tiempo la existencia quedaría negativa (INV-P4: nunca se permite). */
 export class ExistenciaNegativa extends ReglaDeNegocioInfringida {
   readonly codigo = 'existencia_negativa';
@@ -13,14 +30,15 @@ export class ExistenciaNegativa extends ReglaDeNegocioInfringida {
   constructor(
     readonly fecha: string,
     readonly faltante: bigint,
-    readonly origen: OrigenDelFaltante = {},
+    readonly origen: OrigenDelFaltante & { articulo?: ArticuloDeUnError } = {},
   ) {
-    super(`La existencia quedaría negativa el ${fecha}.`, { fecha, faltante: faltante.toString(), ...origen });
+    const { articulo, ...deDonde } = origen;
+    super(mensajeDelFaltante(fecha, faltante, articulo), { fecha, faltante: faltante.toString(), ...deDonde });
   }
 
   /** El mismo error, diciendo de qué artículo se trata (el motor no conoce el artículo). */
-  paraElArticulo(articuloId: string): ExistenciaNegativa {
-    return new ExistenciaNegativa(this.fecha, this.faltante, { ...this.origen, articuloId });
+  paraElArticulo(articuloId: string, articulo?: ArticuloDeUnError): ExistenciaNegativa {
+    return new ExistenciaNegativa(this.fecha, this.faltante, { ...this.origen, articuloId, articulo });
   }
 }
 

@@ -41,9 +41,12 @@ export async function datosDeVarios(
   const opciones = propuesta.ingredientes.flatMap((ingrediente) => ingrediente.opciones);
   const medidas = await medidaDeUnaUnidad(dependencias.inventario, operador, [...opciones, ...propuesta.productos]);
   const libras = new Map([...opciones, ...propuesta.productos].map((uno, i) => [uno, medidas[i]!.libras]));
+  const unidadIds = [...opciones, ...propuesta.productos].map((uno) => uno.unidadId);
+  const litros = await dependencias.consultas.litrosPorUnidad(unidadIds);
   const conPeso = <T extends (typeof opciones)[number] | DeVarios['productos'][number]>(uno: T): T => ({
     ...uno,
     librasPorUnidad: libras.get(uno) ?? null,
+    litrosPorUnidad: litros.get(uno.unidadId) ?? null,
   });
   const yaEstan = new Set([...opciones, ...propuesta.productos].map((uno) => uno.articuloId));
   return {

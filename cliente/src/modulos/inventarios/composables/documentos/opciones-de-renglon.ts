@@ -48,6 +48,15 @@ export function opcionesDeLotes(lotes: Lote[], hoy: string): OpcionDeRegistro[] 
   ];
 }
 
+/** Lo que hay de cada lote con existencia (mayor que cero), sumado, entre las existencias de un artículo. */
+export function cantidadesPorLote(existencias: Existencia[]): Map<string, string> {
+  const suma = new Map<string, number>();
+  for (const { loteId, cantidad } of existencias) {
+    if (loteId && Number(cantidad) > 0) suma.set(loteId, (suma.get(loteId) ?? 0) + Number(cantidad));
+  }
+  return new Map([...suma].map(([id, cantidad]) => [id, cantidad.toFixed(4)]));
+}
+
 /** Los lotes que tienen existencia (mayor que cero) entre las existencias de un artículo en una bodega. */
 export function idsDeLotesConExistencia(existencias: Existencia[]): string[] {
   const ids = existencias.filter((existencia) => existencia.loteId && Number(existencia.cantidad) > 0);

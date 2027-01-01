@@ -2,6 +2,7 @@ import { formatearCostoUnitario, formatearFecha, formatearMonto } from '@/modulo
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import type { ProductoDeLote } from '../../servicios/lotes.api';
 import { aDiezmilesimas } from '../cantidades';
+import { unidadEnSingular } from '../unidades';
 import { cantidadCon } from './textos-de-varios';
 
 /** Lo que se cobraría al precio del día del lote, con el que se repartió el costo. */
@@ -15,7 +16,10 @@ function dineroDe(producto: ProductoDeLote): DetalleDeRegistro[] {
   const venta = ventaEsperada(producto);
   return [
     { etiqueta: 'Costo', valor: formatearMonto(costo) },
-    { etiqueta: `Costo por ${unidadNombre}`, valor: costoPorUnidad ? formatearCostoUnitario(costoPorUnidad) : '—' },
+    {
+      etiqueta: `Costo por ${unidadEnSingular(unidadNombre)}`,
+      valor: costoPorUnidad ? formatearCostoUnitario(costoPorUnidad) : '—',
+    },
     ...(venta === null ? [] : [{ etiqueta: 'Venta esperada', valor: formatearMonto(venta) }]),
   ];
 }
