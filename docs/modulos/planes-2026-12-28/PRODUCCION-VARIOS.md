@@ -1210,6 +1210,6 @@ El carnicero tiene las manos sucias y no va a llenar 20 campos. Hace falta una p
   pesos; el precio se pide y se avisa; poner en uso propone una fecha posterior a la versión anterior. Resuelve los
   pendientes de §13.3 sobre el rendimiento en la ficha y «usar las N».
 - **Servidor:** solo `sePesaTodo` en la versión de la receta. Sin migraciones, permisos ni rutas nuevas.
-- **Pendiente:** los hallazgos de otros módulos (§4 de `restos/PRO-8G.md`; el alto: sin Cuentas por pagar no se registra
-  la factura de la leche); probar «Se perdió todo» aprobado en el navegador (hay prueba de su texto); el recorrido de
+- **Pendiente:** los hallazgos de otros módulos (§4 de `restos/PRO-8G.md`; el alto: sin ningún destino de Libro de compras no se
+  registra la factura de la leche, depende de LC-DP y el perfil de quesería lleva Cuentas por pagar); probar «Se perdió todo» aprobado en el navegador (hay prueba de su texto); el recorrido de
   carnicería; y PRO-8f.

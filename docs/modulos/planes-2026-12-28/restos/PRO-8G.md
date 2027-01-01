@@ -82,7 +82,7 @@ su pregunta, aviso de vaciado, «Revisar», ficha, poner en uso dos veces el mis
 
 | Gravedad | Hallazgo | Módulo |
 |---|---|---|
-| **Alta** | Con Cuentas por pagar apagado no se puede registrar la compra de leche con factura | Libro de compras |
+| **Alta** | Sin Cuentas por pagar, Caja chica ni Cuentas por liquidar no se puede registrar la compra de leche con factura. **Sigue abierto: depende de LC-DP** (abajo) | Libro de compras (LC-DP) |
 | Media | La factura propone FACT a un pequeño contribuyente y el error sale lejos del campo | Libro de compras |
 | Media | Al guardar la factura no hay botón para recibirla en bodega | Libro de compras e Inventarios |
 | Media | El ajuste ofrece lotes vencidos o agotados, sin cuánto queda | Inventarios |
@@ -95,3 +95,11 @@ su pregunta, aviso de vaciado, «Revisar», ficha, poner en uso dos veces el mis
 | Baja | Palabras contables o fiscales: kardex, caso fortuito, «se capitaliza», IDP, DUCA… | Varios |
 | Baja | El mes cerrado se dice «2026-12» | Ventas |
 | Baja | Comprar leche después de un lote genera partidas de recálculo de Q0.01 | Inventarios y Contabilidad |
+
+**La factura de la leche y LC-DP.** No es un arreglo de pantalla: hace falta un destino propio, «Factura pagada fuera del
+sistema» (`../../libro-de-compras.md` y punto 6 de `../../estudio-modulos-apagados.md`), que no está diseñado. Lo diseña
+`arquitecto-de-datos` y el contador define la contrapartida, con qué se pagó y las retenciones. Mientras tanto, **una
+quesería o carnicería que registre facturas de compra necesita Cuentas por pagar (u otro de los tres destinos)**; la de
+ejemplo lo lleva y `servidor/src/demo/queseria/opcion.prueba.ts` lo exige. Sin ninguno, la leche puede entrar por
+«Entrada» de Inventarios, pero no queda en el Libro de compras. Vender Libro de compras sin destino es decisión del dueño
+(el estudio recomienda no hacerlo antes de LC-DP).

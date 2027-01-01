@@ -41,4 +41,9 @@ describe('con --queseria', () => {
     expect(cuenta!.modulos).not.toContain('contabilidad');
     expect(cuenta!.modulos).not.toContain('ganaderia');
   });
+
+  it('lleva Cuentas por pagar: sin un destino no podría registrar la factura de la leche (falta LC-DP)', () => {
+    const [cuenta] = cuentasDeLaCarga(true).slice(-1);
+    expect(cuenta!.modulos).toEqual(expect.arrayContaining(['libro-de-compras', 'cuentas-por-pagar']));
+  });
 });
