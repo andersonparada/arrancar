@@ -15,6 +15,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.con_finiquito_aprobado(uuid[],date)',
   'planilla.coherencia_de_saldos_iniciales(date,numeric)',
   'planilla.complementos_ya_pagados(uuid,uuid[],date,date)',
+  'planilla.comisiones_y_asuetos_pagados(uuid,uuid[],date)',
   'planilla.condiciones_de_otras_fechas(uuid,uuid[],date,date)',
   'planilla.condonaciones_sin_planilla(date,date)',
   'planilla.contar_documentos_repetidos(text,text,text,uuid)',

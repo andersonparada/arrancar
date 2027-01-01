@@ -2988,6 +2988,7 @@ El dueño puede revisarla y cambiarla. Sale de los dictámenes de `abogado-labor
 | PL-COM-a | «Solo comisión» con su sexta parte | **Hecho (2026-12-28)**, ver «PL-COM: cómo quedó» |
 | PL-COM-b | Sexta parte de la comisión con sueldo mensual | **Hecho (2026-12-28)**, ver «PL-COM: cómo quedó» |
 | PL-COM-c | Asueto sobre la comisión de quien tiene sueldo o jornal, si la empresa lo enciende | **Hecho (2026-12-31)**, ver «PL-COM-c: cómo quedó» |
+| PL-COM-d | El asueto de la comisión con los días en que se ganó, su divisor, el finiquito y el bloqueo de las vacaciones | **Hecho (2026-12-31)**, ver «PL-COM-d: cómo quedó»; queda el complemento de vacaciones |
 
 Solo PL-DESC-a entra a la lista cerrada: da cifras malas a todo jornalero en cada asueto. Lo demás pide activar la comida, agregar «Sueldo ordinario» a mano a un mixto, pagar comisiones o trabajar en dos departamentos. **El guion de la demo evita esos cuatro casos.** Si el dueño quiere enseñar la comida, PL-DESC-b entra antes.
 
@@ -3094,7 +3095,7 @@ comida y otros   = valor × (días en la relación − laborables sin acreditar
 | `planilla.septimo.permiso_con_goce_acredita` | `true` | `false` | PL-DESC-a |
 | `planilla.minimo.dia_en_otro_lugar` | `el_mayor` | `el_de_su_centro`, con aviso | PL-DESC-c |
 | `planilla.septimo.comision_con_sueldo` (empresa e instalación) | `true` | `false`, con motivo, aviso y contingencia | PL-COM-b, hecho |
-| `planilla.asueto.comision_con_sueldo` (empresa e instalación) | `false` (solo avisa) | `true`, con motivo y aviso | PL-COM-c, hecho |
+| `planilla.asueto.comision_con_sueldo` (empresa e instalación) | `false` (solo avisa) | `true`, con motivo y aviso | PL-COM-c y PL-COM-d, hechos |
 
 Quedan fijos: que el asueto no baje el séptimo, que el sueldo por quincena o mes incluya el descanso, la sexta parte de quien cobra solo comisión y la protección del mínimo ante embargos. Son de ley. También queda fija la regla de la comida en labor no agrícola: es opinión prudente, y apagarla solo serviría para pagar menos.
 
@@ -3273,6 +3274,33 @@ Respuesta del dueño (2026-12-31, `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.m
 - El finiquito no calcula el asueto de ninguna comisión, tampoco el de solo comisión (igual que antes).
 - La comisión y el asueto deben caer en el mismo período: si la comisión del mes se anota en una planilla sin el asueto, no se paga (límite que ya tenía solo comisión).
 - Quien ya anotaba esa parte a mano como comisión debe dejar de hacerlo al encender la opción.
+
+### PL-COM-d: cómo quedó (2026-12-31)
+
+Dictamen del abogado en `planes-2026-12-28/restos/PL-COM-d.md`. Las preguntas que dejaba para el representante se resolvieron con la recomendación del dictamen, sin consultarlo aparte.
+
+**Decisiones**
+
+- La comisión guarda los días en que se ganó (`ganadaDesde`, `ganadaHasta`) y, si se declaran, `diasTrabajados`, en su detalle (sin columnas nuevas). «Anotar comisión» pregunta de qué días es: en una planilla de 28 días o más propone el mes; en semana o quincena obliga a escoger.
+- El asueto sale del período en que se ganó, lo pague la planilla que lo pague. La de una semana paga los asuetos de la siguiente y, solo si la persona no estaba la semana anterior, los de la propia. Se resta lo ya pagado por la fecha del asueto en recibos aprobados o pagados de cualquier grupo y tipo; lo pagado de más solo se avisa.
+- Divisor: calendario para solo comisión, sueldo y mixto con sueldo por mes, quincena o semana; los demás, los días anotados o los declarados (sin bajar de lo anotado ni pasar de lo posible). Los días de un goce salen del divisor y su asueto no se paga aparte.
+- Aprobar una planilla que lleva un asueto de comisión que otra aprobó después de calcularla se rechaza (`asueto_de_comision_por_recalcular`).
+- Avisos nuevos: sin días, pocos días (pide motivo al aprobar, en el mismo campo de las comisiones), pagado de más, mes sin terminar, posible anotación a mano y, en el finiquito, asuetos anteriores sin pagar. `comision_asueto_por_periodo` se quitó. «Sin días» también cuenta en la contingencia como `comision_sin_asueto`.
+- Finiquito: la misma cuenta, cortada en la fecha de fin; su asueto y su sexta parte entran en los promedios. El ejemplo del dictamen da Q96.00 + Q16.00, y aguinaldo +Q9.33, Bono 14 +Q9.33 y vacaciones +Q2.35.
+- El goce «con su sueldo» también se impide a quien tiene horas extra en la ventana y el promedio pasa de su sueldo.
+- Migración `0236_plcomd_comisiones_pagadas`: función `planilla.comisiones_y_asuetos_pagados`.
+
+**Pendiente**
+
+- Complemento de las vacaciones «con su sueldo» (punto 3 del dictamen): segunda parte. Mientras tanto queda el bloqueo.
+- El código y el mensaje del bloqueo siguen hablando de comisión (`goce_sin_complemento_de_comision`) aunque alcance ya a las horas extra.
+- La complementaria o el finiquito no vuelven a calcular el asueto de comisiones pagadas antes si no traen una comisión ni el asueto cae en sus fechas; en el finiquito se avisan.
+- El aviso de pocos días no sale si además se declaran los días.
+- Los días declarados se validan contra el largo del período al anotar; contra lo posible, solo al calcular (se recortan sin aviso).
+- Ajustar a mano una línea de comisión no recalcula su asueto.
+- Liquidación complementaria de una comisión conocida después de aprobar el finiquito: sin modelar.
+- Abogado: sueldo mensual, solo comisión liquidada por mes, divisor, mes ganado en lugar de la semana anterior y cotejo de artículos. Contador: IGSS, ISR y cuenta del asueto pagado en el finiquito.
+- Recorrido en navegador de la ventana «Anotar comisión», los avisos y el motivo.
 
 ## 25. PL-DESC-a, hecho (2026-12-23)
 

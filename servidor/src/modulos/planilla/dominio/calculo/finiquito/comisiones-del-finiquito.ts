@@ -50,6 +50,10 @@ const devengadoDe = (lineas: LineaCalculada[], { relacionId, fecha }: { relacion
   return { ...rango, baseOrdinaria: bases.ordinaria, baseVacaciones: bases.vacaciones, comision };
 };
 
+/** Lo que el asueto de la comisión y su sexta parte suman a los promedios, en la fecha del asueto (PL-COM-d). */
+export const devengadoDelAsueto = (lineas: readonly LineaCalculada[], relacionId: string): ReciboHistorico[] =>
+  lineas.map((linea) => devengadoDe([linea], { relacionId, fecha: linea.fechaDelAsueto! }));
+
 /** Las comisiones que se anotaron en el finiquito: su día de descanso y lo que suman a todas las bases. */
 export function comisionesDelFiniquito(
   anotadas: readonly { linea: LineaCalculada; fecha: string }[],

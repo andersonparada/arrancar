@@ -24,7 +24,13 @@ export interface NovedadesDeLaPersona {
   tomadas: string[];
 }
 
-const paraElMotor = (fila: Fila, actividades: ActividadesPorAsistencia): NovedadDeCalculo => ({
+/** De una comisión, cuándo se ganó y los días declarados. */
+export const cuandoSeGano = ({ comision }: Fila) => {
+  const { ganadaEn = null, ganadaDesde = null, ganadaHasta = null, diasTrabajados = null } = comision ?? {};
+  return { ganadaEn, ganadaDesde, ganadaHasta, diasTrabajados };
+};
+
+export const paraElMotor = (fila: Fila, actividades: ActividadesPorAsistencia): NovedadDeCalculo => ({
   id: fila.id,
   fecha: fila.fecha,
   clase: fila.clase,
@@ -37,7 +43,7 @@ const paraElMotor = (fila: Fila, actividades: ActividadesPorAsistencia): Novedad
   parteDelDia: fila.parteDelDia,
   parteGarantizada: fila.parteGarantizada,
   periodoDePrestacion: fila.periodoDePrestacion,
-  ganadaEn: fila.comision?.ganadaEn ?? null,
+  ...cuandoSeGano(fila),
   actividadesDeLabor: actividades.get(fila.asistenciaDelDiaId ?? ''),
 });
 

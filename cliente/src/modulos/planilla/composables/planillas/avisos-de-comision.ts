@@ -1,3 +1,4 @@
+import { formatearFecha, formatearMes } from '@/modulos/core/utilidades/formato';
 import type { TextoDeAviso } from './avisos-de-embargos';
 
 /** Los avisos de las comisiones del recibo; ninguno lleva cifras. */
@@ -16,9 +17,29 @@ export const TEXTOS_DE_AVISOS_DE_COMISION: Record<string, TextoDeAviso> = {
       'Hay un asueto en este período y no se calculó aparte la parte de la comisión que le toca. Consúltelo con su contador y, si corresponde, anótela como un monto o encienda su pago en la configuración de Planilla y vuelva a calcular.',
     gravedad: 'revisar',
   },
-  comision_asueto_por_periodo: {
+  comision_asueto_sin_dias: {
     texto:
-      'El asueto de la comisión se calcula con los días y asuetos de esta planilla. Si la comisión es de todo el mes o de otro período, puede salir de más o no pagarse: revísela con su contador antes de aprobar.',
+      'No hay días anotados del tiempo en que se ganó la comisión. Escriba cuántos trabajó para pagar el asueto de la comisión.',
+    gravedad: 'revisar',
+  },
+  comision_asueto_pocos_dias: {
+    texto: 'La comisión se repartió entre pocos días. Confirme que no falten días por anotar.',
+    gravedad: 'revisar',
+  },
+  comision_asueto_de_mas: {
+    texto: 'Un asueto de la comisión ya se pagó por un monto mayor. No se descuenta.',
+    gravedad: 'revisar',
+  },
+  comision_asueto_mes_abierto: {
+    texto: 'El mes en que se ganó la comisión no ha terminado: el asueto se completa con la siguiente comisión.',
+    gravedad: 'informativo',
+  },
+  comision_asueto_a_mano: {
+    texto: 'Si ya sumó el asueto dentro de la comisión, quítelo.',
+    gravedad: 'revisar',
+  },
+  comision_asueto_pendiente: {
+    texto: 'Hay asuetos de comisiones anteriores sin pagar. Revíselos: no se suman solos.',
     gravedad: 'revisar',
   },
   comision_cambia_isr: {
@@ -69,3 +90,23 @@ export const TEXTOS_DE_AVISOS_DE_COMISION: Record<string, TextoDeAviso> = {
     gravedad: 'revisar',
   },
 };
+
+/** Los que dicen con el detalle del aviso de qué días, cuántos o cuáles se trata. */
+const CON_DETALLE: Record<string, (detalle: string) => string> = {
+  comision_asueto_sin_dias: (detalle) => {
+    const [desde, hasta] = detalle.split('/').map(formatearFecha);
+    return `No hay días anotados del ${desde} al ${hasta}. Escriba cuántos trabajó para pagar el asueto de la comisión.`;
+  },
+  comision_asueto_pocos_dias: (dias) =>
+    `La comisión se repartió entre ${Number(dias)} días. Confirme que no falten días por anotar.`,
+  comision_asueto_de_mas: (fecha) =>
+    `El asueto del ${formatearFecha(fecha)} ya se pagó por un monto mayor. No se descuenta.`,
+  comision_asueto_mes_abierto: (mes) =>
+    `${formatearMes(mes)} no ha terminado: el asueto se completa con la siguiente comisión.`,
+  comision_asueto_pendiente: (fechas) =>
+    `Hay asuetos de comisiones anteriores sin pagar: ${fechas.split(',').map(formatearFecha).join(', ')}.`,
+};
+
+/** El texto con lo que trae el aviso; `null` si rige el general. */
+export const textoDeLaComision = (codigo: string, detalle: string | null | undefined): string | null =>
+  detalle ? (CON_DETALLE[codigo]?.(detalle) ?? null) : null;

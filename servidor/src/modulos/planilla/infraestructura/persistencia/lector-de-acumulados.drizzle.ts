@@ -31,7 +31,7 @@ interface Rango {
 }
 
 /** Una fila de `condiciones_de_otras_fechas` como la usa el motor. */
-function condicionDeLaFila(fila: Record<string, unknown>): CondicionDeOtraFecha {
+export function condicionDeLaFila(fila: Record<string, unknown>): CondicionDeOtraFecha {
   return {
     desde: String(fila.vigente_desde).slice(0, 10),
     hasta: String(fila.vigente_hasta).slice(0, 10),

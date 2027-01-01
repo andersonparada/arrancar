@@ -124,7 +124,9 @@ function avisosDeRecibos(filtro: FiltroDeReporte): SQL {
  * monto sale de las líneas del recibo.
  */
 function comisionesSinPagarAparte(filtro: FiltroDeReporte): SQL {
-  return sql`select a.codigo, t.id, te.nombre_mostrar, min(r.periodo_desde)::text,
+  // Sin días anotados tampoco se pagó el asueto: es la misma contingencia.
+  const codigo = sql.raw(`case a.codigo when 'comision_asueto_sin_dias' then 'comision_sin_asueto' else a.codigo end`);
+  return sql`select ${codigo}, t.id, te.nombre_mostrar, min(r.periodo_desde)::text,
       case a.codigo when 'comision_sin_descanso' then ${texto('comision_sin_descanso')}
         else ${texto('comision_sin_asueto')} end,
       sum(case when a.codigo = 'comision_sin_descanso' then (select round(sum(l.monto) / 6, 2)
@@ -132,8 +134,9 @@ function comisionesSinPagarAparte(filtro: FiltroDeReporte): SQL {
           and l.origen <> 'sistema') end)
     from ${RECIBOS_Y_PLANILLAS} ${TRABAJADOR_Y_TERCERO}
     cross join lateral jsonb_to_recordset(r.avisos) as a(codigo text)
-    where a.codigo in ('comision_sin_descanso', 'comision_sin_asueto') and ${recibosVigentesEn('r.periodo_hasta', filtro)}
-    group by a.codigo, t.id, te.nombre_mostrar`;
+    where a.codigo in ('comision_sin_descanso', 'comision_sin_asueto', 'comision_asueto_sin_dias')
+      and ${recibosVigentesEn('r.periodo_hasta', filtro)}
+    group by 1, 5, t.id, te.nombre_mostrar`;
 }
 
 /**
