@@ -29,7 +29,9 @@ describe('al cambiar una cuenta del activo', () => {
   it.each(['activo_fijo', 'depreciacion_acumulada', 'construcciones_en_curso'])(
     'en %s pide trasladar el saldo',
     (rol) => {
-      expect(avisoDeLaCuentaAnterior(rol, cuenta)).toContain('Si la cuenta anterior tiene saldo, trasládelo');
+      expect(avisoDeLaCuentaAnterior(rol, cuenta)).toContain(
+        'saldo de los activos que usaban este enlace, traslade esa parte',
+      );
     },
   );
 });

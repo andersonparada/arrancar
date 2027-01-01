@@ -76,7 +76,7 @@ const DEL_ACTIVO = new Set(['activo_fijo', 'depreciacion_acumulada', 'construcci
 export function avisoDeLaCuentaAnterior(rol: string, cuenta: { codigo: string; nombre: string }): string {
   const correcciones = ` Las correcciones de lo ya contabilizado pueden seguir usando la cuenta ${cuenta.codigo} ${cuenta.nombre}.`;
   if (DEL_ACTIVO.has(rol))
-    return `${correcciones} Si la cuenta anterior tiene saldo, trasládelo a la nueva con una partida.`;
+    return `${correcciones} Si la cuenta anterior tiene saldo de los activos que usaban este enlace, traslade esa parte a la nueva con una partida.`;
   if (!DE_PASO.has(rol)) return correcciones;
   return `${correcciones} Si la cuenta anterior tiene saldo pendiente, trasládelo a la nueva con una partida: el cierre podría dejar de avisarlo.`;
 }

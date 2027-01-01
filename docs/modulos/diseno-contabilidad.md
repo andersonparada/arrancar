@@ -10518,9 +10518,8 @@ rutas, variables, eventos ni pantallas nuevas.
 - Sin cambio de enlace salen las mismas partidas de antes: las pruebas de CT-ORI-g, l, m y p pasan sin cambiar cifras.
 
 **Decisiones al programar**
-- Pregunta 1 del dictamen al representante (se siguió la recomendación del contador; falta que él la confirme): al
-  cambiar o quitar «Activo fijo», «Depreciación acumulada» o «Construcciones en curso», el aviso dice además «Si la cuenta
-  anterior tiene saldo, trasládelo a la nueva con una partida.».
+- Pregunta 1 del dictamen al representante (confirmada): al
+  cambiar o quitar «Activo fijo», «Depreciación acumulada» o «Construcciones en curso», el aviso dice además «Si la cuenta anterior tiene saldo de los activos que usaban este enlace, traslade esa parte a la nueva con una partida.».
 - Pregunta 2 (igual): el aviso de costos anotados en el año siguiente **no** sale al cerrar el año; queda para después,
   porque el cierre del mes en que se registró ya lo avisa.
 - El texto del uso de «Ajustes de ejercicios anteriores» es el del contador y dice «un activo» también con Activos fijos
@@ -10543,7 +10542,19 @@ rutas, variables, eventos ni pantallas nuevas.
 - `armadas_en` solo conoce los armados desde la migración `0051` y el que estaba vigente entonces.
 
 **Pendientes**
-- El representante: confirmar las preguntas 1 y 2.
+- Aviso al cerrar el año de los costos anotados en el siguiente, antes del primer cierre anual de un cliente en producción
+  con Activos fijos y Contabilidad.
 - Mejora anotada: fechar en diciembre la partida de un costo de un año todavía abierto.
 - Sin prueba de API: lo registrado tarde con un pago cuyo inverso es posterior al inicio, la lista al reabrir sin
   `partidas.ver` o sin reportes y con otra empresa (la limita RLS).
+
+### Respuesta del representante del usuario (2027-01-01): CT-ORI-v, preguntas 1 y 2 del dictamen
+
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala.
+
+| # | Pregunta | Decisión | Por qué |
+|---|---|---|---|
+| 1 | Al cambiar o quitar «Activo fijo», «Depreciación acumulada» o «Construcciones en curso», ¿se pide trasladar el saldo? | **Sí, solo como aviso**, y solo la parte de los activos que usaban ese enlace: la cuenta puede seguir en uso por otra clase | Lo recomienda el contador y ya se hace así con las cuentas de paso. Sin el traslado quedan saldos falsos en las dos cuentas |
+| 2 | ¿Avisar también, al cerrar un año, de los costos suyos anotados en el siguiente? | **No en este paso; queda anotado** para antes del primer cierre anual de un cliente en producción con Activos fijos y Contabilidad. Será aviso, sin bloquear | Ya avisan el cierre del mes en que se registró y la reapertura del año |
+
+Ninguna lleva variable: son avisos que no cambian cifras.
