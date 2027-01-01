@@ -9489,3 +9489,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   deshace. Además: elegir un movimiento del banco exige poder verlos, la nota de crédito bloquea su factura y los dos casos
   del contador quedaron en `docs/guias/compras-ya-pagadas.md`. **Faltan las pantallas** y queda LC-DP-10 (caja del turno).
   Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
+- **2027-01-01 · Compras LC-DP-9 (pantallas) y recorrido.** «¿De dónde salió?» el efectivo, salida anotada a mano,
+  filtro por situación del pago, enlaces para anotar el movimiento del banco (no aparecían) y la guía
+  `docs/guias/registrar-compras-ya-pagadas.md`. Recorrido a 390 px en claro y oscuro. Queda el ejemplo de la quesería y
+  LC-DP-10, después de la demo.

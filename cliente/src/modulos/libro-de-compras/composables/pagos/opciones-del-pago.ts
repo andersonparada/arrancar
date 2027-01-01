@@ -88,3 +88,15 @@ export function avisoDeMovimientos(lista: { buscado: string; cantidad: number; h
   }
   return buscado && !cantidad ? 'Ningún movimiento disponible coincide.' : null;
 }
+
+const NOTAS = { to: '/bancos/notas', permiso: 'bancos.notas.crear' };
+const CHEQUES = { to: '/bancos/cheques', permiso: 'bancos.cheques.emitir' };
+
+/** Dónde se anota el movimiento que falta, según lo que se busca: cada enlace pide el permiso de anotarlo. */
+export function dondeAnotar(devolucion: boolean) {
+  if (devolucion) return [{ ...NOTAS, texto: textos.anotarElCredito }];
+  return [
+    { ...NOTAS, texto: textos.anotarElDebito },
+    { ...CHEQUES, texto: textos.emitirElCheque },
+  ];
+}

@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import {
   avisoDeMovimientos,
+  dondeAnotar,
   opcionesDeMovimiento,
   textoDelMovimiento,
 } from '../../composables/pagos/opciones-del-pago';
@@ -47,7 +48,10 @@ onBeforeUnmount(() => window.removeEventListener('focus', alVolver));
 <template>
   <p v-if="opciones.sinAccesoAlBanco" class="rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
     {{ textos.sinAccesoAlBanco }}
-    <template v-if="conservado">{{ textos.seMantieneElMovimiento }} {{ textoDelMovimiento(conservado) }}.</template>
+    <template v-if="movimientoId">
+      {{ textos.seMantieneElMovimiento }}<template v-if="conservado"> {{ textoDelMovimiento(conservado) }}</template
+      >.
+    </template>
     <template v-else>{{ admiteNoSe ? textos.sinAccesoElijaNoSe : textos.sinAccesoPidaAQuienVe }}</template>
   </p>
   <div v-else-if="!opciones.fallo" class="space-y-1">
@@ -64,13 +68,17 @@ onBeforeUnmount(() => window.removeEventListener('focus', alVolver));
     />
     <p class="text-sm text-tierra-600 dark:text-tierra-300">
       {{ textos.movimientoVacio }} <template v-if="admiteNoSe">{{ textos.movimientoONoSe }}</template>
+    </p>
+    <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       <RouterLink
-        v-permiso="'bancos.movimientos.crear'"
+        v-for="enlace in dondeAnotar(!!devolucion)"
+        :key="enlace.to"
+        v-permiso="enlace.permiso"
         class="font-medium underline"
-        to="/bancos/movimientos"
+        :to="enlace.to"
         target="_blank"
       >
-        {{ textos.irAAnotarlo }}
+        {{ enlace.texto }} {{ textos.enOtraPestana }}
       </RouterLink>
     </p>
   </div>

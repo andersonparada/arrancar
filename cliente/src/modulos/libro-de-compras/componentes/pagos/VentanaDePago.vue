@@ -69,7 +69,7 @@ function guardar(): void {
       </p>
     </form>
     <template #pie>
-      <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
+      <BotonBase v-if="!soloCerrar" variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
       <BotonBase
         tipo="submit"
         form="form-pago"

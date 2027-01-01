@@ -11,8 +11,8 @@ escribieron). Lo marcado «ESCALA» no se programa.
 | **LC-DP-A** | Servidor (LC-DP-1 a 6 del diseño, sin el Excel del reporte) | **Hecho** |
 | LC-DP-7 | Pasar a Cuentas por pagar | Fuera (representante). El rechazo en el saldo inicial sí entró |
 | **LC-DP-B** | Pantallas (parte de LC-DP-8): registro a mano y bandeja, ficha, lista, anulación, reporte con Excel e impresión, Cuentas por pagar y Dinero guardado | **Hecho** |
-| LC-DP-8 | Lo que queda: demo de quesería y carnicería sin Cuentas por pagar, guías y recorrido | Pendiente |
-| **LC-DP-9** | Salida automática del dinero guardado y entrada por devolución en efectivo | **Servidor hecho**; faltan las pantallas |
+| LC-DP-8 | Lo que queda: demo de quesería y carnicería sin Cuentas por pagar, guías y recorrido | Guía y recorrido **hechos**; el ejemplo de la quesería, después de la demo |
+| **LC-DP-9** | Salida automática del dinero guardado y entrada por devolución en efectivo | **Hecho** (servidor y pantallas) |
 | LC-DP-10 | Que el pago baje solo de la caja del turno (representante, 2027-01-01) | Pendiente, después de la demo |
 
 ### Decisiones al programar LC-DP-A
@@ -88,13 +88,39 @@ escribieron). Lo marcado «ESCALA» no se programa.
 - Registrar, anular, «Ya se pagó», aclarar, corregir y quitar toman el candado del dinero guardado al empezar, antes de
   publicar a Contabilidad (y antes del de bancarización), en el mismo orden que Ventas y cobros.
 
+### LC-DP-9: las pantallas (2027-01-01)
+
+- El efectivo dice «Baja solo del dinero guardado». «¿De dónde salió?» se pregunta solo en la empresa que lleva dinero
+  guardado y tiene cajas con turno; «Del dinero guardado» se apaga sin el permiso de sacarlo.
+- Corregir un pago cuya salida se anotó a mano pregunta primero «¿Ya anuló la salida que anotó a mano?». Con «Todavía
+  no» se esconden los demás campos y queda un solo botón, «Cerrar sin guardar».
+- La ficha dice de dónde salió el dinero y qué movimiento del banco lo paga. La búsqueda de movimientos espera 300 ms,
+  conserva lo escrito si falla y vuelve a pedir la lista al regresar a la pestaña.
+- «Ir a anotarlo» pedía `bancos.movimientos.crear`, que no existe, y no lo veía nadie. Ahora son «Anotar la
+  transferencia o el débito» (`bancos.notas.crear`), «Emitir el cheque» (`bancos.cheques.emitir`) y, al devolver,
+  «Anotar el crédito»; se abren en otra pestaña. **Revisa el representante.**
+- La lista de documentos filtra por situación del pago (solo con la variable encendida).
+- Sin permiso de ver Bancos, al corregir un pago por banco se dice que conserva su movimiento.
+- Guía de quien registra: `docs/guias/registrar-compras-ya-pagadas.md`.
+- Recorrido a 390 px, claro y oscuro: banco con Bancos, socio, retención no practicada, nota de crédito sobre factura
+  pagada y su devolución por banco, saldos iniciales, dinero guardado (origen, sin permiso, salida a mano, quitar),
+  «Completar» y «Confirmar» de la bandeja, sin acceso a Bancos y la leche hasta la bodega. La bandeja se sembró
+  directamente en la base (sin cargar un archivo de la SAT) y el pago con salida a mano se simuló cambiando su fila.
+
+Pendientes:
+
+- En el celular, la opción del movimiento se recorta en una línea y el monto o el beneficiario pueden no verse
+  (`CampoSelector`, pieza común).
+- En la ficha de una devolución los botones dicen «Corregir el pago» y «Quitar el pago».
+- Ejemplo de la quesería (representante): no cambia antes de la demo; después, solo la quesería enciende «Compras ya
+  pagadas».
+- LC-DP-10 (caja del turno), después de la demo.
+
 ### Pendientes de LC-DP-B
 
 - En el navegador (390 px, oscuro) se probaron: registro en efectivo, lista, ficha, reporte, quitar, «Ya se pagó»,
-  aclarar, anular con devolución y «Completar» de dos DTE. Sin probar en navegador: banco con Bancos, socio, retenciones
-  no practicadas, nota de crédito, saldos iniciales y dinero guardado.
+  aclarar, anular con devolución y «Completar» de dos DTE. Lo demás se recorrió con las pantallas de LC-DP-9.
 - Si soporte registra con la variable encendida, el aviso del 403 habla de «ajustar retenciones» (así estaba antes).
-- La lista de documentos no filtra por situación del pago; eso está en el reporte.
 
 ### Pendientes
 
@@ -984,7 +1010,7 @@ Decisiones al programar:
 
 Pendientes:
 
-- **Pantallas de LC-DP-9, antes de que alguien lo use:** quitar «Falta un paso…» (si no, se anotaría una segunda salida),
+- (Hecho, ver «LC-DP-9: las pantallas») **Pantallas de LC-DP-9, antes de que alguien lo use:** quitar «Falta un paso…» (si no, se anotaría una segunda salida),
   preguntar «¿De dónde salió?» (`origenDelEfectivo`), confirmar la salida a mano (`salidaAManoAnulada`), deshabilitar el
   efectivo sin permiso (`opciones-de-pago` ya responde `dineroGuardado`), la ayuda de «Otra cosa», el concepto y destino
   nuevos en Dinero guardado y «Ir a anotarlo» solo para quien puede anotar sin perder la factura.
