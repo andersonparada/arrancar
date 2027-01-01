@@ -1,5 +1,6 @@
 /** LC-DP con Bancos: el pago por banco enlaza su movimiento, que queda protegido mientras pague la factura. */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { conCandado, esperarBloqueadas } from './soporte/carrera-del-alta.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { documentoDePrueba, prepararEscenario, RUTA_DOCUMENTOS } from './soporte/escenario-de-documentos.js';
 import type { EscenarioDeDocumentos } from './soporte/escenario-de-documentos.js';
@@ -60,5 +61,53 @@ describe('pagar por banco con Bancos activo', () => {
 
     const anulado = await e.cuenta.propietario.post(`/api/bancos/notas/${movimientoId}/anular`, { motivo: 'Intento' });
     expect(anulado.cuerpo.error?.codigo, JSON.stringify(anulado.cuerpo)).toBe('movimiento_paga_una_factura');
+  });
+});
+
+const pendiente = async () => {
+  const documento = documentoDePrueba(e, { destino: 'libro-de-compras', pago: { situacion: 'pendiente' } });
+  const { estado, cuerpo } = await e.cuenta.propietario.post(RUTA_DOCUMENTOS, documento);
+  expect(estado, JSON.stringify(cuerpo)).toBe(201);
+  return cuerpo.documento.id as string;
+};
+
+const pagar = (documentoId: string, datos: Record<string, unknown>) =>
+  e.cuenta.propietario.post(`${RUTA_DOCUMENTOS}/${documentoId}/pagos`, datos);
+
+/** Las dos peticiones llegan con la fila detenida y avanzan juntas al soltarla. */
+const aLaVez = (fila: string, peticiones: Array<() => ReturnType<typeof pagar>>) =>
+  conCandado(`select 1 from ${fila} for update`, async (soltar) => {
+    const enCurso = peticiones.map((peticion) => peticion());
+    await esperarBloqueadas(peticiones.length);
+    await soltar();
+    return Promise.all(enCurso);
+  });
+
+describe('dos pagos que entran a la vez', () => {
+  it('un mismo cheque no paga dos facturas por más de su monto', async () => {
+    const [una, otra] = [await pendiente(), await pendiente()];
+    const movimientoBancarioId = await debito('1120.00');
+    const datos = { forma: 'banco', fecha: null, movimientoBancarioId };
+
+    const respuestas = await aLaVez(`bancos.movimientos where id = '${movimientoBancarioId}'`, [
+      () => pagar(una, datos),
+      () => pagar(otra, datos),
+    ]);
+
+    const codigos = respuestas.map(({ cuerpo }) => cuerpo.error?.codigo ?? 'pagada').sort();
+    expect(codigos).toEqual(['movimiento_no_sirve_para_el_pago', 'pagada']);
+  });
+
+  it('una misma factura no se paga dos veces', async () => {
+    const id = await pendiente();
+    const datos = { forma: 'por_aclarar' };
+
+    const respuestas = await aLaVez(`libro_de_compras.documentos where id = '${id}'`, [
+      () => pagar(id, datos),
+      () => pagar(id, datos),
+    ]);
+
+    const codigos = respuestas.map(({ cuerpo }) => cuerpo.error?.codigo ?? 'pagada').sort();
+    expect(codigos).toEqual(['no_hay_nada_que_pagar', 'pagada']);
   });
 });
