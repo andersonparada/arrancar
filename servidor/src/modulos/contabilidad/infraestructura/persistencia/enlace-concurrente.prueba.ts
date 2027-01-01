@@ -41,6 +41,7 @@ const dependencias = () => ({
   llaves: { de: async () => [] },
   modulosActivos: { de: async () => new Set<string>() },
   nombres: { nombreDe: (clave: string) => clave },
+  rolesEnUso: { de: async () => new Set<never>() },
 });
 
 const guardarEnlace = () => new GuardarEnlace(dependencias());

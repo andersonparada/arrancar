@@ -64,6 +64,8 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'cuentas_por_cobrar.turno_con_el_cheque(uuid[])',
   'cuentas_por_cobrar.ventas_del_dinero_guardado(date,date)',
   'cuentas_por_cobrar.turnos_abiertos_antes_de(date)',
+  // PRO-8g: la ve quien lleva los enlaces contables sin tener caja; solo responde sí o no.
+  'cuentas_por_cobrar.usa_turnos_de_caja()',
   'cuentas_por_cobrar.vendido_del_menu(uuid)',
   // FEL-C4: si la venta (de cualquier caja) ya tiene cargo; solo responde sí o no.
   'cuentas_por_cobrar.venta_con_cargo(uuid)',

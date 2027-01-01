@@ -240,6 +240,11 @@ declare module './mediador.contratos.js' {
       datos: { conceptoIds: string[] };
       respuesta: { conceptoIds: string[] } | null;
     };
+    /** Los roles que la empresa ya usa por cómo trabaja (cajas con turno): su cuenta hace falta, no es «si la usa». */
+    'contabilidad.roles_en_uso': {
+      datos: Record<string, never>;
+      respuesta: RolDeCuenta[] | null;
+    };
     /** Las llaves de un rol que el módulo ofrece (sus cuentas bancarias, conceptos, clases…). */
     'contabilidad.llaves_de_enlace': {
       datos: { rol: RolDeCuenta };
