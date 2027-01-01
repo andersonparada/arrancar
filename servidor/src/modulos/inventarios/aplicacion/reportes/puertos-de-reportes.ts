@@ -110,6 +110,8 @@ export interface LineaDeAjusteDelReporte {
   /** Una sola persona anuló y autorizó la venta (solo en los ajustes por venta anulada). */
   autoaprobada: boolean;
   aprobadoPorElDueno: boolean;
+  /** Centavos de IVA de la merma normal de un perecedero sin acta; nulo o ausente si no hay nada que confirmar. */
+  ivaPorConfirmar?: bigint | null;
 }
 
 export interface LecturasDeAjustesDelReporte {

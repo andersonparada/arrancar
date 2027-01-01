@@ -5,6 +5,7 @@ import {
   ETIQUETA_DE_ORIGEN_DE_AJUSTE,
   etiquetaDe,
 } from '../../dominio/etiquetas-de-reportes.js';
+import { deCentavosEnteros } from '../../dominio/decimales.js';
 import type { EstadoDeFactura } from '../../dominio/factura-del-faltante.js';
 import type { VistaDelKardex } from '../dto/documento.dto.js';
 import type { CasoDeReporte, DependenciasDeReportes } from './dependencias-de-reportes.js';
@@ -13,6 +14,8 @@ import type { FiltrosDePeriodo, LineaDeAjusteDelReporte } from './puertos-de-rep
 import {
   avisosSegunLaVista,
   columnaDe,
+  columnaSensible,
+  reporteSegunLaVista,
   filaDe,
   filaDeTotales,
   type FilaDeReporte,
@@ -36,6 +39,18 @@ const COLUMNAS = [
   columnaDe('origen', 'Origen', 'texto'),
   columnaDe('autorizo', 'Autorizó', 'texto'),
 ];
+
+/** Solo aparece cuando hay algo que confirmar: sin merma normal, el reporte es el de siempre. */
+const COLUMNA_DE_IVA = columnaSensible('ivaPorConfirmar', 'IVA por confirmar', 'dinero');
+
+const hayIvaPorConfirmar = (lineas: readonly LineaDeAjusteDelReporte[]): boolean =>
+  lineas.some((linea) => (linea.ivaPorConfirmar ?? null) !== null);
+
+const ivaDe = (centavos: bigint | null | undefined): Record<string, string> =>
+  centavos === null || centavos === undefined ? {} : { ivaPorConfirmar: deCentavosEnteros(centavos) };
+
+const totalDeIva = (lineas: readonly LineaDeAjusteDelReporte[]) =>
+  ivaDe(hayIvaPorConfirmar(lineas) ? lineas.reduce((total, l) => total + (l.ivaPorConfirmar ?? 0n), 0n) : null);
 
 const quienAutorizo = ({ aprobadoPorNombre, autoaprobada, aprobadoPorElDueno }: LineaDeAjusteDelReporte): string => {
   const marca = aprobadoPorElDueno ? '(dueño, sin otra persona)' : autoaprobada ? '(autoaprobada)' : '';
@@ -71,6 +86,7 @@ const filaDeLaLinea = (linea: LineaDeAjusteDelReporte): FilaDeReporte =>
       facturaNumero: linea.facturaNumero,
       origen: etiquetaDe(ETIQUETA_DE_ORIGEN_DE_AJUSTE, linea.origen),
       autorizo: quienAutorizo(linea),
+      ...ivaDe(linea.ivaPorConfirmar),
     },
     etiquetaDe(ETIQUETA_DE_CAUSA_DE_AJUSTE, linea.causa),
   );
@@ -83,7 +99,7 @@ function filasDe(lineas: readonly LineaDeAjusteDelReporte[]): FilaDeReporte[] {
     const grupo = etiquetaDe(ETIQUETA_DE_CAUSA_DE_AJUSTE, causa);
     return [
       ...deLaCausa.map(filaDeLaLinea),
-      filaDeTotales({ articulo: `${grupo}: ${deLaCausa.length} líneas` }, grupo),
+      filaDeTotales({ articulo: `${grupo}: ${deLaCausa.length} líneas`, ...totalDeIva(deLaCausa) }, grupo),
     ];
   });
 }
@@ -97,14 +113,18 @@ export class ReporteDeAjustesYFaltantes implements CasoDeReporte<FiltrosDePeriod
 
   ejecutar(operador: Operador, filtros: FiltrosDePeriodo, vista: VistaDelKardex): Promise<ReporteDto> {
     const { unidadDeTrabajo, ajustes } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => ({
-      clave: 'ajustes-y-faltantes',
-      titulo: 'Ajustes y faltantes',
-      encabezado: [{ etiqueta: 'Período', valor: `${filtros.desde} al ${filtros.hasta}` }],
-      avisos: avisosSegunLaVista(vista),
-      columnas: COLUMNAS,
-      filas: filasDe(await ajustes.lineasDeAjustes(filtros)),
-      firmas: [],
-    }));
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const lineas = await ajustes.lineasDeAjustes(filtros);
+      const reporte: ReporteDto = {
+        clave: 'ajustes-y-faltantes',
+        titulo: 'Ajustes y faltantes',
+        encabezado: [{ etiqueta: 'Período', valor: `${filtros.desde} al ${filtros.hasta}` }],
+        avisos: avisosSegunLaVista(vista),
+        columnas: hayIvaPorConfirmar(lineas) ? [...COLUMNAS, COLUMNA_DE_IVA] : COLUMNAS,
+        filas: filasDe(lineas),
+        firmas: [],
+      };
+      return reporteSegunLaVista(reporte, vista);
+    });
   }
 }

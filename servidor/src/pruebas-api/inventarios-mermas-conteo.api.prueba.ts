@@ -12,6 +12,7 @@ import {
   type EscenarioDeConteosApi,
 } from './soporte/escenario-de-conteos.js';
 import { crearArticulo, crearBodega, entrada } from './soporte/escenario-de-kardex.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { pdf } from './soporte/escenarios-de-estado-de-cuenta.js';
 import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 
@@ -132,6 +133,19 @@ describe('merma normal al cerrar un conteo', () => {
     );
     expect(reporte.estado, JSON.stringify(reporte.cuerpo)).toBe(200);
     expect(JSON.stringify(reporte.cuerpo)).toContain('118.0000');
+
+    const periodo = 'desde=2026-03-01&hasta=2026-03-31';
+    const ajustes = (await dueno().get(`/api/inventarios/reportes/ajustes-y-faltantes?${periodo}`)).cuerpo;
+    // 12 % de Q4.72 de la merma de este caso.
+    expect(JSON.stringify(ajustes)).toContain('"ivaPorConfirmar":"0.57"');
+    const mira = await crearUsuarioConPermisos(entorno, c.e.cuenta, {
+      nombres: 'Mira',
+      apellidos: 'Reportes',
+      permisos: ['inventarios.reportes.ver', 'inventarios.bodegas.ver-todas'],
+    });
+    const sinCostos = await mira.get(`/api/inventarios/reportes/ajustes-y-faltantes?${periodo}`);
+    expect(sinCostos.estado, JSON.stringify(sinCostos.cuerpo)).toBe(200);
+    expect(JSON.stringify(sinCostos.cuerpo)).not.toContain('ivaPorConfirmar');
   });
 
   it('un artículo que no es perecedero queda con «Requiere factura» aunque haya dictamen', async () => {
