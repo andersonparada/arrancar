@@ -17,6 +17,7 @@ import {
   type FiltrosDeDocumentos,
 } from '../../composables/documentos/filtros-de-documentos';
 import type { ProveedorParaFiltro } from '../../servicios/documentos.api';
+import { VARIABLE_DE_COMPRAS_PAGADAS } from '../../textos-de-compras-pagadas';
 
 const props = defineProps<{ proveedores: ProveedorParaFiltro[] }>();
 const filtros = defineModel<FiltrosDeDocumentos>({ required: true });
@@ -24,7 +25,8 @@ defineEmits<{ quitar: [] }>();
 
 const periodos = computed(() => opcionesDePeriodo(new Date(), filtros.value.periodo));
 const opcionesDeProveedores = computed(() => opcionesDeProveedor(props.proveedores));
-const destinos = opcionesDeDestino(usarSesion().moduloActivo);
+const sesion = usarSesion();
+const destinos = opcionesDeDestino(sesion.moduloActivo, sesion.config(VARIABLE_DE_COMPRAS_PAGADAS, false));
 const tipos = opcionesDeTipo();
 </script>
 

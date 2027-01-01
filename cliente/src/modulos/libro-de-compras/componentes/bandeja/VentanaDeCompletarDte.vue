@@ -1,18 +1,23 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { Info } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
-import type { EdicionDeCompletar } from '../../composables/bandeja/datos-de-completar';
+import { preguntaElPago, type EdicionDeCompletar } from '../../composables/bandeja/datos-de-completar';
+import type { DteRecibido } from '../../servicios/dte-recibidos.api';
+import PagoDeLaTanda from './PagoDeLaTanda.vue';
 import type { DestinoDeDocumento } from '../../servicios/documentos.api';
 
 /**
  * Completar varias filas a la vez: lo que se escoge aquí se pone en todas las marcadas y lo que se deja en «Dejar como
  * está» no se toca. La factura que corrige una nota se escoge solo cuando se completa una sola.
  */
-defineProps<{
+const props = defineProps<{
+  /** Las marcadas, para saber si hay que preguntar por el pago. */
+  filas: DteRecibido[];
   cantidad: number;
   conceptos: OpcionBuscable<string | null>[];
   destinos: OpcionBuscable<DestinoDeDocumento | null>[];
@@ -23,6 +28,13 @@ defineProps<{
 }>();
 const edicion = defineModel<EdicionDeCompletar>({ required: true });
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
+const conPago = computed(() =>
+  preguntaElPago(
+    edicion.value.destino,
+    props.filas,
+    props.destinos.map(({ valor }) => valor),
+  ),
+);
 </script>
 
 <template>
@@ -40,6 +52,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
       </p>
       <CampoSelector v-model="edicion.conceptoId" etiqueta="Concepto de gasto" :opciones="conceptos" />
       <CampoSelector v-model="edicion.destino" etiqueta="Destino" :opciones="destinos" />
+      <PagoDeLaTanda v-if="conPago" v-model="edicion.pago" :cantidad="cantidad" :errores="errores" />
       <CampoSelector
         v-if="facturas.length"
         v-model="edicion.documentoAfectadoId"

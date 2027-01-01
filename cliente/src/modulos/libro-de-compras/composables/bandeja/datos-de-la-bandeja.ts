@@ -7,7 +7,12 @@ import type {
 } from '../../servicios/dte-recibidos.api';
 import { FALTANTES } from '../../textos-de-la-bandeja';
 import { sumarMontos } from '../documentos/detalles-de-documento';
-import { CODIGO_DE_RECIBO, llevaFacturaAfectada, opcionesDeTipoSat } from '../documentos/tipos-de-documento-sat';
+import {
+  CODIGO_DE_RECIBO,
+  familiaDelCodigo,
+  llevaFacturaAfectada,
+  opcionesDeTipoSat,
+} from '../documentos/tipos-de-documento-sat';
 
 /** Filas por página de la bandeja y por solicitud de confirmación (tope del servidor). */
 export const FILAS_POR_PAGINA = 50;
@@ -92,6 +97,10 @@ export function valoresDeLaFila({ borrador, propuesta }: Pick<DteRecibido, 'borr
   };
 }
 
+/** Las filas de «Compras ya pagadas» contestan si ya se pagaron; una nota de crédito no genera pago. */
+export const pideElPago = (fila: Pick<DteRecibido, 'borrador' | 'propuesta' | 'tipoDte'>): boolean =>
+  valoresDeLaFila(fila).destino === 'libro-de-compras' && familiaDelCodigo(fila.tipoDte ?? '') !== 'nota_de_credito';
+
 /** Lo que el usuario todavía debe decidir antes de confirmar la fila; el servidor tiene la última palabra. */
 export function faltantesDeLaFila(fila: DteRecibido): string[] {
   if (fila.estado !== 'pendiente') return [];
@@ -101,6 +110,7 @@ export function faltantesDeLaFila(fila: DteRecibido): string[] {
     [!valores.destino, FALTANTES.destino],
     [!valores.fechaRecepcion, FALTANTES.recepcion],
     [llevaFacturaAfectada(fila.tipoDte) && !fila.borrador.documentoAfectadoId, FALTANTES.factura],
+    [pideElPago(fila) && !fila.borrador.pago, FALTANTES.pago],
   ];
   return faltan.filter(([falta]) => falta).map(([, texto]) => texto);
 }

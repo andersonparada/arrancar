@@ -1,0 +1,121 @@
+import type { FormaGuardada, SituacionDePago } from './servicios/pagos.api';
+
+/** Las palabras de «Compras ya pagadas», como las fijó el representante del usuario (LC-DP). */
+
+export const NOMBRE_DE_COMPRAS_PAGADAS = 'Compras ya pagadas';
+
+export const VARIABLE_DE_COMPRAS_PAGADAS = 'libro-de-compras.compras_pagadas.activas';
+export const VARIABLE_DE_AL_CERRAR_EL_ANIO = 'libro-de-compras.compras_pagadas.al_cerrar_el_anio';
+
+export const SITUACIONES: Record<SituacionDePago, string> = {
+  le_deben: 'El proveedor le debe',
+  pagada: 'Pagada',
+  por_aclarar: 'Falta aclarar',
+  sin_pagar: 'Sin pagar',
+};
+
+export const TONOS_DE_SITUACION: Record<SituacionDePago, 'campo' | 'trigo' | 'tierra'> = {
+  le_deben: 'trigo',
+  pagada: 'campo',
+  por_aclarar: 'trigo',
+  sin_pagar: 'tierra',
+};
+
+export const FORMAS: Record<FormaGuardada, string> = {
+  banco: 'Banco de la empresa',
+  contador: 'Lo asentó su contador',
+  efectivo: 'Efectivo de la empresa',
+  por_aclarar: 'No sé todavía',
+  propietario: 'El dueño o un socio',
+};
+
+export const TEXTOS_DEL_PAGO = {
+  tarjeta: '¿Ya se pagó?',
+  yaSePago: 'Sí, ya se pagó',
+  todaviaNo: 'Todavía no',
+  todaviaNoAyuda: 'Después, desde la factura, pulse «Ya se pagó».',
+  conQue: '¿Con qué se pagó?',
+  conQueDevolvieron: '¿A dónde volvió el dinero?',
+  efectivo: 'Efectivo de la empresa',
+  banco: 'Banco de la empresa',
+  bancoAyuda: 'Cheque, transferencia o tarjeta de débito.',
+  dueno: 'El dueño, con su dinero',
+  duenoAyuda: 'Si la finca o el negocio no separa su dinero del dinero del dueño, elija esta.',
+  socio: 'Un socio, con su dinero',
+  socioAyuda: 'Queda como deuda de la empresa con el socio.',
+  noSe: 'No sé todavía',
+  noSeAyuda: 'Puede aclararlo después. Hay que hacerlo antes de cerrar el año.',
+  noSePideMotivo: 'Puede aclararlo después. Si no, se pedirá un motivo al cerrar el año.',
+  noSeSinContabilidad: 'Puede aclararlo después.',
+  contador: 'Mi contador ya hizo la partida',
+  contadorAyuda: 'No se hace otra partida. Escriba el motivo.',
+  faltaTipoDePersona: 'Primero indique si la empresa es de una persona o es una sociedad.',
+  queDia: '¿Qué día se pagó?',
+  queDiaDevolvieron: '¿Qué día se lo devolvieron?',
+  cuanto: '¿Cuánto se le entregó al proveedor?',
+  yaLeRetuve: (monto: string) => `${monto}, ya le retuve`,
+  noLeRetuve: (monto: string) => `${monto}, todo; no le retuve`,
+  noLeRetuveAyuda: 'Aunque ya pagó todo, la empresa debe entregar esa retención a la SAT.',
+  cualNoRetuvo: '¿Qué no le retuvo?',
+  quienPaga: (monto: string) => `¿Quién paga los ${monto} que no se retuvieron?`,
+  laEmpresa: 'La empresa',
+  seLosCobro: 'Se los voy a cobrar al proveedor',
+  medio: '¿Pagó por banco o en efectivo?',
+  medioBanco: 'Por banco',
+  medioEfectivo: 'En efectivo',
+  movimiento: 'Elija el cheque o la transferencia con que se pagó.',
+  movimientoDevolucion: 'Elija el crédito con que le devolvieron.',
+  movimientoVacio: '¿No aparece? Anote primero el cheque o la transferencia y vuelva, o elija «No sé todavía».',
+  sinPartidaAMano: 'El pago ya queda en la contabilidad. No haga otra partida a mano.',
+  otraMoneda: 'El tipo de cambio pudo variar. Elija «No sé todavía»; su contador termina de aclararla.',
+  observacion: 'Nota (opcional)',
+  dinero: '¿Qué pasó con ese dinero?',
+  devuelto: 'Me lo devolvieron',
+  pendiente: 'Todavía no me lo devuelven',
+  nuncaSePago: 'Nunca se pagó',
+  tanda: 'Conteste una vez para todas. Puede cambiarlo en cada factura.',
+  tandaBanco: 'El cheque o la transferencia se elige en cada factura, no para varias a la vez.',
+  tandaRetencion: 'Si no le retuvo a alguna, ábrala con «Abrir en el formulario».',
+} as const;
+
+/** Transición hasta que la salida del dinero guardado se anote sola (LC-DP-9). */
+export const pasoDelDineroGuardado = (monto: string, factura: string, proveedor: string): string =>
+  `Falta un paso: en Dinero guardado pulse «Anotar una salida», elija «Otra cosa» y ponga ${monto}. En el motivo escriba: Pago de la factura ${factura} de ${proveedor}.`;
+
+export const ACCIONES_DEL_PAGO = {
+  yaSePago: 'Ya se pagó',
+  aclarar: 'Aclarar con qué se pagó',
+  devolvio: 'Ya me lo devolvió',
+  corregir: 'Corregir el pago',
+  quitar: 'Quitar el pago',
+} as const;
+
+export const VENTANA_DE_COMPRAS_PAGADAS = {
+  titulo: NOMBRE_DE_COMPRAS_PAGADAS,
+  descripcion: 'Con qué y qué día se pagó cada compra, y lo que falta.',
+  exportar: 'Exportar a Excel',
+  imprimir: 'Imprimir',
+  vacio: 'No hay compras con estos filtros',
+  vacioAyuda: 'Cambie el mes o quite los filtros. Aquí aparecen las facturas registradas con «Compras ya pagadas».',
+  total: 'Total de lo que se ve',
+  todasLasFormas: 'Todas las formas',
+  todasLasSituaciones: 'Todas las situaciones',
+  todosLosUsuarios: 'Todos los usuarios',
+  soloSinBancarizar: 'Solo efectivo sin bancarizar',
+  mes: 'Mes',
+  forma: 'Forma de pago',
+  situacion: 'Situación',
+  usuario: 'Quién lo anotó',
+  columnas: ['Factura', 'Proveedor', 'Emitida', 'Pagada', 'Forma', 'Anotó', 'Total', 'Falta', 'Situación'],
+} as const;
+
+/** «Pagada · Efectivo de la empresa», para la tarjeta de la lista. */
+export function textoDelPago({
+  situacion,
+  forma,
+}: {
+  situacion: SituacionDePago;
+  forma: FormaGuardada | null;
+}): string {
+  return forma && situacion === 'pagada' ? `${SITUACIONES[situacion]} · ${FORMAS[forma]}` : SITUACIONES[situacion];
+}

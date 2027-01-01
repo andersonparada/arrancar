@@ -15,6 +15,13 @@ import { monedaParaElCuerpo } from './moneda-del-documento';
 import { conLineasUsadas } from './pendientes-del-registro';
 import { datosFiscalesContestados, type RespuestasFiscales } from './preguntas-fiscales';
 import {
+  edicionDelDineroVacia,
+  edicionDePagoVacia,
+  type EdicionDelDinero,
+  type EdicionDePago,
+} from '../pagos/edicion-de-pago';
+import { pagoDelCuerpo } from './pago-del-cuerpo';
+import {
   esFacturaEspecial,
   esNotaDeDebito,
   esReciboFel,
@@ -62,12 +69,14 @@ export interface EdicionDeDocumento {
   moneda: string;
   /** Acepta el tipo de cambio de un día anterior cuando faltó la publicación. */
   confirmarTipoAnterior: boolean;
+  /** «¿Ya se pagó?», solo con «Compras ya pagadas». */
+  pago: EdicionDePago;
+  /** «¿Qué pasó con ese dinero?», en una nota de crédito sobre una factura pagada. */
+  dinero: EdicionDelDinero;
 }
 
 /** Para qué se arma el cuerpo: la vista previa tolera lo incompleto; registrar no. */
 export type FinalidadDelCuerpo = 'previa' | 'registro';
-
-const DESTINO_DE_LA_VISTA_PREVIA: DestinoDeDocumento = 'cuentas-por-pagar';
 
 const dosDigitos = (numero: number) => String(numero).padStart(2, '0');
 
@@ -86,6 +95,14 @@ const sinFacturaQueCorrige = () => ({
 
 /** Un documento nuevo es en quetzales y sin tipo de cambio anterior por confirmar. */
 const enQuetzales = () => ({ moneda: MONEDA_BASE, confirmarTipoAnterior: false, confirmarCambioDeRegimen: false });
+
+/** Lo que solo se llena al contestar las preguntas del formulario. */
+const sinContestar = () => ({
+  ajustes: {},
+  respuestasFiscales: {},
+  pago: edicionDePagoVacia(),
+  dinero: edicionDelDineroVacia(),
+});
 
 /** Un documento nuevo: factura, en el libro, emitida hoy y con una línea en blanco. */
 export function edicionVacia(hoy: Date): EdicionDeDocumento {
@@ -108,8 +125,7 @@ export function edicionVacia(hoy: Date): EdicionDeDocumento {
     ivaDeLaFel: '',
     observaciones: '',
     lineas: [lineaVacia()],
-    ajustes: {},
-    respuestasFiscales: {},
+    ...sinContestar(),
     ...enQuetzales(),
   };
 }
@@ -145,8 +161,9 @@ function lineasDelCuerpo(edicion: EdicionDeDocumento): LineaSolicitada[] {
   return conLineasUsadas(edicion.lineas).flatMap((linea) => lineaParaElCuerpo(linea, conMontosExtra) ?? []);
 }
 
-const destinoDelCuerpo = (edicion: EdicionDeDocumento, finalidad: FinalidadDelCuerpo): DestinoDeDocumento | null =>
-  edicion.destino ?? (finalidad === 'previa' ? DESTINO_DE_LA_VISTA_PREVIA : null);
+/** La vista previa calcula sin destino: no hace falta suponer uno. */
+const faltaElDestino = (edicion: EdicionDeDocumento, finalidad: FinalidadDelCuerpo): boolean =>
+  finalidad === 'registro' && !edicion.destino;
 
 /** Falta el tipo, el número, la fecha o toda línea completa. */
 const sinLoBasico = (edicion: EdicionDeDocumento, lineas: LineaSolicitada[]): boolean =>
@@ -202,9 +219,8 @@ export function cuerpoDeDocumento(
   finalidad: FinalidadDelCuerpo,
 ): SolicitudDeDocumento | null {
   const lineas = lineasDelCuerpo(edicion);
-  const destino = destinoDelCuerpo(edicion, finalidad);
-  const { proveedorId } = edicion;
-  if (!proveedorId || !destino || faltaLoBasico(edicion, lineas, finalidad)) return null;
+  const { proveedorId, destino } = edicion;
+  if (!proveedorId || faltaElDestino(edicion, finalidad) || faltaLoBasico(edicion, lineas, finalidad)) return null;
   const encabezado = encabezadoDelCuerpo(edicion);
   if (faltaLaFacturaAnterior(edicion, encabezado.facturaAnterior)) return null;
   return {
@@ -216,6 +232,7 @@ export function cuerpoDeDocumento(
     datosFiscalesDelProveedor: datosFiscalesContestados(edicion.respuestasFiscales),
     confirmarCambioDeRegimen: edicion.confirmarCambioDeRegimen,
     ...monedaParaElCuerpo(edicion.moneda, edicion.confirmarTipoAnterior),
+    ...(finalidad === 'registro' ? pagoDelCuerpo(edicion, retenciones) : {}),
   };
 }
 

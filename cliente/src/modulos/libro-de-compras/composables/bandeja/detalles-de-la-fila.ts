@@ -3,7 +3,8 @@ import { DESTINOS_DE_DOCUMENTO } from '../../textos-de-documentos';
 import { ANTERIORES_A_LA_FECHA_DE_INICIO as textos } from '../../textos-de-anteriores';
 import { FALTANTES, MOTIVOS_DE_BLOQUEO } from '../../textos-de-la-bandeja';
 import { marcaDeAnterioridad } from './anteriores-a-la-fecha-de-inicio';
-import { faltantesDeLaFila, tieneProveedorNuevo, valoresDeLaFila } from './datos-de-la-bandeja';
+import { faltantesDeLaFila, pideElPago, tieneProveedorNuevo, valoresDeLaFila } from './datos-de-la-bandeja';
+import { FORMAS, TEXTOS_DEL_PAGO } from '../../textos-de-compras-pagadas';
 
 export interface InsigniaDeLaFila {
   texto: string;
@@ -42,7 +43,14 @@ export function datosDeLaFilaPendiente(
     { etiqueta: 'Destino', valor: valores.destino ? DESTINOS_DE_DOCUMENTO[valores.destino] : SIN_ELEGIR },
     { etiqueta: 'Recepción', valor: valores.fechaRecepcion ? formatearFecha(valores.fechaRecepcion) : SIN_ELEGIR },
     { etiqueta: 'Período', valor: valores.periodo ? valores.periodo.slice(0, 7) : SIN_ELEGIR },
+    ...(pideElPago(fila) ? [{ etiqueta: 'Pago', valor: textoDelBorradorDePago(fila) }] : []),
   ];
+}
+
+function textoDelBorradorDePago({ borrador }: DteRecibido): string {
+  const pago = borrador.pago;
+  if (!pago) return SIN_ELEGIR;
+  return pago.situacion === 'pendiente' ? TEXTOS_DEL_PAGO.todaviaNo : FORMAS[pago.forma];
 }
 
 /** Lo que falta para confirmar, como una frase; vacío si no falta nada. */

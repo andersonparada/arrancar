@@ -8,6 +8,12 @@ import type {
 import { CAUSAS_DE_ANULACION, textoDeCausa } from '../../textos-de-documentos';
 import { AVISO_AL_ANULAR_LA_FACTURA, AVISO_AL_ANULAR_LA_FACTURA_DE_VARIOS } from '../../textos-de-respaldo';
 import { tituloDeDocumento } from './detalles-de-documento';
+import {
+  edicionDelDineroVacia,
+  pendientesDelDinero,
+  respuestaDelDinero,
+  type EdicionDelDinero,
+} from '../pagos/edicion-de-pago';
 import { nombreDeLasNotas } from './notas-de-la-factura';
 
 export const MAXIMO_DEL_MOTIVO = 300;
@@ -23,9 +29,18 @@ export interface EdicionDeAnulacion {
   abierta: boolean;
   causa: CausaDeAnulacion | '';
   motivo: string;
+  /** La factura tiene pagos anotados: hay que decir qué pasó con ese dinero. */
+  pideDinero: boolean;
+  dinero: EdicionDelDinero;
 }
 
-export const edicionDeAnulacionVacia = (): EdicionDeAnulacion => ({ abierta: false, causa: '', motivo: '' });
+export const edicionDeAnulacionVacia = (): EdicionDeAnulacion => ({
+  abierta: false,
+  causa: '',
+  motivo: '',
+  pideDinero: false,
+  dinero: edicionDelDineroVacia(),
+});
 
 /** Las causas por nombre, con la invitación a escoger primero; en una factura especial el emisor es la empresa. */
 export function opcionesDeCausa(tipo?: TipoDeDocumento): { valor: CausaDeAnulacion | ''; texto: string }[] {
@@ -36,8 +51,11 @@ export function opcionesDeCausa(tipo?: TipoDeDocumento): { valor: CausaDeAnulaci
 }
 
 /** Errores por campo antes de molestar al servidor; vacío si todo está bien. */
-export function erroresDeAnulacion({ causa, motivo }: EdicionDeAnulacion): Record<string, string> {
+export function erroresDeAnulacion(edicion: EdicionDeAnulacion, conBancos = false): Record<string, string> {
+  const { causa, motivo } = edicion;
   const errores: Record<string, string> = {};
+  const delDinero = edicion.pideDinero ? pendientesDelDinero(edicion.dinero, conBancos) : [];
+  if (delDinero.length) errores.dinero = `Falta: ${delDinero.join(', ')}.`;
   if (!causa) errores.causa = 'Escoja por qué se anula el registro.';
   const largo = motivo.trim().length;
   if (largo === 0) errores.motivo = 'Cuente brevemente qué pasó; así queda claro para quien revise el libro.';
@@ -46,8 +64,10 @@ export function erroresDeAnulacion({ causa, motivo }: EdicionDeAnulacion): Recor
 }
 
 /** El cuerpo de la solicitud; solo se llama con la edición ya validada. */
-export function datosDeAnulacion({ causa, motivo }: EdicionDeAnulacion): DatosDeAnulacion {
-  return { causa: causa as CausaDeAnulacion, motivo: motivo.trim() };
+export function datosDeAnulacion(edicion: EdicionDeAnulacion): DatosDeAnulacion {
+  const { causa, motivo, pideDinero } = edicion;
+  const dinero = pideDinero ? respuestaDelDinero(edicion.dinero) : null;
+  return { causa: causa as CausaDeAnulacion, motivo: motivo.trim(), ...(dinero ? { dinero } : {}) };
 }
 
 /** Lo que va a pasar al anular, para que el usuario lo lea antes de confirmar. */

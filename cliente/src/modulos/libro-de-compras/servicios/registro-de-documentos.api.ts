@@ -7,6 +7,7 @@ import type {
   TipoDeDocumento,
 } from './documentos.api';
 import type { FacturaAnteriorSolicitada } from './facturas-anteriores.api';
+import type { RespuestaDelDinero, RespuestaDePago } from './pagos.api';
 
 export interface LineaSolicitada {
   conceptoId: string;
@@ -49,7 +50,8 @@ export interface SolicitudDeDocumento {
   /** El código de la SAT del encabezado de la FEL (`FACT`, `FPEQ`, `NCRE`…), obligatorio en todo documento con FEL. */
   tipoDte?: string;
   proveedorId: string;
-  destino: DestinoDeDocumento;
+  /** `null` solo en la vista previa, que calcula sin él. */
+  destino: DestinoDeDocumento | null;
   nitEmisor: string | null;
   serie: string | null;
   numero: string;
@@ -79,6 +81,10 @@ export interface SolicitudDeDocumento {
   moneda?: string | null;
   /** Acepta el tipo de un día anterior cuando faltó la publicación. */
   confirmarTipoAnterior?: boolean;
+  /** «¿Ya se pagó?»; obligatorio con «Compras ya pagadas». */
+  pago?: RespuestaDePago | null;
+  /** Lo que pasó con el dinero, en una nota de crédito sobre una factura pagada. */
+  dinero?: RespuestaDelDinero | null;
 }
 
 /** El documento calculado o registrado; en la vista previa todavía no tiene `id`. */

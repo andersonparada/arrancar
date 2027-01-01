@@ -151,3 +151,19 @@ export const AYUDA_DEL_DINERO_GUARDADO: AyudaDePantalla = {
     },
   ],
 };
+
+/**
+ * La ayuda de la pantalla. Con las compras anotadas en el libro («Compras ya pagadas») no se paga desde las deudas con
+ * proveedores: la factura sale siempre como «Otra cosa».
+ */
+export function ayudaDelDineroGuardado(conComprasPagadas: boolean): AyudaDePantalla {
+  if (!conComprasPagadas) return AYUDA_DEL_DINERO_GUARDADO;
+  const preguntas = AYUDA_DEL_DINERO_GUARDADO.preguntas
+    ?.filter((pregunta) => pregunta.requiereModulo !== 'cuentas-por-pagar')
+    .map((pregunta) =>
+      pregunta.requiereModulo === 'libro-de-compras'
+        ? { ...pregunta, respuesta: `Primero ${COMPRA_CON_FACTURA}` }
+        : pregunta,
+    );
+  return { ...AYUDA_DEL_DINERO_GUARDADO, preguntas };
+}

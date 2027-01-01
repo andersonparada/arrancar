@@ -1,10 +1,18 @@
 import { ReceiptText } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { PRIMEROS_PASOS_LIBRO_DE_COMPRAS } from './primeros-pasos';
-import { NOMBRE_LIBRO_DE_COMPRAS, TITULO_SECCION_FISCAL } from './textos';
-import { Tags } from 'lucide-vue-next';
-import { VENTANAS_LIBRO_DE_COMPRAS } from './textos';
-import { BookOpen, CalendarCheck, ChartColumn, FileDown, FileText, Fuel, HandCoins, Landmark } from 'lucide-vue-next';
+import { NOMBRE_LIBRO_DE_COMPRAS, TITULO_SECCION_FISCAL, VENTANAS_LIBRO_DE_COMPRAS } from './textos';
+import {
+  BookOpen,
+  CalendarCheck,
+  ChartColumn,
+  FileDown,
+  FileText,
+  Fuel,
+  HandCoins,
+  Landmark,
+  Tags,
+} from 'lucide-vue-next';
 import { VENTANA_DEL_LIBRO } from './textos-del-libro';
 import { OPCION_DE_MENU_DEL_SAT_2046, RUTA_DEL_SAT_2046 } from './rutas-del-sat-2046';
 import { VENTANA_DEL_SAT_2237 } from './textos-del-sat-2237';
@@ -15,6 +23,7 @@ import { VENTANA_DE_PERIODOS } from './textos-de-periodos';
 import { OPCION_DE_MENU_DE_CONSTANCIAS_PENDIENTES, RUTAS_DE_RETENCIONES } from './rutas-de-retenciones';
 import { VENTANA_DEL_ANALISIS } from './textos-del-analisis';
 import { VENTANA_DE_LA_SAT } from './textos-de-la-bandeja';
+import { OPCION_DE_MENU_DE_COMPRAS_PAGADAS, RUTA_DE_COMPRAS_PAGADAS } from './rutas-de-compras-pagadas';
 // generador: importaciones
 
 /** Rutas y menú del módulo Libro de compras. Un grupo sin opciones no se muestra. */
@@ -95,6 +104,7 @@ export const moduloLibroDeCompras: DefinicionModuloCliente = {
       component: () => import('./paginas/AnalisisDeCompras.vue'),
       meta: { permiso: 'libro-de-compras.analisis-de-compras.ver', titulo: VENTANA_DEL_ANALISIS.titulo },
     },
+    RUTA_DE_COMPRAS_PAGADAS,
     // generador: rutas
   ],
   // Los datos fiscales se editan dentro de Empresas y Proveedores, y se guardan con esos formularios.
@@ -173,6 +183,7 @@ export const moduloLibroDeCompras: DefinicionModuloCliente = {
           permiso: 'libro-de-compras.libro.ver',
         },
         OPCION_DE_MENU_DEL_SAT_2046,
+        OPCION_DE_MENU_DE_COMPRAS_PAGADAS,
         {
           titulo: VENTANA_DE_RETENCIONES.titulo,
           ruta: '/libro-de-compras/retenciones',
