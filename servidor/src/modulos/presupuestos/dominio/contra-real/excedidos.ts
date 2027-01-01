@@ -22,8 +22,10 @@ function porRubro(datos: DatosDelReporte, { lineas }: OrdenPorComprobar): Map<st
   const montos = new Map<string, number>();
   for (const linea of lineas) {
     const pedido = { ...linea, centavos: linea.sinIvaCentavos, mes: '', sinMarcas: linea.medida === 'gasto' };
-    const rubro = datos.fuentes[linea.medida] ? reparto.rubroDelPedido(pedido, linea.medida) : undefined;
-    if (rubro) montos.set(rubro.id, (montos.get(rubro.id) ?? 0) + linea.sinIvaCentavos);
+    for (const medida of reparto.medidasDelPedido(pedido)) {
+      const rubro = reparto.rubroDelPedido(pedido, medida);
+      if (rubro) montos.set(rubro.id, (montos.get(rubro.id) ?? 0) + linea.sinIvaCentavos);
+    }
   }
   return montos;
 }

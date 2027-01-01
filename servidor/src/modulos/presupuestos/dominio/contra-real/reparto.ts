@@ -136,13 +136,16 @@ export class Reparto {
     return (porCuenta ? this.rubroDeCuenta(cuentaId) : undefined) ?? this.rubroDeConcepto(conceptoId, medida);
   }
 
+  /** Las secciones donde cuenta algo pedido; sin Inventarios puede ser gasto, compra o las dos. */
+  medidasDelPedido(movimiento: MovimientoDePedido): MedidaDelLibro[] {
+    return this.medidasDelMovimiento(movimiento).filter((medida) => this.datos.fuentes[medida]);
+  }
+
   /** Lo pedido solo cuenta en los meses del presupuesto y donde hay con qué compararlo. */
   pedidos(meses: Meses): this {
     for (const movimiento of this.datos.pedido?.movimientos ?? []) {
       if (!meses.lista.includes(movimiento.mes)) continue;
-      for (const medida of this.medidasDelMovimiento(movimiento)) {
-        if (this.datos.fuentes[medida]) this.asentarPedido(movimiento, medida);
-      }
+      for (const medida of this.medidasDelPedido(movimiento)) this.asentarPedido(movimiento, medida);
     }
     return this;
   }

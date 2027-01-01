@@ -17,12 +17,18 @@ export function lineaConRecibido(
   facturado: Facturado = SIN_FACTURAR,
 ): LineaDeOrdenDto {
   const efecto = efectoDeLasNotas(recibido, facturado);
-  const recibida = deDiezmilesimas(efecto.recibidaDeLaOrden);
   const cerradaDeHecho = deDiezmilesimas(aDiezmilesimas(linea.cantidadCerrada) + efecto.noEsperada);
-  const pendiente = pendienteDe({ cantidad: linea.cantidad, cantidadCerrada: cerradaDeHecho, recibida });
+  // Sin lo que regresó: lo que no se repone ya va en lo no esperado y se restaría dos veces.
+  const pendiente = pendienteDe({
+    cantidad: linea.cantidad,
+    cantidadCerrada: cerradaDeHecho,
+    recibida: deDiezmilesimas(efecto.recibida),
+  });
   return {
     ...mapeadorDeLinea.aDto(linea, unidadNombre),
-    ...{ recibida, facturada: deDiezmilesimas(efecto.facturada), pendiente: deDiezmilesimas(pendiente) },
+    recibida: deDiezmilesimas(efecto.recibidaDeLaOrden),
+    facturada: deDiezmilesimas(efecto.facturada),
+    pendiente: deDiezmilesimas(pendiente),
   };
 }
 

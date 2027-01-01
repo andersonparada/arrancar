@@ -44,6 +44,14 @@ describe('lo que de una línea sigue como pedido', () => {
     expect(pendiente({ facturada: 100, devueltaSinReposicion: 100 })).toBe(1900);
   });
 
+  it('con entrega parcial, lo devuelto sin reposición se resta una sola vez', () => {
+    const parcial = { porRecibos: 1200, facturada: 1200, ligadaEnBodega: 1200 };
+    expect(pendiente({ ...parcial, devueltaSinReposicion: 100 })).toBe(800);
+    expect(pendiente({ ...parcial, devueltaConReposicion: 100 })).toBe(900);
+    expect(pendiente({ ...parcial, porRecibos: 1980, devueltaSinReposicion: 100 })).toBe(20);
+    expect(pendiente({ ...parcial, devueltaSinReposicion: 100, cerrada: 800 })).toBe(0);
+  });
+
   it('lo que llega después de ligar la factura no se cuenta además como entrega sin factura', () => {
     const parte = (cambios: Parameters<typeof linea>[0]) => pendienteDelPedido(linea(cambios)).yaFacturadoDeLaEntrega;
     expect(parte({ porRecibos: 1200, facturada: 1200 })).toBe(1);

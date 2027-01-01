@@ -1,7 +1,8 @@
 /**
  * Lo que de una línea de orden todavía es «pedido» para Presupuestos (§9 del diseño). En bodega es
  * pedida − max(facturada, recibida) − cerrada; en lo demás, pedida − facturada − cerrada: la conformidad no la baja,
- * porque el gasto aún no está en lo real. Las cantidades van en diezmilésimas de la unidad pedida.
+ * porque el gasto aún no está en lo real. Lo recibido va sin lo que regresó: lo que no se repone ya se resta como no
+ * esperado. Las cantidades van en diezmilésimas de la unidad pedida.
  */
 import { efectoDeLasNotas, SIN_FACTURAR } from './cotejo.js';
 
@@ -50,7 +51,7 @@ export function pendienteDelPedido(linea: CantidadesDeLaLinea): PendienteDeLaLin
     devueltaSinReposicion: linea.devueltaSinReposicion,
   };
   const efecto = efectoDeLasNotas(linea.porRecibos + linea.directa, facturado);
-  const conValor = noNegativo(efecto.recibidaDeLaOrden - linea.sinPrecio);
+  const conValor = noNegativo(efecto.recibida - linea.sinPrecio);
   const cubierta = linea.entraABodega ? mayor(efecto.facturada, conValor) : efecto.facturada;
   return {
     pendiente: noNegativo(linea.pedida - linea.cerrada - efecto.noEsperada - cubierta),
