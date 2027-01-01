@@ -4,7 +4,8 @@ import type { ContextoDeCalculo } from './contexto.js';
 import { comisionesPropias, cuentaDelAsuetoDeComision } from './cuenta-del-asueto-de-comision.js';
 import { completaElMinimoDeComision, minimoDeUnDiaDeComision } from './minimo-de-comision.js';
 import { diasDeLosTramos } from './dias.js';
-import { cubre } from './periodo-ganado.js';
+import { cubre, yaSePuedePagar } from './periodo-ganado.js';
+import { avisosDeSemanaAnterior } from './semana-anterior-al-asueto.js';
 import { pagaSextaParte } from './sexta-parte-de-comision.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
 
@@ -23,8 +24,10 @@ function asuetoSinPagar(contexto: ContextoDeCalculo, comisiones: readonly LineaC
   const ganados = comisionesPropias(contexto, comisiones);
   const hayAsueto =
     asuetos.some(({ fecha }) => estaEnElRango(fecha, periodo)) ||
-    (historiaDeComisiones?.asuetos ?? asuetos).some(({ fecha }) =>
-      ganados.some((comision) => cubre(comision.periodo, fecha, trabajador.inicioDeLaRelacion)),
+    (historiaDeComisiones?.asuetos ?? asuetos).some(
+      ({ fecha }) =>
+        yaSePuedePagar(fecha, periodo, historiaDeComisiones?.periodosAprobados) &&
+        ganados.some((comision) => cubre(comision.periodo, fecha, trabajador.inicioDeLaRelacion)),
     );
   return hayAsueto ? [aviso('comision_sin_asueto')] : [];
 }
@@ -46,6 +49,7 @@ export function avisosDeComision(contexto: ContextoDeCalculo, lineas: readonly L
     ...(sinDescanso ? [aviso('comision_sin_descanso')] : []),
     ...asuetoSinPagar(contexto, comisiones),
     ...cuentaDelAsuetoDeComision(contexto, comisionesPropias(contexto, lineas)).avisos,
+    ...avisosDeSemanaAnterior(contexto, comisionesPropias(contexto, lineas)),
     ...(comisiones.length > 0 ? [aviso('comision_cambia_isr')] : []),
     ...sinCifraDelMinimo(contexto),
   ];

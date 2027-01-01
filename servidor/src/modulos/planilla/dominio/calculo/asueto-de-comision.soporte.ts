@@ -41,6 +41,8 @@ interface Caso {
   asuetosPagados?: Map<string, number>;
   complementaria?: boolean;
   encendido?: boolean;
+  /** Los períodos que una ordinaria ya aprobó. */
+  aprobados?: Periodo[];
 }
 
 /** La historia de 2027: la misma condición todo el año y el asueto del 30 de junio si no se dice otro. */
@@ -53,6 +55,7 @@ function historiaDelCaso(caso: Caso, condicion: CondicionDeCalculo): HistoriaDeC
     condiciones: [{ ...todoElAnio, pagada: false, fechaAncla: null }],
     comisiones: caso.comisiones ?? [],
     asuetosPagados: caso.asuetosPagados ?? new Map(),
+    periodosAprobados: caso.aprobados ?? [],
   };
 }
 

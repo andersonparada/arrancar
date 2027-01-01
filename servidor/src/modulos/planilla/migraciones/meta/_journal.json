@@ -1660,6 +1660,13 @@
       "when": 1798762260089,
       "tag": "0236_plcomd_comisiones_pagadas",
       "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1798767119585,
+      "tag": "0237_plcomd_cambios_de_comisiones",
+      "breakpoints": true
     }
   ]
 }

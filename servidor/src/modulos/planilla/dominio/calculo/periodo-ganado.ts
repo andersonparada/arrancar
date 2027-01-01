@@ -26,7 +26,17 @@ export interface HistoriaDeComisiones {
   comisiones: readonly ComisionPagada[];
   /** El asueto de comisión ya pagado (centavos), por la fecha del asueto. */
   asuetosPagados: ReadonlyMap<string, number>;
+  /** Los períodos de la persona que una planilla ordinaria ya aprobó: sus asuetos no los va a calcular nadie más. */
+  periodosAprobados?: readonly Periodo[];
 }
+
+/** Hasta qué día se cuenta: el fin de la planilla o, si ya se aprobó algo posterior, el de eso. */
+export const corteDe = (planilla: Periodo, aprobados: readonly Periodo[] = []): string =>
+  [planilla.hasta, ...aprobados.map(({ hasta }) => hasta)].sort().at(-1)!;
+
+/** ¿La planilla puede pagar el asueto de esa fecha? Los de su período y los posteriores ya aprobados. */
+export const yaSePuedePagar = (fecha: string, planilla: Periodo, aprobados: readonly Periodo[] = []): boolean =>
+  fecha <= planilla.hasta || aprobados.some((periodo) => estaEnElRango(fecha, periodo));
 
 /** De la anotación de la comisión, lo que dice cuándo se ganó. */
 export type CuandoSeGano = Pick<NovedadDeCalculo, 'ganadaDesde' | 'ganadaHasta' | 'ganadaEn'>;

@@ -1,3 +1,4 @@
+import type { AsuetoEnRecibo } from '../../dominio/asuetos-de-comision-por-recalcular.js';
 import type { HistoriaDeComisiones } from '../../dominio/calculo/periodo-ganado.js';
 import type { Periodo } from '../../dominio/periodos-de-planilla.js';
 
@@ -11,11 +12,16 @@ export interface PedidoDeComisionesGuardadas {
   rango: Periodo;
 }
 
+export interface ComisionesCambiadas {
+  trabajadorId: string;
+  /** Una de esas pagó el asueto de un día que esta planilla también paga. */
+  mismoAsueto: boolean;
+}
+
 export interface LectorDeComisionesGuardadas {
   de(pedido: PedidoDeComisionesGuardadas): Promise<Map<string, ComisionesGuardadas>>;
-  /**
-   * De quienes tienen en la planilla el asueto de comisión de un día que otra aprobó después de calcularla: pagarlo
-   * ahora sería pagarlo dos veces.
-   */
-  conAsuetoPagadoDespues(planillaId: string, calculadaEn: Date): Promise<string[]>;
+  /** De la planilla, quienes ganan comisión y tienen otra aprobada o anulada desde que se calculó. */
+  conComisionesCambiadas(planillaId: string, calculadaEn: Date): Promise<ComisionesCambiadas[]>;
+  /** El asueto de comisión que los recibos de la planilla traen. */
+  asuetosDeLaPlanilla(planillaId: string): Promise<AsuetoEnRecibo[]>;
 }

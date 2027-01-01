@@ -9,9 +9,11 @@ import type { AsuetoDeCalculo } from './entrada.js';
 import { aEntero, aTexto, entre, fraccion, por, type Fraccion } from './fraccion.js';
 import { asuetoEnSuspension } from './incapacidad.js';
 import {
+  corteDe,
   cubre,
   esSemanal,
   periodoDeLaComision,
+  yaSePuedePagar,
   type ComisionGanada,
   type HistoriaDeComisiones,
 } from './periodo-ganado.js';
@@ -79,11 +81,18 @@ interface Datos {
 const cubren = (comisiones: readonly ComisionGanada[], fecha: string, { ganado }: Datos): ComisionGanada[] =>
   comisiones.filter(({ periodo }) => cubre(periodo, fecha, ganado.entrada.trabajador.inicioDeLaRelacion));
 
+/** Dentro de la relación y de lo que esta planilla puede pagar. */
+function alAlcance(fecha: string, { entrada }: ContextoDeCalculo): boolean {
+  const { periodo, trabajador, historiaDeComisiones } = entrada;
+  const { inicioDeLaRelacion, finDeLaRelacion } = trabajador;
+  if (fecha < inicioDeLaRelacion || (finDeLaRelacion !== null && fecha > finDeLaRelacion)) return false;
+  return yaSePuedePagar(fecha, periodo, historiaDeComisiones?.periodosAprobados);
+}
+
 /** De un goce (lo paga su promedio) o de una suspensión sin pago no se debe nada aparte. */
-function seDebe({ fecha }: AsuetoDeCalculo, { ganado }: Datos): boolean {
-  const { periodo, trabajador, novedades } = ganado.entrada;
-  const dentro = fecha >= trabajador.inicioDeLaRelacion && fecha <= periodo.hasta;
-  if (!dentro || (trabajador.finDeLaRelacion !== null && fecha > trabajador.finDeLaRelacion)) return false;
+export function seDebe({ fecha }: AsuetoDeCalculo, ganado: ContextoDeCalculo): boolean {
+  const { novedades } = ganado.entrada;
+  if (!alAlcance(fecha, ganado)) return false;
   const deGoce = novedades.some(
     (n) => n.motivoDeAusencia === 'vacaciones' && diasDesde(n.fecha, fecha) < Number(n.cantidad ?? 0),
   );
@@ -101,7 +110,7 @@ const diasDesde = (inicio: string, fecha: string): number =>
 function candidatos(datos: Datos): AsuetoDeCalculo[] {
   const { periodo } = datos.ganado.entrada;
   return datos.historia.asuetos.filter((asueto) => {
-    if (!seDebe(asueto, datos)) return false;
+    if (!seDebe(asueto, datos.ganado)) return false;
     if (cubren(datos.propias, asueto.fecha, datos).length > 0) return true;
     return estaEnElRango(asueto.fecha, periodo) && cubren(datos.pagadas, asueto.fecha, datos).length > 0;
   });
@@ -137,7 +146,9 @@ function debidoDelGrupo(grupo: GrupoGanado, asueto: AsuetoDeCalculo, datos: Dato
   if (sinDias) avisos.push(aviso('comision_asueto_sin_dias', `${periodo.desde}/${periodo.hasta}`));
   if (pocos) avisos.push(aviso('comision_asueto_pocos_dias', aTexto(pocos)));
   const debido = dias.num === 0n ? 0 : aEntero(entre(por(fraccion(monto), parteDelAsueto(asueto)), dias));
-  const abierto = debido > 0 && !esSemanal(periodo) && periodo.hasta > datos.ganado.entrada.periodo.hasta;
+  const { periodo: planilla, historiaDeComisiones } = datos.ganado.entrada;
+  const abierto =
+    debido > 0 && !esSemanal(periodo) && periodo.hasta > corteDe(planilla, historiaDeComisiones?.periodosAprobados);
   if (abierto) avisos.push(aviso('comision_asueto_mes_abierto', periodo.hasta.slice(0, 7)));
   return { debido, dias, monto, avisos };
 }

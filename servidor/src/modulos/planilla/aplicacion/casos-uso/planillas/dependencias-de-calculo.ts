@@ -68,8 +68,8 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
     'bloquearPersonas' | 'exigirAlDia' | 'exigirNadieLoResto' | 'avisosAlAnular' | 'topeDeLaPrestacion'
   >;
   prestacionesDeMas: Pick<PrestacionesDeMas, 'de'>;
-  /** Que el asueto de una comisión no se pague dos veces (PL-COM-d). */
-  comisionesGuardadas: Pick<LectorDeComisionesGuardadas, 'conAsuetoPagadoDespues'>;
+  /** Que el asueto de una comisión no se pague dos veces ni se quede sin pagar (PL-COM-d). */
+  comisionesGuardadas: Pick<LectorDeComisionesGuardadas, 'conComisionesCambiadas' | 'asuetosDeLaPlanilla'>;
   /** Las jornadas de cuadrilla que la planilla todavía no paga (PL-CU). */
   jornadas: JornadasAlAprobar;
   /** Lo que los días de cuadrilla todavía deben (PL-DIA). */

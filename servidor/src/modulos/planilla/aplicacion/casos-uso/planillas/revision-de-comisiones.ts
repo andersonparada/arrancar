@@ -1,3 +1,5 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { asuetosDelRecibo, conAsuetoDistinto } from '../../../dominio/asuetos-de-comision-por-recalcular.js';
 import {
   AsuetoDeComisionPorRecalcular,
   MotivoDeComisionRequerido,
@@ -5,6 +7,7 @@ import {
 } from '../../../dominio/errores-de-comision.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
+import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { SolicitudDeAprobacionDto } from '../../dto/recibo.dto.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
@@ -40,15 +43,51 @@ async function conAviso(
     .map(({ trabajadorId, nombreDelTrabajador }) => ({ trabajadorId, nombre: nombreDelTrabajador }));
 }
 
-/** @throws AsuetoDeComisionPorRecalcular */
-export async function exigirAsuetoDeComisionSinPagar(
-  { comisionesGuardadas, consultasDeRecibos }: Lectores & Pick<DependenciasDeCalculo, 'comisionesGuardadas'>,
-  { id, calculadaEn }: Readonly<PropiedadesDePlanilla>,
+type LectoresDelAsueto = Lectores & Pick<DependenciasDeCalculo, 'comisionesGuardadas' | 'calculador'>;
+
+/** Las planillas que calculan el asueto de la comisión. */
+const CON_ASUETO: ReadonlySet<string> = new Set(['ordinaria', 'complementaria', 'finiquito']);
+
+interface PorRevisar {
+  planilla: Readonly<PropiedadesDePlanilla>;
+  vista: VistaDeMontos;
+}
+
+/** De quienes tuvieron cambios, a los que la cuenta de hoy les da otro asueto que el de su recibo. */
+async function conOtroAsueto(
+  { comisionesGuardadas, calculador }: LectoresDelAsueto,
+  operador: Operador,
+  { planilla, vista }: PorRevisar,
+): Promise<string[]> {
+  const { id, calculadaEn } = planilla;
+  const cambios = await comisionesGuardadas.conComisionesCambiadas(id.valor, calculadaEn!);
+  const repetidos = cambios.filter(({ mismoAsueto }) => mismoAsueto).map(({ trabajadorId }) => trabajadorId);
+  if (cambios.length === repetidos.length) return repetidos;
+  const { recibos } = await calculador.calcular(operador, planilla, { verEmbargos: vista.verEmbargos === true });
+  const distintos = conAsuetoDistinto(
+    await comisionesGuardadas.asuetosDeLaPlanilla(id.valor),
+    recibos.flatMap(({ persona, recibo }) => asuetosDelRecibo(persona.trabajadorId, recibo.lineas)),
+  );
+  const cambiados = new Set(cambios.map(({ trabajadorId }) => trabajadorId));
+  return [...repetidos, ...distintos.filter((trabajadorId) => cambiados.has(trabajadorId))];
+}
+
+/**
+ * Si después de calcular se aprobó o anuló otra planilla de quienes ganan comisión, vuelve a hacer la cuenta: lo que
+ * cambia el asueto obliga a recalcular, porque se pagaría dos veces o se quedaría sin pagar (PL-COM-d).
+ * @throws AsuetoDeComisionPorRecalcular
+ */
+export async function exigirAsuetoDeComisionAlDia(
+  lectores: LectoresDelAsueto,
+  operador: Operador,
+  porRevisar: PorRevisar,
 ): Promise<void> {
-  const repetidos = new Set(await comisionesGuardadas.conAsuetoPagadoDespues(id.valor, calculadaEn!));
-  if (repetidos.size === 0) return;
-  const recibos = await consultasDeRecibos.listar(id.valor);
-  const nombres = recibos.filter(({ trabajadorId }) => repetidos.has(trabajadorId));
+  const { id, tipo } = porRevisar.planilla;
+  if (!CON_ASUETO.has(tipo)) return;
+  const porRecalcular = new Set(await conOtroAsueto(lectores, operador, porRevisar));
+  if (porRecalcular.size === 0) return;
+  const guardados = await lectores.consultasDeRecibos.listar(id.valor);
+  const nombres = guardados.filter(({ trabajadorId }) => porRecalcular.has(trabajadorId));
   throw new AsuetoDeComisionPorRecalcular(nombres.map(({ nombreDelTrabajador }) => nombreDelTrabajador));
 }
 

@@ -24,13 +24,13 @@ export class SinPromedioDeComision extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Otra planilla aprobó el asueto de la comisión después de calcular esta: se pagaría dos veces (PL-COM-d). */
+/** Otra planilla cambió el asueto de la comisión después de calcular esta (PL-COM-d). */
 export class AsuetoDeComisionPorRecalcular extends ReglaDeNegocioInfringida {
   readonly codigo = 'asueto_de_comision_por_recalcular';
 
   constructor(nombres: readonly string[]) {
     super(
-      `Otra planilla ya pagó el asueto de la comisión de ${nombres.join(' y ')} después de calcular esta: vuelva a calcularla.`,
+      `Después de calcular esta planilla se aprobó o anuló otra que cambia el asueto de la comisión de ${nombres.join(' y ')}: vuelva a calcularla.`,
     );
   }
 }

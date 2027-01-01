@@ -1,9 +1,9 @@
 import { sql, type SQL } from 'drizzle-orm';
-import type { AvisoDeContingencia } from '../../dominio/contingencia-laboral.js';
 import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
 import type { OpcionesDeContingencia } from '../../aplicacion/puertos/puertos-de-reportes.js';
 import type { ReciboSinCotizar } from '../../aplicacion/reportes/contingencia/hechos-de-contingencia.js';
-import { TEXTOS_DE_CONTINGENCIA } from '../../aplicacion/reportes/contingencia/textos-de-contingencia.js';
+import { comisionesSinPagarAparte } from './contingencia-de-comisiones.sql.js';
+import { textoDeContingencia as texto } from './texto-de-contingencia.sql.js';
 import {
   PLANILLA_CERRADA,
   RECIBOS_Y_PLANILLAS,
@@ -14,9 +14,6 @@ import {
 } from './reportes.sql.js';
 
 const NULO_DE_PERSONA = sql`null::uuid`;
-
-/** El texto de un aviso como parámetro de texto (así la unión de consultas no duda de su tipo). */
-const texto = (aviso: AvisoDeContingencia): SQL => sql`${TEXTOS_DE_CONTINGENCIA[aviso]}::text`;
 
 /** Una tasa del IGSS (o del INTECAP) vigente al fin del período de cada recibo, en porcentaje y como texto. */
 const tasaDe = (clave: string): SQL =>
@@ -117,26 +114,6 @@ function avisosDeRecibos(filtro: FiltroDeReporte): SQL {
     where a.codigo in ('periodo_anterior_sin_historial', 'saldo_de_deuda_sin_cubrir', 'prestaciones_fuera_de_este_documento')
       and ${recibosVigentesEn('r.periodo_hasta', filtro)}
     group by a.codigo, t.id, te.nombre_mostrar`;
-}
-
-/**
- * Las comisiones que los recibos marcaron sin descanso (con su sexta parte como monto) o sin asueto (sin monto). El
- * monto sale de las líneas del recibo.
- */
-function comisionesSinPagarAparte(filtro: FiltroDeReporte): SQL {
-  // Sin días anotados tampoco se pagó el asueto: es la misma contingencia.
-  const codigo = sql.raw(`case a.codigo when 'comision_asueto_sin_dias' then 'comision_sin_asueto' else a.codigo end`);
-  return sql`select ${codigo}, t.id, te.nombre_mostrar, min(r.periodo_desde)::text,
-      case a.codigo when 'comision_sin_descanso' then ${texto('comision_sin_descanso')}
-        else ${texto('comision_sin_asueto')} end,
-      sum(case when a.codigo = 'comision_sin_descanso' then (select round(sum(l.monto) / 6, 2)
-        from planilla.lineas_de_recibo l where l.recibo_id = r.id and l.naturaleza = 'comision'
-          and l.origen <> 'sistema') end)
-    from ${RECIBOS_Y_PLANILLAS} ${TRABAJADOR_Y_TERCERO}
-    cross join lateral jsonb_to_recordset(r.avisos) as a(codigo text)
-    where a.codigo in ('comision_sin_descanso', 'comision_sin_asueto', 'comision_asueto_sin_dias')
-      and ${recibosVigentesEn('r.periodo_hasta', filtro)}
-    group by 1, 5, t.id, te.nombre_mostrar`;
 }
 
 /**

@@ -28,7 +28,7 @@ import { exigirPrestacionCerrada } from './ajuste-de-prestacion.js';
 import { exigirDiasAlDia } from './dias-al-aprobar.js';
 import { exigirSinDiasComunes } from './dias-comunes-al-aprobar.js';
 import { exigirJornadasRepartidas } from './jornadas-al-aprobar.js';
-import { exigirAsuetoDeComisionSinPagar } from './revision-de-comisiones.js';
+import { exigirAsuetoDeComisionAlDia } from './revision-de-comisiones.js';
 import { exigirLaRevision } from './revision-al-aprobar.js';
 import { exigirDevolucionesMedidas, exigirReintegrosConFecha } from './retenciones-al-aprobar.js';
 
@@ -112,10 +112,10 @@ export class AprobarPlanilla {
     await this.dependencias.asuetos.exigirAlDia(planilla.instantanea());
     await exigirPrestacionCerrada(this.dependencias, operador, planilla.instantanea());
     await this.dependencias.loPagado.bloquearPersonas(planilla.id.valor);
-    await exigirAsuetoDeComisionSinPagar(this.dependencias, planilla.instantanea());
     await exigirOriginalVigente(this.dependencias.planillas, planilla.instantanea());
     await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea());
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
+    await exigirAsuetoDeComisionAlDia(this.dependencias, operador, { planilla: planilla.instantanea(), vista });
     await this.dependencias.loPagado.exigirAlDia(operador, planillaParaLeerDe(planilla.instantanea()));
     // Antes que el cambio de descuentos: registrar un reintegro también los cambia y este mensaje dice qué hacer.
     await this.exigirSinReintegrosPorPagar(planilla.instantanea());

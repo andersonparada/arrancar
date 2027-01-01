@@ -17,6 +17,11 @@ export const TEXTOS_DE_AVISOS_DE_COMISION: Record<string, TextoDeAviso> = {
       'Hay un asueto en este período y no se calculó aparte la parte de la comisión que le toca. Consúltelo con su contador y, si corresponde, anótela como un monto o encienda su pago en la configuración de Planilla y vuelva a calcular.',
     gravedad: 'revisar',
   },
+  comision_asueto_semana_anterior: {
+    texto:
+      'No hay comisión aprobada de la semana anterior a un asueto: apruebe antes esa planilla o confirme que no hubo.',
+    gravedad: 'revisar',
+  },
   comision_asueto_sin_dias: {
     texto:
       'No hay días anotados del tiempo en que se ganó la comisión. Escriba cuántos trabajó para pagar el asueto de la comisión.',
@@ -93,6 +98,8 @@ export const TEXTOS_DE_AVISOS_DE_COMISION: Record<string, TextoDeAviso> = {
 
 /** Los que dicen con el detalle del aviso de qué días, cuántos o cuáles se trata. */
 const CON_DETALLE: Record<string, (detalle: string) => string> = {
+  comision_asueto_semana_anterior: (fecha) =>
+    `No hay comisión aprobada de la semana anterior al asueto del ${formatearFecha(fecha)}: apruebe antes esa planilla o confirme que no hubo.`,
   comision_asueto_sin_dias: (detalle) => {
     const [desde, hasta] = detalle.split('/').map(formatearFecha);
     return `No hay días anotados del ${desde} al ${hasta}. Escriba cuántos trabajó para pagar el asueto de la comisión.`;

@@ -2,10 +2,12 @@ import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
+  ComisionesCambiadas,
   ComisionesGuardadas,
   LectorDeComisionesGuardadas,
   PedidoDeComisionesGuardadas,
 } from '../../aplicacion/puertos/puertos-de-comisiones.js';
+import type { AsuetoEnRecibo } from '../../dominio/asuetos-de-comision-por-recalcular.js';
 import { ASUETO_DE_COMISION } from '../../dominio/calculo/comision.js';
 import { mesDe, periodoDeLaComision, type ComisionPagada } from '../../dominio/calculo/periodo-ganado.js';
 import type { DetalleDeComision } from '../../dominio/comision-de-novedad.js';
@@ -29,7 +31,6 @@ interface FilaPagada extends Record<string, unknown> {
   periodo_hasta: string;
   detalle: DetalleDeComision | null;
   sin_asueto: boolean;
-  despues: boolean;
 }
 
 const listaDeIds = (ids: readonly string[]) =>
@@ -42,15 +43,18 @@ const listaDeIds = (ids: readonly string[]) =>
  * Las comisiones y sus asuetos de los recibos aprobados o pagados de las otras planillas, de cualquier grupo y tipo; la
  * función de la base los da sin limitar por alcance, como lo demás que ya se pagó.
  */
-async function pagadas(
-  { planillaId, trabajadorIds }: Omit<PedidoDeComisionesGuardadas, 'rango'>,
-  { desde, calculadaEn }: { desde: string; calculadaEn: Date | null },
-): Promise<FilaPagada[]> {
+async function pagadas({ planillaId, trabajadorIds, rango }: PedidoDeComisionesGuardadas): Promise<FilaPagada[]> {
   const consulta = sql`select trabajador_id, es_asueto, fecha::text, monto, periodo_desde::text, periodo_hasta::text,
-      detalle, sin_asueto, coalesce(aprobada_en > ${calculadaEn?.toISOString() ?? null}::timestamptz, false) as despues
+      detalle, sin_asueto
     from planilla.comisiones_y_asuetos_pagados(
-      ${planillaId}::uuid, array[${listaDeIds(trabajadorIds)}]::uuid[], ${desde}::date)`;
+      ${planillaId}::uuid, array[${listaDeIds(trabajadorIds)}]::uuid[], ${rango.desde}::date)`;
   return (await transaccionEnCurso().execute<FilaPagada>(consulta)).rows;
+}
+
+async function aprobadosDe({ planillaId, trabajadorIds, rango }: PedidoDeComisionesGuardadas) {
+  const consulta = sql`select trabajador_id, desde::text, hasta::text from planilla.periodos_ordinarios_aprobados(
+    ${planillaId}::uuid, array[${listaDeIds(trabajadorIds)}]::uuid[], ${rango.desde}::date)`;
+  return (await transaccionEnCurso().execute<{ trabajador_id: string; desde: string; hasta: string }>(consulta)).rows;
 }
 
 /** Los días en que se ganó; la de un finiquito sin detalle (un solo día) cuenta por su mes. */
@@ -86,12 +90,18 @@ async function condicionesDe({ planillaId, trabajadorIds, rango }: PedidoDeComis
 }
 
 type Acumulado = {
-  [campo in keyof ComisionesGuardadas]: ComisionesGuardadas[campo] extends readonly (infer T)[]
+  [campo in keyof Required<ComisionesGuardadas>]: Required<ComisionesGuardadas>[campo] extends readonly (infer T)[]
     ? T[]
     : Map<string, number>;
 };
 
-const vacio = (): Acumulado => ({ novedades: [], condiciones: [], comisiones: [], asuetosPagados: new Map() });
+const vacio = (): Acumulado => ({
+  novedades: [],
+  condiciones: [],
+  comisiones: [],
+  asuetosPagados: new Map(),
+  periodosAprobados: [],
+});
 
 function anotarPagada(suyo: Acumulado, fila: FilaPagada): void {
   if (!fila.es_asueto) {
@@ -102,7 +112,7 @@ function anotarPagada(suyo: Acumulado, fila: FilaPagada): void {
   suyo.asuetosPagados.set(fecha, (suyo.asuetosPagados.get(fecha) ?? 0) + aCentavos(fila.monto));
 }
 
-/** Sus novedades y sus condiciones en el rango. */
+/** Sus novedades y sus condiciones en el rango, y lo que ya se aprobó. */
 async function anotarLoVigente(resultado: Map<string, Acumulado>, pedido: PedidoDeComisionesGuardadas): Promise<void> {
   for (const fila of await novedadesDe(pedido.trabajadorIds, pedido.rango)) {
     resultado.get(fila.trabajadorId)?.novedades.push(paraElMotor(fila, new Map()));
@@ -110,38 +120,42 @@ async function anotarLoVigente(resultado: Map<string, Acumulado>, pedido: Pedido
   for (const fila of await condicionesDe(pedido)) {
     resultado.get(fila.trabajador_id ?? '')?.condiciones.push(condicionDeLaFila(fila));
   }
+  for (const { trabajador_id, desde, hasta } of await aprobadosDe(pedido)) {
+    resultado.get(trabajador_id)?.periodosAprobados.push({ desde, hasta });
+  }
 }
 
 export class LectorDeComisionesGuardadasDrizzle implements LectorDeComisionesGuardadas {
   async de(pedido: PedidoDeComisionesGuardadas): Promise<Map<string, ComisionesGuardadas>> {
-    const { trabajadorIds, rango } = pedido;
+    const { trabajadorIds } = pedido;
     const resultado = new Map(trabajadorIds.map((id) => [id, vacio()]));
     if (trabajadorIds.length === 0) return resultado;
     await anotarLoVigente(resultado, pedido);
-    for (const fila of await pagadas(pedido, { desde: rango.desde, calculadaEn: null })) {
+    for (const fila of await pagadas(pedido)) {
       const suyo = resultado.get(fila.trabajador_id);
       if (suyo) anotarPagada(suyo, fila);
     }
     return resultado;
   }
 
-  async conAsuetoPagadoDespues(planillaId: string, calculadaEn: Date): Promise<string[]> {
-    const propios = await transaccionEnCurso()
-      .select({ trabajadorId: recibos.trabajadorId, fecha: lineasDeRecibo.fechaDelAsueto })
+  async conComisionesCambiadas(planillaId: string, calculadaEn: Date): Promise<ComisionesCambiadas[]> {
+    const consulta = sql`select trabajador_id, mismo_asueto
+      from planilla.con_comisiones_cambiadas(${planillaId}::uuid, ${calculadaEn.toISOString()}::timestamptz)`;
+    const filas = await transaccionEnCurso().execute<{ trabajador_id: string; mismo_asueto: boolean }>(consulta);
+    return filas.rows.map((fila) => ({ trabajadorId: fila.trabajador_id, mismoAsueto: fila.mismo_asueto }));
+  }
+
+  async asuetosDeLaPlanilla(planillaId: string): Promise<AsuetoEnRecibo[]> {
+    const filas = await transaccionEnCurso()
+      .select({
+        trabajadorId: recibos.trabajadorId,
+        fecha: lineasDeRecibo.fechaDelAsueto,
+        monto: lineasDeRecibo.monto,
+      })
       .from(lineasDeRecibo)
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
       .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
       .where(and(eq(recibos.planillaId, planillaId), eq(conceptos.claveDeSistema, ASUETO_DE_COMISION)));
-    if (propios.length === 0) return [];
-    const trabajadorIds = [...new Set(propios.map(({ trabajadorId }) => trabajadorId))];
-    const desde = propios.map(({ fecha }) => fecha!).sort()[0]!;
-    const despues = await pagadas({ planillaId, trabajadorIds }, { desde, calculadaEn });
-    const repetidos = despues.filter(
-      (fila) =>
-        fila.es_asueto &&
-        fila.despues &&
-        propios.some((propio) => propio.trabajadorId === fila.trabajador_id && propio.fecha === fila.fecha),
-    );
-    return [...new Set(repetidos.map(({ trabajador_id }) => trabajador_id))];
+    return filas.map(({ trabajadorId, fecha, monto }) => ({ trabajadorId, fecha: fecha!, monto: aCentavos(monto) }));
   }
 }

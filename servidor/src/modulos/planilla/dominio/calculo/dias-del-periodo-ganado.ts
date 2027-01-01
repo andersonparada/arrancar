@@ -5,6 +5,7 @@ import { sumarDias, type Periodo } from '../periodos-de-planilla.js';
 import { condicionDeLaFecha, esDescanso, type CondicionQueAcredita } from './condicion-de-la-fecha.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import { estaDeGoce } from './dias-de-goce.js';
+import { corteDe } from './periodo-ganado.js';
 import { diasPorFecha } from './dias-por-fecha.js';
 import { numeroDeTexto } from './dinero.js';
 import type { NovedadDeCalculo } from './entrada.js';
@@ -46,11 +47,12 @@ export function conAsuetoDeComision(fecha: string, contexto: ContextoDeCalculo):
 
 /** Los días del período dentro de la relación, hasta el corte, con asueto de comisión y fuera de un goce. */
 function fechasDel({ desde, hasta }: Periodo, contexto: ContextoDeCalculo): string[] {
-  const { trabajador, periodo, tramos, condicionesDeOtrasFechas } = contexto.entrada;
+  const { trabajador, periodo, tramos, condicionesDeOtrasFechas, historiaDeComisiones } = contexto.entrada;
   // Sin una condición que rigiera ese día no se sabe si trabajaba.
   const conCondicion = (fecha: string) =>
     [...tramos, ...condicionesDeOtrasFechas].some((rango) => estaEnElRango(fecha, rango));
-  const fin = [hasta, periodo.hasta, trabajador.finDeLaRelacion ?? hasta].sort()[0]!;
+  const corte = corteDe(periodo, historiaDeComisiones?.periodosAprobados);
+  const fin = [hasta, corte, trabajador.finDeLaRelacion ?? hasta].sort()[0]!;
   const fechas: string[] = [];
   const inicio = desde > trabajador.inicioDeLaRelacion ? desde : trabajador.inicioDeLaRelacion;
   for (let fecha = inicio; fecha <= fin; fecha = sumarDias(fecha, 1)) {

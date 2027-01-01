@@ -1,6 +1,7 @@
 import { unoPorUno } from '../../core/compartido/aplicacion/concurrencia.js';
 import { asuetosDeLaPersona, type AsuetoConcedido } from '../dominio/asuetos-por-fiesta-local.js';
 import {
+  esSemanal,
   periodoDeLaComision,
   type CuandoSeGano,
   type HistoriaDeComisiones,
@@ -30,16 +31,18 @@ export interface PersonaConComisiones {
 }
 
 /**
- * Desde qué día hay que leer para una planilla: el mes en que empieza, las semanas previas y lo más viejo en que se
- * ganó alguna de las comisiones que paga.
+ * Qué días hay que leer para una planilla: desde el mes en que empieza, las semanas previas y lo más viejo en que se
+ * ganó alguna de las comisiones que paga; hasta lo último que estas cubren (la de una semana, la siguiente).
  */
 export function rangoGanado(planilla: Periodo, anotadas: readonly CuandoSeGano[]): Periodo {
+  const ganadas = anotadas.map((anotada) => periodoDeLaComision(anotada, planilla));
   const desde = [
     primerDiaDelMes(planilla.desde),
     sumarDias(planilla.desde, -DIAS_PREVIOS),
-    ...anotadas.map((anotada) => periodoDeLaComision(anotada, planilla).desde),
+    ...ganadas.map((ganada) => ganada.desde),
   ].sort()[0]!;
-  return { desde, hasta: planilla.hasta };
+  const cubiertos = ganadas.map((ganada) => (esSemanal(ganada) ? sumarDias(ganada.hasta, 7) : ganada.hasta));
+  return { desde, hasta: [planilla.hasta, ...cubiertos].sort().at(-1)! };
 }
 
 interface Fuentes {

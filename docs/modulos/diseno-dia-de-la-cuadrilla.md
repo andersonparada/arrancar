@@ -3284,11 +3284,14 @@ Dictamen del abogado en `planes-2026-12-28/restos/PL-COM-d.md`. Las preguntas qu
 - La comisión guarda los días en que se ganó (`ganadaDesde`, `ganadaHasta`) y, si se declaran, `diasTrabajados`, en su detalle (sin columnas nuevas). «Anotar comisión» pregunta de qué días es: en una planilla de 28 días o más propone el mes; en semana o quincena obliga a escoger.
 - El asueto sale del período en que se ganó, lo pague la planilla que lo pague. La de una semana paga los asuetos de la siguiente y, solo si la persona no estaba la semana anterior, los de la propia. Se resta lo ya pagado por la fecha del asueto en recibos aprobados o pagados de cualquier grupo y tipo; lo pagado de más solo se avisa.
 - Divisor: calendario para solo comisión, sueldo y mixto con sueldo por mes, quincena o semana; los demás, los días anotados o los declarados (sin bajar de lo anotado ni pasar de lo posible). Los días de un goce salen del divisor y su asueto no se paga aparte.
-- Aprobar una planilla que lleva un asueto de comisión que otra aprobó después de calcularla se rechaza (`asueto_de_comision_por_recalcular`).
+- **El orden de las planillas no cambia lo que se paga (corrección de la revisión):**
+  - Una planilla puede pagar, además de los asuetos de su período, los posteriores que cubren sus comisiones cuando una ordinaria ya aprobó esa fecha (también en la complementaria).
+  - Al aprobar, si desde el cálculo se aprobó o anuló otra planilla de quienes ganan comisión, se repite la cuenta; si el asueto cambia, o esa otra pagó el de un mismo día, se rechaza (`asueto_de_comision_por_recalcular`).
+  - Si hay un asueto, la persona ya estaba la semana anterior y no hay comisión aprobada de esa semana, se avisa (`comision_asueto_semana_anterior`). Cuenta en la contingencia como `comision_sin_asueto` hasta que otra planilla pague ese asueto.
 - Avisos nuevos: sin días, pocos días (pide motivo al aprobar, en el mismo campo de las comisiones), pagado de más, mes sin terminar, posible anotación a mano y, en el finiquito, asuetos anteriores sin pagar. `comision_asueto_por_periodo` se quitó. «Sin días» también cuenta en la contingencia como `comision_sin_asueto`.
 - Finiquito: la misma cuenta, cortada en la fecha de fin; su asueto y su sexta parte entran en los promedios. El ejemplo del dictamen da Q96.00 + Q16.00, y aguinaldo +Q9.33, Bono 14 +Q9.33 y vacaciones +Q2.35.
 - El goce «con su sueldo» también se impide a quien tiene horas extra en la ventana y el promedio pasa de su sueldo.
-- Migración `0236_plcomd_comisiones_pagadas`: función `planilla.comisiones_y_asuetos_pagados`.
+- Migraciones `0236_plcomd_comisiones_pagadas` y `0237_plcomd_cambios_de_comisiones`: funciones `planilla.comisiones_y_asuetos_pagados`, `periodos_ordinarios_aprobados` y `con_comisiones_cambiadas`.
 
 **Pendiente**
 
