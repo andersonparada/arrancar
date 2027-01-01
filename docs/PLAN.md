@@ -9465,3 +9465,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   se ve el mes del impuesto responde con un texto genérico; reenviar un «sí» guardado dice que el documento ya está
   registrado. Guía y hoja de firma («Propuesta 9») corregidas por el contador. D1-i sigue pendiente. Detalle en
   `docs/modulos/planes-2026-12-28/restos/VCJ-9.md`.
+- 2027-01-01 — **Ventas D1-I-A, servidor de la factura del día y de «Registrar su factura».** El pequeño contribuyente
+  liga una factura a consumidor final con las ventas pequeñas del día (también fiadas, sin trasladar la deuda), la
+  registra con diferencia y motivo si no cuadra, y puede devolver una venta incluida sin cambiar el Libro. Una factura ya
+  hecha fuera se anota desde la venta (API). La partida de la que vuelve a ligar no queda antes de la reversa anterior.
+  Faltan las pantallas y la revisión. Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.

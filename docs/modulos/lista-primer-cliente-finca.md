@@ -576,8 +576,6 @@ El cierre pide un motivo, pero no bloquea: leer las diferencias antes de cerrar.
    - **Entregada después de la factura:** anule la venta y use «Venta con factura»; **no** va «Sin cartera».
    - **Factura registrada sin ligar:** si ya tiene cobros, quítelos primero. Si el mes sigue abierto y sin declarar, es
      mejor eliminarla que anularla (si no, anúlela por error al registrarlo); después regístrela contestando «Sí».
-   - **Volver a ligar en otro mes:** si anuló una factura ligada y ligó otra en un mes distinto, 2.1.30 puede salir
-     deudora en los meses intermedios: no la ajuste, se compensa en el mes de la anulación.
 
    Si el contador ya había pagado ese IVA desde 2.1.30, corrige con Debe 2.1.13 / Haber 2.1.30; si la venta es anterior
    al arranque de Contabilidad, comprueba que la apertura traiga ese IVA en 2.1.30. Si la finca está inscrita y vende
