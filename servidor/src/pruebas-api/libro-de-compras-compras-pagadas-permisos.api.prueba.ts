@@ -38,6 +38,7 @@ beforeAll(async () => {
     ['Ver', ['libro-de-compras.documentos.ver']],
     ['Crear', ['libro-de-compras.documentos.crear']],
     ['Corregir', ['libro-de-compras.pagos.corregir']],
+    ['Anular', ['libro-de-compras.documentos.anular']],
     ['Reporte', ['libro-de-compras.compras-pagadas.ver']],
     ['Exportar', ['libro-de-compras.compras-pagadas.exportar']],
   ] as const) {
@@ -79,8 +80,8 @@ async function comprarPagada() {
 }
 
 interface Ruta {
-  /** El único usuario que la puede usar. */
-  con: string;
+  /** Los únicos usuarios que la pueden usar. */
+  con: string | string[];
   metodo: 'get' | 'post';
   url: string;
   cuerpo?: object;
@@ -96,7 +97,7 @@ const RUTAS: Ruta[] = [
   { con: 'Corregir', metodo: 'post', url: `${PAGO}/corregir`, cuerpo: { datos: EFECTIVO, motivo: 'x' } },
   { con: 'Corregir', metodo: 'post', url: `${PAGO}/quitar`, cuerpo: { motivo: 'x' } },
   { con: 'Reporte', metodo: 'get', url: '/api/libro-de-compras/compras-pagadas' },
-  { con: 'Crear', metodo: 'get', url: '/api/libro-de-compras/opciones-de-pago' },
+  { con: ['Crear', 'Corregir', 'Anular'], metodo: 'get', url: '/api/libro-de-compras/opciones-de-pago' },
   { con: 'Exportar', metodo: 'get', url: '/api/libro-de-compras/compras-pagadas/exportar' },
 ];
 
@@ -106,7 +107,7 @@ describe('permisos de las rutas de compras ya pagadas', () => {
 
     for (const [nombres, cliente] of Object.entries(usuarios)) {
       const { estado } = await llamar(cliente);
-      if (nombres === con) expect(estado, nombres).not.toBe(403);
+      if ([con].flat().includes(nombres)) expect(estado, nombres).not.toBe(403);
       else expect(estado, nombres).toBe(403);
     }
     expect((await llamar(entorno.nuevoCliente())).estado).toBe(401);

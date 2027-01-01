@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { OpcionesDelPago } from '../../composables/pagos/usar-opciones-de-pago';
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -11,14 +12,14 @@ import {
   tituloDeLaVentana,
   type VentanaDePago,
 } from '../../composables/pagos/ventana-de-pago';
-import type { OpcionesDePago, PagosDeUnDocumento } from '../../servicios/pagos.api';
+import type { PagosDeUnDocumento } from '../../servicios/pagos.api';
 import CamposDelPago from './CamposDelPago.vue';
 
 /** «Ya se pagó», «Aclarar», «Corregir», «Quitar» y «Ya me lo devolvió». */
 const props = defineProps<{
   pagos: PagosDeUnDocumento;
   factura?: DatosDeLaFactura;
-  opciones: OpcionesDePago;
+  opciones: OpcionesDelPago;
   errores: Record<string, string>;
   pendientes: string[];
   enviando: boolean;

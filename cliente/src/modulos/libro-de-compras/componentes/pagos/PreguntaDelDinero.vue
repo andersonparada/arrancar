@@ -1,12 +1,12 @@
 <script setup lang="ts">
+import type { OpcionesDelPago } from '../../composables/pagos/usar-opciones-de-pago';
 import type { EdicionDelDinero } from '../../composables/pagos/edicion-de-pago';
-import type { OpcionesDePago } from '../../servicios/pagos.api';
 import { TEXTOS_DEL_PAGO as textos } from '../../textos-de-compras-pagadas';
 import CamposDelPago from './CamposDelPago.vue';
 import OpcionesDeRadio from './OpcionesDeRadio.vue';
 
 /** «¿Qué pasó con ese dinero?», al anular una factura pagada o al recibir su nota de crédito. */
-defineProps<{ opciones: OpcionesDePago; errores: Record<string, string> }>();
+defineProps<{ opciones: OpcionesDelPago; errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDelDinero>({ required: true });
 const respuestas = [
   { valor: 'devuelto' as const, texto: textos.devuelto },

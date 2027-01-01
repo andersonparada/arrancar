@@ -76,6 +76,10 @@ export interface MovimientoDisponible {
 export interface OpcionesDePago {
   tipoDePersona: 'individual' | 'juridica' | null;
   movimientos: MovimientoDisponible[];
+  /** Quedaron movimientos fuera de la lista: se encuentran buscando. */
+  hayMas: boolean;
+  /** Bancos está activo, pero el usuario no puede ver sus movimientos. */
+  sinAccesoAlBanco: boolean;
 }
 
 export interface CompraPagada {
@@ -145,8 +149,9 @@ export class ApiPagos {
     return this.http.crear<{ avisos: string[] }>(`${PAGOS}/${pagoId}/quitar`, { motivo });
   }
 
-  opciones(sentido: SentidoDelPago) {
-    return this.http.obtener<OpcionesDePago>('/libro-de-compras/opciones-de-pago', { sentido });
+  opciones(sentido: SentidoDelPago, buscar = '') {
+    const consulta = { sentido, buscar: buscar || undefined };
+    return this.http.obtener<OpcionesDePago>('/libro-de-compras/opciones-de-pago', consulta);
   }
 
   listar(consulta: ConsultaDeComprasPagadas) {

@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AclararPago } from '../aplicacion/casos-uso/pagos/aclarar-pago.js';
 import type { ConsultarPagos } from '../aplicacion/casos-uso/pagos/consultar-pagos.js';
@@ -15,6 +16,7 @@ import type {
   CorregirSolicitado,
   DatosDelPagoSolicitados,
   FiltroDeComprasPagadas,
+  OpcionesDePagoSolicitadas,
   ParamsDePago,
   QuitarSolicitado,
 } from './pagos.esquemas-http.js';
@@ -49,8 +51,11 @@ export class PagosControlador {
       .send(contenido);
   };
 
-  opciones = (solicitud: FastifyRequest<{ Querystring: { sentido: SentidoDelPago } }>) =>
-    this.casosDeUso.opciones.ejecutar(operadorDe(solicitud), solicitud.query.sentido);
+  opciones = (solicitud: FastifyRequest<{ Querystring: OpcionesDePagoSolicitadas }>) =>
+    this.casosDeUso.opciones.ejecutar(operadorDe(solicitud), {
+      ...solicitud.query,
+      verMovimientos: contextoDe(solicitud).permisos.has('bancos.movimientos.ver'),
+    });
 
   anotar =
     (sentido: SentidoDelPago) =>

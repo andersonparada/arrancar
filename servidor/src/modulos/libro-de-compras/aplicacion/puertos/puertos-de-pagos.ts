@@ -117,9 +117,17 @@ export interface MovimientoDisponibleDto {
   disponible: string;
 }
 
+export interface ListaDeMovimientosDisponibles {
+  movimientos: MovimientoDisponibleDto[];
+  hayMas: boolean;
+}
+
 export interface MovimientosDisponibles {
-  /** Los que ve el usuario, del más reciente al más antiguo: salidas para pagar, créditos para las devoluciones. */
-  listar(sentido: 'pago' | 'devolucion'): Promise<MovimientoDisponibleDto[]>;
+  /**
+   * Del más reciente al más antiguo: salidas para pagar, créditos para las devoluciones. `buscar` acota por número,
+   * beneficiario o monto. No revisa permisos: quien llama decide si el usuario puede ver Bancos.
+   */
+  listar(sentido: 'pago' | 'devolucion', buscar?: string): Promise<ListaDeMovimientosDisponibles>;
 }
 
 export interface SaldoDeProveedorDelLibro {

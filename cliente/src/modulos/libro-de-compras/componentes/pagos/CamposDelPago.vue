@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { EdicionDePago } from '../../composables/pagos/edicion-de-pago';
 import { opcionesDeForma } from '../../composables/pagos/opciones-del-pago';
 import type { DatosDeLaFactura } from '../../composables/pagos/datos-de-la-factura';
 import { fechaEnTexto } from '../../composables/documentos/edicion-de-documento';
-import { usarModulosDelPago } from '../../composables/pagos/usar-opciones-de-pago';
-import type { OpcionesDePago } from '../../servicios/pagos.api';
+import { usarModulosDelPago, type OpcionesDelPago } from '../../composables/pagos/usar-opciones-de-pago';
 import { pasoDelDineroGuardado, TEXTOS_DEL_PAGO as textos } from '../../textos-de-compras-pagadas';
 import CamposDeLaForma from './CamposDeLaForma.vue';
 import OpcionesDeRadio from './OpcionesDeRadio.vue';
@@ -15,7 +15,7 @@ import PreguntaDeRetencion from './PreguntaDeRetencion.vue';
 
 /** «¿Con qué se pagó?», qué día y lo que cada respuesta pide. Sirve para pagar y para «Ya me lo devolvió». */
 const props = defineProps<{
-  opciones: OpcionesDePago;
+  opciones: OpcionesDelPago;
   errores: Record<string, string>;
   devolucion?: boolean;
   /** Para los avisos y la pregunta de la retención; sin ella (varias a la vez) no se preguntan. */
@@ -56,13 +56,18 @@ const aviso = 'rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10';
       :opciones="formas"
       :error="errores.forma"
     />
+    <div v-if="opciones.fallo" :class="aviso" role="alert">
+      <p>{{ textos.noSeTrajo }}</p>
+      <BotonBase variante="secundario" pequeno class="mt-2" @click="opciones.reintentar()">Reintentar</BotonBase>
+    </div>
     <template v-if="edicion.forma && edicion.forma !== 'contador'">
       <CamposDeLaForma
         v-model="edicion"
-        :movimientos="opciones.movimientos"
+        :opciones="opciones"
         :con-bancos="modulos.conBancos"
         :con-contabilidad="modulos.conContabilidad"
         :devolucion="devolucion"
+        :aclarar="aclarar"
         :errores="errores"
       />
       <div v-if="!aclarar && !(edicion.forma === 'banco' && modulos.conBancos)" class="max-w-xs">

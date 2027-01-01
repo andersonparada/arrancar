@@ -37,7 +37,11 @@ export const esquemaRespuestaDelDinero = z.discriminatedUnion('respuesta', [
   z.strictObject({ respuesta: z.literal('nunca_se_pago') }),
 ]);
 
-export const esquemaOpcionesDePago = z.object({ sentido: z.enum(['pago', 'devolucion']).default('pago') });
+/** `buscar` acota los movimientos del banco por número, beneficiario o monto. */
+export const esquemaOpcionesDePago = z.object({
+  sentido: z.enum(['pago', 'devolucion']).default('pago'),
+  buscar: z.string().trim().max(100).optional(),
+});
 
 export const esquemaParamsDePago = z.object({ pagoId: z.uuid() });
 
@@ -67,6 +71,7 @@ export const esquemaFiltroDeComprasPagadas = z.object({
 
 export type FiltroDeComprasPagadas = z.output<typeof esquemaFiltroDeComprasPagadas>;
 export type DatosDelPagoSolicitados = z.output<typeof esquemaDatosDelPago>;
+export type OpcionesDePagoSolicitadas = z.output<typeof esquemaOpcionesDePago>;
 export type AclararSolicitado = z.output<typeof esquemaAclarar>;
 export type CorregirSolicitado = z.output<typeof esquemaCorregir>;
 export type QuitarSolicitado = z.output<typeof esquemaQuitar>;

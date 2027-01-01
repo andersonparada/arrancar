@@ -5,6 +5,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { documentoDePrueba, prepararEscenario, RUTA_DOCUMENTOS } from './soporte/escenario-de-documentos.js';
 import type { EscenarioDeDocumentos } from './soporte/escenario-de-documentos.js';
 import { conceptoGeneral, crearCuentaBancaria } from './soporte/escenarios-de-bancos.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeDocumentos;
@@ -22,10 +23,11 @@ beforeAll(async () => {
   expect(encendida.estado, JSON.stringify(encendida.cuerpo)).toBe(204);
 });
 
-async function debito(monto: string): Promise<string> {
+async function debito(monto: string, datos: Record<string, string> = {}): Promise<string> {
   const { estado, cuerpo } = await e.cuenta.propietario.post('/api/bancos/notas', {
     ...{ cuentaBancariaId, tipo: 'debito', fecha: '2026-12-15', monto, conceptoId },
     ...{ referencia: null, beneficiario: null, observaciones: null },
+    ...datos,
   });
   expect(estado, JSON.stringify(cuerpo)).toBe(201);
   return cuerpo.id as string;
@@ -123,5 +125,48 @@ describe('dos pagos que entran a la vez', () => {
 
     const codigos = respuestas.map(({ cuerpo }) => cuerpo.error?.codigo ?? 'pagada').sort();
     expect(codigos).toEqual(['no_hay_nada_que_pagar', 'pagada']);
+  });
+});
+
+const OPCIONES = '/api/libro-de-compras/opciones-de-pago';
+
+describe('los movimientos que se ofrecen', () => {
+  it('sin el permiso de ver Bancos no salen, y se dice', async () => {
+    await debito('75.00');
+    const crear = ['libro-de-compras.documentos.crear'];
+    const capturista = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      ...{ nombres: 'Capturista', apellidos: 'Facturas', permisos: crear },
+    });
+    const tesorero = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      ...{ nombres: 'Tesorero', apellidos: 'Facturas', permisos: [...crear, 'bancos.movimientos.ver'] },
+    });
+
+    const sinVer = (await capturista.get(OPCIONES)).cuerpo;
+    const conVer = (await tesorero.get(OPCIONES)).cuerpo;
+
+    expect(sinVer).toMatchObject({ movimientos: [], hayMas: false, sinAccesoAlBanco: true });
+    expect(conVer.sinAccesoAlBanco).toBe(false);
+    expect(conVer.movimientos.length).toBeGreaterThan(0);
+  });
+
+  it('avisa cuando la lista está cortada y encuentra los antiguos al buscar', async () => {
+    const otra = await crearCuentaBancaria(e.cuenta.propietario, 'De la lista larga', '5000.00');
+    const antiguo = await debito('1321.50', {
+      ...{ cuentaBancariaId: otra, fecha: '2026-12-01' },
+      ...{ referencia: 'TR-9087', beneficiario: 'Agroservicio Pérez' },
+    });
+    for (let i = 0; i < 100; i += 1) await debito('1.00', { cuentaBancariaId: otra });
+    const buscar = async (texto: string) =>
+      (await e.cuenta.propietario.get(`${OPCIONES}?buscar=${encodeURIComponent(texto)}`)).cuerpo;
+
+    const todos = (await e.cuenta.propietario.get(OPCIONES)).cuerpo;
+
+    expect(todos.hayMas).toBe(true);
+    expect(todos.movimientos).toHaveLength(100);
+    expect(todos.movimientos).not.toContainEqual(expect.objectContaining({ id: antiguo }));
+    for (const texto of ['9087', 'perez', 'Q1,321.50']) {
+      expect(await buscar(texto), texto).toMatchObject({ hayMas: false, movimientos: [{ id: antiguo }] });
+    }
+    expect((await buscar('no existe %')).movimientos).toEqual([]);
   });
 });

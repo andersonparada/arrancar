@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import type { OpcionesDelPago } from '../../composables/pagos/usar-opciones-de-pago';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { EdicionDelDinero, EdicionDePago } from '../../composables/pagos/edicion-de-pago';
 import type { DatosDeLaFactura } from '../../composables/pagos/datos-de-la-factura';
-import type { OpcionesDePago } from '../../servicios/pagos.api';
 import { TEXTOS_DEL_PAGO as textos } from '../../textos-de-compras-pagadas';
 import CamposDelPago from './CamposDelPago.vue';
 import OpcionesDeRadio from './OpcionesDeRadio.vue';
@@ -12,7 +12,7 @@ import PreguntaDelDinero from './PreguntaDelDinero.vue';
 defineProps<{
   esNota: boolean;
   preguntaElDinero: boolean;
-  opciones: OpcionesDePago;
+  opciones: OpcionesDelPago;
   factura?: DatosDeLaFactura;
   errores: Record<string, string>;
 }>();

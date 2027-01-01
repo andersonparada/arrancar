@@ -14,18 +14,59 @@ export function usarModulosDelPago() {
   };
 }
 
-/**
- * Lo que las preguntas necesitan de la empresa (tipo de persona y movimientos de Bancos). Solo se pide cuando
- * `activas` es verdadero; si falla, queda vacío y el servidor explica al guardar.
- */
-export function usarOpcionesDePago(activas: MaybeRefOrGetter<boolean>, sentido: MaybeRefOrGetter<SentidoDelPago>) {
+/** Lo que las preguntas necesitan de la empresa, con el estado de haberlo pedido y cómo volver a pedirlo. */
+export interface OpcionesDelPago extends Omit<OpcionesDePago, 'tipoDePersona'> {
+  /** `undefined` mientras no se sepa; `null`, que la empresa no lo ha indicado. */
+  tipoDePersona: OpcionesDePago['tipoDePersona'] | undefined;
+  /** No se pudo traer del servidor. */
+  fallo: boolean;
+  /** Lo que se buscó para la lista de movimientos que se ve. */
+  buscado: string;
+  buscar: (texto: string) => void;
+  reintentar: () => void;
+}
+
+const SIN_DATOS = { tipoDePersona: undefined, movimientos: [], hayMas: false, sinAccesoAlBanco: false };
+
+/** Una respuesta atrasada no pisa a una petición más nueva. */
+function usarPeticionDeOpciones(sentido: MaybeRefOrGetter<SentidoDelPago>) {
   const datos = ref<OpcionesDePago | null>(null);
+  const fallo = ref(false);
+  const buscado = ref('');
+  let ultima = 0;
+
+  async function pedir(texto: string): Promise<void> {
+    const peticion = ++ultima;
+    const respuesta = await apiPagos.opciones(toValue(sentido), texto).catch(() => null);
+    if (peticion !== ultima) return;
+    fallo.value = !respuesta;
+    if (!respuesta) return;
+    datos.value = respuesta;
+    buscado.value = texto;
+  }
+  const olvidar = (): void => {
+    datos.value = null;
+    fallo.value = false;
+    buscado.value = '';
+  };
+  return { datos, fallo, buscado, pedir, olvidar };
+}
+
+/** Solo se pide cuando `activas` es verdadero. */
+export function usarOpcionesDePago(activas: MaybeRefOrGetter<boolean>, sentido: MaybeRefOrGetter<SentidoDelPago>) {
+  const { datos, fallo, buscado, pedir, olvidar } = usarPeticionDeOpciones(sentido);
   watch(
     () => [toValue(activas), toValue(sentido)] as const,
-    async ([pedir, cual]) => {
-      if (pedir) datos.value = await apiPagos.opciones(cual).catch(() => null);
+    async ([pedirlas, cual], anterior) => {
+      if (anterior?.[1] !== cual) olvidar();
+      if (pedirlas) await pedir('');
     },
     { immediate: true },
   );
-  return computed<OpcionesDePago>(() => datos.value ?? { tipoDePersona: null, movimientos: [] });
+  const buscar = (texto: string) => void pedir(texto);
+  const reintentar = () => void pedir('');
+  return computed<OpcionesDelPago>(() => ({
+    ...(datos.value ?? SIN_DATOS),
+    ...{ fallo: fallo.value, buscado: buscado.value, buscar, reintentar },
+  }));
 }
