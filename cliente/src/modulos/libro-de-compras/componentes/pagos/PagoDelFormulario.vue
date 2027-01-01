@@ -6,7 +6,7 @@ import TarjetaDePago from './TarjetaDePago.vue';
 
 /** La tarjeta del pago dentro del formulario; solo con el destino «Compras ya pagadas». */
 const props = defineProps<{
-  registro: { pago: PagoDelRegistro; erroresDelEnvio: { value: Record<string, string> } };
+  registro: { pago: PagoDelRegistro; erroresDelEnvio: Ref<Record<string, string>> };
 }>();
 const edicion = defineModel<EdicionDeDocumento>({ required: true });
 const { pago, erroresDelEnvio } = props.registro;
