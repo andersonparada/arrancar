@@ -62,8 +62,8 @@ function porUnidad({ productos, consumos }: Lote): Resumen | null {
   const salieron = Number(primero.cantidadBuena) + Number(primero.cantidadDanada);
   const usada = cantidadCon(materia.cantidadUsada, materia.unidadNombre);
   return {
-    grande: `${cifra(Number(materia.cantidadUsada) / salieron)} ${materia.unidadNombre} por cada ${primero.unidadNombre}`,
-    detalle: `De ${primero.articuloNombre}: se usaron ${usada} de ${materia.articuloNombre}.`,
+    grande: `${cifra(Number(materia.cantidadUsada) / salieron)} ${materia.unidadNombre} por cada ${primero.unidadNombre} de ${primero.articuloNombre}`,
+    detalle: `Se usaron ${usada} de ${materia.articuloNombre}.`,
   };
 }
 

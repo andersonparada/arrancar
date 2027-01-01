@@ -1,7 +1,8 @@
 /** PRO-8e: lo que las pantallas de un lote de varios productos piden al servidor. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { FECHA, ORDENES, anotar, prepararLotes } from './soporte/escenario-de-lotes.js';
+import { armarHechosDeLotes } from './soporte/escenario-de-hechos-de-lotes.js';
+import { FECHA, ORDENES, anotar } from './soporte/escenario-de-lotes.js';
 import {
   CANAL,
   PESOS,
@@ -17,7 +18,7 @@ let e: EscenarioDeProduccion;
 let unidadPorNombre: (nombre: string) => string;
 
 beforeAll(async () => {
-  ({ e } = await prepararLotes(entorno, 'pantallasdevarios'));
+  ({ e } = await armarHechosDeLotes(entorno, 'pantallasdevarios', { otrosModulos: ['cuentas-por-cobrar'] }));
   const unidades = (await e.cuenta.propietario.get('/api/inventarios/unidades')).cuerpo;
   unidadPorNombre = (nombre) => unidades.find((u: { nombre: string }) => u.nombre === nombre).id;
 });
@@ -42,6 +43,12 @@ describe('la propuesta de un lote de varios productos', () => {
   it('trae lo que pesa una unidad de cada cosa, la existencia y lo demás que se puede agregar', async () => {
     const d = await canal();
     const extra = await articulo(e, unidadPorNombre('Kilogramo'));
+    const sinPrecio = await articulo(e, unidadPorNombre('Kilogramo'));
+    const venta = await propietario().post('/api/cuentas-por-cobrar/productos', {
+      ...{ nombre: 'Lengua', codigo: null, tipo: 'articulo', articuloId: extra, descarga: null, precio: '30.00' },
+      ...{ categoriaDeVenta: null, conceptoDeIngresoId: null, claseFiscal: 'gravada', activo: true, componentes: [] },
+    });
+    expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
 
     const propuesta = await propuestaDe(d);
 
@@ -50,7 +57,8 @@ describe('la propuesta de un lote de varios productos', () => {
     expect(propuesta.enBodega).toEqual([{ articuloId: d.base, cantidad: '480.0000' }]);
     const otros = propuesta.otrosArticulos as { articuloId: string; librasPorUnidad: string }[];
     expect(Number(otros.find((o) => o.articuloId === extra)!.librasPorUnidad)).toBeCloseTo(2.2046, 3);
-    expect(otros.some((o) => o.articuloId === d.base || o.articuloId === d.ids.lomos)).toBe(false);
+    expect(otros.map((o) => o.articuloId)).toEqual([extra]);
+    expect(otros.some((o) => o.articuloId === sinPrecio)).toBe(false);
   });
 
   it('la existencia va en la unidad de la receta, aunque el artículo se cuente en otra', async () => {

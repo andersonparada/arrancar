@@ -17,12 +17,14 @@ const edicion = defineModel<EdicionDeReceta>({ required: true });
 const cambiar = (datos: Partial<EdicionDeReceta>): void => void (edicion.value = { ...edicion.value, ...datos });
 const articulos = computed(() => edicion.value.materia.articulos);
 const unidades = computed(() => props.catalogos.unidadesDe(articulos.value[0]!.articuloId));
-const ponerArticulos = (nuevos: ArticuloEditado[]): void =>
-  cambiar({ materia: { ...edicion.value.materia, articulos: nuevos } });
+const materiaCon = (nuevos: ArticuloEditado[]) => ({ ...edicion.value.materia, articulos: nuevos });
+const ponerArticulos = (nuevos: ArticuloEditado[]): void => cambiar({ materia: materiaCon(nuevos) });
 
+/** Un solo cambio: dos seguidos partirían del mismo valor y el segundo borraría el artículo recién elegido. */
 function elegir(posicion: number, articuloId: string | null): void {
-  ponerArticulos(articulos.value.map((a, i) => (i === posicion ? { ...a, articuloId } : a)));
-  if (posicion === 0) cambiar({ unidadId: props.catalogos.articulo(articuloId)?.unidadBaseId ?? null });
+  const materia = materiaCon(articulos.value.map((a, i) => (i === posicion ? { ...a, articuloId } : a)));
+  const unidadId = props.catalogos.articulo(articuloId)?.unidadBaseId ?? null;
+  cambiar(posicion === 0 ? { materia, unidadId } : { materia });
   if (articuloId) void props.catalogos.traerEmpaques(articuloId);
 }
 onMounted(() => articulos.value.forEach((a) => a.articuloId && void props.catalogos.traerEmpaques(a.articuloId)));

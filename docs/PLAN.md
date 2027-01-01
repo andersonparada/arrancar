@@ -9338,3 +9338,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   deshacer cambios de costo por producto, un lote por transacción. Los lotes de un producto dan las mismas cifras. Se
   corrigió la ficha de un lote cuyo costo bajaba. Sin migraciones, permisos ni rutas nuevas. No publicar sin las
   pantallas (PRO-8e). Detalle y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.2.
+- **2026-12-31 · PRO-8E (un lote que da varios productos: pantallas).** Receta de varios productos, «Hice un lote» con la
+  lista puesta y solo los pesos por escribir, y su ficha, en celular, computadora y modo oscuro. La propuesta ofrece como
+  «otro producto» solo lo que tiene precio en Ventas. Sin migraciones, permisos ni rutas nuevas. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.3.

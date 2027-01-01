@@ -69,5 +69,8 @@ function siguiente(evento: KeyboardEvent): void {
     <BotonBase v-else-if="disponibles.length" variante="fantasma" pequeno :icono="Plus" @click="agregando = true">
       Agregar otro producto
     </BotonBase>
+    <p v-else class="text-xs text-tierra-600 dark:text-tierra-300">
+      ¿Salió algo que no está en la lista? Agréguelo a la receta con su precio.
+    </p>
   </section>
 </template>

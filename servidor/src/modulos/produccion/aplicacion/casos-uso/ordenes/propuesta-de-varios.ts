@@ -13,6 +13,22 @@ interface Pedido {
   bodegaId: string | undefined;
 }
 
+/** Lo que no está en la receta solo se puede costear con un precio de Ventas: sin él no se ofrece. */
+async function otrosConPrecio(
+  { consultas, mercado }: DependenciasDeOrdenes,
+  operador: Operador,
+  yaEstan: ReadonlySet<string>,
+) {
+  const otros = (await consultas.articulosConExistencia()).filter((uno) => !yaEstan.has(uno.articuloId));
+  if (!otros.length) return [];
+  const precios = await mercado.preciosDeVentas(
+    operador,
+    otros.map((uno) => uno.articuloId),
+  );
+  const conPrecio = new Set(precios.map((precio) => precio.articuloId));
+  return otros.filter((uno) => conPrecio.has(uno.articuloId));
+}
+
 /**
  * Lo que la pantalla de un lote de varios productos necesita para el cuadre de pesos y para agregar algo que no está en
  * la receta.
@@ -30,11 +46,10 @@ export async function datosDeVarios(
     librasPorUnidad: libras.get(uno) ?? null,
   });
   const yaEstan = new Set([...opciones, ...propuesta.productos].map((uno) => uno.articuloId));
-  const otros = await dependencias.consultas.articulosConExistencia();
   return {
     ingredientes: propuesta.ingredientes.map((i) => ({ ...i, opciones: i.opciones.map(conPeso) })),
     productos: propuesta.productos.map(conPeso),
     enBodega: await enBodegaDe(dependencias, operador, { version, bodegaId }),
-    otrosArticulos: otros.filter((uno) => !yaEstan.has(uno.articuloId)),
+    otrosArticulos: await otrosConPrecio(dependencias, operador, yaEstan),
   };
 }

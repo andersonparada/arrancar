@@ -644,7 +644,7 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 | **PRO-8b** (**hecho**) | Recetas de varios: guardar, publicar, círculos, «al vender», exportar | backend | Molida en canal y con receta propia; suero que vuelve a dar suero, rechazado |
 | **PRO-8c** (**hecho**) | Guardar y anular lotes; precios, merma, «¿Qué pasó?»; partida | backend | A, B, C, E, F, G, H; doble toque; dos lotes a la vez; anular con lomo vendido |
 | **PRO-8d** (**hecho**) | Poner al día y deshacer con varios productos | backend | D y F; rebaja que toca sobrantes; cadena tocino a chicharrón |
-| **PRO-8e** | Pantallas de receta y «Hice un lote», ficha y plantillas | frontend | 390 px y modo oscuro; sin ver costos no hay precios |
+| **PRO-8e** (**hecho**) | Pantallas de receta y «Hice un lote» y ficha (las plantillas salieron por el recorte del representante) | frontend | 390 px y modo oscuro; sin ver costos no hay precios |
 | **PRO-8f** | Reporte de rendimiento; costo y margen, y estado de costo con varios | backend y frontend | Cuadra con el kardex; vista parcial de bodegas |
 | **VENTA-MONTO** | Cobrar por monto en el mostrador | frontend | Q25 a 27.00 = 25.00; precio mayor de 100 |
 | **INV-MERMA** | Merma normal al contar y su partida | backend y frontend | I; sin porcentaje, igual que hoy |
@@ -686,6 +686,23 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 
 - PRO-8e: el cliente no conoce todavía `rinde`, `productos` ni `articuloId` nulo, y «Hice un lote» ya recibe las recetas de varios: **no publicar sin PRO-8e**. Le tocan los textos de E2 («Se perdió») y de E3 en la ficha.
 - PRO-8f: el reporte de rendimiento y enlazarlo con «Esperado contra real».
+
+### 13.3 PRO-8E: cómo quedó (2026-12-31; PRO-8e **hecho**)
+
+- **Receta:** la primera pregunta es «¿Qué sale de esta receta?». Con varios, los pasos son «De qué sale, Qué sale, Qué más lleva y Revisar». Los precios solo se ven y se escriben con `produccion.costos.ver`; con Ventas apagado no se nombra.
+- **«Hice un lote»:** la lista viene puesta y solo se escriben los pesos; Enter o «siguiente» pasa a la casilla de abajo. La materia prima y los pesos vienen vacíos; «Se acabó: usar las N» la llena de un toque. «Quedarían N en bodega» sale solo si lo que queda es el 10 % o menos. Al tocar el nombre salen «Se dañó una parte» y «Vence el». El pie dice lo que entró, lo que salió y la merma.
+- **Agregar otro producto** (y no «otro corte», porque sirve a cualquier rubro): solo ofrece artículos con precio en Ventas, porque lo que no está en la receta no se puede costear de otro modo (PRO-8c). Si no hay ninguno, dice que se agregue a la receta con su precio.
+- **Ficha:** lo aprovechado (en libras o, si no todo se pesa, materia prima por unidad del primer principal), cada producto con lo que salió, vencimiento y, con permiso, costo, costo por unidad y venta esperada. E2: «Se perdió: no salió nada.». E3: «Lo de poco valor vale más que lo que costó el lote. Revise el costo o páselo a productos buenos.»
+- **Servidor (lo que las pantallas necesitaban):** la propuesta trae cuánto pesa una unidad, la existencia en la unidad de la receta y `otrosArticulos`; la ficha trae `pesos`, y cada consumo, `unidadId` y `esBase`. Sin migraciones, permisos ni rutas nuevas.
+- **Un solo producto:** el mismo envío y las mismas cifras; las pruebas de lotes y anulación siguen igual.
+- **Visto en el navegador** a 390 px, en computadora y en oscuro, con una carnicería y una quesería.
+
+**Pendientes:**
+
+- La ficha de la receta dice «Rendimiento normal anotado: 95» sin «%» ni unidad: la versión no trae en qué forma está.
+- «Se acabó: usar las 300» es el texto aprobado, pensado para libras; con litros el género no concuerda.
+- No se probaron en el navegador «Se perdió todo», agregar un producto con precio de Ventas ni anular con algo ya usado (hay pruebas del servidor de lo segundo y lo tercero).
+- PRO-8g: recorrido completo con cada módulo apagado.
 
 ### 14. Lo que falta responder
 

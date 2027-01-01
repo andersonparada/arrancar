@@ -11,7 +11,7 @@ const datos = computed(() => varioDeVersion(props.version));
 <template>
   <div class="space-y-2 text-sm">
     <p class="break-words">Para {{ datos.materia }}</p>
-    <h3 class="font-medium">Sale</h3>
+    <h3 class="font-medium">Lo que sale</h3>
     <ul class="divide-y divide-tierra-100 dark:divide-tierra-700">
       <li v-for="producto in datos.productos" :key="producto.id" class="py-1.5 break-words">
         <span class="font-medium">{{ producto.nombre }}</span>
@@ -24,6 +24,6 @@ const datos = computed(() => varioDeVersion(props.version));
         <li v-for="renglon in datos.demas" :key="renglon.id" class="break-words">{{ renglon.texto }}</li>
       </ul>
     </template>
-    <p v-if="datos.normal">Normalmente: {{ datos.normal }}</p>
+    <p v-if="datos.normal">Rendimiento normal anotado: {{ datos.normal }}</p>
   </div>
 </template>
