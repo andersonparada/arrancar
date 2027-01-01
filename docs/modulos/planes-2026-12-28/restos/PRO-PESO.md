@@ -636,3 +636,51 @@ Pantallas: «Corregir el peso» desde la ficha del lote, ficha de la corrección
 10. ¿Acepta que lo dañado, un corte olvidado y el peso de la canal queden fuera de esta entrega? *Recomiendo sí.*
 
 Ninguna impide empezar D2-0. Las preguntas 2, 3 y 4 conviene cerrarlas antes de D2-1.
+
+## Lo que quedó anotado al aprobar (2027-01-01)
+
+### PRO-PESO-A
+
+- Pendiente: Revisión estricta de D2-1, D2-3 y D2-5, y de seguridad sobre D2-2 y D2-3; el contador debe revisar las cifras de la partida (D2-5).
+- Pendiente: D2-7 y D2-8: pantallas, listas por clase del cliente (clases-de-documento.ts, clases-ofrecidas.ts, etiquetas.ts), contador de pendientes en el menú y recorrido a 390 px. No conviene publicar el servidor sin ellas: la clase nueva del kardex no tiene etiqueta en el cliente.
+- Pendiente: No hay permiso .exportar propio de correcciones: el grupo sale en el Excel de Inventarios con correcciones-de-peso.ver (seguridad O8 pedía además .exportar).
+- Pendiente: Falta el aviso J7 (salida por faltante ya facturada) y el texto J13 de la guía.
+- Pendiente: La ficha no muestra aún el peso original, el número de correcciones del lote ni los días transcurridos (O7).
+- Pendiente: Pruebas de API por agregar: conteos (O2 a O4), mes cerrado de punta a punta, lote hijo, boleta, RLS por empresa y bodega, y concurrencia. El mes cerrado solo está probado en el motor de costos.
+- Pendiente: Mejoras opcionales de seguridad P1 a P5 sin hacer.
+- Pendiente: El coordinador debe correr la suite completa al integrar y borrar las bases con el prefijo t_peso.
+- Pendiente: La entrada de auditoría de una corrección sigue guardando todos los avisos, incluidos los de conteos; no revisé quién puede leerla sin ver todas las bodegas.
+- Pendiente: Las pantallas (D2-7) deben mostrar el aviso nuevo «salida_facturada» y los campos nuevos de la ficha.
+- Pendiente: Siguen pendientes, como ya decía el plan: aviso J13 en la guía, permiso .exportar de correcciones y las demás pruebas listadas en PRO-PESO.md §16.1.
+- Pendiente: La suite completa la corre el coordinador al integrar; las bases con prefijo t_peso quedan por borrar.
+- Pendiente: Las bases con prefijo t_peso quedan para que las borre el coordinador.
+- J7, resuelto en su causa (los dos hallazgos son el mismo). revisar-correccion.ts, línea 55, ahora filtra con `cambiaAlgo` (`diferencia !== 0n || parte !== 0`), el mismo criterio con que se aplica la corrección. Caso a mano: lote único de Q1,000.00, de 50 a 45 lb. El costo total sigue en 1,000.00, la diferencia es -5 lb y la parte +111.11, así que la entrada sí se revisa. El faltante de 10 lb pasa de 200.00 a 222.22 y, si ya está facturado, sale el aviso. El comentario del contrato también quedó corregido.
+- Las dos pruebas nuevas fallarían sin el arreglo, porque la lista iría vacía. Una es unitaria (revisar-correccion.prueba.ts, línea 62: espera ['movimiento']). La otra es de API (produccion-correcciones-de-peso-casos.api.prueba.ts, línea 139: lote de mermelada con un faltante de 10 ya facturado). Comprobado por lectura; no corrí pruebas.
+- Cifras rehechas a mano con el algoritmo de correcciones-de-peso.ts. Con existencia previa: +15.79, -15.79, +19.44 y +75.00 (quedan 0 lb con Q0.00). Sucesivas: de 45 a 47 quedan 574.47 y 425.53; de vuelta a 50, 600.00 y 400.00. Costo posterior de +90.00: 50.00 al inventario y 40.00 a la venta. PEPS: venta de 1,075.00 e inventario de 47 lb por 1,175.00. Todas coinciden con la validación.
+- Pruebas pedidas en §6 que no encontré con su cifra exacta (falta de cobertura, no error visto en el código): de 45 a 50 con 50 lb previas y mes cerrado (-15.79); lote con dañado, pérdida de 38.46 a 42.55; canal completa con mes cerrado, partida de 44.72; y lote hijo cuya variación de 26.66 queda en cero al ponerlo al día. Conviene agregarlas después.
+- El aviso de J7 busca salidas ya facturadas del artículo posteriores a la entrada, no las que salieron de ese lote exacto. Puede avisar de más si el faltante era de otro lote. Es prudente y no bloquea, porque solo pide consultar al contador.
+- Los dos hallazgos son el mismo (J7 con un lote de un solo producto) y quedó corregido en su causa. En servidor/src/modulos/produccion/aplicacion/casos-uso/correcciones/revisar-correccion.ts, línea 55, ahora se filtra con `cambiaAlgo` (`diferencia !== 0n || parte !== 0`), el mismo criterio que decide qué renglones van a Inventarios. Ese criterio está en un solo lugar (calcular-correccion.ts) y el comentario del contrato ya dice que cuenta también el costo por unidad. No requiere acción.
+- Hay dos pruebas que fallarían sin el arreglo. La unitaria (revisar-correccion.prueba.ts) usa un lote único de Q1,000.00 que pasa de 50 a 45 y exige que se mande su entrada; con el filtro anterior la lista salía vacía. La de API (produccion-correcciones-de-peso-casos.api.prueba.ts, «un lote de un solo producto») usa la mermelada con un faltante facturado de 10 y exige `salida_facturada`. Lo confirmé leyendo; no corrí pruebas, así que falta verlas en verde al integrar.
+- Sin prueba propia: en un lote de varios productos, un corte que cambia de peso y cuyo costo queda igual al centavo. El criterio nuevo lo cubre porque mira `diferencia`. Es opcional agregarla.
+- El aviso puede salir de más: `facturadosDespuesDe` (articulos-ya-contados.consulta.ts) busca cualquier salida facturada del mismo artículo posterior a la entrada, aunque sea de otro lote o de otra bodega. Solo informa, no bloquea ni pide confirmación, y es preferible a que falte.
+- Resueltos los dos hallazgos, que son el mismo (J7), en su causa. En revisar-correccion.ts el filtro es ahora `cambiaAlgo` (diferencia !== 0n o parte !== 0), la misma función que usa aplicar-correccion.ts, y el comentario del contrato ya dice que cuenta también el costo por unidad. Con el filtro anterior fallarían dos pruebas: la unitaria de revisar-correccion.prueba.ts (50 a 45 lb: esperaría ['movimiento'] y recibiría []) y la de API con la mermelada de un solo producto y un faltante de 10 ya facturado. Confirmado por lectura; no se corrieron pruebas.
+- El aviso «Ya se facturó un faltante…» puede salir de más: `facturadosDespuesDe` (articulos-ya-contados.consulta.ts) mira cualquier salida facturada del artículo posterior a la entrada, aunque sea de otro lote o con PEPS no haya salido de esa entrada. Solo informa, no bloquea ni pide confirmación.
+- La prueba de API del lote de un solo producto solo comprueba que el aviso sale ya facturado; que no salga antes de facturar se prueba únicamente con la canal de varios cortes.
+- Al unir: union-c avanzó 3 commits desde la base de la rama y las dos tocan inventarios/infraestructura/persistencia/catalogos.prueba.ts y pruebas-api/produccion-reporte-de-rendimiento.api.prueba.ts. Revise ahí posibles conflictos. Los números de migración (produccion 0010 a 0012, inventarios 0052, cultivos 0087) no chocan con los de union-c.
+
+### PRO-PESO-B
+
+- Pendiente: Un lote puede darse por usado aunque lo vendido venga de otro lote del mismo artículo (SIN_USAR en lote-corregible.consulta.ts): puede rechazar una corrección que cabría. Conviene revisarlo.
+- Pendiente: Sin contador de pendientes en el menú; solo el aviso en «Lotes».
+- Pendiente: En el kárdex la clase «Corrección de peso de un lote» no nombra el número de lote.
+- Pendiente: Sin permiso .exportar propio (seguridad O8 lo pedía).
+- Pendiente: La variable de la foto de la boleta muestra sus opciones en minúscula («avisar», «obligatoria») en Configuración.
+- Pendiente: Siguen de PRO-PESO-A: pruebas de mes cerrado de punta a punta, lote hijo, boleta, RLS por empresa y bodega y concurrencia; opcionales de seguridad P1 a P5; revisiones estrictas de D2-1, D2-3 y D2-5 y de seguridad sobre D2-2 y D2-3.
+- Pendiente: Borrar las bases de pruebas t_pesob (coordinador).
+- Pendiente: El coordinador borra las bases del prefijo t_pesob.
+- Hallazgo de la ronda: resuelto en su causa. En servidor/src/modulos/produccion/aplicacion/casos-uso/correcciones/ficha-de-la-pendiente.ts, `conCostosPropuestos` agrega las `lineas` con `cambiaAlgo` que no se pidieron, con la misma cantidad y el costo de antes y después, solo con permiso de costos y viendo todas las bodegas. CambiosDeLaCorreccion.vue ya las muestra en «Mismo peso, otro costo». La prueba de API exige lomos, primera, segunda y costilla antes de aprobar (fallaría sin el arreglo) y que el cortador reciba solo lomos, sin costos ni huella. Revisado leyendo el código; no se corrieron pruebas.
+- cliente/src/modulos/produccion/composables/correcciones/textos-de-correccion.ts: el comentario de `cambioDePeso` («Ya aprobada, trae también los productos que solo cambiaron de costo») quedó viejo: ahora la pendiente también los trae para quien ve costos.
+- La prueba nueva no comprueba que `cantidadAnterior` y `cantidadCorrecta` sean iguales en primera, segunda y costilla; si se cambiaran por error, saldrían como cambio de peso y la prueba no lo notaría.
+- cliente/src/modulos/produccion/paginas/FichaDeLote.vue: «Corregir el peso» se ofrece también en un lote del que nada se ha usado; la persona llena todo el formulario y solo al enviar el servidor le dice que lo anule y lo anote de nuevo. Está anotado como decisión en PRO-PESO.md §16.2.
+- cliente/src/modulos/produccion/componentes/lotes/VentanaDeAnulacionDeLote.vue: con una corrección ya pendiente, la ventana de «ya usado» sigue ofreciendo «Corregir el peso» (la ficha sí lo oculta); el servidor lo rechaza con su mensaje.
+
