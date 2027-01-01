@@ -78,7 +78,7 @@ export class ComprasConLoGuardado {
   hoy = '2027-01-02';
   g!: EscenarioDeGuardado;
   e!: EscenarioDeDocumentos;
-  private cuentas!: Record<Rol, string>;
+  cuentas!: Record<Rol, string>;
 
   constructor(private readonly entorno: EntornoApi) {}
 

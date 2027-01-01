@@ -13,6 +13,6 @@ export const permisosDeSoporte: PermisosDeSoporte = {
     'libro-de-compras.retenciones': ['ajustar', 'constancias', 'enterar'],
     'libro-de-compras.libro': ['emitir'],
     'libro-de-compras.periodos': ['declarar', 'reabrir'],
-    'libro-de-compras.pagos': ['corregir'],
+    'libro-de-compras.pagos': ['aclarar', 'corregir'],
   },
 };

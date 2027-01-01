@@ -15,6 +15,7 @@ escribieron). Lo marcado «ESCALA» no se programa.
 | **LC-DP-9** | Salida automática del dinero guardado y entrada por devolución en efectivo | **Hecho** (servidor y pantallas) |
 | LC-DP-10 | Que el pago baje solo de la caja del turno (representante, 2027-01-01) | Pendiente, después de la demo |
 | **REMATES-1** | Puntos bajos de LC-DP y de D1-i, la lista vacía de notas de Bancos y los «1 …s» | **Hecho** (ver «REMATES-1») |
+| **LC-DP-11** | Lo decidido en QA-21-FINCA: 7, «Hechos sin partida» de 12, 14, 15, 16 y 21 | **Hecho** (ver «LC-DP-11») |
 
 ### Decisiones al programar LC-DP-A
 
@@ -1429,3 +1430,51 @@ Se quita «Falta un paso…» (`pasoDelDineroGuardado`).
 - Pendiente: LC-DP-10 (pago desde la caja del turno) sigue pendiente, para después de la demo; no se marcó como hecho.
 - Pendiente: Fuera de este paso, sin investigar: en el recorrido Bancos > Notas se vio «Todavía no hay notas» aunque había notas de débito registradas por la API; conviene comprobar si es el filtro por omisión. Inventarios > Existencias dice «1 artículos».
 - Pendiente: El coordinador debe correr la suite completa al integrar y borrar las bases t_lcdp10.
+
+### LC-DP-11 (2027-01-01)
+
+Migraciones: Libro de compras `0055` (permiso de aclarar) y Planilla `0240` (`planilla.hay_trabajadores`).
+
+- **14:** no se ofrece «Eliminar» una compra que alguna vez tuvo pago; la ficha y la anulación dicen que se anula, queda
+  en el historial y se puede registrar otra vez con el mismo número.
+- **15:** el pago en efectivo anterior al primer conteo lo avisa antes de guardar y en la ficha.
+- **16:** con la opción encendida y sin Cuentas por pagar, la nota de débito admite «Pago a proveedores», no queda
+  marcada para nadie y Cuentas por pagar no la vuelve a ofrecer si ya paga una compra. La transferencia a un proveedor
+  es esa nota; «Transferencias» sigue siendo entre cuentas propias.
+- **21:** permiso `libro-de-compras.pagos.aclarar`; quien tenía `pagos.corregir` (por rol o directo) lo recibe.
+- **7:** sin ningún trabajador, Planilla no responde la revisión de la carga ni las cuadraturas; con uno, vuelve. Un
+  saldo o un movimiento siempre tienen trabajador, así que basta esa pregunta. La puente dice «Falta pasar Q… a capital.
+  Lo hace su contador.» y la cifra sale sin signo.
+- **12:** al armar la apertura se resuelven los saldos iniciales de bodega anotados antes de haber contabilidad.
+
+Pendientes de LC-DP-11:
+
+- El contador enlaza «Pago a proveedores» a Proveedores; las plantillas de enlaces no lo traen.
+- Una nota «Pago a proveedores» sin ligar a ninguna compra aparecería marcada para Cuentas por pagar si la empresa apaga
+  la opción y enciende ese módulo después: revisarlo antes de aplicarla.
+- Antes de armar la apertura, «Hechos sin partida» sigue contando el saldo de bodega anotado antes de iniciar la
+  contabilidad.
+- Los cambios de pantalla no se vieron en un navegador.
+
+
+## LC-DP-11: puntos bajos y pendientes
+
+- El hallazgo medio quedó corregido en su causa. En servidor/src/modulos/bancos/infraestructura/persistencia/movimientos-a-dto.ts, la nota con un pago vigente en Cuentas por pagar (entero o en parte) conserva `marcadaParaModulo`. Así `RevisorDeCambios` vuelve a rechazar con `modulo_de_origen_inactivo` al anular, corregir, reclasificar (también en lote), desmarcar y eliminar: todos leen la nota con `consultas.obtener`. La prueba bancos-nota-que-paga-con-cuentas-por-pagar-apagado.api.prueba.ts fallaría sin el arreglo, porque la marca sería nula y anular y corregir se aceptarían. Lo comprobé leyendo el código; no corrí pruebas.
+- La prueba nueva comprueba el rechazo del servidor al anular y al corregir. De reclasificar solo comprueba que no se ofrece (`puedeReclasificar: false`); no llama a la ruta individual ni a la de lote. Las dos pasan por el mismo revisor, así que es una falta de cobertura, no un error.
+- Una nota cuyo único pago en Cuentas por pagar está anulado queda sin marca con el módulo apagado y la opción encendida. Si se pide eliminarla por la API, el revisor ya no la rechaza. La debería frenar la llave foránea, con el mensaje general de registro en uso y no con el del módulo inactivo. La pantalla no lo ofrece, porque la liga anulada impide `eliminar`. No hay daño contable.
+- Lo demás que pedía la tarea, revisado por lectura y sin hallazgos altos ni medios: (1) Cuentas por pagar no vuelve a ofrecer la nota que ya paga una compra del libro. (2) El aviso del pago anterior al conteo solo sale si hay un conteo inicial vigente posterior y el pago no movió el dinero guardado. (3) Planilla solo calla si la empresa no tiene ningún trabajador, contado sin el alcance del usuario; en ese caso tampoco informaba líneas antes, así que no se esconde ninguna diferencia con el mayor. (4) El saldo inicial de bodega se resuelve al armar la apertura con el procesador normal: si le toca partida, la genera en vez de darlo por resuelto.
+- Siguen anotados como pendientes en LC-DP.md: «Hechos sin partida» cuenta el saldo de bodega hasta que se arma la apertura, las plantillas de enlaces no traen «Pago a proveedores» y los cambios de pantalla no se vieron en un navegador.
+- Hallazgo de la ronda: RESUELTO en su causa. En servidor/src/modulos/bancos/infraestructura/persistencia/movimientos-a-dto.ts, la nota con una liga no anulada de cuentas-por-pagar conserva marcadaParaModulo aunque la empresa ya no marque. Con eso RevisorDeCambios vuelve a rechazar anular, corregir, reclasificar, desmarcar y eliminar con modulo_de_origen_inactivo, también en lote. La prueba bancos-nota-que-paga-con-cuentas-por-pagar-apagado.api.prueba.ts monta el caso exacto y, leída, fallaría sin el arreglo (la marca sería null y la anulación se aceptaría). No se ejecutó ninguna prueba.
+- Esa prueba solo llama por la API a anular y corregir. Reclasificar (suelto y en lote) se comprueba solo con puedeReclasificar=false; pasa por el mismo revisor, así que el riesgo es bajo.
+- Con Cuentas por pagar apagado y las compras pagadas encendidas, una nota que solo tiene pagos ANULADOS en ese módulo queda sin marca (situacion 'anulada'). La pantalla no ofrece eliminarla, pero por la API el revisor ya no la frena. Según el comentario de pagos-que-ligan.ts, la llave foránea de cuentas_por_pagar.pagos la sigue citando, así que no se perderían datos; solo saldría un error menos claro que modulo_de_origen_inactivo.
+- servidor/src/modulos/libro-de-compras/infraestructura/persistencia/movimientos-disponibles.drizzle.ts: con Cuentas por pagar apagado, la lista para pagar una compra puede ofrecer notas de «Pago a proveedores» que ya pagan facturas de ese módulo. Al guardar se rechazan bien (ligadoFuera pregunta también a los módulos apagados), pero la pantalla ofrece algo que no sirve.
+- servidor/src/modulos/libro-de-compras/aplicacion/casos-uso/pagos/consultar-pagos.ts: anterioresAlConteo consulta el estado del dinero guardado una vez por cada pago en efectivo sin movimiento. Son pocos por documento y el costo es despreciable.
+- El coordinador corre la suite completa al integrar y borra las bases del prefijo t_lcdp11.
+- `vaciar-tablas.prueba.ts` falló 2 casos en una corrida conjunta y pasó sola: conviene vigilarla en la suite completa.
+- El contador debe enlazar el concepto «Pago a proveedores» a la cuenta de Proveedores; las plantillas de enlaces no lo traen.
+- Una nota «Pago a proveedores» sin ligar a ninguna compra aparecería marcada para Cuentas por pagar si la empresa apaga «Compras ya pagadas» y enciende ese módulo después: posible doble aplicación en Proveedores.
+- Antes de armar la apertura, «Hechos sin partida» sigue contando el saldo inicial de bodega anotado antes de iniciar la contabilidad; se resuelve al armarla (al cerrar la carga).
+- Los cambios de pantalla no se vieron en un navegador.
+- En el worktree quedó un enlace `.env` al del repositorio principal (ignorado por git), creado para generar migraciones y correr pruebas.
+- La suite completa la corre el coordinador al integrar.
+- La base de pruebas con prefijo t_lcdp11 queda para que la borre el coordinador.

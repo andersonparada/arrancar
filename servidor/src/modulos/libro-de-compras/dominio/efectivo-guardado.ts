@@ -30,6 +30,8 @@ const ANTES_DE_LA_CONTABILIDAD = {
   devolucion:
     'Se devolvió antes de empezar la contabilidad en Arrancar. No entra al dinero guardado; su contador lo revisa.',
 } as const;
+export const ANTES_DEL_PRIMER_CONTEO =
+  'Se pagó antes de contar el dinero por primera vez. No baja del dinero guardado, porque ese conteo ya lo tomó en cuenta. Si en realidad se pagó después, corrija la fecha.';
 const EN_EL_TURNO = 'Anótelo también en ese turno.';
 const SI_SALIO_DEL_TURNO = 'Si salió de la caja de un turno, anótelo también en ese turno.';
 
@@ -39,6 +41,7 @@ const SI_SALIO_DEL_TURNO = 'Si salió de la caja de un turno, anótelo también 
  */
 export function decidirElEfectivo(entrada: EfectivoPorDecidir): DecisionDelEfectivo {
   const { sentido, origen, estado } = entrada;
+  if (sentido === 'pago' && estado.antesDelPrimerConteo) return { mueve: false, avisos: [ANTES_DEL_PRIMER_CONTEO] };
   if (anteriorAlInicio(entrada)) return NADA;
   if (anteriorALaContabilidad(entrada)) return { mueve: false, avisos: [ANTES_DE_LA_CONTABILIDAD[sentido]] };
   if (sentido === 'devolucion') return { mueve: estado.llevaDineroGuardado && origen !== 'turno', avisos: [] };

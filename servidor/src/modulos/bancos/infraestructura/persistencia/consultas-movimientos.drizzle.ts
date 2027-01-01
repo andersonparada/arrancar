@@ -23,7 +23,7 @@ import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
 import { detallesDelMovimiento } from './detalles-del-movimiento.sql.js';
 import { cuentaConConciliacionesDe, hayCabeceraDeSaldoInicial, mesConciliadoDe } from './hechos-de-movimiento.js';
 import { condicionesDe, enLaPartePrincipal, vigentesDe } from './condiciones-de-movimientos.js';
-import { aDtosDeMovimientos } from './movimientos-a-dto.js';
+import { aDtosDeMovimientos, sinMarcaDeLaEmpresa, type SinMarcaDeProveedores } from './movimientos-a-dto.js';
 import { LigasDeMovimientosEnMediador } from '../ligas-de-movimientos-en-mediador.js';
 import type { LigasDeMovimientos } from '../../aplicacion/puertos/ligas-de-movimientos.js';
 import { perfilDeLaCuenta } from './perfil-de-la-cuenta.drizzle.js';
@@ -52,26 +52,30 @@ const columnas = {
 };
 
 export class ConsultasMovimientosDrizzle implements ConsultasMovimientos {
-  constructor(private readonly ligas: LigasDeMovimientos = new LigasDeMovimientosEnMediador()) {}
+  private readonly fuentes: { ligas: LigasDeMovimientos; sinMarca: SinMarcaDeProveedores };
+
+  constructor(ligas: LigasDeMovimientos = new LigasDeMovimientosEnMediador()) {
+    this.fuentes = { ligas, sinMarca: sinMarcaDeLaEmpresa };
+  }
 
   async listar(filtro: FiltroDeMovimientos): Promise<MovimientoDto[]> {
     const filas = await this.consulta()
       .where(condicionesDe(filtro))
       .orderBy(desc(movimientos.fecha), desc(movimientos.creadoEn));
-    return aDtosDeMovimientos(filas, this.ligas);
+    return aDtosDeMovimientos(filas, this.fuentes);
   }
 
   async listarAscendente(filtro: FiltroDeMovimientos): Promise<MovimientoDto[]> {
     const filas = await this.consulta()
       .where(condicionesDe(filtro))
       .orderBy(asc(movimientos.fecha), asc(movimientos.creadoEn));
-    return aDtosDeMovimientos(filas, this.ligas);
+    return aDtosDeMovimientos(filas, this.fuentes);
   }
 
   async obtener(movimientoId: string): Promise<MovimientoDto> {
     const [fila] = await this.consulta().where(eq(movimientos.id, movimientoId));
     if (!fila) throw new RecursoNoEncontrado('El movimiento');
-    return (await aDtosDeMovimientos([fila], this.ligas))[0]!;
+    return (await aDtosDeMovimientos([fila], this.fuentes))[0]!;
   }
 
   /** Lo elegido debe existir y ser de la empresa: la seguridad por filas oculta lo ajeno. */
@@ -160,7 +164,7 @@ export class ConsultasMovimientosDrizzle implements ConsultasMovimientos {
     const filas = await this.consulta().where(
       vigentesDe(cuentaBancariaId, undefined, gte(movimientos.fecha, desde), lte(movimientos.fecha, hasta)),
     );
-    return aDtosDeMovimientos(filas, this.ligas);
+    return aDtosDeMovimientos(filas, this.fuentes);
   }
 
   async resumenDeSinClasificar(filtro: FiltroDeMovimientos): Promise<ResumenDeSinClasificar> {

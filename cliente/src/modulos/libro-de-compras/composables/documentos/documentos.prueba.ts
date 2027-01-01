@@ -17,8 +17,8 @@ import {
   erroresDeAnulacion,
   explicacionesDeAcciones,
   mensajeDeEliminacion,
-  opcionesDeCausa,
   resumenDeAnulacion,
+  opcionesDeCausa,
 } from './reglas-de-baja-de-documento';
 
 // Los textos dan formato con `formatearFecha` y `formatearMonto`, que leen la sesión (Pinia).
@@ -230,6 +230,12 @@ describe('explicaciones de lo que no se ofrece', () => {
   it('si ya lo procesó el destino, dice por qué no se elimina', () => {
     const procesada = ficha({ puedeEliminar: false, procesadoEnDestinoEn: '2026-10-02T15:00:00Z' });
     expect(explicacionesDeAcciones(procesada)[0]).toContain('el destino ya la procesó');
+  });
+
+  it('si tuvo pago, dice que se anula y queda en el historial, también al anular', () => {
+    const pagada = ficha({ puedeEliminar: false, tuvoPagos: true });
+    expect(explicacionesDeAcciones(pagada)[0]).toContain('se anula y queda en el historial');
+    expect(resumenDeAnulacion(pagada)).toContain('registrarla otra vez con el mismo número');
   });
 
   it('no dice nada si se puede todo o si ya está anulada', () => {

@@ -16,6 +16,7 @@ export class DocumentosGuardadosEnMemoria implements RepositorioDeDocumentosGuar
   sembrar(documento: DocumentoDeCompra, cambios: Partial<DocumentoGuardado> = {}): DocumentoGuardado {
     const guardado: DocumentoGuardado = {
       respaldo: { factura: null, recibos: [], tuvoFacturas: false },
+      tuvoPagos: false,
       documento,
       estado: 'vigente',
       creadoEn: new Date(),

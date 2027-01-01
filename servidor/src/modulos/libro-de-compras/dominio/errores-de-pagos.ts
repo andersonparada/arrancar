@@ -147,7 +147,9 @@ export class FaltaDecirQuePasoConElDinero extends DatoInvalido {
 export class DocumentoConPagos extends ReglaDeNegocioInfringida {
   readonly codigo = 'documento_con_pagos';
   constructor() {
-    super('Este documento tiene pagos anotados: no se elimina, se anula.');
+    super(
+      'Esta compra ya tuvo un pago: se anula y queda en el historial. Después puede registrarla otra vez con el mismo número.',
+    );
   }
 }
 

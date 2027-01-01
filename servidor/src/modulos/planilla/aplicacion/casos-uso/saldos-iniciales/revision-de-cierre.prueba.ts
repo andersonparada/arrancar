@@ -60,7 +60,10 @@ let crear: CrearSaldoInicial;
 let revisar: RevisarCierreDeCargaEnPlanilla;
 let totales: ObtenerTotalesDeSaldos;
 
+let hayTrabajadores = true;
+
 beforeEach(() => {
+  hayTrabajadores = true;
   registros = new SaldosInicialesEnMemoria([
     { id: ANA, nombre: 'Ana Pérez', codigo: 'T-0001', relacion: relacionDe(), fechaDeInicio: '2024-05-01' },
     { id: LUIS, nombre: 'Luis Gómez', codigo: 'T-0002', relacion: relacionDe(), fechaDeInicio: '2025-01-10' },
@@ -76,14 +79,23 @@ beforeEach(() => {
     cargaInicial: new CargaInicialDePrueba(),
     configuracion,
     permisoDeMontos,
+    trabajadores: { enLaEmpresa: async () => hayTrabajadores },
   };
   crear = new CrearSaldoInicial(dependencias);
   revisar = new RevisarCierreDeCargaEnPlanilla(dependencias);
   totales = new ObtenerTotalesDeSaldos(dependencias);
 });
 
-const revision = (fechaDeInicio = '2026-03-01') => revisar.ejecutar(operador, { fechaDeInicio });
+const revision = async (fechaDeInicio = '2026-03-01') => (await revisar.ejecutar(operador, { fechaDeInicio }))!;
 const codigos = async (fechaDeInicio?: string) => (await revision(fechaDeInicio)).hallazgos.map(({ codigo }) => codigo);
+
+describe('sin ningún trabajador', () => {
+  it('Planilla no dice nada en la revisión de la carga', async () => {
+    hayTrabajadores = false;
+
+    expect(await revisar.ejecutar(operador, { fechaDeInicio: '2026-03-01' })).toBeNull();
+  });
+});
 
 describe('avisos de coherencia de la revisión del cierre', () => {
   it('una carga sin problemas solo trae los avisos de quien falta', async () => {

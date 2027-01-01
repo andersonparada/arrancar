@@ -19,11 +19,11 @@ function efectivo({ ventas = true, puede = true } = {}) {
   };
   return new EfectivoDelPago({
     dinero: {
-      estadoDe: async () => ({ llevaDineroGuardado: true, conCajasDeTurno: false }),
+      estadoDe: async () => ({ llevaDineroGuardado: true, conCajasDeTurno: false, antesDelPrimerConteo: false }),
       anularEntrada: rechaza,
     } as unknown as DineroGuardadoDeVentas,
     permisos: { tiene: async () => puede },
-    modulosDelPago: { activos: async () => ({ bancos: false, ventas }) },
+    modulosDelPago: { activos: async () => ({ bancos: false, ventas, cuentasPorPagar: false }) },
     empresa: { fechaDeInicio: async () => null },
     contabilidad: { fecha: async () => null },
   });

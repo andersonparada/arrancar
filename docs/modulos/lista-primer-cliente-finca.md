@@ -369,7 +369,8 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 - `experto-ganadero` valida la propuesta de «Vaca» y de «Cerda» al primer parto (17).
 - La nota de mes cerrado está en la ficha del documento del Libro de ventas, no en la ficha de la venta de Ventas y cobros. Una factura escrita a mano al ligarla (18) no se confirma antes: solo avisa la ficha.
 - El rol Oficina de la demo no cambió (su finca es pequeño contribuyente y no sigue la lista de la guía).
-- Para «después», como decidió el representante: 7, 9, el resto de 10, 11, 12 («Hechos sin partida») y 14, 15, 16 y 21 (antes de encender «Compras ya pagadas» a un cliente real).
+- Para «después», como decidió el representante: 9, el resto de 10 y 11.
+- **Hecho en LC-DP-11 (2027-01-01):** 7 (sin trabajadores no sale lo de Planilla y la puente dice cuánto falta pasar a capital), 12 «Hechos sin partida» (ya no hace falta «Volver a procesar» por el saldo inicial de bodega después de cerrar la carga) y 14, 15, 16 y 21. Si a un cliente se le enciende «Compras ya pagadas», Oficina suma `libro-de-compras.compras-pagadas.ver` y `libro-de-compras.pagos.aclarar`, y el contador enlaza «Pago a proveedores» a Proveedores. Detalle en `planes-2026-12-28/restos/LC-DP.md`, «LC-DP-11».
 - Los cambios de pantalla no se vieron en un navegador.
 
 **Pendiente de QA-21-D**

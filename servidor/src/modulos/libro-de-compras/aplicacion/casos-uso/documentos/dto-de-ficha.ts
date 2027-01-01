@@ -44,7 +44,7 @@ function accionesDeLaFicha(guardado: DocumentoGuardado) {
   const { factura, recibos, tuvoFacturas } = guardado.respaldo;
   return {
     puedeAnular: puedeAnular && factura === null,
-    puedeEliminar: puedeEliminar && recibos.length === 0 && !tuvoFacturas,
+    puedeEliminar: puedeEliminar && recibos.length === 0 && !tuvoFacturas && !guardado.tuvoPagos,
   };
 }
 
@@ -65,6 +65,7 @@ export function dtoDeFicha(guardado: DocumentoGuardado): DocumentoFichaDto {
     causaDeAnulacion: guardado.causaDeAnulacion,
     procesadoEnDestinoEn: guardado.procesadoEnDestinoEn?.toISOString() ?? null,
     ...accionesDeLaFicha(guardado),
+    tuvoPagos: guardado.tuvoPagos,
     motivoDeLaFactura: guardado.motivoDeLaFactura,
     documentoQueModifica: guardado.documentoQueModifica,
     notas: guardado.notas.map(dtoDeNota),

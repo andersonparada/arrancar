@@ -20,7 +20,7 @@ export interface OpcionesDePagoDto {
   /** Bancos está activo, pero este usuario no puede ver sus movimientos. */
   sinAccesoAlBanco: boolean;
   /** Para el efectivo (LC-DP-9): si se pregunta de dónde salió y si este usuario puede sacarlo. */
-  dineroGuardado: { lleva: boolean; conCajas: boolean; puedeSacar: boolean };
+  dineroGuardado: { lleva: boolean; conCajas: boolean; puedeSacar: boolean; antesDelPrimerConteo: boolean };
 }
 
 export interface ConsultaDeOpcionesDePago {
@@ -62,9 +62,11 @@ export class ConsultarOpcionesDePago {
 
   private async delBanco(operador: Operador, { sentido, buscar, verMovimientos }: ConsultaDeOpcionesDePago) {
     const { modulosDelPago, disponibles } = this.dependencias;
-    const { bancos } = await modulosDelPago.activos(operador);
+    const { bancos, cuentasPorPagar } = await modulosDelPago.activos(operador);
     const lista =
-      bancos && verMovimientos ? await disponibles.listar(sentido, buscar) : { movimientos: [], hayMas: false };
+      bancos && verMovimientos
+        ? await disponibles.listar({ sentido, buscar, conCuentasPorPagar: cuentasPorPagar })
+        : { movimientos: [], hayMas: false };
     return { ...lista, sinAccesoAlBanco: bancos && !verMovimientos };
   }
 

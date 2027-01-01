@@ -42,6 +42,8 @@ export interface DineroGuardado {
   menorSaldo(desde: string, hasta: string, sinPagoDeCompraId?: string): Promise<number>;
   /** Si hubo algún movimiento hasta la fecha y no es anterior al conteo que fijó el saldo inicial. */
   seLlevaAl(fecha: string): Promise<boolean>;
+  /** Si la fecha es anterior al conteo que fijó el saldo inicial. */
+  antesDelPrimerConteo(fecha: string): Promise<boolean>;
   /**
    * Las ventas de contado en efectivo menos lo devuelto por anulaciones, por día hasta la fecha y del más nuevo al más
    * antiguo. Un día en que se devolvió más de lo que se vendió sale en negativo.

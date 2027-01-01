@@ -10,6 +10,13 @@ import {
 } from './inventarios-comunes.js';
 import { entradaSinCompra } from './inventarios-entradas.js';
 
+/** Los del saldo inicial de bodega: al armar la apertura se resuelven los anotados antes de haber contabilidad. */
+export const EVENTOS_DE_SALDO_INICIAL_DE_BODEGA: readonly string[] = [
+  'inventarios.saldo_inicial_registrado',
+  'inventarios.saldo_inicial_corregido',
+  'inventarios.saldo_inicial_eliminado',
+];
+
 type Datos = DatosDeSaldoInicialDeInventario;
 type Hecho = { evento: EventoParaRegla };
 

@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { DocumentoPagable } from '../../../dominio/calculo-de-pago.js';
 import { FaltaElMovimientoDelBanco, MovimientoNoSirveParaElPago } from '../../../dominio/errores-de-pagos.js';
 import type { SentidoDelPago } from '../../../dominio/pago-de-documento.js';
-import type { MovimientoParaPagar, MovimientosParaPagar } from '../../puertos/puertos-de-pagos.js';
+import type { ModulosDelPago, MovimientoParaPagar, MovimientosParaPagar } from '../../puertos/puertos-de-pagos.js';
 
 export interface PedidoDeMovimiento {
   documento: DocumentoPagable;
@@ -17,26 +17,40 @@ const REGLAS: readonly [(m: MovimientoParaPagar) => boolean, string][] = [
   [(m) => m.anulado, 'Ese movimiento está anulado.'],
   [(m) => m.deOtroOrigen, 'Ese movimiento viene de otro registro y no puede pagar una factura.'],
   [(m) => m.repartido, 'Ese movimiento está repartido entre varios conceptos y no puede pagar una factura.'],
-  [(m) => m.marcadoParaCuentasPorPagar, 'Ese movimiento está marcado para Cuentas por pagar.'],
   [(m) => m.moneda !== 'GTQ', 'Con movimientos en otra moneda elija «No sé todavía».'],
 ];
 
+interface Dependencias {
+  movimientos: MovimientosParaPagar;
+  modulosDelPago: ModulosDelPago;
+}
+
 /** El movimiento de Bancos con que se pagó (o se devolvió): lo bloquea y revisa que sirva y alcance. */
 export class MovimientoDelPago {
-  constructor(private readonly movimientos: MovimientosParaPagar) {}
+  constructor(private readonly dependencias: Dependencias) {}
 
   /** @throws FaltaElMovimientoDelBanco, MovimientoNoSirveParaElPago. */
   async exigir(operador: Operador, pedido: PedidoDeMovimiento): Promise<MovimientoParaPagar> {
     if (pedido.movimientoId === null) throw new FaltaElMovimientoDelBanco();
-    const movimiento = await this.movimientos.bloquear(pedido.movimientoId);
+    const { movimientos } = this.dependencias;
+    const movimiento = await movimientos.bloquear(pedido.movimientoId);
     if (!movimiento) throw new MovimientoNoSirveParaElPago('Ese movimiento no existe o no puede ver su cuenta.');
     const razon = REGLAS.find(([falla]) => falla(movimiento))?.[1];
     if (razon) throw new MovimientoNoSirveParaElPago(razon);
+    await this.exigirSinMarca(operador, movimiento);
     this.exigirSentidoYMonto(movimiento, pedido);
-    if (await this.movimientos.ligadoFuera(operador, movimiento.movimientoId)) {
+    if (await movimientos.ligadoFuera(operador, movimiento.movimientoId)) {
       throw new MovimientoNoSirveParaElPago('Ese movimiento ya está usado en otro módulo (cobro o costo asignado).');
     }
     return movimiento;
+  }
+
+  /** «Pago a proveedores» solo espera en Cuentas por pagar si la cuenta la usa. */
+  private async exigirSinMarca(operador: Operador, { marcadoParaCuentasPorPagar }: MovimientoParaPagar) {
+    if (!marcadoParaCuentasPorPagar) return;
+    if ((await this.dependencias.modulosDelPago.activos(operador)).cuentasPorPagar) {
+      throw new MovimientoNoSirveParaElPago('Ese movimiento está marcado para Cuentas por pagar.');
+    }
   }
 
   private exigirSentidoYMonto(movimiento: MovimientoParaPagar, pedido: PedidoDeMovimiento) {

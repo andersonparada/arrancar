@@ -45,6 +45,12 @@ export interface EfectivoPorMover {
   causaDeHoy?: CausaDeFechaDeHoy | null | undefined;
 }
 
+export interface PreguntaDelGuardado {
+  lleva: boolean;
+  conCajas: boolean;
+  antesDelPrimerConteo: boolean;
+}
+
 /** Lo que dejó deshacer el movimiento de un pago. */
 export interface DineroDeshecho {
   avisos: string[];
@@ -102,11 +108,11 @@ export class EfectivoDelPago {
   }
 
   /** Lo que se pregunta del efectivo de ese día: lo anterior a los inicios no cuenta, igual que al guardar. */
-  async paraPreguntar(operador: Operador, fecha: string): Promise<{ lleva: boolean; conCajas: boolean }> {
+  async paraPreguntar(operador: Operador, fecha: string): Promise<PreguntaDelGuardado> {
     const estado = await this.dependencias.dinero.estadoDe(operador, fecha);
-    if (!estado) return { lleva: false, conCajas: false };
+    if (!estado) return { lleva: false, conCajas: false, antesDelPrimerConteo: false };
     const lleva = cuentaElGuardado({ fecha, estado, ...(await this.inicios(operador)) });
-    return { lleva, conCajas: estado.conCajasDeTurno };
+    return { lleva, conCajas: estado.conCajasDeTurno, antesDelPrimerConteo: estado.antesDelPrimerConteo };
   }
 
   private async inicios(operador: Operador) {

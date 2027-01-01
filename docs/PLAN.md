@@ -9526,3 +9526,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   «Cosecha anterior», «Datos para los impuestos», notas del contrato plegadas en «Para su contador» y el parto del día del
   alta que corrige la categoría. Sin migraciones ni permisos nuevos. Decisiones y pendientes en
   `docs/modulos/lista-primer-cliente-finca.md`.
+- **2027-01-01 · LC-DP-11.** Lo decidido en QA-21-FINCA: no se elimina una compra que tuvo pago, aviso de lo pagado antes
+  del primer conteo, «Pago a proveedores» en la nota de débito sin Cuentas por pagar, permiso propio para aclarar, lo de
+  Planilla no sale sin trabajadores y el saldo inicial de bodega no cuenta en «Hechos sin partida». Decisiones y
+  pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
+

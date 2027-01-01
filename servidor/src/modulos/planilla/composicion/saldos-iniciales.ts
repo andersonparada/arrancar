@@ -1,3 +1,4 @@
+import { HayTrabajadoresDrizzle } from '../infraestructura/persistencia/hay-trabajadores.drizzle.js';
 import '../../core/contratos/empresas.contratos.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
@@ -44,6 +45,7 @@ function dependenciasDeSaldosIniciales(): DependenciasDeSaldosIniciales {
     cargaInicial: new CargaInicialEnMediador(),
     configuracion: new ConfiguracionDeLaCargaEnConfiguracion(),
     permisoDeMontos: new PermisoDeMontosEnAutorizacion(permisosDeUsuario),
+    trabajadores: new HayTrabajadoresDrizzle(),
   };
 }
 

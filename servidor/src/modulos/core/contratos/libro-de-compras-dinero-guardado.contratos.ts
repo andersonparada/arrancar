@@ -7,6 +7,8 @@ export interface GuardadoDeLaEmpresa {
   /** Hubo algún movimiento del dinero guardado hasta esa fecha, y no es anterior a su saldo inicial. */
   llevaDineroGuardado: boolean;
   conCajasDeTurno: boolean;
+  /** Esa fecha es anterior al conteo que fijó el saldo inicial: el dinero de ese día ya quedó contado. */
+  antesDelPrimerConteo: boolean;
 }
 
 export interface SalidaParaCompra {

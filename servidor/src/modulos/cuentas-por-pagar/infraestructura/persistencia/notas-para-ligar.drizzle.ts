@@ -12,6 +12,7 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-notas-para-ligar.js';
 import type { NotaParaLigar } from '../../dominio/nota-para-ligar.js';
 import { pagos } from './pagos.tablas.js';
+import { sinPagarUnaCompra } from './sin-pagar-una-compra.sql.js';
 
 /** La clave del concepto de sistema que Bancos usa como marca de «nota para Cuentas por pagar». */
 const CLAVE_DE_LA_MARCA = 'pago_a_proveedor';
@@ -26,6 +27,7 @@ const esLigable = sql<boolean>`(
     select 1 from ${conceptos}
     where ${conceptos.id} = ${movimientos.conceptoId} and ${conceptos.claveDeSistema} = ${CLAVE_DE_LA_MARCA}
   )
+  and ${sinPagarUnaCompra(movimientos.id)}
 )`;
 
 /** Lo que suman los pagos vigentes que ligan la nota. */

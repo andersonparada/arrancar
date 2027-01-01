@@ -35,6 +35,8 @@ export const TEXTOS_DEL_PAGO = {
   todaviaNo: 'Todavía no',
   todaviaNoAyuda: 'Después, desde la factura, pulse «Ya se pagó».',
   conQue: '¿Con qué se pagó?',
+  antesDelPrimerConteo:
+    'Se pagó antes de contar el dinero por primera vez. No baja del dinero guardado, porque ese conteo ya lo tomó en cuenta. Si en realidad se pagó después, corrija la fecha.',
   conQueDevolvieron: '¿A dónde volvió el dinero?',
   efectivo: 'Efectivo de la empresa',
   banco: 'Banco de la empresa',

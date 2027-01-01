@@ -29,6 +29,7 @@ export interface FilasLeidasDeDocumento {
   /** La factura del libro que corrige la nota, si es el caso (la del sistema anterior va en `facturaAnterior`). */
   facturaDelLibro: FacturaDelLibroDeLaNota | null;
   respaldo: RespaldoDelDocumento;
+  tuvoPagos: boolean;
 }
 
 /** Lo que se lee de la factura del libro que corrige una nota. */
@@ -189,6 +190,7 @@ export const mapeadorDeDocumentoGuardado = {
       motivoDeLaFactura: filas.facturaDelLibro?.motivoSinCredito ?? filas.facturaAnterior?.motivoSinCredito ?? null,
       documentoQueModifica: documentoQueModifica(filas),
       respaldo: filas.respaldo,
+      tuvoPagos: filas.tuvoPagos,
     };
   },
 };

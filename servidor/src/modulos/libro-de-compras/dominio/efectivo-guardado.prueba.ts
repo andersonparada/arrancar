@@ -8,7 +8,7 @@ const caso = (cambios: Partial<EfectivoPorDecidir> = {}, lleva = true, cajas = f
   fecha: '2027-01-11',
   fechaDeInicio: '2027-01-01',
   fechaDeInicioContable: null,
-  estado: { llevaDineroGuardado: lleva, conCajasDeTurno: cajas },
+  estado: { llevaDineroGuardado: lleva, conCajasDeTurno: cajas, antesDelPrimerConteo: false },
   ...cambios,
 });
 

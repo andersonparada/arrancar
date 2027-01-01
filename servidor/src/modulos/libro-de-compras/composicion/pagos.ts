@@ -49,7 +49,11 @@ import { SaldosDeComprasPagadasDrizzle } from '../infraestructura/persistencia/s
 export const modulosDelPago = {
   async activos({ cuentaId }: { cuentaId: string }) {
     const activos = await new ModulosActivosDeLaCuentaEnRegistro().activosPara(cuentaId);
-    return { bancos: activos.has('bancos'), ventas: activos.has('cuentas-por-cobrar') };
+    return {
+      bancos: activos.has('bancos'),
+      ventas: activos.has('cuentas-por-cobrar'),
+      cuentasPorPagar: activos.has('cuentas-por-pagar'),
+    };
   },
 };
 
@@ -76,7 +80,7 @@ export function piezasDePagos() {
   const anotador = new AnotadorDePagos({
     ...comunes,
     ...{ pagos, modulosDelPago, efectivo, permisos },
-    movimiento: new MovimientoDelPago(new MovimientosParaPagarDrizzle()),
+    movimiento: new MovimientoDelPago({ movimientos: new MovimientosParaPagarDrizzle(), modulosDelPago }),
     bancarizacion: bancarizacion(),
     datosFiscalesDeEmpresa: new RepositorioDeDatosFiscalesDeEmpresaDrizzle(),
   });

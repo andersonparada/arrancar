@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { sinPagarUnaCompra } from './sin-pagar-una-compra.sql.js';
 import type {
   ConsultasDeNotasSinAplicar,
   FiltroDeNotasSinAplicar,
@@ -38,7 +39,8 @@ const marcadaAlCorte = (empresaId: string, corte: string): SQL => sql`
   and m.transferencia_id is null and m.revierte_a_id is null and m.modulo_de_origen is null
   and m.fecha <= ${corte}::date and m.anulado_en is null
   and not exists (select 1 from bancos.movimientos i where i.revierte_a_id = m.id and i.fecha <= ${corte}::date)
-  and exists (select 1 from bancos.conceptos c where c.id = m.concepto_id and c.clave_de_sistema = 'pago_a_proveedor')`;
+  and exists (select 1 from bancos.conceptos c where c.id = m.concepto_id and c.clave_de_sistema = 'pago_a_proveedor')
+  and ${sinPagarUnaCompra(sql`m.id`)}`;
 
 /**
  * R11 y la conciliación de R1: las notas de débito de Bancos marcadas con el concepto de sistema `pago_a_proveedor` (sueltas,

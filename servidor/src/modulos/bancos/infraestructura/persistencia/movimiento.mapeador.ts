@@ -19,13 +19,20 @@ interface DatosDeLaConsulta extends Pick<
   cuotas: CuotaDeMovimientoDto[];
   /** Los cambios que otros módulos le impiden (`LigasDeMovimientos`). */
   impedidos?: HechosDeUnMovimiento['impedidos'];
+  sinMarcaDeProveedores?: boolean;
   ligas?: MovimientoDto['ligas'];
 }
 
-/** La parte de apertura viaja en el DTO; la cabecera de la que cuelga, no. */
-function sinLaCabecera<T extends { saldoInicialId: unknown }>({ saldoInicialId: _saldoInicialId, ...resto }: T) {
+/** La parte de apertura viaja en el DTO; la cabecera de la que cuelga, no, ni lo que solo decide la marca. */
+function soloLoDelDto<T extends { saldoInicialId: unknown; sinMarcaDeProveedores?: boolean }>({
+  saldoInicialId: _saldoInicialId,
+  sinMarcaDeProveedores: _sinMarca,
+  ...resto
+}: T) {
   return resto;
 }
+
+const marcaDe = ({ sinMarcaDeProveedores }: DatosDeLaConsulta) => ({ sinMarcaDeProveedores });
 
 const marcaYAcciones = (hechos: HechosDeUnMovimiento, ligas: MovimientoDto['ligas'] = []) => ({
   ligas,
@@ -75,12 +82,12 @@ export const mapeadorDeMovimiento = {
       impedidos,
       ligas,
       ...dto
-    } = sinLaCabecera(fila);
+    } = soloLoDelDto(fila);
     return {
       ...dto,
       anuladoEn: anuladoEn ? anuladoEn.toISOString() : null,
       revertidoEn: revertidoEn ? revertidoEn.toISOString() : null,
-      ...marcaYAcciones({ ...hechosDeLaFila(fila), impedidos }, ligas),
+      ...marcaYAcciones({ ...hechosDeLaFila(fila), impedidos, ...marcaDe(fila) }, ligas),
     };
   },
 };

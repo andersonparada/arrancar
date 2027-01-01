@@ -26,7 +26,7 @@ const saldo = (cambios: Partial<SaldoDeProvision>): SaldoDeProvision => ({
 function responder(
   saldos: SaldoDeProvision[],
   registrarProvisiones = true,
-  { sinBeneficiario = 0, veFichas = true } = {},
+  { sinBeneficiario = 0, veFichas = true, hayTrabajadores = true } = {},
 ) {
   const pedidos: unknown[] = [];
   const responderA = new ResponderAContabilidadDePlanilla({
@@ -44,6 +44,7 @@ function responder(
     vigencias: { listar: async () => [], agregarCambio: async () => undefined },
     regimen: { regimenIva: async () => null },
     fichas: { puedeVer: async () => veFichas },
+    trabajadores: { enLaEmpresa: async () => hayTrabajadores },
   });
   return { responderA, pedidos };
 }
@@ -54,12 +55,18 @@ describe('lo que Planilla responde a Contabilidad', () => {
 
     const respuesta = await responderA.saldos(operador, { fecha: '2026-12-31', proposito: 'cuadratura' });
 
-    expect(respuesta.montosReservados).toBe(true);
-    expect(respuesta.lineas).toEqual([
+    expect(respuesta!.montosReservados).toBe(true);
+    expect(respuesta!.lineas).toEqual([
       expect.objectContaining({ montoCentavos: -250_000, etiqueta: 'Provisión de aguinaldo por trabajador' }),
     ]);
-    expect(respuesta.lineas.every(({ etiqueta }) => !/\d/.test(etiqueta))).toBe(true);
+    expect(respuesta!.lineas.every(({ etiqueta }) => !/\d/.test(etiqueta))).toBe(true);
     expect(pedidos).toEqual([['2026-12-31', { soloContables: true }]]);
+  });
+
+  it('sin ningún trabajador no dice nada: ni párrafos ni montos', async () => {
+    const { responderA } = responder([], true, { hayTrabajadores: false });
+
+    expect(await responderA.saldos(operador, { fecha: '2026-12-31', proposito: 'cuadratura' })).toBeNull();
   });
 
   it('en la apertura solo pasa lo acreedor y no trae los avisos de la cuadratura', async () => {
@@ -67,8 +74,8 @@ describe('lo que Planilla responde a Contabilidad', () => {
 
     const respuesta = await responderA.saldos(operador, { fecha: '2027-01-01', proposito: 'apertura' });
 
-    expect(respuesta.lineas).toHaveLength(1);
-    expect(respuesta.pendientes).toHaveLength(1);
+    expect(respuesta!.lineas).toHaveLength(1);
+    expect(respuesta!.pendientes).toHaveLength(1);
   });
 
   it('con el registro apagado no informa líneas y pide a Contabilidad revisar el mayor de los roles de provisión', async () => {
@@ -76,9 +83,9 @@ describe('lo que Planilla responde a Contabilidad', () => {
 
     const respuesta = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'cuadratura' });
 
-    expect(respuesta.lineas).toEqual([]);
-    expect(respuesta.saldosPorRevertir?.roles).toContain('provision_aguinaldo');
-    expect(respuesta.saldosPorRevertir?.mensaje).toContain('el contador debe revertirlos');
+    expect(respuesta!.lineas).toEqual([]);
+    expect(respuesta!.saldosPorRevertir?.roles).toContain('provision_aguinaldo');
+    expect(respuesta!.saldosPorRevertir?.mensaje).toContain('el contador debe revertirlos');
   });
 
   it('con el registro apagado y sin saldos registrados no pide revisar nada', async () => {
@@ -86,7 +93,7 @@ describe('lo que Planilla responde a Contabilidad', () => {
 
     const respuesta = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'cuadratura' });
 
-    expect(respuesta.saldosPorRevertir).toBeUndefined();
+    expect(respuesta!.saldosPorRevertir).toBeUndefined();
   });
 
   it('en la cuadratura avisa de las retenciones sin beneficiario, sin cifras, y en la apertura no', async () => {
@@ -95,8 +102,8 @@ describe('lo que Planilla responde a Contabilidad', () => {
     const cuadratura = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'cuadratura' });
     const apertura = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'apertura' });
 
-    expect(cuadratura.pendientes).toContainEqual(expect.stringContaining('Retención sin beneficiario: 3 líneas'));
-    expect(apertura.pendientes.join(' ')).not.toContain('Retención sin beneficiario');
+    expect(cuadratura!.pendientes).toContainEqual(expect.stringContaining('Retención sin beneficiario: 3 líneas'));
+    expect(apertura!.pendientes.join(' ')).not.toContain('Retención sin beneficiario');
   });
 
   it('sin retenciones sin beneficiario no avisa', async () => {
@@ -104,7 +111,7 @@ describe('lo que Planilla responde a Contabilidad', () => {
 
     const respuesta = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'cuadratura' });
 
-    expect(respuesta.pendientes.join(' ')).not.toContain('Retención sin beneficiario');
+    expect(respuesta!.pendientes.join(' ')).not.toContain('Retención sin beneficiario');
   });
 
   it.each([
@@ -121,7 +128,7 @@ describe('lo que Planilla responde a Contabilidad', () => {
 
     const respuesta = await responderA.saldos(operador, { fecha: '2026-12-31', proposito: 'cuadratura' });
 
-    const aviso = respuesta.pendientes.find((pendiente) => pendiente.includes('indemnización'));
+    const aviso = respuesta!.pendientes.find((pendiente) => pendiente.includes('indemnización'));
     expect(aviso).toContain(esperado);
     expect(aviso?.includes('Ana')).toBe(veFichas);
     expect(aviso?.includes('despido')).toBe(veFichas);

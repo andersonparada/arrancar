@@ -68,7 +68,7 @@ describe('revisar antes de cerrar la carga', () => {
     expect(cifra(contabilidad, 'saldos_de_los_modulos')).toBe('750.00');
     expect(cifra(contabilidad, 'saldo_de_bancos')).toBe('1500.00');
     expect(cifra(contabilidad, 'saldo_de_cuentas-por-pagar')).toBe('-750.00');
-    expect(cifra(contabilidad, 'diferencia_en_la_puente')).toBe('-750.00');
+    expect(cifra(contabilidad, 'diferencia_en_la_puente')).toBe('750.00');
   });
 
   it('con la partida del contador en borrador y cuadrada ya no hay hallazgos', async () => {

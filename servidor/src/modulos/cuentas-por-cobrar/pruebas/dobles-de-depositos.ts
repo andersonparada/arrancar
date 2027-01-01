@@ -153,6 +153,7 @@ export class DineroGuardadoEnMemoria implements DineroGuardado {
   porConcepto = async () => [];
   menorSaldo = async () => this.saldo;
   seLlevaAl = async () => true;
+  antesDelPrimerConteo = async () => false;
   ventasEnEfectivoPorDia = async () => [];
   restoAl = async () => this.resto;
   restosDeDepositosPosteriores = async () => this.posteriores;

@@ -53,7 +53,8 @@ describe('la revisión de la apertura con un módulo que reserva sus montos', ()
     expect(mensaje).toContain('Bancos Q 10,000.00');
     expect(mensaje).toContain('Planilla (monto reservado)');
     expect(mensaje).not.toContain('3000.00');
-    expect(mensaje).toContain('-Q 7,000.00');
+    expect(mensaje).toMatch(/^Falta pasar Q 7,000\.00 a capital\. Lo hace su contador\./);
+    expect(mensaje).not.toContain('-Q 7,000.00');
   });
 });
 

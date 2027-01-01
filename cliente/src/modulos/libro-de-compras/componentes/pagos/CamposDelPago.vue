@@ -45,6 +45,10 @@ const origenes = computed(() => {
   if (props.devolucion || !preguntaDeDondeSalio(guardado, edicion.value.forma)) return null;
   return opcionesDeOrigen(guardado!, { aclarar: !!props.aclarar });
 });
+const antesDelConteo = computed(
+  () =>
+    !props.devolucion && edicion.value.forma === 'efectivo' && !!props.opciones.dineroGuardado?.antesDelPrimerConteo,
+);
 const aviso = 'rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10';
 </script>
 
@@ -93,6 +97,7 @@ const aviso = 'rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10';
         {{ textos.tandaBanco }}
       </p>
       <p v-if="enTanda" class="text-sm text-tierra-600 dark:text-tierra-300">{{ textos.tandaRetencion }}</p>
+      <p v-if="antesDelConteo" :class="aviso" role="status">{{ textos.antesDelPrimerConteo }}</p>
       <p v-if="otraMoneda" :class="aviso" role="status">{{ textos.otraMoneda }}</p>
       <PreguntaDeRetencion
         v-if="conRetencion"

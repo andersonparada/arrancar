@@ -386,6 +386,13 @@
       "when": 1798809707838,
       "tag": "0054_lc_dp_movimiento_guardado",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798823045761,
+      "tag": "0055_lc_dp_permiso_aclarar",
+      "breakpoints": true
     }
   ]
 }
