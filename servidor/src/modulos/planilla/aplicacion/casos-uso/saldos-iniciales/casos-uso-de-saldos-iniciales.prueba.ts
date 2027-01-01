@@ -89,6 +89,7 @@ function casosDeUso() {
     cargaInicial: carga,
     configuracion: new ConfiguracionDeLaCargaDePrueba(),
     permisoDeMontos: new PermisoDeMontosDePrueba(),
+    trabajadores: { enLaEmpresa: async () => true },
   };
   return {
     listar: new ListarSaldosIniciales(dependencias),
@@ -241,7 +242,7 @@ describe('revisión del cierre de la carga', () => {
   it('avisa de quien ya trabajaba al corte y no tiene saldo, y cuenta los saldos sin cifras de dinero', async () => {
     await casos.crear.ejecutar(operador, solicitud());
 
-    const revision = await casos.revisar.ejecutar(operador, { fechaDeInicio: '2026-03-01' });
+    const revision = (await casos.revisar.ejecutar(operador, { fechaDeInicio: '2026-03-01' }))!;
 
     expect(revision.nombreDelModulo).toBe('Planilla');
     expect(revision.hallazgos.map(({ codigo, mensaje }) => [codigo, mensaje.includes('Luis Gómez')])).toEqual([

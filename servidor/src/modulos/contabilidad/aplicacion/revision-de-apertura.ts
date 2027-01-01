@@ -28,13 +28,20 @@ function cifraDelEfectivo({ efectivoContadoCentavos }: CuadreDeLaPuente): CifraD
   return [monto('efectivo_contado_al_iniciar', 'Efectivo contado el primer día', efectivoContadoCentavos)];
 }
 
+/** Lo que quedó en la puente se pasa a capital: se dice así y sin signo, que a la dueña no le dice nada. */
+function cifraDeLaPuente({ diferenciaCentavos }: CuadreDeLaPuente): CifraDelCuadre {
+  const etiqueta =
+    diferenciaCentavos === 0 ? 'Diferencia que queda en la puente' : 'Falta pasar a capital (lo hace su contador)';
+  return monto('diferencia_en_la_puente', etiqueta, Math.abs(diferenciaCentavos));
+}
+
 function cifrasDelCuadre(cuadre: CuadreDeLaPuente): CifraDelCuadre[] {
   const modulos = cuadre.modulos
     .filter((modulo) => !modulo.montosReservados)
     .map((modulo) =>
       monto(`saldo_de_${modulo.modulo}`, `Saldo de ${modulo.nombreDelModulo}`, modulo.saldoNetoCentavos),
     );
-  const diferencia = monto('diferencia_en_la_puente', 'Diferencia que queda en la puente', cuadre.diferenciaCentavos);
+  const diferencia = cifraDeLaPuente(cuadre);
   const efectivo = cifraDelEfectivo(cuadre);
   if (hayMontosReservados(cuadre)) return [...modulos, ...efectivo, diferencia];
   return [
@@ -67,11 +74,11 @@ function fraseDelEfectivo({ efectivoContadoCentavos }: CuadreDeLaPuente): string
 }
 
 function mensajeDeLaPuente(cuadre: CuadreDeLaPuente): string {
-  const diferencia = `La puente de apertura quedaría con ${montoEnTexto(cuadre.diferenciaCentavos)}`;
+  const falta = `Falta pasar ${montoEnTexto(Math.abs(cuadre.diferenciaCentavos))} a capital. Lo hace su contador.`;
   if (hayMontosReservados(cuadre)) {
-    return `${diferencia}: los saldos de los módulos (${desglose(cuadre)})${fraseDelEfectivo(cuadre)} y lo que la partida de apertura del contador lleva a la puente no coinciden.`;
+    return `${falta} La cuenta puente no queda en cero: los saldos de los módulos (${desglose(cuadre)})${fraseDelEfectivo(cuadre)} y lo que la partida de apertura del contador lleva a la puente no coinciden.`;
   }
-  return `${diferencia}: los saldos de los módulos suman ${montoEnTexto(cuadre.deLosModulosCentavos)} (${desglose(cuadre)})${fraseDelEfectivo(cuadre)} y la partida de apertura del contador lleva ${montoEnTexto(cuadre.delContadorCentavos)} a la puente.`;
+  return `${falta} La cuenta puente no queda en cero: los saldos de los módulos suman ${montoEnTexto(cuadre.deLosModulosCentavos)} (${desglose(cuadre)})${fraseDelEfectivo(cuadre)} y la partida de apertura del contador lleva ${montoEnTexto(cuadre.delContadorCentavos)} a la puente.`;
 }
 
 /** Lo que se hace con lo que quedó en la puente; la misma frase que dice el Inicio de la contabilidad. */

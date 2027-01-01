@@ -12,6 +12,7 @@ import {
   resumenParaConfirmar,
   sinSaldos,
   tieneSaldos,
+  faltaPasarACapital,
 } from './aperturas-del-inicio';
 
 const linea = { rol: 'banco', llave: 'x', etiqueta: 'Banco', debe: '10.00', haber: '0.00' };
@@ -123,5 +124,13 @@ describe('aperturas del inicio', () => {
     expect(resumenParaConfirmar(conSaldos(), '2026-02-01')).toContain('saldos de: Bancos');
     expect(resumenParaConfirmar(vacia(), '2026-02-01')).toContain('Ningún módulo');
     expect(resumenParaConfirmar(null, '2026-02-01')).toContain('Ningún módulo');
+  });
+});
+
+describe('faltaPasarACapital', () => {
+  it('dice cuánto falta, sin signo, y quién lo hace', () => {
+    const texto = faltaPasarACapital('-24240.00', (monto) => `Q${monto}`);
+
+    expect(texto).toBe('Falta pasar Q24240.00 a capital. Lo hace su contador.');
   });
 });

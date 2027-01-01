@@ -12,6 +12,7 @@ import {
   sinSaldos,
   tieneSaldos,
   type AvisoDeApertura,
+  faltaPasarACapital,
 } from '../composables/aperturas-del-inicio';
 import type { VistaPreviaDeAperturas } from '../servicios/inicio.api';
 import AvisosDeLaApertura from './AvisosDeLaApertura.vue';
@@ -101,8 +102,8 @@ const vacia = computed(() => props.vista !== null && sinSaldos(props.vista));
       <p v-if="hayQueCuadrar(vista)" class="mt-4 flex items-center gap-2 text-sm">
         <CircleCheck v-if="esCero(vista.puente.diferencia)" class="size-4 text-campo-600" aria-hidden="true" />
         <TriangleAlert v-else class="size-4 text-trigo-500" aria-hidden="true" />
-        Diferencia en la cuenta puente:
-        <strong class="tabular-nums">{{ formatearMonto(vista.puente.diferencia) }}</strong>
+        <span v-if="esCero(vista.puente.diferencia)">La cuenta puente queda en cero.</span>
+        <span v-else class="tabular-nums">{{ faltaPasarACapital(vista.puente.diferencia, formatearMonto) }}</span>
       </p>
     </template>
     <ResueltasAMano v-if="vista?.resueltasAMano?.casos.length" v-model="motivo" :resueltas="vista.resueltasAMano" />

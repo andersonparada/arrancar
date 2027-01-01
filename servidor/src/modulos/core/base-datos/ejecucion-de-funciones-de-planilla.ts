@@ -110,6 +110,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.registros_antes_de(uuid,date)',
   'planilla.reintegros_de_la_planilla(uuid)',
   'planilla.reintegros_por_pagar_al(date)',
+  'planilla.hay_trabajadores()',
   'planilla.reintegros_por_pagar_en_el_finiquito(uuid)',
   'planilla.relaciones_por_liquidar(uuid,date,date,uuid)',
   'planilla.recibos_con_embargo_sin_considerar(uuid[])',

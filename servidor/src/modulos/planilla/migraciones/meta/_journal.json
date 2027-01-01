@@ -1681,6 +1681,13 @@
       "when": 1798774411698,
       "tag": "0239_ct_ori_p_planillas_anteriores_al_inicio",
       "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1798823981924,
+      "tag": "0240_lc_dp_tiene_trabajadores",
+      "breakpoints": true
     }
   ]
 }
