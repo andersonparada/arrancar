@@ -6,7 +6,7 @@ import {
   PagoEnOtraMonedaOtroDia,
   RetencionQueNoExiste,
 } from './errores-de-pagos.js';
-import type { TratoDeLaRetencion } from './pago-de-documento.js';
+import type { SentidoDelPago, TratoDeLaRetencion } from './pago-de-documento.js';
 import type { ImpuestoRetenido } from './retencion-propuesta.js';
 import type { DatosDelPago } from './solicitud-de-pago.js';
 
@@ -38,6 +38,14 @@ export interface MontoDelPago {
 export interface ContextoDelPago {
   hoy: string;
   tipoDePersona: 'individual' | 'juridica' | null;
+}
+
+/** El día de un pago que no lo dice: el de la factura; el de una devolución, hoy. */
+export function fechaPropiaDelPago(
+  documento: Pick<DocumentoPagable, 'fechaEmision'>,
+  { sentido, datos, hoy }: { sentido: SentidoDelPago; datos: Pick<DatosDelPago, 'fecha'>; hoy: string },
+): string {
+  return datos.fecha ?? (sentido === 'devolucion' ? hoy : documento.fechaEmision);
 }
 
 /** La fecha no es futura; en otra moneda solo se paga el día de la emisión o queda «No sé todavía». */

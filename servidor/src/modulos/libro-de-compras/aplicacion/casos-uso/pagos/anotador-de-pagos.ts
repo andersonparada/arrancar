@@ -2,7 +2,12 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
-import { exigirPagoPosible, type DocumentoPagable, type MontoDelPago } from '../../../dominio/calculo-de-pago.js';
+import {
+  exigirPagoPosible,
+  fechaPropiaDelPago,
+  type DocumentoPagable,
+  type MontoDelPago,
+} from '../../../dominio/calculo-de-pago.js';
 import { ANOTE_LA_SALIDA_APARTE } from '../../../dominio/avisos-del-dinero-guardado.js';
 import type { DecisionDelEfectivo } from '../../../dominio/efectivo-guardado.js';
 import { DocumentoSinPagos } from '../../../dominio/errores-de-pagos.js';
@@ -159,7 +164,7 @@ export class AnotadorDePagos {
     return vigencia?.instantanea().tipoDePersona ?? null;
   }
 
-  /** Con movimiento enlazado manda su fecha; una devolución sin fecha es de hoy. */
+  /** Con movimiento enlazado manda su fecha. */
   private async fechaDe(
     operador: Operador,
     entrada: Pick<Preparado, 'documento' | 'movimiento'> & { sentido: SentidoDelPago; datos: DatosDelPago },
@@ -167,8 +172,8 @@ export class AnotadorDePagos {
   ): Promise<string> {
     const { documento, movimiento, sentido, datos } = entrada;
     const hoy = await this.dependencias.reloj.hoy(operador);
-    const propia = datos.fecha ?? (sentido === 'devolucion' ? hoy : null);
-    const pedido = { ...datos, fecha: movimiento?.fecha ?? propia };
+    const fecha = movimiento?.fecha ?? fechaPropiaDelPago(documento, { sentido, datos, hoy });
+    const pedido = { ...datos, fecha };
     return exigirPagoPosible(documento, pedido, { hoy, tipoDePersona });
   }
 }

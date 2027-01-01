@@ -61,7 +61,8 @@ export interface PagoPorDeshacer {
 export interface CorreccionPorPlanear {
   pago: PagoDeDocumento;
   datos: DatosDelPago;
-  hoy: string;
+  /** El día del pago nuevo, ya resuelto aunque los datos no lo digan. */
+  fecha: string;
 }
 
 interface Dependencias {
@@ -125,11 +126,12 @@ export class EfectivoDelPago {
   }
 
   /** El día real del pago que reemplaza a otro, si los dos mueven el dinero guardado: sus fechas se deciden juntas. */
-  async fechaDelReemplazo(operador: Operador, { pago, datos, hoy }: CorreccionPorPlanear): Promise<string | undefined> {
-    const { sentido } = pago;
-    const fecha = datos.fecha ?? (sentido === 'devolucion' ? hoy : null);
-    if (!pago.conMovimientoGuardado || fecha === null) return undefined;
-    return (await this.planear(operador, { sentido, datos, fecha })).mueve ? fecha : undefined;
+  async fechaDelReemplazo(
+    operador: Operador,
+    { pago, datos, fecha }: CorreccionPorPlanear,
+  ): Promise<string | undefined> {
+    if (!pago.conMovimientoGuardado) return undefined;
+    return (await this.planear(operador, { sentido: pago.sentido, datos, fecha })).mueve ? fecha : undefined;
   }
 
   /** Saca o mete el dinero del pago ya guardado. @returns los avisos. */

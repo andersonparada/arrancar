@@ -2,6 +2,8 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { fechaPropiaDelPago } from '../../../dominio/calculo-de-pago.js';
+import { DocumentoSinPagos } from '../../../dominio/errores-de-pagos.js';
 import { FaltaConfirmarLaSalidaAMano } from '../../../dominio/errores-del-dinero-guardado.js';
 import type { DatosDelPago } from '../../../dominio/solicitud-de-pago.js';
 import type { ModulosDelPago, PagoGuardado } from '../../puertos/puertos-de-pagos.js';
@@ -57,8 +59,12 @@ export class CorregirPago {
   }
 
   private async fechaDelReemplazo(operador: Operador, pago: PagoGuardado, datos: DatosDelPago) {
-    const hoy = await this.dependencias.reloj.hoy(operador);
-    return this.dependencias.efectivo.fechaDelReemplazo(operador, { pago, datos, hoy });
+    const { pagos, reloj, efectivo } = this.dependencias;
+    const documento = await pagos.bloquearDocumento(pago.documentoId);
+    if (!documento) throw new DocumentoSinPagos();
+    const hoy = await reloj.hoy(operador);
+    const fecha = fechaPropiaDelPago(documento, { sentido: pago.sentido, datos, hoy });
+    return efectivo.fechaDelReemplazo(operador, { pago, datos, fecha });
   }
 
   private anotarDeNuevo(

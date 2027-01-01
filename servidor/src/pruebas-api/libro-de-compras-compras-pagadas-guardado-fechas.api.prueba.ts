@@ -124,6 +124,21 @@ describe('las fechas', () => {
     await bien(c.quitar(corregido.pagoId));
   });
 
+  it('corregir sin decir el día toma el de la factura: las dos fechas siguen yendo juntas', async () => {
+    const antes = { el13: await guardadoEl('2027-01-13'), el14: await guardadoEl('2027-01-14') };
+    const { pagoId } = await c.registrar({ fecha: '2027-01-12' });
+
+    const corregido = await bien(c.g.dueno.post(`${PAGOS}/${pagoId}/corregir`, { datos: EFECTIVO, motivo: 'Mal' }));
+
+    expect(await salidaDe(pagoId)).toMatchObject({ anulacion: '2027-01-15' });
+    expect(await salidaDe(corregido.pagoId)).toMatchObject({ fecha: '2027-01-15', estado: 'vigente' });
+    expect({ el13: await guardadoEl('2027-01-13'), el14: await guardadoEl('2027-01-14') }).toEqual({
+      el13: antes.el13 - 1_120,
+      el14: antes.el14 - 1_120,
+    });
+    await bien(c.quitar(corregido.pagoId));
+  });
+
   it('sin conteo desde la menor, cada una lleva su fecha', async () => {
     const { pagoId } = await c.registrar({ fecha: '2027-01-14' });
 
