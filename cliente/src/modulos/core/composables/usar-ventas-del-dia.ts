@@ -53,6 +53,13 @@ function usarMarcas(hallado: Hallado) {
 
 type Marcas = ReturnType<typeof usarMarcas>;
 
+/** La lista no es la del día pedido: no queda nada que contestar con ella. */
+function vaciar(hallado: Hallado, marcas: Marcas): void {
+  hallado.ventas.value = [];
+  hallado.resumen.value = null;
+  marcas.elegir('');
+}
+
 /** Pone en la lista lo traído de un día. */
 function recibir(hallado: Hallado, marcas: Marcas, traido: { dia: string; delDia: LoDelDia | null; sumar: boolean }) {
   const { dia, delDia, sumar } = traido;
@@ -80,12 +87,19 @@ function usarCargaDelDia(hallado: Hallado, marcas: Marcas, buscar: BuscarElDia) 
       const traidas = await buscar(dia);
       if (propia === ultima) recibir(hallado, marcas, { dia, delDia: traidas.delDia, sumar });
     } catch (error) {
-      if (propia === ultima) fallo.value = error instanceof Error ? error.message : 'No se pudieron traer las ventas.';
+      if (propia !== ultima) return;
+      fallo.value = error instanceof Error ? error.message : 'No se pudieron traer las ventas.';
+      if (!sumar) vaciar(hallado, marcas);
     } finally {
       if (propia === ultima) cargando.value = false;
     }
   }
-  return { cargando, fallo, cargar };
+  /** Lo que todavía venga en camino ya no se usa. */
+  function descartar(): void {
+    ultima += 1;
+    [cargando.value, fallo.value] = [false, null];
+  }
+  return { cargando, fallo, cargar, descartar };
 }
 
 /** Lo que se deriva de lo marcado: qué falta, cuánto suma y de qué días es. */
@@ -103,11 +117,8 @@ function usarLoMarcado(hallado: Hallado, marcas: Marcas, cargando: Ref<boolean>)
   return { marcado, falta, suma, dias, cuadra };
 }
 
-/** La factura del día: de qué día son las ventas, cuáles van marcadas y si se pueden usar. */
-export function usarVentasDelDia(buscar: BuscarElDia) {
-  const hallado = usarLoHallado();
-  const marcas = usarMarcas(hallado);
-  const carga = usarCargaDelDia(hallado, marcas, buscar);
+/** El día que se pregunta: abrirlo, cambiarlo y volver a él. */
+function usarElDia(hallado: Hallado, marcas: Marcas, carga: ReturnType<typeof usarCargaDelDia>) {
   const dia = ref('');
 
   function abrir(factura: FacturaQuePregunta, halladas: VentasPorLigar): Promise<void> {
@@ -125,9 +136,23 @@ export function usarVentasDelDia(buscar: BuscarElDia) {
     dia.value = nuevo;
     void carga.cargar(nuevo);
   }
+  /** De «Elegir las ventas» a la pregunta, que habla de las de un día: se deshace lo cambiado allí. */
+  function volver(): void {
+    carga.descartar();
+    hallado.ventas.value = hallado.ventas.value.filter((venta) => venta.dia === dia.value);
+    marcas.motivo.value = '';
+    marcas.elegir(marcas.eleccion.value);
+  }
+  return { dia, abrir, cambiarDia, volver };
+}
 
+/** La factura del día: de qué día son las ventas, cuáles van marcadas y si se pueden usar. */
+export function usarVentasDelDia(buscar: BuscarElDia) {
+  const hallado = usarLoHallado();
+  const marcas = usarMarcas(hallado);
+  const carga = usarCargaDelDia(hallado, marcas, buscar);
   const derivado = usarLoMarcado(hallado, marcas, carga.cargando);
-  return { ...hallado, ...marcas, ...carga, ...derivado, dia, abrir, cambiarDia };
+  return { ...hallado, ...marcas, ...carga, ...derivado, ...usarElDia(hallado, marcas, carga) };
 }
 
 export type VentasDelDia = ReturnType<typeof usarVentasDelDia>;

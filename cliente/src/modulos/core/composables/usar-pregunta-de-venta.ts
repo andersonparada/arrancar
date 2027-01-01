@@ -189,7 +189,7 @@ export function usarPreguntaDeVenta(origen: Origen) {
     elegir: (factura: FacturaQuePregunta) => traer(factura, false),
     elegirOtras: () => traer(abierta.value!.factura, true),
     elegirDelDia: () => (abierta.value = { ...abierta.value!, paso: 'elegirDia' }),
-    volverAlDia: () => (abierta.value = { ...abierta.value!, paso: 'dia' }),
+    volverAlDia: () => (delDia.volver(), (abierta.value = { ...abierta.value!, paso: 'dia' })),
     escoger: (ventaId: string) => (ids.value = [ventaId]),
     no: () => (abierta.value?.conPregunta ? contestar({ esOtraVenta: true }) : cerrar()),
     cerrar,

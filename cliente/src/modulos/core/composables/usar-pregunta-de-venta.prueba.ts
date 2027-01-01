@@ -161,3 +161,71 @@ describe('la factura de las ventas del día', () => {
     expect(pregunta.ids.value).toEqual(['z']);
   });
 });
+
+const deOtroDia: VentasPorLigar = {
+  ...halladas,
+  delDia: { ...delDia, dia: '2026-12-31', ventas: [pequena('d', 700)] },
+};
+
+describe('elegir, cambiar y volver', () => {
+  async function elegir() {
+    const responder = vi.fn(async () => {});
+    const buscar = vi.fn(async (dia?: string) => (dia === '2026-12-31' ? deOtroDia : delUno));
+    const pregunta = usarPreguntaDeVenta({ buscar, responder });
+    pregunta.preguntar(delUno, { totalCentavos: 5000, fecha: '2027-01-01' });
+    await vi.waitFor(() => expect(pregunta.delDia.cargando.value).toBe(false));
+    pregunta.elegirDelDia();
+    return { pregunta, responder, buscar };
+  }
+
+  it('el «sí» vuelve a mandar las ventas que describe la pregunta', async () => {
+    const { pregunta, responder } = await elegir();
+    pregunta.delDia.marcar('b');
+    pregunta.delDia.marcar('c');
+    pregunta.delDia.motivo.value = 'Faltó anotar una';
+
+    pregunta.volverAlDia();
+    await pregunta.siDelDia();
+
+    expect(pregunta.delDia.motivo.value).toBe('');
+    expect(responder).toHaveBeenCalledWith({ ventasAnotadas: ['a', 'b'], facturaDelDia: true }, false);
+  });
+
+  it('las ventas de otro día que se sumaron no quedan en la pregunta', async () => {
+    const { pregunta } = await elegir();
+    await pregunta.delDia.cargar('2026-12-31', true);
+    expect(pregunta.delDia.ids.value).toEqual(['a', 'b', 'd']);
+
+    pregunta.volverAlDia();
+
+    expect(pregunta.delDia.grupo.value?.ids).toEqual(['a', 'b']);
+    expect(pregunta.delDia.ids.value).toEqual(['a', 'b']);
+    expect(pregunta.delDia.cuadra.value).toBe(true);
+  });
+
+  it('lo que llega después de volver se descarta', async () => {
+    const { pregunta } = await elegir();
+
+    const enCamino = pregunta.delDia.cargar('2026-12-31', true);
+    pregunta.volverAlDia();
+    await enCamino;
+
+    expect(pregunta.delDia.ids.value).toEqual(['a', 'b']);
+    expect(pregunta.delDia.cargando.value).toBe(false);
+  });
+
+  it('si falla la carga al cambiar de día no quedan las del día anterior ni el «sí»', async () => {
+    const { pregunta, responder, buscar } = await elegir();
+    pregunta.volverAlDia();
+    buscar.mockRejectedValueOnce(new Error('Sin conexión.'));
+
+    pregunta.delDia.cambiarDia('2026-12-31');
+    await vi.waitFor(() => expect(pregunta.delDia.cargando.value).toBe(false));
+    await pregunta.siDelDia();
+
+    expect(pregunta.delDia.fallo.value).toBe('Sin conexión.');
+    expect(pregunta.delDia.grupos.value).toEqual([]);
+    expect(pregunta.delDia.resumen.value).toBeNull();
+    expect(responder).not.toHaveBeenCalled();
+  });
+});
