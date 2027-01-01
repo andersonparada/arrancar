@@ -1,5 +1,6 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { FacturaDelDiaPreparada } from '../../../../core/contratos/cuentas-por-cobrar-factura-del-dia.contratos.js';
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type { RepositorioDeLigas } from '../../puertos/puertos-de-ligas.js';
 
@@ -18,6 +19,7 @@ interface LigaPorGuardar {
   /** La factura y su total quedan en la auditoría. */
   factura: string;
   totalCentavos: number;
+  delDia?: (FacturaDelDiaPreparada & { diferenciaCentavos: number }) | null;
 }
 
 /** Deja la regularización de las ventas ligadas, con su rastro, en la transacción del registro de la factura. */
@@ -30,7 +32,11 @@ export class GuardarLiga extends CasoDeUsoConFuncion<LigaPorGuardar, Record<stri
 
   protected async correr(_operador: Operador, datos: LigaPorGuardar): Promise<Record<string, never>> {
     const { ligas, auditoria } = this.dependencias;
-    const id = await ligas.guardar(datos.documentoId, [...new Set(datos.ventaIds)], datos.fecha);
+    const { documentoId, fecha, delDia } = datos;
+    const ids = [...new Set(datos.ventaIds)];
+    const id = delDia
+      ? await ligas.guardarDelDia(documentoId, ids, { fecha, motivo: delDia.motivo })
+      : await ligas.guardar(documentoId, ids, fecha);
     await auditoria.registrar({ recurso: RECURSO, registroId: id, accion: 'confirmar', anterior: datos });
     return {};
   }

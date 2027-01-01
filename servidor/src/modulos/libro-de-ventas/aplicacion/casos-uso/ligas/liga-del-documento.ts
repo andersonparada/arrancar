@@ -8,14 +8,26 @@ import {
   esFacturaDeVenta,
   exigirMesDelImpuesto,
   LigaNoValida,
-  mesPropuesto,
 } from '../../../dominio/liga-con-ventas.js';
+import {
+  diferenciaConLasVentas,
+  exigirMesDeLaFacturaDelDia,
+  revisarLaFacturaDelDia,
+} from '../../../dominio/factura-del-dia.js';
 import { primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
 import { CambioDeRegimenEntreMeses } from '../../../dominio/errores-de-una-venta.js';
 import type { SolicitudDeDocumentoDeVenta } from '../../dto/solicitud-de-documento.js';
 import type { HistorialFiscalParaVentas, RepositorioDeDocumentosDeVenta } from '../../puertos/puertos-de-documentos.js';
 import type { VentasAnotadas } from '../../puertos/puertos-de-ligas.js';
 import { FacturaDeVentaAnotada } from './factura-de-venta-anotada.js';
+import {
+  busquedaDe,
+  conLoQueImponenLasVentas,
+  exigirRespuestaCoherente,
+  hayQuePreguntar,
+  peticionDe,
+  queSeHabiaEncontrado,
+} from './preguntas-de-la-liga.js';
 
 export interface DependenciasDeLaLiga {
   ventasAnotadas: VentasAnotadas;
@@ -31,15 +43,10 @@ export interface LigaDeUnRegistro {
   preparada: LigaPreparada | null;
 }
 
-/** Lo que quien contestó «es otra venta» tenía a la vista; nulo si no se había encontrado nada. */
-function queSeHabiaEncontrado({ ventas, delDia }: VentasPorLigar): string | null {
-  if (ventas.length === 0) {
-    return delDia?.cuantas ? `es_otra_venta: ${delDia.cuantas} ventas sin factura de ese día` : null;
-  }
-  const ningunaSePuede = ventas.every(({ motivo }) => motivo !== null);
-  const motivo = ningunaSePuede ? 'corresponde a ventas que no se pueden ligar' : 'es_otra_venta';
-  return `${motivo}: ${ventas.map(({ numero }) => numero).join(', ')}`;
-}
+const datosDelDia = ({ tipo, receptor, fechaEmision, totales }: DocumentoDeVenta) => ({
+  ...{ tipo, receptor, fechaEmision },
+  totalCentavos: totales.total,
+});
 
 const conservar = (solicitud: SolicitudDeDocumentoDeVenta): LigaDeUnRegistro => ({ solicitud, preparada: null });
 
@@ -52,20 +59,10 @@ export class LigaDelDocumento {
 
   /** Antes de armar el documento: bloquea las ventas contestadas e impone destino y mes. */
   async preparar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta): Promise<LigaDeUnRegistro> {
-    const ventaIds = solicitud.ventasAnotadas ?? [];
-    if (ventaIds.length === 0) return conservar(solicitud);
-    if (solicitud.esOtraVenta) throw new LigaNoValida('Diga que es de esas ventas o que es otra venta, no las dos.');
-    if (solicitud.liquidacion?.length) {
-      throw new LigaNoValida('Lo de una venta ya anotada no se vuelve a cobrar: quite cómo se liquida.');
-    }
-    const { clienteId, fechaEmision } = solicitud;
-    const preparada = await this.dependencias.ventasAnotadas.preparar(operador, {
-      ...{ ventaIds, clienteId },
-      fecha: fechaEmision,
-    });
-    const destino = preparada.cargoIds.length > 0 ? ('cuentas-por-cobrar' as const) : ('ninguno' as const);
-    const fechaDelImpuesto = solicitud.fechaDelImpuesto ?? mesPropuesto(preparada.ventas, fechaEmision);
-    return { solicitud: { ...solicitud, destino, fechaDelImpuesto }, preparada };
+    if (!solicitud.ventasAnotadas?.length) return conservar(solicitud);
+    exigirRespuestaCoherente(solicitud);
+    const preparada = await this.dependencias.ventasAnotadas.preparar(operador, peticionDe(solicitud));
+    return { solicitud: conLoQueImponenLasVentas(solicitud, preparada), preparada };
   }
 
   /**
@@ -87,8 +84,10 @@ export class LigaDelDocumento {
     return [];
   }
 
-  private avisosDe(documento: DocumentoDeVenta, { ventas }: LigaPreparada): string[] {
+  private avisosDe(documento: DocumentoDeVenta, { ventas, delDia }: LigaPreparada): string[] {
     if (!esFacturaDeVenta(documento.tipo)) throw new LigaNoValida('Solo una factura puede cubrir ventas ya anotadas.');
+    const preparada = { ventas, cargoIds: [], serviciosSinCobrar: false, delDia };
+    if (delDia) return revisarLaFacturaDelDia(datosDelDia(documento), preparada);
     const total = ventas.reduce((suma, venta) => suma + venta.totalCentavos, 0);
     if (total !== documento.totales.total) {
       throw new LigaNoValida('El total de la factura no es la suma de las ventas elegidas.');
@@ -104,7 +103,9 @@ export class LigaDelDocumento {
   ): Promise<void> {
     const { tipo, periodo, fechaEmision } = documento;
     const motivo = solicitud.motivoDelImpuesto ?? null;
-    exigirMesDelImpuesto({ tipo, periodo, fechaEmision, fechaDeInicio, motivo, ligadas: preparada });
+    const mes = { tipo, periodo, fechaEmision, fechaDeInicio, motivo };
+    if (preparada?.delDia) exigirMesDeLaFacturaDelDia(mes, preparada);
+    else exigirMesDelImpuesto({ ...mes, ligadas: preparada });
     if (periodo === primerDiaDelMes(fechaEmision)) return;
     const { historial } = this.dependencias;
     const [entonces, hoy] = [
@@ -117,17 +118,12 @@ export class LigaDelDocumento {
   private async buscar(operador: Operador, documento: DocumentoDeVenta): Promise<VentasPorLigar | null> {
     const { ventasAnotadas } = this.dependencias;
     if (!esFacturaDeVenta(documento.tipo) || !(await ventasAnotadas.activo(operador))) return null;
-    const { clienteId, fechaEmision, totales } = documento;
-    const conLoDelDia = clienteId === null && documento.regimenIvaDeLaEmpresa.startsWith('pequeno_contribuyente');
-    return ventasAnotadas.buscar(operador, {
-      ...{ clienteId, totalCentavos: totales.total, conLoDelDia },
-      fecha: fechaEmision,
-    });
+    return ventasAnotadas.buscar(operador, busquedaDe(documento));
   }
 
   private async preguntar(operador: Operador, documento: DocumentoDeVenta): Promise<void> {
     const halladas = await this.buscar(operador, documento);
-    if (halladas && (halladas.ventas.length > 0 || halladas.delDia?.cuantas)) {
+    if (halladas && hayQuePreguntar(halladas)) {
       throw new FacturaDeVentaAnotada(halladas);
     }
   }
@@ -156,6 +152,12 @@ export class LigaDelDocumento {
         fecha: documento.fechaEmision,
         factura: [documento.serie, documento.numero].filter(Boolean).join('-'),
         totalCentavos: documento.totales.total,
+        ...(preparada.delDia && {
+          delDia: {
+            ...preparada.delDia,
+            diferenciaCentavos: diferenciaConLasVentas(documento.totales.total, preparada),
+          },
+        }),
       });
     } else {
       await this.auditarQueEsOtra(operador, documento, solicitud);

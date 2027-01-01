@@ -3,6 +3,7 @@ import { textoObligatorio, textoOpcional } from '../../core/compartido/http/esqu
 import { ESTADOS_DE_DTE } from '../dominio/bandeja/estado-de-dte.js';
 import { CLASES_FISCALES } from '../dominio/calculo-de-lineas.js';
 import { TIPOS_DTE } from '../dominio/tipos-de-documento.js';
+import { exigirVentasDeLaLiga } from '../../core/compartido/http/ventas-de-la-liga.js';
 import { camposDeLaLiga } from './documentos.esquemas-http.js';
 
 const LIMITE_POR_OMISION = 50;
@@ -70,7 +71,7 @@ export const esquemaRegistrarDteEmitidos = z.object({
   clientesNuevos: esquemaClientesNuevos,
   /** Lo contestado por fila; la que lo necesite y no venga queda pendiente. */
   respuestas: z
-    .array(z.object({ id: z.uuid(), ...camposDeLaLiga }))
+    .array(z.object({ id: z.uuid(), ...camposDeLaLiga }).superRefine(exigirVentasDeLaLiga))
     .max(MAXIMO_DE_FILAS_A_REGISTRAR)
     .default([]),
 });

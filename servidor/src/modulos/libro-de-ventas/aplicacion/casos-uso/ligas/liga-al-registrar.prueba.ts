@@ -102,7 +102,10 @@ describe('la factura de una venta ya anotada sin factura', () => {
   });
 
   it('con solo ventas del día, «es otra venta» queda en la auditoría y la pregunta calla el monto', async () => {
-    const delDia = { cuantas: 2, totalCentavos: null };
+    const delDia = {
+      ...{ dia: '2026-03-10', cuantas: 2, totalCentavos: null, cajas: [] },
+      ...{ sinMarcar: 0, noEntran: 0, deOtraCaja: 1 },
+    };
     e.ventasAnotadas.halladas = { ventas: [], enOtraCaja: 0, delCliente: 0, delDia };
 
     await expect(registrar()).rejects.toThrow('algunas de cajas que usted no ve');

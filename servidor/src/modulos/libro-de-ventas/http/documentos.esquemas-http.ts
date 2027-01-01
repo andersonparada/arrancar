@@ -11,6 +11,7 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
+import { camposDeLasVentasCubiertas, exigirVentasDeLaLiga } from '../../core/compartido/http/ventas-de-la-liga.js';
 import { CAUSAS_DE_ANULACION_A_MANO } from '../dominio/baja-de-documento.js';
 import { CLASES_FISCALES } from '../dominio/calculo-de-lineas.js';
 import { DESTINOS_DE_DOCUMENTO } from '../dominio/destino-del-documento.js';
@@ -44,7 +45,7 @@ const esquemaLiquidacion = z.object({
 
 /** La respuesta a «¿es de una venta ya anotada?»: de cuáles, o que es otra venta (VCJ-9). */
 export const camposDeLaLiga = {
-  ventasAnotadas: z.array(z.uuid()).min(1).max(50).nullish(),
+  ...camposDeLasVentasCubiertas,
   esOtraVenta: z.boolean().optional(),
   /** El mes del IVA y del ISR, si no es el de la emisión: cualquier día de ese mes. */
   fechaDelImpuesto: z.iso.date().nullish(),
@@ -67,36 +68,43 @@ const esquemaDestino = z
  * Forma de lo que llega al registrar un documento: el dinero viaja como texto y nada viene calculado. Las reglas
  * fiscales las revisa el dominio.
  */
-export const esquemaDocumento = z.object({
-  /** Familia fiscal; opcional si llega `tipoDte`, y entonces debe coincidir con él. */
-  tipo: opcionOpcional(TIPOS_DE_DOCUMENTO),
-  /** Código de la SAT del documento; obligatorio si tiene FEL. */
-  tipoDte: opcionOpcional(TIPOS_DTE),
-  clienteId: idOpcional(),
-  tipoDeIdentificacion: opcionOpcional(TIPOS_DE_IDENTIFICACION),
-  nitReceptor: textoOpcional(30),
-  nombreReceptor: textoOpcional(200),
-  serie: textoOpcional(40),
-  numero: textoObligatorio(40),
-  autorizacionFel: autorizacionFelOpcional(),
-  localidadId: idOpcional(),
-  fechaEmision: fechaObligatoria(),
-  documentoAfectadoId: idOpcional(),
-  facturaAnterior: esquemaFacturaAnterior,
-  destino: esquemaDestino,
-  ivaDelDte: decimalOpcional(2),
-  observaciones: textoOpcional(500),
-  lineas: z.array(esquemaLinea).min(1).max(MAXIMO_DE_LINEAS),
-  /** Confirma un tipo de factura que no es el del régimen del mes. */
-  tipoConfirmado: z.boolean().optional(),
-  /** Solo en un documento sin destino; sin dato, queda sin liquidar. */
-  liquidacion: z.array(esquemaLiquidacion).max(MAXIMO_DE_LIQUIDACIONES).nullish(),
-  /** Confirmación expresa de la factura especial de una persona jurídica (§24.10-L2). */
-  confirmar: z.object({ motivo: z.string().trim().min(1, 'Campo obligatorio.').max(300) }).nullish(),
-  ...camposDeLaLiga,
-});
+export const esquemaDocumento = z
+  .object({
+    /** Familia fiscal; opcional si llega `tipoDte`, y entonces debe coincidir con él. */
+    tipo: opcionOpcional(TIPOS_DE_DOCUMENTO),
+    /** Código de la SAT del documento; obligatorio si tiene FEL. */
+    tipoDte: opcionOpcional(TIPOS_DTE),
+    clienteId: idOpcional(),
+    tipoDeIdentificacion: opcionOpcional(TIPOS_DE_IDENTIFICACION),
+    nitReceptor: textoOpcional(30),
+    nombreReceptor: textoOpcional(200),
+    serie: textoOpcional(40),
+    numero: textoObligatorio(40),
+    autorizacionFel: autorizacionFelOpcional(),
+    localidadId: idOpcional(),
+    fechaEmision: fechaObligatoria(),
+    documentoAfectadoId: idOpcional(),
+    facturaAnterior: esquemaFacturaAnterior,
+    destino: esquemaDestino,
+    ivaDelDte: decimalOpcional(2),
+    observaciones: textoOpcional(500),
+    lineas: z.array(esquemaLinea).min(1).max(MAXIMO_DE_LINEAS),
+    /** Confirma un tipo de factura que no es el del régimen del mes. */
+    tipoConfirmado: z.boolean().optional(),
+    /** Solo en un documento sin destino; sin dato, queda sin liquidar. */
+    liquidacion: z.array(esquemaLiquidacion).max(MAXIMO_DE_LIQUIDACIONES).nullish(),
+    /** Confirmación expresa de la factura especial de una persona jurídica (§24.10-L2). */
+    confirmar: z.object({ motivo: z.string().trim().min(1, 'Campo obligatorio.').max(300) }).nullish(),
+    ...camposDeLaLiga,
+  })
+  .superRefine(exigirVentasDeLaLiga);
 
-export const esquemaVentasPorLigar = z.object({ clienteId: z.uuid().optional(), fecha: z.iso.date().optional() });
+export const esquemaVentasPorLigar = z.object({
+  clienteId: z.uuid().optional(),
+  fecha: z.iso.date().optional(),
+  /** Con un día, trae además sus ventas para la factura del día. */
+  dia: z.iso.date().optional(),
+});
 export type VentasPorLigarSolicitadas = z.infer<typeof esquemaVentasPorLigar>;
 
 export const esquemaParamsDeDocumento = z.object({ documentoId: z.uuid() });

@@ -7,6 +7,7 @@ import { CONFIGURACION_DE_CARTERA } from './configuracion-de-cartera.js';
 import { AVISO_DE_ANULACION } from './configuracion-del-aviso-de-anulacion.js';
 import { REBAJA_SIN_DEVOLVER } from './configuracion-de-rebajas.js';
 import { CONFIGURACION_DE_INTERESES } from './configuracion-de-intereses.js';
+import { TOPE_DE_VENTA_MENOR } from './dominio/factura-del-dia.js';
 import { AYUDA_DE_PRESCRIPCION } from './dominio/reportes-de-cartera/prescripcion.js';
 
 const dinero = z.number().nonnegative().multipleOf(0.01);
@@ -148,9 +149,10 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.control.tope_de_venta_menor',
-    descripcion: 'Monto bajo el cual una venta de un pequeño contribuyente puede consolidarse al cierre.',
-    esquema: dinero,
-    predeterminado: 50,
+    descripcion:
+      'Venta de un pequeño contribuyente menor de este monto (quetzales) puede ir en la factura del día. Por fecha desde la que rige.',
+    esquema: z.union([dinero, z.record(z.iso.date(), dinero)]),
+    predeterminado: TOPE_DE_VENTA_MENOR,
     niveles: ['instalacion'],
   }),
   definirConfiguracion({

@@ -7,6 +7,7 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
+import { camposDeLasVentasCubiertas, exigirVentasDeLaLiga } from '../../core/compartido/http/ventas-de-la-liga.js';
 import { TIPOS_DTE_DE_UNA_VENTA } from '../dominio/tipos-dte-de-una-venta.js';
 import { esquemaDeLinea } from './lineas.esquemas-http.js';
 import { camposDeLoteVencido } from './lotes-vencidos.esquemas-http.js';
@@ -39,7 +40,7 @@ const camposDeLaVentaConFactura = z.object({
   autorizacionDeCobroDirectoId: idOpcional(),
   /** Confirma un tipo de factura que no es el del régimen del mes. */
   tipoConfirmado: z.boolean().optional(),
-  ventasAnotadas: z.array(z.uuid()).min(1).max(50).nullish(),
+  ...camposDeLasVentasCubiertas,
   esOtraVenta: z.boolean().optional(),
   fechaDelImpuesto: z.iso.date().nullish(),
   motivoDelImpuesto: textoOpcional(200),
@@ -59,6 +60,7 @@ function exigirLigaParaElMes(factura: VentaConFactura, contexto: z.RefinementCtx
 }
 
 export const esquemaRegistrarVentaConFactura = camposDeLaVentaConFactura.superRefine((factura, contexto) => {
+  exigirVentasDeLaLiga(factura, contexto);
   exigirLigaParaElMes(factura, contexto);
   if (factura.lineas.length > 0 || factura.ventasAnotadas?.length) return;
   contexto.addIssue({ code: 'custom', path: ['lineas'], message: 'Agregue al menos un producto.' });

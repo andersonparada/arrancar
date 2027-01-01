@@ -18,11 +18,19 @@ function buscar(halladas: VentaHallada[], ocultas: string[] = [], cambios: Recor
   const ligas = {
     porLigar: async () => halladas,
     visibles: async (ids: readonly string[]) => new Set(ids.filter((id) => !ocultas.includes(id))),
-    delDia: async () => ({ cuantas: 3, totalCentavos: 30_000 }),
-    delDiaVisibles: async () => 3 - ocultas.length,
+    delDia: async () =>
+      ['uno', 'dos', 'ajena'].map((ventaId) => {
+        const visible = !ocultas.includes(ventaId);
+        return {
+          ...{ ventaId: visible ? ventaId : null, numero: visible ? ventaId : null },
+          ...{ cajaId: visible ? 'caja' : null, caja: visible ? 'Caja 1' : null, localidadId: null },
+          ...{ totalCentavos: 10_000, entra: true, marcada: true, visible },
+        };
+      }),
   } as unknown as RepositorioDeLigas;
-  const caso = new BuscarVentasPorLigar({ guardia, ligas, plazo: { dias: async () => 31 } });
-  const base = { clienteId: 'cliente', totalCentavos: null, fecha: '2026-03-31', conLoDelDia: false };
+  const limite = { vigencias: async () => 50 };
+  const caso = new BuscarVentasPorLigar({ guardia, ligas, limite, plazo: { dias: async () => 31 } });
+  const base = { clienteId: 'cliente', totalCentavos: null, fecha: '2026-03-31', diaDeLasVentas: null };
   const pedido = { ...base, ...cambios };
   return caso.ejecutar({} as Operador, pedido);
 }
@@ -79,8 +87,8 @@ describe('la pregunta automática a quien no tiene la caja', () => {
       esperado: 30_000,
     },
   ])('el monto del día, si $caso', async ({ ocultas, totalCentavos, esperado }) => {
-    const { delDia } = await buscar([], ocultas, { totalCentavos, conLoDelDia: true });
+    const { delDia } = await buscar([], ocultas, { totalCentavos, diaDeLasVentas: '2026-03-31' });
 
-    expect(delDia).toEqual({ cuantas: 3, totalCentavos: esperado });
+    expect(delDia).toMatchObject({ cuantas: 3, totalCentavos: esperado, deOtraCaja: ocultas.length });
   });
 });

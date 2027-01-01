@@ -652,6 +652,20 @@
       "when": 1798796410034,
       "tag": "0092_vcj9_funciones_corregidas",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1798800160918,
+      "tag": "0093_d1i_factura_del_dia",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1798800224938,
+      "tag": "0094_d1i_funciones",
+      "breakpoints": true
     }
   ]
 }

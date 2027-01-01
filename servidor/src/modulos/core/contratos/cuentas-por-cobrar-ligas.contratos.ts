@@ -2,6 +2,12 @@
  * Órdenes con las que el Libro de ventas liga una factura con las ventas ya anotadas sin factura (VCJ-9, D1). Las atiende
  * Cuentas por cobrar dentro de la transacción del registro; los permisos los cuida la ruta del libro. Dinero en centavos.
  */
+import type {
+  FacturaDelDiaPreparada,
+  LoDelDia,
+  PeticionDeFacturaDelDia,
+} from './cuentas-por-cobrar-factura-del-dia.contratos.js';
+
 export const MOTIVOS_PARA_NO_LIGAR = [
   'con_devolucion',
   'con_castigo',
@@ -34,8 +40,12 @@ export interface BusquedaDeVentasPorLigar {
   totalCentavos: number | null;
   /** La fecha de la factura. */
   fecha: string;
-  /** Pequeño contribuyente y consumidor final: cuenta además lo vendido sin factura ese día (art. 49). */
-  conLoDelDia: boolean;
+  /** Factura de pequeño contribuyente a consumidor final: el día cuyas ventas pueden ir juntas; nulo si no aplica. */
+  diaDeLasVentas: string | null;
+  /** El establecimiento de la factura, si lo dice. */
+  localidadId?: string | null;
+  /** Trae además las ventas del día, para elegirlas. */
+  conLista?: boolean;
 }
 
 export interface VentasPorLigar {
@@ -46,8 +56,8 @@ export interface VentasPorLigar {
   delCliente: number;
   /** Cuántas más, de las que el usuario ve, no caben en la lista para elegir. */
   mas?: number;
-  /** Lo vendido sin factura ese día; el monto es nulo si hay ventas de cajas que el usuario no ve. */
-  delDia: { cuantas: number; totalCentavos: number | null } | null;
+  /** Lo vendido sin factura ese día que puede ir en la factura del día. */
+  delDia: LoDelDia | null;
 }
 
 export interface LineaVendidaPorLigar {
@@ -79,6 +89,8 @@ export interface PeticionDeLiga {
   clienteId: string | null;
   /** La fecha de la factura. */
   fecha: string;
+  /** Con dato, es la factura del día. */
+  delDia?: PeticionDeFacturaDelDia | null;
 }
 
 export interface LigaPreparada {
@@ -87,6 +99,10 @@ export interface LigaPreparada {
   cargoIds: string[];
   /** Una venta con servicios sin cobrar completo: el IVA de ellos no puede ir a un mes anterior. */
   serviciosSinCobrar: boolean;
+  /** Con dato, es la factura del día: no sustituye cargos ni lleva partida. */
+  delDia?: FacturaDelDiaPreparada | null;
+  /** La mayor fecha de anulación de las facturas que antes cubrieron estas ventas. */
+  soltadaEl?: string | null;
 }
 
 declare module './mediador.contratos.js' {
@@ -103,6 +119,7 @@ declare module './mediador.contratos.js' {
         /** «A-123» y su total, para la auditoría. */
         factura: string;
         totalCentavos: number;
+        delDia?: (FacturaDelDiaPreparada & { diferenciaCentavos: number }) | null;
       };
       respuesta: Record<string, never>;
     };
@@ -113,6 +130,9 @@ export {};
 
 /** Lo que cubre una factura ligada con ventas ya anotadas sin factura: no es un ingreso nuevo, solo su IVA (VCJ-9). */
 export interface RegularizacionEnEvento {
+  /** La partida no puede quedar antes de esta fecha: la de la reversa de la factura que antes cubrió las ventas. */
+  noAntesDe?: string | null;
+  /** Vacía en la factura del día: lo vendido ya está contado y no hay IVA pendiente. */
   ventas: {
     ventaId: string;
     inscrita: boolean;

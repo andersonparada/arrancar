@@ -37,8 +37,11 @@ const lineaDelDocumento = (linea: FacturaDeUnaVenta['lineas'][number]) => ({
 });
 
 /** La que cubre ventas ya anotadas no nace de una venta: se anula desde el libro, que las suelta. */
-function sobreLoAnotado({ ventasAnotadas, esOtraVenta, motivoDelImpuesto }: FacturaDeUnaVenta) {
+function sobreLoAnotado(factura: FacturaDeUnaVenta) {
+  const { ventasAnotadas, esOtraVenta, motivoDelImpuesto, facturaDelDia, motivoDeLaFacturaDelDia } = factura;
   return {
+    facturaDelDia: facturaDelDia ?? false,
+    motivoDeLaFacturaDelDia: motivoDeLaFacturaDelDia ?? null,
     ventasAnotadas: ventasAnotadas ?? null,
     esOtraVenta: esOtraVenta ?? false,
     motivoDelImpuesto: motivoDelImpuesto ?? null,

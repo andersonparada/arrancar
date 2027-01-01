@@ -6,9 +6,11 @@ import type {
   PeticionDeLiga,
   VentaLigada,
 } from '../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
+import { exigirVentasDelDia } from '../../../dominio/factura-del-dia.js';
 import { exigirVentasLigables, VentaNoSePuedeLigar } from '../../../dominio/liga-de-factura.js';
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import { pagosDelEvento } from '../../apoyo/ventas/pagos-de-los-eventos.js';
+import type { LimiteDeLaVentaMenor } from './buscar-ventas-por-ligar.js';
 import type { RepositorioDeLigas, VentaParaLigar } from '../../puertos/puertos-de-ligas.js';
 import type { ConsultasParaVender } from '../../puertos/puertos-de-ventas.js';
 
@@ -16,7 +18,19 @@ interface Dependencias {
   guardia: GuardiaDeFunciones;
   ligas: RepositorioDeLigas;
   paraVender: ConsultasParaVender;
+  limite: LimiteDeLaVentaMenor;
 }
+
+const ultimaAnulacion = (ventas: readonly VentaParaLigar[]): string | null =>
+  ventas
+    .flatMap(({ soltadaEl }) => (soltadaEl ? [soltadaEl] : []))
+    .sort()
+    .at(-1) ?? null;
+
+const datosDe = (venta: VentaParaLigar & { oculta: boolean }): Omit<VentaLigada, 'pagos'> => {
+  const { ventaId, numero, fecha, totalCentavos, inscrita, regimenIva, condicion, lineas, oculta } = venta;
+  return { ventaId, numero, fecha, totalCentavos, inscrita, regimenIva, condicion, lineas, oculta };
+};
 
 /** Bloquea las ventas que se van a ligar, comprueba que caben en una misma factura y dice qué cargos sustituye. */
 export class PrepararLiga extends CasoDeUsoConFuncion<PeticionDeLiga, LigaPreparada> {
@@ -27,15 +41,34 @@ export class PrepararLiga extends CasoDeUsoConFuncion<PeticionDeLiga, LigaPrepar
   }
 
   /** @throws RecursoNoEncontrado, VentaNoSePuedeLigar */
-  protected async correr(_operador: Operador, peticion: PeticionDeLiga): Promise<LigaPreparada> {
+  protected async correr(operador: Operador, peticion: PeticionDeLiga): Promise<LigaPreparada> {
     const ventas = await this.bloquear(peticion.ventaIds);
     const visibles = await this.dependencias.ligas.visibles(ventas.map(({ ventaId }) => ventaId));
     const conSuAlcance = ventas.map((venta) => ({ ...venta, oculta: !visibles.has(venta.ventaId) }));
+    if (peticion.delDia) return this.facturaDelDia(operador, conSuAlcance, peticion);
     exigirVentasLigables(conSuAlcance, peticion);
     return {
       ventas: await unoPorUno(conSuAlcance, (venta) => this.ligada(venta)),
       cargoIds: ventas.flatMap(({ cargoId }) => (cargoId ? [cargoId] : [])),
       serviciosSinCobrar: ventas.some((v) => v.conSaldo && v.lineas.some(({ tipo }) => tipo === 'servicio')),
+      soltadaEl: ultimaAnulacion(ventas),
+    };
+  }
+
+  /** No sustituye cargos ni consulta los pagos: cada comprobante sigue vivo con su cliente (D1-i). */
+  private async facturaDelDia(
+    operador: Operador,
+    ventas: readonly (VentaParaLigar & { oculta: boolean })[],
+    { fecha, delDia }: PeticionDeLiga,
+  ): Promise<LigaPreparada> {
+    const tope = await this.dependencias.limite.vigencias(operador);
+    const cubiertas = exigirVentasDelDia(ventas, { fecha, tope, ...delDia! });
+    return {
+      ventas: ventas.map((venta) => ({ ...datosDe(venta), pagos: [] })),
+      cargoIds: [],
+      serviciosSinCobrar: false,
+      delDia: cubiertas,
+      soltadaEl: ultimaAnulacion(ventas),
     };
   }
 
@@ -60,8 +93,6 @@ export class PrepararLiga extends CasoDeUsoConFuncion<PeticionDeLiga, LigaPrepar
       recibos,
       esDirecta: venta.esDirecta,
     });
-    const { ventaId, numero, fecha, totalCentavos, inscrita, regimenIva, condicion, lineas } = venta;
-    const { oculta } = venta;
-    return { ventaId, numero, fecha, totalCentavos, inscrita, regimenIva, condicion, lineas, pagos, oculta };
+    return { ...datosDe(venta), pagos };
   }
 }

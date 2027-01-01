@@ -42,7 +42,10 @@ export interface DependenciasDeDevolverVenta extends DependenciasDeDevolucionDeC
   controles: ConfiguracionDeControles;
   devolucionesDeVenta: RepositorioDeDevolucionesDeVenta;
   saldoMarcado: Pick<SaldosDeDevolucionesDeVenta, 'marcadoDeLaVenta'>;
-  ventas: Pick<RepositorioDeVentas, 'pagosPorAnular' | 'estaRegularizada' | 'facturaQueLaCubre'>;
+  ventas: Pick<
+    RepositorioDeVentas,
+    'pagosPorAnular' | 'estaRegularizada' | 'estaEnUnaFacturaDelDia' | 'facturaQueLaCubre'
+  >;
   paraVender: Pick<ConsultasParaVender, 'funciones'>;
   documentos: Pick<RepositorioDeDocumentos, 'agregar' | 'buscarPorId' | 'buscarPorDocumentoDeLibro'>;
   consultasDeDocumentos: Pick<ConsultasDeDocumentos, 'buscar'>;

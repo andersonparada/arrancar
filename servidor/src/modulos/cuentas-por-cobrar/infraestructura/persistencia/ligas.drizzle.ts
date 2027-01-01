@@ -1,13 +1,13 @@
-import { and, count, eq, isNull, notExists, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { VentaPorLigar } from '../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
 import type {
+  FilaDelDia,
   FiltroDeVentasPorLigar,
   RepositorioDeLigas,
   VentaHallada,
   VentaParaLigar,
 } from '../../aplicacion/puertos/puertos-de-ligas.js';
-import { regularizacionVentas } from './regularizaciones.tablas.js';
 import { ventas } from './ventas.tablas.js';
 
 interface FilaPorLigar extends Record<string, unknown> {
@@ -18,6 +18,18 @@ interface FilaPorLigar extends Record<string, unknown> {
   fiada: boolean;
   motivo: VentaPorLigar['motivo'];
   del_cliente: boolean;
+}
+
+interface FilaDeUnDia extends Record<string, unknown> {
+  venta_id: string | null;
+  numero: string | null;
+  caja_id: string | null;
+  caja: string | null;
+  localidad_id: string | null;
+  total_centavos: string;
+  entra: boolean;
+  marcada: boolean;
+  visible: boolean;
 }
 
 const arreglo = (ids: readonly string[]) =>
@@ -56,32 +68,18 @@ export class LigasDrizzle implements RepositorioDeLigas {
     return new Set(filas.map(({ id }) => id));
   }
 
-  async delDiaVisibles(fecha: string): Promise<number> {
-    const tx = transaccionEnCurso();
-    const ligada = tx
-      .select({ id: regularizacionVentas.id })
-      .from(regularizacionVentas)
-      .where(and(eq(regularizacionVentas.ventaId, ventas.id), eq(regularizacionVentas.vigente, true)));
-    const [fila] = await tx
-      .select({ cuantas: count() })
-      .from(ventas)
-      .where(
-        and(
-          eq(ventas.clase, 'control'),
-          eq(ventas.estado, 'vigente'),
-          isNull(ventas.clienteId),
-          eq(ventas.fechaDeEntrega, fecha),
-          notExists(ligada),
-        ),
-      );
-    return fila!.cuantas;
-  }
-
-  async delDia(fecha: string): Promise<{ cuantas: number; totalCentavos: number }> {
-    const { rows } = await transaccionEnCurso().execute<{ cuantas: number; total_centavos: string }>(
-      sql`select cuantas, total_centavos from cuentas_por_cobrar.ventas_del_dia_sin_factura(${fecha}::date)`,
-    );
-    return { cuantas: rows[0]!.cuantas, totalCentavos: Number(rows[0]!.total_centavos) };
+  async delDia(dia: string, limiteCentavos: number): Promise<FilaDelDia[]> {
+    const limite = (limiteCentavos / 100).toFixed(2);
+    const { rows } = await transaccionEnCurso().execute<FilaDeUnDia>(sql`
+      select venta_id, numero, caja_id, caja, localidad_id, total_centavos, entra, marcada, visible
+      from cuentas_por_cobrar.ventas_del_dia_sin_factura(${dia}::date, ${limite}::numeric)`);
+    return rows.map(({ venta_id, caja_id, localidad_id, total_centavos, ...fila }) => ({
+      ...fila,
+      ventaId: venta_id,
+      cajaId: caja_id,
+      localidadId: localidad_id,
+      totalCentavos: Number(total_centavos),
+    }));
   }
 
   async paraLigar(ventaIds: readonly string[]): Promise<VentaParaLigar[]> {
@@ -94,6 +92,17 @@ export class LigasDrizzle implements RepositorioDeLigas {
   async guardar(documentoId: string, ventaIds: readonly string[], fecha: string): Promise<string> {
     const { rows } = await transaccionEnCurso().execute<{ id: string }>(sql`
       select cuentas_por_cobrar.guardar_regularizacion(${documentoId}::uuid, ${arreglo(ventaIds)}, ${fecha}::date) as id`);
+    return rows[0]!.id;
+  }
+
+  async guardarDelDia(
+    documentoId: string,
+    ventaIds: readonly string[],
+    { fecha, motivo }: { fecha: string; motivo: string | null },
+  ): Promise<string> {
+    const { rows } = await transaccionEnCurso().execute<{ id: string }>(sql`
+      select cuentas_por_cobrar.guardar_factura_del_dia(
+        ${documentoId}::uuid, ${arreglo(ventaIds)}, ${fecha}::date, ${motivo}::text) as id`);
     return rows[0]!.id;
   }
 

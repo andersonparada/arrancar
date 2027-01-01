@@ -41,6 +41,9 @@ export interface FacturaDeUnaVenta {
   /** Quien vende dijo que es otra venta; queda en la auditoría. */
   esOtraVenta?: boolean;
   motivoDelImpuesto?: string | null;
+  /** Es la factura de las ventas pequeñas del día (D1-i), y por qué no cuadra o cubre varios días. */
+  facturaDelDia?: boolean;
+  motivoDeLaFacturaDelDia?: string | null;
   /** Lo que sigue solo lo manda la venta que se certifica: el receptor y el IVA que dice el DTE. */
   receptor?: ReceptorDelDte;
   /** Sin dato, el calculado. */

@@ -8,7 +8,12 @@ import type { ListarVentasDeLaFactura } from '../aplicacion/casos-uso/ligas/list
 const etiquetas = ['Ventas y cobros'];
 const RUTA = '/cuentas-por-cobrar/ventas';
 
-const esquemaPorLigar = z.object({ clienteId: z.uuid().optional(), fecha: z.iso.date() });
+const esquemaPorLigar = z.object({
+  clienteId: z.uuid().optional(),
+  fecha: z.iso.date(),
+  /** Con un día, trae además sus ventas para la factura del día. */
+  dia: z.iso.date().optional(),
+});
 const esquemaDeLaFactura = z.object({ documentoId: z.uuid() });
 
 export interface CasosDeUsoDeLigas {
@@ -23,8 +28,8 @@ export function rutasDeLigas({ porLigar, deLaFactura }: CasosDeUsoDeLigas): Fast
       schema: { tags: etiquetas, querystring: esquemaPorLigar },
       preHandler: proteger({ permiso: 'cuentas-por-cobrar.dte.transcribir' }),
       handler: (solicitud) => {
-        const { clienteId = null, fecha } = solicitud.query;
-        const busqueda = { clienteId, fecha, totalCentavos: null, conLoDelDia: false };
+        const { clienteId = null, fecha, dia = null } = solicitud.query;
+        const busqueda = { clienteId, fecha, totalCentavos: null, diaDeLasVentas: dia, conLista: dia !== null };
         return porLigar.ejecutar(operadorDe(solicitud), busqueda);
       },
     });

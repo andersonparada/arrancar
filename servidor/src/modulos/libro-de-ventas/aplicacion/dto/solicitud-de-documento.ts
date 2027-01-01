@@ -49,6 +49,10 @@ export interface SolicitudDeDocumentoDeVenta {
   ventasAnotadas?: string[] | null;
   /** «No, es otra venta». */
   esOtraVenta?: boolean;
+  /** Las ventas anotadas son las pequeñas del día (D1-i). */
+  facturaDelDia?: boolean;
+  /** Por qué cubre varios días o no cuadra con las ventas. */
+  motivoDeLaFacturaDelDia?: string | null;
   documentoAfectadoId: string | null;
   facturaAnterior: FacturaAnteriorEscrita | null;
   destino: DestinoSolicitado;
@@ -71,7 +75,12 @@ export interface SolicitudDeDocumentoDeVenta {
 /** Lo contestado sobre las ventas ya anotadas sin factura, y el mes del impuesto. */
 export type RespuestaSobreLasVentas = Pick<
   SolicitudDeDocumentoDeVenta,
-  'ventasAnotadas' | 'esOtraVenta' | 'fechaDelImpuesto' | 'motivoDelImpuesto'
+  | 'ventasAnotadas'
+  | 'esOtraVenta'
+  | 'facturaDelDia'
+  | 'motivoDeLaFacturaDelDia'
+  | 'fechaDelImpuesto'
+  | 'motivoDelImpuesto'
 >;
 
 export interface PeticionDeAnulacionDeVenta {

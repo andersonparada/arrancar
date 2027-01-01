@@ -4,6 +4,8 @@ export interface FacturaLigadaDto {
   serie: string | null;
   numero: string;
   fecha: string;
+  /** Es la factura de las ventas pequeñas del día. */
+  delDia: boolean;
 }
 
 /** Una venta que cubre una factura ligada. */

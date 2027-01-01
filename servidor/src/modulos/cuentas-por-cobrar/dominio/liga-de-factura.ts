@@ -6,7 +6,7 @@ export class VentaNoSePuedeLigar extends ReglaDeNegocioInfringida {
   readonly codigo = 'venta_no_se_puede_ligar';
 }
 
-const POR_QUE: Record<MotivoParaNoLigar, string> = {
+export const POR_QUE: Record<MotivoParaNoLigar, string> = {
   con_devolucion: 'tiene una devolución',
   con_castigo: 'tiene una cuenta castigada',
   antes_de_la_inscripcion: 'se hizo antes de que la empresa se inscribiera',
@@ -27,7 +27,7 @@ export interface VentaQueSeLiga {
   oculta?: boolean;
 }
 
-const noSePuede = ({ numero, oculta }: VentaQueSeLiga, porque: string) =>
+export const noSePuede = ({ numero, oculta }: VentaQueSeLiga, porque: string) =>
   new VentaNoSePuedeLigar(
     oculta
       ? `La venta n.º ${numero} es de una caja que usted no ve. Pida ayuda a quien la maneja.`

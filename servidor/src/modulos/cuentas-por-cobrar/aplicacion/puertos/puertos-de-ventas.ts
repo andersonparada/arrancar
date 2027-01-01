@@ -166,6 +166,8 @@ export interface RepositorioDeVentas {
   cerrarDescargas(ventaId: string): Promise<void>;
   /** Si la venta ya forma parte de una regularización vigente. */
   estaRegularizada(ventaId: string): Promise<boolean>;
+  /** Si la cubre la factura del día: a diferencia de las demás ligadas, admite devoluciones (D1-i). */
+  estaEnUnaFacturaDelDia(ventaId: string): Promise<boolean>;
   /** «A-123»: la factura del libro ligada con la venta; nulo si no tiene. */
   facturaQueLaCubre(ventaId: string): Promise<string | null>;
   estaRechazadaPorLaSat(ventaId: string): Promise<boolean>;
@@ -192,6 +194,8 @@ export interface FuncionesDeLaEmpresa {
 
 export interface ClienteParaVender {
   nombre: string;
+  /** Sin NIT ni CUI, o con «CF»: su factura sale a consumidor final. */
+  consumidorFinal?: boolean;
 }
 
 /** Lo que una venta lee de otras partes del módulo y de otros módulos (siempre con la seguridad de la transacción). */

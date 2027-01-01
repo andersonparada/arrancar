@@ -34,6 +34,10 @@ type T = Cols<
   | 'claseDeForma'
   | 'certificacionId'
   | 'documentoDeLibroId'
+  | 'diaDeLasVentas'
+  | 'ultimoDiaDeLasVentas'
+  | 'diferencia'
+  | 'motivoDeLaFacturaDelDia'
   | 'origenDeCertificacion'
   | 'anioDeNumero'
   | 'numero'
@@ -71,7 +75,6 @@ const llaves = (t: T) => [
 
 const unicosEIndices = (t: T) => [
   unique('regularizaciones_id_empresa_unico').on(t.id, t.empresaId),
-  unique('regularizaciones_id_caja_empresa_unico').on(t.id, t.cajaId, t.empresaId),
   unique('regularizaciones_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),
   unique('regularizaciones_certificacion_unica').on(t.certificacionId),
   index('regularizaciones_fecha_idx').on(t.empresaId, t.fecha),
@@ -81,6 +84,26 @@ const unicosEIndices = (t: T) => [
   uniqueIndex('regularizaciones_documento_de_libro_vigente_unico')
     .on(t.documentoDeLibroId)
     .where(sql`${t.estado} = 'vigente'`),
+];
+
+/** La factura del día (D1-i): los días que cubre, todos de un mes, y el porqué de la diferencia con las ventas. */
+const restriccionesDeLaFacturaDelDia = (t: T) => [
+  // Solo ella junta ventas de varias cajas.
+  check('regularizaciones_con_caja', sql`${t.cajaId} is not null or ${t.diaDeLasVentas} is not null`),
+  check('regularizaciones_dias_completos', sql`num_nonnulls(${t.diaDeLasVentas}, ${t.ultimoDiaDeLasVentas}) in (0, 2)`),
+  check(
+    'regularizaciones_dias_validos',
+    sql`${t.diaDeLasVentas} <= ${t.ultimoDiaDeLasVentas} and ${t.ultimoDiaDeLasVentas} <= ${t.fecha}
+      and date_trunc('month', ${t.diaDeLasVentas}::timestamp) = date_trunc('month', ${t.ultimoDiaDeLasVentas}::timestamp)`,
+  ),
+  check(
+    'regularizaciones_solo_del_dia',
+    sql`${t.diaDeLasVentas} is not null or num_nonnulls(${t.diferencia}, ${t.motivoDeLaFacturaDelDia}) = 0`,
+  ),
+  check(
+    'regularizaciones_diferencia_con_motivo',
+    sql`coalesce(${t.diferencia}, 0) = 0 or ${t.motivoDeLaFacturaDelDia} is not null`,
+  ),
 ];
 
 const restricciones = (t: T) => [
@@ -103,10 +126,12 @@ const restricciones = (t: T) => [
     sql`(${t.estado} = 'anulada') = (${t.fechaDeAnulacion} is not null)`,
   ),
   ...restriccionesDeAnulacion('regularizaciones', t),
+  ...restriccionesDeLaFacturaDelDia(t),
 ];
 
 /**
- * Una regularización (§3.7, §9.11, §25.17): el DTE formal que cubre una o varias ventas de control de **una sola caja**.
+ * Una regularización (§3.7, §9.11, §25.17): el DTE formal que cubre una o varias ventas de control de **una sola caja**
+ * (salvo la factura del día, que junta las de un establecimiento). Un disparador cuida que sus ventas sean de esa caja.
  * Nace con su documento del Libro de ventas (VCJ-9) o con su certificación (transcrita o del certificador), que puede ser la de una venta de control con DTE externo
  * pero nunca la de una venta formal (el `origen` entra en la llave). La certificación y su origen no se actualizan.
  * Nunca se borra: se anula completa, con motivo. Que la suma de las ventas cuadre con el total lo cuida el dominio.
@@ -120,7 +145,8 @@ export const regularizaciones = esquemaCuentasPorCobrar.table(
       .references(() => empresas.id, { onDelete: 'cascade' }),
     numero: integer().notNull(),
     anioDeNumero: integer().notNull(),
-    cajaId: uuid().notNull(),
+    /** Nula solo en la factura del día que junta ventas de varias cajas. */
+    cajaId: uuid(),
     formaId: uuid(),
     claseDeForma: text().$type<'formal'>().default('formal'),
     fecha: date().notNull(),
@@ -128,6 +154,11 @@ export const regularizaciones = esquemaCuentasPorCobrar.table(
     certificacionId: uuid(),
     origenDeCertificacion: text().$type<OrigenDeCertificacionDeRegularizacion>().default('regularizacion'),
     documentoDeLibroId: uuid(),
+    diaDeLasVentas: date(),
+    ultimoDiaDeLasVentas: date(),
+    /** Total de la factura menos la suma de las ventas. */
+    diferencia: numeric({ precision: 14, scale: 2 }),
+    motivoDeLaFacturaDelDia: text(),
     estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
     fechaDeAnulacion: date(),
     ...columnasDeAnulacion(),
@@ -148,8 +179,8 @@ type VentaT = Cols<'empresaId' | 'regularizacionId' | 'ventaId' | 'cajaId'>;
 const llavesDeVenta = (t: VentaT) => [
   foreignKey({
     name: 'regularizacion_ventas_regularizacion_fk',
-    columns: [t.regularizacionId, t.cajaId, t.empresaId],
-    foreignColumns: [regularizaciones.id, regularizaciones.cajaId, regularizaciones.empresaId],
+    columns: [t.regularizacionId, t.empresaId],
+    foreignColumns: [regularizaciones.id, regularizaciones.empresaId],
   }),
   foreignKey({
     name: 'regularizacion_ventas_venta_fk',
