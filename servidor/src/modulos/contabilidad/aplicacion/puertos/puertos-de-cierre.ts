@@ -158,8 +158,17 @@ export interface ConsultasDelCierre {
 
 /** Lo que los demás módulos activos quieren avisar de un mes (`contabilidad.revisar_cierre`). */
 export interface AvisosDeLosModulos {
-  delMes(operador: Operador, fechas: { desde: string; hasta: string }): Promise<AvisoDeCierreDeModulo[]>;
-  delEjercicio(operador: Operador, ejercicio: number): Promise<PendienteDelEjercicio[]>;
+  delMes(
+    operador: Operador,
+    fechas: { desde: string; hasta: string; fechaDeInicio: string },
+  ): Promise<AvisoDeCierreDeModulo[]>;
+  delEjercicio(operador: Operador, ejercicio: number, fechaDeInicio: string): Promise<PendienteDelEjercicio[]>;
+}
+
+/** Lo que la revisión del cierre necesita saber de las decisiones de la empresa. */
+export interface PoliticasDelCierre {
+  /** Si anota en el Libro de compras cómo se pagó cada compra. */
+  comprasPagadas(operador: Operador): Promise<boolean>;
 }
 
 /** Las partidas automáticas de un período, para regenerarlo. */

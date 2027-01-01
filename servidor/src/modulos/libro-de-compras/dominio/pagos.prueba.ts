@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { avisoDeBancarizacion, type EntradaDeCompraPagada } from './bancarizacion-de-compra-pagada.js';
-import { exigirPagoPosible, montoDelPago, situacionDePago, type DocumentoPagable } from './calculo-de-pago.js';
+import {
+  exigirPagoPosible,
+  montoCorregido,
+  montoDelPago,
+  situacionDePago,
+  type DocumentoPagable,
+} from './calculo-de-pago.js';
 import { pendienteDelAnio } from './cierre-de-compras-pagadas.js';
 import { destinosOfrecidos } from './destinos-de-documento.js';
 import type { DatosDelPago } from './solicitud-de-pago.js';
@@ -42,6 +48,22 @@ describe('el monto de un pago', () => {
   });
 });
 
+describe('el monto de un pago corregido', () => {
+  const original = { monto: 1_120_000, retencionNoPracticada: 0, tratoDeLaRetencion: null };
+
+  it('es lo que se entregó, aunque una nota haya bajado el saldo o la factura esté anulada', () => {
+    expect(montoCorregido({ ...documento, saldo: -50_000, anulado: true }, original, datos)).toEqual(original);
+  });
+
+  it('solo cambia con las retenciones que se digan como no practicadas', () => {
+    const conIva = { monto: 1_070_000, retencionNoPracticada: 18_000, tratoDeLaRetencion: 'absorbida' as const };
+
+    expect(montoCorregido(documento, conIva, datos).monto).toBe(1_052_000);
+    const nuevo = { ...datos, sinRetener: ['isr' as const], tratoDeLaRetencion: 'por_cobrar' as const };
+    expect(montoCorregido(documento, conIva, nuevo)).toMatchObject({ monto: 1_102_000 });
+  });
+});
+
 describe('cuándo se puede anotar un pago', () => {
   it('sin fecha vale la de la factura y no admite una futura', () => {
     expect(exigirPagoPosible(documento, datos, contexto)).toBe('2026-03-10');
@@ -78,13 +100,26 @@ describe('la bancarización de una compra ya pagada', () => {
   it('desde el límite en efectivo avisa y marca el pago', () => {
     const { aviso, sinBancarizar } = avisoDeBancarizacion(entrada);
     expect(aviso).toContain('Q33,600.00');
-    expect(aviso).toContain('sin crédito de IVA');
+    expect(aviso).toContain('crédito de IVA');
     expect(sinBancarizar).toBe(true);
   });
 
   it('bajo el límite, o con una empresa que no pierde nada, no dice nada', () => {
     expect(avisoDeBancarizacion({ ...entrada, monto: 2_999_999 }).aviso).toBeNull();
     expect(avisoDeBancarizacion({ ...entrada, efecto: { iva: false, isr: false } }).aviso).toBeNull();
+  });
+
+  it('dice qué hacer con la factura que ya quedó con crédito y con las anteriores en efectivo', () => {
+    expect(avisoDeBancarizacion(entrada).aviso).toContain('anúlela y regístrela sin crédito');
+    const segunda = { ...entrada, monto: 1_200_000, pagadoAntes: 1_800_000, efectivoAntes: 1_800_000 };
+    expect(avisoDeBancarizacion(segunda).aviso).toContain('las facturas anteriores');
+  });
+
+  it('marca el efectivo desde el límite aunque no haya nada que perder', () => {
+    expect(avisoDeBancarizacion({ ...entrada, efecto: { iva: false, isr: false } })).toEqual({
+      aviso: null,
+      sinBancarizar: true,
+    });
   });
 
   it('solo marca el efectivo: el banco que sigue a efectivo solo avisa', () => {

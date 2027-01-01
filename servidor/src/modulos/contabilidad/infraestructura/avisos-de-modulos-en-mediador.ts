@@ -6,13 +6,13 @@ import type { AvisosDeLosModulos } from '../aplicacion/puertos/puertos-de-cierre
 
 /** La pregunta va por el mediador (`preguntarATodos`): Contabilidad no conoce a quienes responden. */
 export class AvisosDeLosModulosEnMediador implements AvisosDeLosModulos {
-  async delMes(operador: Operador, { desde, hasta }: { desde: string; hasta: string }) {
-    const respuestas = await mediador.preguntarATodos(operador, 'contabilidad.revisar_cierre', { desde, hasta });
+  async delMes(operador: Operador, rango: { desde: string; hasta: string; fechaDeInicio: string }) {
+    const respuestas = await mediador.preguntarATodos(operador, 'contabilidad.revisar_cierre', rango);
     return respuestas.flatMap(({ respuesta }) => respuesta ?? []);
   }
 
-  async delEjercicio(operador: Operador, ejercicio: number) {
-    const rango = { desde: `${ejercicio}-01-01`, hasta: `${ejercicio}-12-31` };
+  async delEjercicio(operador: Operador, ejercicio: number, fechaDeInicio: string) {
+    const rango = { desde: `${ejercicio}-01-01`, hasta: `${ejercicio}-12-31`, fechaDeInicio };
     const pregunta = 'contabilidad.revisar_cierre_del_ejercicio';
     const respuestas = await mediador.preguntarATodos(operador, pregunta, rango);
     return respuestas.flatMap(({ respuesta }) => respuesta ?? []);

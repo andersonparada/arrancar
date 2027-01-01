@@ -162,3 +162,15 @@ export function informanteDe(rol: RolDeCuenta): Informante {
   if (DE_NADIE.includes(rol)) return { tipo: 'nadie' };
   throw new RolSinClaseEnLaApertura(rol);
 }
+
+/**
+ * El módulo que pone en la apertura el saldo del rol para un documento de ese destino; `null` si no es de un módulo.
+ * Proveedores lo lleva quien lleva la deuda: Cuentas por pagar o, en las compras ya pagadas, el Libro de compras.
+ * @throws RolSinClaseEnLaApertura
+ */
+export function moduloQueInforma(rol: RolDeCuenta, destino: string): string | null {
+  const informante = informanteDe(rol);
+  if (informante.tipo === 'destino') return destino;
+  if (informante.tipo !== 'modulo') return null;
+  return rol === 'proveedores' && destino === 'libro-de-compras' ? destino : informante.modulo;
+}

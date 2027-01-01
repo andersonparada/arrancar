@@ -269,7 +269,7 @@ declare module './mediador.contratos.js' {
      * aprobada). Avisa; con `pideMotivo`, además exige motivo para cerrar.
      */
     'contabilidad.revisar_cierre': {
-      datos: { desde: string; hasta: string };
+      datos: { desde: string; hasta: string; fechaDeInicio: string };
       respuesta: AvisoDeCierreDeModulo[] | null;
     };
     /** Fase 2: base contable y fiscal por activo a la fecha. */

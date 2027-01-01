@@ -89,7 +89,7 @@ export class ArmadorDelCierre {
     if (faltantes.some((faltante) => faltante instanceof EjercicioYaCerrado)) {
       return this.terminar({ ...leidos, faltantes, hallazgos: [], cifras: [], calculo: null, foto: SIN_FOTO });
     }
-    const deModulos = await this.dependencias.avisosDeModulos.delEjercicio(operador, ejercicio);
+    const deModulos = await this.dependencias.avisosDeModulos.delEjercicio(operador, ejercicio, inicio.fecha);
     faltantes.push(...faltantesDeModulos(deModulos));
     const { revision } = await this.revision.armar(operador, { ejercicio, mes: MES_DE_CIERRE });
     const foto = fotoFiscalDelEjercicio(await this.dependencias.delEjercicio.escalonesFiscales(), ejercicio);

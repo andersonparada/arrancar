@@ -7,7 +7,7 @@ import { operadorDeLaCuenta } from './ordenes-de-bancos.js';
 export async function avisadasEnElCierre(cuenta: CuentaDePrueba, mes: { desde: string; hasta: string }) {
   const operador = await operadorDeLaCuenta(cuenta);
   const respuestas = await dependenciasCompartidas().unidadDeTrabajo.ejecutar(operador, () =>
-    mediador.preguntarATodos(operador, 'contabilidad.revisar_cierre', mes),
+    mediador.preguntarATodos(operador, 'contabilidad.revisar_cierre', { ...mes, fechaDeInicio: mes.desde }),
   );
   return respuestas.find(({ modulo }) => modulo === 'ganaderia')!.respuesta[0]!.cantidad;
 }

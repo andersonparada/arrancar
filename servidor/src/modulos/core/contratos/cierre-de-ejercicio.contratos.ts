@@ -9,7 +9,7 @@ export interface PendienteDelEjercicio {
 declare module './mediador.contratos.js' {
   interface PreguntasEntreModulos {
     'contabilidad.revisar_cierre_del_ejercicio': {
-      datos: { desde: string; hasta: string };
+      datos: { desde: string; hasta: string; fechaDeInicio: string };
       respuesta: PendienteDelEjercicio[] | null;
     };
   }

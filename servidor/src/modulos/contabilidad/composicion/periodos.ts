@@ -19,6 +19,7 @@ import { CuentasParaPartidasDrizzle } from '../infraestructura/persistencia/cuen
 import { NumeracionDelDiarioDrizzle } from '../infraestructura/persistencia/numeracion-del-diario.drizzle.js';
 import { PartidasAutomaticasDelPeriodoDrizzle } from '../infraestructura/persistencia/partidas-automaticas-del-periodo.drizzle.js';
 import { PeriodosDelCierreDrizzle } from '../infraestructura/persistencia/periodos-del-cierre.drizzle.js';
+import { PoliticasDeContabilizacionEnConfiguracion } from '../infraestructura/politicas-de-contabilizacion-en-configuracion.js';
 import { AvisosDeLosModulosEnMediador } from '../infraestructura/avisos-de-modulos-en-mediador.js';
 import { RepositorioIniciosDrizzle } from '../infraestructura/persistencia/repositorio-inicios.drizzle.js';
 import { ResolutorDeEnlacesDrizzle } from '../infraestructura/persistencia/resolutor-de-enlaces.drizzle.js';
@@ -26,12 +27,9 @@ import { SaldosDePeriodoDrizzle } from '../infraestructura/persistencia/saldos-d
 import { dependenciasDeHechos } from './hechos.js';
 
 export function dependenciasDeCierre() {
-  const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
   const hechos = dependenciasDeHechos();
   const cierre: DependenciasDeCierre = {
-    unidadDeTrabajo,
-    auditoria,
-    reloj,
+    ...dependenciasCompartidas(),
     inicios: new RepositorioIniciosDrizzle(),
     periodos: new PeriodosDelCierreDrizzle(),
     saldos: new SaldosDePeriodoDrizzle(),
@@ -39,6 +37,7 @@ export function dependenciasDeCierre() {
     consultas: new ConsultasDelCierreDrizzle(),
     modulos: new SaldosDeLosModulosEnMediador(),
     avisosDeModulos: new AvisosDeLosModulosEnMediador(),
+    politicas: new PoliticasDeContabilizacionEnConfiguracion(),
     enlaces: new ResolutorDeEnlacesDrizzle(),
     cuentas: new CuentasParaPartidasDrizzle(),
     reprocesador: new ReprocesarHechos(hechos),

@@ -19,6 +19,8 @@ export interface DatosDePagoDeCompra {
   movimientoBancario: { movimientoId: string; conceptoId: string; terceroId: string | null } | null;
   /** Efectivo de una empresa con Ventas y cobros: sale del dinero guardado. */
   conDineroGuardado: boolean;
+  /** Solo al aclarar: la fecha del «No sé todavía», que dice si su partida llegó a la transitoria. */
+  fechaDelPagoAclarado?: string;
 }
 
 export interface DatosDeBajaDePagoDeCompra {
@@ -42,6 +44,8 @@ declare module '../eventos/bus-eventos.js' {
     'libro-de-compras.pago_aclarado': DatosDePagoDeCompra;
     'libro-de-compras.pago_anulado': DatosDeBajaDePagoDeCompra;
     'libro-de-compras.retencion_absorbida_revertida': DatosDeRetencionAbsorbidaRevertida;
+    /** Se quitó el pago de una factura anulada: la devolución de la pérdida a Proveedores ya no va. */
+    'libro-de-compras.retencion_absorbida_anulada': DatosDeBajaDePagoDeCompra;
   }
 }
 

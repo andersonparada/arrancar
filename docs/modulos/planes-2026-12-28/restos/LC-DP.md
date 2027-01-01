@@ -32,7 +32,20 @@ escribieron). Lo marcado «ESCALA» no se programa.
   `libro-de-compras.compras_pagadas.al_cerrar_el_anio` (`impide` por omisión o `pide_motivo`), por la pregunta nueva
   `contabilidad.revisar_cierre_del_ejercicio`.
 
+### Correcciones de la revisión de LC-DP-A
+
+- Corregir un pago conserva lo entregado; solo cambia con las retenciones que se marquen como no practicadas.
+- Quitar o corregir el pago de una factura anulada cancela también la devolución de la retención absorbida
+  (`retencion_absorbida_anulada`).
+- Al cortar entre el pago y una factura posterior, el auxiliar de Proveedores cuenta lo entregado.
+- Lo pagado antes del inicio no cuenta como «por aclarar» ni genera partida al aclararse.
+- El Proveedores de una compra ya pagada lo informa en la apertura el Libro de compras.
+- El pago en efectivo desde el límite queda marcado aunque el régimen no pierda nada.
+
 ### Pendientes
+
+- Factura anulada después de un corte ya pasado: el auxiliar del libro la cuenta como anulada también en ese corte,
+  aunque su reversa tenga fecha posterior. Revisar con el contador.
 
 - Cliente: todas las pantallas, y que Cuentas por pagar no ofrezca facturas nuevas con la variable encendida (LC-DP-8).
 - Excel del reporte «Compras ya pagadas» y su permiso `compras-pagadas.exportar`.

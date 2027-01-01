@@ -43,7 +43,11 @@ export class AclararPago {
       return anotador.anotar(operador, {
         ...{ documentoId, sentido, corrigeAId: original.id },
         datos: { ...peticion.datos, forma, fecha: original.fecha, sinRetener: [], tratoDeLaRetencion: null },
-        aclaracion: { monto: { monto, retencionNoPracticada, tratoDeLaRetencion }, porElContador },
+        aclaracion: {
+          monto: { monto, retencionNoPracticada, tratoDeLaRetencion },
+          porElContador,
+          fechaOriginal: original.fecha,
+        },
       });
     });
   }

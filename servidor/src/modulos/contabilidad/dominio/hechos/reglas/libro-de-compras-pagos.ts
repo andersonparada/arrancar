@@ -96,15 +96,23 @@ export class ReglaDePagoDeCompra implements ReglaDeHecho {
   }
 }
 
-/** Sacar de «por aclarar» lo que ya se sabe con qué se pagó. Si el contador ya hizo su partida, no hay otra. */
+/**
+ * Sacar de «por aclarar» lo que ya se sabe con qué se pagó. Si el contador ya hizo su partida, no hay otra. Lo pagado
+ * antes del inicio nunca estuvo en «por aclarar»: no lleva partida, salvo que el movimiento del banco sea posterior y
+ * entonces se salda contra la apertura.
+ */
 export class ReglaDePagoAclarado implements ReglaDeHecho {
   readonly nombres = ['libro-de-compras.pago_aclarado'] as const;
 
   planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
     const datos = datosDelEvento<Pago>(evento);
-    if (datos.forma === 'contador') return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
+    if (datos.forma === 'contador' || datos.fecha < contexto.fechaDeInicio) {
+      return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
+    }
+    const anterior = (datos.fechaDelPagoAclarado ?? datos.fecha) < contexto.fechaDeInicio;
     const lado: Lado = datos.sentido === 'pago' ? 'haber' : 'debe';
-    const transitoria = { rol: 'compras_pagadas_por_aclarar' as const, ...en(opuesto(lado), datos.montoCentavos) };
+    const rol = anterior ? ('apertura_por_regularizar' as const) : ('compras_pagadas_por_aclarar' as const);
+    const transitoria = { rol, ...en(opuesto(lado), datos.montoCentavos) };
     return {
       tipo: 'partida',
       partida: {
@@ -157,9 +165,28 @@ export class ReglaDeRetencionAbsorbidaRevertida implements ReglaDeHecho {
   }
 }
 
+/** Se quitó el pago de una factura anulada: la partida que devolvió la pérdida a Proveedores también se cancela. */
+export class ReglaDeRetencionAbsorbidaAnulada implements ReglaDeHecho {
+  readonly nombres = ['libro-de-compras.retencion_absorbida_anulada'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const datos = datosDelEvento<EventosDominio['libro-de-compras.retencion_absorbida_anulada']>(evento);
+    return {
+      tipo: 'cancelacion',
+      cancelacion: {
+        fechaDelHecho: datos.fecha,
+        origen: { modulo: RETENCIONES_ABSORBIDAS, documentoId: datos.pagoId },
+        cancelacion: { forma: 'cancelar', sinVeto: true },
+        motivo: 'Pago quitado de una factura anulada',
+      },
+    };
+  }
+}
+
 export const reglasDePagosDeCompras = (): ReglaDeHecho[] => [
   new ReglaDePagoDeCompra(),
   new ReglaDePagoAclarado(),
   new ReglaDePagoAnulado(),
   new ReglaDeRetencionAbsorbidaRevertida(),
+  new ReglaDeRetencionAbsorbidaAnulada(),
 ];

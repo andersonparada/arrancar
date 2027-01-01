@@ -7,11 +7,11 @@ import {
   FaltaDecirQuePasoConElDinero,
   QuitePrimeroElPago,
 } from '../../../dominio/errores-de-pagos.js';
-import { RetencionAbsorbidaRevertida } from '../../../dominio/eventos-de-pago.js';
 import type { RespuestaDePago, RespuestaDelDinero } from '../../../dominio/solicitud-de-pago.js';
 import type { PagoGuardado, RepositorioDePagos } from '../../puertos/puertos-de-pagos.js';
 import type { AnotadorDePagos } from './anotador-de-pagos.js';
 import type { QuitadorDePagos } from './quitador-de-pagos.js';
+import { reversionesDeLoAbsorbido } from './retencion-absorbida.js';
 
 interface Dependencias {
   pagos: RepositorioDePagos;
@@ -90,8 +90,9 @@ export class PagosDelDocumento {
     }
   }
 
-  /** @throws DocumentoConPagos: lo que alguna vez se pagó solo se anula. */
+  /** @throws DocumentoConPagos, QuitePrimeroElPago: lo pagado solo se anula y la nota descontada no se borra. */
   async antesDeEliminar(documentoId: string): Promise<void> {
+    if (await this.dependencias.pagos.dependeUnPagoDeLaNota(documentoId)) throw new QuitePrimeroElPago();
     if (await this.dependencias.pagos.tuvoPagos(documentoId)) throw new DocumentoConPagos();
   }
 
@@ -103,18 +104,10 @@ export class PagosDelDocumento {
   }
 
   private async revertirLoAbsorbido(operador: Operador, documentoId: string, vigentes: PagoGuardado[]) {
-    const absorbidos = vigentes.filter((p) => p.tratoDeLaRetencion === 'absorbida');
-    const documento = absorbidos.length > 0 && (await this.dependencias.pagos.bloquearDocumento(documentoId));
+    const documento = await this.dependencias.pagos.bloquearDocumento(documentoId);
     if (!documento) return;
     const fecha = await this.dependencias.reloj.hoy(operador);
-    const eventos = absorbidos.map(
-      (pago) =>
-        new RetencionAbsorbidaRevertida({
-          ...{ pagoId: pago.id, empresaId: operador.empresaId, documentoId, fecha },
-          proveedorId: documento.proveedorId,
-          montoCentavos: pago.retencionNoPracticada,
-        }),
-    );
+    const eventos = reversionesDeLoAbsorbido(operador, { documento, pagos: vigentes, fecha });
     await this.dependencias.publicadorEventos.publicar(eventos);
   }
 }

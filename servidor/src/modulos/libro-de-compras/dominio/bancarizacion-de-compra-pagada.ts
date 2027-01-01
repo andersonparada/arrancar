@@ -32,6 +32,10 @@ const SIN_AVISO: AvisoDeCompraPagada = { aviso: null, sinBancarizar: false };
 export const AVISO_DEL_DUENO =
   'Guarde el comprobante del banco y una constancia del proveedor. Consulte a su contador si hace falta otro documento.';
 
+const SOBRE_LAS_ANTERIORES =
+  'Revise las facturas anteriores que pagó en efectivo: si alguna tomó crédito de IVA y no la declaró, anúlela y ' +
+  'regístrela sin crédito; si ya la declaró, rectifique.';
+
 /** Si el pago fue en efectivo: el de la empresa o el que puso el dueño o un socio sin pasar por un banco. */
 export const fueEnEfectivo = (forma: FormaGuardada, medio: MedioDelTercero | null): boolean =>
   forma === 'efectivo' || (forma === 'propietario' && medio === 'efectivo');
@@ -39,20 +43,32 @@ export const fueEnEfectivo = (forma: FormaGuardada, medio: MedioDelTercero | nul
 /** Solo se nombra lo que la empresa puede perder según su régimen. No se cita el decreto (falta cotejarlo). */
 function consecuencia(efecto: EfectoFiscalDeBancarizacion | null): string {
   if (efecto === null) return 'Consulte a su contador.';
-  if (efecto.iva) return 'Se propone sin crédito de IVA; consulte a su contador.';
+  if (efecto.iva) {
+    return (
+      'La factura quedó con crédito de IVA: si todavía no la declaró, anúlela y regístrela sin crédito; ' +
+      'si ya la declaró, rectifique. Consulte a su contador.'
+    );
+  }
   return 'Ese gasto puede no ser deducible del ISR; consulte a su contador.';
 }
 
 function avisoEnEfectivo(entrada: EntradaDeCompraPagada, suma: number): AvisoDeCompraPagada {
   const { efecto, umbral } = entrada;
-  if (efecto && !efecto.iva && !efecto.isr) return SIN_AVISO;
-  const aviso =
-    `Este mes le pagó ${quetzales(suma)} a este proveedor y hay pagos en efectivo. ` +
-    `Desde ${quetzales(umbral)} la ley pide pagar por banco. ${consecuencia(efecto)}`;
-  return { aviso, sinBancarizar: true };
+  const nadaQuePerder = efecto !== null && !efecto.iva && !efecto.isr;
+  if (nadaQuePerder && entrada.efectivoAntes === 0) return { aviso: null, sinBancarizar: true };
+  const partes = [
+    `Este mes le pagó ${quetzales(suma)} a este proveedor y hay pagos en efectivo.`,
+    `Desde ${quetzales(umbral)} la ley pide pagar por banco.`,
+    nadaQuePerder ? '' : consecuencia(efecto),
+    entrada.efectivoAntes > 0 ? SOBRE_LAS_ANTERIORES : '',
+  ];
+  return { aviso: partes.filter(Boolean).join(' '), sinBancarizar: true };
 }
 
-/** El aviso de un pago que llega al límite de bancarización. Nunca bloquea: el pago ya ocurrió. */
+/**
+ * El aviso de un pago que llega al límite de bancarización. Nunca bloquea: el pago ya ocurrió. La marca depende solo de
+ * haber pagado en efectivo desde el límite; el texto, del régimen.
+ */
 export function avisoDeBancarizacion(entrada: EntradaDeCompraPagada): AvisoDeCompraPagada {
   const suma = entrada.pagadoAntes + entrada.monto;
   if (suma < entrada.umbral) return SIN_AVISO;

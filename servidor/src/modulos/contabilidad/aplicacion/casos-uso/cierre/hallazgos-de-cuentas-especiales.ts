@@ -38,20 +38,29 @@ const REGLAS_DE_SALDO = [
   },
 ] as const;
 
+/** Con «Compras ya pagadas» el pago ya debitó Proveedores: pasar la salida a Proveedores lo haría dos veces. */
+const SALIDAS_CON_COMPRAS_PAGADAS =
+  'Es dinero guardado que salió como «Otra cosa» o el pago de una factura: el de la factura se salda solo con el pago ' +
+  'de la factura; revise cuál falta anotar.';
+
 /** Lo que se sabe del mayor: las cuentas de cada rol, las que quedaron sin enlace y sus saldos. */
 export interface LibroDeCuentas {
   especiales: Especiales;
   viejas: readonly CuentaSinEnlace[];
   mayor: ReadonlyMap<string, number>;
   etiquetas: ReadonlyMap<string, string>;
+  /** La empresa anota en el Libro de compras cómo se pagó cada compra. */
+  comprasPagadas?: boolean;
 }
 
 const deRol = (viejas: readonly CuentaSinEnlace[], rol: RolDeCuenta) =>
   viejas.filter((vieja) => vieja.rol === rol).map(({ cuentaId }) => cuentaId);
 
 /** Un hallazgo por cuenta con saldo: la enlazada hoy y las viejas, para que cambiar el enlace no lo quite (H9). */
-export function hallazgosDeCuentasEspeciales({ especiales, viejas, mayor, etiquetas }: LibroDeCuentas) {
-  return REGLAS_DE_SALDO.flatMap(({ codigo, clave, rol, motivo }) => {
+export function hallazgosDeCuentasEspeciales(libro: LibroDeCuentas) {
+  const { especiales, viejas, mayor, etiquetas, comprasPagadas } = libro;
+  return REGLAS_DE_SALDO.flatMap(({ codigo, clave, rol, motivo: general }) => {
+    const motivo = comprasPagadas && rol === 'salidas_por_clasificar' ? SALIDAS_CON_COMPRAS_PAGADAS : general;
     const actual = especiales[clave];
     const ids = [...(actual === null ? [] : [actual]), ...deRol(viejas, rol)];
     return ids.flatMap((id) =>

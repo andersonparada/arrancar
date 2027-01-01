@@ -36,3 +36,11 @@ export class RetencionAbsorbidaRevertida extends EventoDominio<DatosDeRetencionA
     super(datos);
   }
 }
+
+export class RetencionAbsorbidaAnulada extends EventoDominio<DatosDeBajaDePagoDeCompra> {
+  readonly nombre = 'libro-de-compras.retencion_absorbida_anulada';
+
+  constructor(datos: DatosDeBajaDePagoDeCompra) {
+    super(datos);
+  }
+}

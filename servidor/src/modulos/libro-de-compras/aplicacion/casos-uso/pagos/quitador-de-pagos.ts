@@ -2,7 +2,7 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
-import { PagoDeCompraAnulado } from '../../../dominio/eventos-de-pago.js';
+import { PagoDeCompraAnulado, RetencionAbsorbidaAnulada } from '../../../dominio/eventos-de-pago.js';
 import type { PagoGuardado, RepositorioDePagos } from '../../puertos/puertos-de-pagos.js';
 
 export interface DependenciasDelQuitador {
@@ -33,11 +33,23 @@ export class QuitadorDePagos {
       motivo,
     });
     const fecha = await reloj.hoy(operador);
-    const eventos = (await this.conSusAclarados(pago)).map(
-      (pagoId) =>
-        new PagoDeCompraAnulado({ pagoId, empresaId: operador.empresaId, documentoId: pago.documentoId, fecha }),
-    );
-    await publicadorEventos.publicar(eventos);
+    const bajas = (await this.conSusAclarados(pago)).map((pagoId) => ({
+      ...{ pagoId, empresaId: operador.empresaId, documentoId: pago.documentoId, fecha },
+    }));
+    const revertida = await this.tieneReversionDeLoAbsorbido({ pago, motivo, accion });
+    await publicadorEventos.publicar([
+      ...bajas.map((baja) => new PagoDeCompraAnulado(baja)),
+      ...(revertida ? bajas.map((baja) => new RetencionAbsorbidaAnulada(baja)) : []),
+    ]);
+  }
+
+  /**
+   * Quitar o corregir el pago de una factura ya anulada también deshace lo que la anulación devolvió a Proveedores. Con
+   * «Nunca se pagó» (`anular`) no hubo tal devolución.
+   */
+  private async tieneReversionDeLoAbsorbido({ pago, accion }: BajaDePago): Promise<boolean> {
+    if (accion === 'anular' || pago.tratoDeLaRetencion !== 'absorbida') return false;
+    return (await this.dependencias.pagos.bloquearDocumento(pago.documentoId))?.anulado === true;
   }
 
   /** El pago y, si es una aclaración, los que aclaró: cada uno tiene su partida. */

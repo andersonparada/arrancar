@@ -3,6 +3,7 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import {
   exigirPagoPosible,
+  montoCorregido,
   montoDelPago,
   type DocumentoPagable,
   type MontoDelPago,
@@ -37,10 +38,12 @@ export interface PeticionDePago {
   datos: DatosDelPago;
   sentido?: SentidoDelPago;
   notaId?: string;
-  /** El pago que se corrige. */
+  /** El pago que se corrige o se aclara. */
   corrigeAId?: string;
+  /** Al corregir: lo que decía el pago anterior, para conservar lo entregado. */
+  corregido?: MontoDelPago;
   /** Aclara un «No sé todavía»: conserva su monto; `porElContador` no genera partida. */
-  aclaracion?: { monto: MontoDelPago; porElContador: boolean };
+  aclaracion?: { monto: MontoDelPago; porElContador: boolean; fechaOriginal: string };
 }
 
 export interface PagoAnotado {
@@ -63,7 +66,8 @@ export class AnotadorDePagos {
     const preparado = await this.preparar(operador, peticion);
     const { nuevo, documento, movimiento, avisos } = preparado;
     const pagoId = await this.dependencias.pagos.agregar(nuevo);
-    const evento = datosDelEvento(operador, { pago: { ...nuevo, id: pagoId }, documento, movimiento });
+    const datos = datosDelEvento(operador, { pago: { ...nuevo, id: pagoId }, documento, movimiento });
+    const evento = { ...datos, fechaDelPagoAclarado: peticion.aclaracion?.fechaOriginal };
     const Evento = peticion.aclaracion ? PagoDeCompraAclarado : PagoDeCompraRegistrado;
     await this.dependencias.publicadorEventos.publicar([new Evento(evento)]);
     return { pagoId, avisos };
@@ -96,7 +100,7 @@ export class AnotadorDePagos {
     { sentido = 'pago', datos, aclaracion }: PeticionDePago,
     pagado: { documento: DocumentoPagable; fecha: string },
   ) {
-    if (sentido !== 'pago' || aclaracion?.porElContador) return null;
+    if (sentido !== 'pago' || aclaracion?.porElContador || pagado.documento.anulado) return null;
     const mirada = { ...pagado, forma: datos.forma, medio: datos.medioDelTercero };
     return this.dependencias.bancarizacion.mirar(operador, mirada);
   }
@@ -125,8 +129,10 @@ export class AnotadorDePagos {
   }
 }
 
-function montoDe(documento: DocumentoPagable, { sentido = 'pago', datos, aclaracion }: PeticionDePago): MontoDelPago {
+function montoDe(documento: DocumentoPagable, peticion: PeticionDePago): MontoDelPago {
+  const { sentido = 'pago', datos, aclaracion, corregido } = peticion;
   if (aclaracion) return aclaracion.monto;
+  if (corregido) return sentido === 'pago' ? montoCorregido(documento, corregido, datos) : corregido;
   return sentido === 'pago' ? montoDelPago(documento, datos) : devolucionDe(documento);
 }
 

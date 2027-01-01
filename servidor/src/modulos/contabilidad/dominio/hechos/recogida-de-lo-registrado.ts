@@ -1,4 +1,4 @@
-import { informanteDe } from './auxiliares-de-la-apertura.js';
+import { moduloQueInforma } from './auxiliares-de-la-apertura.js';
 import { nombreDeModulo } from './modulos-que-informan.js';
 import type { CandidataDeContraria } from './partida-contraria.js';
 import type { LineaPlanificada, PartidaPlanificada } from './plan-de-hecho.js';
@@ -43,8 +43,7 @@ function descripcionDe(rol: LineaPlanificada['rol'], glosa: string): string {
 
 /** Lo que dice una línea cuyo saldo nadie puso en la apertura porque su módulo no informó. */
 function sinInformar(rol: LineaPlanificada['rol'], { destino }: SituacionDeLoRegistrado, glosa: string) {
-  const informante = informanteDe(rol);
-  const modulo = informante.tipo === 'destino' ? destino : informante.tipo === 'modulo' ? informante.modulo : null;
+  const modulo = moduloQueInforma(rol, destino);
   if (modulo === null) return undefined;
   return (
     `${glosa}: ${nombreDeModulo(modulo)} no informó este saldo en la apertura. ` +

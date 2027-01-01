@@ -56,15 +56,27 @@ export function exigirPagoPosible(documento: DocumentoPagable, datos: DatosDelPa
  */
 export function montoDelPago(documento: DocumentoPagable, datos: DatosDelPago): MontoDelPago {
   if (documento.anulado || documento.saldo <= 0) throw new NoHayNadaQuePagar();
+  return conLoNoRetenido(documento, datos, documento.saldo);
+}
+
+/**
+ * Corregir un pago no cambia lo que se entregó (una nota posterior no lo toca): solo cambia con las retenciones que se
+ * digan ahora como no practicadas.
+ */
+export function montoCorregido(documento: DocumentoPagable, original: MontoDelPago, datos: DatosDelPago): MontoDelPago {
+  return conLoNoRetenido(documento, datos, original.monto - original.retencionNoPracticada);
+}
+
+function conLoNoRetenido(documento: DocumentoPagable, datos: DatosDelPago, sinRetenciones: number): MontoDelPago {
   const noPracticada = [...new Set(datos.sinRetener)].reduce((suma, impuesto) => {
     const retenido = documento.retenciones[impuesto] ?? 0;
     if (retenido <= 0) throw new RetencionQueNoExiste();
     return suma + retenido;
   }, 0);
-  if (noPracticada === 0) return { monto: documento.saldo, retencionNoPracticada: 0, tratoDeLaRetencion: null };
+  if (noPracticada === 0) return { monto: sinRetenciones, retencionNoPracticada: 0, tratoDeLaRetencion: null };
   if (datos.tratoDeLaRetencion === null) throw new FaltaQuienPagaLaRetencion();
   return {
-    monto: documento.saldo + noPracticada,
+    monto: sinRetenciones + noPracticada,
     retencionNoPracticada: noPracticada,
     tratoDeLaRetencion: datos.tratoDeLaRetencion,
   };
