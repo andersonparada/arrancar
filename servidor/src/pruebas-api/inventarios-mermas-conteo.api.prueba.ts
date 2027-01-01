@@ -4,19 +4,16 @@ import { mediador } from '../modulos/core/mediador/contexto.js';
 import { cuadreDelKardex } from './soporte/cuadre-del-kardex.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { AJUSTES, aprobarAjuste, registrarAjuste } from './soporte/escenario-de-ajustes.js';
+import { prepararConteos, type EscenarioDeConteosApi } from './soporte/escenario-de-conteos.js';
 import {
-  abrirConteo,
-  cerrarConteo,
-  contar,
-  prepararConteos,
-  type EscenarioDeConteosApi,
-} from './soporte/escenario-de-conteos.js';
-import { crearArticulo, crearBodega, entrada } from './soporte/escenario-de-kardex.js';
+  contarYCerrarCaso,
+  dictaminarCaso,
+  prepararCasoDeMerma,
+  type CasoDeMerma,
+} from './soporte/escenario-de-mermas.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
-import { pdf } from './soporte/escenarios-de-estado-de-cuenta.js';
 import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 
-const MERMAS = '/api/inventarios/mermas';
 const entorno = usarEntornoApi();
 let c: EscenarioDeConteosApi;
 let operador: Operador;
@@ -27,49 +24,12 @@ beforeAll(async () => {
 });
 
 const dueno = () => c.e.cuenta.propietario;
+const prepararCaso = (cambios: Record<string, unknown> = {}) => prepararCasoDeMerma(c, cambios);
+const contarYCerrar = (caso: CasoDeMerma, contado: string, fecha: string) =>
+  contarYCerrarCaso(c, caso, { contado, fecha });
+const dictaminar = (caso: CasoDeMerma) => dictaminarCaso(c, caso);
 
-interface Caso {
-  bodegaId: string;
-  articuloId: string;
-}
-
-/** Una bodega con un artículo y 200 lb a Q2.00, ya contado una vez sin diferencias. */
-async function prepararCaso(cambios: Record<string, unknown> = {}): Promise<Caso> {
-  const bodegaId = await crearBodega(dueno());
-  const articuloId = await crearArticulo(dueno(), c.e.referencias, cambios);
-  await entrada(dueno(), {
-    bodegaId,
-    fecha: '2026-03-01',
-    renglones: [{ articuloId, cantidad: '200', costoTotal: '400.00' }],
-  });
-  await contarYCerrar({ bodegaId, articuloId }, '200', '2026-03-05');
-  return { bodegaId, articuloId };
-}
-
-async function contarYCerrar({ bodegaId, articuloId }: Caso, contado: string, fecha: string) {
-  const abierto = await abrirConteo(dueno(), bodegaId, { fecha });
-  expect(abierto.estado, JSON.stringify(abierto.cuerpo)).toBe(201);
-  await contar(dueno(), abierto.cuerpo.id, { articuloId, contado });
-  const cerrado = await cerrarConteo(dueno(), abierto.cuerpo.id);
-  expect(cerrado.estado, JSON.stringify(cerrado.cuerpo)).toBe(200);
-  return cerrado.cuerpo;
-}
-
-async function dictaminar({ articuloId }: Caso, porcentaje = '2') {
-  const subido = await dueno().subirImagen('POST', `${MERMAS}/dictamenes`, pdf('dictamen.pdf'));
-  const creado = await dueno().post(MERMAS, {
-    respaldo: 'dictamen',
-    emisor: 'Instituto de Alimentos',
-    tipoDeEmisor: 'institucion',
-    fechaDelDictamen: '2026-01-15',
-    archivoId: subido.cuerpo.archivoId,
-    valeDesde: '2026-02-01',
-    articulos: [{ articuloId, porcentaje }],
-  });
-  expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
-}
-
-const vender = ({ bodegaId, articuloId }: Caso, cantidad: string, ventaId: string) =>
+const vender = ({ bodegaId, articuloId }: CasoDeMerma, cantidad: string, ventaId: string) =>
   mediador.enviar(operador, 'inventarios.registrar_salida_por_venta', {
     origen: { modulo: 'cuentas-por-cobrar', documentoId: ventaId },
     bodegaId,
@@ -85,7 +45,7 @@ const anularVenta = (ventaId: string) =>
   });
 
 /** El ajuste por aprobar de la bodega. */
-async function ajusteDe({ bodegaId }: Caso) {
+async function ajusteDe({ bodegaId }: CasoDeMerma) {
   const lista = await dueno().get(`${AJUSTES}?bodegaId=${bodegaId}&estado=por_aprobar`);
   expect(lista.cuerpo).toHaveLength(1);
   return lista.cuerpo[0];
