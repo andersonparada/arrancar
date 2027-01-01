@@ -152,6 +152,22 @@ describe('lo que piden las pantallas', () => {
     expect(await exito(e.cuenta.propietario.get(deOtro))).toMatchObject({ filas: [], total: '0.00' });
   });
 
+  it('la lista de documentos se filtra por la situación del pago', async () => {
+    const sinPagar = await registrar({ pago: { situacion: 'pendiente' } });
+    const pagada = await registrar();
+    const en = async (situacionDePago: string) => {
+      const lista = await exito(
+        e.cuenta.propietario.get(`${RUTA_DOCUMENTOS}?situacionDePago=${situacionDePago}&limite=200`),
+      );
+      return (lista.elementos as { id: string }[]).map(({ id }) => id);
+    };
+
+    expect(await en('sin_pagar')).toContain(sinPagar);
+    expect(await en('sin_pagar')).not.toContain(pagada);
+    expect(await en('pagada')).toContain(pagada);
+    expect(await en('pagada')).not.toContain(sinPagar);
+  });
+
   it('las opciones del pago sin Bancos no traen movimientos y la lista se exporta', async () => {
     const opciones = await exito(e.cuenta.propietario.get('/api/libro-de-compras/opciones-de-pago'));
     expect(opciones.movimientos).toEqual([]);

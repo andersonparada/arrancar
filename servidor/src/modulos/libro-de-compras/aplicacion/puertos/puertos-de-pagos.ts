@@ -132,6 +132,8 @@ export interface MovimientosDisponibles {
    * beneficiario o monto. No revisa permisos: quien llama decide si el usuario puede ver Bancos.
    */
   listar(sentido: 'pago' | 'devolucion', buscar?: string): Promise<ListaDeMovimientosDisponibles>;
+  /** Los movimientos que unos pagos ya tienen, quede o no algo de ellos: `disponible` es el monto entero. */
+  porIds(ids: readonly string[]): Promise<MovimientoDisponibleDto[]>;
 }
 
 export interface SaldoDeProveedorDelLibro {

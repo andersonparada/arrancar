@@ -10,6 +10,7 @@ import type {
 import type { ConsultasDeListaDeDocumentos } from '../../aplicacion/puertos/puertos-de-baja-de-documentos.js';
 import { accionesDeDocumento } from '../../dominio/baja-de-documento.js';
 import { documentos } from './documentos.tablas.js';
+import { documentosEnSituacion } from './lista-de-compras-pagadas.drizzle.js';
 import { recibosDeFactura } from './recibos-de-factura.tablas.js';
 import { retenciones } from './retenciones.tablas.js';
 import { recibosSinFacturaSql } from './sql-de-recibos-sin-factura.js';
@@ -31,7 +32,15 @@ function condiciones(filtro: FiltroDeDocumentos): SQL | undefined {
     filtro.estado && filtro.estado !== 'todos' ? eq(documentos.estado, filtro.estado) : undefined,
     filtro.destino ? eq(documentos.destino, filtro.destino) : undefined,
     filtro.tipo ? eq(documentos.tipo, filtro.tipo) : undefined,
-    filtro.sinFactura ? recibosSinFacturaSql : undefined,
+    porLoQueFalta(filtro),
+  );
+}
+
+/** «Recibos sin factura» y la situación del pago, que se miran fuera de la tabla del documento. */
+function porLoQueFalta({ sinFactura, situacionDePago }: FiltroDeDocumentos): SQL | undefined {
+  return and(
+    sinFactura ? recibosSinFacturaSql : undefined,
+    situacionDePago ? documentosEnSituacion(situacionDePago) : undefined,
   );
 }
 

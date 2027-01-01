@@ -4,7 +4,11 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { situacionDePago, type SituacionDePago } from '../../../dominio/calculo-de-pago.js';
 import type { PagoDeDocumento } from '../../../dominio/pago-de-documento.js';
-import type { RepositorioDePagos } from '../../puertos/puertos-de-pagos.js';
+import type {
+  MovimientoDisponibleDto,
+  MovimientosDisponibles,
+  RepositorioDePagos,
+} from '../../puertos/puertos-de-pagos.js';
 
 export interface PagosDeUnDocumentoDto {
   situacion: SituacionDePago;
@@ -12,20 +16,35 @@ export interface PagosDeUnDocumentoDto {
   pagos: (Omit<PagoDeDocumento, 'monto' | 'retencionNoPracticada'> & {
     monto: string;
     retencionNoPracticada: string;
+    /** El cheque, transferencia o crédito enlazado; solo para quien puede ver los movimientos. */
+    movimiento?: MovimientoDisponibleDto;
   })[];
+}
+
+export interface ConsultaDePagos {
+  documentoId: string;
+  /** Si el usuario tiene `bancos.movimientos.ver`. */
+  verMovimientos: boolean;
 }
 
 /** El estado de pago de un documento y sus pagos y devoluciones vigentes. */
 export class ConsultarPagos {
-  constructor(private readonly dependencias: { unidadDeTrabajo: UnidadDeTrabajo; pagos: RepositorioDePagos }) {}
+  constructor(
+    private readonly dependencias: {
+      unidadDeTrabajo: UnidadDeTrabajo;
+      pagos: RepositorioDePagos;
+      disponibles: MovimientosDisponibles;
+    },
+  ) {}
 
-  ejecutar(operador: Operador, documentoId: string): Promise<PagosDeUnDocumentoDto> {
+  ejecutar(operador: Operador, { documentoId, verMovimientos }: ConsultaDePagos): Promise<PagosDeUnDocumentoDto> {
     const { unidadDeTrabajo, pagos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const documento = await pagos.bloquearDocumento(documentoId);
       if (!documento) throw new RecursoNoEncontrado('El documento');
       const vigentes = await pagos.vigentes(documentoId);
       const porAclarar = vigentes.some((pago) => pago.forma === 'por_aclarar');
+      const movimientos = verMovimientos ? await this.movimientosDe(vigentes) : new Map();
       return {
         situacion: situacionDePago({ saldo: documento.saldo, porAclarar }),
         saldo: deCentavos(documento.saldo),
@@ -33,8 +52,15 @@ export class ConsultarPagos {
           ...pago,
           monto: deCentavos(monto),
           retencionNoPracticada: deCentavos(retencionNoPracticada),
+          movimiento: movimientos.get(pago.movimientoBancarioId),
         })),
       };
     });
+  }
+
+  private async movimientosDe(pagos: readonly Pick<PagoDeDocumento, 'movimientoBancarioId'>[]) {
+    const ids = pagos.flatMap((pago) => (pago.movimientoBancarioId ? [pago.movimientoBancarioId] : []));
+    const movimientos = await this.dependencias.disponibles.porIds(ids);
+    return new Map<string | null, MovimientoDisponibleDto>(movimientos.map((m) => [m.id, m]));
   }
 }

@@ -6,11 +6,17 @@ import type {
   ListaDeComprasPagadas,
   ResumenDePagos,
 } from '../../aplicacion/puertos/puertos-de-pagos.js';
+import type { SituacionDePago } from '../../dominio/calculo-de-pago.js';
 import type { PagoEnLaLista } from '../../aplicacion/dto/documento-listado.dto.js';
 import { comprasConSaldo } from './compras-con-saldo.sql.js';
+import { documentos } from './documentos.tablas.js';
 
 const situacion = sql`case when c.por_aclarar then 'por_aclarar' when c.saldo < 0 then 'le_deben'
   when c.saldo > 0 then 'sin_pagar' else 'pagada' end`;
+
+/** El filtro por situación del pago de la lista de documentos; solo hay situación en «Compras ya pagadas». */
+export const documentosEnSituacion = (buscada: SituacionDePago): SQL => sql`${documentos.id} in (
+  with ${comprasConSaldo()} select c.id from compras c where c.estado <> 'anulado' and ${situacion} = ${buscada})`;
 
 function condiciones({ mes, forma, usuarioId, situacion: buscada, sinBancarizar }: FiltroDeCompras): SQL {
   const partes = [sql`c.estado <> 'anulado'`];

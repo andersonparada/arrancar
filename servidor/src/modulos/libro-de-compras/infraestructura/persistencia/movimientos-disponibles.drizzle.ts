@@ -25,20 +25,35 @@ function queCoincida(buscar: string | undefined): SQL {
     or ${sinTildes(sql`m.beneficiario`)} like ${sinTildes(sql`${patron}`)}${porMonto})`;
 }
 
+const columnas = sql`m.id, m.fecha::text as fecha, m.tipo, coalesce(m.referencia, m.numero::text) as numero,
+  b.nombre as cuenta, m.beneficiario, c.nombre as concepto, m.monto::numeric(14,2)::text as monto`;
+
+const origen = sql`bancos.movimientos m
+  join bancos.cuentas_bancarias b on b.id = m.cuenta_bancaria_id
+  join bancos.conceptos c on c.id = m.concepto_id`;
+
 /**
  * Los movimientos que `MovimientoDelPago` aceptaría (salvo lo que otro módulo tenga ligado, que se dice al guardar).
  * Las tablas de Bancos solo se limitan por empresa: el permiso `bancos.movimientos.ver` lo exige quien llama.
  */
 export class MovimientosDisponiblesDrizzle implements MovimientosDisponibles {
+  async porIds(ids: readonly string[]): Promise<MovimientoDisponibleDto[]> {
+    if (ids.length === 0) return [];
+    const lista = sql.join(
+      ids.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    );
+    const { rows } = await transaccionEnCurso().execute(sql`
+      select ${columnas}, m.monto::numeric(14,2)::text as disponible
+        from ${origen} where m.id in (${lista})`);
+    return rows as unknown as MovimientoDisponibleDto[];
+  }
+
   async listar(sentido: 'pago' | 'devolucion', buscar?: string): Promise<ListaDeMovimientosDisponibles> {
     const tipos = sentido === 'pago' ? sql`('cheque', 'debito')` : sql`('credito')`;
     const { rows } = await transaccionEnCurso().execute(sql`
-      select m.id, m.fecha::text as fecha, m.tipo, coalesce(m.referencia, m.numero::text) as numero,
-             b.nombre as cuenta, m.beneficiario, c.nombre as concepto, m.monto::numeric(14,2)::text as monto,
-             (m.monto - ${aplicado})::numeric(14,2)::text as disponible
-        from bancos.movimientos m
-        join bancos.cuentas_bancarias b on b.id = m.cuenta_bancaria_id
-        join bancos.conceptos c on c.id = m.concepto_id
+      select ${columnas}, (m.monto - ${aplicado})::numeric(14,2)::text as disponible
+        from ${origen}
        where m.tipo in ${tipos} and m.moneda = 'GTQ' and m.anulado_en is null and m.revertido_en is null
          and m.modulo_de_origen is null and m.transferencia_id is null and m.revierte_a_id is null
          and not m.saldo_inicial and c.clave_de_sistema is distinct from 'pago_a_proveedor'

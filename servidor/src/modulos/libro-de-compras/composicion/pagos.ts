@@ -110,9 +110,10 @@ export function rutasDePagosComponidas() {
 }
 
 function casosDeUsoDePagos(piezas: ReturnType<typeof piezasDePagos>) {
+  const disponibles = new MovimientosDisponiblesDrizzle();
   const listar = new ListarComprasPagadas({ ...piezas, consulta: new ListaDeComprasPagadasDrizzle() });
   return {
-    consultar: new ConsultarPagos(piezas),
+    consultar: new ConsultarPagos({ ...piezas, disponibles }),
     pagar: new PagarDocumento(piezas),
     aclarar: new AclararPago(piezas),
     corregir: new CorregirPago({ ...piezas, modulosDelPago }),
@@ -124,7 +125,7 @@ function casosDeUsoDePagos(piezas: ReturnType<typeof piezasDePagos>) {
       modulosDelPago,
       dinero: piezas.dinero,
       datosFiscalesDeEmpresa: new RepositorioDeDatosFiscalesDeEmpresaDrizzle(),
-      disponibles: new MovimientosDisponiblesDrizzle(),
+      disponibles,
     }),
   };
 }

@@ -38,7 +38,10 @@ export class PagosControlador {
   constructor(private readonly casosDeUso: CasosDeUsoDePagos) {}
 
   consultar = (solicitud: FastifyRequest<{ Params: ParamsDeDocumento }>) =>
-    this.casosDeUso.consultar.ejecutar(operadorDe(solicitud), solicitud.params.documentoId);
+    this.casosDeUso.consultar.ejecutar(operadorDe(solicitud), {
+      documentoId: solicitud.params.documentoId,
+      verMovimientos: contextoDe(solicitud).permisos.has('bancos.movimientos.ver'),
+    });
 
   listar = (solicitud: FastifyRequest<{ Querystring: FiltroDeComprasPagadas }>) =>
     this.casosDeUso.listar.ejecutar(operadorDe(solicitud), solicitud.query);

@@ -15,6 +15,8 @@ export interface FiltroDeDocumentos {
   tipo?: TipoDeDocumento;
   /** Solo los recibos vigentes que todavía no tienen factura («Recibos sin factura»). */
   sinFactura?: boolean;
+  /** Solo los documentos de «Compras ya pagadas» que estén así. */
+  situacionDePago?: SituacionDePago;
 }
 
 /** Qué página de la lista se pide: de 1 en adelante, con hasta `limite` documentos. */

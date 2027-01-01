@@ -23,6 +23,7 @@ export const esquemaFiltroDeDocumentos = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((valor) => (valor === 'true' ? true : undefined)),
+  situacionDePago: z.enum(['pagada', 'sin_pagar', 'por_aclarar', 'le_deben']).optional(),
   pagina: z.coerce.number().int().min(1).default(1),
   limite: z.coerce.number().int().min(1).max(LIMITE_MAXIMO).default(LIMITE_POR_OMISION),
 });
