@@ -22,30 +22,44 @@ const aAjustes = ({ debe, haber }: LineaPlanificada): LineaPlanificada => ({
 });
 
 /** Los índices de las contrapartidas de resultados de un costo de un año anterior al de la partida. */
-async function deOtroAnio(dependencias: DependenciasDeHechos, plan: PartidaPlanificada): Promise<Set<number>> {
-  const cambian = new Set<number>();
-  if (!plan.lineas.some((linea) => linea.costoConFecha)) return cambian;
+async function contrapartidasDeOtroAnio(
+  dependencias: DependenciasDeHechos,
+  plan: PartidaPlanificada,
+): Promise<number[]> {
+  if (!plan.lineas.some((linea) => linea.costoConFecha)) return [];
   const dia = await dependencias.calendario.primerDiaAbierto(plan.fechaDelHecho);
+  const cambian: number[] = [];
   for (const [indice, linea] of plan.lineas.entries()) {
     if (!linea.costoConFecha) continue;
     const anterior = (await ejercicioDelCosto(dependencias, linea.costoConFecha)) < ejercicioDe(dia);
-    if (anterior && (await esDeResultados(dependencias, linea))) cambian.add(indice);
+    if (anterior && (await esDeResultados(dependencias, linea))) cambian.push(indice);
   }
   return cambian;
+}
+
+/**
+ * En un bien de control la otra línea es el gasto del concepto: de resultados, también va a ajustes, como al anularlo;
+ * si no, la partida inflaría los ingresos y los gastos de este año.
+ */
+async function gastoDelControl(dependencias: DependenciasDeHechos, plan: PartidaPlanificada): Promise<number[]> {
+  if (!plan.salidaDePuente) return [];
+  const indice = plan.lineas.findIndex((linea) => linea.rol === 'gasto_por_concepto');
+  return (await esDeResultados(dependencias, plan.lineas[indice]!)) ? [indice] : [];
 }
 
 /**
  * Un costo manual de un año anterior cuya contrapartida es de resultados va a ajustes de ejercicios anteriores, en el
  * mismo lado y por el mismo monto, para no cambiar el resultado de este año (CT-ORI-l). La partida no corrige la
  * declaración: deja el aviso.
- * @throws FaltaEnlace si la procedencia o los ajustes no tienen cuenta.
+ * @throws FaltaEnlace si la procedencia, el concepto o los ajustes no tienen cuenta.
  */
 export async function costoManualDeOtroAnio(
   dependencias: DependenciasDeHechos,
   plan: PartidaPlanificada,
 ): Promise<PartidaPlanificada> {
-  const cambian = await deOtroAnio(dependencias, plan);
-  if (cambian.size === 0) return plan;
+  const contrapartidas = await contrapartidasDeOtroAnio(dependencias, plan);
+  if (contrapartidas.length === 0) return plan;
+  const cambian = new Set([...contrapartidas, ...(await gastoDelControl(dependencias, plan))]);
   const lineas = plan.lineas.map((linea, indice) => (cambian.has(indice) ? aAjustes(linea) : linea));
   return { ...plan, lineas, aviso: 'costo_de_activo_de_ejercicio_anterior' };
 }

@@ -23,18 +23,21 @@ interface CostoManualDeControl {
   contrapartida: string;
   concepto: string | null;
   vuelta: HallazgoDeSalida;
+  /** Desde la versión 3 de los eventos, salvo al pasar de obra. */
+  fechaDelCosto?: string;
 }
 
 /** Un costo manual de un bien de control es gasto: Debe el concepto, Haber de donde salió. */
 export function partidaDeManualDeControl(costo: CostoManualDeControl): PartidaPlanificada {
-  const { clave, fecha, monto, contrapartida, concepto, vuelta } = costo;
+  const { clave, fecha, monto, contrapartida, concepto, vuelta, fechaDelCosto } = costo;
+  const abono = lineaDeContrapartida(contrapartida, 'haber', monto);
   return {
     fechaDelHecho: fecha,
     glosa: glosaDe('Costo de un bien de control'),
     origen: origenDeLaClasificacion(clave),
     lineas: [
       { rol: 'gasto_por_concepto', llave: concepto, ...enElLado('debe', monto) },
-      lineaDeContrapartida(contrapartida, 'haber', monto),
+      fechaDelCosto ? { ...abono, costoConFecha: { fechaDelCosto } } : abono,
     ],
     salidaDePuente: { clave, vuelta },
   };

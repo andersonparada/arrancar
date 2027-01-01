@@ -131,13 +131,20 @@ export class GeneradorDeHecho {
     { hecho, corrector }: { hecho: Hecho; corrector: CorrectorDelRecalculo },
   ): Promise<Resuelta> {
     if (plan.inversaDe) return this.inversor.completar(plan, hecho);
-    if (plan.salidaDePuente) return this.salidas.completar(plan, hecho);
+    if (plan.salidaDePuente) return this.salidaConSuAnio(plan, hecho);
     if (plan.haberDelOrigen) return this.reclasificador.completar(plan, hecho);
     if (plan.reclasificaElMovimiento) return this.movimientos.completar(plan, hecho);
     await this.esperarLosCambiosDelOrigen(plan, hecho);
     const corregida = await corrector.completar(plan);
     const delOrigen = await this.cuentasDelOrigen.aplicar(await this.resolutor.completar(corregida, hecho));
     return { partida: await costoManualDeOtroAnio(this.dependencias, delOrigen) };
+  }
+
+  /** Una salida de la puente ya completada; el costo manual de un bien de control puede ser de un año anterior. */
+  private async salidaConSuAnio(plan: PartidaPlanificada, hecho: Hecho): Promise<Resuelta> {
+    const resuelta = await this.salidas.completar(plan, hecho);
+    if ('omitida' in resuelta) return resuelta;
+    return { ...resuelta, partida: await costoManualDeOtroAnio(this.dependencias, resuelta.partida) };
   }
 
   /**
