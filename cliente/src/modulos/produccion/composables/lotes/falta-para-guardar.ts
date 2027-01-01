@@ -8,18 +8,18 @@ export interface Falta {
   mensaje: string;
 }
 
-const falta = (campo: string, mensaje: string): Falta => ({ campo, mensaje });
+export const falta = (campo: string, mensaje: string): Falta => ({ campo, mensaje });
 
 /** Cada revisión: el campo, cuándo falla y cómo se corrige. Gana la primera que falle. */
-type Revision = [campo: string, falla: boolean, mensaje: string];
+export type Revision = [campo: string, falla: boolean, mensaje: string];
 
-function primera(revisiones: Revision[]): Falta | null {
+export function primera(revisiones: Revision[]): Falta | null {
   const mala = revisiones.find(([, falla]) => falla);
   return mala ? falta(mala[0], mala[2]) : null;
 }
 
 /** Escrito pero no sirve: se dice cómo escribirlo. */
-const faltaDeCantidad = (escrito: string, vacio: string): string =>
+export const faltaDeCantidad = (escrito: string, vacio: string): string =>
   escrito.trim() === '' ? vacio : 'Escriba un número mayor que cero, con punto para los decimales (por ejemplo, 1.5).';
 
 function faltaDeLaTanda(e: EdicionDeLote): Falta | null {
@@ -33,7 +33,7 @@ function faltaDeLaTanda(e: EdicionDeLote): Falta | null {
   ]);
 }
 
-function faltaDeLaFila(fila: FilaDeLote, sePerdioTodo: boolean): Falta | null {
+export function faltaDeLaFila(fila: FilaDeLote, sePerdioTodo: boolean): Falta | null {
   const campo = `fila-${fila.renglonId}`;
   const cantidad = fila.cantidad || '0';
   const perdida = sePerdioTodo ? cantidad : fila.perdida || '0';
@@ -44,14 +44,19 @@ function faltaDeLaFila(fila: FilaDeLote, sePerdioTodo: boolean): Falta | null {
   ]);
 }
 
-function faltaDeLosDatos(e: EdicionDeLote, propuesta: PropuestaDeLote): Falta | null {
+/** Con varios productos el vencimiento va en cada uno. */
+export function faltaDeLosDatos(e: EdicionDeLote, propuesta: PropuestaDeLote): Falta | null {
   const entra = !e.sePerdioTodo;
   return primera([
     ['fecha', !e.fecha, 'Elija la fecha.'],
     ['bodegaDeInsumosId', !e.bodegaDeInsumosId, 'Elija de qué bodega salen los ingredientes.'],
     ['bodegaDeProductoId', !e.bodegaDeProductoId, 'Elija a qué bodega entra lo hecho.'],
     ['codigoDeLote', entra && propuesta.pideCodigoDeLote && !e.codigoDeLote.trim(), 'Escriba el código del lote.'],
-    ['venceEl', entra && propuesta.llevaVencimiento && !e.venceEl, 'Elija cuándo vence.'],
+    [
+      'venceEl',
+      entra && propuesta.rinde !== 'varios' && propuesta.llevaVencimiento && !e.venceEl,
+      'Elija cuándo vence.',
+    ],
   ]);
 }
 

@@ -4,7 +4,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiRecetas, type DatosDeReceta, type Receta } from '../../servicios/recetas.api';
 import { datosDeReceta, edicionDe, recetaNueva, type EdicionDeReceta } from './edicion-de-receta';
-import { faltaDelPaso, PASOS, primerPasoIncompleto } from './falta-en-la-receta';
+import { faltaDelPaso, primerPasoIncompleto, TOTAL_DE_PASOS } from './falta-en-la-receta';
 import { hoyEnIso } from './fechas';
 import { usarCatalogosDeReceta } from './usar-catalogos-de-receta';
 
@@ -14,7 +14,7 @@ function usarPasos(edicion: Ref<EdicionDeReceta>) {
   const falta = ref<string | null>(null);
   function ir(destino: number): void {
     falta.value = destino > paso.value ? faltaDelPaso(edicion.value, paso.value) : null;
-    if (!falta.value) paso.value = Math.max(0, Math.min(PASOS.length - 1, destino));
+    if (!falta.value) paso.value = Math.max(0, Math.min(TOTAL_DE_PASOS - 1, destino));
   }
   watch(edicion, () => (falta.value = null), { deep: true });
   /** Lleva al primer paso al que le falta algo; `true` si había alguno. */

@@ -6,6 +6,7 @@ import { unidades } from '../../../inventarios/infraestructura/persistencia/unid
 import type { ConsultasDeRecetas } from '../../aplicacion/puertos/consultas-de-recetas.js';
 import type { FiltrosDeRecetas, RecetaDto, RecetaEnListaDto, VersionDto } from '../../aplicacion/dto/receta.dto.js';
 import type { Version } from '../../dominio/receta.js';
+import { productoDeLaReceta } from './nombres-de-productos.consulta.js';
 import { recetas } from './recetas.tablas.js';
 import { versionesDe } from './versiones.drizzle.js';
 
@@ -14,14 +15,15 @@ interface Nombres {
   unidades: Map<string, string>;
 }
 
-async function nombresDe(versiones: Version[], productoId: string): Promise<Nombres> {
+async function nombresDe(versiones: Version[], productoId: string | null): Promise<Nombres> {
   const ingredientes = versiones.flatMap((v) => v.renglones.flatMap((r) => r.articulos));
+  const escritos = [...ingredientes, ...versiones.flatMap((v) => v.productos)];
   const transaccion = transaccionEnCurso();
   const filas = await transaccion
     .select({ id: articulos.id, codigo: articulos.codigo, nombre: articulos.nombre })
     .from(articulos)
-    .where(inArray(articulos.id, [productoId, ...ingredientes.map((a) => a.articuloId)]));
-  const unidadIds = [...versiones.map((v) => v.unidadId), ...ingredientes.map((a) => a.unidadId)];
+    .where(inArray(articulos.id, [...(productoId ? [productoId] : []), ...escritos.map((a) => a.articuloId)]));
+  const unidadIds = [...versiones.map((v) => v.unidadId), ...escritos.map((a) => a.unidadId)];
   const deUnidades = unidadIds.length
     ? await transaccion
         .select({ id: unidades.id, nombre: unidades.nombre })
@@ -34,29 +36,44 @@ async function nombresDe(versiones: Version[], productoId: string): Promise<Nomb
   };
 }
 
-function aVersionDto({ recetaId: _r, renglones, ...version }: Version, nombres: Nombres): VersionDto {
+/** El artículo y la unidad de algo escrito en la receta, con sus nombres. */
+const conNombres = <T extends { articuloId: string; unidadId: string }>(escrito: T, nombres: Nombres) => ({
+  ...escrito,
+  articuloCodigo: nombres.articulos.get(escrito.articuloId)?.codigo ?? '',
+  articuloNombre: nombres.articulos.get(escrito.articuloId)?.nombre ?? '',
+  unidadNombre: nombres.unidades.get(escrito.unidadId) ?? '',
+});
+
+function aVersionDto({ recetaId: _r, renglones, productos, ...version }: Version, nombres: Nombres): VersionDto {
   return {
     ...version,
+    productos: productos.map((producto) => conNombres(producto, nombres)),
     unidadNombre: nombres.unidades.get(version.unidadId) ?? '',
     renglones: renglones.map(({ id, articulos: suyos, ...renglon }, posicion) => ({
       ...renglon,
       id: id!,
       orden: posicion + 1,
-      articulos: suyos.map((a) => ({
-        ...a,
-        articuloCodigo: nombres.articulos.get(a.articuloId)?.codigo ?? '',
-        articuloNombre: nombres.articulos.get(a.articuloId)?.nombre ?? '',
-        unidadNombre: nombres.unidades.get(a.unidadId) ?? '',
-      })),
+      articulos: suyos.map((articulo) => conNombres(articulo, nombres)),
     })),
   };
+}
+
+/** Con varios productos no hay un artículo: se nombran los principales. */
+async function nombreDeLosProductos(recetaId: string): Promise<string> {
+  const [fila] = await transaccionEnCurso()
+    .select({ nombre: productoDeLaReceta })
+    .from(recetas)
+    .leftJoin(articulos, eq(articulos.id, recetas.articuloId))
+    .where(eq(recetas.id, recetaId));
+  return fila?.nombre ?? '';
 }
 
 const columnasDeLista = (hoy: string) => ({
   id: recetas.id,
   nombre: recetas.nombre,
   articuloId: recetas.articuloId,
-  articuloNombre: articulos.nombre,
+  rinde: recetas.rinde,
+  articuloNombre: productoDeLaReceta,
   seHace: recetas.seHace,
   activa: recetas.activa,
   versionVigente: sql<number | null>`(select v.numero from produccion.versiones v where v.receta_id = ${recetas.id}
@@ -70,7 +87,7 @@ export class ConsultasDeRecetasDrizzle implements ConsultasDeRecetas {
     return transaccionEnCurso()
       .select(columnasDeLista(hoy))
       .from(recetas)
-      .innerJoin(articulos, eq(articulos.id, recetas.articuloId))
+      .leftJoin(articulos, eq(articulos.id, recetas.articuloId))
       .where(
         and(
           incluirInactivas ? undefined : eq(recetas.activa, true),
@@ -85,12 +102,12 @@ export class ConsultasDeRecetasDrizzle implements ConsultasDeRecetas {
     if (!fila) throw new RecursoNoEncontrado('La receta');
     const versiones = await versionesDe(id);
     const nombres = await nombresDe(versiones, fila.articuloId);
-    const producto = nombres.articulos.get(fila.articuloId);
+    const producto = fila.articuloId ? nombres.articulos.get(fila.articuloId) : undefined;
     const { empresaId: _e, creadoEn: _c, creadoPor: _p, actualizadoEn: _a, actualizadoPor: _q, ...receta } = fila;
     return {
       ...receta,
       articuloCodigo: producto?.codigo ?? '',
-      articuloNombre: producto?.nombre ?? '',
+      articuloNombre: producto?.nombre ?? (await nombreDeLosProductos(id)),
       versiones: versiones.map((version) => aVersionDto(version, nombres)),
     };
   }

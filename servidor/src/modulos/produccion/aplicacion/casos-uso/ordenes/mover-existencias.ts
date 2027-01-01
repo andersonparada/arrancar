@@ -2,10 +2,9 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { deCantidad, deCentavos } from '../../../dominio/decimales.js';
 import { LoteMalEscrito } from '../../../dominio/errores-de-orden.js';
 import { sumarDias } from '../../../dominio/fechas.js';
-import { salieron } from '../../../dominio/orden.js';
 import type { ConsumoGuardado } from '../../puertos/repositorio-de-ordenes.js';
 import type { DependenciasDeOrdenes } from './dependencias-de-ordenes.js';
-import type { LotePreparado } from './preparar-lote.js';
+import type { LotePreparado, ProductoDelLote } from './lote-preparado.js';
 
 /** Sin reinicio anual el año es 0: el número solo ya no se repite. */
 const codigoDe = (anio: number, numero: number): string => (anio ? `L-${anio}-${numero}` : `L-${numero}`);
@@ -27,12 +26,19 @@ export interface Salida {
   costo: bigint;
 }
 
-export interface Entrada {
-  documentoId: string;
+/** La línea de la entrada de cada producto, en el orden en que salieron. */
+export interface LineaDeEntrada {
   movimientoId: string;
   tipoDeInventario: string;
   loteId: string | null;
   venceEl: string | null;
+  /** En centavos. */
+  costo: bigint;
+}
+
+export interface Entrada {
+  documentoId: string;
+  lineas: LineaDeEntrada[];
 }
 
 export class MovedorDeExistencias {
@@ -62,39 +68,37 @@ export class MovedorDeExistencias {
     return { documentoId, consumos, tipos, costo: BigInt(costoCentavos) };
   }
 
-  /** Mete a la bodega lo que salió, buenos y dañados, al costo total del lote; nada si se perdió todo. */
-  async meter(movimientos: Movimientos, costoTotal: bigint): Promise<Entrada | null> {
+  /** Mete a la bodega lo que salió, buenos y dañados, cada producto con su costo; nada si se perdió todo. */
+  async meter(movimientos: Movimientos, costos: readonly bigint[]): Promise<Entrada | null> {
     const { operador, lote, ordenId } = movimientos;
-    if (salieron(lote.tanda) === 0n) return null;
-    const { solicitud, receta, version } = lote;
-    const loteNuevo = this.loteNuevo(movimientos);
+    if (!lote.productos.length) return null;
+    const { solicitud } = lote;
+    const lotes = lote.productos.map((producto) => this.loteNuevo(movimientos, producto));
     const respuesta = await this.dependencias.inventario.meter(operador, {
       origen: { modulo: 'produccion', documentoId: ordenId },
       bodegaId: solicitud.bodegaDeProductoId,
       fecha: solicitud.fecha,
-      renglones: [
-        {
-          articuloId: receta.articuloId,
-          cantidad: deCantidad(salieron(lote.tanda)),
-          unidadId: version.unidadId,
-          costoCentavos: Number(costoTotal),
-          lote: loteNuevo,
-        },
-      ],
+      renglones: lote.productos.map(({ articuloId, unidadId, buena, danada }, i) => ({
+        ...{ articuloId, unidadId, cantidad: deCantidad(buena + danada) },
+        ...{ costoCentavos: Number(costos[i]!), lote: lotes[i]! },
+      })),
     });
-    const { movimientoId, tipoDeInventario = '' } = respuesta.porLinea[0]!;
-    const loteId = await this.dependencias.consultas.loteDelMovimiento(movimientoId);
-    const venceEl = loteNuevo?.fechaDeVencimiento ?? null;
-    return { documentoId: respuesta.documentoId, movimientoId, tipoDeInventario, loteId, venceEl };
+    const lineas: LineaDeEntrada[] = [];
+    for (const [i, { movimientoId, tipoDeInventario = '' }] of respuesta.porLinea.entries()) {
+      const loteId = await this.dependencias.consultas.loteDelMovimiento(movimientoId);
+      const venceEl = lotes[i]?.fechaDeVencimiento ?? null;
+      lineas.push({ movimientoId, tipoDeInventario, loteId, venceEl, costo: costos[i]! });
+    }
+    return { documentoId: respuesta.documentoId, lineas };
   }
 
-  private loteNuevo({ lote, numero, anio }: Movimientos) {
-    const { solicitud, version, producto } = lote;
+  private loteNuevo({ lote, numero, anio }: Movimientos, producto: ProductoDelLote) {
     if (!producto.manejaLotes) return null;
+    const { solicitud } = lote;
     const codigo = solicitud.codigoDeLote ?? (lote.codigoAutomatico ? codigoDe(anio, numero) : null);
     if (!codigo) throw new LoteMalEscrito('Escriba el código del lote.');
-    const porReceta = version.diasDeVida ? sumarDias(solicitud.fecha, version.diasDeVida) : null;
-    const fechaDeVencimiento = producto.manejaVencimiento ? (solicitud.venceEl ?? porReceta) : null;
+    const porReceta = producto.diasDeVida ? sumarDias(solicitud.fecha, producto.diasDeVida) : null;
+    const fechaDeVencimiento = producto.manejaVencimiento ? (producto.venceEl ?? porReceta) : null;
     return { codigo, fechaDeVencimiento, fechaDeFabricacion: solicitud.fecha };
   }
 }

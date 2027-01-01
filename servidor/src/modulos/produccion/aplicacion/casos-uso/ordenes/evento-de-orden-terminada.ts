@@ -16,10 +16,10 @@ function consumidos({ consumos }: OrdenPorAgregar, { tipos }: Salida): Movimient
   });
 }
 
-function metido({ orden }: OrdenPorAgregar, entrada: Entrada | null): Movimiento[] {
-  if (!entrada) return [];
-  const { movimientoId, tipoDeInventario } = entrada;
-  return [{ movimientoId, tipo: 'entrada', costoCentavos: centavos(orden.costoTotal), tipoDeInventario }];
+function metidos(entrada: Entrada | null): Movimiento[] {
+  return (entrada?.lineas ?? []).map(({ movimientoId, tipoDeInventario, costo }) => ({
+    ...{ movimientoId, tipo: 'entrada' as const, costoCentavos: Number(costo), tipoDeInventario },
+  }));
 }
 
 /** Lo que Contabilidad necesita del lote: cada movimiento con su costo y su tipo, y lo que sumó de sueldos y gas. */
@@ -31,7 +31,7 @@ export function eventoDeOrdenTerminada(
   const { orden } = nueva;
   return new OrdenTerminada({
     ...{ empresaId: operador.empresaId, ordenId: orden.id, fecha: orden.fecha, numero: orden.numero },
-    movimientos: [...consumidos(nueva, salida), ...metido(nueva, entrada)],
+    movimientos: [...consumidos(nueva, salida), ...metidos(entrada)],
     manoDeObraCentavos: centavos(orden.manoDeObra),
     gastosIndirectosCentavos: centavos(orden.gastosIndirectos),
   });

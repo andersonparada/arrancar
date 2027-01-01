@@ -1,0 +1,3409 @@
+{
+  "id": "ef711740-60ef-4969-a491-848c524bcd64",
+  "prevId": "1a830127-506a-45d7-bf6d-14bf35ce9ea8",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "produccion.consumos_de_orden": {
+      "name": "consumos_de_orden",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "orden_id": {
+          "name": "orden_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "renglon_id": {
+          "name": "renglon_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "articulo_id": {
+          "name": "articulo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lote_id": {
+          "name": "lote_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unidad_id": {
+          "name": "unidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad_esperada": {
+          "name": "cantidad_esperada",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad_usada": {
+          "name": "cantidad_usada",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad_perdida": {
+          "name": "cantidad_perdida",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "diferencia_confirmada": {
+          "name": "diferencia_confirmada",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "nota": {
+          "name": "nota",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "costo": {
+          "name": "costo",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "movimiento_id": {
+          "name": "movimiento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "consumos_de_orden_empresa_id_empresas_id_fk": {
+          "name": "consumos_de_orden_empresa_id_empresas_id_fk",
+          "tableFrom": "consumos_de_orden",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "consumos_de_orden_fk": {
+          "name": "consumos_de_orden_fk",
+          "tableFrom": "consumos_de_orden",
+          "columnsFrom": [
+            "orden_id",
+            "empresa_id"
+          ],
+          "tableTo": "ordenes",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "consumos_renglon_fk": {
+          "name": "consumos_renglon_fk",
+          "tableFrom": "consumos_de_orden",
+          "columnsFrom": [
+            "renglon_id",
+            "empresa_id"
+          ],
+          "tableTo": "renglones",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "consumos_articulo_fk": {
+          "name": "consumos_articulo_fk",
+          "tableFrom": "consumos_de_orden",
+          "columnsFrom": [
+            "articulo_id",
+            "empresa_id"
+          ],
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "consumos_lote_fk": {
+          "name": "consumos_lote_fk",
+          "tableFrom": "consumos_de_orden",
+          "columnsFrom": [
+            "lote_id",
+            "empresa_id"
+          ],
+          "tableTo": "lotes",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "consumos_unidad_fk": {
+          "name": "consumos_unidad_fk",
+          "tableFrom": "consumos_de_orden",
+          "columnsFrom": [
+            "unidad_id",
+            "empresa_id"
+          ],
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "consumos_articulo_y_lote_unico": {
+          "name": "consumos_articulo_y_lote_unico",
+          "columns": [
+            "orden_id",
+            "articulo_id",
+            "lote_id"
+          ],
+          "nullsNotDistinct": true
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "padre_orden_id": {
+          "name": "padre_orden_id",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "exists (select 1 from produccion.ordenes p where p.id = consumos_de_orden.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))",
+          "withCheck": "exists (select 1 from produccion.ordenes p where p.id = consumos_de_orden.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))"
+        }
+      },
+      "checkConstraints": {
+        "consumos_cantidades_validas": {
+          "name": "consumos_cantidades_validas",
+          "value": "\"produccion\".\"consumos_de_orden\".\"cantidad_esperada\" >= 0 and \"produccion\".\"consumos_de_orden\".\"cantidad_usada\" >= 0 and \"produccion\".\"consumos_de_orden\".\"cantidad_perdida\" >= 0\n        and \"produccion\".\"consumos_de_orden\".\"cantidad_usada\" + \"produccion\".\"consumos_de_orden\".\"cantidad_perdida\" > 0"
+        },
+        "consumos_nota_valida": {
+          "name": "consumos_nota_valida",
+          "value": "(\"produccion\".\"consumos_de_orden\".\"nota\" is null or (char_length(\"produccion\".\"consumos_de_orden\".\"nota\") between 1 and 300 and \"produccion\".\"consumos_de_orden\".\"nota\" = btrim(\"produccion\".\"consumos_de_orden\".\"nota\")))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.perdidas_de_orden": {
+      "name": "perdidas_de_orden",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "orden_id": {
+          "name": "orden_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ajuste_id": {
+          "name": "ajuste_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "perdidas_de_orden_empresa_id_empresas_id_fk": {
+          "name": "perdidas_de_orden_empresa_id_empresas_id_fk",
+          "tableFrom": "perdidas_de_orden",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "perdidas_de_orden_fk": {
+          "name": "perdidas_de_orden_fk",
+          "tableFrom": "perdidas_de_orden",
+          "columnsFrom": [
+            "orden_id",
+            "empresa_id"
+          ],
+          "tableTo": "ordenes",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "perdidas_ajuste_fk": {
+          "name": "perdidas_ajuste_fk",
+          "tableFrom": "perdidas_de_orden",
+          "columnsFrom": [
+            "ajuste_id",
+            "empresa_id"
+          ],
+          "tableTo": "ajustes",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "perdidas_de_orden_ajuste_unico": {
+          "name": "perdidas_de_orden_ajuste_unico",
+          "columns": [
+            "ajuste_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "perdidas_de_orden_unico": {
+          "name": "perdidas_de_orden_unico",
+          "columns": [
+            "orden_id",
+            "ajuste_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "padre_orden_id": {
+          "name": "padre_orden_id",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "exists (select 1 from produccion.ordenes p where p.id = perdidas_de_orden.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))",
+          "withCheck": "exists (select 1 from produccion.ordenes p where p.id = perdidas_de_orden.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "produccion.actualizaciones_de_costo": {
+      "name": "actualizaciones_de_costo",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "orden_id": {
+          "name": "orden_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "absorbido": {
+          "name": "absorbido",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "a_resultados": {
+          "name": "a_resultados",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "documento_de_ajuste_id": {
+          "name": "documento_de_ajuste_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'vigente'"
+        },
+        "anulado_en": {
+          "name": "anulado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulado_por": {
+          "name": "anulado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_anulacion": {
+          "name": "motivo_de_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "actualizaciones_de_costo_orden_idx": {
+          "name": "actualizaciones_de_costo_orden_idx",
+          "columns": [
+            {
+              "expression": "orden_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "actualizaciones_de_costo_empresa_id_empresas_id_fk": {
+          "name": "actualizaciones_de_costo_empresa_id_empresas_id_fk",
+          "tableFrom": "actualizaciones_de_costo",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "actualizaciones_de_costo_orden_fk": {
+          "name": "actualizaciones_de_costo_orden_fk",
+          "tableFrom": "actualizaciones_de_costo",
+          "columnsFrom": [
+            "orden_id",
+            "empresa_id"
+          ],
+          "tableTo": "ordenes",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "actualizaciones_de_costo_documento_fk": {
+          "name": "actualizaciones_de_costo_documento_fk",
+          "tableFrom": "actualizaciones_de_costo",
+          "columnsFrom": [
+            "documento_de_ajuste_id",
+            "empresa_id"
+          ],
+          "tableTo": "documentos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "actualizaciones_de_costo_id_empresa_unico": {
+          "name": "actualizaciones_de_costo_id_empresa_unico",
+          "columns": [
+            "id",
+            "empresa_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "padre_orden_id": {
+          "name": "padre_orden_id",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "exists (select 1 from produccion.ordenes p where p.id = actualizaciones_de_costo.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))",
+          "withCheck": "exists (select 1 from produccion.ordenes p where p.id = actualizaciones_de_costo.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))"
+        }
+      },
+      "checkConstraints": {
+        "actualizaciones_de_costo_estado_valido": {
+          "name": "actualizaciones_de_costo_estado_valido",
+          "value": "\"produccion\".\"actualizaciones_de_costo\".\"estado\" in ('vigente', 'anulada')"
+        },
+        "actualizaciones_de_costo_monto_valido": {
+          "name": "actualizaciones_de_costo_monto_valido",
+          "value": "\"produccion\".\"actualizaciones_de_costo\".\"monto\" <> 0"
+        },
+        "actualizaciones_de_costo_anulacion_completa": {
+          "name": "actualizaciones_de_costo_anulacion_completa",
+          "value": "(\"produccion\".\"actualizaciones_de_costo\".\"estado\" = 'anulada') = (\"produccion\".\"actualizaciones_de_costo\".\"anulado_en\" is not null) and (\"produccion\".\"actualizaciones_de_costo\".\"anulado_en\" is not null) = (\"produccion\".\"actualizaciones_de_costo\".\"anulado_por\" is not null) and (\"produccion\".\"actualizaciones_de_costo\".\"anulado_por\" is not null) = (\"produccion\".\"actualizaciones_de_costo\".\"motivo_de_anulacion\" is not null)"
+        },
+        "actualizaciones_de_costo_motivo_valido": {
+          "name": "actualizaciones_de_costo_motivo_valido",
+          "value": "(\"produccion\".\"actualizaciones_de_costo\".\"motivo_de_anulacion\" is null or (char_length(\"produccion\".\"actualizaciones_de_costo\".\"motivo_de_anulacion\") between 1 and 300 and \"produccion\".\"actualizaciones_de_costo\".\"motivo_de_anulacion\" = btrim(\"produccion\".\"actualizaciones_de_costo\".\"motivo_de_anulacion\")))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.diferencias_de_costo": {
+      "name": "diferencias_de_costo",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "orden_id": {
+          "name": "orden_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "evento_id": {
+          "name": "evento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "movimiento_id": {
+          "name": "movimiento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "documento_de_costo_id": {
+          "name": "documento_de_costo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contrapartida": {
+          "name": "contrapartida",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actualizacion_id": {
+          "name": "actualizacion_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "diferencias_de_costo_orden_idx": {
+          "name": "diferencias_de_costo_orden_idx",
+          "columns": [
+            {
+              "expression": "orden_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "diferencias_de_costo_movimiento_idx": {
+          "name": "diferencias_de_costo_movimiento_idx",
+          "columns": [
+            {
+              "expression": "movimiento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "diferencias_de_costo_documento_idx": {
+          "name": "diferencias_de_costo_documento_idx",
+          "columns": [
+            {
+              "expression": "documento_de_costo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"diferencias_de_costo\".\"documento_de_costo_id\" is not null",
+          "concurrently": false
+        },
+        "diferencias_de_costo_actualizacion_idx": {
+          "name": "diferencias_de_costo_actualizacion_idx",
+          "columns": [
+            {
+              "expression": "actualizacion_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "diferencias_de_costo_empresa_id_empresas_id_fk": {
+          "name": "diferencias_de_costo_empresa_id_empresas_id_fk",
+          "tableFrom": "diferencias_de_costo",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "diferencias_de_costo_orden_fk": {
+          "name": "diferencias_de_costo_orden_fk",
+          "tableFrom": "diferencias_de_costo",
+          "columnsFrom": [
+            "orden_id",
+            "empresa_id"
+          ],
+          "tableTo": "ordenes",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "diferencias_de_costo_movimiento_fk": {
+          "name": "diferencias_de_costo_movimiento_fk",
+          "tableFrom": "diferencias_de_costo",
+          "columnsFrom": [
+            "movimiento_id",
+            "empresa_id"
+          ],
+          "tableTo": "movimientos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "diferencias_de_costo_documento_fk": {
+          "name": "diferencias_de_costo_documento_fk",
+          "tableFrom": "diferencias_de_costo",
+          "columnsFrom": [
+            "documento_de_costo_id",
+            "empresa_id"
+          ],
+          "tableTo": "documentos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "diferencias_de_costo_actualizacion_fk": {
+          "name": "diferencias_de_costo_actualizacion_fk",
+          "tableFrom": "diferencias_de_costo",
+          "columnsFrom": [
+            "actualizacion_id",
+            "empresa_id"
+          ],
+          "tableTo": "actualizaciones_de_costo",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "diferencias_de_costo_evento_unico": {
+          "name": "diferencias_de_costo_evento_unico",
+          "columns": [
+            "evento_id",
+            "movimiento_id",
+            "documento_de_costo_id"
+          ],
+          "nullsNotDistinct": true
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "diferencias_de_costo_monto_valido": {
+          "name": "diferencias_de_costo_monto_valido",
+          "value": "\"produccion\".\"diferencias_de_costo\".\"monto\" <> 0"
+        },
+        "diferencias_de_costo_contrapartida_valida": {
+          "name": "diferencias_de_costo_contrapartida_valida",
+          "value": "\"produccion\".\"diferencias_de_costo\".\"contrapartida\" in ('inventario', 'variacion')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.ordenes": {
+      "name": "ordenes",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "anio": {
+          "name": "anio",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clave_de_captura": {
+          "name": "clave_de_captura",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "huella_de_captura": {
+          "name": "huella_de_captura",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_id": {
+          "name": "version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rinde": {
+          "name": "rinde",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'un_producto'"
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bodega_de_insumos_id": {
+          "name": "bodega_de_insumos_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bodega_de_producto_id": {
+          "name": "bodega_de_producto_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad_preparada": {
+          "name": "cantidad_preparada",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad_producida": {
+          "name": "cantidad_producida",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cantidad_danada": {
+          "name": "cantidad_danada",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "mano_de_obra": {
+          "name": "mano_de_obra",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "gastos_indirectos": {
+          "name": "gastos_indirectos",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "costo_de_insumos": {
+          "name": "costo_de_insumos",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "costo_total": {
+          "name": "costo_total",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "costo_esperado": {
+          "name": "costo_esperado",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lote_id": {
+          "name": "lote_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vence_el": {
+          "name": "vence_el",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "documento_de_salida_id": {
+          "name": "documento_de_salida_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "documento_de_entrada_id": {
+          "name": "documento_de_entrada_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "diferencia_confirmada": {
+          "name": "diferencia_confirmada",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "nota_de_diferencia": {
+          "name": "nota_de_diferencia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'terminada'"
+        },
+        "fecha_de_anulacion": {
+          "name": "fecha_de_anulacion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulado_en": {
+          "name": "anulado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulado_por": {
+          "name": "anulado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_anulacion": {
+          "name": "motivo_de_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "ordenes_fecha_idx": {
+          "name": "ordenes_fecha_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "ordenes_version_idx": {
+          "name": "ordenes_version_idx",
+          "columns": [
+            {
+              "expression": "version_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "ordenes_bodega_de_insumos_idx": {
+          "name": "ordenes_bodega_de_insumos_idx",
+          "columns": [
+            {
+              "expression": "bodega_de_insumos_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "ordenes_bodega_de_producto_idx": {
+          "name": "ordenes_bodega_de_producto_idx",
+          "columns": [
+            {
+              "expression": "bodega_de_producto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "ordenes_empresa_id_empresas_id_fk": {
+          "name": "ordenes_empresa_id_empresas_id_fk",
+          "tableFrom": "ordenes",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "ordenes_version_fk": {
+          "name": "ordenes_version_fk",
+          "tableFrom": "ordenes",
+          "columnsFrom": [
+            "version_id",
+            "empresa_id"
+          ],
+          "tableTo": "versiones",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "ordenes_bodega_de_insumos_fk": {
+          "name": "ordenes_bodega_de_insumos_fk",
+          "tableFrom": "ordenes",
+          "columnsFrom": [
+            "bodega_de_insumos_id",
+            "empresa_id"
+          ],
+          "tableTo": "bodegas",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "ordenes_bodega_de_producto_fk": {
+          "name": "ordenes_bodega_de_producto_fk",
+          "tableFrom": "ordenes",
+          "columnsFrom": [
+            "bodega_de_producto_id",
+            "empresa_id"
+          ],
+          "tableTo": "bodegas",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "ordenes_lote_fk": {
+          "name": "ordenes_lote_fk",
+          "tableFrom": "ordenes",
+          "columnsFrom": [
+            "lote_id",
+            "empresa_id"
+          ],
+          "tableTo": "lotes",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "ordenes_salida_fk": {
+          "name": "ordenes_salida_fk",
+          "tableFrom": "ordenes",
+          "columnsFrom": [
+            "documento_de_salida_id",
+            "empresa_id"
+          ],
+          "tableTo": "documentos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "ordenes_entrada_fk": {
+          "name": "ordenes_entrada_fk",
+          "tableFrom": "ordenes",
+          "columnsFrom": [
+            "documento_de_entrada_id",
+            "empresa_id"
+          ],
+          "tableTo": "documentos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "ordenes_id_empresa_unico": {
+          "name": "ordenes_id_empresa_unico",
+          "columns": [
+            "id",
+            "empresa_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "ordenes_numero_unico": {
+          "name": "ordenes_numero_unico",
+          "columns": [
+            "empresa_id",
+            "anio",
+            "numero"
+          ],
+          "nullsNotDistinct": false
+        },
+        "ordenes_clave_unica": {
+          "name": "ordenes_clave_unica",
+          "columns": [
+            "empresa_id",
+            "clave_de_captura"
+          ],
+          "nullsNotDistinct": false
+        },
+        "ordenes_salida_unica": {
+          "name": "ordenes_salida_unica",
+          "columns": [
+            "documento_de_salida_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "ordenes_entrada_unica": {
+          "name": "ordenes_entrada_unica",
+          "columns": [
+            "documento_de_entrada_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "alcance_inventarios_bodegas": {
+          "name": "alcance_inventarios_bodegas",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "('inventarios.bodegas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or bodega_de_insumos_id in (\n      select a.bodega_id from inventarios.accesos_a_bodegas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) and ('inventarios.bodegas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or bodega_de_producto_id in (\n      select a.bodega_id from inventarios.accesos_a_bodegas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    ))",
+          "withCheck": "('inventarios.bodegas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or bodega_de_insumos_id in (\n      select a.bodega_id from inventarios.accesos_a_bodegas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )) and ('inventarios.bodegas' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or bodega_de_producto_id in (\n      select a.bodega_id from inventarios.accesos_a_bodegas a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    ))"
+        }
+      },
+      "checkConstraints": {
+        "ordenes_estado_valido": {
+          "name": "ordenes_estado_valido",
+          "value": "\"produccion\".\"ordenes\".\"estado\" in ('abierta', 'terminada', 'anulada')"
+        },
+        "ordenes_rinde_valido": {
+          "name": "ordenes_rinde_valido",
+          "value": "\"produccion\".\"ordenes\".\"rinde\" in ('un_producto', 'varios')"
+        },
+        "ordenes_numero_valido": {
+          "name": "ordenes_numero_valido",
+          "value": "\"produccion\".\"ordenes\".\"numero\" > 0"
+        },
+        "ordenes_cantidades_validas": {
+          "name": "ordenes_cantidades_validas",
+          "value": "\"produccion\".\"ordenes\".\"cantidad_preparada\" > 0 and \"produccion\".\"ordenes\".\"cantidad_producida\" >= 0 and \"produccion\".\"ordenes\".\"cantidad_danada\" >= 0"
+        },
+        "ordenes_gastos_validos": {
+          "name": "ordenes_gastos_validos",
+          "value": "\"produccion\".\"ordenes\".\"mano_de_obra\" >= 0 and \"produccion\".\"ordenes\".\"gastos_indirectos\" >= 0 and \"produccion\".\"ordenes\".\"costo_total\" >= 0"
+        },
+        "ordenes_terminada_completa": {
+          "name": "ordenes_terminada_completa",
+          "value": "\"produccion\".\"ordenes\".\"estado\" = 'abierta' or (\n  \"produccion\".\"ordenes\".\"costo_de_insumos\" is not null and \"produccion\".\"ordenes\".\"costo_total\" is not null\n  and case when \"produccion\".\"ordenes\".\"rinde\" = 'un_producto' then \"produccion\".\"ordenes\".\"cantidad_producida\" is not null\n  and case when \"produccion\".\"ordenes\".\"cantidad_producida\" + \"produccion\".\"ordenes\".\"cantidad_danada\" > 0\n    then \"produccion\".\"ordenes\".\"documento_de_salida_id\" is not null and \"produccion\".\"ordenes\".\"documento_de_entrada_id\" is not null\n    else \"produccion\".\"ordenes\".\"documento_de_salida_id\" is null and \"produccion\".\"ordenes\".\"documento_de_entrada_id\" is null\n  and \"produccion\".\"ordenes\".\"lote_id\" is null and \"produccion\".\"ordenes\".\"mano_de_obra\" = 0 and \"produccion\".\"ordenes\".\"gastos_indirectos\" = 0 and \"produccion\".\"ordenes\".\"costo_total\" = 0\n  end else \"produccion\".\"ordenes\".\"cantidad_producida\" is null and \"produccion\".\"ordenes\".\"cantidad_danada\" = 0\n  and \"produccion\".\"ordenes\".\"lote_id\" is null and \"produccion\".\"ordenes\".\"vence_el\" is null\n  and ((\"produccion\".\"ordenes\".\"documento_de_salida_id\" is not null and \"produccion\".\"ordenes\".\"documento_de_entrada_id\" is not null) or (\"produccion\".\"ordenes\".\"documento_de_salida_id\" is null and \"produccion\".\"ordenes\".\"documento_de_entrada_id\" is null\n  and \"produccion\".\"ordenes\".\"lote_id\" is null and \"produccion\".\"ordenes\".\"mano_de_obra\" = 0 and \"produccion\".\"ordenes\".\"gastos_indirectos\" = 0 and \"produccion\".\"ordenes\".\"costo_total\" = 0)) end\n)"
+        },
+        "ordenes_nota_valida": {
+          "name": "ordenes_nota_valida",
+          "value": "(\"produccion\".\"ordenes\".\"nota_de_diferencia\" is null or (char_length(\"produccion\".\"ordenes\".\"nota_de_diferencia\") between 1 and 300 and \"produccion\".\"ordenes\".\"nota_de_diferencia\" = btrim(\"produccion\".\"ordenes\".\"nota_de_diferencia\")))"
+        },
+        "ordenes_anulacion_completa": {
+          "name": "ordenes_anulacion_completa",
+          "value": "(\"produccion\".\"ordenes\".\"estado\" = 'anulada') = (\"produccion\".\"ordenes\".\"anulado_en\" is not null) and (\"produccion\".\"ordenes\".\"anulado_en\" is not null) = (\"produccion\".\"ordenes\".\"anulado_por\" is not null) and (\"produccion\".\"ordenes\".\"anulado_por\" is not null) = (\"produccion\".\"ordenes\".\"motivo_de_anulacion\" is not null)"
+        },
+        "ordenes_motivo_de_anulacion_rango": {
+          "name": "ordenes_motivo_de_anulacion_rango",
+          "value": "\"produccion\".\"ordenes\".\"motivo_de_anulacion\" is null or char_length(\"produccion\".\"ordenes\".\"motivo_de_anulacion\") between 1 and 300"
+        },
+        "ordenes_fecha_de_anulacion_de_su_estado": {
+          "name": "ordenes_fecha_de_anulacion_de_su_estado",
+          "value": "(\"produccion\".\"ordenes\".\"estado\" = 'anulada') = (\"produccion\".\"ordenes\".\"fecha_de_anulacion\" is not null)"
+        },
+        "ordenes_fecha_de_anulacion_valida": {
+          "name": "ordenes_fecha_de_anulacion_valida",
+          "value": "\"produccion\".\"ordenes\".\"fecha_de_anulacion\" is null or \"produccion\".\"ordenes\".\"fecha_de_anulacion\" >= \"produccion\".\"ordenes\".\"fecha\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.preparaciones": {
+      "name": "preparaciones",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "venta_id": {
+          "name": "venta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "linea_de_venta_id": {
+          "name": "linea_de_venta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_id": {
+          "name": "version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad": {
+          "name": "cantidad",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vigente": {
+          "name": "vigente",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {
+        "preparaciones_linea_vigente_unica": {
+          "name": "preparaciones_linea_vigente_unica",
+          "columns": [
+            {
+              "expression": "linea_de_venta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"preparaciones\".\"vigente\"",
+          "concurrently": false
+        },
+        "preparaciones_venta_idx": {
+          "name": "preparaciones_venta_idx",
+          "columns": [
+            {
+              "expression": "venta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "preparaciones_version_idx": {
+          "name": "preparaciones_version_idx",
+          "columns": [
+            {
+              "expression": "version_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "preparaciones_empresa_id_empresas_id_fk": {
+          "name": "preparaciones_empresa_id_empresas_id_fk",
+          "tableFrom": "preparaciones",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "preparaciones_version_fk": {
+          "name": "preparaciones_version_fk",
+          "tableFrom": "preparaciones",
+          "columnsFrom": [
+            "version_id",
+            "empresa_id"
+          ],
+          "tableTo": "versiones",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "preparaciones_id_empresa_unico": {
+          "name": "preparaciones_id_empresa_unico",
+          "columns": [
+            "id",
+            "empresa_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "preparaciones_cantidad_positiva": {
+          "name": "preparaciones_cantidad_positiva",
+          "value": "\"produccion\".\"preparaciones\".\"cantidad\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.renglones_de_preparacion": {
+      "name": "renglones_de_preparacion",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "preparacion_id": {
+          "name": "preparacion_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "renglon_id": {
+          "name": "renglon_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "articulo_id": {
+          "name": "articulo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad": {
+          "name": "cantidad",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unidad_id": {
+          "name": "unidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "veces": {
+          "name": "veces",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quitado": {
+          "name": "quitado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "renglones_de_preparacion_preparacion_idx": {
+          "name": "renglones_de_preparacion_preparacion_idx",
+          "columns": [
+            {
+              "expression": "preparacion_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "renglones_de_preparacion_renglon_idx": {
+          "name": "renglones_de_preparacion_renglon_idx",
+          "columns": [
+            {
+              "expression": "renglon_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "renglones_de_preparacion_articulo_idx": {
+          "name": "renglones_de_preparacion_articulo_idx",
+          "columns": [
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "renglones_de_preparacion_unidad_idx": {
+          "name": "renglones_de_preparacion_unidad_idx",
+          "columns": [
+            {
+              "expression": "unidad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "renglones_de_preparacion_empresa_id_empresas_id_fk": {
+          "name": "renglones_de_preparacion_empresa_id_empresas_id_fk",
+          "tableFrom": "renglones_de_preparacion",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "renglones_de_preparacion_fk": {
+          "name": "renglones_de_preparacion_fk",
+          "tableFrom": "renglones_de_preparacion",
+          "columnsFrom": [
+            "preparacion_id",
+            "empresa_id"
+          ],
+          "tableTo": "preparaciones",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "renglones_de_preparacion_renglon_fk": {
+          "name": "renglones_de_preparacion_renglon_fk",
+          "tableFrom": "renglones_de_preparacion",
+          "columnsFrom": [
+            "renglon_id",
+            "empresa_id"
+          ],
+          "tableTo": "renglones",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "renglones_de_preparacion_articulo_fk": {
+          "name": "renglones_de_preparacion_articulo_fk",
+          "tableFrom": "renglones_de_preparacion",
+          "columnsFrom": [
+            "articulo_id",
+            "empresa_id"
+          ],
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "renglones_de_preparacion_unidad_fk": {
+          "name": "renglones_de_preparacion_unidad_fk",
+          "tableFrom": "renglones_de_preparacion",
+          "columnsFrom": [
+            "unidad_id",
+            "empresa_id"
+          ],
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "renglones_de_preparacion_cantidad_positiva": {
+          "name": "renglones_de_preparacion_cantidad_positiva",
+          "value": "\"produccion\".\"renglones_de_preparacion\".\"cantidad\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.productos_de_orden": {
+      "name": "productos_de_orden",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "orden": {
+          "name": "orden",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "articulo_id": {
+          "name": "articulo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unidad_id": {
+          "name": "unidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clase": {
+          "name": "clase",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "orden_id": {
+          "name": "orden_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad_buena": {
+          "name": "cantidad_buena",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad_danada": {
+          "name": "cantidad_danada",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "precio_usado": {
+          "name": "precio_usado",
+          "type": "numeric(14, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origen_del_precio": {
+          "name": "origen_del_precio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "valor_de_reparto": {
+          "name": "valor_de_reparto",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "costo": {
+          "name": "costo",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lote_id": {
+          "name": "lote_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vence_el": {
+          "name": "vence_el",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "movimiento_id": {
+          "name": "movimiento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "productos_de_orden_articulo_idx": {
+          "name": "productos_de_orden_articulo_idx",
+          "columns": [
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "productos_de_orden_unidad_idx": {
+          "name": "productos_de_orden_unidad_idx",
+          "columns": [
+            {
+              "expression": "unidad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "productos_de_orden_movimiento_idx": {
+          "name": "productos_de_orden_movimiento_idx",
+          "columns": [
+            {
+              "expression": "movimiento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "productos_de_orden_lote_idx": {
+          "name": "productos_de_orden_lote_idx",
+          "columns": [
+            {
+              "expression": "lote_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"productos_de_orden\".\"lote_id\" is not null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "productos_de_orden_empresa_id_empresas_id_fk": {
+          "name": "productos_de_orden_empresa_id_empresas_id_fk",
+          "tableFrom": "productos_de_orden",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "productos_de_orden_orden_fk": {
+          "name": "productos_de_orden_orden_fk",
+          "tableFrom": "productos_de_orden",
+          "columnsFrom": [
+            "orden_id",
+            "empresa_id"
+          ],
+          "tableTo": "ordenes",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "productos_de_orden_lote_fk": {
+          "name": "productos_de_orden_lote_fk",
+          "tableFrom": "productos_de_orden",
+          "columnsFrom": [
+            "lote_id",
+            "empresa_id"
+          ],
+          "tableTo": "lotes",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "productos_de_orden_articulo_fk": {
+          "name": "productos_de_orden_articulo_fk",
+          "tableFrom": "productos_de_orden",
+          "columnsFrom": [
+            "articulo_id",
+            "empresa_id"
+          ],
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "productos_de_orden_unidad_fk": {
+          "name": "productos_de_orden_unidad_fk",
+          "tableFrom": "productos_de_orden",
+          "columnsFrom": [
+            "unidad_id",
+            "empresa_id"
+          ],
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "productos_de_orden_orden_unico": {
+          "name": "productos_de_orden_orden_unico",
+          "columns": [
+            "orden_id",
+            "orden"
+          ],
+          "nullsNotDistinct": false
+        },
+        "productos_de_orden_articulo_unico": {
+          "name": "productos_de_orden_articulo_unico",
+          "columns": [
+            "orden_id",
+            "articulo_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "padre_orden_id": {
+          "name": "padre_orden_id",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "exists (select 1 from produccion.ordenes p where p.id = productos_de_orden.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))",
+          "withCheck": "exists (select 1 from produccion.ordenes p where p.id = productos_de_orden.orden_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))"
+        }
+      },
+      "checkConstraints": {
+        "productos_de_orden_clase": {
+          "name": "productos_de_orden_clase",
+          "value": "\"produccion\".\"productos_de_orden\".\"clase\" in ('principal', 'subproducto')"
+        },
+        "productos_de_orden_cantidades": {
+          "name": "productos_de_orden_cantidades",
+          "value": "\"produccion\".\"productos_de_orden\".\"cantidad_buena\" >= 0 and \"produccion\".\"productos_de_orden\".\"cantidad_danada\" >= 0 and \"produccion\".\"productos_de_orden\".\"cantidad_buena\" + \"produccion\".\"productos_de_orden\".\"cantidad_danada\" > 0"
+        },
+        "productos_de_orden_montos": {
+          "name": "productos_de_orden_montos",
+          "value": "\"produccion\".\"productos_de_orden\".\"costo\" >= 0 and \"produccion\".\"productos_de_orden\".\"precio_usado\" >= 0 and \"produccion\".\"productos_de_orden\".\"valor_de_reparto\" >= 0"
+        },
+        "productos_de_orden_origen_del_precio": {
+          "name": "productos_de_orden_origen_del_precio",
+          "value": "\"produccion\".\"productos_de_orden\".\"origen_del_precio\" in ('ventas', 'receta')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.productos_de_version": {
+      "name": "productos_de_version",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "orden": {
+          "name": "orden",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "articulo_id": {
+          "name": "articulo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unidad_id": {
+          "name": "unidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clase": {
+          "name": "clase",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_id": {
+          "name": "version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precio_de_referencia": {
+          "name": "precio_de_referencia",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sin_iva": {
+          "name": "sin_iva",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "usar_siempre_precio": {
+          "name": "usar_siempre_precio",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "dias_de_vida": {
+          "name": "dias_de_vida",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "productos_de_version_articulo_idx": {
+          "name": "productos_de_version_articulo_idx",
+          "columns": [
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "productos_de_version_unidad_idx": {
+          "name": "productos_de_version_unidad_idx",
+          "columns": [
+            {
+              "expression": "unidad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "productos_de_version_empresa_id_empresas_id_fk": {
+          "name": "productos_de_version_empresa_id_empresas_id_fk",
+          "tableFrom": "productos_de_version",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "productos_de_version_version_fk": {
+          "name": "productos_de_version_version_fk",
+          "tableFrom": "productos_de_version",
+          "columnsFrom": [
+            "version_id",
+            "empresa_id"
+          ],
+          "tableTo": "versiones",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "productos_de_version_articulo_fk": {
+          "name": "productos_de_version_articulo_fk",
+          "tableFrom": "productos_de_version",
+          "columnsFrom": [
+            "articulo_id",
+            "empresa_id"
+          ],
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "productos_de_version_unidad_fk": {
+          "name": "productos_de_version_unidad_fk",
+          "tableFrom": "productos_de_version",
+          "columnsFrom": [
+            "unidad_id",
+            "empresa_id"
+          ],
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "productos_de_version_orden_unico": {
+          "name": "productos_de_version_orden_unico",
+          "columns": [
+            "version_id",
+            "orden"
+          ],
+          "nullsNotDistinct": false
+        },
+        "productos_de_version_articulo_unico": {
+          "name": "productos_de_version_articulo_unico",
+          "columns": [
+            "version_id",
+            "articulo_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "productos_de_version_clase": {
+          "name": "productos_de_version_clase",
+          "value": "\"produccion\".\"productos_de_version\".\"clase\" in ('principal', 'subproducto')"
+        },
+        "productos_de_version_precio": {
+          "name": "productos_de_version_precio",
+          "value": "\"produccion\".\"productos_de_version\".\"precio_de_referencia\" > 0"
+        },
+        "productos_de_version_dias_de_vida": {
+          "name": "productos_de_version_dias_de_vida",
+          "value": "\"produccion\".\"productos_de_version\".\"dias_de_vida\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.recetas": {
+      "name": "recetas",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "articulo_id": {
+          "name": "articulo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rinde": {
+          "name": "rinde",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'un_producto'"
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "se_hace": {
+          "name": "se_hace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "copiada_de_id": {
+          "name": "copiada_de_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activa": {
+          "name": "activa",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "recetas_articulo_activo_unico": {
+          "name": "recetas_articulo_activo_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"recetas\".\"activa\"",
+          "concurrently": false
+        },
+        "recetas_nombre_activo_unico": {
+          "name": "recetas_nombre_activo_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "core.nombre_normalizado(\"nombre\")",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"recetas\".\"activa\"",
+          "concurrently": false
+        },
+        "recetas_articulo_idx": {
+          "name": "recetas_articulo_idx",
+          "columns": [
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "recetas_copiada_de_idx": {
+          "name": "recetas_copiada_de_idx",
+          "columns": [
+            {
+              "expression": "copiada_de_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"recetas\".\"copiada_de_id\" is not null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "recetas_empresa_id_empresas_id_fk": {
+          "name": "recetas_empresa_id_empresas_id_fk",
+          "tableFrom": "recetas",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "recetas_articulo_fk": {
+          "name": "recetas_articulo_fk",
+          "tableFrom": "recetas",
+          "columnsFrom": [
+            "articulo_id",
+            "empresa_id"
+          ],
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "recetas_copiada_de_fk": {
+          "name": "recetas_copiada_de_fk",
+          "tableFrom": "recetas",
+          "columnsFrom": [
+            "copiada_de_id",
+            "empresa_id"
+          ],
+          "tableTo": "recetas",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "recetas_id_empresa_unico": {
+          "name": "recetas_id_empresa_unico",
+          "columns": [
+            "id",
+            "empresa_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "recetas_nombre_largo": {
+          "name": "recetas_nombre_largo",
+          "value": "char_length(btrim(\"produccion\".\"recetas\".\"nombre\")) between 1 and 120"
+        },
+        "recetas_se_hace": {
+          "name": "recetas_se_hace",
+          "value": "\"produccion\".\"recetas\".\"se_hace\" in ('por_lote', 'al_vender')"
+        },
+        "recetas_rinde": {
+          "name": "recetas_rinde",
+          "value": "\"produccion\".\"recetas\".\"rinde\" in ('un_producto', 'varios')"
+        },
+        "recetas_producto_segun_lo_que_rinde": {
+          "name": "recetas_producto_segun_lo_que_rinde",
+          "value": "(\"produccion\".\"recetas\".\"rinde\" = 'un_producto') = (\"produccion\".\"recetas\".\"articulo_id\" is not null)"
+        },
+        "recetas_varios_solo_por_lote": {
+          "name": "recetas_varios_solo_por_lote",
+          "value": "\"produccion\".\"recetas\".\"rinde\" = 'un_producto' or \"produccion\".\"recetas\".\"se_hace\" = 'por_lote'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.articulos_de_renglon": {
+      "name": "articulos_de_renglon",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "renglon_id": {
+          "name": "renglon_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "articulo_id": {
+          "name": "articulo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad": {
+          "name": "cantidad",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unidad_id": {
+          "name": "unidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "merma_porcentaje": {
+          "name": "merma_porcentaje",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "principal": {
+          "name": "principal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "articulos_de_renglon_un_principal": {
+          "name": "articulos_de_renglon_un_principal",
+          "columns": [
+            {
+              "expression": "renglon_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"articulos_de_renglon\".\"principal\"",
+          "concurrently": false
+        },
+        "articulos_de_renglon_articulo_idx": {
+          "name": "articulos_de_renglon_articulo_idx",
+          "columns": [
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "articulos_de_renglon_unidad_idx": {
+          "name": "articulos_de_renglon_unidad_idx",
+          "columns": [
+            {
+              "expression": "unidad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "articulos_de_renglon_empresa_id_empresas_id_fk": {
+          "name": "articulos_de_renglon_empresa_id_empresas_id_fk",
+          "tableFrom": "articulos_de_renglon",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "articulos_de_renglon_renglon_fk": {
+          "name": "articulos_de_renglon_renglon_fk",
+          "tableFrom": "articulos_de_renglon",
+          "columnsFrom": [
+            "renglon_id",
+            "empresa_id"
+          ],
+          "tableTo": "renglones",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "articulos_de_renglon_articulo_fk": {
+          "name": "articulos_de_renglon_articulo_fk",
+          "tableFrom": "articulos_de_renglon",
+          "columnsFrom": [
+            "articulo_id",
+            "empresa_id"
+          ],
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "articulos_de_renglon_unidad_fk": {
+          "name": "articulos_de_renglon_unidad_fk",
+          "tableFrom": "articulos_de_renglon",
+          "columnsFrom": [
+            "unidad_id",
+            "empresa_id"
+          ],
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "articulos_de_renglon_unico": {
+          "name": "articulos_de_renglon_unico",
+          "columns": [
+            "renglon_id",
+            "articulo_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "articulos_de_renglon_cantidad": {
+          "name": "articulos_de_renglon_cantidad",
+          "value": "\"produccion\".\"articulos_de_renglon\".\"cantidad\" > 0"
+        },
+        "articulos_de_renglon_merma": {
+          "name": "articulos_de_renglon_merma",
+          "value": "\"produccion\".\"articulos_de_renglon\".\"merma_porcentaje\" between 0 and 99.99"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.renglones": {
+      "name": "renglones",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "version_id": {
+          "name": "version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "orden": {
+          "name": "orden",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "veces": {
+          "name": "veces",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "se_elige_al_vender": {
+          "name": "se_elige_al_vender",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "se_puede_quitar": {
+          "name": "se_puede_quitar",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "es_base": {
+          "name": "es_base",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "renglones_una_base": {
+          "name": "renglones_una_base",
+          "columns": [
+            {
+              "expression": "version_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"renglones\".\"es_base\"",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "renglones_empresa_id_empresas_id_fk": {
+          "name": "renglones_empresa_id_empresas_id_fk",
+          "tableFrom": "renglones",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "renglones_version_fk": {
+          "name": "renglones_version_fk",
+          "tableFrom": "renglones",
+          "columnsFrom": [
+            "version_id",
+            "empresa_id"
+          ],
+          "tableTo": "versiones",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "renglones_id_empresa_unico": {
+          "name": "renglones_id_empresa_unico",
+          "columns": [
+            "id",
+            "empresa_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "renglones_orden_unico": {
+          "name": "renglones_orden_unico",
+          "columns": [
+            "version_id",
+            "orden"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "renglones_nombre_largo": {
+          "name": "renglones_nombre_largo",
+          "value": "char_length(btrim(\"produccion\".\"renglones\".\"nombre\")) between 1 and 120"
+        },
+        "renglones_veces": {
+          "name": "renglones_veces",
+          "value": "\"produccion\".\"renglones\".\"veces\" between 1 and 20"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "produccion.versiones": {
+      "name": "versiones",
+      "schema": "produccion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "receta_id": {
+          "name": "receta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'borrador'"
+        },
+        "vigente_desde": {
+          "name": "vigente_desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rendimiento": {
+          "name": "rendimiento",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unidad_id": {
+          "name": "unidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mano_de_obra": {
+          "name": "mano_de_obra",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "gastos_indirectos": {
+          "name": "gastos_indirectos",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "dias_de_vida": {
+          "name": "dias_de_vida",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rendimiento_normal": {
+          "name": "rendimiento_normal",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preparacion": {
+          "name": "preparacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "versiones_un_borrador": {
+          "name": "versiones_un_borrador",
+          "columns": [
+            {
+              "expression": "receta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"produccion\".\"versiones\".\"estado\" = 'borrador'",
+          "concurrently": false
+        },
+        "versiones_unidad_idx": {
+          "name": "versiones_unidad_idx",
+          "columns": [
+            {
+              "expression": "unidad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "versiones_empresa_id_empresas_id_fk": {
+          "name": "versiones_empresa_id_empresas_id_fk",
+          "tableFrom": "versiones",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "versiones_receta_fk": {
+          "name": "versiones_receta_fk",
+          "tableFrom": "versiones",
+          "columnsFrom": [
+            "receta_id",
+            "empresa_id"
+          ],
+          "tableTo": "recetas",
+          "schemaTo": "produccion",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "versiones_unidad_fk": {
+          "name": "versiones_unidad_fk",
+          "tableFrom": "versiones",
+          "columnsFrom": [
+            "unidad_id",
+            "empresa_id"
+          ],
+          "tableTo": "unidades",
+          "schemaTo": "inventarios",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "versiones_id_empresa_unico": {
+          "name": "versiones_id_empresa_unico",
+          "columns": [
+            "id",
+            "empresa_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "versiones_numero_unico": {
+          "name": "versiones_numero_unico",
+          "columns": [
+            "receta_id",
+            "numero"
+          ],
+          "nullsNotDistinct": false
+        },
+        "versiones_vigencia_unica": {
+          "name": "versiones_vigencia_unica",
+          "columns": [
+            "receta_id",
+            "vigente_desde"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "versiones_estado": {
+          "name": "versiones_estado",
+          "value": "\"produccion\".\"versiones\".\"estado\" in ('borrador', 'publicada')"
+        },
+        "versiones_publicada_con_vigencia": {
+          "name": "versiones_publicada_con_vigencia",
+          "value": "\"produccion\".\"versiones\".\"estado\" = 'borrador' or \"produccion\".\"versiones\".\"vigente_desde\" is not null"
+        },
+        "versiones_rendimiento": {
+          "name": "versiones_rendimiento",
+          "value": "\"produccion\".\"versiones\".\"rendimiento\" > 0"
+        },
+        "versiones_montos": {
+          "name": "versiones_montos",
+          "value": "\"produccion\".\"versiones\".\"mano_de_obra\" >= 0 and \"produccion\".\"versiones\".\"gastos_indirectos\" >= 0"
+        },
+        "versiones_rendimiento_normal": {
+          "name": "versiones_rendimiento_normal",
+          "value": "\"produccion\".\"versiones\".\"rendimiento_normal\" > 0"
+        },
+        "versiones_dias_de_vida": {
+          "name": "versiones_dias_de_vida",
+          "value": "\"produccion\".\"versiones\".\"dias_de_vida\" > 0"
+        },
+        "versiones_preparacion_largo": {
+          "name": "versiones_preparacion_largo",
+          "value": "char_length(\"produccion\".\"versiones\".\"preparacion\") between 1 and 4000"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "produccion": "produccion"
+  },
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import {
+  articuloDe,
   borradorDe,
   exigirActiva,
   ultimaPublicada,
@@ -45,12 +46,14 @@ export class CambiarFormaDeReceta {
     return unidadDeTrabajo.ejecutar(operador, async (): Promise<RecetaCambiada> => {
       const anterior = await recetaParaCambiar(repositorio, recetaId);
       exigirActiva(anterior);
+      // Lo de varios productos solo se hace por lote: se rechaza antes de tocar nada.
+      const articuloId = articuloDe(anterior);
       const seHace = anterior.seHace === 'por_lote' ? ('al_vender' as const) : ('por_lote' as const);
       await exigirSePuedeHacerAsi(this.dependencias, operador, { seHace });
       const versiones = await repositorio.versiones(recetaId);
       await this.inactivar(operador, anterior, ultimaPublicada(versiones));
       const nuevaId = await this.copiar(operador, { ...anterior, seHace }, versiones);
-      const producto = [{ articuloId: anterior.articuloId, cantidad: '1' }];
+      const producto = [{ articuloId, cantidad: '1' }];
       const [existencia] = await inventario.medir(operador, producto, true);
       const delProducto = await this.cambiarEnVentas(operador, { ...anterior, seHace }, puedeEditarProductos);
       return {
@@ -61,7 +64,9 @@ export class CambiarFormaDeReceta {
   }
 
   /** El producto de Ventas cambia en el mismo paso; si no se puede, se avisa. */
-  private async cambiarEnVentas(operador: Operador, { articuloId, seHace }: Receta, aplicar: boolean) {
+  private async cambiarEnVentas(operador: Operador, receta: Receta, aplicar: boolean) {
+    const articuloId = articuloDe(receta);
+    const { seHace } = receta;
     const avisos = await avisosDeProductos(this.dependencias.ventas, operador, { articuloId, seHace, aplicar });
     const faltaPublicar = aplicar && seHace === 'al_vender' && avisos.length > 0;
     return faltaPublicar ? [...avisos, 'Publique la receta nueva antes de venderlo.'] : avisos;
@@ -72,7 +77,7 @@ export class CambiarFormaDeReceta {
     const anterior = await consultas.obtener(receta.id);
     await repositorio.guardar({ ...receta, activa: false });
     if (publicada && receta.seHace === 'al_vender') {
-      await inventario.marcarSiLlevaExistencia(operador, receta.articuloId, true);
+      await inventario.marcarSiLlevaExistencia(operador, articuloDe(receta), true);
     }
     await auditoria.registrar({
       ...{ recurso: RECURSO_DE_RECETAS, registroId: receta.id, accion: 'inactivar' as const, anterior },

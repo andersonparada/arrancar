@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PrecioParaRepartirFaltante } from './errores-de-cierres.js';
 import { CostoConjuntoNoCuadra } from './errores-de-liquidacion.js';
 import { liquidarCierre, type RenglonDeCierre } from './liquidacion-del-cierre.js';
-import { repartirEnProporcion } from './reparto-proporcional.js';
+import { repartirEnProporcion } from '../../core/compartido/dominio/reparto-proporcional.js';
 
 const CIEN = 1_000_000;
 

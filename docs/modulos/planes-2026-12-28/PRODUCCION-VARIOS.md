@@ -356,7 +356,7 @@ Las demás preguntas de §14 pueden seguir con la recomendación del diseño, sa
 | Entra | Queda fuera | Mientras tanto |
 |---|---|---|
 | Uno o varios insumos, varios productos | Reparto por peso o porcentaje fijo | Solo por valor de venta, hasta que un contador pida otro |
-| Principal, sobrante que se vende y lo que se botó | Rastrear el corte hasta el animal | El número de lote dice de qué canal salió |
+| Principal y sobrante que se vende (lo que no se anota es merma) | Rastrear el corte hasta el animal | El número de lote dice de qué canal salió |
 | Merma calculada, vencimiento por producto y resultado por canal o tina | Etiquetas de balanza, temperatura, vencimiento de congelado | Se escribe a mano |
 | Vender por monto («deme Q25») | Exención de Q100 en mercado municipal | La carne va gravada; ver §14 |
 | Merma normal de vitrina al contar | Agua inyectada en el despiece | Receta de un producto, que no compara pesos |
@@ -378,7 +378,7 @@ Las demás preguntas de §14 pueden seguir con la recomendación del diseño, sa
 
 **En «varios», las columnas que ya existen se leen así:**
 - `versiones.rendimiento` y `unidad_id` son el tamaño de la tanda **de la materia prima**: «esta receta es para 100 litros». La fórmula de sal, cuajo y bolsas sigue igual.
-- `ordenes.cantidad_preparada` es la materia prima usada más la perdida. El servidor rechaza si no coincide con el consumo del renglón base (`materia_prima_no_cuadra`).
+- `ordenes.cantidad_preparada` es solo la materia prima **usada** (en «Se perdió todo», la perdida). La calcula el servidor con el consumo del renglón base; la pantalla no la manda.
 - `cantidad_producida`, `lote_id`, `vence_el` y `versiones.dias_de_vida` van nulos, y `cantidad_danada` en 0: esos datos viven por producto.
 - **Check de terminada con «varios»:** costos presentes, y salida y entrada las dos o ninguna. Sin ellas es «Se perdió todo»: gastos y costo total en 0.
 
@@ -392,8 +392,9 @@ El único de recetas por artículo no choca, porque los nulos no se comparan: la
 | `articulo_id` | uuid | no | A `inventarios.articulos`; único con `version_id` |
 | `unidad_id` | uuid | no | A `inventarios.unidades` |
 | `clase` | text | no | `in ('principal','subproducto')` |
-| `precio_de_referencia` | numeric(14,4) | no | `> 0`, por unidad base, como se cobra (con IVA en régimen general) |
-| `gasto_para_vender` | numeric(14,4) | no | `default 0`. Lo que falta gastar para venderlo, por unidad base |
+| `precio_de_referencia` | numeric(14,4) | sí | `> 0`, por unidad base, como se cobra (con IVA en régimen general). Nulo hasta que lo escriba quien ve costos; publicar lo exige |
+| `sin_iva` | boolean | no | `default false`. «No lleva IVA» |
+| `usar_siempre_precio` | boolean | no | `default false`. «Usar siempre este precio»: el de Ventas no se toma (contador, E1) |
 | `dias_de_vida` | smallint | sí | `> 0` |
 
 Solo existe para «varios». Lleva política por empresa, admite `delete` y tiene un disparador propio que protege lo publicado, igual que `renglones`.
@@ -404,15 +405,14 @@ Solo existe para «varios». Lleva política por empresa, admite `delete` y tien
 |---|---|---|---|
 | `orden_id`, `orden` | uuid, smallint | no | Únicos juntos |
 | `articulo_id`, `unidad_id` | uuid | no | Artículo único por lote |
-| `clase` | text | no | `in ('principal','subproducto','desecho')` |
-| `cantidad_buena`, `cantidad_danada` | numeric(14,4) | no | `>= 0`, suma `> 0`; un desecho no lleva dañada |
+| `clase` | text | no | `in ('principal','subproducto')` |
+| `cantidad_buena`, `cantidad_danada` | numeric(14,4) | no | `>= 0`, suma `> 0` |
 | `precio_usado` | numeric(14,6) | sí | Por unidad base, **sin IVA** en régimen general |
-| `origen_del_precio` | text | sí | `in ('ventas','receta','escrito')` |
-| `gasto_para_vender` | numeric(14,4) | no | `default 0` |
-| `valor_de_reparto` | numeric(14,2) | sí | El peso guardado; obligatorio en «varios» salvo desecho |
-| `costo` | numeric(14,2) | no | `>= 0`; desecho, 0 |
+| `origen_del_precio` | text | sí | `in ('ventas','receta')` |
+| `valor_de_reparto` | numeric(14,2) | sí | El peso guardado; obligatorio en «varios» (lo exige la aplicación) |
+| `costo` | numeric(14,2) | no | `>= 0` |
 | `lote_id`, `vence_el` | uuid, date | sí | |
-| `movimiento_id` | uuid | sí | La entrada; nulo solo en desecho. Sin llave, como en `consumos_de_orden` |
+| `movimiento_id` | uuid | no | La entrada. Sin llave, como en `consumos_de_orden` |
 
 - **RLS:** `politicaPorEmpresa()` y `politicaPorPadreConAlcance` sobre `produccion.ordenes`, así que exige ver las dos bodegas.
 - **Privilegios:** sin `update` ni `delete`. Ambas tablas se clasifican en `core/base-datos/restricciones-de-produccion.ts`.
@@ -446,7 +446,7 @@ Hoy los reportes usan `articulo_id not in (select articulo_id from recetas …)`
 9. Guardar, publicar `produccion.orden_terminada` y anotar lo que ya cambió de costo.
 
 **Se rechaza si:**
-- Sale más peso del que entró (`sale_mas_de_lo_que_entro`). Solo se revisa si la materia prima y **todos** los productos son masa. Suman todos los insumos que pesan; lo botado también cuenta como salida.
+- Sale más peso del que entró (`sale_mas_de_lo_que_entro`). Solo se revisa si la materia prima y **todos** los productos son masa. Suman todos los insumos que pesan; lo dañado cuenta como salido.
 - No hay ningún producto principal.
 - Un producto es también insumo del mismo lote, o la receta cierra un círculo. El grafo une cada producto con cada insumo.
 - Un producto tiene receta activa «al vender», y al revés.
@@ -467,9 +467,9 @@ Se conservan los tres botones de hoy. Sal, cuajo y bolsas se revisan como siempr
 #### 5.1 Reparto
 
 1. **Costo conjunto** = insumos usados + sueldos y gas, si la empresa los incluye.
-2. **Precio:** el de Ventas, si hay **un solo** producto activo para ese artículo y su precio no se pacta. Con varios o ninguno, el de la receta. Quien tiene `produccion.costos.ver` puede corregirlo antes de guardar. Publicar exige precio, así que nunca se toma cero en silencio.
+2. **Precio:** el de Ventas, si hay **un solo** producto activo para ese artículo y su precio no se pacta, salvo que la receta diga «Usar siempre este precio». Con varios o ninguno, el de la receta. No se corrige al guardar el lote. Publicar exige precio, así que nunca se toma cero en silencio.
 3. En régimen general se le quita el IVA si es gravado, según el régimen de la fecha del lote.
-4. **Peso** = cantidad buena y dañada × (precio − gasto para venderlo), en centavos.
+4. **Peso** = cantidad buena y dañada × precio, en centavos. Si todavía falta terminarlo o gastar para venderlo, se escribe el precio ya rebajado.
 5. **Sobrante:** su costo es ese valor. Si juntos pasan del costo conjunto, se reparten el costo conjunto, lo principal queda en 0 y se avisa.
 6. **Principales:** se reparten el resto según su peso. Los centavos van a los mayores residuos; si empatan, al de mayor peso y luego por el id del artículo.
 7. Un solo principal se lleva todo el resto.
@@ -584,7 +584,7 @@ Con «Varios» hay cuatro pasos: **De qué sale, Qué sale, Qué más lleva y Re
 7. «Guardar lote».
 
 **Mensajes**
-- «Salieron 492 libras y solo entraron 480. Revise los pesos.»
+- «Salieron 492 libras y solo entraron 480. Revise los pesos.» Se admite hasta 0.01 libras de más, que es redondeo al convertir unidades (kilos a libras).
 - «Aprovechó 88 %; lo normal es 95 %. ¿Qué pasó?»
 - «Anote al menos un producto principal.»
 
@@ -640,11 +640,11 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 
 | Paso | Qué | Quién | Pruebas principales |
 |---|---|---|---|
-| **PRO-8a** | Mudar el reparto a `core`; tablas, migraciones, RLS; los lotes de un producto escriben su fila; corregir los `not in` | backend | Reportes y costos iguales a hoy; otra empresa y sin una bodega no la ven |
-| **PRO-8b** | Recetas de varios: guardar, publicar, círculos, «al vender», exportar | backend | Molida en canal y con receta propia; suero que vuelve a dar suero, rechazado |
-| **PRO-8c** | Guardar y anular lotes; precios, merma, «¿Qué pasó?»; partida | backend | A, B, C, E, F, G, H; doble toque; dos lotes a la vez; anular con lomo vendido |
-| **PRO-8d** | Poner al día y deshacer con varios productos | backend | D y F; rebaja que toca sobrantes; cadena tocino a chicharrón |
-| **PRO-8e** | Pantallas de receta y «Hice un lote», ficha y plantillas | frontend | 390 px y modo oscuro; sin ver costos no hay precios |
+| **PRO-8a** (**hecho**) | Mudar el reparto a `core`; tablas, migraciones, RLS; los lotes de un producto escriben su fila; corregir los `not in` | backend | Reportes y costos iguales a hoy; otra empresa y sin una bodega no la ven |
+| **PRO-8b** (**hecho**) | Recetas de varios: guardar, publicar, círculos, «al vender», exportar | backend | Molida en canal y con receta propia; suero que vuelve a dar suero, rechazado |
+| **PRO-8c** (**hecho**) | Guardar y anular lotes; precios, merma, «¿Qué pasó?»; partida | backend | A, B, C, E, F, G, H; doble toque; dos lotes a la vez; anular con lomo vendido |
+| **PRO-8d** (**hecho**) | Poner al día y deshacer con varios productos | backend | D y F; rebaja que toca sobrantes; cadena tocino a chicharrón |
+| **PRO-8e** (**hecho**) | Pantallas de receta y «Hice un lote» y ficha (las plantillas salieron por el recorte del representante) | frontend | 390 px y modo oscuro; sin ver costos no hay precios |
 | **PRO-8f** | Reporte de rendimiento; costo y margen, y estado de costo con varios | backend y frontend | Cuadra con el kardex; vista parcial de bodegas |
 | **VENTA-MONTO** | Cobrar por monto en el mostrador | frontend | Q25 a 27.00 = 25.00; precio mayor de 100 |
 | **INV-MERMA** | Merma normal al contar y su partida | backend y frontend | I; sin porcentaje, igual que hoy |
@@ -654,6 +654,55 @@ Precios inventados, sin IVA. En **A, B, C, E, F, G y H** no había existencia an
 - Van en este orden y **PRO-8a a 8d se unen juntos**: un lote no puede existir sin poder anularse ni ponerse al día.
 - **Revisión estricta de Opus** en 8a, 8c, 8d e INV-MERMA; **seguridad** en 8a y 8c.
 - **Se puede ofrecer a carnicería y quesería que compran** su canal o leche al terminar PRO-8g, y probar antes con tres canales y una semana de tinas reales.
+
+### 13.1 PRO-8AB: cómo quedó (2026-12-31; PRO-8a y PRO-8b **hechos**)
+
+- **Se une junto con PRO-8c y 8d.** Con solo 8a y 8b se puede crear y publicar una receta de varios, pero no anotar su lote: `lote_de_varios_no_disponible`, y no se ofrece en «Hice un lote». PRO-8c quita ese freno.
+- **Migraciones:** Producción `0008_pro8_varios_productos` y `0009_pro8_datos_y_disparador`. La de Inventarios (merma normal) queda para INV-MERMA, con el número que siga.
+- **Reparto:** `repartirEnProporcion` vive en `core/compartido/dominio`. El de un cambio de costo (crítica, punto 3) está en `produccion/dominio/reparto-de-diferencia.ts`; hoy lo usa «Costo y margen» para lo pendiente, y PRO-8d debe usarlo al poner al día, con `valor_de_reparto` y lo que cada producto tiene en el kardex.
+- **Reportes:** un lote de un producto da las mismas cifras que antes (su costo sale de `costo_total` más todas sus diferencias). «Esperado contra real» deja fuera los de varios.
+- **Lo que se hace aquí** (estado de costo): recetas con artículo, productos de versiones y **lo que dieron los lotes**, para que un corte que no estaba en la receta también cuente.
+- **Recetas:** `rinde` no cambia después de publicar. La materia prima (`es_base`) va con la cantidad y unidad de la tanda, sin merma. Sin `produccion.costos.ver` no se reciben ni se mandan precios, y «Usar siempre» y «No lleva IVA» se conservan como estaban. La lista filtrada por artículo sigue trayendo solo la receta propia de ese artículo.
+- **Excel:** las recetas de varios no salen; queda una fila que dice cuál no se incluyó.
+
+**Pendiente:**
+- PRO-8c: `receta.articuloId` y las consultas de un solo artículo en guardar, proponer y «¿Qué pasó?»; `ordenes.rinde`; precios, peso y origen en `productos_de_orden`; la ficha del lote y su auditoría con los productos; el costo por unidad de la ficha en un lote de varios (hoy sale vacío).
+- PRO-8d: `RepositorioDeCostos.bloquear` toma una sola entrada.
+- PRO-8e: el cliente no conoce todavía `rinde`, `productos` ni `articuloId` nulo; una receta de varios creada por API no se puede editar en pantalla.
+- PRO-8f: enlazar «Esperado contra real» con el reporte nuevo.
+
+### 13.2 PRO-8CD: cómo quedó (2026-12-31; PRO-8c y PRO-8d **hechos**)
+
+- **Guardar:** el lote de varios escribe una fila por producto con su peso, precio usado y origen; `cantidad_producida` queda vacía. La respuesta y la ficha traen `rinde`, `productos` (con lo que hoy cuesta cada uno) y `sobrantesValenMasQueElLote`. «Hice un lote» ya ofrece estas recetas.
+- **Precio:** el de Ventas solo si el artículo tiene un único producto activo y no es «precio al vender»; «Usar siempre este precio» y lo demás, el de la receta. Un producto que no está en la receta se cuesta solo con el precio de Ventas. En régimen general se quita el IVA. Los precios se preguntan después de tomar los candados.
+- **Aviso de lo de poco valor (contador, E3):** se escribió sin nombrar hueso ni sebo, porque sirve a cualquier rubro: «… lo de poco valor vale más que lo que costó el lote. Revise el costo o páselo a productos buenos».
+- **Anular:** toma todos los candados antes de deshacer las puestas al día. Si algo ya se usó, dice qué falta, cuánto, y que se anota con un ajuste (el mensaje cambió también para los lotes de un producto).
+- **Poner al día:** cada lote va en su propia transacción; si uno falla, los anteriores quedan hechos. La parte de cada producto se lee del kardex y la reparte `reparto-de-diferencia.ts`; lo que queda en cero no lleva renglón.
+- **Fallo que ya existía, corregido:** la ficha de un lote cuyo costo puesto al día bajaba respondía `numero_invalido`.
+- **Configuración nueva:** `produccion.lotes.puntos_de_aprovechamiento` (3; 0 pregunta siempre; vacía, nunca), niveles empresa e instalación.
+- **Sin migraciones, permisos ni rutas nuevas.**
+
+**Pendientes:**
+
+- PRO-8e: el cliente no conoce todavía `rinde`, `productos` ni `articuloId` nulo, y «Hice un lote» ya recibe las recetas de varios: **no publicar sin PRO-8e**. Le tocan los textos de E2 («Se perdió») y de E3 en la ficha.
+- PRO-8f: el reporte de rendimiento y enlazarlo con «Esperado contra real».
+
+### 13.3 PRO-8E: cómo quedó (2026-12-31; PRO-8e **hecho**)
+
+- **Receta:** la primera pregunta es «¿Qué sale de esta receta?». Con varios, los pasos son «De qué sale, Qué sale, Qué más lleva y Revisar». Los precios solo se ven y se escriben con `produccion.costos.ver`; con Ventas apagado no se nombra.
+- **«Hice un lote»:** la lista viene puesta y solo se escriben los pesos; Enter o «siguiente» pasa a la casilla de abajo. La materia prima y los pesos vienen vacíos; «Se acabó: usar las N» la llena de un toque. «Quedarían N en bodega» sale solo si lo que queda es el 10 % o menos. Al tocar el nombre salen «Se dañó una parte» y «Vence el». El pie dice lo que entró, lo que salió y la merma.
+- **Agregar otro producto** (y no «otro corte», porque sirve a cualquier rubro): solo ofrece artículos con precio en Ventas, porque lo que no está en la receta no se puede costear de otro modo (PRO-8c). Si no hay ninguno, dice que se agregue a la receta con su precio.
+- **Ficha:** lo aprovechado (en libras o, si no todo se pesa, materia prima por unidad del primer principal), cada producto con lo que salió, vencimiento y, con permiso, costo, costo por unidad y venta esperada. E2: «Se perdió: no salió nada.». E3: «Lo de poco valor vale más que lo que costó el lote. Revise el costo o páselo a productos buenos.»
+- **Servidor (lo que las pantallas necesitaban):** la propuesta trae cuánto pesa una unidad, la existencia en la unidad de la receta y `otrosArticulos`; la ficha trae `pesos`, y cada consumo, `unidadId` y `esBase`. Sin migraciones, permisos ni rutas nuevas.
+- **Un solo producto:** el mismo envío y las mismas cifras; las pruebas de lotes y anulación siguen igual.
+- **Visto en el navegador** a 390 px, en computadora y en oscuro, con una carnicería y una quesería.
+
+**Pendientes:**
+
+- La ficha de la receta dice «Rendimiento normal anotado: 95» sin «%» ni unidad: la versión no trae en qué forma está.
+- «Se acabó: usar las 300» es el texto aprobado, pensado para libras; con litros el género no concuerda.
+- No se probaron en el navegador «Se perdió todo», agregar un producto con precio de Ventas ni anular con algo ya usado (hay pruebas del servidor de lo segundo y lo tercero).
+- PRO-8g: recorrido completo con cada módulo apagado.
 
 ### 14. Lo que falta responder
 

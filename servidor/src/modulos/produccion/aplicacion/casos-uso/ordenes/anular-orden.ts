@@ -1,5 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { deCantidad } from '../../../dominio/decimales.js';
 import { LoteYaAnulado, ProductoYaUsado } from '../../../dominio/errores-de-orden.js';
 import { OrdenAnulada } from '../../../dominio/eventos.js';
 import type { OrdenDto, PermisosDePerdidas, VistaDeOrdenes } from '../../dto/orden.dto.js';
@@ -19,8 +20,32 @@ export interface OrdenAnuladaConAvisos {
   avisos: string[];
 }
 
-const esFaltaDeExistencia = (error: unknown): error is Error =>
+type FaltaDeExistencia = Error & { detalles?: { articuloId?: string; faltante?: string } };
+
+const esFaltaDeExistencia = (error: unknown): error is FaltaDeExistencia =>
   error instanceof Error && (error as { codigo?: string }).codigo === 'existencia_negativa';
+
+/** Sin los ceros de sobra: `45.0000` es «45». */
+const legible = (cantidad: string) => cantidad.replace(/\.?0+$/, '');
+
+/** Con varios productos se dice cuál falta y cuánto. */
+function productoYaUsado(error: FaltaDeExistencia, guardada: OrdenPorAgregar, anterior: OrdenDto) {
+  const { articuloId, faltante } = error.detalles ?? {};
+  const posicion = guardada.productos.findIndex((producto) => producto.articuloId === articuloId);
+  const falta = anterior.productos?.[posicion];
+  if (guardada.orden.rinde !== 'varios' || !falta || !faltante) return new ProductoYaUsado(error.message);
+  const faltan = legible(deCantidad(BigInt(faltante)));
+  return new ProductoYaUsado(
+    `Ya no están completas las ${legible(falta.cantidadEnBase)} de «${falta.articuloNombre}» ` +
+      `(${falta.unidadBaseNombre}): faltan ${faltan}.`,
+  );
+}
+
+/** Con «se perdió todo» el lote no dio nada: el producto de la receta igual se bloquea. */
+function articulosDe({ consumos, productos }: OrdenPorAgregar, productoDeLaReceta: string | null): string[] {
+  const ids = [...consumos, ...productos].map((uno) => uno.articuloId);
+  return [...new Set(productoDeLaReceta ? [...ids, productoDeLaReceta] : ids)];
+}
 
 export class AnularOrden {
   constructor(private readonly dependencias: DependenciasDeOrdenes) {}
@@ -37,11 +62,12 @@ export class AnularOrden {
       const anterior = guardada && (await consultas.obtener(ordenId));
       if (!guardada || !anterior) throw new RecursoNoEncontrado('El lote');
       if (guardada.orden.estado === 'anulada') throw new LoteYaAnulado();
+      await this.tomarCandados(operador, guardada, anterior.articuloId);
       await this.deshacerCostos(operador, ordenId, guardada.orden.numero);
       // Anulado antes de mover nada: lo que cambie de aquí en adelante ya no es una diferencia de este lote.
       const hoy = await this.dependencias.reloj.hoy(operador);
       await repositorio.anular(ordenId, { usuarioId: operador.usuarioId, motivo, fecha: hoy });
-      const avisos = await this.deshacer(operador, guardada, { ...pedido, productoId: anterior.articuloId });
+      const avisos = await this.deshacer(operador, guardada, { ...pedido, anterior });
       await auditoria.registrar({
         ...{ recurso: RECURSO_DE_ORDENES, registroId: ordenId, accion: 'anular' as const },
         ...{ anterior, motivo },
@@ -50,6 +76,14 @@ export class AnularOrden {
       await publicadorDeEventos.publicar([new OrdenAnulada({ empresaId: operador.empresaId, ordenId, fecha })]);
       return { orden: ordenParaVer((await consultas.obtener(ordenId))!, vista), avisos };
     });
+  }
+
+  /** Todos de una vez y antes de mover nada, también los de deshacer costos: así no se cruza con una venta. */
+  private async tomarCandados(operador: Operador, guardada: OrdenPorAgregar, productoDeLaReceta: string | null) {
+    const { inventario } = this.dependencias;
+    await inventario.exigirMesAbierto(operador, guardada.orden.fecha);
+    const articuloIds = articulosDe(guardada, productoDeLaReceta);
+    await inventario.tomarCandados(operador, { articuloIds, ajusteIds: guardada.ajusteIds });
   }
 
   /** Primero las puestas al día, de la última a la primera (§7.4). */
@@ -62,31 +96,33 @@ export class AnularOrden {
 
   private async deshacer(
     operador: Operador,
-    { orden, consumos, ajusteIds }: OrdenPorAgregar,
-    { permisos, vista, productoId }: PedidoDeAnulacion & { productoId: string },
+    guardada: OrdenPorAgregar,
+    { permisos, vista, anterior }: PedidoDeAnulacion & { anterior: OrdenDto },
   ): Promise<string[]> {
     const { inventario } = this.dependencias;
-    await inventario.exigirMesAbierto(operador, orden.fecha);
-    const articuloIds = [...new Set([...consumos.map((c) => c.articuloId), productoId])];
-    await inventario.tomarCandados(operador, { articuloIds, ajusteIds });
+    const { orden, ajusteIds } = guardada;
     const motivo = `Se anuló el lote n.º ${orden.numero}`;
     const avisos: string[] = [];
     for (const ajusteId of ajusteIds) {
       const datos = { ajusteId, motivo, puedeAnular: permisos.puedeAnular };
       avisos.push(...(await inventario.anularPerdida(operador, datos)).avisos);
     }
-    await this.anularDocumentos(operador, orden, motivo);
+    await this.anularDocumentos(operador, { guardada, anterior, motivo });
     return vista.verCostos ? [...new Set(avisos)] : [];
   }
 
-  private async anularDocumentos(operador: Operador, orden: OrdenPorAgregar['orden'], motivo: string): Promise<void> {
+  private async anularDocumentos(
+    operador: Operador,
+    { guardada, anterior, motivo }: { guardada: OrdenPorAgregar; anterior: OrdenDto; motivo: string },
+  ): Promise<void> {
     const { inventario } = this.dependencias;
+    const { orden } = guardada;
     const origen = { modulo: 'produccion', documentoId: orden.id };
     if (orden.documentoDeEntradaId) {
       try {
         await inventario.anularDocumento(operador, { origen, clase: 'entrada_de_produccion', motivo });
       } catch (error) {
-        if (esFaltaDeExistencia(error)) throw new ProductoYaUsado(error.message);
+        if (esFaltaDeExistencia(error)) throw productoYaUsado(error, guardada, anterior);
         throw error;
       }
     }

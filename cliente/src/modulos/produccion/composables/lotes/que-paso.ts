@@ -13,15 +13,23 @@ import {
 export interface DiferenciasPorExplicar {
   ingredientes: { renglonId: string; nombre: string }[];
   rendimiento: boolean;
+  /** Con varios productos: lo que se obtuvo y lo normal. */
+  aprovechamiento?: Aprovechamiento;
+}
+
+export interface Aprovechamiento {
+  forma: 'porcentaje' | 'materia_por_unidad';
+  obtenido: number;
+  normal: number;
 }
 
 export type Contestacion = 'normal' | 'perdio' | 'anote_mal';
 
 /** Lee los detalles del error `falta_explicar_la_diferencia`; `null` si no tienen esa forma. */
 export function diferenciasDe(detalles: unknown): DiferenciasPorExplicar | null {
-  const { ingredientes, rendimiento } = (detalles ?? {}) as Partial<DiferenciasPorExplicar>;
+  const { ingredientes, rendimiento, aprovechamiento } = (detalles ?? {}) as Partial<DiferenciasPorExplicar>;
   if (!Array.isArray(ingredientes)) return null;
-  return { ingredientes, rendimiento: rendimiento === true };
+  return { ingredientes, rendimiento: rendimiento === true, ...(aprovechamiento ? { aprovechamiento } : {}) };
 }
 
 /** «Se echó a perder o se dañó» solo tiene sentido si se sacó más de lo normal. */
@@ -55,11 +63,15 @@ export function contestarIngrediente(fila: FilaDeLote, contestacion: Contestacio
 export function sinPregunta(por: DiferenciasPorExplicar, renglonId: string | null): DiferenciasPorExplicar | null {
   const ingredientes = por.ingredientes.filter((i) => i.renglonId !== renglonId);
   const rendimiento = por.rendimiento && renglonId !== null;
-  return ingredientes.length || rendimiento ? { ingredientes, rendimiento } : null;
+  const { aprovechamiento } = por;
+  const extra = rendimiento && aprovechamiento ? { aprovechamiento } : {};
+  return ingredientes.length || rendimiento ? { ingredientes, rendimiento, ...extra } : null;
 }
 
 const seCorrigio = (antes: FilaDeLote | undefined, ahora: FilaDeLote | undefined): boolean =>
   !ahora || ahora.cantidad !== antes?.cantidad || ahora.articuloId !== antes.articuloId;
+
+const pesosDe = ({ productos }: EdicionDeLote): string => productos.map((p) => p.buena).join('|');
 
 /** Lo que se corrigió ya no se pregunta: al guardar, el servidor vuelve a decidir. */
 export function preguntasVigentes(
@@ -72,6 +84,7 @@ export function preguntasVigentes(
     .map((i) => i.renglonId)
     .filter((id) => seCorrigio(fila(antes, id), fila(ahora, id)));
   if (antes.producida !== ahora.producida || antes.preparada !== ahora.preparada) corregidos.push(null);
+  if (pesosDe(antes) !== pesosDe(ahora)) corregidos.push(null);
   return corregidos.reduce<DiferenciasPorExplicar | null>((quedan, id) => quedan && sinPregunta(quedan, id), por);
 }
 

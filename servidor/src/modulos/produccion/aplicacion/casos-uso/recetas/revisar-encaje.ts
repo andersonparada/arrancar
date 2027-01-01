@@ -1,7 +1,12 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirSinCirculo } from '../../../dominio/circulo.js';
-import { AlVenderNoDisponible, RecetaAlVenderDentroDeOtra } from '../../../dominio/errores.js';
-import type { DatosDeVersion, Receta } from '../../../dominio/receta.js';
+import {
+  AlVenderNoDisponible,
+  ProductoDeOtraRecetaPorLote,
+  ProductoHechoAlVender,
+  RecetaAlVenderDentroDeOtra,
+} from '../../../dominio/errores.js';
+import { articuloDe, articulosProducidos, type DatosDeVersion, type Receta } from '../../../dominio/receta.js';
 import type { DependenciasDeRecetas } from './dependencias-de-recetas.js';
 
 type Dependencias = Pick<DependenciasDeRecetas, 'repositorio' | 'ventas'>;
@@ -15,10 +20,27 @@ export async function exigirSePuedeHacerAsi(
   if (seHace === 'al_vender' && !(await ventas.estaActivo(operador))) throw new AlVenderNoDisponible();
 }
 
+/** Algo no puede hacerse al vender y, a la vez, salir de una receta de varios productos ni entrar en otra. */
+async function exigirSinCruceAlVender(
+  repositorio: Dependencias['repositorio'],
+  receta: Receta,
+  { productos, ingredientes }: { productos: string[]; ingredientes: string[] },
+): Promise<void> {
+  if ((await repositorio.hechosAlVender(ingredientes)).length > 0) throw new RecetaAlVenderDentroDeOtra();
+  if (receta.rinde === 'varios') {
+    if ((await repositorio.hechosAlVender(productos)).length > 0) throw new ProductoHechoAlVender();
+    return;
+  }
+  if (receta.seHace !== 'al_vender') return;
+  const articuloId = articuloDe(receta);
+  if (await repositorio.seUsaComoIngrediente(articuloId)) throw new RecetaAlVenderDentroDeOtra();
+  if (await repositorio.saleDeUnaDeVarios(articuloId)) throw new ProductoDeOtraRecetaPorLote();
+}
+
 /**
- * La versión que se va a publicar (o la que vuelve a regir al reactivar) no cierra un círculo ni deja algo hecho al
- * vender dentro de otra receta.
- * @throws RecetaCircular, RecetaAlVenderDentroDeOtra.
+ * La versión que se va a publicar (o la que vuelve a regir al reactivar) no cierra un círculo ni mezcla lo que se hace
+ * al vender con lo demás.
+ * @throws RecetaCircular, RecetaAlVenderDentroDeOtra, ProductoHechoAlVender, ProductoDeOtraRecetaPorLote.
  */
 export async function revisarEncaje(
   { repositorio }: Pick<Dependencias, 'repositorio'>,
@@ -26,8 +48,8 @@ export async function revisarEncaje(
 ): Promise<void> {
   const { receta, version, desde } = entrada;
   const ingredientes = version.renglones.flatMap((r) => r.articulos.map((a) => a.articuloId));
-  exigirSinCirculo(receta.articuloId, ingredientes, await repositorio.grafo(desde, receta.id));
-  const dentro = (await repositorio.hechosAlVender(ingredientes)).length > 0;
-  const esUsada = receta.seHace === 'al_vender' && (await repositorio.seUsaComoIngrediente(receta.articuloId));
-  if (dentro || esUsada) throw new RecetaAlVenderDentroDeOtra();
+  const productos = articulosProducidos(receta, version);
+  const grafo = await repositorio.grafo(desde, receta.id);
+  for (const productoId of productos) exigirSinCirculo(productoId, ingredientes, grafo);
+  await exigirSinCruceAlVender(repositorio, receta, { productos, ingredientes });
 }

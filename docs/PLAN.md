@@ -9339,3 +9339,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (ajustable) y declarar con notas en trámite o sin decidir pide motivo. A quien no usa certificador no le cambia nada.
   Migraciones Ventas `0083` y Factura electrónica `0011` y `0012`. Detalle y pendientes en
   `docs/modulos/planes-2026-12-28/FACTURA-ELECTRONICA.md`, «FEL-C18B».
+- **2026-12-31 · PRO-8AB (un lote que da varios productos: datos y recetas).** Reparto en `core`; tablas
+  `productos_de_version` y `productos_de_orden` (también para los lotes de un producto, con las mismas cifras), recetas
+  que dan varios productos (guardar, publicar, círculos, «al vender», sin costos) y los dos reportes corregidos.
+  Migraciones Producción `0008` y `0009`; sin permisos ni rutas nuevas. Se une junto con PRO-8c y 8d. Detalle y
+  pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.1.
+- **2026-12-31 · PRO-8CD (un lote que da varios productos: guardar, anular y costos).** Guardar y anular lotes de varios
+  productos con reparto por valor de venta, lo dañado, «¿Qué pasó?» por lo aprovechado y su partida; poner al día y
+  deshacer cambios de costo por producto, un lote por transacción. Los lotes de un producto dan las mismas cifras. Se
+  corrigió la ficha de un lote cuyo costo bajaba. Sin migraciones, permisos ni rutas nuevas. No publicar sin las
+  pantallas (PRO-8e). Detalle y pendientes en `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.2.
+- **2026-12-31 · PRO-8E (un lote que da varios productos: pantallas).** Receta de varios productos, «Hice un lote» con la
+  lista puesta y solo los pesos por escribir, y su ficha, en celular, computadora y modo oscuro. La propuesta ofrece como
+  «otro producto» solo lo que tiene precio en Ventas. Sin migraciones, permisos ni rutas nuevas. Detalle y pendientes en
+  `docs/modulos/planes-2026-12-28/PRODUCCION-VARIOS.md`, §13.3.

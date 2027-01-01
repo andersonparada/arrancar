@@ -1,13 +1,13 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { cantidadQueSale, proporcionDeLaTanda, type Tanda } from '../../../dominio/cantidades.js';
 import { aCentavos, deCentavos } from '../../../dominio/decimales.js';
-import { sumarDias } from '../../../dominio/fechas.js';
 import type { ParaAnotarDto, PropuestaDeLoteDto } from '../../dto/captura.dto.js';
 import type { VistaDeOrdenes } from '../../dto/orden.dto.js';
-import type { RecetaDto, VersionDto } from '../../dto/receta.dto.js';
-import type { PoliticaDeProduccion } from '../../puertos/politica-de-produccion.js';
+import type { VersionDto } from '../../dto/receta.dto.js';
 import type { DependenciasDeOrdenes } from './dependencias-de-ordenes.js';
 import { versionParaLote } from './preparar-receta.js';
+import { datosDeVarios } from './propuesta-de-varios.js';
+import { salidasDe, type DatosDePropuesta } from './salidas-propuestas.js';
 
 /** Las recetas y bodegas que se ofrecen al anotar un lote, con lo último que se usó. */
 export class ConsultarParaAnotar {
@@ -21,7 +21,7 @@ export class ConsultarParaAnotar {
       const porLote = lista.filter((r) => r.seHace === 'por_lote' && r.versionVigente !== null);
       return {
         hoy,
-        recetas: porLote.map(({ id, nombre, articuloNombre }) => ({ id, nombre, articuloNombre })),
+        recetas: porLote.map(({ id, nombre, articuloNombre, rinde }) => ({ id, nombre, articuloNombre, rinde })),
         bodegas: await consultas.bodegasActivas(),
         ultima: await consultas.ultimaCaptura(),
       };
@@ -33,13 +33,13 @@ export interface PedidoDePropuesta {
   recetaId: string;
   fecha: string;
   preparada?: string | undefined;
+  bodegaDeInsumosId?: string | undefined;
   vista: VistaDeOrdenes;
 }
 
 function ingredientesDe(version: VersionDto, tanda: Tanda): PropuestaDeLoteDto['ingredientes'] {
-  return version.renglones.map(({ id, nombre, veces, articulos }) => ({
-    renglonId: id,
-    nombre,
+  return version.renglones.map(({ id, nombre, veces, esBase, articulos }) => ({
+    ...{ renglonId: id, nombre, esBase },
     opciones: articulos.map(({ articuloId, articuloNombre, unidadId, unidadNombre, principal, ...a }) => ({
       ...{ articuloId, articuloNombre, unidadId, unidadNombre, principal },
       cantidad: cantidadQueSale({ ...a, veces }, tanda),
@@ -57,6 +57,8 @@ function gastosDe(
   return { manoDeObra: parte(version.manoDeObra), gastosIndirectos: parte(version.gastosIndirectos) };
 }
 
+type DatosDeArmado = DatosDePropuesta & { pedido: PedidoDePropuesta };
+
 /** Lo que debería salir de la bodega para lo preparado: lo que la pantalla trae ya lleno. */
 export class ProponerLote {
   constructor(private readonly dependencias: DependenciasDeOrdenes) {}
@@ -71,24 +73,28 @@ export class ProponerLote {
     });
   }
 
-  private async armar(
-    operador: Operador,
-    datos: { receta: RecetaDto; version: VersionDto; pedido: PedidoDePropuesta; politica: PoliticaDeProduccion },
-  ): Promise<PropuestaDeLoteDto> {
+  private async armar(operador: Operador, datos: DatosDeArmado): Promise<PropuestaDeLoteDto> {
     const { receta, version, pedido, politica } = datos;
-    const { rendimiento, unidadNombre, preparacion, diasDeVida } = version;
+    const { rendimiento, unidadNombre, preparacion } = version;
     const preparada = pedido.preparada ?? rendimiento;
     const tanda = { preparada, rendimiento };
-    const unidad = { articuloId: receta.articuloId, cantidad: '1', unidadId: version.unidadId };
-    const [producto] = await this.dependencias.inventario.medir(operador, [unidad], true);
-    const llevaVencimiento = producto!.manejaVencimiento;
-    return {
-      ...{ recetaId: receta.id, fecha: pedido.fecha, preparada, rendimiento, unidadNombre, preparacion },
+    const salen = await salidasDe(this.dependencias, operador, datos);
+    const conVencimiento = salen.filter((uno) => uno.llevaVencimiento);
+    const deUno = receta.articuloId !== null;
+    const propuesta = {
       ingredientes: ingredientesDe(version, tanda),
+      productos: deUno ? [] : salen.map(({ llevaLotes: _, ...producto }) => producto),
+    };
+    const deVarios = deUno
+      ? { ...propuesta, enBodega: [], otrosArticulos: [] }
+      : await datosDeVarios(this.dependencias, operador, { version, propuesta, bodegaId: pedido.bodegaDeInsumosId });
+    return {
+      ...{ recetaId: receta.id, rinde: receta.rinde, fecha: pedido.fecha, preparada, rendimiento },
+      ...{ unidadNombre, preparacion, ...deVarios },
       gastos: gastosDe(version, tanda, { ...politica, ...pedido.vista }),
-      pideCodigoDeLote: producto!.manejaLotes && !politica.codigoAutomatico,
-      llevaVencimiento,
-      venceEl: llevaVencimiento && diasDeVida ? sumarDias(pedido.fecha, diasDeVida) : null,
+      pideCodigoDeLote: salen.some((uno) => uno.llevaLotes) && !politica.codigoAutomatico,
+      llevaVencimiento: conVencimiento.length > 0,
+      venceEl: deUno ? (conVencimiento[0]?.venceEl ?? null) : null,
     };
   }
 }

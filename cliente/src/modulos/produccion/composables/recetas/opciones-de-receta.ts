@@ -34,6 +34,7 @@ export function unidadesDe(
 /** Lo que conviene revisar antes de guardar; no impide guardar. */
 export function avisosDeReceta(edicion: EdicionDeReceta, articulos: ArticuloParaReceta[]): string[] {
   const porId = new Map(articulos.map((a) => [a.id, a]));
+  if (edicion.rinde === 'varios') return [];
   const producto = porId.get(edicion.articuloId ?? '');
   const avisos: string[] = [];
   if (producto && !['producto_terminado', 'producto_en_proceso'].includes(producto.tipoDeInventario)) {

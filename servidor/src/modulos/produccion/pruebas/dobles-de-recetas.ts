@@ -9,7 +9,7 @@ import type { DependenciasDeRecetas } from '../aplicacion/casos-uso/recetas/depe
 import type { RenglonPorMedir } from '../aplicacion/puertos/inventario-para-recetas.js';
 import type { RepositorioDeRecetas } from '../aplicacion/puertos/repositorio-de-recetas.js';
 import type { GrafoDeRecetas } from '../dominio/circulo.js';
-import type { Receta, Version } from '../dominio/receta.js';
+import { articuloDe, type Receta, type Version } from '../dominio/receta.js';
 
 export class RepositorioDeRecetasEnMemoria implements RepositorioDeRecetas {
   readonly recetas = new Map<string, Receta>();
@@ -17,6 +17,7 @@ export class RepositorioDeRecetasEnMemoria implements RepositorioDeRecetas {
   grafoDevuelto: GrafoDeRecetas = new Map();
   alVender: string[] = [];
   usados: string[] = [];
+  salenDeVarios: string[] = [];
 
   async bloquearRecetas(): Promise<void> {}
 
@@ -30,7 +31,7 @@ export class RepositorioDeRecetasEnMemoria implements RepositorioDeRecetas {
 
   async recetasAlVender(articuloIds: readonly string[]): Promise<Receta[]> {
     const ids = await this.hechosAlVender(articuloIds);
-    return [...this.recetas.values()].filter((receta) => receta.activa && ids.includes(receta.articuloId));
+    return [...this.recetas.values()].filter((receta) => receta.activa && ids.includes(articuloDe(receta)));
   }
 
   async versiones(recetaId: string): Promise<Version[]> {
@@ -75,6 +76,10 @@ export class RepositorioDeRecetasEnMemoria implements RepositorioDeRecetas {
     return this.alVender.filter((id) => ids.includes(id));
   }
 
+  async saleDeUnaDeVarios(articuloId: string): Promise<boolean> {
+    return this.salenDeVarios.includes(articuloId);
+  }
+
   async seUsaComoIngrediente(articuloId: string): Promise<boolean> {
     return this.usados.includes(articuloId);
   }
@@ -90,6 +95,7 @@ export class InventarioDeRecetasEnMemoria {
       ...{ articuloId, unidadBaseId: 'base', manejaLotes: false, manejaVencimiento: false, hayExistencia: false },
       cantidadBase: cantidad,
       costoUnitario: this.costos.get(articuloId) ?? '0',
+      masaEnLibras: null as string | null,
     }));
   }
 
@@ -127,7 +133,7 @@ export function dependenciasDeRecetasEnMemoria() {
       const versiones = (await repositorio.versiones(id)).map(({ recetaId: _r, renglones: _l, ...v }) => ({
         ...v,
         unidadNombre: '',
-        renglones: [],
+        ...{ renglones: [], productos: [] },
       }));
       return { ...receta, articuloCodigo: '', articuloNombre: '', versiones };
     },

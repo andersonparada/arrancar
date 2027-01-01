@@ -7,6 +7,7 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { MAXIMO_DE_CONSUMOS } from '../dominio/orden.js';
+import { MAXIMO_DE_PRODUCTOS } from '../dominio/productos.js';
 
 const cantidad = z.string().regex(/^\d{1,9}(\.\d{1,4})?$/, 'Escriba una cantidad con 4 decimales como máximo.');
 /** Quien escribe un negativo no tiene un problema de decimales. */
@@ -38,14 +39,24 @@ const esquemaConsumo = z.object({
   nota: textoOpcional(300),
 });
 
+const esquemaProducto = z.object({
+  articuloId: idObligatorio(),
+  unidadId: idOpcional,
+  clase: z.enum(['principal', 'subproducto']).nullable().default(null),
+  cantidadBuena: cantidad.default('0'),
+  cantidadDanada: cantidad.default('0'),
+  causaDelDanado: causa,
+  venceEl: fechaOpcional(),
+});
+
 export const esquemaOrden = z.object({
   claveDeCaptura: z.uuid(),
   recetaId: idObligatorio(),
   fecha: fechaObligatoria(),
   bodegaDeInsumosId: idObligatorio(),
   bodegaDeProductoId: idObligatorio(),
-  cantidadPreparada: cantidad,
-  cantidadProducida: cantidad,
+  cantidadPreparada: cantidad.nullable().default(null),
+  cantidadProducida: cantidad.nullable().default(null),
   cantidadDanada: cantidad.default('0'),
   causaDelDanado: causa,
   manoDeObra: monto,
@@ -55,6 +66,7 @@ export const esquemaOrden = z.object({
   diferenciaConfirmada: z.boolean().default(false),
   notaDeDiferencia: textoOpcional(300),
   consumos: z.array(esquemaConsumo).max(MAXIMO_DE_CONSUMOS),
+  productos: z.array(esquemaProducto).max(MAXIMO_DE_PRODUCTOS).default([]),
 });
 
 export const esquemaPropuestaDeLote = z.object({
@@ -62,6 +74,8 @@ export const esquemaPropuestaDeLote = z.object({
   fecha: fechaObligatoria(),
   /** Sin ella se propone para lo que alcanza la receta. */
   preparada: cantidad.optional(),
+  /** Para decir cuánto hay de la materia prima. */
+  bodegaDeInsumosId: z.uuid().optional(),
 });
 
 export const esquemaAnulacionDeOrden = z.object({ motivo: textoObligatorio(300) });

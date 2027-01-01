@@ -6,6 +6,7 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { avisoDePendiente, detallesDeCostos, detallesDeLote } from '../../composables/lotes/detalles-de-lote';
 import { diferenciaDe, ESTADOS_DE_PERDIDA, textoDeUso, usosDe } from '../../composables/lotes/textos-de-lote';
 import type { Lote } from '../../servicios/lotes.api';
+import ResultadoDelLote from './varios/ResultadoDelLote.vue';
 
 /** La ficha de un lote: qué se usó, qué salió, lo perdido y, con permiso, lo que costó. */
 const props = defineProps<{ lote: Lote }>();
@@ -19,6 +20,7 @@ const usos = computed(() => usosDe(props.lote.consumos));
       Pérdida rechazada: lo perdido volvió a contar como existente. Si de verdad se perdió, anule el lote y anótelo de
       nuevo.
     </p>
+    <ResultadoDelLote v-if="lote.rinde === 'varios'" :lote="lote" />
     <DatosDelRegistro :detalles="detallesDeLote(lote)" />
     <TarjetaBase>
       <h2 class="mb-2 font-semibold">Lo que se usó</h2>
@@ -40,7 +42,7 @@ const usos = computed(() => usosDe(props.lote.consumos));
     </TarjetaBase>
     <template v-if="lote.costos">
       <h2 class="font-semibold">Lo que costó</h2>
-      <DatosDelRegistro :detalles="detallesDeCostos(lote.costos)" />
+      <DatosDelRegistro :detalles="detallesDeCostos(lote.costos, lote.rinde === 'varios')" />
       <p v-if="avisoDePendiente(lote.costos)" class="flex gap-2 text-sm" role="status">
         <TriangleAlert class="size-4 shrink-0 text-trigo-500" aria-hidden="true" />
         {{ avisoDePendiente(lote.costos) }}

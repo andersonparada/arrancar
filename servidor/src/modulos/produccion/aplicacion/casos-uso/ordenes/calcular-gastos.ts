@@ -19,7 +19,7 @@ const AVISO_DE_GASTO =
   'Anotó más sueldos o gas de lo que propone la receta: con poca producción el gasto fijo no debe cargarse completo.';
 
 interface Pedido {
-  solicitud: SolicitudDeOrden;
+  solicitud: SolicitudDeOrden & { cantidadPreparada: string };
   version: VersionDto;
   politica: PoliticaDeProduccion;
   vista: VistaDeOrdenes;

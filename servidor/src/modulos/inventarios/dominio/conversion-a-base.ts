@@ -57,3 +57,9 @@ export function convertirABase(datos: DatosDeConversion): bigint {
   if (convertida === null) throw new UnidadSinConversion();
   return convertida;
 }
+
+/** Lo que pesa una cantidad de la unidad base (diezmilésimas), en libras; nulo si la unidad base no es de masa. */
+export function enLibras(cantidad: bigint, base: UnidadParaConvertir): bigint | null {
+  if (base.magnitud !== 'masa' || base.factorALaReferencia === null) return null;
+  return dividirRedondeado(cantidad * factorDe(base.factorALaReferencia), UNO);
+}

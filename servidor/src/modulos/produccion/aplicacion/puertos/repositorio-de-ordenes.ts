@@ -1,5 +1,7 @@
 import type { Consumo } from '../../dominio/consumos.js';
 import type { EstadoDeOrden } from '../../dominio/orden.js';
+import type { ClaseDeProducto, OrigenDelPrecio } from '../../dominio/productos.js';
+import type { Rinde } from '../../dominio/receta.js';
 
 export interface Orden {
   id: string;
@@ -9,11 +11,13 @@ export interface Orden {
   /** Resumen de lo que se envió: la misma clave con otro contenido se rechaza. */
   huellaDeCaptura: string;
   versionId: string;
+  rinde: Rinde;
   fecha: string;
   bodegaDeInsumosId: string;
   bodegaDeProductoId: string;
   cantidadPreparada: string;
-  cantidadProducida: string;
+  /** Nulo con varios productos: lo de cada uno va en `ProductoDeOrden`. */
+  cantidadProducida: string | null;
   cantidadDanada: string;
   manoDeObra: string;
   gastosIndirectos: string;
@@ -34,8 +38,28 @@ export interface ConsumoGuardado extends Consumo {
   movimientoId: string | null;
 }
 
+/** Algo que salió del lote y entró a bodega. */
+export interface ProductoDeOrden {
+  articuloId: string;
+  unidadId: string;
+  clase: ClaseDeProducto;
+  /** En `unidadId`. */
+  cantidadBuena: string;
+  cantidadDanada: string;
+  costo: string;
+  /** Por unidad base y sin IVA; nulo, como su origen y el peso, con un solo producto. */
+  precioUsado: string | null;
+  origenDelPrecio: OrigenDelPrecio | null;
+  valorDeReparto: string | null;
+  loteId: string | null;
+  venceEl: string | null;
+  /** La entrada del kardex. */
+  movimientoId: string;
+}
+
 export interface OrdenPorAgregar {
   orden: Orden;
+  productos: ProductoDeOrden[];
   consumos: ConsumoGuardado[];
   ajusteIds: string[];
 }

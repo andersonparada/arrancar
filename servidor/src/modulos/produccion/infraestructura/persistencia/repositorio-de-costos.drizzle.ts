@@ -1,7 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import { movimientos } from '../../../inventarios/infraestructura/persistencia/movimientos.tablas.js';
 import type {
   ActualizacionNueva,
   DatosDeAnulacionDeActualizacion,
@@ -12,6 +11,7 @@ import type {
 } from '../../aplicacion/puertos/repositorio-de-costos.js';
 import { actualizacionesDeCosto, diferenciasDeCosto } from './costos.tablas.js';
 import { ordenes } from './ordenes.tablas.js';
+import { productosConCosto } from './productos-con-costo.consulta.js';
 import { recetas } from './recetas.tablas.js';
 import { versiones } from './versiones.tablas.js';
 
@@ -85,14 +85,10 @@ export class RepositorioDeCostosDrizzle implements RepositorioDeCostos {
     const transaccion = transaccionEnCurso();
     const [orden] = await transaccion.select().from(ordenes).where(eq(ordenes.id, ordenId)).for('no key update');
     if (!orden || orden.estado !== 'terminada' || !orden.documentoDeEntradaId) return null;
-    const [entrada] = await transaccion
-      .select({ id: movimientos.id })
-      .from(movimientos)
-      .where(eq(movimientos.documentoId, orden.documentoDeEntradaId));
     return {
       ...{ ordenId, numero: orden.numero, fecha: orden.fecha },
       documentoDeEntradaId: orden.documentoDeEntradaId,
-      movimientoDeEntradaId: entrada!.id,
+      productos: await productosConCosto(ordenId),
       diferencias: await this.delLote(ordenId),
     };
   }

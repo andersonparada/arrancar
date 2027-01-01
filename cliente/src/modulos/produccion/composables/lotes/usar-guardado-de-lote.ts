@@ -4,7 +4,8 @@ import { sinAviso, usarFormulario } from '@/modulos/core/composables/usar-formul
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiLotes, type Lote, type PropuestaDeLote } from '../../servicios/lotes.api';
 import { datosDeLote, type EdicionDeLote } from './edicion-de-lote';
-import { faltaParaGuardar } from './falta-para-guardar';
+import { faltaParaGuardar, type Falta } from './falta-para-guardar';
+import { datosDeVarios, faltaDeVarios, pendientesDeVarios } from './lote-de-varios';
 import {
   diferenciasDe,
   preguntasPendientes,
@@ -34,7 +35,8 @@ async function mandar(
   preguntas: Ref<DiferenciasPorExplicar | null>,
 ) {
   try {
-    return await apiLotes.anotar(datosDeLote(edicion, propuesta));
+    const datos = propuesta.rinde === 'varios' ? datosDeVarios : datosDeLote;
+    return await apiLotes.anotar(datos(edicion, propuesta));
   } catch (error) {
     const sinExplicar = error instanceof ErrorApi && error.codigo === 'falta_explicar_la_diferencia';
     const diferencias = sinExplicar ? diferenciasDe(error.detalles) : null;
@@ -42,6 +44,20 @@ async function mandar(
     preguntas.value = diferencias;
     return null;
   }
+}
+
+/** Lo primero que impide guardar: lo que falta escribir o una pregunta sin contestar. */
+function loQueFrena(
+  edicion: EdicionDeLote,
+  propuesta: PropuestaDeLote | null,
+  preguntas: DiferenciasPorExplicar | null,
+): Falta | null {
+  const deVarios = propuesta?.rinde === 'varios';
+  const falta = (deVarios ? faltaDeVarios : faltaParaGuardar)(edicion, propuesta);
+  if (falta || !preguntas) return falta;
+  const pendientes = deVarios ? pendientesDeVarios : preguntasPendientes;
+  if (!pendientes(edicion, preguntas)) return null;
+  return { campo: 'preguntas', mensaje: 'Conteste qué pasó con lo que no coincide.' };
 }
 
 /** Las preguntas a la vista; la que se corrige se quita sola. */
@@ -73,11 +89,9 @@ export function usarGuardadoDeLote({ edicion, propuesta, actualizar, alDia }: Co
   });
 
   function frenar(): boolean {
-    const falta = faltaParaGuardar(edicion.value, propuesta.value);
-    const sinContestar = preguntas.value && preguntasPendientes(edicion.value, preguntas.value);
-    const mensaje = falta?.mensaje ?? (sinContestar ? 'Conteste qué pasó con lo que no coincide.' : null);
-    if (mensaje) errores.value = { [falta?.campo ?? 'preguntas']: mensaje, general: mensaje };
-    return mensaje !== null;
+    const freno = loQueFrena(edicion.value, propuesta.value, preguntas.value);
+    if (freno) errores.value = { [freno.campo]: freno.mensaje, general: freno.mensaje };
+    return freno !== null;
   }
 
   async function guardar(): Promise<void> {

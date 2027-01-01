@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { DatosDeCostosActualizados } from '../../../../core/contratos/produccion-costos.contratos.js';
 import { RONDAS_DE_PUESTA_AL_DIA, type GrupoDeAjuste } from '../../../dominio/costos.js';
 import { CostosActualizados } from '../../../dominio/eventos.js';
+import { repartirDiferencia } from '../../../dominio/reparto-de-diferencia.js';
 import { HaceFaltaVerTodasLasBodegas } from '../../errores.js';
 import type { LotePorActualizar } from '../../puertos/repositorio-de-costos.js';
 import { RECURSO_DE_COSTOS, type DependenciasDeCostos } from './dependencias-de-costos.js';
@@ -21,24 +22,41 @@ interface Ajuste {
   grupo: GrupoDeAjuste<{ id: string }>;
 }
 
+/** Lo que le toca a cada producto; el lote queda con los costos nuevos para el ajuste del mes siguiente. */
+function partesDe({ productos }: LotePorActualizar, centavos: number) {
+  const partes = repartirDiferencia(centavos, productos);
+  productos.forEach((producto, i) => (producto.costo += partes[i]!));
+  return productos
+    .map(({ movimientoDeEntradaId }, i) => ({ movimientoDeEntradaId, montoCentavos: partes[i]! }))
+    .filter((parte) => parte.montoCentavos !== 0);
+}
+
 /** «Poner al día todo»: lleva cada diferencia pendiente al costo de lo producido y sigue la cadena hasta terminar. */
 export class PonerAlDiaLosCostos {
   constructor(private readonly dependencias: DependenciasDeCostos) {}
 
-  /** @throws HaceFaltaVerTodasLasBodegas, MesCerrado. */
+  /**
+   * Cada lote va en su propia transacción, para no tener bloqueada media bodega: si uno falla, los anteriores quedan
+   * puestos al día.
+   * @throws HaceFaltaVerTodasLasBodegas, MesCerrado.
+   */
   ejecutar(operador: Operador, { veTodasLasBodegas }: { veTodasLasBodegas: boolean }): Promise<PuestaAlDia> {
     if (!veTodasLasBodegas) throw new HaceFaltaVerTodasLasBodegas();
+    return this.porRondas(operador);
+  }
+
+  private async porRondas(operador: Operador): Promise<PuestaAlDia> {
     const { unidadDeTrabajo } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      let actualizaciones = 0;
-      const pendientes = () => lotesPorPonerAlDia(this.dependencias, operador);
-      for (let ronda = 0; ronda < RONDAS_DE_PUESTA_AL_DIA; ronda += 1) {
-        const lotes = await pendientes();
-        if (lotes.length === 0) break;
-        for (const { ordenId } of lotes) actualizaciones += await this.actualizar(operador, ordenId);
+    const pendientes = () => unidadDeTrabajo.ejecutar(operador, () => lotesPorPonerAlDia(this.dependencias, operador));
+    let actualizaciones = 0;
+    for (let ronda = 0; ronda < RONDAS_DE_PUESTA_AL_DIA; ronda += 1) {
+      const lotes = await pendientes();
+      if (lotes.length === 0) break;
+      for (const { ordenId } of lotes) {
+        actualizaciones += await unidadDeTrabajo.ejecutar(operador, () => this.actualizar(operador, ordenId));
       }
-      return { actualizaciones, lotesPendientes: (await pendientes()).length };
-    });
+    }
+    return { actualizaciones, lotesPendientes: (await pendientes()).length };
   }
 
   /** Lo pendiente se lee ya con el lote bloqueado: dos puestas al día a la vez no lo cuentan dos veces. */
@@ -60,7 +78,7 @@ export class PonerAlDiaLosCostos {
     const respuesta = await inventario.ajustarCosto(operador, {
       ...{ modulo: 'produccion', documentoDeOrigenId: id, origenDeLasEntradas: [lote.ordenId], fecha },
       ...{ entradas: [lote.documentoDeEntradaId], montoCentavos: monto, base: 'valor' as const },
-      partes: [{ movimientoDeEntradaId: lote.movimientoDeEntradaId, montoCentavos: monto }],
+      partes: partesDe(lote, monto),
       observaciones: `Costos del lote de producción n.º ${lote.numero}`,
     });
     const { documentoId, repartos, ...politica } = respuesta;

@@ -65,18 +65,30 @@ export const indicesDeOrden = (t: ColumnasDeOrden) => [
   index('ordenes_bodega_de_producto_idx').on(t.bodegaDeProductoId),
 ];
 
-/** Una orden terminada en la que salió algo tiene costo y entrada; si se perdió todo, nada va al costo. */
-const terminadaCompleta = (t: ColumnasDeOrden) => sql`${t.estado} = 'abierta' or (
-  ${t.cantidadProducida} is not null and ${t.costoDeInsumos} is not null and ${t.costoTotal} is not null
+/** Si se perdió todo, no hay entrada y nada va al costo. */
+const nadaAlCosto = (t: ColumnasDeOrden) => sql`${t.documentoDeSalidaId} is null and ${t.documentoDeEntradaId} is null
+  and ${t.loteId} is null and ${t.manoDeObra} = 0 and ${t.gastosIndirectos} = 0 and ${t.costoTotal} = 0`;
+
+const deUnProducto = (t: ColumnasDeOrden) => sql`${t.cantidadProducida} is not null
   and case when ${t.cantidadProducida} + ${t.cantidadDanada} > 0
     then ${t.documentoDeSalidaId} is not null and ${t.documentoDeEntradaId} is not null
-    else ${t.documentoDeSalidaId} is null and ${t.documentoDeEntradaId} is null and ${t.loteId} is null
-      and ${t.manoDeObra} = 0 and ${t.gastosIndirectos} = 0 and ${t.costoTotal} = 0
-  end
+    else ${nadaAlCosto(t)}
+  end`;
+
+/** Con varios productos, lo de cada uno (cantidad, lote y vencimiento) va en `productos_de_orden`. */
+const deVarios = (t: ColumnasDeOrden) => sql`${t.cantidadProducida} is null and ${t.cantidadDanada} = 0
+  and ${t.loteId} is null and ${t.venceEl} is null
+  and ((${t.documentoDeSalidaId} is not null and ${t.documentoDeEntradaId} is not null) or (${nadaAlCosto(t)}))`;
+
+/** Una orden terminada en la que salió algo tiene costo y entrada. */
+const terminadaCompleta = (t: ColumnasDeOrden) => sql`${t.estado} = 'abierta' or (
+  ${t.costoDeInsumos} is not null and ${t.costoTotal} is not null
+  and case when ${t.rinde} = 'un_producto' then ${deUnProducto(t)} else ${deVarios(t)} end
 )`;
 
 export const reglasDeOrden = (t: ColumnasDeOrden) => [
   check('ordenes_estado_valido', sql`${t.estado} in ('abierta', 'terminada', 'anulada')`),
+  check('ordenes_rinde_valido', sql`${t.rinde} in ('un_producto', 'varios')`),
   check('ordenes_numero_valido', sql`${t.numero} > 0`),
   check(
     'ordenes_cantidades_validas',

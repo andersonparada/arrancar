@@ -58,11 +58,11 @@ function dobles({
     pregunta: { llevaContabilidad: async () => contabilidad },
     politica: { paraEmpresa: async () => ({ incluirManoDeObra: false }) },
     repositorio: {
-      bloquear: async () => ({ orden, consumos: [{ articuloId: 'fresa' }], ajusteIds: ['a'] }),
+      bloquear: async () => ({ orden, productos: [], consumos: [{ articuloId: 'fresa' }], ajusteIds: ['a'] }),
       anular: async () => void llamadas.push('anular'),
     },
     consultas: {
-      obtener: async () => ({ articuloId: 'mermelada', consumos: [], costos: {} }),
+      obtener: async () => ({ articuloId: 'mermelada', consumos: [], productos: [], costos: {} }),
       conPerdidaRechazada: async () => [{ numero: 4, anio: 2026 }],
     },
   } as unknown as DependenciasDeOrdenes;
@@ -82,7 +82,7 @@ describe('anular un lote', () => {
     const { orden } = await anular(doble.dependencias);
 
     expect(doble.llamadas).toEqual([
-      ...['anular', 'mes', 'candados', 'perdida'],
+      ...['mes', 'candados', 'anular', 'perdida'],
       ...['entrada_de_produccion', 'salida_a_produccion'],
     ]);
     expect(orden).not.toHaveProperty('costos');
@@ -116,7 +116,7 @@ describe('anular un lote', () => {
 
     await anular(doble.dependencias);
 
-    expect(doble.llamadas.slice(0, 3)).toEqual(['deshacer dos', 'deshacer una', 'anular']);
+    expect(doble.llamadas.slice(0, 5)).toEqual(['mes', 'candados', 'deshacer dos', 'deshacer una', 'anular']);
   });
 });
 

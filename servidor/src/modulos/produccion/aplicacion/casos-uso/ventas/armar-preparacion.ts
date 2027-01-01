@@ -5,7 +5,7 @@ import { aCantidad } from '../../../dominio/decimales.js';
 import { PreparacionSinIngredientes } from '../../../dominio/errores-de-eleccion.js';
 import { RecetaNoEsAlVender, RecetaSinVersionEnLaFecha } from '../../../dominio/errores.js';
 import { ingredientesPara, type RenglonDePreparacion } from '../../../dominio/preparacion.js';
-import { versionVigente, type Receta, type Version } from '../../../dominio/receta.js';
+import { articuloDe, versionVigente, type Receta, type Version } from '../../../dominio/receta.js';
 import type { DependenciasDePreparar } from './dependencias-de-preparar.js';
 
 interface LineaConReceta {
@@ -40,7 +40,7 @@ export class ArmadorDePreparacion {
   private async ingredientes(operador: Operador, { linea, receta, fecha }: LineaConReceta) {
     const version = versionVigente(await this.dependencias.recetas.versiones(receta.id), fecha);
     if (!version) throw new RecetaSinVersionEnLaFecha(linea.nombre, fecha);
-    const rendimiento = await this.rendimiento(operador, receta.articuloId, version);
+    const rendimiento = await this.rendimiento(operador, articuloDe(receta), version);
     const { nombre: producto, cantidad: vendida, elecciones } = linea;
     const escritos = ingredientesPara(version, { producto, vendida, rendimiento, elecciones });
     const renglones = await this.enUnidadBase(operador, escritos);

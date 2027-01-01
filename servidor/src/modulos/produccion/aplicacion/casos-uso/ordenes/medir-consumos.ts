@@ -3,9 +3,10 @@ import { cantidadQueSale } from '../../../dominio/cantidades.js';
 import type { Consumo, IngredienteEsperado } from '../../../dominio/consumos.js';
 import { aCantidad } from '../../../dominio/decimales.js';
 import type { VersionDto } from '../../dto/receta.dto.js';
-import type { ConsumoSolicitado, SolicitudDeOrden } from '../../dto/orden.dto.js';
+import type { ConsumoSolicitado } from '../../dto/orden.dto.js';
 import type { InventarioParaOrdenes } from '../../puertos/inventario-para-ordenes.js';
 import type { RenglonMedido, RenglonPorMedir } from '../../puertos/inventario-para-recetas.js';
+import type { SolicitudCompleta } from './lote-preparado.js';
 
 /** Lo que debía salir de un artículo para lo preparado, ya en su unidad base. */
 export interface Esperado extends RenglonMedido {
@@ -19,9 +20,12 @@ export interface ConsumosMedidos {
   esperados: Esperado[];
   /** Los artículos que se llevan por lotes. */
   conLotes: Set<string>;
+  /** Los artículos usados cuya unidad base es de masa, y lo que pesó todo lo usado (diezmilésimas de libra). */
+  conPeso: Set<string>;
+  pesoUsado: bigint;
 }
 
-type Pedido = { operador: Operador; solicitud: SolicitudDeOrden; version: VersionDto };
+type Pedido = { operador: Operador; solicitud: SolicitudCompleta; version: VersionDto };
 
 export class MedidorDeConsumos {
   constructor(private readonly inventario: InventarioParaOrdenes) {}
@@ -35,9 +39,8 @@ export class MedidorDeConsumos {
         esperados.filter((e) => e.renglonId === renglon.id).map((e) => [e.articuloId, aCantidad(e.cantidadBase)]),
       ),
     }));
-    const conLotes = new Set<string>();
-    const consumos = await this.consumos(operador, solicitud.consumos, conLotes);
-    return { consumos: ubicarEnLaReceta(consumos, ingredientes), ingredientes, esperados, conLotes };
+    const medidos = await this.consumos(operador, solicitud.consumos);
+    return { ...medidos, consumos: ubicarEnLaReceta(medidos.consumos, ingredientes), ingredientes, esperados };
   }
 
   private async esperados(operador: Operador, version: VersionDto, preparada: string): Promise<Esperado[]> {
@@ -56,14 +59,21 @@ export class MedidorDeConsumos {
     return renglones.length ? this.inventario.medir(operador, renglones, true) : Promise.resolve([]);
   }
 
-  private async consumos(operador: Operador, escritos: ConsumoSolicitado[], conLotes: Set<string>) {
+  private async consumos(operador: Operador, escritos: ConsumoSolicitado[]) {
     const pedidos = escritos.flatMap(({ articuloId, unidadId, usada, perdida }) =>
       [usada, perdida].map((cantidad) => ({ articuloId, unidadId, cantidad })),
     );
     const medidos = await this.medirTodos(operador, pedidos);
-    return escritos.map((escrito, i): Consumo => {
+    const conLotes = new Set<string>();
+    const conPeso = new Set<string>();
+    let pesoUsado = 0n;
+    const consumos = escritos.map((escrito, i): Consumo => {
       const [usada, perdida] = [medidos[2 * i]!, medidos[2 * i + 1]!];
       if (usada.manejaLotes) conLotes.add(escrito.articuloId);
+      if (usada.masaEnLibras !== null) {
+        conPeso.add(escrito.articuloId);
+        pesoUsado += aCantidad(usada.masaEnLibras);
+      }
       const { renglonId, articuloId, loteId, causa, nota, diferenciaConfirmada } = escrito;
       return {
         ...{ renglonId, articuloId, loteId, causa, nota, diferenciaConfirmada },
@@ -71,6 +81,7 @@ export class MedidorDeConsumos {
         ...{ usada: aCantidad(usada.cantidadBase), perdida: aCantidad(perdida.cantidadBase) },
       };
     });
+    return { consumos, conLotes, conPeso, pesoUsado };
   }
 }
 

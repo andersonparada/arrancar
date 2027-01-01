@@ -1,41 +1,46 @@
-import { sql, type SQL } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
-import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PeriodoDeReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import type { ProductoHecho } from '../../dominio/reportes/costo-y-margen.js';
 import type { IngredienteGastado, LoteHecho } from '../../dominio/reportes/esperado-contra-real.js';
+import { COSTO_DE_PRODUCTO, pendienteDeLosDeVarios } from './costo-de-lo-hecho.consulta.js';
+import { filasDe, terminadosEn } from './filas-de-reporte.js';
 
-export async function filasDe<Fila>(consulta: SQL): Promise<Fila[]> {
-  const { rows } = await transaccionEnCurso().execute(consulta);
-  return rows as Fila[];
-}
-
-/** Los lotes `o` terminados en el período. */
-export const terminadosEn = ({ desde, hasta }: PeriodoDeReporte) =>
-  sql`o.estado = 'terminada' and o.fecha between ${desde}::date and ${hasta}::date`;
-
-/** Cada artículo con receta una vez: manda la receta en uso. */
-const RECETADOS = sql`select distinct on (r.articulo_id) r.articulo_id, r.se_hace, a.nombre, u.nombre as unidad
-   from produccion.recetas r
-   join inventarios.articulos a on a.id = r.articulo_id
+/**
+ * Lo que se hace aquí, cada artículo una vez: el de una receta, o uno que sale de una de varios productos (publicada; un
+ * borrador no cambia los reportes) o de un lote. Manda la receta en uso.
+ */
+const RECETADOS = sql`select distinct on (x.articulo_id) x.articulo_id, x.se_hace, a.nombre, u.nombre as unidad
+   from (
+     select r.articulo_id, r.se_hace, r.activa, r.creado_en, false as de_un_lote
+       from produccion.recetas r where r.articulo_id is not null
+     union all
+     select p.articulo_id, r.se_hace, r.activa, r.creado_en, false
+       from produccion.productos_de_version p
+       join produccion.versiones v on v.id = p.version_id and v.estado = 'publicada'
+       join produccion.recetas r on r.id = v.receta_id
+     union all
+     select p.articulo_id, 'por_lote', false, p.creado_en, true from produccion.productos_de_orden p
+   ) x
+   join inventarios.articulos a on a.id = x.articulo_id
    join inventarios.unidades u on u.id = a.unidad_base_id
-  order by r.articulo_id, r.activa desc, r.creado_en desc`;
+  order by x.articulo_id, x.de_un_lote, x.activa desc, x.creado_en desc`;
 
 /**
  * Lo que cada lote metió a la bodega, ya en la unidad base: la entrada del kardex, repartida entre buenos y dañados. El
- * costo lleva lo que cambió después (`diferencias_de_costo`).
+ * costo lleva lo que cambió después.
  */
-const hechoPorArticulo = (periodo: PeriodoDeReporte) => sql`select r.articulo_id,
-    sum(e.cantidad * o.cantidad_producida / (o.cantidad_producida + o.cantidad_danada)) as buenos,
-    sum(e.cantidad * o.cantidad_danada / (o.cantidad_producida + o.cantidad_danada)) as danados,
-    sum(o.costo_total + coalesce((select sum(d.monto) from produccion.diferencias_de_costo d where d.orden_id = o.id), 0)) as costo
+const hechoPorArticulo = (periodo: PeriodoDeReporte) => sql`select p.articulo_id,
+    sum(e.cantidad * p.cantidad_buena / (p.cantidad_buena + p.cantidad_danada)) as buenos,
+    sum(e.cantidad * p.cantidad_danada / (p.cantidad_buena + p.cantidad_danada)) as danados,
+    sum(${COSTO_DE_PRODUCTO}) as costo
   from produccion.ordenes o
-  join produccion.versiones v on v.id = o.version_id
-  join produccion.recetas r on r.id = v.receta_id
+  join produccion.productos_de_orden p on p.orden_id = o.id
   left join lateral (select sum(m.cantidad) as cantidad from inventarios.movimientos m
-     where m.documento_id = o.documento_de_entrada_id and m.tipo = 'entrada' and m.vigente) e on true
- where ${terminadosEn(periodo)} and o.cantidad_producida + o.cantidad_danada > 0
- group by r.articulo_id`;
+     where m.documento_id = o.documento_de_entrada_id and m.articulo_id = p.articulo_id
+       and m.tipo = 'entrada' and m.vigente) e on true
+ where ${terminadosEn(periodo)}
+ group by p.articulo_id`;
 
 export async function productosHechos(periodo: PeriodoDeReporte): Promise<ProductoHecho[]> {
   const filas = await filasDe<Record<string, string>>(sql`
@@ -44,9 +49,10 @@ export async function productosHechos(periodo: PeriodoDeReporte): Promise<Produc
       coalesce(h.costo, 0)::text as costo
       from (${RECETADOS}) p left join (${hechoPorArticulo(periodo)}) h on h.articulo_id = p.articulo_id
      order by p.nombre`);
+  const pendientes = await pendienteDeLosDeVarios(periodo);
   return filas.map(({ costo, ...fila }) => ({
     ...(fila as unknown as Omit<ProductoHecho, 'costoCentavos'>),
-    costoCentavos: aCentavos(costo!),
+    costoCentavos: aCentavos(costo!) + (pendientes.get(fila.articuloId!) ?? 0),
   }));
 }
 
@@ -66,7 +72,7 @@ export async function lotesHechos(periodo: PeriodoDeReporte): Promise<LoteHecho[
       join produccion.recetas r on r.id = v.receta_id
       join inventarios.articulos a on a.id = r.articulo_id
       join inventarios.unidades u on u.id = v.unidad_id
-     where ${terminadosEn(periodo)}
+     where ${terminadosEn(periodo)} and o.rinde = 'un_producto'
      order by o.fecha, o.anio, o.numero`);
   return filas.map(({ esperado, real, perdido, ...fila }) => ({
     ...(fila as unknown as LoteHecho),
@@ -84,7 +90,7 @@ export async function ingredientesGastados(periodo: PeriodoDeReporte): Promise<I
       join produccion.ordenes o on o.id = c.orden_id
       join inventarios.articulos a on a.id = c.articulo_id
       join inventarios.unidades u on u.id = c.unidad_id
-     where ${terminadosEn(periodo)}
+     where ${terminadosEn(periodo)} and o.rinde = 'un_producto'
      group by a.id, a.nombre, u.nombre
      order by a.nombre`);
   return filas.map(({ costo, ...fila }) => ({

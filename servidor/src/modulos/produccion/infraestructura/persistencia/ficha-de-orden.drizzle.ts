@@ -1,5 +1,9 @@
 import { asc, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import {
+  aCentavos as aCentavosConSigno,
+  deCentavos as deCentavosConSigno,
+} from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { ajustes } from '../../../inventarios/infraestructura/persistencia/ajustes.tablas.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
@@ -10,8 +14,11 @@ import type { ConsumoDto, OrdenDto, PerdidaDto } from '../../aplicacion/dto/orde
 import { aCantidad, aCentavos, deCentavos, dividir } from '../../dominio/decimales.js';
 import { esperadoDeLoQueSalio } from '../../dominio/reportes/esperado-contra-real.js';
 import { consumosDeOrden, perdidasDeOrden } from './consumos.tablas.js';
+import { productoDelLote } from './nombres-de-productos.consulta.js';
+import { productosDeLaFicha } from './productos-de-la-ficha.consulta.js';
 import { ordenes } from './ordenes.tablas.js';
 import { recetas } from './recetas.tablas.js';
+import { renglones } from './renglones.tablas.js';
 import { versiones } from './versiones.tablas.js';
 
 const deInsumos = alias(bodegas, 'bodega_de_insumos');
@@ -23,7 +30,7 @@ async function cabeceraDe(id: string) {
       orden: ordenes,
       receta: { recetaId: recetas.id, recetaNombre: recetas.nombre, articuloId: recetas.articuloId },
       versionNumero: versiones.numero,
-      articuloNombre: articulos.nombre,
+      articuloNombre: productoDelLote,
       unidadNombre: unidades.nombre,
       bodegaDeInsumosNombre: deInsumos.nombre,
       bodegaDeProductoNombre: deProducto.nombre,
@@ -32,7 +39,7 @@ async function cabeceraDe(id: string) {
     .from(ordenes)
     .innerJoin(versiones, eq(versiones.id, ordenes.versionId))
     .innerJoin(recetas, eq(recetas.id, versiones.recetaId))
-    .innerJoin(articulos, eq(articulos.id, recetas.articuloId))
+    .leftJoin(articulos, eq(articulos.id, recetas.articuloId))
     .innerJoin(unidades, eq(unidades.id, versiones.unidadId))
     .innerJoin(deInsumos, eq(deInsumos.id, ordenes.bodegaDeInsumosId))
     .innerJoin(deProducto, eq(deProducto.id, ordenes.bodegaDeProductoId))
@@ -53,6 +60,8 @@ const consumosDe = (ordenId: string): Promise<ConsumoDto[]> =>
       cantidadEsperada: consumosDeOrden.cantidadEsperada,
       cantidadUsada: consumosDeOrden.cantidadUsada,
       cantidadPerdida: consumosDeOrden.cantidadPerdida,
+      unidadId: consumosDeOrden.unidadId,
+      esBase: sql<boolean>`coalesce(${renglones.esBase}, false)`,
       nota: consumosDeOrden.nota,
       costo: consumosDeOrden.costo,
     })
@@ -60,6 +69,7 @@ const consumosDe = (ordenId: string): Promise<ConsumoDto[]> =>
     .innerJoin(articulos, eq(articulos.id, consumosDeOrden.articuloId))
     .innerJoin(unidades, eq(unidades.id, consumosDeOrden.unidadId))
     .leftJoin(lotes, eq(lotes.id, consumosDeOrden.loteId))
+    .leftJoin(renglones, eq(renglones.id, consumosDeOrden.renglonId))
     .where(eq(consumosDeOrden.ordenId, ordenId))
     .orderBy(asc(articulos.nombre), asc(lotes.codigo));
 
@@ -71,6 +81,9 @@ const perdidasDe = (ordenId: string): Promise<PerdidaDto[]> =>
     .where(eq(perdidasDeOrden.ordenId, ordenId))
     .orderBy(asc(ajustes.numero));
 
+/** Centavos de un monto que puede ser negativo: un costo también baja. */
+const conSigno = (monto: string): bigint => BigInt(aCentavosConSigno(monto));
+
 /** Lo puesto al día y lo que falta: un cambio de costo posterior no reescribe la orden. */
 async function cambiosDe(ordenId: string): Promise<{ puestos: bigint; pendiente: bigint }> {
   const { rows } = await transaccionEnCurso().execute<{ puestos: string; pendiente: string }>(sql`
@@ -78,7 +91,7 @@ async function cambiosDe(ordenId: string): Promise<{ puestos: bigint; pendiente:
              where orden_id = ${ordenId} and estado = 'vigente')::text as puestos,
            (select coalesce(sum(monto), 0) from produccion.diferencias_de_costo
              where orden_id = ${ordenId} and actualizacion_id is null)::text as pendiente`);
-  return { puestos: aCentavos(rows[0]!.puestos), pendiente: aCentavos(rows[0]!.pendiente) };
+  return { puestos: conSigno(rows[0]!.puestos), pendiente: conSigno(rows[0]!.pendiente) };
 }
 
 const esperadoDe = (orden: typeof ordenes.$inferSelect): number =>
@@ -89,25 +102,36 @@ const esperadoDe = (orden: typeof ordenes.$inferSelect): number =>
     esperadoCentavos: Number(aCentavos(orden.costoEsperado ?? '0')),
   });
 
+/** Con varios productos: si al guardar lo de poco valor ya valía más que todo el lote. */
+async function sobrantesSobreElCosto(orden: typeof ordenes.$inferSelect): Promise<boolean> {
+  if (orden.rinde !== 'varios') return false;
+  const { rows } = await transaccionEnCurso().execute<{ sobre: boolean }>(sql`
+    select coalesce(sum(valor_de_reparto), 0) > ${orden.costoTotal ?? '0'}::numeric as sobre
+      from produccion.productos_de_orden where orden_id = ${orden.id} and clase = 'subproducto'`);
+  return rows[0]!.sobre;
+}
+
 async function costosDe(orden: typeof ordenes.$inferSelect) {
   const total = orden.costoTotal ?? '0';
   const salieron = aCantidad(orden.cantidadProducida ?? '0') + aCantidad(orden.cantidadDanada);
   const { puestos, pendiente } = await cambiosDe(orden.id);
   const actual = aCentavos(total) + puestos;
-  const porUnidad = (centavos: bigint) => (salieron > 0n ? deCentavos(dividir(centavos * 10_000n, salieron)) : null);
+  const porUnidad = (centavos: bigint) =>
+    salieron > 0n && centavos >= 0n ? deCentavos(dividir(centavos * 10_000n, salieron)) : null;
   return {
     manoDeObra: orden.manoDeObra,
     gastosIndirectos: orden.gastosIndirectos,
     costoDeInsumos: orden.costoDeInsumos ?? '0',
     costoTotal: total,
     // Lo que debió costar lo que salió, como en el reporte «esperado contra real».
-    costoEsperado: deCentavos(BigInt(esperadoDe(orden))),
+    costoEsperado: orden.rinde === 'varios' ? (orden.costoEsperado ?? '0') : deCentavos(BigInt(esperadoDe(orden))),
     costoPorUnidad: porUnidad(aCentavos(total)),
-    cambiosPuestosAlDia: deCentavos(puestos),
-    costoActual: deCentavos(actual),
+    cambiosPuestosAlDia: deCentavosConSigno(Number(puestos)),
+    costoActual: deCentavosConSigno(Number(actual)),
     costoActualPorUnidad: porUnidad(actual),
     // Lo anulado deshizo sus movimientos: no queda nada que poner al día.
-    porPonerAlDia: deCentavos(orden.estado === 'terminada' ? pendiente : 0n),
+    porPonerAlDia: deCentavosConSigno(orden.estado === 'terminada' ? Number(pendiente) : 0),
+    sobrantesValenMasQueElLote: await sobrantesSobreElCosto(orden),
   };
 }
 
@@ -121,6 +145,8 @@ export async function fichaDeOrden(id: string): Promise<OrdenDto | null> {
     ...receta,
     ...nombres,
     ...{ id: orden.id, anio: orden.anio, numero: orden.numero, fecha: orden.fecha, estado: orden.estado },
+    rinde: orden.rinde,
+    productos: await productosDeLaFicha(id),
     ...{ bodegaDeInsumosId: orden.bodegaDeInsumosId, bodegaDeProductoId: orden.bodegaDeProductoId },
     cantidadPreparada: orden.cantidadPreparada,
     cantidadProducida: orden.cantidadProducida ?? '0',

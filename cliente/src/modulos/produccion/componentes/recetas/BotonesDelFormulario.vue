@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import { PASOS } from '../../composables/recetas/falta-en-la-receta';
+import { TOTAL_DE_PASOS } from '../../composables/recetas/falta-en-la-receta';
 
 /**
  * «Atrás» y «Siguiente»; en el último paso, guardar o guardar y poner en uso. Con algo ya en uso solo se guarda: la
@@ -13,7 +13,7 @@ const emit = defineEmits<{ ir: [paso: number]; guardar: [yPublicar: boolean] }>(
 <template>
   <div class="flex flex-wrap gap-2">
     <BotonBase v-if="paso > 0" variante="secundario" @click="emit('ir', paso - 1)">Atrás</BotonBase>
-    <BotonBase v-if="paso < PASOS.length - 1" tipo="submit">Siguiente</BotonBase>
+    <BotonBase v-if="paso < TOTAL_DE_PASOS - 1" tipo="submit">Siguiente</BotonBase>
     <BotonBase v-else-if="publicada" :cargando="enviando" @click="emit('guardar', false)">Guardar cambios</BotonBase>
     <template v-else>
       <span v-permiso="'produccion.recetas.publicar'" class="contents">

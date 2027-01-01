@@ -2,7 +2,9 @@
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import type { EdicionDeLote } from '../../composables/lotes/edicion-de-lote';
+import { cuadreDe } from '../../composables/lotes/lote-de-varios';
 import { resumenDeLote } from '../../composables/lotes/resumen-de-lote';
+import { textoDeExceso, textoDelCuadre } from '../../composables/lotes/textos-de-varios';
 import type { HiceUnLote } from '../../composables/lotes/usar-hice-un-lote';
 import CamposDeLote from './CamposDeLote.vue';
 
@@ -15,9 +17,14 @@ const errores = computed((): Record<string, string> =>
   deFecha.value ? { ...props.lote.errores.value, fecha: deFecha.value } : props.lote.errores.value,
 );
 const error = computed(() => props.lote.errorDePropuesta.value ?? errores.value.general);
-const resumen = computed(() =>
-  propuesta.value ? resumenDeLote(edicion.value, propuesta.value, props.lote.opciones.value) : null,
+const cuadre = computed(() => (propuesta.value?.rinde === 'varios' ? cuadreDe(edicion.value, propuesta.value) : null));
+const exceso = computed(() =>
+  cuadre.value?.forma === 'peso' && cuadre.value.exceso ? textoDeExceso(cuadre.value) : null,
 );
+const resumen = computed(() => {
+  if (cuadre.value) return textoDelCuadre(cuadre.value);
+  return propuesta.value ? resumenDeLote(edicion.value, propuesta.value, props.lote.opciones.value) : null;
+});
 </script>
 
 <template>
@@ -34,7 +41,8 @@ const resumen = computed(() =>
       class="sticky bottom-0 -mx-4 space-y-2 border-t border-tierra-100 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:p-0 dark:border-tierra-800 dark:bg-tierra-900/95"
     >
       <p v-if="error" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ error }}</p>
-      <p v-else-if="resumen" class="text-xs text-tierra-600 dark:text-tierra-300">{{ resumen }}</p>
+      <p v-else-if="exceso" class="text-sm text-red-700 dark:text-red-400" role="status">{{ exceso }}</p>
+      <p v-else-if="resumen" class="text-sm font-medium" role="status">{{ resumen }}</p>
       <BotonBase tipo="submit" class="w-full sm:w-auto" :cargando="lote.enviando.value">Guardar lote</BotonBase>
     </div>
   </form>

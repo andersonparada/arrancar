@@ -1,4 +1,4 @@
-import { asignarConTope } from './reparto-proporcional.js';
+import { asignarConTope } from '../../core/compartido/dominio/reparto-proporcional.js';
 
 /** Lo que de un renglón de cosecha importa para repartir un monto entre varios. */
 export interface RenglonParaRepartir {

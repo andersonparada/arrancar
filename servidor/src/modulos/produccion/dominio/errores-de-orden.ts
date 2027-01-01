@@ -1,4 +1,5 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import type { Aprovechamiento } from './aprovechamiento.js';
 
 /** Lo escrito del lote no cuadra (falta una causa, una nota o una cantidad). */
 export class LoteMalEscrito extends DatoInvalido {
@@ -30,8 +31,9 @@ export interface IngredienteSinExplicar {
 export class FaltaExplicarLaDiferencia extends ReglaDeNegocioInfringida {
   readonly codigo = 'falta_explicar_la_diferencia';
 
-  constructor(ingredientes: IngredienteSinExplicar[], rendimiento: boolean) {
-    super('Diga qué pasó con lo que no coincide con la receta.', { ingredientes, rendimiento });
+  constructor(ingredientes: IngredienteSinExplicar[], rendimiento: boolean, aprovechamiento?: Aprovechamiento) {
+    const detalles = { ingredientes, rendimiento, ...(aprovechamiento ? { aprovechamiento } : {}) };
+    super('Diga qué pasó con lo que no coincide con la receta.', detalles);
   }
 }
 
@@ -47,7 +49,10 @@ export class ProductoYaUsado extends ReglaDeNegocioInfringida {
   readonly codigo = 'producto_ya_usado';
 
   constructor(detalle: string) {
-    super(`Parte de lo que salió de este lote ya se usó o se vendió. ${detalle} Anótelo con un ajuste.`);
+    super(
+      `Parte de lo que salió de este lote ya se usó o se vendió. ${detalle} Anótelo con un ajuste: ` +
+        'por ejemplo, si anotó 45 y eran 40, registre un faltante de 5.',
+    );
   }
 }
 

@@ -59,7 +59,7 @@ const hayError = computed(() => ['fecha', 'bodegaDeInsumosId', 'bodegaDeProducto
       @update:model-value="edicion = { ...edicion, codigoDeLote: $event ?? '' }"
     />
     <CampoTexto
-      v-if="propuesta.llevaVencimiento && !edicion.sePerdioTodo"
+      v-if="propuesta.llevaVencimiento && propuesta.rinde !== 'varios' && !edicion.sePerdioTodo"
       :model-value="edicion.venceEl"
       etiqueta="Vence el"
       tipo="date"

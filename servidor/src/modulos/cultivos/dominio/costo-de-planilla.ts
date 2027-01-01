@@ -3,7 +3,7 @@
  * entre las labores de una tarjeta y lo que de él se informa a Contabilidad.
  */
 import type { LineaDeCostoDePlanilla } from '../../core/contratos/cultivos.contratos.js';
-import { repartirEnProporcion } from './reparto-proporcional.js';
+import { repartirEnProporcion } from '../../core/compartido/dominio/reparto-proporcional.js';
 
 /** En centavos. Las liberaciones restan. */
 export interface ImportesDePlanilla {

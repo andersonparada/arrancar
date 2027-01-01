@@ -48,16 +48,22 @@ function filasDe(receta: RecetaDto, version: VersionDto): FilaDeReceta[] {
   );
 }
 
+const SIN_INCLUIR = 'No se incluyó: esta receta da varios productos y todavía no sale en Excel.';
+
+/** La exportación no falla: dice cuál dejó fuera. */
+const noIncluida = (receta: string): Partial<FilaDeReceta> => ({ receta, producto: SIN_INCLUIR });
+
 export class FilasDeRecetas {
   constructor(private readonly dependencias: DependenciasDeRecetas) {}
 
-  /** Las recetas activas. */
-  ejecutar(operador: Operador): Promise<FilaDeReceta[]> {
+  /** Las recetas activas; de las de varios productos solo su aviso. */
+  ejecutar(operador: Operador): Promise<Partial<FilaDeReceta>[]> {
     const { unidadDeTrabajo, consultas, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const hoy = await reloj.hoy(operador);
       const activas = await consultas.listar({}, hoy);
-      const filas = await unoPorUno(activas, async ({ id }) => {
+      const filas = await unoPorUno(activas, async ({ id, rinde, nombre }) => {
+        if (rinde === 'varios') return [noIncluida(nombre)];
         const receta = await consultas.obtener(id);
         const version = versionParaExportar(receta.versiones, hoy);
         return version ? filasDe(receta, version) : [];

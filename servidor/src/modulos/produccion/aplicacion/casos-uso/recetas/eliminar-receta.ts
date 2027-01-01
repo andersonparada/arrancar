@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { ultimaPublicada } from '../../../dominio/receta.js';
+import { articuloDe, ultimaPublicada } from '../../../dominio/receta.js';
 import { recetaParaCambiar, RECURSO_DE_RECETAS, type DependenciasDeRecetas } from './dependencias-de-recetas.js';
 
 export class EliminarReceta {
@@ -17,7 +17,7 @@ export class EliminarReceta {
       const marcada =
         receta.activa && receta.seHace === 'al_vender' && ultimaPublicada(await repositorio.versiones(recetaId));
       await repositorio.eliminar(recetaId);
-      if (marcada) await inventario.marcarSiLlevaExistencia(operador, receta.articuloId, true);
+      if (marcada) await inventario.marcarSiLlevaExistencia(operador, articuloDe(receta), true);
       await auditoria.registrar({ recurso: RECURSO_DE_RECETAS, registroId: recetaId, accion: 'eliminar', anterior });
     });
   }

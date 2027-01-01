@@ -13,6 +13,7 @@ import { politicaPorAlcanceEnLasDos } from '../../../core/base-datos/alcance.js'
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_BODEGAS } from '../../../inventarios/infraestructura/persistencia/accesos-a-bodegas.tablas.js';
+import type { Rinde } from '../../dominio/receta.js';
 import type { EstadoDeOrden } from '../../dominio/orden.js';
 import { esquemaProduccion } from './esquema.tablas.js';
 import { indicesDeOrden, llavesDeOrden, reglasDeOrden } from './ordenes.reglas.js';
@@ -27,6 +28,7 @@ const columnas = {
   claveDeCaptura: uuid().notNull(),
   huellaDeCaptura: text().notNull(),
   versionId: uuid().notNull(),
+  rinde: text().$type<Rinde>().notNull().default('un_producto'),
   fecha: date({ mode: 'string' }).notNull(),
   bodegaDeInsumosId: uuid().notNull(),
   bodegaDeProductoId: uuid().notNull(),

@@ -10,7 +10,7 @@ export const AYUDA_PRODUCCION = {
     para: 'Para decir qué lleva cada cosa que se hace aquí y cuándo se hace.',
     pasos: [
       'Cree primero en sus artículos el producto y cada ingrediente.',
-      'Pulse «Nueva receta» y siga los cuatro pasos.',
+      'Pulse «Nueva receta», diga si sale un producto o varios y siga los cuatro pasos.',
       'Pulse «Poner en uso»: una receta sin publicar no se puede usar.',
     ],
   },
@@ -22,7 +22,7 @@ export const AYUDA_PRODUCCION = {
     para: 'Para anotar lo que preparó: salen los ingredientes de la bodega y entra lo hecho.',
     pasos: [
       'Elija qué preparó.',
-      'Escriba cuántos salieron buenos.',
+      'Escriba cuántos salieron buenos. Si salen varios productos, escriba cuánto usó y cuánto salió de cada uno.',
       'Cambie solo los ingredientes que fueron distintos.',
       'Si algo se echó a perder, pulse «Algo se echó a perder».',
       'Pulse «Guardar lote».',

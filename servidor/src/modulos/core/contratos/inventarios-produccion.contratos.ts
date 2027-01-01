@@ -113,9 +113,16 @@ declare module './mediador.contratos.js' {
           /** Por unidad base, con 6 decimales; cero si nunca ha habido existencia. */
           costoUnitario: string;
           hayExistencia: boolean;
+          /** Lo que pesa `cantidadBase`, en libras con 4 decimales; nulo si la unidad base no es de masa. */
+          masaEnLibras: string | null;
         }>;
       };
     };
+    /**
+     * Si la empresa tiene débito de IVA en esa fecha (sin datos fiscales se asume el régimen general): con eso
+     * Producción le quita el IVA a los precios con que reparte el costo. Solo lee.
+     */
+    'inventarios.regimen_de_iva_en': { datos: { fecha: string }; respuesta: { conDebito: boolean } };
     /**
      * Toma los candados de una operación de Producción en el orden de siempre: primero los ajustes (por id) y después
      * todos los artículos en una sola llamada, hasta el fin de la transacción.

@@ -1,9 +1,15 @@
-import { RecetaInactiva } from './errores.js';
+import { RecetaDeVariosProductos, RecetaInactiva } from './errores.js';
+import type { ProductoDeVersion } from './productos.js';
 
 export type SeHace = 'por_lote' | 'al_vender';
 
+/** Un solo producto, o varios que salen a la vez de lo mismo (una res en cortes). */
+export type Rinde = 'un_producto' | 'varios';
+
 export interface DatosDeReceta {
-  articuloId: string;
+  /** Nulo cuando da varios productos: cada uno va en la versión. */
+  articuloId: string | null;
+  rinde: Rinde;
   nombre: string;
   seHace: SeHace;
 }
@@ -30,6 +36,8 @@ export interface Renglon {
   veces: number;
   seEligeAlVender: boolean;
   sePuedeQuitar: boolean;
+  /** La materia prima de una receta de varios productos: de ella es la tanda. */
+  esBase: boolean;
   articulos: ArticuloDeRenglon[];
 }
 
@@ -40,7 +48,11 @@ export interface DatosDeVersion {
   gastosIndirectos: string;
   diasDeVida: number | null;
   preparacion: string | null;
+  /** Con varios productos: % aprovechado, o cuánta materia prima lleva una unidad del primer principal. */
+  rendimientoNormal: string | null;
   renglones: Renglon[];
+  /** Vacío con un solo producto. */
+  productos: ProductoDeVersion[];
 }
 
 export type EstadoDeVersion = 'borrador' | 'publicada';
@@ -52,6 +64,19 @@ export interface Version extends DatosDeVersion {
   estado: EstadoDeVersion;
   vigenteDesde: string | null;
 }
+
+/**
+ * El artículo de una receta de un solo producto (lo es toda la que se hace al vender).
+ * @throws RecetaDeVariosProductos con una de varios.
+ */
+export function articuloDe({ articuloId }: Pick<Receta, 'articuloId'>): string {
+  if (articuloId === null) throw new RecetaDeVariosProductos();
+  return articuloId;
+}
+
+/** Lo que produce: el artículo de la receta, o los de la versión cuando da varios. */
+export const articulosProducidos = ({ articuloId }: Receta, { productos }: DatosDeVersion): string[] =>
+  articuloId === null ? productos.map((producto) => producto.articuloId) : [articuloId];
 
 export function exigirActiva({ activa }: Receta): void {
   if (!activa) throw new RecetaInactiva();

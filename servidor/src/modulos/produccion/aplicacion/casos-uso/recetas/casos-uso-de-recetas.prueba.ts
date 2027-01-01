@@ -17,6 +17,7 @@ const solicitud = (cambios: Partial<SolicitudDeReceta> = {}): SolicitudDeReceta 
   articuloId: 'mermelada',
   nombre: 'Mermelada',
   seHace: 'por_lote',
+  rinde: 'un_producto',
   version: {
     rendimiento: '100',
     unidadId: 'frasco',
@@ -24,12 +25,15 @@ const solicitud = (cambios: Partial<SolicitudDeReceta> = {}): SolicitudDeReceta 
     gastosIndirectos: '60.00',
     diasDeVida: 180,
     preparacion: null,
+    rendimientoNormal: null,
+    productos: [],
     renglones: [
       {
         nombre: 'Fresa',
         veces: 1,
         seEligeAlVender: false,
         sePuedeQuitar: false,
+        esBase: false,
         articulos: [{ articuloId: 'fresa', cantidad: '60', unidadId: 'lb', mermaPorcentaje: '20', principal: true }],
       },
     ],
@@ -88,7 +92,7 @@ describe('crear y publicar una receta', () => {
     doble.inventario.medir = async (_o, renglones) =>
       renglones.map(({ articuloId }) => ({
         ...{ articuloId, unidadBaseId: 'base', manejaLotes: false, manejaVencimiento: false, hayExistencia: false },
-        ...{ cantidadBase: '0.0000', costoUnitario: '0' },
+        ...{ cantidadBase: '0.0000', costoUnitario: '0', masaEnLibras: null },
       }));
 
     await expect(crear({ version: diminuta })).rejects.toMatchObject({ codigo: 'ingrediente_muy_pequeno' });
