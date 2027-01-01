@@ -22,12 +22,19 @@ export interface ResultadoDeIva {
 export const AVISO_SIN_DATOS_FISCALES =
   'La empresa no tiene datos fiscales: se asumió el régimen general del IVA para calcular si requiere factura.';
 
-/** Sale al registrar en toda causa exceptuada y en cualquier régimen: el soporte también importa para el ISR (T-7). */
-export const AVISO_DE_SOPORTE_SIN_DEBITO =
+/** Con débito fiscal (o sin datos fiscales) se dice qué documento pide la ley según lo que pasó. */
+const DOCUMENTOS_DEL_SOPORTE =
   'Para quedar «con soporte», un faltante por vencimiento, caso fortuito o fuerza mayor, robo o hurto lleva el número y el archivo de su documento antes de aprobarse: en un vencimiento, el acta de un auditor de la SAT o un acta notarial; en un caso fortuito o de fuerza mayor, el acta notarial; en un robo o hurto, la certificación de la denuncia ratificada y, si estaba asegurado, la liquidación de la aseguradora. Únalos en un solo PDF.';
 
-/** El mismo aviso con débito fiscal o sin datos fiscales, donde además queda la marca. */
-export const AVISO_DE_SOPORTE_ANTES_DE_APROBAR = `${AVISO_DE_SOPORTE_SIN_DEBITO} Si falta uno, quedará marcado «Requiere factura».`;
+/**
+ * Sin débito fiscal no hay factura que evitar: basta decir que la pérdida lleva su documento (T-7: el soporte también
+ * importa para el ISR), sin el detalle de actas y certificaciones.
+ */
+export const AVISO_DE_SOPORTE_SIN_DEBITO =
+  'Para quedar «con soporte», esta pérdida lleva el número y el archivo (un solo PDF) del acta o la denuncia que la respalda, antes de aprobarse. Su contador le dice cuál sirve.';
+
+/** El aviso con débito fiscal o sin datos fiscales, donde además queda la marca. */
+export const AVISO_DE_SOPORTE_ANTES_DE_APROBAR = `${DOCUMENTOS_DEL_SOPORTE} Si falta uno, quedará marcado «Requiere factura».`;
 
 /** Sale al aprobar un faltante exceptuado sin soporte: completarlo después ya no quita la marca. */
 export const AVISO_APROBADO_SIN_SOPORTE =

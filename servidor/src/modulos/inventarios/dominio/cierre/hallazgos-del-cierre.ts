@@ -35,6 +35,8 @@ export interface DatosParaHallazgos {
   conteosEnCurso: number;
   /** Solo en diciembre: no hay ningún inventario físico cerrado con fecha de ese año (art. 42 num. 3). */
   sinConteoDelAno: boolean;
+  /** El régimen de ISR vigente en el mes; `null` si no aplica o no hay datos fiscales. */
+  regimenIsr: string | null;
   /** Traslados que salieron y no se habían recibido al final del mes. */
   trasladosEnTransito: number;
   /** Lotes con existencia al final del mes cuyo vencimiento ya había pasado. */
@@ -129,16 +131,19 @@ function avisosPendientes(datos: DatosParaHallazgos): Hallazgo[] {
   ];
 }
 
+/** La ley solo pide el inventario de fin de año a quien tributa sobre utilidades; a los demás solo les conviene. */
+const mensajeSinConteo = (regimenIsr: string | null): string =>
+  'No hay ningún inventario físico cerrado este año: ' +
+  (regimenIsr === 'utilidades'
+    ? 'levante el inventario al 31 de diciembre (art. 42 num. 3 de la Ley del ISR).'
+    : 'conviene contar las bodegas al 31 de diciembre para saber lo que de verdad hay.');
+
 function avisos(datos: DatosParaHallazgos): Hallazgo[] {
   const { trasladosEnTransito: traslados, lotesVencidos: lotes, sinConteoDelAno } = datos;
   return [
     ...avisosPendientes(datos),
     ...avisoDeFacturas(datos.faltantesPorFacturar),
-    ...aviso(
-      'sin_conteo_en_el_ano',
-      sinConteoDelAno ? 1 : 0,
-      'No hay ningún inventario físico cerrado este año: levante el inventario al 31 de diciembre (art. 42 num. 3 de la Ley del ISR).',
-    ),
+    ...aviso('sin_conteo_en_el_ano', sinConteoDelAno ? 1 : 0, mensajeSinConteo(datos.regimenIsr)),
     ...aviso(
       'traslados_en_transito',
       traslados,
