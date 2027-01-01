@@ -342,6 +342,34 @@ Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el
 
 **Regla que sigue:** un hallazgo entra en «antes» solo si, en el uso normal de esta finca, impide trabajar, da cifras malas, pierde datos, incumple la ley o abre un hueco de seguridad.
 
+## QA-21 de la finca: hallazgos del primer recorrido (2027-01-01)
+
+Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisión son: 1 a 12, los hallazgos de QA-21a en orden; 13 a 23, los de QA-21b.
+
+> **Respuesta del representante del usuario (2027-01-01): hallazgos del recorrido de la primera finca.** _El dueño puede revisarla y cambiarla._
+> 1. **Antes del 1 de febrero:** conceptos de Bancos creados sin abrir su pantalla; remanente del IVA sin dato, y nunca cero, si el mes anterior no se ha declarado; aviso al registrar una venta con factura de un mes cerrado; categoría de bodega sin tipo propuesto; «Recibirla en la bodega» también en el recibo sin FEL; proponer «Vaca» al primer parto aunque falte la fecha de nacimiento; aviso y datos a la vista al ligar la factura de una venta de ganado; y «Registrar su factura» en la hoja, en lugar de anular.
+> 2. Oficina suma `cuentas-por-cobrar.regularizaciones.crear` (107 permisos; 114 con animales), si `seguridad` lo confirma.
+> 3. En un solo paso de textos: año o mes cerrado solo si de verdad lo está, aviso de contraseña, libros anteriores, lista de animales vacía, muerte sin respaldo, «Terceros» y «Elija» en contabilidad completa.
+> 4. **Antes del primer cierre:** ocultar lo de Planilla sin trabajadores y no contar el saldo inicial de bodega como hecho pendiente. **Primer mes:** tipos de recibo, códigos propuestos, notas del contrato y, si compra seguido con efectivo, «Pagar de contado».
+> 5. Los cuatro puntos de «Compras ya pagadas» van antes de encenderla a un cliente real; la finca usa Cuentas por pagar. Oficina podrá aclarar; corregir y quitar pagos, solo la dueña.
+> 6. No cambia: los 30 días del aviso de contraseña, no eliminar una compra que tuvo pago, avisar sin bloquear y la autorización de la dueña al pagar.
+> 7. Lo de ley y partidas (1, 2, 4, 5, 7, 9, 10, 12/20, 15, 16, 18 y 22) lo confirma `contador-guatemala`. Nada se escala al dueño.
+
+| Paso | Estado | Decisiones | Pendiente |
+|---|---|---|---|
+| QA-21-C | Hecho (2027-01-01) | **13:** los conceptos de Bancos se crean al preguntar por las llaves de enlace. **2:** nunca se supone cero: el mes anterior sin declarar se avisa, con lo anotado a favor, y el primer mes también pregunta. **1:** no se impide; se confirma antes de registrar (Libro de ventas, «Venta con factura» y «Registrar su factura») y el documento guarda dónde quedó la partida (`libro-de-ventas` 0016), que la ficha del libro dice siempre. **4:** la categoría no propone tipo. **3:** el recibo se recibe en bodega. **17:** el parto basta para proponer la categoría. **18:** se compara el total del documento, con IVA, contra el precio de la venta; se confirma y la ficha dice cuál es. **5:** Oficina suma `cuentas-por-cobrar.regularizaciones.crear` en la guía (107 y 114 permisos). **12 y 20:** con el mes cerrado se nombra el mes en lugar del año. **6, 8, 19, 22, 23 y 10 (parte):** textos; la muerte sin respaldo da un solo aviso, sin citar la ley (va en el reporte del contador) | Ver abajo |
+
+**Pendiente de QA-21-C**
+
+- `contador-guatemala` confirma: 2 (textos del remanente), 4 («Suministros» o «Materia prima» para abono, semilla y medicina), 18 (si el monto se compara con IVA) y 22 (qué papel vale). El 5 y el 1 se programaron con lo ya resuelto en los diseños (CT-P4 = A y D1-i).
+- **12 y 20, sin hacer del todo:** cuando nada está cerrado sigue saliendo «un año que puede estar cerrado». Quitarlo contradice lo que el contador pidió en `validacion-h7-h11-retenciones.md` y en `diseno-datos-libro-de-compras.md` §4.2; y Contabilidad no dice si el año está cerrado, así que no hay texto «El año 2026 ya está cerrado». Lo decide el contador.
+- `seguridad` confirma: 5 (qué más abre `regularizaciones.crear`; por código, solo registrar la factura de una venta y leer sus tipos) y 6 (el texto nuevo del aviso ya no dice que, si no se le pidió contraseña nueva, alguien entró).
+- `experto-ganadero` valida la propuesta de «Vaca» y de «Cerda» al primer parto (17).
+- La nota de mes cerrado está en la ficha del documento del Libro de ventas, no en la ficha de la venta de Ventas y cobros. Una factura escrita a mano al ligarla (18) no se confirma antes: solo avisa la ficha.
+- El rol Oficina de la demo no cambió (su finca es pequeño contribuyente y no sigue la lista de la guía).
+- Para «después», como decidió el representante: 7, 9, el resto de 10, 11, 12 («Hechos sin partida») y 14, 15, 16 y 21 (antes de encender «Compras ya pagadas» a un cliente real).
+- Los cambios de pantalla no se vieron en un navegador.
+
 ## Diez preguntas para el papá
 
 1. **¿Me presta su constancia del RTU, la hoja de la SAT? ¿La finca está a nombre suyo o de una sociedad?**

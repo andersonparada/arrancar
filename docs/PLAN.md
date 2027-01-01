@@ -9510,3 +9510,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   «Completar» sin doble envío, enlaces de Bancos, devoluciones, celular y guía) y de la factura del día; la lista vacía de
   notas y transferencias de Bancos dice las fechas del filtro, y los «1 …s». Sin migraciones ni permisos nuevos. Detalle y
   pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
+- **2027-01-01 · QA-21-C (hallazgos del recorrido de la primera finca).** El IVA ya no supone cero el remanente de un mes
+  sin declarar; vender o comprar con la fecha de un mes cerrado en Contabilidad lo dice y la ficha de la venta guarda dónde
+  quedó la partida (`libro-de-ventas` 0016); conceptos de Bancos sin abrir pantallas, recibo que se recibe en bodega,
+  categoría sin tipo propuesto, «Vaca» al primer parto, factura ligada que no coincide, Oficina con «Registrar su factura»
+  y los textos. Recorridos en `docs/modulos/planes-2026-12-28/QA-21.md`; decisiones y pendientes (contador, seguridad,
+  experto ganadero) en `docs/modulos/lista-primer-cliente-finca.md`.
