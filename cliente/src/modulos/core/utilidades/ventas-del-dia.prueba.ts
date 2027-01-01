@@ -5,12 +5,19 @@ import {
   avisosDeLasQueNoVan,
   buscarEnElDia,
   establecimientoPropuesto,
+  ventasQueYaSonOpcion,
   establecimientosDe,
   faltaDeLoMarcado,
   respuestaDelDia,
   sumaDe,
   textoDeDiferencia,
+  juntarLoDelDia,
+  marcadasDelEstablecimiento,
+  textoDeLaOpcionDelDia,
   textoDeListo,
+  textoDelDiaPropuesto,
+  textoDeMarcadas,
+  textoDeVentaAparte,
   textoDeLaPreguntaDelDia,
   type LoDelDia,
   type LoMarcado,
@@ -62,10 +69,26 @@ describe('las ventas por establecimiento', () => {
     expect(plano(textoDeLaPreguntaDelDia(grupos[0]!, '2027-01-01', 3000))).toContain(
       'Hay 2 ventas pequeñas del 01/01/2027 sin factura, en Caja 1 y Caja 2. Suman Q 30.00, igual que esta factura.',
     );
-    expect(plano(textoDeDiferencia(61200, 60000))).toBe(
+    expect(plano(textoDeDiferencia(61200, 60000, 38))).toBe(
       'Las ventas suman Q 612.00 y la factura es de Q 600.00. Sobran Q 12.00.',
     );
-    expect(plano(textoDeDiferencia(100, 101))).toContain('Faltan Q 0.01.');
+    expect(plano(textoDeDiferencia(100, 101, 2))).toContain('Faltan Q 0.01.');
+  });
+});
+
+describe('las que ya son una opción de la pregunta', () => {
+  const ventas = [
+    venta('a', { localidadId: 'l1' }),
+    venta('b', { localidadId: 'l1' }),
+    venta('c', { localidadId: 'l2' }),
+  ];
+
+  it('la única de un establecimiento no se ofrece otra vez como venta suelta', () => {
+    expect([...ventasQueYaSonOpcion(ventas, 3)]).toEqual(['c']);
+  });
+
+  it('la única del día tampoco, venga o no marcada', () => {
+    expect([...ventasQueYaSonOpcion([venta('a', { marcada: false })], 1)]).toEqual(['a']);
   });
 });
 
@@ -111,5 +134,38 @@ describe('los avisos', () => {
     expect(buscarEnElDia(ventas, '40.00').map(({ ventaId }) => ventaId)).toEqual(['3']);
     expect(buscarEnElDia(ventas, ' ')).toHaveLength(5);
     expect(textoDeListo(38, 'A-123')).toBe('Listo. 38 ventas quedaron con su factura A-123.');
+  });
+});
+
+describe('con una sola venta', () => {
+  const grupo = establecimientosDe([venta('1')])[0]!;
+
+  it('la opción, la pregunta y el pie van en singular', () => {
+    expect(plano(textoDeLaOpcionDelDia(grupo))).toBe('La venta pequeña del día en Caja 1 · Q 20.00');
+    expect(plano(textoDeLaPreguntaDelDia(grupo, '2027-01-01', 2000))).toContain(
+      'Hay 1 venta pequeña del 01/01/2027 sin factura, en Caja 1. Suma Q 20.00, igual que esta factura.',
+    );
+    expect(plano(textoDeLaPreguntaDelDia(grupo, '2027-01-01', 2500))).toContain(
+      'La venta suma Q 20.00 y la factura es de Q 25.00. Faltan Q 5.00.',
+    );
+    expect([textoDeMarcadas(1), textoDeMarcadas(38)]).toEqual(['1 marcada', '38 marcadas']);
+    expect(textoDeVentaAparte(1)).toContain('aparte de esa.');
+  });
+});
+
+describe('otros días', () => {
+  it('dice por qué se propone uno anterior', () => {
+    expect(textoDelDiaPropuesto('2027-01-04', '2027-01-02')).toBe(
+      'El día de la factura (4 de enero) no hay ventas pequeñas sin factura. Estas son del 2 de enero. ' +
+        'Si no son, cambie el día.',
+    );
+  });
+
+  it('suma sus avisos y marca solo el establecimiento escogido', () => {
+    const dia = { noEntran: 1, sinMarcar: 0, deOtraCaja: 2 } as LoDelDia;
+
+    expect(juntarLoDelDia(dia, [dia])).toMatchObject({ noEntran: 2, deOtraCaja: 4 });
+    expect(marcadasDelEstablecimiento(ventas, 'l2')).toEqual(['4']);
+    expect(marcadasDelEstablecimiento(ventas, null)).toEqual(['1', '2', '4', '5']);
   });
 });

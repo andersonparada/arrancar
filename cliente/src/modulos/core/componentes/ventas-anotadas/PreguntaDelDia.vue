@@ -2,21 +2,27 @@
 import { computed, useId } from 'vue';
 import CampoTexto from '../CampoTexto.vue';
 import type { VentasDelDia } from '../../composables/usar-ventas-del-dia';
-import { avisoDeOtrasCajas, montoDe, textoDeLaVenta } from '../../utilidades/ventas-anotadas';
-import { MAXIMO_DE_VENTAS_DEL_DIA, textoDeLaPreguntaDelDia } from '../../utilidades/ventas-del-dia';
+import { avisoDeOtrasCajas, textoDeLaVenta } from '../../utilidades/ventas-anotadas';
+import {
+  MAXIMO_DE_VENTAS_DEL_DIA,
+  textoDeLaOpcionDelDia,
+  textoDeLaPreguntaDelDia,
+} from '../../utilidades/ventas-del-dia';
 import AvisosDelDia from './AvisosDelDia.vue';
+import FalloAlCargarElDia from './FalloAlCargarElDia.vue';
 
 /** «¿Es la factura de las ventas de este día?»: de qué día, de cuáles cajas y cuánto suman. */
 const props = defineProps<{ delDia: VentasDelDia }>();
 const emit = defineEmits<{ opcion: [valor: string] }>();
 // Las mismas referencias del composable: así la plantilla las lee sin tocar la propiedad.
-const { dia, factura, resumen, grupos, grupo, sueltas, eleccion, cargando, fallo, cambiarDia } = props.delDia;
+const { dia, factura, resumen, grupos, grupo, sueltas, eleccion, cargando, fallo, cambiarDia, reintentar } =
+  props.delDia;
 const nombre = useId();
 const demasiadas = computed(() => (resumen.value?.cuantas ?? 0) > MAXIMO_DE_VENTAS_DEL_DIA);
 const opciones = computed(() => [
   ...grupos.value.map((uno) => ({
     valor: `grupo:${uno.clave}`,
-    texto: `Las ${uno.ids.length} ventas pequeñas del día en ${uno.cajas} · ${montoDe(uno.totalCentavos)}`,
+    texto: textoDeLaOpcionDelDia(uno),
   })),
   ...sueltas.value.map((venta) => ({
     valor: `venta:${venta.ventaId}`,
@@ -38,7 +44,7 @@ const pregunta = computed(() =>
       @update:model-value="(valor) => cambiarDia(valor ?? '')"
     />
     <p v-if="cargando" role="status">Cargando las ventas…</p>
-    <p v-else-if="fallo" role="alert" class="text-red-700 dark:text-red-300">{{ fallo }}</p>
+    <FalloAlCargarElDia v-else-if="fallo" :mensaje="fallo" @reintentar="reintentar" />
     <p v-else-if="resumen?.deOtraCaja" role="alert" class="font-medium text-trigo-800 dark:text-trigo-300">
       {{ avisoDeOtrasCajas(resumen.cuantas) }}
     </p>

@@ -625,6 +625,8 @@ Las demás dudas del contador (texto oficial de los arts. 49 y 55, FPEQ a CF des
 |---|---|---|
 | D1-I-A | Servidor (S1 a S4 del diseño) | **Hecho (2027-01-01)**, pendiente de revisión |
 | D1-I-B | Pantallas (P1 a P3) | **Hecho (2027-01-01)**, pendiente de revisión |
+| D1-I-C | Cierre de D1-i y D6 | **Hecho (2027-01-01)**, pendiente de revisión |
+| D3-A | Servidor de D3: reporte, Excel y aviso al cerrar | **Hecho (2027-01-01)**, pendiente de revisión |
 
 ## Decisiones al programar D1-I-A
 
@@ -698,7 +700,7 @@ la del documento y «Registrar su factura».
 ### VCJ-9-D
 
 - Alcance: la revisión fue solo leyendo el código y el diff, sin correr pruebas; que las pruebas fallen sin el cambio lo deduje de la lectura y de lo que anotó el programador en restos/VCJ-9.md.
-- Límite compartido, bandeja (servidor/src/modulos/libro-de-ventas/http/dte-emitidos.rutas.ts): `exigirCupo` mira el contador al entrar y `sumar` corre al final de la tanda. Varias solicitudes a la vez pasan todas con el contador en cero, así que el peor caso sigue siendo unas 2,000 filas por minuto (20 solicitudes de 100) y no «30 más una tanda», como dice restos/VCJ-9.md. No es medio porque hace falta permiso para importar y registrar y cargar un archivo con esos totales, y lo que no acierta queda registrado. Conviene sumar fila por fila o reservar el cupo al entrar, o al menos corregir la frase del documento.
+- Límite compartido, bandeja (servidor/src/modulos/libro-de-ventas/http/dte-emitidos.rutas.ts): `exigirCupo` mira el contador al entrar y `sumar` corre al final de la tanda. Varias solicitudes a la vez pasan todas con el contador en cero, así que el peor caso sigue siendo unas 2,000 filas por minuto (20 solicitudes de 100) y no «30 más una tanda», como dice restos/VCJ-9.md. No es medio porque hace falta permiso para importar y registrar y cargar un archivo con esos totales, pero esto último no vale para el total del día (lo corrigió `seguridad`; arreglado en D1-I-C: el cupo se aparta fila por fila). Conviene sumar fila por fila o reservar el cupo al entrar, o al menos corregir la frase del documento.
 - Límite compartido, bandeja: solo suman las filas con código `factura_de_venta_anotada`. Las que fallan por otra causa (total que no cuadra, venta que no se puede ligar, mes por elegir, error de la cartera) no cuentan; en el formulario sí cuenta todo lo que no se guarda. Cumple lo que decidió el representante, pero no es el mismo criterio.
 - Uso normal de la bandeja: una tanda con 30 o más filas que preguntan deja al usuario en 429 hasta un minuto también para contestarlas, para el formulario y para «Venta con factura», y deja una entrada `limite_superado` en la auditoría. Es la decisión del representante y en la ventana no se pierde lo elegido; conviene decirlo en la guía.
 - servidor/src/pruebas-api/libro-de-ventas-liga-apagados.api.prueba.ts: `expect(lista.cuerpo.ventas ?? []).toEqual([])` no mira el estado, así que pasa también si la ruta responde con error. El «sí» con Ventas y cobros apagado solo exige un 4xx, sin código. Conviene fijar el estado 200 y el código esperado.
@@ -747,3 +749,538 @@ la del documento y «Registrar su factura».
 - Pendiente: No recorrí en el navegador ninguno de los dos cambios.
 - Pendiente: Confirmar el plazo de la búsqueda hacia atrás (dias_para_ligar_sin_cliente, o 366 días sin valor). Con días que nunca se facturan, cada factura de pequeño contribuyente a consumidor final sin ventas ese día hará la pregunta hasta que salgan del plazo.
 - Pendiente: Las bases de prueba con prefijo t_d1ib quedan para que las borre el coordinador.
+
+---
+
+## D1-I-C: respuestas recibidas (2027-01-01)
+
+### Texto de: contador
+
+# Dictamen de `contador-guatemala`: devolución anulada, D3, diferencia de la factura del día y D6 (2027-01-01)
+
+Marcas: **[L]** ley, **[C]** leído en el código, **[O]** opinión mía. No corrí pruebas.
+
+**Veredicto: correcto con ajustes.** Antes de la primera empresa con datos reales:
+
+| Régimen | Obligatorio | No frena |
+|---|---|---|
+| Pequeño contribuyente | Puntos 1 y 3 | |
+| General, si vende sin factura | Punto 2 | Punto 4 (Q0.01), aunque conviene hacerlo junto con el 2 |
+
+---
+
+## 1. Anular una devolución de una venta que ya está en la factura del día
+
+**Regla:** se compara el neto que quedaría con el **monto ligado** de esa venta (`regularizacion_ventas.monto`).
+- **Neto nuevo ≤ monto ligado:** se permite.
+- **Neto nuevo > monto ligado:** se rechaza y se nombra la factura.
+
+Hoy no se revisa [C, `anular-devolucion-de-venta.ts`]. Esta regla corrige mi criterio anterior, que iba por fechas: con fechas falla si todo ocurre el mismo día o si hay dos devoluciones.
+
+| Venta de Q40.00 | Ligado | Neto si se anula | Resultado |
+|---|---|---|---|
+| Devolvió 20 **antes** de la factura | 20.00 | 40.00 | **Rechazar:** quedarían Q20.00 sin factura |
+| Devolvió 20 **después** | 40.00 | 40.00 | **Permitir** |
+| 20 antes y 10 después; anula la de 10 | 20.00 | 20.00 | Permitir |
+| 20 antes y 10 después; anula la de 20 | 20.00 | 30.00 | Rechazar |
+
+**Si se permite:** partida contraria con la fecha de la anulación (Debe Caja o Clientes 20.00 / Haber Ventas 20.00), más costo e inventario. El Libro no cambia.
+
+**Texto del rechazo:** «Esta venta ya está en la factura del día A-123 por Q20.00, sin lo devuelto. Si anula la devolución, Q20.00 quedarían sin factura. Anule primero esa factura, si todavía está en plazo, y haga otra. Si ya no se puede, anote una venta nueva por lo que el cliente se llevó, con su factura.»
+
+- La venta nueva deja el mismo efecto en ingreso, dinero e inventario, y queda a la vista como venta sin factura.
+- Si el turno ya cerró con ese dinero como sobrante, lo resuelve el contador.
+- El 5 % se debe igual sobre los ingresos brutos [L, IVA art. 47].
+- En la liga normal no hace falta la regla: una venta con devolución no se liga y una ligada no se devuelve [C].
+
+---
+
+## 2. D3: IVA pendiente de documentar (2.1.30)
+
+### Corte
+- Una sola fecha, por omisión el **último día del mes** que se revisa.
+- Cuenta lo que tenga **fecha de partida** hasta ese día. No sirve la fecha del documento: con el mes cerrado, la partida pasa al primer día abierto [C].
+- Se puede sacar de nuevo a una fecha pasada.
+
+### Columnas
+Mes de entrega (subtotal), fecha, venta, caja, cliente, total, devuelto, IVA de la venta, rebajas, **IVA pendiente al corte**, estado, y factura con su fecha y su **mes del impuesto**.
+
+### Qué hace con cada venta
+
+| Venta | Al corte |
+|---|---|
+| Sin factura | Todo su IVA |
+| «Con FEL externa» | Igual, con el estado «Falta registrar su factura» |
+| Ligada hasta el corte | 0.00; no sale, salvo que se pida ver todas |
+| Ligada, pero con la partida «Con error» | **Sigue saliendo** con su saldo |
+| Facturada después del corte | Sale con su saldo y dice «Factura A-45 del 10-feb, mes del impuesto enero» |
+| Factura anulada | Vuelve a salir desde la fecha de la reversa |
+| Devuelta en parte | IVA menos el de las devoluciones hechas hasta el corte |
+| Anulada hasta el corte | 0.00; no sale |
+| Anulada o devuelta después | Sale completa en ese corte y baja en el mes de la anulación |
+| Pendiente de certificar, ya ajustada a fin de mes | Sale: también usa 2.1.30 [C, `ventas-por-certificar.ts`] |
+| Servicio al crédito, combo o tarjeta (D5) | Lista aparte, «Sin partida todavía». **No suma** al saldo |
+| Otro régimen o no inscrita | No lleva IVA: no sale |
+
+### Ejemplo, ventas de bienes de enero
+
+| Venta | Qué pasó | Al 31-ene | Al 28-feb |
+|---|---|---|---|
+| V1, Q112.00 | Sin factura | 12.00 | 12.00 |
+| V2, Q112.00 | Devolvió Q33.60 el 20-ene | 8.40 | 8.40 |
+| V3, Q112.00 | Factura ligada el 20-ene | 0.00 | 0.00 |
+| V4, Q56.00 | Anulada el 25-ene | 0.00 | 0.00 |
+| V5, Q112.00 | Factura del 10-feb, mes del impuesto enero | 12.00 | 0.00 |
+| **Total = saldo acreedor de 2.1.30** | | **32.40** | **20.40** |
+
+### Dos cifras que no se deben confundir
+1. **Saldo contable al corte:** Q32.40.
+2. **Falta en el Libro del mes de la entrega:** Q20.40 (V1 y V2). V5 ya está en el Libro de enero; sumarla otra vez pagaría doble.
+
+La segunda cifra se calcula con lo registrado **hoy** y solo descuenta devoluciones y anulaciones del mismo mes de la entrega. Las posteriores se muestran aparte y decide el contador. En bienes, el IVA se debe al entregar si la entrega fue antes de facturar; en servicios sin factura, al cobrar [L, IVA art. 4 num. 1].
+
+### Cómo cuadra con el mayor
+Al pie: «Según ventas Q32.40. Según el mayor Q32.40. Diferencia Q0.00». **Sin tolerancia.**
+
+- El mayor se lee del enlace «IVA pendiente de documentar», no del código 2.1.30, e incluye cuentas enlazadas antes.
+- Si hay diferencia, se listan debajo, con monto, los movimientos de la cuenta que no vienen de una venta: partidas manuales, IVA ya pagado desde la cuenta y apertura. También el número de hechos «Con error».
+- Un saldo **deudor**, total o de una venta, se marca siempre.
+- Con Contabilidad apagada sale sin la línea del mayor.
+- Quien no ve todas las cajas ve sus ventas, pero no el cuadre: no le daría.
+
+### Aviso al cerrar el mes
+Nivel `aviso`, **sin pedir motivo**. Sale si el saldo no es cero o si hay diferencia.
+
+> **Con saldo acreedor:** «IVA pendiente de documentar: 3 ventas entregadas hasta el 31 de enero siguen sin su factura registrada a esa fecha (Q32.40). No es un impuesto aplazado: revise en el reporte cuánto falta en el Libro y considérelo en la declaración del mes de la entrega. Puede cerrar el mes.»
+>
+> **Con saldo deudor:** «IVA pendiente de documentar tiene saldo al revés (Q12.00). Puede ser IVA ya pagado desde esta cuenta o una venta anterior al inicio. Revíselo con su contador. Puede cerrar el mes.»
+>
+> **Con diferencia:** «IVA pendiente de documentar no coincide con las ventas por Q12.00. El reporte muestra de dónde sale. Puede cerrar el mes.»
+
+Los montos van en `soloAlRevisar`. El aviso común de los módulos solo arma «etiqueta: cantidad» [C], así que este debe ser un hallazgo propio de Contabilidad. Así también avisa con Ventas y cobros apagado.
+
+---
+
+## 3. Dónde ve el contador la diferencia de la factura del día
+
+**En el mismo reporte, en otra sección [O].** No se mezclan las filas: 2.1.30 solo existe en el régimen general y la factura del día solo en pequeño contribuyente. Se muestra la sección del régimen que rija en el período; si cambió, las dos.
+
+**Nombre sugerido:** «Ventas pendientes de factura». «Ventas sin factura» ya es otra pantalla [C].
+
+**Sección «Facturas del día con diferencia»**, por mes de las ventas:
+
+| Factura | Días | Factura | Ventas al ligar | Devuelto después | Ventas hoy | Diferencia hoy | Motivo |
+|---|---|---|---|---|---|---|---|
+| A-123 | 5-feb | 692.00 | 692.00 | 20.00 | 672.00 | **+20.00** | Devolución posterior |
+| A-130 | 6-feb | 700.00 | 692.00 | 0.00 | 692.00 | **+8.00** | El escrito al registrar |
+| A-131 | 7-feb | 680.00 | 692.00 | 0.00 | 692.00 | **−12.00** | El escrito al registrar |
+
+- **La diferencia se calcula hoy** (factura menos neto vigente). La guardada al ligar no ve las devoluciones posteriores: en A-123 daría 0.00.
+- Sale toda diferencia distinta de cero, desde Q0.01. Las facturas anuladas no salen.
+
+**Conciliación del mes al pie**, suponiendo además Q50.00 vendidos sin factura:
+
+| | |
+|---|---|
+| Facturado en el Libro | 2,072.00 |
+| Menos facturado de más | −28.00 |
+| Más facturado de menos | +12.00 |
+| Más ventas sin ninguna factura | +50.00 |
+| **Vendido en el mes** | **2,106.00** |
+
+Las ventas sin factura se listan igual que en D3, sin columnas de IVA. El reporte **no calcula el 5 %**: se paga sobre los ingresos brutos, con o sin factura, y lo facturado de más sin nota también se declara mientras no se corrija. Aquí no hace falta aviso al cerrar.
+
+---
+
+## 4. D6: el centavo de las devoluciones parciales
+
+El monto devuelto **ya cierra exacto** por renglón [C, `montoDeLaParte`]. Solo falla el IVA, porque cada devolución lo redondea aparte.
+
+**Regla exacta, por venta, en centavos:**
+
+> IVA que rebaja = **IVA vivo** de la venta − **IVA de lo gravado que queda**
+>
+> - **IVA vivo:** el de la venta menos el ya rebajado por sus devoluciones **vigentes**, tal como se asentó.
+> - **IVA de lo que queda:** el mismo cálculo de la venta (`sinIvaPorLlave`) sobre los renglones netos después de esta devolución.
+> - Si no queda nada gravado, rebaja todo el IVA vivo: **la última se lleva el resto**.
+> - Nunca menor que cero ni mayor que el IVA vivo.
+> - Ventas rebaja = monto devuelto − IVA que rebaja. Con varios conceptos, la misma resta por concepto.
+
+| Venta de Q10.00 (IVA 1.07) | Hoy | Con la regla |
+|---|---|---|
+| Dos de Q5.00 | 0.54 + 0.54 = **1.08** | 0.53 + 0.54 = **1.07** |
+| Q3.33, Q3.33 y Q3.34 | 0.36 + 0.36 + 0.36 = **1.08** | 0.36 + 0.35 + 0.36 = **1.07** |
+
+- **Anular una devolución** devuelve exactamente el IVA que esa devolución asentó, no uno recalculado. La siguiente parte del IVA vivo.
+- **Dato nuevo para `arquitecto-de-datos`:** guardar en cada devolución el IVA que rebajó y mandarlo en su evento. Contabilidad lo usa y no lo recalcula.
+- Las devoluciones ya asentadas no se tocan: la última absorbe su centavo.
+- Solo aplica al régimen general.
+
+---
+
+## 5. Pruebas mínimas
+
+1. Las cuatro filas del punto 1, más una factura y una devolución del mismo día.
+2. El ejemplo de D3 al 31-ene y al 28-feb, igual al mayor, sacado de nuevo en marzo.
+3. Partida manual en 2.1.30, IVA ya pagado (saldo deudor) y factura ligada «Con error».
+4. Cerrar enero con saldo: avisa y no pide motivo.
+5. Devolver Q20.00 después de la factura del día: aparece +20.00. Anular esa devolución: desaparece.
+6. Los dos casos de D6, y anular la primera devolución y volver a devolver: 2.1.30 queda en 0.00.
+
+## 6. Preguntas para el `representante-del-usuario`
+
+| # | Pregunta | Recomiendo |
+|---|---|---|
+| 1 | ¿Un reporte con dos secciones o dos reportes? | Uno, «Ventas pendientes de factura» |
+| 2 | ¿Quién lo ve? | `reportes-de-ventas.ver-control`, que ya existe; el cuadre, solo quien ve todas las cajas |
+| 3 | ¿D6 entra junto con D3? | Sí: es pequeño y evita explicar centavos en el cuadre |
+
+## 7. Fuentes
+
+- Ley del IVA, copia consolidada no oficial: [art. 4](https://abo.gt/ley-impuesto-valor-agregado/articulo/4) y [art. 47](https://abo.gt/ley-impuesto-valor-agregado/articulo/47), consultados hoy en resumen, no en texto literal. Falta cotejarlos con el texto oficial.
+- El cuadre, el aviso, la regla del punto 1 y el redondeo de D6 son **práctica contable y opinión mía**; no cité ley que los fije.
+
+Archivos de base, en `/home/aparada/proyectos/arrancar/.claude/worktrees/union-c/servidor/src/modulos/`:
+- `cuentas-por-cobrar/aplicacion/casos-uso/devoluciones-de-venta/anular-devolucion-de-venta.ts`
+- `cuentas-por-cobrar/dominio/devolucion-de-venta.ts`
+- `cuentas-por-cobrar/dominio/reportes-de-ventas/de-control.ts`
+- `cuentas-por-cobrar/migraciones/0094_d1i_funciones.sql`
+- `contabilidad/dominio/hechos/reglas/ventas-ingresos.ts`, `ventas-devoluciones.ts`, `ventas-ligadas.ts` y `ventas-por-certificar.ts`
+- `contabilidad/aplicacion/casos-uso/cierre/hallazgos-del-mes.ts`
+- `core/compartido/dominio/iva-de-la-factura.ts`
+
+### Texto de: representante
+
+# Respuesta del representante: D1-i, D3 y textos (2027-01-01)
+
+**Nada se escala al dueño.** No hay gasto, no cambia una decisión suya y los especialistas coinciden. Solo leí documentos y código; no corrí pruebas.
+
+## 1. Las seis decisiones de D1-i: confirmadas. Decidida
+
+Corrigen mi alcance anterior («una caja, pagadas, solo si cuadra»), no una decisión del dueño. Principios: seguir al contador, no duplicar ingresos y servir al negocio que fía.
+
+| # | Decisión | Respuesta y condición |
+|---|---|---|
+| 1 | Ventas fiadas | **Sí.** Cada cliente sigue debiendo su venta. El servicio fiado sin cobrar no entra |
+| 2 | Todas las cajas del establecimiento | **Sí.** Quien no ve todas las cajas **no registra, ni con total exacto**. Solo se abre si `seguridad` lo aprueba |
+| 3 | Registrar con diferencia | **Sí**, desde Q0.01, con motivo y auditoría. Bloquear llevaría a duplicar el día |
+| 4 | Devolver una venta ya incluida | **Sí, solo en la factura del día**, con la regla del contador para anular la devolución |
+| 5 | Varios días | **Sí**, del mismo mes y con motivo. De dos meses, no |
+| 6 | Fecha de la partida | **Sí**: la mayor entre la emisión y la anulación de la factura anterior |
+
+**Arreglos en D1-I-C:**
+- **Obligatorio (control):** al sumar otro día, contar también sus ventas en cajas que la persona no ve. Si las hay, no se registra con diferencia, y eso lo rechaza el **servidor**, no solo la pantalla.
+- **Obligatorio:** anular una devolución se compara con el monto incluido en la factura (punto 1 del contador).
+- Al sumar otro día, mostrar sus avisos y marcar solo el establecimiento elegido.
+- Si el día de la factura solo tiene ventas de otro establecimiento, buscar también hacia atrás en el de la factura.
+
+**Texto al rechazar que se anule una devolución:**
+«Esta venta ya está en la factura del día A-123 por Q20.00, sin lo devuelto. Si anula la devolución, Q20.00 quedarían sin factura. Si la factura todavía se puede anular, anúlela y haga otra. Si ya no se puede, anote una venta nueva por lo que el cliente se llevó, con su factura.»
+
+## 2. Hasta dónde se busca hacia atrás. Decidida
+
+Se cuenta **desde la fecha de la factura**, no desde el día en que se registra:
+
+1. **El mismo día:** pregunta siempre que haya ventas pequeñas sin factura.
+2. **Hasta 3 días antes:** si el mismo día no tiene, propone el último día que sí, aunque no cuadre. Cubre la noche y el fin de semana.
+3. **De 4 a 31 días antes:** pregunta solo si un día suma **exactamente** el total de la factura. Propone el más reciente.
+4. **Más atrás:** no pregunta sola.
+
+Si la ventana ya está abierta, «Día de las ventas» se puede cambiar a cualquier día anterior, sin este límite.
+
+Si en los 3 días hay ventas que no cuadran y más atrás hay un día exacto, **se propone el exacto**.
+
+**Configuración:**
+- Variable nueva por empresa: `cuentas-por-cobrar.facturas.dias_para_la_factura_del_dia`, predeterminado **3**, de 0 a 31. Con 0 no se aplica el paso 2.
+- Descripción: «Días antes de la factura en que se buscan ventas pequeñas sin factura, aunque no sumen igual. Con 0, solo el mismo día. Si un día suma igual que la factura, se pregunta hasta 31 días atrás.»
+- Los 31 días del paso 3 son un tope técnico fijo.
+- `dias_para_ligar_sin_cliente` deja de usarse aquí. Queda para la venta suelta y no cambia. Se quita el respaldo de 366 días.
+
+**Por qué:** quien nunca factura sus ventas pequeñas no verá la pregunta por días viejos en cada factura. Una suma exacta casi siempre es la misma venta, y callarla duplicaría el ingreso.
+
+**Pruebas:**
+- factura del lunes por ventas del sábado: pregunta;
+- a 4 días sin cuadrar: no pregunta;
+- a 20 días y exacta: pregunta;
+- a 32 días: no pregunta.
+
+## 3. D3: aprobado con recortes. Decidida
+
+**Un solo reporte, «Ventas pendientes de factura»**, dentro de Reportes de ventas, sin entrada nueva en el menú.
+Descripción: «Lo entregado que todavía no tiene factura, y las facturas del día que no suman igual que sus ventas.»
+
+**Entra:**
+- **Régimen general:** ventas sin factura al corte, lo que falta en el Libro y comparación con Contabilidad, sin tolerancia.
+- **Pequeño contribuyente:** facturas del día con diferencia calculada hoy, ventas sin factura y resumen del mes. No calcula el 5 %.
+- **Aviso al cerrar el mes**, sin pedir motivo y sin bloquear.
+- **D6**, en el mismo paso y en un commit aparte. No toca devoluciones ya hechas. `arquitecto-de-datos` define antes dónde se guarda el IVA rebajado.
+- Excel con la exportación que ya tienen los reportes de ventas.
+
+**Se recorta:**
+- «Ver todas», incluidas las que están en cero.
+- Ajustes o partidas desde el reporte: solo muestra.
+- En el celular, tarjetas con venta, fecha, estado y monto pendiente. Las demás columnas van en computadora y Excel.
+
+**Quién lo ve:**
+- `reportes-de-ventas.ver` y `reportes-de-ventas.ver-control`, los dos. Sin permisos nuevos.
+- La comparación con Contabilidad y el resumen del mes, solo quien ve todas las cajas. A los demás: «Solo ve las ventas de sus cajas. Para compararlas con Contabilidad hay que ver todas.»
+- El aviso de cierre lo ve quien revisa el cierre. El enlace al reporte sale solo si puede abrirlo.
+
+### Palabras de pantalla
+
+| Dónde | Texto |
+|---|---|
+| Fecha de corte | «Ver cómo estaba al» |
+| Primera sección | «Ventas sin factura» |
+| Segunda sección | «Facturas del día que no suman igual» |
+| Columnas | «Entregada», «Venta», «Total», «Devuelto», «IVA sin factura», «Estado», «Factura», «Mes del impuesto» |
+| Estados | «Sin factura» · «Falta registrar su factura» · «Facturada después: A-45 del 10 de febrero» · «Factura anulada» · «Falta certificar» · «Su factura tiene un error en Contabilidad» |
+| Cifra 1 | «IVA de ventas sin factura al 31 de enero: Q32.40» |
+| Cifra 2 | «De eso, falta en el Libro de ventas de enero: Q20.40» |
+| Ayuda de la cifra 2 | «Con lo registrado hasta hoy. Las facturas hechas después ya están en el Libro: no las sume otra vez.» |
+| Lista aparte | «Todavía no están en Contabilidad. No se suman arriba.» |
+| Comparación | «Según las ventas Q32.40. Según Contabilidad Q32.40. Coinciden.» / «No coinciden: Q12.00 de diferencia.» |
+| Debajo, si no coincide | «Movimientos que no vienen de una venta» y «N registros con error en Contabilidad» |
+| Saldo deudor | «Este monto está al revés. Revíselo con su contador.» |
+| Facturas del día | «Factura», «Días», «Monto de la factura», «Ventas al registrarla», «Devuelto después», «Ventas hoy», «Diferencia», «Motivo» |
+| Diferencia | «Facturó Q20.00 de más» / «Facturó Q12.00 de menos» |
+| Motivo por devolución | «Devolución después de la factura» |
+| Resumen del mes | «Facturado» · «Menos lo facturado de más» · «Más lo facturado de menos» · «Más las ventas sin factura» · «Vendido en el mes» |
+| Vacío | «No hay ventas pendientes de factura a esa fecha.» |
+
+No se usan en pantalla: «2.1.30», «acreedor», «deudor», «ligar», «regularizar», «conciliación», «hecho», «asiento» ni «neto». El código y el nombre de la cuenta sí pueden salir en el Excel y en la lista de movimientos, para el contador.
+
+### Aviso al cerrar
+Sustituye los tres textos del contador. Lo que va entre corchetes es el monto: se manda en `soloAlRevisar` y por eso queda al final.
+
+- **Hay ventas sin factura:** «3 ventas entregadas hasta el 31 de enero no tenían su factura registrada a esa fecha. Su IVA no se aplaza: revise en “Ventas pendientes de factura” cuánto falta en el Libro. Puede cerrar el mes.[ IVA de esas ventas: Q32.40.]»
+- **Saldo al revés:** «El IVA de las ventas sin factura está al revés. Puede ser IVA que ya se pagó o una venta anterior al inicio. Revíselo con su contador. Puede cerrar el mes.[ Monto: Q12.00.]»
+- **No coincide:** «El IVA de las ventas sin factura no coincide con Contabilidad. El reporte “Ventas pendientes de factura” muestra de dónde sale. Puede cerrar el mes.[ Diferencia: Q12.00.]»
+
+Con Ventas y cobros apagado no se nombra el reporte. En su lugar: «Revise los movimientos de la cuenta con su contador.» El singular va bien escrito: «1 venta entregada… no tenía…».
+
+### Cuándo es obligatorio
+- **D1-I-C (anular una devolución) y la sección del pequeño contribuyente:** antes de la primera empresa de ese régimen con datos reales.
+- **D3 general:** antes de la primera empresa de régimen general que venda sin factura y use Contabilidad. No frena la finca si empieza sin Contabilidad, como ya se decidió en VCJ-9.
+- **Siguen pendientes antes de la primera tienda:** comparar los arts. 4, 47 y 49 (ley) y 55 (reglamento) con el texto oficial, y confirmar las reglas de la SAT para consumidor final.
+
+## 4. Textos de «Puntos bajos» y pendientes. Decidida
+
+| Dónde | Texto nuevo |
+|---|---|
+| `PreguntaDelDia.vue`, opción | 1: «La venta pequeña del día en Caja 1 · Q20.00». Varias: «Las 38 ventas pequeñas del día en Caja 1 · Q612.00» |
+| `ventas-del-dia.ts`, una sola venta | «Hay 1 venta pequeña del … sin factura, en Caja 1. Suma Q20.00, igual que esta factura.» Si no cuadra: «La venta suma Q20.00 y la factura es de Q25.00. Faltan Q5.00.» |
+| `ElegirVentasDelDia.vue`, pie | «1 marcada» / «38 marcadas» |
+| `core/…/AvisosDelDia.vue`, día propuesto solo | «El día de la factura (4 de enero) no hay ventas pequeñas sin factura. Estas son del 2 de enero. Si no son, cambie el día.» |
+| Mismo archivo, debajo | «La factura del día debe hacerse ese mismo día. Consulte a su contador.» Sin cambio |
+| Falla la carga del día | «No se pudieron cargar las ventas.» y botón «Intentar de nuevo» |
+| «Venta con factura», confirmación, si hay ventas que puedan ser las de la factura | Agregar al final: «Si es una venta que ya estaba anotada, se lo preguntamos antes de guardar y no se repiten la salida de bodega ni el cobro.» |
+| `reglas-de-baja-de-documento.ts`, línea 143 | «Esta factura está unida a ventas ya anotadas. Si anula el registro, esas ventas quedan otra vez sin factura. Si se equivocó de ventas, elija «Error al registrarlo» y vuelva a registrarla.» |
+| Catálogo, «Ventas de control» | Descripción: «Las ventas hechas sin factura: motivo, días que llevan y si ya la tienen.» El título no cambia |
+| Guía, bandeja de la SAT | «Si muchas facturas del archivo preguntan por ventas ya anotadas, puede pedirle que espere un minuto. Lo elegido no se pierde.» |
+
+**Solo documentos:**
+- Corregir en `docs/PLAN.md` y en la fila D1-I-B de `diseno-ventas-y-caja.md` lo de la factura del día siguiente.
+- Nombrar la migración `0095`, también en lo que revisa `seguridad`.
+- Corregir en `VCJ-9.md` la frase «30 más una tanda».
+
+## Texto para pegar en el diseño
+
+> **Respuesta del representante del usuario (2027-01-01), sujeta a revisión del dueño.**
+>
+> 1. **D1-i:** se confirman las seis decisiones del contador: fiadas, todas las cajas del establecimiento, diferencia con motivo, devolver una venta incluida, varios días del mismo mes y fecha de la partida. Quien no ve todas las cajas no registra, ni con total exacto, mientras `seguridad` no lo apruebe. Al sumar otro día cuentan también sus cajas no visibles, y lo valida el servidor.
+> 2. **Anular una devolución** de una venta en la factura del día: se permite si lo que queda no pasa del monto incluido; si pasa, se rechaza y se nombra la factura.
+> 3. **Búsqueda hacia atrás**, desde la fecha de la factura: el mismo día siempre; hasta 3 días antes aunque no cuadre (`cuentas-por-cobrar.facturas.dias_para_la_factura_del_dia`, por empresa, 0 a 31); hasta 31 días solo si suma exacto, y el día exacto tiene prioridad. Más atrás, solo cambiando el día a mano. Ya no usa `dias_para_ligar_sin_cliente`.
+> 4. **D3:** un reporte, «Ventas pendientes de factura», con una sección por régimen, comparación con Contabilidad sin tolerancia y aviso al cerrar que no bloquea ni pide motivo. Permisos `reportes-de-ventas.ver` y `ver-control`; la comparación y el resumen del mes, solo quien ve todas las cajas. Fuera: «ver todas» y hacer partidas desde el reporte.
+> 5. **D6** entra con D3, en un commit aparte y sin tocar devoluciones ya hechas.
+> 6. **Textos** de pantalla fijados en esta respuesta, sin tecnicismos.
+> 7. **Obligatorio:** el punto 2 y la sección de pequeño contribuyente, antes de la primera empresa de ese régimen; D3 general, antes de la primera de régimen general que venda sin factura y use Contabilidad. No frena la finca si empieza sin Contabilidad.
+> 8. Nada se escala al dueño.
+
+### Texto de: seguridad
+
+```json
+{
+    "veredicto": "corregir_antes",
+    "abiertos": [
+      {
+        "gravedad": "media",
+        "archivo": "/home/aparada/proyectos/arrancar/.claude/worktrees/union-c/servidor/src/modulos/libro-de-ventas/http/dte-emitidos.rutas.ts",
+        "descripcion": "El límite de intentos de la bandeja se salta con solicitudes a la vez, y en la factura del día los fallos no dejan factura guardada (CWE-799: https://cwe.mitre.org/data/definitions/799.html).\n\nCAUSA: `limite.exigirCupo` mira el contador al entrar y `limite.sumar` corre cuando ya terminó la tanda. Con 20 solicitudes de 100 filas a la vez, todas pasan con el contador en cero: 2,000 intentos por minuto y no 30. Cada minuto se puede repetir. El único freno es `limitarRegistrosDeDte`.\n\nPOR QUÉ SUBE DE BAJO A MEDIO: la revisión anterior lo dejó en bajo porque «lo que no acierta queda registrado». Con el total del día no es así. Si hay ventas pequeñas marcadas sin factura, `hayQuePreguntar` da verdadero con cualquier total. Toda fila FPEQ a consumidor final responde la pregunta, no guarda factura y sigue pendiente. `resumenDelDia` devuelve `totalCentavos` nulo si falla y el monto si acierta: es un sí o no sin costo.\n\nESCENARIO: empresa pequeño contribuyente. Un usuario con `documentos.importar` y `documentos.crear`, que no ve la caja 2, sube un archivo fabricado con miles de FPEQ a CF de la misma fecha y totales distintos, y manda 20 tandas de 100 a la vez. La respuesta ya le dice cuántas ventas hay en otras cajas (`deOtraCaja`), cada una menor de Q50, y él conoce la suma de las suyas. Con 40 ventas ajenas el total está entre Q0 y Q2,000: si los precios van de Q0.25 en Q0.25 son unos 8,000 valores, cerca de 4 minutos. Obtiene lo vendido en la otra caja, que es justo lo que el representante decidió callar. Solo quedan el archivo importado y, si insiste después, una entrada `limite_superado`. No cruza de empresa ni de cuenta. Lo deduje leyendo el código; no lo ejecuté.\n\nARREGLO: (1) Apartar el cupo por fila y antes de procesarla, no al final. En `RegistrarDteEmitidos`, antes de `registrarUna`, llamar a un puerto que revise y sume el intento en el mismo paso, sin `await` entre las dos cosas; si la fila se guardó, se devuelve ese intento. Sin cupo, la fila no se procesa y responde `demasiados_registros_de_facturas`, y queda pendiente. Así una tanda normal que sí guarda no gasta cupo, y las solicitudes a la vez comparten los 30. (2) No devolver el intento de ninguna fila que no se guardó después de haber buscado ventas, aunque falle por otra causa. (3) Prueba de API: varias solicitudes a la vez con filas que preguntan; en total no más de 30 deben responder `factura_de_venta_anotada`. (4) Corregir en restos/VCJ-9.md la frase «30 intentos más una tanda» y en restos/D1-I.md «lo que no acierta queda registrado»."
+      }
+    ],
+    "bajos": [
+      "Alcance: revisión solo por lectura del diff 57f3c1cf4..HEAD, sin correr pruebas ni consultar la base. No encontré acceso a datos de otra empresa o cuenta, inyección ni escalada de permisos.",
+      "Funciones de 0094 y 0095: APROBADAS. Filtran por `app.empresa_id`, fijan `search_path` terminado en `pg_temp`, las nuevas hacen `revoke` a PUBLIC y `grant` a `arrancar_app`, y están declaradas en ejecucion-de-funciones.ts. `ventas_para_ligar` y `soltar_regularizacion` se reemplazan con la misma firma y por eso conservan sus permisos. Coincide con la guía de PostgreSQL 16: https://www.postgresql.org/docs/16/sql-createfunction.html. La condición `visible` de `ventas_del_dia_sin_factura` es la misma que la política de `ventas`.",
+      "Disparador `exigir_venta_de_su_caja`: APROBADO. Corre con los permisos de quien escribe, así que si no ve la regularización, rechaza. Ya no lo cuida la llave si cambia `regularizaciones.caja_id`, pero `arrancar_app` no puede actualizar esa columna (restricciones-de-ventas-y-cobros.ts). Falta su prueba, ya anotada en D1-I.md.",
+      "`guardar_factura_del_dia` no revisa por su cuenta que quien la llama vea las cajas, ni el límite de ley, ni castigos o servicios sin cobrar: eso lo cuida `PrepararLiga`, con las ventas ya bloqueadas. Hoy no hay otro camino que la llame. Como segunda defensa, conviene que la función rechace ventas que el usuario no ve.",
+      "Ligar por total exacto sin ver la caja, respuesta de seguridad: (a) UNA venta suelta que coincide con la factura: se acepta como está, porque evita duplicar el ingreso y solo muestra número, fecha y total. (b) La FACTURA DEL DÍA: se mantiene el rechazo actual aunque el total sea exacto; que la registre quien ve todas las cajas. Las dos respuestas suponen corregido el límite de la bandeja.",
+      "Ruta «Registrar su factura»: APROBADA. Exige `regularizaciones.crear` y además `ventas.ver`; la venta se lee con RLS, así que una ajena responde 404; el total, el cliente y el establecimiento salen de la venta y no de la solicitud; y pasa por las reglas del Libro (repetido, mes declarado, fecha futura). No sumar al límite de 30 es correcto, porque el total no lo escribe el usuario.",
+      "`regularizaciones.crear` ahora permite escribir una factura en el Libro sin tener `libro-de-ventas.documentos.crear`. Es la decisión del diseño, pero la descripción del permiso debería decir que la anota en el Libro de ventas, para que quien arma los roles lo sepa.",
+      "GET /cuentas-por-cobrar/ventas/:ventaId/tipos-de-factura no usa `ventaId`: responde igual con una venta que no existe o que no se ve. No filtra datos de la venta, solo los tipos del régimen. Conviene comprobar la venta o quitarla de la ruta.",
+      "Bandeja: las filas que fallan después de buscar ventas, por una causa distinta de la pregunta, no suman al contador. Por lectura, una fila con destino a la cartera y la cartera apagada (`CarteraApagada` en recibir-documento.ts) podría fallar sin guardar y sin contar; no lo comprobé. Lo cubre el punto 2 del arreglo de arriba.",
+      "`ventas_por_ligar` (de VCJ-9) busca por el total original o por el neto y siempre devuelve el neto: si alguien acierta el total original de una venta de otra caja, ve que tuvo una devolución y de cuánto, aunque el motivo salga como `otra_caja`. En las ventas que no se ven convendría devolver el total buscado.",
+      "De otra caja también se ven los conteos `deOtraCaja`, y dentro de los totales `cuantas`, `sinMarcar` y `noEntran`. Son cantidades sin monto, de acuerdo con lo decidido; `deOtraCaja` y el límite de Q50 acotan el total y facilitan el tanteo descrito arriba.",
+      "La política `ver_con_la_venta` deja leer el encabezado completo de la factura del día (total, diferencia y motivo, que suman varias cajas) a quien ve una sola de sus ventas. Las lecturas que revisé (`facturaLigadaDe`, `ventasDeLaFactura`, el reporte de ventas) no muestran esos montos. Si se agrega una ficha o un reporte de regularizaciones, hay que callarlos.",
+      "Carga: si el día de la factura no tiene ventas pequeñas, `diasPorFacturar` llama a la función una vez por cada día del plazo (hasta 366 sin valor). Una tanda de 100 filas serían unas 36,600 llamadas, y hay 20 tandas por minuto. No lo medí. Conviene una sola consulta por rango de fechas, o guardar el resultado por día dentro de la tanda.",
+      "El contador vive en la memoria del proceso: se pierde al reiniciar y no se comparte si un día hay más de un proceso de la app. Con la instalación actual de un solo proceso es aceptable."
+    ]
+  }
+```
+
+## Decisiones al programar D1-I-C
+
+- **Cupo de la bandeja:** se aparta fila por fila justo antes de registrar, sin `await` entre mirar y sumar, y se devuelve
+  solo si la fila se guardó. Sin cupo la fila no se procesa y queda pendiente. No cuentan las filas que las validaciones
+  de la bandeja rechazan antes de intentar registrar (no buscan ventas).
+- **Búsqueda hacia atrás:** una sola consulta para los 31 días. El día exacto puede ser el total del día o el de un
+  establecimiento. Variable `cuentas-por-cobrar.facturas.dias_para_la_factura_del_dia`.
+- **Cajas que no se ven:** con diferencia lo rechaza el servidor mirando del primer día ligado a la fecha de la factura
+  (si facturó de más) o al último día ligado (si facturó de menos), del mismo establecimiento.
+- **Anular una devolución:** se compara el neto que quedaría con `regularizacion_ventas.monto`, antes de pedir la
+  autorización de la segunda persona.
+- **D6:** el IVA rebajado se guarda por línea en `lineas_de_devolucion.iva_rebajado` (migración `0096` de Ventas y cobros),
+  solo en ventas sin factura de empresa inscrita del régimen general; viaja en el evento y Contabilidad lo usa sin
+  recalcular. Las devoluciones anteriores quedan sin el dato y para el reparto se calculan con la misma fórmula de antes.
+  El representante pedía que `arquitecto-de-datos` definiera antes el dónde: lo decidió quien programó.
+- **Guía de la bandeja:** no hay guía impresa; la frase quedó en la ventana «Falta contestar».
+
+## Pendientes de D1-I-C
+
+- Revisión. `seguridad`: el cupo por fila, la regla de las cajas no visibles y que la suma exacta ahora se busque 31 días
+  atrás (amplía el tanteo de un total, dentro de los 30 intentos por minuto).
+- Puntos bajos de `seguridad` sin tocar: `tipos-de-factura` no usa `ventaId`; `guardar_factura_del_dia` no comprueba por
+  su cuenta que se vean las ventas; `ventas_por_ligar` devuelve el neto de ventas de cajas no visibles; la política
+  `ver_con_la_venta` deja leer el encabezado de la factura del día; el contador de intentos vive en memoria.
+- D3 (reporte «Ventas pendientes de factura» y aviso al cerrar): no entró en este paso. D6 sí.
+- Antes de la primera tienda: cotejar los arts. 4, 47 y 49 de la ley y 55 del reglamento con el texto oficial.
+- No se recorrió en el navegador.
+
+## Decisiones al programar D3-A
+
+Nada escala.
+
+1. **El reporte** es `cuentas-por-cobrar/reportes/ventas-pendientes-de-factura` (con `/exportar`). Permisos
+   `reportes-de-ventas.ver` y `ver-control`; el Excel, además, `exportar`. Una sola fecha (`hasta`, hoy si no se manda).
+2. **Manda la fecha de la partida.** Contabilidad responde `contabilidad.ventas_sin_factura` con los movimientos de las
+   cuentas del IVA pendiente (la enlazada y las que lo tuvieron) y lo que quedó con error. Sin partida, o con
+   Contabilidad apagada, cuenta la fecha del documento.
+3. **«Todavía no están en Contabilidad»** sale de los hechos «sin regla» de Contabilidad (combo, tarjeta, servicio al
+   crédito): Ventas no repite esas reglas. Con Contabilidad apagada no hay lista aparte y todo suma.
+4. **Quien no ve todas las cajas** no recibe la comparación, ni las facturas del día, ni el resumen: la factura del día
+   suma varias cajas.
+5. **Con el Libro de ventas apagado** no salen «falta en el Libro», las facturas del día ni el resumen.
+6. **Aviso al cerrar:** códigos `ventas_sin_factura_al_cierre`, `iva_sin_factura_al_reves` e
+   `iva_sin_factura_no_coincide`. Solo si hay cuenta de «IVA pendiente de documentar». Con Ventas y cobros apagado, o si
+   quien cierra no ve todas las cajas, no cuenta ventas: avisa «Hay IVA de ventas sin factura al …» (texto propio, que el
+   representante puede cambiar).
+7. **«Facturado» del resumen:** los documentos del mes que no juntan ventas anotadas, más lo que las facturas ligadas
+   cubren de las ventas del mes (la del día puede emitirse el mes siguiente). Las notas de crédito y de abono restan.
+8. **D6** ya venía hecho en D1-I-C; D3 no lo tocó.
+
+## Pendientes de D3-A
+
+- **Pantalla (D3-B):** el catálogo de reportes del cliente es fijo, así que el reporte todavía no aparece en el menú.
+  Falta su entrada (descripción del representante), «Ver cómo estaba al» con el último día del mes por omisión, las
+  tarjetas del celular y el enlace desde el aviso de cierre.
+- El reporte y el aviso leen todas las ventas sin factura desde el inicio; con muchos años convendrá acotar la consulta.
+- `seguridad`: que `ver-control` con todas las cajas muestra las glosas de los movimientos manuales de esa cuenta.
+- Siguen sin cotejar los arts. 4 y 47 con el texto oficial.
+
+## Decisiones al programar D3-B
+
+Nada escala.
+
+1. **La fecha** empieza en el último día del mes en curso; el enlace del cierre manda la del mes revisado (`?hasta=`).
+2. **En el celular** las listas de ventas muestran venta, fecha, estado y monto; las facturas del día, el resumen por mes
+   y el resumen del mes van completos.
+3. **Enlace del cierre:** solo en los avisos que nombran el reporte (sin factura y no coincide), con los dos permisos y
+   Ventas y cobros encendido. El cierre del ejercicio no lo muestra.
+4. **Factura del día:** la única venta de un establecimiento ya no se ofrece además como «Solo la venta…». Salía dos
+   veces la misma venta, con dos botones «Elegir las ventas» y «Elegir otras ventas».
+5. **Sin permisos, migraciones ni cambios del servidor.**
+
+Recorrido a 390 px en oscuro (puertos 3196 y 5196): la ventana de la factura del día con dos establecimientos y una caja
+que la persona no ve (pregunta, elegir, con y sin diferencia, y registrar), el reporte del pequeño contribuyente y del
+régimen general, con cajas que no se ven y vacío, el aviso del cierre con su enlace (con la fecha del navegador
+adelantada a febrero) y el reporte en claro y a 1,280 px. Ninguna pantalla se desborda.
+
+## Pendientes de D3-B
+
+- Revisión.
+- A quien no ve todas las cajas, un pequeño contribuyente no recibe la frase «Solo ve las ventas de sus cajas…»: el
+  servidor la manda solo con la sección del régimen general. Ve la marca PARCIAL.
+- Quien tiene `libro-de-ventas.documentos.crear` sin ver conceptos de ingreso ni clientes no puede llenar el formulario
+  del Libro: conviene que soporte lo tenga presente al armar roles (anterior a este paso).
+- El recorrido del cierre no usó el reloj del servidor: la revisión del mes se pidió sobre un mes sin terminar.
+
+## Cierre D1-I-C y D3: puntos bajos de las revisiones finales (2027-01-01)
+
+### D1-I-C (revisión final)
+
+- Alcance: revisé leyendo el diff union-c...HEAD (servidor y documentos) y el código que lo rodea; no corrí pruebas. Del cliente vi solo una parte del diff y no lo recorrí en el navegador. Que las pruebas fallen sin el arreglo lo deduje de la lectura.
+- CERRADO, límite de la bandeja (CWE-799: https://cwe.mitre.org/data/definitions/799.html). `apartar` (core/compartido/composicion/limite-de-registros-de-facturas.ts) mira el contador y suma el intento sin `await` entre las dos cosas cuando hay cupo. `ConfirmadorDeFila.confirmar` lo llama antes de `registrar.ejecutar`, que es donde se buscan las ventas anotadas, y solo lo devuelve si la fila se guardó. Cualquier fallo posterior, por la causa que sea, deja el intento contado. Las filas rechazadas antes de apartar no buscan ventas. El cuerpo de la solicitud no puede quitar el límite, porque el esquema Zod descarta los campos que no conoce.
+- CERRADO, pruebas del límite. libro-de-ventas-liga-cupo.api.prueba.ts manda 5 tandas de 10 a la vez y exige 30 preguntas y 20 rechazos; con el código anterior habrían sido 50 preguntas. También hay una prueba unitaria de `apartar` en paralelo. Se corrigieron las frases de VCJ-9.md y D1-I.md.
+- CERRADO, anulación de la devolución de un combo. `netoDeLaVenta` (cuentas-por-cobrar/dominio/factura-del-dia.ts) suma solo las líneas con `lineaDeComboId === null`, que son las que llevan el total y lo devuelto. Hay prueba unitaria y dos de API. Sin el arreglo, la devuelta después de la factura sería rechazada en vez de responder 200, y la devuelta antes diría Q60.00 en lugar de Q20.00.
+- Búsqueda 31 días atrás: cada intento compara ahora el total con 31 días y con cada establecimiento, así que rinde más a quien quiera adivinar lo vendido en otra caja. Sigue dentro de los 30 intentos por minuto por usuario, pero con paciencia (horas) se puede hacer. Conviene sumar más adelante un tope por hora o por día para los intentos sin guardar.
+- servidor/src/modulos/cuentas-por-cobrar/aplicacion/casos-uso/ligas/preparar-liga.ts: `deOtraCaja` revisa como máximo 62 días desde la primera venta. Si la factura se hace después de ese plazo, las ventas ocultas más recientes no cuentan y se puede registrar de más con motivo. El caso es raro y queda auditado.
+- Mismo archivo: `deOtraCaja` compara el establecimiento por igualdad exacta. Si las ventas ligadas son de cajas sin establecimiento, no cuentan las ocultas de un establecimiento, ni al revés; la pregunta del día sí las junta. Conviene usar el mismo criterio que `ventasDeLaFacturaDe`.
+- servidor/src/modulos/cuentas-por-cobrar/aplicacion/casos-uso/devoluciones-de-venta/anular-devolucion-de-venta.ts: para sumar el neto se llama a `lineasVendidas`, que también lee el kardex. Si quien anula no ve la bodega de alguna línea, puede recibir «No se sabe cuál salida del kardex…», que no explica el problema. Bastaría leer el total de la venta y sus devoluciones vigentes.
+- IVA rebajado (D6) en ventas con combo: el cálculo incluye la línea del combo y también sus componentes. Hoy no afecta la contabilidad, porque Contabilidad todavía no registra ventas ni devoluciones con combo. Antes de activar esa regla (D5) hay que definir qué líneas cuentan y agregar la prueba.
+- Siguen pendientes los puntos bajos ya anotados en D1-I.md: `tipos-de-factura` no usa `ventaId`, `guardar_factura_del_dia` no comprueba por su cuenta que se vean las ventas, `ventas_por_ligar` devuelve el neto de ventas de cajas no visibles, `ver_con_la_venta` deja leer el encabezado completo, y el contador de intentos vive en la memoria del proceso.
+- Hallazgo del combo: RESUELTO en su causa. `netoDeLaVenta` (servidor/src/modulos/cuentas-por-cobrar/dominio/factura-del-dia.ts) suma solo las líneas con `lineaDeComboId === null`, y `anular-devolucion-de-venta.ts` la usa. Da lo mismo que `regularizacion_ventas.monto` (total menos devoluciones vigentes). Las pruebas fallarían sin el arreglo. En la de API, la devuelta después daría 80 contra 40 y rechazaría en vez de responder 200; la devuelta antes diría que faltan Q60.00 y no Q20.00. La unitaria daría 4000 y no 2000. Todo lo revisé leyendo el código; no corrí pruebas.
+- Anular la devolución, sin objeciones: la venta se bloquea antes de leer lo ligado y lo devuelto, con el mismo candado que toma `ventas_para_ligar`. El rechazo ocurre antes de pedir la segunda persona y de mover dinero o kardex. La auditoría, el evento y los permisos no cambian.
+- El centavo de las devoluciones (D6), sin objeciones: la columna nueva admite nulo y no reescribe filas. Los eventos viejos sin `ivaCentavos` se siguen calculando como antes, y anular reversa la partida original sin recalcular. Lo devuelto antes de anotar el IVA se toma como se asentó. Las ventas con combo siguen sin partida automática, así que su IVA guardado no llega a Contabilidad.
+- servidor/src/modulos/cuentas-por-cobrar/aplicacion/casos-uso/ligas/preparar-liga.ts, `deOtraCaja`: compara `localidadId` exacto. Una venta en una caja que no se ve y sin establecimiento no cuenta si las ligadas sí tienen establecimiento, aunque `resumenDelDia` y `ventasDeLaFacturaDe` sí la cuentan. En ese caso el servidor dejaría registrar con diferencia y solo lo frenaría la pantalla. Conviene aceptar también `localidadId === null`.
+- servidor/src/modulos/cuentas-por-cobrar/aplicacion/casos-uso/ligas/preparar-liga.ts: `DIAS_QUE_SE_REVISAN = 62` corta la revisión de cajas que no se ven. Si la factura es de más de 62 días después de la primera venta, los últimos días no se miran y no se avisa.
+- servidor/src/modulos/cuentas-por-cobrar/aplicacion/puertos/puertos-de-ventas.ts: el comentario de `montoEnFacturaDelDia` todavía dice «Si la cubre la factura del día…»; ahora devuelve el monto en centavos o nulo.
+- servidor/src/modulos/libro-de-ventas/aplicacion/casos-uso/bandeja/confirmador-de-fila.ts: el cupo se gasta también cuando la fila falla al registrar por otra causa (mes cerrado, documento repetido). Una tanda con 30 errores de esos bloquea un minuto al usuario, también en el formulario. Es aceptable, pero el texto de «Falta contestar» solo habla de las preguntas.
+- servidor/src/modulos/cuentas-por-cobrar/dominio/iva-de-la-devolucion.prueba.ts: la prueba de dos conceptos comprueba la suma total (214), pero no que cada concepto cierre en cero, como dice su nombre. Tampoco hay prueba de una devolución con combo en el régimen general.
+- Queda anotado en D1-I.md que no se recorrió en el navegador y que falta que `seguridad` revise el cupo por fila, la regla de las cajas que no se ven y la suma exacta a 31 días.
+- Pendiente: Revisión. seguridad: el cupo por fila, la regla de las cajas no visibles y que la suma exacta ahora se busque 31 días atrás (amplía el tanteo de un total, dentro de los 30 intentos por minuto).
+- Pendiente: Puntos bajos de seguridad sin tocar: tipos-de-factura no usa ventaId; guardar_factura_del_dia no comprueba por su cuenta que se vean las ventas; ventas_por_ligar devuelve el neto de ventas de cajas no visibles; la política ver_con_la_venta deja leer el encabezado de la factura del día; el contador de intentos vive en memoria.
+- Pendiente: arquitecto-de-datos: confirmar la columna iva_rebajado y la migración 0096.
+- Pendiente: D3 (reporte «Ventas pendientes de factura» y aviso al cerrar) no entra en este paso.
+- Pendiente: Antes de la primera tienda: cotejar los arts. 4, 47 y 49 de la ley del IVA y el 55 del reglamento con el texto oficial, y confirmar las reglas de la SAT para consumidor final.
+- Pendiente: No se recorrió en el navegador.
+- Pendiente: El coordinador: correr la suite completa al integrar y borrar las bases con prefijo t_d1ic; si otra rama trae una migración 0096 en cuentas-por-cobrar, renumerar la de este paso.
+
+### D3-A (revisión final)
+
+- Hallazgo 1, resuelto en su causa (leído, sin correr pruebas). `enElLibro` devuelve cero si la venta está certificada, `estadoAlCorte` dice «Facturada después» y la consulta trae número, fecha y mes del impuesto desde el documento del Libro. Rehecho a mano, venta formal de Q112.00 entregada el 20-ene, ajustada el 31-ene y certificada el 5-feb. Al 31-ene: ventas 12.00, mayor 12.00 (Haber 12.00), falta en el Libro 0.00. Al 28-feb: ventas 0.00, mayor 12.00 - 12.00 = 0.00, no sale. La prueba de dominio y la de API fallarían sin el arreglo: darían 12.00 y 120.00 en «falta».
+- Hallazgo 2, resuelto en su causa (leído, sin correr pruebas). `documentosDelMes` cuenta por período con el corte en fin de mes y, a medio mes, por la fecha de entrega o, sin ella, la de emisión. Rehecho a mano, venta de Q100.00 entregada el 31-ene y certificada el 1-feb: al 31-ene, facturado 100.00, sin factura 0.00, vendido 100.00. No se duplica con las ligadas, que se excluyen con `liga_ventas`. La prueba de API fallaría sin el arreglo: daría 0.00 en vez de 1120.00 a fin de mes.
+- Ejemplo del dictamen rehecho. Al 31-ene: V1 12.00 + V2 8.40 + V5 12.00 = 32.40; mayor 12.00+12.00-3.60+12.00-12.00+6.00-6.00+12.00 = 32.40; falta en el Libro 20.40. Al 28-feb: 32.40 - 12.00 = 20.40 en ventas y en el mayor; falta 20.40. Pequeño contribuyente: 2,072.00 - 28.00 + 12.00 + 50.00 = 2,106.00. Todo coincide.
+- Las pruebas de la venta certificada tarde corren con Contabilidad apagada: el cuadre contra el mayor (ajuste y su reversa al certificar) lo comprobé solo a mano. Conviene añadir los dos movimientos a la prueba de `armar.prueba.ts`.
+- Si la reversa por certificación queda «Con error» en Contabilidad, la venta formal deja de salir desde la fecha de su factura aunque el mayor conserve su saldo. El reporte lo avisa como diferencia y cuenta el registro con error, pero no nombra la venta, a diferencia de la factura ligada con error, que sí sigue saliendo.
+- Si la factura certificada se sustituye después por otra, `certificacion_id` apunta a la nueva. Con Contabilidad apagada, un corte entre las dos fechas muestra la venta ajustada como pendiente con la fecha de la sustituta. Con Contabilidad encendida manda la fecha de la partida y sale bien.
+- Pequeño contribuyente: una venta con certificador, sin ajuste y certificada después del corte no aparece en la lista «Ventas sin factura» a esa fecha, mientras que la ligada después sí aparece. El resumen «Vendido en el mes» ya es correcto, así que no cambia la cifra del 5 %.
+- Los dos hallazgos quedaron corregidos en su causa (revisado leyendo el código; no corrí pruebas). 1) `enElLibro` devuelve cero si `venta.certificada` no es nula, y `estadoAlCorte` dice «Facturada después» con número, fecha y mes del impuesto, que la consulta toma del documento del Libro. 2) `documentosDelMes` cuenta por período en fin de mes y por la fecha de entrega a medio mes. Las pruebas nuevas (`armar.prueba.ts` y `cuentas-por-cobrar-pendientes-de-factura-certificada.api.prueba.ts`) fallarían sin el arreglo: «falta» daría 12.00 y 120.00 en vez de 0.00, y «Facturado», 0.00 en vez de 1120.00.
+- pendientes-de-factura.consulta.ts (`ventasSinFacturaHasta`): la venta formal de pequeño contribuyente certificada después del corte y sin ajuste no aparece en «Ventas sin factura» ni en «Vendido sin factura al …» de una fecha anterior, aunque a esa fecha seguía sin certificar. «Vendido en el mes» ya sale bien. Convendría traer también las certificadas después de `hasta` cuando son de pequeño contribuyente.
+- al-corte.ts (`estadoAlCorte`, `vigenciaDeLaVenta`) y general.ts (`enElLibro`): `certificada` se mira sin distinguir la clase. Una venta de control `fel_externa` siempre lleva `certificacion_id` (restricción `ventas_control_con_dte_externo`), así que saldría «Facturada después» y con falta 0.00 en vez de «Falta registrar su factura». Hoy no se puede crear (`MOTIVOS_ADMITIDOS` no la incluye). Hay que limitarlo a `clase = 'formal'` antes de habilitar ese motivo.
+- facturas-del-dia.consulta.ts: a medio mes, una nota de crédito o una factura sin venta con certificador se filtra por su fecha de emisión. El resumen parcial puede variar unos días; a fin de mes es exacto.
+- El reporte y el aviso de cierre leen todas las ventas sin factura desde el inicio, también las ya ligadas, con subconsultas por venta. Tienen índice por `venta_id`, así que sirve con miles de ventas. Con muchos años habrá que acotarlo; ya está anotado en `restos/D1-I.md`.
+- general.ts: el comentario de `enElLibro` tiene una línea más larga que el resto del archivo. Es solo estilo.
+- Pendiente: Pantalla (D3-B): entrada en cliente/src/modulos/cuentas-por-cobrar/composables/reportes-de-ventas/catalogo-de-reportes.ts, «Ver cómo estaba al» con el último día del mes por omisión (hoy el servidor usa la fecha de hoy), tarjetas en celular y enlace desde el aviso de cierre
+- Pendiente: Revisión del paso y de seguridad: con ver-control y todas las cajas se ven las glosas de los movimientos manuales de la cuenta del IVA pendiente
+- Pendiente: El reporte y el aviso leen todas las ventas sin factura desde el inicio; con muchos años convendrá acotar la consulta
+- Pendiente: El representante puede ajustar el texto del aviso cuando no se pueden contar las ventas
+- Pendiente: Seguir cotejando los arts. 4 y 47 de la Ley del IVA con el texto oficial
+- Pendiente: El coordinador: correr la suite completa al integrar y borrar las bases del prefijo t_d3a
+- Pendiente: Al unir con la otra rama: contabilidad/modulo.ts y composicion/periodos.ts pueden chocar si ella también los tocó
+- Pendiente: A medio mes, un documento que no nace de una venta certificada (manual, o nota de crédito) sigue contando por su fecha de emisión, porque no se conoce su día de entrega.
+- Pendiente: Las bases de prueba con prefijo t_d3a quedan para que el coordinador las borre.
+
+### D3-B (revisión final)
+
+- cliente/src/modulos/core/composables/usar-ventas-del-dia.ts: la prueba nueva cubre solo la función pura ventasQueYaSonOpcion; si se quitara su uso en `sueltas`, ninguna prueba fallaría. Con una sola venta suelta que cuadra, la pregunta ahora la trae elegida (antes no proponía ninguna): conviene una prueba del composable.
+- cliente/src/modulos/cuentas-por-cobrar/paginas/ReporteDeVentas.vue y ListaDeHallazgosDeCierre.vue: no hay prueba de que `?hasta=` llegue de la ruta al reporte ni de que el enlace salga en la ventana de revisión; solo se prueban las funciones puras.
+- cliente/src/modulos/cuentas-por-cobrar/composables/reportes-de-ventas/definiciones-de-reportes.ts (filtrosDeEntrada): solo revisa la forma de la fecha. Con `?hasta=2027-02-31` escrito a mano se manda una fecha imposible y el servidor la rechaza; debería caer en el fin de mes. El enlace propio siempre manda una fecha válida.
+- cliente/src/modulos/cuentas-por-cobrar/composables/reportes-de-ventas/vista-de-falta-de-factura.ts: el texto VACIO está copiado del servidor (armar.ts) y se compara por igualdad. Si cambia allá, el aviso saldría dos veces sin que falle ninguna prueba.
+- A quien no ve todas las cajas en pequeño contribuyente no le sale la frase «Solo ve las ventas de sus cajas…» ni por qué faltan las facturas del día y el resumen; solo ve la marca PARCIAL. Viene de D3-A y ya está anotado en los pendientes.
+- docs/guias/ventas-pendientes-de-factura.md: no dice que «Exportar a Excel» pide además el permiso de exportar reportes de ventas.
+- docs/PLAN.md: la entrada de D3-B deja una línea en blanco de más al final de la bitácora.
+- Pendiente: Revisión de D3-B.
+- Pendiente: Pequeño contribuyente que no ve todas las cajas: no recibe la frase «Solo ve las ventas de sus cajas…», porque el servidor la manda solo con la sección del régimen general. Solo ve la marca PARCIAL.
+- Pendiente: Quien tiene permiso de crear documentos de venta sin ver conceptos de ingreso ni clientes no puede llenar el formulario del Libro (anterior a este paso): tenerlo presente al armar roles.
+- Pendiente: El enlace del cierre se comprobó sobre un mes sin terminar, adelantando solo la fecha del navegador.
+- Pendiente: Correr la suite completa al integrar.

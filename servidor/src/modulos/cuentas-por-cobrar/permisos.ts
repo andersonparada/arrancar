@@ -77,7 +77,7 @@ const PERMISOS_DE_VENTA: DefinicionPermiso[] = [
   { clave: `${P}.regularizaciones.ver`, descripcion: 'Ver las regularizaciones de ventas de control a formales' },
   {
     clave: `${P}.regularizaciones.crear`,
-    descripcion: 'Registrar la factura de una venta ya anotada',
+    descripcion: 'Registrar la factura de una venta ya anotada; la anota en el Libro de ventas',
     requiereModulo: 'libro-de-ventas',
   },
   { clave: `${P}.regularizaciones.anular`, descripcion: 'Anular regularizaciones' },

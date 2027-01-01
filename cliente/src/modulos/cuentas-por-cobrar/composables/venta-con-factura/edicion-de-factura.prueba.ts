@@ -114,6 +114,16 @@ describe('lo que se manda', () => {
     expect(texto).toContain('1 renglón');
   });
 
+  it('si puede ser una venta ya anotada, dice que se preguntará', () => {
+    const datos = { factura: factura(), cliente: 'Don Beto', renglones: 1, total: 100, pagado: 100 };
+    const enMonto = (monto: string) => monto;
+
+    expect(resumenDelRegistro({ ...datos, enMonto, puedeEstarAnotada: true })).toMatch(
+      /se lo preguntamos antes de guardar y no se repiten la salida de bodega ni el cobro\.$/,
+    );
+    expect(resumenDelRegistro({ ...datos, enMonto })).not.toContain('ya estaba anotada');
+  });
+
   it('de un servicio no dice nada de bodega', () => {
     const texto = resumenDelRegistro({
       factura: factura(),

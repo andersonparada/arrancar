@@ -187,7 +187,13 @@ export interface ResumenDeRegistro {
   total: number;
   pagado: number;
   enMonto: (texto: string) => string;
+  /** Hay ventas anotadas sin factura que pueden ser las de esta. */
+  puedeEstarAnotada?: boolean;
 }
+
+const SI_YA_ESTABA_ANOTADA =
+  ' Si es una venta que ya estaba anotada, se lo preguntamos antes de guardar y no se repiten la salida de bodega ' +
+  'ni el cobro.';
 
 /** Lo que va a pasar al registrar, para confirmarlo de un vistazo. */
 export function resumenDelRegistro(resumen: ResumenDeRegistro): string {
@@ -201,7 +207,8 @@ export function resumenDelRegistro(resumen: ResumenDeRegistro): string {
   const efectos = `la factura queda anotada para el IVA y ${dinero.join(' y ')}.`;
   return (
     `Factura ${factura.tipoDte} ${factura.serie.trim()}-${factura.numero.trim()} de ${cliente} por ${monto(total)}. ` +
-    (renglones > 0 ? `${salidaDeBodega(renglones)}, ${efectos}` : efectos.charAt(0).toUpperCase() + efectos.slice(1))
+    (renglones > 0 ? `${salidaDeBodega(renglones)}, ${efectos}` : efectos.charAt(0).toUpperCase() + efectos.slice(1)) +
+    (resumen.puedeEstarAnotada ? SI_YA_ESTABA_ANOTADA : '')
   );
 }
 

@@ -1,11 +1,25 @@
 <script setup lang="ts">
 import { CircleAlert, TriangleAlert } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
-import type { Hallazgo } from '../servicios/periodos.api';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { enlaceDePendientesDeFactura } from '../composables/enlace-de-pendientes-de-factura';
+import type { ClaveDePeriodo, Hallazgo } from '../servicios/periodos.api';
 import { hallazgosOrdenados } from '../composables/logica-de-cierre';
 
 /** Lo que encontró la revisión: lo que pide un motivo para cerrar (rojo) y los avisos (ámbar), con texto además del color. */
-defineProps<{ hallazgos: Hallazgo[] }>();
+const props = defineProps<{
+  hallazgos: Hallazgo[];
+  /** El mes revisado; el cierre del ejercicio no lo manda. */
+  periodo?: ClaveDePeriodo;
+}>();
+const sesion = usarSesion();
+const enlaceAlReporte = ({ codigo }: Hallazgo) =>
+  props.periodo
+    ? enlaceDePendientesDeFactura(codigo, props.periodo, {
+        puede: (permiso) => sesion.puede(permiso),
+        moduloActivo: (clave) => sesion.moduloActivo(clave),
+      })
+    : null;
 /** `extra` suma bajo cada hallazgo lo que la pantalla tenga para arreglarlo. */
 defineSlots<{ extra?(props: { hallazgo: Hallazgo }): unknown }>();
 </script>
@@ -39,6 +53,9 @@ defineSlots<{ extra?(props: { hallazgo: Hallazgo }): unknown }>();
           class="block underline"
         >
           Ir a «Hechos sin partida»
+        </RouterLink>
+        <RouterLink v-if="enlaceAlReporte(hallazgo)" :to="enlaceAlReporte(hallazgo)!" class="block underline">
+          Ir a «Ventas pendientes de factura»
         </RouterLink>
         <slot name="extra" :hallazgo="hallazgo" />
       </div>

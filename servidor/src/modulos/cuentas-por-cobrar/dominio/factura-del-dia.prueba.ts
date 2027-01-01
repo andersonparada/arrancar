@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   exigirVentasDelDia,
+  netoDeLaVenta,
   TOPE_DE_VENTA_MENOR,
   topeDeVentaMenorEn,
   type FacturaDelDiaPorRevisar,
@@ -74,5 +75,16 @@ describe('las ventas de la factura del día', () => {
       desde: '2027-02-03',
       hasta: '2027-02-05',
     });
+  });
+});
+
+describe('lo que queda de una venta', () => {
+  it('no cuenta otra vez los componentes de un combo', () => {
+    const linea = { lineaDeComboId: null, totalCentavos: 2000, devueltaCentavos: 0 };
+    const componente = { ...linea, lineaDeComboId: 'combo', totalCentavos: 1000 };
+
+    expect(netoDeLaVenta([{ ...linea, totalCentavos: 4000, devueltaCentavos: 2000 }, componente, componente])).toBe(
+      2000,
+    );
   });
 });

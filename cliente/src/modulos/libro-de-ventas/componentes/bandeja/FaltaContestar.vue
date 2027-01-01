@@ -15,6 +15,10 @@ const emit = defineEmits<{ contestar: [id: string] }>();
     <p class="text-sm text-tierra-600 dark:text-tierra-300">
       Pueden ser la factura de algo que ya anotó sin factura. Siguen pendientes hasta que conteste.
     </p>
+    <p class="text-sm text-tierra-600 dark:text-tierra-300">
+      Si muchas facturas del archivo preguntan por ventas ya anotadas, puede pedirle que espere un minuto. Lo elegido no
+      se pierde.
+    </p>
     <ul class="space-y-2">
       <li
         v-for="fila in filas"

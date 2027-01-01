@@ -170,7 +170,11 @@ function preguntaDeRegistro(tipoDte: string, aviso: string | null, mensaje: stri
 }
 
 /** Confirma con el resumen de lo que va a pasar y registra. */
-async function confirmarYRegistrar(formulario: Formulario, cobro: ReturnType<typeof usarCobro>): Promise<void> {
+async function confirmarYRegistrar(
+  formulario: Formulario,
+  cobro: ReturnType<typeof usarCobro>,
+  puedeEstarAnotada: boolean,
+): Promise<void> {
   const { factura, tipo, lineas, cliente, pago, catalogo } = formulario;
   const mensaje = resumenDelRegistro({
     factura: factura.value,
@@ -179,6 +183,7 @@ async function confirmarYRegistrar(formulario: Formulario, cobro: ReturnType<typ
     total: lineas.totales.value.total,
     pagado: pago.pagadoAhora.value,
     enMonto: formatearMonto,
+    puedeEstarAnotada,
   });
   const pregunta = preguntaDeRegistro(factura.value.tipoDte, tipo.aviso, mensaje);
   if (!(await usarAvisos().confirmar(pregunta))) return;
@@ -205,7 +210,8 @@ export function usarVentaConFactura() {
     cobro,
     errores,
     registrar: async () => {
-      if (!problema.value && !cobro.cobrando.value) await confirmarYRegistrar(formulario, cobro);
+      if (!problema.value && !cobro.cobrando.value)
+        await confirmarYRegistrar(formulario, cobro, liga.puedeEstarAnotada.value);
     },
   };
 }

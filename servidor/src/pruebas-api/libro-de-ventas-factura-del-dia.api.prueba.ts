@@ -13,8 +13,10 @@ import { conFactura, REGISTRAR_CON_FACTURA } from './ventas-con-factura.soporte.
 import { anularFactura, conceptoDelMaiz, sofiaEnOtraCaja } from './ventas-ligadas.soporte.js';
 import {
   copiarVenta,
+  enElLibro,
   prepararFacturaDelDia,
   regularizacionDe,
+  renglonesDeLaFacturaDe,
   type EscenarioDelDia,
 } from './ventas-del-dia.soporte.js';
 
@@ -222,28 +224,22 @@ async function dosCombosYVuelveUno(comboId: string) {
   return venta;
 }
 
+/** El tercer componente es de otro concepto: sus renglones del Libro no se juntan con los dos primeros. */
 async function crearCombo(): Promise<string> {
-  const conceptoDeIngresoId = await conceptoDelMaiz(e);
+  const delMaiz = await conceptoDelMaiz(e);
+  const otro = await e.cuenta.propietario.post('/api/libro-de-ventas/conceptos-de-ingreso', {
+    ...{ nombre: 'Venta de abarrotes', tipo: 'bien', activo: true },
+  });
+  expect(otro.estado, JSON.stringify(otro.cuerpo)).toBe(201);
   const escenario = e as unknown as EscenarioConDescarga;
-  const datos = { tipo: 'bien_sin_existencia', fueraDeBodega: true, precio: '7.00', conceptoDeIngresoId };
+  const datos = { tipo: 'bien_sin_existencia', fueraDeBodega: true, precio: '7.00' };
   const componentes = [];
-  for (let n = 0; n < 3; n += 1) {
-    componentes.push({ productoId: await crearProducto(escenario, datos), cantidad: '1' });
+  for (const conceptoDeIngresoId of [delMaiz, delMaiz, otro.cuerpo.id as string]) {
+    const productoId = await crearProducto(escenario, { ...datos, conceptoDeIngresoId });
+    componentes.push({ productoId, cantidad: '1' });
   }
   return crearProducto(escenario, { tipo: 'combo', precio: '20.00', componentes });
 }
-
-const enElLibro = async (ventaId: string) => {
-  const [fila] = await comoPropietario<{ total: string; diferencia: string }>(
-    `select d.total::text as total, r.diferencia
-     from cuentas_por_cobrar.regularizacion_ventas rv
-     join cuentas_por_cobrar.regularizaciones r on r.id = rv.regularizacion_id
-     join libro_de_ventas.documentos d on d.id = r.documento_de_libro_id
-     where rv.venta_id = $1 and rv.vigente`,
-    [ventaId],
-  );
-  return fila;
-};
 
 describe('un combo devuelto en parte', () => {
   it('desde «Venta con factura» llega al Libro por su neto, sin motivo y con motivo', async () => {
@@ -259,6 +255,9 @@ describe('un combo devuelto en parte', () => {
         }),
       );
       expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+      // Q13.33 de un concepto y Q6.67 del otro; lo que no cuadra va en el renglón mayor.
+      const mayor = total === '21.00' ? '14.33' : '13.33';
+      expect(await renglonesDeLaFacturaDe(venta.id)).toEqual(['6.67', mayor]);
       return enElLibro(venta.id);
     };
     const motivo = { motivoDeLaFacturaDelDia: 'Falta anotar una venta' };

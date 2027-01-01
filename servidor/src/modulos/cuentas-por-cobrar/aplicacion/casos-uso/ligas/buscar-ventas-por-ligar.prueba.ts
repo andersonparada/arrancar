@@ -14,22 +14,31 @@ const venta = (ventaId: string, cambios: Partial<VentaHallada> = {}): VentaHalla
   ...cambios,
 });
 
+const filasDelDia = (ocultas: string[]) =>
+  ['uno', 'dos', 'ajena'].map((ventaId) => {
+    const visible = !ocultas.includes(ventaId);
+    return {
+      ...{ ventaId: visible ? ventaId : null, numero: visible ? ventaId : null },
+      ...{ cajaId: visible ? 'caja' : null, caja: visible ? 'Caja 1' : null, localidadId: null },
+      ...{ totalCentavos: 10_000, entra: true, marcada: true, visible },
+    };
+  });
+
 function buscar(halladas: VentaHallada[], ocultas: string[] = [], cambios: Record<string, unknown> = {}) {
   const ligas = {
     porLigar: async () => halladas,
     visibles: async (ids: readonly string[]) => new Set(ids.filter((id) => !ocultas.includes(id))),
-    delDia: async () =>
-      ['uno', 'dos', 'ajena'].map((ventaId) => {
-        const visible = !ocultas.includes(ventaId);
-        return {
-          ...{ ventaId: visible ? ventaId : null, numero: visible ? ventaId : null },
-          ...{ cajaId: visible ? 'caja' : null, caja: visible ? 'Caja 1' : null, localidadId: null },
-          ...{ totalCentavos: 10_000, entra: true, marcada: true, visible },
-        };
-      }),
+    delDia: async () => filasDelDia(ocultas),
+    deVariosDias: async (dias: { dia: string }[]) =>
+      dias.flatMap(({ dia }) => filasDelDia(ocultas).map((fila) => ({ ...fila, dia }))),
   } as unknown as RepositorioDeLigas;
   const limite = { vigencias: async () => 50 };
-  const caso = new BuscarVentasPorLigar({ guardia, ligas, limite, plazo: { dias: async () => 31 } });
+  const caso = new BuscarVentasPorLigar({
+    guardia,
+    ligas,
+    limite,
+    plazo: { dias: async () => 31, diasDeLaFacturaDelDia: async () => 3 },
+  });
   const base = { clienteId: 'cliente', totalCentavos: null, fecha: '2026-03-31', diaDeLasVentas: null };
   const pedido = { ...base, ...cambios };
   return caso.ejecutar({} as Operador, pedido);
@@ -100,48 +109,55 @@ describe('facturar después del día de las ventas', () => {
   });
 
   async function preguntar(porDia: Record<string, ReturnType<typeof fila>[]>, cambios: Record<string, unknown> = {}) {
-    const pedidos: unknown[] = [];
+    const pedidos: string[][] = [];
     const ligas = {
       porLigar: async () => [],
       visibles: async () => new Set<string>(),
       delDia: async (dia: string) => porDia[dia] ?? [],
-      diasPorFacturar: async (filtro: unknown) => {
-        pedidos.push(filtro);
-        return Object.keys(porDia).sort().reverse();
+      deVariosDias: async (dias: { dia: string }[]) => {
+        pedidos.push(dias.map(({ dia }) => dia));
+        return dias.flatMap(({ dia }) => (porDia[dia] ?? []).map((una) => ({ ...una, dia })));
       },
     } as unknown as RepositorioDeLigas;
     const limite = { vigencias: async () => 50 };
-    const caso = new BuscarVentasPorLigar({ guardia, ligas, limite, plazo: { dias: async () => null } });
+    const plazo = { dias: async () => null, diasDeLaFacturaDelDia: async () => 3 };
+    const caso = new BuscarVentasPorLigar({ guardia, ligas, limite, plazo });
     const base = { clienteId: null, totalCentavos: 1000, fecha: '2026-03-31', diaDeLasVentas: '2026-03-31' };
     const { delDia } = await caso.ejecutar({} as Operador, { ...base, ...cambios });
     return { delDia, pedidos };
   }
 
-  it('pregunta por el último día anterior con ventas; sin plazo, hasta un año atrás', async () => {
+  it('pregunta por el último día anterior con ventas, mirando 31 días en una sola consulta', async () => {
     const { delDia, pedidos } = await preguntar({ '2026-03-28': [fila(null)], '2026-03-29': [fila(null)] });
 
     expect(delDia).toMatchObject({ dia: '2026-03-29', cuantas: 1 });
-    expect(pedidos).toEqual([{ antesDe: '2026-03-31', dias: 366, limiteCentavos: 5000 }]);
+    expect(pedidos.map((dias) => dias.length)).toEqual([1, 31]);
+    expect([pedidos[1]![0], pedidos[1]!.at(-1)]).toEqual(['2026-03-30', '2026-02-28']);
   });
 
-  it('salta el día cuyas ventas son de otro establecimiento', async () => {
-    const porDia = { '2026-03-28': [fila('aqui')], '2026-03-30': [fila('alla')], '2026-03-31': [] };
-    const otraAqui = { ...fila('aqui'), entra: false };
+  it('salta el día cuyas ventas son de otro establecimiento, y el de la factura si solo tiene de otro', async () => {
+    const porDia = { '2026-03-28': [fila('aqui')], '2026-03-30': [fila('alla')], '2026-03-31': [fila('alla')] };
 
-    const { delDia } = await preguntar({ ...porDia, '2026-03-30': [fila('alla'), otraAqui] }, { localidadId: 'aqui' });
+    const { delDia } = await preguntar(porDia, { localidadId: 'aqui' });
 
     expect(delDia).toMatchObject({ dia: '2026-03-28' });
   });
 
+  it('sin días anteriores de su establecimiento queda lo del día de la factura', async () => {
+    const { delDia } = await preguntar({ '2026-03-31': [fila('alla')] }, { localidadId: 'aqui' });
+
+    expect(delDia).toMatchObject({ dia: '2026-03-31', cuantas: 1 });
+  });
+
   type PorDia = Record<string, ReturnType<typeof fila>[]>;
 
-  it.each<{ caso: string; porDia: PorDia; cambios: Record<string, unknown> }>([
-    { caso: 'el día de la factura tiene ventas', porDia: { '2026-03-31': [fila(null)] }, cambios: {} },
-    { caso: 'se pide la lista de ese día', porDia: {}, cambios: { totalCentavos: null, conLista: true } },
-  ])('no busca atrás si $caso', async ({ porDia, cambios }) => {
+  it.each<{ caso: string; porDia: PorDia; cambios: Record<string, unknown>; consultas: number }>([
+    { caso: 'el día de la factura tiene ventas', porDia: { '2026-03-31': [fila(null)] }, cambios: {}, consultas: 1 },
+    { caso: 'se pide la lista de ese día', porDia: {}, cambios: { conLista: true }, consultas: 0 },
+  ])('no busca atrás si $caso', async ({ porDia, cambios, consultas }) => {
     const { delDia, pedidos } = await preguntar(porDia, cambios);
 
     expect(delDia).toMatchObject({ dia: '2026-03-31' });
-    expect(pedidos).toEqual([]);
+    expect(pedidos).toHaveLength(consultas);
   });
 });

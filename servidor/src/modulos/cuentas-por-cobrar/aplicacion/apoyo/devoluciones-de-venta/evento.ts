@@ -20,7 +20,9 @@ function lineasDe({ filas, vendidas }: PlanDeDevolucion) {
     const vendida = vendidas.find((linea) => linea.lineaId === fila.lineaId)!;
     if (fila.montoCentavos === 0) return [];
     const { conceptoDeIngresoId, tipo, claseFiscal } = vendida;
-    return [{ conceptoDeIngresoId, tipo, claseFiscal, totalCentavos: fila.montoCentavos }];
+    const { ivaCentavos } = fila;
+    const linea = { conceptoDeIngresoId, tipo, claseFiscal, totalCentavos: fila.montoCentavos };
+    return [{ ...linea, ...(ivaCentavos !== undefined && { ivaCentavos }) }];
   });
 }
 

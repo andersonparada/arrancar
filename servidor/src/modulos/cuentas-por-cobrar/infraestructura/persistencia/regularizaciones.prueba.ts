@@ -173,6 +173,15 @@ describe('las ventas que cubre una regularización', () => {
     expect(error?.constraint).toBe('regularizacion_ventas_venta_fk');
   });
 
+  it('con su caja correcta, la regularización de otra caja la rechaza el disparador', async () => {
+    const deLaDirecta = await ventaEnLaDirecta();
+    const regularizacionDeCaja = await nueva();
+
+    const error = await errorDePostgres(cubrir(regularizacionDeCaja.id, deLaDirecta.id, e.cajaDirectaId));
+
+    expect(error?.constraint).toBe('regularizacion_ventas_de_su_caja');
+  });
+
   it('el monto es positivo', async () => {
     const venta = await ventaDeControlEn();
     const { id } = await nueva();

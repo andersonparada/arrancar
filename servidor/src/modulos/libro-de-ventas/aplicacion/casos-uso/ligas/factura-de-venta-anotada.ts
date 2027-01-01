@@ -10,14 +10,18 @@ export const CODIGO_DE_LA_PREGUNTA = 'factura_de_venta_anotada';
 function avisoDelDia({ dia, cuantas, totalCentavos }: NonNullable<VentasPorLigar['delDia']>): string {
   // Se dice la fecha: puede ser un día anterior al de la factura.
   const fecha = dia.split('-').reverse().join('/');
+  const una = cuantas === 1;
+  const ventas = una ? '1 venta' : `${cuantas} ventas`;
+  const siLasCubre = `Si esta factura ${una ? 'la' : 'las'} cubre, no la registre`;
   if (totalCentavos === null) {
+    const deOtras = una ? 'de una caja que usted no ve' : 'algunas de cajas que usted no ve';
     return (
-      `Hay ${cuantas} ventas del ${fecha} sin factura, algunas de cajas que usted no ve. Si esta factura las cubre, ` +
-      'no la registre: pida que lo haga alguien que vea esas cajas.'
+      `Hay ${ventas} del ${fecha} sin factura, ${deOtras}. ${siLasCubre}: ` +
+      `pida que lo haga alguien que vea ${una ? 'esa caja' : 'esas cajas'}.`
     );
   }
   const monto = deCentavosConMiles(totalCentavos);
-  return `Hay ${cuantas} ventas del ${fecha} sin factura por Q${monto}. Si esta factura las cubre, no la registre todavía.`;
+  return `Hay ${ventas} del ${fecha} sin factura por Q${monto}. ${siLasCubre} todavía.`;
 }
 
 /** Hay ventas anotadas sin factura que pueden ser las de esta factura y nadie contestó. */

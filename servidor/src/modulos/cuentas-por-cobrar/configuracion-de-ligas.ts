@@ -12,4 +12,13 @@ export const LIGA_DE_FACTURAS: readonly DefinicionConfiguracion[] = [
     predeterminado: 31,
     niveles: ['empresa'],
   }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.facturas.dias_para_la_factura_del_dia',
+    requiereModulo: 'libro-de-ventas',
+    descripcion:
+      'Días antes de la factura en que se buscan ventas pequeñas sin factura, aunque no sumen igual. Con 0, solo el mismo día. Si un día suma igual que la factura, se pregunta hasta 31 días atrás.',
+    esquema: z.number().int().min(0).max(31),
+    predeterminado: 3,
+    niveles: ['empresa'],
+  }),
 ];

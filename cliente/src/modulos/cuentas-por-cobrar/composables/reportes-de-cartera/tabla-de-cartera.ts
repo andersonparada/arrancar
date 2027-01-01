@@ -35,6 +35,8 @@ export interface TablaDeCartera {
   avisos: string[];
   totales: CifraDeCartera[];
   columnas: ColumnaDeCartera[];
+  /** En el celular, solo estas columnas y en este orden (la primera es el título de la tarjeta). */
+  enCelular?: string[];
   secciones: SeccionDeCartera[];
   /** Totales por forma, medio o cuenta. */
   resumenes: { titulo: string; cifras: CifraDeCartera[] }[];
@@ -61,6 +63,9 @@ export const NOMBRES_DE_CLASE = { formal: 'Formal', control: 'Control' } as cons
 
 export const filasDe = <Fila extends object>(filas: Fila[], celdas: (fila: Fila) => FilaDeCartera['celdas']) =>
   filas.map((fila): FilaDeCartera => ({ celdas: celdas(fila) }));
+
+export const columnasDeTarjeta = ({ columnas, enCelular }: TablaDeCartera): ColumnaDeCartera[] =>
+  enCelular ? enCelular.flatMap((clave) => columnas.filter((columna) => columna.clave === clave)) : columnas;
 
 export const sinFilas = (tabla: TablaDeCartera): boolean => tabla.secciones.every(({ filas }) => !filas.length);
 

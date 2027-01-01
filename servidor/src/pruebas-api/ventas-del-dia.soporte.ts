@@ -97,3 +97,28 @@ export async function copiarVenta(ventaId: string, veces: number): Promise<strin
   );
   return ids;
 }
+
+/** El total de la factura que cubre la venta y su diferencia con las ventas. */
+export const enElLibro = async (ventaId: string) => {
+  const [fila] = await comoPropietario<{ total: string; diferencia: string }>(
+    `select d.total::text as total, r.diferencia
+     from cuentas_por_cobrar.regularizacion_ventas rv
+     join cuentas_por_cobrar.regularizaciones r on r.id = rv.regularizacion_id
+     join libro_de_ventas.documentos d on d.id = r.documento_de_libro_id
+     where rv.venta_id = $1 and rv.vigente`,
+    [ventaId],
+  );
+  return fila;
+};
+
+/** Lo que quedó en cada renglón de esa factura, de menor a mayor. */
+export const renglonesDeLaFacturaDe = async (ventaId: string) =>
+  (
+    await comoPropietario<{ total: string }>(
+      `select l.total::text as total from cuentas_por_cobrar.regularizacion_ventas rv
+       join cuentas_por_cobrar.regularizaciones r on r.id = rv.regularizacion_id
+       join libro_de_ventas.lineas_de_documento l on l.documento_id = r.documento_de_libro_id
+       where rv.venta_id = $1 and rv.vigente order by l.total`,
+      [ventaId],
+    )
+  ).map(({ total }) => total);

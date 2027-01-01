@@ -140,7 +140,8 @@ function explicacionesDelLibro(ficha: FichaDeDocumento): string[] {
   const explicaciones: string[] = [];
   if (ficha.ligaVentas) {
     explicaciones.push(
-      'Para desligarla de sus ventas, anule el registro; si la ligó por error, elija «Error al registrarlo» y vuelva a registrarla.',
+      'Esta factura está unida a ventas ya anotadas. Si anula el registro, esas ventas quedan otra vez sin factura. ' +
+        'Si se equivocó de ventas, elija «Error al registrarlo» y vuelva a registrarla.',
     );
   }
   const vigentes = ficha.notas.filter((nota) => nota.estado === 'vigente');

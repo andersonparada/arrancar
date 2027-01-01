@@ -2,6 +2,7 @@
 import { MAXIMO_DE_VENTAS_DEL_DIA } from '../../core/contratos/cuentas-por-cobrar-factura-del-dia.contratos.js';
 import type { FacturaDelDiaPreparada } from '../../core/contratos/cuentas-por-cobrar-factura-del-dia.contratos.js';
 import { aCentavos, deCentavosConMiles } from '../../core/compartido/dominio/centavos.js';
+import { DevolucionEnFacturaDelDia } from './errores-de-devolucion-de-venta.js';
 import { noSePuede, POR_QUE, VentaNoSePuedeLigar, type VentaQueSeLiga } from './liga-de-factura.js';
 
 /** El límite de la venta menor, en quetzales: por la fecha desde la que rige. Un número suelto es el de siempre. */
@@ -107,4 +108,45 @@ export function exigirVentasDelDia(
   }
   exigirUnEstablecimiento(ventas, factura.localidadId);
   return diasCubiertos(ventas, factura.motivo);
+}
+
+export interface VentaEnLaFacturaDelDia {
+  /** «A-123». */
+  factura: string | null;
+  /** Lo que la factura incluyó de la venta. */
+  ligadoCentavos: number;
+}
+
+/** Lo que hace falta de una línea vendida para saber cuánto queda de la venta. */
+interface LineaConDevuelto {
+  lineaDeComboId: string | null;
+  totalCentavos: number;
+  devueltaCentavos: number;
+}
+
+/**
+ * Lo vendido menos lo devuelto. Los componentes de un combo no cuentan: repiten el total de su línea, y lo devuelto va
+ * entero en ella.
+ */
+export const netoDeLaVenta = (lineas: readonly LineaConDevuelto[]): number =>
+  lineas
+    .filter(({ lineaDeComboId }) => lineaDeComboId === null)
+    .reduce((suma, linea) => suma + linea.totalCentavos - linea.devueltaCentavos, 0);
+
+/**
+ * Anular una devolución se permite si lo que queda de la venta no pasa del monto incluido en su factura del día: con una
+ * devolución posterior a la factura, sí; con una anterior, no.
+ * @throws DevolucionEnFacturaDelDia
+ */
+export function exigirQueLaFacturaDelDiaCubra(
+  { factura, ligadoCentavos }: VentaEnLaFacturaDelDia,
+  netoCentavos: number,
+): void {
+  if (netoCentavos <= ligadoCentavos) return;
+  const [ligado, falta] = [ligadoCentavos, netoCentavos - ligadoCentavos].map(deCentavosConMiles);
+  throw new DevolucionEnFacturaDelDia(
+    `Esta venta ya está en la factura del día ${factura ?? ''} por Q${ligado}, sin lo devuelto. Si anula la ` +
+      `devolución, Q${falta} quedarían sin factura. Si la factura todavía se puede anular, anúlela y haga otra. Si ya ` +
+      'no se puede, anote una venta nueva por lo que el cliente se llevó, con su factura.',
+  );
 }

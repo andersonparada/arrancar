@@ -3,6 +3,7 @@ import {
   consultaDeReporte,
   definicionDeReporte,
   erroresDeReporte,
+  filtrosDeEntrada,
   filtrosInicialesDeReporte,
   reportesVisibles,
 } from './definiciones-de-reportes';
@@ -26,6 +27,27 @@ describe('definiciones de los reportes', () => {
     });
     expect(consultaDeReporte(de('continuidad-de-numeracion'), filtros)).toEqual({ anio: '2026' });
     expect(consultaDeReporte(de('efectivo-sin-depositar'), filtros)).toEqual({});
+  });
+
+  it('lo pendiente de factura se ve a una fecha, por omisión la del fin de mes', () => {
+    const pendientes = de('ventas-pendientes-de-factura');
+    const hoy = new Date(2027, 1, 3);
+
+    expect(consultaDeReporte(pendientes, filtrosDeEntrada(pendientes, hoy))).toEqual({ hasta: '2027-02-28' });
+    expect(filtrosDeEntrada(pendientes, hoy, '2027-01-31').hasta).toBe('2027-01-31');
+    expect(filtrosDeEntrada(pendientes, hoy, 'ayer').hasta).toBe('2027-02-28');
+    expect(filtrosDeEntrada(de('cierres-de-caja'), hoy, '2027-01-31').hasta).toBe('2027-02-03');
+    expect(erroresDeReporte(pendientes, { ...iniciales, hasta: '' }).periodo).toContain('Ver cómo estaba al');
+  });
+
+  it('lo pendiente de factura pide además ver las ventas de control', () => {
+    const claves = (...permisos: string[]) =>
+      reportesVisibles(con(...permisos), todos).flatMap(({ reportes }) => reportes.map(({ clave }) => clave));
+
+    expect(claves('reportes-de-ventas.ver')).not.toContain('ventas-pendientes-de-factura');
+    expect(claves('reportes-de-ventas.ver', 'reportes-de-ventas.ver-control')).toContain(
+      'ventas-pendientes-de-factura',
+    );
   });
 
   it('dice cómo corregir el período y el año', () => {

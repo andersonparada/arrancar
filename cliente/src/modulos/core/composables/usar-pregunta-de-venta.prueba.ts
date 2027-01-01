@@ -223,9 +223,76 @@ describe('elegir, cambiar y volver', () => {
     await vi.waitFor(() => expect(pregunta.delDia.cargando.value).toBe(false));
     await pregunta.siDelDia();
 
-    expect(pregunta.delDia.fallo.value).toBe('Sin conexión.');
+    expect(pregunta.delDia.fallo.value).toBe('No se pudieron cargar las ventas.');
     expect(pregunta.delDia.grupos.value).toEqual([]);
     expect(pregunta.delDia.resumen.value).toBeNull();
     expect(responder).not.toHaveBeenCalled();
+  });
+
+  it('«Intentar de nuevo» vuelve a pedir el mismo día, sumándolo si se estaba sumando', async () => {
+    const { pregunta, buscar } = await elegir();
+    buscar.mockRejectedValueOnce(new Error('Sin conexión.'));
+    await pregunta.delDia.cargar('2026-12-31', true);
+    expect(pregunta.delDia.fallo.value).toBe('No se pudieron cargar las ventas.');
+
+    await pregunta.delDia.reintentar();
+
+    expect(pregunta.delDia.fallo.value).toBeNull();
+    expect(pregunta.delDia.ids.value).toEqual(['a', 'b', 'd']);
+  });
+});
+
+describe('sumar otro día', () => {
+  const de = (ventaId: string, localidadId: string) => ({ ...pequena(ventaId, 1000), localidadId });
+  const uno: VentasPorLigar = {
+    ...halladas,
+    delDia: { ...delDia, dia: '2027-01-02', cuantas: 1, ventas: [de('a', 'aqui')] },
+  };
+  const otro: VentasPorLigar = {
+    ...halladas,
+    delDia: { ...delDia, dia: '2027-01-01', noEntran: 1, deOtraCaja: 2, ventas: [de('d', 'aqui'), de('e', 'alla')] },
+  };
+
+  async function sumar() {
+    const buscar = vi.fn(async (dia?: string) => (dia === '2027-01-01' ? otro : uno));
+    const pregunta = usarPreguntaDeVenta({ buscar, responder: async () => {} });
+    pregunta.preguntar(uno, { totalCentavos: 3000, fecha: '2027-01-02' });
+    await vi.waitFor(() => expect(pregunta.delDia.cargando.value).toBe(false));
+    pregunta.elegirDelDia();
+    await pregunta.delDia.cargar('2027-01-01', true);
+    return pregunta.delDia;
+  }
+
+  it('marca solo las del establecimiento escogido y junta los avisos de ese día', async () => {
+    const dia = await sumar();
+
+    expect(dia.ids.value).toEqual(['a', 'd']);
+    expect(dia.deTodos.value).toMatchObject({ noEntran: 1, deOtraCaja: 2 });
+  });
+
+  it('con ventas de ese día en cajas que no se ven no deja registrar con diferencia', async () => {
+    const dia = await sumar();
+    dia.motivo.value = 'Faltó anotar una';
+
+    expect(dia.falta.value).toContain('que las vea');
+  });
+});
+
+describe('el día que la pregunta propone sola', () => {
+  it('se recuerda hasta que se escoge otro a mano', async () => {
+    const pregunta = usarPreguntaDeVenta({ buscar: async () => deOtroDia, responder: async () => {} });
+    pregunta.preguntar(
+      { ...deOtroDia, delDia: { ...deOtroDia.delDia!, cuantas: 1 } },
+      {
+        totalCentavos: 700,
+        fecha: '2027-01-01',
+      },
+    );
+    await vi.waitFor(() => expect(pregunta.delDia.cargando.value).toBe(false));
+    expect(pregunta.delDia.propuesto.value).toBe('2026-12-31');
+
+    pregunta.delDia.cambiarDia('2026-12-30');
+
+    expect(pregunta.delDia.propuesto.value).toBeNull();
   });
 });

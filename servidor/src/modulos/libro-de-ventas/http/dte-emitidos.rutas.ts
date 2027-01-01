@@ -2,8 +2,6 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { limiteDeRegistrosDeFacturas } from '../../core/compartido/composicion/limite-de-registros-de-facturas.js';
 import { limitarImportaciones } from '../../core/intercambio/http/limite-de-importaciones.js';
-import { CODIGO_DE_LA_PREGUNTA } from '../aplicacion/casos-uso/ligas/factura-de-venta-anotada.js';
-import type { ResultadosDeRegistroDeDteDto } from '../aplicacion/dto/dte-emitido.dto.js';
 import type { DteEmitidosControlador } from './dte-emitidos.controlador.js';
 import {
   esquemaCompletarDteEmitidos,
@@ -40,8 +38,8 @@ function rutasDeLaBandeja(app: App, controlador: DteEmitidosControlador): void {
 }
 
 /**
- * Registrar lo de la bandeja es registrar documentos: `documentos.crear`. Cada fila que responde con la pregunta de las
- * ventas anotadas cuenta como un intento sin guardar, en el mismo contador que el formulario (VCJ-9).
+ * Registrar lo de la bandeja es registrar documentos: `documentos.crear`. Cada fila aparta un intento del mismo contador
+ * que el formulario antes de procesarse, y lo recupera si se guardó (VCJ-9).
  */
 function rutasDeRegistro(app: App, controlador: DteEmitidosControlador): void {
   const limite = limiteDeRegistrosDeFacturas(app);
@@ -52,16 +50,13 @@ function rutasDeRegistro(app: App, controlador: DteEmitidosControlador): void {
       limitarRegistrosDeDte(app),
       limite.exigirCupo,
     ],
-    handler: async (solicitud) => {
-      const respuesta = await controlador.registrar(solicitud);
-      limite.sumar(solicitud, preguntasDe(respuesta));
-      return respuesta;
-    },
+    handler: (solicitud) =>
+      controlador.registrar(solicitud, async () => {
+        const intento = await limite.apartar(solicitud);
+        return () => limite.devolver(solicitud, intento);
+      }),
   });
 }
-
-const preguntasDe = ({ resultados }: ResultadosDeRegistroDeDteDto): number =>
-  resultados.filter((uno) => 'error' in uno && uno.error.codigo === CODIGO_DE_LA_PREGUNTA).length;
 
 /** Descartar y restaurar tienen su propio permiso: `dte-emitidos.descartar`. */
 function rutasDeDescarte(app: App, controlador: DteEmitidosControlador): void {

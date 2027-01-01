@@ -21,6 +21,13 @@ export interface DependenciasDeReportesDeVentas {
   modulos: { activosPara(cuentaId: string): Promise<ReadonlySet<string>> };
 }
 
+/** Al corte es una sola fecha (hoy si no se dice); a la fecha, siempre hoy. */
+function rangoSegun(periodo: DefinicionDeReporte['periodo'], solicitud: SolicitudDeReporte, hoy: string) {
+  if (periodo === 'rango') return rangoDelReporte(solicitud, hoy);
+  const fecha = periodo === 'al-corte' ? (solicitud.hasta ?? hoy) : hoy;
+  return { desde: fecha, hasta: fecha };
+}
+
 const AVISO_PARCIAL = 'PARCIAL: solo incluye las cajas que usted puede ver.';
 
 /** Un reporte de ventas o de caja: período, permisos, marca PARCIAL y filtros son iguales en todos (§15.1). */
@@ -40,7 +47,7 @@ export class GenerarReporteDeVentas extends CasoDeUsoConFuncion<SolicitudDeRepor
     const { permiso, armar, periodo } = this.definicion;
     if (permiso && !puede(permiso)) throw new AccesoDenegado();
     const hoy = await this.dependencias.reloj.hoy(operador);
-    const rango = periodo === 'rango' ? rangoDelReporte(solicitud, hoy) : { desde: hoy, hasta: hoy };
+    const rango = rangoSegun(periodo, solicitud, hoy);
     const estaEncendido = (modulo: string) => this.estaEncendido(operador, modulo);
     const cuerpo = await armar({ operador, solicitud, rango, hoy, puede, estaEncendido });
     const lineas = cuerpo.secciones.reduce((total, { filas }) => total + filas.length, 0);

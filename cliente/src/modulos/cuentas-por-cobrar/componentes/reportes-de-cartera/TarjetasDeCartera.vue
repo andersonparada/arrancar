@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import {
+  columnasDeTarjeta,
   esNumerica,
   formatearCeldaDeCartera,
   type FilaDeCartera,
@@ -10,8 +11,9 @@ import CeldaDeCartera from './CeldaDeCartera.vue';
 
 /** El reporte como tarjetas para el celular: la primera columna (o el concepto del total) es el título. */
 const props = defineProps<{ tabla: TablaDeCartera; titulo: string }>();
-const principal = computed(() => props.tabla.columnas[0]);
-const resto = computed(() => props.tabla.columnas.slice(1));
+const columnas = computed(() => columnasDeTarjeta(props.tabla));
+const principal = computed(() => columnas.value[0]);
+const resto = computed(() => columnas.value.slice(1));
 const conValor = (fila: FilaDeCartera) =>
   resto.value.filter(({ clave }) => fila.celdas[clave] !== null && fila.celdas[clave] !== undefined);
 </script>

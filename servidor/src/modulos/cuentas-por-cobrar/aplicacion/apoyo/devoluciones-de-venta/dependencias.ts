@@ -44,7 +44,7 @@ export interface DependenciasDeDevolverVenta extends DependenciasDeDevolucionDeC
   saldoMarcado: Pick<SaldosDeDevolucionesDeVenta, 'marcadoDeLaVenta'>;
   ventas: Pick<
     RepositorioDeVentas,
-    'pagosPorAnular' | 'estaRegularizada' | 'estaEnUnaFacturaDelDia' | 'facturaQueLaCubre'
+    'pagosPorAnular' | 'estaRegularizada' | 'montoEnFacturaDelDia' | 'facturaQueLaCubre'
   >;
   paraVender: Pick<ConsultasParaVender, 'funciones'>;
   documentos: Pick<RepositorioDeDocumentos, 'agregar' | 'buscarPorId' | 'buscarPorDocumentoDeLibro'>;

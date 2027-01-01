@@ -1,3 +1,4 @@
+import type { VentasSinFacturaDelCierre } from '../aplicacion/casos-uso/cierre/hallazgos-de-ventas-sin-factura.js';
 import type { AvisoDeCierreDeModulo } from '../../core/contratos/contabilidad.contratos.js';
 import { UnidadDeTrabajoEnMemoria } from '../../core/compartido/pruebas/dobles-compartidos.js';
 import { CerrarPeriodo } from '../aplicacion/casos-uso/cierre/cerrar-periodo.js';
@@ -39,6 +40,13 @@ export async function armarEscenarioDeCierre() {
     delEjercicio: async () => [],
   };
   const politicas = { activas: false, comprasPagadas: async () => politicas.activas };
+  const ventasSinFactura: {
+    delMes: VentasSinFacturaDelCierre | null;
+    leer(): Promise<VentasSinFacturaDelCierre | null>;
+  } = {
+    delMes: null,
+    leer: async () => ventasSinFactura.delMes,
+  };
   const variacionEnEspera = { centavos: 0, centavosHasta: async () => variacionEnEspera.centavos };
   const dependencias: DependenciasDeCierre = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -52,6 +60,7 @@ export async function armarEscenarioDeCierre() {
     modulos,
     avisosDeModulos,
     politicas,
+    ventasSinFactura,
     enlaces,
     cuentas: new CuentasDeLineasEnMemoria(base.cuentas),
     reprocesador,
@@ -69,6 +78,7 @@ export async function armarEscenarioDeCierre() {
     consultas,
     modulos,
     avisosDeModulos,
+    ventasSinFactura,
     enlaces,
     reprocesador,
     marcos,

@@ -1,9 +1,12 @@
+import { sumarDias } from '../../../../core/calendario/dominio/fecha-iso.js';
+import { agruparPor } from '../../../../core/compartido/dominio/agrupar.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type {
   BusquedaDeVentasPorLigar,
   VentaPorLigar,
   VentasPorLigar,
 } from '../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
+import { diaDeLaFactura, DIAS_PARA_UNA_SUMA_EXACTA, ventasDeLaFacturaDe } from '../../../dominio/dia-de-la-factura.js';
 import { topeDeVentaMenorEn, type TopeDeVentaMenor } from '../../../dominio/factura-del-dia.js';
 import { resumenDelDia } from '../../apoyo/ligas/resumen-del-dia.js';
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
@@ -12,14 +15,13 @@ import type { RepositorioDeLigas, VentaHallada } from '../../puertos/puertos-de-
 /** Cuántas ventas se ofrecen como máximo para elegirlas a mano. */
 export const MAXIMO_PARA_ELEGIR = 100;
 
-/** Sin plazo configurado, hasta dónde atrás se busca el día de las ventas pequeñas. */
-const DIAS_ATRAS_SIN_PLAZO = 366;
-
 const sinLaMarca = ({ delCliente: _, ...venta }: VentaHallada): VentaPorLigar => venta;
 
 export interface PlazoParaLigar {
   /** Cuántos días atrás se pregunta por las ventas sin cliente; nulo, sin límite. */
   dias(operador: Operador): Promise<number | null>;
+  /** Días antes de la factura en que se propone un día de ventas pequeñas aunque no sume igual. */
+  diasDeLaFacturaDelDia(operador: Operador): Promise<number>;
 }
 
 export interface LimiteDeLaVentaMenor {
@@ -68,27 +70,37 @@ export class BuscarVentasPorLigar extends CasoDeUsoConFuncion<BusquedaDeVentasPo
   }
 
   /**
-   * Al preguntar, si el día de la factura no tiene qué ofrecer, va el último anterior que sí: se factura también a la
-   * mañana siguiente y, sin preguntar, el ingreso quedaría dos veces.
+   * Al preguntar, si el día de la factura no tiene ventas pequeñas de su establecimiento, va el anterior que toque
+   * (`diaDeLaFactura`): se factura también a la mañana siguiente y, sin preguntar, el ingreso quedaría dos veces.
    */
   private async delDiaDeLaFactura(operador: Operador, busqueda: BusquedaDeVentasPorLigar) {
-    const delDia = await this.delDia(operador, busqueda);
-    const seBuscaAntes = busqueda.totalCentavos !== null && !busqueda.conLista && !delDia?.cuantas;
-    if (!busqueda.diaDeLasVentas || !seBuscaAntes) return delDia;
-    return (await this.delUltimoDiaConVentas(operador, busqueda, busqueda.diaDeLasVentas)) ?? delDia;
+    const { diaDeLasVentas, totalCentavos, conLista } = busqueda;
+    if (!diaDeLasVentas) return null;
+    if (totalCentavos === null || conLista) return this.delDia(operador, busqueda);
+    const filas = await this.filasDe(operador, [diaDeLasVentas]);
+    const propias = ventasDeLaFacturaDe(filas, busqueda.localidadId ?? null);
+    if (propias.length) return this.delDia(operador, busqueda);
+    const anterior = await this.diaAnterior(operador, { ...busqueda, totalCentavos });
+    return this.delDia(operador, { ...busqueda, diaDeLasVentas: anterior ?? diaDeLasVentas });
   }
 
-  private async delUltimoDiaConVentas(operador: Operador, busqueda: BusquedaDeVentasPorLigar, antesDe: string) {
-    const { ligas, limite, plazo } = this.dependencias;
-    const limiteCentavos = topeDeVentaMenorEn(await limite.vigencias(operador), antesDe);
-    if (limiteCentavos === null) return null;
-    const dias = (await plazo.dias(operador)) ?? DIAS_ATRAS_SIN_PLAZO;
-    // El establecimiento de la factura se mira día por día.
-    for (const dia of await ligas.diasPorFacturar({ antesDe, dias, limiteCentavos })) {
-      const delDia = await this.delDia(operador, { ...busqueda, diaDeLasVentas: dia });
-      if (delDia?.cuantas) return delDia;
-    }
-    return null;
+  private async diaAnterior(operador: Operador, busqueda: BusquedaDeVentasPorLigar & { totalCentavos: number }) {
+    const { fecha, totalCentavos, localidadId = null } = busqueda;
+    const dias = Array.from({ length: DIAS_PARA_UNA_SUMA_EXACTA }, (_, i) => sumarDias(fecha, -(i + 1)));
+    const porDia = agruparPor(await this.filasDe(operador, dias), (fila) => fila.dia);
+    const plazo = await this.dependencias.plazo.diasDeLaFacturaDelDia(operador);
+    return diaDeLaFactura(porDia, { fecha, totalCentavos, localidadId, dias: plazo });
+  }
+
+  /** Cada día con el límite de ley que regía; los días sin límite no tienen factura del día. */
+  private async filasDe(operador: Operador, dias: readonly string[]) {
+    const vigencias = await this.dependencias.limite.vigencias(operador);
+    return this.dependencias.ligas.deVariosDias(
+      dias.flatMap((dia) => {
+        const limiteCentavos = topeDeVentaMenorEn(vigencias, dia);
+        return limiteCentavos === null ? [] : [{ dia, limiteCentavos }];
+      }),
+    );
   }
 
   private async delDia(operador: Operador, busqueda: BusquedaDeVentasPorLigar): Promise<VentasPorLigar['delDia']> {

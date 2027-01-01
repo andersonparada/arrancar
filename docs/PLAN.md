@@ -9473,8 +9473,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - 2027-01-01 — **Ventas D1-I-B, pantallas de la factura del día y de «Registrar su factura».** La pregunta de los tres
   caminos ofrece las ventas pequeñas del día, deja elegirlas, sumar otro día del mes y registrar con diferencia y motivo.
   En la ficha de una venta sin factura se escribe la que se hizo fuera; la de la factura del día permite devolver.
-  Recorrido a 390 px en oscuro. Pendiente de revisión; queda anotado que una factura hecha al día siguiente puede no
-  preguntar. Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+  Recorrido a 390 px en oscuro. Pendiente de revisión; la factura hecha al día siguiente pregunta
+  por el día anterior (corregido antes de unir). Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+- 2027-01-01 — **Ventas D1-I-C, cierre de la factura del día.** Los intentos de la bandeja se cuentan fila por fila; la
+  factura hecha después busca hasta 3 días atrás (configurable) y hasta 31 si un día suma exacto; con ventas de cajas
+  que no se ven no se registra con diferencia; no se anula una devolución que dejaría ventas sin factura; cada devolución
+  guarda el IVA que rebajó (D6, migración 0096 de Ventas y cobros); textos del representante. D3 sigue pendiente.
+  Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
 - **2027-01-01 · Compras LC-DP-A (servidor de «Compras ya pagadas»).** Destino propio del Libro de compras para empresas
   sin Cuentas por pagar (variable por empresa, apagada de fábrica y excluyente con ese módulo): «¿Ya se pagó?», pagar
   después, aclarar, corregir, quitar, devoluciones, enlace con Bancos, bancarización, lista de control, partidas propias
@@ -9484,3 +9489,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la bandeja, el pago en la lista y la ficha con «Ya se pagó», aclarar, corregir, quitar y devolver, la pregunta del dinero
   al anular, el reporte con Excel, y Cuentas por pagar y Dinero guardado según la variable. Quedan la demo y las guías de
   LC-DP-8. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
+- 2027-01-01 — **Ventas D3-A, servidor de «Ventas pendientes de factura».** Reporte con Excel del IVA pendiente de
+  documentar por venta y mes, comparado con la cuenta de Contabilidad, y de las facturas del día que no suman igual que
+  sus ventas; el cierre del mes avisa sin bloquear. Sin migraciones ni permisos nuevos. Falta la pantalla (D3-B).
+  Detalle en `docs/modulos/planes-2026-12-28/restos/D1-I.md`.
+- 2027-01-01 — **Ventas D3-B, pantalla de «Ventas pendientes de factura».** Reporte en Reportes de ventas con fecha de
+  corte, tarjetas en el celular, Excel, enlace desde el aviso del cierre de mes y guía corta. En la factura del día, la
+  única venta de un establecimiento ya no sale dos veces. Sin migraciones ni permisos nuevos.
+
