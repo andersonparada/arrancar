@@ -124,3 +124,31 @@ Leí los documentos y parte del código; no corrí pruebas. Todo queda **decidid
 - Para después, según el representante: 7, 9, el resto de 10, 11, «Hechos sin partida» de 12, y 14, 15, 16 y 21 antes de encender «Compras ya pagadas» a un cliente real.
 - La quesería (demo opcional, pequeño contribuyente con Libro de ventas) tampoco declara sus meses, así que su SAT-2046 diría «Por confirmar» si alguien lo abre. No vi que su guion lo use, y no la cambié.
 - No corrí `demo/hoja/carga-completa.prueba.ts`: la hoja y el guion no cambiaron.
+
+## Lo que queda de QA-21-D
+
+- Comprobado leyendo el código, sin correr pruebas: el hallazgo medio quedó corregido en su causa. `conElMesCerrado` solo quita el aviso del año con el mes abierto si `contabilidad.fecha_de_inicio` existe y la fecha de la factura es igual o posterior, el mismo criterio de `planDesdeElInicio`. Las pruebas en memoria (inicio nulo y 2026-01-01) y las de API (inicio posterior y sin inicio) fallarían sin el arreglo; la de API del mes abierto ya fija un inicio anterior a diciembre.
+- Documentos desactualizados tras el arreglo: la bitácora de docs/PLAN.md («El aviso del año de una factura solo sale sin Contabilidad») y la fila QA-21-D de docs/modulos/lista-primer-cliente-finca.md («el aviso del año solo sin Contabilidad») no dicen que también se conserva sin fecha de inicio o con la factura anterior a ella.
+- El TSDoc de `ResponderFechaDeInicio` y de contabilidad/composicion/fecha-de-inicio.ts dice que responde a Cultivos y Activos fijos; ahora también la usa el aviso del Libro de compras (ya la usaban otros módulos). Solo es texto.
+- En lo-anotado-del-mes.ts la primera línea del TSDoc de `loAnotadoDelMes` quedó más larga que las demás; solo es formato.
+- Coordinador: correr la suite completa al integrar y borrar las bases con prefijo t_qa21d.
+- Posible choque al unir con el otro agente de «Compras ya pagadas»: toqué una palabra de docs/guias/registrar-compras-ya-pagadas.md, y puede haber cambios cercanos en lista-primer-cliente-finca.md y en la bitácora de PLAN.md.
+- Parto del mismo día del alta: cambiar la categoría sigue pidiendo una fecha posterior (la opción b del ganadero queda para después).
+- Una factura escrita a mano al ligarla a una venta de ganado sigue avisando solo en la ficha, no antes de guardar.
+- Quedan puntos bajos que no son de texto: visibilitychange en el movimiento del banco, consulta de existencia en los tipos de factura, pruebas de singulares, recorrido a 390 px y la fecha de la cuota de la empresa C en la demo.
+- Los cambios de pantalla no se vieron en un navegador.
+
+## Lo que queda de QA-21-E
+
+- cliente/src/modulos/core/utilidades/codigo-propuesto.ts: si el operador no ve muchas localidades (accesos por registro), la propuesta avanza de uno en uno y puede mandar hasta 51 POST seguidos antes de rendirse y mostrar el conflicto. No queda nada repetido: lo impide la restricción única por empresa.
+- cliente/src/modulos/core/utilidades/codigo-propuesto.ts, codigoNumerado: Number() acepta formas como «L-1E3» (cuenta como 1000), y un código como «L-2027» hace que se proponga «L-2028». Es solo cosmético; bastaría con exigir dígitos con una expresión regular.
+- cliente/src/modulos/cultivos/composables/ciclos/codigo-de-ciclo.ts: con un cultivo de 12 letras y más de 99 ciclos del mismo año, el código propuesto pasa de 20 caracteres y el servidor lo rechaza por validación. El usuario puede escribir otro.
+- servidor/src/modulos/ganaderia/aplicacion/casos-uso/animales/reclasificar-animal.ts: al corregir la categoría del alta no queda en la base la categoría anterior (ni historial ni auditoría; solo el evento, que hoy nadie escucha). Si luego se anula el parto, la ficha queda como «vaca» desde el alta sin rastro de que entró como «novilla». Editar el animal ya corrige igual y la regla del proyecto no exige auditar este caso.
+- servidor/src/modulos/parcelas/dominio/notas-de-contrato.ts: con renta en dinero la nota ya no menciona el IVA del arrendamiento, que también se causa. Antes solo se decía al hablar de la renta en especie; conviene que el contador confirme el texto.
+- Los composables usar-codigo-de-ciclo, usar-codigo-de-localidad y proponerLote no tienen prueba propia; solo se prueba la lógica pura. Las pruebas del servidor (código a la vez, parto el día del alta, nota de permuta) sí fallarían sin el cambio, según la lectura del código; no se corrieron.
+- docs/modulos/diseno-ventas-y-caja.md (línea 8265) todavía cita el título anterior «Datos fiscales del libro de compras».
+- Coordinador: borrar las bases con prefijo t_qa21e y correr la suite completa al integrar.
+- Los cambios de pantalla no se vieron en un navegador (390 px, claro y oscuro).
+- El código del ciclo nuevo que sale de dividir otro y el código de la plantación no se proponen.
+- Confirmar si «Cosecha anterior» debe proponerse también fuera de productos terminados; si la finca registra el maíz como Mercadería, no se propondrá.
+- Quedan para después, sin tocar: 7, 11 («Pagar de contado»), 12 («Hechos sin partida») y 14, 15, 16 y 21.
