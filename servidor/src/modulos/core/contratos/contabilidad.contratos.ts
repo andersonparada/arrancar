@@ -113,6 +113,10 @@ export const ROLES_DE_CUENTA = [
   ...ROLES_DE_CERTIFICACION,
   'capital_del_propietario', // Cierre anual: a dónde va la ganancia de una empresa individual.
   ...ROLES_DE_PRODUCCION,
+  // «Compras ya pagadas» (LC-DP).
+  'efectivo_de_compras_pagadas',
+  'banco_de_compras_pagadas',
+  'compras_pagadas_por_aclarar',
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];

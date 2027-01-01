@@ -94,3 +94,16 @@ export interface ListaDeComprasPagadas {
   /** Las compras vigentes del destino propio, de la más reciente a la más antigua. */
   listar(filtro: FiltroDeCompras): Promise<CompraPagadaDto[]>;
 }
+
+export interface SaldoDeProveedorDelLibro {
+  terceroId: string;
+  categoriaId: string | null;
+  nombre: string;
+  /** Positivo se le debe. */
+  netoCentavos: number;
+}
+
+export interface SaldosDeComprasPagadas {
+  /** Lo que se debe a cada proveedor a la fecha; `hayCompras` dice si alguna vez se usó el destino propio. */
+  alCorte(fecha: string): Promise<{ hayCompras: boolean; saldos: SaldoDeProveedorDelLibro[] }>;
+}

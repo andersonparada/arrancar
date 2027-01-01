@@ -9,6 +9,7 @@ import {
 } from '../plan-de-hecho.js';
 import { fechaDeEfectoDeLaCompra } from './fecha-de-efecto-de-la-compra.js';
 import { glosaDe, numeroDeDocumento } from './glosas.js';
+import { reglasDePagosDeCompras } from './libro-de-compras-pagos.js';
 import { RECURSO_DE_DOCUMENTOS_DE_COMPRA, ReglaDeDocumentoRegistrado } from './libro-de-compras-registrado.js';
 import { esDeEjercicioCerrado } from './libro-de-compras-lineas.js';
 import { RECUPERACION_DE_COSTOS } from './recuperacion-de-costos.js';
@@ -51,8 +52,9 @@ export class ReglaDeReciboRespaldado implements ReglaDeHecho {
   }
 }
 
-/** La compra registrada en el libro y la factura que llega después de un recibo. */
+/** La compra registrada en el libro, la factura que llega después de un recibo y los pagos de «Compras ya pagadas». */
 export const reglasDeComprasDelLibro = (): ReglaDeHecho[] => [
   new ReglaDeDocumentoRegistrado(),
   new ReglaDeReciboRespaldado(),
+  ...reglasDePagosDeCompras(),
 ];

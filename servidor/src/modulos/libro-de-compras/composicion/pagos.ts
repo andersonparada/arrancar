@@ -1,7 +1,9 @@
+import type { UnidadDeTrabajo } from '../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import '../../core/contratos/bancos-movimientos-ligados.contratos.js';
+import '../../core/contratos/contabilidad.contratos.js';
 import '../../core/contratos/libro-de-compras.contratos.js';
 import { AclararPago } from '../aplicacion/casos-uso/pagos/aclarar-pago.js';
 import { AnotadorDePagos } from '../aplicacion/casos-uso/pagos/anotador-de-pagos.js';
@@ -14,6 +16,7 @@ import { PagarDocumento } from '../aplicacion/casos-uso/pagos/pagar-documento.js
 import { PagosDelDocumento } from '../aplicacion/casos-uso/pagos/pagos-del-documento.js';
 import { QuitadorDePagos } from '../aplicacion/casos-uso/pagos/quitador-de-pagos.js';
 import { QuitarPago } from '../aplicacion/casos-uso/pagos/quitar-pago.js';
+import { ResponderSaldosDeComprasPagadas } from '../aplicacion/casos-uso/pagos/responder-saldos-de-proveedores.js';
 import { ResponderPagadoEnComprasPagadas } from '../aplicacion/casos-uso/pagos/responder-pagado-al-proveedor.js';
 import { PagosControlador } from '../http/pagos.controlador.js';
 import { rutasDePagos } from '../http/pagos.rutas.js';
@@ -29,6 +32,7 @@ import { ListaDeComprasPagadasDrizzle } from '../infraestructura/persistencia/li
 import { MovimientosParaPagarDrizzle } from '../infraestructura/persistencia/movimientos-para-pagar.drizzle.js';
 import { RepositorioDeDatosFiscalesDeEmpresaDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-fiscales-de-empresa.drizzle.js';
 import { RepositorioDePagosDrizzle } from '../infraestructura/persistencia/repositorio-de-pagos.drizzle.js';
+import { SaldosDeComprasPagadasDrizzle } from '../infraestructura/persistencia/saldos-de-compras-pagadas.drizzle.js';
 
 const modulosDelPago = {
   async activos({ cuentaId }: { cuentaId: string }) {
@@ -63,6 +67,16 @@ export function piezasDePagos() {
 
 export const pagosDelDocumento = () => new PagosDelDocumento(piezasDePagos());
 
+function responderSaldosAContabilidad(unidadDeTrabajo: UnidadDeTrabajo): void {
+  const saldos = new ResponderSaldosDeComprasPagadas({
+    unidadDeTrabajo,
+    consulta: new SaldosDeComprasPagadasDrizzle(),
+  });
+  mediador.responder('libro-de-compras', 'contabilidad.saldos_de_auxiliares', (datos, operador) =>
+    saldos.ejecutar(operador, datos),
+  );
+}
+
 export function rutasDePagosComponidas() {
   const piezas = piezasDePagos();
   const responder = new ResponderPagadoEnComprasPagadas({ consulta: new ComprasPagadasDelMesDrizzle() });
@@ -70,6 +84,7 @@ export function rutasDePagosComponidas() {
     responder.ejecutar(datos),
   );
   responderALosVecinosDeBancos(piezas.unidadDeTrabajo);
+  responderSaldosAContabilidad(piezas.unidadDeTrabajo);
   return rutasDePagos(
     new PagosControlador({
       consultar: new ConsultarPagos(piezas),

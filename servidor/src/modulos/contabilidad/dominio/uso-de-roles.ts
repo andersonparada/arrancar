@@ -16,6 +16,9 @@ const siLoUsa = (seUsaCuando: string): UsoDeRol => ({ haceFalta: false, seUsaCua
 
 export const USO_DE_ROLES: Readonly<Record<RolDeCuenta, UsoDeRol>> = {
   proveedores: falta('registra una factura de compra o le paga a un proveedor.'),
+  efectivo_de_compras_pagadas: siLoUsa('anota que una compra se pagó con efectivo.'),
+  banco_de_compras_pagadas: siLoUsa('anota que una compra se pagó por banco y no lleva sus cuentas de banco aquí.'),
+  compras_pagadas_por_aclarar: siLoUsa('anota una compra pagada sin saber todavía con qué.'),
   iva_credito_fiscal: siLoUsa('sus compras le dan crédito de IVA.'),
   iva_no_acreditable: siLoUsa('quiere ver aparte el IVA que no puede acreditar.'),
   retencion_por_pagar: siLoUsa('retiene impuesto a quien le vende.'),

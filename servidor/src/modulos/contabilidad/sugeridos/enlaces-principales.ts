@@ -18,6 +18,9 @@ iva_por_rectificar;;2.1.14
 retencion_por_pagar;;2.1.11
 retenciones_de_apertura;;2.1.12
 documentos_por_asignar;;2.1.19
+efectivo_de_compras_pagadas;;1.1.01
+banco_de_compras_pagadas;;1.1.02
+compras_pagadas_por_aclarar;;2.1.31
 puente_compras_de_activos;;1.2.10
 pagos_por_aplicar;;1.1.19
 saldos_por_regularizar;;1.1.25

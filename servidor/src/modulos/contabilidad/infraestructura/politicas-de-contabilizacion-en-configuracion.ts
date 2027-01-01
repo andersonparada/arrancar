@@ -8,11 +8,12 @@ import type { AjusteDeLoProducido, AjusteDeLoSalido, ComisionesConFactura } from
 
 /** Las decisiones de la empresa: su configuración por niveles y sus datos fiscales. */
 export class PoliticasDeContabilizacionEnConfiguracion implements PoliticasDeContabilizacion {
-  comisionesConFactura({ cuentaId, empresaId }: Operador): Promise<ComisionesConFactura> {
-    return configuracion.lector.obtener<ComisionesConFactura>('contabilidad.bancos.comisiones_con_factura', {
-      cuentaId,
-      empresaId,
-    });
+  /** Con «Compras ya pagadas» la factura solo mueve Proveedores: la comisión la contabiliza su movimiento del banco. */
+  async comisionesConFactura({ cuentaId, empresaId }: Operador): Promise<ComisionesConFactura> {
+    const destino = { cuentaId, empresaId };
+    const comprasPagadas = 'libro-de-compras.compras_pagadas.activas';
+    if (await configuracion.lector.obtener<boolean>(comprasPagadas, destino)) return 'por_bancos';
+    return configuracion.lector.obtener<ComisionesConFactura>('contabilidad.bancos.comisiones_con_factura', destino);
   }
 
   ajusteDeLoSalido({ cuentaId, empresaId }: Operador): Promise<AjusteDeLoSalido> {

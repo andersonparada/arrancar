@@ -165,7 +165,7 @@ export const configuracionDelLibroDeCompras: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: CLAVE_DE_COMPRAS_PAGADAS,
     descripcion:
-      'Anotar aquí cómo se pagó cada compra. Para empresas que no llevan lo que deben en Cuentas por pagar. Cada factura dice si ya se pagó y con qué. No se puede usar junto con Cuentas por pagar.',
+      'Anotar aquí cómo se pagó cada compra. Para empresas que no llevan aparte lo que deben: cada factura dice si ya se pagó y con qué.',
     esquema: z.boolean(),
     predeterminado: false,
     niveles: ['empresa'],

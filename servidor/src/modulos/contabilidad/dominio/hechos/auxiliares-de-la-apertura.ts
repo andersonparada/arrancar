@@ -137,6 +137,10 @@ const DE_NADIE: readonly RolDeCuenta[] = [
   'tarjeta_por_liquidar',
   'iva_pendiente_de_documentar',
   'devoluciones_por_regularizar',
+  // Lo de «Compras ya pagadas» es efectivo, banco sin módulo o transitoria: nadie lo lleva como auxiliar.
+  'efectivo_de_compras_pagadas',
+  'banco_de_compras_pagadas',
+  'compras_pagadas_por_aclarar',
 ];
 
 /** Un rol nuevo debe decir quién lo informa antes de poder corregir algo recogido por la apertura. */
