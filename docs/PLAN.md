@@ -9567,3 +9567,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   venta vigente sin bajas o borraran la liga. Textos aprobados de las notas sin ligar y del saldo de bodega, y tres
   detalles de la vista de VISTA-96-D y E. Migración `0041` de Ganadería; sin permisos ni rutas. Decisiones y pendientes
   en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-98-B).
+- **2027-01-02 · VISTA-98-C (remates de VISTA-98-B).** El rechazo de un documento ya ligado solo sugiere juntar las ventas
+  de ganado cuando se puede; «Reflejar anulación de la SAT» marca la venta de ganado también con Ventas y cobros apagado;
+  la factura repetida responde `documento_repetido` con su id; se corrigió el orden de candados escrito y se comprobó que
+  una nota de un mes cerrado y conciliado sí se puede pasar a «Anticipo a proveedores». Sin migraciones, permisos ni
+  rutas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-98-C).

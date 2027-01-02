@@ -783,6 +783,11 @@ Cómo se hace (arquitecto de datos, 2027-01-02):
   contabiliza, hay que fijar el orden entre los dos candados en ligar, desligar, anular y en las anulaciones que avisan.
 - **Aislamiento:** READ COMMITTED (una prueba lo comprueba; con REPEATABLE READ el candado no protegería).
 
+El rechazo (VISTA-98-C) solo sugiere anular las dos y registrarlas como una si son de la misma finca y de la misma forma
+(arete o cabezas de lote); si no, ligar cada una a su venta de Ventas y cobros, cuando ese módulo está activo. «Reflejar
+anulación de la SAT» avisa `libro-de-ventas.documento_por_anular` igual que la anulación normal, así la venta de ganado
+queda marcada aunque Ventas y cobros esté apagado.
+
 La liga se valida con una orden al módulo dueño (§9.1). **GP-7** decide si en vez de ligar después, Ganadería abre la venta
 prellenada en Ventas y cobros. `documento_anulado` boolean `default false` y `documento_anulado_en` timestamptz nulo: los
 marca la escucha de §9.1 cuando el documento ligado se anula.

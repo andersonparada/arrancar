@@ -1549,8 +1549,10 @@ con la apertura armada sin Inventarios, activarlo y reabrir y cerrar la carga in
 
 Anotado sin programar:
 
-- Comprobar que a una nota de un mes contable cerrado se le puede cambiar el concepto a «Anticipo a proveedores». Si no
-  se puede y tampoco tiene compra, la opción no se podría apagar.
+- ~~Comprobar que a una nota de un mes contable cerrado se le puede cambiar el concepto a «Anticipo a proveedores».~~
+  Comprobado en VISTA-98-C: sí se puede, también conciliada; la partida de la reclasificación cae en un mes abierto y la
+  opción se apaga (`libro-de-compras-compras-pagadas-nota-de-mes-cerrado.api.prueba.ts`). Solo se probó dentro del mismo
+  año.
 - Contador: si él hace la partida a mano, el aviso del faltante sigue saliendo y pidiendo motivo cada mes, porque solo
   mira cómo se armó la apertura. Decir si basta el motivo o conviene poder darlo por atendido.
 - Ver los cuatro avisos en el navegador, también en celular (el del faltante es largo).
