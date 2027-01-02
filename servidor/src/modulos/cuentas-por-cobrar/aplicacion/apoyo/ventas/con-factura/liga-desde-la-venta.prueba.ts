@@ -41,7 +41,10 @@ const armar = (visibles: string[], venta: VentaLigada = conCombo) => {
   return { liga, facturas };
 };
 
-const pedido = { total: '112.00', ventasAnotadas: ['v1'] } as SolicitudDeVentaConFactura;
+const pedido = {
+  ...{ serie: 'A1', numero: '7', autorizacion: null },
+  ...{ total: '112.00', ventasAnotadas: ['v1'] },
+} as SolicitudDeVentaConFactura;
 
 describe('ligar desde «Venta con factura»', () => {
   it('de un combo la factura lleva sus componentes, no además la línea del combo', async () => {
